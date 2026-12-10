@@ -1,0 +1,69 @@
+{
+  "dialogs": {
+    "menu": {
+      "switchToSimple": "Zu Modus «Einfach» wechseln",
+      "switchToAdvanced": "Zu Modus «Erweitert» wechseln",
+      "revisions": "Revisionen …",
+      "assignments": "Standardvorlagen und Zuweisungen …",
+      "assets": "Bilder und Schriften",
+      "duplicate": "Als Vorlage duplizieren",
+      "shortcuts": "Tastenkürzel (?)",
+      "help": "Hilfe"
+    },
+    "publish": {
+      "title": "Veröffentlichen",
+      "affects": "Wirkt auf",
+      "affectsDefault": "Standardvorlage für «{type}»",
+      "affectsSessions": "{count, plural, one {Protokollvorlage} other {# Protokollvorlagen}}: {names}",
+      "affectsNone": "Noch keine Zuweisung: Exporte verwenden diese Vorlage nur, wenn sie ausdrücklich gewählt wird.",
+      "changes": "Änderungen",
+      "modified": "{count, plural, one {# Element geändert} other {# Elemente geändert}}",
+      "added": "{count, plural, one {# neu} other {# neu}}",
+      "removed": "{count, plural, one {# entfernt} other {# entfernt}}",
+      "moved": "{count, plural, one {# verschoben} other {# verschoben}}",
+      "settings": "Dokumenteinstellungen geändert",
+      "firstPublish": "Erste Veröffentlichung dieser Vorlage.",
+      "noChanges": "Keine Änderungen gegenüber der veröffentlichten Fassung.",
+      "changesUnknown": "Die Änderungen konnten nicht ermittelt werden.",
+      "loading": "Änderungen werden ermittelt …",
+      "effect": "Ab dann verwenden neue Exporte diese Fassung.",
+      "note": "Notiz (optional)",
+      "noteHelp": "Erscheint in den Revisionen."
+    },
+    "blocked": {
+      "title": "Veröffentlichen blockiert",
+      "errors": "{count, plural, one {Ein Fehler verhindert} other {# Fehler verhindern}} das Veröffentlichen:",
+      "show": "Zeigen",
+      "warnings": "{count, plural, one {# Hinweis blockiert nicht.} other {# Hinweise blockieren nicht.}}",
+      "count": "{count, plural, one {# Fehler} other {# Fehler}}",
+      "countTitle": "Fehler anzeigen"
+    },
+    "issues": {
+      "title": "Fehler und Hinweise",
+      "errors": "Fehler ({count})",
+      "warnings": "Hinweise ({count})",
+      "none": "Keine Fehler oder Hinweise.",
+      "updatedSeconds": "aktualisiert vor {count} s",
+      "updatedMinutes": "aktualisiert vor {count} min",
+      "draftNote": "Vorschau = Entwurf, Exporte = veröffentlichte Fassung"
+    },
+    "pdf": {
+      "download": "PDF herunterladen",
+      "downloading": "PDF wird erstellt …",
+      "sampleTitle": "PDF mit Beispieldaten herunterladen",
+      "dataTitle": "PDF mit echten Daten herunterladen, mit Aufdruck «Entwurf»",
+      "failed": "Das PDF konnte nicht erstellt werden."
+    },
+    "component": {
+      "title": "Als Komponente speichern",
+      "name": "Name",
+      "description": "Beschreibung (optional)",
+      "help": "Eigene Komponenten lassen sich in jeder Vorlage einfügen. Änderungen an einer Komponente wirken sofort in allen Vorlagen, die sie verwenden, auch in veröffentlichten."
+    },
+    "assets": {
+      "searchImages": "Bilder suchen",
+      "searchFonts": "Schriften suchen",
+      "noResults": "Keine Treffer für «{query}»."
+    }
+  }
+}

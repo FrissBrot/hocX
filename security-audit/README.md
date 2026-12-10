@@ -9,10 +9,9 @@ Photo-Analysis-Worker, Infra/Deployment). Auftrag und Methodik: siehe Anfrage vo
 Dieses Verzeichnis ist das Gedächtnis des Audits über mehrere Sessions hinweg. Bei jedem
 Start (auch nach Context-/Token-Verlust) zuerst lesen:
 
-1. `STATE.md` — aktueller Stand, zuletzt untersuchte Datei, nächste Schritte
-2. `INVENTORY.md` — vollständiges Repo-Inventar mit Review-Status
-3. `FINDINGS.md` — bestätigte und zu verifizierende Findings
-4. `TODO.md` — Audit-Queue
+1. `REGISTER.md` — zentrales Fundregister (offene Einträge öffentlich nur allgemein)
+2. `STATE.md` — Stand des Audits 2026-09-30
+3. `INVENTORY.md` — Repo-Inventar mit Review-Status
 
 Dann fortsetzen, nicht neu beginnen. Bei geändertem Git-HEAD (siehe STATE.md) betroffene
 Bereiche als `NEEDS_REVIEW` markieren und neu prüfen.
@@ -37,10 +36,18 @@ Bereiche als `NEEDS_REVIEW` markieren und neu prüfen.
 - `STATE.md` — Recovery-Datei, immer zuerst lesen
 - `INVENTORY.md` — Repo-Inventar
 - `SECURITY_MODEL.md` — Actors, Assets, Trust Boundaries, Invarianten
-- `ATTACK_SURFACE.md` — alle erreichbaren Interfaces (Tabelle)
-- `FINDINGS.md` — alle Findings, laufend ergänzt
-- `TODO.md` — Audit-Queue
+- `ATTACK_SURFACE.md` — Grobbild der Eintrittspunkte (Detailfassung privat beim Betreiber)
+- `REGISTER.md` — Fundregister
 - `TEST_RECOMMENDATIONS.md` — fehlende Security-Regressionstests
 - `FINAL_REPORT.md` — Abschlussbericht (erst am Ende)
 - `evidence/` — Belege zu Findings (Codepfade, ggf. Testausgaben, keine Secrets)
 - `components/` — ein Checkpoint pro Komponente
+
+## Öffentlich nur das Nötige (seit 1.14)
+
+Dieses Repository ist öffentlich. `FINDINGS.md`, `TODO.md` und `findings-draft/` des Audits
+2026-09-30 sind in 1.14 entfernt worden (alle Funde behoben bzw. im Register geführt; die Dateien
+bleiben in der Git-Historie). Neue Audit-, Review- und Nachtlaufberichte kommen **nie** ins
+Repository, sondern in den privaten Berichtsordner des Betreibers; hier wird nur das Register
+nachgeführt - nicht erledigte Einträge nur allgemein mit Zielversion
+(`scripts/check-security-claims.py` prüft das in der CI).

@@ -1,16 +1,16 @@
 {
   "_hinweis": "Generiert von scripts/check-security-claims.py aus website/content/security-claims.json und security-audit/REGISTER.md - nicht von Hand bearbeiten.",
-  "version": "1.13.0",
-  "reviewed_at": "2026-12-05",
+  "version": "1.14.0",
+  "reviewed_at": "2026-12-10",
   "repository_url": "https://github.com/FrissBrot/hocX",
   "report_url": "https://github.com/FrissBrot/hocX/security/advisories/new",
   "register": {
-    "umgesetzt": 46,
-    "teilweise": 14,
-    "geplant": 13,
-    "akzeptiert": 5,
-    "offen": 21,
-    "total": 99
+    "umgesetzt": 50,
+    "teilweise": 16,
+    "geplant": 10,
+    "akzeptiert": 8,
+    "offen": 18,
+    "total": 102
   },
   "repository": [
     {
@@ -250,14 +250,12 @@
         {
           "type": "code",
           "path": ".github/workflows/ci.yml",
-          "label": "security-lint:",
-          "line": 1043
+          "label": "security-lint:"
         },
         {
           "type": "code",
           "path": ".semgrep/tenant-scope.yml",
-          "label": "rules:",
-          "line": 7
+          "label": "rules:"
         },
         {
           "type": "register",
@@ -281,8 +279,7 @@
         {
           "type": "runbook",
           "path": "SECURITY.md",
-          "label": "github.com/FrissBrot/hocX",
-          "line": 10
+          "label": "github.com/FrissBrot/hocX"
         }
       ]
     },
@@ -301,14 +298,12 @@
         {
           "type": "config",
           "path": "frontend/messages/de/legal.json",
-          "label": "Rechenzentrum Helsinki (Finnland)",
-          "line": 157
+          "label": "Rechenzentrum Helsinki (Finnland)"
         },
         {
           "type": "runbook",
           "path": "docs/legal/avv-entwurf.md",
-          "label": "Finnland (Helsinki)",
-          "line": 211
+          "label": "Finnland (Helsinki)"
         }
       ]
     },
@@ -327,8 +322,7 @@
         {
           "type": "code",
           "path": ".github/workflows/build-test-images.yml",
-          "label": "cosign sign --yes",
-          "line": 131
+          "label": "cosign sign --yes"
         },
         {
           "type": "test",
@@ -364,14 +358,12 @@
         {
           "type": "runbook",
           "path": "SECURITY.md",
-          "label": "github.com/FrissBrot/hocX",
-          "line": 10
+          "label": "github.com/FrissBrot/hocX"
         },
         {
           "type": "runbook",
           "path": "CHANGELOG.md",
-          "label": "## [1.12.0]",
-          "line": 528
+          "label": "## [1.12.0]"
         }
       ]
     },
@@ -402,14 +394,12 @@
         {
           "type": "config",
           "path": "frontend/messages/de/legal.json",
-          "label": "Rechenzentrum Helsinki (Finnland)",
-          "line": 157
+          "label": "Rechenzentrum Helsinki (Finnland)"
         },
         {
           "type": "code",
           "path": "docker-compose.release.yml",
-          "label": "internal: true",
-          "line": 1751
+          "label": "internal: true"
         }
       ]
     },
@@ -440,20 +430,17 @@
         {
           "type": "runbook",
           "path": "RUNBOOK.md",
-          "label": "## 15. Offsite-Backup (BorgBackup, Hetzner Storage Box)",
-          "line": 1010
+          "label": "## 15. Offsite-Backup (BorgBackup, Hetzner Storage Box)"
         },
         {
           "type": "config",
           "path": "frontend/messages/de/legal.json",
-          "label": "BorgBackup, AES-256",
-          "line": 159
+          "label": "BorgBackup, AES-256"
         },
         {
           "type": "code",
           "path": "backend/app/backup/borg.py",
-          "label": "encryption: str = \"repokey-blake2\"",
-          "line": 480
+          "label": "encryption: str = \"repokey-blake2\""
         }
       ]
     },
@@ -484,13 +471,17 @@
         {
           "type": "code",
           "path": "scripts/deploy.sh",
-          "label": "verify_release_images()",
-          "line": 1116
+          "label": "verify_release_images()"
         },
         {
           "type": "test",
           "path": "scripts/tests/test_sbom_attestation.sh",
           "label": "verify_sbom_attestation"
+        },
+        {
+          "type": "code",
+          "path": "scripts/lib/backup_targets.sh",
+          "label": "backup_target_verified_image()"
         }
       ]
     },
@@ -509,14 +500,12 @@
         {
           "type": "runbook",
           "path": "SECURITY.md",
-          "label": "github.com/FrissBrot/hocX",
-          "line": 10
+          "label": "github.com/FrissBrot/hocX"
         },
         {
           "type": "runbook",
           "path": "SECURITY-RULES.md",
-          "label": "## 1. Mandantentrennung",
-          "line": 13
+          "label": "## 1. Mandantentrennung"
         }
       ]
     },
@@ -535,8 +524,7 @@
         {
           "type": "runbook",
           "path": "SECURITY-RULES.md",
-          "label": "ausschliesslich mit Testdaten",
-          "line": 152
+          "label": "ausschliesslich mit Testdaten"
         }
       ]
     },
@@ -555,14 +543,12 @@
         {
           "type": "code",
           "path": ".github/workflows/ci.yml",
-          "label": "secret-scan:",
-          "line": 1087
+          "label": "secret-scan:"
         },
         {
           "type": "code",
           "path": ".github/workflows/secret-scan.yml",
-          "label": "gitleaks",
-          "line": 14
+          "label": "gitleaks"
         }
       ]
     },
@@ -600,8 +586,7 @@
         {
           "type": "config",
           "path": "LICENSE",
-          "label": "No permission is granted to use, copy",
-          "line": 5
+          "label": "No permission is granted to use, copy"
         }
       ]
     },
@@ -620,14 +605,12 @@
         {
           "type": "runbook",
           "path": "CLAUDE.md",
-          "label": "Security-Review des Diffs",
-          "line": 23
+          "label": "Security-Review des Diffs"
         },
         {
           "type": "runbook",
           "path": ".claude/agents/security-reviewer.md",
-          "label": "name: security-reviewer",
-          "line": 2
+          "label": "name: security-reviewer"
         }
       ]
     },
@@ -652,14 +635,12 @@
         {
           "type": "runbook",
           "path": "SECURITY-RULES.md",
-          "label": "Security-Review des Diffs",
-          "line": 138
+          "label": "Security-Review des Diffs"
         },
         {
           "type": "runbook",
           "path": ".claude/agents/security-reviewer.md",
-          "label": "name: security-reviewer",
-          "line": 2
+          "label": "name: security-reviewer"
         }
       ]
     },
@@ -684,8 +665,7 @@
         {
           "type": "runbook",
           "path": ".claude/agents/security-reviewer.md",
-          "label": "name: security-reviewer",
-          "line": 2
+          "label": "name: security-reviewer"
         }
       ]
     },
@@ -710,8 +690,7 @@
         {
           "type": "runbook",
           "path": "security-audit/FINAL_REPORT.md",
-          "label": "# hocX Security Audit",
-          "line": 1
+          "label": "# hocX Security Audit"
         },
         {
           "type": "register",
@@ -741,8 +720,7 @@
         {
           "type": "runbook",
           "path": "security-audit/REGISTER.md",
-          "label": "**Pflegeregel:**",
-          "line": 7
+          "label": "**Pflegeregel:**"
         }
       ]
     },
@@ -761,8 +739,7 @@
         {
           "type": "runbook",
           "path": "security-audit/REGISTER.md",
-          "label": "## Register (Security-Audit 2026-11-28)",
-          "line": 37
+          "label": "## Register (Security-Audit 2026-11-28)"
         }
       ]
     },
@@ -781,8 +758,7 @@
         {
           "type": "runbook",
           "path": "security-audit/REGISTER.md",
-          "label": "**Pflegeregel:**",
-          "line": 7
+          "label": "**Pflegeregel:**"
         }
       ]
     },
@@ -807,8 +783,7 @@
         {
           "type": "runbook",
           "path": "SECURITY-RULES.md",
-          "label": "Security-Review des Diffs",
-          "line": 138
+          "label": "Security-Review des Diffs"
         }
       ]
     },
@@ -833,8 +808,7 @@
         {
           "type": "code",
           "path": "scripts/deploy.sh",
-          "label": "verify_release_images()",
-          "line": 1116
+          "label": "verify_release_images()"
         }
       ]
     },
@@ -859,14 +833,12 @@
         {
           "type": "code",
           "path": ".github/workflows/ci.yml",
-          "label": "backend-tests:",
-          "line": 555
+          "label": "backend-tests:"
         },
         {
           "type": "code",
           "path": ".github/workflows/image-scan.yml",
-          "label": "cron:",
-          "line": 13
+          "label": "cron:"
         },
         {
           "type": "register",
@@ -896,8 +868,7 @@
         {
           "type": "code",
           "path": "backend/app/core/tenant_scope.py",
-          "label": "def bind_tenant_scope",
-          "line": 95
+          "label": "def bind_tenant_scope"
         },
         {
           "type": "test",
@@ -927,8 +898,7 @@
         {
           "type": "runbook",
           "path": "CLAUDE.md",
-          "label": "Security-Review des Diffs",
-          "line": 23
+          "label": "Security-Review des Diffs"
         },
         {
           "type": "register",
@@ -958,14 +928,12 @@
         {
           "type": "runbook",
           "path": "SECURITY-RULES.md",
-          "label": "ausschliesslich mit Testdaten",
-          "line": 152
+          "label": "ausschliesslich mit Testdaten"
         },
         {
           "type": "config",
           "path": "frontend/messages/de/legal.json",
-          "label": "das Training von KI-Modellen",
-          "line": 54
+          "label": "das Training von KI-Modellen"
         }
       ]
     },
@@ -989,8 +957,7 @@
         {
           "type": "runbook",
           "path": "SECURITY-RULES.md",
-          "label": "## 7. KI-gestützte Entwicklung",
-          "line": 148
+          "label": "## 7. KI-gestützte Entwicklung"
         }
       ]
     },
@@ -1028,8 +995,7 @@
         {
           "type": "code",
           "path": ".github/workflows/ci.yml",
-          "label": "backend-tests:",
-          "line": 555
+          "label": "backend-tests:"
         },
         {
           "type": "register",
@@ -1091,14 +1057,12 @@
         {
           "type": "code",
           "path": ".github/workflows/ci.yml",
-          "label": "dependency-audit:",
-          "line": 998
+          "label": "dependency-audit:"
         },
         {
           "type": "code",
           "path": ".github/workflows/ci.yml",
-          "label": "secret-scan:",
-          "line": 1087
+          "label": "secret-scan:"
         },
         {
           "type": "register",
@@ -1135,14 +1099,12 @@
         {
           "type": "code",
           "path": ".github/workflows/release.yml",
-          "label": "--ignore-unfixed --severity HIGH,CRITICAL",
-          "line": 359
+          "label": "--ignore-unfixed --severity HIGH,CRITICAL"
         },
         {
           "type": "code",
           "path": ".github/workflows/build-test-images.yml",
-          "label": "cosign attest --yes --type cyclonedx",
-          "line": 153
+          "label": "cosign attest --yes --type cyclonedx"
         }
       ]
     },
@@ -1174,13 +1136,17 @@
         {
           "type": "code",
           "path": "scripts/deploy.sh",
-          "label": "verify_release_images()",
-          "line": 1116
+          "label": "verify_release_images()"
         },
         {
           "type": "test",
           "path": "scripts/tests/test_sbom_attestation.sh",
           "label": "verify_sbom_attestation"
+        },
+        {
+          "type": "code",
+          "path": "scripts/lib/backup_targets.sh",
+          "label": "backup_target_verified_image()"
         }
       ]
     },
@@ -1212,20 +1178,17 @@
         {
           "type": "code",
           "path": ".github/workflows/image-scan.yml",
-          "label": "cron:",
-          "line": 13
+          "label": "cron:"
         },
         {
           "type": "code",
           "path": ".github/workflows/rbac-audit.yml",
-          "label": "cron:",
-          "line": 11
+          "label": "cron:"
         },
         {
           "type": "runbook",
           "path": "SECURITY.md",
-          "label": "Patch-Release",
-          "line": 33
+          "label": "Patch-Release"
         }
       ]
     },
@@ -1244,26 +1207,22 @@
         {
           "type": "code",
           "path": ".github/workflows/ci.yml",
-          "label": "e2e-tests:",
-          "line": 966
+          "label": "e2e-tests:"
         },
         {
           "type": "code",
           "path": ".github/workflows/ci.yml",
-          "label": "migration-check:",
-          "line": 151
+          "label": "migration-check:"
         },
         {
           "type": "code",
           "path": ".github/workflows/ci.yml",
-          "label": "dependency-audit:",
-          "line": 998
+          "label": "dependency-audit:"
         },
         {
           "type": "code",
           "path": ".github/workflows/ci.yml",
-          "label": "security-lint:",
-          "line": 1043
+          "label": "security-lint:"
         },
         {
           "type": "register",
@@ -1287,14 +1246,12 @@
         {
           "type": "code",
           "path": ".github/workflows/ci.yml",
-          "label": "Rechte-Übersicht ist aktuell",
-          "line": 98
+          "label": "Generierte Dateien aktuell"
         },
         {
           "type": "code",
           "path": "permissions/route-map.json",
-          "label": "\"routes\"",
-          "line": 3
+          "label": "\"routes\""
         }
       ]
     },
@@ -1313,8 +1270,7 @@
         {
           "type": "code",
           "path": ".github/workflows/semgrep.yml",
-          "label": "OWASP Top 10",
-          "line": 4
+          "label": "OWASP Top 10"
         },
         {
           "type": "register",
@@ -1338,8 +1294,7 @@
         {
           "type": "code",
           "path": ".github/workflows/build-test-images.yml",
-          "label": "cosign attest --yes --type cyclonedx",
-          "line": 153
+          "label": "cosign attest --yes --type cyclonedx"
         },
         {
           "type": "test",
@@ -1363,8 +1318,7 @@
         {
           "type": "code",
           "path": "scripts/lock-python-deps.sh",
-          "label": "hash",
-          "line": 2
+          "label": "hash"
         },
         {
           "type": "register",
@@ -1388,8 +1342,7 @@
         {
           "type": "code",
           "path": ".github/workflows/semgrep.yml",
-          "label": "continue-on-error: true",
-          "line": 29
+          "label": "continue-on-error: true"
         },
         {
           "type": "register",
@@ -1432,8 +1385,7 @@
         {
           "type": "runbook",
           "path": "security-audit/REGISTER.md",
-          "label": "## Register (Security-Audit 2026-11-28)",
-          "line": 37
+          "label": "## Register (Security-Audit 2026-11-28)"
         }
       ]
     },
@@ -1452,20 +1404,17 @@
         {
           "type": "code",
           "path": "backend/app/core/webauthn.py",
-          "label": "def verify_assertion",
-          "line": 189
+          "label": "def verify_assertion"
         },
         {
           "type": "code",
           "path": "backend/app/auth_security/risk.py",
-          "label": "def assess",
-          "line": 85
+          "label": "def assess"
         },
         {
           "type": "code",
           "path": "backend/app/auth_security/step_up.py",
-          "label": "def require_recent_auth",
-          "line": 46
+          "label": "def require_recent_auth"
         }
       ]
     },
@@ -1490,8 +1439,7 @@
         {
           "type": "code",
           "path": "backend/app/core/webauthn.py",
-          "label": "def verify_assertion",
-          "line": 189
+          "label": "def verify_assertion"
         }
       ]
     },
@@ -1523,8 +1471,7 @@
         {
           "type": "code",
           "path": "backend/app/auth_security/risk.py",
-          "label": "def assess",
-          "line": 85
+          "label": "def assess"
         },
         {
           "type": "test",
@@ -1554,14 +1501,12 @@
         {
           "type": "code",
           "path": "backend/app/core/config.py",
-          "label": "auth_session_idle_minutes: int = 8 * 60",
-          "line": 266
+          "label": "auth_session_idle_minutes: int = 8 * 60"
         },
         {
           "type": "code",
           "path": "backend/app/core/config.py",
-          "label": "auth_session_absolute_hours: int = 14 * 24",
-          "line": 267
+          "label": "auth_session_absolute_hours: int = 14 * 24"
         },
         {
           "type": "test",
@@ -1598,8 +1543,7 @@
         {
           "type": "code",
           "path": "backend/app/auth_security/step_up.py",
-          "label": "def require_recent_auth",
-          "line": 46
+          "label": "def require_recent_auth"
         },
         {
           "type": "test",
@@ -1633,14 +1577,12 @@
         {
           "type": "code",
           "path": "backend/app/core/config.py",
-          "label": "auth_session_idle_minutes: int = 8 * 60",
-          "line": 266
+          "label": "auth_session_idle_minutes: int = 8 * 60"
         },
         {
           "type": "code",
           "path": "backend/app/core/config.py",
-          "label": "auth_session_absolute_hours: int = 14 * 24",
-          "line": 267
+          "label": "auth_session_absolute_hours: int = 14 * 24"
         }
       ]
     },
@@ -1665,8 +1607,7 @@
         {
           "type": "code",
           "path": "backend/app/auth_security/action_confirm.py",
-          "label": "ACTIONS = frozenset",
-          "line": 50
+          "label": "ACTIONS = frozenset"
         },
         {
           "type": "test",
@@ -1711,14 +1652,12 @@
         {
           "type": "code",
           "path": "backend/app/core/passkey_policy.py",
-          "label": "def passkey_only",
-          "line": 64
+          "label": "def passkey_only"
         },
         {
           "type": "code",
           "path": "backend/app/core/passkey_policy.py",
-          "label": "def passkey_grace_until",
-          "line": 69
+          "label": "def passkey_grace_until"
         },
         {
           "type": "test",
@@ -1783,8 +1722,7 @@
         {
           "type": "code",
           "path": "backend/app/core/config.py",
-          "label": "auth_email_change_hold_hours",
-          "line": 321
+          "label": "auth_email_change_hold_hours"
         },
         {
           "type": "test",
@@ -1819,8 +1757,7 @@
         {
           "type": "code",
           "path": "backend/app/core/config.py",
-          "label": "auth_new_factor_cooldown_hours",
-          "line": 328
+          "label": "auth_new_factor_cooldown_hours"
         },
         {
           "type": "test",
@@ -1855,19 +1792,63 @@
         {
           "type": "code",
           "path": "backend/app/core/config.py",
-          "label": "auth_session_location_check: Literal[\"off\", \"monitor\", \"step_up\"] = \"step_up\"",
-          "line": 388
+          "label": "auth_session_location_check: Literal[\"off\", \"monitor\", \"step_up\"] = \"step_up\""
         },
         {
           "type": "code",
           "path": "backend/app/auth_security/session_location.py",
-          "label": "def check",
-          "line": 66
+          "label": "def check"
         },
         {
           "type": "test",
           "path": "backend/tests/test_session_location.py",
           "label": "test_other_country_requires_confirmation_and_records_one_event"
+        }
+      ]
+    },
+    {
+      "id": "ACC-C-BINDING",
+      "section": "konten",
+      "slot": "card",
+      "status": "vorhanden",
+      "title": {
+        "de": "Sitzung ans Gerät gebunden",
+        "en": "Session bound to the device",
+        "fr": "Session liée à l’appareil",
+        "it": "Sessione legata al dispositivo"
+      },
+      "text": {
+        "de": "In Chrome und kompatiblen Browsern bindet hocX jede neue Anmeldung an einen Schlüssel, der das Gerät nicht verlässt (Device Bound Session Credentials), und erneuert laufend ein kurzlebiges Cookie. Derzeit teilweise: In der Messphase wird ein kopiertes Cookie erkannt und gezählt; abgewiesen wird es, sobald der Betrieb die Bindung erzwingt.",
+        "en": "In Chrome and compatible browsers, hocX binds every new sign-in to a key that never leaves the device (Device Bound Session Credentials) and keeps renewing a short-lived cookie. Currently partial: during the measuring phase a copied cookie is detected and counted; it is rejected once operations enforce the binding.",
+        "fr": "Dans Chrome et les navigateurs compatibles, hocX lie chaque nouvelle connexion à une clé qui ne quitte jamais l’appareil (Device Bound Session Credentials) et renouvelle en continu un cookie de courte durée. Actuellement partiel : pendant la phase de mesure, un cookie copié est détecté et compté ; il est refusé dès que l’exploitation impose la liaison.",
+        "it": "In Chrome e nei browser compatibili, hocX lega ogni nuovo accesso a una chiave che non lascia mai il dispositivo (Device Bound Session Credentials) e rinnova continuamente un cookie di breve durata. Attualmente parziale: nella fase di misurazione un cookie copiato viene riconosciuto e contato; viene respinto non appena l’esercizio impone il collegamento."
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/auth_security/dbsc.py",
+          "label": "def request_allowed"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/core/config.py",
+          "label": "auth_dbsc: Literal[\"off\", \"monitor\", \"enforce\"] = \"monitor\""
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_dbsc.py",
+          "label": "test_stolen_long_cookie_without_bound_cookie_is_rejected_in_enforce"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_dbsc.py",
+          "label": "test_missing_cookie_is_only_measured_in_monitor"
+        },
+        {
+          "type": "runbook",
+          "path": "RUNBOOK.md",
+          "label": "Gerätegebundene Sitzungen",
+          "anchor": "45-gerätegebundene-sitzungen-dbsc-114-security-register-tm-17"
         }
       ]
     },
@@ -1886,14 +1867,12 @@
         {
           "type": "code",
           "path": "backend/app/core/security.py",
-          "label": "samesite=\"lax\"",
-          "line": 266
+          "label": "samesite=\"lax\""
         },
         {
           "type": "code",
           "path": "backend/app/core/security.py",
-          "label": "__Host-",
-          "line": 185
+          "label": "__Host-"
         },
         {
           "type": "test",
@@ -1922,8 +1901,7 @@
         {
           "type": "config",
           "path": "frontend/messages/de/security.json",
-          "label": "Alle anderen Geräte abmelden",
-          "line": 254
+          "label": "Alle anderen Geräte abmelden"
         }
       ]
     },
@@ -1942,8 +1920,7 @@
         {
           "type": "code",
           "path": "backend/app/auth_security/step_up.py",
-          "label": "def require_recent_auth",
-          "line": 46
+          "label": "def require_recent_auth"
         },
         {
           "type": "test",
@@ -1967,8 +1944,7 @@
         {
           "type": "code",
           "path": "backend/app/auth_security/breach.py",
-          "label": "def check_on_login",
-          "line": 52
+          "label": "def check_on_login"
         },
         {
           "type": "test",
@@ -1992,8 +1968,7 @@
         {
           "type": "code",
           "path": "backend/app/auth_security/blocks.py",
-          "label": "def is_blocked",
-          "line": 105
+          "label": "def is_blocked"
         },
         {
           "type": "test",
@@ -2041,8 +2016,7 @@
         {
           "type": "code",
           "path": "backend/app/core/client_ip.py",
-          "label": "def sign_client_ip",
-          "line": 170
+          "label": "def sign_client_ip"
         },
         {
           "type": "test",
@@ -2066,8 +2040,7 @@
         {
           "type": "code",
           "path": "backend/app/core/passkey_policy.py",
-          "label": "phishing-resistente",
-          "line": 4
+          "label": "phishing-resistente"
         }
       ]
     },
@@ -2077,43 +2050,31 @@
       "slot": "limit",
       "status": "grenze",
       "text": {
-        "de": "Sitzungen sind nicht kryptografisch an das Gerät gebunden. Gegen gestohlene Cookies schützen die Bestätigung im Vorgang und die Überwachung des Sitzungsorts; Geräte können Sie jederzeit abmelden.",
-        "en": "Sessions are not cryptographically bound to the device. Confirmation within the action and session location monitoring protect against stolen cookies; you can sign devices out at any time.",
-        "fr": "Les sessions ne sont pas liées cryptographiquement à l’appareil. La confirmation dans l’action et la surveillance du lieu protègent contre les cookies volés ; vous pouvez déconnecter des appareils à tout moment.",
-        "it": "Le sessioni non sono legate crittograficamente al dispositivo. Contro i cookie rubati proteggono la conferma nell’azione e il controllo del luogo; potete disconnettere i dispositivi in ogni momento."
+        "de": "Die Gerätebindung wirkt nur in Chrome und kompatiblen Browsern; in anderen Browsern schützen weiterhin die Bestätigung im Vorgang und die Überwachung des Sitzungsorts. Nicht gebunden ist die Plattform-Administration. Live-Verbindungen werden beim Aufbau geprüft; eine bereits offene Verbindung prüft danach nur noch die Sitzung selbst. Eigene Domains von Organisationen binden ihre Sitzung jeweils separat. In der Messphase wird nichts abgewiesen. Zugänge, die jemand im kurzen Fenster eines Diebstahls anlegt, bleiben bestehen.",
+        "en": "Device binding only works in Chrome and compatible browsers; in other browsers, confirmation within the action and session location monitoring continue to protect you. The platform administration is not bound. Live connections are checked when they are set up; a connection that is already open then only checks the session itself. Organisations’ own domains bind their session separately. During the measuring phase nothing is rejected. Access created during the short window of a theft remains in place.",
+        "fr": "La liaison à l’appareil ne fonctionne que dans Chrome et les navigateurs compatibles ; dans les autres, la confirmation dans l’action et la surveillance du lieu continuent de protéger. L’administration de la plateforme n’est pas liée. Les connexions en direct sont vérifiées à leur ouverture ; une connexion déjà ouverte ne vérifie ensuite plus que la session elle-même. Les domaines propres des organisations lient leur session séparément. Pendant la phase de mesure, rien n’est refusé. Les accès créés pendant la courte fenêtre d’un vol subsistent.",
+        "it": "Il collegamento al dispositivo funziona solo in Chrome e nei browser compatibili; negli altri continuano a proteggere la conferma nell’azione e il controllo del luogo. L’amministrazione della piattaforma non è collegata. Le connessioni in tempo reale vengono verificate all’apertura; una connessione già aperta verifica poi solo la sessione stessa. I domini propri delle organizzazioni collegano la loro sessione separatamente. Durante la fase di misurazione non viene respinto nulla. Gli accessi creati nella breve finestra di un furto restano attivi."
       },
       "evidence": [
         {
           "type": "code",
-          "path": "backend/app/auth_security/session_location.py",
-          "label": "gestohlenes Cookie",
-          "line": 5
-        }
-      ]
-    },
-    {
-      "id": "ACC-PLANNED",
-      "section": "konten",
-      "slot": "planned",
-      "status": "geplant",
-      "title": {
-        "de": "Sitzungen ans Gerät binden",
-        "en": "Binding sessions to the device",
-        "fr": "Lier les sessions à l’appareil",
-        "it": "Legare le sessioni al dispositivo"
-      },
-      "text": {
-        "de": "Ab hocX 1.14 sollen Sitzungen an das Gerät gebunden werden, auf dem Sie sich angemeldet haben (Device Bound Session Credentials), mit kurzlebigen Cookies. Ein kopiertes Cookie soll dann auf einem anderen Gerät nicht mehr funktionieren.",
-        "en": "From hocX 1.14, sessions are to be bound to the device you signed in on (Device Bound Session Credentials), with short-lived cookies. A copied cookie should then no longer work on another device.",
-        "fr": "À partir de hocX 1.14, les sessions doivent être liées à l’appareil sur lequel vous vous êtes connecté (Device Bound Session Credentials), avec des cookies de courte durée. Un cookie copié ne devrait alors plus fonctionner sur un autre appareil.",
-        "it": "Da hocX 1.14 le sessioni dovranno essere legate al dispositivo su cui avete effettuato l’accesso (Device Bound Session Credentials), con cookie di breve durata. Un cookie copiato non dovrebbe più funzionare su un altro dispositivo."
-      },
-      "planned_version": "1.14",
-      "evidence": [
+          "path": "backend/app/auth_security/dbsc.py",
+          "label": "Plattform-Admin-Sitzungen"
+        },
         {
-          "type": "register",
-          "path": "security-audit/REGISTER.md",
-          "label": "TM-17"
+          "type": "test",
+          "path": "backend/tests/test_dbsc.py",
+          "label": "test_unbound_session_is_unaffected_in_enforce"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_dbsc.py",
+          "label": "test_unbound_bridge_child_of_bound_parent_must_bind"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_dbsc.py",
+          "label": "test_websocket_handshake_without_bound_cookie_is_refused_in_enforce_without_revoking"
         }
       ]
     },
@@ -2132,8 +2093,7 @@
         {
           "type": "code",
           "path": "backend/app/core/tenant_scope.py",
-          "label": "def bind_tenant_scope",
-          "line": 95
+          "label": "def bind_tenant_scope"
         },
         {
           "type": "test",
@@ -2163,8 +2123,7 @@
         {
           "type": "code",
           "path": "backend/app/core/tenant_scope.py",
-          "label": "def bind_tenant_scope",
-          "line": 95
+          "label": "def bind_tenant_scope"
         }
       ]
     },
@@ -2189,8 +2148,7 @@
         {
           "type": "code",
           "path": "permissions/route-map.json",
-          "label": "\"routes\"",
-          "line": 3
+          "label": "\"routes\""
         },
         {
           "type": "test",
@@ -2220,14 +2178,12 @@
         {
           "type": "code",
           "path": ".semgrep/tenant-scope.yml",
-          "label": "rules:",
-          "line": 7
+          "label": "rules:"
         },
         {
           "type": "code",
           "path": ".github/workflows/ci.yml",
-          "label": "--baseline-commit",
-          "line": 1074
+          "label": "--baseline-commit"
         }
       ]
     },
@@ -2243,10 +2199,10 @@
         "it": "Banca dati"
       },
       "text": {
-        "de": "Für Anfragen einer Organisation filtert PostgreSQL Row-Level Security die Zeilen zusätzlich; ein Test stellt sicher, dass jede Tabelle erfasst ist.",
-        "en": "For requests of an organisation, PostgreSQL Row-Level Security additionally filters the rows; a test ensures that every table is covered.",
-        "fr": "Pour les requêtes d’une organisation, la Row-Level Security de PostgreSQL filtre en plus les lignes ; un test garantit que chaque table est couverte.",
-        "it": "Per le richieste di un’organizzazione la Row-Level Security di PostgreSQL filtra inoltre le righe; un test garantisce che ogni tabella sia coperta."
+        "de": "PostgreSQL Row-Level Security filtert die Zeilen zusätzlich nach Organisation; ohne zugeordnete Organisation liefert die Datenbank nichts. Ein Test stellt sicher, dass jede Tabelle erfasst ist.",
+        "en": "PostgreSQL Row-Level Security additionally filters the rows by organisation; without an assigned organisation the database returns nothing. A test ensures that every table is covered.",
+        "fr": "La Row-Level Security de PostgreSQL filtre en plus les lignes par organisation ; sans organisation attribuée, la base de données ne renvoie rien. Un test garantit que chaque table est couverte.",
+        "it": "La Row-Level Security di PostgreSQL filtra inoltre le righe per organizzazione; senza organizzazione assegnata la banca dati non restituisce nulla. Un test garantisce che ogni tabella sia coperta."
       },
       "evidence": [
         {
@@ -2258,6 +2214,11 @@
           "type": "test",
           "path": "backend/tests/test_rls_inventory.py",
           "label": "test_every_table_is_tenant_scoped_child_scoped_or_listed_as_global"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_rls_fail_closed.py",
+          "label": "test_without_context_the_runtime_role_sees_no_tenant_rows"
         }
       ]
     },
@@ -2276,8 +2237,7 @@
         {
           "type": "code",
           "path": "backend/app/core/tenant_scope.py",
-          "label": "def bind_tenant_scope",
-          "line": 95
+          "label": "def bind_tenant_scope"
         },
         {
           "type": "test",
@@ -2325,14 +2285,12 @@
         {
           "type": "code",
           "path": ".github/workflows/ci.yml",
-          "label": "backend-rls:",
-          "line": 426
+          "label": "backend-rls:"
         },
         {
           "type": "code",
           "path": ".github/workflows/rbac-audit.yml",
-          "label": "cron:",
-          "line": 11
+          "label": "cron:"
         }
       ]
     },
@@ -2351,14 +2309,12 @@
         {
           "type": "code",
           "path": ".github/workflows/ci.yml",
-          "label": "--baseline-commit",
-          "line": 1074
+          "label": "--baseline-commit"
         },
         {
           "type": "code",
           "path": ".semgrep/tenant-scope.yml",
-          "label": "rules:",
-          "line": 7
+          "label": "rules:"
         }
       ]
     },
@@ -2382,46 +2338,80 @@
         {
           "type": "runbook",
           "path": "SECURITY-RULES.md",
-          "label": "## 1. Mandantentrennung",
-          "line": 13
+          "label": "## 1. Mandantentrennung"
         }
       ]
     },
     {
-      "id": "MT-PLANNED",
+      "id": "MT-D-DOCS",
       "section": "mandanten",
-      "slot": "planned",
-      "status": "geplant",
-      "title": {
-        "de": "Ohne Organisation keine Daten",
-        "en": "No organisation, no data",
-        "fr": "Sans organisation, pas de données",
-        "it": "Senza organizzazione nessun dato"
-      },
+      "slot": "detail",
+      "status": "vorhanden",
       "text": {
-        "de": "Heute misst hocX, welche Abfragen ohne zugeordnete Organisation laufen. Ab hocX 1.14 soll die Datenbank solchen Abfragen keine Zeilen mehr liefern.",
-        "en": "Today hocX measures which queries run without an assigned organisation. From hocX 1.14 the database is to return no rows to such queries.",
-        "fr": "Aujourd’hui, hocX mesure quelles requêtes s’exécutent sans organisation attribuée. À partir de hocX 1.14, la base de données ne doit plus renvoyer de lignes à ces requêtes.",
-        "it": "Oggi hocX misura quali query girano senza organizzazione assegnata. Da hocX 1.14 la banca dati non dovrà più restituire righe a tali query."
+        "de": "PDFs und Exporte entstehen nur vollständig: Wer nicht alle Rechte für den Inhalt hat, bekommt kein Teil-Dokument, sondern einen Hinweis auf das fehlende Recht. Das PDF eines offenen Protokolls sehen nur Personen, die es bearbeiten dürfen",
+        "en": "PDFs and exports are only created complete: anyone without all permissions for the content gets no partial document, but a note on the missing permission. The PDF of open minutes is only visible to people who may edit them",
+        "fr": "Les PDF et exports ne sont créés que complets : sans tous les droits nécessaires au contenu, on n’obtient pas de document partiel, mais une indication du droit manquant. Le PDF d’un procès-verbal ouvert n’est visible que par les personnes qui peuvent le modifier",
+        "it": "PDF ed esportazioni nascono solo completi: chi non ha tutti i diritti per il contenuto non riceve un documento parziale, ma un’indicazione del diritto mancante. Il PDF di un verbale aperto lo vede solo chi può modificarlo"
       },
-      "planned_version": "1.14",
       "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/documents/service.py",
+          "label": "def ensure_complete"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/services/access_service.py",
+          "label": "def export_file_allows"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/documents/test_pdf_one_state_all_or_nothing.py",
+          "label": "test_missing_right_is_a_403_with_detail"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/documents/test_pdf_one_state_all_or_nothing.py",
+          "label": "test_draft_pdf_only_for_editors"
+        }
+      ]
+    },
+    {
+      "id": "MT-D-NOCONTEXT",
+      "section": "mandanten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Ohne zugeordnete Organisation liefert die Datenbank keine Zeilen und lässt kein Schreiben zu; nur Anmeldung, öffentliche Links (bis ihr Link einer Organisation zugeordnet ist), Plattform-Verwaltung und Hintergrunddienste arbeiten ausdrücklich organisationsübergreifend. Für einen Notfall kann nur der Betreiber diese Sperre vorübergehend lockern; jede Änderung wird protokolliert",
+        "en": "Without an assigned organisation the database returns no rows and allows no writes; only sign-in, public links (until their link is assigned to an organisation), platform administration and background services explicitly work across organisations. In an emergency only the operator can temporarily relax this lock; every change is logged",
+        "fr": "Sans organisation attribuée, la base de données ne renvoie aucune ligne et n’autorise aucune écriture ; seuls la connexion, les liens publics (jusqu’à ce que leur lien soit rattaché à une organisation), l’administration de la plateforme et les services en arrière-plan travaillent explicitement entre organisations. En cas d’urgence, seul l’exploitant peut assouplir temporairement ce verrou ; chaque modification est journalisée",
+        "it": "Senza organizzazione assegnata la banca dati non restituisce righe e non consente scritture; solo accesso, link pubblici (finché il loro link non è attribuito a un’organizzazione), amministrazione della piattaforma e servizi in background lavorano esplicitamente tra organizzazioni. In caso di emergenza solo il gestore può allentare temporaneamente questo blocco; ogni modifica viene registrata"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/alembic/versions/0900_rls_fail_closed.py",
+          "label": "FAIL_CLOSED_FUNCTION"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_rls_fail_closed.py",
+          "label": "test_without_context_the_runtime_role_sees_no_tenant_rows"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_rls_fail_closed.py",
+          "label": "test_other_runtime_roles_cannot_declare_themselves_system"
+        },
         {
           "type": "register",
           "path": "security-audit/REGISTER.md",
           "label": "A-03"
         },
         {
-          "type": "code",
-          "path": "backend/app/core/rls_unscoped_monitor.py",
-          "label": "def note",
-          "line": 127
-        },
-        {
           "type": "runbook",
           "path": "RUNBOOK.md",
-          "label": "## 37. Abfragen ohne Mandantenkontext",
-          "line": 3401
+          "label": "### Schalter `rls_enforcement` (Notfall-Rückfall)"
         }
       ]
     },
@@ -2450,16 +2440,50 @@
       "slot": "limit",
       "status": "grenze",
       "text": {
-        "de": "Die Datenbankregel greift heute für Anfragen, die einer Organisation zugeordnet sind; die übrigen Schichten gelten immer.",
-        "en": "Today the database rule applies to requests assigned to an organisation; the other layers always apply.",
-        "fr": "Aujourd’hui, la règle de base de données s’applique aux requêtes attribuées à une organisation ; les autres couches s’appliquent toujours.",
-        "it": "Oggi la regola della banca dati vale per le richieste assegnate a un’organizzazione; gli altri livelli valgono sempre."
+        "de": "Die Datenbankregel ist ein zweites Netz: Dienste, die bewusst organisationsübergreifend arbeiten (Anmeldung, Plattform-Verwaltung, Hintergrundjobs), erklären das ausdrücklich und sehen dann alle Organisationen – dort schützen die übrigen Schichten.",
+        "en": "The database rule is a second safety net: services that deliberately work across organisations (sign-in, platform administration, background jobs) declare this explicitly and then see all organisations – there the other layers protect.",
+        "fr": "La règle de base de données est un second filet : les services qui travaillent volontairement entre organisations (connexion, administration de la plateforme, tâches en arrière-plan) le déclarent explicitement et voient alors toutes les organisations – là, les autres couches protègent.",
+        "it": "La regola della banca dati è una seconda rete: i servizi che lavorano volutamente tra organizzazioni (accesso, amministrazione della piattaforma, job in background) lo dichiarano esplicitamente e vedono allora tutte le organizzazioni – lì proteggono gli altri livelli."
       },
       "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/core/tenant_scope.py",
+          "label": "def bind_system_scope"
+        },
         {
           "type": "register",
           "path": "security-audit/REGISTER.md",
           "label": "A-03"
+        }
+      ]
+    },
+    {
+      "id": "MT-LIM-NOCONTEXT",
+      "section": "mandanten",
+      "slot": "limit",
+      "status": "grenze",
+      "text": {
+        "de": "Ohne zugeordnete Organisation bleibt bewusst möglich: eine Organisation anlegen (Registrierung), Einträge ohne Organisationsbezug ins Audit-Protokoll schreiben (darf nie scheitern) und die allgemeinen Systemvorlagen lesen. Name und Logo einer Organisation (Einladung per ID, Anmeldeseite) liefert eine schmale Datenbankfunktion ohne weitere Angaben. Organisationen mit Album-Freigabe oder Vertrauensbeziehung können die Stammdaten der Partnerorganisation lesen.",
+        "en": "Without an assigned organisation the following deliberately remains possible: creating an organisation (registration), writing audit log entries without an organisation (must never fail) and reading the general system templates. Name and logo of an organisation (invitation by ID, sign-in page) come from a narrow database function without further details. Organisations with a shared album or a trust relationship can read the master data of the partner organisation.",
+        "fr": "Sans organisation attribuée, il reste volontairement possible de créer une organisation (inscription), d’écrire des entrées sans organisation dans le journal d’audit et de lire les modèles système généraux. Nom et logo d’une organisation (invitation par ID, page de connexion) proviennent d’une fonction étroite, sans autres données. Les organisations liées par un album partagé ou une relation de confiance peuvent lire les données de base du partenaire.",
+        "it": "Senza organizzazione assegnata resta volutamente possibile: creare un’organizzazione (registrazione), scrivere voci senza organizzazione nel registro di audit e leggere i modelli di sistema generali. Nome e logo di un’organizzazione (invito per ID, pagina di accesso) provengono da una funzione ristretta, senza altri dati. Le organizzazioni con album condiviso o rapporto di fiducia possono leggere i dati di base del partner."
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/alembic/versions/0900_rls_fail_closed.py",
+          "label": "CARD_FUNCTION"
+        },
+        {
+          "type": "code",
+          "path": "backend/alembic/versions/0900_rls_fail_closed.py",
+          "label": "AUDIT_INSERT"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_rls_fail_closed.py",
+          "label": "test_foreign_tenant_rows_and_their_notes_stay_invisible"
         }
       ]
     },
@@ -2478,14 +2502,12 @@
         {
           "type": "code",
           "path": "backend/app/core/admin_gate.py",
-          "label": "def is_admin_api_path",
-          "line": 66
+          "label": "def is_admin_api_path"
         },
         {
           "type": "code",
           "path": "backend/app/core/admin_step_up.py",
-          "label": "def step_up_binding",
-          "line": 79
+          "label": "def step_up_binding"
         }
       ]
     },
@@ -2510,8 +2532,7 @@
         {
           "type": "code",
           "path": "backend/app/core/admin_gate.py",
-          "label": "def is_admin_api_path",
-          "line": 66
+          "label": "def is_admin_api_path"
         },
         {
           "type": "test",
@@ -2546,8 +2567,7 @@
         {
           "type": "code",
           "path": "backend/app/core/admin_step_up.py",
-          "label": "def step_up_binding",
-          "line": 79
+          "label": "def step_up_binding"
         },
         {
           "type": "test",
@@ -2587,8 +2607,7 @@
         {
           "type": "code",
           "path": "backend/app/auth_security/admin_action_alert.py",
-          "label": "class ActionSpec",
-          "line": 55
+          "label": "class ActionSpec"
         },
         {
           "type": "test",
@@ -2598,8 +2617,7 @@
         {
           "type": "code",
           "path": "backend/alembic/versions/0370_security_log_append_only.py",
-          "label": "def upgrade",
-          "line": 216
+          "label": "def upgrade"
         }
       ]
     },
@@ -2624,8 +2642,7 @@
         {
           "type": "code",
           "path": "backend/app/core/config.py",
-          "label": "tenant_deletion_grace_days: int = Field(default=7, ge=1)",
-          "line": 394
+          "label": "tenant_deletion_grace_days: int = Field(default=7, ge=1)"
         },
         {
           "type": "test",
@@ -2673,8 +2690,7 @@
         {
           "type": "code",
           "path": "backend/app/core/admin_gate.py",
-          "label": "def is_admin_api_path",
-          "line": 66
+          "label": "def is_admin_api_path"
         },
         {
           "type": "test",
@@ -2698,8 +2714,7 @@
         {
           "type": "code",
           "path": "backend/app/core/admin_step_up.py",
-          "label": "def step_up_binding",
-          "line": 79
+          "label": "def step_up_binding"
         },
         {
           "type": "test",
@@ -2723,8 +2738,7 @@
         {
           "type": "code",
           "path": "docker-compose.release.yml",
-          "label": "internal: true",
-          "line": 1751
+          "label": "internal: true"
         },
         {
           "type": "register",
@@ -2748,14 +2762,12 @@
         {
           "type": "code",
           "path": "infra/traefik/dynamic/security.yml",
-          "label": "minVersion: VersionTLS12",
-          "line": 18
+          "label": "minVersion: VersionTLS12"
         },
         {
           "type": "code",
           "path": "infra/traefik/traefik.yml",
-          "label": "redirections:",
-          "line": 22
+          "label": "redirections:"
         }
       ]
     },
@@ -2774,14 +2786,12 @@
         {
           "type": "config",
           "path": "frontend/messages/de/legal.json",
-          "label": "Rechenzentrum Helsinki (Finnland)",
-          "line": 157
+          "label": "Rechenzentrum Helsinki (Finnland)"
         },
         {
           "type": "runbook",
           "path": "docs/legal/avv-entwurf.md",
-          "label": "Finnland (Helsinki)",
-          "line": 211
+          "label": "Finnland (Helsinki)"
         }
       ]
     },
@@ -2800,20 +2810,17 @@
         {
           "type": "code",
           "path": "infra/traefik/dynamic/security.yml",
-          "label": "minVersion: VersionTLS12",
-          "line": 18
+          "label": "minVersion: VersionTLS12"
         },
         {
           "type": "runbook",
           "path": "RUNBOOK.md",
-          "label": "## 15. Offsite-Backup (BorgBackup, Hetzner Storage Box)",
-          "line": 1010
+          "label": "## 15. Offsite-Backup (BorgBackup, Hetzner Storage Box)"
         },
         {
           "type": "config",
           "path": "frontend/messages/de/legal.json",
-          "label": "BorgBackup, AES-256",
-          "line": 159
+          "label": "BorgBackup, AES-256"
         }
       ]
     },
@@ -2839,8 +2846,7 @@
         {
           "type": "code",
           "path": "infra/traefik/dynamic/security.yml",
-          "label": "minVersion: VersionTLS12",
-          "line": 18
+          "label": "minVersion: VersionTLS12"
         }
       ]
     },
@@ -2873,8 +2879,7 @@
         {
           "type": "code",
           "path": "backend/app/core/image_limits.py",
-          "label": "def exceeds_pixel_limit",
-          "line": 33
+          "label": "def exceeds_pixel_limit"
         },
         {
           "type": "test",
@@ -2953,6 +2958,57 @@
       ]
     },
     {
+      "id": "DAT-U5",
+      "section": "daten",
+      "slot": "step",
+      "status": "vorhanden",
+      "group": "upload",
+      "title": {
+        "de": "Abgeschottet",
+        "en": "Isolated",
+        "fr": "Isolé",
+        "it": "Isolato"
+      },
+      "text": {
+        "de": "hochgeladene Bilder und Word-Importe werden in einem eigenen Dienst ohne Netzwerk, Datenbank und Zugangsdaten geöffnet; Dokumente der Dateiablage in einem abgeschotteten Dienst ohne Internetzugang",
+        "en": "uploaded images and Word imports are opened in a separate service without network, database or credentials; documents in file storage in an isolated service without internet access",
+        "fr": "les images téléversées et les imports Word sont ouverts dans un service séparé, sans réseau, base de données ni identifiants ; les documents du classement de fichiers dans un service isolé sans accès à Internet",
+        "it": "le immagini caricate e le importazioni Word vengono aperte in un servizio separato, senza rete, banca dati né credenziali; i documenti dell’archivio file in un servizio isolato senza accesso a Internet"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "docker-compose.release.yml",
+          "label": "HOCX_PROCESS_KIND: parser-worker"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_parser_service.py",
+          "label": "test_child_cannot_read_outside_its_sandbox"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_parser_service.py",
+          "label": "test_seccomp_blocks_sockets_and_exec"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_parser_boundary.py",
+          "label": "test_no_decoder_outside_the_parser_service"
+        },
+        {
+          "type": "register",
+          "path": "security-audit/REGISTER.md",
+          "label": "C-06"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/services/documents/sandbox.py",
+          "label": "Dokument-Aufrufe (document-worker"
+        }
+      ]
+    },
+    {
       "id": "DAT-B1",
       "section": "daten",
       "slot": "step",
@@ -2974,8 +3030,7 @@
         {
           "type": "code",
           "path": "backend/app/models/backup_entities.py",
-          "label": "interval_hours: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text(\"6\"))",
-          "line": 30
+          "label": "interval_hours: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text(\"6\"))"
         }
       ]
     },
@@ -3001,8 +3056,7 @@
         {
           "type": "code",
           "path": "backend/app/backup/borg.py",
-          "label": "encryption: str = \"repokey-blake2\"",
-          "line": 480
+          "label": "encryption: str = \"repokey-blake2\""
         },
         {
           "type": "test",
@@ -3033,8 +3087,7 @@
         {
           "type": "code",
           "path": "backend/app/backup/borg.py",
-          "label": "Nur authentifizierte repokey-Verschlüsselung ist zulässig",
-          "line": 482
+          "label": "Nur authentifizierte repokey-Verschlüsselung ist zulässig"
         },
         {
           "type": "test",
@@ -3072,14 +3125,12 @@
         {
           "type": "config",
           "path": "frontend/messages/de/legal.json",
-          "label": "BorgBackup, AES-256",
-          "line": 159
+          "label": "BorgBackup, AES-256"
         },
         {
           "type": "runbook",
           "path": "RUNBOOK.md",
-          "label": "## 15. Offsite-Backup (BorgBackup, Hetzner Storage Box)",
-          "line": 1010
+          "label": "## 15. Offsite-Backup (BorgBackup, Hetzner Storage Box)"
         }
       ]
     },
@@ -3104,8 +3155,7 @@
         {
           "type": "code",
           "path": "backend/app/models/backup_entities.py",
-          "label": "interval_hours: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text(\"6\"))",
-          "line": 30
+          "label": "interval_hours: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text(\"6\"))"
         }
       ]
     },
@@ -3130,8 +3180,7 @@
         {
           "type": "code",
           "path": "backend/app/backup/retention.py",
-          "label": "keep_within_days: int = 14",
-          "line": 63
+          "label": "keep_within_days: int = 14"
         }
       ]
     },
@@ -3156,14 +3205,12 @@
         {
           "type": "code",
           "path": "backend/app/backup/retention.py",
-          "label": "keep_monthly: int = 12",
-          "line": 66
+          "label": "keep_monthly: int = 12"
         },
         {
           "type": "code",
           "path": "backend/app/backup/retention.py",
-          "label": "keep_weekly: int = 8",
-          "line": 65
+          "label": "keep_weekly: int = 8"
         }
       ]
     },
@@ -3188,14 +3235,12 @@
         {
           "type": "code",
           "path": "backend/app/models/backup_entities.py",
-          "label": "restore_test_interval_days: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text(\"30\"))",
-          "line": 39
+          "label": "restore_test_interval_days: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text(\"30\"))"
         },
         {
           "type": "runbook",
           "path": "docs-site/docs/technik/backup/betrieb.md",
-          "label": "Restore-Test monatlich",
-          "line": 15
+          "label": "Restore-Test monatlich"
         }
       ]
     },
@@ -3214,8 +3259,7 @@
         {
           "type": "code",
           "path": "backend/app/core/secret_crypto.py",
-          "label": "MultiFernet",
-          "line": 8
+          "label": "MultiFernet"
         },
         {
           "type": "test",
@@ -3239,8 +3283,7 @@
         {
           "type": "runbook",
           "path": "RUNBOOK.md",
-          "label": "--append-only",
-          "line": 1020
+          "label": "--append-only"
         },
         {
           "type": "test",
@@ -3250,23 +3293,111 @@
       ]
     },
     {
+      "id": "DAT-D-TARGETS",
+      "section": "daten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Sicherungen können zusätzlich an weitere, voneinander unabhängige Ziele gehen, jedes mit eigener Verschlüsselung, eigenem Zeitplan und eigener Prüfung; fällt ein Ziel aus, laufen die anderen weiter. Ziele lassen sich nur auf dem Server einrichten, und jede Änderung meldet hocX allen Verantwortlichen",
+        "en": "Backups can additionally go to further, independent targets, each with its own encryption, schedule and checks; if one target fails, the others keep running. Targets can only be set up on the server, and hocX reports every change to everyone responsible",
+        "fr": "Les sauvegardes peuvent aussi aller vers d’autres cibles indépendantes, chacune avec son propre chiffrement, son calendrier et ses contrôles ; si une cible tombe en panne, les autres continuent. Les cibles ne peuvent être configurées que sur le serveur, et hocX signale chaque modification à tous les responsables",
+        "it": "I backup possono andare anche verso altre destinazioni indipendenti, ognuna con propria cifratura, pianificazione e controlli; se una destinazione si guasta, le altre continuano. Le destinazioni si possono configurare solo sul server e hocX segnala ogni modifica a tutti i responsabili"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/backup/config.py",
+          "label": "def load_targets"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_backup_targets.py",
+          "label": "test_parallel_targets_one_failing_never_stops_the_others"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_admin_action_alert.py",
+          "label": "test_backup_target_alarm_names_target_but_no_address"
+        }
+      ]
+    },
+    {
+      "id": "DAT-D-LOGCHAIN",
+      "section": "daten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Audit-Log, Anmeldeereignisse und Vorfall-Zeitleisten werden alle paar Minuten in einer Hash-Kette versiegelt. Wer Einträge später direkt in der Datenbank ändert oder löscht, fällt bei der laufenden Prüfung auf; die Plattform-Owner erhalten dann sofort einen Alarm. Die Prüfung läuft in Abschnitten, auch bei grossen Protokollen vollständig. Den Stand der Kette hält hocX zusätzlich ausserhalb der Datenbank fest: in jeder Sicherung und täglich per Mail an die Owner.",
+        "en": "The audit log, sign-in events and incident timelines are sealed into a hash chain every few minutes. Anyone who later changes or deletes entries directly in the database is caught by the ongoing check; the platform owners then get an immediate alert. The check runs in sections and completes even for large logs. hocX also records the state of the chain outside the database: in every backup and daily by email to the owners.",
+        "fr": "Le journal d'audit, les événements de connexion et les historiques d'incidents sont scellés toutes les quelques minutes dans une chaîne de hachage. Toute modification ou suppression ultérieure d'entrées directement dans la base de données est détectée par la vérification continue ; les owners reçoivent alors immédiatement une alerte. La vérification s'effectue par sections, entièrement même pour de gros journaux. hocX consigne en outre l'état de la chaîne hors de la base : dans chaque sauvegarde et chaque jour par e-mail aux owners.",
+        "it": "Il registro di audit, gli eventi di accesso e le cronologie degli incidenti vengono sigillati ogni pochi minuti in una catena di hash. Chi in seguito modifica o elimina voci direttamente nella banca dati viene scoperto dalla verifica continua; gli owner ricevono subito un allarme. La verifica procede per sezioni, completa anche con registri grandi. hocX registra inoltre lo stato della catena fuori dalla banca dati: in ogni backup e ogni giorno via e-mail agli owner."
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/alembic/versions/0950_log_hash_chain.py",
+          "label": "CREATE FUNCTION public.hocx_log_seal("
+        },
+        {
+          "type": "code",
+          "path": "backend/alembic/versions/1010_log_chain_verify_batches.py",
+          "label": "CREATE FUNCTION public.hocx_log_verify(p_full boolean DEFAULT false, p_max_rows integer"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/services/log_chain_service.py",
+          "label": "def compare_anchor"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_log_chain.py",
+          "label": "test_update_of_sealed_row_is_detected_and_alarms"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_log_chain.py",
+          "label": "test_delete_of_sealed_row_is_detected"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_log_chain.py",
+          "label": "test_backup_anchor_mismatch_stays_red_until_acknowledged"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_log_chain.py",
+          "label": "test_full_verify_runs_in_batches_and_remembers_progress"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_log_chain.py",
+          "label": "test_verify_tick_failing_full_check_keeps_incremental_and_anchor"
+        },
+        {
+          "type": "register",
+          "path": "security-audit/REGISTER.md",
+          "label": "TM-06"
+        }
+      ]
+    },
+    {
       "id": "DAT-PLANNED",
       "section": "daten",
       "slot": "planned",
       "status": "geplant",
       "title": {
-        "de": "Sicherungen an mehreren Orten",
-        "en": "Backups in several places",
-        "fr": "Sauvegardes à plusieurs endroits",
-        "it": "Backup in più luoghi"
+        "de": "Unveränderliche Sicherungen und Umzug zwischen Zielen",
+        "en": "Immutable backups and moving between targets",
+        "fr": "Sauvegardes immuables et déplacement entre cibles",
+        "it": "Backup immutabili e spostamento tra destinazioni"
       },
       "text": {
-        "de": "Künftig sollen Sicherungen zusätzlich an weitere, voneinander unabhängige Ziele gehen.",
-        "en": "In future, backups are additionally to go to further, independent targets.",
-        "fr": "À l’avenir, les sauvegardes doivent aussi aller vers d’autres cibles indépendantes.",
-        "it": "In futuro i backup dovranno andare anche verso altre destinazioni indipendenti."
+        "de": "Als weiterer Zieltyp sollen Sicherungen in Objektspeicher mit Aufbewahrungssperre gehen können, und bestehende Sicherungspunkte sollen sich zwischen Zielen übertragen lassen.",
+        "en": "As a further target type, backups are to go to object storage with a retention lock, and existing restore points are to be transferable between targets.",
+        "fr": "Comme type de cible supplémentaire, les sauvegardes doivent pouvoir aller vers un stockage objet avec verrou de conservation, et les points de restauration existants doivent pouvoir être transférés entre cibles.",
+        "it": "Come ulteriore tipo di destinazione, i backup dovranno poter andare in uno storage a oggetti con blocco di conservazione, e i punti di ripristino esistenti dovranno potersi trasferire tra destinazioni."
       },
-      "planned_version": "1.14",
+      "planned_version": "1.15",
       "evidence": [
         {
           "type": "register",
@@ -3333,8 +3464,31 @@
         {
           "type": "runbook",
           "path": "RUNBOOK.md",
-          "label": "## 15. Offsite-Backup (BorgBackup, Hetzner Storage Box)",
-          "line": 1010
+          "label": "## 15. Offsite-Backup (BorgBackup, Hetzner Storage Box)"
+        }
+      ]
+    },
+    {
+      "id": "DAT-LIM-SECOND",
+      "section": "daten",
+      "slot": "limit",
+      "status": "grenze",
+      "text": {
+        "de": "Ein zweiter Sicherungsort in einem getrennten Anbieterkonto ist technisch vorbereitet; als in Betrieb gilt er erst, wenn er eingerichtet und eine Wiederherstellung daraus geübt ist.",
+        "en": "A second backup location in a separate provider account is technically prepared; it counts as operational only once it is set up and a restore from it has been rehearsed.",
+        "fr": "Un second emplacement de sauvegarde dans un compte fournisseur séparé est techniquement prêt ; il ne compte comme opérationnel qu’une fois configuré et une restauration à partir de celui-ci exercée.",
+        "it": "Un secondo luogo di backup in un account fornitore separato è tecnicamente predisposto; conta come operativo solo quando è configurato ed è stato provato un ripristino da esso."
+      },
+      "evidence": [
+        {
+          "type": "register",
+          "path": "security-audit/REGISTER.md",
+          "label": "H-08"
+        },
+        {
+          "type": "runbook",
+          "path": "RUNBOOK.md",
+          "label": "## 46. Backups an mehrere Orte (1.14, Security-Register H-08)"
         }
       ]
     },
@@ -3377,6 +3531,59 @@
       ]
     },
     {
+      "id": "DAT-LIM-PARSER",
+      "section": "daten",
+      "slot": "limit",
+      "status": "grenze",
+      "text": {
+        "de": "Einige wenige Dateiarten und das Lesen bzw. Entfernen von Metadaten verarbeitet hocX noch im Hauptdienst; dabei werden keine Bilddaten dekodiert. Dokumente der Dateiablage (PDF, Office-Formate) öffnet für Vorschau, Volltext und Texterkennung ein eigener Dienst ohne Internetzugang und mit Sandbox, der aber Zugang zur Datenbank hat; Tabellen-Importe liest der Hauptdienst in einem eigenen Prozess.",
+        "en": "A few file types, and reading or removing metadata, are still handled in the main service; no image data is decoded there. Documents in file storage (PDF, Office formats) are opened for preview, full text and text recognition by a separate sandboxed service without internet access, which does however have database access; spreadsheet imports are read by the main service in a separate process.",
+        "fr": "Quelques types de fichiers ainsi que la lecture ou la suppression de métadonnées sont encore traités dans le service principal ; aucune donnée d’image n’y est décodée. Les documents du classement de fichiers (PDF, formats Office) sont ouverts pour l’aperçu, le texte intégral et la reconnaissance de texte par un service séparé, sans accès à Internet et en bac à sable, qui a toutefois accès à la base de données ; les imports de tableaux sont lus par le service principal dans un processus séparé.",
+        "it": "Alcuni tipi di file e la lettura o rimozione dei metadati sono ancora gestiti nel servizio principale; lì non vengono decodificati dati d’immagine. I documenti dell’archivio file (PDF, formati Office) vengono aperti per anteprima, testo completo e riconoscimento del testo da un servizio separato senza accesso a Internet e in sandbox, che però ha accesso alla banca dati; le importazioni di tabelle vengono lette dal servizio principale in un processo separato."
+      },
+      "evidence": [
+        {
+          "type": "register",
+          "path": "security-audit/REGISTER.md",
+          "label": "C-06"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/services/documents/sandbox.py",
+          "label": "Dokument-Aufrufe (document-worker"
+        },
+        {
+          "type": "config",
+          "path": "docker-compose.release.yml",
+          "label": "APP_DATABASE_URL_FILE"
+        }
+      ]
+    },
+    {
+      "id": "DAT-LIM-LOGCHAIN",
+      "section": "daten",
+      "slot": "limit",
+      "status": "grenze",
+      "text": {
+        "de": "Die Hash-Kette macht nachträgliche Änderungen sichtbar, verhindert aber nicht, dass ein übernommener Server falsche Einträge anfügt. Wer die Datenbank mit Eigentümerrechten übernimmt, kann die Siegel neu berechnen; das zeigt erst der Abgleich mit dem Stand in Sicherungen und Mails. Einträge der letzten Minuten sind bis zur nächsten Versiegelung ungeschützt, ältere Einträge erst ab der Einführung. Eine laufende Kopie der Protokolle ausserhalb des Servers gibt es noch nicht. Für den Datenschutz geleerte Personenangaben fallen bewusst nicht auf.",
+        "en": "The hash chain makes later changes visible, but does not stop a compromised server from appending false entries. Anyone who takes over the database with owner rights can recompute the seals; only comparison with the state in backups and emails reveals this. Entries from the last few minutes are unprotected until the next sealing, older entries only from its introduction. There is no continuous copy of the logs outside the server yet. Personal details cleared for data protection deliberately do not show up.",
+        "fr": "La chaîne de hachage rend visibles les modifications ultérieures, sans empêcher un serveur compromis d'ajouter de fausses entrées. Quiconque prend la base avec les droits de propriétaire peut recalculer les sceaux ; seule la comparaison avec l'état des sauvegardes et des e-mails le révèle. Les entrées des dernières minutes ne sont protégées qu'au prochain scellement, les anciennes à partir de l'introduction. Pas encore de copie continue des journaux hors du serveur. Les données personnelles effacées pour la protection des données n'apparaissent volontairement pas.",
+        "it": "La catena di hash rende visibili le modifiche successive, ma non impedisce a un server compromesso di aggiungere voci false. Chi prende la banca dati con i diritti di proprietario può ricalcolare i sigilli; lo rivela solo il confronto con lo stato nei backup e nelle e-mail. Le voci degli ultimi minuti sono protette solo dalla prossima sigillatura, quelle vecchie dalla sua introduzione. Non esiste ancora una copia continua dei registri fuori dal server. I dati personali cancellati per la protezione dei dati volutamente non emergono."
+      },
+      "evidence": [
+        {
+          "type": "register",
+          "path": "security-audit/REGISTER.md",
+          "label": "TM-06"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/services/log_chain_service.py",
+          "label": "Grenze (Sicherheitsseite)"
+        }
+      ]
+    },
+    {
       "id": "DAT-LIM-CERT",
       "section": "daten",
       "slot": "limit",
@@ -3391,8 +3598,7 @@
         {
           "type": "runbook",
           "path": "security-audit/REGISTER.md",
-          "label": "## Register (Security-Audit 2026-11-28)",
-          "line": 37
+          "label": "## Register (Security-Audit 2026-11-28)"
         }
       ]
     },
@@ -3411,8 +3617,7 @@
         {
           "type": "runbook",
           "path": "security-audit/REGISTER.md",
-          "label": "**Pflegeregel:**",
-          "line": 7
+          "label": "**Pflegeregel:**"
         }
       ]
     },
@@ -3438,8 +3643,7 @@
         {
           "type": "runbook",
           "path": "security-audit/REGISTER.md",
-          "label": "**Pflegeregel:**",
-          "line": 7
+          "label": "**Pflegeregel:**"
         }
       ]
     },
@@ -3465,8 +3669,7 @@
         {
           "type": "runbook",
           "path": "security-audit/REGISTER.md",
-          "label": "**Pflegeregel:**",
-          "line": 7
+          "label": "**Pflegeregel:**"
         }
       ]
     },
@@ -3492,8 +3695,7 @@
         {
           "type": "runbook",
           "path": "security-audit/REGISTER.md",
-          "label": "**Pflegeregel:**",
-          "line": 7
+          "label": "**Pflegeregel:**"
         }
       ]
     },
@@ -3519,8 +3721,7 @@
         {
           "type": "runbook",
           "path": "security-audit/REGISTER.md",
-          "label": "**Pflegeregel:**",
-          "line": 7
+          "label": "**Pflegeregel:**"
         }
       ]
     },
@@ -3546,8 +3747,7 @@
         {
           "type": "runbook",
           "path": "security-audit/REGISTER.md",
-          "label": "**Pflegeregel:**",
-          "line": 7
+          "label": "**Pflegeregel:**"
         }
       ]
     },
@@ -3573,8 +3773,7 @@
         {
           "type": "runbook",
           "path": "SECURITY.md",
-          "label": "Private vulnerability reporting",
-          "line": 8
+          "label": "Private vulnerability reporting"
         },
         {
           "type": "register",
@@ -3605,8 +3804,7 @@
         {
           "type": "runbook",
           "path": "SECURITY.md",
-          "label": "Das ist eine Absicht, keine zugesicherte Frist",
-          "line": 63
+          "label": "Das ist eine Absicht, keine zugesicherte Frist"
         }
       ]
     },
@@ -3632,8 +3830,7 @@
         {
           "type": "runbook",
           "path": "SECURITY.md",
-          "label": "## Ablauf",
-          "line": 59
+          "label": "## Ablauf"
         }
       ]
     },
@@ -3659,8 +3856,7 @@
         {
           "type": "runbook",
           "path": "SECURITY.md",
-          "label": "jeweils neuesten Minor-Version",
-          "line": 33
+          "label": "jeweils neuesten Minor-Version"
         }
       ]
     },
@@ -3686,8 +3882,7 @@
         {
           "type": "runbook",
           "path": "SECURITY.md",
-          "label": "GitHub Security Advisory",
-          "line": 64
+          "label": "GitHub Security Advisory"
         }
       ]
     },
@@ -3712,8 +3907,7 @@
         {
           "type": "runbook",
           "path": "SECURITY.md",
-          "label": "Private vulnerability reporting",
-          "line": 8
+          "label": "Private vulnerability reporting"
         },
         {
           "type": "register",
@@ -3737,14 +3931,12 @@
         {
           "type": "code",
           "path": ".github/workflows/ci.yml",
-          "label": "security-lint:",
-          "line": 1043
+          "label": "security-lint:"
         },
         {
           "type": "runbook",
           "path": "security-audit/REGISTER.md",
-          "label": "## Register (Security-Audit 2026-11-28)",
-          "line": 37
+          "label": "## Register (Security-Audit 2026-11-28)"
         }
       ]
     },
@@ -3763,8 +3955,7 @@
         {
           "type": "runbook",
           "path": "SECURITY.md",
-          "label": "## Ablauf",
-          "line": 59
+          "label": "## Ablauf"
         }
       ]
     },
@@ -3794,8 +3985,7 @@
         {
           "type": "code",
           "path": ".semgrep/tenant-scope.yml",
-          "label": "rules:",
-          "line": 7
+          "label": "rules:"
         }
       ]
     },
@@ -3820,8 +4010,7 @@
         {
           "type": "code",
           "path": "backend/app/core/passkey_policy.py",
-          "label": "RP-ID-Bindung",
-          "line": 4
+          "label": "RP-ID-Bindung"
         },
         {
           "type": "test",
@@ -3881,8 +4070,7 @@
         {
           "type": "code",
           "path": "backend/app/core/admin_gate.py",
-          "label": "def is_admin_api_path",
-          "line": 66
+          "label": "def is_admin_api_path"
         },
         {
           "type": "test",
@@ -3912,8 +4100,7 @@
         {
           "type": "code",
           "path": "backend/app/services/tenant_deletion_service.py",
-          "label": "--immediately",
-          "line": 17
+          "label": "--immediately"
         },
         {
           "type": "test",
@@ -3943,14 +4130,12 @@
         {
           "type": "code",
           "path": ".github/workflows/ci.yml",
-          "label": "backend-tests:",
-          "line": 555
+          "label": "backend-tests:"
         },
         {
           "type": "code",
           "path": "scripts/deploy.sh",
-          "label": "verify_release_images()",
-          "line": 1116
+          "label": "verify_release_images()"
         },
         {
           "type": "register",
@@ -3980,14 +4165,12 @@
         {
           "type": "code",
           "path": "backend/app/backup/retention.py",
-          "label": "keep_monthly: int = 12",
-          "line": 66
+          "label": "keep_monthly: int = 12"
         },
         {
           "type": "runbook",
           "path": "RUNBOOK.md",
-          "label": "## 15. Offsite-Backup (BorgBackup, Hetzner Storage Box)",
-          "line": 1010
+          "label": "## 15. Offsite-Backup (BorgBackup, Hetzner Storage Box)"
         }
       ]
     },
@@ -4037,14 +4220,12 @@
         {
           "type": "runbook",
           "path": "SECURITY-RULES.md",
-          "label": "ausschliesslich mit Testdaten",
-          "line": 152
+          "label": "ausschliesslich mit Testdaten"
         },
         {
           "type": "config",
           "path": "frontend/messages/de/legal.json",
-          "label": "das Training von KI-Modellen",
-          "line": 54
+          "label": "das Training von KI-Modellen"
         }
       ]
     },
@@ -4069,14 +4250,12 @@
         {
           "type": "code",
           "path": "backend/app/models/claude_access_entities.py",
-          "label": "enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text(\"false\"), default=False)",
-          "line": 26
+          "label": "enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text(\"false\"), default=False)"
         },
         {
           "type": "config",
           "path": "frontend/messages/de/legal.json",
-          "label": "standardmässig ausgeschaltet",
-          "line": 129
+          "label": "standardmässig ausgeschaltet"
         }
       ]
     },
@@ -4101,8 +4280,7 @@
         {
           "type": "runbook",
           "path": "SECURITY.md",
-          "label": "Private vulnerability reporting",
-          "line": 8
+          "label": "Private vulnerability reporting"
         },
         {
           "type": "register",

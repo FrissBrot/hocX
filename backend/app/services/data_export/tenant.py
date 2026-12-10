@@ -27,8 +27,10 @@ from app.core.storage import ABGABEBOX, MAIN, InvalidObjectKey, ObjectNotFound, 
 from app.documents.strings import normalize_language, text
 from app.models import TenantDataExport
 from app.services.data_export import workbook
+from app.services.todo_fine_service import today  # Schweizer «heute», nie date.today() in UTC
 from app.services.data_export.archive import EncryptedZip, safe_name, validate_password
 from app.notifications.exports import on_export_finished as notify_export_finished
+from app.core.lock_ids import EXPORT_REQUEST_LOCK_NAMESPACE
 
 _logger = logging.getLogger(__name__)
 
@@ -38,7 +40,6 @@ STALE_RUNNING = timedelta(hours=6)
 ACTIVE_STATUSES = ("queued", "running")
 # Namensraum für pg_advisory_xact_lock(ns, tenant_id) in request_export (documents/template_service:
 # 909100015 und 909100016, weitere siehe dort)
-EXPORT_REQUEST_LOCK_NAMESPACE = 909100014
 
 
 class ExportInProgress(Exception):
@@ -168,7 +169,7 @@ def _build(db: Session, job: TenantDataExport) -> None:
         now = datetime.now(UTC)
         job.status, job.finished_at, job.expires_at = "done", now, now + EXPORT_TTL
         job.object_key, job.size_bytes, job.password_encrypted = key, info.size, None
-        job.filename = f"{_t(lang, 'tenant.prefix')}-{safe_name(tenant_name, 'Organisation')}-{date.today():%Y%m%d}.zip"
+        job.filename = f"{_t(lang, 'tenant.prefix')}-{safe_name(tenant_name, 'Organisation')}-{today():%Y%m%d}.zip"
         job.error = f"missing:{missing}" if missing else None
         notify_export_finished(db, job)
         db.commit()
@@ -227,7 +228,7 @@ def _write_contents(db: Session, archive: EncryptedZip, job: TenantDataExport, l
             missing += 1
 
     readme = _t(
-        lang, "tenantReadme", tenant=tenant_name, date=_fmt_date(date.today()),
+        lang, "tenantReadme", tenant=tenant_name, date=_fmt_date(today()),
         files=_t(lang, "tenant.withFiles" if include_files else "tenant.withoutFiles"),
     ).replace("\\n", "\n")
     if protocols_without_pdf:
@@ -385,10 +386,20 @@ def _finances(db: Session, tenant_id: int, lang: str) -> list[workbook.Sheet]:
 
 
 def _todos(db: Session, tenant_id: int, lang: str, names: dict[int, str]) -> workbook.Sheet:
+    """Alle Pendenzen des Vereins, bewusst ohne Sichtbarkeitsregel (todo_visibility) - Entscheid
+    Querreview 1.14 (10.12.2026): der Vereinsexport ist ein Administrationswerkzeug (Recht
+    ``data.export``, verschlüsseltes Archiv für die Weiterarbeit bzw. den Wechsel), kein Lesepfad einer
+    Person. Er enthält ohnehin alle übrigen Daten des Vereins (Protokolle, Finanzen mit
+    Buchungstexten, Personen); eine gefilterte Pendenzenliste wäre unvollständig, ohne etwas zu
+    schützen. Test: test_review_1_14_todo_exports.py."""
     rows = _rows(db, """
         SELECT t.id, t.task, t.due_date, s.code AS status, t.completed_at, t.assigned_participant_id, t.assigned_user_id,
                p.protocol_number, t.notes,
-               COALESCE((SELECT array_agg(x.participant_id ORDER BY x.sort_index) FROM protocol_todo_assignee x WHERE x.protocol_todo_id = t.id), '{}') AS assignees
+               COALESCE((SELECT array_agg(x.participant_id ORDER BY x.sort_index) FROM protocol_todo_assignee x WHERE x.protocol_todo_id = t.id),
+                        -- Sammelpendenz: an der Eltern-Pendenz die Personen ihrer Kinder
+                        (SELECT array_agg(c.assigned_participant_id ORDER BY c.id) FROM protocol_todo c
+                          WHERE c.parent_id = t.id AND NOT c.pending_delete AND c.assigned_participant_id IS NOT NULL),
+                        '{}') AS assignees
         FROM protocol_todo t
         JOIN todo_status s ON s.id = t.todo_status_id
         LEFT JOIN protocol_element_block b ON b.id = t.protocol_element_block_id

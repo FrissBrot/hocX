@@ -217,9 +217,21 @@ def _todo_field_rows(ctx: BuildContext, config: dict) -> list[FormRow]:
         item for item in config.get("todo_fields") or []
         if isinstance(item, dict) and item.get("field") in TODO_FIELDS and item.get("enabled", True) is not False
     ]
-    todo = load_linked_todo(ctx.db, config, ctx.tenant_id) if todo_fields else None
+    # Nur eine Pendenz, die die exportierende Person sehen darf (todo_read_scope; ohne Person alle),
+    # sonst wie eine gelöschte: keine Zeilen
+    todo = load_linked_todo(ctx.db, config, ctx.tenant_id, scope=todo_provider.todo_scope_for(ctx)) if todo_fields else None
     if todo is None:
+        if todo_fields and ctx.user is not None:
+            from app.services.todo_visibility import TodoReadScope
+
+            if load_linked_todo(ctx.db, config, ctx.tenant_id, scope=TodoReadScope.whole_tenant(ctx.tenant_id)) is not None:
+                # Die Pendenz gibt es, die Person sieht sie nicht: Export unvollständig (1.14)
+                ctx.note_missing("todos")
         return []
+    if todo.standalone:
+        # Pendenz ohne Protokoll: fertiges Dokument nur für wer alle Pendenzen sieht (mark_todo_rows_used)
+        ctx.used_access.add("todos")
+        ctx.tenant_wide_access = True
     rows: list[FormRow] = []
     for item in todo_fields:
         field = str(item["field"])
@@ -334,6 +346,7 @@ def _finance_transactions_block(ctx: BuildContext, protocol: Protocol, config: d
         table=finance_provider.transactions_table(
             account, filtered, opening_balance=opening,
             fine_names=None if ctx.full_for(protocol) else finance_provider.masked_fine_names(ctx, filtered),
+            hidden_tasks=finance_provider.masked_fine_tasks(ctx, filtered),
         ),
     )
 
@@ -362,6 +375,16 @@ def _session_date_block(config: dict, fields: dict) -> SessionDateBlock:
 
 def map_block(ctx: BuildContext, protocol: Protocol, block: ProtocolElementBlock) -> Any | None:
     """Ein Protokollblock → Katalog-Block. Unbekannte Typen ergeben den Beschreibungstext."""
+    # «Wofür» ein Recht fehlt (BuildContext.note_missing): der Titel des Protokollblocks
+    outer_block = ctx.current_block
+    ctx.current_block = block.block_title_snapshot or block.display_title_snapshot or block.title_snapshot or outer_block
+    try:
+        return _map_block_or_placeholder(ctx, protocol, block)
+    finally:
+        ctx.current_block = outer_block
+
+
+def _map_block_or_placeholder(ctx: BuildContext, protocol: Protocol, block: ProtocolElementBlock) -> Any | None:
     if ctx.unavailable_block_text is None:
         return _map_block(ctx, protocol, block)
     # Claude-Zugriff: ausgeschlossene Typen nicht aufbauen, Rechtefehler je Block als Platzhalter
@@ -417,6 +440,8 @@ def _map_block(ctx: BuildContext, protocol: Protocol, block: ProtocolElementBloc
         own_participant_id = None if ctx.full_for(protocol) else ctx.own_fines_participant_id()
         table = finance_provider.protocol_fines(ctx, protocol, config, only_participant_id=own_participant_id)
         hidden = finance_provider.protocol_fines(ctx, protocol, config).row_count() - table.row_count() if own_participant_id is not None else 0
+        if table.row_count() and not ctx.full_for(protocol):
+            ctx.note_used("fines_all")  # Entwurf: Bussen aller nur mit reports.personal (HIGH-1)
         return FinesBlock(**fields, table=table, restricted=ctx.restriction_note("finesHidden", count=hidden) if hidden else None)
     if code == "chart":
         return _chart_block(ctx, config, spec)

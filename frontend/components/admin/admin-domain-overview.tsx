@@ -193,7 +193,7 @@ export function AdminDomainOverview({ initialPage, canWrite = false }: Props) {
       </article>
       {table.failed ? <StatusBanner tone="error" message={t("loadFailed")} /> : null}
 
-      <DataTable
+      <DataTable density="compact"
         columns={[t("domain"), t("tenant"), t("purpose"), t("status"), t("certificate"), t("lastChecked"), t("actions")]}
         emptyMessage={table.loading ? t("loading") : filtered ? t("noDomainsForFilter") : t("noDomainsFound")}
       >

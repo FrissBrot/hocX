@@ -2,7 +2,8 @@
 
 // Wiederverwendbare Komponenten des Mandanten (z. B. ein eigener Briefkopf). Entstehen im
 // Designer über «Als Komponente speichern» und werden dort per Verweis eingefügt; Änderungen an
-// der Komponente wirken in allen Vorlagen, die sie verwenden.
+// der Komponente wirken in allen Vorlagen, die sie verwenden. Die Spalte «Verwendet in» und der
+// Bearbeiten-Dialog zeigen vorher die Zahl betroffener Vorlagen inkl. Entwürfe (Studio P3).
 
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
@@ -10,6 +11,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { DataTable } from "@/components/ui/data-table";
 import { LoadState } from "@/components/ui/load-state";
 import { Modal } from "@/components/ui/modal";
+import { StatusBanner } from "@/components/ui/status-banner";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { apiErrorMessage, Capabilities, ReusableComponent, studioApi } from "@/lib/documents/api";
@@ -45,6 +47,7 @@ export function ComponentsLibrary({ capabilities }: { capabilities: Capabilities
         columns={[
           { key: "name", label: t("components.name") },
           { key: "type", label: t("components.type") },
+          { key: "usage", label: t("componentUsage.column"), numeric: true },
           { key: "updated", label: t("components.updated") },
           { key: "actions", label: t("components.actions") },
         ]}
@@ -57,7 +60,8 @@ export function ComponentsLibrary({ capabilities }: { capabilities: Capabilities
               {item.description && <div className="field-help">{item.description}</div>}
             </td>
             <td>{t(`nodeType.${item.node.type}`)}</td>
-            <td>{formatDateTime(item.updated_at, locale)}</td>
+            <td className="num num-end">{t("componentUsage.count", { count: item.usage_count ?? 0 })}</td>
+            <td className="num">{formatDateTime(item.updated_at, locale)}</td>
             <td className="studio-row-actions">
               {capabilities.edit_templates && (
                 <>
@@ -97,6 +101,7 @@ export function ComponentsLibrary({ capabilities }: { capabilities: Capabilities
               <textarea rows={3} value={editing.description ?? ""} maxLength={600} onChange={(event) => setEditing({ ...editing, description: event.target.value })} />
             </label>
             <p className="field-help">{t("components.editHelp")}</p>
+            <StatusBanner tone={(editing.usage_count ?? 0) > 0 ? "info" : "neutral"} message={t("componentUsage.affects", { count: editing.usage_count ?? 0 })} />
             <div className="modal-actions">
               <button type="button" className="button-ghost" onClick={() => setEditing(null)}>
                 {t("common.cancel")}

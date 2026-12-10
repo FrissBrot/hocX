@@ -19,7 +19,7 @@ from fastapi import HTTPException
 
 from app.api.routes import documents as routes
 from app.documents.service import DocumentRequest
-from app.models import DocumentTemplate, Protocol, Template
+from app.models import DocumentExport, DocumentTemplate, Protocol, Template
 from tests.factories import (
     make_app_user,
     make_current_user,
@@ -31,6 +31,7 @@ from tests.factories import (
     make_protocol_todo,
     make_template,
     make_tenant,
+    system_role_permissions,
 )
 
 
@@ -53,9 +54,12 @@ def setup(db):
     todo_block = make_protocol_element_block(db, element.id, {}, element_type_code="todo", sort_index=1)
     # Pendenz ohne Protokoll: die Export-Tests laufen als reiner Leser, und Pendenzen aus dem
     # Protokollentwurf oben sieht ein Leser seit 1.12.2 (B-5) erst nach dem Abschluss.
-    make_protocol_todo(db, None, task="Getränke besorgen", tenant_id=tenant.id)
+    # Seit 1.14 sieht ein Leser eine Pendenz ohne Protokoll nur, wenn sie ihm zugewiesen ist.
+    free_todo = make_protocol_todo(db, None, task="Getränke besorgen", tenant_id=tenant.id)
     make_event(db, tenant.id, title="Sommerfest", event_date=date(2099, 7, 4))
     users = {role: make_app_user(db, email=f"{role}@api.example", tenant_id=tenant.id, role_code=role) for role in ("reader", "kassier", "writer", "admin")}
+    free_todo.assigned_participant_id = users["reader"].id
+    db.flush()
     return {
         "tenant": tenant,
         "other": other,
@@ -73,7 +77,8 @@ def setup(db):
 
 def test_render_protocol_and_list_exports(db, setup):
     body = DocumentRequest(protocol_id=setup["protocol"].public_id)
-    result = render_now(body, db=db, user=setup["kassier"])
+    # Entwurf: PDF nur mit Bearbeitungsrecht (1.14)
+    result = render_now(body, db=db, user=setup["writer"])
     assert result.document_type == "protocol" and result.content_url
     assert result.verify_url.endswith(f"/verify?id={result.id}") and len(result.short_id) == 9
     assert result.template_system_key == "protocol_standard" and result.design_hash and result.content_hash
@@ -85,13 +90,15 @@ def test_export_list_hides_draft_protocol_exports_from_readers(db, setup):
     """Nachtlauf 2026-11-18 (dokumente/rechte): ohne protocol_id lieferte die Exportliste jedem
     Leser alle Exporte des Mandanten - auch Titel, Nummer und Prüf-ID von Exporten eines
     Protokollentwurfs, den er weder in der Protokollliste noch per ID sehen darf."""
-    draft_export = render_now(DocumentRequest(protocol_id=setup["protocol"].public_id), db=db, user=setup["kassier"])
+    draft_export = render_now(DocumentRequest(protocol_id=setup["protocol"].public_id), db=db, user=setup["writer"])
 
     def listed_ids(user):
         return [item.id for item in routes.list_document_exports(protocol_id=None, document_type=None, limit=20, offset=0, db=db, user=user)]
 
-    assert draft_export.id in listed_ids(setup["kassier"])
+    assert draft_export.id in listed_ids(setup["writer"])
     assert draft_export.id in listed_ids(setup["admin"])
+    # 1.14: Entwurfs-PDFs nur für Bearbeitende - auch wer Entwürfe lesen darf, sieht sie nicht
+    assert draft_export.id not in listed_ids(setup["kassier"])
     assert draft_export.id not in listed_ids(setup["reader"])
 
 
@@ -219,9 +226,9 @@ def test_extra_formats(db, setup):
     assert "Getränke besorgen" in markdown.body.decode("utf-8")
     ics = routes.export_document_format(routes.FormatExportRequest(document_type="events", format="ics"), db=db, user=setup["reader"])
     assert "BEGIN:VCALENDAR" in ics.body.decode("utf-8") and "Sommerfest" in ics.body.decode("utf-8")
-    # Protokoll-Export braucht eine Tabelle: Pendenz im Protokoll (Kassier sieht Entwürfe)
+    # Protokoll-Export braucht eine Tabelle: Pendenz im Protokoll (Entwurf: nur mit Bearbeitungsrecht)
     make_protocol_todo(db, setup["todo_block"].id, task="Im Protokoll", tenant_id=setup["tenant"].id)
-    xlsx = routes.export_document_format(routes.FormatExportRequest(protocol_id=setup["protocol"].public_id, format="xlsx", password=EXPORT_PASSWORD), db=db, user=setup["kassier"])
+    xlsx = routes.export_document_format(routes.FormatExportRequest(protocol_id=setup["protocol"].public_id, format="xlsx", password=EXPORT_PASSWORD), db=db, user=setup["admin"])
     assert xlsx.headers["content-disposition"].endswith('.xlsx"')
     assert _decrypt(xlsx, binary=True)[:2] == b"PK"
     with pytest.raises(HTTPException) as excinfo:
@@ -277,13 +284,17 @@ def test_protocol_drafts_always_carry_the_watermark(db, setup):
     """Entwürfe tragen immer das Wasserzeichen «Entwurf», auch mit Schreibrecht und «off»
     (früher STUDIO-007: nur Leser behielten es)."""
     from app.documents import service
+    from app.documents.context import DocumentAccessMissing
     from app.documents.service import ExportOptions
 
     request = DocumentRequest(protocol_id=setup["protocol"].public_id, options=ExportOptions(watermark="off"))
-    as_kassier = service.prepare(db, setup["kassier"], setup["tenant"].id, request)
+    as_admin = service.prepare(db, setup["admin"], setup["tenant"].id, request)
     as_writer = service.prepare(db, setup["writer"], setup["tenant"].id, request)
-    assert as_kassier.compiled.data["flags"]["draft"] is True
+    assert as_admin.compiled.data["flags"]["draft"] is True
     assert as_writer.compiled.data["flags"]["draft"] is True
+    # 1.14: Entwurf als PDF nur mit Bearbeitungsrecht - Lesen der Entwürfe genügt nicht
+    with pytest.raises(DocumentAccessMissing):
+        service.prepare(db, setup["kassier"], setup["tenant"].id, request)
 
 
 def test_plain_readers_cannot_export_protocol_drafts_at_all(db, setup):
@@ -331,7 +342,8 @@ def test_reader_can_download_own_rendered_pdf(db, setup):
     owner = make_app_user(db, "leser-pdf@example.com", tenant_id=tenant.id, role_code="reader")
     other = make_app_user(db, "anderer-leser@example.com", tenant_id=tenant.id, role_code="reader")
     reader = make_current_user(tenant.id, role="reader", user_id=owner.id)
-    result = render_now(DocumentRequest(document_type="statistics"), db=db, user=reader)
+    # Termine: braucht keine weiteren Datenrechte (Statistik enthielte fremde Pendenzen, 1.14)
+    result = render_now(DocumentRequest(document_type="events"), db=db, user=reader)
     assert result.content_url
     response = file_routes.get_stored_file_content(result.generated_file_id, db=db, user=reader)
     assert response.status_code == 200
@@ -344,7 +356,10 @@ def test_reader_can_download_own_rendered_pdf(db, setup):
     with pytest.raises(HTTPException) as excinfo:
         access.ensure_can_read_stored_file(db, make_current_user(setup["other"].id, role="reader", user_id=owner.id), stored.id)
     assert excinfo.value.status_code == 404
-    access.ensure_can_read_stored_file(db, make_current_user(tenant.id, role="writer", user_id=other.id), stored.id)
+    # Termine verlangen keine Datenrechte: wer alle Personendaten sieht, liest den Export mit
+    assert db.query(DocumentExport).filter(DocumentExport.stored_file_id == stored.id).one().options_json["access"] == []
+    writer_all = make_current_user(tenant.id, user_id=other.id, permissions=system_role_permissions("writer") | {"todos.read_all"})
+    access.ensure_can_read_stored_file(db, writer_all, stored.id)
 
 
 class _ConnectedRequest:

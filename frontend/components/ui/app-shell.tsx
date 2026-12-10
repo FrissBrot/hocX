@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import "@/app/styles/app-nav.css";
 import dynamic from "next/dynamic";
 import type { Route } from "next";
 import { ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -24,12 +25,14 @@ import {
   isNavLinkActive,
   isSettingsPath,
   NavLink,
+  navCrumbLabelKey,
   relatedNavLink,
   SETTINGS_GROUP,
   SETTINGS_HREF,
 } from "@/components/ui/app-shell-nav";
 import { SettingsFrame, SettingsIcon, usesSettingsFrame } from "@/components/ui/settings-frame";
-import { NavIcon } from "@/components/ui/nav-icons";
+import { NavIcon, type NavIconKey } from "@/components/ui/nav-icons";
+import { AppNavProvider, useAppNavState } from "@/lib/hooks/use-app-nav";
 import { StepUpProvider } from "@/contexts/step-up-context";
 import { ToastProvider, useToast } from "@/contexts/toast-context";
 import { ConfirmProvider, useConfirm } from "@/contexts/confirm-context";
@@ -56,6 +59,18 @@ import { INBOX_HREF, InboxBell } from "@/components/notifications/inbox-bell";
 import type { GlobalSearchAction } from "@/components/search/global-search";
 
 // Globale Suche (Ctrl+K): erst beim ersten Öffnen laden.
+// Symbol einer Gruppe in der Schiene: erstes Symbol ihrer Einträge, ausser die Gruppe hat ein eigenes.
+const GROUP_RAIL_ICONS: Record<string, NavIconKey> = {
+  "groups.sessions": "protocols",
+  "groups.tasks": "todos",
+  "groups.cash": "finances",
+  "groups.storage": "files",
+};
+
+function groupRailIcon(group: { titleKey: string | null; links: NavLink[] }): NavIconKey {
+  return (group.titleKey ? GROUP_RAIL_ICONS[group.titleKey] : undefined) ?? group.links[0]?.icon ?? "dashboard";
+}
+
 const GlobalSearch = dynamic(() => import("@/components/search/global-search").then((m) => m.GlobalSearch), {
   ssr: false,
 });
@@ -226,6 +241,14 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
   );
   const [expandedNavGroup, setExpandedNavGroup] = useState<string | null>(null);
   const isProtocolWriting = pathname.startsWith("/protocols/") && pathname !== "/protocols";
+  // Einklappbare Navigation (Symbolschiene), siehe lib/hooks/use-app-nav.tsx
+  const appNav = useAppNavState({ writing: isProtocolWriting, overlayOpen: mobileNavOpen, setOverlayOpen: setMobileNavOpen });
+  const navRail = appNav.rail && !mobileNavOpen;
+  const [railFlyoutGroup, setRailFlyoutGroup] = useState<string | null>(null);
+  const railFlyoutAnchorRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!navRail) setRailFlyoutGroup(null);
+  }, [navRail]);
 
   useEffect(() => {
     setExpandedNavGroup(activeNavGroup);
@@ -356,7 +379,7 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
     for (const group of navGroups) {
       for (const link of group.links) {
         if (isNavLinkActive(link, pathname)) {
-          return { group: group.titleKey ? t(group.titleKey) : null, label: t(link.labelKey), settings: false };
+          return { group: group.titleKey ? t(group.titleKey) : null, label: t(navCrumbLabelKey(link, pathname)), settings: false };
         }
       }
     }
@@ -456,8 +479,10 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
   // erhalten (1.6; vorher tauschte die Shell den ganzen Baum und mountete die Seite neu). Nur die
   // erste Korrektur nach dem Laden baut neu auf (viewportEpoch), wie vorher.
   const desktop = !isMobile;
+  // Ausgeklappt = volle Navigation sichtbar (inline oder als Überlagerung); im Schreibmodus nur die Überlagerung.
+  const navExpanded = isProtocolWriting ? mobileNavOpen : !appNav.rail || mobileNavOpen;
   const frameClass = desktop
-    ? `app-frame${isProtocolWriting ? " app-frame-writing" : ""}${protocolExitAnimation ? " app-frame-protocol-exit" : ""}`
+    ? `app-frame${isProtocolWriting ? " app-frame-writing" : " app-frame-nav"}${protocolExitAnimation ? " app-frame-protocol-exit" : ""}`
     : "mobile-shell";
 
   return (
@@ -479,6 +504,7 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
           <div className="sidebar-overlay" aria-hidden="true" onClick={() => setMobileNavOpen(false)} />
         )}
         {desktop ? (
+        <div className="sidebar-slot">
         <aside
           ref={sidebarRef}
           className={`sidebar${mobileNavOpen ? " sidebar-open" : ""}${isProtocolWriting ? " sidebar-writing" : ""}`}
@@ -515,6 +541,8 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
                   className={isNavLinkActive(link, pathname) ? "nav-link nav-link-active" : "nav-link"}
                   aria-current={isNavLinkActive(link, pathname) ? "page" : undefined}
                   onClick={() => setMobileNavOpen(false)}
+                  title={navRail ? t(link.labelKey) : undefined}
+                  aria-label={navRail ? t(link.labelKey) : undefined}
                 >
                   <NavIcon name={link.icon} className="nav-link-icon" />
                   <span className="nav-link-label">{t(link.labelKey)}</span>
@@ -528,20 +556,40 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
                 );
               }
               const isExpanded = expandedNavGroup === group.titleKey;
+              const groupActive = group.links.some((link) => isNavLinkActive(link, pathname));
+              const flyoutOpen = navRail && railFlyoutGroup === group.titleKey;
               return (
-                <div className={`nav-group${isExpanded ? " nav-group-expanded" : ""}`} key={group.titleKey}>
+                <div className={`nav-group${isExpanded ? " nav-group-expanded" : ""}${groupActive ? " nav-group-active" : ""}`} key={group.titleKey}>
                   <button
                     type="button"
                     className="nav-group-label"
-                    aria-expanded={isExpanded}
-                    onClick={() => setExpandedNavGroup(group.titleKey)}
+                    aria-expanded={navRail ? flyoutOpen : isExpanded}
+                    aria-haspopup={navRail ? "menu" : undefined}
+                    aria-label={navRail ? t(group.titleKey) : undefined}
+                    title={navRail ? t(group.titleKey) : undefined}
+                    onClick={(event) => {
+                      if (navRail) {
+                        railFlyoutAnchorRef.current = event.currentTarget;
+                        setRailFlyoutGroup(flyoutOpen ? null : group.titleKey);
+                        return;
+                      }
+                      setExpandedNavGroup(group.titleKey);
+                    }}
+                    onKeyDown={navRail ? (event) => {
+                      if ((event.key === "ArrowDown" || event.key === "ArrowUp") && !flyoutOpen) {
+                        event.preventDefault();
+                        railFlyoutAnchorRef.current = event.currentTarget;
+                        setRailFlyoutGroup(group.titleKey);
+                      }
+                    } : undefined}
                   >
-                    <span>{t(group.titleKey)}</span>
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" width={14} height={14} aria-hidden="true">
+                    <NavIcon name={groupRailIcon(group)} className="nav-group-icon" />
+                    <span className="nav-group-text">{t(group.titleKey)}</span>
+                    <svg className="nav-group-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" width={14} height={14} aria-hidden="true">
                       <path d="M9 18l6-6-6-6" />
                     </svg>
                   </button>
-                  {isExpanded && <div className="nav-links">{group.links.map(renderLink)}</div>}
+                  {isExpanded && !navRail && <div className="nav-links">{group.links.map(renderLink)}</div>}
                 </div>
               );
             })}
@@ -553,6 +601,8 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
                 className={inSettings ? "nav-link sidebar-settings-link nav-link-active" : "nav-link sidebar-settings-link"}
                 aria-current={inSettings ? "page" : undefined}
                 onClick={() => setMobileNavOpen(false)}
+                title={navRail ? t(SETTINGS_GROUP) : undefined}
+                aria-label={navRail ? t(SETTINGS_GROUP) : undefined}
               >
                 <SettingsIcon className="nav-link-icon" />
                 <span className="nav-link-label">{t(SETTINGS_GROUP)}</span>
@@ -566,6 +616,8 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
                   className="identity-button"
                   aria-haspopup="menu"
                   aria-expanded={avatarMenuOpen}
+                  aria-label={navRail ? (session?.user?.display_name ?? undefined) : undefined}
+                  title={navRail ? (session?.user?.display_name ?? undefined) : undefined}
                   onClick={() => setAvatarMenuOpen((current) => !current)}
                   onKeyDown={menuButtonKeyDown(avatarMenuOpen, setAvatarMenuOpen)}
                 >
@@ -579,9 +631,10 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
                 </button>
               </div>
             </div>
-            <CopyrightNotice />
+            <div className="sidebar-copyright"><CopyrightNotice /></div>
           </div>
         </aside>
+        </div>
         ) : null}
         <div className={desktop ? "shell-main" : "shell-slot"}>
           {desktop ? (
@@ -591,18 +644,18 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
                 ref={navToggleRef}
                 type="button"
                 className="button-ghost mobile-nav-toggle"
-                aria-expanded={mobileNavOpen}
-                aria-label={mobileNavOpen ? undefined : tCommon("menuToggle")}
+                aria-expanded={navExpanded}
+                aria-label={navExpanded ? t("navCollapse") : t("navExpand")}
                 onClick={(event) => {
                   const opening = !mobileNavOpen;
-                  setMobileNavOpen(opening);
+                  appNav.toggle();
                   // Per Tastatur geöffnet (detail 0): Fokus in die Leiste, sie steht im DOM vor dem Knopf
-                  if (opening && event.detail === 0) {
+                  if (opening && event.detail === 0 && (isProtocolWriting || appNav.overlayOnly)) {
                     window.requestAnimationFrame(() => sidebarRef.current?.querySelector<HTMLElement>(".nav-link-active, .nav-link")?.focus());
                   }
                 }}
               >
-                {mobileNavOpen ? t("menuToggleClose") : <span aria-hidden="true">☰</span>}
+                <span aria-hidden="true">☰</span>
               </button>
             </div>
             <nav className="topbar-breadcrumb" aria-label={tCommon("breadcrumbNav")}>
@@ -647,6 +700,34 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
               <kbd className="global-search-kbd">{shortcut("K")}</kbd>
             </button>
             {session?.user ? <InboxBell /> : null}
+            {navRail ? (
+              <Popover
+                open={railFlyoutGroup !== null}
+                onOpenChange={(open) => { if (!open) setRailFlyoutGroup(null); }}
+                anchorRef={railFlyoutAnchorRef}
+                align="start"
+                label={railFlyoutGroup ? t(railFlyoutGroup) : undefined}
+              >
+                <Menu>
+                  <div className="menu-header">
+                    <div className="menu-header-name">{railFlyoutGroup ? t(railFlyoutGroup) : null}</div>
+                  </div>
+                  {navGroups.find((group) => group.titleKey === railFlyoutGroup)?.links.map((link) => (
+                    <Link
+                      key={link.href}
+                      href={link.href as Route}
+                      role="menuitem"
+                      className={`menu-item${isNavLinkActive(link, pathname) ? " menu-item-selected" : ""}`}
+                      aria-current={isNavLinkActive(link, pathname) ? "page" : undefined}
+                      onClick={() => setRailFlyoutGroup(null)}
+                    >
+                      <span className="menu-item-icon"><NavIcon name={link.icon} /></span>
+                      <span className="menu-item-label">{t(link.labelKey)}</span>
+                    </Link>
+                  ))}
+                </Menu>
+              </Popover>
+            ) : null}
             <Popover open={avatarMenuOpen} onOpenChange={setAvatarMenuOpen} anchorRef={avatarTriggerRef} align="start">
               <Menu>
                 <div className="menu-header">
@@ -716,7 +797,9 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
             <SettingsFrame groups={settingsGroups} pathname={pathname} enabled={desktop && inSettings && usesSettingsFrame(pathname)}>
               <ShellAccountProvider value={account}>
                 {/* Logo der Organisation: Farbvorschläge in jedem ColorInput (1.13) */}
-                <LogoPaletteSourceProvider value={session?.current_tenant?.profile_image_url ?? null}>{children}</LogoPaletteSourceProvider>
+                <AppNavProvider value={appNav}>
+                  <LogoPaletteSourceProvider value={session?.current_tenant?.profile_image_url ?? null}>{children}</LogoPaletteSourceProvider>
+                </AppNavProvider>
               </ShellAccountProvider>
             </SettingsFrame>
           </main>

@@ -134,8 +134,13 @@ test("Antrag per Tastatur, keine Umgehung über die API", async ({ page, request
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/tenant-settings/abo?tab=nonprofit");
-  const submit = page.getByRole("button", { name: "Antrag einreichen" });
-  await expect(submit).toBeVisible({ timeout: 60_000 });
+  // 1.14: Der Antrag öffnet im Popup (Entwurf wird dabei automatisch gespeichert)
+  const open = page.getByRole("button", { name: "Antrag stellen" });
+  await expect(open).toBeVisible({ timeout: 60_000 });
+  await open.focus();
+  await page.keyboard.press("Enter");
+  const submit = page.getByRole("dialog").getByRole("button", { name: "Antrag einreichen" });
+  await expect(submit).toBeVisible();
   await expect(submit).toBeDisabled();
   for (const theme of THEMES) {
     for (const width of WIDTHS) {
@@ -232,19 +237,20 @@ test("Bestätigung alle 2 Jahre: Angaben per Tastatur bestätigen, Adminportal n
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/tenant-settings/abo?tab=nonprofit");
-  await expect(page.getByText(/Die Zulassung gilt bis/)).toBeVisible({ timeout: 60_000 });
-  // Vor Fälligkeit: Formular über «Angaben aktualisieren» (Tastatur) öffnen
+  await expect(page.getByText("Zulassung gültig bis")).toBeVisible({ timeout: 60_000 });
+  // Vor Fälligkeit: Formular über «Angaben aktualisieren» (Tastatur) im Popup öffnen
   const toggle = page.getByRole("button", { name: "Angaben aktualisieren" });
   await toggle.focus();
   await page.keyboard.press("Enter");
-  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
   // Vorbelegt mit dem genehmigten Antrag
-  await expect(page.getByLabel(/^Zweck der Organisation/)).toHaveValue("Turnen und Spiel für Kinder im Dorf");
-  const submit = page.getByRole("button", { name: "Angaben bestätigen" });
+  await expect(dialog.getByLabel(/^Zweck der Organisation/)).toHaveValue("Turnen und Spiel für Kinder im Dorf");
+  const submit = dialog.getByRole("button", { name: "Angaben bestätigen" });
   await expect(submit).toBeDisabled();
-  // Desktop und Smartphone rendern eigene Ansichten: nach einem Wechsel das Formular wieder öffnen
+  // Desktop und Smartphone rendern eigene Ansichten: nach einem Wechsel das Popup wieder öffnen
   const ensureOpen = async () => {
-    if ((await toggle.getAttribute("aria-expanded")) !== "true") {
+    if (!(await dialog.isVisible())) {
       await toggle.focus();
       await page.keyboard.press("Enter");
     }
@@ -272,7 +278,7 @@ test("Bestätigung alle 2 Jahre: Angaben per Tastatur bestätigen, Adminportal n
   await submit.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByText(/zwei Jahre bestätigt/)).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByText(/zuletzt bestätigt am/)).toBeVisible();
+  await expect(page.getByText("Angaben bestätigt", { exact: true })).toBeVisible();
 
   const context = await browser.newContext({ storageState: authFiles.platformAdmin, viewport: { width: 1440, height: 900 } });
   const adminPage = await context.newPage();
@@ -307,9 +313,10 @@ test("Nach Ablauf: Bestätigung als Antrag auf Verlängerung (Tastatur, Light/Da
   await page.route("**/api/nonprofit", async (route) => {
     const response = await route.fetch();
     const state = await response.json();
+    // Entwurf ausblenden: Eingaben im Test legen serverseitig einen an, der Stand hier ist nachgestellt
     await route.fulfill({
       response,
-      json: { ...state, expires_at: "2026-12-01T10:00:00Z", confirm_due: true, expired: true, renewal_requested_at: renewalAt },
+      json: { ...state, draft: null, expires_at: "2026-12-01T10:00:00Z", confirm_due: true, expired: true, renewal_requested_at: renewalAt },
     });
   });
   await page.route("**/api/nonprofit/confirmation", async (route) => {
@@ -317,13 +324,17 @@ test("Nach Ablauf: Bestätigung als Antrag auf Verlängerung (Tastatur, Light/Da
     renewalAt = "2026-12-05T10:00:00Z";
     const current = await page.request.get("/api/nonprofit");
     const state = await current.json();
-    await route.fulfill({ json: { ...state, expires_at: "2026-12-01T10:00:00Z", confirm_due: true, expired: true, renewal_requested_at: renewalAt } });
+    await route.fulfill({ json: { ...state, draft: null, expires_at: "2026-12-01T10:00:00Z", confirm_due: true, expired: true, renewal_requested_at: renewalAt } });
   });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/tenant-settings/abo?tab=nonprofit");
-  const submit = page.getByRole("button", { name: "Verlängerung beantragen" });
-  await expect(submit).toBeVisible({ timeout: 60_000 });
+  const open = page.getByRole("button", { name: "Verlängerung beantragen" });
+  await expect(open).toBeVisible({ timeout: 60_000 });
   await expect(page.getByText(/hocX prüft sie und verlängert die Zulassung/)).toBeVisible();
+  await open.focus();
+  await page.keyboard.press("Enter");
+  const submit = page.getByRole("dialog").getByRole("button", { name: "Verlängerung beantragen" });
+  await expect(submit).toBeVisible();
   for (const theme of THEMES) {
     for (const width of WIDTHS) {
       await page.emulateMedia({ colorScheme: theme });
@@ -343,14 +354,14 @@ test("Nach Ablauf: Bestätigung als Antrag auf Verlängerung (Tastatur, Light/Da
   await page.keyboard.press("Enter");
   await expect(page.getByText(/prüft euren Antrag auf Verlängerung/)).toBeVisible({ timeout: 30_000 });
   expect(posted).toBe(1);
-  await expect(page.getByText(/Antrag auf Verlängerung vom .* wird von hocX geprüft/)).toBeVisible();
+  await expect(page.getByText("Verlängerung beantragt, in Prüfung")).toBeVisible();
   await expect(submit).toHaveCount(0);
   for (const theme of THEMES) {
     for (const width of WIDTHS) {
       await page.emulateMedia({ colorScheme: theme });
       await page.setViewportSize({ width, height: width > 640 ? 900 : 844 });
       // Smartphone rendert eine eigene Ansicht und lädt den Stand neu
-      await expect(page.getByText(/Antrag auf Verlängerung vom .* wird von hocX geprüft/)).toBeVisible({ timeout: 30_000 });
+      await expect(page.getByText("Verlängerung beantragt, in Prüfung")).toBeVisible({ timeout: 30_000 });
       await shot(page, "verlaengerung-beantragt", theme, width);
     }
   }
@@ -359,6 +370,5 @@ test("Nach Ablauf: Bestätigung als Antrag auf Verlängerung (Tastatur, Light/Da
   const update = page.getByRole("button", { name: "Antrag aktualisieren" });
   await update.focus();
   await page.keyboard.press("Enter");
-  await expect(update).toHaveAttribute("aria-expanded", "true");
   await expect(submit).toBeVisible();
 });

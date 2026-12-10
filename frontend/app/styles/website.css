@@ -217,7 +217,7 @@
 
 .ws-display {
   font-size: clamp(2.75rem, 7vw, 5.25rem);
-  line-height: 1.02;
+  line-height: var(--leading-none);
   letter-spacing: -0.025em;
   margin-bottom: var(--space-5);
 }
@@ -230,7 +230,7 @@
 
 .ws-h2 {
   font-size: clamp(2.125rem, 4.4vw, 3.25rem);
-  line-height: 1.08;
+  line-height: var(--leading-tight);
   letter-spacing: -0.02em;
 }
 
@@ -294,7 +294,7 @@
 
 .ws-lead {
   font-size: var(--text-lg);
-  line-height: 1.6;
+  line-height: var(--leading-relaxed);
   color: var(--muted);
   margin: 0;
   text-wrap: pretty;
@@ -481,7 +481,7 @@
 
 .ws-ui-text {
   margin: 0;
-  line-height: 1.6;
+  line-height: var(--leading-relaxed);
 }
 
 .ws-rule {
@@ -823,7 +823,7 @@
 }
 
 [data-theme="dark"] .ws-customer-logo {
-  background: var(--on-solid);
+  background: var(--on-scrim);
   border-radius: var(--radius-xs);
   padding: 2px;
 }
@@ -856,7 +856,7 @@
 
 .ws-step p {
   margin: 0;
-  line-height: 1.55;
+  line-height: var(--leading-normal);
 }
 
 .ws-step-highlight {
@@ -907,7 +907,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-xs);
   box-shadow: var(--shadow-soft);
-  line-height: 1.2;
+  line-height: var(--leading-tight);
   /* Lange Wörter («Geschäftsleitung») trennen statt über den Rand laufen */
   hyphens: auto;
   overflow-wrap: break-word;
@@ -1142,7 +1142,7 @@
 .ws-photo-4 { --ws-art-sky: var(--accent-soft); --ws-art-far: var(--chart-1); --ws-art-near: var(--chart-5); }
 .ws-photo-5 { --ws-art-sky: var(--neutral-bg); --ws-art-sun: var(--chart-4); --ws-art-far: var(--chart-5); --ws-art-near: var(--chart-2); }
 .ws-photo-6 { --ws-art-sky: var(--danger-bg); --ws-art-sun: var(--warning); --ws-art-far: var(--chart-4); --ws-art-near: var(--violet); }
-.ws-photo-7 { --ws-art-sky: var(--info-bg); --ws-art-sun: var(--on-solid); --ws-art-far: var(--chart-5); --ws-art-near: var(--chart-3); }
+.ws-photo-7 { --ws-art-sky: var(--info-bg); --ws-art-sun: var(--on-scrim); --ws-art-far: var(--chart-5); --ws-art-near: var(--chart-3); }
 
 .ws-art-sky { fill: var(--ws-art-sky); }
 .ws-art-sun { fill: var(--ws-art-sun); }
@@ -1209,7 +1209,7 @@
 .ws-paper-title {
   font-size: var(--text-lg);
   font-weight: 600;
-  line-height: 1.2;
+  line-height: var(--leading-tight);
 }
 
 .ws-paper-accent {
@@ -1341,7 +1341,7 @@
   align-items: flex-start;
   gap: var(--space-3);
   font-size: var(--text-base);
-  line-height: 1.45;
+  line-height: var(--leading-normal);
 }
 
 .ws-more-text {
@@ -1404,7 +1404,7 @@
 
 .ws-audience p {
   margin: 0;
-  line-height: 1.55;
+  line-height: var(--leading-normal);
 }
 
 /* --- Sicherheit ----------------------------------------------------------------------------- */
@@ -1428,7 +1428,7 @@
 
 .ws-security-copy p {
   margin: 0;
-  line-height: 1.6;
+  line-height: var(--leading-relaxed);
   color: color-mix(in srgb, var(--ws-band-fg) 78%, transparent);
 }
 
@@ -1459,7 +1459,7 @@
   padding-top: var(--space-4);
   border-top: 1px solid color-mix(in srgb, var(--ws-band-fg) 22%, transparent);
   font-size: var(--text-base);
-  line-height: 1.55;
+  line-height: var(--leading-normal);
 }
 
 .ws-security-item span {
@@ -1642,7 +1642,7 @@
 .ws-faq-answer {
   margin: 0;
   padding-bottom: var(--space-5);
-  line-height: 1.6;
+  line-height: var(--leading-relaxed);
   max-width: 680px;
 }
 
@@ -1947,7 +1947,7 @@
 
 .ws-plan-desc {
   font-size: var(--text-md);
-  line-height: 1.5;
+  line-height: var(--leading-normal);
   color: var(--ws-plan-sub);
   margin: 0;
 }
@@ -2030,7 +2030,7 @@
 
 .ws-display-final {
   font-size: clamp(2.375rem, 5vw, 3.75rem);
-  line-height: 1.05;
+  line-height: var(--leading-none);
   margin: 0;
 }
 
@@ -2202,7 +2202,7 @@
 
 .ws-facts-text {
   gap: 2px;
-  line-height: 1.35;
+  line-height: var(--leading-snug);
   min-width: 0;
 }
 
@@ -2252,7 +2252,7 @@
 .ws-chaos-text {
   min-width: 0;
   gap: 0;
-  line-height: 1.3;
+  line-height: var(--leading-snug);
   overflow-wrap: anywhere;
 }
 
@@ -2326,7 +2326,7 @@
 
 .ws-why-text {
   gap: 0;
-  line-height: 1.35;
+  line-height: var(--leading-snug);
   min-width: 0;
 }
 
@@ -2369,7 +2369,7 @@
   font-family: var(--ws-font-serif), Georgia, serif;
   font-size: var(--text-3xl);
   font-weight: 600;
-  line-height: 1.12;
+  line-height: var(--leading-tight);
   letter-spacing: -0.015em;
   text-wrap: balance;
 }
@@ -2388,7 +2388,7 @@
   padding: var(--space-3) 0;
   border-bottom: 1px solid var(--border);
   font-size: var(--text-md);
-  line-height: 1.5;
+  line-height: var(--leading-normal);
 }
 
 .ws-spot-check {
@@ -2570,7 +2570,6 @@
 .ws-cash-value {
   font-size: var(--text-xl);
   white-space: nowrap;
-  font-variant-numeric: tabular-nums;
 }
 
 .ws-cash-stat-delta .ws-cash-value {
@@ -2588,7 +2587,6 @@
   align-items: center;
   padding: var(--space-3) var(--space-4);
   border-top: 1px solid var(--border);
-  font-variant-numeric: tabular-nums;
 }
 
 /* Claude */
@@ -2807,7 +2805,7 @@
 
 .ws-legal-lead {
   font-size: var(--text-lg);
-  line-height: 1.6;
+  line-height: var(--leading-relaxed);
   color: var(--muted);
   margin: 0 0 var(--space-4);
 }
@@ -2872,10 +2870,9 @@
   color: var(--accent-strong);
 }
 
+/* Zeilenlänge und Zeilenabstand kommen von .prose (globals.css, --measure / --leading-relaxed) */
 .ws-legal-body {
-  max-width: 760px;
   font-size: var(--text-lg);
-  line-height: 1.7;
 }
 
 .ws-legal-body a,
@@ -2901,7 +2898,7 @@
   font-family: var(--ws-font-serif), Georgia, serif;
   font-size: var(--text-2xl);
   font-weight: 600;
-  line-height: 1.25;
+  line-height: var(--leading-snug);
   margin: 0 0 var(--space-4);
 }
 
@@ -3152,7 +3149,7 @@
 .ws-np-list li {
   display: flex;
   gap: var(--space-3);
-  line-height: 1.45;
+  line-height: var(--leading-normal);
 }
 
 .ws-np-check {

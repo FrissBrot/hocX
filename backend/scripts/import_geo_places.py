@@ -39,6 +39,7 @@ def main(argv: list[str] | None = None) -> int:
 
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     from app.core.db import SessionLocal
+    from app.core.tenant_scope import bind_system_scope
     from app.services import geo_places, photo_places
 
     report: dict = {}
@@ -64,6 +65,8 @@ def main(argv: list[str] | None = None) -> int:
         if args.resolve:
             db.close()
             db = SessionLocal()
+            # Nachtragen über alle Mandanten wie der Job photo_places_resolve (RLS fail-closed, 1.14)
+            bind_system_scope(db, "job:photo_places_resolve")
             while True:
                 result = photo_places.resolve_backlog(db)
                 report.setdefault("resolve", []).append(result)

@@ -102,7 +102,7 @@ export function ShareLinkModal({ open, onClose, fileIds, albumId, defaultName = 
         </div>
       ) : (
         <ModalSaveForm className="grid" onSubmit={create}>
-          {albumId && <StatusBanner tone="neutral" message={t("createModal.albumLiveNotice")} />}
+          {albumId && <StatusBanner tone="info" message={t("createModal.albumLiveNotice")} />}
           <label className="field-stack">
             <span className="field-label">{t("createModal.nameLabel")}</span>
             <input autoFocus maxLength={120} value={name} placeholder={defaultName || undefined} onChange={(event) => setName(event.target.value)} />

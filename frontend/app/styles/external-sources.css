@@ -25,7 +25,7 @@
 .external-sources-provider-list { display: grid; margin: 0; padding: 0; list-style: none; border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; }
 .external-sources-provider-item { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); background: var(--panel-solid); }
 .external-sources-provider-item + .external-sources-provider-item { border-top: 1px solid var(--border); }
-.external-sources-provider-text { flex: 1 1 auto; min-width: 0; display: grid; gap: 2px; font-size: var(--text-sm); line-height: 1.45; }
+.external-sources-provider-text { flex: 1 1 auto; min-width: 0; display: grid; gap: 2px; font-size: var(--text-sm); line-height: var(--leading-normal); }
 .external-sources-provider-text strong { font-size: var(--text-base); }
 .external-sources-provider-text .field-help { margin: 0; }
 
@@ -94,7 +94,7 @@
 .external-sources-source-text a .external-sources-icon { width: 12px; height: 12px; }
 .external-sources-disconnect { margin-right: auto; color: var(--danger); }
 
-.external-sources-privacy { display: flex; gap: var(--space-2); align-items: flex-start; margin: 0; font-size: var(--text-xs); line-height: 1.5; }
+.external-sources-privacy { display: flex; gap: var(--space-2); align-items: flex-start; margin: 0; font-size: var(--text-xs); line-height: var(--leading-normal); }
 .external-sources-privacy .external-sources-icon { width: 15px; height: 15px; margin-top: 1px; }
 
 /* Assistent und Bearbeiten: Inhalt links, Zusammenfassung bzw. «Aktuell» rechts */
@@ -115,7 +115,7 @@
   color: var(--muted); font-size: var(--text-xs); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
 }
 .external-sources-sep:first-child, .status-banner + .external-sources-sep { margin-top: 0; padding-top: 0; border-top: 0; }
-.external-sources-static { margin: 0; color: var(--muted); font-size: var(--text-sm); line-height: 1.5; }
+.external-sources-static { margin: 0; color: var(--muted); font-size: var(--text-sm); line-height: var(--leading-normal); }
 .external-sources-switches { display: grid; gap: var(--space-3); }
 .external-sources-login-fields { align-items: start; }
 
@@ -137,7 +137,7 @@
 .external-sources-choice-text { display: grid; gap: var(--space-1); min-width: 0; }
 .external-sources-choice-title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-weight: 600; overflow-wrap: anywhere; }
 .external-sources-choice-meta { font-size: var(--text-xs); font-weight: 600; color: var(--muted); }
-.external-sources-choice-description { color: var(--muted); font-size: var(--text-sm); line-height: 1.45; overflow-wrap: anywhere; }
+.external-sources-choice-description { color: var(--muted); font-size: var(--text-sm); line-height: var(--leading-normal); overflow-wrap: anywhere; }
 .external-sources-interval { flex-wrap: wrap; }
 .external-sources-login { gap: var(--space-3); }
 .external-sources-login .field-help { margin: 0; }
@@ -262,6 +262,10 @@
 @container external-sources (max-width: 900px) {
   .external-sources-table th:nth-child(3), .external-sources-table td.external-sources-col-last { display: none; }
   .external-sources-table .external-sources-cell-mobile { display: block; }
+}
+/* Sehr schmaler Inhalt (Fenster 901-1279 px mit Schiene, 1.14): Aktionen etwas schmaler, damit der Name Platz behält */
+@container external-sources (max-width: 700px) {
+  .external-sources-table th:nth-child(4) { width: 15rem; }
 }
 
 /* Smartphone: jede Verbindung als kleine Karte (Name oben, Zustand und Aktionen darunter). */

@@ -144,7 +144,7 @@ def test_member_count_without_contacts_permission_gives_a_normal_pdf(db, club):
     tenant, users = club
     template = _template(db, tenant, "custom", [text("count", lit("Mitglieder: "), bind("members.active_count"))])
     export = _render(db, tenant, users["minutes"], document_type="custom", template_id=template.public_id)
-    assert export.options_json["restricted"] == [] and export.options_json["access"] == []
+    assert "restricted" not in export.options_json and export.options_json["access"] == []
     registry = db.scalar(select(DocumentRegistry).where(DocumentRegistry.public_id == export.public_id))
     assert registry.document_type == "custom"  # keine «custom_restricted»-Fassung
     # Ohne Datenrechte im Inhalt bleibt der Export für die Kasse im gemeinsamen Verlauf
@@ -224,7 +224,10 @@ def test_finance_in_protocol_pdf_is_stored_as_access(db, club):
     protocol = _protocol_with_finance(db, tenant)
     export = _render(db, tenant, users["admin"], protocol_id=protocol.public_id, document_type="protocol")
     assert export.options_json["access"] == ["finance"]
-    assert _can_download(db, users["kassier"], export)  # Kasse hat finances.read
+    # Entwurf: nur Bearbeitende (1.14) mit finances.read
+    assert _can_download(db, users["treasurer_minutes"], export)
+    assert not _can_download(db, users["minutes"], export)  # bearbeitet, aber ohne Finanzen
+    assert not _can_download(db, users["kassier"], export)  # Finanzen, aber kein Bearbeitungsrecht
 
 
 # ── 4. Exporte mit Protokollbezug ───────────────────────────────────────────
@@ -251,7 +254,6 @@ def test_protocol_export_with_member_list_is_not_shared_with_roles_without_conta
     # Kasse: gemeinsame Sicht («full»), aber kein Teilnehmer-/Kontaktrecht - Liste und Download
     # wie unbekannt (404), mit und ohne Protokollfilter
     kassier = users["kassier"]
-    assert service.document_view_key(db, kassier) == service.FULL_VIEW
     assert not _can_download(db, kassier, export)
     assert export.public_id not in _listed(db, kassier)
     assert export.public_id not in _listed(db, kassier, protocol)
@@ -267,8 +269,13 @@ def test_protocol_export_legacy_without_access_stays_readable(db, club):
     export = _render(db, tenant, users["admin"], protocol_id=protocol.public_id, document_type="protocol", template_id=document_template.public_id)
     export.options_json = {key: value for key, value in export.options_json.items() if key != "access"}
     db.flush()
-    assert _can_download(db, users["kassier"], export)
-    assert export.public_id in _listed(db, users["kassier"], protocol)
+    # Entwurfs-PDF (1.14): ohne Bearbeitungsrecht nie, auch mit «Alle Pendenzen sehen»
+    kassier_all = make_current_user(tenant.id, user_id=users["kassier"].user_id, permissions=users["kassier"].permissions | {"todos.read_all"})
+    assert not _can_download(db, kassier_all, export)
+    assert export.public_id not in _listed(db, kassier_all, protocol)
+    # Bearbeitende mit den Rechten von Altbestand (Personendaten, Kontakte, Finanzen) wie bisher
+    assert _can_download(db, users["admin2"], export)
+    assert export.public_id in _listed(db, users["admin2"], protocol)
 
 
 def test_own_protocol_export_is_readable_and_others_are_not_reused(db, club):
@@ -283,7 +290,7 @@ def test_own_protocol_export_is_readable_and_others_are_not_reused(db, club):
     reused = service.reuse_closed_export(db, users["admin2"], request, prepared)
     assert reused is not None and reused.export.id == export.id
     # Kasse: nie das PDF mit den Kontaktdaten (sie bekäme 404 statt eines eigenen PDFs)
-    assert service._reuse_closed_export(db, request, prepared, service.FULL_VIEW, user=users["kassier"]) is None
+    assert service._reuse_closed_export(db, request, prepared, user=users["kassier"]) is None
 
 
 def test_protocol_export_document_version_follows_data_permissions(db, club):
@@ -334,11 +341,11 @@ def test_closed_protocol_with_image_block_keeps_its_final_pdf_for_the_treasurer(
     assert _render(db, tenant, users["admin"], **request).id == final.id
 
 
-def test_personal_pdf_never_displaces_the_final_pdf(db, club):
-    """Mitgliederliste mit E-Mail: eine Rolle ohne Kontaktrecht darf das finale PDF nicht laden. Ihr
-    eigenes PDF bleibt persönlich (kein Register-Status, keine Dokumentversion, keine Freigabe des
-    finalen PDFs); danach bekommt der Admin weiterhin das finale PDF mit derselben ID."""
-    from app.models import DocumentFile
+def test_without_contacts_right_no_pdf_and_the_final_pdf_stays(db, club):
+    """1.14 (alles oder nichts): Mitgliederliste mit E-Mail im Protokoll - eine Rolle ohne
+    Kontaktrecht bekommt kein eigenes, eingeschränktes PDF mehr, sondern 403 mit dem fehlenden Recht;
+    das finale PDF bleibt unverändert für alle anderen."""
+    from app.documents.context import DocumentAccessMissing
 
     tenant, users = club
     protocol, document_template = _protocol_with_member_list(db, tenant)
@@ -347,17 +354,11 @@ def test_personal_pdf_never_displaces_the_final_pdf(db, club):
     request = {"protocol_id": protocol.public_id, "document_type": "protocol", "template_id": document_template.public_id}
     final = _render(db, tenant, users["admin"], **request)
     final_file = final.stored_file_id
-    minutes = users["treasurer_minutes"]
-    assert service.document_view_key(db, minutes) == service.FULL_VIEW
-    personal = _render(db, tenant, minutes, **request)
-    # Ohne Kontaktrecht fehlt die E-Mail-Spalte: eingeschränkte Fassung, zusätzlich persönlich
-    assert personal.id != final.id and personal.options_json["personal"] is True
-    assert personal.options_json["restricted"] == ["contactsHidden"]
-    assert _registry(db, personal).status_code is None
-    assert db.scalar(select(DocumentFile.id).where(DocumentFile.stored_file_id == personal.stored_file_id)) is None
+    with pytest.raises(DocumentAccessMissing) as missing:
+        _render(db, tenant, users["treasurer_minutes"], **request)
+    assert "contacts" in {entry.tag for entry in missing.value.missing}
     db.refresh(final)
     assert final.stored_file_id == final_file and _registry(db, final).status_code == "abgeschlossen"
-    # Alle anderen: weiterhin das finale PDF, nie das persönliche
     assert _render(db, tenant, users["admin2"], **request).id == final.id
     assert _render(db, tenant, users["admin"], **request).id == final.id
 
@@ -376,13 +377,10 @@ def test_member_list_without_email_column_is_shared_with_roles_without_contacts(
     assert _render(db, tenant, users["admin"], **request).id == final.id
 
 
-def test_unrestricted_personal_pdf_is_reused_but_never_becomes_final(db, club):
-    """Gleicher Inhalt, aber das finale PDF ist für die Person nicht ladbar (hier: Export vor
-    access_version 2, «writer» schloss E-Mail-Adressen ein): ihr PDF ist keine eingeschränkte
-    Fassung, bleibt aber persönlich - kein Register-Status, keine Dokumentversion, das finale PDF
-    bleibt für alle anderen; beim erneuten Öffnen kommt dasselbe persönliche PDF."""
-    from app.models import DocumentFile
-
+def test_unreadable_legacy_final_pdf_is_replaced_by_a_complete_one(db, club):
+    """Altes finales PDF (vor access_version 2: «writer» schloss E-Mail-Adressen ein), das eine
+    Person ohne Kontaktrecht nicht laden darf: sie bekommt ein neues, vollständiges PDF desselben
+    Stands - wieder das eine PDF für alle (1.14), keine persönliche Fassung."""
     tenant, users = club
     protocol, document_template = _protocol_with_member_list(db, tenant, columns=("joined_at",))
     _closed(protocol)
@@ -391,16 +389,11 @@ def test_unrestricted_personal_pdf_is_reused_but_never_becomes_final(db, club):
     final = _render(db, tenant, users["admin"], **request)
     final.options_json = {key: value for key, value in final.options_json.items() if key != "access_version"}
     db.flush()
-    final_file = final.stored_file_id
     minutes = users["treasurer_minutes"]
     assert not _can_download(db, minutes, final)
-    personal = _render(db, tenant, minutes, **request)
-    assert personal.id != final.id and personal.options_json["personal"] is True and personal.options_json["restricted"] == []
-    assert _registry(db, personal).status_code is None
-    assert db.scalar(select(DocumentFile.id).where(DocumentFile.stored_file_id == personal.stored_file_id)) is None
-    assert _can_download(db, minutes, personal)
-    db.refresh(final)
-    assert final.stored_file_id == final_file and _registry(db, final).status_code == "abgeschlossen"
-    assert _render(db, tenant, minutes, **request).id == personal.id
-    assert _render(db, tenant, users["admin2"], **request).id == final.id
-    assert _render(db, tenant, users["admin"], **request).id == final.id
+    fresh = _render(db, tenant, minutes, **request)
+    assert fresh.id != final.id and "personal" not in fresh.options_json
+    assert _registry(db, fresh).status_code == "abgeschlossen"
+    assert _can_download(db, minutes, fresh)
+    assert _render(db, tenant, minutes, **request).id == fresh.id
+    assert _render(db, tenant, users["admin"], **request).id == fresh.id

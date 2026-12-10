@@ -1,5 +1,6 @@
 "use client";
 
+import { parseAmountInput } from "@/lib/utils/amount";
 import { forwardRef, useId, useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -23,13 +24,7 @@ function totalLabel(totals: { currency_label: string; amount: number }[], locale
 
 // ── Kasse: Kontostände und Buchung erfassen ──
 
-/** Betrag aus der Eingabe (1'234.50, 12,5); null = ungültig. */
-export function parseAmountInput(value: string): number | null {
-  const normalized = value.replace(/['’\s]/g, "").replace(",", ".");
-  if (!/^\d+(\.\d{1,2})?$/.test(normalized)) return null;
-  const amount = Number(normalized);
-  return amount > 0 ? amount : null;
-}
+export { parseAmountInput };
 
 export const CashWidgetBody = forwardRef<HTMLInputElement, { widget: DashboardWidget; onChanged: () => void }>(function CashWidgetBody(
   { widget, onChanged },
@@ -83,7 +78,7 @@ export const CashWidgetBody = forwardRef<HTMLInputElement, { widget: DashboardWi
   return (
     <div className="dash-cash">
       <div className="dash-total">
-        <span className="dash-total-value">{totalLabel(totals, locale)}</span>
+        <span className="dash-total-value num">{totalLabel(totals, locale)}</span>
         <span className="muted">{t("onAccounts", { count: data.accounts.length })}</span>
       </div>
       <ul className="dash-list">
@@ -120,6 +115,7 @@ export const CashWidgetBody = forwardRef<HTMLInputElement, { widget: DashboardWi
                 inputMode="decimal"
                 value={amount}
                 aria-invalid={invalid && parseAmountInput(amount) === null}
+                aria-describedby={invalid ? `${formId}-error` : undefined}
                 onChange={(event) => {
                   setAmount(event.target.value);
                   setInvalid(false);
@@ -132,6 +128,7 @@ export const CashWidgetBody = forwardRef<HTMLInputElement, { widget: DashboardWi
                 value={description}
                 maxLength={500}
                 aria-invalid={invalid && !description.trim()}
+                aria-describedby={invalid ? `${formId}-error` : undefined}
                 onChange={(event) => {
                   setDescription(event.target.value);
                   setInvalid(false);
@@ -154,7 +151,7 @@ export const CashWidgetBody = forwardRef<HTMLInputElement, { widget: DashboardWi
             </label>
           </div>
           {invalid ? (
-            <p className="dash-form-error" role="alert">
+            <p id={`${formId}-error`} className="field-error" role="alert">
               {t("cashForm.invalid")}
             </p>
           ) : null}
@@ -204,7 +201,7 @@ export function FinesWidgetBody({ widget, onChanged }: { widget: DashboardWidget
   return (
     <div className="dash-fines">
       <div className="dash-total">
-        <span className="dash-total-value">{totalLabel(totals, locale)}</span>
+        <span className="dash-total-value num">{totalLabel(totals, locale)}</span>
         <span className="muted">{t("finePeople", { count: data.summary.people })}</span>
       </div>
       <ul className="dash-list">
@@ -253,7 +250,7 @@ export function MyFinesWidgetBody({ widget }: { widget: DashboardWidget }) {
   return (
     <div>
       <div className="dash-total">
-        <span className="dash-total-value">{totalLabel(data.totals, locale)}</span>
+        <span className="dash-total-value num">{totalLabel(data.totals, locale)}</span>
         <span className="muted">{t("myFinesHint", { count: data.count })}</span>
       </div>
       <ul className="dash-list">

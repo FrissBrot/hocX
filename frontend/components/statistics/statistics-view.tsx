@@ -227,7 +227,7 @@ export function StatisticsView({ data: initialData, year: initialYear, today }: 
   return (
     <div className="stats-page">
       {header}
-      {ownScope ? <StatusBanner tone="neutral" message={t("perPersonOwnShort")} /> : null}
+      {ownScope ? <StatusBanner tone="info" message={t("perPersonOwnShort")} /> : null}
       {failed ? <StatusBanner tone="error" message={t("loadFailed")} /> : null}
 
       <div className="stats-kpi-grid">
@@ -422,7 +422,7 @@ export function StatisticsView({ data: initialData, year: initialYear, today }: 
                     <div key={row.fineType} className="stats-type">
                       <div className="stats-type-head">
                         <span>{row.fineType === "absent" || row.fineType === "late" ? t(`fineType.${row.fineType}`) : row.fineType}</span>
-                        <span className="stats-type-figures">
+                        <span className="stats-type-figures num">
                           {t("fineTypeCount", { count: row.count })} · <strong>{fmt.fineTotals(row.totals)}</strong>
                         </span>
                       </div>
@@ -555,16 +555,16 @@ export function StatisticsView({ data: initialData, year: initialYear, today }: 
               <div className="stats-groups-row stats-groups-head" role="row">
                 <span role="columnheader">{t("groupColumn")}</span>
                 <span role="columnheader">{t("groupSessionsColumn")}</span>
-                <span role="columnheader" className="stats-groups-number">{t("groupAvgColumn")}</span>
+                <span role="columnheader" className="stats-groups-number num">{t("groupAvgColumn")}</span>
               </div>
               {groups.map((row) => (
                 <div key={row.name} className="stats-groups-row" role="row">
                   <span role="cell">{row.name}</span>
                   <span role="cell" className="stats-groups-bar">
                     <OverlayBar outer={row.sessions / groupMax} inner={row.withParticipants / groupMax} />
-                    <span className="stats-groups-count">{t("groupSessionsValue", { with: row.withParticipants, all: row.sessions })}</span>
+                    <span className="stats-groups-count num">{t("groupSessionsValue", { with: row.withParticipants, all: row.sessions })}</span>
                   </span>
-                  <span role="cell" className="stats-groups-number">{fmt.number(row.avgParticipants, 1)}</span>
+                  <span role="cell" className="stats-groups-number num">{fmt.number(row.avgParticipants, 1)}</span>
                 </div>
               ))}
             </div>

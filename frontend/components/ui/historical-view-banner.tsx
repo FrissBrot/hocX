@@ -1,15 +1,19 @@
 "use client";
 
+import { FormEvent, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { HelpPopover } from "@/components/ui/help-popover";
-import { Modal } from "@/components/ui/modal";
+import { Modal, ModalSaveForm } from "@/components/ui/modal";
+import { MIN_REASON_LENGTH } from "@/components/ui/reason-dialog";
 
 type HistoricalViewBannerProps = {
   cycleConfigName: string;
   cycleYear: number;
   isEdited: boolean;
   editUnlocked: boolean;
+  /** «Abgeschlossene Daten ändern» (history.edit, 1.13): ohne das Recht kein Freischalten. */
+  canUnlock: boolean;
   onRequestUnlock: () => void;
 };
 
@@ -17,7 +21,7 @@ type HistoricalViewBannerProps = {
  * snapshot instead of live data - read-only by default, editable only after the user
  * explicitly confirms HistoricalEditConfirmModal below (see useHistoricalSnapshot's
  * editUnlocked). */
-export function HistoricalViewBanner({ cycleConfigName, cycleYear, isEdited, editUnlocked, onRequestUnlock }: HistoricalViewBannerProps) {
+export function HistoricalViewBanner({ cycleConfigName, cycleYear, isEdited, editUnlocked, canUnlock, onRequestUnlock }: HistoricalViewBannerProps) {
   const t = useTranslations("protocols.historicalBanner");
   return (
     <div className="historical-view-banner">
@@ -29,7 +33,7 @@ export function HistoricalViewBanner({ cycleConfigName, cycleYear, isEdited, edi
           {isEdited ? t("editedNotice") : ""}
         </p>
       </div>
-      {!editUnlocked && (
+      {!editUnlocked && canUnlock && (
         <button type="button" className="button-ghost button-secondary" onClick={onRequestUnlock}>
           {t("unlockEdit")}
         </button>
@@ -78,7 +82,8 @@ export function ReconstructionBanner({ cycleConfigName, cycleYear, source, isCon
 type HistoricalEditConfirmModalProps = {
   open: boolean;
   onCancel: () => void;
-  onConfirm: () => void;
+  /** Bestätigt mit Pflicht-Begründung (1.13); sie geht mit jeder Änderung ins Audit. */
+  onConfirm: (reason: string) => void;
 };
 
 /** The explicit warning gate itself - confirming is what flips useHistoricalSnapshot's
@@ -86,21 +91,41 @@ type HistoricalEditConfirmModalProps = {
  * this has been confirmed once for the current cycle selection. */
 export function HistoricalEditConfirmModal({ open, onCancel, onConfirm }: HistoricalEditConfirmModalProps) {
   const t = useTranslations("protocols.historicalBanner");
+  const tCommon = useTranslations("common");
+  const [reason, setReason] = useState("");
+  useEffect(() => {
+    if (open) setReason("");
+  }, [open]);
+  const valid = reason.trim().length >= MIN_REASON_LENGTH;
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (valid) onConfirm(reason.trim());
+  }
+
   return (
     <Modal
       open={open}
       onClose={onCancel}
+      onEscape={onCancel}
       title={t("editConfirmTitle")}
       description={t("editConfirmDescription")}
     >
-      <div className="table-toolbar-actions">
-        <button type="button" className="button-secondary button-ghost" onClick={onCancel}>
-          {t("cancel")}
-        </button>
-        <button type="button" className="button-secondary button-danger" onClick={onConfirm}>
-          {t("editAnyway")}
-        </button>
-      </div>
+      <ModalSaveForm className="grid" onSubmit={submit}>
+        <label className="field-stack">
+          <span className="field-label">{tCommon("reasonDialog.label")}</span>
+          <textarea value={reason} rows={3} maxLength={1000} required autoFocus onChange={(event) => setReason(event.target.value)} />
+          <span className="field-help">{t("editReasonHelp")}</span>
+        </label>
+        <div className="table-toolbar-actions">
+          <button type="button" className="button-secondary button-ghost" onClick={onCancel}>
+            {t("cancel")}
+          </button>
+          <button data-modal-save type="submit" className="button-secondary button-danger" disabled={!valid}>
+            {t("editAnyway")}
+          </button>
+        </div>
+      </ModalSaveForm>
     </Modal>
   );
 }

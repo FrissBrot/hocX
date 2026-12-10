@@ -460,7 +460,10 @@
   "detailFilter": {
     "all": "Alle",
     "done": "Abgegeben",
-    "pending": "Ausstehend"
+    "pending": "Ausstehend",
+    "open": "Offen",
+    "overdue": "Überfällig",
+    "upcoming": "Öffnet später"
   },
   "manualNextDeadlineSentence": "Der nächste Stichtag ist am {date}.",
   "manualNoDeadlineSentence": "Ohne Stichtag bleibt ein Element offen, bis es von Hand geschlossen wird.",
@@ -563,5 +566,246 @@
     "manageLinks": "Links verwalten",
     "assignLink": "Link zuordnen",
     "editSource": "Quelle bearbeiten"
+  },
+  "outstanding": {
+    "open": "{count} offen",
+    "overdue": "{count} überfällig",
+    "upcoming": "{count, plural, one {# öffnet später} other {# öffnen später}}",
+    "upcomingFrom": "{count, plural, one {# öffnet später} other {# öffnen später}} (ab {date})",
+    "openLong": "{count, plural, one {# Element ist offen und noch nicht eingereicht} other {# Elemente sind offen und noch nicht eingereicht}}",
+    "overdueLong": "{count, plural, one {# Element ist überfällig: Zeitfenster abgelaufen, nicht eingereicht} other {# Elemente sind überfällig: Zeitfenster abgelaufen, nicht eingereicht}}",
+    "upcomingLong": "{count, plural, one {# Element ist noch nicht eröffnet: das Zeitfenster beginnt später} other {# Elemente sind noch nicht eröffnet: das Zeitfenster beginnt später}}",
+    "upcomingLongFrom": "{count, plural, one {# Element ist noch nicht eröffnet: das Zeitfenster beginnt am {date}} other {# Elemente sind noch nicht eröffnet: das erste Zeitfenster beginnt am {date}}}",
+    "groupLabel": "Noch nicht eingereicht",
+    "filterAction": "{label}. Elementliste danach filtern."
+  },
+  "flow": {
+    "title": "Fotos oder Dokumente sammeln",
+    "footer": "Alles lässt sich nach dem Erstellen unter «Bearbeiten» ändern.",
+    "create": "Abgabe erstellen",
+    "createdToast": "Abgabe erstellt",
+    "steps": {
+      "what": "Was",
+      "who": "Für wen",
+      "when": "Wann und was",
+      "review": "Prüfen"
+    },
+    "questions": {
+      "what": "Was möchtest du sammeln?",
+      "who": "Wofür sammelst du?",
+      "when": "Wie lange ist es offen?",
+      "review": "Passt das so?"
+    },
+    "questionHelp": {
+      "what": "Eine Vorlage füllt die nächsten Schritte passend vor.",
+      "who": "Danach richtet sich, wie viele Abgabefelder entstehen und was du später abhaken kannst.",
+      "when": "Zeitraum, Dateitypen und weitere Regeln.",
+      "review": "So wird die Abgabe angelegt."
+    },
+    "template": {
+      "label": "Vorlage",
+      "help": "Füllt Quelle, Zeitraum und Dateitypen vor – alles lässt sich danach ändern.",
+      "photos": {
+        "title": "Fotos von Anlässen",
+        "description": "Je Anlass ein Abgabefeld für Fotos und Videos, offen bis 14 Tage danach."
+      },
+      "reports": {
+        "title": "Bericht nach jedem Anlass",
+        "description": "Je Anlass ein Bericht als PDF oder Office-Datei, bis 14 Tage danach."
+      },
+      "listDocs": {
+        "title": "Unterlagen je Listeneintrag",
+        "description": "Je Eintrag einer Liste ein Abgabefeld, z. B. je Sponsor oder Gruppe."
+      },
+      "once": {
+        "title": "Einmalige Sammlung",
+        "description": "Ein einziges Abgabefeld mit Stichtag, z. B. für Anmeldeformulare."
+      },
+      "blank": {
+        "title": "Ohne Vorlage",
+        "description": "Alles selbst festlegen."
+      }
+    },
+    "access": {
+      "label": "Wie wird eingereicht?",
+      "help": "Das ist der Grundsatzentscheid für diese Abgabe.",
+      "internal": {
+        "title": "Nur intern (über Pendenzen)",
+        "description": "Nur die verantwortlichen Personen reichen ein – angemeldet, direkt in ihrer Pendenz. Es gibt keinen Link.",
+        "note": "Im nächsten Schritt legst du fest, wer verantwortlich ist. Ohne verantwortliche Personen kann niemand einreichen."
+      },
+      "link": {
+        "title": "Intern und über einen Link",
+        "description": "Zusätzlich ohne Anmeldung über einen Link – zum Beispiel für Mitglieder, Helfende oder Sponsoren.",
+        "note": "Nicht öffentlich auffindbar: Einreichen kann nur, wer genau diesen Link bekommt. Der Link enthält einen zufälligen Schlüssel; du kannst ihn befristen oder jederzeit erneuern."
+      }
+    },
+    "titleLabel": "Titel",
+    "titleHelp": "So sehen es auch die Einreichenden.",
+    "descriptionLabel": "Hinweis für Einreichende",
+    "descriptionHelp": "Optional. Steht über dem Upload – auf der Abgabeseite und in der Pendenz.",
+    "descriptionPlaceholder": "Zum Beispiel, was genau gewünscht ist",
+    "source": {
+      "label": "Wofür?",
+      "help": "Je Anlass, je Listeneintrag oder einmal für alle.",
+      "events": {
+        "title": "Für jeden Anlass",
+        "description": "Ein Abgabefeld je Termin mit einem bestimmten Tag."
+      },
+      "list": {
+        "title": "Für jeden Eintrag einer Liste",
+        "description": "Zum Beispiel je Sponsor, je Mitglied oder je Gruppe."
+      },
+      "manual": {
+        "title": "Einmal für alle",
+        "description": "Ein einziges Abgabefeld, z. B. für Anmeldeformulare."
+      }
+    },
+    "tagHelp": "Welche Anlässe? Neue Termine mit diesem Tag kommen automatisch dazu.",
+    "preview": {
+      "events": "{count, plural, =0 {Mit dieser Auswahl gibt es noch keine Anlässe. Neue Termine mit diesem Tag kommen automatisch dazu.} one {# Anlass bekommt ein eigenes Abgabefeld. Neue Termine mit diesem Tag kommen automatisch dazu.} other {# Anlässe bekommen je ein eigenes Abgabefeld. Neue Termine mit diesem Tag kommen automatisch dazu.}}",
+      "list": "{count, plural, =0 {Die Liste hat noch keine Einträge.} one {# Eintrag bekommt ein eigenes Abgabefeld.} other {# Einträge bekommen je ein eigenes Abgabefeld.}}",
+      "opensOn": "ab {date}",
+      "more": "+ {count} weitere"
+    },
+    "responsible": {
+      "label": "Wer ist verantwortlich?",
+      "help": {
+        "events": "Die gewählten Termine haben Personenfelder. Daraus kann hocX die verantwortliche Person je Anlass übernehmen.",
+        "list": "Die gewählte Liste hat eine Personenspalte. Daraus kann hocX die verantwortliche Person je Eintrag übernehmen.",
+        "manual": "Wähle die Personen, die eine Pendenz bekommen."
+      },
+      "one": {
+        "events": "Eine Person je Anlass",
+        "list": "Eine Person je Eintrag",
+        "manual": "Bestimmte Personen"
+      },
+      "nobody": "Niemand Bestimmtes",
+      "requiredInternal": "Nötig, weil die Abgabe nur intern ist.",
+      "sourceLabel": "Person kommt aus",
+      "sourceWithCount": "{name} ({count, plural, one {# Eintrag gefüllt} other {# Einträge gefüllt}})",
+      "behaviourInternal": {
+        "events": "Jede Person bekommt je Anlass eine Pendenz und lädt die Datei dort hoch. Andere können nicht einreichen. Mit der ersten geprüften Datei ist die Pendenz erledigt.",
+        "list": "Jede Person bekommt je Eintrag eine Pendenz und lädt die Datei dort hoch. Andere können nicht einreichen. Mit der ersten geprüften Datei ist die Pendenz erledigt.",
+        "manual": "Jede Person bekommt eine Pendenz und lädt die Datei dort hoch. Andere können nicht einreichen."
+      },
+      "behaviourLink": {
+        "events": "Jede Person bekommt je Anlass eine Pendenz. Sie kann direkt in der eigenen Pendenz oder über den Link einreichen. Mit der ersten geprüften Datei ist die Pendenz erledigt – egal, auf welchem Weg sie kam.",
+        "list": "Jede Person bekommt je Eintrag eine Pendenz. Sie kann direkt in der eigenen Pendenz oder über den Link einreichen. Mit der ersten geprüften Datei ist die Pendenz erledigt – egal, auf welchem Weg sie kam.",
+        "manual": "Jede Person bekommt eine Pendenz. Sie kann direkt dort oder über den Link einreichen."
+      },
+      "nobodyLink": "Niemand bekommt eine Pendenz. Eingereicht wird nur über den Link. Du siehst in der Übersicht, was noch fehlt.",
+      "noneAvailableInternal": {
+        "events": "Nur intern geht bei Anlässen nur mit einem gefüllten Personenfeld. Die gewählten Termine haben keines – trage die Personen in den Terminen ein oder wähle «Intern und über einen Link».",
+        "list": "Nur intern geht bei Listen nur mit einer gefüllten Personenspalte. Hat die Liste keine, wähle «Intern und über einen Link».",
+        "manual": "Nur intern braucht verantwortliche Personen. Wähle Personen oder «Intern und über einen Link»."
+      }
+    },
+    "people": {
+      "label": "Wer reicht ein?",
+      "helpInternal": "Die Abgabe ist nur intern – wähle die Personen, die in ihrer Pendenz hochladen.",
+      "helpLink": "Optional. Jede gewählte Person bekommt eine Pendenz und kann direkt dort oder über den Link einreichen.",
+      "behaviour": "Jede Person bekommt eine Pendenz. Die erste geprüfte Datei erledigt sie für alle."
+    },
+    "window": {
+      "label": "Zeitraum",
+      "help": "Wann kann abgegeben werden?",
+      "manual": {
+        "title": "Bis ich es schliesse",
+        "description": "Kein Ende, du schliesst von Hand."
+      },
+      "around": {
+        "title": "Rund um den Anlass",
+        "description": "Öffnet und schliesst je Anlass."
+      },
+      "deadline": {
+        "title": "Bis zu einem Stichtag",
+        "description": "Ein gemeinsames Enddatum."
+      },
+      "deadlineLabel": "Stichtag",
+      "deadlineHelp": "Bis zu diesem Tag kann abgegeben werden. Die Pendenzen sind an diesem Tag fällig.",
+      "manualHelp": "Du schliesst die Abgabefelder in der Übersicht von Hand – einzeln oder alle."
+    },
+    "files": {
+      "label": "Welche Dateien?",
+      "help": "Ohne Auswahl sind alle Dateien erlaubt.",
+      "photos": "Fotos",
+      "videos": "Videos",
+      "pdf": "PDF",
+      "office": "Office",
+      "all": "Alle Dateien"
+    },
+    "more": {
+      "label": "Weitere Einstellungen"
+    },
+    "problem": {
+      "title": "Titel fehlt",
+      "accessMode": "Wähle, wie eingereicht wird",
+      "tag": "Wähle einen Tag",
+      "cycle": "Wähle mindestens einen Zyklus",
+      "list": "Wähle eine Liste",
+      "responsibleSource": "Wähle, woher die verantwortliche Person kommt",
+      "responsiblePeople": "Wähle mindestens eine Person",
+      "window": "Das Zeitfenster ist ungültig",
+      "deadline": "Stichtag fehlt"
+    },
+    "review": {
+      "events": "Für jeden Anlass mit Tag «{tag}» entsteht ein Abgabefeld.",
+      "list": "Für jeden Eintrag der Liste «{name}» entsteht ein Abgabefeld.",
+      "once": "Es entsteht ein Abgabefeld für alle.",
+      "currentCount": "{count, plural, =0 {Zurzeit sind es noch keine.} one {Zurzeit ist es eines.} other {Zurzeit sind es #.}}",
+      "aroundBoth": "Es öffnet {before, plural, =0 {am Anlasstag} one {# Tag vor dem Anlass} other {# Tage vor dem Anlass}} und schliesst {after, plural, =0 {am Anlasstag} one {# Tag danach} other {# Tage danach}}.",
+      "aroundBefore": "Es öffnet {before, plural, =0 {am Anlasstag} one {# Tag vor dem Anlass} other {# Tage vor dem Anlass}} und bleibt offen, bis du es schliesst.",
+      "aroundAfter": "Es ist sofort offen und schliesst {after, plural, =0 {am Anlasstag} one {# Tag nach dem Anlass} other {# Tage nach dem Anlass}}.",
+      "deadline": "Abgeben geht bis {date}.",
+      "openUntilClosed": "Es bleibt offen, bis du es schliesst.",
+      "responsible": "Die Personen im Feld «{name}» bekommen je eine Pendenz und können dort direkt hochladen.",
+      "people": "{count, plural, one {{names} bekommt eine Pendenz und lädt dort hoch.} other {{names} bekommen je eine Pendenz und laden dort hoch.}}",
+      "nobody": "Niemand bekommt eine Pendenz.",
+      "internal": "Nur intern: Es gibt keinen Link.",
+      "link": "Zusätzlich erreichbar über den Link «{links}» – nur für alle, die ihn bekommen.",
+      "noLink": "Noch über keinen Link erreichbar – wähle unter «Weitere Einstellungen» einen Link.",
+      "cannotSubmit": "Diese Personen können nicht einreichen, weil sie kein Login haben: {names}.",
+      "cannotSubmitMore": "Diese Personen können nicht einreichen, weil sie kein Login haben: {names} und {count} weitere.",
+      "facts": "Jede Datei wird auf Viren geprüft. Bilder landen in den Fotos, Dokumente unter Dateien."
+    }
+  },
+  "accessMode": {
+    "label": "Wie wird eingereicht?",
+    "help": "Grundsatzentscheid: nur intern über Pendenzen oder zusätzlich über einen Link.",
+    "internal": "Nur intern",
+    "link": "Intern und über einen Link",
+    "internalHelp": "Nur die Verantwortlichen reichen ein – angemeldet, in ihrer Pendenz. Es gibt keinen Link und keinen persönlichen Link.",
+    "linkHelp": "Zusätzlich ohne Anmeldung über die gewählten Links. Nicht öffentlich auffindbar: Nur wer einen Link bekommt, sieht die Abgabe.",
+    "needsResponsible": "Nur intern braucht verantwortliche Personen – sonst kann niemand einreichen.",
+    "internalBadge": "Nur intern",
+    "internalDetail": "Nur intern: Eingereicht wird angemeldet in der Pendenz der Verantwortlichen. Es gibt keinen Link.",
+    "confirmTitle": "«{title}» auf «nur intern» umstellen?",
+    "confirmAction": "Auf «nur intern» umstellen",
+    "confirmIntro": "Ab dann reichen nur noch die Verantwortlichen ein – in ihrer Pendenz.",
+    "confirmLinks": "{count, plural, one {Der Link «{links}» führt nicht mehr zu dieser Abgabe. Für andere Abgaben gilt er weiter.} other {Die Links «{links}» führen nicht mehr zu dieser Abgabe. Für andere Abgaben gelten sie weiter.}}",
+    "confirmLinkViewers": "Wer die Abgabe über einen Link geöffnet hat, sieht sie dort nicht mehr – auch keine eigenen Dateien.",
+    "confirmFilesStay": "Bereits eingereichte Dateien bleiben bei der Abgabe.",
+    "confirmResponsibleField": "Die Personen im Feld «{name}» behalten ihre Pendenzen und laden dort hoch.",
+    "confirmResponsible": "Die Verantwortlichen behalten ihre Pendenzen und laden dort hoch."
+  },
+  "cards": {
+    "copyLink": "Link kopieren",
+    "linkCopied": "Link kopiert",
+    "copyFailed": "Der Link konnte nicht kopiert werden.",
+    "closesIn": "{source, select, events {Nächster Anlass} list {Nächster Eintrag} other {Nächstes Abgabefeld}} schliesst in {count, plural, one {# Tag} other {# Tagen}}",
+    "closesToday": "{source, select, events {Nächster Anlass} list {Nächster Eintrag} other {Nächstes Abgabefeld}} schliesst heute",
+    "missing": "{count, plural, one {# fehlt noch} other {# fehlen noch}}",
+    "cannotSubmit": "{count, plural, one {# Person kann nicht einreichen (kein Login)} other {# Personen können nicht einreichen (kein Login)}}",
+    "cannotSubmitNames": "Diese Personen können nicht einreichen, weil sie kein Login haben: {names}.",
+    "cannotSubmitNamesMore": "Diese Personen können nicht einreichen, weil sie kein Login haben: {names} und {count} weitere."
+  },
+  "elementState": {
+    "upcoming": "Noch nicht offen",
+    "opensOn": "Öffnet am {date}",
+    "open": "Offen, noch nichts",
+    "submitted": "Eingereicht",
+    "closed": "Geschlossen",
+    "overdue": "Überfällig"
   }
 }

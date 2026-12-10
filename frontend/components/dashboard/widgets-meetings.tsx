@@ -112,7 +112,7 @@ function SessionSlotsBody({ sessions }: { sessions: NextSessionInfo[] }) {
       <div className="dash-session-main">
         <div className="dash-session-date" aria-hidden="true">
           <span className="dash-session-date-month">{dateParts.monthShort(slot.date, locale)}</span>
-          <span className="dash-session-date-day">{dateParts.day(slot.date)}</span>
+          <span className="dash-session-date-day num">{dateParts.day(slot.date)}</span>
           <span className="dash-session-date-weekday">{dateParts.weekdayShort(slot.date, locale)}</span>
         </div>
         <div className="dash-session-text">
@@ -165,7 +165,7 @@ export function SessionWidgetBody({ widget }: { widget: DashboardWidget }) {
         {date ? (
           <div className="dash-session-date" aria-hidden="true">
             <span className="dash-session-date-month">{dateParts.monthShort(date, locale)}</span>
-            <span className="dash-session-date-day">{dateParts.day(date)}</span>
+            <span className="dash-session-date-day num">{dateParts.day(date)}</span>
             <span className="dash-session-date-weekday">{dateParts.weekdayShort(date, locale)}</span>
           </div>
         ) : null}
@@ -378,7 +378,7 @@ export function AgendaWidgetBody({ widget, size = "M" }: { widget: DashboardWidg
               <li key={`${item.kind}:${item.id}:${item.element_ref ?? ""}`} className={`dash-event${item.quiet ? " dash-event-quiet" : ""}`}>
                 <span className={`dash-date-tile${isToday ? " dash-date-tile-today" : ""}${sameDay ? " dash-date-tile-same" : ""}`} aria-hidden="true">
                   <span className="dash-date-tile-month">{isToday ? tl("todayTile") : dateParts.monthShort(day, locale)}</span>
-                  <span className="dash-date-tile-day">{dateParts.day(day)}</span>
+                  <span className="dash-date-tile-day num">{dateParts.day(day)}</span>
                   <span className="dash-date-tile-weekday">{dateParts.weekdayShort(day, locale)}</span>
                 </span>
                 <Link href={href as Route} className="dash-row-link dash-event-main">
@@ -495,7 +495,7 @@ function AttendKpi({ year }: { year: number }) {
   const rate = attendanceRate(sumAttendance(overview.attendance_over_time ?? []));
   return (
     <div className="dash-kpi">
-      <span className="dash-kpi-value">{percentLabel(rate, locale)}</span>
+      <span className="dash-kpi-value num">{percentLabel(rate, locale)}</span>
       <span className="dash-kpi-hint">{t("attendHint", { year, count: overview.protocols_total })}</span>
     </div>
   );

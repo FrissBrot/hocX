@@ -83,7 +83,7 @@ export const ProtocolOutline = memo(function ProtocolOutline({ items, selectedId
           return (
             <li
               key={item.id}
-              className={`protocol-outline-row${draggedId === item.id ? " protocol-outline-row-dragging" : ""}${dropTargetId === item.id && draggedId !== item.id ? " protocol-outline-row-drop" : ""}`}
+              className={`protocol-outline-row${active ? " protocol-outline-row-active" : ""}${draggedId === item.id ? " protocol-outline-row-dragging" : ""}${dropTargetId === item.id && draggedId !== item.id ? " protocol-outline-row-drop" : ""}`}
               draggable={canReorder}
               onDragStart={canReorder ? (event) => {
                 event.dataTransfer.effectAllowed = "move";
@@ -119,10 +119,10 @@ export const ProtocolOutline = memo(function ProtocolOutline({ items, selectedId
                     },
                   }) : undefined}
               >
-                <span className="protocol-outline-number">{index + 1}</span>
+                <span className="protocol-outline-number num">{index + 1}</span>
                 {item.people ? <span className="protocol-outline-people" title={t("peopleHere", { people: item.people })}>{item.people}</span> : null}
                 <span className="protocol-outline-text">
-                  <span className="protocol-outline-title">{item.title}</span>
+                  <span className="protocol-outline-title" title={item.title}>{item.title}</span>
                   {(item.hidden || item.summary) ? <span className="protocol-outline-summary">{item.hidden ? t("hidden") : item.summary}</span> : null}
                 </span>
               </button>

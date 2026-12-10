@@ -40,10 +40,17 @@ _REDACTIONS = (
 )
 
 
+def _without_nul(text: str) -> str:
+    """Postgres-Textfelder können kein NUL enthalten (psycopg: DataError). Pfad (dekodiert, %00)
+    und Fehlertexte können eines tragen - der Eintrag scheiterte sonst still und der Fehler fehlte
+    ganz im Fehlerprotokoll (wie Abgabebox, repository._without_nul)."""
+    return text.replace("\x00", "\\x00")
+
+
 def redact(text: str) -> str:
     for pattern, replacement in _REDACTIONS:
         text = pattern.sub(replacement, text)
-    return text
+    return _without_nul(text)
 
 
 # Öffentliche Routen, deren Pfad selbst das Zugangsgeheimnis trägt (Kalender-Abo, Freigabe-Link;
@@ -64,7 +71,7 @@ def redact_path(path: str | None) -> str | None:
         return None
     for pattern, replacement in _PATH_SECRETS:
         path = pattern.sub(replacement, path, count=1)
-    return path
+    return _without_nul(path)
 
 
 def record_system_error(
@@ -171,6 +178,11 @@ def _record_request_error_sync(request: Request, exc: Exception, status_code: in
         logger.exception("Fehlerprotokoll-Verbindung nicht verfügbar (original error: %s: %s)", type(exc).__name__, redact(str(exc)))
         return
     try:
+        # Eigene Session ohne Anfrage-Kontext: Akteur (Konto/Admin aus dem signierten Token) und
+        # Fehlerprotokoll sind ein Systempfad - ohne Kontext sähe sie seit 1.14 nichts (RLS fail-closed)
+        from app.core.tenant_scope import bind_system_scope
+
+        bind_system_scope(db, "error_log:request")
         tenant_id, actor_user_id, actor_admin_id = best_effort_actor_from_request(db, request)
         record_system_error(db, exc=exc, request=request, tenant_id=tenant_id, actor_user_id=actor_user_id, actor_admin_id=actor_admin_id, status_code=status_code)
     finally:

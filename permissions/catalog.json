@@ -53,6 +53,13 @@
       "implies": []
     },
     {
+      "key": "todos.read_all",
+      "area": "meetings",
+      "feature": null,
+      "requires_mfa": false,
+      "implies": []
+    },
+    {
       "key": "templates.edit",
       "area": "templates",
       "feature": null,
@@ -261,6 +268,13 @@
     },
     {
       "key": "data.export",
+      "area": "administration",
+      "feature": null,
+      "requires_mfa": true,
+      "implies": []
+    },
+    {
+      "key": "history.edit",
       "area": "administration",
       "feature": null,
       "requires_mfa": true,

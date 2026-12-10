@@ -10,6 +10,7 @@ os.umask(0o007)
 
 # Einheitliches Pixel-Limit vor jeder Bilddekodierung (Security-Audit M3/C-02, gleicher Wert wie
 # backend/app/core/image_limits.py): OpenCV liest die Grenze beim Laden von cv2 aus der Umgebung
-# (Standard 2^30 Pixel). Darüber liefert cv2.imdecode None, ohne zu dekodieren.
+# (Standard 2^30 Pixel). Bilder dekodiert seit 1.14 der Parser-Dienst (C-06, app/face_quality.py);
+# die Grenze bleibt als Netz für OpenCV.
 IMAGE_PIXEL_LIMIT = 80_000_000
 os.environ["OPENCV_IO_MAX_IMAGE_PIXELS"] = str(IMAGE_PIXEL_LIMIT)

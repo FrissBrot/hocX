@@ -17,7 +17,7 @@ from app.api.routes import admin_backups
 from app.backup import probe
 from app.core.admin_security import CurrentAdmin, get_current_admin
 from app.core.db import SessionLocal, get_db
-from app.models import BackupJob, BackupRestoreJob, BackupSettings, PlatformAdmin
+from app.models import BackupJob, BackupRestoreJob, BackupTarget, PlatformAdmin
 from app.services import backup_admin_service as svc
 from app.services.admin_mfa_service import AdminMfaService
 from app.workers import backup_worker
@@ -71,7 +71,7 @@ def _audits(db) -> int:
 
 
 def _reset(db) -> None:
-    db.execute(update(BackupSettings).values(probe_requested_at=None, probe_requested_by_email=None, probe_result=None))
+    db.execute(update(BackupTarget).values(probe_requested_at=None, probe_requested_by_email=None, probe_result=None))
     db.flush()
 
 
@@ -116,7 +116,7 @@ def test_stale_pending_request_can_be_renewed(db):
 
 
 def test_probe_read_states(db):
-    row = db.get(BackupSettings, 1)
+    row = db.get(BackupTarget, 1)
     _reset(db)
     assert svc.probe_read(row).state == "idle"
     row.probe_requested_at = datetime(2026, 11, 27, 8, 0, tzinfo=UTC)
@@ -149,13 +149,13 @@ def test_probe_read_states(db):
 
 
 def _request(db) -> None:
-    db.execute(update(BackupSettings).values(probe_requested_at=datetime.now(UTC), probe_requested_by_email="owner@example.com", probe_result=None))
+    db.execute(update(BackupTarget).values(probe_requested_at=datetime.now(UTC), probe_requested_by_email="owner@example.com", probe_result=None))
     db.commit()
 
 
 def _result(db) -> dict:
     with SessionLocal() as fresh:
-        return fresh.get(BackupSettings, 1).probe_result
+        return fresh.get(BackupTarget, 1).probe_result
 
 
 @requires_borg
@@ -201,7 +201,7 @@ def test_worker_probe_reports_lock_held_by_someone_else(backup_env, monkeypatch)
     # die Probe wartet nur die kurze Frist, nicht das Ende des Halters (30 s) oder BACKUP_LOCK_WAIT_SECONDS
     assert waited < 15, waited
     # eine gehaltene Sperre macht das Repository nicht «unerreichbar»
-    assert (db.get(BackupSettings, 1, populate_existing=True).repository_status or {}).get("error_code") != "lock_timeout"
+    assert (db.get(BackupTarget, 1, populate_existing=True).repository_status or {}).get("error_code") != "lock_timeout"
 
 
 @requires_borg

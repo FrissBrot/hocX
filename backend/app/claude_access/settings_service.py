@@ -8,13 +8,15 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
-from sqlalchemy import select, text
+from sqlalchemy import delete, select, text
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from app.claude_access.constants import ALL_AREAS, AREA_PERMISSION, AVAILABLE_AREAS, MAX_EXPIRY_DAYS
 from app.core.features_generated import F
 from app.core.security import CurrentUser
 from app.models import ClaudeAccessPlatform, ClaudeAccessTenant, ClaudeAccessUser
+from app.core.lock_ids import CAPS_LOCK_NAMESPACE
 
 
 def platform_enabled(db: Session) -> bool:
@@ -50,7 +52,6 @@ class TenantCaps:
 # gegen Verbindungen anlegen/ändern (geteilt). Ohne die Sperre liest eine Anlage die alte
 # Obergrenze, während der Verein sie senkt und die offenen Verbindungen kürzt - die noch nicht
 # festgeschriebene Verbindung entgeht dem Kürzen und behält ihren zu langen Ablauf.
-CAPS_LOCK_NAMESPACE = 909100031
 
 
 def lock_tenant_caps(db: Session, tenant_id: int, *, exclusive: bool) -> None:
@@ -89,18 +90,19 @@ def user_state(db: Session, tenant_id: int, user_id: int) -> str:
 
 
 def set_user_state(db: Session, tenant_id: int, user_id: int, state: str, *, actor_user_id: int) -> None:
-    row = db.scalar(select(ClaudeAccessUser).where(ClaudeAccessUser.user_id == user_id, ClaudeAccessUser.tenant_id == tenant_id))
     if state == "default":
-        if row is not None:
-            db.delete(row)
+        db.execute(delete(ClaudeAccessUser).where(ClaudeAccessUser.user_id == user_id, ClaudeAccessUser.tenant_id == tenant_id))
         db.flush()
         return
-    if row is None:
-        row = ClaudeAccessUser(user_id=user_id, tenant_id=tenant_id, state=state)
-        db.add(row)
-    row.state = state
-    row.set_by = actor_user_id
-    row.set_at = datetime.now(UTC)
+    # Upsert statt Lesen + Einfügen: zwei gleichzeitige erste Freischaltungen derselben Person
+    # liefen sonst in den Primärschlüssel (500). Nur Zeilen des eigenen Mandanten werden geändert.
+    now = datetime.now(UTC)
+    stmt = pg_insert(ClaudeAccessUser).values(user_id=user_id, tenant_id=tenant_id, state=state, set_by=actor_user_id, set_at=now)
+    db.execute(stmt.on_conflict_do_update(
+        index_elements=[ClaudeAccessUser.user_id],
+        set_={"state": state, "set_by": actor_user_id, "set_at": now},
+        where=ClaudeAccessUser.tenant_id == tenant_id,
+    ))
     db.flush()
 
 

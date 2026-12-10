@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { Route } from "next";
-import { ChangeEvent, FormEvent, MutableRefObject, useEffect, useRef, useState } from "react";
+import { ChangeEvent, DragEvent, FormEvent, MutableRefObject, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
@@ -14,7 +14,9 @@ import { CopyField } from "@/components/ui/copy-field";
 import { TenantLanguageField } from "@/components/settings/tenant-language-field";
 import { TenantNameField } from "@/components/settings/tenant-name-field";
 import { ApiError, browserApiFetch } from "@/lib/api/client";
+import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
+import { SetupPreview } from "@/components/setup/setup-preview";
 import { PROFILE_IMAGE_ACCEPT, profileImageErrorMessage, profileImageProblem } from "@/lib/utils/profile-image";
 import { TenantSummary } from "@/types/api";
 
@@ -132,8 +134,18 @@ export function useTenantGeneralForm(initialTenant: TenantSummary) {
     }
   }
 
+  /** Ungespeicherte Eingaben verwerfen (Speicherleiste «Verwerfen»); das gespeicherte Logo bleibt. */
+  function resetTenant() {
+    setTenantForm((current) => ({
+      ...current,
+      name: initialTenant.name,
+      profileImage: null,
+      defaultLanguage: initialTenant.default_language ?? "",
+    }));
+  }
+
   const dirty = tenantFormDirty(initialTenant, tenantForm);
-  return { tenantForm, setTenantForm, submitTenant, saveTenant, saving, primaryDomain, nameLocked, dirty, removeProfileImage };
+  return { tenantForm, setTenantForm, submitTenant, saveTenant, saving, primaryDomain, nameLocked, dirty, removeProfileImage, resetTenant };
 }
 
 /** Sprache gegenüber dem gespeicherten Stand geändert? */
@@ -146,20 +158,20 @@ export function tenantFormDirty(initialTenant: TenantSummary, form: TenantFormSt
   return form.name.trim() !== initialTenant.name || form.profileImage !== null || languageChanged(initialTenant, form);
 }
 
-export function TenantGeneralSettings({ initialTenant, embedded, supportEmail }: Props) {
+/** Einrichtungs-Assistent: unverändert, ohne Speicherleiste (der Schritt speichert über `saveRef`). */
+function EmbeddedTenantGeneral({ initialTenant, embedded, supportEmail }: Props & { embedded: TenantGeneralEmbedding }) {
   const t = useTranslations("tenantSettings");
   const tCommon = useTranslations("common");
   const showToast = useToast();
-  const { tenantForm, setTenantForm, submitTenant, saveTenant, saving, primaryDomain, nameLocked, dirty, removeProfileImage } = useTenantGeneralForm(initialTenant);
+  const { tenantForm, setTenantForm, saveTenant, saving, primaryDomain, nameLocked, removeProfileImage } = useTenantGeneralForm(initialTenant);
   const profileImageInputRef = useRef<HTMLInputElement>(null);
   const valid = Boolean(tenantForm.name.trim());
   // Eingebettet: der Assistent ruft das aktuelle Speichern auf («Speichern und weiter»); ohne
   // Änderung wird nichts gesendet. Nach jedem Rendern neu gesetzt, damit es den aktuellen Stand sieht.
   useEffect(() => {
-    if (!embedded) return;
     embedded.saveRef.current = () => saveTenant({ onlyIfChanged: true });
   });
-  const onValidChange = embedded?.onValidChange;
+  const onValidChange = embedded.onValidChange;
   useEffect(() => {
     onValidChange?.(valid);
   }, [onValidChange, valid]);
@@ -169,7 +181,6 @@ export function TenantGeneralSettings({ initialTenant, embedded, supportEmail }:
       <form
         className="tenant-profile-form"
         onSubmit={(event) => {
-          if (!embedded) return void submitTenant(event);
           event.preventDefault();
           embedded.onSubmitRequest();
         }}
@@ -239,16 +250,178 @@ export function TenantGeneralSettings({ initialTenant, embedded, supportEmail }:
               <Link href={"/tenant-settings/domains" as Route} className="button-secondary button-ghost">{t("profile.domainHintManage")}</Link>
             </div>
           )}
-          {embedded ? null : (
-            <div className="table-actions table-actions-start">
-              <button type="submit" className="button-primary" disabled={saving || !dirty || !valid}>
-                {tCommon("save")}
-              </button>
-              <span className="muted tenant-profile-dirty" role="status">{dirty ? t("profile.unsavedChanges") : ""}</span>
-            </div>
-          )}
         </div>
       </form>
     </ProfileSection>
+  );
+}
+
+export function TenantGeneralSettings({ initialTenant, embedded, supportEmail }: Props) {
+  if (embedded) return <EmbeddedTenantGeneral initialTenant={initialTenant} embedded={embedded} supportEmail={supportEmail} />;
+  return <TenantProfile initialTenant={initialTenant} supportEmail={supportEmail} />;
+}
+
+/**
+ * Einstellungen › Organisation › Profil (Design «hocX Organisation Profil», 1.14): Logo · Angaben ·
+ * Vorschau in einer Karte, «Kennung & Echtheit» als eigener Block, Speicherleiste nur bei
+ * ungespeicherten Änderungen. Die Vorschau ist die bestehende Einrichtungs-Vorschau (Seitenleiste
+ * und Kopf der Einladungs-E-Mail) und zeigt das gewählte, noch nicht gespeicherte Logo.
+ */
+function TenantProfile({ initialTenant, supportEmail }: { initialTenant: TenantSummary; supportEmail?: string | null }) {
+  const t = useTranslations("tenantSettings");
+  const tCommon = useTranslations("common");
+  const showToast = useToast();
+  const confirm = useConfirm();
+  const { tenantForm, setTenantForm, submitTenant, saveTenant, saving, primaryDomain, nameLocked, dirty, removeProfileImage, resetTenant } = useTenantGeneralForm(initialTenant);
+  const profileImageInputRef = useRef<HTMLInputElement>(null);
+  const [dragging, setDragging] = useState(false);
+  const valid = Boolean(tenantForm.name.trim());
+  const previewName = tenantForm.name.trim() || initialTenant.name;
+
+  // Gewähltes, noch nicht gespeichertes Logo in der Vorschau zeigen (lokale Objekt-URL)
+  const [chosenUrl, setChosenUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (!tenantForm.profileImage) {
+      setChosenUrl(null);
+      return;
+    }
+    const url = URL.createObjectURL(tenantForm.profileImage);
+    setChosenUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [tenantForm.profileImage]);
+  const logoUrl = chosenUrl ?? tenantForm.profileImageUrl;
+
+  function chooseImage(file: File | null) {
+    if (!file) return;
+    const problem = profileImageProblem(file);
+    if (problem) {
+      showToast(tCommon(`profileImage.${problem}`), "error");
+      return;
+    }
+    setTenantForm((current) => ({ ...current, profileImage: file }));
+  }
+
+  function onDrop(event: DragEvent<HTMLElement>) {
+    event.preventDefault();
+    setDragging(false);
+    chooseImage(event.dataTransfer.files?.[0] ?? null);
+  }
+
+  async function removeLogo() {
+    // Nur gewählt, noch nicht gespeichert: ohne Rückfrage verwerfen
+    if (!tenantForm.profileImage) {
+      const ok = await confirm({
+        title: t("profile.removeLogoTitle"),
+        message: t("profile.removeLogoMessage", { initials: initials(previewName) }),
+        confirmLabel: t("profile.removeProfileImage"),
+        tone: "danger",
+      });
+      if (!ok) return;
+    }
+    await removeProfileImage();
+  }
+
+  return (
+    <>
+      <ProfileSection id="stammdaten" title={t("masterDataEyebrow")} description={t("profile.masterDataDescription")}>
+        <form className="tenant-profile-form tenant-profile-three" onSubmit={submitTenant}>
+          <div className="tenant-profile-image">
+            <button
+              type="button"
+              className={`tenant-logo-drop${dragging ? " tenant-logo-drop-active" : ""}`}
+              aria-label={t("changeProfileImage")}
+              onClick={() => profileImageInputRef.current?.click()}
+              onDragOver={(event) => {
+                event.preventDefault();
+                setDragging(true);
+              }}
+              onDragLeave={() => setDragging(false)}
+              onDrop={onDrop}
+            >
+              <span className="identity-avatar tenant-avatar-preview">
+                {logoUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={logoUrl} alt="" />
+                ) : (
+                  <span>{initials(previewName)}</span>
+                )}
+              </span>
+              <span className="tenant-logo-drop-hint">{dragging ? t("profile.logoDropActive") : t("profile.logoDropHint")}</span>
+            </button>
+            <div className="tenant-logo-actions">
+              <button type="button" className="button-secondary" onClick={() => profileImageInputRef.current?.click()}>
+                {t("changeProfileImage")}
+              </button>
+              {tenantForm.profileImageUrl || tenantForm.profileImage ? (
+                <button type="button" className="button-ghost" disabled={saving} onClick={() => void removeLogo()}>
+                  {t("profile.removeProfileImage")}
+                </button>
+              ) : null}
+            </div>
+            <span className="field-help">{tenantForm.profileImage ? tenantForm.profileImage.name : t("profile.profileImageHelp")}</span>
+            <input
+              ref={profileImageInputRef}
+              type="file"
+              accept={PROFILE_IMAGE_ACCEPT}
+              hidden
+              onChange={(event: ChangeEvent<HTMLInputElement>) => {
+                chooseImage(event.target.files?.[0] ?? null);
+                event.target.value = "";
+              }}
+            />
+          </div>
+          <div className="tenant-profile-fields">
+            <TenantNameField
+              value={tenantForm.name}
+              onChange={(value) => setTenantForm((current) => ({ ...current, name: value }))}
+              verified={nameLocked}
+              verifiedAsText
+              supportEmail={supportEmail}
+            />
+            <TenantLanguageField
+              language={tenantForm.defaultLanguage}
+              onLanguageChange={(value) => setTenantForm((current) => ({ ...current, defaultLanguage: value }))}
+            />
+          </div>
+          <SetupPreview kind="sidebar" tenant={{ ...initialTenant, name: previewName, profile_image_url: logoUrl }} step="profil" />
+        </form>
+      </ProfileSection>
+
+      <ProfileSection id="kennung" title={t("profile.identityTitle")} description={t("profile.identityDescription")}>
+        <div className="tenant-identity-rows">
+          <div className="tenant-identity-row">
+            <span className="tenant-identity-text">
+              <strong>{t("tenantIdLabel")}</strong>
+              <span className="muted">{t("profile.identityIdHelp")}</span>
+            </span>
+            <div className="tenant-identity-value">
+              <CopyField label={t("tenantIdLabel")} value={initialTenant.id} />
+            </div>
+          </div>
+          {primaryDomain ? (
+            <div className="tenant-domain-row">
+              <TenantDomainRowContent domain={primaryDomain} />
+              <div className="tenant-domain-row-trailing">
+                <span className={`record-list-row-dot record-list-row-dot-${domainStatus(primaryDomain, t).variant}`} />
+                <Link href={"/tenant-settings/domains" as Route} className="button-secondary button-ghost">{t("profile.domainHintManage")}</Link>
+              </div>
+            </div>
+          ) : (
+            <div className="tenant-profile-domain-hint">
+              <span className="muted">{t("profile.domainHintNone")}</span>
+              <Link href={"/tenant-settings/domains" as Route} className="button-secondary button-ghost">{t("profile.domainHintManage")}</Link>
+            </div>
+          )}
+        </div>
+      </ProfileSection>
+
+      {dirty ? (
+        <div className="tenant-save-bar" role="region" aria-label={t("profile.unsavedChanges")}>
+          <span className="tenant-save-bar-text" role="status">{t("profile.unsavedChanges")}</span>
+          <button type="button" className="button-ghost" disabled={saving} onClick={resetTenant}>{t("profile.discard")}</button>
+          <button type="button" className="button-primary" disabled={saving || !valid} onClick={() => void saveTenant()}>{tCommon("save")}</button>
+        </div>
+      ) : null}
+    </>
   );
 }

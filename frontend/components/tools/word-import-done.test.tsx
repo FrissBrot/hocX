@@ -1,6 +1,6 @@
 // Abschluss des Word-Imports: die Zusammenfassung («… wurden übernommen», «… übersprungen») und der
 // Zähler der Analyse-Hinweise standen fest deutsch im Assistenten, mit Plural per Konkatenation.
-import fs from "node:fs";
+import { loadMessages as loadCatalog } from "@/i18n/load-messages";
 import path from "node:path";
 
 import { render } from "@testing-library/react";
@@ -12,24 +12,12 @@ import { locales } from "@/i18n/locale-config.generated";
 import { WordImportDoneStats } from "./word-import-wizard";
 
 function messagesFor(locale: string) {
-  const dir = path.join(process.cwd(), "messages", locale);
-  return Object.fromEntries(
-    fs
-      .readdirSync(dir)
-      .filter((name) => name.endsWith(".json"))
-      .map((name) => [name.slice(0, -".json".length), JSON.parse(fs.readFileSync(path.join(dir, name), "utf-8"))])
-  );
+  return loadCatalog(path.join(process.cwd(), "messages"), locale);
 }
 
 vi.mock("next-intl", async (importOriginal) => {
   const actual = await importOriginal<typeof import("next-intl")>();
-  const dir = path.join(process.cwd(), "messages", "en");
-  const messages = Object.fromEntries(
-    fs
-      .readdirSync(dir)
-      .filter((name) => name.endsWith(".json"))
-      .map((name) => [name.slice(0, -".json".length), JSON.parse(fs.readFileSync(path.join(dir, name), "utf-8"))])
-  );
+  const messages = loadCatalog(path.join(process.cwd(), "messages"), "en");
   return { ...actual, useTranslations: (namespace?: string) => actual.createTranslator({ locale: "en", messages, namespace }), useLocale: () => "en" };
 });
 

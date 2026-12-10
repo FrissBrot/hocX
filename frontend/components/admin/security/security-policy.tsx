@@ -14,14 +14,14 @@ const GROUPS = ["sessions", "limits", "blocks", "risk", "step_up", "alerts", "re
 export function SecurityPolicyView() {
   const t = useTranslations("adminSecurity");
   const policy = useAdminResource<AuthPolicy>("/api/admin/auth-security/policy");
-  if (policy.forbidden) return <StatusBanner tone="neutral" message={t("ownerOnly")} />;
+  if (policy.forbidden) return <StatusBanner tone="info" message={t("ownerOnly")} />;
   if (policy.failed) return <StatusBanner tone="error" message={t("loadFailed")} />;
   return (
     <div className="section-stack">
       {GROUPS.filter((group) => policy.data?.[group]).map((group) => (
         <section className="card section-stack" key={group}>
           <DataToolbar title={t(`policy.groups.${group}`)} />
-          <DataTable columns={[t("policy.setting"), t("policy.value")]}>
+          <DataTable density="compact" columns={[t("policy.setting"), t("policy.value")]}>
             {Object.entries(policy.data?.[group] ?? {}).map(([name, value]) => (
               <tr key={name}>
                 <td><code>{name.toUpperCase()}</code></td>

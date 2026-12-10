@@ -152,13 +152,13 @@ export function AdminNotificationCenter({
                       onChange={(value) => navigate({ log: value })}
                       options={LOG_FILTERS.map((value) => ({ value, label: t(`log.filter.${value}`), count: events.filter((event) => matchesLog(event, value)).length }))}
                     />
-                    <DataTable
-                      columns={[t("log.columns.time"), t("log.columns.kind"), t("log.columns.message"), t("log.columns.channel"), t("log.columns.delivery")]}
+                    <DataTable density="compact"
+                      columns={[{ key: "time", label: t("log.columns.time") }, t("log.columns.kind"), t("log.columns.message"), t("log.columns.channel"), t("log.columns.delivery")]}
                       emptyMessage={logFilter === "all" ? t("log.empty") : t("log.emptyFiltered")}
                     >
                       {visibleEvents.map((event) => (
                         <tr key={event.id}>
-                          <td className="muted">{formatDateTime(event.created_at, locale)}</td>
+                          <td className="muted num">{formatDateTime(event.created_at, locale)}</td>
                           <td>
                             <Badge variant={event.kind === "resolved" ? "success" : event.kind === "container_restart" ? "info" : event.severity === "critical" ? "danger" : "warning"}>
                               {t(`log.kind.${event.kind === "problem" && event.severity === "critical" ? "critical" : event.kind}`)}

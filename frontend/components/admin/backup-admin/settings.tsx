@@ -104,7 +104,7 @@ export function Settings({ t, locale, settings, isOwner, onSaved }: { t: TFunc; 
   return (
     <div className="backup-settings-view">
       <form className="backup-settings-main" onSubmit={submit}>
-        {!isOwner ? <StatusBanner tone="neutral" message={t("settings.readOnly")} /> : null}
+        {!isOwner ? <StatusBanner tone="info" message={t("settings.readOnly")} /> : null}
         <section className="card backup-card" aria-labelledby="backup-schedule-title">
           <div className="backup-card-head">
             <div>
@@ -240,7 +240,7 @@ function ProbePanel({ t, locale, probe, isOwner, busy, onRun }: { t: TFunc; loca
         ) : null}
       </div>
       {pending ? (
-        <StatusBanner tone="neutral" message={[
+        <StatusBanner tone="info" message={[
           t("probe.pendingText", { time: formatDateTime(probe.requested_at, locale) }),
           probe.waiting_for ? t(`probe.waitingFor.${probe.waiting_for}`) : null,
         ].filter(Boolean).join(" ")} />

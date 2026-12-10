@@ -680,7 +680,7 @@ export const SessionPanel = memo(forwardRef<SessionPanelHandle, SessionPanelProp
                 <span className="quick-todo-collect-text">
                   <span className="quick-todo-collect-label">{t("collect.label")}</span>
                   {collectError ? (
-                    <span className="quick-todo-collect-error-text">{t("collect.needsPerson")}</span>
+                    <span className="field-error">{t("collect.needsPerson")}</span>
                   ) : collect ? (
                     <span className="quick-todo-collect-hint">
                       {assigneeFirstName ? t("collect.hint", { name: assigneeFirstName }) : t("collect.hintNoPerson")}

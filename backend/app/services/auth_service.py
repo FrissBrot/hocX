@@ -6,7 +6,7 @@ from fastapi import BackgroundTasks, HTTPException, Request, Response, status
 from sqlalchemy import exists, select
 from sqlalchemy.orm import Session
 
-from app.auth_security import breach, devices, email_challenge, events, notify, risk
+from app.auth_security import breach, dbsc, devices, email_challenge, events, notify, risk
 from app.core import passkey_policy
 from app.auth_security import context as request_context
 from app.auth_security import sessions as session_register
@@ -318,14 +318,14 @@ class AuthService:
         return {"message": "Logged out"}
 
     @staticmethod
-    def _may_use_bridge(user: AppUser | None) -> bool:
+    def _may_use_bridge(user: AppUser | None, bridge: domain_bridge_service.BridgeToken) -> bool:
         """Dieselben Kontoprüfungen wie bei jedem Request (get_optional_current_user), schon beim
         Einlösen: aktiv, Login erlaubt, keine Session-Beendigung seit Ausstellung des Tokens."""
         return (
             user is not None
             and user.is_active
             and user.login_enabled
-            and not domain_bridge_service.token_predates_session_revoke(user.session_revoke_at)
+            and not domain_bridge_service.token_predates_session_revoke(user.session_revoke_at, bridge.issued_at)
         )
 
     def preview_bridge_token(self, db: Session, token: str, request_host: str | None) -> BridgePreviewRead | None:
@@ -336,7 +336,7 @@ class AuthService:
         if bridge is None:
             return None
         user = db.get(AppUser, bridge.user_id)
-        if not self._may_use_bridge(user):
+        if not self._may_use_bridge(user, bridge):
             return None
         tenant = db.get(Tenant, user.tenant_id)
         return BridgePreviewRead(
@@ -358,7 +358,7 @@ class AuthService:
             return False
 
         user = db.get(AppUser, bridge.user_id)
-        if not self._may_use_bridge(user):
+        if not self._may_use_bridge(user, bridge):
             return False
         parent = None
         if bridge.parent_sid:
@@ -388,6 +388,8 @@ class AuthService:
         record.auth_time = parent.auth_time if parent is not None else datetime.now(timezone.utc) - timedelta(days=1)
         db.commit()
         issue_session_cookie(response, bridge.user_id, mfa_verified=bridge.mfa_verified, sid=str(record.id), expires_at=record.expires_at)
+        # Kind-Session auf der eigenen Domain: eigene Gerätebindung für diesen Host (DBSC, 1.14)
+        dbsc.offer_registration(response, record)
         issue_locale_cookie(response, user.preferred_language)
         return True
 
@@ -645,6 +647,8 @@ class AuthService:
         current_user.session_id = record.id
         current_user.auth_time = record.auth_time
         issue_session_cookie(response, user.id, mfa_verified=mfa_verified, sid=str(record.id), expires_at=record.expires_at)
+        # Browser mit DBSC binden die neue Sitzung an einen Geräteschlüssel (1.14, TM-17)
+        dbsc.offer_registration(response, record)
         issue_locale_cookie(response, user.preferred_language)
         events.record(
             # Subjekt-Pseudonym (1.9.1): Regel privileged_new_country bündelt mit den übrigen Kontoregeln

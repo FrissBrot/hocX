@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, date, datetime
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
@@ -23,6 +23,7 @@ from app.schemas.table_snapshot import (
 )
 from app.services import list_legacy_adapter, public_id_service
 from app.services.audit_service import AuditService
+from app.services.event_service import swiss_today
 from app.services.snapshot_list_references import snapshot_list_rows
 from app.services.table_snapshot_config import SNAPSHOT_TABLES
 from app.services.table_snapshot_service import (
@@ -41,6 +42,20 @@ def _get_owned_cycle_config(db: Session, cycle_config_id: uuid.UUID, tenant_id: 
     if obj is None:
         raise HTTPException(status_code=404, detail="Cycle config not found")
     return obj
+
+
+# Mindestlänge der Begründung für Änderungen an abgeschlossenen Daten (wie Geschäftsjahr/Protokoll)
+MIN_REASON_LENGTH = 3
+
+
+def _require_historical_confirmation(confirmed: bool, reason: str | None) -> str:
+    if confirmed is not True:
+        raise HTTPException(status_code=400, detail="confirm_historical_edit must be true to edit historical data")
+    if not reason or len(reason.strip()) < MIN_REASON_LENGTH:
+        raise HTTPException(
+            status_code=422, detail={"code": "reason_required", "message": "Begründung für die Änderung fehlt"}
+        )
+    return reason.strip()
 
 
 def _require_known_table(table_name: str) -> None:
@@ -80,7 +95,7 @@ def list_snapshot_cycles(
     for row in existing_rows:
         existing_by_cycle.setdefault((row.cycle_config_id, row.cycle_year), []).append(row)
 
-    today = date.today()
+    today = swiss_today()
     summaries: list[TableSnapshotCycleSummary] = []
     for cfg in cycle_configs:
         current_cycle_year = get_cycle_year(today, cfg.reset_month, cfg.reset_day)
@@ -234,10 +249,14 @@ def reconstruct_list_period(
 
     Not a manual/on-demand snapshot trigger: it can only ever fill an already-identified
     gap for this one list, never freshly capture a period that already has this list."""
+    # Bewusst nur meetings.edit, nicht history.edit (Entscheid 1.13): die Rekonstruktion erzeugt
+    # ausschliesslich fehlende Historie (Lücke ohne Schnappschuss, siehe 409 unten) und ändert keine
+    # abgeschlossenen Daten. Bestehende Schnappschüsse ändern (update/delete_snapshot_row) verlangt
+    # dagegen history.edit mit Begründung.
     require_permission(user, P.MEETINGS_EDIT)
     cfg = _get_owned_cycle_config(db, cycle_config_id, user.current_tenant_id)
 
-    current_cycle_year = get_cycle_year(date.today(), cfg.reset_month, cfg.reset_day)
+    current_cycle_year = get_cycle_year(swiss_today(), cfg.reset_month, cfg.reset_day)
     if cycle_year >= current_cycle_year:
         raise HTTPException(status_code=400, detail="Cannot reconstruct a period that hasn't ended yet")
 
@@ -291,11 +310,14 @@ def update_snapshot_row(
     data is admin-only, stricter than the live table's own write permission, and
     requires the client to explicitly pass confirm_historical_edit=true - the API-level
     half of the "only with an explicit warning" requirement (the UI half is a
-    confirmation modal that must be shown before this call is ever made)."""
+    confirmation modal that must be shown before this call is ever made).
+
+    1.13: zusätzlich «Abgeschlossene Daten ändern» (history.edit), mit Pflicht-Begründung
+    (reason), die im Audit-Eintrag steht - verschärft, templates.manage bleibt nötig."""
     require_permission(user, P.TEMPLATES_MANAGE)
+    require_permission(user, P.HISTORY_EDIT)
     _require_known_table(table_name)
-    if payload.confirm_historical_edit is not True:
-        raise HTTPException(status_code=400, detail="confirm_historical_edit must be true to edit historical data")
+    reason = _require_historical_confirmation(payload.confirm_historical_edit, payload.reason)
     cfg = _get_owned_cycle_config(db, cycle_config_id, user.current_tenant_id)
     found = get_snapshot_row(
         db,
@@ -344,7 +366,7 @@ def update_snapshot_row(
         actor=user,
         entity_type=table_name,
         entity_id=row.get("id"),
-        details={"cycle_config_id": cfg.id, "cycle_year": cycle_year, "changed_fields": list(payload.values.keys())},
+        details={"cycle_config_id": cfg.id, "cycle_year": cycle_year, "changed_fields": list(payload.values.keys()), "reason": reason},
     )
     return _rows_for_read(db, user.current_tenant_id, cfg.id, cycle_year, table_name, [updated_row])[0]
 
@@ -364,9 +386,9 @@ def delete_snapshot_row(
 ):
     """Same guard as update_snapshot_row, for removing a row from a historical view."""
     require_permission(user, P.TEMPLATES_MANAGE)
+    require_permission(user, P.HISTORY_EDIT)
     _require_known_table(table_name)
-    if payload.confirm_historical_edit is not True:
-        raise HTTPException(status_code=400, detail="confirm_historical_edit must be true to edit historical data")
+    reason = _require_historical_confirmation(payload.confirm_historical_edit, payload.reason)
     cfg = _get_owned_cycle_config(db, cycle_config_id, user.current_tenant_id)
     found = get_snapshot_row(
         db,
@@ -395,5 +417,5 @@ def delete_snapshot_row(
         actor=user,
         entity_type=table_name,
         entity_id=row.get("id"),
-        details={"cycle_config_id": cfg.id, "cycle_year": cycle_year},
+        details={"cycle_config_id": cfg.id, "cycle_year": cycle_year, "reason": reason},
     )

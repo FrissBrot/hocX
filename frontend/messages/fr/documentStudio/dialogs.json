@@ -1,0 +1,69 @@
+{
+  "dialogs": {
+    "menu": {
+      "switchToSimple": "Passer au mode « Simple »",
+      "switchToAdvanced": "Passer au mode « Avancé »",
+      "revisions": "Révisions …",
+      "assignments": "Modèles par défaut et attributions …",
+      "assets": "Images et polices",
+      "duplicate": "Dupliquer comme modèle",
+      "shortcuts": "Raccourcis clavier (?)",
+      "help": "Aide"
+    },
+    "publish": {
+      "title": "Publier",
+      "affects": "S’applique à",
+      "affectsDefault": "Modèle par défaut pour « {type} »",
+      "affectsSessions": "{count, plural, one {Modèle de séance} other {# modèles de séance}} : {names}",
+      "affectsNone": "Pas encore attribué : les exports n’utilisent ce modèle que s’il est choisi explicitement.",
+      "changes": "Modifications",
+      "modified": "{count, plural, one {# élément modifié} other {# éléments modifiés}}",
+      "added": "{count, plural, one {# nouveau} other {# nouveaux}}",
+      "removed": "{count, plural, one {# supprimé} other {# supprimés}}",
+      "moved": "{count, plural, one {# déplacé} other {# déplacés}}",
+      "settings": "Paramètres du document modifiés",
+      "firstPublish": "Première publication de ce modèle.",
+      "noChanges": "Aucune modification par rapport à la version publiée.",
+      "changesUnknown": "Les modifications n’ont pas pu être déterminées.",
+      "loading": "Détermination des modifications …",
+      "effect": "Dès lors, les nouveaux exports utilisent cette version.",
+      "note": "Note (facultatif)",
+      "noteHelp": "Apparaît dans les révisions."
+    },
+    "blocked": {
+      "title": "Publication bloquée",
+      "errors": "{count, plural, one {Une erreur empêche} other {# erreurs empêchent}} la publication :",
+      "show": "Afficher",
+      "warnings": "{count, plural, one {# remarque ne bloque pas.} other {# remarques ne bloquent pas.}}",
+      "count": "{count, plural, one {# erreur} other {# erreurs}}",
+      "countTitle": "Afficher les erreurs"
+    },
+    "issues": {
+      "title": "Erreurs et remarques",
+      "errors": "Erreurs ({count})",
+      "warnings": "Remarques ({count})",
+      "none": "Aucune erreur ni remarque.",
+      "updatedSeconds": "mis à jour il y a {count} s",
+      "updatedMinutes": "mis à jour il y a {count} min",
+      "draftNote": "Aperçu = brouillon, exports = version publiée"
+    },
+    "pdf": {
+      "download": "Télécharger le PDF",
+      "downloading": "Création du PDF …",
+      "sampleTitle": "Télécharger le PDF avec des données d’exemple",
+      "dataTitle": "Télécharger le PDF avec les données réelles, avec la mention « Brouillon »",
+      "failed": "Le PDF n’a pas pu être créé."
+    },
+    "component": {
+      "title": "Enregistrer comme composant",
+      "name": "Nom",
+      "description": "Description (facultatif)",
+      "help": "Vos composants peuvent être insérés dans chaque modèle. Les modifications d’un composant s’appliquent immédiatement à tous les modèles qui l’utilisent, y compris ceux publiés."
+    },
+    "assets": {
+      "searchImages": "Rechercher des images",
+      "searchFonts": "Rechercher des polices",
+      "noResults": "Aucun résultat pour « {query} »."
+    }
+  }
+}

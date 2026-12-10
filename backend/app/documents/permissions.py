@@ -12,7 +12,9 @@ core/permissions.py), keine eigene Berechtigungsarchitektur.
 | Systemvorlagen verwalten | Plattform-Admin (Adminportal) | admin_security    |
 
 Datenrechte (Mitgliederdaten, Finanzen, Protokoll-Leserecht eingeschränkter Leser) prüfen
-Compiler und Bindungen beim Export mit dem exportierenden Benutzer (context.BuildContext).
+Compiler und Bindungen beim Export mit dem exportierenden Benutzer (context.BuildContext). Seit
+1.14 gilt «alles oder nichts»: fehlt ein Datenrecht, das der Inhalt braucht, entsteht kein
+Dokument, sondern eine 403-Antwort mit den fehlenden Rechten (missing_access_detail).
 """
 from __future__ import annotations
 
@@ -55,10 +57,15 @@ def sees_personal_data(user: CurrentUser) -> bool:
 
 
 # Datenrechte eines Exports (BuildContext.used_access, gespeichert in options_json.access).
-# Ab EXPORT_ACCESS_VERSION (options_json.access_version) steht «contacts» nur, wenn das Dokument
-# wirklich E-Mail-Adressen enthält; davor schloss «writer» die Kontaktdaten ein. Altbestand ganz
-# ohne Angabe zählt als EXPORT_ACCESS_TAGS (Stand vor «files»/«photos»/«roles», wie bisher lesbar).
-EXPORT_ACCESS_VERSION = 2
+# Ab Version 2 (options_json.access_version) steht «contacts» nur, wenn das Dokument wirklich
+# E-Mail-Adressen enthält; davor schloss «writer» die Kontaktdaten ein. Ab Version 3 (1.14) steht
+# «todos», wenn das Dokument Pendenzen ohne Protokoll enthält (providers.todos.mark_todo_rows_used,
+# Statistik); ältere Exporte OHNE Protokollbezug zählen, als enthielten sie welche (vor 1.14 nicht
+# markiert). Altbestand ganz ohne Angabe zählt als EXPORT_ACCESS_TAGS (Stand vor
+# «files»/«photos»/«roles», wie bisher lesbar), ohne Protokollbezug zusätzlich «todos».
+EXPORT_ACCESS_VERSION = 3
+CONTACTS_ACCESS_VERSIONS = (2, 3)
+TODOS_ACCESS_VERSION = 3
 EXPORT_ACCESS_TAGS = ("writer", "contacts", "finance")
 
 
@@ -76,63 +83,147 @@ def lacking_export_access(user: CurrentUser) -> list[str]:
         "finance": user.can(P.FINANCES_READ),
         "files": drafts or user.can(P.FILES_READ),
         "photos": drafts or user.can(P.PHOTOS_READ),
+        # Pendenzen ohne Protokoll anderer Personen (1.14, todo_visibility): nur mit «Alle Pendenzen sehen»
+        "todos": user.can(P.TODOS_READ_ALL),
+        # Security-Review 10.12.2026 HIGH-1: was beim Erstellen fehlen würde, fehlt auch beim Lesen
+        "people_all": user.can(P.REPORTS_PERSONAL),
+        "fines_all": user.can(P.REPORTS_PERSONAL),
+        "drafts": drafts,
+        "lists": user.can(P.MEETINGS_EDIT),
     }
     return [tag for tag, allowed in checks.items() if not allowed]
 
 
-def export_access_tags(options: dict | None) -> set[str]:
-    """Verlangte Datenrechte eines gespeicherten Exports, Altbestand eingerechnet."""
+def export_access_tags(options: dict | None, *, protocol: bool = False) -> set[str]:
+    """Verlangte Datenrechte eines gespeicherten Exports, Altbestand eingerechnet. ``protocol``:
+    Export mit Protokollbezug - dort gilt Altbestand vor Version 3 nicht als Pendenzen-Export
+    (Protokoll-PDFs enthalten die Pendenzen des Protokolls, dafür gilt die Protokoll-Sicht)."""
     options = options or {}
     access = options.get("access")
-    if not isinstance(access, list):
-        return set(EXPORT_ACCESS_TAGS)
-    tags = set(access)
-    if "writer" in tags and options.get("access_version") != EXPORT_ACCESS_VERSION:
+    version = options.get("access_version")
+    tags = set(access) if isinstance(access, list) else set(EXPORT_ACCESS_TAGS)
+    if "writer" in tags and version not in CONTACTS_ACCESS_VERSIONS:
         tags.add("contacts")  # vor Version 2: «writer» konnte E-Mail-Adressen enthalten
+    if not protocol and (version != TODOS_ACCESS_VERSION or not isinstance(access, list)):
+        tags.add("todos")  # vor Version 3 (1.14): Pendenzen ohne Protokoll nicht markiert
     return tags
 
 
-def may_read_export(user: CurrentUser, options: dict | None) -> bool:
-    """Darf ``user`` einen fremden Export ohne Protokollbezug lesen, dessen Inhalt die Datenrechte
-    in ``options`` (options_json) verlangte?"""
-    return not export_access_tags(options).intersection(lacking_export_access(user))
+def may_read_export(user: CurrentUser, options: dict | None, *, protocol: bool = False) -> bool:
+    """Darf ``user`` einen fremden Export lesen, dessen Inhalt die Datenrechte in ``options``
+    (options_json) verlangte? Ohne Protokollbezug ist das die ganze Inhaltsprüfung: z. B. verlangt
+    nur ein Export, der Pendenzen ohne Protokoll enthält, «Alle Pendenzen sehen» (Nutzerentscheid
+    9.12.2026)."""
+    return not export_access_tags(options, protocol=protocol).intersection(lacking_export_access(user))
 
 
-def may_read_protocol_export(user: CurrentUser, options: dict | None, created_by: int | None) -> bool:
-    """Fremder Export MIT Protokollbezug (Protokoll, Einladung, Traktandenliste, Anwesenheit):
-    zusätzlich zur Sicht (protocol_export_view_allows) die gespeicherten Datenrechte - eine eigene
-    Vorlage kann eine Mitgliederliste, Finanzdaten oder Bilder enthalten. Eigene Exporte immer;
-    Altbestand ohne Angabe bleibt lesbar wie bisher (die Sicht regelte ihn schon)."""
-    if created_by is not None and created_by == user.user_id:
-        return True
-    return "access" not in (options or {}) or may_read_export(user, options)
+# Sicht eines Exports (options_json.view). Seit 1.14 gibt es nur noch die volle Sicht: wer einen
+# Export erstellt, hat alle Datenrechte, die sein Inhalt braucht («alles oder nichts»). Exporte
+# mit einer persönlichen Sicht («user:<id>»), eingeschränkte Fassungen (options_json.restricted)
+# und persönliche PDFs (options_json.personal) aus früheren Versionen werden nie mehr ausgeliefert
+# (is_legacy_variant, Altbestand) und laufen über die Aufbewahrungsfrist bzw. das nächste PDF
+# desselben Protokolls aus.
+FULL_VIEW = "full"
 
 
-# Nutzerentscheid 1.12.2: ein abgeschlossenes Protokoll sehen alle Leser vollständig (Bussen,
-# Finanzen, Anwesenheit, Bilder). Nur Kontaktdaten und Rollen der Mitglieder gehören nicht zum
-# Protokollinhalt und bleiben an die eigenen Rechte gebunden.
-# «files»/«photos»: Bilder ohne Protokollbezug; «tenant_wide»: mandantenweite Personen- bzw.
-# Finanzdaten (Mitgliederlisten, Statistik), die nicht zum Protokoll selbst gehören (Security-Review)
-CLOSED_PROTOCOL_GUARDED_TAGS = frozenset({"contacts", "roles", "files", "photos"})
-
-
-def may_read_closed_protocol_export(user: CurrentUser, options: dict | None, created_by: int | None) -> bool:
-    """Fremdes PDF eines abgeschlossenen, für ``user`` lesbaren Protokolls: lesbar, ausser es
-    enthält Kontaktdaten oder Rollen ohne das passende Recht. Das persönliche PDF einer anderen
-    Person nie."""
+def is_legacy_variant(options: dict | None, *, protocol_related: bool) -> bool:
+    """Eingeschränkte bzw. persönliche Fassung aus der Zeit vor 1.14: nie mehr ausliefern."""
     options = options or {}
-    if created_by is not None and created_by == user.user_id:
+    if options.get("personal") or options.get("restricted"):
         return True
-    if options.get("personal"):
+    return protocol_related and options.get("view") not in (None, FULL_VIEW)
+
+
+# Nutzerentscheid 1.12.2 / 10.12.2026: ein abgeschlossenes Protokoll sehen alle Leser vollständig,
+# auch als PDF - dasselbe gespeicherte PDF für alle (Bussen, Finanzen, Anwesenheit, Bilder des
+# Protokolls). Was nicht zum Protokoll gehört und nur eine eigene Vorlage hineinbringen kann
+# (Kontaktdaten und Rollen der Mitglieder, Bilder ohne Protokollbezug, Pendenzen ohne Protokoll,
+# mandantenweite Personen-/Finanzdaten), bleibt an die eigenen Rechte gebunden.
+CLOSED_PROTOCOL_GUARDED_TAGS = frozenset({"contacts", "roles", "files", "photos", "todos", "people_all", "fines_all", "drafts", "lists"})
+
+
+def may_read_final_protocol_pdf(user: CurrentUser, options: dict | None) -> bool:
+    """Das (eine) PDF eines abgeschlossenen, für ``user`` lesbaren Protokolls."""
+    options = options or {}
+    if is_legacy_variant(options, protocol_related=True):
         return False
     if "access" not in options:
         return True
-    tags = export_access_tags(options)
-    # Mandantenweite Daten (options_json.tenant_wide) brauchen dieselben Rechte wie ohne Protokollbezug
+    tags = export_access_tags(options, protocol=True)
     lacking = set(lacking_export_access(user))
     if options.get("tenant_wide") and ({"writer", "finance"} & tags & lacking):
         return False
     return not (tags & CLOSED_PROTOCOL_GUARDED_TAGS & lacking)
+
+
+def may_read_draft_protocol_pdf(user: CurrentUser, options: dict | None) -> bool:
+    """PDF eines offenen Protokolls (Entwurf) bzw. aus der Entwurfszeit: nur wer das Protokoll
+    bearbeiten darf (meetings.edit; lesen prüft der Aufrufer) und die Datenrechte des Inhalts hat."""
+    if is_legacy_variant(options, protocol_related=True) or not user.can(P.MEETINGS_EDIT):
+        return False
+    # Ohne protocol=True: Altbestand vor Version 3 zählt als «todos» - eigene Protokollvorlagen
+    # konnten unmarkiert Pendenzen ohne Protokoll enthalten (Security-Review 9.12.2026, MEDIUM-1)
+    return may_read_export(user, options)
+
+
+def may_read_protocol_context_export(user: CurrentUser, options: dict | None, created_by: int | None) -> bool:
+    """Anderer Export mit Protokollbezug (Einladung, Traktandenliste, Anwesenheit): eigene immer,
+    fremde mit den Datenrechten ihres Inhalts (eine eigene Vorlage kann eine Mitgliederliste,
+    Finanzdaten oder Bilder enthalten)."""
+    if is_legacy_variant(options, protocol_related=True):
+        return False
+    if created_by is not None and created_by == user.user_id:
+        return True
+    # Altbestand vor Version 3 zählt als «todos» (Security-Review 9.12.2026, MEDIUM-1)
+    return may_read_export(user, options)
+
+
+# Datenmarken fehlender Rechte (BuildContext.note_missing) → Berechtigungen aus dem Katalog, von
+# denen eine genügt. Anzeigename: documentPdf «missingAccess.permission.<key>» (wie in den Rollen).
+MISSING_ACCESS_PERMISSIONS: dict[str, tuple[str, ...]] = {
+    "writer": (str(P.PARTICIPANTS_MANAGE), str(P.MEETINGS_EDIT)),
+    "contacts": (str(P.PARTICIPANTS_CONTACTS),),
+    "roles": (str(P.PARTICIPANTS_MANAGE), str(P.ACCESS_MANAGE)),
+    "finance": (str(P.FINANCES_READ),),
+    "fines_all": (str(P.REPORTS_PERSONAL),),
+    "people_all": (str(P.REPORTS_PERSONAL),),
+    "drafts": (str(P.MEETINGS_READ_DRAFTS),),
+    "todos": (str(P.TODOS_READ_ALL),),
+    "files": (str(P.FILES_READ), str(P.MEETINGS_READ_DRAFTS)),
+    "photos": (str(P.PHOTOS_READ), str(P.MEETINGS_READ_DRAFTS)),
+    "file": (str(P.FILES_READ), str(P.PHOTOS_READ)),
+    "lists": (str(P.MEETINGS_EDIT),),
+    "draft_edit": (str(P.MEETINGS_EDIT),),
+}
+
+
+def missing_access_detail(language: str, missing: list, *, pdf: bool) -> dict:
+    """403-Antwort für fehlende Datenrechte (1.14, «alles oder nichts»): je Recht die Berechtigungen
+    aus dem Katalog (eine genügt), ihr Anzeigename und wofür sie gebraucht werden, dazu die fertige
+    Meldung in der Sprache der Person."""
+    from app.documents.strings import text
+
+    grouped: dict[str, list[str]] = {}
+    for entry in missing:
+        blocks = grouped.setdefault(entry.tag, [])
+        label = text(language, "missingAccess.draftFor") if entry.tag == "draft_edit" else entry.block
+        if label and label not in blocks:
+            blocks.append(label)
+    items = []
+    parts = []
+    separator = text(language, "missingAccess.or")
+    for tag, blocks in grouped.items():
+        keys = MISSING_ACCESS_PERMISSIONS.get(tag, ())
+        labels = [text(language, f"missingAccess.permission.{key.replace('.', '_')}") for key in keys] or [text(language, "missingAccess.unknownPermission")]
+        permission = separator.join(labels)
+        items.append({"tag": tag, "permissions": list(keys), "labels": labels, "for": blocks})
+        parts.append(text(language, "missingAccess.item", permission=permission, **{"for": ", ".join(blocks)}) if blocks else permission)
+    kind = "Pdf" if pdf else "Export"
+    count = "One" if len(items) == 1 else "Other"
+    message = text(language, f"missingAccess.message{kind}{count}", items="; ".join(parts))
+    if "draft_edit" in grouped:
+        message = f"{message} {text(language, 'missingAccess.draftHint')}"
+    return {"code": "documentAccessMissing", "message": message, "missing": items}
 
 
 def capabilities(user: CurrentUser) -> dict[str, bool]:

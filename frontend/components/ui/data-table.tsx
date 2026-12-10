@@ -11,6 +11,8 @@ export type DataTableColumn =
       sortDirection?: "asc" | "desc" | null;
       onSort?: () => void;
       header?: ReactNode;
+      /** Zahlen, Beträge, Zähler: Kopf rechtsbündig mit gleich breiten Ziffern (an den Zellen `num num-end` setzen). Daten/Zeiten nicht `numeric`: Zellen nur `num` (linksbündig) */
+      numeric?: boolean;
     };
 
 type DataTableProps = {
@@ -20,6 +22,8 @@ type DataTableProps = {
   emptyMessage?: ReactNode;
   className?: string;
   footer?: ReactNode;
+  /** `compact`: kleinere Zellen, Schrift und Steuerelemente für Admin-Tabellen und lange Listen (nur ab 641 px, siehe DESIGN.md Abschnitt «Dichte») */
+  density?: "compact";
 };
 
 export function DataToolbar({
@@ -42,16 +46,17 @@ export function DataToolbar({
   );
 }
 
-export function DataTable({ columns, children, emptyMessage, className, footer }: DataTableProps) {
+export function DataTable({ columns, children, emptyMessage, className, footer, density }: DataTableProps) {
   const isEmpty = Children.count(children) === 0;
   return (
-    <div className="table-shell">
+    <div className="table-shell" data-density={density}>
       <table className={`data-table${className ? ` ${className}` : ""}`}>
         <thead>
           <tr>
             {columns.map((column) => (
               <th
                 key={typeof column === "string" ? column : column.key}
+                className={typeof column !== "string" && column.numeric ? "num num-end" : undefined}
                 aria-sort={
                   typeof column !== "string" && column.sortable && column.sortDirection
                     ? column.sortDirection === "asc"

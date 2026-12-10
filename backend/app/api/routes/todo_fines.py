@@ -50,6 +50,11 @@ from app.schemas.todo_fines import (
 )
 from app.services import public_id_service, todo_fine_config_service as config
 from app.services import todo_fine_service as fines
+from app.services import fine_refund_service as refund_service
+from app.services import fine_account_guard
+from app.services import todo_collective_service
+from app.schemas.finance import FineRefund
+from app.services.event_service import swiss_today
 from app.services.access_service import AccessService
 from app.services.audit_service import AuditService
 
@@ -92,6 +97,9 @@ def _manage_tariffs(user: CurrentUser) -> int:
 
 def _bad_request(db: Session, exc: Exception, detail: str) -> HTTPException:
     db.rollback()
+    if isinstance(exc, fine_account_guard.ForeignCurrencyAccountError):
+        # Fremdwährungskonto als Regel-Konto (1.13): Code, damit die Oberfläche übersetzt
+        return HTTPException(status_code=422, detail={"code": exc.code, "message": str(exc)})
     return HTTPException(status_code=400, detail=str(exc) if isinstance(exc, ValueError) else detail)
 
 
@@ -133,12 +141,15 @@ def update_tariff(tariff_id: uuid.UUID, payload: FineTariffGroupWrite, db: Sessi
     if group is None:
         raise HTTPException(status_code=404, detail="Tariff not found")
     try:
-        config.update_group(db, tenant_id, group, payload)
+        updated = config.update_group(db, tenant_id, group, payload)
     except config.TariffNameTakenError as exc:
         db.rollback()
         raise HTTPException(status_code=409, detail={"code": "tariff_name_taken", "message": str(exc)}) from exc
     except (SQLAlchemyError, ValueError) as exc:
         raise _bad_request(db, exc, "Tariff could not be saved") from exc
+    if updated is None:
+        raise HTTPException(status_code=404, detail="Tariff not found")
+    group = updated
     audit.log(db, action="todo_fine.tariff_updated", actor=user, entity_type="fine_tariff_group", entity_id=group.id, details={"name": group.name})
     return next(g for g in config.list_groups(db, tenant_id) if g.id == tariff_id)
 
@@ -281,6 +292,29 @@ def _unreadable_todo_ids(db: Session, user: CurrentUser, todo_ids: set[int]) -> 
     ))
 
 
+# Busse zu einer Pendenz, die das Konto nicht sehen darf (1.14, todo_visibility): die Busse bleibt in
+# der Bussenliste (Kasse muss sie einkassieren können), Aufgabe und Pendenz-ID aber nicht.
+HIDDEN_TASK = "—"
+
+
+def _invisible_todo_ids(db: Session, user: CurrentUser, todo_ids: set[int]) -> set[int]:
+    """Pendenzen ohne Protokoll, die das Konto nicht sieht (Pendenzen aus nicht lesbaren Protokollen
+    filtert _unreadable_todo_ids ganz weg)."""
+    from app.services.todo_visibility import visible_todo_ids
+
+    if not todo_ids:
+        return set()
+    return set(todo_ids) - visible_todo_ids(db, AccessService().todo_read_scope(db, user), todo_ids)
+
+
+def _masked(item: TodoFineListItem) -> TodoFineListItem:
+    return item.model_copy(update={"todo_id": None, "task": HIDDEN_TASK})
+
+
+def _add(items: list[TodoFineListItem], invisible: bool, item: TodoFineListItem) -> None:
+    items.append(_masked(item) if invisible else item)
+
+
 def _stored_items(db: Session, tenant_id: int, participant_id: int | None, user: CurrentUser | None = None) -> list[TodoFineListItem]:
     """Offene eingefrorene Bussen immer vollständig (die muss jemand bearbeiten); die erledigte
     Historie (einkassiert, erlassen) nur die neuesten LIST_LIMIT."""
@@ -293,6 +327,8 @@ def _stored_items(db: Session, tenant_id: int, participant_id: int | None, user:
     if user is not None:
         hidden = _unreadable_todo_ids(db, user, {row[0].protocol_todo_id for row in rows if row[0].protocol_todo_id})
         rows = [row for row in rows if row[0].protocol_todo_id not in hidden]
+        invisible = _invisible_todo_ids(db, user, {row[0].protocol_todo_id for row in rows if row[0].protocol_todo_id})
+        return [_masked(_stored_item(row)) if row[0].protocol_todo_id in invisible else _stored_item(row) for row in rows]
     return [_stored_item(row) for row in rows]
 
 
@@ -306,6 +342,8 @@ def _stored_item(row) -> TodoFineListItem:
         currency_label=row.currency_label, collected_at=fine.collected_at, collected_by_display_name=row.collector_name,
         delete_comment=fine.delete_comment if fine.status == "deleted" else None, deleted_at=fine.deleted_at,
         deleted_by_display_name=row.deleter_name, can_reopen=fine.status == "collected",
+        refunded_at=fine.refunded_at, refund_reason=fine.refund_reason if fine.status == "refunded" else None,
+        can_refund=fine.status == "collected" and fine.collected_transaction_id is not None,
     )
 
 
@@ -315,6 +353,7 @@ def _open_items(db: Session, tenant_id: int, participant_id: int | None, user: C
     if user is not None:
         hidden = _unreadable_todo_ids(db, user, {item.facts.id for item in open_items})
         open_items = [item for item in open_items if item.facts.id not in hidden]
+    invisible = _invisible_todo_ids(db, user, {item.facts.id for item in open_items}) if user is not None else set()
     people_ids = {line.participant_id for item in open_items for line in item.evaluation.lines}
     people = public_id_service.resolve_public_ids(db, Participant, list(people_ids)) if people_ids else {}
     account_ids = {item.evaluation.account_id for item in open_items if item.evaluation.account_id}
@@ -329,7 +368,7 @@ def _open_items(db: Session, tenant_id: int, participant_id: int | None, user: C
     for item in open_items:
         evaluation, facts = item.evaluation, item.facts
         if evaluation.state == "conflict":
-            items.append(TodoFineListItem(
+            _add(items, facts.id in invisible, TodoFineListItem(
                 id=None, status="conflict", todo_id=facts.public_id, task=facts.task, participant_id=None, participant_name=None,
                 matching_rules=rule_refs(evaluation), due_date=facts.due, completed_on=facts.completed_on if facts.status_code == "done" else None,
                 days_late=evaluation.days_late, amount=Decimal("0"),
@@ -338,7 +377,7 @@ def _open_items(db: Session, tenant_id: int, participant_id: int | None, user: C
         for line in evaluation.lines:
             if participant_id is not None and line.participant_id != participant_id:
                 continue
-            items.append(TodoFineListItem(
+            _add(items, facts.id in invisible, TodoFineListItem(
                 id=None, status="running", todo_id=facts.public_id, task=facts.task, participant_id=people.get(line.participant_id),
                 participant_name=line.name, tariff_name=line.tariff_name, rule_name=evaluation.rule.name if evaluation.rule else None,
                 due_date=facts.due, days_late=evaluation.days_late, amount=line.amount,
@@ -420,6 +459,8 @@ def reopen_todo_fine(fine_id: uuid.UUID, db: Session = Depends(get_db), user: Cu
     internal_id = _fine_id(db, fine_id, tenant_id)
     try:
         fine = fines.reopen(db, internal_id, tenant_id)
+    except fines.TodoFineError as exc:
+        raise HTTPException(status_code=409, detail={"code": exc.code, "message": str(exc)}) from exc
     except SQLAlchemyError as exc:
         raise _bad_request(db, exc, "Fine could not be reopened") from exc
     if fine is not None:
@@ -455,6 +496,35 @@ def restore_todo_fine(fine_id: uuid.UUID, db: Session = Depends(get_db), user: C
         raise _bad_request(db, exc, "Fine could not be restored") from exc
     if fine is not None:
         audit.log(db, action="todo_fine.restored", actor=user, entity_type="todo_fine", entity_id=fine.id)
+    return _single(db, fine)
+
+
+@router.post("/todo-fines/{fine_id}/refund", response_model=TodoFineListItem)
+def refund_todo_fine(fine_id: uuid.UUID, payload: FineRefund, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Pendenzen-Busse zurückerstatten (1.13): wie /fines/{id}/refund (fines.manage + finances.manage)."""
+    tenant_id = _manage(user)
+    require_permission(user, P.FINANCES_MANAGE)
+    require_feature(user, F.FINANCE)
+    internal_id = _fine_id(db, fine_id, tenant_id)
+    try:
+        fine = refund_service.refund(
+            db, TodoFine, internal_id, tenant_id, actor_user_id=user.user_id, reason=payload.reason, today=swiss_today()
+        )
+        if fine is None:
+            db.rollback()
+            raise HTTPException(status_code=404, detail="Fine not found")
+        inbox_notifications.resolve_subject(db, tenant_id=tenant_id, subject_type="fine", subject_ref=fine_id, actor_user_id=user.user_id)
+        db.commit()
+    except refund_service.FineRefundError as exc:
+        # Kuratiert; ein evtl. schon angelegtes Geschäftsjahr verwirft die Session ohne Commit
+        status_code = 422 if exc.code == "reason_required" else 409
+        raise HTTPException(status_code=status_code, detail={"code": exc.code, "message": str(exc)}) from exc
+    except SQLAlchemyError as exc:
+        raise _bad_request(db, exc, "Fine could not be refunded") from exc
+    audit.log(
+        db, action="todo_fine.refunded", actor=user, entity_type="todo_fine", entity_id=fine.id,
+        details={"reason": payload.reason, "amount": float(fine.amount), "refund_transaction_id": fine.refund_transaction_id},
+    )
     return _single(db, fine)
 
 
@@ -665,6 +735,9 @@ def put_todo_fine(todo_id: uuid.UUID, payload: TodoFineSettings, db: Session = D
     neben dem Erlassen, eine eingefrorene Busse zu ändern; die verworfenen stehen im Audit-Log."""
     tenant_id = _manage(user)
     todo = _todo_for(db, user, todo_id)
+    if todo_collective_service.is_child(todo):
+        # Sammelpendenz: die Busse gilt für alle Personen und wird an der Sammelpendenz festgelegt
+        raise HTTPException(status_code=409, detail={"code": "todo_collective_child_locked", "message": "Die Busse wird an der Sammelpendenz festgelegt."})
     values = _settings(db, tenant_id, payload)
     todo.fine_mode = values["fine_mode"]
     todo.fine_rule_id = values["fine_rule_id"]
@@ -673,6 +746,13 @@ def put_todo_fine(todo_id: uuid.UUID, payload: TodoFineSettings, db: Session = D
     try:
         db.flush()
         replaced = fines.sync_todo(db, todo, recalculate=True)
+        if todo_collective_service.is_parent(todo):
+            # In die Pendenz jeder Person übernehmen und deren eingefrorene Bussen neu rechnen
+            todo_collective_service.propagate(db, todo.id, values)
+            db.flush()
+            for child in todo_collective_service.children(db, todo.id):
+                db.refresh(child)
+                replaced += fines.sync_todo(db, child, recalculate=True)
         db.commit()
     except SQLAlchemyError as exc:
         raise _bad_request(db, exc, "Fine could not be saved") from exc

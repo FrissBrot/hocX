@@ -283,7 +283,7 @@
       "readme": "LIESMICH",
       "workbook": "Auskunft"
     },
-    "personalReadme": "Datenauskunft für {name} ({tenant}), erstellt am {date}.\n\nAuskunft.xlsx enthält je Bereich ein Blatt: Stammdaten, Anwesenheit (nur eigene Zeilen), Bussen, Aufgaben, Verantwortlichkeiten, Termine, Listen, selbst hochgeladene Dateien (Liste), Anmeldefaktoren und Kalender-Abos (ohne Geheimnisse), Aktivität, von dir angenommene Fassungen des Auftragsbearbeitungsvertrags und Erwähnungen in Protokolltexten.\ndaten.json enthält dieselben Daten maschinenlesbar.\n\nErwähnungen werden per Namenssuche gefunden und können unvollständig sein. Protokolle und Kassendaten werden von der Organisation aufbewahrt; Fragen dazu richtest du an die Organisation.",
+    "personalReadme": "Datenauskunft für {name} ({tenant}), erstellt am {date}.\n\nAuskunft.xlsx enthält je Bereich ein Blatt: Stammdaten, Anwesenheit (nur eigene Zeilen), Bussen, Aufgaben, Verantwortlichkeiten, Termine, Listen, selbst hochgeladene Dateien (Liste), Anmeldefaktoren und Kalender-Abos (ohne Geheimnisse), Aktivität, von dir angenommene Fassungen des Auftragsbearbeitungsvertrags und Erwähnungen in Protokolltexten.\ndaten.json enthält dieselben Daten maschinenlesbar.\n\nErwähnungen werden per Namenssuche gefunden und können unvollständig sein. Je Fundstelle steht nur der Satz mit der Erwähnung, Namen anderer Personen sind geschwärzt; bei einer selbst angeforderten Auskunft stammen sie nur aus abgeschlossenen Protokollen, die du lesen darfst. Protokolle und Kassendaten werden von der Organisation aufbewahrt; Fragen dazu richtest du an die Organisation.",
     "section": {
       "activity": "Aktivität",
       "agenda_items": "Anliegen",
@@ -459,6 +459,7 @@
         "admin_role_changed": "Rolle eines Plattform-Admins geändert",
         "admin_sessions_ended": "Sitzungen eines Plattform-Admins beendet",
         "admin_status_changed": "Plattform-Admin aktiviert oder deaktiviert",
+        "backup_targets_changed": "Backup-Ziele geändert",
         "recovery_kit_script": "Skript der Notfallmappe abgerufen",
         "restore_full": "Vollständige Wiederherstellung gestartet",
         "restore_tenant": "Wiederherstellung einer Organisation gestartet",
@@ -485,11 +486,19 @@
         "ntfy": "Alarmkanal (ntfy)",
         "status_token": "Zugangsschlüssel der externen Überwachung"
       },
+      "backupTargetChange": {
+        "added": "hinzugefügt",
+        "changed": "geändert (Adresse, gepinnte Identität oder «unveränderlich»)",
+        "removed": "entfernt"
+      },
+      "backupTargetDefault": "Ziel {id}",
+      "backupWorkerActor": "backup-worker (Server-Konfiguration)",
       "cliActor": "Server-Konsole (admin_cli)",
       "fact": {
         "active": "Neuer Status: {status}",
         "admin": "Admin-Konto: {name}",
         "area": "Bereich: {area}",
+        "backupTarget": "Backup-Ziel {id} «{name}»: {change}",
         "credentials": "Enthält die Passwort-Hashes aller Konten der Organisation",
         "deletionDue": "Endgültige Löschung frühestens: {at}",
         "newName": "Neue Organisation: {name}",
@@ -688,6 +697,40 @@
       "submissionWithdrawn": "Abgabe zurückgezogen",
       "test": "Versand funktioniert",
       "todos": "Aufgaben"
+    },
+    "logChain": {
+      "action": "Systemstatus öffnen",
+      "anchor": {
+        "hint": "Mail aufbewahren. Weicht ein Kopf-Hash später von der Datenbank ab, wurden die Protokolle nachträglich verändert. Abgleich: admin_cli log-chain (RUNBOOK «Hash-Kette»).",
+        "intro": "Stand der Hash-Kette der Sicherheitsprotokolle am {at}. Diese Mail ist ein Nachweis ausserhalb des Servers.",
+        "subject": "Anker der Sicherheitsprotokolle ({at})",
+        "title": "Anker der Sicherheitsprotokolle"
+      },
+      "broken": {
+        "hint": "Möglicherweise wurden Audit-Log, Anmeldeereignisse oder Vorfall-Zeitleisten direkt in der Datenbank geändert oder gelöscht. Vorfall im Adminportal prüfen, Datenbankzugänge klären und nach RUNBOOK «Hash-Kette» vorgehen.",
+        "intro": "Die Prüfung am {at} hat eine Abweichung in der Hash-Kette der Sicherheitsprotokolle gefunden.",
+        "subject": "Sicherheitsalarm: Hash-Kette der Sicherheitsprotokolle gebrochen ({at})",
+        "title": "Sicherheitsprotokolle verändert"
+      },
+      "fact": {
+        "empty": "{table}: noch kein Siegel",
+        "head": "{table}: Siegel {seq}, Kopf-Hash {hash}",
+        "problem": "Abweichung in {table}, Siegel {seq}: {reason}"
+      },
+      "mandatory": "Meldungen der Hash-Kette gehen an alle Owner und lassen sich nicht abschalten.",
+      "problem": {
+        "anchor_mismatch": "Kopf-Hash weicht vom Backup-Anker ab",
+        "anchor_missing": "Siegel aus dem Backup-Anker fehlt",
+        "chain_link": "Verkettung zum vorherigen Siegel stimmt nicht",
+        "digest": "Inhalt eines Eintrags verändert",
+        "missing_seal": "Siegel fehlt",
+        "orphan_rows": "Einträge mit unbekanntem Siegel",
+        "orphan_tombstones": "Grabsteine mit unbekanntem Siegel",
+        "person_fields": "Personenangaben verändert",
+        "restore_rows": "Restore-Siegel mit Einträgen",
+        "row_count": "Anzahl Einträge stimmt nicht (gelöscht oder hinzugefügt)",
+        "seal_hash": "Siegel verändert"
+      }
     },
     "login": {
       "action": "Sicherheit prüfen",
@@ -991,12 +1034,14 @@
     "tag": "Tag",
     "title": "Titel"
   },
+  "fineRefundTransaction": "Rückerstattung: {text}",
   "fineStatus": {
     "collected": "Kassiert",
     "collectedHere": "Kassiert (aus {origin})",
     "collectedLater": "Später beglichen",
     "earlierProtocol": "früherem Protokoll",
-    "open": "Offen"
+    "open": "Offen",
+    "refunded": "Zurückerstattet"
   },
   "fineTransaction": "Busse {type}: {name}",
   "fineType": {
@@ -1071,6 +1116,29 @@
     "title": "Angaben zum Dokument",
     "type": "Dokumenttyp"
   },
+  "missingAccess": {
+    "draftFor": "Entwurf des Protokolls",
+    "draftHint": "Das PDF eines offenen Protokolls erstellen nur Personen, die es bearbeiten dürfen. Nach dem Abschliessen gibt es das fertige PDF für alle Leser.",
+    "item": "{permission} ({for})",
+    "messageExportOne": "Für diesen Export fehlt dir: {items}. Bitte eine Person mit diesem Recht, den Export zu erstellen.",
+    "messageExportOther": "Für diesen Export fehlt dir: {items}. Bitte eine Person mit diesen Rechten, den Export zu erstellen.",
+    "messagePdfOne": "Für dieses PDF fehlt dir: {items}. Bitte eine Person mit diesem Recht, das PDF zu erstellen.",
+    "messagePdfOther": "Für dieses PDF fehlt dir: {items}. Bitte eine Person mit diesen Rechten, das PDF zu erstellen.",
+    "or": " oder ",
+    "permission": {
+      "access_manage": "Benutzer & Rollen verwalten",
+      "files_read": "Ablage ansehen",
+      "finances_read": "Kassenbuch ansehen",
+      "meetings_edit": "Sitzungen bearbeiten",
+      "meetings_read_drafts": "Entwürfe ansehen",
+      "participants_contacts": "Kontaktdaten ansehen",
+      "participants_manage": "Teilnehmende verwalten",
+      "photos_read": "Fotos ansehen",
+      "reports_personal": "Personenbezogene Daten aller",
+      "todos_read_all": "Alle Pendenzen sehen"
+    },
+    "unknownPermission": "eine weitere Berechtigung"
+  },
   "month": {
     "1": "Januar",
     "10": "Oktober",
@@ -1119,19 +1187,15 @@
     "prepared": "Vorbereitet"
   },
   "restricted": {
-    "banner": "Eingeschränkte Fassung: Dieses Dokument ist unvollständig, weil dir für einen Teil der Daten die Berechtigung fehlt. Die betroffenen Stellen sind markiert. Es ist ein Entwurf und kein offizielles Dokument.",
     "contactsHidden": "Nicht enthalten: E-Mail-Adressen der Mitglieder (fehlende Berechtigung).",
-    "fileSuffix": "eingeschraenkt",
     "financeHidden": "Nicht enthalten: Kontostand und Buchungen (fehlende Berechtigung).",
     "finesHidden": "Nicht enthalten: Bussen anderer Personen ({count}) (fehlende Berechtigung).",
     "otherFines": "Nicht enthalten: Bussen anderer Personen (fehlende Berechtigung). Beträge zeigen nur deine eigenen Bussen.",
     "peopleHidden": "Nicht enthalten: Angaben zu weiteren Personen ({count}) (fehlende Berechtigung). Gezeigt wird nur deine eigene Zeile.",
     "rolesHidden": "Nicht enthalten: Rollen der Mitglieder (fehlende Berechtigung).",
     "sessionsHidden": "Nicht enthalten: Sitzungen ({count}), die du nicht sehen darfst (fehlende Berechtigung).",
-    "sheetTitle": "Hinweis",
     "statisticsFinal": "Unvollständig: Die Zahlen umfassen nur abgeschlossene Protokolle (fehlende Berechtigung für Entwürfe).",
     "statisticsScope": "Unvollständig: Die Zahlen umfassen nur die Vorlagen, auf die du Zugriff hast (fehlende Berechtigung).",
-    "tableBanner": "Eingeschränkte Fassung: Diese Daten sind unvollständig, weil dir für einen Teil die Berechtigung fehlt. Es fehlen:",
     "todos": "Nicht enthalten: Pendenzen aus Protokollen, die du nicht sehen darfst (fehlende Berechtigung).",
     "todosHidden": "Nicht enthalten: weitere Pendenzen ({count}) aus Protokollen, die du nicht sehen darfst (fehlende Berechtigung)."
   },
@@ -1242,7 +1306,7 @@
     "status": "Status",
     "task": "Aufgabe"
   },
-  "todoFineTransaction": "Busse Pendenz: {name} - {task}",
+  "todoFineTransaction": "Busse Pendenz: {name}",
   "todoStatus": {
     "cancelled": "Abgebrochen",
     "done": "Erledigt",

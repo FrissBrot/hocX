@@ -43,19 +43,18 @@ from app.models import (
     DocumentTemplateRevision,
     Template,
 )
+from app.core.lock_ids import ASSIGNMENT_LOCK_NAMESPACE, TEMPLATE_ASSIGNMENT_LOCK_NAMESPACE
 
 _NODE_ADAPTER = TypeAdapter(Node)
 
 # Namensraum für pg_advisory_xact_lock(ns, tenant_id) in set_assignment (erste Zuweisung je
 # Mandant, #99) - eine andere Ressource als TEMPLATE_ASSIGNMENT_LOCK_NAMESPACE unten (je Vorlage).
-ASSIGNMENT_LOCK_NAMESPACE = 909100016
 
 
 # Namensraum für pg_advisory_xact_lock(ns, document_template.id): Archivieren (exklusiv) gegen
 # Standard-Zuweisung (geteilt). Andere Namensräume: upload_lock (909100001), submission_service
 # (909100002), protocol_service (909100011), task_package_service (909100012),
 # event_cycle_service (909100013), data_export/tenant (909100014), Zuweisung je Mandant (909100016).
-TEMPLATE_ASSIGNMENT_LOCK_NAMESPACE = 909100015
 
 
 def _lock_template_assignments(db: Session, template_id: int, *, exclusive: bool) -> None:
@@ -75,11 +74,15 @@ def _lock_template_assignments(db: Session, template_id: int, *, exclusive: bool
 
 
 class TemplateConflictError(Exception):
-    """Der Entwurf wurde inzwischen geändert (optimistische Sperre)."""
+    """Der Entwurf wurde inzwischen geändert (optimistische Sperre). ``updated_by``/``updated_at``:
+    letzte Änderung des aktuellen Stands (für den Konfliktdialog «wer, wann»; der Name wird erst in
+    der Route und nur unter Bedingungen aufgelöst, siehe document_studio._conflict)."""
 
-    def __init__(self, current_lock_version: int) -> None:
+    def __init__(self, current_lock_version: int, *, updated_by: int | None = None, updated_at: datetime | None = None) -> None:
         super().__init__("conflict")
         self.current_lock_version = current_lock_version
+        self.updated_by = updated_by
+        self.updated_at = updated_at
 
 
 class TemplateStateError(ValueError):
@@ -317,7 +320,7 @@ def save_draft(
             note=note,
         )
     if expected_lock_version is not None and expected_lock_version != draft.lock_version:
-        raise TemplateConflictError(draft.lock_version)
+        raise TemplateConflictError(draft.lock_version, updated_by=draft.updated_by, updated_at=draft.updated_at)
     draft.content_json = data
     draft.content_hash = json_hash(data)
     draft.schema_version = LAYOUT_SCHEMA_VERSION
@@ -463,36 +466,159 @@ def _node_index(content: TemplateContent) -> dict[str, tuple[str, Any, str | Non
     return index
 
 
+# Alt-/Neuwerte im Vergleich: nur einfache Werte (Text, Zahl, Ja/Nein), gekürzt; verschachtelte
+# Objekte werden bis zu den Blättern aufgelöst («style.width»), Listen (Rich Text, Spalten …) nur
+# als geändertes Feld gemeldet.
+DIFF_VALUE_MAX = 80
+DIFF_VALUES_PER_ITEM = 8
+DIFF_MAX_DEPTH = 4
+
+
+def _diff_scalar(value: Any) -> Any:
+    if isinstance(value, str) and len(value) > DIFF_VALUE_MAX:
+        return value[: DIFF_VALUE_MAX - 1] + "…"
+    return value
+
+
+def _is_scalar(value: Any) -> bool:
+    return value is None or isinstance(value, (str, int, float, bool))
+
+
+def _value_changes(old: Any, new: Any, path: str = "", depth: int = 0) -> list[dict[str, Any]] | None:
+    """Geänderte Blätter zweier JSON-Werte als ``[{path, old, new}]``; ``None``, wenn sich der
+    Unterschied nicht als einfache Werte zeigen lässt (Listen, zu tief)."""
+    if old == new:
+        return []
+    if _is_scalar(old) and _is_scalar(new):
+        return [{"path": path, "old": _diff_scalar(old), "new": _diff_scalar(new)}]
+    if depth < DIFF_MAX_DEPTH and isinstance(old, (dict, type(None))) and isinstance(new, (dict, type(None))):
+        old_dict, new_dict = old or {}, new or {}
+        result: list[dict[str, Any]] = []
+        for key in sorted(set(old_dict) | set(new_dict)):
+            nested = _value_changes(old_dict.get(key), new_dict.get(key), f"{path}.{key}" if path else key, depth + 1)
+            if nested is None:
+                return None
+            result.extend(nested)
+        return result
+    return None
+
+
+def _field_values(old: dict[str, Any], new: dict[str, Any], fields: list[str]) -> list[dict[str, Any]]:
+    values: list[dict[str, Any]] = []
+    for field_name in fields:
+        changes = _value_changes(old.get(field_name), new.get(field_name), field_name)
+        if changes:
+            values.extend({"field": field_name, **change} for change in changes)
+        if len(values) >= DIFF_VALUES_PER_ITEM:
+            return values[:DIFF_VALUES_PER_ITEM]
+    return values
+
+
+def _moved_in_order(old_ids: list[str], new_ids: list[str]) -> set[str]:
+    """Knoten, die innerhalb derselben Ebene die Reihenfolge gewechselt haben: alles ausserhalb der
+    längsten gemeinsamen Teilfolge (so zählt das Verschieben eines Elements nur dieses eine). Die IDs
+    sind eindeutig, die Teilfolge ist daher die längste aufsteigende Folge der alten Positionen
+    (Patience-Verfahren, O(n log n), auch bei grossen flachen Ebenen günstig)."""
+    old_position = {node_id: index for index, node_id in enumerate(old_ids)}
+    sequence = [node_id for node_id in new_ids if node_id in old_position]
+    positions = [old_position[node_id] for node_id in sequence]
+    if positions == sorted(positions):
+        return set()
+    tails: list[int] = []  # tails[k]: Index in ``positions`` des kleinsten Endes einer Folge der Länge k+1
+    previous: list[int] = [-1] * len(positions)
+    for index, value in enumerate(positions):
+        slot = _bisect_tails(tails, positions, value)
+        if slot > 0:
+            previous[index] = tails[slot - 1]
+        if slot == len(tails):
+            tails.append(index)
+        else:
+            tails[slot] = index
+    keep: set[str] = set()
+    cursor = tails[-1] if tails else -1
+    while cursor >= 0:
+        keep.add(sequence[cursor])
+        cursor = previous[cursor]
+    return set(sequence) - keep
+
+
+def _bisect_tails(tails: list[int], positions: list[int], value: int) -> int:
+    low, high = 0, len(tails)
+    while low < high:
+        middle = (low + high) // 2
+        if positions[tails[middle]] < value:
+            low = middle + 1
+        else:
+            high = middle
+    return low
+
+
+def _children_order(index: dict[str, tuple[str, Any, str | None]]) -> dict[tuple[str, str | None], list[str]]:
+    order: dict[tuple[str, str | None], list[str]] = {}
+    for node_id, (area, _node, parent) in index.items():
+        order.setdefault((area, parent), []).append(node_id)
+    return order
+
+
 def compare_revisions(old: TemplateContent, new: TemplateContent) -> dict[str, Any]:
     """Strukturvergleich zweier Revisionen: hinzugefügte, entfernte, geänderte und verschobene
-    Knoten sowie geänderte Seiten-/Dokumenteinstellungen."""
+    Knoten sowie geänderte Seiten-/Dokumenteinstellungen. Geänderte Knoten und Einstellungen
+    tragen Alt-/Neuwerte (``values``: ``[{field, path, old, new}]``, nur einfache Werte); verschobene
+    Knoten nennen den neuen Nachfolger (``before``), auch beim Umsortieren innerhalb einer Ebene."""
     old_index, new_index = _node_index(old), _node_index(new)
 
     def own(node: Any) -> dict[str, Any]:
         return node.model_dump(mode="json", exclude={"children"})
 
+    def ref(node_id: str | None) -> dict[str, Any] | None:
+        if node_id is None or node_id not in new_index:
+            return None
+        node = new_index[node_id][1]
+        return {"node_id": node_id, "type": node.type, "name": node.name}
+
+    old_order, new_order = _children_order(old_index), _children_order(new_index)
+    reordered: set[str] = set()
+    for key, ids in new_order.items():
+        reordered |= _moved_in_order(old_order.get(key, []), ids)
+
+    sibling_position = {node_id: index for ids in new_order.values() for index, node_id in enumerate(ids)}
+
+    def next_sibling(node_id: str) -> str | None:
+        area, _node, parent = new_index[node_id]
+        siblings = new_order[(area, parent)]
+        position = sibling_position[node_id]
+        return siblings[position + 1] if position + 1 < len(siblings) else None
+
     changes: list[dict[str, Any]] = []
     for node_id, (area, node, parent) in new_index.items():
+        base = {"node_id": node_id, "type": node.type, "name": node.name, "area": area}
         if node_id not in old_index:
-            changes.append({"change": "added", "node_id": node_id, "type": node.type, "name": node.name, "area": area})
+            changes.append({"change": "added", **base})
             continue
         old_area, old_node, old_parent = old_index[node_id]
         old_own, new_own = own(old_node), own(node)
         if old_own != new_own:
             fields = sorted(key for key in set(old_own) | set(new_own) if old_own.get(key) != new_own.get(key))
-            changes.append({"change": "modified", "node_id": node_id, "type": node.type, "name": node.name, "area": area, "fields": fields})
-        if old_parent != parent or old_area != area:
-            changes.append({"change": "moved", "node_id": node_id, "type": node.type, "name": node.name, "area": area})
+            changes.append({"change": "modified", **base, "fields": fields, "values": _field_values(old_own, new_own, fields)})
+        if old_parent != parent or old_area != area or node_id in reordered:
+            moved = {"change": "moved", **base, "before": ref(next_sibling(node_id))}
+            if old_area != area:
+                moved["from_area"] = old_area
+            changes.append(moved)
     for node_id, (area, node, _parent) in old_index.items():
         if node_id not in new_index:
             changes.append({"change": "removed", "node_id": node_id, "type": node.type, "name": node.name, "area": area})
-    settings = [
-        key
-        for key in ("page", "settings", "title_page")
-        if getattr(old, key).model_dump(mode="json", exclude={"children"}) != getattr(new, key).model_dump(mode="json", exclude={"children"})
-    ]
+    settings: list[str] = []
+    setting_values: list[dict[str, Any]] = []
+    for key in ("page", "settings", "title_page"):
+        old_dump = getattr(old, key).model_dump(mode="json", exclude={"children"})
+        new_dump = getattr(new, key).model_dump(mode="json", exclude={"children"})
+        if old_dump != new_dump:
+            settings.append(key)
+            fields = sorted(name for name in set(old_dump) | set(new_dump) if old_dump.get(name) != new_dump.get(name))
+            setting_values.extend({"area": key, **item} for item in _field_values(old_dump, new_dump, fields))
     masters_changed = [master.id for master in new.masters if (old.master(master.id) is None or old.master(master.id).model_dump(mode="json", exclude={"header", "footer", "background"}) != master.model_dump(mode="json", exclude={"header", "footer", "background"}))]
-    return {"nodes": changes, "settings": settings, "masters": masters_changed}
+    return {"nodes": changes, "settings": settings, "setting_values": setting_values, "masters": masters_changed}
 
 
 # ── Zuweisungen und Auflösung ────────────────────────────────────────────────
@@ -891,7 +1017,7 @@ def save_component(
     else:
         lock_row(db, component)
         if expected_lock_version is not None and expected_lock_version != component.lock_version:
-            raise TemplateConflictError(component.lock_version)
+            raise TemplateConflictError(component.lock_version, updated_by=component.updated_by, updated_at=component.updated_at)
         component.lock_version += 1
     if name is not None and name.strip():
         component.name = name.strip()[:120]
@@ -909,6 +1035,45 @@ def save_component(
     component.updated_by = user_id
     db.flush()
     return component
+
+
+def _component_refs(value: Any, found: set[str]) -> None:
+    """Alle ``component_id`` von ``component_ref``-Knoten im Inhalt (rohes JSON, ohne Schema)."""
+    if isinstance(value, dict):
+        if value.get("type") == "component_ref" and isinstance(value.get("component_id"), str):
+            found.add(value["component_id"])
+        for item in value.values():
+            if isinstance(item, (dict, list)):
+                _component_refs(item, found)
+    elif isinstance(value, list):
+        for item in value:
+            if isinstance(item, (dict, list)):
+                _component_refs(item, found)
+
+
+def component_usage(db: Session, tenant_id: int) -> dict[str, int]:
+    """Verwendung der Komponenten eines Mandanten: Anzahl Vorlagen (``public_id`` als Text ->
+    Anzahl), deren Entwurf oder veröffentlichte Revision die Komponente einsetzt. Entwürfe zählen
+    mit (Entscheid 4.12.2026): eine Änderung an der Komponente wirkt sofort auch dort. Abgelöste
+    Revisionen zählen nicht; nur Vorlagen desselben Mandanten (Komponenten sind mandantengebunden)."""
+    from sqlalchemy import Text
+
+    rows = db.execute(
+        select(DocumentTemplateRevision.template_id, DocumentTemplateRevision.content_json)
+        .join(DocumentTemplate, DocumentTemplate.id == DocumentTemplateRevision.template_id)
+        .where(
+            DocumentTemplate.tenant_id == tenant_id,
+            DocumentTemplateRevision.status.in_(("draft", "published")),
+            DocumentTemplateRevision.content_json.cast(Text()).contains("component_ref"),
+        )
+    ).all()
+    templates: dict[str, set[int]] = {}
+    for template_id, content in rows:
+        found: set[str] = set()
+        _component_refs(content, found)
+        for component_id in found:
+            templates.setdefault(component_id, set()).add(template_id)
+    return {component_id: len(ids) for component_id, ids in templates.items()}
 
 
 def delete_component(db: Session, component: DocumentComponent) -> None:

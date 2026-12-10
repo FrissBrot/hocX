@@ -68,9 +68,11 @@ und eine Meldung erscheint. Erst nach erfolgreicher Speicherung erneut versuchen
 ## Abgeschlossenes Protokoll korrigieren {#korrigieren}
 
 Steht in einem abgeschlossenen Protokoll etwas Falsches (z. B. ein Name oder eine Angabe, die
-entfernt werden muss), stuft eine Person mit dem Recht «Sitzungen bearbeiten» es in der
-Protokollliste über das Drei-Punkte-Menü (**Zurück auf «Durchgeführt»**) zurück, korrigiert
-den Text und schliesst es wieder ab.
+entfernt werden muss), stuft eine Person mit den Rechten «Protokolle freigeben» und
+«Abgeschlossene Daten ändern» (Standard: nur Admin) es in der Protokollliste über das
+Drei-Punkte-Menü (**Zurück auf «Durchgeführt»**) zurück, korrigiert den Text und schliesst es
+wieder ab. Beim Zurückstufen fragt hocX nach einer **Begründung**; sie steht mit dem Namen im
+Verlauf der Organisation.
 
 Beim Zurückstufen wird die Todo-Momentaufnahme verworfen: Das Protokoll zeigt danach die
 aktuellen Todos, inklusive aller Änderungen seit dem Abschluss.
@@ -232,7 +234,8 @@ Abhaken einer Pendenz.
 
 Jeder Statuswechsel fragt nach. Arbeiten andere mit, nennt dieselbe Rückfrage ihre Namen. Die
 anderen sehen den neuen Status sofort. **Zurück auf …** in der Schublade **Status** setzt den
-Status einen Schritt zurück (ein abgeschlossenes Protokoll nur mit dem Recht zum Freigeben).
+Status einen Schritt zurück (ein abgeschlossenes Protokoll nur mit den Rechten «Protokolle
+freigeben» und «Abgeschlossene Daten ändern» und mit Begründung).
 Der Editor zeigt ausserdem, **wo** die anderen gerade sind: welches Traktandum bzw. welchen Block
 sie ansehen oder bearbeiten. Das sehen nur Personen, die dasselbe Protokoll offen haben.
 
@@ -244,7 +247,11 @@ bearbeitet.
 
 Aus einem Protokoll lässt sich jederzeit ein PDF erzeugen (auch vor dem Abschluss). Der
 Export liest ausschliesslich die im Protokoll gespeicherten Snapshot-Daten. Vor dem Abschluss
-trägt das PDF das Wasserzeichen «Entwurf» und eine Version `v0.x`, danach `v1.x`. Details zu
+trägt das PDF das Wasserzeichen «Entwurf» und eine Version `v0.x`, danach `v1.x`. Je Protokollstand gibt es genau **ein PDF** für alle Leser; beim Abschliessen erstellt hocX es
+vollständig. Das PDF eines offenen Protokolls (mit Aufdruck «Entwurf») erstellen nur Personen mit
+Bearbeitungsrecht. Wer ein Dokument braucht, aber ein Datenrecht seines Inhalts nicht hat, bekommt
+keine eingeschränkte Fassung, sondern eine Meldung (siehe
+[«Alles oder nichts»](dokumente.md#alles-oder-nichts)). Details zu
 Export-Dialog, Vorlagen und Echtheitsprüfung: [Dokumente & Document Studio](dokumente.md).
 
 Was im Editor Inhalt hat, aber nicht ins PDF kommt, ist mit **Nicht im PDF** markiert, mit dem
@@ -256,7 +263,8 @@ Inhaltsfilter der PDF-Vorlage oder Bilder, die noch nicht geprüft sind.
 Bausteine mit Listen oder Finanzdaten zeigen in Protokollen vergangener Zyklen den damals
 eingefrorenen Stand (Snapshot). Fehlt ein Snapshot, füllt hocX ihn aus der aktuellen Liste vor
 und bittet um Prüfung. **Bearbeitung freischalten** erlaubt Korrekturen an diesen historischen
-Daten; die Änderung wird protokolliert.
+Daten. Den Knopf sieht nur, wer das Recht «Abgeschlossene Daten ändern» hat (Standard: nur Admin);
+hocX fragt beim Freischalten nach einer **Begründung**, die mit jeder Änderung im Verlauf steht.
 
 ## Löschen {#loeschen}
 
@@ -274,3 +282,16 @@ Abgeschlossene Protokolle zuerst zurückstufen.
 
 Personen, die nur bestimmten Vorlagen zugeordnet sind, sehen nur deren Protokolle. Rollen und
 Rechte: [Rollen](rollen.md).
+
+## Häufige Fragen {#faq}
+
+**Warum kann ich das PDF nicht erstellen?**
+Ein PDF braucht alle Datenrechte, die sein Inhalt nutzt. Fehlt eines, nennt die Meldung das Recht und
+den Baustein («Für dieses PDF fehlt dir: …»). Bitte eine Person mit diesem Recht, das PDF zu erstellen.
+
+**Warum fehlt eine Pendenz aus dem letzten Protokoll?**
+Beim Anlegen aus der Vorlage übernimmt hocX nur Pendenzen, die du sehen darfst
+(siehe [Pendenzen](todos.md#sichtbarkeit)). Stattdessen steht am Block ein neutraler Hinweis.
+
+**Warum sehe ich das Protokoll-PDF eines Entwurfs nicht?**
+Das PDF eines offenen Protokolls erstellen nur Personen mit Bearbeitungsrecht.

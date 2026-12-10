@@ -24,7 +24,7 @@ from app.documents.model import (
 )
 from app.documents.providers.common import amount_cell, col, sort_key, spec_fields, status_cell, text_cell
 from app.models import AttendanceFine, FinanceAccount, FinanceTransaction, Protocol
-from app.services.fine_name_masking import fine_names_by_transaction, hides_fine_names, mask_name
+from app.services.fine_name_masking import fine_names_by_transaction, hidden_fine_tasks, hides_fine_names, mask_name, mask_task
 
 
 def balance_line(ctx: BuildContext, account: FinanceAccount, as_of: date | None) -> BalanceLine:
@@ -46,14 +46,35 @@ def provide_balance(ctx: BuildContext, spec: BlockSpec, params: FinanceBalancePa
 
 def masked_fine_names(ctx: BuildContext, transactions: list[FinanceTransaction]) -> dict[int, str] | None:
     """Namen gebüsster Personen, die in diesem Dokument maskiert werden (ohne reports.personal)."""
+    names = fine_names_by_transaction(ctx.db, [tx.id for tx in transactions])
+    if names:
+        # Namen gebüsster Personen im Dokument: fertige PDFs nur mit reports.personal (HIGH-1)
+        ctx.note_used("fines_all")
     if not hides_fine_names(ctx.user):
         return None
-    return fine_names_by_transaction(ctx.db, [tx.id for tx in transactions])
+    if names:
+        # Ein Export mit maskierten Namen wäre unvollständig (1.14, «alles oder nichts»)
+        ctx.note_missing("fines_all")
+    return names
 
 
-def transactions_table(account: FinanceAccount, transactions: list[FinanceTransaction], *, subtotals: str = "none", strings: dict[str, str] | None = None, opening_balance: Decimal | float = Decimal(0), fine_names: dict[int, str] | None = None) -> TableData:
+def masked_fine_tasks(ctx: BuildContext, transactions: list[FinanceTransaction]) -> dict[int, str] | None:
+    """Aufgaben von Pendenzen-Bussen, deren Pendenz die exportierende Person nicht sieht (1.14)."""
+    hidden = hidden_fine_tasks(ctx.db, ctx.user, [tx.id for tx in transactions]) or None
+    if hidden:
+        ctx.note_missing("todos")
+    return hidden
+
+
+def _description(tx: FinanceTransaction, fine_names: dict[int, str] | None, hidden_tasks: dict[int, str] | None) -> str:
+    description = mask_name(tx.description, fine_names[tx.id]) if fine_names and tx.id in fine_names else tx.description
+    return mask_task(description, hidden_tasks[tx.id]) if hidden_tasks and tx.id in hidden_tasks else description
+
+
+def transactions_table(account: FinanceAccount, transactions: list[FinanceTransaction], *, subtotals: str = "none", strings: dict[str, str] | None = None, opening_balance: Decimal | float = Decimal(0), fine_names: dict[int, str] | None = None, hidden_tasks: dict[int, str] | None = None) -> TableData:
     """``fine_names``: Buchung → Name der gebüssten Person, deren Name im Text maskiert wird
-    (fine_name_masking, Konten ohne reports.personal); None = Texte unverändert."""
+    (fine_name_masking, Konten ohne reports.personal); None = Texte unverändert. ``hidden_tasks``:
+    Buchung → Aufgabe einer Pendenzen-Busse, die im Text maskiert wird (masked_fine_tasks)."""
     currency = account.currency_label or ""
     columns = [
         col("date", "col.date"),
@@ -93,7 +114,7 @@ def transactions_table(account: FinanceAccount, transactions: list[FinanceTransa
         groups[-1].rows.append(
             TableRow(cells=[
                 text_cell(format_date(tx.transaction_date)),
-                text_cell(mask_name(tx.description, fine_names[tx.id]) if fine_names and tx.id in fine_names else tx.description),
+                text_cell(_description(tx, fine_names, hidden_tasks)),
                 amount_cell(f"{format_amount(amount, sign=True)} {currency}", tone="danger" if amount < 0 else "default"),
                 amount_cell(f"{format_amount(running)} {currency}"),
             ])
@@ -141,7 +162,7 @@ def _transactions_block(ctx: BuildContext, spec: BlockSpec, params: FinanceTrans
         ) or 0)
     table = transactions_table(
         account, transactions, subtotals=params.subtotals, strings=strings_for(ctx.language), opening_balance=opening,
-        fine_names=masked_fine_names(ctx, transactions),
+        fine_names=masked_fine_names(ctx, transactions), hidden_tasks=masked_fine_tasks(ctx, transactions),
     )
     return FinanceTransactionsBlock(**spec_fields(spec, title=spec.title if spec.title is not None else account.name), table=table)
 
@@ -190,6 +211,9 @@ def fines_table(ctx: BuildContext, own: list[AttendanceFine], collected_here: li
         elif fine.status == "deleted":
             # Später mit Begründung gelöscht (MAIN-BE-002, aus main übernommen).
             status = Cell(k="status", status="fineStatus.deletedLater", v=fine.delete_comment or "")
+        elif fine.status == "refunded":
+            # Später zurückerstattet (1.13): Begründung als Zusatz
+            status = Cell(k="status", status="fineStatus.refunded", v=fine.refund_reason or "")
         else:
             status = status_cell("fineStatus.open")
         items.append((fine.participant_name_snapshot, row(fine, status), fine))
@@ -224,7 +248,7 @@ def protocol_fines(ctx: BuildContext, protocol: Protocol, config: dict | None = 
 
     config = config or {}
     own = list(ctx.db.scalars(
-        select(AttendanceFine).where(AttendanceFine.protocol_id == protocol.id, AttendanceFine.status.in_(["pending", "collected", "deleted"])).order_by(AttendanceFine.created_at.asc())
+        select(AttendanceFine).where(AttendanceFine.protocol_id == protocol.id, AttendanceFine.status.in_(["pending", "collected", "deleted", "refunded"])).order_by(AttendanceFine.created_at.asc())
     ))
     collected_here = list(ctx.db.scalars(
         select(AttendanceFine)
@@ -269,6 +293,8 @@ def provide_fines(ctx: BuildContext, spec: BlockSpec, params: FinesParams):
         config = {"fine_list_status": params.status, "fine_list_group_by": "participant" if params.group_by_person else ""}
         table = protocol_fines(ctx, protocol, config, only_participant_id=own_participant_id)
         hidden = protocol_fines(ctx, protocol, config).row_count() - table.row_count() if own_participant_id is not None else 0
+        if table.row_count() and not ctx.full_for(protocol):
+            ctx.note_used("fines_all")  # Bussen je Person (ausser im eigenen abgeschlossenen Protokoll)
         # Bussen anderer Personen fehlen nie stillschweigend: Platzhalter am Block
         return [FinesBlock(**spec_fields(spec), table=table, restricted=ctx.restriction_note("finesHidden", count=hidden) if hidden else None)]
     statement = (
@@ -293,7 +319,11 @@ def provide_fines(ctx: BuildContext, spec: BlockSpec, params: FinesParams):
 
         scope = AccessService().protocol_read_scope(ctx.db, ctx.user)
         if scope is not None:
-            statement = statement.where(scope.readable(AttendanceFine.protocol_id))
+            readable = statement.where(scope.readable(AttendanceFine.protocol_id))
+            if ctx.db.scalar(select(func.count()).select_from(statement.subquery())) != ctx.db.scalar(select(func.count()).select_from(readable.subquery())):
+                # Bussen aus Protokollen, die die Person nicht lesen darf: Export unvollständig (1.14)
+                ctx.note_missing("drafts")
+            statement = readable
     hidden = 0
     if own_participant_id is not None:
         # Ohne reports.personal nur die eigenen Bussen (wie GET /api/fines) - mit Platzhalter
@@ -302,6 +332,10 @@ def provide_fines(ctx: BuildContext, spec: BlockSpec, params: FinesParams):
         ) or 0
         statement = statement.where(AttendanceFine.participant_id == own_participant_id)
     fines = list(ctx.db.scalars(statement.order_by(Protocol.protocol_date.asc(), AttendanceFine.created_at.asc())))
+    if fines:
+        # Bussen je Person aus mehreren Protokollen: fertige PDFs nur mit denselben Rechten (HIGH-1)
+        ctx.note_used("fines_all")
+        ctx.note_used("drafts")
     return [FinesBlock(
         **spec_fields(spec), table=fines_table(ctx, fines, [], group_by_person=params.group_by_person),
         restricted=ctx.restriction_note("finesHidden", count=hidden) if hidden else None,

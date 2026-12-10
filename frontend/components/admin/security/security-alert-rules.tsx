@@ -63,7 +63,7 @@ export function SecurityAlertRules() {
   const reload = rules.reload;
   useVisibleInterval(reload, POLL_MS);
 
-  if (rules.forbidden) return <StatusBanner tone="neutral" message={t("ownerOnly")} />;
+  if (rules.forbidden) return <StatusBanner tone="info" message={t("ownerOnly")} />;
   const all = rules.data ?? [];
   const visible = all.filter((item) => filter === "all" || item.state === filter);
   const selected = all.find((item) => item.rule === rule) ?? visible[0] ?? null;
@@ -241,11 +241,11 @@ function RuleSeries({ rule, unit }: { rule: AlertRuleRow; unit: string }) {
       </div>
       <details className="admin-analytics-table">
         <summary>{t("overview.showTable")}</summary>
-        <DataTable columns={[t("events.columns.time"), t("rules.facts.now")]}>
+        <DataTable density="compact" columns={[{ key: "time", label: t("events.columns.time") }, { key: "now", label: t("rules.facts.now"), numeric: true }]}>
           {points.map((point) => (
             <tr key={point.start}>
-              <td>{formatDateTime(point.start, locale)}</td>
-              <td>{formatValue(point.value, locale)}</td>
+              <td className="num">{formatDateTime(point.start, locale)}</td>
+              <td className="num num-end">{formatValue(point.value, locale)}</td>
             </tr>
           ))}
         </DataTable>

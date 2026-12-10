@@ -5,6 +5,7 @@
   "allLabel": "Alle",
   "alreadyPresentGroup": "Bereits vorhanden",
   "amountLabel": "Betrag",
+  "amountInvalid": "Betrag ungültig: grösser als 0, höchstens 2 Nachkommastellen.",
   "attendance": {
     "absent": "Unentschuldigt",
     "excused": "Entschuldigt",
@@ -425,7 +426,8 @@
     "title": "Historische Ansicht — {name} {year}",
     "unlockEdit": "Bearbeitung freischalten",
     "helpTopic": "Historische Ansicht",
-    "help": "Protokolle vergangener Zyklen zeigen bei Listen und Finanzdaten den damals eingefrorenen Stand, nicht die aktuellen Daten. «Bearbeitung freischalten» erlaubt Korrekturen am historischen Stand, jede Änderung wird protokolliert."
+    "help": "Protokolle vergangener Zyklen zeigen bei Listen und Finanzdaten den damals eingefrorenen Stand, nicht die aktuellen Daten. «Bearbeitung freischalten» erlaubt Korrekturen am historischen Stand, jede Änderung wird protokolliert.",
+    "editReasonHelp": "Pflicht. Gilt für alle Änderungen in dieser Ansicht und wird mit deinem Namen protokolliert."
   },
   "joinsLabel": "Eintritte",
   "leavesLabel": "Austritte",
@@ -778,5 +780,7 @@
   "financeHiddenNoPermission": "Kontodaten sind nur mit dem Recht «Kassenbuch ansehen» sichtbar.",
   "finesHiddenNoPermission": "Bussen sind nur mit dem Recht «Personenbezogene Daten aller» sichtbar.",
   "listHiddenNoPermission": "Für diese Liste gibt es noch keinen festgehaltenen Stand. Die aktuelle Liste ist nur mit dem Recht «Sitzungen bearbeiten» sichtbar.",
-  "linkedListEntryHiddenNoPermission": "Listeneintrag nur mit dem Recht «Sitzungen bearbeiten» sichtbar"
+  "linkedListEntryHiddenNoPermission": "Listeneintrag nur mit dem Recht «Sitzungen bearbeiten» sichtbar",
+  "fineRefundedLater": "Später zurückerstattet",
+  "todoPredecessorHidden": "Nicht alle offenen Pendenzen des letzten Protokolls wurden übernommen."
 }

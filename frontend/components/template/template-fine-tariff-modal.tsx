@@ -12,6 +12,7 @@ import { browserApiFetch } from "@/lib/api/client";
 import { MAX_FINE_TARIFF_AMOUNT, parseTariffAmount, tariffAmountValid } from "@/components/finances/fines-model";
 import { formatMoney } from "@/lib/utils/format";
 import { FinanceAccount, TemplateFineTariff } from "@/types/api";
+import { fineAccounts } from "@/components/finances/fine-accounts";
 
 type Props = {
   open: boolean;
@@ -89,7 +90,8 @@ export function TemplateFineTariffModal({ open, templateId, accounts, onClose, o
       showToast(t("saved"), "success");
       onClose();
     } catch (error) {
-      showToast(error instanceof Error ? error.message : t("saveFailed"), "error");
+      const code = (error as { detail?: { code?: unknown } } | null)?.detail?.code;
+      showToast(code === "foreign_currency_account" ? tFinances("errors.foreign_currency_account") : error instanceof Error ? error.message : t("saveFailed"), "error");
     } finally {
       setSaving(false);
     }
@@ -122,7 +124,7 @@ export function TemplateFineTariffModal({ open, templateId, accounts, onClose, o
             <label className="field-stack">
               <span className="field-label">{tFinances("tariffAccountLabel")}</span>
               <SearchableSelect
-                options={accounts}
+                options={fineAccounts(accounts)}
                 getId={(account) => account.id}
                 getLabel={(account) => `${account.name} (${account.currency_label})`}
                 value={accountId}
@@ -145,7 +147,7 @@ export function TemplateFineTariffModal({ open, templateId, accounts, onClose, o
             </div>
           </>
         ) : null}
-        <StatusBanner tone="neutral" message={t("liveHint")} />
+        <StatusBanner tone="info" message={t("liveHint")} />
         <DocsLink page="vorlagen" anchor="bussentarif">{t("docsLink")}</DocsLink>
         <div className="modal-actions">
           <button type="button" className="button-ghost" onClick={onClose}>{tCommon("cancel")}</button>

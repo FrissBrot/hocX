@@ -4,7 +4,7 @@
     python3 scripts/sync-document-i18n.py           # kopieren
     python3 scripts/sync-document-i18n.py --check   # nur pruefen (Exit 1 bei Abweichung), fuer CI
 
-Quelle sind frontend/messages/<locale>/documentPdf.json - dort pflegen und pruefen die
+Quelle sind frontend/messages/<locale>/documentPdf.json bzw. documentPdf/*.json (Teildateien, zusammengefuehrt) - dort pflegen und pruefen die
 i18n-Skripte (Vollstaendigkeit ueber alle Locales aus i18n/locales.json) sie wie jeden anderen
 Namespace. Das Backend hat einen eigenen Docker-Build-Kontext und liest deshalb eine generierte
 Kopie unter backend/app/documents/i18n/<locale>.json. Die Kopien nie von Hand bearbeiten.
@@ -14,6 +14,9 @@ from __future__ import annotations
 import json
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from i18n_catalog import CatalogError, load_namespace  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 LOCALES_SOURCE = ROOT / "i18n/locales.json"
@@ -26,10 +29,10 @@ def expected() -> dict[Path, str]:
     locales = json.loads(LOCALES_SOURCE.read_text(encoding="utf-8"))["locales"]
     files: dict[Path, str] = {}
     for locale in locales:
-        source = SOURCE_DIR / locale / f"{NAMESPACE}.json"
-        if not source.exists():
-            raise SystemExit(f"{source.relative_to(ROOT)} fehlt")
-        data = json.loads(source.read_text(encoding="utf-8"))
+        try:
+            data = load_namespace(SOURCE_DIR / locale, NAMESPACE)
+        except CatalogError as exc:
+            raise SystemExit(f"documentPdf ({locale}): {exc}")
         files[TARGET_DIR / f"{locale}.json"] = json.dumps(data, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
     return files
 

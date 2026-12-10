@@ -221,8 +221,12 @@ class GalleryUploadJobRead(BaseModel):
 
 
 UploadFailureCode = Literal[
-    "too_large", "unsupported_format", "scan_failed", "infected", "quota_exceeded", "heic_unreadable", "rule_violation"
+    "too_large", "unsupported_format", "scan_failed", "infected", "quota_exceeded", "heic_unreadable", "rule_violation",
+    # Parser-Dienst nicht erreichbar (1.14, C-06): HEIC kann nicht umgewandelt werden, später erneut
+    "processing_unavailable",
 ]
+# Hinweis zu einer gespeicherten Datei: Vorschau folgt (Parser-Dienst war nicht erreichbar, 1.14)
+UploadNotice = Literal["preview_pending"]
 
 
 class UploadFileResult(BaseModel):
@@ -240,6 +244,7 @@ class UploadFileResult(BaseModel):
     # `message` bleibt deutscher Text für ältere Clients und unbekannte Codes.
     code: UploadFailureCode | None = None
     params: dict[str, int | str] = {}
+    notice: UploadNotice | None = None
 
 
 class GalleryUploadJobDetail(GalleryUploadJobRead):

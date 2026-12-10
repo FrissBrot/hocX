@@ -26,6 +26,8 @@ type Props = {
   nameById: Map<string, string>;
   /** Pendenz öffnen (schliesst den Kalender vorher, kein Modal im Modal); ohne Recht nicht gesetzt. */
   onOpenTodo?: (todo: TodoListItem) => void;
+  /** Nur diese Pendenzen sind anklickbar (ohne: alle, sobald onOpenTodo gesetzt ist) */
+  canOpenTodo?: (todo: TodoListItem) => boolean;
 };
 
 type DayEntry =
@@ -52,7 +54,7 @@ function gridDays(first: string): string[] {
   return Array.from({ length: total }, (_, index) => addDaysIso(start, index));
 }
 
-export function TodoCalendarModal({ open, onClose, todos, today, nameById, onOpenTodo }: Props) {
+export function TodoCalendarModal({ open, onClose, todos, today, nameById, onOpenTodo, canOpenTodo }: Props) {
   const t = useTranslations("todos");
   const locale = useLocale();
   const [month, setMonth] = useState(() => monthStart(today));
@@ -132,12 +134,14 @@ export function TodoCalendarModal({ open, onClose, todos, today, nameById, onOpe
     .map((todo) => ({ todo, info: dueInfo(todo, today) }))
     .filter(({ info }) => (info.kind === "session" && !info.date) || info.kind === "submission");
 
-  const openTodo = onOpenTodo
+  const openAny = onOpenTodo
     ? (todo: TodoListItem) => {
         onClose();
         onOpenTodo(todo);
       }
     : undefined;
+  // Eingeschränkter Dialog (Status + eigene Notizen) nur für Pendenzen, die die Person öffnen darf
+  const openFor = (todo: TodoListItem) => (openAny && (!canOpenTodo || canOpenTodo(todo)) ? openAny : undefined);
 
   const header = (
     <div className="todo-calendar-head">
@@ -196,7 +200,7 @@ export function TodoCalendarModal({ open, onClose, todos, today, nameById, onOpe
                           <span className="todo-calendar-entry-label">{entry.label}</span>
                         </span>
                       ) : (
-                        <CalendarTodoEntry key={entry.key} entry={entry} onOpen={openTodo} />
+                        <CalendarTodoEntry key={entry.key} entry={entry} onOpen={openFor(entry.todo)} />
                       )
                     )}
                     {entries.length > MAX_PER_DAY ? (
@@ -216,7 +220,7 @@ export function TodoCalendarModal({ open, onClose, todos, today, nameById, onOpe
             <h3 className="todo-calendar-side-title todo-v2-tone-overdue">{t("v2.groupOverdue")}</h3>
             {overdue.length === 0 ? <p className="muted todo-calendar-side-empty">{t("v2.calendarNoneOverdue")}</p> : null}
             {overdue.map(({ todo, info }) => (
-              <SideCard key={todo.id} todo={todo} sub={t("v2.overdueSinceDays", { count: -(info.days ?? 0) })} tone="overdue" onOpen={openTodo} />
+              <SideCard key={todo.id} todo={todo} sub={t("v2.overdueSinceDays", { count: -(info.days ?? 0) })} tone="overdue" onOpen={openFor(todo)} />
             ))}
           </section>
           <section className="todo-calendar-side-section">
@@ -225,7 +229,7 @@ export function TodoCalendarModal({ open, onClose, todos, today, nameById, onOpe
             {undated.map(({ todo, info }) => {
               const names = todoAssignees(todo, nameById).map((person) => firstName(person.name)).join(", ");
               const kind = info.kind === "session" ? t("v2.dueNextSession") : t("v2.dueWithSubmission");
-              return <SideCard key={todo.id} todo={todo} sub={names ? t("v2.calendarUndatedWithNames", { kind, names }) : kind} tone="normal" onOpen={openTodo} />;
+              return <SideCard key={todo.id} todo={todo} sub={names ? t("v2.calendarUndatedWithNames", { kind, names }) : kind} tone="normal" onOpen={openFor(todo)} />;
             })}
           </section>
           <div className="todo-calendar-side-foot">

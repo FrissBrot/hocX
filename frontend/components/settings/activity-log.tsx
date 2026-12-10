@@ -51,14 +51,14 @@ function entryKey(entry: ActivityEntry): string {
 // Mandanten-Einstellungen → Verlauf: Änderungen, Anmeldungen und Zugriffe der Plattform auf Daten
 // dieses Vereins (Datenschutz-Audit PRIV-013). Keine IP-Adressen, keine E-Mail-Adressen.
 // Bereich oben mit Suche; jede Spalte hat einen eigenen Filter im Kopf (serverseitig, mit Paginierung).
-export function ActivityLog({ initialPage }: { initialPage: ActivityPage }) {
+export function ActivityLog({ initialPage, initialAction = "" }: { initialPage: ActivityPage; initialAction?: string }) {
   const t = useTranslations("tenantSettings.activity");
   const tActions = useTranslations("common.auditActions");
   const locale = useLocale();
   const [page, setPage] = useState(initialPage);
   // Auswahllisten kommen nur mit der ersten Seite (with_options) und bleiben beim Blättern stehen
   const [options, setOptions] = useState({ categories: initialPage.categories, actions: initialPage.actions ?? [], actors: initialPage.actors ?? [] });
-  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
+  const [filters, setFilters] = useState<Filters>({ ...NO_FILTERS, action: initialAction });
   const [offset, setOffset] = useState(0);
   const [loading, setLoading] = useState(false);
   // Neu per Live-Aktualisierung hinzugekommene Zeilen (kurz hervorgehoben)
@@ -279,7 +279,7 @@ export function ActivityLog({ initialPage }: { initialPage: ActivityPage }) {
       <DataTable columns={columns} emptyMessage={loading ? t("loading") : anyActive ? t("emptyFiltered") : t("empty")}>
         {page.items.map((entry, index) => (
           <tr key={`${entry.created_at}-${index}`} className={fresh.has(entryKey(entry)) ? "activity-row-fresh" : undefined}>
-            <td className="muted">{formatDateTime(entry.created_at, locale)}</td>
+            <td className="muted num">{formatDateTime(entry.created_at, locale)}</td>
             <td>{describeAuditAction(entry.action, tActions)}</td>
             <td>{actorLabel(entry)}</td>
             <td>

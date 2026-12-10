@@ -134,23 +134,28 @@ def update_backup_settings(payload: BackupSettingsUpdate, admin: CurrentAdmin = 
 
 @router.post("/backups/probe", dependencies=[Depends(require_step_up("backup-settings"))], response_model=BackupProbeRead,
              status_code=status.HTTP_202_ACCEPTED)
-def request_backup_probe(admin: CurrentAdmin = Depends(require_admin_write), db: Session = Depends(get_db)) -> BackupProbeRead:
-    """«Verbindung jetzt prüfen» (1.7): der backup-worker prüft Lesen, Schreiben und Sperren auf der
-    Storage Box beim nächsten Durchlauf (vor wartenden Aufträgen). Owner, Passkey wie bei den
-    Einstellungen, Audit. Das Ergebnis steht danach in ``GET /backups/settings`` (``probe``)."""
+def request_backup_probe(target_id: int = Query(1, ge=1, le=9), admin: CurrentAdmin = Depends(require_admin_write),
+                         db: Session = Depends(get_db)) -> BackupProbeRead:
+    """«Verbindung jetzt prüfen» (1.7, je Ziel seit 1.14): der backup-worker prüft Lesen, Schreiben und
+    Sperren auf dem Ziel beim nächsten Durchlauf (vor wartenden Aufträgen). Owner, Passkey wie bei den
+    Einstellungen, Audit. Das Ergebnis steht danach in ``GET /backups/status`` (``targets[].probe``),
+    für Ziel 1 auch in ``GET /backups/settings`` (``probe``)."""
     _limit(admin, "probe", 5)
     try:
-        result, created = svc.request_probe(db, actor_email=admin.email)
+        result, created = svc.request_probe(db, actor_email=admin.email, target_id=target_id)
     except svc.BackupAdminError as exc:
         raise _error(exc) from None
     if created:
-        _audit(db, admin, "backup.probe.request")
+        _audit(db, admin, "backup.probe.request", target_id=target_id)
     return result
 
 
 @router.get("/backups/sets", response_model=list[BackupSetRead])
-def backup_sets(include_pruned: bool = False, limit: int = Query(200, ge=1, le=1000), db: Session = Depends(get_db)) -> list[BackupSetRead]:
+def backup_sets(include_pruned: bool = False, limit: int = Query(200, ge=1, le=1000), target_id: int | None = Query(None, ge=1, le=9),
+                db: Session = Depends(get_db)) -> list[BackupSetRead]:
     query = select(BackupSet)
+    if target_id is not None:
+        query = query.where(BackupSet.target_id == target_id)
     if not include_pruned:
         query = query.where(BackupSet.state.in_(("completed", "partial")))
     return svc.set_reads(db, list(db.scalars(query.order_by(BackupSet.snapshot_at.desc()).limit(limit))))
@@ -207,13 +212,14 @@ def backup_jobs(
     kind: str | None = Query(None), state: str | None = Query(None), trigger: str | None = Query(None),
     since: datetime | None = Query(None, description="nur Aufträge ab diesem Zeitpunkt (7-Tage-Leiste)"),
     offset: int = Query(0, ge=0, le=MAX_QUERY_OFFSET), limit: int = Query(25, ge=1, le=200),
+    target_id: int | None = Query(None, ge=1, le=9),
     admin: CurrentAdmin = Depends(get_current_admin), db: Session = Depends(get_db),
 ) -> BackupJobPage:
     if (kind and kind not in _KINDS) or (state and state not in _STATES) or (trigger and trigger not in _TRIGGERS):
         raise HTTPException(status_code=422, detail="Ungültiger Filter")
     if since is not None and since.tzinfo is None:
         raise HTTPException(status_code=422, detail="Zeitpunkt mit Zeitzone angeben")
-    page = svc.list_jobs(db, kind=kind, state=state, trigger=trigger, offset=offset, limit=limit, since=since)
+    page = svc.list_jobs(db, kind=kind, state=state, trigger=trigger, offset=offset, limit=limit, since=since, target_id=target_id)
     return svc.redact_page(page) if _support(admin) else page
 
 
@@ -227,11 +233,12 @@ def create_backup(payload: BackupCreate, admin: CurrentAdmin = Depends(require_a
             options = {"protected": True, "protected_reason": payload.reason or "Manuell geschützt",
                        "protected_until": svc.protection_deadline_from_date(payload.protected_until).isoformat()}
         job, created = svc.create_job(db, kind="backup", trigger="manual", actor_email=admin.email, idempotency_key=payload.idempotency_key,
-                                      options=options)
+                                      options=options, target_id=payload.target_id)
     except svc.BackupAdminError as exc:
         raise _error(exc) from None
     if created:
-        _audit(db, admin, "backup.create", job_id=job.id, protected=payload.protected, protected_until=options.get("protected_until"))
+        _audit(db, admin, "backup.create", job_id=job.id, target_id=payload.target_id, protected=payload.protected,
+               protected_until=options.get("protected_until"))
     return svc.job_read(db, job)
 
 
@@ -240,11 +247,11 @@ def create_restore_test(payload: VerifyCreate, admin: CurrentAdmin = Depends(req
     _limit(admin, "restore-test", 5)
     try:
         job, created = svc.create_job(db, kind="restore_test", trigger="manual", actor_email=admin.email, idempotency_key=payload.idempotency_key,
-                                      options={"objects": "all" if payload.deep else "sample"})
+                                      options={"objects": "all" if payload.deep else "sample"}, target_id=payload.target_id)
     except svc.BackupAdminError as exc:
         raise _error(exc) from None
     if created:
-        _audit(db, admin, "backup.restore_test.create", job_id=job.id, deep=payload.deep)
+        _audit(db, admin, "backup.restore_test.create", job_id=job.id, target_id=payload.target_id, deep=payload.deep)
     return svc.job_read(db, job)
 
 
@@ -264,8 +271,9 @@ def verify_backup(job_id: uuid.UUID, payload: VerifyCreate, admin: CurrentAdmin 
     if job is None or job.backup_set_id is None:
         raise HTTPException(status_code=404, detail="Kein Sicherungspunkt zu diesem Auftrag")
     try:
+        # Geprüft wird im Repository des Ziels, in dem der Punkt liegt
         verify, created = svc.create_job(db, kind="verify", trigger="manual", actor_email=admin.email, idempotency_key=payload.idempotency_key,
-                                         options={"backup_set_id": str(job.backup_set_id), "deep": payload.deep})
+                                         options={"backup_set_id": str(job.backup_set_id), "deep": payload.deep}, target_id=job.target_id)
     except svc.BackupAdminError as exc:
         raise _error(exc) from None
     if created:
@@ -328,11 +336,12 @@ def create_restore(
         proof.verify(db, admin.admin_id)
         job, created = svc.create_restore(db, request=payload, actor_email=admin.email, plan=plan)
     except svc.BackupAdminError as exc:
-        _audit(db, admin, "backup.restore.rejected", reason=exc.code, kind=payload.kind, backup_set_id=payload.backup_set_id)
+        _audit(db, admin, "backup.restore.rejected", reason=exc.code, kind=payload.kind, backup_set_id=payload.backup_set_id,
+               target_id=payload.target_id)
         raise _error(exc) from None
     if created:
         _audit(db, admin, "backup.restore.create", restore_job_id=job.id, kind=job.kind, backup_set_id=job.backup_set_id,
-               archive=job.archive_name, options=svc._sanitize_options(job.options))
+               target_id=job.target_id, archive=job.archive_name, options=svc._sanitize_options(job.options))
         _restore_alert(db, admin, job, backup_set_id=payload.backup_set_id, source_tenant_id=payload.source_tenant_id,
                        new_name=payload.new_name)
     return svc.restore_read(db, job)

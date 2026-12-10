@@ -506,7 +506,7 @@ export function PhotoViewer({
             <div className="photo-viewer-title-row">
               <span className="photo-viewer-title" title={item.original_name}>{item.original_name}</span>
               {item.live_video_url ? <span className="photo-viewer-badge-live">{t("liveBadge")}</span> : null}
-              {video && formatDuration(item.duration_ms) ? <span className="photo-viewer-badge-live photo-viewer-badge-duration">{formatDuration(item.duration_ms)}</span> : null}
+              {video && formatDuration(item.duration_ms) ? <span className="photo-viewer-badge-live photo-viewer-badge-duration num">{formatDuration(item.duration_ms)}</span> : null}
               {item.is_best && !video ? <span className="photo-viewer-badge-best"><PhotoActionIcon name="star" />{t("bestBadge")}</span> : null}
             </div>
             <div className="photo-viewer-subtitle">
@@ -680,7 +680,7 @@ export function PhotoViewer({
                 onMouseLeave={item.live_video_url ? () => setLiveHover(false) : undefined}
               >
                 <span className="photo-viewer-stage-top">
-                  <span className="photo-viewer-position">{t("position", { index: index + 1, total: items.length })}</span>
+                  <span className="photo-viewer-position num">{t("position", { index: index + 1, total: items.length })}</span>
                 </span>
                 {groups.length > 0 && canManage ? (
                   <button type="button" className="photo-viewer-stage-hint" onClick={() => openCompare(groups[0].key)}>

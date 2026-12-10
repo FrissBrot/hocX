@@ -193,3 +193,90 @@ def test_stale_running_job_no_longer_blocks_the_tenant(db):
     db.refresh(fresh)
     assert stale.status == "failed"
     assert fresh.status == "running"
+
+
+def _photo_failure_entries(db, job_id):
+    from app.models import SystemErrorLog
+
+    return (
+        db.query(SystemErrorLog)
+        .filter(SystemErrorLog.error_type == "PhotoAnalysisJobFailed", SystemErrorLog.error_message.contains(str(job_id)))
+        .all()
+    )
+
+
+def test_failed_analysis_job_reaches_error_log_once_without_worker_error_text(db):
+    """BG-01: der Foto-Worker darf nicht ins Fehlerprotokoll schreiben - das Backend überträgt
+    fehlgeschlagene Aufträge (nur Auftrags-ID und Fehlerart, nie den Fehlertext mit Pfaden)."""
+    from datetime import UTC, datetime, timedelta
+
+    tenant = make_tenant(db)
+    job = PhotoAnalysisJob(
+        tenant_id=tenant.id,
+        status="failed",
+        stored_file_ids=[],
+        finished_at=datetime.now(UTC) - timedelta(minutes=5),
+        error="UnidentifiedImageError: cannot identify image file 'ferienlager-geheim.jpg'",
+    )
+    db.add(job)
+    db.commit()
+
+    assert service.report_failed_analysis_jobs(db) >= 1
+    entries = _photo_failure_entries(db, job.id)
+    assert len(entries) == 1
+    entry = entries[0]
+    assert entry.source == "backend"
+    assert entry.tenant_id == tenant.id
+    assert "UnidentifiedImageError" in entry.error_message
+    assert "ferienlager" not in entry.error_message
+    assert "ferienlager" not in (entry.traceback or "")
+
+    # Nächster Tick: keine Doppelmeldung
+    service.report_failed_analysis_jobs(db)
+    assert len(_photo_failure_entries(db, job.id)) == 1
+
+
+def test_old_failed_and_unfinished_jobs_are_not_reported(db):
+    from datetime import UTC, datetime, timedelta
+
+    from app.services.file_service import PHOTO_ANALYSIS_FAILURE_LOOKBACK
+
+    tenant = make_tenant(db)
+    old = PhotoAnalysisJob(tenant_id=tenant.id, status="failed", stored_file_ids=[], finished_at=datetime.now(UTC) - PHOTO_ANALYSIS_FAILURE_LOOKBACK - timedelta(hours=1), error="ValueError: x")
+    done = PhotoAnalysisJob(tenant_id=tenant.id, status="done", stored_file_ids=[], finished_at=datetime.now(UTC))
+    db.add_all([old, done])
+    db.commit()
+
+    service.report_failed_analysis_jobs(db)
+
+    assert _photo_failure_entries(db, old.id) == []
+    assert _photo_failure_entries(db, done.id) == []
+
+
+def test_stale_job_is_reported_by_the_quality_tick_outside_the_window(db):
+    from datetime import UTC, datetime, timedelta
+
+    from app.services.file_service import PHOTO_ANALYSIS_STALE_RUNNING
+
+    tenant = make_tenant(db)
+    stale = PhotoAnalysisJob(tenant_id=tenant.id, status="running", stored_file_ids=[], started_at=datetime.now(UTC) - PHOTO_ANALYSIS_STALE_RUNNING - timedelta(minutes=1))
+    db.add(stale)
+    db.commit()
+
+    service.create_pending_analysis_jobs(db)  # setzt den hängenden Auftrag auf «failed»
+    assert _photo_failure_entries(db, stale.id) == []
+    service.photo_quality_tick(db)  # durchgehender Job meldet ihn (kein Zeitfenster)
+
+    entries = _photo_failure_entries(db, stale.id)
+    assert len(entries) == 1
+    assert "Fehlerart: stale" in entries[0].error_message
+
+
+def test_photo_analysis_error_kind_only_takes_the_leading_class_name():
+    from app.services.file_service import photo_analysis_error_kind
+
+    assert photo_analysis_error_kind("OSError: /pfad/datei.jpg kaputt") == "OSError"
+    assert photo_analysis_error_kind("cannot identify 'a: b.jpg'") == "unbekannt"
+    assert photo_analysis_error_kind(None) == "unbekannt"
+    assert photo_analysis_error_kind("bild.jpg: kaputt") == "unbekannt"
+    assert photo_analysis_error_kind("stale: worker hat den Auftrag nicht abgeschlossen") == "stale"

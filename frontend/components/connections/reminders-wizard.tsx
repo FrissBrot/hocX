@@ -470,7 +470,7 @@ export function RemindersWizard({
               ) : null}
             </ul>
           </div>
-          <WizardCallout tone="neutral" icon="info">
+          <WizardCallout tone="info" icon="info">
             {connection.include_todos && connection.write_state === "on" ? tWizard("doneWrite") : tWizard("doneReadOnly")}
           </WizardCallout>
           <p className="field-help reminders-done-find">{tWizard("doneFind")}</p>

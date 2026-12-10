@@ -1,0 +1,323 @@
+{
+  "everyday": {
+    "eyebrow": "Au quotidien",
+    "title": "Aussi entre les séances.",
+    "availableFrom": "Inclus dès {plan}",
+    "addon": "Disponible en option",
+    "calendar": {
+      "label": "Rendez-vous & tâches",
+      "title": "Rendez-vous et tâches directement dans le calendrier du téléphone.",
+      "text": "Vos rendez-vous et tâches apparaissent dans votre calendrier, sur iPhone, Android ou dans Outlook.",
+      "point1": "Configuré en quelques étapes, avec instructions",
+      "point2": "Si un rendez-vous change, il change aussi sur le téléphone",
+      "point3": "Cocher les tâches directement sur le téléphone, si vous le souhaitez",
+      "mock": {
+        "time": "9:41",
+        "weekday": "Vendredi",
+        "date": "18 décembre",
+        "event1": "Planification annuelle",
+        "event1Meta": "09:00 – 12:00 · hocX – Rendez-vous",
+        "event2": "Séance d’équipe",
+        "event2Meta": "Ve 15.01. · 19:30 · hocX – Rendez-vous",
+        "event3": "Anniversaire de Mia",
+        "event3Meta": "Toute la journée · Privé",
+        "reminders": "Rappels · hocX – Tâches",
+        "todo1": "Obtenir des offres de fournisseurs",
+        "todo1Due": "Échéance 31.01.",
+        "todo2": "Envoyer l’invitation",
+        "todo2Due": "Échéance aujourd’hui",
+        "todo3": "Relire le procès-verbal",
+        "todo3Due": "Terminé",
+        "setupTitle": "Configurer l’iPhone",
+        "setup1": "Charger le profil",
+        "setup2": "Ouvrir dans Réglages",
+        "setup3": "Installer",
+        "setup4": "Terminé",
+        "connected": "Connecté · rendez-vous et tâches"
+      }
+    },
+    "cash": {
+      "label": "Caisse",
+      "title": "Le solde qui figure déjà dans le procès-verbal.",
+      "text": "Comptes et écritures au même endroit, pour avoir une vue d’ensemble en séance. Cela ne remplace pas votre comptabilité.",
+      "point1": "Saisir recettes et dépenses par compte",
+      "point2": "Plusieurs comptes, par exemple pour les projets et les frais",
+      "point3": "Solde et variation depuis la dernière séance dans le procès-verbal",
+      "mock": {
+        "balance": "Solde",
+        "balanceValue": "48 250",
+        "balanceSub": "CHF · Compte de projet",
+        "delta": "Depuis la dernière séance",
+        "deltaValue": "+ 11 140",
+        "deltaSub": "CHF · 3 écritures",
+        "fines": "Comptes",
+        "finesValue": "3",
+        "finesSub": "Projets, exploitation, frais",
+        "ledger": "Écritures · Compte de projet",
+        "add": "+ Saisir une écriture",
+        "row1Date": "02.08.",
+        "row1Text": "Paiements clients juillet",
+        "row1Amount": "+ 12 400.00",
+        "row2Date": "05.08.",
+        "row2Text": "Licence outil de projet",
+        "row2Amount": "− 480.00",
+        "row3Date": "09.08.",
+        "row3Text": "Location de salle",
+        "row3Amount": "− 780.00",
+        "row4Date": "14.08.",
+        "row4Text": "Recettes liées au projet",
+        "row4Amount": "+ 300.00"
+      }
+    },
+    "claude": {
+      "label": "Claude",
+      "title": "Interrogez vos procès-verbaux au lieu de les parcourir.",
+      "text": "Posez vos questions à Claude avec vos propres mots. Claude ne voit que ce que vous autorisez.",
+      "point1": "Lecture seule : Claude ne peut rien modifier ni supprimer",
+      "point2": "Les noms sont masqués par défaut",
+      "point3": "Votre organisation l’active, vous pouvez y mettre fin à tout moment",
+      "mock": {
+        "question": "Qu’a décidé la direction au sujet du portail client, et qu’est-ce qui est encore ouvert ?",
+        "answer": "En août, la direction a approuvé un budget de <strong>CHF 15 000</strong> pour le portail client. La tâche <strong>« Obtenir des offres de fournisseurs »</strong> est encore ouverte.",
+        "connection": "Connexion « Direction – Projets »",
+        "connectionMeta": "Lecture seule · procès-verbaux et tâches · noms masqués",
+        "revocable": "Révocable à tout moment"
+      }
+    }
+  },
+  "more": {
+    "title": "Et bien plus, dans chaque abonnement.",
+    "items": {
+      "events": {
+        "title": "Rendez-vous",
+        "text": "Avec les jours fériés de votre canton, et les vacances scolaires si vous le souhaitez"
+      },
+      "attendance": {
+        "title": "Présences",
+        "text": "Saisies par séance, avec un aperçu annuel"
+      },
+      "lists": {
+        "title": "Listes",
+        "text": "Personnes, responsabilités, inventaire"
+      },
+      "search": {
+        "title": "Recherche",
+        "text": "Trouve tout, même avec d’autres mots"
+      },
+      "roles": {
+        "title": "Rôles",
+        "text": "Chaque personne voit ce dont elle a besoin"
+      },
+      "mobile": {
+        "title": "Sur le téléphone",
+        "text": "Comme app sur l’écran d’accueil"
+      },
+      "languages": {
+        "title": "Langues"
+      },
+      "export": {
+        "title": "Emporter ses données",
+        "text": "Tout exporter à tout moment"
+      }
+    }
+  },
+  "audiences": {
+    "eyebrow": "Pour qui",
+    "title": "Pour les organisations qui décident et agissent ensemble.",
+    "items": {
+      "boards": {
+        "title": "Directions & comités",
+        "text": "Préparer les séances, documenter les décisions et suivre leur mise en œuvre."
+      },
+      "youth": {
+        "title": "Organisations d’utilité publique et à but non lucratif",
+        "text": "Des outils professionnels à des conditions de soutien particulières."
+      },
+      "companies": {
+        "title": "Entreprises & PME",
+        "text": "Des procès-verbaux uniformes, des responsabilités claires et des décisions traçables."
+      },
+      "committees": {
+        "title": "Associations faîtières & fondations",
+        "text": "Collaborer entre les organes et documenter de manière traçable."
+      }
+    },
+    "youthLink": "Vers hocX Nonprofit"
+  },
+  "security": {
+    "eyebrow": "Sécurité et protection des données",
+    "title": "Vos données vous appartiennent.",
+    "text": "Les procès-verbaux, les décisions d’entreprise et les documents internes contiennent des informations confidentielles. hocX est conçu pour que l’accès à ces données reste maîtrisable.",
+    "privacy": "Déclaration de protection des données",
+    "subprocessors": "Prestataires mandatés",
+    "items": {
+      "backup": {
+        "title": "Sauvegardes chiffrées",
+        "text": "Sauvegardé régulièrement, dans un deuxième centre de données."
+      },
+      "login": {
+        "title": "Connexion sécurisée",
+        "text": "Avec empreinte digitale, reconnaissance faciale ou app de codes."
+      },
+      "viruses": {
+        "title": "Contrôle antivirus",
+        "text": "Chaque fichier téléversé est contrôlé."
+      },
+      "noAds": {
+        "title": "Pas de publicité, pas d’entraînement d’IA par hocX",
+        "text": "hocX utilise vos données uniquement pour l’exploitation. Une connexion Claude n’existe que si votre organisation l’active."
+      },
+      "provider": {
+        "title": "Prestataire suisse",
+        "text": "Les serveurs et les sauvegardes se trouvent dans l’UE."
+      },
+      "roles": {
+        "title": "Rôles et droits d’accès",
+        "text": "Chaque personne ne voit et ne modifie que ce que son rôle permet."
+      }
+    },
+    "more": "En savoir plus sur la sécurité"
+  },
+  "comparison": {
+    "eyebrow": "Comparaison",
+    "title": "Toutes les fonctions en comparaison",
+    "lead": "Ce que contient chaque abonnement – toujours à jour selon notre catalogue de prix.",
+    "caption": "Fonctions et abonnements en comparaison",
+    "featureColumn": "Fonction",
+    "groupBasics": "Prix et étendue",
+    "rowPriceMonthly": "Prix par mois",
+    "rowPriceYearly": "Prix par année",
+    "rowUsers": "Utilisateurs",
+    "rowStorage": "Stockage",
+    "usersUpTo": "{count, plural, one {# utilisateur} other {Jusqu'à #}}",
+    "storageGb": "{gb} Go",
+    "unlimited": "Illimité",
+    "onRequest": "Sur demande",
+    "included": "Inclus",
+    "notIncluded": "Non inclus",
+    "addon": "En option",
+    "addonPrice": "{price} / mois",
+    "module": {
+      "meetings": "Séances et procès-verbaux",
+      "people": "Personnes et rôles",
+      "documents": "Documents",
+      "finance": "Finances",
+      "media": "Photos et fichiers",
+      "submissions": "Remises",
+      "administration": "Administration",
+      "other": "Autres fonctions"
+    },
+    "free": "Gratuit"
+  },
+  "faq": {
+    "eyebrow": "Questions",
+    "title": "Questions fréquentes.",
+    "lead": "Il manque quelque chose ? Écrivez-nous, nous répondons personnellement.",
+    "items": {
+      "word": {
+        "q": "Pouvons-nous reprendre nos procès-verbaux Word ?",
+        "a": "Oui. Un assistant reprend des dossiers entiers, aussi depuis OneDrive ou Google Drive. Vous vérifiez et confirmez."
+      },
+      "data": {
+        "q": "Où sont stockées nos données ?",
+        "a": "Serveurs et sauvegardes se trouvent dans l’UE. {hosting} ; les sauvegardes chiffrées sont conservées dans un second centre de données dans l’UE. hocX est un fournisseur suisse et respecte la loi suisse sur la protection des données et, si nécessaire, le RGPD. Les autres services que nous utilisons figurent publiquement dans la liste des prestataires mandatés."
+      },
+      "accounts": {
+        "q": "Tout le monde a-t-il besoin d’un compte ?",
+        "a": "Non. Qui ne fait que remettre des documents utilise un lien. Les personnes sans login apparaissent tout de même dans les présences et les tâches."
+      },
+      "members": {
+        "q": "Toutes les personnes comptent-elles dans la limite d’utilisateurs ?",
+        "a": "Non. Seules les personnes disposant d’un login et les invitations en attente comptent dans la limite d’utilisateurs de l’abonnement. Vous saisissez sans limite les personnes sans login ; elles apparaissent tout de même dans les présences et les tâches. Les personnes sorties ne comptent plus."
+      },
+      "claude": {
+        "q": "Puis-je utiliser hocX avec Claude ? Que voit Claude ?",
+        "a": "Oui, si votre organisation active l’accès Claude. Vous reliez des procès-verbaux clôturés, des tâches, des événements, des photos, des fichiers et des dépôts choisis à votre propre Claude, en lecture seule et au plus avec les droits que vous avez dans hocX. Des fichiers, Claude ne lit que le texte, et il ne voit jamais les listes de personnes des événements. Claude ne voit jamais les brouillons, les finances ni les amendes, et les noms sont masqués par défaut. Ce que Claude lit est transmis à votre compte Claude chez Anthropic (États-Unis). L’organisation décide de l’activation, voit toutes les connexions et peut les révoquer à tout moment, tout comme vous."
+      },
+      "mobile": {
+        "q": "hocX fonctionne-t-il sur le téléphone ?",
+        "a": "Oui. Vous pouvez placer hocX comme app sur l’écran d’accueil et rédiger aussi sur le téléphone."
+      },
+      "trial": {
+        "q": "Comment se déroule l’essai, et que se passe-t-il après {days} jours ?",
+        "a": "Sans abonnement, l’essai se termine simplement, sans frais. Vous pouvez exporter vos données à tout moment."
+      },
+      "termination": {
+        "q": "Comment résilier, et qu’advient-il de nos données ?"
+      },
+      "prices": {
+        "q": "Les prix peuvent-ils changer, et quand une facture est-elle due ?"
+      },
+      "notTechnical": {
+        "q": "La mise en place demande-t-elle beaucoup d’efforts ?",
+        "a": "hocX fonctionne dans le navigateur et sur le téléphone, rien à installer. Des modèles définissent la structure du procès-verbal ; vous reprenez les procès-verbaux existants avec l’assistant d’importation."
+      },
+      "m365": {
+        "q": "Pouvons-nous utiliser hocX en parallèle de Microsoft 365 ?",
+        "a": "Oui. hocX ne remplace pas Microsoft 365, il le complète pour les séances, les décisions et les tâches. Vous reprenez des fichiers depuis OneDrive et SharePoint, et les rendez-vous et tâches apparaissent dans Outlook via un abonnement de calendrier."
+      },
+      "rights": {
+        "q": "Qui peut voir quels documents et quelles décisions ?",
+        "a": "Ce sont les rôles qui le déterminent. Chaque personne ne voit et ne modifie que ce que ses rôles permettent. Des rôles standard sont prêts dans chaque abonnement ; les rôles personnalisés sont inclus selon l’abonnement."
+      },
+      "avv": {
+        "q": "Existe-t-il un contrat de sous-traitance ?",
+        "a": "Oui. Votre organisation est responsable de ses données, hocX les traite en tant que sous-traitant. Votre organisation accepte le contrat de sous-traitance dans hocX sous Paramètres › Protection des données, dès qu’il est publié."
+      }
+    },
+    "termsLink": "Plus de détails dans les conditions d’utilisation",
+    "trialSetup": "Nous mettons en place votre accès d’essai personnellement."
+  },
+  "cta": {
+    "titleLead": "La prochaine séance arrive.",
+    "titleEmphasis": "Cette fois, le procès-verbal aussi.",
+    "text": "{days} jours d’essai gratuit, sans carte de crédit. Vous pouvez exporter vos données à tout moment.",
+    "start": "Commencer",
+    "demo": "Demander une démo"
+  },
+  "footer": {
+    "tagline": "Séances, décisions et collaboration pour les organisations.",
+    "navLabel": "Pied de page",
+    "product": "Produit",
+    "features": "Fonctions",
+    "pricing": "Tarifs",
+    "news": "Nouveautés",
+    "roadmap": "Feuille de route",
+    "docs": "Documentation",
+    "trust": "Confiance",
+    "privacy": "Déclaration de protection des données",
+    "terms": "Conditions d’utilisation",
+    "subprocessors": "Prestataires mandatés",
+    "contactTitle": "Contact",
+    "contact": "Contact",
+    "login": "Se connecter",
+    "copyright": "© {year} hocX",
+    "status": "Page d’état",
+    "verify": "Vérifier l’authenticité",
+    "nonprofit": "hocX Nonprofit",
+    "security": "Sécurité",
+    "origin": "De Suisse"
+  },
+  "changes": {
+    "metaTitle": "Nouveautés – hocX",
+    "metaDescription": "Les nouvelles fonctions de hocX, version par version.",
+    "eyebrow": "Nouveautés",
+    "title": "Nouvelles fonctions dans hocX",
+    "lead": "Chaque version de fonctionnalités avec un bref résumé. Les corrections paraissent en continu et ne sont pas détaillées ici.",
+    "version": "hocX {version}",
+    "empty": "Pas encore de nouveautés.",
+    "back": "Retour à la page d’accueil"
+  },
+  "nonprofitTeaser": {
+    "eyebrow": "hocX Nonprofit",
+    "title": "Pour les organisations sans but lucratif",
+    "text": "Des abonnements sans marge – pour les organisations qui contribuent à la collectivité principalement grâce à des bénévoles. Nous examinons chaque demande personnellement.",
+    "cta": "Voir les abonnements Nonprofit"
+  },
+  "engagementTeaser": {
+    "eyebrow": "hocX Nonprofit",
+    "title": "Qui s’engage pour la collectivité mérite de bons outils.",
+    "text": "Nous proposons hocX sans marge bénéficiaire aux organisations à but non lucratif utiles à la collectivité – du chœur à l’organisation de jeunesse jusqu’au projet social.",
+    "link": "En savoir plus sur hocX Nonprofit"
+  }
+}

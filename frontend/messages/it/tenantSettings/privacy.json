@@ -1,0 +1,404 @@
+{
+  "privacy": {
+    "statisticsTitle": "Statistiche",
+    "statisticsPerPersonPublic": "Multe e presenze per persona visibili a tutti",
+    "saved": "Salvato",
+    "saveFailed": "Salvataggio non riuscito",
+    "export": {
+      "includeFiles": "Includi foto, consegne e documenti",
+      "password": "Password per il file ZIP",
+      "passwordHelp": "Almeno {min} caratteri. Salvata cifrata solo fino alla creazione – senza password il file non si può aprire.",
+      "repeat": "Ripeti la password",
+      "mismatch": "Le password non coincidono.",
+      "hint": "Cifrato AES-256. Aprire ad es. con 7-Zip (Windows), Keka (macOS) o WinRAR.",
+      "start": "Crea export",
+      "queued": "L’export è in creazione. Puoi lasciare la pagina.",
+      "failed": "Impossibile avviare l’export.",
+      "download": "Scarica",
+      "missingFiles": "{count, plural, one {# file mancava} other {# file mancavano}}",
+      "status": {
+        "queued": "In coda",
+        "running": "In creazione",
+        "done": "Pronto",
+        "failed": "Non riuscito",
+        "expired": "Scaduto"
+      },
+      "includeFilesHint": "Rende il file notevolmente più grande.",
+      "stepUpHint": "Richiede un accesso con conferma a due fattori.",
+      "running": "Export in corso …",
+      "contentsTitle": "Contenuto",
+      "newTitle": "Crea un nuovo export",
+      "historyTitle": "Export precedenti",
+      "empty": "Nessun export creato finora.",
+      "facts": {
+        "tables": "Tabelle Excel",
+        "tablesValue": "Membri, appuntamenti, presenze, multe, finanze, compiti, liste",
+        "pdf": "PDF",
+        "pdfValue": "Verbali conclusi",
+        "files": "File originali",
+        "filesValue": "Foto, consegne e documenti",
+        "filesNone": "non inclusi",
+        "protection": "Protezione"
+      },
+      "contentDone": "{size} · disponibile fino al {date}",
+      "contentExpiredSize": "{size} · non più disponibile",
+      "contentExpired": "Non più disponibile",
+      "contentFailed": "Crealo di nuovo",
+      "contentRunning": "Può richiedere alcuni minuti",
+      "withFiles": "con file originali",
+      "withoutFiles": "senza file originali",
+      "columns": {
+        "created": "Creato",
+        "status": "Stato",
+        "content": "Contenuto",
+        "action": "Azione"
+      },
+      "confirmTitle": "Creare l’export?",
+      "confirmText": "hocX crea l’export in background. Riceverai una notifica non appena sarà pronto.",
+      "confirmContent": "Contenuto",
+      "confirmContentFiles": "Tabelle, PDF dei verbali e file originali",
+      "confirmContentTables": "Tabelle e PDF dei verbali",
+      "confirmAvailable": "Disponibile",
+      "confirmAvailableValue": "7 giorni dopo il completamento",
+      "confirmSecurity": "Conferma",
+      "cancel": "Annulla",
+      "confirmButton": "Continua"
+    },
+    "noticeTitle": "Informativa sulla privacy",
+    "noticeUrl": "Link alla vostra informativa sulla privacy",
+    "noticeUrlInvalid": "Inserisci un indirizzo completo che inizi con https://, senza spazi.",
+    "noticeSave": "Salva link",
+    "fileVisibility": {
+      "title": "Visibilità dei file",
+      "intro": "Oltre ai diritti dei ruoli, i file possono essere condivisi con tutti i partecipanti con accesso – solo in visione, mai in modifica. Le persone senza accesso non vedono mai nulla.",
+      "module": {
+        "abgabe": "Consegne",
+        "protokoll": "Verbali",
+        "album": "Galleria foto"
+      },
+      "moduleHint": {
+        "abgabe": "File consegnati. Ogni consegna può sostituire l’impostazione predefinita.",
+        "protokoll": "I file nei verbali seguono sempre il verbale (bozze, assegnazione dei partecipanti).",
+        "album": "Foto della galleria."
+      },
+      "audienceLabel": "Visibile inoltre per",
+      "filterLabel": "Tipi di file",
+      "audience": {
+        "role_only": "Nessuno (solo diritti dei ruoli)",
+        "all_participants": "Tutti i partecipanti con accesso",
+        "own_submissions": "Solo la propria consegna"
+      },
+      "filter": {
+        "images": "Solo foto e video",
+        "all": "Tutti i tipi di file"
+      },
+      "fixedHint": "I file nei verbali seguono sempre il verbale (bozze, assegnazione dei partecipanti) – non regolabile qui."
+    },
+    "pageIntro": "Chi vede quali dati personali, per quanto tempo conservate i dati e il contratto con il gestore. Vale per tutti i membri della vostra organizzazione.",
+    "overview": {
+      "label": "Ambiti",
+      "contract": {
+        "none": "Nessun contratto pubblicato",
+        "noneSub": "Compare non appena il gestore lo pubblica",
+        "accepted": "Contratto accettato",
+        "acceptedSub": "Versione {version} · {date}",
+        "versionSub": "Versione {version}",
+        "newVersion": "Versione {version} in sospeso",
+        "never": "Non ancora accettato",
+        "pendingSub": "Tutte le funzioni restano disponibili"
+      },
+      "visibility": {
+        "statsAll": "Statistiche visibili a tutti",
+        "statsOwn": "Statistiche: solo i propri valori",
+        "sub": "Foto: {album} · Consegne: {abgabe}",
+        "audience": {
+          "role_only": "solo diritti dei ruoli",
+          "all_participants": "tutti con accesso",
+          "own_submissions": "solo i propri"
+        }
+      },
+      "retention": {
+        "active": "{count} di {total} termini attivi",
+        "none": "Nessun termine attivo",
+        "proposals": "{count, plural, one {# proposta aperta} other {# proposte aperte}}",
+        "noProposals": "Nessuna proposta aperta"
+      },
+      "export": {
+        "running": "In preparazione …",
+        "runningSub": "Puoi lasciare la pagina",
+        "ready": "Pronto fino al {date}",
+        "readySub": "{size} · cifrato AES",
+        "none": "Nessun export pronto",
+        "noneSub": "Tutti i dati in un file ZIP cifrato"
+      }
+    },
+    "sections": {
+      "contract": {
+        "title": "Contratto e informative"
+      },
+      "visibility": {
+        "title": "Visibilità",
+        "description": "In aggiunta ai diritti dei ruoli. Le condivisioni servono solo per visualizzare, mai per modificare. Le persone senza accesso non vedono mai nulla."
+      },
+      "retention": {
+        "title": "Conservazione",
+        "description": "Tutti i termini sono disattivati finché non li attivi. hocX controlla ogni giorno e propone le voci corrispondenti; tu le confermi o le scarti."
+      },
+      "export": {
+        "title": "Export dell’organizzazione",
+        "description": "Tutti i dati dell’organizzazione per il lavoro successivo, senza dati di accesso. L’export viene creato in background e resta poi disponibile per 7 giorni."
+      }
+    },
+    "noticeDescription": "Prima del caricamento, la casella di consegna indica che la vostra organizzazione è responsabile e rimanda a questa pagina.",
+    "noticeUrlHelp": "Vuoto = informativa standard della piattaforma. Solo indirizzi completi con https://, senza spazi.",
+    "noticePreview": "Anteprima",
+    "noticePreviewTitle": "Come appare nella casella di consegna",
+    "noticePreviewHint": "Con il link del campo, anche se non è ancora salvato.",
+    "noticePreviewLabel": "Avviso prima del caricamento",
+    "noticePreviewResponsible": "Il responsabile dei tuoi file è {tenant}.",
+    "noticePreviewLink": "Informativa sulla privacy",
+    "noticePreviewDefault": "Senza un link proprio, la casella di consegna rimanda all’informativa standard della piattaforma.",
+    "noticePreviewTarget": "Il link apre {url} in una nuova finestra.",
+    "statisticsOn": "Attivo: tutti con diritto di lettura vedono i valori di tutte le persone.",
+    "statisticsOff": "Disattivo: i membri con diritto di lettura vedono solo i propri valori.",
+    "statisticsWhoTitle": "Chi vede cosa nelle statistiche",
+    "statisticsWhoHint": "Per i ruoli standard. I ruoli personalizzati vedono i valori di tutti solo con l’autorizzazione «Dati personali di tutti» o se le statistiche sono visibili a tutti.",
+    "statisticsColumns": {
+      "role": "Ruolo",
+      "own": "Propri valori",
+      "all": "Valori di tutte le persone"
+    },
+    "yes": "Sì",
+    "no": "No"
+  },
+  "activity": {
+    "intro": "Modifiche, accessi e consultazioni della piattaforma hocX sui dati di questa organizzazione. Senza indirizzi IP né e-mail.",
+    "category": "Ambito",
+    "allCategories": "Tutti gli ambiti",
+    "colTime": "Momento",
+    "colAction": "Operazione",
+    "colActor": "Da",
+    "colOutcome": "Esito",
+    "loading": "Caricamento …",
+    "empty": "Nessuna voce",
+    "actor": {
+      "platform": "Piattaforma hocX",
+      "system": "Sistema",
+      "deleted": "Persona eliminata"
+    },
+    "outcome": {
+      "success": "Riuscito",
+      "failure": "Non riuscito"
+    },
+    "dateFrom": "Dal",
+    "dateTo": "Al",
+    "clearFilter": "Rimuovi filtro",
+    "allActions": "Tutte le operazioni",
+    "allActors": "Tutte le persone",
+    "allOutcomes": "Tutti i risultati",
+    "chipDate": "{from} – {to}",
+    "removeFilter": "Rimuovi filtro «{filter}»",
+    "clearAll": "Rimuovi tutti i filtri",
+    "emptyFiltered": "Nessuna voce per questi filtri",
+    "live": "In diretta – le nuove voci compaiono automaticamente",
+    "livePaused": "Diretta in pausa – solo sulla prima pagina",
+    "privacyHint": "Gli accessi riusciti restano visibili qui per 30 giorni, i tentativi falliti e le modifiche più a lungo. Chi apre questa cronologia vi compare a sua volta. Menziona questa registrazione nell'informativa sulla privacy della tua organizzazione."
+  },
+  "retention": {
+    "rulesTitle": "Termini",
+    "rules": {
+      "submissions_months": {
+        "label": "Eliminare le consegne della casella dopo la scadenza",
+        "hint": "Vale per le consegne con scadenza. Vengono eliminati i file consegnati e le anteprime."
+      },
+      "unlinked_gallery_years": {
+        "label": "Proporre vecchie immagini della galleria senza album né appuntamento",
+        "hint": "Solo proposta – mai eliminate automaticamente."
+      }
+    },
+    "unit": {
+      "months": "Mesi",
+      "years": "Anni"
+    },
+    "valueRange": "Numero intero da 1 a {max}",
+    "autoApplyHint": "Le immagini della galleria restano sempre una proposta. Ogni azione compare nella cronologia.",
+    "save": "Salva",
+    "saved": "Conservazione salvata.",
+    "saveFailed": "Salvataggio non riuscito.",
+    "loadFailed": "Impossibile caricare le proposte.",
+    "proposalsTitle": "Proposte",
+    "refresh": "Verifica ora",
+    "empty": "Nessuna proposta aperta.",
+    "unnamed": "Senza nome",
+    "dismiss": "Scarta",
+    "apply": "Applica",
+    "decided": "{done} eseguite, {failed} non riuscite.",
+    "autoApplySubmissions": "Applica automaticamente le proposte per le consegne",
+    "suffix": {
+      "submissions_months": "dopo la scadenza",
+      "unlinked_gallery_years": "dopo lo scatto"
+    },
+    "formerTitle": "Ex membri",
+    "formerText": "Vengono bloccati automaticamente dal giorno dopo l’uscita. I loro dati restano – non serve alcun termine.",
+    "proposalsHint": "hocX controlla ogni giorno. «Controlla ora» calcola subito le proposte, ma non applica nulla.",
+    "refreshed": "{count, plural, one {Controllato: # proposta aperta.} other {Controllato: # proposte aperte.}}",
+    "refreshedNone": "Controllato: nessuna proposta.",
+    "filter": {
+      "all": "Tutte",
+      "submission_upload": "Consegne",
+      "gallery_image": "Immagini della galleria"
+    },
+    "kindLabel": {
+      "submission_upload": "Consegna",
+      "gallery_image": "Immagine della galleria"
+    },
+    "columns": {
+      "select": "Selezione",
+      "entry": "Voce",
+      "kind": "Tipo",
+      "referenceDate": "Data di riferimento"
+    },
+    "selectItem": "Seleziona {label}",
+    "selectionLabel": "Proposte selezionate",
+    "selectedCount": "{count} selezionate",
+    "selectAllCount": "Seleziona tutte ({count})",
+    "selectNone": "Annulla selezione",
+    "applyTitle": "{count, plural, one {Applicare una proposta?} other {Applicare # proposte?}}",
+    "applySubmissions": "{count, plural, one {# consegna: i file e le anteprime vengono eliminati definitivamente.} other {# consegne: i file e le anteprime vengono eliminati definitivamente.}}",
+    "applyGallery": "{count, plural, one {# immagine della galleria viene eliminata definitivamente.} other {# immagini della galleria vengono eliminate definitivamente.}}",
+    "applyIrreversible": "Non si può annullare. Ogni applicazione è registrata nella cronologia.",
+    "applyConfirmLabel": "Elimina definitivamente",
+    "dismissTitle": "{count, plural, one {Scartare una proposta?} other {Scartare # proposte?}}",
+    "dismissConfirm": "Le voci restano e non verranno riproposte."
+  },
+  "security": {
+    "title": "Sicurezza e accessi",
+    "description": "Avvisi e attività di accesso degli account della vostra organizzazione negli ultimi 7 giorni. Gli indirizzi IP non vengono mostrati.",
+    "summary": {
+      "failures24h": "Tentativi falliti 24 h",
+      "accountsWithFailures": "Account con tentativi falliti 24 h",
+      "newDeviceLogins": "Accessi da nuovi dispositivi (7 g)",
+      "blocked24h": "Tentativi respinti 24 h"
+    },
+    "warningsTitle": "Avvisi",
+    "warningsEmpty": "Nessun avviso negli ultimi 7 giorni.",
+    "warnings": {
+      "account_attack": "{name}: {count, plural, one {# tentativo fallito} other {# tentativi falliti}} in 24 ore",
+      "privileged_new_device": "{name} (amministratore) ha effettuato l’accesso da un nuovo dispositivo",
+      "mfa_removed": "{name}: secondo fattore rimosso",
+      "account_locked": "{name}: tentativi di accesso bloccati"
+    },
+    "accountsTitle": "Attività di accesso per account",
+    "accountsEmpty": "Nessun account con accesso.",
+    "columns": {
+      "account": "Account",
+      "lastLogin": "Ultimo accesso",
+      "failures": "Tentativi falliti 7 g",
+      "sessions": "Sessioni attive",
+      "actions": "Azioni",
+      "time": "Ora",
+      "event": "Evento",
+      "outcome": "Esito",
+      "device": "Dispositivo",
+      "risk": "Rischio",
+      "warning": "Avviso",
+      "when": "Ultima volta"
+    },
+    "never": "Mai",
+    "revoke": "Termina sessioni",
+    "revokeConfirm": "Terminare tutte le sessioni di {name}? La persona dovrà accedere di nuovo su tutti i dispositivi.",
+    "revoked": "{count, plural, =0 {Sessioni terminate.} one {# sessione terminata.} other {# sessioni terminate.}}",
+    "revokeFailed": "Impossibile terminare le sessioni.",
+    "eventsTitle": "Ultimi eventi",
+    "eventsEmpty": "Nessun evento negli ultimi 7 giorni.",
+    "events": {
+      "login_password": "Verifica password",
+      "login_locked": "Tentativo bloccato",
+      "login_challenge": "Verifica aggiuntiva",
+      "login_mfa_totp": "Codice (TOTP)",
+      "login_mfa_passkey": "Passkey",
+      "login_success": "Accesso",
+      "mfa_enroll": "Secondo fattore aggiunto",
+      "mfa_remove": "Secondo fattore rimosso",
+      "session_revoke": "Sessioni terminate",
+      "session_logout": "Disconnessione",
+      "reset_request": "Reimpostazione richiesta",
+      "reset_complete": "Password reimpostata",
+      "password_change": "Password modificata",
+      "stepup_success": "Conferma",
+      "stepup_failure": "Conferma fallita",
+      "stepup_required": "Conferma richiesta",
+      "device_revoke": "Dispositivo dimenticato",
+      "mfa_setup_skipped": "Configurazione MFA saltata",
+      "session_location_changed": "Sessione da un altro paese/rete",
+      "session_binding_failed": "Collegamento della sessione al dispositivo non riuscito",
+      "email_change_veto": "E-mail di accesso: «Non sono stato io»",
+      "email_change_applied": "E-mail di accesso modificato dopo il periodo di attesa"
+    },
+    "outcomes": {
+      "success": "Riuscito",
+      "failure": "Fallito",
+      "blocked": "Bloccato",
+      "challenged": "Verifica aggiuntiva",
+      "info": "Info"
+    },
+    "risk": {
+      "normal": "Normale",
+      "moderate": "Elevato",
+      "high": "Alto",
+      "critical": "Critico"
+    },
+    "loadFailed": "Impossibile caricare i dati.",
+    "privacyHint": "Per la sicurezza degli account, hocX salva per ogni accesso l’ora, il dispositivo approssimativo, uno pseudonimo della rete e – se configurato – il paese (determinato localmente con «IP to Country Lite» di DB-IP.com, CC BY 4.0), mai l’indirizzo IP; gli eventi vengono eliminati dopo 90 giorni. Le nuove password e quelle usate a ogni accesso vengono verificate in forma anonima rispetto alle fughe di dati note (senza dati personali; viene salvata solo l’ora della verifica): solo i primi 5 caratteri di un hash vengono inviati a «Have I Been Pwned». Menziona entrambi nell’informativa sulla privacy della tua organizzazione (interesse legittimo: sicurezza degli account)."
+  },
+  "dpa": {
+    "title": "Contratto sul trattamento dei dati",
+    "intro": "Il contratto regola come il gestore di hocX tratta i dati della vostra organizzazione per vostro conto. Può accettarlo chi gestisce le impostazioni dell'organizzazione.",
+    "notAvailable": "Il gestore non ha ancora pubblicato un contratto. Non appena sarà disponibile una versione, apparirà qui.",
+    "statusAccepted": "Accettato",
+    "statusPending": "Non ancora accettato",
+    "pendingFirst": "Il contratto non è ancora stato accettato. Tutte le funzioni restano utilizzabili.",
+    "pendingNewVersion": "È disponibile una nuova versione ({version}) non ancora accettata. Tutte le funzioni restano utilizzabili.",
+    "versionLine": "Versione {version}, valida dal {date}",
+    "viewButton": "Visualizza il contratto",
+    "downloadButton": "Scarica",
+    "downloadVersion": "Scarica la versione {version}",
+    "acceptButton": "Accetta il contratto",
+    "acceptConfirm": "Accettare la versione {version} del contratto sul trattamento dei dati per la vostra organizzazione? Ora, account e ruolo vengono salvati come prova.",
+    "accepted": "Contratto accettato.",
+    "acceptFailed": "Impossibile accettare il contratto.",
+    "historyTitle": "Cronologia delle accettazioni",
+    "historyEmpty": "Ancora nessuna accettazione.",
+    "accountGone": "Account eliminato",
+    "viewTitle": "Contratto sul trattamento dei dati, versione {version}",
+    "hashLine": "Checksum del testo (SHA-256): {hash}",
+    "columns": {
+      "version": "Versione",
+      "acceptedAt": "Accettato il",
+      "account": "Account",
+      "role": "Ruolo",
+      "document": "Documento"
+    },
+    "cardTitle": "Contratto sul trattamento dei dati (CTD)",
+    "acceptTitle": "Accettare il contratto?",
+    "facts": {
+      "status": "Stato",
+      "version": "Versione attuale",
+      "acceptedBy": "Accettato da",
+      "acceptedAt": "Il"
+    },
+    "versionValue": "{version} · valida dal {date}",
+    "acceptedByValue": "{name} ({role})",
+    "whatsNew": "Cosa c’è di nuovo?",
+    "validFrom": "Valido dal {date}",
+    "whatsNewTitle": "Novità nella versione {version}",
+    "whatsNewText": "Finora la vostra organizzazione ha accettato la versione {previous}; resta valida fino all’accettazione. Le modifiche sono nel testo del contratto qui sotto.",
+    "whatsNewPrevious": "Finora la vostra organizzazione ha accettato la versione {previous}; resta valida fino all’accettazione.",
+    "documentLabel": "Testo del contratto",
+    "hashLabel": "Checksum del testo (SHA-256)",
+    "subprocessorsTitle": "Fornitori incaricati",
+    "subprocessorsText": "I fornitori che aiutano a gestire hocX e trattano così dati della tua organizzazione figurano in un elenco pubblico. Il gestore ti comunica le modifiche.",
+    "subprocessorsLink": "Vedi elenco",
+    "subprocessorsNewTab": " (si apre in una nuova scheda)"
+  }
+}

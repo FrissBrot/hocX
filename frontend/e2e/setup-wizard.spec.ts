@@ -1,5 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
+import { isolatedTest } from "./isolated-tenant";
 import { buildXlsx } from "./xlsx-fixture";
 
 // Einrichtungs-Assistent (hocX 1.11, app/setup): Organisation mit Sprache der Organisation (Kanton seit 1.12 entfernt), AVV,
@@ -13,8 +14,14 @@ import { buildXlsx } from "./xlsx-fixture";
 
 const THEMES = ["light", "dark"] as const;
 
+// Eigener Mandant (isolated-tenant.ts): der Einrichtungsstand (/api/setup: Schritte, Modus, Karte) gilt
+// für den ganzen Mandanten und wurde parallel von setup-settings, setup-legacy, setup-team-remind und
+// dashboard-widgets verändert (Schritt «Mitglieder» war dann schon erledigt).
+const test = isolatedTest("isolated-setup-wizard");
+
 async function openStep(page: Page, key: string, title: string) {
-  await page.goto(`/setup?step=${key}`);
+  const response = await page.goto(`/setup?step=${key}`);
+  expect(response?.status(), `Seite /setup?step=${key} (Server-Render)`).toBe(200);
   const heading = page.getByRole("heading", { level: 1, name: title, exact: true });
   await expect(heading).toBeVisible();
   // Der Titel bekommt nach dem Schrittwechsel den Fokus (Screenreader)
@@ -24,9 +31,9 @@ async function openStep(page: Page, key: string, title: string) {
 test.describe.configure({ mode: "serial" });
 
 for (const theme of THEMES) {
-  test(`Assistent am Computer per Tastatur (${theme})`, async ({ browser }) => {
+  test(`Assistent am Computer per Tastatur (${theme})`, async ({ browser, tenant }) => {
     test.setTimeout(120_000);
-    const context = await browser.newContext({ colorScheme: theme, viewport: { width: 1440, height: 1000 }, storageState: "e2e/.auth/admin.json" });
+    const context = await browser.newContext({ colorScheme: theme, viewport: { width: 1440, height: 1000 }, storageState: tenant.accounts.admin!.authFile });
     const page = await context.newPage();
     const shot = (name: string) => page.screenshot({ path: `test-results/setup-wizard-${name}-${theme}-1440.png`, fullPage: true });
     const createdIds: string[] = [];
@@ -207,8 +214,8 @@ for (const theme of THEMES) {
     }
   });
 
-  test(`Assistent auf dem Handy (${theme}, 390)`, async ({ browser }) => {
-    const context = await browser.newContext({ colorScheme: theme, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, storageState: "e2e/.auth/admin.json" });
+  test(`Assistent auf dem Handy (${theme}, 390)`, async ({ browser, tenant }) => {
+    const context = await browser.newContext({ colorScheme: theme, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, storageState: tenant.accounts.admin!.authFile });
     const page = await context.newPage();
     try {
       await page.goto("/setup?step=members");
@@ -264,11 +271,11 @@ async function overflowOffenders(page: Page) {
   });
 }
 
-test("Organisation und Erscheinungsbild ohne Überlauf (1440 bis 320 px)", async ({ browser }) => {
+test("Organisation und Erscheinungsbild ohne Überlauf (1440 bis 320 px)", async ({ browser, tenant }) => {
   test.setTimeout(240_000);
   for (const width of OVERFLOW_WIDTHS) {
     const mobile = width <= 640;
-    const context = await browser.newContext({ viewport: { width, height: 900 }, isMobile: mobile, hasTouch: mobile, storageState: "e2e/.auth/admin.json" });
+    const context = await browser.newContext({ viewport: { width, height: 900 }, isMobile: mobile, hasTouch: mobile, storageState: tenant.accounts.admin!.authFile });
     const page = await context.newPage();
     try {
       await page.goto("/setup?step=profil");

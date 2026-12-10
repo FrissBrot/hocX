@@ -2,8 +2,11 @@
 
 Gesucht wird über die ID der Person (Teilnehmer und Konto sind seit 0108 dieselbe Identität), nicht
 über den Namen. Aus Listen mit mehreren Personen (Anwesenheit, Ein-/Austritte) kommt nur die
-eigene Zeile. Erwähnungen im Freitext werden per Namenssuche gefunden und als Auszug mit Hinweis
-geliefert - sie können unvollständig sein und Namen anderer enthalten (der Auszug ist kurz).
+eigene Zeile. Erwähnungen im Freitext werden per Namenssuche gefunden; je Fundstelle kommt nur der Satz mit der
+Erwähnung, Namen anderer Personen des Mandanten sind geschwärzt (DSG Art. 26, DSGVO Art. 15 Abs. 4).
+Welche Protokolle durchsucht werden, hängt davon ab, wer die Auskunft auslöst (``MentionAccess``):
+die Person selbst (Selbstbedienung) nur abgeschlossene Protokolle, die sie lesen darf; eine formelle
+Auskunft durch ein Konto mit participants.export alle Protokolle des Mandanten inkl. Entwürfe.
 
 Ergebnis: ZIP mit ``Auskunft.xlsx`` (ein Blatt je Bereich), ``daten.json`` (dieselben Daten
 maschinenlesbar) und ``LIESMICH.txt``. Zugangsdaten (Passwort-Hash, MFA-Geheimnisse, Tokens)
@@ -12,6 +15,9 @@ gehören nie hinein.
 from __future__ import annotations
 
 import json
+import re
+import unicodedata
+from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -21,12 +27,54 @@ from sqlalchemy.orm import Session
 
 from app.documents.strings import normalize_language, text
 from app.models import AppUser, Tenant
+from app.services.todo_fine_service import today  # Schweizer «heute», nie date.today() in UTC
 from app.services.data_export import workbook
 from app.services.data_export.archive import EncryptedZip, safe_name
 from app.core.sql_like import contains_pattern
 
-_EXCERPT = 80
-_MAX_MENTIONS = 200
+_MAX_MENTIONS = 500
+# Ein «Satz» ohne Satzzeichen kann ein ganzer Absatz sein - dann nur ein Fenster um die Erwähnung.
+_MAX_SENTENCE = 300
+_SENTENCE_WINDOW = 120
+_SENTENCE_BREAK = re.compile(r"(?<=[.!?…])\s+|\n+")
+_MIN_REDACT = 2
+FINAL_STATUS = "abgeschlossen"  # wie access_service.FINAL_PROTOCOL_STATUS
+
+
+@dataclass(frozen=True)
+class MentionAccess:
+    """Welche Protokolltexte die Erwähnungssuche durchsucht.
+
+    ``formal=True``: formelle Auskunft (participants.export) - alle Protokolle des Mandanten inkl.
+    Entwürfe. Sonst Selbstbedienung: nur abgeschlossene Protokolle und davon nur die, die die
+    Person lesen darf (``protocol_ids`` bei eingeschränkten Lesern, ``readable=False`` ohne
+    meetings.read). Ohne MentionAccess durchsucht ``collect`` nichts (fail closed)."""
+
+    formal: bool
+    readable: bool = True
+    protocol_ids: frozenset[int] | None = None
+
+    @property
+    def kind(self) -> str:
+        return "formal_request" if self.formal else "self_service"
+
+
+FORMAL_REQUEST = MentionAccess(formal=True)
+
+
+def self_service_access(db: Session, actor) -> MentionAccess:
+    """Selbstbedienung: dieselbe Leseregel wie AccessService.protocol_read_scope, zusätzlich nur
+    abgeschlossene Protokolle (auch mit meetings.read_drafts keine Entwürfe)."""
+    from app.services.access_service import AccessService
+
+    scope = AccessService().protocol_read_scope(db, actor)
+    if scope is None:
+        return MentionAccess(formal=False)
+    if scope.tenant_id is None or scope.mode == "none":
+        return MentionAccess(formal=False, readable=False)
+    if scope.mode == "assigned":
+        return MentionAccess(formal=False, protocol_ids=scope.protocol_ids)
+    return MentionAccess(formal=False)
 _MAX_EVENTS = 1000
 
 
@@ -38,8 +86,9 @@ def _rows(db: Session, statement: str, params: dict[str, Any]) -> list:
     return list(db.execute(sql(statement), params).mappings().all())
 
 
-def collect(db: Session, person: AppUser) -> dict[str, list[dict[str, Any]]]:
-    """Alle Daten der Person, gegliedert nach Bereich. Werte sind JSON-fähig oder date/datetime."""
+def collect(db: Session, person: AppUser, *, mentions: MentionAccess | None = None) -> dict[str, list[dict[str, Any]]]:
+    """Alle Daten der Person, gegliedert nach Bereich. Werte sind JSON-fähig oder date/datetime.
+    Erwähnungen nur mit ``mentions`` (wer die Auskunft auslöst, siehe MentionAccess)."""
     pid, tenant_id = person.id, person.tenant_id
     params = {"pid": pid, "tenant_id": tenant_id, "match": json.dumps([{"participant_id": pid}])}
     from app.services.role_service import role_labels
@@ -112,6 +161,11 @@ def collect(db: Session, person: AppUser) -> dict[str, list[dict[str, Any]]]:
         FROM inbox_item i WHERE i.tenant_id = :tenant_id AND i.user_id = :pid ORDER BY i.created_at, i.id
     """, params)]
 
+    # Alle Pendenzen der Person, bewusst ohne Sichtbarkeitsregel (todo_visibility) - Entscheid
+    # Querreview 1.14 (10.12.2026): Auskunft über die eigenen Daten (DSG/DSGVO) umfasst jede Pendenz,
+    # die die Person trägt, auch aus noch nicht lesbaren Entwürfen. Für eine andere Person stellt die
+    # Auskunft nur aus, wer Personendaten exportieren darf (participants.export, Administration).
+    # Test: test_review_1_14_todo_exports.py.
     data["todos"] = [dict(row) for row in _rows(db, """
         SELECT DISTINCT t.id AS ref, t.task, t.due_date, s.code AS status, t.completed_at, p.protocol_number AS protocol, t.notes
         FROM protocol_todo t
@@ -317,7 +371,7 @@ def collect(db: Session, person: AppUser) -> dict[str, list[dict[str, Any]]]:
         )
         data["external_links"].append(item)
 
-    data["mentions"] = _mentions(db, person)
+    data["mentions"] = _mentions(db, person, mentions) if mentions is not None else []
     return data
 
 
@@ -332,29 +386,149 @@ def _claude_areas(raw: Any) -> list[str]:
     return config.areas() if config is not None else []
 
 
-def _mentions(db: Session, person: AppUser) -> list[dict[str, Any]]:
-    names = {name.strip() for name in (person.display_name, f"{person.first_name or ''} {person.last_name or ''}") if name and len(name.strip()) >= 3}
-    if not names:
+def _nfc(value: str | None) -> str:
+    return unicodedata.normalize("NFC", value or "").strip()
+
+
+def _name_regex(names: set[str]) -> re.Pattern[str] | None:
+    """Ganze Namen, längste zuerst, ohne Gross/Klein. «_» gilt als Trenner (Markdown, Word-Import),
+    ein angehängtes Genitiv-s («Brunos Antrag») gehört zum Namen."""
+    usable = sorted({name for name in names if len(name) >= _MIN_REDACT}, key=len, reverse=True)
+    if not usable:
+        return None
+    return re.compile(
+        r"(?<![^\W_])(?:" + "|".join(re.escape(name) for name in usable) + r")(?:s|'s|’s)?(?![^\W_])", re.IGNORECASE,
+    )
+
+
+def _name_variants(first: str | None, last: str | None, display: str | None) -> set[str]:
+    first, last, display = _nfc(first), _nfc(last), _nfc(display)
+    names = {first, last, f"{first} {last}".strip(), display}
+    # Teile mehrteiliger Namen («von Allmen», «Meier-Huber»)
+    for value in list(names):
+        names.update(part for part in re.split(r"[\s\-‐–]+", value) if len(part) >= _MIN_REDACT)
+    return {name for name in names if name}
+
+
+_EMAIL = re.compile(r"[\w.+\-]+@[\w\-]+(?:\.[\w\-]+)+")
+
+
+def _other_names(db: Session, person: AppUser) -> set[str]:
+    """Namen aller anderen Personen/Konten des Mandanten (Teilnehmende und Konten sind seit 0108
+    dieselbe Identität) - Anzeige-, Vor-, Nach-, voller Name und Namensteile."""
+    names: set[str] = set()
+    for row in _rows(db, """
+        SELECT first_name, last_name, display_name FROM app_user WHERE tenant_id = :tenant_id AND id <> :pid
+    """, {"tenant_id": person.tenant_id, "pid": person.id}):
+        names |= _name_variants(row["first_name"], row["last_name"], row["display_name"])
+    return names
+
+
+def _own_names(person: AppUser, others: set[str]) -> set[str]:
+    """Gesuchte Namen der Person: voller Name und Anzeigename. Ein Anzeigename, der auch Name
+    einer anderen Person ist («Max», «Präsi»), würde fremde Sätze als eigene Erwähnung ausgeben -
+    dann zählt nur der volle Name."""
+    full = _nfc(f"{person.first_name or ''} {person.last_name or ''}")
+    display = _nfc(person.display_name)
+    taken = {name.casefold() for name in others}
+    names = {full} if len(full) >= 3 else set()
+    if len(display) >= 3 and (display.casefold() not in taken or display.casefold() == full.casefold()):
+        names.add(display)
+    return names
+
+
+def _redact(sentence: str, own: re.Pattern[str], others: re.Pattern[str] | None) -> str:
+    """Namen Dritter und E-Mail-Adressen schwärzen; die Erwähnungen der Person selbst bleiben."""
+    def clean(part: str) -> str:
+        part = _EMAIL.sub("[geschwärzt]", part)
+        return others.sub("[geschwärzt]", part) if others is not None else part
+
+    parts: list[str] = []
+    cursor = 0
+    for match in own.finditer(sentence):
+        parts.append(clean(sentence[cursor:match.start()]))
+        parts.append(match.group(0))
+        cursor = match.end()
+    parts.append(clean(sentence[cursor:]))
+    return "".join(parts)
+
+
+def _sentences(content: str) -> list[str]:
+    content = unicodedata.normalize("NFC", content)
+    sentences: list[str] = []
+    cursor = 0
+    for match in _SENTENCE_BREAK.finditer(content):
+        sentences.append(content[cursor:match.start()])
+        cursor = match.end()
+    sentences.append(content[cursor:])
+    return [" ".join(sentence.split()) for sentence in sentences if sentence.strip()]
+
+
+def _shorten(sentence: str, match: re.Match[str]) -> str:
+    if len(sentence) <= _MAX_SENTENCE:
+        return sentence
+    start = max(0, match.start() - _SENTENCE_WINDOW)
+    end = min(len(sentence), match.end() + _SENTENCE_WINDOW)
+    # an Wortgrenzen schneiden, damit kein angeschnittener Name eines Dritten stehen bleibt
+    if start:
+        space = sentence.find(" ", start, match.start())
+        start = space + 1 if space >= 0 else match.start()
+    if end < len(sentence):
+        space = sentence.rfind(" ", match.end(), end)
+        end = space if space >= 0 else match.end()
+    return ("…" if start else "") + sentence[start:end].strip() + ("…" if end < len(sentence) else "")
+
+
+def _mentions(db: Session, person: AppUser, access: MentionAccess) -> list[dict[str, Any]]:
+    """Je Fundstelle nur der Satz mit der Erwähnung, Namen Dritter geschwärzt. Welche Protokolle
+    durchsucht werden, bestimmt ``access`` (Selbstbedienung vs. formelle Auskunft)."""
+    other_names = _other_names(db, person)
+    names = _own_names(person, other_names)
+    if not names or not access.readable:
         return []
+    if access.protocol_ids is not None and not access.protocol_ids:
+        return []
+    conditions = ["p.tenant_id = :tenant_id"]
+    params: dict[str, Any] = {"tenant_id": person.tenant_id}
+    name_conditions = []
+    for index, name in enumerate(sorted(names)):
+        params[f"pattern{index}"] = contains_pattern(name)
+        name_conditions.append(f"x.content ILIKE :pattern{index} ESCAPE '\\'")
+    conditions.append("(" + " OR ".join(name_conditions) + ")")
+    if not access.formal:
+        conditions.append("p.status = :final_status")
+        params["final_status"] = FINAL_STATUS
+        if access.protocol_ids is not None:
+            conditions.append("p.id = ANY(:protocol_ids)")
+            params["protocol_ids"] = sorted(access.protocol_ids)
+    own = _name_regex(names)
+    others = _name_regex(other_names)
     results: list[dict[str, Any]] = []
-    for name in sorted(names):
-        pattern = contains_pattern(name)
-        for row in _rows(db, f"""
-            SELECT p.protocol_number, p.protocol_date, b.block_title_snapshot, x.content
-            FROM protocol_text x
-            JOIN protocol_element_block b ON b.id = x.protocol_element_block_id
-            JOIN protocol_element e ON e.id = b.protocol_element_id
-            JOIN protocol p ON p.id = e.protocol_id
-            WHERE p.tenant_id = :tenant_id AND x.content ILIKE :pattern ESCAPE '\\'
-            ORDER BY p.protocol_date LIMIT {_MAX_MENTIONS}
-        """, {"tenant_id": person.tenant_id, "pattern": pattern}):  # sql-ok: LIMIT ist eine Konstante
-            content = row["content"] or ""
-            index = content.lower().find(name.lower())
-            start = max(0, index - _EXCERPT)
-            excerpt = ("…" if start else "") + content[start:index + len(name) + _EXCERPT] + ("…" if index + len(name) + _EXCERPT < len(content) else "")
-            results.append({"protocol": row["protocol_number"], "date": row["protocol_date"], "block": row["block_title_snapshot"],
-                            "excerpt": " ".join(excerpt.split())})
-    return results[:_MAX_MENTIONS]
+    for row in _rows(db, f"""
+        SELECT p.protocol_number, p.protocol_date, p.status, e.element_title_snapshot, b.block_title_snapshot, x.content
+        FROM protocol_text x
+        JOIN protocol_element_block b ON b.id = x.protocol_element_block_id
+        JOIN protocol_element e ON e.id = b.protocol_element_id
+        JOIN protocol p ON p.id = e.protocol_id
+        WHERE {" AND ".join(conditions)}
+        ORDER BY p.protocol_date, p.id, e.id, b.id LIMIT {_MAX_MENTIONS}
+    """, params):  # sql-ok: Bedingungen und LIMIT sind feste Texte, Werte gebunden
+        if own is None:
+            break
+        for position, sentence in enumerate(_sentences(row["content"] or ""), start=1):
+            match = own.search(sentence)
+            if match is None:
+                continue
+            results.append({
+                "protocol": row["protocol_number"], "date": row["protocol_date"], "status": row["status"],
+                # auch Titel können Namen Dritter tragen («Ausschluss X»)
+                "element": _redact(row["element_title_snapshot"] or "", own, others),
+                "block": _redact(row["block_title_snapshot"] or "", own, others), "position": position,
+                "excerpt": _redact(_shorten(sentence, match), own, others),
+            })
+            if len(results) >= _MAX_MENTIONS:
+                return results
+    return results
 
 
 # Spalten je Bereich (Schlüssel -> Übersetzung dataExport.col.<key>)
@@ -383,7 +557,7 @@ _SECTIONS: dict[str, list[str]] = {
     "security": ["kind", "detail", "label", "created_at", "last_used_at"],
     "activity": ["created_at", "action", "outcome"],
     "dpa_acceptances": ["title", "version", "accepted_at", "role"],
-    "mentions": ["protocol", "date", "block", "excerpt"],
+    "mentions": ["protocol", "date", "status", "element", "block", "position", "excerpt"],
     "claude_connections": ["name", "status", "areas", "created_at", "authorized_at", "expires_at", "last_used_at", "revoked_at", "revoke_reason", "client_host"],
     "claude_access_log": ["at", "name", "tool", "area", "outcome", "deny_reason", "object_count"],
     "external_links": ["connection", "instance", "external_id", "state", "linked_at", "last_synced_at", "managed_fields", "overrides",
@@ -412,9 +586,14 @@ def _json_default(value: Any) -> Any:
     return str(value)
 
 
-def build_archive(db: Session, person: AppUser, *, password: str, language: str | None) -> tuple[EncryptedZip, str]:
+def build_archive(db: Session, person: AppUser, *, password: str, language: str | None,
+                  mentions: MentionAccess | None = None) -> tuple[EncryptedZip, str]:
+    return _write_archive(db, person, collect(db, person, mentions=mentions), password=password, language=language)
+
+
+def _write_archive(db: Session, person: AppUser, data: dict[str, list[dict[str, Any]]], *, password: str,
+                   language: str | None) -> tuple[EncryptedZip, str]:
     lang = normalize_language(language)
-    data = collect(db, person)
     tenant_name = db.scalar(select(Tenant.name).where(Tenant.id == person.tenant_id)) or ""
     sheets = [
         workbook.Sheet(
@@ -429,33 +608,51 @@ def build_archive(db: Session, person: AppUser, *, password: str, language: str 
         archive.add_bytes(f"{_t(lang, 'file.workbook')}.xlsx", workbook.build(sheets))
         archive.add_bytes("daten.json", json.dumps({"tenant": tenant_name, "generated_at": datetime.now().isoformat(timespec="seconds"), **data},
                                                    ensure_ascii=False, indent=2, default=_json_default).encode("utf-8"))
-        readme = _t(lang, "personalReadme", name=person.display_name or "", tenant=tenant_name, date=date.today().strftime("%d.%m.%Y"))
+        readme = _t(lang, "personalReadme", name=person.display_name or "", tenant=tenant_name, date=today().strftime("%d.%m.%Y"))
         archive.add_bytes(f"{_t(lang, 'file.readme')}.txt", readme.replace("\\n", "\n").encode("utf-8"))
         archive.close()
     except Exception:
         archive.discard()
         raise
-    filename = f"{_t(lang, 'file.personalPrefix')}-{safe_name(person.display_name, 'Person')}-{date.today():%Y%m%d}.zip"
+    filename = f"{_t(lang, 'file.personalPrefix')}-{safe_name(person.display_name, 'Person')}-{today():%Y%m%d}.zip"
     return archive, filename
 
 
 def respond(db: Session, person: AppUser, *, password: str, actor, self_export: bool):
-    """ZIP erzeugen, Auskunft protokollieren, Datei nach der Auslieferung löschen."""
+    """ZIP erzeugen, Auskunft protokollieren, Datei nach der Auslieferung löschen.
+
+    Wer auslöst, bestimmt den Umfang der Erwähnungen: ``self_export`` (Route /users/me) =
+    Selbstbedienung mit der Leseregel des eigenen Kontos; sonst formelle Auskunft, nur mit
+    participants.export und nur für eine Person des eigenen Mandanten."""
     from fastapi import HTTPException
     from fastapi.responses import FileResponse
     from starlette.background import BackgroundTask
 
+    from app.core.permissions import P
+    from app.core.security import require_permission
     from app.services.audit_service import AuditService
 
+    if person.tenant_id != actor.current_tenant_id:
+        raise HTTPException(status_code=404, detail="Participant not found")
+    if self_export or person.id == actor.user_id:
+        # die eigene Auskunft ist immer Selbstbedienung, auch über die Teilnehmenden-Route
+        if person.id != actor.user_id:
+            raise HTTPException(status_code=404, detail="User not found")
+        access = self_service_access(db, actor)
+    else:
+        require_permission(actor, P.PARTICIPANTS_EXPORT)
+        access = FORMAL_REQUEST
+    data = collect(db, person, mentions=access)
     try:
-        archive, filename = build_archive(db, person, password=password, language=actor.preferred_language)
+        archive, filename = _write_archive(db, person, data, password=password, language=actor.preferred_language)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     path = archive.path
     try:
+        # Art der Auskunft und Anzahl Fundstellen, nie Inhalte
         AuditService().log(
             db, action="personal_data.exported", actor=actor, entity_type="participant", entity_id=person.id,
-            details={"self": self_export},
+            details={"self": not access.formal, "kind": access.kind, "mentions": len(data["mentions"])},
         )
     except Exception:
         path.unlink(missing_ok=True)

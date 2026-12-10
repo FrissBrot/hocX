@@ -13,7 +13,7 @@ deshalb prüft dieser Job jedes beim Update vorhandene Paar einmal mit belegbare
 - **Dauer**: über ``DURATION_LIMIT_MS``. Live-Clips dauern 1.5-3 s; ein normales Video wurde beim
   Umwandeln auf 6 s gekürzt.
 - **Bildähnlichkeit**: pHash eines Bildes aus der Clip-Mitte gegen den pHash des Fotos
-  (gleiche Definition wie die Duplikaterkennung, upload_pipeline.perceptual_hash_of_image), Abstand
+  (gleiche Definition wie die Duplikaterkennung, services/perceptual_hash.py), Abstand
   mindestens ``PHASH_DISTANCE_LIMIT`` von 64 Bit. Zwei zufällige Bilder liegen bei etwa 32, ein
   Live-Clip und sein Foto deutlich darunter.
 
@@ -48,12 +48,13 @@ from app.core.storage import MAIN, get_object_store, storage_work_dir
 from app.core.tenant_scope import bind_tenant_scope
 from app.models import GalleryImage, StoredFile
 from app.models.video_entities import LiveClipJob, LivePairCheck
+from app.core.lock_ids import RESERVED_LOCK_IDS
 
 _logger = logging.getLogger(__name__)
 
 JOB_NAME = "live_pair_check"
 # Nur ein media-worker schreibt die Zähler (Abschluss je Mandant); eindeutig, siehe background_loops.
-REPORT_LOCK_ID = 202600670
+REPORT_LOCK_ID = RESERVED_LOCK_IDS["live_pair_check_report"]
 
 ASPECT_RATIO_LIMIT = 1.2
 DURATION_LIMIT_MS = 4500
@@ -170,7 +171,7 @@ def _phash_distance(photo: StoredFile, frame: Image.Image | None) -> int | None:
         return None
     import imagehash
 
-    from app.services.upload_pipeline import perceptual_hash_of_image
+    from app.services.perceptual_hash import perceptual_hash_of_image
 
     try:
         return int(perceptual_hash_of_image(frame) - imagehash.hex_to_hash(photo.perceptual_hash))

@@ -274,7 +274,6 @@
  "tests/test_image_pixel_limit.py": 0.08,
  "tests/test_image_sanitize_truncation.py": 1.25,
  "tests/test_invite_first_login.py": 10.6,
- "tests/test_isolated_parse_recycling.py": 0.02,
  "tests/test_like_search_wildcards.py": 0.17,
  "tests/test_list_columns.py": 0.46,
  "tests/test_list_query_counts.py": 3.71,
@@ -536,5 +535,6 @@
  "tests/test_word_import_table_role_ids.py": 0.05,
  "tests/test_word_import_text_formatting.py": 0.2,
  "tests/test_word_import_thresholds.py": 0.11,
- "tests/test_zz_backup_full_restore.py": 286.99
+ "tests/test_zz_backup_full_restore.py": 286.99,
+ "tests/test_parser_service.py": 5.0
 }

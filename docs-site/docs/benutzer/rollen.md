@@ -49,6 +49,7 @@ braucht, bekommt einfach beide Rollen.
 | | Entwürfe ansehen | Auch nicht abgeschlossene Protokolle |
 | | Sitzungen bearbeiten | Termine, Protokolle, Traktanden, Aufgaben, Listen, Word-Import |
 | | Protokolle freigeben | Protokolle abschliessen (mit Vier-Augen-Prinzip nicht die eigenen) |
+| | Alle Pendenzen sehen | Pendenzen ohne Protokoll (frei erstellt, aus Aufgabenpaketen oder Abgaben) auch dann, wenn man sie weder trägt noch erstellt hat. Nach dem Update auf 1.14 hat es nur die Standardrolle Admin; ohne dieses Recht siehst du nur Pendenzen, die du trägst oder erstellt hast (siehe [Pendenzen](todos.md#sichtbarkeit)) |
 | | Eigene Pendenzen erledigen | Status der eigenen Pendenzen setzen; ohne dieses Recht ist ein Konto rein lesend |
 | Vorlagen | Vorlagen gestalten | Bausteine, Bibliothek und Gestaltung bestehender Vorlagen und Dokumente |
 | | Vorlagen verwalten | Sitzungsvorlagen anlegen/löschen, Zyklen, Aufgabenpakete, Tags |
@@ -70,6 +71,7 @@ braucht, bekommt einfach beide Rollen.
 | | Verlauf ansehen | Verlauf der Organisation (Änderungen, Anmeldungen, Plattformzugriffe) |
 | | Benutzer & Rollen verwalten | Logins, Rollen, Rollenzuweisungen, MFA anderer zurücksetzen |
 | | Datenexporte | Gesamtexport der Organisation, Datenauskunft für andere Personen |
+| | Abgeschlossene Daten ändern | Historische Listen früherer Zyklen bearbeiten, abgeschlossene Geschäftsjahre und abgeschlossene Protokolle wiedereröffnen – immer mit Begründung, protokolliert (Standard: nur Admin) |
 
 Im Rollen-Dialog bedeutet das Abzeichen **MFA**, dass sich mit dieser Berechtigung nur mit zweitem
 Faktor anmelden lässt; **Modul nicht gebucht** heisst, dass sie erst mit dem Abo-Modul wirkt.
@@ -100,7 +102,7 @@ viele weggelassen werden, und das Formular nennt sie.
 
 ## Ansehen als … {#ansehen-als}
 
-Auf der Personenseite (Abschnitt Login) zeigt **Ansehen als …**, was dieses Konto mit seinen
+Auf der Personenseite (Abschnitt «Login & Rollen») zeigt **Ansehen als …**, was dieses Konto mit seinen
 gespeicherten Rollen sieht: Menüpunkte, Berechtigungen samt Reichweite, ob das Modul gebucht ist,
 MFA-Pflicht und – bei «Nur zugewiesene» – die zugewiesenen Abgabe-Aufträge.
 
@@ -109,6 +111,11 @@ MFA-Pflicht und – bei «Nur zugewiesene» – die zugewiesenen Abgabe-Aufträg
   und sieht keine Inhalte anderer Personen.
 - Jeder Aufruf steht im Verlauf (Vorgang «Konto · angesehen»), abgelehnte Versuche ebenfalls.
 - Ungespeicherte Rollen-Änderungen zeigt die Vorschau noch nicht – zuerst speichern.
+- Die Vorschau zeigt Anmeldung, Rollen und zweiten Faktor als Kacheln mit Hinweisen (Konto
+  deaktiviert, Anmeldung nicht freigeschaltet, zweiter Faktor fehlt), die Rechte je Bereich mit
+  Zähler «x von y» und bei jedem Recht die Rolle, aus der es kommt. «Auch zeigen, was fehlt» blendet
+  fehlende Rechte durchgestrichen ein. Ist ein Konto nicht ansehbar (es hat Rechte, die du selbst
+  nicht hast), erklärt ein eigener Zustand den Grund.
 
 Berechtigungen eines nicht gebuchten Moduls (Finanzen, Abgabebox) wirken erst, wenn das Modul
 gebucht ist. Eigene Daten (Profil, Passwort, MFA, eigene Bussen und Aufgaben, eigene Kalender-Abos)
@@ -138,3 +145,12 @@ mandantenübergreifende Sicht existiert ausschliesslich im getrennten
 [Platform-Admin-Panel](../technik/admin-panel.md), das ausschliesslich der Betreiberseite
 vorbehalten ist. Dort lässt sich einem Konto im Notfall eine Standardrolle zuweisen (z. B. «Admin»);
 eigene Rollen verwaltet die Organisation selbst.
+
+## Häufige Fragen {#faq}
+
+**Warum sehe ich eine Pendenz nicht?**
+Ohne das Recht «Alle Pendenzen sehen» siehst du Pendenzen ohne Protokoll nur, wenn du sie trägst oder
+erstellt hast. Das Recht vergibst du unter Einstellungen › Rollen gezielt.
+
+**Warum kann ich ein Konto nicht mit «Ansehen als» öffnen?**
+Das Konto hat Rechte, die du selbst nicht hast. Ein eigener Zustand nennt den Grund.

@@ -180,7 +180,11 @@ unpinned_images="$(grep -hE '^[[:space:]]*image:' docker-compose*.yml | grep -v 
 test -z "$unpinned_images" || { echo "Images ohne Digest: $unpinned_images" >&2; exit 1; }
 unpinned_from="$(git grep -hE '^FROM ' -- '*Dockerfile*' | grep -v '@sha256:' || true)"
 test -z "$unpinned_from" || { echo "FROM ohne Digest: $unpinned_from" >&2; exit 1; }
-unpinned_actions="$(grep -hE '^[[:space:]]*(- )?uses:' .github/workflows/*.yml | grep -vE '@[0-9a-f]{40}( |$)' || true)"
+# Lokale Aktionen/wiederverwendbare Workflows (uses: ./...) brauchen keinen SHA, externe schon.
+unpinned_filter() { grep -hE '^[[:space:]]*(- )?uses:' | grep -vE '@[0-9a-f]{40}( |$)' | grep -vE "uses:[[:space:]]*['\"]?\./" || true; }
+test -n "$(printf '%s\n' '    uses: actions/checkout@v4' | unpinned_filter)" || { echo "Pin-Check erkennt ungepinnte Actions nicht" >&2; exit 1; }
+test -z "$(printf '%s\n' '    uses: ./.github/workflows/x.yml' | unpinned_filter)" || { echo "Pin-Check lehnt lokale Verweise ab" >&2; exit 1; }
+unpinned_actions="$(cat .github/workflows/*.yml | unpinned_filter)"
 test -z "$unpinned_actions" || { echo "Actions ohne SHA: $unpinned_actions" >&2; exit 1; }
 test -f .github/dependabot.yml
 
@@ -218,7 +222,7 @@ if grep -q 'env_file:' docker-compose.release.yml; then
   exit 1
 fi
 
-test "$(grep -c 'read_only: true' docker-compose.release.yml)" -eq 19  # +local-s3, storage-init, storage-worker (Objektspeicher), backup-worker, document-worker, job-worker, admin-frontend, claude-connector, media-worker, migrate, db, redis (1.9.1, M1/E-04)
+test "$(grep -c 'read_only: true' docker-compose.release.yml)" -eq 20  # +parser-worker (1.14, C-06), +local-s3, storage-init, storage-worker (Objektspeicher), backup-worker, document-worker, job-worker, admin-frontend, claude-connector, media-worker, migrate, db, redis (1.9.1, M1/E-04)
 
 # Der document-worker verarbeitet nicht vertrauenswürdige Dateien: keine Anmelde-/Admin-Secrets
 # und keine Owner-Datenbank-URL (Audit DOCMGMT-003, Entscheidung Worker-Secrets).
@@ -389,7 +393,7 @@ fi
 # Die Prozessarten ersetzen die Sitzungs-Secrets durch Zufallswerte (app/core/config.py): jeder
 # Dienst mit dem Backend-Image ausser dem Backend selbst (1.9.1: auch job-worker und backup-worker).
 secretless=" $(process_kinds SECRETLESS_PROCESS_KINDS) "
-for kind in migrate storage-worker backup-worker document-worker media-worker job-worker claude-connector; do
+for kind in migrate storage-worker backup-worker document-worker media-worker job-worker claude-connector parser-worker; do
   [[ "$secretless" == *" $kind "* ]] || { echo "config.py: $kind fehlt in SECRETLESS_PROCESS_KINDS" >&2; exit 1; }
 done
 test -z "$(process_kinds SESSIONLESS_PROCESS_KINDS)" || { echo "SESSIONLESS_PROCESS_KINDS soll leer sein (1.9.1)" >&2; exit 1; }
@@ -456,7 +460,7 @@ for secret in $(docker compose --env-file .env.prod.example "${COMPOSE_FILES[@]}
   grep -qw -- "$secret" loadtest/stack/up.sh || { echo "loadtest/stack/up.sh legt $secret nicht an" >&2; exit 1; }
 done
 
-test "$(grep -c 'no-new-privileges:true' docker-compose.release.yml)" -eq 19  # + job-worker, admin-frontend, claude-connector, media-worker, migrate, db, redis (1.9.1, M1/E-04)
+test "$(grep -c 'no-new-privileges:true' docker-compose.release.yml)" -eq 20  # + parser-worker (1.14), + job-worker, admin-frontend, claude-connector, media-worker, migrate, db, redis (1.9.1, M1/E-04)
 
 # Audit finding, 2026-08-27: docker-compose.traefik.yml/docker-compose.clamav.yml (the
 # actual prod Traefik/ClamAV - deploy.sh/verify_release.sh never include the base
@@ -560,20 +564,29 @@ grep -q '^  backup-worker:$' docker-compose.release.yml
 grep -q 'BACKUP_SSH_KEY_FILE: /run/secrets/backup_ssh_key' docker-compose.release.yml
 # awk-Ausgabe erst ganz lesen: `awk | grep -q` scheitert unter pipefail sporadisch (SIGPIPE).
 app_services_block="$(awk '/^  backend:$/,/^  photo-analysis-worker:$/' docker-compose.release.yml)"
-if grep -q 'backup_ssh_key\|backup_passphrase' <<< "$app_services_block"; then
+if grep -q 'backup_ssh_key\|backup_passphrase\|backup_target[0-9]_' <<< "$app_services_block"; then
   echo "Das Backend darf keine Borg-Secrets erhalten." >&2
   exit 1
 fi
-if grep -q 'app.backup.cli init' scripts/deploy.sh; then
+if grep -q 'app.backup.cli init\|app.backup.cli --target [^ ]* init' scripts/deploy.sh; then
   echo "deploy.sh darf ein Backup-Repository nie initialisieren." >&2
   exit 1
 fi
+# Weitere Ziele (1.14): init nur in der geführten Einrichtung (deploy.sh --add-backup-target), Secrets je Ziel
+# nur für den backup-worker
+# shellcheck disable=SC2016  # literales Suchmuster
+[ "$(grep -c 'app.backup.cli --target "$n" init' scripts/lib/backup_targets.sh)" = 1 ]
+for n in 2 3; do
+  for kind in ssh_key passphrase known_hosts; do
+    grep -q "BACKUP_TARGET${n}_$(tr '[:lower:]' '[:upper:]' <<< "$kind")_FILE: /run/secrets/backup_target${n}_${kind}" docker-compose.release.yml
+  done
+done
 
 # Worker mit dem Backend-Image (Release 1.2.0): im Release-Manifest vermerkt, beim Rollback auf
 # ein Release ohne sie gestoppt statt mit dem neuen Image weiterlaufend.
-grep -q '^BACKEND_IMAGE_WORKERS=(storage-worker backup-worker document-worker job-worker media-worker claude-connector)$' scripts/deploy.sh
+grep -q '^BACKEND_IMAGE_WORKERS=(storage-worker backup-worker document-worker job-worker media-worker claude-connector parser-worker)$' scripts/deploy.sh
 grep -q 'HOCX_BACKEND_WORKERS=' scripts/deploy.sh
-for worker in storage-worker backup-worker document-worker; do
+for worker in storage-worker backup-worker document-worker parser-worker; do
   grep -q "^  ${worker}:$" docker-compose.release.yml || { echo "$worker fehlt in docker-compose.release.yml" >&2; exit 1; }
   worker_block="$(awk "/^  ${worker}:\$/{f=1;next} f&&/^  [a-z][a-z0-9-]*:\$/{f=0} f" docker-compose.release.yml)"
   grep -q 'HOCX_BACKEND_IMAGE' <<< "$worker_block" \
@@ -618,6 +631,36 @@ assert outside == ["abgabebox-backend", "abgabebox-frontend", "admin-frontend", 
 # Externes S3: der Betreiber öffnet parser-egress ausdrücklich (PARSER_NETWORK_INTERNAL=false).
 PARSER_NETWORK_INTERNAL=false docker compose --env-file .env.prod.example "${COMPOSE_FILES[@]}" config --format json \
   | python3 -c 'import json,sys; assert not json.load(sys.stdin)["networks"]["parser-egress"].get("internal")'
+
+# Parser-Dienst (1.14, Security-Register C-06): ohne Netz, Secrets, Datenbank-URL und Capabilities,
+# read_only; nur er bindet den Socket-Ordner schreibbar ein, die Aufrufer nur lesend. Kein Dienst
+# bekommt PARSER_MODE (inline = Dekodieren im eigenen Prozess, nur Test-Suiten).
+docker compose --env-file .env.prod.example "${COMPOSE_FILES[@]}" config --format json | python3 -c '
+import json, sys
+services = json.load(sys.stdin)["services"]
+parser = services["parser-worker"]
+assert parser.get("network_mode") == "none", parser.get("network_mode")
+assert not parser.get("networks"), parser.get("networks")
+assert not parser.get("secrets"), parser.get("secrets")
+assert parser.get("read_only") is True and parser.get("cap_drop") == ["ALL"]
+assert "no-new-privileges:true" in parser.get("security_opt", [])
+env = parser.get("environment") or {}
+assert env.get("HOCX_PROCESS_KIND") == "parser-worker"
+assert not any("DATABASE" in key or "SECRET" in key or key.endswith("_FILE") for key in env), sorted(env)
+assert int(parser["mem_limit"]) <= 768 * 1024 * 1024, parser["mem_limit"]
+assert not parser.get("ports") and not parser.get("labels")
+for name, service in services.items():
+    assert "PARSER_MODE" not in (service.get("environment") or {}), name
+    for volume in service.get("volumes") or []:
+        if volume.get("target") == "/run/hocx-parser":
+            writable = not volume.get("read_only")
+            assert writable == (name == "parser-worker"), (name, writable)
+clients = sorted(n for n, s in services.items() if (s.get("environment") or {}).get("PARSER_SOCKET_PATH"))
+assert clients == ["abgabebox-backend", "backend", "claude-connector", "job-worker", "parser-worker", "photo-analysis-worker"], clients
+'
+# shellcheck disable=SC2016  # wörtlich gesucht, nicht expandiert
+grep -qF '"$base/parser"' scripts/deploy.sh || { echo "deploy.sh legt storage-local/parser nicht an" >&2; exit 1; }
+grep -q 'wait_for_exec parser-worker' scripts/deploy.sh || { echo "deploy.sh prüft den Parser-Dienst nicht" >&2; exit 1; }
 
 # M16/E-03: Backend, Connector und Abgabebox werten X-Forwarded-For nur von Traefik aus.
 docker compose --env-file .env.prod.example "${COMPOSE_FILES[@]}" config --format json | python3 -c '

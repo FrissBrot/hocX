@@ -169,7 +169,7 @@ export function JobPanel({ t, locale, job, isOwner, onChanged }: { t: TFunc; loc
           </li>
         ))}
       </ol>
-      {progress.waiting_for ? <StatusBanner tone="neutral" message={t.has(`waiting.${progress.waiting_for}`) ? t(`waiting.${progress.waiting_for}`) : String(progress.waiting_for)} /> : null}
+      {progress.waiting_for ? <StatusBanner tone="info" message={t.has(`waiting.${progress.waiting_for}`) ? t(`waiting.${progress.waiting_for}`) : String(progress.waiting_for)} /> : null}
       {total > 0 ? (
         <div className="storage-progress-block">
           <div className="backup-progress-line"><span>{t("job.objectsProgress", { done, total })}</span><span className="muted">{t("job.percent", { percent: Math.round((done / Math.max(total, 1)) * 100) })}</span></div>
@@ -177,7 +177,7 @@ export function JobPanel({ t, locale, job, isOwner, onChanged }: { t: TFunc; loc
           <span className="muted">{t("job.newData", { count: num(progress.new_objects), size: formatFileSize(num(progress.new_bytes)) })}</span>
         </div>
       ) : null}
-      {!job.worker_active && job.state !== "queued" ? <StatusBanner tone="neutral" message={t("job.workerIdle")} /> : null}
+      {!job.worker_active && job.state !== "queued" ? <StatusBanner tone="warning" message={t("job.workerIdle")} /> : null}
     </section>
   );
 }
@@ -230,9 +230,9 @@ export function RestorePanel({ t, locale, restoreId, isOwner, onChanged }: { t: 
         </div>
         <Badge variant={RESTORE_VARIANTS[job.state]} dot>{t(`restoreState.${job.state}`)}</Badge>
       </div>
-      {job.state === "cutover" ? <StatusBanner tone="neutral" message={t("restore.cutoverHint")} /> : null}
+      {job.state === "cutover" ? <StatusBanner tone="info" message={t("restore.cutoverHint")} /> : null}
       {phaseText(t, progress.phase) ? <p className="muted">{t("job.phase", { phase: phaseText(t, progress.phase) ?? "" })}</p> : null}
-      {progress.waiting_for ? <StatusBanner tone="neutral" message={t.has(`waiting.${progress.waiting_for}`) ? t(`waiting.${progress.waiting_for}`) : String(progress.waiting_for)} /> : null}
+      {progress.waiting_for ? <StatusBanner tone="info" message={t.has(`waiting.${progress.waiting_for}`) ? t(`waiting.${progress.waiting_for}`) : String(progress.waiting_for)} /> : null}
       {num(progress.objects_total) > 0 ? (
         <div className="storage-progress-block">
           <span>{t("restore.contentsProgress", { done: num(progress.contents_restored), size: formatFileSize(num(progress.bytes_restored)) })}</span>

@@ -78,7 +78,7 @@
 .settings-hub-card-description {
   color: var(--muted);
   font-size: var(--text-sm);
-  line-height: 1.45;
+  line-height: var(--leading-normal);
 }
 
 .settings-hub-card-status {

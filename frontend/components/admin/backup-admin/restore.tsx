@@ -14,6 +14,7 @@ import { formatDateTime, formatFileSize } from "@/lib/utils/format";
 import type { BackupJob, BackupJobPage, BackupSet, BackupStatus, BackupTenant, RestoreJob, RestorePreview, StorageOverview } from "@/types/api";
 
 import { ageText, errorText, JOB_VARIANTS, protectedLabel, RESTORE_VARIANTS, RestorePanel, useIdempotencyKey, type TFunc } from "./shared";
+import { targetName } from "./targets";
 
 type RestoreKind = "tenant_copy" | "full";
 const POINTS_SHOWN = 8;
@@ -37,6 +38,9 @@ export function Restore({ t, locale, isOwner, status, onChanged }: { t: TFunc; l
   const [history, setHistory] = useState<RestoreJob[]>([]);
   const [tests, setTests] = useState<BackupJob[]>([]);
   const [kind, setKind] = useState<RestoreKind>("tenant_copy");
+  // Backup-Ziel (1.14): ausdrücklich gewählt, die Punkte stammen nur aus diesem Repository
+  const targets = (status.targets ?? []).filter((target) => target.configured);
+  const [targetId, setTargetId] = useState<number>(1);
   const [setId, setSetId] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
   const [tenants, setTenants] = useState<BackupTenant[]>([]);
@@ -103,13 +107,19 @@ export function Restore({ t, locale, isOwner, status, onChanged }: { t: TFunc; l
     resetRestoreKey();
   }, [preview, resetRestoreKey]);
 
+  function chooseTarget(id: number) {
+    setTargetId(id);
+    setSetId(null);
+    setShowAll(false);
+  }
+
   async function loadPreview() {
     if (!setId) return;
     setWorking(true);
     try {
       setPreview(await browserApiFetch<RestorePreview>("/api/admin/restores/preview", {
         method: "POST",
-        body: JSON.stringify({ backup_set_id: setId, kind, target_profile_id: kind === "full" ? profileId : null,
+        body: JSON.stringify({ target_id: targetId, backup_set_id: setId, kind, target_profile_id: kind === "full" ? profileId : null,
           source_tenant_id: kind === "tenant_copy" ? tenantId : null, new_name: kind === "tenant_copy" ? newName : null }),
       }));
       setConfirmation("");
@@ -128,7 +138,7 @@ export function Restore({ t, locale, isOwner, status, onChanged }: { t: TFunc; l
     try {
       // Frische Passkey-Bestätigung (Step-up), gebunden an genau diese Anfrage (Security-Review M2/L7).
       const restoreBody = JSON.stringify({
-        backup_set_id: setId, kind, target_profile_id: kind === "full" ? profileId : null, source_tenant_id: kind === "tenant_copy" ? tenantId : null,
+        target_id: targetId, backup_set_id: setId, kind, target_profile_id: kind === "full" ? profileId : null, source_tenant_id: kind === "tenant_copy" ? tenantId : null,
         new_name: kind === "tenant_copy" ? newName : null, confirmation,
         skip_rescue_backup: kind === "full" ? skipRescue : false, skip_rescue_reason: skipRescue ? skipReason : null,
         replay_erasures: replayErasures, replay_erasures_reason: replayErasures ? null : replayReason,
@@ -153,14 +163,15 @@ export function Restore({ t, locale, isOwner, status, onChanged }: { t: TFunc; l
     if (event.key === "Enter") event.preventDefault();
   }
 
-  const selectedSet = sets.find((item) => item.id === setId) ?? null;
+  const targetSets = sets.filter((item) => (item.target_id ?? 1) === targetId);
+  const selectedSet = targetSets.find((item) => item.id === setId) ?? null;
   const selectedTenant = tenants.find((item) => item.id === tenantId) ?? null;
   const canPreview = setId !== null && (kind === "full" || (tenantId !== null && newName.trim() !== ""));
   const phraseOk = preview !== null && confirmation.trim() === preview.confirmation_phrase;
   const canSubmit = preview !== null && preview.blockers.length === 0 && phraseOk
     && (!skipRescue || skipReason.trim() !== "") && (replayErasures || replayReason.trim() !== "");
   const tenantCards = tenants.length <= TENANT_CARDS_MAX;
-  const visibleSets = showAll ? sets : sets.slice(0, POINTS_SHOWN);
+  const visibleSets = showAll ? targetSets : targetSets.slice(0, POINTS_SHOWN);
   const shownSets = selectedSet && !visibleSets.includes(selectedSet) ? [...visibleSets, selectedSet] : visibleSets;
   const stepIndex = preview ? 3 : setId ? (kind === "full" || tenantId !== null ? 2 : 1) : 0;
   const stepDefs = [
@@ -216,8 +227,22 @@ export function Restore({ t, locale, isOwner, status, onChanged }: { t: TFunc; l
 
             <fieldset className="backup-fieldset">
               <legend className="backup-step backup-step-row"><span>{t("restore.backupPoint")}</span></legend>
-              <p className="muted backup-small">{t("restore.pointHint")}</p>
-              {sets.length === 0 ? <p className="muted">{t("restore.noBackups")}</p> : (
+              {targets.length > 1 ? (
+                <div className="backup-choice-grid backup-target-choice" role="radiogroup" aria-label={t("restore.targetLabel")}>
+                  {targets.map((target) => (
+                    <label key={target.id} className={targetId === target.id ? "backup-choice backup-choice-on" : "backup-choice"}>
+                      <input type="radio" name="backup-restore-target" value={target.id} checked={targetId === target.id} className="backup-choice-input"
+                        onChange={() => chooseTarget(target.id)} />
+                      <span className="backup-choice-text">
+                        <strong>{targetName(t, target)}</strong>
+                        <span className="muted backup-small">{t("restore.targetMeta", { count: target.restore_point_count })}</span>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              ) : null}
+              <p className="muted backup-small">{targets.length > 1 ? t("restore.pointHintTargets") : t("restore.pointHint")}</p>
+              {targetSets.length === 0 ? <p className="muted">{t("restore.noBackups")}</p> : (
                 <div className="backup-points" role="radiogroup" aria-label={t("restore.backupPoint")}>
                   {shownSets.map((item) => (
                     <label key={item.id} className={setId === item.id ? "backup-point backup-point-on" : "backup-point"}>
@@ -232,9 +257,9 @@ export function Restore({ t, locale, isOwner, status, onChanged }: { t: TFunc; l
                   ))}
                 </div>
               )}
-              {sets.length > POINTS_SHOWN ? (
+              {targetSets.length > POINTS_SHOWN ? (
                 <button type="button" className="button-ghost" aria-expanded={showAll} onClick={() => setShowAll((value) => !value)}>
-                  {showAll ? t("restore.showFewer") : t("restore.showAll", { count: sets.length })}
+                  {showAll ? t("restore.showFewer") : t("restore.showAll", { count: targetSets.length })}
                 </button>
               ) : null}
             </fieldset>
@@ -341,11 +366,11 @@ export function Restore({ t, locale, isOwner, status, onChanged }: { t: TFunc; l
             ) : null}
           </form>
         </section>
-      ) : <StatusBanner tone="neutral" message={t("restore.ownerOnly")} />}
+      ) : <StatusBanner tone="info" message={t("restore.ownerOnly")} />}
 
       <section className="card" aria-labelledby="backup-restore-history">
         <h2 id="backup-restore-history" className="backup-section-title">{t("restore.historyTitle")}</h2>
-        <DataTable columns={[t("columns.time"), t("columns.kind"), t("columns.state"), t("columns.result"), t("columns.actor"), t("columns.actions")]} emptyMessage={t("restore.historyEmpty")}>
+        <DataTable density="compact" columns={[t("columns.time"), t("columns.kind"), t("columns.state"), t("columns.result"), t("columns.actor"), t("columns.actions")]} emptyMessage={t("restore.historyEmpty")}>
           {restoreRows.map((row) => (
             <tr key={row.id}>
               <td><div className="backup-strong backup-nowrap">{formatDateTime(row.at, locale)}</div><div className="backup-mono-ellipsis muted" title={row.archive}>{row.archive}</div></td>
@@ -385,6 +410,7 @@ function PreviewFacts({ t, locale, preview }: { t: TFunc; locale: string; previe
     <div className="backup-stack">
       <div className="backup-preview">
         <dl className="storage-facts backup-preview-facts">
+          <dt>{t("preview.backupTarget")}</dt><dd>{targetName(t, { id: preview.target_id ?? 1, name: preview.target_name ?? null })}</dd>
           <dt>{t("detail.archive")}</dt><dd className="backup-id">{set.archive_name}</dd>
           <dt>{t("detail.snapshot")}</dt><dd>{formatDateTime(set.snapshot_at, locale)}</dd>
           <dt>{t("detail.version")}</dt><dd>{t("detail.versionValue", { app: set.app_version ?? "—", schema: preview.schema_revision ?? "—" })}</dd>

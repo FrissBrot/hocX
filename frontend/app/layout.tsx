@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { getServerVersion } from "@/lib/server-version";
 import { headers } from "next/headers";
-import { Inter } from "next/font/google";
+import { Inter, Source_Serif_4 } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { HtmlLangSync } from "@/components/ui/html-lang-sync";
 import { htmlLangFor } from "@/i18n/locale-config.generated";
@@ -12,11 +12,15 @@ import { ClientMessagesBridge } from "@/components/i18n/client-messages-bridge";
 import { ViewportProvider } from "@/lib/hooks/use-is-mobile";
 import { isMobileUserAgent } from "@/lib/utils/viewport";
 import { NONCE_HEADER } from "@/lib/csp";
+import { FORCE_NAV_RAIL_PATH_PATTERN } from "@/lib/nav/force-rail-routes";
 import { pickNamespaces, ROOT_NAMESPACES } from "@/lib/i18n/message-scopes";
 import "./tokens.css";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
+// Seitentitel-Schrift (hocX 2.0, Source Serif 4, OFL): next/font laedt die Schrift beim Build und liefert sie selbst
+// aus; zur Laufzeit gibt es keinen Request an Google. Variable Schrift: alle Gewichte, ein Satz Dateien.
+const serif = Source_Serif_4({ subsets: ["latin"], variable: "--hx-font-serif", display: "swap" });
 
 export async function generateMetadata(): Promise<Metadata> {
   const baseUrl = getMainAppUrl();
@@ -78,7 +82,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const nonce = requestHeaders.get(NONCE_HEADER) ?? undefined;
 
   return (
-    <html lang={htmlLangFor(locale)} className={inter.variable} suppressHydrationWarning>
+    <html lang={htmlLangFor(locale)} className={`${inter.variable} ${serif.variable}`} suppressHydrationWarning>
       {/* Plain script statt next/script: Next 16/React 19 warnt bei Script strategy beforeInteractive
           im body ("Encountered a script tag while rendering React component"). Das Layout ist eine
           Server Component, die Tags landen also unveraendert im initialen HTML und laufen vor der Hydration. */}
@@ -104,6 +108,10 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
                     : preference;
                   document.documentElement.dataset.themePreference = preference;
                   document.documentElement.dataset.theme = theme;
+                } catch (error) {}
+                try {
+                  var rail = window.matchMedia("(max-width: 1279px)").matches || localStorage.getItem("hocx-nav-collapsed") === "1" || new RegExp(${JSON.stringify(FORCE_NAV_RAIL_PATH_PATTERN)}).test(location.pathname);
+                  document.documentElement.dataset.navRail = rail ? "1" : "0";
                 } catch (error) {}
               })();
             `

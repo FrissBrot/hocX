@@ -400,13 +400,17 @@
     "showFewer": "Afficher moins",
     "tagLowRisk": "peu risqué",
     "tagMaintenance": "mode maintenance",
-    "tenantMeta": "{users, plural, one {# utilisateur} other {# utilisateurs}} · {size}"
+    "tenantMeta": "{users, plural, one {# utilisateur} other {# utilisateurs}} · {size}",
+    "targetLabel": "Destination de sauvegarde",
+    "targetMeta": "{count, plural, =0 {Aucun point de restauration} one {# point de restauration} other {# points de restauration}}",
+    "pointHintTargets": "Choisis d’abord la destination à partir de laquelle restaurer, puis le point. Écarte toute destination à laquelle tu ne fais plus confiance."
   },
   "preview": {
     "schema": "Schéma de base de données",
     "target": "Cible",
     "size": "Volume de données",
-    "steps": "Déroulement"
+    "steps": "Déroulement",
+    "backupTarget": "Destination de sauvegarde"
   },
   "schema": {
     "same": "correspond à cette version de hocX",
@@ -598,7 +602,8 @@
     "borg_borg_error": "Borg signale une erreur.",
     "borg_disabled": "Le système de sauvegarde n'est pas configuré.",
     "borg_configuration": "La configuration de sauvegarde est invalide.",
-    "backup_pre_s3": "La sauvegarde date d'avant la migration S3 – la restaurer avec hocX 1.2.2."
+    "backup_pre_s3": "La sauvegarde date d'avant la migration S3 – la restaurer avec hocX 1.2.2.",
+    "target_not_configured": "Cette destination de sauvegarde n’est pas configurée."
   },
   "age": {
     "minutes": "il y a {minutes, number} min",
@@ -846,5 +851,28 @@
     "confirmed": "Dossier d'urgence enregistré comme rangé.",
     "loadFailed": "Impossible de charger l'état du dossier d'urgence.",
     "failed": "L'action a échoué."
+  },
+  "targets": {
+    "title": "Destinations de sauvegarde",
+    "description": "Chaque destination est un dépôt chiffré distinct, avec son propre calendrier et ses propres contrôles. Si une destination tombe en panne, les autres continuent.",
+    "primary": "Destination principale",
+    "numbered": "Destination {id}",
+    "primaryBadge": "Principale",
+    "immutable": "Immuable",
+    "removed": "Supprimée",
+    "state": {
+      "ok": "En ordre",
+      "warning": "Avertissement",
+      "critical": "Critique",
+      "disabled": "Désactivée"
+    },
+    "lastSuccess": "Dernière sauvegarde",
+    "schedule": "Intervalle",
+    "address": "Adresse",
+    "backupNow": "Sauvegarder maintenant",
+    "backupQueued": "Sauvegarde pour « {name} » planifiée.",
+    "probeOk": "Dernier contrôle de connexion réussi.",
+    "probeFailed": "Dernier contrôle de connexion échoué.",
+    "setupHint": "Les destinations supplémentaires sont configurées par l’exploitant sur le serveur (deploy.sh --add-backup-target). Elles ne peuvent être ni créées ni redirigées dans le portail d’administration ; hocX signale chaque modification à tous les owners."
   }
 }

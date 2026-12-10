@@ -182,6 +182,7 @@
       "access_denied_burst": "Viele abgelehnte Zugriffe",
       "access_rls_violation": "Datenbank-Zugriffsverletzung",
       "session_location_changed": "Sitzung aus anderem Land/Netz",
+      "session_binding_failed": "Gerätebindung der Sitzung gescheitert",
       "email_change_veto": "Login-E-Mail: «Das war ich nicht»",
       "email_change_applied": "Login-E-Mail nach Haltefrist geändert"
     },
@@ -342,7 +343,8 @@
       "authz_probe": "Konto probiert fremde Daten oder Funktionen",
       "rls_violation": "Datenbank verweigert Zugriff (RLS/Rechte)",
       "privileged_new_country": "Verwaltungskonto aus neuem Land auf neuem Gerät",
-      "session_location": "Sitzung plötzlich aus anderem Land oder Netz"
+      "session_location": "Sitzung plötzlich aus anderem Land oder Netz",
+      "log_chain": "Sicherheitsprotokolle verändert (Hash-Kette gebrochen)"
     },
     "clearsAt": "Erledigt sich von selbst um {time}, wenn bis dahin nichts Neues passiert (Fenster {minutes, plural, one {# Minute} other {# Minuten}} ab dem letzten Ereignis).",
     "openTitle": "Ausgelöste Warnungen",

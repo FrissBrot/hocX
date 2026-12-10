@@ -175,7 +175,7 @@ export function TagInput({
     return (
       <span
         className="tag-color-dot"
-        style={{ background: color, width: size, height: size, borderRadius: "50%", display: "inline-block", flexShrink: 0 }}
+        style={{ background: color, width: size, height: size }}
       />
     );
   }
@@ -260,7 +260,7 @@ export function TagInput({
                 />
               )}
               {renameError && (
-                <div style={{ color: "var(--danger)", fontSize: "var(--text-xs)", padding: "2px var(--space-1)" }}>{renameError}</div>
+                <div className="tag-input-error">{renameError}</div>
               )}
               {onTagColorChange && (
                 <div className="tag-color-swatches">

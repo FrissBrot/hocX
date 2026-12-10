@@ -31,7 +31,6 @@ TOKEN_FILE = ROOT / "design/tokens.css"
 ALLOWED_HEX_FILES = {
     "frontend/components/settings/document-template-manager.tsx",  # Mockup des PDF-Papiers
     "frontend/components/ui/tag-input.tsx",  # vom Nutzer waehlbare Tag-Farben
-    "frontend/components/storage/storage-usage-view.tsx",  # Kategorienfarben (getestet)
     "frontend/components/protocol/collaboration-presence.tsx",  # Avatar-Farben pro Person
 }
 
@@ -128,6 +127,15 @@ def check_line(path: Path, no: int, line: str, defined: set[str], is_css: bool) 
         if re.fullmatch(r"\d+(\.\d+)?(px|rem)?", v):
             report(path, no, "schrift", f"Schrift-Literal {v} - var(--text-xs|sm|base|md|lg|xl|2xl|3xl)")
 
+    # --- Zeilenhoehe (2.0): nur ueber leading-* ----------------------------------------------------
+    for m in re.finditer(r"(?:line-height|lineHeight)\s*[:=]\s*\{?\s*([^;,}]+)", code):
+        v = m.group(1).strip().strip("\"'")
+        if not re.fullmatch(r"[0-9.]+(?:px|rem|em)?", v) or v == "0":
+            continue  # var(--leading-*), inherit, dynamische Werte (Dokument-Designer)
+        report(path, no, "zeilenhoehe", f"Zeilenhoehen-Literal {v} - var(--leading-none|tight|snug|normal|relaxed)")
+    for m in re.finditer(r"font\s*:[^;{}]*?/\s*([0-9.]+(?:px|rem)?)\b", code):
+        report(path, no, "zeilenhoehe", f"Zeilenhoehe {m.group(1)} im font-Kurzform - var(--leading-*)")
+
     # --- z-index --------------------------------------------------------------------------
     for m in re.finditer(r"(?:z-index|zIndex)\s*[:=]\s*\{?\s*(\d+)", code):
         if int(m.group(1)) > 5:
@@ -215,7 +223,7 @@ def check_shortcut_texts() -> None:
             violations.append(f"{rel(file)}: [kuerzel] «{path}» schreibt die Steuerungstaste fest - {{shortcut}} mit useShortcutLabel nutzen")
 
     for app in ("frontend", "abgabebox-frontend"):
-        for file in sorted((ROOT / app / "messages").glob("*/*.json")):
+        for file in sorted([*(ROOT / app / "messages").glob("*/*.json"), *(ROOT / app / "messages").glob("*/*/*.json")]):
             walk(json.loads(file.read_text()), "", file)
 
 
@@ -413,6 +421,45 @@ def check_touch_targets() -> None:
                     report(path, 1, "touch-ziel", f"«.{name}» braucht unter 640 px eine Trefferfläche ::before mit width/height: var(--touch-target) (DESIGN.md Abschnitt 9)")
 
 
+def _inline_style_objects(text: str):
+    """Liefert (Startindex, Objektinhalt) jedes ``style={{ ... }}`` (Klammern ausgeglichen)."""
+    for m in re.finditer(r"style=\{\{", text):
+        start = m.start() + len("style=")
+        depth, i = 0, start
+        while i < len(text):
+            if text[i] == "{":
+                depth += 1
+            elif text[i] == "}":
+                depth -= 1
+                if depth == 0:
+                    break
+            i += 1
+        yield m.start(), text[start + 2:i - 1]
+
+
+def _inline_style_is_static(body: str) -> bool:
+    """Heuristik: nur Schluessel, Zahlen und Zeichenketten ohne ``${...}`` = konstanter Wert."""
+    if "${" in body:
+        return False
+    rest = re.sub(r'"[^"]*"|\'[^\']*\'|`[^`$]*`', "S", body)
+    rest = re.sub(r"[A-Za-z_]+\s*:", "", rest)
+    rest = re.sub(r"-?[\d.]+", "N", rest)
+    return re.sub(r"[\sNS,]", "", rest) == ""
+
+
+def check_inline_styles(path: Path) -> None:
+    """[inline-style] ``style={{ ... }}`` nur fuer dynamische Werte (berechnete Breite/Position, Farbe aus Daten,
+    CSS-Variable ``"--x": wert``). Ein Objekt nur aus Konstanten gehoert als Klasse nach globals.css bzw.
+    app/styles/<bereich>.css (DESIGN.md Abschnitt 1, Grundsatz 5). Ausnahme: ``design-ok`` in der Zeile."""
+    text = path.read_text()
+    for start, body in _inline_style_objects(text):
+        line_no = text.count("\n", 0, start) + 1
+        line = text.splitlines()[line_no - 1]
+        if "design-ok" in line or not _inline_style_is_static(body):
+            continue
+        report(path, line_no, "inline-style", "style={{...}} nur mit konstanten Werten - als Klasse (globals.css oder app/styles/<bereich>.css) statt Inline-Style")
+
+
 def main() -> int:
     defined = defined_vars()
     targets = [Path(a).resolve() for a in sys.argv[1:]]
@@ -425,6 +472,8 @@ def main() -> int:
             continue
         for no, line in enumerate(path.read_text().splitlines(), 1):
             check_line(path, no, line, defined, is_css)
+        if not is_css:
+            check_inline_styles(path)
 
     check_shared_copies()
     if not targets or any(path.suffix == ".css" for path in targets):

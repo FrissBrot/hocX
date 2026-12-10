@@ -7,10 +7,12 @@ face_analyzed_at) on stored_file (see backend's migrations 0067/0069) - it can't
 row to set a test up with at all.
 """
 
+import importlib.util
 import os
+from pathlib import Path
 
 import pytest
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, event, text
 
 
 def _admin_database_url() -> str:
@@ -28,6 +30,17 @@ def _admin_database_url() -> str:
 @pytest.fixture(scope="session")
 def admin_engine():
     engine = create_engine(_admin_database_url(), future=True)
+
+    # Aufbau und Prüfung arbeiten mandantenübergreifend wie ein Job des Backends: ausdrücklicher
+    # Systemkontext für die ganze Verbindung dieser Test-Engine (RLS fail-closed seit 1.14, Migration 0900 - hocx_app ohne
+    # Kontext sähe nichts und dürfte nichts anlegen). Der Worker selbst (hocx_photo_worker) setzt nie
+    # einen Kontext; ihn decken die eigenen Policies aus 0900.
+    @event.listens_for(engine, "connect")
+    def _system_context(dbapi_connection, _record):
+        with dbapi_connection.cursor() as cursor:
+            cursor.execute("SELECT set_config('app.rls_system', 'test:photo_worker_setup', false)")
+        dbapi_connection.commit()
+
     yield engine
     engine.dispose()
 
@@ -107,3 +120,25 @@ def fetch_analysis_job(admin_engine):
             return conn.execute(text("SELECT * FROM photo_analysis_job WHERE id = :id"), {"id": job_id}).mappings().one()
 
     return _fetch
+
+
+# Parser-Dienst (1.14, C-06): Fotos dekodiert nur der parser-worker (app/face_quality.py). Die Tests
+# sprechen den echten Dienst an - PARSER_SOCKET_PATH (docker-compose.tests.yml, parser-worker-test)
+# oder ein aus ../backend gestarteter Unterprozess (CI).
+_BACKEND = Path(__file__).resolve().parents[2] / "backend"
+
+
+@pytest.fixture(scope="session", autouse=True)
+def parser_service():
+    path = _BACKEND / "tests" / "parser_service_fixture.py"
+    if not path.is_file():
+        yield None
+        return
+    spec = importlib.util.spec_from_file_location("hocx_parser_service_fixture", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    process, _socket = module.start_parser_service(_BACKEND)
+    try:
+        yield process
+    finally:
+        module.stop_parser_service(process)

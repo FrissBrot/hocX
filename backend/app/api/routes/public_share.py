@@ -26,6 +26,7 @@ from app.services.media_kind import is_video_mime, video_sql
 from app.core.config import settings
 from app.core.client_ip import rate_limit_source
 from app.core.db import get_db, release_for_stream, system_scope_dependency
+from app.core.tenant_scope import bind_tenant_scope
 from app.core.rate_limit import enforce_rate_limit
 from app.models.document_entities import FILE_ROLE_ORIGINAL, FILE_ROLE_PREVIEW, Document, DocumentExtraction, DocumentFile, DocumentVersion
 from app.models.entities import PhotoAlbum, ShareLink, StoredFile, Tenant
@@ -39,7 +40,7 @@ from app.services.file_service import FileService
 from app.services.stored_file_location import abgabebox_stored_file_ids, namespace_for_stored_file
 from app.services import image_export_service
 from app.services.capture_date import effective_capture_moment
-from app.services.photo_metadata_privacy import SANITIZABLE_MIME_TYPES, ImageSanitizeError, MetadataPolicy, sanitize_image
+from app.services.photo_metadata_privacy import SANITIZABLE_MIME_TYPES, ImageSanitizeError, ImageSanitizeUnavailable, MetadataPolicy, sanitize_image
 
 # Der Token in der URL ist die Zugangsberechtigung: nie in einen Suchindex (ein anderswo geposteter
 # Link würde sonst trotz robots.txt als URL indexiert) und nie als Referer an Dritte
@@ -53,9 +54,10 @@ def _no_index(response: Response) -> None:
     response.headers.update(NO_INDEX_HEADERS)
 
 
-# Öffentliche Freigabelinks: Token statt Konto, geteilte Alben enthalten Dateien von Partner-
-# Mandanten - darum ausdrücklicher Systemkontext (M8) statt Mandantenbindung; der Link begrenzt die
-# Abfragen im Code (_resolve_link_or_404, _clean_stored_files_for_link).
+# Öffentliche Freigabelinks: Token statt Konto. Die Token-Suche läuft im Systemkontext (M8), danach
+# bindet _resolve_link_or_404 den Mandanten des Links (1.14); Dateien von Partner-Mandanten geteilter
+# Alben bleiben über die Album-Policies sichtbar, wie für angemeldete Partner. Zusätzlich begrenzt der
+# Link die Abfragen im Code (_clean_stored_files_for_link).
 router = APIRouter(dependencies=[Depends(_no_index), Depends(system_scope_dependency("public_link:share"))])
 service = FileService()
 
@@ -73,6 +75,10 @@ def _resolve_link_or_404(db: Session, token: str) -> ShareLink:
         # Same 404 whether the token never existed, was revoked, or expired - a guesser
         # can't learn which.
         raise HTTPException(status_code=404, detail="Link ungültig oder abgelaufen")
+    # Nur die Token-Suche läuft im Systemkontext (Router); ab hier sieht die Anfrage nur noch den
+    # Mandanten des Links (RLS fail-closed, 1.14) - Album-Links zusätzlich die Fotos der
+    # Album-Partner über die Policies geteilter Alben (0132), nie andere Mandanten.
+    bind_tenant_scope(db, link.tenant_id)
     return link
 
 
@@ -222,6 +228,9 @@ def _public_file_response(
         # Beschädigtes Bild, das sich nicht ohne die ausgeschlossenen Metadaten schreiben lässt:
         # nie ungefiltert ausliefern; erwarteter Datenfehler, kein Fehlerprotokoll
         raise HTTPException(status_code=422, detail="Diese Datei ist beschädigt und kann nicht angezeigt werden") from None
+    except ImageSanitizeUnavailable as exc:
+        # Parser-Dienst nicht erreichbar (C-06): sichtbar scheitern statt ungefiltert ausliefern
+        raise HTTPException(status_code=503, detail="Fotos können gerade nicht ohne die ausgeschlossenen Metadaten vorbereitet werden - bitte in einigen Minuten erneut versuchen", headers={"Retry-After": "120"}) from exc
     clean_path.write_bytes(clean_bytes)
     return FileResponse(
         path=clean_path,
@@ -252,7 +261,8 @@ def counts_as_video_start(range_header: str | None) -> bool:
     if not value.startswith("bytes=") or "," in value:
         return True
     start, _, end = value[len("bytes="):].partition("-")
-    if not start.isdigit() or not end.isdigit():
+    # ASCII und begrenzt: isdigit() lässt auch «²» zu (int() wirft), ab 4300 Ziffern wirft int() ebenfalls
+    if not (start.isascii() and start.isdigit() and len(start) <= 18 and end.isascii() and end.isdigit() and len(end) <= 18):
         return True
     return int(end) - int(start) + 1 > VIDEO_FOLLOW_RANGE_MAX_BYTES
 
@@ -712,6 +722,11 @@ def _cached_share_zip(
                             # Albums abzubrechen (Nachtlauf 2026-11-25); nie ungefiltert
                             used_names.discard(name)
                             continue
+                        except ImageSanitizeUnavailable as exc:
+                            # Parser-Dienst nicht erreichbar (C-06): nie ein unvollständiges ZIP ohne
+                            # Hinweis und nie ungefiltert - der Download scheitert sichtbar (503, Fehler-
+                            # protokoll über «from exc»), nichts wird zwischengespeichert.
+                            raise HTTPException(status_code=503, detail="Fotos können gerade nicht ohne die ausgeschlossenen Metadaten vorbereitet werden - bitte in einigen Minuten erneut versuchen", headers={"Retry-After": "120"}) from exc
                         archive.writestr(name, clean_bytes)
                     else:
                         write_object_to_zip(archive, namespace, stored_file.storage_path, name)

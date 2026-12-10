@@ -49,7 +49,25 @@
   "userRoles": {
     "label": "Ruoli",
     "help": "Sono possibili più ruoli. L’account riceve tutte le autorizzazioni dei ruoli scelti.",
-    "mfaWarning": "Almeno un ruolo scelto contiene diritti di amministrazione: l’account deve accedere con MFA."
+    "mfaWarning": "Almeno un ruolo scelto contiene diritti di amministrazione: l’account deve accedere con MFA.",
+    "new": "nuovo",
+    "custom": "Personalizzato",
+    "editRole": "Modifica il ruolo «{name}»",
+    "removeRole": "Rimuovi il ruolo «{name}»",
+    "rolePermissions": "{count, plural, one {# permesso} other {# permessi}} · vale per {accounts, plural, one {# account} other {# account}}",
+    "add": "Aggiungi ruolo",
+    "roleCount": "{count, plural, one {# ruolo} other {# ruoli}}",
+    "search": "Cerca ruolo …",
+    "clearSearch": "Cancella ricerca",
+    "filter": "Filtra i ruoli",
+    "filterAll": "Tutti",
+    "filterStandard": "Standard",
+    "filterCustom": "Personalizzati",
+    "noMatch": "Nessun ruolo corrispondente.",
+    "countAndAccounts": "{count, plural, one {# permesso} other {# permessi}} · {accounts, plural, one {# account} other {# account}}",
+    "manageAll": "Gestisci tutti i ruoli",
+    "shown": "{shown} di {total}",
+    "selectedOf": "{selected} di {total} selezionati"
   },
   "effective": {
     "title": "Autorizzazioni effettive",
@@ -179,6 +197,10 @@
       "complete_own": {
         "label": "Completare i propri compiti",
         "description": "Spuntare e riaprire i propri compiti. Senza questo diritto l’accesso è di sola lettura."
+      },
+      "read_all": {
+        "label": "Vedere tutti i compiti",
+        "description": "Vedere tutti i compiti dell’organizzazione, anche quelli senza verbale assegnati ad altri o creati da altri. Senza questo diritto si vedono i compiti dei verbali leggibili, i propri compiti e quelli creati da sé."
       }
     },
     "fines": {
@@ -225,6 +247,12 @@
       "manage": {
         "label": "Gestire le attività",
         "description": "Creare, modificare, importare (CSV) ed eliminare le attività delle foto. Le foto vengono assegnate automaticamente."
+      }
+    },
+    "history": {
+      "edit": {
+        "label": "Modificare dati chiusi",
+        "description": "Modificare le liste storiche dei cicli precedenti, riaprire esercizi chiusi e verbali chiusi. Sempre con una motivazione, viene registrato."
       }
     }
   },
@@ -274,23 +302,48 @@
   "preview": {
     "title": "Visualizza come {name}",
     "description": "Così questo account vede hocX con i suoi ruoli salvati.",
-    "readOnlyHint": "Solo anteprima: non viene aperta alcuna sessione dell'account e nulla viene modificato. L'accesso è registrato nella cronologia.",
-    "noLogin": "L'account al momento non può accedere. Viene mostrato ciò che vedrebbe dopo l'accesso.",
     "loading": "Caricamento anteprima …",
     "loadFailed": "Impossibile caricare l'anteprima",
     "noRoles": "Nessun ruolo",
-    "mfa": "Secondo fattore",
-    "mfaRequired": "MFA obbligatoria",
-    "mfaOptional": "MFA facoltativa",
-    "mfaActive": "Configurata",
-    "mfaInactive": "Non configurata",
-    "navigation": "Voci di menu",
     "navigationEmpty": "Nessuna voce di menu oltre alla pagina iniziale.",
     "startGroup": "Inizio",
     "featureReadOnly": "Modulo in sola lettura",
     "submissions": "Consegne",
     "submissionsAll": "{count, plural, =0 {Tutte le richieste di consegna (al momento nessuna)} other {Tutte le richieste di consegna (#)}}",
-    "submissionsAssigned": "{count, plural, =0 {Solo richieste di consegna assegnate, al momento nessuna} other {Solo richieste di consegna assegnate: #}}"
+    "submissionsAssigned": "{count, plural, =0 {Solo richieste di consegna assegnate, al momento nessuna} other {Solo richieste di consegna assegnate: #}}",
+    "eyebrow": "Visualizza come",
+    "loginLabel": "Accesso",
+    "rolesLabel": "Ruoli",
+    "mfaLabel": "Secondo fattore",
+    "loginEnabled": "Abilitato",
+    "loginNotEnabled": "Non abilitato",
+    "loginInactive": "Account disattivato",
+    "unlock": "Abilita",
+    "toPerson": "Vai alla persona",
+    "editRoles": "Modifica i ruoli",
+    "mfaRequiredMissing": "Obbligatorio · non configurato",
+    "mfaRequiredActive": "Obbligatorio · configurato",
+    "mfaOptionalMissing": "Facoltativo · non configurato",
+    "mfaOptionalActive": "Facoltativo · configurato",
+    "bannerNotEnabled": "Al momento questo account non può accedere: l'accesso non è abilitato per {name}. Viene mostrato ciò che l'account vedrebbe dopo l'accesso.",
+    "bannerInactive": "Al momento questo account non può accedere: l'account di {name} è disattivato. Viene mostrato ciò che l'account vedrebbe dopo la riattivazione.",
+    "bannerMfa": "Secondo fattore mancante: per questo account il secondo fattore è obbligatorio, ma non ne è ancora stato configurato nessuno.",
+    "sidebar": "Barra laterale",
+    "sidebarLabel": "Barra laterale di questo account",
+    "menuCount": "{count, plural, one {# voce di menu} other {# voci di menu}}",
+    "rights": "Cosa può fare l'account",
+    "rightsCount": "{count, plural, one {# permesso} other {# permessi}}",
+    "rightsCountRestricted": "{effective} attivi, {restricted} limitati",
+    "showMissing": "Mostra anche ciò che manca",
+    "areaCount": "{granted} su {total}",
+    "missingMark": "non posseduto",
+    "grantedBy": "deriva dal ruolo {role}",
+    "legendSource": "Ruolo da cui deriva il permesso",
+    "noteStrong": "Solo anteprima.",
+    "noteRest": "Non viene aperta alcuna sessione dell'account e non viene modificato nulla. La consultazione risulta nella cronologia.",
+    "history": "Cronologia",
+    "deniedTitle": "Questa anteprima non è possibile per te",
+    "deniedText": "L'account ha permessi che tu stesso non possiedi. Puoi visualizzare solo account i cui permessi possiedi anche tu. Il tentativo risulta nella cronologia."
   },
   "readerHint": {
     "both": "Il ruolo «{role}» vede il libro cassa e tutte le consegne della casella di consegna. Le nuove organizzazioni partono senza questi diritti.",

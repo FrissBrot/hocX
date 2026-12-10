@@ -1,4 +1,4 @@
-import fs from "node:fs";
+import { loadMessages as loadCatalog } from "@/i18n/load-messages";
 import path from "node:path";
 
 import { act, render, screen } from "@testing-library/react";
@@ -10,13 +10,7 @@ import type { FinanceAccount, FinanceTransaction } from "@/types/api";
 // der UI-Sprache erscheinen (fr-CH «1 234,50»), nicht fest im de-CH-Format «1’234.50».
 vi.mock("next-intl", async (importOriginal) => {
   const actual = await importOriginal<typeof import("next-intl")>();
-  const dir = path.join(process.cwd(), "messages", "fr");
-  const messages = Object.fromEntries(
-    fs
-      .readdirSync(dir)
-      .filter((name) => name.endsWith(".json"))
-      .map((name) => [name.slice(0, -".json".length), JSON.parse(fs.readFileSync(path.join(dir, name), "utf-8"))])
-  );
+  const messages = loadCatalog(path.join(process.cwd(), "messages"), "fr");
   return { ...actual, useTranslations: (namespace?: string) => actual.createTranslator({ locale: "fr", messages, namespace }), useLocale: () => "fr" };
 });
 

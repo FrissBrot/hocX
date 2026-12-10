@@ -1,6 +1,7 @@
 import { WEBSITE_CONTACT_FALLBACK } from "@/lib/contact";
 import { cleanStatusPageUrl } from "@/lib/status-page-url";
 import { websiteHref } from "@/lib/website/paths";
+import { ROADMAP } from "@/lib/website/roadmap";
 
 import { WebsiteBrand } from "./website-brand";
 import { WebsiteSwissCross } from "./website-swiss-cross";
@@ -47,6 +48,8 @@ export function WebsiteFooter({
               <a href={websiteHref(base, "home", "produkt")}>{t("features")}</a>
               <a href={websiteHref(base, "home", "preise")}>{t("pricing")}</a>
               <a href={websiteHref(base, "changes")}>{t("news")}</a>
+              {/* Roadmap erst nach Freigabe verlinken (website/content/roadmap.json «published») */}
+              {ROADMAP.published ? <a href={websiteHref(base, "roadmap")}>{t("roadmap")}</a> : null}
               <a href={websiteHref(base, "nonprofit")}>{t("nonprofit")}</a>
               {docsUrl ? <a href={docsUrl}>{t("docs")}</a> : null}
             </div>

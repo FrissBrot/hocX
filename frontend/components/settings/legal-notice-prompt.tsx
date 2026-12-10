@@ -128,17 +128,17 @@ export function LegalNoticePrompt({ tenantId, enabled, pathname, tenantName }: {
     return (
       <Modal open onClose={later} title={t("dpa.title", { version: dpa.version })}>
         <div className="grid">
-          <p>{t("dpa.intro", { tenant: tenantName, version: dpa.version, date: formatDate(dpa.valid_from) })}</p>
+          <p className="prose">{t("dpa.intro", { tenant: tenantName, version: dpa.version, date: formatDate(dpa.valid_from) })}</p>
           {dpa.change_summary ? (
             <div className="grid">
               <span className="field-label">{t("dpa.changes")}</span>
-              <p className="legal-notice-message">{dpa.change_summary}</p>
+              <p className="legal-notice-message prose">{dpa.change_summary}</p>
             </div>
           ) : null}
           <p className="muted">
             {dpa.previous_version ? t("dpa.previous", { version: dpa.previous_version }) : t("dpa.noPrevious")}
           </p>
-          <p className="field-help">{t("dpa.noLock")}</p>
+          <p className="field-help prose">{t("dpa.noLock")}</p>
           <div className="modal-actions">
             <button type="button" className="button-ghost" onClick={later}>{t("dpa.later")}</button>
             <button type="button" className="button-primary" onClick={review}>{t("dpa.review")}</button>

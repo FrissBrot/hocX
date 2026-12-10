@@ -304,10 +304,11 @@ def test_build_of_closed_protocol_shows_its_finance_and_fines_blocks(db, org):
         make_fine(db, protocol.id, account.id, participant_name_snapshot="Max Andere")
     prepared = document_service.prepare(db, org["reader"], org["tenant"].id, DocumentRequest(protocol_id=org["closed"].public_id, document_type="protocol"))
     assert prepared.full_view is True
-    assert prepared.restricted == []
+    assert prepared.missing == []
     assert prepared.ctx.user is org["reader"]  # mandantenweite Bausteine prüfen weiter die Person
 
     drafts = make_current_user(org["tenant"].id, user_id=org["me"].id, permissions=READER | {"meetings.read_drafts"})
-    prepared = document_service.prepare(db, drafts, org["tenant"].id, DocumentRequest(protocol_id=org["draft"].public_id, document_type="protocol"))
-    assert prepared.full_view is False
-    assert "financeHidden" in prepared.restricted
+    # Entwurf (1.14): kein eingeschränktes PDF, sondern fehlende Rechte (Bearbeiten, Finanzen, Bussen aller)
+    prepared = document_service.prepare(db, drafts, org["tenant"].id, DocumentRequest(protocol_id=org["draft"].public_id, document_type="protocol"), defer_missing=True)
+    assert prepared.full_view is False and prepared.draft_without_edit
+    assert {"finance", "fines_all"} <= {entry.tag for entry in prepared.missing}

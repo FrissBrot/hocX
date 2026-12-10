@@ -1,6 +1,6 @@
 # SECURITY_MODEL
 
-Stand: 2026-11-30 (hocX 1.9.0, mit den Änderungen aus 1.9.1 `fix/sec-1.9.1-detect`). Quellen:
+Stand: 2026-11-30 (hocX 1.9.0 und 1.9.1), Grenzen und Rollen nachgeführt am 2026-12-10 (1.14). Quellen:
 Security-Audit `security-architecture-2026-11-28` (02-SECURITY-CONTROL-INVENTORY.md,
 06-INFRASTRUCTURE-AND-SECRETS.md), `backend/app/main.py` (Router), `docker-compose.release.yml`,
 `backend/app/public_links/providers.py`. Ersetzt die Fassung aus dem Audit 2026-09-30.
@@ -8,6 +8,8 @@ Security-Audit `security-architecture-2026-11-28` (02-SECURITY-CONTROL-INVENTORY
 > **Lebendes Dokument – bei jedem x.y.0 prüfen:** neue Akteure, neue Schnittstellen (Routen,
 > Protokolle, öffentliche Links), neue Dienste/Secrets, neue ausgehende Ziele? Änderungen hier und
 > in `ATTACK_SURFACE.md` nachführen; offene Punkte gehören ins Fundregister `REGISTER.md`.
+> Bekannte Grenzen zu offenen Punkten stehen hier wie im Register nur allgemein (Prüfung in
+> `scripts/check-security-claims.py`); Einzelheiten führt der Betreiber privat.
 
 ## Akteure
 
@@ -22,19 +24,19 @@ Security-Audit `security-architecture-2026-11-28` (02-SECURITY-CONTROL-INVENTORY
 | **Claude-Connector** (MCP, eigener Dienst `claude-connector`) | OAuth 2 mit PKCE, Zustimmung der Person, Refresh-Token-Rotation mit Widerruf bei Wiederverwendung; nur erlaubte Client-IDs/Redirects (`CLAUDE_ALLOWED_*`) | nur lesend, nur freigegebene Bereiche und Filter je Verbindung, Grenzen je Verbindung, Obergrenzen des Vereins, Notschalter im Plattform-Admin |
 | **Plattform-Admin** | eigenes Prinzipal (`PlatformAdmin`), eigenes Cookie und Secret (`ADMIN_AUTH_SECRET`), **Passwort + Passkey Pflicht** (RP-ID = Admin-Domain), Step-up je Anfrage (an Methode, Pfad und Body gebunden) | nur über die Admin-Domain: Host-Port `127.0.0.1:8443`, davor **OpenZiti**; **Admin-Gate** (Gate-Header aus Traefik + Host-Prüfung, fremder Origin → 404). Rollen `owner`/`support`; Ersteinrichtung des Passkeys nur innerhalb einer Frist (ab 1.9.1), Break-Glass nur über die Host-CLI `admin_cli` |
 | **Betreiber auf dem Host** | Deploy-Benutzer, SSH | `.env`, `.secrets/`, `deploy.sh`, Host-CLIs (`admin_cli`, `auth_security.cli`, `backup.cli`, `maintenance_cli`), Wartungsschlüssel der Storage Box nur offline |
-| **Hintergrundjobs** | Prozessart ohne Login-Secrets (job-worker, document-worker, media-worker, storage-worker, backup-worker, photo-analysis-worker) | mandantenübergreifend nur, wo dafür gebaut; mandantenbezogene Aufträge binden den Mandanten (Lücke A-04, M8) |
+| **Hintergrundjobs** | Prozessart ohne Login-Secrets (job-worker, document-worker, media-worker, storage-worker, backup-worker, photo-analysis-worker) | mandantenübergreifend nur, wo dafür gebaut; mandantenbezogene Aufträge binden den Mandanten (A-04, M8, seit 1.9.1) |
 | **Externe Dienste, die hocX aufrufen** | – | Uptime Kuma (Status-Token, nur Zähler), OAuth-Rückrufe der Cloud-Anbieter, Claude (MCP-Client) |
 
 ## Laufzeit- und Datenbankrollen
 
 | Rolle | Wer nutzt sie | Rechte |
 |---|---|---|
-| `hocx` (Owner) | Migration (`deploy.sh`), backup-worker; **im Release 1.9.0 noch im Backend-Container vorhanden** (A-01/F-01, M1 geplant) | Eigentümer, umgeht RLS |
-| `hocx_app` | backend, job-worker, document-worker, media-worker, storage-worker, claude-connector | `NOSUPERUSER NOBYPASSRLS`, RLS über `app.tenant_id`; Start in Produktion bricht ab, wenn die Rolle RLS umgeht (A-02). Ohne gebundenen Mandanten heute fail-open (A-03) |
+| `hocx` (Owner) | Migration (eigener Einmal-Dienst, seit 1.9.1 nicht mehr im Backend, A-01/F-01), backup-worker | Eigentümer, umgeht RLS |
+| `hocx_app` | backend, job-worker, document-worker, media-worker, storage-worker, claude-connector | `NOSUPERUSER NOBYPASSRLS`, RLS über `app.tenant_id`; Start in Produktion bricht ab, wenn die Rolle RLS umgeht (A-02). Ohne gebundenen Mandanten und ohne Systemkontext keine Zeilen (seit 1.14, A-03) |
 | `hocx_abgabebox` | abgabebox-backend | strikte Policies über das Link-Token, spaltenweise Grants |
 | `hocx_photo_worker` | photo-analysis-worker | nur Job-Tabelle und zwei Spalten von `stored_file` |
 | `hocx_geo` | job-worker (Ortsdaten-Import) | nur Zwischenablage + eine `SECURITY DEFINER`-Funktion |
-| Garage-Schlüssel | Haupt-Schlüssel (Backend, Worker – auch photo-analysis-worker, F-04), eingeschränkter Abgabebox-Schlüssel | Bucket `hocx-main` bzw. `hocx-abgabebox` |
+| Garage-Schlüssel | Haupt-Schlüssel (Backend, Worker), nur lesender Schlüssel für den photo-analysis-worker (F-04, seit 1.9.1), eingeschränkter Abgabebox-Schlüssel | Bucket `hocx-main` bzw. `hocx-abgabebox` |
 
 ## Assets
 
@@ -48,7 +50,10 @@ Security-Audit `security-architecture-2026-11-28` (02-SECURITY-CONTROL-INVENTORY
 - Öffentliche Tokens (siehe Akteure) und eigene **Mandanten-Domains** (Traefik-Dateiprovider,
   Zertifikate).
 - Sicherheitsprotokolle: `auth_event`, `audit_log`, `security_incident*`, `system_error_log`,
-  `system_health_event` (Manipulationsschutz fehlt, D-03).
+  `system_health_event`. Für `hocx_app` append-only (D-03, 0143/0370); `audit_log`, `auth_event` und
+  `security_incident_activity` zusätzlich in einer Hash-Kette versiegelt (1.14, TM-06, `0950_log_hash_chain`):
+  Ändern/Löschen als Eigentümerin fällt auf, Anker im Backup-Manifest und täglich per Mail. Ohne Schutz
+  bleiben `security_incident` (bearbeitbar), `system_error_log`, `system_health_event`.
 - Backups (Borg, Storage Box) samt Löschjournal; Notfallmappe.
 - Lieferkette: signierte Images (Cosign, an `main` gebunden), signiertes Deploy-Manifest.
 
@@ -69,7 +74,7 @@ CI (GitHub Actions, Branch-Schutz) ─► GHCR (Cosign) ─► deploy.sh (Signat
 ```
 
 Interne Netze ohne Internet: `cache` (Redis), `docker-api`, `storage` (Garage), `media`
-(media-worker). Netz `default` ist flach und nicht intern (E-02, E-03).
+(media-worker), dazu getrennte Netze je Dienstgruppe (E-03, seit 1.9.1); Internet nur über eigene Egress-Netze (E-02 teilweise).
 
 ## Ausgehende Ziele
 
@@ -93,18 +98,19 @@ Interne Netze ohne Internet: `cache` (Redis), `docker-api`, `storage` (Garage), 
 | # | Invariante | Durchgesetzt durch | Bekannte Grenze |
 |---|---|---|---|
 | I1 | Rechte je Request aus der DB, nie aus dem Client | `build_current_user`, `require_permission`, `require_feature` | – |
-| I2 | Jede Route hat eine Prüfung | `test_route_permission_inventory.py`, `permissions/route-map.json` | Ausnahmen begründet in `ALLOWED` |
-| I3 | Zugriff mandantengescoped | `get_by_public_id(..., tenant_id=…)`, RLS als zweite Linie | RLS ohne Kontext offen (A-03), Lint nur diff-basiert (A-07) |
-| I4 | Plattform-Admin getrennt | eigenes Prinzipal, Admin-Gate, OpenZiti, Passkey + Step-up | stateless Session 12 h (B-05) |
+| I2 | Jede Route hat eine Prüfung | `test_route_permission_inventory.py`, `permissions/route-map.json` | Ausnahmen begründet im Inventartest |
+| I3 | Zugriff mandantengescoped | `get_by_public_id(..., tenant_id=…)`, RLS als zweite Linie | statische Regel deckt den Altbestand noch nicht vollständig ab (A-07) |
+| I4 | Plattform-Admin getrennt | eigenes Prinzipal, Admin-Gate, OpenZiti, Passkey + Step-up | Admin-Sitzungen noch nicht einzeln widerrufbar (B-05) |
 | I5 | Öffentliche Links registriert und widerrufbar | `public_links/providers.py`, `test_public_link_registry.py` | – |
-| I6 | Fremde und fehlende IDs gleich beantwortet | Konvention + Tests; ab 1.9.1 Alarm bei 403/404-Häufung (`authz_probe`) | ID-Enumeration über öffentliche Tokens nicht erkannt (D-01) |
-| I7 | Uploads nur `clean` ausgeliefert | Magic-Bytes, ClamAV, `scan_status`, Rescan | drei Pfade ohne Scan-Status (C-03–C-05) |
-| I8 | Parser isoliert | document-worker (Sandbox), media-worker (Landlock, ohne Netz) | Bild-/Word-Parser im Backend (C-06), document-worker mit Internet (C-01) |
+| I6 | Fremde und fehlende IDs gleich beantwortet | Konvention + Tests; ab 1.9.1 Alarm bei 403/404-Häufung (`authz_probe`) | weitere Erkennungsregeln geplant (D-01) |
+| I7 | Uploads nur `clean` ausgeliefert | Magic-Bytes, ClamAV, `scan_status`, Rescan | – (C-03 bis C-05 seit 1.9.1 umgesetzt) |
+| I8 | Parser isoliert | Bilder und Word/PDF-Import nur im parser-worker (1.14: ohne Netz, DB und Secrets, Kindprozesse mit Landlock, seccomp, rlimits; Inventar `check-parser-boundary.py`), document-worker (Sandbox), media-worker (Landlock); document-, media- und photo-analysis-worker ohne Internet (`parser-egress` intern, seit 1.9.1) | einzelne Verarbeitungsschritte laufen noch ausserhalb des abgeschotteten Dienstes (C-06, Rest geplant); mit externem Speicherprofil brauchen die Worker einen Weg nach draussen |
 | I9 | Exporte mit Personendaten nur verschlüsselt | `export_crypto.py` | Ausnahmen SECURITY-RULES 4.4 |
-| I10 | Secrets nur als Dateien, je Dienst nur die nötigen | `docker-compose.release.yml`, `test_release_config.sh` | Backend mit Owner-URL (F-01), Rest F-02 |
-| I11 | Nur signierte Images aus `main` | Cosign-Prüfung in `deploy.sh`, Branch-Schutz | keine SBOM/Provenance (G-06) |
+| I10 | Secrets nur als Dateien, je Dienst nur die nötigen | `docker-compose.release.yml`, `test_release_config.sh` | – (F-01, F-02 seit 1.9.1 umgesetzt) |
+| I11 | Nur signierte Images aus `main` | Cosign-Prüfung in `deploy.sh`, Branch-Schutz | – (SBOM und Provenance seit 1.9.1, G-06) |
 
 ## Frühere Fassung
 
-Die Phase-1-Hypothesen des Audits 2026-09-30 (u. a. I3 «stiller No-op») sind in `FINDINGS.md`
-abgeschlossen; offene Punkte aller Audits stehen in `REGISTER.md`.
+Die Phase-1-Hypothesen des Audits 2026-09-30 (u. a. I3 «stiller No-op») sind abgeschlossen (das
+damalige `FINDINGS.md` ist seit 1.14 nur noch in der Git-Historie); offene Punkte aller Audits stehen in
+`REGISTER.md`.

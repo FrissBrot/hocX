@@ -2,25 +2,17 @@ from __future__ import annotations
 
 import re
 import uuid
-from collections import Counter
 from dataclasses import dataclass, field
 from datetime import date
 from difflib import SequenceMatcher
-from io import BytesIO
 from typing import Callable
 
-import pdfplumber
-from docx import Document
-from docx.oxml.ns import qn
-from docx.table import Table as DocxTable
-from docx.text.paragraph import Paragraph as DocxParagraph
 from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from app.core.cycle_utils import get_cycle_year
 from app.repositories.participant_repository import participant_eligible_on
-from app.services.isolated_parse import parse_document_isolated
 from app.services.optimal_assignment import solve_optimal_assignment
 from app.services.word_import_thresholds import adaptive_threshold
 from app.models import (
@@ -214,7 +206,7 @@ class ParsedSection:
     text: str
     # Same content as `text`, but as Markdown - bold/italic runs wrapped in
     # **/* markers and real paragraph breaks turned into blank lines (see
-    # _paragraph_to_markdown) - what RichTextEditor/tiptap-markdown expects for a
+    # app/parser/ops/documents.paragraph_to_markdown) - what RichTextEditor/tiptap-markdown expects for a
     # ProtocolText's `content` (see WordImportTextCommit.content). `text` itself
     # stays plain because it's also used for heading/date/form-field matching
     # (_reclassify_text_only_sections, _parse_form_fields), which key off exact
@@ -361,17 +353,16 @@ def _starts_with_date(text: str) -> bool:
     return _DATE_PATTERN.match(remainder) is not None
 
 
-def _is_heading(paragraph: DocxParagraph) -> bool:
+def _is_heading(text: str, style_name: str) -> bool:
     """Only a real Word heading style starts a new section - bold/large body text
     (e.g. an inline label like "Module:" within a section) must never split a
     section on its own, only genuine "Heading N"/"Überschrift N" paragraphs do."""
-    text = paragraph.text.strip()
+    text = text.strip()
     if not text or len(text) > 120:
         return False
     if _starts_with_date(text):
         return False
-    style_name = (paragraph.style.name if paragraph.style else "") or ""
-    return style_name.lower().startswith(("heading", "überschrift", "ueberschrift", "titel"))
+    return (style_name or "").lower().startswith(("heading", "überschrift", "ueberschrift", "titel"))
 
 
 def _classify_status(marker: str) -> str | None:
@@ -419,88 +410,21 @@ def _similarity(a: str, b: str) -> float:
     return max(sequence_ratio, _token_jaccard(a, b))
 
 
-# Characters that would otherwise be misread as Markdown syntax by tiptap-markdown's
-# parser (see RichTextEditor.tsx's Markdown extension) if they occur literally in a
-# Word run's own text - escaped so a stray "*"/"_"/"[" etc. already in the source
-# document can never be mistaken for one of the **bold**/*italic* markers
-# _paragraph_to_markdown itself adds around actually-formatted runs.
-_MARKDOWN_ESCAPE_PATTERN = re.compile(r"([\\*_`\[\]])")
+# Die Datei selbst öffnet nur der Parser-Dienst (C-06, app/parser/ops/documents.py, Operation
+# «word_import»): er liefert die Rohstruktur - Absätze mit Text, Formatvorlage und Markdown (Fett/
+# Kursiv als **/*, harte Umbrüche wie tiptap-markdown), Tabellen als Zellentexte, bei PDFs Zeilen
+# mit Position und Schriftgrösse. Die Heuristik unten arbeitet nur auf dieser Rohstruktur.
 
 
-def _markdown_escape(text: str) -> str:
-    return _MARKDOWN_ESCAPE_PATTERN.sub(r"\\\1", text)
-
-
-def _run_format_segments(paragraph: DocxParagraph) -> list[tuple[str, bool, bool]]:
-    """Merges consecutive runs that share the same bold/italic state into one segment
-    each. Word frequently splits a single visually-uniform span across several
-    adjacent <w:r> runs (spell-check boundaries, tracked edits, ...) with no actual
-    formatting difference between them - wrapping each such run in its own **/*
-    markers independently would litter the output with touching marker pairs
-    ("**foo****bar**") that Markdown either merges wrong or fails to parse as
-    emphasis at all (CommonMark forbids a marker immediately next to whitespace)."""
-    segments: list[tuple[str, bool, bool]] = []
-    for run in paragraph.runs:
-        text = run.text
-        if not text:
-            continue
-        bold, italic = bool(run.bold), bool(run.italic)
-        if segments and segments[-1][1] == bold and segments[-1][2] == italic:
-            segments[-1] = (segments[-1][0] + text, bold, italic)
-        else:
-            segments.append((text, bold, italic))
-    return segments
-
-
-def _wrap_markdown_segment(text: str, bold: bool, italic: bool) -> str:
-    """Wraps one already-escaped run segment in **/*** markers, keeping any leading/
-    trailing whitespace outside the markers - CommonMark ignores an emphasis marker
-    that touches whitespace, so "** foo **" would render as literal asterisks
-    instead of bold text."""
-    if not (bold or italic) or not text.strip():
-        return text
-    leading = text[: len(text) - len(text.lstrip())]
-    trailing = text[len(text.rstrip()):]
-    core = text.strip()
-    marker = "***" if bold and italic else ("**" if bold else "*")
-    return f"{leading}{marker}{core}{marker}{trailing}"
-
-
-def _paragraph_to_markdown(paragraph: DocxParagraph) -> str:
-    """Renders one Word paragraph as Markdown: bold/italic runs wrapped in **/*
-    markers, and a manual line break (<w:br/>, embedded by python-docx's own
-    Run.text as a literal "\\n") turned into the same "\\\\\\n" hard-break syntax
-    tiptap-markdown's own serializer writes (see hard-break.js) - so pasting the
-    imported text into RichTextEditor renders it exactly as it looked in the
-    source document instead of collapsing every break into one run-on line."""
-    parts: list[str] = []
-    for raw_text, bold, italic in _run_format_segments(paragraph):
-        lines = raw_text.replace("\t", " ").split("\n")
-        wrapped_lines = [_wrap_markdown_segment(_markdown_escape(line), bold, italic) for line in lines]
-        parts.append("\\\n".join(wrapped_lines))
-    return "".join(parts)
-
-
-def _iter_block_items(document):
-    for child in document.element.body.iterchildren():
-        if child.tag == qn("w:p"):
-            yield DocxParagraph(child, document)
-        elif child.tag == qn("w:tbl"):
-            yield DocxTable(child, document)
-
-
-def parse_docx(raw_bytes: bytes) -> ParsedDocx:
+def _parsed_from_docx_items(items: list[dict]) -> ParsedDocx:
     """Heuristic extraction tailored to a single, consistent legacy Word template.
 
-    Walks the document body in true reading order (not `document.paragraphs`/
-    `document.tables` separately) so each table can be associated with whatever
-    heading immediately precedes it, even when there's no paragraph text between
-    them (e.g. a heading followed directly by a table, as in "2. Ämtli").
+    The items come in true reading order (not paragraphs/tables separately) so each table can be
+    associated with whatever heading immediately precedes it, even when there's no paragraph
+    text between them (e.g. a heading followed directly by a table, as in "2. Ämtli").
     """
-    document = Document(BytesIO(raw_bytes))
-    items = list(_iter_block_items(document))
-
-    non_empty_paragraph_texts = [item.text.strip() for item in items if isinstance(item, DocxParagraph) and item.text.strip()]
+    paragraphs = [item for item in items if item.get("t") == "p"]
+    non_empty_paragraph_texts = [str(item.get("text", "")).strip() for item in paragraphs if str(item.get("text", "")).strip()]
     title_hint = non_empty_paragraph_texts[0] if non_empty_paragraph_texts else None
     protocol_date = None
     for text in non_empty_paragraph_texts[:15]:
@@ -515,11 +439,11 @@ def parse_docx(raw_bytes: bytes) -> ParsedDocx:
     current_markdown_lines: list[str] = []
     table_index = 0
     for item in items:
-        if isinstance(item, DocxParagraph):
-            text = item.text.strip()
+        if item.get("t") == "p":
+            text = str(item.get("text", "")).strip()
             if not text:
                 continue
-            if _is_heading(item):
+            if _is_heading(text, str(item.get("style") or "")):
                 if current_heading is not None and current_lines:
                     sections.append(ParsedSection(
                         heading=current_heading,
@@ -531,9 +455,9 @@ def parse_docx(raw_bytes: bytes) -> ParsedDocx:
                 current_markdown_lines = []
             elif current_heading is not None:
                 current_lines.append(text)
-                current_markdown_lines.append(_paragraph_to_markdown(item).strip())
-        else:
-            raw_rows = [[cell.text.strip() for cell in row.cells] for row in item.rows]
+                current_markdown_lines.append(str(item.get("md", "")).strip())
+        elif item.get("t") == "table":
+            raw_rows = [[str(cell) for cell in row] for row in item.get("rows", []) if isinstance(row, list)]
             if raw_rows:
                 header_cells, *data_rows = raw_rows
                 tables.append(
@@ -589,74 +513,20 @@ def _reclassify_text_only_sections(
     return kept_sections, tables
 
 
-_PDF_LINE_CLUSTER_TOLERANCE = 3.0
 _PDF_HEADING_SIZE_MARGIN = 0.5
 
 
-def _cluster_pdf_lines(words: list[dict]) -> list[list[dict]]:
-    """Groups words on one page into visual lines by vertical position. pdfplumber
-    hands back individual words with float y-coordinates that can jitter by a
-    fraction of a point even within the same printed line, so a plain
-    round(top)-equality grouping would sometimes split one line into two."""
-    ordered = sorted(words, key=lambda word: (word["top"], word["x0"]))
-    lines: list[list[dict]] = []
-    for word in ordered:
-        if lines and abs(word["top"] - lines[-1][0]["top"]) <= _PDF_LINE_CLUSTER_TOLERANCE:
-            lines[-1].append(word)
-        else:
-            lines.append([word])
-    for line in lines:
-        line.sort(key=lambda word: word["x0"])
-    return lines
-
-
-def parse_pdf(raw_bytes: bytes) -> ParsedDocx:
+def _parsed_from_pdf_items(items: list[dict], body_size: float) -> ParsedDocx:
     """Heuristic extraction for text-based PDFs (e.g. a Word document exported/printed
-    to PDF, the format hocX's word-import tool is designed for - not a scanned image,
-    which has no text layer to extract at all). Mirrors parse_docx's approach, but a
-    PDF has no paragraph style or real table object to rely on: headings are inferred
-    from font size (a line printed noticeably larger than the document's body text,
-    the same visual cue a human would use) and tables from pdfplumber's own
-    line-based table detection, which works well for a bordered Word table exported
-    to PDF (the normal case) but not for a borderless one - those fall through to the
+    to PDF - not a scanned image, which has no text layer). Mirrors the docx approach, but a
+    PDF has no paragraph style or real table object to rely on: headings are inferred from font
+    size (a line printed noticeably larger than the document's body text) and tables from
+    pdfplumber's line-based table detection (in the parser service), which works well for a
+    bordered Word table exported to PDF but not for a borderless one - those fall through to the
     same plain-text list/table reclassification as an unrecognized docx table would."""
-    page_items: list[list[tuple[float, str, object]]] = []
-    body_size_votes: Counter = Counter()
-    with pdfplumber.open(BytesIO(raw_bytes)) as pdf:
-        for page in pdf.pages:
-            tables = page.find_tables()
-            table_bboxes = [table.bbox for table in tables]
-            words = page.extract_words(extra_attrs=["size"], keep_blank_chars=False)
-            for word in words:
-                if word.get("size"):
-                    body_size_votes[round(word["size"], 1)] += 1
-
-            def _inside_table(word: dict, bboxes: list[tuple[float, float, float, float]] = table_bboxes) -> bool:
-                return any(
-                    bbox[0] - 3 <= word["x0"] and word["x1"] <= bbox[2] + 3
-                    and bbox[1] - 3 <= word["top"] and word["bottom"] <= bbox[3] + 3
-                    for bbox in bboxes
-                )
-
-            free_words = [word for word in words if not _inside_table(word)]
-            items: list[tuple[float, str, object]] = []
-            for line in _cluster_pdf_lines(free_words):
-                text = " ".join(word["text"] for word in line).strip()
-                if not text:
-                    continue
-                avg_size = sum(word.get("size", 0) for word in line) / len(line)
-                items.append((line[0]["top"], "line", (text, avg_size)))
-            for table in tables:
-                rows = [[(cell or "").strip() for cell in row] for row in (table.extract() or [])]
-                if rows:
-                    items.append((table.bbox[1], "table", rows))
-            items.sort(key=lambda entry: entry[0])
-            page_items.append(items)
-
-    body_size = body_size_votes.most_common(1)[0][0] if body_size_votes else 11
     heading_min_size = body_size + _PDF_HEADING_SIZE_MARGIN
-
-    non_empty_texts = [payload[0] for items in page_items for _, kind, payload in items if kind == "line"]
+    lines = [item for item in items if item.get("t") == "line"]
+    non_empty_texts = [str(item.get("text", "")) for item in lines]
     title_hint = non_empty_texts[0] if non_empty_texts else None
     protocol_date = None
     for text in non_empty_texts[:15]:
@@ -669,30 +539,33 @@ def parse_pdf(raw_bytes: bytes) -> ParsedDocx:
     current_heading: str | None = None
     current_lines: list[str] = []
     table_index = 0
-    for items in page_items:
-        for _, kind, payload in items:
-            if kind == "line":
-                text, avg_size = payload
-                is_heading = len(text) <= 120 and not _starts_with_date(text) and avg_size >= heading_min_size
-                if is_heading:
-                    if current_heading is not None and current_lines:
-                        joined = "\n".join(current_lines)
-                        sections.append(ParsedSection(heading=current_heading, text=joined, markdown_text=joined))
-                    current_heading = text
-                    current_lines = []
-                elif current_heading is not None:
-                    current_lines.append(text)
-            else:
-                header_cells, *data_rows = payload
-                tables.append(
-                    ParsedTable(
-                        index=table_index,
-                        header_cells=header_cells,
-                        rows=[row for row in data_rows if any(row)],
-                        preceding_heading=current_heading,
-                    )
+    for item in items:
+        if item.get("t") == "line":
+            text = str(item.get("text", ""))
+            avg_size = float(item.get("size") or 0)
+            is_heading = len(text) <= 120 and not _starts_with_date(text) and avg_size >= heading_min_size
+            if is_heading:
+                if current_heading is not None and current_lines:
+                    joined = "\n".join(current_lines)
+                    sections.append(ParsedSection(heading=current_heading, text=joined, markdown_text=joined))
+                current_heading = text
+                current_lines = []
+            elif current_heading is not None:
+                current_lines.append(text)
+        elif item.get("t") == "table":
+            rows = [[str(cell) for cell in row] for row in item.get("rows", []) if isinstance(row, list)]
+            if not rows:
+                continue
+            header_cells, *data_rows = rows
+            tables.append(
+                ParsedTable(
+                    index=table_index,
+                    header_cells=header_cells,
+                    rows=[row for row in data_rows if any(row)],
+                    preceding_heading=current_heading,
                 )
-                table_index += 1
+            )
+            table_index += 1
     if current_heading is not None and current_lines:
         joined = "\n".join(current_lines)
         sections.append(ParsedSection(heading=current_heading, text=joined, markdown_text=joined))
@@ -705,12 +578,33 @@ def parse_pdf(raw_bytes: bytes) -> ParsedDocx:
 
 
 def parse_document(raw_bytes: bytes) -> ParsedDocx:
-    """Dispatches to the right parser by sniffing the actual file signature - never
-    trusts a filename/extension, consistent with FileService's own content-based mime
-    check for stored word-import documents."""
-    if raw_bytes[:5] == b"%PDF-":
-        return parse_pdf(raw_bytes)
-    return parse_docx(raw_bytes)
+    """Liest ein Word-/PDF-Dokument über den Parser-Dienst (C-06: eigener Dienst ohne Netz, DB und
+    Secrets, Kindprozess mit Zeit- und Speichergrenze). Das Format bestimmt die Signatur, nie der
+    Dateiname. ValueError mit kuratierter Meldung, wenn die Datei nicht lesbar ist oder der Dienst
+    nicht antwortet (dann zusätzlich im Fehlerprotokoll)."""
+    from app.parser import client as parser_client
+
+    try:
+        result = parser_client.call("word_import", raw_bytes).result
+    except parser_client.ParserRejected as exc:
+        raise ValueError(f"Datei konnte nicht gelesen werden: {exc.code}") from exc
+    except parser_client.ParserFailed as exc:
+        parser_client.report_unavailable(exc)
+        raise ValueError(
+            "Datei konnte nicht innerhalb der Zeitgrenze verarbeitet werden "
+            "(möglicherweise beschädigt oder ungewöhnlich komplex)"
+        ) from exc
+    except parser_client.ParserError as exc:
+        parser_client.report_unavailable(exc)
+        raise ValueError("Server ist aktuell ausgelastet - bitte in Kürze erneut versuchen") from exc
+    if result["kind"] == "pdf":
+        return _parsed_from_pdf_items(result["items"], float(result.get("body_size") or 11))
+    return _parsed_from_docx_items(result["items"])
+
+
+# Bisherige Namen (Tests): beide gehen über den Parser-Dienst, das Format bestimmt die Signatur.
+parse_docx = parse_document
+parse_pdf = parse_document
 
 
 _ROLE_AMBIGUITY_EPSILON = 0.08
@@ -1926,10 +1820,9 @@ class WordImportService:
         if template is None or template.tenant_id != tenant_id:
             raise ValueError("Vorlage nicht gefunden")
 
-        # Isoliert statt parse_document(raw_bytes) direkt - siehe isolated_parse.py: ein
-        # pathologisches/bösartig komprimiertes Dokument wird nach Timeout hart
-        # abgebrochen statt den aufrufenden Worker unbegrenzt zu blockieren.
-        parsed = parse_document_isolated(raw_bytes)
+        # Im Parser-Dienst (C-06): ein pathologisches/bösartig komprimiertes Dokument wird dort
+        # nach Zeitlimit hart abgebrochen, ohne Netz, Datenbank und Secrets.
+        parsed = parse_document(raw_bytes)
         protocol_date = protocol_date_hint or parsed.protocol_date
         warnings = WordImportWarnings()
 

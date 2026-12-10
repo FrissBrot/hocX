@@ -239,12 +239,12 @@ function DateEditorModal({
 
   return (
     <Modal open={open} title={t("adjustProtocolDateTitle")} onClose={onCancel} onEscape={() => { if (!busy && draft) onConfirm(draft); }}>
-      <div className="grid" style={{ gap: "0.75rem" }}>
-        <p className="muted" style={{ margin: 0 }}>
+      <div className="grid u-gap-3">
+        <p className="muted u-m0">
           {t("adjustDateHint")}
         </p>
         <DateInput value={draft} onChange={setDraft} autoFocus />
-        <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.5rem" }}>
+        <div className="u-flex u-justify-end u-gap-2">
           <button type="button" className="button-ghost" onClick={onCancel} disabled={busy}>
             {t("cancel")}
           </button>
@@ -943,9 +943,12 @@ export function WordImportWizard({
   templates,
   participants,
   documentId,
+  canCreateParticipants = true,
 }: {
   templates: TemplateSummary[];
   participants: ParticipantSummary[];
+  // «Neu anlegen» nur mit participants.manage anbieten (Backend: 403 ohne das Recht)
+  canCreateParticipants?: boolean;
   // When set, the wizard resumes an already-uploaded queue document (/tools/import/[id])
   // instead of starting from the "upload a file" step - loaded once on mount, review
   // reruns via the document-scoped reanalyze/commit endpoints (the original bytes are
@@ -954,6 +957,8 @@ export function WordImportWizard({
 }) {
   const router = useRouter();
   const t = useTranslations("tools.wordImport");
+  const createNewOption = (name: string): AssigneeOption<string>[] =>
+    canCreateParticipants ? [{ id: CREATE_NEW_PARTICIPANT_ID, display_name: t("createNewParticipantNamed", { name }) }] : [];
   const tSyncFields = useTranslations("templates.elementEditor");
   const eventFieldConfig = useEventFieldConfig();
   const warningFieldLabel = (field: string) => syncFieldLabel(field, tSyncFields, eventFieldConfig.label);
@@ -1217,7 +1222,7 @@ export function WordImportWizard({
             {entry.raw_title} ({entry.raw_date ? formatDateRange(entry.raw_date, entry.raw_end_date) : "kein Datum"})
             {entry.participant_count !== null && <span className="muted"> · {entry.participant_count} TN</span>}
           </span>
-          <div style={{ display: "flex", alignItems: "center", gap: "var(--space-3)" }}>
+          <div className="u-flex u-center u-gap-3">
             {!isOpen &&
               (linked ? (
                 <span className="word-import-text-row-summary">
@@ -1262,7 +1267,7 @@ export function WordImportWizard({
           </div>
         </div>
         {isOpen && (
-          <div className="grid" style={{ gap: "var(--space-3)" }}>
+          <div className="grid u-gap-3">
             {missingDate && (
               <div className="word-import-alert word-import-alert-block">
                 <WarningIcon />
@@ -1294,7 +1299,7 @@ export function WordImportWizard({
             {linked && (titleDiffers || dateDiffers) && (
               <div className="word-import-alert word-import-alert-block">
                 <WarningIcon />
-                <div className="grid" style={{ gap: "var(--space-3)" }}>
+                <div className="grid u-gap-3">
                   <span>{t("whichValueToUse")}</span>
                   {titleDiffers && (
                     <div className="word-import-diff-options">
@@ -1383,7 +1388,7 @@ export function WordImportWizard({
         .filter((id): id is string => id !== null)
     );
     const assigneeOptions: AssigneeOption<string>[] = (entry.raw_name
-      ? [{ id: CREATE_NEW_PARTICIPANT_ID, display_name: t("createNewParticipantNamed", { name: entry.raw_name }) }, ...attendanceParticipants]
+      ? [...createNewOption(entry.raw_name), ...attendanceParticipants]
       : attendanceParticipants
     ).filter((option) => option.id === CREATE_NEW_PARTICIPANT_ID || !takenElsewhere.has(option.id as string));
     const label = entry.createNew
@@ -1406,7 +1411,7 @@ export function WordImportWizard({
           <span className="word-import-text-row-title">
             {entry.raw_name || <span className="muted">{t("notInDocumentDefaultAbsent")}</span>}
           </span>
-          <div style={{ display: "flex", alignItems: "center", gap: "var(--space-3)" }}>
+          <div className="u-flex u-center u-gap-3">
             {!isOpen &&
               (isLinked ? (
                 <span className="word-import-text-row-summary">
@@ -1477,7 +1482,7 @@ export function WordImportWizard({
             </span>
             <span className="word-import-text-row-summary is-ignored">{t("skippedLower")}</span>
           </div>
-          <p className="muted" style={{ margin: 0 }}>
+          <p className="muted u-m0">
             Tabelle #{entry.table_index + 1}: Vorlage hat keinen Block für diese Liste, wird nicht importiert.
           </p>
         </div>
@@ -1511,12 +1516,12 @@ export function WordImportWizard({
             {titleLabel}
             {!col2IsNames && entry.second_raw && <span className="muted"> · {entry.second_raw}</span>}
             {entry.group_filled && (
-              <span className="muted" title={t("autoFilledGroupingTitle")} style={{ marginLeft: "var(--space-2)" }}>
+              <span className="muted u-ml-2" title={t("autoFilledGroupingTitle")}>
                 ✨
               </span>
             )}
           </span>
-          <div style={{ display: "flex", alignItems: "center", gap: "var(--space-3)" }}>
+          <div className="u-flex u-center u-gap-3">
             {!isOpen &&
               (linked ? (
                 <span className="word-import-text-row-summary">
@@ -1548,7 +1553,7 @@ export function WordImportWizard({
           </div>
         </div>
         {isOpen && (
-          <div className="grid" style={{ gap: "var(--space-3)" }}>
+          <div className="grid u-gap-3">
             <TodoAssigneeMenu
               isOptionSelectable={isImportParticipantSelectable}
               label={linked ? `${linked.first_display} → ${linked.second_display}` : "🆕 Neu (nur in diesem Protokoll)"}
@@ -1574,7 +1579,7 @@ export function WordImportWizard({
               }
             />
             {(entry.first_type === "text" || entry.second_type === "text") && (
-              <div className="grid" style={{ gap: "0.35rem", gridTemplateColumns: "1fr 1fr" }}>
+              <div className="grid word-import-two-col">
                 {entry.first_type === "text" && (
                   <div className="field-stack">
                     <span className="muted">{t("column1")}</span>
@@ -1608,7 +1613,7 @@ export function WordImportWizard({
               </div>
             )}
             {col1IsNames && (
-              <div className="grid" style={{ gap: "0.35rem" }}>
+              <div className="grid u-gap-1">
                 {entry.first_names.map((name, nameIndex) => (
                   <div key={nameIndex} className="field-stack">
                     <span className="muted">{name.raw_name}</span>
@@ -1625,7 +1630,7 @@ export function WordImportWizard({
               </div>
             )}
             {col2IsNames ? (
-              <div className="grid" style={{ gap: "0.35rem" }}>
+              <div className="grid u-gap-1">
                 {entry.second_names.map((name, nameIndex) => (
                   <div key={nameIndex} className="field-stack">
                     <span className="muted">{name.raw_name}</span>
@@ -1647,7 +1652,7 @@ export function WordImportWizard({
               col2IsText && (
                 <div className="word-import-alert word-import-alert-block">
                   <WarningIcon />
-                  <div className="grid" style={{ gap: "var(--space-3)" }}>
+                  <div className="grid u-gap-3">
                     <span>{t("column2MismatchQuestion")}</span>
                     <div className="word-import-diff-options">
                       <label className="field-radio-option">
@@ -2626,10 +2631,10 @@ export function WordImportWizard({
             // describe data that's dropped entirely and therefore has no row of its own
             // in the wizard to flag, making the loss invisible to the reviewer.
             <details className="word-import-alert word-import-alert-block">
-              <summary style={{ cursor: "pointer" }}>
+              <summary className="u-pointer">
                 <WarningIcon /> {t("analysisWarnings", { count: analysis.warnings.length })}
               </summary>
-              <ul style={{ margin: "var(--space-2) 0 0", paddingLeft: "var(--space-4)" }}>
+              <ul className="word-import-bullets">
                 {translateWordImportWarnings(analysis.warnings, analysis.warning_details, t, warningFieldLabel).map((warning, index) => (
                   <li key={index}>{warning}</li>
                 ))}
@@ -2816,7 +2821,7 @@ export function WordImportWizard({
                               </td>
                               <td>
                                 {current.role === "list" ? (
-                                  <div className="grid" style={{ gap: "var(--space-1)" }}>
+                                  <div className="grid u-gap-1">
                                     <SearchableSelect
                                       className={table.needs_manual_grouping ? "word-import-select-warning" : undefined}
                                       options={table.available_grouping_strategies}
@@ -2831,7 +2836,7 @@ export function WordImportWizard({
                                       nullLabel={t("automatic")}
                                     />
                                     {table.needs_manual_grouping && !current.list_grouping_strategy && (
-                                      <span className="muted" style={{ fontSize: "0.8em" }}>
+                                      <span className="muted word-import-small">
                                         {t("emptyListCheckGrouping")}
                                       </span>
                                     )}
@@ -2860,7 +2865,7 @@ export function WordImportWizard({
                   {recurringNameGroups.length === 0 ? (
                     <p className="muted">{t("noRecurringUnresolvedNames")}</p>
                   ) : (
-                    <div className="grid" style={{ gap: "var(--space-3)" }}>
+                    <div className="grid u-gap-3">
                       {recurringNameGroups.map((group) => {
                         const whereParts: string[] = [];
                         if (group.counts.attendance) whereParts.push(t("whereCountAttendance", { count: group.counts.attendance }));
@@ -2868,7 +2873,7 @@ export function WordImportWizard({
                         if (group.counts.matrix) whereParts.push(t("whereCountMatrix", { count: group.counts.matrix }));
                         if (group.counts.text) whereParts.push(t("whereCountText", { count: group.counts.text }));
                         const menuOptions: AssigneeOption<string>[] = [
-                          { id: CREATE_NEW_PARTICIPANT_ID, display_name: t("createNewParticipantNamed", { name: group.label }) },
+                          ...createNewOption(group.label),
                           ...participants,
                         ];
                         return (
@@ -2876,13 +2881,13 @@ export function WordImportWizard({
                             <div className="word-import-text-row-head">
                               <span className="word-import-text-row-title">
                                 {group.label}{" "}
-                                <span className="muted" style={{ fontWeight: 400 }}>
+                                <span className="muted u-fw-400">
                                   · {t("occurrencesInDocument", { count: group.total, where: whereParts.join(", ") })}
                                 </span>
                               </span>
                             </div>
                             {group.candidates.length > 0 && (
-                              <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-2)" }}>
+                              <div className="u-flex u-wrap u-gap-2">
                                 {group.candidates.map((candidate) => {
                                   const candidateParticipant = participants.find((p) => p.id === candidate.participant_id);
                                   if (!candidateParticipant || !participantSelectable(candidateParticipant)) return null;
@@ -2899,7 +2904,7 @@ export function WordImportWizard({
                                 })}
                               </div>
                             )}
-                            <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center", flexWrap: "wrap" }}>
+                            <div className="u-flex u-gap-2 u-center u-wrap">
                               <TodoAssigneeMenu
                                 isOptionSelectable={isImportParticipantSelectable}
                                 label="Anderen Teilnehmer wählen…"
@@ -2923,7 +2928,7 @@ export function WordImportWizard({
                     <h3 className="word-import-panel-title">{t("attendanceLabel")}</h3>
                     <p className="word-import-panel-desc">{t("attendanceNamesDetected", { count: attendance.length })}</p>
                   </div>
-                  <div className="grid" style={{ gap: "var(--space-3)" }}>
+                  <div className="grid u-gap-3">
                     {attendance.map((entry, index) => renderAttendanceRow(entry, index))}
                     {attendance.length === 0 && <p className="muted">{t("noAttendanceTableDetected")}</p>}
                   </div>
@@ -2936,7 +2941,7 @@ export function WordImportWizard({
                     <h3 className="word-import-panel-title">{t("eventsLabel")}</h3>
                     <p className="word-import-panel-desc">{t("eventsDescription")}</p>
                   </div>
-                  <div className="grid" style={{ gap: "var(--space-3)" }}>
+                  <div className="grid u-gap-3">
                     {plainEventItems.map(({ entry, index }) => renderEventRow(entry, index))}
                     {plainEventItems.length === 0 && <p className="muted">{t("noEventsTableDetected")}</p>}
                   </div>
@@ -2949,7 +2954,7 @@ export function WordImportWizard({
                     <h3 className="word-import-panel-title">{t("listsLabel")}</h3>
                     <p className="word-import-panel-desc">{t("listsDescription")}</p>
                   </div>
-                  <div className="grid" style={{ gap: "var(--space-3)" }}>
+                  <div className="grid u-gap-3">
                     {lists.map((entry, index) => renderListRow(entry, index))}
                     {lists.length === 0 && <p className="muted">{t("noListsTableDetected")}</p>}
                   </div>
@@ -2962,9 +2967,9 @@ export function WordImportWizard({
                     <h3 className="word-import-panel-title">{t("matricesLabel")}</h3>
                     <p className="word-import-panel-desc">{t("matricesDescription")}</p>
                   </div>
-                  <div className="grid" style={{ gap: "var(--space-5)" }}>
+                  <div className="grid u-gap-5">
                     {matrixCardGroups.map((group) => (
-                      <div key={group.matrixKey} className="grid" style={{ gap: "var(--space-2)" }}>
+                      <div key={group.matrixKey} className="grid u-gap-2">
                         <strong>{group.matrixTitle}</strong>
                         <div className="matrix-cards matrix-cards-stacked">
                           {group.columns.map((column) => {
@@ -3026,7 +3031,7 @@ export function WordImportWizard({
                                       <div className="matrix-card-row-label">{row.entry.row_label}</div>
                                       <div className="matrix-card-row-cell">
                                         {NAME_COLUMN_TYPES.has(row.entry.row_type) && row.entry.names.length > 0 ? (
-                                          <div className="grid" style={{ gap: "0.35rem" }}>
+                                          <div className="grid u-gap-1">
                                             {row.entry.names.map((name, nameIndex) => (
                                               <div key={nameIndex} className="field-stack">
                                                 <span className="muted">{name.raw_name}</span>
@@ -3047,7 +3052,7 @@ export function WordImportWizard({
                                         ) : (
                                           <span className="matrix-static-value">{row.entry.raw_value || "–"}</span>
                                         )}
-                                        <div style={{ display: "flex", justifyContent: "flex-end" }}>
+                                        <div className="u-flex u-justify-end">
                                           <button
                                             type="button"
                                             className={`word-import-decision-btn is-${cellDecision}`}
@@ -3093,7 +3098,7 @@ export function WordImportWizard({
                     <h3 className="word-import-panel-title">{t("textsLabel")}</h3>
                     <p className="word-import-panel-desc">{t("textsDescription")}</p>
                   </div>
-                  <div className="grid" style={{ gap: "var(--space-3)" }}>
+                  <div className="grid u-gap-3">
                     {texts.map((text, index) => {
                       const target = analysis.text_targets.find(
                         (candidate) =>
@@ -3134,7 +3139,7 @@ export function WordImportWizard({
                             onKeyDown={flagged ? undefined : rowHeadKeyDown(() => toggleTextExpanded(index))}
                           >
                             <span className="word-import-text-row-title">{text.extracted_heading}</span>
-                            <div style={{ display: "flex", alignItems: "center", gap: "var(--space-3)" }}>
+                            <div className="u-flex u-center u-gap-3">
                               {!isOpen &&
                                 (text.createNew ? (
                                   <span className="word-import-text-row-summary">
@@ -3168,7 +3173,7 @@ export function WordImportWizard({
                             </div>
                           </div>
                           {isOpen && (
-                            <div className="grid" style={{ gap: "var(--space-3)" }}>
+                            <div className="grid u-gap-3">
                               <TodoAssigneeMenu
                                 isOptionSelectable={isImportParticipantSelectable}
                                 label={
@@ -3235,7 +3240,7 @@ export function WordImportWizard({
                                 }}
                               />
                               {text.isEventRepeat && (
-                                <label className="field-stack" style={{ gap: "0.25rem" }}>
+                                <label className="field-stack u-gap-1">
                                   <span className="muted">{t("whichEventForBlock")}</span>
                                   <TodoAssigneeMenu
                                     isOptionSelectable={isImportParticipantSelectable}
@@ -3269,7 +3274,7 @@ export function WordImportWizard({
                                   }
                                 >
                                   {text.syncFieldStatus === "conflict" ? <WarningIcon /> : <LinkIcon />}
-                                  <div className="grid" style={{ gap: "var(--space-3)" }}>
+                                  <div className="grid u-gap-3">
                                     {text.syncFieldStatus === "conflict" ? (
                                       <>
                                         <span>{t("syncFieldConflict", { field: syncFieldLabel(text.syncTargetField, tSyncFields, eventFieldConfig.label) })}</span>
@@ -3319,7 +3324,7 @@ export function WordImportWizard({
                               {formOpenNames(text).length > 0 && (
                                 <div className="word-import-alert word-import-alert-block">
                                   <WarningIcon />
-                                  <div className="grid" style={{ gap: "0.15rem" }}>
+                                  <div className="grid u-gap-1">
                                     <span>
                                       <strong>{t("notYetAssignedLabel")}</strong> {t("namesNeedDecisionHint")}
                                     </span>
@@ -3332,9 +3337,9 @@ export function WordImportWizard({
                                 </div>
                               )}
                               {text.isFormBlock ? (
-                                <div className="grid" style={{ gap: "0.5rem" }}>
+                                <div className="grid u-gap-2">
                                   {text.formFields.map((field, fieldIndex) => (
-                                    <div key={field.row_id} className="field-stack" style={{ gap: "0.25rem" }}>
+                                    <div key={field.row_id} className="field-stack u-gap-1">
                                       <span className="muted">{field.label}</span>
                                       {field.row_type === "text" ? (
                                         <textarea
@@ -3343,7 +3348,7 @@ export function WordImportWizard({
                                           onChange={(event) => updateFormFieldValue(index, fieldIndex, event.target.value)}
                                         />
                                       ) : field.row_type === "participant" ? (
-                                        <div className={`field-stack${formNameOpen(field.names[0]) ? " word-import-field-open" : ""}`} style={{ gap: "0.15rem" }}>
+                                        <div className={`field-stack${formNameOpen(field.names[0]) ? " word-import-field-open" : ""} u-gap-1`}>
                                           {field.raw_value && field.names[0]?.participant_id === null && !field.names[0]?.create_new && (
                                             <span className="muted">{field.raw_value}</span>
                                           )}
@@ -3359,7 +3364,7 @@ export function WordImportWizard({
                                             activeId={field.names[0]?.create_new ? CREATE_NEW_PARTICIPANT_ID : field.names[0]?.participant_id ?? null}
                                             participants={
                                               field.raw_value
-                                                ? [{ id: CREATE_NEW_PARTICIPANT_ID, display_name: t("createNewParticipantNamed", { name: field.raw_value }) }, ...participants]
+                                                ? [...createNewOption(field.raw_value), ...participants]
                                                 : participants
                                             }
                                             onChange={(option) => updateFormFieldSingleName(index, fieldIndex, option.id, field.raw_value)}
@@ -3368,12 +3373,11 @@ export function WordImportWizard({
                                         </div>
                                       ) : field.row_type === "participants" ? (
                                         field.names.length > 0 ? (
-                                          <div className="grid" style={{ gap: "0.35rem" }}>
+                                          <div className="grid u-gap-1">
                                             {field.names.map((name, nameIndex) => (
                                               <div
                                                 key={nameIndex}
-                                                className={`field-stack${formNameOpen(name) ? " word-import-field-open" : ""}`}
-                                                style={{ gap: "0.15rem" }}
+                                                className={`field-stack${formNameOpen(name) ? " word-import-field-open" : ""} u-gap-1`}
                                               >
                                                 <span className="muted">{name.raw_name}</span>
                                                 <TodoAssigneeMenu
@@ -3387,7 +3391,7 @@ export function WordImportWizard({
                                                   nullLabel={t("linkNone")}
                                                   activeId={name.create_new ? CREATE_NEW_PARTICIPANT_ID : name.participant_id}
                                                   participants={[
-                                                    { id: CREATE_NEW_PARTICIPANT_ID, display_name: t("createNewParticipantNamed", { name: name.raw_name }) },
+                                                    ...createNewOption(name.raw_name),
                                                     ...participants,
                                                   ]}
                                                   onChange={(option) => updateFormFieldNameAt(index, fieldIndex, nameIndex, option.id)}
@@ -3467,12 +3471,12 @@ export function WordImportWizard({
               <CheckIcon />
             </div>
             <div>
-              <h3 style={{ margin: "0 0 var(--space-2)" }}>{t("protocolCreated")}</h3>
+              <h3 className="word-import-created-title">{t("protocolCreated")}</h3>
               {doneSummary && <WordImportDoneStats summary={doneSummary} />}
               {doneSummary && doneSummary.warnings.length > 0 && (
-                <div className="word-import-alert word-import-alert-block" style={{ marginTop: "var(--space-3)" }}>
+                <div className="word-import-alert word-import-alert-block u-mt-3">
                   <WarningIcon />
-                  <ul style={{ margin: 0, paddingLeft: "var(--space-4)" }}>
+                  <ul className="word-import-bullets word-import-bullets-flush">
                     {translateWordImportWarnings(doneSummary.warnings, doneSummary.warningDetails, t, warningFieldLabel).map((warning, index) => (
                       <li key={index}>{warning}</li>
                     ))}

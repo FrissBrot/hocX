@@ -29,6 +29,9 @@ import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from i18n_catalog import load_catalog as load_catalog_dir  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[1]
 APPS = [ROOT / "frontend", ROOT / "abgabebox-frontend"]
 
@@ -45,9 +48,7 @@ def load_catalog(app_dir: Path, locale: str) -> dict:
     catalog = {}
     if not messages_dir.is_dir():
         return catalog
-    for f in messages_dir.glob("*.json"):
-        catalog[f.stem] = json.loads(f.read_text(encoding="utf-8"))
-    return catalog
+    return load_catalog_dir(messages_dir)
 
 
 def resolve(catalog: dict, namespace: str, key: str):

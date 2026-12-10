@@ -63,7 +63,7 @@ def feature_access(db: Session, tenant_id: int) -> str | None:
 
 def issue(db: Session, *, assignment: SubmissionAssignment, element_ref: str, participant_id: int) -> str | None:
     """Neuer persönlicher Link (ohne Commit); None, wenn die Abgabe keinen Zugang vorsieht."""
-    if assignment.owner_access == "off" or feature_access(db, assignment.tenant_id) not in ("full", "read_only"):
+    if assignment.owner_access == "off" or assignment.access_mode == "internal" or feature_access(db, assignment.tenant_id) not in ("full", "read_only"):
         return None
     token = secrets.token_urlsafe(32)
     now = _now()
@@ -156,7 +156,8 @@ def _resolve_bound(db: Session, row: SubmissionAccessToken, now: datetime, *, to
     from app.services.submission_service import SubmissionService, raw_element_ref
 
     assignment = db.get(SubmissionAssignment, row.assignment_id)
-    if assignment is None or assignment.tenant_id != row.tenant_id or assignment.owner_access == "off":
+    # «Nur intern» (0980): kein persönlicher Link - eingereicht wird angemeldet aus der Pendenz
+    if assignment is None or assignment.tenant_id != row.tenant_id or assignment.owner_access == "off" or assignment.access_mode == "internal":
         return None
     access = feature_access(db, row.tenant_id)
     if access not in ("full", "read_only"):

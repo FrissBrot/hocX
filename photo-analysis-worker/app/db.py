@@ -35,6 +35,13 @@ def database_url() -> str:
     return _resolve_database_url()
 
 
+def _bind_tenant(conn, tenant_id: int) -> None:
+    """Mandant des Auftrags für diese Transaktion (RLS fail-closed, Migration 0900): der Foto-Worker
+    sieht und ändert Dateien nur im Mandanten des gerade bearbeiteten Auftrags. Die Auftragsliste
+    selbst (photo_analysis_job) liest er mandantenübergreifend über eigene Policies."""
+    conn.execute(text("SELECT set_config('app.tenant_id', :tenant_id, true)"), {"tenant_id": str(int(tenant_id))})
+
+
 def claim_next_job(engine: Engine) -> dict | None:
     """Atomically picks the oldest queued job and marks it running, or returns None if
     none is queued. FOR UPDATE SKIP LOCKED means a second worker process (if one were ever
@@ -64,12 +71,13 @@ def claim_next_job(engine: Engine) -> dict | None:
         return dict(row)
 
 
-def fetch_files(engine: Engine, stored_file_ids: list[int], *, tenant_id: int | None = None) -> list[dict]:
-    """Dateien eines Auftrags. Mit tenant_id nur Dateien dieses Mandanten (Security-Audit SEC-016):
-    das Backend füllt stored_file_ids bereits mandantengebunden, der Worker prüft es zusätzlich."""
+def fetch_files(engine: Engine, stored_file_ids: list[int], *, tenant_id: int) -> list[dict]:
+    """Dateien eines Auftrags, nur im Mandanten des Auftrags (Security-Audit SEC-016; seit 1.14
+    zusätzlich per RLS gebunden): das Backend füllt stored_file_ids bereits mandantengebunden."""
     if not stored_file_ids:
         return []
-    with engine.connect() as conn:
+    with engine.begin() as conn:
+        _bind_tenant(conn, tenant_id)
         rows = conn.execute(
             # namespace: Abgabebox-Uploads liegen im eigenen Speicherbereich (siehe objstore_client.py).
             text("""
@@ -83,18 +91,19 @@ def fetch_files(engine: Engine, stored_file_ids: list[int], *, tenant_id: int | 
         return [dict(row) for row in rows]
 
 
-def write_face_quality_score(engine: Engine, stored_file_id: int, score: float | None) -> None:
+def write_face_quality_score(engine: Engine, stored_file_id: int, score: float | None, *, tenant_id: int) -> None:
     # face_analyzed_at is set alongside the score even when score is None (no face found) -
     # it's the only way to tell "analyzed, no face" apart from "not analyzed yet", since
     # both leave face_quality_score itself NULL.
     with engine.begin() as conn:
+        _bind_tenant(conn, tenant_id)
         conn.execute(
             text("UPDATE stored_file SET face_quality_score = :score, face_analyzed_at = NOW() WHERE id = :id"),
             {"score": score, "id": stored_file_id},
         )
 
 
-def write_face_quality_scores_batch(engine: Engine, results: list[tuple[int, float | None]]) -> None:
+def write_face_quality_scores_batch(engine: Engine, results: list[tuple[int, float | None]], *, tenant_id: int) -> None:
     """Same write as write_face_quality_score, but for every file in a job at once in one
     UPDATE/transaction instead of one connection-checkout+BEGIN/COMMIT cycle per file
     (audit fix, 2026-09-17) - a job can queue up to MAX_ANALYSIS_JOB_IMAGES=2000 files
@@ -116,6 +125,7 @@ def write_face_quality_scores_batch(engine: Engine, results: list[tuple[int, flo
         params[f"id_{i}"] = stored_file_id
         params[f"score_{i}"] = score
     with engine.begin() as conn:
+        _bind_tenant(conn, tenant_id)
         conn.execute(
             text(
                 f"""

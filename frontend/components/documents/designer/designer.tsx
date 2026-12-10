@@ -1,14 +1,22 @@
 "use client";
 
 // Visual Designer des Document Studio. Links Bibliothek/Struktur/Daten, Mitte Arbeitsfläche
-// (angenähert) und/oder Typst-Vorschau (verbindlich), rechts Eigenschaften. Speichern per
+// (angenähert) und/oder Typst-Vorschau (verbindlich), rechts Eigenschaften. Beide Leisten lassen
+// sich auf eine Symbolschiene einklappen (beide eingeklappt = «Fokus», studio-panels.ts); die
+// App-Navigation ist im Studio immer eine Schiene (ausklappen nur als Überlagerung). Speichern per
 // Autosave in den Entwurf (optimistische Sperre gegen parallele Bearbeitung), Undo/Redo,
 // Tastaturbedienung und Drag-and-drop. Veröffentlichen prüft die Vorlage serverseitig.
+// Studio P2: Menü ⋯ als Zentrale (Modus, Revisionen, Zuweisungen, Bilder und Schriften, Duplizieren,
+// Tastenkürzel, Hilfe, Entwurf verwerfen), Dialog «Veröffentlichen» statt Rückfrage und Popover
+// «Veröffentlichen blockiert». Dialoge werden erst beim Öffnen geladen (Budget der Studio-Route).
+// Studio P3: Speicherkonflikt als Dialog mit wer/wann (409-Detail), Status «Konflikt · nicht
+// gespeichert», «in keiner Vorlage verwendet» in der Statuszeile, «Seite 1 von N» in der Zoomleiste.
 
 import { useShortcut } from "@/lib/keyboard/use-shortcut";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { DndContext, DragEndEvent, KeyboardSensor, PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 
@@ -16,22 +24,39 @@ import { BlockAppearancePanel } from "@/components/documents/designer/block-appe
 import { brandView, mm } from "@/components/documents/designer/brand-preview";
 import { Canvas, parseDropId } from "@/components/documents/designer/canvas";
 import { useCanvasData } from "@/components/documents/designer/canvas-data";
+import { conflictWho } from "@/components/documents/designer/conflict-text";
 import { DesignUsageBanner, DetachAction } from "@/components/documents/designer/design-usage-banner";
 import { DesignerProvider, DesignerState, SelectedBlock } from "@/components/documents/designer/designer-context";
 import { DocumentPanel } from "@/components/documents/designer/document-panel";
-import { InsertSource, LeftPanel } from "@/components/documents/designer/left-panel";
-import { PreviewPanel } from "@/components/documents/designer/preview-panel";
-import { PropertiesPanel } from "@/components/documents/designer/properties-panel";
+import { InsertSource, LeftPanel, nodeLabel } from "@/components/documents/designer/left-panel";
+import { PageInfo, PreviewPanel } from "@/components/documents/designer/preview-panel";
+import { ElementActions, PropertiesPanel } from "@/components/documents/designer/properties-panel";
+import { areaLabel, DocumentSection, elementPath, RightPanel } from "@/components/documents/designer/right-panel";
 import { SimpleDesigner } from "@/components/documents/designer/simple-designer";
 import { SaveState, Toolbar, ViewMode } from "@/components/documents/designer/toolbar";
+import { ZoomBar, ZOOM_MAX, ZOOM_MIN } from "@/components/documents/designer/zoom-bar";
 import { templateDisplayName } from "@/components/documents/studio-labels";
+import type { ActionMenuItem } from "@/components/ui/action-menu";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { ApiError } from "@/lib/api/client";
-import { apiErrorMessage, Brand, Capabilities, Diagnostic, DocumentAsset, DocumentTemplateDetail, EditorMode, ProtocolStructure, ReusableComponent, studioApi, StudioCatalog } from "@/lib/documents/api";
+import { apiErrorMessage, Brand, Capabilities, ConflictDetail, Diagnostic, DocumentAsset, DocumentTemplateDetail, DocumentTemplateInfo, EditorMode, ProtocolStructure, ReusableComponent, studioApi, StudioCatalog } from "@/lib/documents/api";
+import { docsUrl } from "@/lib/docs";
 import { useHistory } from "@/lib/documents/history";
+import { useStudioPanels } from "@/lib/documents/studio-panels";
+import { useForceNavRail } from "@/lib/hooks/use-app-nav";
 import { Area, BrandTokens, duplicateNode, insertNode, locate, moveNode, moveWithinParent, pageDimensions, removeNode, TemplateContent, TemplateNode, withFreshIds } from "@/lib/documents/layout";
+
+// Dialoge erst beim Öffnen laden
+const PublishDialog = dynamic(() => import("@/components/documents/designer/publish-dialogs").then((m) => m.PublishDialog), { ssr: false });
+const PublishBlockedPopover = dynamic(() => import("@/components/documents/designer/publish-dialogs").then((m) => m.PublishBlockedPopover), { ssr: false });
+const RevisionsModal = dynamic(() => import("@/components/documents/revisions-modal").then((m) => m.RevisionsModal), { ssr: false });
+const AssignmentsModal = dynamic(() => import("@/components/documents/assignments-modal").then((m) => m.AssignmentsModal), { ssr: false });
+const ConflictDialog = dynamic(() => import("@/components/documents/designer/conflict-dialog").then((m) => m.ConflictDialog), { ssr: false });
+const ShortcutHelp = dynamic(() => import("@/components/ui/shortcut-help").then((m) => m.ShortcutHelp), { ssr: false });
+
+type StudioDialog = { kind: "publish" } | { kind: "revisions" } | { kind: "assignments"; templates: DocumentTemplateInfo[] } | { kind: "shortcuts" };
 
 const AUTOSAVE_MS = 1200;
 // Platz links (Bereichsbeschriftungen) und rechts neben der Seite auf der Arbeitsfläche, in px
@@ -48,6 +73,9 @@ type Loaded = { template: DocumentTemplateDetail; catalog: StudioCatalog; capabi
  * ändern» im Hinweis, wenn die Gestaltung auch anderswo verwendet wird. */
 export function TemplateDesigner({ templateId, sessionTemplateId = null, onDetach = null }: { templateId: string; sessionTemplateId?: string | null; onDetach?: DetachAction | null }) {
   const t = useTranslations("documentStudio");
+  // Eigenständiges Studio (nicht eingebettet im Vorlagen-Editor): App-Navigation als Schiene. Vor dem
+  // Laden der Daten, damit die Schiene schon mit der Hydrierung steht (vorher: Inline-Skript im Root-Layout).
+  useForceNavRail(!sessionTemplateId);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [error, setError] = useState("");
   useEffect(() => {
@@ -77,6 +105,7 @@ function readMode(capabilities: Capabilities): EditorMode {
 
 function DesignerWorkspace({ initial, sessionTemplateId, onDetach }: { initial: Loaded; sessionTemplateId: string | null; onDetach: DetachAction | null }) {
   const t = useTranslations("documentStudio");
+  const tPdf = useTranslations("documentPdf");
   const router = useRouter();
   const toast = useToast();
   const confirm = useConfirm();
@@ -99,6 +128,8 @@ function DesignerWorkspace({ initial, sessionTemplateId, onDetach }: { initial: 
   const [view, setView] = useState<ViewMode>("split");
   const [zoom, setZoom] = useState(0.8);
   const centerRef = useRef<HTMLElement>(null);
+  const panels = useStudioPanels();
+  const [focusSection, setFocusSection] = useState<{ section: DocumentSection; at: number } | null>(null);
   const [activeArea, setActiveArea] = useState<Area>("body");
   const [assets, setAssets] = useState(initial.assets);
   const [components, setComponents] = useState(initial.components);
@@ -108,9 +139,16 @@ function DesignerWorkspace({ initial, sessionTemplateId, onDetach }: { initial: 
   const [dataMode, setDataMode] = useState<"sample" | "data">(sessionTemplateId ? "data" : "sample");
   const [protocolId, setProtocolId] = useState<string | null>(null);
   const [saveState, setSaveState] = useState<SaveState>("saved");
+  // 409: wer/wann (nur soweit das Backend es nennt); der Dialog lässt sich schliessen, die Leiste bleibt
+  const [conflict, setConflict] = useState<ConflictDetail | null>(null);
+  const [conflictOpen, setConflictOpen] = useState(false);
+  const [pageInfo, setPageInfo] = useState<PageInfo | null>(null);
+  const locale = useLocale();
   const initialBrandMode = (initial.template.draft_revision ?? initial.template.published_revision)?.brand_mode ?? "follow";
   const [brandMode, setBrandMode] = useState<"follow" | "pinned">(initialBrandMode);
   const [name, setName] = useState(templateDisplayName(t, initial.template));
+  const [dialog, setDialog] = useState<StudioDialog | null>(null);
+  const [blockedOpen, setBlockedOpen] = useState(false);
   // Speicherstand in Refs: Autosave-Timer und laufende Anfragen lesen immer den aktuellen
   // Stand statt der Closure des Renders, in dem sie gestartet wurden (sonst veraltete
   // Sperrversion -> Schein-Konflikt, bzw. «gespeichert» trotz neuerer Änderungen).
@@ -156,13 +194,18 @@ function DesignerWorkspace({ initial, sessionTemplateId, onDetach }: { initial: 
     const width = centerRef.current?.clientWidth ?? 0;
     if (width && width < SPLIT_MIN_CENTER_PX) setView((current) => (current === "split" ? "design" : current));
   }, []);
-  useLayoutEffect(() => {
-    const width = centerRef.current?.clientWidth ?? 0;
-    if (!width || view === "preview") return;
-    const available = width * (view === "split" ? SPLIT_CANVAS_SHARE : 1) - CANVAS_GUTTER_PX;
-    const fitted = Math.round((available / mm(pageWidthMm, 1)) * 20) / 20;
-    setZoom(Math.min(1.2, Math.max(0.4, fitted)));
-  }, [view, pageWidthMm]);
+  const fitZoom = useCallback(
+    (limit = 1.2) => {
+      const width = centerRef.current?.clientWidth ?? 0;
+      if (!width || view === "preview") return;
+      const available = width * (view === "split" ? SPLIT_CANVAS_SHARE : 1) - CANVAS_GUTTER_PX;
+      const fitted = Math.round((available / mm(pageWidthMm, 1)) * 20) / 20;
+      setZoom(Math.min(limit, Math.max(ZOOM_MIN, fitted)));
+    },
+    [view, pageWidthMm]
+  );
+  // Beim Öffnen und bei Ansicht/Seitenformat/Leisten-Wechsel anpassen (höchstens 120 %)
+  useLayoutEffect(() => fitZoom(), [fitZoom, panels.left, panels.right, mode]);
 
   // ── Speichern ───────────────────────────────────────────────────────────
   const runSave = useCallback(
@@ -181,10 +224,14 @@ function DesignerWorkspace({ initial, sessionTemplateId, onDetach }: { initial: 
           lockRef.current = result.revision.lock_version;
           setSaveDiagnostics(result.diagnostics);
           setTemplate((current) => ({ ...current, draft_revision: result.revision }));
+          setConflict(null);
+          setConflictOpen(false);
           setSaveState(isDirty() ? "dirty" : "saved");
         } catch (reason) {
           saveAgain.current = false;
           if (reason instanceof ApiError && reason.status === 409) {
+            setConflict(reason.detail && typeof reason.detail === "object" ? (reason.detail as ConflictDetail) : {});
+            setConflictOpen(true);
             setSaveState("conflict");
             return;
           }
@@ -291,28 +338,31 @@ function DesignerWorkspace({ initial, sessionTemplateId, onDetach }: { initial: 
     }
   }
 
-  async function publish() {
+  /** «Veröffentlichen»: erst speichern, mit Fehlern das Popover «blockiert», sonst der Dialog. */
+  async function requestPublish() {
     // Veröffentlicht wird der serverseitige Entwurf: vorher alle Änderungen speichern
     if (inFlight.current || isDirty()) await save();
     if (isDirty()) return;
-    const errors = [...saveDiagnostics].filter((item) => item.severity === "error");
-    if (errors.length) {
-      toast(t("designer.publishBlocked", { count: errors.length }), "error");
-      if (errors[0].node_id) setSelectedId(errors[0].node_id);
+    if (saveDiagnostics.some((item) => item.severity === "error")) {
+      setBlockedOpen(true);
       return;
     }
-    if (!(await confirm({ message: t("designer.publishConfirm"), confirmLabel: t("toolbar.publish") }))) return;
+    setDialog({ kind: "publish" });
+  }
+
+  async function confirmPublish(note: string | null) {
     try {
-      const published = await studioApi.publish(template.id);
+      const published = await studioApi.publish(template.id, note);
       setTemplate(published);
       lockRef.current = null;
+      setDialog(null);
       toast(t("designer.published"), "success");
     } catch (reason) {
       const detail = reason instanceof ApiError && reason.detail && typeof reason.detail === "object" ? (reason.detail as { diagnostics?: Diagnostic[] }) : null;
       if (detail?.diagnostics) {
         setSaveDiagnostics(detail.diagnostics);
-        const first = detail.diagnostics.find((item) => item.node_id);
-        if (first?.node_id) setSelectedId(first.node_id);
+        setDialog(null);
+        if (detail.diagnostics.some((item) => item.severity === "error")) setBlockedOpen(true);
       }
       toast(apiErrorMessage(reason, t("designer.publishFailed")), "error");
     }
@@ -340,18 +390,22 @@ function DesignerWorkspace({ initial, sessionTemplateId, onDetach }: { initial: 
     }
   }
 
-  async function reloadAfterConflict() {
+  /** Stand vom Server neu laden (Konflikt, wiederhergestellte Revision). */
+  async function reloadFromServer() {
     const reloaded = await studioApi.getTemplate(template.id);
     setTemplate(reloaded);
     history.reset(reloaded.content);
     savedContent.current = reloaded.content;
     resetBrandMode(reloaded);
     lockRef.current = reloaded.draft_revision?.lock_version ?? null;
+    setConflict(null);
+    setConflictOpen(false);
     setSaveState("saved");
   }
 
   async function duplicateSystem() {
     try {
+      if (editable && (inFlight.current || isDirty())) await save();
       const copy = await studioApi.duplicateTemplate(template.id, t("library.copyName", { name }));
       router.push(`/documents/templates/${copy.id}`);
     } catch (reason) {
@@ -427,6 +481,7 @@ function DesignerWorkspace({ initial, sessionTemplateId, onDetach }: { initial: 
   // auf Arbeitsfläche oder Struktur, nicht z. B. auf einem Knopf der Werkzeugleiste.
   const onElements = (event: KeyboardEvent) => {
     const target = event.target;
+    if (target instanceof HTMLElement && target.closest(".studio-zoombar")) return false;
     return !(target instanceof HTMLElement) || target === document.body || !!target.closest('.studio-center, [role="tree"]');
   };
   useShortcut("designer.save", () => {
@@ -519,6 +574,39 @@ function DesignerWorkspace({ initial, sessionTemplateId, onDetach }: { initial: 
 
   const status = template.draft_revision ? "draft" : template.published_revision ? "published" : "unpublished";
   const errorCount = diagnostics.filter((item) => item.severity === "error").length;
+  const caps = initial.capabilities;
+
+  async function openRevisions() {
+    if (editable && (inFlight.current || isDirty())) await save();
+    setDialog({ kind: "revisions" });
+  }
+
+  async function openAssignments() {
+    try {
+      setDialog({ kind: "assignments", templates: (await studioApi.listTemplates()) ?? [] });
+    } catch (reason) {
+      toast(apiErrorMessage(reason, t("assignments.loadFailed")), "error");
+    }
+  }
+
+  // Menü ⋯ (Design 45feb388e3e2, Zustand 11): Modus, Verwaltung, Hilfe, zuletzt das Verwerfen
+  const helpUrl = docsUrl("dokumente");
+  const menuItems: ActionMenuItem[] = [
+    mode === "simple"
+      ? { label: t("dialogs.menu.switchToAdvanced"), onClick: () => setMode("advanced") }
+      : { label: t("dialogs.menu.switchToSimple"), onClick: () => setMode("simple") },
+  ];
+  const manage: ActionMenuItem[] = [];
+  if (editable) manage.push({ label: t("dialogs.menu.revisions"), onClick: () => void openRevisions() });
+  if (caps.publish_templates) manage.push({ label: t("dialogs.menu.assignments"), onClick: () => void openAssignments() });
+  manage.push({ label: t("dialogs.menu.assets"), onClick: () => void leave("/documents/assets") });
+  if (caps.edit_templates) manage.push({ label: t("dialogs.menu.duplicate"), onClick: () => void duplicateSystem() });
+  menuItems.push(...manage.map((item, index) => (index === 0 ? { ...item, separatorBefore: true } : item)));
+  menuItems.push({ label: t("dialogs.menu.shortcuts"), onClick: () => setDialog({ kind: "shortcuts" }), separatorBefore: true });
+  if (helpUrl) menuItems.push({ label: t("dialogs.menu.help"), onClick: () => window.open(helpUrl, "_blank", "noopener,noreferrer") });
+  if (editable && template.draft_revision && template.published_revision) menuItems.push({ label: t("toolbar.discard"), onClick: () => void discard(), danger: true, separatorBefore: true });
+
+  const diagnosticLabel = (item: Diagnostic) => `${t(`diagnosticCode.${item.code}`)}${item.detail ? ` · ${item.detail}` : ""}`; // i18n-ok: Trenner zwischen übersetztem Text und Detail
 
   return (
     <DesignerProvider value={state}>
@@ -538,23 +626,35 @@ function DesignerWorkspace({ initial, sessionTemplateId, onDetach }: { initial: 
             onModeChange={setMode}
             view={view}
             onViewChange={setView}
-            page={content.page}
-            onPageSize={(size) => history.set({ ...content, page: { ...content.page, size } })}
-            onOrientation={(orientation) => history.set({ ...content, page: { ...content.page, orientation } })}
-            zoom={zoom}
-            onZoom={setZoom}
             status={status}
             canPublish={(initial.capabilities.publish_templates || (initial.capabilities.edit_templates && !!template.session_template_id)) && editable}
-            onPublish={() => void publish()}
-            onDiscard={editable && template.draft_revision && template.published_revision ? () => void discard() : null}
+            onPublish={() => void requestPublish()}
             onBack={sessionTemplateId ? undefined : () => void leave("/documents")}
             errorCount={errorCount}
-            onOpenAdvanced={mode === "simple" ? () => setMode("advanced") : undefined}
+            usageNote={isSessionDocument && editable ? ((template.used_in ?? []).length ? t("usageStatus.usedIn", { count: (template.used_in ?? []).length }) : t("usageStatus.unused")) : null}
+            onShowErrors={() => setBlockedOpen(true)}
+            menuItems={menuItems}
+            renderPublishPopover={(anchor) =>
+              blockedOpen && errorCount > 0 ? (
+                <PublishBlockedPopover
+                  anchorRef={anchor}
+                  onClose={() => setBlockedOpen(false)}
+                  diagnostics={diagnostics}
+                  labelFor={diagnosticLabel}
+                  onShow={(nodeId) => {
+                    if (mode === "simple") setMode("advanced");
+                    setSelectedId(nodeId);
+                    panels.setRight(true);
+                  }}
+                />
+              ) : null
+            }
+            panels={mode === "simple" ? undefined : { left: panels.left, right: panels.right, onToggleLeft: panels.toggleLeft, onToggleRight: panels.toggleRight }}
           />
           {isSessionDocument && editable && <DesignUsageBanner template={template} embedded={!!sessionTemplateId} onDetach={onDetach} />}
           {!editable && (
             <div className="studio-readonly">
-              <StatusBanner tone="neutral" message={template.origin === "system" ? t("designer.systemReadOnly") : t("designer.readOnly")} />
+              <StatusBanner tone="info" message={template.origin === "system" ? t("designer.systemReadOnly") : t("designer.readOnly")} />
               {initial.capabilities.edit_templates && (
                 <button type="button" className="button-primary" onClick={() => void duplicateSystem()}>
                   {t("library.customize")}
@@ -564,8 +664,8 @@ function DesignerWorkspace({ initial, sessionTemplateId, onDetach }: { initial: 
           )}
           {saveState === "conflict" && (
             <div className="studio-readonly">
-              <StatusBanner tone="error" message={t("designer.conflict")} />
-              <button type="button" className="button-secondary" onClick={() => void reloadAfterConflict()}>
+              <StatusBanner tone="error" message={`${t("designer.conflict")} ${conflictWho(t, locale, conflict)}`} />
+              <button type="button" className="button-secondary" onClick={() => void reloadFromServer()}>
                 {t("designer.conflictReload")}
               </button>
               <button type="button" className="button-danger" onClick={() => void save(true)}>
@@ -577,21 +677,76 @@ function DesignerWorkspace({ initial, sessionTemplateId, onDetach }: { initial: 
             <SimpleDesigner brandId={template.brand_id} onDiagnostics={setPreviewDiagnostics} onOpenAdvanced={() => setMode("advanced")} />
           ) : (
           <div className={`studio-workspace studio-workspace-${view}`}>
-            <LeftPanel onInsert={insertAtSelection} />
+            <LeftPanel onInsert={insertAtSelection} open={panels.left} onOpenChange={panels.setLeft} />
             <main ref={centerRef} className="studio-center" aria-label={t("designer.workspace")}>
-              {view !== "preview" && <Canvas zoom={zoom} />}
-              {view !== "design" && <PreviewPanel brandId={template.brand_id} onDiagnostics={setPreviewDiagnostics} />}
-            </main>
-            <aside className="studio-right" aria-label={t("props.title")}>
-              {selectedBlock && locate(content, selectedBlock.nodeId) ? (
-                <BlockAppearancePanel />
-              ) : selectedId && locate(content, selectedId) ? (
-                <PropertiesPanel />
-              ) : (
-                <DocumentPanel brandId={template.brand_id} brandMode={brandMode} onBrandChange={(id) => void changeBrand(id)} onBrandModeChange={setBrandMode} brandLocked={!!template.published_revision && !initial.capabilities.publish_templates} />
+              {view !== "preview" && (
+                <div className="studio-canvas-wrap">
+                  <Canvas zoom={zoom} />
+                  <ZoomBar zoom={zoom} onZoom={setZoom} onFit={() => fitZoom(ZOOM_MAX)} pages={view === "split" ? pageInfo : null} />
+                </div>
               )}
-            </aside>
+              {view !== "design" && <PreviewPanel brandId={template.brand_id} onDiagnostics={setPreviewDiagnostics} onPageInfo={setPageInfo} />}
+            </main>
+            {(() => {
+              const jump = (section: DocumentSection) => {
+                setSelectedId(null);
+                panels.setRight(true);
+                setFocusSection({ section, at: Date.now() });
+              };
+              const blockNode = selectedBlock ? locate(content, selectedBlock.nodeId) : null;
+              const selected = !blockNode && selectedId ? locate(content, selectedId) : null;
+              if (blockNode) {
+                return (
+                  <RightPanel open={panels.right} onOpenChange={panels.setRight} onJump={jump} title={t("blockAppearance.title")}>
+                    <BlockAppearancePanel />
+                  </RightPanel>
+                );
+              }
+              if (selected) {
+                return (
+                  <RightPanel
+                    open={panels.right}
+                    onOpenChange={panels.setRight}
+                    onJump={jump}
+                    title={t(`nodeType.${selected.node.type}`)}
+                    subtitle={elementPath(content, selected.node.id, (area) => areaLabel(t, area), (node) => nodeLabel(t, tPdf, node))}
+                    footer={<ElementActions />}
+                  >
+                    <PropertiesPanel />
+                  </RightPanel>
+                );
+              }
+              return (
+                <RightPanel open={panels.right} onOpenChange={panels.setRight} onJump={jump} title={t("document.title")} subtitle={t("workspace.document.noSelection")}>
+                  <DocumentPanel brandId={template.brand_id} brandMode={brandMode} onBrandChange={(id) => void changeBrand(id)} onBrandModeChange={setBrandMode} brandLocked={!!template.published_revision && !initial.capabilities.publish_templates} focusSection={focusSection} />
+                </RightPanel>
+              );
+            })()}
           </div>
+          )}
+          {dialog?.kind === "publish" && <PublishDialog template={template} onClose={() => setDialog(null)} onConfirm={confirmPublish} />}
+          {dialog?.kind === "revisions" && (
+            <RevisionsModal
+              template={template}
+              onClose={() => setDialog(null)}
+              onRestored={() => {
+                setDialog(null);
+                void reloadFromServer();
+              }}
+            />
+          )}
+          {dialog?.kind === "assignments" && <AssignmentsModal open onClose={() => setDialog(null)} types={initial.catalog.document_types} templates={dialog.templates} />}
+          {dialog?.kind === "shortcuts" && <ShortcutHelp open onClose={() => setDialog(null)} />}
+          {saveState === "conflict" && conflictOpen && (
+            <ConflictDialog
+              detail={conflict}
+              onClose={() => setConflictOpen(false)}
+              onReload={() => void reloadFromServer()}
+              onOverwrite={() => {
+                setConflictOpen(false);
+                void save(true);
+              }}
+            />
           )}
         </div>
       </DndContext>

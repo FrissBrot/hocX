@@ -380,6 +380,22 @@ Wasserzeichen `auto`/`on`/`off`), `language` und `data_mode`.
   Arbeitsfläche (angenäherte HTML-Darstellung, Drag-and-drop mit dnd-kit) und/oder die
   verbindliche Typst-Vorschau (PNG, entprellt, abbrechbar, gecacht). Rechts die Eigenschaften
   oder, ohne Auswahl, die Dokumenteinstellungen.
+- Arbeitsfläche (1.14, Design 45feb388e3e2): Links senkrechte Reiter in einer 60-px-Schiene
+  (`left-panel.tsx`), rechts Kopf mit Pfad, Akkordeon und Fussaktionen (`right-panel.tsx`). Beide
+  Leisten lassen sich einzeln auf die Schiene einklappen, beide eingeklappt = «Fokus»; Zustand pro
+  Person als UI-Einstellung im Backend (`user_ui_preference`, Schlüssel `document_studio.panels`,
+  `/api/users/me/ui-preferences`, Allowlist in `services/ui_preference_service.py`), localStorage als
+  Sofortwert und Rückfall (`lib/documents/studio-panels.ts`, ohne gespeicherten Wert Fokus bis
+  1300 px). Zoom in der
+  Leiste unten (`zoom-bar.tsx`), Seitenformat unter «Dokument › Seite». Die App-Navigation ist im
+  eigenständigen Studio immer eine Schiene (`useForceNavRail`, Route in `lib/nav/force-rail-routes.ts`,
+  vom Inline-Skript im Root-Layout schon vor der Hydrierung gesetzt).
+- Menü und Dialoge (1.14, Studio P2): Menü ⋯ mit Modus, Revisionen, Zuweisungen, Bilder und Schriften,
+  Duplizieren, Tastenkürzel, Hilfe und Entwurf verwerfen (`designer.tsx`, Dialoge per `next/dynamic`
+  erst beim Öffnen). Veröffentlichen: Dialog mit Wirkung, Änderungszahl (`compare`) und Notiz bzw.
+  Popover «Veröffentlichen blockiert» (`publish-dialogs.tsx`). Vorschau mit Hinweis-Panel und «PDF
+  herunterladen» (`POST /api/documents/preview/pdf`: Beispieldaten ohne Sitzung frei; echte Daten (auch mit Protokoll/Sitzungsvorlage) nur mit
+  Export-Recht, Wasserzeichen «Entwurf» erzwungen, ohne Register, Audit `document.preview_pdf`).
 - Modi: **Einfach** (Inhalte, Bilder, Daten, Grundgestaltung), **Erweitert** (Abstände, Rahmen,
   Bedingungen, Wiederholen, eigene Komponenten), **Experte** (Übersetzungen pro Text, freie
   Masse in mm). Alle Modi bearbeiten denselben Baum, ein Wechsel ist verlustfrei.

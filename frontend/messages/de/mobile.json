@@ -118,7 +118,9 @@
     "assignToMe": "Mir zuweisen",
     "untilNextSession": "Bis nächster Hock",
     "create": "Pendenz erstellen",
-    "created": "Pendenz erstellt"
+    "created": "Pendenz erstellt",
+    "notesSaved": "Notizen gespeichert",
+    "saveNotes": "Notizen speichern"
   },
   "editor": {
     "activeNow": "Gerade aktiv",

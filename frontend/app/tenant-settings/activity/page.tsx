@@ -10,7 +10,10 @@ import { ActivityPage } from "@/types/api";
 import { can } from "@/lib/permissions";
 
 // Verlauf des aktiven Mandanten (nur Mandanten-Admins, Datenschutz-Audit PRIV-013).
-export default async function TenantActivityPage() {
+export default async function TenantActivityPage({ searchParams }: { searchParams: Promise<{ action?: string | string[] }> }) {
+  // Vorbelegter Aktionsfilter (z. B. «Ansehen als» -> user.access_previewed); nur Aktionscodes
+  const { action } = await searchParams;
+  const initialAction = typeof action === "string" && /^[a-z_.]{1,80}$/.test(action) ? action : "";
   const session = await requireSession();
   if (!can(session, "activity.read")) {
     redirect("/");
@@ -19,9 +22,9 @@ export default async function TenantActivityPage() {
     getTranslations("nav"),
     getTranslations("tenantSettings"),
     getTranslations("settings"),
-    backendFetchWithSession<ActivityPage>("/api/activity"),
+    backendFetchWithSession<ActivityPage>(`/api/activity${initialAction ? `?action=${encodeURIComponent(initialAction)}&with_options=true` : ""}`),
   ]);
-  const content = state ? <ActivityLog initialPage={state} /> : null;
+  const content = state ? <ActivityLog initialPage={state} initialAction={initialAction} /> : null;
 
   return (
     <AppShell initialSession={session}>

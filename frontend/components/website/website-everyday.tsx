@@ -114,7 +114,7 @@ function CashVisual({ t }: { t: T }) {
         {(["balance", "delta", "fines"] as const).map((key) => (
           <div key={key} className={`ws-card ws-cash-stat ws-cash-stat-${key}`}>
             <span className="ws-muted ws-small">{t(`cash.mock.${key}`)}</span>
-            <strong className="ws-cash-value">{t(`cash.mock.${key}Value`)}</strong>
+            <strong className="ws-cash-value num">{t(`cash.mock.${key}Value`)}</strong>
             <span className="ws-muted ws-small">{t(`cash.mock.${key}Sub`)}</span>
           </div>
         ))}
@@ -125,7 +125,7 @@ function CashVisual({ t }: { t: T }) {
           <span className="ws-chip ws-chip-solid">{t("cash.mock.add")}</span>
         </div>
         {(["row1", "row2", "row3", "row4"] as const).map((key) => (
-          <div key={key} className="ws-cash-row">
+          <div key={key} className="ws-cash-row num">
             <span className="ws-muted">{t(`cash.mock.${key}Date`)}</span>
             <span className="ws-ui-row">
               <span>{t(`cash.mock.${key}Text`)}</span>

@@ -1,5 +1,8 @@
 # Komponente: backend/ (FastAPI-Hauptbackend)
 
+> Hinweis 1.14: `FINDINGS.md`, `TODO.md` und `findings-draft/` sind entfernt (Funde behoben, Stand in
+> [`REGISTER.md`](../REGISTER.md); Inhalt in der Git-Historie). Verweise darauf unten sind historisch.
+
 ## Phase 2 Fork C (Uploads/Injection/XSS) — Ergebnis
 
 `files.py`, `word_import.py`, `gallery_upload_route.py`, `scanner.py` sowie gezielte

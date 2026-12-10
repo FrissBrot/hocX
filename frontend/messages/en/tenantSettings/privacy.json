@@ -1,0 +1,404 @@
+{
+  "privacy": {
+    "statisticsTitle": "Statistics",
+    "statisticsPerPersonPublic": "Fines and attendance per person visible to everyone",
+    "saved": "Saved",
+    "saveFailed": "Saving failed",
+    "export": {
+      "includeFiles": "Include photos, submissions and documents",
+      "password": "Password for the ZIP file",
+      "passwordHelp": "At least {min} characters. Stored encrypted only until the export is created – without the password the file cannot be opened.",
+      "repeat": "Repeat password",
+      "mismatch": "The passwords do not match.",
+      "hint": "AES-256 encrypted. Open with e.g. 7-Zip (Windows), Keka (macOS) or WinRAR.",
+      "start": "Create export",
+      "queued": "The export is being created. You can leave this page.",
+      "failed": "The export could not be started.",
+      "download": "Download",
+      "missingFiles": "{count, plural, one {# file was missing} other {# files were missing}}",
+      "status": {
+        "queued": "Queued",
+        "running": "Being created",
+        "done": "Ready",
+        "failed": "Failed",
+        "expired": "Expired"
+      },
+      "includeFilesHint": "Makes the file considerably larger.",
+      "stepUpHint": "Requires a sign-in with two-factor confirmation.",
+      "running": "Export running …",
+      "contentsTitle": "What it contains",
+      "newTitle": "Create a new export",
+      "historyTitle": "Previous exports",
+      "empty": "No export created yet.",
+      "facts": {
+        "tables": "Excel tables",
+        "tablesValue": "Members, events, attendance, fines, finances, tasks, lists",
+        "pdf": "PDF",
+        "pdfValue": "Completed minutes",
+        "files": "Original files",
+        "filesValue": "Photos, submissions and documents",
+        "filesNone": "not included",
+        "protection": "Protection"
+      },
+      "contentDone": "{size} · available until {date}",
+      "contentExpiredSize": "{size} · no longer available",
+      "contentExpired": "No longer available",
+      "contentFailed": "Please create it again",
+      "contentRunning": "May take a few minutes",
+      "withFiles": "with original files",
+      "withoutFiles": "without original files",
+      "columns": {
+        "created": "Created",
+        "status": "Status",
+        "content": "Content",
+        "action": "Action"
+      },
+      "confirmTitle": "Create export?",
+      "confirmText": "hocX creates the export in the background. You will get a notification as soon as it is ready.",
+      "confirmContent": "Content",
+      "confirmContentFiles": "Tables, minutes PDFs and original files",
+      "confirmContentTables": "Tables and minutes PDFs",
+      "confirmAvailable": "Available",
+      "confirmAvailableValue": "7 days after completion",
+      "confirmSecurity": "Confirmation",
+      "cancel": "Cancel",
+      "confirmButton": "Continue"
+    },
+    "noticeTitle": "Privacy notice",
+    "noticeUrl": "Link to your privacy notice",
+    "noticeUrlInvalid": "Please enter a complete address starting with https://, without spaces.",
+    "noticeSave": "Save link",
+    "fileVisibility": {
+      "title": "File visibility",
+      "intro": "In addition to role permissions, files can be shared with all participants who have a login – for viewing only, never for editing. People without a login never see anything.",
+      "module": {
+        "abgabe": "Submissions",
+        "protokoll": "Minutes",
+        "album": "Photo gallery"
+      },
+      "moduleHint": {
+        "abgabe": "Submitted files. Each submission can override the default.",
+        "protokoll": "Files in minutes always follow the minutes (drafts, participant assignment).",
+        "album": "Photos in the gallery."
+      },
+      "audienceLabel": "Additionally visible to",
+      "filterLabel": "File types",
+      "audience": {
+        "role_only": "Nobody (role permissions only)",
+        "all_participants": "All participants with a login",
+        "own_submissions": "Only their own submission"
+      },
+      "filter": {
+        "images": "Photos and videos only",
+        "all": "All file types"
+      },
+      "fixedHint": "Files in minutes always follow the minutes (drafts, participant assignment) – not adjustable here."
+    },
+    "pageIntro": "Who sees which personal data, how long you keep data and the agreement with the operator. Applies to all members of your organization.",
+    "overview": {
+      "label": "Areas",
+      "contract": {
+        "none": "No agreement published",
+        "noneSub": "Appears as soon as the operator publishes it",
+        "accepted": "Agreement accepted",
+        "acceptedSub": "Version {version} · {date}",
+        "versionSub": "Version {version}",
+        "newVersion": "Version {version} pending",
+        "never": "Not accepted yet",
+        "pendingSub": "All features remain available"
+      },
+      "visibility": {
+        "statsAll": "Statistics visible to all",
+        "statsOwn": "Statistics: own values only",
+        "sub": "Photos: {album} · Submissions: {abgabe}",
+        "audience": {
+          "role_only": "role permissions only",
+          "all_participants": "everyone with a login",
+          "own_submissions": "own only"
+        }
+      },
+      "retention": {
+        "active": "{count} of {total} periods active",
+        "none": "No period active",
+        "proposals": "{count, plural, one {# suggestion open} other {# suggestions open}}",
+        "noProposals": "No open suggestions"
+      },
+      "export": {
+        "running": "Being created …",
+        "runningSub": "You can leave this page",
+        "ready": "Ready until {date}",
+        "readySub": "{size} · AES-encrypted",
+        "none": "No export ready",
+        "noneSub": "All data as an encrypted ZIP file"
+      }
+    },
+    "sections": {
+      "contract": {
+        "title": "Agreement & notices"
+      },
+      "visibility": {
+        "title": "Visibility",
+        "description": "In addition to role permissions. Shares are view-only, never for editing. People without a login never see anything."
+      },
+      "retention": {
+        "title": "Retention",
+        "description": "All periods are off until you switch them on. hocX checks daily and suggests matching entries; you confirm or discard them."
+      },
+      "export": {
+        "title": "Organization export",
+        "description": "All of the organization’s data for further use, without login credentials. The export is created in the background and can then be downloaded for 7 days."
+      }
+    },
+    "noticeDescription": "Before uploading, the submission box shows that your organization is responsible and links to this page.",
+    "noticeUrlHelp": "Empty = the platform’s default notice. Only complete addresses with https://, without spaces.",
+    "noticePreview": "Preview",
+    "noticePreviewTitle": "How it looks in the submission box",
+    "noticePreviewHint": "Using the link from the field, even if it is not saved yet.",
+    "noticePreviewLabel": "Notice before uploading",
+    "noticePreviewResponsible": "{tenant} is responsible for your files.",
+    "noticePreviewLink": "Privacy notice",
+    "noticePreviewDefault": "Without your own link, the submission box refers to the platform’s default notice.",
+    "noticePreviewTarget": "The link opens {url} in a new window.",
+    "statisticsOn": "On: everyone with read access sees the values of all people.",
+    "statisticsOff": "Off: members with read access only see their own values.",
+    "statisticsWhoTitle": "Who sees what in the statistics",
+    "statisticsWhoHint": "For the standard roles. Custom roles see everyone’s values only with the permission “Personal data of everyone” or when the statistics are visible to all.",
+    "statisticsColumns": {
+      "role": "Role",
+      "own": "Own values",
+      "all": "Values of all people"
+    },
+    "yes": "Yes",
+    "no": "No"
+  },
+  "activity": {
+    "intro": "Changes, sign-ins and accesses by the hocX platform to this organization's data. Without IP or email addresses.",
+    "category": "Area",
+    "allCategories": "All areas",
+    "colTime": "Time",
+    "colAction": "Action",
+    "colActor": "By",
+    "colOutcome": "Result",
+    "loading": "Loading …",
+    "empty": "No entries",
+    "actor": {
+      "platform": "hocX platform",
+      "system": "System",
+      "deleted": "Deleted person"
+    },
+    "outcome": {
+      "success": "Successful",
+      "failure": "Failed"
+    },
+    "dateFrom": "From",
+    "dateTo": "To",
+    "clearFilter": "Remove filter",
+    "allActions": "All actions",
+    "allActors": "All people",
+    "allOutcomes": "All results",
+    "chipDate": "{from} – {to}",
+    "removeFilter": "Remove filter “{filter}”",
+    "clearAll": "Remove all filters",
+    "emptyFiltered": "No entries for these filters",
+    "live": "Live – new entries appear automatically",
+    "livePaused": "Live paused – only on the first page",
+    "privacyHint": "Successful sign-ins stay visible here for 30 days, failed attempts and changes longer. Anyone who opens this log appears in it too. Please mention this logging in your organisation's privacy notice."
+  },
+  "retention": {
+    "rulesTitle": "Retention periods",
+    "rules": {
+      "submissions_months": {
+        "label": "Delete upload box submissions after the deadline",
+        "hint": "Applies to submissions with a deadline. The submitted files and their previews are deleted."
+      },
+      "unlinked_gallery_years": {
+        "label": "Suggest old gallery images without album or event",
+        "hint": "Suggestion only – never deleted automatically."
+      }
+    },
+    "unit": {
+      "months": "Months",
+      "years": "Years"
+    },
+    "valueRange": "Whole number from 1 to {max}",
+    "autoApplyHint": "Gallery images always remain a suggestion. Every action is listed in the activity log.",
+    "save": "Save",
+    "saved": "Retention saved.",
+    "saveFailed": "Saving failed.",
+    "loadFailed": "Suggestions could not be loaded.",
+    "proposalsTitle": "Suggestions",
+    "refresh": "Check now",
+    "empty": "No open suggestions.",
+    "unnamed": "Unnamed",
+    "dismiss": "Dismiss",
+    "apply": "Apply",
+    "decided": "{done} done, {failed} failed.",
+    "autoApplySubmissions": "Apply suggestions for submissions automatically",
+    "suffix": {
+      "submissions_months": "after the deadline",
+      "unlinked_gallery_years": "after the photo was taken"
+    },
+    "formerTitle": "Former members",
+    "formerText": "Are blocked automatically from the day after they leave. Their data is kept – no retention period is needed for this.",
+    "proposalsHint": "hocX checks daily. “Check now” calculates the suggestions immediately but does not apply anything.",
+    "refreshed": "{count, plural, one {Checked: # suggestion open.} other {Checked: # suggestions open.}}",
+    "refreshedNone": "Checked: no suggestions.",
+    "filter": {
+      "all": "All",
+      "submission_upload": "Submissions",
+      "gallery_image": "Gallery images"
+    },
+    "kindLabel": {
+      "submission_upload": "Submission",
+      "gallery_image": "Gallery image"
+    },
+    "columns": {
+      "select": "Selection",
+      "entry": "Entry",
+      "kind": "Type",
+      "referenceDate": "Reference date"
+    },
+    "selectItem": "Select {label}",
+    "selectionLabel": "Selected suggestions",
+    "selectedCount": "{count} selected",
+    "selectAllCount": "Select all {count}",
+    "selectNone": "Clear selection",
+    "applyTitle": "{count, plural, one {Apply one suggestion?} other {Apply # suggestions?}}",
+    "applySubmissions": "{count, plural, one {# submission: files including previews are deleted permanently.} other {# submissions: files including previews are deleted permanently.}}",
+    "applyGallery": "{count, plural, one {# gallery image is deleted permanently.} other {# gallery images are deleted permanently.}}",
+    "applyIrreversible": "This cannot be undone. Every action is recorded in the activity log.",
+    "applyConfirmLabel": "Delete permanently",
+    "dismissTitle": "{count, plural, one {Discard one suggestion?} other {Discard # suggestions?}}",
+    "dismissConfirm": "The entries are kept and will not be suggested again."
+  },
+  "security": {
+    "title": "Security & sign-ins",
+    "description": "Warnings and sign-in activity of your organisation's accounts over the last 7 days. IP addresses are not shown.",
+    "summary": {
+      "failures24h": "Failed attempts 24 h",
+      "accountsWithFailures": "Accounts with failed attempts 24 h",
+      "newDeviceLogins": "Sign-ins from new devices (7 d)",
+      "blocked24h": "Rejected attempts 24 h"
+    },
+    "warningsTitle": "Warnings",
+    "warningsEmpty": "No warnings in the last 7 days.",
+    "warnings": {
+      "account_attack": "{name}: {count, plural, one {# failed attempt} other {# failed attempts}} in 24 hours",
+      "privileged_new_device": "{name} (administrator) signed in from a new device",
+      "mfa_removed": "{name}: second factor removed",
+      "account_locked": "{name}: sign-in attempts were blocked"
+    },
+    "accountsTitle": "Sign-in activity per account",
+    "accountsEmpty": "No accounts with sign-in.",
+    "columns": {
+      "account": "Account",
+      "lastLogin": "Last sign-in",
+      "failures": "Failed attempts 7 d",
+      "sessions": "Active sessions",
+      "actions": "Actions",
+      "time": "Time",
+      "event": "Event",
+      "outcome": "Outcome",
+      "device": "Device",
+      "risk": "Risk",
+      "warning": "Warning",
+      "when": "Last"
+    },
+    "never": "Never",
+    "revoke": "End sessions",
+    "revokeConfirm": "End all sessions of {name}? The person has to sign in again on all devices.",
+    "revoked": "{count, plural, =0 {Sessions ended.} one {# session ended.} other {# sessions ended.}}",
+    "revokeFailed": "Sessions could not be ended.",
+    "eventsTitle": "Latest events",
+    "eventsEmpty": "No events in the last 7 days.",
+    "events": {
+      "login_password": "Password check",
+      "login_locked": "Blocked attempt",
+      "login_challenge": "Additional check",
+      "login_mfa_totp": "Code (TOTP)",
+      "login_mfa_passkey": "Passkey",
+      "login_success": "Sign-in",
+      "mfa_enroll": "Second factor added",
+      "mfa_remove": "Second factor removed",
+      "session_revoke": "Sessions ended",
+      "session_logout": "Sign-out",
+      "reset_request": "Password reset requested",
+      "reset_complete": "Password reset",
+      "password_change": "Password changed",
+      "stepup_success": "Confirmation",
+      "stepup_failure": "Confirmation failed",
+      "stepup_required": "Confirmation requested",
+      "device_revoke": "Device forgotten",
+      "mfa_setup_skipped": "MFA setup skipped",
+      "session_location_changed": "Session from another country/network",
+      "session_binding_failed": "Session device binding failed",
+      "email_change_veto": "Login email: “This wasn't me”",
+      "email_change_applied": "Login email changed after holding period"
+    },
+    "outcomes": {
+      "success": "Success",
+      "failure": "Failure",
+      "blocked": "Blocked",
+      "challenged": "Extra check",
+      "info": "Info"
+    },
+    "risk": {
+      "normal": "Normal",
+      "moderate": "Elevated",
+      "high": "High",
+      "critical": "Critical"
+    },
+    "loadFailed": "The data could not be loaded.",
+    "privacyHint": "To protect accounts, hocX stores the time, rough device, a pseudonym of the network and – if set up – the country of each sign-in (looked up locally with “IP to Country Lite” by DB-IP.com, CC BY 4.0), never the IP address; events are deleted after 90 days. New passwords and passwords at every sign-in are checked anonymously against known data breaches (no personal data; only the time of the check is stored): only the first 5 characters of a hash are sent to “Have I Been Pwned”. Please mention both in your organisation's privacy notice (legitimate interest: account security)."
+  },
+  "dpa": {
+    "title": "Data processing agreement",
+    "intro": "The agreement governs how the operator of hocX processes your organisation's data on your behalf. It can be accepted by anyone who manages the organisation's settings.",
+    "notAvailable": "The operator has not published an agreement yet. As soon as a version is available, it will appear here.",
+    "statusAccepted": "Accepted",
+    "statusPending": "Not yet accepted",
+    "pendingFirst": "The agreement has not been accepted yet. All features remain available.",
+    "pendingNewVersion": "There is a new version ({version}) that has not been accepted yet. All features remain available.",
+    "versionLine": "Version {version}, valid from {date}",
+    "viewButton": "View agreement",
+    "downloadButton": "Download",
+    "downloadVersion": "Download version {version}",
+    "acceptButton": "Accept agreement",
+    "acceptConfirm": "Accept version {version} of the data processing agreement for your organisation? The time, your account and your role are stored as proof.",
+    "accepted": "Agreement accepted.",
+    "acceptFailed": "The agreement could not be accepted.",
+    "historyTitle": "Acceptance history",
+    "historyEmpty": "No acceptance yet.",
+    "accountGone": "Account deleted",
+    "viewTitle": "Data processing agreement, version {version}",
+    "hashLine": "Checksum of the text (SHA-256): {hash}",
+    "columns": {
+      "version": "Version",
+      "acceptedAt": "Accepted on",
+      "account": "Account",
+      "role": "Role",
+      "document": "Document"
+    },
+    "cardTitle": "Data processing agreement (DPA)",
+    "acceptTitle": "Accept agreement?",
+    "facts": {
+      "status": "Status",
+      "version": "Current version",
+      "acceptedBy": "Accepted by",
+      "acceptedAt": "On"
+    },
+    "versionValue": "{version} · valid from {date}",
+    "acceptedByValue": "{name} ({role})",
+    "whatsNew": "What’s new?",
+    "validFrom": "Valid from {date}",
+    "whatsNewTitle": "New in version {version}",
+    "whatsNewText": "Your organization has accepted version {previous} so far; it remains in force until you accept. The changes are in the agreement text below.",
+    "whatsNewPrevious": "Your organization has accepted version {previous} so far; it remains in force until you accept.",
+    "documentLabel": "Agreement text",
+    "hashLabel": "Checksum of the text (SHA-256)",
+    "subprocessorsTitle": "Engaged service providers",
+    "subprocessorsText": "The service providers that help run hocX and process your organisation's data in doing so are listed publicly. The operator informs you about changes.",
+    "subprocessorsLink": "View list",
+    "subprocessorsNewTab": " (opens in a new tab)"
+  }
+}

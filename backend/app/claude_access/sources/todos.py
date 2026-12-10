@@ -7,8 +7,12 @@ gekürzten Benutzer:
   (``protocol_scope_for_user``: dieselbe Regel wie der Bereich Protokolle - auch eingeschränkte Leser
   sehen nie Entwürfe). Die App zeigt Pendenzen aus Entwürfen; über Claude bewusst nicht
   (Entscheid 11 sinngemäss: was in einem Entwurf steht, ist noch nicht beschlossen).
-- Pendenzen ohne Protokoll: wie in der App für alle, eingeschränkte Leser nur eigene (zugewiesene).
+- Pendenzen ohne Protokoll: wie in der App (``AccessService.todo_read_scope``, 1.14): mit «Alle
+  Pendenzen sehen» alle, sonst zugewiesene, selbst erstellte und automatische aus verwalteten
+  Abgaben/Aufgabenpaketen - immer mit den Rechten des gekürzten Benutzers.
 - Filter der Verbindung: nur eigene, nur offene, Tags (ODER).
+- Sammelpendenz (1.14): je Person eine Zeile (Kind-Pendenz) mit der Zahl «x von y erledigt»; die
+  Eltern-Pendenz ohne eigene Person entfällt. Wer nur sein Kind sieht, erfährt keine Namen anderer.
 
 Bussen (Pendenzen-Bussen, Tarife, Beträge) sind nie Teil der Ausgabe - das Werkzeug baut die Felder
 selbst und übernimmt nichts Fines-bezogenes (Plan 0.2, «Bussen nie»).
@@ -27,6 +31,7 @@ from app.claude_access.policy import NotFound, Principal, register_verifier
 from app.models import Participant, Protocol, ProtocolTodo, TodoStatus
 from app.repositories.protocol_todo_repository import ProtocolTodoRepository, _assigned_to_participant
 from app.services.access_service import AccessService
+from app.services.todo_collective_service import counts_as_work
 
 OPEN_STATUS_CODES = ("open", "in_progress")
 
@@ -61,13 +66,16 @@ def _query(db: Session, principal: Principal, args: ListArgs | None = None):
         return None
     args = args or ListArgs()
     scope = protocol_scope_for_user(db, principal.user)
-    restricted = AccessService().is_restricted_reader(db, principal.user)
     query, *_ = ProtocolTodoRepository()._base_todo_query()  # noqa: SLF001 - dieselbe Abfrage wie die Pendenzenliste
-    standalone = Protocol.id.is_(None) & (_mine(principal) if restricted else literal(True))
     query = query.where(
         ProtocolTodo.tenant_id == principal.tenant_id,
         ProtocolTodo.pending_delete.is_(False),
-        or_(standalone, scope.readable(Protocol.id)),
+        # Dieselbe Sichtbarkeit wie die App (todo_read_scope) ...
+        AccessService().todo_read_scope(db, principal.user).clause(),
+        # ... und aus Protokollen zusätzlich nur abgeschlossene (über Claude nie Entwürfe)
+        or_(ProtocolTodo.protocol_element_block_id.is_(None), scope.readable(Protocol.id)),
+        # Sammelpendenz: je Person eine Zeile (Kind), die Eltern-Pendenz ohne Person entfällt
+        counts_as_work(ProtocolTodo),
     )
     if filters.only_mine or args.only_mine:
         query = query.where(_mine(principal))

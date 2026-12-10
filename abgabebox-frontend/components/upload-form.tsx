@@ -108,16 +108,19 @@ export function UploadForm({ linkToken, assignmentSlug, elementRef, assignmentTi
   }
 
   function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
+    if (submitting) return;
     validateAndSet(Array.from(event.target.files ?? []));
   }
 
   function handleDrop(event: DragEvent<HTMLDivElement>) {
     event.preventDefault();
     setDragging(false);
+    if (submitting) return;
     validateAndSet(Array.from(event.dataTransfer.files));
   }
 
   function removeFile(index: number) {
+    if (submitting) return;
     setFiles((prev) => prev.filter((_, i) => i !== index));
     setError(null);
   }
@@ -350,8 +353,9 @@ export function UploadForm({ linkToken, assignmentSlug, elementRef, assignmentTi
         className={`drop-zone${dragging ? " drop-zone-active" : ""}${files.length > 0 ? " drop-zone-filled" : ""}`}
         role="button"
         tabIndex={0}
-        onClick={() => inputRef.current?.click()}
-        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); inputRef.current?.click(); } }}
+        aria-disabled={submitting || undefined}
+        onClick={() => { if (!submitting) inputRef.current?.click(); }}
+        onKeyDown={(e) => { if (!submitting && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); inputRef.current?.click(); } }}
         onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
         onDragLeave={() => setDragging(false)}
         onDrop={handleDrop}
@@ -363,7 +367,8 @@ export function UploadForm({ linkToken, assignmentSlug, elementRef, assignmentTi
           multiple={remaining === null || remaining > 1}
           accept={accept}
           onChange={handleFileChange}
-          style={{ display: "none" }}
+          disabled={submitting}
+          className="file-input-hidden"
         />
         <span className="drop-zone-icon" aria-hidden="true">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">

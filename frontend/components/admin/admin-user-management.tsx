@@ -234,7 +234,7 @@ export function AdminUserManagement({ initialPage }: { initialPage: AdminUserPag
       </article>
       {table.failed ? <StatusBanner tone="error" message={tUm("loadFailed")} /> : null}
 
-      <DataTable columns={shown.map((column) => column.label)} emptyMessage={table.loading ? tUm("loading") : filtered ? tUm("emptyFiltered") : tUm("emptyUsers")}>
+      <DataTable density="compact" columns={shown.map((column) => column.label)} emptyMessage={table.loading ? tUm("loading") : filtered ? tUm("emptyFiltered") : tUm("emptyUsers")}>
         {page.items.map((user) => (
           <tr key={user.id} className="table-row-clickable" onClick={() => openEditUser(user)} /* a11y-ok: Maus-Abkürzung, Tastatur über table-row-link (Name) */>
             <td>

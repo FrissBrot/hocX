@@ -1,7 +1,7 @@
 import uuid
 from datetime import date
 
-from sqlalchemy import and_, func, not_, or_, select
+from sqlalchemy import func, not_, or_, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -16,7 +16,7 @@ from app.core.security import CurrentUser, get_current_user, require_permission
 from app.core.db import get_db
 from app.core.rate_limit import enforce_rate_limit
 from app.schemas.base import MAX_QUERY_OFFSET
-from app.schemas.protocol import AttendanceExcusePayload, NextSessionRead, NextSessionSlot, ProtocolCreateFromTemplate, ProtocolCycleEventsRead, ProtocolListCycle, ProtocolRead, ProtocolTemplateChangesApply, ProtocolTemplateChangesApplyRead, ProtocolTemplateChangesRead, ProtocolTemplateSyncRead, ProtocolTodoRead, ProtocolUpdate, QuickTodoCreate, TodoListItem
+from app.schemas.protocol import AttendanceExcusePayload, NextSessionRead, NextSessionSlot, ProtocolCreateFromTemplate, ProtocolCycleEventsRead, ProtocolListCycle, ProtocolRead, ProtocolRevertRequest, ProtocolTemplateChangesApply, ProtocolTemplateChangesApplyRead, ProtocolTemplateChangesRead, ProtocolTemplateSyncRead, ProtocolTodoRead, ProtocolUpdate, QuickTodoCreate, TodoListItem
 from app.schemas.deletion import DeletionPreview, DeletionRequest, DeletionResultRead
 from app.services import deletion_service, document_render_jobs, protocol_period_service, public_id_service, todo_fine_service
 from app.services.access_service import AccessService
@@ -150,28 +150,16 @@ def _protocol_list_cycle(protocol_date: date, cfg: CycleConfig | None, *, today:
 
 
 def _export_view_clause(db: Session, user: CurrentUser | None) -> list:
-    """Nur PDFs in der Sicht der Person (AccessService.protocol_export_view_allows) und mit ihren
-    Datenrechten (foreign_export_allows): eine eingeschränkte Person bekommt nie den Link auf das
-    gemeinsame PDF (alle Bussen, Kontostand) oder das PDF einer anderen Person. Ohne Person
-    (interne Aufrufe) keine Einschränkung."""
-    from app.documents.service import FULL_VIEW, document_view_key, export_access_clause
+    """Welches Protokoll-PDF die Person als «das» PDF verlinkt bekommt - dieselben Regeln wie
+    AccessService.export_file_allows (1.14, ein PDF pro Protokollstand): das finale PDF
+    abgeschlossener Protokolle für alle Leser, PDFs offener Protokolle nur für Personen mit
+    Bearbeitungsrecht (und den Datenrechten des Inhalts). Ohne Person (interne Aufrufe) keine
+    Einschränkung ausser Fassungen aus der Zeit vor 1.14."""
+    from app.documents.service import closed_protocol_export_clause, draft_protocol_export_clause, legacy_variant_clause
 
     if user is None:
-        return []
-    # Fremde PDFs nur mit den Datenrechten ihres Inhalts (eigene Vorlage mit Mitgliederliste,
-    # Finanzdaten, Bildern; AccessService.foreign_export_allows) - sonst zeigte der Link auf 404
-    # Persönliche PDFs anderer (documents.service._shadows_foreign_pdf) sind nie «das» PDF
-    clauses = [
-        export_access_clause(user, protocol=True),
-        or_(DocumentExport.created_by == user.user_id, not_(DocumentExport.options_json.contains({"personal": True}))),
-    ]
-    from app.documents.service import closed_protocol_export_clause
-
-    key = document_view_key(db, user)
-    if key != FULL_VIEW:
-        clauses = [DocumentExport.options_json["view"].astext == key, *clauses]
-    # Nutzerentscheid 1.12.2: abgeschlossene Protokolle sehen alle Leser vollständig (auch das Auto-PDF)
-    return [or_(closed_protocol_export_clause(db, user), and_(*clauses))]
+        return [not_(legacy_variant_clause())]
+    return [or_(closed_protocol_export_clause(db, user), draft_protocol_export_clause(db, user))]
 
 
 def _build_protocol_reads(db: Session, protocols: list, user: CurrentUser | None = None) -> list[ProtocolRead]:
@@ -317,7 +305,7 @@ def create_protocol_from_template(
 ):
     require_permission(user, P.MEETINGS_EDIT)
     try:
-        protocol_id = service.create_from_template(db, payload, tenant_id=user.current_tenant_id, created_by=user.user_id)
+        protocol_id = service.create_from_template(db, payload, tenant_id=user.current_tenant_id, created_by=user.user_id, actor=user)
     except ValueError as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -481,22 +469,30 @@ def patch_protocol(
     require_permission(user, P.MEETINGS_EDIT)
     existing = _get_writable_protocol_or_404(db, protocol_id, user)
     protocol_id = existing.id
-    if payload.status is not None or (payload.session_notes is not None and payload.expected_session_notes is not None):
-        # Audit MAIN-BE-011: Protokollzeile bis zum Commit sperren und frisch lesen, damit
-        # zwei gleichzeitige Saves mit gleichem erwarteten Stand nicht beide durchgehen.
-        # Ebenso beim Statuswechsel (Audit 2026-11): klicken zwei Personen gleichzeitig
-        # «abschliessen», sieht die zweite den neuen Status und löst die Übergangs-Hooks
-        # (PDF, Benachrichtigungen, Momentaufnahmen) nicht ein zweites Mal aus.
-        existing = db.scalar(
-            select(Protocol).where(Protocol.id == protocol_id).with_for_update().execution_options(populate_existing=True)
-        )
+    # Audit MAIN-BE-011: Protokollzeile bis zum Commit sperren und frisch lesen, damit
+    # zwei gleichzeitige Saves mit gleichem erwarteten Stand nicht beide durchgehen.
+    # Ebenso beim Statuswechsel (Audit 2026-11): klicken zwei Personen gleichzeitig
+    # «abschliessen», sieht die zweite den neuen Status und löst die Übergangs-Hooks
+    # (PDF, Benachrichtigungen, Momentaufnahmen) nicht ein zweites Mal aus.
+    # Immer sperren (auch für Titel/Datum): sonst prüft die Frozen-Regel unten einen veralteten
+    # Status und eine Änderung landet in einem gleichzeitig abgeschlossenen Protokoll.
+    existing = db.scalar(
+        select(Protocol).where(Protocol.id == protocol_id).with_for_update().execution_options(populate_existing=True)
+    )
     # Vor dem Update festhalten: existing ist dasselbe Objekt, das update_protocol ändert.
     previous_status = existing.status
     if payload.status == "abgeschlossen" and previous_status != "abgeschlossen":
         _ensure_can_approve(db, user, existing)
     if previous_status == "abgeschlossen" and payload.status is not None and payload.status != "abgeschlossen":
-        # Rückwärts aus «abgeschlossen» hebt die Freigabe auf - wie revert-status nur mit meetings.approve.
+        # Rückwärts aus «abgeschlossen» hebt die Freigabe auf - wie revert-status nur mit meetings.approve
+        # und (1.13) «Abgeschlossene Daten ändern» samt Begründung. Die Begründung kennt nur
+        # revert-status; hier gibt es deshalb keinen Weg zurück.
         require_permission(user, P.MEETINGS_APPROVE)
+        require_permission(user, P.HISTORY_EDIT)
+        raise HTTPException(
+            status_code=409,
+            detail={"code": "reopen_requires_reason", "message": "Reopen a finalized protocol via revert-status with a reason"},
+        )
     if previous_status == "abgeschlossen" and _FROZEN_CONTENT_FIELDS & payload.model_fields_set:
         # Abgeschlossen = eingefrorener Stand, zu dem das signierte PDF passt. Ändern nur nach
         # dem Zurückstufen (Audit 2026-11, vorher liefen Titel/Datum/Notizen hier durch).
@@ -542,6 +538,7 @@ _PREVIOUS_STATUS: dict[str, str] = {
 @router.post("/protocols/{protocol_id}/revert-status", response_model=ProtocolRead)
 def revert_protocol_status(
     protocol_id: uuid.UUID,
+    payload: ProtocolRevertRequest | None = None,
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
@@ -562,6 +559,12 @@ def revert_protocol_status(
         # sonst stuft ein Konto ohne meetings.approve (z. B. «Aktuar» mit Vier-Augen) ein
         # freigegebenes Protokoll zurück, ändert es und verbirgt es vor Lesern ohne Entwurfsrecht.
         require_permission(user, P.MEETINGS_APPROVE)
+        # 1.13: Wiedereröffnen eingefrorener Daten verlangt «Abgeschlossene Daten ändern» und eine
+        # Begründung (Audit) - verschärft, nie gelockert.
+        require_permission(user, P.HISTORY_EDIT)
+        reopen_reason = (payload.reason or "").strip() if payload is not None else ""
+        if len(reopen_reason) < 3:
+            raise HTTPException(status_code=422, detail={"code": "reason_required", "message": "Reason required to reopen a finalized protocol"})
     _note_protocol_update(db, existing.id, {"status"}, user)
     try:
         protocol = service.update_protocol(db, existing.id, ProtocolUpdate(status=prev))
@@ -570,8 +573,11 @@ def revert_protocol_status(
         raise HTTPException(status_code=400, detail="Status could not be reverted") from exc
     if protocol is None:
         raise HTTPException(status_code=404, detail="Protocol not found")
+    revert_details: dict = {"from": current_status, "to": prev}
+    if current_status == "abgeschlossen":
+        revert_details["reason"] = (payload.reason or "").strip() if payload is not None else ""
     audit.log(db, action="protocol.status_reverted", actor=user, entity_type="protocol", entity_id=existing.id,
-              details={"from": current_status, "to": prev})
+              details=revert_details)
     _broadcast_protocol_update(db, protocol, {"status"}, current_status, user)
     return protocol
 
@@ -767,6 +773,9 @@ def create_quick_todo(
     existing = _get_protocol_or_404(db, protocol_id, user)
     # Same freeze guard as todos.py's create_todo/patch_todo/delete_todo - a frozen
     # (abgeschlossen) protocol must not gain new blocks/todos after the fact.
+    # Zeile vorher sperren und frisch lesen (wie patch_protocol): ein gleichzeitiger Abschluss wird
+    # abgewartet, die Frozen-Prüfung sieht dann den neuen Status.
+    db.scalar(select(Protocol).where(Protocol.id == existing.id).with_for_update().execution_options(populate_existing=True))
     service.get_protocol_or_404_not_frozen(db, existing.id)
     collab_events.note_change(db, existing.id, "todos", actor_user_id=user.user_id)
     try:

@@ -14,6 +14,8 @@ type Props = {
   verified: boolean;
   /** Kontaktadresse des Supports (WEBSITE_CONTACT_EMAIL der Seite), sonst die Betreiberadresse. */
   supportEmail?: string | null;
+  /** Verifiziert als Text (Name, Abzeichen, Support-Link) statt gesperrtem Feld (Profil 1.14) */
+  verifiedAsText?: boolean;
   /** Aufbau Mobile: Feld ohne field-stack-Hülle des Desktop-Formulars */
   className?: string;
 };
@@ -23,7 +25,7 @@ type Props = {
  * verifiziert, ist das Feld gesperrt (LockedField: nicht fokussierbar, Name und Hinweis für
  * Screenreader über die Gruppe) und zeigt «Von hocX verifiziert» mit dem Weg zum Support.
  */
-export function TenantNameField({ value, onChange, verified, supportEmail, className }: Props) {
+export function TenantNameField({ value, onChange, verified, verifiedAsText, supportEmail, className }: Props) {
   const t = useTranslations("tenantSettings");
   const inputId = useId();
   const hintId = `${inputId}-hint`;
@@ -31,7 +33,15 @@ export function TenantNameField({ value, onChange, verified, supportEmail, class
   const mailto = `mailto:${email}?subject=${encodeURIComponent(t("profile.verifiedNameSupportSubject", { name: value }))}`;
   return (
     <div className={className ? `field-stack ${className}` : "field-stack"}>
-      {verified ? (
+      {verified && verifiedAsText ? (
+        <div className="tenant-name-text" role="group" aria-labelledby={`${inputId}-label`} aria-describedby={hintId} data-testid="tenant-name-text">
+          <span className="field-label" id={`${inputId}-label`}>{t("tenantNameLabel")}</span>
+          <span className="tenant-name-text-value">
+            <strong>{value}</strong>
+            <Badge variant="success" dot>{t("profile.verifiedBadge")}</Badge>
+          </span>
+        </div>
+      ) : verified ? (
         // Verifiziert (1.13.1): gesperrtes Feld statt readOnly-Input, nicht anklickbar/fokussierbar;
         // Screenreader lesen Name + «gesperrt» + den Hinweis mit dem Weg zum Support
         <LockedField label={t("tenantNameLabel")} value={value} reasonId={hintId} testId="tenant-name-locked" />
@@ -49,7 +59,7 @@ export function TenantNameField({ value, onChange, verified, supportEmail, class
       )}
       {verified ? (
         <span className="field-help tenant-verified-name" id={hintId}>
-          <Badge variant="success" dot>{t("profile.verifiedBadge")}</Badge>
+          {verifiedAsText ? null : <Badge variant="success" dot>{t("profile.verifiedBadge")}</Badge>}
           <span>{t("profile.verifiedNameHint")}</span>
           <a href={mailto} className="tenant-verified-name-support">{t("profile.verifiedNameSupport")}</a>
         </span>

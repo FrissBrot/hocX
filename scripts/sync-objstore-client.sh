@@ -8,6 +8,7 @@
 # - backend/app/core/runtime_metrics.py -> Abgabebox, Foto-Worker (Laufzeitkennzahlen, /admin/system)
 # - backend/app/scanner.py              -> Abgabebox (ClamAV-Client mit prozessweiter Begrenzung)
 # - backend/app/services/video_container.py -> Abgabebox (Videos: Signatur, Metadaten, Standort entfernen)
+# - backend/app/parser/protocol.py      -> Abgabebox, Foto-Worker (Parser-Dienst, 1.14, C-06)
 #
 #   scripts/sync-objstore-client.sh          # Kopien aktualisieren
 #   scripts/sync-objstore-client.sh --check  # nur prüfen (CI), Exit 1 bei Abweichung
@@ -23,6 +24,8 @@ PAIRS=(
   "backend/app/scanner.py|abgabebox-backend/app/scanner.py"
   "backend/app/services/video_container.py|abgabebox-backend/app/video_container.py"
   "backend/app/core/runtime_metrics.py|photo-analysis-worker/app/runtime_metrics.py"
+  "backend/app/parser/protocol.py|abgabebox-backend/app/parser_protocol.py"
+  "backend/app/parser/protocol.py|photo-analysis-worker/app/parser_protocol.py"
 )
 
 status=0

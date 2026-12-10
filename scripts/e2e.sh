@@ -156,15 +156,31 @@ seed_tenant_two_reader() {
   return 1
 }
 
+# Logs der Anwendungsdienste (Backend, Frontend, Job-Worker, Abgabebox) nach
+# frontend/test-results/e2e-logs/ - die CI lädt den Ordner als Artefakt hoch. Nur docker compose logs
+# (nie Umgebungsvariablen, .env oder Konfiguration); Zugangsdaten-artige Werte werden trotzdem
+# geschwärzt, falls eine Zeile sie je enthielte (SECURITY-RULES 5).
+collect_service_logs() {
+  local dir="$REPO_DIR/frontend/test-results/e2e-logs" service
+  mkdir -p "$dir"
+  for service in backend job-worker frontend abgabebox-backend abgabebox-frontend migrate; do
+    "${DC[@]}" logs --no-color --timestamps "$service" 2>&1 \
+      | sed -E 's/((token|secret|password|ticket|passwd|api[_-]?key)["'"'"']?[=:] ?["'"'"']?)[^&" ,;}'"'"']+/\1[geschwärzt]/Ig; s/((authorization|cookie|set-cookie|x-hocx-[a-z-]+): ?).*/\1[geschwärzt]/Ig' \
+      > "$dir/$service.log" || true
+  done
+}
+
 # E2E_ARGS (optional): zusätzliche Playwright-Argumente, z. B. E2E_ARGS="rbac-roles.spec.ts"
 # für einen gezielten Lauf (wöchentlicher RBAC-Audit, .github/workflows/rbac-audit.yml).
 # E2E_SHARD (optional, "<k>/<n>"): nur die Spec-Dateien dieses Shards (frontend/e2e/shard.ts).
 run_tests() {
-  local extra=()
+  local extra=() runner
   read -r -a extra <<< "${E2E_ARGS:-}"
+  # Ohne E2E_ARGS die ganze Suite in Phasen (frontend/e2e/run-phases.sh), mit E2E_ARGS ein gezielter Aufruf.
+  if [[ -n "${E2E_ARGS:-}" ]]; then runner=(npm run test:e2e -- "${extra[@]}"); else runner=(sh e2e/run-phases.sh); fi
   if [[ "${E2E_USE_HOST_PLAYWRIGHT:-0}" == "1" ]]; then
     (cd "$REPO_DIR/frontend" && E2E_SHARD="${E2E_SHARD:-}" E2E_WORKERS="${E2E_WORKERS:-2}" PLAYWRIGHT_BASE_URL="$FRONTEND_URL" E2E_ABGABEBOX_BASE_URL="$ABGABEBOX_URL" \
-      E2E_CLAUDE_CONNECTOR_URL="http://127.0.0.1:$E2E_CONNECTOR_PORT" E2E_USER_EMAIL=admin@hocx.local E2E_USER_PASSWORD='ChangeMe123!' npm run test:e2e -- "${extra[@]}")
+      E2E_CLAUDE_CONNECTOR_URL="http://127.0.0.1:$E2E_CONNECTOR_PORT" E2E_USER_EMAIL=admin@hocx.local E2E_USER_PASSWORD='ChangeMe123!' "${runner[@]}")
   else
     # Image tag must match frontend/package.json's @playwright/test version (perf/version
     # audit 2026-10-05: this had drifted to v1.55.0 while package-lock.json had long since
@@ -175,7 +191,7 @@ run_tests() {
       -e E2E_ABGABEBOX_BASE_URL="$ABGABEBOX_URL" -e E2E_CLAUDE_CONNECTOR_URL="http://127.0.0.1:$E2E_CONNECTOR_PORT" \
       -e E2E_USER_EMAIL=admin@hocx.local -e E2E_USER_PASSWORD='ChangeMe123!' -e E2E_ARGS="${E2E_ARGS:-}" \
       -e E2E_WORKERS="${E2E_WORKERS:-2}" -e E2E_SHARD="${E2E_SHARD:-}" \
-      mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579 sh -c 'npm ci && npm run test:e2e -- $E2E_ARGS'
+      mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579 sh -c 'npm ci && if [ -n "$E2E_ARGS" ]; then npm run test:e2e -- $E2E_ARGS; else sh e2e/run-phases.sh; fi'
   fi
 }
 
@@ -325,11 +341,14 @@ case "$ACTION" in
   all)
     trap stop_stack EXIT
     start_stack
-    if ! run_tests; then
-      mkdir -p "$REPO_DIR/frontend/test-results"
-      "${DC[@]}" logs --no-color > "$REPO_DIR/frontend/test-results/e2e-services.log" 2>&1 || true
-      exit 1
+    tests_ok=1
+    run_tests || tests_ok=0
+    # Serverlogs bei rotem Lauf, in der CI auch bei grünem (ein Test kann erst im Wiederholungslauf
+    # bestanden haben: die Ursache steht dann nur hier). Nur Container-Logs der Anwendungsdienste.
+    if [[ "$tests_ok" == 0 || -n "${CI:-}" ]]; then
+      collect_service_logs
     fi
+    if [[ "$tests_ok" == 0 ]]; then exit 1; fi
     ;;
   *) echo "Usage: $0 [up|test|down|all|admin-live]" >&2; exit 2 ;;
 esac

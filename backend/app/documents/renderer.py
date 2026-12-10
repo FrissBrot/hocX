@@ -378,7 +378,7 @@ def _compile_job(
 # kann einen einzelnen hängenden Compile nicht beenden - bisher wurde nach einem Timeout der
 # ganze Pool zurückgesetzt und damit jeder parallele Compile (auch anderer Mandanten)
 # abgebrochen. Jetzt wird nur der betroffene Prozess beendet und ersetzt (Muster wie
-# ``services/isolated_parse.py``).
+# ``app/parser/server.py``, bis 1.13 ``services/isolated_parse.py``).
 
 # Prioritäten der Compile-Plätze (kleiner = zuerst): Export vor Vorschau vor Thumbnail.
 PRIORITY_EXPORT = 0

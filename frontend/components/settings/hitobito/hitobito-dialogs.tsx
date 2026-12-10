@@ -360,7 +360,7 @@ export function HitobitoDeleteDialog({ connection, onClose, onDone }: { connecti
   return (
     <Modal open title={t("disconnect.title", { name: connection.display_name })} description={t("disconnect.description", { source })} onClose={onClose}>
       <div className="section-stack">
-        <StatusBanner tone="neutral" message={t("disconnect.keep", { count: connection.people?.linked ?? 0 })} />
+        <StatusBanner tone="info" message={t("disconnect.keep", { count: connection.people?.linked ?? 0 })} />
         <p className="muted">{t("disconnect.token", { source })}</p>
         {error ? <StatusBanner tone="error" message={error} /> : null}
         <div className="modal-actions">

@@ -15,7 +15,7 @@ from starlette.responses import Response
 from sqlalchemy.exc import TimeoutError as SQLAlchemyTimeoutError
 
 from app.api.routes import caldav, caldav_connections
-from app.api.routes import activity, admin, admin_analytics, admin_cloud_import, agenda_items, admin_auth, admin_auth_security, admin_backups, admin_cashflow, admin_document_templates, admin_identity_verification, admin_maintenance, admin_nonprofit, admin_overview, admin_console, admin_storage, maintenance_public, nonprofit, auth, auth_security, calendar_feeds, cloud_import, cloud_import_google, cloud_import_oauth, collaboration_ws, context_visibility, cycle_configs, document_studio, document_verification, documents, events, files, managed_documents, finance, finance_settings, fines, lists, media_settings, participants, photo_places, privacy_settings, protocol_elements, protocols, public_catalog, public_links, public_share, public_submission_access, retention, roles, search, search_synonyms, share_links, statistics, storage, submission_assignments, system_status, table_snapshots, tag_config, event_field_config, external_sources, hitobito_sources, hitobito_events, holiday_sources, setup, task_packages, templates, tenant_data_export, tenants, time_markers, todo_fines, todos, upload_jobs, users, word_import, admin_dpa, admin_subprocessors, admin_privacy_breaches, dpa, claude_access, admin_claude_access, admin_actions, inbox, dashboard
+from app.api.routes import activity, admin, admin_analytics, admin_cloud_import, agenda_items, admin_auth, admin_auth_security, admin_backups, admin_cashflow, admin_document_templates, admin_identity_verification, admin_maintenance, admin_nonprofit, admin_overview, admin_console, admin_storage, maintenance_public, nonprofit, auth, auth_security, calendar_feeds, cloud_import, cloud_import_google, cloud_import_oauth, collaboration_ws, context_visibility, cycle_configs, document_studio, document_verification, documents, events, files, managed_documents, finance, finance_ledger, finance_settings, fines, lists, media_settings, participants, photo_places, privacy_settings, protocol_elements, protocols, public_catalog, public_links, public_share, public_submission_access, retention, roles, search, search_synonyms, share_links, statistics, storage, submission_assignments, system_status, table_snapshots, tag_config, event_field_config, external_sources, hitobito_sources, hitobito_events, holiday_sources, setup, task_packages, templates, tenant_data_export, tenants, time_markers, todo_fines, todos, upload_jobs, users, word_import, admin_dpa, admin_subprocessors, admin_privacy_breaches, dpa, claude_access, admin_claude_access, admin_actions, inbox, dashboard, ui_preferences
 from app.core import runtime_metrics
 from app.core.loops import BACKEND_LOOPS
 from app.core.db import engine, system_session
@@ -44,8 +44,6 @@ from app.models import AppUser, ElementType, PlatformAdmin, Tenant
 from app.services import traefik_config_service
 from app.services.file_service import FileService, ThumbnailBusy
 from app.services.upload_lock import UploadLockBusy
-from app.services.isolated_parse import shutdown_pool as shutdown_word_import_parse_pool
-from app.services.isolated_parse import warm_up_pool as warm_up_word_import_parse_pool
 from app.services import storage_profile_service
 
 
@@ -114,7 +112,7 @@ def ensure_local_storage_profile() -> None:
     if not settings.local_s3_access_key:
         return
     with engine.begin() as conn:
-        conn.execute(text("SELECT pg_advisory_xact_lock(202600021)"))
+        conn.execute(text("SELECT pg_advisory_xact_lock(:id)"), {"id": RESERVED_LOCK_IDS["startup_local_storage_profile"]})
         with system_session("startup:local_storage_profile") as db:
             storage_profile_service.ensure_local_profile(db)
 
@@ -125,7 +123,7 @@ def ensure_startup_seed_data() -> None:
     can't race on the same check-then-insert (e.g. two workers both seeing an empty
     platform_admin table and both trying to insert the bootstrap admin)."""
     with engine.begin() as conn:
-        conn.execute(text("SELECT pg_advisory_xact_lock(202600004)"))
+        conn.execute(text("SELECT pg_advisory_xact_lock(:id)"), {"id": RESERVED_LOCK_IDS["startup_seed_data"]})
         ensure_platform_admin_bootstrap()
         ensure_lookup_values()
 
@@ -182,7 +180,7 @@ def ensure_document_studio() -> None:
     from app.documents.system_templates import sync_system_templates
 
     with engine.begin() as conn:
-        conn.execute(text("SELECT pg_advisory_xact_lock(202600002)"))
+        conn.execute(text("SELECT pg_advisory_xact_lock(:id)"), {"id": RESERVED_LOCK_IDS["startup_system_templates"]})
         with system_session("startup:system_templates") as db:
             result = sync_system_templates(db)
             for tenant in db.scalars(select(Tenant).order_by(Tenant.id.asc())):
@@ -249,7 +247,6 @@ async def lifespan(_: FastAPI):
     from app.documents.renderer import shutdown_renderer
 
     FileService().ensure_storage()
-    warm_up_word_import_parse_pool()
     try:
         # Vor allem anderen: nie als Superuser/BYPASSRLS-Rolle arbeiten (A-02)
         db_role_guard.validate_startup()
@@ -293,7 +290,6 @@ async def lifespan(_: FastAPI):
         await get_collaboration_fanout().close()
         await close_redis_pool()
     finally:
-        shutdown_word_import_parse_pool()
         shutdown_renderer()
 
 
@@ -586,6 +582,8 @@ app.include_router(admin_cloud_import.router, prefix="/api/admin", tags=["admin"
 app.include_router(tenants.router, prefix="/api", tags=["tenants"])
 # Vor users: /api/users/me/dashboard
 app.include_router(dashboard.router, prefix="/api", tags=["dashboard"])
+# Vor users: /api/users/me/ui-preferences
+app.include_router(ui_preferences.router, prefix="/api", tags=["ui-preferences"])
 app.include_router(users.router, prefix="/api/users", tags=["users"])
 app.include_router(inbox.router, prefix="/api", tags=["inbox"])
 app.include_router(roles.router, prefix="/api", tags=["roles"])
@@ -634,6 +632,7 @@ app.include_router(cloud_import_oauth.router, prefix="/api", tags=["cloud-import
 # Google Drive (Picker-Token) und Google Fotos (Picker-Sitzung)
 app.include_router(cloud_import_google.router, prefix="/api", tags=["cloud-import"])
 from app.services.cloud_import import providers as _cloud_import_providers  # noqa: E402
+from app.core.lock_ids import RESERVED_LOCK_IDS
 
 if _cloud_import_providers.fake_mode():
     # Nur Test-Stacks (CLOUD_IMPORT_FAKE_PROVIDERS mit HOCX_ENVIRONMENT=development)
@@ -655,6 +654,7 @@ app.include_router(caldav_connections.router, prefix="/api", tags=["caldav"])
 app.include_router(caldav.router, prefix="/api", tags=["caldav"])
 app.include_router(storage.router, prefix="/api", tags=["storage"])
 app.include_router(finance.router, prefix="/api", tags=["finance"])
+app.include_router(finance_ledger.router, prefix="/api", tags=["finance"])
 app.include_router(fines.router, prefix="/api", tags=["fines"])
 app.include_router(todo_fines.router, prefix="/api", tags=["todo-fines"])
 app.include_router(statistics.router, prefix="/api", tags=["statistics"])

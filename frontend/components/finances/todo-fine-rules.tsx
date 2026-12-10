@@ -1,5 +1,6 @@
 "use client";
 
+import { MAX_AMOUNT, parseRateAmount } from "@/lib/utils/amount";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -16,6 +17,7 @@ import { ApiError, browserApiFetch } from "@/lib/api/client";
 import { localIsoDate } from "@/lib/documents/todo-export-filter";
 import { formatDate, formatMoney } from "@/lib/utils/format";
 import type { FinanceAccount, FineSplitMode, FineTariffGroup, TodoFineRule } from "@/types/api";
+import { fineAccounts } from "@/components/finances/fine-accounts";
 
 type Option = { id: string; name: string | null; system_key?: string | null };
 type FilterOptions = { tags: string[]; task_packages: Option[]; roles: Option[]; participants: Option[] };
@@ -87,9 +89,9 @@ function toDraft(rule: TodoFineRule | null, tariffs: FineTariffGroup[]): Draft {
   };
 }
 
+/** Nur für die Vorschau; ungültige Eingaben zählen dort als 0 (Speichern wird vorher geprüft). */
 function amountOf(value: string): number {
-  const parsed = Number(value.replace(",", "."));
-  return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+  return parseRateAmount(value) ?? 0;
 }
 
 /** Regeln der Pendenzen-Bussen: Filter, Intervall, Aufteilung und Beträge je Tarif. */
@@ -142,6 +144,14 @@ export function TodoFineRules({ rules, setRules, tariffs, accounts, tenantCurren
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!editing || !draft.name.trim()) return;
+    const invalidAmount = tariffs.some((tariff) => {
+      const rate = draft.rates[tariff.id];
+      return parseRateAmount(rate?.base ?? "") === null || parseRateAmount(rate?.interval ?? "") === null;
+    });
+    if (invalidAmount) {
+      showToast(t("todoFines.amountInvalid"), "error");
+      return;
+    }
     setSaving(true);
     try {
       await browserApiFetch(editing === "new" ? "/api/todo-fines/rules" : `/api/todo-fines/rules/${editing.id}`, {
@@ -164,7 +174,8 @@ export function TodoFineRules({ rules, setRules, tariffs, accounts, tenantCurren
       await reloadRules();
       setEditing(null);
     } catch (error) {
-      showToast(error instanceof Error ? error.message : t("todoFines.saveFailed"), "error");
+      const code = (error as { detail?: { code?: unknown } } | null)?.detail?.code;
+      showToast(code === "foreign_currency_account" ? t("errors.foreign_currency_account") : error instanceof Error ? error.message : t("todoFines.saveFailed"), "error");
     } finally {
       setSaving(false);
     }
@@ -348,11 +359,11 @@ export function TodoFineRules({ rules, setRules, tariffs, accounts, tenantCurren
                     </div>
                     <label className="fine-money" role="cell">
                       <span>{currency}</span>
-                      <input type="number" min={0} step="0.50" inputMode="decimal" placeholder="0.00" aria-label={t("todoFines.baseAmount")} value={rate.base} onChange={(event) => set({ base: event.target.value })} />
+                      <input type="number" min={0} max={MAX_AMOUNT} step="0.01" inputMode="decimal" placeholder="0.00" aria-label={t("todoFines.baseAmount")} value={rate.base} onChange={(event) => set({ base: event.target.value })} />
                     </label>
                     <label className="fine-money" role="cell">
                       <span>+</span>
-                      <input type="number" min={0} step="0.50" inputMode="decimal" placeholder="0.00" aria-label={t("todoFines.intervalAmount", { count: intervalDays })} value={rate.interval} onChange={(event) => set({ interval: event.target.value })} />
+                      <input type="number" min={0} max={MAX_AMOUNT} step="0.01" inputMode="decimal" placeholder="0.00" aria-label={t("todoFines.intervalAmount", { count: intervalDays })} value={rate.interval} onChange={(event) => set({ interval: event.target.value })} />
                     </label>
                     <div className="fine-rate-preview" role="cell">
                       {PREVIEW_DAYS.map((days) => (
@@ -406,7 +417,7 @@ export function TodoFineRules({ rules, setRules, tariffs, accounts, tenantCurren
                 <span className="field-label">{t("todoFines.colAccount")}</span>
                 <Select value={draft.account_id} onChange={(event) => setDraft({ ...draft, account_id: event.target.value })}>
                   <option value="">{t("todoFines.defaultAccount")}</option>
-                  {accounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}
+                  {fineAccounts(accounts).map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}
                 </Select>
               </label>
             </div>

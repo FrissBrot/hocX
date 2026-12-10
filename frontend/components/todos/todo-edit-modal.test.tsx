@@ -188,7 +188,8 @@ describe('«Datei einsammeln» im Abschnitt Dateien', () => {
     render(<TodoEditModal todo={{ ...todo, assigned_participant_names: ['Anna Muster'] }} canEdit canCollectSubmission onUpdated={updated} participants={[]} tagSuggestions={[]} onSaved={saved} onClose={closed} onDeleted={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: 'Einsammeln' }));
     await waitFor(() => expect(updated).toHaveBeenCalledOnce());
-    expect(api).toHaveBeenCalledWith('/api/protocol-todos/todo-1/create-submission', { method: 'POST' });
+    // Standard «nur intern» (1.14, P6)
+    expect(api).toHaveBeenCalledWith('/api/protocol-todos/todo-1/create-submission', { method: 'POST', body: JSON.stringify({ access_mode: 'internal' }) });
     expect(updated.mock.calls[0][0]).toMatchObject({ id: 'todo-1', submission_assignment_id: 'sa-1' });
     expect(closed).not.toHaveBeenCalled();
     expect(await screen.findByText('Abgabe offen')).toBeInTheDocument();
@@ -256,4 +257,83 @@ it('shows the assignee read-only with a hint when members are not visible', () =
   expect(screen.getByText('Anna Muster')).toBeTruthy();
   expect(screen.getByText('Zuweisen kann nur, wer das Recht «Mitglieder ansehen» hat.')).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Zugewiesen an' })).toBeNull();
+});
+
+describe('Sammelpendenz (1.14)', () => {
+  it('child: only the own status, fields for all are locked and the count is shown', async () => {
+    sideApi.mockImplementation(() => Promise.resolve({ notes: '', files: [], collective_task: 'Kurs besuchen', collective_notes: 'Kosten übernimmt die Organisation', collective_files: [] }));
+    render(<TodoEditModal todo={{ ...todo, parent_id: 'parent-1', collective_total: 8, collective_done: 3 }} canEdit participants={[]} tagSuggestions={[]} onSaved={saved} onClose={closed} onDeleted={vi.fn()} />);
+    expect(screen.getByLabelText('Aufgabe')).toBeDisabled();
+    expect(screen.getByText('Teil der Sammelpendenz')).toBeInTheDocument();
+    expect(screen.getByText('3 von 8 erledigt')).toBeInTheDocument();
+    expect(await screen.findByDisplayValue('Kosten übernimmt die Organisation')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Erledigt' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    await waitFor(() => expect(saved).toHaveBeenCalledOnce());
+    expect(JSON.parse(api.mock.calls[0][1].body)).toEqual({ task: 'Bankvollmacht einreichen', todo_status_id: 3 });
+  });
+
+  it('shared todo of several people converts into a collective task after confirming', async () => {
+    api.mockResolvedValue({ ...todo, completion_mode: 'individual', collective_total: 2, collective_done: 0, collective_members: [] });
+    const people = [{ id: 'p1', display_name: 'Lea' }, { id: 'p2', display_name: 'Nico' }] as ParticipantSummary[];
+    render(<TodoEditModal todo={{ ...todo, assigned_participant_ids: ['p1', 'p2'], assigned_participant_id: 'p1' }} canEdit participants={people} tagSuggestions={[]} onSaved={saved} onClose={closed} onDeleted={vi.fn()} />);
+    fireEvent.click(screen.getByRole('radio', { name: /Jede Person einzeln/ }));
+    await waitFor(() => expect(saved).toHaveBeenCalledOnce());
+    expect(api).toHaveBeenCalledWith('/api/protocol-todos/todo-1/collective', expect.objectContaining({ method: 'POST' }));
+    expect(saved.mock.calls[0][0]).toMatchObject({ completion_mode: 'individual' });
+  });
+
+  it('a single person offers no conversion', () => {
+    render(<TodoEditModal todo={{ ...todo, assigned_participant_ids: ['p1'], assigned_participant_id: 'p1' }} canEdit participants={[]} tagSuggestions={[]} onSaved={saved} onClose={closed} onDeleted={vi.fn()} />);
+    expect(screen.queryByRole('radio', { name: /Jede Person einzeln/ })).toBeNull();
+  });
+});
+it('own todo without edit right: only own notes and status can be saved (Nutzerentscheid 9.12.2026)', async () => {
+  render(<TodoEditModal todo={{ ...todo, parent_id: 'parent-1' }} canEdit={false} ownOnly participants={[]} tagSuggestions={[]} onSaved={saved} onClose={closed} onDeleted={vi.fn()} />);
+  expect(screen.getByLabelText('Aufgabe')).toBeDisabled();
+  expect(screen.queryByRole('button', { name: 'Pendenz löschen' })).not.toBeInTheDocument();
+  expect(screen.getByText('Meine Notizen')).toBeInTheDocument();
+  const editor = await screen.findByLabelText('Notizen-Editor');
+  expect(editor).not.toHaveAttribute('readonly');
+  fireEvent.change(editor, { target: { value: 'Kurs gebucht' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+  await waitFor(() => expect(saved).toHaveBeenCalledOnce());
+  // Nur die Notizen - kein PATCH mit Aufgabe/Tags (das Backend lehnte ihn ohne meetings.edit ab)
+  expect(api).toHaveBeenCalledOnce();
+  expect(api.mock.calls[0][0]).toBe('/api/protocol-todos/todo-1/details');
+  expect(JSON.parse(api.mock.calls[0][1].body)).toEqual({ notes: 'Kurs gebucht' });
+});
+it('own todo without edit right: a status change sends only the status', async () => {
+  render(<TodoEditModal todo={todo} canEdit={false} ownOnly participants={[]} tagSuggestions={[]} onSaved={saved} onClose={closed} onDeleted={vi.fn()} />);
+  await screen.findByLabelText('Notizen-Editor');
+  fireEvent.click(screen.getByRole('button', { name: 'In Arbeit' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+  await waitFor(() => expect(saved).toHaveBeenCalledOnce());
+  expect(api).toHaveBeenCalledOnce();
+  expect(JSON.parse(api.mock.calls[0][1].body)).toEqual({ todo_status_id: 2 });
+});
+it('shared todo of several people: own notes stay read-only without edit right (Nutzerentscheid 10.12.2026)', async () => {
+  render(<TodoEditModal todo={{ ...todo, assigned_participant_ids: ['p-1', 'p-2'] }} canEdit={false} ownOnly participants={[]} tagSuggestions={[]} onSaved={saved} onClose={closed} onDeleted={vi.fn()} />);
+  expect(await screen.findByText('Keine Notizen')).toBeInTheDocument();
+  expect(screen.queryByLabelText('Notizen-Editor')).not.toBeInTheDocument();
+});
+it('internal submission: the responsible person uploads the file directly in the todo (1.14)', async () => {
+  const internalStatus = {
+    assignment_id: 'sa-1', title: 'Budget', created_at: '2026-11-20T08:00:00Z', element_status: 'open', submitted_at: null,
+    element_url: null, files: [], can_stop: false, access_mode: 'internal', upload_open: true, can_upload: true,
+    allowed_file_types: ['pdf'], max_file_size_mb: 20, remaining_files: 5,
+  };
+  sideApi.mockImplementation((url: string) => Promise.resolve(url.endsWith('/submission') ? internalStatus : { notes: '', files: [] }));
+  const done = { ...internalStatus, element_status: 'submitted', files: [{ id: 'f-1', original_name: 'budget.pdf', mime_type: 'application/pdf', file_size_bytes: 10, content_url: '/x', scan_status: 'clean' }] };
+  api.mockResolvedValueOnce({ status: done, errors: [] });
+  const updated = vi.fn();
+  render(<TodoEditModal todo={{ ...todo, submission_assignment_id: 'sa-1', element_ref: 'manual' }} canEdit={false} ownOnly onUpdated={updated} participants={[]} tagSuggestions={[]} onSaved={saved} onClose={closed} onDeleted={vi.fn()} />);
+  expect(await screen.findByText('Nur intern: es gibt keinen Link.')).toBeInTheDocument();
+  expect(screen.queryByLabelText('Link zur Abgabe')).not.toBeInTheDocument();
+  expect(screen.getByText(/PDF · noch 5 Dateien · bis 20 MB je Datei/)).toBeInTheDocument();
+  const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+  fireEvent.change(input, { target: { files: [new File(['%PDF'], 'budget.pdf', { type: 'application/pdf' })] } });
+  await waitFor(() => expect(api).toHaveBeenCalledWith('/api/protocol-todos/todo-1/submission-upload', expect.objectContaining({ method: 'POST' })));
+  expect(api.mock.calls[0][1].body).toBeInstanceOf(FormData);
+  await waitFor(() => expect(updated).toHaveBeenCalledWith(expect.objectContaining({ todo_status_code: 'done' })));
 });

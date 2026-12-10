@@ -31,9 +31,12 @@ import {
 } from "@/components/submission-assignments/submission-assignment-form";
 import { SubmissionLinkManager } from "@/components/submission-assignments/submission-link-manager";
 import { SubmissionCreatedModal } from "@/components/submission-assignments/submission-share-link";
+import { SubmissionAssignmentWizard } from "@/components/submission-assignments/submission-assignment-wizard";
+import { cannotSubmitText } from "@/lib/submissions/outstanding";
 import { boxHintTarget, useBoxHintText } from "@/components/submission-assignments/submission-box-hint";
-import { assignmentLinkState, boxHint, splitOpenAssignments, type BoxHint } from "@/lib/submissions/box-availability";
+import { assignmentBoxHint, splitOpenAssignments, type BoxHint } from "@/lib/submissions/box-availability";
 import { FilterTabs } from "@/components/ui/filter-tabs";
+import { OutstandingChips } from "@/components/submission-assignments/outstanding-chips";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { Modal } from "@/components/ui/modal";
 import { SearchInput } from "@/components/ui/search-input";
@@ -127,6 +130,8 @@ export function MobileSubmissions({
   const [openElement, setOpenElement] = useState<SubmissionElementStatusEntry | null>(null);
   const [log, setLog] = useState<SubmissionUploadLogEntry[]>([]);
   const [formOpen, setFormOpen] = useState(false);
+  // «Neue Abgabe»: Erstell-Assistent (1.14); das Formular bleibt fürs Bearbeiten
+  const [wizardOpen, setWizardOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<FormState>(initialForm);
   const [linksOpen, setLinksOpen] = useState(false);
@@ -261,6 +266,28 @@ export function MobileSubmissions({
   const shared = (
     <>
       <SubmissionCreatedModal assignment={createdAssignment} links={links} onClose={() => setCreatedAssignment(null)} />
+      <SubmissionAssignmentWizard
+        open={wizardOpen}
+        onClose={() => setWizardOpen(false)}
+        onCreated={(saved) => {
+          setWizardOpen(false);
+          setAssignments((list) => [saved, ...list]);
+          browserApiFetch<AssignmentSummary>(`/api/submission-assignments/${saved.id}/summary`)
+            .then((summary) => setSummaries((prev) => ({ ...prev, [saved.id]: summary })))
+            .catch(() => {});
+          showToast(t("flow.createdToast"), "success");
+          if (saved.access_mode !== "internal") setCreatedAssignment(saved);
+        }}
+        tenantName={tenantName}
+        links={links}
+        availableLists={availableLists}
+        availableTags={availableTags}
+        availableCycleConfigs={availableCycleConfigs}
+        availableEvents={availableEvents}
+        availableParticipants={availableParticipants}
+        listsHidden={listsHidden}
+        participantsHidden={participantsHidden}
+      />
       <SubmissionAssignmentFormModal
         open={formOpen}
         editing={editingId !== null}
@@ -280,6 +307,7 @@ export function MobileSubmissions({
         confirmRemoveElement={(name) =>
           confirm({ message: t("wizard.manual.removeConfirm", { name }), tone: "danger", confirmLabel: t("wizard.manual.removeConfirmLabel") })
         }
+        confirmInternal={(options) => confirm({ ...options, tone: "default" })}
         onSubmit={save}
         onClose={() => setFormOpen(false)}
         initialSection={editSection}
@@ -315,7 +343,7 @@ export function MobileSubmissions({
       return elementFilter === "all" || (elementFilter === "open" ? state === "open" || state === "missed" || state === "pending" : state === elementFilter);
     });
     const summary = summaries[selected.id];
-    const selectedHint = boxHint(summary, Boolean(selected.completed_at), assignmentLinkState(selected, links, canManage));
+    const selectedHint = assignmentBoxHint(selected, summary, links, canManage);
     const selectedTarget = selectedHint ? boxHintTarget(selectedHint) : null;
     const selectedAction = selectedHint ? boxHintTexts.actionLabel(selectedHint) : null;
     return (
@@ -333,10 +361,18 @@ export function MobileSubmissions({
             ) : undefined
           }
         />
+        {selected.access_mode === "internal" ? (
+          <div className="mobile-section">
+            <StatusBanner tone="info" message={t("accessMode.internalDetail")} />
+            {canManage && (summary?.cannot_submit ?? 0) > 0 ? (
+              <StatusBanner tone="warning" message={cannotSubmitText(t, summary?.cannot_submit ?? 0, summary?.cannot_submit_names ?? [])} />
+            ) : null}
+          </div>
+        ) : null}
         {selectedHint ? (
           <div className="mobile-section mobile-box-hint" data-testid="submission-box-hint" data-kind={selectedHint.kind}>
             <StatusBanner
-              tone={selectedHint.kind === "personalOnly" || selectedHint.kind === "upcoming" ? "neutral" : "warning"}
+              tone={selectedHint.kind === "personalOnly" || selectedHint.kind === "upcoming" ? "info" : "warning"}
               message={
                 selectedHint.kind === "personalOnly"
                   ? boxHintTexts.text(selectedHint, selected)
@@ -507,7 +543,10 @@ export function MobileSubmissions({
   const expiredVisible = completion === "open" ? openSplit.expired.filter(matchesSearch) : [];
   const renderRow = (assignment: SubmissionAssignment) => {
     const summary = summaries[assignment.id];
-    const hint = boxHint(summary, Boolean(assignment.completed_at), assignmentLinkState(assignment, links, canManage));
+    const hint = assignmentBoxHint(assignment, summary, links, canManage);
+    const isInternal = assignment.access_mode === "internal";
+    // Verantwortliche ohne Login nur für die Verwaltung (1.14)
+    const cannot = canManage && isInternal ? summary?.cannot_submit ?? 0 : 0;
     return (
       <MobileListRow
         key={assignment.id}
@@ -519,8 +558,14 @@ export function MobileSubmissions({
             {summary && summary.total ? (
               <MobileProgress value={summary.submitted} max={summary.total} label={t("countOfTotal", { count: summary.submitted, total: summary.total })} />
             ) : null}
-            {hint || (summary && (summary.quarantine > 0 || summary.infected > 0)) ? (
+            {hint || isInternal || (summary && (summary.quarantine > 0 || summary.infected > 0)) ? (
               <span className="mobile-row-pills">
+                {isInternal ? <span className="mobile-neutral-pill" data-testid="submission-internal-badge">{t("accessMode.internalBadge")}</span> : null}
+                {cannot > 0 ? (
+                  <span className="mobile-warning-pill" title={cannotSubmitText(t, cannot, summary?.cannot_submit_names ?? [])}>
+                    {t("cards.cannotSubmit", { count: cannot })}
+                  </span>
+                ) : null}
                 {hint ? (
                   <span className={hintPillClass(hint)} data-testid="submission-box-hint" data-kind={hint.kind}>
                     {boxHintTexts.text(hint, assignment)}
@@ -530,6 +575,7 @@ export function MobileSubmissions({
                 {summary && summary.infected > 0 ? <span className="mobile-overdue-pill">{t("infectedCount", { count: summary.infected })}</span> : null}
               </span>
             ) : null}
+            <OutstandingChips summary={summary} completed={Boolean(assignment.completed_at)} />
           </span>
         }
       />
@@ -588,12 +634,7 @@ export function MobileSubmissions({
       {canManage ? (
         <MobileFab
           label={tMobile("submissions.fab")}
-          onClick={() => {
-            setEditingId(null);
-            setForm({ ...initialForm, link_ids: links.filter((link) => link.is_default).map((link) => link.id) });
-            setEditSection(null);
-            setFormOpen(true);
-          }}
+          onClick={() => setWizardOpen(true)}
         />
       ) : null}
       {shared}

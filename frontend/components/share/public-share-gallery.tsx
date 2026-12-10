@@ -26,7 +26,7 @@ const PREPARING_POLL_MAX = 60;
 function PlayBadge({ durationMs }: { durationMs: number | null | undefined }) {
   const duration = formatDuration(durationMs);
   return (
-    <span className="public-share-play" aria-hidden="true">
+    <span className="public-share-play num" aria-hidden="true">
       <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
       {duration ? <span>{duration}</span> : null}
     </span>

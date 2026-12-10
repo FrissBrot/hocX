@@ -460,7 +460,10 @@
   "detailFilter": {
     "all": "Tous",
     "done": "Remis",
-    "pending": "En attente"
+    "pending": "En attente",
+    "open": "Ouvert",
+    "overdue": "En retard",
+    "upcoming": "Ouvre plus tard"
   },
   "manualNextDeadlineSentence": "La prochaine échéance est le {date}.",
   "manualNoDeadlineSentence": "Sans échéance, un élément reste ouvert jusqu'à sa fermeture manuelle.",
@@ -563,5 +566,246 @@
     "manageLinks": "Gérer les liens",
     "assignLink": "Attribuer un lien",
     "editSource": "Modifier la source"
+  },
+  "outstanding": {
+    "open": "{count} ouvert(s)",
+    "overdue": "{count} en retard",
+    "upcoming": "{count, plural, one {# ouvre plus tard} other {# ouvrent plus tard}}",
+    "upcomingFrom": "{count, plural, one {# ouvre plus tard} other {# ouvrent plus tard}} (dès le {date})",
+    "openLong": "{count, plural, one {# élément est ouvert et pas encore remis} other {# éléments sont ouverts et pas encore remis}}",
+    "overdueLong": "{count, plural, one {# élément est en retard : période terminée, non remis} other {# éléments sont en retard : période terminée, non remis}}",
+    "upcomingLong": "{count, plural, one {# élément n’est pas encore ouvert : la période commence plus tard} other {# éléments ne sont pas encore ouverts : la période commence plus tard}}",
+    "upcomingLongFrom": "{count, plural, one {# élément n’est pas encore ouvert : la période commence le {date}} other {# éléments ne sont pas encore ouverts : la première période commence le {date}}}",
+    "groupLabel": "Pas encore remis",
+    "filterAction": "{label}. Filtrer la liste des éléments ainsi."
+  },
+  "flow": {
+    "title": "Collecter des photos ou des documents",
+    "footer": "Tout reste modifiable après la création sous «Modifier».",
+    "create": "Créer le dépôt",
+    "createdToast": "Dépôt créé",
+    "steps": {
+      "what": "Quoi",
+      "who": "Pour qui",
+      "when": "Quand et quoi",
+      "review": "Vérifier"
+    },
+    "questions": {
+      "what": "Que veux-tu collecter ?",
+      "who": "Pour quoi collectes-tu ?",
+      "when": "Combien de temps est-ce ouvert ?",
+      "review": "Est-ce que ça convient ?"
+    },
+    "questionHelp": {
+      "what": "Un modèle préremplit les étapes suivantes.",
+      "who": "Cela détermine combien de champs de dépôt sont créés et ce que tu pourras cocher plus tard.",
+      "when": "Période, types de fichiers et autres règles.",
+      "review": "Voici comment le dépôt sera créé."
+    },
+    "template": {
+      "label": "Modèle",
+      "help": "Préremplit la source, la période et les types de fichiers – tout reste modifiable ensuite.",
+      "photos": {
+        "title": "Photos des événements",
+        "description": "Un champ par événement pour photos et vidéos, ouvert jusqu’à 14 jours après."
+      },
+      "reports": {
+        "title": "Rapport après chaque événement",
+        "description": "Un rapport par événement en PDF ou Office, jusqu’à 14 jours après."
+      },
+      "listDocs": {
+        "title": "Documents par entrée de liste",
+        "description": "Un champ par entrée d’une liste, p. ex. par sponsor ou par groupe."
+      },
+      "once": {
+        "title": "Collecte unique",
+        "description": "Un seul champ avec date limite, p. ex. pour des formulaires d’inscription."
+      },
+      "blank": {
+        "title": "Sans modèle",
+        "description": "Tout définir soi-même."
+      }
+    },
+    "access": {
+      "label": "Comment dépose-t-on ?",
+      "help": "C’est la décision de base pour ce dépôt.",
+      "internal": {
+        "title": "Interne uniquement (via les tâches)",
+        "description": "Seules les personnes responsables déposent – connectées, directement dans leur tâche. Il n’y a pas de lien.",
+        "note": "À l’étape suivante, tu définis qui est responsable. Sans personnes responsables, personne ne peut déposer."
+      },
+      "link": {
+        "title": "Interne et via un lien",
+        "description": "En plus sans connexion via un lien – par exemple pour les membres, les bénévoles ou les sponsors.",
+        "note": "Non trouvable publiquement : seule la personne qui reçoit exactement ce lien peut déposer. Le lien contient une clé aléatoire ; tu peux le limiter dans le temps ou le renouveler à tout moment."
+      }
+    },
+    "titleLabel": "Titre",
+    "titleHelp": "Les personnes qui déposent le voient aussi.",
+    "descriptionLabel": "Remarque pour les personnes qui déposent",
+    "descriptionHelp": "Facultatif. Affiché au-dessus du téléversement – sur la page de dépôt et dans la tâche.",
+    "descriptionPlaceholder": "Par exemple, ce qui est souhaité exactement",
+    "source": {
+      "label": "Pour quoi ?",
+      "help": "Par événement, par entrée de liste ou une fois pour tous.",
+      "events": {
+        "title": "Pour chaque événement",
+        "description": "Un champ par rendez-vous avec un tag précis."
+      },
+      "list": {
+        "title": "Pour chaque entrée d’une liste",
+        "description": "Par exemple par sponsor, par membre ou par groupe."
+      },
+      "manual": {
+        "title": "Une fois pour tous",
+        "description": "Un seul champ, p. ex. pour des formulaires d’inscription."
+      }
+    },
+    "tagHelp": "Quels événements ? Les nouveaux rendez-vous avec ce tag s’ajoutent automatiquement.",
+    "preview": {
+      "events": "{count, plural, =0 {Aucun événement pour cette sélection pour l’instant. Les nouveaux rendez-vous avec ce tag s’ajoutent automatiquement.} one {# événement reçoit son propre champ. Les nouveaux rendez-vous avec ce tag s’ajoutent automatiquement.} other {# événements reçoivent chacun leur propre champ. Les nouveaux rendez-vous avec ce tag s’ajoutent automatiquement.}}",
+      "list": "{count, plural, =0 {La liste n’a pas encore d’entrées.} one {# entrée reçoit son propre champ.} other {# entrées reçoivent chacune leur propre champ.}}",
+      "opensOn": "dès le {date}",
+      "more": "+ {count} autres"
+    },
+    "responsible": {
+      "label": "Qui est responsable ?",
+      "help": {
+        "events": "Les rendez-vous choisis ont des champs de personnes. hocX peut en reprendre la personne responsable par événement.",
+        "list": "La liste choisie a une colonne de personnes. hocX peut en reprendre la personne responsable par entrée.",
+        "manual": "Choisis les personnes qui reçoivent une tâche."
+      },
+      "one": {
+        "events": "Une personne par événement",
+        "list": "Une personne par entrée",
+        "manual": "Personnes choisies"
+      },
+      "nobody": "Personne en particulier",
+      "requiredInternal": "Nécessaire, car le dépôt est interne uniquement.",
+      "sourceLabel": "La personne vient de",
+      "sourceWithCount": "{name} ({count, plural, one {# entrée remplie} other {# entrées remplies}})",
+      "behaviourInternal": {
+        "events": "Chaque personne reçoit une tâche par événement et y téléverse le fichier. Les autres ne peuvent pas déposer. La tâche est terminée avec le premier fichier vérifié.",
+        "list": "Chaque personne reçoit une tâche par entrée et y téléverse le fichier. Les autres ne peuvent pas déposer. La tâche est terminée avec le premier fichier vérifié.",
+        "manual": "Chaque personne reçoit une tâche et y téléverse le fichier. Les autres ne peuvent pas déposer."
+      },
+      "behaviourLink": {
+        "events": "Chaque personne reçoit une tâche par événement. Elle peut déposer directement dans sa tâche ou via le lien. La tâche est terminée avec le premier fichier vérifié – quel que soit le chemin.",
+        "list": "Chaque personne reçoit une tâche par entrée. Elle peut déposer directement dans sa tâche ou via le lien. La tâche est terminée avec le premier fichier vérifié – quel que soit le chemin.",
+        "manual": "Chaque personne reçoit une tâche. Elle peut déposer directement dans celle-ci ou via le lien."
+      },
+      "nobodyLink": "Personne ne reçoit de tâche. Le dépôt se fait uniquement via le lien. L’aperçu montre ce qui manque encore.",
+      "noneAvailableInternal": {
+        "events": "Interne uniquement exige un champ de personnes rempli pour les événements. Les rendez-vous choisis n’en ont pas – ajoute les personnes dans les rendez-vous ou choisis «Interne et via un lien».",
+        "list": "Interne uniquement exige une colonne de personnes remplie pour les listes. Si la liste n’en a pas, choisis «Interne et via un lien».",
+        "manual": "Interne uniquement exige des personnes responsables. Choisis des personnes ou «Interne et via un lien»."
+      }
+    },
+    "people": {
+      "label": "Qui dépose ?",
+      "helpInternal": "Le dépôt est interne uniquement – choisis les personnes qui téléversent dans leur tâche.",
+      "helpLink": "Facultatif. Chaque personne choisie reçoit une tâche et peut déposer directement dans celle-ci ou via le lien.",
+      "behaviour": "Chaque personne reçoit une tâche. Le premier fichier vérifié la termine pour tous."
+    },
+    "window": {
+      "label": "Période",
+      "help": "Quand peut-on déposer ?",
+      "manual": {
+        "title": "Jusqu’à ce que je ferme",
+        "description": "Pas de fin, tu fermes à la main."
+      },
+      "around": {
+        "title": "Autour de l’événement",
+        "description": "S’ouvre et se ferme par événement."
+      },
+      "deadline": {
+        "title": "Jusqu’à une date limite",
+        "description": "Une date de fin commune."
+      },
+      "deadlineLabel": "Date limite",
+      "deadlineHelp": "On peut déposer jusqu’à ce jour. Les tâches sont dues ce jour-là.",
+      "manualHelp": "Tu fermes les champs à la main dans l’aperçu – un par un ou tous."
+    },
+    "files": {
+      "label": "Quels fichiers ?",
+      "help": "Sans sélection, tous les fichiers sont autorisés.",
+      "photos": "Photos",
+      "videos": "Vidéos",
+      "pdf": "PDF",
+      "office": "Office",
+      "all": "Tous les fichiers"
+    },
+    "more": {
+      "label": "Autres réglages"
+    },
+    "problem": {
+      "title": "Titre manquant",
+      "accessMode": "Choisis comment on dépose",
+      "tag": "Choisis un tag",
+      "cycle": "Choisis au moins un cycle",
+      "list": "Choisis une liste",
+      "responsibleSource": "Choisis d’où vient la personne responsable",
+      "responsiblePeople": "Choisis au moins une personne",
+      "window": "La période n’est pas valable",
+      "deadline": "Date limite manquante"
+    },
+    "review": {
+      "events": "Un champ est créé pour chaque événement avec le tag «{tag}».",
+      "list": "Un champ est créé pour chaque entrée de la liste «{name}».",
+      "once": "Un seul champ est créé pour tous.",
+      "currentCount": "{count, plural, =0 {Il n’y en a pas encore.} one {Actuellement il y en a un.} other {Actuellement il y en a #.}}",
+      "aroundBoth": "Il s’ouvre {before, plural, =0 {le jour de l’événement} one {# jour avant l’événement} other {# jours avant l’événement}} et se ferme {after, plural, =0 {le jour de l’événement} one {# jour après} other {# jours après}}.",
+      "aroundBefore": "Il s’ouvre {before, plural, =0 {le jour de l’événement} one {# jour avant l’événement} other {# jours avant l’événement}} et reste ouvert jusqu’à ce que tu le fermes.",
+      "aroundAfter": "Il est ouvert tout de suite et se ferme {after, plural, =0 {le jour de l’événement} one {# jour après l’événement} other {# jours après l’événement}}.",
+      "deadline": "On peut déposer jusqu’au {date}.",
+      "openUntilClosed": "Il reste ouvert jusqu’à ce que tu le fermes.",
+      "responsible": "Les personnes du champ «{name}» reçoivent chacune une tâche et peuvent y téléverser directement.",
+      "people": "{count, plural, one {{names} reçoit une tâche et y téléverse.} other {{names} reçoivent chacune une tâche et y téléversent.}}",
+      "nobody": "Personne ne reçoit de tâche.",
+      "internal": "Interne uniquement : il n’y a pas de lien.",
+      "link": "Accessible en plus via le lien «{links}» – uniquement pour celles et ceux qui le reçoivent.",
+      "noLink": "Pas encore accessible via un lien – choisis un lien sous «Autres réglages».",
+      "cannotSubmit": "Ces personnes ne peuvent pas déposer, car elles n’ont pas de login : {names}.",
+      "cannotSubmitMore": "Ces personnes ne peuvent pas déposer, car elles n’ont pas de login : {names} et {count} autres.",
+      "facts": "Chaque fichier est analysé contre les virus. Les images vont dans les photos, les documents dans les fichiers."
+    }
+  },
+  "accessMode": {
+    "label": "Comment dépose-t-on ?",
+    "help": "Décision de base : interne uniquement via les tâches ou en plus via un lien.",
+    "internal": "Interne uniquement",
+    "link": "Interne et via un lien",
+    "internalHelp": "Seules les personnes responsables déposent – connectées, dans leur tâche. Il n’y a ni lien ni lien personnel.",
+    "linkHelp": "En plus sans connexion via les liens choisis. Non trouvable publiquement : seules les personnes qui reçoivent un lien voient le dépôt.",
+    "needsResponsible": "Interne uniquement exige des personnes responsables – sinon personne ne peut déposer.",
+    "internalBadge": "Interne uniquement",
+    "internalDetail": "Interne uniquement : le dépôt se fait connecté, dans la tâche des personnes responsables. Il n’y a pas de lien.",
+    "confirmTitle": "Passer «{title}» en «interne uniquement» ?",
+    "confirmAction": "Passer en «interne uniquement»",
+    "confirmIntro": "Dès lors, seules les personnes responsables déposent – dans leur tâche.",
+    "confirmLinks": "{count, plural, one {Le lien «{links}» ne mène plus à ce dépôt. Il reste valable pour les autres dépôts.} other {Les liens «{links}» ne mènent plus à ce dépôt. Ils restent valables pour les autres dépôts.}}",
+    "confirmLinkViewers": "Qui a ouvert le dépôt via un lien ne le voit plus – ni ses propres fichiers.",
+    "confirmFilesStay": "Les fichiers déjà déposés restent dans le dépôt.",
+    "confirmResponsibleField": "Les personnes du champ «{name}» gardent leurs tâches et y téléversent.",
+    "confirmResponsible": "Les personnes responsables gardent leurs tâches et y téléversent."
+  },
+  "cards": {
+    "copyLink": "Copier le lien",
+    "linkCopied": "Lien copié",
+    "copyFailed": "Le lien n’a pas pu être copié.",
+    "closesIn": "{source, select, events {Le prochain événement} list {La prochaine entrée} other {Le prochain champ}} se ferme dans {count, plural, one {# jour} other {# jours}}",
+    "closesToday": "{source, select, events {Le prochain événement} list {La prochaine entrée} other {Le prochain champ}} se ferme aujourd’hui",
+    "missing": "{count, plural, one {# manque encore} other {# manquent encore}}",
+    "cannotSubmit": "{count, plural, one {# personne ne peut pas déposer (pas de login)} other {# personnes ne peuvent pas déposer (pas de login)}}",
+    "cannotSubmitNames": "Ces personnes ne peuvent pas déposer, car elles n’ont pas de login : {names}.",
+    "cannotSubmitNamesMore": "Ces personnes ne peuvent pas déposer, car elles n’ont pas de login : {names} et {count} autres."
+  },
+  "elementState": {
+    "upcoming": "Pas encore ouvert",
+    "opensOn": "S’ouvre le {date}",
+    "open": "Ouvert, rien encore",
+    "submitted": "Déposé",
+    "closed": "Fermé",
+    "overdue": "En retard"
   }
 }

@@ -182,6 +182,7 @@
       "access_denied_burst": "Molti accessi negati",
       "access_rls_violation": "Violazione di accesso al database",
       "session_location_changed": "Sessione da un altro paese/rete",
+      "session_binding_failed": "Collegamento della sessione al dispositivo non riuscito",
       "email_change_veto": "E-mail di accesso: «Non sono stato io»",
       "email_change_applied": "E-mail di accesso modificato dopo il periodo di attesa"
     },
@@ -342,7 +343,8 @@
       "authz_probe": "Account che sonda dati o funzioni altrui",
       "rls_violation": "Il database nega l’accesso (RLS/permessi)",
       "privileged_new_country": "Account amministrativo da nuovo paese e nuovo dispositivo",
-      "session_location": "Sessione usata all’improvviso da un altro paese o rete"
+      "session_location": "Sessione usata all’improvviso da un altro paese o rete",
+      "log_chain": "Registri di sicurezza modificati (catena di hash interrotta)"
     },
     "clearsAt": "Si risolve da sé alle {time} se nel frattempo non succede nulla di nuovo (finestra di {minutes, plural, one {# minuto} other {# minuti}} dall'ultimo evento).",
     "openTitle": "Avvisi attivati",

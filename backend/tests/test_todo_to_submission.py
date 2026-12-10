@@ -17,6 +17,7 @@ from fastapi import HTTPException
 from sqlalchemy import func, select, text
 
 from app.api.routes import todos as todo_routes
+from app.schemas.protocol import TodoSubmissionCreate
 from app.models import ProtocolTodo, SubmissionAssignment, SubmissionManualElement, TodoStatus
 from app.services import deletion_service, submission_link_service
 from app.services.task_package_service import set_todo_assignees, todo_assignee_ids
@@ -76,8 +77,9 @@ def _protocol_todo(db, org, *, status="geplant") -> ProtocolTodo:
     return todo
 
 
-def _convert(db, org, todo, user=None):
-    return todo_routes.create_submission_from_todo(todo.public_id, db=db, user=user or org["user"])
+def _convert(db, org, todo, user=None, mode="link"):
+    # Vor 1.14 immer «mit Link»; seit P6 ist «nur intern» der Standard (eigene Tests unten)
+    return todo_routes.create_submission_from_todo(todo.public_id, TodoSubmissionCreate(access_mode=mode), db=db, user=user or org["user"])
 
 
 def _todos_of(db, assignment_id: int) -> list[ProtocolTodo]:
@@ -97,6 +99,7 @@ def test_creates_single_submission_and_takes_over_the_todo(db, org):
     assignment = db.scalar(select(SubmissionAssignment).where(SubmissionAssignment.public_id == result.assignment_id))
     assert assignment.tenant_id == org["tenant"].id and assignment.source_type == "manual"
     assert (assignment.max_files_per_element, assignment.max_file_size_mb, assignment.auto_close, assignment.owner_access) == (5, 20, "never", "manage")
+    assert assignment.access_mode == "link"
     assert assignment.keep_open_after_end is False
     [element] = db.scalars(select(SubmissionManualElement).where(SubmissionManualElement.assignment_id == assignment.id))
     assert (element.name, element.window_end, element.is_default) == ("Bankvollmacht einreichen", due, True)
@@ -251,20 +254,21 @@ def test_status_needs_submissions_read_in_scope(db, org):
     todo = _standalone_todo(db, org)
     _convert(db, org, todo)
     # Pendenzen lesen allein reicht nicht (Antwort enthält den Link-Token)
-    reader = make_current_user(org["tenant"].id, permissions=frozenset({"meetings.read"}))
+    # todos.read_all: hier geht es um das Abgaberecht, nicht um die Sichtbarkeit der Pendenz (1.14)
+    reader = make_current_user(org["tenant"].id, permissions=frozenset({"meetings.read", "todos.read_all"}))
     with pytest.raises(HTTPException) as denied:
         _status(db, org, todo, user=reader)
     assert denied.value.status_code == 403
     # Abgaben lesen nur «zugewiesene», hier nicht zugewiesen: 404 wie unbekannt
     scoped = dataclasses.replace(
-        make_current_user(org["tenant"].id, permissions=frozenset({"meetings.read", "submissions.read"})),
+        make_current_user(org["tenant"].id, permissions=frozenset({"meetings.read", "submissions.read", "todos.read_all"})),
         assigned_only=frozenset({"submissions.read"}),
     )
     with pytest.raises(HTTPException) as hidden:
         _status(db, org, todo, user=scoped)
     assert hidden.value.status_code == 404
     # Nur lesen: «Beenden» nicht angeboten
-    plain_reader = make_current_user(org["tenant"].id, permissions=frozenset({"meetings.read", "submissions.read"}))
+    plain_reader = make_current_user(org["tenant"].id, permissions=frozenset({"meetings.read", "submissions.read", "todos.read_all"}))
     assert _status(db, org, todo, user=plain_reader).can_stop is False
 
 

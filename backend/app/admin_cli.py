@@ -35,6 +35,27 @@ exakt angegeben werden. Beides löst den Admin-Alarm aus (alle aktiven Owner).
     docker compose -p <projekt> exec backend python -m app.admin_cli delete-tenant \
         --tenant <public_id> --confirm-name "Mein Verein" --immediately
 
+rls-mode (1.14, Security-Audit A-03/M15): Schalter der Row-Level-Security anzeigen bzw. umschalten.
+«enforce» (Standard): eine Session ohne Mandanten- und Systemkontext sieht keine Zeilen und kann nicht
+schreiben. «open»: Notfall-Rückfall auf das Verhalten bis 1.13 (ohne Kontext alles sichtbar). Nur die
+Eigentümerrolle darf umschalten - deshalb über den Einmal-Dienst migrate (Owner-URL), nie im Backend
+(hocx_app liest nur). Jede Änderung schreibt per Trigger einen Audit-Eintrag mit Grund (auch direkt per SQL).
+
+    $DC run --rm --no-deps migrate python -m app.admin_cli rls-mode                       # Stand
+    $DC run --rm --no-deps migrate python -m app.admin_cli rls-mode --set open --reason "…"
+    $DC run --rm --no-deps migrate python -m app.admin_cli rls-mode --set enforce --reason "…"
+
+($DC wie in RUNBOOK Abschnitt 37: Release-Compose-Dateien mit --env-file .env.)
+
+log-chain (1.14, TM-06): Hash-Kette der Sicherheitsprotokolle. Ohne Option: Kopf-Hash (Seq + Hash)
+jeder Kette und Zustand der Prüfung - zum Abgleich mit der täglichen Anker-Mail bzw. dem Backup-Manifest
+(RUNBOOK «Hash-Kette»). --verify prüft die ganze Kette sofort. --acknowledge --reason "…" setzt einen
+geklärten roten Zustand zurück (nur Eigentümerrolle, also über den Dienst migrate; Grund im Audit-Log).
+
+    docker compose -p <projekt> exec backend python -m app.admin_cli log-chain
+    docker compose -p <projekt> exec backend python -m app.admin_cli log-chain --verify
+    $DC run --rm --no-deps migrate python -m app.admin_cli log-chain --acknowledge --reason "…"
+
 reset-passkeys/reset-password beenden alle Sessions und offenen Login-Vorgänge (session_revoke_at), löschen die Sperrzähler
 des Kontos und schreiben den Audit-Eintrag (actor «cli») in derselben Transaktion.
 """
@@ -102,6 +123,8 @@ def reset_password(email: str) -> int:
         clear_admin_lockouts(admin)
         _alert(db, "admin_password_reset", admin)
         print(f"Neues Passwort für {admin.email} (wird nur jetzt angezeigt, sofort ändern):")
+        # Einmalpasswort bewusst genau einmal im Operator-Terminal (kein Log, kein Speicher); in Code
+        # Scanning als «won't fix» verworfen (py/clear-text-logging-sensitive-data)
         print(password)
         return 0
 
@@ -294,6 +317,100 @@ def delete_tenant(tenant_public_id: str, confirm_name: str, *, immediately: bool
         return 0
 
 
+RLS_MODES = ("open", "enforce")
+
+
+def rls_mode(mode: str | None, reason: str | None) -> int:
+    """Schalter rls_enforcement (Migration 0900) anzeigen bzw. setzen. Schreiben kann nur die
+    Eigentümerrolle (Dienst migrate); hocx_app bekommt eine verständliche Ablehnung."""
+    from sqlalchemy import text
+    from sqlalchemy.exc import DBAPIError
+
+    with SessionLocal() as db:
+        bind_system_scope(db, "cli:rls_mode")
+        row = db.execute(text("SELECT mode, changed_at, changed_by FROM rls_enforcement")).first()
+        current = row.mode if row is not None else None
+        if mode is None:
+            if row is None:
+                print("RLS-Schalter: keine Zeile - es gilt enforce (kein Kontext = keine Zeilen).")
+            else:
+                print(f"RLS-Schalter: {row.mode} (seit {row.changed_at.isoformat()}, {row.changed_by})")
+            return 0
+        if mode not in RLS_MODES:
+            print(f"Modus muss {' oder '.join(RLS_MODES)} sein.", file=sys.stderr)
+            return 2
+        reason = (reason or "").strip()
+        if not reason:
+            print("--reason fehlt: kurz begründen, warum umgeschaltet wird (landet im Audit-Log).", file=sys.stderr)
+            return 2
+        if current == mode:
+            print(f"RLS-Schalter steht bereits auf {mode} - nichts geändert.")
+            return 0
+        try:
+            db.execute(
+                text(
+                    "INSERT INTO rls_enforcement (id, mode, changed_at, changed_by) VALUES (true, :mode, now(), :by) "
+                    "ON CONFLICT (id) DO UPDATE SET mode = EXCLUDED.mode, changed_at = EXCLUDED.changed_at, changed_by = EXCLUDED.changed_by"
+                ),
+                {"mode": mode, "by": f"{CLI_ACTOR}: {reason}"[:300]},
+            )
+        except DBAPIError:
+            db.rollback()
+            print(
+                "Keine Berechtigung: nur die Eigentümerrolle darf den RLS-Schalter ändern. Über den Dienst "
+                "migrate ausführen (RUNBOOK Abschnitt 37), nicht im Backend-Container.",
+                file=sys.stderr,
+            )
+            return 1
+        # Audit-Eintrag (platform.rls_mode_changed, mit Grund in changed_by) schreibt der Trigger auf
+        # rls_enforcement (Migration 0900) - auch bei einer Änderung direkt per SQL.
+        db.commit()
+        if mode == "open":
+            print("RLS-Schalter: open - Notfall-Rückfall aktiv, Sessions ohne Kontext sehen wieder alles. "
+                  "Ursache beheben und danach zurück auf enforce.")
+        else:
+            print("RLS-Schalter: enforce - kein Kontext = keine Zeilen.")
+        return 0
+
+
+def log_chain(verify: bool, acknowledge: bool, reason: str | None) -> int:
+    """Kopf-Hashes und Zustand der Hash-Kette anzeigen, optional voll prüfen bzw. quittieren."""
+    from sqlalchemy import text
+    from sqlalchemy.exc import DBAPIError
+
+    from app.services import log_chain_service
+
+    with SessionLocal() as db:
+        bind_system_scope(db, "cli:log_chain")
+        if acknowledge:
+            reason = (reason or "").strip()
+            if len(reason) < 5:
+                print("--reason fehlt: kurz begründen, warum der Zustand zurückgesetzt wird (landet im Audit-Log).", file=sys.stderr)
+                return 2
+            try:
+                db.execute(text("SELECT hocx_log_chain_acknowledge(:reason)"), {"reason": reason})
+            except DBAPIError:
+                db.rollback()
+                print("Keine Berechtigung: nur die Eigentümerrolle darf quittieren - über den Dienst migrate ausführen "
+                      "(RUNBOOK «Hash-Kette»).", file=sys.stderr)
+                return 1
+            db.commit()
+            print("Zustand zurückgesetzt; die nächste volle Prüfung läuft beim nächsten Tick von log_chain_verify.")
+        if verify:
+            result = log_chain_service.verify(db, full=True)
+            print("Volle Prüfung: " + ("ok" if result.get("ok") else f"{len(result.get('problems') or [])} Abweichung(en)"))
+            for problem in result.get("problems") or []:
+                print(f"  {problem.get('table')} Siegel {problem.get('seq')}: {problem.get('problem')}")
+        state = log_chain_service.status(db)
+        for table, head in log_chain_service.heads(db).items():
+            item = state.get(table, {})
+            print(f"{table}: Siegel {head['seq']} {head['hash'] or '-'} ({head['at'] or 'noch kein Siegel'})")
+            print(f"  Prüfung: {'ok' if item.get('ok', True) else 'ABWEICHUNG'}; zuletzt voll geprüft: "
+                  f"{item.get('full_verified_at').isoformat() if item.get('full_verified_at') else '-'}; "
+                  f"Altbestand {'in Arbeit' if item.get('legacy_pending') else 'versiegelt'}")
+        return 0 if all(item.get("ok", True) for item in state.values()) else 3
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.admin_cli", description="Notausgang Plattform-Admin")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -318,7 +435,18 @@ def main(argv: list[str] | None = None) -> int:
     delete.add_argument("--tenant", required=True, help="ID (public_id) der Organisation")
     delete.add_argument("--confirm-name", required=True, help="Name der Organisation zur Bestätigung (exakt)")
     delete.add_argument("--immediately", action="store_true", help="Sofort und endgültig löschen statt vormerken")
+    rls = commands.add_parser("rls-mode", help="RLS-Schalter anzeigen bzw. setzen (nur Eigentümerrolle, Dienst migrate)")
+    rls.add_argument("--set", dest="mode", choices=list(RLS_MODES), help="open (Notfall-Rückfall) oder enforce")
+    rls.add_argument("--reason", help="Begründung (Pflicht beim Umschalten, landet im Audit-Log)")
+    chain = commands.add_parser("log-chain", help="Hash-Kette der Sicherheitsprotokolle: Kopf-Hashes, Prüfung, Quittieren")
+    chain.add_argument("--verify", action="store_true", help="Ganze Kette sofort prüfen")
+    chain.add_argument("--acknowledge", action="store_true", help="Geklärten roten Zustand zurücksetzen (nur Dienst migrate)")
+    chain.add_argument("--reason", help="Begründung (Pflicht mit --acknowledge, landet im Audit-Log)")
     args = parser.parse_args(argv)
+    if args.command == "log-chain":
+        return log_chain(args.verify, args.acknowledge, args.reason)
+    if args.command == "rls-mode":
+        return rls_mode(args.mode, args.reason)
     if args.command == "delete-tenant":
         return delete_tenant(args.tenant, args.confirm_name, immediately=args.immediately)
     if args.command == "create-user":

@@ -1,0 +1,462 @@
+{
+  "notifications": {
+    "ntfyTitle": "ntfy",
+    "ntfyDescription": "Notifies when a problem appears (after 90 seconds, so deployments don't trigger alerts), gets worse, persists or is resolved.",
+    "enabledLabel": "Notifications enabled",
+    "serverUrl": "ntfy server",
+    "topic": "Topic",
+    "topicHelp": "Letters, digits, - and _ (max. 64 characters).",
+    "token": "Access token",
+    "tokenPlaceholder": "Optional",
+    "tokenSetPlaceholder": "Saved - leave empty to keep it",
+    "tokenHelp": "Access token (tk_…) or user:password. Stored encrypted and never shown again.",
+    "adminUrl": "Admin portal address",
+    "adminUrlHelp": "Optional. Tapping a notification then opens the matching page directly.",
+    "reminderHours": "Remind after (hours)",
+    "reminderHelp": "Notify again about problems that are still open. 0 = no reminders.",
+    "lastSent": "Last notification delivered: {time}",
+    "removeToken": "Remove token",
+    "removeTokenConfirm": "Without a token, hocX can only send to public topics. A protected server will then reject the messages.",
+    "sendTest": "Send test message",
+    "save": "Save",
+    "saveBeforeTest": "Save first - the test message uses the saved settings.",
+    "saved": "Settings saved.",
+    "saveFailed": "Saving failed.",
+    "testSent": "Test message sent.",
+    "testFailed": "Test message failed: {error}",
+    "statusTitle": "Status endpoint",
+    "statusDescription": "Responds with HTTP 200 as long as no critical problem is open, otherwise with 503 - even if monitoring itself is stuck or ntfy is unreachable.",
+    "createToken": "Create token",
+    "rotate": "Create new token",
+    "rotateConfirm": "The previous URL will stop working – enter the new one in Uptime Kuma, otherwise the monitor reports an outage.",
+    "rotated": "New token created.",
+    "statusUrl": "URL for the HTTP monitor",
+    "noStatusToken": "No token created yet.",
+    "email": {
+      "title": "Email (SMTP)",
+      "description": "Delivery of notifications to members (new tasks, reminders). The sender is a hocX address; the organization name appears in the subject.",
+      "enabledLabel": "Email delivery active",
+      "host": "SMTP server",
+      "port": "Port",
+      "security": "Encryption",
+      "securityStarttls": "STARTTLS (587)",
+      "securitySsl": "SSL/TLS (465)",
+      "securityNone": "None (internal only)",
+      "username": "Username",
+      "password": "Password",
+      "passwordKeep": "Saved – leave empty to keep it",
+      "removePassword": "Remove password",
+      "removePasswordConfirm": "If the server requires a login, sending fails until a new password is saved.",
+      "fromAddress": "Sender address",
+      "fromName": "Sender name",
+      "linkBase": "Base URL for links",
+      "linkBaseHelp": "If empty, the platform domain is used.",
+      "save": "Save",
+      "saved": "Email settings saved.",
+      "saveFailed": "Saving failed.",
+      "testTo": "To",
+      "sendTest": "Send",
+      "saveBeforeTest": "Save first.",
+      "testSent": "Test email sent.",
+      "testFailed": "Test email failed: {error}",
+      "neverSent": "Nothing sent yet",
+      "queue": "Waiting: {pending} · Failed: {failed}",
+      "enabledHelp": "Notifications to members: new tasks, reminders, security notices.",
+      "sections": {
+        "server": "Server",
+        "sender": "Sender"
+      },
+      "securityNoneHelp": "Only for an internal server: otherwise emails would travel across the network unencrypted.",
+      "removePasswordTitle": "Remove the SMTP password?",
+      "stepUpNote": "Saving requires confirmation with your passkey.",
+      "testTitle": "Test email",
+      "loadFailed": "The email settings could not be loaded.",
+      "state": {
+        "title": "Status",
+        "lastSent": "Last sent",
+        "queue": "Queue",
+        "lastError": "Last error",
+        "lastErrorValue": "{date} · {error}",
+        "noError": "None",
+        "delivery": "View delivery"
+      },
+      "preview": {
+        "title": "How an email arrives",
+        "fromLabel": "From",
+        "from": "{name} · {address}",
+        "subjectLabel": "Subject (example)",
+        "subject": "[Name of the organisation] 2 new tasks"
+      }
+    },
+    "reminderPopover": "If a problem stays open, the reminder «Still: …» is sent after this many hours. 0 turns reminders off. If ntfy could not deliver a message, hocX resends it for up to 24 hours.",
+    "statusTokenOnce": "This URL with the status token is shown only now. Copy it into Uptime Kuma; after reloading it is no longer visible.",
+    "statusTokenMasked": "Set, ends in «{hint}». It is only shown in full right after it is created – if lost, create a new one.",
+    "pageTitle": "Notifications & email",
+    "pageDescription": "How hocX reaches you when there are problems, how it is monitored from outside and which server sends emails to members.",
+    "enabledHelp": "Reports problems from system status and jobs to your phone.",
+    "sections": {
+      "connection": "Connection",
+      "reminder": "Reminder"
+    },
+    "failing": {
+      "title": "Last delivery failed ({time})",
+      "text": "{error}. hocX retries undelivered messages for up to 24 hours.",
+      "replaceToken": "Replace token"
+    },
+    "removeTokenTitle": "Remove the ntfy access token?",
+    "stepUpNote": "Saving requires confirmation with your passkey.",
+    "when": {
+      "title": "When a message is sent",
+      "opened": {
+        "title": "Problem occurs",
+        "text": "After 90 seconds – so that a deploy does not trigger an alert."
+      },
+      "escalated": {
+        "title": "Problem gets worse",
+        "text": "A warning turns into a critical problem."
+      },
+      "reminder": {
+        "title": "Still open",
+        "off": "Reminder switched off.",
+        "every": "Reminder every {hours, plural, one {# hour} other {# hours}}."
+      },
+      "resolved": {
+        "title": "Resolved",
+        "text": "As soon as the check is green again."
+      }
+    },
+    "phone": {
+      "title": "What it looks like on your phone",
+      "warning": {
+        "title": "hocX · Warning: ClamAV responds slowly",
+        "text": "Tapping opens the system status."
+      },
+      "resolved": {
+        "title": "hocX · Resolved: ClamAV responds slowly",
+        "text": "Back to normal."
+      },
+      "hint": "Example. Without an admin portal address, tapping opens no page."
+    },
+    "rotateTitle": "Create a new status token?",
+    "statusUrlMasked": "…/api/system-status/summary?token=••••{hint}",
+    "statusToken": "Token",
+    "kuma": {
+      "title": "Set up in Uptime Kuma",
+      "type": "Monitor type «HTTP(s)»",
+      "url": "Paste the URL from the left",
+      "codes": "Accepted status codes: 200–299",
+      "interval": "Interval e.g. 60 seconds"
+    },
+    "response": {
+      "title": "Current response",
+      "description": "Only counters, no details – the URL may be stored in an external service."
+    },
+    "kpis": {
+      "title": "Channel status",
+      "ntfy": "Alerts (ntfy)",
+      "status": "External monitoring",
+      "email": "Email (SMTP)",
+      "active": "Active",
+      "off": "Off",
+      "error": "Error",
+      "noToken": "No token",
+      "http": "HTTP {code}",
+      "ntfyFailed": "Last delivery failed · {time}",
+      "ntfySent": "Last delivered {time}",
+      "ntfyNever": "Nothing sent yet",
+      "statusHint": "Token ends in «{hint}» · {warnings, plural, one {# warning} other {# warnings}}, {critical, number} critical",
+      "ntfyState": {
+        "ok": "OK",
+        "failing": "Error",
+        "off": "Switched off"
+      },
+      "statusState": {
+        "ok": "No critical problem",
+        "failing": "Reports outage",
+        "unknown": "Not set up"
+      },
+      "emailState": {
+        "ok": "OK",
+        "problems": "With errors",
+        "off": "Switched off"
+      }
+    },
+    "tabs": {
+      "ntfy": "Alerts (ntfy)",
+      "status": "External monitoring",
+      "email": "Email (SMTP)",
+      "log": "History"
+    },
+    "log": {
+      "title": "Sent alerts",
+      "description": "The last 50 system monitoring events and whether ntfy accepted them. Test messages and reminders («Still») do not appear here.",
+      "filter": {
+        "all": "All",
+        "problem": "Problems",
+        "resolved": "Resolved",
+        "undelivered": "Not delivered"
+      },
+      "columns": {
+        "time": "Time",
+        "kind": "Type",
+        "message": "Message",
+        "channel": "Channel",
+        "delivery": "Delivery"
+      },
+      "kind": {
+        "problem": "Problem",
+        "critical": "Critical",
+        "resolved": "Resolved",
+        "container_restart": "Restart"
+      },
+      "ntfy": "ntfy",
+      "delivered": "Delivered {time}",
+      "undelivered": "Not delivered",
+      "empty": "No events yet.",
+      "emptyFiltered": "No events for this selection.",
+      "loadFailed": "The history could not be loaded."
+    }
+  },
+  "auditLog": {
+    "title": "Audit log",
+    "description": "Security and change events of all tenants. The source is a hashed network fingerprint, never the IP address.",
+    "filterAll": "All",
+    "filterFailures": "Failed",
+    "tenant": "Tenant",
+    "allTenants": "All tenants",
+    "actionPlaceholder": "Action, e.g. user.login",
+    "colTime": "Time",
+    "colAction": "Action",
+    "colActor": "By",
+    "colSource": "Source",
+    "colOutcome": "Result",
+    "loading": "Loading …",
+    "empty": "No entries",
+    "outcome": {
+      "success": "Successful",
+      "failure": "Failed"
+    },
+    "loadFailed": "The audit log could not be loaded.",
+    "from": "From",
+    "to": "To",
+    "actorKind": "Actor",
+    "actorKinds": {
+      "all": "All",
+      "admin": "Platform admin",
+      "user": "User account",
+      "system": "System"
+    },
+    "actorAdmin": "Platform admin",
+    "actorAdminAll": "All platform admins",
+    "entityType": "Entity",
+    "entityTypeAll": "All entities",
+    "entityId": "Entity ID",
+    "actorUserFilter": "Filtered to one user account (from a link).",
+    "colEntity": "Entity",
+    "detailEntity": "Entity",
+    "facts": {
+      "appendOnly": "Immutable: the application can only append entries, not change or delete them. When a person or tenant is deleted, hocX removes email and source from their entries; the event itself remains.",
+      "retention": "Kept for {days, number} days, then deleted automatically",
+      "viewLogged": "Viewing this page is logged",
+      "sealedUntil": "Sealed up to {time}: any later change or deletion directly in the database shows up in the hash chain.",
+      "sealPending": "Not sealed yet: the hash chain seals new entries every few minutes.",
+      "sealLegacy": "Entries from before 1.14 are sealed as legacy – their state is provable from the update onwards.",
+      "sealLegacyPending": "Entries from before 1.14 are still being sealed as legacy; their state is provable from the update onwards."
+    },
+    "live": {
+      "on": "Live",
+      "off": "Live off"
+    },
+    "filtersLabel": "Filters",
+    "ranges": {
+      "24h": "24 h",
+      "7d": "7 days",
+      "30d": "30 days",
+      "90d": "90 days"
+    },
+    "areaLabel": "Area",
+    "areas": {
+      "auth": "Sign-in",
+      "content": "Content",
+      "finance": "Finance",
+      "admin": "Administration",
+      "privacy": "Privacy",
+      "other": "Other"
+    },
+    "reset": "Reset filters",
+    "emptyTitle": "No events for these filters",
+    "emptyHint": "Widen the period or reset the filters.",
+    "days": {
+      "today": "Today · {date}",
+      "yesterday": "Yesterday · {date}"
+    },
+    "dayMeta": "{count, plural, one {# event} other {# events}}{failures, plural, =0 {} other { · # failed}}",
+    "openEntry": "Show entry {time}, {action}",
+    "platform": "Platform",
+    "shown": "{shown, number} of {total, number} shown",
+    "none": "0 entries",
+    "navigateHint": "navigate",
+    "loadMore": "Load more",
+    "active": {
+      "actorSelected": "Same person",
+      "source": "Source {source}",
+      "entity": "Object {entity}",
+      "remove": "Remove filter «{filter}»",
+      "verb": "Operation: {verb}"
+    },
+    "stats": {
+      "events": "Events",
+      "failures": "Failed · {share, number} %",
+      "persons": "People",
+      "sources": "Sources"
+    },
+    "timelineSummary": "{events, number} events in the period, {failures, number} of them failed.",
+    "timelineLabel": "Event timeline",
+    "barTitle": "{time}: {count, number} events, {failures, number} failed",
+    "now": "now",
+    "showTable": "Data as table",
+    "detail": {
+      "previous": "Previous entry",
+      "next": "Next entry",
+      "close": "Close details",
+      "time": "Time",
+      "email": "Email",
+      "change": "Change",
+      "before": "Before:",
+      "after": "After:",
+      "context": "In context · same person",
+      "raw": "Raw data",
+      "copyJson": "Copy JSON",
+      "jsonCopied": "JSON copied",
+      "copyLink": "Copy link to entry",
+      "linkCopied": "Link copied"
+    },
+    "pivot": {
+      "person": "All by this person",
+      "source": "Same source",
+      "action": "Same action"
+    },
+    "views": {
+      "label": "Saved views",
+      "all": "All events",
+      "failures": "Failed",
+      "auth": "Sign-ins",
+      "deletions": "Deletions",
+      "admin": "Platform admin",
+      "privacy": "Data protection"
+    },
+    "tokens": {
+      "placeholder": "Search or filter, e.g. source:26ca action:protocol operation:deleted",
+      "label": "Search or filter",
+      "keysLabel": "Filter keys:",
+      "invalid": "Not understood: {tokens}. Filter keys:",
+      "keys": {
+        "person": "person",
+        "tenant": "tenant",
+        "source": "source",
+        "action": "action",
+        "verb": "operation"
+      }
+    },
+    "person": {
+      "all": "All people",
+      "placeholder": "Choose person",
+      "searchPlaceholder": "Name or email (at least 3 characters)",
+      "adminLabel": "{name} (platform admin)",
+      "selected": "Person selected"
+    }
+  },
+  "emailLog": {
+    "title": "Delivery log",
+    "description": "All emails of the last 90 days: to whom, which kind, when and with which result. Email content is not stored. Every view is recorded in the audit log.",
+    "searchPlaceholder": "Organization, name or email",
+    "colTime": "Time",
+    "colTenant": "Organization",
+    "colRecipient": "Recipient",
+    "colKind": "Kind",
+    "colStatus": "Result",
+    "loading": "Loading …",
+    "empty": "No emails found.",
+    "plannedHint": "scheduled",
+    "attempts": "{count} attempts",
+    "status": {
+      "all": "All",
+      "sent": "Sent",
+      "pending": "Waiting",
+      "failed": "Failed",
+      "skipped": "Skipped"
+    },
+    "kinds": {
+      "todo_assigned": "New tasks",
+      "todo_due_soon": "Reminder: due soon",
+      "todo_overdue": "Reminder: overdue",
+      "todo_submission_done": "Submission received",
+      "account_password_reset": "Password reset",
+      "account_invite": "Invitation",
+      "security_password_changed": "Security: password changed",
+      "security_mfa_added": "Security: second factor added",
+      "security_mfa_removed": "Security: second factor removed",
+      "security_email_changed": "Security: login email changed",
+      "fine_upcoming": "Fine pending",
+      "fine_issued": "Fine issued",
+      "submission_withdrawn": "Submission withdrawn",
+      "export_ready": "Data export ready",
+      "export_failed": "Data export failed",
+      "security_incident_notice": "Security: incident notice",
+      "account_email_change": "Confirm login email",
+      "account_login_confirm": "Confirm login",
+      "security_email_change_requested": "Security: new login email requested",
+      "platform_announcement": "Message from the operator",
+      "platform_charge_reminder": "Payment reminder",
+      "security_login_new_device": "Security: sign-in from a new device",
+      "security_mfa_not_completed": "Security: second factor not completed",
+      "security_login_suspicious": "Security: suspicious sign-in",
+      "security_failed_attempts": "Security: many failed attempts",
+      "security_login_after_lockout": "Security: sign-in after lockout",
+      "security_password_breached": "Security: password found in a data leak",
+      "cloud_import_needs_reauth": "File import: sign-in required again",
+      "cloud_import_done": "File import finished",
+      "cloud_import_failed": "File import interrupted",
+      "integration_paused": "External source paused",
+      "platform_subprocessors_changed": "Engaged service providers changed",
+      "platform_dpa_published": "New version of the data processing agreement",
+      "platform_privacy_breach": "Data breach notification",
+      "claude_connection_created": "Claude access: new connection",
+      "claude_connection_widened": "Claude access: connection extended",
+      "claude_connection_revoked": "Claude access: connection revoked",
+      "claude_connection_expiring": "Claude access: connection expiring",
+      "claude_daily_limit": "Claude access: daily limit reached",
+      "setup_reminder": "Setup: reminder",
+      "setup_desktop_link": "Setup: link for the computer",
+      "platform_nonprofit_lapsed": "Nonprofit: read-only",
+      "platform_nonprofit_expiring": "Nonprofit: confirm"
+    },
+    "reasons": {
+      "recipient_missing": "recipient deleted",
+      "recipient_inactive": "person inactive",
+      "recipient_left": "person has left",
+      "no_email": "no email address",
+      "no_login": "no login, emails not allowed",
+      "preference_off": "turned off by the person",
+      "permission_missing": "permission no longer held at sending",
+      "obsolete": "outdated (done, changed or text no longer valid)",
+      "email_disabled": "delivery was turned off"
+    },
+    "searchLabel": "Search",
+    "emptyFiltered": "No emails match this selection.",
+    "kpis": {
+      "title": "Delivery figures",
+      "skippedHint": "mostly switched off by the person or obsolete"
+    },
+    "colActions": "Actions",
+    "retry": {
+      "title": "Resend email?",
+      "confirm": "The failed email to {name} will be sent again in the next delivery run. Settings and permissions are checked as usual.",
+      "button": "Resend",
+      "buttonFor": "Resend email to {name}",
+      "done": "Email is back in the queue.",
+      "notFailed": "Only failed emails can be resent.",
+      "failed": "The email could not be rescheduled."
+    }
+  }
+}

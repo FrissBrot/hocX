@@ -53,7 +53,7 @@ function FilterSection({ area, count, fixed, warning, released = true, children 
       <div className="claude-filter-head">
         <span className="claude-filter-icon"><ClaudeIcon name={area} size={17} /></span>
         <h4 id={titleId} className="claude-filter-title" tabIndex={-1}>{tAccess(`areas.${area}`)}</h4>
-        {count ? <span className="claude-filter-count">{count}</span> : null}
+        {count ? <span className="claude-filter-count num">{count}</span> : null}
       </div>
       <div className="claude-filter-body">
         {fixed ? (
@@ -376,7 +376,7 @@ function SubmissionSourceHint({ sources, names }: { sources: string[]; names: st
   const t = useTranslations("claudeAccess.filters");
   if (!sources.includes("submission_upload")) return null;
   return names.length > 0
-    ? <StatusBanner tone="neutral" message={t("submissionSource", { names: names.join(", ") })} />
+    ? <StatusBanner tone="info" message={t("submissionSource", { names: names.join(", ") })} />
     : <StatusBanner tone="warning" message={t("submissionSourceNone")} />;
 }
 

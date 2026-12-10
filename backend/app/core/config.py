@@ -63,7 +63,8 @@ PRODUCTION_ENVIRONMENT_NAMES = frozenset({"production", "prod"})
 # job-worker, backup-worker (1.9.1, M5/F-03): secret_crypto nutzt DATA_ENCRYPTION_KEY statt
 # ADMIN_AUTH_SECRET, die Kamera-Kürzel CAMERA_SERIAL_KEY - ADMIN_AUTH_SECRET signiert nur noch
 # Admin-Sitzungen und gehört allein ins Backend.
-SECRETLESS_PROCESS_KINDS = frozenset({"document-worker", "storage-worker", "media-worker", "claude-connector", "migrate", "job-worker", "backup-worker"})
+# parser-worker (1.14, C-06): dekodiert nicht vertrauenswürdige Dateien, ohne Netz, DB und Secrets.
+SECRETLESS_PROCESS_KINDS = frozenset({"document-worker", "storage-worker", "media-worker", "claude-connector", "migrate", "job-worker", "backup-worker", "parser-worker"})
 # Prozesse ohne Anmeldesitzungen, die aber ADMIN_AUTH_SECRET bräuchten: seit 1.9.1 keine mehr
 # (job-worker und backup-worker sind jetzt SECRETLESS, siehe oben). Mechanismus bleibt für Neues.
 SESSIONLESS_PROCESS_KINDS: frozenset[str] = frozenset()
@@ -158,10 +159,21 @@ class Settings(BaseSettings):
     # Verlauf der Job-Läufe für /admin/jobs (system_job_run, siehe job_registry.py) - der aktuelle
     # Stand pro Job in system_job_status bleibt unabhängig davon erhalten.
     job_run_retention_days: int = 30
+    # Hash-Kette der Sicherheitsprotokolle (1.14, TM-06, services/log_chain_service.py): Versiegeln,
+    # Prüfen (neue Abschnitte fortlaufend, alles wöchentlich), täglicher Anker an die Plattform-Owner,
+    # Warnung im Systemstatus, wenn unversiegelte Einträge älter sind als die Schwelle.
+    log_chain_seal_interval_minutes: int = 5
+    log_chain_verify_interval_minutes: int = 15
+    log_chain_full_verify_days: int = 7
+    log_chain_anchor_hours: int = 24
+    log_chain_unsealed_warning_minutes: int = 30
     # Systemmonitoring (/admin/system, ntfy-Alarme). docker_api_url zeigt auf den
     # docker-socket-proxy (nur Container-Lesezugriff, eigenes internes Netz - siehe Compose);
     # leer = keine Container-Übersicht, die übrigen Prüfungen laufen trotzdem.
     docker_api_url: str | None = None
+    # Schreibgeschützter Mount von /sys/fs/cgroup des Hosts (Compose): daraus liest die Prüfung
+    # «Container wegen Speichermangel beendet» den OOM-Zähler je Container (cgroup v2).
+    host_cgroup_root: str = "/host-cgroup"
     system_monitor_interval_seconds: int = 30
     health_event_retention_days: int = 90
     # Fristen für Job-/Ereignistabellen (app/services/retention_service.py, Datenschutz-Audit
@@ -228,6 +240,11 @@ class Settings(BaseSettings):
     photo_quality_backfill_interval_minutes: int = 15
     # Vorschaubilder für Abgabebox-Uploads nachziehen (job-worker, CONC-014)
     thumbnail_backfill_interval_minutes: int = 5
+    # Parser-Dienst (1.14, C-06, app/parser/): Unix-Socket des parser-worker. Nicht vertrauenswürdige
+    # Bilder und Dokumente werden nur dort dekodiert. «inline» (im eigenen Prozess, ohne Sandbox) nur
+    # für Test-Suiten - der Release-Stack setzt PARSER_MODE nie (scripts/tests/test_release_config.sh).
+    parser_mode: str = Field(default="socket", validation_alias="PARSER_MODE")
+    parser_socket_path: str = Field(default="/run/hocx-parser/parser.sock", validation_alias="PARSER_SOCKET_PATH")
     # Kamera-Kürzel für Altfotos nachtragen (services/camera_serial_backfill.py, Migration 0253):
     # Takt und höchstens so viele Dateien je Tick (alle Mandanten zusammen, reihum).
     camera_serial_backfill_interval_minutes: int = 2
@@ -387,6 +404,11 @@ class Settings(BaseSettings):
     # verlangen; monitor: nur Ereignis; off: aus. Vergleich: asn (mit ASN-Datei, sonst Land) oder country.
     auth_session_location_check: Literal["off", "monitor", "step_up"] = "step_up"
     auth_session_location_compare: Literal["asn", "country"] = "asn"
+    # Gerätegebundene Sitzungen (DBSC, 1.14, TM-17, app/auth_security/dbsc.py): off = nichts anbieten;
+    # monitor = registrieren, erneuern und messen, nie abmelden; enforce = eine gebundene Sitzung gilt nur
+    # mit gültigem Kurzzeit-Cookie derselben Sitzung. Lebensdauer des Kurzzeit-Cookies in Sekunden.
+    auth_dbsc: Literal["off", "monitor", "enforce"] = "monitor"
+    auth_dbsc_cookie_seconds: int = Field(default=600, ge=60, le=3600)
     # Messphase M15 (app/core/rls_unscoped_monitor.py): Abfragen ohne Mandanten-/Systemkontext zählen.
     rls_unscoped_monitor: bool = True
     # Organisation löschen (1.13, TM-05): Frist zwischen Vormerkung und endgültiger Löschung durch

@@ -12,7 +12,6 @@ Seriennummer, Kamera und Besitzer (``MetadataPolicy(location=False, capture_date
 """
 from __future__ import annotations
 
-import io
 import threading
 import uuid
 from collections.abc import Iterator
@@ -20,14 +19,11 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import date
 
-from PIL import Image, ImageOps
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.claude_access.config_schema import effective_sources
 from app.claude_access.constants import (
-    IMAGE_JPEG_QUALITY,
-    IMAGE_MAX_EDGE,
     IMAGE_MAX_PIXELS,
     IMAGE_SLOT_WAIT_SECONDS,
     IMAGE_SLOTS,
@@ -44,7 +40,6 @@ _PASSTHROUGH_ORIGINAL_MIME = {"image/jpeg", "image/png", "image/webp"}
 # Grenze je Bild für Claude [Annahme: 5 MB wie bei der Claude-API, beim Test mit echtem Claude prüfen]
 ORIGINAL_OUTPUT_MAX_BYTES = 5 * 1024 * 1024
 ORIGINAL_MAX_EDGE = 8000
-_EXIF_ORIENTATION = 0x0112
 
 
 @dataclass(frozen=True)
@@ -254,81 +249,51 @@ def _image_slot() -> Iterator[None]:
         _IMAGE_SLOTS.release()
 
 
-def _open(data: bytes) -> Image.Image:
-    """Öffnet nur den Kopf (PIL dekodiert lazy) und lehnt zu viele Pixel ab, bevor dekodiert wird."""
-    image = Image.open(io.BytesIO(data))
-    width, height = image.size
-    if width * height > IMAGE_MAX_PIXELS:
-        image.close()
-        raise ToolDenied("image_too_large", "Dieses Bild ist zu gross für die Ausgabe.")
-    return image
+def _parser_call(op: str, data: bytes, params: dict | None = None):
+    """Bild im Parser-Dienst verarbeiten (C-06) - der Connector dekodiert nie selbst."""
+    from app.parser import client as parser_client
 
-
-def _scaled(image: Image.Image, max_edge: int) -> Image.Image:
-    """Verkleinert vor dem Drehen (bei JPEG schon beim Dekodieren per draft) - so liegt nie eine
-    zweite volle Kopie im Speicher. Die Ausrichtung kommt danach aus dem EXIF-Tag."""
-    if image.format == "JPEG":
-        image.draft("RGB", (max_edge, max_edge))
-    image.thumbnail((max_edge, max_edge))
-    if image.getexif().get(_EXIF_ORIENTATION, 1) == 1:
-        # Nichts zu drehen: exif_transpose gäbe eine volle Kopie zurück (40 MP: +120 MB je Bildplatz)
-        return image
-    return ImageOps.exif_transpose(image)
-
-
-def _encode_jpeg(image: Image.Image, *, quality: int) -> bytes:
-    if image.mode not in ("RGB", "L"):
-        image = image.convert("RGB")
-    # Ohne jegliche Metadaten: info leeren (EXIF, XMP, ICC, Kommentare) und leeres EXIF schreiben
-    image.info = {}
-    buffer = io.BytesIO()
-    image.save(buffer, format="JPEG", quality=quality, optimize=True, exif=b"")
-    return buffer.getvalue()
+    try:
+        return parser_client.call(op, data, params)
+    except parser_client.ParserRejected as exc:
+        if exc.code == "too_large":
+            raise ToolDenied("image_too_large", "Dieses Bild ist zu gross für die Ausgabe.") from exc
+        raise ToolDenied("image_unreadable", "Dieses Bild lässt sich nicht lesen.") from exc
+    except parser_client.ParserUnavailable as exc:
+        parser_client.report_unavailable(exc)
+        raise Busy() from exc
+    except parser_client.ParserError as exc:
+        parser_client.report_unavailable(exc)
+        raise ToolDenied("image_unreadable", "Dieses Bild lässt sich nicht lesen.") from exc
 
 
 def preview_bytes(data: bytes) -> bytes:
     """Längste Kante höchstens 1024 px, JPEG Q80, ohne Metadaten (Entscheid 7)."""
-    try:
-        with _open(data) as image:
-            return _encode_jpeg(_scaled(image, IMAGE_MAX_EDGE), quality=IMAGE_JPEG_QUALITY)
-    except ToolDenied:
-        raise
-    except Exception as exc:  # noqa: BLE001 - kaputtes Bild: nicht ausliefern
-        raise ToolDenied("image_unreadable", "Dieses Bild lässt sich nicht lesen.") from exc
+    return _parser_call("connector_preview", data).blobs[0]
 
 
 def original_bytes(data: bytes, mime: str) -> tuple[bytes, str, bool]:
     """Volle Auflösung ohne Standort, Seriennummer, Kamera und Besitzer (Entscheid 9). Liefert
-    (Bytes, MIME, verkleinert?). Über ORIGINAL_OUTPUT_MAX_BYTES wird als JPEG neu kodiert und
-    nötigenfalls verkleinert (ein Dekodieren, Verkleinern auf der dekodierten Kopie)."""
-    from app.services.photo_metadata_privacy import ImageSanitizeError, MetadataPolicy, sanitize_image
+    (Bytes, MIME, verkleinert?). Kleine JPEG/PNG/WebP gehen verlustfrei ohne die Metadaten raus;
+    sonst bzw. über ORIGINAL_OUTPUT_MAX_BYTES kodiert der Parser-Dienst als JPEG neu und verkleinert
+    nötigenfalls."""
+    from app.services.photo_metadata_privacy import ImageSanitizeError, ImageSanitizeUnavailable, MetadataPolicy, sanitize_image
 
-    try:
-        with _open(data) as probe:
-            width, height = probe.size
-        if mime in _PASSTHROUGH_ORIGINAL_MIME and max(width, height) <= ORIGINAL_MAX_EDGE:
-            try:
-                cleaned = sanitize_image(data, mime, MetadataPolicy(location=False, capture_date=True, camera=False))
-            except ImageSanitizeError:
-                cleaned = b""
-            if cleaned and len(cleaned) <= ORIGINAL_OUTPUT_MAX_BYTES:
-                return cleaned, mime, False
-        image = _open(data)
-        current = _scaled(image, min(ORIGINAL_MAX_EDGE, max(width, height)))
-        current.load()
-        if current is not image:
-            image.close()
-        del image
-        while True:
-            encoded = _encode_jpeg(current, quality=90)
-            edge = max(current.size)
-            if len(encoded) <= ORIGINAL_OUTPUT_MAX_BYTES or edge <= IMAGE_MAX_EDGE:
-                return encoded, "image/jpeg", edge < max(width, height)
-            current = current.resize((max(1, int(current.width * 0.8)), max(1, int(current.height * 0.8))))
-    except ToolDenied:
-        raise
-    except Exception as exc:  # noqa: BLE001 - kaputtes Bild: nicht ausliefern
-        raise ToolDenied("image_unreadable", "Dieses Bild lässt sich nicht lesen.") from exc
+    probe = _parser_call("probe", data).result
+    width, height = probe["width"], probe["height"]
+    if width * height > IMAGE_MAX_PIXELS:
+        raise ToolDenied("image_too_large", "Dieses Bild ist zu gross für die Ausgabe.")
+    if mime in _PASSTHROUGH_ORIGINAL_MIME and max(width, height) <= ORIGINAL_MAX_EDGE:
+        try:
+            cleaned = sanitize_image(data, mime, MetadataPolicy(location=False, capture_date=True, camera=False))
+        except ImageSanitizeError:
+            cleaned = b""
+        except ImageSanitizeUnavailable as exc:
+            raise Busy() from exc
+        if cleaned and len(cleaned) <= ORIGINAL_OUTPUT_MAX_BYTES:
+            return cleaned, mime, False
+    reply = _parser_call("connector_original", data, {"max_edge": ORIGINAL_MAX_EDGE, "output_max_bytes": ORIGINAL_OUTPUT_MAX_BYTES})
+    return reply.blobs[0], reply.result["mime"], reply.result["downscaled"]
 
 
 def reserve_images(principal: Principal, *, original: bool) -> None:

@@ -94,12 +94,18 @@ export function MobileTenantGeneral({ initialTenant, supportEmail }: { initialTe
           value={tenantForm.name}
           onChange={(value) => setTenantForm((current) => ({ ...current, name: value }))}
           verified={nameLocked}
+          verifiedAsText
           supportEmail={supportEmail}
         />
         <TenantLanguageField
           language={tenantForm.defaultLanguage}
           onLanguageChange={(value) => setTenantForm((current) => ({ ...current, defaultLanguage: value }))}
         />
+      </MobileCard>
+
+      {/* Kennung & Echtheit (Design «hocX Organisation Profil»): selten gebraucht, nie bearbeitet */}
+      <MobileCard className="mobile-tenant-fields">
+        <span className="mobile-eyebrow">{t("profile.identityTitle")}</span>
         <div className="field-stack">
           <span className="field-label">{t("tenantIdLabel")}</span>
           <CopyField label={t("tenantIdLabel")} value={initialTenant.id} />

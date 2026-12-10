@@ -248,7 +248,31 @@
     "passwordDescriptionConfirm": "Comunica la password alla persona in modo sicuro. L’accesso diventa attivo solo quando conferma il link ricevuto per e-mail. Un invito per e-mail è più semplice.",
     "emailLoginNoPermission": "Indirizzo di accesso: può modificarlo solo chi ha il permesso «Gestire utenti & ruoli».",
     "loginStatusNoPermission": "Lo stato attivo e la data di uscita di un account con accesso li modifica solo chi ha il permesso «Gestire utenti & ruoli».",
-    "templatesNoPermission": "I modelli sono visibili solo con il permesso «Vedere le sedute»."
+    "templatesNoPermission": "I modelli sono visibili solo con il permesso «Vedere le sedute».",
+    "access": {
+      "blockLogin": "Accesso",
+      "blockRoles": "Ruoli",
+      "blockRights": "Cosa può fare l'account",
+      "rightsFrom": "dai ruoli scelti",
+      "statusBlocked": "Accesso bloccato",
+      "noneText": "La persona compare in presenze, multe e compiti, ma non può accedere.",
+      "activeText": "Accede con {email}.",
+      "activeTextNoEmail": "Può accedere.",
+      "blockedText": "La persona è uscita. L'accesso resta salvato, ma l'accesso è bloccato.",
+      "inviteHint": "Con un invito la persona imposta da sé la password. L'accesso diventa attivo non appena accetta.",
+      "rowMfa": "Secondo fattore",
+      "mfaOptional": "Facoltativo per questi ruoli.",
+      "mfaMissing": "Per questo account il secondo fattore è obbligatorio.",
+      "mfaActive": "Secondo fattore configurato.",
+      "rowLastLogin": "Ultimo accesso",
+      "neverLoggedIn": "Mai acceduto",
+      "previewOpen": "Apri anteprima",
+      "panelTitle": "Modifica ruolo: {name}",
+      "panelNotice": "La modifica vale per tutti gli account con questo ruolo ({count}), non solo per {name}.",
+      "openManagement": "Apri nella gestione dei ruoli",
+      "leaveConfirm": "Questa persona ha modifiche non salvate. Andranno perse passando alla gestione dei ruoli.",
+      "leaveAction": "Cambia comunque"
+    }
   },
   "newMember": {
     "description": "La persona compare poi nella lista dei membri. Senza invito resta membro senza accesso.",

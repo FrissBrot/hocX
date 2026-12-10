@@ -1,5 +1,8 @@
 # STATE
 
+> Hinweis 1.14: `FINDINGS.md`, `TODO.md` und `findings-draft/` sind entfernt (Funde behoben, Stand in
+> [`REGISTER.md`](REGISTER.md); Inhalt in der Git-Historie). Verweise darauf unten sind historisch.
+
 > **Abgeschlossen und archiviert (Stand 2026-11-30).** Dieser Zustand gehört zum Audit vom
 > 2026-09-30 und wird nicht mehr fortgeschrieben. Aktueller Stand aller Feststellungen:
 > [`REGISTER.md`](REGISTER.md); Akteure und Angriffsfläche: `SECURITY_MODEL.md`, `ATTACK_SURFACE.md`.

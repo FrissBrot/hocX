@@ -6,7 +6,7 @@ Finanzen, Bussen anderer Personen). Das fertige PDF lag danach aber im gemeinsam
 ``meetings.read_drafts`` oder ``files.read`` abrufbar - auch ohne die Rechte, die der Inhalt
 verlangt: die Standardrolle «Kasse» (keine Teilnehmerrechte) lud so die Mitgliederliste mit allen
 E-Mail-Adressen, eine Rolle mit ``files.read`` ohne Finanzrecht den Kassenbericht. Für PDFs von
-Protokollen gilt die Sicht des Exportierenden bereits (``protocol_export_view_allows``)."""
+Protokollen gelten seit 1.14 eigene Regeln (``AccessService.export_file_allows``)."""
 from __future__ import annotations
 
 import asyncio
@@ -115,5 +115,7 @@ def test_own_export_stays_available_and_legacy_exports_need_all_data_permissions
     db.flush()
     assert not _can_download(db, users["kassier"], legacy)
     assert legacy.public_id not in _listed(db, users["kassier"])
-    assert _can_download(db, users["writer"], legacy) and legacy.public_id in _listed(db, users["writer"])
+    # Vor 1.14 waren Pendenzen ohne Protokoll nicht markiert: Altbestand ohne Protokollbezug verlangt
+    # zusätzlich «Alle Pendenzen sehen» (permissions.export_access_tags)
+    assert not _can_download(db, users["writer"], legacy) and legacy.public_id not in _listed(db, users["writer"])
     assert _can_download(db, users["admin"], legacy) and legacy.public_id in _listed(db, users["admin"])

@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import os
+import re
 import shutil
 import threading
 import time
@@ -11,13 +12,12 @@ from collections import OrderedDict
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
-from io import BytesIO
 from pathlib import Path, PurePosixPath
 from typing import Callable, Iterator, Literal
 
 from fastapi import HTTPException, UploadFile
 from PIL import Image
-from sqlalchemy import delete, func, or_, select, text, update
+from sqlalchemy import Text, cast, delete, func, or_, select, text, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session, aliased
 
@@ -25,7 +25,8 @@ from app import scanner
 from app.core.config import settings
 from app.core.cycle_utils import get_cycle_year
 from app.core.storage import ABGABEBOX, MAIN, InvalidObjectKey, ObjectNotFound, get_object_store, namespace_for_root, storage_work_dir
-from app.models import AppUser, Event, GalleryImage, Protocol, ProtocolElement, ProtocolElementBlock, ProtocolImage, StoredFile
+from app.core.error_log import record_system_error
+from app.models import AppUser, Event, GalleryImage, Protocol, ProtocolElement, ProtocolElementBlock, ProtocolImage, StoredFile, SystemErrorLog
 from app.models.entities import (
     CycleConfig,
     GalleryUploadJob,
@@ -71,6 +72,8 @@ from app.services import gps_strip, image_metadata_service, photo_event_link_ser
 from app.services.capture_date import effective_capture
 from app.services.media_kind import gallery_media_sql, is_gallery_media_mime, is_gallery_video_name, is_video_mime, media_kind_for
 from app.services.photo_quality import compute_quality_scores
+from app.parser.client import ParserError, ParserUnavailable
+from app.parser.client import report_unavailable as report_parser_unavailable
 from app.services.photo_similarity import (
     MAX_BACKGROUND_GROUPING_IMAGES,
     MAX_GROUPING_IMAGES,
@@ -164,6 +167,28 @@ QUALITY_BACKFILL_COMMIT_EVERY = 50
 # Ein Analyseauftrag, der so lange "running" bleibt, ist mit dem Foto-Worker gestorben (OOM,
 # Neustart) - ohne Rücksetzen bekam der Mandant nie wieder einen Auftrag (CONC-017).
 PHOTO_ANALYSIS_STALE_RUNNING = timedelta(hours=6)
+# Fehlgeschlagene Analyseaufträge ins Fehlerprotokoll (BG-01): der Foto-Worker hat bewusst
+# kein Recht auf system_error_log, das Backend überträgt sie im durchgehend laufenden Job
+# photo_quality_backfill (photo_quality_tick, ohne Nacht-/Lastfenster). Der Rückblick überbrückt
+# auch längere Ausfälle des Jobs; die Suche nach bereits gemeldeten Aufträgen reicht etwas weiter
+# zurück, damit nichts doppelt erscheint.
+PHOTO_ANALYSIS_FAILURE_LOOKBACK = timedelta(days=3)
+PHOTO_ANALYSIS_FAILURE_DEDUP = timedelta(days=4)
+PHOTO_ANALYSIS_FAILURE_BATCH = 50
+# Nur ein Klassenname (bzw. «stale» aus create_pending_analysis_jobs) vor dem ersten Doppelpunkt
+# zählt als Fehlerart - kein Punkt, kein Leerzeichen, damit kein Dateiname durchrutscht.
+_PHOTO_ANALYSIS_ERROR_KIND = re.compile(r"^(stale|[A-Z][A-Za-z0-9_]{0,79}):")
+
+
+class PhotoAnalysisJobFailed(Exception):
+    """Eintrag im Fehlerprotokoll für einen fehlgeschlagenen Foto-Analyseauftrag. Trägt nur
+    Auftrags-ID und Fehlerart - nie den Fehlertext des Workers (kann Speicherpfade enthalten)."""
+
+
+def photo_analysis_error_kind(error: str | None) -> str:
+    """Fehlerart aus photo_analysis_job.error («Fehlerart: Text», siehe Worker)."""
+    match = _PHOTO_ANALYSIS_ERROR_KIND.match(error or "")
+    return match.group(1) if match else "unbekannt"
 
 
 def _extract_image_metadata(content: bytes) -> tuple[int | None, int | None, datetime | None, str | None]:
@@ -171,7 +196,7 @@ def _extract_image_metadata(content: bytes) -> tuple[int | None, int | None, dat
     image_metadata_service.extract_image_metadata, das zusaetzlich GPS, Zeitzonen-Offset und
     Ausrichtung liefert. All-None for non-images or content PIL can't decode."""
     metadata = image_metadata_service.extract_image_metadata(content)
-    if metadata.status == "unreadable":
+    if metadata.status in ("unreadable", "source_unavailable"):
         return None, None, None, None
     return metadata.width, metadata.height, metadata.taken_at, metadata.camera_label
 
@@ -396,7 +421,12 @@ def _cached_duplicate_signature(stored_file_id: int, checksum: str | None, names
     if content is None:
         # Original (vorübergehend) nicht lesbar: weder Signatur noch Gruppenergebnis cachen.
         raise _SignatureUnavailable
-    signature = duplicate_signature(BytesIO(content))
+    try:
+        signature = duplicate_signature(content)
+    except ParserUnavailable as exc:
+        # Parser-Dienst nicht erreichbar: weder Signatur noch Gruppenergebnis cachen (wie fehlendes Original)
+        report_parser_unavailable(exc)
+        raise _SignatureUnavailable from exc
     del content
     if checksum:
         # uint8 statt float32: das Bild ist ganzzahlig (PIL RGB), es geht nichts verloren.
@@ -513,13 +543,15 @@ class FileService:
         return f"/api/stored-files/{stored_file_public_id}/metadata"
 
     def ensure_thumbnail(
-        self, db: Session, stored_file: StoredFile, storage_root: str, thumbnail_root: str | None = None
+        self, db: Session, stored_file: StoredFile, storage_root: str, thumbnail_root: str | None = None, *, strict: bool = False
     ) -> Path | None:
         """Returns the path to a small JPEG preview of stored_file's content, generating and
         persisting it on first request if none exists yet (covers files uploaded before this
         feature existed, and submission uploads written by abgabebox-backend's restricted DB
         role, which never sets thumbnail_path itself). None for non-images or files whose
-        content PIL can't decode - callers fall back to the original in that case.
+        content that can't be decoded - callers fall back to the original in that case. Erzeugt
+        im Parser-Dienst (C-06); ``strict`` (Backfill) wirft ParserUnavailable/ParserFailed weiter,
+        statt None zu liefern.
 
         Thumbnails live under thumbnail_root (a local-only, regenerable cache) - the original
         itself comes from the object store (app.core.storage), never from a local path. Named by stored_file.id
@@ -553,7 +585,7 @@ class FileService:
                 original = _read_object(namespace_for_root(storage_root), storage_path)
                 if original is None:
                     return None
-                generated = generate_thumbnail_bytes(original)
+                generated = generate_thumbnail_bytes(original, strict=strict, tenant_id=stored_file.tenant_id)
                 del original
                 if generated is None:
                     return None
@@ -1083,6 +1115,7 @@ class FileService:
             .where(PhotoAnalysisJob.status == "running", PhotoAnalysisJob.started_at < datetime.now(UTC) - PHOTO_ANALYSIS_STALE_RUNNING)
             .values(status="failed", finished_at=datetime.now(UTC), error="stale: worker hat den Auftrag nicht abgeschlossen")
         )
+        db.commit()
         tenants_with_active_jobs = set(
             db.scalars(select(PhotoAnalysisJob.tenant_id).where(PhotoAnalysisJob.status.in_(["queued", "running"])))
         )
@@ -1124,6 +1157,45 @@ class FileService:
                 db.refresh(job)
         return created
 
+    def report_failed_analysis_jobs(self, db: Session) -> int:
+        """Überträgt kürzlich fehlgeschlagene Foto-Analyseaufträge ins Fehlerprotokoll (BG-01).
+        Der Foto-Worker schreibt nur photo_analysis_job.error; ohne diesen Schritt sah die
+        Plattform-Administration Fehler beim Verarbeiten nicht vertrauenswürdiger Bilder nur im
+        Container-Log. Ein Auftrag erscheint höchstens einmal: bereits gemeldete (gleiche
+        Fehlerart-Klasse, Auftrags-ID in der Meldung) werden übersprungen. Ins Protokoll gehen
+        nur Auftrags-ID, Mandant und Fehlerart, nie Dateinamen oder der Fehlertext."""
+        now = datetime.now(UTC)
+        already_reported = (
+            select(SystemErrorLog.id)
+            .where(
+                SystemErrorLog.error_type == PhotoAnalysisJobFailed.__name__,
+                SystemErrorLog.created_at >= now - PHOTO_ANALYSIS_FAILURE_DEDUP,
+                # ganze Wendung, nicht nur die Zahl (Auftrag 12 ist nicht «in» Auftrag 123)
+                SystemErrorLog.error_message.contains(func.concat("Foto-Analyseauftrag ", cast(PhotoAnalysisJob.id, Text), " fehlgeschlagen")),
+            )
+            .exists()
+        )
+        failed = db.execute(
+            select(PhotoAnalysisJob.id, PhotoAnalysisJob.tenant_id, PhotoAnalysisJob.error)
+            .where(
+                PhotoAnalysisJob.status == "failed",
+                PhotoAnalysisJob.finished_at >= now - PHOTO_ANALYSIS_FAILURE_LOOKBACK,
+                ~already_reported,
+            )
+            .order_by(PhotoAnalysisJob.finished_at)
+            .limit(PHOTO_ANALYSIS_FAILURE_BATCH)
+        ).all()
+        for job_id, tenant_id, error in failed:
+            exc = PhotoAnalysisJobFailed(f"Foto-Analyseauftrag {job_id} fehlgeschlagen (Fehlerart: {photo_analysis_error_kind(error)})")
+            record_system_error(db, exc=exc, tenant_id=tenant_id)
+        return len(failed)
+
+    def photo_quality_tick(self, db: Session) -> int:
+        """Ein Lauf von photo_quality_backfill (durchgehend, ohne Zeitfenster): zuerst
+        fehlgeschlagene Analyseaufträge ins Fehlerprotokoll (BG-01), dann fehlende Qualitätswerte."""
+        self.report_failed_analysis_jobs(db)
+        return self.backfill_missing_quality_scores(db)
+
     def backfill_missing_quality_scores(self, db: Session, *, limit: int = MAX_ANALYSIS_JOB_IMAGES) -> int:
         """Phase 1 (sharpness_score/exposure_score) is computed inline for protocol-image
         and gallery uploads (see save_protocol_image/save_gallery_uploads above), but the
@@ -1158,7 +1230,13 @@ class FileService:
         for position, stored_file in enumerate(pending, start=1):
             content = _read_object(ABGABEBOX if stored_file.id in abgabebox_ids else MAIN, stored_file.storage_path)
             if content is not None:
-                stored_file.sharpness_score, stored_file.exposure_score = compute_quality_scores(content)
+                try:
+                    stored_file.sharpness_score, stored_file.exposure_score = compute_quality_scores(content, strict=True)
+                except ParserUnavailable as exc:
+                    # Parser-Dienst nicht erreichbar: nichts als «analysiert» markieren, nächster Lauf
+                    report_parser_unavailable(exc)
+                    db.commit()
+                    return updated
                 # Re-hash files that already carry a perceptual_hash (migration 0077 requeues
                 # them after the hash definition changed to EXIF-rotated + border-cropped) -
                 # never adds a hash to a file that had none (e.g. abgabebox submissions).
@@ -1199,9 +1277,20 @@ class FileService:
             root = settings.abgabebox_storage_root if stored_file_id in abgabebox_ids else settings.storage_root
             tenant_id = stored_file.tenant_id
             try:
-                path = self.ensure_thumbnail(db, stored_file, root)
+                path = self.ensure_thumbnail(db, stored_file, root, strict=True)
             except ThumbnailBusy:
                 break  # Requests erzeugen gerade selbst Vorschauen - nächster Lauf
+            except ParserUnavailable as exc:
+                # Parser-Dienst aus/ausgelastet: die Datei ist nicht schuld - nicht als «fehlgeschlagen»
+                # merken, nächster Lauf versucht sie wieder (/admin/system meldet den Ausfall).
+                db.rollback()
+                report_parser_unavailable(exc, tenant_id=tenant_id)
+                break
+            except ParserError as exc:
+                # Zeitlimit/Absturz bei genau dieser Datei: wie unlesbar merken und protokollieren
+                db.rollback()
+                report_parser_unavailable(exc, tenant_id=tenant_id)
+                path = None
             except Exception as exc:  # noqa: BLE001 - ein Bild darf den Backfill nicht dauerhaft anhalten
                 from app.core.error_log import record_system_error
 
@@ -1841,14 +1930,25 @@ class FileService:
                 content = await asyncio.to_thread(gps_strip.strip_gps, content)
             original_content = content
             converted_from_heic = False
+            heic_kept = False
             if scan_status not in ("infected", "error") and is_heic(content):
-                converted = await asyncio.to_thread(convert_heic_to_jpeg, content)
+                try:
+                    converted = await asyncio.to_thread(convert_heic_to_jpeg, content)
+                except ParserUnavailable as exc:
+                    # Parser-Dienst nicht erreichbar (C-06): nie den Upload verlieren - das HEIC-Original
+                    # wird unverändert gespeichert (wie HEIC aus der Abgabebox). Vorschau, Ansichtsstufe,
+                    # Metadaten und Analyse lesen HEIC im Parser-Dienst; thumbnail_backfill und die
+                    # Metadaten-/Qualitäts-Backfills holen sie nach, sobald er wieder läuft.
+                    report_parser_unavailable(exc, tenant_id=tenant_id)
+                    converted = content
+                    heic_kept = True
                 if converted is None:
                     errors.append(f"{label}: HEIC-Datei konnte nicht gelesen werden")
                     results.append({"name": label, "status": "failed", "message": "HEIC-Datei konnte nicht gelesen werden", "code": "heic_unreadable"})
                     continue
-                content, filename = converted, jpeg_filename(filename)
-                converted_from_heic = True
+                if not heic_kept:
+                    content, filename = converted, jpeg_filename(filename)
+                    converted_from_heic = True
             try:
                 result = ingest_file(
                     db,
@@ -1945,7 +2045,10 @@ class FileService:
 
             if result.duplicate_warning is not None:
                 errors.append(f"{label}: Hinweis - ähnelt einem bereits im Mandanten hochgeladenen Bild")
-            results.append({"name": label, "status": "uploaded", "file_id": str(stored_file.public_id), "applied": applied})
+            uploaded = {"name": label, "status": "uploaded", "file_id": str(stored_file.public_id), "applied": applied}
+            if result.preview_pending or heic_kept:
+                uploaded["notice"] = "preview_pending"
+            results.append(uploaded)
             effective_day, date_source = effective_capture(stored_file)
 
             items.append(
@@ -1995,6 +2098,7 @@ class FileService:
             # (file_service -> photo_album_service -> submission_service -> file_service,
             # for submission_service's own _safe_storage_path import).
             from app.services import photo_album_service
+            from app.services.event_service import swiss_today
 
             if upload_cycle_config is not None:
                 # Group by cycle_year (a multi-file batch can span more than one Periode -
@@ -2007,8 +2111,8 @@ class FileService:
                 groups: dict[int, list[uuid.UUID]] = {}
                 representative_date_by_year: dict[int, date] = {}
                 for item in items:
-                    # Echtes, sonst geschaetztes Aufnahmedatum, sonst heute (= Uploaddatum).
-                    on_date = item_taken_at.get(item.id) or date.today()
+                    # Echtes, sonst geschaetztes Aufnahmedatum, sonst heute (= Uploaddatum, Schweizer Zeit).
+                    on_date = item_taken_at.get(item.id) or swiss_today()
                     cycle_year = get_cycle_year(on_date, upload_cycle_config.reset_month, upload_cycle_config.reset_day)
                     groups.setdefault(cycle_year, []).append(item.id)
                     representative_date_by_year.setdefault(cycle_year, on_date)
@@ -3042,8 +3146,11 @@ class FileService:
         add = set(_normalize_tags(add_tags))
         remove = set(_normalize_tags(remove_tags))
         updated = 0
-        for row in rows:
-            stored_file = self.stored_file_repository.get(db, row.id)
+        # Zeilen in fester Reihenfolge sperren und frisch lesen: zwei gleichzeitige Sammelaktionen
+        # mischten sonst beide den alten Stand und der zuerst committete Tag ging verloren
+        # (kein Deadlock zwischen zwei Aufrufern dank gleicher Reihenfolge).
+        for row in sorted(rows, key=lambda item: item.id):
+            stored_file = db.get(StoredFile, row.id, with_for_update={"key_share": True}, populate_existing=True)
             if stored_file is None:
                 continue
             next_tags = _normalize_tags(list((set(stored_file.tags or []) | add) - remove))

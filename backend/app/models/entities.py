@@ -1274,6 +1274,27 @@ class NonprofitApplication(Base):
     decision_note: Mapped[str | None] = mapped_column(Text)
 
 
+class NonprofitDraft(Base):
+    """Entwurf des Nonprofit-Antrags (0930): höchstens einer je Mandant, sichtbar für alle Administratoren
+    der Organisation (nicht für das Adminportal). Dieselben Felder wie der Antrag, ohne Pflichtprüfung;
+    die beiden Bestätigungen werden nicht gespeichert."""
+
+    __tablename__ = "nonprofit_draft"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False, unique=True)
+    legal_form: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("''"), default="")
+    purpose: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("''"), default="")
+    contribution: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("''"), default="")
+    areas: Mapped[list[str]] = mapped_column(ARRAY(Text), nullable=False, server_default=text("'{}'"), default=list)
+    website_url: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("''"), default="")
+    evidence: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("''"), default="")
+    contact_name: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("''"), default="")
+    contact_role: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("''"), default="")
+    updated_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
+
+
 class ElementType(Base):
     __tablename__ = "element_type"
 
@@ -1767,7 +1788,12 @@ class TodoStatus(Base):
 class ProtocolTodo(Base, TimestampMixin, UpdatedAtMixin):
     __tablename__ = "protocol_todo"
     __table_args__ = (
-        UniqueConstraint("protocol_element_block_id", "sort_index", name="uq_protocol_todo_block_sort"),
+        # Reihenfolge im Block nur für sichtbare Zeilen: Kinder einer Sammelpendenz teilen die
+        # Position der Eltern-Pendenz (Migration 0960)
+        Index(
+            "uq_protocol_todo_block_sort", "protocol_element_block_id", "sort_index",
+            unique=True, postgresql_where=text("parent_id IS NULL"),
+        ),
         Index("idx_protocol_todo_protocol_element_block", "protocol_element_block_id"),
         Index("idx_protocol_todo_status_due_date", "todo_status_id", "due_date"),
         Index("idx_protocol_todo_assigned_user", "assigned_user_id"),
@@ -1781,6 +1807,15 @@ class ProtocolTodo(Base, TimestampMixin, UpdatedAtMixin):
             postgresql_where=text("task_package_item_id IS NOT NULL"),
         ),
         Index("idx_protocol_todo_cycle", "cycle_config_id", "cycle_year"),
+        Index("idx_protocol_todo_parent", "parent_id", postgresql_where=text("parent_id IS NOT NULL")),
+        UniqueConstraint("id", "tenant_id", name="uq_protocol_todo_id_tenant"),
+        # Kind und Eltern-Pendenz immer im selben Mandanten (Migration 0960)
+        ForeignKeyConstraint(
+            ["parent_id", "tenant_id"], ["protocol_todo.id", "protocol_todo.tenant_id"],
+            name="fk_protocol_todo_parent", ondelete="CASCADE",
+        ),
+        CheckConstraint("completion_mode IN ('shared', 'individual')", name="ck_protocol_todo_completion_mode"),
+        CheckConstraint("parent_id IS NULL OR completion_mode = 'shared'", name="ck_protocol_todo_child_not_collective"),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
@@ -1832,6 +1867,11 @@ class ProtocolTodo(Base, TimestampMixin, UpdatedAtMixin):
     # NULL = noch nicht bewertet; beim Wiedereröffnen wieder NULL. Ersetzt das Zeitfenster für
     # Abschlüsse durch den Datenbank-Trigger (Abgabebox).
     fine_evaluated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Sammelpendenz (Migration 0960, app/services/todo_collective_service.py): «individual» = Eltern-
+    # Pendenz ohne eigene Verantwortliche, je Person eine Kind-Pendenz mit parent_id; «shared» = eine
+    # Pendenz für alle (bisheriges Verhalten, auch jede Kind-Pendenz).
+    parent_id: Mapped[int | None] = mapped_column(BigInteger)
+    completion_mode: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'shared'"), default="shared")
 
 
 class ProtocolTodoAssignee(Base):
@@ -1915,6 +1955,20 @@ class UserDashboardPreference(Base):
     tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), primary_key=True)
     layout: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
     layout_version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+
+
+class UserUiPreference(Base):
+    """Persönliche UI-Einstellung je Person, Mandant und Schlüssel (1.14, Migration 0970), z. B. der
+    Ein-/Ausklappzustand der Studio-Leisten. Schlüssel und Wertform nur aus der Allowlist in
+    ``services/ui_preference_service.py``."""
+
+    __tablename__ = "user_ui_preference"
+
+    user_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="CASCADE"), primary_key=True)
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), primary_key=True)
+    key: Mapped[str] = mapped_column(Text, primary_key=True)
+    value: Mapped[Any] = mapped_column(JSONB, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
 
 
@@ -2084,6 +2138,117 @@ class FinanceTransaction(Base, TimestampMixin):
     description: Mapped[str] = mapped_column(Text, nullable=False)
     transaction_date: Mapped[date] = mapped_column(Date, nullable=False)
     protocol_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("protocol.id", ondelete="SET NULL"))
+    # Hauptbuch 1.13 (0860): Kategorie = Gegenkonto (Ertrag/Aufwand/Umbuchung). Ohne Kategorie bucht
+    # der Trigger auf «Übrige Einnahmen/Ausgaben».
+    category_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("ledger_account.id"))
+    # Storno statt Löschen nach dem Abschluss: Gegenbuchung mit Verweis auf die Original-Buchung
+    reversal_of_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("finance_transaction.id"))
+    reversal_reason: Mapped[str | None] = mapped_column(Text)
+
+
+class LedgerAccount(Base, TimestampMixin, UpdatedAtMixin):
+    """Konto des Hauptbuchs (0860). Geldkonten (Kasse/Bank) sind Aktivkonten mit
+    ``finance_account_id``, Kategorien Ertrags-/Aufwandkonten (``clearing`` = Umbuchung zwischen
+    Geldkonten). Vorlagen-Konten haben ``template_key`` und nur optional einen eigenen Namen."""
+
+    __tablename__ = "ledger_account"
+    __table_args__ = (
+        Index("idx_ledger_account_tenant", "tenant_id", "kind"),
+        Index("uq_ledger_account_template", "tenant_id", "template_key", unique=True, postgresql_where=text("template_key IS NOT NULL")),
+        UniqueConstraint("finance_account_id", name="uq_ledger_account_finance_account"),
+        CheckConstraint(
+            "kind IN ('asset', 'liability', 'equity', 'income', 'expense', 'clearing')", name="ck_ledger_account_kind"
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    public_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), nullable=False, unique=True, server_default=text("uuidv7()")
+    )
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    kind: Mapped[str] = mapped_column(Text, nullable=False)
+    number: Mapped[str | None] = mapped_column(Text)
+    name: Mapped[str | None] = mapped_column(Text)
+    template_key: Mapped[str | None] = mapped_column(Text)
+    finance_account_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("finance_account.id", ondelete="CASCADE"))
+    is_system: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
+    is_archived: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
+    sort_index: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"), default=0)
+
+
+class LedgerEntry(Base, TimestampMixin):
+    """Buchung im Hauptbuch (0860); je einfacher Buchung genau eine (``finance_transaction_id``)."""
+
+    __tablename__ = "ledger_entry"
+    __table_args__ = (
+        Index("idx_ledger_entry_tenant_date", "tenant_id", "entry_date"),
+        UniqueConstraint("finance_transaction_id", name="uq_ledger_entry_transaction"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    public_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), nullable=False, unique=True, server_default=text("uuidv7()")
+    )
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    entry_date: Mapped[date] = mapped_column(Date, nullable=False)
+    description: Mapped[str] = mapped_column(Text, nullable=False)
+    source: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'simple'"))
+    finance_transaction_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("finance_transaction.id", ondelete="CASCADE"))
+
+
+class LedgerLine(Base):
+    """Soll- oder Habenzeile einer Buchung in Rappen (0860). Soll = Haben je Buchung prüft ein
+    verzögerter Constraint-Trigger; in abgeschlossenen Geschäftsjahren unveränderlich."""
+
+    __tablename__ = "ledger_line"
+    __table_args__ = (
+        Index("idx_ledger_line_entry", "entry_id"),
+        Index("idx_ledger_line_account", "ledger_account_id"),
+        Index("idx_ledger_line_tenant", "tenant_id"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    entry_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("ledger_entry.id", ondelete="CASCADE"), nullable=False)
+    ledger_account_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("ledger_account.id"), nullable=False)
+    debit_rappen: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default=text("0"))
+    credit_rappen: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default=text("0"))
+    # Währung des Geldkontos der Buchung (0880); Soll = Haben gilt je Währung
+    currency: Mapped[str] = mapped_column(Text, nullable=False)
+
+
+class FiscalYear(Base):
+    """Geschäftsjahr am Hauptzyklus (0860): feste Einträge, Status offen/abgeschlossen. Ein Zyklus
+    mit Geschäftsjahren lässt sich nicht löschen (FK ohne Kaskade)."""
+
+    __tablename__ = "fiscal_year"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "start_date", name="uq_fiscal_year_start"),
+        Index("idx_fiscal_year_tenant_range", "tenant_id", "start_date", "end_date"),
+        CheckConstraint("status IN ('open', 'closed')", name="ck_fiscal_year_status"),
+        CheckConstraint("status = 'closed' OR account_snapshot IS NULL", name="ck_fiscal_year_snapshot"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    public_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), nullable=False, unique=True, server_default=text("uuidv7()")
+    )
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    cycle_config_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("cycle_config.id"))
+    start_date: Mapped[date] = mapped_column(Date, nullable=False)
+    end_date: Mapped[date] = mapped_column(Date, nullable=False)
+    label: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'open'"), default="open")
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    closed_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    reopened_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    reopened_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    reopen_reason: Mapped[str | None] = mapped_column(Text)
+    # 0880: beim Abschluss eingefrorene Kontennamen (nur abgeschlossene Jahre, siehe
+    # hocx_fiscal_year_snapshot) und «angenommen» = rückwirkend mit heutigem Stichtag angelegt
+    account_snapshot: Mapped[list | None] = mapped_column(JSONB(none_as_null=True))
+    assumed: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
 
 
 class UserProtocolTemplatePreference(Base):
@@ -2144,11 +2309,17 @@ class AttendanceFine(Base, TimestampMixin):
             unique=True, postgresql_where=text("participant_id IS NULL"),
         ),
         # Baseline bzw. Migration 0115 (MAIN-BE-002/-016)
-        CheckConstraint("status IN ('pending', 'collected', 'deleted')", name="attendance_fine_status_check"),
+        CheckConstraint("status IN ('pending', 'collected', 'deleted', 'refunded')", name="attendance_fine_status_check"),
+        Index("idx_attendance_fine_refunded_by", "refunded_by_user_id"),
+        Index("idx_attendance_fine_refund_transaction", "refund_transaction_id"),
         CheckConstraint("fine_type IN ('late', 'absent')", name="attendance_fine_fine_type_check"),
         CheckConstraint(
             "status <> 'deleted' OR (delete_comment IS NOT NULL AND btrim(delete_comment) <> '')",
             name="ck_attendance_fine_deleted_reason",
+        ),
+        CheckConstraint(
+            "status <> 'refunded' OR (refund_reason IS NOT NULL AND btrim(refund_reason) <> '' AND refunded_at IS NOT NULL)",
+            name="ck_attendance_fine_refund_reason",
         ),
     )
 
@@ -2173,6 +2344,11 @@ class AttendanceFine(Base, TimestampMixin):
     delete_comment: Mapped[str | None] = mapped_column(Text)
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     deleted_by_user_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    # Zurückerstattet (0880): Gegenbuchung im offenen Jahr, Pflicht-Begründung
+    refunded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    refunded_by_user_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    refund_reason: Mapped[str | None] = mapped_column(Text)
+    refund_transaction_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("finance_transaction.id", ondelete="SET NULL"))
 
 
 class FineTariffGroup(Base, TimestampMixin, UpdatedAtMixin):
@@ -2291,10 +2467,16 @@ class TodoFine(Base, TimestampMixin, UpdatedAtMixin):
         Index("idx_todo_fine_collected_transaction_id", "collected_transaction_id"),
         Index("idx_todo_fine_collected_by_user_id", "collected_by_user_id"),
         Index("idx_todo_fine_deleted_by_user_id", "deleted_by_user_id"),
-        CheckConstraint("status IN ('pending', 'collected', 'deleted')", name="ck_todo_fine_status"),
+        CheckConstraint("status IN ('pending', 'collected', 'deleted', 'refunded')", name="ck_todo_fine_status"),
+        Index("idx_todo_fine_refunded_by", "refunded_by_user_id"),
+        Index("idx_todo_fine_refund_transaction", "refund_transaction_id"),
         CheckConstraint(
             "status <> 'deleted' OR (delete_comment IS NOT NULL AND btrim(delete_comment) <> '')",
             name="ck_todo_fine_deleted_reason",
+        ),
+        CheckConstraint(
+            "status <> 'refunded' OR (refund_reason IS NOT NULL AND btrim(refund_reason) <> '' AND refunded_at IS NOT NULL)",
+            name="ck_todo_fine_refund_reason",
         ),
     )
 
@@ -2320,6 +2502,11 @@ class TodoFine(Base, TimestampMixin, UpdatedAtMixin):
     delete_comment: Mapped[str | None] = mapped_column(Text)
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     deleted_by_user_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    # Zurückerstattet (0880): Gegenbuchung im offenen Jahr, Pflicht-Begründung
+    refunded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    refunded_by_user_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    refund_reason: Mapped[str | None] = mapped_column(Text)
+    refund_transaction_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("finance_transaction.id", ondelete="SET NULL"))
 
 
 class SubmissionAssignment(Base, TimestampMixin, UpdatedAtMixin):
@@ -2360,6 +2547,9 @@ class SubmissionAssignment(Base, TimestampMixin, UpdatedAtMixin):
         CheckConstraint("max_video_size_mb IS NULL OR max_video_size_mb BETWEEN 1 AND 1024", name="ck_submission_assignment_max_video_size"),
         CheckConstraint("sort_order IN ('alphabetical', 'date', 'proximity')", name="ck_submission_assignment_sort_order"),
         CheckConstraint("auto_close IN ('never', 'first_upload', 'max_files')", name="ck_submission_assignment_auto_close"),
+        # «Nur intern» oder «intern und über einen Link» (Migration 0980); intern ohne persönlichen Link
+        CheckConstraint("access_mode IN ('internal', 'link')", name="ck_submission_assignment_access_mode"),
+        CheckConstraint("access_mode = 'link' OR owner_access = 'off'", name="ck_submission_assignment_internal_owner_access"),
         Index("idx_submission_assignment_tenant_active", "tenant_id", "is_active"),
         Index("idx_submission_assignment_list_definition", "list_definition_id"),
         Index("idx_submission_assignment_cycle_config", "cycle_config_id"),
@@ -2411,6 +2601,9 @@ class SubmissionAssignment(Base, TimestampMixin, UpdatedAtMixin):
     owner_resubmit_only_personal: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
     # Alle Elemente abgegeben oder geschlossen, nichts kommt mehr dazu (0182, Reiter «Abgeschlossen»)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # «internal» = nur angemeldet aus der Pendenz, ohne Abgabe-Link (die Abgabebox findet sie nicht,
+    # Trigger trg_submission_assignment_link_internal); «link» = zusätzlich über Abgabe-Links (0980)
+    access_mode: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'link'"), default="link")
     # Ueber welche Abgabe-Links (SubmissionLink) diese Abgabe oeffentlich erreichbar ist. Ohne
     # Link ist sie ueber die Abgabebox nicht erreichbar.
     links: Mapped[list["SubmissionLink"]] = relationship(

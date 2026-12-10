@@ -1,0 +1,81 @@
+name: Dependabot Auto-Merge
+
+# 1.14 (Plan Nachtlauf/GitHub B): Patch- und Sicherheitsupdates von Dependabot werden zum Auto-Merge
+# vorgemerkt; gemergt wird erst, wenn alle Pflicht-Checks des Branch-Schutzes grün sind (GitHub
+# erzwingt das, `gh pr merge --auto` merged nie vorher). Minor/Major bleiben offen (nächstes Release).
+#
+# Sicherheit:
+# - Trigger `pull_request` (nicht `pull_request_target`), kein Checkout und keine Ausführung von PR-Code.
+# - Der Job läuft nur, wenn PR-Autor UND auslösender Akteur `dependabot[bot]` sind, der PR vom eigenen
+#   Repository kommt und `main` als Ziel hat.
+# - Nur Daten aus dependabot/fetch-metadata (signaturgeprüft) entscheiden; sie gehen ausschliesslich
+#   über `env` in die Shell, nie per ${{ }} in ein Skript (keine Injektion über Titel/Branch).
+# - Rechte minimal: contents/pull-requests: write nur für diesen einen Job.
+# - Auto-Merge nur für pip/npm-Pakete (Patch) bzw. jedes Ökosystem bei Sicherheitsupdates (Gruppe
+#   `*-security` oder GHSA), nie bei Major; Actions-/Docker-Patches ohne Sicherheitsbezug bleiben von Hand.
+# Voraussetzung (GitHub-Einstellungen, RUNBOOK 49): «Allow auto-merge» an, Branch-Schutz auf main mit Pflicht-Checks.
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  automerge:
+    if: >-
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.actor == 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Dependabot-Metadaten
+        id: meta
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          alert-lookup: true
+
+      - name: Auto-Merge vormerken (nur Patch/Sicherheit)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          ECOSYSTEM: ${{ steps.meta.outputs.package-ecosystem }}
+          GROUP: ${{ steps.meta.outputs.dependency-group }}
+          GHSA: ${{ steps.meta.outputs.ghsa-id }}
+          UPDATED: ${{ steps.meta.outputs.updated-dependencies-json }}
+        run: |
+          set -euo pipefail
+          # Sicherheitsupdate: eigene Gruppe `*-security` oder GHSA-Kennung vorhanden.
+          security=false
+          [[ "$GROUP" =~ -security$ ]] && security=true
+          [[ -n "$GHSA" ]] && security=true
+          # Patch: jede aktualisierte Abhängigkeit ist ein Patch-Update (nicht Minor/Major).
+          patch=false
+          if [ "$(jq '[.[] | select(.updateType != "version-update:semver-patch")] | length' <<<"$UPDATED")" = "0" ] \
+            && [ "$(jq 'length' <<<"$UPDATED")" != "0" ]; then
+            patch=true
+          fi
+          # Major-Sprünge nie automatisch, auch nicht bei Sicherheitsupdates.
+          major="$(jq '[.[] | select(.updateType == "version-update:semver-major")] | length' <<<"$UPDATED")"
+          allow=false
+          if [ "$major" != "0" ]; then
+            allow=false
+          elif [ "$security" = true ]; then
+            allow=true
+          elif [ "$patch" = true ] && [[ "$ECOSYSTEM" == "pip" || "$ECOSYSTEM" == "npm_and_yarn" ]]; then
+            allow=true
+          fi
+          {
+            echo "### Dependabot Auto-Merge"
+            echo "Ökosystem: \`${ECOSYSTEM//[^A-Za-z0-9_-]/}\`, Sicherheitsupdate: $security, nur Patch: $patch, Auto-Merge: $allow"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$allow" = true ]; then
+            gh pr merge --auto --merge "$PR_URL"
+          else
+            echo "Minor/Major oder nicht freigegebenes Ökosystem: bleibt offen."
+          fi

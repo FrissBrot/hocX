@@ -54,8 +54,12 @@ test("Sicherheitsseite: Tastatur, Meldeweg, Light/Dark 1440/390", async ({ page 
   await expect(evidenceLinks.first()).toBeVisible();
   expect(await evidenceLinks.first().getAttribute("href")).toMatch(/^https:\/\/github\.com\/FrissBrot\/hocX\/blob\/main\//);
 
-  // Geplantes ist als geplant markiert
-  await expect(section.getByText(/^Geplant · hocX \d+\.\d+$/)).toBeVisible();
+  // Geplantes ist als geplant markiert - im Abschnitt der ersten geplanten Aussage (seit 1.14 haben
+  // Mandantentrennung und Konten nichts Geplantes mehr)
+  const planned = (claims.claims as { section: string; status: string }[]).find((claim) => claim.status === "geplant");
+  if (planned) {
+    await expect(page.locator(`#${planned.section}`).getByText(/^Geplant · hocX \d+\.\d+$/).first()).toBeVisible();
+  }
 
   // Meldeweg: GitHub «Private vulnerability reporting»
   await expect(page.getByRole("link", { name: "Vertraulich melden" })).toHaveAttribute("href", claims.report_url);

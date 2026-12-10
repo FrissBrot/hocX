@@ -20,14 +20,16 @@ import { TodoFileDropOverlay, TodoPendingUploadItems, useTodoDialogDropzone } fr
 import { useTodoFileUpload } from "./use-todo-file-upload";
 import { useAssignmentVisibility } from "@/lib/participants/assignment-visibility";
 import { AssignmentVisibilityWarning } from "@/components/ui/assignment-visibility-warning";
+import { TodoCollectiveModeChoice, type CompletionMode } from "./todo-collective-parts";
 
 type StatusCode = "open" | "in_progress" | "done";
 
 /**
  * «Pendenz erstellen» im selben Aufbau wie «Pendenz bearbeiten» (TodoEditModal): Titel gross oben,
  * links Status, Tags, Notizen und Dateien, rechts Zuweisung, Fälligkeit und Protokoll.
- * Angelegt wird mit POST; mehrere Zuständige, Notizen und Dateien folgen wie beim Bearbeiten über
- * PATCH bzw. PUT /details.
+ * Angelegt wird mit POST samt Zuständigen; bei mehreren Personen wählt man «Jede Person einzeln»
+ * (Sammelpendenz, 1.14) oder «Gemeinsam eine Pendenz». Notizen und Dateien folgen über PUT /details
+ * (bei einer Sammelpendenz an der Eltern-Pendenz: «für alle»).
  */
 export function TodoCreateModal({ participants, participantsHidden = false, todoBlocks, tagSuggestions, onClose, onCreated, canUploadFiles = false, canUploadImages = false }: {
   /** Ohne participants.read keine Personenliste: Hinweis statt leerer Auswahl (A-11) */
@@ -53,6 +55,9 @@ export function TodoCreateModal({ participants, participantsHidden = false, todo
   const [notes, setNotes] = useState("");
   const [files, setFiles] = useState<TodoDetailFile[]>([]);
   const [assignedIds, setAssignedIds] = useState<string[]>([]);
+  // Mehrere Personen: Standard wie im Design «Jede Person einzeln»
+  const [completionMode, setCompletionMode] = useState<CompletionMode>("individual");
+  const severalPeople = assignedIds.length > 1;
   const [dueDate, setDueDate] = useState("");
   const [blockId, setBlockId] = useState("");
   // Warnung, wenn eine zugewiesene Person die Pendenz mit ihren Rollen nicht sieht (1.12.2)
@@ -80,16 +85,13 @@ export function TodoCreateModal({ participants, participantsHidden = false, todo
     setBusy(true);
     try {
       const url = blockId ? `/api/protocol-element-blocks/${blockId}/todos` : `/api/todos`;
-      let created = await browserApiFetch<TodoListItem>(url, {
+      const created = await browserApiFetch<TodoListItem>(url, {
         method: "POST",
-        body: JSON.stringify({ task: trimmed, tags, todo_status_id: TODO_STATUS[status], due_date: dueDate || null }),
+        body: JSON.stringify({
+          task: trimmed, tags, todo_status_id: TODO_STATUS[status], due_date: dueDate || null,
+          ...(assignedIds.length > 0 ? { assigned_participant_ids: assignedIds, completion_mode: severalPeople ? completionMode : "shared" } : {}),
+        }),
       });
-      if (assignedIds.length > 0) {
-        created = { ...created, ...await browserApiFetch<TodoListItem>(`/api/protocol-todos/${created.id}`, {
-          method: "PATCH",
-          body: JSON.stringify({ assigned_participant_ids: assignedIds }),
-        }) };
-      }
       if (notes.trim() || files.length > 0) {
         await browserApiFetch(`/api/protocol-todos/${created.id}/details`, {
           method: "PUT",
@@ -166,6 +168,10 @@ export function TodoCreateModal({ participants, participantsHidden = false, todo
             kind="todo"
           />
         </div>
+        {severalPeople ? <>
+          <TodoCollectiveModeChoice value={completionMode} onChange={setCompletionMode} disabled={busy} />
+          {completionMode === "individual" ? <p className="field-help">{t("collective.createNote", { count: assignedIds.length })}</p> : null}
+        </> : null}
         <div className="field-stack">
           <span className="field-label">{t("dueFieldLabel")}</span>
           <DateInput value={dueDate} onChange={setDueDate} />

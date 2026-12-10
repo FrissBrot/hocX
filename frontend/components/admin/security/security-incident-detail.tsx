@@ -38,7 +38,8 @@ import { ALERT_RULES } from "@/components/admin/security/security-alert-rules";
 import { formatDateTime } from "@/lib/utils/format";
 import type { IncidentActivity, IncidentStatus, IncidentTimelineEvent, SecurityIncident, SecurityIncidentDetail } from "@/types/admin-security";
 
-const KNOWN_RULES = new Set<string>(ALERT_RULES);
+// log_chain: Vorfall der Hash-Kette (1.14, backend services/log_chain_service.py), keine Alarmregel des Anmeldeschutzes
+const KNOWN_RULES = new Set<string>([...ALERT_RULES, "log_chain"]);
 // Regeln mit gekürztem Konto-Pseudonym als Subjekt (backend incidents.ACCOUNT_RULES)
 const ACCOUNT_RULES = new Set(["account_attack", "stepup_failures", "authz_probe", "privileged_new_country", "session_location"]);
 const STAGES = [1, 2, 3, 4, 5] as const;
@@ -244,7 +245,7 @@ export function SecurityIncidentPopup({
 
   let body: ReactNode;
   if (resource.failed || resource.forbidden) {
-    body = <StatusBanner tone={resource.forbidden ? "neutral" : "error"} message={resource.forbidden ? tRoot("ownerOnly") : tRoot("loadFailed")} />;
+    body = <StatusBanner tone={resource.forbidden ? "info" : "error"} message={resource.forbidden ? tRoot("ownerOnly") : tRoot("loadFailed")} />;
   } else if (!detail) {
     body = <p className="muted">{resource.loading ? t("detail.loading") : null}</p>;
   } else {
@@ -539,7 +540,7 @@ function IncidentTimeline({ detail }: { detail: SecurityIncidentDetail }) {
             : item.admin ? "person" : "rule";
           return (
             <li key={item.kind === "event" ? item.event_id : `a${item.id}`} className={`admin-incident-timeline-item admin-incident-kind-${kind}`}>
-              <span className="admin-incident-timeline-time">{formatDateTime(item.at, locale)}</span>
+              <span className="admin-incident-timeline-time num">{formatDateTime(item.at, locale)}</span>
               <span className="admin-incident-timeline-dot" aria-hidden="true" />
               <span className="admin-incident-timeline-body">
                 <span className="admin-incident-timeline-kind">{t(`kinds.${kind}`)}</span>
@@ -563,7 +564,7 @@ function IncidentTimeline({ detail }: { detail: SecurityIncidentDetail }) {
 function Participants({ detail }: { detail: SecurityIncidentDetail }) {
   const t = useTranslations("adminSecurity.incidents.participants");
   const locale = useLocale();
-  const columns = [t("value"), t("failures"), t("events")];
+  const columns = [t("value"), { key: "failures", label: t("failures"), numeric: true }, { key: "events", label: t("events"), numeric: true }];
   const groups: { key: string; title: string; rows: { key: string; label: ReactNode; failures: number; events: number }[] }[] = [
     { key: "networks", title: t("networks"), rows: detail.participants.networks.map((row) => ({ key: row.key, label: <code>{row.key}</code>, failures: row.failures, events: row.events })) },
     { key: "accounts", title: t("accounts"), rows: detail.participants.accounts.map((row) => ({ key: row.key, label: <code>{row.key}</code>, failures: row.failures, events: row.events })) },
@@ -582,12 +583,12 @@ function Participants({ detail }: { detail: SecurityIncidentDetail }) {
       {visible.map((group) => (
         <div key={group.key} className="admin-incident-participant-group">
           <h4 className="field-label">{group.title}</h4>
-          <DataTable columns={columns}>
+          <DataTable density="compact" columns={columns}>
             {group.rows.map((row) => (
               <tr key={row.key}>
                 <td>{row.label}</td>
-                <td>{row.failures.toLocaleString(locale)}</td>
-                <td>{row.events.toLocaleString(locale)}</td>
+                <td className="num num-end">{row.failures.toLocaleString(locale)}</td>
+                <td className="num num-end">{row.events.toLocaleString(locale)}</td>
               </tr>
             ))}
           </DataTable>

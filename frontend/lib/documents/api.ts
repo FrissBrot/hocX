@@ -126,9 +126,9 @@ export type Capabilities = {
   manage_brand: boolean;
   finance_data: boolean;
   personal_data: boolean;
-  /** false: Exporte dieser Person sind eingeschränkte Fassungen (Daten fehlen wegen Rechten). */
+  /** false: manche Exporte sind dieser Person nicht möglich (fehlende Rechte, 1.14 «alles oder nichts»). */
   complete_exports?: boolean;
-  /** Katalogschlüssel der Berechtigungen, die für vollständige Exporte fehlen (z. B. «reports.personal»). */
+  /** Katalogschlüssel der Berechtigungen, ohne die manche Exporte nicht möglich sind (z. B. «reports.personal»). */
   missing_export_permissions?: string[];
 };
 
@@ -227,11 +227,30 @@ export type DocumentTemplateDetail = DocumentTemplateInfo & {
   diagnostics: Diagnostic[];
 };
 
+/** Alt-/Neuwert eines geänderten Felds (nur einfache Werte; ``path`` z. B. «style.width»). */
+export type DiffValue = { field: string; path: string; old: string | number | boolean | null; new: string | number | boolean | null };
+export type DiffNodeRef = { node_id: string; type: string; name: string | null };
+
 export type RevisionDiff = {
-  nodes: { change: "added" | "removed" | "modified" | "moved"; node_id: string; type: string; name: string | null; area: string; fields?: string[] }[];
+  nodes: {
+    change: "added" | "removed" | "modified" | "moved";
+    node_id: string;
+    type: string;
+    name: string | null;
+    area: string;
+    fields?: string[];
+    values?: DiffValue[];
+    // Verschoben: neuer Nachfolger (null = ans Ende) und ggf. früherer Bereich
+    before?: DiffNodeRef | null;
+    from_area?: string;
+  }[];
   settings: string[];
+  setting_values?: (DiffValue & { area: string })[];
   masters: string[];
 };
+
+/** Detail einer 409-Antwort (optimistische Sperre): wer/wann nur, wenn das Backend es zeigen darf. */
+export type ConflictDetail = { message?: string; lock_version?: number; updated_by_name?: string | null; updated_at?: string | null };
 
 export type Assignment = {
   document_type: string;
@@ -284,7 +303,8 @@ export type DocumentAsset = {
 
 export type AssetReference = { kind: "brand" | "template" | "component"; id: string; name: string };
 
-export type ReusableComponent = { id: string; name: string; description: string | null; category: string; lock_version: number; node: TemplateNode; updated_at: string };
+// usage_count: Vorlagen, deren Entwurf oder veröffentlichte Fassung die Komponente einsetzt
+export type ReusableComponent = { id: string; name: string; description: string | null; category: string; lock_version: number; node: TemplateNode; updated_at: string; usage_count?: number };
 
 // ── Export ──────────────────────────────────────────────────────────────────
 
@@ -325,8 +345,6 @@ export type DocumentExport = {
   generated_file_id: string | null;
   content_url: string | null;
   created_at: string;
-  /** Eingeschränkte Fassung: Platzhalter für Daten ohne Berechtigung, Entwurf ohne Version. */
-  restricted?: boolean;
 };
 
 export type PreviewResult = {
@@ -339,6 +357,15 @@ export type PreviewResult = {
   // Nur mit nodeBoxes: wo jeder Knoten steht (Seite ab 1, pt), Bausteine als «source:<schlüssel>»
   node_boxes?: NodeBox[] | null;
   page_size?: [number, number] | null;
+  /** Fehlende Datenrechte (1.14, «alles oder nichts»): Vorschau mit Platzhaltern, ein Export entstünde nicht. */
+  missing_access?: MissingAccessDetail | null;
+};
+
+/** 403-Antwort bzw. Vorschau-Hinweis bei fehlenden Datenrechten (permissions.missing_access_detail). */
+export type MissingAccessDetail = {
+  code: "documentAccessMissing";
+  message: string;
+  missing: { tag: string; permissions: string[]; labels: string[]; for: string[] }[];
 };
 
 export type NodeBox = { node_id: string; page: number; x: number; y: number; width: number; height: number };
@@ -618,6 +645,30 @@ export async function exportDocumentFile(
   const disposition = response.headers.get("content-disposition") ?? "";
   const match = /filename="([^"]+)"/.exec(disposition);
   return { blob: await response.blob(), filename: match?.[1] ?? `export.${format === "markdown" ? "md" : format}` };
+}
+
+/** «PDF herunterladen» in der Studio-Vorschau: mit Beispieldaten frei, mit echten Daten nur mit
+ * Export-Recht, immer mit Wasserzeichen «Entwurf» und auditiert (POST /api/documents/preview/pdf). */
+export async function previewPdf(request: DocumentRequest): Promise<{ blob: Blob; filename: string }> {
+  const response = await fetch("/api/documents/preview/pdf", {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(request),
+    signal: AbortSignal.timeout(DOCUMENT_TIMEOUT_MS),
+  });
+  if (!response.ok) {
+    let message = "";
+    try {
+      const detail = (await response.json())?.detail;
+      message = typeof detail === "string" ? detail : typeof detail?.message === "string" ? detail.message : "";
+    } catch {
+      message = "";
+    }
+    throw new ApiError(message, "backend", response.status);
+  }
+  const match = /filename="([^"]+)"/.exec(response.headers.get("content-disposition") ?? "");
+  return { blob: await response.blob(), filename: match?.[1] ?? "dokument.pdf" };
 }
 
 export function saveBlob(blob: Blob, filename: string) {

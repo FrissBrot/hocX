@@ -41,6 +41,7 @@ import { useInfiniteScroll } from "@/lib/hooks/use-infinite-scroll";
 import { fineTypeLabels } from "@/lib/constants/fine-types";
 import { appCalendarDate, formatDate, formatMoney, swissYear } from "@/lib/utils/format";
 import { financeErrorMessage } from "@/components/finances/finance-errors";
+import { useReasonDialog } from "@/components/ui/reason-dialog";
 import { AttendanceFineListItem, FinanceAccount, TodoFineListItem } from "@/types/api";
 
 
@@ -55,6 +56,8 @@ type Props = {
   todoFinesWritable?: boolean;
   accounts: FinanceAccount[];
   canWrite: boolean;
+  /** Zusätzlich finances.manage: einkassierte Busse zurückerstatten (1.13). */
+  canRefund?: boolean;
   ownOnly: boolean;
   /** Feature «finance» nach Downgrade nur noch lesend: Hinweisbanner. */
   readOnly?: boolean;
@@ -70,6 +73,7 @@ const STATUS_VARIANT: Record<FineRowStatus, BadgeVariant> = {
   pending: "neutral",
   collected: "success",
   deleted: "danger",
+  refunded: "warning",
 };
 
 function CheckIcon() {
@@ -86,6 +90,7 @@ export function FinesView({
   todoFinesWritable = true,
   accounts,
   canWrite,
+  canRefund = false,
   ownOnly,
   readOnly = false,
   showAccountsTab = false,
@@ -110,6 +115,7 @@ export function FinesView({
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const { requestDelete, dialog: deleteDialog } = useFineDelete();
+  const { requestReason, dialog: refundDialog } = useReasonDialog();
   const [waiveTarget, setWaiveTarget] = useState<TodoFineListItem | null>(null);
   const [waiveReason, setWaiveReason] = useState("");
   const [resolveTarget, setResolveTarget] = useState<TodoFineListItem | null>(null);
@@ -272,6 +278,34 @@ export function FinesView({
     });
   }
 
+  /** Busse zurückerstatten (1.13): Gegenbuchung im offenen Jahr, Begründung Pflicht, endgültig. */
+  async function refund(row: FineRow) {
+    if (!row.fine.id) return;
+    const name = rowName(row) || "—";
+    const reason = await requestReason({
+      title: t("kasse.refund.title", { name }),
+      description: t("kasse.refund.description", { amount: formatMoney(rowAmount(row), currencyOf(row), locale) }),
+      confirmLabel: t("kasse.action.refund"),
+      tone: "danger",
+    });
+    if (!reason) return;
+    setBusyFor([row.fine.id], true);
+    try {
+      if (row.kind === "attendance") {
+        const updated = await browserApiFetch<AttendanceFineListItem>(`/api/fines/${row.fine.id}/refund`, { method: "POST", body: JSON.stringify({ reason }) });
+        replaceRow({ ...row, fine: { ...row.fine, ...updated } });
+      } else {
+        const updated = await browserApiFetch<TodoFineListItem>(`/api/todo-fines/${row.fine.id}/refund`, { method: "POST", body: JSON.stringify({ reason }) });
+        replaceRow({ ...row, fine: updated });
+      }
+      showToast(t("kasse.toast.refunded", { name }), "success");
+    } catch (error) {
+      showToast(financeErrorMessage(error, t, "kasse.refund.failed"), "error");
+    } finally {
+      setBusyFor([row.fine.id], false);
+    }
+  }
+
   async function restore(row: FineRow) {
     const [done] = await runSequential([row], "restore");
     if (done) showToast(t("kasse.toast.restored", { name: rowName(done) }), "success");
@@ -409,7 +443,7 @@ export function FinesView({
   }
 
   function renderAmount(row: FineRow): ReactNode {
-    const deleted = row.fine.status === "deleted";
+    const deleted = row.fine.status === "deleted" || row.fine.status === "refunded";
     return (
       <span className={`kasse-amount${deleted ? " kasse-amount-struck" : ""}`}>
         {row.fine.status === "conflict" ? "—" : money(row.fine.amount, currencyOf(row))}
@@ -425,6 +459,9 @@ export function FinesView({
       // Zeitstempel (UTC) als Schweizer Kalendertag: Kassieren um 00:30 gehört zum neuen Tag
       const date = formatDate(appCalendarDate(fine.collected_at)).slice(0, 6);
       return fine.collected_by_display_name ? t("kasse.hint.collectedBy", { date, user: fine.collected_by_display_name }) : date;
+    }
+    if (fine.status === "refunded") {
+      return fine.refund_reason ?? (fine.refunded_at ? formatDate(appCalendarDate(fine.refunded_at)).slice(0, 6) : null);
     }
     if (fine.status === "deleted") {
       if (fine.delete_comment) return fine.delete_comment;
@@ -453,8 +490,15 @@ export function FinesView({
       }
       return <button type="button" className="row-text-action row-text-action-danger" disabled={isBusy} onClick={() => { setWaiveReason(""); setWaiveTarget(row.fine); }}>{t("kasse.action.waive")}</button>;
     }
-    if (fine.status === "collected" && fine.can_reopen) {
-      return <button type="button" className="row-text-action" disabled={isBusy} onClick={() => void reopen(row)}>{t("kasse.action.reopen")}</button>;
+    if (fine.status === "collected") {
+      const reopenButton = fine.can_reopen
+        ? <button type="button" className="row-text-action" disabled={isBusy} onClick={() => void reopen(row)}>{t("kasse.action.reopen")}</button>
+        : null;
+      const refundButton = canRefund && fine.can_refund
+        ? <button type="button" className="row-text-action row-text-action-danger" disabled={isBusy} onClick={() => void refund(row)}>{t("kasse.action.refund")}</button>
+        : null;
+      if (reopenButton || refundButton) return <>{reopenButton}{refundButton}</>;
+      return null;
     }
     if (fine.status === "deleted" && (row.kind === "todo" || row.fine.can_restore)) {
       return <button type="button" className="row-text-action" disabled={isBusy} onClick={() => void restore(row)}>{t("kasse.action.restore")}</button>;
@@ -502,7 +546,7 @@ export function FinesView({
                   <span className="kasse-sub">{summary}</span>
                 </div>
                 <div className="kasse-person-total">
-                  {group.openCount ? <span className="kasse-person-sum">{money(group.openAmount, sumCurrency)}</span> : null}
+                  {group.openCount ? <span className="kasse-person-sum num">{money(group.openAmount, sumCurrency)}</span> : null}
                   {collectible.length > 0 ? (
                     <button
                       type="button"
@@ -546,7 +590,7 @@ export function FinesView({
           { key: "source", label: t("colSource"), sortable: true, sortDirection: sd("source"), onSort: () => toggleSort("source") },
           { key: "reason", label: t("colReason"), sortable: true, sortDirection: sd("reason"), onSort: () => toggleSort("reason") },
           t("colAccount"),
-          { key: "amount", label: t("colAmount"), sortable: true, sortDirection: sd("amount"), onSort: () => toggleSort("amount") },
+          { key: "amount", label: t("colAmount"), numeric: true, sortable: true, sortDirection: sd("amount"), onSort: () => toggleSort("amount") },
           { key: "status", label: t("colStatus"), sortable: true, sortDirection: sd("status"), onSort: () => toggleSort("status") },
           ...(canWrite ? [tCommon("actions")] : []),
         ]}
@@ -560,7 +604,7 @@ export function FinesView({
               <td>{renderSource(row)}</td>
               <td>{renderReason(row)}</td>
               <td>{accountOf(row)?.name ?? (row.kind === "attendance" ? t("unknownAccount") : "—")}</td>
-              <td>{renderAmount(row)}</td>
+              <td className="num num-end">{renderAmount(row)}</td>
               <td>{renderStatus(row)}</td>
               {canWrite ? <td>{renderAction(row)}</td> : null}
             </tr>
@@ -582,8 +626,8 @@ export function FinesView({
           <button type="button" className="button-secondary" onClick={() => setCreateOpen(true)}>{t("addFine")}</button>
         ) : null}
       />
-      {readOnly ? <StatusBanner tone="neutral" message={t("readOnlyBanner")} /> : null}
-      {initialTodoFines !== null && !todoFinesWritable ? <StatusBanner tone="neutral" message={t("todoFines.readOnlyNotice")} /> : null}
+      {readOnly ? <StatusBanner tone="info" message={t("readOnlyBanner")} /> : null}
+      {initialTodoFines !== null && !todoFinesWritable ? <StatusBanner tone="info" message={t("todoFines.readOnlyNotice")} /> : null}
 
       {hasNoFines ? (
         <EmptyState
@@ -603,17 +647,17 @@ export function FinesView({
           <dl className="kasse-kpis">
             <div className="kasse-kpi">
               <dt>{t("kasse.kpi.open")}</dt>
-              <dd className="kasse-kpi-value">{money(kpis.openAmount, sumCurrency)}</dd>
+              <dd className="kasse-kpi-value num">{money(kpis.openAmount, sumCurrency)}</dd>
               <dd className="kasse-sub">{t("kasse.kpi.fines", { count: kpis.openCount })}</dd>
             </div>
             <div className="kasse-kpi">
               <dt>{t("kasse.kpi.collected", { year: String(currentYear) })}</dt>
-              <dd className="kasse-kpi-value kasse-kpi-success">{money(kpis.collectedAmount, sumCurrency)}</dd>
+              <dd className="kasse-kpi-value kasse-kpi-success num">{money(kpis.collectedAmount, sumCurrency)}</dd>
               <dd className="kasse-sub">{t("kasse.kpi.fines", { count: kpis.collectedCount })}</dd>
             </div>
             <div className="kasse-kpi">
               <dt>{t("kasse.kpi.people")}</dt>
-              <dd className="kasse-kpi-value">{kpis.peopleOpen}</dd>
+              <dd className="kasse-kpi-value num">{kpis.peopleOpen}</dd>
               <dd className="kasse-sub">{t("kasse.kpi.ofTotal", { count: kpis.peopleTotal })}</dd>
             </div>
           </dl>
@@ -677,6 +721,7 @@ export function FinesView({
       )}
 
       {deleteDialog}
+      {refundDialog}
       <Modal open={resolveTarget !== null} onClose={() => { setResolveTarget(null); void reloadTodoFines(); }} title={resolveTarget?.task ?? ""}>
         {resolveTarget?.todo_id ? <TodoFineSection todoId={resolveTarget.todo_id} /> : null}
       </Modal>

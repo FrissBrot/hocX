@@ -1,5 +1,6 @@
 "use client";
 
+import { parseAmountInput } from "@/lib/utils/amount";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -24,6 +25,9 @@ import { Modal } from "@/components/ui/modal";
 import { SearchInput } from "@/components/ui/search-input";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { financeErrorMessage, lockedReasonText } from "@/components/finances/finance-errors";
+import { categoriesFor, categoryLabel } from "@/components/finances/ledger-labels";
+import { SearchableSelect } from "@/components/ui/searchable-select";
+import { useReasonDialog } from "@/components/ui/reason-dialog";
 import { fineTotalsByCurrency, formatFineTotals } from "@/lib/utils/fine-stats";
 import { appCalendarDate, formatMoney } from "@/lib/utils/format";
 import { useConfirm } from "@/contexts/confirm-context";
@@ -31,7 +35,7 @@ import { restoreFine, useFineDelete } from "@/components/finances/fine-delete";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
 import { fineTypeLabels } from "@/lib/constants/fine-types";
-import type { AttendanceFineListItem, FinanceAccount, FinanceTransaction, TodoFineListItem } from "@/types/api";
+import type { AttendanceFineListItem, FinanceAccount, FinanceTransaction, FiscalYear, LedgerCategory, TodoFineListItem } from "@/types/api";
 
 // Immer mit der UI-Sprache formatieren (fr-CH «1 234,50», de-CH «1’234.50»), wie die Desktop-Kasse.
 function money(amount: number, currency: string | null | undefined, locale: string) {
@@ -56,6 +60,21 @@ export function MobileFinances({ initialAccounts, currency, canWrite, readOnly =
   const [txSheet, setTxSheet] = useState<FinanceTransaction | "new" | null>(null);
   const [accountSheet, setAccountSheet] = useState<FinanceAccount | "new" | null>(null);
   const selected = accounts.find((account) => account.id === selectedId) ?? null;
+  // Kategorien (Hauptbuch 1.13) wie in der Desktop-Kasse; Storno gesperrter Buchungen mit Begründung
+  const [categories, setCategories] = useState<LedgerCategory[]>([]);
+  const { requestReason, dialog: reasonDialog } = useReasonDialog();
+
+  // «Dieses Jahr» = laufendes Geschäftsjahr; ohne Geschäftsjahre das Kalenderjahr
+  const [currentFiscalYear, setCurrentFiscalYear] = useState<FiscalYear | null>(null);
+
+  useEffect(() => {
+    browserApiFetch<LedgerCategory[]>("/api/finance/categories")
+      .then((data) => setCategories(data ?? []))
+      .catch(() => setCategories([]));
+    browserApiFetch<FiscalYear[]>("/api/finance/fiscal-years")
+      .then((data) => setCurrentFiscalYear((data ?? []).find((year) => year.is_current) ?? null))
+      .catch(() => setCurrentFiscalYear(null));
+  }, []);
 
   // Nur die zuletzt gestartete Ladung darf die Liste setzen: beim schnellen Kontowechsel kam die
   // (laengere, mehrseitige) Antwort des vorigen Kontos sonst nach der des neuen an und zeigte
@@ -104,8 +123,10 @@ export function MobileFinances({ initialAccounts, currency, canWrite, readOnly =
 
   const groups = useMemo(() => {
     const year = String(new Date().getFullYear());
+    const inYear = (date: string) =>
+      currentFiscalYear ? currentFiscalYear.start_date <= date && date <= currentFiscalYear.end_date : date.startsWith(year);
     const filtered = transactions.filter((tx) =>
-      filter === "income" ? Math.sign(tx.amount) === 1 : filter === "expense" ? Math.sign(tx.amount) === -1 : filter === "year" ? tx.transaction_date.startsWith(year) : true
+      filter === "income" ? Math.sign(tx.amount) === 1 : filter === "expense" ? Math.sign(tx.amount) === -1 : filter === "year" ? inYear(tx.transaction_date) : true
     );
     const result: { key: string; label: string; items: FinanceTransaction[] }[] = [];
     filtered.forEach((tx) => {
@@ -118,10 +139,32 @@ export function MobileFinances({ initialAccounts, currency, canWrite, readOnly =
       group.items.push(tx);
     });
     return result;
-  }, [transactions, filter, locale]);
+  }, [transactions, filter, locale, currentFiscalYear]);
 
   async function afterChange() {
     if (selectedId) await Promise.all([loadTransactions(selectedId), refreshAccounts()]);
+  }
+
+  /** Storno statt Löschen (abgeschlossenes Jahr/Protokoll): Gegenbuchung im offenen Jahr. */
+  function canReverse(tx: FinanceTransaction): boolean {
+    return canWrite && (tx.locked_reason === "fiscal_year_closed" || tx.locked_reason === "protocol_finalized") && !tx.reversal_of_id && !tx.reversed_by_id;
+  }
+
+  async function reverseTx(tx: FinanceTransaction) {
+    const reason = await requestReason({
+      title: t("reversal.title"),
+      description: t("reversal.description", { amount: money(tx.amount, selected?.currency_label, locale), description: tx.description }),
+      confirmLabel: t("reversal.confirm"),
+      help: t("reversal.help"),
+    });
+    if (!reason) return;
+    try {
+      await browserApiFetch<FinanceTransaction>(`/api/finance/transactions/${tx.id}/reverse`, { method: "POST", body: JSON.stringify({ reason }) });
+      await afterChange();
+      showToast(t("reversal.done"), "success");
+    } catch (error) {
+      showToast(financeErrorMessage(error, t, "reversal.failed"), "error");
+    }
   }
 
   async function deleteAccount(account: FinanceAccount) {
@@ -154,7 +197,7 @@ export function MobileFinances({ initialAccounts, currency, canWrite, readOnly =
       />
       {readOnly ? (
         <div className="mobile-section">
-          <StatusBanner tone="neutral" message={t("readOnlyBanner")} />
+          <StatusBanner tone="info" message={t("readOnlyBanner")} />
         </div>
       ) : null}
       {accounts.length === 0 ? (
@@ -197,17 +240,28 @@ export function MobileFinances({ initialAccounts, currency, canWrite, readOnly =
                 {group.items.map((tx) => {
                   // Gesperrte Buchung (Busse/abgeschlossenes Protokoll): Grund anzeigen statt Bearbeiten anbieten
                   const lockedText = lockedReasonText(tx, t);
+                  const category = tx.category_id ? categories.find((item) => item.id === tx.category_id) : undefined;
+                  const meta = [dateParts.dayMonth(tx.transaction_date, locale), category ? categoryLabel(category, t) : null, lockedText ? t("locked.label") : null]
+                    .filter(Boolean)
+                    .join(" · ");
                   return (
                   <MobileListRow
                     key={tx.id}
-                    onClick={lockedText ? () => showToast(lockedText, "info") : canWrite ? () => setTxSheet(tx) : undefined}
+                    onClick={
+                      canReverse(tx)
+                        ? () => void reverseTx(tx)
+                        : lockedText
+                          ? () => showToast(lockedText, "info")
+                          : canWrite
+                            ? () => setTxSheet(tx)
+                            : undefined
+                    }
                     chevron={false}
                     label={
                       <span className="mobile-row-stack">
                         <span className="mobile-row-title">{tx.description}</span>
-                        <span className="mobile-row-meta">
-                          {lockedText ? `${dateParts.dayMonth(tx.transaction_date, locale)} · ${t("locked.label")}` : dateParts.dayMonth(tx.transaction_date, locale)}
-                        </span>
+                        <span className="mobile-row-meta">{meta}</span>
+                        {canReverse(tx) ? <span className="mobile-row-meta">{t("reversal.action")}</span> : null}
                       </span>
                     }
                     trailing={
@@ -228,7 +282,7 @@ export function MobileFinances({ initialAccounts, currency, canWrite, readOnly =
                 // Konto hat Buchungen, nur der Filter trifft keine: nicht «Noch keine Buchungen» melden
                 transactions.length > 0
                   ? filter === "year"
-                    ? t("noTransactionsYear", { year: String(new Date().getFullYear()) })
+                    ? t("noTransactionsYear", { year: currentFiscalYear?.label ?? String(new Date().getFullYear()) })
                     : t("noTransactionsFilter")
                   : canWrite ? t("noTransactions") : t("noTransactionsReadOnly")
               }
@@ -242,6 +296,7 @@ export function MobileFinances({ initialAccounts, currency, canWrite, readOnly =
       {txSheet && selected ? (
         <TransactionSheet
           account={selected}
+          categories={categories}
           transaction={txSheet === "new" ? null : txSheet}
           onClose={() => setTxSheet(null)}
           onSaved={async () => {
@@ -263,17 +318,20 @@ export function MobileFinances({ initialAccounts, currency, canWrite, readOnly =
           }}
         />
       ) : null}
+      {reasonDialog}
     </div>
   );
 }
 
 function TransactionSheet({
   account,
+  categories,
   transaction,
   onClose,
   onSaved,
 }: {
   account: FinanceAccount;
+  categories: LedgerCategory[];
   transaction: FinanceTransaction | null;
   onClose: () => void;
   onSaved: () => Promise<void>;
@@ -286,14 +344,22 @@ function TransactionSheet({
   const [amount, setAmount] = useState(transaction ? String(Math.abs(transaction.amount)) : "");
   const [description, setDescription] = useState(transaction?.description ?? "");
   const [date, setDate] = useState(transaction?.transaction_date ?? todayIso());
+  const [categoryId, setCategoryId] = useState<string | null>(transaction?.category_id ?? null);
+  const categoryOptions = categoriesFor(categories, direction, categoryId);
   const [saving, setSaving] = useState(false);
-  const parsed = Number(amount.replace(",", "."));
-  const valid = description.trim().length > 0 && !!date && Number.isFinite(parsed) && parsed > 0;
+  const parsedAmount = parseAmountInput(amount);
+  const parsed = parsedAmount ?? 0;
+  const valid = description.trim().length > 0 && !!date && parsedAmount !== null;
 
   async function save() {
     if (!valid || saving) return;
     setSaving(true);
-    const body = JSON.stringify({ amount: direction === "expense" ? -parsed : parsed, description: description.trim(), transaction_date: date });
+    // Kategorie passt nicht mehr zur Richtung (Einnahme ↔ Ausgabe): ohne Kategorie speichern
+    const category = categoryId ? categories.find((item) => item.id === categoryId) : undefined;
+    const validCategory = category && (category.kind === direction || category.kind === "clearing") ? category.id : null;
+    const body = JSON.stringify({
+      amount: direction === "expense" ? -parsed : parsed, description: description.trim(), transaction_date: date, category_id: validCategory,
+    });
     try {
       if (transaction) await browserApiFetch(`/api/finance/transactions/${transaction.id}`, { method: "PATCH", body });
       else await browserApiFetch(`/api/finance/accounts/${account.id}/transactions`, { method: "POST", body });
@@ -364,6 +430,21 @@ function TransactionSheet({
           <span className="field-label">{t("dateLabel")}</span>
           <DateInput value={date} onChange={setDate} />
         </label>
+        {categories.length > 0 ? (
+          <div className="field-stack">
+            <span className="field-label" id="mobile-tx-category-label">{t("categories.fieldLabel")}</span>
+            <SearchableSelect
+              options={categoryOptions}
+              getId={(category) => category.id}
+              getLabel={(category) => categoryLabel(category, t)}
+              value={categoryOptions.some((category) => category.id === categoryId) ? categoryId : null}
+              onChange={(category) => setCategoryId(category?.id ?? null)}
+              nullLabel={direction === "income" ? t("categories.noneIncome") : t("categories.noneExpense")}
+              placeholder={direction === "income" ? t("categories.noneIncome") : t("categories.noneExpense")}
+              triggerProps={{ "aria-labelledby": "mobile-tx-category-label" }}
+            />
+          </div>
+        ) : null}
       </div>
     </Modal>
   );
@@ -439,7 +520,7 @@ function AccountSheet({
         </label>
         <div className="field-stack">
           <span className="field-label">{t("currencyLabel")}</span>
-          <span className="field-help">{t("currencyFromSettings", { currency })}</span>
+          <span className="field-help">{account && account.currency_label !== currency ? account.currency_label : t("currencyFromSettings", { currency })}</span>
         </div>
         <label className="field-stack">
           <span className="field-label">{t("descriptionLabel")}</span>
@@ -461,6 +542,7 @@ export function MobileFines({
   todoFinesWritable = true,
   accounts,
   canWrite,
+  canRefund = false,
   ownOnly,
 }: {
   initialFines: AttendanceFineListItem[];
@@ -469,6 +551,8 @@ export function MobileFines({
   todoFinesWritable?: boolean;
   accounts: FinanceAccount[];
   canWrite: boolean;
+  /** Zusätzlich finances.manage: einkassierte Busse zurückerstatten (1.13). */
+  canRefund?: boolean;
   ownOnly: boolean;
 }) {
   const t = useTranslations("finances");
@@ -478,6 +562,7 @@ export function MobileFines({
   const openMore = useOpenMore();
   const showToast = useToast();
   const { requestDelete, dialog: deleteDialog } = useFineDelete();
+  const { requestReason, dialog: refundDialog } = useReasonDialog();
   const [fines, setFines] = useAllPages<AttendanceFineListItem>("/api/fines", initialFines);
   const [filter, setFilter] = useState<FineFilter>("pending");
   const [search, setSearch] = useState("");
@@ -487,7 +572,9 @@ export function MobileFines({
   const [openTodoKey, setOpenTodoKey] = useState<string | null>(null);
   const accountName = (id: string) => accounts.find((account) => account.id === id)?.name ?? t("unknownAccount");
   // Laufende und strittige Pendenzen-Bussen zählen wie offene Bussen
-  const todoBucket = (fine: TodoFineListItem) => (fine.status === "collected" || fine.status === "deleted" ? fine.status : "pending");
+  // Zurückerstattet (1.13) zählt wie erlassen: erledigt ohne Geld
+  const todoBucket = (fine: TodoFineListItem) =>
+    fine.status === "collected" || fine.status === "deleted" ? fine.status : fine.status === "refunded" ? "deleted" : "pending";
   const todoKey = (fine: TodoFineListItem, index: number) => fine.id ?? `${fine.todo_id}-${fine.participant_id}-${index}`;
   const visibleTodo = useMemo(() => {
     const needle = search.trim().toLowerCase();
@@ -537,6 +624,30 @@ export function MobileFines({
       });
     } catch (error) {
       showToast(financeErrorMessage(error, t, "collectFailed"), "error");
+    }
+  }
+
+  /** Busse zurückerstatten (1.13): Begründung Pflicht, Gegenbuchung im offenen Jahr, endgültig. */
+  async function refund(kind: "attendance" | "todo", id: string, name: string, amount: number, currency: string | null) {
+    const reason = await requestReason({
+      title: t("kasse.refund.title", { name }),
+      description: t("kasse.refund.description", { amount: money(amount, currency, locale) }),
+      confirmLabel: t("kasse.action.refund"),
+      tone: "danger",
+    });
+    if (!reason) return;
+    try {
+      if (kind === "attendance") {
+        replace(await browserApiFetch<AttendanceFineListItem>(`/api/fines/${id}/refund`, { method: "POST", body: JSON.stringify({ reason }) }));
+        setOpenId(null);
+      } else {
+        const updated = await browserApiFetch<TodoFineListItem>(`/api/todo-fines/${id}/refund`, { method: "POST", body: JSON.stringify({ reason }) });
+        setTodoFines((list) => list.map((item) => (item.id === updated.id ? updated : item)));
+        setOpenTodoKey(null);
+      }
+      showToast(t("kasse.toast.refunded", { name }), "success");
+    } catch (error) {
+      showToast(financeErrorMessage(error, t, "kasse.refund.failed"), "error");
     }
   }
 
@@ -611,7 +722,7 @@ export function MobileFines({
                     {filter === "all" ? (
                       <span className="mobile-row-pills">
                         <span className={fine.status === "pending" ? "mobile-overdue-pill" : "mobile-cycle-pill"}>
-                          {fine.status === "collected" ? t("statusCollected") : fine.status === "deleted" ? t("statusDeleted") : t("statusPending")}
+                          {fine.status === "collected" ? t("statusCollected") : fine.status === "deleted" ? t("statusDeleted") : fine.status === "refunded" ? t("statusRefunded") : t("statusPending")}
                         </span>
                       </span>
                     ) : null}
@@ -677,6 +788,15 @@ export function MobileFines({
                     {t("reopen")}
                   </button>
                 ) : null}
+                {canRefund && openFine.status === "collected" && openFine.can_refund ? (
+                  <button
+                    type="button"
+                    className="button-danger"
+                    onClick={() => void refund("attendance", openFine.id, openFine.participant_name_snapshot, openFine.amount, openFine.currency_label)}
+                  >
+                    {t("kasse.action.refund")}
+                  </button>
+                ) : null}
               </div>
             ) : undefined
           }
@@ -693,7 +813,9 @@ export function MobileFines({
                   ? `${t("statusCollected")}${openFine.collected_at ? ` · ${dateParts.dayMonth(appCalendarDate(openFine.collected_at), locale)}` : ""}`
                   : openFine.status === "deleted"
                     ? `${t("statusDeleted")}${openFine.deleted_at ? ` · ${dateParts.dayMonth(appCalendarDate(openFine.deleted_at), locale)}` : ""}`
-                    : t("statusPending")
+                    : openFine.status === "refunded"
+                      ? `${t("statusRefunded")}${openFine.refund_reason ? ` · ${openFine.refund_reason}` : ""}`
+                      : t("statusPending")
               }
             />
             {openFine.status === "deleted" && openFine.delete_comment ? (
@@ -711,13 +833,22 @@ export function MobileFines({
           onClose={() => setOpenTodoKey(null)}
           className="mobile-sheet"
           footer={
-            canWrite && todoFinesWritable && (openTodo.status === "pending" || (openTodo.status === "collected" && openTodo.can_reopen)) ? (
+            canWrite && todoFinesWritable && (openTodo.status === "pending" || (openTodo.status === "collected" && (openTodo.can_reopen || (canRefund && openTodo.can_refund)))) ? (
               <div className="modal-actions mobile-sheet-footer">
                 {openTodo.status === "pending" ? (
                   <button type="button" className="button-primary" onClick={() => void actTodo(openTodo, "collect")}>{t("markCollected")}</button>
-                ) : (
+                ) : openTodo.can_reopen ? (
                   <button type="button" className="button-secondary" onClick={() => void actTodo(openTodo, "reopen")}>{t("reopen")}</button>
-                )}
+                ) : null}
+                {openTodo.status === "collected" && canRefund && openTodo.can_refund && openTodo.id ? (
+                  <button
+                    type="button"
+                    className="button-danger"
+                    onClick={() => void refund("todo", openTodo.id!, openTodo.participant_name ?? "—", openTodo.amount, openTodo.currency_label)}
+                  >
+                    {t("kasse.action.refund")}
+                  </button>
+                ) : null}
               </div>
             ) : undefined
           }
@@ -728,10 +859,12 @@ export function MobileFines({
             <MobileListRow label={t("amountLabel")} value={<strong>{openTodo.status === "conflict" ? "—" : money(openTodo.amount, openTodo.currency_label, locale)}</strong>} />
             <MobileListRow label={t("colStatus")} value={t(`todoFines.status.${openTodo.status}`)} />
             {openTodo.status === "deleted" && openTodo.delete_comment ? <MobileListRow label={t("deleteReasonLabel")} value={openTodo.delete_comment} /> : null}
+            {openTodo.status === "refunded" && openTodo.refund_reason ? <MobileListRow label={t("refundReasonLabel")} value={openTodo.refund_reason} /> : null}
           </div>
         </Modal>
       ) : null}
       {deleteDialog}
+      {refundDialog}
       <FineCreateModal open={creating} accounts={accounts} onClose={() => setCreating(false)} onCreated={() => void reload()} />
     </div>
   );

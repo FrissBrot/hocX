@@ -300,6 +300,8 @@ def test_clean_file_on_an_extra_element_completes_only_its_todo_and_counts_once(
     assert summary == {
         "submitted": 1, "quarantine": 0, "infected": 0, "closed": 0, "total": 2,
         "box": {"open": 2, "upcoming": 0, "expired": 0, "closed": 0, "personal_only": 0, "next_opens_on": None, "last_window_end": None},
+        "outstanding": {"open": 1, "overdue": 0, "upcoming": 0, "next_opens_on": None, "next_closes_on": None},
+        "cannot_submit": 0, "cannot_submit_names": [],
     }
 
     # Schliessen/Öffnen je Element; abgeschlossen erst, wenn alle erledigt sind

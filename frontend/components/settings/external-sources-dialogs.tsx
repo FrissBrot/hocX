@@ -346,7 +346,7 @@ export function EditDialog({ connection, provider, errorText, onClose, onDone }:
         <div className="section-stack">
           {paused && connection.auth_mode === "stored" ? <StatusBanner tone="warning" message={t("form.pausedNotice")} /> : null}
           <h3 className="external-sources-sep">{t("edit.access")}</h3>
-          {isFile ? <StatusBanner tone="neutral" message={t("form.fileModeNotice")} />
+          {isFile ? <StatusBanner tone="info" message={t("form.fileModeNotice")} />
             : mode === "stored" ? (
               <fieldset className="external-sources-fieldset external-sources-login" disabled={busy}>
                 <legend className="visually-hidden">{t("form.loginLegend")}</legend>

@@ -56,7 +56,7 @@ def main(argv: list[str]) -> int:
     if check_junit:
         cases = 0
         for path in sorted(directory.rglob("*.xml")):
-            cases += sum(1 for _ in ET.parse(path).getroot().iter("testcase"))
+            cases += sum(1 for _ in ET.parse(path).getroot().iter("testcase"))  # nosemgrep: python.lang.security.use-defused-xml-parse.use-defused-xml-parse -- liest nur JUnit-Dateien aus dem eigenen Testlauf
         lines.append(f"\nJUnit-Ergebnisse: {cases}")
         if cases != total:
             errors.append(f"JUnit enthält {cases} Testergebnisse, erwartet {total}")

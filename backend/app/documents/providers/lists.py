@@ -271,7 +271,10 @@ def provide(ctx: BuildContext, spec: BlockSpec, params: ListTableParams):
     # meetings.edit. Der Katalog-Zugriff "writer" lässt auch participants.manage zu (Mitgliederdaten),
     # das die Listen sonst nirgends öffnet.
     if ctx.user is not None and not ctx.user.can(P.MEETINGS_EDIT):
-        raise DocumentPermissionError("writer")
+        ctx.note_missing("lists")
+        raise DocumentPermissionError("lists")
+    # Listen öffnet nur, wer Sitzungen bearbeitet: fertige PDFs ebenso (HIGH-1)
+    ctx.note_used("lists")
     definition = ctx.require_entity(ListDefinition, params.list_id) if params.list_id else None
     config = {
         "linked_list_group_by": params.group_by,

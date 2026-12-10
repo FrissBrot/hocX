@@ -33,7 +33,7 @@ from app.backup.restore_core import (
 )
 from app.backup.retention import RestorePoint, RetentionPolicy, is_protected, select_retained
 from app.backup.run_backup import RunEnv, preflight_repository
-from app.backup.status import settings_row, update_repository_status
+from app.backup.status import settings_row, target_retention, target_row, update_repository_status
 from app.models import BackupContent, BackupJob, BackupPoolArchive, BackupSet
 
 _logger = logging.getLogger("hocx.backup.maintenance")
@@ -48,26 +48,39 @@ RECREATE_MIN_BYTES = 1024 ** 3
 # --- Abgleich der Historie mit dem Repository ------------------------------------------------
 
 
-def sync_sets_from_repository(db: Session, view: RepositoryView, points: list[RestorePointInfo]) -> dict[str, int]:
+# Namensraum für die ID eines rekonstruierten Punkts, dessen Backup-ID schon an einem anderen Ziel
+# vergeben ist (Repository-Kopie beim Umzug, RUNBOOK «Backup-Ziele»): gleicher Name, eigene Zeile.
+_TARGET_SET_NAMESPACE = uuid.UUID("6f0b8f9e-5d1c-4c3e-9a51-1e2b3c4d5e6f")
+
+
+def _set_id(db: Session, target_id: int, backup_id: uuid.UUID) -> uuid.UUID:
+    existing = db.get(BackupSet, backup_id)
+    if existing is None or existing.target_id == target_id:
+        return backup_id
+    return uuid.uuid5(_TARGET_SET_NAMESPACE, f"{target_id}:{backup_id}")
+
+
+def sync_sets_from_repository(db: Session, view: RepositoryView, points: list[RestorePointInfo], *, target_id: int = 1) -> dict[str, int]:
     """Die Datenbank ist nicht die einzige Quelle der Backup-Historie: Wiederherstellungspunkte
     im Repository ohne Eintrag (z. B. nach einem Datenbank-Restore) werden aus ihren Metadaten
-    rekonstruiert; Einträge, deren Archiv fehlt, werden als entfernt markiert."""
-    known = {row.archive_name: row for row in db.scalars(select(BackupSet))}
+    rekonstruiert; Einträge, deren Archiv fehlt, werden als entfernt markiert. Nur für ein Ziel."""
+    known = {row.archive_name: row for row in db.scalars(select(BackupSet).where(BackupSet.target_id == target_id))}
     in_repo = {p.name for p in points}
     added = removed = 0
     for point in points:
         if point.invalid or point.name in known:
             continue
+        set_id = _set_id(db, target_id, point.backup_id)
         try:
             metadata = view.read_metadata(point.name)
         except Exception as exc:  # noqa: BLE001 - ein unlesbarer Punkt wird markiert, nicht übersprungen
-            db.add(BackupSet(id=point.backup_id, archive_name=point.name, archive_id=point.archive_id, state="invalid",
+            db.add(BackupSet(id=set_id, target_id=target_id, archive_name=point.name, archive_id=point.archive_id, state="invalid",
                              snapshot_at=point.snapshot_at, reconstructed=True, warnings=[{"code": "metadata_unreadable", "detail": str(exc)[:300]}]))
             added += 1
             continue
         storage = metadata.get("storage") or {}
         db.add(BackupSet(
-            id=point.backup_id, archive_name=point.name, archive_id=point.archive_id,
+            id=set_id, target_id=target_id, archive_name=point.name, archive_id=point.archive_id,
             state="partial" if metadata.get("missing_objects") else "completed", trigger=metadata.get("trigger") or "schedule",
             snapshot_at=point.snapshot_at, app_version=metadata.get("app_version"), alembic_revision=metadata.get("alembic_revision"),
             pg_server_version=metadata.get("pg_server_version"), profile_name=storage.get("profile_name"),
@@ -90,16 +103,31 @@ def sync_sets_from_repository(db: Session, view: RepositoryView, points: list[Re
 # --- Retention --------------------------------------------------------------------------------
 
 
+def retention_policy(db: Session, target_id: int) -> RetentionPolicy:
+    """Aufbewahrung eines Ziels: Abweichungen aus backup_target (.env), sonst backup_settings."""
+    values = target_retention(settings_row(db), target_row(db, target_id))
+    return RetentionPolicy(values["keep_within_days"], values["keep_daily"], values["keep_weekly"], values["keep_monthly"])
+
+
 def run_retention(env: RunEnv, db: Session, ctx: jobs.JobCtx) -> str:
     job = jobs.load(db, ctx)
+    target_id = env.config.target_id
     jobs.set_state(db, ctx, "running", message="Retention")
     preflight_repository(env, db)
     view = RepositoryView(env.borg)
     points = view.restore_points(include_invalid=True)
-    sync = sync_sets_from_repository(db, view, [p for p in points if not p.invalid])
-    rows = {row.archive_name: row for row in db.scalars(select(BackupSet))}
-    config = settings_row(db)
-    policy = RetentionPolicy(config.keep_within_days, config.keep_daily, config.keep_weekly, config.keep_monthly)
+    sync = sync_sets_from_repository(db, view, [p for p in points if not p.invalid], target_id=target_id)
+    if env.config.immutable:
+        # Unveränderliches Ziel (H-08): hocX löscht und verkleinert dort nie etwas - keine Retention,
+        # keine Checkpoint-Reste, keine Bereinigung. Die Historie wird nur abgeglichen.
+        result_immutable: dict[str, Any] = {"removed": 0, "kept": len([p for p in points if not p.invalid]), "immutable": True, **sync}
+        jobs.event(db, ctx, "retention_skipped", "Unveränderliches Ziel: hocX entfernt hier keine Sicherungspunkte", **sync)
+        jobs.guarded(db, ctx, result=result_immutable)
+        db.commit()
+        jobs.set_state(db, ctx, "completed", message="Retention übersprungen (unveränderliches Ziel)")
+        return "completed"
+    rows = {row.archive_name: row for row in db.scalars(select(BackupSet).where(BackupSet.target_id == target_id))}
+    policy = retention_policy(db, target_id)
     now = datetime.now(UTC)
     candidates = []
     for point in points:
@@ -147,13 +175,14 @@ def run_retention(env: RunEnv, db: Session, ctx: jobs.JobCtx) -> str:
     db.commit()
     result: dict[str, Any] = {"removed": len(expired), "kept": len(kept), "checkpoints_removed": len(checkpoints),
                               "protection_expired": len(protection_expired), **sync}
-    status = config.repository_status or {}
+    status = target_row(db, target_id).repository_status or {}
     last_gc = status.get("last_gc_at")
     gc_due = (job.options or {}).get("force_gc") or not last_gc or now - datetime.fromisoformat(last_gc) > GC_INTERVAL
-    open_backups = db.scalar(select(BackupJob.id).where(BackupJob.kind == "backup", BackupJob.state.in_(jobs.OPEN_JOB_STATES)).limit(1))
+    open_backups = db.scalar(select(BackupJob.id).where(BackupJob.target_id == target_id, BackupJob.kind == "backup",
+                                                        BackupJob.state.in_(jobs.OPEN_JOB_STATES)).limit(1))
     if gc_due and open_backups is None:
         result["gc"] = garbage_collect(env, db, ctx, view)
-        update_repository_status(db, last_gc_at=now.isoformat(), last_gc=result["gc"])
+        update_repository_status(db, target_id, last_gc_at=now.isoformat(), last_gc=result["gc"])
     jobs.guarded(db, ctx, result=result)
     db.commit()
     jobs.set_state(db, ctx, "completed", message="Retention abgeschlossen")
@@ -181,6 +210,8 @@ def garbage_collect(env: RunEnv, db: Session, ctx: jobs.JobCtx, view: Repository
     plan_delete: list[str] = []
     plan_shrink: dict[str, list[str]] = {}
     removed_shas: list[str] = []
+    if env.config.immutable:  # Schutz in der Tiefe: run_retention ruft das für solche Ziele nie auf
+        raise jobs.JobFailure("target_immutable", "Unveränderliches Ziel: keine Bereinigung durch hocX")
     for pool in sorted(pools):
         ctx.check()
         contents = view.pool_contents(pool)
@@ -195,9 +226,10 @@ def garbage_collect(env: RunEnv, db: Session, ctx: jobs.JobCtx, view: Repository
         if len(unreferenced) / len(contents) >= RECREATE_MIN_FRACTION or unreferenced_bytes >= RECREATE_MIN_BYTES:
             plan_shrink[pool] = unreferenced
             removed_shas += unreferenced
-    index = ContentIndex(db)
+    index = ContentIndex(db, env.config.target_id)
     index.mark_gc_pending(removed_shas)
-    db.execute(BackupPoolArchive.__table__.update().where(BackupPoolArchive.name.in_(plan_delete + list(plan_shrink))).values(state="gc_pending"))
+    db.execute(BackupPoolArchive.__table__.update().where(BackupPoolArchive.target_id == env.config.target_id,
+                                                          BackupPoolArchive.name.in_(plan_delete + list(plan_shrink))).values(state="gc_pending"))
     db.commit()
     jobs.progress(db, ctx, phase="gc_apply", delete_pools=len(plan_delete), shrink_pools=len(plan_shrink))
     if plan_delete:
@@ -219,10 +251,13 @@ def garbage_collect(env: RunEnv, db: Session, ctx: jobs.JobCtx, view: Repository
 # --- Integritätsprüfung -----------------------------------------------------------------------
 
 
-def _latest_set(db: Session, options: dict[str, Any]) -> BackupSet | None:
+def _latest_set(db: Session, options: dict[str, Any], target_id: int = 1) -> BackupSet | None:
     if options.get("backup_set_id"):
-        return db.get(BackupSet, uuid.UUID(str(options["backup_set_id"])))
-    return db.scalars(select(BackupSet).where(BackupSet.state.in_(("completed", "partial"))).order_by(BackupSet.snapshot_at.desc()).limit(1)).first()
+        backup_set = db.get(BackupSet, uuid.UUID(str(options["backup_set_id"])))
+        # Ein Punkt eines anderen Ziels liegt nicht in diesem Repository
+        return backup_set if backup_set is not None and backup_set.target_id == target_id else None
+    return db.scalars(select(BackupSet).where(BackupSet.target_id == target_id, BackupSet.state.in_(("completed", "partial")))
+                      .order_by(BackupSet.snapshot_at.desc()).limit(1)).first()
 
 
 def _sample_filter(object_count: int, sample: int):
@@ -238,6 +273,17 @@ def _sample_filter(object_count: int, sample: int):
     return keep
 
 
+def _compare_log_chain(db: Session, metadata: dict[str, Any], archive: str) -> dict[str, Any]:
+    from app.services import log_chain_service
+
+    snapshot = metadata.get("snapshot_at")
+    try:
+        snapshot_at = datetime.fromisoformat(snapshot) if isinstance(snapshot, str) else None
+    except ValueError:
+        snapshot_at = None
+    return log_chain_service.compare_anchor(db, metadata.get("log_chain"), snapshot_at=snapshot_at, source=f"backup:{archive}"[:120])
+
+
 def run_verify(env: RunEnv, db: Session, ctx: jobs.JobCtx) -> str:
     job = jobs.load(db, ctx)
     options = job.options or {}
@@ -251,7 +297,7 @@ def run_verify(env: RunEnv, db: Session, ctx: jobs.JobCtx) -> str:
     jobs.progress(db, ctx, phase="archive_check")
     env.borg.check(archives_only=True, glob="hocx-rp-*")
     details["archive_check"] = "ok"
-    backup_set = _latest_set(db, options)
+    backup_set = _latest_set(db, options, env.config.target_id)
     if backup_set is None:
         raise jobs.JobFailure("no_backup", "Kein Wiederherstellungspunkt zum Prüfen vorhanden")
     jobs.guarded(db, ctx, backup_set_id=backup_set.id)
@@ -275,6 +321,9 @@ def run_verify(env: RunEnv, db: Session, ctx: jobs.JobCtx) -> str:
         report = verify_stream(view, backup_set.archive_name, metadata, work, keep=keep, should_stop=ctx.check,
                                progress=lambda values: jobs.progress(db, ctx, phase="content_sample", **values))
         details["content_sample"] = report
+        # Anker der Hash-Kette aus dem Manifest mit der Datenbank abgleichen (1.14, TM-06). Eine
+        # Abweichung macht das Backup nicht ungültig, sie meldet eine veränderte Kette (Vorfall, Alarm).
+        details["log_chain"] = _compare_log_chain(db, metadata, backup_set.archive_name)
         if options.get("deep"):
             jobs.progress(db, ctx, phase="verify_data")
             env.borg.check(verify_data=True)
@@ -289,7 +338,7 @@ def run_verify(env: RunEnv, db: Session, ctx: jobs.JobCtx) -> str:
     backup_set.verify_details = details
     jobs.guarded(db, ctx, result=details)
     db.commit()
-    update_repository_status(db, last_verify_at=datetime.now(UTC).isoformat(), last_verify_ok=ok)
+    update_repository_status(db, env.config.target_id, last_verify_at=datetime.now(UTC).isoformat(), last_verify_ok=ok)
     if not ok:
         raise jobs.JobFailure("verification_failed", f"{report['missing_count']} fehlende und {report['corrupt_count']} beschädigte Inhalte in {backup_set.archive_name}")
     jobs.set_state(db, ctx, "completed", message=f"{backup_set.archive_name} geprüft")
@@ -328,7 +377,7 @@ def run_restore_test(env: RunEnv, db: Session, ctx: jobs.JobCtx) -> str:
     jobs.set_state(db, ctx, "running", message="Restore-Test in isolierter Umgebung")
     preflight_repository(env, db)
     view = RepositoryView(env.borg)
-    backup_set = _latest_set(db, options)
+    backup_set = _latest_set(db, options, env.config.target_id)
     if backup_set is None:
         raise jobs.JobFailure("no_backup", "Kein Wiederherstellungspunkt für den Restore-Test vorhanden")
     jobs.guarded(db, ctx, backup_set_id=backup_set.id)
@@ -385,7 +434,7 @@ def run_restore_test(env: RunEnv, db: Session, ctx: jobs.JobCtx) -> str:
     backup_set.restore_test_details = details
     jobs.guarded(db, ctx, result=details)
     db.commit()
-    update_repository_status(db, last_restore_test_at=datetime.now(UTC).isoformat(), last_restore_test_ok=ok)
+    update_repository_status(db, env.config.target_id, last_restore_test_at=datetime.now(UTC).isoformat(), last_restore_test_ok=ok)
     if not ok:
         raise jobs.JobFailure("restore_test_failed", f"Restore-Test von {backup_set.archive_name} fehlgeschlagen")
     jobs.set_state(db, ctx, "completed", message=f"Restore-Test von {backup_set.archive_name} erfolgreich")

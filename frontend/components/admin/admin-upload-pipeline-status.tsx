@@ -182,8 +182,8 @@ export function AdminUploadPipelineStatus({ initialOverview }: Props) {
         </div>
       </article>
 
-      <DataTable
-        columns={[t("columns.time"), t("columns.tenant"), t("columns.origin"), t("columns.file"), t("columns.size"), t("columns.status")]}
+      <DataTable density="compact"
+        columns={[{ key: "time", label: t("columns.time") }, t("columns.tenant"), t("columns.origin"), t("columns.file"), { key: "size", label: t("columns.size"), numeric: true }, t("columns.status")]}
         emptyMessage={loading ? t("loading") : t("emptyFiles")}
       >
         {overview.files.items.map((item) => (
@@ -201,13 +201,13 @@ export function AdminUploadPipelineStatus({ initialOverview }: Props) {
         {overview.abgabebox_quarantine.length === 0 ? (
           <p className="muted">{t("noQuarantineFiles")}</p>
         ) : (
-          <DataTable columns={[t("quarantineColumns.tenant"), t("quarantineColumns.submission"), t("quarantineColumns.file"), t("quarantineColumns.size"), t("quarantineColumns.age")]}>
+          <DataTable density="compact" columns={[t("quarantineColumns.tenant"), t("quarantineColumns.submission"), t("quarantineColumns.file"), { key: "size", label: t("quarantineColumns.size"), numeric: true }, t("quarantineColumns.age")]}>
             {overview.abgabebox_quarantine.map((entry, index) => (
               <tr key={`${entry.tenant_id ?? "?"}-${entry.assignment_id ?? "?"}-${entry.file_name}-${index}`}>
                 <td>{entry.tenant_name ?? <span className="muted">{t("unknown")}</span>}</td>
                 <td className="muted">{entry.assignment_id ?? "—"}</td>
                 <td>{entry.file_name}</td>
-                <td className="muted">{formatFileSize(entry.file_size_bytes)}</td>
+                <td className="muted num num-end">{formatFileSize(entry.file_size_bytes)}</td>
                 <td>
                   <Badge variant="warning">{formatAge(entry.age_seconds)}</Badge>
                 </td>
@@ -223,11 +223,11 @@ export function AdminUploadPipelineStatus({ initialOverview }: Props) {
 function FileRow({ item, scanStatusLabel }: { item: UploadPipelineFileEntry; scanStatusLabel: (status: string) => string }) {
   return (
     <tr>
-      <td className="muted">{formatDateTime(item.created_at)}</td>
+      <td className="muted num">{formatDateTime(item.created_at)}</td>
       <td>{item.tenant_name}</td>
       <td>{item.origin_tag}</td>
       <td>{item.original_name}</td>
-      <td className="muted">{formatFileSize(item.file_size_bytes)}</td>
+      <td className="muted num num-end">{formatFileSize(item.file_size_bytes)}</td>
       <td>
         <Badge variant={scanStatusVariant(item.scan_status)}>{scanStatusLabel(item.scan_status)}</Badge>
       </td>

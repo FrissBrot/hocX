@@ -102,6 +102,8 @@ secret export_encryption_key "$EXPORT_ENCRYPTION_KEY"; secret garage_rpc_secret 
 secret garage_admin_token "$GARAGE_ADMIN_TOKEN"; secret local_s3_secret_key "$LOCAL_S3_SECRET_KEY"
 secret local_s3_abgabebox_secret_key "$LOCAL_S3_ABGABEBOX_SECRET_KEY"; secret local_s3_photo_worker_secret_key "$LOCAL_S3_PHOTO_WORKER_SECRET_KEY"; secret redis_password "$REDIS_PASSWORD"
 secret backup_passphrase ""; secret backup_ssh_key ""; secret backup_known_hosts ""
+secret backup_target2_passphrase ""; secret backup_target2_ssh_key ""; secret backup_target2_known_hosts ""
+secret backup_target3_passphrase ""; secret backup_target3_ssh_key ""; secret backup_target3_known_hosts ""
 # Seit 1.4-1.7 im Release-Compose dazugekommen - sonst startet das Backend nicht. Admin-Gate verlangt
 # einen Wert (zufällig, der Lasttest spricht das Backend direkt an); die übrigen bleiben leer (kein
 # Cloud-Import, keine externen Quellen, keine Schlüsselrotation).
@@ -120,7 +122,7 @@ done
 
 # infra/ als Kopie (Backend schreibt Traefik-Konfiguration), Laufzeitverzeichnisse für uid 5000/gid 5001
 rm -rf infra && cp -r "$REPO_DIR/infra" infra
-mkdir -p storage/abgabebox-uploads storage-local/thumbnails storage-local/work backups/storage backups/borg-work results
+mkdir -p storage/abgabebox-uploads storage-local/thumbnails storage-local/work storage-local/parser backups/storage backups/borg-work results
 chgrp -R 5001 storage storage-local infra/traefik/dynamic backups
 chmod -R g+rwX,o-rwx storage storage-local infra/traefik/dynamic backups
 find storage storage-local infra/traefik/dynamic backups -type d -exec chmod g+s {} +

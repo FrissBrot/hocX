@@ -283,7 +283,7 @@
       "readme": "README",
       "workbook": "Data report"
     },
-    "personalReadme": "Data access report for {name} ({tenant}), created on {date}.\\n\\nData report.xlsx has one sheet per area: master data, attendance (own rows only), fines, tasks, responsibilities, events, lists, files you uploaded (list), sign-in factors and calendar feeds (without secrets), activity, versions of the data processing agreement you accepted and mentions in protocol texts.\\ndaten.json contains the same data in machine-readable form.\\n\\nMentions are found by searching for the name and may be incomplete. Protocols and treasury data are kept by the organisation; please direct questions to the organisation.",
+    "personalReadme": "Data access report for {name} ({tenant}), created on {date}.\\n\\nData report.xlsx has one sheet per area: master data, attendance (own rows only), fines, tasks, responsibilities, events, lists, files you uploaded (list), sign-in factors and calendar feeds (without secrets), activity, versions of the data processing agreement you accepted and mentions in protocol texts.\\ndaten.json contains the same data in machine-readable form.\\n\\nMentions are found by searching for the name and may be incomplete. Each finding shows only the sentence with the mention, names of other people are redacted; in a report you request yourself they come only from completed protocols you may read. Protocols and treasury data are kept by the organisation; please direct questions to the organisation.",
     "section": {
       "activity": "Activity",
       "agenda_items": "Topics",
@@ -459,6 +459,7 @@
         "admin_role_changed": "Role of a platform admin changed",
         "admin_sessions_ended": "Sessions of a platform admin ended",
         "admin_status_changed": "Platform admin activated or deactivated",
+        "backup_targets_changed": "Backup targets changed",
         "recovery_kit_script": "Recovery kit script retrieved",
         "restore_full": "Full restore started",
         "restore_tenant": "Restore of an organisation started",
@@ -485,11 +486,19 @@
         "ntfy": "Alert channel (ntfy)",
         "status_token": "Access key of the external monitoring"
       },
+      "backupTargetChange": {
+        "added": "added",
+        "changed": "changed (address, pinned identity or “immutable”)",
+        "removed": "removed"
+      },
+      "backupTargetDefault": "Target {id}",
+      "backupWorkerActor": "backup worker (server configuration)",
       "cliActor": "Server console (admin_cli)",
       "fact": {
         "active": "New status: {status}",
         "admin": "Admin account: {name}",
         "area": "Area: {area}",
+        "backupTarget": "Backup target {id} “{name}”: {change}",
         "credentials": "Contains the password hashes of all accounts of the organisation",
         "deletionDue": "Final deletion no earlier than: {at}",
         "newName": "New organisation: {name}",
@@ -688,6 +697,40 @@
       "submissionWithdrawn": "Submission withdrawn",
       "test": "Sending works",
       "todos": "To-dos"
+    },
+    "logChain": {
+      "action": "Open system status",
+      "anchor": {
+        "hint": "Keep this email. If a head hash later differs from the database, the logs were changed afterwards. Comparison: admin_cli log-chain (RUNBOOK «Hash-Kette»).",
+        "intro": "State of the hash chain of the security logs on {at}. This email is evidence kept outside the server.",
+        "subject": "Anchor of the security logs ({at})",
+        "title": "Anchor of the security logs"
+      },
+      "broken": {
+        "hint": "Audit log, sign-in events or incident timelines may have been changed or deleted directly in the database. Review the incident in the admin portal, check database access and follow RUNBOOK «Hash-Kette».",
+        "intro": "The check on {at} found a mismatch in the hash chain of the security logs.",
+        "subject": "Security alert: hash chain of the security logs broken ({at})",
+        "title": "Security logs changed"
+      },
+      "fact": {
+        "empty": "{table}: no seal yet",
+        "head": "{table}: seal {seq}, head hash {hash}",
+        "problem": "Mismatch in {table}, seal {seq}: {reason}"
+      },
+      "mandatory": "Hash chain notices go to all owners and cannot be switched off.",
+      "problem": {
+        "anchor_mismatch": "Head hash differs from the backup anchor",
+        "anchor_missing": "Seal from the backup anchor is missing",
+        "chain_link": "Link to the previous seal does not match",
+        "digest": "Content of an entry changed",
+        "missing_seal": "Seal missing",
+        "orphan_rows": "Entries with unknown seal",
+        "orphan_tombstones": "Tombstones with unknown seal",
+        "person_fields": "Personal fields changed",
+        "restore_rows": "Restore seal with entries",
+        "row_count": "Number of entries does not match (deleted or added)",
+        "seal_hash": "Seal changed"
+      }
     },
     "login": {
       "action": "Review security",
@@ -991,12 +1034,14 @@
     "tag": "Tag",
     "title": "Title"
   },
+  "fineRefundTransaction": "Refund: {text}",
   "fineStatus": {
     "collected": "Collected",
     "collectedHere": "Collected (from {origin})",
     "collectedLater": "Settled later",
     "earlierProtocol": "an earlier protocol",
-    "open": "Open"
+    "open": "Open",
+    "refunded": "Refunded"
   },
   "fineTransaction": "Fine {type}: {name}",
   "fineType": {
@@ -1071,6 +1116,29 @@
     "title": "Document details",
     "type": "Document type"
   },
+  "missingAccess": {
+    "draftFor": "draft of the minutes",
+    "draftHint": "Only people who may edit an open set of minutes can create its PDF. Once it is closed, the final PDF is available to all readers.",
+    "item": "{permission} ({for})",
+    "messageExportOne": "You are missing this permission for this export: {items}. Please ask someone with this permission to create the export.",
+    "messageExportOther": "You are missing these permissions for this export: {items}. Please ask someone with these permissions to create the export.",
+    "messagePdfOne": "You are missing this permission for this PDF: {items}. Please ask someone with this permission to create the PDF.",
+    "messagePdfOther": "You are missing these permissions for this PDF: {items}. Please ask someone with these permissions to create the PDF.",
+    "or": " or ",
+    "permission": {
+      "access_manage": "Manage users & roles",
+      "files_read": "View storage",
+      "finances_read": "View cash book",
+      "meetings_edit": "Edit meetings",
+      "meetings_read_drafts": "View drafts",
+      "participants_contacts": "View contact details",
+      "participants_manage": "Manage participants",
+      "photos_read": "View photos",
+      "reports_personal": "Personal data of everyone",
+      "todos_read_all": "See all tasks"
+    },
+    "unknownPermission": "another permission"
+  },
   "month": {
     "1": "January",
     "10": "October",
@@ -1119,19 +1187,15 @@
     "prepared": "Prepared"
   },
   "restricted": {
-    "banner": "Restricted version: this document is incomplete because you lack permission for part of the data. The affected places are marked. It is a draft, not an official document.",
     "contactsHidden": "Not included: members’ email addresses (missing permission).",
-    "fileSuffix": "restricted",
     "financeHidden": "Not included: account balance and transactions (missing permission).",
     "finesHidden": "Not included: fines of other people ({count}) (missing permission).",
     "otherFines": "Not included: fines of other people (missing permission). Amounts show only your own fines.",
     "peopleHidden": "Not included: details of further people ({count}) (missing permission). Only your own row is shown.",
     "rolesHidden": "Not included: members’ roles (missing permission).",
     "sessionsHidden": "Not included: meetings ({count}) you are not allowed to see (missing permission).",
-    "sheetTitle": "Notice",
     "statisticsFinal": "Incomplete: the figures only cover finalised minutes (missing permission for drafts).",
     "statisticsScope": "Incomplete: the figures only cover the templates you have access to (missing permission).",
-    "tableBanner": "Restricted version: this data is incomplete because you lack permission for part of it. Missing:",
     "todos": "Not included: to-dos from minutes you are not allowed to see (missing permission).",
     "todosHidden": "Not included: further to-dos ({count}) from minutes you are not allowed to see (missing permission)."
   },
@@ -1242,7 +1306,7 @@
     "status": "Status",
     "task": "Task"
   },
-  "todoFineTransaction": "Task fine: {name} - {task}",
+  "todoFineTransaction": "Task fine: {name}",
   "todoStatus": {
     "cancelled": "Cancelled",
     "done": "Done",

@@ -77,6 +77,11 @@ def _role_permissions(db: Session, role_ids: Iterable[int]) -> dict[int, frozens
     }
 
 
+def role_permissions(db: Session, role_ids: Iterable[int]) -> dict[int, frozenset[str]]:
+    """Wirksame Rechte je Rolle inkl. Implikationen (für «woher kommt ein Recht», Ansehen als)."""
+    return _role_permissions(db, role_ids)
+
+
 def _role_scopes(db: Session, role_ids: Iterable[int]) -> dict[int, dict[str, str]]:
     """Reichweite je Recht mit Reichweite und Rolle (admin: alles für alle). Gespeichert ist die
     aufgelöste Menge; NULL in tenant_role_permission.scope bedeutet «alle»."""
@@ -356,6 +361,8 @@ def assign_default_role(db: Session, user: AppUser) -> None:
 def set_user_roles(db: Session, actor: CurrentUser | None, user: AppUser, roles: list[TenantRole]) -> bool:
     """Setzt die Rollen eines Kontos vollständig. Prüft die Schutzregeln, committet nicht.
     Gibt zurück, ob sich etwas geändert hat."""
+    # Ausgangsstand erst unter der Mandantensperre lesen (konsistenter Vergleich).
+    lock_tenant(db, user.tenant_id)
     current = set(db.scalars(select(UserRole.role_id).where(UserRole.user_id == user.id)))
     wanted = {role.id for role in roles}
     if current == wanted:
@@ -500,6 +507,10 @@ def update_role(db: Session, actor: CurrentUser, role: TenantRole, payload: Role
     require_permission(actor, P.ACCESS_MANAGE)
     if role.system_key == ADMIN_ROLE_KEY:
         raise RoleConflict("Die Rolle Administrator ist fest und kann nicht geändert werden", "admin_role_fixed")
+    # Ausgangsstand erst unter der Mandantensperre lesen (konsistenter Vergleich).
+    lock_tenant(db, role.tenant_id)
+    if db.get(TenantRole, role.id, populate_existing=True) is None:  # gleichzeitig gelöscht
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Rolle nicht gefunden")
     before = _role_permissions(db, [role.id]).get(role.id, frozenset())
     before_scopes = role_scopes(db, role)
     _ensure_subset(actor, before, before_scopes)

@@ -1,10 +1,10 @@
 {
-  "_hinweis": "Erzeugt mit scripts/check-bundle-budget.py --update (Messwert + 10 % Reserve, KB; rohes CSS höchstens 400). Anheben nur begründet im Commit.",
+  "_hinweis": "Erzeugt mit scripts/check-bundle-budget.py --update (Messwert + 10 % Reserve, KB; rohes CSS höchstens 424). Anheben nur begründet im Commit.",
   "routes": {
     "/": {
       "js_gzip_kb": 311,
-      "css_gzip_kb": 50,
-      "css_raw_kb": 311
+      "css_gzip_kb": 52,
+      "css_raw_kb": 321
     },
     "/_global-error": {
       "js_gzip_kb": 188,
@@ -13,13 +13,13 @@
     },
     "/_not-found": {
       "js_gzip_kb": 211,
-      "css_gzip_kb": 44,
-      "css_raw_kb": 284
+      "css_gzip_kb": 46,
+      "css_raw_kb": 289
     },
     "/abgabe/verwalten": {
       "js_gzip_kb": 220,
-      "css_gzip_kb": 44,
-      "css_raw_kb": 284
+      "css_gzip_kb": 46,
+      "css_raw_kb": 289
     },
     "/admin/(console)": {
       "js_gzip_kb": 241,
@@ -124,37 +124,37 @@
     "/admin/(console)/security": {
       "js_gzip_kb": 262,
       "css_gzip_kb": 63,
-      "css_raw_kb": 396
+      "css_raw_kb": 398
     },
     "/admin/(console)/security/alerts": {
       "js_gzip_kb": 241,
       "css_gzip_kb": 63,
-      "css_raw_kb": 396
+      "css_raw_kb": 398
     },
     "/admin/(console)/security/audit": {
       "js_gzip_kb": 257,
       "css_gzip_kb": 63,
-      "css_raw_kb": 396
+      "css_raw_kb": 398
     },
     "/admin/(console)/security/blocks": {
       "js_gzip_kb": 244,
       "css_gzip_kb": 63,
-      "css_raw_kb": 396
+      "css_raw_kb": 398
     },
     "/admin/(console)/security/events": {
       "js_gzip_kb": 256,
       "css_gzip_kb": 63,
-      "css_raw_kb": 396
+      "css_raw_kb": 398
     },
     "/admin/(console)/security/incidents": {
       "js_gzip_kb": 260,
       "css_gzip_kb": 63,
-      "css_raw_kb": 396
+      "css_raw_kb": 398
     },
     "/admin/(console)/security/policy": {
       "js_gzip_kb": 235,
       "css_gzip_kb": 63,
-      "css_raw_kb": 396
+      "css_raw_kb": 398
     },
     "/admin/(console)/settings/integrations": {
       "js_gzip_kb": 237,
@@ -278,38 +278,38 @@
     },
     "/agenda": {
       "js_gzip_kb": 264,
-      "css_gzip_kb": 44,
-      "css_raw_kb": 284
+      "css_gzip_kb": 46,
+      "css_raw_kb": 289
     },
     "/auth/bridge": {
       "js_gzip_kb": 213,
-      "css_gzip_kb": 44,
-      "css_raw_kb": 284
+      "css_gzip_kb": 46,
+      "css_raw_kb": 289
     },
     "/auth/confirm-email": {
       "js_gzip_kb": 214,
       "css_gzip_kb": 49,
-      "css_raw_kb": 302
+      "css_raw_kb": 305
     },
     "/auth/email-change-veto": {
       "js_gzip_kb": 214,
       "css_gzip_kb": 49,
-      "css_raw_kb": 302
+      "css_raw_kb": 305
     },
     "/auth/factor-veto": {
       "js_gzip_kb": 214,
       "css_gzip_kb": 49,
-      "css_raw_kb": 302
+      "css_raw_kb": 305
     },
     "/auth/forgot-password": {
       "js_gzip_kb": 220,
       "css_gzip_kb": 47,
-      "css_raw_kb": 295
+      "css_raw_kb": 299
     },
     "/auth/set-password": {
       "js_gzip_kb": 239,
       "css_gzip_kb": 49,
-      "css_raw_kb": 302
+      "css_raw_kb": 305
     },
     "/claude-connect": {
       "js_gzip_kb": 230,
@@ -323,193 +323,198 @@
     },
     "/cycles": {
       "js_gzip_kb": 276,
-      "css_gzip_kb": 44,
-      "css_raw_kb": 284
+      "css_gzip_kb": 46,
+      "css_raw_kb": 289
     },
     "/documents": {
       "js_gzip_kb": 353,
       "css_gzip_kb": 68,
-      "css_raw_kb": 400
+      "css_raw_kb": 423
     },
     "/documents/assets": {
       "js_gzip_kb": 347,
       "css_gzip_kb": 68,
-      "css_raw_kb": 400
+      "css_raw_kb": 423
     },
     "/documents/brand": {
       "js_gzip_kb": 354,
       "css_gzip_kb": 68,
-      "css_raw_kb": 400
+      "css_raw_kb": 423
     },
     "/documents/components": {
       "js_gzip_kb": 211,
       "css_gzip_kb": 68,
-      "css_raw_kb": 400
+      "css_raw_kb": 423
     },
     "/documents/exports": {
       "js_gzip_kb": 346,
       "css_gzip_kb": 68,
-      "css_raw_kb": 400
+      "css_raw_kb": 423
     },
     "/documents/protocols": {
       "js_gzip_kb": 211,
       "css_gzip_kb": 68,
-      "css_raw_kb": 400
+      "css_raw_kb": 423
     },
     "/documents/templates/[id]": {
       "js_gzip_kb": 401,
       "css_gzip_kb": 68,
-      "css_raw_kb": 400
+      "css_raw_kb": 423
     },
     "/elements": {
       "js_gzip_kb": 575,
       "css_gzip_kb": 67,
-      "css_raw_kb": 400
+      "css_raw_kb": 423
     },
     "/events": {
       "js_gzip_kb": 304,
       "css_gzip_kb": 51,
-      "css_raw_kb": 315
+      "css_raw_kb": 319
     },
     "/events/activities": {
       "js_gzip_kb": 270,
       "css_gzip_kb": 70,
-      "css_raw_kb": 400
+      "css_raw_kb": 423
     },
     "/files": {
       "js_gzip_kb": 303,
       "css_gzip_kb": 61,
-      "css_raw_kb": 376
+      "css_raw_kb": 383
     },
     "/files/import": {
       "js_gzip_kb": 289,
       "css_gzip_kb": 66,
-      "css_raw_kb": 400
+      "css_raw_kb": 423
     },
     "/files/trash": {
       "js_gzip_kb": 347,
       "css_gzip_kb": 61,
-      "css_raw_kb": 376
+      "css_raw_kb": 383
     },
     "/files/uploads": {
       "js_gzip_kb": 347,
       "css_gzip_kb": 61,
-      "css_raw_kb": 376
+      "css_raw_kb": 383
     },
     "/files/uploads/[id]": {
       "js_gzip_kb": 347,
       "css_gzip_kb": 61,
-      "css_raw_kb": 376
+      "css_raw_kb": 383
     },
     "/finances": {
       "js_gzip_kb": 294,
       "css_gzip_kb": 48,
-      "css_raw_kb": 300
+      "css_raw_kb": 304
+    },
+    "/finances/years": {
+      "js_gzip_kb": 294,
+      "css_gzip_kb": 48,
+      "css_raw_kb": 304
     },
     "/fine-settings": {
       "js_gzip_kb": 277,
-      "css_gzip_kb": 44,
-      "css_raw_kb": 284
+      "css_gzip_kb": 46,
+      "css_raw_kb": 289
     },
     "/fines": {
       "js_gzip_kb": 286,
       "css_gzip_kb": 48,
-      "css_raw_kb": 300
+      "css_raw_kb": 304
     },
     "/google-picker": {
       "js_gzip_kb": 215,
       "css_gzip_kb": 49,
-      "css_raw_kb": 313
+      "css_raw_kb": 315
     },
     "/lists": {
       "js_gzip_kb": 300,
-      "css_gzip_kb": 48,
-      "css_raw_kb": 300
+      "css_gzip_kb": 50,
+      "css_raw_kb": 308
     },
     "/login": {
       "js_gzip_kb": 239,
       "css_gzip_kb": 47,
-      "css_raw_kb": 295
+      "css_raw_kb": 299
     },
     "/maintenance": {
       "js_gzip_kb": 216,
       "css_gzip_kb": 46,
-      "css_raw_kb": 289
+      "css_raw_kb": 293
     },
     "/my-tasks": {
       "js_gzip_kb": 310,
       "css_gzip_kb": 50,
-      "css_raw_kb": 311
+      "css_raw_kb": 314
     },
     "/notifications": {
       "js_gzip_kb": 262,
       "css_gzip_kb": 45,
-      "css_raw_kb": 286
+      "css_raw_kb": 291
     },
     "/overload": {
       "js_gzip_kb": 214,
-      "css_gzip_kb": 44,
-      "css_raw_kb": 284
+      "css_gzip_kb": 46,
+      "css_raw_kb": 289
     },
     "/participants": {
       "js_gzip_kb": 306,
       "css_gzip_kb": 50,
-      "css_raw_kb": 314
+      "css_raw_kb": 318
     },
     "/participants/[id]": {
-      "js_gzip_kb": 274,
+      "js_gzip_kb": 277,
       "css_gzip_kb": 50,
-      "css_raw_kb": 314
+      "css_raw_kb": 318
     },
     "/pdf-loading": {
       "js_gzip_kb": 211,
       "css_gzip_kb": 46,
-      "css_raw_kb": 291
+      "css_raw_kb": 295
     },
     "/photos": {
       "js_gzip_kb": 340,
       "css_gzip_kb": 60,
-      "css_raw_kb": 370
+      "css_raw_kb": 377
     },
     "/photos/activities": {
       "js_gzip_kb": 270,
       "css_gzip_kb": 60,
-      "css_raw_kb": 370
+      "css_raw_kb": 377
     },
     "/photos/activities/[id]": {
       "js_gzip_kb": 340,
       "css_gzip_kb": 60,
-      "css_raw_kb": 370
+      "css_raw_kb": 377
     },
     "/photos/submissions": {
       "js_gzip_kb": 262,
       "css_gzip_kb": 60,
-      "css_raw_kb": 370
+      "css_raw_kb": 377
     },
     "/photos/trash": {
       "js_gzip_kb": 347,
       "css_gzip_kb": 60,
-      "css_raw_kb": 370
+      "css_raw_kb": 377
     },
     "/photos/uploads": {
       "js_gzip_kb": 347,
       "css_gzip_kb": 60,
-      "css_raw_kb": 370
+      "css_raw_kb": 377
     },
     "/photos/uploads/[id]": {
       "js_gzip_kb": 347,
       "css_gzip_kb": 60,
-      "css_raw_kb": 370
+      "css_raw_kb": 377
     },
     "/profile": {
       "js_gzip_kb": 292,
       "css_gzip_kb": 48,
-      "css_raw_kb": 302
+      "css_raw_kb": 305
     },
     "/profile/account": {
       "js_gzip_kb": 292,
       "css_gzip_kb": 48,
-      "css_raw_kb": 302
+      "css_raw_kb": 305
     },
     "/profile/connections": {
       "js_gzip_kb": 315,
@@ -519,62 +524,62 @@
     "/profile/data": {
       "js_gzip_kb": 292,
       "css_gzip_kb": 48,
-      "css_raw_kb": 302
+      "css_raw_kb": 305
     },
     "/profile/notifications": {
       "js_gzip_kb": 292,
       "css_gzip_kb": 48,
-      "css_raw_kb": 302
+      "css_raw_kb": 305
     },
     "/profile/security": {
       "js_gzip_kb": 292,
       "css_gzip_kb": 48,
-      "css_raw_kb": 302
+      "css_raw_kb": 305
     },
     "/profile/setup": {
       "js_gzip_kb": 296,
       "css_gzip_kb": 49,
-      "css_raw_kb": 304
+      "css_raw_kb": 307
     },
     "/protocols": {
       "js_gzip_kb": 280,
       "css_gzip_kb": 54,
-      "css_raw_kb": 327
+      "css_raw_kb": 331
     },
     "/protocols/[id]": {
       "js_gzip_kb": 402,
       "css_gzip_kb": 68,
-      "css_raw_kb": 400
+      "css_raw_kb": 423
     },
     "/settings": {
       "js_gzip_kb": 263,
       "css_gzip_kb": 45,
-      "css_raw_kb": 287
+      "css_raw_kb": 291
     },
     "/settings/verification": {
       "js_gzip_kb": 211,
       "css_gzip_kb": 45,
-      "css_raw_kb": 287
+      "css_raw_kb": 291
     },
     "/setup": {
       "js_gzip_kb": 290,
-      "css_gzip_kb": 67,
-      "css_raw_kb": 400
+      "css_gzip_kb": 69,
+      "css_raw_kb": 423
     },
     "/share/[token]": {
       "js_gzip_kb": 223,
       "css_gzip_kb": 47,
-      "css_raw_kb": 298
+      "css_raw_kb": 301
     },
     "/shared-links": {
       "js_gzip_kb": 277,
-      "css_gzip_kb": 44,
-      "css_raw_kb": 284
+      "css_gzip_kb": 46,
+      "css_raw_kb": 289
     },
     "/statistics": {
       "js_gzip_kb": 291,
       "css_gzip_kb": 47,
-      "css_raw_kb": 297
+      "css_raw_kb": 300
     },
     "/submission-assignments": {
       "js_gzip_kb": 321,
@@ -584,25 +589,25 @@
     "/task-packages": {
       "js_gzip_kb": 282,
       "css_gzip_kb": 62,
-      "css_raw_kb": 380
+      "css_raw_kb": 386
     },
     "/templates": {
       "js_gzip_kb": 572,
       "css_gzip_kb": 60,
-      "css_raw_kb": 371
+      "css_raw_kb": 373
     },
     "/templates/[id]": {
       "js_gzip_kb": 571,
       "css_gzip_kb": 60,
-      "css_raw_kb": 371
+      "css_raw_kb": 373
     },
     "/tenant-settings": {
-      "js_gzip_kb": 302,
+      "js_gzip_kb": 306,
       "css_gzip_kb": 62,
       "css_raw_kb": 386
     },
     "/tenant-settings/abo": {
-      "js_gzip_kb": 299,
+      "js_gzip_kb": 306,
       "css_gzip_kb": 62,
       "css_raw_kb": 386
     },
@@ -614,10 +619,10 @@
     "/tenant-settings/claude": {
       "js_gzip_kb": 286,
       "css_gzip_kb": 68,
-      "css_raw_kb": 400
+      "css_raw_kb": 423
     },
     "/tenant-settings/domains": {
-      "js_gzip_kb": 301,
+      "js_gzip_kb": 307,
       "css_gzip_kb": 62,
       "css_raw_kb": 386
     },
@@ -628,8 +633,8 @@
     },
     "/tenant-settings/external-sources": {
       "js_gzip_kb": 304,
-      "css_gzip_kb": 62,
-      "css_raw_kb": 386
+      "css_gzip_kb": 64,
+      "css_raw_kb": 397
     },
     "/tenant-settings/finance": {
       "js_gzip_kb": 302,
@@ -673,58 +678,58 @@
     },
     "/todo-fines": {
       "js_gzip_kb": 211,
-      "css_gzip_kb": 44,
-      "css_raw_kb": 284
+      "css_gzip_kb": 46,
+      "css_raw_kb": 289
     },
     "/todos": {
       "js_gzip_kb": 310,
       "css_gzip_kb": 50,
-      "css_raw_kb": 311
+      "css_raw_kb": 314
     },
     "/tools": {
       "js_gzip_kb": 211,
       "css_gzip_kb": 62,
-      "css_raw_kb": 379
+      "css_raw_kb": 386
     },
     "/tools/import": {
       "js_gzip_kb": 344,
       "css_gzip_kb": 62,
-      "css_raw_kb": 379
+      "css_raw_kb": 386
     },
     "/tools/import/[id]": {
       "js_gzip_kb": 366,
       "css_gzip_kb": 62,
-      "css_raw_kb": 379
+      "css_raw_kb": 386
     },
     "/tools/word-import": {
       "js_gzip_kb": 366,
       "css_gzip_kb": 62,
-      "css_raw_kb": 379
+      "css_raw_kb": 386
     },
     "/users": {
       "js_gzip_kb": 278,
       "css_gzip_kb": 50,
-      "css_raw_kb": 314
+      "css_raw_kb": 318
     },
     "/users/roles": {
       "js_gzip_kb": 268,
       "css_gzip_kb": 50,
-      "css_raw_kb": 314
+      "css_raw_kb": 318
     },
     "/users/security": {
       "js_gzip_kb": 263,
       "css_gzip_kb": 50,
-      "css_raw_kb": 314
+      "css_raw_kb": 318
     },
     "/website": {
       "js_gzip_kb": 221,
       "css_gzip_kb": 54,
-      "css_raw_kb": 335
+      "css_raw_kb": 340
     },
     "/website/changes": {
       "js_gzip_kb": 215,
       "css_gzip_kb": 54,
-      "css_raw_kb": 335
+      "css_raw_kb": 340
     },
     "/website/nonprofit": {
       "js_gzip_kb": 235,
@@ -734,7 +739,12 @@
     "/website/privacy": {
       "js_gzip_kb": 215,
       "css_gzip_kb": 54,
-      "css_raw_kb": 335
+      "css_raw_kb": 340
+    },
+    "/website/roadmap": {
+      "js_gzip_kb": 235,
+      "css_gzip_kb": 58,
+      "css_raw_kb": 355
     },
     "/website/security": {
       "js_gzip_kb": 218,
@@ -744,12 +754,12 @@
     "/website/subprocessors": {
       "js_gzip_kb": 215,
       "css_gzip_kb": 54,
-      "css_raw_kb": 335
+      "css_raw_kb": 340
     },
     "/website/terms": {
       "js_gzip_kb": 215,
       "css_gzip_kb": 54,
-      "css_raw_kb": 335
+      "css_raw_kb": 340
     }
   }
 }

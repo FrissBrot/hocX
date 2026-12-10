@@ -75,7 +75,10 @@ _CHECK_TITLES_DE = {
     "password_leak": "Leak-Prüfung neuer Passwörter",
     "geoip": "Länder-Geolocation",
     "rls_unscoped": "Abfragen ohne Mandantenkontext (Messung)",
+    "session_binding": "Gerätegebundene Sitzungen (DBSC)",
+    "log_chain": "Hash-Kette der Sicherheitsprotokolle",
     "parser_network": "Netz der Parser-Worker",
+    "parser_service": "Parser-Dienst (Bilder und Dokumente)",
     "traefik_files": "Traefik-Konfigurationsdateien",
     "traefik_routing": "Routing-Datei der Mandanten-Domains",
     "photo_queue": "Bildanalyse-Warteschlange",
@@ -96,8 +99,10 @@ _CHECK_TITLES_DE = {
     "backup": "Backup",
     "backup_repository": "Backup-Repository (Storage Box)",
     "backup_verification": "Backup-Prüfungen",
+    "backup_targets": "Weitere Backup-Ziele",
     "email": "E-Mail-Versand",
     "alert_channel": "Alarmkanal (ntfy, Überwachung von aussen)",
+    "container_oom": "Container wegen Speichermangel beendet",
     "domain_certs": "Zertifikate eigener Domains",
 }
 # Titel, wenn die Prüfung lief, aber einen Schwellwert reisst (sonst "<Name> nicht erreichbar").
@@ -108,6 +113,7 @@ _CHECK_PROBLEM_TITLES_DE = {
     "storage": "Speicherplatz knapp",
     "error_rate": "Viele Einträge im Fehlerprotokoll",
     "domain_certs": "Zertifikat einer eigenen Domain läuft ab",
+    "container_oom": "Container wurde wegen Speichermangel beendet (OOM)",
     "scan_backlog": "Virenprüfung im Rückstand",
     "orphaned_files": "Verwaiste Dateien im Speicher",
     "tenant_offboarding": "Mandanten nach Vertragsende noch nicht gelöscht",
@@ -120,8 +126,11 @@ _CHECK_PROBLEM_TITLES_DE = {
     "auth_protection": "Anmeldeschutz gestört oder Redis fast voll",
     "password_leak": "Neue Passwörter ohne Leak-Prüfung angenommen",
     "geoip": "Länder-Geolocation gestört",
-    "rls_unscoped": "Messung der Abfragen ohne Mandantenkontext gestört",
+    "rls_unscoped": "Mandantentrennung: Rückfall «open» aktiv bzw. Messung gestört",
+    "session_binding": "Gerätebindung der Sitzungen ausgeschaltet bzw. Messung gestört",
+    "log_chain": "Sicherheitsprotokolle: Hash-Kette gebrochen bzw. Versiegelung im Rückstand",
     "parser_network": "Parser-Worker erreichen das externe S3 nicht",
+    "parser_service": "Parser-Dienst ohne volle Sandbox oder im Inline-Modus",
     "traefik_files": "Unbekannte Datei im Traefik-Dateiprovider",
     "traefik_routing": "Routing-Datei veraltet",
     "photo_queue": "Bildanalyse-Warteschlange staut sich",
@@ -142,6 +151,7 @@ _CHECK_PROBLEM_TITLES_DE = {
     "backup": "Backup überfällig oder nicht eingerichtet",
     "backup_repository": "Backup-Repository gestört oder voll",
     "backup_verification": "Backup-Prüfung oder Restore-Test überfällig",
+    "backup_targets": "Ein weiteres Backup-Ziel ist gestört oder überfällig",
     "email": "E-Mail-Versand gestört",
     "alert_channel": "Alarme kommen nicht an",
 }
@@ -239,11 +249,40 @@ def _check_message(check) -> str:
         case "geoip":
             return "GeoIP-Datenbank nicht lesbar - Job geoip_update prüfen."
         case "rls_unscoped":
-            return "Zähler der Messphase M15 nicht lesbar - Tabelle rls_unscoped_query prüfen (RUNBOOK «Abfragen ohne Mandantenkontext»)."
+            if params.get("mode") == "open":
+                return (
+                    "RLS-Schalter steht auf «open» (Notfall-Rückfall): Sessions ohne Kontext sehen alle Organisationen. "
+                    "Ursache beheben und mit admin_cli rls-mode --set enforce zurückstellen (RUNBOOK «RLS fail-closed»)."
+                )
+            return "Zähler der Messung ohne Mandantenkontext nicht lesbar - Tabelle rls_unscoped_query prüfen (RUNBOOK «RLS fail-closed»)."
+        case "session_binding":
+            if params.get("mode") == "off":
+                return (
+                    "AUTH_DBSC=off: Sitzungen werden nicht an Geräte gebunden, ein gestohlenes Cookie genügt wieder. "
+                    "Auf monitor bzw. enforce zurückstellen und deploy.sh ausführen (RUNBOOK «Gerätegebundene Sitzungen»)."
+                )
+            return "Messung der Gerätebindung nicht lesbar - Redis prüfen (RUNBOOK «Gerätegebundene Sitzungen»)."
+        case "log_chain":
+            if params.get("state") == "broken":
+                return (
+                    "Abweichung in der Hash-Kette von Audit-Log, Anmeldeereignissen oder Vorfall-Zeitleisten - Einträge wurden "
+                    "möglicherweise direkt in der Datenbank geändert oder gelöscht. Vorfall prüfen (RUNBOOK «Hash-Kette»)."
+                )
+            return (
+                f"Unversiegelte Einträge seit {params.get('unsealedMinutes')} Minuten - Job log_chain_seal prüfen "
+                "(RUNBOOK «Hash-Kette»)."
+            )
         case "parser_network":
             return (
                 "Ein externes S3-Speicherprofil ist aktiv, aber Dokument-, Foto- und Video-Worker haben kein Internet - "
                 "PARSER_NETWORK_INTERNAL=false in .env setzen und deploy.sh ausführen (RUNBOOK «Netze»)."
+            )
+        case "parser_service":
+            if params.get("state") == "inline":
+                return "Das Backend dekodiert Uploads im eigenen Prozess (PARSER_MODE=inline) - nur für Test-Suiten; Konfiguration prüfen und deploy.sh ausführen."
+            return (
+                f"Parser-Dienst läuft ohne volle Sandbox (Landlock {params.get('landlock')}, seccomp {params.get('seccomp')}) - "
+                "Kernel/Docker-Profil des Hosts prüfen (RUNBOOK «Parser-Dienst»)."
             )
         case "traefik_files":
             return (
@@ -371,8 +410,20 @@ def _check_message(check) -> str:
             return f"Das Borg-Repository ist nicht erreichbar oder abgewiesen ({params.get('code')}) - Backups laufen nicht."
         case "backup_verification":
             return "Integritätsprüfung oder Restore-Test des Backups sind überfällig - siehe Adminportal, Backups."
+        case "backup_targets":
+            label = f"Ziel {params.get('target')}" + (f" ({params.get('name')})" if params.get("name") else "")
+            if params.get("code") == "overdue":
+                return f"{label}: letzte erfolgreiche Sicherung vor {params.get('hours')} Stunden - siehe Adminportal, Backups."
+            return (f"{label}: {params.get('code')} - {params.get('failing')} von {params.get('count')} weiteren Zielen betroffen, "
+                    "siehe Adminportal, Backups.")
         case "storage_migration":
             return f"{params.get('verified')} von {params.get('total')} Objekten geprüft, {params.get('dead')} dauerhaft fehlgeschlagen - siehe Adminportal, Storage."
+        case "container_oom":
+            return (
+                f"{params.get('services')} hat in den letzten 24 Stunden wegen Speichermangel einen Prozess oder sich selbst verloren (Kernel-OOM bzw. Neustart) "
+                f"({params.get('count')} Mal, zuletzt {params.get('lastAt')}). Speicher-Limit des Containers prüfen (docker-compose, mem_limit) "
+                "und Auslastung im Adminportal › System ansehen."
+            )
         case "deploy_maintenance":
             return (
                 f"Das Wartungsfenster des Updates ist seit {params.get('minutes')} Minuten aktiv - hocX ist für alle Nutzer gesperrt. "
@@ -501,6 +552,12 @@ def derive_problems(
                 continue
             if check.status not in ("warning", "critical"):
                 continue
+            if check.key == "container_oom":
+                # Steht der Container gerade selbst als «wegen Speichermangel beendet» da, meldet das
+                # schon sein Container-Problem - nicht doppelt.
+                flagged = {container.service for container in snapshot.containers if "oom_killed" in container.reasons}
+                if {service.strip() for service in str(check.params.get("services") or "").split(",")} <= flagged:
+                    continue
             problems.append(_problem(
                 f"check:{check.key}", "check", check.key, "unreachable" if check.error else check.status, check.status,
                 f"{_CHECK_TITLES_DE.get(check.key, check.key)} nicht erreichbar" if check.error
@@ -540,7 +597,8 @@ def derive_problems(
 def recent_restart_counts(db: Session, now: datetime) -> dict[str, int]:
     rows = db.execute(
         select(SystemHealthEvent.subject, func.count())
-        .where(SystemHealthEvent.kind == "container_restart", SystemHealthEvent.created_at >= now - RESTART_LOOP_WINDOW)
+        .where(SystemHealthEvent.kind == "container_restart", SystemHealthEvent.reason != system_health_service.OOM_PROCESS_EVENT_REASON,
+               SystemHealthEvent.created_at >= now - RESTART_LOOP_WINDOW)
         .group_by(SystemHealthEvent.subject)
     ).all()
     return {subject.removeprefix("container:"): count for subject, count in rows}

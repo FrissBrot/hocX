@@ -267,7 +267,7 @@ def build_overview(db: Session, *, owner: bool, now: datetime | None = None) -> 
         feed = _feed(db)
         jobs = AdminJobStatusService().get_overview(db, now=now)
         jobs_problem = sum(1 for job in jobs.items if job.state in ("failing", "overdue"))
-        backup_overall, _ = backup_admin_service.evaluate(db, now)
+        backup_overall = backup_admin_service.evaluate_all(db, now)
     mrr = _mrr(db, today)
     return {
         "generated_at": now,
@@ -341,7 +341,7 @@ def _backup_status(db: Session) -> str | None:
 
     if not backup_admin_service.backup_enabled():
         return None
-    overall, _ = backup_admin_service.evaluate(db)
+    overall = backup_admin_service.evaluate_all(db)
     if overall in ("critical", "warning"):
         return overall
     running = db.scalar(select(BackupJob.id).where(BackupJob.state.in_(backup_admin_service.OPEN_JOB_STATES)).limit(1)) or \

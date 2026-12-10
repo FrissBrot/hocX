@@ -28,10 +28,10 @@ const STATUS_ORDER: Record<HealthStatus, number> = { critical: 0, warning: 1, un
 // Fachliche Gruppen der Dienstprüfungen (Schlüssel aus system_health_service.collect_checks).
 // Unbekannte Schlüssel landen in "other", damit eine neue Prüfung nie verschwindet.
 const CHECK_GROUPS: { key: string; checks: string[] }[] = [
-  { key: "infrastructure", checks: ["postgres", "redis", "email", "alert_channel", "storage", "object_storage", "storage_migration", "deploy_maintenance", "local_s3", "orphaned_files", "photo_display_cache"] },
-  { key: "security", checks: ["clamav", "clamav_signatures", "scan_backlog", "document_verification", "security", "password_leak", "geoip", "rls_unscoped", "parser_network", "traefik_files", "traefik_routing"] },
+  { key: "infrastructure", checks: ["postgres", "redis", "email", "alert_channel", "storage", "object_storage", "storage_migration", "deploy_maintenance", "container_oom", "local_s3", "orphaned_files", "photo_display_cache"] },
+  { key: "security", checks: ["clamav", "clamav_signatures", "scan_backlog", "document_verification", "security", "password_leak", "geoip", "rls_unscoped", "session_binding", "log_chain", "parser_network", "traefik_files", "traefik_routing"] },
   { key: "processing", checks: ["runtime", "collaboration", "overload", "photo_queue", "document_queue", "render_queue", "cloud_import", "error_rate"] },
-  { key: "backup", checks: ["backup", "backup_repository", "backup_verification"] },
+  { key: "backup", checks: ["backup", "backup_repository", "backup_verification", "backup_targets"] },
 ];
 
 // Wohin ein Problem führt (Link rechts in der Problemliste).
@@ -41,7 +41,7 @@ function problemLink(problem: SystemProblem): { href: Route | "#containers"; lab
     return { href: "/admin/storage", label: "storage" };
   }
   if (problem.source === "check" && problem.subject.startsWith("backup")) return { href: "/admin/backups", label: "backups" };
-  if (problem.source === "container") return { href: "#containers", label: "containers" };
+  if (problem.source === "container" || (problem.source === "check" && problem.subject === "container_oom")) return { href: "#containers", label: "containers" };
   if (problem.source === "email" || (problem.source === "check" && problem.subject === "email")) {
     return { href: "/admin/settings/notifications", label: "notifications" };
   }
@@ -278,14 +278,14 @@ export function AdminSystemStatus({ initialStatus }: Props) {
             </span>
           )}
         </div>
-        {snapshot && !snapshot.docker_configured && <StatusBanner tone="neutral" message={t("dockerNotConfigured")} />}
+        {snapshot && !snapshot.docker_configured && <StatusBanner tone="warning" message={t("dockerNotConfigured")} />}
         {snapshot && snapshot.docker_configured && !snapshot.docker_available && (
           <StatusBanner tone="error" message={t("dockerUnavailable", { error: snapshot.docker_error ?? "" })} />
         )}
         {containers.length > 0 && (
-          <DataTable
+          <DataTable density="compact"
             className="admin-status-containers"
-            columns={[t("containerColumns.service"), t("containerColumns.status"), t("containerColumns.uptime"), t("containerColumns.cpu"), t("containerColumns.memory"), t("containerColumns.version")]}
+            columns={[t("containerColumns.service"), t("containerColumns.status"), t("containerColumns.uptime"), { key: "cpu", label: t("containerColumns.cpu"), numeric: true }, t("containerColumns.memory"), t("containerColumns.version")]}
           >
             {containers.map((container) => (
               <ContainerRow key={container.container_id} container={container} now={now} />
@@ -301,8 +301,8 @@ export function AdminSystemStatus({ initialStatus }: Props) {
             <p className="muted admin-status-card-meta">{t("overload.description")}</p>
           </div>
         </div>
-        <DataTable
-          columns={[t("overload.columns.tenant"), t("overload.columns.plan"), t("overload.columns.rejected"), t("overload.columns.users"), t("overload.columns.last")]}
+        <DataTable density="compact"
+          columns={[t("overload.columns.tenant"), t("overload.columns.plan"), { key: "rejected", label: t("overload.columns.rejected"), numeric: true }, { key: "users", label: t("overload.columns.users"), numeric: true }, { key: "last", label: t("overload.columns.last") }]}
           emptyMessage={t("overload.empty")}
         >
           {(status.overload ?? []).map((entry) => (
@@ -312,9 +312,9 @@ export function AdminSystemStatus({ initialStatus }: Props) {
                 {entry.plan_name ?? t("overload.noPlan")}
                 <span className="muted"> · {t(`overload.priority.${entry.load_priority}`)}</span>
               </td>
-              <td>{entry.rejected}</td>
-              <td>{entry.users}</td>
-              <td>
+              <td className="num num-end">{entry.rejected}</td>
+              <td className="num num-end">{entry.users}</td>
+              <td className="num">
                 <time dateTime={entry.last_at}>{formatDateTime(entry.last_at, locale)}</time>
               </td>
             </tr>
@@ -451,11 +451,11 @@ function ContainerRow({ container, now }: { container: ContainerStatusEntry; now
         {container.status !== "ok" && container.health_output && <pre className="admin-job-error">{container.health_output}</pre>}
       </td>
       <td className="muted">{container.state === "running" ? formatUptime(container.started_at, now, t) : "—"}</td>
-      <td className="muted admin-status-numeric">{container.cpu_percent !== null ? `${container.cpu_percent.toLocaleString()} %` : "—"}</td>
+      <td className="muted num num-end">{container.cpu_percent !== null ? `${container.cpu_percent.toLocaleString()} %` : "—"}</td>
       <td>
         {container.memory_bytes !== null ? (
           <div className="admin-status-memory">
-            <span className="admin-status-numeric">
+            <span className="num">
               {container.memory_limit_bytes
                 ? t("memoryOfLimit", { used: formatFileSize(container.memory_bytes), limit: formatFileSize(container.memory_limit_bytes) })
                 : formatFileSize(container.memory_bytes)}

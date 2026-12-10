@@ -29,13 +29,18 @@ class Sheet:
     rows: list[Sequence[object]] = field(default_factory=list)
 
 
-def _sheet_title(value: str, used: set[str]) -> str:
-    title = "".join(ch for ch in excel_text(value) if ch not in "[]:*?/\\\n")[:31] or "Tabelle"
+def sheet_title(value: str, used: set[str]) -> str:
+    """Blattname, den Excel ohne Reparaturmeldung öffnet: höchstens 31 Zeichen, keine
+    ``[]:*?/\\``, kein Apostroph am Anfang/Ende, nicht «History» (reserviert), eindeutig ohne
+    Beachtung der Gross-/Kleinschreibung."""
+    title = "".join(ch for ch in excel_text(value) if ch not in "[]:*?/\\\n")[:31].strip("'").strip() or "Tabelle"
+    if title.lower() == "history":
+        title = "Verlauf"
     base, counter = title, 2
-    while title in used:
-        title = f"{base[:28]} {counter}"
+    while title.lower() in used:
+        title = f"{base[:28].rstrip().rstrip(chr(39))} {counter}"
         counter += 1
-    used.add(title)
+    used.add(title.lower())
     return title
 
 
@@ -44,7 +49,7 @@ def build(sheets: Iterable[Sheet]) -> bytes:
     workbook.remove(workbook.active)
     used: set[str] = set()
     for sheet in sheets:
-        ws = workbook.create_sheet(_sheet_title(sheet.title, used))
+        ws = workbook.create_sheet(sheet_title(sheet.title, used))
         ws.append([excel_text(header) for header in sheet.headers])
         for cell in ws[1]:
             cell.font = Font(bold=True)

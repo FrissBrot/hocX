@@ -400,13 +400,17 @@
     "showFewer": "Weniger anzeigen",
     "tagLowRisk": "risikoarm",
     "tagMaintenance": "Wartungsmodus",
-    "tenantMeta": "{users, plural, one {# Benutzer} other {# Benutzer}} · {size}"
+    "tenantMeta": "{users, plural, one {# Benutzer} other {# Benutzer}} · {size}",
+    "targetLabel": "Backup-Ziel",
+    "targetMeta": "{count, plural, =0 {Keine Sicherungspunkte} one {# Sicherungspunkt} other {# Sicherungspunkte}}",
+    "pointHintTargets": "Zuerst das Ziel wählen, aus dem wiederhergestellt wird, dann den Punkt. Ein Ziel, dem du nicht mehr vertraust, lässt du aus."
   },
   "preview": {
     "schema": "Datenbankschema",
     "target": "Ziel",
     "size": "Datenmenge",
-    "steps": "Ablauf"
+    "steps": "Ablauf",
+    "backupTarget": "Backup-Ziel"
   },
   "schema": {
     "same": "passt zu dieser hocX-Version",
@@ -598,7 +602,8 @@
     "borg_borg_error": "Borg meldet einen Fehler.",
     "borg_disabled": "Das Backup-System ist nicht eingerichtet.",
     "borg_configuration": "Die Backup-Konfiguration ist ungültig.",
-    "backup_pre_s3": "Das Backup stammt aus der Zeit vor der S3-Migration – mit hocX 1.2.2 wiederherstellen."
+    "backup_pre_s3": "Das Backup stammt aus der Zeit vor der S3-Migration – mit hocX 1.2.2 wiederherstellen.",
+    "target_not_configured": "Dieses Backup-Ziel ist nicht eingerichtet."
   },
   "age": {
     "minutes": "vor {minutes, number} min",
@@ -846,5 +851,28 @@
     "confirmed": "Notfallmappe als abgelegt vermerkt.",
     "loadFailed": "Stand der Notfallmappe konnte nicht geladen werden.",
     "failed": "Aktion fehlgeschlagen."
+  },
+  "targets": {
+    "title": "Backup-Ziele",
+    "description": "Jedes Ziel ist ein eigenes, verschlüsseltes Repository mit eigenem Zeitplan und eigener Prüfung. Fällt ein Ziel aus, laufen die anderen weiter.",
+    "primary": "Hauptziel",
+    "numbered": "Ziel {id}",
+    "primaryBadge": "Hauptziel",
+    "immutable": "Unveränderlich",
+    "removed": "Entfernt",
+    "state": {
+      "ok": "In Ordnung",
+      "warning": "Warnung",
+      "critical": "Kritisch",
+      "disabled": "Aus"
+    },
+    "lastSuccess": "Letzte Sicherung",
+    "schedule": "Takt",
+    "address": "Adresse",
+    "backupNow": "Backup jetzt",
+    "backupQueued": "Backup für «{name}» eingeplant.",
+    "probeOk": "Letzte Verbindungsprüfung erfolgreich.",
+    "probeFailed": "Letzte Verbindungsprüfung fehlgeschlagen.",
+    "setupHint": "Weitere Ziele richtet der Betreiber auf dem Server ein (deploy.sh --add-backup-target). Im Adminportal lassen sie sich weder anlegen noch umleiten; jede Änderung meldet hocX allen Owners."
   }
 }

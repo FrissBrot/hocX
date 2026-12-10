@@ -1,0 +1,408 @@
+{
+  "canvas": {
+    "approximateHint": "L’espace de travail est une approximation. L’aperçu PDF fait foi.",
+    "background": "Arrière-plan",
+    "body": "Contenu",
+    "componentMissing": "Composant introuvable",
+    "dataComponent": "Données de hocX",
+    "disabledNode": "désactivé",
+    "dragHandle": "Déplacer « {name} »",
+    "dropBody": "Glissez les éléments de la bibliothèque ici ou cliquez dessus.",
+    "dropFooter": "Pied de page vide",
+    "dropHeader": "En-tête vide",
+    "dropHere": "Glisser un élément ici",
+    "dropTitlePage": "Concevoir la page de titre : glisser des éléments ici",
+    "emptyItem": "Élément vide",
+    "emptyRichText": "Saisir du texte formaté",
+    "emptyText": "Saisir du texte",
+    "footer": "Pied de page (chaque page)",
+    "header": "En-tête (chaque page)",
+    "hiddenNode": "masqué",
+    "noImage": "Aucune image choisie",
+    "pageBreak": "Saut de page",
+    "reusable": "Composant : {name}",
+    "titlePage": "Page de titre",
+    "titlePageConditional": "Page de titre (selon l’identité)",
+    "watermark": "Filigrane"
+  },
+  "designer": {
+    "conflict": "Quelqu’un d’autre a modifié ce modèle entre-temps.",
+    "conflictOverwrite": "Enregistrer ma version",
+    "conflictReload": "Charger la dernière version",
+    "discardConfirm": "Abandonner toutes les modifications depuis la dernière publication ?",
+    "loadFailed": "Le modèle n’a pas pu être chargé.",
+    "publishFailed": "La publication a échoué.",
+    "published": "Modèle publié.",
+    "readOnly": "Ce modèle peut seulement être consulté.",
+    "saveFailed": "L’enregistrement a échoué.",
+    "systemReadOnly": "Les modèles système sont en lecture seule. Créez une copie pour l’adapter.",
+    "workspace": "Espace de travail",
+    "leaveUnsaved": "Les modifications n'ont pas pu être enregistrées. Quitter quand même ? Les modifications non enregistrées seront perdues.",
+    "leaveAnyway": "Quitter quand même"
+  },
+  "left": {
+    "components": "Éléments",
+    "data": "Données",
+    "reusable": "Propres",
+    "structure": "Structure",
+    "title": "Éléments"
+  },
+  "mode": {
+    "advanced": "Avancé",
+    "simple": "Simple"
+  },
+  "origin": {
+    "copy": "Copie",
+    "system": "Fourni",
+    "tenant": "Propre"
+  },
+  "props": {
+    "addColumn": "+ Colonne",
+    "anchor": "Référence",
+    "anchorFlow": "Dans le flux",
+    "anchorHelp": "Page : librement sur toute la page (p. ex. couverture). Flux : zone de hauteur fixe dans le texte.",
+    "anchorPage": "Page entière",
+    "angle": "Angle",
+    "brandImage": "Image",
+    "breakBefore": "Commencer sur une nouvelle page",
+    "breakable": "Peut être coupé entre les pages",
+    "caption": "Légende",
+    "chooseImage": "Choisir une image",
+    "column": "Colonne {number}",
+    "columnCell": "Contenu de cellule",
+    "columnHeader": "En-tête",
+    "columnWidthHelp": "Largeur d’une colonne : choisir la colonne et régler sous « Taille ».",
+    "columns": "Colonnes",
+    "customTitle": "Titre",
+    "delete": "Supprimer (Suppr)",
+    "deleteConfirm": "Supprimer l’élément et son contenu ?",
+    "density": "Espacement",
+    "densityValue": {
+      "compact": "Compact",
+      "normal": "Normal",
+      "very_compact": "Très compact"
+    },
+    "duplicate": "Dupliquer ({shortcut})",
+    "emptyText": "Texte si vide",
+    "enabled": "Afficher",
+    "enabledHelp": "Les éléments désactivés restent dans le modèle mais n’apparaissent pas dans le PDF.",
+    "financeRestricted": "Visible uniquement avec accès aux finances.",
+    "fit": "Ajustement",
+    "fitValue": {
+      "contain": "Afficher entièrement",
+      "cover": "Remplir la zone",
+      "stretch": "Étirer"
+    },
+    "flexible": "Remplir le reste de la page",
+    "flexibleHelp": "Pousse les éléments suivants en bas de page.",
+    "frame": {
+      "height": "Hauteur",
+      "rotate": "Rotation",
+      "width": "Largeur",
+      "x": "Depuis la gauche",
+      "y": "Depuis le haut"
+    },
+    "gap": "Espace entre éléments",
+    "gapX": "Écart horizontal",
+    "gapY": "Écart vertical",
+    "group": {
+      "align": "Alignement",
+      "background": "Arrière-plan",
+      "border": "Bordure",
+      "component": "Composant",
+      "container": "Conteneur",
+      "content": "Contenu",
+      "data": "Données",
+      "divider": "Ligne",
+      "frame": "Position (mm)",
+      "grid": "Grille",
+      "image": "Image",
+      "layer": "Calque libre",
+      "list": "Liste",
+      "metadata": "Informations",
+      "pagebreak": "Saut de page",
+      "pagenumber": "Numéro de page",
+      "pagination": "Comportement de saut de page",
+      "qr": "Code QR",
+      "repeat": "Répéter",
+      "row": "Colonnes",
+      "section": "Section",
+      "size": "Taille",
+      "spacer": "Espace",
+      "spacing": "Espacements",
+      "stack": "Disposition",
+      "table": "Tableau",
+      "toc": "Table des matières",
+      "typography": "Typographie",
+      "verify": "Mention de vérification",
+      "visibility": "Visibilité",
+      "watermark": "Filigrane"
+    },
+    "hideIfEmpty": "Masquer s’il n’y a pas de données",
+    "image": "Image",
+    "imageFromAssets": "Image propre",
+    "imageFromBrand": "De l’identité visuelle (p. ex. logo)",
+    "imageMissing": "Image manquante",
+    "imageSource": "Source de l’image",
+    "keepTogether": "Garder ensemble",
+    "keepTogetherHelp": "Ne pas répartir sur deux pages.",
+    "layerHeight": "Hauteur de la zone",
+    "length": "Longueur",
+    "level": "Niveau de plan",
+    "lineColor": "Couleur",
+    "listItem": "Entrée",
+    "listItems": "Entrées",
+    "listSource": "Entrées depuis les données",
+    "locked": "Cet élément fait partie du modèle et ne peut pas être supprimé.",
+    "marker": "Puce",
+    "markerValue": {
+      "bullet": "Puces",
+      "none": "Aucune",
+      "number": "Numéros"
+    },
+    "metadataInline": "Sur une ligne",
+    "metadataLayout": "Présentation",
+    "metadataList": "Liste",
+    "name": "Nom dans la structure",
+    "namePlaceholder": "Nom propre (facultatif)",
+    "nextMaster": "Gabarit ensuite",
+    "nextMasterHelp": "Par exemple une annexe en paysage.",
+    "oneItemPerLine": "Une entrée par ligne.",
+    "outlineLevel": "Niveau du titre",
+    "outlined": "Inclure dans la table des matières",
+    "pageBreakHelp": "Le contenu suivant commence sur une nouvelle page.",
+    "pageNumberFormat": "Format",
+    "pageOf": "Page 1 sur 3",
+    "pageOnly": "1",
+    "personalRestricted": "Données personnelles : visibles uniquement pour les rôles avec droit d’écriture.",
+    "qrSize": "Taille",
+    "qrTarget": "Cible",
+    "qrTargetValue": {
+      "protocol": "Procès-verbal en ligne",
+      "url": "Adresse personnalisée",
+      "verify": "Vérification du PDF"
+    },
+    "removeColumn": "Retirer la colonne",
+    "repeatHeader": "Répéter les en-têtes à chaque page",
+    "repeatHeaderHelp": "Pour les longs tableaux sur plusieurs pages.",
+    "repeatHelp": "À l’intérieur, les champs de l’entrée sont disponibles comme source.",
+    "repeatLimit": "Nombre maximal d’entrées",
+    "repeatSource": "Répéter pour chaque entrée",
+    "reusable": "Composant réutilisable",
+    "richText": "Texte",
+    "richTextHelp": "**gras**, *italique*, listes avec « - », titres avec « ## ».",
+    "role": "Type de texte",
+    "roleValue": {
+      "caption": "Légende",
+      "heading": "Titre",
+      "label": "Libellé",
+      "paragraph": "Paragraphe",
+      "small": "Petits caractères",
+      "subtitle": "Sous-titre",
+      "title": "Titre du document"
+    },
+    "rowLimit": "Nombre maximal de lignes",
+    "sameMaster": "Inchangé",
+    "saveAsComponent": "Enregistrer comme composant réutilisable",
+    "sectionTitle": "Titre de la section",
+    "showHeader": "Afficher les en-têtes",
+    "spacerSize": "Hauteur",
+    "tableBoundHelp": "Une ligne par entrée ; les cellules affichent les champs de l’entrée.",
+    "tableRows": "Lignes",
+    "tableRowsHelp": "Une ligne par rangée, séparer les cellules par « | ».",
+    "tableSource": "Lignes depuis les données",
+    "tableStaticHelp": "Tableau fixe : saisissez les lignes ci-dessous.",
+    "text": "Texte",
+    "thickness": "Épaisseur",
+    "title": "Propriétés",
+    "titleMode": "Titre",
+    "titleModeValue": {
+      "auto": "Nom du composant",
+      "custom": "Titre personnalisé",
+      "none": "Sans titre"
+    },
+    "tocDepth": "Profondeur",
+    "tocTitle": "Afficher le titre",
+    "url": "Adresse",
+    "valign": "Alignement vertical",
+    "valignValue": {
+      "bottom": "Bas",
+      "middle": "Milieu",
+      "top": "Haut"
+    },
+    "verifyId": "Afficher l’ID du document",
+    "verifyQr": "Afficher le code QR",
+    "verifyUrl": "Afficher l’adresse de vérification",
+    "watermarkAlways": "Toujours",
+    "watermarkColor": "Couleur",
+    "watermarkDraft": "Brouillons seulement",
+    "watermarkSize": "Taille",
+    "watermarkText": "Texte (vide = « Brouillon »)",
+    "watermarkWhen": "Afficher",
+    "zebra": "Lignes alternées",
+    "zebraBrand": "Selon l’identité visuelle",
+    "zebraOff": "Non",
+    "zebraOn": "Oui"
+  },
+  "structure": {
+    "conditional": "Visible sous conditions",
+    "empty": "Encore vide.",
+    "hasIssues": "Contient des remarques",
+    "hide": "Masquer",
+    "locked": "Verrouillé",
+    "moveDown": "Descendre",
+    "moveUp": "Monter",
+    "repeated": "Répété pour chaque entrée",
+    "show": "Afficher",
+    "title": "Structure du document"
+  },
+  "system": {
+    "agenda_standard": {
+      "description": "Points numérotés d’une séance.",
+      "name": "Ordre du jour"
+    },
+    "attendance_list": {
+      "description": "Présences d’une séance.",
+      "name": "Liste de présence"
+    },
+    "attendance_sheet_standard": {
+      "description": "Liste de noms à signer.",
+      "name": "Feuille de présence"
+    },
+    "calendar_month": {
+      "description": "Événements en grille mensuelle.",
+      "name": "Calendrier mensuel"
+    },
+    "custom_blank": {
+      "description": "Page vierge avec en-tête et pied de page.",
+      "name": "Document vierge"
+    },
+    "custom_letter": {
+      "description": "Modèle de lettre avec en-tête et adresse.",
+      "name": "Lettre"
+    },
+    "events_agenda": {
+      "description": "Événements à venir en liste.",
+      "name": "Liste des événements"
+    },
+    "events_table": {
+      "description": "Événements en tableau paysage.",
+      "name": "Tableau des événements"
+    },
+    "finance_report": {
+      "description": "Soldes, écritures et évolution.",
+      "name": "Rapport financier"
+    },
+    "fines_overview": {
+      "description": "Amendes par personne avec statut.",
+      "name": "Aperçu des amendes"
+    },
+    "form_blank": {
+      "description": "Champs à remplir à la main.",
+      "name": "Formulaire"
+    },
+    "invitation_letter": {
+      "description": "Format lettre avec bloc d’adresse.",
+      "name": "Invitation sous forme de lettre"
+    },
+    "invitation_standard": {
+      "description": "Invitation avec ordre du jour et informations.",
+      "name": "Invitation standard"
+    },
+    "list_standard": {
+      "description": "Une liste hocX en tableau.",
+      "name": "Liste"
+    },
+    "members_standard": {
+      "description": "Membres avec coordonnées.",
+      "name": "Liste des membres"
+    },
+    "protocol_compact": {
+      "description": "Compact, sans page de titre.",
+      "name": "Procès-verbal compact"
+    },
+    "protocol_decisions": {
+      "description": "Décisions et tâches sans discussion.",
+      "name": "Procès-verbal des décisions"
+    },
+    "protocol_formal": {
+      "description": "Avec couverture, table des matières et signatures.",
+      "name": "Procès-verbal formel"
+    },
+    "protocol_short": {
+      "description": "L’essentiel sur une page.",
+      "name": "Procès-verbal succinct"
+    },
+    "protocol_standard": {
+      "description": "Procès-verbal clair avec page de titre, présences et contenu.",
+      "name": "Procès-verbal standard"
+    },
+    "signature_sheet": {
+      "description": "Champs de signature avec lieu et date.",
+      "name": "Feuille de signatures"
+    },
+    "statistics_charts": {
+      "description": "Statistiques en graphiques.",
+      "name": "Rapport graphique"
+    },
+    "statistics_report": {
+      "description": "Indicateurs et tableaux de l’année.",
+      "name": "Rapport annuel"
+    },
+    "todos_by_person": {
+      "description": "Tâches groupées par responsable.",
+      "name": "Tâches par personne"
+    },
+    "todos_standard": {
+      "description": "Tâches ouvertes en tableau.",
+      "name": "Liste des tâches"
+    },
+    "transactions_list": {
+      "description": "Écritures avec sous-totaux.",
+      "name": "Liste des écritures"
+    }
+  },
+  "toolbar": {
+    "back": "Vers la bibliothèque",
+    "discard": "Abandonner le brouillon",
+    "mode": "Mode d’édition",
+    "name": "Nom du modèle",
+    "pageSize": "Format de page",
+    "publish": "Publier",
+    "publishBlocked": "Corrigez {count, plural, one {# erreur} other {# erreurs}}, puis publiez.",
+    "redo": "Rétablir",
+    "redoShortcut": "Rétablir ({shortcut})",
+    "save": "Enregistrer",
+    "saveState": {
+      "conflict": "Conflit · non enregistré",
+      "dirty": "Modifications non enregistrées",
+      "error": "Non enregistré",
+      "saved": "Enregistré",
+      "saving": "Enregistrement …"
+    },
+    "statusDraft": "Brouillon",
+    "statusPublished": "Publié",
+    "statusUnpublished": "Jamais publié",
+    "title": "Barre d’outils",
+    "toLandscape": "Paysage",
+    "toPortrait": "Portrait",
+    "undo": "Annuler",
+    "undoShortcut": "Annuler ({shortcut})",
+    "view": "Vue",
+    "viewValue": {
+      "design": "Concevoir",
+      "preview": "Aperçu PDF",
+      "split": "Partagé"
+    },
+    "zoomIn": "Agrandir",
+    "zoomOut": "Réduire",
+    "modeHelp": "«Simple»: apparence, contenu et page en quelques étapes. «Avancé»: mise en page libre avec espacements, colonnes, conditions et composants propres. Les deux modes modifient le même modèle, rien ne se perd en changeant."
+  },
+  "usage": {
+    "shared": "Concerne {count, plural, one {# modèle} other {# modèles}} ({names}) et leurs prochains documents. Les PDF déjà créés restent inchangés.",
+    "default": "S’applique aussi aux nouveaux modèles sans attribution propre.",
+    "single": "Utilisée uniquement dans « {name} ».",
+    "unused": "Actuellement utilisée dans aucun modèle.",
+    "dismiss": "Masquer l’avis"
+  }
+}

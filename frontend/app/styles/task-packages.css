@@ -138,7 +138,6 @@ button.task-package-cell-main { font-weight: 600; text-align: left; }
 .task-package-inline-select { min-width: 160px; }
 .task-package-event-fields { display: grid; gap: var(--space-3); }
 
-.task-package-field-error { color: var(--danger); font-size: var(--text-sm); font-weight: 600; }
 .task-package-field-warning { color: var(--warning-fg); font-size: var(--text-sm); font-weight: 600; }
 
 /* Notiz links in der Aktionsleiste («Beispiel: …», Zählung) */
@@ -147,15 +146,15 @@ button.task-package-cell-main { font-weight: 600; text-align: left; }
 
 /* Tags, Termin-Tags und Verantwortliche sehen aus wie ein normales Eingabefeld im Modal (ein Rahmen, --bg). */
 .task-package-form .tag-input-field,
-.task-package-responsible-box { min-height: 48px; padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg); }
+.task-package-responsible-box { min-height: var(--button-height); padding: var(--space-1) var(--space-3); border: 1px solid var(--control-border); border-radius: var(--radius-sm); background: var(--panel-solid); }
 .task-package-form .tag-input-field:focus-within { border-color: var(--accent); box-shadow: var(--focus-ring); }
-.modal-content .task-package-form input.tag-input-text:not([type="checkbox"]):not([type="radio"]) { width: auto; min-height: 30px; padding: 0 var(--space-1); border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.modal-content .task-package-form input.tag-input-text:not([type="checkbox"]):not([type="radio"]) { width: auto; min-height: var(--field-height-inline); padding: 0 var(--space-1); border: 0; border-radius: 0; background: transparent; box-shadow: none; }
 
 .task-package-chip { display: inline-flex; align-items: center; gap: var(--space-1); }
 .task-package-responsible-box { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .task-package-responsible-add { display: inline-flex; flex-wrap: wrap; gap: var(--space-2); margin-left: auto; }
 .task-package-add-trigger.mini-menu-compact { min-width: 0; }
-.task-package-add-trigger .mini-menu-trigger { width: auto; min-height: 32px; padding: var(--space-1) var(--space-3); border: 1px dashed var(--border-strong); border-radius: var(--radius-pill); background: transparent; color: var(--accent-strong); font-weight: 600; }
+.task-package-add-trigger .mini-menu-trigger { width: auto; min-height: var(--control-height-compact); padding: var(--space-1) var(--space-3); border: 1px dashed var(--border-strong); border-radius: var(--radius-pill); background: transparent; color: var(--accent-strong); font-weight: 600; }
 .task-package-add-trigger .mini-menu-trigger:hover,
 .task-package-add-trigger .mini-menu-trigger-open { border-style: solid; border-color: var(--accent); background: var(--accent-soft); }
 .task-package-add-trigger .mini-menu-trigger-label { font-size: var(--text-sm); }

@@ -56,7 +56,7 @@ def _process_job(engine, detector, job: dict, store: ObjectStore | None = None) 
     store = store or build_store(engine)
     stored_file_ids = job["stored_file_ids"]
     logger.info("job %s: processing %d files (tenant %s)", job["id"], len(stored_file_ids), job["tenant_id"])
-    files = fetch_files(engine, stored_file_ids, tenant_id=job.get("tenant_id"))
+    files = fetch_files(engine, stored_file_ids, tenant_id=job["tenant_id"])
     scored = 0
     # Accumulated and written in one batched UPDATE after the loop instead of one
     # transaction per file (audit fix, 2026-09-17 - see write_face_quality_scores_batch).
@@ -77,7 +77,7 @@ def _process_job(engine, detector, job: dict, store: ObjectStore | None = None) 
         score = score_face_quality(detector, image_bytes)
         results.append((file_row["id"], score))
         scored += 1
-    write_face_quality_scores_batch(engine, results)
+    write_face_quality_scores_batch(engine, results, tenant_id=job["tenant_id"])
     logger.info("job %s: scored %d/%d files", job["id"], scored, len(files))
     finish_job(engine, job["id"], status="done")
 
@@ -85,7 +85,9 @@ def _process_job(engine, detector, job: dict, store: ObjectStore | None = None) 
 def _report(fn, *args, **kwargs) -> None:
     """Meldungen an /admin/jobs (Heartbeat, Läufe) sind best effort: scheitern sie, soll die
     Analyse trotzdem weiterlaufen. Dieser Container hat keinen Zugriff auf system_error_log -
-    ein dauerhaft fehlendes Lebenszeichen fällt dort stattdessen als überfälliger Worker auf."""
+    ein dauerhaft fehlendes Lebenszeichen fällt dort stattdessen als überfälliger Worker auf.
+    Fehlgeschlagene Aufträge überträgt das Backend ins Fehlerprotokoll
+    (FileService.report_failed_analysis_jobs, Job photo_analysis_auto_queue)."""
     try:
         fn(*args, **kwargs)
     except Exception:
@@ -123,8 +125,11 @@ def run() -> None:
             # A single malformed job (bad file on disk, unexpected DB state, ...) must
             # never crash the loop - mark it failed and keep polling for the next one.
             logger.exception("job %s failed", job["id"])
-            finish_job(engine, job["id"], status="failed", error=str(exc))
-            _report(record_job_run, engine, status="failure", started_at=started_at, error=f"{type(exc).__name__}: {exc}"[:4000])
+            # «Fehlerart: Text» - das Backend liest daraus nur die Fehlerart (vor dem ersten
+            # Doppelpunkt) fürs Fehlerprotokoll, nie den Text (kann Speicherpfade enthalten).
+            error = f"{type(exc).__name__}: {exc}"[:4000]
+            finish_job(engine, job["id"], status="failed", error=error)
+            _report(record_job_run, engine, status="failure", started_at=started_at, error=error)
         else:
             _report(record_job_run, engine, status="success", started_at=started_at)
 

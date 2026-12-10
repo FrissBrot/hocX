@@ -2,6 +2,8 @@ import { AreaIntlProvider } from "@/components/i18n/area-intl-provider";
 import { ConfirmProvider } from "@/contexts/confirm-context";
 import { StepUpProvider } from "@/contexts/step-up-context";
 import { ToastProvider } from "@/contexts/toast-context";
+// Vorschau-CSS vor setup.css: dessen Regeln für schmale Fenster überschreiben die Grundregeln
+import "@/app/styles/org-preview.css";
 import "@/app/styles/setup.css";
 import "@/app/styles/studio.css";
 import "@/app/styles/events.css";

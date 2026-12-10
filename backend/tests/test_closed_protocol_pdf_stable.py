@@ -11,7 +11,8 @@ from types import SimpleNamespace
 import pytest
 
 from app.core.storage import MAIN, get_object_store
-from app.documents.service import FULL_VIEW, DocumentRequest, _reuse_closed_export, _reuse_existing_export, document_view_key
+from app.documents.permissions import FULL_VIEW
+from app.documents.service import DocumentRequest, _reuse_closed_export, _reuse_existing_export
 from app.models import DocumentExport, DocumentRegistry, StoredFile
 from app.schemas.protocol import ProtocolUpdate
 from app.services.protocol_service import ProtocolService
@@ -50,7 +51,7 @@ def _pdf(
 def _prepared(protocol, *, language: str = "de", title_overridden: bool = False, content: str = "inhalt", design: str = "design"):
     return SimpleNamespace(
         protocol=protocol, document_type="protocol", title_overridden=title_overridden, template=None, language=language,
-        content_hash=content, design_hash=design, version=(0, 0, 0),
+        content_hash=content, design_hash=design, version=(0, 0, 0), missing=[], draft_without_edit=False,
     )
 
 
@@ -71,7 +72,7 @@ def test_opening_a_closed_protocol_returns_the_existing_final_pdf(db):
 
     # Gleiches Dokument, auch wenn die Person eine andere UI-Sprache hat
     for language in ("de", "fr"):
-        reused = _reuse_closed_export(db, request, _prepared(protocol, language=language), FULL_VIEW)
+        reused = _reuse_closed_export(db, request, _prepared(protocol, language=language))
         assert reused is not None and reused.export.public_id == final.public_id
 
 
@@ -80,12 +81,12 @@ def test_explicit_variants_and_open_protocols_render_new(db):
     request = DocumentRequest(protocol_id=protocol.public_id, document_type="protocol")
     _pdf(db, protocol, "durchgeführt")
     # Noch nicht abgeschlossen: jedes Öffnen zeigt den aktuellen Stand
-    assert _reuse_closed_export(db, request, _prepared(protocol), FULL_VIEW) is None
+    assert _reuse_closed_export(db, request, _prepared(protocol)) is None
 
     ProtocolService().update_protocol(db, protocol.id, ProtocolUpdate(status="abgeschlossen"))
     _pdf(db, protocol, "abgeschlossen")
-    assert _reuse_closed_export(db, request.model_copy(update={"language": "fr"}), _prepared(protocol, language="fr"), FULL_VIEW) is None
-    assert _reuse_closed_export(db, request, _prepared(protocol, title_overridden=True), FULL_VIEW) is None
+    assert _reuse_closed_export(db, request.model_copy(update={"language": "fr"}), _prepared(protocol, language="fr")) is None
+    assert _reuse_closed_export(db, request, _prepared(protocol, title_overridden=True)) is None
 
 
 def test_reclosing_after_a_downgrade_creates_a_new_final_pdf(db):
@@ -97,7 +98,7 @@ def test_reclosing_after_a_downgrade_creates_a_new_final_pdf(db):
     service.update_protocol(db, protocol.id, ProtocolUpdate(status="durchgeführt"))
     service.update_protocol(db, protocol.id, ProtocolUpdate(status="abgeschlossen"))
     # Das PDF des früheren Abschlusses ist ersetzt: neues Rendern nötig
-    assert _reuse_closed_export(db, request, _prepared(protocol), FULL_VIEW) is None
+    assert _reuse_closed_export(db, request, _prepared(protocol)) is None
 
 
 def test_unchanged_draft_returns_the_latest_pdf_and_any_change_renders_new(db):
@@ -105,38 +106,32 @@ def test_unchanged_draft_returns_the_latest_pdf_and_any_change_renders_new(db):
     request = DocumentRequest(protocol_id=protocol.public_id, document_type="protocol")
     latest = _pdf(db, protocol, "durchgeführt")
 
-    reused = _reuse_existing_export(db, request, _prepared(protocol), None, FULL_VIEW)
+    reused = _reuse_existing_export(db, request, _prepared(protocol), None)
     assert reused is not None and reused.export.public_id == latest.public_id
     # Geänderter Inhalt, geänderte Gestaltung oder andere Sprache: neues PDF
-    assert _reuse_existing_export(db, request, _prepared(protocol, content="neu"), None, FULL_VIEW) is None
-    assert _reuse_existing_export(db, request, _prepared(protocol, design="neu"), None, FULL_VIEW) is None
-    assert _reuse_existing_export(db, request, _prepared(protocol, language="fr"), None, FULL_VIEW) is None
+    assert _reuse_existing_export(db, request, _prepared(protocol, content="neu"), None) is None
+    assert _reuse_existing_export(db, request, _prepared(protocol, design="neu"), None) is None
+    assert _reuse_existing_export(db, request, _prepared(protocol, language="fr"), None) is None
     # Andere Prüf-Domain ebenso; dieselbe Prüfseite mit anderer Dokument-ID nicht
-    assert _reuse_existing_export(db, request, _prepared(protocol), "https://verify.example.org?id=x", FULL_VIEW) is None
+    assert _reuse_existing_export(db, request, _prepared(protocol), "https://verify.example.org?id=x") is None
     latest.options_json = {**latest.options_json, "verify_url": "https://verify.example.org?id=alt"}
     db.flush()
-    assert _reuse_existing_export(db, request, _prepared(protocol), "https://verify.example.org?id=neu", FULL_VIEW).export.public_id == latest.public_id
+    assert _reuse_existing_export(db, request, _prepared(protocol), "https://verify.example.org?id=neu").export.public_id == latest.public_id
 
 
 def test_status_change_renders_new_even_with_the_same_content(db):
     protocol = _protocol(db, "Statuswechsel")
     request = DocumentRequest(protocol_id=protocol.public_id, document_type="protocol")
     _pdf(db, protocol, "vorbereitet")
-    assert _reuse_existing_export(db, request, _prepared(protocol), None, FULL_VIEW) is None
+    assert _reuse_existing_export(db, request, _prepared(protocol), None) is None
 
 
-def test_a_restricted_view_never_gets_the_shared_pdf(db):
+def test_a_legacy_view_pdf_is_never_delivered(db):
+    """1.14: ein PDF pro Protokollstand - eine Fassung einer einzelnen Sicht aus früheren Versionen
+    wird nie mehr geliefert, auch wenn sie neuer ist als das gemeinsame PDF."""
     protocol = _protocol(db, "Sichten")
     ProtocolService().update_protocol(db, protocol.id, ProtocolUpdate(status="abgeschlossen"))
     final = _pdf(db, protocol, "abgeschlossen")  # z. B. Auto-PDF beim Abschliessen (ohne Person)
     request = DocumentRequest(protocol_id=protocol.public_id, document_type="protocol")
-
-    assert _reuse_closed_export(db, request, _prepared(protocol), "user:42") is None
-    own = _pdf(db, protocol, "abgeschlossen", view="user:42")
-    assert _reuse_closed_export(db, request, _prepared(protocol), "user:42").export.public_id == own.public_id
-    # Das gemeinsame PDF bleibt für die uneingeschränkte Sicht dasselbe
-    assert _reuse_closed_export(db, request, _prepared(protocol), FULL_VIEW).export.public_id == final.public_id
-
-
-def test_view_key_without_person_is_the_full_view(db):
-    assert document_view_key(db, None) == FULL_VIEW
+    _pdf(db, protocol, "abgeschlossen", view="user:42")
+    assert _reuse_closed_export(db, request, _prepared(protocol)).export.public_id == final.public_id

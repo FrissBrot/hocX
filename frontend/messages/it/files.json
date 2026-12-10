@@ -276,6 +276,7 @@
     "partSkipped": "{count} saltati",
     "partMetadataUpdated": "{count} saltati con metadati completati",
     "partFailed": "{count} non riusciti",
+    "partPreviewPending": "{count, plural, one {# anteprima seguirà} other {# anteprime seguiranno}} più tardi",
     "detailsAction": "Dettagli",
     "appliedDetail": "Completato: {fields}",
     "status": {
@@ -300,7 +301,11 @@
       "infected": "Rilevato come infetto dall'antivirus, non salvato.",
       "quota_exceeded": "Quota di archiviazione raggiunta, non salvato.",
       "heic_unreadable": "Impossibile leggere il file HEIC.",
-      "videos_disabled": "Il caricamento di video è attualmente disattivato, non salvato."
+      "videos_disabled": "Il caricamento di video è attualmente disattivato, non salvato.",
+      "processing_unavailable": "L'elaborazione delle immagini non è momentaneamente disponibile, non salvato – riprova più tardi."
+    },
+    "notices": {
+      "preview_pending": "Salvato, l'anteprima seguirà a breve."
     }
   },
   "menu": {

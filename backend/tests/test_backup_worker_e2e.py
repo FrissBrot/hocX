@@ -11,7 +11,11 @@ import pytest
 from sqlalchemy import func, select, update
 
 from app.backup import jobs
-from app.core.db import SessionLocal, engine
+from app.core.db import engine, system_session
+
+
+def SessionLocal():  # noqa: N802 - Prüf-Sessions dieses Tests: ausdrücklicher Systemkontext (RLS fail-closed, 1.14)
+    return system_session("test:backup")
 from app.core.storage import get_object_store
 from app.models import BackupContent, BackupJob, BackupPoolArchive, BackupSet, BackupSettings, StorageGeneration, StorageState, StoredFile
 from app.models import BackupEvent, StorageObject
@@ -343,7 +347,7 @@ def test_restore_test_verify_and_retention_with_gc(backup_env):
     gc = retention.result["gc"]
     assert gc["contents_removed"] == 1
     old_sha = hashlib.sha256(b"alt" * 100).hexdigest()
-    assert db.get(BackupContent, old_sha) is None
+    assert db.get(BackupContent, (1, old_sha)) is None
     names = {a["name"] for a in env.borg.list_archives()}
     assert db.get(BackupSet, first.backup_set_id).archive_name not in names
     # Der behaltene Punkt bleibt vollständig wiederherstellbar.

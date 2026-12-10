@@ -1,0 +1,323 @@
+{
+  "everyday": {
+    "eyebrow": "Day to day",
+    "title": "Between meetings too.",
+    "availableFrom": "Included from {plan}",
+    "addon": "Available as an add-on",
+    "calendar": {
+      "label": "Events & to-dos",
+      "title": "Events and to-dos right in the calendar on your phone.",
+      "text": "Your events and to-dos appear in your calendar, on iPhone, Android or in Outlook.",
+      "point1": "Set up in a few steps, with instructions",
+      "point2": "When an event changes, it changes on your phone too",
+      "point3": "Tick off to-dos right on your phone if you wish",
+      "mock": {
+        "time": "9:41",
+        "weekday": "Friday",
+        "date": "18 December",
+        "event1": "Annual planning",
+        "event1Meta": "09:00 – 12:00 · hocX – Events",
+        "event2": "Team meeting",
+        "event2Meta": "Fri 15.01. · 19:30 · hocX – Events",
+        "event3": "Mia's birthday",
+        "event3Meta": "All day · Private",
+        "reminders": "Reminders · hocX – To-dos",
+        "todo1": "Obtain supplier quotes",
+        "todo1Due": "Due 31.01.",
+        "todo2": "Send invitation",
+        "todo2Due": "Due today",
+        "todo3": "Proofread minutes",
+        "todo3Due": "Done",
+        "setupTitle": "Set up iPhone",
+        "setup1": "Download profile",
+        "setup2": "Open in Settings",
+        "setup3": "Install",
+        "setup4": "Done",
+        "connected": "Connected · events and to-dos"
+      }
+    },
+    "cash": {
+      "label": "Cash book",
+      "title": "The account balance that is already in the minutes.",
+      "text": "Accounts and bookings in one place, for an overview in the meeting. It does not replace your accounting.",
+      "point1": "Record income and expenses per account",
+      "point2": "Several accounts, for example for projects and expenses",
+      "point3": "Balance and change since the last meeting in the minutes",
+      "mock": {
+        "balance": "Balance",
+        "balanceValue": "48,250",
+        "balanceSub": "CHF · Project account",
+        "delta": "Since last meeting",
+        "deltaValue": "+ 11,140",
+        "deltaSub": "CHF · 3 transactions",
+        "fines": "Accounts",
+        "finesValue": "3",
+        "finesSub": "Projects, operations, expenses",
+        "ledger": "Bookings · Project account",
+        "add": "+ Add transaction",
+        "row1Date": "02.08.",
+        "row1Text": "Customer payments July",
+        "row1Amount": "+ 12,400.00",
+        "row2Date": "05.08.",
+        "row2Text": "Project tool licence",
+        "row2Amount": "− 480.00",
+        "row3Date": "09.08.",
+        "row3Text": "Room rental",
+        "row3Amount": "− 780.00",
+        "row4Date": "14.08.",
+        "row4Text": "Project-related income",
+        "row4Amount": "+ 300.00"
+      }
+    },
+    "claude": {
+      "label": "Claude",
+      "title": "Ask your minutes instead of searching through them.",
+      "text": "Ask Claude in your own words. Claude only sees what you share.",
+      "point1": "Read-only: Claude cannot change or delete anything",
+      "point2": "Names are hidden by default",
+      "point3": "Your organisation enables it, you can end it at any time",
+      "mock": {
+        "question": "What did management decide about the customer portal, and what is still open?",
+        "answer": "In August, management approved a budget of <strong>CHF 15,000</strong> for the customer portal. The to-do <strong>“Obtain supplier quotes”</strong> is still open.",
+        "connection": "Connection “Management – Projects”",
+        "connectionMeta": "Read-only · minutes and to-dos · names hidden",
+        "revocable": "Revocable at any time"
+      }
+    }
+  },
+  "more": {
+    "title": "And much more, in every plan.",
+    "items": {
+      "events": {
+        "title": "Events",
+        "text": "With your canton's public holidays, and school holidays if you wish"
+      },
+      "attendance": {
+        "title": "Attendance",
+        "text": "Recorded per meeting, with a yearly overview"
+      },
+      "lists": {
+        "title": "Lists",
+        "text": "People, responsibilities, inventory"
+      },
+      "search": {
+        "title": "Search",
+        "text": "Finds everything, even with different words"
+      },
+      "roles": {
+        "title": "Roles",
+        "text": "Everyone sees what they need"
+      },
+      "mobile": {
+        "title": "On your phone",
+        "text": "As an app on your home screen"
+      },
+      "languages": {
+        "title": "Languages"
+      },
+      "export": {
+        "title": "Take your data with you",
+        "text": "Export everything at any time"
+      }
+    }
+  },
+  "audiences": {
+    "eyebrow": "Who it's for",
+    "title": "For organisations that decide and act together.",
+    "items": {
+      "boards": {
+        "title": "Management teams & boards",
+        "text": "Prepare meetings, document decisions and follow up on their implementation."
+      },
+      "youth": {
+        "title": "Charitable and non-profit organisations",
+        "text": "Professional tools on special support terms."
+      },
+      "companies": {
+        "title": "Companies & SMEs",
+        "text": "Consistent meeting minutes, clear responsibilities and traceable decisions."
+      },
+      "committees": {
+        "title": "Associations & foundations",
+        "text": "Collaboration across committees and traceable documentation."
+      }
+    },
+    "youthLink": "About hocX Nonprofit"
+  },
+  "security": {
+    "eyebrow": "Security & privacy",
+    "title": "Your data belongs to you.",
+    "text": "Meeting minutes, business decisions and internal documents contain confidential information. hocX is designed to keep access to this data under control.",
+    "privacy": "Privacy Policy",
+    "subprocessors": "Engaged service providers",
+    "items": {
+      "backup": {
+        "title": "Encrypted backups",
+        "text": "Backed up regularly, in a second data centre."
+      },
+      "login": {
+        "title": "Secure sign-in",
+        "text": "With fingerprint, face recognition or an authenticator app."
+      },
+      "viruses": {
+        "title": "Virus scanning",
+        "text": "Every uploaded file is checked."
+      },
+      "noAds": {
+        "title": "No ads, no AI training by hocX",
+        "text": "hocX only uses your data to run the service. A Claude connection only exists if your organisation enables it."
+      },
+      "provider": {
+        "title": "Swiss provider",
+        "text": "Servers and backups are located in the EU."
+      },
+      "roles": {
+        "title": "Roles and access rights",
+        "text": "Everyone only sees and edits what their role allows."
+      }
+    },
+    "more": "More about security"
+  },
+  "comparison": {
+    "eyebrow": "Comparison",
+    "title": "All features compared",
+    "lead": "What each plan includes – always up to date with our price list.",
+    "caption": "Features and plans compared",
+    "featureColumn": "Feature",
+    "groupBasics": "Price and scope",
+    "rowPriceMonthly": "Price per month",
+    "rowPriceYearly": "Price per year",
+    "rowUsers": "Users",
+    "rowStorage": "Storage",
+    "usersUpTo": "{count, plural, one {# user} other {Up to #}}",
+    "storageGb": "{gb} GB",
+    "unlimited": "Unlimited",
+    "onRequest": "On request",
+    "included": "Included",
+    "notIncluded": "Not included",
+    "addon": "Add-on",
+    "addonPrice": "{price} / month",
+    "module": {
+      "meetings": "Meetings and minutes",
+      "people": "People and roles",
+      "documents": "Documents",
+      "finance": "Finances",
+      "media": "Photos and files",
+      "submissions": "Submissions",
+      "administration": "Administration",
+      "other": "More features"
+    },
+    "free": "Free"
+  },
+  "faq": {
+    "eyebrow": "Questions",
+    "title": "Frequently asked.",
+    "lead": "Something missing? Write to us, we reply personally.",
+    "items": {
+      "word": {
+        "q": "Can we bring over our Word minutes?",
+        "a": "Yes. An assistant takes over whole folders, also from OneDrive or Google Drive. You review and confirm."
+      },
+      "data": {
+        "q": "Where is our data stored?",
+        "a": "Servers and backups are in the EU. {hosting}; the encrypted backups are kept in a second data centre in the EU. hocX is a Swiss provider and follows the Swiss Data Protection Act and, where required, the GDPR. The other services we use are listed publicly in the list of engaged service providers."
+      },
+      "accounts": {
+        "q": "Does everyone need an account?",
+        "a": "No. Anyone who only submits documents uses a link. People without a login still appear in attendance and to-dos."
+      },
+      "members": {
+        "q": "Do all people count towards the user limit?",
+        "a": "No. Only people with a login and open invitations count towards the subscription's user limit. You can add people without a login without any limit; they still appear in attendance and to-dos. People who have left no longer count."
+      },
+      "claude": {
+        "q": "Can I use hocX with Claude? What does Claude see?",
+        "a": "Yes, if your organisation enables Claude access. You connect selected, closed minutes, tasks, events, photos, files and submissions to your own Claude, read-only and at most with the permissions you have in hocX. Of files, Claude only reads the text, and it never sees the participant lists of events. Claude never sees drafts, finances or fines, and names are masked by default. What Claude reads goes to your Claude account at Anthropic (USA). The organisation decides whether to enable it, sees every connection and can revoke it at any time, and so can you."
+      },
+      "mobile": {
+        "q": "Does hocX work on a phone?",
+        "a": "Yes. You can add hocX to your home screen as an app and take notes on the phone too."
+      },
+      "trial": {
+        "q": "How does the trial work, and what happens after {days} days?",
+        "a": "Without a plan the trial simply ends, at no cost. You can export your data at any time."
+      },
+      "termination": {
+        "q": "How do we cancel, and what happens to our data?"
+      },
+      "prices": {
+        "q": "Can prices change, and when is an invoice due?"
+      },
+      "notTechnical": {
+        "q": "How much effort is the setup?",
+        "a": "hocX runs in the browser and on your phone, there is nothing to install. Templates define the structure of the minutes; you bring in existing minutes with the import assistant."
+      },
+      "m365": {
+        "q": "Can we use hocX alongside Microsoft 365?",
+        "a": "Yes. hocX does not replace Microsoft 365, it complements it for meetings, decisions and to-dos. You bring in files from OneDrive and SharePoint, and events and to-dos appear in Outlook via a calendar subscription."
+      },
+      "rights": {
+        "q": "Who can see which documents and decisions?",
+        "a": "Roles decide that. Everyone only sees and edits what their roles allow. Standard roles are ready in every subscription; custom roles are included depending on the subscription."
+      },
+      "avv": {
+        "q": "Is there a data processing agreement?",
+        "a": "Yes. Your organisation is responsible for its data, hocX processes it as a processor. Your organisation accepts the data processing agreement (DPA) in hocX under Settings › Privacy as soon as it is published."
+      }
+    },
+    "termsLink": "More in the Terms of Use",
+    "trialSetup": "We set up your trial access for you personally."
+  },
+  "cta": {
+    "titleLead": "The next meeting is coming.",
+    "titleEmphasis": "This time, so are the minutes.",
+    "text": "Try it free for {days} days, no credit card. You can export your data at any time.",
+    "start": "Get started",
+    "demo": "Book a demo"
+  },
+  "footer": {
+    "tagline": "Meetings, decisions and collaboration for organisations.",
+    "navLabel": "Footer",
+    "product": "Product",
+    "features": "Features",
+    "pricing": "Pricing",
+    "news": "News",
+    "roadmap": "Roadmap",
+    "docs": "Documentation",
+    "trust": "Trust",
+    "privacy": "Privacy Policy",
+    "terms": "Terms of Use",
+    "subprocessors": "Engaged service providers",
+    "contactTitle": "Contact",
+    "contact": "Contact",
+    "login": "Sign in",
+    "copyright": "© {year} hocX",
+    "status": "Status page",
+    "verify": "Check authenticity",
+    "nonprofit": "hocX Nonprofit",
+    "security": "Security",
+    "origin": "From Switzerland"
+  },
+  "changes": {
+    "metaTitle": "News – hocX",
+    "metaDescription": "New features in hocX, version by version.",
+    "eyebrow": "News",
+    "title": "New features in hocX",
+    "lead": "Every feature release with a short summary. Bug fixes ship continuously and are not listed individually here.",
+    "version": "hocX {version}",
+    "empty": "No news yet.",
+    "back": "Back to the home page"
+  },
+  "nonprofitTeaser": {
+    "eyebrow": "hocX Nonprofit",
+    "title": "For non-profit organisations",
+    "text": "Dedicated plans without profit margin – for organisations that contribute to society mainly through volunteers. We review every request personally.",
+    "cta": "View nonprofit plans"
+  },
+  "engagementTeaser": {
+    "eyebrow": "hocX Nonprofit",
+    "title": "Those who contribute to society deserve good tools.",
+    "text": "We offer hocX without a profit margin to non-profit organisations that benefit society – from the choir to the youth organisation to the social project.",
+    "link": "More about hocX Nonprofit"
+  }
+}

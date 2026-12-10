@@ -161,7 +161,7 @@ export function PhotoTile({
         <LivePhotoClip key={hoverClipUrl} src={`${browserApiBaseUrl}${hoverClipUrl}`} active={liveActive} className="photo-tile-live-video" />
       )}
       {item.live_video_url && <span className="photo-tile-badge photo-tile-badge-live">{t("liveBadge")}</span>}
-      {duration && !blocked && <span className="photo-tile-badge photo-tile-badge-duration">{duration}</span>}
+      {duration && !blocked && <span className="photo-tile-badge photo-tile-badge-duration num">{duration}</span>}
       <button
         type="button"
         className={`photo-tile-select${selected ? " photo-tile-select-checked" : ""}`}

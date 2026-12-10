@@ -7,7 +7,6 @@ Sie enthalten kein Layout. Jede Referenz aus Parametern oder aus
 """
 from __future__ import annotations
 
-import io
 import logging
 import uuid
 from dataclasses import dataclass, field
@@ -42,6 +41,41 @@ def swiss_today() -> date:
 
 class DocumentPermissionError(PermissionError):
     """Dem Benutzer fehlt ein Recht oder ein gebuchtes Feature für einen Block."""
+
+
+@dataclass(frozen=True)
+class MissingAccess:
+    """Ein Datenrecht, das für den Inhalt eines Dokuments fehlt (1.14, «alles oder nichts»):
+    ``tag`` ist eine Datenmarke (permissions.MISSING_ACCESS_PERMISSIONS), ``block`` der Baustein
+    bzw. Protokollblock, für den sie gebraucht wird (Anzeigename in der Dokumentsprache)."""
+
+    tag: str
+    block: str | None = None
+
+
+class DocumentAccessMissing(DocumentPermissionError):
+    """Dem Exportierenden fehlen Datenrechte für den Inhalt (1.14): kein eingeschränktes Dokument,
+    sondern 403 mit der Liste der fehlenden Rechte und wofür sie gebraucht werden."""
+
+    def __init__(self, missing: list[MissingAccess]) -> None:
+        super().__init__("missing_access")
+        self.missing = list(missing)
+
+
+# Platzhalter-Schlüssel (restriction_note) → Datenmarke des fehlenden Rechts
+RESTRICTION_TAGS = {
+    "contactsHidden": "contacts",
+    "rolesHidden": "roles",
+    "financeHidden": "finance",
+    "finesHidden": "fines_all",
+    "otherFines": "fines_all",
+    "peopleHidden": "people_all",
+    "sessionsHidden": "drafts",
+    "statisticsScope": "drafts",
+    "statisticsFinal": "drafts",
+    "todos": "todos",
+    "todosHidden": "drafts",
+}
 
 
 class DocumentNotFoundError(LookupError):
@@ -123,67 +157,50 @@ class AssetCollector:
     files: dict[str, bytes] = field(default_factory=dict)
     prefix: str = "img"
     _by_key: dict[str, str] = field(default_factory=dict)
+    _widths: dict[str, int] = field(default_factory=dict)
 
     def add_image(self, source: Path | bytes | Callable[[], bytes], *, key: str | None = None, caption: str | None = None) -> ImageRef:
         """``source`` darf ein Lader sein (z. B. Objektspeicher): er läuft nur, wenn das Bild mit
         diesem ``key`` noch nicht gesammelt ist."""
         if key and key in self._by_key:
             path = self._by_key[key]
-            return ImageRef(path=path, caption=caption, width_pt=self._width_pt(self.files[path]))
+            return ImageRef(path=path, caption=caption, width_pt=self._width_pt(path))
         try:
             data = source.read_bytes() if isinstance(source, Path) else source() if callable(source) else source
-            normalized, extension = _normalize_image(data)
-        except Exception:  # noqa: BLE001 - kaputtes/unbekanntes Bild wird als «fehlt» gezeigt
+            normalized, extension, width = _normalize_image_with_width(data)
+        except Exception as exc:  # noqa: BLE001 - kaputtes/unbekanntes Bild wird als «fehlt» gezeigt
+            from app.parser import client as parser_client
+
+            if isinstance(exc, parser_client.ParserError) and not isinstance(exc, parser_client.ParserRejected):
+                parser_client.report_unavailable(exc, tenant_id=None)
             logger.info("Bild für Dokument nicht lesbar: %s", key or "bytes")
             return ImageRef(path="assets/missing.png", caption=caption, missing=True)
         path = f"assets/{self.prefix}-{len(self.files) + 1}.{extension}"
         self.files[path] = normalized
+        self._widths[path] = width
         if key:
             self._by_key[key] = path
-        return ImageRef(path=path, caption=caption, width_pt=self._width_pt(normalized))
+        return ImageRef(path=path, caption=caption, width_pt=self._width_pt(path))
 
-    @staticmethod
-    def _width_pt(data: bytes) -> float | None:
-        from PIL import Image
+    def _width_pt(self, path: str) -> float | None:
+        width = self._widths.get(path)
+        return round(width * 72 / IMAGE_NATURAL_DPI, 2) if width else None
 
-        try:
-            with Image.open(io.BytesIO(data)) as image:
-                return round(image.width * 72 / IMAGE_NATURAL_DPI, 2)
-        except Exception:  # noqa: BLE001
-            return None
+
+def _normalize_image_with_width(data: bytes) -> tuple[bytes, str, int]:
+    """Jedes Bild (auch HEIC/WebP) wird im Parser-Dienst (C-06) als PNG oder JPEG neu kodiert:
+    Typst bekommt nur Formate, die es sicher kann, und Metadaten (EXIF/GPS) gelangen nicht ins
+    PDF. JPEG wird verkleinert dekodiert, höchstens IMAGE_MAX_PIXELS je Kante, Pixel-Limit wie
+    überall (darüber erscheint das Bild als «fehlt»). Liefert zusätzlich die Breite in Pixeln."""
+    from app.parser import client as parser_client
+
+    reply = parser_client.call("document_image", data)
+    return reply.blobs[0], reply.result["extension"], reply.result["width"]
 
 
 def _normalize_image(data: bytes) -> tuple[bytes, str]:
-    """Jedes Bild (auch HEIC/WebP) wird als PNG oder JPEG neu kodiert: Typst bekommt nur
-    Formate, die es sicher kann, und Metadaten (EXIF/GPS) gelangen nicht ins PDF."""
-    from PIL import Image, ImageOps
-
-    try:
-        import pillow_heif
-
-        pillow_heif.register_heif_opener()
-    except Exception:  # noqa: BLE001 - HEIC optional
-        pass
-    from app.core.image_limits import ensure_decodable
-
-    with Image.open(io.BytesIO(data)) as source:
-        # JPEG direkt verkleinert dekodieren (DCT-Skalierung); danach das einheitliche Pixel-Limit
-        # (Security-Audit M3) - darüber erscheint das Bild als «fehlt»
-        source.draft(None, (IMAGE_MAX_PIXELS, IMAGE_MAX_PIXELS))
-        image = ImageOps.exif_transpose(ensure_decodable(source))
-        image.thumbnail((IMAGE_MAX_PIXELS, IMAGE_MAX_PIXELS))
-        buffer = io.BytesIO()
-        as_png = image.mode in ("RGBA", "LA", "P")
-        clean = image.convert("RGBA" if as_png else "RGB")
-        # Pillow schreibt einzelne Felder aus ``info`` von selbst mit (JPEG: Kommentar, je nach
-        # Version auch das XMP-Paket mit Standort/Urheber). Nur das Farbprofil bleibt.
-        icc_profile = clean.info.get("icc_profile")
-        clean.info = {"icc_profile": icc_profile} if icc_profile else {}
-        if as_png:
-            clean.save(buffer, format="PNG", optimize=True)
-            return buffer.getvalue(), "png"
-        clean.save(buffer, format="JPEG", quality=88)
-        return buffer.getvalue(), "jpg"
+    normalized, extension, _width = _normalize_image_with_width(data)
+    return normalized, extension
 
 
 # ── Kontext ──────────────────────────────────────────────────────────────────
@@ -206,14 +223,17 @@ class BuildContext:
     # einer je Punkt und Block
     _protocol_contents: dict[int, Any] = field(default_factory=dict, repr=False)
     _memo: dict[Any, Any] = field(default_factory=dict, repr=False)
-    # Schlüssel der Platzhalter, die dieser Aufbau gesetzt hat (fehlende Berechtigung): ein PDF
-    # mit Platzhaltern ist eine eingeschränkte Fassung (Entwurf, ohne Version, siehe service.py)
-    restrictions: list[str] = field(default_factory=list)
-    # Platzhalter-Texte des gerade laufenden Bausteins (run_component hängt sie an dessen Block)
+    # Platzhalter-Texte des gerade laufenden Bausteins (run_component hängt sie an dessen Block).
+    # Platzhalter gibt es nur noch in der Bildschirm-Vorschau; ein Dokument (PDF, Tabelle, Text,
+    # Kalender) mit fehlenden Daten entsteht nie (1.14, «alles oder nichts», siehe ``missing``).
     block_notes: list[str] = field(default_factory=list)
-    # Alle Platzhalter-Texte des Dokuments (block_notes wird je Block geleert): für den Hinweis in
-    # Tabellen- und Markdown-Exporten, wo es keine Platzhalter an Blöcken gibt.
-    restriction_messages: list[str] = field(default_factory=list)
+    # Fehlende Datenrechte dieses Aufbaus samt Baustein (note_missing): ein Export bricht dann mit
+    # DocumentAccessMissing ab (service.prepare), statt eine eingeschränkte Fassung zu erzeugen
+    missing: list[MissingAccess] = field(default_factory=list)
+    # Anzeigename des Bausteins bzw. Protokollblocks, der gerade aufgebaut wird («wofür»)
+    current_block: str | None = None
+    # Schlüssel der gesetzten Platzhalter (restriction_note), z. B. für Tests und Diagnosen
+    restrictions: list[str] = field(default_factory=list)
     # Nur PDF-Abdeckung (export_coverage.py): zwei Aufbauten desselben Protokolls teilen Daten;
     # die Traktanden (``protocol_element``) werden dann einmal gemappt und als Kopie
     # wiederverwendet. Für die Abdeckung zählen nur Herkunft und Inhalt, nicht die Sprache.
@@ -279,12 +299,15 @@ class BuildContext:
             return
         if access == "writer":
             if user is not None and not sees_personal_data(user):
+                self.note_missing("writer")
                 raise DocumentPermissionError("writer")
         elif access == "finance":
             if user is not None and not user.can(P.FINANCES_READ):
+                self.note_missing("finance")
                 raise DocumentPermissionError("finance")
         else:
             if user is not None:
+                self.note_missing(access)
                 raise DocumentPermissionError(access)
             return
         # Erst nach bestandener Prüfung vermerken: ohne Recht fehlen die Daten im Dokument
@@ -293,19 +316,33 @@ class BuildContext:
         # abgeschlossenen Protokolls nur für Personen mit denselben Rechten (options_json.tenant_wide)
         self.tenant_wide_access = True
 
+    def note_used(self, tag: str) -> None:
+        """Datenmarke vermerken, deren Daten der Aufbau enthält (options_json.access) - auch im
+        Systemlauf ohne Person: wer ein fertiges PDF liest, braucht dieselben Rechte wie beim
+        Erstellen (permissions.lacking_export_access, Security-Review 10.12.2026 HIGH-1)."""
+        self.used_access.add(tag)
+
+    def note_missing(self, tag: str) -> None:
+        """Fehlendes Datenrecht vermerken (``tag`` siehe permissions.MISSING_ACCESS_PERMISSIONS),
+        mit dem Baustein, der gerade aufgebaut wird. Ohne Benutzer (Systemlauf) fehlt nie etwas."""
+        if self.user is None:
+            return
+        entry = MissingAccess(tag=tag, block=self.current_block)
+        if entry not in self.missing:
+            self.missing.append(entry)
+
     def restriction_note(self, key: str, **params: object) -> str:
-        """Platzhalter-Text für Daten, die der Exportierende nicht sehen darf (``restricted.<key>``
-        in documents/i18n). Merkt sich den Schlüssel: das PDF wird dadurch eine eingeschränkte
-        Fassung."""
+        """Daten fehlen, weil dem Exportierenden ein Recht fehlt (``restricted.<key>`` in
+        documents/i18n): vermerkt das fehlende Recht (note_missing, ein Export bricht dann ab) und
+        liefert den Platzhalter-Text für die Bildschirm-Vorschau."""
         from app.documents.strings import text
 
+        self.note_missing(RESTRICTION_TAGS.get(key, key))
         if key not in self.restrictions:
             self.restrictions.append(key)
         message = text(self.language, f"restricted.{key}", **params)
         if message not in self.block_notes:
             self.block_notes.append(message)
-        if message not in self.restriction_messages:
-            self.restriction_messages.append(message)
         return message
 
     def sees_contacts(self) -> bool:
@@ -335,6 +372,10 @@ class BuildContext:
         return user.user_id
 
     def ensure_can_read_protocol(self, protocol_id: int) -> None:
+        if self.protocol is None or protocol_id != self.protocol.id:
+            # Inhalt eines anderen Protokolls: fertige PDFs nur für Personen, die alle Protokolle
+            # lesen (Leser von A lesen nicht unbedingt B, Security-Review 10.12.2026 HIGH-1)
+            self.note_used("drafts")
         if self.user is None:
             return
         from app.services.access_service import AccessService

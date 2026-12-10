@@ -130,7 +130,7 @@ export function TenantUsersPanel({
         columns={[
           { key: "name", label: t("users.columns.name") },
           { key: "effective", label: t("users.columns.effective") },
-          { key: "connections", label: t("users.columns.connections") },
+          { key: "connections", label: t("users.columns.connections"), numeric: true },
           { key: "state", label: t("users.columns.state") },
         ]}
         emptyMessage={users.length === 0 ? t("users.empty") : t("users.emptyFilter")}
@@ -146,7 +146,7 @@ export function TenantUsersPanel({
               <td>
                 <Badge variant={EFFECTIVE_VARIANT[effective]} dot>{t(`users.effective.${effective}`)}</Badge>
               </td>
-              <td className="claude-number-cell">{user.active_connection_count}</td>
+              <td className="num num-end">{user.active_connection_count}</td>
               <td>
                 <div className="claude-user-state" role="group" aria-label={t("users.stateLabel", { name: user.display_name })}>
                   {USER_STATES.map((state) => {
@@ -259,7 +259,7 @@ export function TenantConnectionsPanel({
               <td>
                 <AreaList areas={connection.summary.areas} />
               </td>
-              <td className={open ? undefined : "muted"}>{connection.expires_at ? formatTimestampDate(connection.expires_at) : "—"}</td>
+              <td className={open ? "num" : "num muted"}>{connection.expires_at ? formatTimestampDate(connection.expires_at) : "—"}</td>
               <td className={connection.last_used_at ? undefined : "muted"}>
                 {connection.last_used_at ? formatDateTime(connection.last_used_at, locale) : t("connections.neverUsed")}
               </td>

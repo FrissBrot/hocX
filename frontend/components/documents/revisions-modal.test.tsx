@@ -41,4 +41,29 @@ describe("RevisionsModal", () => {
     expect(differences.textContent).not.toContain("documentStudio.");
     expect(differences.textContent).not.toMatch(/\bblock_appearance\b|\bappearance\b/);
   });
+
+  // Studio P3 (Zustand 14): Alt-/Neuwerte und beim Verschieben der neue Nachfolger
+  it("shows old and new values and where a moved element went", async () => {
+    api.studioApi.compare.mockResolvedValue({
+      nodes: [
+        { change: "modified", node_id: "logo", type: "image", name: "Logo", area: "title_page", fields: ["style"], values: [{ field: "style", path: "style.width", old: "32mm", new: "44mm" }] },
+        { change: "added", node_id: "kpi", type: "text", name: "Kennzahlen", area: "body" },
+        { change: "moved", node_id: "todos", type: "text", name: "Pendenzen", area: "body", before: { node_id: "events", type: "text", name: "Terminliste" } },
+      ],
+      settings: ["page"],
+      setting_values: [{ area: "page", field: "orientation", path: "orientation", old: "portrait", new: "landscape" }],
+      masters: [],
+    });
+    render(<RevisionsModal template={template} onClose={() => undefined} onRestored={() => undefined} />);
+    fireEvent.click(await screen.findByRole("checkbox", { name: /Revision 1/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /Revision 2/ }));
+
+    const differences = await screen.findByRole("region", { name: "Unterschiede" });
+    await waitFor(() => expect(differences.textContent).toContain("Titelseite › Logo"));
+    expect(differences.textContent).toContain("32mm → 44mm");
+    expect(differences.textContent).toContain("Inhalt › Kennzahlen");
+    expect(differences.textContent).toContain("jetzt vor «Terminliste»");
+    expect(differences.textContent).toContain("Ausrichtung Hochformat → Querformat");
+    expect(differences.textContent).not.toContain("documentStudio.");
+  });
 });

@@ -1,9 +1,11 @@
-"""Messphase «Abfragen ohne Mandantenkontext» (Security-Audit A-03/M15, Vorbereitung für 1.13).
+"""Messung «Abfragen ohne Mandantenkontext» (Security-Audit A-03/M15).
 
-Heute gilt eine Session ohne gebundenen Mandanten und ohne Systemkontext für die Row-Level-Security
-als unbeschränkt (fail-open, app/core/tenant_scope.py). Bevor M15 das auf «kein Kontext = keine
-Zeilen» umstellt, muss feststehen, welche Pfade in Produktion noch ohne Kontext auf RLS-Tabellen
-zugreifen. Dieses Modul misst das - es sperrt nichts und ändert kein Ergebnis.
+Bis 1.13 galt eine Session ohne gebundenen Mandanten und ohne Systemkontext für die Row-Level-Security
+als unbeschränkt (fail-open); diese Messung zeigte, welche Pfade noch ohne Kontext arbeiten. Seit 1.14
+(Migration 0900_rls_fail_closed, Schalter ``rls_enforcement``) ist «kein Kontext = keine Zeilen»
+erzwungen. Die Messung bleibt: im Modus ``enforce`` zählt sie abgelehnte bzw. leere Abfragen (Frühwarnung
+für einen Pfad, der seinen Kontext vergisst), im Rückfall ``open`` wie bisher. Sie selbst sperrt nichts
+und ändert kein Ergebnis.
 
 Ablauf:
 - Der Engine-Hook ``begin`` setzt die Markierung der Verbindung zurück; ``tenant_scope`` markiert

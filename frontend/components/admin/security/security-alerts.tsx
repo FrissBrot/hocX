@@ -23,7 +23,7 @@ export function SecurityAlertList({ alerts, loading }: { alerts: AuthAlert[]; lo
   const locale = useLocale();
   const columns = [t("alerts.columns.severity"), t("alerts.columns.rule"), t("alerts.columns.subject"), t("alerts.columns.incident"), t("alerts.columns.key")];
   return (
-    <DataTable columns={columns} emptyMessage={loading ? undefined : t("alerts.empty")}>
+    <DataTable density="compact" columns={columns} emptyMessage={loading ? undefined : t("alerts.empty")}>
       {alerts.map((alert) => (
         <tr key={alert.key}>
           <td>
@@ -70,7 +70,7 @@ export function SecurityAlertList({ alerts, loading }: { alerts: AuthAlert[]; lo
 export function SecurityAlertsView() {
   const t = useTranslations("adminSecurity");
   const alerts = useAdminResource<AuthAlert[]>("/api/admin/auth-security/alerts");
-  if (alerts.forbidden) return <StatusBanner tone="neutral" message={t("ownerOnly")} />;
+  if (alerts.forbidden) return <StatusBanner tone="info" message={t("ownerOnly")} />;
   return (
     <section className="card section-stack" aria-labelledby="security-open-alerts">
       <h2 id="security-open-alerts" className="section-title">{t("alerts.openTitle")}</h2>

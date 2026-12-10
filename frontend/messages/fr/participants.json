@@ -248,7 +248,31 @@
     "passwordDescriptionConfirm": "Communique le mot de passe à la personne de manière sûre. L’accès ne devient actif que lorsqu’elle confirme le lien reçu par e-mail. Une invitation par e-mail est plus simple.",
     "emailLoginNoPermission": "Adresse de connexion : seules les personnes ayant le droit « Gérer utilisateurs & rôles » peuvent la modifier.",
     "loginStatusNoPermission": "Seules les personnes ayant le droit « Gérer utilisateurs & rôles » peuvent modifier le statut actif et la date de sortie d’un compte avec connexion.",
-    "templatesNoPermission": "Les modèles ne sont visibles qu’avec le droit « Voir les séances »."
+    "templatesNoPermission": "Les modèles ne sont visibles qu’avec le droit « Voir les séances ».",
+    "access": {
+      "blockLogin": "Connexion",
+      "blockRoles": "Rôles",
+      "blockRights": "Ce que le compte peut faire",
+      "rightsFrom": "selon les rôles choisis",
+      "statusBlocked": "Connexion bloquée",
+      "noneText": "La personne apparaît dans les présences, les amendes et les tâches, mais ne peut pas se connecter.",
+      "activeText": "Se connecte avec {email}.",
+      "activeTextNoEmail": "Peut se connecter.",
+      "blockedText": "La personne a quitté l'organisation. L'accès reste enregistré, mais la connexion est bloquée.",
+      "inviteHint": "Avec une invitation, la personne définit elle-même son mot de passe. L'accès devient actif dès qu'elle accepte.",
+      "rowMfa": "Second facteur",
+      "mfaOptional": "Facultatif pour ces rôles.",
+      "mfaMissing": "Un second facteur est obligatoire pour ce compte.",
+      "mfaActive": "Second facteur configuré.",
+      "rowLastLogin": "Dernière connexion",
+      "neverLoggedIn": "Jamais connecté",
+      "previewOpen": "Ouvrir l'aperçu",
+      "panelTitle": "Modifier le rôle : {name}",
+      "panelNotice": "La modification s'applique à tous les comptes ayant ce rôle ({count}), pas seulement à {name}.",
+      "openManagement": "Ouvrir dans la gestion des rôles",
+      "leaveConfirm": "Cette personne a des modifications non enregistrées. Elles seront perdues si vous passez à la gestion des rôles.",
+      "leaveAction": "Changer quand même"
+    }
   },
   "newMember": {
     "description": "La personne apparaît ensuite dans la liste des membres. Sans invitation, elle reste membre sans connexion.",

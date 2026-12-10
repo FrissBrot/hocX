@@ -4,11 +4,11 @@ import uuid
 from datetime import date, datetime, time
 from typing import Annotated, Any, ClassVar, Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
 from app.models.entities import AppUser, Event, Template, Tenant
 from app.schemas.base import PublicIdModel, reject_null
-from app.schemas.event import EventRead, check_event_date_range
+from app.schemas.event import EVENT_TAG_MAX_LENGTH, EventRead, check_event_date_range
 
 # Mirrors the DB's ck_protocol_status CHECK constraint (models/entities.py) and
 # ProtocolService._STATUS_ORDER - the full, ordered protocol lifecycle.
@@ -17,6 +17,22 @@ from app.schemas.event import EventRead, check_event_date_range
 PgInteger = Annotated[int, Field(ge=-(2**31), le=2**31 - 1)]
 
 ProtocolStatus = Literal["geplant", "vorbereitet", "durchgeführt", "abgeschlossen"]
+
+
+# Pendenz-/Paket-Tags: Länge wie Termin-Tags, Anzahl begrenzt (vorher beliebig viele/lange Tags).
+TODO_TAGS_MAX = 50
+TodoTag = Annotated[str, StringConstraints(max_length=EVENT_TAG_MAX_LENGTH)]
+TodoTags = Annotated[list[TodoTag], Field(max_length=TODO_TAGS_MAX)]
+
+
+def require_task_text(value: str | None) -> str | None:
+    """Aufgabentext getrimmt und nicht leer (vorher wurden "" und " " als Pendenz angenommen)."""
+    if value is None:
+        return value
+    cleaned = value.strip()
+    if not cleaned:
+        raise ValueError("Task must not be blank")
+    return cleaned
 
 
 def _validate_reference_link(value: str | None) -> str | None:
@@ -386,7 +402,9 @@ class ProtocolElementBlockFromEventCreate(BaseModel):
 
 class QuickTodoCreate(BaseModel):
     task: str
-    tag: str = "Sitzungsnotizen"
+    tag: TodoTag = "Sitzungsnotizen"
+
+    _require_task_text = field_validator("task")(require_task_text)
 
 
 class ProtocolTextUpdate(BaseModel):
@@ -413,17 +431,22 @@ class ProtocolTodoCreate(BaseModel):
     task: str
     assigned_user_id: uuid.UUID | None = None
     assigned_participant_id: uuid.UUID | None = None
+    # Sammelpendenz (1.14): mit completion_mode «individual» entsteht je Person eine eigene Pendenz
+    # unter einer Eltern-Pendenz (todo_collective_service); «shared» = eine Pendenz für alle.
+    assigned_participant_ids: list[uuid.UUID] | None = Field(default=None, max_length=500)
+    completion_mode: Literal["shared", "individual"] = "shared"
     todo_status_id: TodoStatusId = 1
     due_date: date | None = None
     due_event_id: uuid.UUID | None = None
     due_marker: str | None = None
     reference_link: str | None = None
-    tags: list[str] = []
+    tags: TodoTags = []
     # Veraltet und ignoriert (Audit MAIN-SEC-010): der Ersteller kommt serverseitig vom
     # angemeldeten Benutzer. Feld bleibt, damit ältere Clients ({"created_by": null}) gültig bleiben.
     created_by: uuid.UUID | None = None
 
     _validate_reference_link = field_validator("reference_link")(_validate_reference_link)
+    _require_task_text = field_validator("task")(require_task_text)
 
 
 class ProtocolTodoUpdate(BaseModel):
@@ -437,7 +460,7 @@ class ProtocolTodoUpdate(BaseModel):
     due_marker: str | None = None
     completed_at: datetime | None = None
     reference_link: str | None = None
-    tags: list[str] | None = None
+    tags: TodoTags | None = None
     closed_in_protocol_id: uuid.UUID | None = None
     # Collaboration 1.7: Werte, von denen der Client bei den geänderten Feldern ausging (Darstellung
     # wie ProtocolTodoRead). Abweichung desselben Felds -> 409 version_conflict (field_conflicts.py).
@@ -448,6 +471,18 @@ class ProtocolTodoUpdate(BaseModel):
     # NOT NULL (400 plus Fehlerprotokoll), tags=null wurde als JSON-null gespeichert und jede
     # Antwort mit dieser Pendenz brach danach ab (ProtocolTodoRead.tags ist eine Liste).
     _reject_null = field_validator("task", "tags")(reject_null)
+    _require_task_text = field_validator("task")(require_task_text)
+
+
+class TodoCollectiveMember(BaseModel):
+    """Eine Person einer Sammelpendenz (Kind-Pendenz) - nur an der Eltern-Pendenz, die nur sieht, wer
+    mehr als das eigene Kind sehen darf (todo_visibility)."""
+
+    todo_id: uuid.UUID
+    participant_id: uuid.UUID | None = None
+    name: str | None = None
+    todo_status_code: str | None = None
+    completed_at: datetime | None = None
 
 
 class ProtocolTodoRead(BaseModel):
@@ -489,6 +524,14 @@ class ProtocolTodoRead(BaseModel):
     overridden_fields: list[str] = []
     # Abgabe, die die Pendenz führt (Abgabebox, auch «Als Abgabe einsammeln» im Protokoll)
     submission_assignment_id: uuid.UUID | None = None
+    # Sammelpendenz (Migration 0960): «individual» = Eltern-Pendenz, parent_id = Kind-Pendenz.
+    # collective_total/collective_done: Zahl der Personen bzw. der erledigten (Eltern: ihre Kinder,
+    # Kind: die Geschwister samt sich selbst); collective_members nur an der Eltern-Pendenz.
+    completion_mode: str = "shared"
+    parent_id: uuid.UUID | None = None
+    collective_total: int | None = None
+    collective_done: int | None = None
+    collective_members: list[TodoCollectiveMember] | None = None
 
     _validate_reference_link_read = field_validator("reference_link")(_validate_reference_link)
 
@@ -531,6 +574,46 @@ class TodoSubmissionStatus(BaseModel):
     files: list[TodoSubmissionFile] = []
     # «Beenden» möglich: Einzelabgabe mit nur diesem Element, noch nichts eingereicht, Recht dazu
     can_stop: bool = False
+    # «internal» = nur aus der Pendenz, «link» = auch über den Link (1.14, Migration 0980)
+    access_mode: str = "link"
+    window_start: date | None = None
+    window_end: date | None = None
+    # Element nimmt gerade Dateien an (offen, im Zeitfenster)
+    upload_open: bool = False
+    # Die anfragende Person darf hier hochladen (verantwortlich oder submissions.manage); setzt die Route
+    can_upload: bool = False
+    allowed_file_types: list[str] = []
+    max_file_size_mb: int | None = None
+    # Noch erlaubte Dateien im Abgabefeld (None = unbegrenzt)
+    remaining_files: int | None = None
+    # Nur an einer Sammelpendenz: Abgabefelder nach Zustand
+    collective: "TodoSubmissionCollective | None" = None
+
+
+class TodoSubmissionCollective(BaseModel):
+    """Abgabefelder einer eingesammelten Sammelpendenz («Abgabe läuft · 8 Abgabefelder, 5 offen»)."""
+
+    total: int = 0
+    open: int = 0
+    submitted: int = 0
+    closed: int = 0
+
+
+class TodoSubmissionCreate(BaseModel):
+    """Body von POST /protocol-todos/{id}/create-submission (optional): Standard «nur intern» (P6)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    access_mode: Literal["internal", "link"] = "internal"
+    allowed_file_types: list[Annotated[str, StringConstraints(max_length=20)]] | None = Field(default=None, max_length=50)
+    max_files_per_element: int | None = Field(default=None, ge=1, le=999)
+
+
+class TodoSubmissionUploadResult(BaseModel):
+    """Antwort von POST /protocol-todos/{id}/submission-upload (1.14, B1)."""
+
+    status: TodoSubmissionStatus
+    errors: list[str] = []
 
 
 class TodoListItem(ProtocolTodoRead):
@@ -562,6 +645,23 @@ class TodoDetails(BaseModel):
 
     notes: str = ""
     files: list[TodoDetailFile] = []
+    # Kind einer Sammelpendenz: Aufgabe, Notizen und Dateien der Eltern-Pendenz («für alle»)
+    collective_task: str | None = None
+    collective_notes: str | None = None
+    collective_files: list[TodoDetailFile] = []
+
+
+class TodoCollectiveCreate(BaseModel):
+    """POST /protocol-todos/{id}/collective: gemeinsame Pendenz in eine Sammelpendenz umwandeln.
+    Ohne participant_ids werden die heutigen Verantwortlichen übernommen."""
+
+    participant_ids: list[uuid.UUID] | None = Field(default=None, max_length=500)
+
+
+class TodoCollectiveMemberAdd(BaseModel):
+    """POST /protocol-todos/{id}/collective/members: Person zu einer Sammelpendenz hinzufügen."""
+
+    participant_ids: list[uuid.UUID] = Field(min_length=1, max_length=500)
 
 
 class TodoDetailsUpdate(BaseModel):
@@ -623,3 +723,11 @@ class MarkdownExportRead(BaseModel):
 
 
 TodoSubmissionCreated.model_rebuild()
+TodoSubmissionStatus.model_rebuild()
+
+
+class ProtocolRevertRequest(BaseModel):
+    """Body von POST /protocols/{id}/revert-status (1.13). Beim Wiedereröffnen eines abgeschlossenen
+    (eingefrorenen) Protokolls Pflicht: Begründung für das Audit (Recht history.edit)."""
+
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)] | None = None

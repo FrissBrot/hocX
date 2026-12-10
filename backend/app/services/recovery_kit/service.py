@@ -75,10 +75,13 @@ def _features() -> list[tuple[str, str]]:
 
 def build_script(db: Session, *, now: datetime | None = None) -> RecoveryKitScriptRead:
     now = now or datetime.now(UTC)
-    row = settings_row(db)
+    from app.models import BackupTarget
+
     environment = host_environment()
-    worker = row.worker_config or {}
-    repository = row.repository_status or {}
+    targets = {target.id: target for target in db.scalars(select(BackupTarget).order_by(BackupTarget.id))}
+    primary = targets.get(1)
+    worker = (primary.worker_config if primary is not None else None) or {}
+    repository = (primary.repository_status if primary is not None else None) or {}
     domains = list(db.scalars(select(TenantDomain.domain).where(TenantDomain.status == "active").order_by(TenantDomain.domain)))
     params = ScriptParams(
         environment=environment,
@@ -89,6 +92,9 @@ def build_script(db: Session, *, now: datetime | None = None) -> RecoveryKitScri
         tenant_domains=domains,
         repository_url=str(worker.get("repository") or ""),
         repository_id=str(repository.get("repository_id") or ""),
+        targets=[(target.id, str((target.worker_config or {}).get("repository") or ""),
+                  str((target.repository_status or {}).get("repository_id") or ""))
+                 for target in targets.values() if target.id != 1 and target.configured],
     )
     return RecoveryKitScriptRead(
         script=render_script(params),

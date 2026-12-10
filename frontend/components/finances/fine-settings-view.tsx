@@ -84,7 +84,7 @@ export function FineSettingsView({ initialTariff, initialTariffs, initialRules, 
           </p>
         </div>
       </div>
-      {todoFinesAccess === "read_only" ? <StatusBanner tone="neutral" message={t("todoFines.readOnlyNotice")} /> : null}
+      {todoFinesAccess === "read_only" ? <StatusBanner tone="info" message={t("todoFines.readOnlyNotice")} /> : null}
       <Tabs
         activeId={tab}
         onChange={setTab}

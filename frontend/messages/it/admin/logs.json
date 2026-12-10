@@ -1,0 +1,462 @@
+{
+  "notifications": {
+    "ntfyTitle": "ntfy",
+    "ntfyDescription": "Notifica quando un problema compare (dopo 90 secondi, così i deploy non generano allarmi), peggiora, persiste o viene risolto.",
+    "enabledLabel": "Notifiche attive",
+    "serverUrl": "Server ntfy",
+    "topic": "Topic",
+    "topicHelp": "Lettere, cifre, - e _ (max. 64 caratteri).",
+    "token": "Token di accesso",
+    "tokenPlaceholder": "Facoltativo",
+    "tokenSetPlaceholder": "Salvato - lasciare vuoto per mantenerlo",
+    "tokenHelp": "Access token (tk_…) oppure utente:password. Salvato cifrato e mai più mostrato.",
+    "adminUrl": "Indirizzo del portale di amministrazione",
+    "adminUrlHelp": "Facoltativo. Toccando la notifica si apre direttamente la pagina giusta.",
+    "reminderHours": "Promemoria dopo (ore)",
+    "reminderHelp": "Segnalare di nuovo i problemi ancora aperti. 0 = nessun promemoria.",
+    "lastSent": "Ultima notifica inviata: {time}",
+    "removeToken": "Rimuovi token",
+    "removeTokenConfirm": "Senza token hocX può inviare solo a topic pubblici. Un server protetto rifiuterà poi i messaggi.",
+    "sendTest": "Invia messaggio di prova",
+    "save": "Salva",
+    "saveBeforeTest": "Prima salvare - il messaggio di prova usa le impostazioni salvate.",
+    "saved": "Impostazioni salvate.",
+    "saveFailed": "Salvataggio non riuscito.",
+    "testSent": "Messaggio di prova inviato.",
+    "testFailed": "Messaggio di prova non riuscito: {error}",
+    "statusTitle": "Endpoint di stato",
+    "statusDescription": "Risponde con HTTP 200 finché non c'è alcun problema critico aperto, altrimenti con 503 - anche se il monitoraggio stesso è bloccato o ntfy non è raggiungibile.",
+    "createToken": "Crea token",
+    "rotate": "Crea nuovo token",
+    "rotateConfirm": "L'URL attuale smetterà di funzionare – inserisci quello nuovo in Uptime Kuma, altrimenti il monitor segnala un guasto.",
+    "rotated": "Nuovo token creato.",
+    "statusUrl": "URL per il monitor HTTP",
+    "noStatusToken": "Nessun token creato finora.",
+    "email": {
+      "title": "E-mail (SMTP)",
+      "description": "Invio delle notifiche ai membri (nuovi compiti, promemoria). Il mittente è un indirizzo hocX, il nome dell'organizzazione appare nell'oggetto.",
+      "enabledLabel": "Invio e-mail attivo",
+      "host": "Server SMTP",
+      "port": "Porta",
+      "security": "Crittografia",
+      "securityStarttls": "STARTTLS (587)",
+      "securitySsl": "SSL/TLS (465)",
+      "securityNone": "Nessuna (solo interno)",
+      "username": "Nome utente",
+      "password": "Password",
+      "passwordKeep": "Salvata – lascia vuoto per mantenerla",
+      "removePassword": "Rimuovi password",
+      "removePasswordConfirm": "Se il server richiede un accesso, l'invio non riesce finché non viene salvata una nuova password.",
+      "fromAddress": "Indirizzo mittente",
+      "fromName": "Nome mittente",
+      "linkBase": "URL di base per i link",
+      "linkBaseHelp": "Se vuoto, viene usato il dominio della piattaforma.",
+      "save": "Salva",
+      "saved": "Impostazioni e-mail salvate.",
+      "saveFailed": "Salvataggio non riuscito.",
+      "testTo": "A",
+      "sendTest": "Invia",
+      "saveBeforeTest": "Salva prima.",
+      "testSent": "E-mail di prova inviata.",
+      "testFailed": "E-mail di prova non riuscita: {error}",
+      "neverSent": "Ancora nulla inviato",
+      "queue": "In attesa: {pending} · Non riusciti: {failed}",
+      "enabledHelp": "Notifiche ai membri: nuovi compiti, promemoria, avvisi di sicurezza.",
+      "sections": {
+        "server": "Server",
+        "sender": "Mittente"
+      },
+      "securityNoneHelp": "Solo per un server interno: altrimenti le e-mail viaggerebbero in rete senza cifratura.",
+      "removePasswordTitle": "Rimuovere la password SMTP?",
+      "stepUpNote": "Il salvataggio richiede una conferma con la tua passkey.",
+      "testTitle": "E-mail di prova",
+      "loadFailed": "Non è stato possibile caricare le impostazioni e-mail.",
+      "state": {
+        "title": "Stato",
+        "lastSent": "Ultimo invio",
+        "queue": "Coda",
+        "lastError": "Ultimo errore",
+        "lastErrorValue": "{date} · {error}",
+        "noError": "Nessuno",
+        "delivery": "Vedi recapito"
+      },
+      "preview": {
+        "title": "Ecco come arriva un'e-mail",
+        "fromLabel": "Da",
+        "from": "{name} · {address}",
+        "subjectLabel": "Oggetto (esempio)",
+        "subject": "[Nome dell'organizzazione] 2 nuovi compiti"
+      }
+    },
+    "reminderPopover": "Se un problema resta aperto, dopo questo numero di ore arriva il promemoria «Ancora: …». 0 disattiva i promemoria. Se ntfy non ha potuto recapitare un messaggio, hocX lo reinvia per al massimo 24 ore.",
+    "statusTokenOnce": "Questo URL con il token di stato è mostrato solo ora. Copialo in Uptime Kuma; dopo il ricaricamento non sarà più visibile.",
+    "statusTokenMasked": "Impostato, termina con «{hint}». Viene mostrato per intero solo subito dopo la creazione – se perso, crearne uno nuovo.",
+    "pageTitle": "Notifiche ed e-mail",
+    "pageDescription": "Come hocX ti raggiunge in caso di problemi, come viene monitorato dall'esterno e da quale server partono le e-mail ai membri.",
+    "enabledHelp": "Segnala sul tuo telefono i problemi dello stato del sistema e dei job.",
+    "sections": {
+      "connection": "Connessione",
+      "reminder": "Promemoria"
+    },
+    "failing": {
+      "title": "Ultimo invio non riuscito ({time})",
+      "text": "{error}. hocX ritenta i messaggi non recapitati per al massimo 24 ore.",
+      "replaceToken": "Sostituisci token"
+    },
+    "removeTokenTitle": "Rimuovere il token di accesso ntfy?",
+    "stepUpNote": "Il salvataggio richiede una conferma con la tua passkey.",
+    "when": {
+      "title": "Quando arriva un messaggio",
+      "opened": {
+        "title": "Si verifica un problema",
+        "text": "Dopo 90 secondi – così un deploy non fa scattare l'allarme."
+      },
+      "escalated": {
+        "title": "Il problema si aggrava",
+        "text": "Un avviso diventa un problema critico."
+      },
+      "reminder": {
+        "title": "Ancora aperto",
+        "off": "Promemoria disattivato.",
+        "every": "Promemoria ogni {hours, plural, one {# ora} other {# ore}}."
+      },
+      "resolved": {
+        "title": "Risolto",
+        "text": "Appena il controllo torna verde."
+      }
+    },
+    "phone": {
+      "title": "Ecco come appare sul telefono",
+      "warning": {
+        "title": "hocX · Avviso: ClamAV risponde lentamente",
+        "text": "Un tocco apre lo stato del sistema."
+      },
+      "resolved": {
+        "title": "hocX · Risolto: ClamAV risponde lentamente",
+        "text": "Di nuovo tutto in ordine."
+      },
+      "hint": "Esempio. Senza l'indirizzo del portale di amministrazione un tocco non apre alcuna pagina."
+    },
+    "rotateTitle": "Creare un nuovo token di stato?",
+    "statusUrlMasked": "…/api/system-status/summary?token=••••{hint}",
+    "statusToken": "Token",
+    "kuma": {
+      "title": "Configurare in Uptime Kuma",
+      "type": "Tipo di monitor «HTTP(s)»",
+      "url": "Incolla l'URL a sinistra",
+      "codes": "Codici di stato accettati: 200–299",
+      "interval": "Intervallo p. es. 60 secondi"
+    },
+    "response": {
+      "title": "Risposta attuale",
+      "description": "Solo contatori, nessun dettaglio – l'URL può stare in un servizio esterno."
+    },
+    "kpis": {
+      "title": "Stato dei canali",
+      "ntfy": "Allarmi (ntfy)",
+      "status": "Monitoraggio esterno",
+      "email": "E-mail (SMTP)",
+      "active": "Attivo",
+      "off": "Spento",
+      "error": "Errore",
+      "noToken": "Nessun token",
+      "http": "HTTP {code}",
+      "ntfyFailed": "Ultimo invio non riuscito · {time}",
+      "ntfySent": "Ultimo recapito {time}",
+      "ntfyNever": "Ancora niente inviato",
+      "statusHint": "Il token termina con «{hint}» · {warnings, plural, one {# avviso} other {# avvisi}}, {critical, number} critici",
+      "ntfyState": {
+        "ok": "In ordine",
+        "failing": "Errore",
+        "off": "Disattivato"
+      },
+      "statusState": {
+        "ok": "Nessun problema critico",
+        "failing": "Segnala un guasto",
+        "unknown": "Non configurato"
+      },
+      "emailState": {
+        "ok": "In ordine",
+        "problems": "Con errori",
+        "off": "Disattivato"
+      }
+    },
+    "tabs": {
+      "ntfy": "Allarmi (ntfy)",
+      "status": "Monitoraggio esterno",
+      "email": "E-mail (SMTP)",
+      "log": "Cronologia"
+    },
+    "log": {
+      "title": "Allarmi inviati",
+      "description": "Gli ultimi 50 eventi del monitoraggio di sistema e se ntfy li ha accettati. Messaggi di test e promemoria («Ancora») non compaiono qui.",
+      "filter": {
+        "all": "Tutti",
+        "problem": "Problemi",
+        "resolved": "Risolti",
+        "undelivered": "Non recapitati"
+      },
+      "columns": {
+        "time": "Ora",
+        "kind": "Tipo",
+        "message": "Messaggio",
+        "channel": "Canale",
+        "delivery": "Recapito"
+      },
+      "kind": {
+        "problem": "Problema",
+        "critical": "Critico",
+        "resolved": "Risolto",
+        "container_restart": "Riavvio"
+      },
+      "ntfy": "ntfy",
+      "delivered": "Recapitato {time}",
+      "undelivered": "Non recapitato",
+      "empty": "Ancora nessun evento.",
+      "emptyFiltered": "Nessun evento per questa selezione.",
+      "loadFailed": "Non è stato possibile caricare la cronologia."
+    }
+  },
+  "auditLog": {
+    "title": "Registro di audit",
+    "description": "Eventi di sicurezza e di modifica di tutti i mandanti. La fonte è un'impronta di rete con hash, mai l'indirizzo IP.",
+    "filterAll": "Tutti",
+    "filterFailures": "Non riusciti",
+    "tenant": "Mandante",
+    "allTenants": "Tutti i mandanti",
+    "actionPlaceholder": "Azione, ad es. user.login",
+    "colTime": "Momento",
+    "colAction": "Operazione",
+    "colActor": "Da",
+    "colSource": "Fonte",
+    "colOutcome": "Esito",
+    "loading": "Caricamento …",
+    "empty": "Nessuna voce",
+    "outcome": {
+      "success": "Riuscito",
+      "failure": "Non riuscito"
+    },
+    "loadFailed": "Impossibile caricare il registro di audit.",
+    "from": "Dal",
+    "to": "Al",
+    "actorKind": "Attore",
+    "actorKinds": {
+      "all": "Tutti",
+      "admin": "Admin della piattaforma",
+      "user": "Account utente",
+      "system": "Sistema"
+    },
+    "actorAdmin": "Admin della piattaforma",
+    "actorAdminAll": "Tutti gli admin della piattaforma",
+    "entityType": "Entità",
+    "entityTypeAll": "Tutte le entità",
+    "entityId": "ID entità",
+    "actorUserFilter": "Filtrato su un account utente (da un link).",
+    "colEntity": "Entità",
+    "detailEntity": "Entità",
+    "facts": {
+      "appendOnly": "Non modificabile: l'applicazione può solo aggiungere voci, non modificarle né eliminarle. Se una persona o un mandante viene eliminato, hocX rimuove e-mail e fonte dalle sue voci; l'evento resta.",
+      "retention": "Conservato {days, number} giorni, poi eliminato automaticamente",
+      "viewLogged": "La consultazione di questa pagina viene registrata",
+      "sealedUntil": "Sigillato fino al {time}: ogni modifica o eliminazione successiva direttamente nella banca dati emerge nella catena di hash.",
+      "sealPending": "Non ancora sigillato: la catena di hash sigilla le nuove voci ogni pochi minuti.",
+      "sealLegacy": "Le voci precedenti alla 1.14 sono sigillate come esistenti – il loro stato è dimostrabile dall'aggiornamento in poi.",
+      "sealLegacyPending": "Le voci precedenti alla 1.14 vengono ancora sigillate come esistenti; il loro stato è dimostrabile dall'aggiornamento in poi."
+    },
+    "live": {
+      "on": "Live",
+      "off": "Live disattivato"
+    },
+    "filtersLabel": "Filtri",
+    "ranges": {
+      "24h": "24 h",
+      "7d": "7 giorni",
+      "30d": "30 giorni",
+      "90d": "90 giorni"
+    },
+    "areaLabel": "Ambito",
+    "areas": {
+      "auth": "Accesso",
+      "content": "Contenuti",
+      "finance": "Finanze",
+      "admin": "Amministrazione",
+      "privacy": "Protezione dei dati",
+      "other": "Altro"
+    },
+    "reset": "Reimposta filtri",
+    "emptyTitle": "Nessun evento per questi filtri",
+    "emptyHint": "Amplia il periodo o reimposta i filtri.",
+    "days": {
+      "today": "Oggi · {date}",
+      "yesterday": "Ieri · {date}"
+    },
+    "dayMeta": "{count, plural, one {# evento} other {# eventi}}{failures, plural, =0 {} other { · # non riusciti}}",
+    "openEntry": "Mostra voce {time}, {action}",
+    "platform": "Piattaforma",
+    "shown": "{shown, number} di {total, number} visualizzati",
+    "none": "0 voci",
+    "navigateHint": "navigare",
+    "loadMore": "Carica altri",
+    "active": {
+      "actorSelected": "Stessa persona",
+      "source": "Fonte {source}",
+      "entity": "Oggetto {entity}",
+      "remove": "Rimuovi filtro «{filter}»",
+      "verb": "Operazione: {verb}"
+    },
+    "stats": {
+      "events": "Eventi",
+      "failures": "Non riusciti · {share, number} %",
+      "persons": "Persone",
+      "sources": "Fonti"
+    },
+    "timelineSummary": "{events, number} eventi nel periodo, di cui {failures, number} non riusciti.",
+    "timelineLabel": "Cronologia degli eventi",
+    "barTitle": "{time}: {count, number} eventi, {failures, number} non riusciti",
+    "now": "ora",
+    "showTable": "Dati come tabella",
+    "detail": {
+      "previous": "Voce precedente",
+      "next": "Voce successiva",
+      "close": "Chiudi dettaglio",
+      "time": "Momento",
+      "email": "E-mail",
+      "change": "Modifica",
+      "before": "Prima:",
+      "after": "Dopo:",
+      "context": "Nel contesto · stessa persona",
+      "raw": "Dati grezzi",
+      "copyJson": "Copia JSON",
+      "jsonCopied": "JSON copiato",
+      "copyLink": "Copia link alla voce",
+      "linkCopied": "Link copiato"
+    },
+    "pivot": {
+      "person": "Tutto di questa persona",
+      "source": "Stessa fonte",
+      "action": "Stessa azione"
+    },
+    "views": {
+      "label": "Viste salvate",
+      "all": "Tutti gli eventi",
+      "failures": "Falliti",
+      "auth": "Accessi",
+      "deletions": "Eliminazioni",
+      "admin": "Admin piattaforma",
+      "privacy": "Protezione dei dati"
+    },
+    "tokens": {
+      "placeholder": "Cerca o filtra, p. es. fonte:26ca azione:protocol operazione:eliminato",
+      "label": "Cerca o filtra",
+      "keysLabel": "Chiavi di filtro:",
+      "invalid": "Non compreso: {tokens}. Chiavi di filtro:",
+      "keys": {
+        "person": "persona",
+        "tenant": "mandante",
+        "source": "fonte",
+        "action": "azione",
+        "verb": "operazione"
+      }
+    },
+    "person": {
+      "all": "Tutte le persone",
+      "placeholder": "Scegli persona",
+      "searchPlaceholder": "Nome o e-mail (almeno 3 caratteri)",
+      "adminLabel": "{name} (admin piattaforma)",
+      "selected": "Persona scelta"
+    }
+  },
+  "emailLog": {
+    "title": "Registro degli invii",
+    "description": "Tutte le e-mail degli ultimi 90 giorni: a chi, di che tipo, quando e con quale esito. Il contenuto delle e-mail non viene salvato. Ogni consultazione è registrata nel registro di audit.",
+    "searchPlaceholder": "Organizzazione, nome o e-mail",
+    "colTime": "Ora",
+    "colTenant": "Organizzazione",
+    "colRecipient": "Destinatario",
+    "colKind": "Tipo",
+    "colStatus": "Esito",
+    "loading": "Caricamento …",
+    "empty": "Nessuna e-mail trovata.",
+    "plannedHint": "pianificata",
+    "attempts": "{count} tentativi",
+    "status": {
+      "all": "Tutte",
+      "sent": "Inviata",
+      "pending": "In attesa",
+      "failed": "Non riuscita",
+      "skipped": "Saltata"
+    },
+    "kinds": {
+      "todo_assigned": "Nuovi compiti",
+      "todo_due_soon": "Promemoria: in scadenza",
+      "todo_overdue": "Promemoria: scaduto",
+      "todo_submission_done": "Consegna ricevuta",
+      "account_password_reset": "Reimpostazione password",
+      "account_invite": "Invito",
+      "security_password_changed": "Sicurezza: password modificata",
+      "security_mfa_added": "Sicurezza: secondo fattore aggiunto",
+      "security_mfa_removed": "Sicurezza: secondo fattore rimosso",
+      "security_email_changed": "Sicurezza: e-mail di accesso modificata",
+      "fine_upcoming": "Multa in arrivo",
+      "fine_issued": "Multa ricevuta",
+      "submission_withdrawn": "Consegna ritirata",
+      "export_ready": "Esportazione dati pronta",
+      "export_failed": "Esportazione dati non riuscita",
+      "security_incident_notice": "Sicurezza: avviso su un incidente",
+      "account_email_change": "Conferma e-mail di accesso",
+      "account_login_confirm": "Conferma accesso",
+      "security_email_change_requested": "Sicurezza: nuova e-mail di accesso richiesta",
+      "platform_announcement": "Comunicazione del gestore",
+      "platform_charge_reminder": "Promemoria di pagamento",
+      "security_login_new_device": "Sicurezza: accesso da un nuovo dispositivo",
+      "security_mfa_not_completed": "Sicurezza: secondo fattore non completato",
+      "security_login_suspicious": "Sicurezza: accesso sospetto",
+      "security_failed_attempts": "Sicurezza: molti tentativi falliti",
+      "security_login_after_lockout": "Sicurezza: accesso dopo un blocco",
+      "security_password_breached": "Sicurezza: password trovata in una fuga di dati",
+      "cloud_import_needs_reauth": "Importazione file: nuovo accesso necessario",
+      "cloud_import_done": "Importazione file completata",
+      "cloud_import_failed": "Importazione file interrotta",
+      "integration_paused": "Fonte esterna in pausa",
+      "platform_subprocessors_changed": "Fornitori incaricati modificati",
+      "platform_dpa_published": "Nuova versione del contratto di trattamento dei dati",
+      "platform_privacy_breach": "Notifica di una violazione dei dati",
+      "claude_connection_created": "Accesso Claude: nuova connessione",
+      "claude_connection_widened": "Accesso Claude: connessione ampliata",
+      "claude_connection_revoked": "Accesso Claude: connessione revocata",
+      "claude_connection_expiring": "Accesso Claude: connessione in scadenza",
+      "claude_daily_limit": "Accesso Claude: limite giornaliero raggiunto",
+      "setup_reminder": "Configurazione: promemoria",
+      "setup_desktop_link": "Configurazione: link per il computer",
+      "platform_nonprofit_lapsed": "Nonprofit: sola lettura",
+      "platform_nonprofit_expiring": "Nonprofit: confermare"
+    },
+    "reasons": {
+      "recipient_missing": "destinatario eliminato",
+      "recipient_inactive": "persona inattiva",
+      "recipient_left": "persona uscita",
+      "no_email": "nessun indirizzo e-mail",
+      "no_login": "senza accesso, e-mail non consentite",
+      "preference_off": "disattivato dalla persona",
+      "permission_missing": "autorizzazione non più presente all'invio",
+      "obsolete": "superato (concluso, modificato o testo non più valido)",
+      "email_disabled": "l'invio era disattivato"
+    },
+    "searchLabel": "Ricerca",
+    "emptyFiltered": "Nessuna e-mail per questa selezione.",
+    "kpis": {
+      "title": "Cifre degli invii",
+      "skippedHint": "per lo più disattivato dalla persona o superato"
+    },
+    "colActions": "Azioni",
+    "retry": {
+      "title": "Inviare di nuovo l'e-mail?",
+      "confirm": "L'e-mail non riuscita a {name} verrà inviata di nuovo al prossimo invio. Impostazioni e permessi vengono verificati come sempre.",
+      "button": "Invia di nuovo",
+      "buttonFor": "Invia di nuovo l'e-mail a {name}",
+      "done": "L'e-mail è di nuovo in coda.",
+      "notFailed": "Si possono inviare di nuovo solo e-mail non riuscite.",
+      "failed": "Non è stato possibile ripianificare l'e-mail."
+    }
+  }
+}

@@ -44,6 +44,8 @@ from app.documents.model import BLOCK_MODELS  # noqa: E402
 from app.documents.providers import PROVIDERS  # noqa: E402
 from app.documents.system_templates import SYSTEM_TEMPLATES  # noqa: E402
 
+from i18n_catalog import load_namespace  # noqa: E402
+
 TYPST = ROOT / "backend/app/documents/typst"
 PACKAGES = ROOT / "backend/app/documents/typst_packages"
 DEFAULT_LOCALE = json.loads((ROOT / "i18n/locales.json").read_text(encoding="utf-8"))["defaultLocale"]
@@ -95,8 +97,8 @@ def main() -> int:
     blocks_typ = (TYPST / "base/blocks.typ").read_text(encoding="utf-8")
     component_section = blocks_typ[blocks_typ.index("#let base-components = (") :]
     components = set(re.findall(r"^\s+([a-z_]+):", component_section, re.M))
-    pdf_keys = flatten(json.loads((MESSAGES / "documentPdf.json").read_text(encoding="utf-8")))
-    ui_keys = flatten(json.loads((MESSAGES / "documentStudio.json").read_text(encoding="utf-8")))
+    pdf_keys = flatten(load_namespace(MESSAGES, "documentPdf"))
+    ui_keys = flatten(load_namespace(MESSAGES, "documentStudio"))
 
     def need(key: str, owner: str) -> None:
         if key not in ui_keys:

@@ -603,7 +603,7 @@ export function TableBlockSection({
                   className={`table-block-row${open ? " table-block-row-open" : ""}${draggedId === row.id ? " table-block-row-dragging" : ""}${dropClass(dragOverKey === key && draggedId ? dropSide(rows.findIndex((entry) => entry.id === draggedId), index) : null)}`}
                 >
                   <button type="button" className="table-block-row-head" aria-expanded={open} onClick={() => toggleOpen(key)}>
-                    <span className="table-block-row-lead table-block-row-number">{index + 1}</span>
+                    <span className="table-block-row-lead table-block-row-number num">{index + 1}</span>
                     <span className="table-block-row-text">
                       <span className="table-block-row-label">{label}</span>
                       <span className="table-block-row-sub">{row.locked_in_protocol ? t("row.typeLocked", { type: typeName }) : typeName}</span>
@@ -925,7 +925,7 @@ export function TableBlockPreview({
                 className={`table-block-event-chip${entry === item ? " table-block-event-chip-active" : ""}`}
                 onClick={() => onPreviewIndex(index)}
               >
-                <span className="table-block-event-chip-date">
+                <span className="table-block-event-chip-date num">
                   {entry.kind === "event"
                     ? formatDateRange(entry.event.event_date, entry.event.event_end_date)
                     : t("tableBlock.preview.todoChip", {

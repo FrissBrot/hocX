@@ -4,10 +4,12 @@
 // ($brand.primary, $brand.font.heading), Datenbindungen und Bedingungen werden aus Listen
 // gewählt - Benutzer schreiben nie Ausdrücke oder Code.
 
-import { useMemo, useState } from "react";
+import { KeyboardEvent, useId, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 
 import { resolveColor } from "@/components/documents/designer/brand-preview";
+import { BindingOption, bindingOptions, filterBindingOptions, InsertTrigger, nextTrigger } from "@/components/documents/designer/binding-options";
 import { modeAllows, useDesigner } from "@/components/documents/designer/designer-context";
 import { bindingLabel } from "@/components/documents/studio-labels";
 import { locales } from "@/i18n/locale-config.generated";
@@ -17,6 +19,9 @@ import { Select } from "@/components/ui/select";
 import { ColorInput } from "@/components/ui/color-input";
 
 const HEX = /^#[0-9A-Fa-f]{6}$/;
+
+// Trefferliste für «{» erst beim ersten Öffnen laden (Budget der Studio-Route, CSS in studio-dialogs.css)
+const BindingInsertList = dynamic(() => import("@/components/documents/designer/binding-insert").then((m) => m.BindingInsertList), { ssr: false });
 
 export function Field({ label, help, children }: { label: string; help?: string; children: React.ReactNode }) {
   return (
@@ -363,6 +368,72 @@ function FormatOptions({ binding, value, onChange }: { binding: BindingInfo | un
   );
 }
 
+/** Textabschnitt mit Datenfeld per «{» (Studio P3, Design 45feb388e3e2 Zustand 04): «{» öffnet unter
+ * dem Feld eine Suche über die Datenfelder, weiteres Tippen filtert, ↑↓ wählen, Enter fügt ein (der
+ * Abschnitt wird an der Klammer geteilt), Esc schliesst und lässt den Text stehen. */
+export function TextSegment({ value, scope, onChange, onInsert }: { value: string; scope?: string | null; onChange: (value: string) => void; onInsert: (before: string, path: string, after: string) => void }) {
+  const t = useTranslations("documentStudio");
+  const { catalog, capabilities, documentType } = useDesigner();
+  const ref = useRef<HTMLTextAreaElement>(null);
+  const listId = useId();
+  const hintId = useId();
+  const [trigger, setTrigger] = useState<InsertTrigger | null>(null);
+  const [active, setActive] = useState(0);
+  const all = useMemo(() => (trigger ? bindingOptions(t, catalog, capabilities, documentType, scope) : []), [trigger !== null, t, catalog, capabilities, documentType, scope]); // eslint-disable-line react-hooks/exhaustive-deps
+  const options = useMemo(() => (trigger ? filterBindingOptions(all, trigger.query) : []), [all, trigger]);
+  const current = options[Math.min(active, options.length - 1)];
+
+  const pick = (option: BindingOption | undefined) => {
+    if (!trigger || !option || option.restricted) return;
+    const caret = ref.current?.selectionStart ?? trigger.start + 1 + trigger.query.length;
+    setTrigger(null);
+    onInsert(value.slice(0, trigger.start), option.path, value.slice(Math.max(caret, trigger.start + 1)));
+  };
+
+  const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (!trigger) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      setTrigger(null);
+    } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      if (options.length) setActive((index) => (index + (event.key === "ArrowDown" ? 1 : options.length - 1)) % options.length);
+    } else if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      pick(current);
+    }
+  };
+
+  return (
+    <div className="u-relative studio-inline-text-wrap">
+      <textarea
+        ref={ref}
+        rows={1}
+        className="studio-inline-text"
+        value={value}
+        aria-label={t("fields.textSegment")}
+        aria-describedby={hintId}
+        aria-autocomplete="list"
+        aria-controls={trigger ? listId : undefined}
+        aria-activedescendant={trigger && current ? `${listId}-option-${options.indexOf(current)}` : undefined}
+        onChange={(event) => {
+          const next = event.target.value;
+          setTrigger(nextTrigger(value, next, event.target.selectionStart ?? next.length, trigger));
+          setActive(0);
+          onChange(next);
+        }}
+        onKeyDown={onKeyDown}
+        onBlur={() => setTrigger(null)}
+      />
+      <span id={hintId} className="visually-hidden">
+        {t("fieldInsert.hint")}
+      </span>
+      {trigger ? <BindingInsertList id={listId} options={options} active={Math.max(0, options.indexOf(current))} onPick={pick} onHover={setActive} /> : null}
+    </div>
+  );
+}
+
 /** Text mit eingebetteten Datenfeldern. Segmente: Text, Datenfeld, Zeilenumbruch. */
 export function TextContentEditor({ value, onChange, scope, mergeKey, label }: { value: TextContent | null | undefined; onChange: (value: TextContent, mergeKey?: string) => void; scope?: string | null; mergeKey: string; label: string }) {
   const t = useTranslations("documentStudio");
@@ -393,7 +464,19 @@ export function TextContentEditor({ value, onChange, scope, mergeKey, label }: {
       {inlines.map((inline, index) => (
         <div key={index} className="studio-inline-row">
           {inline.t === "text" && (
-            <textarea rows={1} className="studio-inline-text" value={inline.v} aria-label={t("fields.textSegment")} onChange={(event) => update(index, { ...inline, v: event.target.value }, "text")} />
+            <TextSegment
+              value={inline.v}
+              scope={scope}
+              onChange={(v) => update(index, { ...inline, v }, "text")}
+              onInsert={(before, path, after) => {
+                const marks = { ...(inline.b ? { b: true } : {}), ...(inline.i ? { i: true } : {}) };
+                const parts: Inline[] = [];
+                if (before) parts.push({ t: "text", v: before, ...marks });
+                parts.push({ t: "bind", path, ...marks });
+                if (after) parts.push({ t: "text", v: after, ...marks });
+                setInlines([...inlines.slice(0, index), ...parts, ...inlines.slice(index + 1)], `insert:${index}`);
+              }}
+            />
           )}
           {inline.t === "key" && <span className="studio-binding-chip studio-binding-chip-static">{tPdf.has(inline.key) ? tPdf(inline.key) : inline.key}</span>}
           {inline.t === "br" && <span className="studio-inline-break">{t("fields.lineBreak")}</span>}

@@ -118,12 +118,12 @@ export function AdminPrivacyBreaches() {
       <div className="page-header">
         <div>
           <h1 className="page-title">{t("title")}</h1>
-          <p className="muted">{t("description")}</p>
+          <p className="muted prose">{t("description")}</p>
         </div>
         <button type="button" className="button-primary" onClick={() => setForm(emptyForm())}>{t("new")}</button>
       </div>
 
-      {list.forbidden ? <StatusBanner tone="neutral" message={t("ownerOnly")} /> : null}
+      {list.forbidden ? <StatusBanner tone="info" message={t("ownerOnly")} /> : null}
       {list.failed ? <StatusBanner tone="error" message={t("loadFailed")} /> : null}
 
       {counts ? (
@@ -145,8 +145,8 @@ export function AdminPrivacyBreaches() {
             navigate({ status: value });
           }}
         />
-        <DataTable
-          columns={[t("columns.reference"), t("columns.title"), t("columns.discovered"), t("columns.status"), t("columns.tenants"), t("columns.deadline")]}
+        <DataTable density="compact"
+          columns={[t("columns.reference"), t("columns.title"), { key: "discovered", label: t("columns.discovered") }, t("columns.status"), t("columns.tenants"), t("columns.deadline")]}
           emptyMessage={list.loading ? tCommon("loading") : status === "all" ? t("empty") : t("emptyFiltered")}
         >
           {items.map((item) => (
@@ -157,7 +157,7 @@ export function AdminPrivacyBreaches() {
                 </button>
               </td>
               <td>{item.title}</td>
-              <td>{formatDateTime(item.discovered_at, locale)}</td>
+              <td className="num">{formatDateTime(item.discovered_at, locale)}</td>
               <td><Badge variant={breachStatusVariant(item.status)}>{t(`status.${item.status as BreachStatus}`)}</Badge></td>
               <td>{item.operator_role === "controller" ? t("notApplicable") : t("tenantsCell", { notified: item.tenants_notified, total: item.tenants })}</td>
               <td>

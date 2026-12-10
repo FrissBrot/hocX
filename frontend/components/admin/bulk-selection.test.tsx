@@ -1,10 +1,12 @@
+import path from "node:path";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { describe, expect, it } from "vitest";
 
-import messages from "@/messages/de/admin.json";
+import { loadNamespace } from "@/i18n/load-messages";
 import { BulkActionBar, SelectPageCheckbox, SelectRowCheckbox, useRowSelection } from "./bulk-selection";
 
+const messages = loadNamespace(path.join(process.cwd(), "messages", "de"), "admin");
 const ROWS = ["a", "b", "c"];
 
 function Harness({ max = 100, pageIds = ROWS }: { max?: number; pageIds?: string[] }) {

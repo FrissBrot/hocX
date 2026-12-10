@@ -78,7 +78,8 @@
     "zip_invalid": "ZIP-Datei ungültig (beschädigt, verschlüsselt oder zu gross)",
     "zip_no_images": "ZIP enthält keine Bilder",
     "videos_disabled": "Video-Uploads abgeschaltet",
-    "live_video_added": "Live-Video an vorhandenes Foto angehängt"
+    "live_video_added": "Live-Video an vorhandenes Foto angehängt",
+    "processing_unavailable": "Bildverarbeitung vorübergehend nicht verfügbar"
   },
   "ref": {
     "event": "Termin",

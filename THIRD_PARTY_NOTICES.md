@@ -22,3 +22,13 @@ Unverändert mitgeliefert, lokal gerendert (kein CDN). Quellen, Commits und Prü
 | IBM Plex Sans, IBM Plex Serif (Reserved Font Name «Plex») | SIL Open Font License 1.1 |
 | Roboto Slab | Apache License 2.0 |
 | Work Sans | SIL Open Font License 1.1 |
+
+## Schriften der Weboberfläche (`frontend/`, `abgabebox-frontend/`)
+
+Über `next/font/google` beim Build geladen und vom eigenen Server ausgeliefert (selbst gehostet, zur Laufzeit
+kein Request an Google-Server aus App, Abgabebox oder Website).
+
+| Schrift | Verwendung | Lizenz |
+|---|---|---|
+| Inter | Fliesstext und Oberfläche | SIL Open Font License 1.1 |
+| Source Serif 4 (Adobe, Reserved Font Name «Source») | Seitentitel (`.page-title`) und Überschriften der Abgabebox, seit 1.14 statt Canela | SIL Open Font License 1.1 |

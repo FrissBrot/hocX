@@ -1002,6 +1002,13 @@
         "admin"
       ]
     },
+    "POST /api/documents/preview/pdf": {
+      "handler": "documents.preview_document_pdf",
+      "allowed": [
+        "admin"
+      ],
+      "serves_files": true
+    },
     "POST /api/documents/render": {
       "handler": "documents.render_document",
       "allowed": [
@@ -1605,6 +1612,78 @@
         "kassier"
       ]
     },
+    "GET /api/finance/categories": {
+      "handler": "finance_ledger.list_categories",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/categories": {
+      "handler": "finance_ledger.create_category",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/categories/apply-template": {
+      "handler": "finance_ledger.apply_category_template",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "DELETE /api/finance/categories/{category_id}": {
+      "handler": "finance_ledger.delete_category",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "PATCH /api/finance/categories/{category_id}": {
+      "handler": "finance_ledger.update_category",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/fiscal-years": {
+      "handler": "finance_ledger.list_fiscal_years",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier"
+      ]
+    },
+    "PATCH /api/finance/fiscal-years/{fiscal_year_id}": {
+      "handler": "finance_ledger.update_fiscal_year_range",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/fiscal-years/{fiscal_year_id}/close": {
+      "handler": "finance_ledger.close_fiscal_year",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/fiscal-years/{fiscal_year_id}/reopen": {
+      "handler": "finance_ledger.reopen_fiscal_year",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "GET /api/finance/ledger/balances": {
+      "handler": "finance_ledger.ledger_balances",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier"
+      ]
+    },
     "DELETE /api/finance/transactions/{tx_id}": {
       "handler": "finance.delete_transaction",
       "allowed": [
@@ -1614,6 +1693,13 @@
     },
     "PATCH /api/finance/transactions/{tx_id}": {
       "handler": "finance.update_transaction",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/transactions/{tx_id}/reverse": {
+      "handler": "finance.reverse_transaction",
       "allowed": [
         "admin",
         "kassier"
@@ -1651,6 +1737,13 @@
     },
     "POST /api/fines/{fine_id}/collect": {
       "handler": "fines.collect_fine",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/fines/{fine_id}/refund": {
+      "handler": "fines.refund_fine",
       "allowed": [
         "admin",
         "kassier"
@@ -2026,6 +2119,18 @@
         "admin"
       ]
     },
+    "DELETE /api/nonprofit/draft": {
+      "handler": "nonprofit.discard_nonprofit_draft",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "PUT /api/nonprofit/draft": {
+      "handler": "nonprofit.save_nonprofit_draft",
+      "allowed": [
+        "admin"
+      ]
+    },
     "DELETE /api/participants": {
       "handler": "participants.bulk_delete_participants",
       "allowed": [
@@ -2373,6 +2478,27 @@
         "writer"
       ]
     },
+    "POST /api/protocol-todos/{todo_id}/collective": {
+      "handler": "todos.convert_todo_to_collective",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/protocol-todos/{todo_id}/collective/close": {
+      "handler": "todos.close_collective",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/protocol-todos/{todo_id}/collective/members": {
+      "handler": "todos.add_collective_members",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "POST /api/protocol-todos/{todo_id}/create-submission": {
       "handler": "todos.create_submission_from_todo",
       "allowed": [
@@ -2393,7 +2519,9 @@
       "handler": "todos.put_todo_details",
       "allowed": [
         "admin",
-        "writer"
+        "writer",
+        "kassier",
+        "reader"
       ]
     },
     "GET /api/protocol-todos/{todo_id}/due-events": {
@@ -2440,7 +2568,8 @@
       "allowed": [
         "admin",
         "writer",
-        "kassier"
+        "kassier",
+        "reader"
       ]
     },
     "GET /api/protocols": {
@@ -3034,6 +3163,13 @@
     },
     "POST /api/submission-assignments": {
       "handler": "submission_assignments.create_assignment",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/submission-assignments/preview": {
+      "handler": "submission_assignments.preview_assignment",
       "allowed": [
         "admin",
         "writer"
@@ -3697,6 +3833,13 @@
     },
     "POST /api/todo-fines/{fine_id}/collect": {
       "handler": "todo_fines.collect_todo_fine",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/todo-fines/{fine_id}/refund": {
+      "handler": "todo_fines.refund_todo_fine",
       "allowed": [
         "admin",
         "kassier"

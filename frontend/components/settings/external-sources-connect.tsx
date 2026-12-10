@@ -299,7 +299,7 @@ export function ConnectWizard({ providers, initialProvider, errorText, holidayEr
       </>
     );
   } else if (key === "selection") {
-    body = file ? <StatusBanner tone="neutral" message={t("wizard.fileSelection")} /> : (
+    body = file ? <StatusBanner tone="info" message={t("wizard.fileSelection")} /> : (
       <>
         <fieldset className="external-sources-fieldset" disabled={busy}>
           <legend className="field-label">{t("form.campSelect")}</legend>
@@ -362,10 +362,10 @@ export function ConnectWizard({ providers, initialProvider, errorText, holidayEr
         {ecamp.markers && ecamp.markers.length ? (
           <div className="external-sources-block">
             <h4 className="external-sources-block-title">{t("wizard.firstEntries")}</h4>
-            <DataTable columns={[t("drawer.columns.time"), t("drawer.columns.activity")]} className="external-sources-mini-table">
+            <DataTable columns={[{ key: "time", label: t("drawer.columns.time") }, t("drawer.columns.activity")]} className="external-sources-mini-table">
               {ecamp.markers.map((marker) => (
                 <tr key={marker.id}>
-                  <td className="muted external-sources-nowrap">{formatDateTime(marker.starts_at, locale)}</td>
+                  <td className="muted external-sources-nowrap num">{formatDateTime(marker.starts_at, locale)}</td>
                   <td>{marker.title}</td>
                 </tr>
               ))}

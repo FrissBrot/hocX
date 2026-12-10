@@ -42,10 +42,27 @@ die Pendenz als ihre eigene, bekommen die [Erinnerungen](#erinnerungen) und werd
 
 ## Wer sieht welche Pendenzen? {#sichtbarkeit}
 
-Pendenzen ohne Protokoll sieht man sofort. Pendenzen aus einem Protokoll sehen Personen ohne das
-Recht «Entwürfe ansehen» erst, wenn das Protokoll abgeschlossen ist – auch die eigenen. Das gilt
-für die Pendenzenliste, «Meine Pendenzen», die Übersicht, den Kalender-Abo/CalDAV und Dokumente.
-Wer Entwürfe sehen darf, sieht sie sofort. Mails dazu gehen ebenfalls erst beim Abschluss hinaus.
+Welche Pendenzen du siehst, hängt davon ab, ob sie zu einem Protokoll gehören.
+
+**Pendenzen ohne Protokoll** (frei erstellt, aus Aufgabenpaketen oder aus Abgaben) sieht ohne das
+Recht «Alle Pendenzen sehen» nur, wer
+
+- sie trägt (Haupt- oder Mitverantwortung),
+- sie erstellt hat,
+- bei automatisch erzeugten Pendenzen ohne Ersteller: Abgaben bzw. Aufgabenpakete verwalten darf.
+
+**Pendenzen aus einem Protokoll** folgen dem Protokoll: Personen ohne das Recht «Entwürfe ansehen»
+sehen sie erst, wenn das Protokoll abgeschlossen ist – auch die eigenen. Wer Entwürfe sehen darf,
+sieht sie sofort. Mails dazu gehen ebenfalls erst beim Abschluss hinaus.
+
+Die Regel gilt überall: Pendenzenliste, «Meine Pendenzen», Übersicht, Kalender-Abo/CalDAV,
+Statistik, Dokumente und den [Claude-Zugriff](claude-zugriff.md). Wer eine Pendenz nicht sieht,
+kann sie auch nicht ändern. In der Bussenliste bleiben Bussen sichtbar (die Kasse muss sie
+einkassieren); Aufgabe und Verweis einer nicht sichtbaren Pendenz erscheinen dort als «—».
+
+Das Recht «Alle Pendenzen sehen» steht unter [Rollen & Berechtigungen](rollen.md#berechtigungen).
+Nach dem Update auf 1.14 hat es nur die Standardrolle Admin; weitere Rollen vergibst du gezielt
+unter Einstellungen › Rollen.
 
 Ohne das Recht «Sitzungen ansehen» zeigt «Meine Aufgaben» nur die eigenen Pendenzen ohne Protokoll
 (auch aus Abgaben), mit einem Hinweis, dass Pendenzen aus Protokollen dieses Recht brauchen.
@@ -55,6 +72,49 @@ Abschluss des Protokolls), erscheint im Dialog eine Warnung. Speichern geht trot
 verwalten darf, sieht das fehlende Recht und einen Link zu den Rollen und zur Person; alle anderen
 informieren am besten eine Person mit Rollenverwaltung. Dasselbe gilt für Verantwortliche von
 Abgabe-Elementen ohne das Recht «Abgaben ansehen».
+
+## Sammelpendenz: jede Person erledigt einzeln {#sammelpendenz}
+
+Weist du eine Pendenz mehreren Personen zu, wählst du:
+
+- **Gemeinsam eine Pendenz**: wie bisher. Erledigt eine Person die Pendenz, ist sie für alle erledigt.
+- **Jede Person einzeln**: es entsteht eine **Sammelpendenz** mit einer eigenen Pendenz je Person.
+  Aufgabe, Fälligkeit, Tags, Notizen und Busse gelten für alle; den Status setzt jede Person selbst.
+
+In der Übersicht zeigt die Sammelpendenz den Fortschritt, z. B. «3 von 8 erledigt», mit den
+Personen zum Aufklappen. Im Dialog der Sammelpendenz siehst du die Personen mit Status und kannst:
+
+- **Person hinzufügen** (sie bekommt ihre eigene Pendenz) oder eine Person entfernen,
+- **Offene abbrechen und abschliessen**, um die Sammelpendenz zu beenden; offene Einzelpendenzen
+  werden abgebrochen,
+- die Herkunft der Pendenz ablesen.
+
+Eine bestehende gemeinsame Pendenz wandelst du im Pendenz-Dialog mit **Umwandeln** in eine
+Sammelpendenz um; der heutige Status gilt dann für alle. Zuerst ungespeicherte Änderungen
+speichern. Pendenzen aus Abgaben und Aufgabenpaketen sowie Pendenzen mit bereits vorhandenen
+Bussen lassen sich nicht umwandeln.
+
+**Wer sieht wen?** Wer nur seine eigene Pendenz trägt, sieht von den anderen nur die Zahl – keine
+Namen und keinen Status, auch nicht über Kalender-Abo/CalDAV, Exporte, Statistik oder den
+Claude-Zugriff. Kalender, Exporte, Statistik und Bussen führen eine Zeile je Person; die
+Sammelpendenz selbst zählt nicht doppelt.
+
+**Notizen.** Die Notizen einer Sammelpendenz sind «Für alle Personen sichtbar» (Hinweis unter
+«Notizen für alle»). Bei einer gemeinsamen Pendenz mehrerer Verantwortlicher ändert die Notizen nur,
+wer Pendenzen bearbeiten darf. Wer nur das Recht «Eigene Pendenzen erledigen» hat, öffnet seine eigene
+Pendenz im eingeschränkten Dialog und ändert dort Status und **eigene Notizen**; Aufgabe,
+Fälligkeit, Personen und Dateien bleiben dem Bearbeitungsrecht vorbehalten. Der eingeschränkte
+Dialog öffnet sich auch aus Board und Kalender; auf dem Smartphone hat der Dialog ein Notizfeld.
+
+**Übernahme ins nächste Protokoll.** Offene Pendenzen, die ins nächste Protokoll übernommen werden,
+behalten bei einer Sammelpendenz alle Personen samt Status. Beim Anlegen eines Protokolls aus der
+Vorlage übernimmt hocX nur Pendenzen, die du sehen darfst; sonst steht am Block ein neutraler Hinweis.
+
+**Als Abgabe einsammeln.** Eine Sammelpendenz lässt sich **Als Abgabe einsammeln**: ein Abgabefeld
+je Person, standardmässig nur intern (die Person lädt die Datei in ihrer Pendenz hoch), auf Wunsch
+mit «Auch über einen Link, ohne Anmeldung – nur wer den Link bekommt». Bereits Erledigte bleiben
+erledigt, eine neu hinzugefügte Person bekommt ihr eigenes Abgabefeld. Mehr in der
+[Abgabebox](abgabebox.md#sammelpendenz-abgabe).
 
 ## Abgabe-Pendenzen {#abgabe-pendenzen}
 
@@ -103,3 +163,21 @@ wieder entfernen darf, steht unter [Storno](bussen.md#storno).
 Im Pendenz-Popup zeigt der Kasten **Busse** den aktuellen Stand. Wer «Finanzen verwalten» hat,
 kann dort die Busse [von Hand festlegen](bussen.md#von-hand). Dieser Kasten speichert separat mit
 **Übernehmen**, unabhängig vom Speichern der Pendenz.
+
+## Häufige Fragen {#faq}
+
+**Warum sehe ich eine Pendenz nicht?**
+Pendenzen ohne Protokoll siehst du nur, wenn du sie trägst, erstellt hast oder das Recht «Alle
+Pendenzen sehen» hast (siehe [Wer sieht welche Pendenzen?](#sichtbarkeit)). Pendenzen aus einem
+Protokoll siehst du ohne «Entwürfe ansehen» erst nach dem Abschluss.
+
+**Warum sehe ich bei einer Sammelpendenz nur eine Zahl?**
+Wer nur seine eigene Pendenz trägt, sieht von den anderen nur die Anzahl, keine Namen.
+
+**Warum kann ich eine Pendenz nicht umwandeln?**
+Pendenzen aus Abgaben oder Aufgabenpaketen, solche mit vorhandenen Bussen und Pendenzen, die schon
+zu einer Sammelpendenz gehören, lassen sich nicht umwandeln.
+
+**Warum kann ich die Notizen nicht ändern?**
+Bei gemeinsamen Pendenzen mehrerer Verantwortlicher ändert sie nur, wer Pendenzen bearbeiten darf.
+Mit «Eigene Pendenzen erledigen» änderst du Status und eigene Notizen deiner eigenen Pendenz.

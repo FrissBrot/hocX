@@ -1,5 +1,6 @@
 from collections.abc import Callable
 from datetime import datetime, timezone
+from decimal import Decimal
 from types import SimpleNamespace
 from typing import Any
 
@@ -32,12 +33,14 @@ from app.schemas.protocol import (
 )
 from app.notifications import inbox as inbox_notifications
 from app.notifications import todos as todo_notifications
-from app.services import public_id_service, task_package_service, todo_fine_service
+from app.services import public_id_service, task_package_service, todo_collective_service, todo_fine_service
 
 # Status codes that count as "closed"/completed for completed_at purposes - mirrors the
 # closed_status_ids grouping used elsewhere (e.g. ProtocolService._open_todos_for_template_block)
 # and the "done" bucket the statistics/chart services derive from completed_at.
 _COMPLETED_STATUS_CODES = ("done", "cancelled")
+# db.info-Schlüssel: Personen der Sammelpendenzen einer Liste (_prime_public_ids)
+_MEMBERS_CACHE = "todo_collective_members"
 
 
 class ProtocolTodoService:
@@ -67,8 +70,33 @@ class ProtocolTodoService:
             (Event, [t.due_event_id for t in todos]),
             (Protocol, [t.closed_in_protocol_id for t in todos] + [getattr(row, "protocol_id", None) for row in rows]),
             (SubmissionAssignment, [t.submission_assignment_id for t in todos]),
+            (ProtocolTodo, [t.parent_id for t in todos]),
         ):
             public_id_service.prime_public_ids(db, model, values)
+        # Personen der Sammelpendenzen in einer Abfrage (von _collective_fields je Zeile einmal entnommen)
+        parent_ids = [t.id for t in todos if todo_collective_service.is_parent(t)]
+        if parent_ids:
+            db.info.setdefault(_MEMBERS_CACHE, {}).update(todo_collective_service.members_for(db, parent_ids))
+
+    @staticmethod
+    def _collective_fields(db: Session, row) -> dict:
+        """Sammelpendenz: Zahlen für Eltern und Kinder, Personen nur an der Eltern-Pendenz."""
+        todo = row.ProtocolTodo
+        is_parent = todo_collective_service.is_parent(todo)
+        if not is_parent and todo.parent_id is None:
+            return {"parent_id": None, "collective_total": None, "collective_done": None, "collective_members": None}
+        members = None
+        if is_parent:
+            cache = db.info.get(_MEMBERS_CACHE) or {}
+            members = cache.pop(todo.id, None)
+            if members is None:
+                members = todo_collective_service.members_for(db, [todo.id])[todo.id]
+        return {
+            "parent_id": public_id_service.resolve_public_id(db, ProtocolTodo, todo.parent_id) if todo.parent_id is not None else None,
+            "collective_total": getattr(row, "collective_total", None),
+            "collective_done": getattr(row, "collective_done", None),
+            "collective_members": members,
+        }
 
     def _common_fields(self, db: Session, row) -> dict:
         todo = row.ProtocolTodo
@@ -103,6 +131,7 @@ class ProtocolTodoService:
             "due_event_date": row.due_event_date,
             "resolved_due_date": row.resolved_due_date,
             "resolved_due_label": row.resolved_due_label,
+            **self._collective_fields(db, row),
         }
 
     def _assignee_public_ids(self, db: Session, internal_ids: list[int] | None) -> list:
@@ -157,24 +186,15 @@ class ProtocolTodoService:
             for row in rows
         ]
 
-    def list_todos_for_tenant(self, db: Session, tenant_id: int, skip: int = 0, limit: int = 100, *, protocol_scope=None) -> list[TodoListItem]:
-        rows = self.repository.list_for_tenant(db, tenant_id, skip=skip, limit=limit, protocol_scope=protocol_scope)
+    def list_todos_for_tenant(self, db: Session, tenant_id: int, skip: int = 0, limit: int = 100, *, todo_scope) -> list[TodoListItem]:
+        rows = self.repository.list_for_tenant(db, tenant_id, skip=skip, limit=limit, todo_scope=todo_scope)
         self._prime_public_ids(db, rows)
         return [self._row_to_list_item(db, row) for row in rows]
 
     def list_todos_for_user(
-        self, db: Session, tenant_id: int, user_id: int, skip: int = 0, limit: int = 100, *, protocol_scope=None,
+        self, db: Session, tenant_id: int, user_id: int, skip: int = 0, limit: int = 100, *, todo_scope,
     ) -> list[TodoListItem]:
-        rows = self.repository.list_for_user(db, tenant_id, user_id, skip=skip, limit=limit, protocol_scope=protocol_scope)
-        self._prime_public_ids(db, rows)
-        return [self._row_to_list_item(db, row) for row in rows]
-
-    def list_todos_for_protocols_or_assigned(
-        self, db: Session, tenant_id: int, protocol_ids: list[int], user_id: int, skip: int = 0, limit: int = 100, *, protocol_scope=None,
-    ) -> list[TodoListItem]:
-        rows = self.repository.list_for_protocols_or_assigned(
-            db, tenant_id, protocol_ids, user_id, skip=skip, limit=limit, protocol_scope=protocol_scope,
-        )
+        rows = self.repository.list_for_user(db, tenant_id, user_id, skip=skip, limit=limit, todo_scope=todo_scope)
         self._prime_public_ids(db, rows)
         return [self._row_to_list_item(db, row) for row in rows]
 
@@ -347,6 +367,9 @@ class ProtocolTodoService:
             if tenant_id is None or assigned_user_id is None or not self.repository.user_allowed_for_tenant(db, tenant_id, assigned_user_id):
                 raise ValueError("Assigned user is not available for this tenant")
         values = self._normalize_due_fields(payload.model_dump())
+        # Blockzeile sperren: sort_index = max + 1 ist sonst nicht atomar, zwei gleichzeitige
+        # Pendenzen im selben Block scheitern an UNIQUE (block, sort_index) (400, Pendenz verloren).
+        db.execute(select(ProtocolElementBlock.id).where(ProtocolElementBlock.id == protocol_element_block_id).with_for_update())
         todo = ProtocolTodo(
             protocol_element_block_id=protocol_element_block_id,
             sort_index=self.repository.next_sort_index(db, protocol_element_block_id),
@@ -392,6 +415,10 @@ class ProtocolTodoService:
             if field in values and values[field] is not None:
                 resolved = public_id_service.resolve_internal_id(db, model, values[field])
                 values[field] = resolved if resolved is not None else -1  # sentinel: fails the ownership check below
+        # Sammelpendenz: Kind nur Status, Eltern-Pendenz ohne eigene Verantwortliche/Status
+        todo_collective_service.ensure_update_allowed(
+            db, todo, values, resolve_participant=lambda public_id: public_id_service.resolve_internal_id(db, Participant, public_id, tenant_id=todo.tenant_id),
+        )
         # Standalone todos (protocol_element_block_id is None) must use the tenant-scoped
         # checks, not the block-scoped ones - the block-scoped queries INNER JOIN through
         # ProtocolElementBlock.id == protocol_element_block_id, which can never match NULL,
@@ -473,10 +500,18 @@ class ProtocolTodoService:
                     # erledigt -> abgebrochen behält den Erledigungszeitpunkt.
                     values["completed_at"] = datetime.now(timezone.utc)
         changed_fine_fields = self._changed_fine_fields(db, todo, values, assignee_ids, new_status_code)
+        collective_children = (
+            todo_collective_service.children(db, todo.id) if todo_collective_service.is_parent(todo) and changed_fine_fields else []
+        )
         if changed_fine_fields:
-            running_before = todo_fine_service.running_amount(db, todo)
+            running_before = todo_fine_service.running_amount(db, todo) + sum(
+                (todo_fine_service.running_amount(db, child) for child in collective_children), Decimal("0"),
+            )
             if not can_manage_fines:
                 todo_fine_service.ensure_may_change(db, todo, actor_user_id=actor_user_id, can_manage=False)
+                # Sammelpendenz: die Felder gelten für alle Kinder - auch dort keine eigene Busse loswerden
+                for child in collective_children:
+                    todo_fine_service.ensure_may_change(db, child, actor_user_id=actor_user_id, can_manage=False)
             if fine_changes is not None:
                 fine_changes.update({"fields": changed_fine_fields, "running_fine_before": str(running_before)})
         if not values:
@@ -501,6 +536,9 @@ class ProtocolTodoService:
             participant_id = values["assigned_participant_id"]
             task_package_service.set_todo_assignees(db, todo, [participant_id] if participant_id else [])
         status_changed = "todo_status_id" in values
+        if todo_collective_service.is_parent(todo):
+            # Felder «für alle» in derselben Transaktion in die Kinder (repository.update committet)
+            todo_collective_service.propagate(db, todo.id, values)
         todo = self.repository.update(db, todo, values)
         assignees_after = set(todo_notifications.assignee_ids(db, todo))
         if status_changed:
@@ -567,6 +605,8 @@ class ProtocolTodoService:
             return None
         block_id = todo.protocol_element_block_id
         if track_changes_active and todo.tracked_change != "added":
+            if todo_collective_service.is_parent(todo):
+                todo_collective_service.mark_children_pending_delete(db, todo.id)
             self.repository.update(db, todo, {"pending_delete": True})
             return False, block_id
         self.repository.delete(db, todo)
@@ -574,26 +614,36 @@ class ProtocolTodoService:
 
     # ── Notizen und verknüpfte Dateien (nur Todo-Popup) ──────────────────
 
-    def get_details(self, db: Session, todo: ProtocolTodo) -> TodoDetails:
+    @staticmethod
+    def _detail_files(db: Session, todo_id: int) -> list[TodoDetailFile]:
         rows = db.execute(
             select(StoredFile)
             .join(ProtocolTodoFile, ProtocolTodoFile.stored_file_id == StoredFile.id)
-            .where(ProtocolTodoFile.protocol_todo_id == todo.id)
+            .where(ProtocolTodoFile.protocol_todo_id == todo_id)
             .order_by(ProtocolTodoFile.sort_index, ProtocolTodoFile.created_at)
         ).scalars().all()
-        return TodoDetails(
-            notes=todo.notes or "",
-            files=[
-                TodoDetailFile(
-                    id=row.public_id,
-                    original_name=row.original_name,
-                    mime_type=row.mime_type,
-                    file_size_bytes=row.file_size_bytes,
-                    content_url=f"/api/stored-files/{row.public_id}/content",
-                )
-                for row in rows
-            ],
-        )
+        return [
+            TodoDetailFile(
+                id=row.public_id,
+                original_name=row.original_name,
+                mime_type=row.mime_type,
+                file_size_bytes=row.file_size_bytes,
+                content_url=f"/api/stored-files/{row.public_id}/content",
+            )
+            for row in rows
+        ]
+
+    def get_details(self, db: Session, todo: ProtocolTodo) -> TodoDetails:
+        details = TodoDetails(notes=todo.notes or "", files=self._detail_files(db, todo.id))
+        if todo.parent_id is not None:
+            # Kind einer Sammelpendenz: Aufgabe, Notizen und Dateien «für alle» der Eltern-Pendenz
+            # (gleicher Mandant über fk_protocol_todo_parent). Keine Namen oder Status anderer.
+            parent = db.get(ProtocolTodo, todo.parent_id)
+            if parent is not None and parent.tenant_id == todo.tenant_id:
+                details.collective_task = parent.task
+                details.collective_notes = parent.notes or ""
+                details.collective_files = self._detail_files(db, parent.id)
+        return details
 
     def update_details(self, db: Session, todo: ProtocolTodo, payload: TodoDetailsUpdate, *, tenant_id: int) -> TodoDetails:
         """Ersetzt Notizen und/oder die Dateiliste. Verknüpfbar sind nur Dateien des Mandanten;

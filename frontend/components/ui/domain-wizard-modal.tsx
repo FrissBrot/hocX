@@ -201,7 +201,7 @@ export function DomainWizardModal({ open, onClose, tenantId, domain, purposes, o
           </label>
           {activeForPurpose ? (
             // Die laufende Domain bleibt bis zur erfolgreichen Prüfung der neuen aktiv (Audit 08)
-            <StatusBanner tone="neutral" message={t("replaceNotice", { domain: activeForPurpose.domain })} />
+            <StatusBanner tone="info" message={t("replaceNotice", { domain: activeForPurpose.domain })} />
           ) : null}
           <div className="wizard-footer">
             <span />
@@ -224,7 +224,7 @@ export function DomainWizardModal({ open, onClose, tenantId, domain, purposes, o
             </HelpPopover>
           </p>
           {activeDomain.status === "pending" && activeDomain.replaces_domain ? (
-            <StatusBanner tone="neutral" message={t("replaceNotice", { domain: activeDomain.replaces_domain })} />
+            <StatusBanner tone="info" message={t("replaceNotice", { domain: activeDomain.replaces_domain })} />
           ) : null}
           {activeDomain.status === "active" && !activeDomain.is_healthy ? (
             <StatusBanner tone="error" message={t("statusUnreachableHint")} />
@@ -274,7 +274,7 @@ export function DomainWizardModal({ open, onClose, tenantId, domain, purposes, o
             </div>
             <div>
               {t("successActive", { domain: activeDomain.domain })}
-              <p className="muted" style={{ marginTop: "var(--space-1)" }}>
+              <p className="muted u-mt-1">
                 {t(SUCCESS_KEYS[activeDomain.purpose])}
               </p>
             </div>

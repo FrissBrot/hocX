@@ -1,0 +1,526 @@
+{
+  "system": {
+    "title": "Systemstatus",
+    "description": "Zustand aller Container und der Dienste, von denen hocX abhängt.",
+    "notificationsLink": "Benachrichtigungen",
+    "staleSince": "Der Systemstatus ist veraltet (letzte Aktualisierung {time}). Das Monitoring im Backend läuft nicht.",
+    "noData": "Noch keine Daten - das Monitoring sammelt beim nächsten Durchlauf.",
+    "since": "seit {time}",
+    "checksTitle": "Dienste",
+    "containersTitle": "Container",
+    "dockerNotConfigured": "Die Container-Übersicht ist nicht eingerichtet (DOCKER_API_URL fehlt, siehe RUNBOOK).",
+    "dockerUnavailable": "Container-Status nicht abrufbar: {error}",
+    "containerColumns": {
+      "service": "Dienst",
+      "status": "Status",
+      "uptime": "Läuft seit",
+      "cpu": "CPU",
+      "memory": "Speicher",
+      "version": "Version"
+    },
+    "eventsTitle": "Ereignisse",
+    "eventsDescription": "Die letzten 50 Statuswechsel - dieselben, die per ntfy gemeldet werden.",
+    "noEvents": "Noch keine Ereignisse.",
+    "eventKinds": {
+      "problem": "Problem",
+      "resolved": "Behoben",
+      "container_restart": "Neustart"
+    },
+    "severity": {
+      "warning": "Warnung",
+      "critical": "Kritisch"
+    },
+    "status": {
+      "ok": "OK",
+      "warning": "Warnung",
+      "critical": "Kritisch",
+      "unknown": "Unbekannt"
+    },
+    "checkError": "Nicht erreichbar: {error}",
+    "noDetails": "Keine Angaben.",
+    "memoryOfLimit": "{used} von {limit}",
+    "memoryCache": "davon Cache {cache}",
+    "uptime": {
+      "minutes": "{count, plural, one {# Minute} other {# Minuten}}",
+      "hours": "{count, plural, one {# Stunde} other {# Stunden}}",
+      "days": "{count, plural, one {# Tag} other {# Tage}}"
+    },
+    "containerReasons": {
+      "not_running": "Läuft nicht",
+      "unhealthy": "Healthcheck schlägt fehl",
+      "oom_killed": "Wegen Speichermangel beendet",
+      "starting": "Startet noch",
+      "memory_high": "Speicher fast voll",
+      "memory_critical": "Speicher am Limit",
+      "not_needed": "Gestoppt, wird nicht benötigt (Dateien liegen bei einem anderen Anbieter)"
+    },
+    "checks": {
+      "postgres": {
+        "title": "Datenbank",
+        "detail": "{latencyMs, number} ms · {connections, number}/{maxConnections, number} Verbindungen · {sizeMb, number} MB",
+        "problem": "Datenbank langsam oder ausgelastet"
+      },
+      "redis": {
+        "title": "Redis",
+        "detail": "{latencyMs, number} ms · {usedMb, number} MB belegt",
+        "problem": "Redis-Speicher fast voll"
+      },
+      "clamav": {
+        "title": "Virenscanner",
+        "detail": "{version} · {latencyMs, number} ms",
+        "problem": "Virenscanner gestört"
+      },
+      "clamav_signatures": {
+        "title": "Virensignaturen",
+        "detail": "Version {signatureVersion} · {ageHours, number} h alt",
+        "problem": "Virensignaturen veraltet"
+      },
+      "storage": {
+        "title": "Speicherplatz",
+        "detail": "{freePercent, number} % frei · {freeGb, number} von {totalGb, number} GB",
+        "problem": "Speicherplatz knapp"
+      },
+      "error_rate": {
+        "title": "Fehlerprotokoll",
+        "detail": "{lastHour, number} in der letzten Stunde · {lastDay, number} in 24 h",
+        "problem": "Viele Einträge im Fehlerprotokoll"
+      },
+      "scan_backlog": {
+        "title": "Virenprüfung",
+        "detail": "{count, number} Dateien warten länger als 1 h",
+        "problem": "Virenprüfung im Rückstand"
+      },
+      "photo_queue": {
+        "title": "Bildanalyse",
+        "detail": "{queued, number} in der Warteschlange · älteste {oldestMinutes, number} min",
+        "problem": "Bildanalyse-Warteschlange staut sich"
+      },
+      "document_queue": {
+        "title": "Dokumentverarbeitung",
+        "detail": "{queued, number} fällig in der Warteschlange · älteste {oldestMinutes, number} min · {failed, number} gescheitert (24 h)",
+        "problem": "Dokumentverarbeitung staut sich oder scheitert"
+      },
+      "render_queue": {
+        "title": "PDF-Aufträge",
+        "detail": "{queued, number} wartend · älteste {oldestMinutes, number} min · {failed, number} gescheitert (24 h)",
+        "problem": "PDF-Aufträge stauen sich oder scheitern"
+      },
+      "runtime": {
+        "title": "Auslastung der Dienstprozesse",
+        "detail": "{instances, plural, =0 {In der letzten Minute hat kein Prozess Messwerte gemeldet.} other {{instances, number} Prozesse · Event-Loop max. {maxLagMs, number} ms · DB-Pool {poolPeakPercent, number} % · Threadpool {threadPeakPercent, number} % · {poolTimeouts, number} Pool-Zeitüberschreitungen}}",
+        "problem": "Dienstprozesse blockiert oder ausgelastet"
+      },
+      "collaboration": {
+        "title": "Live-Zusammenarbeit",
+        "detail": "{instances, plural, =0 {In der letzten Minute hat kein Backend-Prozess Messwerte gemeldet.} other {{open, number} offene Editoren · {connects, number} Verbindungen · {publishFailed, number} Ereignisse nicht gesendet · {reconnects, number} Pub/Sub-Neuverbindungen · {rateLimited, number} gedrosselt (letzte Minute)}}",
+        "problem": "Live-Ereignisse gehen verloren"
+      },
+      "document_verification": {
+        "title": "Öffentliche Prüfseite",
+        "detail": "Antwort in {latencyMs, number} ms",
+        "problem": "Öffentliche Prüfseite langsam"
+      },
+      "object_storage": {
+        "title": "Dateispeicher",
+        "detail": "Generation {generation, number} · Antwortzeit {latencyMs, number} ms",
+        "problem": "Dateispeicher nicht erreichbar"
+      },
+      "storage_migration": {
+        "title": "Storage-Migration",
+        "detail": "{verified, number} von {total, number} Objekten geprüft · {dead, number} dauerhaft fehlgeschlagen",
+        "problem": "Storage-Migration braucht Aufmerksamkeit"
+      },
+      "container_oom": {
+        "title": "Container wegen Speichermangel beendet",
+        "detail": "{count, plural, =0 {Kein Container in den letzten 24 Stunden wegen Speichermangel beendet} one {# Neustart wegen Speichermangel in 24 Stunden: {services}} other {# Neustarts wegen Speichermangel in 24 Stunden: {services}}} {cgroup, select, unavailable { Überwachung einzelner Prozesse nicht verfügbar (kein cgroup-v2-Mount).} other {}}",
+        "problem": "Container wurde wegen Speichermangel beendet (OOM)"
+      },
+      "deploy_maintenance": {
+        "title": "Wartungsmodus des Updates",
+        "detail": "{state, select, active {Seit {minutes, number} Minuten aktiv} other {Kein Update aktiv}}",
+        "problem": "Wartungsmodus eines Updates ist noch aktiv"
+      },
+      "backup": {
+        "title": "Backup",
+        "detail": "{state, select, disabled {Nicht eingerichtet} never {Noch keine erfolgreiche Sicherung} other {Letzte erfolgreiche Sicherung vor {hours, number} h}} · {points, number} Sicherungspunkte",
+        "problem": "Backup überfällig oder nicht eingerichtet"
+      },
+      "backup_repository": {
+        "title": "Backup-Repository",
+        "detail": "{reachable, select, yes {Storage Box erreichbar} other {Storage Box nicht erreichbar}} · {quota, select, yes {{usedPercent, number} % belegt} other {Kapazität unbekannt}}",
+        "problem": "Backup-Repository gestört oder voll"
+      },
+      "backup_verification": {
+        "title": "Backup-Prüfungen",
+        "detail": "{verified, select, yes {Geprüft vor {verifyDays, number} Tagen} other {Noch nie geprüft}} · {tested, select, yes {Restore-Test vor {testDays, number} Tagen} other {Noch kein Restore-Test}}",
+        "problem": "Backup-Prüfung oder Restore-Test überfällig"
+      },
+      "backup_targets": {
+        "title": "Weitere Backup-Ziele",
+        "detail": "{count, plural, =0 {Keine weiteren Ziele} one {# weiteres Ziel} other {# weitere Ziele}} · {failing, plural, =0 {alle in Ordnung} one {# gestört oder überfällig} other {# gestört oder überfällig}}",
+        "problem": "Ein weiteres Backup-Ziel ist gestört oder überfällig"
+      },
+      "local_s3": {
+        "title": "Lokales S3 (Garage)",
+        "detail": "{reason, select, initial_target {Ziel der Erstmigration} active {Aktiver Speicher} migration {Teil einer laufenden Migration} fallback_period {Rückfallfrist nach einer Migration} pending_operation {Bereinigung ausstehend} requested {Manuell angefordert} unverified_objects {Noch nicht geprüfte Objekte} not_needed {Nicht benötigt, gestoppt} other {Status unbekannt}} · {objects, number} Objekte · {gb, number} GB",
+        "problem": "Lokales S3 (Garage) nicht auswertbar"
+      },
+      "orphaned_files": {
+        "title": "Verwaiste Dateien",
+        "detail": "{count, number} Dateien ohne Bezug",
+        "problem": "Verwaiste Dateien im Speicher"
+      },
+      "security": {
+        "title": "Sicherheitsereignisse",
+        "detail": "{failedLogins, number} Fehlversuche (15 min) · {exports, number} Exporte (1 h) · {restores, number} Restores (24 h)",
+        "problem": "Auffällige Sicherheitsereignisse"
+      },
+      "tenant_offboarding": {
+        "title": "Offboarding",
+        "detail": "{count, number} Mandanten nach Vertragsende (+{days, number} Tage)",
+        "problem": "Mandanten nach Vertragsende noch nicht gelöscht"
+      },
+      "captcha_endpoint": {
+        "title": "Captcha-Endpunkt",
+        "detail": "{region, select, eu {EU-Endpunkt (Verarbeitung in der EU)} other {Globaler Endpunkt – für Verarbeitung in der EU FRIENDLY_CAPTCHA_PUZZLE_URL und _VERIFY_URL auf den EU-Endpunkt setzen}}",
+        "problem": "Captcha-Endpunkt nicht erreichbar"
+      },
+      "overload": {
+        "title": "Überlast-Schutz",
+        "detail": "{rejected, number} Abweisungen · {users, number} neue Nutzer · {tenants, number} Mandanten · Auslastung bis {pressurePercent, number} % (letzte {minutes, number} Min.)",
+        "problem": "Überlast: neue Nutzer werden abgewiesen"
+      },
+      "admin_passkeys": {
+        "title": "Admin-Passkeys",
+        "detail": "{count, number} gesperrte Admin-Passkeys",
+        "problem": "Admin-Passkey gesperrt (Zähler zurückgelaufen, möglicher Klon)"
+      },
+      "admin_without_passkey": {
+        "title": "Admin-Konten ohne Passkey",
+        "detail": "{count, number} aktive Admin-Konten seit über {hours, number} Stunden ohne Passkey · bei {expired, number} ist die Einrichtungsfrist abgelaufen",
+        "problem": "Aktives Admin-Konto ohne Passkey"
+      },
+      "auth_protection": {
+        "title": "Anmeldeschutz",
+        "detail": "{limiterErrors, number} Limiter-Ausfälle (5 min) · Redis {redisMemoryPercent, number} % · {activeBlocks, number} Sperren · {privateSourcePercent, number} % private Quellen",
+        "problem": "Anmeldeschutz gestört oder Redis fast voll"
+      },
+      "email": {
+        "title": "E-Mail-Versand",
+        "detail": "{state, select, disabled {Nicht eingerichtet – hocX versendet keine Mails} never {Eingerichtet, noch keine Mail versendet} ok {{lastSuccessAt, select, none {Noch keine Mail erfolgreich versendet} other {Letzter Versand {lastSuccessAt}}}} other {Gestört seit {failingSince}: {failures, number} Fehler in Folge ({reason, select, connection {SMTP-Server nicht erreichbar} timeout {SMTP-Server antwortet nicht} tls {TLS-Verbindung scheitert} auth {Anmeldung am SMTP-Server abgelehnt} sender_rejected {Absenderadresse abgelehnt} recipient_rejected {Empfängeradressen abgelehnt} message_rejected {Mails abgelehnt} rejected {SMTP-Server lehnt Mails ab} other {anderer Fehler}}) · letzter Fehler {lastFailureAt} · {lastSuccessAt, select, none {noch nie erfolgreich} other {letzter Erfolg {lastSuccessAt}}}}}",
+        "problem": "E-Mail-Versand gestört"
+      },
+      "password_leak": {
+        "title": "Leak-Prüfung neuer Passwörter",
+        "detail": "{state, select, hibp {HIBP-Range-API (k-Anonymität) aktiv} fallback {HIBP zuletzt nicht erreichbar – lokale Liste aktiv} local {Nur lokale Liste} missing {Weder HIBP noch lokale Liste verfügbar} off {Abgeschaltet} other {{unchecked, number} neue Passwörter in 24 h ungeprüft angenommen}}",
+        "problem": "Neue Passwörter ohne Leak-Prüfung angenommen"
+      },
+      "geoip": {
+        "title": "Länder-Geolocation",
+        "detail": "{state, select, ok {DB-IP «IP to Country Lite», Stand {buildDate} ({ageDays, number} Tage)} other {Nicht eingerichtet – Signal «neues Land» entfällt}}",
+        "problem": "Länder-Geolocation gestört"
+      },
+      "cloud_import": {
+        "title": "Cloud-Import",
+        "detail": "{active, number} aktiv · {stalled, number} ohne Fortschritt · {needsReauth, number} warten auf Anmeldung{secretKnown, select, 1 { · Client-Secret noch {secretDays, number} Tage} other {}}",
+        "problem": "Cloud-Import: Client-Secret läuft ab oder Importe hängen"
+      },
+      "subprocessors": {
+        "title": "Beigezogene Dienstleister",
+        "detail": "{count, number} Einträge in der öffentlichen Liste",
+        "problem": "Liste der beigezogenen Dienstleister ist leer"
+      },
+      "subprocessor_notice": {
+        "title": "Beigezogene Dienstleister: Information",
+        "detail": "Organisationen über den aktuellen Stand der Liste informiert",
+        "problem": "Liste der beigezogenen Dienstleister geändert, Organisationen noch nicht informiert"
+      },
+      "video_queue": {
+        "title": "Video-Verarbeitung",
+        "detail": "{queued, number} Videos wartend · ältester Auftrag {oldestMinutes, number} min · {failed, number} gescheitert (24 h)",
+        "problem": "Video-Verarbeitung staut sich oder scheitert"
+      },
+      "claude_connector": {
+        "title": "Claude-Connector",
+        "detail": "{configured, select, 0 {Nicht eingerichtet} other {Antwort in {latencyMs, number} ms · letzte Stunde: {denied, number} Ablehnungen, {limited, number} Limitüberschreitungen, {errors, number} Fehler · {tokenReuse, number} Token-Wiederverwendungen (24 h) · {dailyLimit, number} Verbindungen heute am Tageslimit}}",
+        "problem": "Claude-Zugriff: auffällige Abrufe"
+      },
+      "domain_certs": {
+        "title": "Zertifikate eigener Domains",
+        "detail": "{expired, number} abgelaufen, {expiring, number} laufen in weniger als {days, number} Tagen ab",
+        "problem": "Zertifikat einer eigenen Domain läuft ab"
+      },
+      "parser_network": {
+        "title": "Netz der Parser-Worker",
+        "detail": "PARSER_NETWORK_INTERNAL={internal} · {state, select, blocked {Externes S3-Profil aktiv, aber Dokument-, Foto- und Video-Worker haben kein Internet – PARSER_NETWORK_INTERNAL=false setzen} open {Route ins Internet offen (externes S3-Profil)} open_unneeded {Route ins Internet offen, obwohl das lokale S3 aktiv ist – PARSER_NETWORK_INTERNAL entfernen} other {Ohne Internet (lokales S3)}}",
+        "problem": "Parser-Worker erreichen das externe S3 nicht"
+      },
+      "parser_service": {
+        "title": "Parser-Dienst (Bilder und Dokumente)",
+        "detail": "{state, select, inline {Inline-Modus: Uploads werden im Backend selbst dekodiert (nur Test-Suiten)} degraded {Erreichbar, aber ohne volle Sandbox (Landlock {landlock}, seccomp {seccomp})} other {Erreichbar, Sandbox aktiv (Landlock und seccomp), {latencyMs, number} ms}}",
+        "problem": "Parser-Dienst ohne volle Sandbox oder im Inline-Modus"
+      },
+      "traefik_files": {
+        "title": "Traefik-Konfigurationsdateien",
+        "detail": "{state, select, unexpected {{unexpected, number} unbekannte Dateien: {names}} not_configured {Nicht eingerichtet} other {Nur bekannte Dateien}}",
+        "problem": "Unbekannte Datei im Traefik-Dateiprovider"
+      },
+      "traefik_routing": {
+        "title": "Routing-Datei der Mandanten-Domains",
+        "detail": "{state, select, foreign_owner {Gehört nicht dem Backend (uid {owner}), geändert vor {ageMinutes, number} Minuten – Traefik nutzt einen veralteten Stand} write_failed {Konnte nicht geschrieben werden – Traefik nutzt einen veralteten Stand} not_configured {Nicht eingerichtet} other {Aktuell}}",
+        "problem": "Routing-Datei veraltet"
+      },
+      "alert_channel": {
+        "title": "Alarmkanal",
+        "detail": "{state, select, disabled {ntfy nicht eingerichtet – Alarme nur im Systemstatus} undelivered {{undelivered, number} Meldungen seit {oldestMinutes, number} Minuten nicht zugestellt} failing {Letzter Versand an ntfy gescheitert} other {ntfy stellt zu}} · {monitor, select, stale {Statusendpunkt seit {pollMinutes, number} Minuten nicht abgefragt} ok {Überwachung von aussen aktiv} other {Keine Überwachung von aussen}}",
+        "problem": "Alarme kommen nicht an"
+      },
+      "photo_display_cache": {
+        "title": "Cache der Foto-Ansichten",
+        "detail": "{usedMb, number} von {maxMb, number} MB belegt · {files, number} Dateien",
+        "problem": "Cache der Foto-Ansichten über der Obergrenze"
+      },
+      "rls_unscoped": {
+        "title": "Abfragen ohne Mandantenkontext (Messung)",
+        "detail": "{mode, select, open {Rückfall «open» aktiv: ohne Kontext ist wieder alles sichtbar (RUNBOOK 37).} other {Erzwungen: ohne Kontext keine Zeilen.}} {state, select, off {Messung abgeschaltet} other {{hits, number} Abfragen aus {sources, number} Quellen in 24 Stunden ohne Mandanten- oder Systemkontext. {top}}}",
+        "problem": "Mandantentrennung: Rückfall «open» aktiv bzw. Messung gestört"
+      },
+      "session_binding": {
+        "title": "Gerätegebundene Sitzungen (DBSC)",
+        "detail": "{mode, select, off {Ausgeschaltet: Sitzungen werden nicht an Geräte gebunden.} enforce {Erzwungen: gebundene Sitzungen gelten nur mit gültigem Gerätenachweis.} other {Messphase: binden und messen, niemand wird abgemeldet.}} {bound, number} aktive gebundene Sitzungen (Chrome und kompatible Browser). 7 Tage: {registered, number} gebunden, {refreshed, number} erneuert, {refreshFailed, number} Erneuerungen gescheitert, {wouldReject, number} wären abgewiesen, {rejected, number} abgewiesen.",
+        "problem": "Gerätebindung der Sitzungen ausgeschaltet bzw. Messung gestört"
+      },
+      "log_chain": {
+        "title": "Hash-Kette der Sicherheitsprotokolle",
+        "detail": "{state, select, broken {Abweichung gefunden: Einträge wurden möglicherweise direkt in der Datenbank verändert oder gelöscht. Vorfall prüfen (RUNBOOK «Hash-Kette»).} behind {Unversiegelte Einträge seit {unsealedMinutes, number} Minuten – Job log_chain_seal prüfen.} other {Audit-Log, Anmeldeereignisse und Vorfall-Zeitleisten sind versiegelt ({seals, number} Siegel).}} {legacy, select, pending {Einträge von vor 1.14 werden als Altbestand versiegelt.} other {}}",
+        "problem": "Sicherheitsprotokolle: Hash-Kette gebrochen bzw. Versiegelung im Rückstand"
+      }
+    },
+    "problems": {
+      "monitor": {
+        "stale": "Systemmonitoring liefert keine Daten",
+        "unavailable": "Container-Status nicht verfügbar"
+      },
+      "container": {
+        "not_running": "Container {subject} läuft nicht",
+        "unhealthy": "Container {subject} ist unhealthy",
+        "oom_killed": "Container {subject} wurde wegen Speichermangel beendet",
+        "starting": "Container {subject} kommt nicht aus dem Start heraus",
+        "memory_high": "Container {subject} hat fast keinen Speicher mehr",
+        "memory_critical": "Container {subject} steht kurz vor dem Speicher-Limit",
+        "restart_loop": "Container {subject} startet ständig neu"
+      },
+      "check": {
+        "unreachable": "{subject} nicht erreichbar",
+        "checkFailed": "Prüfung «{subject}» schlägt fehl (siehe Fehlerprotokoll)"
+      },
+      "job": {
+        "failing": "Job {subject} ist fehlgeschlagen",
+        "overdue": "Job {subject} ist überfällig",
+        "never_run": "Job {subject} ist noch nie gelaufen"
+      },
+      "auth": {
+        "stuffing": "Credential Stuffing: viele Fehlversuche aus vielen Netzen",
+        "spraying": "Password Spraying aus einem Netz",
+        "account_attack": "Konto unter Beschuss",
+        "admin_mfa": "Fehlgeschlagene Admin-MFA",
+        "admin_new_device": "Plattform-Anmeldung von neuem Gerät",
+        "blocks": "Viele IP-Sperren",
+        "network": "Viele Fehlversuche aus einem Netz",
+        "cross_tenant": "Angriffsmuster über mehrere Mandanten",
+        "tenant": "Viele Konten eines Mandanten mit Fehlversuchen",
+        "limiter": "Anmeldeschutz (Redis) gestört",
+        "stepup_failures": "Wiederholt falsche Bestätigung (Step-up)",
+        "authz_probe": "Konto probiert fremde Daten oder Funktionen",
+        "rls_violation": "Datenbank verweigert Zugriff (RLS/Rechte)",
+        "privileged_new_country": "Verwaltungskonto aus neuem Land auf neuem Gerät",
+        "session_location": "Sitzung plötzlich aus anderem Land oder Netz"
+      },
+      "email": {
+        "connection": "E-Mail-Versand gestört: SMTP-Server nicht erreichbar",
+        "timeout": "E-Mail-Versand gestört: SMTP-Server antwortet nicht",
+        "tls": "E-Mail-Versand gestört: TLS-Verbindung scheitert",
+        "auth": "E-Mail-Versand gestört: Anmeldung am SMTP-Server abgelehnt",
+        "sender_rejected": "E-Mail-Versand gestört: Absenderadresse abgelehnt",
+        "recipient_rejected": "E-Mail-Versand gestört: Empfängeradressen abgelehnt",
+        "message_rejected": "E-Mail-Versand: SMTP-Server lehnt einzelne Mails ab",
+        "rejected": "E-Mail-Versand gestört: SMTP-Server lehnt Mails ab",
+        "other": "E-Mail-Versand gestört"
+      }
+    },
+    "events": {
+      "containerRestart": "Container {subject} wurde neu gestartet"
+    },
+    "hero": {
+      "label": "Gesamtzustand",
+      "stale": "Stand veraltet",
+      "critical": "{critical, plural, one {# kritisches Problem} other {# kritische Probleme}}{warnings, plural, =0 {} one {, # Warnung} other {, # Warnungen}}",
+      "warnings": "{count, plural, one {# Warnung} other {# Warnungen}}, nichts Kritisches",
+      "allGood": "Alles in Ordnung"
+    },
+    "liveBadge": "Live · Stand {time}",
+    "staleBadge": "Veraltet · Stand {time}",
+    "tally": {
+      "critical": "kritisch",
+      "warning": "{count, plural, one {Warnung} other {Warnungen}}",
+      "ok": "OK",
+      "unknown": "unbekannt"
+    },
+    "noProblems": "Keine offenen Probleme.",
+    "filters": {
+      "all": "Alle",
+      "problems": "Nur Auffälligkeiten"
+    },
+    "noIssues": "Keine Auffälligkeiten.",
+    "groups": {
+      "infrastructure": "Infrastruktur",
+      "security": "Sicherheit",
+      "processing": "Verarbeitung",
+      "backup": "Backup",
+      "other": "Weitere"
+    },
+    "groupSummary": "{ok, number}/{total, number} OK",
+    "composeProjectRich": "Compose-Projekt <mono>{project}</mono>",
+    "containerSummary": "{count, plural, one {# Container} other {# Container}} · {restarts, plural, one {# Neustart} other {# Neustarts}}",
+    "problemLinks": {
+      "jobs": "Jobs →",
+      "storage": "Storage →",
+      "backups": "Backups →",
+      "containers": "Container →",
+      "notifications": "Benachrichtigungen →"
+    },
+    "containerStates": {
+      "exitedOk": "beendet (Init)"
+    },
+    "restartCount": "{count, plural, one {# Neustart} other {# Neustarts}}",
+    "overload": {
+      "title": "Überlast",
+      "description": "Neue Nutzer, die wegen Überlast die Überlast-Seite gesehen haben, je Mandant (letzte 7 Tage). Die Priorität je Abo stellst du im Preiskatalog ein.",
+      "columns": {
+        "tenant": "Mandant",
+        "plan": "Abo",
+        "rejected": "Abweisungen",
+        "users": "Nutzer",
+        "last": "Zuletzt"
+      },
+      "empty": "In den letzten 7 Tagen wurde niemand wegen Überlast abgewiesen.",
+      "unknownTenant": "Unbekannter Mandant",
+      "noPlan": "Kein Abo",
+      "priority": {
+        "0": "niedrig",
+        "1": "normal",
+        "2": "hoch"
+      }
+    }
+  },
+  "metricHistory": {
+    "empty": "Noch keine Werte in diesem Zeitraum.",
+    "summary": "Stand {time}: {values}",
+    "showTable": "Daten als Tabelle"
+  },
+  "systemHistory": {
+    "title": "Verlauf Datenbank und Redis",
+    "description": "Stichproben etwa alle 5 Minuten, 14 Tage aufbewahrt (seit {date}).",
+    "descriptionEmpty": "Stichproben etwa alle 5 Minuten, 14 Tage aufbewahrt. Noch keine Werte.",
+    "range": {
+      "24h": "24 Stunden",
+      "7d": "7 Tage",
+      "14d": "14 Tage"
+    },
+    "loadFailed": "Verlauf konnte nicht geladen werden.",
+    "loading": "Wird geladen …",
+    "postgresTitle": "Datenbank: Antwortzeit und Verbindungen",
+    "redisTitle": "Redis: Antwortzeit",
+    "sizeTitle": "Grösse von Datenbank und Redis",
+    "bucket": "Zeitpunkt",
+    "metrics": {
+      "postgresLatencyAvg": "Antwortzeit Ø",
+      "postgresLatencyMax": "Antwortzeit max.",
+      "postgresConnections": "Verbindungen max.",
+      "postgresSize": "Datenbankgrösse",
+      "redisUsed": "Redis-Speicher",
+      "redisLatencyAvg": "Antwortzeit Ø",
+      "redisLatencyMax": "Antwortzeit max."
+    }
+  },
+  "storageOccupancy": {
+    "title": "Belegung",
+    "description": "Belegter Speicher aller Mandanten aus dem täglichen Snapshot (seit {date}), keine Live-Summe.",
+    "descriptionEmpty": "Belegter Speicher aller Mandanten aus dem täglichen Snapshot. Noch keine Werte.",
+    "loadFailed": "Belegung konnte nicht geladen werden.",
+    "total": "Speicher gesamt",
+    "day": "Tag",
+    "topTitle": "Grösste Mandanten (letzter Snapshot)",
+    "tenant": "Mandant",
+    "storage": "Speicher",
+    "empty": "Noch keine Werte."
+  },
+  "storageUsage": {
+    "title": "Speicher-Übersicht",
+    "description": "Verbraucht, vorhanden und an Organisationen verkauft. Letzte Messung: {date}.",
+    "descriptionNoSample": "Verbraucht, vorhanden und an Organisationen verkauft. Die tägliche Messung ist noch nicht gelaufen; Verlauf und Reichweite folgen.",
+    "loadFailed": "Die Speicher-Übersicht konnte nicht geladen werden.",
+    "kpiLabel": "Kennzahlen Speicher",
+    "kpiUsed": "Verbraucht",
+    "kpiUsedHint": "Dateien aller Organisationen · Datenbank {size}",
+    "kpiCapacity": "Kapazität",
+    "capacityUsageBased": "nutzungsbasiert",
+    "capacityExternalHint": "Externer S3-Speicher wird nach Nutzung abgerechnet.",
+    "capacityNotConfigured": "Nicht konfiguriert",
+    "kpiFree": "Frei: {size}",
+    "kpiSold": "Verkauft",
+    "kpiOversell": "{ratio}× der Kapazität",
+    "kpiSoldValue": "entspricht {amount} pro Monat",
+    "kpiCost": "Kosten pro Monat",
+    "priceNotSet": "Preis fehlt",
+    "kpiCostHint": "Verbrauch × eingetragener Preis",
+    "kpiRunway": "Reichweite",
+    "days": "{count, plural, one {# Tag} other {# Tage}}",
+    "runwayUnknown": "Noch keine Prognose",
+    "kpiRate": "{sign, select, minus {−{size}} other {+{size}}} pro Monat",
+    "historyTitle": "Verlauf · 12 Monate",
+    "month": "Monat",
+    "seriesUsed": "Verbraucht",
+    "seriesSold": "Verkauft",
+    "seriesCapacity": "Kapazität",
+    "partsTitle": "Objektspeicher und Datenbank",
+    "partsDescription": "Stand der letzten Messung, getrennt nach Bereich im Objektspeicher.",
+    "partsColumnName": "Bereich",
+    "partsColumnSize": "Grösse",
+    "namespace": "Objektspeicher «{name}»",
+    "database": "Datenbank",
+    "tenantsTitle": "Organisationen",
+    "filterAll": "Alle",
+    "filterOver80": "Über 80 %",
+    "tenantsLoadFailed": "Die Organisationen konnten nicht geladen werden.",
+    "columnTenant": "Organisation",
+    "columnQuota": "Kontingent",
+    "columnUsed": "Verbrauch",
+    "columnShare": "Anteil",
+    "columnTrend": "Trend 30 Tage",
+    "empty": "Keine aktiven Organisationen.",
+    "emptyOver80": "Keine Organisation nutzt über 80 % ihres Kontingents.",
+    "noQuota": "ohne Kontingent",
+    "share": "{value} %",
+    "trend": "{sign, select, minus {−{size}} other {+{size}}}",
+    "settingsTitle": "Werte für Hinweise und Kosten",
+    "settingsDescription": "Stehen bewusst nicht im Code. Gelten sofort für diese Übersicht.",
+    "priceLabel": "Preis in CHF pro TB und Monat",
+    "priceHelpExternal": "Preis des S3-Anbieters (z. B. Hetzner Object Storage). Leer = keine Kostenanzeige.",
+    "priceHelpLocal": "Nur für externen S3-Speicher. Zurzeit läuft das lokale S3.",
+    "factorLabel": "Hinweis ab verkauft × Kapazität",
+    "factorHelp": "Hinweis, wenn mehr als Kapazität × Faktor an Organisationen verkauft ist (0.5 bis 20).",
+    "runwayLabel": "Hinweis bei Reichweite unter (Tage)",
+    "runwayHelp": "7 bis 730 Tage.",
+    "settingsSave": "Speichern",
+    "settingsSaved": "Werte gespeichert.",
+    "settingsFailed": "Werte konnten nicht gespeichert werden.",
+    "settingsOwnerOnly": "Ändern darf nur ein Owner-Konto.",
+    "hints": {
+      "capacity_unknown": "Kapazität nicht konfiguriert: Garage meldet seine Plattengrösse nur intern. Trage den Wert als STORAGE_CAPACITY_BYTES ein, dann erscheinen Reichweite und Überbuchung.",
+      "runway_short": "Bei diesem Tempo reicht der Speicher noch etwa {days} Tage (Hinweis unter {threshold} Tagen). Erweiterung planen.",
+      "oversold": "An Organisationen verkauft ist {ratio}× die Kapazität (Hinweis ab {factor}×). Das ist erst ein Problem, wenn die Organisationen ihr Kontingent tatsächlich nutzen.",
+      "price_missing": "Externer S3-Speicher: Trage unten den Preis pro TB ein, damit die Kosten erscheinen."
+    }
+  }
+}

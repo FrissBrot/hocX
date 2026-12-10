@@ -1,0 +1,404 @@
+{
+  "privacy": {
+    "statisticsTitle": "Statistiques",
+    "statisticsPerPersonPublic": "Amendes et présences par personne visibles par tous",
+    "saved": "Enregistré",
+    "saveFailed": "Échec de l’enregistrement",
+    "export": {
+      "includeFiles": "Inclure photos, dépôts et documents",
+      "password": "Mot de passe du fichier ZIP",
+      "passwordHelp": "Au moins {min} caractères. Conservé chiffré uniquement jusqu’à la création – sans mot de passe, le fichier ne peut pas être ouvert.",
+      "repeat": "Répéter le mot de passe",
+      "mismatch": "Les mots de passe ne correspondent pas.",
+      "hint": "Chiffré en AES-256. Ouvrir p. ex. avec 7-Zip (Windows), Keka (macOS) ou WinRAR.",
+      "start": "Créer l’export",
+      "queued": "L’export est en cours de création. Vous pouvez quitter la page.",
+      "failed": "L’export n’a pas pu être lancé.",
+      "download": "Télécharger",
+      "missingFiles": "{count, plural, one {# fichier manquait} other {# fichiers manquaient}}",
+      "status": {
+        "queued": "En attente",
+        "running": "En cours",
+        "done": "Prêt",
+        "failed": "Échec",
+        "expired": "Expiré"
+      },
+      "includeFilesHint": "Rend le fichier nettement plus volumineux.",
+      "stepUpHint": "Nécessite une connexion avec confirmation à deux facteurs.",
+      "running": "Export en cours …",
+      "contentsTitle": "Contenu",
+      "newTitle": "Créer un nouvel export",
+      "historyTitle": "Exports précédents",
+      "empty": "Aucun export créé pour l’instant.",
+      "facts": {
+        "tables": "Tableaux Excel",
+        "tablesValue": "Membres, rendez-vous, présences, amendes, finances, tâches, listes",
+        "pdf": "PDF",
+        "pdfValue": "Procès-verbaux terminés",
+        "files": "Fichiers originaux",
+        "filesValue": "Photos, dépôts et documents",
+        "filesNone": "non inclus",
+        "protection": "Protection"
+      },
+      "contentDone": "{size} · disponible jusqu’au {date}",
+      "contentExpiredSize": "{size} · plus disponible",
+      "contentExpired": "Plus disponible",
+      "contentFailed": "Veuillez le recréer",
+      "contentRunning": "Peut prendre quelques minutes",
+      "withFiles": "avec fichiers originaux",
+      "withoutFiles": "sans fichiers originaux",
+      "columns": {
+        "created": "Créé",
+        "status": "État",
+        "content": "Contenu",
+        "action": "Action"
+      },
+      "confirmTitle": "Créer l’export ?",
+      "confirmText": "hocX crée l’export en arrière-plan. Vous recevrez une notification dès qu’il sera prêt.",
+      "confirmContent": "Contenu",
+      "confirmContentFiles": "Tableaux, PDF des procès-verbaux et fichiers originaux",
+      "confirmContentTables": "Tableaux et PDF des procès-verbaux",
+      "confirmAvailable": "Disponible",
+      "confirmAvailableValue": "7 jours après la création",
+      "confirmSecurity": "Confirmation",
+      "cancel": "Annuler",
+      "confirmButton": "Continuer"
+    },
+    "noticeTitle": "Protection des données",
+    "noticeUrl": "Lien vers votre déclaration de protection des données",
+    "noticeUrlInvalid": "Veuillez saisir une adresse complète commençant par https://, sans espaces.",
+    "noticeSave": "Enregistrer le lien",
+    "fileVisibility": {
+      "title": "Visibilité des fichiers",
+      "intro": "En plus des droits des rôles, des fichiers peuvent être partagés avec tous les participants disposant d’un accès – uniquement en lecture, jamais en modification. Les personnes sans accès ne voient jamais rien.",
+      "module": {
+        "abgabe": "Dépôts",
+        "protokoll": "Procès-verbaux",
+        "album": "Galerie photos"
+      },
+      "moduleHint": {
+        "abgabe": "Fichiers déposés. Chaque dépôt peut remplacer le réglage par défaut.",
+        "protokoll": "Les fichiers des procès-verbaux suivent toujours le procès-verbal (brouillons, attribution des participants).",
+        "album": "Photos de la galerie."
+      },
+      "audienceLabel": "Visible en plus pour",
+      "filterLabel": "Types de fichiers",
+      "audience": {
+        "role_only": "Personne (droits des rôles uniquement)",
+        "all_participants": "Tous les participants avec accès",
+        "own_submissions": "Uniquement son propre dépôt"
+      },
+      "filter": {
+        "images": "Photos et vidéos uniquement",
+        "all": "Tous les types de fichiers"
+      },
+      "fixedHint": "Les fichiers des procès-verbaux suivent toujours le procès-verbal (brouillons, attribution des participants) – non réglable ici."
+    },
+    "pageIntro": "Qui voit quelles données personnelles, combien de temps vous conservez les données et le contrat avec l’exploitant. S’applique à tous les membres de votre organisation.",
+    "overview": {
+      "label": "Domaines",
+      "contract": {
+        "none": "Aucun contrat publié",
+        "noneSub": "Apparaît dès que l’exploitant le publie",
+        "accepted": "Contrat accepté",
+        "acceptedSub": "Version {version} · {date}",
+        "versionSub": "Version {version}",
+        "newVersion": "Version {version} en attente",
+        "never": "Pas encore accepté",
+        "pendingSub": "Toutes les fonctions restent disponibles"
+      },
+      "visibility": {
+        "statsAll": "Statistiques visibles par tous",
+        "statsOwn": "Statistiques : valeurs personnelles uniquement",
+        "sub": "Photos : {album} · Dépôts : {abgabe}",
+        "audience": {
+          "role_only": "droits des rôles uniquement",
+          "all_participants": "tous avec accès",
+          "own_submissions": "uniquement les siens"
+        }
+      },
+      "retention": {
+        "active": "{count} délai(s) actif(s) sur {total}",
+        "none": "Aucun délai actif",
+        "proposals": "{count, plural, one {# proposition en attente} other {# propositions en attente}}",
+        "noProposals": "Aucune proposition en attente"
+      },
+      "export": {
+        "running": "En cours de création …",
+        "runningSub": "Vous pouvez quitter la page",
+        "ready": "Disponible jusqu’au {date}",
+        "readySub": "{size} · chiffré AES",
+        "none": "Aucun export disponible",
+        "noneSub": "Toutes les données dans un fichier ZIP chiffré"
+      }
+    },
+    "sections": {
+      "contract": {
+        "title": "Contrat et mentions"
+      },
+      "visibility": {
+        "title": "Visibilité",
+        "description": "En plus des droits des rôles. Les partages servent uniquement à consulter, jamais à modifier. Les personnes sans accès ne voient jamais rien."
+      },
+      "retention": {
+        "title": "Conservation",
+        "description": "Tous les délais sont désactivés jusqu’à ce que vous les activiez. hocX vérifie chaque jour et propose les entrées concernées ; vous les confirmez ou les rejetez."
+      },
+      "export": {
+        "title": "Export de l’organisation",
+        "description": "Toutes les données de l’organisation pour la suite du travail, sans données d’accès. L’export est créé en arrière-plan puis reste disponible 7 jours."
+      }
+    },
+    "noticeDescription": "Avant le téléversement, la boîte de dépôt indique que votre organisation est responsable et renvoie vers cette page.",
+    "noticeUrlHelp": "Vide = mention standard de la plateforme. Uniquement des adresses complètes avec https://, sans espaces.",
+    "noticePreview": "Aperçu",
+    "noticePreviewTitle": "Aperçu dans la boîte de dépôt",
+    "noticePreviewHint": "Avec le lien du champ, même s’il n’est pas encore enregistré.",
+    "noticePreviewLabel": "Mention avant le téléversement",
+    "noticePreviewResponsible": "{tenant} est responsable de vos fichiers.",
+    "noticePreviewLink": "Protection des données",
+    "noticePreviewDefault": "Sans lien propre, la boîte de dépôt renvoie à la mention standard de la plateforme.",
+    "noticePreviewTarget": "Le lien ouvre {url} dans une nouvelle fenêtre.",
+    "statisticsOn": "Activé : toutes les personnes avec droit de lecture voient les valeurs de tous.",
+    "statisticsOff": "Désactivé : les membres avec droit de lecture ne voient que leurs propres valeurs.",
+    "statisticsWhoTitle": "Qui voit quoi dans les statistiques",
+    "statisticsWhoHint": "Pour les rôles standard. Les rôles personnalisés ne voient les valeurs de tous qu’avec l’autorisation « Données personnelles de tous » ou si les statistiques sont visibles par tous.",
+    "statisticsColumns": {
+      "role": "Rôle",
+      "own": "Propres valeurs",
+      "all": "Valeurs de toutes les personnes"
+    },
+    "yes": "Oui",
+    "no": "Non"
+  },
+  "activity": {
+    "intro": "Modifications, connexions et accès de la plateforme hocX aux données de cette organisation. Sans adresses IP ni e-mail.",
+    "category": "Domaine",
+    "allCategories": "Tous les domaines",
+    "colTime": "Moment",
+    "colAction": "Opération",
+    "colActor": "Par",
+    "colOutcome": "Résultat",
+    "loading": "Chargement …",
+    "empty": "Aucune entrée",
+    "actor": {
+      "platform": "Plateforme hocX",
+      "system": "Système",
+      "deleted": "Personne supprimée"
+    },
+    "outcome": {
+      "success": "Réussi",
+      "failure": "Échoué"
+    },
+    "dateFrom": "Du",
+    "dateTo": "Au",
+    "clearFilter": "Retirer le filtre",
+    "allActions": "Toutes les opérations",
+    "allActors": "Toutes les personnes",
+    "allOutcomes": "Tous les résultats",
+    "chipDate": "{from} – {to}",
+    "removeFilter": "Retirer le filtre « {filter} »",
+    "clearAll": "Retirer tous les filtres",
+    "emptyFiltered": "Aucune entrée pour ces filtres",
+    "live": "En direct – les nouvelles entrées s’affichent automatiquement",
+    "livePaused": "Direct en pause – seulement sur la première page",
+    "privacyHint": "Les connexions réussies restent visibles ici 30 jours, les échecs et les modifications plus longtemps. Toute personne qui ouvre cet historique y apparaît aussi. Mentionne cette journalisation dans la déclaration de protection des données de ton organisation."
+  },
+  "retention": {
+    "rulesTitle": "Délais",
+    "rules": {
+      "submissions_months": {
+        "label": "Supprimer les dépôts de la boîte de dépôt après l’échéance",
+        "hint": "Concerne les dépôts avec échéance. Les fichiers déposés et leurs aperçus sont supprimés."
+      },
+      "unlinked_gallery_years": {
+        "label": "Proposer les anciennes images de la galerie sans album ni rendez-vous",
+        "hint": "Proposition uniquement – jamais supprimées automatiquement."
+      }
+    },
+    "unit": {
+      "months": "Mois",
+      "years": "Ans"
+    },
+    "valueRange": "Nombre entier de 1 à {max}",
+    "autoApplyHint": "Les images de la galerie restent toujours une proposition. Chaque action figure dans l’historique.",
+    "save": "Enregistrer",
+    "saved": "Conservation enregistrée.",
+    "saveFailed": "L’enregistrement a échoué.",
+    "loadFailed": "Impossible de charger les propositions.",
+    "proposalsTitle": "Propositions",
+    "refresh": "Vérifier maintenant",
+    "empty": "Aucune proposition ouverte.",
+    "unnamed": "Sans nom",
+    "dismiss": "Rejeter",
+    "apply": "Appliquer",
+    "decided": "{done} effectuées, {failed} en échec.",
+    "autoApplySubmissions": "Appliquer automatiquement les propositions pour les dépôts",
+    "suffix": {
+      "submissions_months": "après la date limite",
+      "unlinked_gallery_years": "après la prise de vue"
+    },
+    "formerTitle": "Anciens membres",
+    "formerText": "Sont bloqués automatiquement dès le lendemain de leur départ. Leurs données sont conservées – aucun délai n’est nécessaire pour cela.",
+    "proposalsHint": "hocX vérifie chaque jour. « Vérifier maintenant » calcule les propositions immédiatement, sans rien appliquer.",
+    "refreshed": "{count, plural, one {Vérifié : # proposition en attente.} other {Vérifié : # propositions en attente.}}",
+    "refreshedNone": "Vérifié : aucune proposition.",
+    "filter": {
+      "all": "Toutes",
+      "submission_upload": "Dépôts",
+      "gallery_image": "Images de la galerie"
+    },
+    "kindLabel": {
+      "submission_upload": "Dépôt",
+      "gallery_image": "Image de la galerie"
+    },
+    "columns": {
+      "select": "Sélection",
+      "entry": "Entrée",
+      "kind": "Type",
+      "referenceDate": "Date de référence"
+    },
+    "selectItem": "Sélectionner {label}",
+    "selectionLabel": "Propositions sélectionnées",
+    "selectedCount": "{count} sélectionnée(s)",
+    "selectAllCount": "Tout sélectionner ({count})",
+    "selectNone": "Annuler la sélection",
+    "applyTitle": "{count, plural, one {Appliquer une proposition ?} other {Appliquer # propositions ?}}",
+    "applySubmissions": "{count, plural, one {# dépôt : les fichiers et leurs aperçus sont supprimés définitivement.} other {# dépôts : les fichiers et leurs aperçus sont supprimés définitivement.}}",
+    "applyGallery": "{count, plural, one {# image de la galerie est supprimée définitivement.} other {# images de la galerie sont supprimées définitivement.}}",
+    "applyIrreversible": "Cette action est irréversible. Chaque application figure dans l’historique.",
+    "applyConfirmLabel": "Supprimer définitivement",
+    "dismissTitle": "{count, plural, one {Rejeter une proposition ?} other {Rejeter # propositions ?}}",
+    "dismissConfirm": "Les entrées sont conservées et ne seront plus proposées."
+  },
+  "security": {
+    "title": "Sécurité et connexions",
+    "description": "Alertes et activité de connexion des comptes de votre organisation sur les 7 derniers jours. Les adresses IP ne sont pas affichées.",
+    "summary": {
+      "failures24h": "Échecs 24 h",
+      "accountsWithFailures": "Comptes avec échecs 24 h",
+      "newDeviceLogins": "Connexions depuis de nouveaux appareils (7 j)",
+      "blocked24h": "Tentatives refusées 24 h"
+    },
+    "warningsTitle": "Alertes",
+    "warningsEmpty": "Aucune alerte durant les 7 derniers jours.",
+    "warnings": {
+      "account_attack": "{name} : {count, plural, one {# tentative échouée} other {# tentatives échouées}} en 24 heures",
+      "privileged_new_device": "{name} (administrateur) s’est connecté depuis un nouvel appareil",
+      "mfa_removed": "{name} : second facteur supprimé",
+      "account_locked": "{name} : des tentatives de connexion ont été bloquées"
+    },
+    "accountsTitle": "Activité de connexion par compte",
+    "accountsEmpty": "Aucun compte avec connexion.",
+    "columns": {
+      "account": "Compte",
+      "lastLogin": "Dernière connexion",
+      "failures": "Échecs 7 j",
+      "sessions": "Sessions actives",
+      "actions": "Actions",
+      "time": "Heure",
+      "event": "Événement",
+      "outcome": "Résultat",
+      "device": "Appareil",
+      "risk": "Risque",
+      "warning": "Alerte",
+      "when": "Dernière fois"
+    },
+    "never": "Jamais",
+    "revoke": "Terminer les sessions",
+    "revokeConfirm": "Terminer toutes les sessions de {name} ? La personne devra se reconnecter sur tous ses appareils.",
+    "revoked": "{count, plural, =0 {Sessions terminées.} one {# session terminée.} other {# sessions terminées.}}",
+    "revokeFailed": "Les sessions n’ont pas pu être terminées.",
+    "eventsTitle": "Derniers événements",
+    "eventsEmpty": "Aucun événement durant les 7 derniers jours.",
+    "events": {
+      "login_password": "Contrôle du mot de passe",
+      "login_locked": "Tentative bloquée",
+      "login_challenge": "Contrôle supplémentaire",
+      "login_mfa_totp": "Code (TOTP)",
+      "login_mfa_passkey": "Passkey",
+      "login_success": "Connexion",
+      "mfa_enroll": "Second facteur ajouté",
+      "mfa_remove": "Second facteur supprimé",
+      "session_revoke": "Sessions terminées",
+      "session_logout": "Déconnexion",
+      "reset_request": "Réinitialisation demandée",
+      "reset_complete": "Mot de passe réinitialisé",
+      "password_change": "Mot de passe modifié",
+      "stepup_success": "Confirmation",
+      "stepup_failure": "Confirmation échouée",
+      "stepup_required": "Confirmation demandée",
+      "device_revoke": "Appareil oublié",
+      "mfa_setup_skipped": "Configuration MFA ignorée",
+      "session_location_changed": "Session depuis un autre pays/réseau",
+      "session_binding_failed": "Liaison de la session à l'appareil échouée",
+      "email_change_veto": "E-mail de connexion : « Ce n'était pas moi »",
+      "email_change_applied": "E-mail de connexion modifié après le délai d'attente"
+    },
+    "outcomes": {
+      "success": "Réussite",
+      "failure": "Échec",
+      "blocked": "Bloqué",
+      "challenged": "Contrôle supplémentaire",
+      "info": "Info"
+    },
+    "risk": {
+      "normal": "Normal",
+      "moderate": "Accru",
+      "high": "Élevé",
+      "critical": "Critique"
+    },
+    "loadFailed": "Les données n’ont pas pu être chargées.",
+    "privacyHint": "Pour la sécurité des comptes, hocX enregistre pour chaque connexion l’heure, l’appareil approximatif, un pseudonyme du réseau et – si configuré – le pays (déterminé localement avec « IP to Country Lite » de DB-IP.com, CC BY 4.0), jamais l’adresse IP ; les événements sont supprimés après 90 jours. Les nouveaux mots de passe et ceux utilisés à chaque connexion sont vérifiés anonymement contre les fuites de données connues (sans données personnelles ; seule l’heure de la vérification est enregistrée) : seuls les 5 premiers caractères d’un hachage sont envoyés à « Have I Been Pwned ». Mentionne les deux dans la déclaration de protection des données de ton organisation (intérêt légitime : sécurité des comptes)."
+  },
+  "dpa": {
+    "title": "Contrat de sous-traitance",
+    "intro": "Le contrat règle la manière dont l'exploitant de hocX traite les données de votre organisation pour votre compte. Il peut être accepté par toute personne qui gère les paramètres de l'organisation.",
+    "notAvailable": "L'exploitant n'a pas encore publié de contrat. Dès qu'une version sera disponible, elle apparaîtra ici.",
+    "statusAccepted": "Accepté",
+    "statusPending": "Pas encore accepté",
+    "pendingFirst": "Le contrat n'est pas encore accepté. Toutes les fonctions restent utilisables.",
+    "pendingNewVersion": "Une nouvelle version ({version}) n'a pas encore été acceptée. Toutes les fonctions restent utilisables.",
+    "versionLine": "Version {version}, valable dès le {date}",
+    "viewButton": "Voir le contrat",
+    "downloadButton": "Télécharger",
+    "downloadVersion": "Télécharger la version {version}",
+    "acceptButton": "Accepter le contrat",
+    "acceptConfirm": "Accepter la version {version} du contrat de sous-traitance pour votre organisation ? L'heure, votre compte et votre rôle sont enregistrés comme preuve.",
+    "accepted": "Contrat accepté.",
+    "acceptFailed": "Le contrat n'a pas pu être accepté.",
+    "historyTitle": "Historique des acceptations",
+    "historyEmpty": "Aucune acceptation pour l'instant.",
+    "accountGone": "Compte supprimé",
+    "viewTitle": "Contrat de sous-traitance, version {version}",
+    "hashLine": "Somme de contrôle du texte (SHA-256) : {hash}",
+    "columns": {
+      "version": "Version",
+      "acceptedAt": "Accepté le",
+      "account": "Compte",
+      "role": "Rôle",
+      "document": "Document"
+    },
+    "cardTitle": "Contrat de sous-traitance (CST)",
+    "acceptTitle": "Accepter le contrat ?",
+    "facts": {
+      "status": "État",
+      "version": "Version actuelle",
+      "acceptedBy": "Accepté par",
+      "acceptedAt": "Le"
+    },
+    "versionValue": "{version} · valable dès le {date}",
+    "acceptedByValue": "{name} ({role})",
+    "whatsNew": "Quoi de neuf ?",
+    "validFrom": "Valable dès le {date}",
+    "whatsNewTitle": "Nouveau dans la version {version}",
+    "whatsNewText": "Votre organisation a accepté jusqu’ici la version {previous} ; elle reste valable jusqu’à l’acceptation. Les modifications figurent dans le texte du contrat ci-dessous.",
+    "whatsNewPrevious": "Votre organisation a accepté jusqu’ici la version {previous} ; elle reste valable jusqu’à l’acceptation.",
+    "documentLabel": "Texte du contrat",
+    "hashLabel": "Somme de contrôle du texte (SHA-256)",
+    "subprocessorsTitle": "Prestataires mandatés",
+    "subprocessorsText": "Les prestataires qui aident à exploiter hocX et traitent à cette occasion des données de ton organisation figurent dans une liste publique. L’exploitant te communique les changements.",
+    "subprocessorsLink": "Voir la liste",
+    "subprocessorsNewTab": " (s’ouvre dans un nouvel onglet)"
+  }
+}

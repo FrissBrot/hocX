@@ -21,7 +21,7 @@ from app.core.admin_security import CurrentAdmin, get_current_admin
 from app.core.admin_step_up import PURPOSES, require_step_up
 from app.core.db import get_db
 from app.core.recovery_kit_generated import ENV_KEYS, RETIRED_ENV_KEYS, SECRET_FILES
-from app.models import BackupSettings, Tenant, TenantDomain
+from app.models import BackupSettings, BackupTarget, Tenant, TenantDomain
 from app.services.recovery_kit import catalog, script, service
 
 # --- Katalog (ohne DB) -------------------------------------------------------------------------
@@ -151,7 +151,7 @@ def test_script_contains_structure_but_no_secret_values(db, monkeypatch):
     monkeypatch.setenv("BACKUP_PASSPHRASE", secret_marker)
     tenant = db.scalar(select(Tenant).limit(1))
     db.add(TenantDomain(tenant_id=tenant.id, domain="kit-test.example.org", purpose="app", status="active", verification_token=uuid.uuid4().hex))
-    row = db.get(BackupSettings, 1) or BackupSettings(id=1)
+    row = db.get(BackupTarget, 1) or BackupTarget(id=1)
     row.worker_config = {"repository": "ssh://u1-sub1@u1.example.net:23/./hocx-borg"}
     row.repository_status = {"repository_id": "b" * 64}
     db.merge(row)

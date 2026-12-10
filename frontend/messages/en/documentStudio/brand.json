@@ -1,0 +1,414 @@
+{
+  "brand": {
+    "actionsFor": "Actions for {name}",
+    "addColor": "+ Colour",
+    "addImage": "+ Image",
+    "advanced": "Advanced options",
+    "advancedAssets": "Images and backgrounds",
+    "allColors": "All colours",
+    "allColorsHelp": "Changing a derived colour here turns off automatic derivation.",
+    "archive": "Archive",
+    "archived": "Archived",
+    "archivedDone": "Profile archived.",
+    "asset": {
+      "background": "Background",
+      "footer_image": "Footer image",
+      "letterhead": "Letterhead page 1",
+      "logo": "Logo",
+      "logo_alt": "Logo for dark areas",
+      "watermark": "Watermark",
+      "logo_mark": "Mark (square)",
+      "letterhead_follow": "Letterhead following pages"
+    },
+    "assets": "Logos and images",
+    "borderWidth": "Line width",
+    "colors": "Colours",
+    "conflict": "The profile has been changed in the meantime. Please reload.",
+    "copyName": "{name} (copy)",
+    "create": "Another profile",
+    "createTitle": "New brand profile",
+    "created": "Profile created.",
+    "customColorKey": "Key",
+    "customColorLabel": "Label",
+    "customColorValue": "Colour",
+    "customColors": "Custom colours",
+    "customFont": "Custom font …",
+    "default": "Default",
+    "defaultFlag": {
+      "heading_numbering": "Number headings",
+      "show_metadata": "Document details",
+      "title_page": "Title page",
+      "toc": "Table of contents",
+      "watermark_draft": "Watermark on drafts"
+    },
+    "defaultSet": "Default profile changed.",
+    "delete": "Delete",
+    "deleteConfirm": "Delete profile “{name}”? Templates will then use the default profile.",
+    "deleted": "Profile deleted.",
+    "deriveColors": "Derive remaining colours automatically",
+    "deriveColorsHelp": "Headings, tables, lines and surfaces follow the primary and secondary colour.",
+    "description": "Who you are: colours, logo, font and organization details. Every template uses this profile – the layout itself comes from the template's design.",
+    "discardChanges": "Discard unsaved changes?",
+    "documentDefaults": "Defaults for documents",
+    "documentDefaultsHelp": "Applies unless a template specifies otherwise.",
+    "documentLanguage": "Organisation document language",
+    "documentLanguageHelp": "Default for all exports, changeable per document in the export dialog.",
+    "documentLanguageSaved": "Document language saved.",
+    "duplicate": "Duplicate",
+    "editor": "Edit profile",
+    "fallbacks": "Fallback fonts",
+    "font": {
+      "body": "Body text",
+      "both": "Font",
+      "heading": "Headings"
+    },
+    "footerText": "Footer text",
+    "headerFooter": "Header and footer",
+    "headerFooterHelp": "For templates with the standard header and footer.",
+    "headingTransform": "Heading case",
+    "headingWeight": "Heading weight",
+    "hf": {
+      "footer_line": "Line above footer",
+      "footer_show_number": "Document number in footer",
+      "footer_show_pages": "Page number in footer",
+      "header_line": "Line below header",
+      "header_show_date": "Date in header",
+      "header_show_logo": "Logo in header",
+      "header_show_title": "Title in header"
+    },
+    "imageKey": "Key",
+    "imageLabel": "Label",
+    "layout": "Page layout",
+    "letterSpacing": "Heading letter spacing",
+    "lineHeight": "Line height",
+    "makeDefault": "Use as default",
+    "margin": {
+      "bottom": "Bottom margin",
+      "left": "Left margin",
+      "right": "Right margin",
+      "top": "Top margin"
+    },
+    "name": "Name",
+    "noImage": "No image selected",
+    "org": {
+      "address": "Address",
+      "contact": "Contact",
+      "name": "Name",
+      "place": "Place (for “place, date”)",
+      "website": "Website"
+    },
+    "orgNameHelp": "Empty = tenant name.",
+    "organization": "Organisation",
+    "ownImages": "Further images",
+    "pageSize": "Default format",
+    "paragraphGap": "Paragraph spacing",
+    "preset": "Starting point",
+    "presetHelp": {
+      "bordeaux": "Wine red with serif font, formal.",
+      "classic_blue": "Calm blue, sans-serif font, lined tables.",
+      "compact": "Small font and tight spacing for long lists.",
+      "forest": "Dark green with colour bars on headings.",
+      "graphite": "Neutral grey, sober and modern."
+    },
+    "presetName": {
+      "bordeaux": "Bordeaux",
+      "classic_blue": "Classic blue",
+      "compact": "Compact",
+      "forest": "Forest",
+      "graphite": "Graphite"
+    },
+    "previewTemplate": "Template for preview",
+    "profiles": "Profiles",
+    "radius": "Corner radius",
+    "readOnly": "Only administrators can change the corporate design.",
+    "remove": "Remove",
+    "removeColor": "Remove colour",
+    "reset": "Discard changes",
+    "restored": "Version restored.",
+    "revisions": "Versions",
+    "revisionsTitle": "Versions of “{name}”",
+    "save": "Save",
+    "saveFailed": "Saving failed.",
+    "saved": "Saved as version {revision}.",
+    "sectionGap": "Space before sections",
+    "showArchived": "Show archived",
+    "size": {
+      "base_size": "Base size",
+      "size_h1": "Heading 1",
+      "size_h2": "Heading 2",
+      "size_h3": "Heading 3",
+      "size_small": "Small",
+      "size_subtitle": "Subtitle",
+      "size_title": "Title"
+    },
+    "switch": "Switch",
+    "title": "Branding",
+    "typography": "Typography",
+    "typographyAdvanced": "Fonts and spacing",
+    "unarchive": "Restore",
+    "unarchived": "Profile restored.",
+    "unitMm": "mm",
+    "unitPt": "pt",
+    "verify": "Verification",
+    "verifyFlag": {
+      "show_id": "Show document ID",
+      "show_qr": "Show QR code",
+      "show_url": "Show verification address"
+    },
+    "verifyHelp": "Details in the verification note at the end of the document.",
+    "choice": {
+      "heading_number_style": {
+        "label": "Section number",
+        "help": "Applies when the template numbers headings.",
+        "plain": "Like text",
+        "accent": "Coloured number",
+        "badge": "Number on colour",
+        "paragraph": "With section sign (§)"
+      },
+      "responsible_display": {
+        "label": "Responsible people on agenda items",
+        "help": "Where the people responsible for an agenda item appear.",
+        "title": "In brackets in the title",
+        "right": "Right of the title",
+        "below": "On a line below"
+      },
+      "empty_blocks": {
+        "label": "Empty blocks",
+        "help": "Blocks and agenda items without content.",
+        "note": "Show a note",
+        "hide": "Leave out"
+      }
+    },
+    "unused": "Not in use",
+    "archiveUnused": "Archive",
+    "unusedArchived": "{count, plural, one {# profile archived} other {# profiles archived}}",
+    "oneProfileHint": "A second profile is only needed for independent groups with their own logo.",
+    "affects": "Applies to {count, plural, =0 {no template} one {# template} other {# templates}} · Version {revision}",
+    "nameFollowsTenant": "Follows the organisation name. Type and save a name of your own to set it.",
+    "nameFollowTenant": "Follow the organisation name again",
+    "nameFollowsSaved": "The name now follows the organisation."
+  },
+  "colorRef": {
+    "accent": "Accent",
+    "accent_2": "Accent 2",
+    "background": "Background",
+    "border": "Lines",
+    "danger": "Danger",
+    "heading": "Headings",
+    "info": "Information",
+    "muted": "Muted text",
+    "primary": "Primary",
+    "secondary": "Secondary",
+    "success": "Success",
+    "surface": "Surface",
+    "table_header_background": "Table header background",
+    "table_header_text": "Table header text",
+    "table_zebra": "Table alternating rows",
+    "text": "Text",
+    "warning": "Warning",
+    "watermark": "Watermark"
+  },
+  "font": {
+    "inter": "Inter (sans-serif)",
+    "liberation_sans": "Liberation Sans (sans-serif)",
+    "liberation_serif": "Liberation Serif (serif)",
+    "noto_sans": "Noto Sans (sans-serif)",
+    "source_sans_3": "Source Sans 3 (sans-serif)",
+    "source_serif_4": "Source Serif 4 (serif)",
+    "lato": "Lato (sans-serif)",
+    "merriweather": "Merriweather (serif)",
+    "montserrat": "Montserrat (sans-serif)",
+    "open_sans": "Open Sans (sans-serif)",
+    "ibm_plex_sans": "IBM Plex Sans (sans-serif)",
+    "ibm_plex_serif": "IBM Plex Serif (serif)",
+    "roboto_slab": "Roboto Slab (serif)",
+    "work_sans": "Work Sans (sans-serif)"
+  },
+  "palette": {
+    "insert": "Insert “{name}”",
+    "noResults": "No elements found.",
+    "search": "Search element"
+  },
+  "appearance": {
+    "baseTitle": "Base style",
+    "baseHelp": "Gives every element its look. Adjust individual element types under “Advanced options” and single blocks in the designer.",
+    "base": {
+      "classic": {
+        "name": "Classic",
+        "help": "Fine lines and subtle corners."
+      },
+      "alpin": {
+        "name": "Alpin",
+        "help": "Solid colour areas, cards with coloured headers, to-dos with checkboxes."
+      },
+      "kreide": {
+        "name": "Kreide",
+        "help": "White with fine lines, accent colour only in numbers and checkboxes."
+      },
+      "signal": {
+        "name": "Signal",
+        "help": "High contrast and square: colour areas, grid tables, status pills."
+      },
+      "fokus": {
+        "name": "Fokus",
+        "help": "Plenty of white space, rounded corners, participants as chips."
+      },
+      "siegel": {
+        "name": "Siegel",
+        "help": "Formal: fine lines, § numbers, responsible persons below the title."
+      },
+      "atlas": {
+        "name": "Atlas",
+        "help": "Colour bars, numbers on colour, to-dos with status pills."
+      },
+      "rounded": {
+        "name": "Rounded",
+        "help": "Soft surfaces with rounded corners, highlighted boxes."
+      },
+      "bold": {
+        "name": "Bold",
+        "help": "Colour bars, coloured table headers, square surfaces."
+      },
+      "minimal": {
+        "name": "Minimal",
+        "help": "No surfaces or bars, plenty of white space."
+      }
+    },
+    "elementsTitle": "Element appearance",
+    "elementsHelp": "Overrides the base style. In the designer, each single block can be adjusted as well.",
+    "inheritBase": "Base style ({value})",
+    "inheritBrand": "As in profile ({value})",
+    "cornersInherit": "Default corners",
+    "cornersFor": "Corners: {kind}",
+    "corners": {
+      "square": "Square",
+      "rounded": "Rounded"
+    },
+    "kind": {
+      "heading": "Headings",
+      "table": "Tables",
+      "attendance": "Attendance",
+      "session_date": "Next meeting",
+      "finance_balance": "Account balance",
+      "kpi_tiles": "Key figures",
+      "form": "Form",
+      "matrix": "Matrix",
+      "todo": "Tasks",
+      "toc": "Table of contents",
+      "quote": "Quotes and decisions",
+      "text": "Text",
+      "static_text": "Fixed texts and displays",
+      "bullet_list": "Bullet lists",
+      "image": "Images",
+      "chart": "Charts",
+      "entry_exit": "Joins and leaves"
+    },
+    "variant": {
+      "attendance": {
+        "list": "List",
+        "compact": "Compact by status",
+        "table": "Table",
+        "grid": "Grid with summary",
+        "chips": "Name chips"
+      },
+      "session_date": {
+        "line": "Line",
+        "box": "Highlighted box"
+      },
+      "finance_balance": {
+        "list": "List",
+        "tiles": "Tiles"
+      },
+      "kpi_tiles": {
+        "outlined": "Outlined",
+        "filled": "Filled",
+        "plain": "Plain",
+        "divided": "One row with dividers"
+      },
+      "form": {
+        "grid": "Two columns",
+        "table": "Table"
+      },
+      "heading": {
+        "bar": "Colour bar",
+        "boxed": "Colour box",
+        "plain": "Plain",
+        "underline": "Underlined"
+      },
+      "table": {
+        "grid": "Grid",
+        "lines": "Lines",
+        "minimal": "Minimal",
+        "zebra": "Alternating rows"
+      },
+      "matrix": {
+        "table": "Table",
+        "cards": "Cards",
+        "cards_filled": "Cards with coloured header"
+      },
+      "todo": {
+        "table": "Table",
+        "checklist": "Box with checkboxes",
+        "status": "Table with status pills"
+      },
+      "toc": {
+        "indented": "Indented",
+        "leaders": "With dotted leaders",
+        "badges": "Numbers on colour"
+      },
+      "quote": {
+        "line": "Line on the left",
+        "box": "Highlighted box",
+        "framed": "Between two lines"
+      },
+      "text": {
+        "plain": "Plain text",
+        "note": "Note box",
+        "accent": "With accent line"
+      },
+      "static_text": {
+        "plain": "Plain text",
+        "note": "Note box",
+        "accent": "With accent line"
+      },
+      "bullet_list": {
+        "bullets": "Bullets",
+        "numbers": "Numbers",
+        "dashes": "Dashes",
+        "checks": "Checkboxes"
+      },
+      "image": {
+        "plain": "No frame",
+        "framed": "Framed",
+        "card": "Card"
+      },
+      "chart": {
+        "plain": "No frame",
+        "card": "Framed"
+      },
+      "entry_exit": {
+        "list": "Stacked",
+        "columns": "Side by side"
+      }
+    },
+    "designerTitle": "Appearance",
+    "designerHelp": "Applies to this block only. Empty = as in the brand profile.",
+    "legacyBase": "Former base style"
+  },
+  "blockAppearance": {
+    "title": "Building block",
+    "listTitle": "Style building blocks individually",
+    "listHelp": "A building block takes over the appearance of this block. Choose a building block to display it differently.",
+    "listLabel": "Building blocks of the meeting template",
+    "notOwned": "Building blocks can be styled individually once the design is used by only one meeting template (in the template editor under «PDF» → «Adjust only here»).",
+    "empty": "The meeting template has no building blocks that appear in the PDF yet.",
+    "overridden": "Own appearance",
+    "inElement": "Agenda item: {element}",
+    "help": "Applies to this building block only. Empty = like the minutes content.",
+    "inherit": "Like minutes content ({value})",
+    "noOptions": "There are no appearance options for this building block.",
+    "missing": "This building block no longer exists in the meeting template.",
+    "back": "Back to minutes content",
+    "reset": "Reset"
+  }
+}

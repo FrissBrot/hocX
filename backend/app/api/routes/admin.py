@@ -444,7 +444,13 @@ def list_audit_log(
         text(_AUDIT_SELECT + AUDIT_FILTER_SQL + " ORDER BY l.created_at DESC, l.id DESC LIMIT :limit OFFSET :offset"), params,
     ).all()
     total = db.scalar(text("SELECT count(*) FROM audit_log l" + AUDIT_FILTER_SQL), params) or 0
-    page = AuditLogPage(items=[_audit_entry(row) for row in rows], total=total, retention_days=settings.audit_log_retention_days)
+    from app.services import log_chain_service
+
+    seal = log_chain_service.sealed_until(db)
+    page = AuditLogPage(
+        items=[_audit_entry(row) for row in rows], total=total, retention_days=settings.audit_log_retention_days,
+        sealed_until=seal["sealed_until"], seal_legacy_pending=seal["legacy_pending"],
+    )
     # Ansehen protokollieren (Admin-Redesign §8.1 Nr. 3), gedrosselt: höchstens ein Eintrag pro
     # Admin in 10 Minuten. Erst am Ende, weil audit.log committet.
     _audit_audit_log_view(db, current_admin, filters.tenant_id)
@@ -749,13 +755,29 @@ def update_email_settings(
 @router.post("/notifications/email/test", response_model=NotificationTestResult)
 def send_test_email(
     payload: EmailTestRequest,
+    request: Request,
     db: Session = Depends(get_db),
     current_admin: CurrentAdmin = Depends(require_admin_write),
 ):
     from app.notifications.email_transport import EmailError
 
     try:
-        notification_settings_service.send_test_email(db, payload.to)
+        from app.core.locale_config_generated import LOCALE_COOKIE_NAME
+
+        from app.core.locale_config_generated import is_supported_locale
+
+        # Wie das Admin-Frontend (i18n/request.ts): Cookie, sonst Browser-Sprache. Der Cookie
+        # hocx_locale wird nur für Mandanten-Konten gesetzt und ist host-bezogen - die Admin-Domain
+        # sieht ihn meist nie, Accept-Language dagegen immer.
+        ui_locale = request.cookies.get(LOCALE_COOKIE_NAME)
+        if not is_supported_locale(ui_locale):
+            ui_locale = next(
+                (code for part in request.headers.get("accept-language", "").split(",")
+                 if is_supported_locale(code := part.split(";")[0].strip().split("-")[0].lower())),
+                None,
+            )
+        lang = notification_settings_service.test_mail_language(db, current_admin.email, ui_locale)
+        notification_settings_service.send_test_email(db, payload.to, lang=lang)
     except (ValueError, EmailError) as exc:
         # Erwartet (Konfiguration/Server) - gehört auf die Seite, nicht ins Fehlerprotokoll.
         return NotificationTestResult(ok=False, error=str(exc))

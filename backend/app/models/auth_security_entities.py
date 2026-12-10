@@ -87,6 +87,13 @@ class AuthSession(Base):
     # Orts-/Netzwechsel (app/auth_security/session_location.py)
     asn: Mapped[int | None] = mapped_column(BigInteger)
     location_reconfirm_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # 1.14 (0910): Bindung an einen Geräteschlüssel (DBSC, TM-17, app/auth_security/dbsc.py).
+    # Alle NULL = nicht gebunden (Browser ohne DBSC); nur der öffentliche Schlüssel liegt hier.
+    dbsc_session_id: Mapped[str | None] = mapped_column(Text)
+    dbsc_public_jwk: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    dbsc_alg: Mapped[str | None] = mapped_column(Text)
+    dbsc_bound_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    dbsc_refreshed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class SecurityIncident(Base):

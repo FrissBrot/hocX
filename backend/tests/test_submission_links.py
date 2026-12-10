@@ -229,7 +229,7 @@ def test_todo_sync_uses_a_link_url_and_needs_a_link(db):
 
     # Anlegen gleicht schon ab (FAR-010); ein erneuter Abgleich aktualisiert nur.
     assert service.sync_submission_todos(db, assignment) == {"created": 0, "updated": 1, "removed": 0}
-    todo = db.scalar(select(ProtocolTodo).where(ProtocolTodo.submission_assignment_id == assignment.id))
+    todo = db.scalar(select(ProtocolTodo).where(ProtocolTodo.submission_assignment_id == assignment.id, ProtocolTodo.element_ref.is_not(None)))
     assert f"/{link.token}/fotos/event-{event.public_id}" in todo.reference_link
 
     # A rotated token must not leave the todo pointing at the dead URL.
@@ -248,7 +248,7 @@ def test_todo_sync_uses_a_link_url_and_needs_a_link(db):
 
 def _todos(db, assignment_public_id) -> list[ProtocolTodo]:
     assignment = db.scalar(select(SubmissionAssignment).where(SubmissionAssignment.public_id == assignment_public_id))
-    return list(db.scalars(select(ProtocolTodo).where(ProtocolTodo.submission_assignment_id == assignment.id)))
+    return list(db.scalars(select(ProtocolTodo).where(ProtocolTodo.submission_assignment_id == assignment.id, ProtocolTodo.element_ref.is_not(None))))
 
 
 def test_event_assignment_creates_todos_for_already_existing_events(db):

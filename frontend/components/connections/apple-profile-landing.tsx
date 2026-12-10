@@ -43,13 +43,13 @@ export function AppleProfileLanding() {
           <StatusBanner tone="warning" message={t("expired")} />
         ) : (
           <>
-            <p className="muted">{t("intro")}</p>
+            <p className="muted prose">{t("intro")}</p>
             <ProfileButton token={state.token} label={t("load")} onSubmit={clearTicket} />
             <p className="field-help">{t("nothingHappens")}</p>
             <RemindersGuide device="iphone" />
           </>
         )}
-        <p className="field-help">{t("privacy")}</p>
+        <p className="field-help prose">{t("privacy")}</p>
       </section>
     </main>
   );

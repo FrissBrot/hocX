@@ -6,6 +6,7 @@ import { WebsiteCopyLink } from "@/components/website/website-copy-link";
 import { WebsiteFooter } from "@/components/website/website-footer";
 import { WebsiteHeader } from "@/components/website/website-header";
 import { WebsiteIcon, type WebsiteIconName } from "@/components/website/website-icon";
+import { getServerVersion } from "@/lib/server-version";
 import { getMainAppUrl } from "@/lib/site-config";
 import { TRIAL_DAYS } from "@/lib/website/facts";
 import { websiteBasePath, websiteHref, type WebsitePage } from "@/lib/website/paths";
@@ -15,6 +16,8 @@ import {
   pick,
   repositoryHref,
   sectionEvidence,
+  sourceRef,
+  type SourceRef,
   type ClaimEvidence,
   type SecurityClaim,
   type SecurityClaims,
@@ -43,10 +46,42 @@ const CARD_ICONS: Record<string, WebsiteIconName> = {
   "ACC-C-MAILBOX": "lock",
   "ACC-C-COOLDOWN": "cal",
   "ACC-C-LOCATION": "lang",
+  "ACC-C-BINDING": "lock",
   "INF-C-PRIVATE": "lock",
   "INF-C-PASSKEY": "key",
   "INF-C-ALERT": "spark",
   "INF-C-DELETE": "cal",
+};
+// Symbol je Schritt der Abläufe (Design 2026-12-10); unbekannte Schritte bekommen «check»
+const STEP_ICONS: Record<string, WebsiteIconName> = {
+  "REL-S1": "doc",
+  "REL-S2": "check",
+  "REL-S3": "lock",
+  "REL-S4": "key",
+  "REL-S5": "pulse",
+  "ACC-S1": "key",
+  "ACC-S2": "search",
+  "ACC-S3": "cal",
+  "ACC-S4": "lock",
+  "DAT-U1": "lock",
+  "DAT-U2": "search",
+  "DAT-U3": "check",
+  "DAT-U4": "users",
+  "DAT-U5": "server",
+  "DAT-B1": "doc",
+  "DAT-B2": "lock",
+  "DAT-B3": "download",
+  "DAT-B4": "server",
+  "REP-P1": "search",
+  "REP-P2": "list",
+  "REP-P3": "doc",
+  "REP-P4": "todo",
+  "REP-P5": "check",
+  "REP-R1": "lock",
+  "REP-R2": "cal",
+  "REP-R3": "search",
+  "REP-R4": "download",
+  "REP-R5": "spark",
 };
 const RESOURCE_ICONS: Record<string, WebsiteIconName> = {
   source: "doc",
@@ -70,13 +105,14 @@ const REGISTER_CLASS: Record<(typeof REGISTER_KEYS)[number], string> = { umgeset
 
 type T = (key: string, values?: Record<string, string | number>) => string;
 
-function evidenceHref(data: SecurityClaims, item: ClaimEvidence): string {
-  if (item.type === "register" || !item.line) return repositoryHref(data, item.path);
-  // Markdown rendert GitHub ohne Zeilenanker, darum die Textansicht
-  return item.path.endsWith(".md") ? `${repositoryHref(data, item.path)}?plain=1#L${item.line}` : repositoryHref(data, item.path, { line: item.line });
+function evidenceHref(data: SecurityClaims, item: ClaimEvidence, source: SourceRef): string {
+  // Fester Stand (Release-Tag bzw. Build-Commit): Zeile aus dem Image-Bau; Markdown-Belege verlinken
+  // die Überschrift; ohne festen Stand nur die Datei (Plan 1.14 D)
+  if (item.type === "register") return repositoryHref(data, item.path, { source });
+  return repositoryHref(data, item.path, { anchor: item.anchor, line: item.line, source });
 }
 
-function Evidence({ data, section, t }: Readonly<{ data: SecurityClaims; section: string; t: T }>) {
+function Evidence({ data, section, t, source }: Readonly<{ data: SecurityClaims; section: string; t: T; source: SourceRef }>) {
   const items = sectionEvidence(data, section);
   if (items.length === 0) return null;
   return (
@@ -93,7 +129,7 @@ function Evidence({ data, section, t }: Readonly<{ data: SecurityClaims; section
           {items.map((item) => (
             <li key={`${item.type}:${item.path}:${item.label}`}>
               <span className="ws-sec-tag">{t(`common.evidenceTypes.${item.type}`)}</span>
-              <a className="ws-sec-code" href={evidenceHref(data, item)}>
+              <a className="ws-sec-code" href={evidenceHref(data, item, source)}>
                 {item.type === "register" ? `${item.label} · ${item.path}` : item.path}
               </a>
               {item.type === "register" || item.label === item.path ? null : <code className="ws-sec-evidence-label">{item.label}</code>}
@@ -156,6 +192,9 @@ function Flow({ claims, locale, label }: Readonly<{ claims: SecurityClaim[]; loc
           return (
             <li key={claim.id} className={`ws-sec-gstep${kind}`}>
               <div className="ws-sec-gcard">
+                <span className="ws-sec-gic">
+                  <WebsiteIcon name={STEP_ICONS[claim.id] ?? "check"} />
+                </span>
                 <strong>{pick(claim.title, locale)}</strong>
                 <span className="ws-sec-gd">{pick(claim.text, locale)}</span>
               </div>
@@ -172,7 +211,24 @@ function Flow({ claims, locale, label }: Readonly<{ claims: SecurityClaim[]; loc
   );
 }
 
-function Cards({ claims, locale, columns }: Readonly<{ claims: SecurityClaim[]; locale: string; columns: 3 | 4 }>) {
+// Bild zur Gerätebindung (Aussage ACC-C-BINDING): eigenes Gerät gilt, kopiertes Cookie nicht
+function DeviceBinding({ t }: Readonly<{ t: T }>) {
+  return (
+    <div className="ws-sec-bind" aria-hidden="true">
+      <span className="ws-sec-bind-dev">
+        {t("konten.bind.own")}
+        <em>{t("konten.bind.ownState")}</em>
+      </span>
+      <span className="ws-sec-bind-arrow">{t("konten.bind.copied")}</span>
+      <span className="ws-sec-bind-dev is-off">
+        {t("konten.bind.foreign")}
+        <em>{t("konten.bind.foreignState")}</em>
+      </span>
+    </div>
+  );
+}
+
+function Cards({ claims, locale, columns, t }: Readonly<{ claims: SecurityClaim[]; locale: string; columns: 3 | 4; t?: T }>) {
   return (
     <div className={columns === 4 ? "ws-sec-grid4" : "ws-sec-grid3"}>
       {claims.map((claim) => (
@@ -182,6 +238,7 @@ function Cards({ claims, locale, columns }: Readonly<{ claims: SecurityClaim[]; 
           </span>
           <h3>{pick(claim.title, locale)}</h3>
           <p className="ws-muted">{pick(claim.text, locale)}</p>
+          {claim.id === "ACC-C-BINDING" && t ? <DeviceBinding t={t} /> : null}
         </div>
       ))}
     </div>
@@ -226,6 +283,7 @@ export default async function WebsiteSecurityPage() {
   const locale = await getLocale();
   const base = await websiteBasePath();
   const data = SECURITY_CLAIMS;
+  const source = sourceRef(data, getServerVersion().version);
   const appUrl = getMainAppUrl() ?? "";
   const appLoginUrl = `${appUrl}/login`;
   const contactEmail = process.env.WEBSITE_CONTACT_EMAIL?.trim() || null;
@@ -366,7 +424,7 @@ export default async function WebsiteSecurityPage() {
               <ul className="ws-sec-repo-tree">
                 {data.repository.map((item) => (
                   <li key={item.path}>
-                    <a href={repositoryHref(data, item.path, { dir: item.is_dir })}>
+                    <a href={repositoryHref(data, item.path, { dir: item.is_dir, source })}>
                       <code>{item.is_dir ? `${item.path}/` : item.path}</code>
                       <span>{pick(item.text, locale)}</span>
                     </a>
@@ -390,7 +448,7 @@ export default async function WebsiteSecurityPage() {
             </div>
           </div>
           <Limits claims={c("transparenz", "limit")} locale={locale} title={limitsTitle} />
-          <Evidence data={data} section="transparenz" t={tSec} />
+          <Evidence data={data} section="transparenz" t={tSec} source={source} />
         </section>
 
         <section id="ki" className="ws-container ws-section ws-sec-section" aria-labelledby="ki-t">
@@ -463,7 +521,7 @@ export default async function WebsiteSecurityPage() {
             </figure>
           </div>
           <Limits claims={c("ki", "limit")} locale={locale} title={limitsTitle} />
-          <Evidence data={data} section="ki" t={tSec} />
+          <Evidence data={data} section="ki" t={tSec} source={source} />
         </section>
 
         <section id="releases" className="ws-container ws-section ws-sec-section" aria-labelledby="releases-t">
@@ -471,7 +529,7 @@ export default async function WebsiteSecurityPage() {
           <Flow claims={c("releases", "step")} locale={locale} label={tSec("releases.flowLabel")} />
           <Details claims={c("releases", "detail")} locale={locale} title={tSec("releases.detailsTitle")} />
           <Limits claims={c("releases", "limit")} locale={locale} title={limitsTitle} />
-          <Evidence data={data} section="releases" t={tSec} />
+          <Evidence data={data} section="releases" t={tSec} source={source} />
         </section>
 
         <section id="konten" className="ws-container ws-section ws-sec-section" aria-labelledby="konten-t">
@@ -517,11 +575,11 @@ export default async function WebsiteSecurityPage() {
               </figcaption>
             </figure>
           </div>
-          <Cards claims={c("konten", "card")} locale={locale} columns={3} />
+          <Cards claims={c("konten", "card")} locale={locale} columns={3} t={tSec} />
           <Details claims={c("konten", "detail")} locale={locale} title={detailsTitle} />
           <Limits claims={c("konten", "limit")} locale={locale} title={limitsTitle} />
           <Planned claims={c("konten", "planned")} locale={locale} t={tSec} />
-          <Evidence data={data} section="konten" t={tSec} />
+          <Evidence data={data} section="konten" t={tSec} source={source} />
         </section>
 
         <section id="mandanten" className="ws-container ws-section ws-sec-section" aria-labelledby="mandanten-t">
@@ -551,7 +609,7 @@ export default async function WebsiteSecurityPage() {
           <Planned claims={c("mandanten", "planned")} locale={locale} t={tSec} />
           <Details claims={c("mandanten", "detail")} locale={locale} title={tSec("mandanten.detailsTitle")} />
           <Limits claims={c("mandanten", "limit")} locale={locale} title={limitsTitle} />
-          <Evidence data={data} section="mandanten" t={tSec} />
+          <Evidence data={data} section="mandanten" t={tSec} source={source} />
         </section>
 
         <section id="infrastruktur" className="ws-container ws-section ws-sec-section" aria-labelledby="infrastruktur-t">
@@ -610,7 +668,7 @@ export default async function WebsiteSecurityPage() {
             </p>
           ))}
           <Details claims={c("infrastruktur", "detail")} locale={locale} title={detailsTitle} />
-          <Evidence data={data} section="infrastruktur" t={tSec} />
+          <Evidence data={data} section="infrastruktur" t={tSec} source={source} />
         </section>
 
         <section id="daten" className="ws-container ws-section ws-sec-section" aria-labelledby="daten-t">
@@ -635,7 +693,7 @@ export default async function WebsiteSecurityPage() {
           ))}
           <Details claims={c("daten", "detail")} locale={locale} title={detailsTitle} />
           <Limits claims={c("daten", "limit")} locale={locale} title={limitsTitle} />
-          <Evidence data={data} section="daten" t={tSec} />
+          <Evidence data={data} section="daten" t={tSec} source={source} />
           <div className="ws-actions">
             <a href={websiteHref(base, "privacy")} className="ws-text-link">
               {t("security.privacy")}
@@ -650,7 +708,7 @@ export default async function WebsiteSecurityPage() {
           <Intro id="meldungen" t={tSec} lead={c("meldungen", "lead")} locale={locale} />
           <Flow claims={c("meldungen", "step", "process")} locale={locale} label={tSec("meldungen.processLabel")} />
           <div className="ws-actions">
-            <a href={repositoryHref(data, "security-audit/REGISTER.md")} className="ws-button ws-button-outline">
+            <a href={repositoryHref(data, "security-audit/REGISTER.md", { source })} className="ws-button ws-button-outline">
               {tSec("meldungen.registerButton")}
             </a>
           </div>
@@ -704,7 +762,7 @@ export default async function WebsiteSecurityPage() {
             </a>
           </div>
           <Limits claims={c("meldungen", "limit")} locale={locale} title={limitsTitle} />
-          <Evidence data={data} section="meldungen" t={tSec} />
+          <Evidence data={data} section="meldungen" t={tSec} source={source} />
         </section>
 
         <section id="ressourcen" className="ws-container ws-section ws-sec-section" aria-labelledby="ressourcen-t">
@@ -721,7 +779,7 @@ export default async function WebsiteSecurityPage() {
                 ? websiteHref(base, item.page as WebsitePage)
                 : item.anchor
                   ? `#${item.anchor}`
-                  : repositoryHref(data, item.repo_path ?? "");
+                  : repositoryHref(data, item.repo_path ?? "", { source });
               return (
                 <a key={item.id} className="ws-sec-res" href={href}>
                   <span className="ws-sec-card-ic">
@@ -731,6 +789,7 @@ export default async function WebsiteSecurityPage() {
                     <strong>{pick(item.title, locale)}</strong>
                     <span>{pick(item.text, locale)}</span>
                   </span>
+                  <WebsiteIcon name="arrow" className="ws-sec-res-arrow" />
                 </a>
               );
             })}

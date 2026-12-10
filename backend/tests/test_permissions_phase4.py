@@ -205,7 +205,10 @@ def test_reviewer_lists_only_assigned(db, org):
     listed = routes.list_assignments(db=db, user=user)
     assert [item.id for item in listed] == [org.mine.public_id]
     assert listed[0].reviewer_ids == [org.reviewer.public_id]
-    assert set(routes.get_assignment_summaries(db=db, user=user)) == {str(org.mine.public_id)}
+    summaries = routes.get_assignment_summaries(db=db, user=user)
+    assert set(summaries) == {str(org.mine.public_id)}
+    # Zählung offen/überfällig/öffnet später (1.14) nur für den zugewiesenen Auftrag
+    assert set(summaries[str(org.mine.public_id)]["outstanding"]) == {"open", "overdue", "upcoming", "next_opens_on", "next_closes_on"}
     # Verwaltung sieht weiterhin alle des eigenen Mandanten (keine fremden)
     assert {item.id for item in routes.list_assignments(db=db, user=org.admin_user)} == {org.mine.public_id, org.foreign.public_id}
 

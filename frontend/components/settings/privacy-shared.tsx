@@ -26,7 +26,7 @@ export function PrivacyCard({ id, title, count, description, actions, children, 
                 {count !== undefined && count !== null ? <span className="privacy-card-count">{count}</span> : null}
               </h3>
             ) : null}
-            {description ? <p className="muted privacy-card-desc">{description}</p> : null}
+            {description ? <p className="muted privacy-card-desc prose">{description}</p> : null}
           </div>
           {actions ? <div className="privacy-card-actions">{actions}</div> : null}
         </div>

@@ -16,6 +16,7 @@ import { useDesigner } from "@/components/documents/designer/designer-context";
 import { PreviewPanel } from "@/components/documents/designer/preview-panel";
 import { ColorInput, normalizeHex } from "@/components/ui/color-input";
 import { Popover } from "@/components/ui/popover";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select } from "@/components/ui/select";
 import { useConfirm } from "@/contexts/confirm-context";
 import { Diagnostic, SimpleBlock, SimpleSetting, studioApi } from "@/lib/documents/api";
@@ -126,6 +127,12 @@ export function SimpleDesigner({ brandId, onDiagnostics, onOpenAdvanced }: Props
             {open[step.key] ? <div className="studio-simple-step-body">{step.body}</div> : null}
           </section>
         ))}
+        <div className="studio-simple-note">
+          <span>{t("simple.openAdvancedHelp")}</span>
+          <button type="button" className="button-secondary" onClick={onOpenAdvanced}>
+            {t("simple.openAdvanced")}
+          </button>
+        </div>
       </aside>
       <main className="studio-simple-preview" aria-label={t("designer.workspace")}>
         <PreviewPanel brandId={brandId} onDiagnostics={onDiagnostics} picking={{ selected: selectedSource ? `${SOURCE_PREFIX}${selectedSource}` : selected, onPick: pick, labelFor }} />
@@ -620,13 +627,13 @@ function PageStep() {
       </label>
       <div className="field-stack">
         <span className="field-label">{t("simple.page.format")}</span>
-        <div className="studio-segmented" role="radiogroup" aria-label={t("simple.page.format")}>
-          {(["portrait", "landscape"] as const).map((orientation) => (
-            <button key={orientation} type="button" role="radio" aria-checked={content.page.orientation === orientation} disabled={!editable} className={content.page.orientation === orientation ? "button-toggle button-toggle-active" : "button-toggle"} onClick={() => setContent({ ...content, page: { ...content.page, orientation } })}>
-              {t(`simple.page.${orientation}`)}
-            </button>
-          ))}
-        </div>
+        {/* Querreview 1.14 Fund 9: gemeinsamer Segment-Umschalter statt der entfernten .studio-segmented */}
+        <SegmentedControl<"portrait" | "landscape">
+          aria-label={t("simple.page.format")}
+          value={content.page.orientation === "landscape" ? "landscape" : "portrait"}
+          onChange={(orientation) => setContent({ ...content, page: { ...content.page, orientation } })}
+          options={(["portrait", "landscape"] as const).map((orientation) => ({ value: orientation, label: t(`simple.page.${orientation}`), disabled: !editable }))}
+        />
       </div>
     </div>
   );

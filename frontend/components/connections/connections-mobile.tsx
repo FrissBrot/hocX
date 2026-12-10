@@ -289,7 +289,7 @@ export function ConnectionsMobile({
         </PmGroup>
       ) : null}
 
-      <PmCallout tone="neutral" icon="info" title={t("overview.calloutTitle")}>
+      <PmCallout tone="info" icon="info" title={t("overview.calloutTitle")}>
         {t("overview.callout")}
       </PmCallout>
       {wizard}

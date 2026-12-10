@@ -113,7 +113,7 @@ from app.services.media_kind import gallery_media_sql, is_gallery_media_mime, is
 from app.services import context_visibility_service
 from app.services.apple_media import pair_live_clips, MAX_LIVE_CLIP_BYTES
 from app.core.storage import MAIN, ObjectNotFound, _content_disposition, get_object_store, object_response, read_bytes_or_404, write_object_to_zip
-from app.services.photo_metadata_privacy import ImageSanitizeError, MetadataPolicy, sanitize_image
+from app.services.photo_metadata_privacy import ImageSanitizeError, ImageSanitizeUnavailable, MetadataPolicy, sanitize_image
 from app.services.file_service import BLOCKED_SCAN_STATUSES, MAX_UPLOAD_BYTES, FileService
 from app.services import submission_upload_rules
 from app.services.submission_service import SubmissionService, _element_ref, _parse_element_ref, raw_element_key, raw_element_ref
@@ -1377,6 +1377,8 @@ def _sanitized_or_422(content: bytes, mime_type: str | None) -> bytes:
         return sanitize_image(content, mime_type, _WITHOUT_LOCATION)
     except ImageSanitizeError:
         raise HTTPException(status_code=422, detail="Diese Datei ist beschädigt und kann nicht ohne Standort ausgeliefert werden") from None
+    except ImageSanitizeUnavailable as exc:
+        raise HTTPException(status_code=503, detail="Fotos können gerade nicht ohne die ausgeschlossenen Metadaten vorbereitet werden - bitte in einigen Minuten erneut versuchen", headers={"Retry-After": "120"}) from exc
 
 
 def _sees_location(user: CurrentUser) -> bool:
@@ -2583,7 +2585,10 @@ def create_album_share(
         raise HTTPException(status_code=404, detail="Album nicht gefunden")
     # Einladungen gehen an beliebige Mandanten-IDs - begrenzen gegen Spam (Security-Audit SEC-014).
     enforce_rate_limit(f"album-share-invite:{user.current_tenant_id}", limit=ALBUM_INVITES_PER_HOUR, period_seconds=3600)
-    target_tenant = public_id_service.get_by_public_id(db, Tenant, payload.target_tenant_public_id)
+    # Zielmandant ist (noch) ohne Beziehung und per RLS unsichtbar (1.14): schmale Karte, nur die ID wird gebraucht
+    from app.services.tenant_service import tenant_card
+
+    target_tenant = tenant_card(db, payload.target_tenant_public_id)
     if target_tenant is None:
         raise HTTPException(status_code=404, detail="Kein Mandant mit dieser ID gefunden")
     try:
@@ -2796,6 +2801,9 @@ def add_album_items(album_id: uuid.UUID, payload: PhotoAlbumItemsUpdate, db: Ses
         # gar nicht erst aufnehmen (Audit Dateien/Fotos). "pending" bleibt erlaubt: frisch
         # hochgeladene Fotos werden direkt nach dem Upload ins Album gelegt.
         raise HTTPException(status_code=422, detail="Gesperrte Fotos (Virenprüfung) können nicht in ein Album aufgenommen werden.")
+    # Freigabe bis zum Ende der Transaktion sperren und erneut prüfen (konsistent mit revoke).
+    if not photo_album_share_service.lock_accepted_share(db, album, user.current_tenant_id):
+        raise HTTPException(status_code=404, detail="Album nicht gefunden")
     # Manuell hinzugefuegt = bewusst geteilt (das Frontend warnt vorher bei geteilten Alben).
     photo_album_service.add_items(db, album, list(ids), release=True, manual=True)
     db.commit()

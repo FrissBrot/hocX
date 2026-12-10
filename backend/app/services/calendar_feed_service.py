@@ -491,18 +491,18 @@ def _visible_todos(db: Session, feed: CalendarFeed, user: CurrentUser) -> list[T
 
 
 def visible_todos(db: Session, user: CurrentUser, todo_scope: str) -> list[TodoListItem]:
-    """Dieselben Listing-Helfer und dieselbe Rechte-Logik wie GET /todos bzw. /todos/my (auch fuer
-    die CalDAV-Listen, services/caldav)."""
+    """Dieselben Listing-Helfer und dieselbe Sichtbarkeit wie GET /todos bzw. /todos/my
+    (AccessService.todo_read_scope, 1.14; auch fuer die CalDAV-Listen, services/caldav). Der Feed
+    laeuft mit den aktuellen Rechten des Kontos - nie mit dem Stand beim Anlegen.
+    Sammelpendenz: je Person ein Eintrag (die Kinder); die Eltern-Pendenz ohne eigene Person und
+    ohne eigenen Status zum Abhaken entfaellt (wie Statistik und Exporte)."""
     tenant_id = user.current_tenant_id
-    scope = _access_service.protocol_read_scope(db, user)
+    scope = _access_service.todo_read_scope(db, user)
     if todo_scope == "mine":
-        return _todo_service.list_todos_for_user(db, tenant_id, user.user_id, limit=_TODO_LIMIT, protocol_scope=scope)
-    if _access_service.is_restricted_reader(db, user):
-        protocol_ids = _access_service.repository.list_protocol_ids(db, user_id=user.user_id, tenant_id=tenant_id)
-        return _todo_service.list_todos_for_protocols_or_assigned(
-            db, tenant_id, protocol_ids, user.user_id, limit=_TODO_LIMIT, protocol_scope=scope,
-        )
-    return _todo_service.list_todos_for_tenant(db, tenant_id, limit=_TODO_LIMIT, protocol_scope=scope)
+        todos = _todo_service.list_todos_for_user(db, tenant_id, user.user_id, limit=_TODO_LIMIT, todo_scope=scope)
+    else:
+        todos = _todo_service.list_todos_for_tenant(db, tenant_id, limit=_TODO_LIMIT, todo_scope=scope)
+    return [todo for todo in todos if todo.completion_mode != "individual"]
 
 
 def _todo_description(todo: TodoListItem) -> str | None:

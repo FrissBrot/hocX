@@ -12,6 +12,14 @@ isolate_worker()
 # Messphase M15 (app/core/rls_unscoped_monitor.py): in der Suite aus - Setup und Prüfungen laufen
 # bewusst ohne Mandantenkontext. tests/test_rls_unscoped_monitor.py schaltet ihn selbst ein.
 os.environ.setdefault("RLS_UNSCOPED_MONITOR", "false")
+# Parser-Dienst (app/parser/): die Suite dekodiert im eigenen Prozess; den echten Dienst mit
+# Socket, Kindprozessen, Landlock und seccomp prüfen tests/test_parser_service.py.
+os.environ.setdefault("PARSER_MODE", "inline")
+# Tests erzeugen HEIC-Beispieldateien selbst; die App registriert pillow-heif nur noch im
+# Parser-Dienst (app/parser/ops/images.py).
+import pillow_heif  # noqa: E402
+
+pillow_heif.register_heif_opener()
 
 from app.core.db import engine  # noqa: E402 - erst nach isolate_worker()
 
@@ -142,6 +150,14 @@ def db():
     def _restart_savepoint(sess, transaction):
         if transaction.nested and not transaction._parent.nested:
             sess.begin_nested()
+
+    # Setup und Prüfungen der Tests arbeiten bewusst mandantenübergreifend: ausdrücklicher
+    # Systemkontext wie ein Job (seit 1.14 sähe eine Session ohne Kontext unter RLS nichts). Routen
+    # binden darin wie in Produktion ihren Mandanten (Wrapper unten); Anfragen über TestClient
+    # bekommen die Session ohne diesen Kontext (_RequestScopedOverrides).
+    from app.core.tenant_scope import bind_system_scope
+
+    bind_system_scope(session, "test:setup")
 
     if os.environ.get("HOCX_TEST_RLS") == "1":
         from app.core.tenant_scope import SYSTEM_SCOPE_KEY, TENANT_SCOPE_KEY, _apply, _apply_system
@@ -304,3 +320,197 @@ if os.environ.get("HOCX_TEST_RLS") == "1":
         for _name, _value in list(vars(_module).items()):
             if inspect.isfunction(_value) and _value.__module__ == _module.__name__ and not _name.startswith("__"):
                 setattr(_module, _name, _wrap(_value))
+
+
+    # --- Anfragen über TestClient (dependency_overrides) --------------------------------------
+    # Tests reichen die Fixture-Session per ``app.dependency_overrides[get_db] = lambda: db`` an die
+    # App. Deren Systemkontext «test:setup» darf die Anfrage nicht erben - sonst fiele nie auf, dass
+    # ein Pfad seinen eigenen Kontext nicht setzt (RLS fail-closed, 1.14). Darum, ohne jede Testdatei
+    # anzufassen: ein get_db-Override gibt die Session für die Dauer der Anfrage ohne Mandanten- und
+    # Systemkontext heraus; überschriebene Konto-Abhängigkeiten (get_current_user, …) binden wie
+    # get_optional_current_user den Mandanten des Kontos, get_current_admin den Systemkontext
+    # «platform_admin» wie admin_security. Danach gilt wieder der Kontext der Fixture.
+    from collections.abc import Generator
+
+    from fastapi import Depends
+
+    from app.core import admin_security as _admin_security
+    from app.core import security as _security
+    from app.core.db import get_db as _get_db
+    from app.core.tenant_scope import _restore, bind_system_scope, system_scope_reason
+
+    _USER_DEPENDENCIES = {
+        _security.get_current_user, _security.get_optional_current_user,
+        _security.get_current_user_passive, _security.get_optional_current_user_passive,
+    }
+    _ADMIN_DEPENDENCIES = {
+        getattr(_admin_security, name) for name in ("get_current_admin", "get_optional_current_admin", "require_admin_write", "require_admin_owner")
+        if hasattr(_admin_security, name)
+    }
+
+    def _request_db(original):
+        def request_db():
+            produced = original()
+            generator = produced if isinstance(produced, Generator) else None
+            session = next(generator) if generator is not None else produced
+            tenant, reason = bound_tenant_id(session), system_scope_reason(session)
+            bind_tenant_scope(session, None)
+            bind_system_scope(session, None)
+            try:
+                yield session
+            finally:
+                _restore(session, tenant, reason)
+                if generator is not None:
+                    generator.close()
+
+        request_db._rls_wrapped = True
+        return request_db
+
+    def _bound_user(original):
+        def bound_user(db: Session = Depends(_get_db)):
+            user = original()
+            if user is not None and getattr(user, "current_tenant_id", None) is not None:
+                bind_tenant_scope(db, user.current_tenant_id)
+            return user
+
+        bound_user._rls_wrapped = True
+        return bound_user
+
+    def _bound_admin(original):
+        def bound_admin(db: Session = Depends(_get_db)):
+            admin = original()
+            if admin is not None:
+                bind_system_scope(db, "platform_admin")
+            return admin
+
+        bound_admin._rls_wrapped = True
+        return bound_admin
+
+    def _wrap_override(key, value):
+        if getattr(value, "_rls_wrapped", False) or not callable(value):
+            return value
+        try:
+            takes_args = bool(inspect.signature(value).parameters)
+        except (TypeError, ValueError):
+            return value
+        if takes_args:
+            return value  # eigene Abhängigkeiten: der Test bestimmt den Kontext selbst
+        if key is _get_db:
+            return _request_db(value)
+        if key in _USER_DEPENDENCIES:
+            return _bound_user(value)
+        if key in _ADMIN_DEPENDENCIES:
+            return _bound_admin(value)
+        return value
+
+    class _RequestScopedOverrides(dict):
+        def __setitem__(self, key, value):
+            super().__setitem__(key, _wrap_override(key, value))
+
+        def update(self, *args, **kwargs):
+            for key, value in dict(*args, **kwargs).items():
+                self[key] = value
+
+        def setdefault(self, key, default=None):
+            if key not in self:
+                self[key] = default
+            return self[key]
+
+    def _install_overrides(fastapi_app) -> None:
+        if not isinstance(fastapi_app.dependency_overrides, _RequestScopedOverrides):
+            fastapi_app.dependency_overrides = _RequestScopedOverrides(fastapi_app.dependency_overrides)
+
+    from app.main import app as _main_app
+
+    _install_overrides(_main_app)
+    try:
+        from app.claude_access.connector_app import api as _connector_api
+
+        _install_overrides(_connector_api)
+    except Exception:  # noqa: BLE001 - Connector-App nicht importierbar: ihre Tests laufen dann ohnehin nicht
+        pass
+
+
+    # --- Eigene Sessions der Tests ------------------------------------------------------------
+    # Parallelitäts-, Backup- und Storage-Tests öffnen eigene Sessions (SessionLocal(),
+    # Session(bind=engine)), um zwei Anfragen bzw. einen Job nachzustellen, und rufen damit Services
+    # direkt auf. Sie prüfen Sperren und Abläufe, nicht die Mandantenbindung; bis 1.13 liefen sie
+    # ohne Kontext unbeschränkt. Seit 1.14 (RLS fail-closed) bekommt eine Session, die direkt aus
+    # einer Testdatei auf der App-Engine entsteht, deshalb den Systemkontext «test:session».
+    # Sessions, die der App-Code selbst öffnet (SessionLocal() in app/), bleiben ohne Kontext - dort
+    # soll ein fehlender Kontext weiterhin auffallen. Eine Bindung im Test (bind_tenant_scope …)
+    # geht wie immer vor.
+    import sys as _sys
+    from pathlib import Path as _Path
+
+    from app.core.db import engine as _app_engine
+
+    _TESTS_DIR = str(_Path(__file__).resolve().parent)
+    _original_session_init = Session.__init__
+
+    def _created_by_test_code() -> bool:
+        frame = _sys._getframe(2)
+        while frame is not None:
+            filename = frame.f_code.co_filename
+            if "sqlalchemy" in filename or filename == __file__:
+                frame = frame.f_back
+                continue
+            return filename.startswith(_TESTS_DIR)
+        return False
+
+    def _session_init(self, *args, **kwargs):
+        _original_session_init(self, *args, **kwargs)
+        bind = kwargs.get("bind", args[0] if args else None)
+        bound_engine = getattr(bind, "engine", bind)
+        if bound_engine is _app_engine and _created_by_test_code():
+            from app.core.tenant_scope import SYSTEM_SCOPE_KEY as _SYSTEM_KEY
+
+            self.info.setdefault(_SYSTEM_KEY, "test:session")
+
+    Session.__init__ = _session_init
+
+    # Dasselbe für rohe Verbindungen aus Testdateien (engine.connect()/engine.begin() zum Anlegen,
+    # Prüfen und Aufräumen in Parallelitätstests): Systemkontext nur transaktionslokal - zu Beginn jeder
+    # Transaktion dieser Verbindung (set_config(..., true)). Er endet mit Commit/Rollback, über den
+    # Pool gelangt nichts an App-Code (Security-Review 1.14). Verbindungen aus app/ bleiben unverändert.
+    _original_engine_connect = _app_engine.connect
+
+    def _system_on_begin(connection) -> None:
+        with connection.connection.dbapi_connection.cursor() as cursor:
+            cursor.execute("SELECT set_config('app.rls_system', 'test:connection', true)")
+
+    def _engine_connect(*args, **kwargs):
+        connection = _original_engine_connect(*args, **kwargs)
+        if _created_by_test_code():
+            event.listen(connection, "begin", _system_on_begin)
+        return connection
+
+    _app_engine.connect = _engine_connect
+
+
+# Nachladen abgelaufener Tenant-Objekte der Tests (tenant_b.id nach expire_all, während die Session an
+# Mandant A gebunden ist oder ohne Kontext unter hocx_app läuft): seit 1.14 ist eine fremde
+# Mandantenzeile per RLS unsichtbar, das Nachladen scheiterte mit ObjectDeletedError. Nur dieses
+# Nachladen bereits geladener Tenant-Objekte läuft im Systemkontext - Abfragen der Tests und des
+# App-Codes nicht. Gilt in beiden Modi (Tests wechseln auch als Eigentümerin per SET ROLE).
+@event.listens_for(Session, "do_orm_execute")
+def _refresh_tenant_objects_in_system(state):
+    if not state.is_column_load:
+        return None
+    from app.core.tenant_scope import _apply, _apply_system, bound_tenant_id, system_scope_reason
+    from app.models import Tenant
+
+    if not any(mapper.class_ is Tenant for mapper in state.all_mappers):
+        return None
+    session = state.session
+    tenant_id, reason = bound_tenant_id(session), system_scope_reason(session)
+    if tenant_id is None and reason is not None:
+        return None  # Systemkontext: sieht ohnehin alles
+    connection = session.connection()
+    _apply(connection, None)
+    _apply_system(connection, "test:refresh")
+    try:
+        return state.invoke_statement().freeze()()
+    finally:
+        _apply(connection, tenant_id)
+        _apply_system(connection, reason)

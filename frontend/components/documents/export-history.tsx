@@ -77,7 +77,7 @@ export function ExportHistory() {
       >
         {visible.map((row) => (
           <tr key={row.id}>
-            <td>{formatDateTime(row.created_at, locale)}</td>
+            <td className="num">{formatDateTime(row.created_at, locale)}</td>
             <td>
               <strong>{row.title ?? t(`docType.${row.document_type}`)}</strong>
               <div className="field-help">

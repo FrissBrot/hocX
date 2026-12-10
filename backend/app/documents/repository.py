@@ -91,11 +91,23 @@ def _todo_query():
         .correlate(ProtocolTodo)
         .scalar_subquery()
     )
+    # Sammelpendenz (0960): im Protokoll steht die Eltern-Pendenz mit den Namen aller Personen, die
+    # Kinder sind keine eigenen Zeilen (wie ProtocolTodoRepository.list_for_protocol_block).
+    child = aliased(ProtocolTodo)
+    child_person = aliased(Participant)
+    collective_names = (
+        select(func.string_agg(child_person.display_name, aggregate_order_by(literal_column("', '"), child.id)))
+        .select_from(child)
+        .join(child_person, child_person.id == child.assigned_participant_id)
+        .where(child.parent_id == ProtocolTodo.id, child.pending_delete.is_(False), ProtocolTodo.completion_mode == "individual")
+        .correlate(ProtocolTodo)
+        .scalar_subquery()
+    )
     return (
         select(
             ProtocolTodo,
             TodoStatus.code.label("todo_status_code"),
-            func.coalesce(assignee_names, Participant.display_name).label("assigned_participant_name"),
+            func.coalesce(assignee_names, Participant.display_name, collective_names).label("assigned_participant_name"),
             due_event.c.title.label("due_event_title"),
             case(
                 (ProtocolTodo.due_date.is_not(None), ProtocolTodo.due_date),
@@ -120,7 +132,7 @@ def _todo_query():
         .outerjoin(due_event, due_event.c.id == ProtocolTodo.due_event_id)
         .outerjoin(next_event, next_event.c.id == Template.next_event_id)
         .outerjoin(last_event, last_event.c.id == Template.last_event_id)
-        .where(ProtocolTodo.pending_delete.is_(False))
+        .where(ProtocolTodo.pending_delete.is_(False), ProtocolTodo.parent_id.is_(None))
     )
 
 

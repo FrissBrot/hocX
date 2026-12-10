@@ -104,3 +104,58 @@ def test_jpeg_comment_does_not_survive_the_reencode_fallback():
     cleaned = sanitize_image(broken, "image/jpeg", WITHOUT_LOCATION)
 
     assert b"geheimer Standort" not in cleaned
+
+
+def _parser_down(monkeypatch):
+    from app.parser import client as parser_client
+
+    def down(op, data, params=None):
+        raise parser_client.ParserUnavailable("unavailable", "Parser-Dienst nicht erreichbar")
+
+    monkeypatch.setattr(parser_client, "call", down)
+    monkeypatch.setattr(parser_client, "report_unavailable", lambda exc, **kwargs: None)
+
+
+def test_sanitize_during_parser_outage_never_returns_unfiltered_bytes(monkeypatch):
+    """1.14 (C-06): muss neu kodiert werden und der Parser-Dienst ist aus, gibt es weder ungefilterte
+    Bytes noch das «beschädigt»-Signal (das Aufrufer still auslassen), sondern eine eigene Ausnahme."""
+    from app.services.photo_metadata_privacy import ImageSanitizeUnavailable
+
+    _parser_down(monkeypatch)
+    base = jpeg(color=(40, 80, 120))
+    broken = base[:2] + b"\x00" + base[2:]  # Segmentfilter scheitert -> Neukodieren nötig
+    with pytest.raises(ImageSanitizeUnavailable):
+        sanitize_image(broken, "image/jpeg", WITHOUT_LOCATION)
+    # Verlustfrei ohne Parser-Dienst weiter möglich
+    assert sanitize_image(base, "image/jpeg", WITHOUT_LOCATION)
+
+
+def test_album_zip_fails_visibly_instead_of_silently_dropping_photos_during_parser_outage(db, monkeypatch):
+    tenant = make_tenant(db)
+    user = make_current_user(tenant.id, role="writer")
+    asyncio.run(
+        FileService().save_gallery_uploads(
+            db, tenant_id=tenant.id, files=[("ganz.jpg", jpeg(color=(1, 120, 2))), ("neu-kodieren.jpg", jpeg(color=(9, 9, 9)))],
+            tags=[], created_by=None,
+        )
+    )
+    stored = {f.original_name: f for f in db.scalars(select(StoredFile).where(StoredFile.tenant_id == tenant.id))}
+    created = share_links_routes.create_share_link(ShareLinkCreate(name="Lager", file_ids=[f.public_id for f in stored.values()]), db, user)
+    token = created.url.removeprefix("/share/")
+    _parser_down(monkeypatch)
+    original = public_share_routes.sanitize_image
+
+    def needs_reencode(data, mime_type, policy):
+        # Dieses Foto braucht das Neukodieren (wie HEIC/TIFF oder ein defektes Segment)
+        if data == public_share_routes.get_object_store().get_bytes(public_share_routes.MAIN, stored["neu-kodieren.jpg"].storage_path):
+            data = data[:2] + b"\x00" + data[2:]
+        return original(data, mime_type, policy)
+
+    monkeypatch.setattr(public_share_routes, "sanitize_image", needs_reencode)
+    with pytest.raises(HTTPException) as exc:
+        public_share_routes.download_public_share_all(token, _FakeRequest(), db)
+    assert exc.value.status_code == 503 and exc.value.__cause__ is not None  # «from exc»: Fehlerprotokoll
+    assert not list(public_share_routes._share_zip_dir().glob("*.zip"))  # nichts Unvollständiges zwischengespeichert
+    with pytest.raises(HTTPException) as single:
+        public_share_routes.download_public_share_file(token, stored["neu-kodieren.jpg"].public_id, _FakeRequest(), db)
+    assert single.value.status_code == 503

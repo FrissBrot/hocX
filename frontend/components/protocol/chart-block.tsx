@@ -172,8 +172,8 @@ export function ChartBlock({ config, editable, onSave }: Props) {
     onSave({ ...config, ...partial });
   }
 
-  if (loading) return <div className="muted" style={{ padding: "var(--space-3) 0" }}>{t("loading")}</div>;
-  if (!data) return <div className="muted" style={{ padding: "var(--space-3) 0" }}>{t("noData")}</div>;
+  if (loading) return <div className="muted chart-state">{t("loading")}</div>;
+  if (!data) return <div className="muted chart-state">{t("noData")}</div>;
 
   const hasCycles = data.cycles.length > 0;
   const cycleOptions = [
@@ -182,14 +182,13 @@ export function ChartBlock({ config, editable, onSave }: Props) {
   ];
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
+    <div className="u-flex u-col u-gap-3">
       {editable && (
-        <div style={{ display: "flex", gap: "var(--space-3)", flexWrap: "wrap", alignItems: "center" }}>
+        <div className="u-flex u-gap-3 u-wrap u-center">
           <Select
-            className="stats-cycle-select"
+            className="stats-cycle-select chart-type-select"
             value={chartType}
             onChange={(e) => save({ chart_type: e.target.value })}
-            style={{ minWidth: 220 }}
           >
             <option value="">{t("selectPlaceholder")}</option>
             {chartOptions(t).map((o) => (
@@ -213,7 +212,7 @@ export function ChartBlock({ config, editable, onSave }: Props) {
         <p className="muted">{t("noChartSelected")}</p>
       )}
       {stale && (
-        <p className="muted" style={{ fontSize: "var(--text-xs)" }}>
+        <p className="muted u-text-xs">
           ⚠ {t("staleWarning")}
         </p>
       )}

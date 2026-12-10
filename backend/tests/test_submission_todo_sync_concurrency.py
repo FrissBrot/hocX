@@ -45,6 +45,9 @@ def _wait_until_blocked(timeout: float = 10.0) -> bool:
             )
             if waiting:
                 return True
+            # pg_stat_activity ist je Transaktion ein fester Schnappschuss: ohne Abschluss sähe die
+            # Probe nie eine neu wartende Sitzung und der Test liefe bis zum Timeout.
+            probe.commit()
             time.sleep(0.05)
     return False
 
@@ -91,7 +94,9 @@ def test_parallel_submission_todo_syncs_do_not_collide():
             ok = future.result(timeout=30)
 
         with _session() as check:
-            todos = check.scalar(select(func.count()).select_from(ProtocolTodo).where(ProtocolTodo.submission_assignment_id == assignment_id))
+            todos = check.scalar(select(func.count()).select_from(ProtocolTodo).where(
+                ProtocolTodo.submission_assignment_id == assignment_id, ProtocolTodo.element_ref.is_not(None),
+            ))
             errors = check.scalar(select(func.count()).select_from(SystemErrorLog).where(SystemErrorLog.tenant_id == tenant_id))
         assert ok is True, "zweiter gleichzeitiger Abgleich scheitert"
         assert errors == 0

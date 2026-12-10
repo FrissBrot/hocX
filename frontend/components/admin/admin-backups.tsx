@@ -132,8 +132,8 @@ export function AdminBackups({ initialStatus, initialSettings, isOwner }: { init
           </div>
         ) : null}
       </div>
-      {!isOwner ? <StatusBanner tone="neutral" message={t("banner.readOnly")} /> : null}
-      {!status.enabled ? <StatusBanner tone="neutral" message={t("banner.disabled")} /> : null}
+      {!isOwner ? <StatusBanner tone="info" message={t("banner.readOnly")} /> : null}
+      {!status.enabled ? <StatusBanner tone="warning" message={t("banner.disabled")} /> : null}
       {status.enabled && !status.worker_alive ? <StatusBanner tone="error" message={t("banner.workerDown")} /> : null}
       <Tabs
         activeId={tab}

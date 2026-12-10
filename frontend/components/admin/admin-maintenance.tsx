@@ -213,7 +213,7 @@ export function AdminMaintenance({ initialOverview }: Props) {
 
       <section className="card maintenance-history">
         <h2 className="maintenance-section-title">{t("history.title")}</h2>
-        <DataTable columns={[t("columns.reason"), t("columns.state"), t("columns.period"), t("columns.durationEstimate")]} emptyMessage={t("history.empty")}>
+        <DataTable density="compact" columns={[t("columns.reason"), t("columns.state"), t("columns.period"), t("columns.durationEstimate")]} emptyMessage={t("history.empty")}>
           {overview.history.map((window) => {
             const actual = seconds(window.started_at, window.ended_at);
             const planned = seconds(window.started_at, window.original_estimated_end_at);
@@ -285,7 +285,7 @@ function RunningCard({ window, t, locale, now, busy, onRelease, onStart, onEdit 
           <span className="maintenance-running-dot" aria-hidden="true" />
           <span>{t("running.kicker", { state: window.state, kind: t(`kindLabel.${kindKey(window)}`) })}</span>
         </div>
-        <div className="maintenance-running-clock" aria-label={t("facts.runtime")}>{runtime !== null ? formatClock(runtime) : "—"}</div>
+        <div className="maintenance-running-clock num" aria-label={t("facts.runtime")}>{runtime !== null ? formatClock(runtime) : "—"}</div>
         <div className="maintenance-running-meta">
           {window.started_at ? t("running.started", { time: formatTime(window.started_at, locale) }) : t("running.notStarted")}
           {" · "}
@@ -365,7 +365,7 @@ function ScheduledCard({ window, t, locale, now, busy, onStart, onEdit, onCancel
       ) : null}
       <div className="maintenance-scheduled-body">
         <div className="maintenance-scheduled-line">
-          <span className="maintenance-scheduled-time">
+          <span className="maintenance-scheduled-time num">
             {start ? formatTime(start, locale) : "—"}
             {window.scheduled_end_at ? ` – ${sameDay(start ?? window.scheduled_end_at, window.scheduled_end_at) ? formatTime(window.scheduled_end_at, locale) : formatDateTime(window.scheduled_end_at, locale)}` : ""}
           </span>

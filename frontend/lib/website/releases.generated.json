@@ -2,6 +2,123 @@
   "_hinweis": "Generiert von scripts/sync-website-content.py aus website/content/*.json und CHANGELOG.md - nicht von Hand bearbeiten.",
   "releases": [
     {
+      "version": "1.14.0",
+      "date": "2026-12-10",
+      "title": {
+        "de": "Geschäftsjahre, Sammelpendenz, neue Abgaben und ein PDF für alle",
+        "en": "Fiscal years, collective tasks, new submissions and one PDF for all",
+        "fr": "Exercices, tâches collectives, nouvelles remises et un PDF pour tous",
+        "it": "Esercizi, compiti collettivi, nuove consegne e un PDF per tutti"
+      },
+      "items": [
+        {
+          "feature": null,
+          "title": {
+            "de": "Kasse mit Kategorien, Geschäftsjahren und Storno",
+            "en": "Cash book with categories, fiscal years and reversals",
+            "fr": "Caisse avec catégories, exercices et contre-écritures",
+            "it": "Cassa con categorie, esercizi e storni"
+          },
+          "text": {
+            "de": "Jede Buchung bekommt eine Kategorie, Vorlagen sind dabei. Die Kasse folgt den Geschäftsjahren Ihrer Organisation: je Jahr Einnahmen und Ausgaben pro Kategorie sowie Anfangs- und Endbestand jedes Kontos. Abgeschlossene Jahre sind gesperrt; Fehler korrigieren Sie mit einer begründeten Gegenbuchung. Wieder öffnen nur mit dem Recht «Abgeschlossene Daten ändern». Bussen lassen sich zurückerstatten.",
+            "en": "Every entry gets a category, templates included. The cash book follows your organisation’s fiscal years and shows income and expenses per category plus the opening and closing balance of each account for every year. Closed years are locked; you correct mistakes with a reversing entry and a reason. Reopening requires the permission \"Change closed data\". Fines can be refunded.",
+            "fr": "Chaque écriture reçoit une catégorie, modèles inclus. La caisse suit les exercices de votre organisation : par année, recettes et dépenses par catégorie et solde initial et final de chaque compte. Les exercices clôturés sont verrouillés ; une contre-écriture motivée corrige les erreurs. Rouvrir exige le droit « Modifier les données clôturées ». Les amendes peuvent être remboursées.",
+            "it": "Ogni registrazione riceve una categoria, modelli inclusi. La cassa segue gli esercizi della vostra organizzazione e mostra per anno entrate e uscite per categoria e il saldo iniziale e finale di ogni conto. Gli esercizi chiusi sono bloccati; gli errori si correggono con uno storno motivato. Riapre solo chi ha il diritto «Modificare dati chiusi». Le multe possono essere rimborsate."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Sammelpendenz und Pendenzen nur für Beteiligte",
+            "en": "Collective tasks and tasks only for those involved",
+            "fr": "Tâches collectives et tâches réservées aux personnes concernées",
+            "it": "Compiti collettivi e compiti solo per chi è coinvolto"
+          },
+          "text": {
+            "de": "Weisen Sie eine Pendenz mehreren Personen zu und wählen Sie «Jede Person einzeln»: Alle erledigen ihre eigene Pendenz, Sie sehen «3 von 8 erledigt». Pendenzen ohne Protokoll sehen nur noch die Beteiligten; das neue Recht «Alle Pendenzen sehen» hat zunächst nur die Rolle Admin. Listen, Kalender, Statistik, Exporte und der Claude-Zugang folgen derselben Regel.",
+            "en": "Assign a task to several people and choose \"Each person individually\": everyone completes their own task and you see \"3 of 8 done\". Tasks without minutes are now visible only to those involved; the new permission \"See all tasks\" is initially held only by the Admin role. Lists, calendar, statistics, exports and the Claude access follow the same rule.",
+            "fr": "Attribuez une tâche à plusieurs personnes et choisissez « Chaque personne individuellement » : chacun termine sa propre tâche, vous voyez « 3 sur 8 terminées ». Seules les personnes concernées voient encore les tâches sans procès-verbal ; le nouveau droit « Voir toutes les tâches » est d’abord réservé au rôle Admin. Listes, calendrier, statistiques, exports et accès Claude suivent la même règle.",
+            "it": "Assegnate un compito a più persone e scegliete «Ogni persona singolarmente»: ognuno completa il proprio compito e vedete «3 di 8 completati». I compiti senza verbale sono ora visibili solo a chi è coinvolto; il nuovo diritto «Vedere tutti i compiti» è inizialmente riservato al ruolo Admin. Elenchi, calendario, statistiche, esportazioni e accesso Claude seguono la stessa regola."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Abgaben nur intern oder mit Link",
+            "en": "Submissions internal only or with a link",
+            "fr": "Remises internes ou avec lien",
+            "it": "Consegne solo interne o con link"
+          },
+          "text": {
+            "de": "Neue Abgaben entstehen in einem Assistenten mit Vorlagen, etwa Fotos von Anlässen. Sie wählen: nur die Verantwortlichen reichen angemeldet in ihrer Pendenz ein, oder zusätzlich alle mit dem Link. Die Übersicht zeigt, was offen, überfällig oder erst später fällig ist, und warnt, wenn jemand ohne Login nicht einreichen kann.",
+            "en": "New submissions are created in a wizard with templates, such as photos of events. You choose: only the responsible people submit, signed in, in their task, or everyone with the link as well. The overview shows what is open, overdue or not yet due and warns when someone without a login cannot submit.",
+            "fr": "Les nouvelles remises se créent dans un assistant avec modèles, p. ex. photos d’événements. Au choix : seules les personnes responsables remettent, connectées, dans leur tâche, ou aussi tous ceux qui ont le lien. L’aperçu montre ce qui est ouvert, en retard ou à venir et avertit si quelqu’un sans connexion ne peut pas remettre.",
+            "it": "Le nuove consegne si creano in una procedura guidata con modelli, ad esempio foto di eventi. Scegliete: consegnano solo le persone responsabili, con accesso, nel loro compito, oppure anche tutti con il link. La panoramica mostra cosa è aperto, scaduto o previsto più avanti e avvisa se qualcuno senza accesso non può consegnare."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Ein Protokoll, ein PDF",
+            "en": "One set of minutes, one PDF",
+            "fr": "Un procès-verbal, un PDF",
+            "it": "Un verbale, un PDF"
+          },
+          "text": {
+            "de": "Wer ein abgeschlossenes Protokoll lesen darf, bekommt dasselbe vollständige PDF wie alle anderen – hocX erstellt es beim Abschliessen automatisch. Unvollständige PDFs oder Exporte gibt es nicht mehr: Fehlt Ihnen ein Recht für einen Teil des Inhalts, sagt hocX genau welches und wofür. Das PDF eines offenen Protokolls erstellen nur Personen, die es bearbeiten dürfen, mit dem Aufdruck «Entwurf».",
+            "en": "Everyone who may read closed minutes gets the same complete PDF – hocX creates it automatically when the minutes are closed. Incomplete PDFs or exports no longer exist: if you lack a permission for part of the content, hocX tells you exactly which one and what for. Only people who may edit open minutes can create their PDF, marked \"Draft\".",
+            "fr": "Toute personne autorisée à lire un procès-verbal clôturé reçoit le même PDF complet – hocX le crée automatiquement à la clôture. Il n’y a plus de PDF ni d’export incomplet : s’il vous manque un droit pour une partie du contenu, hocX indique lequel et pour quoi. Seules les personnes qui peuvent modifier un procès-verbal ouvert en créent le PDF, marqué « Brouillon ».",
+            "it": "Chi può leggere un verbale chiuso riceve lo stesso PDF completo di tutti – hocX lo crea automaticamente alla chiusura. Non esistono più PDF o esportazioni incompleti: se vi manca un diritto per una parte del contenuto, hocX indica quale e per cosa. Il PDF di un verbale aperto lo crea solo chi può modificarlo, con la dicitura «Bozza»."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Neues Aussehen und mehr Platz",
+            "en": "New look and more room",
+            "fr": "Nouveau look et plus de place",
+            "it": "Nuovo aspetto e più spazio"
+          },
+          "text": {
+            "de": "Texte sind kontrastreicher, Eingabefelder und Hinweise sehen überall gleich aus. Die Navigation lässt sich zu einer schmalen Symbolschiene einklappen, auf kleineren Bildschirmen geschieht das automatisch. Im Document Studio lassen sich die Seitenleisten einklappen, Datenfelder fügen Sie mit «{» ein, und Veröffentlichen zeigt vorher Wirkung und Fehler.",
+            "en": "Text has more contrast, and input fields and notices look the same everywhere. The navigation collapses to a slim icon rail, automatically on smaller screens. In the Document Studio the sidebars collapse, you insert data fields by typing \"{\", and publishing first shows its effect and any errors.",
+            "fr": "Les textes sont plus contrastés, champs de saisie et avis ont partout le même aspect. La navigation se réduit en une barre d’icônes étroite, automatiquement sur les petits écrans. Dans le Document Studio, les barres latérales se replient, vous insérez des champs de données en tapant « { », et publier montre d’abord l’effet et les erreurs.",
+            "it": "I testi sono più contrastati, campi di inserimento e avvisi hanno ovunque lo stesso aspetto. La navigazione si riduce a una sottile barra di icone, automaticamente sugli schermi più piccoli. Nel Document Studio le barre laterali si comprimono, inserite i campi dati digitando «{» e pubblicare mostra prima effetto ed errori."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Mehr Schutz im Hintergrund",
+            "en": "More protection behind the scenes",
+            "fr": "Plus de protection en coulisses",
+            "it": "Più protezione dietro le quinte"
+          },
+          "text": {
+            "de": "Hochgeladene Bilder und importierte Word- und PDF-Dateien öffnet hocX in einem abgeschotteten Dienst ohne Internet, Datenbank und Zugangsdaten. Sicherheitsprotokolle werden laufend versiegelt; nachträgliche Änderungen lassen sich so mit einer täglich festgehaltenen Prüfsumme nachweisen. Sicherungen kann hocX zusätzlich an weitere, unabhängige Orte senden – eingerichtet vom Betrieb.",
+            "en": "hocX opens uploaded images and imported Word and PDF files in an isolated service without internet, database or credentials. Security logs are sealed continuously, so later changes can be proven against a checksum recorded daily. hocX can also send backups to further, independent locations – set up by the operator.",
+            "fr": "hocX ouvre les images téléversées et les fichiers Word et PDF importés dans un service isolé, sans internet, base de données ni identifiants. Les journaux de sécurité sont scellés en continu ; une somme de contrôle relevée chaque jour permet de prouver les modifications ultérieures. hocX peut aussi envoyer les sauvegardes vers d’autres lieux indépendants – mis en place par l’exploitation.",
+            "it": "hocX apre le immagini caricate e i file Word e PDF importati in un servizio isolato, senza internet, banca dati né credenziali. I registri di sicurezza vengono sigillati di continuo; una somma di controllo registrata ogni giorno permette di provare modifiche successive. hocX può anche inviare i backup verso altri luoghi indipendenti, configurati dall’esercizio."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Anmeldung an Ihr Gerät binden – schrittweise",
+            "en": "Binding your sign-in to your device – step by step",
+            "fr": "Lier la connexion à votre appareil – progressivement",
+            "it": "Legare l’accesso al vostro dispositivo – gradualmente"
+          },
+          "text": {
+            "de": "In Chrome und kompatiblen Browsern kann hocX Ihre Anmeldung an einen Schlüssel binden, der auf Ihrem Gerät bleibt. Die Bindung wird schrittweise eingeführt: Standard ist zunächst das Beobachten, niemand wird abgemeldet. Erst wenn der Betrieb sie erzwingt, nützt ein kopiertes Sitzungs-Cookie auf einem anderen Gerät nichts mehr. In anderen Browsern bleibt alles wie bisher.",
+            "en": "In Chrome and compatible browsers, hocX can bind your sign-in to a key that stays on your device. The binding is introduced step by step: by default it only observes at first, and nobody is signed out. Only once the operator enforces it is a copied session cookie useless on another device. In other browsers everything stays as before.",
+            "fr": "Dans Chrome et les navigateurs compatibles, hocX peut lier votre connexion à une clé qui reste sur votre appareil. La liaison est introduite progressivement : par défaut, elle se contente d’abord d’observer, personne n’est déconnecté. Ce n’est qu’une fois imposée par l’exploitation qu’un cookie de session copié ne sert plus à rien ailleurs. Rien ne change dans les autres navigateurs.",
+            "it": "In Chrome e nei browser compatibili, hocX può legare il vostro accesso a una chiave che resta sul vostro dispositivo. Il collegamento viene introdotto gradualmente: per impostazione predefinita all’inizio si limita a osservare, nessuno viene disconnesso. Solo quando l’esercizio lo impone un cookie di sessione copiato non serve più su un altro dispositivo. Negli altri browser nulla cambia."
+          }
+        }
+      ]
+    },
+    {
       "version": "1.13.0",
       "date": "2026-12-05",
       "title": {

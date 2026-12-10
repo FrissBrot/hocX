@@ -170,11 +170,11 @@
 
 .todo-edit-number { color: var(--primary); text-transform: none; letter-spacing: 0; }
 
-.todo-edit-modal .todo-edit-title { width: 100%; min-height: 0; margin-top: var(--space-2); padding: 0; border: 0; border-radius: 0; background: transparent !important; color: var(--text); font: 600 var(--text-2xl)/1.25 Georgia, serif; box-shadow: none; }
+.todo-edit-modal .todo-edit-title { width: 100%; min-height: 0; margin-top: var(--space-2); padding: 0; border: 0; border-radius: 0; background: transparent !important; color: var(--text); font: 600 var(--text-2xl)/var(--leading-snug) Georgia, serif; box-shadow: none; }
 
 .todo-edit-title:disabled { opacity: 1; }
 
-.todo-edit-close { width: 28px; min-height: 28px; --button-bg: transparent; --button-hover-bg: var(--neutral-bg); position: absolute; top: 22px; right: 26px; border: 0; background: transparent; color: var(--muted); font-size: var(--text-2xl); line-height: 1; padding: var(--space-1); }
+.todo-edit-close { width: 28px; min-height: 28px; --button-bg: transparent; --button-hover-bg: var(--neutral-bg); position: absolute; top: 22px; right: 26px; border: 0; background: transparent; color: var(--muted); font-size: var(--text-2xl); line-height: var(--leading-none); padding: var(--space-1); }
 
 .todo-edit-body { display: grid; grid-template-columns: minmax(0, 1fr) 294px; }
 
@@ -188,11 +188,11 @@
 
 .todo-edit-status button[aria-pressed="true"] { background: var(--panel); color: var(--text); box-shadow: var(--shadow-soft); }
 
-.todo-edit-modal .tag-input-field { min-height: 30px; border: 0; background: transparent; padding: 0; gap: var(--space-2); box-shadow: none; }
+.todo-edit-modal .tag-input-field { min-height: var(--field-height-inline); border: 0; background: transparent; padding: 0; gap: var(--space-2); box-shadow: none; }
 
 .todo-edit-modal .tag-chip { border: 0; border-radius: var(--radius-pill); padding: var(--space-1) var(--space-3); background: color-mix(in srgb, var(--primary) 13%, var(--panel)); color: var(--primary); }
 
-.todo-edit-modal .modal-content input.tag-input-text:not([type="checkbox"]):not([type="radio"]) { min-width: 100px; min-height: 30px; padding: var(--space-1) var(--space-3); border: 1px dashed var(--border); border-radius: var(--radius-pill); background: transparent; font-size: var(--text-sm); }
+.todo-edit-modal .modal-content input.tag-input-text:not([type="checkbox"]):not([type="radio"]) { min-width: 100px; min-height: var(--field-height-inline); padding: var(--space-1) var(--space-3); border: 1px dashed var(--border); border-radius: var(--radius-pill); background: transparent; font-size: var(--text-sm); }
 
 .todo-edit-source { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); min-width: 0; }
 
@@ -265,7 +265,7 @@
 
 .todo-drop-overlay-icon { display: grid; place-items: center; width: 52px; height: 52px; margin-bottom: var(--space-2); border-radius: var(--radius-md); background: var(--primary); color: var(--primary-contrast); box-shadow: var(--shadow-soft); }
 
-.todo-drop-overlay-title { margin: 0; color: var(--text); font: 600 var(--text-xl)/1.25 Georgia, serif; }
+.todo-drop-overlay-title { margin: 0; color: var(--text); font: 600 var(--text-xl)/var(--leading-snug) Georgia, serif; }
 
 .todo-drop-overlay-text { margin: 0; max-width: 360px; color: var(--muted); font-size: var(--text-sm); }
 
@@ -531,7 +531,7 @@ span.todo-board-card-title { cursor: inherit; }
 
 .todo-calendar-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-6); }
 
-.todo-calendar-modal .modal-header h2.todo-calendar-month { min-width: 9ch; margin: 0; font-family: "Canela", "Iowan Old Style", "Palatino Linotype", Georgia, serif; font-size: var(--text-3xl); font-weight: 700; line-height: 1.1; letter-spacing: -0.01em; }
+.todo-calendar-modal .modal-header h2.todo-calendar-month { min-width: 9ch; margin: 0; font-family: var(--font-serif); font-size: var(--text-3xl); font-weight: 700; line-height: var(--leading-tight); letter-spacing: -0.01em; }
 
 .todo-calendar-nav { display: inline-flex; align-items: center; gap: var(--space-2); }
 
@@ -623,7 +623,7 @@ span.todo-board-card-title { cursor: inherit; }
   font-size: var(--text-sm);
   font-weight: 600;
   text-align: left;
-  line-height: 1.45;
+  line-height: var(--leading-normal);
 }
 
 button.todo-calendar-entry { cursor: pointer; }
@@ -671,7 +671,7 @@ button.todo-calendar-side-card { cursor: pointer; }
 
 button.todo-calendar-side-card:hover { border-color: var(--border-strong); }
 
-.todo-calendar-side-card-title { font-size: var(--text-md); font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.todo-calendar-side-card-title { font-size: var(--text-md); font-weight: 600; line-height: var(--leading-snug); overflow-wrap: anywhere; }
 
 .todo-calendar-side-card-sub { font-size: var(--text-sm); color: var(--muted); }
 
@@ -714,8 +714,76 @@ button.todo-calendar-side-card:hover { border-color: var(--border-strong); }
   .todo-calendar-grid { overflow: hidden; }
   .todo-calendar-day { gap: 2px; padding: 2px; }
   .todo-calendar-day-number { align-self: center; min-width: 24px; height: 24px; font-size: var(--text-xs); }
-  .todo-calendar-entry { gap: 0; padding: 1px 3px; border-left-width: 2px; font-size: var(--text-xs); line-height: 1.35; }
+  .todo-calendar-entry { gap: 0; padding: 1px 3px; border-left-width: 2px; font-size: var(--text-xs); line-height: var(--leading-snug); }
   .todo-calendar-entry .todo-calendar-box, .todo-calendar-entry .todo-calendar-dot, .todo-calendar-entry-time { display: none; }
   .todo-calendar-more { padding: 0 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .todo-calendar-side { padding: var(--space-4); }
+}
+
+/* ── Sammelpendenz (1.14, components/todos/todo-collective.tsx) ─────────────────────────────── */
+.todo-collective-source { color: var(--text); font-weight: 600; }
+.todo-collective-assigned { display: inline-flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+.todo-collective-more { background: var(--neutral-bg); color: var(--neutral-fg); }
+.todo-collective-progress { display: inline-flex; align-items: center; gap: var(--space-2); white-space: nowrap; }
+.todo-collective-progress-text { font-size: var(--text-sm); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text); }
+.todo-collective-progress-bar { display: inline-flex; width: 56px; }
+.todo-collective-progress-large .todo-collective-progress-text { font-size: var(--text-lg); }
+.todo-collective-progress-large .todo-collective-progress-bar { width: 120px; }
+.todo-collective-progress-meter { width: 100%; height: 6px; border: 0; border-radius: var(--radius-pill); overflow: hidden; appearance: none; background: var(--neutral-bg); }
+.todo-collective-progress-meter::-webkit-progress-bar { background: var(--neutral-bg); border-radius: var(--radius-pill); }
+.todo-collective-progress-meter::-webkit-progress-value { background: var(--success); border-radius: var(--radius-pill); }
+.todo-collective-progress-meter::-moz-progress-bar { background: var(--success); border-radius: var(--radius-pill); }
+
+.todo-collective-expand {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; padding: 0; border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--panel); color: var(--muted); cursor: pointer;
+}
+.todo-collective-expand:hover { border-color: var(--border-strong); color: var(--text); }
+.todo-collective-expand:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.todo-collective-chevron { display: inline-block; font-size: var(--text-lg); line-height: var(--leading-none); transition: transform var(--dur-fast) var(--ease-out); }
+.todo-collective-chevron-open { transform: rotate(90deg); }
+.todo-collective-member-row td { padding-top: var(--space-1); padding-bottom: var(--space-1); background: var(--neutral-bg); font-size: var(--text-sm); }
+.todo-collective-member-name { display: inline-flex; align-items: center; gap: var(--space-2); }
+.todo-collective-status { font-size: var(--text-sm); font-weight: 600; color: var(--muted); }
+.todo-collective-status-done { color: var(--success-fg); }
+.todo-collective-status-in_progress { color: var(--warning-fg); }
+.todo-collective-status-cancelled { color: var(--muted); text-decoration: line-through; }
+
+/* Wahl «Jede Person einzeln» / «Gemeinsam eine Pendenz» */
+.todo-collective-modes { display: grid; gap: var(--space-2); }
+.todo-collective-mode {
+  display: flex; align-items: flex-start; gap: var(--space-2); padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--panel); cursor: pointer;
+}
+.todo-collective-mode:hover { border-color: var(--border-strong); }
+.todo-collective-mode-on { border-color: var(--accent); background: var(--accent-soft); }
+.todo-collective-mode:focus-within { box-shadow: var(--focus-ring); }
+.todo-collective-mode-input { margin-top: 3px; accent-color: var(--accent); }
+.todo-collective-mode-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.todo-collective-mode-text strong { font-size: var(--text-base); font-weight: 600; }
+.todo-collective-mode-text small { font-size: var(--text-sm); color: var(--muted); }
+
+/* Dialog der Sammelpendenz */
+.todo-collective-summary { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); }
+.todo-collective-counts { display: flex; gap: var(--space-4); margin: 0; }
+.todo-collective-counts div { display: flex; flex-direction: column; align-items: flex-start; }
+.todo-collective-counts dt { font-size: var(--text-xs); color: var(--muted); }
+.todo-collective-counts dd { margin: 0; font-size: var(--text-lg); font-weight: 600; font-variant-numeric: tabular-nums; }
+.todo-collective-people-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap; }
+.todo-collective-members { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+.todo-collective-members th { padding: var(--space-1) var(--space-2); text-align: left; font-size: var(--text-xs); font-weight: 600; color: var(--muted); border-bottom: 1px solid var(--border); }
+.todo-collective-members td { padding: var(--space-2); border-bottom: 1px solid var(--border); vertical-align: middle; }
+.todo-collective-member-closed .todo-collective-member-name { color: var(--muted); }
+.todo-collective-member-actions { width: 1%; text-align: right; }
+.todo-collective-add { max-width: 320px; }
+.todo-collective-close { justify-self: start; }
+
+/* Kind: «Teil der Sammelpendenz» im Pendenz-Dialog */
+.todo-collective-part { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--neutral-bg); }
+.todo-collective-part-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+
+@media (max-width: 640px) {
+  .todo-collective-assigned .todo-collective-progress-bar { display: none; }
+  .todo-collective-counts { gap: var(--space-3); }
 }

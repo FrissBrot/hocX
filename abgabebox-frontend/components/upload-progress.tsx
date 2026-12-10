@@ -20,7 +20,7 @@ export function UploadProgress({ progress }: { progress: UploadPhase }) {
           {uploading ? t("progressUploading") : t("progressProcessing")}
         </span>
         {uploading ? (
-          <span className="upload-progress-value" aria-hidden="true">
+          <span className="upload-progress-value num" aria-hidden="true">
             {t("progressPercent", { percent })}
           </span>
         ) : null}

@@ -283,7 +283,7 @@
       "readme": "LISEZMOI",
       "workbook": "Rapport de données"
     },
-    "personalReadme": "Rapport d’accès aux données pour {name} ({tenant}), créé le {date}.\\n\\nRapport de données.xlsx contient une feuille par domaine : données de base, présences (seulement tes lignes), amendes, tâches, responsabilités, rendez-vous, listes, fichiers téléversés (liste), facteurs de connexion et abonnements calendrier (sans secrets), activité, versions du contrat de sous-traitance que tu as acceptées et mentions dans les procès-verbaux.\\ndaten.json contient les mêmes données lisibles par machine.\\n\\nLes mentions sont trouvées par recherche du nom et peuvent être incomplètes. Les procès-verbaux et la caisse sont conservés par l’organisation ; adresse tes questions à l’organisation.",
+    "personalReadme": "Rapport d’accès aux données pour {name} ({tenant}), créé le {date}.\\n\\nRapport de données.xlsx contient une feuille par domaine : données de base, présences (seulement tes lignes), amendes, tâches, responsabilités, rendez-vous, listes, fichiers téléversés (liste), facteurs de connexion et abonnements calendrier (sans secrets), activité, versions du contrat de sous-traitance que tu as acceptées et mentions dans les procès-verbaux.\\ndaten.json contient les mêmes données lisibles par machine.\\n\\nLes mentions sont trouvées par recherche du nom et peuvent être incomplètes. Chaque occurrence ne montre que la phrase contenant la mention, les noms d’autres personnes sont caviardés ; dans un rapport que tu demandes toi-même, elles proviennent uniquement de procès-verbaux clôturés que tu peux lire. Les procès-verbaux et la caisse sont conservés par l’organisation ; adresse tes questions à l’organisation.",
     "section": {
       "activity": "Activité",
       "agenda_items": "Sujets",
@@ -459,6 +459,7 @@
         "admin_role_changed": "Rôle d’un admin de la plateforme modifié",
         "admin_sessions_ended": "Sessions d’un admin de la plateforme terminées",
         "admin_status_changed": "Admin de la plateforme activé ou désactivé",
+        "backup_targets_changed": "Destinations de sauvegarde modifiées",
         "recovery_kit_script": "Script du kit de secours récupéré",
         "restore_full": "Restauration complète lancée",
         "restore_tenant": "Restauration d’une organisation lancée",
@@ -485,11 +486,19 @@
         "ntfy": "Canal d’alerte (ntfy)",
         "status_token": "Clé d’accès de la surveillance externe"
       },
+      "backupTargetChange": {
+        "added": "ajoutée",
+        "changed": "modifiée (adresse, identité épinglée ou « immuable »)",
+        "removed": "supprimée"
+      },
+      "backupTargetDefault": "Destination {id}",
+      "backupWorkerActor": "backup-worker (configuration du serveur)",
       "cliActor": "Console du serveur (admin_cli)",
       "fact": {
         "active": "Nouveau statut : {status}",
         "admin": "Compte admin : {name}",
         "area": "Domaine : {area}",
+        "backupTarget": "Destination de sauvegarde {id} « {name} » : {change}",
         "credentials": "Contient les hachages des mots de passe de tous les comptes de l’organisation",
         "deletionDue": "Suppression définitive au plus tôt : {at}",
         "newName": "Nouvelle organisation : {name}",
@@ -688,6 +697,40 @@
       "submissionWithdrawn": "Remise retirée",
       "test": "L'envoi fonctionne",
       "todos": "Tâches"
+    },
+    "logChain": {
+      "action": "Ouvrir l'état du système",
+      "anchor": {
+        "hint": "Conservez cet e-mail. Si un hachage de tête diffère plus tard de la base de données, les journaux ont été modifiés après coup. Comparaison : admin_cli log-chain (RUNBOOK «Hash-Kette»).",
+        "intro": "État de la chaîne de hachage des journaux de sécurité le {at}. Cet e-mail est une preuve conservée hors du serveur.",
+        "subject": "Ancre des journaux de sécurité ({at})",
+        "title": "Ancre des journaux de sécurité"
+      },
+      "broken": {
+        "hint": "Le journal d'audit, les événements de connexion ou les historiques d'incidents ont peut-être été modifiés ou supprimés directement dans la base de données. Vérifiez l'incident dans le portail d'administration, clarifiez les accès à la base de données et suivez le RUNBOOK «Hash-Kette».",
+        "intro": "La vérification du {at} a trouvé une divergence dans la chaîne de hachage des journaux de sécurité.",
+        "subject": "Alerte de sécurité : chaîne de hachage des journaux de sécurité rompue ({at})",
+        "title": "Journaux de sécurité modifiés"
+      },
+      "fact": {
+        "empty": "{table} : pas encore de sceau",
+        "head": "{table} : sceau {seq}, hachage de tête {hash}",
+        "problem": "Divergence dans {table}, sceau {seq} : {reason}"
+      },
+      "mandatory": "Les messages de la chaîne de hachage sont envoyés à tous les owners et ne peuvent pas être désactivés.",
+      "problem": {
+        "anchor_mismatch": "Le hachage de tête diffère de l'ancre de la sauvegarde",
+        "anchor_missing": "Le sceau de l'ancre de la sauvegarde manque",
+        "chain_link": "Le lien vers le sceau précédent ne correspond pas",
+        "digest": "Contenu d'une entrée modifié",
+        "missing_seal": "Sceau manquant",
+        "orphan_rows": "Entrées avec sceau inconnu",
+        "orphan_tombstones": "Pierres tombales avec sceau inconnu",
+        "person_fields": "Données personnelles modifiées",
+        "restore_rows": "Sceau de restauration avec entrées",
+        "row_count": "Le nombre d'entrées ne correspond pas (supprimées ou ajoutées)",
+        "seal_hash": "Sceau modifié"
+      }
     },
     "login": {
       "action": "Vérifier la sécurité",
@@ -991,12 +1034,14 @@
     "tag": "Tag",
     "title": "Titre"
   },
+  "fineRefundTransaction": "Remboursement : {text}",
   "fineStatus": {
     "collected": "Encaissé",
     "collectedHere": "Encaissé (de {origin})",
     "collectedLater": "Réglé plus tard",
     "earlierProtocol": "un procès-verbal précédent",
-    "open": "Ouvert"
+    "open": "Ouvert",
+    "refunded": "Remboursée"
   },
   "fineTransaction": "Amende {type} : {name}",
   "fineType": {
@@ -1071,6 +1116,29 @@
     "title": "Informations sur le document",
     "type": "Type de document"
   },
+  "missingAccess": {
+    "draftFor": "brouillon du procès-verbal",
+    "draftHint": "Seules les personnes qui peuvent modifier un procès-verbal ouvert peuvent en créer le PDF. Une fois clôturé, le PDF final est disponible pour tous les lecteurs.",
+    "item": "{permission} ({for})",
+    "messageExportOne": "Il te manque ce droit pour cet export : {items}. Demande à une personne qui a ce droit de créer l’export.",
+    "messageExportOther": "Il te manque ces droits pour cet export : {items}. Demande à une personne qui a ces droits de créer l’export.",
+    "messagePdfOne": "Il te manque ce droit pour ce PDF : {items}. Demande à une personne qui a ce droit de créer le PDF.",
+    "messagePdfOther": "Il te manque ces droits pour ce PDF : {items}. Demande à une personne qui a ces droits de créer le PDF.",
+    "or": " ou ",
+    "permission": {
+      "access_manage": "Gérer utilisateurs & rôles",
+      "files_read": "Voir les fichiers",
+      "finances_read": "Voir le livre de caisse",
+      "meetings_edit": "Modifier les séances",
+      "meetings_read_drafts": "Voir les brouillons",
+      "participants_contacts": "Voir les coordonnées",
+      "participants_manage": "Gérer les participants",
+      "photos_read": "Voir les photos",
+      "reports_personal": "Données personnelles de tous",
+      "todos_read_all": "Voir toutes les tâches"
+    },
+    "unknownPermission": "un autre droit"
+  },
   "month": {
     "1": "janvier",
     "10": "octobre",
@@ -1119,19 +1187,15 @@
     "prepared": "Préparé"
   },
   "restricted": {
-    "banner": "Version restreinte : ce document est incomplet, car il te manque l’autorisation pour une partie des données. Les endroits concernés sont signalés. C’est un brouillon, pas un document officiel.",
     "contactsHidden": "Non inclus : adresses e-mail des membres (autorisation manquante).",
-    "fileSuffix": "restreint",
     "financeHidden": "Non inclus : solde et écritures du compte (autorisation manquante).",
     "finesHidden": "Non inclus : amendes d’autres personnes ({count}) (autorisation manquante).",
     "otherFines": "Non inclus : amendes d’autres personnes (autorisation manquante). Les montants ne montrent que tes propres amendes.",
     "peopleHidden": "Non inclus : données d’autres personnes ({count}) (autorisation manquante). Seule ta propre ligne est affichée.",
     "rolesHidden": "Non inclus : rôles des membres (autorisation manquante).",
     "sessionsHidden": "Non inclus : séances ({count}) que tu n’as pas le droit de voir (autorisation manquante).",
-    "sheetTitle": "Remarque",
     "statisticsFinal": "Incomplet : les chiffres ne couvrent que les procès-verbaux clôturés (autorisation manquante pour les brouillons).",
     "statisticsScope": "Incomplet : les chiffres ne couvrent que les modèles auxquels tu as accès (autorisation manquante).",
-    "tableBanner": "Version restreinte : ces données sont incomplètes, car il te manque l’autorisation pour une partie d’entre elles. Manquent :",
     "todos": "Non inclus : tâches issues de procès-verbaux que tu n’as pas le droit de voir (autorisation manquante).",
     "todosHidden": "Non inclus : autres tâches ({count}) issues de procès-verbaux que tu n’as pas le droit de voir (autorisation manquante)."
   },
@@ -1242,7 +1306,7 @@
     "status": "Statut",
     "task": "Tâche"
   },
-  "todoFineTransaction": "Amende tâche : {name} - {task}",
+  "todoFineTransaction": "Amende tâche : {name}",
   "todoStatus": {
     "cancelled": "Annulé",
     "done": "Terminé",

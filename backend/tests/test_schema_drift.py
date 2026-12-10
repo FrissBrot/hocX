@@ -32,6 +32,8 @@ _KNOWN_UNMAPPED_TABLES = {
     "erasure_journal",
     # Messphase M15 (0701, 1.12.1): nur per SQL (core/rls_unscoped_monitor.py)
     "rls_unscoped_query",
+    # RLS-Schalter (0900, 1.14): eine Zeile, nur per SQL (admin_cli rls-mode, hocx_rls_tenant())
+    "rls_enforcement",
     # Archiv der Migration 0118 (STUDIO-008), nur für den Downgrade
     "document_style_legacy",
     "document_recipe_legacy",
@@ -49,6 +51,10 @@ _KNOWN_UNMAPPED_TABLES = {
     # (services/geo_places.py, Rolle hocx_geo, hocx_geo_import_apply), ohne ORM-Modell
     "geo_dataset",
     "geo_place_import",
+    # Hash-Kette der Sicherheitsprotokolle (0950, 1.14): nur per SQL (DEFINER-Funktionen, services/log_chain_service.py)
+    "log_seal",
+    "log_chain_state",
+    "log_chain_tombstone",
 }
 # Feste Listenspalten vor 0186: bleiben in der Datenbank (nullable, ohne Dual-Write), damit der
 # Downgrade von 0186 sie aus den ersten zwei Spalten wieder füllen kann; das Modell kennt sie nicht
@@ -60,6 +66,21 @@ _KNOWN_UNMAPPED_COLUMNS: set[tuple[str, str]] = {
     ("list_definition", "column_two_value_type"),
     ("list_entry", "column_one_value_json"),
     ("list_entry", "column_two_value_json"),
+    # Backup-Zustand je Ziel (0920): seit 1.14 in backup_target; die Spalten bleiben stehen, damit der
+    # Worker des alten Release während des Deploys nicht scheitert (Entfernen frühestens 1.15).
+    ("backup_settings", "repository_status"),
+    ("backup_settings", "repository_checked_at"),
+    ("backup_settings", "worker_config"),
+    ("backup_settings", "probe_requested_at"),
+    ("backup_settings", "probe_requested_by_email"),
+    ("backup_settings", "probe_result"),
+    # Siegel-Spalten der Hash-Kette (0950): setzt nur hocx_log_seal, das ORM schreibt sie nie
+    ("auth_event", "seal_id"),
+    ("auth_event", "seal_salts"),
+    ("auth_event", "seal_parts"),
+    ("security_incident_activity", "seal_id"),
+    ("security_incident_activity", "seal_salts"),
+    ("security_incident_activity", "seal_parts"),
 }
 
 

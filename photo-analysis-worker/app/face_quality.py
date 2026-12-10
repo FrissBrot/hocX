@@ -17,6 +17,8 @@ from __future__ import annotations
 import cv2
 import numpy as np
 
+from app.parser_protocol import ParserFailed, ParserRejected, call_socket
+
 # YuNet's own default from opencv_zoo's demo.py - below this, "detections" are mostly
 # false positives on texture/noise rather than real faces.
 MIN_FACE_CONFIDENCE = 0.9
@@ -32,6 +34,23 @@ _DETECTION_MAX_DIMENSION = 1600
 # photo_quality.py's compute_exposure_score (0-255 range, close to either end counts as
 # "clipped").
 _CLIPPED_BIN_WIDTH = 3
+
+
+def decode_upright_bgr(image_bytes: bytes) -> np.ndarray | None:
+    """Pixel eines gespeicherten Fotos (aufrecht gedreht, längste Kante höchstens
+    _DETECTION_MAX_DIMENSION) als BGR-Array für OpenCV. Dekodiert wird nicht hier, sondern im
+    Parser-Dienst (1.14, Security-Register C-06): dieser Worker hat Datenbank- und Speicherzugang,
+    darum öffnet er keine Bilddatei mehr selbst (kein cv2.imdecode), sondern bekommt nur rohe
+    RGB-Bytes mit geprüften Abmessungen (np.frombuffer, kein Decoder). None für unlesbare oder zu
+    grosse Bilder bzw. wenn die Verarbeitung dieser Datei abbrach; ist der Dienst nicht erreichbar,
+    wirft das ParserUnavailable (der Auftrag scheitert ohne Ergebnisse und wird später wiederholt)."""
+    try:
+        reply = call_socket("decode_rgb", image_bytes, {"max_edge": _DETECTION_MAX_DIMENSION})
+    except (ParserRejected, ParserFailed):
+        return None
+    width, height = reply.result["width"], reply.result["height"]
+    rgb = np.frombuffer(reply.blobs[0], dtype=np.uint8).reshape(height, width, 3)
+    return np.ascontiguousarray(rgb[:, :, ::-1])
 
 
 def load_detector(model_path: str) -> cv2.FaceDetectorYN:
@@ -54,21 +73,13 @@ def _exposure(gray: np.ndarray) -> float:
 
 def score_face_quality(detector: cv2.FaceDetectorYN, image_bytes: bytes) -> float | None:
     """Returns a quality score for the most confident detected face's region, or None if
-    the bytes couldn't be decoded as an image or no face was found. The score combines
+    the bytes couldn't be decoded as an image (by the parser service) or no face was found. The score combines
     sharpness (dominant factor) and exposure (tie-breaker among similarly-sharp faces) the
     same way photo_similarity.py's _quality_rank orders images - exposure alone maxes out
     at 1.0 so it can only ever scale sharpness down, never overrule it."""
     if not image_bytes:
-        # cv2.imdecode raises a hard C++ assertion on an empty buffer instead of
-        # returning None the way it does for non-empty-but-invalid data.
         return None
-    array = np.frombuffer(image_bytes, dtype=np.uint8)
-    try:
-        image = cv2.imdecode(array, cv2.IMREAD_COLOR)
-    except cv2.error:
-        # OpenCV 5 bricht über OPENCV_IO_MAX_IMAGE_PIXELS (einheitliches Pixel-Limit, app/__init__.py)
-        # mit einer Assertion ab, statt None zu liefern - wie ein nicht lesbares Bild behandeln.
-        return None
+    image = decode_upright_bgr(image_bytes)
     if image is None:
         return None
 

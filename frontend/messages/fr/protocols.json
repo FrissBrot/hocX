@@ -5,6 +5,7 @@
   "allLabel": "Tous",
   "alreadyPresentGroup": "Déjà présent",
   "amountLabel": "Montant",
+  "amountInvalid": "Montant invalide : supérieur à 0, 2 décimales au maximum.",
   "attendance": {
     "absent": "Non excusé",
     "excused": "Excusé",
@@ -425,7 +426,8 @@
     "title": "Vue historique — {name} {year}",
     "unlockEdit": "Débloquer la modification",
     "helpTopic": "Vue historique",
-    "help": "Les procès-verbaux des cycles passés montrent l’état des listes et des données financières figé à l’époque, pas les données actuelles. « Débloquer la modification » permet de corriger l’état historique ; chaque modification est consignée."
+    "help": "Les procès-verbaux des cycles passés montrent l’état des listes et des données financières figé à l’époque, pas les données actuelles. « Débloquer la modification » permet de corriger l’état historique ; chaque modification est consignée.",
+    "editReasonHelp": "Obligatoire. S'applique à toutes les modifications de cette vue et est journalisée avec ton nom."
   },
   "joinsLabel": "Entrées",
   "leavesLabel": "Sorties",
@@ -778,5 +780,7 @@
   "financeHiddenNoPermission": "Les données du compte ne sont visibles qu’avec le droit « Voir le livre de caisse ».",
   "finesHiddenNoPermission": "Les amendes ne sont visibles qu’avec le droit « Données personnelles de tous ».",
   "listHiddenNoPermission": "Il n’existe pas encore d’état enregistré de cette liste. La liste actuelle n’est visible qu’avec le droit « Modifier les séances ».",
-  "linkedListEntryHiddenNoPermission": "Entrée de liste visible uniquement avec le droit « Modifier les séances »"
+  "linkedListEntryHiddenNoPermission": "Entrée de liste visible uniquement avec le droit « Modifier les séances »",
+  "fineRefundedLater": "Remboursée plus tard",
+  "todoPredecessorHidden": "Toutes les tâches ouvertes du procès-verbal précédent n’ont pas été reprises."
 }

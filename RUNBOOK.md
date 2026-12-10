@@ -129,18 +129,26 @@ die Ergebnisse selbst aus: Traefik-Komprimierung, Migrationen, Bereichs-CSS inkl
 
 ## 3. Getesteten Candidate zum Release promoten
 
+**Changelog vor dem Release (Fragmente):** Einträge liegen als `changelog.d/<slug>.md` (Format:
+`changelog.d/README.md`), nie direkt in `CHANGELOG.md`. Im Release-Commit zuerst
+`python3 scripts/changelog-assemble.py --preview` lesen, dann
+`python3 scripts/changelog-assemble.py --release X.Y.Z [--date JJJJ-MM-TT]` (schreibt den Abschnitt
+`## [X.Y.Z] - Datum` oben in `CHANGELOG.md` und löscht die Fragmente), danach
+`./scripts/regen-all.sh`. Ein Stand mit Fragmenten in `changelog.d/` ist kein Release-Kandidat
+(`scripts/release_notes.py --version` meldet es).
+
 Wenn Test erfolgreich war:
 
 1. In GitHub → Actions den Workflow `Promote tested release images` starten.
 2. Eingaben:
    - `source_tag`: genau der getestete Candidate-Tag, z.B. `test-20260825-abc1234-r42`
    - **Keine Versionseingabe:** Der Release-Tag kommt aus `CHANGELOG.md` des getesteten Commits
-     (oberster Versionsabschnitt, z.B. `## [1.3.0] - 2026-11-16`; `[Unreleased]` muss leer sein).
+     (oberster Versionsabschnitt, z.B. `## [1.3.0] - 2026-11-16`; `[Unveröffentlicht]` leer und `changelog.d/` ohne Fragmente).
      `Build test candidate images` schreibt dieselbe Version als Label
      `org.opencontainers.image.version` in jedes Image (Zusammenfassung des Builds: «release
      version»); die Promotion bricht ab, wenn ein Image eine andere oder keine Version trägt oder
-     die Version unter der zuletzt veröffentlichten liegt. Ein Kandidat mit «unreleased» ist nur
-     ein Testbuild: erst den Versionsabschnitt im Changelog anlegen, dann neu bauen.
+     die Version unter der zuletzt veröffentlichten liegt. Ein Kandidat mit «unreleased» (Fragmente in `changelog.d/`) ist nur
+     ein Testbuild: erst mit `changelog-assemble.py --release` den Versionsabschnitt anlegen, dann neu bauen.
    - `update_latest`: in der Regel `true`
    - `confirm_production`: zur Fehlklick-Sicherung exakt `DEPLOY`
    - `allow_vulnerabilities` / `vulnerability_override_reason`: nur im Notfall. Der Scan sperrt
@@ -161,7 +169,7 @@ Wenn Test erfolgreich war:
    den GitHub-Release mit Git-Tag auf dem getesteten Commit. Die Release Notes enthalten
    den passenden Versionsabschnitt aus `CHANGELOG.md` dieses Commits sowie die Image-Tags.
    Der Abschnitt (z.B. `## [1.2.0]`) muss bereits im Testkandidaten vorhanden und gefuellt
-   sein; sonst stoppt der Workflow vor der Promotion. `[Unreleased]` wird nicht verwendet.
+   sein; sonst stoppt der Workflow vor der Promotion. `[Unreleased]` wird nicht verwendet; offene Einträge liegen in `changelog.d/`.
    `update_latest` steuert auch
    die GitHub-Markierung als neuester Release. Bereits veroeffentlichte Releases werden
    bei Wiederholungen beibehalten; ein Tag auf einem anderen Commit fuehrt zum Abbruch.
@@ -173,9 +181,9 @@ nicht aus dem rohen CHANGELOG (zu technisch, teils interne Betriebs- und Sicherh
 aus einer kundenverständlichen Zusammenfassung je Feature-Version: `website/content/<x.y.0>.json`.
 Preise, Abos, Funktionsvergleich und Kundenliste kommen weiterhin live aus der Datenbank.
 
-1. Während der Entwicklung: Entwurf anlegen, sobald `[Unveröffentlicht]` neue Funktionen hat
+1. Während der Entwicklung: Entwurf anlegen, sobald `changelog.d/` Fragmente der Rubrik «Neu» hat
    (`"draft": true`; der Check gibt sonst einen Hinweis). Ein Entwurf erscheint nirgends.
-2. Beim Release (Abschnitt `## [x.y.0] - JJJJ-MM-TT` im CHANGELOG anlegen): im selben Commit
+2. Beim Release (Abschnitt `## [x.y.0] - JJJJ-MM-TT` per `changelog-assemble.py --release` anlegen): im selben Commit
    `"draft"` entfernen, Titel und 3–6 kurze Punkte in **allen** Sprachen aus `i18n/locales.json`
    prüfen (keine Migrationsnummern, Variablen, internen Begriffe oder Sicherheitsdetails), optional
    `"feature": "<code>"` aus `permissions/features.json`, dann `python3 scripts/sync-website-content.py`
@@ -189,6 +197,16 @@ Preise, Abos, Funktionsvergleich und Kundenliste kommen weiterhin live aus der D
    Check fehl, sobald der CHANGELOG eine neuere x.y.0 enthält (CI und Release-Workflow). Aussagen
    der Art «betrieb» (Standorte, Sicherungsziele, Abläufe) bestätigt der Betreiber; nicht
    Belegbares kommt nicht auf die Seite.
+   Die Belegzeilen schreibt der Image-Bau (`build-test-images.yml`, `--release-ref <commit>`); die
+   Seite verlinkt damit das Release-Tag `v<x.y.z>` bzw. den Build-Commit mit Zeile, ohne Build-Stand
+   die Datei im Hauptzweig ohne Zeile. Im Repo stehen keine Zeilennummern.
+5. **Roadmap (`/roadmap`)** bei jeder Feature-Version: `python3 scripts/sync-roadmap.py` meldet
+   Punkte aus «Jetzt», deren `target_version` jetzt erschienen ist (sie fallen automatisch aus der
+   Seite und stehen über `<x.y.0>.json` unter «Kürzlich erschienen»); diese aus
+   `website/content/roadmap.json` entfernen, «Jetzt» mit den Punkten der nächsten Version füllen und
+   `updated` (JJJJ-MM) setzen. Sichtbar nie Versionen, Termine, Sicherheitsdetails oder Interna
+   (Check in CI); neue oder geänderte Texte gibt der Nutzer vor der Veröffentlichung frei
+   (`published`).
 
 Beispiel `website/content/1.9.0.json`:
 
@@ -816,7 +834,11 @@ fehlende Galerie-Vorschaubilder).
   `768MB`), `DB_EFFECTIVE_CACHE_SIZE` (~70 %, Standard `2GB`), `DB_WORK_MEM` (Standard `16MB`) – immer
   gemeinsam ändern, danach `scripts/deploy.sh`. `work_mem` gilt je Sortier-/Hash-Knoten und Verbindung;
   das Verbindungsbudget aller Pools (≈95 bei `max_connections=150`) prüft `scripts/tests/test_release_config.sh`.
-- **Claude-Connector:** 1280m für zwei Bildplätze (je bis ~450 MB beim Neukodieren eines 40-MP-Originals).
+- **Claude-Connector:** 768m (1.14; bis 1.13 1280m) - Bilder dekodiert der parser-worker, im Connector liegen je
+  Bildplatz nur Original und Ergebnis.
+- **Parser-Dienst** (`parser-worker`, 1.14): 768m; im Leerlauf ~90 MB, Kindprozesse starten bei Bedarf und enden
+  nach 2 Minuten ohne Auftrag. Gemessen: je 48-MP-Foto ~300 MB im Kindprozess, zwei parallele Worst-Case-Fotos
+  (38-MB-JPEG) ~650 MB Spitze. Abschnitt 44.
 - **Host-RAM:** Die Limits sind bewusst überbucht (Summe aller Dienste rund 25 GB); im Normalbetrieb
   belegt der Stack deutlich weniger (Prod 2.12.2026: rund 4–5 GB). Empfohlen sind 16 GB Host-RAM; die DB
   braucht seit 1.10.2 bis zu 3 GB. Ohne Swap darf die tatsächliche Belegung den freien Host-RAM nie
@@ -2979,10 +3001,11 @@ Standardnetz mehr; jeder Dienst hängt nur in den Netzen, die er braucht
 | `egress` | nein, ohne Verbindungen untereinander | job-worker, backup-worker, storage-worker | nur Weg nach draussen (SMTP, Datei-Import, GeoIP, eCamp/OpenHolidays, Storage Box, externes S3) |
 | `clamav-egress` | nein | clamav | freshclam (Signaturen) |
 | `parser-egress` | ja (Standard) | document-worker, media-worker, photo-analysis-worker | Route zu einem externen S3-Profil, nur mit `PARSER_NETWORK_INTERNAL=false` |
+| – (`network_mode: none`) | – | parser-worker (1.14) | kein Netz; erreichbar nur über den Unix-Socket in `storage-local/parser` (Abschnitt 44) |
 | `storage`, `cache`, `docker-api`, `traefik-docker-api`, `maintenance` | ja | unverändert | |
 
 **Kein Internet** haben: db, redis, die Socket-Proxys, local-s3, maintenance-page und die
-Parser-Worker (document-, media-, photo-analysis-worker). Die Kindprozesse des document-worker
+Parser-Worker (document-, media-, photo-analysis-worker); der parser-worker (1.14) hat gar kein Netz. Die Kindprozesse des document-worker
 (LibreOffice, Poppler, Tesseract, Parser) laufen zusätzlich unter Landlock wie ffmpeg im
 media-worker (kein Zugriff auf `/run/secrets` und Speicherpfade, kein TCP). Fehlt Landlock im
 Kernel, verarbeitet der document-worker weiter ohne diese Eingrenzung und meldet das einmal im
@@ -3345,6 +3368,28 @@ brauchen feste `ids=`.
 gegen `next dev`. `scripts/e2e.sh` kennt `E2E_SHARD=k/n`, `HOCX_STACK_SLOT=k` (eigenes Projekt
 `hocx-e2e-s<k>`, Ports +10·k) und `E2E_FRONTEND_PREBUILT=1`.
 
+**E2E stabil halten (1.14).**
+- **Eigener Mandant je Spec-Datei.** Specs, die mandantenweite Einstellungen, Plan/Features, Rollen,
+  Einrichtung oder Sitzungen ändern, nutzen den Fixture `frontend/e2e/isolated-tenant.ts`
+  (`const test = isolatedTest("isolated-<spec>", { writer, reader, features })` statt `test` aus
+  `@playwright/test`; Worker-Fixture `tenant`, Option `role` für das Konto von `page`) statt der geteilten Konten und des
+  Demo-Mandanten «hocX Workspace». Der Fixture nutzt nur Produkt-APIs: Mandanten-Import (Plattform-Admin,
+  Passkey-Bestätigung) mit einem Minimal-Archiv liefert Organisation und Admin-Konto mit Zufallspasswort
+  (der E2E-Stack hat keinen Mailempfang, das Adminportal legt Konten ohne Passwort an); Plan und
+  Features werden wie beim Demo-Mandanten gebucht, Writer/Leser legt der Admin über `POST /api/users` an,
+  Admin-TOTP wie in `auth.setup.ts` (`e2e/login.ts`). Jede Spec-Datei braucht einen eigenen Software-
+  Passkey (`platformAdminSpecPasskeys` in `e2e/auth.ts`, Name `isolated-<spec>`). Aufräumen: Organisation
+  zur Löschung vormerken.
+- **Phasen.** `frontend/e2e/run-phases.sh` führt zuerst alles ausser dem Nachlauf aus (`E2E_PHASE=main`),
+  dann je Nachlauf-Projekt (`tenant-sessions`, `tenant-wide`, `tenant-quota`, `tenant-packages`,
+  `tenant-claude`, `tenant-nonprofit`, `security-spraying`) einen eigenen Aufruf. Ein rotes Spec in
+  `chromium` lässt sie so nicht mehr als «did not run» ausfallen. Serielle Projekte (ein Worker):
+  `tenant-integrations` (Datei-Import und externe Quellen), `tenant-setup` (Einrichtung). Ohne
+  `E2E_PHASE` gelten die `dependencies` der Konfiguration wie früher.
+- **Fehlersuche.** Bei jedem CI-Lauf liegen die Logs der Anwendungsdienste als Artefakt
+  `e2e-server-logs-<shard>` vor (Backend, Job-Worker, Frontend, Abgabebox; Zugangsdaten geschwärzt).
+  Erwartungs-Timeout in der CI: 15 s; in Specs auf die Netzantwort warten (`waitForResponse`), nicht auf Zeit.
+
 ## 35. Mitglieder aus hitobito (1.11)
 
 Vereine verbinden MiData (`db.scout.ch`), jubla.db (`db.jubla.ch`) oder cevi.db (`db.cevi.ch`) mit
@@ -3398,12 +3443,63 @@ Ist der Ordner nicht beschreibbar, liefert das Backend die Ansicht trotzdem (ohn
 schreibt eine Warnung ins Log. Löschen des Ordnerinhalts ist jederzeit gefahrlos (regenerierbar,
 nicht im Backup, kein Kontingent).
 
-## 37. Abfragen ohne Mandantenkontext (Messphase M15, 1.12.1)
+## 37. RLS fail-closed: Schalter und Messung ohne Mandantenkontext (M15, ab 1.14)
 
-Vorbereitung für «kein Kontext = keine Zeilen» (Security-Audit A-03/M15, geplant 1.13). Heute ist eine
-Datenbank-Session ohne gebundenen Mandanten und ohne Systemkontext für die Row-Level-Security noch
-unbeschränkt. Der Monitor (`backend/app/core/rls_unscoped_monitor.py`) zählt in Produktion jede Abfrage
-einer solchen Session auf eine Tabelle mit RLS - **er sperrt nichts**.
+Seit 1.14 (Migration `0900_rls_fail_closed`, Security-Audit A-03/M15) gilt **kein Kontext = keine
+Zeilen**: eine Datenbank-Session ohne gebundenen Mandanten und ohne Systemkontext sieht unter den
+Laufzeitrollen keine Mandantenzeilen, und Schreiben scheitert an der Policy (SQLSTATE `42501`). Den
+Systemkontext (`app.rls_system`) dürfen sich nur die Rollen `hocx_app` und `hocx_connector` geben;
+Foto-Worker (`hocx_photo_worker`) hat eigene Policies nur auf seinen Tabellen, die Abgabebox
+(`hocx_abgabebox`) ihren Link-Kontext. Verborgene Zeilen werden nie geändert oder gelöscht.
+
+### Vor dem Update auf 1.14
+
+`/admin/system` → «Abfragen ohne Mandantenkontext (Messung)» bzw. die Auswertung unten: Quellen der
+letzten Tage, die nicht nur aus Tests/Einzelfällen stammen, sind Pfade, die nach dem Update nichts mehr
+sehen. Mit dem Entwickler klären, bevor ausgerollt wird.
+
+### Schalter `rls_enforcement` (Notfall-Rückfall)
+
+- `enforce` (Standard nach der Migration): fail-closed wie oben.
+- `open`: Verhalten bis 1.13 - ohne Kontext ist wieder alles sichtbar. Nur als Rückfall, wenn nach dem
+  Update eine Funktion ausfällt, weil ein Pfad seinen Kontext nicht setzt (Fehlerprotokoll: `42501`
+  «row-level security policy», leere Listen ohne Grund). Danach Ursache beheben und zurück auf `enforce`.
+- Nur die **Eigentümerrolle** darf umschalten (die Laufzeitrollen lesen nur). Deshalb über den
+  Einmal-Dienst `migrate` des Release-Stacks (Owner-URL), mit Begründung. Ein Trigger auf
+  `rls_enforcement` schreibt **jede** Änderung ins Audit-Log (`platform.rls_mode_changed`, mit
+  vorher/nachher, Grund und Datenbankrolle) - auch wenn jemand direkt per SQL umschaltet. Kein
+  Env-Schalter, kein Neustart nötig - der Wert gilt ab der nächsten Abfrage für alle Dienste.
+- Solange `open` gilt, meldet `/admin/system` die Prüfung «Abfragen ohne Mandantenkontext» als
+  **Warnung** (inkl. ntfy-Alarm), bis wieder `enforce` gesetzt ist.
+
+```bash
+DC="docker compose -p hocx --env-file .env -f docker-compose.release.yml -f docker-compose.clamav.yml -f docker-compose.traefik.yml"
+$DC run --rm --no-deps migrate python -m app.admin_cli rls-mode                                   # Stand anzeigen
+$DC run --rm --no-deps migrate python -m app.admin_cli rls-mode --set open --reason "Rückfall: <Grund>"
+$DC run --rm --no-deps migrate python -m app.admin_cli rls-mode --set enforce --reason "behoben: <Grund>"
+```
+
+(Dieselben Compose-Dateien wie `scripts/deploy.sh`, Abschnitt 3 «Von Hand»; nie nacktes `docker compose`
+ohne Release-Datei.) Im Backend-Container lehnt der Befehl ab (Rolle `hocx_app`). Der Stand erscheint
+auch auf `/admin/system` in derselben Prüfung.
+
+**Achtung Downgrade:** Ein Rückbau der Migration `0900_rls_fail_closed` (z. B. `alembic downgrade`
+beim Zurückgehen auf ein Release vor 1.14) stellt **fail-open** wieder her - ohne Schalter, ohne
+Warnung, ohne Audit-Trigger, und die Mandantenzeilen sind dann wieder für alle Laufzeitrollen
+lesbar. Für einen Rückfall deshalb immer den Schalter verwenden, nicht den Downgrade.
+
+Weitere Regeln seit 1.14: `app.tenant_id` gilt nur für `hocx_app`, `hocx_connector` und
+`hocx_photo_worker` (bindet je Auftrag den Mandanten des Auftrags); die Mandantenzeile (`tenant`) ist
+nur im eigenen Mandanten, im Systemkontext und für Organisationen mit Beziehung (Album-Freigabe,
+Vertrauen) lesbar - Einladungs-Vorschau und Logo laufen über `hocx_tenant_card`; `audit_log` nimmt
+ohne passenden Kontext nur Einträge ohne Mandanten an.
+
+### Messung ohne Kontext (Monitor)
+
+Der Monitor (`backend/app/core/rls_unscoped_monitor.py`) zählt weiter jede Abfrage einer Session ohne
+Mandanten- und Systemkontext auf eine Tabelle mit RLS. Unter `enforce` sind das **abgelehnte bzw. leere
+Abfragen** - eine Frühwarnung für einen Pfad, der seinen Kontext vergisst; unter `open` wie bis 1.13.
+Er selbst sperrt nichts.
 
 - **Was gezählt wird:** Quelle = Route-Vorlage (`GET /api/protocols/{protocol_id}`, nie der konkrete Pfad),
   Job (`job:<name>`) bzw. Prozess (`process:<art>`), dazu die erste Code-Stelle in `app/` (Modul:Funktion)
@@ -3413,16 +3509,17 @@ einer solchen Session auf eine Tabelle mit RLS - **er sperrt nichts**.
   Quelle entsteht am ersten Tag ihres Auftretens genau eine Stichprobe im Fehlerprotokoll
   (`/admin/errors`, Typ `RlsUnscopedQuery`).
 - **Anzeige:** `/admin/system` → Prüfung «Abfragen ohne Mandantenkontext (Messung)», Gruppe Sicherheit:
-  Treffer und Quellen der letzten 24 h, die drei häufigsten Quellen. Status immer «ok» (kein Alarm).
+  Schalterstand, Treffer und Quellen der letzten 24 h, die drei häufigsten Quellen. Status immer «ok»
+  (kein Alarm).
 - **Auswerten:** `SELECT source, caller, tables, sum(count) FROM rls_unscoped_query GROUP BY 1,2,3 ORDER BY 4 DESC;`
-  Jede Quelle bekommt vor M15 ihren Kontext: Anfragen binden den Mandanten (`get_optional_current_user`),
-  Systempfade `system_session("…")`/`bind_system_scope(db, "…")` (SECURITY-RULES 1.5). Erst wenn die
-  Liste über mehrere Wochen leer bleibt (bzw. nur begründete Reste), wird M15 umgestellt.
-- **Bekannte Pfade:** Die Sitzungsauflösung vor der Mandantenbindung (`get_optional_current_user`) ist als
-  bekannter Pfad markiert (`tenant_scope.auth_lookup`, ohne zusätzliche Abfrage) und erscheint nicht in der
-  Messung; sie bekommt vor M15 einen echten Systemkontext.
-- **Abschalten:** `RLS_UNSCOPED_MONITOR=false` (Prüfung zeigt dann «Messung abgeschaltet»). In der
-  Testsuite ist der Monitor aus (`backend/tests/conftest.py`).
+  Jede Quelle bekommt ihren Kontext: Anfragen binden den Mandanten (`get_optional_current_user`),
+  öffentliche Links nach der Token-Prüfung den Mandanten des Links, Systempfade
+  `system_session("…")`/`bind_system_scope(db, "…")` (SECURITY-RULES 1.5).
+- **Sitzungsauflösung:** `validate_session_token` bindet vor dem Lesen von Konto, Sitzung, Rollen und
+  Features den Mandanten des Kontos (DEFINER-Funktion `hocx_auth_account_tenant`, nur `hocx_app`) - kein
+  Pfad ohne Kontext mehr.
+- **Abschalten der Messung:** `RLS_UNSCOPED_MONITOR=false` (Prüfung zeigt dann «Messung abgeschaltet»).
+  In der Testsuite ist der Monitor aus (`backend/tests/conftest.py`).
 
 ## 38. Sitzungsnutzung überwachen (1.12.1)
 
@@ -3527,7 +3624,7 @@ eine Meldung verloren gehen (das Audit-Log enthält die Aktion trotzdem).
 
 Gegen gefälschte Mails im Namen von hocX («Passwort zurücksetzen», «Einladung») - Bedrohungsmodell-Review
 2026-12-04, Punkt 6. Alles öffentliche DNS-Werte; Secrets gibt es hier keine. Platzhalter in `<…>`.
-Mailversand und MX liegen bei Infomaniak (Stand 2026-12-04). Prüfung: einmal nach jeder Änderung und
+Mailversand über SMTP2GO (DKIM-Selektor `s1233705`, CNAME auf `dkim.smtp2go.net`; Absender-Domain `em1233705` → `return.smtp2go.net`), MX bei Infomaniak, DNS bei Cloudflare (Stand 2026-12-10: DKIM korrekt, DMARC `p=none` mit `aspf=r`, TLS-RPT, CAA gesetzt; Berichte an `dmarc@`/`tls-berichte@hocx.ch`, Weiterleitung auf `kontakt@`). Prüfung: einmal nach jeder Änderung und
 jährlich (Kalender), sowie nach jedem Wechsel des Mail-Anbieters.
 
 **Ist-Stand prüfen**
@@ -3591,8 +3688,9 @@ Anlass: Bedrohungsmodell-Review 2026-12-04 - wer das Hetzner-Konto übernimmt, k
 löschen (Storage Box, Object Storage). Diese Schritte erledigt der Betreiber im Hetzner-Konto; hocX selbst
 ändert daran nichts. Wo nicht sicher ist, ob Hetzner eine Funktion anbietet, steht «prüfen» - vor dem
 Abhaken in der Hetzner-Konsole bzw. Dokumentation nachsehen und das Ergebnis hier nachtragen.
-Mehrere Backup-Ziele und der Umzug zwischen Zielen kommen mit 1.13 (Plan
-`audit-reports/plans/2026-12-04-backup-mehrere-ziele-plan.md`).
+Mehrere Backup-Ziele (Borg über SSH) gibt es seit 1.14 - Einrichtung, Umzug und NAS-Abholung in
+Abschnitt 46. Zieltyp S3 mit Object Lock und der Umzug alter Sicherungspunkte in der App folgen frühestens
+mit 1.15 (Plan `audit-reports/plans/2026-12-04-backup-mehrere-ziele-plan.md`).
 
 **Konto-Zugang**
 - [ ] Eigene E-Mail-Adresse nur für Hetzner (nirgends sonst verwendet), bei einem Mail-Anbieter mit Passkey
@@ -3619,7 +3717,7 @@ Mehrere Backup-Ziele und der Umzug zwischen Zielen kommen mit 1.13 (Plan
   Buckets). Erst nach dem Test (Löschen eines gesperrten Objekts muss scheitern) als Schutz zählen.
 - [ ] 3-2-1: mindestens drei Kopien auf zwei Medien, eine davon ausser Haus und ausserhalb von Hetzner - z. B.
   eigenes NAS, das die Sicherungen selbst abholt (Pull), damit der Server keine Zugangsdaten zum NAS braucht.
-  Restore aus dieser Kopie einmal jährlich üben (RUNBOOK 15).
+  Restore aus dieser Kopie einmal jährlich üben (RUNBOOK 15). Seit 1.14: zweites Ziel nach Abschnitt 46.
 
 **Prüfung:** jährlich und nach jedem Personalwechsel bei den Betreibern - Liste durchgehen, Datum hier vermerken.
 
@@ -3692,3 +3790,439 @@ mitmachen (E2E: `frontend/e2e/step-up.ts::confirmedRequest`).
 - Claude-Verbindung erweitern und erneut verbinden (`prepare`) verlangen ebenfalls die Bestätigung im
   Vorgang.
 
+
+## 43. Finanzen: Hauptbuch und Geschäftsjahre (1.13)
+
+Ab 1.13 spiegelt die Datenbank jede einfache Buchung (`finance_transaction`) ins Hauptbuch
+(`ledger_entry`/`ledger_line`, Beträge in Rappen, Soll = Haben). Kategorien sind Konten in
+`ledger_account`; Geschäftsjahre stehen in `fiscal_year` (Migration `0860_finance_ledger`). Es gibt
+dafür **keine Knöpfe** in der Oberfläche – Prüfen und Nachholen nur über den Einmal-Job.
+
+**Übernahme prüfen** (nach dem Update, ohne Schreiben):
+
+```bash
+docker compose -f docker-compose.release.yml run --rm --no-deps backend python -m app.finance_cli ledger-backfill --dry-run
+```
+
+Je Organisation eine Zeile mit Buchungen, Hauptbuch-Einträgen, fehlenden, unausgeglichenen und
+Konten mit abweichendem Saldo; Exit-Code 1 bei einer Abweichung. Ohne `--dry-run` werden fehlende
+Einträge nachgebucht (idempotent) und je Organisation ein Audit-Eintrag `finance.ledger_backfill`
+geschrieben. Auf Prod/Test-Host den Befehl über `scripts/deploy.sh`-Umgebung bzw. die Release-Compose
+ausführen, nie mit der Dev-Compose.
+
+**Fehlercodes der Datenbank** (landen als 409/400 bzw. im Fehlerprotokoll, wenn ein Codepfad die
+App-Prüfung umgeht):
+
+| Code | Bedeutung |
+|---|---|
+| `HX001 fiscal_year_closed` | Buchung/Hauptbuchzeile in einem abgeschlossenen Geschäftsjahr geändert |
+| `HX002 ledger_category_invalid` | Kategorie gehört nicht zur Organisation oder ist kein Ertrag/Aufwand |
+| `HX003 ledger_line_tenant_mismatch` | Hauptbuchzeile verweist auf eine andere Organisation |
+| `HX004 ledger_entry_unbalanced` | Soll ≠ Haben (verzögert geprüft beim Commit) |
+
+**Abgeschlossenes Jahr korrigieren**: in der App mit «Abgeschlossene Daten ändern» (`history.edit`,
+Standard Admin) unter *Kasse › Jahre* wiedereröffnen (Begründung im Audit `fiscal_year.reopened`),
+korrigieren, wieder abschliessen. Kein direktes SQL: die Trigger lassen Änderungen in
+abgeschlossenen Jahren nicht zu. Eine Organisation zu löschen bleibt möglich (Kaskade).
+
+**Stichtag/Hauptzyklus**: Vor einer Stichtag- oder Hauptzyklus-Änderung legt hocX das laufende
+Geschäftsjahr mit dem alten Stichtag fest an; danach folgt ein Übergangsjahr bis zum neuen Stichtag.
+Ein Jahreszyklus mit Geschäftsjahren lässt sich nicht löschen (409 `fiscal_years`).
+
+**Vorzeitiger Abschluss** (1.13, `0880`): Ein Jahr lässt sich schon vor seinem letzten Tag abschliessen;
+die Sperre gilt dann bis zum Jahresende (Regel «alles bis zum Ende des zuletzt abgeschlossenen Jahres»).
+Storno und Bussen-Rückerstattung buchen dann auf den ersten Tag des nächsten Jahres (wird angelegt).
+Audit `fiscal_year.closed` mit `early: true`.
+
+**Eingefrorene Kontennamen**: Beim Abschluss schreibt `hocx_fiscal_year_snapshot(id)` Nummer/Name aller
+verwendeten Konten nach `fiscal_year.account_snapshot` (jsonb); die Auswertung abgeschlossener Jahre
+nimmt diese Werte. Wiedereröffnen setzt die Spalte auf NULL (CHECK `ck_fiscal_year_snapshot`).
+Nachprüfen: `SELECT label, jsonb_array_length(account_snapshot) FROM fiscal_year WHERE status = 'closed';`
+
+**Angenommene Jahre** (`fiscal_year.assumed`): rückwirkend mit dem heutigen Stichtag angelegt. In der App
+*Kasse › Jahre › Zeitraum anpassen* (finances.manage, Audit `fiscal_year.range_updated`); Nachbarjahre
+ziehen mit, abgeschlossene Jahre nie.
+
+**Bussen zurückerstatten**: `POST /api/fines/{id}/refund` bzw. `/api/todo-fines/{id}/refund` (fines.manage
++ finances.manage, Begründung). Gegenbuchung im offenen Jahr auf «Bussen» mit `reversal_of_id` auf die
+Bussen-Buchung, Busse `status = 'refunded'`, Audit `fine.refunded` / `todo_fine.refunded`. Doppelt
+verhindert der Status und der eindeutige Index `uq_finance_transaction_reversal`. Die
+Rückerstattungsbuchung ist wie eine Bussen-Buchung gesperrt (nicht löschbar).
+
+**Währungen**: `ledger_line.currency` = Währung des Geldkontos. Soll = Haben gilt je Währung (`HX004`).
+Ändert sich `finance_account.currency_label` (Organisationswährung umbenannt), zieht der Trigger
+`trg_finance_account_currency` die Zeilen nach – das ist die einzige Änderung, die der Guard in
+abgeschlossenen Jahren zulässt. Eine Kontowährung lässt sich in der App nur ohne Buchungen ändern
+(409 `currency_locked`). Fremdwährungskonten erscheinen in `GET /api/finance/ledger/balances` unter
+`foreign` (keine Umrechnung). Bussen nur in der Organisationswährung (`fine_account_guard`): Tarif,
+Vorlagen-Tarif, Pendenzen-Regel, neue Busse und Einziehen lehnen ein Fremdwährungskonto ab (422/409
+`foreign_currency_account`); ein Bussen-Konto lässt sich nicht zur Fremdwährung machen. Migration
+`0890_fine_account_currency` setzt alte Verweise zurück (Audit `finance.fine_account_reset`).
+Offene Bussen, die schon auf einem Fremdwährungskonto stehen, lassen sich nicht einziehen (409): das
+Konto auf die Organisationswährung zurückstellen (geht, solange es keine Buchungen hat) oder die Busse
+löschen/erlassen und neu erfassen.
+
+## 44. Parser-Dienst (parser-worker, 1.14, Security-Register C-06)
+
+Hochgeladene Bilder und Word-/PDF-Dateien dekodiert nur der Dienst `parser-worker` (Backend-Image,
+`app/parser/`): Vorschaubilder, Ansichtsstufe, pHash, Qualitäts- und Duplikatwerte, EXIF, HEIC→JPEG,
+Neukodieren beim Entfernen von Metadaten, Profilbilder, Website-Logos, Bilder im Document Studio,
+Bilder für den Claude-Connector, Word-/PDF-Import und die Pixel für den Foto-Worker. Backend,
+job-worker, claude-connector, abgabebox-backend und photo-analysis-worker sprechen ihn über den
+Unix-Socket `storage-local/parser/parser.sock` an (nur lesend eingebunden, Gruppe 5001).
+
+- **Isolation:** `network_mode: none`, keine Datenbank, keine Secrets, `read_only`, `cap_drop: ALL`,
+  `no-new-privileges`, `pids_limit`, `mem_limit 768m`. Jede Dekodierung in einem Kindprozess mit
+  bereinigter Umgebung, rlimits (Adressraum 1,5 GB, CPU, Dateigrösse), Landlock (nur Systempfade und
+  Code lesen, eigener Arbeitsordner, kein TCP, keine Signale nach aussen) und seccomp-Filter (keine
+  Sockets, kein `execve`, kein ptrace/mount/unshare/bpf/io_uring …; Sperrliste, Rest begrenzt Dockers
+  Standardprofil). Kinder werden nach 50 Aufträgen, nach jedem Fehler, Zeitlimit oder Absturz und nach
+  2 Minuten ohne Auftrag ersetzt bzw. beendet.
+- **Protokoll:** Bytes rein, Ergebnis raus (nie Pfade); Längen begrenzt (Eingabe 128 MB, Kopf
+  16 KB), Antworten gegen ein Schema geprüft (`app/parser/protocol.py`).
+- **Prüfen:** `$DC exec parser-worker python3 -m app.parser.health` (`$DC` wie in Abschnitt 37) →
+  `parser-worker: ok (landlock=True, seccomp=True)`. `/admin/system` → «Parser-Dienst (Bilder und
+  Dokumente)»: nicht erreichbar = kritisch (ntfy), Landlock oder seccomp fehlt = Warnung (Kernel
+  < 5.13 bzw. Docker-Profil prüfen). `deploy.sh` prüft den Dienst bei jedem Update.
+- **Ausfall:** Uploads werden trotzdem gespeichert, nur ohne Vorschau (Hinweis «Vorschau folgt» in der
+  Upload-Liste); `thumbnail_backfill` (alle 5 Minuten), der Qualitäts- und der Metadaten-Backfill
+  holen das Fehlende nach, sobald der Dienst wieder läuft. HEIC-Uploads werden dann als HEIC
+  gespeichert (keine JPEG-Umwandlung, wie HEIC aus der Abgabebox; Vorschau, Ansicht und Analyse lesen
+  HEIC im Parser-Dienst). Freigaben, Album- und Abgabe-ZIPs, die Fotos ohne Standort/Metadaten
+  ausliefern müssen und dafür neu kodieren (HEIC, TIFF, defekte Segmente), scheitern sichtbar mit 503
+  «bitte in einigen Minuten erneut versuchen» und Eintrag im Fehlerprotokoll - nie unvollständig ohne
+  Hinweis, nie ungefiltert. Ohne Dienst scheitern ausserdem mit «später erneut versuchen»: Profilbilder,
+  Word-/PDF-Import, Bild-Assets des Document Studio. Die Foto-Ansicht fällt aufs Original zurück.
+  Grenze: der pHash (Hinweis «ähnelt einem vorhandenen Bild», «Ähnliche») von Uploads während eines
+  Ausfalls wird nicht nachgeholt. Ausfälle stehen gedrosselt (einmal je
+  Minute und Prozess) im Fehlerprotokoll. Der Dienst startet nach einem Absturz selbst neu
+  (`restart: unless-stopped`); sonst `scripts/deploy.sh` erneut ausführen.
+- **Last:** zwei Plätze (`PARSER_CONCURRENCY`), Speicherbudget für gleichzeitig verarbeitete Eingaben
+  48 MB (`PARSER_INFLIGHT_MB`): grosse Fotos laufen nacheinander. Wartet eine Anfrage länger als 30 s,
+  gilt der Dienst als ausgelastet (wie nicht erreichbar).
+- **Grenzen:** Schriftdateien des Document Studio (fontTools) und reine Python-Leser für Metadaten
+  (JPEG/PNG/WebP-Segmente beim verlustfreien Entfernen von Metadaten, Video-Container, GPS-Entfernen)
+  laufen weiter in Backend bzw. Abgabebox (Register C-06, Rest). Die Grenze hält
+  `scripts/check-parser-boundary.py` (CI): `Image.open`, `cv2.imdecode`, pillow-heif, python-docx und
+  pdfplumber nur im Parser-Dienst und in den bereits eingegrenzten document-/media-workern.
+
+## 45. Gerätegebundene Sitzungen (DBSC, 1.14, Security-Register TM-17)
+
+Ein gestohlenes Session-Cookie (Infostealer, Malware im Browserprofil) genügte bisher, um eine Sitzung
+auf einem fremden Gerät weiterzuführen. Seit 1.14 bindet hocX neue Anmeldungen in **Chrome und
+kompatiblen Browsern** an einen Geräteschlüssel (W3C-Entwurf «Device Bound Session Credentials»,
+`backend/app/auth_security/dbsc.py`): der Browser registriert nach der Anmeldung (bzw. nach der
+Domain-Bridge auf einer eigenen Domain) einen öffentlichen Schlüssel an der Sitzung (`auth_session.dbsc_*`,
+Migration `0910_dbsc_session_binding`) und erneuert alle 10 Minuten ein
+kurzlebiges Cookie `__Host-hocx_bound` mit einem signierten Beweis. Endpunkte: `POST /api/auth/dbsc/register`,
+`POST /api/auth/dbsc/refresh` (ruft nur der Browser auf). Header: `Secure-Session-Registration`,
+`Secure-Session-Challenge`, `Secure-Session-Response`, `Sec-Secure-Session-Id` - Traefik
+(`security.yml`, `admin-isolation.yml`) lässt sie unverändert durch. Andere Browser registrieren nie;
+ihre Sitzungen laufen wie bisher (Sitzungsüberwachung Abschnitt 38, Inaktivität).
+
+### Schalter `AUTH_DBSC` (`.env`, wirkt nach `scripts/deploy.sh`)
+
+- `monitor` (Standard 1.14): registrieren, erneuern, messen - **niemand wird abgemeldet**. Eine
+  gebundene Sitzung ohne gültiges Kurzzeit-Cookie zählt als «wäre abgewiesen»; ein gescheiterter Beweis
+  löst nur die Bindung (Sicherheitsereignis `session.binding_failed`, Ergebnis `info`).
+- `enforce`: eine gebundene Sitzung gilt nur mit gültigem Kurzzeit-Cookie derselben Sitzung. Fehlt es
+  (z. B. kopiertes langes Cookie auf einem anderen Gerät) oder scheitert der Beweis, wird die Sitzung
+  widerrufen (`revoked_reason` `dbsc_missing` bzw. `dbsc_failed`, Ereignis `session.binding_failed`,
+  Ergebnis `blocked`) und die Person landet mit kurzem Hinweis auf der Anmeldeseite
+  (`/login?reason=device_binding_required`). Die erste Minute nach der Bindung ist ohne Kurzzeit-Cookie
+  noch erlaubt (der Browser registriert im Hintergrund, während die Seite lädt). Meldet der Browser eine
+  ausgefallene Erneuerung (`Secure-Session-Skipped`, z. B. Redis weg oder Deploy), wird die Anfrage
+  abgewiesen, die Sitzung aber nicht widerrufen; Redis-Ausfälle beim Prüfen ergeben 503 statt «gescheitert».
+- Kind-Sitzungen der Domain-Bridge einer gebundenen Sitzung müssen sich auf der eigenen Domain selbst
+  binden (2 Minuten Zeit); sonst gelten sie in `enforce` als ohne Nachweis (Security-Review: sonst
+  würde ein kurz gültiges, mitgestohlenes Kurzzeit-Cookie über die Bridge zu einer dauerhaften Sitzung).
+- `off`: nichts anbieten, nichts prüfen; vorhandene Bindungen bleiben gespeichert, wirken aber nicht,
+  Browser beenden ihre DBSC-Sitzung beim nächsten Erneuern. `/admin/system` meldet «Gerätegebundene
+  Sitzungen» dann als **Warnung** (inkl. ntfy-Alarm).
+
+### Messung und Umschalten auf `enforce`
+
+`/admin/system` → «Gerätegebundene Sitzungen (DBSC)»: Modus, aktive gebundene Sitzungen und für die
+letzten 7 Tage gebunden / erneuert / Erneuerungen gescheitert / «wäre abgewiesen» / abgewiesen
+(Tageszähler in Redis `dbsc:metric:*`, 15 Tage). Nach rund **zwei Wochen** `monitor`:
+
+1. «gebunden» und «erneuert» steigen regelmässig (Chrome-Nutzer vorhanden), «Erneuerungen gescheitert»
+   und «wäre abgewiesen» bleiben Einzelfälle. Einzelfälle im Sicherheitsprotokoll
+   (`session.binding_failed`) ansehen: gleiche Person immer wieder = Browser/Gerät prüfen; fremdes Netz =
+   möglicher Cookie-Diebstahl (Abschnitt 33).
+2. Viele «wäre abgewiesen» ohne Muster: nicht umschalten, mit dem Entwickler klären (z. B. ein Pfad, der
+   Anfragen ohne Browser-Cookies weiterreicht).
+3. Umschalten: `AUTH_DBSC=enforce` in `.env`, `scripts/deploy.sh`. Danach zwei, drei Tage «abgewiesen»
+   beobachten.
+
+### Rückfall
+
+`AUTH_DBSC=monitor` (niemand wird mehr abgemeldet, Messung läuft weiter) bzw. `AUTH_DBSC=off` (gar keine
+Bindung), jeweils `scripts/deploy.sh`. Kein Datenbank-Eingriff nötig; die Bindung hängt an der Sitzung
+und verschwindet mit deren Ablauf (Wartungsjob `sessions.purge`).
+
+### Grenzen
+
+- Nur Chrome und kompatible Browser mit DBSC; andere Browser bleiben ungebunden.
+- Plattform-Admin-Sitzungen (`hocx_admin_session`, ohne Sitzungsregister) sind nicht gebunden.
+- WebSocket (Live-Zusammenarbeit): geprüft beim Aufbau mit den Cookies des Handshakes. In `enforce` wird
+  der Aufbau ohne gültiges Kurzzeit-Cookie abgewiesen, die Sitzung aber nicht widerrufen (der Browser
+  kann einen Handshake nicht zurückhalten und erneuern; der Editor verbindet neu, sobald eine normale
+  Anfrage das Cookie erneuert hat). Danach prüft die offene Verbindung alle 30 s nur die Sitzung; eine
+  widerrufene Sitzung trennt sie bei der nächsten Revalidierung. Ereignis `session.binding_failed` mit
+  Grund `ws_…`.
+- Wartung: `POST /api/auth/dbsc/refresh` ist vom Wartungsmodus ausgenommen, damit Kurzzeit-Cookies
+  während einer Wartung erneuert werden können.
+- Eigene Domains: jede Kind-Sitzung der Domain-Bridge registriert für ihren Host separat.
+- Bestehende Sitzungen von vor dem Update werden nicht nachträglich gebunden (erst die nächste Anmeldung).
+- Was ein Angreifer im kurzen Fenster eines Diebstahls (langes und Kurzzeit-Cookie zusammen, höchstens
+  ~11 Minuten) anlegt - z. B. Claude-Verbindungen, Kalender-Abos, CalDAV-App-Passwörter -, bleibt bestehen;
+  bei Verdacht Abschnitt 33 (Sitzungen und Zugänge des Kontos widerrufen).
+- Redis nicht erreichbar: keine Einladung zur Bindung (Sitzung bleibt ungebunden); Erneuerung antwortet 503
+  - in `enforce` landen gebundene Sitzungen dann bei der Anmeldung.
+
+## 46. Backups an mehrere Orte (1.14, Security-Register H-08)
+
+Anlass: ein übernommenes Hetzner-Konto kann Server **und** die Storage Box löschen (Abschnitt 41). Seit 1.14
+sichert hocX zusätzlich in bis zu zwei weitere Borg-Repositories über SSH - empfohlen: Storage Box in einem
+**zweiten** Hetzner-Konto; ebenso ein eigener Server oder ein NAS mit SSH und Borg.
+
+**Was hocX tut**
+- Ziel 1 ist das bisherige Repository (`BACKUP_*`, unverändert). Weitere Ziele: `BACKUP_TARGET2_*`,
+  `BACKUP_TARGET3_*` in `.env`. Je Ziel eigener SSH-Schlüssel, eigene Passphrase, gepinnter Host-Key und
+  gepinnte Repository-ID; `deploy.sh` schreibt sie nach `.secrets/backup_target<n>_*`, nur der backup-worker
+  bekommt sie.
+- Je Ziel eigene Läufe (eigene Erfassung, eigener Inhaltsindex), eigener Status, eigene Integritätsprüfung,
+  eigener Restore-Test und eigene Verbindungsprüfung. Weitere Ziele laufen im Raster 30 Minuten je Nummer
+  versetzt (ohne eigene Werte); ein Ziel, das ausfällt, hält die anderen nicht auf.
+- Zeitplan/Aufbewahrung je Ziel optional über `BACKUP_TARGET<n>_INTERVAL_HOURS`, `_OFFSET_MINUTES`,
+  `_KEEP_WITHIN_DAYS`, `_KEEP_DAILY`, `_KEEP_WEEKLY`, `_KEEP_MONTHLY` - sonst gelten die Werte aus Adminportal ›
+  Backups › Einstellungen.
+- `BACKUP_TARGET<n>_IMMUTABLE=true` («unveränderlich», Standard der geführten Einrichtung): hocX entfernt dort
+  nie Sicherungspunkte (keine Retention, keine Bereinigung); aufgeräumt wird nur offline mit eigenem Schlüssel
+  (`borg prune`/`compact`). Speicherplatz dafür einplanen. Ohne «unveränderlich» und ohne eigene
+  `_KEEP_*`-Werte gilt die Aufbewahrung aus dem Adminportal auch dort - eine übernommene Owner-Sitzung könnte
+  sie (mit Passkey) verkürzen; der Anhängen-Schlüssel macht Löschungen bis zum nächsten `compact` rückgängig.
+- Ziele lassen sich **nicht** im Adminportal anlegen oder umleiten. Startet der backup-worker mit einem neuen,
+  geänderten (Adresse, gepinnte Identität, Host-Key, unveränderlich) oder entfernten Ziel, bekommen alle
+  Owner den Admin-Alarm «Backup-Ziele geändert» (Mail + ntfy, Abschnitt 39). Ein unerwarteter Alarm ist ein
+  Vorfall (Abschnitt 33).
+- Status je Ziel: Adminportal › Backups › Übersicht (Karten «Backup-Ziele»); Systemstatus-Prüfung «Weitere
+  Backup-Ziele» meldet ein Ziel ohne erfolgreiche Sicherung seit mehr als zwei Intervallen bzw. ein nicht
+  erreichbares Ziel (ntfy wie die übrigen Systemalarme).
+- Bisherige Sicherungspunkte bleiben auf Ziel 1 (läuft mit voller Historie weiter); ein neues Ziel beginnt leer.
+- Das Vorab-Backup eines Deploys geht nur an Ziel 1.
+
+**Einrichten (geführt)**
+1. Im zweiten Hetzner-Konto eine Storage Box bestellen, SSH-Support (Port 23) einschalten. Konto-Härtung nach
+   Abschnitt 41 (eigene E-Mail, zweiter Faktor, Zugangsdaten offline). Kein API-Token auf den Server.
+2. Auf dem Server: `./scripts/deploy.sh prod --add-backup-target`. Das Skript fragt Name, Host, Benutzer,
+   Port, Pfad und «unveränderlich», erzeugt einen SSH-Schlüssel und gibt die fertige `authorized_keys`-Zeile
+   aus (`borg serve --append-only --restrict-to-repository …`). Diese Zeile im zweiten Konto eintragen
+   (Hetzner Konsole bzw. per SFTP **von einem anderen Gerät**, nicht mit einem Schlüssel des Servers).
+3. Das Skript holt den Host-Key und zeigt den Fingerabdruck - mit der Hetzner-Dokumentation vergleichen,
+   nur bei genauer Übereinstimmung bestätigen. Danach erzeugt es die Passphrase, legt das Repository an
+   (`borg init`, clientseitig verschlüsselt) und pinnt die Repository-ID in `.env`. `borg init` läuft im
+   Backend-Image der Version aus `.env`: es muss lokal vorliegen (die Einrichtung zieht nie ein Image) und die
+   Signaturprüfung bestehen; der Lauf ist auf den geprüften Digest festgelegt. Steht in `.env` schon eine noch
+   nicht deployte Version, bricht das Skript vor allen Handgriffen ab - zuerst deployen oder `HOCX_VERSION`
+   auf das laufende Release setzen.
+4. `./scripts/deploy.sh prod` (startet den backup-worker mit dem Ziel; alle Owner bekommen den Alarm). Erst
+   danach kennt der laufende backup-worker das neue Ziel.
+5. Schlüssel auf Papier sichern: `docker compose … exec backup-worker python -m app.backup.cli --target 2 export-key --paper`.
+6. Adminportal › Backups: Karte des Ziels, «Verbindung jetzt prüfen», erstes Backup abwarten (oder «Backup
+   jetzt»), danach Notfallmappe neu erstellen und bestätigen (sie listet alle Ziele mit Passphrase,
+   Host-Key-Fingerabdruck und Papier-Schlüssel).
+
+Von Hand statt geführt: die Variablen aus `.env.prod.example` («Weitere Backup-Ziele») setzen, Schlüssel und
+`known_hosts` mit Modus 600 ablegen, `… cli --target <n> init --i-understand-this-creates-a-new-repository`,
+ausgegebene ID als `BACKUP_TARGET<n>_REPOSITORY_ID` eintragen, deployen. `deploy.sh` prüft die Angaben
+(fehlende Variablen, ungültige Werte, gleiche Storage Box wie Ziel 1) und bricht sonst ab.
+
+**Restore aus einem bestimmten Ziel**
+- Laufender Server: Adminportal › Backups › Wiederherstellung - zuerst das Ziel wählen, dann den Punkt (die
+  API verlangt `target_id` ausdrücklich). Der Rettungspunkt vor einem Voll-Restore geht an dasselbe Ziel.
+- Neuer Server: `./scripts/deploy.sh prod --restore-from-backup` fragt nach dem Ziel, sobald in der `.env`
+  bzw. Notfallmappe weitere Ziele stehen (vorgeben mit `RESTORE_BACKUP_TARGET=<n>`). Die Notfallmappe führt
+  für jedes Ziel den gepinnten Host-Key-Fingerabdruck und die Repository-ID; ein abweichender Host-Key bricht den
+  Restore ab - auch für die Ziele 2 und 3. Die übrigen eingerichteten Ziele bereitet der Restore ebenfalls vor
+  (deploy.sh braucht die Dateien aller eingeschalteten Ziele): ihre Pfade zeigen unter `$HOME/.hocx-backup`
+  (weitere Ziele `…/target<n>/`), Host-Keys kommen aus der Mappe, SSH-Schlüssel nach Rückfrage aus der Mappe
+  oder neu (die `authorized_keys`-Zeile wird ausgegeben; bis sie eingetragen ist, scheitern die Sicherungen an
+  diesem Ziel sichtbar). Fehlt der Host-Key eines weiteren Ziels, bleibt es ausgeschaltet (nie ungeprüft
+  übernommen) - danach Host-Key prüfen, Pfad setzen, Ziel wieder einschalten. Wurde das erste Konto
+  übernommen, aus Ziel 2 wiederherstellen und danach Ziel 1 neu einrichten bzw. `BACKUP_STORAGEBOX_*` auf ein
+  neues Repository setzen.
+- CLI: `python -m app.backup.cli --target <n> list|show|verify|restore-full …`.
+
+**Umzug: Repository manuell an einen neuen Ort kopieren** (nur Doku, kein Vorgang in der App)
+Borg-Repositories lassen sich als Verzeichnis kopieren; die Sicherungspunkte bleiben gültig (gleiche
+Repository-ID, gleicher Schlüssel, gleiche Passphrase).
+1. Backups an das alte Ziel pausieren: Ziel per `BACKUP_TARGET<n>_ENABLED=false` ausschalten und deployen
+   (bei Ziel 1: Zeitplan im Adminportal aus und laufende Aufträge abwarten).
+2. Vom alten an den neuen Ort kopieren, z. B. auf einem Admin-Gerät `rsync -a` über SFTP bzw.
+   `rclone sync` (die Storage Box bietet SFTP/rsync auf Port 23). Danach `borg check --repository-only`
+   gegen die Kopie.
+3. Am neuen Ort die `authorized_keys`-Zeile wie oben eintragen, Host/Benutzer/Pfad in `.env` umstellen, Host-Key
+   neu pinnen. Die Repository-ID bleibt gleich. Borg merkt sich den bisherigen Ort und lehnt den neuen ab
+   (Fehlercode `repository_relocated`; hocX bestätigt einen Ortswechsel nie selbst). Nach eigener Prüfung den
+   gemerkten Ort ersetzen: in `backups/borg-work/targets/<n>/borg/.config/borg/security/<repository-id>/location`
+   (Ziel 1: `backups/borg-work/borg/.config/borg/security/<repository-id>/location`) die neue Adresse
+   eintragen, wie sie `… cli --target <n> info` anzeigt. Danach `… cli --target <n> info` erneut.
+4. Deploy; die Adressänderung löst den Alarm «Backup-Ziele geändert» aus (erwartet). Die Historie in der App
+   wird beim nächsten Retention-Lauf aus dem Repository abgeglichen.
+5. Die alte Kopie erst löschen, wenn am neuen Ort ein Backup, die Integritätsprüfung und ein Restore-Test
+   gelaufen sind.
+
+**NAS holt die Sicherungen ab (Pull, nur Doku)**
+Statt dass der Server auf ein NAS schreibt, holt das NAS eine verschlüsselte Kopie eines Ziels ab - der
+Server braucht dann keine Zugangsdaten zum NAS:
+1. In der Storage Box des Ziels einen **Sub-Account nur lesend** auf das Repository-Verzeichnis anlegen.
+2. Auf dem NAS zeitgesteuert `rsync -a --delete-after` bzw. `rclone sync` vom Sub-Account in ein lokales
+   Verzeichnis (mit Versionierung/Snapshots des NAS, damit ein gelöschtes Original nicht die Kopie leert).
+3. Danach auf dem NAS `borg check --repository-only <pfad>` (braucht keine Passphrase) und Ergebnis
+   überwachen. Die Kopie ist ohne Passphrase/Schlüssel nicht lesbar; für einen Restore beide aus der
+   Notfallmappe nehmen.
+4. Restore aus der NAS-Kopie: wie «Umzug» Schritt 3 (Kopie als Ziel einbinden) oder auf einem neuen Server
+   per `--restore-from-backup` mit der NAS-Adresse als Ziel.
+
+**Grenzen 1.14**
+- Nur Borg über SSH. S3 mit Object Lock als Zieltyp und das Übertragen alter Sicherungspunkte zwischen Zielen
+  in der App sind geplant (frühestens 1.15).
+- Ob ein zweiter Ort tatsächlich betrieben wird, ist Betrieb: erst wenn Ziel 2 eingerichtet, geprüft und
+  einmal aus ihm wiederhergestellt wurde, gilt die Aussage auf der Sicherheitsseite als erfüllt.
+
+## 47. Hash-Kette der Sicherheitsprotokolle (1.14, Security-Register TM-06)
+
+Anlass: `hocx_app` darf `audit_log`, `auth_event` und `security_incident_activity` seit 0143/0370 nur
+anfügen. Wer aber die Datenbank als Eigentümerin erreicht (Superuser, Backup-Kopie, übernommener
+`migrate`-Container), konnte Einträge unbemerkt ändern oder löschen. Seit 1.14 fällt das auf.
+
+**Was hocX tut**
+- Job `log_chain_seal` (job-worker, alle 5 min): `hocx_log_seal()` ordnet unversiegelte Zeilen je Tabelle
+  einem Abschnitt zu und schreibt ein Siegel in `log_seal` (Digest über die Zeilen-Hashes, Hash des
+  vorherigen Siegels). Spät committete Zeilen landen im nächsten Abschnitt. Altbestand (Zeilen von vor
+  dem Update) versiegelt derselbe Job in Stapeln als `legacy` - nachweisbar ist dafür nur der Stand ab
+  dem Update.
+- Job `log_chain_verify` (alle 15 min): neue Siegel fortlaufend, alle 7 Tage die ganze Kette inkl.
+  Grabsteinen. Einmal täglich Mail/ntfy «Anker der Sicherheitsprotokolle» mit Siegelnummer und Kopf-Hash
+  jeder Kette an alle aktiven Owner. Geprüft wird in Stapeln (Migration 1010): jede Anweisung prüft nur
+  einige zehntausend Zeilen (eigenes Limit je Stapel), der Fortschritt steht in `log_chain_state`
+  (`full_next_seq`, `full_started_at`); ein voller Durchgang über einen grossen Bestand läuft über
+  mehrere Ticks weiter und gilt erst am Kopf als «voll geprüft». Reihenfolge je Tick: fortlaufende
+  Prüfung, Anker, Stück der vollen Prüfung - scheitert die volle Prüfung, laufen die anderen beiden
+  trotzdem (Job «fehlgeschlagen», Fehlerprotokoll).
+- Jedes Backup-Manifest (`hocx-backup.json`, Feld `log_chain`) enthält den Kopf jeder Kette; die
+  Integritätsprüfung vergleicht ihn mit der Datenbank.
+- Abweichung: Systemstatus `log_chain` rot, Vorfall «Sicherheitsprotokolle verändert» (kritisch) und
+  sofortige Meldung an alle Owner. Personenbezug bleibt löschbar (Vergessen, gelöschte Konten): die Felder
+  werden geleert, die Kette bleibt über gespeicherte Commitments gültig. Fristlöschungen und gelöschte
+  Organisationen hinterlassen für versiegelte Zeilen einen Grabstein (ID + Hash), vollständig gelöschte
+  Abschnitte gelten als «gelöscht nach Frist».
+- Restore: die wiederhergestellte Datenbank bekommt je Kette ein Restore-Siegel mit dem Kopf der bisherigen
+  Live-Kette; übernommene Audit-Einträge werden als neue Zeilen versiegelt. Anker aus Backups von vor dem
+  Restore gleicht die Prüfung nicht mehr ab («restored_since»).
+
+**Kopf-Hash mit der Anker-Mail abgleichen**
+
+    docker compose -p <projekt> exec backend python -m app.admin_cli log-chain           # Kopf + Zustand
+    docker compose -p <projekt> exec backend python -m app.admin_cli log-chain --verify  # sofort voll prüfen
+
+Für jede Tabelle der Mail: Siegel mit derselben Nummer suchen
+(`SELECT seal_hash FROM log_seal WHERE table_name = '…' AND seq = …`, Dienst `migrate`) - der Hash muss
+gleich sein, und die Nummer in der Datenbank darf nur wachsen. Weicht ein Hash ab oder fehlt das Siegel,
+wurde die Kette neu berechnet: Datenbankzugänge (Owner-URL, Superuser, Backups) klären, wie Abschnitt 39
+vorgehen, den Stand aus einem Backup vergleichen.
+
+**Rot zurücksetzen (nach Klärung)**
+Eine Abweichung bleibt rot, bis eine volle Prüfung wieder fehlerfrei ist; Abweichungen zum Backup-Anker
+bleiben auch dann rot. Nach der Klärung (Vorfall dokumentiert) quittiert die Eigentümerrolle mit Grund
+(landet im Audit-Log):
+
+    $DC run --rm --no-deps migrate python -m app.admin_cli log-chain --acknowledge --reason "…"
+
+Ist die Kette weiterhin gebrochen, meldet die nächste volle Prüfung sofort wieder.
+
+**Grenzen**
+- Wer das Backend kontrolliert, kann weiterhin falsche Einträge anfügen; sie werden mitversiegelt.
+- Einträge der letzten Minuten sind bis zur nächsten Versiegelung nicht geschützt (gelb ab 30 min Rückstand).
+- Wer die Datenbank als Eigentümerin übernimmt, kann die Kette neu berechnen - das zeigt erst der Abgleich
+  mit einer Anker-Mail oder einem Backup-Manifest. Keine Signatur der Siegel, keine laufende Offsite-Kopie
+  der Protokolle (TM-06 «teilweise»).
+- `security_incident` (bearbeitbar), `system_error_log` und `system_health_event` sind nicht versiegelt.
+- Neue Spalten in den drei Tabellen müssen in der Migration der Kette eingeordnet werden
+  (`tests/test_log_chain.py::test_all_columns_classified`).
+
+
+## 48. Prüfung «Container wegen Speichermangel beendet» (1.14)
+
+`/admin/system` zeigt die Prüfung `container_oom` (24 h kritisch, ein ntfy-Alarm, danach «Behoben»). Zwei Quellen:
+
+- **Container-Neustart mit `OOMKilled`** (Docker-API über den docker-socket-proxy, keine neuen Rechte).
+- **Kernel beendet einen Kindprozess** (z. B. einen Postgres-Backend; der Container läuft weiter, Docker meldet nichts): der Zähler `oom_kill` in `memory.events` des Container-cgroups. Dafür hängt das Backend nur `/sys/fs/cgroup/system.slice` des Hosts schreibgeschützt unter `/host-cgroup/system.slice` ein (nicht den ganzen cgroup-Baum) (`docker-compose.release.yml`, Dienst `backend`; kein privileged, keine Capabilities). Der Mount kommt mit `deploy.sh` - er steckt in der Compose-Datei, es ist nichts von Hand einzurichten.
+
+Voraussetzung: cgroup v2 und der systemd-Treiber (Debian-Standard; `docker info | grep -i cgroup` zeigt `Cgroup Driver: systemd`, `Cgroup Version: 2`). Mit cgroupfs-Treiber liegen die Container unter `/sys/fs/cgroup/docker` und sind nicht eingehängt; dann (ebenso ohne Mount oder mit cgroup v1) bleibt die Prüfung grün und zeigt den Hinweis «Überwachung einzelner Prozesse nicht verfügbar»; Neustarts mit `OOMKilled` werden weiter erkannt. Der erste Lauf nach dem Start merkt sich nur die Zählerstände (Redis `hocx:system_monitor:oom_kill_counts`), gemeldet wird erst ein Anstieg. Ursache beheben: Speicher-Limit (`mem_limit`) des betroffenen Dienstes prüfen.
+
+## 49. Abhängigkeiten, Dependabot und Release-Sperre (1.14)
+
+Ziel: Abhängigkeitsupdates laufen über GitHub (gratis, volle CI je PR) statt über den Claude-Nachtlauf, und
+ein Release geht nicht raus, solange Funde offen und unentschieden sind. Öffentliche Ausgaben nennen nur
+Zahlen; Einzelheiten stehen in GitHub (Reiter Security) bzw. im privaten Bericht.
+
+**Was läuft**
+
+| Baustein | Datei | Wirkung |
+|---|---|---|
+| Dependabot | `.github/dependabot.yml` | wöchentlich Version-Updates für pip, npm, docker, compose, Actions (mit Cooldown), Sicherheitsupdates sofort; Gruppen `*-patch`, `*-minor`, `*-security`, Major einzeln; Ziel `main` |
+| Auto-Merge | `.github/workflows/dependabot-automerge.yml` | nur PRs von `dependabot[bot]` nach `main`: Patch (pip/npm) und Sicherheitsupdates (alle Ökosysteme) bekommen `gh pr merge --auto`; gemergt wird erst bei grünen Pflicht-Checks. Minor/Major sowie Patches von Actions/Docker bleiben offen (nächstes Release) |
+| Dependency Review | `.github/workflows/dependency-review.yml` | PRs mit neuer/geänderter Abhängigkeit ab «high» werden rot |
+| Wöchentlicher Scan | `.github/workflows/dependency-scan.yml` | Di 04:43 UTC: pip-audit, npm audit, Trivy (Lockdateien) als SARIF in Code Scanning (Kategorien `dependency-audit`, `trivy-fs`); blockiert nichts. Ausnahmen: Alert in GitHub verwerfen mit Grund, npm/Trivy zusätzlich `.github/*-allowlist.json` |
+| Release-Sperre | `.github/workflows/release-gate.yml`, `scripts/ci/release-gate.py` | Check auf PRs `release/X.Y-int` nach `main` und vor der Promotion in `release.yml` |
+
+Bootstrap: Fehlt `scripts/ci/release-gate.py` auf `main` (erster Release-PR mit diesem Check), nimmt der Check das Skript aus dem PR, aber nur bei PRs aus demselben Repo und Zweig `release/X.Y-int`; das Log meldet «Bootstrap: Skript aus PR, nicht aus main», und das Skript bekommt dann kein `RELEASE_GATE_TOKEN`. Fork-PRs und andere Zweige bleiben rot. Nach dem ersten Merge nach `main` entfällt der Rückfall von selbst.
+
+Im PR-Lauf der Release-Sperre kommen Skript und Token-Nutzung aus `main` (nicht aus dem PR); nur `REGISTER.md` wird aus dem PR gelesen. Änderungen an `.github/` und `scripts/ci/` gehören trotzdem in die Review (CODEOWNERS ist nicht eingerichtet). Fork-PRs zählen nicht. `strict_sources` gilt nur vor der Promotion; im PR-Check bleibt fehlendes Token ein Hinweis. In der öffentlichen Ausgabe stehen je Quelle nur «sperrend» und «verschoben», nach Schwere aufgeschlüsselt nur lokal.
+
+Der Auto-Merge nutzt `pull_request` (nicht `pull_request_target`), checkt nichts aus, läuft nur bei Autor und Akteur
+`dependabot[bot]` aus dem eigenen Repo, mit Schreibrechten nur in diesem Job. Metadaten gehen nur über `env` in die Shell.
+Hinweis: ein Merge per Auto-Merge löst je nach GitHub-Verhalten keinen Push-Lauf von CI auf `main` aus (Token-Regel);
+der nächste Push bzw. das Release-PR prüft ohnehin den ganzen Stand.
+
+**Release-Sperre: Regeln**
+
+Gezählt werden (mit Quelle): offene PRs aus Zweigen `nightly/…` oder `bug-…`; offene Dependabot-Warnungen;
+offene Code-Scanning-Warnungen (CodeQL, Semgrep, Trivy, pip-audit/npm audit); offene private Advisories
+(Entwurf/Sichtung); Einträge in `security-audit/REGISTER.md` mit Status offen/geplant/teilweise.
+
+- **Kritisch/hoch** sperren, bis behoben (PR gemergt oder geschlossen, Warnung behoben oder begründet verworfen, REGISTER-Eintrag umgesetzt oder «akzeptiert (Begründung)»). REGISTER: P1 = hoch (sperrt solange offen), P2 = mittel, P3/INFO/VERIFY = tief.
+- **Mittel/tief** müssen entschieden sein: behoben, im Release enthalten (PR gemergt) oder bewusst verschoben:
+  - PR: Label `zielversion:X.Y` (X.Y grösser als das Release) oder Zeile `Zielversion: X.Y` in der Beschreibung,
+  - private Advisory: Zeile `Zielversion: X.Y` in der Beschreibung,
+  - Dependabot-/Code-Scanning-Warnung: in GitHub verwerfen (Dismiss) mit Kommentar `Zielversion X.Y: <Grund>` (zählt dann als «verschoben»),
+  - REGISTER: Zielversion in «Version / Plan» grösser als das Release; Einträge mit Zielversion kleiner/gleich Release sind fällig und sperren.
+- Schwere eines Bug-PR über Label `schwere:kritisch|hoch|mittel|tief`; ohne Label gilt «hoch» (unklassifiziert sperrt). Labels einmalig anlegen.
+- Verschobene Funde stehen als Zahl in der Zusammenfassung des Laufs; in die Release-Checkliste/PR-Beschreibung übernimmt sie die Person, die das Release macht (lokal `--details`).
+
+**Private Advisories und Dependabot-Warnungen lesen**
+
+Das Standard-Token (`GITHUB_TOKEN`) kann beides nicht lesen. Der Check nutzt deshalb das optionale Repository-Secret
+`RELEASE_GATE_TOKEN` (fein granuliertes Token, nur Lesen: Dependabot alerts, Repository security advisories; Metadaten).
+Ohne Token: diese zwei Quellen erscheinen als «nicht geprüft». Im PR-Check ist das nur ein Hinweis; vor der
+Promotion (`release.yml`, `strict_sources`) scheitert der Lauf, bis Token gesetzt ist oder die Sperre mit
+`allow_open_findings` und Begründung (mind. 20 Zeichen) bewusst übergangen wird. Lokal ohne Secret prüfen:
+
+    GATE_TOKEN="$(gh auth token)" python3 scripts/ci/release-gate.py --version 1.14 --repo FrissBrot/hocX --details
+
+`--details` nennt Kennungen und ist in CI gesperrt (öffentliches Log).
+
+**Einmalig in GitHub einstellen (Repo-Owner; Claude ändert keine Repo-Einstellungen)**
+
+1. Settings › Advanced Security: Dependency graph, Dependabot alerts, Dependabot security updates, Secret scanning und Push protection einschalten; Code scanning (CodeQL) bleibt an.
+2. Settings › General › Pull Requests: «Allow auto-merge» einschalten (sonst scheitert `gh pr merge --auto`).
+3. Branch-Schutz `main`: Pflicht-Checks wie bisher; zusätzlich `dependency-review` (Job aus `Dependency Review`) und `gate` (Job aus `Release-Sperre`) als Required Checks. Beide werden bei Nicht-Zutreffen übersprungen und zählen dann als bestanden. Ohne Pflicht-Checks würde Auto-Merge sofort mergen.
+4. Actions › General: Workflow permissions auf «Read repository contents» als Standard (die Workflows setzen ihre Rechte selbst).
+5. Secret `RELEASE_GATE_TOKEN` anlegen (siehe oben), ausserdem Labels `schwere:kritisch`, `schwere:hoch`, `schwere:mittel`, `schwere:tief` und je Bedarf `zielversion:X.Y`.
+6. Dependabot-Secrets: Dependabot-PRs sehen nur «Dependabot secrets» (nicht die Actions-Secrets); braucht die CI Secrets, dort hinterlegen.
+7. Nach dem Merge dieses Pakets: `dependabot.yml` wird neu eingelesen (Insights › Dependency graph › Dependabot); nicht mehr gewünschte alte Dependabot-PRs schliessen.
+
+**Der Nachtlauf** (ausserhalb des Repos, `/docker/nightly`) lässt die Phase «Abhängigkeiten» weg; Funde legt er weiter als PRs `nightly/bug-…` ab, die diese Sperre zählt.

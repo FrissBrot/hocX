@@ -1,0 +1,69 @@
+{
+  "dialogs": {
+    "menu": {
+      "switchToSimple": "Switch to “Simple” mode",
+      "switchToAdvanced": "Switch to “Advanced” mode",
+      "revisions": "Revisions …",
+      "assignments": "Default templates and assignments …",
+      "assets": "Images and fonts",
+      "duplicate": "Duplicate as template",
+      "shortcuts": "Keyboard shortcuts (?)",
+      "help": "Help"
+    },
+    "publish": {
+      "title": "Publish",
+      "affects": "Applies to",
+      "affectsDefault": "Default template for “{type}”",
+      "affectsSessions": "{count, plural, one {Meeting template} other {# meeting templates}}: {names}",
+      "affectsNone": "Not assigned yet: exports only use this template when it is chosen explicitly.",
+      "changes": "Changes",
+      "modified": "{count, plural, one {# element changed} other {# elements changed}}",
+      "added": "{count, plural, one {# new} other {# new}}",
+      "removed": "{count, plural, one {# removed} other {# removed}}",
+      "moved": "{count, plural, one {# moved} other {# moved}}",
+      "settings": "Document settings changed",
+      "firstPublish": "First publication of this template.",
+      "noChanges": "No changes compared to the published version.",
+      "changesUnknown": "The changes could not be determined.",
+      "loading": "Determining changes …",
+      "effect": "From then on, new exports use this version.",
+      "note": "Note (optional)",
+      "noteHelp": "Shown in the revisions."
+    },
+    "blocked": {
+      "title": "Publishing blocked",
+      "errors": "{count, plural, one {One error prevents} other {# errors prevent}} publishing:",
+      "show": "Show",
+      "warnings": "{count, plural, one {# hint does not block.} other {# hints do not block.}}",
+      "count": "{count, plural, one {# error} other {# errors}}",
+      "countTitle": "Show errors"
+    },
+    "issues": {
+      "title": "Errors and hints",
+      "errors": "Errors ({count})",
+      "warnings": "Hints ({count})",
+      "none": "No errors or hints.",
+      "updatedSeconds": "updated {count} s ago",
+      "updatedMinutes": "updated {count} min ago",
+      "draftNote": "Preview = draft, exports = published version"
+    },
+    "pdf": {
+      "download": "Download PDF",
+      "downloading": "Creating PDF …",
+      "sampleTitle": "Download PDF with sample data",
+      "dataTitle": "Download PDF with real data, marked “Draft”",
+      "failed": "The PDF could not be created."
+    },
+    "component": {
+      "title": "Save as component",
+      "name": "Name",
+      "description": "Description (optional)",
+      "help": "Your own components can be inserted into any template. Changes to a component apply immediately to all templates that use it, including published ones."
+    },
+    "assets": {
+      "searchImages": "Search images",
+      "searchFonts": "Search fonts",
+      "noResults": "No results for “{query}”."
+    }
+  }
+}

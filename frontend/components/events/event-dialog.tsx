@@ -872,7 +872,7 @@ export function EventSourceNotice({ source }: { source: EventSummary["integratio
   if (!source || source.provider !== "openholidays") return null;
   return (
     <StatusBanner
-      tone="neutral"
+      tone="info"
       message={source.managed ? t("holidays.managedNotice") : t("holidays.modifiedNotice")}
     />
   );
@@ -918,7 +918,7 @@ export function HitobitoEventNotice({ eventId, source, readOnly, onChanged }: {
     : t("hitobito.unlinkedNotice", sourceNoticeParams(sourceName, source.connection_name));
   return (
     <div className="event-hitobito-notice" id="event-dialog-managed-note">
-      <StatusBanner tone="neutral" message={message} />
+      <StatusBanner tone="info" message={message} />
       {source.remote_state === "deleted" ? <StatusBanner tone="warning" message={t("hitobito.deletedNotice", { source: sourceName })} /> : null}
       {source.remote_state === "cancelled" ? <StatusBanner tone="warning" message={t("hitobito.cancelledNotice", { source: sourceName })} /> : null}
       {linked && (source.unlinked_people ?? 0) > 0 ? (

@@ -6,7 +6,9 @@
 #   2. restore_prepare_env    .env aus der Notfallmappe übernehmen (Datei aus Admin-Konsole › Backups ›
 #                             Notfallmappe, --recovery-kit; oder eine gesicherte .env; oder neu, dann die
 #                             Schlüssel abfragen) - scripts/lib/recovery_kit.sh
-#   3. restore_setup_backup   Zugang zur Storage Box: Werte, neuer SSH-Schlüssel, Host-Key prüfen
+#   3. restore_setup_backup   Backup-Ziel wählen (1.14: Hauptziel oder BACKUP_TARGET<n>, nur gefragt, wenn
+#                             weitere Ziele eingerichtet sind; vorgeben mit RESTORE_BACKUP_TARGET=<n>),
+#                             Zugang dazu: Werte, neuer SSH-Schlüssel, Host-Key prüfen
 #   4. (deploy.sh)            Images ziehen und prüfen, Secret-Dateien schreiben
 #   5. restore_run            Punkt wählen, restore-full ins lokale S3, Datenbank an ihren Platz
 #   6. (deploy.sh)            Migrationen, Start, Smoke-Checks; danach restore_finish
@@ -208,53 +210,198 @@ restore_import_keys() {
 
 # Zugang zum Borg-Repository: Werte aus der .env (fehlende werden abgefragt), ein neuer SSH-Schlüssel
 # für diesen Server und der Host-Key der Storage Box - nie ungeprüft übernommen.
+# Variablenname eines Backup-Werts für das gewählte Ziel (Ziel 1: bisherige Namen, sonst BACKUP_TARGET<n>_*)
+restore_backup_var() {
+  restore_target_var "${RESTORE_BACKUP_TARGET:-1}" "$1"
+}
+
+restore_backup_value() {
+  restore_target_value "${RESTORE_BACKUP_TARGET:-1}" "$1"
+}
+
+# Dasselbe für ein beliebiges Ziel (1 = Hauptziel): restore_target_var <n> <KEY>
+restore_target_var() {
+  local target="$1" key="$2"
+  if [ "$target" = 1 ]; then
+    case "$key" in
+      HOST) printf BACKUP_STORAGEBOX_HOST ;;
+      USER) printf BACKUP_STORAGEBOX_USER ;;
+      PORT) printf BACKUP_STORAGEBOX_PORT ;;
+      ENABLED) printf BACKUP_ENABLED ;;
+      *) printf 'BACKUP_%s' "$key" ;;
+    esac
+  else
+    printf 'BACKUP_TARGET%s_%s' "$target" "$key"
+  fi
+}
+
+restore_target_value() {
+  local name
+  name="$(restore_target_var "$1" "$2")"
+  printf '%s' "${!name:-}"
+}
+
+# authorized_keys-Zeile für einen Backup-Schlüssel ausgeben (nur anhängen, nur dieses Repository)
+restore_repository_path_valid() {
+  [[ "$1" =~ ^[A-Za-z0-9._/-]{1,200}$ ]] && [[ "$1" != *..* ]]
+}
+
+restore_print_authorized_key() {
+  local key_path="$1" repo_path="${2:-hocx-borg}"
+  repo_path="${repo_path#./}"
+  # Der Pfad stammt aus der Notfallmappe bzw. .env und landet in einer authorized_keys-Zeile:
+  # nur einfache Pfadzeichen, kein «..» (sonst könnte eine präparierte Mappe die Einschränkung
+  # command=/restrict aushebeln - Security-Review Querreview 1.14)
+  if ! restore_repository_path_valid "$repo_path"; then
+    echo "REPOSITORY_PATH des Ziels ist ungültig (erlaubt: A-Z a-z 0-9 . _ / -, kein «..») - authorized_keys-Zeile nicht ausgegeben." >&2
+    return 1
+  fi
+  printf 'command="borg-1.4 serve --append-only --restrict-to-repository /home/%s",restrict %s\n' "$repo_path" "$(cat "${key_path}.pub")" >&2
+}
+
+# Restore auf neuem Server mit mehreren Zielen (Querreview 1.14, Fund 4): deploy.sh schreibt die
+# Secret-Dateien ALLER Ziele und bricht ab, wenn ein eingetragener Schlüssel/Host-Key fehlt. Für jedes
+# nicht gewählte, eingerichtete Ziel deshalb hier vorbereiten - ohne auf das Eintragen zu warten:
+#   - SSH-Schlüssel: aus der Notfallmappe (Rückfrage wie beim gewählten Ziel), sonst neu erzeugt; die
+#     authorized_keys-Zeile wird ausgegeben, Sicherungen an diesem Ziel scheitern sichtbar, bis sie
+#     eingetragen ist (Adminportal › Backups, Systemstatus).
+#   - Host-Key: aus der Mappe (recovery_kit_apply) bzw. vorhanden; fehlt er, wird der Pfad geleert und
+#     ein weiteres Ziel ausgeschaltet (nie ein ungeprüfter Host-Key) - danach neu pinnen (RUNBOOK 46).
+restore_prepare_other_targets() {
+  local chosen="$1" t key_path known_hosts enabled
+  for t in 1 2 3; do
+    [ "$t" != "$chosen" ] || continue
+    if [ "$t" != 1 ]; then
+      enabled="$(restore_target_value "$t" ENABLED)"
+      case "$enabled" in true | True | TRUE | 1 | yes | on) ;; *) continue ;; esac
+    fi
+    key_path="$(restore_target_value "$t" SSH_KEY_PATH)"
+    if [ -n "$key_path" ] && [ ! -f "$key_path" ]; then
+      if ! recovery_kit_offer_ssh_key "$key_path" "$t"; then
+        mkdir -p "$(dirname "$key_path")"
+        chmod 700 "$(dirname "$key_path")"
+        ssh-keygen -q -t ed25519 -N "" -C "hocx-backup$([ "$t" = 1 ] || printf -- '-target%s' "$t") $(hostname)" -f "$key_path" || return 1
+        chmod 600 "$key_path"
+        restore_say ""
+        restore_say "    Backup-Ziel $t: neuer Schlüssel für diesen Server. Nach dem Restore am Ziel in .ssh/authorized_keys"
+        restore_say "    als eigene Zeile eintragen (den Schlüssel des alten Servers entfernen). Bis dahin scheitern die"
+        restore_say "    Sicherungen an Ziel $t (sichtbar im Adminportal › Backups):"
+        restore_say ""
+        restore_print_authorized_key "$key_path" "$(restore_target_value "$t" REPOSITORY_PATH)" || return 1
+        restore_say ""
+      fi
+    fi
+    known_hosts="$(restore_target_value "$t" KNOWN_HOSTS_PATH)"
+    if [ -n "$known_hosts" ] && [ ! -f "$known_hosts" ]; then
+      # Leerer Pfad = leere Secret-Datei; ein gesetzter Fingerabdruck (SSH_HOST_FINGERPRINT) pinnt weiter
+      restore_set_env "$(restore_target_var "$t" KNOWN_HOSTS_PATH)" ""
+      if [ -n "$(restore_target_value "$t" SSH_HOST_FINGERPRINT)" ]; then
+        :
+      elif [ "$t" = 1 ]; then
+        restore_say "    Backup-Ziel 1: gepinnter Host-Key fehlt (nicht in der Mappe) - Sicherungen dorthin scheitern, bis er"
+        restore_say "    neu gepinnt ist (BACKUP_KNOWN_HOSTS_PATH, RUNBOOK Abschnitt 15). Ein Host-Key wird nie ungeprüft übernommen."
+      else
+        restore_set_env "$(restore_target_var "$t" ENABLED)" false
+        restore_say "    Backup-Ziel $t: gepinnter Host-Key fehlt (nicht in der Mappe) - Ziel $t bleibt ausgeschaltet."
+        restore_say "    Nach dem Restore Host-Key prüfen, BACKUP_TARGET${t}_KNOWN_HOSTS_PATH setzen und das Ziel wieder einschalten (RUNBOOK 46)."
+      fi
+    fi
+  done
+}
+
+# Aus welchem Ziel? Nur gefragt, wenn weitere Ziele eingerichtet sind (sonst Ziel 1 wie bis 1.13).
+restore_choose_target() {
+  local marker n choice options=""
+  marker="$(restore_marker_file)"
+  if [ -z "${RESTORE_BACKUP_TARGET:-}" ] && [ -f "$marker" ]; then
+    RESTORE_BACKUP_TARGET="$(sed -n 's/^TARGET=//p' "$marker")"
+  fi
+  if [ -z "${RESTORE_BACKUP_TARGET:-}" ]; then
+    for n in 2 3; do
+      local enabled="BACKUP_TARGET${n}_ENABLED" name="BACKUP_TARGET${n}_NAME"
+      case "${!enabled:-}" in true | True | TRUE | 1 | yes | on) options+=" $n=${!name:-Ziel $n}" ;; esac
+    done
+    if [ -n "$options" ]; then
+      restore_say "    Eingerichtete Backup-Ziele: 1=Hauptziel (${BACKUP_STORAGEBOX_HOST:-?})${options}"
+      restore_say "    Wähle ein Ziel, das du erreichst und dem du vertraust (z. B. das zweite Konto, wenn das erste übernommen wurde)."
+      restore_ask choice "Aus welchem Ziel wiederherstellen?" 1
+      RESTORE_BACKUP_TARGET="$choice"
+    else
+      RESTORE_BACKUP_TARGET=1
+    fi
+  fi
+  case "$RESTORE_BACKUP_TARGET" in 1 | 2 | 3) ;; *) restore_say "    Ungültiges Ziel: $RESTORE_BACKUP_TARGET"; return 1 ;; esac
+  export RESTORE_BACKUP_TARGET
+}
+
 restore_setup_backup() {
-  restore_say "==> [$ENVIRONMENT] Wiederherstellung: Zugang zur Storage Box"
+  restore_choose_target || return 1
+  local target="$RESTORE_BACKUP_TARGET"
+  if [ "$target" = 1 ]; then
+    restore_say "==> [$ENVIRONMENT] Wiederherstellung: Zugang zur Storage Box"
+  else
+    restore_say "==> [$ENVIRONMENT] Wiederherstellung: Zugang zu Backup-Ziel $target"
+  fi
   local value
-  if [ -z "${BACKUP_STORAGEBOX_HOST:-}" ]; then restore_ask value "Storage-Box-Host (z. B. u123456-sub3.your-storagebox.de)"; restore_set_env BACKUP_STORAGEBOX_HOST "$value"; fi
-  if [ -z "${BACKUP_STORAGEBOX_USER:-}" ]; then restore_ask value "Storage-Box-Benutzer (z. B. u123456-sub3)"; restore_set_env BACKUP_STORAGEBOX_USER "$value"; fi
-  if [ -z "${BACKUP_PASSPHRASE:-}" ]; then restore_ask value "Borg-Passphrase (Notfallmappe)" "" true; restore_set_env BACKUP_PASSPHRASE "$value"; fi
-  if [ -z "${BACKUP_REPOSITORY_ID:-}" ]; then
+  if [ -z "$(restore_backup_value HOST)" ]; then restore_ask value "Storage-Box-Host (z. B. u123456-sub3.your-storagebox.de)"; restore_set_env "$(restore_backup_var HOST)" "$value"; fi
+  if [ -z "$(restore_backup_value USER)" ]; then restore_ask value "Storage-Box-Benutzer (z. B. u123456-sub3)"; restore_set_env "$(restore_backup_var USER)" "$value"; fi
+  if [ -z "$(restore_backup_value PASSPHRASE)" ]; then restore_ask value "Borg-Passphrase (Notfallmappe)" "" true; restore_set_env "$(restore_backup_var PASSPHRASE)" "$value"; fi
+  if [ -z "$(restore_backup_value REPOSITORY_ID)" ]; then
     restore_ask value "Repository-ID (64 Hex-Zeichen, Notfallmappe/Admin-Portal)"
     if [[ ! "$value" =~ ^[0-9a-fA-F]{64}$ ]]; then
       restore_say "    Die Repository-ID muss aus 64 Hex-Zeichen bestehen."
       return 1
     fi
-    restore_set_env BACKUP_REPOSITORY_ID "$value"
+    restore_set_env "$(restore_backup_var REPOSITORY_ID)" "$value"
   fi
   # Nach dem Restore sichert der Server weiter in dasselbe Repository.
   [ "${BACKUP_ENABLED:-false}" = true ] || restore_set_env BACKUP_ENABLED true
+  [ "$target" = 1 ] || [ "$(restore_backup_value ENABLED)" = true ] || restore_set_env "$(restore_backup_var ENABLED)" true
 
-  local key_path="${BACKUP_SSH_KEY_PATH:-$HOME/.hocx-backup/id_backup}"
-  local repo_path="${BACKUP_REPOSITORY_PATH:-hocx-borg}"
+  local default_key="$HOME/.hocx-backup/id_backup" default_known="$HOME/.hocx-backup/known_hosts"
+  if [ "$target" != 1 ]; then
+    default_key="$HOME/.hocx-backup/target$target/id_backup"
+    default_known="$HOME/.hocx-backup/target$target/known_hosts"
+  fi
+  local key_path repo_path
+  key_path="$(restore_backup_value SSH_KEY_PATH)"
+  key_path="${key_path:-$default_key}"
+  repo_path="$(restore_backup_value REPOSITORY_PATH)"
+  repo_path="${repo_path:-hocx-borg}"
   repo_path="${repo_path#./}"
-  if [ ! -f "$key_path" ] && ! recovery_kit_offer_ssh_key "$key_path"; then
+  if [ ! -f "$key_path" ] && ! recovery_kit_offer_ssh_key "$key_path" "$target"; then
     mkdir -p "$(dirname "$key_path")"
     chmod 700 "$(dirname "$key_path")"
     ssh-keygen -q -t ed25519 -N "" -C "hocx-backup $(hostname)" -f "$key_path" || return 1
     chmod 600 "$key_path"
     restore_say ""
-    restore_say "    Neuer Backup-Schlüssel für diesen Server. In der Storage Box (Hetzner Robot oder mit dem"
+    restore_say "    Neuer Backup-Schlüssel für diesen Server. Am Ziel (Hetzner Robot oder mit dem"
     restore_say "    Wartungsschlüssel) in .ssh/authorized_keys als eigene Zeile eintragen - nur anhängen und"
     restore_say "    nur dieses Repository, wie der Schlüssel des alten Servers:"
     restore_say ""
-    printf 'command="borg-1.4 serve --append-only --restrict-to-repository /home/%s",restrict %s\n' "$repo_path" "$(cat "${key_path}.pub")" >&2
+    restore_print_authorized_key "$key_path" "$repo_path" || return 1
     restore_say ""
     restore_say "    Den Schlüssel des alten Servers danach entfernen."
     restore_confirm "Ist der Schlüssel eingetragen?" || { restore_say "    Abgebrochen. Später mit demselben Befehl fortsetzen."; return 1; }
   fi
-  restore_set_env BACKUP_SSH_KEY_PATH "$key_path"
+  restore_set_env "$(restore_backup_var SSH_KEY_PATH)" "$key_path"
 
-  local known_hosts="${BACKUP_KNOWN_HOSTS_PATH:-$HOME/.hocx-backup/known_hosts}"
+  local known_hosts
+  known_hosts="$(restore_backup_value KNOWN_HOSTS_PATH)"
+  known_hosts="${known_hosts:-$default_known}"
   if [ ! -f "$known_hosts" ]; then
-    local port="${BACKUP_STORAGEBOX_PORT:-23}" scanned
+    local port host scanned
+    port="$(restore_backup_value PORT)"
+    port="${port:-23}"
+    host="$(restore_backup_value HOST)"
+    [[ "$host" =~ ^[A-Za-z0-9][A-Za-z0-9.-]{0,252}$ ]] || { restore_say "    Ungültiger Host: $host"; return 1; }
     scanned="$(mktemp)"
-    if ! ssh-keyscan -p "$port" -t ed25519 "$BACKUP_STORAGEBOX_HOST" > "$scanned" 2> /dev/null || [ ! -s "$scanned" ]; then
+    if ! ssh-keyscan -p "$port" -t ed25519 "$host" > "$scanned" 2> /dev/null || [ ! -s "$scanned" ]; then
       rm -f "$scanned"
-      restore_say "    Host-Key von $BACKUP_STORAGEBOX_HOST:$port nicht lesbar - Host und Netzwerk prüfen."
+      restore_say "    Host-Key von $host:$port nicht lesbar - Host und Netzwerk prüfen."
       return 1
     fi
-    restore_say "    Host-Key der Storage Box:"
+    restore_say "    Host-Key des Ziels:"
     ssh-keygen -lf "$scanned" >&2
     restore_say "    Mit dem Fingerabdruck aus der Notfallmappe bzw. der Hetzner-Dokumentation vergleichen."
     if ! restore_confirm "Stimmt der Fingerabdruck genau überein?"; then
@@ -266,20 +413,24 @@ restore_setup_backup() {
     install -m 600 "$scanned" "$known_hosts"
     rm -f "$scanned"
   fi
-  # Aus der Notfallmappe übernommen: muss zum dort festgehaltenen Fingerabdruck passen
-  recovery_kit_check_host_key "$known_hosts" || { restore_say "    Abgebrochen: Host-Key passt nicht zur Notfallmappe."; return 1; }
-  restore_set_env BACKUP_KNOWN_HOSTS_PATH "$known_hosts"
+  # Muss zum in der Notfallmappe festgehaltenen Fingerabdruck dieses Ziels passen (jedes Ziel)
+  recovery_kit_check_host_key "$known_hosts" "$target" || { restore_say "    Abgebrochen: Host-Key passt nicht zur Notfallmappe."; return 1; }
+  restore_set_env "$(restore_backup_var KNOWN_HOSTS_PATH)" "$known_hosts"
+  restore_prepare_other_targets "$target"
 }
 
 # Recovery-CLI im backup-worker-Image, ohne laufendes Backend. Die Passwörter der Laufzeitrollen
 # (restore-full legt fehlende an) und die Zugangsdaten des lokalen S3 gehen als Umgebung hinein,
 # nie als Argument.
 restore_cli() {
+  # Ziel 1 ohne Zusatz (wie bis 1.13), weitere Ziele mit --target <n>
+  local target_args=()
+  [ "${RESTORE_BACKUP_TARGET:-1}" = 1 ] || target_args=(--target "$RESTORE_BACKUP_TARGET")
   "${DC[@]}" run --rm --no-deps -T \
     -e APP_DB_PASSWORD -e ABGABEBOX_DB_PASSWORD -e PHOTO_WORKER_DB_PASSWORD -e GEO_DB_PASSWORD -e CONNECTOR_DB_PASSWORD \
     -e LOCAL_S3_ACCESS_KEY -e LOCAL_S3_SECRET_KEY -e LOCAL_S3_ABGABEBOX_ACCESS_KEY -e LOCAL_S3_ABGABEBOX_SECRET_KEY \
     -e LOCAL_S3_PHOTO_WORKER_ACCESS_KEY -e LOCAL_S3_PHOTO_WORKER_SECRET_KEY \
-    --entrypoint python backup-worker -m app.backup.cli "$@"
+    --entrypoint python backup-worker -m app.backup.cli ${target_args[@]+"${target_args[@]}"} "$@"
 }
 
 restore_psql() {
@@ -357,13 +508,13 @@ restore_run() {
       upgrade=(--allow-schema-upgrade)
       ;;
     *)
-      printf 'ARCHIVE=%s\n' "$RESTORE_ARCHIVE" > "$marker"
+      printf 'ARCHIVE=%s\nTARGET=%s\n' "$RESTORE_ARCHIVE" "${RESTORE_BACKUP_TARGET:-1}" > "$marker"
       restore_say "    Der Punkt ist neuer als $HOCX_VERSION (Schema: $state). In $ENV_FILE HOCX_VERSION auf die Version"
       restore_say "    des Backups setzen (${RESTORE_ARCHIVE_VERSION:+v$RESTORE_ARCHIVE_VERSION}) und denselben Befehl erneut starten - der Punkt ist vorgemerkt."
       return 1
       ;;
   esac
-  printf 'ARCHIVE=%s\n' "$RESTORE_ARCHIVE" > "$marker"
+  printf 'ARCHIVE=%s\nTARGET=%s\n' "$RESTORE_ARCHIVE" "${RESTORE_BACKUP_TARGET:-1}" > "$marker"
 
   local resume=()
   if restore_database_exists "$RESTORE_TARGET_DB"; then

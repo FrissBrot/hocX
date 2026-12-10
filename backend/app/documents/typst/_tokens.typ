@@ -3,12 +3,12 @@
 
 #let colors = (
   text: rgb("#101828"),
-  muted: rgb("#667085"),
+  muted: rgb("#5f6b7d"),
   border: rgb("#e4e7ec"),
   border_strong: rgb("#d0d5dd"),
   bg: rgb("#f6f7f9"),
   panel: rgb("#ffffff"),
-  accent: rgb("#2f6df6"),
+  accent: rgb("#2563eb"),
   accent_strong: rgb("#1d54cf"),
   accent_soft: rgb("#e8f0fe"),
   success: rgb("#12805c"),
@@ -23,10 +23,10 @@
   neutral_bg: rgb("#f1f2f4"),
   neutral_fg: rgb("#596273"),
   chart_1: rgb("#6366f1"),
-  chart_2: rgb("#06b6d4"),
+  chart_2: rgb("#0891b2"),
   chart_3: rgb("#a855f7"),
-  chart_4: rgb("#ec4899"),
-  chart_5: rgb("#84cc16"),
+  chart_4: rgb("#db2777"),
+  chart_5: rgb("#65a30d"),
   on_solid: rgb("#ffffff"),
 )
 

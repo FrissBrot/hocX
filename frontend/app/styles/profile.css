@@ -43,7 +43,7 @@
   border-radius: 50%;
   background: var(--accent-soft);
   color: var(--accent-strong);
-  font-family: "Canela", "Iowan Old Style", "Palatino Linotype", serif;
+  font-family: var(--font-serif);
   font-size: var(--text-3xl);
   font-weight: 700;
 }
@@ -58,11 +58,11 @@
 
 .profile-hero-name {
   margin: 0;
-  font-family: "Canela", "Iowan Old Style", "Palatino Linotype", serif;
+  font-family: var(--font-serif);
   font-size: var(--text-2xl);
   font-weight: 700;
   letter-spacing: -0.01em;
-  line-height: 1.2;
+  line-height: var(--leading-tight);
   overflow-wrap: anywhere;
 }
 
@@ -155,7 +155,7 @@
 .profile-nav-sub {
   color: var(--muted);
   font-size: var(--text-xs);
-  line-height: 1.35;
+  line-height: var(--leading-snug);
 }
 
 .profile-nav-warn {
@@ -736,7 +736,7 @@
 .pm-lead {
   margin: 0;
   color: var(--muted);
-  line-height: 1.55;
+  line-height: var(--leading-normal);
 }
 
 /* Einstieg: Person */
@@ -763,11 +763,11 @@
 
 .pm-hero-name {
   margin: 0;
-  font-family: "Canela", "Iowan Old Style", "Palatino Linotype", serif;
+  font-family: var(--font-serif);
   font-size: var(--text-2xl);
   font-weight: 700;
   letter-spacing: -0.02em;
-  line-height: 1.15;
+  line-height: var(--leading-tight);
   overflow-wrap: anywhere;
 }
 
@@ -888,7 +888,7 @@ button.pm-row:disabled {
   align-items: center;
   gap: var(--space-2);
   font-weight: 500;
-  line-height: 1.3;
+  line-height: var(--leading-snug);
   overflow-wrap: anywhere;
 }
 
@@ -899,7 +899,7 @@ button.pm-row:disabled {
 .pm-row-sub {
   color: var(--muted);
   font-size: var(--text-sm);
-  line-height: 1.4;
+  line-height: var(--leading-normal);
   overflow-wrap: anywhere;
 }
 
@@ -933,7 +933,7 @@ button.pm-row:disabled {
   padding: 0 var(--space-1);
   color: var(--muted);
   font-size: var(--text-sm);
-  line-height: 1.5;
+  line-height: var(--leading-normal);
 }
 
 .pm-locked {
@@ -985,7 +985,7 @@ button.pm-row:disabled {
   background: var(--panel);
   color: var(--text);
   font-size: var(--text-base);
-  line-height: 1.5;
+  line-height: var(--leading-normal);
 }
 
 .pm-callout-icon {
@@ -1016,7 +1016,7 @@ button.pm-row:disabled {
   margin: 0 0 var(--space-1);
   color: var(--muted);
   font-size: var(--text-md);
-  line-height: 1.55;
+  line-height: var(--leading-normal);
 }
 
 /* Knopf als Link (Kalender-App öffnen) über die ganze Breite */
@@ -1073,7 +1073,7 @@ a.pm-block-button {
   gap: var(--space-3);
   padding: var(--space-3);
   font-size: var(--text-base);
-  line-height: 1.5;
+  line-height: var(--leading-normal);
 }
 
 .pm-step + .pm-step {

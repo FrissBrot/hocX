@@ -28,7 +28,7 @@ import hashlib
 import logging
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import or_, select
+from sqlalchemy import not_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -64,6 +64,8 @@ def _document(db: Session, protocol_id: int, export_kind: str) -> Document | Non
 
 def _backfill_group(db: Session, protocol: Protocol, export_kind: str, *, exclude_export_id: int | None = None) -> int:
     """Übernimmt alle bisherigen Exporte einer Art chronologisch als Versionen."""
+    from app.documents.service import legacy_variant_clause
+
     rows = db.execute(
         select(DocumentExport, StoredFile)
         .join(StoredFile, StoredFile.id == DocumentExport.stored_file_id)
@@ -71,9 +73,10 @@ def _backfill_group(db: Session, protocol: Protocol, export_kind: str, *, exclud
             DocumentExport.protocol_id == protocol.id,
             DocumentExport.document_type == export_kind,
             DocumentExport.created_at >= _retention_cutoff(),
-            # Nur gemeinsame Fassungen (Sicht «full» bzw. Altbestand ohne Sicht): ein persönliches PDF
-            # (eigene Bussen) wäre sonst als Version für alle Protokoll-Leser im Dateien-Tab
-            or_(DocumentExport.options_json["view"].astext.is_(None), DocumentExport.options_json["view"].astext == "full"),
+            # Nur gemeinsame Fassungen: persönliche, eingeschränkte und Fassungen einer einzelnen Sicht
+            # aus der Zeit vor 1.14 nie (wären sonst als Version für alle Protokoll-Leser im Dateien-Tab)
+            not_(legacy_variant_clause()),
+            not_(DocumentExport.options_json.contains({"variant": True})),
         )
         .order_by(DocumentExport.created_at.asc(), DocumentExport.id.asc())
         .limit(MAX_HISTORY)

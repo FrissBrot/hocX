@@ -5,7 +5,7 @@ from types import SimpleNamespace
 from fastapi import HTTPException
 from sqlalchemy import func, or_, select, text
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
 from app.core.cycle_utils import reset_boundary
 from app.models import (
@@ -31,11 +31,11 @@ from app.models import (
     TodoStatus,
 )
 from app.services.access_service import AccessService
+from app.core.lock_ids import PROTOCOL_NUMBERING_LOCK_NAMESPACE
 
 # Namensraum für pg_advisory_xact_lock(ns, template_id): Nummernvergabe und Umnummerierung
 # einer Vorlage nacheinander (Audit 2026-11). Andere Namensräume: upload_lock (909100001),
 # submission_service (909100002), task_package_service (909100012).
-PROTOCOL_NUMBERING_LOCK_NAMESPACE = 909100011
 
 
 def lock_protocol_numbering(db: Session, template_id: int) -> None:
@@ -50,6 +50,7 @@ from app.services.event_filter import event_matches_filter, normalize_event_filt
 from app.repositories.participant_repository import participant_eligible_on
 from app.services import list_columns, list_snapshot_service
 from app.services.protocol_todo_service import ProtocolTodoService
+from app.services import todo_collective_service
 from app.services.responsible_label_service import (
     resolve_display_section_title,
     resolve_responsible_label,
@@ -1276,6 +1277,7 @@ class ProtocolService:
                 Protocol.tenant_id == tenant_id,
                 Protocol.template_id == template_id,
                 Protocol.id == latest_protocol_id,
+                ProtocolTodo.parent_id.is_(None),  # Kinder einer Sammelpendenz: keine eigenen Einträge
             )
             .order_by(Protocol.protocol_date.desc(), ProtocolTodo.sort_index.asc(), ProtocolTodo.id.asc())
         )
@@ -1452,6 +1454,7 @@ class ProtocolService:
                 ProtocolElement.template_element_id == template_element_id,
                 ProtocolElementBlock.sort_index == block_sort_index,
                 Protocol.id == latest_protocol_id,
+                ProtocolTodo.parent_id.is_(None),  # Kinder einer Sammelpendenz: keine eigenen Einträge
             )
             .order_by(Protocol.protocol_date.desc(), Protocol.id.desc(), ProtocolTodo.sort_index.asc(), ProtocolTodo.id.asc())
         )
@@ -1459,11 +1462,18 @@ class ProtocolService:
             query = query.where(ProtocolTodo.todo_status_id.not_in(closed_status_ids))
         if assignee_participant_id is not None:
             # Block-Option «Nur Todos dieser Person übernehmen» (todo_assignee_participant_id).
+            # Sammelpendenz: wenn die Person eine ihrer Personen ist (übernommen mit allen Personen).
+            member = aliased(ProtocolTodo)
             query = query.where(
                 or_(
                     ProtocolTodo.assigned_participant_id == assignee_participant_id,
                     ProtocolTodo.id.in_(
                         select(ProtocolTodoAssignee.protocol_todo_id).where(ProtocolTodoAssignee.participant_id == assignee_participant_id)
+                    ),
+                    ProtocolTodo.id.in_(
+                        select(member.parent_id).where(
+                            member.assigned_participant_id == assignee_participant_id, member.pending_delete.is_(False),
+                        )
                     ),
                 )
             )
@@ -1558,7 +1568,10 @@ class ProtocolService:
             "value_source": row_config.get("value_source") if row_value_type == "list_entry" else None,
         }
 
-    def create_from_template(self, db: Session, payload: ProtocolCreateFromTemplate, *, tenant_id: int, created_by: int | None) -> int:
+    def create_from_template(self, db: Session, payload: ProtocolCreateFromTemplate, *, tenant_id: int, created_by: int | None, actor=None) -> int:
+        """``actor``: anlegende Person (CurrentUser). Offene Pendenzen des Vorgängerprotokolls werden
+        nur übernommen, soweit sie für sie sichtbar sind (can_read_todo); sonst bleibt am Block ein
+        neutraler Hinweis (predecessor_todos_hidden). Ohne Person (Import, Automatik) alle."""
         # payload's ids arrive as public UUIDs from the API - resolve to internal ids here,
         # scoped to tenant_id, before any of them are used as a raw PK/FK value below.
         template_id = public_id_service.resolve_internal_id(db, Template, payload.template_id, tenant_id=tenant_id)
@@ -1688,6 +1701,7 @@ class ProtocolService:
                 sort_index=sort_index,
                 cycle_tokens=cycle_tokens,
                 type_ids=type_ids,
+                todo_visible=(lambda todo_id: self.access_service.can_read_todo(db, actor, todo_id)) if actor is not None else None,
             )
             if created_element is not None:
                 sort_index += 10
@@ -2083,6 +2097,7 @@ class ProtocolService:
         sort_index: int,
         cycle_tokens: dict[str, str],
         type_ids: dict[str, int],
+        todo_visible=None,
     ) -> ProtocolElement | None:
         """Legt ein Protokoll-Element samt Blöcken aus einem Vorlagen-Element an (inkl.
         Übernahmen aus dem Vorprotokoll und offenen Todos). None, wenn das Element ohne
@@ -2189,6 +2204,7 @@ class ProtocolService:
             previous_payloads=previous_payloads,
             last_completed_element=last_completed_element,
             last_completed_list_snapshots=last_completed_list_snapshots,
+            todo_visible=todo_visible,
         )
         return protocol_element
 
@@ -2206,6 +2222,7 @@ class ProtocolService:
         previous_payloads: dict,
         last_completed_element: ProtocolElement | None,
         last_completed_list_snapshots: dict,
+        todo_visible=None,
     ) -> list[ProtocolElementBlock]:
         """Legt die Blöcke eines Protokoll-Elements an: (Vorlagen-Block, Wiederholungs-Kontext,
         Sortierung) je Eintrag in generated_blocks, inkl. Übernahmen aus dem Vorprotokoll,
@@ -2556,24 +2573,38 @@ class ProtocolService:
                     repeat_source_id=repeat_source_id,
                     assignee_participant_id=self._coerce_optional_int(block_config.get("todo_assignee_participant_id")),
                 )
+                if todo_visible is not None:
+                    # Pendenzen-Rest 1.14: nur übernehmen, was die anlegende Person sehen darf;
+                    # sonst neutraler Hinweis am Block (ohne Anzahl, ohne Inhalt)
+                    visible = [todo for todo in open_todos if todo_visible(todo.id)]
+                    if len(visible) < len(open_todos):
+                        protocol_block.configuration_snapshot_json = {
+                            **(protocol_block.configuration_snapshot_json or {}),
+                            "predecessor_todos_hidden": True,
+                        }
+                        db.add(protocol_block)
+                    open_todos = visible
                 next_sort_index = 0
                 for open_todo in open_todos:
-                    db.add(
-                        ProtocolTodo(
-                            protocol_element_block_id=protocol_block.id,
-                            sort_index=next_sort_index,
-                            task=open_todo.task,
-                            assigned_user_id=open_todo.assigned_user_id,
-                            assigned_participant_id=open_todo.assigned_participant_id,
-                            todo_status_id=open_todo.todo_status_id,
-                            due_date=open_todo.due_date,
-                            due_event_id=open_todo.due_event_id,
-                            due_marker=open_todo.due_marker,
-                            completed_at=open_todo.completed_at,
-                            reference_link=open_todo.reference_link,
-                            created_by=open_todo.created_by,
-                        )
+                    copied = ProtocolTodo(
+                        protocol_element_block_id=protocol_block.id,
+                        sort_index=next_sort_index,
+                        task=open_todo.task,
+                        assigned_user_id=open_todo.assigned_user_id,
+                        assigned_participant_id=open_todo.assigned_participant_id,
+                        todo_status_id=open_todo.todo_status_id,
+                        due_date=open_todo.due_date,
+                        due_event_id=open_todo.due_event_id,
+                        due_marker=open_todo.due_marker,
+                        completed_at=open_todo.completed_at,
+                        reference_link=open_todo.reference_link,
+                        created_by=open_todo.created_by,
                     )
+                    db.add(copied)
+                    if todo_collective_service.is_parent(open_todo):
+                        # Nutzerentscheid 9.12.2026: Sammelpendenz mit allen Personen übernehmen,
+                        # der Status jeder Person bleibt erhalten
+                        todo_collective_service.copy_members(db, open_todo, copied)
                     next_sort_index += 10
         return created_blocks
 
@@ -2691,7 +2722,8 @@ class ProtocolService:
             select(ProtocolTodo)
             .join(ProtocolElementBlock, ProtocolElementBlock.id == ProtocolTodo.protocol_element_block_id)
             .join(ProtocolElement, ProtocolElement.id == ProtocolElementBlock.protocol_element_id)
-            .where(ProtocolElement.protocol_id == protocol_id)
+            # Kinder einer Sammelpendenz gehen mit der Eltern-Pendenz (ON DELETE CASCADE)
+            .where(ProtocolElement.protocol_id == protocol_id, ProtocolTodo.parent_id.is_(None))
         ).all()
         for todo in todos:
             if todo.pending_delete:
@@ -3012,10 +3044,15 @@ class ProtocolService:
     ) -> list[ProtocolElementBlock]:
         """Termin im Protokoll nachträglich anhaken: legt alle Blöcke an, die das Element pro
         Termin vorsieht - nach denselben Regeln wie beim Anlegen des Protokolls."""
+        from app.documents.locking import lock_row
+
         protocol_element = db.get(ProtocolElement, protocol_element_id)
         protocol = db.get(Protocol, protocol_element.protocol_id) if protocol_element is not None else None
         if protocol_element is None or protocol is None or protocol.tenant_id != tenant_id:
             raise ValueError("Protocol element not found")
+        # Elementzeile sperren: die Block-Sortierung (max + 10 * n) ist sonst nicht atomar, zwei
+        # gleichzeitig angehakte Termine scheitern an UNIQUE (element, sort_index).
+        protocol_element = lock_row(db, protocol_element)
         event = db.get(Event, event_id)
         if event is None or event.tenant_id != tenant_id:
             raise ValueError("Event not found")
@@ -3225,9 +3262,15 @@ class ProtocolService:
         created_by: int | None,
     ) -> tuple[ProtocolElementBlock, ProtocolTodo]:
         """Create a quick todo in the session element, auto-creating the element+block if needed."""
+        # Protokollzeile sperren: «suchen, sonst anlegen» von Element und Block ist sonst nicht
+        # atomar - zwei gleichzeitige erste Schnell-Pendenzen scheitern an
+        # protocol_element_protocol_id_sort_index_key (400, Pendenz verloren, Fehlerprotokoll).
+        db.execute(select(Protocol.id).where(Protocol.id == protocol_id).with_for_update())
         session_element = self._get_or_create_session_element(db, protocol_id=protocol_id)
         session_block = self._get_or_create_session_block(db, session_element=session_element, tag=tag)
         tag_lower = tag.strip().lower()
+        # Gleiche Blocksperre wie ProtocolTodoService.create_todo (sort_index-Vergabe)
+        db.execute(select(ProtocolElementBlock.id).where(ProtocolElementBlock.id == session_block.id).with_for_update())
         sort_index = int(
             db.scalar(
                 select(func.count(ProtocolTodo.id))

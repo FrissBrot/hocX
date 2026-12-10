@@ -276,6 +276,7 @@
     "partSkipped": "{count} übersprungen",
     "partMetadataUpdated": "{count} übersprungen und Metadaten ergänzt",
     "partFailed": "{count} fehlgeschlagen",
+    "partPreviewPending": "bei {count, plural, one {# Bild} other {# Bildern}} folgt die Vorschau später",
     "detailsAction": "Details",
     "appliedDetail": "Ergänzt: {fields}",
     "status": {
@@ -300,7 +301,11 @@
       "infected": "Von der Virenprüfung als infiziert erkannt, nicht gespeichert.",
       "quota_exceeded": "Speicherkontingent erreicht, nicht gespeichert.",
       "heic_unreadable": "HEIC-Datei konnte nicht gelesen werden.",
-      "videos_disabled": "Video-Uploads sind derzeit abgeschaltet, nicht gespeichert."
+      "videos_disabled": "Video-Uploads sind derzeit abgeschaltet, nicht gespeichert.",
+      "processing_unavailable": "Bildverarbeitung vorübergehend nicht verfügbar, nicht gespeichert – bitte später erneut hochladen."
+    },
+    "notices": {
+      "preview_pending": "Gespeichert, die Vorschau folgt in Kürze."
     }
   },
   "menu": {

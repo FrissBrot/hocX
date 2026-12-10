@@ -21,7 +21,7 @@ import pyclamd
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
-from app.core import docker_api
+from app.core import cgroup_oom, docker_api
 from app.core.config import settings
 from app.core.error_log import record_system_error
 from app.core.redis_client import get_redis_sync
@@ -468,12 +468,13 @@ def _check_backup(db: Session, now: datetime) -> list[HealthCheckRead]:
     from app.services import backup_admin_service
 
     overall, problems = backup_admin_service.evaluate(db, now)
-    row = backup_admin_service.settings_row(db)
-    repo = dict(row.repository_status or {})
-    last_ok = db.scalar(select(func.max(BackupSet.snapshot_at)).where(BackupSet.state == "completed"))
-    points = db.scalar(select(func.count()).select_from(BackupSet).where(BackupSet.state.in_(("completed", "partial")))) or 0
-    verified = db.scalar(select(func.max(BackupSet.verified_at)).where(BackupSet.verify_state == "verified"))
-    tested = db.scalar(select(func.max(BackupSet.restore_tested_at)).where(BackupSet.restore_test_state == "passed"))
+    primary = backup_admin_service.target_row(db, 1)
+    repo = dict((primary.repository_status if primary is not None else None) or {})
+    in_primary = BackupSet.target_id == 1
+    last_ok = db.scalar(select(func.max(BackupSet.snapshot_at)).where(in_primary, BackupSet.state == "completed"))
+    points = db.scalar(select(func.count()).select_from(BackupSet).where(in_primary, BackupSet.state.in_(("completed", "partial")))) or 0
+    verified = db.scalar(select(func.max(BackupSet.verified_at)).where(in_primary, BackupSet.verify_state == "verified"))
+    tested = db.scalar(select(func.max(BackupSet.restore_tested_at)).where(in_primary, BackupSet.restore_test_state == "passed"))
     used = repo.get("used_percent")
 
     def status_for(key: str) -> tuple[HealthStatus, str | None]:
@@ -499,7 +500,35 @@ def _check_backup(db: Session, now: datetime) -> list[HealthCheckRead]:
         "verified": "yes" if verified else "no", "verifyDays": int((now - verified).days) if verified else 0,
         "tested": "yes" if tested else "no", "testDays": int((now - tested).days) if tested else 0, "code": verify_code,
     }))
+    checks.append(_check_backup_targets(db, now, disabled=overall == "disabled"))
     return checks
+
+
+def _check_backup_targets(db: Session, now: datetime, *, disabled: bool) -> HealthCheckRead:
+    """Weitere Backup-Ziele (1.14, H-08): jedes Ziel einzeln bewertet (dieselbe Regel wie Ziel 1, mit
+    eigenem Intervall). Gemeldet wird das schlechteste Ziel - z. B. wenn ein Ziel länger als zwei
+    Intervalle keine erfolgreiche Sicherung hat oder nicht erreichbar ist. Ohne weitere Ziele «ok»."""
+    from app.models import BackupTarget
+    from app.services import backup_admin_service
+
+    targets = list(db.scalars(select(BackupTarget).where(BackupTarget.id != 1, BackupTarget.configured.is_(True)).order_by(BackupTarget.id)))
+    params: dict = {"count": len(targets), "failing": 0, "target": 0, "name": "", "code": None}
+    if disabled:
+        return HealthCheckRead(key="backup_targets", status="unknown", params=params)
+    worst: HealthStatus = "ok"
+    rank = {"ok": 0, "warning": 1, "critical": 2}
+    for target in targets:
+        target_overall, problems = backup_admin_service.evaluate(db, now, target.id)
+        if target_overall not in ("warning", "critical"):
+            continue
+        params["failing"] += 1
+        if rank[target_overall] > rank[worst]:
+            worst = target_overall  # type: ignore[assignment]
+            first = problems[0] if problems else None
+            # Nur Nummer, Anzeigename und Code - keine Adresse (Alarm geht auch an ntfy)
+            params.update({"target": target.id, "name": (target.name or "")[:80], "code": first.code if first else None,
+                           "hours": int((first.params or {}).get("hours") or 0) if first else 0})
+    return HealthCheckRead(key="backup_targets", status=worst, params=params)
 
 
 CERT_WARNING_DAYS = 14
@@ -701,18 +730,76 @@ def _check_geoip() -> HealthCheckRead:
     )
 
 
+def _rls_mode(db: Session) -> str:
+    """Schalter der Row-Level-Security (Migration 0900): enforce (Standard) oder open (Rückfall)."""
+    return str(db.execute(text("SELECT mode FROM rls_enforcement")).scalar() or "enforce")
+
+
 def _check_rls_unscoped(db: Session) -> HealthCheckRead:
-    """Messphase M15 (app/core/rls_unscoped_monitor.py): Abfragen ohne Mandanten-/Systemkontext in
-    24 h. Reine Messung, nie ein Alarm (Status ok bzw. unknown, wenn abgeschaltet)."""
+    """Messung M15 (app/core/rls_unscoped_monitor.py): Abfragen ohne Mandanten-/Systemkontext in
+    24 h, dazu der RLS-Schalter. Seit 1.14 (enforce) sind das abgelehnte bzw. leere Abfragen - eine
+    Frühwarnung für Pfade, die ihren Kontext nicht setzen. Der Rückfall «open» ist eine Warnung
+    (Alarm), solange er gilt (RUNBOOK 37); sonst ok bzw. unknown, wenn die Messung abgeschaltet ist."""
     from app.core import rls_unscoped_monitor
 
+    mode = _rls_mode(db)
+    warn = mode == "open"
     if not settings.rls_unscoped_monitor:
-        return HealthCheckRead(key="rls_unscoped", status="unknown", params={"state": "off", "hits": 0, "sources": 0, "top": ""})
+        return HealthCheckRead(
+            key="rls_unscoped", status="warning" if warn else "unknown",
+            params={"state": "off", "mode": mode, "hits": 0, "sources": 0, "top": ""},
+        )
     info = rls_unscoped_monitor.summary(db, days=1, limit=3)
     top = ", ".join(f"{source} ({hits})" for source, hits in info["top"])[:300]
     return HealthCheckRead(
-        key="rls_unscoped", status="ok",
-        params={"state": "on", "hits": info["hits"], "sources": info["sources"], "top": top},
+        key="rls_unscoped", status="warning" if warn else "ok",
+        params={"state": "on", "mode": mode, "hits": info["hits"], "sources": info["sources"], "top": top},
+    )
+
+
+def _check_session_binding(db: Session) -> HealthCheckRead:
+    """Gerätegebundene Sitzungen (DBSC, 1.14, app/auth_security/dbsc.py): Schalter AUTH_DBSC und Messung
+    der letzten 7 Tage (gebunden, erneuert, gescheitert, «wäre abgewiesen» bzw. abgewiesen) und aktive
+    gebundene Sitzungen. «off» ist eine Warnung (Alarm), solange er gilt; monitor und enforce ok."""
+    from app.auth_security import dbsc
+
+    mode = dbsc.mode()
+    totals = dbsc.metric_totals(days=7)
+    return HealthCheckRead(
+        key="session_binding", status="warning" if mode == dbsc.OFF else "ok",
+        params={
+            "mode": mode, "bound": dbsc.bound_session_count(db), "registered": totals["registered"],
+            "refreshed": totals["refreshed"], "refreshFailed": totals["refresh_failed"],
+            "wouldReject": totals["would_reject"], "rejected": totals["rejected"],
+        },
+    )
+
+
+def _check_log_chain(db: Session, now: datetime) -> HealthCheckRead:
+    """Hash-Kette der Sicherheitsprotokolle (1.14, TM-06, services/log_chain_service.py): rot bei einer
+    Abweichung (Prüfung oder Backup-Anker), gelb, wenn unversiegelte Einträge älter als die Schwelle
+    sind (Job log_chain_seal steht). Altbestand in Arbeit ist kein Problem, nur ein Hinweis."""
+    from app.services import log_chain_service
+
+    state = log_chain_service.status(db)
+    broken = any(not item.get("ok", True) for item in state.values())
+    oldest = min((item["oldest_unsealed_at"] for item in state.values() if item.get("oldest_unsealed_at")), default=None)
+    unsealed_minutes = int((now - oldest).total_seconds() // 60) if oldest is not None else 0
+    heads = [item["head_at"] for item in state.values() if item.get("head_at")]
+    sealed_minutes = int((now - max(heads)).total_seconds() // 60) if heads else None
+    if broken:
+        status, label = "critical", "broken"
+    elif unsealed_minutes >= settings.log_chain_unsealed_warning_minutes:
+        status, label = "warning", "behind"
+    else:
+        status, label = "ok", "ok"
+    return HealthCheckRead(
+        key="log_chain", status=status,
+        params={
+            "state": label, "unsealedMinutes": unsealed_minutes, "sealedMinutes": sealed_minutes,
+            "seals": sum(int(item.get("head_seq") or 0) for item in state.values()),
+            "legacy": "pending" if any(item.get("legacy_pending") for item in state.values()) else "done",
+        },
     )
 
 
@@ -742,6 +829,31 @@ def _check_parser_network(db: Session) -> HealthCheckRead:
     return HealthCheckRead(
         key="parser_network", status="warning" if state == "blocked" else "ok",
         params={"state": state, "internal": "true" if settings.parser_network_internal else "false"},
+    )
+
+
+def _check_parser_service() -> HealthCheckRead:
+    """Parser-Dienst (1.14, Security-Register C-06): ``ping`` über den Unix-Socket startet einen
+    Kindprozess und meldet, ob Landlock und seccomp greifen. Nicht erreichbar = kritisch (ntfy):
+    Uploads werden dann ohne Vorschau gespeichert, HEIC-Uploads, Profilbilder und Word-Import
+    scheitern. Läuft das Backend im Inline-Modus (nur Test-Suiten), ist das in Produktion kritisch."""
+    from app.parser import client as parser_client
+
+    if settings.parser_mode == "inline":
+        return HealthCheckRead(
+            key="parser_service", status="critical" if settings.is_production else "ok", params={"state": "inline", "landlock": "false", "seccomp": "false"},
+        )
+    started = time.monotonic()
+    reply = parser_client.call("ping", b"\x00")
+    latency_ms = round((time.monotonic() - started) * 1000)
+    landlock, seccomp = bool(reply.result["landlock"]), bool(reply.result["seccomp"])
+    return HealthCheckRead(
+        key="parser_service",
+        status="ok" if landlock and seccomp else "warning",
+        params={
+            "state": "sandboxed" if landlock and seccomp else "degraded", "landlock": str(landlock).lower(),
+            "seccomp": str(seccomp).lower(), "latencyMs": latency_ms,
+        },
     )
 
 
@@ -827,6 +939,40 @@ def _check_deploy_maintenance(db: Session, now: datetime) -> HealthCheckRead:
     age = now - started
     status: HealthStatus = "critical" if age > DEPLOY_MAINTENANCE_CRITICAL_AGE else ("warning" if age > DEPLOY_MAINTENANCE_WARNING_AGE else "ok")
     return HealthCheckRead(key="deploy_maintenance", status=status, params={"state": "active", "minutes": max(0, round(age.total_seconds() / 60))})
+
+
+# Ein Speicher-Kill bleibt so lange sichtbar (und der Alarm offen), danach gilt er als behoben.
+CONTAINER_OOM_WINDOW = timedelta(hours=24)
+OOM_EVENT_REASON = "oom_killed"
+# Kernel hat einen Prozess im Container beendet (cgroup-Zähler), der Container selbst lief weiter.
+OOM_PROCESS_EVENT_REASON = "oom_process_killed"
+OOM_COUNTS_REDIS_KEY = "hocx:system_monitor:oom_kill_counts"
+
+
+def _check_container_oom(db: Session, now: datetime) -> HealthCheckRead:
+    """Container, die in den letzten 24 h wegen Speichermangel beendet und von Docker neu gestartet
+    wurden. `State.OOMKilled` allein zeigt das nur, solange der Container tot ist; die
+    Restart-Policy macht daraus in Sekunden einen scheinbar gesunden Container (Prod 2.12.:
+    Abstürze im Limit von backend und db blieben unsichtbar). detect_container_restarts hält den
+    Befund deshalb als Ereignis fest, diese Prüfung wertet es aus."""
+    cgroup = "ok" if cgroup_oom.available() else "unavailable"
+    rows = db.execute(
+        select(SystemHealthEvent.subject, SystemHealthEvent.created_at)
+        .where(
+            SystemHealthEvent.kind == "container_restart",
+            SystemHealthEvent.reason.in_((OOM_EVENT_REASON, OOM_PROCESS_EVENT_REASON)),
+            SystemHealthEvent.created_at >= now - CONTAINER_OOM_WINDOW,
+        )
+        .order_by(SystemHealthEvent.created_at.desc())
+    ).all()
+    if not rows:
+        return HealthCheckRead(key="container_oom", status="ok", params={"count": 0, "services": "", "lastAt": "", "cgroup": cgroup})
+    services = sorted({subject.removeprefix("container:") for subject, _ in rows})
+    return HealthCheckRead(
+        key="container_oom",
+        status="critical",
+        params={"count": len(rows), "services": ", ".join(services), "lastAt": _iso(rows[0][1]) or "", "cgroup": cgroup},
+    )
 
 
 def _check_admin_passkeys(db: Session) -> HealthCheckRead:
@@ -1375,7 +1521,11 @@ def collect_checks(db: Session, now: datetime) -> list[HealthCheckRead]:
     checks += _run_check("password_leak", _check_password_leak, failure_status="unknown", db=db)
     checks += _run_check("geoip", _check_geoip, failure_status="unknown", db=db)
     checks += _run_check("rls_unscoped", lambda: _check_rls_unscoped(db), failure_status="unknown", db=db)
+    checks += _run_check("session_binding", lambda: _check_session_binding(db), failure_status="unknown", db=db)
+    checks += _run_check("log_chain", lambda: _check_log_chain(db, now), failure_status="unknown", db=db)
     checks += _run_check("parser_network", lambda: _check_parser_network(db), failure_status="unknown", db=db)
+    # Nicht erreichbar ist ein Ausfall (kritisch, ntfy), kein Bug - nicht ins Fehlerprotokoll
+    checks += _run_check("parser_service", _check_parser_service, db=db, report_errors=False)
     checks += _run_check("traefik_files", _check_traefik_files, failure_status="unknown", db=db)
     checks += _run_check("traefik_routing", _check_traefik_routing, failure_status="unknown", db=db)
     checks += _run_check("photo_queue", lambda: _check_photo_queue(db, now), failure_status="unknown", db=db)
@@ -1394,6 +1544,7 @@ def collect_checks(db: Session, now: datetime) -> list[HealthCheckRead]:
     checks += _run_check("local_s3", lambda: _cached_slow_check("local_s3", lambda: _check_local_s3(db)), failure_status="unknown", db=db)
     checks += _run_check("backup", lambda: _check_backup(db, now), failure_status="unknown", db=db)
     checks += _run_check("email", lambda: _check_email(db), failure_status="unknown", db=db)
+    checks += _run_check("container_oom", lambda: _check_container_oom(db, now), failure_status="unknown", db=db)
     checks += _run_check("alert_channel", lambda: _check_alert_channel(db, now), failure_status="unknown", db=db)
     checks += _run_check("domain_certs", lambda: _check_domain_certs(db, now), failure_status="unknown", db=db)
     return checks
@@ -1450,14 +1601,54 @@ def detect_container_restarts(db: Session, previous: SystemHealthSnapshot | None
         old = before.get(container.service)
         if old is None or old.container_id != container.container_id or old.started_at == container.started_at or container.started_at is None:
             continue
+        # Speichermangel als Ursache: Docker meldet es am gestoppten Container (OOMKilled), den wir
+        # je nach Takt vor dem Neustart sehen oder - bei gehaltenem Flag - danach noch.
+        oom = container.oom_killed or old.oom_killed
+        message = f"{container.name} läuft seit {container.started_at.astimezone(_TZ):%d.%m.%Y %H:%M:%S} wieder (Neustarts insgesamt: {container.restart_count})."
         db.add(
             SystemHealthEvent(
                 kind="container_restart",
                 subject=f"container:{container.service}",
-                reason="restarted",
-                severity="warning",
-                title=f"Container {container.service} wurde neu gestartet",
-                message=f"{container.name} läuft seit {container.started_at.astimezone(_TZ):%d.%m.%Y %H:%M:%S} wieder (Neustarts insgesamt: {container.restart_count}).",
+                reason=OOM_EVENT_REASON if oom else "restarted",
+                severity="critical" if oom else "warning",
+                title=f"Container {container.service} wurde wegen Speichermangel beendet und neu gestartet" if oom else f"Container {container.service} wurde neu gestartet",
+                message=message,
+            )
+        )
+    db.commit()
+
+
+def detect_oom_kills(db: Session, current: SystemHealthSnapshot) -> None:
+    """Steigt der cgroup-Zähler ``oom_kill`` eines Containers gegenüber dem letzten Lauf, hat der
+    Kernel dort einen Prozess wegen Speichermangel beendet - auch wenn der Container weiterlief.
+    Der erste Lauf (und jeder neue Container) merkt sich nur den Startwert. Ohne cgroup-Mount
+    bzw. mit cgroup v1 passiert nichts (siehe app/core/cgroup_oom.py)."""
+    if not cgroup_oom.available():
+        return
+    counts = {
+        container.container_id: count
+        for container in current.containers
+        if (count := cgroup_oom.oom_kill_count(container.container_id)) is not None
+    }
+    client = get_redis_sync()
+    raw = client.get(OOM_COUNTS_REDIS_KEY)
+    client.set(OOM_COUNTS_REDIS_KEY, json.dumps(counts))
+    if raw is None:
+        return
+    previous = json.loads(raw)
+    for container in current.containers:
+        before, now_count = previous.get(container.container_id), counts.get(container.container_id)
+        if before is None or now_count is None or now_count <= before:
+            continue
+        kills = now_count - before
+        db.add(
+            SystemHealthEvent(
+                kind="container_restart",
+                subject=f"container:{container.service}",
+                reason=OOM_PROCESS_EVENT_REASON,
+                severity="critical",
+                title=f"Im Container {container.service} wurde ein Prozess wegen Speichermangel beendet",
+                message=f"{container.name}: der Kernel hat {kills} Prozess(e) im Speicher-Limit beendet (Zähler oom_kill: {now_count}). Der Container lief weiter.",
             )
         )
     db.commit()
@@ -1468,6 +1659,11 @@ def run_collection(db: Session) -> SystemHealthSnapshot:
     snapshot = collect_snapshot(db)
     try:
         detect_container_restarts(db, previous, snapshot)
+    except Exception as exc:
+        db.rollback()
+        record_system_error(db, exc=exc)
+    try:
+        detect_oom_kills(db, snapshot)
     except Exception as exc:
         db.rollback()
         record_system_error(db, exc=exc)

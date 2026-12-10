@@ -64,6 +64,22 @@ Welche Vorlage vorgewählt ist, entscheidet hocX in dieser Reihenfolge:
 Siehst du ein Datenfeld nicht (z. B. Finanzen), fehlt dir das Recht dazu. Der Export bricht dann
 mit einem Hinweis ab, statt still Daten wegzulassen.
 
+### Alles oder nichts {#alles-oder-nichts}
+
+Ein Dokument (PDF, Einladung, Statistik, Listen, Kassenbuch, CSV/Excel, Kalender, Text) erstellt nur,
+wer **alle** Datenrechte hat, die sein Inhalt braucht. Fehlt eines, entsteht keine eingeschränkte
+Fassung, sondern eine Meldung, die das fehlende Recht und den betroffenen Baustein nennt, etwa «Für
+dieses PDF fehlt dir: Kassenbuch ansehen (Bussen)». Die Vorschau im Export-Dialog zeigt dasselbe
+vorab. Pendenzen ohne Protokoll zählen dabei zum Datenrecht «Alle Pendenzen sehen»; wer es nicht hat,
+bekommt im Export-Dialog einen Hinweis. Je Protokollstand gibt es genau ein PDF für alle Leser.
+
+PDFs, die vor 1.14 als eingeschränkte oder persönliche Fassung erstellt wurden, liefert hocX nicht
+mehr aus; «PDF öffnen» erstellt bei Bedarf das vollständige PDF. Einträge im Dokumentenregister
+bleiben prüfbar.
+
+**Entwürfe.** Das PDF eines offenen Protokolls erstellen nur Personen mit Bearbeitungsrecht. Es trägt
+den Aufdruck «Entwurf». Dasselbe gilt für «PDF herunterladen» in der Vorschau des Studios.
+
 ## Vorlagen {#vorlagen}
 
 Unter **Dokumente → Vorlagen** stehen alle Vorlagen, gruppiert nach Dokumenttyp (Protokoll,
@@ -214,11 +230,40 @@ Mit **Änderungen am Profil** legst du fest, ob eine veröffentlichte Vorlage sp
 Corporate Design übernimmt («Mitgehen») oder den Stand beim Veröffentlichen behält («Beim
 Veröffentlichen festhalten»).
 
+### Arbeitsfläche, Menü und Veröffentlichen {#arbeitsflaeche}
+
+- **Leisten.** Links stehen senkrechte Reiter *Elemente*, *Struktur*, *Daten* und *Eigene*. Die
+  Struktur zeigt die Anzahl und eine Legende (bedingt, wiederholt, ausgeblendet, Hinweis, gesperrt)
+  und lässt sich mit den Pfeiltasten durchgehen. Die linke und die rechte Leiste klappst du einzeln auf
+  eine Symbolschiene ein; sind beide eingeklappt, entsteht **Fokus** (Standard auf Laptops bis 1300
+  Pixel Breite). Der Zustand gilt für alle Vorlagen und folgt dir auf jedes Gerät. Die App-Navigation
+  ist im Studio immer eine Symbolschiene.
+- **Werkzeugleiste.** Brotkrumen «Bibliothek › Name», Status, Ansicht Gestalten/Geteilt/Vorschau,
+  Rückgängig/Wiederholen, Schalter für die Leisten, Menü ⋯, Speichern und Veröffentlichen.
+  Seitenformat und Ausrichtung stehen unter «Dokument › Seite», der Zoom (mit «An Breite anpassen»)
+  in der Leiste unten. Die rechte Leiste zeigt «Dokument» bzw. das gewählte Element.
+- **Menü ⋯.** Moduswechsel Einfach/Erweitert, Revisionen, «Standardvorlagen und Zuweisungen», Bilder und
+  Schriften, Als Vorlage duplizieren, Tastenkürzel (?), Hilfe und Entwurf verwerfen.
+- **Veröffentlichen.** Der Dialog zeigt die Wirkung (Standardvorlage, Protokollvorlagen), die Zahl der
+  Änderungen gegenüber der veröffentlichten Fassung und ein Feld für eine Notiz, die in den Revisionen
+  erscheint. Bei Fehlern erscheint «Veröffentlichen blockiert» mit den Fehlern und «Zeigen»; Hinweise
+  blockieren nicht. Ein Fehlerzähler steht in der Werkzeugleiste.
+- **PDF-Vorschau.** Sie trennt Fehler und Hinweise und bietet «PDF herunterladen»: mit Beispieldaten
+  frei, mit echten Daten nur mit Export-Recht, immer mit Aufdruck «Entwurf», ohne Eintrag im Register.
+- **Revisionen.** Zwei Revisionen markieren und vergleichen; der Vergleich zeigt Alt- und Neuwerte
+  («Breite 32mm → 44mm») und beim Verschieben den neuen Platz.
+- **Datenfelder.** Im Text öffnet **{** eine Suche über die Datenfelder (↑↓ wählen, Enter einfügen, Esc
+  schliessen). Die Datenliste nennt den Feldtyp und Rechtehinweise.
+- **Komponenten.** Eigene Komponenten zeigen, in wie vielen Vorlagen sie stecken (Entwürfe mitgezählt),
+  auch vor dem Ändern.
+
 ### Speichern und Tastatur
 
 Der Designer speichert automatisch kurz nach jeder Änderung. Arbeiten zwei Personen gleichzeitig
 an derselben Vorlage, erscheint ein Hinweis: **Neuen Stand laden** übernimmt die Änderungen der
-anderen Person, **Meinen Stand speichern** überschreibt sie.
+anderen Person, **Meinen Stand speichern** überschreibt sie. Der Dialog nennt Person und Zeit der anderen
+Änderung («Anna Meier, vor 3 Minuten»; den Namen sehen nur Personen derselben Organisation mit
+Studio-Zugriff), die Werkzeugleiste zeigt «Konflikt · nicht gespeichert».
 
 | Taste | Wirkung |
 |---|---|
@@ -299,3 +344,18 @@ Export-Dialog pro Dokument änderbar). Datumsangaben erscheinen immer als `TT.MM
   das Corporate Design fest (Abschnitt «Echtheitsprüfung»).
 - Der **Export-Verlauf** zeigt jedes erzeugte PDF mit Vorlage, Dokument-ID und Prüfsumme der
   Gestaltung.
+
+## Häufige Fragen {#faq}
+
+**Warum bekomme ich eine Meldung statt eines PDFs?**
+Dir fehlt ein Datenrecht, das der Inhalt braucht – die Meldung nennt es. Siehe
+[Alles oder nichts](#alles-oder-nichts).
+
+**Warum steht «Entwurf» auf dem PDF?**
+Das Protokoll ist noch offen, oder es ist eine Vorschau aus dem Studio.
+
+**Warum lässt sich nicht veröffentlichen?**
+Mit Fehlern blockiert «Veröffentlichen blockiert»; «Zeigen» springt zum betroffenen Element.
+
+**Warum fehlt mir ein Datenfeld?**
+Die Datenliste nennt Rechtehinweise, etwa «Nur mit Zugriff auf Finanzen gefüllt».

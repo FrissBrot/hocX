@@ -62,7 +62,7 @@ export default async function WebsiteChangesPage() {
               <h2 id={`${id}-title`} className="ws-h3">
                 {localized(release.title, locale)}
               </h2>
-              <ul className="ws-release-items">
+              <ul className="ws-release-items prose">
                 {release.items.map((item, index) => (
                   <li key={index}>
                     <strong>{localized(item.title, locale)}</strong>

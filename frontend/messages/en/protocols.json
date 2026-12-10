@@ -5,6 +5,7 @@
   "allLabel": "All",
   "alreadyPresentGroup": "Already present",
   "amountLabel": "Amount",
+  "amountInvalid": "Invalid amount: greater than 0, at most 2 decimal places.",
   "attendance": {
     "absent": "Unexcused",
     "excused": "Excused",
@@ -425,7 +426,8 @@
     "title": "Historical view — {name} {year}",
     "unlockEdit": "Unlock editing",
     "helpTopic": "Historical view",
-    "help": "Minutes of past cycles show the state of lists and financial data frozen at that time, not the current data. “Unlock editing” allows corrections to the historical state; every change is logged."
+    "help": "Minutes of past cycles show the state of lists and financial data frozen at that time, not the current data. “Unlock editing” allows corrections to the historical state; every change is logged.",
+    "editReasonHelp": "Required. Applies to all changes in this view and is logged with your name."
   },
   "joinsLabel": "Entries",
   "leavesLabel": "Exits",
@@ -778,5 +780,7 @@
   "financeHiddenNoPermission": "Account data is only visible with the “View cash book” permission.",
   "finesHiddenNoPermission": "Fines are only visible with the “Personal data of everyone” permission.",
   "listHiddenNoPermission": "There is no recorded state of this list yet. The current list is only visible with the “Edit meetings” permission.",
-  "linkedListEntryHiddenNoPermission": "List entry only visible with the “Edit meetings” permission"
+  "linkedListEntryHiddenNoPermission": "List entry only visible with the “Edit meetings” permission",
+  "fineRefundedLater": "Refunded later",
+  "todoPredecessorHidden": "Not all open tasks from the previous minutes were carried over."
 }

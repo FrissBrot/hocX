@@ -37,9 +37,10 @@ def _assigned_to_participant(participant_id):
 
 
 def protocol_scope_clause(protocol_scope):
-    """Pendenzen aus Protokollen nur, wenn das Protokoll lesbar ist (AccessService.protocol_read_scope;
-    1.12.2, Entscheid B-5): ohne «Entwürfe ansehen» erst nach dem Abschluss - auch eigene.
-    Pendenzen ohne Protokoll (kein Block) bleiben sichtbar. ``None`` = keine Einschränkung."""
+    """Nur für Listen, die ausschliesslich Pendenzen AUS Protokollen liefern (list_pending_for_protocol):
+    das Protokoll muss lesbar sein (AccessService.protocol_read_scope; 1.12.2, Entscheid B-5).
+    Pendenzen ohne Protokoll lässt diese Bedingung durch - für gemischte Listen immer
+    ``TodoReadScope.clause()`` (app/services/todo_visibility.py) verwenden. ``None`` = keine Einschränkung."""
     if protocol_scope is None:
         return true()
     return or_(ProtocolTodo.protocol_element_block_id.is_(None), protocol_scope.readable(Protocol.id))
@@ -78,11 +79,45 @@ class ProtocolTodoRepository:
             .correlate(ProtocolTodo)
             .scalar_subquery()
         )
+        # Sammelpendenz (0960): Zahlen der Kinder - bei der Eltern-Pendenz ihre eigenen Kinder, bei
+        # einem Kind die Geschwister samt sich selbst. Nur Zahlen, keine Namen (eine Person mit nur
+        # ihrem Kind sieht «3 von 8 erledigt»).
+        sibling = aliased(ProtocolTodo)
+        sibling_status = aliased(TodoStatus)
+        group_id = func.coalesce(ProtocolTodo.parent_id, ProtocolTodo.id)
+        collective_total = (
+            select(func.count(sibling.id))
+            .where(sibling.parent_id == group_id, sibling.pending_delete.is_(False))
+            .correlate(ProtocolTodo)
+            .scalar_subquery()
+        )
+        collective_done = (
+            select(func.count(sibling.id))
+            .join(sibling_status, sibling_status.id == sibling.todo_status_id)
+            .where(sibling.parent_id == group_id, sibling.pending_delete.is_(False), sibling_status.code == "done")
+            .correlate(ProtocolTodo)
+            .scalar_subquery()
+        )
+        # Namen der Personen einer Sammelpendenz - nur an der Eltern-Pendenz (die nur sieht, wer das
+        # Protokoll lesen darf, sie erstellt hat oder alle Pendenzen sieht); Exporte, Kalender und
+        # Anzeigen lesen sie wie bisher aus assigned_participant_name.
+        child = aliased(ProtocolTodo)
+        child_person = aliased(Participant)
+        collective_names = (
+            select(func.string_agg(child_person.display_name, aggregate_order_by(literal_column("', '"), child.id)))
+            .select_from(child)
+            .join(child_person, child_person.id == child.assigned_participant_id)
+            .where(child.parent_id == ProtocolTodo.id, child.pending_delete.is_(False), ProtocolTodo.completion_mode == "individual")
+            .correlate(ProtocolTodo)
+            .scalar_subquery()
+        )
         return (
             select(
                 ProtocolTodo,
                 TodoStatus.code.label("todo_status_code"),
-                func.coalesce(assignee_names, Participant.display_name).label("assigned_participant_name"),
+                func.coalesce(assignee_names, Participant.display_name, collective_names).label("assigned_participant_name"),
+                collective_total.label("collective_total"),
+                collective_done.label("collective_done"),
                 assignee_ids.label("assignee_ids"),
                 assignee_name_list.label("assignee_names"),
                 TaskPackage.public_id.label("task_package_public_id"),
@@ -130,18 +165,22 @@ class ProtocolTodoRepository:
             )
         ), due_event, next_event, last_event
 
-    def list_for_tenant(self, db: Session, tenant_id: int, skip: int = 0, limit: int = 100, *, protocol_scope=None):
+    def list_for_tenant(self, db: Session, tenant_id: int, skip: int = 0, limit: int = 100, *, todo_scope):
+        """Alle Pendenzen des Mandanten, die ``todo_scope`` sehen darf (AccessService.todo_read_scope,
+        app/services/todo_visibility.py - dieselbe Regel wie der Einzelabruf)."""
         query, *_ = self._base_todo_query()
         query = query.where(ProtocolTodo.tenant_id == tenant_id).where(
             ProtocolTodo.pending_delete.is_(False)
-        ).where(protocol_scope_clause(protocol_scope)).order_by(
+        ).where(todo_scope.clause()).order_by(
             ProtocolTodo.todo_status_id.asc(),
             Protocol.protocol_date.desc(),
             ProtocolTodo.sort_index.asc(),
         ).offset(skip).limit(limit)
         return db.execute(query).all()
 
-    def list_for_user(self, db: Session, tenant_id: int, user_id: int, skip: int = 0, limit: int = 100, *, protocol_scope=None):
+    def list_for_user(self, db: Session, tenant_id: int, user_id: int, skip: int = 0, limit: int = 100, *, todo_scope):
+        """Die ``user_id`` zugewiesenen Pendenzen («Meine Aufgaben»), zusätzlich gefiltert mit
+        ``todo_scope`` (z. B. Pendenzen aus Protokollen erst, wenn das Protokoll lesbar ist)."""
         # Inline subquery avoids a separate round-trip to find the linked participant
         linked_participant_subq = (
             select(Participant.id)
@@ -157,36 +196,7 @@ class ProtocolTodoRepository:
                 ProtocolTodo.assigned_user_id == user_id,
                 _assigned_to_participant(linked_participant_subq),
             )
-        ).where(protocol_scope_clause(protocol_scope)).order_by(
-            ProtocolTodo.todo_status_id.asc(),
-            Protocol.protocol_date.desc(),
-            ProtocolTodo.sort_index.asc(),
-        ).offset(skip).limit(limit)
-        return db.execute(query).all()
-
-    def list_for_protocols_or_assigned(
-        self, db: Session, tenant_id: int, protocol_ids: list[int], user_id: int, skip: int = 0, limit: int = 100, *, protocol_scope=None
-    ):
-        """Restricted-reader view: todos from protocols the user has access to, plus anything
-        directly assigned to them (covers standalone tenant todos with no protocol link)."""
-        linked_participant_subq = (
-            select(Participant.id)
-            .where(Participant.id == user_id, Participant.tenant_id == tenant_id)
-            .limit(1)
-            .scalar_subquery()
-        )
-        conditions = [
-            ProtocolTodo.assigned_user_id == user_id,
-            _assigned_to_participant(linked_participant_subq),
-        ]
-        if protocol_ids:
-            conditions.append(Protocol.id.in_(protocol_ids))
-        query, *_ = self._base_todo_query()
-        query = query.where(ProtocolTodo.tenant_id == tenant_id).where(
-            ProtocolTodo.pending_delete.is_(False)
-        ).where(
-            or_(*conditions)
-        ).where(protocol_scope_clause(protocol_scope)).order_by(
+        ).where(todo_scope.clause()).order_by(
             ProtocolTodo.todo_status_id.asc(),
             Protocol.protocol_date.desc(),
             ProtocolTodo.sort_index.asc(),
@@ -196,7 +206,9 @@ class ProtocolTodoRepository:
     def list_for_protocol_block(self, db: Session, protocol_element_block_id: int):
         query, *_ = self._base_todo_query()
         query = query.where(
-            ProtocolTodo.protocol_element_block_id == protocol_element_block_id
+            ProtocolTodo.protocol_element_block_id == protocol_element_block_id,
+            # Kinder einer Sammelpendenz sind keine eigenen Zeilen im Protokoll
+            ProtocolTodo.parent_id.is_(None),
         ).order_by(ProtocolTodo.sort_index.asc(), ProtocolTodo.id.asc())
         return db.execute(query).all()
 
@@ -210,6 +222,7 @@ class ProtocolTodoRepository:
                 Protocol.template_id == template_id,
                 ProtocolElement.section_name_snapshot == "Sitzungsnotizen",
                 ProtocolTodo.pending_delete.is_(False),
+                ProtocolTodo.parent_id.is_(None),
                 or_(
                     Protocol.protocol_date < protocol_date,
                     (Protocol.protocol_date == protocol_date) & (Protocol.id < protocol_id),
@@ -242,7 +255,9 @@ class ProtocolTodoRepository:
             )
         else:
             current = db.scalar(
-                select(func.max(ProtocolTodo.sort_index)).where(ProtocolTodo.protocol_element_block_id == protocol_element_block_id)
+                select(func.max(ProtocolTodo.sort_index)).where(
+                    ProtocolTodo.protocol_element_block_id == protocol_element_block_id, ProtocolTodo.parent_id.is_(None),
+                )
             )
         return 0 if current is None else int(current) + 1
 

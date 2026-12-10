@@ -178,6 +178,13 @@ Alle Sitzungen eines Kontos enden sofort, wenn
 
 Rechteänderungen (andere Rollen) wirken sofort, ohne neue Anmeldung.
 
+## Sitzung ans Gerät gebunden {#geraetebindung}
+
+In Browsern, die es unterstützen (Chrome und kompatible), bindet hocX die Sitzung nach der Anmeldung
+an einen Schlüssel, der das Gerät nicht verlässt. Das läuft von selbst im Hintergrund, du musst
+nichts tun. Die Funktion wird schrittweise eingeführt. Endet eine gebundene Sitzung, erklärt die
+Anmeldeseite kurz, warum. Andere Browser sind nicht betroffen.
+
 ## Angemeldete Geräte und Land {#geraete}
 
 Unter **Mein Profil** → **Sicherheit** → **Angemeldete Geräte** siehst du deine aktiven Sitzungen und

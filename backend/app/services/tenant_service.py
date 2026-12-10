@@ -4,15 +4,14 @@ import hashlib
 import secrets
 import uuid
 from datetime import datetime, timezone
-from io import BytesIO
 from pathlib import Path
 from uuid import uuid4
 
 from fastapi import HTTPException, Request, Response, UploadFile, status
-from PIL import Image
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.exc import StaleDataError
 
 from app.core.config import settings
 from app.core.storage import MAIN, InvalidObjectKey, get_object_store, object_response, validate_key
@@ -54,8 +53,7 @@ def build_tenant_profile_image_url(tenant_public_id: uuid.UUID, profile_image_pa
 
 TENANT_PROFILE_IMAGE_MAX_BYTES = 5 * 1024 * 1024
 _TENANT_PROFILE_IMAGE_MAX_PIXELS = 40_000_000
-_TENANT_PROFILE_IMAGE_MAX_DIMENSION = 1024
-_TENANT_PROFILE_IMAGE_FORMATS = {"JPEG", "PNG", "GIF", "WEBP"}
+# Formate und Kantenlänge prüft der Parser-Dienst (app/parser/ops/images.py, profile_image)
 
 # Auslieferung: Content-Type nur aus dieser Whitelist, alles andere als Download
 # (Altbestände/Importe können noch beliebige Endungen haben).
@@ -70,6 +68,17 @@ TENANT_PROFILE_IMAGE_SECURITY_HEADERS = {
     "X-Content-Type-Options": "nosniff",
     "Content-Security-Policy": "default-src 'none'; sandbox",
 }
+
+
+def tenant_card(db: Session, public_id):
+    """Schmale Karte einer beliebigen Organisation (ID, Name, Logo-Pfad, Freigabe der Identität) über
+    die DEFINER-Funktion hocx_tenant_card (Migration 0900). Für die Einladungs-Vorschau per ID und das
+    Logo ohne Anmeldung: die Mandantenzeile selbst ist per RLS nur für den eigenen Mandanten,
+    Systempfade und Organisationen mit Beziehung (Album-Freigabe, Vertrauen) lesbar - Vertrags-,
+    Abrechnungs- und Prüfnotizen fremder Organisationen bleiben unsichtbar."""
+    from sqlalchemy import text as _text
+
+    return db.execute(_text("SELECT * FROM public.hocx_tenant_card(:public_id)"), {"public_id": public_id}).first()
 
 
 def tenant_logo_is_public(db: Session, tenant: Tenant) -> bool:
@@ -133,7 +142,7 @@ def tenant_profile_image_response(request: Request | None, key: str, *, extra_he
 
 
 def _normalize_tenant_profile_image(content: bytes) -> bytes:
-    """Prüft das Bild per Pillow (nur JPEG/PNG/GIF/WebP) und kodiert es neu als PNG.
+    """Prüft das Bild (nur JPEG/PNG/GIF/WebP) und kodiert es neu als PNG - im Parser-Dienst.
 
     Das Neukodieren entfernt eingebettete Fremdinhalte (Polyglot-Dateien, Metadaten);
     die Dateiendung kommt damit nie mehr aus dem Client-Dateinamen (Audit MAIN-SEC-002).
@@ -152,23 +161,22 @@ def _normalize_tenant_profile_image(content: bytes) -> bytes:
             "params": {"max_megapixels": _TENANT_PROFILE_IMAGE_MAX_PIXELS // 1_000_000},
         },
     )
+    from app.parser import client as parser_client
+
+    # Prüfen und neu kodieren im Parser-Dienst (C-06): nur JPEG/PNG/GIF/WebP, höchstens 40 MP,
+    # höchstens 1024 px, PNG ohne Metadaten (app/parser/ops/images.py, profile_image).
     try:
-        with Image.open(BytesIO(content)) as image:
-            if image.format not in _TENANT_PROFILE_IMAGE_FORMATS:
-                raise invalid
-            if image.width * image.height > _TENANT_PROFILE_IMAGE_MAX_PIXELS:
-                raise too_many_pixels
-            image.seek(0)
-            image.load()
-            converted = image.convert("RGBA")
-    except HTTPException:
-        raise
-    except (OSError, ValueError, SyntaxError, Image.DecompressionBombError) as exc:
+        return parser_client.call("profile_image", content).blobs[0]
+    except parser_client.ParserRejected as exc:
+        raise (too_many_pixels if exc.code == "too_large" else invalid) from exc
+    except parser_client.ParserUnavailable as exc:
+        parser_client.report_unavailable(exc, tenant_id=None)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={"code": "profile_image_processing_unavailable", "message": "Bildverarbeitung vorübergehend nicht verfügbar - bitte später erneut versuchen"},
+        ) from exc
+    except parser_client.ParserFailed as exc:
         raise invalid from exc
-    converted.thumbnail((_TENANT_PROFILE_IMAGE_MAX_DIMENSION, _TENANT_PROFILE_IMAGE_MAX_DIMENSION))
-    output = BytesIO()
-    converted.save(output, format="PNG", optimize=True)
-    return output.getvalue()
 
 
 async def apply_tenant_profile_image(db: Session, tenant: Tenant, profile_image: UploadFile) -> None:  # loop-ok: nur im Worker-Thread (core/offload.run_coroutine_in_thread bzw. Galerie-Ingest)
@@ -564,6 +572,11 @@ class TenantService:
             # Gleichzeitige Verifizierung derselben Domain: der partielle Unique-Index entscheidet.
             db.rollback()
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=_domain_error("domain_taken", "Domain ist bereits vergeben")) from exc
+        except StaleDataError as exc:
+            # Die Domain wurde während der DNS-Prüfung entfernt oder durch eine gleichzeitig
+            # bestätigte ersetzt: wie unbekannt (404) statt 500 plus Fehlerprotokoll.
+            db.rollback()
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=_domain_error("not_found", "Domain nicht gefunden")) from exc
         db.refresh(row)
 
         traefik_config_service.regenerate(db)
@@ -581,7 +594,12 @@ class TenantService:
 
         session_register.revoke_for_host(db, tenant_id, row.domain, reason="domain_removed")
         db.delete(row)
-        db.commit()
+        try:
+            db.commit()
+        except StaleDataError as exc:
+            # Gleichzeitig entfernt oder durch eine neu bestätigte Domain ersetzt: wie unbekannt (404)
+            db.rollback()
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=_domain_error("not_found", "Domain nicht gefunden")) from exc
 
         if was_active:
             traefik_config_service.regenerate(db)

@@ -1,7 +1,7 @@
 // GENERATED FILE - do not edit by hand. Source of truth: permissions/catalog.json (repo root).
 // Regenerate with: python3 scripts/sync-permission-catalog.py
 
-export type PermissionKey = "meetings.read" | "meetings.read_drafts" | "meetings.edit" | "meetings.approve" | "todos.complete_own" | "templates.edit" | "templates.manage" | "participants.read" | "participants.contacts" | "participants.manage" | "participants.export" | "finances.read" | "finances.manage" | "fines.manage" | "reports.personal" | "files.read" | "files.manage" | "files.import" | "photos.read" | "photos.manage" | "time_markers.manage" | "sharing.public" | "submissions.read" | "submissions.review" | "submissions.manage" | "settings.manage" | "integrations.manage" | "activity.read" | "security.read" | "access.manage" | "data.export";
+export type PermissionKey = "meetings.read" | "meetings.read_drafts" | "meetings.edit" | "meetings.approve" | "todos.complete_own" | "todos.read_all" | "templates.edit" | "templates.manage" | "participants.read" | "participants.contacts" | "participants.manage" | "participants.export" | "finances.read" | "finances.manage" | "fines.manage" | "reports.personal" | "files.read" | "files.manage" | "files.import" | "photos.read" | "photos.manage" | "time_markers.manage" | "sharing.public" | "submissions.read" | "submissions.review" | "submissions.manage" | "settings.manage" | "integrations.manage" | "activity.read" | "security.read" | "access.manage" | "data.export" | "history.edit";
 export type PermissionArea = "meetings" | "templates" | "participants" | "finances" | "reports" | "files" | "submissions" | "administration";
 export type PermissionFeature = "finance" | "abgabebox" | "custom_domain" | "verify_domain" | "task_packages" | "custom_roles" | "photo_sharing" | "document_designer" | "todo_fines" | "claude_access";
 export type SystemRoleKey = "admin" | "writer" | "kassier" | "reader";
@@ -25,6 +25,7 @@ export const PERMISSIONS: readonly PermissionInfo[] = [
   { key: "meetings.edit", area: "meetings", feature: null, requiresMfa: false, implies: ["meetings.read_drafts"], scopes: [] },
   { key: "meetings.approve", area: "meetings", feature: null, requiresMfa: false, implies: ["meetings.read_drafts"], scopes: [] },
   { key: "todos.complete_own", area: "meetings", feature: null, requiresMfa: false, implies: [], scopes: [] },
+  { key: "todos.read_all", area: "meetings", feature: null, requiresMfa: false, implies: [], scopes: [] },
   { key: "templates.edit", area: "templates", feature: null, requiresMfa: false, implies: ["meetings.read"], scopes: [] },
   { key: "templates.manage", area: "templates", feature: null, requiresMfa: false, implies: ["templates.edit"], scopes: [] },
   { key: "participants.read", area: "participants", feature: null, requiresMfa: false, implies: [], scopes: [] },
@@ -51,6 +52,7 @@ export const PERMISSIONS: readonly PermissionInfo[] = [
   { key: "security.read", area: "administration", feature: null, requiresMfa: true, implies: [], scopes: [] },
   { key: "access.manage", area: "administration", feature: null, requiresMfa: true, implies: [], scopes: [] },
   { key: "data.export", area: "administration", feature: null, requiresMfa: true, implies: [], scopes: [] },
+  { key: "history.edit", area: "administration", feature: null, requiresMfa: true, implies: [], scopes: [] },
 ];
 
 export const PERMISSION_KEYS: readonly PermissionKey[] = PERMISSIONS.map((permission) => permission.key);

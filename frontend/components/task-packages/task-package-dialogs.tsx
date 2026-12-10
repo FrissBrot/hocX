@@ -1,7 +1,7 @@
 "use client";
 
 import { showsCycleChoice } from "@/lib/cycles/primary";
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
@@ -93,6 +93,7 @@ export function PackageDialog({
 }) {
   const t = useTranslations("taskPackages");
   const tCommon = useTranslations("common");
+  const nameErrorId = useId();
   return (
     <Modal open={open} title={editing ? t("editTitle") : t("createTitle")} onClose={onClose}>
       <ModalSaveForm className="grid" onSubmit={onSubmit}>
@@ -104,10 +105,11 @@ export function PackageDialog({
             onChange={(event) => onChange({ ...form, name: event.target.value })}
             placeholder={t("namePlaceholder")}
             aria-invalid={nameTaken || undefined}
+            aria-describedby={nameTaken ? nameErrorId : undefined}
             required
             autoFocus
           />
-          {nameTaken ? <span className="task-package-field-error">{t("nameTakenHelp")}</span> : null}
+          {nameTaken ? <span id={nameErrorId} className="field-error">{t("nameTakenHelp")}</span> : null}
         </label>
         <label className="field-stack">
           <span className="field-label">{t("descriptionLabel")}</span>
@@ -165,7 +167,7 @@ export function AssignCycleDialog({
     <Modal open={pkg !== null} title={t("assignTitle", { name: pkg?.name ?? "" })} onClose={onClose}>
       {available.length === 0 ? (
         <div className="grid">
-          <StatusBanner tone="neutral" message={t("noCycleConfigs")} />
+          <StatusBanner tone="warning" message={t("noCycleConfigs")} />
           <div className="modal-actions">
             <button type="button" className="button-ghost" onClick={onClose}>
               {tCommon("cancel")}
@@ -437,12 +439,12 @@ export function PreviewDialog({
           >
             {entries.map((entry) => (
               <tr key={`${entry.item_id}-${entry.occurrence_key}`}>
-                <td className="muted">{previewDate(entry.occurrence_date)}</td>
+                <td className="muted num">{previewDate(entry.occurrence_date)}</td>
                 <td>
                   <span className="task-package-cell-main">{entry.task}</span>
                   <span className="task-package-cell-sub">{entry.assignee_names.length ? entry.assignee_names.join(", ") : t("responsibleNone")}</span>
                 </td>
-                <td className={entry.due_date ? undefined : "muted"}>{previewDate(entry.due_date)}</td>
+                <td className={entry.due_date ? "num" : "num muted"}>{previewDate(entry.due_date)}</td>
                 <td>
                   {entry.exists ? (
                     <Badge variant="success">{t("statusExists")}</Badge>

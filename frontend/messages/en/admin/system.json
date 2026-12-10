@@ -1,0 +1,526 @@
+{
+  "system": {
+    "title": "System status",
+    "description": "State of all containers and of the services hocX depends on.",
+    "notificationsLink": "Notifications",
+    "staleSince": "The system status is out of date (last updated {time}). Monitoring in the backend is not running.",
+    "noData": "No data yet - monitoring collects on its next run.",
+    "since": "since {time}",
+    "checksTitle": "Services",
+    "containersTitle": "Containers",
+    "dockerNotConfigured": "The container overview is not set up (DOCKER_API_URL missing, see RUNBOOK).",
+    "dockerUnavailable": "Container status unavailable: {error}",
+    "containerColumns": {
+      "service": "Service",
+      "status": "Status",
+      "uptime": "Up for",
+      "cpu": "CPU",
+      "memory": "Memory",
+      "version": "Version"
+    },
+    "eventsTitle": "Events",
+    "eventsDescription": "The last 50 status changes - the same ones that are sent via ntfy.",
+    "noEvents": "No events yet.",
+    "eventKinds": {
+      "problem": "Problem",
+      "resolved": "Resolved",
+      "container_restart": "Restart"
+    },
+    "severity": {
+      "warning": "Warning",
+      "critical": "Critical"
+    },
+    "status": {
+      "ok": "OK",
+      "warning": "Warning",
+      "critical": "Critical",
+      "unknown": "Unknown"
+    },
+    "checkError": "Unreachable: {error}",
+    "noDetails": "No details.",
+    "memoryOfLimit": "{used} of {limit}",
+    "memoryCache": "of which cache {cache}",
+    "uptime": {
+      "minutes": "{count, plural, one {# minute} other {# minutes}}",
+      "hours": "{count, plural, one {# hour} other {# hours}}",
+      "days": "{count, plural, one {# day} other {# days}}"
+    },
+    "containerReasons": {
+      "not_running": "Not running",
+      "unhealthy": "Health check failing",
+      "oom_killed": "Killed (out of memory)",
+      "starting": "Still starting",
+      "memory_high": "Memory almost full",
+      "memory_critical": "Memory at limit",
+      "not_needed": "Stopped, not needed (files are stored with another provider)"
+    },
+    "checks": {
+      "postgres": {
+        "title": "Database",
+        "detail": "{latencyMs, number} ms · {connections, number}/{maxConnections, number} connections · {sizeMb, number} MB",
+        "problem": "Database slow or overloaded"
+      },
+      "redis": {
+        "title": "Redis",
+        "detail": "{latencyMs, number} ms · {usedMb, number} MB used",
+        "problem": "Redis memory almost full"
+      },
+      "clamav": {
+        "title": "Virus scanner",
+        "detail": "{version} · {latencyMs, number} ms",
+        "problem": "Virus scanner impaired"
+      },
+      "clamav_signatures": {
+        "title": "Virus signatures",
+        "detail": "Version {signatureVersion} · {ageHours, number} h old",
+        "problem": "Virus signatures out of date"
+      },
+      "storage": {
+        "title": "Disk space",
+        "detail": "{freePercent, number} % free · {freeGb, number} of {totalGb, number} GB",
+        "problem": "Disk space running low"
+      },
+      "error_rate": {
+        "title": "Error log",
+        "detail": "{lastHour, number} in the last hour · {lastDay, number} in 24 h",
+        "problem": "Many entries in the error log"
+      },
+      "scan_backlog": {
+        "title": "Virus scanning",
+        "detail": "{count, number} files waiting longer than 1 h",
+        "problem": "Virus scanning backlog"
+      },
+      "photo_queue": {
+        "title": "Image analysis",
+        "detail": "{queued, number} queued · oldest {oldestMinutes, number} min",
+        "problem": "Image analysis queue is backing up"
+      },
+      "document_queue": {
+        "title": "Document processing",
+        "detail": "{queued, number} due in the queue · oldest {oldestMinutes, number} min · {failed, number} failed (24 h)",
+        "problem": "Document processing is backed up or failing"
+      },
+      "render_queue": {
+        "title": "PDF jobs",
+        "detail": "{queued, number} waiting · oldest {oldestMinutes, number} min · {failed, number} failed (24 h)",
+        "problem": "PDF jobs are piling up or failing"
+      },
+      "runtime": {
+        "title": "Service process load",
+        "detail": "{instances, plural, =0 {No process has reported metrics in the last minute.} other {{instances, number} processes · event loop max {maxLagMs, number} ms · DB pool {poolPeakPercent, number} % · thread pool {threadPeakPercent, number} % · {poolTimeouts, number} pool timeouts}}",
+        "problem": "Service processes blocked or saturated"
+      },
+      "collaboration": {
+        "title": "Live collaboration",
+        "detail": "{instances, plural, =0 {No backend process has reported metrics in the last minute.} other {{open, number} open editors · {connects, number} connections · {publishFailed, number} events not sent · {reconnects, number} pub/sub reconnects · {rateLimited, number} throttled (last minute)}}",
+        "problem": "Live events are being lost"
+      },
+      "document_verification": {
+        "title": "Public verification page",
+        "detail": "Response in {latencyMs, number} ms",
+        "problem": "Public verification page slow"
+      },
+      "object_storage": {
+        "title": "File storage",
+        "detail": "Generation {generation, number} · response time {latencyMs, number} ms",
+        "problem": "File storage unreachable"
+      },
+      "storage_migration": {
+        "title": "Storage migration",
+        "detail": "{verified, number} of {total, number} objects verified · {dead, number} permanently failed",
+        "problem": "Storage migration needs attention"
+      },
+      "container_oom": {
+        "title": "Container killed (out of memory)",
+        "detail": "{count, plural, =0 {No container was killed for lack of memory in the last 24 hours} one {# restart after running out of memory in 24 hours: {services}} other {# restarts after running out of memory in 24 hours: {services}}} {cgroup, select, unavailable { Per-process monitoring unavailable (no cgroup v2 mount).} other {}}",
+        "problem": "Container was killed because it ran out of memory (OOM)"
+      },
+      "deploy_maintenance": {
+        "title": "Update maintenance mode",
+        "detail": "{state, select, active {Active for {minutes, number} minutes} other {No update running}}",
+        "problem": "Maintenance mode of an update is still active"
+      },
+      "backup": {
+        "title": "Backup",
+        "detail": "{state, select, disabled {Not set up} never {No successful backup yet} other {Last successful backup {hours, number} h ago}} · {points, number} restore points",
+        "problem": "Backup overdue or not set up"
+      },
+      "backup_repository": {
+        "title": "Backup repository",
+        "detail": "{reachable, select, yes {Storage Box reachable} other {Storage Box unreachable}} · {quota, select, yes {{usedPercent, number} % used} other {capacity unknown}}",
+        "problem": "Backup repository failing or full"
+      },
+      "backup_verification": {
+        "title": "Backup checks",
+        "detail": "{verified, select, yes {Verified {verifyDays, number} days ago} other {Never verified}} · {tested, select, yes {Restore test {testDays, number} days ago} other {No restore test yet}}",
+        "problem": "Backup check or restore test overdue"
+      },
+      "backup_targets": {
+        "title": "Additional backup targets",
+        "detail": "{count, plural, =0 {No additional targets} one {# additional target} other {# additional targets}} · {failing, plural, =0 {all OK} one {# failing or overdue} other {# failing or overdue}}",
+        "problem": "An additional backup target is failing or overdue"
+      },
+      "local_s3": {
+        "title": "Local S3 (Garage)",
+        "detail": "{reason, select, initial_target {Target of the initial migration} active {Active storage} migration {Part of a running migration} fallback_period {Fallback period after a migration} pending_operation {Cleanup pending} requested {Requested manually} unverified_objects {Objects not yet verified} not_needed {Not needed, stopped} other {Status unknown}} · {objects, number} objects · {gb, number} GB",
+        "problem": "Local S3 (Garage) cannot be evaluated"
+      },
+      "orphaned_files": {
+        "title": "Orphaned files",
+        "detail": "{count, number} files without a reference",
+        "problem": "Orphaned files in storage"
+      },
+      "security": {
+        "title": "Security events",
+        "detail": "{failedLogins, number} failed sign-ins (15 min) · {exports, number} exports (1 h) · {restores, number} restores (24 h)",
+        "problem": "Unusual security events"
+      },
+      "tenant_offboarding": {
+        "title": "Offboarding",
+        "detail": "{count, number} tenants past contract end (+{days, number} days)",
+        "problem": "Tenants past contract end not yet deleted"
+      },
+      "captcha_endpoint": {
+        "title": "Captcha endpoint",
+        "detail": "{region, select, eu {EU endpoint (processing in the EU)} other {Global endpoint – for processing in the EU set FRIENDLY_CAPTCHA_PUZZLE_URL and _VERIFY_URL to the EU endpoint}}",
+        "problem": "Captcha endpoint unreachable"
+      },
+      "overload": {
+        "title": "Overload protection",
+        "detail": "{rejected, number} rejections · {users, number} new users · {tenants, number} organizations · load up to {pressurePercent, number} % (last {minutes, number} min)",
+        "problem": "Overload: new users are being turned away"
+      },
+      "admin_passkeys": {
+        "title": "Admin passkeys",
+        "detail": "{count, number} locked admin passkeys",
+        "problem": "Admin passkey locked (counter went backwards, possible clone)"
+      },
+      "admin_without_passkey": {
+        "title": "Admin accounts without passkey",
+        "detail": "{count, number} active admin accounts without a passkey for more than {hours, number} hours · setup deadline expired for {expired, number}",
+        "problem": "Active admin account without passkey"
+      },
+      "auth_protection": {
+        "title": "Sign-in protection",
+        "detail": "{limiterErrors, number} limiter failures (5 min) · Redis {redisMemoryPercent, number} % · {activeBlocks, number} blocks · {privateSourcePercent, number} % private sources",
+        "problem": "Sign-in protection impaired or Redis almost full"
+      },
+      "email": {
+        "title": "Email delivery",
+        "detail": "{state, select, disabled {Not configured – hocX sends no email} never {Configured, no email sent yet} ok {{lastSuccessAt, select, none {No email sent successfully yet} other {Last sent {lastSuccessAt}}}} other {Failing since {failingSince}: {failures, number} errors in a row ({reason, select, connection {SMTP server unreachable} timeout {SMTP server not responding} tls {TLS connection fails} auth {SMTP login rejected} sender_rejected {sender address rejected} recipient_rejected {recipient addresses rejected} message_rejected {messages rejected} rejected {SMTP server rejects mail} other {other error}}) · last error {lastFailureAt} · {lastSuccessAt, select, none {never successful} other {last success {lastSuccessAt}}}}}",
+        "problem": "Email delivery failing"
+      },
+      "password_leak": {
+        "title": "Leaked-password check",
+        "detail": "{state, select, hibp {HIBP range API (k-anonymity) active} fallback {HIBP recently unreachable – local list active} local {Local list only} missing {Neither HIBP nor local list available} off {Disabled} other {{unchecked, number} new passwords accepted unchecked in 24 h}}",
+        "problem": "New passwords accepted without leak check"
+      },
+      "geoip": {
+        "title": "Country geolocation",
+        "detail": "{state, select, ok {DB-IP “IP to Country Lite”, built {buildDate} ({ageDays, number} days)} other {Not set up – “new country” signal disabled}}",
+        "problem": "Country geolocation impaired"
+      },
+      "cloud_import": {
+        "title": "Cloud import",
+        "detail": "{active, number} active · {stalled, number} without progress · {needsReauth, number} waiting for sign-in{secretKnown, select, 1 { · client secret {secretDays, number} days left} other {}}",
+        "problem": "Cloud import: client secret expiring or imports stuck"
+      },
+      "subprocessors": {
+        "title": "Engaged service providers",
+        "detail": "{count, number} entries in the public list",
+        "problem": "List of engaged service providers is empty"
+      },
+      "subprocessor_notice": {
+        "title": "Engaged service providers: notice",
+        "detail": "Organisations informed about the current state of the list",
+        "problem": "List of engaged service providers changed, organisations not yet informed"
+      },
+      "video_queue": {
+        "title": "Video processing",
+        "detail": "{queued, number} videos waiting · oldest job {oldestMinutes, number} min · {failed, number} failed (24 h)",
+        "problem": "Video processing is piling up or failing"
+      },
+      "claude_connector": {
+        "title": "Claude connector",
+        "detail": "{configured, select, 0 {Not set up} other {Response in {latencyMs, number} ms · last hour: {denied, number} denials, {limited, number} limit hits, {errors, number} errors · {tokenReuse, number} token reuses (24 h) · {dailyLimit, number} connections at the daily limit today}}",
+        "problem": "Claude access: unusual requests"
+      },
+      "domain_certs": {
+        "title": "Certificates of custom domains",
+        "detail": "{expired, number} expired, {expiring, number} expire in less than {days, number} days",
+        "problem": "Certificate of a custom domain is expiring"
+      },
+      "parser_network": {
+        "title": "Parser worker network",
+        "detail": "PARSER_NETWORK_INTERNAL={internal} · {state, select, blocked {External S3 profile active, but the document, photo and video workers have no internet access – set PARSER_NETWORK_INTERNAL=false} open {Internet route open (external S3 profile)} open_unneeded {Internet route open although local S3 is active – remove PARSER_NETWORK_INTERNAL} other {No internet access (local S3)}}",
+        "problem": "Parser workers cannot reach the external S3"
+      },
+      "parser_service": {
+        "title": "Parser service (images and documents)",
+        "detail": "{state, select, inline {Inline mode: uploads are decoded inside the backend itself (test suites only)} degraded {Reachable, but without full sandbox (Landlock {landlock}, seccomp {seccomp})} other {Reachable, sandbox active (Landlock and seccomp), {latencyMs, number} ms}}",
+        "problem": "Parser service without full sandbox or in inline mode"
+      },
+      "traefik_files": {
+        "title": "Traefik configuration files",
+        "detail": "{state, select, unexpected {{unexpected, number} unknown files: {names}} not_configured {Not configured} other {Known files only}}",
+        "problem": "Unknown file in the Traefik file provider"
+      },
+      "traefik_routing": {
+        "title": "Routing file for tenant domains",
+        "detail": "{state, select, foreign_owner {Not owned by the backend (uid {owner}), changed {ageMinutes, number} minutes ago – Traefik uses an outdated version} write_failed {Could not be written – Traefik uses an outdated version} not_configured {Not set up} other {Up to date}}",
+        "problem": "Routing file outdated"
+      },
+      "alert_channel": {
+        "title": "Alert channel",
+        "detail": "{state, select, disabled {ntfy not configured – alerts only in system status} undelivered {{undelivered, number} messages undelivered for {oldestMinutes, number} minutes} failing {Last delivery to ntfy failed} other {ntfy delivers}} · {monitor, select, stale {Status endpoint not polled for {pollMinutes, number} minutes} ok {External monitoring active} other {No external monitoring}}",
+        "problem": "Alerts are not delivered"
+      },
+      "photo_display_cache": {
+        "title": "Photo view cache",
+        "detail": "{usedMb, number} of {maxMb, number} MB used · {files, number} files",
+        "problem": "Photo view cache above its limit"
+      },
+      "rls_unscoped": {
+        "title": "Queries without tenant context (measurement)",
+        "detail": "{mode, select, open {Fallback «open» active: without context everything is visible again (RUNBOOK 37).} other {Enforced: no context, no rows.}} {state, select, off {Measurement switched off} other {{hits, number} queries from {sources, number} sources in 24 hours without tenant or system context. {top}}}",
+        "problem": "Tenant separation: fallback «open» active or measurement failed"
+      },
+      "session_binding": {
+        "title": "Device-bound sessions (DBSC)",
+        "detail": "{mode, select, off {Switched off: sessions are not bound to devices.} enforce {Enforced: bound sessions are only valid with a valid device proof.} other {Measuring phase: bind and measure, nobody is signed out.}} {bound, number} active bound sessions (Chrome and compatible browsers). 7 days: {registered, number} bound, {refreshed, number} refreshed, {refreshFailed, number} refreshes failed, {wouldReject, number} would have been rejected, {rejected, number} rejected.",
+        "problem": "Session device binding switched off or measurement failed"
+      },
+      "log_chain": {
+        "title": "Hash chain of the security logs",
+        "detail": "{state, select, broken {Mismatch found: entries may have been changed or deleted directly in the database. Review the incident (RUNBOOK «Hash-Kette»).} behind {Unsealed entries for {unsealedMinutes, number} minutes – check job log_chain_seal.} other {Audit log, sign-in events and incident timelines are sealed ({seals, number} seals).}} {legacy, select, pending {Entries from before 1.14 are being sealed as legacy.} other {}}",
+        "problem": "Security logs: hash chain broken or sealing behind"
+      }
+    },
+    "problems": {
+      "monitor": {
+        "stale": "System monitoring is not delivering data",
+        "unavailable": "Container status unavailable"
+      },
+      "container": {
+        "not_running": "Container {subject} is not running",
+        "unhealthy": "Container {subject} is unhealthy",
+        "oom_killed": "Container {subject} was killed (out of memory)",
+        "starting": "Container {subject} is stuck starting",
+        "memory_high": "Container {subject} is almost out of memory",
+        "memory_critical": "Container {subject} is about to hit its memory limit",
+        "restart_loop": "Container {subject} keeps restarting"
+      },
+      "check": {
+        "unreachable": "{subject} unreachable",
+        "checkFailed": "Check «{subject}» keeps failing (see error log)"
+      },
+      "job": {
+        "failing": "Job {subject} failed",
+        "overdue": "Job {subject} is overdue",
+        "never_run": "Job {subject} has never run"
+      },
+      "auth": {
+        "stuffing": "Credential stuffing: many failures from many networks",
+        "spraying": "Password spraying from one network",
+        "account_attack": "Account under attack",
+        "admin_mfa": "Failed admin MFA",
+        "admin_new_device": "Platform sign-in from a new device",
+        "blocks": "Many IP blocks",
+        "network": "Many failures from one network",
+        "cross_tenant": "Attack pattern across several tenants",
+        "tenant": "Many accounts of one tenant with failures",
+        "limiter": "Sign-in protection (Redis) impaired",
+        "stepup_failures": "Repeated failed confirmation (step-up)",
+        "authz_probe": "Account probing foreign data or functions",
+        "rls_violation": "Database denies access (RLS/privileges)",
+        "privileged_new_country": "Admin account from new country on new device",
+        "session_location": "Session suddenly used from another country or network"
+      },
+      "email": {
+        "connection": "Email delivery failing: SMTP server unreachable",
+        "timeout": "Email delivery failing: SMTP server not responding",
+        "tls": "Email delivery failing: TLS connection fails",
+        "auth": "Email delivery failing: SMTP login rejected",
+        "sender_rejected": "Email delivery failing: sender address rejected",
+        "recipient_rejected": "Email delivery failing: recipient addresses rejected",
+        "message_rejected": "Email delivery: SMTP server rejects individual messages",
+        "rejected": "Email delivery failing: SMTP server rejects mail",
+        "other": "Email delivery failing"
+      }
+    },
+    "events": {
+      "containerRestart": "Container {subject} was restarted"
+    },
+    "hero": {
+      "label": "Overall status",
+      "stale": "Status outdated",
+      "critical": "{critical, plural, one {# critical problem} other {# critical problems}}{warnings, plural, =0 {} one {, # warning} other {, # warnings}}",
+      "warnings": "{count, plural, one {# warning} other {# warnings}}, nothing critical",
+      "allGood": "All good"
+    },
+    "liveBadge": "Live · as of {time}",
+    "staleBadge": "Outdated · as of {time}",
+    "tally": {
+      "critical": "critical",
+      "warning": "{count, plural, one {warning} other {warnings}}",
+      "ok": "OK",
+      "unknown": "unknown"
+    },
+    "noProblems": "No open problems.",
+    "filters": {
+      "all": "All",
+      "problems": "Issues only"
+    },
+    "noIssues": "No issues.",
+    "groups": {
+      "infrastructure": "Infrastructure",
+      "security": "Security",
+      "processing": "Processing",
+      "backup": "Backup",
+      "other": "Other"
+    },
+    "groupSummary": "{ok, number}/{total, number} OK",
+    "composeProjectRich": "Compose project <mono>{project}</mono>",
+    "containerSummary": "{count, plural, one {# container} other {# containers}} · {restarts, plural, one {# restart} other {# restarts}}",
+    "problemLinks": {
+      "jobs": "Jobs →",
+      "storage": "Storage →",
+      "backups": "Backups →",
+      "containers": "Containers →",
+      "notifications": "Notifications →"
+    },
+    "containerStates": {
+      "exitedOk": "exited (init)"
+    },
+    "restartCount": "{count, plural, one {# restart} other {# restarts}}",
+    "overload": {
+      "title": "Overload",
+      "description": "New users who saw the overload page because of heavy load, per organization (last 7 days). Set the priority per plan in the price catalog.",
+      "columns": {
+        "tenant": "Organization",
+        "plan": "Plan",
+        "rejected": "Rejections",
+        "users": "Users",
+        "last": "Last"
+      },
+      "empty": "Nobody was turned away because of overload in the last 7 days.",
+      "unknownTenant": "Unknown organization",
+      "noPlan": "No plan",
+      "priority": {
+        "0": "low",
+        "1": "normal",
+        "2": "high"
+      }
+    }
+  },
+  "metricHistory": {
+    "empty": "No values in this period yet.",
+    "summary": "As of {time}: {values}",
+    "showTable": "Data as table"
+  },
+  "systemHistory": {
+    "title": "Database and Redis history",
+    "description": "Samples about every 5 minutes, kept for 14 days (since {date}).",
+    "descriptionEmpty": "Samples about every 5 minutes, kept for 14 days. No values yet.",
+    "range": {
+      "24h": "24 hours",
+      "7d": "7 days",
+      "14d": "14 days"
+    },
+    "loadFailed": "History could not be loaded.",
+    "loading": "Loading …",
+    "postgresTitle": "Database: response time and connections",
+    "redisTitle": "Redis: response time",
+    "sizeTitle": "Database and Redis size",
+    "bucket": "Time",
+    "metrics": {
+      "postgresLatencyAvg": "Response time avg.",
+      "postgresLatencyMax": "Response time max.",
+      "postgresConnections": "Connections max.",
+      "postgresSize": "Database size",
+      "redisUsed": "Redis memory",
+      "redisLatencyAvg": "Response time avg.",
+      "redisLatencyMax": "Response time max."
+    }
+  },
+  "storageOccupancy": {
+    "title": "Usage",
+    "description": "Storage used by all tenants from the daily snapshot (since {date}), not a live sum.",
+    "descriptionEmpty": "Storage used by all tenants from the daily snapshot. No values yet.",
+    "loadFailed": "Usage could not be loaded.",
+    "total": "Total storage",
+    "day": "Day",
+    "topTitle": "Largest tenants (latest snapshot)",
+    "tenant": "Tenant",
+    "storage": "Storage",
+    "empty": "No values yet."
+  },
+  "storageUsage": {
+    "title": "Storage overview",
+    "description": "Used, available and sold to organisations. Last measurement: {date}.",
+    "descriptionNoSample": "Used, available and sold to organisations. The daily measurement has not run yet; history and runway will follow.",
+    "loadFailed": "The storage overview could not be loaded.",
+    "kpiLabel": "Storage figures",
+    "kpiUsed": "Used",
+    "kpiUsedHint": "Files of all organisations · database {size}",
+    "kpiCapacity": "Capacity",
+    "capacityUsageBased": "usage-based",
+    "capacityExternalHint": "External S3 storage is billed by usage.",
+    "capacityNotConfigured": "Not configured",
+    "kpiFree": "Free: {size}",
+    "kpiSold": "Sold",
+    "kpiOversell": "{ratio}× capacity",
+    "kpiSoldValue": "worth {amount} per month",
+    "kpiCost": "Cost per month",
+    "priceNotSet": "Price missing",
+    "kpiCostHint": "Usage × entered price",
+    "kpiRunway": "Runway",
+    "days": "{count, plural, one {# day} other {# days}}",
+    "runwayUnknown": "No forecast yet",
+    "kpiRate": "{sign, select, minus {−{size}} other {+{size}}} per month",
+    "historyTitle": "History · 12 months",
+    "month": "Month",
+    "seriesUsed": "Used",
+    "seriesSold": "Sold",
+    "seriesCapacity": "Capacity",
+    "partsTitle": "Object storage and database",
+    "partsDescription": "As of the last measurement, by area of the object storage.",
+    "partsColumnName": "Area",
+    "partsColumnSize": "Size",
+    "namespace": "Object storage “{name}”",
+    "database": "Database",
+    "tenantsTitle": "Organisations",
+    "filterAll": "All",
+    "filterOver80": "Over 80 %",
+    "tenantsLoadFailed": "The organisations could not be loaded.",
+    "columnTenant": "Organisation",
+    "columnQuota": "Quota",
+    "columnUsed": "Usage",
+    "columnShare": "Share",
+    "columnTrend": "Trend 30 days",
+    "empty": "No active organisations.",
+    "emptyOver80": "No organisation uses more than 80 % of its quota.",
+    "noQuota": "no quota",
+    "share": "{value} %",
+    "trend": "{sign, select, minus {−{size}} other {+{size}}}",
+    "settingsTitle": "Values for hints and costs",
+    "settingsDescription": "Deliberately not in the code. Apply to this overview immediately.",
+    "priceLabel": "Price in CHF per TB and month",
+    "priceHelpExternal": "Price of the S3 provider (e.g. Hetzner Object Storage). Empty = no cost display.",
+    "priceHelpLocal": "Only for external S3 storage. The local S3 is currently in use.",
+    "factorLabel": "Hint from sold × capacity",
+    "factorHelp": "Hint when more than capacity × factor has been sold to organisations (0.5 to 20).",
+    "runwayLabel": "Hint when runway is below (days)",
+    "runwayHelp": "7 to 730 days.",
+    "settingsSave": "Save",
+    "settingsSaved": "Values saved.",
+    "settingsFailed": "Values could not be saved.",
+    "settingsOwnerOnly": "Only an owner account can change these.",
+    "hints": {
+      "capacity_unknown": "Capacity not configured: Garage reports its disk size only internally. Enter the value as STORAGE_CAPACITY_BYTES to see runway and overselling.",
+      "runway_short": "At this rate storage will last about {days} more days (hint below {threshold} days). Plan an expansion.",
+      "oversold": "{ratio}× the capacity has been sold to organisations (hint from {factor}×). This only becomes a problem once organisations actually use their quota.",
+      "price_missing": "External S3 storage: enter the price per TB below to see the costs."
+    }
+  }
+}

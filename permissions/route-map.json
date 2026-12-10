@@ -1419,6 +1419,14 @@
       "handler": "auth.verify_email_challenge",
       "note": "Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung"
     },
+    "POST /api/auth/dbsc/refresh": {
+      "handler": "auth.dbsc_refresh",
+      "note": "Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung"
+    },
+    "POST /api/auth/dbsc/register": {
+      "handler": "auth.dbsc_register",
+      "note": "Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung"
+    },
     "POST /api/auth/email-change/veto": {
       "handler": "auth.email_change_veto",
       "note": "Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung"
@@ -2447,6 +2455,15 @@
         "templates.edit"
       ]
     },
+    "POST /api/documents/preview/pdf": {
+      "handler": "documents.preview_document_pdf",
+      "requires": [
+        "meetings.read",
+        "settings.manage",
+        "templates.edit"
+      ],
+      "serves_files": true
+    },
     "POST /api/documents/render": {
       "handler": "documents.render_document",
       "requires": [
@@ -3079,6 +3096,73 @@
         "finances.manage"
       ]
     },
+    "GET /api/finance/categories": {
+      "handler": "finance_ledger.list_categories",
+      "requires": [
+        "finances.read"
+      ],
+      "branches": [
+        "finances.manage"
+      ]
+    },
+    "POST /api/finance/categories": {
+      "handler": "finance_ledger.create_category",
+      "requires": [
+        "finances.manage"
+      ]
+    },
+    "POST /api/finance/categories/apply-template": {
+      "handler": "finance_ledger.apply_category_template",
+      "requires": [
+        "finances.manage"
+      ]
+    },
+    "DELETE /api/finance/categories/{category_id}": {
+      "handler": "finance_ledger.delete_category",
+      "requires": [
+        "finances.manage"
+      ]
+    },
+    "PATCH /api/finance/categories/{category_id}": {
+      "handler": "finance_ledger.update_category",
+      "requires": [
+        "finances.manage"
+      ]
+    },
+    "GET /api/finance/fiscal-years": {
+      "handler": "finance_ledger.list_fiscal_years",
+      "requires": [
+        "finances.read"
+      ],
+      "branches": [
+        "finances.manage"
+      ]
+    },
+    "PATCH /api/finance/fiscal-years/{fiscal_year_id}": {
+      "handler": "finance_ledger.update_fiscal_year_range",
+      "requires": [
+        "finances.manage"
+      ]
+    },
+    "POST /api/finance/fiscal-years/{fiscal_year_id}/close": {
+      "handler": "finance_ledger.close_fiscal_year",
+      "requires": [
+        "finances.manage"
+      ]
+    },
+    "POST /api/finance/fiscal-years/{fiscal_year_id}/reopen": {
+      "handler": "finance_ledger.reopen_fiscal_year",
+      "requires": [
+        "finances.manage",
+        "history.edit"
+      ]
+    },
+    "GET /api/finance/ledger/balances": {
+      "handler": "finance_ledger.ledger_balances",
+      "requires": [
+        "finances.read"
+      ]
+    },
     "DELETE /api/finance/transactions/{tx_id}": {
       "handler": "finance.delete_transaction",
       "requires": [
@@ -3087,6 +3171,12 @@
     },
     "PATCH /api/finance/transactions/{tx_id}": {
       "handler": "finance.update_transaction",
+      "requires": [
+        "finances.manage"
+      ]
+    },
+    "POST /api/finance/transactions/{tx_id}/reverse": {
+      "handler": "finance.reverse_transaction",
       "requires": [
         "finances.manage"
       ]
@@ -3145,6 +3235,16 @@
       "handler": "fines.collect_fine",
       "requires": [
         "fines.manage"
+      ]
+    },
+    "POST /api/fines/{fine_id}/refund": {
+      "handler": "fines.refund_fine",
+      "requires": [
+        "finances.manage",
+        "fines.manage"
+      ],
+      "features": [
+        "finance"
       ]
     },
     "POST /api/fines/{fine_id}/reopen": {
@@ -3604,6 +3704,18 @@
         "settings.manage"
       ]
     },
+    "DELETE /api/nonprofit/draft": {
+      "handler": "nonprofit.discard_nonprofit_draft",
+      "requires": [
+        "settings.manage"
+      ]
+    },
+    "PUT /api/nonprofit/draft": {
+      "handler": "nonprofit.save_nonprofit_draft",
+      "requires": [
+        "settings.manage"
+      ]
+    },
     "DELETE /api/participants": {
       "handler": "participants.bulk_delete_participants",
       "requires": [
@@ -3903,6 +4015,9 @@
       "handler": "todos.create_todo",
       "requires": [
         "meetings.edit"
+      ],
+      "branches": [
+        "fines.manage"
       ]
     },
     "PATCH /api/protocol-elements/{protocol_element_id}": {
@@ -3955,6 +4070,36 @@
       "handler": "todos.accept_todo_tracked_change",
       "requires": [
         "meetings.edit"
+      ],
+      "branches": [
+        "fines.manage"
+      ]
+    },
+    "POST /api/protocol-todos/{todo_id}/collective": {
+      "handler": "todos.convert_todo_to_collective",
+      "requires": [
+        "meetings.edit"
+      ],
+      "branches": [
+        "fines.manage"
+      ]
+    },
+    "POST /api/protocol-todos/{todo_id}/collective/close": {
+      "handler": "todos.close_collective",
+      "requires": [
+        "meetings.edit"
+      ],
+      "branches": [
+        "fines.manage"
+      ]
+    },
+    "POST /api/protocol-todos/{todo_id}/collective/members": {
+      "handler": "todos.add_collective_members",
+      "requires": [
+        "meetings.edit"
+      ],
+      "requires_if": [
+        "submissions.manage"
       ]
     },
     "POST /api/protocol-todos/{todo_id}/create-submission": {
@@ -3975,7 +4120,17 @@
     },
     "PUT /api/protocol-todos/{todo_id}/details": {
       "handler": "todos.put_todo_details",
-      "requires": [
+      "requires_any": [
+        [
+          "meetings.edit",
+          "meetings.read"
+        ],
+        [
+          "meetings.edit",
+          "todos.complete_own"
+        ]
+      ],
+      "branches": [
         "meetings.edit"
       ]
     },
@@ -4034,13 +4189,38 @@
     },
     "GET /api/protocol-todos/{todo_id}/submission": {
       "handler": "todos.get_todo_submission",
-      "requires": [
+      "requires_any": [
+        [
+          "submissions.read",
+          "todos.complete_own"
+        ]
+      ],
+      "requires_if": [
         "meetings.read",
         "submissions.read"
       ],
+      "features": [
+        "abgabebox (lesen)"
+      ],
       "branches": [
         "meetings.edit",
-        "submissions.manage"
+        "submissions.manage",
+        "submissions.read",
+        "todos.complete_own"
+      ]
+    },
+    "POST /api/protocol-todos/{todo_id}/submission-upload": {
+      "handler": "todos.upload_todo_submission",
+      "requires_if": [
+        "submissions.manage",
+        "todos.complete_own"
+      ],
+      "features": [
+        "abgabebox"
+      ],
+      "branches": [
+        "submissions.manage",
+        "todos.complete_own"
       ]
     },
     "GET /api/protocols": {
@@ -4106,6 +4286,7 @@
         "meetings.edit"
       ],
       "requires_if": [
+        "history.edit",
         "meetings.approve"
       ]
     },
@@ -4262,6 +4443,7 @@
         "meetings.edit"
       ],
       "requires_if": [
+        "history.edit",
         "meetings.approve"
       ]
     },
@@ -4786,6 +4968,12 @@
         "submissions.manage"
       ]
     },
+    "POST /api/submission-assignments/preview": {
+      "handler": "submission_assignments.preview_assignment",
+      "requires": [
+        "submissions.manage"
+      ]
+    },
     "GET /api/submission-assignments/reviewer-candidates": {
       "handler": "submission_assignments.list_reviewer_candidates",
       "requires": [
@@ -4796,6 +4984,9 @@
       "handler": "submission_assignments.get_assignment_summaries",
       "requires": [
         "submissions.read"
+      ],
+      "branches": [
+        "submissions.manage"
       ]
     },
     "DELETE /api/submission-assignments/{assignment_id}": {
@@ -4863,6 +5054,9 @@
       "handler": "submission_assignments.get_assignment_summary",
       "requires": [
         "submissions.read"
+      ],
+      "branches": [
+        "submissions.manage"
       ]
     },
     "GET /api/submission-assignments/{assignment_id}/upload-log": {
@@ -4976,12 +5170,14 @@
     "DELETE /api/table-snapshots/{cycle_config_id}/{cycle_year}/{table_name}/rows/{row_public_id}": {
       "handler": "table_snapshots.delete_snapshot_row",
       "requires": [
+        "history.edit",
         "templates.manage"
       ]
     },
     "PUT /api/table-snapshots/{cycle_config_id}/{cycle_year}/{table_name}/rows/{row_public_id}": {
       "handler": "table_snapshots.update_snapshot_row",
       "requires": [
+        "history.edit",
         "templates.manage"
       ]
     },
@@ -5529,6 +5725,17 @@
         "todo_fines"
       ]
     },
+    "POST /api/todo-fines/{fine_id}/refund": {
+      "handler": "todo_fines.refund_todo_fine",
+      "requires": [
+        "finances.manage",
+        "fines.manage"
+      ],
+      "features": [
+        "finance",
+        "todo_fines"
+      ]
+    },
     "POST /api/todo-fines/{fine_id}/reopen": {
       "handler": "todo_fines.reopen_todo_fine",
       "requires": [
@@ -5566,6 +5773,9 @@
       "handler": "todos.create_standalone_todo",
       "requires": [
         "meetings.edit"
+      ],
+      "branches": [
+        "fines.manage"
       ]
     },
     "GET /api/todos/blocks": {
@@ -5853,6 +6063,14 @@
     "DELETE /api/users/me/sessions/{session_id}": {
       "handler": "users.revoke_my_session",
       "note": "eigene Sitzung beenden, fremde ergeben 404"
+    },
+    "GET /api/users/me/ui-preferences": {
+      "handler": "ui_preferences.get_my_ui_preferences",
+      "note": "eigene UI-Einstellungen (Bedienzustände, nur Allowlist-Schlüssel)"
+    },
+    "PUT /api/users/me/ui-preferences/{key}": {
+      "handler": "ui_preferences.put_my_ui_preference",
+      "note": "eigene UI-Einstellung speichern (Allowlist, strenge Wertform, Grössenlimit)"
     },
     "GET /api/users/mfa-policy": {
       "handler": "users.get_mfa_policy",

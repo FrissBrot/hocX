@@ -10,7 +10,8 @@ import { HitobitoManagedNotice, hitobitoManaged, isHitobitoManaged } from "@/com
 import { MfaAdminModal } from "@/components/security/mfa-admin-modal";
 import { mfaState, rolesNeedMfa } from "@/components/users/access-helpers";
 import { AccessPreviewModal } from "@/components/users/access-preview-modal";
-import { EffectivePermissions, RoleChecklist } from "@/components/users/role-fields";
+import { PersonAccessSection } from "@/components/participants/person-access-section";
+import { RoleSidePanel } from "@/components/users/role-side-panel";
 import { ActionMenu, type ActionMenuItem } from "@/components/ui/action-menu";
 import { Badge } from "@/components/ui/badge";
 import { DateInput } from "@/components/ui/date-input";
@@ -22,7 +23,6 @@ import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
 import { HitobitoEmailSuggestion } from "@/components/participants/hitobito-email-suggestion";
 import { apiErrorMessage } from "@/lib/api/error-message";
-import { roleName } from "@/lib/permissions";
 import { avatarTone, participantInitials } from "@/lib/utils/avatar";
 import { formatDate, formatDateTime } from "@/lib/utils/format";
 import { swissDateToday } from "@/lib/utils/participant-membership";
@@ -53,6 +53,7 @@ type Props = {
   initialMfa: UserMfaOverview | null;
   permissions: PersonPermissions;
   actorPermissions: string[];
+  actorAssignedOnly?: string[];
   enabledFeatures: string[];
   ownUserId: string | null;
   tenantRequiresMfa: boolean;
@@ -114,8 +115,8 @@ const TARIFF_LIST_FROM = 5;
  * Leiste unten speichert oder verwirft sie gemeinsam. Login-Aktionen (einladen, Passwort, MFA,
  * entziehen) wirken sofort. */
 export function PersonPage({
-  initialPerson, templates, initialTemplateIds, roles, tariffs, initialInvite, initialMfa,
-  permissions, actorPermissions, enabledFeatures, ownUserId, tenantRequiresMfa,
+  initialPerson, templates, initialTemplateIds, roles: initialRoles, tariffs, initialInvite, initialMfa,
+  permissions, actorPermissions, actorAssignedOnly = [], enabledFeatures, ownUserId, tenantRequiresMfa,
 }: Props) {
   const t = useTranslations("participants");
   const tManaged = useTranslations("common.hitobitoManaged");
@@ -144,6 +145,9 @@ export function PersonPage({
   const [mfa, setMfa] = useState(initialMfa);
   const [exportOpen, setExportOpen] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
+  // Rollen lokal führen: im Seitenpanel bearbeitete Rollen gelten sofort in Kacheln, Rechten und Vorschau
+  const [roles, setRoles] = useState(initialRoles);
+  const [panelRole, setPanelRole] = useState<RoleRead | null>(null);
   const loginSectionRef = useRef<HTMLElement>(null);
   const loginTitleRef = useRef<HTMLHeadingElement>(null);
 
@@ -621,7 +625,7 @@ export function PersonPage({
             <div className="person-field-head">
               <span id="person-templates-label" className="field-label">{t("person.attendanceLists")}</span>
               {templates.length ? (
-                <span className="person-counter">{t("person.attendanceCount", { selected: selectedTemplates, total: templates.length })}</span>
+                <span className="person-counter num">{t("person.attendanceCount", { selected: selectedTemplates, total: templates.length })}</span>
               ) : null}
             </div>
             {templates.length ? (
@@ -697,116 +701,38 @@ export function PersonPage({
         </section>
       ) : null}
 
-      <section ref={loginSectionRef} className="card section-card person-card" aria-labelledby="person-login">
-        <div className="person-card-intro">
-          <h2 id="person-login" ref={loginTitleRef} tabIndex={-1} className="person-section-title">{t("person.sections.login")}</h2>
-          <p className="person-card-description">{t("person.descriptions.login")}</p>
-          {permissions.access ? <Link href="/users/roles" className="person-section-link">{t("person.rolesExplained")}</Link> : null}
-        </div>
-        <div className="person-card-body">
-          <div className="person-field-head">
-            <span className="field-label">{t("person.loginLabel")}</span>
-            {/* Ausgetretene: Login ist gesperrt (Backend AppUser.has_left), nicht «Login aktiv» */}
-            {loginStatus === "active" && hasLeft ? (
-              <Badge variant="warning">{t("membership.loginBlocked")}</Badge>
-            ) : (
-              <Badge variant={loginStatus === "active" ? "success" : loginStatus === "invited" ? "info" : "neutral"}>
-                {t(`person.loginStatus.${loginStatus}`)}
-              </Badge>
-            )}
-          </div>
-
-          {loginStatus === "none" ? (
-            <>
-              <p className="muted">{t("person.noLogin")}</p>
-              {permissions.access ? (
-                <div className="table-actions table-actions-start">
-                  <button type="button" className="button-secondary" disabled={busy || !canInvite} onClick={() => void sendInvite()}>
-                    {t("invite.send")}
-                  </button>
-                  <button type="button" className="button-secondary button-ghost" disabled={busy || !person.email || emailChanged || !person.is_active || hasLeft}
-                    onClick={() => { setPassword(""); setPasswordOpen(true); }}>
-                    {t("person.setPassword")}
-                  </button>
-                </div>
-              ) : null}
-              {permissions.access && !inviteAvailable ? <span className="field-help">{t("invite.mailOff")}</span> : null}
-            {permissions.access && inviteAvailable && mailDisturbed ? <span className="field-help">{t("invite.mailDisturbed")}</span> : null}
-              {permissions.access && emailChanged ? <span className="field-help">{t("invite.saveEmailFirst")}</span> : null}
-              {permissions.access && !person.email && !emailChanged ? <span className="field-help">{t("invite.needsEmail")}</span> : null}
-            </>
-          ) : null}
-
-          {loginStatus === "invited" ? (
-            <>
-              <p className="muted">
-                {/* Einladungsdaten gibt es nur mit access.manage; ohne neutral «Eingeladen» (A-7) */}
-                {!permissions.access
-                  ? t("invite.pendingNoDetails")
-                  : invite?.sent_at
-                    ? t("invite.pendingSent", { sent: formatDateTime(invite.sent_at, locale), expires: formatDateTime(invite.expires_at ?? "", locale) })
-                    : t("invite.pendingQueued")}
-              </p>
-              {permissions.access ? (
-                <div className="table-actions table-actions-start">
-                  <button type="button" className="button-secondary" disabled={busy || !canInvite} onClick={() => void sendInvite()}>{t("invite.resend")}</button>
-                  <button type="button" className="button-ghost" disabled={busy} onClick={() => void revokeInvite()}>{t("invite.revoke")}</button>
-                </div>
-              ) : null}
-            </>
-          ) : null}
-
-          {loginStatus === "active" && hasLeft ? <StatusBanner tone="warning" message={t("membership.loginBlocked")} /> : null}
-
-          {permissions.access ? (
-            <div className="two-col">
-              <RoleChecklist roles={roles} value={draft.role_ids} actorPermissions={actorPermissions} onChange={(ids) => set("role_ids", [...ids].sort())} />
-              <EffectivePermissions roles={roles} roleIds={draft.role_ids} enabledFeatures={enabledFeatures} />
-            </div>
-          ) : (
-            <div className="field-stack">
-              <span className="field-label">{t("person.roles")}</span>
-              <span className="access-role-chips">
-                {(person.roles ?? []).map((role) => <Badge key={role.id} variant="neutral">{roleName(role, tNav)}</Badge>)}
-              </span>
-            </div>
-          )}
-
-          {permissions.access ? (
-            <div className="person-login-row">
-              <span className="field-help">
-                {!previewAllowed ? t("person.previewNotAllowed") : !sameList(draft.role_ids, saved.role_ids) ? t("person.previewSavedOnly") : t("person.previewHelp")}
-              </span>
-              <button type="button" className="button-secondary" disabled={!previewAllowed} onClick={() => setPreviewOpen(true)}>
-                {t("person.previewAction")}
-              </button>
-            </div>
-          ) : null}
-
-          {loginStatus === "active" && permissions.access ? (
-            <div className="person-login-row">
-              <div className="field-stack">
-                <span className="field-label">{t("person.mfa")}</span>
-                {mfa ? (
-                  <Badge variant={mfaStatus === "active" ? "success" : mfaStatus === "missing" ? "warning" : "neutral"} dot>
-                    {tUsers(`access.mfa.${mfaStatus}`)}
-                  </Badge>
-                ) : <span className="muted">–</span>}
-              </div>
-              {mfa ? <button type="button" className="button-secondary" onClick={() => setMfaOpen(true)}>{tUsers("mfaButton")}</button> : null}
-            </div>
-          ) : null}
-
-          {loginStatus === "active" && permissions.access && !isSelf ? (
-            <div className="person-login-row">
-              <span className="field-help">{t("person.revokeHelp")}</span>
-              <button type="button" className="button-secondary button-danger" disabled={busy} onClick={() => void revokeLogin()}>
-                {tUsers("revokeLogin.action")}
-              </button>
-            </div>
-          ) : null}
-        </div>
-      </section>
+      <PersonAccessSection
+        sectionRef={loginSectionRef}
+        titleRef={loginTitleRef}
+        person={person}
+        loginStatus={loginStatus}
+        hasLeft={hasLeft}
+        isSelf={isSelf}
+        canManage={permissions.access}
+        busy={busy}
+        invite={invite}
+        canInvite={canInvite}
+        canSetPassword={Boolean(person.email) && !emailChanged && person.is_active && !hasLeft}
+        inviteAvailable={inviteAvailable}
+        mailDisturbed={mailDisturbed}
+        emailChanged={emailChanged}
+        mfa={mfa}
+        mfaStatus={mfaStatus}
+        roles={roles}
+        draftRoleIds={draft.role_ids}
+        savedRoleIds={saved.role_ids}
+        onRoleIdsChange={(ids) => set("role_ids", [...ids].sort())}
+        actorPermissions={actorPermissions}
+        enabledFeatures={enabledFeatures}
+        previewAllowed={previewAllowed}
+        previewOpen={() => setPreviewOpen(true)}
+        onEditRole={setPanelRole}
+        onInvite={() => void sendInvite()}
+        onRevokeInvite={() => void revokeInvite()}
+        onSetPassword={() => { setPassword(""); setPasswordOpen(true); }}
+        onOpenMfa={() => setMfaOpen(true)}
+        onRevokeLogin={() => void revokeLogin()}
+      />
 
       <footer className="person-footer">
         <span className="person-footer-meta">
@@ -856,8 +782,25 @@ export function PersonPage({
         deletePathBase={mfaOpen ? `/api/users/${person.id}/mfa/factors` : null}
       />
 
+      {panelRole ? (
+        <RoleSidePanel
+          role={panelRole}
+          accountName={person.display_name}
+          unsavedChanges={dirty}
+          actorPermissions={actorPermissions}
+          actorAssignedOnly={actorAssignedOnly}
+          enabledFeatures={enabledFeatures}
+          canCustomize={enabledFeatures.includes("custom_roles")}
+          onClose={() => setPanelRole(null)}
+          onSaved={(saved) => {
+            setRoles((current) => current.map((role) => (role.id === saved.id ? saved : role)));
+            setPanelRole(null);
+          }}
+        />
+      ) : null}
+
       {previewOpen ? (
-        <AccessPreviewModal open onClose={() => setPreviewOpen(false)} userId={person.id} name={person.display_name} />
+        <AccessPreviewModal open onClose={() => setPreviewOpen(false)} userId={person.id} name={person.display_name} canViewHistory={actorPermissions.includes("activity.read")} />
       ) : null}
 
       {exportOpen ? (

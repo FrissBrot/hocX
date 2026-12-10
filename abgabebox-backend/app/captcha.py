@@ -193,13 +193,16 @@ async def verify_captcha(solution: str) -> bool:
             data = response.json()
         except ValueError:
             data = None
+        if not isinstance(data, dict):
+            # Nicht-Objekt-JSON (Liste/String/Zahl): fail closed statt AttributeError
+            data = None
         if not data or not data.get("success"):
             # Ohne dieses Log sieht ein kaputter Verify-Endpoint (404, ungueltiger Secret/Sitekey)
             # fuer Besucher nur wie ein endlos "laufender" Sicherheitscheck aus.
             _logger.warning(
                 "FriendlyCaptcha-Verifikation abgelehnt (HTTP %s, errors=%s, url=%s).",
                 response.status_code,
-                (data or {}).get("errors") if isinstance(data, dict) else None,
+                (data or {}).get("errors"),
                 settings.friendly_captcha_verify_url,
             )
             return False

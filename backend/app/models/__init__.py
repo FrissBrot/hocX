@@ -24,6 +24,7 @@ from app.models.entities import (
     DocumentRegistry,
     IdentityVerificationRequest,
     NonprofitApplication,
+    NonprofitDraft,
     NonprofitConfirmation,
     DocumentAsset,
     DocumentBrand,
@@ -34,6 +35,10 @@ from app.models.entities import (
     DocumentTemplateRevision,
     FinanceAccount,
     FinanceTransaction,
+    FiscalYear,
+    LedgerAccount,
+    LedgerEntry,
+    LedgerLine,
     ElementDefinition,
     ElementType,
     Event,
@@ -128,6 +133,7 @@ __all__ = [
     "DocumentRegistry",
     "IdentityVerificationRequest",
     "NonprofitApplication",
+    "NonprofitDraft",
     "NonprofitConfirmation",
     "DocumentAsset",
     "DocumentBrand",
@@ -138,6 +144,10 @@ __all__ = [
     "DocumentTemplateRevision",
     "FinanceAccount",
     "FinanceTransaction",
+    "FiscalYear",
+    "LedgerAccount",
+    "LedgerEntry",
+    "LedgerLine",
     "ElementDefinition",
     "ElementType",
     "Event",
@@ -251,6 +261,7 @@ from app.models.backup_entities import (  # noqa: E402 - eigene Datei, siehe Mig
     BackupRestoreJob,
     BackupSet,
     BackupSettings,
+    BackupTarget,
 )
 
 __all__ += [
@@ -261,6 +272,7 @@ __all__ += [
     "BackupRestoreJob",
     "BackupSet",
     "BackupSettings",
+    "BackupTarget",
 ]
 
 from app.models.document_entities import (  # noqa: E402 - eigene Datei, siehe Migration 0115

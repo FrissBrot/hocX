@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.models import TenantDomain, TenantFeature
+from app.core.lock_ids import REGENERATE_LOCK_NAMESPACE
 
 logger = logging.getLogger(__name__)
 
@@ -341,7 +342,6 @@ def _with_maintenance(routers: dict, *, domain: str, purpose: str, base: str) ->
 
 # Namensraum für pg_advisory_xact_lock(ns, 0) in regenerate: ein Lauf nach dem anderen, über alle
 # Backend-Prozesse hinweg (Namensräume der übrigen Sperren: upload_lock.py, protocol_service.py ...).
-REGENERATE_LOCK_NAMESPACE = 909100030
 
 
 # Letzter Schreibfehler dieses Prozesses (1.10.2): Systemstatus «Routing-Datei» (system_health_service)
@@ -445,7 +445,7 @@ def regenerate(db: Session) -> None:
         # 0644, world-readable) and would silently re-break that on every regenerate() call,
         # failing the next deploy's permission check ("... muss fuer die Container-Gruppe 5001
         # vorbereitet werden").
-        os.chmod(tmp_path, 0o660)
+        os.chmod(tmp_path, 0o660)  # nosemgrep: python.lang.security.audit.insecure-file-permissions.insecure-file-permissions -- enger als Standard 0644: nur Besitzer und Container-Gruppe (siehe oben)
         os.replace(tmp_path, final_path)
     except OSError as exc:
         # Keine verwaiste .tmp-Datei zurücklassen (z. B. os.replace scheitert im Sticky-Verzeichnis,

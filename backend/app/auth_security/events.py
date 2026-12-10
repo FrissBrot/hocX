@@ -78,6 +78,8 @@ EVENT_TYPES = frozenset({
     "login_email.direct_conflict",
     # Sitzung plötzlich aus anderem Land/Netz genutzt (1.12.1, auth_security/session_location.py)
     "session.location_changed",
+    # Gerätegebundene Sitzung (DBSC, 1.14, auth_security/dbsc.py): Beweis gescheitert bzw. Kurzzeit-Cookie fehlte
+    "session.binding_failed",
 })
 OUTCOMES = frozenset({"success", "failure", "blocked", "challenged", "info"})
 

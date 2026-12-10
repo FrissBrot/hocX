@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 
 import { DateInput } from "@/components/ui/date-input";
 import { Select } from "@/components/ui/select";
+import { MAX_AMOUNT, parseAmountInput } from "@/lib/utils/amount";
 
 type Props = {
   defaultDate: string;
@@ -22,12 +23,13 @@ export function FinanceTransactionForm({ defaultDate, currency, onAdd }: Props) 
   const [direction, setDirection] = useState<"in" | "out">("in");
   const [amount, setAmount] = useState("");
   const [saving, setSaving] = useState(false);
-  const value = Number(amount.replace(",", "."));
-  const valid = !!date && !!description.trim() && Number.isFinite(value) && value > 0;
+  const value = parseAmountInput(amount);
+  const amountInvalid = amount.trim() !== "" && (value === null || value > MAX_AMOUNT);
+  const valid = !!date && !!description.trim() && value !== null && value <= MAX_AMOUNT;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!valid || saving) return;
+    if (!valid || saving || value === null) return;
     setSaving(true);
     const ok = await onAdd({ transaction_date: date, description: description.trim(), amount: direction === "out" ? -value : value });
     setSaving(false);
@@ -48,6 +50,8 @@ export function FinanceTransactionForm({ defaultDate, currency, onAdd }: Props) 
       <input
         className="finance-proto-add-amount"
         inputMode="decimal"
+        aria-invalid={amountInvalid || undefined}
+        title={amountInvalid ? t("amountInvalid") : undefined}
         value={amount}
         onChange={(event) => setAmount(event.target.value)}
         placeholder={currency}
@@ -56,6 +60,7 @@ export function FinanceTransactionForm({ defaultDate, currency, onAdd }: Props) 
       <button type="submit" className="button-secondary" disabled={!valid || saving}>
         {t("transactionAdd")}
       </button>
+      {amountInvalid ? <span className="field-help todo-fine-error finance-proto-add-error" role="alert">{t("amountInvalid")}</span> : null}
     </form>
   );
 }

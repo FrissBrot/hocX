@@ -171,7 +171,7 @@ export function NotifyTenantsPane({ detail, onBack, onChanged }: { detail: Secur
             </label>
           ))}
         </fieldset>
-        <StatusBanner tone="neutral" message={t("notifyPrivacy")} />
+        <StatusBanner tone="info" message={t("notifyPrivacy")} />
         <div className="modal-actions">
           <button type="button" className="button-ghost" onClick={onBack}>{t("cancel")}</button>
           <button type="submit" className="button-primary" disabled={busy || selected.length === 0}>{t("notifySend", { count: selected.length })}</button>
@@ -234,12 +234,12 @@ export function RevokeDevicePane({ detail, onBack, onChanged }: { detail: Securi
     return (
       <>
         {active <= 1 ? <StatusBanner tone="warning" message={t("lastPasskeyWarning")} /> : null}
-        <DataTable columns={[t("columns.passkey"), t("columns.created"), t("columns.lastUsed"), t("columns.action")]} emptyMessage={t("noDevices")}>
+        <DataTable density="compact" columns={[t("columns.passkey"), { key: "created", label: t("columns.created") }, { key: "lastUsed", label: t("columns.lastUsed") }, t("columns.action")]} emptyMessage={t("noDevices")}>
           {items.map((item) => (
             <tr key={item.id}>
               <td>{item.label?.trim() || (item.number ? t("passkeyNumber", { number: item.number }) : tMfa("webauthn"))}</td>
-              <td>{formatDateTime(item.created_at, locale)}</td>
-              <td>{item.last_used_at ? formatDateTime(item.last_used_at, locale) : "–"}</td>
+              <td className="num">{formatDateTime(item.created_at, locale)}</td>
+              <td className="num">{item.last_used_at ? formatDateTime(item.last_used_at, locale) : "–"}</td>
               <td>
                 {item.locked ? <Badge variant="neutral">{t("locked")}</Badge> : (
                   <button type="button" className="button-danger" disabled={busy || active <= 1} onClick={() => void revoke(item.id, true)}>{t("lock")}</button>
@@ -263,14 +263,14 @@ export function RevokeDevicePane({ detail, onBack, onChanged }: { detail: Securi
       />
       {failed ? <StatusBanner tone="error" message={t("devicesFailed")} /> : null}
       {!devices && !failed ? <p className="muted">{t("loading")}</p> : null}
-      {devices && devices.kind === null ? <StatusBanner tone="neutral" message={t("noAccount")} /> : null}
+      {devices && devices.kind === null ? <StatusBanner tone="info" message={t("noAccount")} /> : null}
       {devices?.kind === "device" ? (
-        <DataTable columns={[t("columns.device"), t("columns.country"), t("columns.lastSeen"), t("columns.incident"), t("columns.action")]} emptyMessage={t("noDevices")}>
+        <DataTable density="compact" columns={[t("columns.device"), t("columns.country"), { key: "lastSeen", label: t("columns.lastSeen") }, t("columns.incident"), t("columns.action")]} emptyMessage={t("noDevices")}>
           {devices.items.map((item) => (
             <tr key={item.id}>
               <td>{item.browser ?? t("unknownBrowser")}</td>
               <td>{item.country ? countryName(item.country, locale) ?? item.country : "–"}</td>
-              <td>{formatDateTime(item.last_seen_at, locale)}</td>
+              <td className="num">{formatDateTime(item.last_seen_at, locale)}</td>
               <td>{item.seen_in_incident ? <Badge variant="warning" dot>{t("seenInIncident")}</Badge> : <span className="muted">{t("notSeen")}</span>}</td>
               <td><button type="button" className="button-danger" disabled={busy} onClick={() => void revoke(item.id)}>{t("revoke")}</button></td>
             </tr>

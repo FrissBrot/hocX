@@ -83,7 +83,7 @@ async function isAuthenticated(
   cookie: string,
   sessionPath: string,
   extraHeaders: Record<string, string> = {}
-): Promise<boolean | "overloaded" | null> {
+): Promise<boolean | "overloaded" | "device_binding_required" | null> {
   try {
     const headers = { ...extraHeaders, ...(cookie ? { Cookie: cookie } : {}) };
     const res = await fetch(`${internalApiUrl}${sessionPath}`, {
@@ -97,7 +97,11 @@ async function isAuthenticated(
     if (!res.ok) {
       return null;
     }
-    const data = (await res.json()) as { authenticated?: boolean };
+    const data = (await res.json()) as { authenticated?: boolean; ended_reason?: string | null };
+    // Gerätegebundene Sitzung (DBSC, 1.14, enforce) eben beendet: Login mit kurzem Hinweis
+    if (data.authenticated !== true && data.ended_reason === "device_binding_required") {
+      return "device_binding_required";
+    }
     return data.authenticated === true;
   } catch {
     return null;
@@ -240,6 +244,12 @@ async function route(request: NextRequest, requestHeaders: Headers) {
     const authenticated = await isAuthenticated(cookie, sessionPath, forwarded);
     if (authenticated === false) {
       return NextResponse.redirect(new URL(loginPath, request.url));
+    }
+    if (authenticated === "device_binding_required") {
+      // Die Anmeldeseite selbst prüft keine Sitzung (oben ausgenommen): keine Weiterleitungsschleife
+      const loginUrl = new URL(loginPath, request.url);
+      loginUrl.searchParams.set("reason", "device_binding_required");
+      return NextResponse.redirect(loginUrl);
     }
     if (authenticated === "overloaded") {
       const overloadUrl = new URL("/overload", request.url);

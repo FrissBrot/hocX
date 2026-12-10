@@ -114,6 +114,8 @@ export function DocumentExportDialog({ open, onClose, context, onExported }: Pro
   const [dataPreview, setDataPreview] = useState<ExportPreview | null>(null);
   const [previewState, setPreviewState] = useState<"idle" | "loading" | "error">("idle");
   const [previewError, setPreviewError] = useState("");
+  // Fehlende Datenrechte laut Vorschau (1.14, «alles oder nichts»): Meldung des Servers
+  const [missingAccess, setMissingAccess] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   // CSV/Excel enthalten Personendaten: standardmässig als Excel mit Passwort (SECURITY-RULES §4.4),
   // bewusst abwählbar
@@ -143,7 +145,7 @@ export function DocumentExportDialog({ open, onClose, context, onExported }: Pro
     const selection = primaryCycleSelection(eventData.configs);
     if (selection) setEventFilter((current) => (current.cycle === "" ? { ...current, cycle: selection } : current));
   }, [eventData, context.params]);
-  const cache = useRef(new Map<string, { pages: string[]; count: number }>());
+  const cache = useRef(new Map<string, { pages: string[]; count: number; missingAccess: string | null }>());
 
   useEffect(() => {
     if (open) setDocumentType(context.documentType);
@@ -256,6 +258,7 @@ export function DocumentExportDialog({ open, onClose, context, onExported }: Pro
     if (cached) {
       setPages(cached.pages);
       setPageCount(cached.count);
+      setMissingAccess(cached.missingAccess);
       setPreviewState("idle");
       return;
     }
@@ -266,9 +269,11 @@ export function DocumentExportDialog({ open, onClose, context, onExported }: Pro
         ? exportPreview(request, dataFormat, JSON.parse(excludedKey), controller.signal).then((result) => setDataPreview(result))
         : previewDocument(request, 4, controller.signal).then((result) => {
             const count = result.page_count || result.pages.length;
-            cache.current.set(requestKey, { pages: result.pages, count });
+            const missing = result.missing_access?.message ?? null;
+            cache.current.set(requestKey, { pages: result.pages, count, missingAccess: missing });
             setPages(result.pages);
             setPageCount(count);
+            setMissingAccess(missing);
           });
       done
         .then(() => setPreviewState("idle"))
@@ -328,11 +333,8 @@ export function DocumentExportDialog({ open, onClose, context, onExported }: Pro
       const url = `${browserApiBaseUrl}${result.content_url}`;
       if (pdfWindow && !pdfWindow.closed) pdfWindow.location.replace(url);
       else window.open(url, "_blank", "noopener,noreferrer");
-      // Eingeschränkte Fassung: deutlich sagen, dass Daten fehlen (Platzhalter im PDF)
-      const message = result.restricted
-        ? t("export.createdRestricted")
-        : result.version_label ? t("export.createdVersion", { version: result.version_label }) : t("export.created");
-      toast(message, result.restricted ? "info" : "success", {
+      const message = result.version_label ? t("export.createdVersion", { version: result.version_label }) : t("export.created");
+      toast(message, "success", {
         onMessageClick: () => window.open(url, "_blank", "noopener,noreferrer"),
       });
       onExported?.();
@@ -428,7 +430,7 @@ export function DocumentExportDialog({ open, onClose, context, onExported }: Pro
           <span>{t("export.encrypt")}</span>
         </label>
       )}
-      {offersEncryption && !encrypt && <StatusBanner tone="neutral" message={t("export.encryptOffHint")} />}
+      {offersEncryption && !encrypt && <StatusBanner tone="info" message={t("export.encryptOffHint")} />}
       {needsPassword && (
         <div className="export-password" role="group" aria-label={t("export.passwordGroup")}>
           <label className="field-stack export-password-method">
@@ -483,26 +485,12 @@ export function DocumentExportDialog({ open, onClose, context, onExported }: Pro
     <Modal className="studio-modal export-modal" open={open} onClose={onClose} title={t("export.title")} description={t("export.description")} size="fullscreen" footer={footer}>
       <div className="export-dialog">
         <div className="export-dialog-panel">
-          {/* Vor dem Export sagen, dass Daten fehlen werden: nie unbemerkt unvollständig */}
-          {capabilities?.complete_exports === false && !(documentType === "protocol" && context.protocolClosed) && (
+          {/* «Alles oder nichts» (1.14): vor dem Export sagen, welche Rechte fehlen. Das fertige PDF
+              eines abgeschlossenen Protokolls bekommen alle Leser trotzdem. */}
+          {format === "pdf" && missingAccess && !(documentType === "protocol" && context.protocolClosed) && (
             <div className="status-banner status-warning export-restricted-warning" role="alert">
-              <strong>{t("export.restrictedTitle")}</strong>
-              <ul>
-                {(capabilities.missing_export_permissions ?? []).map((key) => (
-                  <li key={key}>{t.has(`export.missingPermission.${key.replace(".", "_")}`) ? t(`export.missingPermission.${key.replace(".", "_")}`) : key}</li>
-                ))}
-              </ul>
-              <span>
-                {format === "xlsx"
-                  ? t("export.restrictedWarningXlsx")
-                  : format === "csv"
-                    ? t("export.restrictedWarningCsv")
-                    : format === "markdown"
-                      ? t("export.restrictedWarningMarkdown")
-                      : format === "ics"
-                        ? t("export.restrictedWarningIcs")
-                        : t("export.restrictedWarning")}
-              </span>
+              <strong>{t("export.missingAccessTitle")}</strong>
+              <span>{missingAccess}</span>
             </div>
           )}
           {selectableTypes.length > 1 && (
@@ -530,7 +518,7 @@ export function DocumentExportDialog({ open, onClose, context, onExported }: Pro
                 {t("export.appearance")}
               </h3>
               {capabilities?.edit_templates && selected && (
-                <a className="studio-link export-step-meta" href={selected.editable ? `/documents/templates/${selected.id}` : "/documents"}>
+                <a className="studio-link export-step-meta num" href={selected.editable ? `/documents/templates/${selected.id}` : "/documents"}>
                   {t("export.openInStudio")}
                 </a>
               )}
@@ -652,7 +640,7 @@ export function DocumentExportDialog({ open, onClose, context, onExported }: Pro
                   <div key={index} className="export-sheet">
                     {dataPreview.tables.length > 1 && <p className="field-label">{table.title}</p>}
                     <div className="export-sheet-scroll">
-                      <table className="export-sheet-table">
+                      <table className="export-sheet-table num">
                         <thead>
                           <tr>
                             <th scope="col" aria-hidden="true" />

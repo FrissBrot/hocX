@@ -122,12 +122,14 @@
     "actionConfirmationRequired": "Diese Aktion wurde nicht bestätigt. Bitte bestätige sie mit deinem zweiten Faktor bzw. Passwort.",
     "resetCooldown": "Nach dem Zurücksetzen deines Passworts ist diese Aktion vorübergehend gesperrt. Das schützt dein Konto, falls jemand Zugriff auf dein Postfach hat.",
     "passkeyRequired": "Deine Organisation verlangt die Anmeldung mit Passkey. Bitte melde dich neu an.",
+    "deviceBindingRequired": "Deine Sitzung wurde aus Sicherheitsgründen beendet. Bitte melde dich neu an.",
     "factorCooldown": "Ein neuer zweiter Faktor ist noch in der Schutzfrist. Diese Aktion ist danach wieder möglich."
   },
   "profileImage": {
     "invalidType": "Bitte ein PNG-, JPG-, GIF- oder WebP-Bild wählen (SVG wird nicht unterstützt).",
     "tooLarge": "Das Bild ist zu gross (maximal 5 MB).",
-    "tooManyPixels": "Das Bild hat zu viele Bildpunkte (höchstens {max, number} Megapixel). Bitte verkleinern."
+    "tooManyPixels": "Das Bild hat zu viele Bildpunkte (höchstens {max, number} Megapixel). Bitte verkleinern.",
+    "processingUnavailable": "Die Bildverarbeitung ist vorübergehend nicht verfügbar. Bitte versuche es in Kürze erneut."
   },
   "deleteWithFiles": {
     "selectedCount": "{selected, number} von {total, number} zum Löschen ausgewählt",
@@ -539,5 +541,9 @@
   "lockedField": {
     "locked": "gesperrt",
     "empty": "Keine Angabe"
+  },
+  "reasonDialog": {
+    "label": "Begründung",
+    "help": "Pflicht. Wird mit deinem Namen im Protokoll der Organisation gespeichert."
   }
 }

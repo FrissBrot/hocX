@@ -2046,11 +2046,16 @@ function FocusedElementEditorImpl({
                 const progressTodos = blockTodos.filter((item) => !(trackChangesActive && item.pending_delete));
                 const doneTodoCount = progressTodos.filter((item) => item.todo_status_code === "done").length;
                 const todoToday = localDateToday();
+                // Beim Anlegen nicht übernommene Vorgänger-Pendenzen (für die anlegende Person nicht sichtbar): neutraler Hinweis
+                const predecessorHint = asObject(block.configuration_snapshot_json).predecessor_todos_hidden ? (
+                  <p className="muted">{t("todoPredecessorHidden")}</p>
+                ) : null;
                 if (!isBlockActive) {
                   // Statische Liste (L4): Abhaken bleibt direkt möglich, alles andere nach «Bearbeiten»
                   return (
                     <div className="grid">
                       <TodoProgress done={doneTodoCount} total={progressTodos.length} />
+                      {predecessorHint}
                       {blockTodos.length ? (
                         <ul className="protocol-todo-static">
                           {blockTodos.map((todo) => {
@@ -2058,7 +2063,8 @@ function FocusedElementEditorImpl({
                             const isPendingDelete = trackChangesActive && !!todo.pending_delete;
                             const isTracked = trackChangesActive && (todo.tracked_change === "added" || todo.tracked_change === "changed");
                             const due = protocolTodoDue(todo, todoToday);
-                            const toggleable = blockEditable && !isPendingDelete;
+                            // Sammelpendenz (1.14): Status folgt den Personen, kein Abhaken
+                            const toggleable = blockEditable && !isPendingDelete && todo.completion_mode !== "individual";
                             return (
                               <li key={todo.id} className={`protocol-todo-static-row${isDone ? " protocol-todo-static-done" : ""}`}>
                                 <button
@@ -2107,6 +2113,7 @@ function FocusedElementEditorImpl({
                 return (
                 <div className="grid">
                   <TodoProgress done={doneTodoCount} total={progressTodos.length} />
+                  {predecessorHint}
                   {allBlockTags.length > 0 && (
                     <div className="tag-filter-bar">
                       <button
@@ -2148,6 +2155,8 @@ function FocusedElementEditorImpl({
                       const isDone = todo.todo_status_code === "done";
                       const isPendingDelete = trackChangesActive && !!todo.pending_delete;
                       const todoEditable = blockEditable && !isPendingDelete;
+                      // Sammelpendenz (1.14): Status folgt den Personen, Personen im Pendenzen-Dialog
+                      const collectiveParent = todo.completion_mode === "individual";
                       const isTrackedAdded = trackChangesActive && todo.tracked_change === "added";
                       const trackedBeforeTask =
                         trackChangesActive && todo.tracked_change === "changed" ? todo.tracked_change_before_json?.task : undefined;
@@ -2158,9 +2167,9 @@ function FocusedElementEditorImpl({
                           <button
                             type="button"
                             className={`todo-toggle${isDone ? " todo-toggle-done" : ""}`}
-                            disabled={!todoEditable}
+                            disabled={!todoEditable || collectiveParent}
                             onClick={() =>
-                              todoEditable && void updateTodo(block.id, todo.id, {
+                              todoEditable && !collectiveParent && void updateTodo(block.id, todo.id, {
                                 todo_status_id: isDone ? TODO_STATUS.open : TODO_STATUS.done,
                                 completed_at: isDone ? null : new Date().toISOString(),
                               }).then(bumpStatsCharts)
@@ -2197,7 +2206,12 @@ function FocusedElementEditorImpl({
                           </div>
                           {todoEditable && (
                           <div className="todo-inline-meta">
-                            <TodoAssigneeMenu
+                            {collectiveParent ? (
+                              <span className="todo-inline-collective">
+                                {tTodos("collective.doneOfTotal", { done: todo.collective_done ?? 0, total: todo.collective_total ?? 0 })}
+                                {todo.assigned_participant_name ? ` · ${todo.assigned_participant_name}` : ""}{/* i18n-ok: Trennzeichen */}
+                              </span>
+                            ) : <TodoAssigneeMenu
                               label={todo.assigned_participant_name ?? t("nobody")}
                               leading={<TodoAssigneeAvatar name={todo.assigned_participant_name} />}
                               participants={availableParticipants}
@@ -2214,7 +2228,7 @@ function FocusedElementEditorImpl({
                                 }));
                                 void updateTodo(block.id, todo.id, { assigned_participant_id: option.id });
                               }}
-                            />
+                            />}
                             <TodoMiniMenu
                               label={todoDueBadgeLabel(due, dueMenuLabel(todo), tTables)}
                               title={dueMenuLabel(todo)}
@@ -2679,7 +2693,7 @@ function FocusedElementEditorImpl({
                                     .join(", ") || `${currentIds.length} ausgewählt`
                               : "";
                             return (
-                              <div className="form-block-row" key={`${block.id}-ef-${ef.field}`} style={{ borderLeft: "2px solid var(--accent-soft)" }}>
+                              <div className="form-block-row form-block-row-linked" key={`${block.id}-ef-${ef.field}`}>
                                 <div className="field-label-inline">
                                   {ef.label}
                                   <span className="event-series-linked" title={t("eventSeries.linkedTitle")}>
@@ -2746,7 +2760,7 @@ function FocusedElementEditorImpl({
                                         [ef.field]: isNumberField ? Number(val) : (val || null),
                                       } as Partial<EventSummary>);
                                     }}
-                                    style={{ background: "transparent" }}
+                                    className="u-bg-transparent"
                                   />
                                 )}
                                 <div />
@@ -4080,7 +4094,7 @@ function FocusedElementEditorImpl({
                 const pendingFines = filterFines(allPendingFines, blockConfig, fineAccountFilter, protocolPeriod, "earlier");
                 const protocolFines = filterFines(allProtocolFines, blockConfig, fineAccountFilter, protocolPeriod, "own");
                 return (
-                  <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
+                  <div className="u-flex u-col u-gap-3">
                     {/* Pending fines from earlier protocols */}
                     {pendingFines.length > 0 && (
                       <div className="fine-list-block fine-list-block-pending">
@@ -4094,19 +4108,19 @@ function FocusedElementEditorImpl({
                             <div key={fine.id} id={`fine-row-${fine.id}`} className={`fine-list-row${isCollected || isDeleted ? " fine-collected" : ""}`}>
                               <div>
                                 <span className="fine-participant">{fine.participant_name_snapshot}</span>
-                                <span className="fine-pending-origin" style={{ display: "block" }}>
+                                <span className="fine-pending-origin u-block">
                                   {fine.protocol_number ? t("protocolNumbered", { number: fine.protocol_number }) : ""}
                                   {fine.protocol_date ? ` · ${formatShortDate(fine.protocol_date)}` : ""}
                                 </span>
                               </div>
                               <span className="fine-type-label">{fine.fine_type === "late" ? t("fineTypeLate") : t("fineTypeAbsent")}</span>
-                              <span className="fine-amount">{fine.amount.toFixed(2)} {cur}</span>
+                              <span className="fine-amount num">{fine.amount.toFixed(2)} {cur}</span>
                               <span className="fine-status">
                                 {isCollected && (
                                   <>
                                     <span className="todo-pending-resolved">{t("collectedLabel")}</span>
                                     {fine.collected_at && (
-                                      <span className="fine-collected-note" style={{ display: "block" }}>
+                                      <span className="fine-collected-note u-block">
                                         {formatDateTime(fine.collected_at)}
                                         {fine.collected_by_display_name ? ` ${t("byName", { name: fine.collected_by_display_name })}` : ""}
                                       </span>
@@ -4116,11 +4130,11 @@ function FocusedElementEditorImpl({
                                 {isDeleted && (
                                   <>
                                     <span className="todo-pending-resolved">{t("fineDeletedLabel")}</span>
-                                    <span className="fine-collected-note" style={{ display: "block" }}>
+                                    <span className="fine-collected-note u-block">
                                       {fine.deleted_at ? formatDateTime(fine.deleted_at) : ""}
                                       {fine.deleted_by_display_name ? ` ${t("byName", { name: fine.deleted_by_display_name })}` : ""}
                                     </span>
-                                    <span className="fine-collected-note" style={{ display: "block" }}>
+                                    <span className="fine-collected-note u-block">
                                       {t("fineDeletedReason", { reason: fine.delete_comment ?? "" })}
                                     </span>
                                   </>
@@ -4195,26 +4209,30 @@ function FocusedElementEditorImpl({
                       const account = fineAccount(fine.account_id);
                       const cur = account?.currency_label ?? "";
                       const isCollected = fine.status === "collected";
-                      const isDeleted = fine.status === "deleted";
+                      // Zurückerstattet (1.13): erledigt, keine Aktionen mehr - wie gelöscht behandelt
+                      const isRefunded = fine.status === "refunded";
+                      const isDeleted = fine.status === "deleted" || isRefunded;
                       const isCollectedElsewhere = isCollected && !!fine.closed_in_protocol_id;
                       return (
                         <div key={fine.id} id={`fine-row-${fine.id}`} className={`fine-list-row${isCollected || isDeleted ? " fine-collected" : ""}`}>
                           <span className="fine-participant">{fine.participant_name_snapshot}</span>
                           <span className="fine-type-label">{fine.fine_type === "late" ? t("fineTypeLate") : t("fineTypeAbsent")}</span>
-                          <span className="fine-amount">{fine.amount.toFixed(2)} {cur}</span>
+                          <span className="fine-amount num">{fine.amount.toFixed(2)} {cur}</span>
                           <span className="fine-status">
-                            {isDeleted ? (
+                            {isRefunded ? (
+                              <span className="todo-closed-elsewhere-badge">{t("fineRefundedLater")}</span>
+                            ) : isDeleted ? (
                               <span className="todo-closed-elsewhere-badge">{t("fineDeletedLater")}</span>
                             ) : isCollectedElsewhere ? (
                               <span className="todo-closed-elsewhere-badge">{t("settledLater")}</span>
                             ) : isCollected ? t("collectedCheckmark") : t("pendingLabel")}
                             {isDeleted && (
-                              <span className="fine-collected-note" style={{ display: "block" }}>
-                                {t("fineDeletedReason", { reason: fine.delete_comment ?? "" })}
+                              <span className="fine-collected-note u-block">
+                                {t("fineDeletedReason", { reason: (isRefunded ? fine.refund_reason : fine.delete_comment) ?? "" })}
                               </span>
                             )}
                             {isCollected && fine.collected_at && (
-                              <span className="fine-collected-note" style={{ display: "block" }}>
+                              <span className="fine-collected-note u-block">
                                 {formatDateTime(fine.collected_at)}
                                 {fine.collected_by_display_name ? ` ${t("byName", { name: fine.collected_by_display_name })}` : ""}
                               </span>
@@ -4440,7 +4458,7 @@ function FocusedElementEditorImpl({
           onSelectNone={handleSelectNone}
           onEditEvent={(evt) => setEditingSeriesEvent({ eventId: evt.id, blockId: referenceBlock?.id ?? "" })}
           topActions={
-            <div style={{ display: "grid", gap: "var(--space-3)", width: "100%" }}>
+            <div className="u-grid u-gap-3 u-w-full">
               <div className="list-block-config-bar">
                 <button
                   type="button"
@@ -4458,7 +4476,7 @@ function FocusedElementEditorImpl({
                 </button>
               </div>
               {showEventBlockCreateForm ? (
-                <div className="event-row-new grid" style={{ gap: "var(--space-2)" }}>
+                <div className="event-row-new grid u-gap-2">
                   <div className="event-date-fields">
                     <DateInput
                       className="event-field-date"
@@ -4497,8 +4515,7 @@ function FocusedElementEditorImpl({
               ) : (
                 <button
                   type="button"
-                  className="button-secondary"
-                  style={{ justifySelf: "start" }}
+                  className="button-secondary u-justify-self-start"
                   onClick={() => setShowEventBlockCreateForm(true)}
                 >
                   {t("newEventPlus")}

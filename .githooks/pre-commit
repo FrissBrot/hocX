@@ -47,11 +47,11 @@ fi
 
 # Website-Inhalte je Feature-Version (website/content, RUNBOOK «Release»): sobald CHANGELOG,
 # Inhalte, Sprachen oder Feature-Katalog gestagt sind.
-if git diff --cached --name-only | grep -qE '^(CHANGELOG\.md|website/content/|i18n/locales\.json|permissions/features\.json|frontend/lib/website/releases\.generated\.json)'; then
+if git diff --cached --name-only | grep -qE '^(CHANGELOG\.md|changelog\.d/|website/content/|i18n/locales\.json|permissions/features\.json|frontend/lib/website/releases\.generated\.json)'; then
   # Gestagten Stand prüfen, nicht die Arbeitskopie
   WEBSITE_ROOT="$(mktemp -d)"
   git checkout-index --prefix="$WEBSITE_ROOT/" -- CHANGELOG.md i18n/locales.json permissions/features.json
-  git ls-files -z -- website/content frontend/lib/website/releases.generated.json | xargs -0 git checkout-index --prefix="$WEBSITE_ROOT/" --
+  git ls-files -z -- changelog.d website/content frontend/lib/website/releases.generated.json | xargs -0 git checkout-index --prefix="$WEBSITE_ROOT/" --
   status=0
   python3 "$REPO_ROOT/scripts/sync-website-content.py" --check --root "$WEBSITE_ROOT" || status=$?
   rm -rf "$WEBSITE_ROOT"
@@ -63,6 +63,12 @@ fi
 # die CI prüft jeden Stand vollständig.
 if git diff --cached --name-only | grep -qE '^(website/content/security-claims\.json|security-audit/REGISTER\.md|frontend/lib/website/security-claims\.generated\.json|CHANGELOG\.md)$'; then
   python3 "$REPO_ROOT/scripts/check-security-claims.py" --check
+fi
+
+# Öffentliche Roadmap (website/content/roadmap.json): Texte ohne Versionen, Termine, Sicherheitsdetails
+# und Interna; erzeugte Datei aktuell.
+if git diff --cached --name-only | grep -qE '^(website/content/roadmap\.json|frontend/lib/website/roadmap\.generated\.json|CHANGELOG\.md)$'; then
+  python3 "$REPO_ROOT/scripts/sync-roadmap.py" --check
 fi
 
 if command -v gitleaks >/dev/null 2>&1; then

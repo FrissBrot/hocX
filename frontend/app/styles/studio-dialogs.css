@@ -1,0 +1,100 @@
+/* Dialoge des Document Studio (assignments-modal.tsx, revisions-modal.tsx, designer/publish-dialogs.tsx).
+   Eigenes Bündel, das die Dialoge selbst importieren; Bibliothek und Designer laden die Dialoge erst
+   beim Öffnen (next/dynamic), damit fällt das CSS aus dem Einstieg der Routen (Studio P2, 1.14). */
+.studio-assign-scoped {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+.studio-assign-add {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)) auto;
+  gap: var(--space-2);
+  align-items: end;
+}
+
+.studio-diff {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+}
+
+.studio-diff-list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+}
+
+@media (max-width: 640px) {
+  .studio-assign-add {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Popover «Veröffentlichen blockiert» */
+.popover-panel.studio-blocked {
+  display: grid;
+  gap: var(--space-2);
+  width: min(380px, calc(100vw - 32px));
+  padding: var(--space-3);
+}
+
+/* Datenfeld per «{» einfügen (designer/binding-insert.tsx, Studio P3): Trefferliste unter dem Textfeld */
+.studio-field-insert {
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  min-width: 240px;
+}
+
+.studio-field-insert-option {
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+  justify-content: space-between;
+  white-space: normal;
+}
+
+.studio-field-insert-active,
+.studio-field-insert-option:hover {
+  --button-bg: var(--accent-soft);
+  --button-hover-bg: var(--accent-soft);
+}
+
+.studio-field-insert-option[aria-disabled="true"] {
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.studio-field-insert-name {
+  display: grid;
+  min-width: 0;
+}
+
+.studio-field-insert-hint,
+.studio-field-insert-type,
+.studio-field-insert-keys,
+.studio-field-insert-empty {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.studio-field-insert-type {
+  flex: none;
+}
+
+.studio-field-insert-empty {
+  padding: var(--space-2) var(--space-3);
+}
+
+.studio-field-insert-keys {
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  border-top: 1px solid var(--border);
+}
+

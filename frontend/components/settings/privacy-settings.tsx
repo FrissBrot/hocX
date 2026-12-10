@@ -253,7 +253,7 @@ export function PrivacySettings({ initialState, fileVisibility, dpa, dpaReview =
         <div key={id} role="tabpanel" id={panelId(id)} aria-labelledby={`${panelId(id)}-title`} hidden={id !== tab} className="privacy-panel">
           <div className="privacy-panel-head">
             <h2 className="privacy-panel-title" id={`${panelId(id)}-title`}>{t(`sections.${id}.title`)}</h2>
-            <p className="muted privacy-panel-desc">{id === "contract" ? tDpa("intro") : t(`sections.${id}.description`)}</p>
+            <p className="muted privacy-panel-desc prose">{id === "contract" ? tDpa("intro") : t(`sections.${id}.description`)}</p>
           </div>
 
           {id === "contract" ? (
@@ -339,7 +339,7 @@ export function PrivacySettings({ initialState, fileVisibility, dpa, dpaReview =
       <Modal open={previewing} onClose={() => setPreviewing(false)} title={t("noticePreviewTitle")} description={t("noticePreviewHint")}>
         <div className="privacy-notice-preview">
           <span className="privacy-notice-preview-label">{t("noticePreviewLabel")}</span>
-          <p className="privacy-notice-preview-text">
+          <p className="privacy-notice-preview-text prose">
             {tenantName ? t("noticePreviewResponsible", { tenant: tenantName }) : null}{" "}
             {previewUrl ? (
               <a href={previewUrl} target="_blank" rel="noopener noreferrer">{t("noticePreviewLink")}</a>
@@ -348,7 +348,7 @@ export function PrivacySettings({ initialState, fileVisibility, dpa, dpaReview =
             )}
           </p>
         </div>
-        {previewUrl ? <PrivacyCallout tone="neutral">{t("noticePreviewTarget", { url: previewUrl })}</PrivacyCallout> : null}
+        {previewUrl ? <PrivacyCallout tone="info">{t("noticePreviewTarget", { url: previewUrl })}</PrivacyCallout> : null}
       </Modal>
     </div>
   );

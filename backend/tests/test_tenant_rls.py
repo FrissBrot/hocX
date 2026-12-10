@@ -350,7 +350,8 @@ def test_system_scope_is_explicit_and_nests_with_tenant_scope(db):
             raise RuntimeError("Abbruch im Mandantenabschnitt")
         assert bound_tenant_id(db) is None and _setting(db, "app.tenant_id") == ""
         assert _setting(db, "app.rls_system") == "job:test"
-    assert system_scope_reason(db) is None and _setting(db, "app.rls_system") == ""
+    # danach wieder der Systemkontext der Test-Fixture (conftest: «test:setup»)
+    assert system_scope_reason(db) == "test:setup" and _setting(db, "app.rls_system") == "test:setup"
 
 
 def test_system_scope_suspends_a_bound_tenant_and_restores_it(db):
@@ -359,7 +360,7 @@ def test_system_scope_suspends_a_bound_tenant_and_restores_it(db):
     try:
         with tenant_scope_suspended(db):
             assert _setting(db, "app.rls_system") == "tenant_scope_suspended"
-        assert _setting(db, "app.tenant_id") == str(tenant.id) and _setting(db, "app.rls_system") == ""
+        assert _setting(db, "app.tenant_id") == str(tenant.id) and _setting(db, "app.rls_system") == "test:setup"
     finally:
         bind_tenant_scope(db, None)
 
@@ -512,10 +513,14 @@ def test_audit_log_is_readable_only_for_the_bound_tenant_and_insert_never_fails(
     count = text("SELECT count(*) FROM audit_log WHERE action LIKE 'rls.test.%'")
     with as_app(db, a_id):
         assert db.scalar(count) == 1
-        # Schreiben bleibt offen, auch für einen anderen bzw. keinen Mandanten (Fehlerpfade)
-        _audit(db, b_id, "rls.test.b2")
+        # Schreiben für den eigenen bzw. keinen Mandanten bleibt offen (Fehlerpfade), für einen
+        # fremden Mandanten nicht mehr (Security-Review 1.14, 0900)
+        _audit(db, a_id, "rls.test.a2")
         _audit(db, None, "rls.test.none")
-        assert db.scalar(count) == 1
+        with pytest.raises(DBAPIError, match="row-level security"):
+            with db.begin_nested():
+                _audit(db, b_id, "rls.test.b2")
+        assert db.scalar(count) == 2
     with as_app(db, None):
         assert db.scalar(count) == 4
 
@@ -567,8 +572,9 @@ def test_tenant_rows_stay_readable_but_only_the_own_row_is_writable(db):
     a, b = make_tenant(db), make_tenant(db)
     a_id, b_id = a.id, b.id
     with as_app(db, a_id):
-        # Lesen bleibt offen (Album-Einladung per ID, Partnernamen)
-        assert db.scalar(text("SELECT count(*) FROM tenant WHERE id IN (:a, :b)"), {"a": a_id, "b": b_id}) == 2
+        # Lesen nur eigene Zeile bzw. Organisationen mit Beziehung (0900); Einladung per ID und Logo
+        # laufen über die schmale Karte hocx_tenant_card
+        assert db.scalar(text("SELECT count(*) FROM tenant WHERE id IN (:a, :b)"), {"a": a_id, "b": b_id}) == 1
         assert db.execute(text("UPDATE tenant SET billing_note = 'x' WHERE id = :b"), {"b": b_id}).rowcount == 0
         assert db.execute(text("UPDATE tenant SET billing_note = 'eigene' WHERE id = :a"), {"a": a_id}).rowcount == 1
         assert db.execute(text("DELETE FROM tenant WHERE id = :b"), {"b": b_id}).rowcount == 0

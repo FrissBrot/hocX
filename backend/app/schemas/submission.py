@@ -18,6 +18,8 @@ SubmissionElementStatus = Literal["open", "submitted", "closed"]
 SubmissionSortOrder = Literal["alphabetical", "date", "proximity"]
 # Wann ein Element nach einer Abgabe automatisch schliesst (siehe SubmissionAssignment.auto_close).
 SubmissionAutoClose = Literal["never", "first_upload", "max_files"]
+# Wie eingereicht wird (Migration 0980)
+SubmissionAccessMode = Literal["internal", "link"]
 
 # 0 = aktueller Zyklus, -1 = vorheriger usw. (siehe SubmissionAssignment.cycle_offsets)
 CycleOffset = Annotated[int, Field(ge=-20, le=0)]
@@ -115,6 +117,8 @@ class SubmissionAssignmentBase(BaseModel):
     # Titel der Abgabe
     todo_tags: list[str] = Field(default_factory=list, max_length=MAX_TODO_TAGS)
     todo_own_tag: bool = False
+    # «internal» = nur angemeldet aus der Pendenz, ohne Link; «link» = zusätzlich über Abgabe-Links (0980)
+    access_mode: SubmissionAccessMode = "link"
 
     @field_validator("todo_tags")
     @classmethod
@@ -175,6 +179,8 @@ class SubmissionAssignmentUpdate(BaseModel):
     owner_resubmit_only_personal: bool | None = None
     todo_tags: list[str] | None = Field(default=None, max_length=MAX_TODO_TAGS)
     todo_own_tag: bool | None = None
+    # None = unverändert; «internal» entfernt die Link-Zuordnungen (die Links selbst bleiben)
+    access_mode: SubmissionAccessMode | None = None
 
     @field_validator("todo_tags")
     @classmethod
@@ -300,6 +306,22 @@ class SubmissionBoxAvailabilityRead(BaseModel):
     last_window_end: date | None = None
 
 
+class SubmissionOutstandingRead(BaseModel):
+    """Noch nicht eingereichte Elemente nach Zeitfenster (SubmissionService.outstanding_status):
+    jedes nicht erledigte Element zählt genau einmal."""
+
+    # Zeitfenster offen (oder keines), noch nicht eingereicht
+    open: int = 0
+    # Zeitfenster bzw. Stichtag vorbei, noch nicht eingereicht
+    overdue: int = 0
+    # Zeitfenster beginnt später
+    upcoming: int = 0
+    # frühester Beginn eines noch nicht offenen Fensters
+    next_opens_on: date | None = None
+    # frühestes Ende eines offenen, noch nicht eingereichten Elements («schliesst in 5 Tagen»)
+    next_closes_on: date | None = None
+
+
 class SubmissionSummaryRead(BaseModel):
     """Fortschritt einer Abgabe; jedes Element zählt höchstens einmal (siehe
     SubmissionRepository.summarize_states)."""
@@ -310,6 +332,10 @@ class SubmissionSummaryRead(BaseModel):
     closed: int
     total: int
     box: SubmissionBoxAvailabilityRead = Field(default_factory=SubmissionBoxAvailabilityRead)
+    outstanding: SubmissionOutstandingRead = Field(default_factory=SubmissionOutstandingRead)
+    # «Nur intern»: Verantwortliche ohne Login (können nicht einreichen), Zahl und erste Namen
+    cannot_submit: int = 0
+    cannot_submit_names: list[str] = Field(default_factory=list)
 
 
 class SubmissionElementRead(BaseModel):
@@ -341,3 +367,50 @@ class SubmissionUploadLogEntry(PublicIdModel):
     status: str
     error_message: str | None = None
     created_at: datetime
+
+
+class SubmissionPreviewRequest(BaseModel):
+    """Vorschau im Erstell-Assistenten (1.14, B6): welche Abgabefelder entstehen, welche Personen-
+    quellen es gibt und wer bei «nur intern» nicht einreichen kann. Schreibt nichts."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    source_type: SubmissionSourceType
+    tag_filter: str | None = Field(default=None, max_length=200)
+    cycle_config_id: uuid.UUID | None = None
+    cycle_offsets: list[CycleOffset] = Field(default_factory=list, max_length=21)
+    list_definition_id: uuid.UUID | None = None
+    offset_days_before: OffsetDays | None = None
+    offset_days_after: OffsetDays | None = None
+    deadline: date | None = None
+    responsible_participant_source: str | None = Field(default=None, max_length=200)
+    # Einmalige Sammlung: die gewählten Personen
+    responsible_participant_ids: list[uuid.UUID] = Field(default_factory=list, max_length=MAX_ELEMENT_RESPONSIBLE)
+    access_mode: SubmissionAccessMode = "link"
+
+
+class SubmissionPreviewElement(BaseModel):
+    label: str
+    window_start: date | None = None
+    window_end: date | None = None
+
+
+class SubmissionResponsibleSource(BaseModel):
+    """Personenfeld eines Termins bzw. Personenspalte einer Liste mit Anzahl gefüllter Einträge."""
+
+    key: str
+    # Spaltentitel (Liste); bei Terminfeldern übersetzt das Frontend den Schlüssel
+    title: str | None = None
+    filled: int = 0
+
+
+class SubmissionPreviewRead(BaseModel):
+    element_count: int = 0
+    # die ersten Abgabefelder (chronologisch bzw. in Listenreihenfolge)
+    samples: list[SubmissionPreviewElement] = Field(default_factory=list)
+    responsible_sources: list[SubmissionResponsibleSource] = Field(default_factory=list)
+    # Personen, die (mit der gewählten Quelle) eine Pendenz bekommen
+    people: int = 0
+    # «Nur intern»: Personen ohne Login (können nicht einreichen)
+    cannot_submit: int = 0
+    cannot_submit_names: list[str] = Field(default_factory=list)

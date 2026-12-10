@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 from app.core.admin_security import CurrentAdmin, get_current_admin, require_admin_write
 from app.core.db import get_db
 from app.models import MaintenanceEvent, MaintenanceWindow
+from app.schemas.base import MAX_QUERY_OFFSET
 from app.schemas.maintenance import (
     MaintenanceConditionRead,
     MaintenanceCreate,
@@ -48,7 +49,7 @@ def _read(db: Session, window: MaintenanceWindow, *, with_events: bool = False) 
 @router.get("/maintenance", response_model=MaintenanceOverview)
 def maintenance_overview(
     db: Session = Depends(get_db),
-    history_offset: int = Query(0, ge=0),
+    history_offset: int = Query(0, ge=0, le=MAX_QUERY_OFFSET),
     history_limit: int = Query(20, ge=1, le=100),
 ):
     current = db.scalars(select(MaintenanceWindow).where(MaintenanceWindow.state.in_(BLOCKING_STATES)).order_by(MaintenanceWindow.created_at)).all()

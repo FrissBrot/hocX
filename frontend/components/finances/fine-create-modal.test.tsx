@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import { loadMessages as loadCatalog } from "@/i18n/load-messages";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { FinanceAccount } from "@/types/api";
@@ -9,11 +10,7 @@ vi.mock("next-intl", async (importOriginal) => {
   const actual = await importOriginal<typeof import("next-intl")>();
   const fs = await import("node:fs");
   const path = await import("node:path");
-  const dir = path.join(process.cwd(), "messages", "de");
-  const messages = Object.fromEntries(
-    fs.readdirSync(dir).filter((name) => name.endsWith(".json"))
-      .map((name) => [name.slice(0, -".json".length), JSON.parse(fs.readFileSync(path.join(dir, name), "utf-8"))])
-  );
+  const messages = loadCatalog(path.join(process.cwd(), "messages"), "de");
   const cache = new Map<string, ReturnType<typeof actual.createTranslator>>();
   return {
     ...actual,
@@ -67,5 +64,19 @@ describe("FineCreateModal", () => {
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Erfassen" })); });
 
     expect(toastMock).toHaveBeenCalledWith("Anna Muster hat in diesem Protokoll bereits eine Busse «Unentschuldigt».", "error");
+  });
+
+  it("meldet ungültige Beträge (3 Nachkommastellen, über 1 000 000) und nimmt gültige an", async () => {
+    fetchMock.mockResolvedValue([]);
+    render(<FineCreateModal open accounts={[account]} onClose={vi.fn()} onCreated={vi.fn()} />);
+    await act(async () => {});
+    const amount = screen.getByPlaceholderText("0.00");
+    fireEvent.change(amount, { target: { value: "5.555" } });
+    expect(screen.getByText(/Betrag ungültig/)).toBeInTheDocument();
+    expect(amount).toHaveAttribute("aria-invalid", "true");
+    fireEvent.change(amount, { target: { value: "1000001" } });
+    expect(screen.getByText(/Betrag ungültig/)).toBeInTheDocument();
+    fireEvent.change(amount, { target: { value: "5,50" } });
+    expect(screen.queryByText(/Betrag ungültig/)).not.toBeInTheDocument();
   });
 });

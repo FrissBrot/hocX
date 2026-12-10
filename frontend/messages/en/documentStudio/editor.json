@@ -1,0 +1,408 @@
+{
+  "canvas": {
+    "approximateHint": "The workspace is an approximation. The PDF preview is binding.",
+    "background": "Background",
+    "body": "Content",
+    "componentMissing": "Component not found",
+    "dataComponent": "Data from hocX",
+    "disabledNode": "disabled",
+    "dragHandle": "Move “{name}”",
+    "dropBody": "Drag elements from the library here or click them.",
+    "dropFooter": "Footer empty",
+    "dropHeader": "Header empty",
+    "dropHere": "Drag element here",
+    "dropTitlePage": "Design the title page: drag elements here",
+    "emptyItem": "Empty item",
+    "emptyRichText": "Enter formatted text",
+    "emptyText": "Enter text",
+    "footer": "Footer (every page)",
+    "header": "Header (every page)",
+    "hiddenNode": "hidden",
+    "noImage": "No image selected",
+    "pageBreak": "Page break",
+    "reusable": "Component: {name}",
+    "titlePage": "Title page",
+    "titlePageConditional": "Title page (per brand default)",
+    "watermark": "Watermark"
+  },
+  "designer": {
+    "conflict": "Someone else has changed this template in the meantime.",
+    "conflictOverwrite": "Save my version",
+    "conflictReload": "Load latest version",
+    "discardConfirm": "Discard all changes since the last publication?",
+    "loadFailed": "The template could not be loaded.",
+    "publishFailed": "Publishing failed.",
+    "published": "Template published.",
+    "readOnly": "This template can only be viewed.",
+    "saveFailed": "Saving failed.",
+    "systemReadOnly": "System templates are read-only. Create a copy to customise it.",
+    "workspace": "Workspace",
+    "leaveUnsaved": "Your changes could not be saved. Leave anyway? Unsaved changes will be lost.",
+    "leaveAnyway": "Leave anyway"
+  },
+  "left": {
+    "components": "Elements",
+    "data": "Data",
+    "reusable": "Own",
+    "structure": "Structure",
+    "title": "Building blocks"
+  },
+  "mode": {
+    "advanced": "Advanced",
+    "simple": "Simple"
+  },
+  "origin": {
+    "copy": "Copy",
+    "system": "Built-in",
+    "tenant": "Own"
+  },
+  "props": {
+    "addColumn": "+ Column",
+    "anchor": "Reference",
+    "anchorFlow": "In text flow",
+    "anchorHelp": "Page: freely on the whole page (e.g. cover). Flow: area of fixed height in the text.",
+    "anchorPage": "Whole page",
+    "angle": "Angle",
+    "brandImage": "Image",
+    "breakBefore": "Start on a new page",
+    "breakable": "May break across pages",
+    "caption": "Caption",
+    "chooseImage": "Choose image",
+    "column": "Column {number}",
+    "columnCell": "Cell content",
+    "columnHeader": "Column header",
+    "columnWidthHelp": "Column width: select a column and set it under “Size”.",
+    "columns": "Columns",
+    "customTitle": "Title",
+    "delete": "Delete (Del)",
+    "deleteConfirm": "Delete element including its content?",
+    "density": "Spacing",
+    "densityValue": {
+      "compact": "Compact",
+      "normal": "Normal",
+      "very_compact": "Very compact"
+    },
+    "duplicate": "Duplicate ({shortcut})",
+    "emptyText": "Text if empty",
+    "enabled": "Show",
+    "enabledHelp": "Switched-off elements stay in the template but do not appear in the PDF.",
+    "financeRestricted": "Visible only with access to finances.",
+    "fit": "Fit",
+    "fitValue": {
+      "contain": "Show completely",
+      "cover": "Fill area",
+      "stretch": "Stretch"
+    },
+    "flexible": "Fill rest of page",
+    "flexibleHelp": "Pushes the following elements to the page end (e.g. bottom of the title page).",
+    "frame": {
+      "height": "Height",
+      "rotate": "Rotation",
+      "width": "Width",
+      "x": "From left",
+      "y": "From top"
+    },
+    "gap": "Space between elements",
+    "gapX": "Horizontal gap",
+    "gapY": "Vertical gap",
+    "group": {
+      "align": "Alignment",
+      "background": "Background",
+      "border": "Border",
+      "component": "Component",
+      "container": "Container",
+      "content": "Content",
+      "data": "Data",
+      "divider": "Line",
+      "frame": "Position (mm)",
+      "grid": "Grid",
+      "image": "Image",
+      "layer": "Free layer",
+      "list": "List",
+      "metadata": "Details",
+      "pagebreak": "Page break",
+      "pagenumber": "Page number",
+      "pagination": "Page break behaviour",
+      "qr": "QR code",
+      "repeat": "Repeat",
+      "row": "Columns",
+      "section": "Section",
+      "size": "Size",
+      "spacer": "Spacing",
+      "spacing": "Spacing",
+      "stack": "Arrangement",
+      "table": "Table",
+      "toc": "Table of contents",
+      "typography": "Typography",
+      "verify": "Verification note",
+      "visibility": "Visibility",
+      "watermark": "Watermark"
+    },
+    "hideIfEmpty": "Hide when there is no data",
+    "image": "Image",
+    "imageFromAssets": "Own image",
+    "imageFromBrand": "From the corporate design (e.g. logo)",
+    "imageMissing": "Image missing",
+    "imageSource": "Image source",
+    "keepTogether": "Keep together",
+    "keepTogetherHelp": "Do not split across two pages.",
+    "layerHeight": "Area height",
+    "length": "Length",
+    "level": "Outline level",
+    "lineColor": "Colour",
+    "listItem": "Entry",
+    "listItems": "Entries",
+    "listSource": "Entries from data",
+    "locked": "This element is part of the template and cannot be deleted.",
+    "marker": "Marker",
+    "markerValue": {
+      "bullet": "Bullets",
+      "none": "None",
+      "number": "Numbers"
+    },
+    "metadataInline": "On one line",
+    "metadataLayout": "Layout",
+    "metadataList": "List",
+    "name": "Name in structure",
+    "namePlaceholder": "Own name (optional)",
+    "nextMaster": "Page master afterwards",
+    "nextMasterHelp": "For example an appendix in landscape.",
+    "oneItemPerLine": "One entry per line.",
+    "outlineLevel": "Outline level of title",
+    "outlined": "List in table of contents",
+    "pageBreakHelp": "The following content starts on a new page.",
+    "pageNumberFormat": "Format",
+    "pageOf": "Page 1 of 3",
+    "pageOnly": "1",
+    "personalRestricted": "Personal data: visible to roles with write access only.",
+    "qrSize": "Size",
+    "qrTarget": "Target",
+    "qrTargetValue": {
+      "protocol": "Protocol online",
+      "url": "Custom address",
+      "verify": "PDF verification"
+    },
+    "removeColumn": "Remove column",
+    "repeatHeader": "Repeat column headers on every page",
+    "repeatHeaderHelp": "For long tables across several pages.",
+    "repeatHelp": "Inside, the fields of the entry are available as data source.",
+    "repeatLimit": "Maximum number of entries",
+    "repeatSource": "Repeat for each entry",
+    "reusable": "Reusable component",
+    "richText": "Text",
+    "richTextHelp": "**bold**, *italic*, lists with “- ”, headings with “## ”.",
+    "role": "Text type",
+    "roleValue": {
+      "caption": "Caption",
+      "heading": "Heading",
+      "label": "Label",
+      "paragraph": "Paragraph",
+      "small": "Small print",
+      "subtitle": "Subtitle",
+      "title": "Document title"
+    },
+    "rowLimit": "Maximum number of rows",
+    "sameMaster": "Unchanged",
+    "saveAsComponent": "Save as reusable component",
+    "sectionTitle": "Section title",
+    "showHeader": "Show column headers",
+    "spacerSize": "Height",
+    "tableBoundHelp": "One row per entry; the cells show the fields of the entry.",
+    "tableRows": "Rows",
+    "tableRowsHelp": "One line per row, separate cells with “|”.",
+    "tableSource": "Rows from data",
+    "tableStaticHelp": "Fixed table: enter rows below.",
+    "text": "Text",
+    "thickness": "Thickness",
+    "title": "Properties",
+    "titleMode": "Title",
+    "titleModeValue": {
+      "auto": "Component name",
+      "custom": "Custom title",
+      "none": "No title"
+    },
+    "tocDepth": "Depth",
+    "tocTitle": "Show heading",
+    "url": "Address",
+    "valign": "Vertical alignment",
+    "valignValue": {
+      "bottom": "Bottom",
+      "middle": "Middle",
+      "top": "Top"
+    },
+    "verifyId": "Show document ID",
+    "verifyQr": "Show QR code",
+    "verifyUrl": "Show verification address",
+    "watermarkAlways": "Always",
+    "watermarkColor": "Colour",
+    "watermarkDraft": "Drafts only",
+    "watermarkSize": "Font size",
+    "watermarkText": "Text (empty = “Draft”)",
+    "watermarkWhen": "Show",
+    "zebra": "Alternate row colours",
+    "zebraBrand": "As in corporate design",
+    "zebraOff": "No",
+    "zebraOn": "Yes"
+  },
+  "structure": {
+    "conditional": "Visible only under conditions",
+    "empty": "Still empty.",
+    "hasIssues": "Has notes",
+    "hide": "Hide",
+    "locked": "Locked",
+    "moveDown": "Move down",
+    "moveUp": "Move up",
+    "repeated": "Repeated for each entry",
+    "show": "Show",
+    "title": "Document structure"
+  },
+  "system": {
+    "agenda_standard": {
+      "description": "Numbered agenda items of a meeting.",
+      "name": "Agenda"
+    },
+    "attendance_list": {
+      "description": "Attendance of a meeting.",
+      "name": "Attendance list"
+    },
+    "attendance_sheet_standard": {
+      "description": "List of names to sign.",
+      "name": "Sign-in sheet"
+    },
+    "calendar_month": {
+      "description": "Events in a monthly grid.",
+      "name": "Monthly calendar"
+    },
+    "custom_blank": {
+      "description": "Blank page with header and footer.",
+      "name": "Blank document"
+    },
+    "custom_letter": {
+      "description": "Letter template with letterhead and address field.",
+      "name": "Letter"
+    },
+    "events_agenda": {
+      "description": "Upcoming events as a list.",
+      "name": "Event list"
+    },
+    "events_table": {
+      "description": "Events as a landscape table.",
+      "name": "Event table"
+    },
+    "finance_report": {
+      "description": "Balances, transactions and development.",
+      "name": "Financial report"
+    },
+    "fines_overview": {
+      "description": "Fines per person with status.",
+      "name": "Fines overview"
+    },
+    "form_blank": {
+      "description": "Fields to fill in by hand.",
+      "name": "Form"
+    },
+    "invitation_letter": {
+      "description": "Letter format with address block.",
+      "name": "Invitation letter"
+    },
+    "invitation_standard": {
+      "description": "Invitation with agenda and meeting details.",
+      "name": "Invitation standard"
+    },
+    "list_standard": {
+      "description": "A hocX list as a table.",
+      "name": "List"
+    },
+    "members_standard": {
+      "description": "Members with contact details.",
+      "name": "Member list"
+    },
+    "protocol_compact": {
+      "description": "Space-saving without title page.",
+      "name": "Minutes compact"
+    },
+    "protocol_decisions": {
+      "description": "Decisions and tasks without discussion.",
+      "name": "Decision minutes"
+    },
+    "protocol_formal": {
+      "description": "With cover, table of contents and signatures.",
+      "name": "Minutes formal"
+    },
+    "protocol_short": {
+      "description": "Only the essentials on one page.",
+      "name": "Short minutes"
+    },
+    "protocol_standard": {
+      "description": "Clear minutes with title page, attendance and content.",
+      "name": "Minutes standard"
+    },
+    "signature_sheet": {
+      "description": "Signature fields with place and date.",
+      "name": "Signature sheet"
+    },
+    "statistics_charts": {
+      "description": "Statistics as charts.",
+      "name": "Chart report"
+    },
+    "statistics_report": {
+      "description": "Key figures and tables for the year.",
+      "name": "Annual report"
+    },
+    "todos_by_person": {
+      "description": "Tasks grouped by assignee.",
+      "name": "Tasks by person"
+    },
+    "todos_standard": {
+      "description": "Open tasks as a table.",
+      "name": "Task list"
+    },
+    "transactions_list": {
+      "description": "Transactions with subtotals.",
+      "name": "Transaction list"
+    }
+  },
+  "toolbar": {
+    "back": "To library",
+    "discard": "Discard draft",
+    "mode": "Editing mode",
+    "name": "Template name",
+    "pageSize": "Page size",
+    "publish": "Publish",
+    "publishBlocked": "Fix {count, plural, one {# error} other {# errors}}, then publish.",
+    "redo": "Redo",
+    "redoShortcut": "Redo ({shortcut})",
+    "save": "Save",
+    "saveState": {
+      "conflict": "Conflict · not saved",
+      "dirty": "Unsaved changes",
+      "error": "Not saved",
+      "saved": "Saved",
+      "saving": "Saving …"
+    },
+    "statusDraft": "Draft",
+    "statusPublished": "Published",
+    "statusUnpublished": "Never published",
+    "title": "Toolbar",
+    "toLandscape": "Landscape",
+    "toPortrait": "Portrait",
+    "undo": "Undo",
+    "undoShortcut": "Undo ({shortcut})",
+    "view": "View",
+    "viewValue": {
+      "design": "Design",
+      "preview": "PDF preview",
+      "split": "Split"
+    },
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "modeHelp": "«Simple»: look, content and page in a few steps. «Advanced»: free layout with spacing, columns, conditions and custom components. Both modes edit the same template; nothing is lost when switching."
+  },
+  "usage": {
+    "shared": "Affects {count, plural, one {# template} other {# templates}} ({names}) and their next documents. PDFs already created stay unchanged.",
+    "default": "Also applies to new templates without their own assignment.",
+    "single": "Used only in “{name}”.",
+    "unused": "Currently not used in any template.",
+    "dismiss": "Hide notice"
+  }
+}

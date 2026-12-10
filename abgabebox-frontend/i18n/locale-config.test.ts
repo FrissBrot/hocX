@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { loadNamespace, namespaceNames } from "./load-messages";
 import { defaultLocale, isLocale, localeConfig, locales } from "./locale-config.generated";
 
 // Siehe frontend/i18n/locale-config.test.ts fuer die ausfuehrliche Begruendung (keine hart
@@ -28,7 +29,7 @@ describe("zentrale Locale-Konfiguration (abgabebox-frontend)", () => {
     it.each(locales)("hat ein messages/%s/-Verzeichnis mit mindestens einem Namespace", (code) => {
       const dir = path.join(MESSAGES_ROOT, code);
       expect(fs.existsSync(dir)).toBe(true);
-      expect(fs.readdirSync(dir).filter((name) => name.endsWith(".json")).length).toBeGreaterThan(0);
+      expect(namespaceNames(dir).length).toBeGreaterThan(0);
     });
 
     it("jede Namespace-Datei ist gueltiges JSON mit identischer Key-Struktur ueber alle Locales", () => {
@@ -43,13 +44,12 @@ describe("zentrale Locale-Konfiguration (abgabebox-frontend)", () => {
       }
 
       const defaultDir = path.join(MESSAGES_ROOT, defaultLocale);
-      for (const namespaceFile of fs.readdirSync(defaultDir).filter((n) => n.endsWith(".json"))) {
-        const defaultKeys = Object.keys(flatten(JSON.parse(fs.readFileSync(path.join(defaultDir, namespaceFile), "utf-8")))).sort();
+      for (const namespaceFile of namespaceNames(defaultDir)) {
+        const defaultKeys = Object.keys(flatten(loadNamespace(defaultDir, namespaceFile))).sort();
         for (const code of locales) {
           if (code === defaultLocale) continue;
-          const filePath = path.join(MESSAGES_ROOT, code, namespaceFile);
-          expect(fs.existsSync(filePath), `${code}/${namespaceFile}`).toBe(true);
-          const keys = Object.keys(flatten(JSON.parse(fs.readFileSync(filePath, "utf-8")))).sort();
+          expect(namespaceNames(path.join(MESSAGES_ROOT, code)), `${code}/${namespaceFile}`).toContain(namespaceFile);
+          const keys = Object.keys(flatten(loadNamespace(path.join(MESSAGES_ROOT, code), namespaceFile))).sort();
           expect(keys, `${code}/${namespaceFile}`).toEqual(defaultKeys);
         }
       }

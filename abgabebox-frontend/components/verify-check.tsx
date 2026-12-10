@@ -450,7 +450,7 @@ export function VerifyResultCard({
           {result.title && <div><dt>{t("fields.title")}</dt><dd>{result.title}</dd></div>}
           {status && <div><dt>{t("fields.status")}</dt><dd>{status}</dd></div>}
           {result.version_label && <div><dt>{t("fields.version")}</dt><dd>{result.version_label}</dd></div>}
-          {result.document_id && <div><dt>{t("fields.documentId")}</dt><dd className="verify-id">{shortDocumentId(result.document_id)}</dd></div>}
+          {result.document_id && <div><dt>{t("fields.documentId")}</dt><dd className="verify-id num">{shortDocumentId(result.document_id)}</dd></div>}
         </dl>
       </div>
       <VerifyFileChip fileName={fileName} hash={hash} />
@@ -500,7 +500,7 @@ function ModifiedResultCard({ outcome, fileName, hash }: { outcome: Extract<Veri
           {result.title && <div><dt>{t("fields.title")}</dt><dd>{result.title}</dd></div>}
           {result.version_label && <div><dt>{t("fields.version")}</dt><dd>{result.version_label}</dd></div>}
           {result.created_at && <div><dt>{t("modified.created")}</dt><dd>{formatDate(result.created_at)}</dd></div>}
-          {result.document_id && <div><dt>{t("fields.documentId")}</dt><dd className="verify-id">{shortDocumentId(result.document_id)}</dd></div>}
+          {result.document_id && <div><dt>{t("fields.documentId")}</dt><dd className="verify-id num">{shortDocumentId(result.document_id)}</dd></div>}
         </dl>
       </div>
       <VerifyFileChip fileName={fileName} hash={hash} />

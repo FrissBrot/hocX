@@ -85,7 +85,7 @@ export type RoleRef = {
   system_key: "admin" | "writer" | "kassier" | "reader" | null;
 };
 
-/** GET /api/users/{id}/access-preview - «Ansehen als …» (Plan «Berechtigungen», Phase 7), nur lesend */
+/** Vorschau-Endpunkt der Benutzerverwaltung - «Ansehen als …» (Plan «Berechtigungen», Phase 7), nur lesend */
 export type AccessPreview = {
   user_id: string;
   display_name: string;
@@ -97,6 +97,8 @@ export type AccessPreview = {
     scope: "all" | "assigned" | null;
     feature_access: "full" | "read_only" | "none";
     effective: boolean;
+    // Rollen des Kontos, die das Recht geben (auch über Implikationen)
+    granted_by: RoleRef[];
   }[];
   enabled_features: string[];
   read_only_features: string[];
@@ -285,6 +287,9 @@ export type SubmissionSortOrder = "alphabetical" | "date" | "proximity";
 /** Wann ein Abgabefeld nach einer Abgabe über die Abgabebox automatisch schliesst. */
 export type SubmissionAutoClose = "never" | "first_upload" | "max_files";
 
+/** Wie eingereicht wird (1.14, Migration 0980). */
+export type SubmissionAccessMode = "internal" | "link";
+
 export type SubmissionAssignment = {
   id: string;
   tenant_id: string;
@@ -324,6 +329,8 @@ export type SubmissionAssignment = {
   owner_resubmit_only_personal?: boolean;
   /** Gesetzt, sobald alle Elemente abgegeben oder geschlossen sind (Reiter «Abgeschlossen», 0182) */
   completed_at?: string | null;
+  /** «internal» = nur angemeldet aus der Pendenz, ohne Link; «link» = zusätzlich über Abgabe-Links (0980) */
+  access_mode?: SubmissionAccessMode;
   link_ids: string[];
   /** Erreichbarkeit über die zugeordneten Abgabe-Links, serverseitig berechnet (1.12.2) */
   link_state?: "ok" | "expired" | "unassigned";
@@ -409,6 +416,52 @@ export type AssignmentSummary = {
   total: number;
   /** Sichtbarkeit in der öffentlichen Abgabebox (fehlt in älteren Antworten) */
   box?: SubmissionBoxAvailability;
+  /** Noch nicht eingereichte Elemente nach Zeitfenster (1.14, fehlt in älteren Antworten) */
+  outstanding?: SubmissionOutstanding;
+  /** «Nur intern»: Verantwortliche ohne Login, die nicht einreichen können (Zahl, erste Namen) */
+  cannot_submit?: number;
+  cannot_submit_names?: string[];
+};
+
+/** POST /api/submission-assignments/preview (Erstell-Assistent, 1.14). */
+export type SubmissionPreviewRequest = {
+  source_type: SubmissionSourceType;
+  tag_filter?: string | null;
+  cycle_config_id?: string | null;
+  cycle_offsets?: number[];
+  list_definition_id?: string | null;
+  offset_days_before?: number | null;
+  offset_days_after?: number | null;
+  deadline?: string | null;
+  responsible_participant_source?: string | null;
+  /** Einmalige Sammlung: gewählte Personen */
+  responsible_participant_ids?: string[];
+  access_mode?: SubmissionAccessMode;
+};
+
+export type SubmissionPreview = {
+  element_count: number;
+  /** die ersten Abgabefelder */
+  samples: { label: string; window_start: string | null; window_end: string | null }[];
+  /** Terminfelder (key = Feldname, title null) bzw. Personenspalten der Liste (key = Spalten-Key) mit Anzahl gefüllter Einträge */
+  responsible_sources: { key: string; title: string | null; filled: number }[];
+  people: number;
+  cannot_submit: number;
+  cannot_submit_names: string[];
+};
+
+/** Je nicht erledigtem Element genau ein Zustand (Backend outstanding_status). */
+export type SubmissionOutstanding = {
+  /** Zeitfenster offen oder keines */
+  open: number;
+  /** Zeitfenster bzw. Stichtag vorbei */
+  overdue: number;
+  /** Zeitfenster beginnt später */
+  upcoming: number;
+  /** frühester Beginn eines noch nicht offenen Fensters (ISO) */
+  next_opens_on: string | null;
+  /** frühestes Ende eines offenen, noch nicht eingereichten Elements (ISO, «schliesst in 5 Tagen») */
+  next_closes_on?: string | null;
 };
 
 /** Je Element genau ein Zustand; nur «open» erscheint in der Abgabebox (Backend box_availability). */
@@ -1018,6 +1071,8 @@ export type UploadFileResult = {
   // Grund eines Fehlschlags (siehe backend UploadFailureCode) - übersetzt statt Servertext.
   code?: UploadFailureCode | null;
   params?: Record<string, string | number>;
+  // Hinweis zu einer gespeicherten Datei (1.14): Vorschau folgt, weil die Bildverarbeitung ausfiel
+  notice?: "preview_pending" | null;
 };
 
 export type UploadFailureCode =
@@ -1028,6 +1083,8 @@ export type UploadFailureCode =
   | "quota_exceeded"
   | "heic_unreadable"
   | "rule_violation"
+  // Bildverarbeitung (Parser-Dienst, 1.14) nicht erreichbar: HEIC nicht umgewandelt, nicht gespeichert
+  | "processing_unavailable"
   // Betrieb hat Video-Uploads abgeschaltet (VIDEO_UPLOADS_ENABLED=false, 1.8)
   | "videos_disabled";
 
@@ -1957,6 +2014,8 @@ export type ParticipantSummary = {
   updated_at: string;
   /** Nur Mitgliederliste/Personenseite: Login aktiv, eingeladen oder keiner */
   login_status?: "active" | "invited" | "none";
+  // Letzte erfolgreiche Anmeldung; nur mit access.manage
+  last_login_at?: string | null;
   /** Neue Login-Adresse wartet auf Bestätigung per Link (1.10), nur für Verwaltende */
   pending_email?: string | null;
   pending_email_expires_at?: string | null;
@@ -2380,6 +2439,24 @@ export type ProtocolTodo = {
   overridden_fields?: string[];
   /** Abgabe, die die Pendenz führt (Abgabebox, auch «Als Abgabe einsammeln»). */
   submission_assignment_id?: string | null;
+  /** Sammelpendenz (1.14): «individual» = Eltern-Pendenz (jede Person einzeln), sonst «shared». */
+  completion_mode?: "shared" | "individual";
+  /** Kind einer Sammelpendenz: die Eltern-Pendenz (nicht immer lesbar - nur die Zahlen sind es). */
+  parent_id?: string | null;
+  /** Personen bzw. erledigte Personen der Sammelpendenz (Eltern: ihre Kinder, Kind: mit Geschwistern). */
+  collective_total?: number | null;
+  collective_done?: number | null;
+  /** Nur an der Eltern-Pendenz: die Personen mit Status. */
+  collective_members?: TodoCollectiveMember[] | null;
+};
+
+export type TodoCollectiveMember = {
+  /** Pendenz der Person (Kind) */
+  todo_id: string;
+  participant_id: string | null;
+  name: string | null;
+  todo_status_code: string | null;
+  completed_at: string | null;
 };
 
 // Notizen und verknüpfte Dateien eines Todos - nur im Todo-Popup (GET/PUT
@@ -2395,6 +2472,10 @@ export type TodoDetailFile = {
 export type TodoDetails = {
   notes: string;
   files: TodoDetailFile[];
+  /** Kind einer Sammelpendenz: Aufgabe, Notizen und Dateien «für alle» der Eltern-Pendenz. */
+  collective_task?: string | null;
+  collective_notes?: string | null;
+  collective_files?: TodoDetailFile[];
 };
 
 /** GET /api/protocol-todos/{id}/submission: laufende Abgabe einer Pendenz (Abschnitt «Dateien»). */
@@ -2410,6 +2491,20 @@ export type TodoSubmissionStatus = {
   element_url: string | null;
   files: TodoSubmissionFile[];
   can_stop: boolean;
+  /** 1.14: «internal» = nur aus der Pendenz, «link» = auch über den Link */
+  access_mode?: SubmissionAccessMode;
+  window_start?: string | null;
+  window_end?: string | null;
+  /** Abgabefeld nimmt gerade Dateien an */
+  upload_open?: boolean;
+  /** Die angemeldete Person darf hier hochladen (verantwortlich oder Abgaben verwalten) */
+  can_upload?: boolean;
+  allowed_file_types?: string[];
+  max_file_size_mb?: number | null;
+  /** Noch erlaubte Dateien (null = unbegrenzt) */
+  remaining_files?: number | null;
+  /** Nur an einer Sammelpendenz: Abgabefelder nach Zustand */
+  collective?: { total: number; open: number; submitted: number; closed: number } | null;
 };
 
 export type TodoListItem = ProtocolTodo & {
@@ -2527,6 +2622,8 @@ export type ProtocolFinanceView = {
 };
 
 export type FinanceAccount = {
+  /** Fremdwährungskonto (1.13): andere Währung als die Organisation, nicht für Bussen wählbar. */
+  is_foreign_currency?: boolean;
   id: string;
   name: string;
   currency_label: string;
@@ -2545,7 +2642,7 @@ export type AttendanceFine = {
   fine_type: "late" | "absent";
   amount: number;
   account_id: string;
-  status: "pending" | "collected" | "deleted";
+  status: "pending" | "collected" | "deleted" | "refunded";
   collected_at: string | null;
   collected_transaction_id: string | null;
   closed_in_protocol_id: string | null;
@@ -2558,6 +2655,10 @@ export type AttendanceFine = {
   deleted_by_display_name?: string | null;
   delete_requires_reason?: boolean;
   can_restore?: boolean;
+  /** Zurückerstattet (1.13): Begründung, Zeitpunkt; can_refund = einkassiert, Rückerstattung möglich. */
+  refunded_at?: string | null;
+  refund_reason?: string | null;
+  can_refund?: boolean;
   created_at: string;
 };
 
@@ -2579,10 +2680,93 @@ export type FinanceTransaction = {
   protocol_id: string | null;
   created_at: string;
   running_balance: number | null;
-  /** Gesperrt (nicht direkt änderbar): Busse, Pendenzen-Busse oder abgeschlossenes Protokoll. */
-  locked_reason?: "fine_transaction" | "todo_fine_transaction" | "protocol_finalized" | null;
-  /** Person der Busse bzw. Protokollnummer. */
+  /** Gesperrt (nicht direkt änderbar): Busse, Pendenzen-Busse, abgeschlossenes Protokoll,
+   * abgeschlossenes Geschäftsjahr (1.13, nur noch Storno), storniert bzw. selbst ein Storno. */
+  locked_reason?: "fine_transaction" | "todo_fine_transaction" | "protocol_finalized" | "fiscal_year_closed" | "reversed" | "reversal" | null;
+  /** Person der Busse, Protokollnummer bzw. Geschäftsjahr. */
   locked_detail?: string | null;
+  /** 1.13: Betrag in Rappen (ganzzahlig). */
+  amount_rappen?: number;
+  category_id?: string | null;
+  reversal_of_id?: string | null;
+  reversed_by_id?: string | null;
+  reversal_reason?: string | null;
+  fiscal_year_closed?: boolean;
+};
+
+/** Kategorie = Ertrags-/Aufwandkonto des Hauptbuchs (GET /api/finance/categories, 1.13). Ohne
+ * `name` zeigt die Oberfläche die Übersetzung `finances.categories.templates.<template_key>`. */
+export type LedgerCategory = {
+  id: string;
+  kind: "income" | "expense" | "clearing";
+  number: string | null;
+  name: string | null;
+  template_key: string | null;
+  is_system: boolean;
+  is_archived: boolean;
+  usage_count: number;
+};
+
+/** Geschäftsjahr am Hauptzyklus (GET /api/finance/fiscal-years, 1.13). */
+export type FiscalYear = {
+  id: string;
+  label: string;
+  start_date: string;
+  end_date: string;
+  status: "open" | "closed";
+  closed_at: string | null;
+  reopened_at: string | null;
+  reopen_reason: string | null;
+  is_current: boolean;
+  can_close: boolean;
+  /** Rückwirkend mit heutigem Stichtag angelegt («angenommen»); offen = Beginn/Ende korrigierbar. */
+  assumed?: boolean;
+  can_edit_range?: boolean;
+  /** Vor dem letzten Tag abgeschlossen. */
+  closed_early?: boolean;
+};
+
+export type LedgerBalanceRow = {
+  account_id: string;
+  kind: "asset" | "liability" | "equity" | "income" | "expense" | "clearing";
+  number: string | null;
+  name: string | null;
+  template_key: string | null;
+  finance_account_name: string | null;
+  debit_rappen: number;
+  credit_rappen: number;
+  balance_rappen: number;
+  opening_rappen: number;
+  currency?: string;
+};
+
+/** Konten in einer anderen Währung als der Organisationswährung (eigene Summen, keine Umrechnung). */
+export type LedgerCurrencySection = {
+  currency: string;
+  rows: LedgerBalanceRow[];
+  total_debit_rappen: number;
+  total_credit_rappen: number;
+  income_rappen: number;
+  expense_rappen: number;
+  result_rappen: number;
+};
+
+/** Salden je Konto in Rappen (GET /api/finance/ledger/balances). */
+export type LedgerBalances = {
+  fiscal_year_id: string | null;
+  start_date: string | null;
+  end_date: string | null;
+  /** Organisationswährung: rows und Summen gelten nur für sie. */
+  currency?: string;
+  rows: LedgerBalanceRow[];
+  total_debit_rappen: number;
+  total_credit_rappen: number;
+  income_rappen: number;
+  expense_rappen: number;
+  result_rappen: number;
+  foreign?: LedgerCurrencySection[];
+  /** Abgeschlossenes Jahr: Namen/Nummern wie beim Abschluss. */
+  names_frozen?: boolean;
 };
 
 /** Jahressicht eines Kontos (GET /api/finance/accounts/{id}/summary). */
@@ -2595,6 +2779,8 @@ export type FinancePeriodSummary = {
   closing_balance: number;
   transaction_count: number;
   years: number[];
+  /** 1.13: Geschäftsjahre mit Buchungen dieses Kontos (neueste zuerst). */
+  fiscal_years?: { id: string; label: string; start_date: string; end_date: string; status: "open" | "closed" }[];
 };
 
 /** Offene Bussen je Währung über alle Bussen (GET /api/fines/open-summary). */
@@ -3019,6 +3205,8 @@ export type BackupSetWarning = { code: string; count: number | null; items: Arra
 
 export type BackupSet = {
   id: string;
+  /** Backup-Ziel, in dessen Repository der Punkt liegt (1.14) */
+  target_id?: number;
   archive_name: string;
   state: "completed" | "partial" | "failed" | "invalid" | "pruned";
   trigger: BackupTrigger;
@@ -3055,6 +3243,7 @@ export type BackupTenant = { id: number; public_id: string | null; name: string;
 
 export type BackupJob = {
   id: string;
+  target_id?: number;
   kind: BackupJobKind;
   trigger: BackupTrigger;
   state: BackupJobState;
@@ -3115,6 +3304,7 @@ export type BackupRepositoryStatus = {
 
 export type RestoreJob = {
   id: string;
+  target_id?: number;
   kind: "full" | "tenant_copy";
   state: RestoreJobState;
   archive_name: string;
@@ -3155,6 +3345,38 @@ export type BackupStatus = {
   current_restore: RestoreJob | null;
   worker_heartbeat_at: string | null;
   worker_alive: boolean;
+  /** Alle Backup-Ziele als Karten (1.14); overall gilt über alle Ziele */
+  targets?: BackupTarget[];
+};
+
+/** Backup-Ziel (1.14): eingerichtet nur auf dem Server, im Adminportal nur Anzeige, Prüfung, Backup jetzt. */
+export type BackupTarget = {
+  id: number;
+  name: string | null;
+  configured: boolean;
+  immutable: boolean;
+  overall: "ok" | "warning" | "critical" | "disabled";
+  problems: BackupProblem[];
+  interval_hours: number;
+  schedule_offset_minutes: number;
+  keep_within_days: number;
+  keep_daily: number;
+  keep_weekly: number;
+  keep_monthly: number;
+  next_backup_at: string | null;
+  last_success_at: string | null;
+  last_success_archive: string | null;
+  last_failure_at: string | null;
+  last_failure_code: string | null;
+  restore_point_count: number;
+  last_verified_at: string | null;
+  last_restore_test_at: string | null;
+  /** null für Support-Admins */
+  repository_url: string | null;
+  repository: BackupRepositoryStatus;
+  probe: BackupProbe;
+  first_seen_at: string | null;
+  removed_at: string | null;
 };
 
 export type BackupSettings = {
@@ -3214,6 +3436,8 @@ export type BackupProbe = {
 
 export type RestorePreview = {
   kind: "full" | "tenant_copy";
+  target_id?: number;
+  target_name?: string | null;
   backup_set: BackupSet;
   schema_state: "same" | "upgrade" | "newer" | "unknown";
   schema_revision: string | null;
@@ -3398,7 +3622,14 @@ export type AuditLogEntry = {
   details: Record<string, unknown>;
 };
 
-export type AuditLogPage = { items: AuditLogEntry[]; total: number; retention_days?: number | null };
+export type AuditLogPage = {
+  items: AuditLogEntry[];
+  total: number;
+  retention_days?: number | null;
+  // Hash-Kette (1.14): Zeitpunkt des letzten Siegels, Altbestand von vor 1.14 noch in Arbeit
+  sealed_until?: string | null;
+  seal_legacy_pending?: boolean;
+};
 
 // Anliegen (backend app/schemas/agenda.py)
 export type AgendaScheduleKind = "next_meeting" | "month";
@@ -3492,7 +3723,7 @@ export type TodoFineRule = {
 
 export type TodoFineRuleRef = { id: string; name: string };
 
-export type TodoFineStatus = "running" | "conflict" | "pending" | "collected" | "deleted";
+export type TodoFineStatus = "running" | "conflict" | "pending" | "collected" | "deleted" | "refunded";
 
 export type TodoFineListItem = {
   id: string | null;
@@ -3516,6 +3747,9 @@ export type TodoFineListItem = {
   deleted_at: string | null;
   deleted_by_display_name: string | null;
   can_reopen: boolean;
+  refunded_at?: string | null;
+  refund_reason?: string | null;
+  can_refund?: boolean;
 };
 
 export type TodoFineEvaluationState =

@@ -558,7 +558,7 @@ export function EventManager({
         <div className={rowClass} onClick={() => setDetailEvent(item)} onContextMenu={canEdit ? (event) => openEventContextMenu(event, item) : undefined}>
           <div className="event-date-tile" aria-hidden="true">
             <span className="event-date-tile-weekday">{weekdayFormatter.format(startDate).replace(/\.$/, "")}</span>
-            <span className="event-date-tile-day">{startDate.getUTCDate()}</span>
+            <span className="event-date-tile-day num">{startDate.getUTCDate()}</span>
           </div>
           <div className="event-list-row-body">
             <button
@@ -608,7 +608,7 @@ export function EventManager({
                   .map((field) => {
                     const name = eventFields.label(field, t(`detailForm.specialCount${field.slice(-1)}Label`));
                     return (
-                      <span key={field} className="event-list-count" title={name}>
+                      <span key={field} className="event-list-count num" title={name}>
                         <span className="visually-hidden">{name}:</span>
                         {item[field]}
                       </span>
@@ -616,7 +616,7 @@ export function EventManager({
                   })
               : null}
             {rowFields.has("participant_count") && participantCount > 0 ? (
-              <span className="event-list-count" title={t("columns.participantCount")}>
+              <span className="event-list-count num" title={t("columns.participantCount")}>
                 <EventIcon name="users" width={15} height={15} />
                 {participantCount}
               </span>
@@ -712,7 +712,7 @@ export function EventManager({
               >
                 <span className="event-tag-dot event-tag-dot-all" />
                 <span className="event-tag-sidebar-label">{t("tagSidebar.all")}</span>
-                <span className="event-tag-sidebar-count">{periodEvents.length}</span>
+                <span className="event-tag-sidebar-count num">{periodEvents.length}</span>
               </button>
               {tagCounts.tags.map(([tag, count]) => {
                 const important = !!tagConfig[tag]?.important;
@@ -729,7 +729,7 @@ export function EventManager({
                     >
                       <span className="event-tag-dot" style={{ "--tag-color": tagColor(tag) } as React.CSSProperties} />
                       <span className="event-tag-sidebar-label">{tag}</span>
-                      <span className="event-tag-sidebar-count">{count}</span>
+                      <span className="event-tag-sidebar-count num">{count}</span>
                     </button>
                     {canEdit ? (
                     <button
@@ -757,7 +757,7 @@ export function EventManager({
                 >
                   <span className="event-tag-dot event-tag-dot-none" />
                   <span className="event-tag-sidebar-label">{t("noTag")}</span>
-                  <span className="event-tag-sidebar-count">{tagCounts.untagged}</span>
+                  <span className="event-tag-sidebar-count num">{tagCounts.untagged}</span>
                 </button>
               )}
               {tagCounts.holidays > 0 && (
@@ -769,18 +769,20 @@ export function EventManager({
                 >
                   <span className="event-tag-dot event-tag-dot-holiday" />
                   <span className="event-tag-sidebar-label">{t("holidays.label")}</span>
-                  <span className="event-tag-sidebar-count">{tagCounts.holidays}</span>
+                  <span className="event-tag-sidebar-count num">{tagCounts.holidays}</span>
                 </button>
               )}
             </div>
             {hideHolidays || tagCounts.holidays > 0 ? (
-              <Switch
-                className="event-holiday-switch"
-                checked={!hideHolidays}
-                onChange={(shown) => changeHideHolidays(!shown)}
-                label={t("holidays.show")}
-                help={t("holidays.showHelp")}
-              />
+              <div className="event-holiday-toggle">
+                <Switch
+                  className="event-holiday-switch"
+                  checked={!hideHolidays}
+                  onChange={(shown) => changeHideHolidays(!shown)}
+                  label={t("holidays.show")}
+                />
+                <HelpPopover topic={t("holidays.label")}>{t("holidays.sourceHelp")}</HelpPopover>
+              </div>
             ) : null}
           </aside>
 

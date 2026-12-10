@@ -188,7 +188,7 @@ export function ElementDefinitionDialog({
                 }}
               >
                 <span className="element-definition-grip" aria-hidden="true">⋮⋮</span>
-                <span className="element-definition-number">{String(index + 1).padStart(2, "0")}</span>
+                <span className="element-definition-number num">{String(index + 1).padStart(2, "0")}</span>
                 <button
                   type="button"
                   className="element-definition-block-main"

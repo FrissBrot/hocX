@@ -1,0 +1,425 @@
+{
+  "examples": {
+    "items": {
+      "alpin": {
+        "description": "Title page with a band in the primary colour, key figures and table of contents, footer image at the bottom.",
+        "name": "Alpin"
+      },
+      "kreide": {
+        "description": "White title page with fine lines, key figures and table of contents, footer image at the bottom.",
+        "name": "Kreide"
+      },
+      "signal": {
+        "description": "Dark title band with a signal stripe, key facts, key figures and distribution list.",
+        "name": "Signal"
+      },
+      "fokus": {
+        "description": "Lots of white space, agenda on the title page and participants as chips.",
+        "name": "Fokus"
+      },
+      "siegel": {
+        "description": "Serif typeface, centred letterhead, agenda items with § numbers and signatures.",
+        "name": "Siegel"
+      },
+      "atlas": {
+        "description": "Title band, key facts, key figures and numbered agenda items.",
+        "name": "Atlas"
+      }
+    },
+    "styles": {
+      "kreide": "White with fine lines: logo in the header, key figures in the secondary colour, plain footer.",
+      "signal": "Dark band with a signal stripe, key figures as coloured tiles, strong footer line.",
+      "fokus": "Plenty of white space, a small dot as the mark, key figures in a framed strip.",
+      "siegel": "Serif type, centred letterhead with a double rule, key figures between fine lines.",
+      "atlas": "Band in the primary colour with the logo, key figures on light tiles."
+    }
+  },
+  "simple": {
+    "title": "Design the document",
+    "titlePage": "Title page",
+    "step": {
+      "look": "Appearance",
+      "content": "Content",
+      "page": "Page"
+    },
+    "contentSummary": "{visible} of {total} blocks visible",
+    "contentHelp": "What the document contains, from top to bottom. Tap a block to adjust it; clicking in the preview jumps here.",
+    "hidden": "Hidden",
+    "visible": "Show «{name}»",
+    "custom": "This area was designed freely. You can show, hide and move it here; everything else is done in «Advanced» mode.",
+    "customShort": "Custom area",
+    "openAdvanced": "Open advanced",
+    "openAdvancedHelp": "Free design with canvas, data fields and page masters",
+    "remove": "Remove block",
+    "removeConfirm": "Remove «{name}» from the template?",
+    "add": "+ Add block",
+    "variantInherit": "Like style ({value})",
+    "textWithFields": "This text contains data fields and can be edited in «Advanced» mode.",
+    "signatureLabel": "Signature {number}",
+    "signatureRemove": "Remove signature {number}",
+    "signatureAdd": "+ Signature",
+    "imageChoose": "Choose image",
+    "conditionCustom": "This area has its own condition («Advanced» mode).",
+    "condition": {
+      "open_todos": "Only show if there are open to-dos",
+      "protocol_open_todos": "Only show if there are open to-dos",
+      "upcoming_events": "Only show if there are upcoming events"
+    },
+    "sourceTitle": "Appearance of «{name}»",
+    "look": {
+      "style": "Style",
+      "styleHelp": "Gives all elements a consistent appearance. Colours, logo and font come from your corporate design.",
+      "fromBrand": "As in profile",
+      "fromBrandHelp": "Style of the corporate design",
+      "color": "Main colour",
+      "colorBrand": "Main colour from profile",
+      "colorCustom": "Custom colour",
+      "font": "Font",
+      "fontBrand": "As in profile",
+      "fontSans": "Sans serif",
+      "fontSerif": "Serif",
+      "styleFromBrandShort": "Style from profile",
+      "fontFromBrandShort": "Font from profile"
+    },
+    "page": {
+      "withTitlePage": "With title page",
+      "withoutTitlePage": "Without title page",
+      "portrait": "Portrait",
+      "landscape": "Landscape",
+      "titlePage": "Own title page",
+      "titlePageHelp": "Large title with logo, the content starts on page 2",
+      "header": "Header on every page",
+      "headerLogo": "Logo or organisation",
+      "headerTitle": "Document title",
+      "headerDate": "Date",
+      "footer": "Footer on every page",
+      "footerPages": "Page number («Page 1 of 2»)",
+      "footerNumber": "Document number",
+      "footerText": "Footer text",
+      "format": "Format"
+    },
+    "block": {
+      "protocol": {
+        "name": "Agenda items",
+        "help": "The agenda items with their blocks"
+      },
+      "todos": {
+        "name": "To-dos",
+        "help": "Tasks with assignees and due dates"
+      },
+      "attendance": {
+        "name": "Participants",
+        "help": "Who attended and who was excused"
+      },
+      "session_date": {
+        "name": "Next meeting",
+        "help": "Date of the next meeting"
+      },
+      "signatures": {
+        "name": "Signatures",
+        "help": "Lines to sign on"
+      },
+      "events": {
+        "name": "Events",
+        "help": "The upcoming events"
+      },
+      "balance": {
+        "name": "Account balances",
+        "help": "Balance of the accounts"
+      },
+      "kpis": {
+        "name": "Key figures",
+        "help": "Figures at a glance"
+      },
+      "data": {
+        "name": "Data from hocX",
+        "help": "Content from hocX"
+      },
+      "verify": {
+        "name": "Verification note",
+        "help": "So recipients can verify authenticity"
+      },
+      "metadata": {
+        "name": "Document details",
+        "help": "Number, date, status"
+      },
+      "title": {
+        "name": "Title",
+        "help": "The document title"
+      },
+      "subtitle": {
+        "name": "Subtitle",
+        "help": "Line below the title"
+      },
+      "heading": {
+        "name": "Heading",
+        "help": "Structures the document"
+      },
+      "text": {
+        "name": "Text",
+        "help": "A fixed paragraph"
+      },
+      "rich_text": {
+        "name": "Text",
+        "help": "Formatted text"
+      },
+      "image": {
+        "name": "Image",
+        "help": "Photo or graphic"
+      },
+      "toc": {
+        "name": "Table of contents",
+        "help": "Overview of the sections"
+      },
+      "divider": {
+        "name": "Divider",
+        "help": "Horizontal line"
+      },
+      "page_break": {
+        "name": "New page",
+        "help": "A new page starts after this"
+      },
+      "spacer": {
+        "name": "Spacing",
+        "help": "Empty space"
+      },
+      "list": {
+        "name": "List",
+        "help": "Bulleted list"
+      },
+      "table": {
+        "name": "Table",
+        "help": "Values in rows and columns"
+      },
+      "qr_code": {
+        "name": "QR code",
+        "help": "To scan with a phone"
+      },
+      "page_number": {
+        "name": "Page number",
+        "help": "Number of the page"
+      },
+      "group": {
+        "name": "Area",
+        "help": "Several elements together"
+      }
+    },
+    "setting": {
+      "protocol": {
+        "session_todos": {
+          "label": "Show to-dos with the agenda item",
+          "help": "Tasks tagged with the agenda item"
+        },
+        "images": {
+          "label": "Show images",
+          "help": "Photos and graphics from the minutes"
+        },
+        "titles_only": {
+          "label": "Titles only",
+          "help": "For a short agenda"
+        }
+      },
+      "todos": {
+        "only_if_any": {
+          "label": "Only show if there are entries",
+          "help": "Otherwise the section is left out"
+        },
+        "style": {
+          "label": "Appearance"
+        }
+      },
+      "attendance": {
+        "style": {
+          "label": "Appearance"
+        }
+      },
+      "session_date": {
+        "style": {
+          "label": "Appearance"
+        }
+      },
+      "balance": {
+        "style": {
+          "label": "Appearance"
+        }
+      },
+      "kpis": {
+        "style": {
+          "label": "Appearance"
+        }
+      },
+      "signatures": {
+        "names": {
+          "label": "Signatures by",
+          "placeholder": "e.g. President"
+        },
+        "place_date": {
+          "label": "«Place, date» field",
+          "help": "Space for place and date next to the signatures"
+        }
+      },
+      "events": {
+        "only_if_any": {
+          "label": "Only show if there are events",
+          "help": "Otherwise the section is left out"
+        }
+      },
+      "data": {
+        "only_if_any": {
+          "label": "Only show if there are entries",
+          "help": "Otherwise the section is left out"
+        }
+      },
+      "verify": {
+        "qr": {
+          "label": "Show QR code",
+          "help": "Recipients can check the PDF with their phone"
+        }
+      },
+      "metadata": {
+        "fields": {
+          "label": "Details"
+        }
+      },
+      "title": {
+        "text": {
+          "label": "Title"
+        }
+      },
+      "subtitle": {
+        "text": {
+          "label": "Subtitle"
+        }
+      },
+      "heading": {
+        "text": {
+          "label": "Heading"
+        }
+      },
+      "text": {
+        "text": {
+          "label": "Text"
+        }
+      },
+      "rich_text": {
+        "text": {
+          "label": "Text",
+          "help": "**bold**, *italic*, lists with «- »"
+        }
+      },
+      "image": {
+        "image": {
+          "label": "Image"
+        }
+      },
+      "group": {
+        "condition": {
+          "label": "Condition"
+        }
+      }
+    }
+  },
+  "identity": {
+    "section": {
+      "logos": "Logos",
+      "fonts": "Fonts",
+      "footer": "A4 footer",
+      "stationery": "Letterhead paper"
+    },
+    "uploaded": "“{name}” uploaded.",
+    "uploadFailed": "Upload failed.",
+    "uploading": "Uploading …",
+    "upload": "Upload",
+    "replace": "Replace",
+    "remove": "Remove",
+    "removeNamed": "Remove {name}",
+    "fromLibrary": "From library",
+    "empty": "Empty",
+    "unitMm": "mm",
+    "logosHelp": "Without an own logo, documents use the organisation’s logo. Templates choose automatically: the logo for dark areas on dark backgrounds, the mark in small headers. If a variant is missing, the main logo is used.",
+    "slot": {
+      "logo": {
+        "label": "Main logo",
+        "help": "For light backgrounds, PNG, JPEG or WebP."
+      },
+      "logo_alt": {
+        "label": "Logo for dark areas",
+        "help": "Light or white version for coloured title bands."
+      },
+      "logo_mark": {
+        "label": "Mark (square)",
+        "help": "For headers and small areas."
+      },
+      "letterhead": {
+        "label": "Letterhead page 1",
+        "help": "PDF or image in A4. A two-page PDF also provides the following pages."
+      },
+      "letterhead_follow": {
+        "label": "Letterhead following pages",
+        "help": "Empty: following pages without letterhead. For a PDF, page 2 is used, otherwise page 1."
+      }
+    },
+    "font": {
+      "heading": "Heading font",
+      "body": "Body font",
+      "builtin": {
+        "inter": "Inter (modern)",
+        "liberation_sans": "Liberation Sans (neutral)",
+        "liberation_serif": "Liberation Serif (classic)",
+        "noto_sans": "Noto Sans (many languages)",
+        "source_sans_3": "Source Sans 3 (clear, Adobe)",
+        "source_serif_4": "Source Serif 4 (serif, very legible)",
+        "lato": "Lato (friendly)",
+        "merriweather": "Merriweather (serif, sturdy)",
+        "montserrat": "Montserrat (geometric)",
+        "open_sans": "Open Sans (neutral, open)",
+        "ibm_plex_sans": "IBM Plex Sans (technical)",
+        "ibm_plex_serif": "IBM Plex Serif (serif, matter-of-fact)",
+        "roboto_slab": "Roboto Slab (slab serif, upright only)",
+        "work_sans": "Work Sans (modern, wide)"
+      },
+      "own": "Own: {name}",
+      "fallbackHelp": "All fonts are hosted by hocX, nothing is loaded from the internet. Missing characters fall back to Noto Sans.",
+      "uploadTitle": "Upload your own font",
+      "license": "We are allowed to use this font in our documents (licence).",
+      "target": "Use for",
+      "targetValue": {
+        "both": "Headings and text",
+        "heading": "Headings only",
+        "body": "Text only"
+      },
+      "upload": "Choose font file",
+      "uploadHelp": "WOFF2, WOFF, TTF or OTF up to 8 MB. The file is scanned for viruses.",
+      "sample": "{name}: Minutes of the general assembly – overview, café"
+    },
+    "footer": {
+      "enabled": "A4 footer with the organisation’s details",
+      "help": "Appears in all templates with a footer. Empty or disabled fields are left out.",
+      "show": "Show {field}",
+      "field": {
+        "address": "Address",
+        "phone": "Phone",
+        "email": "Email",
+        "website": "Website",
+        "iban": "Bank / IBAN",
+        "uid": "VAT no. / commercial register",
+        "text": "Free text"
+      }
+    },
+    "stationery": {
+      "enabled": "Use own letterhead paper in all templates",
+      "help": "The letterhead lies full-page beneath the content. A PDF is converted into an image on upload.",
+      "margins": "Type area",
+      "ownMargins": "Own margins for letterhead",
+      "margin": {
+        "top": "Top",
+        "right": "Right",
+        "bottom": "Bottom",
+        "left": "Left"
+      },
+      "firstOffset": "Extra space at the top of page 1",
+      "hide_header": "Hide template header on letterhead pages",
+      "hide_footer": "Hide template footer on letterhead pages"
+    }
+  }
+}

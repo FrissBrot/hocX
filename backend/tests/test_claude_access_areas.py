@@ -44,6 +44,10 @@ def areas(db, club):  # noqa: F811 - Fixture aus test_claude_access
     todo_free = make_protocol_todo(db, None, task="Kasse prüfen", tenant_id=tenant.id)
     todo_done = make_protocol_todo(db, None, task="Erledigtes", sort_index=1, tenant_id=tenant.id)
     todo_done.todo_status_id = db.scalar(select(TodoStatus.id).where(TodoStatus.code == "done"))
+    # Seit 1.14 sieht eine Pendenz ohne Protokoll nur, wer sie trägt, erstellt hat oder alle sieht:
+    # Anna (Schreiberin) hat beide freien Pendenzen erstellt
+    todo_free.created_by = club["anna"].id
+    todo_done.created_by = club["anna"].id
     todo_foreign = make_protocol_todo(db, None, task="FREMDE-AUFGABE", tenant_id=other.id)
     # Termine
     camp = make_event(db, tenant.id, title="Sommerlager mit Anna Muster", event_date=date(2026, 7, 10), event_end_date=date(2026, 7, 20))
@@ -537,6 +541,7 @@ def test_masked_assignees_use_person_ids_also_for_short_names(db, areas):
     short.display_name = "Li"
     todo = make_protocol_todo(db, None, task="Kurzer Name", tenant_id=areas["tenant"].id)
     todo.assigned_participant_id = short.id
+    todo.created_by = areas["admin"].id  # 1.14: sichtbar für die Erstellerin (Schreiberin ohne «Alle Pendenzen sehen»)
     db.flush()
     _row, masked, _ = _connection(db, areas["admin"], {"todos": {"only_open": False}})
     items = _payload(_call(db, masked, "todos_list", {"limit": 50}))["pendenzen"]

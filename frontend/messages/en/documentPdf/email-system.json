@@ -1,0 +1,309 @@
+{
+  "email": {
+    "security": {
+      "subject": "{tenant}: Security notice for your account",
+      "intro": "The following was changed on your account at {tenant}:",
+      "passwordChanged": "Password changed ({at})",
+      "passwordChangedByAdmin": "Password reset by your organization's administration ({at})",
+      "mfaAdded": "Second factor added ({at})",
+      "mfaRemoved": "Second factor removed ({at})",
+      "mfaRemovedByAdmin": "Second factor removed by your organization's administration ({at})",
+      "hint": "Wasn't you? Contact {tenant} immediately.",
+      "mandatory": "Security notices are always sent and can't be turned off.",
+      "emailChanged": "Login email changed ({at})",
+      "emailChangedByAdmin": "Login email changed by your organization's administration ({at})",
+      "emailChangedSubject": "{tenant}: Your login email was changed",
+      "emailChangedIntro": "The login email of your account at {tenant} was changed. This address is no longer used for signing in, so this is the last message sent here:",
+      "label": {
+        "passwordChanged": "Password changed",
+        "passwordChangedByAdmin": "Password reset by your organization's administration",
+        "mfaAdded": "Second factor added",
+        "mfaRemoved": "Second factor removed",
+        "mfaRemovedByAdmin": "Second factor removed by your organization's administration",
+        "emailChanged": "Login email changed",
+        "emailChangedByAdmin": "Login email changed by your organization's administration",
+        "emailChangeRequested": "New login email requested, valid only after confirmation",
+        "emailChangeRequestedByAdmin": "New login email requested by the administrators of your organisation, valid only after confirmation",
+        "emailChangeRequestedHitobito": "Your login email is being changed: a new email was entered in {source}. It only applies once confirmed via the link sent to the new address. If this was not you, inform the administrators of your organisation immediately. You can cancel it in hocX under “My account”."
+      },
+      "sourceFallback": "your member database",
+      "vetoAction": "This wasn't me – cancel the change",
+      "vetoHint": "Didn't request a new login email? Cancel the change here. This also ends all sessions of your account.",
+      "vetoFactorAction": "This wasn't me – remove the factor",
+      "vetoFactorHint": "Didn't add this second factor yourself? Remove it here. This ends all sessions of your account; change your password afterwards."
+    },
+    "incidentNotice": {
+      "subject": "{tenant}: Security notice from hocX",
+      "intro": {
+        "net": "There were many failed sign-in attempts from one network, including on accounts of {tenant}.",
+        "account": "An account of {tenant} was the target of many failed sign-in attempts.",
+        "tenant": "Many accounts of {tenant} had failed sign-in attempts.",
+        "other": "The hocX sign-in protection noticed sign-in attempts that also affect {tenant}."
+      },
+      "period": "Period: {start} to {end}",
+      "hint": "The sign-in protection blocked the attempts. Please remind your members to use secure passwords and a second factor. hocX support can help with questions (incident {incident}).",
+      "mandatory": "You always receive security notices for administrators; they cannot be turned off.",
+      "failuresOne": "{count} failed attempt at {tenant}",
+      "failuresOther": "{count} failed attempts at {tenant}",
+      "accountsOne": "{count} affected account",
+      "accountsOther": "{count} affected accounts"
+    },
+    "platform": {
+      "subprocessorsSubject": "hocX: change to the engaged service providers",
+      "subprocessorsBody": "The operator of hocX informs you of a change to the list of engaged service providers. These are the service providers involved in processing the data of {tenant}.",
+      "subprocessorsHint": "You receive this notice because you manage the organisation's settings. Please review the list; if you have objections, contact the operator.",
+      "subprocessorsButton": "View list",
+      "subprocessorsEffective": "The change applies from {date}.",
+      "subprocessorsMessageLabel": "Message from the operator:",
+      "announcementSubject": "hocX: {subject}",
+      "announcementFallbackSubject": "Message from the operator",
+      "announcementHint": "You are receiving this message from the hocX operator because you manage the settings of {tenant}.",
+      "dpaSubject": "hocX: data processing agreement version {version}",
+      "dpaBody": "The operator of hocX has published version {version} of the data processing agreement for {tenant}.",
+      "dpaValidFrom": "Valid from {date}.",
+      "dpaPrevious": "Until it is accepted, the accepted version {version} remains in force.",
+      "dpaNoPrevious": "Your organisation has not accepted any version yet.",
+      "dpaHint": "You receive this notice because you manage the organisation's settings. Review and accept it under Settings › Privacy.",
+      "dpaButton": "Review and accept",
+      "mandatory": "Mandatory notice to the organisation's administrators; it cannot be turned off.",
+      "breachSubject": "hocX: notification of a personal data breach – {tenant} ({reference})",
+      "breachIntro": "As the processor for {tenant}, the operator of hocX is notifying you of a personal data breach (entry {reference}):",
+      "breachHint": "You receive this notice because you manage the organisation's settings. Your organisation is the controller of the data and decides on notifications to the authority and to the people concerned.",
+      "dpaChanges": "What's new?",
+      "subprocessorsChangesHeading": "What changes · {counts}",
+      "subprocessorsCount": {
+        "newOne": "{count} new",
+        "newOther": "{count} new",
+        "changedOne": "{count} changed",
+        "changedOther": "{count} changed",
+        "removedOne": "{count} removed",
+        "removedOther": "{count} removed"
+      },
+      "subprocessorsStatus": {
+        "new": "New",
+        "changed": "Changed",
+        "removed": "Removed"
+      },
+      "subprocessorsPreviousName": "previously: {name}"
+    },
+    "claude": {
+      "area": {
+        "protocols": "Minutes",
+        "photos": "Photos",
+        "todos": "To-dos",
+        "events": "Events",
+        "files": "Files",
+        "submissions": "Submissions"
+      },
+      "row": {
+        "created": "New connection “{name}”",
+        "widened": "Connection “{name}” extended",
+        "revoked": "Connection “{name}” revoked by an administrator",
+        "expiring": "Connection “{name}” expires soon",
+        "revokedReuse": "Connection “{name}” revoked for security reasons"
+      },
+      "rowMeta": "Areas: {areas} · valid until {date}",
+      "intro": {
+        "created": "A connection to Claude was set up in your account at {tenant}. Claude can read the shared data as soon as you confirm the connection in Claude.",
+        "widened": "A connection from your account at {tenant} to Claude was extended. Claude can now read more data than before.",
+        "revoked": "A connection from your account at {tenant} to Claude was ended. Claude can no longer read data through it.",
+        "expiring": "A connection from your account at {tenant} to Claude expires in 7 days. After that, Claude can no longer read data through it."
+      },
+      "title": {
+        "created": "New connection to Claude",
+        "widened": "Connection to Claude extended",
+        "revoked": "Connection to Claude revoked",
+        "expiring": "Connection to Claude expires",
+        "dailyLimit": "Claude daily limit reached"
+      },
+      "subject": {
+        "created": "{tenant}: New connection to Claude",
+        "widened": "{tenant}: Connection to Claude extended",
+        "revoked": "{tenant}: Connection to Claude revoked",
+        "expiring": "{tenant}: Connection to Claude expires",
+        "dailyLimit": "{tenant}: Claude daily limit reached"
+      },
+      "hint": "Wasn't you? Revoke the connection immediately under Connections and change your password.",
+      "hintRevoked": "You can set up a new connection under Connections if you still need it.",
+      "openButton": "Open Connections",
+      "mandatory": "You always receive this notice about the security of your account.",
+      "limit": {
+        "calls_per_day": "Requests per day",
+        "images_per_day": "Images per day",
+        "originals_per_day": "Originals per day",
+        "text_chars_per_day": "Amount of text per day"
+      },
+      "limitRow": "“{name}” by {person}",
+      "limitIntro": "A connection to Claude at {tenant} reached a daily limit today. Further requests of this kind are blocked until tomorrow.",
+      "limitHint": "This is often harmless (a larger analysis). Unusually many requests can, however, indicate misuse: check the access log and revoke the connection if in doubt.",
+      "limitButton": "Open Claude access"
+    },
+    "integration": {
+      "pausedSubject": "{tenant}: eCamp connection paused",
+      "pausedBody": "The connection “{name}” you set up for {tenant} is paused. Events are no longer synced until you resume it.",
+      "openButton": "Open external sources",
+      "reason": {
+        "generic": "Under “External sources” in the settings you can see the reason and resume the connection.",
+        "auth_failed": "eCamp rejected the sign-in, probably because the password was changed. The stored password has been deleted; enter it again to continue.",
+        "secret_unreadable": "The stored password could no longer be read and has been deleted. Enter it again to continue.",
+        "creator_no_permission": "You may no longer manage external sources; the stored password has been deleted. A person with this permission can take over the connection."
+      }
+    },
+    "mfaNotice": {
+      "subject": "{tenant}: Sign-in not completed",
+      "title": "Sign-in not completed",
+      "intro": "The correct password for your account at {tenant} was entered on a device we don't know yet. The sign-in was not completed at the second factor:",
+      "row": "Unsuccessful attempts at the second factor: {count}",
+      "calm": "This happens easily, for example with a mistyped code or when your phone isn't at hand. If it was you, there is nothing to do. Your second factor held the sign-in back.",
+      "hint": "Wasn't you? Then change your password and sign out any sessions you don't recognise under «Signed-in devices».",
+      "action": "Change password or end sessions"
+    },
+    "setup": {
+      "reminderSubject": "{tenant}: Please finish your setup in hocX",
+      "reminderBodyOne": "{tenant} asks you to finish your setup in hocX. {count} step is still open, it only takes a few minutes.",
+      "reminderBodyOther": "{tenant} asks you to finish your setup in hocX. {count} steps are still open, it only takes a few minutes.",
+      "reminderButton": "Continue setup",
+      "desktopSubject": "{tenant}: continue setup on your computer",
+      "desktopBody": "You requested a link on your phone to continue setting up hocX for {tenant} on your computer.",
+      "desktopButton": "Open on computer",
+      "desktopHint": "Didn't request this link? You can ignore this email; the link only works when you sign in."
+    },
+    "incidentClosed": {
+      "subject": "{incident}: «{status}» set by {actor}",
+      "intro": "{actor} set incident {incident} to «{status}» on {at}.",
+      "by": "by {actor}",
+      "hint": "Status and notes can be changed without confirming the passkey again. Were you not informed, or does this look odd? Check the incident and the audit log and reopen it if needed.",
+      "action": "Open incident",
+      "mandatory": "Security notices to platform owners cannot be turned off.",
+      "status": {
+        "resolved": "Resolved",
+        "false_positive": "False alarm"
+      }
+    },
+    "adminActionAlert": {
+      "subject": "Security alert: {action} – {actor}",
+      "intro": "{actor} performed a sensitive action in the admin portal on {at}: {action}.",
+      "cliActor": "Server console (admin_cli)",
+      "hint": "Were you not informed, or does this look odd? Clarify the action with the person right away and check the audit log. If you suspect a hijacked session: end the admin's sessions and deactivate the account (RUNBOOK section 39).",
+      "action": "Open in admin portal",
+      "mandatory": "Alerts about sensitive platform actions go to all other owners and cannot be turned off.",
+      "fact": {
+        "organisation": "Organisation: {name} ({id})",
+        "newName": "New organisation: {name}",
+        "admin": "Admin account: {name}",
+        "role": "New role: {role}",
+        "active": "New status: {status}",
+        "area": "Area: {area}",
+        "credentials": "Contains the password hashes of all accounts of the organisation",
+        "deletionDue": "Final deletion no earlier than: {at}",
+        "backupTarget": "Backup target {id} “{name}”: {change}"
+      },
+      "status": {
+        "active": "active",
+        "inactive": "deactivated"
+      },
+      "actions": {
+        "tenant_deleted": "Organisation deleted",
+        "tenant_data_cleanup": "Data of an organisation permanently cleaned up",
+        "tenant_exported": "Organisation exported",
+        "tenant_exported_credentials": "Organisation exported with password hashes",
+        "tenant_cloned": "Organisation cloned",
+        "restore_full": "Full restore started",
+        "restore_tenant": "Restore of an organisation started",
+        "admin_created": "Platform admin created",
+        "admin_role_changed": "Role of a platform admin changed",
+        "admin_status_changed": "Platform admin activated or deactivated",
+        "admin_password_reset": "Password of a platform admin reset",
+        "admin_mfa_reset": "Passkeys of a platform admin reset",
+        "admin_passkey_setup_allowed": "Passkey setup of a platform admin allowed again",
+        "user_password_reset": "Password reset triggered for an account",
+        "user_mfa_reset": "Second factor of an account removed (MFA reset)",
+        "security_settings_changed": "Security setting changed",
+        "user_access_changed": "Login address, login or role of an account changed",
+        "admin_passkey_added": "Passkey added to a platform admin account",
+        "admin_passkey_removed": "Passkey of a platform admin account removed",
+        "admin_sessions_ended": "Sessions of a platform admin ended",
+        "security_events_exported": "Security events or audit log exported",
+        "tenant_import_authorized": "Import of an organisation authorised",
+        "recovery_kit_script": "Recovery kit script retrieved",
+        "tenant_deletion_scheduled": "Organisation scheduled for deletion",
+        "tenant_deletion_cancelled": "Deletion of an organisation cancelled",
+        "backup_targets_changed": "Backup targets changed"
+      },
+      "areas": {
+        "ntfy": "Alert channel (ntfy)",
+        "email": "Platform email (SMTP)",
+        "status_token": "Access key of the external monitoring",
+        "backup_settings": "Backup settings",
+        "backup_protection": "Protection of a restore point reduced",
+        "claude_access": "Platform Claude access"
+      },
+      "adminFallback": "Platform admin #{id}",
+      "jobActor": "Background job (deletion period expired)",
+      "backupWorkerActor": "backup worker (server configuration)",
+      "backupTargetDefault": "Target {id}",
+      "backupTargetChange": {
+        "added": "added",
+        "changed": "changed (address, pinned identity or “immutable”)",
+        "removed": "removed"
+      }
+    },
+    "nonprofit": {
+      "lapsedSubject": "{tenant}: Nonprofit plan is now read-only",
+      "lapsedTitle": "Nonprofit plan has ended",
+      "lapsedBody": "The nonprofit approval of {tenant} was withdrawn and the paid period has ended. From now on, the features of the Nonprofit plan are read-only – no data was deleted.",
+      "lapsedHint": "As soon as another plan is booked, everything is fully usable again. hocX makes the switch: please contact the operator.",
+      "lapsedButton": "View plan and usage",
+      "expiringSubject": "{tenant}: confirm your nonprofit approval",
+      "expiringTitle": "Confirm your nonprofit approval",
+      "expiringBody": "The nonprofit approval of {tenant} is valid until {date}. Please briefly confirm by then that your details are still correct and update them if needed.",
+      "expiringHint": "Confirming takes a minute and extends the approval by two years. Nothing is blocked without confirmation – hocX will then get in touch with you.",
+      "expiringButton": "Confirm now",
+      "mandatory": "You always receive messages about the nonprofit approval as an administrator; they cannot be switched off."
+    },
+    "nonprofitOwner": {
+      "subject": "hocX Nonprofit: decision needed ({count})",
+      "title": "Nonprofit: decision needed",
+      "intro": "The daily nonprofit run found the following:",
+      "lapsed": "Read-only after withdrawal and end of the paid period – book a new plan",
+      "expired": "Approval expired without confirmation – extend or withdraw",
+      "hint": "Nothing was deleted and no approval was withdrawn automatically. Decide in the admin portal under Nonprofit.",
+      "action": "Open in admin portal",
+      "ntfy": "Read-only: {lapsed}, expired: {expired} – {names}"
+    },
+    "logChain": {
+      "action": "Open system status",
+      "mandatory": "Hash chain notices go to all owners and cannot be switched off.",
+      "anchor": {
+        "title": "Anchor of the security logs",
+        "subject": "Anchor of the security logs ({at})",
+        "intro": "State of the hash chain of the security logs on {at}. This email is evidence kept outside the server.",
+        "hint": "Keep this email. If a head hash later differs from the database, the logs were changed afterwards. Comparison: admin_cli log-chain (RUNBOOK «Hash-Kette»)."
+      },
+      "broken": {
+        "title": "Security logs changed",
+        "subject": "Security alert: hash chain of the security logs broken ({at})",
+        "intro": "The check on {at} found a mismatch in the hash chain of the security logs.",
+        "hint": "Audit log, sign-in events or incident timelines may have been changed or deleted directly in the database. Review the incident in the admin portal, check database access and follow RUNBOOK «Hash-Kette»."
+      },
+      "fact": {
+        "head": "{table}: seal {seq}, head hash {hash}",
+        "empty": "{table}: no seal yet",
+        "problem": "Mismatch in {table}, seal {seq}: {reason}"
+      },
+      "problem": {
+        "missing_seal": "Seal missing",
+        "chain_link": "Link to the previous seal does not match",
+        "seal_hash": "Seal changed",
+        "row_count": "Number of entries does not match (deleted or added)",
+        "digest": "Content of an entry changed",
+        "person_fields": "Personal fields changed",
+        "restore_rows": "Restore seal with entries",
+        "orphan_rows": "Entries with unknown seal",
+        "orphan_tombstones": "Tombstones with unknown seal",
+        "anchor_mismatch": "Head hash differs from the backup anchor",
+        "anchor_missing": "Seal from the backup anchor is missing"
+      }
+    }
+  }
+}

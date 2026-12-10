@@ -100,7 +100,7 @@ export function SecurityBlocks({ canWrite }: { canWrite: boolean }) {
     return (
       <>
         {header}
-        <StatusBanner tone="neutral" message={tRoot("ownerOnly")} />
+        <StatusBanner tone="info" message={tRoot("ownerOnly")} />
       </>
     );
   }
@@ -109,7 +109,7 @@ export function SecurityBlocks({ canWrite }: { canWrite: boolean }) {
     <>
       {header}
       {blocks.failed || ladder.failed || history.failed ? <StatusBanner tone="error" message={tRoot("loadFailed")} /> : null}
-      {!canWrite ? <StatusBanner tone="neutral" message={t("readOnly")} /> : null}
+      {!canWrite ? <StatusBanner tone="info" message={t("readOnly")} /> : null}
 
       {ladder.data ? <DefenseLadder ladder={ladder.data} /> : null}
 
@@ -170,7 +170,7 @@ function DefenseLadder({ ladder }: { ladder: AuthDefenseLadder }) {
             <li key={stage} className={`admin-security-stage admin-security-stage-${stage}${stage >= 4 && count > 0 ? " admin-security-stage-active" : ""}`}>
               <div className="admin-security-stage-head">
                 <span className="admin-security-stage-label">{t("stage", { stage })}</span>
-                <strong className="admin-security-stage-count">{count.toLocaleString()}</strong>
+                <strong className="admin-security-stage-count num">{count.toLocaleString()}</strong>
               </div>
               <span className="admin-security-stage-title">{t(`stages.${stage}.title`)}</span>
               <span className="admin-security-stage-text">{t(`stages.${stage}.text`)}</span>
@@ -245,7 +245,7 @@ function BlockCard({
           {/* Breite = Laufzeitwert (Restanteil) */}
           <div className={`admin-security-meter-fill admin-security-meter-${block.manual ? "manual" : "automatic"}`} style={{ width: `${percent}%` }} />
         </div>
-        <div className="admin-security-block-times">
+        <div className="admin-security-block-times num">
           <span>{formatDateTime(new Date(created * 1000).toISOString(), locale)}</span>
           <span>{formatDateTime(new Date(block.until * 1000).toISOString(), locale)}</span>
         </div>
@@ -307,15 +307,15 @@ function BlockHistory({ history }: { history: AuthBlockHistory }) {
       {history.sources.length === 0 ? (
         <p className="muted">{t("empty")}</p>
       ) : asTable ? (
-        <DataTable columns={[t("columns.source"), t("columns.kind"), t("columns.start"), t("columns.end"), t("columns.minutes"), t("columns.status")]}>
+        <DataTable density="compact" columns={[t("columns.source"), t("columns.kind"), { key: "start", label: t("columns.start") }, { key: "end", label: t("columns.end") }, { key: "minutes", label: t("columns.minutes"), numeric: true }, t("columns.status")]}>
           {history.sources.flatMap((source) =>
             source.bars.map((bar) => (
               <tr key={`${source.subject}-${bar.start}`}>
                 <td><code>{source.subject}</code></td>
                 <td>{bar.manual ? tBlocks("manual") : tBlocks("automatic")}</td>
-                <td>{formatDateTime(bar.start, locale)}</td>
-                <td>{formatDateTime(bar.end, locale)}</td>
-                <td>{bar.minutes.toLocaleString()}</td>
+                <td className="num">{formatDateTime(bar.start, locale)}</td>
+                <td className="num">{formatDateTime(bar.end, locale)}</td>
+                <td className="num num-end">{bar.minutes.toLocaleString()}</td>
                 <td>{bar.cleared ? t("status.cleared") : bar.replaced ? t("status.extended") : new Date(bar.end).getTime() > Date.now() ? t("status.active") : t("status.expired")}</td>
               </tr>
             ))

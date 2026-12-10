@@ -56,6 +56,10 @@ Monats.
   in dem Jahr, in das sein Datum fällt.
 - Wird der **Stichtag geändert**, wandern alle Termine mit, deren Zuordnung noch dem Standard
   entsprach. Termine, die du von Hand einem anderen Jahr zugeordnet hast, bleiben, wie sie sind.
+- Die **Geschäftsjahre der Finanzen** folgen dem Hauptzyklus. Eine Änderung des Stichtags (oder ein
+  anderer Hauptzyklus) gilt für sie erst ab dem nächsten Geschäftsjahr; dazwischen entsteht ein
+  kürzeres Übergangsjahr ([Finanzen › Geschäftsjahr](finanzen.md#geschaeftsjahr)). Ein Jahreszyklus
+  mit Geschäftsjahren lässt sich nicht löschen.
 
 ## Namensmuster {#namensmuster}
 

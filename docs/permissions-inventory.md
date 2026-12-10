@@ -6,15 +6,15 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 926 (Plattform-Admin: 244)
-- Mandanten-Routen mit Rechteprüfung: 557
-- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 125
-- Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 0
-- Routen, die Dateiinhalt ausliefern: 35
+- Routen gesamt: 951 (Plattform-Admin: 244)
+- Mandanten-Routen mit Rechteprüfung: 577
+- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 129
+- Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 1
+- Routen, die Dateiinhalt ausliefern: 36
 
 ## Lücken (Routen ohne Prüfung und ohne Begründung)
 
-Keine – `tests/test_route_permission_inventory.py` verhindert neue.
+- `POST /api/protocol-todos/{todo_id}/submission-upload` (todos.upload_todo_submission)
 
 ## Befunde Phase 0 (18.11.2026)
 
@@ -43,6 +43,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/document-studio/fonts/{file_name}` | document_studio.get_builtin_font | meetings.read |
 | `GET /api/document-templates/{template_id}/thumbnail` | document_studio.get_document_template_thumbnail | meetings.read |
 | `POST /api/documents/export` | documents.export_document_format | meetings.read |
+| `POST /api/documents/preview/pdf` | documents.preview_document_pdf | meetings.read, settings.manage, templates.edit |
 | `GET /api/documents/{document_id}/versions/{version_id}/files/{role}` | managed_documents.get_document_file | meetings.read |
 | `GET /api/dpa/{version_id}/document` | dpa.download_dpa_document | settings.manage |
 | `GET /api/files/trash/{file_id}/thumbnail` | files.get_trash_thumbnail | files.manage oder photos.manage |
@@ -87,6 +88,8 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/auth/bridge/preview` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/challenge/email/resend` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/challenge/email/verify` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
+| `POST /api/auth/dbsc/refresh` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
+| `POST /api/auth/dbsc/register` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/email-change/veto` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/factor-veto` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/login` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
@@ -195,6 +198,8 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/users/me/sessions` | eigene Sitzungen (Angemeldete Geräte) |
 | `POST /api/users/me/sessions/revoke-others` | eigene übrige Sitzungen beenden |
 | `DELETE /api/users/me/sessions/{session_id}` | eigene Sitzung beenden, fremde ergeben 404 |
+| `GET /api/users/me/ui-preferences` | eigene UI-Einstellungen (Bedienzustände, nur Allowlist-Schlüssel) |
+| `PUT /api/users/me/ui-preferences/{key}` | eigene UI-Einstellung speichern (Allowlist, strenge Wertform, Grössenlimit) |
 | `WEBSOCKET /api/ws/protocols/{protocol_id}` | WebSocket: can_read_protocol beim Verbinden und alle 30 s, Schreiben nur mit meetings.edit (_can_edit) |
 
 ## Alle Mandanten-Routen
@@ -228,6 +233,8 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/auth/bridge/preview` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/challenge/email/resend` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/challenge/email/verify` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
+| `POST /api/auth/dbsc/refresh` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
+| `POST /api/auth/dbsc/register` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/email-change/veto` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/factor-veto` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/login` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
@@ -388,6 +395,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/documents/exports` | meetings.read |
 | `POST /api/documents/preview` | meetings.read, settings.manage, templates.edit |
 | `POST /api/documents/preview/canvas` | meetings.read, settings.manage, templates.edit |
+| `POST /api/documents/preview/pdf` | meetings.read, settings.manage, templates.edit |
 | `POST /api/documents/render` | meetings.read |
 | `GET /api/documents/render-jobs/{job_id}` | meetings.read |
 | `GET /api/documents/sources/{source}` | finances.read, meetings.read + meetings.edit oder participants.manage + meetings.read_drafts oder photos.read · je nach Fall: meetings.edit |
@@ -471,8 +479,19 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/finance/accounts/{account_id}/summary` | finances.read |
 | `GET /api/finance/accounts/{account_id}/transactions` | finances.read |
 | `POST /api/finance/accounts/{account_id}/transactions` | finances.manage |
+| `GET /api/finance/categories` | finances.read |
+| `POST /api/finance/categories` | finances.manage |
+| `POST /api/finance/categories/apply-template` | finances.manage |
+| `DELETE /api/finance/categories/{category_id}` | finances.manage |
+| `PATCH /api/finance/categories/{category_id}` | finances.manage |
+| `GET /api/finance/fiscal-years` | finances.read |
+| `PATCH /api/finance/fiscal-years/{fiscal_year_id}` | finances.manage |
+| `POST /api/finance/fiscal-years/{fiscal_year_id}/close` | finances.manage |
+| `POST /api/finance/fiscal-years/{fiscal_year_id}/reopen` | finances.manage, history.edit |
+| `GET /api/finance/ledger/balances` | finances.read |
 | `DELETE /api/finance/transactions/{tx_id}` | finances.manage |
 | `PATCH /api/finance/transactions/{tx_id}` | finances.manage |
+| `POST /api/finance/transactions/{tx_id}/reverse` | finances.manage |
 | `GET /api/fines` | eigene Bussen; alle nur mit reports.personal (im Rumpf) · Feature finance (lesen) |
 | `POST /api/fines` | fines.manage |
 | `GET /api/fines/open-summary` | Summe der eigenen Bussen; alle nur mit reports.personal (im Rumpf, wie list_fines) · Feature finance (lesen) |
@@ -480,6 +499,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `PUT /api/fines/tariff` | fines.manage · Feature finance |
 | `DELETE /api/fines/{fine_id}` | fines.manage |
 | `POST /api/fines/{fine_id}/collect` | fines.manage |
+| `POST /api/fines/{fine_id}/refund` | finances.manage, fines.manage · Feature finance |
 | `POST /api/fines/{fine_id}/reopen` | fines.manage |
 | `POST /api/fines/{fine_id}/restore` | fines.manage |
 | `GET /api/inbox` | eigene Benachrichtigungen in der App |
@@ -544,6 +564,8 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `DELETE /api/nonprofit/application` | settings.manage |
 | `POST /api/nonprofit/application` | settings.manage |
 | `POST /api/nonprofit/confirmation` | settings.manage |
+| `DELETE /api/nonprofit/draft` | settings.manage |
+| `PUT /api/nonprofit/draft` | settings.manage |
 | `DELETE /api/participants` | participants.manage · je nach Fall: access.manage |
 | `GET /api/participants` | participants.read |
 | `POST /api/participants` | participants.manage |
@@ -594,15 +616,19 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `DELETE /api/protocol-todos/{todo_id}` | meetings.edit |
 | `PATCH /api/protocol-todos/{todo_id}` | meetings.edit oder todos.complete_own |
 | `POST /api/protocol-todos/{todo_id}/accept-tracked-change` | meetings.edit |
+| `POST /api/protocol-todos/{todo_id}/collective` | meetings.edit |
+| `POST /api/protocol-todos/{todo_id}/collective/close` | meetings.edit |
+| `POST /api/protocol-todos/{todo_id}/collective/members` | meetings.edit · je nach Fall: submissions.manage |
 | `POST /api/protocol-todos/{todo_id}/create-submission` | meetings.edit, submissions.manage |
 | `GET /api/protocol-todos/{todo_id}/details` | meetings.read |
-| `PUT /api/protocol-todos/{todo_id}/details` | meetings.edit |
+| `PUT /api/protocol-todos/{todo_id}/details` | meetings.edit oder meetings.read + meetings.edit oder todos.complete_own |
 | `GET /api/protocol-todos/{todo_id}/due-events` | meetings.read |
 | `GET /api/protocol-todos/{todo_id}/fine` | meetings.read · Feature todo_fines (lesen) |
 | `PUT /api/protocol-todos/{todo_id}/fine` | fines.manage · Feature todo_fines |
 | `POST /api/protocol-todos/{todo_id}/fine/preview` | fines.manage · Feature todo_fines |
 | `POST /api/protocol-todos/{todo_id}/stop-submission` | meetings.edit, submissions.manage |
-| `GET /api/protocol-todos/{todo_id}/submission` | meetings.read, submissions.read |
+| `GET /api/protocol-todos/{todo_id}/submission` | submissions.read oder todos.complete_own · je nach Fall: meetings.read, submissions.read · Feature abgabebox (lesen) |
+| `POST /api/protocol-todos/{todo_id}/submission-upload` | je nach Fall: submissions.manage, todos.complete_own · Feature abgabebox |
 | `GET /api/protocols` | meetings.read |
 | `POST /api/protocols/from-template` | meetings.edit |
 | `GET /api/protocols/next-session` | meetings.read |
@@ -612,7 +638,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/protocols/upcoming-sessions` | meetings.read |
 | `DELETE /api/protocols/{protocol_id}` | meetings.edit |
 | `GET /api/protocols/{protocol_id}` | meetings.read |
-| `PATCH /api/protocols/{protocol_id}` | meetings.edit · je nach Fall: meetings.approve |
+| `PATCH /api/protocols/{protocol_id}` | meetings.edit · je nach Fall: history.edit, meetings.approve |
 | `GET /api/protocols/{protocol_id}/agenda-items` | meetings.read |
 | `POST /api/protocols/{protocol_id}/agenda-items` | meetings.edit |
 | `GET /api/protocols/{protocol_id}/attendance-roster` | meetings.read |
@@ -633,7 +659,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/protocols/{protocol_id}/pending-todos` | meetings.read |
 | `GET /api/protocols/{protocol_id}/period` | meetings.read |
 | `POST /api/protocols/{protocol_id}/quick-todos` | meetings.edit |
-| `POST /api/protocols/{protocol_id}/revert-status` | meetings.edit · je nach Fall: meetings.approve |
+| `POST /api/protocols/{protocol_id}/revert-status` | meetings.edit · je nach Fall: history.edit, meetings.approve |
 | `GET /api/protocols/{protocol_id}/scroll-position` | meetings.read |
 | `PUT /api/protocols/{protocol_id}/scroll-position` | meetings.read |
 | `POST /api/protocols/{protocol_id}/sync-template` | meetings.edit |
@@ -710,6 +736,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/stored-files/{stored_file_id}/video/prepare` | meetings.read |
 | `GET /api/submission-assignments` | submissions.read |
 | `POST /api/submission-assignments` | submissions.manage |
+| `POST /api/submission-assignments/preview` | submissions.manage |
 | `GET /api/submission-assignments/reviewer-candidates` | submissions.manage |
 | `GET /api/submission-assignments/summaries` | submissions.read |
 | `DELETE /api/submission-assignments/{assignment_id}` | submissions.manage |
@@ -740,8 +767,8 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/table-snapshots/{cycle_config_id}/{cycle_year}/lists/{list_public_id}/reconstruct` | meetings.edit |
 | `GET /api/table-snapshots/{cycle_config_id}/{cycle_year}/lists/{list_public_id}/reconstruct-draft` | meetings.edit |
 | `GET /api/table-snapshots/{cycle_config_id}/{cycle_year}/{table_name}` | meetings.edit |
-| `DELETE /api/table-snapshots/{cycle_config_id}/{cycle_year}/{table_name}/rows/{row_public_id}` | templates.manage |
-| `PUT /api/table-snapshots/{cycle_config_id}/{cycle_year}/{table_name}/rows/{row_public_id}` | templates.manage |
+| `DELETE /api/table-snapshots/{cycle_config_id}/{cycle_year}/{table_name}/rows/{row_public_id}` | history.edit, templates.manage |
+| `PUT /api/table-snapshots/{cycle_config_id}/{cycle_year}/{table_name}/rows/{row_public_id}` | history.edit, templates.manage |
 | `GET /api/tag-config` | meetings.read |
 | `PATCH /api/tag-config` | templates.manage |
 | `GET /api/task-packages` | templates.manage · Feature task_packages (lesen) |
@@ -817,6 +844,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `DELETE /api/todo-fines/tariffs/{tariff_id}` | fines.manage · Feature finance |
 | `PUT /api/todo-fines/tariffs/{tariff_id}` | fines.manage · Feature finance |
 | `POST /api/todo-fines/{fine_id}/collect` | fines.manage · Feature finance, todo_fines |
+| `POST /api/todo-fines/{fine_id}/refund` | finances.manage, fines.manage · Feature finance, todo_fines |
 | `POST /api/todo-fines/{fine_id}/reopen` | fines.manage · Feature todo_fines |
 | `POST /api/todo-fines/{fine_id}/restore` | fines.manage · Feature todo_fines |
 | `POST /api/todo-fines/{fine_id}/waive` | fines.manage · Feature todo_fines |
@@ -870,6 +898,8 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/users/me/sessions` | eigene Sitzungen (Angemeldete Geräte) |
 | `POST /api/users/me/sessions/revoke-others` | eigene übrige Sitzungen beenden |
 | `DELETE /api/users/me/sessions/{session_id}` | eigene Sitzung beenden, fremde ergeben 404 |
+| `GET /api/users/me/ui-preferences` | eigene UI-Einstellungen (Bedienzustände, nur Allowlist-Schlüssel) |
+| `PUT /api/users/me/ui-preferences/{key}` | eigene UI-Einstellung speichern (Allowlist, strenge Wertform, Grössenlimit) |
 | `GET /api/users/mfa-policy` | access.manage |
 | `PUT /api/users/mfa-policy` | access.manage |
 | `PUT /api/users/passkey-policy` | access.manage |

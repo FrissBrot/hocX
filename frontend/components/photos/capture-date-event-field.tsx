@@ -270,7 +270,7 @@ export function CaptureDateEventField({
                         </span>
                         <span className="capture-combo-option-sub">{option.sub}</span>
                       </span>
-                      {option.side ? <span className="capture-combo-option-side">{option.side}</span> : null}
+                      {option.side ? <span className="capture-combo-option-side num">{option.side}</span> : null}
                     </button>
                   );
                 })}

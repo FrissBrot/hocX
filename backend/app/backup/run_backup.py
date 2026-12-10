@@ -92,7 +92,7 @@ class RunEnv:
 def _staging(env: RunEnv, job_id: uuid.UUID) -> Path:
     path = env.config.staging_dir / f"job-{job_id.hex}"
     path.mkdir(parents=True, exist_ok=True)
-    os.chmod(path, 0o700)
+    os.chmod(path, 0o700)  # nosemgrep: python.lang.security.audit.insecure-file-permissions.insecure-file-permissions -- 0700: nur Besitzer
     return path
 
 
@@ -311,6 +311,16 @@ def capture(env: RunEnv, db: Session, ctx: jobs.JobCtx, job: BackupJob, backup_i
         pg_tools.close()
 
 
+def _log_chain_heads(conn: Any) -> dict[str, dict[str, Any]] | None:
+    """Kopf (Seq, Siegel-Hash) jeder Kette aus log_seal; None vor Migration 0950."""
+    if conn.execute(text("SELECT to_regclass('public.log_seal')")).scalar() is None:
+        return None
+    rows = conn.execute(text(
+        "SELECT DISTINCT ON (table_name) table_name, seq, seal_hash FROM log_seal ORDER BY table_name, seq DESC"
+    )).all()
+    return {row.table_name: {"seq": int(row.seq), "hash": row.seal_hash} for row in rows}
+
+
 def _capture_snapshot(env: RunEnv, db: Session, ctx: jobs.JobCtx, backup_id: uuid.UUID, staging: Path, dump_path: Path,
                       inventory_path: Path, pg_tools: PgTools, profile_id: int, generation: int) -> dict[str, Any]:
     with env.engine.connect() as raw:
@@ -318,6 +328,9 @@ def _capture_snapshot(env: RunEnv, db: Session, ctx: jobs.JobCtx, backup_id: uui
         transaction = conn.begin()
         try:
             conn.execute(text("SET TRANSACTION READ ONLY"))
+            # Systempfad (mandantenübergreifende Übersicht je Organisation): ausdrücklicher Kontext für
+            # den Fall, dass die Engine nicht die Eigentümerrolle ist (RLS fail-closed, 1.14)
+            conn.execute(text("SELECT set_config('app.rls_system', 'worker:backup_snapshot', true)"))
             snapshot_id = conn.execute(text("SELECT pg_export_snapshot()")).scalar_one()
             check = conn.execute(text("""
                 SELECT s.backup_hold_id, s.backup_hold_generation, s.active_generation, s.active_profile_id, p.name, p.provider
@@ -332,6 +345,9 @@ def _capture_snapshot(env: RunEnv, db: Session, ctx: jobs.JobCtx, backup_id: uui
                 raise jobs.JobFailure("pg_client_too_old", f"pg_dump ist älter als PostgreSQL {server_major}")
             alembic_revision = conn.execute(text("SELECT version_num FROM alembic_version LIMIT 1")).scalar()
             outbox_seq = int(conn.execute(text("SELECT COALESCE(MAX(seq), 0) FROM storage_change_outbox")).scalar_one())
+            # Kopf jeder Hash-Kette der Sicherheitsprotokolle im selben Snapshot (1.14, TM-06): Anker
+            # ausserhalb der Datenbank, die Integritätsprüfung vergleicht ihn später (run_maintenance).
+            log_chain = _log_chain_heads(conn)
             dump_thread_error: list[BaseException] = []
 
             def run_dump() -> None:
@@ -399,6 +415,7 @@ def _capture_snapshot(env: RunEnv, db: Session, ctx: jobs.JobCtx, backup_id: uui
         "alembic_revision": alembic_revision,
         "pg_server_version": server_version,
         "outbox_seq": outbox_seq,
+        "log_chain": log_chain,
         "object_count": count,
         "object_bytes": total,
         "unhashed_objects": unhashed,
@@ -449,7 +466,7 @@ class _Transfer:
         self.ctx = ctx
         self.backup_id = backup_id
         self.captured = captured
-        self.index = ContentIndex(db)
+        self.index = ContentIndex(db, env.config.target_id)
         self.backend = hold_backend(env, db, captured["profile_id"], captured["generation"])
         self.hold_id = uuid.UUID(captured["hold_id"])
         self.missing: dict[tuple[str, str], str] = {}
@@ -641,7 +658,8 @@ def _verify_new_pools(env: RunEnv, transfer: _Transfer) -> None:
 
     for pool in transfer.pools_created:
         actual = view.pool_contents(pool)
-        expected = dict(transfer.db.execute(select(BackupContent.sha256, BackupContent.size_bytes).where(BackupContent.pool_archive == pool)).all())
+        expected = dict(transfer.db.execute(select(BackupContent.sha256, BackupContent.size_bytes).where(
+            BackupContent.target_id == env.config.target_id, BackupContent.pool_archive == pool)).all())
         if any(actual.get(sha) != size for sha, size in expected.items()):
             raise jobs.JobFailure("pool_verification_failed", f"Pool-Archiv {pool} enthält nicht alle erwarteten Inhalte")
 
@@ -696,6 +714,7 @@ def finalize(env: RunEnv, db: Session, ctx: jobs.JobCtx, job: BackupJob, backup_
         db_dump_bytes=captured["dump_bytes"],
         consistency={"method": "backup_hold_copy_on_write", "snapshot": "pg_export_snapshot", "hold_id": captured["hold_id"]},
         tenants=captured.get("tenants", []),
+        log_chain=captured.get("log_chain"),
         warnings=warnings,
         verification={"state": "unverified"},
     )
@@ -742,7 +761,7 @@ def finalize(env: RunEnv, db: Session, ctx: jobs.JobCtx, job: BackupJob, backup_
     state = "partial" if missing else "completed"
     backup_set = db.get(BackupSet, backup_id)
     if backup_set is None:
-        backup_set = BackupSet(id=backup_id, archive_name=archive, snapshot_at=snapshot_at)
+        backup_set = BackupSet(id=backup_id, target_id=env.config.target_id, archive_name=archive, snapshot_at=snapshot_at)
         db.add(backup_set)
     started = job.started_at or datetime.now(UTC)
     backup_set.archive_id = archive_stats.get("id")
@@ -792,7 +811,7 @@ def run(env: RunEnv, db: Session, ctx: jobs.JobCtx) -> str:
     job = jobs.load(db, ctx)
     preflight_repository(env, db)
     view = RepositoryView(env.borg)
-    reconcile = ContentIndex(db).reconcile(view)
+    reconcile = ContentIndex(db, env.config.target_id).reconcile(view)
     if reconcile["removed"] or reconcile["relisted"] or reconcile["adopted"]:
         jobs.event(db, ctx, "index_reconciled", "Inhaltsindex mit dem Repository abgeglichen", **{k: v for k, v in reconcile.items() if k != "checkpoints"})
         db.commit()

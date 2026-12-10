@@ -9,7 +9,7 @@ gespeichert, sie existiert nur im Speicher des Requests.
   (``read_only``, nur Werte) in einem eigenen Kindprozess (``tabular_import_entry.py``) mit
   bereinigter Umgebung, ``python -I -B``, rlimits für Adressraum, CPU-Zeit und Dateigrösse,
   Wanduhr-Timeout mit SIGKILL an die Prozessgruppe und begrenzter Ausgabe. Muster:
-  ``services/isolated_parse.py`` und ``services/documents/sandbox.py``.
+  ``app/parser/server.py`` (Parser-Dienst) und ``services/documents/sandbox.py``.
 - Höchstens ``MAX_CSV_IMPORT_ROWS`` Datenzeilen (``core/csv_limits.py``), ``MAX_COLUMNS`` Spalten,
   ``MAX_SHEETS`` Tabellenblätter (gelesen wird das erste Blatt mit Daten).
 

@@ -41,7 +41,6 @@ GIF, BMP und alles andere wird unverändert exportiert (Einschränkung, dokument
 
 from __future__ import annotations
 
-import io
 import logging
 import re
 import struct
@@ -426,9 +425,13 @@ def _write_webp(data: bytes, exif: bytes, xmp: bytes | None) -> bytes:
     if not any(kind == b"VP8X" for kind, _ in chunks):
         # Einfaches WebP (nur VP8/VP8L) kennt keine Metadaten-Chunks: erweitertes Format mit
         # VP8X-Kopf anlegen; Canvasgrösse = Bildgrösse.
-        with Image.open(io.BytesIO(data)) as image:
-            width, height = image.size
-            alpha = 0x10 if image.mode in ("RGBA", "LA") else 0
+        # Abmessungen und Alpha aus dem Kopf - gelesen im Parser-Dienst (C-06); scheitert das,
+        # liefert export_bytes das Original unverändert.
+        from app.parser import client as parser_client
+
+        probe = parser_client.call("probe", data).result
+        width, height = probe["width"], probe["height"]
+        alpha = 0x10 if probe["mode"] in ("RGBA", "LA") else 0
         vp8x = bytes([alpha, 0, 0, 0]) + (width - 1).to_bytes(3, "little") + (height - 1).to_bytes(3, "little")
         chunks.insert(0, (b"VP8X", vp8x))
     chunks.append((b"EXIF", exif.removeprefix(b"Exif\x00\x00")))

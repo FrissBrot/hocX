@@ -102,7 +102,7 @@ export function DpaSection({ initialState, autoOpen = false, onChange }: { initi
   // Liste der Unterauftragsbearbeiter (öffentliche Seite): darauf verweist die Mitteilung des Betreibers
   const subprocessors = state.subprocessors_url ? (
     <PrivacyCallout
-      tone="neutral"
+      tone="info"
       title={t("subprocessorsTitle")}
       action={<a className="button-secondary" href={state.subprocessors_url} target="_blank" rel="noopener noreferrer">{t("subprocessorsLink")}<span className="visually-hidden">{t("subprocessorsNewTab")}</span></a>}
     >
@@ -113,7 +113,7 @@ export function DpaSection({ initialState, autoOpen = false, onChange }: { initi
   if (!current) {
     return (
       <div className="privacy-stack settings-anchor" id="privacy-dpa">
-        <PrivacyCallout tone="neutral" title={t("cardTitle")}>{t("notAvailable")}</PrivacyCallout>
+        <PrivacyCallout tone="info" title={t("cardTitle")}>{t("notAvailable")}</PrivacyCallout>
         {subprocessors}
       </div>
     );
@@ -164,11 +164,11 @@ export function DpaSection({ initialState, autoOpen = false, onChange }: { initi
       {subprocessors}
 
       <PrivacyCard title={t("historyTitle")} count={state.history.length}>
-        <DataTable columns={[t("columns.version"), t("columns.acceptedAt"), t("columns.account"), t("columns.role"), t("columns.document")]} emptyMessage={t("historyEmpty")}>
+        <DataTable columns={[t("columns.version"), { key: "acceptedAt", label: t("columns.acceptedAt") }, t("columns.account"), t("columns.role"), t("columns.document")]} emptyMessage={t("historyEmpty")}>
           {state.history.map((item) => (
             <tr key={item.version_id}>
               <td className="privacy-mono">{item.version}</td>
-              <td>{formatDateTime(item.accepted_at, locale)}</td>
+              <td className="num">{formatDateTime(item.accepted_at, locale)}</td>
               <td className={item.accepted_by_name ? undefined : "muted"}>{item.accepted_by_name ?? t("accountGone")}</td>
               <td className="muted">{roleLabel(item.accepted_role)}</td>
               <td>

@@ -468,6 +468,7 @@ def _load_todos(resolver: BindingResolver) -> dict[str, Any]:
     ctx = resolver.ctx
     assert ctx is not None
     rows = todo_provider.list_tenant_todo_rows(ctx)
+    todo_provider.mark_todo_rows_used(ctx, rows)
     open_rows = todo_provider.sort_rows([row for row in rows if todo_provider.is_open(row)])
     return {
         "open": [_todo_item(resolver.strings, row) for row in open_rows],

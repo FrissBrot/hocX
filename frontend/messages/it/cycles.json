@@ -66,5 +66,6 @@
     "changed": "«{name}» è ora il ciclo principale.",
     "deleteBlocked": "Il ciclo principale non può essere eliminato finché esistono altri cicli annuali. Imposta prima un altro ciclo come principale."
   },
-  "presetsLegend": "Quando inizia il vostro anno?"
+  "presetsLegend": "Quando inizia il vostro anno?",
+  "deleteFiscalYears": "Questo ciclo annuale contiene gli esercizi delle finanze e non può essere eliminato."
 }

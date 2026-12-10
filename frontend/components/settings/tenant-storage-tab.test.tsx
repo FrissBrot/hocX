@@ -1,3 +1,4 @@
+import path from "node:path";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -10,7 +11,7 @@ vi.mock("@/contexts/toast-context", () => ({ useToast: () => toastMock }));
 
 import { jumpSentence, TenantStorageTab, trendNoteKey } from "./tenant-storage-tab";
 import { createTranslator } from "next-intl";
-import deTenant from "@/messages/de/tenantSettings.json";
+import { loadNamespace } from "@/i18n/load-messages";
 import type { StorageHistoryRead, StorageUsageRead, TenantSubscription } from "@/types/api";
 
 const GB = 1024 ** 3;
@@ -98,6 +99,7 @@ describe("TenantStorageTab", () => {
 });
 
 describe("jumpSentence", () => {
+  const deTenant = loadNamespace(path.join(process.cwd(), "messages", "de"), "tenantSettings") as { storageTab: Record<string, unknown> };
   const t = createTranslator({ locale: "de", messages: { storageTab: deTenant.storageTab }, namespace: "storageTab" });
   it("nennt den Titel nur, wenn das Backend ihn liefert", () => {
     const jump = { month: "2026-07", growth_bytes: 9 * GB, kind: "event" as const, bytes: 8 * GB, title: "Sommerlager" };

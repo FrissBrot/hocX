@@ -49,7 +49,25 @@
   "userRoles": {
     "label": "Roles",
     "help": "Several roles are possible. The account receives all permissions of the selected roles.",
-    "mfaWarning": "At least one selected role contains administration rights: the account must sign in with MFA."
+    "mfaWarning": "At least one selected role contains administration rights: the account must sign in with MFA.",
+    "new": "new",
+    "custom": "Custom",
+    "editRole": "Edit role “{name}”",
+    "removeRole": "Remove role “{name}”",
+    "rolePermissions": "{count, plural, one {# permission} other {# permissions}} · applies to {accounts, plural, one {# account} other {# accounts}}",
+    "add": "Add role",
+    "roleCount": "{count, plural, one {# role} other {# roles}}",
+    "search": "Search roles …",
+    "clearSearch": "Clear search",
+    "filter": "Filter roles",
+    "filterAll": "All",
+    "filterStandard": "Standard",
+    "filterCustom": "Custom",
+    "noMatch": "No matching role.",
+    "countAndAccounts": "{count, plural, one {# permission} other {# permissions}} · {accounts, plural, one {# account} other {# accounts}}",
+    "manageAll": "Manage all roles",
+    "shown": "{shown} of {total}",
+    "selectedOf": "{selected} of {total} selected"
   },
   "effective": {
     "title": "Effective permissions",
@@ -179,6 +197,10 @@
       "complete_own": {
         "label": "Complete own tasks",
         "description": "Tick off and reopen your own tasks. Without this right, access is read-only."
+      },
+      "read_all": {
+        "label": "See all tasks",
+        "description": "See all tasks of the organisation, including tasks without a minute that are assigned to or created by others. Without this right, you see tasks from minutes you can read, your own tasks and tasks you created."
       }
     },
     "fines": {
@@ -225,6 +247,12 @@
       "manage": {
         "label": "Manage activities",
         "description": "Create, change, import (CSV) and delete photo activities. Photos are matched automatically."
+      }
+    },
+    "history": {
+      "edit": {
+        "label": "Change closed records",
+        "description": "Edit historical lists of earlier cycles and reopen closed financial years and finalised minutes. Always requires a reason and is logged."
       }
     }
   },
@@ -274,23 +302,48 @@
   "preview": {
     "title": "View as {name}",
     "description": "This is how this account sees hocX with its saved roles.",
-    "readOnlyHint": "Preview only: no session of the account is opened and nothing is changed. The access is recorded in the activity log.",
-    "noLogin": "The account currently cannot sign in. Shown is what it would see after signing in.",
     "loading": "Loading preview …",
     "loadFailed": "Preview could not be loaded",
     "noRoles": "No roles",
-    "mfa": "Second factor",
-    "mfaRequired": "MFA required",
-    "mfaOptional": "MFA optional",
-    "mfaActive": "Set up",
-    "mfaInactive": "Not set up",
-    "navigation": "Menu items",
     "navigationEmpty": "No menu items besides the start page.",
     "startGroup": "Start",
     "featureReadOnly": "Module read only",
     "submissions": "Submissions",
     "submissionsAll": "{count, plural, =0 {All submission requests (currently none)} other {All submission requests (#)}}",
-    "submissionsAssigned": "{count, plural, =0 {Assigned submission requests only, currently none} other {Assigned submission requests only: #}}"
+    "submissionsAssigned": "{count, plural, =0 {Assigned submission requests only, currently none} other {Assigned submission requests only: #}}",
+    "eyebrow": "View as",
+    "loginLabel": "Sign-in",
+    "rolesLabel": "Roles",
+    "mfaLabel": "Second factor",
+    "loginEnabled": "Enabled",
+    "loginNotEnabled": "Not enabled",
+    "loginInactive": "Account deactivated",
+    "unlock": "Enable",
+    "toPerson": "Go to person",
+    "editRoles": "Edit roles",
+    "mfaRequiredMissing": "Required · not set up",
+    "mfaRequiredActive": "Required · set up",
+    "mfaOptionalMissing": "Optional · not set up",
+    "mfaOptionalActive": "Optional · set up",
+    "bannerNotEnabled": "This account cannot sign in at the moment: sign-in is not enabled for {name}. What is shown is what the account would see after signing in.",
+    "bannerInactive": "This account cannot sign in at the moment: the account of {name} is deactivated. What is shown is what the account would see after reactivation.",
+    "bannerMfa": "Second factor missing: this account is required to use a second factor, but none has been set up yet.",
+    "sidebar": "Sidebar",
+    "sidebarLabel": "Sidebar of this account",
+    "menuCount": "{count, plural, one {# menu item} other {# menu items}}",
+    "rights": "What the account may do",
+    "rightsCount": "{count, plural, one {# permission} other {# permissions}}",
+    "rightsCountRestricted": "{effective} in effect, {restricted} restricted",
+    "showMissing": "Also show what is missing",
+    "areaCount": "{granted} of {total}",
+    "missingMark": "not held",
+    "grantedBy": "comes from role {role}",
+    "legendSource": "Role the permission comes from",
+    "noteStrong": "Preview only.",
+    "noteRest": "No session of the account is opened and nothing is changed. The view is recorded in the activity log.",
+    "history": "Activity log",
+    "deniedTitle": "This preview is not possible for you",
+    "deniedText": "The account has permissions that you do not have yourself. You can only view accounts whose permissions you also hold. The attempt is recorded in the activity log."
   },
   "readerHint": {
     "both": "The role “{role}” sees the cash book and all submissions of the submission box. New organisations start without these permissions.",

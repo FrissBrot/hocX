@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2030,SC2031  # Testfälle laufen bewusst je in einer Subshell (eigene .env-Werte)
 set -euo pipefail
 
 # Notfallmappe (Admin-Konsole › Backups › Notfallmappe): Skript aus der Vorlage erzeugen, mit einer
@@ -39,6 +40,12 @@ ssh-keygen -q -t ed25519 -N "" -C test -f "$TEST_DIR/home/.hocx-backup/id_backup
 ssh-keygen -q -t ed25519 -N "" -C host -f "$TEST_DIR/hostkey"
 printf '[u1.example.net]:23 %s\n' "$(cut -d' ' -f1,2 "$TEST_DIR/hostkey.pub")" > "$TEST_DIR/home/.hocx-backup/known_hosts"
 chmod 600 "$TEST_DIR/home/.hocx-backup/"*
+# Weiteres Backup-Ziel 2 (1.14) mit eigenem Host-Key
+mkdir -p "$TEST_DIR/home/.hocx-backup/target2"
+ssh-keygen -q -t ed25519 -N "" -C target2 -f "$TEST_DIR/home/.hocx-backup/target2/id_backup"
+ssh-keygen -q -t ed25519 -N "" -C host2 -f "$TEST_DIR/hostkey2"
+printf '[u2.example.net]:23 %s\n' "$(cut -d' ' -f1,2 "$TEST_DIR/hostkey2.pub")" > "$TEST_DIR/home/.hocx-backup/target2/known_hosts"
+chmod 600 "$TEST_DIR/home/.hocx-backup/target2/"*
 PYTHONPATH="$REPO_DIR/backend" python3 - "$PROJECT/.env" "$TEST_DIR/home" << 'EOF'
 import sys
 from app.core.recovery_kit_generated import ENV_KEYS
@@ -54,6 +61,12 @@ special = {
     "BACKUP_KNOWN_HOSTS_PATH": f"{home}/.hocx-backup/known_hosts",
     "BACKUP_STORAGEBOX_HOST": "u1.example.net",
     "BACKUP_REPOSITORY_ID": "a" * 64,
+    "BACKUP_TARGET2_ENABLED": "true",
+    "BACKUP_TARGET2_HOST": "u2.example.net",
+    "BACKUP_TARGET2_USER": "u2",
+    "BACKUP_TARGET2_REPOSITORY_ID": "b" * 64,
+    "BACKUP_TARGET2_SSH_KEY_PATH": f"{home}/.hocx-backup/target2/id_backup",
+    "BACKUP_TARGET2_KNOWN_HOSTS_PATH": f"{home}/.hocx-backup/target2/known_hosts",
     "HOCX_VERSION": "v1.9.1",
     "HOCX_ENVIRONMENT": "test",
     "TRAEFIK_DOMAIN": "hocx.example.org",
@@ -126,6 +139,10 @@ grep -q 'BEGIN OPENSSH PRIVATE KEY' "$plain" || fail "Inhalt des Backup-Schlüss
 grep -q '^  zukunft_secret:$' "$plain" || fail "unbekannte Secret-Datei soll mitgesichert werden"
 grep -q '^  docker-compose.local.yml:$' "$plain" || fail "docker-compose.local.yml fehlt"
 grep -q '^  host_key_fingerprints: "SHA256:' "$plain" || fail "Host-Key-Fingerabdruck fehlt"
+# Weiteres Ziel: eigener Fingerabdruck und Repository-ID in der Mappe (1.14)
+grep -q '^  target2_host_key_fingerprints: "SHA256:' "$plain" || fail "Host-Key-Fingerabdruck von Ziel 2 fehlt"
+grep -q "^  target2_repository_id: \"$(printf 'b%.0s' $(seq 64))\"$" "$plain" || fail "Repository-ID von Ziel 2 fehlt"
+[ "$(grep '^  target2_host_key_fingerprints:' "$plain")" != "$(grep '^  host_key_fingerprints:' "$plain" | sed 's/^  /  target2_/')" ] || fail "Ziel 2 darf nicht den Fingerabdruck von Ziel 1 tragen"
 grep -q '^    - "verein.example.org"$' "$plain" || fail "Mandanten-Domain fehlt"
 grep -q '^  schema_version: 1$' "$plain" || fail "Schema-Version fehlt"
 grep -q '^  - kind: "backup"$' "$plain" || fail "missing-Eintrag fehlt"
@@ -209,7 +226,94 @@ if ! cmp -s "$known_hosts" "$TEST_DIR/home/.hocx-backup/known_hosts"; then fail 
   ssh-keygen -q -t ed25519 -N "" -C other -f "$TEST_DIR/other"
   printf '[u1.example.net]:23 %s\n' "$(cut -d' ' -f1,2 "$TEST_DIR/other.pub")" > "$TEST_DIR/other_known_hosts"
   if recovery_kit_check_host_key "$TEST_DIR/other_known_hosts" 2> /dev/null; then fail "fremder Host-Key muss abgelehnt werden"; fi
+  # Weiteres Ziel (1.14): eigener Fingerabdruck aus der Mappe, fremder Host-Key -> Abbruch
+  recovery_kit_check_host_key "$TEST_DIR/home/.hocx-backup/target2/known_hosts" 2 2> /dev/null || fail "Host-Key von Ziel 2 sollte passen"
+  if recovery_kit_check_host_key "$TEST_DIR/home/.hocx-backup/known_hosts" 2 2> /dev/null; then fail "Host-Key von Ziel 1 darf für Ziel 2 nicht gelten"; fi
+  if recovery_kit_check_host_key "$TEST_DIR/other_known_hosts" 2 2> /dev/null; then fail "fremder Host-Key für Ziel 2 muss abgelehnt werden"; fi
+  # Geführter Restore aus Ziel 2 mit untergeschobenem Host-Key verweigert
+  load_env_file "$ENV_FILE" > /dev/null
+  cp "$TEST_DIR/home/.hocx-backup/target2/id_backup" "$TEST_DIR/t2key" && chmod 600 "$TEST_DIR/t2key"
+  # shellcheck disable=SC2034  # gelesen von restore_setup_backup (indirekt über restore_backup_value)
+  BACKUP_TARGET2_SSH_KEY_PATH="$TEST_DIR/t2key"
+  # shellcheck disable=SC2034
+  BACKUP_TARGET2_KNOWN_HOSTS_PATH="$TEST_DIR/other_known_hosts"
+  # shellcheck disable=SC2034
+  BACKUP_TARGET2_PASSPHRASE="zz-target2-pass"
+  # shellcheck disable=SC2034  # gelesen von restore_setup_backup
+  RESTORE_BACKUP_TARGET=2
+  if restore_setup_backup > "$TEST_DIR/o6b" 2>&1; then fail "Restore aus Ziel 2 mit falschem Host-Key muss abbrechen"; fi
+  grep -q 'Host-Key passt nicht zur Notfallmappe' "$TEST_DIR/o6b" || { cat "$TEST_DIR/o6b" >&2; fail "Abbruchgrund fehlt"; }
+  # shellcheck disable=SC2034
+  BACKUP_TARGET2_KNOWN_HOSTS_PATH="$TEST_DIR/home/.hocx-backup/target2/known_hosts"
+  restore_setup_backup > "$TEST_DIR/o6c" 2>&1 || { cat "$TEST_DIR/o6c" >&2; fail "Restore aus Ziel 2 mit passendem Host-Key sollte weiterlaufen"; }
 )
+
+# 5b) Restore auf neuem Server mit zwei Zielen (Querreview 1.14, Fund 4): Pfade aller Ziele zeigen unter das
+# neue $HOME, die Schlüssel der nicht gewählten Ziele entstehen vorher, und deploy.sh schreibt danach die
+# Secret-Dateien ALLER Ziele, ohne abzubrechen (write_backup_secret_files aus deploy.sh).
+for fn in write_secret_file copy_secret_file write_backup_secret_files; do
+  awk -v start="$fn() {" '$0 == start {f=1} f {print} f && $0 == "}" {exit}' "$REPO_DIR/scripts/deploy.sh" >> "$TEST_DIR/deploy_functions.sh"
+  grep -q "^$fn() {" "$TEST_DIR/deploy_functions.sh" || fail "Funktion $fn fehlt in deploy.sh"
+done
+# shellcheck source=/dev/null
+source "$TEST_DIR/deploy_functions.sh"
+# shellcheck disable=SC2034  # von write_secret_file (aus deploy.sh) gefüllt
+CHANGED_SECRETS=()
+two_target_case() {
+  RECOVERY_KIT_FILE="$kit"
+  restore_case
+  HOME="$TEST_DIR/newhome"
+  printf '%s\n' "$@" > "$RESTORE_TTY"
+  restore_prepare_env > /dev/null 2>&1 || fail "Mappe sollte sich einlesen lassen"
+  load_env_file "$ENV_FILE" > /dev/null
+  rm -rf "$TEST_DIR/secrets" && mkdir -m 700 "$TEST_DIR/secrets"
+}
+# a) Aus Ziel 1, beide Schlüssel aus der Mappe
+(
+  two_target_case "$PASSWORD" ja ja ja
+  [ "$BACKUP_TARGET2_SSH_KEY_PATH" = "$HOME/.hocx-backup/target2/id_backup" ] || fail "Schlüsselpfad von Ziel 2 nicht unter \$HOME/.hocx-backup/target2"
+  [ "$BACKUP_TARGET2_KNOWN_HOSTS_PATH" = "$HOME/.hocx-backup/target2/known_hosts" ] || fail "known_hosts-Pfad von Ziel 2 nicht unter \$HOME/.hocx-backup/target2"
+  cmp -s "$BACKUP_TARGET2_KNOWN_HOSTS_PATH" "$TEST_DIR/home/.hocx-backup/target2/known_hosts" || fail "Host-Key von Ziel 2 nicht aus der Mappe"
+  RESTORE_BACKUP_TARGET=1
+  restore_setup_backup > "$TEST_DIR/o9a" 2>&1 || { cat "$TEST_DIR/o9a" >&2; fail "Restore aus Ziel 1 mit Ziel 2 sollte weiterlaufen"; }
+  no_values_in "$TEST_DIR/o9a"
+  cmp -s "$BACKUP_TARGET2_SSH_KEY_PATH" "$TEST_DIR/home/.hocx-backup/target2/id_backup" || fail "Schlüssel von Ziel 2 nicht aus der Mappe"
+  [ "$(stat -c '%a' "$BACKUP_TARGET2_SSH_KEY_PATH")" = 600 ] || fail "Schlüssel von Ziel 2 muss 600 sein"
+  write_backup_secret_files "$TEST_DIR/secrets" 2> "$TEST_DIR/o9a-deploy" || { cat "$TEST_DIR/o9a-deploy" >&2; fail "deploy.sh bricht bei Ziel 2 ab"; }
+  [ "$(cat "$TEST_DIR/secrets/backup_target2_ssh_key")" = "$(cat "$TEST_DIR/home/.hocx-backup/target2/id_backup")" ] || fail "Secret-Datei von Ziel 2 falsch"
+)
+# b) Aus Ziel 2, Schlüssel der Mappe abgelehnt: neue Schlüssel für beide Ziele, kein Abbruch
+(
+  two_target_case "$PASSWORD" ja nein ja nein
+  RESTORE_BACKUP_TARGET=2
+  restore_setup_backup > "$TEST_DIR/o9b" 2>&1 || { cat "$TEST_DIR/o9b" >&2; fail "Restore aus Ziel 2 mit Ziel 1 sollte weiterlaufen"; }
+  no_values_in "$TEST_DIR/o9b"
+  [ -f "$BACKUP_SSH_KEY_PATH" ] && [ -f "$BACKUP_TARGET2_SSH_KEY_PATH" ] || fail "neue Schlüssel fehlen"
+  cmp -s "$BACKUP_SSH_KEY_PATH" "$TEST_DIR/home/.hocx-backup/id_backup" && fail "abgelehnter Schlüssel von Ziel 1 trotzdem übernommen"
+  grep -q 'Backup-Ziel 1: neuer Schlüssel' "$TEST_DIR/o9b" || fail "Hinweis zum neuen Schlüssel von Ziel 1 fehlt"
+  [ "$(grep -c 'restrict-to-repository' "$TEST_DIR/o9b")" = 2 ] || fail "authorized_keys-Zeilen für beide Ziele erwartet"
+  write_backup_secret_files "$TEST_DIR/secrets" 2> /dev/null || fail "deploy.sh bricht bei Ziel 1 ab"
+)
+# c) Host-Key von Ziel 2 fehlt: nie ungeprüft übernommen, Ziel 2 ausgeschaltet, kein Abbruch
+(
+  two_target_case "$PASSWORD" ja ja ja
+  rm -f "$BACKUP_TARGET2_KNOWN_HOSTS_PATH"
+  RESTORE_BACKUP_TARGET=1
+  restore_setup_backup > "$TEST_DIR/o9c" 2>&1 || { cat "$TEST_DIR/o9c" >&2; fail "fehlender Host-Key von Ziel 2 darf nicht abbrechen"; }
+  load_env_file "$ENV_FILE" > /dev/null
+  [ "$BACKUP_TARGET2_ENABLED" = false ] && [ -z "$BACKUP_TARGET2_KNOWN_HOSTS_PATH" ] || fail "Ziel 2 ohne Host-Key muss ausgeschaltet sein"
+  write_backup_secret_files "$TEST_DIR/secrets" 2> /dev/null || fail "deploy.sh bricht ab"
+  [ ! -s "$TEST_DIR/secrets/backup_target2_known_hosts" ] || fail "leerer Platzhalter für known_hosts von Ziel 2 erwartet"
+)
+# d) Pfade der Ziele 2/3 aus einer veränderten Mappe werden nie übernommen (Fund 8)
+restore_case
+awk '/^checksum:$/ { exit } { print }' "$plain" | sed "s|^  BACKUP_TARGET2_SSH_KEY_PATH: .*|  BACKUP_TARGET2_SSH_KEY_PATH: \"$TEST_DIR/newhome/.ssh/authorized_keys\"|" > "$TEST_DIR/evil2-notfallmappe.yaml"
+grep -q 'newhome/.ssh/authorized_keys' "$TEST_DIR/evil2-notfallmappe.yaml" || fail "Testaufbau: Pfad von Ziel 2 nicht ersetzt"
+printf 'checksum:\n  algorithm: "sha256"\n  value: "%s"\n' "$(sha256sum < "$TEST_DIR/evil2-notfallmappe.yaml" | cut -d' ' -f1)" >> "$TEST_DIR/evil2-notfallmappe.yaml"
+printf 'ja\n' > "$RESTORE_TTY"
+(HOME="$TEST_DIR/newhome"; RECOVERY_KIT_FILE="$TEST_DIR/evil2-notfallmappe.yaml" restore_prepare_env) > /dev/null 2>&1 || fail "veränderte, aber gültige Mappe sollte lesbar sein"
+[ "$(load_env_file "$ENV_FILE" > /dev/null; printf '%s' "$BACKUP_TARGET2_SSH_KEY_PATH")" = "$TEST_DIR/newhome/.hocx-backup/target2/authorized_keys" ] \
+  || fail "Pfad von Ziel 2 muss unter \$HOME/.hocx-backup/target2 liegen"
 
 # 6) Falsches Passwort, veränderte Datei, falsche Schema-Version -> Abbruch ohne .env
 restore_case

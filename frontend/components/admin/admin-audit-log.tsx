@@ -100,6 +100,8 @@ export function AdminAuditLog({ initialPage }: { initialPage: AuditLogPage }) {
   const [items, setItems] = useState<AuditLogEntry[]>(initialPage.items);
   const [total, setTotal] = useState(initialPage.total);
   const [retention, setRetention] = useState<number | null>(initialPage.retention_days ?? null);
+  // Hash-Kette (1.14): «versiegelt bis …» aus der letzten Seite
+  const [seal, setSeal] = useState({ until: initialPage.sealed_until ?? null, legacy: Boolean(initialPage.seal_legacy_pending) });
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
   const [timeline, setTimeline] = useState<Timeline | null>(null);
@@ -150,6 +152,7 @@ export function AdminAuditLog({ initialPage }: { initialPage: AuditLogPage }) {
           setItems(page.items);
           setTotal(page.total);
           if (page.retention_days) setRetention(page.retention_days);
+          setSeal({ until: page.sealed_until ?? null, legacy: Boolean(page.seal_legacy_pending) });
           setFailed(false);
         })
         .catch(() => {
@@ -276,6 +279,10 @@ export function AdminAuditLog({ initialPage }: { initialPage: AuditLogPage }) {
           <ul className="audit-facts">
             <li>{t("facts.appendOnly")}</li>
             {retention ? <li>{t("facts.retention", { days: retention })}</li> : null}
+            <li>
+              {seal.until ? t("facts.sealedUntil", { time: formatDateTime(seal.until, locale) }) : t("facts.sealPending")}
+              {seal.legacy ? ` ${t("facts.sealLegacyPending")}` : ` ${t("facts.sealLegacy")}`}
+            </li>
             <li>{t("facts.viewLogged")}</li>
           </ul>
         </div>
@@ -303,7 +310,7 @@ export function AdminAuditLog({ initialPage }: { initialPage: AuditLogPage }) {
             onClick={() => setFilters(applyAuditView(filters, view, AUDIT_URL_CONFIG.defaults))}
           >
             {t(`views.${view}`)}
-            {viewCounts ? <span className="audit-view-count">{viewCounts[view].toLocaleString(locale)}</span> : null}
+            {viewCounts ? <span className="audit-view-count num">{viewCounts[view].toLocaleString(locale)}</span> : null}
           </button>
         ))}
       </div>
@@ -375,7 +382,7 @@ export function AdminAuditLog({ initialPage }: { initialPage: AuditLogPage }) {
             >
               <span className="audit-area-dot" aria-hidden="true" />
               {t(`areas.${area}`)}
-              {areaCounts ? <span className="audit-area-count">{areaCounts[area]}</span> : null}
+              {areaCounts ? <span className="audit-area-count num">{areaCounts[area]}</span> : null}
             </button>
           ))}
           {activeFilter ? (
@@ -405,8 +412,8 @@ export function AdminAuditLog({ initialPage }: { initialPage: AuditLogPage }) {
               ) : null}
             </div>
           ) : (
-            <DataTable
-              columns={compact ? [t("colTime"), t("colAction"), t("colActor"), t("colOutcome")] : [t("colTime"), t("colAction"), t("colActor"), t("tenant"), t("colSource"), t("colOutcome")]}
+            <DataTable density="compact"
+              columns={compact ? [{ key: "time", label: t("colTime") }, t("colAction"), t("colActor"), t("colOutcome")] : [{ key: "time", label: t("colTime") }, t("colAction"), t("colActor"), t("tenant"), t("colSource"), t("colOutcome")]}
               emptyMessage={loading ? t("loading") : t("empty")}
             >
               {groups.map((group) => (
@@ -426,7 +433,7 @@ export function AdminAuditLog({ initialPage }: { initialPage: AuditLogPage }) {
                         className={`table-row-clickable audit-row${selected ? " audit-row-selected" : ""}${fresh.has(entry.id) ? " audit-row-fresh" : ""}`}
                         onClick={() => setEntry(selected ? null : entry.id)} /* a11y-ok: Maus-Abkürzung, Tastatur über table-row-link (Zeit) */
                       >
-                        <td className="audit-time">
+                        <td className="audit-time num">
                           <button
                             type="button"
                             className="table-row-link"
@@ -567,19 +574,19 @@ function AuditTimeline({ timeline }: { timeline: Timeline }) {
           );
         })}
       </div>
-      <div className="audit-axis">
+      <div className="audit-axis num">
         <span>{first ? formatDateTime(first, locale) : null}</span>
         <span>{middle ? formatDateTime(middle, locale) : null}</span>
         <span>{t("now")}</span>
       </div>
       <details className="admin-analytics-table">
         <summary>{t("showTable")}</summary>
-        <DataTable columns={[t("colTime"), t("outcome.success"), t("outcome.failure")]}>
+        <DataTable density="compact" columns={[{ key: "time", label: t("colTime") }, { key: "success", label: t("outcome.success"), numeric: true }, { key: "failure", label: t("outcome.failure"), numeric: true }]}>
           {timeline.buckets.map((bucket) => (
             <tr key={bucket.start}>
-              <td>{formatDateTime(bucket.start, locale)}</td>
-              <td>{bucket.success}</td>
-              <td>{bucket.failure}</td>
+              <td className="num">{formatDateTime(bucket.start, locale)}</td>
+              <td className="num">{bucket.success}</td>
+              <td className="num">{bucket.failure}</td>
             </tr>
           ))}
         </DataTable>

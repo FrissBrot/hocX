@@ -400,13 +400,17 @@
     "showFewer": "Show fewer",
     "tagLowRisk": "low risk",
     "tagMaintenance": "maintenance mode",
-    "tenantMeta": "{users, plural, one {# user} other {# users}} · {size}"
+    "tenantMeta": "{users, plural, one {# user} other {# users}} · {size}",
+    "targetLabel": "Backup target",
+    "targetMeta": "{count, plural, =0 {No restore points} one {# restore point} other {# restore points}}",
+    "pointHintTargets": "First choose the target to restore from, then the restore point. Leave out any target you no longer trust."
   },
   "preview": {
     "schema": "Database schema",
     "target": "Target",
     "size": "Data volume",
-    "steps": "Procedure"
+    "steps": "Procedure",
+    "backupTarget": "Backup target"
   },
   "schema": {
     "same": "matches this hocX version",
@@ -598,7 +602,8 @@
     "borg_borg_error": "Borg reported an error.",
     "borg_disabled": "The backup system is not set up.",
     "borg_configuration": "The backup configuration is invalid.",
-    "backup_pre_s3": "The backup dates from before the S3 migration – restore it with hocX 1.2.2."
+    "backup_pre_s3": "The backup dates from before the S3 migration – restore it with hocX 1.2.2.",
+    "target_not_configured": "This backup target is not set up."
   },
   "age": {
     "minutes": "{minutes, number} min ago",
@@ -846,5 +851,28 @@
     "confirmed": "Recovery kit recorded as stored.",
     "loadFailed": "Could not load the recovery kit status.",
     "failed": "Action failed."
+  },
+  "targets": {
+    "title": "Backup targets",
+    "description": "Each target is a separate, encrypted repository with its own schedule and checks. If one target fails, the others keep running.",
+    "primary": "Primary target",
+    "numbered": "Target {id}",
+    "primaryBadge": "Primary",
+    "immutable": "Immutable",
+    "removed": "Removed",
+    "state": {
+      "ok": "OK",
+      "warning": "Warning",
+      "critical": "Critical",
+      "disabled": "Off"
+    },
+    "lastSuccess": "Last backup",
+    "schedule": "Interval",
+    "address": "Address",
+    "backupNow": "Back up now",
+    "backupQueued": "Backup for “{name}” queued.",
+    "probeOk": "Last connection check succeeded.",
+    "probeFailed": "Last connection check failed.",
+    "setupHint": "Additional targets are set up by the operator on the server (deploy.sh --add-backup-target). They cannot be created or redirected in the admin portal; hocX alerts all owners about every change."
   }
 }

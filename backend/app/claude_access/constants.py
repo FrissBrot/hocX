@@ -15,7 +15,11 @@ AVAILABLE_AREAS: tuple[str, ...] = ("protocols", "photos", "todos", "events", "f
 # Lese-Allowlist (Plan 4.1, Schritt 7): alles andere fällt immer weg - insbesondere manage/edit,
 # finances.*, fines.*, reports.personal, participants.*, settings.*, access.*, data.export und
 # meetings.read_drafts (Entscheid 11: Protokolle nur abgeschlossen, Entwürfe nie).
-READ_ALLOWLIST: frozenset[str] = frozenset({P.MEETINGS_READ.value, P.PHOTOS_READ.value, P.FILES_READ.value, P.SUBMISSIONS_READ.value})
+# todos.read_all (1.14) ist ein reines Leserecht: Pendenzen ohne Protokoll anderer Personen sieht der
+# Connector nur, wenn die Person sie auch in der App sieht (todo_visibility).
+READ_ALLOWLIST: frozenset[str] = frozenset({
+    P.MEETINGS_READ.value, P.PHOTOS_READ.value, P.FILES_READ.value, P.SUBMISSIONS_READ.value, P.TODOS_READ_ALL.value,
+})
 
 # Recht, das ein Bereich mindestens braucht
 AREA_PERMISSION: dict[str, P] = {

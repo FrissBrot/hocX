@@ -188,15 +188,15 @@ export function AdminSubprocessors({
           </>
         }
       />
-      <DataTable
-        columns={[t("columns.order"), t("columns.name"), t("columns.purpose"), t("columns.country"), t("columns.dataCategories"), t("columns.actions")]}
+      <DataTable density="compact"
+        columns={[{ key: "order", label: t("columns.order"), numeric: true }, t("columns.name"), t("columns.purpose"), t("columns.country"), t("columns.dataCategories"), t("columns.actions")]}
         emptyMessage={t("empty")}
       >
         {list.items.map((item) => {
           const isChanged = pending && list.notified_at !== null && changedSinceNotice(item, list.notified_at);
           return (
             <tr key={item.id} className={isChanged ? "admin-legal-row-changed" : undefined}>
-              <td><code className="admin-legal-mono">{item.sort_order}</code></td>
+              <td className="num num-end"><code className="admin-legal-mono">{item.sort_order}</code></td>
               <td>
                 <button type="button" className="table-row-link" onClick={() => edit(item)}>{item.name}</button>
                 {isChanged ? <div><Badge variant="warning">{t("changedBadge", { date: formatDate(item.updated_at) })}</Badge></div> : null}
@@ -294,7 +294,7 @@ export function AdminSubprocessors({
             <textarea value={message} maxLength={500} rows={3} onChange={(event) => setMessage(event.target.value)} />
             <span className="field-help">{t("notice.messageHelp")}</span>
           </label>
-          {preview?.changes_basis === "timestamps" ? <StatusBanner tone="neutral" message={t("notice.removedUnknown")} /> : null}
+          {preview?.changes_basis === "timestamps" ? <StatusBanner tone="info" message={t("notice.removedUnknown")} /> : null}
           {preview ? (
             // Vorschau des Popups, wie es die Admins der Organisationen beim nächsten Öffnen sehen
             <section className="grid" aria-labelledby={`${previewId}-label`}>

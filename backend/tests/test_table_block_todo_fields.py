@@ -8,6 +8,7 @@ from app.documents.context import BuildContext
 from app.documents.providers.protocol import _event_field_rows
 from app.services.linked_todo import load_linked_todo
 from app.services.protocol_element_service import _linked_todo_read
+from app.services.todo_visibility import TodoReadScope
 from tests.factories import (
     make_protocol,
     make_protocol_element,
@@ -54,16 +55,19 @@ def test_pdf_rows_come_from_the_linked_todo(db):
 
 def test_editor_gets_the_linked_todo(db):
     tenant, todo = _todo(db, "Pendenz Editor", "42")
-    read = _linked_todo_read(db, _config(todo.id), tenant.id)
+    scope = TodoReadScope.whole_tenant(tenant.id)
+    read = _linked_todo_read(db, _config(todo.id), tenant.id, scope)
     assert read is not None
     assert (read.task, read.status_code, read.origin) == ("Lagerhaus reservieren", "open", "42 · Lager")
     # Ohne Pendenzfelder keine Abfrage, ohne «Pro Pendenz» ohnehin nicht
-    assert _linked_todo_read(db, {**_config(todo.id), "todo_fields": []}, tenant.id) is None
-    assert _linked_todo_read(db, {"repeat_source_type": "event", "repeat_source_id": str(todo.id)}, tenant.id) is None
+    assert _linked_todo_read(db, {**_config(todo.id), "todo_fields": []}, tenant.id, scope) is None
+    assert _linked_todo_read(db, {"repeat_source_type": "event", "repeat_source_id": str(todo.id)}, tenant.id, scope) is None
+    # Ohne Sichtbarkeit der Person keine Pendenz (fail-closed)
+    assert _linked_todo_read(db, _config(todo.id), tenant.id, None) is None
 
 
 def test_foreign_tenant_todo_is_never_loaded(db):
     _, todo = _todo(db, "Pendenz Fremd", "43")
     other = make_tenant(db, "Pendenz Andere")
-    assert load_linked_todo(db, _config(todo.id), other.id) is None
+    assert load_linked_todo(db, _config(todo.id), other.id, scope=TodoReadScope.whole_tenant(other.id)) is None
     assert _event_field_rows(BuildContext(db=db, tenant_id=other.id, language="de"), _config(todo.id)) == []

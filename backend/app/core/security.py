@@ -20,7 +20,7 @@ from app.core.mfa_policy import account_requires_mfa, mfa_grace_until
 from app.core.permissions import CATALOG, P, assigned_only_permissions, effective_permissions
 from app.core.features_generated import FEATURES
 from app.core.tenant_mfa import tenant_requires_mfa
-from app.core.tenant_scope import auth_lookup, bind_tenant_scope
+from app.core.tenant_scope import bind_account_tenant, bind_tenant_scope, bound_tenant_id
 from app.models import AppUser, Tenant, TenantFeature, TenantRole, TenantRolePermission, UserMfaFactor, UserRole
 
 
@@ -275,6 +275,10 @@ def issue_session_cookie(
 def clear_session_cookies(response: Response) -> None:
     for name in dict.fromkeys((session_cookie_name(), settings.auth_session_cookie)):
         response.delete_cookie(name, path="/", secure=settings.auth_secure_cookies, httponly=True, samesite="lax")
+    # Kurzzeit-Cookie der Gerätebindung (DBSC, 1.14) gehört zur Sitzung und geht mit ihr
+    from app.auth_security import dbsc
+
+    dbsc.clear_bound_cookie(response)
 
 
 def issue_locale_cookie(response: Response, locale: str | None) -> None:
@@ -408,6 +412,29 @@ def _load_session_rows(db: Session, user_id: int, session_id: uuid.UUID | None):
 
 
 def validate_session_token(db: Session, token: str | None, *, touch: bool = True) -> ValidatedSession | None:
+    """Siehe _validate_session_token. Gültig: die Session bleibt an den Mandanten des Kontos gebunden
+    (RLS fail-closed, 1.14). Ungültig: die vorherige Bindung gilt wieder - nichts bleibt hängen."""
+    previous = bound_tenant_id(db)
+    validated = None
+    try:
+        validated = _validate_session_token(db, token, touch=touch)
+        return validated
+    finally:
+        # auch nach einer Ausnahme (Security-Review 1.14): nie mit dem Mandanten eines ungültigen
+        # Kontos weiterarbeiten
+        if validated is None and bound_tenant_id(db) != previous:
+            try:
+                bind_tenant_scope(db, previous)
+            except Exception:  # noqa: BLE001 - abgebrochene Transaktion: db.info ist zurückgesetzt, after_begin setzt neu
+                from app.core.tenant_scope import TENANT_SCOPE_KEY
+
+                if previous is None:
+                    db.info.pop(TENANT_SCOPE_KEY, None)
+                else:
+                    db.info[TENANT_SCOPE_KEY] = previous
+
+
+def _validate_session_token(db: Session, token: str | None, *, touch: bool = True) -> ValidatedSession | None:
     """Gemeinsame Kontoprüfung für REST und WebSocket (SEC-AUTH-014): Signatur und Ablauf, Konto
     aktiv, Login erlaubt, nicht ausgetreten, kein Widerruf seit Ausstellung, Session im Register
     aktiv (Inaktivität, absolute Dauer, Einzel-Widerruf). Die MFA-Regeln prüfen die Aufrufer.
@@ -425,6 +452,10 @@ def validate_session_token(db: Session, token: str | None, *, touch: bool = True
             session_id = uuid.UUID(str(session_data["sid"]))
         except (TypeError, ValueError):
             return None
+    # RLS fail-closed (1.14, 0900): erst den Mandanten des Kontos binden (schmale DEFINER-Funktion,
+    # liefert nur die Mandanten-ID), dann Konto, Sitzung, MFA-Faktor und Features unter dessen RLS lesen
+    if bind_account_tenant(db, user_id) is None:
+        return None
     row = _load_session_rows(db, user_id, session_id)
     user = row[0] if row is not None else None
     if user is None or not user.is_active or not user.login_enabled or user.has_left:
@@ -569,15 +600,29 @@ def get_optional_current_user_passive(
 
 
 def _optional_current_user(request: Request, db: Session, session_cookie: str | None, *, touch: bool) -> CurrentUser | None:
-    # Konto, Sitzung, Rollen und Features werden vor der Mandantenbindung gelesen - als bekannter
-    # Pfad markiert (tenant_scope.auth_lookup), damit die Messphase M15 (rls_unscoped_monitor) nicht
-    # jede angemeldete Anfrage als «ohne Kontext» zählt. Danach gilt der Mandant des Kontos.
-    with auth_lookup(db):
+    # Konto, Sitzung, Rollen und Features liest validate_session_token bereits unter dem Mandanten
+    # des Kontos (bind_account_tenant, RLS fail-closed seit 1.14). Ungültige Sitzung: vorherige
+    # Bindung wiederherstellen (z. B. Systemkontext der Anmelde-Routen), nichts bleibt gebunden.
+    previous_tenant = bound_tenant_id(db)
+    current_user = None
+    try:
         current_user = _resolve_session_user(request, db, session_cookie, touch=touch)
+    finally:
+        if current_user is None and bound_tenant_id(db) != previous_tenant:
+            try:
+                bind_tenant_scope(db, previous_tenant)
+            except Exception:  # noqa: BLE001 - abgebrochene Transaktion: Bindung nur in db.info zurücksetzen
+                from app.core.tenant_scope import TENANT_SCOPE_KEY
+
+                if previous_tenant is None:
+                    db.info.pop(TENANT_SCOPE_KEY, None)
+                else:
+                    db.info[TENANT_SCOPE_KEY] = previous_tenant
     if current_user is None:
         return None
     # Ab hier sieht die Session per Row-Level-Security nur noch Daten dieses Mandanten.
-    bind_tenant_scope(db, current_user.current_tenant_id)
+    if bound_tenant_id(db) != current_user.current_tenant_id:
+        bind_tenant_scope(db, current_user.current_tenant_id)
     # Erkennung nach der Anmeldung (1.9.1, D-01): abgelehnte Zugriffe dieses Kontos zählen
     from app.auth_security.access_watch import remember_actor
 
@@ -591,6 +636,12 @@ def _resolve_session_user(request: Request, db: Session, session_cookie: str | N
         token = session_cookie
     validated = validate_session_token(db, token, touch=touch)
     if validated is None:
+        return None
+    from app.auth_security import dbsc
+
+    if not dbsc.request_allowed(db, request, validated.record):
+        # Gerätegebundene Sitzung (DBSC, 1.14) ohne gültiges Kurzzeit-Cookie im Modus enforce:
+        # Sitzung beendet, Grund für get_current_user (Login-Hinweis)
         return None
     user = validated.user
     current_user = build_current_user(db, user, mfa_verified=validated.mfa_verified, tenant_features=validated.tenant_features)
@@ -628,6 +679,8 @@ def _resolve_session_user(request: Request, db: Session, session_cookie: str | N
 SESSION_LOCATION_REAUTH = "session_location_reauth"
 # Passkey-Pflicht (1.13): Sitzung ohne Passkey eines Pflicht-Kontos - neu mit Passkey anmelden
 PASSKEY_REQUIRED = "passkey_required"
+# Gerätegebundene Sitzung (DBSC, 1.14) ohne gültiges Kurzzeit-Cookie im Modus enforce (= dbsc.BLOCK_REASON)
+DEVICE_BINDING_REQUIRED = "device_binding_required"
 
 
 def _passkey_session_missing(db: Session, request: Request | None, record, user: CurrentUser) -> bool:
@@ -671,38 +724,39 @@ def _raise_location_reauth(request: Request) -> None:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=session_location.step_up_required_detail())
 
 
+def _raise_unauthenticated(request: Request) -> None:
+    """Keine gültige Sitzung: mit Grund (Frontend leitet mit Hinweis zum Login), sonst 401."""
+    _raise_location_reauth(request)
+    reason = getattr(request.state, "auth_block_reason", None)
+    if reason == MFA_SETUP_REQUIRED:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"code": MFA_SETUP_REQUIRED, "message": "MFA muss eingerichtet werden. Bitte neu anmelden."},
+        )
+    if reason == PASSKEY_REQUIRED:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"code": PASSKEY_REQUIRED, "message": "Deine Organisation verlangt einen Passkey. Bitte neu anmelden."},
+        )
+    if reason == DEVICE_BINDING_REQUIRED:
+        # Gerätegebundene Sitzung (DBSC, 1.14, enforce) ohne gültiges Kurzzeit-Cookie: Sitzung beendet
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"code": DEVICE_BINDING_REQUIRED, "message": "Sitzung aus Sicherheitsgründen beendet. Bitte neu anmelden."},
+        )
+    raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required")
+
+
 def get_current_user(request: Request, user: CurrentUser | None = Depends(get_optional_current_user)) -> CurrentUser:
     if user is None:
-        _raise_location_reauth(request)
-        if getattr(request.state, "auth_block_reason", None) == MFA_SETUP_REQUIRED:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail={"code": MFA_SETUP_REQUIRED, "message": "MFA muss eingerichtet werden. Bitte neu anmelden."},
-            )
-        if getattr(request.state, "auth_block_reason", None) == PASSKEY_REQUIRED:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail={"code": PASSKEY_REQUIRED, "message": "Deine Organisation verlangt einen Passkey. Bitte neu anmelden."},
-            )
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required")
+        _raise_unauthenticated(request)
     return user
 
 
 def get_current_user_passive(request: Request, user: CurrentUser | None = Depends(get_optional_current_user_passive)) -> CurrentUser:
     """Wie get_current_user ohne Aktivitätsvermerk (get_optional_current_user_passive)."""
     if user is None:
-        _raise_location_reauth(request)
-        if getattr(request.state, "auth_block_reason", None) == MFA_SETUP_REQUIRED:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail={"code": MFA_SETUP_REQUIRED, "message": "MFA muss eingerichtet werden. Bitte neu anmelden."},
-            )
-        if getattr(request.state, "auth_block_reason", None) == PASSKEY_REQUIRED:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail={"code": PASSKEY_REQUIRED, "message": "Deine Organisation verlangt einen Passkey. Bitte neu anmelden."},
-            )
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required")
+        _raise_unauthenticated(request)
     return user
 
 

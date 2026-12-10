@@ -159,6 +159,21 @@ describe("AdminCashflow", () => {
     expect(JSON.parse(call![1].body)).toMatchObject({ name: "TWINT", kind: "percent", percent_bp: 130, amount_rp: null, interval: null });
     expect(dialog).toBeTruthy();
   });
+
+  it("meldet einen Fixbetrag mit mehr als 2 Nachkommastellen statt ihn zu runden", async () => {
+    render(<AdminCashflow initialOverview={overview()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Ausgabe erfassen" }));
+    await screen.findByRole("dialog");
+    fireEvent.change(screen.getByRole("textbox", { name: "Name" }), { target: { value: "Server" } });
+    const amount = screen.getByRole("spinbutton", { name: /Betrag/ });
+    fireEvent.change(amount, { target: { value: "12.345" } });
+    expect(screen.getByText(/Betrag ungültig/)).toBeInTheDocument();
+    expect(amount).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByRole("button", { name: "Erfassen" })).toBeDisabled();
+    fireEvent.change(amount, { target: { value: "12.35" } });
+    expect(screen.queryByText(/Betrag ungültig/)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Erfassen" })).toBeEnabled();
+  });
 });
 
 describe("todayLocalIso", () => {

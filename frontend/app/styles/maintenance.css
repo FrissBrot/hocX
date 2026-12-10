@@ -52,10 +52,10 @@
 .maint-body { display: grid; gap: var(--space-2); }
 .maint-title {
   margin: 0;
-  font-family: "Canela", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  font-family: var(--font-serif);
   font-size: var(--text-2xl);
   font-weight: 700;
-  line-height: 1.2;
+  line-height: var(--leading-tight);
 }
 .maint-text { margin: 0; color: var(--muted); font-size: var(--text-base); }
 
@@ -90,11 +90,10 @@
 .maint-eta-label { color: var(--muted); font-size: var(--text-xs); }
 .maint-eta-time { display: inline-flex; align-items: baseline; gap: var(--space-1); }
 .maint-eta-clock {
-  font-family: "Canela", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  font-family: var(--font-serif);
   font-size: var(--text-2xl);
   font-weight: 700;
-  line-height: 1.1;
-  font-variant-numeric: tabular-nums;
+  line-height: var(--leading-tight);
 }
 .maint-eta-unit { color: var(--muted); font-size: var(--text-sm); }
 .maint-eta-unknown { font-size: var(--text-md); font-weight: 600; }
@@ -111,7 +110,7 @@
   font-size: var(--text-sm);
 }
 .maint-card-footer-text { flex: 1; min-width: 0; }
-.maint-countdown { flex: none; font-family: var(--font-mono); font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
+.maint-countdown { flex: none; font-family: var(--font-mono); font-size: var(--text-xs); }
 
 /* Unter der Karte: Status-Punkt, Version, Copyright */
 .maint-footer {

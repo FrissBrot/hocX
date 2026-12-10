@@ -305,3 +305,27 @@ def test_clone_full_copies_todo_notes_and_file_links(db):
     assert cloned_todo.notes == "**Notiz**"
     assert link is not None
     assert db.get(StoredFile, link.stored_file_id).tenant_id == cloned.id
+
+
+def test_clone_full_does_not_carry_the_source_file_context(db):
+    """Der Datei-Kontext (context_id = interne ID beim Quellmandanten) wird nicht kopiert; ohne
+    Verknüpfung im Klon startet die Kopie als «ablage»."""
+    from app.models.entities import StoredFile
+
+    source = make_tenant(db, "Quelle Kontext")
+    template = make_template(db, source.id)
+    protocol = make_protocol(db, source.id, template.id)
+    stored = StoredFile(tenant_id=source.id, original_name="kontext.pdf", storage_path="test-clone/kontext.pdf")
+    db.add(stored)
+    db.flush()
+    # Kontext wie von einem Trigger gesetzt, aber ohne Verknüpfung, die der Klon übernimmt
+    stored.context_type = "protokoll"
+    stored.context_id = protocol.id
+    db.flush()
+
+    cloned = TenantCloneService().clone_full(db, source.id, "Quelle Kontext (Kopie)")
+
+    copy = db.scalar(select(StoredFile).where(StoredFile.tenant_id == cloned.id, StoredFile.original_name == "kontext.pdf"))
+    assert copy is not None
+    assert copy.context_id is None
+    assert copy.context_type == "ablage"

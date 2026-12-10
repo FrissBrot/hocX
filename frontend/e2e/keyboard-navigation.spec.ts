@@ -147,14 +147,11 @@ test.describe("Tastatur: Menüs und Dialoge", () => {
 });
 
 test.describe("Tastatur: ausklappbare Seitenleiste", () => {
-  test("geschlossen ist die Seitenleiste kein Tab-Ziel; Menü-Knopf öffnet sie, Escape schliesst", async ({ page }) => {
-    // 901-1100 px: einklappbare Seitenleiste (globals.css)
+  test("schmal ist die Navigation eine Schiene; Menü-Knopf klappt sie als Überlagerung aus, Escape schliesst", async ({ page }) => {
+    // 901-1279 px: Symbolschiene, ausklappen nur als Überlagerung (globals.css, use-app-nav.tsx)
     await page.setViewportSize({ width: 1000, height: 800 });
     await openTodos(page);
-    for (let step = 0; step < 12; step += 1) {
-      await page.keyboard.press("Tab");
-      expect((await activeInfo(page))?.inSidebar, `Tab ${step + 1} landet unsichtbar in der Seitenleiste`).toBe(false);
-    }
+    await expect(page.locator("html")).toHaveAttribute("data-nav-rail", "1");
     const toggle = page.locator(".mobile-nav-toggle");
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
     await toggle.focus();

@@ -230,7 +230,7 @@ test.describe("Sicherheitsbereich 1.6: Vorfälle und Lagebild", () => {
   });
 
   test("Lagebild: Zeitraum in der URL, Tabellenalternativen, Vorfall-Markierung öffnet das Popup", async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.setViewportSize({ width: 1440, height: 900 }); // 1.14 (Design 2.0 Teil B): Lagebild-Abstände kompakter, passt wieder in 900 px
     await page.goto("/admin/security");
     await expect(page.getByRole("heading", { name: "Lagebild", level: 1 })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Lage", exact: true })).toBeVisible();

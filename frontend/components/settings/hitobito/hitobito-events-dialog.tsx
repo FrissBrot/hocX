@@ -349,7 +349,7 @@ export function HitobitoEventMappingDialog({ connection, link, onBack, onDone }:
       }
     >
       <form id={formId} className="hitobito-event-mapping-body section-stack" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
-        {link.from_rule ? <StatusBanner tone="neutral" message={t("mapping.fromRule")} /> : null}
+        {link.from_rule ? <StatusBanner tone="info" message={t("mapping.fromRule")} /> : null}
         {link.remote_state === "deleted" ? <StatusBanner tone="warning" message={t("remote.deletedLong", { source })} /> : null}
 
         {!linked ? (

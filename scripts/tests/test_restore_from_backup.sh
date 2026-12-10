@@ -145,4 +145,12 @@ grep -qx "BACKUP_ENABLED='true'" "$ENV_FILE" || fail "Wert nicht gesetzt"
 grep -qx "ANDERES='x'" "$ENV_FILE" || fail "andere Werte müssen bleiben"
 [ "$(stat -c '%a' "$ENV_FILE")" = 600 ] || fail ".env muss 600 bleiben"
 
+# authorized_keys-Zeile: Repository-Pfad aus der Mappe nur mit einfachen Zeichen (Security-Review 1.14)
+ssh-keygen -q -t ed25519 -N "" -f "$TEST_DIR/ak_key"
+restore_print_authorized_key "$TEST_DIR/ak_key" "backups/hocx-borg" 2> "$TEST_DIR/ak_ok" || fail "gültiger Pfad abgelehnt"
+grep -q 'restrict-to-repository /home/backups/hocx-borg",restrict ssh-ed25519' "$TEST_DIR/ak_ok" || fail "Zeile falsch"
+restore_print_authorized_key "$TEST_DIR/ak_key" $'repo",restrict\nssh-ed25519 AAAA evil' 2> "$TEST_DIR/ak_bad" && fail "Pfad mit Anführungszeichen akzeptiert"
+grep -q 'ssh-ed25519' "$TEST_DIR/ak_bad" && fail "Zeile trotz ungültigem Pfad ausgegeben"
+restore_print_authorized_key "$TEST_DIR/ak_key" "../x" 2> /dev/null && fail "Pfad mit .. akzeptiert"
+
 echo "restore_from_backup: ok"

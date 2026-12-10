@@ -440,7 +440,7 @@
 
 .matrix-designer-inspector-title {
   margin-top: 2px;
-  font-family: "Canela", "Iowan Old Style", "Palatino Linotype", serif;
+  font-family: var(--font-serif);
   font-size: var(--text-xl);
   font-weight: 600;
   overflow-wrap: anywhere;
@@ -519,7 +519,7 @@
 .element-edit-modal .settings-section-copy p,
 .element-edit-modal .rule-option-card .muted {
   font-size: var(--text-sm);
-  line-height: 1.5;
+  line-height: var(--leading-normal);
   font-weight: 400;
 }
 
@@ -609,7 +609,7 @@
 
 .table-block-row-lead { display: inline-flex; align-items: center; justify-content: center; }
 
-.table-block-row-number { width: 22px; height: 22px; border-radius: var(--radius-xs); background: color-mix(in srgb, var(--text) 7%, transparent 93%); font-size: var(--text-xs); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--muted); }
+.table-block-row-number { width: 22px; height: 22px; border-radius: var(--radius-xs); background: color-mix(in srgb, var(--text) 7%, transparent 93%); font-size: var(--text-xs); font-weight: 700; color: var(--muted); }
 
 .table-block-row-text { display: grid; gap: 1px; min-width: 0; }
 
@@ -669,7 +669,7 @@
 
 .table-block-event-chip-active { border-color: color-mix(in srgb, var(--accent) 55%, transparent 45%); color: var(--text); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 25%, transparent 75%) inset; }
 
-.table-block-event-chip-date { font-size: var(--text-xs); font-variant-numeric: tabular-nums; color: var(--muted); }
+.table-block-event-chip-date { font-size: var(--text-xs); color: var(--muted); }
 
 .table-block-event-chip-title { font-size: var(--text-sm); font-weight: 600; }
 
@@ -769,7 +769,7 @@
 
 .element-create-nav-tab-active .element-create-nav-label { font-weight: 700; }
 
-.element-create-nav-summary { font-size: var(--text-xs); color: var(--muted); font-weight: 400; line-height: 1.35; overflow-wrap: anywhere; }
+.element-create-nav-summary { font-size: var(--text-xs); color: var(--muted); font-weight: 400; line-height: var(--leading-snug); overflow-wrap: anywhere; }
 
 .element-create-tab-head { display: grid; gap: var(--space-1); }
 
@@ -858,7 +858,7 @@
 
 .element-library-name {
   font-size: var(--text-md);
-  line-height: 1.4;
+  line-height: var(--leading-normal);
 }
 
 .element-library-placeholder {
@@ -938,10 +938,10 @@
   background: transparent;
   box-shadow: none;
   color: var(--text);
-  font-family: "Canela", "Iowan Old Style", "Palatino Linotype", serif;
+  font-family: var(--font-serif);
   font-size: var(--text-2xl);
   font-weight: 600;
-  line-height: 1.25;
+  line-height: var(--leading-snug);
 }
 
 .element-definition-title-input:hover {
@@ -1056,7 +1056,6 @@
 .element-definition-number {
   color: var(--muted);
   font-size: var(--text-sm);
-  font-variant-numeric: tabular-nums;
 }
 
 .element-definition-block-main {

@@ -223,9 +223,9 @@ def test_completing_late_freezes_and_reopening_keeps_frozen_fines(db, setup):
 
 
 @pytest.mark.parametrize(("language", "expected"), [
-    ("de", "Busse Pendenz: Ben - Material bringen"),
-    ("fr", "Amende tâche : Ben - Material bringen"),
-    (None, "Busse Pendenz: Ben - Material bringen"),
+    ("de", "Busse Pendenz: Ben"),
+    ("fr", "Amende tâche : Ben"),
+    (None, "Busse Pendenz: Ben"),
 ])
 def test_collect_books_text_in_document_language_of_tenant(db, setup, language, expected):
     """Buchungstext der Kassenbuchung folgt der Dokumentsprache des Vereins (Nachtlauf 2026-11-20)."""
@@ -481,7 +481,11 @@ def _patch(db, todo, user, **values):
 
 
 def _writer(s, person: str):
-    return make_current_user(s["tenant"].id, role="writer", user_id=s[person].id, features=FEATURES)
+    # «Alle Pendenzen sehen» (1.14): hier geht es um Bussen, nicht um die Sichtbarkeit der Pendenz
+    from tests.factories import system_role_permissions
+
+    return make_current_user(s["tenant"].id, user_id=s[person].id, features=FEATURES,
+                             permissions=system_role_permissions("writer") | {"todos.read_all"})
 
 
 def _audit_actions(db, todo) -> list[str]:

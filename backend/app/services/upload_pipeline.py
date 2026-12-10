@@ -31,12 +31,10 @@ from uuid import uuid4
 
 import imagehash
 from fastapi import HTTPException, UploadFile
-from PIL import Image, ImageChops, ImageOps
 from sqlalchemy import event, text, select, func
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.core.image_limits import ensure_decodable
 from app.core.storage import MAIN, get_object_store, new_object_key
 from app.models import StoredFile, Tenant
 from app.models.entities import GalleryUploadJob
@@ -51,6 +49,10 @@ from app.services.apple_media import (
 )
 from app.services.video_container import clip_content_identifier
 from app.services.photo_quality import compute_quality_scores
+from app.parser import client as parser_client
+# Eine pHash-Definition (auch für Tests und live_pair_check), siehe services/perceptual_hash.py
+from app.services.perceptual_hash import _crop_uniform_border, perceptual_hash_of_image  # noqa: F401
+from app.core.lock_ids import UPLOAD_LOCK_NAMESPACE
 
 _logger = logging.getLogger(__name__)
 
@@ -489,76 +491,16 @@ async def stage_upload_to_disk(file: UploadFile, *, target_dir: Path, max_bytes:
 
 
 
-def _compute_perceptual_hash(content: bytes, mime: str) -> str | None:
+def _compute_perceptual_hash(content: bytes, mime: str, *, tenant_id: int | None = None) -> str | None:
     """DCT-based perceptual hash (pHash) for the tenant-wide "sieht aus wie ein bereits
-    hochgeladenes Bild"-Warnung. Returns None for non-image mime types or content PIL can't
-    decode (e.g. a truncated file that still happened to pass the magic-byte check)."""
+    hochgeladenes Bild"-Warnung. Returns None for non-image mime types or content the parser
+    service can't decode (e.g. a truncated file that still happened to pass the magic-byte check)
+    - and, logged, when the service is unavailable (the upload is stored without a hash).
+    Dekodiert wird nur im Parser-Dienst (app/parser, C-06)."""
     if mime not in ALLOWED_IMAGE_MIME_TYPES:
         return None
-    try:
-        with Image.open(io.BytesIO(content)) as image:
-            return str(perceptual_hash_of_image(ensure_decodable(image)))
-    except Exception:
-        return None
-
-
-# Ein Rand gilt nur als "Letterbox", wenn er (fast) schwarz oder (fast) weiss ist - ein
-# dunkler Himmel in der Bildecke darf nicht als Rand weggeschnitten werden.
-_BORDER_COLOR_TOLERANCE = 24
-_BORDER_MIN_CONTENT_FRACTION = 0.4
-_BORDER_EDGE_MIN_CONTENT_FRACTION = 0.5
-
-
-def _crop_uniform_border(image: Image.Image) -> Image.Image:
-    """Schneidet einen einfarbigen schwarzen/weissen Rand ab (Screenshots, Story-/Letterbox-
-    Exporte). Ohne das hasht ein und dasselbe Foto mit Rahmen voellig anders als das
-    Original (Hamming-Distanz ~20 statt <5), weil der pHash das Gesamtbild auf 32x32
-    herunterrechnet und der Rand einen grossen Teil davon einnimmt. Schneidet nichts ab,
-    wenn die vier Ecken nicht dieselbe Randfarbe haben oder weniger als
-    _BORDER_MIN_CONTENT_FRACTION der Flaeche als Inhalt uebrig bliebe."""
-    rgb = image.convert("RGB")
-    width, height = rgb.size
-    corners = [rgb.getpixel(xy) for xy in ((0, 0), (width - 1, 0), (0, height - 1), (width - 1, height - 1))]
-    background = corners[0]
-    if any(max(abs(a - b) for a, b in zip(corner, background)) > _BORDER_COLOR_TOLERANCE for corner in corners):
-        return rgb
-    if not (max(background) <= _BORDER_COLOR_TOLERANCE or min(background) >= 255 - _BORDER_COLOR_TOLERANCE):
-        return rgb
-    diff = ImageChops.difference(rgb, Image.new("RGB", rgb.size, background)).convert("L")
-    mask = diff.point(lambda value: 255 if value > _BORDER_COLOR_TOLERANCE else 0)
-    box = mask.getbbox()
-    if box is None:
-        return rgb
-    if (box[2] - box[0]) * (box[3] - box[1]) < _BORDER_MIN_CONTENT_FRACTION * width * height:
-        return rgb
-    if not _box_edges_are_content(mask, box):
-        return rgb
-    return rgb.crop(box)
-
-
-def _box_edges_are_content(mask: Image.Image, box: tuple[int, int, int, int]) -> bool:
-    """Ein echter Rahmen umschliesst ein Bild, dessen vier Kanten (fast) komplett Inhalt sind.
-    Ein Objekt auf dunklem/hellem Hintergrund (z. B. der Kreis eines Testbilds oder ein
-    Motiv auf schwarzem Tuch) beruehrt seine Bounding-Box dagegen nur punktuell - dort waere
-    der Zuschnitt vom Zufall abhaengig (eine unscharfe Kopie wuerde ploetzlich zugeschnitten,
-    das scharfe Original nicht) und die beiden Hashes laegen weit auseinander."""
-    left, top, right, bottom = box
-    edges = ((left, top, right, top + 1), (left, bottom - 1, right, bottom), (left, top, left + 1, bottom), (right - 1, top, right, bottom))
-    for edge in edges:
-        strip = mask.crop(edge)
-        length = strip.width * strip.height
-        if strip.histogram()[255] < _BORDER_EDGE_MIN_CONTENT_FRACTION * length:
-            return False
-    return True
-
-
-def perceptual_hash_of_image(image: Image.Image) -> imagehash.ImageHash:
-    """pHash of what the user actually sees: EXIF rotation applied (a phone photo's pixels
-    are stored sideways with an orientation tag - hashing them raw made the same photo
-    differ from its already-rotated PNG/screenshot copy by ~26 bits) and a uniform border
-    cropped off (see _crop_uniform_border). The single hash definition for both the upload
-    duplicate warning and the "Aehnliche" series grouping."""
-    return imagehash.phash(_crop_uniform_border(ImageOps.exif_transpose(image)))
+    reply = parser_client.try_call("phash", content, {"variant": "upright"}, tenant_id=tenant_id)
+    return reply.result["hash"] if reply is not None else None
 
 
 def _perceptual_matches(perceptual_hash: str | None, candidates: list[tuple[int, str]]) -> list[int]:
@@ -589,30 +531,26 @@ def _closest_perceptual_match(perceptual_hash: str | None, candidates: list[tupl
     return best_id
 
 
-def generate_thumbnail_bytes(content: bytes) -> tuple[bytes, int, int] | None:
-    """Downscaled JPEG preview for the "Dateien" grid, plus the original's (width, height) -
-    read here for free since exif_transpose() already decodes the full image, sparing
-    callers a second PIL decode just to learn the dimensions (see StoredFile.width/height).
-    Dimensions are taken post-transpose so they match what's actually rendered (a portrait
-    phone photo with a rotation EXIF tag reports portrait, not its sensor's landscape byte
-    layout). Returns None for content PIL can't decode (e.g. a truncated file that still
-    passed the magic-byte check) - callers fall back to serving/linking the original then."""
+def generate_thumbnail_bytes(content: bytes, *, strict: bool = False, tenant_id: int | None = None) -> tuple[bytes, int, int] | None:
+    """Downscaled JPEG preview for the "Dateien" grid, plus the original's (width, height) after
+    EXIF rotation (so a portrait phone photo reports portrait). Returns None for content that
+    can't be decoded - callers fall back to serving/linking the original then. Erzeugt im
+    Parser-Dienst (app/parser, C-06). Ist der Dienst nicht erreichbar, ebenfalls None (protokolliert,
+    der Job thumbnail_backfill holt die Vorschau nach); ``strict`` wirft dann ParserUnavailable bzw.
+    ParserFailed, damit der Backfill unterscheiden kann."""
     try:
-        with Image.open(io.BytesIO(content)) as image:
-            image = ImageOps.exif_transpose(ensure_decodable(image))  # respect camera rotation metadata
-            width, height = image.size
-            image.thumbnail((THUMBNAIL_MAX_DIMENSION, THUMBNAIL_MAX_DIMENSION))
-            if image.mode not in ("RGB", "L"):
-                image = image.convert("RGB")
-            buffer = io.BytesIO()
-            image.save(buffer, format="JPEG", quality=THUMBNAIL_JPEG_QUALITY)
-            return buffer.getvalue(), width, height
-    except Exception:
+        reply = parser_client.call("thumbnail", content, {"max_dimension": THUMBNAIL_MAX_DIMENSION, "quality": THUMBNAIL_JPEG_QUALITY})
+    except parser_client.ParserRejected:
         return None
+    except parser_client.ParserError as exc:
+        if strict:
+            raise
+        parser_client.report_unavailable(exc, tenant_id=tenant_id)
+        return None
+    return reply.blobs[0], reply.result["width"], reply.result["height"]
 
 
 # Gemeinsamer Upload-Lock mit Galerie, Dokumenten und öffentlicher Abgabebox.
-_TENANT_STORAGE_QUOTA_LOCK_NAMESPACE = 909100001
 
 
 class UploadRejected(HTTPException):
@@ -661,7 +599,7 @@ def _enforce_tenant_storage_quota(db: Session, *, tenant_id: int, repo: StoredFi
         return
     db.execute(
         text("SELECT pg_advisory_xact_lock(:ns, :tenant_id)"),
-        {"ns": _TENANT_STORAGE_QUOTA_LOCK_NAMESPACE, "tenant_id": tenant_id},
+        {"ns": UPLOAD_LOCK_NAMESPACE, "tenant_id": tenant_id},
     )
     db.flush()
     reservations = select(func.coalesce(func.sum(GalleryUploadJob.reserved_bytes), 0)).where(
@@ -726,6 +664,9 @@ def _remove_uncommitted_upload_paths(session: Session, transaction) -> None:
 class UploadPipelineResult:
     stored_file: StoredFile
     duplicate_warning: str | None
+    # Vorschau fehlt, weil der Parser-Dienst nicht erreichbar war (C-06): die Datei ist gespeichert,
+    # thumbnail_backfill erzeugt die Vorschau später; die Oberfläche zeigt einen kurzen Hinweis.
+    preview_pending: bool = False
 
 
 def ingest_file(
@@ -808,7 +749,7 @@ def ingest_file(
     perceptual_hash: str | None = None
     duplicate_warning: str | None = None
     if enable_perceptual_dedupe:
-        perceptual_hash = _compute_perceptual_hash(content, mime)
+        perceptual_hash = _compute_perceptual_hash(content, mime, tenant_id=tenant_id)
         if perceptual_hash is not None:
             candidates = tenant_hashes if tenant_hashes is not None else repo.list_tenant_image_hashes(db, tenant_id)
             if similar_visible is not None:
@@ -837,10 +778,18 @@ def ingest_file(
         tenant_hashes.append((stored_file.id, perceptual_hash))
 
     if capture_quality_scores:
-        stored_file.sharpness_score, stored_file.exposure_score = compute_quality_scores(content)
+        stored_file.sharpness_score, stored_file.exposure_score = compute_quality_scores(content, tenant_id=tenant_id)
 
+    preview_pending = False
     if enable_thumbnail:
-        generated = generate_thumbnail_bytes(content)
+        try:
+            generated = generate_thumbnail_bytes(content, strict=True)
+        except parser_client.ParserUnavailable as exc:
+            parser_client.report_unavailable(exc, tenant_id=tenant_id)
+            generated, preview_pending = None, True
+        except parser_client.ParserError as exc:
+            parser_client.report_unavailable(exc, tenant_id=tenant_id)
+            generated = None
         if generated is not None:
             thumbnail_bytes, width, height = generated
             thumbnail_root = Path(settings.thumbnail_root)
@@ -852,7 +801,7 @@ def ingest_file(
             stored_file.width = width
             stored_file.height = height
 
-    return UploadPipelineResult(stored_file=stored_file, duplicate_warning=duplicate_warning)
+    return UploadPipelineResult(stored_file=stored_file, duplicate_warning=duplicate_warning, preview_pending=preview_pending)
 
 
 def sha256_of_file(path: Path) -> str:

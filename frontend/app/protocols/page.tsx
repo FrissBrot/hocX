@@ -10,7 +10,8 @@ export default async function ProtocolsPage() {
   const session = await requireSession();
   const canWrite = can(session, "meetings.edit");
   // Zurückstufen eines abgeschlossenen (= freigegebenen) Protokolls verlangt meetings.approve.
-  const canApprove = can(session, "meetings.approve");
+  // Abgeschlossene Protokolle wiedereröffnen: meetings.approve und (1.13) «Abgeschlossene Daten ändern»
+  const canReopen = can(session, "meetings.approve") && can(session, "history.edit");
 
   const [items, templates, preference] = await Promise.all([
     backendFetchWithSession<ProtocolSummary[]>("/api/protocols"),
@@ -21,14 +22,14 @@ export default async function ProtocolsPage() {
   return (
     <AppShell initialSession={session}>
       <ResponsiveView
-        mobile={<MobileProtocols initialProtocols={items ?? []} templates={templates ?? []} preferredTemplateId={preference?.template_id} readOnly={!canWrite} canApprove={canApprove} />}
+        mobile={<MobileProtocols initialProtocols={items ?? []} templates={templates ?? []} preferredTemplateId={preference?.template_id} readOnly={!canWrite} canReopen={canReopen} />}
         desktop={
           <section className="panel">
             <ProtocolBuilder
               initialProtocols={items ?? []}
               templates={templates ?? []} preferredTemplateId={preference?.template_id}
               readOnly={!canWrite}
-              canApprove={canApprove}
+              canReopen={canReopen}
             />
           </section>
         }

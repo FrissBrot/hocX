@@ -29,7 +29,7 @@ ROOT = Path(__file__).resolve().parent.parent
 # ein deutlicher Sprung (neue grosse Abhängigkeit, versehentlich globales CSS) schon.
 HEADROOM = 1.10
 # Feste Obergrenze für rohes CSS je Seite, wie in der Test-Host-Abnahme (TH-22, browser-checks.mjs)
-MAX_CSS_RAW_KB = 400
+MAX_CSS_RAW_KB = 424  # 1.14: Design 2.0 (leading-Tokens, ~5 KB) und «Ansehen als»/«Login & Rollen» (Rechte-Karten, Rollenwahl, ~4 KB); gzip vernachlässigbar
 MANIFEST_RE = re.compile(r"=\s*(\{.*\})\s*;?\s*$", re.S)
 
 
@@ -86,7 +86,7 @@ def main() -> int:
 
     if args.update:
         budget = {
-            "_hinweis": "Erzeugt mit scripts/check-bundle-budget.py --update (Messwert + 10 % Reserve, KB; rohes CSS höchstens 400). Anheben nur begründet im Commit.",
+            "_hinweis": "Erzeugt mit scripts/check-bundle-budget.py --update (Messwert + 10 % Reserve, KB; rohes CSS höchstens 424). Anheben nur begründet im Commit.",
             "routes": {route: _budget_for(values) for route, values in sorted(routes.items())},
         }
         budget_path.write_text(json.dumps(budget, ensure_ascii=False, indent=2) + "\n")

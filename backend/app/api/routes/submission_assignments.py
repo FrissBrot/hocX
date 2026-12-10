@@ -30,6 +30,8 @@ from app.schemas.submission import (
     SubmissionLinkRead,
     SubmissionLinkUpdate,
     SubmissionReviewerCandidate,
+    SubmissionPreviewRead,
+    SubmissionPreviewRequest,
     SubmissionSummaryRead,
     SubmissionUploadLogEntry,
 )
@@ -293,6 +295,22 @@ def create_assignment(
         detail = str(exc) if isinstance(exc, ValueError) else "Abgabe konnte nicht erstellt werden"
         raise HTTPException(status_code=400, detail=detail) from exc
     return _reads_with_reviewers(db, user, [assignment])[0]
+
+
+@router.post("/submission-assignments/preview", response_model=SubmissionPreviewRead)
+def preview_assignment(
+    payload: SubmissionPreviewRequest,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Vorschau im Erstell-Assistenten (1.14): Abgabefelder, Personenquellen mit Anzahl gefüllter
+    Einträge und Personen ohne Login bei «nur intern». Schreibt nichts; Rechte wie das Anlegen."""
+    require_permission(user, P.SUBMISSIONS_MANAGE)
+    try:
+        return service.preview(db, payload, tenant_id=user.current_tenant_id)
+    except ValueError as exc:
+        # Fremde/unbekannte Liste, Zyklus oder Person: gleiche Antwort (kein Existenz-Orakel)
+        raise HTTPException(status_code=400, detail={"code": "submission_preview_invalid", "message": str(exc)}) from exc
 
 
 @router.patch("/submission-assignments/{assignment_id}", response_model=SubmissionAssignmentRead)
@@ -687,14 +705,15 @@ def get_submission_file_metadata(
 def get_clamav_status(
     user: CurrentUser = Depends(get_current_user),
 ):
+    """Nur online/offline für die Abgabe-Ansicht. Die ClamAV-Version (Engine und Signaturen)
+    sieht ausschliesslich die Plattform-Administration im Systemmonitoring (PUB-01)."""
     require_permission(user, P.SUBMISSIONS_READ)
     try:
         import pyclamd
         cd = pyclamd.ClamdNetworkSocket(host=settings.clamav_host, port=settings.clamav_port, timeout=5)
-        version = cd.version()
-        return {"status": "online", "version": version}
+        return {"status": "online" if cd.ping() else "offline"}
     except Exception:
-        return {"status": "offline", "version": None}
+        return {"status": "offline"}
 
 
 @router.get("/submission-assignments/summaries", response_model=dict[str, SubmissionSummaryRead])
@@ -710,7 +729,14 @@ def get_assignment_summaries(
         if visible is None or assignment.id in visible
     ]
     summaries = service.summaries(db, assignments)
-    return {str(assignment.public_id): summaries[assignment.id] for assignment in assignments}
+    return {str(assignment.public_id): _summary_for(user, summaries[assignment.id]) for assignment in assignments}
+
+
+def _summary_for(user: CurrentUser, summary: dict) -> dict:
+    """Namen der Personen ohne Login (Kontostatus) nur für wer Abgaben verwaltet; Lesende sehen die Zahl."""
+    if not user.can(P.SUBMISSIONS_MANAGE):
+        summary = {**summary, "cannot_submit_names": []}
+    return summary
 
 
 @router.get("/submission-assignments/{assignment_id}/summary", response_model=SubmissionSummaryRead)
@@ -721,7 +747,7 @@ def get_assignment_summary(
 ):
     require_permission(user, P.SUBMISSIONS_READ)
     assignment = _get_readable_assignment_or_404(db, assignment_id, user)
-    return service.summaries(db, [assignment])[assignment.id]
+    return _summary_for(user, service.summaries(db, [assignment])[assignment.id])
 
 
 @router.post("/submission-assignments/{assignment_id}/rescan-pending")
@@ -801,7 +827,7 @@ def download_all_files_zip(
     from app.models.video_entities import VideoAsset
     from app.services import video_service
     from app.services.media_kind import is_photo_mime
-    from app.services.photo_metadata_privacy import ImageSanitizeError, sanitize_image
+    from app.services.photo_metadata_privacy import ImageSanitizeError, ImageSanitizeUnavailable, sanitize_image
 
     assets = {
         asset.stored_file_id: asset
@@ -837,6 +863,9 @@ def download_all_files_zip(
                         except ImageSanitizeError:
                             skipped_photos.append(name)
                             continue
+                        except ImageSanitizeUnavailable as exc:
+                            # Parser-Dienst nicht erreichbar (C-06): kein ZIP mit stillen Lücken
+                            raise HTTPException(status_code=503, detail="Fotos können gerade nicht ohne die ausgeschlossenen Metadaten vorbereitet werden - bitte in einigen Minuten erneut versuchen", headers={"Retry-After": "120"}) from exc
                         zf.writestr(_unique_arcname(f"{folder}/{name}" if folder else name, used_names), content)
                         continue
                     arcname = _unique_arcname(f"{folder}/{name}" if folder else name, used_names)

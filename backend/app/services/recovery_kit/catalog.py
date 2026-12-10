@@ -182,10 +182,37 @@ KEYS: dict[str, KeyInfo] = {
                                       "lokale Dumps werden unverschlüsselt geschrieben"),
 }
 
+
+def _target_keys(n: int) -> dict[str, KeyInfo]:
+    """Weitere Backup-Ziele (1.14): je Ziel ein eigenes Repository mit eigener Passphrase."""
+    on = f"if_true:BACKUP_TARGET{n}_ENABLED"
+    p = f"BACKUP_TARGET{n}_"
+    return {
+        f"{p}ENABLED": _k("backup", "optional", f"Backup-Ziel {n} eingeschaltet", f"ohne: keine Sicherungen mehr an Ziel {n}"),
+        f"{p}PASSPHRASE": _k("backup", on, f"Passphrase des Borg-Repositorys von Ziel {n}",
+                             f"OHNE PASSPHRASE SIND DIE BACKUPS AN ZIEL {n} UNBRAUCHBAR", secret=True),
+        f"{p}REPOSITORY_ID": _k("backup", on, f"ID des Borg-Repositorys von Ziel {n} (Pinning)",
+                                "Restore muss die ID von Hand aus dem Repository übernehmen"),
+        f"{p}HOST": _k("backup", on, f"SSH-Host von Ziel {n}", f"Repository von Ziel {n} nicht auffindbar"),
+        f"{p}USER": _k("backup", on, f"SSH-Benutzer von Ziel {n}", f"Repository von Ziel {n} nicht auffindbar"),
+        f"{p}SSH_KEY_PATH": _k("backup", on, f"Pfad des SSH-Schlüssels für Ziel {n} (Inhalt unter secret_files)",
+                               f"neuer Schlüssel muss an Ziel {n} eingetragen werden"),
+        f"{p}KNOWN_HOSTS_PATH": _k("backup", on, f"Pfad des gepinnten Host-Keys von Ziel {n} (Inhalt unter secret_files)",
+                                   "Host-Key muss beim Restore von Hand geprüft werden"),
+    }
+
+
+for _n in (2, 3):
+    KEYS.update(_target_keys(_n))
+
 # Secret-Dateien, deren Inhalt nicht aus der .env kommt und deshalb mit in die Mappe gehört.
 FILE_PURPOSES: dict[str, str] = {
     "backup_ssh_key": "SSH-Schlüssel (append-only) für die Storage Box",
     "backup_known_hosts": "gepinnter Host-Key der Storage Box",
+    "backup_target2_ssh_key": "SSH-Schlüssel (append-only) für Backup-Ziel 2",
+    "backup_target2_known_hosts": "gepinnter Host-Key von Backup-Ziel 2",
+    "backup_target3_ssh_key": "SSH-Schlüssel (append-only) für Backup-Ziel 3",
+    "backup_target3_known_hosts": "gepinnter Host-Key von Backup-Ziel 3",
 }
 
 # Weitere Dateien im Projektverzeichnis, die zu einer Installation gehören (nicht geheim, aber nötig).

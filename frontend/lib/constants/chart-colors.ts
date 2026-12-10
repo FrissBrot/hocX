@@ -42,13 +42,22 @@ export const CHART_COLORS = {
   analyticsLoginSuccess: "var(--success)",
 } as const;
 
+/**
+ * Kategoriale Palette in fester Reihenfolge (hocX 2.0): chart-1 bis chart-5, in Hell und Dunkel mit mindestens 3:1
+ * geprüft. Status (gut/schlecht) nie mit Diagrammfarben, sondern mit success/warning/danger.
+ * Ab der sechsten Kategorie: `CHART_OTHER` («Sonstiges»), die kleinsten Werte vorher zusammenfassen.
+ */
 export const CHART_PIE_PALETTE = [
   "var(--chart-1)",
-  "var(--success)",
-  "var(--warning)",
-  "var(--danger)",
   "var(--chart-2)",
   "var(--chart-3)",
   "var(--chart-4)",
   "var(--chart-5)",
 ] as const;
+
+export const CHART_OTHER = "var(--muted)";
+
+/** Farbe der i-ten Kategorie (0-basiert) in fester Reihenfolge; ab der sechsten `CHART_OTHER`. */
+export function chartCategoryColor(index: number): string {
+  return index < CHART_PIE_PALETTE.length ? CHART_PIE_PALETTE[index] : CHART_OTHER;
+}
