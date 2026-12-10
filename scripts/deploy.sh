@@ -461,6 +461,7 @@ run_preflight() {
     echo "AUTH_SECURE_COOKIES darf in Release-Umgebungen nicht deaktiviert sein." >&2
     return 1
   fi
+  check_dbsc_settings || return 1
   case "${INITIAL_ADMIN_EMAIL,,}" in
     *@hocx.local)
       echo "Lokale Demo-Admin-Adresse ist in Release-Umgebungen verboten." >&2
@@ -599,6 +600,20 @@ run_preflight() {
   check_secret_storage_permissions "$PROJECT_DIR/.secrets" || return 1
   ensure_cosign
   echo "    Preflight: ok"
+}
+
+# Gerätegebundene Sitzungen (1.14, app/core/config.py::auth_dbsc): ein Tippfehler liesse sonst das
+# Backend beim Start scheitern (pydantic) - erst nach Pull und Migration. Werte wie in config.py.
+check_dbsc_settings() {
+  case "${AUTH_DBSC:-monitor}" in
+    off | monitor | enforce) ;;
+    *) echo "AUTH_DBSC muss off, monitor oder enforce sein (RUNBOOK «Gerätegebundene Sitzungen»)." >&2; return 1 ;;
+  esac
+  local seconds="${AUTH_DBSC_COOKIE_SECONDS:-600}"
+  if [[ ! "$seconds" =~ ^[0-9]{1,5}$ ]] || [ "$seconds" -lt 60 ] || [ "$seconds" -gt 3600 ]; then
+    echo "AUTH_DBSC_COOKIE_SECONDS muss eine Zahl zwischen 60 und 3600 sein." >&2
+    return 1
+  fi
 }
 
 # 1.9.1 (M5/F-03): Format der eigenen Schlüssel; leere *_PREVIOUS = keine Rotation im Gang.
@@ -802,21 +817,37 @@ write_secret_files() {
   # Nur-Lese-Schlüssel des Foto-Workers (Security-Audit M21/F-04)
   write_secret_file "$secrets_dir" local_s3_photo_worker_secret_key "$LOCAL_S3_PHOTO_WORKER_SECRET_KEY"
   write_secret_file "$secrets_dir" redis_password "$REDIS_PASSWORD"
-  # Backup (docs-site/docs/technik/backup/betrieb.md): Passphrase aus .env, SSH-Schlüssel und
-  # known_hosts als Dateien auf dem Host. Nicht konfiguriert = leere Platzhalter (der
-  # backup-worker meldet dann "nicht eingerichtet" statt dass Compose den Start verweigert).
+  write_backup_secret_files "$secrets_dir" || return 1
+  echo "    Secret-Dateien aktuell: $secrets_dir"
+}
+
+# Backup (docs-site/docs/technik/backup/betrieb.md): Passphrase aus .env, SSH-Schlüssel und
+# known_hosts als Dateien auf dem Host. Nicht konfiguriert = leere Platzhalter (der
+# backup-worker meldet dann "nicht eingerichtet" statt dass Compose den Start verweigert).
+# Ein gesetzter Pfad ohne Datei bricht ab - auch beim Restore auf einem neuen Server; dort legt
+# restore_prepare_other_targets (scripts/lib/restore_from_backup.sh) die Dateien aller Ziele vorher an
+# (Test: scripts/tests/test_recovery_kit.sh).
+write_backup_secret_files() {
+  local secrets_dir="$1"
   write_secret_file "$secrets_dir" backup_passphrase "${BACKUP_PASSPHRASE:-}"
   copy_secret_file "$secrets_dir" backup_ssh_key "${BACKUP_SSH_KEY_PATH:-}" || return 1
   copy_secret_file "$secrets_dir" backup_known_hosts "${BACKUP_KNOWN_HOSTS_PATH:-}" || return 1
   # Weitere Backup-Ziele (1.14, scripts/lib/backup_targets.sh): je Ziel Passphrase, SSH-Schlüssel und
-  # known_hosts; nicht eingerichtet = leere Platzhalter. Nur der backup-worker bekommt sie.
+  # known_hosts; nicht eingerichtet = leere Platzhalter. Nur der backup-worker bekommt sie. Ein
+  # ausgeschaltetes Ziel (BACKUP_TARGET<n>_ENABLED nicht true) bekommt leere Datei-Platzhalter, auch wenn
+  # seine Pfade noch in der .env stehen (wie validate_backup_targets: nur eingeschaltete Ziele zählen).
+  # Die lokalen Kopien überdecken die Pfade nur in dieser Funktion (feste Zeilen unten lesen
+  # scripts/sync-recovery-kit-catalog.py und die Notfallmappe).
+  local BACKUP_TARGET2_SSH_KEY_PATH="${BACKUP_TARGET2_SSH_KEY_PATH:-}" BACKUP_TARGET2_KNOWN_HOSTS_PATH="${BACKUP_TARGET2_KNOWN_HOSTS_PATH:-}"
+  local BACKUP_TARGET3_SSH_KEY_PATH="${BACKUP_TARGET3_SSH_KEY_PATH:-}" BACKUP_TARGET3_KNOWN_HOSTS_PATH="${BACKUP_TARGET3_KNOWN_HOSTS_PATH:-}"
+  case "${BACKUP_TARGET2_ENABLED:-}" in true | True | TRUE | 1 | yes | on) ;; *) BACKUP_TARGET2_SSH_KEY_PATH="" BACKUP_TARGET2_KNOWN_HOSTS_PATH="" ;; esac
+  case "${BACKUP_TARGET3_ENABLED:-}" in true | True | TRUE | 1 | yes | on) ;; *) BACKUP_TARGET3_SSH_KEY_PATH="" BACKUP_TARGET3_KNOWN_HOSTS_PATH="" ;; esac
   write_secret_file "$secrets_dir" backup_target2_passphrase "${BACKUP_TARGET2_PASSPHRASE:-}"
   copy_secret_file "$secrets_dir" backup_target2_ssh_key "${BACKUP_TARGET2_SSH_KEY_PATH:-}" || return 1
   copy_secret_file "$secrets_dir" backup_target2_known_hosts "${BACKUP_TARGET2_KNOWN_HOSTS_PATH:-}" || return 1
   write_secret_file "$secrets_dir" backup_target3_passphrase "${BACKUP_TARGET3_PASSPHRASE:-}"
   copy_secret_file "$secrets_dir" backup_target3_ssh_key "${BACKUP_TARGET3_SSH_KEY_PATH:-}" || return 1
   copy_secret_file "$secrets_dir" backup_target3_known_hosts "${BACKUP_TARGET3_KNOWN_HOSTS_PATH:-}" || return 1
-  echo "    Secret-Dateien aktuell: $secrets_dir"
 }
 
 copy_secret_file() {
@@ -1124,6 +1155,8 @@ prepare_acme_dir() {
 # Release-Manifest merkt sich, welche davon das Release hatte - ein Rollback auf ein älteres
 # Release (z. B. 1.1.x ohne Objektspeicher/Backup/Dokumentverarbeitung) stoppt die übrigen,
 # statt sie mit dem neuen Image neben dem alten Backend weiterlaufen zu lassen.
+# Nach einem Rollback gestoppte Worker (das vorherige Release kannte sie nicht): Smoke-Checks lassen sie aus
+ROLLBACK_STOPPED_WORKERS=()
 BACKEND_IMAGE_WORKERS=(storage-worker backup-worker document-worker job-worker media-worker claude-connector parser-worker)
 
 backend_workers_in_compose() {
@@ -1135,26 +1168,36 @@ backend_workers_in_compose() {
 }
 
 verify_release_images() {
-  local service image repository digest_ref
-
-  HOCX_SIGNING_IDENTITY_REGEXP="${HOCX_SIGNING_IDENTITY_REGEXP:-(?i)^https://github.com/${GHCR_NAMESPACE}/hocx/.github/workflows/build-test-images[.]yml@refs/heads/main$}"
+  local service
 
   echo "==> [$ENVIRONMENT] Signaturen der gepullten Images pruefen"
   for service in backend frontend abgabebox-backend abgabebox-frontend docs photo-analysis-worker; do
-    repository="ghcr.io/${GHCR_NAMESPACE}/hocx-${service}"
-    image="${repository}:${HOCX_VERSION}"
-    digest_ref="$(docker image inspect "$image" --format '{{range .RepoDigests}}{{println .}}{{end}}' | grep -F "${repository}@sha256:" | head -n 1)"
-    if [ -z "$digest_ref" ]; then
-      echo "Kein lokaler Digest fuer $image gefunden." >&2
-      return 1
-    fi
-    "$COSIGN_BIN" verify "$digest_ref" \
-      --certificate-identity-regexp "$HOCX_SIGNING_IDENTITY_REGEXP" \
-      --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
-      > /dev/null
-    echo "    $service: Signatur ok ($digest_ref)"
-    verify_sbom_attestation "$digest_ref" "$HOCX_SIGNING_IDENTITY_REGEXP" "$HOCX_VERSION" "$service" || return 1
+    verify_release_image "$service" || return 1
   done
+}
+
+# Signatur und SBOM-Attestierung eines lokal vorhandenen Release-Images (hocx-<service>:HOCX_VERSION).
+# Ergebnis: VERIFIED_IMAGE_REF (Digest-Referenz des geprüften Images) - wer danach startet, nutzt sie,
+# damit kein inzwischen umgehängter Tag läuft.
+VERIFIED_IMAGE_REF=""
+verify_release_image() {
+  local service="$1" image repository digest_ref
+  VERIFIED_IMAGE_REF=""
+  HOCX_SIGNING_IDENTITY_REGEXP="${HOCX_SIGNING_IDENTITY_REGEXP:-(?i)^https://github.com/${GHCR_NAMESPACE}/hocx/.github/workflows/build-test-images[.]yml@refs/heads/main$}"
+  repository="ghcr.io/${GHCR_NAMESPACE}/hocx-${service}"
+  image="${repository}:${HOCX_VERSION}"
+  digest_ref="$(docker image inspect "$image" --format '{{range .RepoDigests}}{{println .}}{{end}}' 2> /dev/null | grep -F "${repository}@sha256:" | head -n 1 || true)"
+  if [ -z "$digest_ref" ]; then
+    echo "Kein lokaler Digest fuer $image gefunden." >&2
+    return 1
+  fi
+  "$COSIGN_BIN" verify "$digest_ref" \
+    --certificate-identity-regexp "$HOCX_SIGNING_IDENTITY_REGEXP" \
+    --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+    > /dev/null || return 1
+  echo "    $service: Signatur ok ($digest_ref)"
+  verify_sbom_attestation "$digest_ref" "$HOCX_SIGNING_IDENTITY_REGEXP" "$HOCX_VERSION" "$service" || return 1
+  VERIFIED_IMAGE_REF="$digest_ref"
 }
 
 create_release_manifest() {
@@ -1287,6 +1330,7 @@ rollback_app_images() {
       services+=("$worker")
     else
       "${DC[@]}" stop "$worker" || true
+      ROLLBACK_STOPPED_WORKERS+=("$worker")
     fi
   done
   if [ -n "${HOCX_PHOTO_ANALYSIS_WORKER_IMAGE:-}" ]; then
@@ -1686,7 +1730,10 @@ run_smoke_checks() {
       || return 1
   fi
   # Parser-Dienst (1.14, C-06): ping über den Socket startet einen Kindprozess unter Landlock/seccomp.
-  if service_exists parser-worker && [ -n "$("${DC[@]}" ps -q --status running parser-worker 2> /dev/null || true)" ]; then
+  # Pflichtdienst (Vorschaubilder, Uploads, Foto-Worker hängen daran): ein gestoppter Container oder eine
+  # Neustart-Schleife lässt den Check scheitern statt ihn zu überspringen (Querreview 1.14). Ausnahme nur
+  # nach einem Rollback auf ein Release ohne den Dienst (rollback_app_images stoppt ihn dann).
+  if service_exists parser-worker && [[ " ${ROLLBACK_STOPPED_WORKERS[*]:-} " != *" parser-worker "* ]]; then
     wait_for_exec parser-worker "Parser-Worker" "python3 -m app.parser.health" || return 1
   fi
   if service_exists storage-worker && [ -n "$("${DC[@]}" ps -q --status running storage-worker 2> /dev/null || true)" ]; then

@@ -7,7 +7,7 @@ maschinenlesbaren Code, den das Frontend in die Wartungsansicht übersetzt; WebS
 
 Immer erlaubt: Healthchecks, der öffentliche Wartungsstatus, die Plattform-Admin-API
 (Notfallfunktionen und Wartungsverwaltung - eigener, OpenZiti-geschützter Zugang), der
-Status-Endpunkt für Uptime Kuma, Logout und die Mandantenauflösung der Anmeldeseite.
+Status-Endpunkt für Uptime Kuma, Logout, die DBSC-Erneuerung und die Mandantenauflösung der Anmeldeseite.
 """
 
 from __future__ import annotations
@@ -24,7 +24,10 @@ EXEMPT_PREFIXES = (
     "/api/public/maintenance-status",
     "/api/system-status/summary",
 )
-EXEMPT_EXACT = ("/api/auth/logout", "/api/auth/tenant-by-domain")
+# DBSC-Erneuerung (1.14): läuft das Kurzzeit-Cookie während einer Wartung ab, muss der Browser es
+# erneuern können - sonst würden gebundene Sitzungen im Modus enforce danach abgewiesen und widerrufen
+# (Querreview 1.14, Fund 6b). Schreibt nur Zeitstempel/Bindung der eigenen Sitzung.
+EXEMPT_EXACT = ("/api/auth/logout", "/api/auth/tenant-by-domain", "/api/auth/dbsc/refresh")
 SAFE_METHODS = ("GET", "HEAD", "OPTIONS")
 UPLOAD_PATH_MARKERS = ("upload", "/images", "/word-import", "/import", "/profile-image", "/parts")
 

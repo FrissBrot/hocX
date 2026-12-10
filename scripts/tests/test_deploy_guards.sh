@@ -131,3 +131,18 @@ out="$(TRUSTED_PROXY_HOSTS=traefik,admin-frontend ADMIN_FRONTEND_HOSTS=''; warn_
 [ -z "$out" ] || fail "Warnung, obwohl ADMIN_FRONTEND_HOSTS bewusst leer ist: $out"
 grep -q '^  warn_admin_frontend_trusted_proxy$' scripts/deploy.sh || fail "warn_admin_frontend_trusted_proxy wird nicht aufgerufen"
 echo "trusted proxy workaround warning: ok"
+
+# Parser-Dienst ist ab 1.14 Pflicht (Querreview 1.14): der Smoke-Check wird nicht übersprungen, nur weil
+# der Container nicht läuft (Neustart-Schleife), sondern nur nach einem Rollback auf ein Release ohne ihn.
+python3 - << 'PY'
+text = open("scripts/deploy.sh").read()
+smoke = text[text.index("run_smoke_checks() {"):]
+smoke = smoke[:smoke.index("\n}\n")]
+check = smoke[smoke.index("service_exists parser-worker"):]
+check = check[:check.index("fi\n")]
+assert "--status running" not in check, "Parser-Check hängt am laufenden Container"
+assert "ROLLBACK_STOPPED_WORKERS" in check, "Ausnahme nach Rollback fehlt"
+rollback = text[text.index("rollback_app_images() {"):]
+assert 'ROLLBACK_STOPPED_WORKERS+=("$worker")' in rollback[:rollback.index("\n}\n")], "Rollback merkt gestoppte Worker nicht"
+PY
+echo "parser smoke check: ok"

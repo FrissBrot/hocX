@@ -201,18 +201,26 @@ recovery_kit_install_file() {
 }
 
 # Pfade aus der Mappe nie übernehmen (eine veränderte Mappe könnte sonst z. B. ~/.bash_profile oder
-# ~/.ssh/authorized_keys schreiben): immer $HOME/.hocx-backup/<Dateiname>, Dateiname nach Muster.
+# ~/.ssh/authorized_keys schreiben): immer $HOME/.hocx-backup/<Dateiname>, weitere Backup-Ziele (1.14)
+# unter $HOME/.hocx-backup/target<n>/<Dateiname>; Dateiname nach Muster. So zeigen die Pfade auch bei
+# anderem $HOME des neuen Servers auf die Dateien, die der Restore anlegt.
+RECOVERY_KIT_PATH_KEYS=(
+  BACKUP_SSH_KEY_PATH BACKUP_KNOWN_HOSTS_PATH BACKUP_DUMP_PUBLIC_KEY_PATH
+  BACKUP_TARGET2_SSH_KEY_PATH BACKUP_TARGET2_KNOWN_HOSTS_PATH
+  BACKUP_TARGET3_SSH_KEY_PATH BACKUP_TARGET3_KNOWN_HOSTS_PATH
+)
 recovery_kit_local_path() {
-  local name
+  local name dir="$HOME/.hocx-backup"
   name="$(basename -- "$1")"
+  [[ ! "$2" =~ ^BACKUP_TARGET([23])_ ]] || dir="$dir/target${BASH_REMATCH[1]}"
   if [[ ! "$name" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,99}$ ]]; then
     case "$2" in
-      BACKUP_SSH_KEY_PATH) name=id_backup ;;
-      BACKUP_KNOWN_HOSTS_PATH) name=known_hosts ;;
+      *SSH_KEY_PATH) name=id_backup ;;
+      *KNOWN_HOSTS_PATH) name=known_hosts ;;
       *) name=dump-public.asc ;;
     esac
   fi
-  REPLY="$HOME/.hocx-backup/$name"
+  REPLY="$dir/$name"
 }
 
 # .env aus der Mappe schreiben (0600) und Begleitdateien ablegen. Erwartet ENV_FILE (existiert noch nicht).
@@ -228,7 +236,7 @@ recovery_kit_apply() {
     restore_confirm "Mit der unvollständigen Mappe fortfahren?" || return 1
   fi
   # Pfade der Backup-Dateien auf diesen Server übertragen
-  for key in BACKUP_SSH_KEY_PATH BACKUP_KNOWN_HOSTS_PATH BACKUP_DUMP_PUBLIC_KEY_PATH; do
+  for key in "${RECOVERY_KIT_PATH_KEYS[@]}"; do
     [ -n "${RK_ENV[$key]:-}" ] || continue
     recovery_kit_local_path "${RK_ENV[$key]}" "$key"
     RK_ENV[$key]="$REPLY"
@@ -256,7 +264,8 @@ recovery_kit_apply() {
     recovery_kit_install_file "${RK_ENV[BACKUP_KNOWN_HOSTS_PATH]}" "${RK_FILES[backup_known_hosts]}"
     restore_say "    Host-Key der Storage Box aus der Mappe übernommen (gepinnt wie auf dem alten Server)."
   fi
-  # Weitere Backup-Ziele (1.14): gepinnte Host-Keys ebenso übernehmen (SSH-Schlüssel entstehen neu)
+  # Weitere Backup-Ziele (1.14): gepinnte Host-Keys ebenso übernehmen (SSH-Schlüssel nur nach Rückfrage
+  # im geführten Restore, recovery_kit_offer_ssh_key)
   local target_n
   for target_n in 2 3; do
     if [ -n "${RK_FILES[backup_target${target_n}_known_hosts]:-}" ] && [ -n "${RK_ENV[BACKUP_TARGET${target_n}_KNOWN_HOSTS_PATH]:-}" ]; then
@@ -287,13 +296,15 @@ recovery_kit_reload() {
 }
 
 # Bisherigen Backup-SSH-Schlüssel aus der Mappe verwenden statt einen neuen zu erzeugen (Rückfrage).
+# Zweites Argument: Backup-Ziel (1 = Hauptziel, sonst backup_target<n>_ssh_key der Mappe).
 recovery_kit_offer_ssh_key() {
-  local key_path="$1"
-  [ "${RECOVERY_KIT_LOADED:-0}" = 1 ] && [ -n "${RK_FILES[backup_ssh_key]:-}" ] && [ ! -e "$key_path" ] || return 1
-  restore_say "    Die Notfallmappe enthält den Backup-Schlüssel des alten Servers. Ihn zu verwenden spart das Eintragen"
-  restore_say "    in der Storage Box - nur sinnvoll, wenn der alte Server sicher ausser Betrieb ist (sonst neuen Schlüssel)."
-  restore_confirm "Bisherigen Backup-Schlüssel aus der Mappe verwenden?" || return 1
-  recovery_kit_install_file "$key_path" "${RK_FILES[backup_ssh_key]}"
+  local key_path="$1" target="${2:-1}" item=backup_ssh_key label=""
+  [ "$target" = 1 ] || { item="backup_target${target}_ssh_key"; label=" von Backup-Ziel $target"; }
+  [ "${RECOVERY_KIT_LOADED:-0}" = 1 ] && [ -n "${RK_FILES[$item]:-}" ] && [ ! -e "$key_path" ] && [ ! -L "$key_path" ] || return 1
+  restore_say "    Die Notfallmappe enthält den Backup-Schlüssel$label des alten Servers. Ihn zu verwenden spart das Eintragen"
+  restore_say "    am Ziel - nur sinnvoll, wenn der alte Server sicher ausser Betrieb ist (sonst neuen Schlüssel)."
+  restore_confirm "Bisherigen Backup-Schlüssel$label aus der Mappe verwenden?" || return 1
+  recovery_kit_install_file "$key_path" "${RK_FILES[$item]}"
   restore_say "    Backup-Schlüssel übernommen ($key_path). Später rotieren (RUNBOOK Abschnitt 15)."
 }
 

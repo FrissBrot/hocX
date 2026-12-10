@@ -499,6 +499,7 @@ services:
       AUTH_LEGACY_COOKIE_UNTIL: ${AUTH_LEGACY_COOKIE_UNTIL:-}
       # Gerätegebundene Sitzungen (DBSC, 1.14, TM-17): off | monitor | enforce (RUNBOOK «Gerätegebundene Sitzungen»)
       AUTH_DBSC: ${AUTH_DBSC:-monitor}
+      AUTH_DBSC_COOKIE_SECONDS: ${AUTH_DBSC_COOKIE_SECONDS:-600}
       AUTH_NET6_FACTOR: ${AUTH_NET6_FACTOR:-4}
       # Leak-Prüfung neuer Passwörter (SEC-AUTH-015): on | local-only | off
       PASSWORD_LEAK_CHECK: ${PASSWORD_LEAK_CHECK:-on}
@@ -1294,6 +1295,8 @@ services:
       HOCX_PROCESS_KIND: parser-worker
       PYTHONPATH: /app
       PARSER_SOCKET_PATH: /run/hocx-parser/parser.sock
+      # Gleichzeitige Dekodierungen (je Platz bis ~350 MB; mehr Plätze brauchen mehr mem_limit)
+      PARSER_CONCURRENCY: ${PARSER_CONCURRENCY:-2}
     volumes:
       - ./storage-local/parser:/run/hocx-parser
     healthcheck:
@@ -1619,6 +1622,10 @@ services:
   abgabebox-backend:
     image: ${HOCX_ABGABEBOX_BACKEND_IMAGE:-ghcr.io/${GHCR_NAMESPACE}/hocx-abgabebox-backend:${HOCX_VERSION}}
     restart: unless-stopped
+    # Benutzer abgabebox (uid 5001) hat im Image eine eigene Gruppe; Ordner und Socket des parser-worker
+    # (storage-local/parser, Gruppe 5001, Socket 0660) erreicht er nur über diese Gruppe (Querreview 1.14).
+    group_add:
+      - "5001"
     # Uploads Datei für Datei auf der Platte (/tmp-Volume, 1.10); im Speicher höchstens ein Bild.
     mem_limit: 1024m
     cpus: 1.5

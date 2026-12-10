@@ -10,7 +10,8 @@
 # Backups nicht umleiten können). Kein Hetzner-API-Token auf dem Server: das Eintragen des Schlüssels
 # in der Storage Box macht der Mensch (Hetzner Robot/Konsole des zweiten Kontos).
 #
-# Erwartet von deploy.sh: ENV_FILE, ENVIRONMENT, DC (Compose-Aufruf), write_secret_files, restore_*
+# Erwartet von deploy.sh: ENV_FILE, ENVIRONMENT, DC (Compose-Aufruf), write_secret_files,
+# verify_release_image (Signaturprüfung, setzt VERIFIED_IMAGE_REF), restore_*
 # (Eingabe-Helfer aus scripts/lib/restore_from_backup.sh).
 
 BACKUP_TARGET_NUMBERS=(2 3)
@@ -56,6 +57,11 @@ validate_backup_targets() {
       echo "BACKUP_TARGET${n}_PORT ist ungültig." >&2
       problems=$((problems + 1))
     fi
+    value="$(backup_target_value "$n" REPOSITORY_PATH)"
+    if [ -n "$value" ] && { [[ ! "$value" =~ ^[A-Za-z0-9._/-]{1,200}$ ]] || [[ "$value" == *..* ]]; }; then
+      echo "BACKUP_TARGET${n}_REPOSITORY_PATH ist ungültig (erlaubt: A-Z a-z 0-9 . _ / -, kein «..»)." >&2
+      problems=$((problems + 1))
+    fi
     value="$(backup_target_value "$n" REPOSITORY_ID)"
     if [ -n "$value" ] && [[ ! "$value" =~ ^[0-9a-fA-F]{64}$ ]]; then
       echo "BACKUP_TARGET${n}_REPOSITORY_ID muss 64 Hex-Zeichen enthalten." >&2
@@ -75,6 +81,20 @@ validate_backup_targets() {
   return 0
 }
 
+# Backend-Image (backup-worker) der Version aus der .env: muss lokal vorliegen (nie ziehen) und die
+# Signaturprüfung bestehen (verify_release_image aus deploy.sh) -> VERIFIED_IMAGE_REF.
+backup_target_verified_image() {
+  if ! docker image inspect "ghcr.io/${GHCR_NAMESPACE}/hocx-backend:${HOCX_VERSION}" > /dev/null 2>&1; then
+    restore_say "    Das Backend-Image der Version ${HOCX_VERSION} liegt auf diesem Server nicht vor. Die Einrichtung zieht"
+    restore_say "    keine Images: HOCX_VERSION in der .env auf das laufende Release setzen oder zuerst normal deployen."
+    return 1
+  fi
+  if ! verify_release_image backend > /dev/null || [ -z "${VERIFIED_IMAGE_REF:-}" ]; then
+    restore_say "    Signaturprüfung des Backend-Images ${HOCX_VERSION} fehlgeschlagen - Ziel wird nicht angelegt."
+    return 1
+  fi
+}
+
 # Nächste freie Zielnummer (Ausgabe), Fehler wenn alle belegt
 backup_target_next_free() {
   local n
@@ -92,12 +112,15 @@ backup_target_next_free() {
 # bestätigen lassen, Passphrase erzeugen, Secret-Dateien schreiben, Repository anlegen (borg init),
 # Repository-ID pinnen, an den Papier-Export des Schlüssels erinnern. Danach normaler Deploy.
 backup_target_add() {
-  local n name host user port repo_path immutable key_dir key_path known_hosts scanned passphrase init_output repo_id
+  local n name host user port repo_path immutable key_dir key_path known_hosts scanned passphrase init_output repo_id image_ref
   if [ "${BACKUP_ENABLED:-false}" != true ]; then
     restore_say "Zuerst das Hauptziel einrichten (BACKUP_ENABLED=true, RUNBOOK Abschnitt 15) - weitere Ziele ergänzen es."
     return 1
   fi
   n="$(backup_target_next_free)" || { restore_say "Alle weiteren Ziele (2 und 3) sind belegt."; return 1; }
+  # Zuerst das Image prüfen (vor allen Handgriffen am Ziel): borg init läuft im backup-worker-Image
+  backup_target_verified_image || return 1
+  image_ref="$VERIFIED_IMAGE_REF"
   restore_say "==> [$ENVIRONMENT] Weiteres Backup-Ziel $n einrichten (Borg über SSH)"
   restore_say "    Empfehlung: Storage Box in einem ZWEITEN Hetzner-Konto (eigene E-Mail, eigener zweiter Faktor) oder"
   restore_say "    ein eigener Server/NAS mit SSH. hocX braucht dort nur Anhängen-Rechte; Zugangsdaten zum Konto bleiben offline."
@@ -180,7 +203,10 @@ backup_target_add() {
   write_secret_files || return 1
 
   restore_say "==> Repository auf Ziel $n anlegen (borg init, clientseitig verschlüsselt)"
-  if ! init_output="$("${DC[@]}" run --rm --no-deps -T --entrypoint python backup-worker -m app.backup.cli --target "$n" init \
+  # Der Lauf bekommt database_url und alle Backup-Secrets: nur das oben geprüfte Image, festgelegt auf
+  # seinen Digest und ohne Pull (Querreview 1.14, Fund 8).
+  if ! init_output="$(HOCX_BACKEND_IMAGE="$image_ref" "${DC[@]}" run --rm --no-deps -T --pull never \
+    --entrypoint python backup-worker -m app.backup.cli --target "$n" init \
     --i-understand-this-creates-a-new-repository 2>&1)"; then
     printf '%s\n' "$init_output" | grep -v -i 'passphrase' >&2 || true
     restore_set_env "BACKUP_TARGET${n}_ENABLED" false
@@ -196,10 +222,10 @@ backup_target_add() {
   restore_say ""
   restore_say "    Ziel $n ist eingerichtet (Repository-ID $repo_id, gepinnt)."
   restore_say "    Jetzt noch:"
-  restore_say "      1. Schlüssel auf Papier sichern und zur Notfallmappe legen:"
-  restore_say "         docker compose ... exec backup-worker python -m app.backup.cli --target $n export-key --paper"
-  restore_say "      2. ./scripts/deploy.sh $ENVIRONMENT  (startet den backup-worker mit dem neuen Ziel; alle Owner"
-  restore_say "         bekommen den Alarm «Backup-Ziele geändert»)"
+  restore_say "      1. ./scripts/deploy.sh $ENVIRONMENT  (startet den backup-worker mit dem neuen Ziel; alle Owner"
+  restore_say "         bekommen den Alarm «Backup-Ziele geändert»). Vorher kennt der laufende Worker Ziel $n nicht."
+  restore_say "      2. Danach den Schlüssel auf Papier sichern und zur Notfallmappe legen:"
+  restore_say "         docker compose -p <projekt> ... exec backup-worker python -m app.backup.cli --target $n export-key --paper"
   restore_say "      3. Adminportal › Backups: Karte von Ziel $n, «Verbindung jetzt prüfen», erstes Backup abwarten,"
   restore_say "         danach die Notfallmappe neu erstellen (sie enthält jetzt alle Ziele)."
   restore_say "    Die Zugangsdaten zum Hetzner-Konto des Ziels gehören NICHT auf diesen Server."
