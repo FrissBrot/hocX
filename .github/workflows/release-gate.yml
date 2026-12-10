@@ -71,8 +71,39 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           path: pr-head
-          sparse-checkout: security-audit/REGISTER.md
+          sparse-checkout: |
+            security-audit/REGISTER.md
+            scripts/ci/release-gate.py
           persist-credentials: false
+
+      # Bootstrap-Rückfall (nur solange das Skript auf main noch fehlt, z. B. beim ersten Release-PR
+      # mit diesem Check): dann das Skript aus dem PR, aber nur für PRs aus demselben Repo und aus einem
+      # Zweig release/X.Y-int. Fork-PRs und andere Zweige bleiben ohne Rückfall rot. Im Rückfall bekommt
+      # das Skript kein RELEASE_GATE_TOKEN (Dependabot/Advisories dann «nicht geprüft»).
+      - name: Skript wählen
+        id: script
+        env:
+          EVENT: ${{ github.event_name }}
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          script=scripts/ci/release-gate.py
+          bootstrap=false
+          if [ ! -f "$script" ]; then
+            if [ "$EVENT" = "pull_request" ] && [ "$HEAD_REPO" = "$REPO" ] \
+              && [[ "$HEAD_REF" =~ ^release/[0-9]+\.[0-9]+-int$ ]] && [ -f "pr-head/$script" ]; then
+              echo "::warning::Bootstrap: Skript aus PR, nicht aus main (release-gate.py fehlt auf main)"
+              script="pr-head/$script"
+              bootstrap=true
+            else
+              echo "::error::scripts/ci/release-gate.py fehlt auf main und der Bootstrap-Rückfall gilt hier nicht"
+              exit 1
+            fi
+          fi
+          echo "script=$script" >> "$GITHUB_OUTPUT"
+          echo "bootstrap=$bootstrap" >> "$GITHUB_OUTPUT"
 
       - name: Version bestimmen
         id: version
@@ -103,7 +134,8 @@ jobs:
         if: steps.version.outputs.version != ''
         env:
           GH_TOKEN: ${{ github.token }}
-          GATE_TOKEN: ${{ secrets.RELEASE_GATE_TOKEN }}
+          GATE_TOKEN: ${{ steps.script.outputs.bootstrap != 'true' && secrets.RELEASE_GATE_TOKEN || '' }}
+          SCRIPT: ${{ steps.script.outputs.script }}
           VERSION: ${{ steps.version.outputs.version }}
           STRICT: ${{ inputs.strict_sources }}
           REPORT_ONLY: ${{ inputs.report_only }}
@@ -115,7 +147,7 @@ jobs:
           [ "$EVENT" = "pull_request" ] && args+=(--register pr-head/security-audit/REGISTER.md)
           # Der Schritt läuft mit bash -e: Exit-Status ausdrücklich einfangen.
           status=0
-          python3 scripts/ci/release-gate.py "${args[@]}" || status=$?
+          python3 "$SCRIPT" "${args[@]}" || status=$?
           if [ "$status" -ne 0 ] && [ "$REPORT_ONLY" = "true" ]; then
             echo "::warning::Release-Sperre wird mit Begründung übergangen (report_only), Status $status"
             exit 0
