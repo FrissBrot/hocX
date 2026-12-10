@@ -213,9 +213,8 @@ def _draft_without_edit(db: Session, user: CurrentUser | None, protocol: Protoco
     """Entwurfsregel (Entscheid 10.12.2026): Leser sehen als PDF nur das fertige Protokoll."""
     if user is None or protocol is None or document_type != "protocol" or protocol.status == "abgeschlossen":
         return False
-    from app.services.access_service import AccessService
-
-    return not (user.can(P.MEETINGS_EDIT) and AccessService().can_read_protocol(db, user, protocol.id))
+    # Leserecht am Protokoll hat prepare() bereits geprüft (ensure_can_read_protocol)
+    return not user.can(P.MEETINGS_EDIT)
 
 
 @dataclass

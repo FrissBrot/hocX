@@ -1,7 +1,7 @@
 {
   "_hinweis": "Generiert von scripts/check-security-claims.py aus website/content/security-claims.json und security-audit/REGISTER.md - nicht von Hand bearbeiten.",
   "version": "1.13.0",
-  "reviewed_at": "2026-12-08",
+  "reviewed_at": "2026-12-10",
   "repository_url": "https://github.com/FrissBrot/hocX",
   "report_url": "https://github.com/FrissBrot/hocX/security/advisories/new",
   "register": {
@@ -477,6 +477,11 @@
           "type": "test",
           "path": "scripts/tests/test_sbom_attestation.sh",
           "label": "verify_sbom_attestation"
+        },
+        {
+          "type": "code",
+          "path": "scripts/lib/backup_targets.sh",
+          "label": "backup_target_verified_image()"
         }
       ]
     },
@@ -1137,6 +1142,11 @@
           "type": "test",
           "path": "scripts/tests/test_sbom_attestation.sh",
           "label": "verify_sbom_attestation"
+        },
+        {
+          "type": "code",
+          "path": "scripts/lib/backup_targets.sh",
+          "label": "backup_target_verified_image()"
         }
       ]
     },
@@ -2040,10 +2050,10 @@
       "slot": "limit",
       "status": "grenze",
       "text": {
-        "de": "Die Gerätebindung wirkt nur in Chrome und kompatiblen Browsern; in anderen Browsern schützen weiterhin die Bestätigung im Vorgang und die Überwachung des Sitzungsorts. Nicht gebunden sind die Plattform-Administration und bereits offene Live-Verbindungen (geprüft beim Aufbau). Eigene Domains von Organisationen binden ihre Sitzung jeweils separat. In der Messphase wird nichts abgewiesen. Zugänge, die jemand im kurzen Fenster eines Diebstahls anlegt, bleiben bestehen.",
-        "en": "Device binding only works in Chrome and compatible browsers; in other browsers, confirmation within the action and session location monitoring continue to protect you. The platform administration and live connections that are already open (checked when they are set up) are not bound. Organisations’ own domains bind their session separately. During the measuring phase nothing is rejected. Access created during the short window of a theft remains in place.",
-        "fr": "La liaison à l’appareil ne fonctionne que dans Chrome et les navigateurs compatibles ; dans les autres, la confirmation dans l’action et la surveillance du lieu continuent de protéger. L’administration de la plateforme et les connexions en direct déjà ouvertes (vérifiées à leur ouverture) ne sont pas liées. Les domaines propres des organisations lient leur session séparément. Pendant la phase de mesure, rien n’est refusé. Les accès créés pendant la courte fenêtre d’un vol subsistent.",
-        "it": "Il collegamento al dispositivo funziona solo in Chrome e nei browser compatibili; negli altri continuano a proteggere la conferma nell’azione e il controllo del luogo. L’amministrazione della piattaforma e le connessioni in tempo reale già aperte (verificate all’apertura) non sono collegate. I domini propri delle organizzazioni collegano la loro sessione separatamente. Durante la fase di misurazione non viene respinto nulla. Gli accessi creati nella breve finestra di un furto restano attivi."
+        "de": "Die Gerätebindung wirkt nur in Chrome und kompatiblen Browsern; in anderen Browsern schützen weiterhin die Bestätigung im Vorgang und die Überwachung des Sitzungsorts. Nicht gebunden ist die Plattform-Administration. Live-Verbindungen werden beim Aufbau geprüft; eine bereits offene Verbindung prüft danach nur noch die Sitzung selbst. Eigene Domains von Organisationen binden ihre Sitzung jeweils separat. In der Messphase wird nichts abgewiesen. Zugänge, die jemand im kurzen Fenster eines Diebstahls anlegt, bleiben bestehen.",
+        "en": "Device binding only works in Chrome and compatible browsers; in other browsers, confirmation within the action and session location monitoring continue to protect you. The platform administration is not bound. Live connections are checked when they are set up; a connection that is already open then only checks the session itself. Organisations’ own domains bind their session separately. During the measuring phase nothing is rejected. Access created during the short window of a theft remains in place.",
+        "fr": "La liaison à l’appareil ne fonctionne que dans Chrome et les navigateurs compatibles ; dans les autres, la confirmation dans l’action et la surveillance du lieu continuent de protéger. L’administration de la plateforme n’est pas liée. Les connexions en direct sont vérifiées à leur ouverture ; une connexion déjà ouverte ne vérifie ensuite plus que la session elle-même. Les domaines propres des organisations lient leur session séparément. Pendant la phase de mesure, rien n’est refusé. Les accès créés pendant la courte fenêtre d’un vol subsistent.",
+        "it": "Il collegamento al dispositivo funziona solo in Chrome e nei browser compatibili; negli altri continuano a proteggere la conferma nell’azione e il controllo del luogo. L’amministrazione della piattaforma non è collegata. Le connessioni in tempo reale vengono verificate all’apertura; una connessione già aperta verifica poi solo la sessione stessa. I domini propri delle organizzazioni collegano la loro sessione separatamente. Durante la fase di misurazione non viene respinto nulla. Gli accessi creati nella breve finestra di un furto restano attivi."
       },
       "evidence": [
         {
@@ -2060,6 +2070,11 @@
           "type": "test",
           "path": "backend/tests/test_dbsc.py",
           "label": "test_unbound_bridge_child_of_bound_parent_must_bind"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_dbsc.py",
+          "label": "test_websocket_handshake_without_bound_cookie_is_refused_in_enforce_without_revoking"
         }
       ]
     },
@@ -2367,10 +2382,10 @@
       "slot": "detail",
       "status": "vorhanden",
       "text": {
-        "de": "Ohne zugeordnete Organisation liefert die Datenbank keine Zeilen und lässt kein Schreiben zu; nur Anmeldung, Plattform-Verwaltung und Hintergrunddienste arbeiten ausdrücklich organisationsübergreifend",
-        "en": "Without an assigned organisation the database returns no rows and allows no writes; only sign-in, platform administration and background services explicitly work across organisations",
-        "fr": "Sans organisation attribuée, la base de données ne renvoie aucune ligne et n’autorise aucune écriture ; seuls la connexion, l’administration de la plateforme et les services en arrière-plan travaillent explicitement entre organisations",
-        "it": "Senza organizzazione assegnata la banca dati non restituisce righe e non consente scritture; solo accesso, amministrazione della piattaforma e servizi in background lavorano esplicitamente tra organizzazioni"
+        "de": "Ohne zugeordnete Organisation liefert die Datenbank keine Zeilen und lässt kein Schreiben zu; nur Anmeldung, öffentliche Links (bis ihr Link einer Organisation zugeordnet ist), Plattform-Verwaltung und Hintergrunddienste arbeiten ausdrücklich organisationsübergreifend. Für einen Notfall kann nur der Betreiber diese Sperre vorübergehend lockern; jede Änderung wird protokolliert",
+        "en": "Without an assigned organisation the database returns no rows and allows no writes; only sign-in, public links (until their link is assigned to an organisation), platform administration and background services explicitly work across organisations. In an emergency only the operator can temporarily relax this lock; every change is logged",
+        "fr": "Sans organisation attribuée, la base de données ne renvoie aucune ligne et n’autorise aucune écriture ; seuls la connexion, les liens publics (jusqu’à ce que leur lien soit rattaché à une organisation), l’administration de la plateforme et les services en arrière-plan travaillent explicitement entre organisations. En cas d’urgence, seul l’exploitant peut assouplir temporairement ce verrou ; chaque modification est journalisée",
+        "it": "Senza organizzazione assegnata la banca dati non restituisce righe e non consente scritture; solo accesso, link pubblici (finché il loro link non è attribuito a un’organizzazione), amministrazione della piattaforma e servizi in background lavorano esplicitamente tra organizzazioni. In caso di emergenza solo il gestore può allentare temporaneamente questo blocco; ogni modifica viene registrata"
       },
       "evidence": [
         {
@@ -2392,6 +2407,11 @@
           "type": "register",
           "path": "security-audit/REGISTER.md",
           "label": "A-03"
+        },
+        {
+          "type": "runbook",
+          "path": "RUNBOOK.md",
+          "label": "### Schalter `rls_enforcement` (Notfall-Rückfall)"
         }
       ]
     },
@@ -2950,10 +2970,10 @@
         "it": "Isolato"
       },
       "text": {
-        "de": "hochgeladene Bilder und Dokumente werden in einem eigenen Dienst ohne Netzwerk, Datenbank und Zugangsdaten geöffnet",
-        "en": "uploaded images and documents are opened in a separate service without network, database or credentials",
-        "fr": "les images et documents téléversés sont ouverts dans un service séparé, sans réseau, base de données ni identifiants",
-        "it": "le immagini e i documenti caricati vengono aperti in un servizio separato, senza rete, banca dati né credenziali"
+        "de": "hochgeladene Bilder und Word-Importe werden in einem eigenen Dienst ohne Netzwerk, Datenbank und Zugangsdaten geöffnet; Dokumente der Dateiablage in einem abgeschotteten Dienst ohne Internetzugang",
+        "en": "uploaded images and Word imports are opened in a separate service without network, database or credentials; documents in file storage in an isolated service without internet access",
+        "fr": "les images téléversées et les imports Word sont ouverts dans un service séparé, sans réseau, base de données ni identifiants ; les documents du classement de fichiers dans un service isolé sans accès à Internet",
+        "it": "le immagini caricate e le importazioni Word vengono aperte in un servizio separato, senza rete, banca dati né credenziali; i documenti dell’archivio file in un servizio isolato senza accesso a Internet"
       },
       "evidence": [
         {
@@ -2980,6 +3000,11 @@
           "type": "register",
           "path": "security-audit/REGISTER.md",
           "label": "C-06"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/services/documents/sandbox.py",
+          "label": "Dokument-Aufrufe (document-worker"
         }
       ]
     },
@@ -3302,16 +3327,21 @@
       "slot": "detail",
       "status": "vorhanden",
       "text": {
-        "de": "Audit-Log, Anmeldeereignisse und Vorfall-Zeitleisten werden alle paar Minuten in einer Hash-Kette versiegelt. Wer Einträge später direkt in der Datenbank ändert oder löscht, fällt bei der laufenden Prüfung auf; die Plattform-Owner erhalten dann sofort einen Alarm. Den Stand der Kette hält hocX zusätzlich ausserhalb der Datenbank fest: in jeder Sicherung und täglich per Mail an die Owner.",
-        "en": "The audit log, sign-in events and incident timelines are sealed into a hash chain every few minutes. Anyone who later changes or deletes entries directly in the database is caught by the ongoing check; the platform owners then get an immediate alert. hocX also records the state of the chain outside the database: in every backup and daily by email to the owners.",
-        "fr": "Le journal d'audit, les événements de connexion et les historiques d'incidents sont scellés toutes les quelques minutes dans une chaîne de hachage. Toute modification ou suppression ultérieure d'entrées directement dans la base de données est détectée par la vérification continue ; les owners de la plateforme reçoivent alors immédiatement une alerte. hocX consigne en outre l'état de la chaîne hors de la base de données : dans chaque sauvegarde et chaque jour par e-mail aux owners.",
-        "it": "Il registro di audit, gli eventi di accesso e le cronologie degli incidenti vengono sigillati ogni pochi minuti in una catena di hash. Chi in seguito modifica o elimina voci direttamente nella banca dati viene scoperto dalla verifica continua; gli owner della piattaforma ricevono subito un allarme. hocX registra inoltre lo stato della catena fuori dalla banca dati: in ogni backup e ogni giorno via e-mail agli owner."
+        "de": "Audit-Log, Anmeldeereignisse und Vorfall-Zeitleisten werden alle paar Minuten in einer Hash-Kette versiegelt. Wer Einträge später direkt in der Datenbank ändert oder löscht, fällt bei der laufenden Prüfung auf; die Plattform-Owner erhalten dann sofort einen Alarm. Die Prüfung läuft in Abschnitten, auch bei grossen Protokollen vollständig. Den Stand der Kette hält hocX zusätzlich ausserhalb der Datenbank fest: in jeder Sicherung und täglich per Mail an die Owner.",
+        "en": "The audit log, sign-in events and incident timelines are sealed into a hash chain every few minutes. Anyone who later changes or deletes entries directly in the database is caught by the ongoing check; the platform owners then get an immediate alert. The check runs in sections and completes even for large logs. hocX also records the state of the chain outside the database: in every backup and daily by email to the owners.",
+        "fr": "Le journal d'audit, les événements de connexion et les historiques d'incidents sont scellés toutes les quelques minutes dans une chaîne de hachage. Toute modification ou suppression ultérieure d'entrées directement dans la base de données est détectée par la vérification continue ; les owners reçoivent alors immédiatement une alerte. La vérification s'effectue par sections, entièrement même pour de gros journaux. hocX consigne en outre l'état de la chaîne hors de la base : dans chaque sauvegarde et chaque jour par e-mail aux owners.",
+        "it": "Il registro di audit, gli eventi di accesso e le cronologie degli incidenti vengono sigillati ogni pochi minuti in una catena di hash. Chi in seguito modifica o elimina voci direttamente nella banca dati viene scoperto dalla verifica continua; gli owner ricevono subito un allarme. La verifica procede per sezioni, completa anche con registri grandi. hocX registra inoltre lo stato della catena fuori dalla banca dati: in ogni backup e ogni giorno via e-mail agli owner."
       },
       "evidence": [
         {
           "type": "code",
           "path": "backend/alembic/versions/0950_log_hash_chain.py",
           "label": "CREATE FUNCTION public.hocx_log_seal("
+        },
+        {
+          "type": "code",
+          "path": "backend/alembic/versions/1010_log_chain_verify_batches.py",
+          "label": "CREATE FUNCTION public.hocx_log_verify(p_full boolean DEFAULT false, p_max_rows integer"
         },
         {
           "type": "code",
@@ -3332,6 +3362,16 @@
           "type": "test",
           "path": "backend/tests/test_log_chain.py",
           "label": "test_backup_anchor_mismatch_stays_red_until_acknowledged"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_log_chain.py",
+          "label": "test_full_verify_runs_in_batches_and_remembers_progress"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_log_chain.py",
+          "label": "test_verify_tick_failing_full_check_keeps_incremental_and_anchor"
         },
         {
           "type": "register",
@@ -3496,16 +3536,26 @@
       "slot": "limit",
       "status": "grenze",
       "text": {
-        "de": "Einige wenige Dateiarten und das Lesen bzw. Entfernen von Metadaten verarbeitet hocX noch im Hauptdienst; dabei werden keine Bilddaten dekodiert.",
-        "en": "A few file types, and reading or removing metadata, are still handled in the main service; no image data is decoded there.",
-        "fr": "Quelques types de fichiers ainsi que la lecture ou la suppression de métadonnées sont encore traités dans le service principal ; aucune donnée d’image n’y est décodée.",
-        "it": "Alcuni tipi di file e la lettura o rimozione dei metadati sono ancora gestiti nel servizio principale; lì non vengono decodificati dati d’immagine."
+        "de": "Einige wenige Dateiarten und das Lesen bzw. Entfernen von Metadaten verarbeitet hocX noch im Hauptdienst; dabei werden keine Bilddaten dekodiert. Dokumente der Dateiablage (PDF, Office-Formate) öffnet für Vorschau, Volltext und Texterkennung ein eigener Dienst ohne Internetzugang und mit Sandbox, der aber Zugang zur Datenbank hat; Tabellen-Importe liest der Hauptdienst in einem eigenen Prozess.",
+        "en": "A few file types, and reading or removing metadata, are still handled in the main service; no image data is decoded there. Documents in file storage (PDF, Office formats) are opened for preview, full text and text recognition by a separate sandboxed service without internet access, which does however have database access; spreadsheet imports are read by the main service in a separate process.",
+        "fr": "Quelques types de fichiers ainsi que la lecture ou la suppression de métadonnées sont encore traités dans le service principal ; aucune donnée d’image n’y est décodée. Les documents du classement de fichiers (PDF, formats Office) sont ouverts pour l’aperçu, le texte intégral et la reconnaissance de texte par un service séparé, sans accès à Internet et en bac à sable, qui a toutefois accès à la base de données ; les imports de tableaux sont lus par le service principal dans un processus séparé.",
+        "it": "Alcuni tipi di file e la lettura o rimozione dei metadati sono ancora gestiti nel servizio principale; lì non vengono decodificati dati d’immagine. I documenti dell’archivio file (PDF, formati Office) vengono aperti per anteprima, testo completo e riconoscimento del testo da un servizio separato senza accesso a Internet e in sandbox, che però ha accesso alla banca dati; le importazioni di tabelle vengono lette dal servizio principale in un processo separato."
       },
       "evidence": [
         {
           "type": "register",
           "path": "security-audit/REGISTER.md",
           "label": "C-06"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/services/documents/sandbox.py",
+          "label": "Dokument-Aufrufe (document-worker"
+        },
+        {
+          "type": "config",
+          "path": "docker-compose.release.yml",
+          "label": "APP_DATABASE_URL_FILE"
         }
       ]
     },
@@ -3515,10 +3565,10 @@
       "slot": "limit",
       "status": "grenze",
       "text": {
-        "de": "Die Hash-Kette macht nachträgliche Änderungen sichtbar, verhindert aber nicht, dass ein übernommener Server falsche Einträge anfügt. Einträge der letzten Minuten sind bis zur nächsten Versiegelung noch nicht geschützt, und für Einträge von vor der Einführung ist nur ihr Stand ab diesem Zeitpunkt nachweisbar. Eine laufende Kopie der Protokolle ausserhalb des Servers gibt es noch nicht. Personenangaben in den Einträgen lassen sich für den Datenschutz entfernen; ein solches Leeren fällt in der Kette bewusst nicht auf.",
-        "en": "The hash chain makes later changes visible, but it does not stop a compromised server from appending false entries. Entries from the last few minutes are not protected until the next sealing, and for entries from before its introduction only their state from that point on is provable. There is no continuous copy of the logs outside the server yet. Personal details in the entries can be removed for data protection; such clearing deliberately does not show up in the chain.",
-        "fr": "La chaîne de hachage rend visibles les modifications ultérieures, mais n'empêche pas un serveur compromis d'ajouter de fausses entrées. Les entrées des dernières minutes ne sont pas protégées jusqu'au prochain scellement, et pour les entrées antérieures à son introduction, seul leur état à partir de ce moment est prouvable. Il n'existe pas encore de copie continue des journaux hors du serveur. Les données personnelles des entrées peuvent être supprimées pour la protection des données ; un tel effacement n'apparaît volontairement pas dans la chaîne.",
-        "it": "La catena di hash rende visibili le modifiche successive, ma non impedisce a un server compromesso di aggiungere voci false. Le voci degli ultimi minuti non sono protette fino alla prossima sigillatura, e per le voci precedenti alla sua introduzione è dimostrabile solo il loro stato da quel momento. Non esiste ancora una copia continua dei registri fuori dal server. I dati personali nelle voci possono essere rimossi per la protezione dei dati; tale cancellazione volutamente non emerge nella catena."
+        "de": "Die Hash-Kette macht nachträgliche Änderungen sichtbar, verhindert aber nicht, dass ein übernommener Server falsche Einträge anfügt. Wer die Datenbank mit Eigentümerrechten übernimmt, kann die Siegel neu berechnen; das zeigt erst der Abgleich mit dem Stand in Sicherungen und Mails. Einträge der letzten Minuten sind bis zur nächsten Versiegelung ungeschützt, ältere Einträge erst ab der Einführung. Eine laufende Kopie der Protokolle ausserhalb des Servers gibt es noch nicht. Für den Datenschutz geleerte Personenangaben fallen bewusst nicht auf.",
+        "en": "The hash chain makes later changes visible, but does not stop a compromised server from appending false entries. Anyone who takes over the database with owner rights can recompute the seals; only comparison with the state in backups and emails reveals this. Entries from the last few minutes are unprotected until the next sealing, older entries only from its introduction. There is no continuous copy of the logs outside the server yet. Personal details cleared for data protection deliberately do not show up.",
+        "fr": "La chaîne de hachage rend visibles les modifications ultérieures, sans empêcher un serveur compromis d'ajouter de fausses entrées. Quiconque prend la base avec les droits de propriétaire peut recalculer les sceaux ; seule la comparaison avec l'état des sauvegardes et des e-mails le révèle. Les entrées des dernières minutes ne sont protégées qu'au prochain scellement, les anciennes à partir de l'introduction. Pas encore de copie continue des journaux hors du serveur. Les données personnelles effacées pour la protection des données n'apparaissent volontairement pas.",
+        "it": "La catena di hash rende visibili le modifiche successive, ma non impedisce a un server compromesso di aggiungere voci false. Chi prende la banca dati con i diritti di proprietario può ricalcolare i sigilli; lo rivela solo il confronto con lo stato nei backup e nelle e-mail. Le voci degli ultimi minuti sono protette solo dalla prossima sigillatura, quelle vecchie dalla sua introduzione. Non esiste ancora una copia continua dei registri fuori dal server. I dati personali cancellati per la protezione dei dati volutamente non emergono."
       },
       "evidence": [
         {
