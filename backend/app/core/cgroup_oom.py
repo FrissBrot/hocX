@@ -2,9 +2,11 @@
 
 Die Docker-API zeigt ``OOMKilled`` nur, wenn der Hauptprozess des Containers stirbt. Beendet der
 Kernel einen Kindprozess (z. B. einen Postgres-Backend), läuft der Container weiter und Docker
-meldet nichts; der Zähler im cgroup des Containers steigt aber. Der Host-cgroup-Baum ist
-schreibgeschützt unter ``settings.host_cgroup_root`` eingehängt (docker-compose, kein privileged,
-keine Capabilities). Fehlt der Mount oder läuft der Host mit cgroup v1, ist ``available()`` falsch
+meldet nichts; der Zähler im cgroup des Containers steigt aber. Eingehängt ist nur
+``/sys/fs/cgroup/system.slice`` des Hosts, schreibgeschützt unter ``settings.host_cgroup_root``
+(docker-compose, kein privileged, keine Capabilities). Der cgroupfs-Pfad (``docker/<id>``) ist
+nur ein Code-Rückfall für den Fall, dass die Wurzel eingehängt wird; ohne ihn bleibt die
+Auswertung bei anderem Treiber aus. Fehlt der Mount oder läuft der Host mit cgroup v1, ist ``available()`` falsch
 und die Auswertung entfällt still."""
 
 from __future__ import annotations
@@ -19,8 +21,10 @@ _PATTERNS = ("system.slice/docker-{id}*.scope", "docker/{id}*")
 
 
 def available() -> bool:
-    """cgroup v2 des Hosts ist eingehängt (nur v2 hat cgroup.controllers im Wurzelverzeichnis)."""
-    return os.path.isfile(os.path.join(settings.host_cgroup_root, "cgroup.controllers"))
+    """cgroup v2 des Hosts ist eingehängt (nur v2 kennt cgroup.controllers). Eingehängt ist im
+    Compose nur ``system.slice`` (systemd-Treiber); die Wurzel zählt für den cgroupfs-Rückfall."""
+    root = settings.host_cgroup_root
+    return any(os.path.isfile(os.path.join(root, *part, "cgroup.controllers")) for part in ((), ("system.slice",)))
 
 
 def oom_kill_count(container_id: str) -> int | None:

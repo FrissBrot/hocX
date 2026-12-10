@@ -578,8 +578,8 @@ services:
       # DB-IP-Länderdatenbank, nur lesend (schreibt der job-worker, Job geoip_update)
       - geoip_data:/var/lib/hocx/geoip:ro
       # OOM-Zähler je Container (cgroup v2 memory.events), nur lesend: Prüfung «Container wegen
-      # Speichermangel beendet» (RUNBOOK §48). Kein privileged, keine Capabilities.
-      - /sys/fs/cgroup:/host-cgroup:ro
+      # Speichermangel beendet» (RUNBOOK §48). Nur system.slice (systemd-Treiber), kein privileged.
+      - /sys/fs/cgroup/system.slice:/host-cgroup/system.slice:ro
     healthcheck:
       # Kein curl im python:3.15-slim-Image (siehe Audit) - urllib aus der Stdlib genuegt fuer
       # einen simplen Liveness-Check gegen den Health-Endpoint aus app/main.py.

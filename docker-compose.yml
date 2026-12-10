@@ -378,8 +378,8 @@ services:
       - parser_socket:/run/hocx-parser:ro
       - ./backend:/app
       # OOM-Zähler je Container (cgroup v2 memory.events), nur lesend: Prüfung «Container wegen
-      # Speichermangel beendet» (RUNBOOK §48). Kein privileged, keine Capabilities.
-      - /sys/fs/cgroup:/host-cgroup:ro
+      # Speichermangel beendet» (RUNBOOK §48). Nur system.slice (systemd-Treiber), kein privileged.
+      - /sys/fs/cgroup/system.slice:/host-cgroup/system.slice:ro
       # HOCX_STORAGE_PATH (.env) zeigt lokal auf ./storage; sobald ein Cloud Volume gemountet
       # ist, dort umbiegen - kein Compose-/Code-Aendern noetig.
       - ${HOCX_STORAGE_PATH:-./storage}:/app/storage

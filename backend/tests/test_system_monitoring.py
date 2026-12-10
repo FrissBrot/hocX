@@ -786,3 +786,16 @@ def test_detect_oom_kills_silent_without_cgroup_mount(clean_state, monkeypatch, 
     system_health_service.detect_oom_kills(clean_state, _snapshot())
     check = system_health_service._check_container_oom(clean_state, NOW)
     assert (check.status, check.params["cgroup"]) == ("ok", "unavailable")
+
+
+def test_cgroup_available_with_only_system_slice_mounted(tmp_path, monkeypatch):
+    from app.core import cgroup_oom
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "host_cgroup_root", str(tmp_path))
+    assert not cgroup_oom.available()
+    slice_dir = tmp_path / "system.slice"
+    (slice_dir / ("docker-" + "ab" * 32 + ".scope")).mkdir(parents=True)
+    (slice_dir / "cgroup.controllers").write_text("memory pids\n")
+    (slice_dir / ("docker-" + "ab" * 32 + ".scope") / "memory.events").write_text("oom_kill 3\n")
+    assert cgroup_oom.available() and cgroup_oom.oom_kill_count("abababababab") == 3
