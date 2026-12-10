@@ -118,7 +118,9 @@
     "assignToMe": "Assegna a me",
     "untilNextSession": "Entro la prossima seduta",
     "create": "Crea attività",
-    "created": "Attività creata"
+    "created": "Attività creata",
+    "notesSaved": "Note salvate",
+    "saveNotes": "Salva note"
   },
   "editor": {
     "activeNow": "Attivi ora",

@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
 
-import { dayMonthShort, elementOutstanding, outstandingChips, swissTodayIso } from "./outstanding";
+import {
+  cannotSubmitText,
+  dayMonthShort,
+  daysUntil,
+  elementOutstanding,
+  elementStateKind,
+  missingCount,
+  nextClosesInDays,
+  outstandingChips,
+  swissTodayIso,
+} from "./outstanding";
 import type { AssignmentSummary } from "@/types/api";
 
 function summary(outstanding: AssignmentSummary["outstanding"]): AssignmentSummary {
@@ -47,5 +57,43 @@ describe("dates", () => {
     expect(dayMonthShort("2026-03-07")).toBe("07.03.");
     // 23:30 UTC am 31.12. ist in Zürich schon der 1.1.
     expect(swissTodayIso(new Date("2026-12-31T23:30:00Z"))).toBe("2027-01-01");
+  });
+});
+
+describe("Übersicht 1.14", () => {
+  const withOutstanding = (outstanding: AssignmentSummary["outstanding"]) => summary(outstanding);
+
+  it("rechnet Tage bis zum nächsten Schliessen, heute = 0, vorbei = keine Zeile", () => {
+    expect(daysUntil("2026-12-15", "2026-12-10")).toBe(5);
+    expect(nextClosesInDays(withOutstanding({ open: 1, overdue: 0, upcoming: 0, next_opens_on: null, next_closes_on: "2026-12-15" }), "2026-12-10")).toBe(5);
+    expect(nextClosesInDays(withOutstanding({ open: 1, overdue: 0, upcoming: 0, next_opens_on: null, next_closes_on: "2026-12-10" }), "2026-12-10")).toBe(0);
+    expect(nextClosesInDays(withOutstanding({ open: 1, overdue: 0, upcoming: 0, next_opens_on: null, next_closes_on: "2026-12-01" }), "2026-12-10")).toBeNull();
+    expect(nextClosesInDays(withOutstanding({ open: 1, overdue: 0, upcoming: 0, next_opens_on: null, next_closes_on: "2026-12-15" }), "2026-12-10", true)).toBeNull();
+    expect(nextClosesInDays(withOutstanding({ open: 1, overdue: 0, upcoming: 0, next_opens_on: null }), "2026-12-10")).toBeNull();
+  });
+
+  it("«N fehlt noch» nur, wenn nichts mehr später öffnet und nur wenige fehlen", () => {
+    expect(missingCount(withOutstanding({ open: 0, overdue: 1, upcoming: 0, next_opens_on: null }))).toBe(1);
+    expect(missingCount(withOutstanding({ open: 2, overdue: 1, upcoming: 0, next_opens_on: null }))).toBe(3);
+    expect(missingCount(withOutstanding({ open: 4, overdue: 0, upcoming: 0, next_opens_on: null }))).toBeNull();
+    expect(missingCount(withOutstanding({ open: 1, overdue: 0, upcoming: 2, next_opens_on: null }))).toBeNull();
+    expect(missingCount(withOutstanding({ open: 0, overdue: 0, upcoming: 0, next_opens_on: null }))).toBeNull();
+    expect(missingCount(withOutstanding({ open: 1, overdue: 0, upcoming: 0, next_opens_on: null }), true)).toBeNull();
+  });
+
+  it("Status je Abgabefeld: eingereicht, geschlossen, offen, überfällig, öffnet später", () => {
+    const today = "2026-12-10";
+    expect(elementStateKind({ status: "submitted", window_start: null, window_end: "2026-12-01" }, today)).toBe("submitted");
+    expect(elementStateKind({ status: "closed", window_start: null, window_end: null }, today)).toBe("closed");
+    expect(elementStateKind({ status: "open", window_start: "2026-12-12", window_end: null }, today)).toBe("upcoming");
+    expect(elementStateKind({ status: "open", window_start: null, window_end: "2026-12-09" }, today)).toBe("overdue");
+    expect(elementStateKind({ status: "open", window_start: null, window_end: "2026-12-09" }, today, true)).toBe("open");
+    expect(elementStateKind({ status: "open", window_start: null, window_end: null }, today)).toBe("open");
+  });
+
+  it("Text für Personen ohne Login nennt die übrigen als Anzahl", () => {
+    const t = (key: string, values?: Record<string, string | number>) => `${key}:${JSON.stringify(values)}`;
+    expect(cannotSubmitText(t, 2, ["A", "B"])).toBe('cards.cannotSubmitNames:{"names":"A, B"}');
+    expect(cannotSubmitText(t, 25, ["A", "B"])).toBe('cards.cannotSubmitNamesMore:{"names":"A, B","count":23}');
   });
 });

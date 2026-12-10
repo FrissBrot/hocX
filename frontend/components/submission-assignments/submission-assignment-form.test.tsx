@@ -12,6 +12,7 @@ import {
   formFromAssignment,
   newManualElement,
   formProblem,
+  internalSwitchMessage,
   OFFSET_DAYS_MAX,
   initialForm,
   assignmentTemplates,
@@ -49,12 +50,14 @@ function Harness({
   editing = false,
   onChange,
   confirmRemoveElement,
+  confirmInternal,
 }: {
   start?: FormState;
   onSubmit?: () => void;
   editing?: boolean;
   onChange?: (form: FormState) => void;
   confirmRemoveElement?: (name: string) => Promise<boolean>;
+  confirmInternal?: (options: { title: string; message: string; confirmLabel: string }) => Promise<boolean>;
 }) {
   const [form, setFormState] = useState<FormState>(start);
   const setForm: typeof setFormState = (update) =>
@@ -76,6 +79,7 @@ function Harness({
       availableCycleConfigs={[]}
       availableParticipants={people}
       confirmRemoveElement={confirmRemoveElement}
+      confirmInternal={confirmInternal}
       onSubmit={onSubmit}
       onClose={vi.fn()}
       onManageLinks={vi.fn()}
@@ -594,5 +598,55 @@ describe("Tags für die Pendenzen (Migration 0202)", () => {
     } as SubmissionAssignment) };
     expect(base.todo_tags).toEqual([]);
     expect(base.todo_own_tag).toBe(false);
+  });
+});
+
+describe("Nur intern / mit Link (1.14)", () => {
+  const base: FormState = { ...initialForm, title: "Berichte", tag_filter: "Scharanlass", link_ids: ["link-1"], owner_access: "manage" };
+
+  it("sendet bei «nur intern» keine Links und keinen persönlichen Link", () => {
+    expect(assignmentPayload({ ...base, access_mode: "internal", responsible_participant_source: "leadership_ids" })).toMatchObject({
+      access_mode: "internal", link_ids: [], owner_access: "off", owner_resubmit_only_personal: false,
+    });
+    expect(assignmentPayload(base)).toMatchObject({ access_mode: "link", link_ids: ["link-1"], owner_access: "manage" });
+    expect(formFromAssignment({ access_mode: "internal", title: "x", source_type: "events", cycle_offsets: [], allowed_file_types: [], link_ids: [] } as unknown as SubmissionAssignment).access_mode).toBe("internal");
+  });
+
+  it("verlangt bei «nur intern» Verantwortliche", () => {
+    expect(formProblem({ ...base, access_mode: "internal" }, t)).toBe(t("accessMode.needsResponsible"));
+    expect(formProblem({ ...base, access_mode: "internal", responsible_participant_source: "leadership_ids" }, t)).toBeNull();
+    const manual: FormState = { ...base, source_type: "manual", tag_filter: "", access_mode: "internal", manual_elements: [newManualElement("A")] };
+    expect(formProblem(manual, t)).toBe(t("accessMode.needsResponsible"));
+    expect(formProblem({ ...manual, manual_elements: [newManualElement("A", { responsible_participant_ids: ["p-anna"] })] }, t)).toBeNull();
+  });
+
+  it("erklärt das Umstellen mit Links und Verantwortlichen", () => {
+    const message = internalSwitchMessage({ ...base, responsible_participant_source: "leadership_ids" }, ["Mitglieder", "Vorstand"], "Leitung", t);
+    expect(message).toContain("«Mitglieder, Vorstand»");
+    expect(message).toContain("«Leitung»");
+    expect(message.split("\n")).toHaveLength(5);
+  });
+
+  it("fragt beim Bearbeiten vor dem Umstellen nach und blendet danach die Links aus", async () => {
+    const confirmInternal = vi.fn().mockResolvedValue(true);
+    const onChange = vi.fn();
+    render(<Harness editing start={{ ...base, responsible_participant_source: "leadership_ids" }} confirmInternal={confirmInternal} onChange={onChange} />);
+    fireEvent.click(screen.getAllByRole("button", { name: /Ändern/ })[4]);
+    expect(screen.getByText("Erreichbar über")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio", { name: "Nur intern" }));
+    await vi.waitFor(() => expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ access_mode: "internal" })));
+    expect(confirmInternal).toHaveBeenCalledWith(expect.objectContaining({ title: expect.stringContaining("Berichte") }));
+    expect(screen.queryByText("Erreichbar über")).not.toBeInTheDocument();
+  });
+
+  it("bleibt bei «Abbrechen» der Rückfrage beim Link", async () => {
+    const confirmInternal = vi.fn().mockResolvedValue(false);
+    const onChange = vi.fn();
+    render(<Harness editing start={base} confirmInternal={confirmInternal} onChange={onChange} />);
+    fireEvent.click(screen.getAllByRole("button", { name: /Ändern/ })[4]);
+    fireEvent.click(screen.getByRole("radio", { name: "Nur intern" }));
+    await vi.waitFor(() => expect(confirmInternal).toHaveBeenCalled());
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByText("Erreichbar über")).toBeInTheDocument();
   });
 });

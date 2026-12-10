@@ -7273,12 +7273,13 @@ body:has(.mobile-shell) .bg-upload-indicator-icon { width: 28px; height: 28px; }
 .todo-collect-file-name { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .todo-collect-file-text small { font-size: var(--text-xs); overflow-wrap: anywhere; }
 .todo-collect-arrow { flex-shrink: 0; color: var(--muted); }
-.todo-collect-offer { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3); border: 1px dashed var(--border-strong); border-radius: var(--radius-md); }
+.todo-collect-offer, .todo-collect-drop { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3); border: 1px dashed var(--border-strong); border-radius: var(--radius-md); }
 .todo-collect-offer-icon { display: grid; place-items: center; flex-shrink: 0; width: 32px; height: 32px; border-radius: var(--radius-sm); background: var(--accent-soft); color: var(--accent); }
 .todo-collect-offer-text { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
 .todo-collect-offer-text strong, .todo-collect-card-body strong { font-size: var(--text-sm); font-weight: 600; color: var(--text); }
 .todo-collect-offer-text small, .todo-collect-card small { font-size: var(--text-xs); color: var(--muted); }
-.todo-collect-offer .button-secondary { flex-shrink: 0; width: auto; }
+.todo-collect-offer .button-secondary, .todo-collect-drop .button-secondary { flex-shrink: 0; width: auto; }
+.todo-collect-drop-active { border-color: var(--accent); background: var(--accent-soft); }
 .todo-collect-card { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border)); border-radius: var(--radius-md); background: color-mix(in srgb, var(--accent-soft) 45%, var(--panel)); }
 .todo-collect-card-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .todo-collect-card-state { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-width: 0; }

@@ -144,7 +144,8 @@
     "todo_collective_task_package": "Une tâche issue d’un paquet de tâches ne peut pas être convertie.",
     "todo_collective_fines": "Cette tâche a déjà des amendes ; elle ne peut plus être convertie.",
     "todo_collective_no_people": "Une tâche collective nécessite au moins une personne.",
-    "todo_not_collective": "Cette tâche n’est pas une tâche collective."
+    "todo_not_collective": "Cette tâche n’est pas une tâche collective.",
+    "todo_collective_submission_parent": "La tâche, l’échéance et les personnes de cette tâche groupée viennent de la remise et se modifient là-bas."
   },
   "personal": {
     "pageTitle": "Mes tâches",
@@ -229,16 +230,16 @@
       "todo_from_task_package": "Les tâches d’un paquet de tâches ne peuvent pas être collectées comme remise.",
       "todo_closed": "Les tâches terminées ou annulées ne peuvent pas être collectées comme remise.",
       "todo_without_assignee": "La tâche a besoin d’une personne responsable pour être collectée comme remise.",
-      "todo_too_many_assignees": "Une remise a au maximum 50 responsables par élément.",
+      "todo_too_many_assignees": "Trop de personnes pour une remise.",
       "submission_no_default_link": "Il n’y a pas de lien standard pour les remises. Veuillez d’abord créer un lien sous Dépôts.",
       "protocol_closed": "Le procès-verbal est clôturé.",
-      "submission_conflict": "La remise n’a pas pu être créée. Veuillez réessayer."
+      "submission_conflict": "La remise n’a pas pu être créée. Veuillez réessayer.",
+      "todo_collective_submission": "Une tâche groupée se collecte en entier (dans la fenêtre de la tâche groupée)."
     }
   },
   "filesCount": "{count, plural, one {# fichier} other {# fichiers}}",
   "collect": {
     "offerTitle": "Il manque encore un fichier ?",
-    "offerText": "Le collecter comme remise. La tâche se termine dès que le fichier est là.",
     "collect": "Collecter",
     "badgeOpen": "Remise ouverte",
     "badgeClosed": "Remise fermée",
@@ -269,7 +270,20 @@
       "submission_not_stoppable": "Cette remise ne peut pas être arrêtée ici (déjà remise ou plusieurs éléments). Veuillez la modifier sous Remises.",
       "protocol_closed": "Le procès-verbal est clôturé.",
       "todo_not_submission": "Cette tâche n'appartient à aucune remise."
-    }
+    },
+    "offerTextInternal": "Collecter comme remise : la personne responsable téléverse le fichier ici, dans sa tâche. La tâche se termine dès que le fichier est vérifié.",
+    "offerTextLink": "Collecter comme remise : téléverser dans la tâche ou sans connexion via un lien. La tâche se termine dès que le fichier est vérifié.",
+    "alsoViaLink": "Aussi via un lien, sans connexion – uniquement pour qui reçoit le lien",
+    "responsibleUploadsHere": "{count, plural, one {{names} téléverse le fichier dans la tâche} other {{names} téléversent le fichier dans la tâche}}",
+    "internalOnly": "Interne uniquement : il n’y a pas de lien.",
+    "dropTitle": "Glisser un fichier ici ou le choisir",
+    "chooseFile": "Choisir un fichier",
+    "uploading": "Téléversement …",
+    "uploaded": "Fichier téléversé – il est en cours d’analyse antivirus.",
+    "uploadFailed": "« {name} » n’a pas pu être téléversé.",
+    "uploadAnyType": "Tous les types de fichiers",
+    "uploadRemaining": "{count, plural, =0 {plus aucun fichier} one {encore # fichier} other {encore # fichiers}}",
+    "uploadMaxSize": "jusqu’à {size} Mo par fichier"
   },
   "fileDrop": {
     "searchHint": "ou glisser dans la fenêtre",
@@ -339,6 +353,15 @@
     "hidePeople": "Masquer les personnes de « {task} »",
     "noMembers": "Pas encore de personnes.",
     "statusCancelled": "Annulée",
-    "noneMatching": "Aucune personne dans cette sélection."
+    "noneMatching": "Aucune personne dans cette sélection.",
+    "submissionRunning": "Remise en cours",
+    "submissionFields": "{total, plural, one {# champ de remise} other {# champs de remise}}, {open} ouverts",
+    "openInSubmissions": "Ouvrir dans les remises",
+    "submissionInternalHint": "Interne uniquement : chaque personne téléverse son fichier directement dans sa tâche. Les champs fermés peuvent être rouverts dans les remises.",
+    "submissionLinkHint": "Chaque personne téléverse dans sa tâche ou via le lien. Les champs fermés peuvent être rouverts dans les remises.",
+    "collectTitle": "Collecter comme remise",
+    "collectText": "Chaque personne reçoit un champ de remise, p. ex. pour une attestation. {open} ouvertes – se terminent avec le fichier ; {done} déjà terminées – champ fermé tout de suite.",
+    "collectButton": "Créer la remise",
+    "fromSubmissionHint": "Tâche groupée issue d’une remise : tâche, échéance et personnes viennent de la remise et se modifient là-bas. Chaque tâche se termine avec son fichier."
   }
 }

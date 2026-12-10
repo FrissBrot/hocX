@@ -118,7 +118,9 @@
     "assignToMe": "Assign to me",
     "untilNextSession": "By next meeting",
     "create": "Create todo",
-    "created": "Todo created"
+    "created": "Todo created",
+    "notesSaved": "Notes saved",
+    "saveNotes": "Save notes"
   },
   "editor": {
     "activeNow": "Active now",

@@ -439,6 +439,7 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
           busy={busy}
           onToggle={(todo) => void cycleStatus(todo)}
           onOpen={(todo) => setEditTodoId(todo.id)}
+          canOpen={canOpen}
           onReassign={reassign}
         />
       ) : (
@@ -587,7 +588,8 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
           todos={searched}
           today={today}
           nameById={nameById}
-          onOpenTodo={canEdit ? (todo) => setEditTodoId(todo.id) : undefined}
+          onOpenTodo={(todo) => setEditTodoId(todo.id)}
+          canOpenTodo={canOpen}
         />
       ) : null}
 
@@ -621,6 +623,8 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
         key={editingTodo.id}
         todo={editingTodo}
         canEdit={canEdit}
+        canCollectSubmission={canEdit && can(session, "submissions.manage")}
+        canReadSubmission={can(session, "submissions.read")}
         participants={participants}
         participantsHidden={!can(session, "participants.read")}
         tagSuggestions={allTagSuggestions}

@@ -24,10 +24,20 @@ import {
 } from "@/components/submission-assignments/submission-assignment-form";
 import { SubmissionLinkManager } from "@/components/submission-assignments/submission-link-manager";
 import { boxHintTarget, boxHintVariant, useBoxHintText } from "@/components/submission-assignments/submission-box-hint";
-import { assignmentLinkState, boxHint, splitOpenAssignments } from "@/lib/submissions/box-availability";
-import { elementOutstanding, swissTodayIso, type OutstandingKind } from "@/lib/submissions/outstanding";
+import { assignmentBoxHint, splitOpenAssignments } from "@/lib/submissions/box-availability";
+import {
+  cannotSubmitText,
+  dayMonthShort,
+  elementOutstanding,
+  elementStateKind,
+  missingCount,
+  nextClosesInDays,
+  swissTodayIso,
+  type OutstandingKind,
+} from "@/lib/submissions/outstanding";
+import { SubmissionAssignmentWizard } from "@/components/submission-assignments/submission-assignment-wizard";
 import { OutstandingChips } from "@/components/submission-assignments/outstanding-chips";
-import { AssignmentLinkField, SubmissionCreatedModal } from "@/components/submission-assignments/submission-share-link";
+import { AssignmentLinkField, SubmissionCreatedModal, assignmentPublicUrl } from "@/components/submission-assignments/submission-share-link";
 import { browserApiFetch } from "@/lib/api/client";
 import { formatDate, formatDateTime } from "@/lib/utils/format";
 import { useToast } from "@/contexts/toast-context";
@@ -124,34 +134,29 @@ type Props = {
   canReview?: boolean;
 };
 
-function statusLabel(element: SubmissionElementStatusEntry, t: TFunc): string {
-  if (element.status === "closed") return t("statusClosed");
+/** Status-Text je Abgabefeld (1.14): Noch nicht offen / Öffnet am …, Offen, noch nichts,
+ * Eingereicht, Geschlossen, Überfällig; Scan-Zustände gehen vor. */
+function statusLabel(element: SubmissionElementStatusEntry, t: TFunc, todayIso: string, keepOpen: boolean): string {
   if (element.status === "submitted") {
     if (element.files.some((f) => f.scan_status === "error")) return t("scanError");
     if (element.files.some((f) => f.scan_status === "pending")) return t("statusInQuarantine");
-    return t("statusSubmitted");
   }
-  const now = new Date();
-  const end = element.window_end ? new Date(element.window_end) : null;
-  const start = element.window_start ? new Date(element.window_start) : null;
-  if (end && now > end) return t("statusNotSubmitted");
-  if (start && now < start) return t("statusPending");
-  return t("statusOpen");
+  const kind = elementStateKind(element, todayIso, keepOpen);
+  if (kind === "upcoming" && element.window_start) return t("elementState.opensOn", { date: dayMonthShort(element.window_start) });
+  return t(`elementState.${kind}`);
 }
 
 // Jeder Zustand hat eine eigene Farbe: grün = abgegeben, gelb = in Prüfung, blau = läuft,
 // grau = noch nicht gestartet oder ohne Abgabe geschlossen, rot = Frist vorbei ohne Abgabe bzw.
 // Scanfehler.
-function statusVariant(element: SubmissionElementStatusEntry): BadgeVariant {
+function statusVariant(element: SubmissionElementStatusEntry, todayIso: string, keepOpen: boolean): BadgeVariant {
   if (element.files.some((f) => f.scan_status === "error")) return "danger";
   if (element.files.some((f) => f.scan_status === "pending")) return "warning";
   if (element.status === "submitted") return "success";
   if (element.status === "closed") return element.files.length ? "success" : "neutral";
-  const now = new Date();
-  const end = element.window_end ? new Date(element.window_end) : null;
-  const start = element.window_start ? new Date(element.window_start) : null;
-  if (end && now > end) return "danger";
-  if (start && now < start) return "neutral";
+  const kind = elementOutstanding(element, todayIso, keepOpen);
+  if (kind === "overdue") return "danger";
+  if (kind === "upcoming") return "neutral";
   return "info";
 }
 
@@ -291,6 +296,18 @@ function VerifiedIcon() {
   );
 }
 
+/** Warnung in der Karte: Zahl sichtbar, Namen im Tooltip und für Screenreader. */
+function CannotSubmitBadge({ count, names }: { count: number; names: string[] }) {
+  const t = useTranslations("submissionAssignments");
+  const detail = cannotSubmitText(t, count, names);
+  return (
+    <span className="subm-card-box-hint-text" title={detail} data-testid="submission-cannot-submit">
+      <span aria-hidden="true"><Badge variant="warning" dot>{t("cards.cannotSubmit", { count })}</Badge></span>
+      <span className="visually-hidden">{detail}</span>
+    </span>
+  );
+}
+
 export function SubmissionAssignmentManager({ initialAssignments, initialLinks, availableLists, availableEvents, availableParticipants, availableCycleConfigs, listsHidden = false, participantsHidden = false, tenantName = null, initialSelectedId = null, initialEdit = false, availableReviewers = [], canManage = true, canReview = true }: Props) {
   const t = useTranslations("submissionAssignments");
   // Vorschläge für die Pendenzen-Tags einer Abgabe (Migration 0202)
@@ -310,6 +327,8 @@ export function SubmissionAssignmentManager({ initialAssignments, initialLinks, 
   // im State) und danach wieder geöffnet – kein zweites Modal im Modal.
   const [linksReturnToForm, setLinksReturnToForm] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
+  // «Neue Abgabe»: Erstell-Assistent (1.14); das Formular bleibt fürs Bearbeiten
+  const [wizardOpen, setWizardOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<FormState>(initialForm);
 
@@ -357,10 +376,27 @@ export function SubmissionAssignmentManager({ initialAssignments, initialLinks, 
   const expiredAssignments = completion === "open" ? openSplit.expired.filter(matchesSearch) : [];
 
   function openCreate() {
-    setEditingId(null);
-    // Default link(s) are preselected for a new Abgabe.
-    setForm({ ...initialForm, link_ids: links.filter((link) => link.is_default).map((link) => link.id) });
-    setModalOpen(true);
+    setWizardOpen(true);
+  }
+
+  function handleCreated(saved: SubmissionAssignment) {
+    setWizardOpen(false);
+    setAssignments((current) => [saved, ...current]);
+    void browserApiFetch<AssignmentSummary>(`/api/submission-assignments/${saved.id}/summary`)
+      .then((summary) => setSummaries((prev) => ({ ...prev, [saved.id]: summary })))
+      .catch(() => {});
+    showToast(t("flow.createdToast"), "success");
+    // Mit Link: Link zum Teilen gleich zur Hand
+    if (saved.access_mode !== "internal") setCreatedAssignment(saved);
+  }
+
+  async function copyAssignmentLink(url: string) {
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast(t("cards.linkCopied"), "success");
+    } catch {
+      showToast(t("cards.copyFailed"), "error");
+    }
   }
 
   function openLinksFromForm() {
@@ -703,7 +739,7 @@ export function SubmissionAssignmentManager({ initialAssignments, initialLinks, 
   }
 
   function renderBoxHint(assignment: SubmissionAssignment) {
-    const hint = boxHint(summaries[assignment.id], Boolean(assignment.completed_at), assignmentLinkState(assignment, links, canManage));
+    const hint = assignmentBoxHint(assignment, summaries[assignment.id], links, canManage);
     if (!hint) return null;
     const target = boxHintTarget(hint);
     const actionLabel = boxHintTexts.actionLabel(hint);
@@ -730,6 +766,30 @@ export function SubmissionAssignmentManager({ initialAssignments, initialLinks, 
     );
   }
 
+  /** Kennzeichen «Nur intern», «Nächster Anlass schliesst in N Tagen», «N fehlt noch» und – nur für
+   * die Verwaltung – Verantwortliche ohne Login (1.14). */
+  function renderStatusLine(assignment: SubmissionAssignment) {
+    const summary = summaries[assignment.id];
+    const completed = Boolean(assignment.completed_at);
+    const isInternal = assignment.access_mode === "internal";
+    const closesIn = nextClosesInDays(summary, todayIso, completed);
+    const missing = missingCount(summary, completed);
+    const cannot = canManage && isInternal ? summary?.cannot_submit ?? 0 : 0;
+    if (!isInternal && closesIn === null && missing === null && cannot === 0) return null;
+    return (
+      <div className="subm-card-box-hint" data-testid="submission-card-status">
+        {isInternal ? <Badge variant="neutral">{t("accessMode.internalBadge")}</Badge> : null}
+        {closesIn !== null ? (
+          <span className="subm-card-box-hint-text">
+            {closesIn === 0 ? t("cards.closesToday", { source: assignment.source_type }) : t("cards.closesIn", { source: assignment.source_type, count: closesIn })}
+          </span>
+        ) : null}
+        {missing !== null ? <span className="subm-card-box-hint-text">{t("cards.missing", { count: missing })}</span> : null}
+        {cannot > 0 ? <CannotSubmitBadge count={cannot} names={summary?.cannot_submit_names ?? []} /> : null}
+      </div>
+    );
+  }
+
   function renderCard(assignment: SubmissionAssignment) {
     return (
       <article
@@ -750,6 +810,7 @@ export function SubmissionAssignmentManager({ initialAssignments, initialLinks, 
             {assignment.completed_at ? <Badge variant="success">{t("completedBadge")}</Badge> : null}
           </div>
           <span className="subm-card-meta">{metaLine(assignment)}</span>
+          {renderStatusLine(assignment)}
           {renderBoxHint(assignment)}
         </div>
         <div className="subm-card-progress">
@@ -762,6 +823,14 @@ export function SubmissionAssignmentManager({ initialAssignments, initialLinks, 
         </div>
         {canManage ? (
           <div className="subm-card-actions">
+            {(() => {
+              const url = assignment.access_mode === "internal" ? null : assignmentPublicUrl(assignment, links);
+              return url ? (
+                <button type="button" className="button-secondary" onClick={(e) => { e.stopPropagation(); void copyAssignmentLink(url); }}>
+                  {t("cards.copyLink")}
+                </button>
+              ) : null;
+            })()}
             <button
               type="button"
               className="subm-sidebar-icon-button"
@@ -912,7 +981,7 @@ export function SubmissionAssignmentManager({ initialAssignments, initialLinks, 
                 <span className="subm-element-title">{elementModal.label}</span>
               </div>
                 <div className="status-row">
-                  <Badge variant={statusVariant(elementModal)}>{statusLabel(elementModal, t)}</Badge>
+                  <Badge variant={statusVariant(elementModal, todayIso, keepOpen)}>{statusLabel(elementModal, t, todayIso, keepOpen)}</Badge>
                   {elementModal.window_start && elementModal.window_end ? (
                     <span className="subm-modal-meta">{t("windowRange", { start: formatDate(elementModal.window_start), end: formatDate(elementModal.window_end) })}</span>
                   ) : elementModal.window_end ? (
@@ -1045,7 +1114,14 @@ export function SubmissionAssignmentManager({ initialAssignments, initialLinks, 
         ) : selectedId !== null ? (
           <div className="grid subm-detail">
             <SummaryBar summary={summaries[selectedId]} size="detail" />
-            {selectedAssignment && canManage ? <AssignmentLinkField assignment={selectedAssignment} links={links} /> : null}
+            {selectedAssignment?.access_mode === "internal" ? (
+              <StatusBanner tone="info" message={t("accessMode.internalDetail")} />
+            ) : selectedAssignment && canManage ? (
+              <AssignmentLinkField assignment={selectedAssignment} links={links} />
+            ) : null}
+            {selectedAssignment?.access_mode === "internal" && canManage && (summaries[selectedId]?.cannot_submit ?? 0) > 0 ? (
+              <StatusBanner tone="warning" message={cannotSubmitText(t, summaries[selectedId]?.cannot_submit ?? 0, summaries[selectedId]?.cannot_submit_names ?? [])} />
+            ) : null}
 
             {hasPendingFiles && (
               <Badge variant="warning" className="subm-pulse">
@@ -1088,7 +1164,7 @@ export function SubmissionAssignmentManager({ initialAssignments, initialLinks, 
                 {visibleElements.map((element) => {
                   const responsibleName = responsibleNames(element) || null;
                   const hasFiles = element.files.length > 0;
-                  const variant = statusVariant(element);
+                  const variant = statusVariant(element, todayIso, keepOpen);
                   // Kurzinfo wie im Design: Dateien und Zeitpunkt, sonst die verantwortliche Person
                   const short = hasFiles
                     ? `${t("fileCount", { count: element.files.length })}${element.submitted_at ? ` · ${relativeTime(element.submitted_at, t)}` : ""}`
@@ -1105,7 +1181,7 @@ export function SubmissionAssignmentManager({ initialAssignments, initialLinks, 
                         <span className="subm-element-label">{element.label}</span>
                         <span className="subm-element-short">{short}</span>
                       </span>
-                      <Badge variant={variant}>{statusLabel(element, t)}</Badge>
+                      <Badge variant={variant}>{statusLabel(element, t, todayIso, keepOpen)}</Badge>
                     </button>
                   );
                 })}
@@ -1162,10 +1238,26 @@ export function SubmissionAssignmentManager({ initialAssignments, initialLinks, 
         confirmRemoveElement={(name) =>
           confirm({ message: t("wizard.manual.removeConfirm", { name }), tone: "danger", confirmLabel: t("wizard.manual.removeConfirmLabel") })
         }
+        confirmInternal={(options) => confirm({ ...options, tone: "default" })}
         onSubmit={submit}
         onClose={() => setModalOpen(false)}
         initialSection={editSection}
         onManageLinks={openLinksFromForm}
+      />
+
+      <SubmissionAssignmentWizard
+        open={wizardOpen}
+        onClose={() => setWizardOpen(false)}
+        onCreated={handleCreated}
+        tenantName={tenantName}
+        links={links}
+        availableLists={availableLists}
+        availableTags={availableTags}
+        availableCycleConfigs={availableCycleConfigs}
+        availableEvents={availableEvents}
+        availableParticipants={availableParticipants}
+        listsHidden={listsHidden}
+        participantsHidden={participantsHidden}
       />
 
       <SubmissionCreatedModal assignment={createdAssignment} links={links} onClose={() => setCreatedAssignment(null)} />

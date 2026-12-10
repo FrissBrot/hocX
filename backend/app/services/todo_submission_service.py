@@ -19,13 +19,14 @@ from datetime import date
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.models import Participant, ProtocolTodo, SubmissionAssignment, TodoStatus
+from app.models import Participant, ProtocolTodo, SubmissionAssignment, SubmissionManualElement, TodoStatus
 from app.repositories.protocol_todo_repository import ProtocolTodoRepository
-from app.repositories.submission_repository import MANUAL_ELEMENT_REF
-from app.schemas.protocol import TodoSubmissionFile, TodoSubmissionStatus
-from app.schemas.submission import MAX_ELEMENT_RESPONSIBLE, SubmissionAssignmentCreate, SubmissionManualElementWrite
-from app.services import submission_link_service
-from app.services.submission_service import SubmissionService, local_today, lock_submission_element
+from app.repositories.submission_repository import MANUAL_ELEMENT_REF, manual_element_ref
+from app.schemas.protocol import TodoSubmissionCollective, TodoSubmissionFile, TodoSubmissionStatus
+from app.schemas.submission import MAX_ELEMENT_RESPONSIBLE, MAX_MANUAL_ELEMENTS, SubmissionAssignmentCreate, SubmissionManualElementWrite
+from app.services import submission_link_service, submission_upload_rules, todo_collective_service
+from app.services.upload_pipeline import MAX_UPLOAD_BYTES
+from app.services.submission_service import INTERNAL, LINK, SubmissionService, local_today, lock_submission_element
 from app.services.task_package_service import set_todo_assignees, todo_assignee_ids
 
 # Elementname (ManualElementName) ist auf 200 Zeichen begrenzt; der Titel bleibt gleich lang, damit
@@ -33,6 +34,8 @@ from app.services.task_package_service import set_todo_assignees, todo_assignee_
 TITLE_MAX_LENGTH = 200
 SLUG_MAX_LENGTH = 60
 FALLBACK_SLUG = "abgabe"
+# Grösste Datei beim Hochladen aus der Pendenz (wie der persönliche Link: Upload-Pipeline)
+MAX_UPLOAD_MB = MAX_UPLOAD_BYTES // (1024 * 1024)
 
 
 class TodoSubmissionError(ValueError):
@@ -113,10 +116,52 @@ def ensure_convertible(db: Session, todo: ProtocolTodo) -> None:
         raise TodoSubmissionError("todo_closed", "Erledigte oder abgebrochene Pendenzen lassen sich nicht als Abgabe einsammeln.")
 
 
-def create_from_todo(db: Session, todo: ProtocolTodo, *, tenant_id: int, service: SubmissionService | None = None) -> TodoSubmissionResult:
+@dataclass
+class CollectOptions:
+    """Wahl im Dialog «Als Abgabe einsammeln» (1.14): Standard «nur intern» (P6), Link zuschaltbar."""
+
+    access_mode: str = INTERNAL
+    allowed_file_types: list[str] | None = None
+    max_files_per_element: int | None = None
+
+
+def _ensure_link_available(db: Session, tenant_id: int, options: CollectOptions) -> None:
+    if options.access_mode == LINK and not submission_link_service.default_links(db, tenant_id):
+        raise TodoSubmissionError(
+            "submission_no_default_link", "Es gibt keinen Standard-Link für Abgaben. Bitte zuerst unter Abgaben einen Link anlegen."
+        )
+
+
+def _common_payload(options: CollectOptions, *, title: str, description: str | None, slug: str, due: date | None, elements: list[SubmissionManualElementWrite]) -> SubmissionAssignmentCreate:
+    link = options.access_mode == LINK
+    return SubmissionAssignmentCreate(
+        title=title,
+        description=description,
+        public_slug=slug,
+        source_type="manual",
+        access_mode=options.access_mode,
+        allowed_file_types=list(options.allowed_file_types or []),
+        max_files_per_element=options.max_files_per_element or 5,
+        max_file_size_mb=20,
+        auto_close="never",
+        # Schon überfällig: offen halten, sonst schlösse das abgelaufene Fenster das Element
+        # sofort und der Abgleich bräche die Pendenz ab
+        keep_open_after_end=due is not None and due < local_today(),
+        # Persönlicher Link nur, wenn auch über einen Link eingereicht wird (intern: Pendenz)
+        owner_access="manage" if link else "off",
+        owner_access_days=30,
+        link_ids=None if link else [],  # Standard-Links des Mandanten bzw. keiner
+        manual_elements=elements,
+    )
+
+
+def create_from_todo(
+    db: Session, todo: ProtocolTodo, *, tenant_id: int, service: SubmissionService | None = None, options: CollectOptions | None = None,
+) -> TodoSubmissionResult:
     """Einzelabgabe aus der Pendenz anlegen und die Pendenz verknüpfen (ein Commit), danach
     gleicht create_assignment die Pendenzen ab. ``todo`` ist schon im Mandanten aufgelöst."""
     service = service or SubmissionService()
+    options = options or CollectOptions()
     if todo.tenant_id != tenant_id:  # Defense in depth: Aufrufer löst per public_id mit tenant_id auf
         raise TodoSubmissionError("todo_not_found", "Todo not found", status_code=404)
     ensure_convertible(db, todo)
@@ -134,10 +179,7 @@ def create_from_todo(db: Session, todo: ProtocolTodo, *, tenant_id: int, service
             "todo_too_many_assignees", f"Eine Abgabe hat höchstens {MAX_ELEMENT_RESPONSIBLE} Verantwortliche je Element.",
             status_code=400,
         )
-    if not submission_link_service.default_links(db, tenant_id):
-        raise TodoSubmissionError(
-            "submission_no_default_link", "Es gibt keinen Standard-Link für Abgaben. Bitte zuerst unter Abgaben einen Link anlegen."
-        )
+    _ensure_link_available(db, tenant_id, options)
 
     row = ProtocolTodoRepository().get_row(db, todo.id)
     # Fälligkeit wie angezeigt: festes Datum, Termin oder «nächste/letzte Sitzung» → festes Datum
@@ -146,21 +188,9 @@ def create_from_todo(db: Session, todo: ProtocolTodo, *, tenant_id: int, service
     public_ids = {pid: public_id for pid, public_id in db.execute(
         select(Participant.id, Participant.public_id).where(Participant.id.in_(responsible))
     ).all()}
-    payload = SubmissionAssignmentCreate(
-        title=title,
-        description=full_task,
-        public_slug=unique_slug(db, tenant_id, title),
-        source_type="manual",
-        max_files_per_element=5,
-        max_file_size_mb=20,
-        auto_close="never",
-        # Schon überfällig: offen halten, sonst schlösse das abgelaufene Fenster das Element
-        # sofort und der Abgleich bräche die Pendenz ab
-        keep_open_after_end=due is not None and due < local_today(),
-        owner_access="manage",
-        owner_access_days=30,
-        link_ids=None,  # Standard-Links des Mandanten
-        manual_elements=[
+    payload = _common_payload(
+        options, title=title, description=full_task, slug=unique_slug(db, tenant_id, title), due=due,
+        elements=[
             SubmissionManualElementWrite(
                 name=title, window_end=due, responsible_participant_ids=[public_ids[pid] for pid in responsible if pid in public_ids],
             )
@@ -177,6 +207,189 @@ def create_from_todo(db: Session, todo: ProtocolTodo, *, tenant_id: int, service
     created = service.create_assignment(db, payload, tenant_id=tenant_id, link_todo=todo)
     assignment = db.get(SubmissionAssignment, _internal_id(db, created.id, tenant_id))
     return TodoSubmissionResult(assignment=assignment, element_url=element_url(db, assignment, MANUAL_ELEMENT_REF))
+
+
+def ensure_collective_convertible(db: Session, parent: ProtocolTodo, members: list[ProtocolTodo]) -> None:
+    """Prüfungen vor «Als Abgabe einsammeln» einer Sammelpendenz (vor jedem Schreiben)."""
+    if parent.submission_assignment_id is not None or any(child.submission_assignment_id is not None for child in members):
+        raise TodoSubmissionError("todo_already_submission", "Diese Sammelpendenz gehört schon zu einer Abgabe.")
+    if parent.pending_delete:
+        raise TodoSubmissionError("todo_pending_delete", "Diese Pendenz ist zum Löschen markiert.")
+    if parent.task_package_item_id is not None:
+        raise TodoSubmissionError(
+            "todo_from_task_package", "Pendenzen aus einem Aufgabenpaket lassen sich nicht als Abgabe einsammeln."
+        )
+    status_code = db.scalar(select(TodoStatus.code).where(TodoStatus.id == parent.todo_status_id))
+    if status_code in ("done", "cancelled"):
+        raise TodoSubmissionError("todo_closed", "Erledigte oder abgebrochene Pendenzen lassen sich nicht als Abgabe einsammeln.")
+    if not members:
+        raise TodoSubmissionError(
+            "todo_without_assignee", "Die Pendenz braucht eine verantwortliche Person, um sie als Abgabe einzusammeln.", status_code=400,
+        )
+    if len(members) > MAX_MANUAL_ELEMENTS:
+        raise TodoSubmissionError(
+            "todo_too_many_assignees", f"Eine Abgabe hat höchstens {MAX_MANUAL_ELEMENTS} Abgabefelder.", status_code=400,
+        )
+
+
+def collective_members(db: Session, parent: ProtocolTodo) -> list[ProtocolTodo]:
+    """Kinder mit Person (ohne zum Löschen markierte), in ihrer Reihenfolge."""
+    return [
+        child for child in todo_collective_service.children(db, parent.id)
+        if not child.pending_delete and child.assigned_participant_id is not None
+    ]
+
+
+def _element_name(name: str, used: set[str]) -> str:
+    """Abgabefeld nach der Person; gleiche Namen bekommen eine Nummer (Namen sind im Formular sichtbar)."""
+    base = (" ".join((name or "").split()) or "Person")[:190]
+    candidate, suffix = base, 2
+    while candidate.lower() in used:
+        candidate, suffix = f"{base} ({suffix})", suffix + 1
+    used.add(candidate.lower())
+    return candidate
+
+
+def create_from_collective(
+    db: Session, parent: ProtocolTodo, *, tenant_id: int, service: SubmissionService | None = None, options: CollectOptions | None = None,
+) -> TodoSubmissionResult:
+    """«Als Abgabe einsammeln» einer Sammelpendenz (P5): einmalige Sammlung mit einem Abgabefeld je
+    Person, jede Kind-Pendenz wird die Pendenz ihres Felds. Schon erledigte behalten ihren Status,
+    ihr Feld ist gleich geschlossen (in Abgaben wieder zu öffnen). Ein Commit; die Eltern-Pendenz
+    bleibt, wie sie ist (Notizen, Dateien, Herkunft), ihr Status folgt weiter den Kindern."""
+    service = service or SubmissionService()
+    options = options or CollectOptions()
+    if parent.tenant_id != tenant_id or not todo_collective_service.is_parent(parent):
+        raise TodoSubmissionError("todo_not_found", "Todo not found", status_code=404)
+    # Doppelklick/zwei Personen gleichzeitig: die zweite Anfrage wartet und sieht die verknüpften Kinder
+    db.execute(select(ProtocolTodo.id).where(ProtocolTodo.id == parent.id).with_for_update())
+    db.refresh(parent)
+    members = collective_members(db, parent)
+    for child in members:
+        db.refresh(child)
+    ensure_collective_convertible(db, parent, members)
+    _ensure_link_available(db, tenant_id, options)
+
+    row = ProtocolTodoRepository().get_row(db, parent.id)
+    due: date | None = row.resolved_due_date if row is not None else parent.due_date
+    title, full_task = _title_from_task(parent.task)
+    people = {pid: (public_id, name) for pid, public_id, name in db.execute(
+        select(Participant.id, Participant.public_id, Participant.display_name).where(
+            Participant.id.in_([child.assigned_participant_id for child in members]), Participant.tenant_id == tenant_id,
+        )
+    ).all()}
+    members = [child for child in members if child.assigned_participant_id in people]
+    if not members:
+        raise TodoSubmissionError(
+            "todo_without_assignee", "Die Pendenz braucht eine verantwortliche Person, um sie als Abgabe einzusammeln.", status_code=400,
+        )
+    used: set[str] = set()
+    elements = [
+        SubmissionManualElementWrite(
+            name=_element_name(people[child.assigned_participant_id][1], used), window_end=due,
+            responsible_participant_ids=[people[child.assigned_participant_id][0]],
+        )
+        for child in members
+    ]
+    payload = _common_payload(options, title=title, description=full_task, slug=unique_slug(db, tenant_id, title), due=due, elements=elements)
+    # Feste Fälligkeit für alle (der Abgleich führt sie ab jetzt aus dem Abgabefeld)
+    for item in [parent, *members]:
+        item.due_date = due
+        item.due_event_id = None
+        item.due_marker = None
+        db.add(item)
+    created = service.create_assignment(db, payload, tenant_id=tenant_id, element_todos=members)
+    assignment = db.get(SubmissionAssignment, _internal_id(db, created.id, tenant_id))
+    return TodoSubmissionResult(assignment=assignment, element_url=None)
+
+
+def collective_assignment(db: Session, parent: ProtocolTodo) -> SubmissionAssignment | None:
+    """Abgabe einer Sammelpendenz: eigene (Termin-/Listen-Abgabe) oder die ihrer Kinder (aus der
+    Sammelpendenz eingesammelt), nur im Mandanten der Pendenz."""
+    if not todo_collective_service.is_parent(parent):
+        return None
+    assignment_id = parent.submission_assignment_id or db.scalar(
+        select(ProtocolTodo.submission_assignment_id).where(
+            ProtocolTodo.parent_id == parent.id, ProtocolTodo.submission_assignment_id.is_not(None),
+        ).limit(1)
+    )
+    if assignment_id is None:
+        return None
+    assignment = db.get(SubmissionAssignment, assignment_id)
+    if assignment is None or assignment.tenant_id != parent.tenant_id:
+        return None
+    return assignment
+
+
+def ensure_extendable(db: Session, parent: ProtocolTodo, assignment: SubmissionAssignment, participant_ids: list[int]) -> None:
+    """Vor «Person hinzufügen» an einer eingesammelten Sammelpendenz: Platz für die neuen Felder
+    (sonst bekämen Kinder kein Abgabefeld). Sperrt die Sammelpendenz bis zum Commit."""
+    db.execute(select(ProtocolTodo.id).where(ProtocolTodo.id == parent.id).with_for_update())
+    if assignment.source_type != "manual":
+        raise TodoSubmissionError("todo_collective_submission_parent", "Die Personen dieser Sammelpendenz kommen aus der Abgabe.")
+    existing = set(collective_member_ids(db, parent))
+    fresh = [pid for pid in dict.fromkeys(participant_ids) if pid not in existing]
+    current = db.scalar(select(func.count()).select_from(SubmissionManualElement).where(SubmissionManualElement.assignment_id == assignment.id)) or 0
+    if current + len(fresh) > MAX_MANUAL_ELEMENTS:
+        raise TodoSubmissionError("todo_too_many_assignees", f"Eine Abgabe hat höchstens {MAX_MANUAL_ELEMENTS} Abgabefelder.", status_code=400)
+
+
+def collective_member_ids(db: Session, parent: ProtocolTodo) -> list[int]:
+    return [child.assigned_participant_id for child in collective_members(db, parent)]
+
+
+def extend_collective(db: Session, parent: ProtocolTodo, created: list[ProtocolTodo], *, service: SubmissionService | None = None) -> int:
+    """«Person hinzufügen» an einer eingesammelten Sammelpendenz: je neue Person ein Abgabefeld,
+    verknüpft mit ihrer neuen Kind-Pendenz (danach Abgleich). Liefert die Zahl neuer Felder."""
+    assignment = collective_assignment(db, parent)
+    if assignment is None or assignment.source_type != "manual" or not created:
+        db.commit()
+        return 0
+    service = service or SubmissionService()
+    lock_submission_element(db, assignment.id)
+    current = service.manual_elements_read(db, assignment)
+    used = {element.name.lower() for element in current}
+    people = {pid: (public_id, name) for pid, public_id, name in db.execute(
+        select(Participant.id, Participant.public_id, Participant.display_name).where(
+            Participant.id.in_([child.assigned_participant_id for child in created]), Participant.tenant_id == assignment.tenant_id,
+        )
+    ).all()}
+    fresh = [child for child in created if child.assigned_participant_id in people]
+    if not fresh:
+        db.commit()
+        return 0
+    if len(current) + len(fresh) > MAX_MANUAL_ELEMENTS:
+        raise ValueError("Zu viele Abgabefelder")
+    due = next((element.window_end for element in current if element.window_end is not None), parent.due_date)
+    items = [
+        SubmissionManualElementWrite(
+            id=element.id, name=element.name, window_start=element.window_start, window_end=element.window_end,
+            responsible_participant_ids=element.responsible_participant_ids,
+        )
+        for element in current
+    ] + [
+        SubmissionManualElementWrite(
+            name=_element_name(people[child.assigned_participant_id][1], used), window_end=due,
+            responsible_participant_ids=[people[child.assigned_participant_id][0]],
+        )
+        for child in fresh
+    ]
+    service._sync_manual_elements(db, assignment, items)
+    known = {element.id for element in current}
+    elements = [element for element in service.repository.list_manual_elements(db, assignment_id=assignment.id) if element.public_id not in known]
+    # Neue Felder über die verantwortliche Person zuordnen (nicht über die Position)
+    by_person = {int(element.responsible_participant_ids[0]): element for element in elements if element.responsible_participant_ids}
+    for child in fresh:
+        element = by_person.get(child.assigned_participant_id)
+        if element is None:
+            raise ValueError("Abgabefeld der neuen Person fehlt")
+        child.submission_assignment_id = assignment.id
+        child.element_ref = manual_element_ref(element)
+        child.due_date = due
+        db.add(child)
+    db.commit()
+    service.sync_todos_if_tracked(db, assignment)
+    return len(fresh)
 
 
 def element_url(db: Session, assignment: SubmissionAssignment, element_ref: str) -> str | None:
@@ -212,6 +425,7 @@ def submission_status(db: Session, todo: ProtocolTodo, assignment: SubmissionAss
         )
         for file in (element.files if element is not None else [])
     ]
+    rules = submission_upload_rules.load_rules(db, assignment, todo.element_ref) if element is not None else None
     return TodoSubmissionStatus(
         assignment_id=assignment.public_id,
         title=assignment.title,
@@ -221,7 +435,46 @@ def submission_status(db: Session, todo: ProtocolTodo, assignment: SubmissionAss
         element_url=element_url(db, assignment, todo.element_ref) if element is not None else None,
         files=files,
         can_stop=_stoppable(db, assignment, elements),
+        access_mode=assignment.access_mode,
+        window_start=element.window_start if element is not None else None,
+        window_end=element.window_end if element is not None else None,
+        upload_open=element is not None and upload_open(assignment, element),
+        allowed_file_types=[str(item) for item in (assignment.allowed_file_types or [])],
+        max_file_size_mb=min(assignment.max_file_size_mb, MAX_UPLOAD_MB),
+        remaining_files=rules.remaining if rules is not None else None,
     )
+
+
+def collective_status(db: Session, parent: ProtocolTodo, assignment: SubmissionAssignment, *, service: SubmissionService | None = None) -> TodoSubmissionStatus:
+    """Stand der Abgabe einer Sammelpendenz («Abgabe läuft»): Zahl der Abgabefelder nach Zustand."""
+    service = service or SubmissionService()
+    elements = service.get_assignment_elements(db, assignment)
+    counts = {"open": 0, "submitted": 0, "closed": 0}
+    for element in elements:
+        counts[element.status] = counts.get(element.status, 0) + 1
+    return TodoSubmissionStatus(
+        assignment_id=assignment.public_id,
+        title=assignment.title,
+        created_at=assignment.created_at,
+        element_status="open" if counts["open"] else "closed",
+        access_mode=assignment.access_mode,
+        allowed_file_types=[str(item) for item in (assignment.allowed_file_types or [])],
+        max_file_size_mb=min(assignment.max_file_size_mb, MAX_UPLOAD_MB),
+        collective=TodoSubmissionCollective(total=len(elements), **counts),
+    )
+
+
+def upload_open(assignment: SubmissionAssignment, element) -> bool:
+    """Hochladen aus der Pendenz (1.14, B1): wie die Abgabebox und der persönliche Link - Element
+    nicht geschlossen, im Zeitfenster; nach dem Ende nur mit «offen halten» oder nach Zurückziehen."""
+    if element.status == "closed" or not assignment.is_active:
+        return False
+    today = local_today()
+    if element.window_start is not None and today < element.window_start:
+        return False
+    if element.window_end is None or today <= element.window_end:
+        return True
+    return bool(assignment.keep_open_after_end or element.withdrawn_count)
 
 
 def _stoppable(db: Session, assignment: SubmissionAssignment, elements: list) -> bool:

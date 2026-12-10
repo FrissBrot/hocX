@@ -48,7 +48,7 @@ def box(db):
         tenant_id=tenant.id,
     )
     assignment = db.scalar(select(SubmissionAssignment).where(SubmissionAssignment.public_id == created.id))
-    [todo] = db.scalars(select(ProtocolTodo).where(ProtocolTodo.submission_assignment_id == assignment.id))
+    [todo] = db.scalars(select(ProtocolTodo).where(ProtocolTodo.submission_assignment_id == assignment.id, ProtocolTodo.element_ref.is_not(None)))
     # «Neue Aufgabe»-Mails aus dem Anlegen interessieren hier nicht
     db.execute(Notification.__table__.delete())
     return {"tenant": tenant, "anna": anna, "ben": ben, "event": event, "assignment": assignment, "todo": todo}

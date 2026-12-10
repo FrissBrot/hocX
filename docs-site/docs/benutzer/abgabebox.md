@@ -454,6 +454,12 @@ Regel «Einreichungen der Abgabebox nach Abgabeschluss löschen». Sie ist ausge
 sie einschaltet. Löschst du eine ganze Abgabe, werden alle ihre eingereichten Dateien
 mitgelöscht.
 
+**Was heisst «Nur intern»?**
+Bei «Nur intern» gibt es keinen Link: nur die verantwortlichen Personen reichen ein – angemeldet,
+direkt in ihrer Pendenz («Datei auswählen» im Abschnitt Dateien). Wer Abgaben verwalten darf, kann
+dort stellvertretend hochladen. Personen ohne Login können so nicht einreichen; die Übersicht warnt,
+wenn das betrifft. Mit «Intern und über einen Link» geht zusätzlich der Link wie bisher.
+
 **Warum erscheint eine Abgabe nicht in der Abgabebox?**
 Prüfe: Ist mindestens ein Link unter *Erreichbar über* angehakt? Hat das Zeitfenster schon
 begonnen bzw. ist der Stichtag noch nicht vorbei? Ist das Abgabefeld geschlossen? Gibt es bei

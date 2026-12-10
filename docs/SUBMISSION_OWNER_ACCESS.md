@@ -286,3 +286,22 @@ Bewusste Abweichungen vom Plan:
   einer früheren Mail weiter funktioniert.
 - Neu abgeben über den persönlichen Link geht immer (im Zeitfenster), nicht nur mit
   `owner_resubmit_only_personal`; die Option sperrt nur den gemeinsamen Weg.
+
+## «Nur intern» und Hochladen aus der Pendenz (1.14, Migration 0980)
+
+- `submission_assignment.access_mode`: `link` (bisher) oder `internal`. Eine interne Abgabe hat keine
+  Abgabe-Links (Service + Trigger `trg_submission_assignment_link_internal` /
+  `trg_submission_assignment_internal_links`) und keinen persönlichen Link (Check
+  `ck_submission_assignment_internal_owner_access`, `submission_access_service.issue/_resolve_bound`
+  lehnen sie zusätzlich ab). Die Abgabebox findet sie über ihren Link-Kontext nicht.
+- Eingereicht wird angemeldet: `POST /api/protocol-todos/{id}/submission-upload` (Multipart, eine bis
+  fünf Dateien, Grenze des Multipart-Schutzes). Berechtigt: die verantwortliche Person der Pendenz mit
+  `todos.complete_own` oder stellvertretend `submissions.manage` in Reichweite; Modul Abgabebox voll
+  gebucht. Gleiche Strecke wie der persönliche Link (`FileService.save_document_uploads`: Typ, Grösse,
+  Anzahl, Magic-Bytes, Quarantäne, ClamAV, Duplikate nur im Abgabefeld still übergangen); Vorgang im
+  Upload-Verlauf (Kanal `todo`), Audit `submission.todo_upload` (mit `on_behalf`). Die Pendenz erledigt
+  sich mit der ersten geprüften Datei (Abgleich bzw. Scan).
+- `GET /api/protocol-todos/{id}/submission` zeigt der verantwortlichen Person ihr eigenes Abgabefeld auch
+  ohne `submissions.read` (`can_upload`, Regeln, Zeitfenster).
+- Warnung «können nicht einreichen»: Zusammenfassung `cannot_submit`/`cannot_submit_names` und Vorschau
+  `POST /api/submission-assignments/preview` nennen Verantwortliche ohne Login (live berechnet).

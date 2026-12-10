@@ -20,7 +20,8 @@ import { formatDate, formatFileSize } from "@/lib/utils/format";
 import type { ParticipantSummary, TodoDetails, TodoListItem } from "@/types/api";
 import { useConfirm } from "@/contexts/confirm-context";
 import { TodoFineSection, type TodoFineDraft } from "@/components/finances/todo-fine-section";
-import { TodoAutoCloseHint, TodoCollectPanel, TodoSubmittedFileItems, useTodoSubmissionStatus } from "./todo-submission-collect";
+import { TodoAutoCloseHint, TodoCollectPanel, TodoSubmittedFileItems, useTodoSubmission } from "./todo-submission-collect";
+import { isSharedTodo } from "@/lib/todo-permissions";
 import { TodoFileDropOverlay, TodoPendingUploadItems, useTodoDialogDropzone } from "./todo-file-drop";
 import { useTodoFileUpload } from "./use-todo-file-upload";
 import { useInboxSubjectSeen } from "@/lib/inbox/inbox-store";
@@ -78,10 +79,12 @@ export function TodoEditModal({ todo, canEdit, ownOnly = false, participants, pa
   const confirm = useConfirm();
   const showToast = useToast();
   const [collecting, setCollecting] = useState(false);
-  const submission = useTodoSubmissionStatus(todo.id, draft.submission_assignment_id, canReadSubmission || canCollectSubmission);
+  // Eigene Pendenz (ownOnly): Stand der eigenen Abgabe auch ohne Abgaben lesen (Hochladen in der Pendenz)
+  const { status: submission, setStatus: setSubmission } = useTodoSubmission(todo.id, draft.submission_assignment_id, canReadSubmission || canCollectSubmission || ownOnly);
   const editable = canEdit && !busy && !collecting;
   const ownEditable = !canEdit && ownOnly && !busy;
-  const notesEditable = canEdit || ownOnly;
+  // Gemeinsame Pendenz mehrerer Verantwortlicher: Notizen nur mit «Pendenzen bearbeiten» (Entscheid 10.12.)
+  const notesEditable = canEdit || (ownOnly && !isSharedTodo(todo));
   // Kind einer Sammelpendenz (1.14): Aufgabe, Fälligkeit, Tags und Busse gelten für alle und werden an
   // der Sammelpendenz geändert - hier nur der eigene Status, eigene Notizen und Dateien.
   const isChild = !!todo.parent_id;
@@ -299,7 +302,8 @@ export function TodoEditModal({ todo, canEdit, ownOnly = false, participants, pa
             </ul> : !canEdit && <span className="muted">{t("filesEmpty")}</span>} {/* i18n-ok: JS-Ausdruck, kein UI-Text */}
             {editable && <TodoFilePicker excludeIds={detailsDraft.files.map((file) => file.id)} onPick={(file) => setDetailsDraft((current) => current && { ...current, files: [...current.files, file] })} onUploadFiles={uploadEnabled ? (files) => void upload.uploadFiles(files) : undefined} />}
           </>}
-          <TodoCollectPanel todo={draft} status={submission} canCollect={canCollectSubmission && canEdit} disabled={busy} onBusyChange={setCollecting} onTodoChange={applyServerTodo} />
+          <TodoCollectPanel todo={draft} status={submission} canCollect={canCollectSubmission && canEdit} disabled={busy} onBusyChange={setCollecting} onTodoChange={applyServerTodo}
+            onStatusChange={(next) => { setSubmission(next); if (next.files.some((file) => file.scan_status === "clean")) onUpdated?.({ ...todo, todo_status_code: "done", todo_status_id: TODO_STATUS.done }); }} />
         </div>
         <div className="field-stack"><span className="field-label">{t("originLabel")}</span>
           {todo.task_package_name ? (

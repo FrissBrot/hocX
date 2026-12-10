@@ -578,5 +578,234 @@
     "upcomingLongFrom": "{count, plural, one {# item has not opened yet: its window starts on {date}} other {# items have not opened yet: the first window starts on {date}}}",
     "groupLabel": "Not yet submitted",
     "filterAction": "{label}. Filter the item list by this."
+  },
+  "flow": {
+    "title": "Collect photos or documents",
+    "footer": "You can change everything later under «Edit».",
+    "create": "Create submission",
+    "createdToast": "Submission created",
+    "steps": {
+      "what": "What",
+      "who": "For whom",
+      "when": "When and what",
+      "review": "Review"
+    },
+    "questions": {
+      "what": "What do you want to collect?",
+      "who": "What are you collecting for?",
+      "when": "How long is it open?",
+      "review": "Does this look right?"
+    },
+    "questionHelp": {
+      "what": "A template prefills the next steps.",
+      "who": "This decides how many submission slots are created and what you can tick off later.",
+      "when": "Time window, file types and further rules.",
+      "review": "This is how the submission will be created."
+    },
+    "template": {
+      "label": "Template",
+      "help": "Prefills source, time window and file types – you can change everything afterwards.",
+      "photos": {
+        "title": "Photos from events",
+        "description": "One slot per event for photos and videos, open until 14 days after."
+      },
+      "reports": {
+        "title": "Report after every event",
+        "description": "One report per event as PDF or Office file, until 14 days after."
+      },
+      "listDocs": {
+        "title": "Documents per list entry",
+        "description": "One slot per list entry, e.g. per sponsor or group."
+      },
+      "once": {
+        "title": "One-off collection",
+        "description": "A single slot with a deadline, e.g. for registration forms."
+      },
+      "blank": {
+        "title": "No template",
+        "description": "Set everything yourself."
+      }
+    },
+    "access": {
+      "label": "How is it submitted?",
+      "help": "This is the basic decision for this submission.",
+      "internal": {
+        "title": "Internal only (via to-dos)",
+        "description": "Only the responsible people submit – signed in, directly in their to-do. There is no link.",
+        "note": "In the next step you decide who is responsible. Without responsible people nobody can submit."
+      },
+      "link": {
+        "title": "Internal and via a link",
+        "description": "Additionally without signing in via a link – for example for members, helpers or sponsors.",
+        "note": "Not publicly discoverable: only those who receive exactly this link can submit. The link contains a random key; you can limit it in time or renew it at any time."
+      }
+    },
+    "titleLabel": "Title",
+    "titleHelp": "Submitters see this too.",
+    "descriptionLabel": "Note for submitters",
+    "descriptionHelp": "Optional. Shown above the upload – on the submission page and in the to-do.",
+    "descriptionPlaceholder": "For example, what exactly is wanted",
+    "source": {
+      "label": "For what?",
+      "help": "Per event, per list entry or once for everyone.",
+      "events": {
+        "title": "For every event",
+        "description": "One slot per event with a specific tag."
+      },
+      "list": {
+        "title": "For every entry of a list",
+        "description": "For example per sponsor, per member or per group."
+      },
+      "manual": {
+        "title": "Once for everyone",
+        "description": "A single slot, e.g. for registration forms."
+      }
+    },
+    "tagHelp": "Which events? New events with this tag are added automatically.",
+    "preview": {
+      "events": "{count, plural, =0 {There are no events for this selection yet. New events with this tag are added automatically.} one {# event gets its own slot. New events with this tag are added automatically.} other {# events each get their own slot. New events with this tag are added automatically.}}",
+      "list": "{count, plural, =0 {The list has no entries yet.} one {# entry gets its own slot.} other {# entries each get their own slot.}}",
+      "opensOn": "from {date}",
+      "more": "+ {count} more"
+    },
+    "responsible": {
+      "label": "Who is responsible?",
+      "help": {
+        "events": "The selected events have person fields. hocX can take the responsible person per event from them.",
+        "list": "The selected list has a person column. hocX can take the responsible person per entry from it.",
+        "manual": "Choose the people who get a to-do."
+      },
+      "one": {
+        "events": "One person per event",
+        "list": "One person per entry",
+        "manual": "Specific people"
+      },
+      "nobody": "Nobody in particular",
+      "requiredInternal": "Required because the submission is internal only.",
+      "sourceLabel": "Person comes from",
+      "sourceWithCount": "{name} ({count, plural, one {# entry filled} other {# entries filled}})",
+      "behaviourInternal": {
+        "events": "Each person gets a to-do per event and uploads the file there. Others cannot submit. The to-do is done with the first checked file.",
+        "list": "Each person gets a to-do per entry and uploads the file there. Others cannot submit. The to-do is done with the first checked file.",
+        "manual": "Each person gets a to-do and uploads the file there. Others cannot submit."
+      },
+      "behaviourLink": {
+        "events": "Each person gets a to-do per event. They can submit directly in their own to-do or via the link. The to-do is done with the first checked file – no matter which way it came.",
+        "list": "Each person gets a to-do per entry. They can submit directly in their own to-do or via the link. The to-do is done with the first checked file – no matter which way it came.",
+        "manual": "Each person gets a to-do. They can submit there directly or via the link."
+      },
+      "nobodyLink": "Nobody gets a to-do. Submissions only come in via the link. The overview shows what is still missing.",
+      "noneAvailableInternal": {
+        "events": "Internal only requires a filled person field for events. The selected events have none – add the people to the events or choose «Internal and via a link».",
+        "list": "Internal only requires a filled person column for lists. If the list has none, choose «Internal and via a link».",
+        "manual": "Internal only requires responsible people. Choose people or «Internal and via a link»."
+      }
+    },
+    "people": {
+      "label": "Who submits?",
+      "helpInternal": "The submission is internal only – choose the people who upload in their to-do.",
+      "helpLink": "Optional. Each selected person gets a to-do and can submit there directly or via the link.",
+      "behaviour": "Each person gets a to-do. The first checked file completes it for everyone."
+    },
+    "window": {
+      "label": "Time window",
+      "help": "When can files be submitted?",
+      "manual": {
+        "title": "Until I close it",
+        "description": "No end, you close it by hand."
+      },
+      "around": {
+        "title": "Around the event",
+        "description": "Opens and closes per event."
+      },
+      "deadline": {
+        "title": "Until a deadline",
+        "description": "One common end date."
+      },
+      "deadlineLabel": "Deadline",
+      "deadlineHelp": "Files can be submitted until this day. The to-dos are due on this day.",
+      "manualHelp": "You close the slots by hand in the overview – one by one or all at once."
+    },
+    "files": {
+      "label": "Which files?",
+      "help": "Without a selection all files are allowed.",
+      "photos": "Photos",
+      "videos": "Videos",
+      "pdf": "PDF",
+      "office": "Office",
+      "all": "All files"
+    },
+    "more": {
+      "label": "More settings"
+    },
+    "problem": {
+      "title": "Title missing",
+      "accessMode": "Choose how files are submitted",
+      "tag": "Choose a tag",
+      "cycle": "Choose at least one cycle",
+      "list": "Choose a list",
+      "responsibleSource": "Choose where the responsible person comes from",
+      "responsiblePeople": "Choose at least one person",
+      "window": "The time window is invalid",
+      "deadline": "Deadline missing"
+    },
+    "review": {
+      "events": "A slot is created for every event tagged «{tag}».",
+      "list": "A slot is created for every entry of the list «{name}».",
+      "once": "One slot is created for everyone.",
+      "currentCount": "{count, plural, =0 {There are none yet.} one {Currently there is one.} other {Currently there are #.}}",
+      "aroundBoth": "It opens {before, plural, =0 {on the day of the event} one {# day before the event} other {# days before the event}} and closes {after, plural, =0 {on the day of the event} one {# day after} other {# days after}}.",
+      "aroundBefore": "It opens {before, plural, =0 {on the day of the event} one {# day before the event} other {# days before the event}} and stays open until you close it.",
+      "aroundAfter": "It is open right away and closes {after, plural, =0 {on the day of the event} one {# day after the event} other {# days after the event}}.",
+      "deadline": "Files can be submitted until {date}.",
+      "openUntilClosed": "It stays open until you close it.",
+      "responsible": "The people in the field «{name}» each get a to-do and can upload directly there.",
+      "people": "{count, plural, one {{names} gets a to-do and uploads there.} other {{names} each get a to-do and upload there.}}",
+      "nobody": "Nobody gets a to-do.",
+      "internal": "Internal only: there is no link.",
+      "link": "Also reachable via the link «{links}» – only for those who receive it.",
+      "noLink": "Not reachable via any link yet – choose a link under «More settings».",
+      "cannotSubmit": "These people cannot submit because they have no login: {names}.",
+      "cannotSubmitMore": "These people cannot submit because they have no login: {names} and {count} more.",
+      "facts": "Every file is scanned for viruses. Images go to Photos, documents to Files."
+    }
+  },
+  "accessMode": {
+    "label": "How is it submitted?",
+    "help": "Basic decision: internal only via to-dos or additionally via a link.",
+    "internal": "Internal only",
+    "link": "Internal and via a link",
+    "internalHelp": "Only the responsible people submit – signed in, in their to-do. There is no link and no personal link.",
+    "linkHelp": "Additionally without signing in via the selected links. Not publicly discoverable: only those who receive a link see the submission.",
+    "needsResponsible": "Internal only needs responsible people – otherwise nobody can submit.",
+    "internalBadge": "Internal only",
+    "internalDetail": "Internal only: files are submitted signed in, in the to-do of the responsible people. There is no link.",
+    "confirmTitle": "Switch «{title}» to «internal only»?",
+    "confirmAction": "Switch to «internal only»",
+    "confirmIntro": "From then on only the responsible people submit – in their to-do.",
+    "confirmLinks": "{count, plural, one {The link «{links}» no longer leads to this submission. It still applies to other submissions.} other {The links «{links}» no longer lead to this submission. They still apply to other submissions.}}",
+    "confirmLinkViewers": "Anyone who opened the submission via a link no longer sees it there – including their own files.",
+    "confirmFilesStay": "Files already submitted stay with the submission.",
+    "confirmResponsibleField": "The people in the field «{name}» keep their to-dos and upload there.",
+    "confirmResponsible": "The responsible people keep their to-dos and upload there."
+  },
+  "cards": {
+    "copyLink": "Copy link",
+    "linkCopied": "Link copied",
+    "copyFailed": "The link could not be copied.",
+    "closesIn": "{source, select, events {Next event} list {Next entry} other {Next slot}} closes in {count, plural, one {# day} other {# days}}",
+    "closesToday": "{source, select, events {Next event} list {Next entry} other {Next slot}} closes today",
+    "missing": "{count, plural, one {# still missing} other {# still missing}}",
+    "cannotSubmit": "{count, plural, one {# person cannot submit (no login)} other {# people cannot submit (no login)}}",
+    "cannotSubmitNames": "These people cannot submit because they have no login: {names}.",
+    "cannotSubmitNamesMore": "These people cannot submit because they have no login: {names} and {count} more."
+  },
+  "elementState": {
+    "upcoming": "Not open yet",
+    "opensOn": "Opens on {date}",
+    "open": "Open, nothing yet",
+    "submitted": "Submitted",
+    "closed": "Closed",
+    "overdue": "Overdue"
   }
 }

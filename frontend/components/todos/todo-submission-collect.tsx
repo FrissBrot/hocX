@@ -29,6 +29,11 @@ type CollectTodo = Pick<TodoListItem,
 
 /** Stand der Abgabe einer Pendenz laden (null: keine Abgabe, kein Recht oder noch am Laden). */
 export function useTodoSubmissionStatus(todoId: string, submissionId: string | null | undefined, canRead: boolean) {
+  return useTodoSubmission(todoId, submissionId, canRead).status;
+}
+
+/** Wie useTodoSubmissionStatus, dazu ``setStatus`` (nach dem Hochladen aus der Pendenz). */
+export function useTodoSubmission(todoId: string, submissionId: string | null | undefined, canRead: boolean) {
   const [status, setStatus] = useState<TodoSubmissionStatus | null>(null);
   const load = useCallback(async () => {
     if (!submissionId || !canRead) { setStatus(null); return; }
@@ -40,7 +45,81 @@ export function useTodoSubmissionStatus(todoId: string, submissionId: string | n
     }
   }, [todoId, submissionId, canRead]);
   useEffect(() => { void load(); }, [load]);
-  return status;
+  return { status, setStatus };
+}
+
+/** Kurzbeschreibung der erlaubten Dateien («PDF, Office · bis 5 Dateien à 20 MB»). */
+function uploadRulesLabel(status: TodoSubmissionStatus, t: ReturnType<typeof useTranslations>): string {
+  const types = (status.allowed_file_types ?? []).map((type) => type.replace(/^\./, "").toUpperCase()).join(", ");
+  const size = status.max_file_size_mb ?? null;
+  const parts = [
+    types || t("uploadAnyType"),
+    status.remaining_files != null ? t("uploadRemaining", { count: status.remaining_files }) : null,
+    size ? t("uploadMaxSize", { size }) : null,
+  ];
+  return parts.filter(Boolean).join(" · ");
+}
+
+/**
+ * Datei direkt in der Pendenz hochladen (1.14, «nur intern» und auch sonst): die verantwortliche
+ * Person oder stellvertretend, wer Abgaben verwalten darf (``status.can_upload`` vom Backend).
+ * Eine Datei je Anfrage; Grösse, Typ, Virenscan prüft der Server wie bei der Abgabebox.
+ */
+function TodoSubmissionUpload({ todoId, status, disabled, onStatusChange }: {
+  todoId: string;
+  status: TodoSubmissionStatus;
+  disabled: boolean;
+  onStatusChange: (status: TodoSubmissionStatus) => void;
+}) {
+  const t = useTranslations("todos.collect");
+  const showToast = useToast();
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const accept = (status.allowed_file_types ?? []).map((type) => (type.startsWith(".") ? type : `.${type}`)).join(",") || undefined;
+
+  async function upload(files: File[]) {
+    if (!files.length || uploading) return;
+    setUploading(true);
+    let failed = false;
+    try {
+      for (const file of files) {
+        const form = new FormData();
+        form.append("files", file);
+        try {
+          const result = await browserApiFetch<{ status: TodoSubmissionStatus; errors: string[] }>(
+            `/api/protocol-todos/${todoId}/submission-upload`, { method: "POST", body: form, timeoutMs: 120_000 },
+          );
+          onStatusChange(result.status);
+          if (result.errors.length) showToast(result.errors.join(" "), "error");
+        } catch (error) {
+          const detail = error instanceof ApiError ? (error.detail as { message?: unknown } | undefined) : undefined;
+          showToast(typeof detail?.message === "string" ? detail.message : t("uploadFailed", { name: file.name }), "error");
+          failed = true;
+          break;
+        }
+      }
+      if (!failed) showToast(t("uploaded"), "success");
+    } finally {
+      setUploading(false);
+      if (inputRef.current) inputRef.current.value = "";
+    }
+  }
+
+  return <div
+    className={`todo-collect-drop${dragging ? " todo-collect-drop-active" : ""}`}
+    onDragOver={(event) => { if (disabled || uploading) return; event.preventDefault(); setDragging(true); }}
+    onDragLeave={() => setDragging(false)}
+    onDrop={(event) => { event.preventDefault(); setDragging(false); if (!disabled) void upload(Array.from(event.dataTransfer.files)); }}
+  >
+    <span className="todo-collect-offer-icon" aria-hidden="true"><ActionIcon name="upload" /></span>
+    <span className="todo-collect-offer-text">
+      <strong>{uploading ? t("uploading") : t("dropTitle")}</strong>
+      <small>{uploadRulesLabel(status, t)}</small>
+    </span>
+    <input ref={inputRef} type="file" multiple hidden accept={accept} onChange={(event) => void upload(Array.from(event.target.files ?? []))} />
+    <button type="button" className="button-secondary" disabled={disabled || uploading} onClick={() => inputRef.current?.click()}>{t("chooseFile")}</button>
+  </div>;
 }
 
 /** Eingereicht = mindestens eine geprüfte Datei (wie element_has_clean_files im Backend). */
@@ -90,7 +169,7 @@ export function TodoSubmittedFileItems({ todo, status }: { todo: CollectTodo; st
  * Bereich unter der Dateisuche: Angebot (1a), Statuskarte (1b) oder Erfolgsbanner (1c).
  * ``onTodoChange`` bekommt die serverseitig geänderte Pendenz (nach Einsammeln/Beenden).
  */
-export function TodoCollectPanel({ todo, status, canCollect, disabled = false, onBusyChange, onTodoChange }: {
+export function TodoCollectPanel({ todo, status, canCollect, disabled = false, onBusyChange, onTodoChange, onStatusChange }: {
   todo: CollectTodo;
   status: TodoSubmissionStatus | null;
   /** Abgaben verwalten (inkl. Modul) und Pendenz bearbeiten */
@@ -98,12 +177,16 @@ export function TodoCollectPanel({ todo, status, canCollect, disabled = false, o
   disabled?: boolean;
   onBusyChange?: (busy: boolean) => void;
   onTodoChange: (todo: TodoListItem) => void;
+  /** Neuer Stand nach dem Hochladen aus der Pendenz; ohne: kein Hochladen hier */
+  onStatusChange?: (status: TodoSubmissionStatus) => void;
 }) {
   const t = useTranslations("todos.collect");
   const confirm = useConfirm();
   const showToast = useToast();
   const createSubmission = useCreateSubmissionFromTodo();
   const [busy, setBusy] = useState(false);
+  // Standard «nur intern» (P6): in der Pendenz hochladen; der Link lässt sich zuschalten
+  const [withLink, setWithLink] = useState(false);
   const [copied, setCopied] = useState(false);
   const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (copiedTimer.current) clearTimeout(copiedTimer.current); }, []);
@@ -113,7 +196,7 @@ export function TodoCollectPanel({ todo, status, canCollect, disabled = false, o
   async function collect() {
     setWorking(true);
     try {
-      const result = await createSubmission(todo.id);
+      const result = await createSubmission(todo.id, { accessMode: withLink ? "link" : "internal" });
       if (result) onTodoChange(result.todo);
     } finally { setWorking(false); }
   }
@@ -151,7 +234,11 @@ export function TodoCollectPanel({ todo, status, canCollect, disabled = false, o
       <span className="todo-collect-offer-icon" aria-hidden="true"><ActionIcon name="upload" /></span>
       <span className="todo-collect-offer-text">
         <strong>{t("offerTitle")}</strong>
-        <small>{t("offerText")}</small>
+        <small>{withLink ? t("offerTextLink") : t("offerTextInternal")}</small>
+        <label className="checkbox-row todo-collect-link-choice">
+          <input type="checkbox" checked={withLink} disabled={locked} onChange={(event) => setWithLink(event.target.checked)} />
+          <span>{t("alsoViaLink")}</span>
+        </label>
       </span>
       <button type="button" className="button-secondary" disabled={locked} onClick={() => void collect()}>{t("collect")}</button>
     </div>;
@@ -171,6 +258,7 @@ export function TodoCollectPanel({ todo, status, canCollect, disabled = false, o
   const due = todo.resolved_due_label || (todo.resolved_due_date ? formatDate(todo.resolved_due_date) : "");
   const fileCount = status.files.length;
   const closed = status.element_status === "closed";
+  const internal = status.access_mode === "internal";
   return <div className="todo-collect-card">
     <div className="todo-collect-card-head">
       <span className="todo-collect-card-state">
@@ -188,10 +276,12 @@ export function TodoCollectPanel({ todo, status, canCollect, disabled = false, o
     <div className="todo-collect-card-body">
       <strong>{t("cardTitle", { title: status.title })}</strong>
       <small className="muted">
-        {names ? t("responsibleSubmits", { names, count: responsibleCount }) : t("anyoneSubmits")}
+        {internal && names ? t("responsibleUploadsHere", { names, count: responsibleCount }) : names ? t("responsibleSubmits", { names, count: responsibleCount }) : t("anyoneSubmits")}
         {due ? <>{" · "}{t("dueUntil", { due })}</> : null} {/* i18n-ok: Trennzeichen */}
       </small>
+      {internal ? <small className="muted">{t("internalOnly")}</small> : null}
     </div>
+    {status.can_upload && !closed && onStatusChange ? <TodoSubmissionUpload todoId={todo.id} status={status} disabled={locked} onStatusChange={onStatusChange} /> : null}
     {(status.element_url && !closed) || (status.can_stop && canCollect) ? <div className="todo-collect-link-row">
       {status.element_url && !closed ? <>
         <input className="todo-collect-url" readOnly value={status.element_url} aria-label={t("linkLabel")} onFocus={(event) => event.currentTarget.select()} />

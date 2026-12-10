@@ -55,7 +55,7 @@ def _setup(db, *, tag: str = "lager"):
 
 def _todos(db, assignment) -> list[ProtocolTodo]:
     db.expire_all()
-    return list(db.scalars(select(ProtocolTodo).where(ProtocolTodo.submission_assignment_id == assignment.id)))
+    return list(db.scalars(select(ProtocolTodo).where(ProtocolTodo.submission_assignment_id == assignment.id, ProtocolTodo.element_ref.is_not(None))))
 
 
 def _patch(db, user, event, **values):

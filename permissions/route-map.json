@@ -4097,6 +4097,9 @@
       "handler": "todos.add_collective_members",
       "requires": [
         "meetings.edit"
+      ],
+      "requires_if": [
+        "submissions.manage"
       ]
     },
     "POST /api/protocol-todos/{todo_id}/create-submission": {
@@ -4186,13 +4189,38 @@
     },
     "GET /api/protocol-todos/{todo_id}/submission": {
       "handler": "todos.get_todo_submission",
-      "requires": [
+      "requires_any": [
+        [
+          "submissions.read",
+          "todos.complete_own"
+        ]
+      ],
+      "requires_if": [
         "meetings.read",
         "submissions.read"
       ],
+      "features": [
+        "abgabebox (lesen)"
+      ],
       "branches": [
         "meetings.edit",
-        "submissions.manage"
+        "submissions.manage",
+        "submissions.read",
+        "todos.complete_own"
+      ]
+    },
+    "POST /api/protocol-todos/{todo_id}/submission-upload": {
+      "handler": "todos.upload_todo_submission",
+      "requires_if": [
+        "submissions.manage",
+        "todos.complete_own"
+      ],
+      "features": [
+        "abgabebox"
+      ],
+      "branches": [
+        "submissions.manage",
+        "todos.complete_own"
       ]
     },
     "GET /api/protocols": {
@@ -4940,6 +4968,12 @@
         "submissions.manage"
       ]
     },
+    "POST /api/submission-assignments/preview": {
+      "handler": "submission_assignments.preview_assignment",
+      "requires": [
+        "submissions.manage"
+      ]
+    },
     "GET /api/submission-assignments/reviewer-candidates": {
       "handler": "submission_assignments.list_reviewer_candidates",
       "requires": [
@@ -4950,6 +4984,9 @@
       "handler": "submission_assignments.get_assignment_summaries",
       "requires": [
         "submissions.read"
+      ],
+      "branches": [
+        "submissions.manage"
       ]
     },
     "DELETE /api/submission-assignments/{assignment_id}": {
@@ -5017,6 +5054,9 @@
       "handler": "submission_assignments.get_assignment_summary",
       "requires": [
         "submissions.read"
+      ],
+      "branches": [
+        "submissions.manage"
       ]
     },
     "GET /api/submission-assignments/{assignment_id}/upload-log": {
