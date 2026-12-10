@@ -48,6 +48,8 @@ ALLOWED = {
     "dashboard.get_dashboard": "eigene Übersicht: je Widget prüft dashboard_service dieselben Rechte wie der Fach-Endpunkt (ruft dessen Route auf); ohne Recht kein Widget",
     "dashboard.get_my_dashboard_layout": "eigenes Layout der Übersicht (nur Widget-IDs, gefiltert nach eigenen Rechten)",
     "dashboard.put_my_dashboard_layout": "eigenes Layout der Übersicht speichern (nur erlaubte Widgets/Schwerpunkte)",
+    "ui_preferences.get_my_ui_preferences": "eigene UI-Einstellungen (Bedienzustände, nur Allowlist-Schlüssel)",
+    "ui_preferences.put_my_ui_preference": "eigene UI-Einstellung speichern (Allowlist, strenge Wertform, Grössenlimit)",
     "users.list_my_sessions": "eigene Sitzungen (Angemeldete Geräte)",
     "users.list_my_devices": "eigene bekannte Geräte",
     "users.list_my_security_activity": "eigene Sicherheitsaktivität (nur eigenes Konto)",

@@ -620,6 +620,30 @@ export async function exportDocumentFile(
   return { blob: await response.blob(), filename: match?.[1] ?? `export.${format === "markdown" ? "md" : format}` };
 }
 
+/** «PDF herunterladen» in der Studio-Vorschau: mit Beispieldaten frei, mit echten Daten nur mit
+ * Export-Recht, immer mit Wasserzeichen «Entwurf» und auditiert (POST /api/documents/preview/pdf). */
+export async function previewPdf(request: DocumentRequest): Promise<{ blob: Blob; filename: string }> {
+  const response = await fetch("/api/documents/preview/pdf", {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(request),
+    signal: AbortSignal.timeout(DOCUMENT_TIMEOUT_MS),
+  });
+  if (!response.ok) {
+    let message = "";
+    try {
+      const detail = (await response.json())?.detail;
+      message = typeof detail === "string" ? detail : typeof detail?.message === "string" ? detail.message : "";
+    } catch {
+      message = "";
+    }
+    throw new ApiError(message, "backend", response.status);
+  }
+  const match = /filename="([^"]+)"/.exec(response.headers.get("content-disposition") ?? "");
+  return { blob: await response.blob(), filename: match?.[1] ?? "dokument.pdf" };
+}
+
 export function saveBlob(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");

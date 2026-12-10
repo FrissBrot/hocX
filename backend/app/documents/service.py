@@ -636,6 +636,46 @@ async def preview(db: Session, user: CurrentUser | None, tenant_id: int, request
     )
 
 
+@dataclass
+class PreviewPdf:
+    pdf: bytes
+    filename: str
+    document_type: str
+    protocol_id: uuid.UUID | None
+    template_id: uuid.UUID | None
+    restricted: bool = False
+
+
+async def preview_pdf(db: Session, user: CurrentUser | None, tenant_id: int, request: DocumentRequest) -> PreviewPdf:
+    """Vorschau des Studios als PDF zum Herunterladen (1.14, Studio P2): wie ``preview`` ohne
+    Register-Eintrag, ohne Speicherung und ohne Versionsvergabe, aber als ganzes PDF. Rechte und
+    Sicht wie bei ``prepare`` (gleich für Vorschau und Export); das Wasserzeichen «Entwurf» setzt
+    die Route bei echten Daten."""
+
+    def prepare_and_release() -> tuple[PreparedDocument, uuid.UUID | None]:
+        savepoint = db.begin_nested()
+        try:
+            prepared = prepare(db, user, tenant_id, request, preview=True)
+            template_public_id = prepared.template.public_id if prepared.template is not None else None
+        finally:
+            if savepoint.is_active:
+                savepoint.rollback()
+        db.commit()
+        return prepared, template_public_id
+
+    prepared, template_public_id = await run_in_threadpool(prepare_and_release)
+    compiled = prepared.compiled
+    output = await get_renderer().render_pdf(compiled.data, RenderAssets(files=compiled.files, fonts=compiled.fonts), tenant_id=tenant_id)
+    return PreviewPdf(
+        pdf=output.pdf or b"",
+        filename=_filename(prepared.meta.title or prepared.document_type, None),
+        document_type=prepared.document_type,
+        protocol_id=prepared.protocol.public_id if prepared.protocol is not None else None,
+        template_id=template_public_id,
+        restricted=bool(prepared.restricted),
+    )
+
+
 # Ausschnitte der Arbeitsfläche: höchstens so viele je Anfrage, höchstens so hoch (mm)
 CANVAS_MAX_SNIPPETS = 24
 CANVAS_SNIPPET_MAX_HEIGHT_MM = 600

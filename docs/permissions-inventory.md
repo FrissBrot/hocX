@@ -6,11 +6,11 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 946 (Plattform-Admin: 244)
-- Mandanten-Routen mit Rechteprüfung: 575
-- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 127
+- Routen gesamt: 949 (Plattform-Admin: 244)
+- Mandanten-Routen mit Rechteprüfung: 576
+- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 129
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 0
-- Routen, die Dateiinhalt ausliefern: 35
+- Routen, die Dateiinhalt ausliefern: 36
 
 ## Lücken (Routen ohne Prüfung und ohne Begründung)
 
@@ -43,6 +43,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/document-studio/fonts/{file_name}` | document_studio.get_builtin_font | meetings.read |
 | `GET /api/document-templates/{template_id}/thumbnail` | document_studio.get_document_template_thumbnail | meetings.read |
 | `POST /api/documents/export` | documents.export_document_format | meetings.read |
+| `POST /api/documents/preview/pdf` | documents.preview_document_pdf | meetings.read, settings.manage, templates.edit |
 | `GET /api/documents/{document_id}/versions/{version_id}/files/{role}` | managed_documents.get_document_file | meetings.read |
 | `GET /api/dpa/{version_id}/document` | dpa.download_dpa_document | settings.manage |
 | `GET /api/files/trash/{file_id}/thumbnail` | files.get_trash_thumbnail | files.manage oder photos.manage |
@@ -197,6 +198,8 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/users/me/sessions` | eigene Sitzungen (Angemeldete Geräte) |
 | `POST /api/users/me/sessions/revoke-others` | eigene übrige Sitzungen beenden |
 | `DELETE /api/users/me/sessions/{session_id}` | eigene Sitzung beenden, fremde ergeben 404 |
+| `GET /api/users/me/ui-preferences` | eigene UI-Einstellungen (Bedienzustände, nur Allowlist-Schlüssel) |
+| `PUT /api/users/me/ui-preferences/{key}` | eigene UI-Einstellung speichern (Allowlist, strenge Wertform, Grössenlimit) |
 | `WEBSOCKET /api/ws/protocols/{protocol_id}` | WebSocket: can_read_protocol beim Verbinden und alle 30 s, Schreiben nur mit meetings.edit (_can_edit) |
 
 ## Alle Mandanten-Routen
@@ -392,6 +395,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/documents/exports` | meetings.read |
 | `POST /api/documents/preview` | meetings.read, settings.manage, templates.edit |
 | `POST /api/documents/preview/canvas` | meetings.read, settings.manage, templates.edit |
+| `POST /api/documents/preview/pdf` | meetings.read, settings.manage, templates.edit |
 | `POST /api/documents/render` | meetings.read |
 | `GET /api/documents/render-jobs/{job_id}` | meetings.read |
 | `GET /api/documents/sources/{source}` | finances.read, meetings.read + meetings.edit oder participants.manage + meetings.read_drafts oder photos.read · je nach Fall: meetings.edit |
@@ -892,6 +896,8 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/users/me/sessions` | eigene Sitzungen (Angemeldete Geräte) |
 | `POST /api/users/me/sessions/revoke-others` | eigene übrige Sitzungen beenden |
 | `DELETE /api/users/me/sessions/{session_id}` | eigene Sitzung beenden, fremde ergeben 404 |
+| `GET /api/users/me/ui-preferences` | eigene UI-Einstellungen (Bedienzustände, nur Allowlist-Schlüssel) |
+| `PUT /api/users/me/ui-preferences/{key}` | eigene UI-Einstellung speichern (Allowlist, strenge Wertform, Grössenlimit) |
 | `GET /api/users/mfa-policy` | access.manage |
 | `PUT /api/users/mfa-policy` | access.manage |
 | `PUT /api/users/passkey-policy` | access.manage |

@@ -31,8 +31,6 @@
     "conflictReload": "Carica la versione più recente",
     "discardConfirm": "Scartare tutte le modifiche dall’ultima pubblicazione?",
     "loadFailed": "Impossibile caricare il modello.",
-    "publishBlocked": "{count, plural, one {Un errore impedisce} other {# errori impediscono}} la pubblicazione.",
-    "publishConfirm": "Pubblicare la bozza? Le nuove esportazioni useranno questa versione.",
     "publishFailed": "Pubblicazione non riuscita.",
     "published": "Modello pubblicato.",
     "readOnly": "Questo modello può essere solo visualizzato.",

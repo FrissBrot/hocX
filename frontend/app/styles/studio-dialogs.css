@@ -1,0 +1,37 @@
+/* Dialoge Zuweisungen und Revisionen des Document Studio (assignments-modal.tsx, revisions-modal.tsx).
+   Eigenes Bündel, das die Dialoge selbst importieren: in der Bibliothek (/documents) wie bisher geladen,
+   im Designer (auch im Vorlagen-Editor /templates) erst beim Öffnen des Dialogs (Studio P2, 1.14). */
+.studio-assign-scoped {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+.studio-assign-add {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)) auto;
+  gap: var(--space-2);
+  align-items: end;
+}
+
+.studio-diff {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+}
+
+.studio-diff-list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+}
+
+@media (max-width: 640px) {
+  .studio-assign-add {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

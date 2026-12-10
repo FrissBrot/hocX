@@ -1,0 +1,69 @@
+{
+  "dialogs": {
+    "menu": {
+      "switchToSimple": "Passa alla modalità «Semplice»",
+      "switchToAdvanced": "Passa alla modalità «Avanzata»",
+      "revisions": "Revisioni …",
+      "assignments": "Modelli predefiniti e assegnazioni …",
+      "assets": "Immagini e caratteri",
+      "duplicate": "Duplica come modello",
+      "shortcuts": "Scorciatoie da tastiera (?)",
+      "help": "Aiuto"
+    },
+    "publish": {
+      "title": "Pubblica",
+      "affects": "Si applica a",
+      "affectsDefault": "Modello predefinito per «{type}»",
+      "affectsSessions": "{count, plural, one {Modello di seduta} other {# modelli di seduta}}: {names}",
+      "affectsNone": "Non ancora assegnato: gli export usano questo modello solo se viene scelto esplicitamente.",
+      "changes": "Modifiche",
+      "modified": "{count, plural, one {# elemento modificato} other {# elementi modificati}}",
+      "added": "{count, plural, one {# nuovo} other {# nuovi}}",
+      "removed": "{count, plural, one {# rimosso} other {# rimossi}}",
+      "moved": "{count, plural, one {# spostato} other {# spostati}}",
+      "settings": "Impostazioni del documento modificate",
+      "firstPublish": "Prima pubblicazione di questo modello.",
+      "noChanges": "Nessuna modifica rispetto alla versione pubblicata.",
+      "changesUnknown": "Non è stato possibile determinare le modifiche.",
+      "loading": "Determinazione delle modifiche …",
+      "effect": "Da quel momento i nuovi export usano questa versione.",
+      "note": "Nota (facoltativa)",
+      "noteHelp": "Appare nelle revisioni."
+    },
+    "blocked": {
+      "title": "Pubblicazione bloccata",
+      "errors": "{count, plural, one {Un errore impedisce} other {# errori impediscono}} la pubblicazione:",
+      "show": "Mostra",
+      "warnings": "{count, plural, one {# avviso non blocca.} other {# avvisi non bloccano.}}",
+      "count": "{count, plural, one {# errore} other {# errori}}",
+      "countTitle": "Mostra errori"
+    },
+    "issues": {
+      "title": "Errori e avvisi",
+      "errors": "Errori ({count})",
+      "warnings": "Avvisi ({count})",
+      "none": "Nessun errore o avviso.",
+      "updatedSeconds": "aggiornato {count} s fa",
+      "updatedMinutes": "aggiornato {count} min fa",
+      "draftNote": "Anteprima = bozza, export = versione pubblicata"
+    },
+    "pdf": {
+      "download": "Scarica PDF",
+      "downloading": "Creazione del PDF …",
+      "sampleTitle": "Scarica il PDF con dati di esempio",
+      "dataTitle": "Scarica il PDF con dati reali, con la dicitura «Bozza»",
+      "failed": "Non è stato possibile creare il PDF."
+    },
+    "component": {
+      "title": "Salva come componente",
+      "name": "Nome",
+      "description": "Descrizione (facoltativa)",
+      "help": "I componenti propri possono essere inseriti in ogni modello. Le modifiche a un componente si applicano subito a tutti i modelli che lo usano, anche a quelli pubblicati."
+    },
+    "assets": {
+      "searchImages": "Cerca immagini",
+      "searchFonts": "Cerca caratteri",
+      "noResults": "Nessun risultato per «{query}»."
+    }
+  }
+}

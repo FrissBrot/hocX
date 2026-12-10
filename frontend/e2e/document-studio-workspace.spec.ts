@@ -3,12 +3,16 @@ import { test, expect } from "@playwright/test";
 // Document Studio P1 «Layout-Gerüst» (Design 45feb388e3e2): App-Navigation als erzwungene Schiene,
 // senkrechte Reiter, Leisten einklappbar (Fokus), Zoomleiste, rechte Leiste mit Pfad und Fussaktionen.
 // Screenshots Light/Dark bei 1440, 1280 (Laptop: startet im Fokus) und 1024 px.
+// P2: Leistenzustand pro Person im Backend, Menü ⋯ per Tastatur, «PDF herunterladen» aus der Vorschau.
 
 test("Document Studio: Leisten einklappen, Reiter per Tastatur, Fokus am Laptop", async ({ page }) => {
   test.setTimeout(300_000);
   const created = await page.request.post("/api/document-studio/examples/atlas/import", { data: { name: `E2E Arbeitsfläche ${Date.now()}` } });
   expect(created.ok()).toBeTruthy();
   const template = await created.json();
+  // Startzustand je Breite ohne gespeicherte persönliche Einstellung prüfen (die Person kann sie aus
+  // einem früheren Lauf schon haben)
+  await page.route("**/api/users/me/ui-preferences", (route) => route.fulfill({ json: { values: {} } }));
   try {
     for (const theme of ["light", "dark"]) {
       for (const width of [1440, 1280, 1024]) {
@@ -30,6 +34,7 @@ test("Document Studio: Leisten einklappen, Reiter per Tastatur, Fokus am Laptop"
       }
     }
 
+    await page.unroute("**/api/users/me/ui-preferences");
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`/documents/templates/${template.id}`);
     await expect(page.getByRole("main", { name: "Arbeitsfläche" })).toBeVisible({ timeout: 60_000 });
@@ -45,13 +50,36 @@ test("Document Studio: Leisten einklappen, Reiter per Tastatur, Fokus am Laptop"
     await expect(page.getByRole("tabpanel")).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Rechte Seitenleiste ausklappen" })).toBeVisible();
     await page.screenshot({ path: "test-results/studio-workspace-focus-dark-1440.png" });
-    // Pro Person für alle Vorlagen gemerkt: nach dem Neuladen weiter im Fokus
+    // Pro Person für alle Vorlagen gemerkt (Backend): auch ohne den Wert im Browser weiter im Fokus
+    await expect
+      .poll(async () => (await (await page.request.get("/api/users/me/ui-preferences")).json()).values["document_studio.panels"], { timeout: 10_000 })
+      .toEqual({ left: false, right: false });
+    await page.evaluate(() => localStorage.removeItem("hocx.documentStudio.panels"));
     await page.reload();
     await expect(page.getByRole("button", { name: "Rechte Seitenleiste ausklappen" })).toBeVisible({ timeout: 60_000 });
     // Zoomleiste
     const zoom = page.getByRole("group", { name: "Ansicht der Seite" });
     await zoom.getByRole("button", { name: "Vergrössern" }).click();
     await expect(zoom.getByRole("button", { name: "An Breite anpassen" })).toBeVisible();
+
+    // Menü ⋯ per Tastatur: öffnen, «Tastenkürzel (?)» wählen, mit Escape schliessen
+    await page.getByRole("button", { name: "Weitere Aktionen" }).press("Enter");
+    const menu = page.getByRole("menu", { name: "Weitere Aktionen" });
+    await expect(menu.getByRole("menuitem", { name: "Revisionen …" })).toBeVisible();
+    await page.screenshot({ path: "test-results/studio-menu-1440.png" });
+    await menu.getByRole("menuitem", { name: "Tastenkürzel (?)" }).press("Enter");
+    const help = page.getByRole("dialog", { name: "Tastenkürzel" });
+    await expect(help).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(help).toHaveCount(0);
+
+    // Vorschau: «PDF herunterladen» mit Beispieldaten
+    await page.getByRole("radio", { name: "Vorschau", exact: true }).click();
+    const download = page.waitForEvent("download", { timeout: 120_000 });
+    await page.getByRole("button", { name: "PDF herunterladen" }).click();
+    expect((await download).suggestedFilename()).toMatch(/\.pdf$/);
+    await expect(page.getByRole("region", { name: "Fehler und Hinweise" })).toBeVisible();
+    await page.screenshot({ path: "test-results/studio-preview-issues-1440.png" });
   } finally {
     await page.request.delete(`/api/document-templates/${template.id}`);
   }

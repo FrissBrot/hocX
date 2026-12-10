@@ -5,6 +5,7 @@
 // Felder sichtbar sind; die Daten bleiben in allen Modi dieselben.
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 
 import { AppearanceEditor } from "@/components/documents/appearance-editor";
@@ -16,12 +17,14 @@ import { BindingSelect, BorderField, CheckField, ColorField, ConditionEditor, Fi
 import { StudioIcon } from "@/components/documents/designer/studio-icons";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { useConfirm } from "@/contexts/confirm-context";
-import { useToast } from "@/contexts/toast-context";
-import { apiErrorMessage, EditorMode, studioApi } from "@/lib/documents/api";
+import type { EditorMode } from "@/lib/documents/api";
 import { brandVariant } from "@/lib/documents/appearance";
 import { AppearanceOverrides, BoxStyle, duplicateNode, locate, newNodeId, removeNode, repeatScope, TemplateContent, TemplateNode, TextContent } from "@/lib/documents/layout";
 import { Select } from "@/components/ui/select";
 import { useShortcutLabel } from "@/lib/search/shortcuts";
+
+// Erst beim Öffnen laden (Studio P2, CSS/JS-Budget der Studio-Route)
+const ComponentSaveDialog = dynamic(() => import("@/components/documents/designer/component-save-dialog").then((m) => m.ComponentSaveDialog), { ssr: false });
 
 // Mindestmodus je Eigenschaftsgruppe (Gruppen aus components.py)
 const GROUP_MODE: Record<string, EditorMode> = {
@@ -603,22 +606,12 @@ function TableEditor({ node, change }: { node: TemplateNode; change: (patch: Par
 export function ElementActions() {
   const t = useTranslations("documentStudio");
   const shortcut = useShortcutLabel();
-  const toast = useToast();
   const confirm = useConfirm();
   const { content, setContent, select, mode, editable, components, setComponents } = useDesigner();
   const { node } = useSelectedNode();
+  const [saving, setSaving] = useState(false);
   if (!node || !editable) return null;
   const current = node;
-
-  async function saveAsComponent() {
-    try {
-      const created = await studioApi.createComponent({ name: current.name || t(`nodeType.${current.type}`), node: current });
-      setComponents([...components, created]);
-      toast(t("components.saved"), "success");
-    } catch (error) {
-      toast(apiErrorMessage(error, t("common.actionFailed")), "error");
-    }
-  }
 
   return (
     <div className="studio-right-foot">
@@ -636,11 +629,12 @@ export function ElementActions() {
         {t("workspace.element.duplicate")}
       </button>
       {modeAllows(mode, "advanced") && current.type !== "component_ref" && (
-        <button type="button" className="button-ghost" title={t("props.saveAsComponent")} onClick={() => void saveAsComponent()}>
+        <button type="button" className="button-ghost" title={t("props.saveAsComponent")} onClick={() => setSaving(true)}>
           <StudioIcon name="own" size={16} />
           {t("workspace.element.saveAsComponent")}
         </button>
       )}
+      {saving ? <ComponentSaveDialog node={current} defaultName={current.name || t(`nodeType.${current.type}`)} onClose={() => setSaving(false)} onSaved={(created) => setComponents([...components, created])} /> : null}
       {!current.locked && (
         <button
           type="button"
