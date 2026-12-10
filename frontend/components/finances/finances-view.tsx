@@ -1,5 +1,6 @@
 "use client";
 
+import { parseAmountInput } from "@/lib/utils/amount";
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { FilterTabs } from "@/components/ui/filter-tabs";
@@ -81,8 +82,9 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
   const { requestReason, dialog: reasonDialog } = useReasonDialog();
   const [savingTx, setSavingTx] = useState(false);
   const [txDirection, setTxDirection] = useState<"income" | "expense">("income");
-  const parsedTxAmount = Number(txDraft.amount.replace(",", "."));
-  const validTx = Boolean(txDraft.description.trim() && txDraft.transaction_date && Number.isFinite(parsedTxAmount) && parsedTxAmount > 0);
+  const parsedTxAmountOrNull = parseAmountInput(txDraft.amount);
+  const parsedTxAmount = parsedTxAmountOrNull ?? 0;
+  const validTx = Boolean(txDraft.description.trim() && txDraft.transaction_date && parsedTxAmountOrNull !== null);
 
   // Wie im Design ist immer ein Konto offen: beim Laden das erste wählen.
   useEffect(() => {

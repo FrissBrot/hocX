@@ -3,6 +3,7 @@ import { ResponsiveView } from "@/components/mobile/responsive-view";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
+import { can } from "@/lib/permissions";
 import { AppShell } from "@/components/ui/app-shell";
 import { WordImportWizard } from "@/components/tools/word-import-wizard";
 import { backendFetchWithSession, requireSession } from "@/lib/api/server";
@@ -41,7 +42,7 @@ export default async function WordImportDocumentPage({ params }: { params: Promi
                 <p className="muted">{t("documentPageIntro")}</p>
               </div>
             </div>
-            <WordImportWizard templates={activeTemplates} participants={activeParticipants} documentId={documentId} />
+            <WordImportWizard templates={activeTemplates} participants={activeParticipants} canCreateParticipants={can(session, "participants.manage")} documentId={documentId} />
           </div>
           </>
         }

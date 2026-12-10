@@ -1,5 +1,6 @@
 "use client";
 
+import { parseAmountInput } from "@/lib/utils/amount";
 import { forwardRef, useId, useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -23,13 +24,7 @@ function totalLabel(totals: { currency_label: string; amount: number }[], locale
 
 // ── Kasse: Kontostände und Buchung erfassen ──
 
-/** Betrag aus der Eingabe (1'234.50, 12,5); null = ungültig. */
-export function parseAmountInput(value: string): number | null {
-  const normalized = value.replace(/['’\s]/g, "").replace(",", ".");
-  if (!/^\d+(\.\d{1,2})?$/.test(normalized)) return null;
-  const amount = Number(normalized);
-  return amount > 0 ? amount : null;
-}
+export { parseAmountInput };
 
 export const CashWidgetBody = forwardRef<HTMLInputElement, { widget: DashboardWidget; onChanged: () => void }>(function CashWidgetBody(
   { widget, onChanged },

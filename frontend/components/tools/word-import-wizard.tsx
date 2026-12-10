@@ -943,9 +943,12 @@ export function WordImportWizard({
   templates,
   participants,
   documentId,
+  canCreateParticipants = true,
 }: {
   templates: TemplateSummary[];
   participants: ParticipantSummary[];
+  // «Neu anlegen» nur mit participants.manage anbieten (Backend: 403 ohne das Recht)
+  canCreateParticipants?: boolean;
   // When set, the wizard resumes an already-uploaded queue document (/tools/import/[id])
   // instead of starting from the "upload a file" step - loaded once on mount, review
   // reruns via the document-scoped reanalyze/commit endpoints (the original bytes are
@@ -954,6 +957,8 @@ export function WordImportWizard({
 }) {
   const router = useRouter();
   const t = useTranslations("tools.wordImport");
+  const createNewOption = (name: string): AssigneeOption<string>[] =>
+    canCreateParticipants ? [{ id: CREATE_NEW_PARTICIPANT_ID, display_name: t("createNewParticipantNamed", { name }) }] : [];
   const tSyncFields = useTranslations("templates.elementEditor");
   const eventFieldConfig = useEventFieldConfig();
   const warningFieldLabel = (field: string) => syncFieldLabel(field, tSyncFields, eventFieldConfig.label);
@@ -1383,7 +1388,7 @@ export function WordImportWizard({
         .filter((id): id is string => id !== null)
     );
     const assigneeOptions: AssigneeOption<string>[] = (entry.raw_name
-      ? [{ id: CREATE_NEW_PARTICIPANT_ID, display_name: t("createNewParticipantNamed", { name: entry.raw_name }) }, ...attendanceParticipants]
+      ? [...createNewOption(entry.raw_name), ...attendanceParticipants]
       : attendanceParticipants
     ).filter((option) => option.id === CREATE_NEW_PARTICIPANT_ID || !takenElsewhere.has(option.id as string));
     const label = entry.createNew
@@ -2868,7 +2873,7 @@ export function WordImportWizard({
                         if (group.counts.matrix) whereParts.push(t("whereCountMatrix", { count: group.counts.matrix }));
                         if (group.counts.text) whereParts.push(t("whereCountText", { count: group.counts.text }));
                         const menuOptions: AssigneeOption<string>[] = [
-                          { id: CREATE_NEW_PARTICIPANT_ID, display_name: t("createNewParticipantNamed", { name: group.label }) },
+                          ...createNewOption(group.label),
                           ...participants,
                         ];
                         return (
@@ -3359,7 +3364,7 @@ export function WordImportWizard({
                                             activeId={field.names[0]?.create_new ? CREATE_NEW_PARTICIPANT_ID : field.names[0]?.participant_id ?? null}
                                             participants={
                                               field.raw_value
-                                                ? [{ id: CREATE_NEW_PARTICIPANT_ID, display_name: t("createNewParticipantNamed", { name: field.raw_value }) }, ...participants]
+                                                ? [...createNewOption(field.raw_value), ...participants]
                                                 : participants
                                             }
                                             onChange={(option) => updateFormFieldSingleName(index, fieldIndex, option.id, field.raw_value)}
@@ -3386,7 +3391,7 @@ export function WordImportWizard({
                                                   nullLabel={t("linkNone")}
                                                   activeId={name.create_new ? CREATE_NEW_PARTICIPANT_ID : name.participant_id}
                                                   participants={[
-                                                    { id: CREATE_NEW_PARTICIPANT_ID, display_name: t("createNewParticipantNamed", { name: name.raw_name }) },
+                                                    ...createNewOption(name.raw_name),
                                                     ...participants,
                                                   ]}
                                                   onChange={(option) => updateFormFieldNameAt(index, fieldIndex, nameIndex, option.id)}

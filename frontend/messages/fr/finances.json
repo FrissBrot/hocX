@@ -123,6 +123,7 @@
   "accountDeleteConflict": "Le compte contient encore des écritures ou des amendes et ne peut pas être supprimé.",
   "txLockedByFineConflict": "Cette écriture appartient à une amende encaissée. Veuillez rouvrir l'amende au lieu de modifier l'écriture.",
   "todoFines": {
+    "amountInvalid": "Les montants doivent être compris entre 0 et 1 000 000, avec au plus 2 décimales.",
     "pageTitle": "Amendes pour tâches",
     "description": "Amendes pour les tâches terminées en retard. Tant qu'une tâche est ouverte, l'amende court. À la clôture, le montant est gelé et peut être encaissé.",
     "ownOnlyDescription": "Tes amendes en cours et gelées pour des tâches terminées en retard.",
