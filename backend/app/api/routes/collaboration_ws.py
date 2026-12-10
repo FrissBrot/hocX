@@ -11,6 +11,7 @@ import uuid
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from redis.exceptions import RedisError
+from starlette.requests import HTTPConnection
 from starlette.websockets import WebSocketState
 
 from sqlalchemy import select
@@ -276,17 +277,20 @@ def _record_ws_error(exc: Exception, user: CurrentUser) -> None:
         db.close()
 
 
-def _authenticate(token: str | None) -> CurrentUser | None:
+def _authenticate(token: str | None, connection: HTTPConnection | None = None) -> CurrentUser | None:
     db = SessionLocal()
     # Sitzungsprüfung vor der Mandantenbindung (wie die Anmeldung): Systemkontext (M8)
     bind_system_scope(db, "collab:authenticate")
     try:
-        return _authenticate_in(db, token)
+        return _authenticate_in(db, token, connection=connection)
     finally:
         db.close()
 
 
-def _authenticate_in(db: Session, token: str | None) -> CurrentUser | None:
+def _authenticate_in(db: Session, token: str | None, *, connection: HTTPConnection | None = None) -> CurrentUser | None:
+    """``connection``: Handshake des WebSockets - nur beim Aufbau wird zusätzlich die
+    Gerätebindung (DBSC) mit den Cookies des Handshakes geprüft; die Revalidierung alle 30 s hat
+    nur das lange Session-Cookie (das Kurzzeit-Cookie läuft während der Verbindung ab)."""
     # Dieselbe Kontoprüfung wie REST (SEC-AUTH-014: früher eine eigene Kopie ohne has_left):
     # aktiv, Login erlaubt, nicht ausgetreten, Widerruf, Session-Register.
     # touch=False: Handshake (automatisches Neuverbinden) und Revalidierung alle 30 s sind keine
@@ -296,6 +300,12 @@ def _authenticate_in(db: Session, token: str | None) -> CurrentUser | None:
     validated = validate_session_token(db, token, touch=False)
     if validated is None:
         return None
+    if connection is not None:
+        from app.auth_security import dbsc
+
+        # Gerätegebundene Sitzung (DBSC, 1.14): wie REST, aber ohne Widerruf (dbsc.py, Abschnitt WebSocket)
+        if not dbsc.request_allowed(db, connection, validated.record, revoke=False):
+            return None
     user = validated.user
     current_user = build_current_user(db, user, mfa_verified=validated.mfa_verified, tenant_features=validated.tenant_features)
     # Mirrors get_optional_current_user's MFA enforcement (audit finding, 2026-08-25) -
@@ -589,7 +599,7 @@ async def protocol_collaboration(websocket: WebSocket, protocol_id: uuid.UUID) -
         await websocket.close(code=4403)
         return
     token = session_token_from_cookies(websocket.cookies)
-    user = await asyncio.to_thread(_authenticate, token)
+    user = await asyncio.to_thread(_authenticate, token, websocket)
     if user is None:
         await websocket.close(code=4401)
         return

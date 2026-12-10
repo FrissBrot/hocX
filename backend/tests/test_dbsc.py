@@ -569,3 +569,60 @@ def test_redis_outage_on_refresh_is_503_not_failure(db, monkeypatch):
     _system(db)
     db.refresh(record)
     assert record.revoked_at is None and record.dbsc_bound_at is not None
+
+
+# ── WebSocket-Aufbau (Querreview 1.14, Fund 6a) ──────────────────────────────────────────────
+
+
+def _ws_user(db, token: str, cookies: dict | None = None):
+    from app.api.routes.collaboration_ws import _authenticate_in
+
+    return _authenticate_in(db, token, connection=_request(token, cookies=cookies, path="/api/ws/protocols/x"))
+
+
+def test_websocket_handshake_without_bound_cookie_is_refused_in_enforce_without_revoking(db, monkeypatch):
+    monkeypatch.setattr(settings, "auth_dbsc", "enforce")
+    _user, record, token = _setup(db, "dbsc-ws-stolen@example.com")
+    cookie = _bind(db, record, token, Device())
+    _age_binding(db, record)
+    _system(db)
+    assert _ws_user(db, token) is None
+    db.refresh(record)
+    # Abgewiesen, aber nicht widerrufen (Handshake kann nicht erneuert werden)
+    assert record.revoked_at is None
+    # Neuverbinden des Editors: Zähler und Ereignis nur einmal je Sitzung und Cookie-Lebensdauer
+    _system(db)
+    assert _ws_user(db, token) is None
+    assert dbsc.metric_totals()["rejected"] == 1
+    _system(db)
+    assert _ws_user(db, token, {dbsc.bound_cookie_name(): cookie}) is not None
+    # Revalidierung offener Verbindungen (ohne Handshake) prüft nur die Sitzung
+    _system(db)
+    from app.api.routes.collaboration_ws import _authenticate_in
+
+    assert _authenticate_in(db, token) is not None
+
+
+def test_websocket_handshake_is_counted_in_monitor(db):
+    _user, record, token = _setup(db, "dbsc-ws-monitor@example.com")
+    _bind(db, record, token, Device())
+    _age_binding(db, record)
+    _system(db)
+    assert _ws_user(db, token) is not None
+    assert dbsc.metric_totals()["would_reject"] == 1
+
+
+def test_websocket_handshake_of_unbound_session_is_unaffected_in_enforce(db, monkeypatch):
+    monkeypatch.setattr(settings, "auth_dbsc", "enforce")
+    _user, _record, token = _setup(db, "dbsc-ws-unbound@example.com")
+    _system(db)
+    assert _ws_user(db, token) is not None
+
+
+def test_dbsc_refresh_is_exempt_from_maintenance():
+    from app.core.maintenance_middleware import blocked_reason
+    from app.services.maintenance_service import EffectiveState
+
+    state = EffectiveState(full_active=True)
+    assert blocked_reason(state, method="POST", path=dbsc.REFRESH_PATH, content_type="") is None
+    assert blocked_reason(state, method="POST", path=dbsc.REGISTER_PATH, content_type="") == "maintenance"

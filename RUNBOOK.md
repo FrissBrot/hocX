@@ -3965,8 +3965,14 @@ und verschwindet mit deren Ablauf (Wartungsjob `sessions.purge`).
 
 - Nur Chrome und kompatible Browser mit DBSC; andere Browser bleiben ungebunden.
 - Plattform-Admin-Sitzungen (`hocx_admin_session`, ohne Sitzungsregister) sind nicht gebunden.
-- Offene WebSocket-Verbindungen (Live-Zusammenarbeit) werden nur beim Aufbau geprüft, nicht bei jedem
-  Erneuern; eine widerrufene Sitzung trennt sie bei der nächsten Revalidierung.
+- WebSocket (Live-Zusammenarbeit): geprüft beim Aufbau mit den Cookies des Handshakes. In `enforce` wird
+  der Aufbau ohne gültiges Kurzzeit-Cookie abgewiesen, die Sitzung aber nicht widerrufen (der Browser
+  kann einen Handshake nicht zurückhalten und erneuern; der Editor verbindet neu, sobald eine normale
+  Anfrage das Cookie erneuert hat). Danach prüft die offene Verbindung alle 30 s nur die Sitzung; eine
+  widerrufene Sitzung trennt sie bei der nächsten Revalidierung. Ereignis `session.binding_failed` mit
+  Grund `ws_…`.
+- Wartung: `POST /api/auth/dbsc/refresh` ist vom Wartungsmodus ausgenommen, damit Kurzzeit-Cookies
+  während einer Wartung erneuert werden können.
 - Eigene Domains: jede Kind-Sitzung der Domain-Bridge registriert für ihren Host separat.
 - Bestehende Sitzungen von vor dem Update werden nicht nachträglich gebunden (erst die nächste Anmeldung).
 - Was ein Angreifer im kurzen Fenster eines Diebstahls (langes und Kurzzeit-Cookie zusammen, höchstens
@@ -4016,9 +4022,14 @@ sichert hocX zusätzlich in bis zu zwei weitere Borg-Repositories über SSH - em
    (Hetzner Konsole bzw. per SFTP **von einem anderen Gerät**, nicht mit einem Schlüssel des Servers).
 3. Das Skript holt den Host-Key und zeigt den Fingerabdruck - mit der Hetzner-Dokumentation vergleichen,
    nur bei genauer Übereinstimmung bestätigen. Danach erzeugt es die Passphrase, legt das Repository an
-   (`borg init`, clientseitig verschlüsselt) und pinnt die Repository-ID in `.env`.
-4. Schlüssel auf Papier sichern: `docker compose … exec backup-worker python -m app.backup.cli --target 2 export-key --paper`.
-5. `./scripts/deploy.sh prod` (startet den backup-worker mit dem Ziel; alle Owner bekommen den Alarm).
+   (`borg init`, clientseitig verschlüsselt) und pinnt die Repository-ID in `.env`. `borg init` läuft im
+   Backend-Image der Version aus `.env`: es muss lokal vorliegen (die Einrichtung zieht nie ein Image) und die
+   Signaturprüfung bestehen; der Lauf ist auf den geprüften Digest festgelegt. Steht in `.env` schon eine noch
+   nicht deployte Version, bricht das Skript vor allen Handgriffen ab - zuerst deployen oder `HOCX_VERSION`
+   auf das laufende Release setzen.
+4. `./scripts/deploy.sh prod` (startet den backup-worker mit dem Ziel; alle Owner bekommen den Alarm). Erst
+   danach kennt der laufende backup-worker das neue Ziel.
+5. Schlüssel auf Papier sichern: `docker compose … exec backup-worker python -m app.backup.cli --target 2 export-key --paper`.
 6. Adminportal › Backups: Karte des Ziels, «Verbindung jetzt prüfen», erstes Backup abwarten (oder «Backup
    jetzt»), danach Notfallmappe neu erstellen und bestätigen (sie listet alle Ziele mit Passphrase,
    Host-Key-Fingerabdruck und Papier-Schlüssel).
@@ -4034,7 +4045,12 @@ ausgegebene ID als `BACKUP_TARGET<n>_REPOSITORY_ID` eintragen, deployen. `deploy
 - Neuer Server: `./scripts/deploy.sh prod --restore-from-backup` fragt nach dem Ziel, sobald in der `.env`
   bzw. Notfallmappe weitere Ziele stehen (vorgeben mit `RESTORE_BACKUP_TARGET=<n>`). Die Notfallmappe führt
   für jedes Ziel den gepinnten Host-Key-Fingerabdruck und die Repository-ID; ein abweichender Host-Key bricht den
-  Restore ab - auch für die Ziele 2 und 3. Wurde das erste Konto
+  Restore ab - auch für die Ziele 2 und 3. Die übrigen eingerichteten Ziele bereitet der Restore ebenfalls vor
+  (deploy.sh braucht die Dateien aller eingeschalteten Ziele): ihre Pfade zeigen unter `$HOME/.hocx-backup`
+  (weitere Ziele `…/target<n>/`), Host-Keys kommen aus der Mappe, SSH-Schlüssel nach Rückfrage aus der Mappe
+  oder neu (die `authorized_keys`-Zeile wird ausgegeben; bis sie eingetragen ist, scheitern die Sicherungen an
+  diesem Ziel sichtbar). Fehlt der Host-Key eines weiteren Ziels, bleibt es ausgeschaltet (nie ungeprüft
+  übernommen) - danach Host-Key prüfen, Pfad setzen, Ziel wieder einschalten. Wurde das erste Konto
   übernommen, aus Ziel 2 wiederherstellen und danach Ziel 1 neu einrichten bzw. `BACKUP_STORAGEBOX_*` auf ein
   neues Repository setzen.
 - CLI: `python -m app.backup.cli --target <n> list|show|verify|restore-full …`.
@@ -4090,7 +4106,12 @@ anfügen. Wer aber die Datenbank als Eigentümerin erreicht (Superuser, Backup-K
   dem Update.
 - Job `log_chain_verify` (alle 15 min): neue Siegel fortlaufend, alle 7 Tage die ganze Kette inkl.
   Grabsteinen. Einmal täglich Mail/ntfy «Anker der Sicherheitsprotokolle» mit Siegelnummer und Kopf-Hash
-  jeder Kette an alle aktiven Owner.
+  jeder Kette an alle aktiven Owner. Geprüft wird in Stapeln (Migration 1010): jede Anweisung prüft nur
+  einige zehntausend Zeilen (eigenes Limit je Stapel), der Fortschritt steht in `log_chain_state`
+  (`full_next_seq`, `full_started_at`); ein voller Durchgang über einen grossen Bestand läuft über
+  mehrere Ticks weiter und gilt erst am Kopf als «voll geprüft». Reihenfolge je Tick: fortlaufende
+  Prüfung, Anker, Stück der vollen Prüfung - scheitert die volle Prüfung, laufen die anderen beiden
+  trotzdem (Job «fehlgeschlagen», Fehlerprotokoll).
 - Jedes Backup-Manifest (`hocx-backup.json`, Feld `log_chain`) enthält den Kopf jeder Kette; die
   Integritätsprüfung vergleicht ihn mit der Datenbank.
 - Abweichung: Systemstatus `log_chain` rot, Vorfall «Sicherheitsprotokolle verändert» (kritisch) und

@@ -170,9 +170,6 @@ _CONTENT_PATTERNS = (
     (re.compile(r"\b(?:fontTools|Pillow|OpenCV|onnxruntime|pyclamd|ImageMagick|PyMuPDF|libvips|ffmpeg|exiftool)\b", re.I), "Bibliothek eines offenen Rests"),
     (re.compile(r"Sperrliste|Positivliste|genügt zur|genügt für|reicht zur|reicht aus, um|umgehbar|\bbypass|fail-open|im Klartext", re.I), "Angriffsweg"),
 )
-# Übergang 1.14: diese Einträge ändert der parallele Betriebs-Fix-PR (#301, fix/1.14-review-betrieb).
-# Um Konflikte zu vermeiden, werden sie erst nach dessen Merge allgemein gefasst - danach hier entfernen.
-_PENDING_GENERALIZE = frozenset({"A-05", "B-03", "B-04", "B-08", "B-09", "TM-17", "C-06", "TM-06"})
 _TARGET = re.compile(r"(?<![\d.])\d+\.\d+(?![\d])|\bBetrieb\b|ohne Termin", re.I)
 
 
@@ -195,8 +192,6 @@ def check_register_public(text: str) -> list[str]:
         if not status.startswith(_OPEN_STATUSES):
             continue
         rid = row.get("ID", "?")
-        if rid in _PENDING_GENERALIZE:
-            continue
         for column, value in row.items():
             if column == "ID":
                 continue
