@@ -39,12 +39,20 @@ class BridgeToken:
     issued_at: datetime | None = None
 
 
+# Die Ausstellung ist nur geschätzt (Restlaufzeit in ms aus Redis, abgerundet, dazu die Laufzeit der
+# Abfrage und die Uhr des Backends): ohne Reserve kann die Schätzung um einige Millisekunden NACH
+# der echten Ausstellung liegen, und ein unmittelbar danach erfolgtes Beenden der Sitzungen gälte
+# als «vorher» (Token wieder einlösbar, CI-Fund 1.14). Die Reserve verschiebt die Schätzung sicher
+# nach vorne; eine Anmeldung, die mehr als diese Spanne nach dem Beenden folgt, bleibt einlösbar.
+_ISSUED_AT_MARGIN_MS = 1000
+
+
 def _issued_at(pttl_ms: int | None) -> datetime | None:
-    """Ausstellung = jetzt minus bereits verbrauchte Lebenszeit. Unbekannte Restlaufzeit: None
-    (token_predates_session_revoke rechnet dann streng mit der vollen Lebensdauer)."""
+    """Ausstellung = jetzt minus bereits verbrauchte Lebenszeit minus Reserve. Unbekannte Restlaufzeit:
+    None (token_predates_session_revoke rechnet dann streng mit der vollen Lebensdauer)."""
     if pttl_ms is None or pttl_ms < 0 or pttl_ms > _TTL_SECONDS * 1000:
         return None
-    return datetime.now(UTC) - timedelta(milliseconds=_TTL_SECONDS * 1000 - pttl_ms)
+    return datetime.now(UTC) - timedelta(milliseconds=_TTL_SECONDS * 1000 - pttl_ms + _ISSUED_AT_MARGIN_MS)
 
 
 def create_bridge_token(user_id: int, target_host: str, *, mfa_verified: bool = False, parent_sid: str | None = None) -> str:
