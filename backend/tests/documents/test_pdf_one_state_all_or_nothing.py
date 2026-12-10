@@ -183,7 +183,7 @@ def test_auto_pdf_on_close_is_complete_and_the_one_pdf_for_all_readers(db, club)
     text = pdf_text(get_object_store().get_bytes(MAIN, auto.stored_file.storage_path))
     assert "Anna Admin" in text and "Kurt Kasse" in text  # alle Bussen, keine Platzhalter
     assert "Berechtigung" not in text
-    registry = db.get(DocumentRegistry, auto.export.public_id) or db.query(DocumentRegistry).filter_by(public_id=auto.export.public_id).one()
+    registry = db.query(DocumentRegistry).filter_by(public_id=auto.export.public_id).one()
     assert registry.document_type == "protocol" and registry.status_code == "abgeschlossen"
     # Leserin ohne Finanz-/Personenrechte, Kasse und Verwaltung: dasselbe gespeicherte PDF
     for key in ("reader", "kassier", "admin", "minutes"):
@@ -302,19 +302,13 @@ def test_legacy_variants_are_never_delivered(db, club, options):
 
 
 # ── Pendenzen-Rest: Vorgänger-Pendenzen nur, wenn sichtbar ────────────────────────────────────
+# Je Test höchstens ein create_from_template (die Methode schliesst die Transaktion ab).
 
 
-def test_predecessor_todos_only_when_visible(db, club):
-    from datetime import date as _date
-
-    from sqlalchemy import select
-
-    from app.models import ProtocolElement, ProtocolElementBlock, ProtocolTodo
-    from app.schemas.protocol import ProtocolCreateFromTemplate
-    from app.services.protocol_service import ProtocolService
+def _todo_template_with_previous(db, tenant):
+    from app.models import ProtocolElement, ProtocolElementBlock
     from tests.factories import element_type_id, make_element_definition, make_template_element
 
-    tenant, _template, _people, _account, users = club
     template = make_template(db, tenant.id, name="Vorstand Pendenzen")
     block_def = {
         "id": 10, "title": "Pendenzen", "description": None, "block_title": None, "default_content": "",
@@ -324,44 +318,53 @@ def test_predecessor_todos_only_when_visible(db, club):
     }
     definition = make_element_definition(db, tenant.id, "Pendenzen", blocks=[block_def])
     template_element = make_template_element(db, template.id, definition.id, sort_index=10, section_name="Pendenzen")
-
-    def previous_with_todo(number: str, day: int):
-        previous = make_protocol(db, tenant.id, template.id, protocol_number=number, protocol_date=_date(2026, 9, day), status="durchgeführt")
-        element = ProtocolElement(protocol_id=previous.id, template_element_id=template_element.id, sort_index=10, section_name_snapshot="Pendenzen")
-        db.add(element)
-        db.flush()
-        block = ProtocolElementBlock(
-            protocol_element_id=element.id, element_type_id=element_type_id(db, "todo"), render_type_id=2,
-            title_snapshot="Pendenzen", is_editable_snapshot=True, sort_index=10, configuration_snapshot_json={},
-        )
-        db.add(block)
-        db.flush()
-        make_protocol_todo(db, block.id, task="Geheime Vorstandspendenz")
-
-    def new_block(protocol_id: int):
-        return db.scalar(select(ProtocolElementBlock).join(ProtocolElement).where(
-            ProtocolElement.protocol_id == protocol_id, ProtocolElementBlock.element_type_id == element_type_id(db, "todo"),
-        ))
-
-    service_ = ProtocolService()
-    # Anlegende Person sieht den Entwurf des Vorgängers nicht: nicht übernehmen, neutraler Hinweis
-    previous_with_todo("P-1", 1)
-    blind = make_current_user(tenant.id, permissions=frozenset({"meetings.read"}), user_id=users["reader"].user_id)
-    hidden_id = service_.create_from_template(
-        db, ProtocolCreateFromTemplate(template_id=template.public_id, protocol_number="P-2", protocol_date=_date(2026, 10, 1)),
-        tenant_id=tenant.id, created_by=None, actor=blind,
+    previous = make_protocol(db, tenant.id, template.id, protocol_number="P-1", protocol_date=date(2026, 9, 1), status="durchgeführt")
+    element = ProtocolElement(protocol_id=previous.id, template_element_id=template_element.id, sort_index=10, section_name_snapshot="Pendenzen")
+    db.add(element)
+    db.flush()
+    block = ProtocolElementBlock(
+        protocol_element_id=element.id, element_type_id=element_type_id(db, "todo"), render_type_id=2,
+        title_snapshot="Pendenzen", is_editable_snapshot=True, sort_index=10, configuration_snapshot_json={},
     )
-    block = new_block(hidden_id)
-    assert not list(db.scalars(select(ProtocolTodo).where(ProtocolTodo.protocol_element_block_id == block.id)))
+    db.add(block)
+    db.flush()
+    make_protocol_todo(db, block.id, task="Geheime Vorstandspendenz")
+    return template
+
+
+def _create_and_todo_block(db, tenant, template, actor):
+    from sqlalchemy import select
+
+    from app.models import ProtocolElement, ProtocolElementBlock, ProtocolTodo
+    from app.schemas.protocol import ProtocolCreateFromTemplate
+    from app.services.protocol_service import ProtocolService
+    from tests.factories import element_type_id
+
+    new_id = ProtocolService().create_from_template(
+        db, ProtocolCreateFromTemplate(template_id=template.public_id, protocol_number="P-2", protocol_date=date(2026, 10, 1)),
+        tenant_id=tenant.id, created_by=None, actor=actor,
+    )
+    block = db.scalar(select(ProtocolElementBlock).join(ProtocolElement).where(
+        ProtocolElement.protocol_id == new_id, ProtocolElementBlock.element_type_id == element_type_id(db, "todo"),
+    ))
+    tasks = [todo.task for todo in db.scalars(select(ProtocolTodo).where(ProtocolTodo.protocol_element_block_id == block.id))]
+    return block, tasks
+
+
+def test_predecessor_todos_not_visible_to_creator_leave_a_neutral_note(db, club):
+    tenant, _template, _people, _account, users = club
+    template = _todo_template_with_previous(db, tenant)
+    # Anlegende Person sieht den Entwurf des Vorgängers nicht: nicht übernehmen, neutraler Hinweis
+    blind = make_current_user(tenant.id, permissions=frozenset({"meetings.read"}), user_id=users["reader"].user_id)
+    block, tasks = _create_and_todo_block(db, tenant, template, blind)
+    assert tasks == []
     assert block.configuration_snapshot_json.get("predecessor_todos_hidden") is True
     assert "Geheime" not in str(block.configuration_snapshot_json)
 
-    # Sichtbar (Entwürfe ansehen): wie bisher übernommen, ohne Hinweis
-    previous_with_todo("P-3", 15)
-    visible_id = service_.create_from_template(
-        db, ProtocolCreateFromTemplate(template_id=template.public_id, protocol_number="P-4", protocol_date=_date(2026, 11, 1)),
-        tenant_id=tenant.id, created_by=None, actor=users["minutes"],
-    )
-    block = new_block(visible_id)
-    assert [todo.task for todo in db.scalars(select(ProtocolTodo).where(ProtocolTodo.protocol_element_block_id == block.id))] == ["Geheime Vorstandspendenz"]
+
+def test_predecessor_todos_visible_to_creator_are_carried_over(db, club):
+    tenant, _template, _people, _account, users = club
+    template = _todo_template_with_previous(db, tenant)
+    block, tasks = _create_and_todo_block(db, tenant, template, users["minutes"])
+    assert tasks == ["Geheime Vorstandspendenz"]
     assert not (block.configuration_snapshot_json or {}).get("predecessor_todos_hidden")

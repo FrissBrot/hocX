@@ -125,22 +125,24 @@ def test_todo_export_with_only_protocol_todos_is_not_marked(db, club):
     assert not _visible(db, users["fremd"], export)
 
 
-def test_restricted_export_without_read_all_is_not_shared_with_others(db, club):
-    """Fehlen dem Exportierenden Pendenzen (fremde Pendenz ohne Protokoll), ist sein PDF eine
-    eingeschränkte Fassung; enthält es seine eigenen Pendenzen ohne Protokoll, lesen Fremde es nur
-    mit «Alle Pendenzen sehen»."""
+def test_export_without_read_all_is_refused_when_todos_are_missing(db, club):
+    """1.14 (alles oder nichts): fehlen dem Exportierenden Pendenzen (fremde Pendenz ohne Protokoll),
+    entsteht kein eingeschränktes Dokument, sondern 403 mit «Alle Pendenzen sehen». Wer alle sieht,
+    exportiert; Fremde lesen das Ergebnis nur mit demselben Recht."""
+    from app.documents.context import DocumentAccessMissing
+
     tenant, users = club
     _standalone_todo(db, tenant)
     own = _standalone_todo(db, tenant, task="Eigene")
     own.assigned_participant_id = users["ohne"].user_id
     db.flush()
-    assert service.document_view_key(db, users["ohne"]) == service.FULL_VIEW
-    export = _export(db, tenant, users["ohne"], "todos")
-    assert export.options_json["restricted"] == ["todos"]
-    assert "todos" in export.options_json["access"]
-    assert _visible(db, users["ohne"], export)
+    with pytest.raises(DocumentAccessMissing) as missing:
+        _export(db, tenant, users["ohne"], "todos")
+    assert "todos" in {entry.tag for entry in missing.value.missing}
+    export = _export(db, tenant, users["mit"], "todos")
+    assert "todos" in export.options_json["access"] and "restricted" not in export.options_json
     assert _visible(db, users["mit"], export)
-    assert not _visible(db, users["ohne2"], export)
+    assert not _visible(db, users["ohne"], export)
 
 
 def test_legacy_export_without_protocol_needs_read_all(db, club):

@@ -232,6 +232,8 @@ class BuildContext:
     missing: list[MissingAccess] = field(default_factory=list)
     # Anzeigename des Bausteins bzw. Protokollblocks, der gerade aufgebaut wird («wofür»)
     current_block: str | None = None
+    # Schlüssel der gesetzten Platzhalter (restriction_note), z. B. für Tests und Diagnosen
+    restrictions: list[str] = field(default_factory=list)
     # Nur PDF-Abdeckung (export_coverage.py): zwei Aufbauten desselben Protokolls teilen Daten;
     # die Traktanden (``protocol_element``) werden dann einmal gemappt und als Kopie
     # wiederverwendet. Für die Abdeckung zählen nur Herkunft und Inhalt, nicht die Sprache.
@@ -330,6 +332,8 @@ class BuildContext:
         from app.documents.strings import text
 
         self.note_missing(RESTRICTION_TAGS.get(key, key))
+        if key not in self.restrictions:
+            self.restrictions.append(key)
         message = text(self.language, f"restricted.{key}", **params)
         if message not in self.block_notes:
             self.block_notes.append(message)

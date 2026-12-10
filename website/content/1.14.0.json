@@ -161,6 +161,20 @@
         "fr": "Les nouvelles remises se créent dans un assistant avec modèles, p. ex. photos d’événements. Au choix : seules les personnes responsables remettent, connectées, dans leur tâche, ou aussi tous ceux qui ont le lien. L’aperçu montre ce qui manque et avertit si quelqu’un sans connexion ne peut pas remettre. Une tâche groupée se collecte directement comme remise.",
         "it": "Le nuove consegne si creano in una procedura guidata con modelli, ad esempio foto di eventi. Scegliete: consegnano solo le persone responsabili, con accesso, nel loro compito, oppure anche tutti con il link. La panoramica mostra cosa manca e avvisa se qualcuno senza accesso non può consegnare. Un compito collettivo si raccoglie direttamente come consegna."
       }
+    },
+    {
+      "title": {
+        "de": "Ein Protokoll, ein PDF",
+        "en": "One set of minutes, one PDF",
+        "fr": "Un procès-verbal, un PDF",
+        "it": "Un verbale, un PDF"
+      },
+      "text": {
+        "de": "Wer ein abgeschlossenes Protokoll lesen darf, bekommt dasselbe vollständige PDF wie alle anderen – hocX erstellt es beim Abschliessen automatisch. Unvollständige PDFs oder Exporte gibt es nicht mehr: Fehlt Ihnen ein Recht für einen Teil des Inhalts, sagt hocX genau welches und wofür. Das PDF eines offenen Protokolls erstellen nur Personen, die es bearbeiten dürfen, mit dem Aufdruck «Entwurf».",
+        "en": "Everyone who may read closed minutes gets the same complete PDF – hocX creates it automatically when the minutes are closed. Incomplete PDFs or exports no longer exist: if you lack a permission for part of the content, hocX tells you exactly which one and what for. Only people who may edit open minutes can create their PDF, marked \"Draft\".",
+        "fr": "Toute personne autorisée à lire un procès-verbal clôturé reçoit le même PDF complet – hocX le crée automatiquement à la clôture. Il n’y a plus de PDF ni d’export incomplet : s’il vous manque un droit pour une partie du contenu, hocX indique lequel et pour quoi. Seules les personnes qui peuvent modifier un procès-verbal ouvert en créent le PDF, marqué « Brouillon ».",
+        "it": "Chi può leggere un verbale chiuso riceve lo stesso PDF completo di tutti – hocX lo crea automaticamente alla chiusura. Non esistono più PDF o esportazioni incompleti: se ti manca un diritto per una parte del contenuto, hocX indica quale e per cosa. Il PDF di un verbale aperto lo crea solo chi può modificarlo, con la dicitura «Bozza»."
+      }
     }
   ]
 }

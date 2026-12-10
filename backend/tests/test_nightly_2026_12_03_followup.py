@@ -87,9 +87,8 @@ def test_markdown_export_lists_each_todo_once_with_overlapping_blocks(monkeypatc
         return "text"
 
     monkeypatch.setattr(todos, "markdown", markdown)
-    monkeypatch.setattr(exports, "restriction_notice", lambda prepared: [])
     prepared = SimpleNamespace(
-        ctx=SimpleNamespace(today=date(2026, 12, 3), used_access=set(), tenant_wide_access=False), content=None, params={},
+        ctx=SimpleNamespace(today=date(2026, 12, 3), used_access=set(), tenant_wide_access=False, missing=[]), content=None, params={},
         compiled=SimpleNamespace(data={"strings": {}}), meta=SimpleNamespace(title="Pendenzen"),
     )
 

@@ -634,7 +634,8 @@ def list_document_exports(
         and_(DocumentExport.protocol_id.is_not(None), DocumentExport.document_type == "protocol", protocol_pdf_ok),
         and_(
             DocumentExport.protocol_id.is_not(None), DocumentExport.document_type != "protocol",
-            or_(DocumentExport.created_by == user.user_id, document_service.export_access_clause(user, protocol=True)),
+            # Altbestand vor Version 3 zählt als «todos» (permissions.may_read_protocol_context_export)
+            or_(DocumentExport.created_by == user.user_id, document_service.export_access_clause(user, protocol=False)),
         ),
         and_(DocumentExport.protocol_id.is_(None), or_(DocumentExport.created_by == user.user_id, non_protocol_ok)),
     )

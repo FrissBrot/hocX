@@ -156,7 +156,9 @@ def may_read_draft_protocol_pdf(user: CurrentUser, options: dict | None) -> bool
     bearbeiten darf (meetings.edit; lesen prüft der Aufrufer) und die Datenrechte des Inhalts hat."""
     if is_legacy_variant(options, protocol_related=True) or not user.can(P.MEETINGS_EDIT):
         return False
-    return may_read_export(user, options, protocol=True)
+    # Ohne protocol=True: Altbestand vor Version 3 zählt als «todos» - eigene Protokollvorlagen
+    # konnten unmarkiert Pendenzen ohne Protokoll enthalten (Security-Review 9.12.2026, MEDIUM-1)
+    return may_read_export(user, options)
 
 
 def may_read_protocol_context_export(user: CurrentUser, options: dict | None, created_by: int | None) -> bool:
@@ -167,7 +169,8 @@ def may_read_protocol_context_export(user: CurrentUser, options: dict | None, cr
         return False
     if created_by is not None and created_by == user.user_id:
         return True
-    return may_read_export(user, options, protocol=True)
+    # Altbestand vor Version 3 zählt als «todos» (Security-Review 9.12.2026, MEDIUM-1)
+    return may_read_export(user, options)
 
 
 # Datenmarken fehlender Rechte (BuildContext.note_missing) → Berechtigungen aus dem Katalog, von

@@ -1034,7 +1034,8 @@ def draft_protocol_export_clause(db: Session, user: CurrentUser):
         DocumentExport.document_type == "protocol",
         DocumentExport.protocol_id.in_(readable),
         not_(legacy_variant_clause()),
-        export_access_clause(user, protocol=True),
+        # Altbestand vor Version 3 zählt als «todos» (permissions.may_read_draft_protocol_pdf)
+        export_access_clause(user, protocol=False),
     )
 
 
