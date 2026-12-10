@@ -189,6 +189,20 @@
         "fr": "Le site montre désormais ce sur quoi nous travaillons, ce qui suit et ce qui est envisagé plus tard – filtrable par domaine et sans dates fixes. Vos souhaits nous parviennent directement par e-mail.",
         "it": "Il sito mostra ora a cosa lavoriamo, cosa arriverà e cosa è previsto più avanti – filtrabile per ambito e senza date fisse. I vostri desideri ci arrivano direttamente per e-mail."
       }
+    },
+    {
+      "title": {
+        "de": "Ein Protokoll, ein PDF",
+        "en": "One set of minutes, one PDF",
+        "fr": "Un procès-verbal, un PDF",
+        "it": "Un verbale, un PDF"
+      },
+      "text": {
+        "de": "Wer ein abgeschlossenes Protokoll lesen darf, bekommt dasselbe vollständige PDF wie alle anderen – hocX erstellt es beim Abschliessen automatisch. Unvollständige PDFs oder Exporte gibt es nicht mehr: Fehlt Ihnen ein Recht für einen Teil des Inhalts, sagt hocX genau welches und wofür. Das PDF eines offenen Protokolls erstellen nur Personen, die es bearbeiten dürfen, mit dem Aufdruck «Entwurf».",
+        "en": "Everyone who may read closed minutes gets the same complete PDF – hocX creates it automatically when the minutes are closed. Incomplete PDFs or exports no longer exist: if you lack a permission for part of the content, hocX tells you exactly which one and what for. Only people who may edit open minutes can create their PDF, marked \"Draft\".",
+        "fr": "Toute personne autorisée à lire un procès-verbal clôturé reçoit le même PDF complet – hocX le crée automatiquement à la clôture. Il n’y a plus de PDF ni d’export incomplet : s’il vous manque un droit pour une partie du contenu, hocX indique lequel et pour quoi. Seules les personnes qui peuvent modifier un procès-verbal ouvert en créent le PDF, marqué « Brouillon ».",
+        "it": "Chi può leggere un verbale chiuso riceve lo stesso PDF completo di tutti – hocX lo crea automaticamente alla chiusura. Non esistono più PDF o esportazioni incompleti: se ti manca un diritto per una parte del contenuto, hocX indica quale e per cosa. Il PDF di un verbale aperto lo crea solo chi può modificarlo, con la dicitura «Bozza»."
+      }
     }
   ]
 }

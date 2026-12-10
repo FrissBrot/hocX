@@ -2,7 +2,7 @@
 Protokollbezug, Altbestand)."""
 from __future__ import annotations
 
-from app.documents.permissions import EXPORT_ACCESS_VERSION, export_access_tags, lacking_export_access, may_read_export, may_read_protocol_export
+from app.documents.permissions import EXPORT_ACCESS_VERSION, export_access_tags, lacking_export_access, may_read_export, may_read_protocol_context_export
 from tests.factories import make_current_user
 
 FILES_ONLY = frozenset({"meetings.read", "files.read", "reports.personal"})
@@ -49,23 +49,20 @@ def test_legacy_exports_without_access_keep_the_old_rule():
     assert not may_read_export(without_read_all, None)
     # Mit Protokollbezug ebenso (Security-Review 9.12.2026, MEDIUM-1): eigene Protokollvorlagen konnten
     # vor Version 3 unmarkiert Pendenzen ohne Protokoll enthalten
-    assert not may_read_protocol_export(without_read_all, {"access": ["writer", "contacts", "finance"]}, created_by=7)
-    assert not may_read_protocol_export(without_read_all, {"view": "full"}, created_by=7)
-    assert may_read_protocol_export(without_read_all, {"access": ["writer"], "access_version": EXPORT_ACCESS_VERSION}, created_by=7)
-    assert may_read_protocol_export(photos_missing, {"view": "full"}, created_by=7)
+    assert not may_read_protocol_context_export(without_read_all, {"access": ["writer", "contacts", "finance"]}, created_by=7)
+    assert not may_read_protocol_context_export(without_read_all, {"view": "full"}, created_by=7)
+    assert may_read_protocol_context_export(without_read_all, {"access": ["writer"], "access_version": EXPORT_ACCESS_VERSION}, created_by=7)
     assert not may_read_export(make_current_user(1, user_id=3, permissions=MINUTES), None)
 
 
-def test_protocol_exports_follow_stored_access_except_own_and_legacy():
+def test_protocol_exports_follow_stored_access_except_own():
     kassier = make_current_user(1, role="kassier", user_id=2)
-    assert not may_read_protocol_export(kassier, _access("writer"), created_by=7)
-    assert not may_read_protocol_export(kassier, _access("contacts"), created_by=None)  # Auto-PDF
-    assert may_read_protocol_export(kassier, _access("finance", "photos"), created_by=7)
-    assert may_read_protocol_export(kassier, _access("writer"), created_by=2)  # eigener Export
-    # Altbestand wie bisher - ausser ohne «Alle Pendenzen sehen» ausserhalb der eigenen Sicht
-    # (eigene Protokollvorlagen konnten vor 1.14 unmarkiert Pendenzen ohne Protokoll enthalten)
-    kassier_all = make_current_user(1, user_id=2, permissions=kassier.permissions | {"todos.read_all"})
-    assert may_read_protocol_export(kassier_all, {"view": "full"}, created_by=7)
-    assert may_read_protocol_export(kassier_all, None, created_by=7)
-    assert not may_read_protocol_export(kassier, {"view": "full"}, created_by=7)
-    assert may_read_protocol_export(kassier, {"view": "user:2"}, created_by=7)
+    assert not may_read_protocol_context_export(kassier, _access("writer"), created_by=7)
+    assert not may_read_protocol_context_export(kassier, _access("contacts"), created_by=None)  # Auto-PDF
+    assert may_read_protocol_context_export(kassier, _access("finance", "photos"), created_by=7)
+    assert may_read_protocol_context_export(kassier, _access("writer"), created_by=2)  # eigener Export
+    kassier_all = make_current_user(1, user_id=2, permissions=kassier.permissions | {"todos.read_all", "participants.contacts"})
+    assert not may_read_protocol_context_export(kassier, {"view": "full"}, created_by=7)
+    # 1.14: Fassungen einer einzelnen Sicht, persönliche und eingeschränkte nie mehr - auch nicht für die Person selbst
+    for legacy in ({"view": "user:2"}, {"view": "full", "personal": True}, {"view": "full", "restricted": ["todos"]}):
+        assert not may_read_protocol_context_export(kassier_all, {**_access("finance"), **legacy}, created_by=2)

@@ -1,7 +1,7 @@
 import uuid
 from datetime import date
 
-from sqlalchemy import and_, func, not_, or_, select
+from sqlalchemy import func, not_, or_, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -150,28 +150,16 @@ def _protocol_list_cycle(protocol_date: date, cfg: CycleConfig | None, *, today:
 
 
 def _export_view_clause(db: Session, user: CurrentUser | None) -> list:
-    """Nur PDFs in der Sicht der Person (AccessService.protocol_export_view_allows) und mit ihren
-    Datenrechten (foreign_export_allows): eine eingeschränkte Person bekommt nie den Link auf das
-    gemeinsame PDF (alle Bussen, Kontostand) oder das PDF einer anderen Person. Ohne Person
-    (interne Aufrufe) keine Einschränkung."""
-    from app.documents.service import FULL_VIEW, document_view_key, export_access_clause
+    """Welches Protokoll-PDF die Person als «das» PDF verlinkt bekommt - dieselben Regeln wie
+    AccessService.export_file_allows (1.14, ein PDF pro Protokollstand): das finale PDF
+    abgeschlossener Protokolle für alle Leser, PDFs offener Protokolle nur für Personen mit
+    Bearbeitungsrecht (und den Datenrechten des Inhalts). Ohne Person (interne Aufrufe) keine
+    Einschränkung ausser Fassungen aus der Zeit vor 1.14."""
+    from app.documents.service import closed_protocol_export_clause, draft_protocol_export_clause, legacy_variant_clause
 
     if user is None:
-        return []
-    # Fremde PDFs nur mit den Datenrechten ihres Inhalts (eigene Vorlage mit Mitgliederliste,
-    # Finanzdaten, Bildern; AccessService.foreign_export_allows) - sonst zeigte der Link auf 404
-    # Persönliche PDFs anderer (documents.service._shadows_foreign_pdf) sind nie «das» PDF
-    clauses = [
-        export_access_clause(user, protocol=True),
-        or_(DocumentExport.created_by == user.user_id, not_(DocumentExport.options_json.contains({"personal": True}))),
-    ]
-    from app.documents.service import closed_protocol_export_clause
-
-    key = document_view_key(db, user)
-    if key != FULL_VIEW:
-        clauses = [DocumentExport.options_json["view"].astext == key, *clauses]
-    # Nutzerentscheid 1.12.2: abgeschlossene Protokolle sehen alle Leser vollständig (auch das Auto-PDF)
-    return [or_(closed_protocol_export_clause(db, user), and_(*clauses))]
+        return [not_(legacy_variant_clause())]
+    return [or_(closed_protocol_export_clause(db, user), draft_protocol_export_clause(db, user))]
 
 
 def _build_protocol_reads(db: Session, protocols: list, user: CurrentUser | None = None) -> list[ProtocolRead]:
@@ -317,7 +305,7 @@ def create_protocol_from_template(
 ):
     require_permission(user, P.MEETINGS_EDIT)
     try:
-        protocol_id = service.create_from_template(db, payload, tenant_id=user.current_tenant_id, created_by=user.user_id)
+        protocol_id = service.create_from_template(db, payload, tenant_id=user.current_tenant_id, created_by=user.user_id, actor=user)
     except ValueError as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail=str(exc)) from exc

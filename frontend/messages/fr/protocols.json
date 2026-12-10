@@ -781,5 +781,6 @@
   "finesHiddenNoPermission": "Les amendes ne sont visibles qu’avec le droit « Données personnelles de tous ».",
   "listHiddenNoPermission": "Il n’existe pas encore d’état enregistré de cette liste. La liste actuelle n’est visible qu’avec le droit « Modifier les séances ».",
   "linkedListEntryHiddenNoPermission": "Entrée de liste visible uniquement avec le droit « Modifier les séances »",
-  "fineRefundedLater": "Remboursée plus tard"
+  "fineRefundedLater": "Remboursée plus tard",
+  "todoPredecessorHidden": "Toutes les tâches ouvertes du procès-verbal précédent n’ont pas été reprises."
 }

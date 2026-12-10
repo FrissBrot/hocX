@@ -126,9 +126,9 @@ export type Capabilities = {
   manage_brand: boolean;
   finance_data: boolean;
   personal_data: boolean;
-  /** false: Exporte dieser Person sind eingeschränkte Fassungen (Daten fehlen wegen Rechten). */
+  /** false: manche Exporte sind dieser Person nicht möglich (fehlende Rechte, 1.14 «alles oder nichts»). */
   complete_exports?: boolean;
-  /** Katalogschlüssel der Berechtigungen, die für vollständige Exporte fehlen (z. B. «reports.personal»). */
+  /** Katalogschlüssel der Berechtigungen, ohne die manche Exporte nicht möglich sind (z. B. «reports.personal»). */
   missing_export_permissions?: string[];
 };
 
@@ -345,8 +345,6 @@ export type DocumentExport = {
   generated_file_id: string | null;
   content_url: string | null;
   created_at: string;
-  /** Eingeschränkte Fassung: Platzhalter für Daten ohne Berechtigung, Entwurf ohne Version. */
-  restricted?: boolean;
 };
 
 export type PreviewResult = {
@@ -359,6 +357,15 @@ export type PreviewResult = {
   // Nur mit nodeBoxes: wo jeder Knoten steht (Seite ab 1, pt), Bausteine als «source:<schlüssel>»
   node_boxes?: NodeBox[] | null;
   page_size?: [number, number] | null;
+  /** Fehlende Datenrechte (1.14, «alles oder nichts»): Vorschau mit Platzhaltern, ein Export entstünde nicht. */
+  missing_access?: MissingAccessDetail | null;
+};
+
+/** 403-Antwort bzw. Vorschau-Hinweis bei fehlenden Datenrechten (permissions.missing_access_detail). */
+export type MissingAccessDetail = {
+  code: "documentAccessMissing";
+  message: string;
+  missing: { tag: string; permissions: string[]; labels: string[]; for: string[] }[];
 };
 
 export type NodeBox = { node_id: string; page: number; x: number; y: number; width: number; height: number };

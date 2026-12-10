@@ -139,7 +139,6 @@ test("Leser, Kassier und Writer sehen Namen und ehrliche Hinweise statt falscher
     expect((await viewer.request.get(`/api/stored-files/${fullExport.generated_file_id}/content`)).ok()).toBeTruthy();
     const viewerPdf = await renderPdf(viewer.request, { protocol_id: closed.id, document_type: "protocol" });
     expect(viewerPdf.generated_file_id).toBe(fullExport.generated_file_id);
-    expect(viewerPdf.restricted ?? false).toBe(false);
     const openExport = async (mobile: boolean) => {
       await viewerPage.goto("/files");
       if (mobile) await viewerPage.getByRole("button", { name: "Suchen", exact: true }).first().click();

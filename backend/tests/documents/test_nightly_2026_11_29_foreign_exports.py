@@ -6,7 +6,7 @@ Finanzen, Bussen anderer Personen). Das fertige PDF lag danach aber im gemeinsam
 ``meetings.read_drafts`` oder ``files.read`` abrufbar - auch ohne die Rechte, die der Inhalt
 verlangt: die Standardrolle «Kasse» (keine Teilnehmerrechte) lud so die Mitgliederliste mit allen
 E-Mail-Adressen, eine Rolle mit ``files.read`` ohne Finanzrecht den Kassenbericht. Für PDFs von
-Protokollen gilt die Sicht des Exportierenden bereits (``protocol_export_view_allows``)."""
+Protokollen gelten seit 1.14 eigene Regeln (``AccessService.export_file_allows``)."""
 from __future__ import annotations
 
 import asyncio

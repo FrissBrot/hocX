@@ -87,7 +87,7 @@ def test_real_data_pdf_always_carries_draft_watermark_and_is_audited(db, setup, 
     before, exports = _audits(db), _exports(db)
     # Auch ein ausdrückliches «off» lässt das Wasserzeichen nicht weg
     body = DocumentRequest(protocol_id=setup["protocol"].public_id, options=ExportOptions(watermark="off"))
-    _download(db, setup["kassier"], body)
+    _download(db, setup["writer"], body)
     assert rendered[-1]["flags"]["draft"] is True
     assert _audits(db) == before + 1
     # Kein Register-Eintrag, keine Version: das PDF ist kein offizielles Dokument
@@ -122,7 +122,7 @@ def test_sample_mode_with_a_protocol_counts_as_real_data(db, setup, rendered):
     """Security-Review P2 (M1): Beispieldaten mit Protokoll übernehmen Kopfdaten bzw. mit
     Sitzungsvorlage Traktanden und Inhalte der echten Sitzung - also Wasserzeichen, Export-Recht, Audit."""
     before = _audits(db)
-    _download(db, setup["kassier"], DocumentRequest(protocol_id=setup["protocol"].public_id, data_mode="sample"))
+    _download(db, setup["writer"], DocumentRequest(protocol_id=setup["protocol"].public_id, data_mode="sample"))
     assert rendered[-1]["flags"]["draft"] is True
     assert _audits(db) == before + 1
     with pytest.raises(HTTPException) as denied:
@@ -136,4 +136,14 @@ def test_unsaved_revision_needs_edit_rights(db, setup, rendered):
     with pytest.raises(HTTPException) as denied:
         _download(db, setup["reader"], DocumentRequest(document_type="custom", revision_id=uuid.uuid4(), data_mode="sample"))
     assert denied.value.status_code == 403
+    assert rendered == []
+
+
+def test_draft_pdf_download_only_with_edit_rights(db, setup, rendered):
+    """1.14 (Entscheid 10.12.2026): das PDF eines offenen Protokolls nur für Bearbeitende - auch
+    über «PDF herunterladen» der Vorschau; Entwürfe lesen genügt nicht."""
+    with pytest.raises(HTTPException) as denied:
+        _download(db, setup["kassier"], DocumentRequest(protocol_id=setup["protocol"].public_id))
+    assert denied.value.status_code == 403
+    assert denied.value.detail["code"] == "documentAccessMissing"
     assert rendered == []

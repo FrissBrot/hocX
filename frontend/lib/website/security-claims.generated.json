@@ -2343,6 +2343,40 @@
       ]
     },
     {
+      "id": "MT-D-DOCS",
+      "section": "mandanten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "PDFs und Exporte entstehen nur vollständig: Wer nicht alle Rechte für den Inhalt hat, bekommt kein Teil-Dokument, sondern einen Hinweis auf das fehlende Recht. Das PDF eines offenen Protokolls sehen nur Personen, die es bearbeiten dürfen",
+        "en": "PDFs and exports are only created complete: anyone without all permissions for the content gets no partial document, but a note on the missing permission. The PDF of open minutes is only visible to people who may edit them",
+        "fr": "Les PDF et exports ne sont créés que complets : sans tous les droits nécessaires au contenu, on n’obtient pas de document partiel, mais une indication du droit manquant. Le PDF d’un procès-verbal ouvert n’est visible que par les personnes qui peuvent le modifier",
+        "it": "PDF ed esportazioni nascono solo completi: chi non ha tutti i diritti per il contenuto non riceve un documento parziale, ma un’indicazione del diritto mancante. Il PDF di un verbale aperto lo vede solo chi può modificarlo"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/documents/service.py",
+          "label": "def ensure_complete"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/services/access_service.py",
+          "label": "def export_file_allows"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/documents/test_pdf_one_state_all_or_nothing.py",
+          "label": "test_missing_right_is_a_403_with_detail"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/documents/test_pdf_one_state_all_or_nothing.py",
+          "label": "test_draft_pdf_only_for_editors"
+        }
+      ]
+    },
+    {
       "id": "MT-D-NOCONTEXT",
       "section": "mandanten",
       "slot": "detail",

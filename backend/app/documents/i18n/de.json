@@ -1116,6 +1116,29 @@
     "title": "Angaben zum Dokument",
     "type": "Dokumenttyp"
   },
+  "missingAccess": {
+    "draftFor": "Entwurf des Protokolls",
+    "draftHint": "Das PDF eines offenen Protokolls erstellen nur Personen, die es bearbeiten dürfen. Nach dem Abschliessen gibt es das fertige PDF für alle Leser.",
+    "item": "{permission} ({for})",
+    "messageExportOne": "Für diesen Export fehlt dir: {items}. Bitte eine Person mit diesem Recht, den Export zu erstellen.",
+    "messageExportOther": "Für diesen Export fehlt dir: {items}. Bitte eine Person mit diesen Rechten, den Export zu erstellen.",
+    "messagePdfOne": "Für dieses PDF fehlt dir: {items}. Bitte eine Person mit diesem Recht, das PDF zu erstellen.",
+    "messagePdfOther": "Für dieses PDF fehlt dir: {items}. Bitte eine Person mit diesen Rechten, das PDF zu erstellen.",
+    "or": " oder ",
+    "permission": {
+      "access_manage": "Benutzer & Rollen verwalten",
+      "files_read": "Ablage ansehen",
+      "finances_read": "Kassenbuch ansehen",
+      "meetings_edit": "Sitzungen bearbeiten",
+      "meetings_read_drafts": "Entwürfe ansehen",
+      "participants_contacts": "Kontaktdaten ansehen",
+      "participants_manage": "Teilnehmende verwalten",
+      "photos_read": "Fotos ansehen",
+      "reports_personal": "Personenbezogene Daten aller",
+      "todos_read_all": "Alle Pendenzen sehen"
+    },
+    "unknownPermission": "eine weitere Berechtigung"
+  },
   "month": {
     "1": "Januar",
     "10": "Oktober",
@@ -1164,19 +1187,15 @@
     "prepared": "Vorbereitet"
   },
   "restricted": {
-    "banner": "Eingeschränkte Fassung: Dieses Dokument ist unvollständig, weil dir für einen Teil der Daten die Berechtigung fehlt. Die betroffenen Stellen sind markiert. Es ist ein Entwurf und kein offizielles Dokument.",
     "contactsHidden": "Nicht enthalten: E-Mail-Adressen der Mitglieder (fehlende Berechtigung).",
-    "fileSuffix": "eingeschraenkt",
     "financeHidden": "Nicht enthalten: Kontostand und Buchungen (fehlende Berechtigung).",
     "finesHidden": "Nicht enthalten: Bussen anderer Personen ({count}) (fehlende Berechtigung).",
     "otherFines": "Nicht enthalten: Bussen anderer Personen (fehlende Berechtigung). Beträge zeigen nur deine eigenen Bussen.",
     "peopleHidden": "Nicht enthalten: Angaben zu weiteren Personen ({count}) (fehlende Berechtigung). Gezeigt wird nur deine eigene Zeile.",
     "rolesHidden": "Nicht enthalten: Rollen der Mitglieder (fehlende Berechtigung).",
     "sessionsHidden": "Nicht enthalten: Sitzungen ({count}), die du nicht sehen darfst (fehlende Berechtigung).",
-    "sheetTitle": "Hinweis",
     "statisticsFinal": "Unvollständig: Die Zahlen umfassen nur abgeschlossene Protokolle (fehlende Berechtigung für Entwürfe).",
     "statisticsScope": "Unvollständig: Die Zahlen umfassen nur die Vorlagen, auf die du Zugriff hast (fehlende Berechtigung).",
-    "tableBanner": "Eingeschränkte Fassung: Diese Daten sind unvollständig, weil dir für einen Teil die Berechtigung fehlt. Es fehlen:",
     "todos": "Nicht enthalten: Pendenzen aus Protokollen, die du nicht sehen darfst (fehlende Berechtigung).",
     "todosHidden": "Nicht enthalten: weitere Pendenzen ({count}) aus Protokollen, die du nicht sehen darfst (fehlende Berechtigung)."
   },

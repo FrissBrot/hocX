@@ -781,5 +781,6 @@
   "finesHiddenNoPermission": "Le multe sono visibili solo con il permesso «Dati personali di tutti».",
   "listHiddenNoPermission": "Non esiste ancora uno stato registrato di questa lista. La lista attuale è visibile solo con il permesso «Modificare le sedute».",
   "linkedListEntryHiddenNoPermission": "Voce della lista visibile solo con il permesso «Modificare le sedute»",
-  "fineRefundedLater": "Rimborsata in seguito"
+  "fineRefundedLater": "Rimborsata in seguito",
+  "todoPredecessorHidden": "Non tutti i compiti aperti del verbale precedente sono stati ripresi."
 }

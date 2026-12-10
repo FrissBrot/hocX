@@ -246,11 +246,11 @@ class AccessService:
         additiv: die Freigabe wird erst gefragt, wenn die Rollenprüfung ablehnt.
         ``allow_context_grant=False`` für Schreib- und Weitergabewege (Tags, Aufnahmedatum,
         Einbetten in Dokumente, Live-Clip/ZIP): dort zählen nur Rollenrechte."""
-        if not self.protocol_export_view_allows(db, user, stored_file_id) or not self.foreign_export_allows(db, user, stored_file_id):
-            # Vor Rollen- und Kontext-Freigaben: ein Protokoll-PDF einer anderen Sicht bzw. ein
-            # fremder Export (mit oder ohne Protokollbezug) mit Mitglieder-/Finanzdaten/Bildern
-            # enthält Daten, die diese Person nicht sehen darf (404 wie unbekannt, kein
-            # Existenz-Orakel)
+        if not self.export_file_allows(db, user, stored_file_id):
+            # Vor Rollen- und Kontext-Freigaben: ein Protokoll-PDF aus der Entwurfszeit ohne
+            # Bearbeitungsrecht, eine Fassung aus der Zeit vor 1.14 bzw. ein fremder Export mit
+            # Mitglieder-/Finanzdaten/Bildern ausserhalb der eigenen Rechte (404 wie unbekannt,
+            # kein Existenz-Orakel)
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Stored file not found")
         try:
             self._ensure_role_can_read_stored_file(db, user, stored_file_id)
@@ -260,33 +260,6 @@ class AccessService:
             ):
                 return
             raise
-
-    def protocol_export_view_allows(self, db: Session, user: CurrentUser, stored_file_id: int) -> bool:
-        """PDF eines Protokolls (DocumentExport mit protocol_id) nur in der Sicht des Exportierenden
-        (documents.service.document_view_key): Wer Bussen anderer Personen oder Finanzen nicht
-        sehen darf, bekommt ein eigenes, eingeschränktes PDF - nie das gemeinsame «full» (z. B. das
-        Auto-PDF beim Abschliessen mit allen Bussen und dem Kontostand) und nie das PDF einer
-        anderen Person. Sonst genügte das Leserecht am Protokoll für den Download. Exporte ohne
-        gespeicherte Sicht (Altbestand) zählen als «full». Keine Exportdatei: keine Einschränkung."""
-        from app.documents.service import FULL_VIEW, document_view_key
-        from app.models.entities import DocumentExport
-
-        rows = db.execute(
-            select(DocumentExport.options_json["view"].astext, DocumentExport.protocol_id, DocumentExport.document_type, DocumentExport.public_id).where(
-                DocumentExport.stored_file_id == stored_file_id, DocumentExport.protocol_id.is_not(None)
-            )
-        ).all()
-        if not rows:
-            return True
-        # Nutzerentscheid 1.12.2: das finale PDF abgeschlossener Protokolle in jeder Sicht für alle Leser
-        open_views = [
-            view for view, protocol_id, document_type, public_id in rows
-            if not self.closed_protocol_export(db, user, protocol_id, document_type, public_id)
-        ]
-        if not open_views:
-            return True
-        key = document_view_key(db, user)
-        return key == FULL_VIEW or all(view == key for view in open_views)
 
     def closed_readable_protocol(self, db: Session, user: CurrentUser, protocol_id: int | None) -> bool:
         """Abgeschlossenes Protokoll, das ``user`` lesen darf: Bussen- und Finanzblöcke für alle Leser
@@ -308,43 +281,59 @@ class AccessService:
             select(DocumentRegistry.status_code).where(DocumentRegistry.public_id == export_public_id)
         ) == FINAL_PROTOCOL_STATUS
 
-    def foreign_export_allows(self, db: Session, user: CurrentUser, stored_file_id: int) -> bool:
-        """Export, den jemand anderes erzeugt hat: die Engine hat ihn nach den Rechten des
-        Exportierenden gefüllt. Eigene Exporte bleiben immer lesbar. Keine Exportdatei: keine
-        Einschränkung.
+    def export_file_allows(self, db: Session, user: CurrentUser, stored_file_id: int) -> bool:
+        """Datei eines Dokument-Exports (DocumentExport.stored_file_id): darf ``user`` sie laden?
+        Keine Exportdatei: keine Einschränkung. Seit 1.14 entsteht ein Export nur mit allen
+        Datenrechten seines Inhalts («alles oder nichts»), ein Protokoll-PDF je Stand für alle:
 
-        - Ohne Protokollbezug (Mitgliederliste, Kassenbericht, Bussenliste …): lesbar nur, wenn die
-          eigenen Exporte vollständig wären (exports_are_complete: sonst nur eigene Bussen/eigene
-          Zeile/eigene Vorlagen) und mit den Datenrechten, die der Inhalt verlangte
-          (documents.permissions.may_read_export) - sonst lüde z. B. die Kasse die Mitgliederliste
-          mit allen E-Mail-Adressen.
-        - Mit Protokollbezug: zusätzlich zur Sicht (protocol_export_view_allows) dieselben
-          Datenrechte, denn eine eigene Vorlage für Protokoll/Einladung/Anwesenheit kann eine
-          Mitgliederliste oder Finanzdaten enthalten (may_read_protocol_export; Altbestand ohne
-          Angabe wie bisher)."""
-        from app.documents.permissions import may_read_closed_protocol_export, may_read_export, may_read_protocol_export
+        - Fassungen aus der Zeit vor 1.14 (eingeschränkt, persönlich, eigene Sicht): nie.
+        - Protokoll-PDF, final (abgeschlossenes, lesbares Protokoll, Register «abgeschlossen»):
+          für alle Leser des Protokolls, ausser es enthält Kontaktdaten, Rollen oder Daten
+          ausserhalb des Protokolls ohne das passende Recht (may_read_final_protocol_pdf).
+        - Protokoll-PDF sonst (Entwurf): nur wer das Protokoll lesen und bearbeiten darf und die
+          Datenrechte des Inhalts hat (may_read_draft_protocol_pdf, Entscheid 10.12.2026).
+        - Andere Exporte mit Protokollbezug und Varianten abgeschlossener Protokolle (eigener Titel,
+          Sprache, Vorlage): eigene, fremde mit den Datenrechten des Inhalts.
+        - Ohne Protokollbezug (Mitgliederliste, Kassenbericht …): eigene; fremde nur, wenn die
+          Person alle Personen-, Bussen- und Protokolldaten sieht (exports_are_complete) und die
+          Datenrechte des Inhalts hat (may_read_export)."""
+        from app.documents.permissions import (
+            is_legacy_variant,
+            may_read_draft_protocol_pdf,
+            may_read_export,
+            may_read_final_protocol_pdf,
+            may_read_protocol_context_export,
+        )
         from app.documents.service import exports_are_complete
         from app.models.entities import DocumentExport
 
-        rows = [
-            (options or {}, created_by, protocol_id, document_type, public_id)
-            for options, created_by, protocol_id, document_type, public_id in db.execute(
-                select(
-                    DocumentExport.options_json, DocumentExport.created_by, DocumentExport.protocol_id, DocumentExport.document_type, DocumentExport.public_id,
-                ).where(DocumentExport.stored_file_id == stored_file_id)
-            )
-            if created_by != user.user_id
-        ]
+        rows = db.execute(
+            select(
+                DocumentExport.options_json, DocumentExport.created_by, DocumentExport.protocol_id, DocumentExport.document_type, DocumentExport.public_id,
+            ).where(DocumentExport.stored_file_id == stored_file_id)
+        ).all()
+        foreign: list[dict] = []
         for options, created_by, protocol_id, document_type, public_id in rows:
+            options = options or {}
+            if is_legacy_variant(options, protocol_related=protocol_id is not None):
+                return False
             if protocol_id is None:
+                if created_by != user.user_id:
+                    foreign.append(options)
                 continue
-            if self.closed_protocol_export(db, user, protocol_id, document_type, public_id):
-                allowed = may_read_closed_protocol_export(user, options, created_by)
+            if document_type == "protocol" and options.get("variant"):
+                # Variante eines abgeschlossenen Protokolls (eigener Titel, Sprache …, nie final):
+                # eigene bzw. mit den Datenrechten des Inhalts, wie andere Exporte mit Protokollbezug
+                allowed = self.can_read_protocol(db, user, protocol_id) and may_read_protocol_context_export(user, options, created_by)
+            elif document_type == "protocol":
+                if self.closed_protocol_export(db, user, protocol_id, document_type, public_id):
+                    allowed = may_read_final_protocol_pdf(user, options)
+                else:
+                    allowed = self.can_read_protocol(db, user, protocol_id) and may_read_draft_protocol_pdf(user, options)
             else:
-                allowed = may_read_protocol_export(user, options, created_by)
+                allowed = may_read_protocol_context_export(user, options, created_by)
             if not allowed:
                 return False
-        foreign = [options for options, _created_by, protocol_id, _type, _public_id in rows if protocol_id is None]
         if not foreign:
             return True
         if not exports_are_complete(db, user):

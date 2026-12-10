@@ -14,7 +14,7 @@ from typing import Any, Iterable
 
 from app.documents.catalog import BlockSpec
 from app.documents.model import Cell, ProtocolElementBlock, TableColumn, TableData, TextSpan
-from app.services.data_export.workbook import excel_text
+from app.services.data_export.workbook import excel_text, sheet_title
 
 
 def _walk_blocks(blocks: list[Any]):
@@ -168,32 +168,13 @@ def _csv_cell(value: Any) -> Any:
     return value
 
 
-def restriction_notice(prepared: Any) -> list[str]:
-    """Hinweis für eingeschränkte Tabellen- und Markdown-Exporte (fehlende Berechtigungen):
-    Einleitung plus die Platzhalter-Texte der betroffenen Stellen. Leer bei vollständigen Daten.
-    Die Daten selbst bleiben unverändert (keine Platzhalter in Zellen: Sortieren und Rechnen)."""
-    if not getattr(prepared, "restricted", None):
-        return []
-    strings = prepared.compiled.data["strings"]
-    return [strings.get("restricted.tableBanner", ""), *prepared.ctx.restriction_messages]
+def _ensure_complete(ctx: Any) -> None:
+    """Zusatzformate lesen die Daten teils erneut (Termine, Pendenzen): fehlt dabei ein Datenrecht,
+    entsteht wie beim PDF kein Export (1.14, «alles oder nichts»)."""
+    from app.documents.context import DocumentAccessMissing
 
-
-def restriction_sheet(prepared: Any) -> list[tuple[str, list[list[str]]]]:
-    """Zusätzliches erstes Blatt «Hinweis» für eingeschränkte Excel-Exporte (sonst leer)."""
-    notice = restriction_notice(prepared)
-    if not notice:
-        return []
-    strings = prepared.compiled.data["strings"]
-    return [(strings.get("restricted.sheetTitle", "Hinweis"), [[line] for line in notice])]
-
-
-def restricted_filename(prepared: Any, filename: str) -> str:
-    """Dateiname mit Zusatz «-eingeschraenkt» (je Sprache) vor der Endung, falls Daten fehlen."""
-    if not getattr(prepared, "restricted", None):
-        return filename
-    suffix = prepared.compiled.data["strings"].get("restricted.fileSuffix", "restricted")
-    stem, dot, extension = filename.rpartition(".")
-    return f"{stem}-{suffix}.{extension}" if dot else f"{filename}-{suffix}"
+    if ctx.missing:
+        raise DocumentAccessMissing(ctx.missing)
 
 
 def to_csv(tables: list[tuple[str, list[list[str]]]]) -> bytes:
@@ -221,12 +202,7 @@ def to_xlsx(tables: list[tuple[str, list[list[str]]]]) -> bytes:
     workbook.remove(workbook.active)
     used: set[str] = set()
     for title, rows in tables:
-        name = "".join(char for char in excel_text(title) if char not in "[]:*?/\\\n")[:28] or "Tabelle"
-        candidate, counter = name, 2
-        while candidate in used:
-            candidate = f"{name[:25]} {counter}"
-            counter += 1
-        used.add(candidate)
+        candidate = sheet_title(title, used)
         sheet = workbook.create_sheet(candidate)
         for row_index, row in enumerate(rows, start=1):
             # Steuerzeichen entfernt (#46); openpyxl speichert Strings mit führendem «=» als Formel:
@@ -298,6 +274,7 @@ def ics_content(prepared: Any) -> bytes:
         selected = []
         for spec in specs:
             selected.extend(events.select_events(ctx, validate_spec(spec)))
+    _ensure_complete(ctx)
     tenant = ctx.db.get(Tenant, ctx.tenant_id)
     unique = {event.id: event for event in selected}
     return events.ics(sorted(unique.values(), key=lambda event: (event.event_date, event.id)), tenant_name=tenant.name if tenant else "").encode("utf-8")
@@ -337,8 +314,5 @@ def markdown_content(prepared: Any, *, exclude_columns: Iterable[str] = ()) -> b
         rows, strings=strings, title=prepared.meta.title, group_by_person=group_by_person, show_status=show_status,
         today=ctx.today, exclude_columns=set(exclude_columns), fines=todos.load_todo_fines(ctx, rows) if show_fines else None,
     )
-    # Eingeschränkte Fassung: Hinweis als Zitat zuoberst (Markdown wird gelesen, nicht verrechnet)
-    notice = restriction_notice(prepared)
-    if notice:
-        text = "\n".join(f"> ⚠️ {line}" if index == 0 else f"> - {line}" for index, line in enumerate(notice)) + "\n\n" + text
+    _ensure_complete(ctx)
     return text.encode("utf-8")

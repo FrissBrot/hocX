@@ -1,6 +1,5 @@
-"""Protokoll-PDF je Sicht (document_view_key): Wer Bussen anderer Personen bzw. Finanzen nicht sehen
-darf, bekommt ein eigenes, eingeschränktes PDF - nie das gemeinsame («full», z. B. das Auto-PDF beim
-Abschliessen mit allen Bussen). Die Protokollliste (latest_pdf_url), die Exportliste und der
+"""Protokoll-PDF eines offenen Protokolls (1.14): nur für Personen mit Bearbeitungsrecht - wer nur
+Entwürfe lesen darf, bekommt das PDF nie (früher: je Sicht, document_view_key). Die Protokollliste (latest_pdf_url), die Exportliste und der
 Datei-Download dürfen dieses PDF an eine eingeschränkte Person deshalb nicht herausgeben."""
 from __future__ import annotations
 
@@ -14,7 +13,8 @@ from fastapi import HTTPException
 from app.api.routes import documents as document_routes
 from app.api.routes import protocols as protocol_routes
 from app.core.storage import MAIN, get_object_store
-from app.documents.service import FULL_VIEW, DocumentRequest
+from app.documents.permissions import FULL_VIEW
+from app.documents.service import DocumentRequest
 from app.models import DocumentExport, StoredFile
 from app.services.access_service import AccessService
 from tests.factories import make_current_user, make_participant, make_protocol, make_template, make_tenant, system_role_permissions
@@ -72,14 +72,18 @@ def test_restricted_reader_cannot_download_the_full_protocol_pdf(db):
     assert excinfo.value.status_code == 404
 
 
-def test_restricted_reader_reads_own_view_pdf(db):
+def test_own_view_pdf_from_before_1_14_is_no_longer_delivered(db):
+    """1.14: ein PDF pro Protokollstand - eine eigene Fassung (Sicht «user:<id>») aus früheren
+    Versionen liefert hocX nicht mehr aus, auch nicht an die Person selbst."""
     protocol, reader, _full = _setup(db)
     own = _pdf(db, protocol, f"user:{reader.user_id}")
 
-    AccessService().ensure_can_read_stored_file(db, reader, own.id)
+    with pytest.raises(HTTPException) as excinfo:
+        AccessService().ensure_can_read_stored_file(db, reader, own.id)
+    assert excinfo.value.status_code == 404
     listed = protocol_routes.list_protocols(q=None, status_filter=None, skip=0, limit=100, db=db, user=reader)
     row = next(item for item in listed if item.id == protocol.public_id)
-    assert row.latest_pdf_url == f"/api/stored-files/{own.public_id}/content"
+    assert row.latest_pdf_url is None
 
 
 def test_export_list_hides_full_pdf_from_restricted_reader(db):

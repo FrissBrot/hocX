@@ -134,7 +134,7 @@ def test_finished_jobs_are_removed_by_retention(db):
 def test_closed_protocol_with_final_pdf_is_done_immediately_without_worker(db):
     """«PDF öffnen» bei einem abgeschlossenen Protokoll: das finale PDF kommt in derselben Antwort
     (status done), kein Auftrag für den job-worker - vorher sah man bei jedem Öffnen die Ladeseite."""
-    from app.documents.service import FULL_VIEW, document_view_key
+    from app.documents.permissions import FULL_VIEW
     from app.services.protocol_service import ProtocolService
     from tests.test_closed_protocol_pdf_stable import _pdf
 
@@ -154,7 +154,6 @@ def test_closed_protocol_with_final_pdf_is_done_immediately_without_worker(db):
     # Ein Konto ohne volle Rechte bekommt bei einem abgeschlossenen Protokoll dasselbe finale PDF
     # (Nutzerentscheid 1.12.2), ebenfalls sofort
     colleague = make_current_user(tenant.id, role="writer", user_id=make_app_user(db, email=f"o-{uuid.uuid4().hex[:8]}@example.com", tenant_id=tenant.id, role_code="writer").id)
-    assert document_view_key(db, colleague) != FULL_VIEW
     other = asyncio.run(routes.render_document(DocumentRequest(protocol_id=protocol.public_id, document_type="protocol"), db=db, user=colleague))
     assert other.status == "done" and other.export is not None and other.export.id == final.public_id
 

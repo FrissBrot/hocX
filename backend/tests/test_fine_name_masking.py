@@ -5,7 +5,6 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
-from types import SimpleNamespace
 
 from sqlalchemy import select
 
@@ -74,7 +73,9 @@ def test_pdf_table_masks_the_name_for_the_reader_only(db):
     tenant, account, tx, other = _setup(db)
 
     def table_for(role):
-        ctx = SimpleNamespace(db=db, user=_user(db, tenant, role))
+        from app.documents.context import BuildContext
+
+        ctx = BuildContext(db=db, tenant_id=tenant.id, language="de", user=_user(db, tenant, role))
         table = finance_provider.transactions_table(account, [tx, other], fine_names=finance_provider.masked_fine_names(ctx, [tx, other]))
         return [row.cells[1].v for group in table.groups for row in group.rows]
 

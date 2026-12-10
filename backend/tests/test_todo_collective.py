@@ -302,7 +302,6 @@ def test_document_view_does_not_need_read_all(db, org):
     }))
     assert str(P.TODOS_READ_ALL) not in document_service.missing_export_permissions(db, admin_all)
     assert str(P.TODOS_READ_ALL) in document_service.missing_export_permissions(db, without)
-    assert document_service.document_view_key(db, without) == document_service.FULL_VIEW
     assert document_service.exports_are_complete(db, without)
 
 

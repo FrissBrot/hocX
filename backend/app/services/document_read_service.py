@@ -155,19 +155,14 @@ def _file_read(document: Document, version: DocumentVersion, role: str, stored_f
 
 
 def version_view_allowed(db: Session, user: CurrentUser, document: Document, version_id: int) -> bool:
-    """Protokollexport-Dokumente: eine Version (PDF, Vorschau, extrahierter Text) nur in der Sicht
-    der Person (AccessService.protocol_export_view_allows) - wie Download, Exportliste und
-    latest_pdf_url. Sonst holte sich ein Leser über den Dateien-Tab das gemeinsame PDF mit allen
-    Bussen und dem Kontostand (Security-Review Nachtlauf 2026-11-25). Andere Dokumente: True."""
+    """Protokollexport-Dokumente: eine Version (PDF, Vorschau, extrahierter Text) nach denselben
+    Regeln wie Download, Exportliste und latest_pdf_url (AccessService.export_file_allows): PDFs aus
+    der Entwurfszeit nur mit Bearbeitungsrecht, Daten ausserhalb des Protokolls nur mit dem
+    passenden Recht, Fassungen aus der Zeit vor 1.14 nie. Andere Dokumente: True."""
     if document.source_kind != DOCUMENT_SOURCE_PROTOCOL_EXPORT:
         return True
     file_ids = db.scalars(select(DocumentFile.stored_file_id).where(DocumentFile.document_version_id == version_id))
-    # Zusätzlich die Datenrechte des Inhalts (foreign_export_allows): eine eigene Protokollvorlage
-    # mit Mitgliederliste oder Finanzdaten nicht über den Dateien-Tab an die Kasse
-    return all(
-        access_service.protocol_export_view_allows(db, user, file_id) and access_service.foreign_export_allows(db, user, file_id)
-        for file_id in file_ids
-    )
+    return all(access_service.export_file_allows(db, user, file_id) for file_id in file_ids)
 
 
 def build_detail(db: Session, document: Document, *, can_write: bool, user: CurrentUser | None = None) -> DocumentDetail:
@@ -259,8 +254,8 @@ def build_detail(db: Session, document: Document, *, can_write: bool, user: Curr
 
 
 def mark_restricted_exports(db: Session, user: CurrentUser, items) -> None:
-    """Dateien-Tab (1.12.2): Exporte, die diese Person nicht öffnen darf (Protokoll-PDF einer
-    anderen Sicht, fremder Export mit Daten ausserhalb ihrer Rechte - dieselbe Regel wie
+    """Dateien-Tab (1.12.2): Exporte, die diese Person nicht öffnen darf (Protokoll-PDF aus der
+    Entwurfszeit ohne Bearbeitungsrecht, fremder Export mit Daten ausserhalb ihrer Rechte - dieselbe Regel wie
     ensure_can_read_stored_file), bekommen ``view_restricted`` und keine Datei-URLs. Vorher zeigte
     die Ablage «Verarbeitung fehlgeschlagen» und eine endlos ladende Vorschau."""
     from app.models.entities import DocumentExport
@@ -274,7 +269,7 @@ def mark_restricted_exports(db: Session, user: CurrentUser, items) -> None:
         .where(StoredFile.public_id.in_(list(with_document)), StoredFile.tenant_id == user.current_tenant_id)
     ).all())
     for public_id, stored_file_id in ids.items():
-        if access_service.protocol_export_view_allows(db, user, stored_file_id) and access_service.foreign_export_allows(db, user, stored_file_id):
+        if access_service.export_file_allows(db, user, stored_file_id):
             continue
         summary = with_document[public_id].document
         summary.view_restricted = True

@@ -321,7 +321,6 @@
     "spezial_count3": "Nombre spécial 3"
   },
   "restricted": {
-    "banner": "Version restreinte : ce document est incomplet, car il te manque l’autorisation pour une partie des données. Les endroits concernés sont signalés. C’est un brouillon, pas un document officiel.",
     "todos": "Non inclus : tâches issues de procès-verbaux que tu n’as pas le droit de voir (autorisation manquante).",
     "todosHidden": "Non inclus : autres tâches ({count}) issues de procès-verbaux que tu n’as pas le droit de voir (autorisation manquante).",
     "otherFines": "Non inclus : amendes d’autres personnes (autorisation manquante). Les montants ne montrent que tes propres amendes.",
@@ -331,11 +330,31 @@
     "peopleHidden": "Non inclus : données d’autres personnes ({count}) (autorisation manquante). Seule ta propre ligne est affichée.",
     "statisticsScope": "Incomplet : les chiffres ne couvrent que les modèles auxquels tu as accès (autorisation manquante).",
     "statisticsFinal": "Incomplet : les chiffres ne couvrent que les procès-verbaux clôturés (autorisation manquante pour les brouillons).",
-    "tableBanner": "Version restreinte : ces données sont incomplètes, car il te manque l’autorisation pour une partie d’entre elles. Manquent :",
-    "sheetTitle": "Remarque",
-    "fileSuffix": "restreint",
     "contactsHidden": "Non inclus : adresses e-mail des membres (autorisation manquante).",
     "rolesHidden": "Non inclus : rôles des membres (autorisation manquante)."
+  },
+  "missingAccess": {
+    "messagePdfOne": "Il te manque ce droit pour ce PDF : {items}. Demande à une personne qui a ce droit de créer le PDF.",
+    "messagePdfOther": "Il te manque ces droits pour ce PDF : {items}. Demande à une personne qui a ces droits de créer le PDF.",
+    "messageExportOne": "Il te manque ce droit pour cet export : {items}. Demande à une personne qui a ce droit de créer l’export.",
+    "messageExportOther": "Il te manque ces droits pour cet export : {items}. Demande à une personne qui a ces droits de créer l’export.",
+    "item": "{permission} ({for})",
+    "or": " ou ",
+    "draftFor": "brouillon du procès-verbal",
+    "draftHint": "Seules les personnes qui peuvent modifier un procès-verbal ouvert peuvent en créer le PDF. Une fois clôturé, le PDF final est disponible pour tous les lecteurs.",
+    "unknownPermission": "un autre droit",
+    "permission": {
+      "participants_manage": "Gérer les participants",
+      "meetings_edit": "Modifier les séances",
+      "participants_contacts": "Voir les coordonnées",
+      "access_manage": "Gérer utilisateurs & rôles",
+      "finances_read": "Voir le livre de caisse",
+      "reports_personal": "Données personnelles de tous",
+      "meetings_read_drafts": "Voir les brouillons",
+      "todos_read_all": "Voir toutes les tâches",
+      "files_read": "Voir les fichiers",
+      "photos_read": "Voir les photos"
+    }
   },
   "todoField": {
     "task": "Tâche",

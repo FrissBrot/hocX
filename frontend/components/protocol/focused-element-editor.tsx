@@ -2046,11 +2046,16 @@ function FocusedElementEditorImpl({
                 const progressTodos = blockTodos.filter((item) => !(trackChangesActive && item.pending_delete));
                 const doneTodoCount = progressTodos.filter((item) => item.todo_status_code === "done").length;
                 const todoToday = localDateToday();
+                // Beim Anlegen nicht übernommene Vorgänger-Pendenzen (für die anlegende Person nicht sichtbar): neutraler Hinweis
+                const predecessorHint = asObject(block.configuration_snapshot_json).predecessor_todos_hidden ? (
+                  <p className="muted">{t("todoPredecessorHidden")}</p>
+                ) : null;
                 if (!isBlockActive) {
                   // Statische Liste (L4): Abhaken bleibt direkt möglich, alles andere nach «Bearbeiten»
                   return (
                     <div className="grid">
                       <TodoProgress done={doneTodoCount} total={progressTodos.length} />
+                      {predecessorHint}
                       {blockTodos.length ? (
                         <ul className="protocol-todo-static">
                           {blockTodos.map((todo) => {
@@ -2108,6 +2113,7 @@ function FocusedElementEditorImpl({
                 return (
                 <div className="grid">
                   <TodoProgress done={doneTodoCount} total={progressTodos.length} />
+                  {predecessorHint}
                   {allBlockTags.length > 0 && (
                     <div className="tag-filter-bar">
                       <button

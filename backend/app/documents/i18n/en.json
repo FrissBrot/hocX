@@ -1116,6 +1116,29 @@
     "title": "Document details",
     "type": "Document type"
   },
+  "missingAccess": {
+    "draftFor": "draft of the minutes",
+    "draftHint": "Only people who may edit an open set of minutes can create its PDF. Once it is closed, the final PDF is available to all readers.",
+    "item": "{permission} ({for})",
+    "messageExportOne": "You are missing this permission for this export: {items}. Please ask someone with this permission to create the export.",
+    "messageExportOther": "You are missing these permissions for this export: {items}. Please ask someone with these permissions to create the export.",
+    "messagePdfOne": "You are missing this permission for this PDF: {items}. Please ask someone with this permission to create the PDF.",
+    "messagePdfOther": "You are missing these permissions for this PDF: {items}. Please ask someone with these permissions to create the PDF.",
+    "or": " or ",
+    "permission": {
+      "access_manage": "Manage users & roles",
+      "files_read": "View storage",
+      "finances_read": "View cash book",
+      "meetings_edit": "Edit meetings",
+      "meetings_read_drafts": "View drafts",
+      "participants_contacts": "View contact details",
+      "participants_manage": "Manage participants",
+      "photos_read": "View photos",
+      "reports_personal": "Personal data of everyone",
+      "todos_read_all": "See all tasks"
+    },
+    "unknownPermission": "another permission"
+  },
   "month": {
     "1": "January",
     "10": "October",
@@ -1164,19 +1187,15 @@
     "prepared": "Prepared"
   },
   "restricted": {
-    "banner": "Restricted version: this document is incomplete because you lack permission for part of the data. The affected places are marked. It is a draft, not an official document.",
     "contactsHidden": "Not included: members’ email addresses (missing permission).",
-    "fileSuffix": "restricted",
     "financeHidden": "Not included: account balance and transactions (missing permission).",
     "finesHidden": "Not included: fines of other people ({count}) (missing permission).",
     "otherFines": "Not included: fines of other people (missing permission). Amounts show only your own fines.",
     "peopleHidden": "Not included: details of further people ({count}) (missing permission). Only your own row is shown.",
     "rolesHidden": "Not included: members’ roles (missing permission).",
     "sessionsHidden": "Not included: meetings ({count}) you are not allowed to see (missing permission).",
-    "sheetTitle": "Notice",
     "statisticsFinal": "Incomplete: the figures only cover finalised minutes (missing permission for drafts).",
     "statisticsScope": "Incomplete: the figures only cover the templates you have access to (missing permission).",
-    "tableBanner": "Restricted version: this data is incomplete because you lack permission for part of it. Missing:",
     "todos": "Not included: to-dos from minutes you are not allowed to see (missing permission).",
     "todosHidden": "Not included: further to-dos ({count}) from minutes you are not allowed to see (missing permission)."
   },

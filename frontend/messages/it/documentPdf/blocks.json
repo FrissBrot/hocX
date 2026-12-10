@@ -321,7 +321,6 @@
     "spezial_count3": "Numero speciale 3"
   },
   "restricted": {
-    "banner": "Versione limitata: questo documento è incompleto perché ti manca l’autorizzazione per una parte dei dati. I punti interessati sono segnalati. È una bozza, non un documento ufficiale.",
     "todos": "Non incluse: attività da verbali che non puoi vedere (autorizzazione mancante).",
     "todosHidden": "Non incluse: altre attività ({count}) da verbali che non puoi vedere (autorizzazione mancante).",
     "otherFines": "Non incluse: multe di altre persone (autorizzazione mancante). Gli importi mostrano solo le tue multe.",
@@ -331,11 +330,31 @@
     "peopleHidden": "Non inclusi: dati di altre persone ({count}) (autorizzazione mancante). È mostrata solo la tua riga.",
     "statisticsScope": "Incompleto: i dati comprendono solo i modelli a cui hai accesso (autorizzazione mancante).",
     "statisticsFinal": "Incompleto: i dati comprendono solo i verbali conclusi (autorizzazione mancante per le bozze).",
-    "tableBanner": "Versione limitata: questi dati sono incompleti perché ti manca l’autorizzazione per una parte. Mancano:",
-    "sheetTitle": "Avviso",
-    "fileSuffix": "limitato",
     "contactsHidden": "Non inclusi: indirizzi e-mail dei membri (autorizzazione mancante).",
     "rolesHidden": "Non inclusi: ruoli dei membri (autorizzazione mancante)."
+  },
+  "missingAccess": {
+    "messagePdfOne": "Per questo PDF ti manca questo diritto: {items}. Chiedi a una persona con questo diritto di creare il PDF.",
+    "messagePdfOther": "Per questo PDF ti mancano questi diritti: {items}. Chiedi a una persona con questi diritti di creare il PDF.",
+    "messageExportOne": "Per questa esportazione ti manca questo diritto: {items}. Chiedi a una persona con questo diritto di creare l’esportazione.",
+    "messageExportOther": "Per questa esportazione ti mancano questi diritti: {items}. Chiedi a una persona con questi diritti di creare l’esportazione.",
+    "item": "{permission} ({for})",
+    "or": " o ",
+    "draftFor": "bozza del verbale",
+    "draftHint": "Solo chi può modificare un verbale aperto può crearne il PDF. Dopo la chiusura il PDF definitivo è disponibile per tutti i lettori.",
+    "unknownPermission": "un altro diritto",
+    "permission": {
+      "participants_manage": "Gestire i partecipanti",
+      "meetings_edit": "Modificare le sedute",
+      "participants_contacts": "Vedere i dati di contatto",
+      "access_manage": "Gestire utenti & ruoli",
+      "finances_read": "Vedere il libro cassa",
+      "reports_personal": "Dati personali di tutti",
+      "meetings_read_drafts": "Vedere le bozze",
+      "todos_read_all": "Vedere tutti i compiti",
+      "files_read": "Vedere l’archivio",
+      "photos_read": "Vedere le foto"
+    }
   },
   "todoField": {
     "task": "Compito",
