@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.schemas.base import reject_null
 from app.schemas.event import EVENT_TAG_MAX_LENGTH
-from app.schemas.protocol import _validate_reference_link
+from app.schemas.protocol import TODO_TAGS_MAX, _validate_reference_link, require_task_text
 
 RecurrenceType = Literal["once", "monthly", "weekly", "events"]
 DueRuleType = Literal["none", "fixed", "offset"]
@@ -145,11 +145,28 @@ class TaskPackageItemBase(BaseModel):
         return self
 
 
-class TaskPackageItemCreate(TaskPackageItemBase):
+def _check_item_tags(value: list[str]) -> list[str]:
+    """Tags einer Paket-Aufgabe wie bei Pendenzen begrenzen (Länge wie Termin-Tags, Anzahl)."""
+    if len(value) > TODO_TAGS_MAX:
+        raise ValueError(f"Höchstens {TODO_TAGS_MAX} Tags")
+    if any(len(tag) > EVENT_TAG_MAX_LENGTH for tag in value):
+        raise ValueError("Tag ist zu lang")
+    return value
+
+
+class _TaskPackageItemInput(TaskPackageItemBase):
+    """Nur Eingaben prüfen streng (Text nicht leer, Tags begrenzt); Lesen bestehender Aufgaben
+    (TaskPackageItemRead) bleibt unverändert, damit ältere Daten weiter angezeigt werden."""
+
+    _require_task_text = field_validator("task")(require_task_text)
+    _check_item_tags = field_validator("tags")(_check_item_tags)
+
+
+class TaskPackageItemCreate(_TaskPackageItemInput):
     sort_index: int | None = Field(default=None, ge=0, le=SORT_INDEX_MAX)
 
 
-class TaskPackageItemUpdate(TaskPackageItemBase):
+class TaskPackageItemUpdate(_TaskPackageItemInput):
     sort_index: int | None = Field(default=None, ge=0, le=SORT_INDEX_MAX)
 
 

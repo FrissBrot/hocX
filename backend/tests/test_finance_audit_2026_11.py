@@ -246,6 +246,23 @@ def test_transaction_input_limits():
         FinanceTransactionUpdate(description="")
 
 
+@pytest.mark.parametrize("raw", ["0", "0.00", "0.004", "-0.004", "0.0049"])
+def test_transaction_amount_that_rounds_to_zero_is_rejected(raw):
+    """Numeric(15,2) rundet 0.004 auf 0.00: die Buchung ginge als wertlose 0.00-Zeile durch
+    (Audit-Eintrag aber mit 0.004). Beträge, die auf Rappen gerundet 0 ergeben, sind ungültig."""
+    with pytest.raises(ValidationError):
+        FinanceTransactionCreate(amount=Decimal(raw), description="x", transaction_date=date(2026, 1, 1))
+    with pytest.raises(ValidationError):
+        FinanceTransactionUpdate(amount=Decimal(raw))
+
+
+def test_transaction_amount_is_rounded_to_cents_like_the_database():
+    created = FinanceTransactionCreate(amount=Decimal("12.345"), description="x", transaction_date=date(2026, 1, 1))
+    assert created.amount == Decimal("12.35")
+    assert FinanceTransactionCreate(amount=Decimal("-0.005"), description="x", transaction_date=date(2026, 1, 1)).amount == Decimal("-0.01")
+    assert FinanceTransactionUpdate().amount is None
+
+
 def test_period_summary_and_year_filter_keep_real_running_balance(db):
     tenant = make_tenant(db, "Tenant (FIN-7)")
     account = make_finance_account(db, tenant.id)

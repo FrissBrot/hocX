@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, date, datetime
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
@@ -23,6 +23,7 @@ from app.schemas.table_snapshot import (
 )
 from app.services import list_legacy_adapter, public_id_service
 from app.services.audit_service import AuditService
+from app.services.event_service import swiss_today
 from app.services.snapshot_list_references import snapshot_list_rows
 from app.services.table_snapshot_config import SNAPSHOT_TABLES
 from app.services.table_snapshot_service import (
@@ -94,7 +95,7 @@ def list_snapshot_cycles(
     for row in existing_rows:
         existing_by_cycle.setdefault((row.cycle_config_id, row.cycle_year), []).append(row)
 
-    today = date.today()
+    today = swiss_today()
     summaries: list[TableSnapshotCycleSummary] = []
     for cfg in cycle_configs:
         current_cycle_year = get_cycle_year(today, cfg.reset_month, cfg.reset_day)
@@ -255,7 +256,7 @@ def reconstruct_list_period(
     require_permission(user, P.MEETINGS_EDIT)
     cfg = _get_owned_cycle_config(db, cycle_config_id, user.current_tenant_id)
 
-    current_cycle_year = get_cycle_year(date.today(), cfg.reset_month, cfg.reset_day)
+    current_cycle_year = get_cycle_year(swiss_today(), cfg.reset_month, cfg.reset_day)
     if cycle_year >= current_cycle_year:
         raise HTTPException(status_code=400, detail="Cannot reconstruct a period that hasn't ended yet")
 

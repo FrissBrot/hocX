@@ -4158,6 +4158,8 @@ Zahlen; Einzelheiten stehen in GitHub (Reiter Security) bzw. im privaten Bericht
 | Wöchentlicher Scan | `.github/workflows/dependency-scan.yml` | Di 04:43 UTC: pip-audit, npm audit, Trivy (Lockdateien) als SARIF in Code Scanning (Kategorien `dependency-audit`, `trivy-fs`); blockiert nichts. Ausnahmen: Alert in GitHub verwerfen mit Grund, npm/Trivy zusätzlich `.github/*-allowlist.json` |
 | Release-Sperre | `.github/workflows/release-gate.yml`, `scripts/ci/release-gate.py` | Check auf PRs `release/X.Y-int` nach `main` und vor der Promotion in `release.yml` |
 
+Bootstrap: Fehlt `scripts/ci/release-gate.py` auf `main` (erster Release-PR mit diesem Check), nimmt der Check das Skript aus dem PR, aber nur bei PRs aus demselben Repo und Zweig `release/X.Y-int`; das Log meldet «Bootstrap: Skript aus PR, nicht aus main», und das Skript bekommt dann kein `RELEASE_GATE_TOKEN`. Fork-PRs und andere Zweige bleiben rot. Nach dem ersten Merge nach `main` entfällt der Rückfall von selbst.
+
 Im PR-Lauf der Release-Sperre kommen Skript und Token-Nutzung aus `main` (nicht aus dem PR); nur `REGISTER.md` wird aus dem PR gelesen. Änderungen an `.github/` und `scripts/ci/` gehören trotzdem in die Review (CODEOWNERS ist nicht eingerichtet). Fork-PRs zählen nicht. `strict_sources` gilt nur vor der Promotion; im PR-Check bleibt fehlendes Token ein Hinweis. In der öffentlichen Ausgabe stehen je Quelle nur «sperrend» und «verschoben», nach Schwere aufgeschlüsselt nur lokal.
 
 Der Auto-Merge nutzt `pull_request` (nicht `pull_request_target`), checkt nichts aus, läuft nur bei Autor und Akteur
