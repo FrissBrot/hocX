@@ -1606,6 +1606,7 @@ services:
       - "traefik.http.middlewares.${ROUTER_PREFIX:-hocx}-claude-ratelimit.ratelimit.average=120"
       - "traefik.http.middlewares.${ROUTER_PREFIX:-hocx}-claude-ratelimit.ratelimit.burst=60"
       - "traefik.http.middlewares.${ROUTER_PREFIX:-hocx}-claude-ratelimit.ratelimit.period=1m"
+      - "traefik.http.middlewares.${ROUTER_PREFIX:-hocx}-claude-ratelimit.ratelimit.sourcecriterion.ipstrategy.ipv6subnet=64"
     logging:
       driver: json-file
       options:

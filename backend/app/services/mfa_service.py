@@ -607,6 +607,9 @@ class MfaService:
         counter = verify_totp_code(secret, code)
         if counter is None:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail={"code": "totp_invalid", "message": "Der TOTP-Code ist nicht gültig"})
+        # Vorgang atomar verbrauchen (GETDEL), erst nach gültigem Code (Tippfehler verbraucht ihn nicht).
+        if self._redis().getdel(f"{_FLOW_PREFIX}{flow_token}") is None:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail={"code": "mfa_flow_expired", "message": "MFA-Vorgang ist abgelaufen"})
         factor = UserMfaFactor(
             user_id=user.id,
             factor_type="totp",
