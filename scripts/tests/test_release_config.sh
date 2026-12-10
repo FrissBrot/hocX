@@ -180,7 +180,11 @@ unpinned_images="$(grep -hE '^[[:space:]]*image:' docker-compose*.yml | grep -v 
 test -z "$unpinned_images" || { echo "Images ohne Digest: $unpinned_images" >&2; exit 1; }
 unpinned_from="$(git grep -hE '^FROM ' -- '*Dockerfile*' | grep -v '@sha256:' || true)"
 test -z "$unpinned_from" || { echo "FROM ohne Digest: $unpinned_from" >&2; exit 1; }
-unpinned_actions="$(grep -hE '^[[:space:]]*(- )?uses:' .github/workflows/*.yml | grep -vE '@[0-9a-f]{40}( |$)' || true)"
+# Lokale Aktionen/wiederverwendbare Workflows (uses: ./...) brauchen keinen SHA, externe schon.
+unpinned_filter() { grep -hE '^[[:space:]]*(- )?uses:' | grep -vE '@[0-9a-f]{40}( |$)' | grep -vE "uses:[[:space:]]*['\"]?\./" || true; }
+test -n "$(printf '%s\n' '    uses: actions/checkout@v4' | unpinned_filter)" || { echo "Pin-Check erkennt ungepinnte Actions nicht" >&2; exit 1; }
+test -z "$(printf '%s\n' '    uses: ./.github/workflows/x.yml' | unpinned_filter)" || { echo "Pin-Check lehnt lokale Verweise ab" >&2; exit 1; }
+unpinned_actions="$(cat .github/workflows/*.yml | unpinned_filter)"
 test -z "$unpinned_actions" || { echo "Actions ohne SHA: $unpinned_actions" >&2; exit 1; }
 test -f .github/dependabot.yml
 

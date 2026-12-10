@@ -144,7 +144,8 @@
     "todo_collective_task_package": "Eine Pendenz aus einem Aufgabenpaket lässt sich nicht umwandeln.",
     "todo_collective_fines": "Für diese Pendenz gibt es schon Bussen; sie lässt sich nicht mehr umwandeln.",
     "todo_collective_no_people": "Eine Sammelpendenz braucht mindestens eine Person.",
-    "todo_not_collective": "Diese Pendenz ist keine Sammelpendenz."
+    "todo_not_collective": "Diese Pendenz ist keine Sammelpendenz.",
+    "todo_collective_submission_parent": "Aufgabe, Fälligkeit und Personen dieser Sammelpendenz kommen aus der Abgabe und werden dort geändert."
   },
   "personal": {
     "pageTitle": "Meine Aufgaben",
@@ -229,16 +230,16 @@
       "todo_from_task_package": "Pendenzen aus einem Aufgabenpaket lassen sich nicht als Abgabe einsammeln.",
       "todo_closed": "Erledigte oder abgebrochene Pendenzen lassen sich nicht als Abgabe einsammeln.",
       "todo_without_assignee": "Die Pendenz braucht eine verantwortliche Person, um sie als Abgabe einzusammeln.",
-      "todo_too_many_assignees": "Eine Abgabe hat höchstens 50 Verantwortliche je Element.",
+      "todo_too_many_assignees": "Zu viele Personen für eine Abgabe.",
       "submission_no_default_link": "Es gibt keinen Standard-Link für Abgaben. Bitte zuerst unter Abgaben einen Link anlegen.",
       "protocol_closed": "Das Protokoll ist abgeschlossen.",
-      "submission_conflict": "Die Abgabe konnte nicht erstellt werden. Bitte erneut versuchen."
+      "submission_conflict": "Die Abgabe konnte nicht erstellt werden. Bitte erneut versuchen.",
+      "todo_collective_submission": "Eine Sammelpendenz wird als Ganzes eingesammelt (im Dialog der Sammelpendenz)."
     }
   },
   "filesCount": "{count, plural, one {# Datei} other {# Dateien}}",
   "collect": {
     "offerTitle": "Datei fehlt noch?",
-    "offerText": "Als Abgabe einsammeln. Die Pendenz erledigt sich, sobald die Datei da ist.",
     "collect": "Einsammeln",
     "badgeOpen": "Abgabe offen",
     "badgeClosed": "Abgabe geschlossen",
@@ -269,7 +270,20 @@
       "submission_not_stoppable": "Diese Abgabe lässt sich hier nicht beenden (schon eingereicht oder mehrere Elemente). Bitte unter Abgaben bearbeiten.",
       "protocol_closed": "Das Protokoll ist abgeschlossen.",
       "todo_not_submission": "Diese Pendenz gehört zu keiner Abgabe."
-    }
+    },
+    "offerTextInternal": "Als Abgabe einsammeln: die verantwortliche Person lädt die Datei hier in ihrer Pendenz hoch. Die Pendenz erledigt sich, sobald die Datei geprüft ist.",
+    "offerTextLink": "Als Abgabe einsammeln: hochladen in der Pendenz oder ohne Anmeldung über einen Link. Die Pendenz erledigt sich, sobald die Datei geprüft ist.",
+    "alsoViaLink": "Auch über einen Link, ohne Anmeldung – nur wer den Link bekommt",
+    "responsibleUploadsHere": "{count, plural, one {{names} lädt die Datei in der Pendenz hoch} other {{names} laden die Datei in der Pendenz hoch}}",
+    "internalOnly": "Nur intern: es gibt keinen Link.",
+    "dropTitle": "Datei hierher ziehen oder auswählen",
+    "chooseFile": "Datei auswählen",
+    "uploading": "Wird hochgeladen …",
+    "uploaded": "Datei hochgeladen – sie wird auf Viren geprüft.",
+    "uploadFailed": "«{name}» konnte nicht hochgeladen werden.",
+    "uploadAnyType": "Alle Dateitypen",
+    "uploadRemaining": "{count, plural, =0 {keine weiteren Dateien} one {noch # Datei} other {noch # Dateien}}",
+    "uploadMaxSize": "bis {size} MB je Datei"
   },
   "fileDrop": {
     "searchHint": "oder ins Fenster ziehen",
@@ -339,6 +353,15 @@
     "hidePeople": "Personen von «{task}» ausblenden",
     "noMembers": "Noch keine Personen.",
     "statusCancelled": "Abgebrochen",
-    "noneMatching": "Keine Personen in dieser Auswahl."
+    "noneMatching": "Keine Personen in dieser Auswahl.",
+    "submissionRunning": "Abgabe läuft",
+    "submissionFields": "{total, plural, one {# Abgabefeld} other {# Abgabefelder}}, {open} offen",
+    "openInSubmissions": "In Abgaben öffnen",
+    "submissionInternalHint": "Nur intern: jede Person lädt ihre Datei direkt in ihrer Pendenz hoch. Geschlossene Abgabefelder lassen sich in Abgaben wieder öffnen.",
+    "submissionLinkHint": "Jede Person lädt in ihrer Pendenz oder über den Link hoch. Geschlossene Abgabefelder lassen sich in Abgaben wieder öffnen.",
+    "collectTitle": "Als Abgabe einsammeln",
+    "collectText": "Jede Person bekommt ein Abgabefeld, z. B. für eine Bestätigung. {open} offen – erledigt sich mit der Datei; {done} schon erledigt – Feld gleich geschlossen.",
+    "collectButton": "Abgabe erstellen",
+    "fromSubmissionHint": "Sammelpendenz aus einer Abgabe: Aufgabe, Fälligkeit und Personen kommen aus der Abgabe und werden dort geändert. Jede Pendenz erledigt sich mit ihrer Datei."
   }
 }

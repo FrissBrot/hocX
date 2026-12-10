@@ -10,6 +10,7 @@ vi.mock("@/lib/api/client", () => ({
 }));
 vi.mock("@/contexts/toast-context", () => ({ useToast: () => toast }));
 vi.mock("@/lib/inbox/inbox-store", () => ({ useInboxSubjectSeen: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/contexts/confirm-context", () => ({ useConfirm: () => vi.fn().mockResolvedValue(true) }));
 vi.mock("@/components/ui/rich-text-editor", () => ({
   RichTextEditor: ({ value, onChange, readOnly }: { value: string; onChange: (value: string) => void; readOnly?: boolean }) =>
@@ -82,5 +83,32 @@ describe("TodoCollectiveModal", () => {
     await waitFor(() => expect(onSaved).toHaveBeenCalledOnce());
     const patch = api.mock.calls.find(([url, init]) => url === "/api/protocol-todos/parent-1" && init?.method === "PATCH");
     expect(JSON.parse(patch![1].body)).toEqual({ task: "Kurs besuchen" });
+  });
+});
+
+describe("Sammelpendenz und Abgabe (1.14)", () => {
+  it("collects the group task as a submission with one field per person, internal by default", async () => {
+    const collected = { assignment_id: "sa-1", title: "Erste-Hilfe-Kurs besuchen", created_at: "2026-12-01T08:00:00Z", element_status: "open", submitted_at: null, element_url: null, files: [], can_stop: false, access_mode: "internal", collective: { total: 3, open: 2, submitted: 0, closed: 1 } };
+    let created = false;
+    api.mockImplementation((url: string, init?: { method?: string }) => {
+      if (url.endsWith("/submission")) return created ? Promise.resolve(collected) : Promise.reject(new Error("404"));
+      if (url.endsWith("/create-submission")) { created = true; return Promise.resolve({ assignment_id: "sa-1", title: parent.task, public_slug: "kurs", element_url: null, todo: parent }); }
+      return Promise.resolve(url.endsWith("/details") && !init?.method ? { notes: "", files: [] } : parent);
+    });
+    render(<TodoCollectiveModal todo={parent} canEdit canCollectSubmission participants={people} tagSuggestions={[]} onClose={vi.fn()} onSaved={vi.fn()} onUpdated={vi.fn()} onDeleted={vi.fn()} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Abgabe erstellen" }));
+    await waitFor(() => expect(api).toHaveBeenCalledWith("/api/protocol-todos/parent-1/create-submission", { method: "POST", body: JSON.stringify({ access_mode: "internal" }) }));
+    expect(await screen.findByText("Abgabe läuft")).toBeInTheDocument();
+    expect(screen.getByText("3 Abgabefelder, 2 offen")).toBeInTheDocument();
+    // Personen einer laufenden Abgabe entfernt man über ihr Abgabefeld
+    expect(screen.queryByRole("button", { name: "Mia Frei entfernen" })).toBeNull();
+  });
+
+  it("locks task, due date and people of the group task of a submission", async () => {
+    render(<TodoCollectiveModal todo={{ ...parent, submission_assignment_id: "sa-2" }} canEdit participants={people} tagSuggestions={[]} onClose={vi.fn()} onSaved={vi.fn()} onUpdated={vi.fn()} onDeleted={vi.fn()} />);
+    expect(screen.getByLabelText("Aufgabe")).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Offene abbrechen und abschliessen" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Löschen" })).toBeNull();
+    expect(screen.getByText(/Sammelpendenz aus einer Abgabe/)).toBeInTheDocument();
   });
 });

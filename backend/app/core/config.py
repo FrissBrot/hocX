@@ -171,6 +171,9 @@ class Settings(BaseSettings):
     # docker-socket-proxy (nur Container-Lesezugriff, eigenes internes Netz - siehe Compose);
     # leer = keine Container-Übersicht, die übrigen Prüfungen laufen trotzdem.
     docker_api_url: str | None = None
+    # Schreibgeschützter Mount von /sys/fs/cgroup des Hosts (Compose): daraus liest die Prüfung
+    # «Container wegen Speichermangel beendet» den OOM-Zähler je Container (cgroup v2).
+    host_cgroup_root: str = "/host-cgroup"
     system_monitor_interval_seconds: int = 30
     health_event_retention_days: int = 90
     # Fristen für Job-/Ereignistabellen (app/services/retention_service.py, Datenschutz-Audit

@@ -4,7 +4,7 @@ import uuid
 from datetime import date, datetime, time
 from typing import Annotated, Any, ClassVar, Literal
 
-from pydantic import BaseModel, Field, StringConstraints, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
 from app.models.entities import AppUser, Event, Template, Tenant
 from app.schemas.base import PublicIdModel, reject_null
@@ -554,6 +554,46 @@ class TodoSubmissionStatus(BaseModel):
     files: list[TodoSubmissionFile] = []
     # «Beenden» möglich: Einzelabgabe mit nur diesem Element, noch nichts eingereicht, Recht dazu
     can_stop: bool = False
+    # «internal» = nur aus der Pendenz, «link» = auch über den Link (1.14, Migration 0980)
+    access_mode: str = "link"
+    window_start: date | None = None
+    window_end: date | None = None
+    # Element nimmt gerade Dateien an (offen, im Zeitfenster)
+    upload_open: bool = False
+    # Die anfragende Person darf hier hochladen (verantwortlich oder submissions.manage); setzt die Route
+    can_upload: bool = False
+    allowed_file_types: list[str] = []
+    max_file_size_mb: int | None = None
+    # Noch erlaubte Dateien im Abgabefeld (None = unbegrenzt)
+    remaining_files: int | None = None
+    # Nur an einer Sammelpendenz: Abgabefelder nach Zustand
+    collective: "TodoSubmissionCollective | None" = None
+
+
+class TodoSubmissionCollective(BaseModel):
+    """Abgabefelder einer eingesammelten Sammelpendenz («Abgabe läuft · 8 Abgabefelder, 5 offen»)."""
+
+    total: int = 0
+    open: int = 0
+    submitted: int = 0
+    closed: int = 0
+
+
+class TodoSubmissionCreate(BaseModel):
+    """Body von POST /protocol-todos/{id}/create-submission (optional): Standard «nur intern» (P6)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    access_mode: Literal["internal", "link"] = "internal"
+    allowed_file_types: list[Annotated[str, StringConstraints(max_length=20)]] | None = Field(default=None, max_length=50)
+    max_files_per_element: int | None = Field(default=None, ge=1, le=999)
+
+
+class TodoSubmissionUploadResult(BaseModel):
+    """Antwort von POST /protocol-todos/{id}/submission-upload (1.14, B1)."""
+
+    status: TodoSubmissionStatus
+    errors: list[str] = []
 
 
 class TodoListItem(ProtocolTodoRead):
@@ -663,6 +703,7 @@ class MarkdownExportRead(BaseModel):
 
 
 TodoSubmissionCreated.model_rebuild()
+TodoSubmissionStatus.model_rebuild()
 
 
 class ProtocolRevertRequest(BaseModel):

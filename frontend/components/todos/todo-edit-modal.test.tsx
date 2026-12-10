@@ -188,7 +188,8 @@ describe('«Datei einsammeln» im Abschnitt Dateien', () => {
     render(<TodoEditModal todo={{ ...todo, assigned_participant_names: ['Anna Muster'] }} canEdit canCollectSubmission onUpdated={updated} participants={[]} tagSuggestions={[]} onSaved={saved} onClose={closed} onDeleted={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: 'Einsammeln' }));
     await waitFor(() => expect(updated).toHaveBeenCalledOnce());
-    expect(api).toHaveBeenCalledWith('/api/protocol-todos/todo-1/create-submission', { method: 'POST' });
+    // Standard «nur intern» (1.14, P6)
+    expect(api).toHaveBeenCalledWith('/api/protocol-todos/todo-1/create-submission', { method: 'POST', body: JSON.stringify({ access_mode: 'internal' }) });
     expect(updated.mock.calls[0][0]).toMatchObject({ id: 'todo-1', submission_assignment_id: 'sa-1' });
     expect(closed).not.toHaveBeenCalled();
     expect(await screen.findByText('Abgabe offen')).toBeInTheDocument();
@@ -310,4 +311,29 @@ it('own todo without edit right: a status change sends only the status', async (
   await waitFor(() => expect(saved).toHaveBeenCalledOnce());
   expect(api).toHaveBeenCalledOnce();
   expect(JSON.parse(api.mock.calls[0][1].body)).toEqual({ todo_status_id: 2 });
+});
+it('shared todo of several people: own notes stay read-only without edit right (Nutzerentscheid 10.12.2026)', async () => {
+  render(<TodoEditModal todo={{ ...todo, assigned_participant_ids: ['p-1', 'p-2'] }} canEdit={false} ownOnly participants={[]} tagSuggestions={[]} onSaved={saved} onClose={closed} onDeleted={vi.fn()} />);
+  expect(await screen.findByText('Keine Notizen')).toBeInTheDocument();
+  expect(screen.queryByLabelText('Notizen-Editor')).not.toBeInTheDocument();
+});
+it('internal submission: the responsible person uploads the file directly in the todo (1.14)', async () => {
+  const internalStatus = {
+    assignment_id: 'sa-1', title: 'Budget', created_at: '2026-11-20T08:00:00Z', element_status: 'open', submitted_at: null,
+    element_url: null, files: [], can_stop: false, access_mode: 'internal', upload_open: true, can_upload: true,
+    allowed_file_types: ['pdf'], max_file_size_mb: 20, remaining_files: 5,
+  };
+  sideApi.mockImplementation((url: string) => Promise.resolve(url.endsWith('/submission') ? internalStatus : { notes: '', files: [] }));
+  const done = { ...internalStatus, element_status: 'submitted', files: [{ id: 'f-1', original_name: 'budget.pdf', mime_type: 'application/pdf', file_size_bytes: 10, content_url: '/x', scan_status: 'clean' }] };
+  api.mockResolvedValueOnce({ status: done, errors: [] });
+  const updated = vi.fn();
+  render(<TodoEditModal todo={{ ...todo, submission_assignment_id: 'sa-1', element_ref: 'manual' }} canEdit={false} ownOnly onUpdated={updated} participants={[]} tagSuggestions={[]} onSaved={saved} onClose={closed} onDeleted={vi.fn()} />);
+  expect(await screen.findByText('Nur intern: es gibt keinen Link.')).toBeInTheDocument();
+  expect(screen.queryByLabelText('Link zur Abgabe')).not.toBeInTheDocument();
+  expect(screen.getByText(/PDF · noch 5 Dateien · bis 20 MB je Datei/)).toBeInTheDocument();
+  const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+  fireEvent.change(input, { target: { files: [new File(['%PDF'], 'budget.pdf', { type: 'application/pdf' })] } });
+  await waitFor(() => expect(api).toHaveBeenCalledWith('/api/protocol-todos/todo-1/submission-upload', expect.objectContaining({ method: 'POST' })));
+  expect(api.mock.calls[0][1].body).toBeInstanceOf(FormData);
+  await waitFor(() => expect(updated).toHaveBeenCalledWith(expect.objectContaining({ todo_status_code: 'done' })));
 });

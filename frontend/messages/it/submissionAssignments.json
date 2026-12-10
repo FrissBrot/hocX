@@ -578,5 +578,234 @@
     "upcomingLongFrom": "{count, plural, one {# elemento non è ancora aperto: la finestra inizia il {date}} other {# elementi non sono ancora aperti: la prima finestra inizia il {date}}}",
     "groupLabel": "Non ancora consegnati",
     "filterAction": "{label}. Filtra l’elenco degli elementi così."
+  },
+  "flow": {
+    "title": "Raccogliere foto o documenti",
+    "footer": "Dopo la creazione puoi modificare tutto sotto «Modifica».",
+    "create": "Crea consegna",
+    "createdToast": "Consegna creata",
+    "steps": {
+      "what": "Cosa",
+      "who": "Per chi",
+      "when": "Quando e cosa",
+      "review": "Verifica"
+    },
+    "questions": {
+      "what": "Cosa vuoi raccogliere?",
+      "who": "Per cosa raccogli?",
+      "when": "Per quanto tempo è aperta?",
+      "review": "Va bene così?"
+    },
+    "questionHelp": {
+      "what": "Un modello precompila i passi successivi.",
+      "who": "Da questo dipende quanti campi di consegna vengono creati e cosa potrai spuntare in seguito.",
+      "when": "Periodo, tipi di file e altre regole.",
+      "review": "Così verrà creata la consegna."
+    },
+    "template": {
+      "label": "Modello",
+      "help": "Precompila fonte, periodo e tipi di file – dopo puoi modificare tutto.",
+      "photos": {
+        "title": "Foto degli eventi",
+        "description": "Un campo per evento per foto e video, aperto fino a 14 giorni dopo."
+      },
+      "reports": {
+        "title": "Rapporto dopo ogni evento",
+        "description": "Un rapporto per evento in PDF o Office, fino a 14 giorni dopo."
+      },
+      "listDocs": {
+        "title": "Documenti per voce di lista",
+        "description": "Un campo per voce di una lista, ad es. per sponsor o per gruppo."
+      },
+      "once": {
+        "title": "Raccolta unica",
+        "description": "Un unico campo con scadenza, ad es. per moduli d’iscrizione."
+      },
+      "blank": {
+        "title": "Senza modello",
+        "description": "Definisci tutto tu."
+      }
+    },
+    "access": {
+      "label": "Come si consegna?",
+      "help": "È la decisione di base per questa consegna.",
+      "internal": {
+        "title": "Solo interna (tramite i compiti)",
+        "description": "Consegnano solo le persone responsabili – connesse, direttamente nel loro compito. Non c’è un link.",
+        "note": "Nel passo successivo stabilisci chi è responsabile. Senza persone responsabili nessuno può consegnare."
+      },
+      "link": {
+        "title": "Interna e tramite un link",
+        "description": "In più senza accesso tramite un link – per esempio per soci, aiutanti o sponsor.",
+        "note": "Non trovabile pubblicamente: può consegnare solo chi riceve esattamente questo link. Il link contiene una chiave casuale; puoi limitarlo nel tempo o rinnovarlo in qualsiasi momento."
+      }
+    },
+    "titleLabel": "Titolo",
+    "titleHelp": "Lo vede anche chi consegna.",
+    "descriptionLabel": "Nota per chi consegna",
+    "descriptionHelp": "Facoltativo. Appare sopra il caricamento – sulla pagina di consegna e nel compito.",
+    "descriptionPlaceholder": "Per esempio, cosa si desidera esattamente",
+    "source": {
+      "label": "Per cosa?",
+      "help": "Per evento, per voce di lista o una volta per tutti.",
+      "events": {
+        "title": "Per ogni evento",
+        "description": "Un campo per appuntamento con un tag preciso."
+      },
+      "list": {
+        "title": "Per ogni voce di una lista",
+        "description": "Per esempio per sponsor, per socio o per gruppo."
+      },
+      "manual": {
+        "title": "Una volta per tutti",
+        "description": "Un unico campo, ad es. per moduli d’iscrizione."
+      }
+    },
+    "tagHelp": "Quali eventi? I nuovi appuntamenti con questo tag si aggiungono automaticamente.",
+    "preview": {
+      "events": "{count, plural, =0 {Per questa selezione non ci sono ancora eventi. I nuovi appuntamenti con questo tag si aggiungono automaticamente.} one {# evento riceve un proprio campo. I nuovi appuntamenti con questo tag si aggiungono automaticamente.} other {# eventi ricevono ciascuno un proprio campo. I nuovi appuntamenti con questo tag si aggiungono automaticamente.}}",
+      "list": "{count, plural, =0 {La lista non ha ancora voci.} one {# voce riceve un proprio campo.} other {# voci ricevono ciascuna un proprio campo.}}",
+      "opensOn": "dal {date}",
+      "more": "+ altri {count}"
+    },
+    "responsible": {
+      "label": "Chi è responsabile?",
+      "help": {
+        "events": "Gli appuntamenti scelti hanno campi persona. hocX può riprendere da lì la persona responsabile per evento.",
+        "list": "La lista scelta ha una colonna persone. hocX può riprendere da lì la persona responsabile per voce.",
+        "manual": "Scegli le persone che ricevono un compito."
+      },
+      "one": {
+        "events": "Una persona per evento",
+        "list": "Una persona per voce",
+        "manual": "Persone scelte"
+      },
+      "nobody": "Nessuno in particolare",
+      "requiredInternal": "Necessario, perché la consegna è solo interna.",
+      "sourceLabel": "La persona viene da",
+      "sourceWithCount": "{name} ({count, plural, one {# voce compilata} other {# voci compilate}})",
+      "behaviourInternal": {
+        "events": "Ogni persona riceve un compito per evento e vi carica il file. Gli altri non possono consegnare. Il compito è sbrigato con il primo file verificato.",
+        "list": "Ogni persona riceve un compito per voce e vi carica il file. Gli altri non possono consegnare. Il compito è sbrigato con il primo file verificato.",
+        "manual": "Ogni persona riceve un compito e vi carica il file. Gli altri non possono consegnare."
+      },
+      "behaviourLink": {
+        "events": "Ogni persona riceve un compito per evento. Può consegnare direttamente nel proprio compito o tramite il link. Il compito è sbrigato con il primo file verificato – qualunque sia la via.",
+        "list": "Ogni persona riceve un compito per voce. Può consegnare direttamente nel proprio compito o tramite il link. Il compito è sbrigato con il primo file verificato – qualunque sia la via.",
+        "manual": "Ogni persona riceve un compito. Può consegnare direttamente lì o tramite il link."
+      },
+      "nobodyLink": "Nessuno riceve un compito. Si consegna solo tramite il link. Nella panoramica vedi cosa manca ancora.",
+      "noneAvailableInternal": {
+        "events": "Solo interna richiede per gli eventi un campo persona compilato. Gli appuntamenti scelti non ne hanno – inserisci le persone negli appuntamenti o scegli «Interna e tramite un link».",
+        "list": "Solo interna richiede per le liste una colonna persone compilata. Se la lista non ne ha, scegli «Interna e tramite un link».",
+        "manual": "Solo interna richiede persone responsabili. Scegli delle persone o «Interna e tramite un link»."
+      }
+    },
+    "people": {
+      "label": "Chi consegna?",
+      "helpInternal": "La consegna è solo interna – scegli le persone che caricano nel loro compito.",
+      "helpLink": "Facoltativo. Ogni persona scelta riceve un compito e può consegnare direttamente lì o tramite il link.",
+      "behaviour": "Ogni persona riceve un compito. Il primo file verificato lo sbriga per tutti."
+    },
+    "window": {
+      "label": "Periodo",
+      "help": "Quando si può consegnare?",
+      "manual": {
+        "title": "Finché la chiudo",
+        "description": "Nessuna fine, chiudi a mano."
+      },
+      "around": {
+        "title": "Attorno all’evento",
+        "description": "Si apre e si chiude per evento."
+      },
+      "deadline": {
+        "title": "Fino a una scadenza",
+        "description": "Una data di fine comune."
+      },
+      "deadlineLabel": "Scadenza",
+      "deadlineHelp": "Si può consegnare fino a questo giorno. I compiti scadono in questo giorno.",
+      "manualHelp": "Chiudi i campi a mano nella panoramica – uno alla volta o tutti."
+    },
+    "files": {
+      "label": "Quali file?",
+      "help": "Senza selezione sono ammessi tutti i file.",
+      "photos": "Foto",
+      "videos": "Video",
+      "pdf": "PDF",
+      "office": "Office",
+      "all": "Tutti i file"
+    },
+    "more": {
+      "label": "Altre impostazioni"
+    },
+    "problem": {
+      "title": "Manca il titolo",
+      "accessMode": "Scegli come si consegna",
+      "tag": "Scegli un tag",
+      "cycle": "Scegli almeno un ciclo",
+      "list": "Scegli una lista",
+      "responsibleSource": "Scegli da dove viene la persona responsabile",
+      "responsiblePeople": "Scegli almeno una persona",
+      "window": "Il periodo non è valido",
+      "deadline": "Manca la scadenza"
+    },
+    "review": {
+      "events": "Per ogni evento con il tag «{tag}» nasce un campo.",
+      "list": "Per ogni voce della lista «{name}» nasce un campo.",
+      "once": "Nasce un unico campo per tutti.",
+      "currentCount": "{count, plural, =0 {Per ora non ce ne sono.} one {Attualmente ce n’è uno.} other {Attualmente sono #.}}",
+      "aroundBoth": "Si apre {before, plural, =0 {il giorno dell’evento} one {# giorno prima dell’evento} other {# giorni prima dell’evento}} e si chiude {after, plural, =0 {il giorno dell’evento} one {# giorno dopo} other {# giorni dopo}}.",
+      "aroundBefore": "Si apre {before, plural, =0 {il giorno dell’evento} one {# giorno prima dell’evento} other {# giorni prima dell’evento}} e resta aperto finché lo chiudi.",
+      "aroundAfter": "È aperto subito e si chiude {after, plural, =0 {il giorno dell’evento} one {# giorno dopo l’evento} other {# giorni dopo l’evento}}.",
+      "deadline": "Si può consegnare fino al {date}.",
+      "openUntilClosed": "Resta aperto finché lo chiudi.",
+      "responsible": "Le persone del campo «{name}» ricevono ciascuna un compito e possono caricare direttamente lì.",
+      "people": "{count, plural, one {{names} riceve un compito e carica lì.} other {{names} ricevono ciascuno un compito e caricano lì.}}",
+      "nobody": "Nessuno riceve un compito.",
+      "internal": "Solo interna: non c’è un link.",
+      "link": "Raggiungibile in più tramite il link «{links}» – solo per chi lo riceve.",
+      "noLink": "Non ancora raggiungibile tramite un link – scegli un link sotto «Altre impostazioni».",
+      "cannotSubmit": "Queste persone non possono consegnare perché non hanno un login: {names}.",
+      "cannotSubmitMore": "Queste persone non possono consegnare perché non hanno un login: {names} e altri {count}.",
+      "facts": "Ogni file viene controllato contro i virus. Le immagini finiscono nelle foto, i documenti nei file."
+    }
+  },
+  "accessMode": {
+    "label": "Come si consegna?",
+    "help": "Decisione di base: solo interna tramite i compiti o in più tramite un link.",
+    "internal": "Solo interna",
+    "link": "Interna e tramite un link",
+    "internalHelp": "Consegnano solo i responsabili – connessi, nel loro compito. Non c’è né un link né un link personale.",
+    "linkHelp": "In più senza accesso tramite i link scelti. Non trovabile pubblicamente: solo chi riceve un link vede la consegna.",
+    "needsResponsible": "Solo interna richiede persone responsabili – altrimenti nessuno può consegnare.",
+    "internalBadge": "Solo interna",
+    "internalDetail": "Solo interna: si consegna connessi, nel compito dei responsabili. Non c’è un link.",
+    "confirmTitle": "Impostare «{title}» su «solo interna»?",
+    "confirmAction": "Imposta su «solo interna»",
+    "confirmIntro": "Da quel momento consegnano solo i responsabili – nel loro compito.",
+    "confirmLinks": "{count, plural, one {Il link «{links}» non porta più a questa consegna. Per le altre consegne resta valido.} other {I link «{links}» non portano più a questa consegna. Per le altre consegne restano validi.}}",
+    "confirmLinkViewers": "Chi ha aperto la consegna tramite un link non la vede più – nemmeno i propri file.",
+    "confirmFilesStay": "I file già consegnati restano nella consegna.",
+    "confirmResponsibleField": "Le persone del campo «{name}» mantengono i loro compiti e caricano lì.",
+    "confirmResponsible": "I responsabili mantengono i loro compiti e caricano lì."
+  },
+  "cards": {
+    "copyLink": "Copia link",
+    "linkCopied": "Link copiato",
+    "copyFailed": "Non è stato possibile copiare il link.",
+    "closesIn": "{source, select, events {Il prossimo evento} list {La prossima voce} other {Il prossimo campo}} si chiude tra {count, plural, one {# giorno} other {# giorni}}",
+    "closesToday": "{source, select, events {Il prossimo evento} list {La prossima voce} other {Il prossimo campo}} si chiude oggi",
+    "missing": "{count, plural, one {ne manca ancora #} other {ne mancano ancora #}}",
+    "cannotSubmit": "{count, plural, one {# persona non può consegnare (nessun login)} other {# persone non possono consegnare (nessun login)}}",
+    "cannotSubmitNames": "Queste persone non possono consegnare perché non hanno un login: {names}.",
+    "cannotSubmitNamesMore": "Queste persone non possono consegnare perché non hanno un login: {names} e altri {count}."
+  },
+  "elementState": {
+    "upcoming": "Non ancora aperto",
+    "opensOn": "Si apre il {date}",
+    "open": "Aperto, ancora niente",
+    "submitted": "Consegnato",
+    "closed": "Chiuso",
+    "overdue": "In ritardo"
   }
 }

@@ -4121,3 +4121,75 @@ Ist die Kette weiterhin gebrochen, meldet die nächste volle Prüfung sofort wie
 - `security_incident` (bearbeitbar), `system_error_log` und `system_health_event` sind nicht versiegelt.
 - Neue Spalten in den drei Tabellen müssen in der Migration der Kette eingeordnet werden
   (`tests/test_log_chain.py::test_all_columns_classified`).
+
+
+## 48. Prüfung «Container wegen Speichermangel beendet» (1.14)
+
+`/admin/system` zeigt die Prüfung `container_oom` (24 h kritisch, ein ntfy-Alarm, danach «Behoben»). Zwei Quellen:
+
+- **Container-Neustart mit `OOMKilled`** (Docker-API über den docker-socket-proxy, keine neuen Rechte).
+- **Kernel beendet einen Kindprozess** (z. B. einen Postgres-Backend; der Container läuft weiter, Docker meldet nichts): der Zähler `oom_kill` in `memory.events` des Container-cgroups. Dafür hängt das Backend nur `/sys/fs/cgroup/system.slice` des Hosts schreibgeschützt unter `/host-cgroup/system.slice` ein (nicht den ganzen cgroup-Baum) (`docker-compose.release.yml`, Dienst `backend`; kein privileged, keine Capabilities). Der Mount kommt mit `deploy.sh` - er steckt in der Compose-Datei, es ist nichts von Hand einzurichten.
+
+Voraussetzung: cgroup v2 und der systemd-Treiber (Debian-Standard; `docker info | grep -i cgroup` zeigt `Cgroup Driver: systemd`, `Cgroup Version: 2`). Mit cgroupfs-Treiber liegen die Container unter `/sys/fs/cgroup/docker` und sind nicht eingehängt; dann (ebenso ohne Mount oder mit cgroup v1) bleibt die Prüfung grün und zeigt den Hinweis «Überwachung einzelner Prozesse nicht verfügbar»; Neustarts mit `OOMKilled` werden weiter erkannt. Der erste Lauf nach dem Start merkt sich nur die Zählerstände (Redis `hocx:system_monitor:oom_kill_counts`), gemeldet wird erst ein Anstieg. Ursache beheben: Speicher-Limit (`mem_limit`) des betroffenen Dienstes prüfen.
+
+## 49. Abhängigkeiten, Dependabot und Release-Sperre (1.14)
+
+Ziel: Abhängigkeitsupdates laufen über GitHub (gratis, volle CI je PR) statt über den Claude-Nachtlauf, und
+ein Release geht nicht raus, solange Funde offen und unentschieden sind. Öffentliche Ausgaben nennen nur
+Zahlen; Einzelheiten stehen in GitHub (Reiter Security) bzw. im privaten Bericht.
+
+**Was läuft**
+
+| Baustein | Datei | Wirkung |
+|---|---|---|
+| Dependabot | `.github/dependabot.yml` | wöchentlich Version-Updates für pip, npm, docker, compose, Actions (mit Cooldown), Sicherheitsupdates sofort; Gruppen `*-patch`, `*-minor`, `*-security`, Major einzeln; Ziel `main` |
+| Auto-Merge | `.github/workflows/dependabot-automerge.yml` | nur PRs von `dependabot[bot]` nach `main`: Patch (pip/npm) und Sicherheitsupdates (alle Ökosysteme) bekommen `gh pr merge --auto`; gemergt wird erst bei grünen Pflicht-Checks. Minor/Major sowie Patches von Actions/Docker bleiben offen (nächstes Release) |
+| Dependency Review | `.github/workflows/dependency-review.yml` | PRs mit neuer/geänderter Abhängigkeit ab «high» werden rot |
+| Wöchentlicher Scan | `.github/workflows/dependency-scan.yml` | Di 04:43 UTC: pip-audit, npm audit, Trivy (Lockdateien) als SARIF in Code Scanning (Kategorien `dependency-audit`, `trivy-fs`); blockiert nichts. Ausnahmen: Alert in GitHub verwerfen mit Grund, npm/Trivy zusätzlich `.github/*-allowlist.json` |
+| Release-Sperre | `.github/workflows/release-gate.yml`, `scripts/ci/release-gate.py` | Check auf PRs `release/X.Y-int` nach `main` und vor der Promotion in `release.yml` |
+
+Im PR-Lauf der Release-Sperre kommen Skript und Token-Nutzung aus `main` (nicht aus dem PR); nur `REGISTER.md` wird aus dem PR gelesen. Änderungen an `.github/` und `scripts/ci/` gehören trotzdem in die Review (CODEOWNERS ist nicht eingerichtet). Fork-PRs zählen nicht. `strict_sources` gilt nur vor der Promotion; im PR-Check bleibt fehlendes Token ein Hinweis. In der öffentlichen Ausgabe stehen je Quelle nur «sperrend» und «verschoben», nach Schwere aufgeschlüsselt nur lokal.
+
+Der Auto-Merge nutzt `pull_request` (nicht `pull_request_target`), checkt nichts aus, läuft nur bei Autor und Akteur
+`dependabot[bot]` aus dem eigenen Repo, mit Schreibrechten nur in diesem Job. Metadaten gehen nur über `env` in die Shell.
+Hinweis: ein Merge per Auto-Merge löst je nach GitHub-Verhalten keinen Push-Lauf von CI auf `main` aus (Token-Regel);
+der nächste Push bzw. das Release-PR prüft ohnehin den ganzen Stand.
+
+**Release-Sperre: Regeln**
+
+Gezählt werden (mit Quelle): offene PRs aus Zweigen `nightly/…` oder `bug-…`; offene Dependabot-Warnungen;
+offene Code-Scanning-Warnungen (CodeQL, Semgrep, Trivy, pip-audit/npm audit); offene private Advisories
+(Entwurf/Sichtung); Einträge in `security-audit/REGISTER.md` mit Status offen/geplant/teilweise.
+
+- **Kritisch/hoch** sperren, bis behoben (PR gemergt oder geschlossen, Warnung behoben oder begründet verworfen, REGISTER-Eintrag umgesetzt oder «akzeptiert (Begründung)»). REGISTER: P1 = hoch (sperrt solange offen), P2 = mittel, P3/INFO/VERIFY = tief.
+- **Mittel/tief** müssen entschieden sein: behoben, im Release enthalten (PR gemergt) oder bewusst verschoben:
+  - PR: Label `zielversion:X.Y` (X.Y grösser als das Release) oder Zeile `Zielversion: X.Y` in der Beschreibung,
+  - private Advisory: Zeile `Zielversion: X.Y` in der Beschreibung,
+  - Dependabot-/Code-Scanning-Warnung: in GitHub verwerfen (Dismiss) mit Kommentar `Zielversion X.Y: <Grund>` (zählt dann als «verschoben»),
+  - REGISTER: Zielversion in «Version / Plan» grösser als das Release; Einträge mit Zielversion kleiner/gleich Release sind fällig und sperren.
+- Schwere eines Bug-PR über Label `schwere:kritisch|hoch|mittel|tief`; ohne Label gilt «hoch» (unklassifiziert sperrt). Labels einmalig anlegen.
+- Verschobene Funde stehen als Zahl in der Zusammenfassung des Laufs; in die Release-Checkliste/PR-Beschreibung übernimmt sie die Person, die das Release macht (lokal `--details`).
+
+**Private Advisories und Dependabot-Warnungen lesen**
+
+Das Standard-Token (`GITHUB_TOKEN`) kann beides nicht lesen. Der Check nutzt deshalb das optionale Repository-Secret
+`RELEASE_GATE_TOKEN` (fein granuliertes Token, nur Lesen: Dependabot alerts, Repository security advisories; Metadaten).
+Ohne Token: diese zwei Quellen erscheinen als «nicht geprüft». Im PR-Check ist das nur ein Hinweis; vor der
+Promotion (`release.yml`, `strict_sources`) scheitert der Lauf, bis Token gesetzt ist oder die Sperre mit
+`allow_open_findings` und Begründung (mind. 20 Zeichen) bewusst übergangen wird. Lokal ohne Secret prüfen:
+
+    GATE_TOKEN="$(gh auth token)" python3 scripts/ci/release-gate.py --version 1.14 --repo FrissBrot/hocX --details
+
+`--details` nennt Kennungen und ist in CI gesperrt (öffentliches Log).
+
+**Einmalig in GitHub einstellen (Repo-Owner; Claude ändert keine Repo-Einstellungen)**
+
+1. Settings › Advanced Security: Dependency graph, Dependabot alerts, Dependabot security updates, Secret scanning und Push protection einschalten; Code scanning (CodeQL) bleibt an.
+2. Settings › General › Pull Requests: «Allow auto-merge» einschalten (sonst scheitert `gh pr merge --auto`).
+3. Branch-Schutz `main`: Pflicht-Checks wie bisher; zusätzlich `dependency-review` (Job aus `Dependency Review`) und `gate` (Job aus `Release-Sperre`) als Required Checks. Beide werden bei Nicht-Zutreffen übersprungen und zählen dann als bestanden. Ohne Pflicht-Checks würde Auto-Merge sofort mergen.
+4. Actions › General: Workflow permissions auf «Read repository contents» als Standard (die Workflows setzen ihre Rechte selbst).
+5. Secret `RELEASE_GATE_TOKEN` anlegen (siehe oben), ausserdem Labels `schwere:kritisch`, `schwere:hoch`, `schwere:mittel`, `schwere:tief` und je Bedarf `zielversion:X.Y`.
+6. Dependabot-Secrets: Dependabot-PRs sehen nur «Dependabot secrets» (nicht die Actions-Secrets); braucht die CI Secrets, dort hinterlegen.
+7. Nach dem Merge dieses Pakets: `dependabot.yml` wird neu eingelesen (Insights › Dependency graph › Dependabot); nicht mehr gewünschte alte Dependabot-PRs schliessen.
+
+**Der Nachtlauf** (ausserhalb des Repos, `/docker/nightly`) lässt die Phase «Abhängigkeiten» weg; Funde legt er weiter als PRs `nightly/bug-…` ab, die diese Sperre zählt.

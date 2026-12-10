@@ -25,7 +25,13 @@ class AutosaveService:
         block_config: dict | None = None,
         expected_content: str | None = None,
         on_change=None,
+        todo_writer=None,
     ) -> dict[str, str | int | bool | None]:
+        """``todo_writer``: Abgleich in eine verknüpfte Pendenz (block_field_sync.apply_text_sync) im
+        Namen der speichernden Person (linked_todo.write_linked_todo_field). Läuft nach dem Speichern
+        des Texts (der Pendenz-Weg committet selbst und gäbe sonst die Zeilensperre des Blocks zu früh
+        frei): lehnt er ab (Sammelpendenz, eigene Busse), bleibt der Text gespeichert und die Pendenz
+        unverändert - die Route meldet 409."""
         # Audit MAIN-BE-011: Konfliktprüfung und Schreiben atomar. Die Blockzeile wird bis zum
         # Commit gesperrt (sie existiert immer, auch vor der ersten ProtocolText-Zeile), danach
         # wird der aktuelle Text frisch gelesen. Zwei gleichzeitige Saves mit gleichem
@@ -77,6 +83,7 @@ class AutosaveService:
                 repeat_source_id=block_config.get("repeat_source_id"),
                 sync_target_field=block_config.get("sync_target_field"),
                 content=content,
+                todo_writer=todo_writer,
             )
         return {**self._result(db, saved, protocol_element_block_id), "changed": changed}
 

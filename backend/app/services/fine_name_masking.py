@@ -73,3 +73,70 @@ def mask_transaction_reads(items: list, user, fine_names: dict | None = None) ->
         if is_fine_lock:
             item.locked_detail = MASK
     return items
+
+
+# Aufgabe einer Pendenzen-Busse im Buchungstext (1.14, Querreview): neue Buchungen tragen sie nicht
+# mehr (todo_fine_service._todo_fine_transaction_text); ältere lauten «Busse Pendenz: <Name> - <Aufgabe>»
+# (Rückerstattung mit Präfix davor). Wer die Pendenz nicht sehen darf, sieht dort statt der Aufgabe
+# «—» - wie in der Bussenliste (routes/todo_fines.HIDDEN_TASK). Gespeichert wird nichts anders.
+HIDDEN_TASK = "—"
+
+
+def hidden_fine_tasks(db: Session, user, transaction_ids: list[int]) -> dict[int, str]:
+    """Buchung → Aufgabe der Pendenzen-Busse, deren Pendenz ``user`` nicht sieht (todo_read_scope).
+    Ohne Person (Auto-PDF, interne Aufrufe) nichts. Gelöschte Pendenz: nur wer alle sieht."""
+    from app.models.entities import TodoFine
+    from app.services.todo_visibility import todo_read_scope, visible_todo_ids
+
+    ids = [tx_id for tx_id in transaction_ids if tx_id is not None]
+    if user is None or not ids or user.current_tenant_id is None:
+        return {}
+    links: dict[int, tuple[int | None, str]] = {}
+    for column in (TodoFine.collected_transaction_id, TodoFine.refund_transaction_id):
+        for tx_id, todo_id, task in db.execute(
+            select(column, TodoFine.protocol_todo_id, TodoFine.task_snapshot).where(column.in_(ids), TodoFine.tenant_id == user.current_tenant_id)
+        ):
+            if task:
+                links.setdefault(tx_id, (todo_id, task))
+    if not links:
+        return {}
+    scope = todo_read_scope(db, user)
+    if scope.sees_everything:
+        return {}
+    visible = visible_todo_ids(db, scope, [todo_id for todo_id, _task in links.values()])
+    return {tx_id: task for tx_id, (todo_id, task) in links.items() if todo_id not in visible}
+
+
+def mask_task(text: str | None, task: str | None) -> str:
+    """Die Aufgabe am Ende «… - <Aufgabe>» ersetzen (auch auf 500 Zeichen gekürzt). Nur dieses Muster,
+    damit eine kurze Aufgabe nicht Teile des Namens oder Präfixes trifft."""
+    text = text or ""
+    if not task:
+        return text
+    marker = f" - {task}"
+    if marker in text:
+        return text.replace(marker, f" - {HIDDEN_TASK}", 1)
+    head, separator, tail = text.rpartition(" - ")
+    if separator and tail and task.startswith(tail):
+        return f"{head}{separator}{HIDDEN_TASK}"
+    return text
+
+
+def mask_hidden_fine_tasks(db: Session, items: list, user) -> list:
+    """API (FinanceTransactionRead, ``item.id`` = public_id): Aufgabe unsichtbarer Pendenzen im
+    Buchungstext ersetzen."""
+    from app.models.entities import FinanceTransaction
+
+    if user is None or not items:
+        return items
+    internal = dict(db.execute(
+        select(FinanceTransaction.public_id, FinanceTransaction.id).where(FinanceTransaction.public_id.in_([item.id for item in items]))
+    ).all())
+    hidden = hidden_fine_tasks(db, user, list(internal.values()))
+    if not hidden:
+        return items
+    for item in items:
+        task = hidden.get(internal.get(item.id))
+        if task:
+            item.description = mask_task(item.description, task)
+    return items

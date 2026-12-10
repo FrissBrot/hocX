@@ -287,6 +287,9 @@ export type SubmissionSortOrder = "alphabetical" | "date" | "proximity";
 /** Wann ein Abgabefeld nach einer Abgabe über die Abgabebox automatisch schliesst. */
 export type SubmissionAutoClose = "never" | "first_upload" | "max_files";
 
+/** Wie eingereicht wird (1.14, Migration 0980). */
+export type SubmissionAccessMode = "internal" | "link";
+
 export type SubmissionAssignment = {
   id: string;
   tenant_id: string;
@@ -326,6 +329,8 @@ export type SubmissionAssignment = {
   owner_resubmit_only_personal?: boolean;
   /** Gesetzt, sobald alle Elemente abgegeben oder geschlossen sind (Reiter «Abgeschlossen», 0182) */
   completed_at?: string | null;
+  /** «internal» = nur angemeldet aus der Pendenz, ohne Link; «link» = zusätzlich über Abgabe-Links (0980) */
+  access_mode?: SubmissionAccessMode;
   link_ids: string[];
   /** Erreichbarkeit über die zugeordneten Abgabe-Links, serverseitig berechnet (1.12.2) */
   link_state?: "ok" | "expired" | "unassigned";
@@ -413,6 +418,36 @@ export type AssignmentSummary = {
   box?: SubmissionBoxAvailability;
   /** Noch nicht eingereichte Elemente nach Zeitfenster (1.14, fehlt in älteren Antworten) */
   outstanding?: SubmissionOutstanding;
+  /** «Nur intern»: Verantwortliche ohne Login, die nicht einreichen können (Zahl, erste Namen) */
+  cannot_submit?: number;
+  cannot_submit_names?: string[];
+};
+
+/** POST /api/submission-assignments/preview (Erstell-Assistent, 1.14). */
+export type SubmissionPreviewRequest = {
+  source_type: SubmissionSourceType;
+  tag_filter?: string | null;
+  cycle_config_id?: string | null;
+  cycle_offsets?: number[];
+  list_definition_id?: string | null;
+  offset_days_before?: number | null;
+  offset_days_after?: number | null;
+  deadline?: string | null;
+  responsible_participant_source?: string | null;
+  /** Einmalige Sammlung: gewählte Personen */
+  responsible_participant_ids?: string[];
+  access_mode?: SubmissionAccessMode;
+};
+
+export type SubmissionPreview = {
+  element_count: number;
+  /** die ersten Abgabefelder */
+  samples: { label: string; window_start: string | null; window_end: string | null }[];
+  /** Terminfelder (key = Feldname, title null) bzw. Personenspalten der Liste (key = Spalten-Key) mit Anzahl gefüllter Einträge */
+  responsible_sources: { key: string; title: string | null; filled: number }[];
+  people: number;
+  cannot_submit: number;
+  cannot_submit_names: string[];
 };
 
 /** Je nicht erledigtem Element genau ein Zustand (Backend outstanding_status). */
@@ -425,6 +460,8 @@ export type SubmissionOutstanding = {
   upcoming: number;
   /** frühester Beginn eines noch nicht offenen Fensters (ISO) */
   next_opens_on: string | null;
+  /** frühestes Ende eines offenen, noch nicht eingereichten Elements (ISO, «schliesst in 5 Tagen») */
+  next_closes_on?: string | null;
 };
 
 /** Je Element genau ein Zustand; nur «open» erscheint in der Abgabebox (Backend box_availability). */
@@ -2454,6 +2491,20 @@ export type TodoSubmissionStatus = {
   element_url: string | null;
   files: TodoSubmissionFile[];
   can_stop: boolean;
+  /** 1.14: «internal» = nur aus der Pendenz, «link» = auch über den Link */
+  access_mode?: SubmissionAccessMode;
+  window_start?: string | null;
+  window_end?: string | null;
+  /** Abgabefeld nimmt gerade Dateien an */
+  upload_open?: boolean;
+  /** Die angemeldete Person darf hier hochladen (verantwortlich oder Abgaben verwalten) */
+  can_upload?: boolean;
+  allowed_file_types?: string[];
+  max_file_size_mb?: number | null;
+  /** Noch erlaubte Dateien (null = unbegrenzt) */
+  remaining_files?: number | null;
+  /** Nur an einer Sammelpendenz: Abgabefelder nach Zustand */
+  collective?: { total: number; open: number; submitted: number; closed: number } | null;
 };
 
 export type TodoListItem = ProtocolTodo & {

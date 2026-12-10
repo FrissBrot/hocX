@@ -30,7 +30,7 @@ from app.services import ledger_service, public_id_service
 from app.services.access_service import AccessService
 from app.services.event_service import swiss_today
 from app.services.audit_service import AuditService
-from app.services.fine_name_masking import hides_fine_names, mask_transaction_reads
+from app.services.fine_name_masking import hides_fine_names, mask_hidden_fine_tasks, mask_transaction_reads
 
 router = APIRouter()
 repo = FinanceRepository()
@@ -222,7 +222,7 @@ def get_protocol_finance_view(
             continue
         items = repo.list_transactions(db, account_id, skip=0, limit=10_000)
         public_wanted = set(db.scalars(select(FinanceTransaction.public_id).where(FinanceTransaction.id.in_(wanted))))
-        transactions[str(accounts[account_id].public_id)] = [item for item in items if item.id in public_wanted]
+        transactions[str(accounts[account_id].public_id)] = mask_hidden_fine_tasks(db, [item for item in items if item.id in public_wanted], user)
     return ProtocolFinanceView(accounts=reads, transactions=transactions, balances_at_protocol_date=at_protocol_date)
 
 
@@ -242,6 +242,8 @@ def list_transactions(
         raise HTTPException(status_code=404, detail="Account not found")
     # Namen gebüsster Personen nur mit reports.personal (Fachentscheid 2026-11-25)
     items = repo.list_transactions(db, internal_id, skip=skip, limit=limit, year=year, period=_fiscal_period(db, user, fiscal_year_id))
+    # Aufgabe einer Pendenzen-Busse (ältere Buchungen) nur, wenn die Pendenz sichtbar ist (1.14)
+    items = mask_hidden_fine_tasks(db, items, user)
     if not hides_fine_names(user):
         return items
     return mask_transaction_reads(items, user, repo.fine_names_by_public_id(db, internal_id, [item.id for item in items]))

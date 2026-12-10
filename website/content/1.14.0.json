@@ -147,6 +147,20 @@
         "fr": "Dans le Document Studio, la navigation devient une barre d'icônes et les barres latérales se replient. Un menu réunit révisions, attributions et aide ; publier montre d'abord l'effet et les erreurs. Insérez des champs de données en tapant « { » dans le texte, les révisions montrent anciennes et nouvelles valeurs, et en cas d'édition simultanée vous voyez qui a enregistré et quand.",
         "it": "Nel Document Studio la navigazione diventa una barra di icone e le barre laterali si comprimono. Un menu riunisce revisioni, assegnazioni e aiuto; pubblicare mostra prima effetto ed errori. Inserite i campi dati digitando «{» nel testo, le revisioni mostrano valori vecchi e nuovi e, se più persone modificano insieme, vedete chi ha salvato e quando."
       }
+    },
+    {
+      "title": {
+        "de": "Abgaben nur intern oder mit Link",
+        "en": "Submissions internal only or with a link",
+        "fr": "Remises internes ou avec lien",
+        "it": "Consegne solo interne o con link"
+      },
+      "text": {
+        "de": "Neue Abgaben entstehen in einem Assistenten mit Vorlagen, etwa Fotos von Anlässen. Sie wählen: nur die Verantwortlichen reichen angemeldet in ihrer Pendenz ein, oder zusätzlich alle mit dem Link. Die Übersicht zeigt, was noch fehlt, und warnt, wenn jemand ohne Login nicht einreichen kann. Eine Sammelpendenz lässt sich direkt als Abgabe einsammeln.",
+        "en": "New submissions are created in a wizard with templates, such as photos of events. You choose: only the responsible people submit, signed in, in their task, or everyone with the link as well. The overview shows what is still missing and warns when someone without a login cannot submit. A group task can be collected as a submission directly.",
+        "fr": "Les nouvelles remises se créent dans un assistant avec modèles, p. ex. photos d’événements. Au choix : seules les personnes responsables remettent, connectées, dans leur tâche, ou aussi tous ceux qui ont le lien. L’aperçu montre ce qui manque et avertit si quelqu’un sans connexion ne peut pas remettre. Une tâche groupée se collecte directement comme remise.",
+        "it": "Le nuove consegne si creano in una procedura guidata con modelli, ad esempio foto di eventi. Scegliete: consegnano solo le persone responsabili, con accesso, nel loro compito, oppure anche tutti con il link. La panoramica mostra cosa manca e avvisa se qualcuno senza accesso non può consegnare. Un compito collettivo si raccoglie direttamente come consegna."
+      }
     }
   ]
 }

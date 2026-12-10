@@ -53,6 +53,12 @@ def is_child(todo: ProtocolTodo) -> bool:
     return todo.parent_id is not None
 
 
+def is_submission_parent(todo: ProtocolTodo) -> bool:
+    """Eltern-Pendenz einer Termin-/Listen-Abgabe (SubmissionService.sync_submission_todos): Aufgabe,
+    Personen und Fälligkeit kommen aus der Abgabe, geändert wird dort."""
+    return is_parent(todo) and todo.submission_assignment_id is not None
+
+
 def counts_as_work(todo=ProtocolTodo):
     """SQL-Bedingung für Statistik/Zählungen: Eltern-Pendenzen sind nur Behälter, gezählt werden
     ihre Kinder (eine Zeile je Person) - sonst zählte eine Sammelpendenz für 8 Personen 9-mal."""
@@ -107,7 +113,8 @@ def ensure_convertible(db: Session, todo: ProtocolTodo) -> None:
     if todo.pending_delete:
         raise CollectiveError("todo_pending_delete", "Diese Pendenz ist zum Löschen markiert.")
     if todo.submission_assignment_id is not None:
-        # Pendenz einer Abgabe: das Abgabefeld gehört genau dieser Pendenz (Sammelpendenz aus Abgabe: PR3)
+        # Pendenz einer Abgabe: das Abgabefeld gehört genau dieser Pendenz (Sammelpendenz aus einer
+        # Abgabe legt der Abgleich selbst an)
         raise CollectiveError("todo_collective_submission", "Eine Pendenz aus einer Abgabe lässt sich nicht umwandeln.")
     if todo.task_package_item_id is not None:
         # Aufgabenpakete setzen ihre Verantwortlichen selbst (task_package_service)
@@ -173,13 +180,17 @@ def make_collective(db: Session, todo: ProtocolTodo, participant_ids: list[int] 
     return created
 
 
-def add_members(db: Session, parent: ProtocolTodo, participant_ids: list[int], *, repository, actor_user_id: int | None) -> list[ProtocolTodo]:
+def add_members(
+    db: Session, parent: ProtocolTodo, participant_ids: list[int], *, repository, actor_user_id: int | None, commit: bool = True,
+) -> list[ProtocolTodo]:
     """Personen hinzufügen: je Person eine neue, offene Kind-Pendenz (schon vorhandene übersprungen).
     Eine abgeschlossene Sammelpendenz wird dadurch wieder offen (Trigger)."""
     if not is_parent(parent):
         raise CollectiveError("todo_not_collective", "Diese Pendenz ist keine Sammelpendenz.")
     if parent.pending_delete:
         raise CollectiveError("todo_pending_delete", "Diese Pendenz ist zum Löschen markiert.")
+    if is_submission_parent(parent):
+        raise CollectiveError("todo_collective_submission_parent", "Die Personen dieser Sammelpendenz kommen aus der Abgabe.")
     people = list(dict.fromkeys(participant_ids))
     validate_people(db, parent, people, repository=repository)
     existing = set(member_ids(db, parent.id))
@@ -189,7 +200,8 @@ def add_members(db: Session, parent: ProtocolTodo, participant_ids: list[int], *
         db.add_all(created)
         db.flush()
         _notify(db, created, actor_user_id)
-    db.commit()
+    if commit:
+        db.commit()
     return created
 
 
@@ -263,6 +275,15 @@ def ensure_update_allowed(db: Session, todo: ProtocolTodo, values: dict, *, reso
         return
     if not is_parent(todo):
         return
+    if is_submission_parent(todo):
+        for key in PROPAGATED_FIELDS:
+            if key not in values:
+                continue
+            value, current = values[key], getattr(todo, key, None)
+            if key == "tags":
+                value, current = list(value or []), list(current or [])
+            if value != current:
+                raise CollectiveError("todo_collective_submission_parent", "Collective parent of a submission follows the submission")
     if values.get("assigned_participant_ids") or values.get("assigned_participant_id") is not None or values.get("assigned_user_id") is not None:
         raise CollectiveError("todo_collective_assignees", "Collective parent has no direct assignees")
     for key in ("assigned_participant_ids", "assigned_participant_id", "assigned_user_id"):

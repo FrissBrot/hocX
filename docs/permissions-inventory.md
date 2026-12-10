@@ -6,15 +6,15 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 949 (Plattform-Admin: 244)
-- Mandanten-Routen mit Rechteprüfung: 576
+- Routen gesamt: 951 (Plattform-Admin: 244)
+- Mandanten-Routen mit Rechteprüfung: 577
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 129
-- Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 0
+- Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 1
 - Routen, die Dateiinhalt ausliefern: 36
 
 ## Lücken (Routen ohne Prüfung und ohne Begründung)
 
-Keine – `tests/test_route_permission_inventory.py` verhindert neue.
+- `POST /api/protocol-todos/{todo_id}/submission-upload` (todos.upload_todo_submission)
 
 ## Befunde Phase 0 (18.11.2026)
 
@@ -618,7 +618,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/protocol-todos/{todo_id}/accept-tracked-change` | meetings.edit |
 | `POST /api/protocol-todos/{todo_id}/collective` | meetings.edit |
 | `POST /api/protocol-todos/{todo_id}/collective/close` | meetings.edit |
-| `POST /api/protocol-todos/{todo_id}/collective/members` | meetings.edit |
+| `POST /api/protocol-todos/{todo_id}/collective/members` | meetings.edit · je nach Fall: submissions.manage |
 | `POST /api/protocol-todos/{todo_id}/create-submission` | meetings.edit, submissions.manage |
 | `GET /api/protocol-todos/{todo_id}/details` | meetings.read |
 | `PUT /api/protocol-todos/{todo_id}/details` | meetings.edit oder meetings.read + meetings.edit oder todos.complete_own |
@@ -627,7 +627,8 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `PUT /api/protocol-todos/{todo_id}/fine` | fines.manage · Feature todo_fines |
 | `POST /api/protocol-todos/{todo_id}/fine/preview` | fines.manage · Feature todo_fines |
 | `POST /api/protocol-todos/{todo_id}/stop-submission` | meetings.edit, submissions.manage |
-| `GET /api/protocol-todos/{todo_id}/submission` | meetings.read, submissions.read |
+| `GET /api/protocol-todos/{todo_id}/submission` | submissions.read oder todos.complete_own · je nach Fall: meetings.read, submissions.read · Feature abgabebox (lesen) |
+| `POST /api/protocol-todos/{todo_id}/submission-upload` | je nach Fall: submissions.manage, todos.complete_own · Feature abgabebox |
 | `GET /api/protocols` | meetings.read |
 | `POST /api/protocols/from-template` | meetings.edit |
 | `GET /api/protocols/next-session` | meetings.read |
@@ -735,6 +736,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/stored-files/{stored_file_id}/video/prepare` | meetings.read |
 | `GET /api/submission-assignments` | submissions.read |
 | `POST /api/submission-assignments` | submissions.manage |
+| `POST /api/submission-assignments/preview` | submissions.manage |
 | `GET /api/submission-assignments/reviewer-candidates` | submissions.manage |
 | `GET /api/submission-assignments/summaries` | submissions.read |
 | `DELETE /api/submission-assignments/{assignment_id}` | submissions.manage |

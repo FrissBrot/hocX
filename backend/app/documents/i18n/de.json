@@ -1287,7 +1287,7 @@
     "status": "Status",
     "task": "Aufgabe"
   },
-  "todoFineTransaction": "Busse Pendenz: {name} - {task}",
+  "todoFineTransaction": "Busse Pendenz: {name}",
   "todoStatus": {
     "cancelled": "Abgebrochen",
     "done": "Erledigt",

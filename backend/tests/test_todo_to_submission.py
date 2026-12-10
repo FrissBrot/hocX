@@ -17,6 +17,7 @@ from fastapi import HTTPException
 from sqlalchemy import func, select, text
 
 from app.api.routes import todos as todo_routes
+from app.schemas.protocol import TodoSubmissionCreate
 from app.models import ProtocolTodo, SubmissionAssignment, SubmissionManualElement, TodoStatus
 from app.services import deletion_service, submission_link_service
 from app.services.task_package_service import set_todo_assignees, todo_assignee_ids
@@ -76,8 +77,9 @@ def _protocol_todo(db, org, *, status="geplant") -> ProtocolTodo:
     return todo
 
 
-def _convert(db, org, todo, user=None):
-    return todo_routes.create_submission_from_todo(todo.public_id, db=db, user=user or org["user"])
+def _convert(db, org, todo, user=None, mode="link"):
+    # Vor 1.14 immer «mit Link»; seit P6 ist «nur intern» der Standard (eigene Tests unten)
+    return todo_routes.create_submission_from_todo(todo.public_id, TodoSubmissionCreate(access_mode=mode), db=db, user=user or org["user"])
 
 
 def _todos_of(db, assignment_id: int) -> list[ProtocolTodo]:
@@ -97,6 +99,7 @@ def test_creates_single_submission_and_takes_over_the_todo(db, org):
     assignment = db.scalar(select(SubmissionAssignment).where(SubmissionAssignment.public_id == result.assignment_id))
     assert assignment.tenant_id == org["tenant"].id and assignment.source_type == "manual"
     assert (assignment.max_files_per_element, assignment.max_file_size_mb, assignment.auto_close, assignment.owner_access) == (5, 20, "never", "manage")
+    assert assignment.access_mode == "link"
     assert assignment.keep_open_after_end is False
     [element] = db.scalars(select(SubmissionManualElement).where(SubmissionManualElement.assignment_id == assignment.id))
     assert (element.name, element.window_end, element.is_default) == ("Bankvollmacht einreichen", due, True)

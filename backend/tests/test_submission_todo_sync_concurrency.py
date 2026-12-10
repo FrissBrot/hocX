@@ -91,7 +91,9 @@ def test_parallel_submission_todo_syncs_do_not_collide():
             ok = future.result(timeout=30)
 
         with _session() as check:
-            todos = check.scalar(select(func.count()).select_from(ProtocolTodo).where(ProtocolTodo.submission_assignment_id == assignment_id))
+            todos = check.scalar(select(func.count()).select_from(ProtocolTodo).where(
+                ProtocolTodo.submission_assignment_id == assignment_id, ProtocolTodo.element_ref.is_not(None),
+            ))
             errors = check.scalar(select(func.count()).select_from(SystemErrorLog).where(SystemErrorLog.tenant_id == tenant_id))
         assert ok is True, "zweiter gleichzeitiger Abgleich scheitert"
         assert errors == 0

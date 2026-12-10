@@ -1287,7 +1287,7 @@
     "status": "Statut",
     "task": "Tâche"
   },
-  "todoFineTransaction": "Amende tâche : {name} - {task}",
+  "todoFineTransaction": "Amende tâche : {name}",
   "todoStatus": {
     "cancelled": "Annulé",
     "done": "Terminé",
