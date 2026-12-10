@@ -167,18 +167,7 @@
     "encryptionZip": "File ZIP (AES-256) – il CSV resta CSV, serve 7-Zip, Keka o WinRAR",
     "passwordHelpZip": "Il file viene fornito in un file ZIP protetto da password (AES-256). Esplora risorse di Windows e macOS non possono aprirlo; serve 7-Zip, Keka o WinRAR. Almeno {min} caratteri.",
     "encryptedSavedZip": "File ZIP protetto da password salvato. Da aprire con 7-Zip, Keka o WinRAR.",
-    "restrictedWarning": "Senza di esse il PDF diventa una versione limitata: dei segnaposto indicano i dati mancanti. È una bozza con filigrana, senza numero di versione e non un documento ufficiale. Le autorizzazioni le assegna chi gestisce i ruoli in Impostazioni › Ruoli.",
-    "createdRestricted": "Versione limitata creata: mancano dati per autorizzazioni insufficienti. I punti sono segnalati nel PDF; è una bozza senza numero di versione.",
-    "restrictedTitle": "Per un’esportazione completa ti mancano queste autorizzazioni:",
-    "missingPermission": {
-      "reports_personal": "«Dati personali di tutti» (reports.personal): multe di altre persone e classifiche per persona",
-      "meetings_read_drafts": "«Vedere le bozze» (meetings.read_drafts): verbali, attività e cifre di tutti i modelli invece che solo dei tuoi",
-      "todos_read_all": "«Vedere tutti i compiti» (todos.read_all): compiti senza verbale di tutti invece che solo dei tuoi"
-    },
-    "restrictedWarningXlsx": "Senza di esse la tabella contiene solo le voci a cui hai accesso. Il file Excel riceve in testa un foglio «Avviso» che indica i dati mancanti e il suffisso «-limitato» nel nome. Una persona che gestisce i ruoli le assegna in Impostazioni › Ruoli.",
-    "restrictedWarningCsv": "Senza di esse la tabella contiene solo le voci a cui hai accesso. Un CSV non può contenere un avviso: solo il nome del file riceve il suffisso «-limitato». Scegli Excel se l’avviso deve stare nel file. Una persona che gestisce i ruoli le assegna in Impostazioni › Ruoli.",
-    "restrictedWarningMarkdown": "Senza di esse il testo contiene solo le voci a cui hai accesso. In cima un avviso indica i dati mancanti. Una persona che gestisce i ruoli le assegna in Impostazioni › Ruoli.",
-    "restrictedWarningIcs": "Senza di esse il file di calendario contiene solo gli eventi a cui hai accesso. Il nome del file riceve il suffisso «-limitato». Una persona che gestisce i ruoli le assegna in Impostazioni › Ruoli."
+    "missingAccessTitle": "Non puoi creare questo documento"
   },
   "exports": {
     "allTypes": "Tutti i tipi di documento",

@@ -96,8 +96,6 @@ class CompileInput:
     params: dict[str, Any] = field(default_factory=dict)
     is_draft: bool = False
     document_env: dict[str, Any] = field(default_factory=dict)
-    # Eingeschränkte Fassung (Daten fehlen wegen fehlender Berechtigung): Hinweis am Dokumentanfang
-    restricted_note: str | None = None
 
 
 @dataclass
@@ -189,6 +187,13 @@ class LayoutCompiler:
 
     def _problem(self, node_id: str | None, code: str, detail: str = "", *, severity: Severity = "error", exc: Exception | None = None) -> None:
         if self.input.strict and severity == "error":
+            if isinstance(exc, DocumentPermissionError) and self.ctx is not None and self.ctx.user is not None:
+                # «Alles oder nichts» (1.14): alle fehlenden Rechte sammeln (BuildContext.missing),
+                # service.prepare bricht danach mit der vollständigen Liste ab
+                if not self.ctx.missing:
+                    self.ctx.note_missing(str(exc.args[0]) if exc.args else "permission")
+                self.diagnostics.append(Diagnostic(node_id, severity, code, detail))
+                return
             if isinstance(exc, (DocumentPermissionError, DocumentNotFoundError)):
                 raise exc
             raise CompileError(code, node_id, detail) from exc
@@ -862,7 +867,7 @@ class LayoutCompiler:
             "render": self.input.render.model_dump(mode="json"),
             "flags": {
                 "draft": self.input.is_draft, "preview": self.input.render.preview, "sample": self.input.mode == "sample",
-                "diagnostics": not self.input.strict, "restricted": self.input.restricted_note,
+                "diagnostics": not self.input.strict,
             },
             "brand": self.input.brand.typst,
             "page": {
@@ -936,7 +941,16 @@ def run_component(ctx: BuildContext, spec: BlockSpec, *, sample: bool = False, s
         from app.documents.samples import sample_blocks
 
         return _mark_empty(sample_blocks(spec, validated, strings or {}))
-    ctx.require(entry.access)
+    # «Wofür» ein Recht fehlt (BuildContext.note_missing): Titel bzw. Art des Bausteins
+    from app.documents.strings import text
+
+    outer_block = ctx.current_block
+    ctx.current_block = spec.title or text(ctx.language, f"blockType.{spec.type}")
+    try:
+        ctx.require(entry.access)
+    except DocumentPermissionError:
+        ctx.current_block = outer_block
+        raise
     # Platzhalter für fehlende Berechtigung je Baustein sammeln (verschachtelte Aufrufe getrennt)
     outer_notes, ctx.block_notes = ctx.block_notes, []
     try:
@@ -944,6 +958,7 @@ def run_component(ctx: BuildContext, spec: BlockSpec, *, sample: bool = False, s
         notes = ctx.block_notes
     finally:
         ctx.block_notes = outer_notes
+        ctx.current_block = outer_block
     if notes:
         # Kein Anbieter darf Daten stillschweigend weglassen: hat er den Platzhalter nicht selbst
         # gesetzt, steht er am Block (Traktanden tragen ihn an ihren einzelnen Bausteinen)

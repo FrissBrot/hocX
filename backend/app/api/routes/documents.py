@@ -16,7 +16,7 @@ from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
-from sqlalchemy import and_, false, or_, select, true
+from sqlalchemy import and_, false, or_, select
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
@@ -31,7 +31,7 @@ from app.documents import exports as extra_formats
 from app.documents import permissions
 from app.documents import service as document_service
 from app.documents.compiler import CompileError
-from app.documents.context import DocumentNotFoundError, DocumentPermissionError
+from app.documents.context import DocumentAccessMissing, DocumentNotFoundError, DocumentPermissionError
 from app.documents.doc_types import DOCUMENT_TYPES
 from app.documents.renderer import DocumentRenderError
 from app.documents.service import DocumentRequest
@@ -63,9 +63,13 @@ _VALUE_ERRORS = {
 }
 
 
-def http_error(user: CurrentUser, exc: Exception) -> HTTPException:
-    """Erwartete Fehler → kuratierte HTTP-Fehler (ohne Admin-Log)."""
+def http_error(user: CurrentUser, exc: Exception, *, pdf: bool = True) -> HTTPException:
+    """Erwartete Fehler → kuratierte HTTP-Fehler (ohne Admin-Log). Fehlende Datenrechte (1.14,
+    «alles oder nichts»): 403 mit den fehlenden Rechten, wofür sie gebraucht werden und einer
+    Meldung in der Sprache der Person (permissions.missing_access_detail)."""
     language = _lang(user)
+    if isinstance(exc, DocumentAccessMissing):
+        return HTTPException(status_code=403, detail=permissions.missing_access_detail(language, exc.missing, pdf=pdf))
     if isinstance(exc, DocumentPermissionError):
         return HTTPException(status_code=403, detail=text(language, "apiError.permission"))
     if isinstance(exc, DocumentNotFoundError):
@@ -121,8 +125,6 @@ class DocumentExportRead(BaseModel):
     generated_file_id: uuid.UUID | None
     content_url: str | None
     created_at: datetime
-    # Eingeschränkte Fassung: Daten fehlen wegen fehlender Berechtigung (Platzhalter im PDF)
-    restricted: bool = False
 
 
 def export_read(db: Session, export: DocumentExport) -> DocumentExportRead:
@@ -147,7 +149,6 @@ def export_read(db: Session, export: DocumentExport) -> DocumentExportRead:
         generated_file_id=stored.public_id if stored else None,
         content_url=f"/api/stored-files/{stored.public_id}/content" if stored else None,
         created_at=export.created_at,
-        restricted=bool((export.options_json or {}).get("restricted")),
     )
 
 
@@ -210,15 +211,18 @@ async def render_document(body: DocumentRequest, db: Session = Depends(get_db), 
         reused_export_id: int | None = None
         savepoint = db.begin_nested()
         try:
-            prepared = document_service.prepare(db, user, user.current_tenant_id, body)
+            prepared = document_service.prepare(db, user, user.current_tenant_id, body, defer_missing=True)
             protocol_id = prepared.protocol.id if prepared.protocol is not None else None
             # Abgeschlossenes Protokoll mit finalem PDF: sofort liefern statt über den job-worker
             # (der würde dasselbe PDF nach erneuter Vorbereitung zurückgeben, der Nutzer sah so bei
-            # jedem «PDF öffnen» die Ladeseite). Rechte hat prepare() eben geprüft; die Sicht
-            # (document_view_key) und die Regeln für Sprache/Vorlage/Optionen/Titel sind dieselben
-            # wie im Worker (_reuse_closed_export).
+            # jedem «PDF öffnen» die Ladeseite). Leserecht hat prepare() eben geprüft; ein PDF pro
+            # Protokollstand, dasselbe für alle Leser (1.14). Die Regeln für Sprache/Vorlage/
+            # Optionen/Titel sind dieselben wie im Worker (_reuse_closed_export).
             reused = document_service.reuse_closed_export(db, user, body, prepared)
             reused_export_id = reused.export.id if reused is not None else None
+            if reused is None:
+                # Neues PDF nur mit allen Datenrechten des Inhalts (1.14, «alles oder nichts»)
+                document_service.ensure_complete(prepared)
         finally:
             if savepoint.is_active:
                 savepoint.rollback()
@@ -279,6 +283,9 @@ class PreviewRead(BaseModel):
     # Seitengrösse in pt; Bausteine einer Sitzungsvorlage als «source:<schlüssel>»
     node_boxes: list[NodeBoxRead] | None = None
     page_size: tuple[float, float] | None = None
+    # Fehlende Datenrechte (1.14): die Vorschau zeigt Platzhalter, ein PDF oder Export entstünde
+    # nicht - gleicher Inhalt wie die 403-Antwort des Exports (permissions.missing_access_detail)
+    missing_access: dict[str, Any] | None = None
 
 
 async def _until_disconnected(request: Request) -> None:
@@ -323,6 +330,7 @@ async def preview_document(
         design_hash=result.design_hash,
         node_boxes=[NodeBoxRead(**box) for box in result.node_boxes] if result.node_boxes is not None else None,
         page_size=result.page_size,
+        missing_access=permissions.missing_access_detail(_lang(user), result.missing, pdf=True) if result.missing else None,
     )
 
 
@@ -336,8 +344,8 @@ async def preview_document_pdf(body: DocumentRequest, db: Session = Depends(get_
     """«PDF herunterladen» in der Vorschau des Studios (1.14, Entscheid 9.12.2026).
 
     Beispieldaten: frei für alle, die die Vorschau sehen dürfen. Echte Daten: dieselben Rechte wie
-    der normale Export (``require_export`` plus die Daten- und Sichtregeln von ``prepare``, die für
-    Vorschau und Export gleich sind), immer mit Wasserzeichen «Entwurf» (nicht abwählbar), ohne
+    der normale Export (``require_export`` und «alles oder nichts»: alle Datenrechte des Inhalts,
+    Entwurf eines Protokolls nur mit Bearbeitungsrecht, 1.14), immer mit Wasserzeichen «Entwurf» (nicht abwählbar), ohne
     Register-Eintrag und ohne Version - auditiert wie ein Export (``document.preview_pdf``). Als echte
     Daten gilt auch ``data_mode="sample"`` mit Protokoll oder Sitzungsvorlage: dann kommen Traktanden,
     Inhalte und Kopfdaten aus der echten Sitzung (Security-Review P2)."""
@@ -354,7 +362,7 @@ async def preview_document_pdf(body: DocumentRequest, db: Session = Depends(get_
         enforce_rate_limit, f"document-preview-pdf-tenant:{user.current_tenant_id}", limit=PREVIEW_PDF_TENANT_LIMIT_PER_MINUTE, period_seconds=60, fail_open=True
     )
     try:
-        result = await document_service.preview_pdf(db, user, user.current_tenant_id, body)
+        result = await document_service.preview_pdf(db, user, user.current_tenant_id, body, real_data=real_data)
     except DocumentRenderError as exc:
         raise render_error(user, exc) from exc
     except (DocumentPermissionError, DocumentNotFoundError, ValueError) as exc:
@@ -373,7 +381,6 @@ async def preview_document_pdf(body: DocumentRequest, db: Session = Depends(get_
                     "unsaved": body.content is not None,
                     "data_mode": body.data_mode,
                     "session_template_id": str(body.protocol_template_id) if body.protocol_template_id else None,
-                    "restricted": result.restricted,
                     "watermark": "draft",
                 },
             )
@@ -486,20 +493,18 @@ def export_document_format(body: FormatExportRequest, db: Session = Depends(get_
             )
             # «Excel mit Passwort» macht aus CSV eine Excel-Datei (Text kann kein Passwort tragen)
             as_excel = body.format == "xlsx" or (body.encrypt and body.encryption == "excel")
-            # Fehlen Daten (Berechtigungen): Excel bekommt ein Blatt «Hinweis», jeder Dateiname
-            # den Zusatz «-eingeschraenkt» - CSV kann keinen Hinweis tragen, ohne das Format zu brechen
-            content = extra_formats.to_xlsx(extra_formats.restriction_sheet(prepared) + tables) if as_excel else extra_formats.to_csv(tables)
+            content = extra_formats.to_xlsx(tables) if as_excel else extra_formats.to_csv(tables)
         elif body.format == "ics":
             content = extra_formats.ics_content(prepared)
         else:
             content = extra_formats.markdown_content(prepared, exclude_columns=body.exclude_columns)
     except (DocumentPermissionError, DocumentNotFoundError, ValueError) as exc:
-        raise http_error(user, exc) from exc
+        raise http_error(user, exc, pdf=False) from exc
     finally:
         if savepoint.is_active:
             savepoint.rollback()
     media_type, extension = _FORMAT_TYPES[body.format]
-    filename = extra_formats.restricted_filename(prepared, f"{document_service._filename(prepared.meta.title, None)[:-4]}.{extension}")
+    filename = f"{document_service._filename(prepared.meta.title, None)[:-4]}.{extension}"
     encrypted = body.format in ENCRYPTED_FORMATS and body.encrypt
     if encrypted and body.encryption == "zip":
         try:
@@ -518,7 +523,6 @@ def export_document_format(body: FormatExportRequest, db: Session = Depends(get_
         db, action=f"document.export_{body.format}", actor=user,
         details={
             "document_type": prepared.document_type, "encrypted": encrypted, "encryption": body.encryption if encrypted else None,
-            "restricted": prepared.restricted,
         },
     )
     return Response(content=content, media_type=media_type, headers={"Content-Disposition": f'attachment; filename="{filename}"'})
@@ -557,14 +561,11 @@ def export_document_preview(body: FormatExportRequest, db: Session = Depends(get
             tables = extra_formats.all_tables(
                 prepared.compiled.blocks, prepared.compiled.data, prepared.compiled.data["strings"], exclude_columns=body.exclude_columns
             )
-            # Wie der Export: Excel zeigt das Blatt «Hinweis» vorne, wenn Daten fehlen
-            if body.format == "xlsx" or (body.encrypt and body.encryption == "excel"):
-                tables = extra_formats.restriction_sheet(prepared) + tables
             result = ExportPreviewRead(
                 tables=[ExportPreviewTable(title=title, rows=rows[: _PREVIEW_ROWS + 1], total_rows=max(len(rows) - 1, 0)) for title, rows in tables]
             )
     except (DocumentPermissionError, DocumentNotFoundError, ValueError) as exc:
-        raise http_error(user, exc) from exc
+        raise http_error(user, exc, pdf=False) from exc
     finally:
         if savepoint.is_active:
             savepoint.rollback()
@@ -585,7 +586,7 @@ def export_document_columns(body: DocumentRequest, db: Session = Depends(get_db)
         if doc_type is not None and "markdown" in doc_type.formats:
             columns += [label for label in extra_formats.markdown_columns(strings) if label not in columns]
     except (DocumentPermissionError, DocumentNotFoundError, ValueError) as exc:
-        raise http_error(user, exc) from exc
+        raise http_error(user, exc, pdf=False) from exc
     finally:
         if savepoint.is_active:
             savepoint.rollback()
@@ -617,25 +618,27 @@ def list_document_exports(
         # Prüf-ID von Entwurfsexporten (Nachtlauf 2026-11-18, dokumente/rechte).
         final_protocols = select(Protocol.id).where(Protocol.tenant_id == user.current_tenant_id, Protocol.status == FINAL_PROTOCOL_STATUS)
         statement = statement.where(or_(DocumentExport.protocol_id.is_(None), DocumentExport.protocol_id.in_(final_protocols)))
-    # Protokoll-PDFs nur in der eigenen Sicht (AccessService.protocol_export_view_allows): das
-    # gemeinsame PDF (alle Bussen, Kontostand) bzw. das PDF einer anderen Person enthielte Daten,
-    # die eine eingeschränkte Person nicht sehen darf
-    view = document_service.document_view_key(db, user)
-    view_ok = true() if view == document_service.FULL_VIEW else or_(DocumentExport.protocol_id.is_(None), DocumentExport.options_json["view"].astext == view)
-    # Fremde Exporte (AccessService.foreign_export_allows): nur mit den Datenrechten, die ihr Inhalt
-    # verlangte (Mitgliederdaten, Finanzen, Bilder) - sonst stünde z. B. die Mitgliederliste mit
-    # E-Mail-Adressen für die Kasse zum Download bereit, auch als Teil einer eigenen
-    # Protokollvorlage. Ohne Protokollbezug zusätzlich nur, wenn die eigenen Exporte vollständig
-    # wären. Altbestand ohne gespeicherte Angabe: ohne Protokollbezug EXPORT_ACCESS_TAGS, mit
-    # Protokollbezug wie bisher (nur die Sicht).
+    # Gleiche Regeln wie AccessService.export_file_allows (1.14, ein PDF pro Protokollstand):
+    # - Protokoll-PDF: das finale PDF abgeschlossener Protokolle für alle Leser, PDFs aus der
+    #   Entwurfszeit nur für Personen mit Bearbeitungsrecht und den Datenrechten des Inhalts
+    # - andere Exporte mit Protokollbezug: eigene, fremde nur mit den Datenrechten ihres Inhalts
+    # - ohne Protokollbezug: eigene, fremde zusätzlich nur, wenn die Person alle Personen-, Bussen-
+    #   und Protokolldaten sieht (exports_are_complete) - sonst stünde z. B. die Mitgliederliste
+    #   mit E-Mail-Adressen für die Kasse zum Download bereit
+    # Eingeschränkte bzw. persönliche Fassungen aus der Zeit vor 1.14 nie (legacy_variant_clause).
+    from sqlalchemy import not_
+
     non_protocol_ok = document_service.export_access_clause(user, protocol=False) if document_service.exports_are_complete(db, user) else false()
+    protocol_pdf_ok = or_(document_service.closed_protocol_export_clause(db, user), document_service.draft_protocol_export_clause(db, user))
     access_ok = or_(
-        DocumentExport.created_by == user.user_id,
-        and_(DocumentExport.protocol_id.is_not(None), document_service.export_access_clause(user, protocol=True)),
-        and_(DocumentExport.protocol_id.is_(None), non_protocol_ok),
+        and_(DocumentExport.protocol_id.is_not(None), DocumentExport.document_type == "protocol", protocol_pdf_ok),
+        and_(
+            DocumentExport.protocol_id.is_not(None), DocumentExport.document_type != "protocol",
+            or_(DocumentExport.created_by == user.user_id, document_service.export_access_clause(user, protocol=True)),
+        ),
+        and_(DocumentExport.protocol_id.is_(None), or_(DocumentExport.created_by == user.user_id, non_protocol_ok)),
     )
-    # Nutzerentscheid 1.12.2: PDFs abgeschlossener Protokolle in jeder Sicht für alle Leser
-    statement = statement.where(or_(document_service.closed_protocol_export_clause(db, user), and_(view_ok, access_ok)))
+    statement = statement.where(not_(document_service.legacy_variant_clause()), access_ok)
     if document_type:
         statement = statement.where(DocumentExport.document_type == document_type)
     exports = db.scalars(statement.order_by(DocumentExport.created_at.desc(), DocumentExport.id.desc()).offset(offset).limit(limit))

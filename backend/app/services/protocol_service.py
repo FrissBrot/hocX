@@ -1568,7 +1568,10 @@ class ProtocolService:
             "value_source": row_config.get("value_source") if row_value_type == "list_entry" else None,
         }
 
-    def create_from_template(self, db: Session, payload: ProtocolCreateFromTemplate, *, tenant_id: int, created_by: int | None) -> int:
+    def create_from_template(self, db: Session, payload: ProtocolCreateFromTemplate, *, tenant_id: int, created_by: int | None, actor=None) -> int:
+        """``actor``: anlegende Person (CurrentUser). Offene Pendenzen des Vorgängerprotokolls werden
+        nur übernommen, soweit sie für sie sichtbar sind (can_read_todo); sonst bleibt am Block ein
+        neutraler Hinweis (predecessor_todos_hidden). Ohne Person (Import, Automatik) alle."""
         # payload's ids arrive as public UUIDs from the API - resolve to internal ids here,
         # scoped to tenant_id, before any of them are used as a raw PK/FK value below.
         template_id = public_id_service.resolve_internal_id(db, Template, payload.template_id, tenant_id=tenant_id)
@@ -1698,6 +1701,7 @@ class ProtocolService:
                 sort_index=sort_index,
                 cycle_tokens=cycle_tokens,
                 type_ids=type_ids,
+                todo_visible=(lambda todo_id: self.access_service.can_read_todo(db, actor, todo_id)) if actor is not None else None,
             )
             if created_element is not None:
                 sort_index += 10
@@ -2093,6 +2097,7 @@ class ProtocolService:
         sort_index: int,
         cycle_tokens: dict[str, str],
         type_ids: dict[str, int],
+        todo_visible=None,
     ) -> ProtocolElement | None:
         """Legt ein Protokoll-Element samt Blöcken aus einem Vorlagen-Element an (inkl.
         Übernahmen aus dem Vorprotokoll und offenen Todos). None, wenn das Element ohne
@@ -2199,6 +2204,7 @@ class ProtocolService:
             previous_payloads=previous_payloads,
             last_completed_element=last_completed_element,
             last_completed_list_snapshots=last_completed_list_snapshots,
+            todo_visible=todo_visible,
         )
         return protocol_element
 
@@ -2216,6 +2222,7 @@ class ProtocolService:
         previous_payloads: dict,
         last_completed_element: ProtocolElement | None,
         last_completed_list_snapshots: dict,
+        todo_visible=None,
     ) -> list[ProtocolElementBlock]:
         """Legt die Blöcke eines Protokoll-Elements an: (Vorlagen-Block, Wiederholungs-Kontext,
         Sortierung) je Eintrag in generated_blocks, inkl. Übernahmen aus dem Vorprotokoll,
@@ -2566,6 +2573,17 @@ class ProtocolService:
                     repeat_source_id=repeat_source_id,
                     assignee_participant_id=self._coerce_optional_int(block_config.get("todo_assignee_participant_id")),
                 )
+                if todo_visible is not None:
+                    # Pendenzen-Rest 1.14: nur übernehmen, was die anlegende Person sehen darf;
+                    # sonst neutraler Hinweis am Block (ohne Anzahl, ohne Inhalt)
+                    visible = [todo for todo in open_todos if todo_visible(todo.id)]
+                    if len(visible) < len(open_todos):
+                        protocol_block.configuration_snapshot_json = {
+                            **(protocol_block.configuration_snapshot_json or {}),
+                            "predecessor_todos_hidden": True,
+                        }
+                        db.add(protocol_block)
+                    open_todos = visible
                 next_sort_index = 0
                 for open_todo in open_todos:
                     copied = ProtocolTodo(

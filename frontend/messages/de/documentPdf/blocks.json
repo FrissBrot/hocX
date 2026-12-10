@@ -321,7 +321,6 @@
     "spezial_count3": "Spezial Zahl 3"
   },
   "restricted": {
-    "banner": "Eingeschränkte Fassung: Dieses Dokument ist unvollständig, weil dir für einen Teil der Daten die Berechtigung fehlt. Die betroffenen Stellen sind markiert. Es ist ein Entwurf und kein offizielles Dokument.",
     "todos": "Nicht enthalten: Pendenzen aus Protokollen, die du nicht sehen darfst (fehlende Berechtigung).",
     "todosHidden": "Nicht enthalten: weitere Pendenzen ({count}) aus Protokollen, die du nicht sehen darfst (fehlende Berechtigung).",
     "otherFines": "Nicht enthalten: Bussen anderer Personen (fehlende Berechtigung). Beträge zeigen nur deine eigenen Bussen.",
@@ -331,11 +330,31 @@
     "peopleHidden": "Nicht enthalten: Angaben zu weiteren Personen ({count}) (fehlende Berechtigung). Gezeigt wird nur deine eigene Zeile.",
     "statisticsScope": "Unvollständig: Die Zahlen umfassen nur die Vorlagen, auf die du Zugriff hast (fehlende Berechtigung).",
     "statisticsFinal": "Unvollständig: Die Zahlen umfassen nur abgeschlossene Protokolle (fehlende Berechtigung für Entwürfe).",
-    "tableBanner": "Eingeschränkte Fassung: Diese Daten sind unvollständig, weil dir für einen Teil die Berechtigung fehlt. Es fehlen:",
-    "sheetTitle": "Hinweis",
-    "fileSuffix": "eingeschraenkt",
     "contactsHidden": "Nicht enthalten: E-Mail-Adressen der Mitglieder (fehlende Berechtigung).",
     "rolesHidden": "Nicht enthalten: Rollen der Mitglieder (fehlende Berechtigung)."
+  },
+  "missingAccess": {
+    "messagePdfOne": "Für dieses PDF fehlt dir: {items}. Bitte eine Person mit diesem Recht, das PDF zu erstellen.",
+    "messagePdfOther": "Für dieses PDF fehlt dir: {items}. Bitte eine Person mit diesen Rechten, das PDF zu erstellen.",
+    "messageExportOne": "Für diesen Export fehlt dir: {items}. Bitte eine Person mit diesem Recht, den Export zu erstellen.",
+    "messageExportOther": "Für diesen Export fehlt dir: {items}. Bitte eine Person mit diesen Rechten, den Export zu erstellen.",
+    "item": "{permission} ({for})",
+    "or": " oder ",
+    "draftFor": "Entwurf des Protokolls",
+    "draftHint": "Das PDF eines offenen Protokolls erstellen nur Personen, die es bearbeiten dürfen. Nach dem Abschliessen gibt es das fertige PDF für alle Leser.",
+    "unknownPermission": "eine weitere Berechtigung",
+    "permission": {
+      "participants_manage": "Teilnehmende verwalten",
+      "meetings_edit": "Sitzungen bearbeiten",
+      "participants_contacts": "Kontaktdaten ansehen",
+      "access_manage": "Benutzer & Rollen verwalten",
+      "finances_read": "Kassenbuch ansehen",
+      "reports_personal": "Personenbezogene Daten aller",
+      "meetings_read_drafts": "Entwürfe ansehen",
+      "todos_read_all": "Alle Pendenzen sehen",
+      "files_read": "Ablage ansehen",
+      "photos_read": "Fotos ansehen"
+    }
   },
   "todoField": {
     "task": "Aufgabe",

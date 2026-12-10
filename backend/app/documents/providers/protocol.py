@@ -221,6 +221,12 @@ def _todo_field_rows(ctx: BuildContext, config: dict) -> list[FormRow]:
     # sonst wie eine gelöschte: keine Zeilen
     todo = load_linked_todo(ctx.db, config, ctx.tenant_id, scope=todo_provider.todo_scope_for(ctx)) if todo_fields else None
     if todo is None:
+        if todo_fields and ctx.user is not None:
+            from app.services.todo_visibility import TodoReadScope
+
+            if load_linked_todo(ctx.db, config, ctx.tenant_id, scope=TodoReadScope.whole_tenant(ctx.tenant_id)) is not None:
+                # Die Pendenz gibt es, die Person sieht sie nicht: Export unvollständig (1.14)
+                ctx.note_missing("todos")
         return []
     if todo.standalone:
         # Pendenz ohne Protokoll: fertiges Dokument nur für wer alle Pendenzen sieht (mark_todo_rows_used)
@@ -369,6 +375,16 @@ def _session_date_block(config: dict, fields: dict) -> SessionDateBlock:
 
 def map_block(ctx: BuildContext, protocol: Protocol, block: ProtocolElementBlock) -> Any | None:
     """Ein Protokollblock → Katalog-Block. Unbekannte Typen ergeben den Beschreibungstext."""
+    # «Wofür» ein Recht fehlt (BuildContext.note_missing): der Titel des Protokollblocks
+    outer_block = ctx.current_block
+    ctx.current_block = block.block_title_snapshot or block.display_title_snapshot or block.title_snapshot or outer_block
+    try:
+        return _map_block_or_placeholder(ctx, protocol, block)
+    finally:
+        ctx.current_block = outer_block
+
+
+def _map_block_or_placeholder(ctx: BuildContext, protocol: Protocol, block: ProtocolElementBlock) -> Any | None:
     if ctx.unavailable_block_text is None:
         return _map_block(ctx, protocol, block)
     # Claude-Zugriff: ausgeschlossene Typen nicht aufbauen, Rechtefehler je Block als Platzhalter

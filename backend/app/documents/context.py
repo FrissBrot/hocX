@@ -43,6 +43,41 @@ class DocumentPermissionError(PermissionError):
     """Dem Benutzer fehlt ein Recht oder ein gebuchtes Feature für einen Block."""
 
 
+@dataclass(frozen=True)
+class MissingAccess:
+    """Ein Datenrecht, das für den Inhalt eines Dokuments fehlt (1.14, «alles oder nichts»):
+    ``tag`` ist eine Datenmarke (permissions.MISSING_ACCESS_PERMISSIONS), ``block`` der Baustein
+    bzw. Protokollblock, für den sie gebraucht wird (Anzeigename in der Dokumentsprache)."""
+
+    tag: str
+    block: str | None = None
+
+
+class DocumentAccessMissing(DocumentPermissionError):
+    """Dem Exportierenden fehlen Datenrechte für den Inhalt (1.14): kein eingeschränktes Dokument,
+    sondern 403 mit der Liste der fehlenden Rechte und wofür sie gebraucht werden."""
+
+    def __init__(self, missing: list[MissingAccess]) -> None:
+        super().__init__("missing_access")
+        self.missing = list(missing)
+
+
+# Platzhalter-Schlüssel (restriction_note) → Datenmarke des fehlenden Rechts
+RESTRICTION_TAGS = {
+    "contactsHidden": "contacts",
+    "rolesHidden": "roles",
+    "financeHidden": "finance",
+    "finesHidden": "fines_all",
+    "otherFines": "fines_all",
+    "peopleHidden": "people_all",
+    "sessionsHidden": "drafts",
+    "statisticsScope": "drafts",
+    "statisticsFinal": "drafts",
+    "todos": "todos",
+    "todosHidden": "drafts",
+}
+
+
 class DocumentNotFoundError(LookupError):
     """Referenziertes Objekt (Protokoll, Liste, Konto …) existiert im Mandanten nicht."""
 
@@ -188,14 +223,15 @@ class BuildContext:
     # einer je Punkt und Block
     _protocol_contents: dict[int, Any] = field(default_factory=dict, repr=False)
     _memo: dict[Any, Any] = field(default_factory=dict, repr=False)
-    # Schlüssel der Platzhalter, die dieser Aufbau gesetzt hat (fehlende Berechtigung): ein PDF
-    # mit Platzhaltern ist eine eingeschränkte Fassung (Entwurf, ohne Version, siehe service.py)
-    restrictions: list[str] = field(default_factory=list)
-    # Platzhalter-Texte des gerade laufenden Bausteins (run_component hängt sie an dessen Block)
+    # Platzhalter-Texte des gerade laufenden Bausteins (run_component hängt sie an dessen Block).
+    # Platzhalter gibt es nur noch in der Bildschirm-Vorschau; ein Dokument (PDF, Tabelle, Text,
+    # Kalender) mit fehlenden Daten entsteht nie (1.14, «alles oder nichts», siehe ``missing``).
     block_notes: list[str] = field(default_factory=list)
-    # Alle Platzhalter-Texte des Dokuments (block_notes wird je Block geleert): für den Hinweis in
-    # Tabellen- und Markdown-Exporten, wo es keine Platzhalter an Blöcken gibt.
-    restriction_messages: list[str] = field(default_factory=list)
+    # Fehlende Datenrechte dieses Aufbaus samt Baustein (note_missing): ein Export bricht dann mit
+    # DocumentAccessMissing ab (service.prepare), statt eine eingeschränkte Fassung zu erzeugen
+    missing: list[MissingAccess] = field(default_factory=list)
+    # Anzeigename des Bausteins bzw. Protokollblocks, der gerade aufgebaut wird («wofür»)
+    current_block: str | None = None
     # Nur PDF-Abdeckung (export_coverage.py): zwei Aufbauten desselben Protokolls teilen Daten;
     # die Traktanden (``protocol_element``) werden dann einmal gemappt und als Kopie
     # wiederverwendet. Für die Abdeckung zählen nur Herkunft und Inhalt, nicht die Sprache.
@@ -261,12 +297,15 @@ class BuildContext:
             return
         if access == "writer":
             if user is not None and not sees_personal_data(user):
+                self.note_missing("writer")
                 raise DocumentPermissionError("writer")
         elif access == "finance":
             if user is not None and not user.can(P.FINANCES_READ):
+                self.note_missing("finance")
                 raise DocumentPermissionError("finance")
         else:
             if user is not None:
+                self.note_missing(access)
                 raise DocumentPermissionError(access)
             return
         # Erst nach bestandener Prüfung vermerken: ohne Recht fehlen die Daten im Dokument
@@ -275,19 +314,25 @@ class BuildContext:
         # abgeschlossenen Protokolls nur für Personen mit denselben Rechten (options_json.tenant_wide)
         self.tenant_wide_access = True
 
+    def note_missing(self, tag: str) -> None:
+        """Fehlendes Datenrecht vermerken (``tag`` siehe permissions.MISSING_ACCESS_PERMISSIONS),
+        mit dem Baustein, der gerade aufgebaut wird. Ohne Benutzer (Systemlauf) fehlt nie etwas."""
+        if self.user is None:
+            return
+        entry = MissingAccess(tag=tag, block=self.current_block)
+        if entry not in self.missing:
+            self.missing.append(entry)
+
     def restriction_note(self, key: str, **params: object) -> str:
-        """Platzhalter-Text für Daten, die der Exportierende nicht sehen darf (``restricted.<key>``
-        in documents/i18n). Merkt sich den Schlüssel: das PDF wird dadurch eine eingeschränkte
-        Fassung."""
+        """Daten fehlen, weil dem Exportierenden ein Recht fehlt (``restricted.<key>`` in
+        documents/i18n): vermerkt das fehlende Recht (note_missing, ein Export bricht dann ab) und
+        liefert den Platzhalter-Text für die Bildschirm-Vorschau."""
         from app.documents.strings import text
 
-        if key not in self.restrictions:
-            self.restrictions.append(key)
+        self.note_missing(RESTRICTION_TAGS.get(key, key))
         message = text(self.language, f"restricted.{key}", **params)
         if message not in self.block_notes:
             self.block_notes.append(message)
-        if message not in self.restriction_messages:
-            self.restriction_messages.append(message)
         return message
 
     def sees_contacts(self) -> bool:

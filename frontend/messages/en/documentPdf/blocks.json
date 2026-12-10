@@ -321,7 +321,6 @@
     "spezial_count3": "Special number 3"
   },
   "restricted": {
-    "banner": "Restricted version: this document is incomplete because you lack permission for part of the data. The affected places are marked. It is a draft, not an official document.",
     "todos": "Not included: to-dos from minutes you are not allowed to see (missing permission).",
     "todosHidden": "Not included: further to-dos ({count}) from minutes you are not allowed to see (missing permission).",
     "otherFines": "Not included: fines of other people (missing permission). Amounts show only your own fines.",
@@ -331,11 +330,31 @@
     "peopleHidden": "Not included: details of further people ({count}) (missing permission). Only your own row is shown.",
     "statisticsScope": "Incomplete: the figures only cover the templates you have access to (missing permission).",
     "statisticsFinal": "Incomplete: the figures only cover finalised minutes (missing permission for drafts).",
-    "tableBanner": "Restricted version: this data is incomplete because you lack permission for part of it. Missing:",
-    "sheetTitle": "Notice",
-    "fileSuffix": "restricted",
     "contactsHidden": "Not included: members’ email addresses (missing permission).",
     "rolesHidden": "Not included: members’ roles (missing permission)."
+  },
+  "missingAccess": {
+    "messagePdfOne": "You are missing this permission for this PDF: {items}. Please ask someone with this permission to create the PDF.",
+    "messagePdfOther": "You are missing these permissions for this PDF: {items}. Please ask someone with these permissions to create the PDF.",
+    "messageExportOne": "You are missing this permission for this export: {items}. Please ask someone with this permission to create the export.",
+    "messageExportOther": "You are missing these permissions for this export: {items}. Please ask someone with these permissions to create the export.",
+    "item": "{permission} ({for})",
+    "or": " or ",
+    "draftFor": "draft of the minutes",
+    "draftHint": "Only people who may edit an open set of minutes can create its PDF. Once it is closed, the final PDF is available to all readers.",
+    "unknownPermission": "another permission",
+    "permission": {
+      "participants_manage": "Manage participants",
+      "meetings_edit": "Edit meetings",
+      "participants_contacts": "View contact details",
+      "access_manage": "Manage users & roles",
+      "finances_read": "View cash book",
+      "reports_personal": "Personal data of everyone",
+      "meetings_read_drafts": "View drafts",
+      "todos_read_all": "See all tasks",
+      "files_read": "View storage",
+      "photos_read": "View photos"
+    }
   },
   "todoField": {
     "task": "Task",

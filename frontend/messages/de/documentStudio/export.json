@@ -167,18 +167,7 @@
     "encryptionZip": "ZIP-Datei (AES-256) – CSV bleibt CSV, braucht 7-Zip, Keka oder WinRAR",
     "passwordHelpZip": "Die Datei kommt in einer ZIP-Datei mit Passwort (AES-256). Windows-Explorer und macOS können sie nicht öffnen, nötig ist 7-Zip, Keka oder WinRAR. Mindestens {min} Zeichen.",
     "encryptedSavedZip": "ZIP-Datei mit Passwort gespeichert. Öffnen mit 7-Zip, Keka oder WinRAR.",
-    "restrictedWarning": "Ohne sie wird das PDF eine eingeschränkte Fassung: Wo Daten fehlen, steht ein Platzhalter. Es ist ein Entwurf mit Wasserzeichen, ohne Versionsnummer und kein offizielles Dokument. Die Berechtigungen vergibt eine Person mit Rollenverwaltung unter Einstellungen › Rollen.",
-    "createdRestricted": "Eingeschränkte Fassung erstellt: Wegen fehlender Berechtigung fehlen Daten. Die Stellen sind im PDF markiert, es ist ein Entwurf ohne Versionsnummer.",
-    "restrictedTitle": "Für einen vollständigen Export fehlen dir diese Berechtigungen:",
-    "missingPermission": {
-      "reports_personal": "«Personenbezogene Daten aller» (reports.personal): Bussen anderer Personen und Ranglisten je Person",
-      "meetings_read_drafts": "«Entwürfe ansehen» (meetings.read_drafts): Protokolle, Pendenzen und Zahlen aller Vorlagen statt nur deiner",
-      "todos_read_all": "«Alle Pendenzen sehen» (todos.read_all): Pendenzen ohne Protokoll von allen statt nur deiner eigenen"
-    },
-    "restrictedWarningXlsx": "Ohne sie enthält die Tabelle nur Einträge, auf die du Zugriff hast. Die Excel-Datei bekommt vorne ein Blatt «Hinweis», das die fehlenden Daten nennt, und im Dateinamen den Zusatz «-eingeschraenkt». Die Berechtigungen vergibt eine Person mit Rollenverwaltung unter Einstellungen › Rollen.",
-    "restrictedWarningCsv": "Ohne sie enthält die Tabelle nur Einträge, auf die du Zugriff hast. CSV kann keinen Hinweis tragen: Nur der Dateiname bekommt den Zusatz «-eingeschraenkt». Wähle Excel, wenn der Hinweis in der Datei stehen soll. Die Berechtigungen vergibt eine Person mit Rollenverwaltung unter Einstellungen › Rollen.",
-    "restrictedWarningMarkdown": "Ohne sie enthält der Text nur Einträge, auf die du Zugriff hast. Zuoberst steht ein Hinweis, welche Daten fehlen. Die Berechtigungen vergibt eine Person mit Rollenverwaltung unter Einstellungen › Rollen.",
-    "restrictedWarningIcs": "Ohne sie enthält die Kalenderdatei nur Termine, auf die du Zugriff hast. Der Dateiname bekommt den Zusatz «-eingeschraenkt». Die Berechtigungen vergibt eine Person mit Rollenverwaltung unter Einstellungen › Rollen."
+    "missingAccessTitle": "Dieses Dokument kannst du nicht erstellen"
   },
   "exports": {
     "allTypes": "Alle Dokumenttypen",

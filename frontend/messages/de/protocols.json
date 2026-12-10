@@ -780,5 +780,6 @@
   "finesHiddenNoPermission": "Bussen sind nur mit dem Recht «Personenbezogene Daten aller» sichtbar.",
   "listHiddenNoPermission": "Für diese Liste gibt es noch keinen festgehaltenen Stand. Die aktuelle Liste ist nur mit dem Recht «Sitzungen bearbeiten» sichtbar.",
   "linkedListEntryHiddenNoPermission": "Listeneintrag nur mit dem Recht «Sitzungen bearbeiten» sichtbar",
-  "fineRefundedLater": "Später zurückerstattet"
+  "fineRefundedLater": "Später zurückerstattet",
+  "todoPredecessorHidden": "Nicht alle offenen Pendenzen des letzten Protokolls wurden übernommen."
 }
