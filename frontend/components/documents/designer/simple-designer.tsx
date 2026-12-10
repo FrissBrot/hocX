@@ -16,6 +16,7 @@ import { useDesigner } from "@/components/documents/designer/designer-context";
 import { PreviewPanel } from "@/components/documents/designer/preview-panel";
 import { ColorInput, normalizeHex } from "@/components/ui/color-input";
 import { Popover } from "@/components/ui/popover";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select } from "@/components/ui/select";
 import { useConfirm } from "@/contexts/confirm-context";
 import { Diagnostic, SimpleBlock, SimpleSetting, studioApi } from "@/lib/documents/api";
@@ -626,13 +627,13 @@ function PageStep() {
       </label>
       <div className="field-stack">
         <span className="field-label">{t("simple.page.format")}</span>
-        <div className="studio-segmented" role="radiogroup" aria-label={t("simple.page.format")}>
-          {(["portrait", "landscape"] as const).map((orientation) => (
-            <button key={orientation} type="button" role="radio" aria-checked={content.page.orientation === orientation} disabled={!editable} className={content.page.orientation === orientation ? "button-toggle button-toggle-active" : "button-toggle"} onClick={() => setContent({ ...content, page: { ...content.page, orientation } })}>
-              {t(`simple.page.${orientation}`)}
-            </button>
-          ))}
-        </div>
+        {/* Querreview 1.14 Fund 9: gemeinsamer Segment-Umschalter statt der entfernten .studio-segmented */}
+        <SegmentedControl<"portrait" | "landscape">
+          aria-label={t("simple.page.format")}
+          value={content.page.orientation === "landscape" ? "landscape" : "portrait"}
+          onChange={(orientation) => setContent({ ...content, page: { ...content.page, orientation } })}
+          options={(["portrait", "landscape"] as const).map((orientation) => ({ value: orientation, label: t(`simple.page.${orientation}`), disabled: !editable }))}
+        />
       </div>
     </div>
   );

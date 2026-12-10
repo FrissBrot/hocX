@@ -112,7 +112,14 @@ def create_group(db: Session, tenant_id: int, payload: FineTariffGroupWrite) -> 
     return group
 
 
-def update_group(db: Session, tenant_id: int, group: FineTariffGroup, payload: FineTariffGroupWrite) -> FineTariffGroup:
+def update_group(db: Session, tenant_id: int, group: FineTariffGroup, payload: FineTariffGroupWrite) -> FineTariffGroup | None:
+    """None: der Tarif wurde inzwischen von einem anderen Request gelöscht (Route: 404)."""
+    # Sperre wie create/delete: zweimal gleichzeitig «als Standard setzen» lief sonst in den
+    # Unique-Index des Standardtarifs (bzw. einen Deadlock) statt nacheinander. Danach frisch lesen.
+    lock_tariffs(db, tenant_id)
+    group = db.get(FineTariffGroup, group.id, populate_existing=True)
+    if group is None:
+        return None
     if _name_taken(db, tenant_id, payload.name, exclude_id=group.id):
         raise TariffNameTakenError("Tariff name already exists")
     group.name = payload.name

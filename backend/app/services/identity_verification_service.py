@@ -74,6 +74,9 @@ def request_verification(db: Session, tenant: Tenant, *, actor: CurrentUser, mes
 
 
 def withdraw_request(db: Session, tenant: Tenant, *, actor: CurrentUser) -> None:
+    # Sperre wie Bestätigen/Ablehnen: sonst konnte ein gleichzeitig bestätigter Antrag danach als
+    # «zurückgezogen» überschrieben werden, obwohl die Organisation bestätigt ist.
+    _lock_for_decision(db, tenant)
     row = pending_request(db, tenant.id)
     if row is None:
         raise VerificationStateError("apiError.verificationNoPending")

@@ -45,6 +45,9 @@ def _wait_until_blocked(timeout: float = 10.0) -> bool:
             )
             if waiting:
                 return True
+            # pg_stat_activity ist je Transaktion ein fester Schnappschuss: ohne Abschluss sähe die
+            # Probe nie eine neu wartende Sitzung und der Test liefe bis zum Timeout.
+            probe.commit()
             time.sleep(0.05)
     return False
 

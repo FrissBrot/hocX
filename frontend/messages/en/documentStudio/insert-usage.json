@@ -1,0 +1,79 @@
+{
+  "fieldInsert": {
+    "label": "Data fields",
+    "empty": "No matching data field.",
+    "keys": "↑↓ choose · Enter insert · Esc close",
+    "hint": "Type '{' to insert a data field.",
+    "accessFinance": "Filled only with access to finances",
+    "accessPersonal": "Filled only with access to personal data"
+  },
+  "componentUsage": {
+    "line": "{kind} · {count, plural, =0 {not used in any template} one {# template} other {# templates}}",
+    "panelHelp": "Changes to a component apply in every template that uses it.",
+    "affects": "{count, plural, =0 {Not used in any template yet.} one {Changes apply immediately in # template (drafts included).} other {Changes apply immediately in # templates (drafts included).}}",
+    "column": "Used in",
+    "count": "{count, plural, =0 {–} one {# template} other {# templates}}"
+  },
+  "revisionDiff": {
+    "empty": "empty",
+    "yes": "yes",
+    "no": "no",
+    "value": "{label} {old} → {new}",
+    "path": "{area} › {name}",
+    "movedBefore": "now before “{name}”",
+    "movedToEnd": "now at the end",
+    "movedFrom": "previously in {area}",
+    "field": {
+      "orientation": "Orientation",
+      "width": "Width",
+      "margins": "Margins",
+      "top": "top",
+      "right": "right",
+      "bottom": "bottom",
+      "left": "left",
+      "column_gap": "Column gap",
+      "align": "Alignment",
+      "background": "Background",
+      "margin_top": "Space above",
+      "margin_bottom": "Space below",
+      "font": "Font",
+      "weight": "Font weight",
+      "default_master": "Default page template",
+      "first_page_master": "Page template of the first page",
+      "language": "Language"
+    },
+    "enumValue": {
+      "portrait": "portrait",
+      "landscape": "landscape",
+      "left": "left",
+      "center": "centre",
+      "right": "right",
+      "solid": "solid",
+      "dashed": "dashed",
+      "dotted": "dotted",
+      "contain": "fit",
+      "cover": "fill",
+      "stretch": "stretch",
+      "auto": "automatic",
+      "fill": "full width"
+    },
+    "setting": "Setting"
+  },
+  "conflictDialog": {
+    "title": "Save conflict",
+    "justNow": "just now",
+    "minutesAgo": "{count, plural, one {# minute} other {# minutes}} ago",
+    "hoursAgo": "{count, plural, one {# hour} other {# hours}} ago",
+    "at": "on {date}",
+    "byNameAt": "{name}, {age}. Your changes are still here.",
+    "byName": "{name}. Your changes are still here.",
+    "byAge": "Changed {age}. Your changes are still here.",
+    "unknown": "Your changes are still here.",
+    "help": "“Load new version” discards your unsaved changes. “Save my version” overwrites the other change.",
+    "later": "Decide later"
+  },
+  "usageStatus": {
+    "unused": "not used in any template",
+    "usedIn": "used in {count, plural, one {# template} other {# templates}}"
+  }
+}

@@ -1282,7 +1282,7 @@ def render_claude_connection(
         reason = item.get("reason") if key == "revoked" else None
         title = text(lang, "email.claude.row.revokedReuse" if reason == "reuse_detected" else f"email.claude.row.{key}", name=item.get("name") or "")
         meta = text(lang, "email.claude.rowMeta", areas=_claude_areas(lang, item.get("areas") or []),
-                    date=_fmt(item["expires_at"].date()) if item.get("expires_at") else "-")
+                    date=_fmt(item["expires_at"].astimezone(TZ).date()) if item.get("expires_at") else "-")
         rows.append(Row(title=title, sub=meta))
         lines.append(f"- {title} ({meta})")
     intro = text(lang, f"email.claude.intro.{latest}", tenant=tenant_name)

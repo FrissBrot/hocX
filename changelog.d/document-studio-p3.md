@@ -1,0 +1,4 @@
+---
+rubrik: Neu
+---
+- **Document Studio: Datenfelder per «{», Verwendung, Werte im Vergleich, Konflikt mit wer/wann (P3).** Im Text öffnet «{» eine Suche über die Datenfelder (↑↓ wählen, Enter einfügen, Esc schliessen); die Datenliste nennt Feldtyp und Rechtehinweis («Nur mit Zugriff auf Finanzen gefüllt»). Eigene Komponenten zeigen, in wie vielen Vorlagen sie stecken (Entwürfe mitgezählt), auch vor dem Ändern. Der Revisionsvergleich zeigt Alt- und Neuwerte («Breite 32mm → 44mm») und beim Verschieben den neuen Platz. Beim Speicherkonflikt nennt ein Dialog Person und Zeit («Anna Meier, vor 3 Minuten»; der Name nur für Personen derselben Organisation mit Studio-Zugriff), die Werkzeugleiste «Konflikt · nicht gespeichert». Dazu «Seite 1 von N» in der Zoomleiste und «in keiner Vorlage verwendet» in der Statuszeile.

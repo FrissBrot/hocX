@@ -17,7 +17,7 @@ from __future__ import annotations
 from datetime import UTC, date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -37,14 +37,20 @@ _ZONE = ZoneInfo("Europe/Zurich")
 
 
 def settings_managers_by_tenant(db: Session) -> dict[int, list[int]]:
-    """Je Mandant die aktiven Konten mit ``settings.manage`` (effektive Rechte über alle Rollen).
+    """Je Mandant die aktiven, anmeldefähigen Konten mit ``settings.manage`` (effektive Rechte über alle Rollen).
     Läuft ohne Mandantenbindung (Plattform-Admin), deshalb eine Abfrage über alle Mandanten."""
     rows = db.execute(
         select(UserRole.tenant_id, UserRole.user_id, TenantRole.system_key, TenantRolePermission.permission_key)
         .join(TenantRole, (TenantRole.id == UserRole.role_id) & (TenantRole.tenant_id == UserRole.tenant_id))
         .join(Participant, (Participant.id == UserRole.user_id) & (Participant.tenant_id == UserRole.tenant_id))
         .outerjoin(TenantRolePermission, TenantRolePermission.role_id == TenantRole.id)
-        .where(Participant.is_active.is_(True))
+        # Nur Konten, die sich anmelden können: ohne Login bzw. ausgetreten (Austrittsdatum vor heute,
+        # wie Participant.has_left) zählten sie sonst als Empfänger und in der Vorschau mit.
+        .where(
+            Participant.is_active.is_(True),
+            Participant.login_enabled.is_(True),
+            or_(Participant.left_at.is_(None), Participant.left_at >= datetime.now(_ZONE).date()),
+        )
     ).all()
     keys: dict[tuple[int, int], list[str]] = {}
     systems: dict[tuple[int, int], list[str | None]] = {}

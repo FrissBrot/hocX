@@ -3,7 +3,9 @@
 import "@/app/styles/studio-dialogs.css";
 
 // Revisionen einer Vorlage: Liste, Vergleich zweier Stände (Strukturvergleich), Wiederherstellen
-// eines älteren Stands als neuer Entwurf. Veröffentlichte Stände bleiben unverändert.
+// eines älteren Stands als neuer Entwurf. Veröffentlichte Stände bleiben unverändert. Studio P3: der
+// Vergleich zeigt Alt-/Neuwerte («Titelseite › Logo: Breite 32mm → 44mm») und beim Verschieben den
+// neuen Nachfolger («Pendenzen vor Termine»).
 
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
@@ -13,12 +15,46 @@ import { Modal } from "@/components/ui/modal";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
-import { apiErrorMessage, DocumentTemplateInfo, RevisionDiff, RevisionInfo, studioApi } from "@/lib/documents/api";
+import { apiErrorMessage, DiffValue, DocumentTemplateInfo, RevisionDiff, RevisionInfo, studioApi } from "@/lib/documents/api";
 import { formatDateTime } from "@/lib/utils/format";
 
 type Props = { template: DocumentTemplateInfo; onClose: () => void; onRestored: () => void };
 
 const STATUS_VARIANT = { draft: "warning", published: "success", superseded: "neutral" } as const;
+
+type Translator = ReturnType<typeof useTranslations>;
+
+/** Bereich eines Knotens im Vergleich (Backend: body, title_page, master:<id>). */
+function diffArea(t: Translator, area: string): string {
+  if (area === "body") return t("canvas.body");
+  if (area === "title_page") return t("canvas.titlePage");
+  return t("revisions.master", { name: area.replace(/^master:/, "") });
+}
+
+/** Feldname eines Werts: das Blatt («style.width» -> Breite), sonst das Feld selbst; nie der rohe Schlüssel. */
+function valueLabel(t: Translator, value: DiffValue): string {
+  const leaf = value.path.split(".").pop() ?? value.field;
+  for (const key of [`revisions.field.${leaf}`, `revisionDiff.field.${leaf}`, `revisions.field.${value.field}`, `revisionDiff.field.${value.field}`]) {
+    if (t.has(key)) return t(key);
+  }
+  return t("revisionDiff.setting");
+}
+
+function formatValue(t: Translator, value: DiffValue["old"]): string {
+  if (value === null || value === "") return t("revisionDiff.empty");
+  if (typeof value === "boolean") return value ? t("revisionDiff.yes") : t("revisionDiff.no");
+  if (typeof value === "string" && /^[a-z_]+$/.test(value) && t.has(`revisionDiff.enumValue.${value}`)) return t(`revisionDiff.enumValue.${value}`);
+  return String(value);
+}
+
+function ValueChange({ value }: { value: DiffValue }) {
+  const t = useTranslations("documentStudio");
+  return (
+    <span className="num">
+      {t("revisionDiff.value", { label: valueLabel(t, value), old: formatValue(t, value.old), new: formatValue(t, value.new) })}
+    </span>
+  );
+}
 
 export function RevisionsModal({ template, onClose, onRestored }: Props) {
   const t = useTranslations("documentStudio");
@@ -117,23 +153,49 @@ export function RevisionsModal({ template, onClose, onRestored }: Props) {
           <h3 className="studio-section-title">{t("revisions.differences")}</h3>
           {diff.nodes.length === 0 && diff.settings.length === 0 && diff.masters.length === 0 && <p className="muted">{t("revisions.noDifferences")}</p>}
           <ul className="studio-diff-list">
-            {diff.settings.map((key) => (
-              <li key={`s-${key}`}>
-                <Badge variant="info">{t("revisions.change.modified")}</Badge> {t(`revisions.settingsArea.${key}`)}
-              </li>
-            ))}
+            {diff.settings.map((key) => {
+              const values = (diff.setting_values ?? []).filter((item) => item.area === key);
+              return (
+                <li key={`s-${key}`}>
+                  <Badge variant="info">{t("revisions.change.modified")}</Badge> {t(`revisions.settingsArea.${key}`)}
+                  {values.map((value) => (
+                    <span key={value.path}>
+                      {" · "}
+                      <ValueChange value={value} />
+                    </span>
+                  ))}
+                </li>
+              );
+            })}
             {diff.masters.map((key) => (
               <li key={`m-${key}`}>
                 <Badge variant="info">{t("revisions.change.modified")}</Badge> {t("revisions.master", { name: key })}
               </li>
             ))}
-            {diff.nodes.map((change, index) => (
-              <li key={`${change.node_id}-${change.change}-${index}`}>
-                <Badge variant={change.change === "added" ? "success" : change.change === "removed" ? "danger" : "info"}>{t(`revisions.change.${change.change}`)}</Badge>{" "}
-                {change.name || t(`nodeType.${change.type}`)}
-                {change.fields?.length ? <span className="muted"> · {change.fields.map((field) => t(`revisions.field.${field}`)).join(", ")}</span> : null}
-              </li>
-            ))}
+            {diff.nodes.map((change, index) => {
+              const name = t("revisionDiff.path", { area: diffArea(t, change.area), name: change.name || t(`nodeType.${change.type}`) });
+              return (
+                <li key={`${change.node_id}-${change.change}-${index}`}>
+                  <Badge variant={change.change === "added" ? "success" : change.change === "removed" ? "danger" : "info"}>{t(`revisions.change.${change.change}`)}</Badge> {name}
+                  {change.change === "modified" && change.values?.length
+                    ? change.values.map((value) => (
+                        <span key={value.path}>
+                          {" · "}
+                          <ValueChange value={value} />
+                        </span>
+                      ))
+                    : null}
+                  {change.change === "modified" && !change.values?.length && change.fields?.length ? <span className="muted"> · {change.fields.map((field) => (t.has(`revisions.field.${field}`) ? t(`revisions.field.${field}`) : t("revisionDiff.setting"))).join(", ")}</span> : null}
+                  {change.change === "moved" ? (
+                    <span className="muted">
+                      {" · "}
+                      {change.before ? t("revisionDiff.movedBefore", { name: change.before.name || t(`nodeType.${change.before.type}`) }) : t("revisionDiff.movedToEnd")}
+                      {change.from_area ? ` · ${t("revisionDiff.movedFrom", { area: diffArea(t, change.from_area) })}` : ""}
+                    </span>
+                  ) : null}
+                </li>
+              );
+            })}
           </ul>
         </section>
       )}

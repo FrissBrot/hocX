@@ -374,7 +374,7 @@
     "redoShortcut": "Redo ({shortcut})",
     "save": "Save",
     "saveState": {
-      "conflict": "Conflict",
+      "conflict": "Conflict · not saved",
       "dirty": "Unsaved changes",
       "error": "Not saved",
       "saved": "Saved",

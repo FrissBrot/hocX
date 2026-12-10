@@ -142,6 +142,10 @@ export class SoftPasskey {
   }
 }
 
+// Fenster des Backend-Limits für Step-up-Starts (FLOW_TTL_SECONDS) plus Reserve, Abstand der Versuche
+export const STEP_UP_WINDOW_MS = 11 * 60_000;
+const STEP_UP_RETRY_MS = 20_000;
+
 // Passkey-Bestätigung (Step-up) für eine Admin-API-Anfrage aus einem API-Kontext (backend
 // app/core/admin_step_up.py): Zweck, Methode, Pfad und SHA-256 des Bodys.
 export async function stepUpHeaders(
@@ -154,7 +158,17 @@ export async function stepUpHeaders(
   body = ""
 ): Promise<Record<string, string>> {
   const bodySha256 = crypto.createHash("sha256").update(body).digest("hex");
-  const start = await context.post("/api/admin/mfa/step-up/start", { data: { purpose, method, path, body_sha256: bodySha256 } });
+  // Das Backend begrenzt Step-up-Starts je Plattform-Admin (30 je 10 min, festes Fenster ab dem ersten
+  // Start, admin_mfa_service.start_step_up). Alle Specs eines Shards teilen sich dieses Konto, und
+  // auth.setup.ts verbraucht schon einen Start je Spec-Passkey: je nach Shard-Aufteilung ist das
+  // Budget vor den letzten Specs aufgebraucht. Dann bis zum Fensterende warten statt scheitern.
+  const deadline = Date.now() + STEP_UP_WINDOW_MS;
+  let start = await context.post("/api/admin/mfa/step-up/start", { data: { purpose, method, path, body_sha256: bodySha256 } });
+  while (!start.ok() && Date.now() < deadline && (await start.text()).includes("rate_limited")) {
+    console.log(`[step-up] Budget des Plattform-Admins erschöpft, warte ${STEP_UP_RETRY_MS / 1000} s (${purpose})`);
+    await new Promise((resolve) => setTimeout(resolve, STEP_UP_RETRY_MS));
+    start = await context.post("/api/admin/mfa/step-up/start", { data: { purpose, method, path, body_sha256: bodySha256 } });
+  }
   if (!start.ok()) throw new Error(`step-up start: ${await start.text()}`);
   const { flow_token, public_key } = await start.json();
   const proof = JSON.stringify({ flow_token, credential: passkey.assertion(public_key, origin) });

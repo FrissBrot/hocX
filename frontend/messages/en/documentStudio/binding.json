@@ -153,7 +153,7 @@
     "value": "Value"
   },
   "data": {
-    "help": "Insert data fields from hocX. On export they are filled with the permissions of the person exporting."
+    "help": "Drag data fields into a text or type '{' in the text. On export, hocX fills them with the permissions of the person exporting."
   },
   "diagnosticCode": {
     "assetNotFound": "Image or font not found",
