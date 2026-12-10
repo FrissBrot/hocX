@@ -3624,7 +3624,7 @@ eine Meldung verloren gehen (das Audit-Log enthält die Aktion trotzdem).
 
 Gegen gefälschte Mails im Namen von hocX («Passwort zurücksetzen», «Einladung») - Bedrohungsmodell-Review
 2026-12-04, Punkt 6. Alles öffentliche DNS-Werte; Secrets gibt es hier keine. Platzhalter in `<…>`.
-Mailversand und MX liegen bei Infomaniak (Stand 2026-12-04). Prüfung: einmal nach jeder Änderung und
+Mailversand über SMTP2GO (DKIM-Selektor `s1233705`, CNAME auf `dkim.smtp2go.net`; Absender-Domain `em1233705` → `return.smtp2go.net`), MX bei Infomaniak, DNS bei Cloudflare (Stand 2026-12-10: DKIM korrekt, DMARC `p=none` mit `aspf=r`, TLS-RPT, CAA gesetzt; Berichte an `dmarc@`/`tls-berichte@hocx.ch`, Weiterleitung auf `kontakt@`). Prüfung: einmal nach jeder Änderung und
 jährlich (Kalender), sowie nach jedem Wechsel des Mail-Anbieters.
 
 **Ist-Stand prüfen**
