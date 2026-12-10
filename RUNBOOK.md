@@ -4122,7 +4122,17 @@ Ist die Kette weiterhin gebrochen, meldet die nächste volle Prüfung sofort wie
 - Neue Spalten in den drei Tabellen müssen in der Migration der Kette eingeordnet werden
   (`tests/test_log_chain.py::test_all_columns_classified`).
 
-## 48. Abhängigkeiten, Dependabot und Release-Sperre (1.14)
+
+## 48. Prüfung «Container wegen Speichermangel beendet» (1.14)
+
+`/admin/system` zeigt die Prüfung `container_oom` (24 h kritisch, ein ntfy-Alarm, danach «Behoben»). Zwei Quellen:
+
+- **Container-Neustart mit `OOMKilled`** (Docker-API über den docker-socket-proxy, keine neuen Rechte).
+- **Kernel beendet einen Kindprozess** (z. B. einen Postgres-Backend; der Container läuft weiter, Docker meldet nichts): der Zähler `oom_kill` in `memory.events` des Container-cgroups. Dafür hängt das Backend nur `/sys/fs/cgroup/system.slice` des Hosts schreibgeschützt unter `/host-cgroup/system.slice` ein (nicht den ganzen cgroup-Baum) (`docker-compose.release.yml`, Dienst `backend`; kein privileged, keine Capabilities). Der Mount kommt mit `deploy.sh` - er steckt in der Compose-Datei, es ist nichts von Hand einzurichten.
+
+Voraussetzung: cgroup v2 und der systemd-Treiber (Debian-Standard; `docker info | grep -i cgroup` zeigt `Cgroup Driver: systemd`, `Cgroup Version: 2`). Mit cgroupfs-Treiber liegen die Container unter `/sys/fs/cgroup/docker` und sind nicht eingehängt; dann (ebenso ohne Mount oder mit cgroup v1) bleibt die Prüfung grün und zeigt den Hinweis «Überwachung einzelner Prozesse nicht verfügbar»; Neustarts mit `OOMKilled` werden weiter erkannt. Der erste Lauf nach dem Start merkt sich nur die Zählerstände (Redis `hocx:system_monitor:oom_kill_counts`), gemeldet wird erst ein Anstieg. Ursache beheben: Speicher-Limit (`mem_limit`) des betroffenen Dienstes prüfen.
+
+## 49. Abhängigkeiten, Dependabot und Release-Sperre (1.14)
 
 Ziel: Abhängigkeitsupdates laufen über GitHub (gratis, volle CI je PR) statt über den Claude-Nachtlauf, und
 ein Release geht nicht raus, solange Funde offen und unentschieden sind. Öffentliche Ausgaben nennen nur

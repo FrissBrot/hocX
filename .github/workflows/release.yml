@@ -27,7 +27,7 @@ on:
         type: string
         default: ""
       allow_open_findings:
-        description: "Nur im Notfall: Release-Sperre (offene Funde, RUNBOOK 48) übergehen. Nur mit Begründung."
+        description: "Nur im Notfall: Release-Sperre (offene Funde, RUNBOOK 49) übergehen. Nur mit Begründung."
         required: true
         type: boolean
         default: false
@@ -99,7 +99,7 @@ jobs:
             echo "reason=" >> "$GITHUB_OUTPUT"
           fi
 
-      # 1.14: Übergehen der Release-Sperre (offene Funde, RUNBOOK 48) nur mit Begründung.
+      # 1.14: Übergehen der Release-Sperre (offene Funde, RUNBOOK 49) nur mit Begründung.
       - name: Validate release-gate override
         env:
           ALLOW_OPEN_FINDINGS: ${{ inputs.allow_open_findings }}
@@ -249,7 +249,7 @@ jobs:
 
   # Security-Audit release/1.2.0, SEC-017: alle Images werden vor der Freigabe gescannt; erst wenn
   # jeder Scan bestanden hat, startet promote - sonst wäre ein Release teilweise freigegeben.
-  # Release-Sperre (1.14, RUNBOOK 48): offene kritische/hohe Funde und unentschiedene mittlere/tiefe
+  # Release-Sperre (1.14, RUNBOOK 49): offene kritische/hohe Funde und unentschiedene mittlere/tiefe
   # sperren die Promotion. Übergehen nur mit allow_open_findings und Begründung.
   release-gate:
     needs: verify-tested-candidate

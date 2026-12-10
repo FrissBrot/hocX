@@ -2,7 +2,7 @@
 
 // Bild aus den Document-Assets des Mandanten wählen (Logo, Briefkopf, Grafiken …); wer das
 // Corporate Design verwalten darf, kann hier direkt hochladen. Reine Auswahl: ein Klick
-// übernimmt das Bild und schliesst den Dialog.
+// übernimmt das Bild und schliesst den Dialog. Suche nach Name bzw. Schriftfamilie (Studio P2).
 
 import { ChangeEvent, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
@@ -10,6 +10,7 @@ import { useTranslations } from "next-intl";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FilterTabs } from "@/components/ui/filter-tabs";
 import { Modal } from "@/components/ui/modal";
+import { SearchInput } from "@/components/ui/search-input";
 import { useToast } from "@/contexts/toast-context";
 import { apiErrorMessage, DocumentAsset, studioApi } from "@/lib/documents/api";
 
@@ -30,11 +31,14 @@ export function AssetPicker({ open, onClose, assets, onAssetsChange, onPick, can
   const t = useTranslations("documentStudio");
   const toast = useToast();
   const [category, setCategory] = useState("all");
+  const [query, setQuery] = useState("");
   const [uploading, setUploading] = useState(false);
   // Eigene Schriften nur mit Lizenzbestätigung (Backend prüft)
   const [license, setLicense] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-  const visible = assets.filter((asset) => asset.kind === kind && (category === "all" || asset.category === category));
+  const needle = query.trim().toLocaleLowerCase();
+  const inCategory = assets.filter((asset) => asset.kind === kind && (category === "all" || asset.category === category));
+  const visible = needle ? inCategory.filter((asset) => `${asset.name} ${asset.font_family ?? ""}`.toLocaleLowerCase().includes(needle)) : inCategory;
 
   async function upload(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -54,10 +58,13 @@ export function AssetPicker({ open, onClose, assets, onAssetsChange, onPick, can
 
   return (
     <Modal className="studio-modal" open={open} onClose={onClose} title={kind === "image" ? t("assets.pickImage") : t("assets.pickFont")} size="wide">
+      <SearchInput value={query} onChange={setQuery} placeholder={kind === "image" ? t("dialogs.assets.searchImages") : t("dialogs.assets.searchFonts")} />
       {kind === "image" && (
         <FilterTabs variant="chips" options={[{ value: "all", label: t("assets.categoryAll") }, ...IMAGE_CATEGORIES.map((value) => ({ value, label: t(`assets.category.${value}`) }))]} value={category} onChange={setCategory} />
       )}
-      {visible.length === 0 ? (
+      {visible.length === 0 && needle && inCategory.length > 0 ? (
+        <p className="muted">{t("dialogs.assets.noResults", { query: query.trim() })}</p>
+      ) : visible.length === 0 ? (
         <EmptyState title={t("assets.emptyTitle")} description={canUpload ? t("assets.emptyUpload") : t("assets.emptyNoUpload")} icon="image" />
       ) : (
         <div className="studio-asset-grid">

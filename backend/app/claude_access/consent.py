@@ -161,12 +161,19 @@ def take_code(code: str | None) -> dict[str, Any] | None:
         return None
 
 
+# RFC 7636 4.1: erlaubte Zeichen für code_verifier (und, base64url ohne Padding, code_challenge)
+PKCE_ALPHABET = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
+
+
+def pkce_value_ok(value: str | None) -> bool:
+    """43-128 Zeichen aus dem PKCE-Alphabet."""
+    return bool(value) and 43 <= len(value) <= 128 and set(value) <= PKCE_ALPHABET
+
+
 def pkce_ok(code_verifier: str | None, code_challenge: str) -> bool:
     """RFC 7636, nur S256. Verifier 43-128 Zeichen aus dem erlaubten Alphabet."""
-    if not code_verifier or not (43 <= len(code_verifier) <= 128):
+    if not pkce_value_ok(code_verifier):
         return False
-    allowed = set("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
-    if not set(code_verifier) <= allowed:
-        return False
-    digest = base64.urlsafe_b64encode(hashlib.sha256(code_verifier.encode("ascii")).digest()).rstrip(b"=").decode("ascii")
-    return hmac.compare_digest(digest, code_challenge)
+    digest = base64.urlsafe_b64encode(hashlib.sha256(code_verifier.encode("ascii")).digest()).rstrip(b"=")
+    # Als Bytes vergleichen: compare_digest wirft bei Nicht-ASCII-str TypeError
+    return hmac.compare_digest(digest, (code_challenge or "").encode("utf-8"))

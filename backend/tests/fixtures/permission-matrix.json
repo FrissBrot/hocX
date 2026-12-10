@@ -1002,6 +1002,13 @@
         "admin"
       ]
     },
+    "POST /api/documents/preview/pdf": {
+      "handler": "documents.preview_document_pdf",
+      "allowed": [
+        "admin"
+      ],
+      "serves_files": true
+    },
     "POST /api/documents/render": {
       "handler": "documents.render_document",
       "allowed": [

@@ -3,7 +3,7 @@ name: Release-Sperre
 # 1.14 (Plan Nachtlauf/GitHub C): sammelt offene Funde (Nachtlauf-/Bug-PRs, Dependabot-Warnungen,
 # Code-Scanning-Warnungen, private Advisories, REGISTER-Einträge mit Zielversion <= Release) und
 # sperrt das Release bei kritisch/hoch oder unentschiedenem mittel/tief. Regeln: scripts/ci/release-gate.py,
-# RUNBOOK 48. Ausgabe nur als Zahlen (öffentliches Log).
+# RUNBOOK 49. Ausgabe nur als Zahlen (öffentliches Log).
 #
 # Aufrufe:
 # - pull_request auf main aus einem Zweig `release/X.Y-int` (Required Check auf Release-PRs; für alle

@@ -24,7 +24,7 @@ from app.documents.model import (
 )
 from app.documents.providers.common import amount_cell, col, sort_key, spec_fields, status_cell, text_cell
 from app.models import AttendanceFine, FinanceAccount, FinanceTransaction, Protocol
-from app.services.fine_name_masking import fine_names_by_transaction, hides_fine_names, mask_name
+from app.services.fine_name_masking import fine_names_by_transaction, hidden_fine_tasks, hides_fine_names, mask_name, mask_task
 
 
 def balance_line(ctx: BuildContext, account: FinanceAccount, as_of: date | None) -> BalanceLine:
@@ -51,9 +51,20 @@ def masked_fine_names(ctx: BuildContext, transactions: list[FinanceTransaction])
     return fine_names_by_transaction(ctx.db, [tx.id for tx in transactions])
 
 
-def transactions_table(account: FinanceAccount, transactions: list[FinanceTransaction], *, subtotals: str = "none", strings: dict[str, str] | None = None, opening_balance: Decimal | float = Decimal(0), fine_names: dict[int, str] | None = None) -> TableData:
+def masked_fine_tasks(ctx: BuildContext, transactions: list[FinanceTransaction]) -> dict[int, str] | None:
+    """Aufgaben von Pendenzen-Bussen, deren Pendenz die exportierende Person nicht sieht (1.14)."""
+    return hidden_fine_tasks(ctx.db, ctx.user, [tx.id for tx in transactions]) or None
+
+
+def _description(tx: FinanceTransaction, fine_names: dict[int, str] | None, hidden_tasks: dict[int, str] | None) -> str:
+    description = mask_name(tx.description, fine_names[tx.id]) if fine_names and tx.id in fine_names else tx.description
+    return mask_task(description, hidden_tasks[tx.id]) if hidden_tasks and tx.id in hidden_tasks else description
+
+
+def transactions_table(account: FinanceAccount, transactions: list[FinanceTransaction], *, subtotals: str = "none", strings: dict[str, str] | None = None, opening_balance: Decimal | float = Decimal(0), fine_names: dict[int, str] | None = None, hidden_tasks: dict[int, str] | None = None) -> TableData:
     """``fine_names``: Buchung → Name der gebüssten Person, deren Name im Text maskiert wird
-    (fine_name_masking, Konten ohne reports.personal); None = Texte unverändert."""
+    (fine_name_masking, Konten ohne reports.personal); None = Texte unverändert. ``hidden_tasks``:
+    Buchung → Aufgabe einer Pendenzen-Busse, die im Text maskiert wird (masked_fine_tasks)."""
     currency = account.currency_label or ""
     columns = [
         col("date", "col.date"),
@@ -93,7 +104,7 @@ def transactions_table(account: FinanceAccount, transactions: list[FinanceTransa
         groups[-1].rows.append(
             TableRow(cells=[
                 text_cell(format_date(tx.transaction_date)),
-                text_cell(mask_name(tx.description, fine_names[tx.id]) if fine_names and tx.id in fine_names else tx.description),
+                text_cell(_description(tx, fine_names, hidden_tasks)),
                 amount_cell(f"{format_amount(amount, sign=True)} {currency}", tone="danger" if amount < 0 else "default"),
                 amount_cell(f"{format_amount(running)} {currency}"),
             ])
@@ -141,7 +152,7 @@ def _transactions_block(ctx: BuildContext, spec: BlockSpec, params: FinanceTrans
         ) or 0)
     table = transactions_table(
         account, transactions, subtotals=params.subtotals, strings=strings_for(ctx.language), opening_balance=opening,
-        fine_names=masked_fine_names(ctx, transactions),
+        fine_names=masked_fine_names(ctx, transactions), hidden_tasks=masked_fine_tasks(ctx, transactions),
     )
     return FinanceTransactionsBlock(**spec_fields(spec, title=spec.title if spec.title is not None else account.name), table=table)
 

@@ -27,7 +27,8 @@ from app.services.snapshot_reference_ids import (
 )
 from app.services import public_id_service
 from app.services.element_config import parse_session_time
-from app.services.linked_todo import linked_todo_id, load_linked_todo
+from app.services.linked_todo import linked_todo_id, load_linked_todo, public_config
+from app.services.todo_visibility import TodoReadScope
 from app.services.fine_tariff_service import attendance_fine_values
 from app.services.responsible_label_service import resolve_display_section_titles_batch
 
@@ -49,7 +50,9 @@ class ProtocolElementService:
         self.repository = repository or ProtocolElementRepository()
         self.block_repository = block_repository or ProtocolElementBlockRepository()
 
-    def list_protocol_elements(self, db: Session, protocol_id: int) -> list[ProtocolElementRead]:
+    def list_protocol_elements(self, db: Session, protocol_id: int, *, todo_scope: TodoReadScope | None = None) -> list[ProtocolElementRead]:
+        """``todo_scope``: Sichtbarkeit der Pendenzen der betrachtenden Person (todo_read_scope) für
+        «Pro Pendenz»-Blöcke (linked_todo). Ohne Scope keine verknüpfte Pendenz (fail-closed)."""
         from app.services.protocol_service import ProtocolService
 
         ProtocolService().refresh_membership_blocks(db, protocol_id)
@@ -76,7 +79,7 @@ class ProtocolElementService:
         configs: list[dict] = []
         for row in block_rows:
             block = row.ProtocolElementBlock
-            config = dict(block.configuration_snapshot_json or {})
+            config = public_config(dict(block.configuration_snapshot_json or {}))
             # Bussen: der Block trägt nur fines_enabled, Konto und Beträge kommen aus dem Tarif
             # der Vorlage bzw. des Mandanten (fine_tariff_service). attendance-fines.ts liest
             # diese Schlüssel.
@@ -127,7 +130,7 @@ class ProtocolElementService:
                     export_visible_snapshot=block.export_visible_snapshot,
                     configuration_snapshot_json=config,
                     public_reference_ids=snapshot_reference_ids(db, config, protocol_tenant_id, refs=refs),
-                    linked_todo=_linked_todo_read(db, config, protocol_tenant_id),
+                    linked_todo=_linked_todo_read(db, config, protocol_tenant_id, todo_scope),
                     participant_names=participant_display_names(db, config, protocol_tenant_id, refs=refs)
                     if protocol_tenant_id is not None
                     else {},
@@ -336,11 +339,12 @@ class ProtocolElementService:
         SubmissionService().sync_todos_for_tenant(db, tenant_id=protocol.tenant_id)
 
 
-def _linked_todo_read(db, config: dict, tenant_id: int | None) -> LinkedTodoRead | None:
-    """Nur für Tabellenblöcke «Pro Pendenz» mit Pendenzfeldern - sonst keine Abfrage."""
-    if linked_todo_id(config) is None or not any(isinstance(item, dict) and item.get("enabled") for item in config.get("todo_fields") or []):
+def _linked_todo_read(db, config: dict, tenant_id: int | None, todo_scope: TodoReadScope | None) -> LinkedTodoRead | None:
+    """Nur für Tabellenblöcke «Pro Pendenz» mit Pendenzfeldern - sonst keine Abfrage. Eine für die
+    Person nicht sichtbare Pendenz ergibt None wie eine gelöschte (linked_todo.load_linked_todo)."""
+    if todo_scope is None or linked_todo_id(config) is None or not any(isinstance(item, dict) and item.get("enabled") for item in config.get("todo_fields") or []):
         return None
-    todo = load_linked_todo(db, config, tenant_id)
+    todo = load_linked_todo(db, config, tenant_id, scope=todo_scope)
     if todo is None:
         return None
     return LinkedTodoRead(

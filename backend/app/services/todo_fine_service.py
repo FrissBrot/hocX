@@ -587,12 +587,18 @@ def _locked(db: Session, fine_id: int, tenant_id: int) -> TodoFine | None:
 
 def _todo_fine_transaction_text(db: Session, tenant_id: int, fine: TodoFine) -> str:
     """Buchungstext in der Dokumentsprache des Vereins (wie bei Anwesenheitsbussen,
-    ``fines_repository._fine_transaction_text``), nicht fest Deutsch."""
+    ``fines_repository._fine_transaction_text``), nicht fest Deutsch.
+
+    Ohne Aufgabe der Pendenz (1.14, Querreview): die Aufgabe sieht nur, wer die Pendenz sehen darf
+    (Bussenliste maskiert sie sonst). Ein gespeicherter Buchungstext wandert in Stornos,
+    Rückerstattungen, Kassenbuch-PDFs und Exporte und liesse sich dort nicht verlässlich je Person
+    maskieren. Die Busse bleibt über collected_transaction_id mit der Buchung verknüpft; ältere
+    Buchungen mit Aufgabe maskiert die Anzeige (fine_name_masking.mask_hidden_fine_tasks)."""
     from app.documents.strings import text
     from app.services.tenant_locale import document_language_for
 
     language = document_language_for(db, tenant_id)  # Dokumentsprache, sonst Vereinssprache
-    return text(language, "todoFineTransaction", name=fine.participant_name_snapshot or "", task=fine.task_snapshot or "")
+    return text(language, "todoFineTransaction", name=fine.participant_name_snapshot or "")
 
 
 def collect(db: Session, fine_id: int, tenant_id: int, actor_user_id: int) -> TodoFine | None:

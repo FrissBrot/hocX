@@ -314,6 +314,7 @@ def bridge(token: str):
 def bridge_preview(payload: BridgeRedeemRequest, request: Request, db: Session = Depends(get_db)):
     """Vorschau für die Bestätigungsseite. POST mit dem Token im Body statt GET mit Query, damit
     es nicht in Access-Logs landet (SEC-019)."""
+    enforce_rate_limit(f"bridge-ip:{_source(request)}", limit=120, period_seconds=15 * 60)
     preview = service.preview_bridge_token(db, payload.token, request.url.hostname)
     if preview is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Anmeldelink ist ungültig oder abgelaufen")
@@ -325,6 +326,7 @@ def redeem_bridge(payload: BridgeRedeemRequest, request: Request, response: Resp
     """Step 2, after the user confirmed: exchanges the one-time token for a session cookie on
     this host. JSON body only (no form posts from foreign sites), and a present Origin header
     must be this host."""
+    enforce_rate_limit(f"bridge-ip:{_source(request)}", limit=120, period_seconds=15 * 60)
     origin = request.headers.get("origin")
     if origin is not None and urlparse(origin).hostname != request.url.hostname:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Ungültige Herkunft")

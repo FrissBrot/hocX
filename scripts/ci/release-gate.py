@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Release-Sperre für offene Funde (Plan «Nachtlauf/GitHub», Abschnitt C; RUNBOOK 48).
+"""Release-Sperre für offene Funde (Plan «Nachtlauf/GitHub», Abschnitt C; RUNBOOK 49).
 
     release-gate.py --version 1.14 [--strict-sources] [--summary-file DATEI] [--details]
 
@@ -320,11 +320,11 @@ def render(results: list[SourceResult], release: Version, details: bool, public:
             detail_lines.append(f"- {res.name}: {item.ident} ({LABELS_DE[item.severity]})")
     lines.append("")
     if blockers:
-        lines.append(f"**Release gesperrt:** {blockers} offene(r) Fund(e). Kritisch/hoch müssen behoben, mittel/tief behoben oder mit Zielversion verschoben sein (RUNBOOK 48).")
+        lines.append(f"**Release gesperrt:** {blockers} offene(r) Fund(e). Kritisch/hoch müssen behoben, mittel/tief behoben oder mit Zielversion verschoben sein (RUNBOOK 49).")
     else:
         lines.append("Keine sperrenden Funde.")
     if unchecked:
-        lines.append(f"**Hinweis:** {unchecked} Quelle(n) nicht geprüft; ohne RELEASE_GATE_TOKEN sind Dependabot-Warnungen und private Advisories nicht lesbar (RUNBOOK 48).")
+        lines.append(f"**Hinweis:** {unchecked} Quelle(n) nicht geprüft; ohne RELEASE_GATE_TOKEN sind Dependabot-Warnungen und private Advisories nicht lesbar (RUNBOOK 49).")
     if details and detail_lines:
         lines += ["", "### Einzelheiten (nur lokal)", *detail_lines]
     return "\n".join(lines) + "\n", blockers, unchecked

@@ -53,7 +53,7 @@
     "absent": "Assenza ingiustificata"
   },
   "fineTransaction": "Multa {type}: {name}",
-  "todoFineTransaction": "Multa compito: {name} - {task}",
+  "todoFineTransaction": "Multa compito: {name}",
   "fineRefundTransaction": "Rimborso: {text}",
   "group": {
     "unassigned": "Non assegnato",

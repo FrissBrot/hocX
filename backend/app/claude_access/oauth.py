@@ -139,7 +139,7 @@ def authorize(request: Request):
     if params.get("response_type") != "code":
         return fail("unsupported_response_type")
     challenge = params.get("code_challenge") or ""
-    if params.get("code_challenge_method") != "S256" or not (43 <= len(challenge) <= 128):
+    if params.get("code_challenge_method") != "S256" or not consent.pkce_value_ok(challenge):
         return fail("invalid_request")
     resource = params.get("resource")
     if resource is not None and resource != settings.claude_resource_url:

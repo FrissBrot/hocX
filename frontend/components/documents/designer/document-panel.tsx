@@ -1,7 +1,7 @@
 "use client";
 
 // Einstellungen des ganzen Dokuments (wenn kein Element ausgewählt ist): Seitenformat, Ränder,
-// Spalten, Seitenvorlagen (Kopf/Fuss, abweichende erste Seite), Titelseite, Nummerierung,
+// Spalten und Titelseite (Gruppe «Seite»), Seitenvorlagen (Kopf/Fuss, abweichende erste Seite), Nummerierung,
 // Sprache, Brand-Profil und - für den Modus «Einfach» - Logo, Farben, Schriften sowie die
 // Abschnitte zum Ein-/Ausschalten und Sortieren.
 
@@ -30,7 +30,7 @@ type Props = {
   focusSection?: { section: DocumentSection; at: number } | null;
 };
 
-type SectionId = DocumentSection | "titlePage" | "headerFooter" | "advanced";
+type SectionId = DocumentSection | "headerFooter" | "advanced";
 
 const FONT_KEYS = BUILTIN_FONT_KEYS;
 
@@ -113,6 +113,17 @@ export function DocumentPanel({ brandId, brandMode, onBrandChange, onBrandModeCh
               <NumberField label={t("document.columnGap")} value={page.column_gap} min={0} max={40} suffix={t("brand.unitMm")} onChange={(column_gap) => setPage({ column_gap }, "columnGap")} />
             </div>
           )}
+          {/* Titelseite gehört zur Seite (Nutzerentscheid 10.12.2026, vorher eigene Gruppe) */}
+          <fieldset className="studio-fieldset">
+            <legend className="field-label">{t("document.titlePage")}</legend>
+            <CheckField label={t("document.titlePageEnabled")} checked={content.title_page.enabled} onChange={(enabled) => setContent({ ...content, title_page: { ...content.title_page, enabled } })} />
+            {content.title_page.enabled && modeAllows(mode, "advanced") && (
+              <>
+                <ColorField label={t("document.titlePageBackground")} value={content.title_page.background} onChange={(background) => setContent({ ...content, title_page: { ...content.title_page, background } })} />
+                <ConditionEditor value={content.title_page.visible_if ?? null} onChange={(visible_if) => setContent({ ...content, title_page: { ...content.title_page, visible_if } })} />
+              </>
+            )}
+          </fieldset>
         </Section>
 
         <Section title={t("document.sections")} {...sectionProps("sections")}>
@@ -133,16 +144,6 @@ export function DocumentPanel({ brandId, brandMode, onBrandChange, onBrandModeCh
               </li>
             ))}
           </ol>
-        </Section>
-
-        <Section title={t("document.titlePage")} {...sectionProps("titlePage")}>
-          <CheckField label={t("document.titlePageEnabled")} checked={content.title_page.enabled} onChange={(enabled) => setContent({ ...content, title_page: { ...content.title_page, enabled } })} />
-          {content.title_page.enabled && modeAllows(mode, "advanced") && (
-            <>
-              <ColorField label={t("document.titlePageBackground")} value={content.title_page.background} onChange={(background) => setContent({ ...content, title_page: { ...content.title_page, background } })} />
-              <ConditionEditor value={content.title_page.visible_if ?? null} onChange={(visible_if) => setContent({ ...content, title_page: { ...content.title_page, visible_if } })} />
-            </>
-          )}
         </Section>
 
         <Section title={t("document.design")} {...sectionProps("design")}>

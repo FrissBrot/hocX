@@ -13,7 +13,7 @@ name: Dependabot Auto-Merge
 # - Rechte minimal: contents/pull-requests: write nur für diesen einen Job.
 # - Auto-Merge nur für pip/npm-Pakete (Patch) bzw. jedes Ökosystem bei Sicherheitsupdates (Gruppe
 #   `*-security` oder GHSA), nie bei Major; Actions-/Docker-Patches ohne Sicherheitsbezug bleiben von Hand.
-# Voraussetzung (GitHub-Einstellungen, RUNBOOK 48): «Allow auto-merge» an, Branch-Schutz auf main mit Pflicht-Checks.
+# Voraussetzung (GitHub-Einstellungen, RUNBOOK 49): «Allow auto-merge» an, Branch-Schutz auf main mit Pflicht-Checks.
 
 on:
   pull_request:

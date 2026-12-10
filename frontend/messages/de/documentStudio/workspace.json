@@ -10,8 +10,7 @@
     "leftPanel": "Linke Seitenleiste",
     "rightPanel": "Rechte Seitenleiste",
     "menu": {
-      "label": "Weitere Aktionen",
-      "modeSimple": "Modus «Einfach» öffnen"
+      "label": "Weitere Aktionen"
     },
     "zoom": {
       "label": "Ansicht der Seite",

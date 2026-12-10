@@ -1287,7 +1287,7 @@
     "status": "Status",
     "task": "Task"
   },
-  "todoFineTransaction": "Task fine: {name} - {task}",
+  "todoFineTransaction": "Task fine: {name}",
   "todoStatus": {
     "cancelled": "Cancelled",
     "done": "Done",

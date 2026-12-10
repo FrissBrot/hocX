@@ -10,8 +10,7 @@
     "leftPanel": "Barre latérale gauche",
     "rightPanel": "Barre latérale droite",
     "menu": {
-      "label": "Autres actions",
-      "modeSimple": "Ouvrir le mode « Simple »"
+      "label": "Autres actions"
     },
     "zoom": {
       "label": "Affichage de la page",

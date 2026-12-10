@@ -6,7 +6,7 @@
 # `main` (kein `target-branch`: sonst gälte die Konfiguration nur noch für Versionsupdates, nicht für
 # Sicherheitsupdates). Gruppen heissen `<ökosystem>-patch|-minor|-security`; der Workflow
 # dependabot-automerge.yml liest Gruppe/Update-Typ: nur Patch und Sicherheit werden bei grüner CI
-# automatisch gemergt, Minor/Major bleiben offen (RUNBOOK 48).
+# automatisch gemergt, Minor/Major bleiben offen (RUNBOOK 49).
 version: 2
 updates:
   - package-ecosystem: github-actions

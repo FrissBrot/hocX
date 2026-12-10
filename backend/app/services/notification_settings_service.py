@@ -225,8 +225,28 @@ class NotificationSettingsService:
         db.commit()
         return self.read_email(db)
 
-    def send_test_email(self, db: Session, to: str) -> None:
-        """Test-Mail mit der gespeicherten Konfiguration (auch wenn der Versand noch aus ist).
+    def test_mail_language(self, db: Session, actor_email: str | None, ui_locale: str | None = None) -> str:
+        """Sprache der Test-Mail: die der auslösenden Person. Plattform-Admins haben keine eigene
+        Spracheinstellung; hat die Adresse ein Login-Konto, gilt dessen Sprache (mail_language),
+        sonst die Oberflächensprache aus dem Locale-Cookie, zuletzt Deutsch."""
+        from sqlalchemy import func, select
+
+        from app.core.locale_config_generated import normalize_locale
+        from app.models import AppUser
+        from app.services import tenant_locale
+
+        email = (actor_email or "").strip().lower()
+        if email:
+            person = db.scalars(
+                select(AppUser).where(func.lower(AppUser.email) == email, AppUser.login_enabled.is_(True)).order_by(AppUser.id).limit(1)
+            ).first()
+            if person is not None:
+                return tenant_locale.mail_language(db, person)
+        return normalize_locale(ui_locale)
+
+    def send_test_email(self, db: Session, to: str, *, lang: str = "de") -> None:
+        """Test-Mail mit der gespeicherten Konfiguration (auch wenn der Versand noch aus ist), in
+        der Sprache der auslösenden Person (``lang``, siehe test_mail_language).
         Wirft ValueError bei ungültiger Adresse/fehlender Konfiguration, EmailError beim Versand."""
         from app.notifications import email_transport
         from app.notifications.render import render_test
@@ -239,7 +259,7 @@ class NotificationSettingsService:
             raise ValueError("SMTP-Server und Absenderadresse sind nicht konfiguriert")
         from app.notifications import delivery_status
 
-        rendered = render_test(lang="de", base_url=config.link_base_url)
+        rendered = render_test(lang=lang, base_url=config.link_base_url)
         self.get_row(db)
         try:
             email_transport.send(config, email_transport.OutgoingEmail(to=to, subject=rendered.subject, text=rendered.text, html=rendered.html))

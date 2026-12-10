@@ -1958,6 +1958,20 @@ class UserDashboardPreference(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
 
 
+class UserUiPreference(Base):
+    """Persönliche UI-Einstellung je Person, Mandant und Schlüssel (1.14, Migration 0970), z. B. der
+    Ein-/Ausklappzustand der Studio-Leisten. Schlüssel und Wertform nur aus der Allowlist in
+    ``services/ui_preference_service.py``."""
+
+    __tablename__ = "user_ui_preference"
+
+    user_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="CASCADE"), primary_key=True)
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), primary_key=True)
+    key: Mapped[str] = mapped_column(Text, primary_key=True)
+    value: Mapped[Any] = mapped_column(JSONB, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+
+
 class TaskPackage(Base, TimestampMixin, UpdatedAtMixin):
     """Aufgabenpaket (z. B. "Sommerlager"): Sammlung wiederkehrender Aufgaben, die pro Zyklus
     als Todos erzeugt werden. Siehe app/services/task_package_service.py."""

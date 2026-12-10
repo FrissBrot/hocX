@@ -1,5 +1,7 @@
 "use client";
 
+import "@/app/styles/studio-dialogs.css";
+
 // Zuweisungen: Standardvorlage je Dokumenttyp und - für Protokoll-Dokumente - abweichende
 // Vorlage oder abweichendes Brand-Profil je Protokollvorlage. Priorität beim Export:
 // explizit gewählt > Protokollvorlage > Mandanten-Standard > Plattform-Standard.

@@ -406,25 +406,30 @@ def tenant_accounts_observe(tenant_id: int, subject: str) -> int:
 
 
 def consume_factor_attempt(user_id: int, *, kind: str, principal: str = "user") -> SlidingCounter:
-    """Zählt einen TOTP-/Passkey-Versuch je Konto VOR der Prüfung (SEC-AUTH-003). Über der Grenze
+    """Zählt einen TOTP-/Passkey-/E-Mail-Code-Versuch je Konto VOR der Prüfung (SEC-AUTH-003). Über der Grenze
     nur noch ein Versuch je ``auth_totp_drip_seconds`` (Audit 12: «danach 1/min Drip»), damit
     die Inhaberin trotz Angriff weiterkommt, ein Angreifer aber praktisch nicht."""
-    limit = settings.auth_totp_account_limit if kind == "totp" else settings.auth_passkey_account_limit
+    # E-Mail-Code (Anmeldeprüfung ohne Faktor) teilt Zähler und Grenze mit TOTP: beides sind kurze
+    # Zifferncodes, und die Fehlversuche fliessen so auch ins Risikosignal mfa_failures.
+    code_kind = kind in ("totp", "email")
+    limit = settings.auth_totp_account_limit if code_kind else settings.auth_passkey_account_limit
     # principal "admin": eigener Zähler für Plattform-Admins (IDs aus einer anderen Tabelle)
     prefix = "" if principal == "user" else f"{principal}-"
-    counter = SlidingCounter(f"{prefix}{'mfa-account' if kind == 'totp' else 'passkey-account'}", str(user_id), WINDOW)
+    counter = SlidingCounter(f"{prefix}{'mfa-account' if code_kind else 'passkey-account'}", str(user_id), WINDOW)
     try:
         (count,) = sliding_consume([counter])
     except LimiterUnavailable as exc:
         raise unavailable() from exc
     if count > limit:
         try:
-            drip = get_redis_sync().set(f"authsec:drip:{principal}:{kind}:{counter_subject('drip', str(user_id))}", "1", nx=True, ex=settings.auth_totp_drip_seconds)
+            drip = get_redis_sync().set(f"authsec:drip:{principal}:{'totp' if code_kind else kind}:{counter_subject('drip', str(user_id))}", "1", nx=True, ex=settings.auth_totp_drip_seconds)
         except redis_sync.RedisError:
             drip = False
         if not drip:
             if _sample_once(f"mfa-locked:{principal}:{kind}:{user_id}", WINDOW):
-                if principal == "user":
+                if principal == "user" and kind == "email":
+                    events.record(event_type="login.challenge", outcome="blocked", user_id=user_id, details={"method": "email", "reason": "locked", "count": count})
+                elif principal == "user":
                     events.record(event_type=f"login.mfa.{'totp' if kind == 'totp' else 'passkey'}", outcome="blocked", user_id=user_id, details={"reason": "locked", "count": count})
                 else:
                     events.record(event_type="admin.login.mfa", outcome="blocked", platform_admin_id=user_id, details={"reason": "locked", "count": count})

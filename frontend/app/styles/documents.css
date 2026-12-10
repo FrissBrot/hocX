@@ -149,36 +149,6 @@
   min-width: 0;
 }
 
-/* Zuweisungen, Versionen */
-.studio-assign-scoped {
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--border);
-}
-
-.studio-assign-add {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)) auto;
-  gap: var(--space-2);
-  align-items: end;
-}
-
-.studio-diff {
-  display: grid;
-  gap: var(--space-2);
-  padding: var(--space-3);
-  border-radius: var(--radius-md);
-  background: var(--bg);
-}
-
-.studio-diff-list {
-  display: grid;
-  gap: var(--space-1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: var(--text-sm);
-}
-
 /* Brand Studio */
 .studio-brand-layout {
   display: grid;
@@ -367,9 +337,6 @@
   }
   .studio-custom-color > :nth-child(3) {
     grid-column: 2;
-  }
-  .studio-assign-add {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 
