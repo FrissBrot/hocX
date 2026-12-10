@@ -203,7 +203,6 @@
     "chooseProtocol": "Choisir un procès-verbal",
     "dataMode": "Données de l’aperçu",
     "failed": "L’aperçu n’a pas pu être créé.",
-    "issues": "Remarques",
     "loading": "Création de l’aperçu …",
     "morePages": "{count, plural, one {# page supplémentaire} other {# pages supplémentaires}} dans le PDF.",
     "noProtocol": "Aucun procès-verbal",

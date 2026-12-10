@@ -203,7 +203,6 @@
     "chooseProtocol": "Protokoll wählen",
     "dataMode": "Daten der Vorschau",
     "failed": "Die Vorschau konnte nicht erstellt werden.",
-    "issues": "Hinweise",
     "loading": "Vorschau wird erstellt …",
     "morePages": "{count, plural, one {# weitere Seite} other {# weitere Seiten}} im PDF.",
     "noProtocol": "Kein Protokoll",

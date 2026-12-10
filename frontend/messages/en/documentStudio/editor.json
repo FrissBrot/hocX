@@ -31,8 +31,6 @@
     "conflictReload": "Load latest version",
     "discardConfirm": "Discard all changes since the last publication?",
     "loadFailed": "The template could not be loaded.",
-    "publishBlocked": "{count, plural, one {One error prevents} other {# errors prevent}} publishing.",
-    "publishConfirm": "Publish the draft? New exports will use this version from now on.",
     "publishFailed": "Publishing failed.",
     "published": "Template published.",
     "readOnly": "This template can only be viewed.",

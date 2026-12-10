@@ -3,7 +3,9 @@
 // Verbindliche Vorschau: rendert den aktuellen (ungespeicherten) Stand mit der echten
 // Typst-Engine. Entprellt, veraltete Anfragen werden abgebrochen, Ergebnisse gecacht.
 // Umschaltbar zwischen Beispielinhalten und echten Daten (mit gewähltem Protokoll, soweit der
-// Benutzer Zugriff hat). Hinweise am Element: ein Klick wählt das betroffene Element aus.
+// Benutzer Zugriff hat). Hinweis-Panel (Studio P2, Zustand 09): Fehler und Hinweise getrennt, «Element
+// anzeigen» wählt das betroffene Element, «aktualisiert vor …». «PDF herunterladen»: mit
+// Beispieldaten frei, mit echten Daten nur mit Export-Recht und Aufdruck «Entwurf» (Backend).
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
@@ -12,13 +14,16 @@ import { loadSource } from "@/components/documents/designer/component-params";
 import { useDesigner } from "@/components/documents/designer/designer-context";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { StatusBanner } from "@/components/ui/status-banner";
+import { useToast } from "@/contexts/toast-context";
 import { ApiError } from "@/lib/api/client";
-import { apiErrorMessage, Diagnostic, NodeBox, previewDocument, SourceOption } from "@/lib/documents/api";
+import { apiErrorMessage, Diagnostic, DocumentRequest, NodeBox, previewDocument, previewPdf, saveBlob, SourceOption } from "@/lib/documents/api";
 import { Select } from "@/components/ui/select";
 
 const DEBOUNCE_MS = 700;
 // Modus «Einfach»: die Vorschau ist die Arbeitsfläche, Änderungen sollen schneller sichtbar sein
 const SIMPLE_DEBOUNCE_MS = 350;
+// «aktualisiert vor …» so oft neu berechnen
+const AGE_TICK_MS = 5000;
 
 /** Modus «Einfach»: ein Klick in die Vorschau wählt den Knoten bzw. Baustein («source:…»). */
 export type PreviewPicking = { selected: string | null; onPick: (nodeId: string) => void; labelFor: (nodeId: string) => string | null };
@@ -30,6 +35,7 @@ type PreviewState = { pages: string[]; count: number; diagnostics: Diagnostic[];
 export function PreviewPanel({ brandId, onDiagnostics, picking }: Props) {
   const t = useTranslations("documentStudio");
   const { content, documentType, catalog, select, dataMode, setDataMode, protocolId, setProtocolId, sessionTemplateId } = useDesigner();
+  const toast = useToast();
   const [protocols, setProtocols] = useState<SourceOption[]>([]);
   const [pages, setPages] = useState<string[]>([]);
   const [pageCount, setPageCount] = useState(0);
@@ -39,6 +45,9 @@ export function PreviewPanel({ brandId, onDiagnostics, picking }: Props) {
   const [diagnostics, setDiagnostics] = useState<Diagnostic[]>([]);
   const [boxes, setBoxes] = useState<NodeBox[]>([]);
   const [pageSize, setPageSize] = useState<[number, number] | null>(null);
+  const [updatedAt, setUpdatedAt] = useState<number | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  const [downloading, setDownloading] = useState(false);
   const cache = useRef(new Map<string, PreviewState>());
   const withBoxes = picking !== undefined;
   const hiddenPages = Math.max(0, pageCount - pages.length);
@@ -50,7 +59,15 @@ export function PreviewPanel({ brandId, onDiagnostics, picking }: Props) {
   }, [dataMode, protocols.length]);
 
   const key = JSON.stringify([content, dataMode, protocolId, brandId, documentType, sessionTemplateId, withBoxes]);
+  const request = (): DocumentRequest => ({ document_type: documentType, content, data_mode: dataMode, protocol_id: dataMode === "data" ? protocolId : null, brand_id: brandId, protocol_template_id: sessionTemplateId });
+  useEffect(() => {
+    if (updatedAt === null) return;
+    setNow(Date.now());
+    const timer = window.setInterval(() => setNow(Date.now()), AGE_TICK_MS);
+    return () => window.clearInterval(timer);
+  }, [updatedAt]);
   const show = (result: PreviewState) => {
+    setUpdatedAt(Date.now());
     setPages(result.pages);
     setPageCount(result.count);
     setDiagnostics(result.diagnostics);
@@ -72,7 +89,7 @@ export function PreviewPanel({ brandId, onDiagnostics, picking }: Props) {
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
       setState("loading");
-      previewDocument({ document_type: documentType, content, data_mode: dataMode, protocol_id: dataMode === "data" ? protocolId : null, brand_id: brandId, protocol_template_id: sessionTemplateId }, 12, controller.signal, { nodeBoxes: withBoxes })
+      previewDocument(request(), 12, controller.signal, { nodeBoxes: withBoxes })
         .then((result) => {
           const loaded: PreviewState = { pages: result.pages, count: result.page_count, diagnostics: result.diagnostics, boxes: result.node_boxes ?? [], pageSize: result.page_size ?? null };
           cache.current.set(key, loaded);
@@ -95,6 +112,21 @@ export function PreviewPanel({ brandId, onDiagnostics, picking }: Props) {
     // onDiagnostics ist stabil genug; die Vorschau hängt nur am Inhalt
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
+
+  const blockedByProtocol = dataMode === "data" && needsProtocol && !protocolId;
+  const age = updatedAt === null ? null : Math.max(0, Math.round((now - updatedAt) / 1000));
+
+  async function download() {
+    setDownloading(true);
+    try {
+      const { blob, filename } = await previewPdf(request());
+      saveBlob(blob, filename);
+    } catch (reason) {
+      toast(apiErrorMessage(reason, t("dialogs.pdf.failed")), "error");
+    } finally {
+      setDownloading(false);
+    }
+  }
 
   return (
     <section className="studio-preview" aria-label={t("preview.title")}>
@@ -120,6 +152,9 @@ export function PreviewPanel({ brandId, onDiagnostics, picking }: Props) {
         <span className="muted" aria-live="polite">
           {state === "loading" ? t("preview.loading") : pageCount ? t("preview.pages", { count: pageCount }) : ""}
         </span>
+        <button type="button" className="button-secondary" disabled={downloading || blockedByProtocol} title={dataMode === "data" || sessionTemplateId ? t("dialogs.pdf.dataTitle") : t("dialogs.pdf.sampleTitle")} onClick={() => void download()}>
+          {downloading ? t("dialogs.pdf.downloading") : t("dialogs.pdf.download")}
+        </button>
       </div>
       {error && (
         <div className="studio-preview-error">
@@ -131,19 +166,40 @@ export function PreviewPanel({ brandId, onDiagnostics, picking }: Props) {
           )}
         </div>
       )}
-      {diagnostics.length > 0 && (
-        <ul className="studio-diagnostics" aria-label={t("preview.issues")}>
-          {diagnostics.map((item, index) => (
-            <li key={index}>
-              <button type="button" className={item.severity === "error" ? "studio-diagnostic studio-diagnostic-error" : "studio-diagnostic"} onClick={() => item.node_id && select(item.node_id)}>
-                {t(`diagnosticCode.${item.code}`)}
-                {item.detail ? ` · ${item.detail}` : ""}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {dataMode === "data" && needsProtocol && !protocolId && <p className="field-help">{t("preview.protocolRequired")}</p>}
+      <section className="u-grid u-gap-2" aria-label={t("dialogs.issues.title")}>
+        <div className="u-flex u-between u-wrap u-gap-2 field-help">
+          <span>{t("dialogs.issues.draftNote")}</span>
+          {age !== null ? <span className="num">{age < 60 ? t("dialogs.issues.updatedSeconds", { count: age }) : t("dialogs.issues.updatedMinutes", { count: Math.floor(age / 60) })}</span> : null}
+        </div>
+        {(["error", "warning"] as const).map((severity) => {
+          const items = diagnostics.filter((item) => item.severity === severity);
+          if (!items.length) return null;
+          return (
+            <div key={severity} className="u-grid u-gap-1">
+              <h3 className="field-label u-m0">{t(severity === "error" ? "dialogs.issues.errors" : "dialogs.issues.warnings", { count: items.length })}</h3>
+              <ul className="studio-diagnostics">
+                {items.map((item, index) => {
+                  const label = `${t(`diagnosticCode.${item.code}`)}${item.detail ? ` · ${item.detail}` : ""}`; // i18n-ok: Trenner zwischen übersetztem Text und Detail
+                  return (
+                    <li key={index}>
+                      {item.node_id ? (
+                        <button type="button" className={`${severity === "error" ? "studio-diagnostic studio-diagnostic-error" : "studio-diagnostic"} u-flex u-between u-gap-2`} onClick={() => select(item.node_id)}>
+                          <span>{label}</span>
+                          <span>{t("preview.showElement")}</span>
+                        </button>
+                      ) : (
+                        <p className="field-help u-m0">{label}</p>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          );
+        })}
+        {state !== "error" && updatedAt !== null && diagnostics.length === 0 ? <p className="field-help u-m0">{t("dialogs.issues.none")}</p> : null}
+      </section>
+      {blockedByProtocol && <p className="field-help">{t("preview.protocolRequired")}</p>}
       <div className={picking ? "studio-preview-pages studio-preview-pages-spread" : "studio-preview-pages"} style={{ zoom }}>
         {pages.map((page, index) =>
           picking ? (

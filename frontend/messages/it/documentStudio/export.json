@@ -203,7 +203,6 @@
     "chooseProtocol": "Scegli verbale",
     "dataMode": "Dati dell’anteprima",
     "failed": "Impossibile creare l’anteprima.",
-    "issues": "Note",
     "loading": "Creazione anteprima …",
     "morePages": "{count, plural, one {# altra pagina} other {# altre pagine}} nel PDF.",
     "noProtocol": "Nessun verbale",

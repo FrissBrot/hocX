@@ -8,15 +8,14 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 
-import { AssignmentsModal } from "@/components/documents/assignments-modal";
 import { catalogItems, originLabel, ownTemplates, SESSION_CATEGORY } from "@/components/documents/catalog";
 import { CatalogModal } from "@/components/documents/catalog-modal";
 import { CleanupModal } from "@/components/documents/cleanup-modal";
-import { RevisionsModal } from "@/components/documents/revisions-modal";
 import { templateDescription, templateDisplayName } from "@/components/documents/studio-labels";
 import { TemplateCreateModal } from "@/components/documents/template-create-modal";
 import { TemplatePreviewModal } from "@/components/documents/template-preview-modal";
@@ -28,6 +27,10 @@ import { StatusBanner } from "@/components/ui/status-banner";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { apiErrorMessage, Brand, Capabilities, DesignExample, DocumentTemplateInfo, DocumentTypeInfo, studioApi } from "@/lib/documents/api";
+
+// Erst beim Öffnen laden (samt studio-dialogs.css, CSS-Budget der Route /documents)
+const AssignmentsModal = dynamic(() => import("@/components/documents/assignments-modal").then((m) => m.AssignmentsModal), { ssr: false });
+const RevisionsModal = dynamic(() => import("@/components/documents/revisions-modal").then((m) => m.RevisionsModal), { ssr: false });
 
 type Props = { capabilities: Capabilities };
 type Dialog = { kind: "catalog" | "create"; documentType?: string | null } | { kind: "cleanup" } | null;

@@ -2455,6 +2455,15 @@
         "templates.edit"
       ]
     },
+    "POST /api/documents/preview/pdf": {
+      "handler": "documents.preview_document_pdf",
+      "requires": [
+        "meetings.read",
+        "settings.manage",
+        "templates.edit"
+      ],
+      "serves_files": true
+    },
     "POST /api/documents/render": {
       "handler": "documents.render_document",
       "requires": [
@@ -6014,6 +6023,14 @@
     "DELETE /api/users/me/sessions/{session_id}": {
       "handler": "users.revoke_my_session",
       "note": "eigene Sitzung beenden, fremde ergeben 404"
+    },
+    "GET /api/users/me/ui-preferences": {
+      "handler": "ui_preferences.get_my_ui_preferences",
+      "note": "eigene UI-Einstellungen (Bedienzustände, nur Allowlist-Schlüssel)"
+    },
+    "PUT /api/users/me/ui-preferences/{key}": {
+      "handler": "ui_preferences.put_my_ui_preference",
+      "note": "eigene UI-Einstellung speichern (Allowlist, strenge Wertform, Grössenlimit)"
     },
     "GET /api/users/mfa-policy": {
       "handler": "users.get_mfa_policy",

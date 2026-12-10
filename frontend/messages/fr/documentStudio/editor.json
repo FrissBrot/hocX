@@ -31,8 +31,6 @@
     "conflictReload": "Charger la dernière version",
     "discardConfirm": "Abandonner toutes les modifications depuis la dernière publication ?",
     "loadFailed": "Le modèle n’a pas pu être chargé.",
-    "publishBlocked": "{count, plural, one {Une erreur empêche} other {# erreurs empêchent}} la publication.",
-    "publishConfirm": "Publier le brouillon ? Les nouveaux exports utiliseront cette version.",
     "publishFailed": "La publication a échoué.",
     "published": "Modèle publié.",
     "readOnly": "Ce modèle peut seulement être consulté.",

@@ -1,5 +1,7 @@
 "use client";
 
+import "@/app/styles/studio-dialogs.css";
+
 // Revisionen einer Vorlage: Liste, Vergleich zweier Stände (Strukturvergleich), Wiederherstellen
 // eines älteren Stands als neuer Entwurf. Veröffentlichte Stände bleiben unverändert.
 

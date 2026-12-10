@@ -1,11 +1,13 @@
 "use client";
 
-// Werkzeugleiste des Studios (Design 45feb388e3e2, P1): Brotkrumen «Bibliothek › Name», Status mit
-// Speicherstand, in der Mitte die Ansicht (Gestalten/Geteilt/Vorschau) bzw. im Modus «Einfach» der
-// Moduswechsel, rechts Rückgängig/Wiederholen, Schalter für die linke und rechte Leiste, Menü ⋯,
-// Speichern und Veröffentlichen. Seitenformat/Ausrichtung stehen in «Dokument › Seite», der Zoom in
-// der Zoomleiste unten (zoom-bar.tsx).
+// Werkzeugleiste des Studios (Design 45feb388e3e2, P1/P2): Brotkrumen «Bibliothek › Name», Status mit
+// Speicherstand und Fehlerzähler, in der Mitte die Ansicht (Gestalten/Geteilt/Vorschau) bzw. im Modus
+// «Einfach» der Moduswechsel, rechts Rückgängig/Wiederholen, Schalter für die linke und rechte Leiste,
+// Menü ⋯ (Einträge aus designer.tsx), Speichern und Veröffentlichen. Mit Fehlern öffnet
+// «Veröffentlichen» das Popover «Veröffentlichen blockiert» statt des Dialogs. Seitenformat/Ausrichtung
+// stehen in «Dokument › Seite», der Zoom in der Zoomleiste unten (zoom-bar.tsx).
 
+import { ReactNode, RefObject, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { useShortcutLabel } from "@/lib/search/shortcuts";
 
@@ -35,10 +37,15 @@ type Props = {
   status: "draft" | "published" | "unpublished";
   canPublish: boolean;
   onPublish: () => void;
-  onDiscard: (() => void) | null;
   // Fehlt im Vorlagen-Editor (eingebetteter Designer)
   onBack?: () => void;
   errorCount: number;
+  /** Fehlerzähler angeklickt bzw. «Veröffentlichen» mit Fehlern: Popover öffnen */
+  onShowErrors: () => void;
+  /** Popover «Veröffentlichen blockiert», verankert am Knopf «Veröffentlichen» */
+  renderPublishPopover?: (anchor: RefObject<HTMLDivElement | null>) => ReactNode;
+  /** Einträge des Menüs ⋯ (designer.tsx) */
+  menuItems: ActionMenuItem[];
   /** Leisten-Schalter (nur Modus «Erweitert»; im Modus «Einfach» gibt es keine Seitenleisten) */
   panels?: { left: boolean; right: boolean; onToggleLeft: () => void; onToggleRight: () => void };
 };
@@ -46,14 +53,9 @@ type Props = {
 export function Toolbar(props: Props) {
   const t = useTranslations("documentStudio");
   const shortcut = useShortcutLabel();
-  const { editable, mode } = props;
+  const { editable, mode, menuItems } = props;
   const simple = mode === "simple";
-
-  // Menü ⋯: in P1 nur die bisherigen Aktionen (Moduswechsel, Entwurf verwerfen); Revisionen,
-  // Zuweisungen, Tastenkürzel usw. folgen mit P2.
-  const menuItems: ActionMenuItem[] = [];
-  if (!simple) menuItems.push({ label: t("workspace.menu.modeSimple"), onClick: () => props.onModeChange("simple") });
-  if (props.onDiscard) menuItems.push({ label: t("toolbar.discard"), onClick: props.onDiscard, danger: true, separatorBefore: menuItems.length > 0 });
+  const publishRef = useRef<HTMLDivElement>(null);
 
   return (
     <header className="studio-toolbar" aria-label={t("toolbar.title")}>
@@ -77,6 +79,13 @@ export function Toolbar(props: Props) {
           <span className={props.saveState === "conflict" || props.saveState === "error" ? "studio-save-state studio-save-state-bad" : "studio-save-state"} aria-live="polite">
             {t(`toolbar.saveState.${props.saveState}`)}
           </span>
+          {props.errorCount > 0 && (
+            <button type="button" className="button-ghost" title={t("dialogs.blocked.countTitle")} onClick={props.onShowErrors}>
+              <Badge variant="danger" dot>
+                {t("dialogs.blocked.count", { count: props.errorCount })}
+              </Badge>
+            </button>
+          )}
         </div>
       </div>
 
@@ -126,9 +135,19 @@ export function Toolbar(props: Props) {
           </button>
         )}
         {props.canPublish && (
-          <button type="button" className="button-primary" onClick={props.onPublish} disabled={props.saveState !== "saved" || props.status !== "draft"} title={props.errorCount ? t("toolbar.publishBlocked", { count: props.errorCount }) : undefined}>
-            {t("toolbar.publish")}
-          </button>
+          <div className="action-menu-wrap" ref={publishRef}>
+            <button
+              type="button"
+              className="button-primary"
+              aria-haspopup={props.errorCount ? "dialog" : undefined}
+              onClick={props.errorCount ? props.onShowErrors : props.onPublish}
+              disabled={props.saveState !== "saved" || props.status !== "draft"}
+              title={props.errorCount ? t("toolbar.publishBlocked", { count: props.errorCount }) : undefined}
+            >
+              {t("toolbar.publish")}
+            </button>
+            {props.renderPublishPopover?.(publishRef)}
+          </div>
         )}
       </div>
     </header>

@@ -10,8 +10,7 @@
     "leftPanel": "Left sidebar",
     "rightPanel": "Right sidebar",
     "menu": {
-      "label": "More actions",
-      "modeSimple": "Open “Simple” mode"
+      "label": "More actions"
     },
     "zoom": {
       "label": "Page view",

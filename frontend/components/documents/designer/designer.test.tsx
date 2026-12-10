@@ -10,6 +10,8 @@ import { TemplateDesigner } from "./designer";
 const api = vi.hoisted(() => ({
   previewDocument: vi.fn(),
   previewCanvas: vi.fn(),
+  previewPdf: vi.fn(),
+  saveBlob: vi.fn(),
   studioApi: {
     getTemplate: vi.fn(),
     catalog: vi.fn(),
@@ -24,10 +26,15 @@ const api = vi.hoisted(() => ({
     discardDraft: vi.fn(),
     createComponent: vi.fn(),
     protocolStructure: vi.fn(),
+    compare: vi.fn(),
+    revisions: vi.fn(),
     exampleThumbnailUrl: vi.fn((key: string) => `/thumb/${key}.png`),
   },
 }));
 const { toast, confirm, push } = vi.hoisted(() => ({ toast: vi.fn(), confirm: vi.fn(), push: vi.fn() }));
+// Persönliche UI-Einstellungen (Studio-Leisten pro Person, Backend)
+const prefs = vi.hoisted(() => ({ load: vi.fn(), save: vi.fn() }));
+vi.mock("@/lib/ui-preferences", () => ({ loadUiPreference: prefs.load, saveUiPreference: prefs.save }));
 
 vi.mock("@/lib/documents/api", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/documents/api")>()), ...api }));
 vi.mock("@/contexts/toast-context", () => ({ useToast: () => toast }));
@@ -85,7 +92,9 @@ function canvasNode(name: string) {
 describe("TemplateDesigner", () => {
   beforeEach(() => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    [toast, confirm, push, api.previewDocument, api.previewCanvas, ...Object.values(api.studioApi)].forEach((fn) => fn.mockReset());
+    [toast, confirm, push, api.previewDocument, api.previewCanvas, api.previewPdf, api.saveBlob, prefs.load, prefs.save, ...Object.values(api.studioApi)].forEach((fn) => fn.mockReset());
+    prefs.load.mockResolvedValue(undefined);
+    prefs.save.mockResolvedValue(undefined);
     api.previewCanvas.mockReturnValue(new Promise(() => undefined));
     try {
       window.localStorage.clear();
@@ -270,24 +279,72 @@ describe("TemplateDesigner", () => {
     expect(api.studioApi.saveDraft.mock.calls[1][1].lock_version).toBe(7);
   });
 
-  it("blocks publishing while the draft has errors and selects the faulty element", async () => {
-    api.studioApi.getTemplate.mockResolvedValue(detail({ diagnostics: [{ node_id: "inner-1", severity: "error", code: "unknownBinding", detail: "foo.bar" }] }));
+  it("blocks publishing while the draft has errors and shows them in a popover (P2, state 12)", async () => {
+    api.studioApi.getTemplate.mockResolvedValue(
+      detail({
+        diagnostics: [
+          { node_id: "inner-1", severity: "error", code: "unknownBinding", detail: "foo.bar" },
+          { node_id: null, severity: "warning", code: "unknownBinding", detail: "hint" },
+        ],
+      })
+    );
     await renderDesigner();
+    // Fehlerzähler in der Werkzeugleiste
+    expect(screen.getByRole("button", { name: "1 Fehler" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Veröffentlichen" }));
-    expect(toast).toHaveBeenCalledWith("Ein Fehler verhindert das Veröffentlichen.", "error");
+    const popover = await screen.findByRole("dialog", { name: "Veröffentlichen blockiert" });
+    expect(within(popover).getByText("Ein Fehler verhindert das Veröffentlichen:")).toBeInTheDocument();
+    expect(within(popover).getByText("1 Hinweis blockiert nicht.")).toBeInTheDocument();
     expect(confirm).not.toHaveBeenCalled();
     expect(api.studioApi.publish).not.toHaveBeenCalled();
+    fireEvent.click(within(popover).getByRole("button", { name: "Zeigen" }));
+    expect(screen.queryByRole("dialog", { name: "Veröffentlichen blockiert" })).not.toBeInTheDocument();
     expect(await screen.findByText("Unbekanntes Datenfeld (foo.bar)")).toBeInTheDocument();
   });
 
-  it("publishes after confirmation", async () => {
-    confirm.mockResolvedValue(true);
+  it("publishes from the dialog with effect, change count and note (P2, state 13)", async () => {
+    api.studioApi.getTemplate.mockResolvedValue(detail({ is_default: true }));
+    api.studioApi.compare.mockResolvedValue({
+      nodes: [
+        { change: "modified", node_id: "a", type: "text", name: null, area: "body" },
+        { change: "modified", node_id: "b", type: "text", name: null, area: "body" },
+        { change: "added", node_id: "c", type: "text", name: null, area: "body" },
+      ],
+      settings: [],
+      masters: [],
+    });
     api.studioApi.publish.mockResolvedValue(detail({ draft_revision: null, published_revision: revision({ id: "rev-draft", status: "published" }) }));
     await renderDesigner();
     fireEvent.click(screen.getByRole("button", { name: "Veröffentlichen" }));
-    await waitFor(() => expect(api.studioApi.publish).toHaveBeenCalledWith("tpl"));
+    const dialog = await screen.findByRole("dialog", { name: "Veröffentlichen" });
+    expect(api.studioApi.compare).toHaveBeenCalledWith("tpl", "rev-pub", "rev-draft");
+    expect(within(dialog).getByText(/^Standardvorlage für/)).toBeInTheDocument();
+    expect(await within(dialog).findByText("2 Elemente geändert, 1 neu")).toBeInTheDocument();
+    fireEvent.change(within(dialog).getByRole("textbox", { name: "Notiz (optional)" }), { target: { value: "Logo grösser" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Veröffentlichen" }));
+    await waitFor(() => expect(api.studioApi.publish).toHaveBeenCalledWith("tpl", "Logo grösser"));
+    expect(confirm).not.toHaveBeenCalled();
     expect(toast).toHaveBeenCalledWith("Vorlage veröffentlicht.", "success");
     expect(await screen.findByText("Veröffentlicht")).toBeInTheDocument();
+  });
+
+  it("offers the central actions in the menu and opens revisions from the designer (P2, state 11)", async () => {
+    api.studioApi.revisions.mockResolvedValue([]);
+    await renderDesigner();
+    fireEvent.click(screen.getByRole("button", { name: "Weitere Aktionen" }));
+    const items = screen.getAllByRole("menuitem").map((item) => item.textContent);
+    expect(items).toEqual([
+      "Zu Modus «Einfach» wechseln",
+      "Revisionen …",
+      "Standardvorlagen und Zuweisungen …",
+      "Bilder und Schriften",
+      "Als Vorlage duplizieren",
+      "Tastenkürzel (?)",
+      "Entwurf verwerfen",
+    ]);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Revisionen …" }));
+    expect(await screen.findByRole("dialog", { name: /Revisionen/ })).toBeInTheDocument();
+    expect(api.studioApi.revisions).toHaveBeenCalledWith("tpl");
   });
 
   it("shows system templates read-only and offers a copy", async () => {
@@ -309,6 +366,31 @@ describe("TemplateDesigner", () => {
     expect(request).toMatchObject({ document_type: "todos", data_mode: "sample", protocol_id: null });
     expect(request.content.body).toHaveLength(3);
     expect(maxPages).toBe(12);
+  });
+
+  it("separates errors and hints in the preview and downloads the PDF (P2, state 09)", async () => {
+    api.previewDocument.mockResolvedValue({
+      pages: ["data:image/png;base64,AAA"],
+      page_count: 1,
+      diagnostics: [
+        { node_id: "inner-1", severity: "error", code: "unknownBinding", detail: "a.b" },
+        { node_id: null, severity: "warning", code: "unknownBinding", detail: "c.d" },
+      ],
+      template_id: null,
+      template_source: null,
+      design_hash: null,
+    });
+    api.previewPdf.mockResolvedValue({ blob: new Blob(["%PDF"]), filename: "todos.pdf" });
+    await renderDesigner();
+    await advance(800);
+    const preview = await screen.findByRole("region", { name: "Fehler und Hinweise" });
+    expect(await within(preview).findByText("Fehler (1)")).toBeInTheDocument();
+    expect(within(preview).getByText("Hinweise (1)")).toBeInTheDocument();
+    expect(within(preview).getByText(/aktualisiert vor \d+ s/)).toBeInTheDocument();
+    expect(within(preview).getByRole("button", { name: /Element anzeigen/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "PDF herunterladen" }));
+    await waitFor(() => expect(api.saveBlob).toHaveBeenCalledWith(expect.any(Blob), "todos.pdf"));
+    expect(api.previewPdf.mock.calls[0][0]).toMatchObject({ document_type: "todos", data_mode: "sample" });
   });
   it("inserts data fields as bound text and lists as tables bound to the entry fields", async () => {
     await renderDesigner();
@@ -385,6 +467,25 @@ describe("TemplateDesigner", () => {
     const panel = screen.getByRole("complementary", { name: "Eigenschaften" });
     expect(within(panel).getByText("Gestaltung", { selector: "summary" }).closest("details")).toHaveAttribute("open");
     expect(JSON.parse(window.localStorage.getItem("hocx.documentStudio.panels")!)).toEqual({ left: true, right: true });
+  });
+
+  it("follows the personal setting from the backend and saves changes there (per person)", async () => {
+    window.localStorage.setItem("hocx.documentStudio.panels", JSON.stringify({ left: true, right: true }));
+    prefs.load.mockResolvedValue({ left: false, right: true });
+    await renderDesigner();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Linke Seitenleiste", pressed: false })).toBeInTheDocument());
+    expect(JSON.parse(window.localStorage.getItem("hocx.documentStudio.panels")!)).toEqual({ left: false, right: true });
+    fireEvent.click(screen.getByRole("button", { name: "Rechte Seitenleiste", pressed: true }));
+    await advance(700);
+    expect(prefs.save).toHaveBeenCalledWith("document_studio.panels", { left: false, right: false }, { keepalive: false });
+  });
+
+  it("keeps the title page in the page group of the document panel", async () => {
+    await renderDesigner();
+    const panel = screen.getByRole("complementary", { name: "Eigenschaften" });
+    const page = within(panel).getByText("Seite", { selector: "summary" }).closest("details")!;
+    expect(within(page).getByRole("checkbox", { name: "Titelseite verwenden" })).toBeInTheDocument();
+    expect(within(panel).queryByText("Titelseite", { selector: "summary" })).not.toBeInTheDocument();
   });
 
   it("starts in focus when the person collapsed both sidebars before", async () => {

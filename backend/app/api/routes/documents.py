@@ -24,6 +24,7 @@ from app.schemas.base import MAX_QUERY_OFFSET
 from app.core.config import settings
 from app.core.db import get_db
 from app.core.locale_config_generated import SUPPORTED_LOCALES
+from app.core.rate_limit import enforce_rate_limit
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_any_permission, require_permission
 from app.documents import exports as extra_formats
@@ -322,6 +323,67 @@ async def preview_document(
         design_hash=result.design_hash,
         node_boxes=[NodeBoxRead(**box) for box in result.node_boxes] if result.node_boxes is not None else None,
         page_size=result.page_size,
+    )
+
+
+PREVIEW_PDF_LIMIT_PER_MINUTE = 10
+# Ganzes PDF im API-Prozess: zusätzlich je Organisation begrenzen
+PREVIEW_PDF_TENANT_LIMIT_PER_MINUTE = 30
+
+
+@router.post("/documents/preview/pdf")
+async def preview_document_pdf(body: DocumentRequest, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """«PDF herunterladen» in der Vorschau des Studios (1.14, Entscheid 9.12.2026).
+
+    Beispieldaten: frei für alle, die die Vorschau sehen dürfen. Echte Daten: dieselben Rechte wie
+    der normale Export (``require_export`` plus die Daten- und Sichtregeln von ``prepare``, die für
+    Vorschau und Export gleich sind), immer mit Wasserzeichen «Entwurf» (nicht abwählbar), ohne
+    Register-Eintrag und ohne Version - auditiert wie ein Export (``document.preview_pdf``). Als echte
+    Daten gilt auch ``data_mode="sample"`` mit Protokoll oder Sitzungsvorlage: dann kommen Traktanden,
+    Inhalte und Kopfdaten aus der echten Sitzung (Security-Review P2)."""
+    permissions.require_view(user)
+    check_preview_rights(user, body)
+    real_data = body.data_mode == "data" or body.protocol_id is not None or body.protocol_template_id is not None
+    if real_data:
+        permissions.require_export(user)
+        body = body.model_copy(update={"options": body.options.model_copy(update={"watermark": "on"})})
+    await run_in_threadpool(
+        enforce_rate_limit, f"document-preview-pdf:{user.user_id}", limit=PREVIEW_PDF_LIMIT_PER_MINUTE, period_seconds=60, fail_open=True
+    )
+    await run_in_threadpool(
+        enforce_rate_limit, f"document-preview-pdf-tenant:{user.current_tenant_id}", limit=PREVIEW_PDF_TENANT_LIMIT_PER_MINUTE, period_seconds=60, fail_open=True
+    )
+    try:
+        result = await document_service.preview_pdf(db, user, user.current_tenant_id, body)
+    except DocumentRenderError as exc:
+        raise render_error(user, exc) from exc
+    except (DocumentPermissionError, DocumentNotFoundError, ValueError) as exc:
+        raise http_error(user, exc) from exc
+    if real_data:
+
+        def record() -> None:
+            audit.log(
+                db,
+                action="document.preview_pdf",
+                actor=user,
+                details={
+                    "document_type": result.document_type,
+                    "protocol_id": str(result.protocol_id) if result.protocol_id else None,
+                    "template_id": str(result.template_id) if result.template_id else None,
+                    "unsaved": body.content is not None,
+                    "data_mode": body.data_mode,
+                    "session_template_id": str(body.protocol_template_id) if body.protocol_template_id else None,
+                    "restricted": result.restricted,
+                    "watermark": "draft",
+                },
+            )
+            db.commit()
+
+        await run_in_threadpool(record)
+    return Response(
+        content=result.pdf,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{result.filename}"', "Cache-Control": "no-store"},
     )
 
 

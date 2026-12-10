@@ -203,7 +203,6 @@
     "chooseProtocol": "Choose protocol",
     "dataMode": "Preview data",
     "failed": "The preview could not be created.",
-    "issues": "Notes",
     "loading": "Creating preview …",
     "morePages": "{count, plural, one {# more page} other {# more pages}} in the PDF.",
     "noProtocol": "No protocol",
