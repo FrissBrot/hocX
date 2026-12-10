@@ -17,7 +17,12 @@ import { useToast } from "@/contexts/toast-context";
 import { useParticipantSelectable } from "@/contexts/participant-date-context";
 import { useInboxSubjectSeen } from "@/lib/inbox/inbox-store";
 import { formatDate } from "@/lib/utils/format";
-import type { ParticipantSummary, TodoCollectiveMember, TodoDetails, TodoListItem } from "@/types/api";
+import type { Route } from "next";
+import Link from "next/link";
+import { Badge } from "@/components/ui/badge";
+import type { ParticipantSummary, TodoCollectiveMember, TodoDetails, TodoListItem, TodoSubmissionStatus } from "@/types/api";
+import { useTodoSubmission } from "./todo-submission-collect";
+import { useCreateSubmissionFromTodo } from "./use-create-submission-from-todo";
 import { CLOSED, collectiveCounts, collectiveStatusCode, TodoCollectiveProgress } from "./todo-collective-parts";
 
 export { collectiveCounts, collectiveStatusCode } from "./todo-collective-parts";
@@ -47,9 +52,13 @@ type MemberFilter = "all" | "open" | "done";
  * Dialog der Sammelpendenz: Personen mit Status, Person hinzufügen/entfernen, Felder «für alle»,
  * Herkunft und «Offene abbrechen und abschliessen». Nur für wer die Eltern-Pendenz sieht.
  */
-export function TodoCollectiveModal({ todo, canEdit, participants, participantsHidden = false, tagSuggestions, onClose, onSaved, onUpdated, onDeleted }: {
+export function TodoCollectiveModal({ todo, canEdit, participants, participantsHidden = false, tagSuggestions, onClose, onSaved, onUpdated, onDeleted, canCollectSubmission = false, canReadSubmission = false }: {
   todo: TodoListItem;
   canEdit: boolean;
+  /** «Als Abgabe einsammeln» (Abgabefeld je Person): submissions.manage und Pendenzen bearbeiten */
+  canCollectSubmission?: boolean;
+  /** Stand einer laufenden Abgabe zeigen: submissions.read */
+  canReadSubmission?: boolean;
   participants: ParticipantSummary[];
   participantsHidden?: boolean;
   tagSuggestions: string[];
@@ -77,12 +86,22 @@ export function TodoCollectiveModal({ todo, canEdit, participants, participantsH
   const [filter, setFilter] = useState<MemberFilter>("all");
   const [busy, setBusy] = useState(false);
   const editable = canEdit && !busy;
+  // Sammelpendenz einer Termin-/Listen-Abgabe: Aufgabe, Fälligkeit und Personen kommen aus der Abgabe
+  const submissionParent = !!todo.submission_assignment_id;
+  const fieldsEditable = editable && !submissionParent;
+  const { status: submission, setStatus: setSubmission } = useTodoSubmission(todo.id, "collective", canReadSubmission || canCollectSubmission);
+  const createSubmission = useCreateSubmissionFromTodo();
+  const [collectWithLink, setCollectWithLink] = useState(false);
   const members = useMemo(() => current.collective_members ?? [], [current.collective_members]);
   const counts = collectiveCounts(members);
   const memberIds = new Set(members.map((member) => member.participant_id).filter(Boolean));
   const addable = participants.filter((person) => !memberIds.has(person.id) && isParticipantSelectable(person));
   const visibleMembers = members.filter((member) => filter === "all" || (filter === "done" ? CLOSED.has(member.todo_status_code ?? "") : !CLOSED.has(member.todo_status_code ?? "")));
   const openCount = members.length - counts.closed;
+  // Personen einer laufenden Abgabe entfernt man über ihr Abgabefeld (sonst legte der Abgleich sie neu an)
+  const membersRemovable = editable && !submissionParent && !submission;
+  // «Als Abgabe einsammeln» (P5): nur eine laufende, noch nicht eingesammelte Sammelpendenz
+  const offerCollect = !submissionParent && canCollectSubmission && canEdit && openCount > 0 && !CLOSED.has(current.todo_status_code ?? "");
   const emptyText = members.length === 0 ? tc("noMembers") : visibleMembers.length === 0 ? tc("noneMatching") : null;
 
   useEffect(() => {
@@ -143,6 +162,18 @@ export function TodoCollectiveModal({ todo, canEdit, participants, participantsH
     } finally { setBusy(false); }
   }
 
+  async function collect() {
+    if (!editable) return;
+    setBusy(true);
+    try {
+      const result = await createSubmission(todo.id, { accessMode: collectWithLink ? "link" : "internal" });
+      if (result) {
+        setSubmission(await browserApiFetch<TodoSubmissionStatus>(`/api/protocol-todos/${todo.id}/submission`).catch(() => null));
+        onUpdated({ ...current });
+      }
+    } finally { setBusy(false); }
+  }
+
   async function save() {
     if (!editable || !task.trim()) return;
     setBusy(true);
@@ -180,7 +211,7 @@ export function TodoCollectiveModal({ todo, canEdit, participants, participantsH
   return <Modal open title={todo.task} className="todo-edit-modal todo-collective-modal" hideCloseButton onEscape={() => { if (!busy) onClose(); }} onClose={() => { if (!busy) onClose(); }}>
     <header className="todo-edit-heading">
       <div className="todo-edit-eyebrow">{tc("modalEyebrow")}{todo.protocol_number && <><span>·</span><span className="todo-edit-number">{todo.protocol_number}</span></>}</div>
-      <input aria-label={t("colTask")} className="todo-edit-title" value={task} disabled={!editable} onChange={(event) => setTask(event.target.value)} />
+      <input aria-label={t("colTask")} className="todo-edit-title" value={task} disabled={!fieldsEditable} onChange={(event) => setTask(event.target.value)} />
       <button type="button" className="todo-edit-close" title={tCommon("close")} aria-label={tCommon("close")} disabled={busy} onClick={onClose}><ActionIcon name="close" /></button>
     </header>
     <div className="todo-edit-body">
@@ -193,6 +224,31 @@ export function TodoCollectiveModal({ todo, canEdit, participants, participantsH
             <div><dt>{t("statusOpenLabel")}</dt><dd>{counts.open}</dd></div>
           </dl>
         </div>
+        {submission?.collective ? <div className="todo-collect-card">
+          <div className="todo-collect-card-head">
+            <span className="todo-collect-card-state">
+              <Badge variant="info">{tc("submissionRunning")}</Badge>
+              <small className="muted">{tc("submissionFields", { total: submission.collective.total, open: submission.collective.open })}</small>
+            </span>
+            <Link className="todo-collect-open" href={`/submission-assignments?assignment=${encodeURIComponent(submission.assignment_id)}` as Route}>
+              {tc("openInSubmissions")} <span aria-hidden="true">↗</span>
+            </Link>
+          </div>
+          <small className="muted">{submission.access_mode === "internal" ? tc("submissionInternalHint") : tc("submissionLinkHint")}</small>
+        </div> : null}
+        {!submission?.collective && offerCollect ? <div className="todo-collect-offer">
+          <span className="todo-collect-offer-icon" aria-hidden="true"><ActionIcon name="upload" /></span>
+          <span className="todo-collect-offer-text">
+            <strong>{tc("collectTitle")}</strong>
+            <small>{tc("collectText", { open: openCount, done: counts.closed })}</small>
+            <label className="checkbox-row todo-collect-link-choice">
+              <input type="checkbox" checked={collectWithLink} disabled={!editable} onChange={(event) => setCollectWithLink(event.target.checked)} />
+              <span>{t("collect.alsoViaLink")}</span>
+            </label>
+          </span>
+          <button type="button" className="button-secondary" disabled={!editable} onClick={() => void collect()}>{tc("collectButton")}</button>
+        </div> : null}
+        {submissionParent ? <small className="field-help">{tc("fromSubmissionHint")}</small> : null}
         <div className="field-stack">
           <div className="todo-collective-people-head">
             <span className="field-label">{tc("peopleLabel")}</span>
@@ -210,7 +266,7 @@ export function TodoCollectiveModal({ todo, canEdit, participants, participantsH
           {emptyText ? <span className="muted">{emptyText}</span> : (
             <table className="todo-collective-members">
               <thead>
-                <tr><th scope="col">{tc("colPerson")}</th><th scope="col">{tc("colStatus")}</th><th scope="col">{tc("colCompletedAt")}</th>{editable ? <th scope="col"><span className="visually-hidden">{tCommon("actions")}</span></th> : null}</tr>
+                <tr><th scope="col">{tc("colPerson")}</th><th scope="col">{tc("colStatus")}</th><th scope="col">{tc("colCompletedAt")}</th>{membersRemovable ? <th scope="col"><span className="visually-hidden">{tCommon("actions")}</span></th> : null}</tr>
               </thead>
               <tbody>
                 {visibleMembers.map((member) => {
@@ -219,7 +275,7 @@ export function TodoCollectiveModal({ todo, canEdit, participants, participantsH
                     <td><span className="todo-collective-member-name"><TodoAvatar person={member.participant_id ? { id: member.participant_id, name: member.name ?? "?" } : null} size="sm" />{member.name ?? "?"}</span></td>
                     <td><span className={`todo-collective-status todo-collective-status-${code}`}>{memberStatusLabel(code, t, tc)}</span></td>
                     <td>{member.completed_at && code === "done" ? formatDate(member.completed_at) : "–"}</td> {/* i18n-ok: Platzhalter-Strich, kein Text */}
-                    {editable ? <td className="todo-collective-member-actions">
+                    {membersRemovable ? <td className="todo-collective-member-actions">
                       <button type="button" className="button-icon-soft-sm" aria-label={tc("removePerson", { name: member.name ?? "?" })} title={tc("removePerson", { name: member.name ?? "?" })} onClick={() => void removePerson(member)}><ActionIcon name="close" /></button>
                     </td> : null}
                   </tr>;
@@ -227,7 +283,7 @@ export function TodoCollectiveModal({ todo, canEdit, participants, participantsH
               </tbody>
             </table>
           )}
-          {editable && !participantsHidden ? (
+          {editable && !submissionParent && !participantsHidden && (!submission || canCollectSubmission) ? (
             <div className="todo-collective-add">
               <SearchableSelect
                 options={addable}
@@ -258,18 +314,18 @@ export function TodoCollectiveModal({ todo, canEdit, participants, participantsH
       </div>
       <aside className="todo-edit-sidebar">
         <div className="field-stack"><span className="field-label">{tc("dueForAll")}</span>
-          {editable ? <TodoDueMenu todoId={todo.id} label={dueLabel} dueDate={duePatch ? duePatch.due_date ?? null : current.due_date} onApply={(patch, label) => { setDuePatch(patch); setDueLabel(label); }} /> : <span>{dueLabel}</span>}
+          {fieldsEditable ? <TodoDueMenu todoId={todo.id} label={dueLabel} dueDate={duePatch ? duePatch.due_date ?? null : current.due_date} onApply={(patch, label) => { setDuePatch(patch); setDueLabel(label); }} /> : <span>{dueLabel}</span>}
           {duePatch && <small className="muted">{t("appliedOnSaveHint")}</small>}
         </div>
         <div className="field-stack"><span className="field-label">{t("colTags")}</span>
-          <TagInput value={tags.join(",")} onChange={(value) => setTags(value.split(",").map((tag) => tag.trim()).filter(Boolean))} suggestions={tagSuggestions} alwaysShowPlaceholder placeholder={t("addTagPlaceholder")} readOnly={!editable} />
+          <TagInput value={tags.join(",")} onChange={(value) => setTags(value.split(",").map((tag) => tag.trim()).filter(Boolean))} suggestions={tagSuggestions} alwaysShowPlaceholder placeholder={t("addTagPlaceholder")} readOnly={!fieldsEditable} />
         </div>
         <p className="field-help">{tc("forAllHint", { count: members.length })}</p>
-        {editable && openCount > 0 ? <button type="button" className="button-secondary todo-collective-close" onClick={() => void closeOpen()}>{tc("closeOpen")}</button> : null}
+        {editable && !submissionParent && openCount > 0 ? <button type="button" className="button-secondary todo-collective-close" onClick={() => void closeOpen()}>{tc("closeOpen")}</button> : null}
       </aside>
     </div>
     <footer className="todo-edit-footer">
-      {canEdit && <button type="button" className="todo-edit-delete" disabled={busy} onClick={() => void remove()}>{t("deleteButton")}</button>}
+      {canEdit && !submissionParent && <button type="button" className="todo-edit-delete" disabled={busy} onClick={() => void remove()}>{t("deleteButton")}</button>}
       <div className="todo-edit-actions">
         <button type="button" className="button-secondary" disabled={busy} onClick={onClose}>{tCommon("cancel")}</button>
         {canEdit && <button type="button" className="button-primary" disabled={busy || !task.trim()} onClick={() => void save()}>{busy ? t("savingEllipsis") : t("saveButton")}</button>}

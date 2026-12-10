@@ -24,6 +24,7 @@ import { useAssignmentVisibility } from "@/lib/participants/assignment-visibilit
 import {
   CycleConfigSummary,
   StructuredListDefinition,
+  SubmissionAccessMode,
   SubmissionAssignment,
   SubmissionAutoClose,
   SubmissionFileVisibility,
@@ -110,6 +111,8 @@ export type FormState = {
   todo_tags: string[];
   /** «Abgabe-Tag erstellen»: zusätzlich ein Tag mit dem Titel der Abgabe (Standard aus) */
   todo_own_tag: boolean;
+  /** «internal» = nur aus der Pendenz, ohne Links und persönlichen Link (1.14, Migration 0980) */
+  access_mode: SubmissionAccessMode;
 };
 
 export const initialForm: FormState = {
@@ -144,6 +147,7 @@ export const initialForm: FormState = {
   manual_elements: [],
   todo_tags: [],
   todo_own_tag: false,
+  access_mode: "link",
 };
 
 type TFunc = (key: string, values?: Record<string, string | number | Date>) => string;
@@ -158,7 +162,7 @@ export function sortOrderLabel(t: TFunc): Record<SubmissionSortOrder, string> {
 
 // Alle Personenfelder eines Termins, die als "verantwortliche Person" einer Termin-Abgabe in Frage
 // kommen (Backend: EVENT_RESPONSIBLE_FIELDS in submission_service.py).
-function singleParticipantEventFields(t: TFunc): { value: string; label: string }[] {
+export function singleParticipantEventFields(t: TFunc): { value: string; label: string }[] {
   return [
     { value: "organizer_ids", label: t("fieldOrganizers") },
     { value: "leadership_ids", label: t("fieldLeadership") },
@@ -242,6 +246,7 @@ export function formFromAssignment(assignment: SubmissionAssignment): FormState 
           : [newManualElement(assignment.title, { window_end: assignment.deadline ?? "" })],
     todo_tags: assignment.todo_tags ?? [],
     todo_own_tag: assignment.todo_own_tag ?? false,
+    access_mode: assignment.access_mode ?? "link",
   };
 }
 
@@ -251,6 +256,8 @@ export function formFromAssignment(assignment: SubmissionAssignment): FormState 
 export function assignmentPayload(form: FormState) {
   const isEvents = form.source_type === "events";
   const isManual = form.source_type === "manual";
+  // «Nur intern»: keine Abgabe-Links und kein persönlicher Link (Backend weist beides sonst ab)
+  const internal = form.access_mode === "internal";
   return {
     title: form.title.trim(),
     description: form.description || null,
@@ -272,10 +279,11 @@ export function assignmentPayload(form: FormState) {
     auto_close: form.auto_close,
     keep_open_after_end: hasEnd(form) && form.keep_open_after_end,
     responsible_participant_source: form.source_type === "manual" ? null : form.responsible_participant_source || null,
-    owner_access: form.owner_access,
+    owner_access: internal ? "off" : form.owner_access,
     owner_access_days: form.owner_access_days === "" ? 30 : Math.min(90, Math.max(1, Math.round(Number(form.owner_access_days)))),
-    owner_resubmit_only_personal: form.owner_access === "manage" && form.owner_resubmit_only_personal,
-    link_ids: form.link_ids,
+    owner_resubmit_only_personal: !internal && form.owner_access === "manage" && form.owner_resubmit_only_personal,
+    link_ids: internal ? [] : form.link_ids,
+    access_mode: form.access_mode,
     reviewer_ids: form.reviewer_ids,
     todo_tags: form.todo_tags,
     todo_own_tag: form.todo_own_tag,
@@ -316,7 +324,15 @@ export function formProblem(form: FormState, t: TFunc): string | null {
     if (form.manual_elements.some((element) => !element.name.trim())) return t("wizard.manual.nameMissing");
     if (form.manual_elements.some(manualWindowInvalid)) return t("wizard.manual.windowInvalid");
   }
+  if (internalWithoutResponsible(form)) return t("accessMode.needsResponsible");
   return null;
+}
+
+/** «Nur intern» ohne Verantwortliche: niemand könnte einreichen (Backend _ensure_internal_responsible). */
+export function internalWithoutResponsible(form: FormState): boolean {
+  if (form.access_mode !== "internal") return false;
+  if (form.source_type === "manual") return form.manual_elements.some((element) => element.responsible_participant_ids.length === 0);
+  return !form.responsible_participant_source;
 }
 
 function manualWindowInvalid(element: ManualElementForm): boolean {
@@ -493,6 +509,22 @@ type SummaryContext = {
   exampleEvent?: ExampleEvent | null;
 };
 
+/** Text der Rückfrage «auf nur intern umstellen» (Design a2), Zeilen mit Umbruch. */
+export function internalSwitchMessage(form: FormState, linkNames: string[], responsibleLabel: string | null, t: TFunc): string {
+  const hasResponsible = form.source_type === "manual" ? manualResponsibleCount(form) > 0 : Boolean(form.responsible_participant_source);
+  return [
+    t("accessMode.confirmIntro"),
+    linkNames.length > 0 ? t("accessMode.confirmLinks", { count: linkNames.length, links: linkNames.join(", ") }) : null,
+    t("accessMode.confirmLinkViewers"),
+    t("accessMode.confirmFilesStay"),
+    !hasResponsible
+      ? t("accessMode.needsResponsible")
+      : responsibleLabel
+        ? t("accessMode.confirmResponsibleField", { name: responsibleLabel })
+        : t("accessMode.confirmResponsible"),
+  ].filter(Boolean).join("\n");
+}
+
 /** Zusammenfassung je Abschnitt für die Karten beim Bearbeiten (rein, getestet). */
 export function sectionSummaries(form: FormState, context: SummaryContext, t: TFunc): Record<SectionKey, SectionSummary> {
   const isEvents = form.source_type === "events";
@@ -537,7 +569,9 @@ export function sectionSummaries(form: FormState, context: SummaryContext, t: TF
         warn: false,
       };
 
-  const ownerMode = t(`wizard.ownerShort.${form.owner_access}`);
+  // «Nur intern» hat keinen persönlichen Link
+  const owner = form.access_mode === "internal" ? "off" : form.owner_access;
+  const ownerMode = t(`wizard.ownerShort.${owner}`);
   const manualResponsible = manualResponsibleCount(form);
   const responsible: SectionSummary = isManual
     ? manualResponsible > 0
@@ -546,7 +580,7 @@ export function sectionSummaries(form: FormState, context: SummaryContext, t: TF
           value: t("wizard.summary.manualResponsibleValue", { count: manualResponsible, mode: ownerMode }),
           detail: [
             t("wizard.summary.todoPerElement"),
-            form.owner_access !== "off" ? t("wizard.summary.ownerDays", { days: form.owner_access_days === "" ? 30 : Number(form.owner_access_days) }) : null,
+            owner !== "off" ? t("wizard.summary.ownerDays", { days: form.owner_access_days === "" ? 30 : Number(form.owner_access_days) }) : null,
           ].filter(Boolean).join(" · "),
           warn: false,
         }
@@ -559,7 +593,7 @@ export function sectionSummaries(form: FormState, context: SummaryContext, t: TF
           value: t("wizard.summary.responsibleValue", { name: context.responsibleLabel ?? "", mode: ownerMode }),
           detail: [
             isEvents ? t("wizard.summary.todoPerEvent") : t("wizard.summary.todoPerEntry"),
-            form.owner_access !== "off" ? t("wizard.summary.ownerDays", { days: form.owner_access_days === "" ? 30 : Number(form.owner_access_days) }) : null,
+            owner !== "off" ? t("wizard.summary.ownerDays", { days: form.owner_access_days === "" ? 30 : Number(form.owner_access_days) }) : null,
           ].filter(Boolean).join(" · "),
           warn: false,
         }
@@ -581,7 +615,12 @@ export function sectionSummaries(form: FormState, context: SummaryContext, t: TF
     warn: false,
   };
 
-  const access: SectionSummary = {
+  const access: SectionSummary = form.access_mode === "internal" ? {
+    label: t("wizard.steps.access"),
+    value: `${t("accessMode.internal")} · ${t("wizard.summary.reviewers", { count: form.reviewer_ids.length })}`,
+    detail: t("accessMode.internalDetail"),
+    warn: internalWithoutResponsible(form),
+  } : {
     label: t("wizard.steps.access"),
     value: `${context.linkNames.length ? context.linkNames.join(", ") : t("wizard.summary.noLink")} · ${t("wizard.summary.reviewers", { count: form.reviewer_ids.length })}`,
     detail: context.linkNames.length ? t("wizard.summary.visibility", { who: t(`wizard.visibilityShort.${form.file_visibility}`) }) : t("wizard.summary.unreachable"),
@@ -656,7 +695,7 @@ const SECTION_ICONS: Record<SectionKey, ReactNode> = {
 
 /** Feldzeile (Design v6, «Label links»): Label und Hilfetext links, Feld rechts, Trennlinie oben;
  * unter 640 px untereinander. */
-function FieldRow({
+export function FieldRow({
   label,
   labelId,
   htmlFor,
@@ -701,7 +740,7 @@ function FieldRow({
 }
 
 /** Chips als Einfachauswahl (Tag der Termine, Liste) mit Tastatur wie eine Radio-Gruppe. */
-function ChipRadioGroup({
+export function ChipRadioGroup({
   options,
   value,
   onChange,
@@ -762,6 +801,8 @@ type Props = {
   todoTagConfig?: TagConfig;
   /** Rückfrage vor dem Entfernen eines gespeicherten Elements (seine Dateien werden gelöscht). Ohne: sofort */
   confirmRemoveElement?: (name: string) => Promise<boolean>;
+  /** Rückfrage vor dem Umstellen auf «nur intern» (Links führen nicht mehr hin). Ohne: sofort */
+  confirmInternal?: (options: { title: string; message: string; confirmLabel: string }) => Promise<boolean>;
   onSubmit: () => void | Promise<void>;
   onClose: () => void;
   onManageLinks: () => void;
@@ -787,6 +828,7 @@ export function SubmissionAssignmentFormModal({
   participantsHidden = false,
   todoTagConfig = {},
   confirmRemoveElement,
+  confirmInternal,
   onSubmit,
   onClose,
   onManageLinks,
@@ -940,6 +982,32 @@ export function SubmissionAssignmentFormModal({
     // Gespeicherte Elemente können Einreichungen haben: nur nach Rückfrage entfernen
     if (element.id !== null && confirmRemoveElement && !(await confirmRemoveElement(element.name.trim() || t("wizard.manual.unnamed")))) return;
     setForm((c) => ({ ...c, manual_elements: c.manual_elements.filter((item) => item.key !== element.key) }));
+  }
+
+  const internal = form.access_mode === "internal";
+
+  /** Umschalter «Nur intern» / «Intern und über einen Link»; link → intern nur nach Rückfrage. */
+  async function chooseAccessMode(mode: SubmissionAccessMode) {
+    if (mode === form.access_mode) return;
+    if (mode === "internal") {
+      if (editing && confirmInternal) {
+        const responsibleLabel = responsibleOptions.find((option) => option.value === form.responsible_participant_source)?.label ?? null;
+        const ok = await confirmInternal({
+          title: t("accessMode.confirmTitle", { title: form.title.trim() || t("todoOwnTagUntitled") }),
+          message: internalSwitchMessage(form, selectedLinks.map((link) => link.name), responsibleLabel, t),
+          confirmLabel: t("accessMode.confirmAction"),
+        });
+        if (!ok) return;
+      }
+      setForm((c) => ({ ...c, access_mode: "internal" }));
+      return;
+    }
+    // Zurück auf «mit Link»: ohne Auswahl die Standard-Links wie beim Anlegen
+    setForm((c) => ({
+      ...c,
+      access_mode: "link",
+      link_ids: c.link_ids.length > 0 ? c.link_ids : links.filter((link) => link.is_default).map((link) => link.id),
+    }));
   }
 
   function toggleReviewer(id: string) {
@@ -1339,7 +1407,7 @@ export function SubmissionAssignmentFormModal({
                     />
                   </div>
                 </FieldRow>
-                <FieldRow
+                {internal ? null : <FieldRow
                   label={t("fields.ownerLabel")}
                   labelId={ids("owner")}
                   help={t("fields.ownerHelp")}
@@ -1377,7 +1445,7 @@ export function SubmissionAssignmentFormModal({
                       </div>
                     ) : null}
                   </div>
-                </FieldRow>
+                </FieldRow>}
               </>
             ) : null}
           </>
@@ -1536,7 +1604,21 @@ export function SubmissionAssignmentFormModal({
       case "access":
         return (
           <>
-            <FieldRow
+            <FieldRow label={t("accessMode.label")} labelId={ids("access-mode")} help={t("accessMode.help")} invalid={internalWithoutResponsible(form)}>
+              <div className="subm-field-stack">
+                <SegmentedControl
+                  aria-labelledby={ids("access-mode")}
+                  value={form.access_mode}
+                  onChange={(mode) => void chooseAccessMode(mode)}
+                  options={(["internal", "link"] as const).map((mode) => ({ value: mode, label: t(`accessMode.${mode}`) }))}
+                />
+                <p className="subm-field-description">
+                  {internalWithoutResponsible(form) ? t("accessMode.needsResponsible") : t(`accessMode.${form.access_mode}Help`)}
+                </p>
+              </div>
+            </FieldRow>
+
+            {internal ? null : <FieldRow
               label={t("reachableViaLabel")}
               labelId={ids("links")}
               help={t("fields.linksHelp")}
@@ -1566,7 +1648,7 @@ export function SubmissionAssignmentFormModal({
                   {noLinkChosen ? <span className="subm-edit-warn">{t("noLinkSelectedHelp")}</span> : null}
                 </div>
               )}
-            </FieldRow>
+            </FieldRow>}
 
             <FieldRow label={t("reviewers.label")} labelId={ids("reviewers")} help={t("reviewers.help")}>
               {availableReviewers.length === 0 ? (

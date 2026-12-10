@@ -88,7 +88,15 @@ def create_default_link(db: Session, tenant_id: int, *, commit: bool = True) -> 
 
 
 def attach_assignments(db: Session, link: SubmissionLink, assignment_ids: list[int]) -> None:
-    """Make the given Abgaben reachable over `link` (no-op for already attached ones)."""
+    """Make the given Abgaben reachable over `link` (no-op for already attached ones). Abgaben
+    «nur intern» (0980) bleiben ohne Link - auch beim Klonen/Import ohne Links im Archiv."""
+    from app.models import SubmissionAssignment
+
+    if assignment_ids:
+        internal = set(db.scalars(
+            select(SubmissionAssignment.id).where(SubmissionAssignment.id.in_(assignment_ids), SubmissionAssignment.access_mode == "internal")
+        ))
+        assignment_ids = [assignment_id for assignment_id in assignment_ids if assignment_id not in internal]
     if not assignment_ids:
         return
     db.execute(

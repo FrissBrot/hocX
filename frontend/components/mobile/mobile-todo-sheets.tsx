@@ -21,13 +21,14 @@ import { ApiError, browserApiFetch } from "@/lib/api/client";
 import { expectedFor, saveWithConflictChoice } from "@/lib/collab/field-conflict";
 import { useConflictChoice } from "@/lib/hooks/use-conflict-choice";
 import { can, featureAccess } from "@/lib/permissions";
-import { canToggleTodo } from "@/lib/todo-permissions";
+import { canEditOwnNotes, canToggleTodo, isOwnTodo } from "@/lib/todo-permissions";
+import { LazyRichTextEditor as RichTextEditor } from "@/components/ui/rich-text-editor-lazy";
 import { isCollectiveParent } from "@/components/todos/todo-collective-parts";
 import { TodoFineSection } from "@/components/finances/todo-fine-section";
-import { TodoAutoCloseHint, TodoCollectPanel, TodoSubmittedFileItems, useTodoSubmissionStatus } from "@/components/todos/todo-submission-collect";
+import { TodoAutoCloseHint, TodoCollectPanel, TodoSubmittedFileItems, useTodoSubmission } from "@/components/todos/todo-submission-collect";
 import { canCollectAsSubmission } from "@/components/todos/use-create-submission-from-todo";
 import type { TagConfig } from "@/lib/hooks/use-tag-config";
-import type { ParticipantSummary, TodoListItem } from "@/types/api";
+import type { ParticipantSummary, TodoDetails, TodoListItem } from "@/types/api";
 import { useInboxSubjectSeen } from "@/lib/inbox/inbox-store";
 import { AssignmentVisibilityWarning } from "@/components/ui/assignment-visibility-warning";
 import { useAssignmentVisibility } from "@/lib/participants/assignment-visibility";
@@ -99,8 +100,36 @@ export function TodoDetailSheet({
   const finesEnabled = featureAccess(session, "todo_fines") !== "none";
   // «Datei einsammeln» wie im Desktop-Dialog (Abschnitt Dateien)
   const canCollect = canEdit && can(session, "submissions.manage");
-  const submission = useTodoSubmissionStatus(todo.id, todo.submission_assignment_id, can(session, "submissions.read"));
+  // Eigene Pendenz: Stand (und Hochladen) der eigenen Abgabe auch ohne Abgaben lesen
+  const own = !!session && isOwnTodo(session, todo) && can(session, "todos.complete_own");
+  const { status: submission, setStatus: setSubmission } = useTodoSubmission(todo.id, todo.submission_assignment_id, can(session, "submissions.read") || own);
   const showFiles = (canCollect && canCollectAsSubmission(todo)) || !!submission;
+
+  // Notizen (1.14): wie am Desktop - mit «Pendenzen bearbeiten» alles, sonst die eigene Einzel-/Kind-Pendenz
+  const notesEditable = !collectiveParent && (canEdit || (!!session && canEditOwnNotes(session, todo)));
+  const [details, setDetails] = useState<TodoDetails | null>(null);
+  const [notesDraft, setNotesDraft] = useState<string | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    browserApiFetch<TodoDetails>(`/api/protocol-todos/${todo.id}/details`)
+      .then((loaded) => { if (!cancelled) { setDetails(loaded); setNotesDraft(loaded.notes); } })
+      .catch(() => { if (!cancelled) setDetails(null); });
+    return () => { cancelled = true; };
+  }, [todo.id]);
+  const notesChanged = !!details && notesDraft !== null && notesDraft.trim() !== details.notes.trim();
+
+  async function saveNotes() {
+    if (!notesEditable || !notesChanged || notesDraft === null) return;
+    setBusy(true);
+    try {
+      setDetails(await browserApiFetch<TodoDetails>(`/api/protocol-todos/${todo.id}/details`, { method: "PUT", body: JSON.stringify({ notes: notesDraft }) }));
+      showToast(t("todos.notesSaved"), "success");
+    } catch (error) {
+      showToast(errorText(error, tTodos("saveFailed")), "error");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   const askConflict = useConflictChoice();
   // Warnung, wenn eine zugewiesene Person die Pendenz mit ihren Rollen nicht sieht (1.12.2)
@@ -331,7 +360,21 @@ export function TodoDetailSheet({
               disabled={busy}
               onBusyChange={setBusy}
               onTodoChange={(updated) => onChange({ ...todo, ...updated })}
+              onStatusChange={(next) => {
+                setSubmission(next);
+                if (next.files.some((file) => file.scan_status === "clean")) onChange({ ...todo, todo_status_code: "done", todo_status_id: TODO_STATUS.done });
+              }}
             />
+          </div>
+        ) : null}
+
+        {details && (notesEditable || details.notes.trim()) ? (
+          <div className="mobile-field-block">
+            <div className="mobile-eyebrow">{todo.parent_id ? tTodos("collective.myNotes") : tTodos("notesLabel")}</div>
+            <RichTextEditor value={notesDraft ?? ""} onChange={setNotesDraft} readOnly={!notesEditable || busy} placeholder={tTodos("notesPlaceholder")} />
+            {notesEditable && notesChanged ? (
+              <button type="button" className="button-primary" disabled={busy} onClick={() => void saveNotes()}>{t("todos.saveNotes")}</button>
+            ) : null}
           </div>
         ) : null}
 

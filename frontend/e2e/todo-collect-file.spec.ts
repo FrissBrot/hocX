@@ -77,6 +77,8 @@ test("Pendenz: Datei einsammeln im Abschnitt Dateien", async ({ request, page, b
   await shoot(page, "1a-1440", offer.task, async (p) => { await expect(dialogOf(p).getByText("Datei fehlt noch?")).toBeVisible(); });
 
   await openTodo(page, offer.task);
+  // Standard ist «nur intern» (1.14); hier mit Link, damit die Statuskarte den Link zeigt
+  await dialogOf(page).getByLabel(/Auch über einen Link/).check();
   await dialogOf(page).getByRole("button", { name: "Einsammeln" }).click();
   await expect(dialogOf(page).getByText("Abgabe offen")).toBeVisible({ timeout: 30_000 });
   await expect(dialogOf(page).getByText("Wird automatisch erledigt, sobald die Datei eingereicht ist.")).toBeVisible();
@@ -104,7 +106,7 @@ test("Pendenz: Datei einsammeln im Abschnitt Dateien", async ({ request, page, b
   expect(todosAfterStop.find((item) => item.id === stopping.id)).toMatchObject({ submission_assignment_id: null, todo_status_code: "open" });
 
   // ── 1c: echte Einreichung über die öffentliche Abgabebox ─────────────────────────────────
-  const created = await ok(request, "post", `/api/protocol-todos/${submitted.id}/create-submission`);
+  const created = await ok(request, "post", `/api/protocol-todos/${submitted.id}/create-submission`, { access_mode: "link" });
   const elementUrl = new URL(created.element_url as string);
   const publicContext = await browser.newContext({ baseURL: process.env.E2E_ABGABEBOX_BASE_URL, storageState: undefined });
   try {

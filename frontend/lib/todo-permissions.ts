@@ -24,3 +24,20 @@ export function isOwnTodo(session: TodoToggleSession, todo: TodoToggleTarget): b
 export function canToggleTodo(session: TodoToggleSession, todo: TodoToggleTarget): boolean {
   return can(session, "meetings.edit") || (can(session, "todos.complete_own") && isOwnTodo(session, todo));
 }
+
+/** Gemeinsame Pendenz mehrerer Verantwortlicher (kein Kind einer Sammelpendenz). */
+export function isSharedTodo(todo: TodoToggleTarget & { parent_id?: string | null }): boolean {
+  if (todo.parent_id) return false;
+  return new Set((todo.assigned_participant_ids ?? []).filter(Boolean)).size > 1;
+}
+
+/**
+ * «Meine Notizen» ohne «Pendenzen bearbeiten» (Nutzerentscheide 9./10.12.2026): mit
+ * «eigene Pendenzen erledigen» nur auf der eigenen Einzel- oder Kind-Pendenz; die Notizen einer
+ * gemeinsamen Pendenz gehören allen Verantwortlichen und ändert nur, wer bearbeiten darf.
+ * Das Backend prüft PUT /api/protocol-todos/{id}/details selbst.
+ */
+export function canEditOwnNotes(session: TodoToggleSession, todo: TodoToggleTarget & { parent_id?: string | null }): boolean {
+  if (can(session, "meetings.edit")) return true;
+  return can(session, "todos.complete_own") && isOwnTodo(session, todo) && !isSharedTodo(todo);
+}

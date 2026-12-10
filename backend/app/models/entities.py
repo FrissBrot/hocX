@@ -2547,6 +2547,9 @@ class SubmissionAssignment(Base, TimestampMixin, UpdatedAtMixin):
         CheckConstraint("max_video_size_mb IS NULL OR max_video_size_mb BETWEEN 1 AND 1024", name="ck_submission_assignment_max_video_size"),
         CheckConstraint("sort_order IN ('alphabetical', 'date', 'proximity')", name="ck_submission_assignment_sort_order"),
         CheckConstraint("auto_close IN ('never', 'first_upload', 'max_files')", name="ck_submission_assignment_auto_close"),
+        # «Nur intern» oder «intern und über einen Link» (Migration 0980); intern ohne persönlichen Link
+        CheckConstraint("access_mode IN ('internal', 'link')", name="ck_submission_assignment_access_mode"),
+        CheckConstraint("access_mode = 'link' OR owner_access = 'off'", name="ck_submission_assignment_internal_owner_access"),
         Index("idx_submission_assignment_tenant_active", "tenant_id", "is_active"),
         Index("idx_submission_assignment_list_definition", "list_definition_id"),
         Index("idx_submission_assignment_cycle_config", "cycle_config_id"),
@@ -2598,6 +2601,9 @@ class SubmissionAssignment(Base, TimestampMixin, UpdatedAtMixin):
     owner_resubmit_only_personal: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
     # Alle Elemente abgegeben oder geschlossen, nichts kommt mehr dazu (0182, Reiter «Abgeschlossen»)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # «internal» = nur angemeldet aus der Pendenz, ohne Abgabe-Link (die Abgabebox findet sie nicht,
+    # Trigger trg_submission_assignment_link_internal); «link» = zusätzlich über Abgabe-Links (0980)
+    access_mode: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'link'"), default="link")
     # Ueber welche Abgabe-Links (SubmissionLink) diese Abgabe oeffentlich erreichbar ist. Ohne
     # Link ist sie ueber die Abgabebox nicht erreichbar.
     links: Mapped[list["SubmissionLink"]] = relationship(

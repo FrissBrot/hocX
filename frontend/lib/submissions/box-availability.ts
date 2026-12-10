@@ -56,6 +56,20 @@ export function boxHint(
   return null;
 }
 
+/**
+ * Hinweis zur Abgabebox für eine Abgabe. «Nur intern» (1.14) steht nie in der Abgabebox - gewollt,
+ * also kein Hinweis (eingereicht wird in der Pendenz).
+ */
+export function assignmentBoxHint(
+  assignment: Pick<SubmissionAssignment, "link_ids" | "link_state" | "completed_at" | "access_mode">,
+  summary: AssignmentSummary | undefined,
+  links: Pick<SubmissionLink, "id" | "expired">[],
+  linksLoaded: boolean,
+): BoxHint | null {
+  if (assignment.access_mode === "internal") return null;
+  return boxHint(summary, Boolean(assignment.completed_at), assignmentLinkState(assignment, links, linksLoaded));
+}
+
 /** Kein Element einreichbar, keines öffnet später, mindestens eines ist abgelaufen. */
 export function windowExpired(summary: AssignmentSummary | undefined): boolean {
   const box = summary?.box;

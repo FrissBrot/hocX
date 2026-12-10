@@ -144,7 +144,8 @@
     "todo_collective_task_package": "A task from a task package cannot be converted.",
     "todo_collective_fines": "This task already has fines; it can no longer be converted.",
     "todo_collective_no_people": "A collective task needs at least one person.",
-    "todo_not_collective": "This task is not a collective task."
+    "todo_not_collective": "This task is not a collective task.",
+    "todo_collective_submission_parent": "Task, due date and people of this group task come from the submission and are changed there."
   },
   "personal": {
     "pageTitle": "My tasks",
@@ -229,16 +230,16 @@
       "todo_from_task_package": "Todos from a task package cannot be collected as a submission.",
       "todo_closed": "Completed or cancelled todos cannot be collected as a submission.",
       "todo_without_assignee": "The todo needs a responsible person to be collected as a submission.",
-      "todo_too_many_assignees": "A submission has at most 50 responsible people per element.",
+      "todo_too_many_assignees": "Too many people for one submission.",
       "submission_no_default_link": "There is no default link for submissions. Please create a link under Submissions first.",
       "protocol_closed": "The minutes are already closed.",
-      "submission_conflict": "The submission could not be created. Please try again."
+      "submission_conflict": "The submission could not be created. Please try again.",
+      "todo_collective_submission": "A group task is collected as a whole (in the group task dialog)."
     }
   },
   "filesCount": "{count, plural, one {# file} other {# files}}",
   "collect": {
     "offerTitle": "File still missing?",
-    "offerText": "Collect it as a submission. The task completes itself as soon as the file arrives.",
     "collect": "Collect",
     "badgeOpen": "Submission open",
     "badgeClosed": "Submission closed",
@@ -269,7 +270,20 @@
       "submission_not_stoppable": "This submission cannot be stopped here (already submitted or several elements). Please edit it under Submissions.",
       "protocol_closed": "The minutes are closed.",
       "todo_not_submission": "This task does not belong to a submission."
-    }
+    },
+    "offerTextInternal": "Collect as a submission: the responsible person uploads the file here in their task. The task completes itself once the file has been checked.",
+    "offerTextLink": "Collect as a submission: upload in the task or without signing in via a link. The task completes itself once the file has been checked.",
+    "alsoViaLink": "Also via a link, without signing in – only for those who receive the link",
+    "responsibleUploadsHere": "{count, plural, one {{names} uploads the file in the task} other {{names} upload the file in the task}}",
+    "internalOnly": "Internal only: there is no link.",
+    "dropTitle": "Drag a file here or choose one",
+    "chooseFile": "Choose file",
+    "uploading": "Uploading …",
+    "uploaded": "File uploaded – it is being checked for viruses.",
+    "uploadFailed": "“{name}” could not be uploaded.",
+    "uploadAnyType": "All file types",
+    "uploadRemaining": "{count, plural, =0 {no more files} one {# more file} other {# more files}}",
+    "uploadMaxSize": "up to {size} MB per file"
   },
   "fileDrop": {
     "searchHint": "or drag into the window",
@@ -339,6 +353,15 @@
     "hidePeople": "Hide people of “{task}”",
     "noMembers": "No people yet.",
     "statusCancelled": "Cancelled",
-    "noneMatching": "No people in this selection."
+    "noneMatching": "No people in this selection.",
+    "submissionRunning": "Submission running",
+    "submissionFields": "{total, plural, one {# submission field} other {# submission fields}}, {open} open",
+    "openInSubmissions": "Open in submissions",
+    "submissionInternalHint": "Internal only: each person uploads their file directly in their task. Closed submission fields can be reopened in submissions.",
+    "submissionLinkHint": "Each person uploads in their task or via the link. Closed submission fields can be reopened in submissions.",
+    "collectTitle": "Collect as a submission",
+    "collectText": "Each person gets a submission field, e.g. for a confirmation. {open} open – completes with the file; {done} already done – field closed right away.",
+    "collectButton": "Create submission",
+    "fromSubmissionHint": "Group task from a submission: task, due date and people come from the submission and are changed there. Each task completes with its file."
   }
 }

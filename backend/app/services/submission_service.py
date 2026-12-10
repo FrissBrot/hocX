@@ -3,7 +3,7 @@ from __future__ import annotations
 import uuid
 from datetime import UTC, date, datetime, timedelta
 
-from sqlalchemy import func, select, text
+from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -201,6 +201,24 @@ def upload_key_filter(key: ElementKey) -> list:
 
 # Personenfelder eines Termins, die eine Termin-Abgabe als «verantwortliche Person» nutzen darf.
 # Nur diese - der Wert kommt aus dem Formular und wurde früher ungeprüft per getattr gelesen.
+def people_without_login(db: Session, tenant_id: int, ids: set[int]) -> list[str]:
+    """Namen der Personen (des Mandanten), die sich nicht anmelden können: ohne Login, inaktiv oder
+    ausgetreten (Participant.has_left). Sortiert, für Warnungen bei «nur intern»."""
+    if not ids:
+        return []
+    people = db.scalars(select(Participant).where(Participant.id.in_(ids), Participant.tenant_id == tenant_id))
+    return sorted(
+        (person.display_name for person in people if not person.login_enabled or not person.is_active or person.has_left),
+        key=str.lower,
+    )
+
+
+# Höchstens so viele Namen in der Warnung «können nicht einreichen» (die Zahl ist immer vollständig)
+MAX_CANNOT_SUBMIT_NAMES = 20
+# Wie eine Abgabe erreichbar ist (Migration 0980)
+INTERNAL = "internal"
+LINK = "link"
+
 EVENT_RESPONSIBLE_FIELDS = (
     "organizer_ids", "leadership_ids", "participant_ids", "spezial1_ids", "spezial2_ids", "spezial3_ids",
 )
@@ -429,17 +447,28 @@ class SubmissionService:
         return self.repository.get_assignment(db, assignment_id)
 
     def create_assignment(
-        self, db: Session, payload: SubmissionAssignmentCreate, *, tenant_id: int, link_todo: ProtocolTodo | None = None
+        self, db: Session, payload: SubmissionAssignmentCreate, *, tenant_id: int, link_todo: ProtocolTodo | None = None,
+        element_todos: list[ProtocolTodo] | None = None,
     ) -> SubmissionAssignmentRead:
         """Abgabe anlegen. ``link_todo`` (nur Einzelabgaben, todo_submission_service): diese
         bestehende Pendenz wird im selben Commit zur Pendenz des Standard-Elements, bevor der
-        Abgleich läuft - er übernimmt sie statt eine zweite anzulegen."""
+        Abgleich läuft - er übernimmt sie statt eine zweite anzulegen. ``element_todos`` (Abgabe aus
+        einer Sammelpendenz, 1.14): je Element in der Reihenfolge von ``manual_elements`` die
+        bestehende Kind-Pendenz; ist sie schon erledigt/abgebrochen, ist ihr Element gleich zu."""
         self._validate_source_fields(payload)
         if payload.manual_elements is not None and payload.source_type != "manual":
             raise ValueError("Elemente gibt es nur bei Einzelabgaben")
         list_definition_id = self._resolve_list_definition_tenant(db, payload.list_definition_id, tenant_id=tenant_id)
         values = payload.model_dump(exclude={"reviewer_ids", "file_visibility", "manual_elements"})  # Prüfer/Freigabe setzt die Route (submission_reviewer_service)
         link_ids = values.pop("link_ids")
+        internal = payload.access_mode == INTERNAL
+        if internal:
+            # «Nur intern» (0980): kein Abgabe-Link, kein persönlicher Link - eingereicht wird nur
+            # angemeldet aus der Pendenz. Verantwortliche sind Pflicht (sonst kann niemand einreichen).
+            if link_ids:
+                raise ValueError("Eine interne Abgabe ist über keinen Link erreichbar")
+            values["owner_access"] = "off"
+            self._ensure_internal_responsible(values, payload.manual_elements)
         # Einzelabgabe: das Zeitfenster gehört zu den Elementen (0198); ein Stichtag von älteren
         # Clients wird zum Ende des Standard-Elements
         fallback_deadline = values["deadline"] if payload.source_type == "manual" else None
@@ -449,7 +478,9 @@ class SubmissionService:
         values["cycle_config_id"] = self._resolve_cycle_config_tenant(db, payload.cycle_config_id, tenant_id=tenant_id)
         values["cycle_offsets"] = sorted(set(values["cycle_offsets"]), reverse=True)
         links = (
-            submission_link_service.default_links(db, tenant_id)
+            []
+            if internal
+            else submission_link_service.default_links(db, tenant_id)
             if link_ids is None
             else submission_link_service.resolve_links(db, link_ids, tenant_id=tenant_id)
         )
@@ -464,7 +495,9 @@ class SubmissionService:
                 link_todo.element_ref = MANUAL_ELEMENT_REF
                 db.add(link_todo)
                 db.flush()
-        elif link_todo is not None:
+            if element_todos is not None:
+                self._link_element_todos(db, entity, element_todos)
+        elif link_todo is not None or element_todos is not None:
             raise ValueError("Eine Pendenz lässt sich nur mit einer Einzelabgabe verknüpfen")
         created = self.repository.create_assignment(db, entity)
         self.sync_todos_if_tracked(db, created)
@@ -490,6 +523,51 @@ class SubmissionService:
         values.pop("manual_elements", None)
         manual_items = payload.manual_elements
         link_ids = values.pop("link_ids", None)
+        if values.get("access_mode") is None:
+            values.pop("access_mode", None)  # null = unverändert (Spalte ist NOT NULL)
+        target_mode = values.get("access_mode", assignment.access_mode)
+        if target_mode == INTERNAL:
+            if link_ids:
+                raise ValueError("Eine interne Abgabe ist über keinen Link erreichbar")
+            link_ids = None
+            if assignment.owner_access != "off" or "owner_access" in values:
+                values["owner_access"] = "off"
+            existing_elements = None
+            if values.get("source_type", assignment.source_type) == "manual" and payload.manual_elements is None:
+                existing_elements = self.repository.list_manual_elements(db, assignment_id=assignment.id)
+            self._ensure_internal_responsible(
+                {
+                    "source_type": values.get("source_type", assignment.source_type),
+                    "responsible_participant_source": values.get("responsible_participant_source", assignment.responsible_participant_source),
+                },
+                payload.manual_elements,
+                existing_elements=existing_elements,
+            )
+        mode_changed = target_mode != assignment.access_mode
+        if mode_changed and target_mode == INTERNAL:
+            # P7 «auf nur intern umstellen»: Link-Zuordnungen weg (die Links selbst bleiben), vor dem
+            # Umstellen - der Trigger trg_submission_assignment_internal_links prüft genau das
+            self._clear_links(db, assignment)
+            # Persönliche Links endgültig widerrufen (gälten sonst nach einem Zurückstellen wieder)
+            from app.models import SubmissionAccessToken
+
+            db.execute(
+                update(SubmissionAccessToken)
+                .where(SubmissionAccessToken.assignment_id == assignment.id, SubmissionAccessToken.revoked_at.is_(None))
+                .values(revoked_at=func.now()).execution_options(synchronize_session=False)
+            )
+        elif mode_changed:
+            # Zurück auf «mit Link»: erst umstellen, dann die Links zuordnen (Trigger
+            # trg_submission_assignment_link_internal); ohne Auswahl die Standard-Links
+            db.execute(
+                update(SubmissionAssignment).where(SubmissionAssignment.id == assignment.id).values(access_mode=LINK)
+                .execution_options(synchronize_session=False)
+            )
+            db.flush()
+            assignment.access_mode = LINK
+            values.pop("access_mode", None)
+            if link_ids is None:
+                link_ids = [link.public_id for link in submission_link_service.default_links(db, assignment.tenant_id)]
         sync_manual = False
         fallback_deadline = None
         if values.get("source_type", assignment.source_type) == "manual":
@@ -544,10 +622,54 @@ class SubmissionService:
             self._sync_manual_elements(db, assignment, manual_items, fallback_deadline=fallback_deadline, eraser=eraser)
         updated = self.repository.update_assignment(db, assignment, values)  # committet alles zusammen
         eraser.after_commit(db)
-        if link_ids is not None:
+        if link_ids is not None or mode_changed:
             self.refresh_todo_links(db, updated)
         self.sync_todos_if_tracked(db, updated, previous_todo_tags=previous_todo_tags)
         return self._assignment_read(updated, db)
+
+    def _link_element_todos(self, db: Session, assignment: SubmissionAssignment, todos: list[ProtocolTodo]) -> None:
+        """Bestehende Pendenzen mit den Elementen verknüpfen (gleiche Reihenfolge, ohne Commit).
+        Erledigte/abgebrochene behalten ihren Status: ihr Element wird gleich geschlossen (der Abgleich
+        lässt eine von Hand geschlossene Pendenz, wie sie ist)."""
+        elements = self.repository.list_manual_elements(db, assignment_id=assignment.id)
+        if len(elements) != len(todos):
+            raise ValueError("Elemente und Pendenzen passen nicht zusammen")
+        closed_ids = set(db.scalars(select(TodoStatus.id).where(TodoStatus.code.in_(("done", "cancelled")))))
+        for element, todo in zip(elements, todos):
+            todo.submission_assignment_id = assignment.id
+            todo.element_ref = manual_element_ref(element)
+            db.add(todo)
+            if todo.todo_status_id in closed_ids:
+                db.add(SubmissionUpload(
+                    assignment_id=assignment.id, event_id=None, list_entry_id=None,
+                    manual_element_id=None if element.is_default else element.id, status="closed", submitted_at=None,
+                ))
+        db.flush()
+
+    def _ensure_internal_responsible(
+        self, values: dict, manual_items: list[SubmissionManualElementWrite] | None, *, existing_elements=None,
+    ) -> None:
+        """«Nur intern» braucht Verantwortliche: Personenfeld bzw. Listenspalte, bei einer
+        Einzelabgabe mindestens eine Person je Abgabefeld (sonst kann niemand einreichen)."""
+        if values.get("source_type") in ("events", "list"):
+            if not values.get("responsible_participant_source"):
+                raise ValueError("Eine interne Abgabe braucht verantwortliche Personen")
+            return
+        if manual_items is not None:
+            if not manual_items or any(not item.responsible_participant_ids for item in manual_items):
+                raise ValueError("Eine interne Abgabe braucht verantwortliche Personen")
+            return
+        if not existing_elements or any(not (element.responsible_participant_ids or []) for element in existing_elements):
+            raise ValueError("Eine interne Abgabe braucht verantwortliche Personen")
+
+    @staticmethod
+    def _clear_links(db: Session, assignment: SubmissionAssignment) -> None:
+        """Alle Link-Zuordnungen der Abgabe lösen (ohne Commit); die Links selbst bleiben."""
+        from app.models.entities import submission_assignment_link_table
+
+        db.execute(delete(submission_assignment_link_table).where(submission_assignment_link_table.c.assignment_id == assignment.id))
+        db.flush()
+        db.expire(assignment, ["links"])
 
     def _resolve_list_definition_tenant(self, db: Session, list_definition_public_id: uuid.UUID | None, *, tenant_id: int) -> int | None:
         # list_definition_id is client-supplied - without this, a writer could point a
@@ -832,6 +954,8 @@ class SubmissionService:
         Ohne Zeitfenster bzw. mit «nach dem Ende offen halten» ist ein Element nie überfällig."""
         counts = {"open": 0, "overdue": 0, "upcoming": 0}
         next_opens_on: date | None = None
+        # «Nächster Anlass schliesst in …» (1.14): frühestes Ende eines offenen, noch leeren Elements
+        next_closes_on: date | None = None
         for ref, start, end in windows:
             state = states.get(ref)
             if state is not None and (
@@ -847,7 +971,9 @@ class SubmissionService:
                 counts["overdue"] += 1
             else:
                 counts["open"] += 1
-        return {**counts, "next_opens_on": next_opens_on}
+                if end is not None and end >= today and (next_closes_on is None or end < next_closes_on):
+                    next_closes_on = end
+        return {**counts, "next_opens_on": next_opens_on, "next_closes_on": next_closes_on}
 
     def summaries(self, db: Session, assignments: list[SubmissionAssignment]) -> dict[int, dict]:
         """Fortschritt mehrerer Abgaben: Element-Zustände in einer Runde Abfragen statt je Abgabe,
@@ -866,8 +992,79 @@ class SubmissionService:
             summary["outstanding"] = self.outstanding_status(
                 windows, assignment_states, keep_open=bool(assignment.keep_open_after_end), today=today,
             )
+            names = self.responsible_without_login(db, assignment) if assignment.access_mode == INTERNAL else []
+            summary["cannot_submit"] = len(names)
+            summary["cannot_submit_names"] = names[:MAX_CANNOT_SUBMIT_NAMES]
             result[assignment.id] = summary
         return result
+
+    PREVIEW_SAMPLES = 4
+
+    def preview(self, db: Session, payload, *, tenant_id: int) -> dict:
+        """Vorschau für den Erstell-Assistenten (SubmissionPreviewRequest): Abgabefelder, Personen-
+        quellen mit Anzahl gefüllter Einträge (B6) und Personen ohne Login bei «nur intern». Baut
+        eine Abgabe nur im Speicher (nie in der Session), IDs nur im eigenen Mandanten."""
+        responsible: set[int] = set()
+        sources: list[dict] = []
+        if payload.source_type == "manual":
+            ids = self._resolve_responsible(db, tenant_id, list(payload.responsible_participant_ids))
+            responsible = set(ids)
+            raw = [{"label": "", "window_start": None, "window_end": payload.deadline, "responsible_participant_ids": ids}]
+        else:
+            draft = SubmissionAssignment(
+                tenant_id=tenant_id, title="", source_type=payload.source_type, sort_order="date",
+                tag_filter=(payload.tag_filter or "").strip() or None if payload.source_type == "events" else None,
+                offset_days_before=payload.offset_days_before if payload.source_type == "events" else None,
+                offset_days_after=payload.offset_days_after if payload.source_type == "events" else None,
+                cycle_config_id=self._resolve_cycle_config_tenant(db, payload.cycle_config_id, tenant_id=tenant_id) if payload.source_type == "events" else None,
+                cycle_offsets=list(payload.cycle_offsets) if payload.source_type == "events" else [],
+                list_definition_id=self._resolve_list_definition_tenant(db, payload.list_definition_id, tenant_id=tenant_id) if payload.source_type == "list" else None,
+                deadline=payload.deadline if payload.source_type == "list" else None,
+                responsible_participant_source=payload.responsible_participant_source,
+            )
+            if payload.source_type == "events" and not draft.tag_filter:
+                raw = []
+            elif payload.source_type == "list" and draft.list_definition_id is None:
+                raw = []
+            else:
+                raw = self._resolve_raw_elements(db, draft)
+            if payload.source_type == "events" and draft.tag_filter:
+                events = self.list_assignment_events(db, draft)
+                sources = [
+                    {"key": field, "title": None, "filled": sum(1 for event in events if getattr(event, field, None))}
+                    for field in EVENT_RESPONSIBLE_FIELDS
+                ]
+            elif payload.source_type == "list" and draft.list_definition_id is not None:
+                definition = self.repository.get_list_definition(db, draft.list_definition_id)
+                entries = self.repository.list_list_entries(db, list_definition_id=draft.list_definition_id)
+                sources = [
+                    {
+                        "key": column.key, "title": column.title,
+                        "filled": sum(1 for entry in entries if list_columns.participant_ids_of(list_columns.get_value(entry, column), column.value_type)),
+                    }
+                    for column in list_columns.columns_of(definition) if column.value_type in list_columns.PARTICIPANT_TYPES
+                ]
+            responsible = {int(pid) for item in raw for pid in (item.get("responsible_participant_ids") or [])}
+        names = people_without_login(db, tenant_id, responsible) if payload.access_mode == INTERNAL else []
+        return {
+            "element_count": len(raw),
+            "samples": [
+                {"label": item["label"], "window_start": item.get("window_start"), "window_end": item.get("window_end")}
+                for item in raw[: self.PREVIEW_SAMPLES] if payload.source_type != "manual"
+            ],
+            "responsible_sources": sources,
+            "people": len(responsible),
+            "cannot_submit": len(names),
+            "cannot_submit_names": names[:MAX_CANNOT_SUBMIT_NAMES],
+        }
+
+    def responsible_without_login(self, db: Session, assignment: SubmissionAssignment, *, raw_elements: list[dict] | None = None) -> list[str]:
+        """Verantwortliche, die bei «nur intern» nicht einreichen können (kein aktives Konto mit
+        Login, ausgetreten). Live berechnet: kommt später über das Terminfeld bzw. die Listenspalte
+        eine solche Person dazu, erscheint die Warnung in der Übersicht von selbst (Entscheid 9.12.)."""
+        raw = raw_elements if raw_elements is not None else self._resolve_raw_elements(db, assignment)
+        ids = {int(pid) for item in raw for pid in (item.get("responsible_participant_ids") or [])}
+        return people_without_login(db, assignment.tenant_id, ids)
 
     def get_assignment_elements(self, db: Session, assignment: SubmissionAssignment) -> list[SubmissionElementRead]:
         """Abgaben sind kumulativ (siehe 2026-08-17 Umstellung): jede oeffentliche Einreichung
@@ -1232,7 +1429,7 @@ class SubmissionService:
         Fehlerprotokoll. Rückgabe False nur bei einem solchen Fehler."""
         tenant_id = assignment.tenant_id
         try:
-            if submission_link_service.preferred_link(assignment) is None:
+            if assignment.access_mode != INTERNAL and submission_link_service.preferred_link(assignment) is None:
                 # Keine Aufgaben abzugleichen, «abgeschlossen» trotzdem nachführen
                 if self.refresh_completion(db, assignment):
                     db.commit()
@@ -1258,7 +1455,7 @@ class SubmissionService:
         gewechselt, Verantwortliche entfernt, Abgabe ohne Verantwortlichen-Quelle), werden
         gelöscht. Erledigte bleiben als Verlauf stehen."""
         link = submission_link_service.preferred_link(assignment)
-        if link is None:
+        if link is None and assignment.access_mode != INTERNAL:
             raise ValueError("Die Abgabe ist über keinen Link erreichbar – bitte zuerst einen Link auswählen")
 
         # Zwei gleichzeitige Abgleiche (z. B. zwei Terminänderungen) legten sonst dieselbe Pendenz
@@ -1274,6 +1471,10 @@ class SubmissionService:
         )
         existing = self.repository.list_todos_for_submission_assignment(db, assignment.id)
         todos_by_ref: dict[str, ProtocolTodo] = {t.element_ref: t for t in existing if t.element_ref}
+        # Sammelpendenz aus Abgabe (1.14): Termin- und Listen-Abgaben führen ihre Pendenzen als Kinder
+        # einer Eltern-Pendenz («je Anlass eine Person, erledigt sich mit der Datei»)
+        parent = next((t for t in existing if not t.element_ref and t.completion_mode == "individual"), None)
+        grouped = assignment.source_type in ("events", "list")
         statuses = dict(db.execute(select(TodoStatus.code, TodoStatus.id)).all())
         open_id, done_id = statuses.get("open", 1), statuses.get("done", 3)
         cancelled_id = statuses.get("cancelled", done_id)
@@ -1293,7 +1494,8 @@ class SubmissionService:
                 continue
             element_ref = raw_element_ref(raw)
             current_refs.add(element_ref)
-            url = f"{submission_link_service.link_url(base_url, link)}/{assignment.public_slug}/{element_ref}"
+            # «Nur intern» (0980): kein Link - eingereicht wird in der Pendenz selbst
+            url = f"{submission_link_service.link_url(base_url, link)}/{assignment.public_slug}/{element_ref}" if link is not None else None
             # Das Standard-Element einer Einzelabgabe heisst meist wie die Abgabe: nicht doppelt
             task = assignment.title if raw["label"] == assignment.title else f"{assignment.title}: {raw['label']}"
             due_date = raw.get("window_end")
@@ -1327,12 +1529,19 @@ class SubmissionService:
             merged_tags = merge_submission_todo_tags(list(todo.tags or []), previous=previous_tags, wanted=wanted_tags)
             if merged_tags != list(todo.tags or []):
                 todo.tags = merged_tags
-            todo.task = task
+            # Kind einer Sammelpendenz aus einem Protokoll (Abgabe aus der Sammelpendenz): die Aufgabe
+            # gilt für alle und kommt von der Eltern-Pendenz
+            if todo.parent_id is None or grouped:
+                todo.task = task
             todo.due_date = due_date
             todo.reference_link = url
             # Alle Verantwortlichen des Elements (mehrere = gemeinsam). Die Anzeige liest
             # protocol_todo_assignee vor assigned_participant_id, daher immer beide nachführen.
-            if (previous := todo_assignee_ids(db, todo.id)) != participant_ids or todo.assigned_participant_id != participant_ids[0]:
+            previous = todo_assignee_ids(db, todo.id)
+            if not previous and todo.parent_id is not None and todo.assigned_participant_id is not None:
+                # Kinder einer Sammelpendenz führen ihre Person nur in assigned_participant_id
+                previous = [todo.assigned_participant_id]
+            if previous != participant_ids or todo.assigned_participant_id != participant_ids[0]:
                 set_todo_assignees(db, todo, participant_ids)
                 # Abgabe-Aufgaben haben kein Protokoll: neu Verantwortliche sofort (gebündelt) melden
                 todo_notifications.on_assignees_added(db, todo, [pid for pid in participant_ids if pid not in previous])
@@ -1350,6 +1559,11 @@ class SubmissionService:
                 self._apply_element_state(db, todo, state, expired=expired)
             if has_files and todo.todo_status_id == done_id and todo.completed_at is not None:
                 self._freeze_fines_after_trigger(db, todo)
+            if grouped and todo.protocol_element_block_id is None:
+                if parent is None:
+                    parent = self._new_collective_parent(db, assignment, wanted_tags, open_id)
+                if todo.parent_id != parent.id:
+                    todo.parent_id = parent.id
             db.add(todo)
 
         for element_ref, todo in todos_by_ref.items():
@@ -1368,9 +1582,61 @@ class SubmissionService:
                     db.delete(todo)
                 removed += 1
 
+        if parent is not None:
+            db.flush()
+            self._settle_collective_parent(db, assignment, parent, grouped=grouped, wanted_tags=wanted_tags)
         self.refresh_completion(db, assignment)
         db.commit()
         return {"created": created, "updated": updated, "removed": removed}
+
+    @staticmethod
+    def _new_collective_parent(db: Session, assignment: SubmissionAssignment, tags: list[str], open_id: int) -> ProtocolTodo:
+        """Eltern-Pendenz einer Termin-/Listen-Abgabe: ohne Person, ohne Element, Titel der Abgabe.
+        Ihr Status folgt den Kindern (Trigger trg_protocol_todo_collective_status)."""
+        parent = ProtocolTodo(
+            tenant_id=assignment.tenant_id, protocol_element_block_id=None, sort_index=0, task=assignment.title,
+            todo_status_id=open_id, tags=list(tags), submission_assignment_id=assignment.id, element_ref=None,
+            completion_mode="individual",
+        )
+        db.add(parent)
+        db.flush()
+        return parent
+
+    @staticmethod
+    def _settle_collective_parent(db: Session, assignment: SubmissionAssignment, parent: ProtocolTodo, *, grouped: bool, wanted_tags: list[str]) -> None:
+        """Eltern-Pendenz nachführen: Titel/Tags der Abgabe; ohne Kinder oder bei einer Einzelabgabe
+        (Quelle gewechselt) fällt sie weg, ihre Kinder bleiben als normale Pendenzen."""
+        children = list(db.scalars(select(ProtocolTodo).where(ProtocolTodo.parent_id == parent.id)))
+        if not grouped or not children:
+            for child in children:
+                child.parent_id = None
+                db.add(child)
+            db.flush()
+            has_details = (parent.notes or "").strip() or db.scalar(
+                select(ProtocolTodoFile.protocol_todo_id).where(ProtocolTodoFile.protocol_todo_id == parent.id).limit(1)
+            )
+            if has_details and not children:
+                # Von Hand gepflegte Notizen/Dateien bleiben: nur abbrechen (wie bei den Kindern)
+                cancelled_id = db.scalar(select(TodoStatus.id).where(TodoStatus.code == "cancelled"))
+                if cancelled_id is not None and parent.todo_status_id != cancelled_id:
+                    parent.todo_status_id = cancelled_id
+                    parent.completed_at = datetime.now(UTC)
+                    db.add(parent)
+                return
+            if has_details:
+                # Quelle gewechselt (Einzelabgabe): Eltern-Pendenz bleibt als normale, abgebrochene Pendenz
+                parent.completion_mode = "shared"
+                cancelled_id = db.scalar(select(TodoStatus.id).where(TodoStatus.code == "cancelled"))
+                parent.todo_status_id = cancelled_id or parent.todo_status_id
+                parent.completed_at = datetime.now(UTC)
+                db.add(parent)
+                return
+            db.delete(parent)
+            return
+        parent.task = assignment.title
+        if list(parent.tags or []) != list(wanted_tags):
+            parent.tags = list(wanted_tags)
+        db.add(parent)
 
     @staticmethod
     def _freeze_fines_after_trigger(db: Session, todo: ProtocolTodo) -> None:

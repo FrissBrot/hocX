@@ -50,3 +50,61 @@ export function dayMonthShort(iso: string): string {
   const [, month, day] = iso.slice(0, 10).split("-");
   return month && day ? `${day}.${month}.` : iso;
 }
+
+/** Ganze Tage von `todayIso` bis `iso` (beide ISO-Daten, Kalendertage; negativ = vorbei). */
+export function daysUntil(iso: string, todayIso: string): number {
+  const toUtc = (value: string) => {
+    const [year, month, day] = value.slice(0, 10).split("-").map(Number);
+    return Date.UTC(year, month - 1, day);
+  };
+  return Math.round((toUtc(iso) - toUtc(todayIso)) / 86_400_000);
+}
+
+/** Tage bis zum nächsten Schliessen eines offenen, noch leeren Abgabefelds (null = keines, vorbei
+ * oder abgeschlossen). Grundlage für «Nächster Anlass schliesst in N Tagen» (1.14). */
+export function nextClosesInDays(summary: AssignmentSummary | undefined, todayIso: string, completed = false): number | null {
+  const next = summary?.outstanding?.next_closes_on;
+  if (completed || !next) return null;
+  const days = daysUntil(next, todayIso);
+  return days >= 0 ? days : null;
+}
+
+/** Bis so viele fehlende Abgabefelder heisst es «N fehlt noch». */
+export const FEW_MISSING_MAX = 3;
+
+/**
+ * «N fehlt noch»: nur wenn nichts mehr später öffnet und nur noch wenige Abgabefelder offen oder
+ * überfällig sind (sonst sagen die Zähler genug). null = keine solche Zeile.
+ */
+export function missingCount(summary: AssignmentSummary | undefined, completed = false): number | null {
+  const outstanding = summary?.outstanding;
+  if (completed || !outstanding || outstanding.upcoming > 0) return null;
+  const missing = outstanding.open + outstanding.overdue;
+  return missing > 0 && missing <= FEW_MISSING_MAX ? missing : null;
+}
+
+/** Zustand eines Abgabefelds für den Status-Text der Elementliste (1.14). */
+export type ElementStateKind = "submitted" | "closed" | OutstandingKind;
+
+export function elementStateKind(
+  element: Pick<SubmissionElementStatusEntry, "status" | "window_start" | "window_end">,
+  todayIso: string,
+  keepOpen = false,
+): ElementStateKind {
+  if (element.status === "closed") return "closed";
+  if (element.status === "submitted") return "submitted";
+  return elementOutstanding(element, todayIso, keepOpen) ?? "open";
+}
+
+/** «Diese Personen können nicht einreichen, weil sie kein Login haben: …» (nur intern, 1.14).
+ * `t` aus dem Namespace submissionAssignments; zeigt höchstens die mitgelieferten Namen. */
+export function cannotSubmitText(
+  t: (key: string, values?: Record<string, string | number>) => string,
+  count: number,
+  names: string[],
+): string {
+  const more = count - names.length;
+  return more > 0
+    ? t("cards.cannotSubmitNamesMore", { names: names.join(", "), count: more })
+    : t("cards.cannotSubmitNames", { names: names.join(", ") });
+}

@@ -118,7 +118,9 @@
     "assignToMe": "M’attribuer",
     "untilNextSession": "D’ici la prochaine séance",
     "create": "Créer la tâche",
-    "created": "Tâche créée"
+    "created": "Tâche créée",
+    "notesSaved": "Notes enregistrées",
+    "saveNotes": "Enregistrer les notes"
   },
   "editor": {
     "activeNow": "Actifs maintenant",

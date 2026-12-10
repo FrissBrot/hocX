@@ -27,13 +27,15 @@ type Props = {
   busy: Record<string, boolean>;
   onToggle: (todo: TodoListItem) => void;
   onOpen: (todo: TodoListItem) => void;
+  /** Wer die Pendenz öffnen darf (ohne «Pendenzen bearbeiten» die eigene: Status und eigene Notizen) */
+  canOpen?: (todo: TodoListItem) => boolean;
   /** Verschiebt die Karte von `fromId` nach `toId` (null = nicht zugewiesen); true bei Erfolg. */
   onReassign: (todo: TodoListItem, fromId: string | null, to: TodoAssignee | null) => Promise<boolean>;
 };
 
 /** Board je Person: Karte auf eine andere Spalte ziehen weist die Pendenz neu zu. Tastatur-
  * Alternative ist das Menü «Zuweisen an …» auf jeder Karte (gleiche Wirkung wie Ziehen). */
-export function TodoBoard({ todos, today, tagConfig, nameById, canEdit, canToggle, busy, onToggle, onOpen, onReassign }: Props) {
+export function TodoBoard({ todos, today, tagConfig, nameById, canEdit, canToggle, busy, onToggle, onOpen, onReassign, canOpen }: Props) {
   const t = useTranslations("todos");
   const [dragOver, setDragOver] = useState<string | null>(null);
   const [confirmation, setConfirmation] = useState<string | null>(null);
@@ -145,7 +147,7 @@ export function TodoBoard({ todos, today, tagConfig, nameById, canEdit, canToggl
                     >
                       <div className="todo-board-card-top">
                         <TodoCheckbox todo={todo} allowed={canToggle(todo)} busy={busy[todo.id]} size="card" onToggle={onToggle} />
-                        {canEdit ? (
+                        {canEdit || canOpen?.(todo) ? (
                           <button type="button" className="todo-board-card-title" onClick={() => onOpen(todo)}>
                             {todo.task}
                           </button>

@@ -40,7 +40,7 @@ def box(db):
         tenant_id=tenant.id,
     )
     assignment = db.scalar(select(SubmissionAssignment).where(SubmissionAssignment.public_id == created.id))
-    [todo] = db.scalars(select(ProtocolTodo).where(ProtocolTodo.submission_assignment_id == assignment.id))
+    [todo] = db.scalars(select(ProtocolTodo).where(ProtocolTodo.submission_assignment_id == assignment.id, ProtocolTodo.element_ref.is_not(None)))
     return {"tenant": tenant, "other": other, "event": event, "assignment": assignment, "todo": todo}
 
 

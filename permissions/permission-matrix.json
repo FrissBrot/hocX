@@ -2568,7 +2568,8 @@
       "allowed": [
         "admin",
         "writer",
-        "kassier"
+        "kassier",
+        "reader"
       ]
     },
     "GET /api/protocols": {
@@ -3162,6 +3163,13 @@
     },
     "POST /api/submission-assignments": {
       "handler": "submission_assignments.create_assignment",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/submission-assignments/preview": {
+      "handler": "submission_assignments.preview_assignment",
       "allowed": [
         "admin",
         "writer"
