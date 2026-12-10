@@ -1,0 +1,79 @@
+{
+  "fieldInsert": {
+    "label": "Datenfelder",
+    "empty": "Kein passendes Datenfeld.",
+    "keys": "↑↓ wählen · Enter einfügen · Esc schliessen",
+    "hint": "Mit '{' ein Datenfeld einfügen.",
+    "accessFinance": "Nur mit Zugriff auf Finanzen gefüllt",
+    "accessPersonal": "Nur mit Zugriff auf Personendaten gefüllt"
+  },
+  "componentUsage": {
+    "line": "{kind} · {count, plural, =0 {in keiner Vorlage} one {# Vorlage} other {# Vorlagen}}",
+    "panelHelp": "Änderungen an einer Komponente wirken in allen Vorlagen, die sie verwenden.",
+    "affects": "{count, plural, =0 {Noch in keiner Vorlage verwendet.} one {Änderungen wirken sofort in # Vorlage (Entwürfe mitgezählt).} other {Änderungen wirken sofort in # Vorlagen (Entwürfe mitgezählt).}}",
+    "column": "Verwendet in",
+    "count": "{count, plural, =0 {–} one {# Vorlage} other {# Vorlagen}}"
+  },
+  "revisionDiff": {
+    "empty": "leer",
+    "yes": "ja",
+    "no": "nein",
+    "value": "{label} {old} → {new}",
+    "path": "{area} › {name}",
+    "movedBefore": "jetzt vor «{name}»",
+    "movedToEnd": "jetzt am Ende",
+    "movedFrom": "vorher in {area}",
+    "field": {
+      "orientation": "Ausrichtung",
+      "width": "Breite",
+      "margins": "Ränder",
+      "top": "oben",
+      "right": "rechts",
+      "bottom": "unten",
+      "left": "links",
+      "column_gap": "Spaltenabstand",
+      "align": "Ausrichtung",
+      "background": "Hintergrund",
+      "margin_top": "Abstand oben",
+      "margin_bottom": "Abstand unten",
+      "font": "Schrift",
+      "weight": "Schriftstärke",
+      "default_master": "Standard-Seitenvorlage",
+      "first_page_master": "Seitenvorlage der ersten Seite",
+      "language": "Sprache"
+    },
+    "enumValue": {
+      "portrait": "Hochformat",
+      "landscape": "Querformat",
+      "left": "links",
+      "center": "Mitte",
+      "right": "rechts",
+      "solid": "durchgezogen",
+      "dashed": "gestrichelt",
+      "dotted": "gepunktet",
+      "contain": "einpassen",
+      "cover": "füllen",
+      "stretch": "strecken",
+      "auto": "automatisch",
+      "fill": "ganze Breite"
+    },
+    "setting": "Einstellung"
+  },
+  "conflictDialog": {
+    "title": "Speicherkonflikt",
+    "justNow": "gerade eben",
+    "minutesAgo": "vor {count, plural, one {# Minute} other {# Minuten}}",
+    "hoursAgo": "vor {count, plural, one {# Stunde} other {# Stunden}}",
+    "at": "am {date}",
+    "byNameAt": "{name}, {age}. Deine Änderungen sind noch da.",
+    "byName": "{name}. Deine Änderungen sind noch da.",
+    "byAge": "Geändert {age}. Deine Änderungen sind noch da.",
+    "unknown": "Deine Änderungen sind noch da.",
+    "help": "«Neuen Stand laden» verwirft deine ungespeicherten Änderungen. «Meinen Stand speichern» überschreibt die andere Änderung.",
+    "later": "Später entscheiden"
+  },
+  "usageStatus": {
+    "unused": "in keiner Vorlage verwendet",
+    "usedIn": "in {count, plural, one {# Vorlage} other {# Vorlagen}} verwendet"
+  }
+}

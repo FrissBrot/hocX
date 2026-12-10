@@ -15,7 +15,8 @@
     "zoom": {
       "label": "Ansicht der Seite",
       "value": "{percent} %",
-      "fit": "An Breite anpassen"
+      "fit": "An Breite anpassen",
+      "pages": "Seite {page} von {count}"
     },
     "left": {
       "collapse": "Linke Seitenleiste einklappen",

@@ -264,7 +264,10 @@ describe("TemplateDesigner", () => {
     await renderDesigner();
     fireEvent.click(screen.getAllByRole("button", { name: "«Text» einfügen" })[0]);
     await advance(1300);
-    expect(await screen.findByText("Jemand anderes hat diese Vorlage inzwischen geändert.")).toBeInTheDocument();
+    // Dialog (Studio P3, Zustand 18); geschlossen bleibt die Konfliktleiste
+    const dialog = await screen.findByRole("dialog", { name: "Speicherkonflikt" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Später entscheiden" }));
+    expect(screen.queryByRole("dialog", { name: "Speicherkonflikt" })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getAllByRole("button", { name: "«Text» einfügen" })[0]);
     await advance(2000);
@@ -272,11 +275,82 @@ describe("TemplateDesigner", () => {
 
     api.studioApi.getTemplate.mockResolvedValue(detail({ draft_revision: revision({ lock_version: 7 }) }));
     fireEvent.click(screen.getByRole("button", { name: "Neuen Stand laden" }));
-    await waitFor(() => expect(screen.queryByText("Jemand anderes hat diese Vorlage inzwischen geändert.")).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText(/Jemand anderes hat diese Vorlage inzwischen geändert\./)).not.toBeInTheDocument());
     fireEvent.click(screen.getAllByRole("button", { name: "«Text» einfügen" })[0]);
     await advance(1300);
     await waitFor(() => expect(api.studioApi.saveDraft).toHaveBeenCalledTimes(2));
     expect(api.studioApi.saveDraft.mock.calls[1][1].lock_version).toBe(7);
+  });
+
+  it("names who changed the template and when in the conflict dialog (P3, state 18)", async () => {
+    const threeMinutesAgo = new Date(Date.now() - 3 * 60_000 - 5_000).toISOString();
+    api.studioApi.saveDraft.mockRejectedValueOnce(new ApiError("Konflikt", "conflict", 409, { lock_version: 7, updated_by_name: "Anna Meier", updated_at: threeMinutesAgo }));
+    await renderDesigner();
+    fireEvent.click(screen.getAllByRole("button", { name: "«Text» einfügen" })[0]);
+    await advance(1300);
+    const dialog = await screen.findByRole("dialog", { name: "Speicherkonflikt" });
+    expect(dialog.textContent).toContain("Anna Meier, vor 3 Minuten. Deine Änderungen sind noch da.");
+    expect(screen.getByText("Konflikt · nicht gespeichert")).toBeInTheDocument();
+
+    // «Meinen Stand speichern» überschreibt ohne Sperrversion
+    fireEvent.click(within(dialog).getByRole("button", { name: "Meinen Stand speichern" }));
+    await waitFor(() => expect(api.studioApi.saveDraft).toHaveBeenCalledTimes(2));
+    expect(api.studioApi.saveDraft.mock.calls[1][1].lock_version).toBeNull();
+    await waitFor(() => expect(screen.queryByText("Konflikt · nicht gespeichert")).not.toBeInTheDocument());
+  });
+
+  it("shows only the time in the conflict when the backend withholds the name", async () => {
+    api.studioApi.saveDraft.mockRejectedValueOnce(new ApiError("Konflikt", "conflict", 409, { lock_version: 7, updated_by_name: null, updated_at: new Date().toISOString() }));
+    await renderDesigner();
+    fireEvent.click(screen.getAllByRole("button", { name: "«Text» einfügen" })[0]);
+    await advance(1300);
+    const dialog = await screen.findByRole("dialog", { name: "Speicherkonflikt" });
+    expect(dialog.textContent).toContain("Geändert gerade eben.");
+  });
+
+  it("inserts a data field by typing { in a text (P3, state 04)", async () => {
+    await renderDesigner();
+    fireEvent.click(canvasNode("Einleitung"));
+    const panel = screen.getByRole("complementary", { name: "Eigenschaften" });
+    const segment = within(panel).getAllByRole("textbox", { name: "Text" })[0];
+    fireEvent.change(segment, { target: { value: "Einleitung {" } });
+    fireEvent.change(segment, { target: { value: "Einleitung {name der org" } });
+    const list = await screen.findByRole("listbox", { name: "Datenfelder" });
+    expect(within(list).getAllByRole("option")[0].textContent).toContain("Name der Organisation");
+    expect(segment).toHaveAttribute("aria-activedescendant");
+    fireEvent.keyDown(segment, { key: "Enter" });
+    expect(screen.queryByRole("listbox", { name: "Datenfelder" })).not.toBeInTheDocument();
+    await advance(1300);
+    await waitFor(() => expect(api.studioApi.saveDraft).toHaveBeenCalled());
+    expect(api.studioApi.saveDraft.mock.calls.at(-1)![1].content.body[0].content.default).toEqual([
+      { t: "text", v: "Einleitung " },
+      { t: "bind", path: "organization.name" },
+    ]);
+  });
+
+  it("closes the field search with Escape and keeps the typed text", async () => {
+    await renderDesigner();
+    fireEvent.click(canvasNode("Einleitung"));
+    const segment = within(screen.getByRole("complementary", { name: "Eigenschaften" })).getAllByRole("textbox", { name: "Text" })[0];
+    fireEvent.change(segment, { target: { value: "Einleitung {" } });
+    await screen.findByRole("listbox", { name: "Datenfelder" });
+    fireEvent.keyDown(segment, { key: "Escape" });
+    expect(screen.queryByRole("listbox", { name: "Datenfelder" })).not.toBeInTheDocument();
+    expect(segment).toHaveValue("Einleitung {");
+  });
+
+  it("shows how many templates use an own component (P3, state 05)", async () => {
+    api.studioApi.components.mockResolvedValue([{ id: "c1", name: "Briefkopf", description: null, category: "general", lock_version: 1, node: { id: "k", type: "text" }, updated_at: "", usage_count: 4 }]);
+    await renderDesigner();
+    fireEvent.click(screen.getByRole("tab", { name: "Eigene" }));
+    expect(screen.getByText("Text · 4 Vorlagen")).toBeInTheDocument();
+  });
+
+  it("shows the page count of the preview in the zoom bar", async () => {
+    api.previewDocument.mockResolvedValue({ pages: ["data:image/png;base64,AAA", "data:image/png;base64,BBB"], page_count: 3, diagnostics: [], template_id: null, template_source: null, design_hash: null });
+    await renderDesigner();
+    await advance(800);
+    expect(await within(screen.getByRole("group", { name: "Ansicht der Seite" })).findByText("Seite 1 von 3")).toBeInTheDocument();
   });
 
   it("blocks publishing while the draft has errors and shows them in a popover (P2, state 12)", async () => {

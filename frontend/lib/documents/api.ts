@@ -227,11 +227,30 @@ export type DocumentTemplateDetail = DocumentTemplateInfo & {
   diagnostics: Diagnostic[];
 };
 
+/** Alt-/Neuwert eines geänderten Felds (nur einfache Werte; ``path`` z. B. «style.width»). */
+export type DiffValue = { field: string; path: string; old: string | number | boolean | null; new: string | number | boolean | null };
+export type DiffNodeRef = { node_id: string; type: string; name: string | null };
+
 export type RevisionDiff = {
-  nodes: { change: "added" | "removed" | "modified" | "moved"; node_id: string; type: string; name: string | null; area: string; fields?: string[] }[];
+  nodes: {
+    change: "added" | "removed" | "modified" | "moved";
+    node_id: string;
+    type: string;
+    name: string | null;
+    area: string;
+    fields?: string[];
+    values?: DiffValue[];
+    // Verschoben: neuer Nachfolger (null = ans Ende) und ggf. früherer Bereich
+    before?: DiffNodeRef | null;
+    from_area?: string;
+  }[];
   settings: string[];
+  setting_values?: (DiffValue & { area: string })[];
   masters: string[];
 };
+
+/** Detail einer 409-Antwort (optimistische Sperre): wer/wann nur, wenn das Backend es zeigen darf. */
+export type ConflictDetail = { message?: string; lock_version?: number; updated_by_name?: string | null; updated_at?: string | null };
 
 export type Assignment = {
   document_type: string;
@@ -284,7 +303,8 @@ export type DocumentAsset = {
 
 export type AssetReference = { kind: "brand" | "template" | "component"; id: string; name: string };
 
-export type ReusableComponent = { id: string; name: string; description: string | null; category: string; lock_version: number; node: TemplateNode; updated_at: string };
+// usage_count: Vorlagen, deren Entwurf oder veröffentlichte Fassung die Komponente einsetzt
+export type ReusableComponent = { id: string; name: string; description: string | null; category: string; lock_version: number; node: TemplateNode; updated_at: string; usage_count?: number };
 
 // ── Export ──────────────────────────────────────────────────────────────────
 
