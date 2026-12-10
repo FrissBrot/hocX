@@ -197,6 +197,16 @@ Preise, Abos, Funktionsvergleich und Kundenliste kommen weiterhin live aus der D
    Check fehl, sobald der CHANGELOG eine neuere x.y.0 enthält (CI und Release-Workflow). Aussagen
    der Art «betrieb» (Standorte, Sicherungsziele, Abläufe) bestätigt der Betreiber; nicht
    Belegbares kommt nicht auf die Seite.
+   Die Belegzeilen schreibt der Image-Bau (`build-test-images.yml`, `--release-ref <commit>`); die
+   Seite verlinkt damit das Release-Tag `v<x.y.z>` bzw. den Build-Commit mit Zeile, ohne Build-Stand
+   die Datei im Hauptzweig ohne Zeile. Im Repo stehen keine Zeilennummern.
+5. **Roadmap (`/roadmap`)** bei jeder Feature-Version: `python3 scripts/sync-roadmap.py` meldet
+   Punkte aus «Jetzt», deren `target_version` jetzt erschienen ist (sie fallen automatisch aus der
+   Seite und stehen über `<x.y.0>.json` unter «Kürzlich erschienen»); diese aus
+   `website/content/roadmap.json` entfernen, «Jetzt» mit den Punkten der nächsten Version füllen und
+   `updated` (JJJJ-MM) setzen. Sichtbar nie Versionen, Termine, Sicherheitsdetails oder Interna
+   (Check in CI); neue oder geänderte Texte gibt der Nutzer vor der Veröffentlichung frei
+   (`published`).
 
 Beispiel `website/content/1.9.0.json`:
 

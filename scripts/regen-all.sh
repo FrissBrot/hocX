@@ -41,8 +41,9 @@ else
 fi
 # 5. Gemeinsamer Backend-Code fuer Abgabebox und Foto-Worker (Objektspeicher, Scanner, Video, ...)
 run bash scripts/sync-objstore-client.sh
-# 6. Website: Release-Zusammenfassungen und Sicherheitsseite (lesen CHANGELOG.md/changelog.d)
+# 6. Website: Release-Zusammenfassungen, Sicherheitsseite und Roadmap (lesen CHANGELOG.md/changelog.d)
 run python3 scripts/sync-website-content.py
 run python3 scripts/check-security-claims.py
+run python3 scripts/sync-roadmap.py
 
 echo "Generierte Dateien neu erzeugt."
