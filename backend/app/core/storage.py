@@ -102,7 +102,8 @@ def read_bytes_or_404(namespace: str, key: str, *, detail: str = "Datei fehlt im
         raise HTTPException(status_code=400, detail="Invalid file path") from exc
 
 
-_RANGE = re.compile(r"^bytes=(\d*)-(\d*)$")
+# höchstens 18 Ziffern: int() bricht ab 4300 Ziffern ab; längere Werte gelten als unlesbarer Header (ignoriert)
+_RANGE = re.compile(r"^bytes=(\d{0,18})-(\d{0,18})\Z")
 
 
 def _content_disposition(filename: str | None, attachment: bool) -> dict[str, str]:

@@ -60,16 +60,30 @@ BEST_OF_MIN_SCORE_RATIO = 0.30
 BEST_OF_MIN_EXPOSURE = 0.35
 
 
+def _lock_album_for_best_of(db: Session, album: PhotoAlbum) -> None:
+    """Serialisiert Best-of-Berechnung und manuelle Sterne je Album (Transaktionsende gibt frei).
+    NO KEY UPDATE kollidiert nicht mit dem Einfügen von Einträgen (FK-Sperre), nur mit der
+    zweiten Berechnung/Override-Änderung; sonst überschreibt eine Berechnung mit altem Stand das
+    Ergebnis eines gleichzeitig gesetzten Overrides."""
+    db.execute(select(PhotoAlbum.id).where(PhotoAlbum.id == album.id).with_for_update(key_share=True))
+
+
 def recompute_best_of(db: Session, file_service, album: PhotoAlbum) -> None:
     """Recomputes is_best for every item in `album`. Items with a manual best_override are
     never touched by the automatic ranking - it only fills in the remaining slots (see
     BEST_OF_FRACTION) around whatever the user pinned in/out."""
     # Papierkorb-Fotos nehmen weder Plätze ein noch werden sie bewertet; ihr is_best bleibt bis
     # zum Wiederherstellen unverändert.
+    _lock_album_for_best_of(db, album)
     item_rows = list(
-        db.scalars(select(PhotoAlbumItem).where(PhotoAlbumItem.album_id == album.id, not_trashed_public_id(PhotoAlbumItem.file_id)))
+        db.scalars(
+            select(PhotoAlbumItem)
+            .where(PhotoAlbumItem.album_id == album.id, not_trashed_public_id(PhotoAlbumItem.file_id))
+            .execution_options(populate_existing=True)
+        )
     )
     if not item_rows:
+        db.commit()  # Sperre freigeben (Verhalten wie nach dem Schreiben)
         return
 
     overrides = {row.file_id: row.best_override for row in item_rows if row.best_override is not None}
@@ -112,12 +126,15 @@ def recompute_best_of(db: Session, file_service, album: PhotoAlbum) -> None:
 def set_best_override(db: Session, file_service, album: PhotoAlbum, file_id: uuid.UUID, override: str | None) -> None:
     """override is "include" (always best-of), "exclude" (never best-of), or None (back to
     automatic). Raises KeyError if file_id isn't actually in this album."""
+    _lock_album_for_best_of(db, album)
     item = db.scalar(
-        select(PhotoAlbumItem).where(
+        select(PhotoAlbumItem)
+        .where(
             PhotoAlbumItem.album_id == album.id,
             PhotoAlbumItem.file_id == file_id,
             not_trashed_public_id(PhotoAlbumItem.file_id),  # Papierkorb wie nicht im Album (404)
         )
+        .execution_options(populate_existing=True)
     )
     if item is None:
         raise KeyError(file_id)
@@ -583,7 +600,9 @@ def assign_uploaded_files(
             add_items(db, album, stored_file_public_ids, release=release_shared)
             touched[album.id] = album
     elif cycle_config is not None:
-        album = cycle_album_for_date(db, tenant_id=tenant_id, cycle_config=cycle_config, on_date=fallback_date or date.today())
+        from app.services.event_service import swiss_today  # verzögert: event_service zieht viele Services nach
+
+        album = cycle_album_for_date(db, tenant_id=tenant_id, cycle_config=cycle_config, on_date=fallback_date or swiss_today())
         # Die Periode folgt hier aus dem Aufnahmedatum - als solche markiert, damit eine spätere
         # Datumskorrektur das Foto in die richtige Periode nachzieht (follow_capture_date_change).
         add_items(db, album, stored_file_public_ids, release=release_shared, auto_source=AUTO_SOURCE_CAPTURE_DATE)

@@ -33,6 +33,7 @@ from app.core.security import CurrentUser, get_current_user, require_permission
 from app.gallery_upload_route import ImportUploadRoute
 from app.models.entities import AppUser, StoredFile
 from app.models.import_entities import ImportItem, ImportJob
+from app.schemas.base import MAX_QUERY_OFFSET
 from app.services.audit_service import AuditService
 from app.services.cloud_import import connections, jobs, oauth, paths, providers, remote
 from app.services.cloud_import import report as import_report
@@ -152,7 +153,7 @@ class PreviewRequest(ImportSettingsIn):
     view: Literal["all", "import", "skipped", "conflicts"] = "all"
     rule_id: str | None = Field(default=None, max_length=40)
     q: str | None = Field(default=None, max_length=200)
-    offset: int = Field(default=0, ge=0)
+    offset: int = Field(default=0, ge=0, le=MAX_QUERY_OFFSET)
     limit: int = Field(default=50, ge=1, le=jobs.PREVIEW_PAGE_MAX)
 
 
@@ -538,7 +539,7 @@ def resume_import_job(job_id: uuid.UUID, db: Session = Depends(get_db), user: Cu
 @router.get("/cloud-import/jobs/{job_id}/pending-uploads", response_model=PendingUploadsRead)
 def list_pending_uploads(
     job_id: uuid.UUID,
-    offset: int = Query(default=0, ge=0),
+    offset: int = Query(default=0, ge=0, le=MAX_QUERY_OFFSET),
     limit: int = Query(default=500, ge=1, le=PENDING_PAGE_MAX),
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
@@ -555,7 +556,7 @@ def list_pending_uploads(
 def list_import_items(
     job_id: uuid.UUID,
     item_status: Literal["listed", "queued", "staged", "imported", "duplicate", "skipped", "failed", "cancelled"] | None = Query(default=None, alias="status"),
-    offset: int = Query(default=0, ge=0),
+    offset: int = Query(default=0, ge=0, le=MAX_QUERY_OFFSET),
     limit: int = Query(default=50, ge=1, le=REPORT_PAGE_MAX),
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),

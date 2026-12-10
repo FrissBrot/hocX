@@ -983,6 +983,10 @@ class TenantCloneService:
                 # Upload-Verlauf und Kamera-Kürzel gehören zum Quellmandanten (Verlauf wird nicht
                 # kopiert; das Kürzel ist ein Hash mit dem Schlüssel des Quellmandanten, E-13)
                 "upload_job_id": None, "camera_serial_key": None,
+                # Kontext nicht übernehmen (context_id ist eine ID des Quellmandanten): Start als
+                # «ablage», die Trigger der Verknüpfungstabellen setzen ihn beim Kopieren der
+                # Verknüpfungen im Klon neu (Migration 0189).
+                "context_type": "ablage", "context_id": None,
             })
             db.add(new_row)
             db.flush()

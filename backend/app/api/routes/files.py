@@ -2801,6 +2801,9 @@ def add_album_items(album_id: uuid.UUID, payload: PhotoAlbumItemsUpdate, db: Ses
         # gar nicht erst aufnehmen (Audit Dateien/Fotos). "pending" bleibt erlaubt: frisch
         # hochgeladene Fotos werden direkt nach dem Upload ins Album gelegt.
         raise HTTPException(status_code=422, detail="Gesperrte Fotos (Virenprüfung) können nicht in ein Album aufgenommen werden.")
+    # Freigabe bis zum Ende der Transaktion sperren und erneut prüfen (konsistent mit revoke).
+    if not photo_album_share_service.lock_accepted_share(db, album, user.current_tenant_id):
+        raise HTTPException(status_code=404, detail="Album nicht gefunden")
     # Manuell hinzugefuegt = bewusst geteilt (das Frontend warnt vorher bei geteilten Alben).
     photo_album_service.add_items(db, album, list(ids), release=True, manual=True)
     db.commit()
