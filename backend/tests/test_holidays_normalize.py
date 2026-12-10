@@ -277,3 +277,30 @@ def test_client_timeouts_reach_the_transport(monkeypatch):
     assert (inner._connect_timeout, inner._read_timeout) == api.OPTIONS_TIMEOUTS
     default = providers.client_for(provider).transport._inner
     assert (default._connect_timeout, default._read_timeout) == (10.0, 60.0)
+
+
+@pytest.mark.parametrize(("name", "lang", "expected"), [
+    ("Winter", "de", "Winterferien"), ("Sommer", "de", "Sommerferien"), ("Herbst", "de", "Herbstferien"),
+    ("Frühjahr", "de", "Frühlingsferien"), ("Frühling", "de", "Frühlingsferien"),
+    ("Winterferien", "de", "Winterferien"), ("Auffahrtsbrücke", "de", "Auffahrtsbrücke"),
+    ("Winter", "en", "Winter holidays"), ("Summer holidays", "en", "Summer holidays"),
+    ("Hiver", "fr", "Vacances d'hiver"), ("Vacances d'été", "fr", "Vacances d'été"),
+    ("Inverno", "it", "Vacanze invernali"), ("Vacanze estive", "it", "Vacanze estive"),
+])
+def test_school_holiday_name_normalized(name, lang, expected):
+    from app.services.connections.holidays.normalize import school_holiday_name
+
+    assert school_holiday_name(name, lang) == expected
+
+
+def test_short_school_names_become_holidays_but_public_stay():
+    item = {
+        "id": "x", "type": "School", "startDate": "2026-12-20", "endDate": "2027-01-03", "nationwide": True,
+        "name": [{"language": "DE", "text": "Winter"}, {"language": "EN", "text": "Winter"}],
+    }
+    public = {
+        "id": "y", "type": "Public", "startDate": "2026-12-25", "endDate": "2026-12-25", "nationwide": True,
+        "name": [{"language": "DE", "text": "Winter"}, {"language": "EN", "text": "Christmas"}],
+    }
+    records = normalize([public], [item], _config(), language="de", window=WINDOW)
+    assert {r.kind: r.title for r in records} == {"school": "Winterferien", "public": "Winter"}
