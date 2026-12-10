@@ -516,29 +516,41 @@ def _field_values(old: dict[str, Any], new: dict[str, Any], fields: list[str]) -
 
 def _moved_in_order(old_ids: list[str], new_ids: list[str]) -> set[str]:
     """Knoten, die innerhalb derselben Ebene die Reihenfolge gewechselt haben: alles ausserhalb der
-    längsten gemeinsamen Teilfolge (so zählt das Verschieben eines Elements nur dieses eine)."""
-    common = set(old_ids) & set(new_ids)
-    old_seq = [item for item in old_ids if item in common]
-    new_seq = [item for item in new_ids if item in common]
-    if old_seq == new_seq:
+    längsten gemeinsamen Teilfolge (so zählt das Verschieben eines Elements nur dieses eine). Die IDs
+    sind eindeutig, die Teilfolge ist daher die längste aufsteigende Folge der alten Positionen
+    (Patience-Verfahren, O(n log n), auch bei grossen flachen Ebenen günstig)."""
+    old_position = {node_id: index for index, node_id in enumerate(old_ids)}
+    sequence = [node_id for node_id in new_ids if node_id in old_position]
+    positions = [old_position[node_id] for node_id in sequence]
+    if positions == sorted(positions):
         return set()
-    rows, cols = len(old_seq), len(new_seq)
-    table = [[0] * (cols + 1) for _ in range(rows + 1)]
-    for i in range(rows - 1, -1, -1):
-        for j in range(cols - 1, -1, -1):
-            table[i][j] = table[i + 1][j + 1] + 1 if old_seq[i] == new_seq[j] else max(table[i + 1][j], table[i][j + 1])
-    keep: set[str] = set()
-    i = j = 0
-    while i < rows and j < cols:
-        if old_seq[i] == new_seq[j]:
-            keep.add(old_seq[i])
-            i += 1
-            j += 1
-        elif table[i + 1][j] >= table[i][j + 1]:
-            i += 1
+    tails: list[int] = []  # tails[k]: Index in ``positions`` des kleinsten Endes einer Folge der Länge k+1
+    previous: list[int] = [-1] * len(positions)
+    for index, value in enumerate(positions):
+        slot = _bisect_tails(tails, positions, value)
+        if slot > 0:
+            previous[index] = tails[slot - 1]
+        if slot == len(tails):
+            tails.append(index)
         else:
-            j += 1
-    return common - keep
+            tails[slot] = index
+    keep: set[str] = set()
+    cursor = tails[-1] if tails else -1
+    while cursor >= 0:
+        keep.add(sequence[cursor])
+        cursor = previous[cursor]
+    return set(sequence) - keep
+
+
+def _bisect_tails(tails: list[int], positions: list[int], value: int) -> int:
+    low, high = 0, len(tails)
+    while low < high:
+        middle = (low + high) // 2
+        if positions[tails[middle]] < value:
+            low = middle + 1
+        else:
+            high = middle
+    return low
 
 
 def _children_order(index: dict[str, tuple[str, Any, str | None]]) -> dict[tuple[str, str | None], list[str]]:
@@ -569,10 +581,12 @@ def compare_revisions(old: TemplateContent, new: TemplateContent) -> dict[str, A
     for key, ids in new_order.items():
         reordered |= _moved_in_order(old_order.get(key, []), ids)
 
+    sibling_position = {node_id: index for ids in new_order.values() for index, node_id in enumerate(ids)}
+
     def next_sibling(node_id: str) -> str | None:
         area, _node, parent = new_index[node_id]
         siblings = new_order[(area, parent)]
-        position = siblings.index(node_id)
+        position = sibling_position[node_id]
         return siblings[position + 1] if position + 1 < len(siblings) else None
 
     changes: list[dict[str, Any]] = []

@@ -712,14 +712,15 @@ def test_conflict_hides_names_without_studio_access_or_from_other_tenants(db, wo
     reader = make_app_user(db, email="leser2@studio.example", tenant_id=world["tenant"].id, role_code="reader", first_name="Lea", last_name="Leser")
     stranger_tenant = make_tenant(db, "Dritter Verein")
     stranger = make_app_user(db, email="admin@dritt.example", tenant_id=stranger_tenant.id, role_code="admin", first_name="Fritz", last_name="Fremd")
-    for user_id in (reader.id, stranger.id, None):
+    inactive = make_app_user(db, email="weg@studio.example", tenant_id=world["tenant"].id, role_code="writer", first_name="Ina", last_name="Inaktiv", is_active=False)
+    for user_id in (reader.id, stranger.id, inactive.id, None):
         draft.updated_by = user_id
         db.flush()
         with pytest.raises(HTTPException) as excinfo:
             studio.save_document_template_draft(created.id, studio.DraftSave(content=SIMPLE, lock_version=draft.lock_version - 1), db=db, user=world["admin"])
         assert excinfo.value.status_code == 409
         assert excinfo.value.detail["updated_by_name"] is None
-        assert "Leser" not in str(excinfo.value.detail) and "Fremd" not in str(excinfo.value.detail)
+        assert all(name not in str(excinfo.value.detail) for name in ("Leser", "Fremd", "Inaktiv"))
 
 
 def test_compare_shows_old_and_new_values_and_reordering():
@@ -788,3 +789,15 @@ def test_component_usage_counts_drafts_and_published_of_the_own_tenant(db, world
     with pytest.raises(HTTPException) as excinfo:
         studio.update_document_component(component.id, studio.ComponentWrite(name="Veraltet", lock_version=listed[component.id].lock_version), db=db, user=world["admin"])
     assert excinfo.value.status_code == 409 and excinfo.value.detail["updated_by_name"] == "Test User"
+
+
+def test_compare_handles_large_flat_reordering_quickly():
+    ids = [f"n{index}" for index in range(500)]
+    def content(order):
+        return template_service.parse_content({"masters": [{"id": "default"}], "body": [{"type": "text", "id": node_id, "content": {"default": []}} for node_id in order]})
+    old, new = content(ids), content(list(reversed(ids)))
+    import time
+    started = time.monotonic()
+    moved = [item for item in template_service.compare_revisions(old, new)["nodes"] if item["change"] == "moved"]
+    assert time.monotonic() - started < 2
+    assert len(moved) == len(ids) - 1
