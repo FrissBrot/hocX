@@ -85,7 +85,8 @@ def test_template_lifecycle(db, world):
     revisions = studio.list_document_template_revisions(created.id, db=db, user=world["reader"])
     assert [(item.revision_no, item.status) for item in revisions] == [(2, "published"), (1, "superseded")]
     diff = studio.compare_document_template_revisions(created.id, from_revision=revisions[1].id, to_revision=revisions[0].id, db=db, user=world["reader"])
-    assert diff["nodes"] == [{"change": "modified", "node_id": "t", "type": "text", "name": None, "area": "body", "fields": ["content"]}]
+    # Rich Text ist eine Liste: nur das Feld, keine Alt-/Neuwerte
+    assert diff["nodes"] == [{"change": "modified", "node_id": "t", "type": "text", "name": None, "area": "body", "fields": ["content"], "values": []}]
     restored = studio.restore_document_template_revision(created.id, revisions[1].id, db=db, user=world["writer"])
     assert restored.draft_revision.revision_no == 3 and restored.content["body"][0]["content"]["default"][0]["v"] == "Zweiter Stand"
     discarded = studio.discard_document_template_draft(created.id, db=db, user=world["writer"])
@@ -689,3 +690,114 @@ def test_asset_duplicates_are_listed_and_merged(db, world):
     # Die verwendete Datei bleibt, die unbenutzte Kopie ist weg
     assert db.get(DocumentAsset, spare.id) is not None and db.get(DocumentAsset, used.id) is None
     assert db.get(DocumentAsset, other.id) is not None
+
+
+# ── Studio P3: Konflikt mit wer/wann, Werte im Vergleich, Verwendung der Komponenten ──────────
+
+
+def test_conflict_names_the_colleague_and_time(db, world):
+    created = _create(db, world)
+    lock = created.draft_revision.lock_version
+    studio.save_document_template_draft(created.id, studio.DraftSave(content=SIMPLE, lock_version=lock), db=db, user=world["writer"])
+    with pytest.raises(HTTPException) as excinfo:
+        studio.save_document_template_draft(created.id, studio.DraftSave(content=SIMPLE, lock_version=lock), db=db, user=world["admin"])
+    detail = excinfo.value.detail
+    assert excinfo.value.status_code == 409 and detail["lock_version"] == lock + 1
+    assert detail["updated_by_name"] == "Test User" and detail["updated_at"]
+
+
+def test_conflict_hides_names_without_studio_access_or_from_other_tenants(db, world):
+    created = _create(db, world)
+    draft = db.scalar(select(DocumentTemplateRevision).where(DocumentTemplateRevision.public_id == created.draft_revision.id))
+    reader = make_app_user(db, email="leser2@studio.example", tenant_id=world["tenant"].id, role_code="reader", first_name="Lea", last_name="Leser")
+    stranger_tenant = make_tenant(db, "Dritter Verein")
+    stranger = make_app_user(db, email="admin@dritt.example", tenant_id=stranger_tenant.id, role_code="admin", first_name="Fritz", last_name="Fremd")
+    inactive = make_app_user(db, email="weg@studio.example", tenant_id=world["tenant"].id, role_code="writer", first_name="Ina", last_name="Inaktiv", is_active=False)
+    for user_id in (reader.id, stranger.id, inactive.id, None):
+        draft.updated_by = user_id
+        db.flush()
+        with pytest.raises(HTTPException) as excinfo:
+            studio.save_document_template_draft(created.id, studio.DraftSave(content=SIMPLE, lock_version=draft.lock_version - 1), db=db, user=world["admin"])
+        assert excinfo.value.status_code == 409
+        assert excinfo.value.detail["updated_by_name"] is None
+        assert all(name not in str(excinfo.value.detail) for name in ("Leser", "Fremd", "Inaktiv"))
+
+
+def test_compare_shows_old_and_new_values_and_reordering():
+    old = template_service.parse_content({
+        "masters": [{"id": "default"}],
+        "page": {"size": "A4"},
+        "body": [
+            {"type": "image", "id": "logo", "name": "Logo", "style": {"width": "32mm"}},
+            {"type": "text", "id": "todos", "name": "Pendenzen", "content": {"default": []}},
+            {"type": "text", "id": "events", "name": "Termine", "content": {"default": []}},
+            {"type": "text", "id": "end", "name": "Schluss", "content": {"default": []}},
+        ],
+    })
+    new = template_service.parse_content({
+        "masters": [{"id": "default"}],
+        "page": {"size": "A5"},
+        "body": [
+            {"type": "image", "id": "logo", "name": "Logo", "style": {"width": "44mm"}},
+            {"type": "text", "id": "events", "name": "Termine", "content": {"default": []}},
+            {"type": "text", "id": "end", "name": "Schluss", "content": {"default": []}},
+            {"type": "text", "id": "todos", "name": "Pendenzen", "content": {"default": []}},
+            {"type": "text", "id": "kpi", "name": "Kennzahlen", "content": {"default": []}},
+        ],
+    })
+    diff = template_service.compare_revisions(old, new)
+    by_change = {(item["change"], item["node_id"]): item for item in diff["nodes"]}
+    assert by_change[("modified", "logo")]["values"] == [{"field": "style", "path": "style.width", "old": "32mm", "new": "44mm"}]
+    # Nur der wirklich verschobene Knoten, mit seinem neuen Nachfolger
+    moved = [item for item in diff["nodes"] if item["change"] == "moved"]
+    assert [item["node_id"] for item in moved] == ["todos"]
+    assert moved[0]["before"] == {"node_id": "kpi", "type": "text", "name": "Kennzahlen"}
+    assert ("added", "kpi") in by_change
+    assert diff["settings"] == ["page"]
+    assert {"area": "page", "field": "size", "path": "size", "old": "A4", "new": "A5"} in diff["setting_values"]
+
+
+def test_compare_truncates_long_values():
+    long_text = "x" * 500
+    old = template_service.parse_content({"masters": [{"id": "default"}], "body": [{"type": "text", "id": "t", "name": "kurz", "content": {"default": []}}]})
+    new = template_service.parse_content({"masters": [{"id": "default"}], "body": [{"type": "text", "id": "t", "name": long_text[:120], "content": {"default": []}}]})
+    values = template_service.compare_revisions(old, new)["nodes"][0]["values"]
+    assert len(values[0]["new"]) <= template_service.DIFF_VALUE_MAX
+
+
+def test_component_usage_counts_drafts_and_published_of_the_own_tenant(db, world):
+    component = studio.create_document_component(studio.ComponentWrite(name="Briefkopf", node={"type": "text", "id": "k", "content": {"default": []}}), db=db, user=world["writer"])
+    assert component.usage_count == 0
+    content = {"masters": [{"id": "default"}], "body": [{"type": "stack", "id": "s", "children": [{"type": "component_ref", "id": "ref", "component_id": str(component.id)}]}]}
+    published = studio.create_document_template(studio.TemplateCreate(name="Veröffentlicht", document_type="custom", content=content), db=db, user=world["writer"])
+    studio.publish_document_template(published.id, studio.PublishBody(), db=db, user=world["admin"])
+    # Entwurf zählt mit, auch wenn die veröffentlichte Fassung die Komponente ebenfalls hat
+    studio.save_document_template_draft(published.id, studio.DraftSave(content=content), db=db, user=world["writer"])
+    studio.create_document_template(studio.TemplateCreate(name="Nur Entwurf", document_type="custom", content=content), db=db, user=world["writer"])
+    # Ohne Verweis bzw. nur in einer abgelösten Fassung: zählt nicht
+    without = studio.create_document_template(studio.TemplateCreate(name="Ohne", document_type="custom", content=content), db=db, user=world["writer"])
+    studio.publish_document_template(without.id, studio.PublishBody(), db=db, user=world["admin"])
+    studio.save_document_template_draft(without.id, studio.DraftSave(content=SIMPLE), db=db, user=world["writer"])
+    studio.publish_document_template(without.id, studio.PublishBody(), db=db, user=world["admin"])
+    # Fremder Mandant mit derselben ID im Inhalt: zählt nicht
+    studio.create_document_template(studio.TemplateCreate(name="Fremd", document_type="custom", content=content), db=db, user=world["foreign"])
+
+    listed = {item.id: item for item in studio.list_document_components(db=db, user=world["writer"])}
+    assert listed[component.id].usage_count == 2
+    updated = studio.update_document_component(component.id, studio.ComponentWrite(name="Briefkopf neu", lock_version=listed[component.id].lock_version), db=db, user=world["writer"])
+    assert updated.usage_count == 2
+    with pytest.raises(HTTPException) as excinfo:
+        studio.update_document_component(component.id, studio.ComponentWrite(name="Veraltet", lock_version=listed[component.id].lock_version), db=db, user=world["admin"])
+    assert excinfo.value.status_code == 409 and excinfo.value.detail["updated_by_name"] == "Test User"
+
+
+def test_compare_handles_large_flat_reordering_quickly():
+    ids = [f"n{index}" for index in range(500)]
+    def content(order):
+        return template_service.parse_content({"masters": [{"id": "default"}], "body": [{"type": "text", "id": node_id, "content": {"default": []}} for node_id in order]})
+    old, new = content(ids), content(list(reversed(ids)))
+    import time
+    started = time.monotonic()
+    moved = [item for item in template_service.compare_revisions(old, new)["nodes"] if item["change"] == "moved"]
+    assert time.monotonic() - started < 2
+    assert len(moved) == len(ids) - 1

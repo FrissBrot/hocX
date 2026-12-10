@@ -139,11 +139,13 @@
 
   /* --- Ebenen (z-index) --------------------------------------------------------------
      Nur fuer Ebenen ueber dem normalen Inhalt. Lokales Stapeln (1-5) bleibt literal. */
-  --z-sidebar-overlay: 110;
-  --z-sidebar: 120;
   --z-dropdown: 140;
   --z-sticky: 200;
   --z-flyout: 620;
+  /* Ausgeklappte Navigation als Überlagerung (Schiene, schmale Fenster, Schreibmodus): über
+     Sticky-Leisten und Flyouts des Inhalts, unter Popovers und Dialogen (Querreview 1.14 Fund 9) */
+  --z-sidebar-overlay: 700;
+  --z-sidebar: 720;
   --z-popover: 1000;
   --z-lightbox: 1000;
   --z-overlay: 1100;

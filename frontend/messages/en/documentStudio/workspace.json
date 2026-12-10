@@ -15,7 +15,8 @@
     "zoom": {
       "label": "Page view",
       "value": "{percent} %",
-      "fit": "Fit to width"
+      "fit": "Fit to width",
+      "pages": "Page {page} of {count}"
     },
     "left": {
       "collapse": "Collapse left sidebar",

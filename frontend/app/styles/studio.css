@@ -2250,7 +2250,7 @@
 
 .studio-inline-row > .studio-binding-chip,
 .studio-inline-row > .studio-inline-break,
-.studio-inline-row > .studio-inline-text,
+.studio-inline-row > .studio-inline-text-wrap,
 .studio-inline-row > .studio-inline-binding {
   flex: 1;
   min-width: 0;

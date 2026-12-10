@@ -374,7 +374,7 @@
     "redoShortcut": "Ripeti ({shortcut})",
     "save": "Salva",
     "saveState": {
-      "conflict": "Conflitto",
+      "conflict": "Conflitto · non salvato",
       "dirty": "Modifiche non salvate",
       "error": "Non salvato",
       "saved": "Salvato",

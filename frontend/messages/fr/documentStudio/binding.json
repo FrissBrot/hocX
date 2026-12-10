@@ -153,7 +153,7 @@
     "value": "Valeur"
   },
   "data": {
-    "help": "Insérez des champs de données de hocX. À l’export, ils sont remplis avec les droits de la personne qui exporte."
+    "help": "Glissez des champs de données dans un texte ou tapez '{' dans le texte. À l’export, hocX les remplit avec les droits de la personne qui exporte."
   },
   "diagnosticCode": {
     "assetNotFound": "Image ou police introuvable",

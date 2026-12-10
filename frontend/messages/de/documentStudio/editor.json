@@ -374,7 +374,7 @@
     "redoShortcut": "Wiederholen ({shortcut})",
     "save": "Speichern",
     "saveState": {
-      "conflict": "Konflikt",
+      "conflict": "Konflikt · nicht gespeichert",
       "dirty": "Ungespeicherte Änderungen",
       "error": "Nicht gespeichert",
       "saved": "Gespeichert",
