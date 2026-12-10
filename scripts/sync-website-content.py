@@ -40,8 +40,8 @@ from changelog_fragments import load_fragments  # noqa: E402
 CONTENT_DIR = "website/content"
 CONFIG_FILE = f"{CONTENT_DIR}/config.json"
 OUTPUT = "frontend/lib/website/releases.generated.json"
-# Keine Versionsdateien: Konfiguration und die Aussagen der Sicherheitsseite (scripts/check-security-claims.py)
-NON_RELEASE_FILES = frozenset({"config.json", "security-claims.json"})
+# Keine Versionsdateien: Konfiguration, Aussagen der Sicherheitsseite (check-security-claims.py), Roadmap (sync-roadmap.py)
+NON_RELEASE_FILES = frozenset({"config.json", "security-claims.json", "roadmap.json"})
 _VERSION_HEADING = re.compile(r"(?m)^## \[(\d+)\.(\d+)\.(\d+)\](?:\s*-\s*(\d{4}-\d{2}-\d{2}))?")
 _UNRELEASED = re.compile(r"(?ms)^## \[(?:Unreleased|Unveröffentlicht)\]\s*\n(.*?)(?=^## |\Z)")
 _FEATURE_VERSION = re.compile(r"^\d+\.\d+\.0$")

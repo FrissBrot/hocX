@@ -113,6 +113,39 @@ class HolidayRecord:
     half_day: bool = False
 
 
+# OpenHolidays nennt Schulferien oft nur nach der Jahreszeit («Winter», «Sommer», «Frühjahr»). Angezeigt
+# wird «Winterferien» / «Winter holidays» / «Vacances d'hiver» / «Vacanze invernali». Namen, die schon
+# «Ferien» o. ä. tragen (oder gar nicht in der Tabelle stehen, z. B. «Auffahrtsbrücke»), bleiben unverändert.
+SCHOOL_HOLIDAY_NAMES: dict[str, dict[str, str]] = {
+    "de": {
+        "winter": "Winterferien", "sommer": "Sommerferien", "herbst": "Herbstferien", "frühling": "Frühlingsferien",
+        "frühjahr": "Frühlingsferien", "frühlings": "Frühlingsferien", "frühjahrs": "Frühlingsferien", "sport": "Sportferien",
+        "fasnacht": "Fasnachtsferien", "ostern": "Osterferien", "pfingsten": "Pfingstferien", "weihnachten": "Weihnachtsferien",
+    },
+    "en": {
+        "winter": "Winter holidays", "summer": "Summer holidays", "autumn": "Autumn holidays", "fall": "Autumn holidays",
+        "spring": "Spring holidays", "sports": "Sports holidays", "carnival": "Carnival holidays", "easter": "Easter holidays",
+        "christmas": "Christmas holidays",
+    },
+    "fr": {
+        "hiver": "Vacances d'hiver", "été": "Vacances d'été", "ete": "Vacances d'été", "automne": "Vacances d'automne",
+        "printemps": "Vacances de printemps", "carnaval": "Vacances de carnaval", "pâques": "Vacances de Pâques",
+        "noël": "Vacances de Noël", "sport": "Vacances de sport",
+    },
+    "it": {
+        "inverno": "Vacanze invernali", "invernale": "Vacanze invernali", "estate": "Vacanze estive", "estive": "Vacanze estive",
+        "autunno": "Vacanze d'autunno", "primavera": "Vacanze di primavera", "carnevale": "Vacanze di Carnevale",
+        "pasqua": "Vacanze di Pasqua", "natale": "Vacanze di Natale",
+    },
+}
+
+
+def school_holiday_name(name: str, language: str) -> str:
+    """Schulferien-Namen vereinheitlichen: «Winter» → «Winterferien» (nur bekannte Kurzformen)."""
+    key = " ".join(name.split()).casefold()
+    return SCHOOL_HOLIDAY_NAMES.get(normalize_language(language), {}).get(key, name)
+
+
 def canton_of(code: str) -> str:
     """«CH-ZH-ZH-ZH» → «CH-ZH» (oberste Region unterhalb des Landes)."""
     return "-".join(code.split("-")[:2])
@@ -208,6 +241,8 @@ def normalize(
     records: list[HolidayRecord] = []
     for key, entry in merged.items():
         name = pick_text(entry["item"].get("name"), lang.upper()) or text(lang, f"holidays.type.{entry['kind']}")
+        if entry["kind"] == "school":
+            name = school_holiday_name(name, lang)
         regions = [region for region in config.regions if region in entry["regions"]] if config.regions else []
         partial = len(config.regions) > 1 and len(regions) < len(config.regions)
         title = f"{name} ({', '.join(region_label(region) for region in regions)})" if partial else name

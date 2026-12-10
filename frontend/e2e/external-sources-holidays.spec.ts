@@ -133,7 +133,7 @@ for (const width of [1440, 390]) {
       await expect(page.getByText("Bundesfeiertag").first()).toBeVisible();
       await shoot(page, "08-terminliste", width);
       // Ausblenden per Schalter (per Tastatur wie ein Nutzer: Fokus + Leertaste)
-      const show = page.getByRole("switch", { name: "Ferien & Feiertage zeigen" });
+      const show = page.getByRole("switch", { name: "Ferien & Feiertage", exact: true });
       await show.focus();
       await page.keyboard.press("Space");
       await expect(show).not.toBeChecked();

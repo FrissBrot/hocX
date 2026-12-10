@@ -123,6 +123,7 @@
   "accountDeleteConflict": "Il conto contiene ancora movimenti o multe e non può essere eliminato.",
   "txLockedByFineConflict": "Questo movimento appartiene a una multa incassata. Riapri la multa invece di modificare il movimento.",
   "todoFines": {
+    "amountInvalid": "Gli importi devono essere tra 0 e 1 000 000 con al massimo 2 decimali.",
     "pageTitle": "Multe per compiti",
     "description": "Multe per i compiti completati in ritardo. Finché un compito è aperto, la multa continua a crescere. Al completamento l'importo viene fissato e può essere incassato.",
     "ownOnlyDescription": "Le tue multe in corso e congelate per compiti completati in ritardo.",

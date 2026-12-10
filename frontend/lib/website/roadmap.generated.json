@@ -1,0 +1,246 @@
+{
+  "_hinweis": "Generiert von scripts/sync-roadmap.py aus website/content/roadmap.json und CHANGELOG.md - nicht von Hand bearbeiten.",
+  "published": true,
+  "updated": "2026-12",
+  "contact_email": "info@hocx.ch",
+  "areas": [
+    "sitzungen",
+    "aufgaben",
+    "abgaben",
+    "mitglieder",
+    "finanzen",
+    "konto"
+  ],
+  "columns": {
+    "now": [
+      {
+        "id": "design-am-protokoll",
+        "area": "sitzungen",
+        "icon": "doc",
+        "title": {
+          "de": "Design direkt am Protokoll ändern",
+          "en": "Change the design right in the minutes",
+          "fr": "Modifier la mise en page directement dans le procès-verbal",
+          "it": "Modificare il design direttamente nel verbale"
+        },
+        "text": {
+          "de": "Die Gestaltung passen Sie direkt beim Protokoll an – sie gilt dann für die Sitzungsvorlage und alle weiteren Protokolle daraus.",
+          "en": "You adjust the layout right in the minutes – it then applies to the meeting template and all further minutes based on it.",
+          "fr": "Vous adaptez la mise en page directement dans le procès-verbal – elle s’applique ensuite au modèle de séance et à tous les procès-verbaux suivants.",
+          "it": "Adattate il design direttamente nel verbale – vale poi per il modello di riunione e per tutti i verbali successivi."
+        },
+        "progress": "development"
+      },
+      {
+        "id": "lesekreise",
+        "area": "sitzungen",
+        "icon": "users",
+        "title": {
+          "de": "Lesekreise für Protokolle",
+          "en": "Reader groups for minutes",
+          "fr": "Cercles de lecture pour les procès-verbaux",
+          "it": "Cerchie di lettura per i verbali"
+        },
+        "text": {
+          "de": "Sie legen fest, wer ein Protokoll lesen darf – etwa der Vorstand oder alle Mitglieder. Alle im Kreis sehen dasselbe vollständige Protokoll.",
+          "en": "You decide who may read minutes – for example the board or all members. Everyone in the group sees the same complete minutes.",
+          "fr": "Vous décidez qui peut lire un procès-verbal – par exemple le comité ou tous les membres. Tout le cercle voit le même procès-verbal complet.",
+          "it": "Decidete chi può leggere un verbale – ad esempio il comitato o tutti i soci. Tutti nella cerchia vedono lo stesso verbale completo."
+        },
+        "progress": "design"
+      },
+      {
+        "id": "passkey-admins",
+        "area": "konto",
+        "icon": "key",
+        "title": {
+          "de": "Passkey-Pflicht für Admins",
+          "en": "Passkeys required for admins",
+          "fr": "Passkey obligatoire pour les admins",
+          "it": "Passkey obbligatoria per gli admin"
+        },
+        "text": {
+          "de": "Admins melden sich künftig mit Passkey an – phishingsicher und einfacher.",
+          "en": "Admins will sign in with a passkey – phishing-resistant and simpler.",
+          "fr": "Les admins se connecteront avec une passkey – résistante à l’hameçonnage et plus simple.",
+          "it": "Gli admin accederanno con una passkey – resistente al phishing e più semplice."
+        },
+        "progress": "development"
+      }
+    ],
+    "next": [
+      {
+        "id": "versand-einladung-protokoll",
+        "area": "sitzungen",
+        "icon": "doc",
+        "title": {
+          "de": "Einladung und Protokoll versenden",
+          "en": "Send invitations and minutes",
+          "fr": "Envoyer convocations et procès-verbaux",
+          "it": "Inviare convocazioni e verbali"
+        },
+        "text": {
+          "de": "Direkt aus hocX an die richtigen Personen – ohne Umweg über das eigene Mailprogramm.",
+          "en": "Straight from hocX to the right people – without going through your own mail program.",
+          "fr": "Directement depuis hocX aux bonnes personnes – sans passer par votre propre messagerie.",
+          "it": "Direttamente da hocX alle persone giuste – senza passare dal proprio programma di posta."
+        }
+      },
+      {
+        "id": "erinnerungen-sitzungen",
+        "area": "sitzungen",
+        "icon": "cal",
+        "title": {
+          "de": "Erinnerungen an Sitzungen",
+          "en": "Meeting reminders",
+          "fr": "Rappels de séances",
+          "it": "Promemoria per le riunioni"
+        },
+        "text": {
+          "de": "hocX erinnert rechtzeitig an die nächste Sitzung. Bei Pendenzen gibt es das schon.",
+          "en": "hocX reminds you of the next meeting in good time. This already exists for tasks.",
+          "fr": "hocX rappelle la prochaine séance à temps. Cela existe déjà pour les tâches.",
+          "it": "hocX ricorda per tempo la prossima riunione. Per i compiti esiste già."
+        }
+      },
+      {
+        "id": "anmeldung-per-link",
+        "area": "sitzungen",
+        "icon": "check",
+        "title": {
+          "de": "An- und Abmelden per Link",
+          "en": "Sign up or decline via link",
+          "fr": "S’inscrire ou se désister par lien",
+          "it": "Iscriversi o disdire tramite link"
+        },
+        "text": {
+          "de": "Teilnehmende melden sich für eine Sitzung an oder ab, ohne sich bei hocX anzumelden.",
+          "en": "Participants accept or decline a meeting without signing in to hocX.",
+          "fr": "Les participants s’inscrivent ou se désistent d’une séance sans se connecter à hocX.",
+          "it": "I partecipanti si iscrivono o disdicono una riunione senza accedere a hocX."
+        }
+      },
+      {
+        "id": "meldung-neue-abgaben",
+        "area": "abgaben",
+        "icon": "spark",
+        "title": {
+          "de": "Meldung bei neuen Abgaben",
+          "en": "Notice of new submissions",
+          "fr": "Avis de nouvelles remises",
+          "it": "Avviso di nuove consegne"
+        },
+        "text": {
+          "de": "Sie erfahren per E-Mail, wenn in der Abgabebox etwas eingegangen ist.",
+          "en": "You are told by e-mail when something has arrived in the submission box.",
+          "fr": "Vous êtes averti par e-mail lorsqu’un élément est arrivé dans la boîte de remise.",
+          "it": "Ricevete un’e-mail quando qualcosa è arrivato nella casella delle consegne."
+        }
+      }
+    ],
+    "later": [
+      {
+        "id": "beitraege-qr",
+        "area": "finanzen",
+        "icon": "cash",
+        "title": {
+          "de": "Mitgliederbeiträge mit QR-Rechnung",
+          "en": "Membership fees with QR bill",
+          "fr": "Cotisations avec facture QR",
+          "it": "Quote sociali con fattura QR"
+        },
+        "text": {
+          "de": "Beiträge festlegen, Rechnungen mit Swiss QR-Code erstellen und offene Posten im Blick behalten.",
+          "en": "Set fees, create invoices with a Swiss QR code and keep track of open items.",
+          "fr": "Définir les cotisations, créer des factures avec QR-code suisse et suivre les postes ouverts.",
+          "it": "Definire le quote, creare fatture con codice QR svizzero e tenere d’occhio le voci aperte."
+        }
+      },
+      {
+        "id": "bankauszug",
+        "area": "finanzen",
+        "icon": "download",
+        "title": {
+          "de": "Bankauszug einlesen",
+          "en": "Import bank statements",
+          "fr": "Importer les relevés bancaires",
+          "it": "Importare gli estratti conto"
+        },
+        "text": {
+          "de": "Zahlungen aus dem Bankauszug übernehmen statt abtippen.",
+          "en": "Take payments from the bank statement instead of typing them in.",
+          "fr": "Reprendre les paiements du relevé bancaire au lieu de les saisir.",
+          "it": "Riprendere i pagamenti dall’estratto conto invece di digitarli."
+        }
+      },
+      {
+        "id": "beschlussregister",
+        "area": "sitzungen",
+        "icon": "list",
+        "title": {
+          "de": "Beschlussregister",
+          "en": "Register of decisions",
+          "fr": "Registre des décisions",
+          "it": "Registro delle decisioni"
+        },
+        "text": {
+          "de": "Alle Beschlüsse aus allen Protokollen an einem Ort – durchsuchbar und mit Herkunft.",
+          "en": "All decisions from all minutes in one place – searchable and with their origin.",
+          "fr": "Toutes les décisions de tous les procès-verbaux au même endroit – consultables et avec leur origine.",
+          "it": "Tutte le decisioni di tutti i verbali in un unico posto – ricercabili e con la loro origine."
+        }
+      },
+      {
+        "id": "jahresbericht",
+        "area": "sitzungen",
+        "icon": "doc",
+        "title": {
+          "de": "Jahresbericht",
+          "en": "Annual report",
+          "fr": "Rapport annuel",
+          "it": "Rapporto annuale"
+        },
+        "text": {
+          "de": "Aus Protokollen, Terminen und Beschlüssen einen Jahresbericht zusammenstellen.",
+          "en": "Put together an annual report from minutes, events and decisions.",
+          "fr": "Composer un rapport annuel à partir des procès-verbaux, rendez-vous et décisions.",
+          "it": "Comporre un rapporto annuale da verbali, appuntamenti e decisioni."
+        }
+      },
+      {
+        "id": "gremien",
+        "area": "mitglieder",
+        "icon": "users",
+        "title": {
+          "de": "Gremien und Bereiche",
+          "en": "Committees and divisions",
+          "fr": "Commissions et secteurs",
+          "it": "Commissioni e settori"
+        },
+        "text": {
+          "de": "Vorstand, Kommissionen und Teams mit eigenen Sitzungen und Rechten.",
+          "en": "Board, committees and teams with their own meetings and permissions.",
+          "fr": "Comité, commissions et équipes avec leurs propres séances et droits.",
+          "it": "Comitato, commissioni e team con riunioni e diritti propri."
+        }
+      },
+      {
+        "id": "anmelden-organisation",
+        "area": "konto",
+        "icon": "key",
+        "title": {
+          "de": "Anmelden mit dem Konto der Organisation",
+          "en": "Sign in with your organisation’s account",
+          "fr": "Se connecter avec le compte de l’organisation",
+          "it": "Accedere con l’account dell’organizzazione"
+        },
+        "text": {
+          "de": "Für Organisationen, die bereits ein zentrales Login haben.",
+          "en": "For organisations that already have a central login.",
+          "fr": "Pour les organisations qui disposent déjà d’une connexion centrale.",
+          "it": "Per le organizzazioni che hanno già un accesso centrale."
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,130 @@
+{
+  "roadmapPage": {
+    "meta": {
+      "title": "Roadmap – hocX",
+      "description": "A cosa lavoriamo in hocX e cosa arriverà – senza date fisse, con franchezza."
+    },
+    "eyebrow": "Roadmap",
+    "title": "A cosa lavoriamo.",
+    "titleEm": "E cosa arriverà dopo.",
+    "lead": "Qui vedete cosa nasce in hocX – presentato con franchezza. Non indichiamo date fisse: se impariamo da voi che qualcosa è più importante, cambiamo l’ordine.",
+    "wish": "Proporre un’idea",
+    "wishSubject": "Proposta per hocX",
+    "released": "Cosa è già uscito",
+    "draft": "Anteprima: questa pagina non è ancora pubblicata.",
+    "timeline": {
+      "label": "Linea del tempo",
+      "version": "Versione {version}",
+      "today": "Oggi",
+      "todayText": "In corso",
+      "next": "Prossimamente",
+      "nextText": "pianificato",
+      "later": "Più avanti",
+      "laterText": "previsto",
+      "caption": "Le nuove funzioni escono con ogni versione sotto <link>Novità</link>."
+    },
+    "board": {
+      "section": "Roadmap",
+      "filter": "Filtra per ambito",
+      "all": "Tutti",
+      "updated": "Stato: {date}",
+      "areas": {
+        "sitzungen": "Riunioni",
+        "aufgaben": "Compiti",
+        "abgaben": "Consegne",
+        "mitglieder": "Soci",
+        "finanzen": "Finanze",
+        "konto": "Account"
+      },
+      "now": {
+        "title": "In corso",
+        "text": "Progettato e in sviluppo",
+        "empty": "Stiamo pianificando i prossimi passi – vedi «Prossimamente»."
+      },
+      "next": {
+        "title": "Prossimamente",
+        "text": "Pianificato, l’ordine è definito",
+        "empty": "Al momento niente in questa colonna."
+      },
+      "later": {
+        "title": "Più avanti",
+        "text": "Previsto, non ancora pianificato",
+        "empty": "Al momento niente in questa colonna."
+      },
+      "progress": {
+        "design": "In progettazione",
+        "development": "In sviluppo",
+        "testing": "In test"
+      },
+      "progressLabel": {
+        "design": "Avanzamento: in progettazione",
+        "development": "Avanzamento: in sviluppo",
+        "testing": "Avanzamento: in test"
+      }
+    },
+    "how": {
+      "eyebrow": "Come decidiamo",
+      "title": "Dal vostro desiderio alla funzione",
+      "lead": "Ciò che alleggerisce molte organizzazioni viene prima. Ciò che riguarda i dati dei vostri soci lo esaminiamo con particolare cura.",
+      "security": "La sicurezza fa parte di ogni versione. Mostriamo apertamente come proteggiamo hocX nella <link>pagina Sicurezza</link>.",
+      "steps": {
+        "wish": {
+          "title": "Ci contattate",
+          "text": "per e-mail o a voce"
+        },
+        "check": {
+          "title": "Valutiamo",
+          "text": "utilità per molti, protezione dei dati, impegno"
+        },
+        "design": {
+          "title": "Progettiamo",
+          "text": "prima come bozza, spesso con voi"
+        },
+        "build": {
+          "title": "Sviluppiamo",
+          "text": "con test e verifica prima di ogni versione"
+        },
+        "ship": {
+          "title": "Esce",
+          "text": "sotto Novità, in tutte le lingue"
+        }
+      }
+    },
+    "recent": {
+      "eyebrow": "Uscito di recente",
+      "title": "Cosa era sulla roadmap",
+      "lead": "Un estratto delle ultime versioni. Ogni novità è descritta in tutte le lingue di hocX.",
+      "version": "Versione {version}",
+      "more": "Tutte le novità"
+    },
+    "faq": {
+      "eyebrow": "Domande",
+      "title": "Domande frequenti sulla roadmap",
+      "lead": "Manca qualcosa? Scriveteci, rispondiamo personalmente.",
+      "items": {
+        "dates": {
+          "q": "Ci sono date fisse?",
+          "a": "No. Non indichiamo volutamente date, perché l’ordine può cambiare. Ciò che è uscito è elencato con la data sotto Novità."
+        },
+        "say": {
+          "q": "Posso dire la mia?",
+          "a": "Sì, molto volentieri. Scriveteci cosa vi manca e a cosa vi serve. Spesso progettiamo nuove funzioni insieme alle organizzazioni che le usano."
+        },
+        "update": {
+          "q": "Devo fare qualcosa quando esce una novità?",
+          "a": "No. hocX funziona nel browser, le novità ci sono semplicemente dopo un aggiornamento. Spieghiamo i cambiamenti più grandi sotto Novità."
+        },
+        "keep": {
+          "q": "Cosa succede alle funzioni che uso oggi?",
+          "a": "Restano. Quando riprogettiamo qualcosa, riprendiamo i vostri dati esistenti."
+        }
+      }
+    },
+    "final": {
+      "title": "Vi manca qualcosa?",
+      "titleEm": "Ditecelo.",
+      "text": "Il vostro riscontro aiuta a decidere cosa verrà dopo.",
+      "news": "Vedere le novità"
+    }
+  }
+}

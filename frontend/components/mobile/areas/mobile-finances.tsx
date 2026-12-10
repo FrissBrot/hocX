@@ -1,5 +1,6 @@
 "use client";
 
+import { parseAmountInput } from "@/lib/utils/amount";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -346,8 +347,9 @@ function TransactionSheet({
   const [categoryId, setCategoryId] = useState<string | null>(transaction?.category_id ?? null);
   const categoryOptions = categoriesFor(categories, direction, categoryId);
   const [saving, setSaving] = useState(false);
-  const parsed = Number(amount.replace(",", "."));
-  const valid = description.trim().length > 0 && !!date && Number.isFinite(parsed) && parsed > 0;
+  const parsedAmount = parseAmountInput(amount);
+  const parsed = parsedAmount ?? 0;
+  const valid = description.trim().length > 0 && !!date && parsedAmount !== null;
 
   async function save() {
     if (!valid || saving) return;

@@ -134,7 +134,7 @@
       },
       "photo_quality_backfill": {
         "title": "Compléter la qualité d'image",
-        "description": "Calcule la netteté et l'exposition des images pour lesquelles elles manquent encore."
+        "description": "Calcule la netteté et l'exposition des images pour lesquelles elles manquent encore. Signale en outre les analyses de photos échouées dans le journal des erreurs."
       },
       "thumbnail_backfill": {
         "title": "Compléter les miniatures",

@@ -2,6 +2,7 @@ import { MobileDesktopOnly } from "@/components/mobile/areas/mobile-misc";
 import { ResponsiveView } from "@/components/mobile/responsive-view";
 import { getTranslations } from "next-intl/server";
 
+import { can } from "@/lib/permissions";
 import { AppShell } from "@/components/ui/app-shell";
 import { WordImportWizard } from "@/components/tools/word-import-wizard";
 import { backendFetchWithSession, requireSession } from "@/lib/api/server";
@@ -30,7 +31,7 @@ export default async function WordImportPage() {
                 <p className="muted">{t("pageIntro")}</p>
               </div>
             </div>
-            <WordImportWizard templates={activeTemplates} participants={activeParticipants} />
+            <WordImportWizard templates={activeTemplates} participants={activeParticipants} canCreateParticipants={can(session, "participants.manage")} />
           </div>
           </>
         }

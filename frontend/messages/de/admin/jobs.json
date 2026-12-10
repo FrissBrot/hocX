@@ -134,7 +134,7 @@
       },
       "photo_quality_backfill": {
         "title": "Bildqualität nachberechnen",
-        "description": "Berechnet Schärfe und Belichtung für Bilder, bei denen das noch fehlt."
+        "description": "Berechnet Schärfe und Belichtung für Bilder, bei denen das noch fehlt. Meldet zudem fehlgeschlagene Foto-Analysen ins Fehlerprotokoll."
       },
       "thumbnail_backfill": {
         "title": "Vorschaubilder nachziehen",

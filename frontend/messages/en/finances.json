@@ -123,6 +123,7 @@
   "accountDeleteConflict": "The account still has transactions or fines and cannot be deleted.",
   "txLockedByFineConflict": "This transaction belongs to a collected fine. Please reopen the fine instead of changing the transaction.",
   "todoFines": {
+    "amountInvalid": "Amounts must be between 0 and 1,000,000 with at most 2 decimal places.",
     "pageTitle": "Task fines",
     "description": "Fines for tasks completed late. While a task is open, the fine keeps running. On completion the amount is frozen and can be collected.",
     "ownOnlyDescription": "Your running and frozen fines for tasks completed late.",

@@ -171,6 +171,13 @@
         "text": "You are adding a new authenticator app to your account. Confirm exactly this change with your passkey.",
         "cancel": "Cancel",
         "confirm": "Confirm with passkey"
+      },
+      "bind": {
+        "own": "Your device",
+        "ownState": "sign-in valid",
+        "copied": "cookie copied",
+        "foreign": "Other device",
+        "foreignState": "of no use"
       }
     },
     "mandanten": {

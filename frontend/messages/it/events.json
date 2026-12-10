@@ -294,8 +294,8 @@
   },
   "holidays": {
     "label": "Festività e vacanze",
-    "show": "Mostra festività e vacanze",
-    "showHelp": "Importate in Impostazioni › Fonti esterne (dati: OpenHolidays API, ODbL).",
+    "show": "Festività e vacanze",
+    "sourceHelp": "Fonte: Impostazioni › Fonti esterne. Dati: OpenHolidays API (ODbL).",
     "managedNotice": "Ripreso da OpenHolidays. Se lo modifichi, non verrà più aggiornato automaticamente.",
     "modifiedNotice": "Modificato a mano – non viene più aggiornato."
   },

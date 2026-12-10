@@ -520,7 +520,11 @@ async def _upload_impl(  # loop-ok: nur über run_coroutine_in_thread (upload)
                 error_message=error_message,
             )
         except Exception:
-            pass
+            # Best effort, aber die Sitzung nicht im Fehlerzustand zurücklassen
+            try:
+                db.rollback()
+            except Exception:
+                pass
 
     # Upload-Verlauf (Backend-Migration 0254): abgelehnte und doppelte Dateien dieser Anfrage als
     # Zeilen im Vorgang der Verwaltung - die öffentliche Antwort bleibt unverändert (Duplikate
