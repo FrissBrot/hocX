@@ -511,6 +511,12 @@ services:
       STORAGE_CAPACITY_BYTES: ${STORAGE_CAPACITY_BYTES:-0}
       # Länder-Geolocation (Signal «neues Land»): Datei aus dem Volume geoip_data, nur lesend
       GEOIP_AUTO_UPDATE: ${GEOIP_AUTO_UPDATE:-true}
+      # Mailversand (1.15): Antwortadresse (leer = WEBSITE_CONTACT_EMAIL) und Prüfung «Mail-Domain» (RUNBOOK 40)
+      EMAIL_REPLY_TO: ${EMAIL_REPLY_TO:-}
+      WEBSITE_CONTACT_EMAIL: ${WEBSITE_CONTACT_EMAIL:-}
+      MAIL_DOMAIN_CHECK_DOMAIN: ${MAIL_DOMAIN_CHECK_DOMAIN:-}
+      MAIL_DKIM_SELECTOR: ${MAIL_DKIM_SELECTOR:-}
+      MAIL_SPF_INCLUDE: ${MAIL_SPF_INCLUDE:-}
       LOCAL_S3_ENDPOINT: http://local-s3:3900
       LOCAL_S3_BUCKET: hocx-main
       LOCAL_S3_ABGABEBOX_BUCKET: hocx-abgabebox
@@ -1475,6 +1481,9 @@ services:
       HOCX_SERVER_LOCATION: ${HOCX_SERVER_LOCATION:-ch}
       # Job geoip_update: lädt DB-IP «IP to Country Lite» (CC BY 4.0) monatlich ins Volume geoip_data
       GEOIP_AUTO_UPDATE: ${GEOIP_AUTO_UPDATE:-true}
+      # Mailversand (1.15, Job notification_dispatch): Antwortadresse, leer = WEBSITE_CONTACT_EMAIL
+      EMAIL_REPLY_TO: ${EMAIL_REPLY_TO:-}
+      WEBSITE_CONTACT_EMAIL: ${WEBSITE_CONTACT_EMAIL:-}
       # Job geo_places_update: Ortsdaten (GeoNames CC BY 4.0, swisstopo swissNAMES3D) in Postgres
       GEO_PLACES_AUTO_UPDATE: ${GEO_PLACES_AUTO_UPDATE:-true}
     secrets:

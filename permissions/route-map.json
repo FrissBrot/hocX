@@ -4525,6 +4525,11 @@
       "note": "Logo eines auf der Website gelisteten Mandanten: nicht erratbare Kennung, IP-Rate-Limit, sonst 404",
       "serves_files": true
     },
+    "GET /api/public/mail-logo/{key}.png": {
+      "handler": "public_catalog.get_mail_logo",
+      "note": "Logo einer Organisation im Mailkopf (1.15): nicht erratbare, für alle Empfänger gleiche Kennung, IP-Rate-Limit, sonst 404",
+      "serves_files": true
+    },
     "GET /api/public/maintenance-status": {
       "handler": "maintenance_public.maintenance_status",
       "note": "öffentlicher Wartungsstatus"

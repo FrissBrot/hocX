@@ -4,6 +4,9 @@
     "footer": "This message comes from {tenant} via hocX.",
     "settingsHint": "Choose which emails you receive in your notification settings: {url}",
     "noLoginHint": "Questions about this message? Please contact {tenant}.",
+    "reasonSettings": "You are receiving this email because this notification is switched on in your {tenant} account.",
+    "reasonNoLogin": "You are receiving this email because {tenant} registered you with this address.",
+    "reasonAccount": "You are receiving this email because it concerns your {tenant} account.",
     "todo": {
       "subjectNew": "{tenant}: New tasks for you",
       "subjectReminder": "{tenant}: Reminder about your tasks",

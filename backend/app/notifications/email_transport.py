@@ -10,6 +10,7 @@ import re
 import smtplib
 import socket
 import ssl
+import unicodedata
 from collections.abc import Callable
 from dataclasses import dataclass
 from email.message import EmailMessage
@@ -91,6 +92,8 @@ class EmailConfig:
     from_address: str
     from_name: str
     link_base_url: str | None
+    # Antwortadresse (1.15): aus der Konfiguration, geprüft (reply_to_address), sonst None
+    reply_to: str | None = None
 
 
 @dataclass(frozen=True)
@@ -99,8 +102,9 @@ class OutgoingEmail:
     subject: str
     text: str
     html: str
-    # Eingebettete Bilder (Vereinslogo) als multipart/related zum HTML-Teil, referenziert über cid:
-    images: tuple = ()
+    # Organisation, in deren Namen die Mail geht: Absendername «<Organisation> via <from_name>» (1.15).
+    # None für Mails der Plattform selbst. Keine eingebetteten Bilder mehr (Logo per Link, mail_logo.py).
+    organisation: str | None = None
 
 
 Transport = Callable[[EmailConfig, OutgoingEmail], None]
@@ -136,12 +140,47 @@ def load_config(db: Session, *, require_enabled: bool = True) -> EmailConfig | N
         host=row.smtp_host, port=row.smtp_port, security=row.smtp_security, username=row.smtp_username or None,
         password=decrypt_secret(row.smtp_password_encrypted) if row.smtp_password_encrypted else None,
         from_address=row.email_from_address, from_name=row.email_from_name or "hocX", link_base_url=link_base_url(row),
+        reply_to=reply_to_address(),
     )
+
+
+# Bewusst eng (nur ASCII, ein @, Domain mit Punkt): die Adresse kommt aus der Konfiguration, wird
+# aber trotzdem nie ungeprüft in einen Header geschrieben (Header-Injection, Sammeladressen).
+_PLAIN_ADDRESS = re.compile(r"[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+")
+
+
+def reply_to_address() -> str | None:
+    """Antwortadresse aller hocX-Mails (1.15): EMAIL_REPLY_TO, sonst WEBSITE_CONTACT_EMAIL (Kontakt des
+    Betreibers). Nur eine einzelne, syntaktisch gültige Adresse; sonst keine (Antworten gehen dann
+    wie bisher an die Absenderadresse)."""
+    for candidate in (settings.email_reply_to, settings.website_contact_email):
+        value = (candidate or "").strip()
+        if value:
+            return value if len(value) <= 254 and _PLAIN_ADDRESS.fullmatch(value) else None
+    return None
+
+
+# Zeichen, die im Anzeigenamen eine zweite Adresse vortäuschen oder die Kopfzeile aufbrechen könnten
+_NAME_STRIP = re.compile(r'[\x00-\x1f\x7f<>@"\\,;:()\[\]]')
+SENDER_ORGANISATION_MAX = 60
+
+
+def sender_name(from_name: str, organisation: str | None) -> str:
+    """Absendername (1.15, Zustellbarkeit): «<Organisation> via hocX» für Mails einer Organisation,
+    sonst der Name aus /admin/notifications. Der Name der Organisation ist Benutzereingabe: ohne
+    Steuerzeichen, Klammern, @ und Trennzeichen, gekürzt - kodiert wird beim Setzen des Headers
+    (RFC 2047 über EmailMessage)."""
+    # NFKC und ohne Unicode-Format-/Steuer-/Trennzeichen (Bidi-Overrides, Nullbreite): sonst liesse
+    # sich «via hocX» optisch umstellen oder verstecken (Security-Review 1.15)
+    normalized = unicodedata.normalize("NFKC", organisation or "")
+    normalized = "".join(" " if unicodedata.category(char) in ("Cc", "Cf", "Zl", "Zp") else char for char in normalized)
+    org = " ".join(_NAME_STRIP.sub(" ", normalized).split())[:SENDER_ORGANISATION_MAX].strip()
+    return f"{org} via {from_name}" if org else from_name
 
 
 def _message(config: EmailConfig, email: OutgoingEmail) -> EmailMessage:
     message = EmailMessage()
-    message["From"] = formataddr((config.from_name, config.from_address))
+    message["From"] = formataddr((sender_name(config.from_name, email.organisation), config.from_address))
     # Genau ein Empfänger: eine Adresse wie «a@x.ch,b@y.ch» ginge sonst an beide (Security-Review 1.10)
     recipients = [address for _name, address in getaddresses([email.to]) if address]
     if len(recipients) != 1 or any(char in email.to for char in ",;\r\n"):
@@ -151,12 +190,10 @@ def _message(config: EmailConfig, email: OutgoingEmail) -> EmailMessage:
     message["Message-ID"] = make_msgid(domain=config.from_address.rpartition("@")[2] or None)
     # Automatisch erzeugt: keine Abwesenheitsnotizen zurück (RFC 3834)
     message["Auto-Submitted"] = "auto-generated"
+    if config.reply_to:
+        message["Reply-To"] = config.reply_to
     message.set_content(email.text)
     message.add_alternative(email.html, subtype="html")
-    if email.images:
-        html_part = message.get_payload()[1]
-        for image in email.images:
-            html_part.add_related(image.data, maintype="image", subtype=image.subtype, cid=f"<{image.cid}>", disposition="inline")
     return message
 
 

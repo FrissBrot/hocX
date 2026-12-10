@@ -846,6 +846,9 @@
       },
       "subprocessorsSubject": "hocX : modification des prestataires mandatés"
     },
+    "reasonAccount": "Tu reçois cet e-mail parce qu’il concerne ton compte chez {tenant}.",
+    "reasonNoLogin": "Tu reçois cet e-mail parce que {tenant} t’a enregistré·e avec cette adresse.",
+    "reasonSettings": "Tu reçois cet e-mail parce que cette notification est activée dans ton compte chez {tenant}.",
     "security": {
       "emailChanged": "E-mail de connexion modifié ({at})",
       "emailChangedByAdmin": "E-mail de connexion modifié par l’administration de ton organisation ({at})",

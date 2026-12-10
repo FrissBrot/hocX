@@ -846,6 +846,9 @@
       },
       "subprocessorsSubject": "hocX: modifica dei fornitori incaricati"
     },
+    "reasonAccount": "Ricevi questa e-mail perché riguarda il tuo account presso {tenant}.",
+    "reasonNoLogin": "Ricevi questa e-mail perché {tenant} ti ha registrato con questo indirizzo.",
+    "reasonSettings": "Ricevi questa e-mail perché questa notifica è attivata nel tuo account presso {tenant}.",
     "security": {
       "emailChanged": "E-mail di accesso modificata ({at})",
       "emailChangedByAdmin": "E-mail di accesso modificata dall’amministrazione della tua organizzazione ({at})",

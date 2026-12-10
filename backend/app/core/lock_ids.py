@@ -165,6 +165,8 @@ BACKGROUND_LOCK_IDS: dict[str, int] = {
     # Versiegeln und Prüfen mit eigenen IDs (eine volle Prüfung blockiert das Versiegeln nicht).
     "log_chain_seal": 202600950,
     "log_chain_verify": 202600951,
+    # Prüfung «Mail-Domain» (1.15, services/mail_domain_check.py), ohne Migration: 202601150 nach der Version.
+    "mail_domain_check": 202601150,
 }
 
 # Lock-IDs anderer Dienste auf derselben Datenbank - Advisory Locks gelten datenbankweit, nicht
