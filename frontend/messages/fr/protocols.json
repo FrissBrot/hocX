@@ -5,6 +5,7 @@
   "allLabel": "Tous",
   "alreadyPresentGroup": "Déjà présent",
   "amountLabel": "Montant",
+  "amountInvalid": "Montant invalide : supérieur à 0, 2 décimales au maximum.",
   "attendance": {
     "absent": "Non excusé",
     "excused": "Excusé",

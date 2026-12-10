@@ -65,4 +65,18 @@ describe("FineCreateModal", () => {
 
     expect(toastMock).toHaveBeenCalledWith("Anna Muster hat in diesem Protokoll bereits eine Busse «Unentschuldigt».", "error");
   });
+
+  it("meldet ungültige Beträge (3 Nachkommastellen, über 1 000 000) und nimmt gültige an", async () => {
+    fetchMock.mockResolvedValue([]);
+    render(<FineCreateModal open accounts={[account]} onClose={vi.fn()} onCreated={vi.fn()} />);
+    await act(async () => {});
+    const amount = screen.getByPlaceholderText("0.00");
+    fireEvent.change(amount, { target: { value: "5.555" } });
+    expect(screen.getByText(/Betrag ungültig/)).toBeInTheDocument();
+    expect(amount).toHaveAttribute("aria-invalid", "true");
+    fireEvent.change(amount, { target: { value: "1000001" } });
+    expect(screen.getByText(/Betrag ungültig/)).toBeInTheDocument();
+    fireEvent.change(amount, { target: { value: "5,50" } });
+    expect(screen.queryByText(/Betrag ungültig/)).not.toBeInTheDocument();
+  });
 });

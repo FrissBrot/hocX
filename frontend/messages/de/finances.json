@@ -97,6 +97,7 @@
   "accountLabel": "Konto",
   "accountPlaceholder": "Konto wählen",
   "amountLabel": "Betrag",
+  "amountInvalid": "Betrag ungültig: grösser als 0, höchstens 2 Nachkommastellen.",
   "createFineSuccess": "Busse erfasst",
   "createFineFailed": "Busse konnte nicht erfasst werden",
   "createFineDuplicate": "{name} hat in diesem Protokoll bereits eine Busse «{type}».",

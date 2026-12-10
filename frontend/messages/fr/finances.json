@@ -97,6 +97,7 @@
   "accountLabel": "Compte",
   "accountPlaceholder": "Choisir un compte",
   "amountLabel": "Montant",
+  "amountInvalid": "Montant invalide : supérieur à 0, 2 décimales au maximum.",
   "createFineSuccess": "Amende enregistrée",
   "createFineFailed": "L'amende n'a pas pu être enregistrée",
   "createFineDuplicate": "{name} a déjà une amende « {type} » dans ce procès-verbal.",
