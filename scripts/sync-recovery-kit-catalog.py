@@ -55,8 +55,15 @@ def secret_files(text: str, keys: list[str]) -> list[tuple[str, str, str]]:
     block = re.search(r"^write_secret_files\(\)\s*\{(.*?)^\}", text, re.S | re.M)
     if not block:
         raise SystemExit("scripts/deploy.sh: write_secret_files nicht gefunden")
+    body = block.group(1)
+    # Backup-Dateien stehen in einer eigenen Funktion (testbar, scripts/tests/test_recovery_kit.sh)
+    backup = re.search(r"^write_backup_secret_files\(\)\s*\{(.*?)^\}", text, re.S | re.M)
+    if "write_backup_secret_files" in body:
+        if not backup:
+            raise SystemExit("scripts/deploy.sh: write_backup_secret_files nicht gefunden")
+        body += backup.group(1)
     result: list[tuple[str, str, str]] = []
-    for line in block.group(1).splitlines():
+    for line in body.splitlines():
         found = SECRET_FILE.match(line)
         if not found:
             continue

@@ -370,6 +370,129 @@ def test_verify_tick_sends_daily_anchor(db, sent):
     assert len(sent) == 1  # erst nach log_chain_anchor_hours wieder
 
 
+def _three_sections(db) -> list[int]:
+    ids = []
+    for i in range(3):
+        ids.append(_audit(db, f"test.batch{i}"))
+        _seal(db)
+    return ids
+
+
+def _state(db, table: str = "audit_log"):
+    return db.execute(text(
+        "SELECT verified_seq, full_next_seq, full_verified_at, full_started_at, ok FROM log_chain_state WHERE table_name = :t"
+    ), {"t": table}).one()
+
+
+def test_full_verify_runs_in_batches_and_remembers_progress(db):
+    """Querreview 1.14, Fund 3: volle Prüfung in Stapeln (je Anweisung höchstens max_rows Zeilen,
+    mindestens ein Abschnitt), Fortschritt in log_chain_state, «voll geprüft» erst am Ende."""
+    _three_sections(db)
+    db.execute(text("UPDATE log_chain_state SET full_verified_at = NULL, full_next_seq = NULL"))
+    head = log_chain_service.heads(db)["audit_log"]["seq"]
+    assert head >= 3
+    calls = 0
+    seen: list[int] = []
+    while True:
+        result = db.scalar(text("SELECT hocx_log_verify(true, 1)"))
+        calls += 1
+        assert result["ok"] is True
+        state = _state(db)
+        if result["complete"]:
+            break
+        # Zwischenstand: Durchgang läuft, noch nicht «voll geprüft»
+        assert state.full_started_at is not None
+        if state.full_next_seq is not None:
+            seen.append(state.full_next_seq)
+            assert state.full_verified_at is None
+        assert calls < 1000
+    # Je Aufruf höchstens ein Abschnitt (Budget 1 Zeile): mindestens so viele Aufrufe wie Siegel
+    assert calls >= head
+    assert seen == sorted(seen) and len(set(seen)) == len(seen)
+    final = _state(db)
+    assert final.full_next_seq is None and final.full_verified_at is not None and final.ok is True
+    assert final.verified_seq == head
+
+
+def test_full_verify_batch_finds_problem_in_later_batch_and_stays_red(db, sent):
+    ids = _three_sections(db)
+    db.execute(text("UPDATE log_chain_state SET full_verified_at = NULL, full_next_seq = NULL"))
+    db.execute(text("UPDATE audit_log SET action = 'test.changed' WHERE id = :id"), {"id": ids[-1]})
+    result = log_chain_service.verify(db, full=True, max_rows=1)
+    assert result["complete"] is True
+    assert {item["problem"] for item in result["problems"]} == {"digest"}
+    assert [call["kind"] for call in sent] == ["broken"]
+    state = _state(db)
+    assert state.ok is False and state.full_verified_at is None and state.full_next_seq is None
+    # Ein neuer Durchgang mit derselben Abweichung meldet nicht erneut und bleibt rot
+    log_chain_service.verify(db, full=True, max_rows=1)
+    assert len(sent) == 1 and _state(db).ok is False
+
+
+def test_full_verify_continues_across_calls_with_time_budget(db):
+    _three_sections(db)
+    db.execute(text("UPDATE log_chain_state SET full_verified_at = NULL, full_next_seq = NULL"))
+    first = log_chain_service.verify(db, full=True, max_rows=1, budget_seconds=0)
+    assert first["complete"] is False
+    started = _state(db).full_started_at
+    assert _state(db).full_next_seq is not None
+    # Der nächste Aufruf setzt den laufenden Durchgang fort (gleicher Beginn), statt neu zu starten
+    log_chain_service.verify(db, full=True, max_rows=1, budget_seconds=0)
+    assert _state(db).full_started_at == started
+    assert log_chain_service.verify(db, full=True, max_rows=1)["complete"] is True
+    assert _state(db).full_verified_at == started
+
+
+def test_incremental_verify_is_batched_too(db):
+    _three_sections(db)
+    before = _state(db).verified_seq
+    head = log_chain_service.heads(db)["audit_log"]["seq"]
+    result = db.scalar(text("SELECT hocx_log_verify(false, 1)"))
+    if head - before > 1:
+        assert result["complete"] is False
+    log_chain_service.verify(db, full=False, max_rows=1)
+    assert _state(db).verified_seq == head
+
+
+def test_acknowledge_resets_running_full_pass(db):
+    _three_sections(db)
+    db.execute(text("UPDATE log_chain_state SET full_verified_at = NULL, full_next_seq = NULL"))
+    log_chain_service.verify(db, full=True, max_rows=1, budget_seconds=0)
+    assert _state(db).full_next_seq is not None
+    db.execute(text("SELECT hocx_log_chain_acknowledge('Test: Durchgang verwerfen')"))
+    state = _state(db)
+    assert state.full_next_seq is None and state.full_started_at is None and state.full_verified_at is None
+
+
+def test_verify_tick_failing_full_check_keeps_incremental_and_anchor(db, sent, monkeypatch):
+    """Scheitert die volle Prüfung (z. B. Zeitlimit), laufen inkrementelle Prüfung und Anker trotzdem;
+    der Fehler wird weitergereicht (Job fehlgeschlagen)."""
+    _audit(db, "test.tick-fail")
+    _seal(db)
+    db.execute(text("UPDATE log_chain_state SET full_verified_at = NULL, anchored_at = NULL"))
+    real = log_chain_service._verify_batch
+    calls: list[bool] = []
+    before_full: dict = {}
+
+    def flaky(db_, *, full, max_rows):
+        calls.append(full)
+        if full:
+            # Stand vor dem Fehler festhalten (der Rollback im Job verwirft in der Testtransaktion alles)
+            before_full["verified_seq"] = _state(db_).verified_seq
+            before_full["head"] = log_chain_service.heads(db_)["audit_log"]["seq"]
+            before_full["anchored"] = db_.scalar(text("SELECT bool_and(anchored_at IS NOT NULL) FROM log_chain_state"))
+            raise RuntimeError("statement timeout (Test)")
+        return real(db_, full=full, max_rows=max_rows)
+
+    monkeypatch.setattr(log_chain_service, "_verify_batch", flaky)
+    with pytest.raises(RuntimeError):
+        log_chain_service.run_verify_tick(db)
+    assert calls[0] is False and True in calls
+    assert [call["kind"] for call in sent] == ["anchor"]
+    assert before_full["head"] >= 1 and before_full["verified_seq"] == before_full["head"]
+    assert before_full["anchored"] is True
+
+
 def test_all_columns_classified():
     """Neue Spalte in einer versiegelten Tabelle: in SPECS der Migration einordnen (fest oder Personenfeld),
     sonst wäre sie nicht geschützt."""
@@ -386,3 +509,19 @@ def test_all_columns_classified():
             ), {"t": table}).all())
             covered = {c.lstrip("@") for c in table_spec["fixed"]} | {c for group in table_spec["groups"] for c in group}
             assert columns - {"seal_id", "seal_salts", "seal_parts"} == covered, table
+
+
+def test_incremental_problem_in_one_table_does_not_starve_the_others(db, sent):
+    """Security-Review: Abweichung in audit_log (Stand rückt dort nicht vor) - auth_event wird
+    inkrementell trotzdem weiter geprüft, auch wenn audit_log dahinter das Budget füllen würde."""
+    first = _audit(db, "test.starve")
+    _seal(db)
+    for i in range(3):
+        _audit(db, f"test.starve{i}")
+        _auth_event(db)
+        _seal(db)
+    db.execute(text("UPDATE audit_log SET action = 'test.changed' WHERE id = :id"), {"id": first})
+    result = log_chain_service.verify(db, full=False, max_rows=1)
+    assert result["complete"] is True and {item["problem"] for item in result["problems"]} == {"digest"}
+    assert _state(db, "auth_event").verified_seq == log_chain_service.heads(db)["auth_event"]["seq"]
+    assert _state(db).verified_seq < log_chain_service.heads(db)["audit_log"]["seq"]

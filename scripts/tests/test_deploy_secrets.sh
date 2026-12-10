@@ -13,7 +13,7 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 for fn in check_data_keys check_role_url_passwords check_secret_storage_permissions backend_image_has_data_keys \
   apply_legacy_secrets_overlay legacy_image_keys_compatible run_post_migration_secret_steps run_data_rekey \
-  write_secret_file services_using_changed_secrets recreate_services_with_changed_secrets; do
+  write_secret_file services_using_changed_secrets recreate_services_with_changed_secrets check_dbsc_settings; do
   awk -v start="$fn() {" '$0 == start {f=1} f {print} f && $0 == "}" {exit}' scripts/deploy.sh >> "$work/functions.sh"
   grep -q "^$fn() {" "$work/functions.sh" || fail "Funktion $fn fehlt in deploy.sh"
 done
@@ -195,3 +195,16 @@ echo "deploy post-migration steps: ok"
   test "$(grep -c '^DATA_ENCRYPTION_KEY=' "$ENV_FILE")" = 1 || { echo "FEHLER: DATA_ENCRYPTION_KEY doppelt" >&2; exit 1; }
 )
 echo "restore data keys: ok"
+
+# --- AUTH_DBSC / AUTH_DBSC_COOKIE_SECONDS (Querreview 1.14): Werte wie app/core/config.py ----------
+unset AUTH_DBSC AUTH_DBSC_COOKIE_SECONDS
+check_dbsc_settings || fail "Standardwerte abgelehnt"
+for value in off monitor enforce; do AUTH_DBSC="$value" check_dbsc_settings || fail "AUTH_DBSC=$value abgelehnt"; done
+AUTH_DBSC=enforced check_dbsc_settings 2> /dev/null && fail "Tippfehler in AUTH_DBSC akzeptiert"
+AUTH_DBSC=monitor AUTH_DBSC_COOKIE_SECONDS=60 check_dbsc_settings || fail "Untergrenze abgelehnt"
+AUTH_DBSC=monitor AUTH_DBSC_COOKIE_SECONDS=3600 check_dbsc_settings || fail "Obergrenze abgelehnt"
+AUTH_DBSC=monitor AUTH_DBSC_COOKIE_SECONDS=59 check_dbsc_settings 2> /dev/null && fail "zu kurze Lebensdauer akzeptiert"
+AUTH_DBSC=monitor AUTH_DBSC_COOKIE_SECONDS=10m check_dbsc_settings 2> /dev/null && fail "keine Zahl akzeptiert"
+grep -q 'AUTH_DBSC_COOKIE_SECONDS: ${AUTH_DBSC_COOKIE_SECONDS:-600}' docker-compose.release.yml || fail "AUTH_DBSC_COOKIE_SECONDS nicht an das Backend durchgereicht"
+grep -q 'auth_dbsc_cookie_seconds: int = Field(default=600, ge=60, le=3600)' backend/app/core/config.py || fail "Grenzen in config.py geändert - check_dbsc_settings anpassen"
+echo "deploy dbsc settings: ok"
