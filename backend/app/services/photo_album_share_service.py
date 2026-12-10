@@ -62,6 +62,26 @@ def get_accessible_album(db: Session, album_id: uuid.UUID, tenant_id: int) -> Ph
     return album
 
 
+def lock_accepted_share(db: Session, album: PhotoAlbum, tenant_id: int) -> bool:
+    """Sperrt (FOR SHARE) die angenommene Freigabe eines Partners bis zum Ende der Transaktion.
+    True für den Besitzer (keine Freigabe nötig) oder bei bestehender Freigabe. Schreibende Wege
+    eines Partners rufen das vor dem Schreiben auf, damit sie mit revoke() nacheinander laufen."""
+    if album.tenant_id == tenant_id:
+        return True
+    return (
+        db.scalar(
+            select(PhotoAlbumTenantShare.tenant_id)
+            .where(
+                PhotoAlbumTenantShare.album_id == album.id,
+                PhotoAlbumTenantShare.tenant_id == tenant_id,
+                PhotoAlbumTenantShare.status == "accepted",
+            )
+            .with_for_update(read=True)
+        )
+        is not None
+    )
+
+
 def accessible_album_ids_for_tenant(db: Session, tenant_id: int) -> list[uuid.UUID]:
     """Albums NOT owned by `tenant_id` that it can nonetheless see via an accepted share -
     the counterpart list_albums_with_stats unions with the tenant's own albums."""
@@ -275,8 +295,20 @@ def invite(
     return share
 
 
+def _get_share_for_update(db: Session, album_id: uuid.UUID, tenant_id: int) -> PhotoAlbumTenantShare | None:
+    """Freigabezeile gesperrt und frisch laden: gleichzeitige Änderungen derselben Freigabe
+    (annehmen, beenden, Einstellungen) laufen nacheinander; wer nach dem Beenden kommt, findet
+    keine Zeile mehr (fachlicher Fehler statt Konflikt beim Schreiben)."""
+    return db.get(
+        PhotoAlbumTenantShare,
+        {"album_id": album_id, "tenant_id": tenant_id},
+        with_for_update=True,
+        populate_existing=True,
+    )
+
+
 def respond(db: Session, *, album_id: uuid.UUID, tenant_id: int, accept: bool, responded_by: int | None) -> PhotoAlbumTenantShare:
-    share = db.get(PhotoAlbumTenantShare, {"album_id": album_id, "tenant_id": tenant_id})
+    share = _get_share_for_update(db, album_id, tenant_id)
     if share is None or share.status != "pending":
         raise AlbumShareError("Keine offene Anfrage für dieses Album gefunden.")
     share.status = "accepted" if accept else "declined"
@@ -297,9 +329,12 @@ def revoke(db: Session, *, album_id: uuid.UUID, tenant_id: int, acting_tenant_id
     both are the same operation (delete the row), just from different actors."""
     if acting_tenant_id not in (album_owner_tenant_id, tenant_id):
         raise AlbumShareError("Nur der Besitzer oder der geteilte Mandant kann diese Freigabe beenden.")
-    share = db.get(PhotoAlbumTenantShare, {"album_id": album_id, "tenant_id": tenant_id})
+    share = _get_share_for_update(db, album_id, tenant_id)
     if share is None:
         raise AlbumShareError("Keine Freigabe für diesen Mandanten gefunden.")
+    # Album wie die Best-of-Berechnung sperren (Reihenfolge Freigabe -> Album), damit eine laufende
+    # Berechnung nicht auf eben entfernte Einträge schreibt.
+    db.execute(select(PhotoAlbum.id).where(PhotoAlbum.id == album_id).with_for_update(key_share=True))
     db.delete(share)
     # Die Fotos des ausscheidenden Partners gehen mit (nur die Album-Einträge, die Dateien bleiben
     # in seinem Mandanten): sonst blieben sie beim Besitzer sichtbar und tauchten in dessen
@@ -328,7 +363,7 @@ def update_share_settings(
 ) -> PhotoAlbumTenantShare:
     """Einstellungen des Besitzers für einen Partner (die Route prüft die Besitzerschaft):
     Standort teilen und ob der Partner das Album öffentlich verlinken darf (SEC-002)."""
-    share = db.get(PhotoAlbumTenantShare, {"album_id": album.id, "tenant_id": tenant_id})
+    share = _get_share_for_update(db, album.id, tenant_id)
     if share is None:
         raise AlbumShareError("Keine Freigabe für diesen Mandanten gefunden.")
     if share_location is not None:
@@ -343,7 +378,7 @@ def update_share_settings(
 def set_my_photos_public(db: Session, *, album_id: uuid.UUID, tenant_id: int, value: bool) -> PhotoAlbumTenantShare:
     """Entscheidung des Partners: dürfen seine Fotos in diesem Album in öffentlichen Links
     (auch des Besitzers) erscheinen (SEC-002)."""
-    share = db.get(PhotoAlbumTenantShare, {"album_id": album_id, "tenant_id": tenant_id})
+    share = _get_share_for_update(db, album_id, tenant_id)
     if share is None or share.status == "declined":
         raise AlbumShareError("Keine Freigabe für diesen Mandanten gefunden.")
     share.partner_photos_public = value

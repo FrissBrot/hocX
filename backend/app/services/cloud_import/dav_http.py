@@ -60,6 +60,7 @@ from app.services.cloud_import.http import (
     ProviderUnauthorized,
     RawResponse,
     ip_is_public,
+    parse_length,
     parse_retry_after,
     user_agent,
 )
@@ -487,9 +488,7 @@ def _status_ok(status: str | None) -> bool:
 
 
 def _parse_int(value: str | None) -> int | None:
-    if value and value.isdigit() and len(value) <= 18:
-        return int(value)
-    return None
+    return parse_length(value)
 
 
 def _parse_date(value: str | None) -> datetime | None:
@@ -634,7 +633,7 @@ class DavClient:
                         raise ProviderError("bad_response", status=raw.status, detail="not_multistatus")
                     self._raise_for_status(raw.status, raw.headers)
                 declared = raw.headers.get("content-length")
-                if declared and declared.isdigit() and int(declared) > MAX_PROPFIND_BYTES:
+                if (parse_length(declared) or 0) > MAX_PROPFIND_BYTES:
                     raise ProviderError("bad_response", status=raw.status, detail="too_large")
                 body = self._read_all(raw, MAX_PROPFIND_BYTES, deadline)
             finally:
@@ -709,7 +708,7 @@ class DavClient:
                         raise ProviderError("access_denied", status=401, detail="redirect_target")
                     self._raise_for_status(raw.status, raw.headers)
                 declared = raw.headers.get("content-length")
-                if declared and declared.isdigit() and int(declared) > max_bytes:
+                if (parse_length(declared) or 0) > max_bytes:
                     raise DownloadTooLarge()
                 return _stream(raw, dest, max_bytes, deadline)
             finally:

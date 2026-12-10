@@ -219,21 +219,21 @@ class BackupConfig:
         if not 1 <= self.target_id <= MAX_TARGETS:
             raise BackupConfigError(f"Backup-Ziel {self.target_id} ist ungültig (1 bis {MAX_TARGETS})")
         if not self.repository_url_override:
-            if not self.host or not _HOST.match(self.host):
+            if not self.host or not _HOST.fullmatch(self.host):
                 raise BackupConfigError(f"{self._var('HOST')} fehlt oder ist ungültig")
-            if not self.user or not _USER.match(self.user):
+            if not self.user or not _USER.fullmatch(self.user):
                 raise BackupConfigError(f"{self._var('USER')} fehlt oder ist ungültig")
-            if not _REPO_PATH.match(self.repository_path) or ".." in self.repository_path.split("/"):
+            if not _REPO_PATH.fullmatch(self.repository_path) or ".." in self.repository_path.split("/"):
                 raise BackupConfigError(f"{self._var('REPOSITORY_PATH')} ist ungültig")
             if not 1 <= self.port <= 65535:
                 raise BackupConfigError(f"{self._var('PORT')} ist ungültig")
-        if self.remote_path and not _REMOTE_PATH.match(self.remote_path):
+        if self.remote_path and not _REMOTE_PATH.fullmatch(self.remote_path):
             raise BackupConfigError(f"{self._var('REMOTE_PATH')} ist ungültig")
-        if self.host_fingerprint and not _FINGERPRINT.match(self.host_fingerprint):
+        if self.host_fingerprint and not _FINGERPRINT.fullmatch(self.host_fingerprint):
             raise BackupConfigError(f"{self._var('SSH_HOST_FINGERPRINT')} muss die Form SHA256:... haben")
-        if self.expected_repository_id and not _HEX64.match(self.expected_repository_id):
+        if self.expected_repository_id and not _HEX64.fullmatch(self.expected_repository_id):
             raise BackupConfigError(f"{self._var('REPOSITORY_ID')} muss 64 Hex-Zeichen enthalten")
-        if not _COMPRESSION.match(self.compression):
+        if not _COMPRESSION.fullmatch(self.compression):
             raise BackupConfigError("BACKUP_COMPRESSION ist ungültig")
         if self.name is not None and (len(self.name) > 80 or any(ord(ch) < 32 for ch in self.name)):
             raise BackupConfigError(f"{self._var('NAME')} ist ungültig (höchstens 80 Zeichen)")

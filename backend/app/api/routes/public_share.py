@@ -261,7 +261,8 @@ def counts_as_video_start(range_header: str | None) -> bool:
     if not value.startswith("bytes=") or "," in value:
         return True
     start, _, end = value[len("bytes="):].partition("-")
-    if not start.isdigit() or not end.isdigit():
+    # ASCII und begrenzt: isdigit() lässt auch «²» zu (int() wirft), ab 4300 Ziffern wirft int() ebenfalls
+    if not (start.isascii() and start.isdigit() and len(start) <= 18 and end.isascii() and end.isdigit() and len(end) <= 18):
         return True
     return int(end) - int(start) + 1 > VIDEO_FOLLOW_RANGE_MAX_BYTES
 

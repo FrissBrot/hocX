@@ -2034,6 +2034,7 @@ class FileService:
             # (file_service -> photo_album_service -> submission_service -> file_service,
             # for submission_service's own _safe_storage_path import).
             from app.services import photo_album_service
+            from app.services.event_service import swiss_today
 
             if upload_cycle_config is not None:
                 # Group by cycle_year (a multi-file batch can span more than one Periode -
@@ -2046,8 +2047,8 @@ class FileService:
                 groups: dict[int, list[uuid.UUID]] = {}
                 representative_date_by_year: dict[int, date] = {}
                 for item in items:
-                    # Echtes, sonst geschaetztes Aufnahmedatum, sonst heute (= Uploaddatum).
-                    on_date = item_taken_at.get(item.id) or date.today()
+                    # Echtes, sonst geschaetztes Aufnahmedatum, sonst heute (= Uploaddatum, Schweizer Zeit).
+                    on_date = item_taken_at.get(item.id) or swiss_today()
                     cycle_year = get_cycle_year(on_date, upload_cycle_config.reset_month, upload_cycle_config.reset_day)
                     groups.setdefault(cycle_year, []).append(item.id)
                     representative_date_by_year.setdefault(cycle_year, on_date)
@@ -3081,8 +3082,11 @@ class FileService:
         add = set(_normalize_tags(add_tags))
         remove = set(_normalize_tags(remove_tags))
         updated = 0
-        for row in rows:
-            stored_file = self.stored_file_repository.get(db, row.id)
+        # Zeilen in fester Reihenfolge sperren und frisch lesen: zwei gleichzeitige Sammelaktionen
+        # mischten sonst beide den alten Stand und der zuerst committete Tag ging verloren
+        # (kein Deadlock zwischen zwei Aufrufern dank gleicher Reihenfolge).
+        for row in sorted(rows, key=lambda item: item.id):
+            stored_file = db.get(StoredFile, row.id, with_for_update={"key_share": True}, populate_existing=True)
             if stored_file is None:
                 continue
             next_tags = _normalize_tags(list((set(stored_file.tags or []) | add) - remove))

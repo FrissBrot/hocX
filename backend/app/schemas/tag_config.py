@@ -18,7 +18,7 @@ class TagConfigEntry(BaseModel):
     @field_validator("color")
     @classmethod
     def _validate_color(cls, value: str | None) -> str | None:
-        if value is not None and not _HEX_COLOR.match(value):
+        if value is not None and not _HEX_COLOR.fullmatch(value):
             raise ValueError("color must be a #RRGGBB hex string")
         return value
 

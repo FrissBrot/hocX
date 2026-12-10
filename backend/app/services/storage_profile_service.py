@@ -199,7 +199,7 @@ def check_admin_profile_input(values: dict[str, Any], *, current: StorageProfile
 def _validate_bucket(bucket: str | None, *, field: str) -> str | None:
     if bucket is None or bucket == "":
         return None
-    if not _BUCKET.match(bucket) or ".." in bucket:
+    if not _BUCKET.fullmatch(bucket) or ".." in bucket:
         raise StorageProfileError(f"Ungültiger Bucket-Name ({field})")
     return bucket
 
