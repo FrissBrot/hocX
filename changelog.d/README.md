@@ -20,6 +20,13 @@ Erlaubte Rubriken, in dieser Reihenfolge im veröffentlichten Abschnitt:
 Der Rest der Datei ist der Eintrag und darf nicht leer sein. Pro Änderung eine Datei; mehrere
 Einträge derselben Rubrik gehören als Aufzählung in dieselbe Datei.
 
+## Benutzerdoku
+
+Neue Funktion (Fragment «Neu») → Benutzerdoku unter `docs-site/docs/benutzer/` im selben Change
+nachführen. Braucht eine «Neu»-Funktion keine Doku, steht im Fragment eine Zeile
+`Doku: nicht nötig – <Grund>`. `python3 scripts/check-docs-updated.py --base origin/main` warnt sonst
+(`::warning::`, Exit 0); in der CI läuft es als nicht blockierender Schritt.
+
 ## Werkzeug
 
 ```bash

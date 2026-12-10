@@ -73,6 +73,7 @@ Rechte nur über den Katalog `permissions/catalog.json` (`require_permission`, n
 - **Jede Feature-Version (x.y.0) braucht `website/content/<x.y.0>.json`** (kundenverständliche Zusammenfassung in allen Locales, optional Feature-Codes), angelegt als Entwurf (`"draft": true`) sobald `changelog.d/` Fragmente der Rubrik «Neu» enthält, beim Release ohne `draft`. Danach `python3 scripts/sync-website-content.py`; `--check` läuft in CI, Pre-Commit und Release-Workflow (RUNBOOK Abschnitt 3, «Website-Inhalte»).
 - **Sicherheitsseite `/security`:** alle Aussagen kommen aus `website/content/security-claims.json` (Text je Locale, Status `vorhanden`/`geplant`/`betrieb`/`grenze`, Belege mit Pfad und Symbol bzw. Testname), nie fest in `page.tsx` oder `website.json`. `python3 scripts/check-security-claims.py` prüft die Belege und erzeugt `frontend/lib/website/security-claims.generated.json`; jede neue Feature-Version erzwingt eine erneute Prüfung (`version`).
 - **Roadmap `/roadmap`:** Inhalte nur aus `website/content/roadmap.json` (Spalten Jetzt/Als Nächstes/Später, Texte je Locale), nie fest in der Seite. Sichtbar keine Versionen, Termine, Sicherheitsdetails oder Interna; Sicherheit nur als allgemeiner Satz mit Link auf `/security`. «Jetzt» trägt eine interne `target_version` und fällt beim Release automatisch heraus. `python3 scripts/sync-roadmap.py` (CI, Pre-Commit) prüft und erzeugt `frontend/lib/website/roadmap.generated.json`; neue Texte erst nach Freigabe durch den Nutzer veröffentlichen (`published`).
+- **Benutzerdoku:** Neue Funktion (Fragment «Neu») → Benutzerdoku unter `docs-site/docs/benutzer/` im selben Change nachführen (Texte und Knopfnamen wortgleich aus `frontend/messages/de/*`, nur beschreiben, was im Code ist). Entfällt sie, steht im Fragment «Doku: nicht nötig – <Grund>». `scripts/check-docs-updated.py` warnt im PR (CI, nicht blockierend).
 - **Öffentliches Register:** `security-audit/REGISTER.md` nennt nicht erledigte Einträge nur allgemein mit Zielversion (Checker in `check-security-claims.py`); Einzelheiten, Audit- und Nachtlaufberichte nie ins Repo, nur in den privaten Berichtsordner.
 
 ## Parallele Arbeit ohne Konflikte (verbindlich, seit 1.14)
@@ -80,6 +81,7 @@ Rechte nur über den Katalog `permissions/catalog.json` (`require_permission`, n
 - **Changelog:** nie `CHANGELOG.md` bearbeiten. Je Änderung eine Datei `changelog.d/<slug>.md` (Rubrik + Eintrag, Format
   `changelog.d/README.md`); `python3 scripts/changelog-assemble.py --preview` zeigt das Ergebnis, `--release X.Y.Z` setzt es
   beim Release zusammen (RUNBOOK Abschnitt 3). Der Text steht nur dort; Website, Release-Notes und Sicherheitsseite lesen daraus.
+- **Benutzerdoku:** Neue Funktion (Fragment «Neu») → Benutzerdoku im selben Change nachführen (Details im Abschnitt «Öffentliche Website»).
 - **Generierte Dateien** (`*.generated.*`, `permissions/route-map.json`, `docs/permissions-inventory.md`, Kopien wie
   `frontend/app/tokens.css`) nie mergen oder von Hand ändern: `./scripts/regen-all.sh` erzeugt alle neu (CI-Schritt
   «Generierte Dateien aktuell»). Einmalig pro Klon `./scripts/hooks/setup-merge-driver.sh` (Merge-Treiber `regen` nimmt «ours»,

@@ -46,6 +46,7 @@ jobs:
           python3 scripts/ci/trivy-ignorefile.py --check
           python3 -m unittest discover -s scripts/tests -p "test_release_notes.py"
           python3 -m unittest discover -s scripts/tests -p "test_changelog_assemble.py"
+          python3 -m unittest discover -s scripts/tests -p "test_check_docs_updated.py"
           python3 -m unittest discover -s scripts/tests -p "test_i18n_catalog.py"
           python3 -m unittest discover -s scripts/tests -p "test_migration_tools.py"
           python3 -m unittest discover -s scripts/tests -p "test_check_lock_ids.py"
@@ -1070,6 +1071,22 @@ jobs:
         run: |
           set -o pipefail
           python3 scripts/ci/npm-audit-gate.py frontend abgabebox-frontend | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # Doku-Regel (CLAUDE.md «Parallele Arbeit»): neue Funktion (Fragment «Neu») -> Benutzerdoku im selben
+  # Change. Nur ein Hinweis (::warning::), blockiert nie.
+  docs-updated:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Benutzerdoku nachgeführt? (nicht blockierend)
+        continue-on-error: true
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: python3 scripts/check-docs-updated.py --base "origin/$BASE_REF"
 
   # Diff-basiert: neue Verstösse gegen SECURITY-RULES.md blockieren, bis sie behoben oder in
   # derselben Zeile begründet markiert sind - ungescopte public_id-Lookups

@@ -247,7 +247,11 @@ bearbeitet.
 
 Aus einem Protokoll lässt sich jederzeit ein PDF erzeugen (auch vor dem Abschluss). Der
 Export liest ausschliesslich die im Protokoll gespeicherten Snapshot-Daten. Vor dem Abschluss
-trägt das PDF das Wasserzeichen «Entwurf» und eine Version `v0.x`, danach `v1.x`. Details zu
+trägt das PDF das Wasserzeichen «Entwurf» und eine Version `v0.x`, danach `v1.x`. Je Protokollstand gibt es genau **ein PDF** für alle Leser; beim Abschliessen erstellt hocX es
+vollständig. Das PDF eines offenen Protokolls (mit Aufdruck «Entwurf») erstellen nur Personen mit
+Bearbeitungsrecht. Wer ein Dokument braucht, aber ein Datenrecht seines Inhalts nicht hat, bekommt
+keine eingeschränkte Fassung, sondern eine Meldung (siehe
+[«Alles oder nichts»](dokumente.md#alles-oder-nichts)). Details zu
 Export-Dialog, Vorlagen und Echtheitsprüfung: [Dokumente & Document Studio](dokumente.md).
 
 Was im Editor Inhalt hat, aber nicht ins PDF kommt, ist mit **Nicht im PDF** markiert, mit dem
@@ -278,3 +282,16 @@ Abgeschlossene Protokolle zuerst zurückstufen.
 
 Personen, die nur bestimmten Vorlagen zugeordnet sind, sehen nur deren Protokolle. Rollen und
 Rechte: [Rollen](rollen.md).
+
+## Häufige Fragen {#faq}
+
+**Warum kann ich das PDF nicht erstellen?**
+Ein PDF braucht alle Datenrechte, die sein Inhalt nutzt. Fehlt eines, nennt die Meldung das Recht und
+den Baustein («Für dieses PDF fehlt dir: …»). Bitte eine Person mit diesem Recht, das PDF zu erstellen.
+
+**Warum fehlt eine Pendenz aus dem letzten Protokoll?**
+Beim Anlegen aus der Vorlage übernimmt hocX nur Pendenzen, die du sehen darfst
+(siehe [Pendenzen](todos.md#sichtbarkeit)). Stattdessen steht am Block ein neutraler Hinweis.
+
+**Warum sehe ich das Protokoll-PDF eines Entwurfs nicht?**
+Das PDF eines offenen Protokolls erstellen nur Personen mit Bearbeitungsrecht.

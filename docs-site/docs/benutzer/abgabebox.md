@@ -16,6 +16,47 @@ Abgabefeld für die Einreichenden «Dokument» («Welches Dokument reichst du ei
     [Rollen & Berechtigungen](rollen.md). Ohne «Abgaben verwalten» siehst du die Links selbst nicht,
     aber den Hinweis, ob eine offene Abgabe über einen gültigen Link erreichbar ist.
 
+## Assistent, Vorlagen und «Nur intern» {#assistent}
+
+Neue Abgaben entstehen in einem Assistenten mit vier Fragen: «Was möchtest du sammeln?» (eine
+**Vorlage**: «Fotos von Anlässen», «Bericht nach jedem Anlass», «Unterlagen je Listeneintrag»,
+«Einmalige Sammlung» oder «Ohne Vorlage»), «Wofür sammelst du?», «Wie lange ist es offen?» und
+«Passt das so?». Die Vorlage füllt Quelle, Zeitraum und Dateitypen vor; alles lässt sich danach ändern.
+Dazu kommt ein optionaler **Hinweis für Einreichende**, der über dem Upload erscheint.
+
+Bei «Wie wird eingereicht?» entscheidest du den Grundsatz der Abgabe:
+
+- **Nur intern (über Pendenzen)**: nur die verantwortlichen Personen reichen ein – angemeldet, direkt
+  in ihrer Pendenz. Es gibt keinen Link und keinen persönlichen Link; die Abgabebox findet die Abgabe nicht.
+- **Intern und über einen Link**: zusätzlich ohne Anmeldung über einen Link, wie bisher.
+
+Wer verantwortlich ist, wählst du aus dem Personenfeld des Termins bzw. der Personenspalte der Liste
+(der Assistent nennt die Zahl gefüllter Einträge) oder bei einer einmaligen Sammlung direkt. Bei
+«Nur intern» sind verantwortliche Personen nötig. Beim Prüfen **warnt der Assistent vor Personen ohne
+Login**: sie können bei «Nur intern» nicht einreichen. Dieselbe Warnung steht später in der
+Übersicht, auch wenn solche Personen erst nachträglich über das Terminfeld oder die Listenspalte
+dazukommen. In der Übersicht steht je Abgabe zudem «Nächster Anlass schliesst in … Tagen» sowie
+«Nur intern» bzw. «Link kopieren».
+
+Eine bestehende Abgabe stellst du später um. Das Umstellen auf «nur intern» fragt nach und löst die
+Link-Zuordnungen (die Links selbst bleiben); beim Zurückstellen bekommt die Abgabe wieder die
+Standard-Links.
+
+## Datei in der Pendenz hochladen {#upload-pendenz}
+
+Im Pendenz-Dialog (Computer und Smartphone) lädt die verantwortliche Person die Datei für ihr
+Abgabefeld direkt hoch. Wer Abgaben verwalten darf, kann das stellvertretend tun. Es gelten die
+gleichen Prüfungen wie in der Abgabebox (Dateityp, Grösse, Anzahl, Zeitfenster, Virenprüfung); die
+Pendenz erledigt sich mit der ersten geprüften Datei.
+
+## Sammelpendenz und Abgabe {#sammelpendenz-abgabe}
+
+Termin- und Listen-Abgaben führen ihre Pendenzen als [Sammelpendenz](todos.md#sammelpendenz)
+(«je Anlass eine Person · erledigt sich mit der Datei»). Aufgabe, Fälligkeit und Personen ändert man
+dann in der Abgabe, nicht in der Pendenz. Umgekehrt lässt sich eine Sammelpendenz **Als Abgabe
+einsammeln**: ein Abgabefeld je Person, nur intern oder mit Link. Schon Erledigte bleiben erledigt
+(Feld gleich geschlossen), eine neu hinzugefügte Person bekommt ihr eigenes Abgabefeld.
+
 ## Erste Abgabe einrichten {#einrichten}
 
 1. Öffne **Abgaben** und klicke auf **+ Abgabe**.
@@ -459,6 +500,10 @@ Bei «Nur intern» gibt es keinen Link: nur die verantwortlichen Personen reiche
 direkt in ihrer Pendenz («Datei auswählen» im Abschnitt Dateien). Wer Abgaben verwalten darf, kann
 dort stellvertretend hochladen. Personen ohne Login können so nicht einreichen; die Übersicht warnt,
 wenn das betrifft. Mit «Intern und über einen Link» geht zusätzlich der Link wie bisher.
+
+**Warum kann eine Person nicht einreichen?**
+Bei «Nur intern» braucht die Person ein Login und muss verantwortlich sein. Die Übersicht warnt vor
+Personen ohne Login. Wer Abgaben verwalten darf, lädt stellvertretend in der Pendenz hoch.
 
 **Warum erscheint eine Abgabe nicht in der Abgabebox?**
 Prüfe: Ist mindestens ein Link unter *Erreichbar über* angehakt? Hat das Zeitfenster schon
