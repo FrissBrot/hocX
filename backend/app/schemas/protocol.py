@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_vali
 
 from app.models.entities import AppUser, Event, Template, Tenant
 from app.schemas.base import PublicIdModel, reject_null
-from app.schemas.event import EventRead, check_event_date_range
+from app.schemas.event import EVENT_TAG_MAX_LENGTH, EventRead, check_event_date_range
 
 # Mirrors the DB's ck_protocol_status CHECK constraint (models/entities.py) and
 # ProtocolService._STATUS_ORDER - the full, ordered protocol lifecycle.
@@ -17,6 +17,22 @@ from app.schemas.event import EventRead, check_event_date_range
 PgInteger = Annotated[int, Field(ge=-(2**31), le=2**31 - 1)]
 
 ProtocolStatus = Literal["geplant", "vorbereitet", "durchgeführt", "abgeschlossen"]
+
+
+# Pendenz-/Paket-Tags: Länge wie Termin-Tags, Anzahl begrenzt (vorher beliebig viele/lange Tags).
+TODO_TAGS_MAX = 50
+TodoTag = Annotated[str, StringConstraints(max_length=EVENT_TAG_MAX_LENGTH)]
+TodoTags = Annotated[list[TodoTag], Field(max_length=TODO_TAGS_MAX)]
+
+
+def require_task_text(value: str | None) -> str | None:
+    """Aufgabentext getrimmt und nicht leer (vorher wurden "" und " " als Pendenz angenommen)."""
+    if value is None:
+        return value
+    cleaned = value.strip()
+    if not cleaned:
+        raise ValueError("Task must not be blank")
+    return cleaned
 
 
 def _validate_reference_link(value: str | None) -> str | None:
@@ -386,7 +402,9 @@ class ProtocolElementBlockFromEventCreate(BaseModel):
 
 class QuickTodoCreate(BaseModel):
     task: str
-    tag: str = "Sitzungsnotizen"
+    tag: TodoTag = "Sitzungsnotizen"
+
+    _require_task_text = field_validator("task")(require_task_text)
 
 
 class ProtocolTextUpdate(BaseModel):
@@ -422,12 +440,13 @@ class ProtocolTodoCreate(BaseModel):
     due_event_id: uuid.UUID | None = None
     due_marker: str | None = None
     reference_link: str | None = None
-    tags: list[str] = []
+    tags: TodoTags = []
     # Veraltet und ignoriert (Audit MAIN-SEC-010): der Ersteller kommt serverseitig vom
     # angemeldeten Benutzer. Feld bleibt, damit ältere Clients ({"created_by": null}) gültig bleiben.
     created_by: uuid.UUID | None = None
 
     _validate_reference_link = field_validator("reference_link")(_validate_reference_link)
+    _require_task_text = field_validator("task")(require_task_text)
 
 
 class ProtocolTodoUpdate(BaseModel):
@@ -441,7 +460,7 @@ class ProtocolTodoUpdate(BaseModel):
     due_marker: str | None = None
     completed_at: datetime | None = None
     reference_link: str | None = None
-    tags: list[str] | None = None
+    tags: TodoTags | None = None
     closed_in_protocol_id: uuid.UUID | None = None
     # Collaboration 1.7: Werte, von denen der Client bei den geänderten Feldern ausging (Darstellung
     # wie ProtocolTodoRead). Abweichung desselben Felds -> 409 version_conflict (field_conflicts.py).
@@ -452,6 +471,7 @@ class ProtocolTodoUpdate(BaseModel):
     # NOT NULL (400 plus Fehlerprotokoll), tags=null wurde als JSON-null gespeichert und jede
     # Antwort mit dieser Pendenz brach danach ab (ProtocolTodoRead.tags ist eine Liste).
     _reject_null = field_validator("task", "tags")(reject_null)
+    _require_task_text = field_validator("task")(require_task_text)
 
 
 class TodoCollectiveMember(BaseModel):
