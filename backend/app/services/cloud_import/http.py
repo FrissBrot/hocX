@@ -323,8 +323,9 @@ def parse_retry_after(value: str | None, *, now: float | None = None) -> int:
     if not value:
         return RETRY_AFTER_DEFAULT
     value = value.strip()
-    if value.isdigit():
-        seconds = int(value)
+    if value.isascii() and value.isdigit():
+        # ASCII und begrenzt: isdigit() lässt auch «²» zu (int() wirft), ab 4300 Ziffern wirft int() ebenfalls
+        seconds = int(value[:18])
     else:
         try:
             when = email.utils.parsedate_to_datetime(value)
