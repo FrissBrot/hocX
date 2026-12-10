@@ -32,9 +32,9 @@ Massnahmen. Sie sind mit 1.9.1 umgesetzt (Zweige `fix/sec-1.9.1-*`, zusammengef�
 | Status | Anzahl |
 |---|---|
 | umgesetzt | 50 |
-| teilweise | 17 |
+| teilweise | 16 |
 | geplant | 10 |
-| akzeptiert | 6 |
+| akzeptiert | 7 |
 | offen | 19 |
 | **Summe** | **102** |
 
@@ -141,7 +141,7 @@ Plattform-Admin, Lieferkette, Server-Härtung …). Umsetzung 1.12.1 und 1.13.0 
 |---|---|---|---|---|---|---|
 | TM-01 | P1 | Kein phishing-resistenter Faktor erzwingbar | Passkey-Pflicht je Organisation und Rolle | umgesetzt (1.13.0) | – | `app/core/passkey_policy.py`, `tests/test_passkey_policy.py`, RUNBOOK 42 |
 | TM-02 | P1 | Frische (abgephishte) Sitzung erfüllt den Step-up automatisch | Faktor-Bestätigung im Vorgang, an die Anfrage gebunden | umgesetzt (1.13.0) | – | `app/auth_security/action_confirm.py`, `tests/test_action_confirm.py` |
-| TM-03 | P1 | Kontoübernahme über das Postfach weiter erschweren | Veto-Link, Haltefrist, Sperrfrist nach Reset | teilweise (1.13.0) – Rest: Ablauf für Konten mit zweitem Faktor | Rest: 1.15 (verschoben im Release 1.14; Entscheid des Betreibers nötig) | `tests/test_email_change_hold.py`, Migration `0801`, RUNBOOK 42 |
+| TM-03 | P1 | Kontoübernahme über das Postfach weiter erschweren | Veto-Link, Haltefrist, Sperrfrist nach Reset | akzeptiert (Betreiberentscheid 2026-12-10 für 1.14: Kontowiederherstellung per E-Mail ist branchenüblich, Konten mit zweitem Faktor bzw. Passkey bleiben durch diesen geschützt; mit der Passkey-Pflicht in 1.15 sind alle Konten mit Rechten abgedeckt) – umgesetzt in 1.13.0: Veto-Link, Haltefrist, Sperrfrist nach Reset; Rest 1.15: Benachrichtigung und Wartefrist nach einem Reset | 1.13.0, Rest 1.15 | `tests/test_email_change_hold.py`, Migration `0801`, RUNBOOK 42 |
 | TM-04 | P1 | Schutzeinträge der Mail-Domain (DNS) unvollständig | DNS-Einträge setzen | offen (Betrieb) – Anleitung RUNBOOK 40, Einträge nicht belegt | Betrieb (DNS am 2026-12-10 geprüft: weiterhin unvollständig) | RUNBOOK 40 |
 | TM-05 | P2 | Plattform-Admin: zerstörerische Aktionen ohne Meldung, Frist oder Vier-Augen | Admin-Alarm, Löschfrist, Vier-Augen | teilweise (1.12.1, 1.13.0) – Rest: Vier-Augen-Prinzip | Rest: 1.16 (verschoben im Release 1.14; folgt mit den Rollen für Plattform-Admins) | CHANGELOG 1.12.1 und 1.13.0 |
 | TM-06 | P2 | Sicherheitsprotokolle ohne Hash-Kette und laufende Offsite-Kopie | Hash-Kette, externer Anker | teilweise (1.14) – Rest: laufende Kopie der Protokolle ausserhalb des Servers und Signatur der Siegel; Altbestand nur ab dem Update nachweisbar | Rest: 1.15 (verschoben im Release 1.14; Hash-Kette mit 1.14 umgesetzt) | Migration `0950_log_hash_chain`, Prüfung in Stapeln mit gemerktem Fortschritt `1010_log_chain_verify_batches` (Querreview 1.14, Fund 3), `app/services/log_chain_service.py`, `tests/test_log_chain.py`, Systemstatus `log_chain`, RUNBOOK «Hash-Kette» |
