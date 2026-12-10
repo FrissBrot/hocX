@@ -164,6 +164,7 @@
     "once": "Einmalig"
   },
   "costForm": {
+    "amountInvalid": "Betrag ungültig: 0 bis 1 000 000 mit höchstens 2 Nachkommastellen.",
     "newTitle": "Ausgabe erfassen",
     "editTitle": "Ausgabe bearbeiten",
     "kind": "Art",

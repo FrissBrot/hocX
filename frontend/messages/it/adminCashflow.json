@@ -164,6 +164,7 @@
     "once": "Una tantum"
   },
   "costForm": {
+    "amountInvalid": "Importo non valido: da 0 a 1 000 000 con al massimo 2 decimali.",
     "newTitle": "Registra uscita",
     "editTitle": "Modifica uscita",
     "kind": "Tipo",

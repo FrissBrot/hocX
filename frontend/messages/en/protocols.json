@@ -5,6 +5,7 @@
   "allLabel": "All",
   "alreadyPresentGroup": "Already present",
   "amountLabel": "Amount",
+  "amountInvalid": "Invalid amount: greater than 0, at most 2 decimal places.",
   "attendance": {
     "absent": "Unexcused",
     "excused": "Excused",

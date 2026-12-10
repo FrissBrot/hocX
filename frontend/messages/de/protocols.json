@@ -5,6 +5,7 @@
   "allLabel": "Alle",
   "alreadyPresentGroup": "Bereits vorhanden",
   "amountLabel": "Betrag",
+  "amountInvalid": "Betrag ungültig: grösser als 0, höchstens 2 Nachkommastellen.",
   "attendance": {
     "absent": "Unentschuldigt",
     "excused": "Entschuldigt",

@@ -2745,6 +2745,10 @@ button.protocol-save-state-error { min-height: 0; width: auto; padding: 2px var(
   text-align: right;
 }
 
+.finance-proto-add-error {
+  grid-column: 1 / -1;
+}
+
 @media (max-width: 640px) {
   .finance-proto-add {
     grid-template-columns: 1fr 1fr;

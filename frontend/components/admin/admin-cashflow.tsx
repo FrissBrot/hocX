@@ -19,6 +19,7 @@ import { Tabs } from "@/components/ui/tabs";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { BulkActionBar, BulkResultList, SelectPageCheckbox, SelectRowCheckbox, useRowSelection } from "@/components/admin/bulk-selection";
+import { MAX_AMOUNT, parseRateAmount } from "@/lib/utils/amount";
 import { stepUpFetch } from "@/lib/admin-step-up";
 import { adminDownload } from "@/lib/admin/download";
 import { apiErrorCode } from "@/lib/api/error-message";
@@ -842,7 +843,9 @@ function CostModal({ t, cost, onClose, onSaved }: { t: TFunc; cost: CashflowCost
   const [note, setNote] = useState(cost?.note ?? "");
   const [busy, setBusy] = useState(false);
 
-  const amountRp = amount.trim() === "" ? null : Math.round(Number(amount.replace(",", ".")) * 100);
+  const amountParsed = amount.trim() === "" ? null : parseRateAmount(amount);
+  const amountRp = amountParsed === null ? null : Math.round(amountParsed * 100);
+  const amountInvalid = kind === "fixed" && amount.trim() !== "" && amountParsed === null;
   const percentBp = percent.trim() === "" ? null : Math.round(Number(percent.replace(",", ".")) * 100);
   const valueValid = kind === "fixed" ? inRange(amountRp, 0, Number.MAX_SAFE_INTEGER) : inRange(percentBp, 1, 10000);
   const valid = name.trim() !== "" && startDate !== "" && valueValid && (!endDate || endDate >= startDate);
@@ -899,9 +902,10 @@ function CostModal({ t, cost, onClose, onSaved }: { t: TFunc; cost: CashflowCost
             <label className="field-stack">
               <span className="field-label">{t("costForm.amount")}</span>
               <span className="admin-input-suffix">
-                <input type="number" min={0} step="0.05" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} />
+                <input type="number" min={0} max={MAX_AMOUNT} step="0.01" inputMode="decimal" value={amount} aria-invalid={amountInvalid || undefined} onChange={(event) => setAmount(event.target.value)} />
                 <span aria-hidden="true">CHF</span>
               </span>
+              {amountInvalid ? <span className="field-help todo-fine-error">{t("costForm.amountInvalid")}</span> : null}
             </label>
             <label className="field-stack">
               <span className="field-label">{t("costForm.interval")}</span>

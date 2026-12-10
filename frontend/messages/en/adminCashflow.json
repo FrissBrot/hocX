@@ -164,6 +164,7 @@
     "once": "One-off"
   },
   "costForm": {
+    "amountInvalid": "Invalid amount: 0 to 1,000,000 with at most 2 decimal places.",
     "newTitle": "Add expense",
     "editTitle": "Edit expense",
     "kind": "Type",

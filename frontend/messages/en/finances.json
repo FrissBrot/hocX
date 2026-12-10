@@ -97,6 +97,7 @@
   "accountLabel": "Account",
   "accountPlaceholder": "Choose account",
   "amountLabel": "Amount",
+  "amountInvalid": "Invalid amount: greater than 0, at most 2 decimal places.",
   "createFineSuccess": "Fine recorded",
   "createFineFailed": "Fine could not be recorded",
   "createFineDuplicate": "{name} already has a “{type}” fine in these minutes.",

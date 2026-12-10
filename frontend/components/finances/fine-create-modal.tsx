@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
+import { MAX_AMOUNT, parseAmountInput } from "@/lib/utils/amount";
 
 import { useParticipantSelectable } from "@/contexts/participant-date-context";
 import { Modal, ModalSaveForm } from "@/components/ui/modal";
@@ -67,8 +68,9 @@ export function FineCreateModal({ open, accounts, onClose, onCreated }: Props) {
 
   const isParticipantSelectable = useParticipantSelectable(protocols.find((p) => p.id === protocolId)?.protocol_date);
   const participant = participants.find((entry) => entry.id === participantId) ?? null;
-  const parsedAmount = Number(amount.replace(",", "."));
-  const canSave = !!protocolId && !!participant && isParticipantSelectable(participant) && !!accountId && Number.isFinite(parsedAmount) && parsedAmount > 0 && !saving;
+  const parsedAmount = parseAmountInput(amount);
+  const amountInvalid = amount.trim() !== "" && (parsedAmount === null || parsedAmount > MAX_AMOUNT);
+  const canSave = !!protocolId && !!participant && isParticipantSelectable(participant) && !!accountId && parsedAmount !== null && parsedAmount <= MAX_AMOUNT && !saving;
 
   /** Übersetzte Meldung statt Backend-Text (dieser war nur deutsch und nannte den Typ roh, z. B. 'absent'). */
   function createErrorMessage(error: unknown, name: string, type: string): string {
@@ -81,7 +83,7 @@ export function FineCreateModal({ open, accounts, onClose, onCreated }: Props) {
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!canSave || !participant) {
+    if (!canSave || !participant || parsedAmount === null) {
       return;
     }
     setSaving(true);
@@ -156,7 +158,8 @@ export function FineCreateModal({ open, accounts, onClose, onCreated }: Props) {
         </div>
         <label className="field-stack">
           <span className="field-label">{t("amountLabel")}</span>
-          <input inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="0.00" />
+          <input inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="0.00" aria-invalid={amountInvalid || undefined} />
+          {amountInvalid ? <span className="field-help todo-fine-error">{t("amountInvalid")}</span> : null}
         </label>
         <div className="modal-actions">
           <button type="button" className="button-ghost" onClick={onClose}>{tCommon("cancel")}</button>

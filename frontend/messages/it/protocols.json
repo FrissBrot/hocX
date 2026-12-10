@@ -5,6 +5,7 @@
   "allLabel": "Tutti",
   "alreadyPresentGroup": "Già presente",
   "amountLabel": "Importo",
+  "amountInvalid": "Importo non valido: maggiore di 0, al massimo 2 decimali.",
   "attendance": {
     "absent": "Non giustificato",
     "excused": "Giustificato",
