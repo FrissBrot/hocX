@@ -1,7 +1,7 @@
 # Direkte Abhängigkeiten, exakt gepinnt. Installiert wird die daraus erzeugte Lockdatei
 # requirements.txt (alle transitiven Pakete mit Version und SHA-256, pip --require-hashes).
 # Nach jeder Änderung: ./scripts/lock-python-deps.sh (Security-Audit G-07).
-fastapi==0.163.1
+fastapi==0.165.0
 starlette==1.10.0  # CVE-2026-48710 (BadHost) fix, siehe security-audit/FINDINGS.md DEP-02
 uvicorn[standard]==0.54.0
 sqlalchemy==2.1.9
@@ -9,7 +9,7 @@ psycopg[binary]==3.3.9
 pydantic==2.14.3
 pydantic-settings==2.16.3
 python-multipart==0.0.34
-httpx==0.28.1
+httpx==0.29.0
 pyclamd==0.4.0
 scipy==1.18.1
 Pillow==13.0.0
