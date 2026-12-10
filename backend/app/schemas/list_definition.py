@@ -7,7 +7,8 @@ from typing import Any, ClassVar, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.models.entities import Tenant
-from app.schemas.base import PublicIdModel
+from app.schemas.base import PublicIdModel, reject_null
+from app.schemas.protocol import PgInteger
 
 ListValueType = Literal["text", "participant", "participants", "event"]
 
@@ -68,6 +69,8 @@ class ListDefinitionUpdate(BaseModel):
     description: str | None = None
     is_active: bool | None = None
     is_group_source: bool | None = None
+    # NOT-NULL-Spalten: Weglassen ja, ausdrückliches null nein (sonst IntegrityError im Fehlerprotokoll)
+    _reject_null = field_validator("name", "is_active", "is_group_source")(reject_null)
     # Rollen: Spalte, die einen Eintrag benennt / Spalte mit den Verantwortlichen (null = keine)
     label_column_id: str | None = Field(default=None, max_length=64)
     responsible_column_id: str | None = Field(default=None, max_length=64)
@@ -94,7 +97,9 @@ class ListDefinitionRead(PublicIdModel, ListDefinitionBase):
 
 
 class ListEntryBase(BaseModel):
-    sort_index: int = Field(default=0)
+    # INTEGER-Spalte: ohne Grenze scheiterte ein Wert über 2^31-1 erst in der Datenbank (DataError,
+    # 400 plus Fehlerprotokoll; Nachtlauf 2026-12-10)
+    sort_index: PgInteger = Field(default=0)
     # Spalten-Key -> Wert ({"text_value"}, {"participant_id"}, {"participant_ids"}, {"event_id"})
     values: dict[str, dict[str, Any]] = Field(default_factory=dict)
 
@@ -110,7 +115,7 @@ class ListEntryUpdate(BaseModel):
     # verwerfen - sonst gingen Daten alter Clients unbemerkt verloren (Migration 0186).
     model_config = ConfigDict(extra="forbid")
 
-    sort_index: int | None = None
+    sort_index: PgInteger | None = None
     # Nur die genannten Spalten werden geändert; {} leert eine Spalte
     values: dict[str, dict[str, Any]] | None = None
 

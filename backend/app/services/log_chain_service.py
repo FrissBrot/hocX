@@ -5,10 +5,14 @@
 
 - Job ``log_chain_seal`` (alle 5 min): ``hocx_log_seal()`` - neue Zeilen als Abschnitt, Altbestand
   (Zeilen von vor dem Update) in Stapeln, solange das Zeitbudget des Ticks reicht.
-- Job ``log_chain_verify`` (alle 15 min, eigene Lock-ID): neue Abschnitte prüfen, alle
-  ``log_chain_full_verify_days`` Tage die ganze Kette inkl. Grabsteinen; einmal je
+- Job ``log_chain_verify`` (alle 15 min, eigene Lock-ID): neue Abschnitte prüfen, einmal je
   ``log_chain_anchor_hours`` den Kopf-Hash jeder Kette an alle Plattform-Owner (Mail und ntfy,
-  ``log_chain_notify``) - ein Anker ausserhalb des Servers.
+  ``log_chain_notify``) - ein Anker ausserhalb des Servers -, danach alle
+  ``log_chain_full_verify_days`` Tage die ganze Kette inkl. Grabsteinen. Geprüft wird in Stapeln
+  (Migration 1010, ``hocx_log_verify(full, max_rows)``): jede Anweisung bleibt weit unter dem
+  ``statement_timeout`` der Laufzeitrolle, der Fortschritt steht in ``log_chain_state``; ein voller
+  Durchgang läuft über mehrere Ticks weiter. Inkrementelle Prüfung und Anker laufen auch dann, wenn
+  die volle Prüfung scheitert (Querreview 1.14, Fund 3).
 - Backup: der Kopf jeder Kette steht im Manifest jedes Wiederherstellungspunkts (``heads``); die
   Integritätsprüfung vergleicht ihn mit der Datenbank (``compare_anchor``).
 - Abweichung (Prüfung oder Anker): Zustand rot (Systemstatus ``log_chain``), Sicherheitsvorfall
@@ -43,6 +47,14 @@ INCIDENT_GROUP = "key:auth:log_chain"
 _HASH = re.compile(r"^[0-9a-f]{64}$")
 # Zeitbudget eines Versiegelungs-Ticks (Altbestand in Stapeln, danach im nächsten Tick weiter)
 SEAL_TICK_SECONDS = 20.0
+# Prüfung in Stapeln: Zeilen je Anweisung (mindestens ein ganzer Abschnitt, höchstens 50 000 Zeilen
+# je Abschnitt; gemessen rund 0,1 ms je Zeile) und eigenes Limit je Stapel als Reserve für langsame
+# Hosts - die Rolle hocx_app hat sonst 30 s.
+VERIFY_BATCH_ROWS = 20_000
+VERIFY_STATEMENT_TIMEOUT_MS = 120_000
+# Zeitbudget je Tick: inkrementell bzw. voller Durchgang (danach im nächsten Tick weiter)
+VERIFY_INCREMENTAL_SECONDS = 60.0
+VERIFY_FULL_TICK_SECONDS = 180.0
 
 
 # ── Versiegeln ────────────────────────────────────────────────────────────────────────────────
@@ -85,7 +97,7 @@ def status(db: Session) -> dict[str, dict[str, Any]]:
     result: dict[str, dict[str, Any]] = {}
     for table in TABLES:
         item = dict(raw.get(table) or {})
-        for key in ("head_at", "oldest_unsealed_at", "problem_at", "verified_at", "full_verified_at", "anchored_at"):
+        for key in ("head_at", "oldest_unsealed_at", "problem_at", "verified_at", "full_verified_at", "full_started_at", "anchored_at"):
             item[key] = _parse_time(item.get(key))
         result[table] = item
     return result
@@ -116,19 +128,46 @@ def sealed_until(db: Session) -> dict[str, Any]:
 # ── Prüfen ────────────────────────────────────────────────────────────────────────────────────
 
 
-def verify(db: Session, *, full: bool = False) -> dict[str, Any]:
-    """Kette prüfen (DEFINER-Funktion hält das Ergebnis in log_chain_state fest). Bei einer neuen
-    Abweichung: Vorfall und sofortige Meldung. Committet."""
-    known = _known_problems(db)
-    result = db.scalar(text("SELECT hocx_log_verify(:full)"), {"full": full}) or {}
+def _verify_batch(db: Session, *, full: bool, max_rows: int | None) -> dict[str, Any]:
+    """Ein Stapel (eine Anweisung, eigenes Limit nur für diese Transaktion). Committet."""
+    db.execute(text("SELECT set_config('statement_timeout', :ms, true)"), {"ms": str(VERIFY_STATEMENT_TIMEOUT_MS)})
+    result = db.scalar(text("SELECT hocx_log_verify(:full, :rows)"), {"full": full, "rows": max_rows}) or {}
     db.commit()
-    problems = list(result.get("problems") or [])
-    # Melden beim Wechsel auf «Abweichung» und bei jeder neuen Abweichung (Tabelle, Siegel, Art) -
-    # eine bekannte, weiterhin bestehende Abweichung meldet nicht alle 15 Minuten erneut
-    fresh = [item for item in problems if _problem_key(item) not in known]
-    if fresh or (problems and result.get("was_ok", True)):
-        raise_alarm(db, fresh or problems, source="verify_full" if full else "verify")
     return result
+
+
+def verify(
+    db: Session, *, full: bool = False, max_rows: int | None = VERIFY_BATCH_ROWS, budget_seconds: float | None = None,
+) -> dict[str, Any]:
+    """Kette in Stapeln prüfen, bis alles geprüft ist (``complete``) oder das Zeitbudget abläuft
+    (``budget_seconds=None``: bis zum Ende). Die DEFINER-Funktion hält Ergebnis und Fortschritt in
+    log_chain_state fest. Jede neue Abweichung meldet sofort (Vorfall und Meldung), nicht erst am
+    Ende des Durchgangs. Committet je Stapel."""
+    deadline = None if budget_seconds is None else time.monotonic() + budget_seconds
+    known = _known_problems(db)
+    problems: list[dict[str, Any]] = []
+    was_ok: bool | None = None
+    complete = False
+    while True:
+        result = _verify_batch(db, full=full, max_rows=max_rows)
+        batch = list(result.get("problems") or [])
+        batch_was_ok = bool(result.get("was_ok", True))
+        was_ok = batch_was_ok if was_ok is None else was_ok
+        complete = bool(result.get("complete", True))
+        problems.extend(batch)
+        # Melden beim Wechsel auf «Abweichung» und bei jeder neuen Abweichung (Tabelle, Siegel, Art) -
+        # eine bekannte, weiterhin bestehende Abweichung meldet nicht alle 15 Minuten erneut
+        fresh = [item for item in batch if _problem_key(item) not in known]
+        if fresh or (batch and batch_was_ok):
+            raise_alarm(db, fresh or batch, source="verify_full" if full else "verify")
+        known.update(_problem_key(item) for item in batch)
+        # Inkrementell meldet die Datenbank «complete», sobald nur noch Tabellen mit Abweichung offen sind
+        if complete or max_rows is None:
+            break
+        if deadline is not None and time.monotonic() >= deadline:
+            break
+    return {"ok": not problems, "was_ok": bool(was_ok) if was_ok is not None else True, "full": full,
+            "problems": problems, "complete": complete}
 
 
 def _problem_key(item: dict[str, Any]) -> tuple:
@@ -139,18 +178,45 @@ def _known_problems(db: Session) -> set[tuple]:
     return {_problem_key(item) for state in status(db).values() for item in (state.get("problems") or [])}
 
 
-def run_verify_tick(db: Session, *, now: datetime | None = None) -> dict[str, Any]:
-    """Ein Tick des Jobs log_chain_verify: inkrementell bzw. voll, danach ggf. der tägliche Anker."""
-    now = now or datetime.now(UTC)
-    state = status(db)
+def full_due(state: dict[str, dict[str, Any]], now: datetime) -> bool:
+    """Volle Prüfung fällig: ein Durchgang läuft noch, eine Tabelle war nie voll geprüft oder die
+    letzte volle Prüfung ist älter als ``log_chain_full_verify_days``."""
+    if any(item.get("full_next_seq") is not None for item in state.values()):
+        return True
     last_full = min((item.get("full_verified_at") for item in state.values() if item.get("full_verified_at")), default=None)
     any_never = any(item.get("full_verified_at") is None for item in state.values())
-    full = any_never or last_full is None or now - last_full >= timedelta(days=settings.log_chain_full_verify_days)
-    result = verify(db, full=full)
+    return any_never or last_full is None or now - last_full >= timedelta(days=settings.log_chain_full_verify_days)
+
+
+def run_verify_tick(db: Session, *, now: datetime | None = None) -> dict[str, Any]:
+    """Ein Tick des Jobs log_chain_verify: inkrementell, danach ggf. der tägliche Anker, danach ein
+    Stück des vollen Durchgangs. Ein Fehler in einem Schritt hält die anderen nicht auf; der erste
+    Fehler wird am Ende weitergereicht (Job «fehlgeschlagen», Fehlerprotokoll), weitere protokolliert."""
+    from app.core.error_log import record_system_error
+
+    now = now or datetime.now(UTC)
+    state = status(db)
+    errors: list[Exception] = []
+
+    def step(action):
+        try:
+            return action()
+        except Exception as exc:  # noqa: BLE001 - die übrigen Schritte laufen weiter, Fehler unten gemeldet
+            db.rollback()
+            if errors:
+                record_system_error(db, exc=exc)
+            errors.append(exc)
+            return None
+
+    result = step(lambda: verify(db, full=False, budget_seconds=VERIFY_INCREMENTAL_SECONDS)) or {}
     last_anchor = min((item.get("anchored_at") for item in state.values() if item.get("anchored_at")), default=None)
     if last_anchor is None or any(item.get("anchored_at") is None for item in state.values()) or \
             now - last_anchor >= timedelta(hours=settings.log_chain_anchor_hours):
-        send_anchor(db, now=now)
+        step(lambda: send_anchor(db, now=now))
+    if full_due(state, now):
+        result = step(lambda: verify(db, full=True, budget_seconds=VERIFY_FULL_TICK_SECONDS)) or result
+    if errors:
+        raise errors[0]
     return result
 
 

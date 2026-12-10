@@ -553,6 +553,9 @@ services:
     build:
       context: ./photo-analysis-worker
     restart: unless-stopped
+    # uid 5002: Gruppe 5001 für den Socket des parser-worker (0660, root:5001), wie im Release
+    group_add:
+      - "5001"
     mem_limit: 1280m
     cpus: 1.5
     logging:
@@ -695,6 +698,9 @@ services:
     build:
       context: ./abgabebox-backend
     restart: unless-stopped
+    # uid 5001: Gruppe 5001 für den Socket des parser-worker (0660, root:5001), wie im Release
+    group_add:
+      - "5001"
     mem_limit: 384m
     cpus: 1.0
     logging:
@@ -1023,7 +1029,10 @@ services:
     build:
       context: ./backend
     # Root nur wegen des Bind-Mounts des Quellcodes im Dev-Checkout; ohne Capabilities und Netz.
-    user: "0:0"
+    # Gruppe 5001 wie im Release (Benutzer hocx, gid 5001): der Socket (0660) gehört dann root:5001,
+    # Aufrufer ohne root (abgabebox-backend uid 5001, photo-analysis-worker uid 5002) erreichen ihn über
+    # group_add "5001" (Querreview 1.14, Fund 10).
+    user: "0:5001"
     network_mode: none
     read_only: true
     cap_drop:

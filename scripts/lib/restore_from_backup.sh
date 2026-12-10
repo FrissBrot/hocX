@@ -212,8 +212,17 @@ restore_import_keys() {
 # für diesen Server und der Host-Key der Storage Box - nie ungeprüft übernommen.
 # Variablenname eines Backup-Werts für das gewählte Ziel (Ziel 1: bisherige Namen, sonst BACKUP_TARGET<n>_*)
 restore_backup_var() {
-  local key="$1"
-  if [ "${RESTORE_BACKUP_TARGET:-1}" = 1 ]; then
+  restore_target_var "${RESTORE_BACKUP_TARGET:-1}" "$1"
+}
+
+restore_backup_value() {
+  restore_target_value "${RESTORE_BACKUP_TARGET:-1}" "$1"
+}
+
+# Dasselbe für ein beliebiges Ziel (1 = Hauptziel): restore_target_var <n> <KEY>
+restore_target_var() {
+  local target="$1" key="$2"
+  if [ "$target" = 1 ]; then
     case "$key" in
       HOST) printf BACKUP_STORAGEBOX_HOST ;;
       USER) printf BACKUP_STORAGEBOX_USER ;;
@@ -222,14 +231,82 @@ restore_backup_var() {
       *) printf 'BACKUP_%s' "$key" ;;
     esac
   else
-    printf 'BACKUP_TARGET%s_%s' "$RESTORE_BACKUP_TARGET" "$key"
+    printf 'BACKUP_TARGET%s_%s' "$target" "$key"
   fi
 }
 
-restore_backup_value() {
+restore_target_value() {
   local name
-  name="$(restore_backup_var "$1")"
+  name="$(restore_target_var "$1" "$2")"
   printf '%s' "${!name:-}"
+}
+
+# authorized_keys-Zeile für einen Backup-Schlüssel ausgeben (nur anhängen, nur dieses Repository)
+restore_repository_path_valid() {
+  [[ "$1" =~ ^[A-Za-z0-9._/-]{1,200}$ ]] && [[ "$1" != *..* ]]
+}
+
+restore_print_authorized_key() {
+  local key_path="$1" repo_path="${2:-hocx-borg}"
+  repo_path="${repo_path#./}"
+  # Der Pfad stammt aus der Notfallmappe bzw. .env und landet in einer authorized_keys-Zeile:
+  # nur einfache Pfadzeichen, kein «..» (sonst könnte eine präparierte Mappe die Einschränkung
+  # command=/restrict aushebeln - Security-Review Querreview 1.14)
+  if ! restore_repository_path_valid "$repo_path"; then
+    echo "REPOSITORY_PATH des Ziels ist ungültig (erlaubt: A-Z a-z 0-9 . _ / -, kein «..») - authorized_keys-Zeile nicht ausgegeben." >&2
+    return 1
+  fi
+  printf 'command="borg-1.4 serve --append-only --restrict-to-repository /home/%s",restrict %s\n' "$repo_path" "$(cat "${key_path}.pub")" >&2
+}
+
+# Restore auf neuem Server mit mehreren Zielen (Querreview 1.14, Fund 4): deploy.sh schreibt die
+# Secret-Dateien ALLER Ziele und bricht ab, wenn ein eingetragener Schlüssel/Host-Key fehlt. Für jedes
+# nicht gewählte, eingerichtete Ziel deshalb hier vorbereiten - ohne auf das Eintragen zu warten:
+#   - SSH-Schlüssel: aus der Notfallmappe (Rückfrage wie beim gewählten Ziel), sonst neu erzeugt; die
+#     authorized_keys-Zeile wird ausgegeben, Sicherungen an diesem Ziel scheitern sichtbar, bis sie
+#     eingetragen ist (Adminportal › Backups, Systemstatus).
+#   - Host-Key: aus der Mappe (recovery_kit_apply) bzw. vorhanden; fehlt er, wird der Pfad geleert und
+#     ein weiteres Ziel ausgeschaltet (nie ein ungeprüfter Host-Key) - danach neu pinnen (RUNBOOK 46).
+restore_prepare_other_targets() {
+  local chosen="$1" t key_path known_hosts enabled
+  for t in 1 2 3; do
+    [ "$t" != "$chosen" ] || continue
+    if [ "$t" != 1 ]; then
+      enabled="$(restore_target_value "$t" ENABLED)"
+      case "$enabled" in true | True | TRUE | 1 | yes | on) ;; *) continue ;; esac
+    fi
+    key_path="$(restore_target_value "$t" SSH_KEY_PATH)"
+    if [ -n "$key_path" ] && [ ! -f "$key_path" ]; then
+      if ! recovery_kit_offer_ssh_key "$key_path" "$t"; then
+        mkdir -p "$(dirname "$key_path")"
+        chmod 700 "$(dirname "$key_path")"
+        ssh-keygen -q -t ed25519 -N "" -C "hocx-backup$([ "$t" = 1 ] || printf -- '-target%s' "$t") $(hostname)" -f "$key_path" || return 1
+        chmod 600 "$key_path"
+        restore_say ""
+        restore_say "    Backup-Ziel $t: neuer Schlüssel für diesen Server. Nach dem Restore am Ziel in .ssh/authorized_keys"
+        restore_say "    als eigene Zeile eintragen (den Schlüssel des alten Servers entfernen). Bis dahin scheitern die"
+        restore_say "    Sicherungen an Ziel $t (sichtbar im Adminportal › Backups):"
+        restore_say ""
+        restore_print_authorized_key "$key_path" "$(restore_target_value "$t" REPOSITORY_PATH)" || return 1
+        restore_say ""
+      fi
+    fi
+    known_hosts="$(restore_target_value "$t" KNOWN_HOSTS_PATH)"
+    if [ -n "$known_hosts" ] && [ ! -f "$known_hosts" ]; then
+      # Leerer Pfad = leere Secret-Datei; ein gesetzter Fingerabdruck (SSH_HOST_FINGERPRINT) pinnt weiter
+      restore_set_env "$(restore_target_var "$t" KNOWN_HOSTS_PATH)" ""
+      if [ -n "$(restore_target_value "$t" SSH_HOST_FINGERPRINT)" ]; then
+        :
+      elif [ "$t" = 1 ]; then
+        restore_say "    Backup-Ziel 1: gepinnter Host-Key fehlt (nicht in der Mappe) - Sicherungen dorthin scheitern, bis er"
+        restore_say "    neu gepinnt ist (BACKUP_KNOWN_HOSTS_PATH, RUNBOOK Abschnitt 15). Ein Host-Key wird nie ungeprüft übernommen."
+      else
+        restore_set_env "$(restore_target_var "$t" ENABLED)" false
+        restore_say "    Backup-Ziel $t: gepinnter Host-Key fehlt (nicht in der Mappe) - Ziel $t bleibt ausgeschaltet."
+        restore_say "    Nach dem Restore Host-Key prüfen, BACKUP_TARGET${t}_KNOWN_HOSTS_PATH setzen und das Ziel wieder einschalten (RUNBOOK 46)."
+      fi
+    fi
+  done
 }
 
 # Aus welchem Ziel? Nur gefragt, wenn weitere Ziele eingerichtet sind (sonst Ziel 1 wie bis 1.13).
@@ -292,7 +369,7 @@ restore_setup_backup() {
   repo_path="$(restore_backup_value REPOSITORY_PATH)"
   repo_path="${repo_path:-hocx-borg}"
   repo_path="${repo_path#./}"
-  if [ ! -f "$key_path" ] && { [ "$target" != 1 ] || ! recovery_kit_offer_ssh_key "$key_path"; }; then
+  if [ ! -f "$key_path" ] && ! recovery_kit_offer_ssh_key "$key_path" "$target"; then
     mkdir -p "$(dirname "$key_path")"
     chmod 700 "$(dirname "$key_path")"
     ssh-keygen -q -t ed25519 -N "" -C "hocx-backup $(hostname)" -f "$key_path" || return 1
@@ -302,7 +379,7 @@ restore_setup_backup() {
     restore_say "    Wartungsschlüssel) in .ssh/authorized_keys als eigene Zeile eintragen - nur anhängen und"
     restore_say "    nur dieses Repository, wie der Schlüssel des alten Servers:"
     restore_say ""
-    printf 'command="borg-1.4 serve --append-only --restrict-to-repository /home/%s",restrict %s\n' "$repo_path" "$(cat "${key_path}.pub")" >&2
+    restore_print_authorized_key "$key_path" "$repo_path" || return 1
     restore_say ""
     restore_say "    Den Schlüssel des alten Servers danach entfernen."
     restore_confirm "Ist der Schlüssel eingetragen?" || { restore_say "    Abgebrochen. Später mit demselben Befehl fortsetzen."; return 1; }
@@ -339,6 +416,7 @@ restore_setup_backup() {
   # Muss zum in der Notfallmappe festgehaltenen Fingerabdruck dieses Ziels passen (jedes Ziel)
   recovery_kit_check_host_key "$known_hosts" "$target" || { restore_say "    Abgebrochen: Host-Key passt nicht zur Notfallmappe."; return 1; }
   restore_set_env "$(restore_backup_var KNOWN_HOSTS_PATH)" "$known_hosts"
+  restore_prepare_other_targets "$target"
 }
 
 # Recovery-CLI im backup-worker-Image, ohne laufendes Backend. Die Passwörter der Laufzeitrollen

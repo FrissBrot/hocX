@@ -26,6 +26,16 @@ from app.services.snapshot_list_references import snapshot_list_rows
 from app.services.table_snapshot_config import SNAPSHOT_TABLES, TRANSITIVE_SNAPSHOT_SCOPE
 from app.services.tenant_transfer_common import row_to_dict
 
+
+def _swiss_today() -> date:
+    """Fachliches «heute» in Schweizer Zeit (nicht date.today() in UTC: zwischen 00:00 und 02:00
+    wäre das noch der Vortag und das Zyklusjahr am Stichtag falsch). Spät importiert, damit dieser
+    Service den Bussen-Service nicht beim Laden mitzieht."""
+    from app.services.todo_fine_service import today
+
+    return today()
+
+
 # How many cycles run_due_cycle_snapshots will walk backward in one tick to catch up a
 # CycleConfig that's behind by more than one cycle - see that function's docstring. A
 # snapshot always captures whatever the live tables look like *today*, not a true
@@ -270,7 +280,7 @@ def build_reconstruction_draft(
     nearest snapshot predates the list's creation) - returns the first real match.
     None if no source has this list at all (unknown list - reconstruction can't
     fabricate one with no prior existence anywhere)."""
-    today = date.today()
+    today = _swiss_today()
     current_cycle_year = get_cycle_year(today, cycle_config.reset_month, cycle_config.reset_day)
 
     existing_years = sorted({
@@ -599,7 +609,7 @@ def run_due_cycle_snapshots(db: Session, service: TableSnapshotService) -> None:
     missing - it never touches an admin's historical edits on an already-snapshotted
     table.
     """
-    today = date.today()
+    today = _swiss_today()
     for cycle_config in db.scalars(select(CycleConfig)):
         current_cycle_year = get_cycle_year(today, cycle_config.reset_month, cycle_config.reset_day)
         candidate_cycle_year = current_cycle_year - 1

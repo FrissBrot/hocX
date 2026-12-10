@@ -355,8 +355,12 @@ def get_domain(domain_id: uuid.UUID, db: Session = Depends(get_db)):
     return domain_detail(*_domain(db, domain_id))
 
 
-def _check_one(domain_id: int) -> None:
-    """Eine Domain prüfen (DNS + TLS-Handshake, eigene Session, im Threadpool)."""
+def _check_one(domain_id: int) -> bool:
+    """Eine Domain prüfen (DNS + TLS-Handshake, eigene Session, im Threadpool). False: die Domain
+    gibt es nicht (mehr) - auch wenn der Verein sie während DNS/TLS entfernt oder ersetzt hat
+    (StaleDataError beim Speichern; wie der Prüf-Job, domain_health_check_service)."""
+    from sqlalchemy.orm.exc import StaleDataError
+
     from app.core.db import system_session
     from app.services import domain_health_check_service
 
@@ -364,9 +368,14 @@ def _check_one(domain_id: int) -> None:
     with system_session("admin:domain_check") as db:
         row = db.get(TenantDomain, domain_id)
         if row is None:
-            return
+            return False
         domain_health_check_service.check_domain(row, booked=domain_health_check_service.is_booked(db, domain_id))
-        db.commit()
+        try:
+            db.commit()
+        except StaleDataError:
+            db.rollback()
+            return False
+    return True
 
 
 @router.post("/domains/{domain_id}/check", response_model=AdminDomainDetail)
@@ -378,9 +387,11 @@ def check_domain_now(domain_id: uuid.UUID, db: Session = Depends(get_db), curren
     enforce_rate_limit(f"admin-domain-check-domain:{domain.id}", limit=2, period_seconds=60)
     internal_id = domain.id
     try:
-        _check_one(internal_id)
+        found = _check_one(internal_id)
     except SQLAlchemyError as exc:
         raise HTTPException(status_code=500, detail="Domain konnte nicht geprüft werden") from exc
+    if not found:
+        raise HTTPException(status_code=404, detail="Domain not found")
     audit.log(db, action="admin.domain_checked", actor_email=current_admin.email, tenant_id=tenant.id,
               entity_type="tenant_domain", entity_id=internal_id, details={"domain": domain.domain})
     db.expire_all()

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2030,SC2031  # Testfälle laufen bewusst je in einer Subshell (eigene .env-Werte)
 set -euo pipefail
 
 # Notfallmappe (Admin-Konsole › Backups › Notfallmappe): Skript aus der Vorlage erzeugen, mit einer
@@ -246,6 +247,73 @@ if ! cmp -s "$known_hosts" "$TEST_DIR/home/.hocx-backup/known_hosts"; then fail 
   BACKUP_TARGET2_KNOWN_HOSTS_PATH="$TEST_DIR/home/.hocx-backup/target2/known_hosts"
   restore_setup_backup > "$TEST_DIR/o6c" 2>&1 || { cat "$TEST_DIR/o6c" >&2; fail "Restore aus Ziel 2 mit passendem Host-Key sollte weiterlaufen"; }
 )
+
+# 5b) Restore auf neuem Server mit zwei Zielen (Querreview 1.14, Fund 4): Pfade aller Ziele zeigen unter das
+# neue $HOME, die Schlüssel der nicht gewählten Ziele entstehen vorher, und deploy.sh schreibt danach die
+# Secret-Dateien ALLER Ziele, ohne abzubrechen (write_backup_secret_files aus deploy.sh).
+for fn in write_secret_file copy_secret_file write_backup_secret_files; do
+  awk -v start="$fn() {" '$0 == start {f=1} f {print} f && $0 == "}" {exit}' "$REPO_DIR/scripts/deploy.sh" >> "$TEST_DIR/deploy_functions.sh"
+  grep -q "^$fn() {" "$TEST_DIR/deploy_functions.sh" || fail "Funktion $fn fehlt in deploy.sh"
+done
+# shellcheck source=/dev/null
+source "$TEST_DIR/deploy_functions.sh"
+# shellcheck disable=SC2034  # von write_secret_file (aus deploy.sh) gefüllt
+CHANGED_SECRETS=()
+two_target_case() {
+  RECOVERY_KIT_FILE="$kit"
+  restore_case
+  HOME="$TEST_DIR/newhome"
+  printf '%s\n' "$@" > "$RESTORE_TTY"
+  restore_prepare_env > /dev/null 2>&1 || fail "Mappe sollte sich einlesen lassen"
+  load_env_file "$ENV_FILE" > /dev/null
+  rm -rf "$TEST_DIR/secrets" && mkdir -m 700 "$TEST_DIR/secrets"
+}
+# a) Aus Ziel 1, beide Schlüssel aus der Mappe
+(
+  two_target_case "$PASSWORD" ja ja ja
+  [ "$BACKUP_TARGET2_SSH_KEY_PATH" = "$HOME/.hocx-backup/target2/id_backup" ] || fail "Schlüsselpfad von Ziel 2 nicht unter \$HOME/.hocx-backup/target2"
+  [ "$BACKUP_TARGET2_KNOWN_HOSTS_PATH" = "$HOME/.hocx-backup/target2/known_hosts" ] || fail "known_hosts-Pfad von Ziel 2 nicht unter \$HOME/.hocx-backup/target2"
+  cmp -s "$BACKUP_TARGET2_KNOWN_HOSTS_PATH" "$TEST_DIR/home/.hocx-backup/target2/known_hosts" || fail "Host-Key von Ziel 2 nicht aus der Mappe"
+  RESTORE_BACKUP_TARGET=1
+  restore_setup_backup > "$TEST_DIR/o9a" 2>&1 || { cat "$TEST_DIR/o9a" >&2; fail "Restore aus Ziel 1 mit Ziel 2 sollte weiterlaufen"; }
+  no_values_in "$TEST_DIR/o9a"
+  cmp -s "$BACKUP_TARGET2_SSH_KEY_PATH" "$TEST_DIR/home/.hocx-backup/target2/id_backup" || fail "Schlüssel von Ziel 2 nicht aus der Mappe"
+  [ "$(stat -c '%a' "$BACKUP_TARGET2_SSH_KEY_PATH")" = 600 ] || fail "Schlüssel von Ziel 2 muss 600 sein"
+  write_backup_secret_files "$TEST_DIR/secrets" 2> "$TEST_DIR/o9a-deploy" || { cat "$TEST_DIR/o9a-deploy" >&2; fail "deploy.sh bricht bei Ziel 2 ab"; }
+  [ "$(cat "$TEST_DIR/secrets/backup_target2_ssh_key")" = "$(cat "$TEST_DIR/home/.hocx-backup/target2/id_backup")" ] || fail "Secret-Datei von Ziel 2 falsch"
+)
+# b) Aus Ziel 2, Schlüssel der Mappe abgelehnt: neue Schlüssel für beide Ziele, kein Abbruch
+(
+  two_target_case "$PASSWORD" ja nein ja nein
+  RESTORE_BACKUP_TARGET=2
+  restore_setup_backup > "$TEST_DIR/o9b" 2>&1 || { cat "$TEST_DIR/o9b" >&2; fail "Restore aus Ziel 2 mit Ziel 1 sollte weiterlaufen"; }
+  no_values_in "$TEST_DIR/o9b"
+  [ -f "$BACKUP_SSH_KEY_PATH" ] && [ -f "$BACKUP_TARGET2_SSH_KEY_PATH" ] || fail "neue Schlüssel fehlen"
+  cmp -s "$BACKUP_SSH_KEY_PATH" "$TEST_DIR/home/.hocx-backup/id_backup" && fail "abgelehnter Schlüssel von Ziel 1 trotzdem übernommen"
+  grep -q 'Backup-Ziel 1: neuer Schlüssel' "$TEST_DIR/o9b" || fail "Hinweis zum neuen Schlüssel von Ziel 1 fehlt"
+  [ "$(grep -c 'restrict-to-repository' "$TEST_DIR/o9b")" = 2 ] || fail "authorized_keys-Zeilen für beide Ziele erwartet"
+  write_backup_secret_files "$TEST_DIR/secrets" 2> /dev/null || fail "deploy.sh bricht bei Ziel 1 ab"
+)
+# c) Host-Key von Ziel 2 fehlt: nie ungeprüft übernommen, Ziel 2 ausgeschaltet, kein Abbruch
+(
+  two_target_case "$PASSWORD" ja ja ja
+  rm -f "$BACKUP_TARGET2_KNOWN_HOSTS_PATH"
+  RESTORE_BACKUP_TARGET=1
+  restore_setup_backup > "$TEST_DIR/o9c" 2>&1 || { cat "$TEST_DIR/o9c" >&2; fail "fehlender Host-Key von Ziel 2 darf nicht abbrechen"; }
+  load_env_file "$ENV_FILE" > /dev/null
+  [ "$BACKUP_TARGET2_ENABLED" = false ] && [ -z "$BACKUP_TARGET2_KNOWN_HOSTS_PATH" ] || fail "Ziel 2 ohne Host-Key muss ausgeschaltet sein"
+  write_backup_secret_files "$TEST_DIR/secrets" 2> /dev/null || fail "deploy.sh bricht ab"
+  [ ! -s "$TEST_DIR/secrets/backup_target2_known_hosts" ] || fail "leerer Platzhalter für known_hosts von Ziel 2 erwartet"
+)
+# d) Pfade der Ziele 2/3 aus einer veränderten Mappe werden nie übernommen (Fund 8)
+restore_case
+awk '/^checksum:$/ { exit } { print }' "$plain" | sed "s|^  BACKUP_TARGET2_SSH_KEY_PATH: .*|  BACKUP_TARGET2_SSH_KEY_PATH: \"$TEST_DIR/newhome/.ssh/authorized_keys\"|" > "$TEST_DIR/evil2-notfallmappe.yaml"
+grep -q 'newhome/.ssh/authorized_keys' "$TEST_DIR/evil2-notfallmappe.yaml" || fail "Testaufbau: Pfad von Ziel 2 nicht ersetzt"
+printf 'checksum:\n  algorithm: "sha256"\n  value: "%s"\n' "$(sha256sum < "$TEST_DIR/evil2-notfallmappe.yaml" | cut -d' ' -f1)" >> "$TEST_DIR/evil2-notfallmappe.yaml"
+printf 'ja\n' > "$RESTORE_TTY"
+(HOME="$TEST_DIR/newhome"; RECOVERY_KIT_FILE="$TEST_DIR/evil2-notfallmappe.yaml" restore_prepare_env) > /dev/null 2>&1 || fail "veränderte, aber gültige Mappe sollte lesbar sein"
+[ "$(load_env_file "$ENV_FILE" > /dev/null; printf '%s' "$BACKUP_TARGET2_SSH_KEY_PATH")" = "$TEST_DIR/newhome/.hocx-backup/target2/authorized_keys" ] \
+  || fail "Pfad von Ziel 2 muss unter \$HOME/.hocx-backup/target2 liegen"
 
 # 6) Falsches Passwort, veränderte Datei, falsche Schema-Version -> Abbruch ohne .env
 restore_case
