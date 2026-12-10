@@ -7,7 +7,7 @@ from typing import Any, ClassVar, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.models.entities import Tenant
-from app.schemas.base import PublicIdModel
+from app.schemas.base import PublicIdModel, reject_null
 
 ListValueType = Literal["text", "participant", "participants", "event"]
 
@@ -68,6 +68,8 @@ class ListDefinitionUpdate(BaseModel):
     description: str | None = None
     is_active: bool | None = None
     is_group_source: bool | None = None
+    # NOT-NULL-Spalten: Weglassen ja, ausdrückliches null nein (sonst IntegrityError im Fehlerprotokoll)
+    _reject_null = field_validator("name", "is_active", "is_group_source")(reject_null)
     # Rollen: Spalte, die einen Eintrag benennt / Spalte mit den Verantwortlichen (null = keine)
     label_column_id: str | None = Field(default=None, max_length=64)
     responsible_column_id: str | None = Field(default=None, max_length=64)
