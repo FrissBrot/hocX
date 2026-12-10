@@ -1202,6 +1202,7 @@
   "role": {
     "admin": "Amministrazione",
     "kassier": "Cassa",
+    "president": "Presidenza",
     "reader": "Lettura",
     "writer": "Modifica"
   },

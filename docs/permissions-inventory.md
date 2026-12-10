@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 951 (Plattform-Admin: 244)
-- Mandanten-Routen mit Rechteprüfung: 577
+- Routen gesamt: 953 (Plattform-Admin: 244)
+- Mandanten-Routen mit Rechteprüfung: 579
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 129
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 1
 - Routen, die Dateiinhalt ausliefern: 36
@@ -276,6 +276,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/capture-changes` | photos.manage |
 | `POST /api/capture-changes/{batch_id}/undo` | photos.manage |
 | `GET /api/clamav/status` | submissions.read |
+| `GET /api/classification/policy` | settings.manage |
+| `PUT /api/classification/policy` | settings.manage |
 | `POST /api/claude-access/consent/approve` | files.read oder meetings.read oder photos.read oder submissions.read · Feature claude_access |
 | `POST /api/claude-access/consent/deny` | Zustimmung ablehnen (gibt nichts frei); Rate-Limit |
 | `POST /api/claude-access/consent/inspect` | Zustimmungsseite: zeigt nur eigene vorbereitete Verbindungen; Rate-Limit |

@@ -27,7 +27,10 @@ REGEN = "Regenerate with: python3 scripts/sync-permission-catalog.py"
 KEY_PATTERN = re.compile(r"^[a-z_]+\.[a-z_]+$")
 # Buchbare Features: einzige Quelle permissions/features.json (sync-feature-catalog.py)
 FEATURES = tuple(entry["code"] for entry in json.loads((ROOT / "permissions/features.json").read_text(encoding="utf-8"))["features"])
-SYSTEM_ROLE_KEYS = ("admin", "writer", "kassier", "reader")
+SYSTEM_ROLE_KEYS = ("admin", "president", "writer", "kassier", "reader")
+# Klassifizierung (1.15, K1): feste Stufen; 3 (streng vertraulich) ist dem Vault vorbehalten.
+CLASSIFICATION_LEVELS = ("public", "internal", "confidential", "strictly_confidential")
+CLASSIFICATION_CHANNELS = ("app", "public", "connector", "mail", "feed", "system")
 # Reichweiten (Plan «Berechtigungen», Phase 4): "all" ist immer die erste und der Standard (in der
 # Datenbank NULL), "assigned" = nur zugewiesene Objekte (resource_assignment).
 SCOPES = ("all", "assigned")
@@ -70,7 +73,36 @@ def load_source() -> dict:
             raise SystemExit(f"permissions/catalog.json: Rolle {role['key']} mit unbekannten {unknown}")
         if role["all_permissions"] != (role["key"] == "admin"):
             raise SystemExit("permissions/catalog.json: nur die Rolle admin hat all_permissions")
+    _check_classification(data)
     return data
+
+
+def _check_classification(data: dict) -> None:
+    """Stufen, Kanal-Obergrenzen und Rollen-Höchststufen (Klassifizierung, 1.15 K1)."""
+    classification = data.get("classification")
+    if not isinstance(classification, dict):
+        raise SystemExit("permissions/catalog.json: Abschnitt classification fehlt")
+    if tuple(classification["levels"]) != CLASSIFICATION_LEVELS:
+        raise SystemExit(f"permissions/catalog.json: classification.levels müssen {CLASSIFICATION_LEVELS} sein")
+    stored = classification["max_stored_level"]
+    if stored != CLASSIFICATION_LEVELS.index("confidential"):
+        raise SystemExit("permissions/catalog.json: max_stored_level muss «vertraulich» sein (streng vertraulich nur im Vault)")
+    if not 0 <= classification["default_level"] <= stored or not 0 < classification["mfa_from"] <= stored:
+        raise SystemExit("permissions/catalog.json: default_level/mfa_from ausserhalb der speicherbaren Stufen")
+    channels = classification["channels"]
+    if tuple(channels) != CLASSIFICATION_CHANNELS:
+        raise SystemExit(f"permissions/catalog.json: classification.channels müssen {CLASSIFICATION_CHANNELS} sein")
+    if channels["app"] is not None:
+        raise SystemExit("permissions/catalog.json: Kanal app hat keine feste Obergrenze (Rollen-Höchststufe)")
+    if channels["public"] != 0:
+        raise SystemExit("permissions/catalog.json: öffentlich zeigt nur Stufe 0")
+    for name, cap in channels.items():
+        if name != "app" and not (isinstance(cap, int) and 0 <= cap <= stored):
+            raise SystemExit(f"permissions/catalog.json: ungültige Obergrenze für Kanal {name}")
+    for role in data["system_roles"]:
+        level = role.get("max_classification")
+        if not isinstance(level, int) or not 0 <= level <= stored:
+            raise SystemExit(f"permissions/catalog.json: Rolle {role['key']} ohne gültige max_classification")
 
 
 def _check_acyclic(permissions: list[dict]) -> None:
@@ -120,6 +152,10 @@ def render_py(data: dict) -> str:
         for role in data["system_roles"]
     )
     areas = ", ".join(json.dumps(area) for area in data["areas"])
+    channel_caps = "\n".join(
+        f"    {json.dumps(name)}: {'None' if cap is None else cap}," for name, cap in data["classification"]["channels"].items()
+    )
+    role_levels = "\n".join(f'    {json.dumps(role["key"])}: {role["max_classification"]},' for role in data["system_roles"])
     return f'''# {HEADER}
 # {REGEN}
 from __future__ import annotations
@@ -157,6 +193,23 @@ SYSTEM_ROLE_KEYS: tuple[str, ...] = {tuple(role["key"] for role in data["system_
 SYSTEM_ROLE_PERMISSIONS: dict[str, frozenset[P]] = {{
 {roles}
 }}
+
+# Klassifizierung (1.15, K1; Wirkung in app/services/content_access.py): Stufen als Zahl
+# (0 öffentlich, 1 intern, 2 vertraulich, 3 streng vertraulich = nur Vault).
+CLASSIFICATION_LEVELS: tuple[str, ...] = {tuple(CLASSIFICATION_LEVELS)!r}
+CLASSIFICATION_DEFAULT: int = {data["classification"]["default_level"]}
+# Höchste Stufe in normalen Tabellen (CHECK); darüber nur im Vault.
+CLASSIFICATION_MAX_STORED: int = {data["classification"]["max_stored_level"]}
+# Ab dieser Stufe nur mit MFA-Nachweis der Sitzung; Rollen mit dieser Höchststufe verlangen MFA.
+CLASSIFICATION_MFA_FROM: int = {data["classification"]["mfa_from"]}
+# Kanal -> Obergrenze; None = Rollen-Höchststufe (nur app).
+CLASSIFICATION_CHANNEL_CAPS: dict[str, int | None] = {{
+{channel_caps}
+}}
+# Höchststufe je Standardrolle (tenant_role.max_classification beim Anlegen/Migrieren).
+SYSTEM_ROLE_MAX_CLASSIFICATION: dict[str, int] = {{
+{role_levels}
+}}
 '''
 
 
@@ -181,6 +234,7 @@ def render_ts(data: dict) -> str:
         )
         for role in data["system_roles"]
     )
+    role_levels = "\n".join(f'  {role["key"]}: {role["max_classification"]},' for role in data["system_roles"])
     return f"""// {HEADER}
 // {REGEN}
 
@@ -212,6 +266,16 @@ export const SYSTEM_ROLE_KEYS: readonly SystemRoleKey[] = [{", ".join(json.dumps
 
 export const SYSTEM_ROLE_PERMISSIONS: Readonly<Record<SystemRoleKey, readonly PermissionKey[]>> = {{
 {roles}
+}};
+
+/** Klassifizierung (1.15): 0 öffentlich, 1 intern, 2 vertraulich, 3 streng vertraulich (nur Vault). */
+export type ClassificationLevelKey = {" | ".join(json.dumps(level) for level in CLASSIFICATION_LEVELS)};
+export const CLASSIFICATION_LEVELS: readonly ClassificationLevelKey[] = [{", ".join(json.dumps(level) for level in CLASSIFICATION_LEVELS)}];
+export const CLASSIFICATION_DEFAULT = {data["classification"]["default_level"]};
+export const CLASSIFICATION_MAX_STORED = {data["classification"]["max_stored_level"]};
+export const CLASSIFICATION_MFA_FROM = {data["classification"]["mfa_from"]};
+export const SYSTEM_ROLE_MAX_CLASSIFICATION: Readonly<Record<SystemRoleKey, number>> = {{
+{role_levels}
 }};
 """
 

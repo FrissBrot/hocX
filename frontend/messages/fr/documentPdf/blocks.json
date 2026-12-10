@@ -168,6 +168,7 @@
   },
   "role": {
     "admin": "Administration",
+    "president": "Présidence",
     "writer": "Édition",
     "reader": "Lecture",
     "kassier": "Caisse"

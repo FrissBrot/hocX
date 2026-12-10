@@ -1202,6 +1202,7 @@
   "role": {
     "admin": "Administrator",
     "kassier": "Treasurer",
+    "president": "Presidency",
     "reader": "Reader",
     "writer": "Editor"
   },

@@ -6,7 +6,8 @@ WebSocket-Verbindung, der Login-Flow (``MfaService.prepare_login``), die Profil-
 von ``/api/auth/account-link/complete``, die Seite blendet danach «Später einrichten» aus).
 
 Pflicht, sobald das Konto eine Permission mit ``requires_mfa`` hat (Administration, über Rollen),
-eine seiner Rollen MFA verlangt (``tenant_role.require_mfa``, Migration 0192), Organisation oder Rolle einen Passkey
+eine seiner Rollen MFA verlangt (``tenant_role.require_mfa``, Migration 0192, oder Höchststufe der
+Klassifizierung ab «vertraulich», ``tenant_role.max_classification``, 1.15 Migration 1020), Organisation oder Rolle einen Passkey
 verlangen (``require_passkey``, 1.13, ``app.core.passkey_policy``) ODER sein Mandant MFA
 für alle Logins verlangt (``tenant.require_mfa``, Migration 0188,
 ``app.core.tenant_mfa.tenant_requires_mfa``).
@@ -25,6 +26,19 @@ from sqlalchemy import exists, select, update
 from sqlalchemy.orm import Session
 
 from app.core.permissions import requires_mfa
+from app.core.permissions_generated import CLASSIFICATION_MFA_FROM
+
+
+def role_requires_mfa_for_level(max_classification: int | None) -> bool:
+    """Eine Rolle, die vertrauliche Inhalte sehen darf (Höchststufe ab «vertraulich»), verlangt MFA
+    wie ``tenant_role.require_mfa`` - mit derselben 3-Tage-Frist für bestehende Konten. Bis der
+    Faktor eingerichtet ist, sieht die Sitzung höchstens «intern» (services/content_access.py)."""
+    return max_classification is not None and max_classification >= CLASSIFICATION_MFA_FROM
+
+
+def _role_mfa_condition(role_model):
+    """SQL: Rolle verlangt MFA (Schalter oder Höchststufe ab «vertraulich»)."""
+    return role_model.require_mfa.is_(True) | (role_model.max_classification >= CLASSIFICATION_MFA_FROM)
 
 
 def account_requires_mfa(
@@ -72,7 +86,7 @@ def _role_requires_mfa(db: Session, user_id: int) -> bool:
     from app.models import TenantRole, UserRole
 
     return bool(db.scalar(select(exists().where(
-        UserRole.user_id == user_id, UserRole.role_id == TenantRole.id, TenantRole.require_mfa.is_(True),
+        UserRole.user_id == user_id, UserRole.role_id == TenantRole.id, _role_mfa_condition(TenantRole),
     ))))
 
 
@@ -137,7 +151,7 @@ def forget_ended_grace(db: Session, tenant_id: int, *, user_id: int | None = Non
         ~exists().where(Tenant.id == tenant_id, (Tenant.require_mfa.is_(True)) | (Tenant.require_passkey.is_(True))),
         ~exists().where(UserMfaFactor.user_id == AppUser.id),
         ~exists().where(UserRole.user_id == AppUser.id, UserRole.role_id == TenantRole.id,
-                        (TenantRole.require_mfa.is_(True)) | (TenantRole.require_passkey.is_(True))),
+                        _role_mfa_condition(TenantRole) | (TenantRole.require_passkey.is_(True))),
     ]
     if user_id is not None:
         conditions.append(AppUser.id == user_id)

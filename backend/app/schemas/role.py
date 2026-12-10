@@ -32,6 +32,10 @@ class RoleRead(RoleRef):
     require_mfa: bool = False
     # Passkey für alle Konten mit dieser Rolle (1.13, Migration 0800; Einstellungen › Sicherheit)
     require_passkey: bool = False
+    # Klassifizierung (1.15): höchste Stufe, die Konten mit dieser Rolle sehen (0 öffentlich,
+    # 1 intern, 2 vertraulich). Ab 2 gilt MFA-Pflicht (mfa_required_by_classification).
+    max_classification: int = 1
+    mfa_required_by_classification: bool = False
 
 
 class RoleCreate(BaseModel):
@@ -42,6 +46,8 @@ class RoleCreate(BaseModel):
     # bzw. gilt für alle (role_service._validated_scopes)
     scopes: dict[str, Scope] | None = Field(default=None, max_length=20)
     require_mfa: bool = False
+    # Klassifizierung (1.15): Standard «intern»; höchstens die eigene Höchststufe (Schutzregel 1)
+    max_classification: int = Field(default=1, ge=0, le=2)
 
 
 class RoleUpdate(BaseModel):
@@ -52,6 +58,8 @@ class RoleUpdate(BaseModel):
     # None = Reichweiten unverändert lassen (auch wenn permissions neu gesetzt wird)
     scopes: dict[str, Scope] | None = Field(default=None, max_length=20)
     require_mfa: bool | None = None
+    # None = unverändert; 3 (streng vertraulich) gibt es nur im Vault
+    max_classification: int | None = Field(default=None, ge=0, le=2)
 
 
 class UserRolesUpdate(BaseModel):
@@ -111,5 +119,7 @@ class AccessPreviewRead(BaseModel):
     read_only_features: list[str]
     mfa_required: bool
     mfa_active: bool
+    # Klassifizierung (1.15): höchste Stufe über alle Rollen (0 öffentlich, 1 intern, 2 vertraulich)
+    max_classification: int = 1
     # None = Konto sieht keine Abgaben
     submissions: AccessPreviewSubmissions | None = None

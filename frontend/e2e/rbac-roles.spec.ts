@@ -16,7 +16,7 @@ test("eigene Rolle anlegen, zuweisen und wieder entziehen", async () => {
   await confirmTenantStepUp(admin, process.env.E2E_USER_EMAIL ?? "admin@hocx.local");
   const suffix = Date.now();
   const roles: Role[] = await (await admin.get("/api/roles")).json();
-  expect(roles.filter((role) => role.system_key).map((role) => role.system_key).sort()).toEqual(["admin", "kassier", "reader", "writer"]);
+  expect(roles.filter((role) => role.system_key).map((role) => role.system_key).sort()).toEqual(["admin", "kassier", "president", "reader", "writer"]);
   expect(roles.find((role) => role.system_key === "admin")?.locked).toBe(true);
 
   const created = await admin.post("/api/roles", { data: { name: `E2E Kasse ${suffix}`, permissions: ["meetings.read", "finances.read"] } });

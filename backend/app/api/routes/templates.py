@@ -29,7 +29,7 @@ from app.schemas.template import (
 )
 from app.schemas.fines import TemplateFineTariffRead, TemplateFineTariffUpdate
 from app.services import fine_account_guard
-from app.services import fine_tariff_service, public_id_service
+from app.services import content_access, fine_tariff_service, public_id_service
 from app.services.audit_service import AuditService
 from app.services.element_definition_service import ElementDefinitionService, FineListPermissionError
 from app.services.access_service import AccessService
@@ -160,6 +160,17 @@ def patch_template(
 ):
     require_permission(user, P.TEMPLATES_MANAGE)
     existing = _get_template_or_404(db, template_id, user)
+    exception_before = bool(existing.sensitive_content_internal)
+    exception_after = payload.sensitive_content_internal if "sensitive_content_internal" in payload.model_fields_set else None
+    if exception_after is None and "sensitive_content_internal" in payload.model_fields_set:
+        raise HTTPException(status_code=400, detail="sensitive_content_internal must be true or false")
+    # Klassifizierung (1.15): die Ausnahme je Vorlage nur, wenn die Organisation sie erlaubt
+    if exception_after and not exception_before and not content_access.tenant_allows_sensitive_internal(db, user.current_tenant_id):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={"code": "classification_exception_not_allowed",
+                    "message": "Die Organisation erlaubt nicht, dass Protokolle trotz Bussen, Personal- oder Gesundheitsdaten intern bleiben."},
+        )
     try:
         template = service.update_template(db, existing.id, payload)
     except ValueError as exc:
@@ -169,6 +180,9 @@ def patch_template(
         raise HTTPException(status_code=400, detail="Template could not be updated") from exc
     if template is None:
         raise HTTPException(status_code=404, detail="Template not found")
+    if exception_after is not None and exception_after != exception_before:
+        audit.log(db, action="template.classification_exception_updated", actor=user, entity_type="template", entity_id=template.id,
+                  details={"sensitive_content_internal": exception_after})
     return template
 
 

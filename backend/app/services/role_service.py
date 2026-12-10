@@ -41,6 +41,7 @@ from app.core.permissions import (
     expand,
     resolve_scopes,
 )
+from app.core.mfa_policy import role_requires_mfa_for_level
 from app.core.security import CurrentUser, load_role_permissions, load_role_scopes, require_permission
 from app.models import AppUser, Tenant, TenantRole, TenantRolePermission, UserRole
 from app.schemas.role import RoleCreate, RoleRead, RoleRef, RoleUpdate
@@ -196,6 +197,8 @@ def _read(role: TenantRole, permissions: frozenset[str], user_count: int, scopes
         locked=role.system_key == ADMIN_ROLE_KEY,
         require_mfa=role.require_mfa,
         require_passkey=role.require_passkey,
+        max_classification=role.max_classification,
+        mfa_required_by_classification=role_requires_mfa_for_level(role.max_classification),
     )
 
 
@@ -252,13 +255,34 @@ def _ensure_subset(actor: CurrentUser | None, permissions: Iterable[str], scopes
         )
 
 
+def _ensure_clearance(actor: CurrentUser | None, level: int | None) -> None:
+    """Schutzregel 1 für die Klassifizierung (1.15): nur Höchststufen bis zur eigenen vergeben,
+    ändern oder verwalten - wer nur «intern» sieht, macht keine Rolle und kein Konto «vertraulich»."""
+    if actor is None or level is None:
+        return
+    if level > actor.max_classification:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"code": "classification_not_held", "message": "Nur Klassifizierungsstufen, die man selbst sehen darf, können vergeben oder verwaltet werden"},
+        )
+
+
+def _roles_max_classification(db: Session, role_ids: Iterable[int]) -> int | None:
+    ids = list(set(role_ids))
+    if not ids:
+        return None
+    return db.scalar(select(func.max(TenantRole.max_classification)).where(TenantRole.id.in_(ids)))
+
+
 def ensure_can_manage_account(db: Session, actor: CurrentUser | None, user_id: int) -> None:
     """Konto eines anderen verwalten (Passwort, Login, E-Mail, Aktiv, MFA, Rollen, Löschen):
-    nur, wenn dessen Berechtigungen eine Teilmenge der eigenen sind (Schutzregel 1)."""
+    nur, wenn dessen Berechtigungen eine Teilmenge der eigenen sind (Schutzregel 1) und seine
+    Höchststufe der Klassifizierung die eigene nicht übersteigt (1.15)."""
     if actor is None:
         return
     target_permissions, _ = load_role_permissions(db, user_id)
     _ensure_subset(actor, target_permissions, {key: SCOPE_ASSIGNED for key in load_role_scopes(db, user_id)})
+    _ensure_clearance(actor, _roles_max_classification(db, db.scalars(select(UserRole.role_id).where(UserRole.user_id == user_id))))
 
 
 def count_capable_admins(db: Session, tenant_id: int, *, excluding: set[int] | None = None, lasting: bool = False) -> int:
@@ -376,6 +400,7 @@ def set_user_roles(db: Session, actor: CurrentUser | None, user: AppUser, roles:
         scopes = _role_scopes(db, changed)
         for role_id, role_permissions in permissions.items():
             _ensure_subset(actor, role_permissions, scopes.get(role_id, {}))
+        _ensure_clearance(actor, _roles_max_classification(db, changed))
     with admin_guard(db, user.tenant_id, actor, affects_actor=actor is not None and user.id == actor.user_id):
         if current - wanted:
             db.execute(delete(UserRole).where(UserRole.user_id == user.id, UserRole.role_id.in_(current - wanted)))
@@ -487,7 +512,11 @@ def create_role(db: Session, actor: CurrentUser, payload: RoleCreate) -> TenantR
     permissions = _validated_permissions(payload.permissions)
     scopes = _validated_scopes(payload.permissions, payload.scopes)
     _ensure_subset(actor, permissions, scopes)
-    role = TenantRole(tenant_id=tenant_id, name=name, description=_clean_description(payload.description), require_mfa=payload.require_mfa)
+    _ensure_clearance(actor, payload.max_classification)
+    role = TenantRole(
+        tenant_id=tenant_id, name=name, description=_clean_description(payload.description), require_mfa=payload.require_mfa,
+        max_classification=payload.max_classification,
+    )
     db.add(role)
     db.flush()
     _replace_permissions(db, role, permissions, scopes)
@@ -514,7 +543,10 @@ def update_role(db: Session, actor: CurrentUser, role: TenantRole, payload: Role
     before = _role_permissions(db, [role.id]).get(role.id, frozenset())
     before_scopes = role_scopes(db, role)
     _ensure_subset(actor, before, before_scopes)
+    _ensure_clearance(actor, role.max_classification)
     fields = payload.model_fields_set
+    new_level = payload.max_classification if "max_classification" in fields and payload.max_classification is not None else None
+    _ensure_clearance(actor, new_level)
     name = role.name
     if "name" in fields:
         name = _clean_name(payload.name)
@@ -545,13 +577,15 @@ def update_role(db: Session, actor: CurrentUser, role: TenantRole, payload: Role
         role.name = name
         if "description" in fields:
             role.description = _clean_description(payload.description)
-        required_mfa = bool(role.require_mfa)
+        required_mfa = bool(role.require_mfa) or role_requires_mfa_for_level(role.max_classification)
         if "require_mfa" in fields and payload.require_mfa is not None:
             role.require_mfa = payload.require_mfa
+        if new_level is not None:
+            role.max_classification = new_level
         if after != before or after_scopes != before_scopes:
             _replace_permissions(db, role, after, after_scopes)
         db.add(role)
-    if required_mfa and not role.require_mfa:
+    if required_mfa and not (role.require_mfa or role_requires_mfa_for_level(role.max_classification)):
         # Rolle verlangt MFA nicht mehr: gespeicherte 3-Tage-Fristen ihrer Konten sind erledigt
         from app.core.mfa_policy import forget_ended_grace
 
@@ -565,6 +599,7 @@ def delete_role(db: Session, actor: CurrentUser, role: TenantRole) -> None:
     if role.system_key is not None:
         raise RoleConflict("Standardrollen können nicht gelöscht werden", "system_role_not_deletable")
     _ensure_subset(actor, _role_permissions(db, [role.id]).get(role.id, frozenset()), role_scopes(db, role))
+    _ensure_clearance(actor, role.max_classification)
     if db.scalar(select(func.count()).select_from(UserRole).where(UserRole.role_id == role.id)):
         raise RoleConflict("Die Rolle ist noch Benutzern zugewiesen", "role_in_use")
     # Eine Rolle ohne Zuweisungen kann niemandem Rechte nehmen - Schutzregeln 2/3 greifen hier nicht.
@@ -577,7 +612,7 @@ def delete_role(db: Session, actor: CurrentUser, role: TenantRole) -> None:
 
 def import_role(
     db: Session, tenant_id: int, *, system_key: str | None, name: str | None, description: str | None, permissions: Iterable[str],
-    require_mfa: bool = False, scopes: dict[str, str] | None = None,
+    require_mfa: bool = False, scopes: dict[str, str] | None = None, max_classification: int | None = None,
 ) -> TenantRole:
     """Übernimmt eine Rolle aus einem Mandantenexport in einen neu angelegten Mandanten. Die
     Standardrollen hat der Trigger schon angelegt (admin bleibt fest und unverändert), eigene
@@ -589,6 +624,8 @@ def import_role(
     role.name = name
     role.description = description
     role.require_mfa = require_mfa  # MFA-Pflicht der Rolle (Migration 0192) geht beim Import nicht verloren
+    if max_classification is not None and 0 <= max_classification <= 2:
+        role.max_classification = max_classification  # Höchststufe (1.15) geht beim Import nicht verloren
     db.add(role)
     db.flush()
     known = {permission.value for permission in P}
@@ -610,4 +647,7 @@ def removes_security_role(db: Session, user_id: int, new_roles: list[TenantRole]
         return False
     kept = {role.id for role in new_roles}
     current = roles_by_user(db, [user_id]).get(user_id, [])
-    return any((role.require_mfa or role.require_passkey) and role.id not in kept for role in current)
+    return any(
+        (role.require_mfa or role.require_passkey or role_requires_mfa_for_level(role.max_classification)) and role.id not in kept
+        for role in current
+    )

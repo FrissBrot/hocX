@@ -326,12 +326,14 @@
       "hitobitoConnected": "{count, plural, one {# Person aus {source} übernommen} other {# Personen aus {source} übernommen}}"
     },
     "roles": {
-      "intro": "Rollen bestimmen, wer was sieht und darf. Die vier Standardrollen passen für die meisten Organisationen, du musst hier nichts ändern.",
+      "intro": "Rollen bestimmen, wer was sieht und darf. Die fünf Standardrollen passen für die meisten Organisationen, du musst hier nichts ändern.",
       "colRole": "Rolle",
       "colFor": "Für wen",
       "colMay": "Darf",
       "adminFor": "Präsidium, Abteilungsleitung",
       "adminMay": "Alles, auch Einstellungen und Zugriff",
+      "presidentFor": "Präsidium, Vorsitz",
+      "presidentMay": "Protokolle genehmigen, Finanzen und Mitglieder einsehen, vertrauliche Inhalte",
       "writerFor": "Aktuariat, Leitende",
       "writerMay": "Protokolle, Termine, Mitglieder, Dateien, Fotos",
       "kassierFor": "Kasse",

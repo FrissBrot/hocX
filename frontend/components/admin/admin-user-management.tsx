@@ -29,7 +29,7 @@ import { emptyUserForm, primarySystemRole, UserFormState } from "@/components/us
 const PAGE_SIZE = 50;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const ROLE_FILTERS = ["admin", "writer", "kassier", "reader"] as const;
+const ROLE_FILTERS = ["admin", "president", "writer", "kassier", "reader"] as const;
 
 type UserFilters = { tenant_id: string; role: string; mfa: string; q: string };
 

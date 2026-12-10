@@ -199,10 +199,11 @@ export function PrivacySettings({ initialState, fileVisibility, dpa, dpaReview =
   const panelId = (id: PrivacyTab) => `${baseId}-panel-${id}`;
 
   const statsPublic = state.statistics_per_person_public;
-  const STAT_ROWS: { role: "reader" | "writer" | "kassier" | "admin"; all: boolean }[] = [
+  const STAT_ROWS: { role: "reader" | "writer" | "kassier" | "president" | "admin"; all: boolean }[] = [
     { role: "reader", all: statsPublic },
     { role: "writer", all: true },
     { role: "kassier", all: true },
+    { role: "president", all: true },
     { role: "admin", all: true },
   ];
   const yesNo = (value: boolean) => <Badge variant={value ? "success" : "neutral"}>{value ? t("yes") : t("no")}</Badge>;
