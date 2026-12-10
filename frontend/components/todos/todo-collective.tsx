@@ -9,6 +9,7 @@ import { TagInput } from "@/components/ui/tag-input";
 import { FilterTabs } from "@/components/ui/filter-tabs";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { RichTextEditor } from "@/components/ui/rich-text-editor";
+import { TodoFineSection, type TodoFineDraft } from "@/components/finances/todo-fine-section";
 import { TodoDueMenu, type DuePatch } from "./todo-due-menu";
 import { TodoAvatar } from "./todo-overview-parts";
 import { ApiError, browserApiFetch } from "@/lib/api/client";
@@ -52,13 +53,15 @@ type MemberFilter = "all" | "open" | "done";
  * Dialog der Sammelpendenz: Personen mit Status, Person hinzufügen/entfernen, Felder «für alle»,
  * Herkunft und «Offene abbrechen und abschliessen». Nur für wer die Eltern-Pendenz sieht.
  */
-export function TodoCollectiveModal({ todo, canEdit, participants, participantsHidden = false, tagSuggestions, onClose, onSaved, onUpdated, onDeleted, canCollectSubmission = false, canReadSubmission = false }: {
+export function TodoCollectiveModal({ todo, canEdit, participants, participantsHidden = false, tagSuggestions, onClose, onSaved, onUpdated, onDeleted, showFine = false, canCollectSubmission = false, canReadSubmission = false }: {
   todo: TodoListItem;
   canEdit: boolean;
   /** «Als Abgabe einsammeln» (Abgabefeld je Person): submissions.manage und Pendenzen bearbeiten */
   canCollectSubmission?: boolean;
   /** Stand einer laufenden Abgabe zeigen: submissions.read */
   canReadSubmission?: boolean;
+  /** Pendenzen-Bussen gebucht (Feature todo_fines) und Kasse-Recht: Abschnitt «Busse» anzeigen; gilt für alle Personen */
+  showFine?: boolean;
   participants: ParticipantSummary[];
   participantsHidden?: boolean;
   tagSuggestions: string[];
@@ -83,6 +86,7 @@ export function TodoCollectiveModal({ todo, canEdit, participants, participantsH
   const [dueLabel, setDueLabel] = useState(todo.resolved_due_label || (todo.resolved_due_date ? formatDate(todo.resolved_due_date) : t("noEndDate")));
   const [details, setDetails] = useState<TodoDetails | null>(null);
   const [notes, setNotes] = useState<string | null>(null);
+  const [fineDraft, setFineDraft] = useState<TodoFineDraft | null>(null);
   const [filter, setFilter] = useState<MemberFilter>("all");
   const [busy, setBusy] = useState(false);
   const editable = canEdit && !busy;
@@ -189,6 +193,10 @@ export function TodoCollectiveModal({ todo, canEdit, participants, participantsH
       }
       if (details && notes !== null && notes.trim() !== details.notes.trim()) {
         await browserApiFetch<TodoDetails>(`/api/protocol-todos/${todo.id}/details`, { method: "PUT", body: JSON.stringify({ notes }) });
+      }
+      // Die Busse der Sammelpendenz übernimmt das Backend in die Pendenz jeder Person
+      if (fineDraft) {
+        await browserApiFetch(`/api/protocol-todos/${todo.id}/fine`, { method: "PUT", body: JSON.stringify(fineDraft) });
       }
       onSaved(updated);
     } catch (error) {
@@ -320,6 +328,7 @@ export function TodoCollectiveModal({ todo, canEdit, participants, participantsH
         <div className="field-stack"><span className="field-label">{t("colTags")}</span>
           <TagInput value={tags.join(",")} onChange={(value) => setTags(value.split(",").map((tag) => tag.trim()).filter(Boolean))} suggestions={tagSuggestions} alwaysShowPlaceholder placeholder={t("addTagPlaceholder")} readOnly={!fieldsEditable} />
         </div>
+        {showFine ? <TodoFineSection todoId={todo.id} assigneeCount={members.length} onDraftChange={canEdit ? setFineDraft : undefined} /> : null}
         <p className="field-help">{tc("forAllHint", { count: members.length })}</p>
         {editable && !submissionParent && openCount > 0 ? <button type="button" className="button-secondary todo-collective-close" onClick={() => void closeOpen()}>{tc("closeOpen")}</button> : null}
       </aside>

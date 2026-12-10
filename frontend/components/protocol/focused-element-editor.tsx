@@ -4,7 +4,7 @@ import { useParticipantSelectable } from "@/contexts/participant-date-context";
 import { useParticipantNameSource } from "@/contexts/participant-directory-context";
 
 import { Dispatch, Fragment, ReactNode, SetStateAction, memo, useEffect, useMemo, useRef, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useEventFieldConfig } from "@/lib/hooks/use-event-field-config";
 import { FinanceTransactionForm } from "@/components/protocol/finance-transaction-form";
 import { TodoTaskInput } from "@/components/protocol/todo-task-input";
@@ -397,6 +397,7 @@ function FocusedElementEditorImpl({
   const isParticipantSelectable = useParticipantSelectable();
   const participantNames = useParticipantNameSource(availableParticipants);
   const t = useTranslations("protocols");
+  const locale = useLocale();
   const tBoard = useTranslations("protocols.attendanceBoard");
   const tTodos = useTranslations("todos");
   const tTables = useTranslations("protocols.tables");
@@ -4009,7 +4010,7 @@ function FocusedElementEditorImpl({
                   return (
                     <div className="finance-balance-block">
                       <div className={`finance-balance-amount${balance < 0 ? " finance-balance-negative" : ""}`}>
-                        {formatFinanceAmount(balance, account.currency_label)}
+                        {formatFinanceAmount(balance, account.currency_label, locale)}
                       </div>
                       <div className="finance-balance-label">
                         {account.name}
@@ -4056,10 +4057,10 @@ function FocusedElementEditorImpl({
                         <span>{formatDate(tx.transaction_date)}</span>
                         <span>{tx.description}</span>
                         <span className={`finance-tx-cell-right${tx.amount < 0 ? " finance-amount-neg" : " finance-amount-pos"}`}>
-                          {tx.amount > 0 ? "+" : ""}{formatFinanceAmount(tx.amount, account.currency_label)}
+                          {tx.amount > 0 ? "+" : ""}{formatFinanceAmount(tx.amount, account.currency_label, locale)}
                         </span>
                         <span className={`finance-tx-cell-right${r < 0 ? " finance-balance-negative" : ""}`}>
-                          {formatFinanceAmount(r, account.currency_label)}
+                          {formatFinanceAmount(r, account.currency_label, locale)}
                         </span>
                         {canAddTransactions ? (
                           // Löschen nur für Transaktionen, die in diesem Protokoll erfasst wurden
@@ -4121,7 +4122,7 @@ function FocusedElementEditorImpl({
                                     <span className="todo-pending-resolved">{t("collectedLabel")}</span>
                                     {fine.collected_at && (
                                       <span className="fine-collected-note u-block">
-                                        {formatDateTime(fine.collected_at)}
+                                        {formatDateTime(fine.collected_at, locale)}
                                         {fine.collected_by_display_name ? ` ${t("byName", { name: fine.collected_by_display_name })}` : ""}
                                       </span>
                                     )}
@@ -4131,7 +4132,7 @@ function FocusedElementEditorImpl({
                                   <>
                                     <span className="todo-pending-resolved">{t("fineDeletedLabel")}</span>
                                     <span className="fine-collected-note u-block">
-                                      {fine.deleted_at ? formatDateTime(fine.deleted_at) : ""}
+                                      {fine.deleted_at ? formatDateTime(fine.deleted_at, locale) : ""}
                                       {fine.deleted_by_display_name ? ` ${t("byName", { name: fine.deleted_by_display_name })}` : ""}
                                     </span>
                                     <span className="fine-collected-note u-block">
@@ -4233,7 +4234,7 @@ function FocusedElementEditorImpl({
                             )}
                             {isCollected && fine.collected_at && (
                               <span className="fine-collected-note u-block">
-                                {formatDateTime(fine.collected_at)}
+                                {formatDateTime(fine.collected_at, locale)}
                                 {fine.collected_by_display_name ? ` ${t("byName", { name: fine.collected_by_display_name })}` : ""}
                               </span>
                             )}

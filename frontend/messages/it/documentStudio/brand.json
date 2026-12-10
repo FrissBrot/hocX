@@ -53,6 +53,7 @@
     "documentDefaultsHelp": "Vale finché un modello non stabilisce altro.",
     "documentLanguage": "Lingua dei documenti dell’organizzazione",
     "documentLanguageHelp": "Predefinita per tutte le esportazioni, modificabile per documento nella finestra di esportazione.",
+    "documentLanguageLoadFailed": "Impossibile caricare la lingua dei documenti. Ricarica la pagina e riprova.",
     "documentLanguageSaved": "Lingua dei documenti salvata.",
     "duplicate": "Duplica",
     "editor": "Modifica profilo",

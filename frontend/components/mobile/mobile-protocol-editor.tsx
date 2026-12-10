@@ -861,7 +861,7 @@ function MobileBlock({
             {(() => {
               const atProtocolDate = config.finance_balance_date === "protocol_date";
               const balance = balancesAsOf[account.id] ?? (atProtocolDate ? closedBalances?.[account.id] : undefined) ?? account.balance;
-              return <div className={`mobile-finance-amount${balance < 0 ? " mobile-text-danger" : ""}`}>{formatFinanceAmount(balance, account.currency_label)}</div>;
+              return <div className={`mobile-finance-amount${balance < 0 ? " mobile-text-danger" : ""}`}>{formatFinanceAmount(balance, account.currency_label, locale)}</div>;
             })()}
           </div>
         </div>
@@ -881,7 +881,7 @@ function MobileBlock({
               </span>
               <span className={tx.amount < 0 ? "mobile-text-danger" : "mobile-finance-positive"}>
                 {tx.amount > 0 ? "+ " : ""}
-                {formatFinanceAmount(tx.amount, account.currency_label)}
+                {formatFinanceAmount(tx.amount, account.currency_label, locale)}
               </span>
             </div>
           ))}

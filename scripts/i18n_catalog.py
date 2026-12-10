@@ -68,3 +68,68 @@ def load_catalog(locale_dir: Path) -> dict[str, Any]:
 def relative_structure(locale_dir: Path) -> list[str]:
     """Dateistruktur eines Locale-Ordners (relative Pfade), für den Vergleich zwischen Sprachen."""
     return sorted(p.relative_to(locale_dir).as_posix() for p in locale_dir.rglob("*.json"))
+
+
+# ── Backend-Kataloge ↔ Übersetzungen (F-325) ─────────────────────────────────────────────
+# Das Backend liefert technische Schlüssel (Job-Namen, Prüfungen, Mail-Arten, Überspringgründe),
+# das Frontend übersetzt sie über messages/<locale>/admin/*.json. Fehlt dort ein Schlüssel,
+# erscheint in der Oberfläche der rohe Code. Die Schlüssel werden statisch (Regex) aus dem
+# Backend-Quelltext gelesen, damit das Skript ohne Backend-Abhängigkeiten läuft.
+
+import re  # noqa: E402
+
+REPO = Path(__file__).resolve().parents[1]
+BACKEND_APP = REPO / "backend/app"
+
+
+def _src(rel: str) -> str:
+    return (BACKEND_APP / rel).read_text(encoding="utf-8")
+
+
+def backend_job_names() -> set[str]:
+    src = _src("core/job_registry.py")
+    names = set(re.findall(r'\b_loop\(\s*"([a-z0-9_]+)"', src))
+    names |= set(re.findall(r'\bname="([a-z0-9_]+)"', src))
+    return names
+
+
+def backend_health_checks() -> set[str]:
+    src = _src("services/system_health_service.py")
+    return set(re.findall(r'_run_check\(\s*"([a-z0-9_]+)"', src)) | set(re.findall(r'\bkey="([a-z0-9_]+)"', src))
+
+
+def backend_mail_kinds() -> set[str]:
+    src = _src("notifications/catalog.py")
+    return {key.replace(".", "_") for key in re.findall(r'^\s+"[a-z_.]+": Kind\(\s*"([a-z_.]+)"', src, re.M)}
+
+
+def backend_mail_skip_reasons() -> set[str]:
+    src = _src("notifications/dispatch.py")
+    reasons = set(re.findall(r'_skip\([^\n]*?,\s*"([a-z_]+)"\)', src))
+    block = re.search(r"def recipient_block_reason.*?\n\n\n", src, re.S)
+    if block:
+        reasons |= set(re.findall(r'return "([a-z_]+)"', block.group(0)))
+    return reasons
+
+
+def backend_job_categories_and_services() -> tuple[set[str], set[str]]:
+    src = _src("core/job_registry.py")
+
+    def literal(name: str) -> set[str]:
+        match = re.search(rf"^{name} = Literal\[(.*?)\]", src, re.M)
+        return set(re.findall(r'"([a-z0-9_-]+)"', match.group(1))) if match else set()
+
+    return literal("JobCategory"), literal("JobService")
+
+
+# (Bezeichnung, (Namespace, Punkt-Pfad im Namespace), Soll-Menge)
+def backend_catalog_expectations() -> list[tuple[str, tuple[str, ...], set[str]]]:
+    categories, services = backend_job_categories_and_services()
+    return [
+        ("Job-Namen (core/job_registry.py)", ("admin", "jobs.jobNames"), backend_job_names()),
+        ("Job-Kategorien (core/job_registry.py)", ("admin", "jobs.category"), categories),
+        ("Job-Dienste (core/job_registry.py)", ("admin", "jobs.service"), services),
+        ("Systemprüfungen (services/system_health_service.py)", ("admin", "system.checks"), backend_health_checks()),
+        ("Mail-Arten (notifications/catalog.py)", ("admin", "emailLog.kinds"), backend_mail_kinds()),
+        ("Mail-Überspringgründe (notifications/dispatch.py)", ("admin", "emailLog.reasons"), backend_mail_skip_reasons()),
+    ]
