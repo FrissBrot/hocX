@@ -13,8 +13,15 @@ rubrik: Neu
   keinen Status, auch nicht über Kalender-Abo/CalDAV, Exporte, Statistik oder den Claude-Zugriff.
   Pendenzen aus Protokollen werden wie bisher erst beim Protokollabschluss gemeldet; Kalender,
   Exporte, Statistik und Bussen führen eine Zeile je Person (die Sammelpendenz selbst zählt nicht
-  doppelt).
-- **Document Studio: «Alle Pendenzen sehen» je Inhalt.** Wer das Recht `todos.read_all` nicht hat,
-  bekommt im Export-Dialog den Hinweis auf fehlende Pendenzen; fehlen in seinem Dokument dadurch
-  Pendenzen, ist es eine eingeschränkte Fassung nur für ihn. Den fertigen Export einer anderen Person
-  öffnet er nur, wenn dieser keine Pendenzen ohne Protokoll enthält.
+  doppelt). Wird eine offene Sammelpendenz ins nächste Protokoll übernommen, behält sie alle Personen
+  samt ihrem Status.
+- **Notizen und eigene Pendenzen.** Wer nur «Eigene Pendenzen erledigen» hat, öffnet seine eigene
+  Pendenz (auch die eigene Pendenz einer Sammelpendenz) im Dialog – auch aus Board und Kalender – und
+  ändert dort Status und eigene Notizen; Aufgabe, Fälligkeit, Personen und Dateien bleiben dem
+  Bearbeitungsrecht vorbehalten. Die Notizen einer gemeinsamen Pendenz mehrerer Verantwortlicher
+  ändert nur, wer Pendenzen bearbeiten darf. Unter «Notizen für alle» einer Sammelpendenz steht
+  «Für alle Personen sichtbar»; auf dem Smartphone hat der Pendenz-Dialog ein Notizfeld.
+- **Exporte mit Pendenzen.** Ein Dokument, das Pendenzen ohne Protokoll enthält (z. B. eine
+  Pendenzenliste), erstellt und öffnet nur, wer «Alle Pendenzen sehen» hat; der Export-Dialog nennt das
+  fehlende Recht vorab. Eingeschränkte Fassungen gibt es nicht mehr (siehe «PDF: ein Stand, alles oder
+  nichts»).
