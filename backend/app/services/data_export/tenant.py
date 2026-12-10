@@ -385,6 +385,12 @@ def _finances(db: Session, tenant_id: int, lang: str) -> list[workbook.Sheet]:
 
 
 def _todos(db: Session, tenant_id: int, lang: str, names: dict[int, str]) -> workbook.Sheet:
+    """Alle Pendenzen des Vereins, bewusst ohne Sichtbarkeitsregel (todo_visibility) - Entscheid
+    Querreview 1.14 (10.12.2026): der Vereinsexport ist ein Administrationswerkzeug (Recht
+    ``data.export``, verschlüsseltes Archiv für die Weiterarbeit bzw. den Wechsel), kein Lesepfad einer
+    Person. Er enthält ohnehin alle übrigen Daten des Vereins (Protokolle, Finanzen mit
+    Buchungstexten, Personen); eine gefilterte Pendenzenliste wäre unvollständig, ohne etwas zu
+    schützen. Test: test_review_1_14_todo_exports.py."""
     rows = _rows(db, """
         SELECT t.id, t.task, t.due_date, s.code AS status, t.completed_at, t.assigned_participant_id, t.assigned_user_id,
                p.protocol_number, t.notes,

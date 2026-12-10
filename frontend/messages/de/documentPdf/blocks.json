@@ -53,7 +53,7 @@
     "absent": "Unentschuldigt"
   },
   "fineTransaction": "Busse {type}: {name}",
-  "todoFineTransaction": "Busse Pendenz: {name} - {task}",
+  "todoFineTransaction": "Busse Pendenz: {name}",
   "fineRefundTransaction": "Rückerstattung: {text}",
   "group": {
     "unassigned": "Ohne Zuweisung",

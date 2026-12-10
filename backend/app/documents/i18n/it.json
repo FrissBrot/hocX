@@ -1287,7 +1287,7 @@
     "status": "Stato",
     "task": "Compito"
   },
-  "todoFineTransaction": "Multa compito: {name} - {task}",
+  "todoFineTransaction": "Multa compito: {name}",
   "todoStatus": {
     "cancelled": "Annullato",
     "done": "Completato",
