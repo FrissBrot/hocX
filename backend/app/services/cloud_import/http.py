@@ -319,12 +319,21 @@ class DownloadResult:
     content_type: str | None = None
 
 
+def parse_length(value: str | None) -> int | None:
+    """Zahl aus einem Header (Content-Length): nur ASCII-Ziffern, höchstens 18 Stellen, sonst None.
+    ``str.isdigit()`` allein lässt «²» zu (``int()`` wirft), ab 4300 Ziffern wirft ``int()`` ebenfalls."""
+    if value and value.isascii() and value.isdigit() and len(value) <= 18:
+        return int(value)
+    return None
+
+
 def parse_retry_after(value: str | None, *, now: float | None = None) -> int:
     if not value:
         return RETRY_AFTER_DEFAULT
     value = value.strip()
-    if value.isdigit():
-        seconds = int(value)
+    if value.isascii() and value.isdigit():
+        # ASCII und begrenzt: isdigit() lässt auch «²» zu (int() wirft), ab 4300 Ziffern wirft int() ebenfalls
+        seconds = int(value[:18])
     else:
         try:
             when = email.utils.parsedate_to_datetime(value)
@@ -512,7 +521,7 @@ class SafeHttpClient:
                     body = raw.read(64 * 1024)
                     raise_for_status(HttpResponse(raw.status, dict(raw.headers), body))
                 declared = raw.headers.get("content-length")
-                if declared and declared.isdigit() and int(declared) > max_bytes:
+                if (parse_length(declared) or 0) > max_bytes:
                     raise DownloadTooLarge()
                 return self._stream(raw, dest, max_bytes)
             finally:
