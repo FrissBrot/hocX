@@ -10,6 +10,303 @@ Installationen aktualisieren können.
 
 <!-- Einträge liegen als Fragmente in changelog.d/ (Format: changelog.d/README.md), nicht hier. Vorschau: python3 scripts/changelog-assemble.py --preview -->
 
+## [1.14.0] - 2026-12-10
+
+### Wichtig beim Update
+
+- **Backup-Ziele (Migration `0920_backup_targets`).** Bestehende Sicherungspunkte, Aufträge und der Repository-Zustand gehören danach zu Ziel 1; an der `.env` ändert sich nichts, ohne `BACKUP_TARGET<n>_ENABLED=true` läuft alles wie bisher. Die Migration ändert die Schlüssel des Backup-Inhaltsindex: ein Backup, das der alte backup-worker genau während der Migration schreibt, kann fehlschlagen – der neue Worker holt es im nächsten Takt nach. `deploy.sh` legt leere Secret-Dateien `.secrets/backup_target2_*`/`backup_target3_*` an und prüft eingeschaltete Ziele (fehlende oder ungültige Angaben brechen den Deploy ab). Ausgeschaltete Ziele brauchen keine Schlüsseldateien. Ein weiteres Ziel danach mit `./scripts/deploy.sh prod --add-backup-target` einrichten (RUNBOOK Abschnitt 46: Schlüssel, `authorized_keys`-Zeile mit Anhängen-Beschränkung, Host-Key-Prüfung, `borg init` mit dem lokal vorhandenen, signaturgeprüften Backend-Image, Papier-Export des Schlüssels nach dem Deploy), Notfallmappe danach neu erstellen. Die Recovery-CLI nimmt `--target <n>` (Standard 1); API-Aufrufe für Restore-Vorschau und Restore verlangen `target_id`.
+
+- **Backend liest den cgroup-Baum des Hosts (Speicher-Abstürze).** Für den OOM-Zähler hängt das Backend `/sys/fs/cgroup/system.slice` des Hosts schreibgeschützt unter `/host-cgroup/system.slice` ein (kein privileged, keine Capabilities); der Mount kommt mit `deploy.sh` über die Compose-Datei, von Hand ist nichts einzurichten. Voraussetzung sind cgroup v2 und der systemd-Treiber (Debian-Standard) – vor dem Update mit `docker info | grep -i cgroup` prüfen (`Cgroup Driver: systemd`, `Cgroup Version: 2`). Ohne diese Voraussetzung zeigt die Prüfung «Überwachung einzelner Prozesse nicht verfügbar» und erkennt nur Neustarts mit `OOMKilled` (RUNBOOK Abschnitt 48).
+
+- **Gerätegebundene Sitzungen starten in der Messphase.** Ohne Eintrag in `.env` gilt `AUTH_DBSC=monitor`: niemand wird abgemeldet, `/admin/system` › «Gerätegebundene Sitzungen (DBSC)» zeigt die Messung. Nach rund zwei Wochen mit wenigen gescheiterten Nachweisen `AUTH_DBSC=enforce` setzen und `scripts/deploy.sh` ausführen; Rückfall jederzeit mit `monitor` bzw. `off` (RUNBOOK Abschnitt 45). Bestehende Sitzungen werden erst bei der nächsten Anmeldung gebunden. Die Lebensdauer des Kurzzeit-Cookies lässt sich mit `AUTH_DBSC_COOKIE_SECONDS` in der `.env` setzen; `deploy.sh` prüft `AUTH_DBSC` (off/monitor/enforce) und die Lebensdauer vor dem Update. Migration `0910_dbsc_session_binding` ergänzt nur Spalten an `auth_session`.
+
+- **Migration** `0860_finance_ledger` (Finanz-Fundament) läuft automatisch: neue Tabellen
+  `ledger_account`, `ledger_entry`, `ledger_line`, `fiscal_year` (je mit `tenant_id` und RLS, ohne
+  Rechte für den Claude-Connector), neue Spalten `finance_transaction.category_id`, `reversal_of_id`,
+  `reversal_reason` sowie Trigger für Hauptbuch, Unveränderlichkeit abgeschlossener Jahre
+  (Fehlercode `HX001`), Soll = Haben (`HX004`) und Bussen-Kategorie. Die Migration übernimmt alle
+  bisherigen Buchungen ins Hauptbuch, prüft je Konto Saldo vorher = nachher (bricht sonst ab) und
+  schreibt je Organisation einen Zähler-Eintrag `finance.ledger_backfill` ins Audit-Log. Nachprüfen
+  bzw. erneut übernehmen: `python -m app.finance_cli ledger-backfill [--dry-run]` (RUNBOOK
+  «Finanzen: Hauptbuch und Geschäftsjahre»).
+- **Migration** `0870_history_edit` läuft automatisch: neues Recht «Abgeschlossene Daten ändern»
+  (`history.edit`), nur Admin. **Verhaltensänderung:** historische Listen bearbeiten (bisher
+  «Vorlagen verwalten») und abgeschlossene Protokolle wiedereröffnen (bisher «Protokolle freigeben»)
+  geht nur noch mit dem bisherigen Recht **und** diesem Recht, jeweils mit Begründung. Eigene Rollen bekommen es nicht automatisch;
+  Organisationen, die das bisher z. B. dem Aktuar erlaubten, weisen das Recht gezielt zu.
+- **Migration** `0880_finance_followup` läuft automatisch: `fiscal_year.account_snapshot` (eingefrorene
+  Kontennamen abgeschlossener Jahre, für bereits abgeschlossene Jahre sofort erstellt) und
+  `fiscal_year.assumed`; Bussen-Status `refunded` mit `refunded_at`, `refunded_by_user_id`,
+  `refund_reason`, `refund_transaction_id` (Anwesenheits- und Pendenzen-Bussen); `ledger_line.currency`
+  (aus der Währung des Geldkontos übernommen, Soll = Haben je Währung). **Verhaltensänderung:** Eine
+  Änderung der Organisationswährung stellt nur noch Konten in der bisherigen Organisationswährung um;
+  Fremdwährungskonten behalten ihre Währung.
+- **Migration** `0890_fine_account_currency` läuft automatisch: setzt Bussen-Standardkonten
+  (Tarif, Vorlagen-Tarif, Pendenzen-Regel), die auf ein Fremdwährungskonto zeigen, zurück (bis 0880
+  konnte es keine geben; Audit `finance.fine_account_reset` nur, falls etwas zurückgesetzt wurde).
+
+- **Hash-Kette: Altbestand wird nach dem Update versiegelt.** Migration `0950_log_hash_chain` ergänzt an `audit_log`, `auth_event` und `security_incident_activity` drei Spalten und einen Teilindex (kurze Sperre beim Indexaufbau), versiegelt selbst aber nichts. Danach versiegelt der Job `log_chain_seal` die vorhandenen Einträge in Stapeln als «Altbestand» (jede Zeile wird dabei einmal geändert - die Tabellen wachsen vorübergehend, bis Autovacuum aufräumt); für diese Einträge ist nur der Stand ab dem Update nachweisbar. `/admin/system` › «Hash-Kette der Sicherheitsprotokolle» zeigt den Fortschritt. Migration `1010_log_chain_verify_batches` lässt die volle Prüfung in Stapeln laufen (Fortschritt in `log_chain_state`); nach dem Update setzt sie einen vollen Durchgang über mehrere Takte fort. Ab dem ersten Tag kommt täglich eine Mail «Anker der Sicherheitsprotokolle» an alle Owner - aufbewahren (RUNBOOK Abschnitt 47).
+
+- **Neuer Dienst `parser-worker`** (Backend-Image, kein eigenes Image): `deploy.sh` legt `storage-local/parser` (Socket-Ordner, Gruppe 5001) an und startet und prüft den Dienst ohne manuelle Schritte. Speicher: Grenze 768 MB, im Leerlauf rund 90 MB. Der Claude-Connector braucht dafür weniger: sein `mem_limit` sinkt von 1280 MB auf 768 MB. `PARSER_CONCURRENCY` wird aus der `.env` durchgereicht; Abgabebox und Foto-Worker erreichen den Socket über die Gruppe 5001. Der Smoke-Check von `deploy.sh` scheitert, wenn der Dienst nicht läuft.
+
+- **Eingeschränkte und persönliche PDF-Fassungen laufen aus.** PDFs, die vor 1.14 als eingeschränkte Fassung, als persönliches PDF oder für eine einzelne Person erstellt wurden, liefert hocX nicht mehr aus (Download, Export-Verlauf, Dateien). Ihre Dateien gibt das nächste PDF desselben Protokolls frei, die übrigen die normale Aufbewahrungsfrist; Einträge im Dokumentenregister bleiben prüfbar. Nichts zu tun: «PDF öffnen» erstellt bei Bedarf das vollständige PDF.
+
+- **Pendenzen-Sichtbarkeit und Sammelpendenz (Migrationen `0940_todos_read_all`, `0960_todo_collective`).**
+  Das neue Recht «Alle Pendenzen sehen» hat nach dem Update nur die Standardrolle Admin. Alle anderen
+  Rollen – auch Schreiber, Kasse und selbst erstellte Rollen – sehen danach weniger Pendenzen: von
+  Pendenzen ohne Protokoll nur noch die eigenen, selbst erstellten und (mit dem passenden
+  Verwaltungsrecht) die automatischen aus Abgaben bzw. Aufgabenpaketen. Sollen weitere Personen alle
+  Pendenzen sehen, das Recht unter Einstellungen › Rollen gezielt zuweisen. Dokumente mit Pendenzen
+  ohne Protokoll erstellen und öffnen danach nur Personen mit diesem Recht; eigene Exporte bleiben
+  lesbar. Fremde Exporte ohne Protokollbezug aus der Zeit vor dem Update gelten vorsichtshalber als
+  Pendenzen-Export (vorher waren Pendenzen darin nicht markiert). Bestehende Pendenzen bleiben
+  unverändert, Mehrfachzuweisungen bleiben «Gemeinsam eine Pendenz»; die Reihenfolge im Protokollblock
+  gilt neu nur für sichtbare Zeilen, der Status einer Sammelpendenz folgt ihren Personen über einen
+  Datenbank-Trigger.
+
+- **Datenbankschutz «ohne Organisation keine Daten» (Migration 0900).** Vor dem Update unter `/admin/system` die Prüfung «Abfragen ohne Mandantenkontext (Messung)» bzw. die Auswertung in RUNBOOK Abschnitt 37 ansehen: Quellen, die dort regelmässig erscheinen, sehen nach dem Update keine Daten mehr. Nach dem Update ist der Schutz sofort aktiv (Schalter `enforce`). Fällt danach eine Funktion aus (Fehlerprotokoll: `42501` «row-level security policy», leere Listen), Notfall-Rückfall nur durch die Eigentümerrolle über den Dienst `migrate`: `$DC run --rm --no-deps migrate python -m app.admin_cli rls-mode --set open --reason "<Grund>"` (`$DC` wie in RUNBOOK 37, nie nacktes `docker compose`), nach der Behebung `--set enforce`. Jede Umschaltung steht im Audit-Log; der Stand erscheint auf `/admin/system`.
+
+### Neu
+
+- **Abgaben neu: «Nur intern» oder «Intern und über einen Link».** Jede Abgabe hat einen
+  Grundsatz: «Nur intern» heisst, nur die verantwortlichen Personen reichen ein – angemeldet, direkt
+  in ihrer Pendenz; es gibt keinen Abgabe-Link und keinen persönlichen Link (die Abgabebox findet
+  die Abgabe nicht, auch eine Datenbank-Regel verhindert Link-Zuordnungen). «Intern und über einen
+  Link» funktioniert wie bisher. Umstellen auf «nur intern» fragt nach und löst die Link-Zuordnungen
+  (die Links selbst bleiben), zurück bekommt die Abgabe die Standard-Links (Migration 0980).
+- **Datei direkt in der Pendenz hochladen.** Im Pendenz-Dialog (Desktop und Smartphone) lädt die
+  verantwortliche Person die Datei für ihr Abgabefeld direkt hoch; stellvertretend darf das auch, wer
+  Abgaben verwalten darf. Gleiche Prüfungen wie die Abgabebox: Dateityp, Grösse, Anzahl, Zeitfenster,
+  Magic-Bytes, Quarantäne und Virenscan; die Pendenz erledigt sich mit der ersten geprüften Datei.
+- **Abgaben-Übersicht und Erstell-Assistent.** Je Abgabe Status-Zähler, «Nächster Anlass schliesst in
+  … Tagen», «Nur intern» bzw. «Link kopieren» und eine Warnung, wenn bei «nur intern» Verantwortliche
+  ohne Login nicht einreichen können (auch wenn sie später über das Terminfeld oder die Listenspalte
+  dazukommen). Neue Abgaben entstehen in einem Assistenten mit Vorlagen (Fotos von Anlässen, Bericht
+  nach jedem Anlass, Unterlagen je Listeneintrag, Einmalige Sammlung), «Wofür sammelst du?»,
+  Verantwortlichen aus Terminfeld bzw. Personenspalte (mit Anzahl gefüllter Einträge), Zeitraum und
+  Hinweis für Einreichende; beim Prüfen warnt er vor Personen ohne Login.
+- **Sammelpendenz und Abgabe.** Termin- und Listen-Abgaben führen ihre Pendenzen als Sammelpendenz
+  («je Anlass eine Person · erledigt sich mit der Datei»); Aufgabe, Fälligkeit und Personen ändert man
+  in der Abgabe. Umgekehrt lässt sich eine Sammelpendenz «Als Abgabe einsammeln»: ein Abgabefeld je
+  Person, nur intern oder mit Link; schon Erledigte bleiben erledigt (Feld gleich geschlossen), eine
+  neu hinzugefügte Person bekommt ihr eigenes Abgabefeld.
+
+- **Abgaben: offen, überfällig, öffnet später.** In der Abgabenliste (Reiter «Offen», Desktop und
+  mobil) stehen unter dem Fortschritt je Auftrag kompakte Zähler für die noch nicht eingereichten
+  Elemente: «3 offen» (Zeitfenster läuft oder keines), «2 überfällig» (Zeitfenster abgelaufen, in
+  Warnfarbe) und «4 öffnen später (ab TT.MM.)». Nur Zustände mit mindestens einem Element, Tooltip
+  und Screenreader-Text ausgeschrieben. Am Desktop filtert ein Klick (oder Tab + Enter) die
+  Elementliste des Auftrags auf diesen Zustand (neue Filter «Offen», «Überfällig», «Öffnet später»).
+  Ohne Zeitfenster bzw. mit «nach dem Ende offen halten» nie überfällig, Einzelabgaben je Element.
+  Backend: Zusammenfassung um `outstanding` (`open`, `overdue`, `upcoming`, `next_opens_on`)
+  ergänzt, gleiche Rechte und Reichweite wie der bisherige Fortschritt. Keine Migration.
+
+- **«Ansehen als» neu gestaltet, «Login & Rollen» auf der Personenseite überarbeitet.** Die Vorschau zeigt
+  Anmeldung, Rollen und zweiten Faktor als Kacheln mit klaren Hinweisen (Konto deaktiviert, Anmeldung nicht
+  freigeschaltet, zweiter Faktor fehlt), die Seitenleiste als Miniatur mit den echten Symbolen und die Rechte
+  je Bereich mit Zähler «x von y». Jedes Recht nennt die Rolle, aus der es kommt; «Auch zeigen, was fehlt»
+  blendet fehlende Rechte durchgestrichen ein. Ist ein Konto nicht ansehbar (es hat Rechte, die man selbst
+  nicht hat), erklärt ein eigener Zustand den Grund. Links führen zur Person und zum Verlauf.
+  Auf der Personenseite gliedert sich «Login & Rollen» in Anmeldung (Statuskarte je Zustand mit MFA, letzter
+  Anmeldung und «Login entziehen»), Rollen (Kacheln, ab sechs Rollen eine Liste mit «Rolle hinzufügen») und
+  «Was das Konto darf» (gleiche Darstellung wie die Vorschau). Eine Rolle lässt sich direkt im Seitenpanel
+  bearbeiten, mit Hinweis, dass die Änderung für alle Konten der Rolle gilt. Backend: die Vorschau liefert je
+  Recht die gebende Rolle (`granted_by`), die Personen-API die letzte Anmeldung (`last_login_at`, nur mit
+  `access.manage`). Keine Migration.
+
+- **Backups an mehrere Orte.** Neben dem bisherigen Borg-Repository kann hocX in bis zu zwei weitere Ziele über SSH sichern – empfohlen eine Storage Box in einem zweiten Hetzner-Konto, ebenso ein eigener Server oder ein NAS. Jedes Ziel hat eigene Schlüssel, eigene Passphrase, eigene Läufe, eigenen Status, eigene Integritätsprüfung, eigenen Restore-Test und eine eigene Verbindungsprüfung; ein Ziel, das ausfällt, hält die anderen nicht auf. Ein Ziel kann «unveränderlich» sein: hocX entfernt dort nie Sicherungspunkte. Adminportal › Backups zeigt eine Karte je Ziel (mit «Backup jetzt» und «Verbindung prüfen»), die Wiederherstellung verlangt die ausdrückliche Wahl des Ziels, der Systemstatus warnt mit «Weitere Backup-Ziele», wenn ein Ziel überfällig oder nicht erreichbar ist, und die Notfallmappe führt alle Ziele. Eine Wiederherstellung auf einem neuen Server bereitet alle eingerichteten Ziele vor (Host-Keys aus der Notfallmappe, SSH-Schlüssel nach Rückfrage aus der Mappe oder neu). Weitere Ziele richtet der Betrieb auf dem Server ein; jede Änderung meldet der backup-worker beim Start allen Owners (Admin-Alarm «Backup-Ziele geändert»). Security-Register H-08, RUNBOOK Abschnitt 46.
+
+- **Systemstatus erkennt Speicher-Abstürze von Containern.** Wird ein Container wegen Speichermangel beendet und von Docker sofort neu gestartet, sah der Systemstatus ihn bisher wieder als gesund. Neu hält hocX solche Neustarts fest: die Prüfung «Container wegen Speichermangel beendet» (Adminportal › System) steht 24 Stunden lang auf kritisch und nennt die betroffenen Dienste, dazu kommt einmalig eine ntfy-Meldung über den bestehenden Alarmweg (Behoben-Meldung nach Ablauf). Beendet der Kernel nur einen Kindprozess (z. B. in der Datenbank), erkennt hocX das am OOM-Zähler des Containers. Der Docker-Socket-Proxy bekommt keine neuen Rechte.
+
+- **Document Studio: mehr Platz zum Gestalten (Layout-Gerüst).** Neue Arbeitsfläche nach Design 45feb388e3e2: Die App-Navigation ist im Studio immer eine Symbolschiene (ausklappen als Überlagerung, ohne Springen beim Laden). Links senkrechte Reiter Elemente/Struktur/Daten/Eigene mit Elementen als Kachelraster; die Struktur zeigt Anzahl, Legende (bedingt, wiederholt, ausgeblendet, Hinweis, gesperrt) und lässt sich mit den Pfeiltasten durchgehen. Linke und rechte Leiste lassen sich einzeln auf eine Symbolschiene einklappen, beide eingeklappt ergibt «Fokus» (Standard am Laptop bis 1300 px); der Zustand gilt für alle Vorlagen und wird im Browser gemerkt. Neue Werkzeugleiste mit Brotkrumen «Bibliothek › Name», Status, Ansicht Gestalten/Geteilt/Vorschau, Rückgängig/Wiederholen, Leisten-Schaltern, Menü ⋯, Speichern und Veröffentlichen; Seitenformat und Ausrichtung stehen nur noch unter «Dokument › Seite», der Zoom in einer Leiste unten (inkl. «An Breite anpassen»). Die rechte Leiste zeigt «Dokument» bzw. das gewählte Element mit Pfad als Akkordeon, mit Duplizieren/Entfernen unten. Modus «Einfach»: 380 px breite Schritte neben der Vorschau, Moduswechsel in der Werkzeugleiste.
+
+- **Document Studio: Menü und Dialoge (P2).** Das Menü ⋯ der Werkzeugleiste ist die Zentrale: Moduswechsel Einfach/Erweitert, Revisionen und «Standardvorlagen und Zuweisungen» direkt aus dem Designer, Bilder und Schriften, Als Vorlage duplizieren, Tastenkürzel (?), Hilfe und Entwurf verwerfen. «Veröffentlichen» öffnet einen Dialog mit Wirkung (Standardvorlage, Protokollvorlagen), Zahl der Änderungen gegenüber der veröffentlichten Fassung und Notiz für die Revisionen statt einer Rückfrage; mit Fehlern zeigt ein Popover «Veröffentlichen blockiert» die Fehler mit «Zeigen», Hinweise blockieren nicht, ein Fehlerzähler steht in der Werkzeugleiste. Die PDF-Vorschau trennt Fehler und Hinweise («Element anzeigen», «aktualisiert vor …») und bietet «PDF herunterladen»: mit Beispieldaten frei, mit echten Daten nur mit Export-Recht, immer mit Aufdruck «Entwurf», ohne Eintrag im Register und auditiert (`document.preview_pdf`). «Als Komponente speichern» fragt Name und Beschreibung ab, «Bild wählen» hat eine Suche, und die Titelseite steht in der Gruppe «Seite».
+- **Studio-Leisten pro Person.** Der Ein-/Ausklappzustand der Studio-Leisten folgt der Person auf jedes Gerät (neue Tabelle `user_ui_preference` für persönliche UI-Einstellungen mit fester Schlüssel-Liste und Grössenlimit, Migration 0970); der Browser merkt ihn weiter als Sofortwert und Rückfall.
+
+- **Document Studio: Datenfelder per «{», Verwendung, Werte im Vergleich, Konflikt mit wer/wann (P3).** Im Text öffnet «{» eine Suche über die Datenfelder (↑↓ wählen, Enter einfügen, Esc schliessen); die Datenliste nennt Feldtyp und Rechtehinweis («Nur mit Zugriff auf Finanzen gefüllt»). Eigene Komponenten zeigen, in wie vielen Vorlagen sie stecken (Entwürfe mitgezählt), auch vor dem Ändern. Der Revisionsvergleich zeigt Alt- und Neuwerte («Breite 32mm → 44mm») und beim Verschieben den neuen Platz. Beim Speicherkonflikt nennt ein Dialog Person und Zeit («Anna Meier, vor 3 Minuten»; der Name nur für Personen derselben Organisation mit Studio-Zugriff), die Werkzeugleiste «Konflikt · nicht gespeichert». Dazu «Seite 1 von N» in der Zoomleiste und «in keiner Vorlage verwendet» in der Statuszeile.
+
+- **Finanzen: Hauptbuch im Hintergrund.** Jede einfache Buchung ist intern Soll an Haben zwischen
+  Geldkonto und Kategorie, Beträge in Rappen; die Buchungs-API liefert zusätzlich `amount_rappen`.
+- **Kategorien mit Vorlagen** (Organisation minimal, Jugendorganisation): Auswahl beim Erfassen,
+  Verwaltung unter *Kasse › Jahre*; Bussen buchen automatisch auf «Bussen».
+- **Geschäftsjahre am Hauptzyklus** als feste Einträge, Abschluss eines Jahres (danach unveränderlich),
+  Wiedereröffnen nur mit «Abgeschlossene Daten ändern» und Begründung; Stichtagswechsel gilt ab dem
+  nächsten Jahr (Übergangsjahr); ein Zyklus mit Geschäftsjahren ist nicht löschbar. Auswertung je
+  Jahr: Einnahmen und Ausgaben je Kategorie, Anfangs- und Endbestand je Konto.
+- **Storno statt Löschen** nach dem Abschluss: Gegenbuchung mit Verweis und Pflicht-Begründung.
+- **Recht «Abgeschlossene Daten ändern»** für historische Listen, abgeschlossene Geschäftsjahre und
+  das Wiedereröffnen abgeschlossener Protokolle, jeweils mit Begründung im Audit.
+- **Busse zurückerstatten**: einkassierte Anwesenheits- und Pendenzen-Bussen lassen sich mit Begründung
+  zurückerstatten (Bussen- und Finanz-Recht). hocX bucht die Gegenbuchung im offenen Geschäftsjahr auf
+  «Bussen» mit Verweis auf die ursprüngliche Buchung – auch wenn diese in einem abgeschlossenen Jahr
+  liegt; die Busse erhält den Status «Zurückerstattet» (nur einmal möglich).
+- **Vorzeitiger Abschluss**: ein Geschäftsjahr lässt sich schon vor seinem letzten Tag abschliessen
+  (Rückfrage mit Hinweis, bis wann gesperrt wird); die Sperre gilt bis zum Jahresende, ein Storno landet
+  dann im nächsten Jahr.
+- **Fremdwährungskonten**: ein Konto kann eine eigene Währung haben (nur ohne Buchungen änderbar). Die
+  Jahresauswertung zeigt es in einem eigenen Abschnitt je Währung mit eigenen Summen, ohne Umrechnung.
+  Bussen laufen nur über Konten in der Organisationswährung: Fremdwährungskonten stehen bei Tarif,
+  Pendenzen-Regel und neuer Busse nicht zur Wahl, die API lehnt sie ab (`foreign_currency_account`).
+- **Angenommene Geschäftsjahre**: rückwirkend mit dem heutigen Stichtag angelegte Jahre sind als
+  «angenommen» markiert; Beginn und Ende lassen sich korrigieren, solange sie offen sind.
+- **Mobile Kasse** mit Kategorie-Auswahl und Storno gesperrter Buchungen; «Busse zurückerstatten» auch
+  in der mobilen Bussen-Ansicht; der Filter «Dieses Jahr» folgt dem laufenden Geschäftsjahr.
+
+- **Navigation als Symbolschiene.** Die App-Navigation lässt sich überall auf eine schmale Schiene (56 px, Symbole mit Tooltip) einklappen; der Zustand wird pro Gerät im Browser gemerkt. Unter 1280 px Breite ist sie automatisch eingeklappt und klappt per Menü-Knopf als Überlagerung über dem Inhalt aus (Esc oder Klick daneben schliesst). Gruppen öffnen in der Schiene als Menü mit ihren Einträgen, alles per Tastatur bedienbar. Protokoll-Schreibmodus unverändert. Seiten wie das Document Studio können die Schiene mit `useForceNavRail()` erzwingen.
+
+- **PDF: ein Stand, alles oder nichts.** Ein Dokument (PDF, Einladung, Statistik, Listen, Kassenbuch, CSV/Excel, Kalender, Text) erstellt nur, wer alle Datenrechte hat, die sein Inhalt braucht. Fehlt eines, entsteht keine eingeschränkte Fassung mehr, sondern eine Meldung, die das fehlende Recht und den betroffenen Baustein nennt («Für dieses PDF fehlt dir: Kassenbuch ansehen (Bussen)»); die Vorschau im Export-Dialog zeigt dasselbe vorab. Je Protokollstand gibt es genau ein PDF für alle Leser; beim Abschliessen erstellt hocX es vollständig. Das PDF eines offenen Protokolls erstellen nur Personen mit Bearbeitungsrecht (Aufdruck «Entwurf»), auch beim «PDF herunterladen» der Studio-Vorschau.
+- **Vorgänger-Pendenzen nur, wenn sichtbar.** Beim Anlegen eines Protokolls aus der Vorlage übernimmt hocX offene Pendenzen des letzten Protokolls nur, soweit die anlegende Person sie sehen darf; sonst steht am Block ein neutraler Hinweis.
+- **Excel-Blattnamen.** Tabellenexporte vermeiden Apostrophe am Rand und den reservierten Namen «History»; Excel meldet keine beschädigte Datei mehr.
+
+- **Pendenzen sieht, wer damit zu tun hat – neues Recht «Alle Pendenzen sehen» (`todos.read_all`).**
+  Pendenzen ohne Protokoll (frei erstellt, aus Aufgabenpaketen oder Abgaben) sieht ohne das neue
+  Recht nur, wer sie trägt (Haupt- oder Mitverantwortung), wer sie erstellt hat und – bei automatisch
+  erzeugten Pendenzen ohne Ersteller – wer Abgaben bzw. Aufgabenpakete verwalten darf. Pendenzen aus
+  Protokollen folgen wie bisher dem Protokoll (ohne «Entwürfe ansehen» erst nach dem Abschluss). Eine
+  zentrale Regel gilt für Pendenzenliste, «Meine Aufgaben», Detail, Tag-Vorschläge,
+  Kalender-Abo/ICS/CalDAV, Dashboard, Statistik (Zahlen je Person), Dokumente und Exporte (ein
+  Dokument mit Pendenzen ohne Protokoll erstellt und öffnet nur, wer alle Pendenzen sieht) und den
+  Claude-Zugriff (das Recht gilt dort als Leserecht). In der Bussenliste bleiben Bussen sichtbar (die Kasse muss sie einkassieren),
+  Aufgabe und Verweis einer nicht sichtbaren Pendenz erscheinen aber als «—». Ändern bleibt strenger
+  als Sehen: wer eine Pendenz nicht sieht, kann sie auch nicht ändern.
+- **Gliederung im Protokoll-Editor ruhiger.** Die Pfeile zum Sortieren der Punkte stehen in einer
+  eigenen rechten Spalte und überdecken den Titel nicht mehr; lange Titel enden mit «…» (voller
+  Titel als Tooltip), Hover, Tastaturfokus und aktiver Punkt färben die ganze Zeile dezent. Auf
+  Touch-Geräten bleiben die Pfeile sichtbar.
+
+- **Roadmap auf der Website.** Eine neue Seite zeigt, woran wir arbeiten, was als Nächstes kommt und was später vorgesehen ist – nach Bereich filterbar, ohne feste Termine. Was erschienen ist, wandert automatisch zu «Kürzlich erschienen». Wünsche erreichen uns direkt per E-Mail.
+
+- **Sammelpendenz: eine Pendenz, die jede Person einzeln erledigt.** Wer eine Pendenz mehreren
+  Personen zuweist, wählt neu zwischen «Jede Person einzeln» und «Gemeinsam eine Pendenz» (wie
+  bisher: erledigt eine Person sie, ist sie für alle erledigt). Bei «Jede Person einzeln» entsteht eine
+  Sammelpendenz mit einer eigenen Pendenz je Person: Aufgabe, Fälligkeit, Tags, Notizen und Busse
+  gelten für alle, den Status setzt jede Person selbst. Die Übersicht zeigt «3 von 8 erledigt» mit den
+  Personen (aufklappbar), der Dialog der Sammelpendenz Personen mit Status, «Person hinzufügen»,
+  Person entfernen, «Offene abbrechen und abschliessen» und die Herkunft. Eine bestehende gemeinsame
+  Pendenz lässt sich im Pendenz-Dialog in eine Sammelpendenz umwandeln (der heutige Status gilt für
+  alle). Wer nur seine eigene Pendenz trägt, sieht von den anderen nur die Zahl – keine Namen und
+  keinen Status, auch nicht über Kalender-Abo/CalDAV, Exporte, Statistik oder den Claude-Zugriff.
+  Pendenzen aus Protokollen werden wie bisher erst beim Protokollabschluss gemeldet; Kalender,
+  Exporte, Statistik und Bussen führen eine Zeile je Person (die Sammelpendenz selbst zählt nicht
+  doppelt). Wird eine offene Sammelpendenz ins nächste Protokoll übernommen, behält sie alle Personen
+  samt ihrem Status.
+- **Notizen und eigene Pendenzen.** Wer nur «Eigene Pendenzen erledigen» hat, öffnet seine eigene
+  Pendenz (auch die eigene Pendenz einer Sammelpendenz) im Dialog – auch aus Board und Kalender – und
+  ändert dort Status und eigene Notizen; Aufgabe, Fälligkeit, Personen und Dateien bleiben dem
+  Bearbeitungsrecht vorbehalten. Die Notizen einer gemeinsamen Pendenz mehrerer Verantwortlicher
+  ändert nur, wer Pendenzen bearbeiten darf. Unter «Notizen für alle» einer Sammelpendenz steht
+  «Für alle Personen sichtbar»; auf dem Smartphone hat der Pendenz-Dialog ein Notizfeld.
+- **Exporte mit Pendenzen.** Ein Dokument, das Pendenzen ohne Protokoll enthält (z. B. eine
+  Pendenzenliste), erstellt und öffnet nur, wer «Alle Pendenzen sehen» hat; der Export-Dialog nennt das
+  fehlende Recht vorab. Eingeschränkte Fassungen gibt es nicht mehr (siehe «PDF: ein Stand, alles oder
+  nichts»).
+
+### Geändert
+
+- **«Als Abgabe einsammeln» standardmässig nur intern.** Eine Pendenz eingesammelt wird jetzt ohne
+  Link: die Person lädt die Datei in ihrer Pendenz hoch. «Auch über einen Link» lässt sich im selben
+  Schritt zuschalten (dann wie bisher mit Standard-Link und persönlichem Link).
+
+- **Benutzerdoku für 1.14.** Pendenzen (sichtbar, Sammelpendenz), Abgaben (Assistent, nur intern), Navigation, Dokumente und PDF, Document Studio, Termine, Kasse, Rollen und Konto sind in der Anleitung nachgeführt; Seiten mit häufigen Fragen ergänzt.
+
+- **Neues Erscheinungsbild «hocX 2.0».** Texte sind kontrastreicher und besser lesbar, Eingabefelder
+  sehen überall gleich aus (gleiche Höhe wie die Buttons, deutlicherer Rahmen, klare Fehlermeldungen
+  unter dem Feld; kompakte Dichte, wo vorgesehen), Hinweise haben je nach Art ein eigenes Symbol und
+  den passenden Ton, Zahlen und Beträge stehen mit gleich breiten Ziffern (in Tabellen rechtsbündig),
+  lange Erklär- und Rechtstexte haben eine angenehme Zeilenlänge, und Admin-Tabellen sowie das Lagebild
+  im Adminportal sind kompakter. Die Seitentitel verwenden neu die Schrift «Source Serif 4», die hocX
+  selbst ausliefert. Die Anmeldung und die Freigabeseite für den Claude-Connector stehen auf einem
+  schlichten, einfarbigen Hintergrund ohne Lichtschein. Intern stecken reine Layout-Angaben nicht mehr
+  als Inline-Styles in den Seiten, sondern als Klassen im Designsystem.
+
+- **Entwicklungsstruktur (intern).** Changelog-Einträge liegen als Fragmente in `changelog.d/`, grosse
+  Übersetzungsdateien sind nach Funktion in Ordner aufgeteilt (Keys unverändert), generierte Dateien
+  entstehen nur noch per `scripts/regen-all.sh`, Migrationsnummern und Advisory-Lock-IDs kommen aus
+  Skript bzw. zentralem Register. Die Code-Kopien in Abgabebox und Foto-Worker
+  (Video, Scanner, Objektspeicher) werden jetzt ebenfalls per Skript nachgeführt und in der CI geprüft. Keine Änderung für Anwenderinnen und Anwender.
+
+- **Termine**: Der Schalter «Ferien & Feiertage zeigen» ist eine schlichte Zeile unter der Tag-Liste;
+  Quelle und Lizenz stehen im Info-Hinweis daneben.
+- **Schulferien heissen «Winterferien», «Sommerferien» …** (statt nur «Winter», «Sommer») in allen
+  Sprachen; bereits importierte Termine werden beim nächsten Abgleich automatisch umbenannt.
+
+- **Abgeschlossene Geschäftsjahre zeigen die Namen von damals**: beim Abschluss friert hocX Nummer und
+  Name jeder verwendeten Kategorie und jedes Kontos ein; Umbenennen wirkt nur ab dem offenen Jahr.
+  Wiedereröffnen verwirft den Stand, der nächste Abschluss friert neu ein.
+- **Kasse**: die Jahres-Auswahl über der Buchungsliste folgt den Geschäftsjahren statt dem
+  Kalenderjahr; Brotkrumen auf *Kasse › Jahre* korrekt («Kasse / Jahre»).
+- Zurückerstattete Bussen zählen in Statistiken nicht als bezahlt.
+
+- **Betrieb: Abhängigkeiten über Dependabot, Release-Sperre.** Dependabot liefert Version- und Sicherheitsupdates gruppiert; Patch- und Sicherheitsupdates werden bei grüner CI automatisch gemergt, Minor/Major bleiben offen. Neue Abhängigkeiten mit bekannter Schwachstelle lassen den PR rot werden (Dependency Review), ein wöchentlicher Scan (pip-audit, npm audit, Trivy) meldet Funde als Code-Scanning-Alert. Ein Release-Check sammelt offene Nachtlauf-PRs, Sicherheitswarnungen und Register-Einträge und sperrt bei kritisch/hoch oder unentschiedenem mittel/tief (RUNBOOK Abschnitt 49). Kein Einfluss auf die Anwendung.
+
+- **Organisationsprofil neu gegliedert.** Einstellungen › Organisation › Profil zeigt Logo, Angaben und
+  eine Live-Vorschau (Seitenleiste und Kopf der Einladungs-E-Mail, auch mit dem noch nicht gespeicherten
+  Logo) nebeneinander. Das Logo lässt sich per Klick oder Drag & Drop wählen, «Logo entfernen» fragt
+  zuerst nach. Der verifizierte Name steht als Text mit Abzeichen und Support-Link, Organisations-ID und
+  Domain sind unter «Kennung & Echtheit» ausgelagert. Statt des grauen Knopfs erscheint bei
+  ungespeicherten Änderungen eine Speicherleiste mit «Verwerfen» (im Einrichtungs-Assistenten
+  unverändert). Nur Oberfläche, kein Backend.
+- **Nonprofit-Antrag als Entwurf im Popup.** Der Antrag (und die Bestätigung alle zwei Jahre) öffnet im
+  Popup und wird ca. 1 Sekunde nach der letzten Eingabe sowie beim Schliessen automatisch als Entwurf
+  gespeichert, serverseitig und für alle Administratoren der Organisation sichtbar (nicht für hocX; die
+  zwei Bestätigungen werden nie gespeichert). Die Seite zeigt den Entwurf mit Bearbeiter, Zeitpunkt und
+  fehlenden Pflichtangaben («Weiter bearbeiten», «Entwurf verwerfen»), den Stand als Zeilen mit Datum
+  statt mehrerer Banner (höchstens ein Hinweis), die eingereichten Angaben während der Prüfung und die
+  Nonprofit-Abos als Tabelle. Neue Tabelle `nonprofit_draft` (Migration 0930, mit RLS), `PUT`/`DELETE
+  /api/nonprofit/draft`, `GET /api/nonprofit` liefert `draft`. Preise und Buchung unverändert.
+
+- **Sicherheitsseite: Belege passen zur laufenden Version.** Die Links zu den Belegen im öffentlichen Code zeigen auf den Stand der Version, die Sie nutzen (Release-Tag), und springen direkt in die passende Zeile. Auf dem Smartphone sind die Abläufe mit Symbolen leichter lesbar, und ein kleines Bild zeigt, wie die Gerätebindung eine kopierte Anmeldung wertlos macht.
+- **Öffentliches Sicherheitsregister.** Noch nicht erledigte Punkte stehen im öffentlichen Register nur noch allgemein mit Zielversion; Einzelheiten führen wir intern. Nach der Behebung folgt die volle Beschreibung. Veraltete Arbeitsdateien eines früheren Audits sind entfernt, alle Funde daraus sind behoben.
+
+### Behoben
+
+- **Strenge Betragsprüfung auch bei Transaktionen, manuellen Bussen und Ausgaben.** Beträge mit mehr als 2 Nachkommastellen, Text oder über 1 000 000 werden jetzt mit einer Meldung abgelehnt, statt still gerundet oder als 0 behandelt zu werden: Transaktion im Protokoll, manuelle Busse und Ausgabe in der Kassenübersicht (Plattform-Administration).
+
+- **Suchbegriffe in der Foto-Ansicht.** Konnten die Suchbegriffe eines Fotos nicht geladen werden (Netz- oder Serverfehler), blieb der Bereich einfach leer. Jetzt erscheint ein Hinweis mit «Erneut laden».
+- **Bussen: Fehler nachvollziehbar.** Scheitert das Anlegen einer Busse in der Datenbank, bleibt die Ursache im Fehlerprotokoll erhalten (Test ergänzt).
+- Intern: stabilere automatische Tests (eigener Mandant je Testdatei, Serverlogs bei Fehlern, Testläufe in Phasen).
+
+- **Fehler der Foto-Analyse im Fehlerprotokoll.** Scheitert die automatische Analyse von Fotos, erscheint das jetzt auch im Fehlerprotokoll der Plattform-Administration (nur Auftrag und Fehlerart, keine Dateinamen) und nicht mehr nur in den technischen Protokollen des Servers.
+
+- **Fotos und geteilte Alben.** Gleichzeitige Aktionen in Alben laufen sauber nacheinander: Sammel-Tags gehen nicht mehr verloren, ein manuell gesetzter «Beste»-Stern bleibt erhalten, und Änderungen an einer Album-Freigabe (annehmen, beenden, Einstellungen) bleiben auch bei gleichzeitigem Zugriff konsistent.
+- **Downloads und Cloud-Import.** Ungewöhnliche Range-, Retry-After- und Content-Length-Angaben führen nicht mehr zu einem Serverfehler; Listen mit sehr grossem Versatz melden einen Eingabefehler.
+- **Eingaben und Datum.** Tag-Farben, Bucket-Namen sowie Admin-Angaben (Backup-Ziel, Absenderadresse) lehnen ein angehängtes Zeilenende ab. Fotos ohne Aufnahmedatum landen um Mitternacht im Zyklus-Album nach Schweizer Datum. Eine Mandanten-Kopie übernimmt die Dateizuordnung der Quelle nicht mehr.
+
+- **Betragsfelder.** Bussen-Regeln, Kassenbuchungen (Desktop und Mobil) und Kassen-Widget prüfen Beträge einheitlich: höchstens zwei Nachkommastellen, ungültige Eingaben werden gemeldet statt still als 0 gespeichert.
+- **Bedienung.** Die Ablagefläche im Dokument-Upload lässt sich per Enter und Leertaste öffnen. Der Word-Import bietet «Neu anlegen» nur mit dem passenden Recht an. Im Upload-Formular der Abgabebox ist die Dateiauswahl während des Sendens gesperrt.
+- **Abgabebox.** Unerwartete Antworten des Captcha-Dienstes führen zu einer Ablehnung statt zu einem Serverfehler.
+
+- **Protokolle und Pendenzen.** Gleichzeitiges Arbeiten im selben Protokoll läuft sauber nacheinander: parallel angelegte (Schnell-)Pendenzen und gleichzeitig angehakte Termine gehen nicht mehr mit einem Fehler verloren, und Titel oder Datum lassen sich nicht mehr in ein gerade abgeschlossenes Protokoll schreiben. Pendenzen und Paket-Aufgaben ohne Text werden abgelehnt, Tags sind in Länge und Anzahl begrenzt.
+- **Listen und Finanzen.** Listeneinträge mit zu grossem Sortierindex und Listen mit leeren Pflichtfeldern melden einen Eingabefehler. Buchungen, die auf Rappen gerundet 0 ergeben, werden abgelehnt. Bussen, Tarife und Konten verhalten sich bei gleichzeitigen Aktionen (Konto löschen, Tarif als Standard setzen) korrekt.
+- **Datum in Schweizer Zeit.** Die Mail zum Claude-Zugriff, Dateiname und README von Datenauskunft und Organisationsexport sowie das Zyklusjahr bei Tabellen-Momentaufnahmen und Word-Import richten sich nach dem Schweizer Datum.
+- **Verwaltung.** Domain prüfen, bestätigen oder entfernen meldet eine gleichzeitig entfernte Domain als nicht gefunden statt mit einem Serverfehler; das Zurückziehen eines Verifizierungsantrags überschreibt keine gleichzeitige Bestätigung mehr. Plattform-Mitteilungen gehen nur an Verwaltende, die sich anmelden können. Fehlerprotokoll-Einträge mit Sonderzeichen gehen nicht mehr verloren.
+
+- **Schreibmodus und ausgeklappte Navigation.** Im Schreibmodus der Protokolle (901–1720 px) rutschte der Inhalt um eine Zeile nach unten bzw. erschien beim Laden ein leerer Streifen über der Kopfleiste; die Hülle der Navigation ist jetzt überall unsichtbar. Die ausgeklappte Navigation liegt wieder über Speicherleisten und anderen fixierten Leisten (Ebenen-Tokens `--z-sidebar`/`--z-sidebar-overlay` über `--z-sticky`/`--z-flyout`). Im Modus «Einfach» des Document Studio hat der Umschalter Hoch/Quer wieder seine Optik (gemeinsamer Segment-Umschalter).
+
+- **Anmeldung, Rollen und Claude-Zugang robuster.** Mehrere Rand- und Gleichzeitigkeitsfälle in Anmelde-, Rollen- und Einrichtungspfaden verhalten sich jetzt einheitlich; Anmeldelinks auf eigene Domains funktionieren direkt nach «Überall abmelden» oder einem Passwortwechsel wieder.
+
+- **Test-Mail in der eigenen Sprache.** Die Test-Mail aus dem Adminportal (E-Mail-Einstellungen) kam bisher immer auf Deutsch. Sie folgt jetzt der Sprache der auslösenden Person: hat die Admin-Adresse ein Login-Konto, gilt dessen Sprache, sonst die Sprache der Oberfläche.
+
+### Sicherheit
+
+- **Anmeldelink auf eigene Domain nach «Überall abmelden».** Seit der Regel «nach dem Beenden der Sitzungen neu ausgestellte Links bleiben gültig» wurde die Ausstellungszeit eines Links aus der Restlaufzeit geschätzt; lag das Beenden nur Millisekunden nach dem Ausstellen, konnte die Schätzung danach liegen und der alte Link blieb einlösbar. Die Schätzung hat jetzt eine Reserve von einer Sekunde.
+
+- **Sitzungen ans Gerät gebunden (Chrome und kompatible Browser).** Nach der Anmeldung bindet der Browser die Sitzung an einen Schlüssel, der das Gerät nicht verlässt (Device Bound Session Credentials, W3C-Entwurf), und erneuert alle paar Minuten ein kurzlebiges Cookie mit einem signierten Nachweis – ohne Zutun der Person. Ein kopiertes Sitzungs-Cookie allein genügt damit nicht mehr, sobald der Betrieb die Bindung erzwingt. Schalter `AUTH_DBSC` (`off` | `monitor` | `enforce`), Standard in 1.14 ist `monitor`: binden und messen, niemand wird abgemeldet. `/admin/system` zeigt Modus und Messung (gebundene Sitzungen, Erneuerungen, gescheiterte Nachweise, «wäre abgewiesen») und warnt, wenn die Bindung ausgeschaltet ist. Im Modus `enforce` endet eine gebundene Sitzung ohne gültigen Nachweis; die Anmeldeseite erklärt kurz, warum. Live-Verbindungen (gemeinsame Bearbeitung im Protokoll-Editor) prüfen das Kurzzeit-Cookie beim Aufbau: im Modus `enforce` wird der Aufbau ohne gültiges Cookie abgewiesen (die Sitzung bleibt, der Editor verbindet neu), im Modus `monitor` zählt er als «wäre abgewiesen»; eine bereits offene Verbindung prüft danach nur noch die Sitzung selbst. Die Erneuerung läuft auch während einer Wartung weiter. Andere Browser und die Plattform-Administration sind nicht gebunden; eigene Domains von Organisationen binden ihre Sitzung jeweils separat. Security-Register TM-17, RUNBOOK Abschnitt 45.
+
+- **Sicherheitsprotokolle in einer Hash-Kette versiegelt.** Audit-Log, Anmeldeereignisse und Zeitleisten der Sicherheitsvorfälle werden alle 5 Minuten abschnittsweise versiegelt (Job `log_chain_seal`): je Abschnitt ein Digest über die Zeilen-Hashes, verkettet mit dem vorherigen Siegel. Der Job `log_chain_verify` prüft neue Abschnitte laufend und wöchentlich die ganze Kette – in Stapeln mit gemerktem Fortschritt, damit die volle Prüfung auch bei grossen Protokollen durchläuft («voll geprüft» gilt erst am Kopf der Kette; fortlaufende Prüfung und Anker laufen auch, wenn die volle Prüfung scheitert). Stimmt eine Zeile nicht mehr zu ihrem Siegel, weil jemand sie direkt in der Datenbank geändert oder gelöscht hat, löst das einen kritischen Vorfall, den Status «rot» in `/admin/system` und eine sofortige Meldung an alle Plattform-Owner aus. Den Kopf-Hash jeder Kette schreibt hocX in jedes Backup-Manifest (Abgleich bei der Integritätsprüfung) und schickt ihn täglich per Mail/ntfy an die Owner; `admin_cli log-chain` zeigt ihn zum Abgleich. Personenbezug bleibt löschbar: Vergessen und gelöschte Konten leeren die Felder, die Kette bleibt über gespeicherte Commitments gültig, ohne die Person wieder zuordenbar zu machen. Das Audit-Log im Adminportal zeigt «versiegelt bis …». Grenzen: wer die Datenbank mit Eigentümerrechten übernimmt, kann die Siegel neu berechnen – das zeigt erst der Abgleich mit dem Anker in Backup-Manifest bzw. Anker-Mail; ein übernommenes Backend kann weiterhin falsche Einträge anfügen, die letzten Minuten sind bis zur nächsten Versiegelung ungeschützt, eine laufende Offsite-Kopie der Protokolle fehlt. Nebenbei: `audit_log_forget_actors` nimmt wie die Variante für Anmeldeereignisse nur noch gelöschte Konten an. Security-Register TM-06, RUNBOOK Abschnitt 47.
+
+- **Bilder und Word-/PDF-Import in einem eigenen, abgeschotteten Dienst.** Hochgeladene Bilder und Dateien für den Word-/PDF-Import öffnet nur noch der neue Dienst `parser-worker` – ohne Netzwerk, ohne Datenbank und ohne Zugangsdaten. Jede einzelne Verarbeitung läuft dort zusätzlich in einem eigenen Kindprozess mit Zeit- und Speichergrenze, Landlock (kein Zugriff auf Secrets und Speicherpfade, kein TCP) und seccomp-Filter (keine Sockets, keine Programmstarts); ein Kindprozess wird nach höchstens 50 Aufträgen oder nach einem Fehler ersetzt. Betroffen sind Vorschaubilder, Ansichtsstufe der Galerie, Ähnlichkeits- und Qualitätswerte, EXIF-Metadaten, HEIC-Umwandlung, Entfernen von Metadaten beim Teilen, Profilbilder und Logos, Bilder im Document Studio, Bilder für den Claude-Connector, der Word-/PDF-Import sowie die Gesichtsanalyse (der Foto-Worker bekommt nur noch rohe Pixel). Öffentliche Abgabebox-Uploads gehen ebenfalls über den Dienst. Der Prozess-Pool des Word-Imports im Backend (`isolated_parse.py`) entfällt. Ist der Dienst nicht erreichbar, werden Uploads trotzdem gespeichert (ohne Vorschau, mit kurzem Hinweis; HEIC dann unverändert als HEIC); Freigaben und ZIP-Downloads, die Metadaten durch Neukodieren entfernen müssen, scheitern dann sichtbar mit «bitte erneut versuchen» statt Fotos still auszulassen; `thumbnail_backfill`, der Qualitäts- und der Metadaten-Backfill holen das Fehlende nach. `/admin/system` meldet einen nicht erreichbaren Dienst kritisch (ntfy) und eine unvollständige Sandbox als Warnung. Die CI verhindert neue Dekodierstellen ausserhalb des Dienstes (`scripts/check-parser-boundary.py`). Grenzen: Dokumente der Dateiablage (PDF, Office-Formate) öffnet für Vorschau und Volltext weiterhin der `document-worker` – ohne Internetzugang und mit Sandbox, aber mit Zugang zur Datenbank; Tabellen-Importe liest das Backend in einem eigenen Prozess. Security-Register C-06 (teilweise).
+
+- **Datenauskunft.** Die Personen-Auskunft berücksichtigt Leserechte und schützt Daten Dritter.
+
+- **Pendenzen in Protokollblöcken folgen der Sichtbarkeitsregel.** «Pro Pendenz»-Blöcke zeigen und ändern eine verknüpfte Pendenz nur noch, wenn die Person sie sehen darf, und schreiben über dieselben Regeln wie die Pendenz selbst. Buchungen von Pendenzen-Bussen nennen die Aufgabe nicht mehr; ältere Buchungstexte zeigen sie nur, wenn die Pendenz sichtbar ist.
+
+- **Ohne Organisation keine Daten.** Die Datenbank liefert einer Abfrage, die keiner Organisation zugeordnet ist, keine Daten mehr und lässt dort kein Schreiben zu (bisher galt eine solche Abfrage als unbeschränkt). Organisationsübergreifend arbeiten nur noch ausdrücklich dafür vorgesehene Wege – Anmeldung, Plattform-Verwaltung, Hintergrunddienste – und nur über die Hauptanwendung bzw. den Claude-Connector; Foto-Analyse und Abgabebox haben eigene, enge Regeln. Öffentliche Links (Freigaben, Kalender-Abos, CalDAV, persönliche Abgabe-Links) sehen nach der Prüfung des Links nur noch die Daten ihrer Organisation. Die Anmeldung liest Konto, Sitzung und Rollen bereits innerhalb der eigenen Organisation. Stammdaten einer Organisation (z. B. Vertragsangaben) sieht eine andere Organisation nur noch bei einer Album-Freigabe oder Vertrauensbeziehung; für Einladungen genügen Name und Logo. Jede Umschaltung des Datenbankschutzes wird protokolliert und auf der Systemseite als Warnung angezeigt (Security-Audit A-03).
+
+- **Live-Bearbeitung nur über eigene Adressen.** Die Verbindung für die gemeinsame Bearbeitung von Protokollen wird nur noch über die Hauptadresse von hocX oder die eigenen, bestätigten Domains der Organisation aufgebaut.
+
+- **Virenscanner-Status ohne Versionsangabe.** Die Abgabe-Ansicht erfährt vom Virenscanner nur noch, ob er erreichbar ist. Technische Versionsangaben sieht nur noch die Plattform-Administration.
+
 ## [1.13.1] - 2026-12-05
 
 Patch-Version 1.13.1: Einrichtungs-Assistent auf mittleren und schmalen Bildschirmen, eigenes Favicon

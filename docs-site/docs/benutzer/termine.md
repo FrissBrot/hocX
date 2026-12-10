@@ -112,7 +112,9 @@ oder ausblenden.
 
 Importierte Feiertage und Schulferien (Einstellungen › Externe Quellen) tragen das Kennzeichen
 «Ferien & Feiertage». In der Seitenleiste lassen sie sich als eigener Eintrag filtern oder mit
-«Ferien & Feiertage zeigen» ausblenden. Sie zählen nicht in Statistik, Anwesenheit und Bussen und
+dem Schalter «Ferien & Feiertage» unter der Tag-Liste ausblenden (Quelle und Lizenz stehen im
+Info-Hinweis daneben). Schulferien heissen «Winterferien», «Sommerferien» usw.; bereits importierte
+Termine werden beim nächsten Abgleich automatisch umbenannt. Ferien und Feiertage zählen nicht in Statistik, Anwesenheit und Bussen und
 bekommen keine Fotos – Details unter [Feiertage und Schulferien](feiertage.md#kategorie).
 
 ## Mobil {#mobil}

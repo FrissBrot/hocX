@@ -106,6 +106,7 @@ def validate_startup(engine=None) -> None:
                 "passwords belong only to the one-shot service migrate (RUNBOOK «Migrationsdienst»). "
                 "Remove them from docker-compose.local.yml or other overrides."
             )
+        # nosemgrep: python.lang.security.audit.logging.logger-credential-leak.python-logger-credential-disclosure -- loggt nur Variablennamen, keine Werte
         logger.warning(
             "Das laufende Backend sieht Migrations-Secrets (%s): Owner-URL und Rollenpasswörter gehören nur "
             "in den Einmal-Dienst migrate (RUNBOOK «Migrationsdienst»). Compose-Overrides prüfen.",

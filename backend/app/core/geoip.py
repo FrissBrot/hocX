@@ -370,7 +370,7 @@ def _published_checksums() -> dict[str, str]:
 
 
 def file_sha1(path: Path) -> str:
-    digest = hashlib.sha1(usedforsecurity=False)  # Vergleichswert der Quelle ist SHA1
+    digest = hashlib.sha1(usedforsecurity=False)  # nosemgrep: python.lang.security.insecure-hash-algorithms.insecure-hash-algorithm-sha1 -- Vergleichswert der Quelle ist SHA1; Echtheit sichert HTTPS
     with path.open("rb") as source:
         for chunk in iter(lambda: source.read(1024 * 1024), b""):
             digest.update(chunk)

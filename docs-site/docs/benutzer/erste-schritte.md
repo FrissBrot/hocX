@@ -29,6 +29,16 @@ du unter **Mitglieder**, siehe [Mitglieder & Logins](mitglieder.md).
 5. **Abschliessen** – ein abgeschlossenes Protokoll ist unveränderlich (Snapshot) und
    kann als PDF exportiert werden.
 
+## Navigation einklappen {#navigation}
+
+Die Navigation links lässt sich überall auf eine schmale **Symbolschiene** (Symbole mit Tooltip)
+einklappen und wieder ausklappen («Navigation einklappen» / «Navigation ausklappen»). hocX merkt sich
+den Zustand pro Gerät im Browser. Unter 1280 Pixel Breite ist die Schiene automatisch eingeklappt;
+der Menü-Knopf klappt die Navigation dann als Überlagerung über dem Inhalt aus (Esc oder ein Klick
+daneben schliesst sie). Gruppen öffnen in der Schiene als Menü mit ihren Einträgen. Alles ist per
+Tastatur bedienbar. Im Schreibmodus der Protokolle und im Document Studio verhält sich die
+Navigation wie dort beschrieben (im Studio ist sie immer eine Symbolschiene).
+
 ## Suchen (Ctrl+K / ⌘K)
 
 Mit **Ctrl+K** (Mac: **⌘K**) oder der Lupe in der Kopfleiste öffnet sich die Suche, man kann
