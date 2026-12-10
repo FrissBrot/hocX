@@ -40,6 +40,8 @@ type Props = {
   // Fehlt im Vorlagen-Editor (eingebetteter Designer)
   onBack?: () => void;
   errorCount: number;
+  /** Statuszeile «in keiner Vorlage verwendet» bzw. «in 3 Vorlagen verwendet» (Sitzungsdokumente) */
+  usageNote?: string | null;
   /** Fehlerzähler angeklickt bzw. «Veröffentlichen» mit Fehlern: Popover öffnen */
   onShowErrors: () => void;
   /** Popover «Veröffentlichen blockiert», verankert am Knopf «Veröffentlichen» */
@@ -78,6 +80,7 @@ export function Toolbar(props: Props) {
           {props.status === "unpublished" && <Badge variant="neutral">{t("toolbar.statusUnpublished")}</Badge>}
           <span className={props.saveState === "conflict" || props.saveState === "error" ? "studio-save-state studio-save-state-bad" : "studio-save-state"} aria-live="polite">
             {t(`toolbar.saveState.${props.saveState}`)}
+            {props.usageNote ? ` · ${props.usageNote}` : ""}
           </span>
           {props.errorCount > 0 && (
             <button type="button" className="button-ghost" title={t("dialogs.blocked.countTitle")} onClick={props.onShowErrors}>

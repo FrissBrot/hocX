@@ -34,7 +34,7 @@ Quelle ist `design/tokens.css`. Nach jeder Änderung: `./scripts/sync-design-tok
 | Schatten | `--shadow-soft` (Karte) · `--shadow` · `--shadow-popover` (Dropdowns) · `--shadow-overlay` (Modals) | Kein eigenes `rgba(...)` |
 | Fokus | `--focus-ring` (Felder) · `--focus-ring-color` (Outline) | Abschnitt 9 |
 | Bewegung | `--dur-fast` 120 · `-base` 160 · `-slow` 240 ms, `--ease-out` | Kein `0.15s` |
-| Ebenen | `--z-dropdown` < `--z-sticky` < `--z-flyout` < `--z-popover` < `--z-overlay` < `--z-modal` < `--z-confirm` < `--z-portal` < `--z-fullscreen` < `--z-menu` < `--z-toast` | Lokales Stapeln (0–5) darf literal bleiben, alles darüber ist ein Token |
+| Ebenen | `--z-dropdown` < `--z-sticky` < `--z-flyout` < `--z-sidebar-overlay` < `--z-sidebar` (ausgeklappte Navigation als Überlagerung) < `--z-popover` < `--z-overlay` < `--z-modal` < `--z-confirm` < `--z-portal` < `--z-fullscreen` < `--z-menu` < `--z-toast` | Lokales Stapeln (0–5) darf literal bleiben, alles darüber ist ein Token |
 | Tabellenbreite | `--table-max-width` 1200 px | Gemeinsame Maximalbreite für `.table-shell`, in beiden Themes gleich |
 | Dichte / Lesetext | `--control-height-compact` 32 px · `--measure` 68ch | Siehe Abschnitt 2a |
 | Touch-Ziel | `--touch-target` 44 px | Mindesthöhe/-breite von Fingerzielen unter 640 px (Abschnitt 9) |

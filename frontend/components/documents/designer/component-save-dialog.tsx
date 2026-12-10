@@ -1,8 +1,9 @@
 "use client";
 
 // «Als Komponente speichern» (Design 45feb388e3e2, Zustand 16, Studio P2): Name und Beschreibung
-// statt Direktspeichern mit dem Knotennamen. Die Zahl betroffener Vorlagen (inkl. Entwürfe) zeigt
-// erst P3, sobald das Backend die Verwendung zählt; eine neue Komponente ist noch nirgends verwendet.
+// statt Direktspeichern mit dem Knotennamen. Zahl betroffener Vorlagen (Entscheid 4.12., Studio P3):
+// eine neue Komponente ist noch in keiner Vorlage verwendet; das Ändern einer bestehenden zeigt die
+// Zahl in der Komponentenbibliothek (components-library.tsx, Backend zählt inkl. Entwürfe).
 // Wird erst beim Öffnen geladen (properties-panel.tsx).
 
 import { useId, useState } from "react";
@@ -53,6 +54,7 @@ export function ComponentSaveDialog({ node, defaultName, onClose, onSaved }: { n
           <span className="field-label">{t("dialogs.component.description")}</span>
           <textarea id={descriptionId} value={description} maxLength={DESCRIPTION_MAX} rows={3} onChange={(event) => setDescription(event.target.value)} />
         </label>
+        <p className="field-help u-m0">{t("componentUsage.affects", { count: 0 })}</p>
         <div className="modal-actions">
           <button type="button" className="button-ghost" onClick={onClose}>
             {t("common.cancel")}

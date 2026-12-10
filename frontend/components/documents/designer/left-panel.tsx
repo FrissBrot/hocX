@@ -10,6 +10,7 @@ import { useDraggable } from "@dnd-kit/core";
 import { useTranslations } from "next-intl";
 
 import { isProtocolContent, ProtocolBlockList } from "@/components/documents/designer/block-appearance-panel";
+import { accessHintKey } from "@/components/documents/designer/binding-options";
 import { modeAllows, useDesigner } from "@/components/documents/designer/designer-context";
 import { bindingLabel, groupBindings } from "@/components/documents/studio-labels";
 import { StudioIcon, StudioIconName, nodeTypeIcon } from "@/components/documents/designer/studio-icons";
@@ -246,6 +247,7 @@ function DataSources({ onInsert }: Props) {
                   {t(`bindingType.${binding.type}`)}
                   {binding.needs_protocol && !needsProtocolOk ? ` · ${t("fields.needsProtocol")}` : ""}
                   {restricted(binding) ? ` · ${t("fields.noPermission")}` : ""}
+                  {accessHintKey(binding.access) ? ` · ${t(accessHintKey(binding.access)!)}` : ""}
                 </span>
               </DraggableItem>
             ))}
@@ -262,12 +264,14 @@ function Reusable({ onInsert }: Props) {
   return (
     <>
       <PanelHead title={t("left.reusable")} />
-      {components.length === 0 ? <p className="field-help">{t("components.emptyHelp")}</p> : null}
+      {components.length === 0 ? <p className="field-help">{t("components.emptyHelp")}</p> : <p className="field-help">{t("componentUsage.panelHelp")}</p>}
       <div className="studio-palette-list">
         {components.map((component: ReusableComponent) => (
           <DraggableItem key={component.id} id={`comp|${component.id}`} data={{ kind: "component", id: component.id }} onActivate={() => onInsert({ kind: "component", id: component.id })} label={t("palette.insert", { name: component.name })} disabled={!editable}>
             <span className="studio-palette-name">{component.name}</span>
-            <span className="studio-palette-help">{component.description ?? t(`nodeType.${component.node.type}`)}</span>
+            <span className="studio-palette-help">
+              {t("componentUsage.line", { kind: component.description ?? t(`nodeType.${component.node.type}`), count: component.usage_count ?? 0 })}
+            </span>
           </DraggableItem>
         ))}
       </div>

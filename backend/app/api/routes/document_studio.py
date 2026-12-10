@@ -28,7 +28,7 @@ from app.api.routes.documents import http_error, render_error
 from app.core.config import settings
 from app.core.db import get_db
 from app.core.permissions import P
-from app.core.security import CurrentUser, get_current_user
+from app.core.security import CurrentUser, get_current_user, load_role_permissions
 from app.documents import assets as asset_service
 from app.documents import brand_service, examples, permissions, template_service
 from app.documents import service as document_service
@@ -72,8 +72,31 @@ def _curated(user: CurrentUser, key: str, status: int = 422) -> HTTPException:
     return HTTPException(status_code=status, detail=text(_lang(user), key))
 
 
-def _conflict(user: CurrentUser, lock_version: int) -> HTTPException:
-    return HTTPException(status_code=409, detail={"message": text(_lang(user), "apiError.conflict"), "lock_version": lock_version})
+def _conflict(user: CurrentUser, lock_version: int, *, db: Session | None = None, updated_by: int | None = None, updated_at: datetime | None = None) -> HTTPException:
+    """409 der optimistischen Sperre. Mit ``db`` zusätzlich wer/wann (Studio P3, Zustand 18):
+    ``updated_at`` des aktuellen Stands und ``updated_by_name`` nur, wenn die Person zum selben
+    Mandanten gehört und selbst Vorlagen bearbeiten darf (``_studio_colleague_name``)."""
+    detail: dict[str, Any] = {"message": text(_lang(user), "apiError.conflict"), "lock_version": lock_version}
+    if db is not None:
+        detail["updated_at"] = updated_at.isoformat() if updated_at is not None else None
+        detail["updated_by_name"] = _studio_colleague_name(db, user, updated_by)
+    return HTTPException(status_code=409, detail=detail)
+
+
+def _studio_colleague_name(db: Session, user: CurrentUser, user_id: int | None) -> str | None:
+    """Anzeigename der Person, die den Stand zuletzt geändert hat - nur für ein aktives Konto im
+    Mandanten des Aufrufers mit Studio-Zugriff (``templates.edit``, wer Entwürfe speichern kann).
+    Sonst ``None`` (gelöschtes Konto, Plattform-Wartung, inzwischen entzogenes Recht): der Dialog
+    zeigt dann nur die Zeit. Keine Personendaten aus anderen Mandanten, kein Konto-Orakel."""
+    if user_id is None:
+        return None
+    row = db.scalar(select(AppUser).where(AppUser.id == user_id, AppUser.tenant_id == user.current_tenant_id))
+    if row is None or not row.is_active:
+        return None
+    granted, _roles = load_role_permissions(db, row.id)
+    if P.TEMPLATES_EDIT.value not in granted:
+        return None
+    return row.display_name or None
 
 
 def _validation_error(user: CurrentUser, exc: Exception) -> HTTPException:
@@ -565,7 +588,7 @@ def save_document_template_draft(template_id: uuid.UUID, body: DraftSave, db: Se
         db.commit()
     except template_service.TemplateConflictError as exc:
         db.rollback()
-        raise _conflict(user, exc.current_lock_version) from exc
+        raise _conflict(user, exc.current_lock_version, db=db, updated_by=exc.updated_by, updated_at=exc.updated_at) from exc
     except (ValidationError, LayoutValidationError) as exc:
         db.rollback()
         raise _validation_error(user, exc) from exc
@@ -1471,10 +1494,21 @@ class ComponentRead(BaseModel):
     lock_version: int
     node: dict[str, Any]
     updated_at: datetime
+    # Vorlagen dieses Mandanten, deren Entwurf oder veröffentlichte Fassung die Komponente einsetzt
+    usage_count: int = 0
 
 
-def _component_read(component: DocumentComponent) -> ComponentRead:
-    return ComponentRead(id=component.public_id, name=component.name, description=component.description, category=component.category, lock_version=component.lock_version, node=component.node_json, updated_at=component.updated_at)
+def _component_read(component: DocumentComponent, usage: dict[str, int] | None = None) -> ComponentRead:
+    return ComponentRead(
+        id=component.public_id,
+        name=component.name,
+        description=component.description,
+        category=component.category,
+        lock_version=component.lock_version,
+        node=component.node_json,
+        updated_at=component.updated_at,
+        usage_count=(usage or {}).get(str(component.public_id), 0),
+    )
 
 
 class ComponentWrite(BaseModel):
@@ -1490,7 +1524,8 @@ class ComponentWrite(BaseModel):
 @router.get("/document-components", response_model=list[ComponentRead])
 def list_document_components(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     permissions.require_view(user)
-    return [_component_read(row) for row in template_service.list_components(db, user.current_tenant_id)]
+    usage = template_service.component_usage(db, user.current_tenant_id)
+    return [_component_read(row, usage) for row in template_service.list_components(db, user.current_tenant_id)]
 
 
 @router.post("/document-components", response_model=ComponentRead, status_code=201)
@@ -1518,11 +1553,11 @@ def update_document_component(component_id: uuid.UUID, body: ComponentWrite, db:
         db.commit()
     except template_service.TemplateConflictError as exc:
         db.rollback()
-        raise _conflict(user, exc.current_lock_version) from exc
+        raise _conflict(user, exc.current_lock_version, db=db, updated_by=exc.updated_by, updated_at=exc.updated_at) from exc
     except ValueError as exc:
         db.rollback()
         raise http_error(user, exc) from exc
-    return _component_read(component)
+    return _component_read(component, template_service.component_usage(db, user.current_tenant_id))
 
 
 @router.delete("/document-components/{component_id}", status_code=204)

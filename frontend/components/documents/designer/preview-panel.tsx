@@ -6,6 +6,7 @@
 // Benutzer Zugriff hat). Hinweis-Panel (Studio P2, Zustand 09): Fehler und Hinweise getrennt, «Element
 // anzeigen» wählt das betroffene Element, «aktualisiert vor …». «PDF herunterladen»: mit
 // Beispieldaten frei, mit echten Daten nur mit Export-Recht und Aufdruck «Entwurf» (Backend).
+// Studio P3: meldet Seitenzahl und die am meisten sichtbare Seite («Seite 1 von N» in der Zoomleiste).
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
@@ -28,11 +29,14 @@ const AGE_TICK_MS = 5000;
 /** Modus «Einfach»: ein Klick in die Vorschau wählt den Knoten bzw. Baustein («source:…»). */
 export type PreviewPicking = { selected: string | null; onPick: (nodeId: string) => void; labelFor: (nodeId: string) => string | null };
 
-type Props = { brandId: string | null; onDiagnostics: (items: Diagnostic[]) => void; picking?: PreviewPicking };
+/** Sichtbare Seite (1-basiert) und Seitenzahl des Dokuments. */
+export type PageInfo = { page: number; count: number };
+
+type Props = { brandId: string | null; onDiagnostics: (items: Diagnostic[]) => void; picking?: PreviewPicking; onPageInfo?: (info: PageInfo | null) => void };
 
 type PreviewState = { pages: string[]; count: number; diagnostics: Diagnostic[]; boxes: NodeBox[]; pageSize: [number, number] | null };
 
-export function PreviewPanel({ brandId, onDiagnostics, picking }: Props) {
+export function PreviewPanel({ brandId, onDiagnostics, picking, onPageInfo }: Props) {
   const t = useTranslations("documentStudio");
   const { content, documentType, catalog, select, dataMode, setDataMode, protocolId, setProtocolId, sessionTemplateId } = useDesigner();
   const toast = useToast();
@@ -49,6 +53,8 @@ export function PreviewPanel({ brandId, onDiagnostics, picking }: Props) {
   const [now, setNow] = useState(() => Date.now());
   const [downloading, setDownloading] = useState(false);
   const cache = useRef(new Map<string, PreviewState>());
+  const pagesRef = useRef<HTMLDivElement>(null);
+  const [visiblePage, setVisiblePage] = useState(1);
   const withBoxes = picking !== undefined;
   const hiddenPages = Math.max(0, pageCount - pages.length);
   // Im Vorlagen-Editor wählt das Backend ohne Auswahl die letzte Sitzung der Vorlage
@@ -112,6 +118,38 @@ export function PreviewPanel({ brandId, onDiagnostics, picking }: Props) {
     // onDiagnostics ist stabil genug; die Vorschau hängt nur am Inhalt
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
+
+  // Am meisten sichtbare Seite (IntersectionObserver; ohne ihn, z. B. in Tests, bleibt es Seite 1)
+  useEffect(() => {
+    const container = pagesRef.current;
+    if (!container || typeof IntersectionObserver === "undefined" || pages.length === 0) return;
+    const ratios = new Map<Element, number>();
+    const items = Array.from(container.querySelectorAll(".studio-preview-page"));
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) ratios.set(entry.target, entry.intersectionRatio);
+        let best = 0;
+        let bestRatio = 0;
+        items.forEach((item, index) => {
+          const ratio = ratios.get(item) ?? 0;
+          if (ratio > bestRatio) {
+            best = index;
+            bestRatio = ratio;
+          }
+        });
+        if (bestRatio > 0) setVisiblePage(best + 1);
+      },
+      { threshold: [0, 0.25, 0.5, 0.75, 1] }
+    );
+    items.forEach((item) => observer.observe(item));
+    return () => observer.disconnect();
+  }, [pages]);
+  useEffect(() => {
+    onPageInfo?.(pageCount ? { page: Math.min(visiblePage, pageCount), count: pageCount } : null);
+    // onPageInfo ist ein State-Setter des Designers
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visiblePage, pageCount]);
+  useEffect(() => () => onPageInfo?.(null), []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const blockedByProtocol = dataMode === "data" && needsProtocol && !protocolId;
   const age = updatedAt === null ? null : Math.max(0, Math.round((now - updatedAt) / 1000));
@@ -200,7 +238,7 @@ export function PreviewPanel({ brandId, onDiagnostics, picking }: Props) {
         {state !== "error" && updatedAt !== null && diagnostics.length === 0 ? <p className="field-help u-m0">{t("dialogs.issues.none")}</p> : null}
       </section>
       {blockedByProtocol && <p className="field-help">{t("preview.protocolRequired")}</p>}
-      <div className={picking ? "studio-preview-pages studio-preview-pages-spread" : "studio-preview-pages"} style={{ zoom }}>
+      <div ref={pagesRef} className={picking ? "studio-preview-pages studio-preview-pages-spread" : "studio-preview-pages"} style={{ zoom }}>
         {pages.map((page, index) =>
           picking ? (
             <PickablePage key={index} src={page} alt={t("preview.pageAlt", { page: index + 1 })} boxes={boxes.filter((box) => box.page === index + 1)} pageSize={pageSize} picking={picking} />

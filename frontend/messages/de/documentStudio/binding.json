@@ -153,7 +153,7 @@
     "value": "Wert"
   },
   "data": {
-    "help": "Datenfelder aus hocX einfügen. Beim Export werden sie mit den Rechten der exportierenden Person gefüllt."
+    "help": "Datenfelder in einen Text ziehen oder im Text '{' tippen. Beim Export füllt hocX sie mit den Rechten der exportierenden Person."
   },
   "diagnosticCode": {
     "assetNotFound": "Bild oder Schrift nicht gefunden",

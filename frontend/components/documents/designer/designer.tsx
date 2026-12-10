@@ -9,12 +9,14 @@
 // Studio P2: Menü ⋯ als Zentrale (Modus, Revisionen, Zuweisungen, Bilder und Schriften, Duplizieren,
 // Tastenkürzel, Hilfe, Entwurf verwerfen), Dialog «Veröffentlichen» statt Rückfrage und Popover
 // «Veröffentlichen blockiert». Dialoge werden erst beim Öffnen geladen (Budget der Studio-Route).
+// Studio P3: Speicherkonflikt als Dialog mit wer/wann (409-Detail), Status «Konflikt · nicht
+// gespeichert», «in keiner Vorlage verwendet» in der Statuszeile, «Seite 1 von N» in der Zoomleiste.
 
 import { useShortcut } from "@/lib/keyboard/use-shortcut";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { DndContext, DragEndEvent, KeyboardSensor, PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 
@@ -22,11 +24,12 @@ import { BlockAppearancePanel } from "@/components/documents/designer/block-appe
 import { brandView, mm } from "@/components/documents/designer/brand-preview";
 import { Canvas, parseDropId } from "@/components/documents/designer/canvas";
 import { useCanvasData } from "@/components/documents/designer/canvas-data";
+import { conflictWho } from "@/components/documents/designer/conflict-text";
 import { DesignUsageBanner, DetachAction } from "@/components/documents/designer/design-usage-banner";
 import { DesignerProvider, DesignerState, SelectedBlock } from "@/components/documents/designer/designer-context";
 import { DocumentPanel } from "@/components/documents/designer/document-panel";
 import { InsertSource, LeftPanel, nodeLabel } from "@/components/documents/designer/left-panel";
-import { PreviewPanel } from "@/components/documents/designer/preview-panel";
+import { PageInfo, PreviewPanel } from "@/components/documents/designer/preview-panel";
 import { ElementActions, PropertiesPanel } from "@/components/documents/designer/properties-panel";
 import { areaLabel, DocumentSection, elementPath, RightPanel } from "@/components/documents/designer/right-panel";
 import { SimpleDesigner } from "@/components/documents/designer/simple-designer";
@@ -38,7 +41,7 @@ import { StatusBanner } from "@/components/ui/status-banner";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { ApiError } from "@/lib/api/client";
-import { apiErrorMessage, Brand, Capabilities, Diagnostic, DocumentAsset, DocumentTemplateDetail, DocumentTemplateInfo, EditorMode, ProtocolStructure, ReusableComponent, studioApi, StudioCatalog } from "@/lib/documents/api";
+import { apiErrorMessage, Brand, Capabilities, ConflictDetail, Diagnostic, DocumentAsset, DocumentTemplateDetail, DocumentTemplateInfo, EditorMode, ProtocolStructure, ReusableComponent, studioApi, StudioCatalog } from "@/lib/documents/api";
 import { docsUrl } from "@/lib/docs";
 import { useHistory } from "@/lib/documents/history";
 import { useStudioPanels } from "@/lib/documents/studio-panels";
@@ -50,6 +53,7 @@ const PublishDialog = dynamic(() => import("@/components/documents/designer/publ
 const PublishBlockedPopover = dynamic(() => import("@/components/documents/designer/publish-dialogs").then((m) => m.PublishBlockedPopover), { ssr: false });
 const RevisionsModal = dynamic(() => import("@/components/documents/revisions-modal").then((m) => m.RevisionsModal), { ssr: false });
 const AssignmentsModal = dynamic(() => import("@/components/documents/assignments-modal").then((m) => m.AssignmentsModal), { ssr: false });
+const ConflictDialog = dynamic(() => import("@/components/documents/designer/conflict-dialog").then((m) => m.ConflictDialog), { ssr: false });
 const ShortcutHelp = dynamic(() => import("@/components/ui/shortcut-help").then((m) => m.ShortcutHelp), { ssr: false });
 
 type StudioDialog = { kind: "publish" } | { kind: "revisions" } | { kind: "assignments"; templates: DocumentTemplateInfo[] } | { kind: "shortcuts" };
@@ -135,6 +139,11 @@ function DesignerWorkspace({ initial, sessionTemplateId, onDetach }: { initial: 
   const [dataMode, setDataMode] = useState<"sample" | "data">(sessionTemplateId ? "data" : "sample");
   const [protocolId, setProtocolId] = useState<string | null>(null);
   const [saveState, setSaveState] = useState<SaveState>("saved");
+  // 409: wer/wann (nur soweit das Backend es nennt); der Dialog lässt sich schliessen, die Leiste bleibt
+  const [conflict, setConflict] = useState<ConflictDetail | null>(null);
+  const [conflictOpen, setConflictOpen] = useState(false);
+  const [pageInfo, setPageInfo] = useState<PageInfo | null>(null);
+  const locale = useLocale();
   const initialBrandMode = (initial.template.draft_revision ?? initial.template.published_revision)?.brand_mode ?? "follow";
   const [brandMode, setBrandMode] = useState<"follow" | "pinned">(initialBrandMode);
   const [name, setName] = useState(templateDisplayName(t, initial.template));
@@ -215,10 +224,14 @@ function DesignerWorkspace({ initial, sessionTemplateId, onDetach }: { initial: 
           lockRef.current = result.revision.lock_version;
           setSaveDiagnostics(result.diagnostics);
           setTemplate((current) => ({ ...current, draft_revision: result.revision }));
+          setConflict(null);
+          setConflictOpen(false);
           setSaveState(isDirty() ? "dirty" : "saved");
         } catch (reason) {
           saveAgain.current = false;
           if (reason instanceof ApiError && reason.status === 409) {
+            setConflict(reason.detail && typeof reason.detail === "object" ? (reason.detail as ConflictDetail) : {});
+            setConflictOpen(true);
             setSaveState("conflict");
             return;
           }
@@ -385,6 +398,8 @@ function DesignerWorkspace({ initial, sessionTemplateId, onDetach }: { initial: 
     savedContent.current = reloaded.content;
     resetBrandMode(reloaded);
     lockRef.current = reloaded.draft_revision?.lock_version ?? null;
+    setConflict(null);
+    setConflictOpen(false);
     setSaveState("saved");
   }
 
@@ -616,6 +631,7 @@ function DesignerWorkspace({ initial, sessionTemplateId, onDetach }: { initial: 
             onPublish={() => void requestPublish()}
             onBack={sessionTemplateId ? undefined : () => void leave("/documents")}
             errorCount={errorCount}
+            usageNote={isSessionDocument && editable ? ((template.used_in ?? []).length ? t("usageStatus.usedIn", { count: (template.used_in ?? []).length }) : t("usageStatus.unused")) : null}
             onShowErrors={() => setBlockedOpen(true)}
             menuItems={menuItems}
             renderPublishPopover={(anchor) =>
@@ -648,7 +664,7 @@ function DesignerWorkspace({ initial, sessionTemplateId, onDetach }: { initial: 
           )}
           {saveState === "conflict" && (
             <div className="studio-readonly">
-              <StatusBanner tone="error" message={t("designer.conflict")} />
+              <StatusBanner tone="error" message={`${t("designer.conflict")} ${conflictWho(t, locale, conflict)}`} />
               <button type="button" className="button-secondary" onClick={() => void reloadFromServer()}>
                 {t("designer.conflictReload")}
               </button>
@@ -666,10 +682,10 @@ function DesignerWorkspace({ initial, sessionTemplateId, onDetach }: { initial: 
               {view !== "preview" && (
                 <div className="studio-canvas-wrap">
                   <Canvas zoom={zoom} />
-                  <ZoomBar zoom={zoom} onZoom={setZoom} onFit={() => fitZoom(ZOOM_MAX)} />
+                  <ZoomBar zoom={zoom} onZoom={setZoom} onFit={() => fitZoom(ZOOM_MAX)} pages={view === "split" ? pageInfo : null} />
                 </div>
               )}
-              {view !== "design" && <PreviewPanel brandId={template.brand_id} onDiagnostics={setPreviewDiagnostics} />}
+              {view !== "design" && <PreviewPanel brandId={template.brand_id} onDiagnostics={setPreviewDiagnostics} onPageInfo={setPageInfo} />}
             </main>
             {(() => {
               const jump = (section: DocumentSection) => {
@@ -721,6 +737,17 @@ function DesignerWorkspace({ initial, sessionTemplateId, onDetach }: { initial: 
           )}
           {dialog?.kind === "assignments" && <AssignmentsModal open onClose={() => setDialog(null)} types={initial.catalog.document_types} templates={dialog.templates} />}
           {dialog?.kind === "shortcuts" && <ShortcutHelp open onClose={() => setDialog(null)} />}
+          {saveState === "conflict" && conflictOpen && (
+            <ConflictDialog
+              detail={conflict}
+              onClose={() => setConflictOpen(false)}
+              onReload={() => void reloadFromServer()}
+              onOverwrite={() => {
+                setConflictOpen(false);
+                void save(true);
+              }}
+            />
+          )}
         </div>
       </DndContext>
     </DesignerProvider>

@@ -1,0 +1,79 @@
+{
+  "fieldInsert": {
+    "label": "Campi dati",
+    "empty": "Nessun campo dati corrispondente.",
+    "keys": "↑↓ scegliere · Invio inserire · Esc chiudere",
+    "hint": "Digita '{' per inserire un campo dati.",
+    "accessFinance": "Compilato solo con accesso alle finanze",
+    "accessPersonal": "Compilato solo con accesso ai dati personali"
+  },
+  "componentUsage": {
+    "line": "{kind} · {count, plural, =0 {in nessun modello} one {# modello} other {# modelli}}",
+    "panelHelp": "Le modifiche a un componente valgono in tutti i modelli che lo usano.",
+    "affects": "{count, plural, =0 {Non ancora usato in nessun modello.} one {Le modifiche valgono subito in # modello (bozze incluse).} other {Le modifiche valgono subito in # modelli (bozze incluse).}}",
+    "column": "Usato in",
+    "count": "{count, plural, =0 {–} one {# modello} other {# modelli}}"
+  },
+  "revisionDiff": {
+    "empty": "vuoto",
+    "yes": "sì",
+    "no": "no",
+    "value": "{label} {old} → {new}",
+    "path": "{area} › {name}",
+    "movedBefore": "ora prima di «{name}»",
+    "movedToEnd": "ora alla fine",
+    "movedFrom": "prima in {area}",
+    "field": {
+      "orientation": "Orientamento",
+      "width": "Larghezza",
+      "margins": "Margini",
+      "top": "sopra",
+      "right": "destra",
+      "bottom": "sotto",
+      "left": "sinistra",
+      "column_gap": "Spazio tra colonne",
+      "align": "Allineamento",
+      "background": "Sfondo",
+      "margin_top": "Spazio sopra",
+      "margin_bottom": "Spazio sotto",
+      "font": "Carattere",
+      "weight": "Spessore del carattere",
+      "default_master": "Modello di pagina predefinito",
+      "first_page_master": "Modello della prima pagina",
+      "language": "Lingua"
+    },
+    "enumValue": {
+      "portrait": "verticale",
+      "landscape": "orizzontale",
+      "left": "sinistra",
+      "center": "centro",
+      "right": "destra",
+      "solid": "continua",
+      "dashed": "tratteggiata",
+      "dotted": "punteggiata",
+      "contain": "adatta",
+      "cover": "riempi",
+      "stretch": "estendi",
+      "auto": "automatico",
+      "fill": "larghezza intera"
+    },
+    "setting": "Impostazione"
+  },
+  "conflictDialog": {
+    "title": "Conflitto di salvataggio",
+    "justNow": "proprio ora",
+    "minutesAgo": "{count, plural, one {# minuto} other {# minuti}} fa",
+    "hoursAgo": "{count, plural, one {# ora} other {# ore}} fa",
+    "at": "il {date}",
+    "byNameAt": "{name}, {age}. Le tue modifiche ci sono ancora.",
+    "byName": "{name}. Le tue modifiche ci sono ancora.",
+    "byAge": "Modificato {age}. Le tue modifiche ci sono ancora.",
+    "unknown": "Le tue modifiche ci sono ancora.",
+    "help": "«Carica nuova versione» scarta le tue modifiche non salvate. «Salva la mia versione» sovrascrive l’altra modifica.",
+    "later": "Decidi più tardi"
+  },
+  "usageStatus": {
+    "unused": "non usato in nessun modello",
+    "usedIn": "usato in {count, plural, one {# modello} other {# modelli}}"
+  }
+}
