@@ -57,7 +57,7 @@ def _setup(db):
 def test_collect_returns_only_the_persons_own_rows(db):
     _tenant, anna, _ben = _setup(db)
 
-    data = personal.collect(db, anna)
+    data = personal.collect(db, anna, mentions=personal.FORMAL_REQUEST)
 
     assert [row["status"] for row in data["attendance"]] == ["excused"]
     assert len(data["fines"]) == 1
