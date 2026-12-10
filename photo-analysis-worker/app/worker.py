@@ -85,7 +85,9 @@ def _process_job(engine, detector, job: dict, store: ObjectStore | None = None) 
 def _report(fn, *args, **kwargs) -> None:
     """Meldungen an /admin/jobs (Heartbeat, Läufe) sind best effort: scheitern sie, soll die
     Analyse trotzdem weiterlaufen. Dieser Container hat keinen Zugriff auf system_error_log -
-    ein dauerhaft fehlendes Lebenszeichen fällt dort stattdessen als überfälliger Worker auf."""
+    ein dauerhaft fehlendes Lebenszeichen fällt dort stattdessen als überfälliger Worker auf.
+    Fehlgeschlagene Aufträge überträgt das Backend ins Fehlerprotokoll
+    (FileService.report_failed_analysis_jobs, Job photo_analysis_auto_queue)."""
     try:
         fn(*args, **kwargs)
     except Exception:
@@ -123,8 +125,11 @@ def run() -> None:
             # A single malformed job (bad file on disk, unexpected DB state, ...) must
             # never crash the loop - mark it failed and keep polling for the next one.
             logger.exception("job %s failed", job["id"])
-            finish_job(engine, job["id"], status="failed", error=str(exc))
-            _report(record_job_run, engine, status="failure", started_at=started_at, error=f"{type(exc).__name__}: {exc}"[:4000])
+            # «Fehlerart: Text» - das Backend liest daraus nur die Fehlerart (vor dem ersten
+            # Doppelpunkt) fürs Fehlerprotokoll, nie den Text (kann Speicherpfade enthalten).
+            error = f"{type(exc).__name__}: {exc}"[:4000]
+            finish_job(engine, job["id"], status="failed", error=error)
+            _report(record_job_run, engine, status="failure", started_at=started_at, error=error)
         else:
             _report(record_job_run, engine, status="success", started_at=started_at)
 

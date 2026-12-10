@@ -4,7 +4,8 @@ for why this repo's tests run against the real dev DB in a rolled-back transacti
 of a separate test container/mock)."""
 from __future__ import annotations
 
-from app.api.routes.collaboration_ws import _active_app_domain_origins, parse_event_hint
+from app.api.routes.collaboration_ws import _active_app_domain_origins, _origin_allowed_for_tenant, parse_event_hint
+from app.core.config import settings
 from tests.factories import make_tenant, make_tenant_domain
 
 
@@ -28,6 +29,35 @@ def test_active_app_domain_origins_excludes_abgabebox_purpose_domain(db):
     tenant = make_tenant(db)
     make_tenant_domain(db, tenant.id, domain="abgabe.example.org", purpose="abgabebox")
     assert "https://abgabe.example.org" not in _active_app_domain_origins(db)
+
+
+def test_origin_for_tenant_allows_own_app_domain(db):
+    tenant = make_tenant(db)
+    make_tenant_domain(db, tenant.id, domain="eigene.example.org")
+    assert _origin_allowed_for_tenant("https://eigene.example.org", tenant.id, db)
+
+
+def test_origin_for_tenant_rejects_other_tenants_app_domain(db):
+    # WS-01: eine verifizierte Domain eines anderen Mandanten ist für diese Verbindung fremd
+    own = make_tenant(db)
+    other = make_tenant(db)
+    make_tenant_domain(db, own.id, domain="eigene2.example.org")
+    make_tenant_domain(db, other.id, domain="fremde.example.org")
+    assert not _origin_allowed_for_tenant("https://fremde.example.org", own.id, db)
+    assert _origin_allowed_for_tenant("https://fremde.example.org", other.id, db)
+
+
+def test_origin_for_tenant_is_fail_closed(db, monkeypatch):
+    tenant = make_tenant(db)
+    make_tenant_domain(db, tenant.id, domain="eigene3.example.org")
+    monkeypatch.setattr(settings, "traefik_domain", "app.example.test")
+    assert _origin_allowed_for_tenant("https://app.example.test", tenant.id, db)
+    assert not _origin_allowed_for_tenant(None, tenant.id, db)
+    assert not _origin_allowed_for_tenant("", tenant.id, db)
+    assert not _origin_allowed_for_tenant("https://eigene3.example.org", None, db)
+    # exakter Vergleich: kein Präfix-/Suffix-Treffer
+    assert not _origin_allowed_for_tenant("https://eigene3.example.org.evil.test", tenant.id, db)
+    assert not _origin_allowed_for_tenant("http://eigene3.example.org", tenant.id, db)
 
 
 def test_event_hint_passes_only_a_valid_id():

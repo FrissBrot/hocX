@@ -25,6 +25,17 @@ den Texten, die Version ist nicht älter als die zuletzt veröffentlichte Featur
 ``CHANGELOG.md`` (sonst: Seite für die neue Version neu prüfen), und die Übersicht im Register
 stimmt mit den gezählten Einträgen überein (die Seite zeigt diese Zahlen).
 
+Öffentliches Register (Plan 1.14 E, «Transparenz ohne Risiko»): Einträge, die noch nicht erledigt
+sind (offen/geplant/teilweise), stehen nur allgemein im Register - keine Code-Stellen, Dateipfade,
+Bezeichner oder Backticks (bei «teilweise» darf der Beleg den umgesetzten Teil nennen); Einzelheiten
+liegen im privaten Register. P1/P2 nennen zusätzlich eine
+Zielversion (x.y), «Betrieb» oder ausdrücklich «ohne Termin».
+
+Zeilenanker (Plan 1.14 D): Die eingecheckte Datei enthält bewusst keine Zeilennummern. Beim Bau des
+Frontend-Images (build-test-images.yml) schreibt ``--release-ref <commit>`` zusätzlich je Beleg die
+Zeile, in der das Symbol bzw. der Test im gebauten Stand steht, und den Commit; die Seite verlinkt
+dann das Release-Tag bzw. diesen Commit mit Zeile. Ohne Zeile (lokal, E2E) verlinkt sie die Datei.
+
 Ziel: ``frontend/lib/website/security-claims.generated.json`` (das Frontend-Image enthält nur
 ``frontend/``, darum eingecheckt). Nie von Hand bearbeiten.
 
@@ -32,6 +43,7 @@ Aufruf:
   python3 scripts/check-security-claims.py                  # prüfen und Datei schreiben
   python3 scripts/check-security-claims.py --check          # CI/Pre-Commit: nur prüfen
   python3 scripts/check-security-claims.py --check --root D # anderen Stand prüfen
+  python3 scripts/check-security-claims.py --release-ref SHA # Image-Bau: mit Zeilen und Commit
 """
 from __future__ import annotations
 
@@ -145,7 +157,63 @@ def parse_register(text: str) -> tuple[dict[str, str], dict[str, int], dict[str,
     return rows, counts, overview
 
 
-def _check_evidence(root: Path, evidence: object, where: str, register_rows: dict[str, str], errors: list[str]) -> list[dict]:
+_OPEN_STATUSES = ("offen", "geplant", "teilweise")
+_DETAIL_PATTERNS = (
+    (re.compile(r"`"), "Backticks (Code)"),
+    (re.compile(r"\b[\w.-]+/[\w./-]*\.(?:py|tsx?|m?js|json|ya?ml|sh|sql|md|toml|conf)\b|\b\w+\.(?:py|tsx?|sh|sql)\b"), "Dateipfad"),
+    (re.compile(r"\b[a-z][a-z0-9]*_[a-z0-9_]+\b|\b[A-Z][A-Z0-9]*_[A-Z0-9_]+\b"), "Bezeichner aus dem Code"),
+    (re.compile(r"\b\w+\(\)"), "Funktionsname"),
+)
+# Übergang 1.14: diese Einträge ändert der parallele Betriebs-Fix-PR (#301, fix/1.14-review-betrieb).
+# Um Konflikte zu vermeiden, werden sie erst nach dessen Merge allgemein gefasst - danach hier entfernen.
+_PENDING_GENERALIZE = frozenset({"A-05", "B-03", "B-04", "B-08", "B-09", "TM-17"})
+_TARGET = re.compile(r"(?<![\d.])\d+\.\d+(?![\d])|\bBetrieb\b|ohne Termin", re.I)
+
+
+def check_register_public(text: str) -> list[str]:
+    """Nicht erledigte Einträge nur allgemein (Transparenz ohne Risiko), P1/P2 mit Zielversion."""
+    errors: list[str] = []
+    header: list[str] = []
+    for line in text.splitlines():
+        if not line.startswith("|"):
+            header = []
+            continue
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        if not header:
+            header = cells
+            continue
+        if set(line.replace("|", "").strip()) <= set("-: ") or "Status" not in header or "ID" not in header:
+            continue
+        row = dict(zip(header, cells))
+        status = row.get("Status", "")
+        if not status.startswith(_OPEN_STATUSES):
+            continue
+        rid = row.get("ID", "?")
+        if rid in _PENDING_GENERALIZE:
+            continue
+        for column, value in row.items():
+            # «teilweise»: der Beleg zeigt den umgesetzten Teil (Schutz), nicht die Lücke
+            if column == "ID" or (column == "Beleg" and status.startswith("teilweise")):
+                continue
+            for pattern, label in _DETAIL_PATTERNS:
+                if pattern.search(value):
+                    errors.append(f"{REGISTER} › {rid}: {label} in «{column}» - nicht erledigte Einträge öffentlich nur allgemein, Einzelheiten ins private Register")
+                    break
+        if row.get("Prio") in ("P1", "P2") and not _TARGET.search(" ".join([status, *(v for k, v in row.items() if k.startswith("Version"))])):
+            errors.append(f"{REGISTER} › {rid}: offener {row.get('Prio')}-Eintrag ohne Zielversion («Version / Plan»: x.y, «Betrieb» oder «ohne Termin»)")
+    return errors
+
+
+def _symbol_line(content: str, needle: str, *, python_test: bool = False) -> int | None:
+    """Erste Zeile (1-basiert), in der der Beleg steht - Grundlage für den Zeilenanker."""
+    pattern = re.compile(rf"\bdef {re.escape(needle)}\(") if python_test else None
+    for number, line in enumerate(content.splitlines(), start=1):
+        if (pattern.search(line) if pattern else needle in line):
+            return number
+    return None
+
+
+def _check_evidence(root: Path, evidence: object, where: str, register_rows: dict[str, str], errors: list[str], *, lines: bool = False) -> list[dict]:
     if not isinstance(evidence, list) or not evidence:
         errors.append(f"{where}: mindestens ein Beleg nötig («evidence»)")
         return []
@@ -185,7 +253,10 @@ def _check_evidence(root: Path, evidence: object, where: str, register_rows: dic
             if not found:
                 errors.append(f"{ewhere}: Test «{name}» gibt es in {item['path']} nicht (mehr)")
                 continue
-            checked.append({"type": kind, "path": item["path"], "label": name})
+            entry = {"type": kind, "path": item["path"], "label": name}
+            if lines:
+                entry["line"] = _symbol_line(content, name, python_test=path.suffix == ".py" and name.startswith("test_"))
+            checked.append(entry)
             continue
         symbol = item.get("symbol")
         if not isinstance(symbol, str) or not symbol:
@@ -194,13 +265,15 @@ def _check_evidence(root: Path, evidence: object, where: str, register_rows: dic
         if symbol not in content:
             errors.append(f"{ewhere}: «{symbol}» steht nicht (mehr) in {item['path']} - Aussage prüfen")
             continue
-        # Bewusst keine Zeilennummer: sie änderte sich mit jeder Bearbeitung der fremden Datei und
-        # liess die generierte Datei in jedem parallelen Branch kollidieren. Markdown-Belege
-        # verlinken stattdessen die Überschrift (Anker), alle anderen die Datei.
+        # Im Repo bewusst keine Zeilennummer: sie änderte sich mit jeder Bearbeitung der fremden Datei.
+        # Markdown-Belege verlinken die Überschrift (Anker); die Zeile der übrigen schreibt nur der
+        # Image-Bau (--release-ref), passend zum gebauten Commit.
         entry = {"type": kind, "path": item["path"], "label": symbol}
         anchor = _heading_anchor(content, symbol) if path.suffix == ".md" else None
         if anchor:
             entry["anchor"] = anchor
+        elif lines:
+            entry["line"] = _symbol_line(content, symbol)
         checked.append(entry)
     return checked
 
@@ -216,7 +289,7 @@ def _heading_anchor(content: str, symbol: str) -> str | None:
     return None
 
 
-def build(root: Path) -> tuple[dict, list[str]]:
+def build(root: Path, release_ref: str | None = None) -> tuple[dict, list[str]]:
     errors: list[str] = []
     locales = list(json.loads((root / "i18n/locales.json").read_text(encoding="utf-8"))["locales"])
     try:
@@ -230,6 +303,7 @@ def build(root: Path) -> tuple[dict, list[str]]:
     total = sum(register_counts.values())
     if overview.get("Summe") != total or any(overview.get(status) != count for status, count in register_counts.items()):
         errors.append(f"{REGISTER}: Übersicht stimmt nicht mit den Einträgen überein (gezählt: {register_counts}, Summe {total})")
+    errors.extend(check_register_public(register_text))
 
     version_text = str(data.get("version", ""))
     version_match = _VERSION.fullmatch(version_text)
@@ -288,7 +362,7 @@ def build(root: Path) -> tuple[dict, list[str]]:
             if not isinstance(values, dict) or not all(isinstance(v, (int, float)) for v in values.values()):
                 errors.append(f"{where}: «values» muss Zahlen enthalten")
             out["values"] = values
-        evidence = _check_evidence(root, claim.get("evidence"), where, register_rows, errors)
+        evidence = _check_evidence(root, claim.get("evidence"), where, register_rows, errors, lines=release_ref is not None)
         kinds = {item["type"] for item in evidence}
         if status == "vorhanden" and not kinds & {"code", "test"}:
             errors.append(f"{where}: «vorhanden» braucht einen Beleg im Code oder in einem Test (sonst «betrieb» oder «geplant»)")
@@ -346,6 +420,7 @@ def build(root: Path) -> tuple[dict, list[str]]:
         "repository_url": data.get("repository_url"),
         "report_url": data.get("report_url"),
         "register": {**register_counts, "total": total},
+        **({"source_ref": release_ref} if release_ref else {}),
         "repository": repository,
         "resources": resources,
         "claims": claims_out,
@@ -361,9 +436,13 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
     parser.add_argument("--check", action="store_true", help="nur prüfen, nichts schreiben")
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
+    parser.add_argument("--release-ref", help="Commit des Image-Baus: Belege mit Zeilennummer und Commit schreiben (nur im Build, nie einchecken)")
     args = parser.parse_args(argv)
     root: Path = args.root
-    generated, errors = build(root)
+    if args.release_ref is not None and (args.check or not re.fullmatch(r"[0-9a-f]{7,40}", args.release_ref)):
+        print("Sicherheitsseite: --release-ref braucht einen Commit (hex) und schliesst --check aus", file=sys.stderr)
+        return 2
+    generated, errors = build(root, args.release_ref)
     output = root / OUTPUT
     if args.check and not errors:
         current = output.read_text(encoding="utf-8") if output.exists() else None

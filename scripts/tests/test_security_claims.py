@@ -32,7 +32,7 @@ REGISTER = """# Fundregister
 |---|---|---|---|---|---|---|
 | A-01 | P2 | Etwas | M1 | umgesetzt (1.9.1) | – | x |
 | A-02 | P2 | Später | M2 | geplant (1.14) | – | – |
-| A-03 | P2 | Unklar | M3 | offen | – | – |
+| A-03 | P2 | Unklar | M3 | offen | ohne Termin | – |
 """
 
 
@@ -94,6 +94,32 @@ class SecurityClaimsTests(unittest.TestCase):
         self.assertEqual(generated["register"], {"umgesetzt": 1, "teilweise": 0, "geplant": 1, "akzeptiert": 0, "offen": 1, "total": 3})
         self.assertNotIn("line", generated["claims"][0]["evidence"][0])
         self.assertEqual(self.run_main("--check")[0], 0)
+
+    def test_release_ref_writes_lines_and_commit(self):
+        self.source([
+            claim(evidence=[{"type": "code", "path": "app/auth.py", "symbol": "return user"}]),
+            claim("X-TWO", evidence=[{"type": "test", "path": "tests/test_auth.py", "test": "test_login_works"}]),
+        ])
+        code, _ = self.run_main("--release-ref", "abc1234")
+        self.assertEqual(code, 0)
+        generated = json.loads((self.root / module.OUTPUT).read_text(encoding="utf-8"))
+        self.assertEqual(generated["source_ref"], "abc1234")
+        self.assertEqual(generated["claims"][0]["evidence"][0]["line"], 2)
+        self.assertEqual(generated["claims"][1]["evidence"][0]["line"], 1)
+        self.assertEqual(self.run_main("--release-ref", "nicht-hex")[0], 2)
+        self.assertEqual(self.run_main("--check", "--release-ref", "abc1234")[0], 2)
+
+    def test_open_register_entries_only_general(self):
+        register = REGISTER.replace("| A-03 | P2 | Unklar | M3 | offen | ohne Termin | – |",
+                                    "| A-03 | P2 | `_load_flow` liest per GET | M3 | offen | – | `app/x.py` |")
+        self.write("security-audit/REGISTER.md", register)
+        self.source([claim()])
+        errors = "\n".join(self.errors())
+        self.assertIn("A-03: Backticks", errors)
+        self.assertIn("A-03: offener P2-Eintrag ohne Zielversion", errors)
+        # allgemein formuliert und mit «ohne Termin» als Entscheid: ok
+        self.write("security-audit/REGISTER.md", REGISTER)
+        self.assertEqual(self.errors(), [])
 
     def test_claim_without_evidence_fails(self):
         self.source([claim(evidence=[])])

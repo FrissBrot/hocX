@@ -9,6 +9,13 @@ nachgeführt; neue Funde (Review, Nachtlauf, Vorfall, Audit) kommen mit ID und S
 Eintrag ohne Status. «umgesetzt» nur mit Beleg (CHANGELOG-Eintrag, Commit auf `main` oder
 überprüfbare Einstellung); Einträge «(1.9.1)» belegt der Abschnitt `[1.9.1]` im `CHANGELOG.md`.
 
+**Öffentlich nur allgemein (seit 1.14):** Das Repository ist öffentlich. Einträge, die noch nicht
+erledigt sind (offen, geplant, teilweise), nennen nur ein allgemeines Thema und die Zielversion
+(P1/P2: x.y, «Betrieb» oder «ohne Termin») - keine Code-Stellen, Dateipfade, Bezeichner oder
+Abläufe, die einen Angriff erleichtern. Einzelheiten führt der Betreiber im privaten Register.
+Nach der Behebung bekommt der Eintrag die volle Beschreibung mit Beleg.
+`scripts/check-security-claims.py` prüft das in der CI.
+
 Status-Werte: «umgesetzt (Version)», «teilweise (Version) – Rest: …», «geplant (Version)»,
 «akzeptiert (Begründung)», «offen».
 
@@ -24,12 +31,12 @@ Massnahmen. Sie sind mit 1.9.1 umgesetzt (Zweige `fix/sec-1.9.1-*`, zusammengef�
 
 | Status | Anzahl |
 |---|---|
-| umgesetzt | 47 |
+| umgesetzt | 50 |
 | teilweise | 17 |
 | geplant | 10 |
-| akzeptiert | 5 |
-| offen | 20 |
-| **Summe** | **99** |
+| akzeptiert | 6 |
+| offen | 19 |
+| **Summe** | **102** |
 
 Gezählt sind die Tabellen «Register» und «Bedrohungsmodell-Review»; `scripts/check-security-claims.py`
 prüft die Zahlen in der CI (die Sicherheitsseite der Website zeigt sie).
@@ -43,14 +50,14 @@ prüft die Zahlen in der CI (die Sicherheitsseite der Website zeigt sie).
 | A-02 | P2 | Kein Start-Check, dass die Laufzeit als `hocx_app` läuft | Q4 | umgesetzt (1.6.2) | – | CHANGELOG 1.6.2 «Start-Check der Datenbankrolle (A-02)», c7fbf445 |
 | A-03 | P2 | RLS ohne gebundenen Mandanten offen (fail-open) | M8 (Etappen a/b), M15 (c) | umgesetzt (1.14) | Etappen a/b 1.9.1, Messphase 1.12.1, Etappe c 1.14 | Etappen a/b: CHANGELOG [1.9.1] «Ausdrücklicher Systemkontext»; Messphase: `app/core/rls_unscoped_monitor.py` (0701, CHANGELOG 1.12.1); Etappe c «kein Kontext = keine Zeilen»: Migration `backend/alembic/versions/0900_rls_fail_closed.py` (Systemzweig nur `hocx_app`/`hocx_connector` per `session_user`, Schalter `rls_enforcement` nur Eigentümer, `admin_cli rls-mode`, Änderungen per Trigger auditiert, Warnung auf /admin/system; Security-Review 1.14: `app.tenant_id` nur für App/Connector/Foto-Worker, Mandantenzeile nur mit Beziehung, `hocx_tenant_card`, `audit_insert` eingeschränkt), Tests `backend/tests/test_rls_fail_closed.py`, `backend/tests/test_migration_0900_rls_fail_closed.py`, CI `backend-rls` unter enforce, RUNBOOK 37, `changelog.d/rls-fail-closed.md` |
 | B-01 | P2 | Admin-API akzeptiert Origin der Hauptdomain | Q5 | umgesetzt (1.6.2) | – | CHANGELOG 1.6.2 (B-01), 4b15ed46 |
-| B-02 | P2 | Admin-Konto ohne Passkey: Passwort allein genügt (TOFU ohne Frist) | Q6, M11 | teilweise (1.6.2, 1.9.1) – Rest: Einmal-Registrierungscode statt Vertrauen auf das Passwort | Versionsplan 1.9.0 (M11) | Teil 1: CHANGELOG 1.6.2 «Admin-Konten ohne Passkey (B-02)», 4b15ed46; Teil 2 (Frist für die Ersteinrichtung, `admin_cli allow-passkey-setup`): CHANGELOG [1.9.1] |
+| B-02 | P2 | Ersteinrichtung des Passkeys für Admin-Konten noch nicht vollständig abgesichert | Q6, M11 | teilweise (1.6.2, 1.9.1) – Rest: Ersteinrichtung weiter absichern | Versionsplan 1.9.0 (M11) | CHANGELOG 1.6.2 (B-02) und [1.9.1] |
 | C-01 | P2 | Dokument-Worker ohne Netzabschottung | M2 | umgesetzt (1.9.1) | Versionsplan 1.8.1 | CHANGELOG [1.9.1] «Netze getrennt» (`parser-egress` intern) und «Landlock für den document-worker» |
 | C-02 | P2 | Kein einheitliches Pixel-Limit (auch Abgabebox) | M3 | umgesetzt (1.9.1) | Versionsplan 1.8.1 | CHANGELOG [1.9.1] «Einheitliches Pixel-Limit (80 MP)» (`app/core/image_limits.py`, Abgabebox, Foto-Worker) |
-| D-01 | P2 | Keine Erkennung von Autorisierungs-/Enumerationsmustern nach der Anmeldung | M10 | teilweise (1.9.1) – Rest: ID-Enumeration über öffentliche Tokens | Versionsplan 1.9.0 | CHANGELOG [1.9.1]: Regel `authz_probe` (403/404-Häufung je Konto), Regel `rls_violation` (RLS-Fehler 42501) |
+| D-01 | P2 | Keine Erkennung von Autorisierungs-/Enumerationsmustern nach der Anmeldung | M10 | teilweise (1.9.1) – Rest: weitere Erkennungsregeln | Versionsplan 1.9.0 | CHANGELOG [1.9.1] |
 | D-02 | P2 | Alarmkanal nicht selbst überwacht | M7 | umgesetzt (1.9.1) | Versionsplan 1.8.1 | CHANGELOG [1.9.1]: Check `alert_channel` mit Lebenszeichen |
 | D-03 | P2 | Sicherheitsprotokolle gegenüber kompromittiertem Backend nicht geschützt | M1, M18 | umgesetzt (1.9.1) | Versionsplan 1.8.1 (M1), 1.9.1 (M18) | CHANGELOG [1.9.1]: Owner-URL nur im Dienst `migrate` (M1), Sicherheitsprotokolle append-only (M18, `0370_security_log_append_only`) |
 | D-04 | P2 | Kein Ablauf für bestätigte Kompromittierung | M6 | umgesetzt (1.9.1) | – | RUNBOOK Abschnitt 33, Abschnitt 28 (1.7.0, 8d2f45d2); Trockenübung ist Betreiberaufgabe (33.9) |
-| E-02 | P2 | Keine Egress-Beschränkung | M2; Host-Egress-Filter (langfristig) | teilweise (1.9.1) – Rest: Host-Egress-Filter (langfristig) | Versionsplan 1.8.1 (M2), Host-Filter Backlog | CHANGELOG [1.9.1] «Netze getrennt»: Internet nur über `egress`/`clamav-egress`, Parser-Worker ohne Internet |
+| E-02 | P2 | Keine Egress-Beschränkung | M2; Host-Egress-Filter (langfristig) | teilweise (1.9.1) – Rest: Host-Egress-Filter (langfristig) | Versionsplan 1.8.1 (M2), Host-Filter Backlog | CHANGELOG [1.9.1] «Netze getrennt» |
 | F-01 | P2 | Backend hält Superuser-URL und alle Rollenpasswörter | M1 | umgesetzt (1.9.1) | Versionsplan 1.8.1 | CHANGELOG [1.9.1] «Migrationen in einem eigenen Einmal-Dienst» |
 | F-02 | P2 | storage-/backup-worker mit unnötigen Secrets | Q7 | umgesetzt (1.9.1) | Versionsplan 1.8.1 | CHANGELOG [1.9.1] «`ADMIN_AUTH_SECRET` signiert nur noch Admin-Sitzungen»: Worker ohne Sitzungs-Secrets (`WORKER_SECRETS_PHASE_2` aktiv, `test_release_config.sh`); Rollback über `docker-compose.legacy-secrets.yml` |
 | F-03 | P2 | `ADMIN_AUTH_SECRET` zugleich Session- und Datenschlüssel, ohne Rotation | M5 | umgesetzt (1.9.1) | Versionsplan 1.8.1 | CHANGELOG [1.9.1]: `DATA_ENCRYPTION_KEY`, `CAMERA_SERIAL_KEY`, `ADMIN_AUTH_SECRET_PREVIOUS`, `rekey-data` |
@@ -58,20 +65,20 @@ prüft die Zahlen in der CI (die Sicherheitsseite der Website zeigt sie).
 | G-02 | P2 | `security-lint` ausser Betrieb, nicht bei Push | Q2 | umgesetzt (1.6.2) | – | CHANGELOG 1.6.2 (G-02/G-03), 132c06fa |
 | G-03 | P2 | RBAC-/RLS-Audit rot; RLS-Testmodus in keiner CI | Q3, M9 | umgesetzt (1.9.1) | Versionsplan 1.9.0 (M9) | CHANGELOG [1.9.1]: ganze Backend-Suite im RLS-Testmodus im wöchentlichen RBAC-Audit (`.github/workflows/rbac-audit.yml`) |
 | G-04 | P2 | Image-Scan rot, Gate nur CRITICAL | M4 | umgesetzt (1.9.1) | Versionsplan 1.8.1 (M4-Rest) | CHANGELOG [1.9.1] «Lieferkette»: Gate HIGH/CRITICAL mit Fix, Laufzeit-Images ohne pip/npm, `.github/trivy-allowlist.json` |
-| G-05 | P2 | Kein generisches SAST, Dependabot-Warnungen aus | – (langfristig) | teilweise (1.12.1) – Rest: Sichtung der Semgrep-/CodeQL-Funde als Daueraufgabe, Fehlalarme dismissen (Repo-Owner) | – | CodeQL default setup aktiv; `.github/workflows/semgrep.yml` (gepinnt, SARIF, nicht blockierend); 3 CodeQL-Funde behoben (CHANGELOG 1.12.1) |
-| H-01 | P2 | RPO/RTO nicht definiert und nicht gemessen | M13 | teilweise (1.9.1) – Rest: Restore-Dauer im Admin-Portal anzeigen, RTO in einer DR-Übung messen | Versionsplan 1.9.0 | `docs-site/docs/technik/backup/betrieb.md` «Wiederherstellungsziele und Notfallmappe», RUNBOOK 15 (CHANGELOG [1.9.1]); RPO 6 h / RTO 8 h festgelegt (30.11./1.12.2026) |
+| G-05 | P2 | Kein generisches SAST, Dependabot-Warnungen aus | – (langfristig) | teilweise (1.12.1) – Rest: Sichtung der Funde als Daueraufgabe (Repo-Owner) | Betrieb (Daueraufgabe) | CHANGELOG 1.12.1 |
+| H-01 | P2 | RPO/RTO nicht definiert und nicht gemessen | M13 | teilweise (1.9.1) – Rest: Wiederherstellungsdauer anzeigen und in einer Notfallübung messen | Versionsplan 1.9.0 | RUNBOOK 15, CHANGELOG [1.9.1] |
 | H-02 | P2 | Notfallmappe ohne Aktualitätskontrolle | M13 | umgesetzt (1.9.1) | Versionsplan 1.9.0 | CHANGELOG [1.9.1] «Notfallmappe» (`0366_recovery_kit`): Bestätigung mit Zeitpunkt/Person, Meldung «veraltet» bei geänderter Schlüsselliste |
 | I-01 | P2 | Threat Model und Angriffsfläche veraltet | M14 | umgesetzt (1.9.1) | – | `security-audit/SECURITY_MODEL.md`, `ATTACK_SURFACE.md` (Stand 2026-11-30) |
 | I-02 | P2 | Kein zentrales Fundregister | M14 | umgesetzt (1.9.1) | – | diese Datei |
 | A-04 | P3 | Keine Regel, welche Jobs den Mandanten binden | M8 | umgesetzt (1.9.1) | Versionsplan 1.9.0 | SECURITY-RULES §1.5 (Systemkontext), Checker `unbound-session` in `scripts/check-security-rules.py` |
 | A-05 | P3 | Mandantenbezogene Tabellen ohne RLS, teils undokumentiert | – | teilweise (1.12.1) – Rest: `tenant` lesend offen (begründet: Album-Einladung per ID, Partnernamen), Spaltentrennung interner Felder mit A-10 | – | Migration `0700_rls_inventory_gaps` (audit_log/tenant_charge Lese-Policy, tenant_trust, tenant nur eigene Zeile schreibbar, legacy_ref ohne Rechte); Liste `backend/rls_global_tables.json` |
 | A-06 | P3 | Vollständigkeitstest erkennt neue Untertabellen nicht | – | umgesetzt (1.12.1) | – | `backend/tests/test_rls_inventory.py` (Katalog: tenant_id, Untertabelle über Elterntabelle oder begründete Liste; Akzeptanztest mit neuer Tabelle), SECURITY-RULES 2.1 |
-| A-07 | P3 | Lookup-Regel nur diff-basiert, 58 Altbestand-Aufrufe | – | offen | nicht im Versionsplan | – |
+| A-07 | P3 | Statische Regel für Datenbankabfragen prüft den Altbestand nicht vollständig | – | offen | nicht im Versionsplan | – |
 | A-08 | P3 | RLS-Testmodus nur wöchentlich, 8 Dateien | M9 | umgesetzt (1.12.1) | – | CI-Job `backend-rls` in `ci.yml` (Teilmenge `RLS_PR_TESTS` je PR), ganze Suite weiter wöchentlich (`rbac-audit.yml`, CHANGELOG [1.9.1]) |
-| A-10 | P3 | Mandanten-API und Plattform-Admin teilen eine DB-Rolle | M18 (Teil), getrennte Rollen (langfristig) | teilweise (1.9.1) – Rest: getrennte DB-Rolle für den Plattform-Admin (langfristig) | Versionsplan 1.9.1 (M18), volle Trennung Backlog | CHANGELOG [1.9.1]: Sicherheitsprotokolle append-only (M18), eigene Rolle `hocx_connector` für den Claude-Connector |
+| A-10 | P3 | Mandanten-API und Plattform-Admin teilen eine DB-Rolle | M18 (Teil), getrennte Rollen (langfristig) | teilweise (1.9.1) – Rest: getrennte DB-Rolle für den Plattform-Admin (langfristig) | Versionsplan 1.9.1 (M18), volle Trennung Backlog | CHANGELOG [1.9.1] (M18) |
 | B-03 | P3 | Mandanten-Passkey-Prüfung schwächer als Admin-Pfad | M19 | geplant (1.14) | 1.14 (Prüfung 05.12.2026: Vorgang noch per `GET` gelesen, `SignCountError` wie jeder Fehler, Detailtext an den Client) | `app/services/mfa_service.py` (`_load_flow`) |
 | B-04 | P3 | WebAuthn-Kern: `crossOrigin`, Zähler 0, Backup-Flags | M19 | geplant (1.14) | 1.14 (Prüfung 05.12.2026: `_verify_client_data` prüft nur Challenge und Origin, Zählerprüfung nur bei beiden Werten > 0) | `app/core/webauthn.py` |
-| B-05 | P3 | Admin-Session zustandslos, 12 h, kein Einzel-Widerruf | – (langfristig) | geplant (Backlog, ohne Termin) | Versionsplan «Langfristig» | – |
+| B-05 | P3 | Admin-Sitzungen nicht einzeln widerrufbar | – (langfristig) | geplant (Backlog, ohne Termin) | Versionsplan «Langfristig» | – |
 | B-06 | P3 | Anzeige der Sicherheitseinstellungen weicht ab | Q8 | umgesetzt (1.8.0, 1.9.1) | – | Anzeige: b15337fd (auf `main`, 1.8.0); getrennte Step-up-Vorgangsdauer 2 min: CHANGELOG [1.9.1] |
 | B-07 | P3 | «Letzter Owner» ohne Sperre; kein Break-Glass für Rolle/Aktivierung | M11 | umgesetzt (1.9.1) | – | CHANGELOG [1.9.1]: Sperre bei der Prüfung, `admin_cli set-role`, `activate`, `deactivate` |
 | B-08 | P3 | Organisations-Verifizierung ohne Passkey-Bestätigung | M20 | geplant (1.14) | 1.14 – heute bewusst als Prüfvermerk ohne Passkey ausgenommen (gilt auch für die Nonprofit-Genehmigung, die mitverifiziert); Entscheid offen | `tests/test_admin_step_up.py` (`EXEMPT`) |
@@ -81,33 +88,33 @@ prüft die Zahlen in der CI (die Sicherheitsseite der Website zeigt sie).
 | C-04 | P3 | Inline-Auslieferung mit ungeprüftem Import-MIME | M12 | umgesetzt (1.9.1) | Versionsplan 1.9.0 | CHANGELOG [1.9.1] «Scan-Status und Dateityp auf allen Eingangswegen» (feste Inline-Typenliste) |
 | C-05 | P3 | Mandantenimport ungeprüft; `pending`-Abgabebox-Dateien gesperrt | M12 | umgesetzt (1.9.1) | Versionsplan 1.9.0 | CHANGELOG [1.9.1] «Scan-Status und Dateityp auf allen Eingangswegen» (Mandantenimport, Nachscan Abgabebox) |
 | C-06 | P3 | Bild-/Video-/Word-Parser ausserhalb der Sandbox | Parser-Dienst (1.14) | teilweise (1.14) – Rest: Schriftdateien des Document Studio (fontTools) und reine Python-Metadatenleser (JPEG/PNG/WebP-Segmente und EXIF-Verzeichnisse über Pillows Python-Parser beim Entfernen bzw. Schreiben von Metadaten, Video-Container, GPS-Entfernen) laufen weiter in Backend bzw. Abgabebox; seccomp als Sperrliste statt Positivliste | 1.14 | `backend/app/parser/` (Dienst `parser-worker`: `network_mode: none`, ohne DB/Secrets, Kindprozesse mit Landlock, seccomp, rlimits), `backend/tests/test_parser_service.py`, Inventar `scripts/check-parser-boundary.py` (CI) + `backend/tests/test_parser_boundary.py`, `scripts/tests/test_release_config.sh`, `changelog.d/parser-sandbox.md` |
-| C-07 | P3 | Persönlicher Abgabe-Link ohne Trennung der Abgabebox | – (langfristig) | geplant (Backlog, ohne Termin) | Versionsplan «Langfristig»; in `ATTACK_SURFACE.md` geführt | – |
+| C-07 | P3 | Persönlicher Abgabe-Link: Abgabebox weiter härten | – (langfristig) | geplant (Backlog, ohne Termin) | Versionsplan «Langfristig» | – |
 | C-08 | P3 | Staging-Ordner ohne altersbasiertes Aufräumen | – | umgesetzt (1.9.1) | Versionsplan 1.9.1 | CHANGELOG [1.9.1]: Staging-Ordner nach 24 h geleert |
 | D-05 | P3 | Step-up-Fehlversuche (Mandant) ohne Alarm | M10 | umgesetzt (1.9.1) | – | CHANGELOG [1.9.1]: Regel `stepup_failures` |
-| D-06 | P3 | Status-Token laut Doku in der URL | – | teilweise (1.9.1) – Rest: Oberfläche zeigt weiter die URL mit `?token=`, Query-Weg nicht als veraltet markiert | nicht im Versionsplan | CHANGELOG [1.9.1]: RUNBOOK Abschnitt 12 empfiehlt den Header `Authorization: Bearer` |
+| D-06 | P3 | Übergabe des Status-Tokens vereinheitlichen | – | teilweise (1.9.1) – Rest: Oberfläche nachführen | nicht im Versionsplan | CHANGELOG [1.9.1], RUNBOOK 12 |
 | E-03 | P3 | Flaches Netz `default` | M16 | umgesetzt (1.9.1) | Versionsplan 1.9.1 | CHANGELOG [1.9.1] «Netze getrennt»; RUNBOOK Abschnitt 32 |
 | E-04 | P3 | `db`/`redis` ohne `no-new-privileges` usw. | M17 | umgesetzt (1.9.1) | Versionsplan 1.9.1 | CHANGELOG [1.9.1] «Container gehärtet» |
 | E-05 | P3 | `pids_limit` nur an drei Workern | M17 | umgesetzt (1.9.1) | Versionsplan 1.9.1 | CHANGELOG [1.9.1] «Container gehärtet» (`pids_limit` je Dienst) |
 | E-06 | P3 | Backend kann Traefik-Dateiprovider-Dateien anlegen | – | umgesetzt (1.9.1) | Versionsplan 1.9.1 | CHANGELOG [1.9.1]: Check `traefik_files` im Systemstatus (kritisch, ntfy) |
-| F-05 | P3 | Rotationsverfahren nur für drei Secrets | M6, M5 | teilweise (1.9.1) – Rest: Übergangsschlüssel für `STORAGE_CREDENTIALS_KEY`/`EXPORT_ENCRYPTION_KEY`, Rotationen von `LOCAL_S3_*`/`GARAGE_*` auf dem Test-Host üben | Versionsplan 1.8.1 (M5) | CHANGELOG [1.9.1] «Rollenpasswörter bei jedem Deploy abgleichen»; RUNBOOK 31: Tabelle aller Secrets mit Weg und Nebenwirkung |
+| F-05 | P3 | Rotationsverfahren nur für drei Secrets | M6, M5 | teilweise (1.9.1) – Rest: Übergangsschlüssel für weitere Secrets, Rotationen auf dem Test-Host üben | Versionsplan 1.8.1 (M5) | CHANGELOG [1.9.1], RUNBOOK 31 |
 | G-06 | P3 | Kein SBOM/Provenance, Promotion prüft Signatur nicht | M22 | umgesetzt (1.9.1) | Versionsplan 1.9.1 | CHANGELOG [1.9.1]: SBOM/Provenance, cosign-signierte SBOM, Prüfung vor Promotion und in `deploy.sh` |
 | G-07 | P3 | Python-Abhängigkeiten ohne Hashes | M22 | umgesetzt (1.9.1) | Versionsplan 1.9.1 | CHANGELOG [1.9.1]: Lockdateien mit Hashes (`scripts/lock-python-deps.sh`) |
-| G-08 | P3 | Härtung der GitHub-Einstellungen | Q1 (Teil) | teilweise (GitHub-Einstellung) – Rest: `sha_pinning_required`, erlaubte Actions einschränken, Umgebung `production` mit Branch-Policy, Job-Rechte in `release.yml` | nicht im Versionsplan | Branch-Schutz wie G-01; `gh api …/actions/permissions` am 2026-11-30: `sha_pinning_required: false`, `allowed_actions: all` |
+| G-08 | P3 | Härtung der GitHub-Einstellungen | Q1 (Teil) | teilweise (GitHub-Einstellung) – Rest: weitere Einstellungen härten (Repo-Owner) | nicht im Versionsplan | Branch-Schutz wie G-01 |
 | G-09 | P3 | Testnachweis an Token statt Test-Host gebunden | – (langfristig) | geplant (Backlog, ohne Termin) | Versionsplan «Langfristig» | – |
-| H-03 | P3 | `compact` macht böswillige Löschungen endgültig | – | offen | nicht im Versionsplan | – |
-| H-04 | P3 | Weg «neuer Server» nicht geübt | – (langfristig) | geplant (Backlog, ohne Termin) | Versionsplan «Langfristig»; Messvorlage in `backup/betrieb.md` | – |
+| H-03 | P3 | Aufräumen am Sicherungsziel kann böswillige Löschungen endgültig machen | – | offen | nicht im Versionsplan | – |
+| H-04 | P3 | Weg «neuer Server» nicht geübt | – (langfristig) | geplant (Backlog, ohne Termin) | Versionsplan «Langfristig» | – |
 | I-03 | P3 | Review ist Konvention, nicht nachweisbar | – | offen | nicht im Versionsplan | Branch-Schutz verlangt Checks, keine Review-Pflicht nachgewiesen |
 | I-04 | P3 | Kein Meldeweg für Schwachstellen | Q10 | umgesetzt (1.8.0, GitHub-Einstellung) | – | `SECURITY.md`, 2e3be849; `gh api …/private-vulnerability-reporting` am 2026-12-05: `enabled: true`; Sicherheitsseite /security und `/.well-known/security.txt` verweisen darauf (1.13.0) |
 | I-05 | P3 | Lokale Leitplanken opt-in | – | offen | nicht im Versionsplan | – |
-| X-01 | P3 | Passwort-Hashing nicht memory-hard | – (langfristig) | geplant (Backlog, ohne Termin) | Versionsplan «Langfristig» | – |
-| X-02 | P3 | `ValueError`-Texte ungefiltert an den Client | – | geplant (später) | nach 1.14 (Prüfung 05.12.2026: rund 100 Routen geben `detail=str(exc)` weiter) | `app/api/routes/protocols.py` |
+| X-01 | P3 | Passwort-Hashing auf ein neueres Verfahren umstellen | – (langfristig) | geplant (Backlog, ohne Termin) | Versionsplan «Langfristig» | – |
+| X-02 | P3 | Fehlermeldungen geben teils interne Texte an den Client weiter | – | geplant (später) | nach 1.14 | – |
 | X-03 | P3 | Strenge der Eingabeschemata nicht flächendeckend | – | offen | nicht im Versionsplan | – |
-| A-09 | VERIFY | Kein Katalognachweis für `SECURITY DEFINER`-Funktionen | – | offen | nicht im Versionsplan | – |
+| A-09 | VERIFY | Nachweis für Datenbankfunktionen mit erweiterten Rechten fehlt | – | offen | nicht im Versionsplan | – |
 | C-11 | VERIFY | Laufzeitwirksamkeit der Upload-Kontrollen nicht geprüft | – | offen | nicht im Versionsplan | – |
 | H-08 | P2 | Server und alle Sicherungen hängen an einem Anbieterkonto (Bedrohungsmodell-Review 2026-12-04) | Sicherungen an mehrere unabhängige Ziele | teilweise (1.14) – Rest: zweites Ziel tatsächlich in Betrieb nehmen und einmal daraus wiederherstellen (Betreiber, RUNBOOK 46); Zieltyp S3 mit Object Lock und Umzug alter Sicherungspunkte in der App (frühestens 1.15) | Plan «Backups an mehrere Orte» (4.12.2026), Konto-Härtung RUNBOOK 41 | 1.14: bis zu drei Borg-Ziele über SSH (`app/backup/config.py` `load_targets`, Migration `0920_backup_targets`), Läufe/Status/Prüfungen/Restore je Ziel, Fehler eines Ziels isoliert, «unveränderliche» Ziele ohne Retention, Ziele nur serverseitig (`deploy.sh --add-backup-target`), Admin-Alarm `backup_targets_changed`; Tests `tests/test_backup_targets.py` |
 | H-05 | VERIFY | Widersprüchliche Offsite-Doku; Borg in Produktion nicht belegt | – | offen – Rest: Borg-Lauf in Produktion belegen (Betreiber) | nicht im Versionsplan | RUNBOOK Abschnitt 10 seit 1.13.0 präzisiert (Hinweis gilt nur ohne Borg, Abschnitt 15); Sicherheitsseite nennt das Ziel nur als «vorgesehen» und führt den fehlenden Nachweis als Grenze; 1.14: weitere Ziele (H-08) zeigen Zustand und Prüfungen je Ziel im Adminportal - der Nachweis eines Borg-Laufs in Produktion bleibt Betrieb |
 | I-06 | VERIFY | Nachtlauf im Repo nicht beschrieben | – | offen | nicht im Versionsplan | – |
-| X-05 | VERIFY | S3-Endpunktprüfung lässt private Netze zu | – | offen | nicht im Versionsplan | – |
+| X-05 | VERIFY | S3-Endpunktprüfung lässt private Netze zu | – | akzeptiert (Eingabe nur durch Plattform-Admins über den privaten Admin-Zugang; private Netze für eigene Speicher sind gewollt) | – | – |
 | C-09 | INFO | Verschlüsselte Container für ClamAV nicht prüfbar | – | akzeptiert (systembedingte Grenze jedes Scanners; solche Dateien werden nie inline ausgeliefert und nur im document-worker geöffnet) | – | 03-GAP-ANALYSIS C-09 |
 | C-10 | INFO | Container-Subtyp nicht geprüft | – | akzeptiert (bewusster, im Code dokumentierter Entscheid; Folge nur falscher Typ beim Download) | – | 03-GAP-ANALYSIS C-10 |
 | D-07 | INFO | Vorfälle überdauern ihre Belege | – | akzeptiert (kurze Frist für `auth_event` datenschutzrechtlich begründet; Belege für Verletzungen nach RUNBOOK 28.3/33.3 sichern, Kennzeichen «Datenschutzverletzung» hält Vorfälle 730 Tage) | – | CHANGELOG 1.7.0 (LEG-005/LOG-001) |
@@ -116,10 +123,13 @@ prüft die Zahlen in der CI (die Sicherheitsseite der Website zeigt sie).
 | E-08 | INFO | HSTS uneinheitlich, `preload` auch für Mandanten-Domains | – | umgesetzt (1.9.1) | Versionsplan 1.9.1 | CHANGELOG [1.9.1]: HSTS nur in Traefik, Entscheid in `infra/traefik/dynamic/security.yml` |
 | F-06 | INFO | Secret-Dateien 0644, doppelte Ablage | M5 | umgesetzt (1.9.1) | Versionsplan 1.8.1 («F-06 Secret-Dateirechte») | CHANGELOG [1.9.1]: `deploy.sh` prüft `.secrets/` (0700, Besitzer, keine Symlinks) |
 | F-07 | INFO | Tote `REDIS_URL` im backup-worker | Q7 | umgesetzt (1.6.2) | – | CHANGELOG 1.6.2 (F-02, F-07), 5b37789a |
-| G-10 | INFO | Pflegehinweise Workflows | – | offen | nicht im Versionsplan | `ci.yml` am 2026-11-30: Schritt «Install BorgBackup» weiter doppelt, Kommentar «Non-blocking» unverändert |
+| G-10 | INFO | Pflegehinweise Workflows | – | offen | nicht im Versionsplan | – |
 | H-06 | INFO | Voll-Restore verliert Anmeldeereignisse/Vorfälle seit dem Punkt | M6 | umgesetzt (1.9.1) | – | RUNBOOK 33.3: alte DB `hocx_pre_restore_<zeit>` erst nach Auswertung entfernen (CHANGELOG [1.9.1]) |
 | H-07 | INFO | Vertraulichkeit der Backups hängt am Produktivserver | – | akzeptiert (bei einem selbst sichernden System unvermeidbar und dokumentiert; Vorgehen bei Abfluss in RUNBOOK 33.4 D) | – | `docs-site/docs/technik/backup/sicherheit.md` |
 | X-04 | INFO | CSP `style-src 'unsafe-inline'`; Permissions-Policy nur am Edge | – | akzeptiert (bewusst, begründet in `frontend/lib/csp.ts`) | – | 03-GAP-ANALYSIS X-04 |
+| BG-01 | P2 | Fehler des Foto-Analyse-Dienstes erschienen nicht im Fehlerprotokoll der Plattform-Administration (Altfund Audit 2026-09-30) | Backend überträgt fehlgeschlagene Aufträge ins Fehlerprotokoll | umgesetzt (1.14) | – | `app/services/file_service.py` (`report_failed_analysis_jobs`), `tests/test_photo_analysis_auto_queue.py`, `changelog.d/fix-fotoanalyse-fehlerprotokoll.md` |
+| WS-01 | P3 | WebSocket der Live-Bearbeitung akzeptierte als Origin die App-Domains aller Organisationen (Altfund Audit 2026-09-30) | Origin nur Hauptdomain und Domains der eigenen Organisation | umgesetzt (1.14) | – | `app/api/routes/collaboration_ws.py` (`_origin_allowed_for_tenant`), `tests/test_collaboration_ws.py`, `changelog.d/sicherheit-live-bearbeitung-domains.md` |
+| PUB-01 | INFO | Virenscanner-Status nannte Lesern der Abgaben die ClamAV-Version (Altfund Audit 2026-09-30) | Nur online/offline ausgeben | umgesetzt (1.14) | – | `app/api/routes/submission_assignments.py` (`get_clamav_status`), `tests/test_clamav_status_route.py`, `changelog.d/sicherheit-virenscanner-status.md` |
 
 ## Bedrohungsmodell-Review 2026-12-04 (TM-)
 
@@ -131,17 +141,17 @@ Plattform-Admin, Lieferkette, Server-Härtung …). Umsetzung 1.12.1 und 1.13.0 
 |---|---|---|---|---|---|---|
 | TM-01 | P1 | Kein phishing-resistenter Faktor erzwingbar | Passkey-Pflicht je Organisation und Rolle | umgesetzt (1.13.0) | – | `app/core/passkey_policy.py`, `tests/test_passkey_policy.py`, RUNBOOK 42 |
 | TM-02 | P1 | Frische (abgephishte) Sitzung erfüllt den Step-up automatisch | Faktor-Bestätigung im Vorgang, an die Anfrage gebunden | umgesetzt (1.13.0) | – | `app/auth_security/action_confirm.py`, `tests/test_action_confirm.py` |
-| TM-03 | P1 | Postfach genügt zur Übernahme von Konten ohne Faktor | Veto-Link, Haltefrist, Sperrfrist nach Reset | teilweise (1.13.0) – Rest: Konten mit Faktor ändern die Adresse sofort, das Veto beendet danach nur Sitzungen | – | `tests/test_email_change_hold.py`, Migration `0801`, RUNBOOK 42 |
-| TM-04 | P1 | Mail-Domain ohne DMARC/MTA-STS/TLS-RPT/CAA, DKIM falsch publiziert | DNS-Einträge setzen | offen (Betrieb) – Anleitung RUNBOOK 40, Einträge nicht belegt | Betrieb | RUNBOOK 40 |
-| TM-05 | P2 | Plattform-Admin: zerstörerische Aktionen ohne Meldung, Frist oder Vier-Augen | Admin-Alarm, Löschfrist, Vier-Augen | teilweise (1.12.1, 1.13.0) – Rest: Vier-Augen-Prinzip | 1.14+ | `app/auth_security/admin_action_alert.py` (1.12.1), `app/services/tenant_deletion_service.py` (1.13.0, 7 Tage), `tests/test_tenant_deletion.py` |
+| TM-03 | P1 | Postfach genügt zur Übernahme von Konten ohne Faktor | Veto-Link, Haltefrist, Sperrfrist nach Reset | teilweise (1.13.0) – Rest: Ablauf für Konten mit zweitem Faktor | ohne Termin | `tests/test_email_change_hold.py`, Migration `0801`, RUNBOOK 42 |
+| TM-04 | P1 | Schutzeinträge der Mail-Domain (DNS) unvollständig | DNS-Einträge setzen | offen (Betrieb) – Anleitung RUNBOOK 40, Einträge nicht belegt | Betrieb | RUNBOOK 40 |
+| TM-05 | P2 | Plattform-Admin: zerstörerische Aktionen ohne Meldung, Frist oder Vier-Augen | Admin-Alarm, Löschfrist, Vier-Augen | teilweise (1.12.1, 1.13.0) – Rest: Vier-Augen-Prinzip | 1.14+ | CHANGELOG 1.12.1 und 1.13.0 |
 | TM-06 | P2 | Sicherheitsprotokolle ohne Hash-Kette und laufende Offsite-Kopie | Hash-Kette, externer Anker | teilweise (1.14) – Rest: keine laufende Offsite-Kopie der Protokolle (Anker nur Kopf-Hash im Backup-Manifest und tägliche Mail), keine Signatur der Siegel; Altbestand nur ab dem Update nachweisbar | 1.14 | Migration `0950_log_hash_chain`, `app/services/log_chain_service.py`, `tests/test_log_chain.py`, Systemstatus `log_chain`, RUNBOOK «Hash-Kette» |
-| TM-07 | P2 | Keine Erkennung von Massen-Downloads berechtigter Konten | Zähler und Alarmregel | offen | – | – |
-| TM-08 | P2 | GitHub: Umgebung `production` ohne Reviewer, keine Review-Pflicht, breite Job-Rechte | GitHub-Einstellungen, Job-`permissions` | offen | Betrieb (ergänzt G-08, I-03) | – |
+| TM-07 | P2 | Erkennung ungewöhnlicher Datenabflüsse ausbauen | Erkennungsregel | offen | ohne Termin | – |
+| TM-08 | P2 | Härtung der GitHub-Einstellungen (Freigaben, Rechte) | GitHub-Einstellungen | offen | Betrieb (ergänzt G-08, I-03) | – |
 | TM-09 | P2 | Host-Härtung nicht dokumentiert und nicht überprüfbar | Host-Baseline im RUNBOOK | offen | Betrieb | – |
-| TM-10 | P3 | Drittsystem-Tokens langlebig/breit, Widerruf nicht im Kompromittierungsablauf | Token-Alter, Scope-Hinweise | offen | – | – |
-| TM-11 | P3 | Nutzerdateien ohne `sandbox`/CORP, kein COOP | Antwort-Header | offen | – | – |
-| TM-12 | P3 | Freigabe- und Abgabebox-Tokens im Klartext in der DB | Hashen | offen | – | – |
-| TM-13 | INFO | `SECURITY_MODEL.md` ohne neue Angreiferfähigkeiten | Modell ergänzen | offen | – | – |
+| TM-10 | P3 | Umgang mit Zugangsschlüsseln für Drittsysteme verbessern | Laufzeit, Umfang, Widerruf | offen | – | – |
+| TM-11 | P3 | Zusätzliche Schutz-Header für ausgelieferte Dateien | Antwort-Header | offen | – | – |
+| TM-12 | P3 | Freigabe-Links zusätzlich geschützt speichern | Speicherung härten | offen | – | – |
+| TM-13 | INFO | Sicherheitsmodell um neue Angreiferfähigkeiten ergänzen | Modell ergänzen | offen | – | – |
 | TM-14 | P2 | Neuer Faktor aus frischer Sitzung als Persistenz (auch Passkey-Einrichtung nach Fristablauf) | Abkühlung und «Das war ich nicht» für jeden weiteren Faktor | umgesetzt (1.13.0) | – | `tests/test_factor_veto.py`, Migration `0802_factor_veto`, `AUTH_NEW_FACTOR_COOLDOWN_HOURS` |
 | TM-15 | P3 | Vertrauensgrenze bei der Übernahme der Client-Adresse nachschärfen (Härtung, Security-Review 1.13) | Härtung | offen | – | – |
 | TM-16 | P2 | Verwaltung konnte die Login-Adresse eines anderen Kontos ohne Bestätigung im Vorgang ändern (nur Zeitfenster); danach «Passwort vergessen» an die neue Adresse | Bestätigung im Vorgang auf allen Wegen (`/users`, `/participants`, hitobito-Übernahme); Hinweis mit «Das war ich nicht» an die bisherige Adresse und Haltefrist wie beim eigenen Wechsel | umgesetzt (1.13.0) | – | `app/api/routes/users.py` (`_changes_foreign_login_email`), `tests/test_action_confirm.py` (`test_foreign_login_email_change_needs_confirmation_on_every_path`), `tests/test_email_change_hold.py` |
@@ -163,6 +173,8 @@ Plattform-Admin, Lieferkette, Server-Härtung …). Umsetzung 1.12.1 und 1.13.0 
 Die IDs älterer Audits und Reviews (`SEC-…`, `SEC-AUTH-…`, `PRIV-…`, `CONC-…`, `MAIN-…`, `FAR-…`,
 dazu Datenschutz-Audit 2026-11-28 `LEG-…`, `INV-…`, `ABG-…`, `PBD-…`, Nachtlauf-Funde) werden hier
 nicht einzeln geführt. Sie sind behoben bzw. entschieden und in Code-Kommentaren, Tests und im
-`CHANGELOG.md` mit ihrer ID belegt (Suche nach der ID). `FINDINGS.md`, `TODO.md` und `STATE.md` in
-diesem Ordner sind der abgeschlossene Stand des Audits 2026-09-30. Wird ein solcher Fund wieder
+`CHANGELOG.md` mit ihrer ID belegt (Suche nach der ID). `STATE.md` in diesem Ordner ist der
+abgeschlossene Stand des Audits 2026-09-30; dessen `FINDINGS.md`, `TODO.md` und `findings-draft/`
+sind in 1.14 entfernt (alle Funde behoben, die letzten drei oben als BG-01, WS-01, PUB-01; Inhalt in
+der Git-Historie). Wird ein solcher Fund wieder
 aktuell (Regression), bekommt er hier eine Zeile mit seiner alten ID.

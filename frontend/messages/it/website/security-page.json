@@ -171,6 +171,13 @@
         "text": "State aggiungendo una nuova app di autenticazione al vostro account. Confermate proprio questa modifica con la vostra passkey.",
         "cancel": "Annullare",
         "confirm": "Confermare con la passkey"
+      },
+      "bind": {
+        "own": "Il vostro dispositivo",
+        "ownState": "accesso valido",
+        "copied": "cookie copiato",
+        "foreign": "Altro dispositivo",
+        "foreignState": "inutile"
       }
     },
     "mandanten": {

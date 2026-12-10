@@ -516,7 +516,7 @@ def _static_allowed_origins() -> set[str]:
     ) if o} | settings.extra_cors_origin_set
 
 
-def _active_app_domain_origins(db: Session | None = None) -> set[str]:
+def _active_app_domain_origins(db: Session | None = None, *, tenant_id: int | None = None) -> set[str]:
     """Every tenant's own verified custom app domain (tenant_service.py's "custom_domain"
     feature, tenant_domain.purpose='app'/status='active'), as an allowed WS Origin.
     Without this, `_static_allowed_origins` only ever covers the shared main domain, so a
@@ -531,6 +531,10 @@ def _active_app_domain_origins(db: Session | None = None) -> set[str]:
     Takes an optional `db` (used by tests, against the same transaction a fixture already
     set up) - the real call site always omits it and gets its own short-lived session, same
     as every other DB access in this module.
+
+    `tenant_id` (WS-01): nur die Domains dieses Mandanten. Ohne Angabe alle Mandanten - das
+    dient nur noch der Vorprüfung vor der Anmeldung (`_origin_allowed`); entschieden wird nach
+    der Anmeldung mit dem Mandanten der Verbindung (`_origin_allowed_for_tenant`).
     """
     owns_session = db is None
     session = db if db is not None else SessionLocal()
@@ -538,9 +542,10 @@ def _active_app_domain_origins(db: Session | None = None) -> set[str]:
         # Aktive App-Domains aller Mandanten (Origin-Prüfung vor der Anmeldung): Systemkontext (M8)
         bind_system_scope(session, "collab:origin_check")
     try:
-        domains = session.execute(
-            select(TenantDomain.domain).where(TenantDomain.purpose == "app", TenantDomain.status == "active")
-        ).scalars().all()
+        query = select(TenantDomain.domain).where(TenantDomain.purpose == "app", TenantDomain.status == "active")
+        if tenant_id is not None:
+            query = query.where(TenantDomain.tenant_id == tenant_id)
+        domains = session.execute(query).scalars().all()
         return {f"https://{domain}" for domain in domains}
     finally:
         if owns_session:
@@ -561,6 +566,20 @@ async def _origin_allowed(websocket: WebSocket) -> bool:
     return origin in await asyncio.to_thread(_active_app_domain_origins)
 
 
+def _origin_allowed_for_tenant(origin: str | None, tenant_id: int | None, db: Session | None = None) -> bool:
+    """WS-01: nach der Anmeldung zählt nur noch die Haupt-App-Domain (bzw. konfigurierte
+    Entwicklungs-/Zusatz-Origins) und die aktiven App-Domains des Mandanten der Verbindung - nie
+    die Domain eines anderen Mandanten. Exakter Vergleich, ohne Origin oder Mandant abgelehnt
+    (fail-closed)."""
+    if not origin:
+        return False
+    if origin in _static_allowed_origins():
+        return True
+    if tenant_id is None:
+        return False
+    return origin in _active_app_domain_origins(db, tenant_id=tenant_id)
+
+
 @router.websocket("/api/ws/protocols/{protocol_id}")
 async def protocol_collaboration(websocket: WebSocket, protocol_id: uuid.UUID) -> None:
     if not await _origin_allowed(websocket):
@@ -578,6 +597,10 @@ async def protocol_collaboration(websocket: WebSocket, protocol_id: uuid.UUID) -
         await websocket.close(code=4403)
         return
     protocol_id = internal_protocol_id
+    # WS-01: Origin gegen die Domains des eigenen Mandanten (die Vorprüfung oben kennt ihn noch nicht)
+    if not await asyncio.to_thread(_origin_allowed_for_tenant, websocket.headers.get("origin"), user.current_tenant_id):
+        await websocket.close(code=4403)
+        return
 
     can_edit = _can_edit(user)
 

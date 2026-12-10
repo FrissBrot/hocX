@@ -473,6 +473,29 @@
   color:var(--muted);
 }
 
+/* Symbol je Schritt (Design 2026-12-10) */
+.ws-sec-gic {
+  display:grid;
+  place-items:center;
+  width:38px;
+  height:38px;
+  border-radius:var(--radius-md);
+  background:var(--neutral-bg);
+  color:var(--text);
+}
+
+.ws-sec-gstep.is-gate .ws-sec-gic {
+  background:var(--accent-soft);
+  color:var(--accent-strong);
+}
+
+.ws-sec-gstep.is-ok .ws-sec-gic {
+  background:var(--success-bg);
+  color:var(--success-fg);
+}
+
+.ws-sec-gic .ws-icon,
+.ws-sec-bind .ws-icon,
 .ws-sec-gbr .ws-icon,
 .ws-sec-zone-h .ws-icon,
 .ws-sec-wall .ws-icon,
@@ -1495,22 +1518,7 @@
   font-size:var(--text-sm);
 }
 
-@media (max-width: 900px) {
-  .ws-sec-hero,
-  .ws-sec-grid3,
-  .ws-sec-split,
-  .ws-sec-infra {
-      grid-template-columns:minmax(0,1fr);
-  }
-  .ws-sec-layers li {
-      grid-template-columns:auto minmax(0,1fr);
-  }
-  .ws-sec-layers li span {
-      grid-column:2;
-  }
-  .ws-sec-nav {
-      top:56px;
-  }
+@media (max-width: 1100px) {
   .ws-sec-gflow {
       grid-template-columns:minmax(0,1fr);
       grid-template-rows:none;
@@ -1549,6 +1557,30 @@
       width:24px;
       border-left:2px dashed currentColor;
   }
+  .ws-sec-gcard .ws-sec-gic {
+      grid-row:span 2;
+  }
+  .ws-sec-grid4 {
+      grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .ws-sec-hero,
+  .ws-sec-grid3,
+  .ws-sec-split,
+  .ws-sec-infra {
+      grid-template-columns:minmax(0,1fr);
+  }
+  .ws-sec-layers li {
+      grid-template-columns:auto minmax(0,1fr);
+  }
+  .ws-sec-layers li span {
+      grid-column:2;
+  }
+  .ws-sec-nav {
+      top:56px;
+  }
   .ws-sec-repo-wrap,
   .ws-sec-reglegend {
       grid-template-columns:minmax(0,1fr);
@@ -1566,9 +1598,6 @@
       inset:50% 0 auto;
       border-left:none;
       border-top:2px dashed var(--danger-fg);
-  }
-  .ws-sec-grid4 {
-      grid-template-columns:repeat(2,minmax(0,1fr));
   }
   .ws-sec-split-ki {
       grid-template-columns:minmax(0,1fr);
@@ -1633,6 +1662,68 @@
   .ws-sec-cont-loop {
       grid-template-columns:minmax(0,1fr);
   }
+}
+
+@media (max-width: 480px) {
+  .ws-sec-bind {
+      flex-direction:column;
+      align-items:flex-start;
+      gap:var(--space-2);
+  }
+  .ws-sec-bind-arrow {
+      padding-left:var(--space-3);
+  }
+  .ws-sec-bind-arrow::after {
+      content:" ↓";
+  }
+}
+
+.ws-sec-res .ws-sec-res-arrow {
+  width:18px;
+  height:18px;
+  stroke:var(--muted);
+}
+
+/* Gerätebindung: eigenes Gerät gilt, kopiertes Cookie auf fremdem Gerät nicht (nur Bild, aria-hidden) */
+.ws-sec-bind {
+  display:flex;
+  flex-wrap:wrap;
+  gap:var(--space-3);
+  align-items:center;
+  margin-top:var(--space-2);
+}
+
+.ws-sec-bind-dev {
+  display:grid;
+  grid-template-columns:auto auto;
+  gap:var(--space-1) var(--space-2);
+  align-items:center;
+  padding:var(--space-2) var(--space-3);
+  border:1px dashed var(--border-strong);
+  border-radius:var(--radius-md);
+  font-weight:600;
+  font-size:var(--text-sm);
+}
+
+.ws-sec-bind-dev em {
+  grid-column:1/-1;
+  font-style:normal;
+  font-size:var(--text-xs);
+  color:var(--success-fg);
+}
+
+.ws-sec-bind-dev.is-off em {
+  color:var(--danger-fg);
+}
+
+.ws-sec-bind-arrow {
+  font-size:var(--text-xs);
+  font-weight:600;
+  color:var(--muted);
+}
+
+.ws-sec-bind-arrow::after {
+  content:" →";
 }
 
 /* Belege je Abschnitt (Datei, Symbol bzw. Testname aus security-claims.json) */
