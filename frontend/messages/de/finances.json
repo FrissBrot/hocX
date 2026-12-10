@@ -123,6 +123,7 @@
   "accountDeleteConflict": "Das Konto hat noch Buchungen oder Bussen und kann nicht gelöscht werden.",
   "txLockedByFineConflict": "Diese Buchung gehört zu einer einkassierten Busse. Bitte die Busse wiedereröffnen statt die Buchung zu ändern.",
   "todoFines": {
+    "amountInvalid": "Beträge: 0 bis 1 000 000 mit höchstens 2 Nachkommastellen.",
     "pageTitle": "Pendenzen-Bussen",
     "description": "Bussen für Pendenzen, die zu spät erledigt werden. Solange eine Pendenz offen ist, läuft die Busse. Beim Erledigen wird der Betrag eingefroren und kann einkassiert werden.",
     "ownOnlyDescription": "Deine laufenden und eingefrorenen Bussen für zu spät erledigte Pendenzen.",

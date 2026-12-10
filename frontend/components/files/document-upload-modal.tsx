@@ -205,6 +205,12 @@ export function DocumentUploadModal({
               if (event.dataTransfer.files.length > 0) addFiles(event.dataTransfer.files);
             }}
             onClick={() => inputRef.current?.click()}
+            onKeyDown={(event) => {
+              if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) {
+                event.preventDefault();
+                inputRef.current?.click();
+              }
+            }}
             role="button"
             tabIndex={0}
           >

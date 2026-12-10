@@ -157,6 +157,24 @@ def test_production_rejects_upload_when_friendly_captcha_response_body_is_not_js
     assert _run(captcha.verify_captcha("some-solution")) is False
 
 
+@pytest.mark.parametrize("body", [["success"], "success", 1, [{"success": True}]])
+def test_non_object_json_body_fails_closed_without_error(monkeypatch, body):
+    """FriendlyCaptcha liefert gueltiges JSON, aber kein Objekt: abgelehnt, kein AttributeError."""
+
+    class _Client(_BadJsonAsyncClient):
+        class _Response:
+            status_code = 200
+
+            def json(self):
+                return body
+
+    monkeypatch.setattr(settings, "friendly_captcha_sitekey", "site-123")
+    monkeypatch.setattr(settings, "friendly_captcha_api_key", "secret-456")
+    monkeypatch.setattr(captcha.httpx, "AsyncClient", _Client)
+
+    assert _run(captcha.verify_captcha("some-solution")) is False
+
+
 # --- Partial config (already-fixed 2026-08-25 case) stays fail-closed regardless of environment --
 
 

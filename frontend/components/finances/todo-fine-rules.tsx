@@ -1,5 +1,6 @@
 "use client";
 
+import { MAX_AMOUNT, parseRateAmount } from "@/lib/utils/amount";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -88,9 +89,9 @@ function toDraft(rule: TodoFineRule | null, tariffs: FineTariffGroup[]): Draft {
   };
 }
 
+/** Nur für die Vorschau; ungültige Eingaben zählen dort als 0 (Speichern wird vorher geprüft). */
 function amountOf(value: string): number {
-  const parsed = Number(value.replace(",", "."));
-  return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+  return parseRateAmount(value) ?? 0;
 }
 
 /** Regeln der Pendenzen-Bussen: Filter, Intervall, Aufteilung und Beträge je Tarif. */
@@ -143,6 +144,14 @@ export function TodoFineRules({ rules, setRules, tariffs, accounts, tenantCurren
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!editing || !draft.name.trim()) return;
+    const invalidAmount = tariffs.some((tariff) => {
+      const rate = draft.rates[tariff.id];
+      return parseRateAmount(rate?.base ?? "") === null || parseRateAmount(rate?.interval ?? "") === null;
+    });
+    if (invalidAmount) {
+      showToast(t("todoFines.amountInvalid"), "error");
+      return;
+    }
     setSaving(true);
     try {
       await browserApiFetch(editing === "new" ? "/api/todo-fines/rules" : `/api/todo-fines/rules/${editing.id}`, {
@@ -350,11 +359,11 @@ export function TodoFineRules({ rules, setRules, tariffs, accounts, tenantCurren
                     </div>
                     <label className="fine-money" role="cell">
                       <span>{currency}</span>
-                      <input type="number" min={0} step="0.50" inputMode="decimal" placeholder="0.00" aria-label={t("todoFines.baseAmount")} value={rate.base} onChange={(event) => set({ base: event.target.value })} />
+                      <input type="number" min={0} max={MAX_AMOUNT} step="0.01" inputMode="decimal" placeholder="0.00" aria-label={t("todoFines.baseAmount")} value={rate.base} onChange={(event) => set({ base: event.target.value })} />
                     </label>
                     <label className="fine-money" role="cell">
                       <span>+</span>
-                      <input type="number" min={0} step="0.50" inputMode="decimal" placeholder="0.00" aria-label={t("todoFines.intervalAmount", { count: intervalDays })} value={rate.interval} onChange={(event) => set({ interval: event.target.value })} />
+                      <input type="number" min={0} max={MAX_AMOUNT} step="0.01" inputMode="decimal" placeholder="0.00" aria-label={t("todoFines.intervalAmount", { count: intervalDays })} value={rate.interval} onChange={(event) => set({ interval: event.target.value })} />
                     </label>
                     <div className="fine-rate-preview" role="cell">
                       {PREVIEW_DAYS.map((days) => (
