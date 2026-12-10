@@ -10,6 +10,7 @@ import {
   shortDocumentId,
   shortHash,
   verifyHash,
+  VerifyRateLimitedError,
   type VerifySite,
 } from "./verify";
 
@@ -97,6 +98,11 @@ describe("verifyHash", () => {
   it("wirft bei Serverfehlern", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("", { status: 503 })));
     await expect(verifyHash("a".repeat(64), null)).rejects.toThrow("verify 503");
+  });
+
+  it("meldet zu viele Prüfungen (429) eigens", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("", { status: 429 })));
+    await expect(verifyHash("a".repeat(64), null)).rejects.toBeInstanceOf(VerifyRateLimitedError);
   });
 });
 

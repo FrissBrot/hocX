@@ -51,6 +51,8 @@ export function UploadForm({ linkToken, assignmentSlug, elementRef, assignmentTi
   const [captchaSessionToken, setCaptchaSessionToken] = useState<string | null>(() => readCaptchaSession(linkToken));
   const [captchaVerifying, setCaptchaVerifying] = useState(false);
   const [captchaKey, setCaptchaKey] = useState(0);
+  // FriendlyCaptcha-Skript nicht ladbar: Meldung mit «Erneut versuchen» statt endlos «läuft…»
+  const [captchaLoadFailed, setCaptchaLoadFailed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [retryNotice, setRetryNotice] = useState<string | null>(null);
   // Sende-Fortschritt (Prozent) bzw. «wird geprüft», solange submitting
@@ -66,6 +68,16 @@ export function UploadForm({ linkToken, assignmentSlug, elementRef, assignmentTi
   // «GPS-Daten des Bildes mitsenden» (Paket 9.3): standardmässig an, aus = Server entfernt den Standort
   const [includeGps, setIncludeGps] = useState(true);
   const inputRef = useRef<HTMLInputElement>(null);
+  // Fokus nach Ansichtswechsel (Erfolgsansicht bzw. zurück zum Formular) und nach dem Entfernen
+  // der letzten Datei, sonst landet er auf <body> (Tastatur/Screenreader).
+  const dropZoneRef = useRef<HTMLDivElement>(null);
+  const successHeadingRef = useRef<HTMLHeadingElement>(null);
+  const previousDoneRef = useRef(false);
+  useEffect(() => {
+    if (done) successHeadingRef.current?.focus();
+    else if (previousDoneRef.current) dropZoneRef.current?.focus();
+    previousDoneRef.current = done;
+  }, [done]);
   // Welche rohe FriendlyCaptcha-Loesung bereits gegen ein Sitzungs-Token eingetauscht wurde -
   // handleSolved kann mehrfach mit derselben Loesung feuern (Callback + DOM-Fallback im Widget).
   const exchangedSolutionRef = useRef<string | null>(null);
@@ -179,6 +191,7 @@ export function UploadForm({ linkToken, assignmentSlug, elementRef, assignmentTi
     clearCaptchaSession(linkToken);
     setCaptchaSessionToken(null);
     exchangedSolutionRef.current = null;
+    setCaptchaLoadFailed(false);
     setCaptchaKey((k) => k + 1);
   }
 
@@ -188,7 +201,7 @@ export function UploadForm({ linkToken, assignmentSlug, elementRef, assignmentTi
     if (!navigator.onLine) { setError(t("errors.offline")); return; }
 
     if (!captchaSessionToken) {
-      setError(t("errors.captchaPending"));
+      setError(captchaLoadFailed ? t("errors.captchaLoadFailed") : t("errors.captchaPending"));
       return;
     }
 
@@ -280,7 +293,7 @@ export function UploadForm({ linkToken, assignmentSlug, elementRef, assignmentTi
           <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4"><path d="M5 13l4 4L19 7" /></svg>
         </span>
         <div className="upload-success-text">
-          <h1>{t("successTitle")}</h1>
+          <h1 ref={successHeadingRef} tabIndex={-1}>{t("successTitle")}</h1>
           <p className="muted muted-flush">{t("successCount", { count: uploadedSoFar })}</p>
         </div>
         <dl className="upload-receipt">
@@ -350,6 +363,7 @@ export function UploadForm({ linkToken, assignmentSlug, elementRef, assignmentTi
       )}
 
       <div
+        ref={dropZoneRef}
         className={`drop-zone${dragging ? " drop-zone-active" : ""}${files.length > 0 ? " drop-zone-filled" : ""}`}
         role="button"
         tabIndex={0}
@@ -394,7 +408,7 @@ export function UploadForm({ linkToken, assignmentSlug, elementRef, assignmentTi
         </div>
       </div>
 
-      <UploadFileList files={files} onRemove={removeFile} />
+      <UploadFileList files={files} onRemove={removeFile} onEmptied={() => dropZoneRef.current?.focus()} />
 
       {submitting && progress ? <UploadProgress progress={progress} /> : null}
 
@@ -430,7 +444,14 @@ export function UploadForm({ linkToken, assignmentSlug, elementRef, assignmentTi
             bleibt. */}
         <div className={`captcha-card${captchaReady ? " captcha-card-ok" : ""}`}>
           {sitekey && !captchaReady && (
-            <CaptchaWidget key={captchaKey} sitekey={sitekey} puzzleEndpoint={puzzleEndpoint} onSolved={handleSolved} onExpired={() => { exchangedSolutionRef.current = null; }} />
+            <CaptchaWidget
+              key={captchaKey}
+              sitekey={sitekey}
+              puzzleEndpoint={puzzleEndpoint}
+              onSolved={handleSolved}
+              onExpired={() => { exchangedSolutionRef.current = null; }}
+              onLoadError={() => setCaptchaLoadFailed(true)}
+            />
           )}
           <div className="captcha-status-row">
             <span className="captcha-check" aria-hidden="true">
@@ -447,8 +468,15 @@ export function UploadForm({ linkToken, assignmentSlug, elementRef, assignmentTi
                     ? t("captchaDone")
                     : captchaVerifying
                       ? t("captchaVerifying")
-                      : t("captchaRunning")}
+                      : captchaLoadFailed
+                        ? t("captchaLoadFailed")
+                        : t("captchaRunning")}
               </span>
+              {sitekey && !captchaReady && captchaLoadFailed ? (
+                <button type="button" className="button button-outline captcha-retry" onClick={requestFreshCaptcha}>
+                  {t("captchaRetry")}
+                </button>
+              ) : null}
             </span>
           </div>
         </div>

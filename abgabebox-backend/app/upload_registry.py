@@ -126,21 +126,32 @@ class UploadRegistry:
         fingerprint = source_fingerprint(source)
         link_fingerprint = source_fingerprint(f"link:{link}") if link else ""
         pid, start = self._me()
+        entry_id: str | None = None
         with self._locked() as entries:
-            for pending in list(self._pending_release):
-                entries.pop(pending, None)
+            drained = self._drain_pending(entries)
             if total_max is not None and len(entries) >= total_max:
-                return None
-            if per_source_max is not None and sum(1 for e in entries.values() if e.get("source") == fingerprint) >= per_source_max:
-                return None
-            if link_fingerprint and per_link_max is not None and sum(
+                pass
+            elif per_source_max is not None and sum(1 for e in entries.values() if e.get("source") == fingerprint) >= per_source_max:
+                pass
+            elif link_fingerprint and per_link_max is not None and sum(
                 1 for e in entries.values() if e.get("link") == link_fingerprint
             ) >= per_link_max:
-                return None
-            entry_id = secrets.token_hex(8)
-            entries[entry_id] = {"pid": pid, "start": start, "source": fingerprint, "link": link_fingerprint, "bytes": 0,
-                                 "created": time.time()}
-            return entry_id
+                pass
+            else:
+                entry_id = secrets.token_hex(8)
+                entries[entry_id] = {"pid": pid, "start": start, "source": fingerprint, "link": link_fingerprint, "bytes": 0,
+                                     "created": time.time()}
+        self._pending_release -= drained  # erst nach erfolgreichem Speichern vergessen
+        return entry_id
+
+    def _drain_pending(self, entries: dict) -> set[str]:
+        """Vorgemerkte Freigaben (release_safely) aus dem Zustand nehmen. Rückgabe: genau diese IDs -
+        der Aufrufer vergisst sie erst, wenn der Zustand gespeichert ist; eine inzwischen (anderer
+        Thread) neu vorgemerkte ID bleibt so erhalten."""
+        drained = set(self._pending_release)
+        for pending in drained:
+            entries.pop(pending, None)
+        return drained
 
     def reserve(self, entry_id: str, needed: int, *, free_bytes: Callable[[], int], keep_free: int) -> bool:
         """Sagt ``needed`` Bytes zu, wenn nach allen Zusagen (aller Worker) ``keep_free`` frei bleibt."""
@@ -157,10 +168,9 @@ class UploadRegistry:
 
     def release(self, entry_id: str) -> None:
         with self._locked() as entries:
-            for pending in list(self._pending_release):
-                entries.pop(pending, None)
+            drained = self._drain_pending(entries)
             entries.pop(entry_id, None)
-        self._pending_release.clear()
+        self._pending_release -= drained
 
     def release_safely(self, entry_id: str) -> None:
         """Freigeben; scheitert das Schreiben (z. B. Platte voll), bleibt die ID vorgemerkt und wird

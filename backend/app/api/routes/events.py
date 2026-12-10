@@ -16,6 +16,7 @@ from app.core.security import CurrentUser, get_current_user, permission_denied, 
 from app.schemas.base import MAX_QUERY_OFFSET, reject_nul_characters
 from app.schemas.event import EVENT_TAG_MAX_LENGTH, EventCreate, EventImportPreview, EventRead, EventUpdate
 from app.schemas.participant import ParticipantNameRead
+from app.services.block_config_shape import bigint_digits
 from app.services import public_id_service, tabular_import
 from app.services.tabular_import import TabularImportError
 from app.services.event_service import EventService, ManagedFieldsError
@@ -64,7 +65,9 @@ def list_event_people(db: Session = Depends(get_db), user: CurrentUser = Depends
     ids: set[int] = set()
     for row in db.execute(select(*columns).where(Event.tenant_id == user.current_tenant_id)).all():
         for values in row:
-            ids.update(int(value) for value in (values or []) if isinstance(value, int) or str(value).isdigit())
+            # Nur ASCII-Ziffern in BIGINT-Länge: «²» oder sehr lange Zahlen liessen int() scheitern (500)
+            parsed = (value if isinstance(value, int) else bigint_digits(str(value)) for value in (values or []))
+            ids.update(number for number in parsed if number is not None)
     if not ids:
         return []
     people = db.scalars(

@@ -7,6 +7,7 @@ export const SERVER_ERROR_CODES = [
   "not_found",
   "feature_disabled",
   "element_closed",
+  "upload_discarded",
   "captcha_invalid",
   "captcha_expired",
   "no_file",

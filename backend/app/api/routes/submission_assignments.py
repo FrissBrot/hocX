@@ -508,6 +508,11 @@ def restore_withdrawn_element(
     assignment = _get_assignment_or_404(db, assignment_id, user)
     try:
         service._latest_upload_for_element(db, assignment, element_ref)  # nur Elemente dieser Abgabe
+        # Höchstzahl je Element gilt auch hier (wie beim Hochladen, unter dem Upload-Lock des
+        # Mandanten bis zum Commit): inzwischen eingereichte Dateien belegen die Plätze.
+        waiting = submission_access_service.withdrawn_count(db, assignment, element_ref)
+        if waiting:
+            file_service._recheck_element_capacity(db, assignment.tenant_id, assignment, element_ref, waiting)
         restored = submission_access_service.restore(db, assignment, element_ref)
         audit.log(db, action="submission.withdrawn_restored", actor=user, entity_type="submission_assignment", entity_id=assignment.id,
                   details={"element_ref": element_ref, "files": restored})

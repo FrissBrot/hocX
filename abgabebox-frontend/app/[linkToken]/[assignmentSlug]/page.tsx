@@ -80,8 +80,13 @@ export default async function AssignmentElementsPage({
                   <span className="element-meta">{t("uploadedCount", { count: element.uploaded_count })}</span>
                 ) : null}
               </span>
-              {/* Das Backend liefert nur offene Elemente (resolve_open_elements). */}
-              <span className="status-pill status-pill-open">{t("statusOpen")}</span>
+              {/* Das Backend liefert nur offene Elemente (resolve_open_elements); ein Dokument mit
+                  ausgeschöpfter Dateizahl nimmt trotzdem nichts mehr an (Upload-Seite: «vollständig»). */}
+              {assignment.max_files_per_element !== null && element.uploaded_count >= assignment.max_files_per_element ? (
+                <span className="status-pill">{t("statusComplete")}</span>
+              ) : (
+                <span className="status-pill status-pill-open">{t("statusOpen")}</span>
+              )}
             </Link>
           ))}
         </div>

@@ -4,6 +4,7 @@
   "invalid": "This link is invalid or has expired. You will get a new one with the next email about this submission.",
   "failed": "That did not work. Please try again later.",
   "rateLimited": "Too many attempts. Please wait a few minutes.",
+  "uploadDiscarded": "The submission changed while you were uploading (for example, it was closed). Your files were not saved.",
   "greeting": "Hello {name} – this is your submission for “{element}”.",
   "until": "until {date}",
   "submittedAt": "submitted {date}",

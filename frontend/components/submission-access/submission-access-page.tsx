@@ -71,6 +71,12 @@ export function SubmissionAccessPage() {
       showToast(t("rateLimited"), "error");
       return;
     }
+    if (code === "upload_discarded") {
+      // Abgabe während des Uploads geschlossen/geändert: nichts gespeichert, Stand neu laden
+      showToast(t("uploadDiscarded"), "error");
+      void reloadView();
+      return;
+    }
     const detail = error instanceof ApiError ? error.detail : null;
     const message = detail && typeof detail === "object" && "message" in detail ? String((detail as { message: unknown }).message) : null;
     showToast(message ?? t("failed"), "error");
@@ -94,6 +100,15 @@ export function SubmissionAccessPage() {
       });
     return () => { cancelled = true; };
   }, []);
+
+  async function reloadView() {
+    try {
+      const view = await browserApiFetch<SubmissionAccessView>("/api/public/submission-access/view", { method: "POST", body: JSON.stringify({ token }) });
+      setState({ kind: "ready", view });
+    } catch (error) {
+      if (apiErrorCode(error) === "link_invalid") setState({ kind: "invalid" });
+    }
+  }
 
   async function download(fileId: string, name: string) {
     try {
