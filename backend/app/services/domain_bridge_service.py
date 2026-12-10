@@ -35,6 +35,17 @@ class BridgeToken:
     parent_sid: str | None = None
     # v3-Token von vor dem Update (ohne Eltern-Session, höchstens 120 s alt)
     legacy: bool = False
+    # Ausstellungszeit, aus der Restlaufzeit des Redis-Schlüssels abgeleitet (Token kennt sie sonst nicht)
+    issued_at: datetime | None = None
+
+
+def _issued_at(pttl_ms: int | None) -> datetime:
+    """Ausstellung = jetzt minus bereits verbrauchte Lebenszeit. Unbekannte Restlaufzeit: jetzt
+    (konservativ: ein Widerruf davor gilt als vor der Ausstellung geschehen nur, wenn er älter ist)."""
+    now = datetime.now(UTC)
+    if pttl_ms is None or pttl_ms < 0:
+        return now
+    return now - timedelta(milliseconds=max(0, _TTL_SECONDS * 1000 - pttl_ms))
 
 
 def create_bridge_token(user_id: int, target_host: str, *, mfa_verified: bool = False, parent_sid: str | None = None) -> str:
@@ -51,7 +62,7 @@ def create_bridge_token(user_id: int, target_host: str, *, mfa_verified: bool = 
     return token
 
 
-def _parse(value: str | None, request_host: str | None, *, legacy: bool = False) -> BridgeToken | None:
+def _parse(value: str | None, request_host: str | None, *, legacy: bool = False, pttl_ms: int | None = None) -> BridgeToken | None:
     if value is None:
         return None
     try:
@@ -60,7 +71,7 @@ def _parse(value: str | None, request_host: str | None, *, legacy: bool = False)
             sid = "-"
         else:
             user_id_str, mfa_str, sid, target_host = value.split(":", 3)
-        parsed = BridgeToken(int(user_id_str), mfa_str == "1", target_host, None if sid == "-" else sid, legacy)
+        parsed = BridgeToken(int(user_id_str), mfa_str == "1", target_host, None if sid == "-" else sid, legacy, _issued_at(pttl_ms))
     except (TypeError, ValueError):
         return None
     # Nur auf der Domain einlösbar, für die das Token ausgestellt wurde.
@@ -72,27 +83,38 @@ def _parse(value: str | None, request_host: str | None, *, legacy: bool = False)
 def peek_bridge_token(token: str, request_host: str | None) -> BridgeToken | None:
     """Reads the token without consuming it (for the confirmation page)."""
     redis = get_redis_sync()
-    value = redis.get(f"{_KEY_PREFIX}{token}")
-    if value is not None:
-        return _parse(value, request_host)
-    return _parse(redis.get(f"{_LEGACY_PREFIX}{token}"), request_host, legacy=True)
+    for prefix, legacy in ((_KEY_PREFIX, False), (_LEGACY_PREFIX, True)):
+        pipe = redis.pipeline(transaction=True)
+        pipe.get(f"{prefix}{token}")
+        pipe.pttl(f"{prefix}{token}")
+        value, pttl = pipe.execute()
+        if value is not None:
+            return _parse(value, request_host, legacy=legacy, pttl_ms=int(pttl))
+    return None
 
 
-def token_predates_session_revoke(session_revoke_at: datetime | None) -> bool:
-    """Wurden die Sessions des Kontos beendet, seit das Token höchstens ausgestellt sein kann
-    (Passwortwechsel, Deaktivierung, MFA-Reset)? Dann darf das Token keine neue Session mehr
-    erzeugen."""
-    return session_revoke_at is not None and session_revoke_at > datetime.now(UTC) - timedelta(seconds=_TTL_SECONDS)
+def token_predates_session_revoke(session_revoke_at: datetime | None, issued_at: datetime | None = None) -> bool:
+    """Wurden die Sessions des Kontos beendet, nachdem das Token ausgestellt wurde (Passwortwechsel,
+    Deaktivierung, MFA-Reset)? Dann darf das Token keine neue Session mehr erzeugen. Ein Token aus
+    einer Anmeldung NACH dem Beenden gilt weiter. Ohne bekannte Ausstellung: Token höchstens
+    ``_TTL_SECONDS`` alt, also zählt jedes Beenden in diesem Zeitraum."""
+    if session_revoke_at is None:
+        return False
+    return session_revoke_at > (issued_at or datetime.now(UTC) - timedelta(seconds=_TTL_SECONDS))
 
 
 def consume_bridge_token(token: str, request_host: str | None) -> BridgeToken | None:
     """Atomically reads and deletes the token so it can never be replayed. A token presented
     on the wrong host is consumed too (and rejected), so a leaked link is dead afterwards."""
     redis = get_redis_sync()
-    value = redis.getdel(f"{_KEY_PREFIX}{token}")
-    if value is not None:
-        return _parse(value, request_host)
-    return _parse(redis.getdel(f"{_LEGACY_PREFIX}{token}"), request_host, legacy=True)
+    for prefix, legacy in ((_KEY_PREFIX, False), (_LEGACY_PREFIX, True)):
+        pipe = redis.pipeline(transaction=True)
+        pipe.pttl(f"{prefix}{token}")
+        pipe.getdel(f"{prefix}{token}")
+        pttl, value = pipe.execute()
+        if value is not None:
+            return _parse(value, request_host, legacy=legacy, pttl_ms=int(pttl))
+    return None
 
 
 def resolve_bridge_redirect(
