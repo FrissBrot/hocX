@@ -27,7 +27,7 @@ genau geprüften Textersetzungen: zusätzlicher Parameter ``p_max_rows``, Abbruc
 Rückgabe ``rows``/``next_seq``/``done``. Keine Datenänderung ausser den neuen Spalten.
 
 Revision ID: 1010_log_chain_verify_batches
-Revises: 0970_user_ui_preference
+Revises: 0980_submission_access_mode
 Create Date: 2026-12-10
 """
 
@@ -39,7 +39,7 @@ from pathlib import Path
 from alembic import op
 
 revision = "1010_log_chain_verify_batches"
-down_revision = "0970_user_ui_preference"
+down_revision = "0980_submission_access_mode"
 branch_labels = None
 depends_on = None
 

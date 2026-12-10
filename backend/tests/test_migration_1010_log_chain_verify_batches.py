@@ -3,7 +3,7 @@
 Bildet den Deploy ab (backend/tests/migration_deploy.py): Stand des letzten Release-Tags
 (0850_font_license_confirm), Einträge in den drei Protokollen, dann ``alembic upgrade head`` in einer
 Transaktion (0950 und 1010 zusammen, wie beim Update auf 1.14). Danach versiegeln, in Stapeln prüfen,
-Rückbau auf 0970 (alte Prüffunktion, Daten und Siegel bleiben gültig) und erneut Upgrade.
+Rückbau auf 0980 (alte Prüffunktion, Daten und Siegel bleiben gültig) und erneut Upgrade.
 """
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ pytestmark = pytest.mark.serial
 
 # Stand des letzten Release-Tags v1.13.1
 BASE_REVISION = "0850_font_license_confirm"
-PREVIOUS = "0970_user_ui_preference"
+PREVIOUS = "0980_submission_access_mode"
 REVISION = "1010_log_chain_verify_batches"
 
 
