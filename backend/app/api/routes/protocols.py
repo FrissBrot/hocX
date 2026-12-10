@@ -481,15 +481,16 @@ def patch_protocol(
     require_permission(user, P.MEETINGS_EDIT)
     existing = _get_writable_protocol_or_404(db, protocol_id, user)
     protocol_id = existing.id
-    if payload.status is not None or (payload.session_notes is not None and payload.expected_session_notes is not None):
-        # Audit MAIN-BE-011: Protokollzeile bis zum Commit sperren und frisch lesen, damit
-        # zwei gleichzeitige Saves mit gleichem erwarteten Stand nicht beide durchgehen.
-        # Ebenso beim Statuswechsel (Audit 2026-11): klicken zwei Personen gleichzeitig
-        # «abschliessen», sieht die zweite den neuen Status und löst die Übergangs-Hooks
-        # (PDF, Benachrichtigungen, Momentaufnahmen) nicht ein zweites Mal aus.
-        existing = db.scalar(
-            select(Protocol).where(Protocol.id == protocol_id).with_for_update().execution_options(populate_existing=True)
-        )
+    # Audit MAIN-BE-011: Protokollzeile bis zum Commit sperren und frisch lesen, damit
+    # zwei gleichzeitige Saves mit gleichem erwarteten Stand nicht beide durchgehen.
+    # Ebenso beim Statuswechsel (Audit 2026-11): klicken zwei Personen gleichzeitig
+    # «abschliessen», sieht die zweite den neuen Status und löst die Übergangs-Hooks
+    # (PDF, Benachrichtigungen, Momentaufnahmen) nicht ein zweites Mal aus.
+    # Immer sperren (auch für Titel/Datum): sonst prüft die Frozen-Regel unten einen veralteten
+    # Status und eine Änderung landet in einem gleichzeitig abgeschlossenen Protokoll.
+    existing = db.scalar(
+        select(Protocol).where(Protocol.id == protocol_id).with_for_update().execution_options(populate_existing=True)
+    )
     # Vor dem Update festhalten: existing ist dasselbe Objekt, das update_protocol ändert.
     previous_status = existing.status
     if payload.status == "abgeschlossen" and previous_status != "abgeschlossen":

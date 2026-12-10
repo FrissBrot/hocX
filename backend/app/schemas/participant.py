@@ -204,7 +204,7 @@ class ParticipantBulkRoles(BaseModel):
 
 class ParticipantBulkSkipped(BaseModel):
     participant_id: uuid.UUID
-    # has_login, inactive, former, no_email, invalid_email, no_roles_left, not_allowed, protected, rate_limited, not_found, failed
+    # has_login, inactive, former, no_email, invalid_email, no_roles_left, not_allowed, protected, rate_limited, not_found, failed, user_limit, email_taken
     reason: str
 
 

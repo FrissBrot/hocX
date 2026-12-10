@@ -139,3 +139,35 @@ def test_first_club_tariff_saved_twice_at_once(tenant_id):
     with Session(engine) as check:
         tariff = check.get(FineTariff, tenant_id)
     assert (tariff.amount_late, tariff.amount_absent) == (Decimal("6.00"), Decimal("12.00"))
+
+
+def test_two_tariffs_set_as_default_at_once_leave_exactly_one_default(tenant_id):
+    """«Als Standard setzen» bei zwei Tarifen gleichzeitig: ohne Sperre lief der zweite in den
+    Unique-Index des Standardtarifs (400 plus Fehlerprotokoll) bzw. in einen Deadlock."""
+    user = _manager(tenant_id)
+    with Session(engine) as setup:
+        route.create_tariff(FineTariffGroupWrite(name="Basis"), db=setup, user=user)
+    with Session(engine) as setup:
+        first_group = route.create_tariff(FineTariffGroupWrite(name="Lernende"), db=setup, user=user)
+    with Session(engine) as setup:
+        second_group = route.create_tariff(FineTariffGroupWrite(name="Vollverdiener"), db=setup, user=user)
+    status, detail = _run_against_open_first(
+        lambda first: route.update_tariff(first_group.id, FineTariffGroupWrite(name="Lernende", is_default=True), db=first, user=user),
+        lambda db: route.update_tariff(second_group.id, FineTariffGroupWrite(name="Vollverdiener", is_default=True), db=db, user=user),
+    )
+    assert status == 200, detail
+    assert _groups(tenant_id) == {"Basis": False, "Lernende": False, "Vollverdiener": True}
+
+
+def test_tariff_updated_while_deleted_returns_not_found(tenant_id):
+    user = _manager(tenant_id)
+    with Session(engine) as setup:
+        route.create_tariff(FineTariffGroupWrite(name="Basis"), db=setup, user=user)
+    with Session(engine) as setup:
+        gone = route.create_tariff(FineTariffGroupWrite(name="Weg"), db=setup, user=user)
+    status, detail = _run_against_open_first(
+        lambda first: route.delete_tariff(gone.id, db=first, user=user),
+        lambda db: route.update_tariff(gone.id, FineTariffGroupWrite(name="Weg neu"), db=db, user=user),
+    )
+    assert status == 404, (status, detail)
+    assert _groups(tenant_id) == {"Basis": True}

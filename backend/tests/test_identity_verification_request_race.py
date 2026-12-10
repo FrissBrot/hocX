@@ -135,3 +135,50 @@ def test_request_during_a_direct_approval_does_not_leave_a_pending_request(ids):
 
     assert outcome["result"] == "apiError.verificationAlreadyVerified"
     assert _pending(tenant_id) == 0, "bestätigte Organisation hat einen offenen Antrag"
+
+
+@pytest.mark.owner_setup(reason="Vorbereitung oder Aufräumen ändert append-only-Protokolle (audit_log, erasure_journal)")
+def test_withdraw_during_an_approval_keeps_the_request_approved(ids):
+    """Zurückziehen, während der Plattform-Admin den Antrag bestätigt: ohne Sperre las das
+    Zurückziehen noch «offen» und überschrieb den bestätigten Antrag danach mit «zurückgezogen»."""
+    tenant_id, admin_id = ids
+    setup = _session()
+    try:
+        verification.request_verification(setup, setup.get(Tenant, tenant_id), actor=make_current_user(tenant_id, role="admin"), message=None)
+        setup.commit()
+    finally:
+        _close(setup)
+
+    outcome: dict = {}
+
+    def withdraw() -> None:
+        session = _session()
+        try:
+            verification.withdraw_request(session, session.get(Tenant, tenant_id), actor=make_current_user(tenant_id, role="admin"))
+            session.commit()
+            outcome["result"] = "withdrawn"
+        except VerificationStateError as exc:
+            session.rollback()
+            outcome["result"] = str(exc)
+        except Exception as exc:  # noqa: BLE001 - im Test sichtbar machen
+            session.rollback()
+            outcome["result"] = exc
+        finally:
+            _close(session)
+
+    admin = _session()
+    try:
+        verification.approve(admin, admin.get(Tenant, tenant_id), admin_id=admin_id, admin_email=ADMIN_EMAIL, note=None)
+        worker = threading.Thread(target=withdraw)
+        worker.start()
+        worker.join(timeout=2)
+        admin.commit()
+        worker.join(timeout=30)
+        assert not worker.is_alive()
+    finally:
+        _close(admin)
+
+    assert outcome["result"] == "apiError.verificationNoPending"
+    with Session(engine) as check:
+        statuses = check.scalars(select(IdentityVerificationRequest.status).where(IdentityVerificationRequest.tenant_id == tenant_id)).all()
+    assert statuses == ["approved"]

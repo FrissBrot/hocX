@@ -610,8 +610,16 @@ def collect(db: Session, fine_id: int, tenant_id: int, actor_user_id: int) -> To
         rule_account = db.scalar(select(TodoFineRule.account_id).where(TodoFineRule.id == fine.rule_id)) if fine.rule_id else None
         tariff = db.get(FineTariff, tenant_id)
         account_id = rule_account or (tariff.account_id if tariff else None)
-    account = db.get(FinanceAccount, account_id) if account_id else None
-    if account is None or account.tenant_id != tenant_id:
+    # FOR KEY SHARE wie FinanceRepository.create_transaction: wartet auf ein gleichzeitiges Löschen
+    # des Kontos und meldet «kein Konto», statt beim INSERT am Fremdschlüssel zu scheitern
+    # (400 plus Fehlerprotokoll).
+    account = db.scalar(
+        select(FinanceAccount)
+        .where(FinanceAccount.id == account_id, FinanceAccount.tenant_id == tenant_id)
+        .with_for_update(read=True, key_share=True)
+        .execution_options(populate_existing=True)
+    ) if account_id else None
+    if account is None:
         raise TodoFineError("no_account", "Kein Konto für diese Busse festgelegt")
     from app.services import fine_account_guard
 
