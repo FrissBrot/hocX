@@ -785,6 +785,9 @@ def create_quick_todo(
     existing = _get_protocol_or_404(db, protocol_id, user)
     # Same freeze guard as todos.py's create_todo/patch_todo/delete_todo - a frozen
     # (abgeschlossen) protocol must not gain new blocks/todos after the fact.
+    # Zeile vorher sperren und frisch lesen (wie patch_protocol): ein gleichzeitiger Abschluss wird
+    # abgewartet, die Frozen-Prüfung sieht dann den neuen Status.
+    db.scalar(select(Protocol).where(Protocol.id == existing.id).with_for_update().execution_options(populate_existing=True))
     service.get_protocol_or_404_not_frozen(db, existing.id)
     collab_events.note_change(db, existing.id, "todos", actor_user_id=user.user_id)
     try:

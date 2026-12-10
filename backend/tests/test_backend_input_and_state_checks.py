@@ -1,18 +1,15 @@
-"""Kleinere Eingabe- und Zustandsprüfungen im Backend (Listen, Pendenzen, Mitglieder, Domains,
-Plattform-Mitteilungen): ungültige Eingaben werden früh abgelehnt, verschwundene Zeilen ergeben
-404 statt 500, Mitteilungen erreichen nur anmeldefähige Konten."""
+"""Kleinere Eingabe- und Zustandsprüfungen im Backend (Pendenzen, Domains, Plattform-Mitteilungen):
+ungültige Eingaben werden früh abgelehnt, verschwundene Zeilen ergeben 404 statt 500, Mitteilungen erreichen nur anmeldefähige Konten."""
 from __future__ import annotations
 
 from contextlib import contextmanager
 from datetime import date, timedelta
 
 import pytest
-from fastapi import HTTPException
 from pydantic import ValidationError
 from sqlalchemy.orm.exc import StaleDataError
 
 from app.api.routes import admin_actions
-from app.api.routes.participants import _skip_reason
 from app.notifications import platform as platform_notices
 from app.schemas.protocol import ProtocolTodoCreate, ProtocolTodoUpdate, QuickTodoCreate
 from app.schemas.task_package import TaskPackageItemCreate, TaskPackageItemRead, TaskPackageItemUpdate
@@ -59,15 +56,6 @@ def test_existing_package_items_still_read():
     """Lesen bestehender Daten bleibt tolerant (ältere Aufgaben mit Leerzeichen-Text)."""
     item = TaskPackageItemRead(id="00000000-0000-0000-0000-000000000001", sort_index=0, task=" ", tags=[f"t{i}" for i in range(60)])
     assert item.task == " "
-
-
-# ── Mitglieder: Sammeleinladung ─────────────────────────────────────────────────────────────
-
-
-def test_bulk_skip_reason_for_taken_login_address():
-    exc = HTTPException(status_code=409, detail={"code": "login_email_taken", "message": "x"})
-    assert _skip_reason(exc) == "email_taken"
-    assert _skip_reason(HTTPException(status_code=409, detail="last admin")) == "protected"
 
 
 # ── Plattform-Mitteilungen ──────────────────────────────────────────────────────────────────

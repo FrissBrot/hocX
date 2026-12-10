@@ -321,8 +321,7 @@
       "not_found": "nicht gefunden",
       "failed": "fehlgeschlagen",
       "protected": "Schutzregel, z. B. letzter Admin",
-      "user_limit": "Benutzerlimit erreicht",
-      "email_taken": "E-Mail schon für einen Login vergeben"
+      "user_limit": "Benutzerlimit erreicht"
     }
   },
   "importModal": {
