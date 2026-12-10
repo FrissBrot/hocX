@@ -71,8 +71,8 @@ def _expected_origin(request: Request) -> str:
         return f"https://{settings.traefik_domain}"
     host = request.headers.get("host") or request.url.netloc
     if host.startswith("localhost") or host.startswith("127.0.0.1"):
-        return f"http://{host}"
-    return f"https://{host}"
+        return f"http://{host}"  # nosemgrep: python.flask.security.audit.directly-returned-format-string.directly-returned-format-string -- interner Origin-Wert, keine HTTP-Antwort
+    return f"https://{host}"  # nosemgrep: python.flask.security.audit.directly-returned-format-string.directly-returned-format-string -- interner Origin-Wert, keine HTTP-Antwort
 
 
 @router.post("/login", response_model=LoginResponse)

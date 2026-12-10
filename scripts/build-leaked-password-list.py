@@ -57,7 +57,7 @@ def build() -> bytes:
     for name, expected in SOURCES.items():
         for line in _download(name, expected).decode("utf-8", "replace").splitlines():
             if len(line) >= MIN_LENGTH:
-                prefixes.add(hashlib.sha1(line.encode("utf-8")).digest()[:PREFIX_BYTES])  # noqa: S324 - HIBP-kompatibel
+                prefixes.add(hashlib.sha1(line.encode("utf-8")).digest()[:PREFIX_BYTES])  # noqa: S324  # nosemgrep: python.lang.security.insecure-hash-algorithms.insecure-hash-algorithm-sha1 -- HIBP-kompatible Präfixliste, kein Passwortspeicher
     ordered = sorted(prefixes)
     return MAGIC + struct.pack(">IB", len(ordered), PREFIX_BYTES) + b"".join(ordered)
 

@@ -191,9 +191,9 @@ def fake_authorize(provider_key: str, request: Request):
         else:
             # Der Nachbau prüft PKCE wie der echte Anbieter: die Challenge reist im Code mit
             fields["code"] = f"fake-{scenario}.{params.get('code_challenge') or ''}"
-        hidden = "".join(f'<input type="hidden" name="{escape(k)}" value="{escape(v)}">' for k, v in fields.items())
+        hidden = "".join(f'<input type="hidden" name="{escape(k)}" value="{escape(v)}">' for k, v in fields.items())  # nosemgrep: python.django.security.injection.raw-html-format.raw-html-format -- alle Werte mit html.escape, Route nur im Test-Stack
         forms.append(
-            f'<form method="{method}" action="{escape(oauth.redirect_uri(provider_key))}">{hidden}'
+            f'<form method="{method}" action="{escape(oauth.redirect_uri(provider_key))}">{hidden}'  # nosemgrep: python.django.security.injection.raw-html-format.raw-html-format -- alle Werte mit html.escape, Route nur im Test-Stack
             f'<button type="submit" data-scenario="{escape(scenario)}">{escape(label)}</button></form>'
         )
     body = (

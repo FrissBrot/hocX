@@ -42,7 +42,7 @@ def main(paths: list[str]) -> int:
         return 2
     measured: dict[str, float] = defaultdict(float)
     for path in paths:
-        for case in ET.parse(path).getroot().iter("testcase"):
+        for case in ET.parse(path).getroot().iter("testcase"):  # nosemgrep: python.lang.security.use-defused-xml-parse.use-defused-xml-parse -- liest nur JUnit-Dateien aus dem eigenen Testlauf
             name = _file_of(case)
             if name:
                 measured[name] += float(case.get("time") or 0.0)

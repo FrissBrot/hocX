@@ -188,7 +188,7 @@ class Borg:
     def _runtime(self) -> Path:
         if self._runtime_dir is None:
             self._runtime_dir = Path(tempfile.mkdtemp(prefix="hocx-borg-"))
-            os.chmod(self._runtime_dir, 0o700)
+            os.chmod(self._runtime_dir, 0o700)  # nosemgrep: python.lang.security.audit.insecure-file-permissions.insecure-file-permissions -- 0700: nur Besitzer
         return self._runtime_dir
 
     def close(self) -> None:

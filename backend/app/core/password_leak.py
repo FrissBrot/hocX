@@ -279,7 +279,7 @@ def check_password(password: str, *, fresh: bool = False) -> LeakResult:
     current = mode()
     if current == "off" or not password:
         return LeakResult(leaked=False, source="none")
-    digest = hashlib.sha1(password.encode("utf-8")).digest()  # noqa: S324 - HIBP-Format, kein Passwort-Hash
+    digest = hashlib.sha1(password.encode("utf-8")).digest()  # noqa: S324  # nosemgrep: python.lang.security.insecure-hash-algorithms.insecure-hash-algorithm-sha1 -- HIBP-k-Anonymität (Präfixabfrage), kein Passwortspeicher
     if current == "on":
         hexdigest = digest.hex().upper()
         try:

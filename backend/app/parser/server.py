@@ -409,7 +409,7 @@ class ParserServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
         if target.is_socket() or target.exists():
             target.unlink()  # Rest eines früheren Laufs
         super().__init__(path, _Handler)
-        os.chmod(path, 0o660)
+        os.chmod(path, 0o660)  # nosemgrep: python.lang.security.audit.insecure-file-permissions.insecure-file-permissions -- Socket: Clients der Container-Gruppe brauchen Schreibrecht zum Verbinden, Andere nichts
 
 
     def reserve(self, size: int) -> bool:

@@ -92,7 +92,7 @@ class RunEnv:
 def _staging(env: RunEnv, job_id: uuid.UUID) -> Path:
     path = env.config.staging_dir / f"job-{job_id.hex}"
     path.mkdir(parents=True, exist_ok=True)
-    os.chmod(path, 0o700)
+    os.chmod(path, 0o700)  # nosemgrep: python.lang.security.audit.insecure-file-permissions.insecure-file-permissions -- 0700: nur Besitzer
     return path
 
 
