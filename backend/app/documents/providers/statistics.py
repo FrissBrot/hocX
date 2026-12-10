@@ -69,6 +69,9 @@ def _protocol_scope(ctx: BuildContext):
     /statistics/overview (1.12.2, B-2/B-3/B-5; ersetzt den Vorlagen-Filter aus Audit 07, C9):
     ohne «Entwürfe ansehen» nur abgeschlossene, eingeschränkte Leser nur die zugeordneten.
     Fehlen dadurch Protokolle, steht ein Platzhalter am Block."""
+    # Zahlen über mehrere Protokolle (auch Entwürfe bzw. nicht zugeordnete): fertige PDFs nur für
+    # Personen, die alle Protokolle lesen (Security-Review 10.12.2026 HIGH-1)
+    ctx.note_used("drafts")
     if ctx.user is None:
         return None
     from app.services.access_service import AccessService
@@ -93,9 +96,11 @@ def _attendance(ctx: BuildContext, bounds):
 def _visible_people(ctx: BuildContext, people):
     """Ranglisten je Person: Leser sehen nur sich selbst (PRIV-001), wie /statistics/overview."""
     own_key = stats.own_person_key(ctx.db, ctx.user)
-    if own_key is None:
-        return list(people)
     people = list(people)
+    if people:
+        ctx.note_used("people_all")  # Angaben je Person (PRIV-001)
+    if own_key is None:
+        return people
     visible = [person for person in people if person.key == own_key]
     if len(visible) < len(people):
         ctx.restriction_note("peopleHidden", count=len(people) - len(visible))
@@ -104,9 +109,11 @@ def _visible_people(ctx: BuildContext, people):
 
 def _visible_fine_rows(ctx: BuildContext, rows):
     own_key = stats.own_person_key(ctx.db, ctx.user)
-    if own_key is None:
-        return list(rows)
     rows = list(rows)
+    if rows:
+        ctx.note_used("fines_all")  # Bussen je Person
+    if own_key is None:
+        return rows
     visible = [row for row in rows if row.participant_key == own_key]
     if len(visible) < len(rows):
         ctx.restriction_note("peopleHidden", count=len(rows) - len(visible))

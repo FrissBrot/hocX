@@ -76,6 +76,7 @@ def _backfill_group(db: Session, protocol: Protocol, export_kind: str, *, exclud
             # Nur gemeinsame Fassungen: persönliche, eingeschränkte und Fassungen einer einzelnen Sicht
             # aus der Zeit vor 1.14 nie (wären sonst als Version für alle Protokoll-Leser im Dateien-Tab)
             not_(legacy_variant_clause()),
+            not_(DocumentExport.options_json.contains({"variant": True})),
         )
         .order_by(DocumentExport.created_at.asc(), DocumentExport.id.asc())
         .limit(MAX_HISTORY)

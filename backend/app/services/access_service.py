@@ -292,7 +292,8 @@ class AccessService:
           ausserhalb des Protokolls ohne das passende Recht (may_read_final_protocol_pdf).
         - Protokoll-PDF sonst (Entwurf): nur wer das Protokoll lesen und bearbeiten darf und die
           Datenrechte des Inhalts hat (may_read_draft_protocol_pdf, Entscheid 10.12.2026).
-        - Andere Exporte mit Protokollbezug: eigene, fremde mit den Datenrechten des Inhalts.
+        - Andere Exporte mit Protokollbezug und Varianten abgeschlossener Protokolle (eigener Titel,
+          Sprache, Vorlage): eigene, fremde mit den Datenrechten des Inhalts.
         - Ohne Protokollbezug (Mitgliederliste, Kassenbericht …): eigene; fremde nur, wenn die
           Person alle Personen-, Bussen- und Protokolldaten sieht (exports_are_complete) und die
           Datenrechte des Inhalts hat (may_read_export)."""
@@ -320,7 +321,11 @@ class AccessService:
                 if created_by != user.user_id:
                     foreign.append(options)
                 continue
-            if document_type == "protocol":
+            if document_type == "protocol" and options.get("variant"):
+                # Variante eines abgeschlossenen Protokolls (eigener Titel, Sprache …, nie final):
+                # eigene bzw. mit den Datenrechten des Inhalts, wie andere Exporte mit Protokollbezug
+                allowed = self.can_read_protocol(db, user, protocol_id) and may_read_protocol_context_export(user, options, created_by)
+            elif document_type == "protocol":
                 if self.closed_protocol_export(db, user, protocol_id, document_type, public_id):
                     allowed = may_read_final_protocol_pdf(user, options)
                 else:

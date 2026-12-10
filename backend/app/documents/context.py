@@ -316,6 +316,12 @@ class BuildContext:
         # abgeschlossenen Protokolls nur für Personen mit denselben Rechten (options_json.tenant_wide)
         self.tenant_wide_access = True
 
+    def note_used(self, tag: str) -> None:
+        """Datenmarke vermerken, deren Daten der Aufbau enthält (options_json.access) - auch im
+        Systemlauf ohne Person: wer ein fertiges PDF liest, braucht dieselben Rechte wie beim
+        Erstellen (permissions.lacking_export_access, Security-Review 10.12.2026 HIGH-1)."""
+        self.used_access.add(tag)
+
     def note_missing(self, tag: str) -> None:
         """Fehlendes Datenrecht vermerken (``tag`` siehe permissions.MISSING_ACCESS_PERMISSIONS),
         mit dem Baustein, der gerade aufgebaut wird. Ohne Benutzer (Systemlauf) fehlt nie etwas."""
@@ -366,6 +372,10 @@ class BuildContext:
         return user.user_id
 
     def ensure_can_read_protocol(self, protocol_id: int) -> None:
+        if self.protocol is None or protocol_id != self.protocol.id:
+            # Inhalt eines anderen Protokolls: fertige PDFs nur für Personen, die alle Protokolle
+            # lesen (Leser von A lesen nicht unbedingt B, Security-Review 10.12.2026 HIGH-1)
+            self.note_used("drafts")
         if self.user is None:
             return
         from app.services.access_service import AccessService

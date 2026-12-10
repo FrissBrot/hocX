@@ -46,9 +46,12 @@ def provide_balance(ctx: BuildContext, spec: BlockSpec, params: FinanceBalancePa
 
 def masked_fine_names(ctx: BuildContext, transactions: list[FinanceTransaction]) -> dict[int, str] | None:
     """Namen gebüsster Personen, die in diesem Dokument maskiert werden (ohne reports.personal)."""
+    names = fine_names_by_transaction(ctx.db, [tx.id for tx in transactions])
+    if names:
+        # Namen gebüsster Personen im Dokument: fertige PDFs nur mit reports.personal (HIGH-1)
+        ctx.note_used("fines_all")
     if not hides_fine_names(ctx.user):
         return None
-    names = fine_names_by_transaction(ctx.db, [tx.id for tx in transactions])
     if names:
         # Ein Export mit maskierten Namen wäre unvollständig (1.14, «alles oder nichts»)
         ctx.note_missing("fines_all")
@@ -290,6 +293,8 @@ def provide_fines(ctx: BuildContext, spec: BlockSpec, params: FinesParams):
         config = {"fine_list_status": params.status, "fine_list_group_by": "participant" if params.group_by_person else ""}
         table = protocol_fines(ctx, protocol, config, only_participant_id=own_participant_id)
         hidden = protocol_fines(ctx, protocol, config).row_count() - table.row_count() if own_participant_id is not None else 0
+        if table.row_count() and not ctx.full_for(protocol):
+            ctx.note_used("fines_all")  # Bussen je Person (ausser im eigenen abgeschlossenen Protokoll)
         # Bussen anderer Personen fehlen nie stillschweigend: Platzhalter am Block
         return [FinesBlock(**spec_fields(spec), table=table, restricted=ctx.restriction_note("finesHidden", count=hidden) if hidden else None)]
     statement = (
@@ -327,6 +332,10 @@ def provide_fines(ctx: BuildContext, spec: BlockSpec, params: FinesParams):
         ) or 0
         statement = statement.where(AttendanceFine.participant_id == own_participant_id)
     fines = list(ctx.db.scalars(statement.order_by(Protocol.protocol_date.asc(), AttendanceFine.created_at.asc())))
+    if fines:
+        # Bussen je Person aus mehreren Protokollen: fertige PDFs nur mit denselben Rechten (HIGH-1)
+        ctx.note_used("fines_all")
+        ctx.note_used("drafts")
     return [FinesBlock(
         **spec_fields(spec), table=fines_table(ctx, fines, [], group_by_person=params.group_by_person),
         restricted=ctx.restriction_note("finesHidden", count=hidden) if hidden else None,

@@ -368,3 +368,62 @@ def test_predecessor_todos_visible_to_creator_are_carried_over(db, club):
     block, tasks = _create_and_todo_block(db, tenant, template, users["minutes"])
     assert tasks == ["Geheime Vorstandspendenz"]
     assert not (block.configuration_snapshot_json or {}).get("predecessor_todos_hidden")
+
+
+# ── Security-Review 10.12.2026 ────────────────────────────────────────────────────────────────
+
+
+def _protocol_template(db, tenant, body: list):
+    from app.documents import template_service
+    from app.documents.layout import TemplateContent
+    from app.documents.system_templates import content
+
+    template, _revision = template_service.create_template(
+        db, tenant.id, name="Protokoll mit Rangliste", document_type="protocol", content=TemplateContent.model_validate(content(body)),
+    )
+    template_service.publish(db, template, user_id=None)
+    return template
+
+
+def test_final_pdf_with_tenant_wide_fines_needs_the_same_rights_to_read(db, club):
+    """HIGH-1: das Auto-PDF (ohne Person, alles) mit Bussen je Person aus mehreren Protokollen bekommt
+    nur, wer sie auch selbst exportieren dürfte - nicht jede Leserin des Protokolls."""
+    from app.documents.system_templates import data
+
+    tenant, template, people, account, users = club
+    protocol = _protocol_with_fines(db, tenant, template, people, account, status="abgeschlossen")
+    other = _protocol_with_fines(db, tenant, template, people, account, status="durchgeführt")
+    assert other.id != protocol.id
+    document_template = _protocol_template(db, tenant, [data("items", "protocol_element"), data("fines", "fines", params={"date_from": "2026-01-01"})])
+    request = DocumentRequest(protocol_id=protocol.public_id, document_type="protocol", template_id=document_template.public_id)
+    final = asyncio.run(service.render(db, None, tenant.id, request)).export
+    assert {"fines_all", "drafts"} <= set(final.options_json["access"])
+    with pytest.raises(HTTPException):
+        access.ensure_can_read_stored_file(db, users["reader"], final.stored_file_id)
+    access.ensure_can_read_stored_file(db, users["admin"], final.stored_file_id)
+    # Die Leserin bekommt es auch nicht über «PDF öffnen», sondern die fehlenden Rechte
+    with pytest.raises(DocumentAccessMissing):
+        asyncio.run(service.render(db, users["reader"], tenant.id, request))
+
+
+def test_reader_variant_never_replaces_the_final_pdf(db, club):
+    """MEDIUM-2: ein Export mit eigenem Titel (oder Sprache, Vorlage, Wasserzeichen) eines
+    abgeschlossenen Protokolls ist eine Variante - das finale PDF bleibt für alle dasselbe."""
+    from app.documents.service import ExportOptions
+
+    tenant, template, people, account, users = club
+    protocol = _protocol_with_fines(db, tenant, template, people, account, status="abgeschlossen")
+    protocol.title = "Sitzung"
+    db.flush()
+    standard = DocumentRequest(protocol_id=protocol.public_id, document_type="protocol")
+    final = asyncio.run(service.render(db, None, tenant.id, standard)).export
+    renamed = DocumentRequest(protocol_id=protocol.public_id, document_type="protocol", options=ExportOptions(title="Umbenannt"))
+    variant = asyncio.run(service.render(db, users["reader"], tenant.id, renamed)).export
+    assert variant.public_id != final.public_id and variant.options_json.get("variant") is True
+    assert db.query(DocumentRegistry).filter_by(public_id=variant.public_id).one().status_code is None
+    db.refresh(final)
+    assert final.stored_file_id is not None
+    # Die Person lädt ihre Variante; alle anderen bekommen weiter das finale PDF
+    access.ensure_can_read_stored_file(db, users["reader"], variant.stored_file_id)
+    for key in ("reader", "admin", "kassier"):
+        assert asyncio.run(service.render(db, users[key], tenant.id, standard)).export.public_id == final.public_id, key

@@ -31,7 +31,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
-from sqlalchemy import func, or_, select, update
+from sqlalchemy import func, not_, or_, select, update
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
@@ -169,9 +169,10 @@ def closed_protocol_full_view(db: Session, user: CurrentUser | None, protocol: P
     das Protokoll selbst (document_type «protocol»), nie für Entwürfe (Entwurfsregel unverändert)."""
     from app.services.access_service import AccessService
 
-    if user is None or protocol is None or document_type != "protocol" or protocol.status != "abgeschlossen":
+    if protocol is None or document_type != "protocol" or protocol.status != "abgeschlossen":
         return False
-    return AccessService().can_read_protocol(db, user, protocol.id)
+    # Systemlauf (Auto-PDF beim Abschliessen): dieselbe Sicht wie alle Leser
+    return user is None or AccessService().can_read_protocol(db, user, protocol.id)
 
 
 def ensure_complete(prepared: "PreparedDocument") -> None:
@@ -183,6 +184,29 @@ def ensure_complete(prepared: "PreparedDocument") -> None:
         missing.append(MissingAccess(tag="draft_edit"))
     if missing:
         raise DocumentAccessMissing(missing)
+
+
+def _is_variant(db: Session, user: CurrentUser | None, request: DocumentRequest, prepared: "PreparedDocument") -> bool:
+    """Ausdrücklich abweichender Export eines abgeschlossenen Protokolls (eigener Titel/Untertitel,
+    Wasserzeichen, andere Sprache oder Vorlage) durch eine Person ohne Bearbeitungsrecht: eine
+    Variante für sie - nie das finale PDF, verdrängt es nicht und wird nicht wiederverwendet
+    (Security-Review 10.12.2026 MEDIUM-2: sonst ersetzte jede lesende Person das offizielle PDF).
+    Das finale PDF bestimmen der Systemlauf und Personen, die Sitzungen bearbeiten."""
+    protocol = prepared.protocol
+    if protocol is None or prepared.document_type != "protocol" or protocol.status != "abgeschlossen":
+        return False
+    if user is None or user.can(P.MEETINGS_EDIT):
+        return False
+    options = request.options
+    if prepared.title_overridden or options.subtitle or options.watermark != "auto":
+        return True
+    tenant = db.get(Tenant, protocol.tenant_id)
+    if request.language and normalize_language(request.language) != normalize_language(tenant_document_language(tenant)):
+        return True
+    if request.template_id is not None:
+        standard = template_service.resolve_template(db, protocol.tenant_id, "protocol", protocol_template_id=protocol.template_id)
+        return prepared.template is None or standard.template.id != prepared.template.id
+    return False
 
 
 def _draft_without_edit(db: Session, user: CurrentUser | None, protocol: Protocol | None, document_type: str) -> bool:
@@ -1034,6 +1058,7 @@ def draft_protocol_export_clause(db: Session, user: CurrentUser):
         DocumentExport.document_type == "protocol",
         DocumentExport.protocol_id.in_(readable),
         not_(legacy_variant_clause()),
+        not_(DocumentExport.options_json.contains({"variant": True})),
         # Altbestand vor Version 3 zählt als «todos» (permissions.may_read_draft_protocol_pdf)
         export_access_clause(user, protocol=False),
     )
@@ -1084,6 +1109,7 @@ def _reuse_existing_export(
             DocumentExport.document_type == "protocol",
             DocumentExport.content_hash.is_not(None),
             not_(legacy_variant_clause()),
+            not_(DocumentExport.options_json.contains({"variant": True})),
         )
         .order_by(DocumentExport.created_at.desc(), DocumentExport.id.desc())
         .limit(1)
@@ -1236,8 +1262,10 @@ def _finalize_render(
         minor = new_final if major else new_minor
         db.add(protocol)
     # Seit 1.14 entsteht ein PDF nur vollständig (ensure_complete): jedes Protokoll-PDF ist das
-    # gemeinsame PDF dieses Stands - keine Fassungen je Person oder Sicht mehr.
+    # gemeinsame PDF dieses Stands - keine Fassungen je Person oder Sicht mehr. Ausdrücklich
+    # abweichende Exporte abgeschlossener Protokolle bleiben Varianten (_is_variant).
     ensure_complete(prepared)
+    variant = _is_variant(db, user, request, prepared)
     # Datei, StoredFile, Export und Register-Eintrag gemeinsam: scheitert ein Teil, gibt es
     # nichts (die Datei wird beim Rollback entfernt).
     stored = _store_pdf(db, tenant_id, pdf, _filename(meta.title, meta.version), user.user_id if user else None)
@@ -1264,6 +1292,7 @@ def _finalize_render(
                 "verify_url": render_info.verify_link,
                 # Seit 1.14 immer die volle Sicht (permissions.is_legacy_variant erkennt Altbestand)
                 "view": FULL_VIEW,
+                **({"variant": True} if variant else {}),
                 # Datenrechte, die der Inhalt verlangte (Mitgliederdaten, Finanzen): fremde Exporte
                 # ohne Protokollbezug nur mit denselben Rechten (permissions.may_read_export)
                 "access": sorted(prepared.ctx.used_access),
@@ -1286,7 +1315,7 @@ def _finalize_render(
                 sha256=sha256,
                 document_type=prepared.document_type,
                 title=meta.title,
-                status_code=protocol.status if protocol is not None and prepared.document_type == "protocol" else None,
+                status_code=protocol.status if protocol is not None and prepared.document_type == "protocol" and not variant else None,
                 version_major=major,
                 version_minor=minor,
                 version_label=meta.version,
@@ -1300,7 +1329,7 @@ def _finalize_render(
             )
         )
         db.flush()
-        if protocol is not None:
+        if protocol is not None and not variant:
             # Logisches Dokument im Dateien-Tab (feature/document-management): neuer Inhalt = neue
             # Version, gleicher Inhalt ersetzt nur die Darstellung. Vor dem Freigeben älterer
             # Dateien, damit der Backfill sie noch als Versionen übernehmen kann.
@@ -1309,7 +1338,8 @@ def _finalize_render(
             protocol_export_document_service.record_export(db, protocol=protocol, export=export, stored_file=stored)
         # Ältere Dateien als Tombstones in derselben Transaktion (S3-008); physisch löscht der
         # Job storage_purge nach dem Commit. Dateien von Dokumentversionen bleiben (_release_files).
-        _prune_superseded_files(db, export)
+        if not variant:
+            _prune_superseded_files(db, export)
         db.commit()
     except Exception:
         db.rollback()
@@ -1372,6 +1402,8 @@ def _prune_superseded_files(db: Session, export: DocumentExport) -> list[str]:
             DocumentExport.document_type == "protocol",
             DocumentExport.id != export.id,
             DocumentExport.stored_file_id.is_not(None),
+            # Varianten (eigener Titel, Sprache …) bleiben bis zur Aufbewahrungsfrist
+            not_(DocumentExport.options_json.contains({"variant": True})),
         )
     ))
     return _release_files(db, older)
@@ -1425,7 +1457,10 @@ def _protected_export_ids(db: Session) -> set[int]:
             .label("rank"),
         )
         .join(Protocol, Protocol.id == DocumentExport.protocol_id)
-        .where(Protocol.status == "abgeschlossen", DocumentExport.document_type == "protocol", not_(legacy_variant_clause()))
+        .where(
+            Protocol.status == "abgeschlossen", DocumentExport.document_type == "protocol", not_(legacy_variant_clause()),
+            not_(DocumentExport.options_json.contains({"variant": True})),
+        )
         .subquery()
     )
     return set(db.scalars(select(ranked.c.id).where(ranked.c.rank == 1)))

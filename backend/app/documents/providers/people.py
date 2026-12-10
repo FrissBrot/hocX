@@ -156,6 +156,10 @@ def provide_attendance_matrix(ctx: BuildContext, spec: BlockSpec, params: Attend
     # Anwesenheit je Person über mehrere Sitzungen (mit Quote) ist eine Rangliste wie in der
     # Statistik: ohne reports.personal nur die eigene Zeile (Datenschutz-Audit PRIV-001).
     own_key = own_person_key(ctx.db, ctx.user)
+    if people:
+        # Anwesenheit je Person über mehrere Sitzungen: fertige PDFs nur mit denselben Rechten (HIGH-1)
+        ctx.note_used("people_all")
+        ctx.note_used("drafts")
     hidden_people = 0
     if own_key is not None:
         hidden_people = sum(1 for key in people if key != own_key)

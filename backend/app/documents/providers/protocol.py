@@ -440,6 +440,8 @@ def _map_block(ctx: BuildContext, protocol: Protocol, block: ProtocolElementBloc
         own_participant_id = None if ctx.full_for(protocol) else ctx.own_fines_participant_id()
         table = finance_provider.protocol_fines(ctx, protocol, config, only_participant_id=own_participant_id)
         hidden = finance_provider.protocol_fines(ctx, protocol, config).row_count() - table.row_count() if own_participant_id is not None else 0
+        if table.row_count() and not ctx.full_for(protocol):
+            ctx.note_used("fines_all")  # Entwurf: Bussen aller nur mit reports.personal (HIGH-1)
         return FinesBlock(**fields, table=table, restricted=ctx.restriction_note("finesHidden", count=hidden) if hidden else None)
     if code == "chart":
         return _chart_block(ctx, config, spec)

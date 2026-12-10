@@ -85,6 +85,11 @@ def lacking_export_access(user: CurrentUser) -> list[str]:
         "photos": drafts or user.can(P.PHOTOS_READ),
         # Pendenzen ohne Protokoll anderer Personen (1.14, todo_visibility): nur mit «Alle Pendenzen sehen»
         "todos": user.can(P.TODOS_READ_ALL),
+        # Security-Review 10.12.2026 HIGH-1: was beim Erstellen fehlen würde, fehlt auch beim Lesen
+        "people_all": user.can(P.REPORTS_PERSONAL),
+        "fines_all": user.can(P.REPORTS_PERSONAL),
+        "drafts": drafts,
+        "lists": user.can(P.MEETINGS_EDIT),
     }
     return [tag for tag, allowed in checks.items() if not allowed]
 
@@ -134,7 +139,7 @@ def is_legacy_variant(options: dict | None, *, protocol_related: bool) -> bool:
 # Protokolls). Was nicht zum Protokoll gehört und nur eine eigene Vorlage hineinbringen kann
 # (Kontaktdaten und Rollen der Mitglieder, Bilder ohne Protokollbezug, Pendenzen ohne Protokoll,
 # mandantenweite Personen-/Finanzdaten), bleibt an die eigenen Rechte gebunden.
-CLOSED_PROTOCOL_GUARDED_TAGS = frozenset({"contacts", "roles", "files", "photos", "todos"})
+CLOSED_PROTOCOL_GUARDED_TAGS = frozenset({"contacts", "roles", "files", "photos", "todos", "people_all", "fines_all", "drafts", "lists"})
 
 
 def may_read_final_protocol_pdf(user: CurrentUser, options: dict | None) -> bool:

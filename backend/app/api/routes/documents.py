@@ -630,10 +630,11 @@ def list_document_exports(
 
     non_protocol_ok = document_service.export_access_clause(user, protocol=False) if document_service.exports_are_complete(db, user) else false()
     protocol_pdf_ok = or_(document_service.closed_protocol_export_clause(db, user), document_service.draft_protocol_export_clause(db, user))
+    variant = DocumentExport.options_json.contains({"variant": True})
     access_ok = or_(
-        and_(DocumentExport.protocol_id.is_not(None), DocumentExport.document_type == "protocol", protocol_pdf_ok),
+        and_(DocumentExport.protocol_id.is_not(None), DocumentExport.document_type == "protocol", not_(variant), protocol_pdf_ok),
         and_(
-            DocumentExport.protocol_id.is_not(None), DocumentExport.document_type != "protocol",
+            DocumentExport.protocol_id.is_not(None), or_(DocumentExport.document_type != "protocol", variant),
             # Altbestand vor Version 3 zählt als «todos» (permissions.may_read_protocol_context_export)
             or_(DocumentExport.created_by == user.user_id, document_service.export_access_clause(user, protocol=False)),
         ),
