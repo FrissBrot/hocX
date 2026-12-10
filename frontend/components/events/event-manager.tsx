@@ -774,13 +774,15 @@ export function EventManager({
               )}
             </div>
             {hideHolidays || tagCounts.holidays > 0 ? (
-              <Switch
-                className="event-holiday-switch"
-                checked={!hideHolidays}
-                onChange={(shown) => changeHideHolidays(!shown)}
-                label={t("holidays.show")}
-                help={t("holidays.showHelp")}
-              />
+              <div className="event-holiday-toggle">
+                <Switch
+                  className="event-holiday-switch"
+                  checked={!hideHolidays}
+                  onChange={(shown) => changeHideHolidays(!shown)}
+                  label={t("holidays.show")}
+                />
+                <HelpPopover topic={t("holidays.label")}>{t("holidays.sourceHelp")}</HelpPopover>
+              </div>
             ) : null}
           </aside>
 
