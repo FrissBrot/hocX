@@ -130,6 +130,11 @@
         "detail": "{verified, number} di {total, number} oggetti verificati · {dead, number} non riusciti definitivamente",
         "problem": "La migrazione dell'archivio richiede attenzione"
       },
+      "container_oom": {
+        "title": "Container terminato (memoria insufficiente)",
+        "detail": "{count, plural, =0 {Nessun container terminato per memoria insufficiente nelle ultime 24 ore} one {# riavvio per memoria insufficiente in 24 ore: {services}} other {# riavvii per memoria insufficiente in 24 ore: {services}}} {cgroup, select, unavailable { Monitoraggio dei singoli processi non disponibile (nessun mount cgroup v2).} other {}}",
+        "problem": "Un container è stato terminato per memoria insufficiente (OOM)"
+      },
       "deploy_maintenance": {
         "title": "Modalità manutenzione dell'aggiornamento",
         "detail": "{state, select, active {Attiva da {minutes, number} minuti} other {Nessun aggiornamento in corso}}",

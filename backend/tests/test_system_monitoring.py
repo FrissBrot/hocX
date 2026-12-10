@@ -639,3 +639,163 @@ def test_failing_db_check_is_logged_once_and_reported_after_it_persists(clean_st
     when = NOW + timedelta(minutes=20)
     system_alert_service.evaluate_and_notify(db, _snapshot(checks=result, collected_at=when), now=when)
     assert [message.title for message in sent] == ["[hocX] Prüfung Backup schlägt fehl"]
+
+
+# ── Container-OOM (Prod 2.12.2026: Kills im Limit von backend und db blieben unsichtbar) ──
+
+
+def test_restart_after_oom_is_recorded_as_critical_oom_event(clean_state):
+    db = clean_state
+    previous = _snapshot(containers=[_container("backend"), _container("db", container_id="db0000000000")])
+    current = _snapshot(containers=[
+        _container("backend", started_at=NOW, restart_count=1, oom_killed=True),
+        _container("db", container_id="db0000000000", started_at=NOW, restart_count=1),  # normaler Neustart
+    ])
+
+    system_health_service.detect_container_restarts(db, previous, current)
+
+    events = {event.subject: event for event in db.scalars(select(SystemHealthEvent))}
+    assert (events["container:backend"].reason, events["container:backend"].severity) == ("oom_killed", "critical")
+    assert (events["container:db"].reason, events["container:db"].severity) == ("restarted", "warning")
+
+
+def test_container_oom_check_lists_recent_oom_restarts_only(clean_state):
+    db = clean_state
+    check = system_health_service._check_container_oom(db, NOW)
+    assert (check.status, check.params["count"]) == ("ok", 0)
+
+    def event(subject, reason, age):
+        db.add(SystemHealthEvent(kind="container_restart", subject=subject, reason=reason, severity="critical", title="t", message="m", created_at=NOW - age))
+
+    event("container:backend", "oom_killed", timedelta(hours=2))
+    event("container:db", "oom_killed", timedelta(hours=30))  # ausserhalb 24 h
+    event("container:redis", "restarted", timedelta(hours=1))  # kein OOM
+    db.flush()
+
+    check = system_health_service._check_container_oom(db, NOW)
+    assert (check.status, check.params["services"], check.params["count"]) == ("critical", "backend", 1)
+    assert check.key in {c.key for c in system_health_service.collect_checks(db, NOW)}
+
+
+def test_container_oom_alert_is_sent_once_and_resolved(clean_state, sent):
+    db = clean_state
+    _enable_ntfy(db)
+    oom = HealthCheckRead(key="container_oom", status="critical", params={"count": 1, "services": "db", "lastAt": "2026-10-11T11:00:00+00:00"})
+
+    def run(offset, check):
+        at = NOW + timedelta(seconds=offset)
+        system_alert_service.evaluate_and_notify(db, _snapshot(checks=[check], collected_at=at), now=at)
+
+    run(0, oom)
+    assert sent == []  # Karenzzeit
+    for offset in (120, 150, 180):
+        run(offset, oom)
+    assert [message.title for message in sent] == ["[hocX] Container wurde wegen Speichermangel beendet (OOM)"]
+    assert sent[0].priority == 4 and "db" in sent[0].message
+    run(240, HealthCheckRead(key="container_oom", status="ok", params={"count": 0, "services": "", "lastAt": ""}))
+    assert sent[-1].title.startswith("[hocX] Behoben")
+
+
+def test_container_oom_check_is_not_duplicated_by_container_problem():
+    flagged = _container("db", state="exited", health=None, exit_code=137, oom_killed=True)
+    check = HealthCheckRead(key="container_oom", status="critical", params={"count": 1, "services": "db", "lastAt": ""})
+    problems = system_alert_service.derive_problems(_snapshot(containers=[flagged], checks=[check]), JobStatusOverview(items=[], generated_at=NOW), now=NOW)
+    assert [problem.key for problem in problems] == ["container:db"]
+    other = HealthCheckRead(key="container_oom", status="critical", params={"count": 1, "services": "backend", "lastAt": ""})
+    problems = system_alert_service.derive_problems(_snapshot(containers=[flagged], checks=[other]), JobStatusOverview(items=[], generated_at=NOW), now=NOW)
+    assert {problem.key for problem in problems} == {"container:db", "check:container_oom"}
+
+
+# ── cgroup-v2-Zähler (Kernel beendet Kindprozess, Container läuft weiter) ──
+
+
+@pytest.fixture
+def fake_cgroup(tmp_path, monkeypatch):
+    from app.core import cgroup_oom
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "host_cgroup_root", str(tmp_path))
+    (tmp_path / "cgroup.controllers").write_text("cpuset cpu io memory pids\n")
+
+    def set_count(container_id: str, count: int, *, driver: str = "system.slice/docker-{id}.scope") -> None:
+        directory = tmp_path / driver.format(id=container_id + "f" * 52)
+        directory.mkdir(parents=True, exist_ok=True)
+        (directory / "memory.events").write_text(f"low 0\nhigh 0\nmax 12\noom 3\noom_kill {count}\noom_group_kill 0\n")
+
+    return cgroup_oom, set_count, tmp_path
+
+
+class _FakeRedis:
+    def __init__(self):
+        self.data = {}
+
+    def get(self, key):
+        return self.data.get(key)
+
+    def set(self, key, value):
+        self.data[key] = value
+
+
+def test_cgroup_oom_counter_reading(fake_cgroup):
+    cgroup_oom, set_count, root = fake_cgroup
+    assert cgroup_oom.available() and cgroup_oom.oom_kill_count("db0000000000") is None
+    set_count("db0000000000", 4)
+    assert cgroup_oom.oom_kill_count("db0000000000") == 4
+    set_count("abc123def456", 2, driver="docker/{id}")  # cgroupfs-Treiber
+    assert cgroup_oom.oom_kill_count("abc123def456") == 2
+    assert cgroup_oom.oom_kill_count("../../etc") is None
+    (root / "cgroup.controllers").unlink()  # cgroup v1 bzw. kein Mount
+    assert not cgroup_oom.available() and cgroup_oom.oom_kill_count("db0000000000") is None
+
+
+def test_detect_oom_kills_reports_only_increases_after_baseline(clean_state, fake_cgroup, monkeypatch):
+    db = clean_state
+    _, set_count, _ = fake_cgroup
+    redis = _FakeRedis()
+    monkeypatch.setattr(system_health_service, "get_redis_sync", lambda: redis)
+    snapshot = _snapshot(containers=[_container("db", container_id="db0000000000"), _container("backend")])
+    set_count("db0000000000", 5)
+    set_count("abc123def456", 0)
+
+    system_health_service.detect_oom_kills(db, snapshot)  # erster Lauf: nur Startwert
+    system_health_service.detect_oom_kills(db, snapshot)  # unverändert
+    assert db.scalars(select(SystemHealthEvent)).all() == []
+
+    set_count("db0000000000", 7)
+    system_health_service.detect_oom_kills(db, snapshot)
+    system_health_service.detect_oom_kills(db, snapshot)  # derselbe Stand meldet nicht erneut
+    events = db.scalars(select(SystemHealthEvent)).all()
+    assert [(e.subject, e.reason, e.severity) for e in events] == [("container:db", "oom_process_killed", "critical")]
+    assert "2 Prozess" in events[0].message
+
+    set_count("db0000000000", 0)  # neuer cgroup nach Container-Neustart: Zähler zurück, kein Ereignis
+    system_health_service.detect_oom_kills(db, snapshot)
+    assert len(db.scalars(select(SystemHealthEvent)).all()) == 1
+
+    check = system_health_service._check_container_oom(db, datetime.now(timezone.utc))
+    assert (check.status, check.params["services"], check.params["cgroup"]) == ("critical", "db", "ok")
+    # Prozess-Kills sind keine Neustarts: kein «startet ständig neu»
+    assert system_alert_service.recent_restart_counts(db, datetime.now(timezone.utc)) == {}
+
+
+def test_detect_oom_kills_silent_without_cgroup_mount(clean_state, monkeypatch, tmp_path):
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "host_cgroup_root", str(tmp_path / "fehlt"))
+    monkeypatch.setattr(system_health_service, "get_redis_sync", lambda: pytest.fail("kein Redis-Zugriff ohne Mount"))
+    system_health_service.detect_oom_kills(clean_state, _snapshot())
+    check = system_health_service._check_container_oom(clean_state, NOW)
+    assert (check.status, check.params["cgroup"]) == ("ok", "unavailable")
+
+
+def test_cgroup_available_with_only_system_slice_mounted(tmp_path, monkeypatch):
+    from app.core import cgroup_oom
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "host_cgroup_root", str(tmp_path))
+    assert not cgroup_oom.available()
+    slice_dir = tmp_path / "system.slice"
+    (slice_dir / ("docker-" + "ab" * 32 + ".scope")).mkdir(parents=True)
+    (slice_dir / "cgroup.controllers").write_text("memory pids\n")
+    (slice_dir / ("docker-" + "ab" * 32 + ".scope") / "memory.events").write_text("oom_kill 3\n")
+    assert cgroup_oom.available() and cgroup_oom.oom_kill_count("abababababab") == 3

@@ -355,3 +355,21 @@ def test_error_while_preparing_the_mail_counts_as_attempt(db, club, sent, monkey
         dispatch.run(db)
     db.refresh(row)
     assert row.status == "failed" and row.attempts == dispatch.MAX_ATTEMPTS
+
+
+def test_test_mail_language_follows_acting_person(db, club, sent):
+    service = NotificationSettingsService()
+    service.update_email(db, __import__("app.schemas.admin", fromlist=["x"]).EmailSettingsWrite(
+        email_enabled=True, smtp_host="smtp.example.com", email_from_address="noreply@example.com",
+    ))
+    club["anna"].preferred_language = "fr"
+    db.flush()
+    # Konto mit Sprache gewinnt gegen das Cookie, Gross-/Kleinschreibung egal
+    assert service.test_mail_language(db, "Anna@Example.com", "en") == "fr"
+    # Admin ohne Login-Konto: Oberflächensprache, sonst Deutsch
+    assert service.test_mail_language(db, "root@example.org", "it") == "it"
+    assert service.test_mail_language(db, "root@example.org", "xx") == "de"
+    assert service.test_mail_language(db, "root@example.org", None) == "de"
+    service.send_test_email(db, "admin@example.com", lang="it")
+    service.send_test_email(db, "admin@example.com", lang="de")
+    assert sent[0].subject != sent[1].subject
