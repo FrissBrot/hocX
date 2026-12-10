@@ -406,8 +406,11 @@ def _verify(token: str, key, alg: str, expected_path: str) -> dict:
 
 
 def _peek_jti(token: str) -> object:
+    """Nur die Challenge-Kennung zum Nachschlagen lesen. Vertraut wird ihr nicht: refresh() prüft
+    danach die Signatur mit dem bei der Registrierung gespeicherten Schlüssel der Sitzung (_verify);
+    scheitert das, wird die Bindung gelöst bzw. die Sitzung beendet."""
     try:
-        return jwt.decode(token, options={"verify_signature": False}).get("jti")
+        return jwt.decode(token, options={"verify_signature": False}).get("jti")  # nosemgrep: python.jwt.security.unverified-jwt-decode.unverified-jwt-decode -- nur Nachschlagen der Challenge, Signatur prüft refresh() danach mit dem Sitzungsschlüssel
     except jwt.InvalidTokenError:
         return None
 

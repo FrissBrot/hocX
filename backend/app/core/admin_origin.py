@@ -22,8 +22,8 @@ def _browser_origin(request: Request) -> str:
         return origin
     host = request.headers.get("host") or request.url.netloc
     if host.startswith("localhost") or host.startswith("127.0.0.1"):
-        return f"http://{host}"
-    return f"https://{host}"
+        return f"http://{host}"  # nosemgrep: python.flask.security.audit.directly-returned-format-string.directly-returned-format-string -- interner Origin-Wert, keine HTTP-Antwort
+    return f"https://{host}"  # nosemgrep: python.flask.security.audit.directly-returned-format-string.directly-returned-format-string -- interner Origin-Wert, keine HTTP-Antwort
 
 
 def expected_admin_origin(request: Request) -> str:

@@ -126,6 +126,7 @@ class FakeGraph:
             data["size"] = 0
         else:
             mime = "image/jpeg" if name.endswith(".jpg") else "application/pdf" if name.endswith(".pdf") else "application/octet-stream"
+            # nosemgrep: python.lang.security.insecure-hash-algorithms.insecure-hash-algorithm-sha1 -- Nachbau-Anbieter nur im Test-Stack, Prüfsummen-Attrappe
             data["file"] = {"mimeType": mime, "hashes": {"quickXorHash": base64.b64encode(hashlib.sha1(content).digest()[:20]).decode()}}
             data["size"] = len(content)
         return data

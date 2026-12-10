@@ -157,6 +157,8 @@ export async function stepUpHeaders(
   path: string,
   body = ""
 ): Promise<Record<string, string>> {
+  // Testcode: SHA-256 bindet den Request-Body an die Step-up-Bestätigung, kein Passwort-Hash
+  // (Code Scanning js/insufficient-password-hash als «used in tests» verworfen)
   const bodySha256 = crypto.createHash("sha256").update(body).digest("hex");
   // Das Backend begrenzt Step-up-Starts je Plattform-Admin (30 je 10 min, festes Fenster ab dem ersten
   // Start, admin_mfa_service.start_step_up). Alle Specs eines Shards teilen sich dieses Konto, und

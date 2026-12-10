@@ -123,6 +123,8 @@ def reset_password(email: str) -> int:
         clear_admin_lockouts(admin)
         _alert(db, "admin_password_reset", admin)
         print(f"Neues Passwort für {admin.email} (wird nur jetzt angezeigt, sofort ändern):")
+        # Einmalpasswort bewusst genau einmal im Operator-Terminal (kein Log, kein Speicher); in Code
+        # Scanning als «won't fix» verworfen (py/clear-text-logging-sensitive-data)
         print(password)
         return 0
 

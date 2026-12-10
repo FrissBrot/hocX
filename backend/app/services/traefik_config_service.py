@@ -445,7 +445,7 @@ def regenerate(db: Session) -> None:
         # 0644, world-readable) and would silently re-break that on every regenerate() call,
         # failing the next deploy's permission check ("... muss fuer die Container-Gruppe 5001
         # vorbereitet werden").
-        os.chmod(tmp_path, 0o660)
+        os.chmod(tmp_path, 0o660)  # nosemgrep: python.lang.security.audit.insecure-file-permissions.insecure-file-permissions -- enger als Standard 0644: nur Besitzer und Container-Gruppe (siehe oben)
         os.replace(tmp_path, final_path)
     except OSError as exc:
         # Keine verwaiste .tmp-Datei zurücklassen (z. B. os.replace scheitert im Sticky-Verzeichnis,

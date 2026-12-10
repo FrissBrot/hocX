@@ -274,6 +274,7 @@ def _refresh(db: Session, form) -> JSONResponse:
 def _reuse(db: Session, connection: ClaudeConnection | None) -> JSONResponse:
     """Wiederverwendung eines verbrauchten Refresh-Tokens: Verbindung sofort widerrufen (Plan 8)."""
     if connection is not None and connection.status in connections.OPEN_STATUSES:
+        # nosemgrep: python.lang.security.audit.logging.logger-credential-leak.python-logger-credential-disclosure -- loggt nur die öffentliche Verbindungs-ID, kein Token
         _logger.warning("claude-connector: Refresh-Token wiederverwendet, Verbindung %s widerrufen", connection.public_id)
         connections.revoke(db, connection, reason="reuse_detected", actor_user_id=None)
         db.commit()

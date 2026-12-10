@@ -86,7 +86,7 @@ CUTOVER_LOCK_TIMEOUT = "20s"
 def _journal_dir(env: RunEnv) -> Path:
     path = env.config.work_dir / "restore-journal"
     path.mkdir(parents=True, exist_ok=True)
-    os.chmod(path, 0o700)
+    os.chmod(path, 0o700)  # nosemgrep: python.lang.security.audit.insecure-file-permissions.insecure-file-permissions -- 0700: nur Besitzer
     return path
 
 

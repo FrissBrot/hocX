@@ -62,7 +62,7 @@ class PgTools:
     def __init__(self, target: PgTarget) -> None:
         self.target = target
         self._dir = Path(tempfile.mkdtemp(prefix="hocx-pg-"))
-        os.chmod(self._dir, 0o700)
+        os.chmod(self._dir, 0o700)  # nosemgrep: python.lang.security.audit.insecure-file-permissions.insecure-file-permissions -- 0700: nur Besitzer
         passfile = self._dir / "pgpass"
         fd = os.open(passfile, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
 
