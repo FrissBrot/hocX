@@ -1,7 +1,7 @@
 # Direkte Abhängigkeiten, exakt gepinnt. Installiert wird die daraus erzeugte Lockdatei
 # requirements.txt (alle transitiven Pakete mit Version und SHA-256, pip --require-hashes).
 # Nach jeder Änderung: ./scripts/lock-python-deps.sh (Security-Audit G-07).
-fastapi==0.163.1
+fastapi==0.165.0
 starlette==1.10.0  # CVE-2026-48710 (BadHost) fix, siehe security-audit/FINDINGS.md DEP-02
 uvicorn[standard]==0.54.0
 sqlalchemy==2.1.9
@@ -11,7 +11,7 @@ pydantic==2.14.3
 pydantic-settings==2.16.3
 python-multipart==0.0.34
 pyclamd==0.4.0
-redis==8.1.0
+redis==8.2.0
 dnspython==2.9.2  # CVE-2026-128089 (GHSA-vvf4-9x63-8xvv, WKS-Parser), Sicherheitsfix
 PyYAML==6.0.4
 # CalDAV (Pendenzen in Kalender-Apps): WebDAV-XML ohne DTD/Entitäten/externe Verweise parsen
@@ -26,15 +26,15 @@ Pillow==13.0.0
 # fest, damit Dev, CI und Produktion identisch rendern.
 typst==0.15.2
 markdown-it-py==4.3.0
-pypdf==7.1.1
+pypdf==7.2.0
 # Vorschau/Thumbnails: nur die benötigten Seiten aus dem PDF rastern (TYPST-005, STUDIO-015)
 pypdfium2==5.15.2
 openpyxl==3.1.5
 # Zeichenabdeckung der Schriften (PDF/A verbietet fehlende Glyphen, siehe renderer.py)
-fonttools==4.68.0
+fonttools==4.69.1
 # WOFF2-Schriften (Document Studio, eigene Schriften): fontTools entpackt sie nur mit Brotli
 brotli==1.2.1
-pillow-heif==1.8.1
+pillow-heif==1.9.0
 ImageHash==4.3.2
 
 # S3-Objektspeicher (app/core/objstore_client.py, docs-site/docs/technik/storage/architektur.md)

@@ -1,7 +1,7 @@
 # Direkte Abhängigkeiten, exakt gepinnt. Installiert wird die daraus erzeugte Lockdatei
 # requirements.txt (alle transitiven Pakete mit Version und SHA-256, pip --require-hashes).
 # Nach jeder Änderung: ./scripts/lock-python-deps.sh (Security-Audit G-07).
-opencv-python-headless==5.0.0.93
+opencv-python-headless==5.1.0.95
 numpy==2.5.5
 SQLAlchemy==2.1.9
 psycopg[binary]==3.3.9
