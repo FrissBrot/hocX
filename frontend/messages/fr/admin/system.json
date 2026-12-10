@@ -132,7 +132,7 @@
       },
       "container_oom": {
         "title": "Conteneur arrêté (mémoire insuffisante)",
-        "detail": "{count, plural, =0 {Aucun conteneur arrêté faute de mémoire ces dernières 24 heures} one {# redémarrage après manque de mémoire en 24 heures : {services}} other {# redémarrages après manque de mémoire en 24 heures : {services}}}",
+        "detail": "{count, plural, =0 {Aucun conteneur arrêté faute de mémoire ces dernières 24 heures} one {# redémarrage après manque de mémoire en 24 heures : {services}} other {# redémarrages après manque de mémoire en 24 heures : {services}}} {cgroup, select, unavailable { Surveillance par processus indisponible (pas de montage cgroup v2).} other {}}",
         "problem": "Un conteneur a été arrêté faute de mémoire (OOM)"
       },
       "deploy_maintenance": {

@@ -764,7 +764,19 @@ def send_test_email(
     try:
         from app.core.locale_config_generated import LOCALE_COOKIE_NAME
 
-        lang = notification_settings_service.test_mail_language(db, current_admin.email, request.cookies.get(LOCALE_COOKIE_NAME))
+        from app.core.locale_config_generated import is_supported_locale
+
+        # Wie das Admin-Frontend (i18n/request.ts): Cookie, sonst Browser-Sprache. Der Cookie
+        # hocx_locale wird nur für Mandanten-Konten gesetzt und ist host-bezogen - die Admin-Domain
+        # sieht ihn meist nie, Accept-Language dagegen immer.
+        ui_locale = request.cookies.get(LOCALE_COOKIE_NAME)
+        if not is_supported_locale(ui_locale):
+            ui_locale = next(
+                (code for part in request.headers.get("accept-language", "").split(",")
+                 if is_supported_locale(code := part.split(";")[0].strip().split("-")[0].lower())),
+                None,
+            )
+        lang = notification_settings_service.test_mail_language(db, current_admin.email, ui_locale)
         notification_settings_service.send_test_email(db, payload.to, lang=lang)
     except (ValueError, EmailError) as exc:
         # Erwartet (Konfiguration/Server) - gehört auf die Seite, nicht ins Fehlerprotokoll.

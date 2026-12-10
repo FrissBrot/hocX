@@ -4121,3 +4121,13 @@ Ist die Kette weiterhin gebrochen, meldet die nächste volle Prüfung sofort wie
 - `security_incident` (bearbeitbar), `system_error_log` und `system_health_event` sind nicht versiegelt.
 - Neue Spalten in den drei Tabellen müssen in der Migration der Kette eingeordnet werden
   (`tests/test_log_chain.py::test_all_columns_classified`).
+
+
+## 48. Prüfung «Container wegen Speichermangel beendet» (1.14)
+
+`/admin/system` zeigt die Prüfung `container_oom` (24 h kritisch, ein ntfy-Alarm, danach «Behoben»). Zwei Quellen:
+
+- **Container-Neustart mit `OOMKilled`** (Docker-API über den docker-socket-proxy, keine neuen Rechte).
+- **Kernel beendet einen Kindprozess** (z. B. einen Postgres-Backend; der Container läuft weiter, Docker meldet nichts): der Zähler `oom_kill` in `memory.events` des Container-cgroups. Dafür hängt das Backend `/sys/fs/cgroup` des Hosts schreibgeschützt unter `/host-cgroup` ein (`docker-compose.release.yml`, Dienst `backend`; kein privileged, keine Capabilities). Der Mount kommt mit `deploy.sh` - er steckt in der Compose-Datei, es ist nichts von Hand einzurichten.
+
+Voraussetzung: cgroup v2 auf dem Host (`docker info | grep "Cgroup Version"`). Ohne Mount oder mit cgroup v1 bleibt die Prüfung grün und zeigt den Hinweis «Überwachung einzelner Prozesse nicht verfügbar»; Neustarts mit `OOMKilled` werden weiter erkannt. Der erste Lauf nach dem Start merkt sich nur die Zählerstände (Redis `hocx:system_monitor:oom_kill_counts`), gemeldet wird erst ein Anstieg. Ursache beheben: Speicher-Limit (`mem_limit`) des betroffenen Dienstes prüfen.

@@ -704,3 +704,85 @@ def test_container_oom_check_is_not_duplicated_by_container_problem():
     other = HealthCheckRead(key="container_oom", status="critical", params={"count": 1, "services": "backend", "lastAt": ""})
     problems = system_alert_service.derive_problems(_snapshot(containers=[flagged], checks=[other]), JobStatusOverview(items=[], generated_at=NOW), now=NOW)
     assert {problem.key for problem in problems} == {"container:db", "check:container_oom"}
+
+
+# ── cgroup-v2-Zähler (Kernel beendet Kindprozess, Container läuft weiter) ──
+
+
+@pytest.fixture
+def fake_cgroup(tmp_path, monkeypatch):
+    from app.core import cgroup_oom
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "host_cgroup_root", str(tmp_path))
+    (tmp_path / "cgroup.controllers").write_text("cpuset cpu io memory pids\n")
+
+    def set_count(container_id: str, count: int, *, driver: str = "system.slice/docker-{id}.scope") -> None:
+        directory = tmp_path / driver.format(id=container_id + "f" * 52)
+        directory.mkdir(parents=True, exist_ok=True)
+        (directory / "memory.events").write_text(f"low 0\nhigh 0\nmax 12\noom 3\noom_kill {count}\noom_group_kill 0\n")
+
+    return cgroup_oom, set_count, tmp_path
+
+
+class _FakeRedis:
+    def __init__(self):
+        self.data = {}
+
+    def get(self, key):
+        return self.data.get(key)
+
+    def set(self, key, value):
+        self.data[key] = value
+
+
+def test_cgroup_oom_counter_reading(fake_cgroup):
+    cgroup_oom, set_count, root = fake_cgroup
+    assert cgroup_oom.available() and cgroup_oom.oom_kill_count("db0000000000") is None
+    set_count("db0000000000", 4)
+    assert cgroup_oom.oom_kill_count("db0000000000") == 4
+    set_count("abc123def456", 2, driver="docker/{id}")  # cgroupfs-Treiber
+    assert cgroup_oom.oom_kill_count("abc123def456") == 2
+    assert cgroup_oom.oom_kill_count("../../etc") is None
+    (root / "cgroup.controllers").unlink()  # cgroup v1 bzw. kein Mount
+    assert not cgroup_oom.available() and cgroup_oom.oom_kill_count("db0000000000") is None
+
+
+def test_detect_oom_kills_reports_only_increases_after_baseline(clean_state, fake_cgroup, monkeypatch):
+    db = clean_state
+    _, set_count, _ = fake_cgroup
+    redis = _FakeRedis()
+    monkeypatch.setattr(system_health_service, "get_redis_sync", lambda: redis)
+    snapshot = _snapshot(containers=[_container("db", container_id="db0000000000"), _container("backend")])
+    set_count("db0000000000", 5)
+    set_count("abc123def456", 0)
+
+    system_health_service.detect_oom_kills(db, snapshot)  # erster Lauf: nur Startwert
+    system_health_service.detect_oom_kills(db, snapshot)  # unverändert
+    assert db.scalars(select(SystemHealthEvent)).all() == []
+
+    set_count("db0000000000", 7)
+    system_health_service.detect_oom_kills(db, snapshot)
+    system_health_service.detect_oom_kills(db, snapshot)  # derselbe Stand meldet nicht erneut
+    events = db.scalars(select(SystemHealthEvent)).all()
+    assert [(e.subject, e.reason, e.severity) for e in events] == [("container:db", "oom_process_killed", "critical")]
+    assert "2 Prozess" in events[0].message
+
+    set_count("db0000000000", 0)  # neuer cgroup nach Container-Neustart: Zähler zurück, kein Ereignis
+    system_health_service.detect_oom_kills(db, snapshot)
+    assert len(db.scalars(select(SystemHealthEvent)).all()) == 1
+
+    check = system_health_service._check_container_oom(db, datetime.now(timezone.utc))
+    assert (check.status, check.params["services"], check.params["cgroup"]) == ("critical", "db", "ok")
+    # Prozess-Kills sind keine Neustarts: kein «startet ständig neu»
+    assert system_alert_service.recent_restart_counts(db, datetime.now(timezone.utc)) == {}
+
+
+def test_detect_oom_kills_silent_without_cgroup_mount(clean_state, monkeypatch, tmp_path):
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "host_cgroup_root", str(tmp_path / "fehlt"))
+    monkeypatch.setattr(system_health_service, "get_redis_sync", lambda: pytest.fail("kein Redis-Zugriff ohne Mount"))
+    system_health_service.detect_oom_kills(clean_state, _snapshot())
+    check = system_health_service._check_container_oom(clean_state, NOW)
+    assert (check.status, check.params["cgroup"]) == ("ok", "unavailable")

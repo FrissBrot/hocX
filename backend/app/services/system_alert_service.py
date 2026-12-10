@@ -420,7 +420,7 @@ def _check_message(check) -> str:
             return f"{params.get('verified')} von {params.get('total')} Objekten geprüft, {params.get('dead')} dauerhaft fehlgeschlagen - siehe Adminportal, Storage."
         case "container_oom":
             return (
-                f"{params.get('services')} wurde in den letzten 24 Stunden wegen Speichermangel beendet und neu gestartet "
+                f"{params.get('services')} hat in den letzten 24 Stunden wegen Speichermangel einen Prozess oder sich selbst verloren (Kernel-OOM bzw. Neustart) "
                 f"({params.get('count')} Mal, zuletzt {params.get('lastAt')}). Speicher-Limit des Containers prüfen (docker-compose, mem_limit) "
                 "und Auslastung im Adminportal › System ansehen."
             )
@@ -597,7 +597,8 @@ def derive_problems(
 def recent_restart_counts(db: Session, now: datetime) -> dict[str, int]:
     rows = db.execute(
         select(SystemHealthEvent.subject, func.count())
-        .where(SystemHealthEvent.kind == "container_restart", SystemHealthEvent.created_at >= now - RESTART_LOOP_WINDOW)
+        .where(SystemHealthEvent.kind == "container_restart", SystemHealthEvent.reason != system_health_service.OOM_PROCESS_EVENT_REASON,
+               SystemHealthEvent.created_at >= now - RESTART_LOOP_WINDOW)
         .group_by(SystemHealthEvent.subject)
     ).all()
     return {subject.removeprefix("container:"): count for subject, count in rows}

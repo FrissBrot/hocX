@@ -132,7 +132,7 @@
       },
       "container_oom": {
         "title": "Container wegen Speichermangel beendet",
-        "detail": "{count, plural, =0 {Kein Container in den letzten 24 Stunden wegen Speichermangel beendet} one {# Neustart wegen Speichermangel in 24 Stunden: {services}} other {# Neustarts wegen Speichermangel in 24 Stunden: {services}}}",
+        "detail": "{count, plural, =0 {Kein Container in den letzten 24 Stunden wegen Speichermangel beendet} one {# Neustart wegen Speichermangel in 24 Stunden: {services}} other {# Neustarts wegen Speichermangel in 24 Stunden: {services}}} {cgroup, select, unavailable { Überwachung einzelner Prozesse nicht verfügbar (kein cgroup-v2-Mount).} other {}}",
         "problem": "Container wurde wegen Speichermangel beendet (OOM)"
       },
       "deploy_maintenance": {

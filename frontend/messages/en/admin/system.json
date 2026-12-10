@@ -132,7 +132,7 @@
       },
       "container_oom": {
         "title": "Container killed (out of memory)",
-        "detail": "{count, plural, =0 {No container was killed for lack of memory in the last 24 hours} one {# restart after running out of memory in 24 hours: {services}} other {# restarts after running out of memory in 24 hours: {services}}}",
+        "detail": "{count, plural, =0 {No container was killed for lack of memory in the last 24 hours} one {# restart after running out of memory in 24 hours: {services}} other {# restarts after running out of memory in 24 hours: {services}}} {cgroup, select, unavailable { Per-process monitoring unavailable (no cgroup v2 mount).} other {}}",
         "problem": "Container was killed because it ran out of memory (OOM)"
       },
       "deploy_maintenance": {
