@@ -134,7 +134,7 @@
       },
       "photo_quality_backfill": {
         "title": "Backfill image quality",
-        "description": "Computes sharpness and exposure for images that are still missing them."
+        "description": "Computes sharpness and exposure for images that are still missing them. Also reports failed photo analyses to the error log."
       },
       "thumbnail_backfill": {
         "title": "Backfill thumbnails",

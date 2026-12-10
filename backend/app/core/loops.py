@@ -200,7 +200,8 @@ async def photo_quality_backfill_loop() -> None:
     await run_advisory_locked_loop(
         name="photo_quality_backfill",
         interval_seconds=settings.photo_quality_backfill_interval_minutes * 60,
-        task=file_service.backfill_missing_quality_scores,
+        # inkl. Übertragung fehlgeschlagener Analyseaufträge ins Fehlerprotokoll (BG-01)
+        task=file_service.photo_quality_tick,
     )
 
 

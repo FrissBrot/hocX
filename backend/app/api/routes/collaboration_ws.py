@@ -542,7 +542,10 @@ def _active_app_domain_origins(db: Session | None = None, *, tenant_id: int | No
         # Aktive App-Domains aller Mandanten (Origin-Prüfung vor der Anmeldung): Systemkontext (M8)
         bind_system_scope(session, "collab:origin_check")
     try:
-        query = select(TenantDomain.domain).where(TenantDomain.purpose == "app", TenantDomain.status == "active")
+        from app.services.traefik_config_service import domain_feature_booked
+
+        # Nur Domains, deren Feature gebucht ist (wie Routing und Domain-Bridge, FEAT-01/WS-01)
+        query = select(TenantDomain.domain).where(TenantDomain.purpose == "app", TenantDomain.status == "active", domain_feature_booked())
         if tenant_id is not None:
             query = query.where(TenantDomain.tenant_id == tenant_id)
         domains = session.execute(query).scalars().all()

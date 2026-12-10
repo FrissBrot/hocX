@@ -28,9 +28,13 @@ export type RoadmapData = {
 export const ROADMAP = generated as RoadmapData;
 export const ROADMAP_COLUMNS: readonly RoadmapColumn[] = ["now", "next", "later"];
 
-/** Freigegeben oder ausserhalb der Produktion (Vorschau für die Freigabe durch den Nutzer). */
+// Entwurf nur auf ausdrücklich bekannten Entwicklungs- und Testumgebungen zeigen (fail-closed:
+// unbekannte oder fehlende Werte gelten wie die Produktion)
+const PREVIEW_ENVIRONMENTS = new Set(["development", "test"]);
+
+/** Freigegeben oder als Vorschau auf Entwicklung/Test (Freigabe durch den Nutzer). */
 export function roadmapVisible(data: RoadmapData, environment: string): boolean {
-  return data.published || environment !== "production";
+  return data.published || PREVIEW_ENVIRONMENTS.has(environment);
 }
 
 export type RoadmapCard = { id: string; area: string; icon: WebsiteIconName; title: string; text: string; progress?: RoadmapProgress };

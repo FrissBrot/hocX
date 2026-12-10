@@ -134,7 +134,7 @@
       },
       "photo_quality_backfill": {
         "title": "Completare la qualità immagine",
-        "description": "Calcola nitidezza ed esposizione per le immagini in cui mancano ancora."
+        "description": "Calcola nitidezza ed esposizione per le immagini in cui mancano ancora. Segnala inoltre le analisi foto non riuscite nel registro errori."
       },
       "thumbnail_backfill": {
         "title": "Completare le miniature",

@@ -253,7 +253,7 @@ def test_old_failed_and_unfinished_jobs_are_not_reported(db):
     assert _photo_failure_entries(db, done.id) == []
 
 
-def test_stale_job_is_reported_by_the_auto_queue_tick(db):
+def test_stale_job_is_reported_by_the_quality_tick_outside_the_window(db):
     from datetime import UTC, datetime, timedelta
 
     from app.services.file_service import PHOTO_ANALYSIS_STALE_RUNNING
@@ -263,7 +263,9 @@ def test_stale_job_is_reported_by_the_auto_queue_tick(db):
     db.add(stale)
     db.commit()
 
-    service.create_pending_analysis_jobs(db)
+    service.create_pending_analysis_jobs(db)  # setzt den hängenden Auftrag auf «failed»
+    assert _photo_failure_entries(db, stale.id) == []
+    service.photo_quality_tick(db)  # durchgehender Job meldet ihn (kein Zeitfenster)
 
     entries = _photo_failure_entries(db, stale.id)
     assert len(entries) == 1

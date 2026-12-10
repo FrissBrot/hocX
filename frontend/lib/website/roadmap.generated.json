@@ -1,6 +1,6 @@
 {
   "_hinweis": "Generiert von scripts/sync-roadmap.py aus website/content/roadmap.json und CHANGELOG.md - nicht von Hand bearbeiten.",
-  "published": false,
+  "published": true,
   "updated": "2026-12",
   "contact_email": "info@hocx.ch",
   "areas": [
@@ -14,58 +14,58 @@
   "columns": {
     "now": [
       {
-        "id": "abgaben-neu",
-        "area": "abgaben",
+        "id": "design-am-protokoll",
+        "area": "sitzungen",
         "icon": "doc",
         "title": {
-          "de": "Abgaben neu gedacht",
-          "en": "Submissions, rethought",
-          "fr": "Les remises repensées",
-          "it": "Consegne ripensate"
+          "de": "Design direkt am Protokoll ändern",
+          "en": "Change the design right in the minutes",
+          "fr": "Modifier la mise en page directement dans le procès-verbal",
+          "it": "Modificare il design direttamente nel verbale"
         },
         "text": {
-          "de": "Eine Abgabe in wenigen Schritten erstellen – mit Vorlagen, nur intern oder mit Link, und mit klarer Übersicht, wer schon abgegeben hat.",
-          "en": "Create a submission in a few steps – with templates, internal only or with a link, and a clear overview of who has already submitted.",
-          "fr": "Créer une remise en quelques étapes – avec des modèles, en interne ou avec un lien, et une vue claire de qui a déjà remis.",
-          "it": "Creare una consegna in pochi passi – con modelli, solo interna o con link, e una chiara panoramica di chi ha già consegnato."
+          "de": "Die Gestaltung passen Sie direkt beim Protokoll an – sie gilt dann für die Sitzungsvorlage und alle weiteren Protokolle daraus.",
+          "en": "You adjust the layout right in the minutes – it then applies to the meeting template and all further minutes based on it.",
+          "fr": "Vous adaptez la mise en page directement dans le procès-verbal – elle s’applique ensuite au modèle de séance et à tous les procès-verbaux suivants.",
+          "it": "Adattate il design direttamente nel verbale – vale poi per il modello di riunione e per tutti i verbali successivi."
         },
-        "progress": "testing"
+        "progress": "development"
       },
       {
-        "id": "sammelpendenzen",
-        "area": "aufgaben",
-        "icon": "todo",
+        "id": "lesekreise",
+        "area": "sitzungen",
+        "icon": "users",
         "title": {
-          "de": "Sammelpendenzen",
-          "en": "Group tasks",
-          "fr": "Tâches collectives",
-          "it": "Compiti collettivi"
+          "de": "Lesekreise für Protokolle",
+          "en": "Reader groups for minutes",
+          "fr": "Cercles de lecture pour les procès-verbaux",
+          "it": "Cerchie di lettura per i verbali"
         },
         "text": {
-          "de": "Eine Aufgabe für mehrere Personen, die jede für sich erledigt. Sie sehen auf einen Blick, wer schon fertig ist.",
-          "en": "One task for several people, each completing it on their own. You see at a glance who is already done.",
-          "fr": "Une tâche pour plusieurs personnes, que chacune termine elle-même. Vous voyez d’un coup d’œil qui a déjà fini.",
-          "it": "Un compito per più persone, che ognuna completa da sé. Vedete a colpo d’occhio chi ha già finito."
+          "de": "Sie legen fest, wer ein Protokoll lesen darf – etwa der Vorstand oder alle Mitglieder. Alle im Kreis sehen dasselbe vollständige Protokoll.",
+          "en": "You decide who may read minutes – for example the board or all members. Everyone in the group sees the same complete minutes.",
+          "fr": "Vous décidez qui peut lire un procès-verbal – par exemple le comité ou tous les membres. Tout le cercle voit le même procès-verbal complet.",
+          "it": "Decidete chi può leggere un verbale – ad esempio il comitato o tutti i soci. Tutti nella cerchia vedono lo stesso verbale completo."
         },
-        "progress": "testing"
+        "progress": "design"
       },
       {
-        "id": "kasse-geschaeftsjahre",
-        "area": "finanzen",
-        "icon": "cash",
+        "id": "passkey-admins",
+        "area": "konto",
+        "icon": "key",
         "title": {
-          "de": "Kasse mit Kategorien und Geschäftsjahren",
-          "en": "Cash book with categories and fiscal years",
-          "fr": "Caisse avec catégories et exercices",
-          "it": "Cassa con categorie ed esercizi"
+          "de": "Passkey-Pflicht für Admins",
+          "en": "Passkeys required for admins",
+          "fr": "Passkey obligatoire pour les admins",
+          "it": "Passkey obbligatoria per gli admin"
         },
         "text": {
-          "de": "Buchungen nach Kategorien, ein Jahresabschluss und Korrekturen per Gegenbuchung statt Löschen.",
-          "en": "Entries by category, a year-end closing and corrections by reversing entry instead of deleting.",
-          "fr": "Écritures par catégorie, clôture annuelle et corrections par contre-écriture au lieu de supprimer.",
-          "it": "Registrazioni per categoria, chiusura annuale e correzioni con storno invece di eliminare."
+          "de": "Admins melden sich künftig mit Passkey an – phishingsicher und einfacher.",
+          "en": "Admins will sign in with a passkey – phishing-resistant and simpler.",
+          "fr": "Les admins se connecteront avec une passkey – résistante à l’hameçonnage et plus simple.",
+          "it": "Gli admin accederanno con una passkey – resistente al phishing e più semplice."
         },
-        "progress": "testing"
+        "progress": "development"
       }
     ],
     "next": [
@@ -118,23 +118,6 @@
           "en": "Participants accept or decline a meeting without signing in to hocX.",
           "fr": "Les participants s’inscrivent ou se désistent d’une séance sans se connecter à hocX.",
           "it": "I partecipanti si iscrivono o disdicono una riunione senza accedere a hocX."
-        }
-      },
-      {
-        "id": "lesekreise",
-        "area": "sitzungen",
-        "icon": "users",
-        "title": {
-          "de": "Lesekreise für Protokolle",
-          "en": "Reader groups for minutes",
-          "fr": "Cercles de lecture pour les procès-verbaux",
-          "it": "Cerchie di lettura per i verbali"
-        },
-        "text": {
-          "de": "Sie legen fest, wer ein Protokoll lesen darf – etwa der Vorstand oder alle Mitglieder. Alle im Kreis sehen dasselbe vollständige Protokoll.",
-          "en": "You decide who may read minutes – for example the board or all members. Everyone in the group sees the same complete minutes.",
-          "fr": "Vous décidez qui peut lire un procès-verbal – par exemple le comité ou tous les membres. Tout le cercle voit le même procès-verbal complet.",
-          "it": "Decidete chi può leggere un verbale – ad esempio il comitato o tutti i soci. Tutti nella cerchia vedono lo stesso verbale completo."
         }
       },
       {

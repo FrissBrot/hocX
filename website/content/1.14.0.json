@@ -175,6 +175,20 @@
         "fr": "Les liens vers les preuves dans le code public pointent désormais vers la version exacte que vous utilisez et mènent directement à la bonne ligne. Sur smartphone, les déroulements sont plus lisibles grâce aux icônes. Le registre de sécurité public ne mentionne les points ouverts que de manière générale, avec la version visée.",
         "it": "I link alle prove nel codice pubblico puntano ora esattamente alla versione che usate e portano direttamente alla riga giusta. Sullo smartphone i flussi sono più leggibili grazie alle icone. Il registro di sicurezza pubblico indica i punti aperti solo in modo generale, con la versione prevista."
       }
+    },
+    {
+      "title": {
+        "de": "Neue Seite: Roadmap",
+        "en": "New page: roadmap",
+        "fr": "Nouvelle page : feuille de route",
+        "it": "Nuova pagina: roadmap"
+      },
+      "text": {
+        "de": "Auf der Website sehen Sie neu, woran wir arbeiten, was als Nächstes kommt und was später vorgesehen ist – nach Bereich filterbar und ohne feste Termine. Wünsche erreichen uns direkt per E-Mail.",
+        "en": "The website now shows what we are working on, what comes next and what is intended for later – filterable by area and without fixed dates. Suggestions reach us directly by e-mail.",
+        "fr": "Le site montre désormais ce sur quoi nous travaillons, ce qui suit et ce qui est envisagé plus tard – filtrable par domaine et sans dates fixes. Vos souhaits nous parviennent directement par e-mail.",
+        "it": "Il sito mostra ora a cosa lavoriamo, cosa arriverà e cosa è previsto più avanti – filtrabile per ambito e senza date fisse. I vostri desideri ci arrivano direttamente per e-mail."
+      }
     }
   ]
 }

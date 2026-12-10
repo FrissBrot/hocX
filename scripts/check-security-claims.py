@@ -164,9 +164,15 @@ _DETAIL_PATTERNS = (
     (re.compile(r"\b[a-z][a-z0-9]*_[a-z0-9_]+\b|\b[A-Z][A-Z0-9]*_[A-Z0-9_]+\b"), "Bezeichner aus dem Code"),
     (re.compile(r"\b\w+\(\)"), "Funktionsname"),
 )
+# Inhalt, der auch ohne Code-Stellen eine Lücke beschreibt: konkrete Bibliotheken eines offenen
+# Rests und Formulierungen, die Weg oder Wirkung eines Angriffs nennen.
+_CONTENT_PATTERNS = (
+    (re.compile(r"\b(?:fontTools|Pillow|OpenCV|onnxruntime|pyclamd|ImageMagick|PyMuPDF|libvips|ffmpeg|exiftool)\b", re.I), "Bibliothek eines offenen Rests"),
+    (re.compile(r"Sperrliste|Positivliste|genügt zur|genügt für|reicht zur|reicht aus, um|umgehbar|\bbypass|fail-open|im Klartext", re.I), "Angriffsweg"),
+)
 # Übergang 1.14: diese Einträge ändert der parallele Betriebs-Fix-PR (#301, fix/1.14-review-betrieb).
 # Um Konflikte zu vermeiden, werden sie erst nach dessen Merge allgemein gefasst - danach hier entfernen.
-_PENDING_GENERALIZE = frozenset({"A-05", "B-03", "B-04", "B-08", "B-09", "TM-17"})
+_PENDING_GENERALIZE = frozenset({"A-05", "B-03", "B-04", "B-08", "B-09", "TM-17", "C-06", "TM-06"})
 _TARGET = re.compile(r"(?<![\d.])\d+\.\d+(?![\d])|\bBetrieb\b|ohne Termin", re.I)
 
 
@@ -192,15 +198,41 @@ def check_register_public(text: str) -> list[str]:
         if rid in _PENDING_GENERALIZE:
             continue
         for column, value in row.items():
-            # «teilweise»: der Beleg zeigt den umgesetzten Teil (Schutz), nicht die Lücke
-            if column == "ID" or (column == "Beleg" and status.startswith("teilweise")):
+            if column == "ID":
                 continue
-            for pattern, label in _DETAIL_PATTERNS:
+            # «teilweise»: der Beleg darf Code-Stellen des umgesetzten Teils nennen, aber keine Lücke beschreiben
+            patterns = _CONTENT_PATTERNS if column == "Beleg" and status.startswith("teilweise") else _DETAIL_PATTERNS + _CONTENT_PATTERNS
+            for pattern, label in patterns:
                 if pattern.search(value):
                     errors.append(f"{REGISTER} › {rid}: {label} in «{column}» - nicht erledigte Einträge öffentlich nur allgemein, Einzelheiten ins private Register")
                     break
         if row.get("Prio") in ("P1", "P2") and not _TARGET.search(" ".join([status, *(v for k, v in row.items() if k.startswith("Version"))])):
             errors.append(f"{REGISTER} › {rid}: offener {row.get('Prio')}-Eintrag ohne Zielversion («Version / Plan»: x.y, «Betrieb» oder «ohne Termin»)")
+    return errors
+
+
+SECURITY_MODEL = "security-audit/SECURITY_MODEL.md"
+
+
+def check_model_public(text: str) -> list[str]:
+    """Sicherheitsmodell: die Spalte «Bekannte Grenze» nennt Grenzen nur allgemein (wie das Register)."""
+    errors: list[str] = []
+    header: list[str] = []
+    for line in text.splitlines():
+        if not line.startswith("|"):
+            header = []
+            continue
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        if not header:
+            header = cells
+            continue
+        if "Bekannte Grenze" not in header or set(line.replace("|", "").strip()) <= set("-: "):
+            continue
+        value = cells[header.index("Bekannte Grenze")] if len(cells) > header.index("Bekannte Grenze") else ""
+        for pattern, label in _DETAIL_PATTERNS + _CONTENT_PATTERNS:
+            if pattern.search(value):
+                errors.append(f"{SECURITY_MODEL} › {cells[0]}: {label} in «Bekannte Grenze» - Grenzen öffentlich nur allgemein")
+                break
     return errors
 
 
@@ -304,6 +336,9 @@ def build(root: Path, release_ref: str | None = None) -> tuple[dict, list[str]]:
     if overview.get("Summe") != total or any(overview.get(status) != count for status, count in register_counts.items()):
         errors.append(f"{REGISTER}: Übersicht stimmt nicht mit den Einträgen überein (gezählt: {register_counts}, Summe {total})")
     errors.extend(check_register_public(register_text))
+    model = root / SECURITY_MODEL
+    if model.exists():
+        errors.extend(check_model_public(model.read_text(encoding="utf-8")))
 
     version_text = str(data.get("version", ""))
     version_match = _VERSION.fullmatch(version_text)

@@ -121,6 +121,25 @@ class SecurityClaimsTests(unittest.TestCase):
         self.write("security-audit/REGISTER.md", REGISTER)
         self.assertEqual(self.errors(), [])
 
+    def test_content_patterns_and_partial_evidence(self):
+        register = REGISTER.replace("| A-02 | P2 | Später | M2 | geplant (1.14) | – | – |",
+                                    "| A-02 | P2 | Postfach genügt zur Übernahme | M2 | teilweise (1.9) – Rest: Leser in fontTools | 1.14 | Pillow-Pfad, `app/x.py` |")
+        self.write("security-audit/REGISTER.md", register.replace("| geplant | 1 |", "| geplant | 0 |").replace("| teilweise | 0 |", "| teilweise | 1 |"))
+        self.source([claim()])
+        errors = "\n".join(self.errors())
+        self.assertIn("A-02: Angriffsweg in «Feststellung»", errors)
+        self.assertIn("A-02: Bibliothek eines offenen Rests in «Status»", errors)
+        # Beleg bei «teilweise»: Code-Stellen erlaubt, Bibliothek des Rests nicht
+        self.assertIn("A-02: Bibliothek eines offenen Rests in «Beleg»", errors)
+
+    def test_security_model_limits_only_general(self):
+        self.write(module.SECURITY_MODEL, "| # | Invariante | Durchgesetzt durch | Bekannte Grenze |\n|---|---|---|---|\n"
+                                          "| I1 | X | `code` erlaubt | `fontTools` im Backend (C-06) |\n| I2 | Y | Z | weitere Regeln geplant (D-01) |\n")
+        self.source([claim()])
+        errors = "\n".join(self.errors())
+        self.assertIn("SECURITY_MODEL.md › I1: Backticks (Code) in «Bekannte Grenze»", errors)
+        self.assertNotIn("› I2:", errors)
+
     def test_claim_without_evidence_fails(self):
         self.source([claim(evidence=[])])
         self.assertTrue(any("mindestens ein Beleg" in e for e in self.errors()))

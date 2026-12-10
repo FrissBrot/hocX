@@ -168,9 +168,10 @@ QUALITY_BACKFILL_COMMIT_EVERY = 50
 # Neustart) - ohne Rücksetzen bekam der Mandant nie wieder einen Auftrag (CONC-017).
 PHOTO_ANALYSIS_STALE_RUNNING = timedelta(hours=6)
 # Fehlgeschlagene Analyseaufträge ins Fehlerprotokoll (BG-01): der Foto-Worker hat bewusst
-# kein Recht auf system_error_log, das Backend überträgt sie in photo_analysis_auto_queue.
-# Rückblick deckt auch ein Zeitfenster ab, das nur einmal am Tag offen ist; die Suche nach
-# bereits gemeldeten Aufträgen reicht etwas weiter zurück, damit nichts doppelt erscheint.
+# kein Recht auf system_error_log, das Backend überträgt sie im durchgehend laufenden Job
+# photo_quality_backfill (photo_quality_tick, ohne Nacht-/Lastfenster). Der Rückblick überbrückt
+# auch längere Ausfälle des Jobs; die Suche nach bereits gemeldeten Aufträgen reicht etwas weiter
+# zurück, damit nichts doppelt erscheint.
 PHOTO_ANALYSIS_FAILURE_LOOKBACK = timedelta(days=3)
 PHOTO_ANALYSIS_FAILURE_DEDUP = timedelta(days=4)
 PHOTO_ANALYSIS_FAILURE_BATCH = 50
@@ -1115,7 +1116,6 @@ class FileService:
             .values(status="failed", finished_at=datetime.now(UTC), error="stale: worker hat den Auftrag nicht abgeschlossen")
         )
         db.commit()
-        self.report_failed_analysis_jobs(db)
         tenants_with_active_jobs = set(
             db.scalars(select(PhotoAnalysisJob.tenant_id).where(PhotoAnalysisJob.status.in_(["queued", "running"])))
         )
@@ -1189,6 +1189,12 @@ class FileService:
             exc = PhotoAnalysisJobFailed(f"Foto-Analyseauftrag {job_id} fehlgeschlagen (Fehlerart: {photo_analysis_error_kind(error)})")
             record_system_error(db, exc=exc, tenant_id=tenant_id)
         return len(failed)
+
+    def photo_quality_tick(self, db: Session) -> int:
+        """Ein Lauf von photo_quality_backfill (durchgehend, ohne Zeitfenster): zuerst
+        fehlgeschlagene Analyseaufträge ins Fehlerprotokoll (BG-01), dann fehlende Qualitätswerte."""
+        self.report_failed_analysis_jobs(db)
+        return self.backfill_missing_quality_scores(db)
 
     def backfill_missing_quality_scores(self, db: Session, *, limit: int = MAX_ANALYSIS_JOB_IMAGES) -> int:
         """Phase 1 (sharpness_score/exposure_score) is computed inline for protocol-image
