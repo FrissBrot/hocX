@@ -192,6 +192,8 @@ def test_clearance_never_sees_a_foreign_tenant():
         classification_min = 0
 
     assert not clearance.can_see_object(Obj())
+    Obj.tenant_id = None
+    assert not clearance.can_see_object(Obj())  # ohne Mandant: fail-closed
     Obj.tenant_id = 7
     assert clearance.can_see_object(Obj())
 
@@ -329,14 +331,36 @@ def test_policy_and_template_exception(db):
     assert result.sensitive_internal_allowed is True
     assert result.levels == ["public", "internal", "confidential", "strictly_confidential"]
 
-    updated = template_routes.patch_template(template.public_id, TemplateUpdate(sensitive_content_internal=True), db=db, user=admin)
+    # Je Vorlage: Bestätigung im Vorgang und Höchststufe «vertraulich» nötig (Security-Review K1)
+    with pytest.raises(HTTPException):
+        template_routes.patch_template(template.public_id, TemplateUpdate(sensitive_content_internal=True), db=db, user=admin,
+                                       confirmation=unconfirmed("tenant.security_policy"))
+    designer = make_current_user(tenant.id, permissions=frozenset({"templates.manage", "templates.edit", "meetings.read"}), max_classification=1)
+    with pytest.raises(HTTPException) as level_exc:
+        template_routes.patch_template(template.public_id, TemplateUpdate(sensitive_content_internal=True), db=db, user=designer,
+                                       confirmation=confirmed("tenant.security_policy"))
+    assert level_exc.value.status_code == 403
+    updated = template_routes.patch_template(template.public_id, TemplateUpdate(sensitive_content_internal=True), db=db, user=admin,
+                                             confirmation=confirmed("tenant.security_policy"))
     assert updated.sensitive_content_internal is True
 
-    # Zurücknehmen braucht keine Bestätigung
+    # Zurücknehmen braucht keine Bestätigung und setzt die Ausnahme aller Vorlagen zurück
     result = classification_routes.put_classification_policy(
         ClassificationPolicyUpdate(sensitive_internal_allowed=False), db=db, user=admin, confirmation=unconfirmed("tenant.security_policy"),
     )
     assert result.sensitive_internal_allowed is False
+    db.refresh(template)
+    assert template.sensitive_content_internal is False
+
+
+def test_policy_cannot_be_loosened_by_an_internal_level_role(db):
+    tenant = make_tenant(db, "Einstellungen intern")
+    settings_only = make_current_user(tenant.id, permissions=frozenset({"settings.manage"}), max_classification=1)
+    with pytest.raises(HTTPException) as exc_info:
+        classification_routes.put_classification_policy(
+            ClassificationPolicyUpdate(sensitive_internal_allowed=True), db=db, user=settings_only, confirmation=confirmed("tenant.security_policy"),
+        )
+    assert exc_info.value.status_code == 403
 
 
 def test_policy_requires_settings_permission(db):

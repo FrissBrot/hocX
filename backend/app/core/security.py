@@ -95,8 +95,8 @@ class CurrentUser:
     # Klassifizierung (1.15, Migration 1020): höchste Stufe über alle Rollen des Kontos
     # (tenant_role.max_classification; 0 öffentlich, 1 intern, 2 vertraulich). Was ein Ausgang
     # tatsächlich zeigt, entscheidet services/content_access.clearance_for (Kanal, MFA-Nachweis).
-    # Standard «intern» (Bestand); build_current_user lädt den echten Wert, ohne Rolle 0.
-    max_classification: int = 1
+    # Standard 0 (fail-closed); build_current_user lädt den echten Wert (ohne Rolle 0).
+    max_classification: int = 0
 
     def can(self, permission: P) -> bool:
         """Funktionsberechtigung: Permission vorhanden und - falls an ein Modul gebunden - das

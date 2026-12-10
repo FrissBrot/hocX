@@ -6,11 +6,12 @@ Standard: solche Protokolle werden automatisch «vertraulich» (Mindeststufe aus
 erlauben; wirksam wird sie erst je Sitzungsvorlage (``template.sensitive_content_internal``).
 Einschalten schwächt den Schutz und verlangt darum frische Anmeldung und die Bestätigung im Vorgang;
 jede Änderung wird auditiert. Streng vertrauliche Inhalte bleiben immer streng vertraulich.
-Die Oberfläche folgt mit K3.
+Abschalten setzt die Ausnahme aller Vorlagen zurück. Die Oberfläche folgt mit K3.
 """
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import update
 from sqlalchemy.orm import Session
 
 from app.auth_security.action_confirm import ActionConfirmation, action_confirmation
@@ -19,8 +20,9 @@ from app.core.db import get_db
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_permission
 from app.models import Tenant
+from app.models.entities import Template
 from app.schemas.classification import ClassificationPolicyRead, ClassificationPolicyUpdate
-from app.services import content_access
+from app.services import content_access, role_service
 from app.services.audit_service import AuditService
 
 router = APIRouter()
@@ -61,10 +63,21 @@ def put_classification_policy(
     tenant = _tenant(db, user)
     before = bool(tenant.classification_sensitive_internal_allowed)
     # Ausnahme erlauben = weniger Schutz: Bestätigung im Vorgang (wie MFA-Pflicht abschalten)
+    if payload.sensitive_internal_allowed and not before:
+        # Nur wer selbst «vertraulich» sieht, erlaubt das Senken vertraulicher Protokolle
+        role_service.ensure_clearance(user, content_access.CONFIDENTIAL)
     confirmation.require(user, skip=before or not payload.sensitive_internal_allowed)
     tenant.classification_sensitive_internal_allowed = payload.sensitive_internal_allowed
+    reset_templates: list[int] = []
+    if before and not payload.sensitive_internal_allowed:
+        # Abschalten setzt die Ausnahme aller Vorlagen zurück - ein späteres Wiedereinschalten
+        # aktiviert keine alten Ausnahmen still (Security-Review K1)
+        reset_templates = list(db.scalars(
+            update(Template).where(Template.tenant_id == tenant.id, Template.sensitive_content_internal.is_(True))
+            .values(sensitive_content_internal=False).returning(Template.id)
+        ))
     db.commit()
     if before != payload.sensitive_internal_allowed:
         audit.log(db, action="tenant.classification_policy_updated", actor=user, entity_type="tenant", entity_id=tenant.id,
-                  details={"sensitive_internal_allowed": payload.sensitive_internal_allowed})
+                  details={"sensitive_internal_allowed": payload.sensitive_internal_allowed, "templates_reset": len(reset_templates)})
     return _read(tenant)

@@ -267,6 +267,12 @@ def _ensure_clearance(actor: CurrentUser | None, level: int | None) -> None:
         )
 
 
+def ensure_clearance(actor: CurrentUser | None, level: int | None) -> None:
+    """Öffentlich für andere Schreibwege (Ausnahme je Vorlage, Organisationseinstellung):
+    eine Stufe senken bzw. Ausnahmen setzen nur, wer sie selbst sehen darf."""
+    _ensure_clearance(actor, level)
+
+
 def _roles_max_classification(db: Session, role_ids: Iterable[int]) -> int | None:
     ids = list(set(role_ids))
     if not ids:

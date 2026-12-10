@@ -148,8 +148,11 @@ class Clearance:
         """Klassifiziertes Objekt (Modell mit ``ClassificationMixin`` und ``tenant_id``)."""
         if obj is None:
             return False
+        tenant_id = getattr(obj, "tenant_id", None)
+        if tenant_id is None:
+            return False  # ohne Mandant keine Sicht (fail-closed, wie die SQL-Regel)
         level = effective_level(getattr(obj, "classification", None), getattr(obj, "classification_min", None))
-        return self.can_see(level, tenant_id=getattr(obj, "tenant_id", None))
+        return self.can_see(level, tenant_id=tenant_id)
 
     def allows(self, model: Any):
         """SQL-Bedingung für Listen/Zählungen: Objekt im Mandanten und wirksame Stufe <= max_level.

@@ -65,7 +65,9 @@ Präsident und Kassier «bis vertraulich», Schreiber, Leser und eigene Rollen �
   automatisch «vertraulich».
 - **Protokolle mit Bussen, Personal- oder Gesundheitsdaten** werden künftig automatisch «vertraulich».
   Die Organisation kann einmal erlauben, dass solche Protokolle trotzdem «intern» bleiben dürfen; danach
-  stellt man das je Sitzungsvorlage ein. Was streng vertrauliche Daten enthält, bleibt immer streng
+  stellt man das je Sitzungsvorlage ein. Beides dürfen nur Konten, die selbst «vertraulich» sehen,
+  mit Bestätigung im Vorgang. Wird die Erlaubnis der Organisation wieder ausgeschaltet, gilt die
+  Ausnahme in keiner Vorlage mehr. Was streng vertrauliche Daten enthält, bleibt immer streng
   vertraulich.
 
 !!! note "Noch im Aufbau"

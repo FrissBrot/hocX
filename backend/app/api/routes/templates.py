@@ -29,7 +29,9 @@ from app.schemas.template import (
 )
 from app.schemas.fines import TemplateFineTariffRead, TemplateFineTariffUpdate
 from app.services import fine_account_guard
-from app.services import content_access, fine_tariff_service, public_id_service
+from app.auth_security.action_confirm import ActionConfirmation, action_confirmation
+from app.auth_security.step_up import ADMIN, require_recent_auth
+from app.services import content_access, fine_tariff_service, public_id_service, role_service
 from app.services.audit_service import AuditService
 from app.services.element_definition_service import ElementDefinitionService, FineListPermissionError
 from app.services.access_service import AccessService
@@ -157,6 +159,7 @@ def patch_template(
     payload: TemplateUpdate,
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
+    confirmation: ActionConfirmation = Depends(action_confirmation("tenant.security_policy")),
 ):
     require_permission(user, P.TEMPLATES_MANAGE)
     existing = _get_template_or_404(db, template_id, user)
@@ -171,6 +174,12 @@ def patch_template(
             detail={"code": "classification_exception_not_allowed",
                     "message": "Die Organisation erlaubt nicht, dass Protokolle trotz Bussen, Personal- oder Gesundheitsdaten intern bleiben."},
         )
+    if exception_after and not exception_before:
+        # Ausnahme einschalten senkt künftig die Stufe vertraulicher Protokolle: nur wer selbst
+        # «vertraulich» sieht, mit frischer Anmeldung und Bestätigung im Vorgang (Security-Review K1)
+        role_service.ensure_clearance(user, content_access.CONFIDENTIAL)
+        require_recent_auth(user, kind=ADMIN, action="template.classification_exception")
+        confirmation.require(user)
     try:
         template = service.update_template(db, existing.id, payload)
     except ValueError as exc:
