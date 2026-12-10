@@ -171,6 +171,13 @@
         "text": "Sie fügen Ihrem Konto eine neue Code-App hinzu. Bestätigen Sie genau diese Änderung mit Ihrem Passkey.",
         "cancel": "Abbrechen",
         "confirm": "Mit Passkey bestätigen"
+      },
+      "bind": {
+        "own": "Eigenes Gerät",
+        "ownState": "Anmeldung gilt",
+        "copied": "Cookie kopiert",
+        "foreign": "Fremdes Gerät",
+        "foreignState": "nützt nichts"
       }
     },
     "mandanten": {

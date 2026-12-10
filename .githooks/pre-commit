@@ -65,6 +65,12 @@ if git diff --cached --name-only | grep -qE '^(website/content/security-claims\.
   python3 "$REPO_ROOT/scripts/check-security-claims.py" --check
 fi
 
+# Öffentliche Roadmap (website/content/roadmap.json): Texte ohne Versionen, Termine, Sicherheitsdetails
+# und Interna; erzeugte Datei aktuell.
+if git diff --cached --name-only | grep -qE '^(website/content/roadmap\.json|frontend/lib/website/roadmap\.generated\.json|CHANGELOG\.md)$'; then
+  python3 "$REPO_ROOT/scripts/sync-roadmap.py" --check
+fi
+
 if command -v gitleaks >/dev/null 2>&1; then
   gitleaks protect --staged --config "$CONFIG" --redact
   exit $?

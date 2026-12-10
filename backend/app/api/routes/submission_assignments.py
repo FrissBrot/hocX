@@ -705,14 +705,15 @@ def get_submission_file_metadata(
 def get_clamav_status(
     user: CurrentUser = Depends(get_current_user),
 ):
+    """Nur online/offline für die Abgabe-Ansicht. Die ClamAV-Version (Engine und Signaturen)
+    sieht ausschliesslich die Plattform-Administration im Systemmonitoring (PUB-01)."""
     require_permission(user, P.SUBMISSIONS_READ)
     try:
         import pyclamd
         cd = pyclamd.ClamdNetworkSocket(host=settings.clamav_host, port=settings.clamav_port, timeout=5)
-        version = cd.version()
-        return {"status": "online", "version": version}
+        return {"status": "online" if cd.ping() else "offline"}
     except Exception:
-        return {"status": "offline", "version": None}
+        return {"status": "offline"}
 
 
 @router.get("/submission-assignments/summaries", response_model=dict[str, SubmissionSummaryRead])

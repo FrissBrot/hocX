@@ -6,7 +6,7 @@ import generated from "./security-claims.generated.json";
 
 export type ClaimStatus = "vorhanden" | "geplant" | "betrieb" | "grenze";
 export type Localized = Record<string, string>;
-export type ClaimEvidence = { type: "code" | "test" | "runbook" | "config" | "register"; path: string; label: string; anchor?: string };
+export type ClaimEvidence = { type: "code" | "test" | "runbook" | "config" | "register"; path: string; label: string; anchor?: string; line?: number | null };
 export type SecurityClaim = {
   id: string;
   section: string;
@@ -26,6 +26,8 @@ export type SecurityResource = { id: string; repo_path?: string; page?: string; 
 export type SecurityClaims = {
   version: string;
   reviewed_at: string;
+  /** Commit des Image-Baus (nur im gebauten Image, scripts/check-security-claims.py --release-ref). */
+  source_ref?: string;
   repository_url: string;
   report_url: string;
   register: Record<"umgesetzt" | "teilweise" | "geplant" | "akzeptiert" | "offen" | "total", number>;
@@ -46,11 +48,30 @@ export function claimsFor(data: SecurityClaims, section: string, slot: string, g
   return data.claims.filter((claim) => claim.section === section && claim.slot === slot && (group === undefined || claim.group === group));
 }
 
-/** Link auf eine Datei im öffentlichen Repository (Hauptzweig; der Checker hält die Pfade aktuell). */
-export function repositoryHref(data: SecurityClaims, path: string, options: { dir?: boolean; anchor?: string } = {}): string {
+export type SourceRef = { ref: string; exact: boolean };
+
+/**
+ * Stand, auf den die Belege verlinken (Plan 1.14 D): das Release-Tag der laufenden Version (zeigt auf
+ * den Commit, aus dem das Image gebaut ist), sonst der Build-Commit, sonst der Hauptzweig. Nur bei
+ * einem festen Stand («exact») passen die Zeilennummern; auf dem Hauptzweig wird die Datei verlinkt.
+ */
+export function sourceRef(data: SecurityClaims, runtimeVersion: string | null | undefined): SourceRef {
+  const release = /^v?(\d+\.\d+\.\d+)$/.exec((runtimeVersion ?? "").trim());
+  if (release && data.source_ref) return { ref: `v${release[1]}`, exact: true };
+  if (data.source_ref) return { ref: data.source_ref, exact: true };
+  return { ref: "main", exact: false };
+}
+
+/** Link auf eine Datei im öffentlichen Repository, mit Zeile nur bei festem Stand. */
+export function repositoryHref(
+  data: SecurityClaims,
+  path: string,
+  options: { dir?: boolean; anchor?: string; line?: number | null; source?: SourceRef } = {},
+): string {
   if (!path) return data.repository_url;
-  const anchor = options.anchor ? `#${options.anchor}` : "";
-  return `${data.repository_url}/${options.dir ? "tree" : "blob"}/main/${path}${anchor}`;
+  const source = options.source ?? { ref: "main", exact: false };
+  const anchor = options.anchor ? `#${options.anchor}` : source.exact && options.line ? `#L${options.line}` : "";
+  return `${data.repository_url}/${options.dir ? "tree" : "blob"}/${encodeURIComponent(source.ref)}/${path}${anchor}`;
 }
 
 /** Belege eines Abschnitts, je Datei einmal (Reihenfolge wie in den Aussagen). */

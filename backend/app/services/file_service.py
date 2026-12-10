@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import os
+import re
 import shutil
 import threading
 import time
@@ -16,7 +17,7 @@ from typing import Callable, Iterator, Literal
 
 from fastapi import HTTPException, UploadFile
 from PIL import Image
-from sqlalchemy import delete, func, or_, select, text, update
+from sqlalchemy import Text, cast, delete, func, or_, select, text, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session, aliased
 
@@ -24,7 +25,8 @@ from app import scanner
 from app.core.config import settings
 from app.core.cycle_utils import get_cycle_year
 from app.core.storage import ABGABEBOX, MAIN, InvalidObjectKey, ObjectNotFound, get_object_store, namespace_for_root, storage_work_dir
-from app.models import AppUser, Event, GalleryImage, Protocol, ProtocolElement, ProtocolElementBlock, ProtocolImage, StoredFile
+from app.core.error_log import record_system_error
+from app.models import AppUser, Event, GalleryImage, Protocol, ProtocolElement, ProtocolElementBlock, ProtocolImage, StoredFile, SystemErrorLog
 from app.models.entities import (
     CycleConfig,
     GalleryUploadJob,
@@ -165,6 +167,28 @@ QUALITY_BACKFILL_COMMIT_EVERY = 50
 # Ein Analyseauftrag, der so lange "running" bleibt, ist mit dem Foto-Worker gestorben (OOM,
 # Neustart) - ohne Rücksetzen bekam der Mandant nie wieder einen Auftrag (CONC-017).
 PHOTO_ANALYSIS_STALE_RUNNING = timedelta(hours=6)
+# Fehlgeschlagene Analyseaufträge ins Fehlerprotokoll (BG-01): der Foto-Worker hat bewusst
+# kein Recht auf system_error_log, das Backend überträgt sie im durchgehend laufenden Job
+# photo_quality_backfill (photo_quality_tick, ohne Nacht-/Lastfenster). Der Rückblick überbrückt
+# auch längere Ausfälle des Jobs; die Suche nach bereits gemeldeten Aufträgen reicht etwas weiter
+# zurück, damit nichts doppelt erscheint.
+PHOTO_ANALYSIS_FAILURE_LOOKBACK = timedelta(days=3)
+PHOTO_ANALYSIS_FAILURE_DEDUP = timedelta(days=4)
+PHOTO_ANALYSIS_FAILURE_BATCH = 50
+# Nur ein Klassenname (bzw. «stale» aus create_pending_analysis_jobs) vor dem ersten Doppelpunkt
+# zählt als Fehlerart - kein Punkt, kein Leerzeichen, damit kein Dateiname durchrutscht.
+_PHOTO_ANALYSIS_ERROR_KIND = re.compile(r"^(stale|[A-Z][A-Za-z0-9_]{0,79}):")
+
+
+class PhotoAnalysisJobFailed(Exception):
+    """Eintrag im Fehlerprotokoll für einen fehlgeschlagenen Foto-Analyseauftrag. Trägt nur
+    Auftrags-ID und Fehlerart - nie den Fehlertext des Workers (kann Speicherpfade enthalten)."""
+
+
+def photo_analysis_error_kind(error: str | None) -> str:
+    """Fehlerart aus photo_analysis_job.error («Fehlerart: Text», siehe Worker)."""
+    match = _PHOTO_ANALYSIS_ERROR_KIND.match(error or "")
+    return match.group(1) if match else "unbekannt"
 
 
 def _extract_image_metadata(content: bytes) -> tuple[int | None, int | None, datetime | None, str | None]:
@@ -1091,6 +1115,7 @@ class FileService:
             .where(PhotoAnalysisJob.status == "running", PhotoAnalysisJob.started_at < datetime.now(UTC) - PHOTO_ANALYSIS_STALE_RUNNING)
             .values(status="failed", finished_at=datetime.now(UTC), error="stale: worker hat den Auftrag nicht abgeschlossen")
         )
+        db.commit()
         tenants_with_active_jobs = set(
             db.scalars(select(PhotoAnalysisJob.tenant_id).where(PhotoAnalysisJob.status.in_(["queued", "running"])))
         )
@@ -1131,6 +1156,45 @@ class FileService:
             for job in created:
                 db.refresh(job)
         return created
+
+    def report_failed_analysis_jobs(self, db: Session) -> int:
+        """Überträgt kürzlich fehlgeschlagene Foto-Analyseaufträge ins Fehlerprotokoll (BG-01).
+        Der Foto-Worker schreibt nur photo_analysis_job.error; ohne diesen Schritt sah die
+        Plattform-Administration Fehler beim Verarbeiten nicht vertrauenswürdiger Bilder nur im
+        Container-Log. Ein Auftrag erscheint höchstens einmal: bereits gemeldete (gleiche
+        Fehlerart-Klasse, Auftrags-ID in der Meldung) werden übersprungen. Ins Protokoll gehen
+        nur Auftrags-ID, Mandant und Fehlerart, nie Dateinamen oder der Fehlertext."""
+        now = datetime.now(UTC)
+        already_reported = (
+            select(SystemErrorLog.id)
+            .where(
+                SystemErrorLog.error_type == PhotoAnalysisJobFailed.__name__,
+                SystemErrorLog.created_at >= now - PHOTO_ANALYSIS_FAILURE_DEDUP,
+                # ganze Wendung, nicht nur die Zahl (Auftrag 12 ist nicht «in» Auftrag 123)
+                SystemErrorLog.error_message.contains(func.concat("Foto-Analyseauftrag ", cast(PhotoAnalysisJob.id, Text), " fehlgeschlagen")),
+            )
+            .exists()
+        )
+        failed = db.execute(
+            select(PhotoAnalysisJob.id, PhotoAnalysisJob.tenant_id, PhotoAnalysisJob.error)
+            .where(
+                PhotoAnalysisJob.status == "failed",
+                PhotoAnalysisJob.finished_at >= now - PHOTO_ANALYSIS_FAILURE_LOOKBACK,
+                ~already_reported,
+            )
+            .order_by(PhotoAnalysisJob.finished_at)
+            .limit(PHOTO_ANALYSIS_FAILURE_BATCH)
+        ).all()
+        for job_id, tenant_id, error in failed:
+            exc = PhotoAnalysisJobFailed(f"Foto-Analyseauftrag {job_id} fehlgeschlagen (Fehlerart: {photo_analysis_error_kind(error)})")
+            record_system_error(db, exc=exc, tenant_id=tenant_id)
+        return len(failed)
+
+    def photo_quality_tick(self, db: Session) -> int:
+        """Ein Lauf von photo_quality_backfill (durchgehend, ohne Zeitfenster): zuerst
+        fehlgeschlagene Analyseaufträge ins Fehlerprotokoll (BG-01), dann fehlende Qualitätswerte."""
+        self.report_failed_analysis_jobs(db)
+        return self.backfill_missing_quality_scores(db)
 
     def backfill_missing_quality_scores(self, db: Session, *, limit: int = MAX_ANALYSIS_JOB_IMAGES) -> int:
         """Phase 1 (sharpness_score/exposure_score) is computed inline for protocol-image

@@ -1,0 +1,130 @@
+{
+  "roadmapPage": {
+    "meta": {
+      "title": "Roadmap – hocX",
+      "description": "What we are working on in hocX and what comes next – without fixed dates, honestly put."
+    },
+    "eyebrow": "Roadmap",
+    "title": "What we are working on.",
+    "titleEm": "And what comes next.",
+    "lead": "Here you can see what is being built in hocX – honestly put. We don't give fixed dates: if we learn from you that something matters more, we change the order.",
+    "wish": "Suggest a feature",
+    "wishSubject": "Suggestion for hocX",
+    "released": "What has already been released",
+    "draft": "Preview: this page has not been published yet.",
+    "timeline": {
+      "label": "Timeline",
+      "version": "Version {version}",
+      "today": "Today",
+      "todayText": "In progress now",
+      "next": "Next",
+      "nextText": "planned",
+      "later": "Later",
+      "laterText": "intended",
+      "caption": "New features appear with every version under <link>News</link>."
+    },
+    "board": {
+      "section": "Roadmap",
+      "filter": "Filter by area",
+      "all": "All",
+      "updated": "As of {date}",
+      "areas": {
+        "sitzungen": "Meetings",
+        "aufgaben": "Tasks",
+        "abgaben": "Submissions",
+        "mitglieder": "Members",
+        "finanzen": "Finances",
+        "konto": "Account"
+      },
+      "now": {
+        "title": "In progress",
+        "text": "Designed and in development",
+        "empty": "We are planning the next steps right now – see “Next”."
+      },
+      "next": {
+        "title": "Next",
+        "text": "Planned, the order is set",
+        "empty": "Nothing in this column right now."
+      },
+      "later": {
+        "title": "Later",
+        "text": "Intended, not yet scheduled",
+        "empty": "Nothing in this column right now."
+      },
+      "progress": {
+        "design": "Being designed",
+        "development": "In development",
+        "testing": "In testing"
+      },
+      "progressLabel": {
+        "design": "Progress: being designed",
+        "development": "Progress: in development",
+        "testing": "Progress: in testing"
+      }
+    },
+    "how": {
+      "eyebrow": "How we decide",
+      "title": "From your wish to a feature",
+      "lead": "What relieves many organisations comes first. Anything that affects your members' data we check particularly carefully.",
+      "security": "Security is part of every version. We show openly how we protect hocX on the <link>security page</link>.",
+      "steps": {
+        "wish": {
+          "title": "You get in touch",
+          "text": "by e-mail or in conversation"
+        },
+        "check": {
+          "title": "We assess",
+          "text": "benefit for many, data protection, effort"
+        },
+        "design": {
+          "title": "We design",
+          "text": "first as a draft, often together with you"
+        },
+        "build": {
+          "title": "We build",
+          "text": "with tests and review before every version"
+        },
+        "ship": {
+          "title": "It is released",
+          "text": "under News, in all languages"
+        }
+      }
+    },
+    "recent": {
+      "eyebrow": "Recently released",
+      "title": "What used to be on the roadmap",
+      "lead": "An excerpt from the latest versions. Every new feature is described in all of hocX's languages.",
+      "version": "Version {version}",
+      "more": "All new features"
+    },
+    "faq": {
+      "eyebrow": "Questions",
+      "title": "Frequently asked questions about the roadmap",
+      "lead": "Something missing? Write to us, we answer personally.",
+      "items": {
+        "dates": {
+          "q": "Are there fixed dates?",
+          "a": "No. We deliberately give no dates because the order can change. What has been released is listed with its date under News."
+        },
+        "say": {
+          "q": "Can I have a say?",
+          "a": "Yes, gladly. Tell us what you are missing and what you need it for. We often design new features together with organisations that use them."
+        },
+        "update": {
+          "q": "Do I have to do anything when a new feature is released?",
+          "a": "No. hocX runs in the browser; new features are simply there after an update. We explain bigger changes under News."
+        },
+        "keep": {
+          "q": "What happens to features I use today?",
+          "a": "They stay. When we redesign something, we carry over your existing data."
+        }
+      }
+    },
+    "final": {
+      "title": "Something missing?",
+      "titleEm": "Tell us.",
+      "text": "Your feedback helps decide what comes next.",
+      "news": "See the news"
+    }
+  }
+}

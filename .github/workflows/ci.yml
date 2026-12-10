@@ -54,6 +54,7 @@ jobs:
           python3 -m unittest discover -s scripts/tests -p "test_legal_placeholders.py"
           python3 -m unittest discover -s scripts/tests -p "test_website_content.py"
           python3 -m unittest discover -s scripts/tests -p "test_security_claims.py"
+          python3 -m unittest discover -s scripts/tests -p "test_roadmap.py"
           python3 -m unittest discover -s scripts/tests -p "test_security_rules.py"
           python3 -m unittest discover -s scripts/tests -p "test_i18n_hardcoded_text.py"
           python3 -m unittest discover -s scripts/tests -p "test_keyboard_a11y.py"
@@ -151,6 +152,12 @@ jobs:
       # die erzeugte frontend/lib/website/security-claims.generated.json ist aktuell.
       - name: Sicherheitsseite - Aussagen belegt und generiert
         run: python3 scripts/check-security-claims.py --check
+
+      # Öffentliche Roadmap (/roadmap, website/content/roadmap.json): Texte in allen Sprachen, ohne
+      # Versionen, Termine, Sicherheitsdetails und Interna; «Jetzt» mit Zielversion; erzeugte
+      # frontend/lib/website/roadmap.generated.json aktuell.
+      - name: Roadmap - Inhalte geprüft und generiert
+        run: python3 scripts/sync-roadmap.py --check
 
   migration-check:
     runs-on: ubuntu-latest
