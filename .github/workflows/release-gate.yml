@@ -1,0 +1,123 @@
+name: Release-Sperre
+
+# 1.14 (Plan Nachtlauf/GitHub C): sammelt offene Funde (Nachtlauf-/Bug-PRs, Dependabot-Warnungen,
+# Code-Scanning-Warnungen, private Advisories, REGISTER-Einträge mit Zielversion <= Release) und
+# sperrt das Release bei kritisch/hoch oder unentschiedenem mittel/tief. Regeln: scripts/ci/release-gate.py,
+# RUNBOOK 48. Ausgabe nur als Zahlen (öffentliches Log).
+#
+# Aufrufe:
+# - pull_request auf main aus einem Zweig `release/X.Y-int` (Required Check auf Release-PRs; für alle
+#   anderen PRs wird der Job übersprungen, was als bestanden zählt),
+# - workflow_call aus release.yml (vor der Promotion, mit strict_sources),
+# - workflow_dispatch zum Nachsehen.
+# Dependabot-Warnungen und private Advisories kann das Standard-Token nicht lesen: dafür das optionale
+# Secret RELEASE_GATE_TOKEN (fein granuliert, nur Lesen). Ohne Token: Hinweis «nicht geprüft».
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release-Version, z. B. 1.14 oder 1.14.0"
+        required: true
+        type: string
+  workflow_call:
+    inputs:
+      version:
+        required: true
+        type: string
+      strict_sources:
+        required: false
+        type: boolean
+        default: true
+      report_only:
+        description: "Nur berichten, nie sperren (begründete Ausnahme im Aufrufer)"
+        required: false
+        type: boolean
+        default: false
+    secrets:
+      RELEASE_GATE_TOKEN:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    # Pull Requests: nur aus Release-Zweigen desselben Repositories (Fork-PRs bekämen ohnehin keine Secrets).
+    if: >-
+      github.event_name != 'pull_request' ||
+      (startsWith(github.head_ref, 'release/') && github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      security-events: read   # Code-Scanning-Warnungen
+      pull-requests: read     # offene nightly/bug-PRs
+    steps:
+      # Skript und Token-Nutzung kommen im PR-Lauf aus dem Basiszweig (main), nicht aus dem PR: wer den PR
+      # ändert, kann weder das Gate noch den Zugriff des Tokens ändern. Nur die REGISTER.md (reine Daten)
+      # wird aus dem PR-Stand gelesen.
+      - name: Checkout (Skript)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.base_ref || github.sha }}
+          persist-credentials: false
+
+      - name: Checkout (REGISTER des PR)
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: pr-head
+          sparse-checkout: security-audit/REGISTER.md
+          persist-credentials: false
+
+      - name: Version bestimmen
+        id: version
+        env:
+          EVENT: ${{ github.event_name }}
+          HEAD_REF: ${{ github.head_ref }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = "pull_request" ]; then
+            if [[ "$HEAD_REF" =~ ^release/([0-9]+\.[0-9]+)(-int)?$ ]]; then
+              version="${BASH_REMATCH[1]}"
+            else
+              echo "Kein Release-Zweig nach dem Schema release/X.Y-int: Prüfung übersprungen."
+              echo "version=" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          else
+            if [[ ! "$INPUT_VERSION" =~ ^v?([0-9]+\.[0-9]+)(\.[0-9]+)?$ ]]; then
+              echo "::error::Ungültige Version (erwartet X.Y oder X.Y.Z)"
+              exit 1
+            fi
+            version="${BASH_REMATCH[1]}"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Offene Funde prüfen
+        if: steps.version.outputs.version != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GATE_TOKEN: ${{ secrets.RELEASE_GATE_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+          STRICT: ${{ inputs.strict_sources }}
+          REPORT_ONLY: ${{ inputs.report_only }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -uo pipefail
+          args=(--version "$VERSION" --repo "$GITHUB_REPOSITORY")
+          [ "$STRICT" = "true" ] && args+=(--strict-sources)
+          [ "$EVENT" = "pull_request" ] && args+=(--register pr-head/security-audit/REGISTER.md)
+          # Der Schritt läuft mit bash -e: Exit-Status ausdrücklich einfangen.
+          status=0
+          python3 scripts/ci/release-gate.py "${args[@]}" || status=$?
+          if [ "$status" -ne 0 ] && [ "$REPORT_ONLY" = "true" ]; then
+            echo "::warning::Release-Sperre wird mit Begründung übergangen (report_only), Status $status"
+            exit 0
+          fi
+          exit "$status"

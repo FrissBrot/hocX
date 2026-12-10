@@ -1,0 +1,24 @@
+name: Dependency Review
+
+# 1.14 (Plan Nachtlauf/GitHub B): Pull Requests, die neue oder geänderte Abhängigkeiten mit bekannten
+# Schwachstellen (ab «high») einführen, werden rot. Nutzt den Abhängigkeitsgraphen von GitHub
+# (Einstellung «Dependency graph», bei öffentlichen Repos gratis). Nur Lesen: kein PR-Kommentar,
+# die Zusammenfassung steht in der Step-Summary. Kein Checkout von PR-Code nötig.
+
+on:
+  pull_request:
+    branches: [main, "release/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  dependency-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Dependency Review
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
+          comment-summary-in-pr: never

@@ -1,0 +1,93 @@
+name: Abhängigkeits-Scan (wöchentlich)
+
+# 1.14 (Plan Nachtlauf/GitHub B): pip-audit, npm audit und Trivy (Dateisystem-Scan der Lockdateien)
+# laufen jede Woche auch ohne Änderung am Code, denn neue Schwachstellen erscheinen täglich. Das
+# Ergebnis geht als SARIF in GitHub Code Scanning (Reiter «Security»), nie als Issue mit Details. Der Lauf blockiert nichts; die Release-Sperre (release-gate.yml) zählt
+# die offenen Alerts. Begründete Ausnahmen: Alert in GitHub verwerfen (Kommentar mit Grund).
+# Ausnahmelisten wie in der CI: .github/npm-audit-allowlist.json, .github/trivy-allowlist.json.
+
+on:
+  schedule:
+    - cron: "43 4 * * 2"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependency-scan
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "26"
+
+      - name: Install pip-audit
+        run: pip install pip-audit==2.10.1  # gleich wie in ci.yml (dependency-audit)
+
+      - name: Audit (pip-audit, npm audit) als JSON
+        run: |
+          set -uo pipefail
+          mkdir -p "$RUNNER_TEMP/audit"
+          pip_args=()
+          for requirements in backend/requirements.txt abgabebox-backend/requirements.txt photo-analysis-worker/requirements.txt docs-site/requirements.txt; do
+            out="$RUNNER_TEMP/audit/pip-$(echo "$requirements" | tr '/' '_').json"
+            # Exit 1 = Funde: gewollt, das Ergebnis geht ins SARIF.
+            pip-audit -r "$requirements" --disable-pip --require-hashes -f json --progress-spinner off > "$out" || true
+            # Leere/fehlerhafte Ausgabe (Netz, Registry) ist kein «keine Funde»: Lauf rot, kein Upload,
+            # sonst schlösse ein leeres SARIF die offenen Alerts.
+            python3 -c 'import json,sys; assert "dependencies" in json.load(open(sys.argv[1]))' "$out" \
+              || { echo "::error::pip-audit lieferte kein gültiges Ergebnis für $requirements"; exit 1; }
+            pip_args+=("$requirements" "$out")
+          done
+          npm_args=()
+          for app in frontend abgabebox-frontend; do
+            out="$RUNNER_TEMP/audit/npm-${app}.json"
+            (cd "$app" && npm audit --json --package-lock-only > "$out" 2>/dev/null) || true
+            python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert "vulnerabilities" in d and "error" not in d' "$out" \
+              || { echo "::error::npm audit lieferte kein gültiges Ergebnis für $app"; exit 1; }
+            npm_args+=("$app/package-lock.json" "$out")
+          done
+          python3 scripts/ci/audit-to-sarif.py --pip "${pip_args[@]}" --npm "${npm_args[@]}" --output audit.sarif
+
+      - name: Upload SARIF (pip-audit/npm audit)
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: audit.sarif
+          category: dependency-audit
+
+      - name: Trivy exceptions (reason + expiry)
+        run: python3 scripts/ci/trivy-ignorefile.py --service backend --output "$RUNNER_TEMP/trivyignore.yaml" >/dev/null
+
+      - name: Trivy Dateisystem-Scan (Lockdateien)
+        run: |
+          docker run --rm -v "$PWD:/src:ro" -v "$RUNNER_TEMP:/out" \
+            aquasec/trivy:0.75.0@sha256:af6acf9a6b85dfe389a1941505c0ce9efef52a4719635e1a962f022a3d855daa \
+            fs --quiet --scanners vuln --ignore-unfixed --severity MEDIUM,HIGH,CRITICAL \
+            --ignorefile /out/trivyignore.yaml --exit-code 0 --format sarif --output /out/trivy-fs.sarif /src
+          cp "$RUNNER_TEMP/trivy-fs.sarif" trivy-fs.sarif
+
+      - name: Upload SARIF (Trivy)
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: trivy-fs.sarif
+          category: trivy-fs

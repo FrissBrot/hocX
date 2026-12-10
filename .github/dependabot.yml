@@ -1,6 +1,12 @@
 # MAIN-OPS-012: Images sind per Digest, Actions per Commit-SHA gepinnt. Dependabot schlägt
 # Updates als PR vor (mit Versionskommentar), damit das Pinning nicht veraltet. Neue Versionen
 # erst nach 7 Tagen (Lieferkettenrisiko, Semgrep dependabot-missing-cooldown, 1.12.1).
+#
+# 1.14 (Plan Nachtlauf/GitHub B): Version- UND Sicherheitsupdates gruppiert. Ziel ist der Standardzweig
+# `main` (kein `target-branch`: sonst gälte die Konfiguration nur noch für Versionsupdates, nicht für
+# Sicherheitsupdates). Gruppen heissen `<ökosystem>-patch|-minor|-security`; der Workflow
+# dependabot-automerge.yml liest Gruppe/Update-Typ: nur Patch und Sicherheit werden bei grüner CI
+# automatisch gemergt, Minor/Major bleiben offen (RUNBOOK 48).
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -10,7 +16,14 @@ updates:
     cooldown:
       default-days: 7
     groups:
-      actions:
+      actions-patch:
+        applies-to: version-updates
+        update-types: ["patch"]
+      actions-minor:
+        applies-to: version-updates
+        update-types: ["minor"]
+      actions-security:
+        applies-to: security-updates
         patterns: ["*"]
   - package-ecosystem: docker-compose
     directory: /
@@ -35,14 +48,19 @@ updates:
       default-days: 7
     groups:
       base-images:
+        applies-to: version-updates
+        patterns: ["*"]
+      docker-security:
+        applies-to: security-updates
         patterns: ["*"]
 
   # Python- und npm-Pakete (direkt gepinnt in requirements*.in, mit Hashes gelockt in
   # requirements*.txt via uv - Dependabot erkennt den uv-Kopf und erzeugt beide; bzw.
   # package-lock.json). Neue Versionen
-  # erst nach 14 Tagen (Lieferkettenrisiko; Sicherheitsupdates kommen trotzdem sofort). Patch und
-  # Minor gesammelt je Verzeichnis, Major einzeln. Getestet werden die PRs nachts vom Nachtlauf
-  # (Kommentar im PR); gemergt wird von Hand.
+  # erst nach 14 Tagen (Lieferkettenrisiko; Sicherheitsupdates kommen trotzdem sofort). Patch, Minor
+  # und Sicherheit je als eigene Gruppe, Major einzeln. Getestet werden die PRs von der vollen CI;
+  # Patch und Sicherheit merged dependabot-automerge.yml bei grüner CI, Minor/Major bleiben für das
+  # nächste Release offen.
   - package-ecosystem: pip
     directories:
       - /backend
@@ -55,8 +73,15 @@ updates:
       default-days: 14
     open-pull-requests-limit: 10
     groups:
-      python-minor-patch:
-        update-types: ["minor", "patch"]
+      python-patch:
+        applies-to: version-updates
+        update-types: ["patch"]
+      python-minor:
+        applies-to: version-updates
+        update-types: ["minor"]
+      python-security:
+        applies-to: security-updates
+        patterns: ["*"]
   - package-ecosystem: npm
     directories:
       - /frontend
@@ -67,5 +92,12 @@ updates:
       default-days: 14
     open-pull-requests-limit: 10
     groups:
-      npm-minor-patch:
-        update-types: ["minor", "patch"]
+      npm-patch:
+        applies-to: version-updates
+        update-types: ["patch"]
+      npm-minor:
+        applies-to: version-updates
+        update-types: ["minor"]
+      npm-security:
+        applies-to: security-updates
+        patterns: ["*"]

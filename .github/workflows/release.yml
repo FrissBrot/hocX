@@ -26,6 +26,16 @@ on:
         required: false
         type: string
         default: ""
+      allow_open_findings:
+        description: "Nur im Notfall: Release-Sperre (offene Funde, RUNBOOK 48) übergehen. Nur mit Begründung."
+        required: true
+        type: boolean
+        default: false
+      open_findings_reason:
+        description: "Pflicht bei allow_open_findings: Begründung (steht im Lauf)"
+        required: false
+        type: string
+        default: ""
 
 # Minimal auf Workflow-Ebene (1.12.1); Schreibrechte nur in den Jobs, die sie brauchen.
 permissions:
@@ -87,6 +97,23 @@ jobs:
             echo "reason=$reason" >> "$GITHUB_OUTPUT"
           else
             echo "reason=" >> "$GITHUB_OUTPUT"
+          fi
+
+      # 1.14: Übergehen der Release-Sperre (offene Funde, RUNBOOK 48) nur mit Begründung.
+      - name: Validate release-gate override
+        env:
+          ALLOW_OPEN_FINDINGS: ${{ inputs.allow_open_findings }}
+          OPEN_FINDINGS_REASON: ${{ inputs.open_findings_reason }}
+        run: |
+          set -euo pipefail
+          reason="$(printf '%s' "$OPEN_FINDINGS_REASON" | tr '\r\n' '  ' | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//')"
+          if [ "$ALLOW_OPEN_FINDINGS" = "true" ]; then
+            [ "${#reason}" -ge 20 ] || {
+              echo "allow_open_findings verlangt eine Begründung (open_findings_reason, mind. 20 Zeichen)." >&2
+              exit 1
+            }
+            echo "::warning::Release-Sperre übergangen: $reason"
+            echo "**Release-Sperre übergangen:** $reason" >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Validate production confirmation and tags
@@ -222,6 +249,22 @@ jobs:
 
   # Security-Audit release/1.2.0, SEC-017: alle Images werden vor der Freigabe gescannt; erst wenn
   # jeder Scan bestanden hat, startet promote - sonst wäre ein Release teilweise freigegeben.
+  # Release-Sperre (1.14, RUNBOOK 48): offene kritische/hohe Funde und unentschiedene mittlere/tiefe
+  # sperren die Promotion. Übergehen nur mit allow_open_findings und Begründung.
+  release-gate:
+    needs: verify-tested-candidate
+    permissions:
+      contents: read
+      security-events: read
+      pull-requests: read
+    uses: ./.github/workflows/release-gate.yml
+    with:
+      version: ${{ needs.verify-tested-candidate.outputs.release_tag }}
+      strict_sources: ${{ !inputs.allow_open_findings }}
+      report_only: ${{ inputs.allow_open_findings }}
+    secrets:
+      RELEASE_GATE_TOKEN: ${{ secrets.RELEASE_GATE_TOKEN }}
+
   scan-candidate:
     needs: verify-tested-candidate
     runs-on: ubuntu-latest
@@ -369,7 +412,7 @@ jobs:
           fi
 
   promote:
-    needs: [verify-tested-candidate, scan-candidate]
+    needs: [verify-tested-candidate, scan-candidate, release-gate]
     runs-on: ubuntu-latest
     permissions:
       contents: read
