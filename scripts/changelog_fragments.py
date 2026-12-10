@@ -30,7 +30,11 @@ def fragment_paths(root: Path) -> list[Path]:
 
 
 def parse_fragment(path: Path) -> Fragment:
-    text = path.read_text(encoding="utf-8").strip("﻿")
+    return parse_text(path.stem, path.read_text(encoding="utf-8"))
+
+
+def parse_text(slug: str, text: str) -> Fragment:
+    text = text.strip("﻿")
     rubrik: str | None = None
     body = text
     front = _FRONTMATTER.match(text)
@@ -44,7 +48,7 @@ def parse_fragment(path: Path) -> Fragment:
         heading = _HEADING.match(text.lstrip())
         if heading:
             rubrik, body = heading.group(1).strip(), heading.group(2)
-    return Fragment(path.stem, rubrik, body.strip())
+    return Fragment(slug, rubrik, body.strip())
 
 
 def load_fragments(root: Path) -> list[Fragment]:

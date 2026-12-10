@@ -40,9 +40,11 @@ Jahresabschluss und die spätere Buchhaltung.
 ## Einnahmen und Ausgaben erfassen {#buchungen}
 
 1. Konto links auswählen und **Buchung hinzufügen** klicken.
-2. Oben **Einnahme** oder **Ausgabe** wählen, Betrag (immer positiv eingeben), Beschreibung und
+2. Oben **Einnahme** oder **Ausgabe** wählen, Betrag (immer positiv eingeben, höchstens 2 Nachkommastellen und höchstens 1 000 000), Beschreibung und
    Datum eintragen. **Heute** setzt das heutige Datum. Wähle eine **Kategorie**; ohne Auswahl
    zählt die Buchung zu «Übrige Einnahmen» bzw. «Übrige Ausgaben».
+   Beträge mit mehr als 2 Nachkommastellen, Text oder über 1 000 000 lehnt hocX mit einer Meldung ab,
+   statt still zu runden. Das gilt auch für Transaktionen im Protokoll, manuelle Bussen und Ausgaben.
 3. **Hinzufügen** – die Buchung erscheint in der Liste, der Saldo wird neu berechnet.
 
 Ändern und löschen geht über den Stift bzw. den Papierkorb in der Zeile – ausser bei
@@ -178,3 +180,16 @@ provisorischen Saldo.
 Ist das Modul Finanzen nicht mehr im Abo, bleiben alle Konten, Buchungen und Bussen erhalten und
 lesbar («nur lesen»). Buchen, Einkassieren und Ändern sind dann gesperrt; hocX zeigt dazu einen
 Hinweis oben auf der Seite.
+
+## Häufige Fragen {#faq}
+
+**Warum ist eine Buchung gesperrt?**
+Siehe [Warum eine Buchung gesperrt ist](#buchungen-korrigieren): Sie gehört zu einer Busse, einem
+abgeschlossenen Protokoll oder einem abgeschlossenen Geschäftsjahr. Korrigiert wird per
+[Storno](#storno).
+
+**Warum wird mein Betrag abgelehnt?**
+Erlaubt sind höchstens 2 Nachkommastellen und höchstens 1 000 000. Text ist kein Betrag.
+
+**Warum wähle ich ein Konto für eine Busse nicht?**
+Bussen laufen nur über Konten in der Organisationswährung; Fremdwährungskonten stehen nicht zur Wahl.
