@@ -21,7 +21,7 @@ from datetime import UTC, datetime
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.auth_security import events
+from app.auth_security import events, guard
 from app.core.auth_pseudonym import pseudonym
 from app.core.config import settings
 from app.core.rate_limit import enforce_rate_limit
@@ -145,6 +145,9 @@ def verify(db: Session, *, ticket: str, code: str) -> tuple[AppUser, dict]:
     # Millisekunden wie beim Session-Token (Security-Review N4)
     if user.session_revoke_at is not None and int(user.session_revoke_at.timestamp() * 1000) > int(data.get("issued_at_ms", 0)):
         raise _invalid()
+    # Konto-Grenze (L6) wie bei TOTP/Passkey, VOR der Prüfung gezählt: die Grenzen je Ticket und
+    # je Quelle allein begrenzen nicht, wie viele Codes für ein Konto insgesamt probiert werden.
+    attempt = guard.consume_factor_attempt(user.id, kind="email")
     client = get_redis_sync()
     if not hmac.compare_digest(_code_hash(ticket, (code or "").strip()), str(data.get("code_hash"))):
         data["attempts"] = int(data.get("attempts", 0)) + 1
@@ -156,6 +159,7 @@ def verify(db: Session, *, ticket: str, code: str) -> tuple[AppUser, dict]:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail={"code": "email_code_invalid", "message": "Der Code ist nicht gültig"})
     if client.getdel(f"{FLOW_PREFIX}{ticket}") is None:
         raise _invalid()
+    guard.refund_factor_attempt(attempt)
     events.record(event_type="login.challenge", outcome="success", user_id=user.id, tenant_id=user.tenant_id, details={"method": "email"})
     return user, data
 
