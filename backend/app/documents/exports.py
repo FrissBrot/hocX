@@ -14,7 +14,7 @@ from typing import Any, Iterable
 
 from app.documents.catalog import BlockSpec
 from app.documents.model import Cell, ProtocolElementBlock, TableColumn, TableData, TextSpan
-from app.services.data_export.workbook import excel_text
+from app.services.data_export.workbook import excel_text, sheet_title
 
 
 def _walk_blocks(blocks: list[Any]):
@@ -221,12 +221,7 @@ def to_xlsx(tables: list[tuple[str, list[list[str]]]]) -> bytes:
     workbook.remove(workbook.active)
     used: set[str] = set()
     for title, rows in tables:
-        name = "".join(char for char in excel_text(title) if char not in "[]:*?/\\\n")[:28] or "Tabelle"
-        candidate, counter = name, 2
-        while candidate in used:
-            candidate = f"{name[:25]} {counter}"
-            counter += 1
-        used.add(candidate)
+        candidate = sheet_title(title, used)
         sheet = workbook.create_sheet(candidate)
         for row_index, row in enumerate(rows, start=1):
             # Steuerzeichen entfernt (#46); openpyxl speichert Strings mit führendem «=» als Formel:
