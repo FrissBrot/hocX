@@ -70,6 +70,9 @@ jobs:
       packages: write   # Images nach GHCR pushen, Signatur/Attestierung ablegen
       id-token: write   # keyless cosign (OIDC)
     strategy:
+      # Ein vorübergehender Fehler beim Signieren (Rekor 5xx, 1.14.0/r118) soll die anderen Images
+      # nicht abbrechen; ein erneuter Lauf baut dann nur die fehlgeschlagenen nach.
+      fail-fast: false
       matrix:
         service:
           - name: backend
@@ -136,7 +139,18 @@ jobs:
         env:
           IMAGE: ghcr.io/${{ env.OWNER_LC }}/hocx-${{ matrix.service.name }}
           DIGEST: ${{ steps.build.outputs.digest }}
-        run: cosign sign --yes "$IMAGE@$DIGEST"
+        run: |
+          set -euo pipefail
+          retry() {
+            # Rekor/Fulcio antworten zeitweise mit 5xx: bis zu 5 Versuche mit wachsender Wartezeit.
+            local n=1
+            until "$@"; do
+              if [ "$n" -ge 5 ]; then return 1; fi
+              echo "::warning::Signieren fehlgeschlagen (Versuch $n), neuer Versuch in $((n * 30)) s"
+              sleep $((n * 30)); n=$((n + 1))
+            done
+          }
+          retry cosign sign --yes "$IMAGE@$DIGEST"
 
       # M22/G-06: CycloneDX-SBOM aus dem fertigen Image (Trivy, per Digest gepinnt) als signierte
       # Attestierung mit derselben Identität wie die Signatur. release.yml prüft sie vor der
@@ -158,7 +172,18 @@ jobs:
         env:
           IMAGE: ghcr.io/${{ env.OWNER_LC }}/hocx-${{ matrix.service.name }}
           DIGEST: ${{ steps.build.outputs.digest }}
-        run: cosign attest --yes --type cyclonedx --predicate "$RUNNER_TEMP/sbom.cdx.json" "$IMAGE@$DIGEST"
+        run: |
+          set -euo pipefail
+          retry() {
+            # Rekor/Fulcio antworten zeitweise mit 5xx: bis zu 5 Versuche mit wachsender Wartezeit.
+            local n=1
+            until "$@"; do
+              if [ "$n" -ge 5 ]; then return 1; fi
+              echo "::warning::Signieren fehlgeschlagen (Versuch $n), neuer Versuch in $((n * 30)) s"
+              sleep $((n * 30)); n=$((n + 1))
+            done
+          }
+          retry cosign attest --yes --type cyclonedx --predicate "$RUNNER_TEMP/sbom.cdx.json" "$IMAGE@$DIGEST"
 
       - name: Write summary
         env:
@@ -209,7 +234,18 @@ jobs:
       - name: Install Cosign
         uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
       - name: Sign deploy-code manifest
-        run: cosign sign-blob --yes --bundle deploy-code.bundle deploy-code.manifest
+        run: |
+          set -euo pipefail
+          retry() {
+            # Rekor/Fulcio antworten zeitweise mit 5xx: bis zu 5 Versuche mit wachsender Wartezeit.
+            local n=1
+            until "$@"; do
+              if [ "$n" -ge 5 ]; then return 1; fi
+              echo "::warning::Signieren fehlgeschlagen (Versuch $n), neuer Versuch in $((n * 30)) s"
+              sleep $((n * 30)); n=$((n + 1))
+            done
+          }
+          retry cosign sign-blob --yes --bundle deploy-code.bundle deploy-code.manifest
 
       - name: Upload signed deploy-code proof
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
