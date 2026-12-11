@@ -22,7 +22,7 @@ export type AuditVerb =
 export const AUDIT_CATEGORIES = [
   "activity", "admin", "agenda_item", "backup", "calendar_feed", "context_visibility", "document", "document_asset", "document_brand", "document_settings",
   "document_template", "document_verification", "event", "file", "file_import", "finance_account", "finance_settings",
-  "finance_transaction", "fine", "fine_tariff", "identity_verification", "mfa", "participant", "password", "personal_data",
+  "finance_transaction", "fine", "fine_tariff", "identity_verification", "list", "mfa", "participant", "password", "personal_data",
   "photo", "privacy_settings", "protocol", "public_link", "retention", "role", "sessions", "submission", "submission_assignment",
   "submission_file", "submission_upload", "table_snapshot", "task_package", "template", "template_element", "tenant", "todo",
   "todo_fine", "user",

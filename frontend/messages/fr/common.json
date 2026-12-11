@@ -191,7 +191,8 @@
       "photo": "Photo",
       "sessions": "Appareils connectés",
       "submission": "Envoi",
-      "template_element": "Élément de modèle"
+      "template_element": "Élément de modèle",
+      "list": "Liste"
     },
     "verbs": {
       "loginFailed": "Échec de connexion",

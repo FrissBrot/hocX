@@ -6,11 +6,11 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 960 (Plattform-Admin: 246)
-- Mandanten-Routen mit Rechteprüfung: 584
+- Routen gesamt: 964 (Plattform-Admin: 246)
+- Mandanten-Routen mit Rechteprüfung: 588
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 129
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 1
-- Routen, die Dateiinhalt ausliefern: 38
+- Routen, die Dateiinhalt ausliefern: 39
 
 ## Lücken (Routen ohne Prüfung und ohne Begründung)
 
@@ -48,6 +48,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/dpa/{version_id}/document` | dpa.download_dpa_document | settings.manage |
 | `GET /api/events/import-template` | events.download_event_import_template | meetings.edit |
 | `GET /api/files/trash/{file_id}/thumbnail` | files.get_trash_thumbnail | files.manage oder photos.manage |
+| `GET /api/lists/{list_definition_id}/import-template` | lists.download_list_import_template | meetings.edit |
 | `GET /api/public/caldav-profile/d/{download_id}/hocx-pendenzen.mobileconfig` | caldav_connections.fetch_caldav_profile | Apple-Profil-Download nach dem POST: zufälliges Einmal-Handle (TTL 120 s, max. 3 Abrufe, Redis verschlüsselt) aus eingelöstem Ticket + Rate-Limit |
 | `GET /api/public/calendar/{token}.ics` | calendar_feeds.get_calendar_feed | öffentlicher .ics-Abruf: Token + can_subscribe in calendar_feed_service.resolve |
 | `GET /api/public/customers/logos/{key}.png` | public_catalog.get_public_customer_logo | Logo eines auf der Website gelisteten Mandanten: nicht erratbare Kennung, IP-Rate-Limit, sonst 404 |
@@ -564,6 +565,10 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/lists/{list_definition_id}/columns/{column_id}/usages` | meetings.edit |
 | `GET /api/lists/{list_definition_id}/entries` | meetings.edit |
 | `POST /api/lists/{list_definition_id}/entries` | meetings.edit |
+| `POST /api/lists/{list_definition_id}/import` | meetings.edit · je nach Fall: participants.manage |
+| `GET /api/lists/{list_definition_id}/import-format` | meetings.edit |
+| `GET /api/lists/{list_definition_id}/import-template` | meetings.edit |
+| `POST /api/lists/{list_definition_id}/import/preview` | meetings.edit |
 | `GET /api/media-settings` | settings.manage |
 | `PATCH /api/media-settings` | settings.manage |
 | `GET /api/nonprofit` | settings.manage |

@@ -29,23 +29,18 @@ from app.services.file_service import FileService
 from app.services import context_visibility_service
 from app.services.access_service import AccessService
 from app.core.sql_like import contains_pattern
+from app.core.text_fold import ACCENTS_FROM, ACCENTS_TO, fold_text
 
 router = APIRouter()
 
 GROUP_LIMIT = 5
-# Umlaute und Akzente gleich behandeln («Mueller» findet nicht «Müller», aber «muller» und
-# «müller» finden beide): beide Seiten klein schreiben und Zeichen mit Akzent ersetzen.
-_ACCENTS_FROM = "äöüàâáéèêëíìîïóòôúùûçñß"
-_ACCENTS_TO = "aouaaaeeeeiiiiooouuucns"
+# Umlaute und Akzente gleich behandeln (core/text_fold.py, auch vom Listen-Import genutzt).
+_ACCENTS_FROM = ACCENTS_FROM
+_ACCENTS_TO = ACCENTS_TO
 
 
 def _fold(column):
     return func.translate(func.lower(column), _ACCENTS_FROM, _ACCENTS_TO)
-
-
-def fold_text(value: str) -> str:
-    """Gleiche Faltung wie _fold, für den Suchbegriff (in Python)."""
-    return value.lower().translate(str.maketrans(_ACCENTS_FROM, _ACCENTS_TO))
 
 
 def _like_pattern(query: str) -> str:

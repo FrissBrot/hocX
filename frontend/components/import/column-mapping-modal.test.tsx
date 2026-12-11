@@ -123,4 +123,31 @@ describe("ColumnMappingModal", () => {
     expect(screen.getByText("liste.xlsx")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "1 importieren" })).toBeEnabled();
   });
+
+  it("lädt die Vorschau neu, wenn sich eine Option des Aufrufers ändert (refreshKey)", async () => {
+    const { loadPreview, rerender } = renderModal({ refreshKey: "", options: <p>Optionen</p> });
+    const file = await chooseFile();
+    await screen.findByText("1 neu");
+    expect(screen.getByText("Optionen")).toBeInTheDocument();
+    expect(loadPreview).toHaveBeenCalledTimes(1);
+    rerender(
+      <ColumnMappingModal<Field, Preview>
+        open
+        onClose={() => undefined}
+        title="Mitglieder importieren"
+        targets={targets}
+        loadPreview={loadPreview}
+        onImport={async () => undefined}
+        errorMessage={() => "Fehler beim Lesen"}
+        previewColumns={["Zeile", "Name"]}
+        renderRows={() => null}
+        renderSummary={(preview) => <span>{`${preview.ok} neu`}</span>}
+        canImport={() => true}
+        importLabel={() => "importieren"}
+        refreshKey="k1"
+      />
+    );
+    await waitFor(() => expect(loadPreview).toHaveBeenCalledTimes(2));
+    expect(loadPreview).toHaveBeenLastCalledWith(file, { first_name: "Prénom", email: "Courriel" });
+  });
 });

@@ -103,7 +103,8 @@ export const AREA_NAMESPACES = {
   // Datei-Import (app/files/import): Wizard, Regeln, Bericht.
   fileImport: ["fileImport", "files", "sharedLinks"],
   finances: ["documentStudio", "finances"],
-  lists: ["documentStudio", "lists", "protocols"],
+  // importFormat: «Beispiel anzeigen» im Listen-Import (components/import/import-format-example.tsx)
+  lists: ["documentStudio", "importFormat", "lists", "protocols"],
   participants: ["files", "participants", "roles", "sharedLinks", "users"],
   // Benutzer-, Rollen-, Zyklen- und Freigabeverwaltung teilen sich dieselben Bausteine.
   people: ["cycles", "roles", "sharedLinks", "users"],

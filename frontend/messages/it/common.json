@@ -191,7 +191,8 @@
       "photo": "Foto",
       "sessions": "Dispositivi connessi",
       "submission": "Invio",
-      "template_element": "Elemento del modello"
+      "template_element": "Elemento del modello",
+      "list": "Lista"
     },
     "verbs": {
       "loginFailed": "Accesso non riuscito",

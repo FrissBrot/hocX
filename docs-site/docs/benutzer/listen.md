@@ -87,6 +87,42 @@ wird erst nach der Bestätigung.
 Über das Aktionsmenü der Liste → *Exportieren* entsteht ein Dokument mit dem Inhalt der Liste,
 gestaltet mit den Vorlagen aus dem [Document Studio](dokumente.md).
 
+## Importieren (CSV/Excel) {#import}
+
+Über das Aktionsmenü der Liste → *Importieren (CSV/Excel)* lassen sich Einträge aus einer
+CSV-Datei (UTF-8 oder «CSV (Trennzeichen-getrennt)» aus Excel) oder einer Excel-Datei (.xlsx,
+höchstens 5 MB) übernehmen. Die erste Zeile enthält die Spaltennamen.
+
+1. **Beispiel anzeigen** zeigt das aktuelle Format dieser Liste: je Spalte Feldtyp, erlaubte Werte
+   und Pflicht, dazu zwei Beispielzeilen aus den bestehenden Einträgen (oder Platzhalter).
+   *Beispieldatei herunterladen (Excel)* bzw. *(CSV)* liefert eine Datei mit den Spaltennamen der
+   Liste und diesen Beispielzeilen.
+2. **Datei wählen**: hocX ordnet die Spalten der Datei über ihre Namen den Spalten der Liste zu
+   (Gross-/Kleinschreibung und Akzente egal). Unter *Spalten zuordnen* lässt sich jede Zuordnung
+   ändern oder auf *– nicht zuordnen –* setzen.
+3. Die **Vorschau** zeigt jede Zeile so, wie sie übernommen wird:
+   - *Freier Text* bleibt, wie er ist. Ein Datum, das Excel als Datum gespeichert hat, erscheint als
+     TT.MM.JJJJ.
+   - *Personen* werden über «Vorname Nachname», «Nachname Vorname», «Nachname, Vorname», den
+     Anzeigenamen (Spitzname), den Vornamen allein oder – mit dem Recht, Kontaktdaten zu sehen – die
+     E-Mail gesucht. Mehrere Personen in einer Zelle trennt ein Komma, Semikolon oder Zeilenumbruch.
+     Gibt es mehrere Treffer, steht *Mehrdeutig – bitte wählen*; bei *Nicht gefunden* lässt sich
+     eine Person von Hand wählen. Personen ordnet nur zu, wer Personen sehen darf.
+   - *Termine* werden über «TT.MM.JJJJ – Titel», nur das Datum oder nur den Titel gesucht.
+   - Werte ohne Zuordnung bleiben leer; die Zusammenfassung zählt sie.
+4. Optionen:
+   - **Bestehende Einträge aktualisieren** mit einer *Schlüsselspalte* (Text, eine Person oder ein
+     Termin): steht der Wert schon in der Liste, ändert die Zeile diesen Eintrag, sonst wird sie
+     angehängt. Leere Zellen lassen den bisherigen Wert stehen.
+   - **Nicht gefundene Personen anlegen** (nur mit dem Recht, Personen zu verwalten): Namen ohne
+     Treffer werden als Person ohne Login angelegt, E-Mail-Adressen nie.
+5. *Zeilen importieren* übernimmt die ganze Datei auf einmal; leere Zeilen werden übersprungen.
+
+**Export → bearbeiten → Import:** Der CSV- oder Excel-Export der Liste (Exportieren, ohne Passwort)
+hat dasselbe Format und lässt sich nach dem Bearbeiten ohne Umbenennen wieder importieren – mit
+*Bestehende Einträge aktualisieren* ohne doppelte Einträge. Eine Excel-Datei mit Passwort muss vor
+dem Import ohne Passwort gespeichert werden.
+
 ## Gruppen für die Statistik {#gruppen-statistik}
 
 Mit dem Schalter *Quelle der Gruppenstatistik* im Listenformular wird eine Liste zur Quelle der

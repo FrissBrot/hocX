@@ -47,6 +47,11 @@ type Props<F extends string, P extends MappingPreview> = {
   help?: ReactNode;
   /** Zusätzliche Aktion links neben «Importieren» (z. B. Vorlage herunterladen). */
   secondaryAction?: ReactNode;
+  /** Optionen des Aufrufers zwischen Zuordnung und Vorschau (z. B. Modus des Imports). */
+  options?: ReactNode;
+  /** Ändert sich der Wert, lädt der Dialog die Vorschau mit der aktuellen Zuordnung neu
+   * (Optionen, die das Ergebnis der Vorschau beeinflussen). */
+  refreshKey?: string;
   accept?: string;
 };
 
@@ -66,6 +71,8 @@ export function ColumnMappingModal<F extends string, P extends MappingPreview>({
   importLabel,
   help,
   secondaryAction,
+  options,
+  refreshKey,
   accept = TABULAR_IMPORT_ACCEPT,
 }: Props<F, P>) {
   const t = useTranslations("common.tabularImport");
@@ -88,6 +95,17 @@ export function ColumnMappingModal<F extends string, P extends MappingPreview>({
     setCommitting(false);
     setError(null);
   }, [open]);
+
+  // Neue Vorschau, wenn sich eine Option des Aufrufers ändert (nicht beim ersten Öffnen)
+  const lastRefreshKey = useRef(refreshKey);
+  useEffect(() => {
+    if (lastRefreshKey.current === refreshKey) return;
+    lastRefreshKey.current = refreshKey;
+    if (!file || !preview) return;
+    const explicit = Object.fromEntries(targets.map((target) => [target.field, columnMap[target.field] ?? ""])) as ColumnMap<F>;
+    void requestPreview(file, explicit);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [refreshKey]);
 
   async function requestPreview(nextFile: File, map: ColumnMap<F> | null) {
     const requestId = ++requestRef.current;
@@ -205,6 +223,8 @@ export function ColumnMappingModal<F extends string, P extends MappingPreview>({
                 ))}
               </div>
             </fieldset>
+
+            {options}
 
             <div className="status-row" aria-live="polite">
               {renderSummary(preview)}

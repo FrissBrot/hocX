@@ -191,7 +191,8 @@
       "photo": "Foto",
       "sessions": "Angemeldete Geräte",
       "submission": "Einreichung",
-      "template_element": "Vorlagenelement"
+      "template_element": "Vorlagenelement",
+      "list": "Liste"
     },
     "verbs": {
       "loginFailed": "Anmeldung fehlgeschlagen",
