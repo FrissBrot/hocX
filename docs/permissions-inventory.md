@@ -6,11 +6,11 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 959 (Plattform-Admin: 246)
-- Mandanten-Routen mit Rechteprüfung: 582
+- Routen gesamt: 961 (Plattform-Admin: 246)
+- Mandanten-Routen mit Rechteprüfung: 584
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 130
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 1
-- Routen, die Dateiinhalt ausliefern: 37
+- Routen, die Dateiinhalt ausliefern: 38
 
 ## Lücken (Routen ohne Prüfung und ohne Begründung)
 
@@ -46,6 +46,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/documents/preview/pdf` | documents.preview_document_pdf | meetings.read, settings.manage, templates.edit |
 | `GET /api/documents/{document_id}/versions/{version_id}/files/{role}` | managed_documents.get_document_file | meetings.read |
 | `GET /api/dpa/{version_id}/document` | dpa.download_dpa_document | settings.manage |
+| `GET /api/events/import-template` | events.download_event_import_template | meetings.edit |
 | `GET /api/files/trash/{file_id}/thumbnail` | files.get_trash_thumbnail | files.manage oder photos.manage |
 | `GET /api/public/caldav-profile/d/{download_id}/hocx-pendenzen.mobileconfig` | caldav_connections.fetch_caldav_profile | Apple-Profil-Download nach dem POST: zufälliges Einmal-Handle (TTL 120 s, max. 3 Abrufe, Redis verschlüsselt) aus eingelöstem Ticket + Rate-Limit |
 | `GET /api/public/calendar/{token}.ics` | calendar_feeds.get_calendar_feed | öffentlicher .ics-Abruf: Token + can_subscribe in calendar_feed_service.resolve |
@@ -421,6 +422,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/events` | meetings.edit |
 | `POST /api/events/import-csv` | meetings.edit |
 | `POST /api/events/import-csv/preview` | meetings.edit |
+| `GET /api/events/import-format` | meetings.edit |
+| `GET /api/events/import-template` | meetings.edit |
 | `GET /api/events/people` | meetings.read |
 | `POST /api/events/rename-tag` | meetings.edit |
 | `DELETE /api/events/{event_id}` | meetings.edit |

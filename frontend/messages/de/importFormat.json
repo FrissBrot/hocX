@@ -1,0 +1,26 @@
+{
+  "show": "Beispiel anzeigen",
+  "columnsTitle": "Spalten",
+  "exampleTitle": "Beispielzeilen",
+  "colColumn": "Spalte",
+  "colDescription": "Beschreibung",
+  "colFormat": "Erlaubte Werte",
+  "colRequired": "Pflicht",
+  "yes": "ja",
+  "no": "nein",
+  "loading": "Beispiel wird geladen…",
+  "loadFailed": "Das Beispiel konnte nicht geladen werden.",
+  "download": "Beispieldatei herunterladen",
+  "downloadCsv": "CSV",
+  "downloadXlsx": "Excel",
+  "kinds": {
+    "text": "Freier Text",
+    "markdown": "Freier Text, Zeilenumbrüche bleiben erhalten",
+    "date": "TT.MM.JJJJ, JJJJ-MM-TT oder Excel-Datum",
+    "time": "HH:MM, z. B. 19:30, 19.30 oder 1930; leer = ganztägig",
+    "count": "Ganze Zahl ab 0",
+    "bool": "«ja» oder leer",
+    "people": "Namen oder E-Mail-Adressen, mehrere mit «;» getrennt; nur eindeutige Treffer",
+    "tag": "Genau ein Tag, bestehend oder neu"
+  }
+}

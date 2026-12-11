@@ -476,6 +476,16 @@ _FORMAT_TYPES = {
 }
 
 
+def _format_tables(prepared, exclude_columns: list[str]) -> list[tuple[str, list[list[str]]]]:
+    """Tabellen für CSV/Excel: Termin-Dokumente im Importformat aller Felder (1.15), sonst die
+    Tabellen der Vorlage."""
+    if extra_formats.is_event_data_export(prepared):
+        return extra_formats.event_data_tables(prepared, exclude_columns=exclude_columns)
+    return extra_formats.all_tables(
+        prepared.compiled.blocks, prepared.compiled.data, prepared.compiled.data["strings"], exclude_columns=exclude_columns
+    )
+
+
 @router.post("/documents/export")
 def export_document_format(body: FormatExportRequest, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     """CSV/XLSX aus den Tabellen, ICS aus den Termin-Komponenten, Markdown aus den
@@ -488,9 +498,7 @@ def export_document_format(body: FormatExportRequest, db: Session = Depends(get_
     try:
         prepared = document_service.prepare(db, user, user.current_tenant_id, request)
         if body.format in ("csv", "xlsx"):
-            tables = extra_formats.all_tables(
-                prepared.compiled.blocks, prepared.compiled.data, prepared.compiled.data["strings"], exclude_columns=body.exclude_columns
-            )
+            tables = _format_tables(prepared, body.exclude_columns)
             # «Excel mit Passwort» macht aus CSV eine Excel-Datei (Text kann kein Passwort tragen)
             as_excel = body.format == "xlsx" or (body.encrypt and body.encryption == "excel")
             content = extra_formats.to_xlsx(tables) if as_excel else extra_formats.to_csv(tables)
@@ -558,9 +566,7 @@ def export_document_preview(body: FormatExportRequest, db: Session = Depends(get
         if body.format == "markdown":
             result = ExportPreviewRead(text=extra_formats.markdown_content(prepared, exclude_columns=body.exclude_columns).decode("utf-8"))
         else:
-            tables = extra_formats.all_tables(
-                prepared.compiled.blocks, prepared.compiled.data, prepared.compiled.data["strings"], exclude_columns=body.exclude_columns
-            )
+            tables = _format_tables(prepared, body.exclude_columns)
             result = ExportPreviewRead(
                 tables=[ExportPreviewTable(title=title, rows=rows[: _PREVIEW_ROWS + 1], total_rows=max(len(rows) - 1, 0)) for title, rows in tables]
             )
@@ -581,7 +587,10 @@ def export_document_columns(body: DocumentRequest, db: Session = Depends(get_db)
     try:
         prepared = document_service.prepare(db, user, user.current_tenant_id, body)
         strings = prepared.compiled.data["strings"]
-        columns = extra_formats.column_labels(prepared.compiled.blocks, prepared.compiled.data, strings)
+        if extra_formats.is_event_data_export(prepared):
+            columns = extra_formats.event_data_tables(prepared)[0][1][0]
+        else:
+            columns = extra_formats.column_labels(prepared.compiled.blocks, prepared.compiled.data, strings)
         doc_type = DOCUMENT_TYPES.get(prepared.document_type)
         if doc_type is not None and "markdown" in doc_type.formats:
             columns += [label for label in extra_formats.markdown_columns(strings) if label not in columns]

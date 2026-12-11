@@ -1,0 +1,43 @@
+/* Bereichs-CSS, geladen nur von: events, setup. Siehe design/DESIGN.md Abschnitt 10.
+   Aufklappbares Importformat der Tabellen-Importe (components/import/import-format-example.tsx);
+   weitere Bereiche mit Tabellen-Import laden diese Datei in ihrem Layout. */
+
+.import-help-card {
+  overflow: hidden;
+}
+
+.import-help-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  cursor: pointer;
+  font-weight: 700;
+  list-style: none;
+}
+
+.import-help-summary::-webkit-details-marker {
+  display: none;
+}
+
+.import-help-card[open] .import-help-summary {
+  padding-bottom: var(--space-3);
+  margin-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.import-help-body {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.import-format-downloads {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.import-format-cell {
+  white-space: pre-line;
+}

@@ -2122,6 +2122,16 @@ export type EventImportPreviewRow = {
   title: string | null;
   description: string | null;
   participant_count: number | null;
+  start_time?: string | null;
+  end_time?: string | null;
+  location?: string | null;
+  is_cancelled?: boolean;
+  /** Zugeordnete Personen je Personenfeld (Anzeigenamen, nur mit participants.read). */
+  people?: Record<string, string[]>;
+  /** Weitere ausgefüllte Felder (Programm, Spezialfelder). */
+  extra_fields?: string[];
+  /** Hinweise ohne Abbruch (events.csvWarnings.<code>), z. B. Person nicht eindeutig. */
+  warnings?: { code: string; params: Record<string, string | number> }[];
   error: string | null;
   /** Übersetzbarer Fehler-Code (events.csvErrors.<code>) mit Parametern. */
   error_code?: string | null;

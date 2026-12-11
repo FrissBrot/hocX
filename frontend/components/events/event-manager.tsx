@@ -948,14 +948,16 @@ export function EventManager({
         </div>
       )}
 
-      <EventImportDialog
-        open={showImportModal}
-        onClose={() => setShowImportModal(false)}
-        onImported={(imported) => {
-          setEvents((current) => [...imported, ...current]);
-          setShowImportModal(false);
-        }}
-      />
+      {showImportModal ? (
+        <EventImportDialog
+          open
+          onClose={() => setShowImportModal(false)}
+          onImported={(imported) => {
+            setEvents((current) => [...imported, ...current]);
+            setShowImportModal(false);
+          }}
+        />
+      ) : null}
 
       {calendarOpen ? (
         <EventCalendarModal
