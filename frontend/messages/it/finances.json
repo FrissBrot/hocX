@@ -424,6 +424,7 @@
     "protocol_finalized": "Questa registrazione appartiene a un verbale concluso e non può più essere modificata. Per correggere registra una contropartita.",
     "account_not_empty": "Il conto ha ancora registrazioni o multe e non può essere eliminato.",
     "conflict": "La modifica non è possibile perché i dati sono cambiati nel frattempo. Ricarica la pagina.",
+    "stale_version": "Questa registrazione è stata modificata nel frattempo. Ricarica per vedere la versione attuale e poi ripeti la modifica.",
     "readOnly": "Nel tuo abbonamento le finanze sono solo in lettura. Le modifiche non sono più possibili.",
     "forbidden": "Non hai l’autorizzazione necessaria.",
     "invalid": "Controlla i dati inseriti (importo e descrizione).",

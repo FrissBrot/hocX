@@ -122,6 +122,9 @@ def delete_protocol(db: Session, protocol: Protocol, *, delete_file_ids: set[uui
             result.kept_files += 1
     image_ids = [item.stored_file.id for item in preview if not item.used_elsewhere and _choose(delete_file_ids, item.stored_file)]
     erasure_journal.record(db, "protocol", protocol.public_id, tenant_id=protocol.tenant_id)
+    from app.services.agenda_item_service import AgendaItemService
+
+    AgendaItemService().release_for_deleted_protocol(db, protocol.id)
     db.delete(protocol)
     db.flush()
     # Nach dem Protokoll sind protocol_image und document_export weg; gelöscht wird nur, was nun

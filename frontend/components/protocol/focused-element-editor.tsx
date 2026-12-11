@@ -4114,6 +4114,8 @@ function FocusedElementEditorImpl({
                                   {fine.protocol_number ? t("protocolNumbered", { number: fine.protocol_number }) : ""}
                                   {fine.protocol_date ? ` · ${formatShortDate(fine.protocol_date)}` : ""}
                                 </span>
+                                {/* E5-Nachtrag: Busse aus einem Entwurf steht nicht im PDF - deutlich markieren */}
+                                {fine.origin_draft ? <Badge variant="warning">{t("fineNotInPdfDraft")}</Badge> : null}
                               </div>
                               <span className="fine-type-label">{fine.fine_type === "late" ? t("fineTypeLate") : t("fineTypeAbsent")}</span>
                               <span className="fine-amount num">{fine.amount.toFixed(2)} {cur}</span>

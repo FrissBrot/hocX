@@ -201,7 +201,9 @@ class FinesRepository:
 
         Dieselbe Auswahl zeigt das Protokoll-PDF (documents/providers/finance.py::protocol_fines,
         Entscheid E5). Ist dieses Protokoll abgeschlossen (für alle Leser sichtbar), nur Bussen aus
-        abgeschlossenen Protokollen - sonst stünden Namen und Beträge aus Entwürfen darin.
+        abgeschlossenen Protokollen - sonst stünden Namen und Beträge aus Entwürfen darin. Im offenen
+        Protokoll kommen Bussen aus Entwürfen dazu; das PDF lässt sie weg, der Editor markiert sie
+        (``origin_draft``, E5-Nachtrag).
         ``origin_readable``: zusätzlich nur Herkunftsprotokolle, die die Person lesen darf.
         """
         current = db.get(Protocol, protocol_id)
@@ -609,4 +611,5 @@ class FinesRepository:
             protocol_number=row.protocol_number,
             protocol_date=str(row.protocol_date) if row.protocol_date else None,
             currency_label=row.currency_label,
+            origin_draft=row.origin_protocol_status != "abgeschlossen",
         )

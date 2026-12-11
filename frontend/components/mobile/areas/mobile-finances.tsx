@@ -24,7 +24,7 @@ import { DateInput } from "@/components/ui/date-input";
 import { Modal } from "@/components/ui/modal";
 import { SearchInput } from "@/components/ui/search-input";
 import { StatusBanner } from "@/components/ui/status-banner";
-import { financeErrorMessage, lockedReasonText } from "@/components/finances/finance-errors";
+import { financeErrorMessage, isStaleVersion, lockedReasonText } from "@/components/finances/finance-errors";
 import { useFinesEnabled } from "@/lib/fines";
 import { categoriesFor, categoryLabel } from "@/components/finances/ledger-labels";
 import { SearchableSelect } from "@/components/ui/searchable-select";
@@ -341,6 +341,7 @@ function TransactionSheet({
 }) {
   const t = useTranslations("finances");
   const tMobile = useTranslations("mobile");
+  const tCommon = useTranslations("common");
   const confirm = useConfirm();
   const showToast = useToast();
   const [direction, setDirection] = useState<"income" | "expense">(Math.sign(transaction?.amount ?? 0) === -1 ? "expense" : "income");
@@ -362,6 +363,8 @@ function TransactionSheet({
     const validCategory = category && (category.kind === direction || category.kind === "clearing") ? category.id : null;
     const body = JSON.stringify({
       amount: direction === "expense" ? -parsed : parsed, description: description.trim(), transaction_date: date, category_id: validCategory,
+      // Versionsprüfung (E12): eine inzwischen geänderte Buchung wird nicht überschrieben
+      ...(transaction ? { lock_version: transaction.lock_version } : {}),
     });
     try {
       if (transaction) await browserApiFetch(`/api/finance/transactions/${transaction.id}`, { method: "PATCH", body });
@@ -369,7 +372,11 @@ function TransactionSheet({
       await onSaved();
       showToast(t("txSaved"), "success");
     } catch (error) {
-      showToast(financeErrorMessage(error, t, "saveTxFailed"), "error");
+      showToast(
+        financeErrorMessage(error, t, "saveTxFailed"),
+        "error",
+        isStaleVersion(error) ? { action: { label: tCommon("reload"), onClick: () => void onSaved() } } : undefined,
+      );
     } finally {
       setSaving(false);
     }

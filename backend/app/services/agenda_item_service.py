@@ -24,7 +24,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import TYPE_CHECKING
 
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, delete, or_, select
 from sqlalchemy.orm import Session, aliased
 
 from app.models.entities import AgendaItem, Participant, Protocol, ProtocolElement, Template, TemplateElement
@@ -264,6 +264,8 @@ class AgendaItemService:
             schedule_kind="next_meeting",
             earliest_date=protocol.protocol_date,
             created_by=created_by,
+            # E1: im Editor erfasst - verschwindet mit dem Protokoll (release_for_deleted_protocol).
+            origin="editor",
         )
         db.add(item)
         db.commit()
@@ -326,6 +328,9 @@ class AgendaItemService:
         item.protocol_id = None
         item.protocol_element_id = None
         item.postponed_count = (item.postponed_count or 0) + 1
+        # Vertagt wartet das Anliegen wie ein eingereichtes auf eine spätere Sitzung; es hängt nicht
+        # mehr am Protokoll, in dessen Editor es entstand, und überlebt dessen Löschen (E1).
+        item.origin = "submitted"
         db.add(item)
         db.commit()
         db.refresh(item)
@@ -352,6 +357,14 @@ class AgendaItemService:
             db.add(item)
         db.flush()
         return len(pending)
+
+    def release_for_deleted_protocol(self, db: Session, protocol_id: int) -> None:
+        """Vor dem Löschen eines Protokolls (Entscheid E1): im Editor erfasste Anliegen werden
+        mitgelöscht. Vorab eingereichte, hier gebundene Anliegen warten danach wieder auf das
+        nächste passende Protokoll (protocol_id per Fremdschlüssel SET NULL). Ohne Commit."""
+        db.execute(
+            delete(AgendaItem).where(AgendaItem.protocol_id == protocol_id, AgendaItem.origin == "editor")
+        )
 
     # ── Vorlagen-Präferenz ───────────────────────────────────────────────
 
