@@ -1,5 +1,23 @@
 /* Bereichs-CSS, geladen nur von: finances, fines (Seite «Kasse»). Siehe design/DESIGN.md Abschnitt 10. */
 
+/* Aus globals.css hierher verschoben (1.14.0, CSS-Budget je Seite): Regeln, die nur Seiten mit
+   diesem Bündel brauchen. Steht vor den übrigen Regeln, damit die Reihenfolge wie vorher bleibt. */
+.finance-tx-amount-input input:focus,
+.finance-tx-date-input .date-input-field:focus { outline: none; box-shadow: none; } /* Fokusrahmen liegt auf dem umgebenden Feld. */
+
+.finance-tx-form .finance-form-actions .button-secondary { --button-bg: transparent; --button-hover-bg: var(--neutral-bg); background: var(--button-bg); border-color: var(--border-strong); color: var(--text); }
+
+.mobile-amount {
+  flex: none;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.mobile-account-card-active {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 1px var(--primary);
+}
+
 /* ── Finance module ─────────────────────────────────────────────── */
 
 .finance-layout {

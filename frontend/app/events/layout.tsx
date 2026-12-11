@@ -1,5 +1,6 @@
 import { AreaIntlProvider } from "@/components/i18n/area-intl-provider";
 import "@/app/styles/events.css";
+import "@/app/styles/tabular-import.css";
 import "@/app/styles/events-protocols.css";
 import "@/app/styles/event-dialog.css";
 

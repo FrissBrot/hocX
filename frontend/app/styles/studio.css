@@ -1,5 +1,39 @@
 /* Bereichs-CSS, geladen nur von: documents templates. Siehe design/DESIGN.md Abschnitt 10. */
 
+/* Aus globals.css hierher verschoben (1.14.0, CSS-Budget je Seite): Regeln, die nur Seiten mit
+   diesem Bündel brauchen. Steht vor den übrigen Regeln, damit die Reihenfolge wie vorher bleibt. */
+.studio-section-title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+
+.studio-variant-active {
+  --button-bg: var(--accent-soft);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.studio-variant-name {
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+/* Seitenvorschau (PNG-Seiten der Typst-Engine; bleiben in beiden Themes Papier) */
+.studio-preview-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.studio-param-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
+
 .color-input:hover:not(:disabled) {
   border-color: var(--border-strong);
 }

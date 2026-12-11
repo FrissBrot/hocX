@@ -1,5 +1,14 @@
 /* Bereichs-CSS, geladen nur von: website. Siehe design/DESIGN.md Abschnitt 10. */
 
+/* Aus globals.css hierher verschoben (1.14.0, CSS-Budget je Seite): Regeln, die nur Seiten mit
+   diesem Bündel brauchen. Steht vor den übrigen Regeln, damit die Reihenfolge wie vorher bleibt. */
+.ws-plan-features li {
+  display: flex;
+  gap: var(--space-3);
+  font-size: var(--text-md);
+  line-height: var(--leading-normal);
+}
+
 .ws-container {
   max-width: var(--table-max-width);
   margin: 0 auto;

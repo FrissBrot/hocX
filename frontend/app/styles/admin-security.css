@@ -1,5 +1,27 @@
 /* Admin-Redesign: Klassen fuer den Bereich security (nur Tokens, Light/Dark). */
 
+/* Aus globals.css hierher verschoben (1.14.0, CSS-Budget je Seite): Regeln, die nur Seiten mit
+   diesem Bündel brauchen. Steht vor den übrigen Regeln, damit die Reihenfolge wie vorher bleibt. */
+.sparkline {
+  display: block;
+}
+
+.sparkline-accent polyline {
+  stroke: var(--accent);
+}
+
+.sparkline-success polyline {
+  stroke: var(--success);
+}
+
+.sparkline-warning polyline {
+  stroke: var(--warning);
+}
+
+.sparkline-danger polyline {
+  stroke: var(--danger);
+}
+
 .admin-security-tile {
   display: flex;
   flex-direction: column;

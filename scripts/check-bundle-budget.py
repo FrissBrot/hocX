@@ -7,6 +7,13 @@ Segmente (Layouts + Seite) plus die gemeinsamen Root-Chunks, gzip-komprimiert wi
 Messwerte sind deterministisch (gleicher Build = gleiche Zahl), daher taugen sie als harte Grenze -
 anders als Ladezeiten, die auf CI-Runnern schwanken (die misst die Test-Host-Abnahme, TH-22).
 
+Rohes CSS je Route (``css_raw_kb``) entspricht der Abnahme-Messung TH-22 (Summe ``decodedBodySize``
+aller .css-Ressourcen beim Laden, scripts/testhost/browser-checks.mjs): 1.14.0-Kandidat Protokollseite
+hier 403.8 KB, auf dem Test-Host 404 KB. CSS, das erst beim Öffnen eines Dialogs nachlädt (next/dynamic),
+zählt in beiden nicht mit. Die feste Obergrenze ist die Abnahme-Grenze selbst und wird nie angehoben:
+Fund 1.14.0 (r116) - die Grenze war hier auf 424 KB erhöht worden, die Protokollseite fiel erst in der
+Abnahme durch. Wächst eine Seite darüber, Bereichs-CSS auslagern (design/DESIGN.md Abschnitt 10).
+
 Budget: ``frontend/bundle-budget.json``. Eine Route über ihrem Budget lässt die Prüfung scheitern.
 Wird eine Route bewusst grösser (neue Bibliothek, neue Funktion), das Budget im selben Change
 anheben und im Commit begründen: ``--update`` schreibt die aktuellen Werte plus Reserve.
@@ -28,8 +35,11 @@ ROOT = Path(__file__).resolve().parent.parent
 # Reserve beim Neuschreiben des Budgets: kleine Änderungen sollen nicht sofort anschlagen,
 # ein deutlicher Sprung (neue grosse Abhängigkeit, versehentlich globales CSS) schon.
 HEADROOM = 1.10
-# Feste Obergrenze für rohes CSS je Seite, wie in der Test-Host-Abnahme (TH-22, browser-checks.mjs)
-MAX_CSS_RAW_KB = 424  # 1.14: Design 2.0 (leading-Tokens, ~5 KB) und «Ansehen als»/«Login & Rollen» (Rechte-Karten, Rollenwahl, ~4 KB); gzip vernachlässigbar
+# Feste Obergrenze für rohes CSS je Seite = FAIL-Grenze der Test-Host-Abnahme (TH-22, browser-checks.mjs).
+# Nicht anheben: eine Seite darüber fällt in der Abnahme durch.
+ABNAHME_CSS_RAW_KB = 400
+MAX_CSS_RAW_KB = 400
+assert MAX_CSS_RAW_KB <= ABNAHME_CSS_RAW_KB, "CSS-Obergrenze über der Abnahme-Grenze (TH-22)"
 MANIFEST_RE = re.compile(r"=\s*(\{.*\})\s*;?\s*$", re.S)
 
 
@@ -86,7 +96,7 @@ def main() -> int:
 
     if args.update:
         budget = {
-            "_hinweis": "Erzeugt mit scripts/check-bundle-budget.py --update (Messwert + 10 % Reserve, KB; rohes CSS höchstens 424). Anheben nur begründet im Commit.",
+            "_hinweis": "Erzeugt mit scripts/check-bundle-budget.py --update (Messwert + 10 % Reserve, KB; rohes CSS höchstens 400 = Abnahme-Grenze). Anheben nur begründet im Commit.",
             "routes": {route: _budget_for(values) for route, values in sorted(routes.items())},
         }
         budget_path.write_text(json.dumps(budget, ensure_ascii=False, indent=2) + "\n")
