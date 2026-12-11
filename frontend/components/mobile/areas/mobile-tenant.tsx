@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { TenantNonprofitPanel } from "@/components/settings/tenant-nonprofit-panel";
 import { useRouter } from "next/navigation";
 import { ChangeEvent, useRef, useState } from "react";
@@ -10,7 +11,6 @@ import { initials } from "@/components/protocol/collaboration-presence";
 import { bookablePurposes, domainPurposeLabel, domainsDescriptionText, domainStatus, useMainAppDomain } from "@/components/settings/tenant-domain-row";
 import { useTenantDomains } from "@/components/settings/tenant-domains-manager";
 import { useTenantGeneralForm } from "@/components/settings/tenant-general-settings";
-import { OrganizationDetailsSection } from "@/components/settings/organization-details-section";
 import { TenantLanguageField } from "@/components/settings/tenant-language-field";
 import { TenantNameField } from "@/components/settings/tenant-name-field";
 import { featureDescription, featureName } from "@/lib/feature-labels";
@@ -24,6 +24,11 @@ import { NavIcon } from "@/components/ui/nav-icons";
 import type { Locale } from "@/i18n/locale-config.generated";
 import { formatFileSize, formatRappen } from "@/lib/utils/format";
 import type { TenantDomain, TenantSummary } from "@/types/api";
+
+// Kontakt- und Rechnungsangaben (IBAN/UID) nur bei Bedarf nachladen, nicht in jedem Einstellungs-Bündel.
+const OrganizationDetailsSection = dynamic(
+  () => import("@/components/settings/organization-details-section").then((module) => module.OrganizationDetailsSection),
+);
 
 // Inhalte der drei Mandanten-Seiten in der Mobile-Shell (Rahmen: MobileTenantSettings in
 // mobile-admin.tsx). Laden/Speichern kommt aus denselben Hooks wie am Desktop.

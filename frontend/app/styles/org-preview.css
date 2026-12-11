@@ -1,6 +1,91 @@
 /* Vorschau «So sieht es aus» (components/setup/setup-preview.tsx): Einrichtungs-Assistent und
    Einstellungen › Organisation › Profil. Eigene Datei, damit beide Routen sie laden (check-css-scopes). */
 
+/* Aus globals.css hierher verschoben (1.14.0, CSS-Budget je Seite): Regeln, die nur Seiten mit
+   diesem Bündel brauchen. Steht vor den übrigen Regeln, damit die Reihenfolge wie vorher bleibt. */
+/* Filter im Spaltenkopf einer DataTable (components/ui/column-filter.tsx) */
+.column-filter-trigger {
+  --button-bg: transparent;
+  --button-hover-bg: var(--accent-soft);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 28px;
+  margin: -2px calc(-1 * var(--space-1));
+  padding: 2px var(--space-1);
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: var(--button-bg);
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  box-shadow: none;
+}
+
+/* Popover/Menu primitive (components/ui/popover.tsx) - the single canonical
+   popover chrome, replacing several near-duplicate hand-rolled implementations. */
+.column-filter-trigger:hover {
+  background: var(--button-hover-bg);
+  transform: none;
+}
+
+.column-filter-icon {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+  opacity: 0.55;
+}
+
+.column-filter-trigger-active {
+  color: var(--accent-strong);
+}
+
+.column-filter-trigger-active .column-filter-icon {
+  fill: currentColor;
+  opacity: 1;
+}
+
+.column-filter-panel {
+  width: min(320px, calc(100vw - 32px));
+}
+
+.column-filter-options,
+.column-filter-dates {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.column-filter-list {
+  display: grid;
+  gap: 2px;
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.column-filter-empty {
+  padding: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.docverify-toggle input:checked + .album-picker-switch-track {
+  background: var(--success);
+}
+
+.docverify-toggle input:checked + .album-picker-switch-track::after {
+  transform: translateX(14px);
+}
+
+.docverify-toggle input:focus-visible + .album-picker-switch-track {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+.tenant-charges-table th:nth-child(2), .tenant-charges-table td:nth-child(2) { text-align: right; }
+
 .setup-preview {
   position: sticky;
   top: var(--space-4);
