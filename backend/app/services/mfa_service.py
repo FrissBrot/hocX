@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import secrets
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -25,6 +26,7 @@ from app.core.security import CurrentUser, build_current_user, epoch_microsecond
 from app.core.totp import build_totp_uri, generate_totp_secret, verify_totp_code
 from app.core.webauthn import (
     RegisteredCredential,
+    SignCountError,
     WebauthnError,
     build_assertion_options,
     build_registration_options,
@@ -50,10 +52,14 @@ from app.schemas.mfa import (
 )
 
 
+logger = logging.getLogger(__name__)
+
 _FLOW_PREFIX = "mfa:flow:"
 _FLOW_TTL_SECONDS = 10 * 60
 _PASSKEY_CREDENTIAL_CONSTRAINT = "uq_user_mfa_factor_webauthn_credential_id"
 _PASSKEY_TAKEN_DETAIL = {"code": "passkey_already_registered", "message": "Diese Passkey-Anmeldung ist bereits hinterlegt"}
+# B-03 (1.15): keine Prüfdetails an den Client (wie im Plattform-Admin-Pfad), Einzelheiten nur im Log
+_PASSKEY_INVALID_DETAIL = {"code": "passkey_invalid", "message": "Der Passkey konnte nicht geprüft werden"}
 # Erstlogin über Einladung: Zeit für Passkey bzw. Authenticator-App (App installieren, scannen).
 # Läuft das Ticket ab, ist das Passwort trotzdem gesetzt - dann führt der normale Login weiter.
 _INVITE_TICKET_TTL_SECONDS = 30 * 60
@@ -148,6 +154,69 @@ class MfaService:
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail={"code": "mfa_flow_invalid", "message": "Ungültiger MFA-Vorgang"})
         return data
 
+    def _take_flow(self, token: str, *, expected_kind: str) -> dict[str, Any]:
+        """Vorgang einmalig verbrauchen (GETDEL, B-03): eine Passkey-Challenge gilt genau für einen
+        Versuch, auch bei gleichzeitigen Anfragen (wie admin_mfa_service._take_flow). Ein
+        Fehlversuch verlangt einen neuen Vorgang."""
+        raw = self._redis().getdel(f"{_FLOW_PREFIX}{token}")
+        if raw is None:
+            count_invalid_token(current_client_ip())
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail={"code": "mfa_flow_expired", "message": "MFA-Vorgang ist abgelaufen"})
+        try:
+            data = json.loads(raw)
+        except (json.JSONDecodeError, TypeError) as exc:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail={"code": "mfa_flow_invalid", "message": "Ungültiger MFA-Vorgang"}) from exc
+        if data.get("kind") != expected_kind:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail={"code": "mfa_flow_invalid", "message": "Ungültiger MFA-Vorgang"})
+        return data
+
+    def usable_passkeys(self, db: Session, user_id: int, rp_id: str) -> list[UserMfaFactor]:
+        """Passkeys, die anmelden bzw. bestätigen dürfen: passende RP-ID, nicht gesperrt (B-03)."""
+        return [
+            factor for factor in self._list_factors(db, user_id, factor_type="webauthn")
+            if factor.webauthn_rp_id == rp_id and factor.webauthn_credential_id and factor.locked_at is None
+        ]
+
+    def check_passkey_assertion(
+        self, db: Session, factor: UserMfaFactor, flow: dict[str, Any], credential: dict[str, Any], *, context: str,
+    ) -> None:
+        """Gemeinsame Prüfung für Login und Step-up (B-03/B-04). Zähler läuft zurück
+        (``SignCountError``, möglicher Klon): Passkey sperren wie im Plattform-Admin-Pfad und Eintrag
+        im Fehlerprotokoll; das Sicherheitsereignis schreibt der Aufrufer. Der Client erfährt keine
+        Prüfdetails. Bei Erfolg Zähler, Backup-Status und letzte Nutzung nachführen (ohne Commit)."""
+        try:
+            result = verify_assertion(
+                credential,
+                expected_challenge=str(flow["challenge"]),
+                expected_origin=str(flow["origin"]),
+                expected_rp_id=str(flow["rp_id"]),
+                public_key_pem=factor.webauthn_public_key_pem or "",
+                stored_sign_count=factor.webauthn_sign_count or 0,
+                expected_credential_id=str(factor.webauthn_credential_id),
+                stored_backup_eligible=factor.webauthn_backup_eligible,
+            )
+        except SignCountError as exc:
+            factor.locked_at = datetime.now(UTC)
+            db.add(factor)
+            db.commit()
+            logger.error("Passkey %s gesperrt: Zähler nicht gestiegen", factor.id)
+            from app.core.error_log import record_system_error
+
+            owner = db.get(AppUser, factor.user_id) if factor.user_id is not None else None
+            record_system_error(
+                db, exc=RuntimeError(f"Passkey (Faktor {factor.id}) gesperrt: Zähler nicht gestiegen, möglicher Klon"),
+                tenant_id=owner.tenant_id if owner is not None else None, actor_user_id=factor.user_id,
+            )
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=_PASSKEY_INVALID_DETAIL) from exc
+        except WebauthnError as exc:
+            logger.info("Passkey-Prüfung abgelehnt (%s): %s", context, exc)
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=_PASSKEY_INVALID_DETAIL) from exc
+        factor.webauthn_sign_count = result.sign_count
+        factor.webauthn_backup_eligible = result.backup_eligible
+        factor.webauthn_backup_state = result.backup_state
+        factor.last_used_at = datetime.now(UTC)
+        db.add(factor)
+
     def _delete_flow(self, token: str) -> None:
         self._redis().delete(f"{_FLOW_PREFIX}{token}")
 
@@ -239,6 +308,9 @@ class MfaService:
             created_at=factor.created_at,
             last_used_at=factor.last_used_at,
             cooldown_until=factor.cooldown_until if factor.cooldown_until and factor.cooldown_until > datetime.now(UTC) else None,
+            backup_eligible=factor.webauthn_backup_eligible if factor.factor_type == "webauthn" else None,
+            backup_state=factor.webauthn_backup_state if factor.factor_type == "webauthn" else None,
+            locked=factor.locked_at is not None,
         )
 
     def _overview_read(
@@ -287,7 +359,7 @@ class MfaService:
         else:
             covered = set()
         with_passkey = set(db.scalars(select(UserMfaFactor.user_id).where(
-            UserMfaFactor.user_id.in_(covered), UserMfaFactor.factor_type == "webauthn",
+            UserMfaFactor.user_id.in_(covered), UserMfaFactor.factor_type == "webauthn", UserMfaFactor.locked_at.is_(None),
         ).distinct())) if covered else set()
         return TenantMfaPolicyRead(
             require_mfa=bool(tenant.require_mfa) if tenant is not None else False,
@@ -413,10 +485,11 @@ class MfaService:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
         if self._get_factor(db, factor_id=factor_id, user_id=actor.user_id) is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="MFA-Faktor nicht gefunden")
+        # Gesperrte Passkeys zählen nicht als verbleibender Faktor (B-03)
         remaining = db.scalar(
             select(func.count())
             .select_from(UserMfaFactor)
-            .where(UserMfaFactor.user_id == actor.user_id, UserMfaFactor.id != factor.id)
+            .where(UserMfaFactor.user_id == actor.user_id, UserMfaFactor.id != factor.id, UserMfaFactor.locked_at.is_(None))
         )
         if self.user_requires_mfa(db, actor.user_id) and remaining == 0:
             raise HTTPException(
@@ -424,9 +497,10 @@ class MfaService:
                 # Code: das Frontend übersetzt (security.apiErrors.mfa_last_factor_required)
                 detail={"code": "mfa_last_factor_required", "message": "Tenant-Administratoren müssen mindestens einen MFA-Faktor behalten"},
             )
-        if factor.factor_type == "webauthn" and passkey_policy.account_requires_passkey(db, actor.user_id) and not db.scalar(
+        if factor.factor_type == "webauthn" and factor.locked_at is None and passkey_policy.account_requires_passkey(db, actor.user_id) and not db.scalar(
             select(func.count()).select_from(UserMfaFactor).where(
                 UserMfaFactor.user_id == actor.user_id, UserMfaFactor.id != factor.id, UserMfaFactor.factor_type == "webauthn",
+                UserMfaFactor.locked_at.is_(None),
             )
         ):
             # Passkey-Pflicht (1.13): den letzten Passkey nicht selbst entfernen (sonst bliebe nur TOTP)
@@ -755,10 +829,9 @@ class MfaService:
     ) -> UserMfaFactor:
         return self._complete_passkey_registration(
             db,
-            flow_token=flow_token,
+            flow=self._take_flow(flow_token, expected_kind="self_passkey_registration"),
             label=label,
             credential=credential,
-            expected_kind="self_passkey_registration",
             expected_user_id=actor.user_id,
             cooldown_until=self._new_factor_cooldown(db, actor.user_id, session_id=actor.session_id),
         )
@@ -771,14 +844,13 @@ class MfaService:
         label: str | None,
         credential: dict[str, Any],
     ) -> PendingLoginContext:
-        flow = self._load_flow(flow_token, expected_kind="login_passkey_registration")
+        flow = self._take_flow(flow_token, expected_kind="login_passkey_registration")
         self._ensure_login_setup_allowed(db, int(flow["user_id"]), ticket=str(flow["ticket"]), factor="passkey")
         self._complete_passkey_registration(
             db,
-            flow_token=flow_token,
+            flow=flow,
             label=label,
             credential=credential,
-            expected_kind="login_passkey_registration",
             expected_user_id=int(flow["user_id"]),
             # Login = neue Sitzung: hatte das Konto schon einen Faktor (Passkey-Pflicht nach der
             # Frist), gilt die Abkühlung (1.13, TM-14)
@@ -790,14 +862,14 @@ class MfaService:
         self,
         db: Session,
         *,
-        flow_token: str,
+        flow: dict[str, Any],
         label: str | None,
         credential: dict[str, Any],
-        expected_kind: str,
         expected_user_id: int,
         cooldown_until: datetime | None = None,
     ) -> UserMfaFactor:
-        flow = self._load_flow(flow_token, expected_kind=expected_kind)
+        """``flow``: bereits verbrauchter Vorgang (``_take_flow``, B-03) - ein Fehlversuch braucht
+        einen neuen Vorgang."""
         if int(flow["user_id"]) != expected_user_id:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail={"code": "mfa_flow_invalid", "message": "Dieser MFA-Vorgang gehört zu einem anderen Benutzer"})
         user = db.get(AppUser, expected_user_id)
@@ -811,7 +883,8 @@ class MfaService:
                 expected_rp_id=str(flow["rp_id"]),
             )
         except WebauthnError as exc:
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail={"code": "passkey_invalid", "message": str(exc)}) from exc
+            logger.info("Passkey-Registrierung abgelehnt: %s", exc)
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=_PASSKEY_INVALID_DETAIL) from exc
         # Die Credential-ID ist plattformweit eindeutig (uq_user_mfa_factor_webauthn_credential_id).
         # In einer an den Mandanten gebundenen Session sähe ein normales SELECT Faktoren fremder
         # Mandanten nicht, der INSERT scheiterte dann mit IntegrityError/500 (Nachtlauf
@@ -822,9 +895,7 @@ class MfaService:
             )
         if taken:
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=_PASSKEY_TAKEN_DETAIL)
-        factor = self._create_passkey_factor(db, user, registered, rp_id=str(flow["rp_id"]), label=label, cooldown_until=cooldown_until)
-        self._delete_flow(flow_token)
-        return factor
+        return self._create_passkey_factor(db, user, registered, rp_id=str(flow["rp_id"]), label=label, cooldown_until=cooldown_until)
 
     def _create_passkey_factor(
         self,
@@ -873,10 +944,21 @@ class MfaService:
         request_host: str | None,
         risk_context: dict | None = None,
     ) -> MfaPendingLoginRead | None:
-        factors = self._list_factors(db, user.id)
+        all_factors = self._list_factors(db, user.id)
         required = self.user_requires_mfa(db, user.id)
-        if not factors and not required:
+        if not all_factors and not required:
             return None
+        # Gesperrte Passkeys (Zähler lief zurück, B-03) melden nicht an und werden nicht angeboten.
+        # Sind alle Faktoren gesperrt, gibt es auch keine Neueinrichtung mit dem Passwort allein:
+        # der Zugang wird von einem Admin zurückgesetzt.
+        factors = [factor for factor in all_factors if factor.locked_at is None]
+        if not factors and all_factors:
+            events.record(event_type="login.mfa.passkey", outcome="blocked", user_id=user.id, tenant_id=user.tenant_id,
+                          details={"reason": "passkey_locked"})
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail={"code": "passkey_locked", "message": "Der Passkey ist gesperrt. Ein Admin deiner Organisation kann den Zugang zurücksetzen."},
+            )
         # Bestehendes Konto in der 3-Tage-Frist: Einrichtung kommt bei jedem Login, darf aber
         # übersprungen werden (Entscheid 18.11.2026)
         grace = None if factors else mfa_grace_until(db, user.id, tenant_id=user.tenant_id)
@@ -1134,11 +1216,7 @@ class MfaService:
         context = self._load_login_ticket(db, ticket)
         self.limit_login_flow_start(ticket)
         rp_id = self.rp_id_for_request_host(request_host)
-        factors = [
-            factor
-            for factor in self._list_factors(db, context.user.id, factor_type="webauthn")
-            if factor.webauthn_rp_id == rp_id and factor.webauthn_credential_id
-        ]
+        factors = self.usable_passkeys(db, context.user.id, rp_id)
         if not factors:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail={"code": "passkey_not_registered", "message": "Für dieses Konto ist kein Passkey auf dieser Domain hinterlegt"})
         challenge = generate_challenge()
@@ -1175,9 +1253,11 @@ class MfaService:
         flow_token: str,
         credential: dict[str, Any],
     ) -> PendingLoginContext:
-        flow = self._load_flow(flow_token, expected_kind="login_passkey_assertion")
+        flow = self._take_flow(flow_token, expected_kind="login_passkey_assertion")
         ticket = str(flow["ticket"])
         context = self._load_login_ticket(db, ticket)
+        if context.user.id != int(flow["user_id"]):
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail={"code": "mfa_flow_invalid", "message": "Ungültiger MFA-Vorgang"})
         credential_id = credential.get("rawId") or credential.get("id")
         if not isinstance(credential_id, str) or not credential_id:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail={"code": "passkey_invalid", "message": "Passkey-Antwort enthält keine Credential-ID"})
@@ -1187,30 +1267,18 @@ class MfaService:
                 UserMfaFactor.factor_type == "webauthn",
                 UserMfaFactor.webauthn_credential_id == credential_id,
                 UserMfaFactor.webauthn_rp_id == str(flow["rp_id"]),
-            )
+            ).with_for_update()
         )
         attempt = consume_factor_attempt(context.user.id, kind="passkey")
-        if factor is None or not factor.webauthn_public_key_pem:
-            self._passkey_failed(db, context, ticket, "unknown_credential")
+        if factor is None or not factor.webauthn_public_key_pem or factor.locked_at is not None:
+            self._passkey_failed(db, context, ticket, "passkey_locked" if factor is not None and factor.locked_at is not None else "unknown_credential")
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail={"code": "passkey_unknown", "message": "Unbekannte Passkey-Anmeldung"})
         try:
-            result = verify_assertion(
-                credential,
-                expected_challenge=str(flow["challenge"]),
-                expected_origin=str(flow["origin"]),
-                expected_rp_id=str(flow["rp_id"]),
-                public_key_pem=factor.webauthn_public_key_pem,
-                stored_sign_count=factor.webauthn_sign_count or 0,
-                expected_credential_id=credential_id,
-            )
-        except WebauthnError as exc:
-            self._passkey_failed(db, context, ticket, "invalid_assertion")
-            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail={"code": "passkey_invalid", "message": str(exc)}) from exc
-        factor.webauthn_sign_count = result.sign_count
-        factor.last_used_at = datetime.now(UTC)
-        db.add(factor)
+            self.check_passkey_assertion(db, factor, flow, credential, context="login")
+        except HTTPException:
+            self._passkey_failed(db, context, ticket, "sign_count" if factor.locked_at is not None else "invalid_assertion")
+            raise
         db.commit()
-        self._delete_flow(flow_token)
         refund_factor_attempt(attempt)
         events.record(event_type="login.mfa.passkey", outcome="success", user_id=context.user.id, tenant_id=context.user.tenant_id)
         return self._consume_login_ticket(db, ticket)

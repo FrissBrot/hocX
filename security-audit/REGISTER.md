@@ -31,9 +31,9 @@ Massnahmen. Sie sind mit 1.9.1 umgesetzt (Zweige `fix/sec-1.9.1-*`, zusammengef�
 
 | Status | Anzahl |
 |---|---|
-| umgesetzt | 50 |
+| umgesetzt | 52 |
 | teilweise | 16 |
-| geplant | 10 |
+| geplant | 8 |
 | akzeptiert | 8 |
 | offen | 18 |
 | **Summe** | **102** |
@@ -76,8 +76,8 @@ prüft die Zahlen in der CI (die Sicherheitsseite der Website zeigt sie).
 | A-07 | P3 | Statische Regel für Datenbankabfragen prüft den Altbestand nicht vollständig | – | offen | nicht im Versionsplan | – |
 | A-08 | P3 | RLS-Testmodus nur wöchentlich, 8 Dateien | M9 | umgesetzt (1.12.1) | – | CI-Job `backend-rls` in `ci.yml` (Teilmenge `RLS_PR_TESTS` je PR), ganze Suite weiter wöchentlich (`rbac-audit.yml`, CHANGELOG [1.9.1]) |
 | A-10 | P3 | Mandanten-API und Plattform-Admin teilen eine DB-Rolle | M18 (Teil), getrennte Rollen (langfristig) | teilweise (1.9.1) – Rest: getrennte DB-Rolle für den Plattform-Admin (langfristig) | Rest: 1.16 (verschoben im Release 1.14; volle Trennung ist ein grösserer Umbau) | CHANGELOG [1.9.1] (M18) |
-| B-03 | P3 | Passkey-Prüfung für Organisationskonten an den Admin-Pfad angleichen | M19 | geplant (1.15) | 1.15 | – |
-| B-04 | P3 | Passkey-Prüfung um weitere Prüfpunkte ergänzen | M19 | geplant (1.15) | 1.15 | – |
+| B-03 | P3 | Passkey-Prüfung für Organisationskonten an den Admin-Pfad angleichen | M19 | umgesetzt (1.15) | 1.15 | `app/services/mfa_service.py` (`_take_flow`, `check_passkey_assertion`), `app/services/step_up_service.py`; Test `backend/tests/test_webauthn_hardening.py` |
+| B-04 | P3 | Passkey-Prüfung um weitere Prüfpunkte ergänzen | M19 | umgesetzt (1.15) | 1.15 | `app/core/webauthn.py` (`_verify_flags`, `_verify_client_data`, Zählerregel), Migration `1070_passkey_backup_flags`; Test `backend/tests/test_webauthn_hardening.py` |
 | B-05 | P3 | Admin-Sitzungen nicht einzeln widerrufbar | – (langfristig) | geplant (Backlog, ohne Termin) | Versionsplan «Langfristig» | – |
 | B-06 | P3 | Anzeige der Sicherheitseinstellungen weicht ab | Q8 | umgesetzt (1.8.0, 1.9.1) | – | Anzeige: b15337fd (auf `main`, 1.8.0); getrennte Step-up-Vorgangsdauer 2 min: CHANGELOG [1.9.1] |
 | B-07 | P3 | «Letzter Owner» ohne Sperre; kein Break-Glass für Rolle/Aktivierung | M11 | umgesetzt (1.9.1) | – | CHANGELOG [1.9.1]: Sperre bei der Prüfung, `admin_cli set-role`, `activate`, `deactivate` |

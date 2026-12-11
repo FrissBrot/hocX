@@ -91,7 +91,10 @@
     "totpDoneText": "From your next login you can also use a code from the app. You will receive a security email.",
     "makeDefault": "Make sign-in default: {method}",
     "cooldownTitle": "New factor: 24-hour protection period",
-    "cooldownNotice": "Another second factor was added. Until {until} you can't remove other factors or change your login email, and you confirm sensitive actions only with your previous factors. If this wasn't you, use the “This wasn't me” link in the email."
+    "cooldownNotice": "Another second factor was added. Until {until} you can't remove other factors or change your login email, and you confirm sensitive actions only with your previous factors. If this wasn't you, use the “This wasn't me” link in the email.",
+    "passkeyLocked": "Locked",
+    "passkeySynced": "Synced",
+    "passkeyDeviceBound": "This device only"
   },
   "mfaAdminModal": {
     "loadFailed": "MFA data could not be loaded",
@@ -201,7 +204,8 @@
     "login_credentials_required": "An account needs an email address and a password to log in.",
     "left_before_joined": "The exit date must not be before the entry date.",
     "password_without_login": "A password only exists together with a login. Turn on the login first.",
-    "roles_ambiguous": "Please specify either roles or a standard role, not both."
+    "roles_ambiguous": "Please specify either roles or a standard role, not both.",
+    "passkey_locked": "Your passkey was locked as a precaution. An admin of your organisation can reset your access."
   },
   "grace": {
     "title": "Second factor becomes mandatory",

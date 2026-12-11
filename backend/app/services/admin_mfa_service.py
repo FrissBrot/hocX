@@ -152,6 +152,9 @@ class AdminMfaService:
             label=factor.label,
             created_at=factor.created_at,
             last_used_at=factor.last_used_at,
+            backup_eligible=factor.webauthn_backup_eligible,
+            backup_state=factor.webauthn_backup_state,
+            locked=factor.locked_at is not None,
         )
 
     def get_self_overview(self, db: Session, actor: CurrentAdmin) -> UserMfaRead:
@@ -260,6 +263,7 @@ class AdminMfaService:
                 public_key_pem=factor.webauthn_public_key_pem,
                 stored_sign_count=factor.webauthn_sign_count or 0,
                 expected_credential_id=str(credential_id),
+                stored_backup_eligible=factor.webauthn_backup_eligible,
             )
         except SignCountError as exc:
             # Review L8: Zähler läuft zurück - möglicherweise ein geklonter Schlüssel. Passkey sperren
@@ -281,6 +285,8 @@ class AdminMfaService:
             # Generische Meldung (Review, Info): Details nur im Log
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=_PASSKEY_INVALID) from exc
         factor.webauthn_sign_count = result.sign_count
+        factor.webauthn_backup_eligible = result.backup_eligible
+        factor.webauthn_backup_state = result.backup_state
         factor.last_used_at = datetime.now(UTC)
         db.add(factor)
         db.commit()

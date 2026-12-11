@@ -50,6 +50,7 @@ def _service_with_fake_flow(monkeypatch, user_id: int) -> MfaService:
     service = MfaService()
     flow = {"user_id": user_id, "challenge": "c", "origin": "https://verein.example.test", "rp_id": "verein.example.test"}
     monkeypatch.setattr(service, "_load_flow", lambda token, expected_kind: flow)
+    monkeypatch.setattr(service, "_take_flow", lambda token, expected_kind: flow)  # B-03: Vorgang wird verbraucht
     monkeypatch.setattr(service, "_delete_flow", lambda token: None)
     monkeypatch.setattr(mfa_module, "register_credential", lambda credential, **kwargs: _registered())
     return service

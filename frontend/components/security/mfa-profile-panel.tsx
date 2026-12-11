@@ -20,7 +20,7 @@ import { useMfaEnrollment, formatMfaDate, mfaFactorTypeLabel, useMfaFactorName }
 import { formatDateTime } from "@/lib/utils/format";
 import { browserSupportsPasskeys } from "@/lib/webauthn";
 import type { Locale } from "@/i18n/locale-config.generated";
-import type { MfaFactorType, UserMfaOverview } from "@/types/api";
+import type { MfaFactor, MfaFactorType, UserMfaOverview } from "@/types/api";
 
 type Props = {
   open: boolean;
@@ -42,6 +42,12 @@ function sanitizeTotpCode(value: string) {
 export function MfaProfilePanel({ open, sessionCount = null, variant = "cards" }: Props) {
   const factorName = useMfaFactorName();
   const t = useTranslations("security.mfaProfile");
+  // Passkey-Zustand (1.15, B-03/B-04): gesperrt (Zähler lief zurück), synchronisiert oder nur auf einem Gerät
+  const passkeyBadge = (factor: MfaFactor): { variant: "danger" | "info" | "neutral"; label: string } | null => {
+    if (factor.locked) return { variant: "danger", label: t("passkeyLocked") };
+    if (factor.factor_type !== "webauthn" || factor.backup_eligible == null) return null;
+    return factor.backup_eligible ? { variant: "info", label: t("passkeySynced") } : { variant: "neutral", label: t("passkeyDeviceBound") };
+  };
   const tSecurity = useTranslations("security");
   const locale = useLocale() as Locale;
   const showToast = useToast();
@@ -303,7 +309,7 @@ export function MfaProfilePanel({ open, sessionCount = null, variant = "cards" }
                 created: formatMfaDate(factor.created_at, locale, t("never")),
                 used: formatMfaDate(factor.last_used_at, locale, t("never")),
               })}
-              badge={preferred === factor.factor_type ? { variant: "info", label: t("loginDefaultPill") } : null}
+              badge={factor.locked ? passkeyBadge(factor) : preferred === factor.factor_type ? { variant: "info", label: t("loginDefaultPill") } : passkeyBadge(factor)}
               disabled={busy}
               onClick={() => setActionsFor(factor.id)}
             />
@@ -397,6 +403,7 @@ export function MfaProfilePanel({ open, sessionCount = null, variant = "cards" }
                   <span className="profile-row-title">
                     <strong>{factorName(factor)}</strong>
                     {preferred === factor.factor_type ? <Badge variant="success">{t("loginDefaultPill")}</Badge> : null}
+                    {passkeyBadge(factor) ? <Badge variant={passkeyBadge(factor)!.variant}>{passkeyBadge(factor)!.label}</Badge> : null}
                   </span>
                   <span className="field-help">
                     {t("factorMeta", {

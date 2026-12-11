@@ -23,6 +23,12 @@ class MfaFactorRead(PublicIdModel):
     # Neuer Faktor in der Abkühlzeit (1.13, TM-14): bis dann keine anderen Faktoren entfernen und
     # keine Login-Adresse ändern
     cooldown_until: datetime | None = None
+    # Passkey (1.15, B-04): synchronisierbar (BE) bzw. gerade synchronisiert (BS); None = unbekannt
+    # (vor 1.15 eingerichtet, noch nicht wieder benutzt) oder kein Passkey
+    backup_eligible: bool | None = None
+    backup_state: bool | None = None
+    # Gesperrt, weil der Zähler zurücklief (möglicher Klon, B-03): meldet nicht mehr an
+    locked: bool = False
 
 
 class UserMfaRead(BaseModel):
