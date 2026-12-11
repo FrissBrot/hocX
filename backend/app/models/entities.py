@@ -44,6 +44,18 @@ class UpdatedAtMixin:
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
 
 
+class ClassificationMixin:
+    """Klassifizierung je Objekt (hocX 1.15, K1, Migration 1020): ``classification`` = gewählte
+    Stufe (Standard 1 intern), ``classification_min`` = automatisch aus dem Inhalt (Standard 0).
+    Wirksam ist das Maximum beider (``app.services.content_access.effective_level``). Stufen:
+    0 öffentlich, 1 intern, 2 vertraulich; 3 streng vertraulich gibt es nur im Vault (CHECK <= 2 in
+    der Migration). Python-Defaults gesetzt, damit INSERTs die Werte mitsenden (Rollen mit
+    Spaltenrechten lesen sie nicht per RETURNING zurück)."""
+
+    classification: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("1"), default=1)
+    classification_min: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("0"), default=0)
+
+
 class Tenant(Base, TimestampMixin):
     __tablename__ = "tenant"
     __table_args__ = (Index("idx_tenant_last_word_import_template", "last_word_import_template_id"),)
@@ -105,6 +117,13 @@ class Tenant(Base, TimestampMixin):
     require_passkey: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("FALSE"), default=False)
     # Vier-Augen-Prinzip (Migration 0191): Verfasser schliesst eigenes Protokoll nicht selbst ab
     four_eyes_protocols: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("FALSE"), default=False)
+    # Klassifizierung (1.15, Migration 1020): Protokolle mit Bussen, Personal- oder Gesundheitsdaten
+    # werden automatisch «vertraulich». Ist dieser Schalter an, darf eine Sitzungsvorlage erlauben,
+    # dass ihre Protokolle trotzdem «intern» bleiben (template.sensitive_content_internal). Streng
+    # vertrauliche Inhalte bleiben immer streng vertraulich (content_access.content_minimum).
+    classification_sensitive_internal_allowed: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("FALSE"), default=False,
+    )
     # Identität der Organisation durch einen Plattform-Admin bestätigt (Abzeichen auf der
     # Prüfseite). Eine Namensänderung hebt die Bestätigung auf (revoked_*).
     identity_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -313,15 +332,16 @@ class Permission(Base):
 
 
 class TenantRole(Base, TimestampMixin, UpdatedAtMixin):
-    """Rolle eines Mandanten. system_key markiert die vier Standardrollen (admin, writer, kassier,
-    reader); deren name bleibt NULL, solange der Mandant sie nicht umbenennt - die Oberfläche
+    """Rolle eines Mandanten. system_key markiert die fünf Standardrollen (admin, president, writer,
+    kassier, reader); deren name bleibt NULL, solange der Mandant sie nicht umbenennt - die Oberfläche
     übersetzt sie dann. Die Standardrolle admin hat keine tenant_role_permission-Zeilen und bekommt
     beim Laden immer alle Permissions (core/permissions.py)."""
 
     __tablename__ = "tenant_role"
     __table_args__ = (
         UniqueConstraint("tenant_id", "id", name="uq_tenant_role_tenant_id"),
-        CheckConstraint("system_key IN ('admin', 'writer', 'kassier', 'reader')", name="ck_tenant_role_system_key"),
+        CheckConstraint("system_key IN ('admin', 'president', 'writer', 'kassier', 'reader')", name="ck_tenant_role_system_key"),
+        CheckConstraint("max_classification BETWEEN 0 AND 2", name="ck_tenant_role_max_classification"),
         Index("uq_tenant_role_system_key", "tenant_id", "system_key", unique=True, postgresql_where=text("system_key IS NOT NULL")),
     )
 
@@ -337,6 +357,10 @@ class TenantRole(Base, TimestampMixin, UpdatedAtMixin):
     # Passkey-Pflicht für alle Konten mit dieser Rolle (Migration 0800)
     require_passkey: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("FALSE"), default=False)
     system_key: Mapped[str | None] = mapped_column(Text)
+    # Höchste Klassifizierungsstufe, die Konten mit dieser Rolle sehen dürfen (1.15, Migration 1020):
+    # 0 öffentlich, 1 intern (Standard), 2 vertraulich. Ab 2 verlangt die Rolle MFA
+    # (core/mfa_policy.py); wirksam ist das Maximum der Rollen eines Kontos (core/security.py).
+    max_classification: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("1"), default=1)
 
 
 class TenantRolePermission(Base):
@@ -562,7 +586,7 @@ class EventCategory(Base):
     description: Mapped[str | None] = mapped_column(Text)
 
 
-class Event(Base, TimestampMixin, UpdatedAtMixin):
+class Event(Base, TimestampMixin, UpdatedAtMixin, ClassificationMixin):
     __tablename__ = "event"
     __table_args__ = (
         Index("idx_event_tenant_date", "tenant_id", "event_date"),
@@ -1091,7 +1115,7 @@ class DocumentTemplateAssignment(Base):
     created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
 
 
-class DocumentExport(Base, TimestampMixin):
+class DocumentExport(Base, TimestampMixin, ClassificationMixin):
     """Ein Datensatz pro erzeugtem PDF. ``public_id`` ist die Dokument-ID im PDF (Fusszeile,
     XMP). Hält fest, womit das PDF entstand: Inhalts-Hash (fachlicher Inhalt), Design-Hash
     (Vorlagenrevision, Brand-Revision, Assets), Vorlagen- und Brand-Revision und Sprache."""
@@ -1311,7 +1335,7 @@ class RenderType(Base):
     description: Mapped[str | None] = mapped_column(Text)
 
 
-class Template(Base, TimestampMixin, UpdatedAtMixin):
+class Template(Base, TimestampMixin, UpdatedAtMixin, ClassificationMixin):
     __tablename__ = "template"
     __table_args__ = (
         CheckConstraint("version >= 1", name="ck_template_version_positive"),
@@ -1339,6 +1363,10 @@ class Template(Base, TimestampMixin, UpdatedAtMixin):
     auto_create_next_protocol: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("FALSE"))
     cycle_config_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("cycle_config.id", ondelete="SET NULL"))
     cycle_config: Mapped[CycleConfig | None] = relationship("CycleConfig", foreign_keys="Template.cycle_config_id", lazy="selectin")
+    # Klassifizierung (1.15, Migration 1020): Protokolle dieser Vorlage dürfen trotz Bussen,
+    # Personal- oder Gesundheitsdaten «intern» bleiben. Wirkt nur, solange die Organisation das
+    # erlaubt (tenant.classification_sensitive_internal_allowed); content_access.content_minimum.
+    sensitive_content_internal: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("FALSE"), default=False)
     version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"))
     status: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'active'"))
     created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
@@ -1468,7 +1496,7 @@ class TemplateElementBlock(Base, TimestampMixin):
 Index("idx_template_element_block_render", TemplateElementBlock.template_element_id, text("COALESCE(render_order, sort_index)"))
 
 
-class Protocol(Base, TimestampMixin, UpdatedAtMixin):
+class Protocol(Base, TimestampMixin, UpdatedAtMixin, ClassificationMixin):
     __tablename__ = "protocol"
     __table_args__ = (
         UniqueConstraint("tenant_id", "protocol_number", name="uq_protocol_tenant_number"),
@@ -1575,7 +1603,7 @@ class ProtocolElementBlock(Base, TimestampMixin):
 Index("idx_protocol_element_block_render", ProtocolElementBlock.protocol_element_id, text("COALESCE(render_order, sort_index)"))
 
 
-class StoredFile(Base, TimestampMixin):
+class StoredFile(Base, TimestampMixin, ClassificationMixin):
     __tablename__ = "stored_file"
     __table_args__ = (
         Index("idx_stored_file_tenant_checksum", "tenant_id", "checksum_sha256"),
@@ -2509,7 +2537,7 @@ class TodoFine(Base, TimestampMixin, UpdatedAtMixin):
     refund_transaction_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("finance_transaction.id", ondelete="SET NULL"))
 
 
-class SubmissionAssignment(Base, TimestampMixin, UpdatedAtMixin):
+class SubmissionAssignment(Base, TimestampMixin, UpdatedAtMixin, ClassificationMixin):
     """Konfiguration einer Abgabe (Upload-Box), gekoppelt an Termine (per Tag-Filter + Offset), eine Liste (+ Stichtag)
     oder manuell (weder Termine noch Liste: genau ein Element, optional mit Stichtag)."""
 
@@ -3213,7 +3241,7 @@ class NotificationPreference(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
 
 
-class PhotoAlbum(Base, TimestampMixin):
+class PhotoAlbum(Base, TimestampMixin, ClassificationMixin):
     """`kind` distinguishes an admin-created album ("manual") from the three auto-generated
     kinds this table also holds (see photo_album_service.py): one per Zyklus+Periode
     ("cycle"), one per Abgabe ("submission"), one per Abgabe-Element ("submission_element").

@@ -28,6 +28,7 @@
   "roleOptions": {
     "reader": "Lecteur",
     "kassier": "Trésorier",
+    "president": "Président",
     "writer": "Rédacteur",
     "admin": "Admin"
   },

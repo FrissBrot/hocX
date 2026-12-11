@@ -753,7 +753,11 @@ def test_protocol_finance_blocks_never_rendered(db, club):
     make_protocol_element_block(db, element.id, {}, element_type_code="fine_list")
     make_protocol_element_block(db, element.id, {}, sort_index=1, element_type_code="finance_balance")
     kassier = make_app_user(db, "kassier-claude@example.com", tenant_id=club["tenant"].id, role_code="kassier", first_name="Kurt", last_name="Kasse")
-    from app.models import ClaudeAccessUser
+    from app.models import ClaudeAccessUser, UserMfaFactor
+
+    # Kassier darf vertrauliche Inhalte sehen und ist darum MFA-pflichtig (1.15) - ohne Faktor
+    # kein Connector (policy.resolve)
+    db.add(UserMfaFactor(user_id=kassier.id, factor_type="totp", label="Test", secret_encrypted="x", totp_last_counter=0))
 
     db.add(ClaudeAccessUser(user_id=kassier.id, tenant_id=club["tenant"].id, state="allowed"))
     db.flush()

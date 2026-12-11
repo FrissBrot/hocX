@@ -1672,6 +1672,36 @@
       ]
     },
     {
+      "id": "ACC-C-CLASSIFICATION-MFA",
+      "section": "konten",
+      "slot": "card",
+      "status": "vorhanden",
+      "title": {
+        "de": "Zweiter Faktor für vertrauliche Rollen",
+        "en": "Second factor for confidential roles",
+        "fr": "Second facteur pour les rôles confidentiels",
+        "it": "Secondo fattore per i ruoli confidenziali"
+      },
+      "text": {
+        "de": "Jede Rolle hat eine Höchststufe (öffentlich, intern, vertraulich). Rollen, die vertrauliche Inhalte sehen dürfen – standardmässig Administration, Präsidium und Kasse –, verlangen einen zweiten Faktor; bestehende Konten richten ihn innerhalb einer kurzen Übergangsfrist ein.",
+        "en": "Every role has a highest level (public, internal, confidential). Roles allowed to see confidential content – by default administration, presidency and treasury – require a second factor; existing accounts set it up within a short transition period.",
+        "fr": "Chaque rôle a un niveau maximal (public, interne, confidentiel). Les rôles autorisés à voir des contenus confidentiels – par défaut administration, présidence et caisse – exigent un second facteur ; les comptes existants le configurent dans un court délai de transition.",
+        "it": "Ogni ruolo ha un livello massimo (pubblico, interno, confidenziale). I ruoli che possono vedere contenuti confidenziali – per impostazione predefinita amministrazione, presidenza e cassa – richiedono un secondo fattore; gli account esistenti lo configurano entro un breve periodo di transizione."
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/core/mfa_policy.py",
+          "label": "def role_requires_mfa_for_level"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_classification_foundation.py",
+          "label": "test_level_from_roles_and_mfa_obligation"
+        }
+      ]
+    },
+    {
       "id": "ACC-C-VETO",
       "section": "konten",
       "slot": "card",

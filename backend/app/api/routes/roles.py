@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 from app.auth_security.action_confirm import ActionConfirmation, action_confirmation
 from app.auth_security.step_up import ADMIN, require_recent_auth
 from app.core.db import get_db
+from app.core.mfa_policy import role_requires_mfa_for_level
 from app.core.permissions import CATALOG, P
 from app.core.features_generated import F
 from app.core.security import CurrentUser, get_current_user, require_feature, require_permission
@@ -63,7 +64,8 @@ def create_role(payload: RoleCreate, db: Session = Depends(get_db), user: Curren
         raise HTTPException(status_code=400, detail="Rolle konnte nicht angelegt werden") from exc
     result = role_service.read_role(db, role)
     audit.log(db, action="role.created", actor=user, entity_type="tenant_role", entity_id=role.id,
-              details={"name": role.name, "permissions": result.permissions, "scopes": result.scopes, "require_mfa": role.require_mfa})
+              details={"name": role.name, "permissions": result.permissions, "scopes": result.scopes, "require_mfa": role.require_mfa,
+                       "max_classification": role.max_classification})
     return result
 
 
@@ -82,7 +84,12 @@ def update_role(
     # MFA-Pflicht einer Rolle abschalten schwächt wie die Organisations-Pflicht (1.13, TM-02)
     if role.require_mfa and payload.require_mfa is False:
         confirmation.require(user)
+    # Höchststufe unter «vertraulich» senken hebt die damit verbundene MFA-Pflicht auf (1.15)
+    elif (role_requires_mfa_for_level(role.max_classification) and payload.max_classification is not None
+          and not role_requires_mfa_for_level(payload.max_classification)):
+        confirmation.require(user)
     mfa_before = role.require_mfa
+    level_before = role.max_classification
     scopes_before = role_service.role_scopes(db, role)
     try:
         before, after = role_service.update_role(db, user, role, payload)
@@ -95,7 +102,8 @@ def update_role(
               details={"name": role.name, "system_key": role.system_key,
                        "permissions_before": sorted(before), "permissions_after": sorted(after),
                        "scopes_before": scopes_before, "scopes_after": result.scopes,
-                       "require_mfa_before": mfa_before, "require_mfa_after": role.require_mfa})
+                       "require_mfa_before": mfa_before, "require_mfa_after": role.require_mfa,
+                       "max_classification_before": level_before, "max_classification_after": role.max_classification})
     return result
 
 
@@ -110,7 +118,7 @@ def delete_role(
     require_recent_auth(user, kind=ADMIN, action="role.delete")
     role = role_service.get_role(db, user.current_tenant_id, role_id)
     # Rolle mit MFA- oder Passkey-Pflicht löschen = Pflicht für ihre Konten aufheben (1.13, TM-02)
-    if role.require_mfa or role.require_passkey:
+    if role.require_mfa or role.require_passkey or role_requires_mfa_for_level(role.max_classification):
         confirmation.require(user)
     role_internal_id, role_name = role.id, role.name
     try:
@@ -136,11 +144,21 @@ def set_user_roles(
     if target is None:
         raise HTTPException(status_code=404, detail="User not found")
     roles = role_service.resolve_roles(db, user.current_tenant_id, payload.role_ids)
-    # Rolle mit MFA-/Passkey-Pflicht entziehen schwächt den Schutz des Kontos (1.13, TM-02)
-    if role_service.removes_security_role(db, target.id, roles):
-        confirmation.require(user)
+    # Rolle mit MFA-/Passkey-Pflicht (bzw. Höchststufe «vertraulich», 1.15) entziehen schwächt den
+    # Schutz des Kontos (1.13, TM-02). Erst die Schutzregeln (403 fehlendes Recht/Stufe, 409 letzter
+    # Administrator/Selbstentzug), dann die Bestätigung - für eine ohnehin abgelehnte Änderung wird
+    # keine Bestätigung verlangt oder verbraucht; ohne Bestätigung wird nichts gespeichert.
+    weakening = role_service.removes_security_role(db, target.id, roles)
     try:
-        role_service.set_user_roles(db, user, target, roles)
+        savepoint = db.begin_nested()
+        try:
+            role_service.set_user_roles(db, user, target, roles)
+            if weakening:
+                confirmation.require(user)
+        except BaseException:
+            savepoint.rollback()
+            raise
+        savepoint.commit()
         db.commit()
     except SQLAlchemyError as exc:
         db.rollback()

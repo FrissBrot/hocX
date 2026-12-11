@@ -78,6 +78,7 @@ export function getRoleOptions(t: TFunc): { code: string; label: string }[] {
     { code: "reader", label: t("roleOptions.reader") },
     { code: "kassier", label: t("roleOptions.kassier") },
     { code: "writer", label: t("roleOptions.writer") },
+    { code: "president", label: t("roleOptions.president") },
     { code: "admin", label: t("roleOptions.admin") }
   ];
 }

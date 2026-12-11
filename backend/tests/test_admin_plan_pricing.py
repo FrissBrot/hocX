@@ -187,7 +187,7 @@ def test_tenant_subscription_view_computes_estimated_cost_including_extra_featur
             current_tenant_public_id=tenant.public_id,
             current_tenant_name=tenant.name,
             current_tenant_profile_image_path=None,
-            permissions=system_role_permissions("admin"),
+            permissions=system_role_permissions("admin"), max_classification=2,
             current_tenant_features=frozenset({"finance", "abgabebox"}),
         )
         subscription = tenant_service.get_subscription(db, tenant.id, actor)
@@ -297,7 +297,7 @@ def test_discount_and_note_are_stored_and_reduce_estimated_cost(db):
         current_tenant_public_id=tenant.public_id,
         current_tenant_name=tenant.name,
         current_tenant_profile_image_path=None,
-        permissions=system_role_permissions("admin"),
+        permissions=system_role_permissions("admin"), max_classification=2,
         current_tenant_features=frozenset(),
     )
     subscription = tenant_service.get_subscription(db, tenant.id, actor)
@@ -528,7 +528,7 @@ def test_subscription_lists_read_only_modules_without_charging_them(db):
         user_id=1, user_public_id=tenant.public_id, first_name="Test", last_name="Admin", display_name="Test Admin",
         email="test@example.com", preferred_language="de", current_tenant_id=tenant.id,
         current_tenant_public_id=tenant.public_id, current_tenant_name=tenant.name, current_tenant_profile_image_path=None,
-        permissions=system_role_permissions("admin"), current_tenant_features=frozenset(),
+        permissions=system_role_permissions("admin"), max_classification=2, current_tenant_features=frozenset(),
         current_tenant_read_only_features=frozenset({"finance"}),
     )
     subscription = TenantService().get_subscription(db, tenant.id, actor)

@@ -545,5 +545,12 @@
   "reasonDialog": {
     "label": "Begründung",
     "help": "Pflicht. Wird mit deinem Namen im Protokoll der Organisation gespeichert."
+  },
+  "classification": {
+    "public": "Öffentlich",
+    "internal": "Intern",
+    "confidential": "Vertraulich",
+    "strictly_confidential": "Streng vertraulich",
+    "label": "Klassifizierung: {level}"
   }
 }

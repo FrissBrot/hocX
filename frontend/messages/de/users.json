@@ -50,6 +50,7 @@
   "mfaTitleFallback": "MFA",
   "roleDescriptions": {
     "admin": "Voller Zugriff in der Organisation, inklusive Struktur (Vorlagen, Zyklen, Einstellungen), Mitglieder, Logins und Rollen.",
+    "president": "Leitet die Organisation: liest und genehmigt Protokolle (auch Entwürfe), sieht alle Pendenzen, Mitglieder mit Kontaktdaten, Finanzen und persönliche Auswertungen. Darf vertrauliche Inhalte sehen und braucht dafür einen zweiten Faktor.",
     "writer": "Arbeitet im Protokoll-Bereich mit und pflegt operative Daten, ändert aber weder Struktur noch Finanzen.",
     "kassier": "Wie Leser, zusätzlich voller Schreibzugriff auf Finanzen und Bussen.",
     "reader": "Nur Lesezugriff, kann PDF-Exporte auslösen und sieht nur die eigenen Bussen."

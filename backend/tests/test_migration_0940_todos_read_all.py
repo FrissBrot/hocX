@@ -22,9 +22,17 @@ BASE_REVISION = "0850_font_license_confirm"
 REVISION = "0940_todos_read_all"
 
 
+# Die Standardrolle «Präsident» (1020_classification_foundation, 1.15) entsteht erst nach 0940 und
+# bekommt «Alle Pendenzen sehen» bewusst mit; 0940 selbst gibt keiner bestehenden Rolle eine Zeile.
+_NOT_PRESIDENT = (
+    "role_id NOT IN (SELECT id FROM tenant_role WHERE system_key = 'president')"
+)
+
+
 def _role_rows(conn) -> list[tuple]:
     return [tuple(row) for row in conn.execute(text(
-        "SELECT role_id, permission_key FROM tenant_role_permission ORDER BY role_id, permission_key"
+        f"SELECT role_id, permission_key FROM tenant_role_permission WHERE {_NOT_PRESIDENT} "  # sql-ok: feste Bedingung
+        "ORDER BY role_id, permission_key"
     ))]
 
 
@@ -51,11 +59,12 @@ def _assert_upgraded(engine, ids: dict) -> None:
         assert conn.execute(text("SELECT count(*) FROM permission WHERE key = 'todos.read_all'")).scalar_one() == 1
         # Keine Rolle bekommt eine Einzelzeile - auch keine selbst erstellte mit allen Writer-Rechten
         assert conn.execute(
-            text("SELECT count(*) FROM tenant_role_permission WHERE permission_key = 'todos.read_all'")
+            text(f"SELECT count(*) FROM tenant_role_permission WHERE permission_key = 'todos.read_all' AND {_NOT_PRESIDENT}")  # sql-ok: feste Bedingung
         ).scalar_one() == 0
         assert _role_rows(conn) == ids["rows"]
         system_keys = dict(conn.execute(
-            text("SELECT id, system_key FROM tenant_role WHERE tenant_id = :t"), {"t": ids["tenant"]}
+            text("SELECT id, system_key FROM tenant_role WHERE tenant_id = :t AND system_key IS DISTINCT FROM 'president'"),
+            {"t": ids["tenant"]},
         ).all())
         for role_id, system_key in system_keys.items():
             keys = [key for rid, key in ids["rows"] if rid == role_id]

@@ -674,6 +674,8 @@ class TenantImportService:
                 permissions=row.get("permissions") or [],
                 require_mfa=bool(row.get("require_mfa")),
                 scopes=row.get("permission_scopes") or {},
+                # Höchststufe der Klassifizierung (1.15); ältere Exporte ohne Angabe: Standard der Rolle
+                max_classification=row.get("max_classification") if isinstance(row.get("max_classification"), int) else None,
             )
             self._role_map[row["id"]] = role.id
         self.db.commit()

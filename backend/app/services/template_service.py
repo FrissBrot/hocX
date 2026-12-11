@@ -149,6 +149,9 @@ class TemplateService:
             fine_account_id=source.fine_account_id,
             fine_amount_late=source.fine_amount_late,
             fine_amount_absent=source.fine_amount_absent,
+            # Klassifizierung (1.15): Stufe und Ausnahme der Vorlage gehen mit
+            classification=source.classification,
+            sensitive_content_internal=source.sensitive_content_internal,
         )
         created = self.repository.create(db, duplicate)
 

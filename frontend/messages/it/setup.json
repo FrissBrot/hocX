@@ -326,12 +326,14 @@
       "hitobitoConnected": "{count, plural, one {# persona ripresa da {source}} other {# persone riprese da {source}}}"
     },
     "roles": {
-      "intro": "I ruoli stabiliscono chi vede e può fare cosa. I quattro ruoli standard vanno bene per la maggior parte delle organizzazioni, qui non devi cambiare nulla.",
+      "intro": "I ruoli stabiliscono chi vede e può fare cosa. I cinque ruoli standard vanno bene per la maggior parte delle organizzazioni, qui non devi cambiare nulla.",
       "colRole": "Ruolo",
       "colFor": "Per chi",
       "colMay": "Può",
       "adminFor": "Presidenza, direzione",
       "adminMay": "Tutto, anche impostazioni e accessi",
+      "presidentFor": "Presidenza",
+      "presidentMay": "Approvare i verbali, consultare finanze e membri, contenuti confidenziali",
       "writerFor": "Segretariato, responsabili",
       "writerMay": "Verbali, date, membri, file, foto",
       "kassierFor": "Cassa",

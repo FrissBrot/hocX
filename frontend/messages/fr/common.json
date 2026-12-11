@@ -545,5 +545,12 @@
   "reasonDialog": {
     "label": "Justification",
     "help": "Obligatoire. Enregistrée avec ton nom dans le journal de l'organisation."
+  },
+  "classification": {
+    "public": "Public",
+    "internal": "Interne",
+    "confidential": "Confidentiel",
+    "strictly_confidential": "Strictement confidentiel",
+    "label": "Classification : {level}"
   }
 }

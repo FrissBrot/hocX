@@ -46,7 +46,7 @@ export type DpaState = {
   subprocessors_url?: string | null;
 };
 
-const STANDARD_ROLES = new Set(["admin", "writer", "kassier", "reader"]);
+const STANDARD_ROLES = new Set(["admin", "president", "writer", "kassier", "reader"]);
 
 // Mandanten-Einstellungen → Datenschutz › «Vertrag & Hinweise» (Design 2026-11-30): Auftragsbearbeitungsvertrag
 // (AVV) mit Stand, Version, Annahme, Ansehen/Herunterladen/Annehmen und Verlauf der Annahmen. Backend

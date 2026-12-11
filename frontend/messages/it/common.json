@@ -545,5 +545,12 @@
   "reasonDialog": {
     "label": "Motivazione",
     "help": "Obbligatoria. Viene salvata con il tuo nome nel registro dell'organizzazione."
+  },
+  "classification": {
+    "public": "Pubblico",
+    "internal": "Interno",
+    "confidential": "Confidenziale",
+    "strictly_confidential": "Strettamente confidenziale",
+    "label": "Classificazione: {level}"
   }
 }
