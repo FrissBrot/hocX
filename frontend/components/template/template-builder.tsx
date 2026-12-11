@@ -41,6 +41,7 @@ import {
   TemplateSummary,
 } from "@/types/api";
 import { Select } from "@/components/ui/select";
+import { ReadingCircleManageLink, ReadingCircleSelect, useReadingCircles } from "@/components/reading-circles/reading-circle-select";
 
 type TemplateBuilderProps = {
   initialTemplates: TemplateSummary[];
@@ -63,6 +64,8 @@ type TemplateEditorProps = {
   canConfigureFines?: boolean;
   // Einstellungen, Teilnehmende und Bussentarif: nur Admins; Traktanden und Gestaltung auch Schreibende
   canManage?: boolean;
+  /** Link «Lesekreise verwalten» beim Standard-Lesekreis (reading_circles.manage, 1.15) */
+  canManageReadingCircles?: boolean;
   knownEventTags?: string[];
 };
 
@@ -548,6 +551,7 @@ export function TemplateEditor({
   financeAccounts = null,
   canConfigureFines = true,
   canManage = true,
+  canManageReadingCircles = false,
   knownEventTags = [],
 }: TemplateEditorProps) {
   const router = useRouter();
@@ -555,6 +559,7 @@ export function TemplateEditor({
   const t = useTranslations("templates.editor");
   const tStudio = useTranslations("templates.studio");
   const tDocuments = useTranslations("documentStudio");
+  const tReadingCircle = useTranslations("protocols.readingCircle");
   const showToast = useToast();
   const { tagConfig } = useTagConfig();
   const [view, setView] = useState<StudioView>("editor");
@@ -575,6 +580,9 @@ export function TemplateEditor({
   const [showParticipantModal, setShowParticipantModal] = useState(false);
   const [participantPickerSearch, setParticipantPickerSearch] = useState("");
   const [showSettingsModal, setShowSettingsModal] = useState(false);
+  // Standard-Lesekreis (1.15, K2): eigener Endpunkt, gespeichert mit «Vorlage speichern»
+  const [readingCircleId, setReadingCircleId] = useState<string | null>(initialTemplate.default_reading_circle_id ?? null);
+  const { circles: readingCircles } = useReadingCircles(canManage && showSettingsModal);
   const [showFineTariffModal, setShowFineTariffModal] = useState(false);
   // Bussen ausgeschaltet (1.15): kein Bussentarif-Knopf, keine Bussenliste in Bausteinen
   const finesOn = useFinesEnabled();
@@ -1070,7 +1078,7 @@ export function TemplateEditor({
   async function saveTemplate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     try {
-      const updated = await browserApiFetch<TemplateSummary>(`/api/templates/${template.id}`, {
+      let updated = await browserApiFetch<TemplateSummary>(`/api/templates/${template.id}`, {
         method: "PATCH",
         body: JSON.stringify({
           name: templateMeta.name,
@@ -1085,6 +1093,12 @@ export function TemplateEditor({
           cycle_config_id: templateMeta.cycle_config_id ? templateMeta.cycle_config_id : null,
         })
       });
+      if (canManage && readingCircleId !== (template.default_reading_circle_id ?? null)) {
+        updated = await browserApiFetch<TemplateSummary>(`/api/templates/${template.id}/reading-circle`, {
+          method: "PUT",
+          body: JSON.stringify({ circle_id: readingCircleId }),
+        });
+      }
       setTemplate(updated);
       showToast(t("templateSavedToast"), "success");
       setShowSettingsModal(false);
@@ -1301,6 +1315,20 @@ export function TemplateEditor({
             />
             <span className="field-help">{t("todoEventTagHelp")}</span>
           </label>
+          {canManage ? (
+            <div className="field-stack">
+              <span className="field-label" id="template-reading-circle-label">{tReadingCircle("templateLabel")}</span>
+              <ReadingCircleSelect
+                circles={readingCircles ?? []}
+                value={readingCircleId}
+                onChange={setReadingCircleId}
+                disabled={readingCircles === null}
+                labelledBy="template-reading-circle-label"
+              />
+              <span className="field-help">{tReadingCircle("templateHelp")}</span>
+              {canManageReadingCircles ? <ReadingCircleManageLink /> : null}
+            </div>
+          ) : null}
           <label className="checkbox-row">
             <input
               type="checkbox"

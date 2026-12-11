@@ -1,10 +1,12 @@
 import { test, expect } from "@playwright/test";
 
-// Dokument-Designer, Modus «Einfach»: drei Schritte links, Vorschau als Arbeitsfläche. Ein Klick
-// in die Vorschau öffnet den passenden Baustein. Legt Screenshots (Light/Dark, 1440 px) ab.
+// Dokument-Designer, Modus «Einfach» (Designer direkt gestalten D1/D5, 1.15): Reiter Design, Inhalt und
+// Seite links, Vorschau als Arbeitsfläche, Ebenen und «PDF herunterladen» in der Werkzeugleiste. Ein
+// Klick in die Vorschau öffnet den Reiter «Inhalt» mit dem passenden Baustein; Abschnitte lassen sich
+// per Tastatur (Alt+Pfeil) verschieben. Legt Screenshots ab (Light/Dark, 1440 px; Hinweis bei 390 px).
 
-test("Einfach-Modus: Stil wählen und Baustein per Klick in der Vorschau öffnen", async ({ page }) => {
-  test.setTimeout(240_000);
+test("Einfach-Modus: Reiter, Stil, Baustein per Klick in der Vorschau, Kopfzeile «Logo mittig»", async ({ page }) => {
+  test.setTimeout(300_000);
   const created = await page.request.post("/api/document-studio/examples/atlas/import", { data: { name: `E2E Einfach ${Date.now()}` } });
   expect(created.ok()).toBeTruthy();
   const template = await created.json();
@@ -19,7 +21,11 @@ test("Einfach-Modus: Stil wählen und Baustein per Klick in der Vorschau öffnen
       await page.reload();
       const panel = page.getByRole("complementary", { name: "Dokument einfach gestalten" });
       await expect(panel).toBeVisible({ timeout: 60_000 });
-      await expect(page.getByRole("button", { name: "Erweitert öffnen" })).toBeVisible();
+      // Werkzeugleiste: zwei Ebenen, Status, Hauptaktion
+      const levels = page.getByRole("radiogroup", { name: "Bearbeitungsmodus" });
+      await expect(levels.getByRole("radio", { name: "Einfach" })).toHaveAttribute("aria-checked", "true");
+      await expect(page.getByRole("button", { name: "PDF herunterladen" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "So übernehmen" })).toBeVisible();
       // Vorschau mit Klickflächen
       const hit = page.locator(".studio-preview-hit").first();
       await expect(hit).toBeAttached({ timeout: 90_000 });
@@ -27,9 +33,37 @@ test("Einfach-Modus: Stil wählen und Baustein per Klick in der Vorschau öffnen
 
       await panel.getByRole("radio", { name: "Siegel" }).click();
       await page.locator(".studio-preview-hit").last().click();
+      await expect(panel.getByRole("tab", { name: "Inhalt" })).toHaveAttribute("aria-selected", "true");
       await expect(panel.locator(".studio-simple-block-open")).toHaveCount(1);
-      await page.screenshot({ path: `test-results/designer-simple-picked-${theme}-1440.png` });
+      await page.screenshot({ path: `test-results/designer-simple-content-${theme}-1440.png` });
+
+      // Baustein-Kachel fügt nach dem gewählten Abschnitt ein; Abschnitt mit Alt+Pfeil verschieben
+      const blocks = await panel.locator(".studio-simple-block").count();
+      await panel.getByRole("button", { name: "«Trennlinie» einfügen" }).click();
+      await expect(panel.locator(".studio-simple-block")).toHaveCount(blocks + 1);
+      const names = panel.locator(".studio-simple-block-name .studio-simple-block-title");
+      const firstBefore = await names.first().textContent();
+      await panel.locator(".studio-simple-block-name").first().focus();
+      await page.keyboard.press("Alt+ArrowDown");
+      await expect(names.nth(1)).toHaveText(firstBefore ?? "");
+      await page.keyboard.press("Alt+ArrowUp");
+      await expect(names.first()).toHaveText(firstBefore ?? "");
+
+      await panel.getByRole("tab", { name: "Inhalt" }).focus();
+      await page.keyboard.press("ArrowDown");
+      await expect(panel.getByRole("tab", { name: "Seite" })).toHaveAttribute("aria-selected", "true");
+      const header = panel.getByRole("radiogroup", { name: "Kopfzeile auf jeder Seite" });
+      await header.getByRole("radio", { name: "Logo mittig" }).click();
+      await expect(header.getByRole("radio", { name: "Logo mittig" })).toHaveAttribute("aria-checked", "true");
+      await page.screenshot({ path: `test-results/designer-simple-page-${theme}-1440.png` });
+      await header.getByRole("radio", { name: "Wie im Erscheinungsbild" }).click();
+
+      await panel.getByRole("tab", { name: "Design" }).click();
       await panel.getByRole("radiogroup", { name: "Stil" }).getByRole("radio", { name: "Wie im Profil" }).click();
+
+      // Smartphone: das Studio bleibt dem Computer vorbehalten (Hinweis statt Arbeitsfläche)
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.screenshot({ path: `test-results/designer-simple-${theme}-390.png` });
     }
   } finally {
     await page.request.delete(`/api/document-templates/${template.id}`);

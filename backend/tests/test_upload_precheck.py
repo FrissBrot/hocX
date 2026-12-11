@@ -434,12 +434,15 @@ def test_metadata_shows_three_separate_dates_and_gps_to_the_own_tenant_only(db):
     assert metadata.date_source == "exif" and metadata.effective_date == date(2001, 1, 1)
     assert metadata.gps.latitude == -10.5 and metadata.gps.longitude == -20.25
     assert metadata.can_edit_capture_date is True
-    # Kassier darf lesen (bestehende Regel), aber nichts bearbeiten.
-    assert files_routes.get_stored_file_metadata(row.public_id, db=db, user=make_current_user(tenant.id, role="kassier")).can_edit_capture_date is False
-    # Leser haben auf Galeriebilder keinen Zugriff - auch nicht auf deren Standort.
-    with pytest.raises(HTTPException) as exc:
-        files_routes.get_stored_file_metadata(row.public_id, db=db, user=make_current_user(tenant.id, role="reader"))
-    assert exc.value.status_code == 404
+    # Mit «Fotos ansehen» lesen, aber nichts bearbeiten.
+    viewer = make_current_user(tenant.id, role="reader", permissions=frozenset({"meetings.read", "photos.read"}))
+    assert files_routes.get_stored_file_metadata(row.public_id, db=db, user=viewer).can_edit_capture_date is False
+    # Leser haben auf Galeriebilder keinen Zugriff - auch nicht auf deren Standort; «Entwürfe
+    # ansehen» (Kasse) öffnet seit 1.15 keine Fotos mehr (F-153, Entscheid E3 a).
+    for role in ("reader", "kassier"):
+        with pytest.raises(HTTPException) as exc:
+            files_routes.get_stored_file_metadata(row.public_id, db=db, user=make_current_user(tenant.id, role=role))
+        assert exc.value.status_code == 404
     with pytest.raises(HTTPException):
         files_routes.get_stored_file_metadata(row.public_id, db=db, user=_writer(db, other.id))
 

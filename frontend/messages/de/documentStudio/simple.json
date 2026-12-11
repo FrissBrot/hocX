@@ -37,12 +37,6 @@
   "simple": {
     "title": "Dokument einfach gestalten",
     "titlePage": "Titelseite",
-    "step": {
-      "look": "Aussehen",
-      "content": "Inhalt",
-      "page": "Seite"
-    },
-    "contentSummary": "{visible} von {total} Bausteinen sichtbar",
     "contentHelp": "Was im Dokument steht, von oben nach unten. Antippen zum Einstellen; ein Klick in die Vorschau springt hierher.",
     "hidden": "Ausgeblendet",
     "visible": "«{name}» anzeigen",
@@ -52,7 +46,7 @@
     "openAdvancedHelp": "Freie Gestaltung mit Arbeitsfläche, Datenfeldern und Seitenvorlagen",
     "remove": "Baustein entfernen",
     "removeConfirm": "«{name}» aus der Vorlage entfernen?",
-    "add": "+ Baustein hinzufügen",
+    "add": "Baustein hinzufügen",
     "variantInherit": "Wie Stil ({value})",
     "textWithFields": "Dieser Text enthält Datenfelder und lässt sich im Modus «Erweitert» bearbeiten.",
     "signatureLabel": "Unterschrift {number}",
@@ -78,12 +72,10 @@
       "fontBrand": "Wie im Profil",
       "fontSans": "Serifenlos",
       "fontSerif": "Mit Serifen",
-      "styleFromBrandShort": "Stil aus dem Profil",
-      "fontFromBrandShort": "Schrift aus dem Profil"
+      "colorFromBrand": "Aus dem Erscheinungsbild «{name}»",
+      "logoReplace": "Ersetzen"
     },
     "page": {
-      "withTitlePage": "Mit Titelseite",
-      "withoutTitlePage": "Ohne Titelseite",
       "portrait": "Hochformat",
       "landscape": "Querformat",
       "titlePage": "Eigene Titelseite",
@@ -99,7 +91,15 @@
       "format": "Format",
       "headerLine": "Linie unter der Kopfzeile",
       "footerLine": "Linie über der Fusszeile",
-      "footerContact": "A4-Fusszeile mit den Angaben der Organisation"
+      "footerContact": "A4-Fusszeile mit den Angaben der Organisation",
+      "margins": "Ränder",
+      "margin": {
+        "narrow": "Schmal",
+        "normal": "Normal",
+        "wide": "Breit"
+      },
+      "marginsCustom": "Eigene Ränder aus dem Modus «Erweitert». Eine Wahl hier ersetzt sie.",
+      "marginsMaster": "Eine Seitenvorlage dieser Vorlage hat eigene Ränder; sie gehen vor. Ändern im Modus «Erweitert»."
     },
     "block": {
       "protocol": {
@@ -320,7 +320,16 @@
           "label": "Bedingung"
         }
       }
-    }
+    },
+    "tab": {
+      "design": "Design",
+      "content": "Inhalt",
+      "page": "Seite"
+    },
+    "sections": "Abschnitte",
+    "sectionsDragHint": "ziehen zum Sortieren",
+    "dropHere": "Hier ablegen",
+    "addHelp": "Ein Klick fügt den Baustein nach dem gewählten Abschnitt ein, mit der Maus lässt er sich auch in die Liste ziehen."
   },
   "identity": {
     "section": {
@@ -453,21 +462,40 @@
     "useOrganizationLogoNamed": "{name}: wieder das Logo der Organisation verwenden"
   },
   "headerFooter": {
-    "mode": {
-      "brand": "Wie im Erscheinungsbild",
-      "custom": "Angepasst",
-      "hidden": "Ausgeblendet"
-    },
-    "modeHelp": {
-      "brand": "Übernimmt die Einstellungen aus dem Erscheinungsbild, auch spätere Änderungen dort.",
-      "custom": "Nur die hier geänderten Angaben gelten fest für diese Vorlage, alles andere übernimmt weiter Änderungen aus dem Erscheinungsbild.",
-      "hidden": "Diese Vorlage hat keine Kopf- bzw. Fusszeile."
-    },
     "changed": "Angepasst",
     "reset": "Wie im Erscheinungsbild",
     "resetField": "{field}: wie im Erscheinungsbild",
     "contactFields": "Angaben in der A4-Fusszeile",
     "contactFieldsHelp": "Die Angaben selbst pflegst du im Erscheinungsbild. Leere Felder entfallen.",
-    "emptyInBrand": "(im Erscheinungsbild leer)"
+    "emptyInBrand": "(im Erscheinungsbild leer)",
+    "variant": {
+      "header": {
+        "brand": "Wie im Erscheinungsbild",
+        "logoLeft": "Logo links, Datum rechts",
+        "logoCenter": "Logo mittig",
+        "titleOnly": "Nur Titel",
+        "hidden": "Ohne Kopfzeile",
+        "custom": "Angepasst"
+      },
+      "footer": {
+        "brand": "Wie im Erscheinungsbild",
+        "textPages": "Nummer · Seite x von y",
+        "pagesOnly": "Nur Seitenzahl",
+        "contact": "A4-Fusszeile mit den Angaben der Organisation",
+        "hidden": "Ohne Fusszeile",
+        "custom": "Angepasst"
+      }
+    },
+    "variantHelp": {
+      "brand": "Übernimmt die Einstellungen aus dem Erscheinungsbild, auch spätere Änderungen dort.",
+      "preset": "Die Variante legt nur ihre eigenen Angaben fest; Linien, Text und alles Weitere übernehmen weiter Änderungen aus dem Erscheinungsbild.",
+      "custom": "Nur die hier geänderten Angaben gelten fest für diese Vorlage, alles andere übernimmt weiter Änderungen aus dem Erscheinungsbild.",
+      "hidden": "Diese Vorlage hat keine Kopf- bzw. Fusszeile."
+    },
+    "logoPosition": "Logo-Position",
+    "logoPositionValue": {
+      "left": "Links",
+      "center": "Mittig"
+    }
   }
 }

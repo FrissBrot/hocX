@@ -1,8 +1,6 @@
 {
   "dialogs": {
     "menu": {
-      "switchToSimple": "Switch to “Simple” mode",
-      "switchToAdvanced": "Switch to “Advanced” mode",
       "revisions": "Revisions …",
       "assignments": "Default templates and assignments …",
       "assets": "Images and fonts",
@@ -11,7 +9,7 @@
       "help": "Help"
     },
     "publish": {
-      "title": "Publish",
+      "title": "Apply",
       "affects": "Applies to",
       "affectsDefault": "Default template for “{type}”",
       "affectsSessions": "{count, plural, one {Meeting template} other {# meeting templates}}: {names}",
@@ -22,8 +20,8 @@
       "removed": "{count, plural, one {# removed} other {# removed}}",
       "moved": "{count, plural, one {# moved} other {# moved}}",
       "settings": "Document settings changed",
-      "firstPublish": "First publication of this template.",
-      "noChanges": "No changes compared to the published version.",
+      "firstPublish": "This template is applied for the first time.",
+      "noChanges": "No changes compared with the active version.",
       "changesUnknown": "The changes could not be determined.",
       "loading": "Determining changes …",
       "effect": "From then on, new exports use this version.",
@@ -31,8 +29,8 @@
       "noteHelp": "Shown in the revisions."
     },
     "blocked": {
-      "title": "Publishing blocked",
-      "errors": "{count, plural, one {One error prevents} other {# errors prevent}} publishing:",
+      "title": "Applying blocked",
+      "errors": "{count, plural, one {One error prevents} other {# errors prevent}} applying:",
       "show": "Show",
       "warnings": "{count, plural, one {# hint does not block.} other {# hints do not block.}}",
       "count": "{count, plural, one {# error} other {# errors}}",
@@ -45,14 +43,16 @@
       "none": "No errors or hints.",
       "updatedSeconds": "updated {count} s ago",
       "updatedMinutes": "updated {count} min ago",
-      "draftNote": "Preview = draft, exports = published version"
+      "draftNote": "Preview = draft, exports = active version"
     },
     "pdf": {
       "download": "Download PDF",
       "downloading": "Creating PDF …",
       "sampleTitle": "Download PDF with sample data",
       "dataTitle": "Download PDF with real data, marked “Draft”",
-      "failed": "The PDF could not be created."
+      "failed": "The PDF could not be created.",
+      "exportTitle": "Valid PDF with the active version and the chosen data (regular export)",
+      "exported": "PDF created."
     },
     "component": {
       "title": "Save as component",

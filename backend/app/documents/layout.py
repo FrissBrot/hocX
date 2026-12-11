@@ -612,6 +612,7 @@ class BrandOverrides(_Strict):
     header_show_title: bool | None = None
     header_show_date: bool | None = None
     header_line: bool | None = None
+    header_logo_position: Literal["left", "center"] | None = None
     footer_visible: bool | None = None
     footer_show_number: bool | None = None
     footer_show_pages: bool | None = None

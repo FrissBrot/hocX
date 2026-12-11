@@ -73,6 +73,7 @@ USER_ID_COLUMNS: dict[str, list[str]] = {
     "user_template_access": ["user_id"],
     "user_protocol_access": ["user_id"],
     "user_protocol_scroll": ["user_id"],
+    "protocol_writer": ["user_id"],
     "table_snapshot": ["edited_by"],
     "share_link": ["created_by"],
     "calendar_feed": ["user_id"],
@@ -92,7 +93,7 @@ USER_ID_COLUMNS: dict[str, list[str]] = {
     "document_registry": ["created_by"],
 }
 # user_id is part of the primary key on user_template_access/user_protocol_access/
-# user_protocol_scroll - it can never be NULL, so TenantImportService drops those rows
+# user_protocol_scroll/protocol_writer - it can never be NULL, so TenantImportService drops those rows
 # entirely (with a warning) rather than nulling the column out when a target user
 # can't be resolved by email.
 

@@ -39,7 +39,7 @@ from app.documents.strings import normalize_language, text
 from app.documents.template_service import TemplateStateError
 from app.models import DocumentExport, DocumentTemplate, DocumentTemplateRevision, Protocol, StoredFile, Tenant
 from app.services import document_render_jobs, public_id_service
-from app.services.access_service import FINAL_PROTOCOL_STATUS, AccessService
+from app.services.access_service import AccessService
 from app.services.audit_service import AuditService
 from app.services.tenant_locale import tenant_document_language
 from app.services.data_export.archive import encrypt_single
@@ -621,12 +621,11 @@ def list_document_exports(
         statement = statement.where(DocumentExport.protocol_id == internal)
     elif access_service.is_restricted_reader(db, user):
         statement = statement.where(DocumentExport.created_by == user.user_id)
-    elif not access_service.sees_all_protocols(user):
+    elif (read_scope := access_service.protocol_read_scope(db, user)) is not None:
         # Exporte eines Protokolls nur, wenn das Protokoll lesbar ist (wie protocol_visibility:
-        # ohne meetings.read_drafts nur abgeschlossene) - sonst zeigte die Liste Titel und
-        # Prüf-ID von Entwurfsexporten (Nachtlauf 2026-11-18, dokumente/rechte).
-        final_protocols = select(Protocol.id).where(Protocol.tenant_id == user.current_tenant_id, Protocol.status == FINAL_PROTOCOL_STATUS)
-        statement = statement.where(or_(DocumentExport.protocol_id.is_(None), DocumentExport.protocol_id.in_(final_protocols)))
+        # ohne meetings.read_drafts nur abgeschlossene, mit Lesekreis nur für Mitglieder) - sonst
+        # zeigte die Liste Titel und Prüf-ID von Entwurfsexporten (Nachtlauf 2026-11-18).
+        statement = statement.where(or_(DocumentExport.protocol_id.is_(None), read_scope.readable(DocumentExport.protocol_id)))
     # Gleiche Regeln wie AccessService.export_file_allows (1.14, ein PDF pro Protokollstand):
     # - Protokoll-PDF: das finale PDF abgeschlossener Protokolle für alle Leser, PDFs aus der
     #   Entwurfszeit nur für Personen mit Bearbeitungsrecht und den Datenrechten des Inhalts
@@ -725,12 +724,10 @@ def list_source_options(
         # danach je Zeile can_read_protocol - ein eingeschränkter Leser mit nur älteren
         # Protokollen bekam eine leere Auswahl. Regel wie AccessService.protocol_visibility.
         conditions = [Protocol.tenant_id == tenant_id]
-        if not access_service.sees_all_protocols(user):
-            if access_service.is_restricted_reader(db, user):
-                allowed = access_service.repository.list_protocol_ids(db, user_id=user.user_id, tenant_id=tenant_id)
-                conditions.append(Protocol.id.in_(list(allowed)))
-            else:
-                conditions.append(Protocol.status == FINAL_PROTOCOL_STATUS)
+        read_scope = access_service.protocol_read_scope(db, user)
+        if read_scope is not None:
+            # inkl. Lesekreise (K2)
+            conditions.append(read_scope.condition(Protocol))
         rows = db.scalars(select(Protocol).where(*conditions).order_by(Protocol.protocol_date.desc()).limit(300))
         return [
             SourceOption(id=row.public_id, label=row.title or row.protocol_number, detail=f"{row.protocol_number} · {format_date(row.protocol_date)}")
@@ -764,9 +761,10 @@ def list_source_options(
         ]
     if source == "images":
         # Wie der Bild-Baustein (AccessService.ensure_can_read_stored_file): Dateien ausserhalb
-        # lesbarer Protokolle nur mit files.manage oder meetings.read_drafts - vorher bekam jeder
-        # Leser die Namen aller Bilder des Mandanten (Nachtlauf 2026-11-18, dokumente/rechte).
-        require_any_permission(user, P.PHOTOS_READ, P.MEETINGS_READ_DRAFTS)
+        # lesbarer Protokolle nur mit photos.read - vorher bekam jeder Leser die Namen aller Bilder
+        # des Mandanten (Nachtlauf 2026-11-18, dokumente/rechte); meetings.read_drafts öffnet seit
+        # 1.15 keine Fotos ausserhalb von Protokollen mehr (F-153, Entscheid E3 a).
+        require_permission(user, P.PHOTOS_READ)
         if access_service.is_restricted_reader(db, user):
             return []
         rows = db.scalars(

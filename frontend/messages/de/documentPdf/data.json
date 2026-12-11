@@ -204,6 +204,7 @@
       "place_changes": "Ortsänderungen",
       "upload_items": "Upload-Einträge",
       "protocol_changes": "Protokoll-Änderungen",
+      "protocol_writers": "Bei diesen Protokollen als schreibend erfasst",
       "dpa_acceptances": "Auftragsbearbeitungsvertrag",
       "claude_connections": "Claude-Verbindungen",
       "claude_access_log": "Claude-Zugriffsprotokoll",

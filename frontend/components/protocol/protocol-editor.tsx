@@ -93,6 +93,7 @@ import { localIsoDate } from "@/lib/documents/todo-export-filter";
 import { useCompleteEvents } from "@/lib/protocol/use-complete-events";
 import { hasOnlyFineBlocks, isFineBlock } from "@/lib/protocol/fine-blocks";
 import { useFinesEnabled } from "@/lib/fines";
+import { ProtocolReadingCircle } from "@/components/reading-circles/reading-circle-select";
 
 type ProtocolEditorProps = {
   protocol: ProtocolSummary;
@@ -129,6 +130,8 @@ type ProtocolEditorProps = {
   canCollectSubmissions?: boolean;
   /** Abgeschlossenes Protokoll zurücksetzen (meetings.approve) */
   canReopen?: boolean;
+  /** Link «Lesekreise verwalten» in der Lesekreis-Auswahl (reading_circles.manage, 1.15) */
+  canManageReadingCircles?: boolean;
   // Vom Server mitgeladen (page.tsx), damit sie nicht erst nach der Hydration starten.
   // null/undefined: nicht mitgeladen (Fehler, fehlendes Recht) - der Editor lädt dann selbst.
   initialProtocolFines?: AttendanceFine[] | null;
@@ -173,6 +176,7 @@ export function ProtocolEditor({
   todoFines,
   canCollectSubmissions = false,
   canReopen = false,
+  canManageReadingCircles = false,
   initialProtocolFines,
   initialPendingFines,
   initialAgendaItems,
@@ -2775,6 +2779,13 @@ export function ProtocolEditor({
   }
 
   // Kopf (memoisiert): stabile Handler und Knoten, damit er beim Tippen nicht neu rendert (S5)
+  // Lesekreis (1.15, K2): ändern dürfen nur Bearbeitende (meetings.edit); Lesende sehen nichts Neues
+  const readingCircleControl = useMemo(
+    () => (forceReadOnly ? null : (
+      <ProtocolReadingCircle protocolId={protocol.id} initialCircleId={protocol.reading_circle_id ?? null} canManageCircles={canManageReadingCircles} />
+    )),
+    [forceReadOnly, protocol.id, protocol.reading_circle_id, canManageReadingCircles],
+  );
   const headerHandlers = useStableCallbacks({
     transitionStatus,
     setTrackChangesEnabled: (enabled: boolean) => void setTrackChangesEnabled(enabled),
@@ -2838,6 +2849,7 @@ export function ProtocolEditor({
         saveState={saveState}
         onShowSaveError={headerHandlers.showSaveError}
         outlineToggle={outlineToggle}
+        readingCircle={readingCircleControl}
       />
 
       <StatusTransitionDialog

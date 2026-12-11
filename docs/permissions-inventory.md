@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 964 (Plattform-Admin: 246)
-- Mandanten-Routen mit Rechteprüfung: 588
+- Routen gesamt: 972 (Plattform-Admin: 246)
+- Mandanten-Routen mit Rechteprüfung: 596
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 129
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 1
 - Routen, die Dateiinhalt ausliefern: 39
@@ -402,7 +402,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/documents/preview/pdf` | meetings.read, settings.manage, templates.edit |
 | `POST /api/documents/render` | meetings.read |
 | `GET /api/documents/render-jobs/{job_id}` | meetings.read |
-| `GET /api/documents/sources/{source}` | finances.read, meetings.read + meetings.edit oder participants.manage + meetings.read_drafts oder photos.read · je nach Fall: meetings.edit |
+| `GET /api/documents/sources/{source}` | finances.read, meetings.read + meetings.edit oder participants.manage · je nach Fall: meetings.edit, photos.read |
 | `GET /api/documents/{document_id}` | meetings.read |
 | `POST /api/documents/{document_id}/reprocess` | meetings.edit |
 | `GET /api/documents/{document_id}/versions/{version_id}/files/{role}` | meetings.read |
@@ -672,6 +672,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/protocols/{protocol_id}/pending-todos` | meetings.read |
 | `GET /api/protocols/{protocol_id}/period` | meetings.read |
 | `POST /api/protocols/{protocol_id}/quick-todos` | meetings.edit |
+| `PUT /api/protocols/{protocol_id}/reading-circle` | meetings.edit · je nach Fall: reading_circles.manage |
 | `POST /api/protocols/{protocol_id}/revert-status` | meetings.edit · je nach Fall: history.edit, meetings.approve |
 | `GET /api/protocols/{protocol_id}/scroll-position` | meetings.read |
 | `PUT /api/protocols/{protocol_id}/scroll-position` | meetings.read |
@@ -702,6 +703,12 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/public/submission-access/view` | persönlicher Abgabe-Link: Token im Body + Rate-Limit (submission_access_service) |
 | `POST /api/public/submission-access/withdraw` | persönlicher Abgabe-Link: Token im Body + Rate-Limit (submission_access_service) |
 | `GET /api/public/subprocessors` | öffentlicher Preis-/Kundenkatalog der Website |
+| `GET /api/reading-circles` | meetings.edit oder reading_circles.manage oder templates.manage |
+| `POST /api/reading-circles` | reading_circles.manage |
+| `GET /api/reading-circles/member-options` | reading_circles.manage |
+| `DELETE /api/reading-circles/{circle_id}` | reading_circles.manage |
+| `PATCH /api/reading-circles/{circle_id}` | reading_circles.manage |
+| `PUT /api/reading-circles/{circle_id}/members` | reading_circles.manage |
 | `GET /api/retention/policy` | settings.manage |
 | `PUT /api/retention/policy` | settings.manage |
 | `GET /api/retention/proposals` | settings.manage |
@@ -819,6 +826,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `PUT /api/templates/{template_id}/fine-tariff` | templates.manage · Feature finance, fines |
 | `GET /api/templates/{template_id}/participants` | participants.manage |
 | `PUT /api/templates/{template_id}/participants` | participants.manage |
+| `PUT /api/templates/{template_id}/reading-circle` | templates.manage |
 | `GET /api/tenant-data-exports` | data.export |
 | `POST /api/tenant-data-exports` | data.export |
 | `GET /api/tenant-data-exports/{export_id}/download` | data.export |

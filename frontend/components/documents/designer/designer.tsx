@@ -11,6 +11,9 @@
 // «Veröffentlichen blockiert». Dialoge werden erst beim Öffnen geladen (Budget der Studio-Route).
 // Studio P3: Speicherkonflikt als Dialog mit wer/wann (409-Detail), Status «Konflikt · nicht
 // gespeichert», «in keiner Vorlage verwendet» in der Statuszeile, «Seite 1 von N» in der Zoomleiste.
+// Designer D5 (1.15): Ebenen Einfach/Erweitert in der Werkzeugleiste, «So übernehmen» statt
+// «Veröffentlichen», Hauptaktion «PDF herunterladen» (downloadPdf: ohne offene Änderungen mit echten
+// Daten der normale Export, sonst die Vorschau als PDF mit Aufdruck «Entwurf» bzw. Beispieldaten).
 
 import { useShortcut } from "@/lib/keyboard/use-shortcut";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -40,8 +43,8 @@ import type { ActionMenuItem } from "@/components/ui/action-menu";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
-import { ApiError } from "@/lib/api/client";
-import { apiErrorMessage, Brand, Capabilities, ConflictDetail, Diagnostic, DocumentAsset, DocumentTemplateDetail, DocumentTemplateInfo, EditorMode, ProtocolStructure, ReusableComponent, studioApi, StudioCatalog } from "@/lib/documents/api";
+import { ApiError, browserApiBaseUrl } from "@/lib/api/client";
+import { apiErrorMessage, Brand, Capabilities, ConflictDetail, Diagnostic, DocumentAsset, DocumentTemplateDetail, DocumentTemplateInfo, EditorMode, ProtocolStructure, previewPdf, renderDocument, ReusableComponent, saveBlob, studioApi, StudioCatalog } from "@/lib/documents/api";
 import { docsUrl } from "@/lib/docs";
 import { useHistory } from "@/lib/documents/history";
 import { useStudioPanels } from "@/lib/documents/studio-panels";
@@ -149,6 +152,7 @@ function DesignerWorkspace({ initial, sessionTemplateId, onDetach }: { initial: 
   const [name, setName] = useState(templateDisplayName(t, initial.template));
   const [dialog, setDialog] = useState<StudioDialog | null>(null);
   const [blockedOpen, setBlockedOpen] = useState(false);
+  const [pdfBusy, setPdfBusy] = useState(false);
   // Speicherstand in Refs: Autosave-Timer und laufende Anfragen lesen immer den aktuellen
   // Stand statt der Closure des Renders, in dem sie gestartet wurden (sonst veraltete
   // Sperrversion -> Schein-Konflikt, bzw. «gespeichert» trotz neuerer Änderungen).
@@ -573,6 +577,29 @@ function DesignerWorkspace({ initial, sessionTemplateId, onDetach }: { initial: 
   };
 
   const status = template.draft_revision ? "draft" : template.published_revision ? "published" : "unpublished";
+  // «In Gebrauch» nur bei echter Verwendung: Standardvorlage oder einer Sitzungsvorlage zugewiesen
+  const inUse = !!template.published_revision && (template.is_default || (template.used_in ?? []).length > 0);
+  // «PDF herunterladen»: ohne offene Änderungen und mit gewähltem Protokoll der normale Export der
+  // aktiven Fassung, sonst die Vorschau als PDF (Beispieldaten frei, echte Daten mit Aufdruck «Entwurf»)
+  const pdfBlocked = dataMode === "data" && !sessionTemplateId && isSessionDocument && !protocolId;
+  const pdfIsExport = status === "published" && saveState === "saved" && dataMode === "data" && !!protocolId;
+  async function downloadPdf() {
+    setPdfBusy(true);
+    try {
+      if (pdfIsExport) {
+        const result = await renderDocument({ document_type: template.document_type, template_id: template.id, protocol_id: protocolId, brand_id: template.brand_id, data_mode: "data" });
+        if (result.content_url) window.open(`${browserApiBaseUrl}${result.content_url}`, "_blank", "noopener,noreferrer");
+        toast(t("dialogs.pdf.exported"), "success");
+      } else {
+        const { blob, filename } = await previewPdf({ document_type: template.document_type, content, data_mode: dataMode, protocol_id: dataMode === "data" ? protocolId : null, brand_id: template.brand_id, protocol_template_id: sessionTemplateId });
+        saveBlob(blob, filename);
+      }
+    } catch (reason) {
+      toast(apiErrorMessage(reason, t("dialogs.pdf.failed")), "error");
+    } finally {
+      setPdfBusy(false);
+    }
+  }
   const errorCount = diagnostics.filter((item) => item.severity === "error").length;
   const caps = initial.capabilities;
 
@@ -591,18 +618,15 @@ function DesignerWorkspace({ initial, sessionTemplateId, onDetach }: { initial: 
 
   // Menü ⋯ (Design 45feb388e3e2, Zustand 11): Modus, Verwaltung, Hilfe, zuletzt das Verwerfen
   const helpUrl = docsUrl("dokumente");
-  const menuItems: ActionMenuItem[] = [
-    mode === "simple"
-      ? { label: t("dialogs.menu.switchToAdvanced"), onClick: () => setMode("advanced") }
-      : { label: t("dialogs.menu.switchToSimple"), onClick: () => setMode("simple") },
-  ];
+  // Der Moduswechsel steht seit D5 (1.15) als Umschalter in der Werkzeugleiste
+  const menuItems: ActionMenuItem[] = [];
   const manage: ActionMenuItem[] = [];
   if (editable) manage.push({ label: t("dialogs.menu.revisions"), onClick: () => void openRevisions() });
   if (caps.publish_templates) manage.push({ label: t("dialogs.menu.assignments"), onClick: () => void openAssignments() });
   manage.push({ label: t("dialogs.menu.assets"), onClick: () => void leave("/documents/assets") });
   if (caps.edit_templates) manage.push({ label: t("dialogs.menu.duplicate"), onClick: () => void duplicateSystem() });
-  menuItems.push(...manage.map((item, index) => (index === 0 ? { ...item, separatorBefore: true } : item)));
-  menuItems.push({ label: t("dialogs.menu.shortcuts"), onClick: () => setDialog({ kind: "shortcuts" }), separatorBefore: true });
+  menuItems.push(...manage);
+  menuItems.push({ label: t("dialogs.menu.shortcuts"), onClick: () => setDialog({ kind: "shortcuts" }), separatorBefore: menuItems.length > 0 });
   if (helpUrl) menuItems.push({ label: t("dialogs.menu.help"), onClick: () => window.open(helpUrl, "_blank", "noopener,noreferrer") });
   if (editable && template.draft_revision && template.published_revision) menuItems.push({ label: t("toolbar.discard"), onClick: () => void discard(), danger: true, separatorBefore: true });
 
@@ -627,6 +651,13 @@ function DesignerWorkspace({ initial, sessionTemplateId, onDetach }: { initial: 
             view={view}
             onViewChange={setView}
             status={status}
+            inUse={inUse}
+            pdf={{
+              onDownload: () => void downloadPdf(),
+              busy: pdfBusy,
+              disabled: pdfBlocked,
+              title: pdfIsExport ? t("dialogs.pdf.exportTitle") : dataMode === "data" || sessionTemplateId ? t("dialogs.pdf.dataTitle") : t("dialogs.pdf.sampleTitle"),
+            }}
             canPublish={(initial.capabilities.publish_templates || (initial.capabilities.edit_templates && !!template.session_template_id)) && editable}
             onPublish={() => void requestPublish()}
             onBack={sessionTemplateId ? undefined : () => void leave("/documents")}

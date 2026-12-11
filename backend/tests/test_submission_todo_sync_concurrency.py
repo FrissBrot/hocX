@@ -20,7 +20,7 @@ from app.models.entities import ProtocolTodo, SubmissionAssignment, SystemErrorL
 from app.schemas.submission import SubmissionAssignmentCreate, SubmissionLinkCreate
 from app.services.submission_link_service import SubmissionLinkService
 from app.services.submission_service import SubmissionService
-from tests.factories import make_event, make_participant, make_tenant
+from tests.factories import grant_tenant_feature, make_event, make_participant, make_tenant
 
 service = SubmissionService()
 
@@ -105,5 +105,49 @@ def test_parallel_submission_todo_syncs_do_not_collide():
         with _session() as cleanup:
             cleanup.execute(delete(SystemErrorLog).where(SystemErrorLog.tenant_id == tenant_id))
             cleanup.execute(delete(ProtocolTodo).where(ProtocolTodo.tenant_id == tenant_id))
+            cleanup.execute(delete(Tenant).where(Tenant.id == tenant_id))
+            cleanup.commit()
+
+
+def test_tenant_sync_survives_assignment_deleted_by_parallel_request(monkeypatch):
+    """Löscht eine andere Anfrage eine Abgabe, während der Abgleich eines Termins die Abgaben des
+    Mandanten durchgeht, bleibt der Termin-Request ohne Fehler (vorher ObjectDeletedError → HTTP 500)."""
+    with _session() as setup:
+        tenant = make_tenant(setup, "Abgabe geloescht")
+        ids = []
+        for slug in ("a-erste", "b-zweite"):
+            created = service.create_assignment(
+                setup,
+                SubmissionAssignmentCreate(title=slug, public_slug=f"{slug}-geloescht", source_type="events", tag_filter="lager"),
+                tenant_id=tenant.id,
+            )
+            ids.append(setup.scalar(select(SubmissionAssignment.id).where(SubmissionAssignment.public_id == created.id)))
+        setup.commit()
+        tenant_id = tenant.id
+        first_id, second_id = ids
+
+    original = SubmissionService.sync_todos_if_tracked
+    deleted = []
+
+    def sync_and_delete_other(self, db, assignment, **kwargs):
+        result = original(self, db, assignment, **kwargs)
+        if not deleted:  # nach dem ersten Abgleich löscht eine «andere Anfrage» die zweite Abgabe
+            with _session() as other:
+                other.execute(delete(SubmissionAssignment).where(SubmissionAssignment.id == second_id))
+                other.commit()
+            deleted.append(second_id)
+            db.commit()  # wie der Abgleich einer Abgabe mit Pendenzen: danach sind die übrigen Abgaben verfallen
+        return result
+
+    monkeypatch.setattr(SubmissionService, "sync_todos_if_tracked", sync_and_delete_other)
+    try:
+        with _session() as db:
+            grant_tenant_feature(db, tenant_id, "abgabebox").access = "full"
+            db.commit()
+            service.sync_todos_for_tenant(db, tenant_id=tenant_id)  # darf nicht werfen
+        assert deleted
+    finally:
+        with _session() as cleanup:
+            cleanup.execute(delete(SystemErrorLog).where(SystemErrorLog.tenant_id == tenant_id))
             cleanup.execute(delete(Tenant).where(Tenant.id == tenant_id))
             cleanup.commit()

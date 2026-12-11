@@ -785,5 +785,24 @@
   "fineRefundedLater": "Remboursée plus tard",
   "todoPredecessorHidden": "Toutes les tâches ouvertes du procès-verbal précédent n’ont pas été reprises.",
   "hiddenBlockHelpTopic": "Pourquoi masqué ?",
-  "hiddenBlockHelp": "Ce bloc est réglé dans son composant pour être masqué pendant la rédaction du procès-verbal (« Afficher dans l’éditeur » est désactivé). Pendant la préparation, il apparaît atténué pour que tu puisses le vérifier. {pdf, select, yes {Il figure malgré tout dans le PDF (« Afficher dans le PDF » est activé).} other {Il ne figure pas dans le PDF.}} Tu peux modifier cela sous Blocs, au niveau du bloc."
+  "hiddenBlockHelp": "Ce bloc est réglé dans son composant pour être masqué pendant la rédaction du procès-verbal (« Afficher dans l’éditeur » est désactivé). Pendant la préparation, il apparaît atténué pour que tu puisses le vérifier. {pdf, select, yes {Il figure malgré tout dans le PDF (« Afficher dans le PDF » est activé).} other {Il ne figure pas dans le PDF.}} Tu peux modifier cela sous Blocs, au niveau du bloc.",
+  "readingCircle": {
+    "label": "Cercle de lecture",
+    "none": "Aucun cercle de lecture (règle précédente)",
+    "archivedOption": "{name} (archivé)",
+    "chip": "Cercle de lecture : {name}",
+    "chipNone": "Aucun cercle de lecture",
+    "chipLoading": "Cercle de lecture …",
+    "modalTitle": "Cercle de lecture",
+    "protocolHelp": "Seuls les membres du cercle de lecture lisent ce procès-verbal, et seulement une fois clôturé ; ils ne voient jamais les brouillons. Les personnes ayant «Voir les brouillons» le voient toujours. Sans cercle de lecture, la règle précédente s'applique.",
+    "templateLabel": "Cercle de lecture par défaut",
+    "templateHelp": "Les nouveaux procès-verbaux de ce modèle reprennent ce cercle de lecture. Les procès-verbaux existants ne changent pas.",
+    "manageLink": "Gérer les cercles de lecture",
+    "saved": "Cercle de lecture enregistré",
+    "saveFailed": "Le cercle de lecture n'a pas pu être enregistré.",
+    "loadFailed": "Les cercles de lecture n'ont pas pu être chargés.",
+    "apiErrors": {
+      "circle_archived": "Un cercle de lecture archivé ne peut plus être choisi."
+    }
+  }
 }

@@ -836,9 +836,12 @@ fehlende Galerie-Vorschaubilder).
   das Verbindungsbudget aller Pools (≈95 bei `max_connections=150`) prüft `scripts/tests/test_release_config.sh`.
 - **Claude-Connector:** 768m (1.14; bis 1.13 1280m) - Bilder dekodiert der parser-worker, im Connector liegen je
   Bildplatz nur Original und Ergebnis.
-- **Parser-Dienst** (`parser-worker`, 1.14): 768m; im Leerlauf ~90 MB, Kindprozesse starten bei Bedarf und enden
-  nach 2 Minuten ohne Auftrag. Gemessen: je 48-MP-Foto ~300 MB im Kindprozess, zwei parallele Worst-Case-Fotos
-  (38-MB-JPEG) ~650 MB Spitze. Abschnitt 44.
+- **Parser-Dienst** (`parser-worker`): 1536m (1.15; 1.14: 768m, dort vom cgroup-OOM beendet). Im Leerlauf ~30-120 MB,
+  Kindprozesse starten bei Bedarf und enden nach 2 Minuten ohne Auftrag. Gemessen (1.15, je Kindprozess über dem
+  Grundbedarf von ~90 MB): 48-MP-JPEG pHash ~370 MB, 80-MP-PNG ~620 MB, 49-MP-PNG mit Alphakanal ~750 MB. Plätze,
+  Speicherbudget und Adressraum je Kind leitet der Dienst aus dem Limit ab. Abschnitt 44.
+- **media-worker:** 1536m. Spitze beim Umwandeln eines 4K-HDR-Videos (iPhone) ~1.0 GB in ffmpeg (1.14: ~1.3 GB,
+  Warnung «almost out of memory»), dazu der Worker selbst ~150 MB.
 - **Host-RAM:** Die Limits sind bewusst überbucht (Summe aller Dienste rund 25 GB); im Normalbetrieb
   belegt der Stack deutlich weniger (Prod 2.12.2026: rund 4–5 GB). Empfohlen sind 16 GB Host-RAM; die DB
   braucht seit 1.10.2 bis zu 3 GB. Ohne Swap darf die tatsächliche Belegung den freien Host-RAM nie
@@ -3930,9 +3933,27 @@ Unix-Socket `storage-local/parser/parser.sock` an (nur lesend eingebunden, Grupp
   Ausfalls wird nicht nachgeholt. Ausfälle stehen gedrosselt (einmal je
   Minute und Prozess) im Fehlerprotokoll. Der Dienst startet nach einem Absturz selbst neu
   (`restart: unless-stopped`); sonst `scripts/deploy.sh` erneut ausführen.
-- **Last:** zwei Plätze (`PARSER_CONCURRENCY`), Speicherbudget für gleichzeitig verarbeitete Eingaben
-  48 MB (`PARSER_INFLIGHT_MB`): grosse Fotos laufen nacheinander. Wartet eine Anfrage länger als 30 s,
-  gilt der Dienst als ausgelastet (wie nicht erreichbar).
+- **Last und Speicher (1.15, `app/parser/memory.py`):** zwei Plätze (`PARSER_CONCURRENCY`). Vor jedem
+  Bildauftrag liest das Kind nur den Kopf (Format, Abmessungen, Modus); der Dienst schätzt daraus den
+  Dekodier-Speicher (Bildpunkte, bei JPEG nach der draft-Verkleinerung, mal Bytes je Bildpunkt der
+  Operation) und lässt Aufträge nur parallel laufen, solange die Schätzungen zusammen ins Budget passen;
+  ein grösserer Auftrag läuft allein. Budget, Plätze und `RLIMIT_AS` je Kind kommen aus dem cgroup-Limit
+  des Containers (`/sys/fs/cgroup/memory.max`); die Startzeile im Log nennt sie («Dekodier-Budget …,
+  Adressraum je Kind …»). Ein Kind bekommt höchstens so viel Adressraum, wie neben Dienst und zweitem
+  Kind frei ist: ein zu grosses Bild endet mit «too_large» im Kind statt mit einem OOM-Kill. Kinder mit
+  mehr als 160 MB Restspeicher werden nach dem Auftrag ersetzt. Ist `mem_limit` zu klein für zwei
+  Plätze, senkt der Dienst die Zahl selbst (Warnung im Log). Zusätzlich begrenzt `PARSER_INFLIGHT_MB`
+  (48 MB) die Eingabe-Bytes, die der Dienst gleichzeitig hält. Wartet eine Anfrage länger als 30 s,
+  gilt der Dienst als ausgelastet (wie nicht erreichbar). Der Foto-Worker wartet dann und versucht es
+  bis gut eine Minute erneut, danach stellt er den Auftrag zurück (`photo_analysis_job.error` =
+  `requeued:<n>`, Pause 60/120/240 s, zurückgestellte Aufträge hinter den übrigen). Nach drei
+  Zurückstellungen läuft der Auftrag ein letztes Mal; ein Foto, das der Dienst dann noch nicht annimmt,
+  gilt als analysiert ohne Wert («übersprungen», wie zu grosse oder abgebrochene Fotos). Kein Fehler-Job
+  (`PhotoAnalysisJobFailed`) wegen eines Parser-Ausfalls.
+- **OOM prüfen:** `/admin/system` meldet «killed (out of memory)», wenn der Container beendet wurde.
+  Ein vom Kernel beendetes Kind (nicht der Dienst) steht im Log als «Parser-Kindprozess vom Kernel
+  beendet» und kommt beim Aufrufer als «busy» an (Datei nicht schuld). Auf dem Host:
+  `docker inspect -f '{{.State.OOMKilled}} {{.RestartCount}}' <projekt>-parser-worker-1`.
 - **Grenzen:** Schriftdateien des Document Studio (fontTools) und reine Python-Leser für Metadaten
   (JPEG/PNG/WebP-Segmente beim verlustfreien Entfernen von Metadaten, Video-Container, GPS-Entfernen)
   laufen weiter in Backend bzw. Abgabebox (Register C-06, Rest). Die Grenze hält

@@ -37,12 +37,6 @@
   "simple": {
     "title": "Mettre en page le document",
     "titlePage": "Page de titre",
-    "step": {
-      "look": "Apparence",
-      "content": "Contenu",
-      "page": "Page"
-    },
-    "contentSummary": "{visible} blocs visibles sur {total}",
     "contentHelp": "Ce que contient le document, de haut en bas. Touche un bloc pour le régler ; un clic dans l'aperçu mène ici.",
     "hidden": "Masqué",
     "visible": "Afficher «{name}»",
@@ -52,7 +46,7 @@
     "openAdvancedHelp": "Mise en page libre avec surface de travail, champs de données et modèles de page",
     "remove": "Supprimer le bloc",
     "removeConfirm": "Supprimer «{name}» du modèle ?",
-    "add": "+ Ajouter un bloc",
+    "add": "Ajouter un bloc",
     "variantInherit": "Comme le style ({value})",
     "textWithFields": "Ce texte contient des champs de données et se modifie en mode «Avancé».",
     "signatureLabel": "Signature {number}",
@@ -78,12 +72,10 @@
       "fontBrand": "Comme le profil",
       "fontSans": "Sans empattements",
       "fontSerif": "Avec empattements",
-      "styleFromBrandShort": "Style du profil",
-      "fontFromBrandShort": "Police du profil"
+      "colorFromBrand": "De l'identité visuelle « {name} »",
+      "logoReplace": "Remplacer"
     },
     "page": {
-      "withTitlePage": "Avec page de titre",
-      "withoutTitlePage": "Sans page de titre",
       "portrait": "Portrait",
       "landscape": "Paysage",
       "titlePage": "Page de titre propre",
@@ -99,7 +91,15 @@
       "format": "Format",
       "headerLine": "Ligne sous l'en-tête",
       "footerLine": "Ligne au-dessus du pied de page",
-      "footerContact": "Pied de page A4 avec les coordonnées de l'organisation"
+      "footerContact": "Pied de page A4 avec les coordonnées de l'organisation",
+      "margins": "Marges",
+      "margin": {
+        "narrow": "Étroites",
+        "normal": "Normales",
+        "wide": "Larges"
+      },
+      "marginsCustom": "Marges personnalisées du mode « Avancé ». Un choix ici les remplace.",
+      "marginsMaster": "Un gabarit de page de ce modèle a ses propres marges, qui priment. À modifier en mode « Avancé »."
     },
     "block": {
       "protocol": {
@@ -320,7 +320,16 @@
           "label": "Condition"
         }
       }
-    }
+    },
+    "tab": {
+      "design": "Design",
+      "content": "Contenu",
+      "page": "Page"
+    },
+    "sections": "Sections",
+    "sectionsDragHint": "glisser pour trier",
+    "dropHere": "Déposer ici",
+    "addHelp": "Un clic insère le bloc après la section choisie ; avec la souris, on peut aussi le glisser dans la liste."
   },
   "identity": {
     "section": {
@@ -453,21 +462,40 @@
     "useOrganizationLogoNamed": "{name} : utiliser à nouveau le logo de l’organisation"
   },
   "headerFooter": {
-    "mode": {
-      "brand": "Comme dans l'identité visuelle",
-      "custom": "Adapté",
-      "hidden": "Masqué"
-    },
-    "modeHelp": {
-      "brand": "Reprend les réglages de l'identité visuelle, y compris les modifications ultérieures.",
-      "custom": "Seules les indications modifiées ici restent fixes pour ce modèle ; tout le reste suit les modifications de l'identité visuelle.",
-      "hidden": "Ce modèle n'a pas d'en-tête ou de pied de page."
-    },
     "changed": "Adapté",
     "reset": "Comme dans l'identité visuelle",
     "resetField": "{field} : comme dans l'identité visuelle",
     "contactFields": "Indications dans le pied de page A4",
     "contactFieldsHelp": "Les indications elles-mêmes se gèrent dans l'identité visuelle. Les champs vides sont omis.",
-    "emptyInBrand": "(vide dans l'identité visuelle)"
+    "emptyInBrand": "(vide dans l'identité visuelle)",
+    "variant": {
+      "header": {
+        "brand": "Comme dans l'identité visuelle",
+        "logoLeft": "Logo à gauche, date à droite",
+        "logoCenter": "Logo centré",
+        "titleOnly": "Titre seulement",
+        "hidden": "Sans en-tête",
+        "custom": "Adapté"
+      },
+      "footer": {
+        "brand": "Comme dans l'identité visuelle",
+        "textPages": "Numéro · page x sur y",
+        "pagesOnly": "Numéro de page seulement",
+        "contact": "Pied de page A4 avec les coordonnées de l'organisation",
+        "hidden": "Sans pied de page",
+        "custom": "Adapté"
+      }
+    },
+    "variantHelp": {
+      "brand": "Reprend les réglages de l'identité visuelle, y compris les modifications ultérieures.",
+      "preset": "La variante ne fixe que ses propres réglages ; lignes, texte et le reste suivent toujours l'identité visuelle.",
+      "custom": "Seuls les réglages modifiés ici sont fixés pour ce modèle ; le reste suit toujours l'identité visuelle.",
+      "hidden": "Ce modèle n'a pas d'en-tête ni de pied de page."
+    },
+    "logoPosition": "Position du logo",
+    "logoPositionValue": {
+      "left": "À gauche",
+      "center": "Centré"
+    }
   }
 }

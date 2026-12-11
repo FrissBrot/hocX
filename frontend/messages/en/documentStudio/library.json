@@ -228,7 +228,7 @@
     "title": "Templates",
     "unarchive": "Restore",
     "unarchived": "Template restored.",
-    "unpublished": "Not published",
+    "unpublished": "Not active",
     "documentsTitle": "Document templates",
     "documentsDescription": "How minutes, invitations and all other exports look. Only your own and added templates are listed here – everything else is in the catalogue.",
     "exportHistory": "Export history",

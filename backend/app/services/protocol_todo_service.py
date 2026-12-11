@@ -180,7 +180,10 @@ class ProtocolTodoService:
         AccessService.protocol_visibility."""
         rows = self.repository.list_todo_blocks(db, tenant_id)
         if visible is not None:
-            rows = [row for row in rows if visible(SimpleNamespace(id=row.protocol_internal_id, status=row.protocol_status))]
+            rows = [
+                row for row in rows
+                if visible(SimpleNamespace(id=row.protocol_internal_id, status=row.protocol_status, reading_circle_id=row.protocol_reading_circle_id))
+            ]
         return [
             {
                 "block_id": row.block_id,

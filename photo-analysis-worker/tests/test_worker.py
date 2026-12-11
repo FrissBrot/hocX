@@ -105,3 +105,60 @@ def test_process_job_fails_on_transient_storage_errors_instead_of_marking_files_
 
     assert written == []
     assert finished == []
+
+
+def test_parser_unavailable_requeues_the_job_instead_of_failing_it(monkeypatch):
+    """1.15 (Fehlerprotokoll 1.14: nach einem Parser-Ausfall eine Stunde lang PhotoAnalysisJobFailed):
+    Parser-Dienst ausgelastet oder im Neustart ist kein Fehler des Auftrags - er geht mit wachsender
+    Pause zurück in die Warteschlange, ohne «failed» und ohne Fehllauf in /admin/jobs."""
+    from app.parser_protocol import ParserUnavailable
+
+    def unavailable(engine, detector, job, store, **_kwargs):
+        raise ParserUnavailable("busy", "Parser-Dienst ausgelastet")
+
+    calls: list = []
+    sleeps: list = []
+    monkeypatch.setattr(worker, "_process_job", unavailable)
+    monkeypatch.setattr(worker, "requeue_job", lambda engine, job_id, *, count: calls.append(("requeue", job_id, count)))
+    monkeypatch.setattr(worker, "finish_job", lambda engine, job_id, **_kwargs: calls.append(("finish", job_id)))
+    monkeypatch.setattr(worker, "record_job_run", lambda engine, **kwargs: calls.append(("run", kwargs["status"])))
+    monkeypatch.setattr(worker.time, "sleep", sleeps.append)
+
+    for attempt in range(worker.MAX_REQUEUES):
+        error = f"requeued:{attempt}" if attempt else None
+        worker._run_job(engine=None, detector=None, job={"id": "job-9", "tenant_id": 1, "stored_file_ids": [1], "error": error}, store=None)
+
+    assert calls == [("requeue", "job-9", n) for n in range(1, worker.MAX_REQUEUES + 1)]
+    assert sleeps == [worker.PARSER_UNAVAILABLE_PAUSE_SECONDS * 2**n for n in range(worker.MAX_REQUEUES)]
+
+
+def test_photo_still_unavailable_after_max_requeues_is_skipped_not_failed(monkeypatch, tmp_path):
+    """Nach MAX_REQUEUES läuft der Auftrag ein letztes Mal: ein Foto, das der Parser-Dienst weiterhin
+    nicht annimmt, gilt als analysiert ohne Wert («übersprungen»), die übrigen bekommen ihren Wert;
+    der Auftrag ist «done» - kein Fehler-Job, kein endloses Wiederholen."""
+    from app.parser_protocol import ParserUnavailable
+
+    (tmp_path / "gross.jpg").write_bytes(b"a")
+    (tmp_path / "ok.jpg").write_bytes(b"b")
+    monkeypatch.setattr(
+        worker, "fetch_files", lambda engine, ids, **_kwargs: [{"id": 1, "storage_path": "gross.jpg"}, {"id": 2, "storage_path": "ok.jpg"}]
+    )
+
+    def score(detector, image_bytes):
+        if image_bytes == b"a":
+            raise ParserUnavailable("busy", "Speicher des Dienstes erschöpft")
+        return 4.0
+
+    monkeypatch.setattr(worker, "score_face_quality", score)
+    written: list = []
+    calls: list = []
+    monkeypatch.setattr(worker, "write_face_quality_scores_batch", lambda engine, results, **_kwargs: written.append(results))
+    monkeypatch.setattr(worker, "finish_job", lambda engine, job_id, *, status, error=None: calls.append(("finish", status)))
+    monkeypatch.setattr(worker, "record_job_run", lambda engine, **kwargs: calls.append(("run", kwargs["status"])))
+    monkeypatch.setattr(worker, "requeue_job", lambda *args, **kwargs: calls.append(("requeue",)))
+
+    job = {"id": "job-10", "tenant_id": 1, "stored_file_ids": [1, 2], "error": f"requeued:{worker.MAX_REQUEUES}"}
+    worker._run_job(engine=None, detector=None, job=job, store=_FsStore(tmp_path))
+
+    assert written == [[(1, None), (2, 4.0)]]
+    assert calls == [("finish", "done"), ("run", "success")]

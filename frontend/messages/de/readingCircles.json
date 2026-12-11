@@ -1,0 +1,63 @@
+{
+  "pageTitle": "Lesekreise",
+  "pageHint": "Ein Lesekreis bestimmt, wer ein Protokoll lesen darf: nur seine Mitglieder, und erst wenn das Protokoll abgeschlossen ist. Entwürfe sieht ein Lesekreis nie. Wer «Entwürfe ansehen» hat, sieht weiterhin alles. Protokolle ohne Lesekreis folgen der bisherigen Regel.",
+  "newCircle": "Neuer Lesekreis",
+  "showArchived": "Archivierte anzeigen",
+  "empty": "Noch keine Lesekreise.",
+  "emptyFiltered": "Keine aktiven Lesekreise.",
+  "columns": {
+    "name": "Name",
+    "members": "Mitglieder",
+    "usage": "Verwendet",
+    "actions": "Aktionen"
+  },
+  "noMembers": "Keine Mitglieder",
+  "moreMembers": "+{count} weitere",
+  "usage": "{protocols, plural, one {# Protokoll} other {# Protokolle}}, {templates, plural, one {# Vorlage} other {# Vorlagen}}",
+  "lacksReadBadge": "{count, plural, one {# Mitglied ohne «Sitzungen ansehen»} other {# Mitglieder ohne «Sitzungen ansehen»}}",
+  "badges": {
+    "archived": "Archiviert"
+  },
+  "actions": {
+    "menu": "Aktionen für «{name}»",
+    "edit": "Bearbeiten",
+    "archive": "Archivieren",
+    "unarchive": "Wiederherstellen",
+    "delete": "Löschen"
+  },
+  "form": {
+    "createTitle": "Neuer Lesekreis",
+    "editTitle": "Lesekreis bearbeiten",
+    "description": "Mitglieder sind Rollen und einzelne Personen. Sie lesen Protokolle mit diesem Lesekreis, sobald sie abgeschlossen sind.",
+    "name": "Name",
+    "descriptionLabel": "Beschreibung",
+    "roles": "Rollen",
+    "rolesPlaceholder": "Rollen wählen",
+    "rolesHelp": "Alle Personen mit einer dieser Rollen gehören dazu.",
+    "rolesUnavailable": "Die Rollen konnten nicht geladen werden. Bestehende Rollen bleiben erhalten.",
+    "people": "Personen",
+    "peoplePlaceholder": "Personen wählen",
+    "peopleHelp": "Einzelne Personen zusätzlich zu den Rollen.",
+    "lacksRead": "Ohne «Sitzungen ansehen» – liest das Protokoll erst mit diesem Recht: {names}",
+    "cancel": "Abbrechen",
+    "save": "Speichern",
+    "create": "Anlegen"
+  },
+  "deleteConfirm": "Lesekreis «{name}» löschen?",
+  "inUseConfirm": "«{name}» wird noch von Protokollen oder Vorlagen verwendet und lässt sich nicht löschen. Stattdessen archivieren? Er gilt dort weiter, lässt sich aber nicht mehr neu wählen.",
+  "archiveConfirm": "Lesekreis «{name}» archivieren? Er gilt für bestehende Protokolle und Vorlagen weiter, lässt sich aber nicht mehr neu wählen.",
+  "toasts": {
+    "created": "Lesekreis angelegt",
+    "saved": "Lesekreis gespeichert",
+    "deleted": "Lesekreis gelöscht",
+    "archived": "Lesekreis archiviert",
+    "unarchived": "Lesekreis wiederhergestellt",
+    "saveFailed": "Lesekreis konnte nicht gespeichert werden.",
+    "deleteFailed": "Lesekreis konnte nicht gelöscht werden."
+  },
+  "apiErrors": {
+    "circle_name_taken": "Ein Lesekreis mit diesem Namen besteht bereits.",
+    "circle_member_unknown": "Eine gewählte Rolle oder Person gibt es nicht mehr.",
+    "circle_in_use": "Der Lesekreis wird noch verwendet und lässt sich nur archivieren."
+  }
+}

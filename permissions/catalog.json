@@ -267,6 +267,13 @@
       "implies": []
     },
     {
+      "key": "reading_circles.manage",
+      "area": "administration",
+      "feature": null,
+      "requires_mfa": true,
+      "implies": []
+    },
+    {
       "key": "data.export",
       "area": "administration",
       "feature": null,

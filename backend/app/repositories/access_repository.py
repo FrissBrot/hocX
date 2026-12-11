@@ -1,9 +1,10 @@
 from __future__ import annotations
 
-from sqlalchemy import delete, distinct, exists, func, or_, select, union_all
+from sqlalchemy import and_, delete, distinct, exists, func, or_, select, union_all
 from sqlalchemy.orm import Session
 
 from app.models import (
+    CircleMember,
     DocumentExport,
     Participant,
     Protocol,
@@ -15,6 +16,7 @@ from app.models import (
     Template,
     TemplateParticipant,
     UserProtocolAccess,
+    UserRole,
     UserTemplateAccess,
     WordImportDocument,
 )
@@ -30,12 +32,41 @@ class AccessRepository:
         return list(db.scalars(statement))
 
     def list_protocol_ids(self, db: Session, *, user_id: int, tenant_id: int) -> list[int]:
+        """Zugeordnete Protokolle eines eingeschränkten Lesers (Ressourcenregel R3) - nur solche
+        OHNE Lesekreis: bei einem Protokoll mit Kreis entscheidet allein der Kreis (Lesekreise K2,
+        Entscheid F4 B), die Zuordnung über die Sitzungsvorlage öffnet es nicht."""
         statement = (
             select(UserProtocolAccess.protocol_id)
-            .where(UserProtocolAccess.user_id == user_id, UserProtocolAccess.tenant_id == tenant_id)
+            .join(Protocol, Protocol.id == UserProtocolAccess.protocol_id)
+            .where(
+                UserProtocolAccess.user_id == user_id,
+                UserProtocolAccess.tenant_id == tenant_id,
+                Protocol.tenant_id == tenant_id,
+                Protocol.reading_circle_id.is_(None),
+            )
             .order_by(UserProtocolAccess.protocol_id.asc())
         )
         return list(db.scalars(statement))
+
+    def circle_ids_for_user(self, db: Session, *, user_id: int | None, tenant_id: int | None) -> list[int]:
+        """Kreise des Mandanten, in denen das Konto Mitglied ist - direkt (kind «user») oder über
+        eine seiner Rollen (kind «role», user_role). Archivierte Kreise zählen weiter: sie wirken an
+        den Protokollen, die sie tragen."""
+        if user_id is None or tenant_id is None:
+            return []
+        roles = select(UserRole.role_id).where(UserRole.user_id == user_id, UserRole.tenant_id == tenant_id)
+        statement = (
+            select(CircleMember.circle_id)
+            .distinct()
+            .where(
+                CircleMember.tenant_id == tenant_id,
+                or_(
+                    and_(CircleMember.kind == "user", CircleMember.user_id == user_id),
+                    and_(CircleMember.kind == "role", CircleMember.role_id.in_(roles)),
+                ),
+            )
+        )
+        return sorted(db.scalars(statement))
 
     def has_scoped_access(self, db: Session, *, user_id: int, tenant_id: int) -> bool:
         return bool(
@@ -133,7 +164,10 @@ class AccessRepository:
         return db.scalar(select(Protocol.tenant_id).where(Protocol.id == protocol_id))
 
     def tenant_and_status_for_protocol(self, db: Session, *, protocol_id: int):
-        return db.execute(select(Protocol.tenant_id, Protocol.status).where(Protocol.id == protocol_id)).one_or_none()
+        # id und reading_circle_id für ProtocolReadScope.allows (Lesekreise, K2)
+        return db.execute(
+            select(Protocol.id, Protocol.tenant_id, Protocol.status, Protocol.reading_circle_id).where(Protocol.id == protocol_id)
+        ).one_or_none()
 
     def tenant_id_for_template(self, db: Session, *, template_id: int) -> int | None:
         return db.scalar(select(Template.tenant_id).where(Template.id == template_id))
@@ -178,6 +212,13 @@ class AccessRepository:
         (photos.read, wie file_trash_service.is_media) - nicht zur Ablage (files.read)."""
         mime = db.scalar(select(StoredFile.mime_type).where(StoredFile.id == stored_file_id)) or ""
         return mime.startswith("image/") or mime.startswith("video/")
+
+    def is_document_export_file(self, db: Session, *, stored_file_id: int, tenant_id: int) -> bool:
+        """Datei eines Dokument-Exports dieses Mandanten (Zugriff regelt export_file_allows über die
+        Datenmarken des Inhalts)."""
+        return db.scalar(
+            select(DocumentExport.id).where(DocumentExport.stored_file_id == stored_file_id, DocumentExport.tenant_id == tenant_id).limit(1)
+        ) is not None
 
     def is_own_document_export_file(self, db: Session, *, stored_file_id: int, user_id: int, tenant_id: int) -> bool:
         """PDF der Dokument-Engine ohne Protokollbezug, das diese Person in diesem Mandanten

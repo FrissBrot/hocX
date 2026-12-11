@@ -72,9 +72,12 @@ def _todo_block_or_404(db: Session, user: CurrentUser, block_id: uuid.UUID) -> P
     return block
 
 
-def _note_todos_change(db: Session, protocol_id: int | None, block_id: int | None, user: CurrentUser) -> None:
-    """Pendenzenliste eines Protokollblocks ändert sich (gemeinsam mit CalDAV, todo_status_service)."""
-    todo_status_service.note_todos_change(db, protocol_id, block_id, user)
+def _note_todos_change(
+    db: Session, protocol_id: int | None, block_id: int | None, user: CurrentUser, *, writes_content: bool = True
+) -> None:
+    """Pendenzenliste eines Protokollblocks ändert sich (gemeinsam mit CalDAV, todo_status_service).
+    ``writes_content=False``: blosses Abhaken zählt nicht als Schreiben (Vier-Augen, E2)."""
+    todo_status_service.note_todos_change(db, protocol_id, block_id, user, writes_content=writes_content)
 
 
 def _broadcast_block_todos(db: Session, protocol_id: int | None, block_id: int | None, user: CurrentUser) -> None:
@@ -442,6 +445,10 @@ _COLLECTIVE_MESSAGES = {
 }
 
 
+# Felder, die nur den Status einer Pendenz setzen (kein Schreiben am Protokoll, Vier-Augen E2)
+_STATUS_ONLY_FIELDS = frozenset({"todo_status_id", "completed_at"})
+
+
 @router.patch("/protocol-todos/{todo_id}", response_model=ProtocolTodoRead)
 def patch_todo(
     todo_id: uuid.UUID,
@@ -490,7 +497,11 @@ def patch_todo(
                 changed_by=collab_events.last_actor_name(db, protocol_id, block_id=existing.protocol_element_block_id, kinds=("todos",))
                 if protocol_id else None,
             )
-    _note_todos_change(db, protocol_id, existing.protocol_element_block_id, user)
+    # Blosses Abhaken (nur Status/Erledigt-Zeitpunkt) macht die Person nicht zur Schreibenden des Protokolls
+    _note_todos_change(
+        db, protocol_id, existing.protocol_element_block_id, user,
+        writes_content=bool(payload.model_fields_set - _STATUS_ONLY_FIELDS),
+    )
     fine_changes: dict = {}
     try:
         todo = service.update_todo(
@@ -1174,7 +1185,7 @@ def close_collective(
     except todo_fine_service.TodoFineError as exc:
         raise HTTPException(status_code=409, detail={"code": exc.code, "message": str(exc)}) from exc
     protocol_id = access_service.repository.protocol_id_for_todo(db, todo_id=existing.id)
-    _note_todos_change(db, protocol_id, existing.protocol_element_block_id, user)
+    _note_todos_change(db, protocol_id, existing.protocol_element_block_id, user, writes_content=False)  # nur Status
     try:
         for child in open_children:
             previous_status_id = child.todo_status_id

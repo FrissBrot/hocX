@@ -42,7 +42,8 @@ const TABS_BY_HREF: Record<string, (t: TFunc, session: SessionInfo | null) => Ro
   // Jahreszyklus nur mit templates.manage - wie der Tab auf der Seite selbst.
   "/templates": (t, session) => protocolTemplateTabs(t, can(session, "templates.manage")),
   "/documents/brand": designAreaTabs,
-  "/users": userAreaTabs,
+  // Reiter «Lesekreise» nur mit reading_circles.manage (1.15, K2)
+  "/users": (t, session) => userAreaTabs(t, can(session, "access.manage"), can(session, "reading_circles.manage")),
   "/tenant-settings/privacy": privacyTabs,
   "/tenant-settings/domains": domainTabs,
 };

@@ -256,6 +256,12 @@
         "label": "Change closed records",
         "description": "Edit historical lists of earlier cycles and reopen closed financial years and finalised minutes. Always requires a reason and is logged."
       }
+    },
+    "reading_circles": {
+      "manage": {
+        "label": "Manage reading circles",
+        "description": "Create, edit and archive circles of roles and people. A reading circle determines who may read a completed protocol."
+      }
     }
   },
   "permissionsHelp": "A role bundles permissions; an account gets all permissions of its roles. «MFA» means: whoever has it signs in with a second factor. «Module not booked»: only takes effect with that subscription module. Greyed out: you do not have it yourself, or it follows from another permission.",

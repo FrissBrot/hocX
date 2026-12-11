@@ -58,6 +58,7 @@
     "footer_text": "",
     "footer_visible": true,
     "header_line": true,
+    "header_logo_position": "left",
     "header_show_date": true,
     "header_show_logo": true,
     "header_show_title": true,

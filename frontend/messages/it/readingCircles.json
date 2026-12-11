@@ -1,0 +1,63 @@
+{
+  "pageTitle": "Cerchie di lettura",
+  "pageHint": "Una cerchia di lettura stabilisce chi può leggere un verbale: solo i suoi membri, e solo quando il verbale è concluso. Una cerchia di lettura non vede mai le bozze. Chi ha «Vedere le bozze» continua a vedere tutto. I verbali senza cerchia di lettura seguono la regola precedente.",
+  "newCircle": "Nuova cerchia di lettura",
+  "showArchived": "Mostra archiviate",
+  "empty": "Ancora nessuna cerchia di lettura.",
+  "emptyFiltered": "Nessuna cerchia di lettura attiva.",
+  "columns": {
+    "name": "Nome",
+    "members": "Membri",
+    "usage": "Usata da",
+    "actions": "Azioni"
+  },
+  "noMembers": "Nessun membro",
+  "moreMembers": "+{count} altri",
+  "usage": "{protocols, plural, one {# verbale} other {# verbali}}, {templates, plural, one {# modello} other {# modelli}}",
+  "lacksReadBadge": "{count, plural, one {# membro senza «Vedere le sedute»} other {# membri senza «Vedere le sedute»}}",
+  "badges": {
+    "archived": "Archiviata"
+  },
+  "actions": {
+    "menu": "Azioni per «{name}»",
+    "edit": "Modifica",
+    "archive": "Archivia",
+    "unarchive": "Ripristina",
+    "delete": "Elimina"
+  },
+  "form": {
+    "createTitle": "Nuova cerchia di lettura",
+    "editTitle": "Modifica cerchia di lettura",
+    "description": "I membri sono ruoli e singole persone. Leggono i verbali con questa cerchia di lettura non appena sono conclusi.",
+    "name": "Nome",
+    "descriptionLabel": "Descrizione",
+    "roles": "Ruoli",
+    "rolesPlaceholder": "Scegli ruoli",
+    "rolesHelp": "Ne fanno parte tutte le persone con uno di questi ruoli.",
+    "rolesUnavailable": "Non è stato possibile caricare i ruoli. I ruoli esistenti vengono mantenuti.",
+    "people": "Persone",
+    "peoplePlaceholder": "Scegli persone",
+    "peopleHelp": "Singole persone in aggiunta ai ruoli.",
+    "lacksRead": "Senza «Vedere le sedute» – legge il verbale solo con questo diritto: {names}",
+    "cancel": "Annulla",
+    "save": "Salva",
+    "create": "Crea"
+  },
+  "deleteConfirm": "Eliminare la cerchia di lettura «{name}»?",
+  "inUseConfirm": "«{name}» è ancora usata da verbali o modelli e non può essere eliminata. Archiviarla invece? Continua a valere lì, ma non può più essere scelta.",
+  "archiveConfirm": "Archiviare la cerchia di lettura «{name}»? Continua a valere per i verbali e i modelli esistenti, ma non può più essere scelta.",
+  "toasts": {
+    "created": "Cerchia di lettura creata",
+    "saved": "Cerchia di lettura salvata",
+    "deleted": "Cerchia di lettura eliminata",
+    "archived": "Cerchia di lettura archiviata",
+    "unarchived": "Cerchia di lettura ripristinata",
+    "saveFailed": "Non è stato possibile salvare la cerchia di lettura.",
+    "deleteFailed": "Non è stato possibile eliminare la cerchia di lettura."
+  },
+  "apiErrors": {
+    "circle_name_taken": "Esiste già una cerchia di lettura con questo nome.",
+    "circle_member_unknown": "Un ruolo o una persona scelti non esistono più.",
+    "circle_in_use": "La cerchia di lettura è ancora in uso e può solo essere archiviata."
+  }
+}

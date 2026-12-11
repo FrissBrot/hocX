@@ -721,6 +721,11 @@
       "css_gzip_kb": 48,
       "css_raw_kb": 300
     },
+    "/users/reading-circles": {
+      "js_gzip_kb": 286,
+      "css_gzip_kb": 48,
+      "css_raw_kb": 300
+    },
     "/users/roles": {
       "js_gzip_kb": 268,
       "css_gzip_kb": 48,
