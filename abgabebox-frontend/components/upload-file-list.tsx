@@ -1,15 +1,40 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 
 // Ausgewählte Dateien vor dem Absenden. Jeder Entfernen-Knopf nennt seine Datei im
 // zugänglichen Namen - sonst hört ein Screenreader bei mehreren Dateien nur «Entfernen,
 // Entfernen, Entfernen» und weiss nicht, welche Datei er wegnimmt.
-export function UploadFileList({ files, onRemove }: { files: File[]; onRemove: (index: number) => void }) {
+// Nach «Entfernen» verschwindet der fokussierte Knopf: Fokus auf den Knopf an derselben Stelle
+// (bzw. den letzten), ohne Dateien auf onEmptied (Auswahlfläche) - nie auf <body>.
+export function UploadFileList({
+  files,
+  onRemove,
+  onEmptied,
+}: {
+  files: File[];
+  onRemove: (index: number) => void;
+  onEmptied?: () => void;
+}) {
   const t = useTranslations("abgabebox.upload");
+  const listRef = useRef<HTMLUListElement>(null);
+  const pendingFocus = useRef<number | null>(null);
+  useEffect(() => {
+    const index = pendingFocus.current;
+    if (index === null) return;
+    pendingFocus.current = null;
+    const buttons = listRef.current?.querySelectorAll<HTMLButtonElement>(".file-remove");
+    if (buttons && buttons.length > 0) buttons[Math.min(index, buttons.length - 1)].focus();
+    else onEmptied?.();
+  }, [files, onEmptied]);
+  function remove(index: number) {
+    pendingFocus.current = index;
+    onRemove(index);
+  }
   if (files.length === 0) return null;
   return (
-    <ul className="file-list">
+    <ul className="file-list" ref={listRef}>
       {files.map((file, i) => {
         const ext = fileExtension(file.name);
         return (
@@ -19,7 +44,7 @@ export function UploadFileList({ files, onRemove }: { files: File[]; onRemove: (
               <span className="file-name">{file.name}</span>
               <span className="file-size">{formatSize(file.size)}</span>
             </span>
-            <button type="button" className="file-remove" onClick={() => onRemove(i)} aria-label={t("removeFile", { filename: file.name })}>✕</button>
+            <button type="button" className="file-remove" onClick={() => remove(i)} aria-label={t("removeFile", { filename: file.name })}>✕</button>
           </li>
         );
       })}

@@ -131,7 +131,7 @@ describe("AdminSystemStatus", () => {
     expect(screen.getByText("Speicherplatz knapp")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Storage →" })).toHaveAttribute("href", "/admin/storage");
     // Ereignisse: Art als eigene Markierung, der Text ohne «Behoben:»-Präfix
-    const resolved = screen.getByText("Job export_cleanup ist fehlgeschlagen").closest("li")!;
+    const resolved = screen.getByText("Job Exporte aufräumen ist fehlgeschlagen").closest("li")!;
     expect(within(resolved).getByText("Behoben")).toBeInTheDocument();
     expect(screen.getByText("Container frontend wurde neu gestartet")).toBeInTheDocument();
   });

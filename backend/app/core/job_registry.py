@@ -166,6 +166,9 @@ JOB_DEFINITIONS: tuple[JobDefinition, ...] = (
     # hocX Nonprofit (1.13): nach Entzug und Periodenende Features «nur lesen», Erinnerung 30 Tage vor
     # Ablauf der Zulassung, Ablauf an die Plattform-Owner melden (täglich, idempotent)
     _loop("nonprofit_lifecycle", "maintenance", 24 * 60, manual=True),
+    # Mail-Domain (1.15): öffentliche DNS-Einträge (SPF, DKIM, DMARC, CAA, MTA-STS, TLS-RPT) täglich;
+    # nur Abfragen, darum auch von Hand auslösbar. Ein paar Tage Ausfall sind harmlos.
+    _loop("mail_domain_check", "maintenance", 24 * 60, max_silence_seconds=4 * 24 * 60 * 60, manual=True),
     # Leak-Prüfung: Konten mit veralteter Prüfung für die nächste Anmeldung vormerken (täglich)
     _loop("password_breach_recheck", "maintenance", 24 * 60),
     # Kennzahlen-Rollup (Dashboard/Analysen): tickt stündlich, rechnet nur fehlende Tage.

@@ -53,6 +53,7 @@
     "documentDefaultsHelp": "Applies unless a template specifies otherwise.",
     "documentLanguage": "Organisation document language",
     "documentLanguageHelp": "Default for all exports, changeable per document in the export dialog.",
+    "documentLanguageLoadFailed": "The document language could not be loaded. Reload the page and try again.",
     "documentLanguageSaved": "Document language saved.",
     "duplicate": "Duplicate",
     "editor": "Edit profile",

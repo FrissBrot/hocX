@@ -4,6 +4,9 @@
     "footer": "Questo messaggio proviene da {tenant} tramite hocX.",
     "settingsHint": "Scegli quali e-mail ricevere nelle tue impostazioni delle notifiche: {url}",
     "noLoginHint": "Domande su questo messaggio? Rivolgiti a {tenant}.",
+    "reasonSettings": "Ricevi questa e-mail perché questa notifica è attivata nel tuo account presso {tenant}.",
+    "reasonNoLogin": "Ricevi questa e-mail perché {tenant} ti ha registrato con questo indirizzo.",
+    "reasonAccount": "Ricevi questa e-mail perché riguarda il tuo account presso {tenant}.",
     "todo": {
       "subjectNew": "{tenant}: nuovi compiti per te",
       "subjectReminder": "{tenant}: promemoria dei tuoi compiti",

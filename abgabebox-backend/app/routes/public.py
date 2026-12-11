@@ -577,6 +577,13 @@ async def _upload_impl(  # loop-ok: nur über run_coroutine_in_thread (upload)
             params={"max": settings.max_files_per_upload_request},
         )
 
+    def _still_accepting() -> bool:
+        """Entscheid E8: vor dem Speichern erneut prüfen, ob Link, Abgabe und Element noch gelten."""
+        return _upload_target_still_valid(
+            db, link_token=link_token, assignment_slug=assignment_slug, element_ref=element_ref,
+            tenant=tenant, assignment=assignment, element=element,
+        )
+
     # Eigenes Staging-Verzeichnis je Anfrage (Name vom Server, nie aus dem Dateinamen), am Ende
     # immer gelöscht - auch bei Fehlern und Ablehnungen.
     staging_dir = Path(await asyncio.to_thread(tempfile.mkdtemp, prefix="upload-", dir=_staging_root()))
@@ -584,12 +591,50 @@ async def _upload_impl(  # loop-ok: nur über run_coroutine_in_thread (upload)
         return await _process_upload(
             db, request_ref=request_ref, tenant=tenant, assignment=assignment, element=element, element_ref=element_ref,
             files=files, include_gps=include_gps, staging_dir=staging_dir, log=_log, log_files=_log_files,
+            still_accepting=_still_accepting,
         )
     except InsufficientStorage:
         _log("validation_failed", "Zu wenig freier Speicher für den Upload")
         raise PublicError(507, "insufficient_storage", "Zu wenig freier Speicher für den Upload") from None
     finally:
         await asyncio.to_thread(shutil.rmtree, staging_dir, True)
+
+
+UPLOAD_DISCARDED = "Die Abgabe ist nicht mehr erreichbar - die Dateien wurden nicht gespeichert"
+
+
+def _upload_target_still_valid(
+    db: Session, *, link_token: str, assignment_slug: str, element_ref: str, tenant: dict, assignment: dict, element: dict,
+) -> bool:
+    """Entscheid E8 (1.15): ein Upload kann Minuten dauern (Staging, Virenscan). Wurde in der Zeit
+    die Abgabe deaktiviert, vom Link genommen, der Link entzogen bzw. neu erzeugt, die Abgabebox
+    abbestellt oder das Element geschlossen bzw. sein Zeitfenster beendet, wird nichts gespeichert.
+    Dieselben Prüfungen wie am Anfang der Anfrage, mit frischen Daten; Schliessen und Löschen
+    prüft insert_full_upload zusätzlich unter dem Element-Lock."""
+    try:
+        current_tenant = _get_tenant_or_404(db, link_token)
+        current_assignment = _get_assignment_or_404(db, current_tenant, assignment_slug)
+    except PublicError:
+        return False
+    if current_tenant.get("id") != tenant.get("id") or current_tenant.get("link_id") != tenant.get("link_id"):
+        return False
+    if current_assignment.get("id") != assignment.get("id"):
+        return False
+    current_element = element_resolver.resolve_single_element(db, current_assignment, element_ref)
+    return current_element is not None and repository.element_key(current_element) == repository.element_key(element)
+
+
+async def _discard_quarantined(db: Session, quarantine_files: list[dict]) -> None:  # loop-ok: nur über run_coroutine_in_thread (upload)
+    """Quarantäne-Dateien eines verworfenen Uploads löschen (best effort: Reste entfernt der
+    Quarantäne-Cleanup, da sie nirgends referenziert sind)."""
+    for f in quarantine_files:
+        try:
+            await asyncio.to_thread(delete_object, db, f["storage_path"])
+            db.commit()
+        except Exception as exc:
+            # Best effort (Quarantäne-Cleanup räumt Reste); nur der Typ, keine Pfade
+            _history_logger.warning("Quarantäne-Datei nicht gelöscht (%s)", type(exc).__name__)
+            db.rollback()
 
 
 async def _stage_all(  # loop-ok: nur über run_coroutine_in_thread (upload)
@@ -728,7 +773,7 @@ async def _precheck_before_scan(  # loop-ok: nur über run_coroutine_in_thread (
 
 async def _process_upload(  # loop-ok: nur über run_coroutine_in_thread (upload)
     db: Session, *, request_ref, tenant: dict, assignment: dict, element: dict, element_ref: str,
-    files: list[UploadFile], include_gps: bool, staging_dir: Path, log, log_files,
+    files: list[UploadFile], include_gps: bool, staging_dir: Path, log, log_files, still_accepting=None,
 ):
     _log, _log_files = log, log_files
     max_files = assignment["max_files_per_element"]
@@ -932,13 +977,8 @@ async def _process_upload(  # loop-ok: nur über run_coroutine_in_thread (upload
 
         # Step 3: Infected → delete quarantine files, reject upload.
         if "infected" in scan_results or "error" in scan_results:
-            for f in quarantine_files:
-                try:
-                    await asyncio.to_thread(delete_object, db, f["storage_path"])
-                    db.commit()
-                except Exception:
-                    # Rest bleibt in der Quarantäne und wird vom Cleanup-Loop entfernt.
-                    db.rollback()
+            # Rest bleibt in der Quarantäne und wird vom Cleanup-Loop entfernt.
+            await _discard_quarantined(db, quarantine_files)
             _log_files([
                 ("infected" if status == "infected" else "scan_failed", f["_client_name"], f["file_size_bytes"])
                 for f, status in zip(quarantine_files, scan_results)
@@ -955,6 +995,13 @@ async def _process_upload(  # loop-ok: nur über run_coroutine_in_thread (upload
         # every file in this request back in quarantine, including ones that scanned cleanly,
         # instead of only the one actually still pending.
         any_pending = "pending" in scan_results
+
+        # Entscheid E8: vor dem Verschieben (solange alles noch in der Quarantäne liegt) prüfen, ob
+        # Link, Abgabe und Element noch gelten - sonst verwerfen und das dem Absender melden.
+        if still_accepting is not None and not still_accepting():
+            await _discard_quarantined(db, quarantine_files)
+            _log("element_closed", "Abgabe oder Link während des Uploads geändert - nicht gespeichert")
+            raise PublicError(409, "upload_discarded", UPLOAD_DISCARDED)
 
         # Step 4: Clean → move from quarantine to regular storage before DB insert; pending
         # stays in quarantine untouched (the rescan sweep resolves it later).
@@ -987,6 +1034,7 @@ async def _process_upload(  # loop-ok: nur über run_coroutine_in_thread (upload
                 manual_element_id=element.get("manual_element_id"),
                 files=saved_files,
                 close_after=close_after,
+                link_id=tenant.get("link_id"),
             )
         except Exception as exc:
             closed_meanwhile = isinstance(exc, repository.ElementClosedError)
@@ -1004,6 +1052,9 @@ async def _process_upload(  # loop-ok: nur über run_coroutine_in_thread (upload
                     db.commit()
                 except Exception:
                     db.rollback()
+            if isinstance(exc, repository.UploadDiscardedError):
+                _log("element_closed", "Abgabe oder Link während des Uploads geändert - nicht gespeichert")
+                raise PublicError(409, "upload_discarded", UPLOAD_DISCARDED) from None
             if closed_meanwhile:
                 _log("element_closed", "Element wurde während des Uploads geschlossen")
                 # erwarteter Fall (kein Programmfehler), daher nicht ins Fehlerprotokoll

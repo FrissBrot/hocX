@@ -623,6 +623,7 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
         key={editingTodo.id}
         todo={editingTodo}
         canEdit={canEdit}
+        showFine={finesEnabled && canEdit}
         canCollectSubmission={canEdit && can(session, "submissions.manage")}
         canReadSubmission={can(session, "submissions.read")}
         participants={participants}

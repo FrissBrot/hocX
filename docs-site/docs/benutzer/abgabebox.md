@@ -295,7 +295,8 @@ ab, erfährt sie es per Mail und kann die Abgabe selbst korrigieren.
   Pendenz ist wieder offen, und alle, die Abgaben verwalten, bekommen eine Mail
   ([Änderungen an Abgaben](benachrichtigungen.md#kategorien)). Im Abgabefeld steht, wie viele
   Dateien zurückgezogen wurden; mit **Zurückgezogene wiederherstellen** nimmst du sie wieder zur
-  Abgabe. Nach **30 Tagen** löscht hocX zurückgezogene Dateien endgültig. Direkt verknüpfte Fotos
+  Abgabe – aber nur, solange die erlaubte Anzahl Dateien im Abgabefeld nicht überschritten wird
+  (inzwischen neu abgegebene Dateien zählen mit). Nach **30 Tagen** löscht hocX zurückgezogene Dateien endgültig. Direkt verknüpfte Fotos
   werden dann nur von der Abgabe gelöst und bleiben unter «Dateien».
 - **Nach dem Zurückziehen nur noch über den persönlichen Link** (Option bei «Ansehen, zurückziehen
   und neu abgeben»): Das Abgabefeld verschwindet dann aus der gemeinsamen Abgabebox, bis die
@@ -408,6 +409,12 @@ Klicke in einer Abgabe auf ein Abgabefeld. Im Fenster findest du unter den Datei
 **Abgabefeld schliessen**. Ein geschlossenes Abgabefeld verschwindet sofort aus der öffentlichen
 Abgabebox, auch wenn sein Zeitfenster noch läuft. Bereits eingereichte Dateien bleiben
 erhalten.
+
+Läuft gerade ein Upload, während du das Abgabefeld schliesst, die Abgabe deaktivierst, sie vom
+Upload-Link nimmst oder den Link entziehst, prüft hocX vor dem Speichern noch einmal: Die Dateien
+werden dann nicht gespeichert, und die einreichende Person sieht die Meldung «Die Abgabe wurde
+während des Uploads geschlossen oder geändert. Die Dateien wurden nicht gespeichert.» Dasselbe gilt
+für den [persönlichen Link](#persoenlicher-link).
 
 Mit **Wieder aufschalten** öffnest du ein geschlossenes Abgabefeld wieder – egal ob du es von
 Hand geschlossen hast oder ob es [automatisch](#automatisch-schliessen) geschlossen wurde. Die

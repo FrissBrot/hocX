@@ -429,7 +429,9 @@
       "setup_reminder": "Einrichtung: Erinnerung",
       "setup_desktop_link": "Einrichtung: Link für den Computer",
       "platform_nonprofit_lapsed": "Nonprofit: nur lesen",
-      "platform_nonprofit_expiring": "Nonprofit: bestätigen"
+      "platform_nonprofit_expiring": "Nonprofit: bestätigen",
+      "hitobito_events_new": "Neue Anlässe aus der externen Quelle",
+      "storage_threshold": "Speicher: Schwelle erreicht"
     },
     "reasons": {
       "recipient_missing": "Empfänger gelöscht",

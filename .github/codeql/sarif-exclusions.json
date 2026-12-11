@@ -1,0 +1,7 @@
+[
+  {
+    "rule": "py/weak-sensitive-data-hashing",
+    "path": "backend/app/core/password_leak.py",
+    "reason": "SHA-1 dient hier nicht dem Speichern von Passwörtern, sondern ist das von der HIBP-Range-API vorgegebene Format der k-Anonymitäts-Abfrage (nur die ersten 5 Hex-Zeichen gehen raus, SEC-AUTH-015). Gespeichert werden Passwörter mit PBKDF2-SHA256 und Salt (app/core/security.py). Nur diese Regel in nur dieser Datei."
+  }
+]

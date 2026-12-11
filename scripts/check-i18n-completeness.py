@@ -18,6 +18,9 @@ Geprueft wird pro App (APP_ROOTS - das sind Verzeichnisse, keine Sprachen, daher
   4. Jede Namespace-Datei ist gueltiges JSON mit identischer, vollstaendig verschachtelter
      Key-Struktur ueber alle Locales hinweg (fehlende UND zusaetzliche/verwaiste Keys).
   5. Kein Leaf-Wert ist ein leerer String (das waere eine de-facto fehlende Uebersetzung).
+  6. Backend-Kataloge <-> Uebersetzungen (F-325): jeder Job-Name, jede Job-Kategorie und jeder
+     Job-Dienst, jede Systempruefung, jede Mail-Art und jeder Mail-Ueberspringgrund aus dem
+     Backend hat in jeder Locale einen Text (sonst zeigt die Oberflaeche den rohen Code).
 
 Bei jedem Fund: Exit-Code 1 und eine fuer Menschen lesbare Liste, gruppiert wie
 "Missing translations in fr: - participants.import.success".
@@ -30,7 +33,7 @@ from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from i18n_catalog import CatalogError, load_namespace, namespace_names, relative_structure  # noqa: E402
+from i18n_catalog import CatalogError, backend_catalog_expectations, load_namespace, namespace_names, relative_structure  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 LOCALES_SOURCE = ROOT / "i18n/locales.json"
@@ -150,9 +153,38 @@ def check_app(app: str, default_locale: str, locales: list[str]) -> list[str]:
     return problems
 
 
+def check_backend_catalogs(locales: list[str]) -> list[str]:
+    """Jeder technische Schluessel aus dem Backend braucht in jeder Locale einen Text (F-325)."""
+    problems: list[str] = []
+    messages_dir = ROOT / "frontend" / "messages"
+    for locale in locales:
+        locale_dir = messages_dir / locale
+        if not locale_dir.is_dir():
+            continue  # bereits oben gemeldet
+        loaded: dict[str, Any] = {}
+        for label, (namespace, path), expected in backend_catalog_expectations():
+            if namespace not in loaded:
+                try:
+                    loaded[namespace] = load_namespace(locale_dir, namespace)
+                except (CatalogError, json.JSONDecodeError):
+                    loaded[namespace] = {}  # Fehler meldet check_app
+            node: Any = loaded[namespace]
+            for part in path.split("."):
+                node = node.get(part, {}) if isinstance(node, dict) else {}
+            present = set(node) if isinstance(node, dict) else set()
+            missing = sorted(expected - present)
+            if missing:
+                problems.append(
+                    f"Backend-Katalog ohne Uebersetzung in frontend/{locale} ({namespace}.{path}) - {label}:\n"
+                    + "\n".join(f"  - {k}" for k in missing)
+                )
+    return problems
+
+
 def main() -> int:
     default_locale, locales = load_registered_locales()
     all_problems: list[str] = []
+    all_problems.extend(check_backend_catalogs(locales))
     for app in APP_ROOTS:
         all_problems.extend(check_app(app, default_locale, locales))
     # Der Katalog-Lader existiert je App (eigene Docker-Build-Kontexte) und muss gleich bleiben

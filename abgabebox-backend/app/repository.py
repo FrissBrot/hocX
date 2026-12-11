@@ -434,6 +434,22 @@ class ElementClosedError(Exception):
     """Das Element wurde geschlossen, während der Upload lief."""
 
 
+class UploadDiscardedError(ElementClosedError):
+    """Abgabe deaktiviert oder vom Link genommen, während der Upload lief (Entscheid E8)."""
+
+
+def _assignment_reachable(db: Session, *, assignment_id: int, link_id: int) -> bool:
+    """Ist die Abgabe noch aktiv und über diesen Link erreichbar (wie get_assignment_by_slug)?"""
+    row = db.execute(
+        select(submission_assignment_table.c.id).where(
+            submission_assignment_table.c.id == assignment_id,
+            submission_assignment_table.c.is_active.is_(True),
+            _linked_to(link_id),
+        )
+    ).first()
+    return row is not None
+
+
 def _upload_target_exists(db: Session, *, assignment_id: int, key: ElementKey) -> bool:
     """Unter dem Element-Lock: gibt es die Abgabe und (bei Einzelabgaben) das Element noch? Das
     Backend löscht beides unter demselben Lock (deletion_service.delete_assignment,
@@ -465,6 +481,7 @@ def insert_full_upload(
     files: list[dict],
     close_after: bool = False,
     manual_element_id: int | None = None,
+    link_id: int | None = None,
 ) -> int:
     """Insert submission_upload + all stored_files + upload_files in one transaction.
 
@@ -474,6 +491,8 @@ def insert_full_upload(
 
     Unter dem Element-Lock der Abgabe (gemeinsam mit backend submission_service.close_element):
     wurde das Element inzwischen von Hand geschlossen, wird nichts gespeichert (ElementClosedError).
+    link_id: zusätzlich prüfen, ob die Abgabe noch aktiv und über diesen Link erreichbar ist
+    (UploadDiscardedError, Entscheid E8).
     """
     db.execute(
         text("SELECT pg_advisory_xact_lock(:ns, :assignment_id)"),
@@ -485,6 +504,9 @@ def insert_full_upload(
     if not _upload_target_exists(db, assignment_id=assignment_id, key=(event_id, list_entry_id, manual_element_id)):
         db.rollback()
         raise ElementClosedError()
+    if link_id is not None and not _assignment_reachable(db, assignment_id=assignment_id, link_id=link_id):
+        db.rollback()
+        raise UploadDiscardedError()
     upload_result = db.execute(
         insert(submission_upload_table)
         .values(

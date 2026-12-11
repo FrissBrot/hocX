@@ -1,6 +1,6 @@
 "use client";
 
-import { KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
+import { KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { Modal } from "@/components/ui/modal";
@@ -110,6 +110,7 @@ export function ProtocolSearchModal({
   protocolNumber,
 }: ProtocolSearchModalProps) {
   const t = useTranslations("protocols.search");
+  const listId = useId();
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -199,6 +200,10 @@ export function ProtocolSearchModal({
           placeholder={t("placeholder", { protocolNumber })}
           className="protocol-search-input"
           aria-label={t("ariaLabel")}
+          role="combobox"
+          aria-expanded="true"
+          aria-controls={listId}
+          aria-activedescendant={results.length > 0 ? `${listId}-${activeIndex}` : undefined}
         />
         <span className="dropdown-hint">Esc</span> {/* i18n-ok: Tastenname, sprachunabhaengig */}
       </div>
@@ -208,7 +213,7 @@ export function ProtocolSearchModal({
         {query.trim() ? <span>{t("resultCount", { count: results.length })}</span> : null}
       </div>
 
-      <div className="protocol-search-list" role="listbox" aria-label={t("sections")}>
+      <div id={listId} className="protocol-search-list" role="listbox" aria-label={t("sections")}>
         {results.length === 0 ? (
           <div className="protocol-search-empty">{t("noResults", { query: query.trim() })}</div>
         ) : (
@@ -228,6 +233,7 @@ export function ProtocolSearchModal({
                 className={`protocol-search-item${active ? " protocol-search-item-active" : ""}`}
                 onMouseMove={() => { if (index !== activeIndex) setActiveIndex(index); }}
                 onClick={() => selectResult(result)}
+                id={`${listId}-${index}`}
                 role="option"
                 aria-selected={active}
               >

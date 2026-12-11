@@ -104,6 +104,7 @@ _CHECK_TITLES_DE = {
     "alert_channel": "Alarmkanal (ntfy, Überwachung von aussen)",
     "container_oom": "Container wegen Speichermangel beendet",
     "domain_certs": "Zertifikate eigener Domains",
+    "mail_domain": "Mail-Domain (SPF, DKIM, DMARC, CAA)",
 }
 # Titel, wenn die Prüfung lief, aber einen Schwellwert reisst (sonst "<Name> nicht erreichbar").
 _CHECK_PROBLEM_TITLES_DE = {
@@ -113,6 +114,7 @@ _CHECK_PROBLEM_TITLES_DE = {
     "storage": "Speicherplatz knapp",
     "error_rate": "Viele Einträge im Fehlerprotokoll",
     "domain_certs": "Zertifikat einer eigenen Domain läuft ab",
+    "mail_domain": "DNS-Einträge der Mail-Domain unvollständig",
     "container_oom": "Container wurde wegen Speichermangel beendet (OOM)",
     "scan_backlog": "Virenprüfung im Rückstand",
     "orphaned_files": "Verwaiste Dateien im Speicher",
@@ -210,6 +212,11 @@ def _check_message(check) -> str:
             return f"Signaturen sind {params.get('ageHours')} Stunden alt (Version {params.get('signatureVersion')}) - freshclam prüfen."
         case "storage":
             return f"Nur noch {params.get('freePercent')} % frei ({params.get('freeGb')} von {params.get('totalGb')} GB)."
+        case "mail_domain":
+            return (
+                f"Domain {params.get('domain')}: {params.get('missing')} fehlt oder ist ungültig - Mails können im Spam landen "
+                "oder gefälscht werden. DNS prüfen (RUNBOOK 40, Mail-Domain absichern)."
+            )
         case "domain_certs":
             return f"{params.get('expired')} Zertifikat(e) abgelaufen, {params.get('expiring')} laufen in weniger als {params.get('days')} Tagen ab - Admin › Domains prüfen."
         case "error_rate":

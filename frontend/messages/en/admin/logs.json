@@ -429,7 +429,9 @@
       "setup_reminder": "Setup: reminder",
       "setup_desktop_link": "Setup: link for the computer",
       "platform_nonprofit_lapsed": "Nonprofit: read-only",
-      "platform_nonprofit_expiring": "Nonprofit: confirm"
+      "platform_nonprofit_expiring": "Nonprofit: confirm",
+      "hitobito_events_new": "New events from the external source",
+      "storage_threshold": "Storage: threshold reached"
     },
     "reasons": {
       "recipient_missing": "recipient deleted",

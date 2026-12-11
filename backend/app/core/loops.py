@@ -574,6 +574,14 @@ async def storage_usage_sample_loop() -> None:
     await run_advisory_locked_loop(name="storage_usage_sample", interval_seconds=60 * 60, task=storage_usage_history_service.run_job)
 
 
+async def mail_domain_check_loop() -> None:
+    """Prüfung «Mail-Domain» (1.15, services/mail_domain_check.py): täglich öffentliche DNS-Einträge
+    der Absender-Domain abfragen; /admin/system und ntfy lesen das Ergebnis. Kein Postfach, kein Secret."""
+    from app.services import mail_domain_check
+
+    await run_advisory_locked_loop(name="mail_domain_check", interval_seconds=24 * 60 * 60, task=mail_domain_check.run_job)
+
+
 async def geoip_update_loop() -> None:
     """DB-IP «IP to Country Lite» (CC BY 4.0) für das Risikosignal «neues Land» laden bzw.
     monatlich ersetzen (app/core/geoip.py). Im job-worker, weil nur er das Volume beschreiben darf;
@@ -639,6 +647,7 @@ BACKEND_LOOPS: tuple[LoopFactory, ...] = (
     security_incident_retention_loop,
     privacy_breach_retention_loop,
     password_breach_recheck_loop,
+    mail_domain_check_loop,
     nonprofit_lifecycle_loop,
     protocol_change_log_cleanup_loop,
     claude_access_cleanup_loop,

@@ -53,6 +53,7 @@
     "documentDefaultsHelp": "S’applique sauf si un modèle en décide autrement.",
     "documentLanguage": "Langue des documents de l’organisation",
     "documentLanguageHelp": "Valeur par défaut pour tous les exports, modifiable par document dans la boîte d’export.",
+    "documentLanguageLoadFailed": "La langue des documents n’a pas pu être chargée. Rechargez la page et réessayez.",
     "documentLanguageSaved": "Langue des documents enregistrée.",
     "duplicate": "Dupliquer",
     "editor": "Modifier le profil",

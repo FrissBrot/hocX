@@ -123,18 +123,29 @@ def recompute_best_of(db: Session, file_service, album: PhotoAlbum) -> None:
     db.commit()
 
 
-def set_best_override(db: Session, file_service, album: PhotoAlbum, file_id: uuid.UUID, override: str | None) -> None:
+def set_best_override(
+    db: Session,
+    file_service,
+    album: PhotoAlbum,
+    file_id: uuid.UUID,
+    override: str | None,
+    *,
+    viewer_tenant_id: int | None = None,
+) -> None:
     """override is "include" (always best-of), "exclude" (never best-of), or None (back to
-    automatic). Raises KeyError if file_id isn't actually in this album."""
+    automatic). Raises KeyError if file_id isn't actually in this album - for a partner
+    (viewer_tenant_id != album owner) also if the item is still share_pending, which the
+    partner cannot see anywhere else either (same answer as a foreign photo)."""
     _lock_album_for_best_of(db, album)
+    conditions = [
+        PhotoAlbumItem.album_id == album.id,
+        PhotoAlbumItem.file_id == file_id,
+        not_trashed_public_id(PhotoAlbumItem.file_id),  # Papierkorb wie nicht im Album (404)
+    ]
+    if viewer_tenant_id is not None and viewer_tenant_id != album.tenant_id:
+        conditions.append(PhotoAlbumItem.share_pending.is_(False))
     item = db.scalar(
-        select(PhotoAlbumItem)
-        .where(
-            PhotoAlbumItem.album_id == album.id,
-            PhotoAlbumItem.file_id == file_id,
-            not_trashed_public_id(PhotoAlbumItem.file_id),  # Papierkorb wie nicht im Album (404)
-        )
-        .execution_options(populate_existing=True)
+        select(PhotoAlbumItem).where(*conditions).execution_options(populate_existing=True)
     )
     if item is None:
         raise KeyError(file_id)
@@ -229,9 +240,11 @@ def list_albums_with_stats(
     # Noch nicht freigegebene Fotos (share_pending) zaehlen nur in eigenen Alben mit - ein
     # Partner sieht sie weder in den Zahlen noch als Cover.
     # Papierkorb-Fotos zählen nicht mit (der Album-Eintrag bleibt für «Wiederherstellen»).
+    # Schadware-Dateien zählen nicht mit (die Albumansicht blendet sie ebenfalls aus).
     item_visible = and_(
         or_(PhotoAlbumItem.share_pending.is_(False), PhotoAlbum.tenant_id == tenant_id),
         not_trashed_public_id(PhotoAlbumItem.file_id),
+        StoredFile.scan_status.is_distinct_from("infected"),
     )
     if readable_assignment_ids is not None:
         # Reichweite «nur zugewiesene» (Phase 4/5): Abgabe-Fotos anderer Aufträge zählen weder

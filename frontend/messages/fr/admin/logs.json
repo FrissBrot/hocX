@@ -429,7 +429,9 @@
       "setup_reminder": "Configuration : rappel",
       "setup_desktop_link": "Configuration : lien pour l'ordinateur",
       "platform_nonprofit_lapsed": "Nonprofit : lecture seule",
-      "platform_nonprofit_expiring": "Nonprofit : confirmer"
+      "platform_nonprofit_expiring": "Nonprofit : confirmer",
+      "hitobito_events_new": "Nouveaux événements de la source externe",
+      "storage_threshold": "Stockage : seuil atteint"
     },
     "reasons": {
       "recipient_missing": "destinataire supprimé",

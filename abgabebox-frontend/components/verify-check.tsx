@@ -14,6 +14,7 @@ import {
   shortDocumentId,
   shortHash,
   verifyHash,
+  VerifyRateLimitedError,
   type VerifyOutcome,
   type VerifyRedirect,
   type VerifySite,
@@ -86,8 +87,8 @@ export function VerifyCheck({ documentId, site }: { documentId: string | null; s
       }
       const redirect = redirectTarget(result, { currentHost: window.location.hostname, site, documentId, sha256: hash });
       setState({ phase: "done", fileName, hash, outcome: classifyResult(result), redirect });
-    } catch {
-      setState({ phase: "error", message: t("error") });
+    } catch (error) {
+      setState({ phase: "error", message: error instanceof VerifyRateLimitedError ? t("rateLimited") : t("error") });
     }
   }
 

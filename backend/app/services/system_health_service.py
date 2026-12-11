@@ -717,6 +717,33 @@ def _check_password_leak() -> HealthCheckRead:
     return HealthCheckRead(key="password_leak", status="warning" if state == "missing" else "ok", params={"state": state, "unchecked": 0})
 
 
+def _check_mail_domain(db: Session) -> HealthCheckRead:
+    """Öffentliche DNS-Einträge der Absender-Domain (1.15, services/mail_domain_check.py, Job
+    mail_domain_check). Warnung bei fehlendem SPF/DKIM/DMARC/CAA; DMARC p=none ist nur ein Hinweis.
+    Nicht eingerichtet, noch nicht geprüft, veraltet oder DNS nicht beantwortbar: grau, kein Alarm."""
+    from app.services import mail_domain_check
+
+    spec = mail_domain_check.target(db)
+    base = {"domain": spec.domain or "", "missing": "", "dmarc": "", "dkim": "", "mtaSts": "", "tlsRpt": ""}
+    if spec.domain is None:
+        return HealthCheckRead(key="mail_domain", status="unknown", params={**base, "state": "not_configured"})
+    result = mail_domain_check.load()
+    if result is None or result.get("domain") != spec.domain:
+        return HealthCheckRead(key="mail_domain", status="unknown", params={**base, "state": "pending"})
+    params = {
+        **base, "dmarc": str(result.get("dmarc") or ""), "dkim": str(result.get("dkim") or ""),
+        "mtaSts": str(result.get("mta_sts") or ""), "tlsRpt": str(result.get("tls_rpt") or ""),
+    }
+    if time.time() - int(result.get("checked_at") or 0) > mail_domain_check.STALE_AFTER_SECONDS:
+        return HealthCheckRead(key="mail_domain", status="unknown", params={**params, "state": "stale"})
+    found = mail_domain_check.problems(result)
+    if found:
+        return HealthCheckRead(key="mail_domain", status="warning", params={**params, "state": "warning", "missing": ", ".join(found)})
+    if "error" in (result.get("spf"), result.get("dkim"), result.get("dmarc"), result.get("caa")):
+        return HealthCheckRead(key="mail_domain", status="unknown", params={**params, "state": "dns_error"})
+    return HealthCheckRead(key="mail_domain", status="ok", params={**params, "state": "ok"})
+
+
 def _check_geoip() -> HealthCheckRead:
     """Länder-Geolocation (Signal «neues Land»). Fehlt die Datenbank, ist das kein Alarm: das Signal
     entfällt still, die Seite zeigt «nicht eingerichtet» (Status unknown ohne Fehler)."""
@@ -1547,6 +1574,8 @@ def collect_checks(db: Session, now: datetime) -> list[HealthCheckRead]:
     checks += _run_check("container_oom", lambda: _check_container_oom(db, now), failure_status="unknown", db=db)
     checks += _run_check("alert_channel", lambda: _check_alert_channel(db, now), failure_status="unknown", db=db)
     checks += _run_check("domain_certs", lambda: _check_domain_certs(db, now), failure_status="unknown", db=db)
+    # Liest nur das Ergebnis des Jobs mail_domain_check (Redis), keine DNS-Abfrage hier
+    checks += _run_check("mail_domain", lambda: _check_mail_domain(db), failure_status="unknown", db=db)
     return checks
 
 

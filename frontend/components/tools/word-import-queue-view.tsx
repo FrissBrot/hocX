@@ -3,7 +3,7 @@
 import type { Route } from "next";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import { useConfirm } from "@/contexts/confirm-context";
 import { useRefreshOnRestore } from "@/lib/hooks/use-refresh-on-restore";
@@ -55,6 +55,7 @@ type PendingUpload = {
 export function WordImportQueueView({ templates, initialDocuments, initialTemplateId }: Props) {
   const t = useTranslations("tools.wordImport");
   const tCommon = useTranslations("common");
+  const locale = useLocale();
   const router = useRouter();
   const confirm = useConfirm();
   useRefreshOnRestore();
@@ -376,7 +377,7 @@ export function WordImportQueueView({ templates, initialDocuments, initialTempla
               )}
             </td>
             <td>{document.template_name}</td>
-            <td className="num">{formatDateTime(document.created_at)}</td>
+            <td className="num">{formatDateTime(document.created_at, locale)}</td>
             <td>
               <Badge variant={document.status === "importiert" ? "success" : "info"}>
                 {document.status === "importiert" ? t("queueView.statusImported") : t("queueView.statusRead")}

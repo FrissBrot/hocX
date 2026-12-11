@@ -20,9 +20,6 @@ from app.services.protocol_service import ProtocolService
 from tests.factories import make_fine, make_protocol, make_template
 from tests.test_todo_fines import TODAY, _complete, _rule, _todo, setup  # noqa: F401 (Fixture)
 
-PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 32
-
-
 def _todo_items(due: date | None = date(2026, 11, 21)) -> list[dict]:
     return [{"kind": "todo.assigned", "task": "Zelt <flicken>", "due": due, "source": "Vorstand 9"}]
 
@@ -48,8 +45,8 @@ def test_frame_has_brand_card_and_one_action_for_people_with_login():
     assert "display:flex" not in mail.html and "fonts.googleapis" not in mail.html
     # Apple Mail macht «In 3 Tagen» sonst zu einem blauen Kalender-Link
     assert 'content="telephone=no,date=no,address=no,email=no"' in mail.html and "x-apple-data-detectors" in mail.html
-    # ohne Logo: Initialen, keine eingebetteten Bilder
-    assert ">MS<" in mail.html and mail.images == ()
+    # ohne Logo: Initialen, kein Bild
+    assert ">MS<" in mail.html and "<img" not in mail.html
 
 
 def test_settings_link_points_to_profile_route():
@@ -67,16 +64,27 @@ def test_no_links_into_the_app_without_login():
     assert "Fragen zu dieser Nachricht? Wende dich an Musterverein Seeland." in mail.html
 
 
-def test_logo_is_embedded_not_linked():
-    mail = _render(brand=Brand("Musterverein Seeland", PNG))
-    assert 'src="cid:hocx-tenant-logo"' in mail.html
-    assert len(mail.images) == 1 and mail.images[0].data == PNG
+def test_logo_is_linked_not_embedded():
+    """1.15: Logo per fester HTTPS-URL (Gmail zeigte eingebettete Bilder als Anhang «noname»),
+    Initialen als alt-Text; die Mail hat keine Bild-Anhänge mehr."""
+    url = "https://app.example.com/api/public/mail-logo/abcdefghijklmnopqrstuv.png"
+    mail = _render(brand=Brand("Musterverein Seeland", url))
+    assert f'src="{url}"' in mail.html and 'alt="MS"' in mail.html and "cid:" not in mail.html
     message = email_transport._message(
         email_transport.EmailConfig(host="h", port=25, security="none", username=None, password=None, from_address="n@example.com", from_name="hocX", link_base_url=None),
-        email_transport.OutgoingEmail(to="a@example.com", subject=mail.subject, text=mail.text, html=mail.html, images=mail.images),
+        email_transport.OutgoingEmail(to="a@example.com", subject=mail.subject, text=mail.text, html=mail.html, organisation="Musterverein Seeland"),
     )
-    related = [part for part in message.walk() if part.get_content_type() == "image/png"]
-    assert len(related) == 1 and related[0]["Content-ID"] == "<hocx-tenant-logo>"
+    assert not [part for part in message.walk() if part.get_content_maintype() == "image"]
+    assert str(message["From"]) == "Musterverein Seeland via hocX <n@example.com>"
+
+
+def test_footer_names_the_reason_in_every_locale():
+    for lang in ("de", "en", "fr", "it"):
+        with_login, without_login = _render(lang=lang), _render(lang=lang, can_login=False)
+        assert "Musterverein Seeland" in with_login.text.split("--", 1)[1]
+        assert with_login.text != without_login.text
+    assert "weil diese Benachrichtigung in deinem Konto bei Musterverein Seeland eingeschaltet ist" in _render().html
+    assert "weil Musterverein Seeland dich mit dieser Adresse eingetragen hat" in _render(can_login=False).text
 
 
 def test_reminder_lists_overdue_first():

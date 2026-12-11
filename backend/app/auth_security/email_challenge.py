@@ -69,7 +69,7 @@ def _send(db: Session, user: AppUser, code: str) -> None:
     from app.notifications import delivery_status
 
     try:
-        email_transport.send(config, email_transport.OutgoingEmail(to=user.email.strip(), subject=rendered.subject, text=rendered.text, html=rendered.html, images=rendered.images))
+        email_transport.send(config, email_transport.OutgoingEmail(to=user.email.strip(), subject=rendered.subject, text=rendered.text, html=rendered.html, organisation=tenant.name if tenant else None))
     except email_transport.EmailError as exc:
         # Zentraler Versandstatus + gedrosselt ins Fehlerprotokoll (delivery_status)
         delivery_status.record_failure(db, exc, kind="login_code", tenant_id=user.tenant_id)

@@ -165,6 +165,14 @@ export function redirectTarget(
   return null;
 }
 
+/** Zu viele Prüfungen (429): eigene Meldung statt «gerade nicht möglich». */
+export class VerifyRateLimitedError extends Error {
+  constructor() {
+    super("verify 429"); // i18n-ok: technischer Fehler, verify-check.tsx zeigt eine übersetzte Meldung
+    this.name = "VerifyRateLimitedError";
+  }
+}
+
 // Same-origin: funktioniert auf der Plattform-Domain und auf Mandanten-Abgabebox-Domains.
 export async function verifyHash(sha256: string, documentId: string | null, pageFingerprints?: string[]): Promise<VerifyResponse> {
   const body: Record<string, unknown> = { sha256 };
@@ -178,6 +186,7 @@ export async function verifyHash(sha256: string, documentId: string | null, page
     cache: "no-store",
     body: JSON.stringify(body),
   });
+  if (response.status === 429) throw new VerifyRateLimitedError();
   if (!response.ok) {
     throw new Error(`verify ${response.status}`); // i18n-ok: technischer Fehler, verify-check.tsx zeigt eine übersetzte Meldung
   }

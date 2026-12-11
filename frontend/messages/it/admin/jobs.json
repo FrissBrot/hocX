@@ -387,6 +387,10 @@
       "log_chain_verify": {
         "title": "Verificare la catena di hash",
         "description": "Verifica di continuo i nuovi sigilli e ogni settimana l'intera catena; invia ogni giorno gli hash di testa a tutti gli owner come ancora. In caso di discrepanza: incidente e allarme immediato."
+      },
+      "mail_domain_check": {
+        "title": "Verificare il dominio e-mail",
+        "description": "Interroga ogni giorno i record DNS pubblici del dominio mittente (SPF, DKIM, DMARC, CAA, MTA-STS, TLS-RPT) e segnala le differenze in Sistema. Nessuna casella di posta, nessuna credenziale."
       }
     },
     "kpis": {

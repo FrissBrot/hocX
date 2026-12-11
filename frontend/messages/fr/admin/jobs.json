@@ -387,6 +387,10 @@
       "log_chain_verify": {
         "title": "Vérifier la chaîne de hachage",
         "description": "Vérifie en continu les nouveaux sceaux et chaque semaine toute la chaîne ; envoie chaque jour les hachages de tête à tous les owners comme ancre. En cas de divergence : incident et alerte immédiate."
+      },
+      "mail_domain_check": {
+        "title": "Vérifier le domaine de messagerie",
+        "description": "Interroge chaque jour les enregistrements DNS publics du domaine d’expédition (SPF, DKIM, DMARC, CAA, MTA-STS, TLS-RPT) et signale les écarts sous Système. Aucune boîte aux lettres, aucun identifiant."
       }
     },
     "kpis": {

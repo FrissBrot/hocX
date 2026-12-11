@@ -207,7 +207,7 @@ export function AdminUploadPipelineStatus({ initialOverview }: Props) {
                 <td>{entry.tenant_name ?? <span className="muted">{t("unknown")}</span>}</td>
                 <td className="muted">{entry.assignment_id ?? "—"}</td>
                 <td>{entry.file_name}</td>
-                <td className="muted num num-end">{formatFileSize(entry.file_size_bytes)}</td>
+                <td className="muted num num-end">{formatFileSize(entry.file_size_bytes, locale)}</td>
                 <td>
                   <Badge variant="warning">{formatAge(entry.age_seconds)}</Badge>
                 </td>
@@ -221,13 +221,14 @@ export function AdminUploadPipelineStatus({ initialOverview }: Props) {
 }
 
 function FileRow({ item, scanStatusLabel }: { item: UploadPipelineFileEntry; scanStatusLabel: (status: string) => string }) {
+  const locale = useLocale();
   return (
     <tr>
-      <td className="muted num">{formatDateTime(item.created_at)}</td>
+      <td className="muted num">{formatDateTime(item.created_at, locale)}</td>
       <td>{item.tenant_name}</td>
       <td>{item.origin_tag}</td>
       <td>{item.original_name}</td>
-      <td className="muted num num-end">{formatFileSize(item.file_size_bytes)}</td>
+      <td className="muted num num-end">{formatFileSize(item.file_size_bytes, locale)}</td>
       <td>
         <Badge variant={scanStatusVariant(item.scan_status)}>{scanStatusLabel(item.scan_status)}</Badge>
       </td>
