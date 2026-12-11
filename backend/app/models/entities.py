@@ -570,7 +570,7 @@ class UserMfaFactor(Base, TimestampMixin, UpdatedAtMixin):
         JSONB, nullable=False, server_default=text("'[]'::jsonb"), default=list
     )
     last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    # Backup-Flags (1070, B-04): BE = synchronisierbar (fest je Schlüssel), BS = gerade synchronisiert;
+    # Backup-Flags (1080, B-04): BE = synchronisierbar (fest je Schlüssel), BS = gerade synchronisiert;
     # NULL = unbekannt (Faktor von vor 1.15, die nächste Anmeldung füllt sie)
     webauthn_backup_eligible: Mapped[bool | None] = mapped_column(Boolean)
     webauthn_backup_state: Mapped[bool | None] = mapped_column(Boolean)

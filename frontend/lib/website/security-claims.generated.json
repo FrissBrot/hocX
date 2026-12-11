@@ -2407,6 +2407,40 @@
       ]
     },
     {
+      "id": "MT-D-READING-CIRCLES",
+      "section": "mandanten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Ein Protokoll kann einen Lesekreis aus Rollen und Personen haben. Dann lesen es ohne Bearbeitungsrecht nur Mitglieder des Kreises, und erst nach dem Abschluss. Dieselbe Regel gilt für Listen, Pendenzen, Dateien, Suche, Statistik und die Claude-Verbindung, die nie mehr zeigt als die Person sieht",
+        "en": "Minutes can have a reading circle of roles and people. Then, without editing rights, only members of the circle can read them, and only once they are completed. The same rule applies to lists, tasks, files, search, statistics and the Claude connection, which never shows more than the person can see",
+        "fr": "Un procès-verbal peut avoir un cercle de lecture composé de rôles et de personnes. Sans droit de modification, seuls les membres du cercle peuvent alors le lire, et seulement après sa clôture. La même règle s’applique aux listes, tâches, fichiers, à la recherche, aux statistiques et à la connexion Claude, qui n’affiche jamais plus que ce que la personne voit",
+        "it": "Un verbale può avere una cerchia di lettura composta da ruoli e persone. Senza diritto di modifica lo leggono allora solo i membri della cerchia, e solo dopo la conclusione. La stessa regola vale per elenchi, pendenze, file, ricerca, statistiche e la connessione Claude, che non mostra mai più di quanto vede la persona"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/services/protocol_read_scope.py",
+          "label": "class ProtocolReadScope"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_reading_circles.py",
+          "label": "test_single_read_and_list_follow_the_same_rule"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_reading_circles.py",
+          "label": "test_connector_never_sees_more_than_the_person"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_reading_circles.py",
+          "label": "test_database_blocks_cross_tenant_references"
+        }
+      ]
+    },
+    {
       "id": "MT-D-NOCONTEXT",
       "section": "mandanten",
       "slot": "detail",
