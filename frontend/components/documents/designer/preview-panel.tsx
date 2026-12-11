@@ -4,8 +4,8 @@
 // Typst-Engine. Entprellt, veraltete Anfragen werden abgebrochen, Ergebnisse gecacht.
 // Umschaltbar zwischen Beispielinhalten und echten Daten (mit gewähltem Protokoll, soweit der
 // Benutzer Zugriff hat). Hinweis-Panel (Studio P2, Zustand 09): Fehler und Hinweise getrennt, «Element
-// anzeigen» wählt das betroffene Element, «aktualisiert vor …». «PDF herunterladen»: mit
-// Beispieldaten frei, mit echten Daten nur mit Export-Recht und Aufdruck «Entwurf» (Backend).
+// anzeigen» wählt das betroffene Element, «aktualisiert vor …». «PDF herunterladen» steht seit D5
+// (1.15) als Hauptaktion in der Werkzeugleiste (designer.tsx).
 // Studio P3: meldet Seitenzahl und die am meisten sichtbare Seite («Seite 1 von N» in der Zoomleiste).
 
 import { useEffect, useRef, useState } from "react";
@@ -15,9 +15,8 @@ import { loadSource } from "@/components/documents/designer/component-params";
 import { useDesigner } from "@/components/documents/designer/designer-context";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { StatusBanner } from "@/components/ui/status-banner";
-import { useToast } from "@/contexts/toast-context";
 import { ApiError } from "@/lib/api/client";
-import { apiErrorMessage, Diagnostic, DocumentRequest, NodeBox, previewDocument, previewPdf, saveBlob, SourceOption } from "@/lib/documents/api";
+import { apiErrorMessage, Diagnostic, DocumentRequest, NodeBox, previewDocument, SourceOption } from "@/lib/documents/api";
 import { Select } from "@/components/ui/select";
 
 const DEBOUNCE_MS = 700;
@@ -39,7 +38,6 @@ type PreviewState = { pages: string[]; count: number; diagnostics: Diagnostic[];
 export function PreviewPanel({ brandId, onDiagnostics, picking, onPageInfo }: Props) {
   const t = useTranslations("documentStudio");
   const { content, documentType, catalog, select, dataMode, setDataMode, protocolId, setProtocolId, sessionTemplateId } = useDesigner();
-  const toast = useToast();
   const [protocols, setProtocols] = useState<SourceOption[]>([]);
   const [pages, setPages] = useState<string[]>([]);
   const [pageCount, setPageCount] = useState(0);
@@ -51,7 +49,6 @@ export function PreviewPanel({ brandId, onDiagnostics, picking, onPageInfo }: Pr
   const [pageSize, setPageSize] = useState<[number, number] | null>(null);
   const [updatedAt, setUpdatedAt] = useState<number | null>(null);
   const [now, setNow] = useState(() => Date.now());
-  const [downloading, setDownloading] = useState(false);
   const cache = useRef(new Map<string, PreviewState>());
   const pagesRef = useRef<HTMLDivElement>(null);
   const [visiblePage, setVisiblePage] = useState(1);
@@ -154,18 +151,6 @@ export function PreviewPanel({ brandId, onDiagnostics, picking, onPageInfo }: Pr
   const blockedByProtocol = dataMode === "data" && needsProtocol && !protocolId;
   const age = updatedAt === null ? null : Math.max(0, Math.round((now - updatedAt) / 1000));
 
-  async function download() {
-    setDownloading(true);
-    try {
-      const { blob, filename } = await previewPdf(request());
-      saveBlob(blob, filename);
-    } catch (reason) {
-      toast(apiErrorMessage(reason, t("dialogs.pdf.failed")), "error");
-    } finally {
-      setDownloading(false);
-    }
-  }
-
   return (
     <section className="studio-preview" aria-label={t("preview.title")}>
       <div className="studio-preview-bar">
@@ -190,9 +175,6 @@ export function PreviewPanel({ brandId, onDiagnostics, picking, onPageInfo }: Pr
         <span className="muted" aria-live="polite">
           {state === "loading" ? t("preview.loading") : pageCount ? t("preview.pages", { count: pageCount }) : ""}
         </span>
-        <button type="button" className="button-secondary" disabled={downloading || blockedByProtocol} title={dataMode === "data" || sessionTemplateId ? t("dialogs.pdf.dataTitle") : t("dialogs.pdf.sampleTitle")} onClick={() => void download()}>
-          {downloading ? t("dialogs.pdf.downloading") : t("dialogs.pdf.download")}
-        </button>
       </div>
       {error && (
         <div className="studio-preview-error">

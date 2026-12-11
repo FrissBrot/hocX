@@ -1,12 +1,14 @@
 "use client";
 
-// Modus «Einfach» des Dokument-Designers: links drei Schritte (Aussehen, Inhalt, Seite), rechts
-// die PDF-Vorschau als Arbeitsfläche - ein Klick auf einen Bereich öffnet links den passenden
-// Baustein. Bearbeitet dieselbe Vorlage wie «Erweitert» (Knoten der obersten Ebene, Brand-
-// Übersteuerungen der Vorlage), beschrieben in backend/app/documents/simple.py. Knoten, die der
-// Einfach-Modus nicht kennt, bleiben als «Eigener Bereich» erhalten (Ein/Aus, Reihenfolge).
+// Modus «Einfach» des Dokument-Designers: links eine Schiene mit den Reitern Design, Inhalt und Seite
+// (Designer direkt gestalten D1, 1.15; vorher drei aufklappbare Schritte), rechts die PDF-Vorschau als
+// Arbeitsfläche - ein Klick auf einen Bereich öffnet den Reiter «Inhalt» mit dem passenden Baustein.
+// Bearbeitet dieselbe Vorlage wie «Erweitert» (Knoten der obersten Ebene, Brand-Übersteuerungen der
+// Vorlage), beschrieben in backend/app/documents/simple.py. Knoten, die der Einfach-Modus nicht kennt,
+// bleiben als «Eigener Bereich» erhalten (Ein/Aus, Reihenfolge). Abschnitte lassen sich ziehen; die
+// Tastatur-Alternative ist Alt+Pfeil auf dem Namen bzw. die Pfeilknöpfe (ReorderButtons).
 
-import { ReactNode, useMemo, useRef, useState } from "react";
+import { DragEvent, useId, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { AppearanceEditor } from "@/components/documents/appearance-editor";
@@ -15,32 +17,51 @@ import { isProtocolContent } from "@/components/documents/designer/block-appeara
 import { useDesigner } from "@/components/documents/designer/designer-context";
 import { HeaderFooterSettings, SwitchRow } from "@/components/documents/designer/header-footer-settings";
 import { PreviewPanel } from "@/components/documents/designer/preview-panel";
+import { nodeTypeIcon, StudioIcon, StudioIconName } from "@/components/documents/designer/studio-icons";
 import { ColorInput, normalizeHex } from "@/components/ui/color-input";
-import { Popover } from "@/components/ui/popover";
+import { ReorderButtons } from "@/components/ui/reorder-buttons";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select } from "@/components/ui/select";
 import { useConfirm } from "@/contexts/confirm-context";
+import { announce } from "@/lib/a11y/announce";
+import { reorderKeyDown } from "@/lib/a11y/reorder";
+import { rovingKeyDown } from "@/lib/a11y/roving";
 import { Diagnostic, SimpleBlock, SimpleSetting, studioApi } from "@/lib/documents/api";
 import { brandVariant } from "@/lib/documents/appearance";
-import { AppearanceOverrides, BrandOverrides, insertNode, moveWithinParent, removeNode, TemplateContent, TemplateNode, TextContent, updateNode, withFreshIds } from "@/lib/documents/layout";
+import { AppearanceOverrides, BrandOverrides, insertNode, moveNode, moveWithinParent, removeNode, Spacing, TemplateContent, TemplateNode, TextContent, updateNode, withFreshIds } from "@/lib/documents/layout";
 import { conditionPreset, getPath, matchSimpleBlock, plainText, setPath, setVariant, textContent, toggleValue, variantValue } from "@/lib/documents/simple";
 
-type Step = "look" | "content" | "page";
+type Tab = "design" | "content" | "page";
 type Props = { brandId: string | null; onDiagnostics: (items: Diagnostic[]) => void; onOpenAdvanced: () => void };
 
+const TABS: { id: Tab; icon: StudioIconName }[] = [
+  { id: "design", icon: "design" },
+  { id: "content", icon: "sections" },
+  { id: "page", icon: "document" },
+];
 const SOURCE_PREFIX = "source:";
 // Schriften im Einfach-Modus: serifenlos oder mit Serifen (Überschrift und Text gleich)
 const FONT_CHOICES = { sans: "liberation_sans", serif: "liberation_serif" } as const;
+// Ränder in mm (oben, rechts, unten, links); «Normal» = Standard von PageSetup (layout.py)
+const MARGINS = {
+  narrow: { top: 15, right: 15, bottom: 15, left: 15 },
+  normal: { top: 22, right: 20, bottom: 22, left: 20 },
+  wide: { top: 30, right: 25, bottom: 30, left: 25 },
+} as const;
+type MarginChoice = keyof typeof MARGINS;
 
 export function SimpleDesigner({ brandId, onDiagnostics, onOpenAdvanced }: Props) {
   const t = useTranslations("documentStudio");
   const { content, protocolStructure } = useDesigner();
-  const [open, setOpen] = useState<Record<Step, boolean>>({ look: true, content: true, page: false });
+  const [tab, setTab] = useState<Tab>("design");
   // Ausgewählter Knoten (oberste Ebene) und ggf. Baustein des Protokollinhalts («source:…»)
   const [selected, setSelected] = useState<string | null>(null);
   const [selectedSource, setSelectedSource] = useState<string | null>(null);
   const panelRef = useRef<HTMLElement | null>(null);
   const names = useBlockNames();
+  const baseId = useId();
+  const tabId = (id: Tab) => `${baseId}-tab-${id}`;
+  const panelId = `${baseId}-panel`;
 
   const titlePageIds = useMemo(() => new Set(content.title_page.children.map((node) => node.id)), [content.title_page.children]);
   const protocolNode = content.body.find(isProtocolContent) ?? null;
@@ -69,70 +90,73 @@ export function SimpleDesigner({ brandId, onDiagnostics, onOpenAdvanced }: Props
 
   function pick(nodeId: string) {
     if (titlePageIds.has(nodeId)) {
-      setOpen((current) => ({ ...current, page: true }));
+      setTab("page");
       return;
     }
+    setTab("content");
     if (nodeId.startsWith(SOURCE_PREFIX)) {
       if (!protocolNode) return;
       setSelected(protocolNode.id);
       setSelectedSource(nodeId.slice(SOURCE_PREFIX.length));
-      setOpen((current) => ({ ...current, content: true }));
       reveal(protocolNode.id);
       return;
     }
     setSelected(nodeId);
     setSelectedSource(null);
-    setOpen((current) => ({ ...current, content: true }));
     reveal(nodeId);
   }
-
-  const steps: { key: Step; title: string; summary: string; body: ReactNode }[] = [
-    { key: "look", title: t("simple.step.look"), summary: useLookSummary(), body: <LookStep /> },
-    {
-      key: "content",
-      title: t("simple.step.content"),
-      summary: t("simple.contentSummary", { visible: content.body.filter((node) => node.enabled !== false).length, total: content.body.length }),
-      body: (
-        <ContentStep
-          selected={selected}
-          selectedSource={selectedSource}
-          onSelect={(id) => {
-            setSelected((current) => (current === id ? null : id));
-            setSelectedSource(null);
-          }}
-          onOpenAdvanced={onOpenAdvanced}
-        />
-      ),
-    },
-    { key: "page", title: t("simple.step.page"), summary: usePageSummary(), body: <PageStep /> },
-  ];
 
   return (
     <div className="studio-simple">
       <aside ref={panelRef} className="studio-simple-panel" aria-label={t("simple.title")}>
-        {steps.map((step, index) => (
-          <section key={step.key} className="studio-simple-step">
-            <button
-              type="button"
-              className="studio-simple-step-head"
-              aria-expanded={open[step.key]}
-              onClick={() => setOpen((current) => ({ ...current, [step.key]: !current[step.key] }))}
-            >
-              <span className={open[step.key] ? "studio-simple-step-number studio-simple-step-number-open" : "studio-simple-step-number"}>{index + 1}</span>
-              <span className="studio-simple-step-text">
-                <span className="studio-simple-step-title">{step.title}</span>
-                <span className="studio-simple-step-summary">{step.summary}</span>
-              </span>
-              <span aria-hidden="true">{open[step.key] ? "⌃" : "⌄"}</span>
+        <div className="studio-rail">
+          <div
+            className="studio-rail-tabs"
+            role="tablist"
+            aria-orientation="vertical"
+            aria-label={t("simple.title")}
+            onKeyDown={(event) => rovingKeyDown(event, { itemSelector: '[role="tab"]', orientation: "vertical", onMove: (element) => element.dataset.tabId && setTab(element.dataset.tabId as Tab) })}
+          >
+            {TABS.map((item) => (
+              <button
+                key={item.id}
+                id={tabId(item.id)}
+                type="button"
+                role="tab"
+                data-tab-id={item.id}
+                className={item.id === tab ? "studio-rail-item studio-rail-item-active" : "studio-rail-item"}
+                aria-selected={item.id === tab}
+                aria-controls={item.id === tab ? panelId : undefined}
+                tabIndex={item.id === tab ? 0 : -1}
+                onClick={() => setTab(item.id)}
+              >
+                <StudioIcon name={item.icon} />
+                <span>{t(`simple.tab.${item.id}`)}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="studio-simple-body" role="tabpanel" id={panelId} aria-labelledby={tabId(tab)}>
+          <h2 className="studio-section-title">{t(`simple.tab.${tab}`)}</h2>
+          {tab === "design" ? <LookStep brandId={brandId} /> : null}
+          {tab === "content" ? (
+            <ContentStep
+              selected={selected}
+              selectedSource={selectedSource}
+              onSelect={(id) => {
+                setSelected((current) => (current === id ? null : id));
+                setSelectedSource(null);
+              }}
+              onOpenAdvanced={onOpenAdvanced}
+            />
+          ) : null}
+          {tab === "page" ? <PageStep /> : null}
+          <div className="studio-simple-note">
+            <span>{t("simple.openAdvancedHelp")}</span>
+            <button type="button" className="button-secondary" onClick={onOpenAdvanced}>
+              {t("simple.openAdvanced")}
             </button>
-            {open[step.key] ? <div className="studio-simple-step-body">{step.body}</div> : null}
-          </section>
-        ))}
-        <div className="studio-simple-note">
-          <span>{t("simple.openAdvancedHelp")}</span>
-          <button type="button" className="button-secondary" onClick={onOpenAdvanced}>
-            {t("simple.openAdvanced")}
-          </button>
+          </div>
         </div>
       </aside>
       <main className="studio-simple-preview" aria-label={t("designer.workspace")}>
@@ -165,7 +189,7 @@ function useBlockNames() {
   );
 }
 
-// ── Schritt 1: Aussehen ─────────────────────────────────────────────────────
+// ── Reiter «Design» ─────────────────────────────────────────────────────────
 
 function useOverrides() {
   const { content, setContent } = useDesigner();
@@ -175,42 +199,40 @@ function useOverrides() {
   return { overrides, set };
 }
 
-function useLookSummary(): string {
+function LookStep({ brandId }: { brandId: string | null }) {
   const t = useTranslations("documentStudio");
-  const { overrides } = useOverrides();
-  const style = overrides.appearance_base ? t(`appearance.base.${overrides.appearance_base}.name`) : t("simple.look.styleFromBrandShort");
-  const font = overrides.body_font === FONT_CHOICES.serif ? t("simple.look.fontSerif") : overrides.body_font === FONT_CHOICES.sans ? t("simple.look.fontSans") : t("simple.look.fontFromBrandShort");
-  return `${style} · ${font}`;
-}
-
-function LookStep() {
-  const t = useTranslations("documentStudio");
-  const { catalog, brand, assets, setAssets, capabilities } = useDesigner();
+  const { catalog, brand, brands, assets, setAssets, capabilities, editable } = useDesigner();
   const { overrides, set } = useOverrides();
   const [logoPicker, setLogoPicker] = useState(false);
+  const brandName = (brands.find((item) => item.id === brandId) ?? brands.find((item) => item.is_default))?.name ?? "";
   const brandPrimary = brand.tokens.colors.primary;
   const primary = overrides.primary ?? brandPrimary;
-  // Vorschläge: Farben des Profils, ohne Doppelte
+  // Farbkreise: Farben des Erscheinungsbilds, ohne Doppelte
   const swatches = [brandPrimary, brand.tokens.colors.secondary, brand.tokens.colors.accent, brand.tokens.colors.heading]
     .map((value) => normalizeHex(value))
     .filter((value, index, all): value is string => value !== null && all.indexOf(value) === index);
   const setPrimary = (value: string | null) => set({ primary: value, heading: value }, "primary");
+  const customColor = !swatches.includes(normalizeHex(primary) ?? "");
   const fontChoice = overrides.body_font === FONT_CHOICES.serif ? "serif" : overrides.body_font === FONT_CHOICES.sans ? "sans" : "";
   const logo = overrides.logo_asset_id ? assets.find((asset) => asset.id === overrides.logo_asset_id) : null;
+  const profileLogo = assets.find((asset) => asset.id === brand.tokens.assets.logo) ?? null;
   // Farbvorschläge aus dem Logo dieses Dokuments bzw. des Profils, sonst dem der Organisation
-  const logoUrl = (logo ?? assets.find((asset) => asset.id === brand.tokens.assets.logo))?.content_url ?? undefined;
+  const logoUrl = (logo ?? profileLogo)?.content_url ?? undefined;
+  const shownLogo = logo ?? (overrides.logo_asset_id ? null : profileLogo);
 
   return (
     <div className="studio-simple-fields">
       <div className="field-stack">
         <span className="field-label">{t("simple.look.style")}</span>
         <div className="studio-variant-list studio-simple-styles" role="radiogroup" aria-label={t("simple.look.style")}>
-          <button type="button" role="radio" aria-checked={!overrides.appearance_base} className={!overrides.appearance_base ? "studio-variant studio-variant-active" : "studio-variant"} onClick={() => set({ appearance_base: null }, "style")}>
+          <button type="button" role="radio" aria-checked={!overrides.appearance_base} className={!overrides.appearance_base ? "studio-variant studio-variant-active" : "studio-variant"} disabled={!editable} title={t("simple.look.fromBrandHelp")} onClick={() => set({ appearance_base: null }, "style")}>
+            <span className="studio-simple-style-brand" aria-hidden="true">
+              <StudioIcon name="design" size={22} />
+            </span>
             <span className="studio-variant-name">{t("simple.look.fromBrand")}</span>
-            <span className="field-help">{t("simple.look.fromBrandHelp")}</span>
           </button>
           {catalog.simple.styles.map((key) => (
-            <button key={key} type="button" role="radio" aria-checked={overrides.appearance_base === key} className={overrides.appearance_base === key ? "studio-variant studio-variant-active" : "studio-variant"} title={t(`appearance.base.${key}.help`)} onClick={() => set({ appearance_base: key }, "style")}>
+            <button key={key} type="button" role="radio" aria-checked={overrides.appearance_base === key} className={overrides.appearance_base === key ? "studio-variant studio-variant-active" : "studio-variant"} disabled={!editable} title={t(`appearance.base.${key}.help`)} onClick={() => set({ appearance_base: key }, "style")}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img className="studio-variant-thumb studio-simple-style-thumb" src={studioApi.exampleThumbnailUrl(key)} alt="" loading="lazy" />
               <span className="studio-variant-name">{t(`appearance.base.${key}.name`)}</span>
@@ -218,21 +240,6 @@ function LookStep() {
           ))}
         </div>
         <span className="field-help">{overrides.appearance_base ? t(`appearance.base.${overrides.appearance_base}.help`) : t("simple.look.styleHelp")}</span>
-      </div>
-
-      <div className="field-stack">
-        <span className="field-label">{t("document.logo")}</span>
-        <div className="studio-inline-actions">
-          <button type="button" className="button-secondary" onClick={() => setLogoPicker(true)}>
-            {logo ? logo.name : overrides.logo_asset_id ? t("props.imageMissing") : t("document.logoFromBrand")}
-          </button>
-          {overrides.logo_asset_id && (
-            <button type="button" className="button-ghost" onClick={() => set({ logo_asset_id: null }, "logo")}>
-              {t("document.reset")}
-            </button>
-          )}
-        </div>
-        <AssetPicker open={logoPicker} onClose={() => setLogoPicker(false)} assets={assets} onAssetsChange={setAssets} canUpload={capabilities.manage_brand} defaultCategory="logo" onPick={(asset) => set({ logo_asset_id: asset.id }, "logo")} />
       </div>
 
       <div className="field-stack">
@@ -248,22 +255,30 @@ function LookStep() {
                 role="radio"
                 aria-checked={active}
                 className={active ? "studio-simple-swatch studio-simple-swatch-active" : "studio-simple-swatch"}
+                // Laufzeitfarbe aus dem Erscheinungsbild
                 style={{ background: value }}
                 aria-label={isBrand ? t("simple.look.colorBrand") : value}
                 title={isBrand ? t("simple.look.colorBrand") : value}
+                disabled={!editable}
                 onClick={() => setPrimary(isBrand ? null : value)}
-              />
+              >
+                {active ? <StudioIcon name="check" size={16} /> : null}
+              </button>
             );
           })}
           <ColorInput
             aria-label={t("simple.look.colorCustom")}
+            className={customColor ? "studio-simple-swatch studio-simple-swatch-active" : "studio-simple-swatch studio-simple-swatch-add"}
+            icon={customColor ? undefined : <StudioIcon name="plus" size={16} />}
             value={primary}
+            disabled={!editable}
             swatches={swatches.map((value) => ({ value, label: value }))}
             suggestionsFromImage={logoUrl}
             contrastHint
             onChange={(value) => setPrimary(value)}
           />
         </div>
+        <span className="field-help">{brandName ? t("simple.look.colorFromBrand", { name: brandName }) : t("simple.look.colorBrand")}</span>
       </div>
 
       <div className="field-stack">
@@ -276,6 +291,7 @@ function LookStep() {
               role="radio"
               aria-checked={fontChoice === choice}
               className={fontChoice === choice ? "studio-variant studio-variant-active" : "studio-variant"}
+              disabled={!editable}
               onClick={() => {
                 const font = choice ? FONT_CHOICES[choice] : null;
                 set({ body_font: font, heading_font: font }, "font");
@@ -289,29 +305,88 @@ function LookStep() {
           ))}
         </div>
       </div>
+
+      <div className="field-stack">
+        <span className="field-label">{t("document.logo")}</span>
+        <div className="studio-simple-logo">
+          <span className="studio-simple-logo-thumb" aria-hidden="true">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {shownLogo?.content_url ? <img src={shownLogo.content_url} alt="" /> : <StudioIcon name="image" size={18} />}
+          </span>
+          <span className="studio-simple-logo-name">{logo ? logo.name : overrides.logo_asset_id ? t("props.imageMissing") : t("document.logoFromBrand")}</span>
+          <button type="button" className="button-ghost" disabled={!editable} onClick={() => setLogoPicker(true)}>
+            {t("simple.look.logoReplace")}
+          </button>
+          {overrides.logo_asset_id && (
+            <button type="button" className="button-ghost" disabled={!editable} onClick={() => set({ logo_asset_id: null }, "logo")}>
+              {t("document.reset")}
+            </button>
+          )}
+        </div>
+        <AssetPicker open={logoPicker} onClose={() => setLogoPicker(false)} assets={assets} onAssetsChange={setAssets} canUpload={capabilities.manage_brand} defaultCategory="logo" onPick={(asset) => set({ logo_asset_id: asset.id }, "logo")} />
+      </div>
     </div>
   );
 }
 
-// ── Schritt 2: Inhalt ───────────────────────────────────────────────────────
+// ── Reiter «Inhalt» ─────────────────────────────────────────────────────────
+
+/** Was gerade gezogen wird: ein Abschnitt oder eine Baustein-Kachel. */
+type Dragged = { kind: "node"; id: string } | { kind: "add"; key: string };
 
 function ContentStep({ selected, selectedSource, onSelect, onOpenAdvanced }: { selected: string | null; selectedSource: string | null; onSelect: (id: string) => void; onOpenAdvanced: () => void }) {
   const t = useTranslations("documentStudio");
+  const tKeyboard = useTranslations("common.keyboard");
   const { content, setContent, catalog, editable } = useDesigner();
   const names = useBlockNames();
   const confirm = useConfirm();
-  const [addOpen, setAddOpen] = useState(false);
-  const addRef = useRef<HTMLButtonElement | null>(null);
+  const [dragged, setDragged] = useState<Dragged | null>(null);
+  // Einfügeposition beim Ziehen (vor diesem Index; body.length = am Ende)
+  const [dropAt, setDropAt] = useState<number | null>(null);
   const body = content.body;
 
-  function add(key: string) {
+  function add(key: string, index?: number) {
     const entry = catalog.library.find((item) => item.key === key);
     if (!entry) return;
     const node = withFreshIds(entry.node);
     const after = selected ? body.findIndex((item) => item.id === selected) : -1;
-    setContent(insertNode(content, "body", null, after >= 0 ? after + 1 : body.length, node));
-    setAddOpen(false);
+    setContent(insertNode(content, "body", null, index ?? (after >= 0 ? after + 1 : body.length), node));
     onSelect(node.id);
+  }
+
+  function move(from: number, to: number) {
+    const node = body[from];
+    if (!node || to < 0 || to >= body.length) return;
+    setContent(moveWithinParent(content, node.id, to > from ? 1 : -1));
+  }
+
+  function finishDrag() {
+    setDragged(null);
+    setDropAt(null);
+  }
+
+  function drop(index: number) {
+    const current = dragged;
+    finishDrag();
+    if (!current) return;
+    if (current.kind === "add") {
+      add(current.key, index);
+      return;
+    }
+    const from = body.findIndex((item) => item.id === current.id);
+    if (from < 0 || index === from || index === from + 1) return;
+    setContent(moveNode(content, current.id, "body", null, index));
+    const to = index > from ? index - 1 : index;
+    announce(tKeyboard("moved", { name: names.label(body[from]), position: to + 1, total: body.length }));
+  }
+
+  // Ziehen über einer Zeile: obere Hälfte = davor, untere = danach
+  function overRow(event: DragEvent<HTMLElement>, index: number) {
+    if (!dragged) return;
+    event.preventDefault();
+    const rect = event.currentTarget.getBoundingClientRect();
+    const at = event.clientY > rect.top + rect.height / 2 ? index + 1 : index;
+    if (at !== dropAt) setDropAt(at);
   }
 
   async function remove(node: TemplateNode) {
@@ -319,80 +394,159 @@ function ContentStep({ selected, selectedSource, onSelect, onOpenAdvanced }: { s
     setContent(removeNode(content, node.id));
   }
 
+  const addEntries = catalog.simple.add.map((key) => catalog.library.find((item) => item.key === key)).filter((entry): entry is NonNullable<typeof entry> => !!entry);
+
   return (
     <div className="studio-simple-fields">
-      <p className="field-help">{t("simple.contentHelp")}</p>
-      <ol className="studio-simple-blocks">
-        {body.map((node, index) => {
-          const block = names.block(node);
-          const isOpen = selected === node.id;
-          const on = node.enabled !== false;
-          return (
-            <li key={node.id} data-simple-node={node.id} className={isOpen ? "studio-simple-block studio-simple-block-open" : "studio-simple-block"}>
-              <div className="studio-simple-block-row">
-                <span className="studio-simple-block-move">
-                  <button type="button" className="button-icon-soft button-icon-soft-sm" aria-label={t("structure.moveUp")} disabled={!editable || index === 0} onClick={() => setContent(moveWithinParent(content, node.id, -1))}>
-                    ▴
-                  </button>
-                  <button type="button" className="button-icon-soft button-icon-soft-sm" aria-label={t("structure.moveDown")} disabled={!editable || index === body.length - 1} onClick={() => setContent(moveWithinParent(content, node.id, 1))}>
-                    ▾
-                  </button>
-                </span>
-                <button type="button" className="studio-simple-block-name" aria-expanded={isOpen} onClick={() => onSelect(node.id)}>
-                  <span className={on ? "studio-simple-block-title" : "studio-simple-block-title studio-simple-block-title-off"}>{names.label(node)}</span>
-                  <span className="studio-simple-block-desc">{on ? <BlockSummary node={node} block={block} /> : t("simple.hidden")}</span>
-                </button>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={on}
-                  aria-label={t("simple.visible", { name: names.label(node) })}
-                  className={on ? "studio-simple-switch studio-simple-switch-on" : "studio-simple-switch"}
-                  disabled={!editable}
-                  onClick={() => setContent(updateNode(content, node.id, { enabled: !on }))}
+      <div className="field-stack">
+        <span className="field-label">
+          {t("simple.sections")} <span className="studio-simple-label-note">{editable ? t("simple.sectionsDragHint") : null}</span>
+        </span>
+        <p className="field-help">{t("simple.contentHelp")}</p>
+        <ol className="studio-simple-blocks">
+          {body.map((node, index) => {
+            const block = names.block(node);
+            const isOpen = selected === node.id;
+            const on = node.enabled !== false;
+            const label = names.label(node);
+            const classes = ["studio-simple-block", isOpen ? "studio-simple-block-open" : "", on ? "" : "studio-simple-block-off", dragged?.kind === "node" && dragged.id === node.id ? "studio-simple-block-dragging" : "", dropAt === index ? "studio-simple-block-drop" : "", dropAt === index + 1 && index === body.length - 1 ? "studio-simple-block-drop-after" : ""];
+            return (
+              <li key={node.id} data-simple-node={node.id} className={classes.filter(Boolean).join(" ")} onDragOver={(event) => overRow(event, index)} onDrop={(event) => {
+                event.preventDefault();
+                if (dropAt !== null) drop(dropAt);
+              }}>
+                <div
+                  className="studio-simple-block-row"
+                  draggable={editable}
+                  onDragStart={(event) => {
+                    event.dataTransfer.effectAllowed = "move";
+                    event.dataTransfer.setData("text/plain", node.id);
+                    setDragged({ kind: "node", id: node.id });
+                  }}
+                  onDragEnd={finishDrag}
                 >
-                  <span className="studio-simple-switch-knob" />
-                </button>
-              </div>
-              {isOpen ? (
-                <div className="studio-simple-block-settings">
-                  {block ? (
-                    block.settings.map((setting) => <SettingField key={setting.key} node={node} block={block} setting={setting} />)
-                  ) : (
-                    <p className="field-help">{t("simple.custom")}</p>
-                  )}
-                  {block?.key === "group" || !block ? (
-                    <button type="button" className="button-secondary" onClick={onOpenAdvanced}>
-                      {t("simple.openAdvanced")}
-                    </button>
+                  {editable ? (
+                    <span className="studio-simple-grip" aria-hidden="true">
+                      <StudioIcon name="grip" size={16} />
+                    </span>
                   ) : null}
-                  {isProtocolContent(node) && selectedSource ? <SourceAppearance node={node} sourceKey={selectedSource} /> : null}
-                  {editable && !node.locked ? (
-                    <button type="button" className="button-ghost studio-simple-remove" onClick={() => void remove(node)}>
-                      {t("simple.remove")}
-                    </button>
+                  <span className="studio-simple-block-icon" aria-hidden="true">
+                    <StudioIcon name={nodeTypeIcon(node.type, node.role as string | undefined)} size={16} />
+                  </span>
+                  <button
+                    type="button"
+                    className="studio-simple-block-name"
+                    aria-expanded={isOpen}
+                    data-reorder-key={`simple:${node.id}`}
+                    aria-keyshortcuts={editable ? "Alt+ArrowUp Alt+ArrowDown" : undefined}
+                    onClick={() => onSelect(node.id)}
+                    onKeyDown={
+                      editable
+                        ? (event) =>
+                            reorderKeyDown(event, {
+                              index,
+                              count: body.length,
+                              focusKey: `simple:${node.id}`,
+                              move: (from, to) => {
+                                move(from, to);
+                                announce(tKeyboard("moved", { name: label, position: to + 1, total: body.length }));
+                              },
+                            })
+                        : undefined
+                    }
+                  >
+                    <span className="studio-simple-block-title">{label}</span>
+                    <span className="studio-simple-block-desc">{on ? <BlockSummary node={node} block={block} /> : t("simple.hidden")}</span>
+                  </button>
+                  {editable && body.length > 1 ? (
+                    <span className="studio-simple-reorder">
+                      <ReorderButtons itemKey={`simple:${node.id}`} name={label} index={index} count={body.length} onMove={move} />
+                    </span>
                   ) : null}
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={on}
+                    aria-label={t("simple.visible", { name: label })}
+                    className={on ? "studio-simple-switch studio-simple-switch-on" : "studio-simple-switch"}
+                    disabled={!editable}
+                    onClick={() => setContent(updateNode(content, node.id, { enabled: !on }))}
+                  >
+                    <span className="studio-simple-switch-knob" />
+                  </button>
                 </div>
-              ) : null}
-            </li>
-          );
-        })}
-      </ol>
-      {editable && (
-        <>
-          <button ref={addRef} type="button" className="button-secondary studio-simple-add" aria-expanded={addOpen} onClick={() => setAddOpen((current) => !current)}>
-            {t("simple.add")}
-          </button>
-          <Popover open={addOpen} onOpenChange={setAddOpen} anchorRef={addRef} className="studio-simple-add-menu">
-            {catalog.simple.add.map((key) => (
-              <button key={key} type="button" role="menuitem" className="studio-simple-add-option" onClick={() => add(key)}>
-                <span className="studio-simple-add-name">{t(`library.entry.${key}`)}</span>
-                <span className="field-help">{t(`library.help.${key}`)}</span>
-              </button>
-            ))}
-          </Popover>
-        </>
-      )}
+                {isOpen ? (
+                  <div className="studio-simple-block-settings">
+                    {block ? (
+                      block.settings.map((setting) => <SettingField key={setting.key} node={node} block={block} setting={setting} />)
+                    ) : (
+                      <p className="field-help">{t("simple.custom")}</p>
+                    )}
+                    {block?.key === "group" || !block ? (
+                      <button type="button" className="button-secondary" onClick={onOpenAdvanced}>
+                        {t("simple.openAdvanced")}
+                      </button>
+                    ) : null}
+                    {isProtocolContent(node) && selectedSource ? <SourceAppearance node={node} sourceKey={selectedSource} /> : null}
+                    {editable && !node.locked ? (
+                      <button type="button" className="button-ghost studio-simple-remove" onClick={() => void remove(node)}>
+                        {t("simple.remove")}
+                      </button>
+                    ) : null}
+                  </div>
+                ) : null}
+              </li>
+            );
+          })}
+        </ol>
+        {dragged ? (
+          <p
+            className={dropAt === body.length ? "studio-simple-drop studio-simple-drop-active" : "studio-simple-drop"}
+            onDragOver={(event) => {
+              event.preventDefault();
+              if (dropAt !== body.length) setDropAt(body.length);
+            }}
+            onDrop={(event) => {
+              event.preventDefault();
+              drop(body.length);
+            }}
+          >
+            {t("simple.dropHere")}
+          </p>
+        ) : null}
+      </div>
+      {editable && addEntries.length > 0 ? (
+        <div className="field-stack">
+          <span className="field-label">{t("simple.add")}</span>
+          <div className="studio-tile-grid studio-simple-tiles">
+            {addEntries.map((entry) => {
+              const name = t(`library.entry.${entry.key}`);
+              return (
+                <button
+                  key={entry.key}
+                  type="button"
+                  className="studio-tile"
+                  draggable
+                  title={t(`library.help.${entry.key}`)}
+                  aria-label={t("palette.insert", { name })}
+                  aria-description={t(`library.help.${entry.key}`)}
+                  onDragStart={(event) => {
+                    event.dataTransfer.effectAllowed = "copy";
+                    event.dataTransfer.setData("text/plain", entry.key);
+                    setDragged({ kind: "add", key: entry.key });
+                  }}
+                  onDragEnd={finishDrag}
+                  onClick={() => add(entry.key)}
+                >
+                  <StudioIcon name={nodeTypeIcon(entry.node.type, entry.node.role as string | undefined)} size={20} />
+                  <span className="studio-tile-name">{name}</span>
+                </button>
+              );
+            })}
+          </div>
+          <span className="field-help">{t("simple.addHelp")}</span>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -563,7 +717,7 @@ function SourceAppearance({ node, sourceKey }: { node: TemplateNode; sourceKey: 
   );
 }
 
-// ── Schritt 3: Seite ────────────────────────────────────────────────────────
+// ── Reiter «Seite» ──────────────────────────────────────────────────────────
 
 /** Titelseite sichtbar: eingeschaltet und ohne Bedingung bzw. mit der Bedingung der
  * mitgelieferten Vorlagen («Titelseite laut Profil»), die das Profil erfüllt. Der Schalter
@@ -575,11 +729,11 @@ function titlePageVisible(content: TemplateContent, brandTitlePage: boolean): bo
   return condition.path === "brand.title_page" && brandTitlePage;
 }
 
-function usePageSummary(): string {
-  const t = useTranslations("documentStudio");
-  const { content } = useDesigner();
-  const { brand } = useDesigner();
-  return [titlePageVisible(content, brand.tokens.layout.title_page) ? t("simple.page.withTitlePage") : t("simple.page.withoutTitlePage"), content.page.orientation === "landscape" ? t("simple.page.landscape") : t("simple.page.portrait")].join(" · ");
+/** Gewählte Randstufe; eigene Werte (Modus «Erweitert») passen zu keiner. */
+function marginChoice(margins: Spacing | undefined): MarginChoice | "" {
+  if (!margins) return "";
+  const found = (Object.keys(MARGINS) as MarginChoice[]).find((key) => (["top", "right", "bottom", "left"] as const).every((side) => margins[side] === MARGINS[key][side]));
+  return found ?? "";
 }
 
 function PageStep() {
@@ -587,10 +741,12 @@ function PageStep() {
   const { content, setContent, brand, editable } = useDesigner();
   const titlePageOn = titlePageVisible(content, brand.tokens.layout.title_page);
   const setTitlePage = (on: boolean) => setContent({ ...content, title_page: { ...content.title_page, enabled: on, visible_if: null } } as TemplateContent);
+  const margins = marginChoice(content.page.margins);
+  // Eigene Ränder einer Seitenvorlage gehen vor (main.typ): dann wirkt die Wahl hier nicht
+  const masterMargins = content.masters.some((master) => master.margins);
+  const marginHint = masterMargins ? "simple.page.marginsMaster" : margins ? null : "simple.page.marginsCustom";
   return (
     <div className="studio-simple-fields">
-      <SwitchRow label={t("simple.page.titlePage")} help={t("simple.page.titlePageHelp")} on={titlePageOn} disabled={!editable} onToggle={() => setTitlePage(!titlePageOn)} />
-      <HeaderFooterSettings />
       <div className="field-stack">
         <span className="field-label">{t("simple.page.format")}</span>
         {/* Querreview 1.14 Fund 9: gemeinsamer Segment-Umschalter statt der entfernten .studio-segmented */}
@@ -600,6 +756,18 @@ function PageStep() {
           onChange={(orientation) => setContent({ ...content, page: { ...content.page, orientation } })}
           options={(["portrait", "landscape"] as const).map((orientation) => ({ value: orientation, label: t(`simple.page.${orientation}`), disabled: !editable }))}
         />
+      </div>
+      <SwitchRow label={t("simple.page.titlePage")} help={t("simple.page.titlePageHelp")} on={titlePageOn} disabled={!editable} onToggle={() => setTitlePage(!titlePageOn)} />
+      <HeaderFooterSettings />
+      <div className="field-stack">
+        <span className="field-label">{t("simple.page.margins")}</span>
+        <SegmentedControl<MarginChoice | "">
+          aria-label={t("simple.page.margins")}
+          value={margins}
+          onChange={(choice) => choice && setContent({ ...content, page: { ...content.page, margins: { ...MARGINS[choice] } } }, "simple:margins")}
+          options={(Object.keys(MARGINS) as MarginChoice[]).map((choice) => ({ value: choice, label: t(`simple.page.margin.${choice}`), disabled: !editable }))}
+        />
+        {marginHint ? <span className="field-help">{t(marginHint)}</span> : null}
       </div>
     </div>
   );

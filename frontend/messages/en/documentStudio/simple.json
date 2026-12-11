@@ -37,12 +37,6 @@
   "simple": {
     "title": "Design the document",
     "titlePage": "Title page",
-    "step": {
-      "look": "Appearance",
-      "content": "Content",
-      "page": "Page"
-    },
-    "contentSummary": "{visible} of {total} blocks visible",
     "contentHelp": "What the document contains, from top to bottom. Tap a block to adjust it; clicking in the preview jumps here.",
     "hidden": "Hidden",
     "visible": "Show «{name}»",
@@ -52,7 +46,7 @@
     "openAdvancedHelp": "Free design with canvas, data fields and page masters",
     "remove": "Remove block",
     "removeConfirm": "Remove «{name}» from the template?",
-    "add": "+ Add block",
+    "add": "Add block",
     "variantInherit": "Like style ({value})",
     "textWithFields": "This text contains data fields and can be edited in «Advanced» mode.",
     "signatureLabel": "Signature {number}",
@@ -78,12 +72,10 @@
       "fontBrand": "As in profile",
       "fontSans": "Sans serif",
       "fontSerif": "Serif",
-      "styleFromBrandShort": "Style from profile",
-      "fontFromBrandShort": "Font from profile"
+      "colorFromBrand": "From the branding “{name}”",
+      "logoReplace": "Replace"
     },
     "page": {
-      "withTitlePage": "With title page",
-      "withoutTitlePage": "Without title page",
       "portrait": "Portrait",
       "landscape": "Landscape",
       "titlePage": "Own title page",
@@ -99,7 +91,15 @@
       "format": "Format",
       "headerLine": "Line below the header",
       "footerLine": "Line above the footer",
-      "footerContact": "A4 footer with the organisation's details"
+      "footerContact": "A4 footer with the organisation's details",
+      "margins": "Margins",
+      "margin": {
+        "narrow": "Narrow",
+        "normal": "Normal",
+        "wide": "Wide"
+      },
+      "marginsCustom": "Custom margins from “Advanced” mode. Choosing here replaces them.",
+      "marginsMaster": "A page master of this template has its own margins, which take precedence. Change them in “Advanced” mode."
     },
     "block": {
       "protocol": {
@@ -320,7 +320,16 @@
           "label": "Condition"
         }
       }
-    }
+    },
+    "tab": {
+      "design": "Design",
+      "content": "Content",
+      "page": "Page"
+    },
+    "sections": "Sections",
+    "sectionsDragHint": "drag to sort",
+    "dropHere": "Drop here",
+    "addHelp": "A click inserts the block after the selected section; with the mouse you can also drag it into the list."
   },
   "identity": {
     "section": {
@@ -453,21 +462,40 @@
     "useOrganizationLogoNamed": "{name}: use the organisation's logo again"
   },
   "headerFooter": {
-    "mode": {
-      "brand": "As in the branding",
-      "custom": "Customised",
-      "hidden": "Hidden"
-    },
-    "modeHelp": {
-      "brand": "Uses the settings from the branding, including later changes there.",
-      "custom": "Only the details changed here stay fixed for this template; everything else keeps following changes to the branding.",
-      "hidden": "This template has no header or footer."
-    },
     "changed": "Customised",
     "reset": "As in the branding",
     "resetField": "{field}: as in the branding",
     "contactFields": "Details in the A4 footer",
     "contactFieldsHelp": "You maintain the details themselves in the branding. Empty fields are left out.",
-    "emptyInBrand": "(empty in the branding)"
+    "emptyInBrand": "(empty in the branding)",
+    "variant": {
+      "header": {
+        "brand": "As in the branding",
+        "logoLeft": "Logo left, date right",
+        "logoCenter": "Logo centred",
+        "titleOnly": "Title only",
+        "hidden": "No header",
+        "custom": "Customised"
+      },
+      "footer": {
+        "brand": "As in the branding",
+        "textPages": "Number · page x of y",
+        "pagesOnly": "Page number only",
+        "contact": "A4 footer with the organisation's details",
+        "hidden": "No footer",
+        "custom": "Customised"
+      }
+    },
+    "variantHelp": {
+      "brand": "Uses the settings of the branding, including later changes there.",
+      "preset": "The variant only fixes its own settings; lines, text and everything else keep following the branding.",
+      "custom": "Only the settings changed here are fixed for this template; everything else keeps following the corporate design.",
+      "hidden": "This template has no header or footer."
+    },
+    "logoPosition": "Logo position",
+    "logoPositionValue": {
+      "left": "Left",
+      "center": "Centred"
+    }
   }
 }

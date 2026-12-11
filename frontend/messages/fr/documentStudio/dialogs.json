@@ -1,8 +1,6 @@
 {
   "dialogs": {
     "menu": {
-      "switchToSimple": "Passer au mode « Simple »",
-      "switchToAdvanced": "Passer au mode « Avancé »",
       "revisions": "Révisions …",
       "assignments": "Modèles par défaut et attributions …",
       "assets": "Images et polices",
@@ -11,7 +9,7 @@
       "help": "Aide"
     },
     "publish": {
-      "title": "Publier",
+      "title": "Appliquer",
       "affects": "S’applique à",
       "affectsDefault": "Modèle par défaut pour « {type} »",
       "affectsSessions": "{count, plural, one {Modèle de séance} other {# modèles de séance}} : {names}",
@@ -22,8 +20,8 @@
       "removed": "{count, plural, one {# supprimé} other {# supprimés}}",
       "moved": "{count, plural, one {# déplacé} other {# déplacés}}",
       "settings": "Paramètres du document modifiés",
-      "firstPublish": "Première publication de ce modèle.",
-      "noChanges": "Aucune modification par rapport à la version publiée.",
+      "firstPublish": "Ce modèle est appliqué pour la première fois.",
+      "noChanges": "Aucune modification par rapport à la version active.",
       "changesUnknown": "Les modifications n’ont pas pu être déterminées.",
       "loading": "Détermination des modifications …",
       "effect": "Dès lors, les nouveaux exports utilisent cette version.",
@@ -31,8 +29,8 @@
       "noteHelp": "Apparaît dans les révisions."
     },
     "blocked": {
-      "title": "Publication bloquée",
-      "errors": "{count, plural, one {Une erreur empêche} other {# erreurs empêchent}} la publication :",
+      "title": "Application bloquée",
+      "errors": "{count, plural, one {Une erreur empêche} other {# erreurs empêchent}} l'application :",
       "show": "Afficher",
       "warnings": "{count, plural, one {# remarque ne bloque pas.} other {# remarques ne bloquent pas.}}",
       "count": "{count, plural, one {# erreur} other {# erreurs}}",
@@ -45,14 +43,16 @@
       "none": "Aucune erreur ni remarque.",
       "updatedSeconds": "mis à jour il y a {count} s",
       "updatedMinutes": "mis à jour il y a {count} min",
-      "draftNote": "Aperçu = brouillon, exports = version publiée"
+      "draftNote": "Aperçu = brouillon, exports = version active"
     },
     "pdf": {
       "download": "Télécharger le PDF",
       "downloading": "Création du PDF …",
       "sampleTitle": "Télécharger le PDF avec des données d’exemple",
       "dataTitle": "Télécharger le PDF avec les données réelles, avec la mention « Brouillon »",
-      "failed": "Le PDF n’a pas pu être créé."
+      "failed": "Le PDF n’a pas pu être créé.",
+      "exportTitle": "PDF valable avec la version active et les données choisies (export normal)",
+      "exported": "PDF créé."
     },
     "component": {
       "title": "Enregistrer comme composant",

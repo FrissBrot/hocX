@@ -1040,7 +1040,10 @@ services:
     security_opt:
       - no-new-privileges:true
     restart: unless-stopped
-    mem_limit: 768m
+    # 1.15 (Vorfall «parser-worker killed (out of memory)», 768m): das grösste zulässige Bild
+    # (80 MP bzw. 49 MP mit Alphakanal) belegt in einem Kind bis ~850 MB, dazu Dienst und zweites Kind.
+    # Budget, Plätze und RLIMIT_AS je Kind leitet der Dienst aus diesem Limit ab (app/parser/memory.py).
+    mem_limit: 1536m
     cpus: 1.0
     pids_limit: 128
     tmpfs:

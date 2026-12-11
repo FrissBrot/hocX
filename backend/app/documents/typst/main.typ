@@ -39,7 +39,15 @@
   let hidden = stationery != none and stationery-path() != none and stationery.at(if slot == "header" { "hide_header" } else { "hide_footer" }, default: false)
   // Vorlage blendet Kopf- bzw. Fusszeile ganz aus (Studio «Kopf- und Fusszeile» → «Ausgeblendet»)
   let off = brand.at(if slot == "header" { "header_visible" } else { "footer_visible" }, default: true) == false
-  if node != none and not hidden and not off { render-node(ctx, node) }
+  // «Logo mittig» (Studio, 1.15): Logo zentriert über der Zeile der Seitenvorlage
+  let center-logo = if slot == "header" { brand.at("header_logo_center", default: none) } else { none }
+  if not hidden and not off and (node != none or center-logo != none) {
+    if center-logo != none {
+      align(center, image("/" + center-logo, height: 9mm, fit: "contain"))
+      if node != none { v(1mm, weak: true) }
+    }
+    if node != none { render-node(ctx, node) }
+  }
 }
 
 #let background-content(master, first, draft-watermark) = {

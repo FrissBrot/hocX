@@ -213,10 +213,13 @@ def transcode_timeout_seconds(duration_ms: int | None) -> float:
     return min(max(4 * seconds, 600), 150 * 60)
 
 
+def _edge_size(max_edge: int) -> tuple[str, str]:
+    return f"'if(gte(iw,ih),min({max_edge},iw),-2)'", f"'if(gte(iw,ih),-2,min({max_edge},ih))'"
+
+
 def _edge_scale(max_edge: int) -> str:
-    return (
-        f"scale='if(gte(iw,ih),min({max_edge},iw),-2)':'if(gte(iw,ih),-2,min({max_edge},ih))'"
-    )
+    width, height = _edge_size(max_edge)
+    return f"scale={width}:{height}"
 
 
 def _video_filter(probe: Probe, max_edge: int, *, extra: str | None = None) -> str:
@@ -224,8 +227,15 @@ def _video_filter(probe: Probe, max_edge: int, *, extra: str | None = None) -> s
     if extra:
         chain.append(extra)
     if probe.color_transfer in _HDR_TRANSFERS:
-        # HDR (iPhone HLG/PQ) → SDR
-        chain.append("zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv")
+        # HDR (iPhone HLG/PQ) → SDR. Der erste zscale verkleinert schon auf die Zielgrösse: die
+        # Umrechnung rechnet mit 32-Bit-Gleitkomma je Kanal (gbrpf32le) und belegte auf vollen 4K-Bildern
+        # bis ~1.3 GB (1.15, Systemstatus «media-worker almost out of memory»), verkleinert ~1.0 GB;
+        # das Ergebnis ist praktisch gleich (SSIM 0.99 gegenüber erst umrechnen, dann verkleinern).
+        width, height = _edge_size(max_edge)
+        chain.append(
+            f"zscale=w={width}:h={height}:t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=hable:desat=0,"
+            "zscale=t=bt709:m=bt709:r=tv"
+        )
     chain.append(_edge_scale(max_edge))
     chain.append("format=yuv420p")
     return ",".join(chain)
