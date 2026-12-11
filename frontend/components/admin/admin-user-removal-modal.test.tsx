@@ -2,7 +2,13 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const stepUpFetchMock = vi.fn();
-vi.mock("@/lib/admin-step-up", () => ({ stepUpFetch: (...args: unknown[]) => stepUpFetchMock(...args) }));
+let failWith: string | null = null;
+vi.mock("@/lib/admin-step-up", () => ({
+  stepUpFetch: async (...args: unknown[]) => {
+    if (failWith) throw new Error(failWith);
+    return stepUpFetchMock(...args);
+  },
+}));
 
 vi.mock("@/contexts/toast-context", () => ({ useToast: () => vi.fn() }));
 
@@ -20,7 +26,10 @@ function setup() {
 }
 
 describe("AdminUserRemovalModal", () => {
-  beforeEach(() => stepUpFetchMock.mockReset());
+  beforeEach(() => {
+    stepUpFetchMock.mockReset();
+    failWith = null;
+  });
 
   it("zeigt Name, E-Mail und Organisation und entfernt den Login ohne Namenseingabe", async () => {
     stepUpFetchMock.mockResolvedValue(undefined);
@@ -45,10 +54,10 @@ describe("AdminUserRemovalModal", () => {
   });
 
   it("zeigt den Fehler (z. B. letzter Administrator) im Dialog", async () => {
-    stepUpFetchMock.mockImplementation(() => Promise.reject(new Error("Der letzte Administrator eines Mandanten kann nicht entfernt oder herabgestuft werden")));
+    failWith = "Der letzte Administrator eines Mandanten kann nicht entfernt oder herabgestuft werden";
     const { onDone } = setup();
     fireEvent.click(document.querySelector<HTMLButtonElement>("button[type=submit]")!);
-    await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
+    expect((await screen.findByRole("alert")).textContent).toContain("letzte Administrator");
     expect(onDone).not.toHaveBeenCalled();
   });
 });
