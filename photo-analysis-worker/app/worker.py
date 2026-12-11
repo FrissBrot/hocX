@@ -35,10 +35,14 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(mess
 logger = logging.getLogger("photo-analysis-worker")
 
 POLL_INTERVAL_SECONDS = float(os.environ.get("PHOTO_WORKER_POLL_INTERVAL_SECONDS", "10"))
-# Pause, nachdem ein Auftrag wegen eines nicht verfügbaren Parser-Dienstes zurückgestellt wurde.
+# Pause, nachdem ein Auftrag wegen eines nicht verfügbaren Parser-Dienstes zurückgestellt wurde;
+# verdoppelt sich je Zurückstellen (60, 120, 240 s), höchstens 15 min.
 PARSER_UNAVAILABLE_PAUSE_SECONDS = float(os.environ.get("PHOTO_WORKER_PARSER_PAUSE_SECONDS", "60"))
-# Höchstens so oft zurückstellen; danach scheitert der Auftrag doch (sonst blockierte ein Auftrag, den
-# der Parser-Dienst nie annimmt, die Warteschlange aller Mandanten - Security-Review 1.15).
+_MAX_PAUSE_SECONDS = 900.0
+# Höchstens so oft zurückstellen. Danach läuft der Auftrag ein letztes Mal: ein Foto, das der
+# Parser-Dienst dann immer noch nicht annimmt, gilt als analysiert ohne Wert («übersprungen», wie
+# zu grosse oder abgebrochene Fotos) - kein Fehler-Job, kein endloses Wiederholen, keine blockierte
+# Warteschlange (Security-Review 1.15; zurückgestellte Aufträge stehen zudem hinten, db.claim_next_job).
 MAX_REQUEUES = 3
 MODEL_PATH = os.environ.get("PHOTO_WORKER_MODEL_PATH", "/app/models/face_detection_yunet.onnx")
 # Dateien liest der Worker nur über das aktive S3-Speicherprofil (objstore_client.py, nur lesend).
@@ -60,7 +64,9 @@ def build_store(engine) -> ObjectStore:
     )
 
 
-def _process_job(engine, detector, job: dict, store: ObjectStore | None = None) -> None:
+def _process_job(engine, detector, job: dict, store: ObjectStore | None = None, *, skip_unavailable: bool = False) -> None:
+    """``skip_unavailable``: letzter Versuch nach MAX_REQUEUES - ein Foto, für das der Parser-Dienst
+    weiterhin nicht verfügbar ist, wird ohne Wert abgeschlossen statt den Auftrag zurückzustellen."""
     store = store or build_store(engine)
     stored_file_ids = job["stored_file_ids"]
     logger.info("job %s: processing %d files (tenant %s)", job["id"], len(stored_file_ids), job["tenant_id"])
@@ -82,7 +88,14 @@ def _process_job(engine, detector, job: dict, store: ObjectStore | None = None) 
         # Alle anderen Speicherfehler (S3 nicht erreichbar, Drosselung, Konfiguration) sind
         # vorübergehend (S3-011): der Job scheitert ohne Score-Updates, die Dateien bleiben
         # unanalysiert und werden beim nächsten Lauf erneut eingeplant.
-        score = score_face_quality(detector, image_bytes)
+        try:
+            score = score_face_quality(detector, image_bytes)
+        except ParserUnavailable:
+            if not skip_unavailable:
+                raise
+            logger.warning("job %s: Datei %s übersprungen (Parser-Dienst auch nach %d Zurückstellungen nicht verfügbar)", job["id"], file_row["id"], MAX_REQUEUES)
+            results.append((file_row["id"], None))
+            continue
         results.append((file_row["id"], score))
         scored += 1
     write_face_quality_scores_batch(engine, results, tenant_id=job["tenant_id"])
@@ -113,18 +126,15 @@ def _fail_job(engine, job: dict, exc: BaseException, started_at) -> None:
 def _run_job(engine, detector, job: dict, store: ObjectStore) -> None:
     """Einen übernommenen Auftrag ausführen und abschliessen (done/failed bzw. zurückgestellt)."""
     started_at = datetime.now(timezone.utc)
+    requeues = requeue_count(job.get("error"))
     try:
-        _process_job(engine, detector, job, store)
-    except ParserUnavailable as exc:
-        requeues = requeue_count(job.get("error"))
-        if requeues >= MAX_REQUEUES:
-            _fail_job(engine, job, exc, started_at)
-            return
+        _process_job(engine, detector, job, store, skip_unavailable=requeues >= MAX_REQUEUES)
+    except ParserUnavailable:
         # Parser-Dienst ausgelastet oder im Neustart, auch nach den Wiederholungen in
         # face_quality.decode_upright_bgr: kein Fehler des Auftrags - zurück in die Warteschlange.
         logger.warning("job %s: Parser-Dienst nicht verfügbar, Auftrag zurückgestellt (%d)", job["id"], requeues + 1)
         _report(requeue_job, engine, job["id"], count=requeues + 1)
-        time.sleep(PARSER_UNAVAILABLE_PAUSE_SECONDS)
+        time.sleep(min(_MAX_PAUSE_SECONDS, PARSER_UNAVAILABLE_PAUSE_SECONDS * 2**requeues))
     except Exception as exc:
         # A single malformed job (bad file on disk, unexpected DB state, ...) must
         # never crash the loop - mark it failed and keep polling for the next one.

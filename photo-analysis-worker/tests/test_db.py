@@ -115,6 +115,9 @@ def test_requeue_puts_the_job_back_with_a_counter(make_tenant, make_stored_file,
     requeue_job(engine, claimed["id"], count=requeue_count(claimed["error"]) + 1)
     row = fetch_analysis_job(job_id)
     assert (row["status"], row["started_at"], row["error"]) == ("queued", None, "requeued:1")
+    # Ein neuerer, frischer Auftrag kommt vor dem zurückgestellten dran (Warteschlange nicht blockiert)
+    fresh_id = make_analysis_job(tenant_id, [make_stored_file(tenant_id)], status="queued")
+    assert str(claim_next_job(engine)["id"]) == str(fresh_id)
     again = claim_next_job(engine)
     assert str(again["id"]) == str(job_id) and requeue_count(again["error"]) == 1
 

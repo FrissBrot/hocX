@@ -56,7 +56,9 @@ def claim_next_job(engine: Engine) -> dict | None:
                 SELECT id, tenant_id, stored_file_ids, error
                 FROM photo_analysis_job
                 WHERE status = 'queued'
-                ORDER BY created_at
+                -- Zurückgestellte Aufträge (Parser-Dienst nicht verfügbar, 1.15) nach hinten: einer,
+                -- der immer wieder scheitert, blockiert die übrigen nicht.
+                ORDER BY coalesce(starts_with(error, 'requeued:'), false), created_at
                 LIMIT 1
                 FOR UPDATE SKIP LOCKED
                 """

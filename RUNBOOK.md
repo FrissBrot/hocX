@@ -3944,8 +3944,12 @@ Unix-Socket `storage-local/parser/parser.sock` an (nur lesend eingebunden, Grupp
   mehr als 160 MB Restspeicher werden nach dem Auftrag ersetzt. Ist `mem_limit` zu klein für zwei
   Plätze, senkt der Dienst die Zahl selbst (Warnung im Log). Zusätzlich begrenzt `PARSER_INFLIGHT_MB`
   (48 MB) die Eingabe-Bytes, die der Dienst gleichzeitig hält. Wartet eine Anfrage länger als 30 s,
-  gilt der Dienst als ausgelastet (wie nicht erreichbar); der Foto-Worker wartet dann und versucht es
-  bis gut eine Minute erneut, danach stellt er den Auftrag zurück (kein Fehler-Job).
+  gilt der Dienst als ausgelastet (wie nicht erreichbar). Der Foto-Worker wartet dann und versucht es
+  bis gut eine Minute erneut, danach stellt er den Auftrag zurück (`photo_analysis_job.error` =
+  `requeued:<n>`, Pause 60/120/240 s, zurückgestellte Aufträge hinter den übrigen). Nach drei
+  Zurückstellungen läuft der Auftrag ein letztes Mal; ein Foto, das der Dienst dann noch nicht annimmt,
+  gilt als analysiert ohne Wert («übersprungen», wie zu grosse oder abgebrochene Fotos). Kein Fehler-Job
+  (`PhotoAnalysisJobFailed`) wegen eines Parser-Ausfalls.
 - **OOM prüfen:** `/admin/system` meldet «killed (out of memory)», wenn der Container beendet wurde.
   Ein vom Kernel beendetes Kind (nicht der Dienst) steht im Log als «Parser-Kindprozess vom Kernel
   beendet» und kommt beim Aufrufer als «busy» an (Datei nicht schuld). Auf dem Host:
