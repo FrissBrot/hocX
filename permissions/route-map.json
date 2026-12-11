@@ -3102,6 +3102,15 @@
         "finance"
       ]
     },
+    "PUT /api/finance-settings/fines": {
+      "handler": "finance_settings.update_fines_switch",
+      "requires": [
+        "settings.manage"
+      ],
+      "features": [
+        "finance"
+      ]
+    },
     "GET /api/finance/accounts": {
       "handler": "finance.list_accounts",
       "requires": [
@@ -3238,7 +3247,8 @@
     "GET /api/fines": {
       "handler": "fines.list_fines",
       "features": [
-        "finance (lesen)"
+        "finance (lesen)",
+        "fines (lesen)"
       ],
       "branches": [
         "reports.personal"
@@ -3254,7 +3264,8 @@
     "GET /api/fines/open-summary": {
       "handler": "fines.open_fines_summary",
       "features": [
-        "finance (lesen)"
+        "finance (lesen)",
+        "fines (lesen)"
       ],
       "branches": [
         "reports.personal"
@@ -3267,7 +3278,8 @@
         "meetings.read"
       ],
       "features": [
-        "finance (lesen)"
+        "finance (lesen)",
+        "fines (lesen)"
       ]
     },
     "PUT /api/fines/tariff": {
@@ -3289,6 +3301,9 @@
       "handler": "fines.collect_fine",
       "requires": [
         "fines.manage"
+      ],
+      "features": [
+        "finance"
       ]
     },
     "POST /api/fines/{fine_id}/refund": {
@@ -3305,6 +3320,9 @@
       "handler": "fines.reopen_fine",
       "requires": [
         "fines.manage"
+      ],
+      "features": [
+        "finance"
       ]
     },
     "POST /api/fines/{fine_id}/restore": {
@@ -4458,7 +4476,8 @@
         "reports.personal"
       ],
       "features": [
-        "finance (lesen)"
+        "finance (lesen)",
+        "fines (lesen)"
       ],
       "branches": [
         "reports.personal"
@@ -4479,7 +4498,8 @@
         "reports.personal"
       ],
       "features": [
-        "finance (lesen)"
+        "finance (lesen)",
+        "fines (lesen)"
       ],
       "branches": [
         "reports.personal"
@@ -5505,7 +5525,8 @@
         "templates.manage"
       ],
       "features": [
-        "finance"
+        "finance",
+        "fines (lesen)"
       ]
     },
     "PUT /api/templates/{template_id}/fine-tariff": {
@@ -5514,7 +5535,8 @@
         "templates.manage"
       ],
       "features": [
-        "finance"
+        "finance",
+        "fines"
       ]
     },
     "GET /api/templates/{template_id}/participants": {
@@ -5747,7 +5769,8 @@
         "finances.read"
       ],
       "features": [
-        "finance (lesen)"
+        "finance (lesen)",
+        "fines (lesen)"
       ]
     },
     "POST /api/todo-fines/tariffs": {
