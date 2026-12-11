@@ -132,7 +132,7 @@ def start_login_passkey_setup(payload: PasskeySetupStartRequest, request: Reques
     return service.start_login_passkey_setup(
         db,
         payload,
-        request_host=request.url.hostname,
+        request_host=_browser_host(request),
         request_origin=_expected_origin(request),
     )
 
@@ -155,7 +155,7 @@ def start_login_passkey_assertion(payload: MfaTicketRequest, request: Request, d
     return service.start_login_passkey_assertion(
         db,
         payload,
-        request_host=request.url.hostname,
+        request_host=_browser_host(request),
         request_origin=_expected_origin(request),
     )
 

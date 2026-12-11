@@ -114,7 +114,9 @@ test.describe("ohne Anmeldung", () => {
       return json(route, 200, { authenticated: true });
     });
     await page.route("**/profile/security", (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<h1>Profil</h1>" }));
-    await page.goto("/login#passkey-reset=e2e-reset-token");
+    // WebAuthn verlangt eine Domain als RP-ID (keine IP): wie admin-passkey.spec.ts über localhost
+    const localhostBase = (process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:13000").replace("127.0.0.1", "localhost");
+    await page.goto(`${localhostBase}/login#passkey-reset=e2e-reset-token`);
     await expect(page.getByText(/richtest du deinen neuen Passkey ein/)).toBeVisible();
     await expect(page).toHaveURL(/\/login$/); // Token sofort aus der Adresszeile
     await page.getByLabel("E-Mail").fill("anna.meier@beispiel.ch");
