@@ -1310,6 +1310,12 @@
       "admin_level": "W",
       "step_up": "user-manage"
     },
+    "POST /api/admin/users/{user_id}/erase": {
+      "handler": "admin.erase_user_person",
+      "platform": true,
+      "admin_level": "W",
+      "step_up": "user-manage"
+    },
     "GET /api/admin/users/{user_id}/mfa": {
       "handler": "admin.get_user_mfa",
       "platform": true,
@@ -1326,6 +1332,12 @@
       "platform": true,
       "admin_level": "W",
       "step_up": "user-credentials"
+    },
+    "POST /api/admin/users/{user_id}/remove-login": {
+      "handler": "admin.remove_user_login",
+      "platform": true,
+      "admin_level": "W",
+      "step_up": "user-manage"
     },
     "GET /api/agenda-items": {
       "handler": "agenda_items.list_agenda_items",
@@ -2406,6 +2418,9 @@
       "handler": "document_verification.get_document_verification",
       "requires": [
         "meetings.read"
+      ],
+      "branches": [
+        "settings.manage"
       ]
     },
     "PATCH /api/document-verification": {
