@@ -173,6 +173,9 @@ Plattform-Admin, Lieferkette, Server-Härtung …). Umsetzung 1.12.1 und 1.13.0 
 | ID | Prio | Feststellung (kurz) | Status | Beleg |
 |---|---|---|---|---|
 | F-153 | P3 | Das Recht «Entwürfe ansehen» öffnete auch Ablage-Dokumente und Fotos ohne Protokollbezug (Abweichung von der Rechte-Dokumentation) | umgesetzt (1.15) | `backend/app/services/access_service.py` (`_ensure_role_can_read_stored_file`: Ablage nur mit `files.read`, Fotos nur mit `photos.read`), `backend/tests/test_reading_circles.py` (`test_read_drafts_alone_does_not_open_storage_files`), `changelog.d/lesekreise.md` |
+| K2-R1 | P3 | Offene Pendenzen eines Vorgängerprotokolls wurden auch in ein Folgeprotokoll mit anderem Lesekreis bzw. tieferer Klassifizierung übernommen | umgesetzt (1.15) | `backend/app/services/protocol_service.py` (`_carry_over_filter`: nur gleicher Lesekreis und Stufe nicht höher als die des neuen Protokolls), `backend/tests/test_protocol_classification.py` (`test_carry_over_needs_same_circle_and_level`) |
+| K2-R2 | P3 | Kommende Sitzungen mit Lesekreis zeigten zugeordneten Personen ausserhalb des Kreises Titel und Anwesenheit | umgesetzt (1.15) | `backend/app/api/routes/protocols.py` (`_sessions_for`: nicht lesbare Sitzungen nur als neutraler Termin), `backend/tests/test_protocol_classification.py` (`test_upcoming_sessions_neutral_outside_level`) |
+| K2-R3 | P3 | Offene Anliegen einer Sitzungsvorlage mit Lesekreis waren für zugeordnete Personen ausserhalb des Kreises sichtbar | umgesetzt (1.15) | `backend/app/services/access_service.py` (`_open_agenda_template_allows`), `backend/tests/test_protocol_classification.py` (`test_open_agenda_items_of_circle_template_hidden_outside`) |
 
 ## Frühere Audits
 

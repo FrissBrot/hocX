@@ -38,7 +38,7 @@ from app.documents.service import DocumentRequest
 from app.documents.strings import normalize_language, text
 from app.documents.template_service import TemplateStateError
 from app.models import DocumentExport, DocumentTemplate, DocumentTemplateRevision, Protocol, StoredFile, Tenant
-from app.services import document_render_jobs, public_id_service
+from app.services import content_access, document_render_jobs, public_id_service
 from app.services.access_service import AccessService
 from app.services.audit_service import AuditService
 from app.services.tenant_locale import tenant_document_language
@@ -646,7 +646,11 @@ def list_document_exports(
             # Altbestand vor Version 3 zählt als «todos» (permissions.may_read_protocol_context_export)
             or_(DocumentExport.created_by == user.user_id, document_service.export_access_clause(user, protocol=False)),
         ),
-        and_(DocumentExport.protocol_id.is_(None), or_(DocumentExport.created_by == user.user_id, non_protocol_ok)),
+        and_(
+            DocumentExport.protocol_id.is_(None), or_(DocumentExport.created_by == user.user_id, non_protocol_ok),
+            # Klassifizierung (K3): Stufe des Exports höchstens die Clearance (wie export_file_allows)
+            content_access.effective_level_expr(DocumentExport) <= content_access.clearance_for(user, "app").max_level,
+        ),
     )
     statement = statement.where(not_(document_service.legacy_variant_clause()), access_ok)
     if document_type:

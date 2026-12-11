@@ -131,6 +131,9 @@
     "groups_sessions": "Sitzungen pro Gruppe",
     "todos": "Pendenzen nach Status"
   },
+  "classificationMark": {
+    "confidential": "Vertraulich"
+  },
   "col": {
     "account": "Konto",
     "amount": "Betrag",
@@ -1175,6 +1178,9 @@
     "type": "Dokumenttyp"
   },
   "missingAccess": {
+    "classification": "Freigabe für vertrauliche Inhalte (Höchststufe deiner Rolle)",
+    "classificationHint": "Das Dokument ist vertraulich: es entsteht nur für Personen, deren Rolle «Vertraulich» sieht und die mit dem zweiten Faktor angemeldet sind.",
+    "classificationMfa": "Anmeldung mit zweitem Faktor",
     "draftFor": "Entwurf des Protokolls",
     "draftHint": "Das PDF eines offenen Protokolls erstellen nur Personen, die es bearbeiten dürfen. Nach dem Abschliessen gibt es das fertige PDF für alle Leser.",
     "item": "{permission} ({for})",

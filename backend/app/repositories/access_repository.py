@@ -164,9 +164,12 @@ class AccessRepository:
         return db.scalar(select(Protocol.tenant_id).where(Protocol.id == protocol_id))
 
     def tenant_and_status_for_protocol(self, db: Session, *, protocol_id: int):
-        # id und reading_circle_id für ProtocolReadScope.allows (Lesekreise, K2)
+        # id, reading_circle_id und Stufe für ProtocolReadScope.allows (Lesekreise K2, Stufe K3)
         return db.execute(
-            select(Protocol.id, Protocol.tenant_id, Protocol.status, Protocol.reading_circle_id).where(Protocol.id == protocol_id)
+            select(
+                Protocol.id, Protocol.tenant_id, Protocol.status, Protocol.reading_circle_id,
+                Protocol.classification, Protocol.classification_min,
+            ).where(Protocol.id == protocol_id)
         ).one_or_none()
 
     def tenant_id_for_template(self, db: Session, *, template_id: int) -> int | None:

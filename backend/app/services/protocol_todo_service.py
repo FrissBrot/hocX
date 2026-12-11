@@ -182,7 +182,10 @@ class ProtocolTodoService:
         if visible is not None:
             rows = [
                 row for row in rows
-                if visible(SimpleNamespace(id=row.protocol_internal_id, status=row.protocol_status, reading_circle_id=row.protocol_reading_circle_id))
+                if visible(SimpleNamespace(
+                    id=row.protocol_internal_id, status=row.protocol_status, reading_circle_id=row.protocol_reading_circle_id,
+                    classification=row.protocol_classification, classification_min=row.protocol_classification_min,
+                ))
             ]
         return [
             {

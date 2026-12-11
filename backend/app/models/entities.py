@@ -1633,6 +1633,11 @@ class Protocol(Base, TimestampMixin, UpdatedAtMixin, ClassificationMixin):
     # «Entwürfe ansehen» allein massgebend, nur abgeschlossene Protokolle
     # (services/protocol_read_scope.py). Fremdschlüssel über (tenant_id, reading_circle_id).
     reading_circle_id: Mapped[int | None] = mapped_column(BigInteger)
+    # Klassifizierung (1.15, K3, Migration 1080): Stufe, die der Inhalt verlangt (ohne Ausnahme der
+    # Organisation/Vorlage), festgehalten beim Abschluss; classification_auto = Mindeststufe aus dem
+    # Inhalt beim Abschluss anwenden (Bestand false). services/protocol_classification.py.
+    classification_content: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("0"), default=0)
+    classification_auto: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("TRUE"), default=True)
 
 
 class ProtocolElement(Base, TimestampMixin):

@@ -50,6 +50,18 @@
   }
 }
 
+// Klassifizierung (K3): Vermerk «Vertraulich» auf jeder Seite oben rechts, unabhängig von der
+// Vorlage (service.prepare setzt flags.classification nur ab «vertraulich»).
+#let classification-mark = doc.flags.at("classification", default: none)
+#let classification-layer() = {
+  if classification-mark != none and classification-mark != "" {
+    place(top + right, dx: -6mm, dy: 4mm, box(
+      stroke: 0.6pt + ctx.c.text, inset: (x: 2mm, y: 1mm),
+      text(size: 7.5pt, weight: "bold", fill: ctx.c.text, upper(classification-mark)),
+    ))
+  }
+}
+
 #let background-content(master, first, draft-watermark) = {
   stationery-layer()
   context {
@@ -57,6 +69,7 @@
     let source = if use-first { first } else { master }
     for node in source.at("background", default: ()) { render-node(ctx, node) }
   }
+  classification-layer()
 }
 
 #let page-args(master-id, first-id: none) = {
@@ -116,7 +129,7 @@
 // Titelseite (eigene Seite, zählt nicht zur Seitennummerierung des Inhalts)
 #if snippets == none and doc.title_page != none {
   let tp = doc.title_page
-  let args = if tp.master != none { page-args(tp.master) } else { page-args(none) + (header: none, footer: none, background: stationery-layer()) }
+  let args = if tp.master != none { page-args(tp.master) } else { page-args(none) + (header: none, footer: none, background: { stationery-layer(); classification-layer() }) }
   if tp.background != none { args.insert("fill", rgb(tp.background)) }
   page(..args, render-marked(ctx, tp.children))
   counter(page).update(1)

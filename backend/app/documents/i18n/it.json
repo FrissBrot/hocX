@@ -131,6 +131,9 @@
     "groups_sessions": "Sedute per gruppo",
     "todos": "Compiti per stato"
   },
+  "classificationMark": {
+    "confidential": "Confidenziale"
+  },
   "col": {
     "account": "Conto",
     "amount": "Importo",
@@ -1175,6 +1178,9 @@
     "type": "Tipo di documento"
   },
   "missingAccess": {
+    "classification": "Abilitazione per contenuti confidenziali (livello massimo del tuo ruolo)",
+    "classificationHint": "Il documento è confidenziale: viene creato solo per persone il cui ruolo vede «Confidenziale» e che hanno effettuato l'accesso con un secondo fattore.",
+    "classificationMfa": "Accesso con un secondo fattore",
     "draftFor": "bozza del verbale",
     "draftHint": "Solo chi può modificare un verbale aperto può crearne il PDF. Dopo la chiusura il PDF definitivo è disponibile per tutti i lettori.",
     "item": "{permission} ({for})",

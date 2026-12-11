@@ -131,6 +131,9 @@
     "groups_sessions": "Séances par groupe",
     "todos": "Tâches par statut"
   },
+  "classificationMark": {
+    "confidential": "Confidentiel"
+  },
   "col": {
     "account": "Compte",
     "amount": "Montant",
@@ -1175,6 +1178,9 @@
     "type": "Type de document"
   },
   "missingAccess": {
+    "classification": "Habilitation pour les contenus confidentiels (niveau maximal de ton rôle)",
+    "classificationHint": "Ce document est confidentiel : il n'est créé que pour les personnes dont le rôle voit « Confidentiel » et qui se sont connectées avec un deuxième facteur.",
+    "classificationMfa": "Connexion avec un deuxième facteur",
     "draftFor": "brouillon du procès-verbal",
     "draftHint": "Seules les personnes qui peuvent modifier un procès-verbal ouvert peuvent en créer le PDF. Une fois clôturé, le PDF final est disponible pour tous les lecteurs.",
     "item": "{permission} ({for})",

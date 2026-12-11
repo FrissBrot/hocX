@@ -136,7 +136,37 @@
     "passkeyConfirmTitle": "Richiedere una passkey?",
     "passkeyConfirmMessage": "Gli accessi interessati useranno solo la passkey. Chi non ne ha una ha 3 giorni per configurarla. Le sessioni senza passkey terminano non appena la persona ne ha una o il periodo è scaduto.",
     "passkeyConfirm": "Richiedi passkey",
-    "passkeySaved": "Obbligo di passkey salvato"
+    "passkeySaved": "Obbligo di passkey salvato",
+    "classification": {
+      "title": "Classificazione",
+      "intro": "I verbali hanno un livello: Interno o Confidenziale. I verbali confidenziali vengono letti solo da persone il cui ruolo vede «Confidenziale» e che hanno effettuato l'accesso con un secondo fattore. Multe o entrate e uscite rendono automaticamente confidenziale un verbale alla chiusura.",
+      "exceptionTitle": "I verbali con multe o entrate e uscite possono restare «Interno»",
+      "exceptionHelp": "Vale solo se anche un modello di seduta lo attiva (modello › impostazioni). Disattivarlo reimposta tutti i modelli.",
+      "stepUp": "Conferma la modifica della classificazione con il tuo secondo fattore.",
+      "exceptionOn": "Eccezione consentita",
+      "exceptionOff": "Eccezione disattivata",
+      "saveFailed": "Non è stato possibile salvare l'impostazione.",
+      "deviationsTitle": "Scostamenti di classificazione",
+      "deviationsHelp": "Verbali chiusi il cui contenuto richiede un livello più alto di quello che hanno – per l'eccezione o perché precedenti alla classificazione.",
+      "deviationsEmpty": "Nessuno scostamento.",
+      "deviationsLoadFailed": "Non è stato possibile caricare gli scostamenti.",
+      "columns": {
+        "protocol": "Verbale",
+        "date": "Data",
+        "level": "Livello",
+        "content": "Il contenuto richiede",
+        "cause": "Motivo"
+      },
+      "protocolLabel": "{number} – {title}",
+      "cause": {
+        "exception": "Eccezione dell'organizzazione e del modello",
+        "legacy": "Chiuso prima della classificazione",
+        "lowered": "Abbassato"
+      },
+      "apiErrors": {
+        "classification_not_held": "Solo chi vede personalmente «Confidenziale» può consentire questa eccezione."
+      }
+    }
   },
   "access": {
     "title": "Chi ha accesso",

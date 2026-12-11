@@ -1,7 +1,11 @@
-"""Klassifizierung (hocX 1.15, Paket K1) - Organisationseinstellung der Ausnahme für Protokolle."""
+"""Klassifizierung (hocX 1.15, Pakete K1/K3) - Organisationseinstellung der Ausnahme für Protokolle,
+Stufe am Protokoll, Übersicht der Abweichungen."""
 from __future__ import annotations
 
-from pydantic import BaseModel
+import uuid
+from datetime import date
+
+from pydantic import BaseModel, Field
 
 
 class ClassificationPolicyRead(BaseModel):
@@ -17,3 +21,40 @@ class ClassificationPolicyRead(BaseModel):
 
 class ClassificationPolicyUpdate(BaseModel):
     sensitive_internal_allowed: bool
+
+
+class ProtocolClassificationRead(BaseModel):
+    """Stufe eines Protokolls (K3). ``level`` = wirksam (Maximum aus gewählter Stufe und Mindeststufe)."""
+
+    classification: int
+    classification_min: int
+    level: int
+    # Warum der Inhalt «vertraulich» verlangt: fines (Bussen), personnel (Ein-/Austritte)
+    reasons: list[str]
+    # Mindeststufe beim (nächsten) Abschluss; None = Protokoll aus der Zeit vor 1.15 (bleibt intern)
+    projected_minimum: int | None = None
+    # Ausnahme der Organisation und Vorlage greift (Inhalt verlangt «vertraulich», bleibt «intern»)
+    exception_active: bool
+    final: bool
+    can_raise: bool
+    can_lower: bool
+
+
+class ProtocolClassificationUpdate(BaseModel):
+    classification: int = Field(ge=0, le=3)
+    # Pflicht beim Herabstufen (mindestens 3 Zeichen, wird auditiert)
+    reason: str | None = Field(default=None, max_length=1000)
+
+
+class ClassificationDeviationRead(BaseModel):
+    """Eintrag der Übersicht «Klassifizierungs-Abweichungen» (Admins)."""
+
+    protocol_id: uuid.UUID
+    protocol_number: str
+    title: str | None = None
+    protocol_date: date
+    level: int
+    content_level: int
+    # exception: Ausnahme der Organisation/Vorlage; legacy: Protokoll aus der Zeit vor 1.15;
+    # lowered: bewusst herabgestuft
+    cause: str

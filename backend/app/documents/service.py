@@ -51,7 +51,7 @@ from app.documents.doc_types import get_type
 from app.documents.hashing import content_hash, design_hash
 from app.documents.layout import LayoutJson, TemplateContent, content_json, parse_content
 from app.documents.model import DocumentMeta, RenderInfo
-from app.documents.permissions import EXPORT_ACCESS_VERSION, FULL_VIEW, is_legacy_variant
+from app.documents.permissions import EXPORT_ACCESS_VERSION, FULL_VIEW, document_level, is_legacy_variant, level_missing
 from app.documents.node_boxes import node_boxes, page_size_pt
 from app.documents.providers.common import PROTOCOL_STATUS_CODES
 from app.documents.locking import lock_row
@@ -60,6 +60,7 @@ from app.documents.strings import normalize_language, strings_for
 from app.documents import page_fingerprints
 from app.documents.xmp import DocumentXmp, add_document_xmp
 from app.services import verify_domain_service
+from app.services.content_access import CONFIDENTIAL, PUBLIC, effective_level
 from app.services.tenant_locale import tenant_document_language
 from app.models import (
     DocumentBrandRevision,
@@ -162,6 +163,10 @@ class PreparedDocument:
     full_view: bool = False
     # PDF eines offenen Protokolls (Entwurf) durch jemanden ohne Bearbeitungsrecht (ensure_complete)
     draft_without_edit: bool = False
+    # Klassifizierung (K3): Mindeststufe des Dokuments (Protokoll + Datenmarken) und - falls der
+    # Person die Clearance dafür fehlt - «classification» bzw. «classification_mfa» (ensure_complete)
+    level: int = 0
+    level_gap: str | None = None
 
 
 def closed_protocol_full_view(db: Session, user: CurrentUser | None, protocol: Protocol | None, document_type: str | None) -> bool:
@@ -183,6 +188,8 @@ def ensure_complete(prepared: "PreparedDocument") -> None:
     missing = list(prepared.missing)
     if prepared.draft_without_edit:
         missing.append(MissingAccess(tag="draft_edit"))
+    if prepared.level_gap:
+        missing.append(MissingAccess(tag=prepared.level_gap))
     if missing:
         raise DocumentAccessMissing(missing)
 
@@ -304,7 +311,13 @@ def canonical_protocol_hash(ctx: BuildContext, protocol: Protocol, strings: dict
     probe = BuildContext(db=ctx.db, tenant_id=ctx.tenant_id, language=ctx.language, user=None, today=ctx.today, protocol=protocol, public_base_url=ctx.public_base_url, assets=AssetCollector())
     blocks = run_component(probe, BlockSpec(type="protocol_element"))
     meta = _protocol_meta(protocol, "protocol", strings, tenant_name, ctx.language)
-    return content_hash(meta, blocks, probe.assets.files)
+    digest = content_hash(meta, blocks, probe.assets.files)
+    # Klassifizierung (K3): der Vermerk «Vertraulich» gehört zum Stand - eine andere Stufe ergibt
+    # ein neues PDF. Bis «intern» bleibt der Hash wie bisher (bestehende Versionen gültig).
+    level = effective_level(protocol.classification, protocol.classification_min)
+    if level >= CONFIDENTIAL:
+        digest = hashlib.sha256(f"{digest}|classification:{level}".encode()).hexdigest()
+    return digest
 
 
 def _latest_readable_protocol(db: Session, user: CurrentUser | None, template: Template) -> Protocol | None:
@@ -547,6 +560,19 @@ def prepare(
         if ctx.missing and not preview:
             raise DocumentAccessMissing(list(ctx.missing)) from exc
         raise
+    # Klassifizierung (K3): Stufe des Dokuments, Vermerk im PDF und Clearance der Person. Die Stufe
+    # des Protokolls hat das Leserecht schon geprüft (ensure_can_read_protocol, inkl. Lesekreis);
+    # für die Person zählen hier nur Daten ausserhalb des Protokolls (Datenmarken).
+    protocol_level = None
+    if protocol is not None and document_type in PROTOCOL_CONTEXT_TYPES and not sample:
+        protocol_level = effective_level(protocol.classification, protocol.classification_min)
+    level = PUBLIC if sample else document_level(ctx.used_access, protocol_level=protocol_level, tenant_wide=ctx.tenant_wide_access)
+    marks_level = PUBLIC if sample else document_level(
+        ctx.used_access, protocol_level=PUBLIC if protocol_level is not None else None, tenant_wide=ctx.tenant_wide_access,
+    )
+    level_gap = level_missing(user, marks_level) if user is not None else None
+    if level >= CONFIDENTIAL:
+        compiled.data.setdefault("flags", {})["classification"] = strings.get("classificationMark.confidential", "")
     # Ohne Version (PDF-Abdeckung) braucht niemand den Inhalts-Hash
     digest = protocol_hash or ("" if skip_version else content_hash(meta, compiled.blocks, ctx.assets.files))
     design = design_hash(content_json(content), brand.tokens.model_dump(mode="json"), {**brand.asset_checksums, **compiled.template_asset_checksums})
@@ -571,6 +597,8 @@ def prepare(
         missing=list(ctx.missing),
         full_view=full_view,
         draft_without_edit=_draft_without_edit(db, user, protocol, document_type),
+        level=level,
+        level_gap=level_gap,
     )
     if not preview and not defer_missing:
         ensure_complete(prepared)
@@ -1314,7 +1342,11 @@ def _finalize_render(
             language=prepared.language,
             stored_file_id=stored.id,
             created_by=user.user_id if user else None,
+            # Klassifizierung (K3): Mindeststufe aus Protokoll und Datenmarken; die Datei erbt sie
+            classification_min=prepared.level,
         )
+        stored.classification_min = prepared.level
+        db.add(stored)
         db.add(export)
         db.add(
             DocumentRegistry(

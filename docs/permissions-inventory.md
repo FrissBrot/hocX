@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 972 (Plattform-Admin: 246)
-- Mandanten-Routen mit Rechteprüfung: 596
+- Routen gesamt: 975 (Plattform-Admin: 246)
+- Mandanten-Routen mit Rechteprüfung: 599
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 129
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 1
 - Routen, die Dateiinhalt ausliefern: 39
@@ -278,6 +278,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/capture-changes` | photos.manage |
 | `POST /api/capture-changes/{batch_id}/undo` | photos.manage |
 | `GET /api/clamav/status` | submissions.read |
+| `GET /api/classification/deviations` | settings.manage |
 | `GET /api/classification/policy` | settings.manage |
 | `PUT /api/classification/policy` | settings.manage |
 | `POST /api/claude-access/consent/approve` | files.read oder meetings.read oder photos.read oder submissions.read · Feature claude_access |
@@ -659,6 +660,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/protocols/{protocol_id}/block-changes` | meetings.read |
 | `GET /api/protocols/{protocol_id}/block-images` | meetings.read |
 | `GET /api/protocols/{protocol_id}/block-todos` | meetings.read |
+| `GET /api/protocols/{protocol_id}/classification` | meetings.read |
+| `PUT /api/protocols/{protocol_id}/classification` | meetings.edit |
 | `GET /api/protocols/{protocol_id}/cycle-events` | meetings.read |
 | `POST /api/protocols/{protocol_id}/delete` | meetings.edit |
 | `GET /api/protocols/{protocol_id}/deletion-preview` | meetings.edit |

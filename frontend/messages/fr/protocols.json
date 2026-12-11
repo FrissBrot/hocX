@@ -804,5 +804,48 @@
     "apiErrors": {
       "circle_archived": "Un cercle de lecture archivé ne peut plus être choisi."
     }
+  },
+  "classification": {
+    "open": "Classification : {level} – détails",
+    "modalTitle": "Classification",
+    "loading": "Chargement …",
+    "loadFailed": "La classification n'a pas pu être chargée.",
+    "levelHelp": {
+      "public": "Public : peut aussi être montré hors de l'organisation.",
+      "internal": "Interne : toutes les personnes autorisées à lire le procès-verbal le lisent.",
+      "confidential": "Confidentiel : seules les personnes dont le rôle voit « Confidentiel » et connectées avec un deuxième facteur – dans un cercle de lecture aussi les rédacteurs du cercle (avec deuxième facteur).",
+      "strictly_confidential": "Strictement confidentiel : uniquement dans le coffre."
+    },
+    "reason": {
+      "fines": "des amendes",
+      "personnel": "des entrées et sorties"
+    },
+    "projectedMinimum": "Contient {reasons} : à la clôture, le procès-verbal devient au moins « {level} ».",
+    "exceptionActive": "Contient {reasons}, mais reste « Interne » : l'organisation et ce modèle de séance l'autorisent.",
+    "legacyHint": "Contient {reasons}. Le procès-verbal date d'avant la classification et reste « Interne » jusqu'à ce que quelqu'un le relève.",
+    "minimumHint": "Niveau minimal selon le contenu : « {level} ». Plus bas uniquement via l'exception de l'organisation.",
+    "label": "Niveau",
+    "chooseHelp": "Toute personne qui modifie le procès-verbal peut relever le niveau. L'abaisser exige une justification et la confirmation avec le deuxième facteur.",
+    "finalHint": "Un procès-verbal clôturé garde son niveau (il figure sur le PDF). Pour le modifier, rouvrir le procès-verbal.",
+    "lowerTitle": "Abaisser le niveau",
+    "lowerDescription": "Davantage de personnes liront ensuite le procès-verbal. La justification est enregistrée avec ton nom.",
+    "lowerConfirm": "Abaisser le niveau",
+    "stepUpDescription": "Confirme l'abaissement du niveau avec ton deuxième facteur.",
+    "saved": "Classification enregistrée",
+    "saveFailed": "La classification n'a pas pu être enregistrée.",
+    "apiErrors": {
+      "classification_level_invalid": "Ce niveau ne peut pas être choisi pour les procès-verbaux.",
+      "classification_protocol_final": "Le procès-verbal est clôturé. Rouvre-le d'abord pour le modifier.",
+      "classification_reason_required": "Merci d'indiquer une justification.",
+      "classification_above_clearance": "Tu ne peux pas choisir ce niveau : tu ne pourrais plus lire toi-même le procès-verbal.",
+      "classification_mfa_required": "Pour abaisser le niveau, tu dois être connecté·e avec un deuxième facteur.",
+      "classification_exception_not_allowed": "L'organisation n'autorise pas cette exception (Accès › Sécurité).",
+      "classification_not_held": "Tu ne peux pas attribuer ce niveau, car ton rôle ne le voit pas."
+    },
+    "templateLabel": "Classification des nouveaux procès-verbaux",
+    "templateHelp": "Les nouveaux procès-verbaux de ce modèle commencent avec ce niveau. Des amendes ou des entrées et sorties rendent de toute façon un procès-verbal « Confidentiel » à la clôture.",
+    "templateException": "Les procès-verbaux peuvent rester « Interne » malgré des amendes ou des entrées et sorties",
+    "templateExceptionHelp": "Possible uniquement si l'organisation l'autorise sous Accès › Sécurité.",
+    "templateStepUp": "Confirme la modification de la classification avec ton deuxième facteur."
   }
 }
