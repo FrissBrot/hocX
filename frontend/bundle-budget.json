@@ -602,12 +602,12 @@
       "css_raw_kb": 373
     },
     "/tenant-settings": {
-      "js_gzip_kb": 306,
+      "js_gzip_kb": 310,
       "css_gzip_kb": 62,
       "css_raw_kb": 386
     },
     "/tenant-settings/abo": {
-      "js_gzip_kb": 306,
+      "js_gzip_kb": 310,
       "css_gzip_kb": 62,
       "css_raw_kb": 386
     },
