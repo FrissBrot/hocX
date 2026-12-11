@@ -305,6 +305,7 @@
       "person": "Person",
       "place_changes": "Ortsänderungen",
       "protocol_changes": "Protokoll-Änderungen",
+      "protocol_writers": "Bei diesen Protokollen als schreibend erfasst",
       "responsibilities": "Verantwortlichkeiten",
       "security": "Anmeldung und Abos",
       "submission_elements": "Abgabe-Elemente",

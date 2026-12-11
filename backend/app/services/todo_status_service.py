@@ -44,14 +44,19 @@ def may_change_status(db: Session, user: CurrentUser, todo: ProtocolTodo) -> boo
     return user.can(P.TODOS_COMPLETE_OWN) and is_assignee(db, user, todo)
 
 
-def note_todos_change(db: Session, protocol_id: int | None, block_id: int | None, user: CurrentUser) -> None:
-    """Pendenzenliste eines Protokollblocks ändert sich (Revision + Verlauf, collab_events)."""
+def note_todos_change(
+    db: Session, protocol_id: int | None, block_id: int | None, user: CurrentUser, *, writes_content: bool = True
+) -> None:
+    """Pendenzenliste eines Protokollblocks ändert sich (Revision + Verlauf, collab_events).
+    ``writes_content=False`` bei blossem Abhaken (Status erledigt/offen): macht die Person nicht
+    zur Schreibenden des Protokolls (Vier-Augen, E2), analog zu Statuswechseln des Protokolls."""
     if protocol_id is None or block_id is None:
         return
     block = db.get(ProtocolElementBlock, block_id)
     collab_events.note_change(
         db, protocol_id, "todos", actor_user_id=user.user_id,
         element_id=block.protocol_element_id if block is not None else None, block_id=block_id,
+        writes_content=writes_content,
     )
 
 
@@ -90,7 +95,7 @@ def change_status(db: Session, user: CurrentUser, todo: ProtocolTodo, status_cod
     protocol_id = _access.repository.protocol_id_for_todo(db, todo_id=todo.id)
     protocol = db.get(Protocol, protocol_id) if protocol_id else None
     track_changes_active = bool(protocol and protocol.status == "geplant" and protocol.track_changes_enabled)
-    note_todos_change(db, protocol_id, todo.protocol_element_block_id, user)
+    note_todos_change(db, protocol_id, todo.protocol_element_block_id, user, writes_content=False)
     updated = _service.update_todo(
         db, todo.id, ProtocolTodoUpdate(todo_status_id=status_id), track_changes_active=track_changes_active,
         actor_user_id=user.user_id, can_manage_fines=user.can(P.FINES_MANAGE),

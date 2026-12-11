@@ -120,7 +120,7 @@ class TenantCloneService:
       geklont: die Dokumente gehören zum Original, ihre Dokument-ID und ihr Hash bleiben dort
       prüfbar. Ebenso wenig die Bestätigung der Organisation durch hocX.
     - `UserProtocolScroll` (per-user scroll position) is never cloned — ephemeral UI state.
-    - Users (and their per-user access rows) are never cloned: an account belongs to exactly
+    - Users (and their per-user access rows, incl. `ProtocolWriter`) are never cloned: an account belongs to exactly
       one tenant. Every reference to a user on cloned rows is reset to NULL, and the new
       tenant starts without accounts - the platform admin creates them afterwards.
     - Dokument-Rezepte: Verweise in Blockparametern (public_ids) werden nur für Termine,

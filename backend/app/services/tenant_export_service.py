@@ -107,6 +107,7 @@ from app.models import (
     TenantStoragePackage,
     TenantTrust,
     UserProtocolAccess,
+    ProtocolWriter,
     UserProtocolScroll,
     UserMfaFactor,
     UserTemplateAccess,
@@ -711,6 +712,10 @@ class TenantExportService:
             if protocol_ids
             else [],
             "user_protocol_scroll",
+        )
+        # Schreibende je Protokoll (Vier-Augen-Prinzip, E2, Migration 1060): Konten als E-Mail/ID wie die Zugriffe
+        tables["protocol_writer"] = self._rows(
+            db.scalars(select(ProtocolWriter).where(ProtocolWriter.tenant_id == tenant_id)).all(), "protocol_writer"
         )
         # Cycle snapshots of the Listen feature (historical record, see
         # table_snapshot_service.py) - the import remaps the row copies inside snapshot_json.

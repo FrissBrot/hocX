@@ -262,6 +262,18 @@ def collect(db: Session, person: AppUser, *, mentions: MentionAccess | None = No
         for row in protocol_change_rows(db, tenant_id, person_id=pid)
     ]
 
+    # Protokolle, bei denen die Person als schreibend erfasst ist (Vier-Augen-Prinzip, E2): nur die
+    # eigenen Zeilen und nur Nummer/Datum des Protokolls, ohne Inhalte
+    data["protocol_writers"] = [
+        {"protocol": row["protocol"], "date": row["date"], "first_written_at": row["first_written_at"]}
+        for row in _rows(db, """
+            SELECT p.protocol_number AS protocol, p.protocol_date AS date, w.first_written_at
+            FROM protocol_writer w JOIN protocol p ON p.id = w.protocol_id AND p.tenant_id = w.tenant_id
+            WHERE w.tenant_id = :tenant_id AND w.user_id = :pid
+            ORDER BY w.first_written_at, w.protocol_id
+        """, params)
+    ]
+
     data["responsibilities"] = [
         {"protocol": row["protocol"], "date": row["date"],
          # Traktandentitel eines nicht lesbaren Entwurfs nicht in der Selbstbedienung (R-13)
@@ -626,6 +638,7 @@ _SECTIONS: dict[str, list[str]] = {
     "capture_changes": ["created_at", "mode", "name", "before", "after", "undone_at"],
     "place_changes": ["created_at", "mode", "name", "before", "after", "undone_at"],
     "protocol_changes": ["created_at", "protocol", "element", "block", "kind"],
+    "protocol_writers": ["protocol", "date", "first_written_at"],
     "security": ["kind", "detail", "label", "created_at", "last_used_at"],
     "activity": ["created_at", "action", "outcome"],
     "dpa_acceptances": ["title", "version", "accepted_at", "role"],
