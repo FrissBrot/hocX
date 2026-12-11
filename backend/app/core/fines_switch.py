@@ -22,7 +22,7 @@ from __future__ import annotations
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.features_generated import F
+from app.core.features_generated import FEATURES, F
 
 # Features, die der Organisationsschalter mit ausschaltet
 FINE_FEATURES: frozenset[str] = frozenset({F.FINES.value, F.TODO_FINES.value})
@@ -34,11 +34,27 @@ DISABLED_CODE = "fines_disabled"
 def effective_features(
     full: frozenset[str], read_only: frozenset[str], *, switch_on: bool,
 ) -> tuple[frozenset[str], frozenset[str], frozenset[str]]:
-    """Wirksame Features (voll, nur lesend) und die vom Schalter ausgeblendeten gebuchten Codes."""
-    if switch_on:
-        return full, read_only, frozenset()
-    hidden = (full | read_only) & FINE_FEATURES
-    return full - FINE_FEATURES, read_only - FINE_FEATURES, hidden
+    """Wirksame Features (voll, nur lesend) und die vom Schalter ausgeblendeten gebuchten Codes.
+
+    Setzt zudem ``requires`` der Bussen-Features durch (Security-Review 1.15): ``fines`` wirkt nie
+    stärker als ``finance``, ``todo_fines`` nie stärker als ``finance`` und ``fines`` - sonst hätte
+    eine inkonsistente Buchung (finance nur lesend, fines voll) Kassen-Schreibwege über
+    ``fines.manage`` geöffnet."""
+    if not switch_on:
+        hidden = (full | read_only) & FINE_FEATURES
+        return full - FINE_FEATURES, read_only - FINE_FEATURES, hidden
+    full_set, read_set = set(full), set(read_only)
+    for code in (F.FINES.value, F.TODO_FINES.value):  # Reihenfolge: todo_fines hängt an fines
+        for required in FEATURES[code].requires:
+            if required in full_set:
+                continue
+            if code in full_set:
+                full_set.discard(code)
+                if required in read_set:
+                    read_set.add(code)
+            if required not in read_set:
+                read_set.discard(code)
+    return frozenset(full_set), frozenset(read_set), frozenset()
 
 
 def booked_access(db: Session, tenant_id: int, code: str = F.FINES.value) -> str | None:
@@ -64,7 +80,8 @@ def fines_enabled(db: Session, tenant_id: int | None, *, write: bool = False, co
     ``user.has_feature`` bzw. ``require_feature``."""
     if tenant_id is None or not switch_on(db, tenant_id):
         return False
-    codes = {F.FINES.value, code}
+    # wie effective_features: auch die Voraussetzung finance (requires) muss im selben Zustand gebucht sein
+    codes = {F.FINANCE.value, F.FINES.value, code}
     allowed = ("full",) if write else ("full", "read_only")
     from app.models import TenantFeature
 

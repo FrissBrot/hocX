@@ -192,3 +192,7 @@ Zentral in `app/core/fines_switch.py`: `build_current_user` entfernt bei ausgesc
 folgen damit ohne eigene Abfrage. Wege ohne Konto (Jobs, Dokumente, Benachrichtigungen) fragen
 `fines_switch.fines_enabled(db, tenant_id)`. Der Schalter ist kein Rollout-Flag in `tenant_feature`,
 sondern eine Organisationseinstellung; Daten bleiben unverändert.
+`effective_features` setzt zudem `requires` der Bussen-Features zur Laufzeit durch: `fines` wirkt
+nie stärker als `finance`, `todo_fines` nie stärker als `finance` und `fines` (eine inkonsistente
+Buchung im Adminportal öffnet so keine Kassen-Schreibwege). Mandanten-Import älterer Archive ergänzt
+`fines` wie finance und setzt den Schalter nach denselben Merkmalen wie die Migration.

@@ -333,3 +333,23 @@ def test_everything_back_after_switching_on(db, setup):
     assert [row.id for row in rows] == [s["fine"].public_id]
     assert db.scalar(select(Tenant.fines_enabled).where(Tenant.id == s["tenant"].id)) is True
     assert fines_switch.fines_enabled(db, s["tenant"].id, write=True)
+
+
+def test_effective_features_enforce_requires():
+    """Security-Review 1.15: fines wirkt nie stärker als finance, todo_fines nie stärker als fines."""
+    from app.core.fines_switch import effective_features
+
+    full, read_only, hidden = effective_features(
+        frozenset({"fines", "todo_fines"}), frozenset({"finance"}), switch_on=True,
+    )
+    assert "fines" not in full and "todo_fines" not in full
+    assert {"fines", "todo_fines"} <= read_only and hidden == frozenset()
+
+    full, read_only, _ = effective_features(frozenset({"fines", "todo_fines"}), frozenset(), switch_on=True)
+    assert not ({"fines", "todo_fines"} & (full | read_only))
+
+    full, read_only, _ = effective_features(frozenset({"finance", "todo_fines"}), frozenset({"fines"}), switch_on=True)
+    assert "todo_fines" in read_only and "todo_fines" not in full
+
+    full, read_only, hidden = effective_features(frozenset({"finance", "fines", "todo_fines"}), frozenset(), switch_on=False)
+    assert full == {"finance"} and hidden == {"fines", "todo_fines"}
