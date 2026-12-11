@@ -144,9 +144,26 @@ Darstellung.
    Kontostände, Bild, Trennlinie, Unterschriften, neue Seite). Bereiche, die jemand frei
    gestaltet hat, erscheinen als «Eigener Bereich»: ein- und ausblenden und verschieben geht,
    alles Weitere im Modus «Erweitert».
-3. **Seite:** eigene Titelseite, Logo, Titel und Datum in der Kopfzeile, Seitenzahl,
-   Dokumentnummer und Text in der Fusszeile, Hoch- oder Querformat - ebenfalls nur für diese
-   Vorlage.
+3. **Seite:** eigene Titelseite, Kopf- und Fusszeile (siehe unten), Hoch- oder Querformat -
+   ebenfalls nur für diese Vorlage.
+
+### Kopf- und Fusszeile je Vorlage {#kopf-fusszeile}
+
+Kopf- und Fusszeile kommen standardmässig aus dem Erscheinungsbild, inklusive der A4-Fusszeile
+mit den Angaben der Organisation. Für jede Vorlage wählst du je Bereich («Kopfzeile auf jeder
+Seite», «Fusszeile auf jeder Seite») eine von drei Möglichkeiten. Die Einstellung steht im Modus
+«Einfach» unter **Seite** und in den anderen Modi rechts in der Gruppe **Kopf- und Fusszeile**.
+
+- **Wie im Erscheinungsbild:** Die Vorlage übernimmt die Einstellungen aus dem Erscheinungsbild,
+  auch spätere Änderungen dort.
+- **Angepasst:** Schalter für Logo bzw. Organisation, Titel des Dokuments, Datum und die Linie
+  unter der Kopfzeile, in der Fusszeile für Seitenzahl, Dokumentnummer, die Linie über der
+  Fusszeile, die «A4-Fusszeile mit den Angaben der Organisation» mit ihren Feldern und den Text
+  in der Fusszeile. Nur die Angaben, die du hier änderst, gelten fest für diese Vorlage; sie
+  sind mit «Angepasst» markiert und lassen sich einzeln mit **Wie im Erscheinungsbild**
+  zurücksetzen. Alles andere übernimmt weiter Änderungen aus dem Erscheinungsbild. Die Angaben
+  der A4-Fusszeile selbst (Adresse, Telefon usw.) pflegst du im Erscheinungsbild.
+- **Ausgeblendet:** Diese Vorlage hat keine Kopf- bzw. Fusszeile.
 
 **Erweitert öffnen** wechselt zur freien Gestaltung unten; beide Modi bearbeiten dieselbe
 Vorlage, nichts geht verloren.

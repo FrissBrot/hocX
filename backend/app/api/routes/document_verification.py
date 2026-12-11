@@ -76,9 +76,15 @@ class VerificationRequestWrite(BaseModel):
     message: str | None = Field(None, max_length=2000)
 
 
-def _read(db: Session, tenant: Tenant) -> DocumentVerificationRead:
+def _read(db: Session, tenant: Tenant, user: CurrentUser) -> DocumentVerificationRead:
+    """Leser (meetings.read) sehen nur den Stand der Organisations-Bestätigung; Antragstext und
+    Entscheid-Begründung nur mit settings.manage (Entscheid E9, 1.15)."""
     latest = verification.latest_request(db, tenant.id)
     domain_row = verify_domain_service.verify_domain_row(db, tenant.id)
+    texts = user.can(P.SETTINGS_MANAGE)
+    request = VerificationRequestRead.model_validate(latest, from_attributes=True) if latest is not None else None
+    if request is not None and not texts:
+        request = request.model_copy(update={"message": None, "decision_note": None})
     return DocumentVerificationRead(
         show_identity=tenant.verify_show_identity,
         show_newer_version=tenant.verify_show_newer_version,
@@ -87,8 +93,9 @@ def _read(db: Session, tenant: Tenant) -> DocumentVerificationRead:
         has_logo=tenant.profile_image_path is not None,
         verified_at=tenant.identity_verified_at,
         revoked_at=tenant.identity_verification_revoked_at,
+        # nur ein Code (REVOKED_BY_ADMIN, name_changed), kein Freitext - gehört zum Stand
         revoked_reason=tenant.identity_verification_revoked_reason,
-        request=VerificationRequestRead.model_validate(latest, from_attributes=True) if latest is not None else None,
+        request=request,
         verify_base_url=verify_domain_service.tenant_verify_base_url(db, tenant.id),
         has_verify_domain_feature=db.scalar(
             select(TenantFeature.id).where(TenantFeature.tenant_id == tenant.id, TenantFeature.feature_code == "verify_domain", TenantFeature.access == "full")
@@ -120,7 +127,7 @@ def _state_error(user: CurrentUser, exc: verification.VerificationStateError) ->
 @router.get("/document-verification", response_model=DocumentVerificationRead)
 def get_document_verification(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     require_permission(user, P.MEETINGS_READ)
-    return _read(db, _tenant(db, user))
+    return _read(db, _tenant(db, user), user)
 
 
 @router.patch("/document-verification", response_model=DocumentVerificationRead)
@@ -134,7 +141,7 @@ def update_document_verification(body: DocumentVerificationWrite, db: Session = 
         tenant.verify_show_newer_version = changes["show_newer_version"]
     audit.log(db, action="document_verification.settings_updated", actor=user, details=changes)
     db.commit()
-    return _read(db, tenant)
+    return _read(db, tenant, user)
 
 
 @router.post("/document-verification/request", response_model=DocumentVerificationRead)
@@ -147,7 +154,7 @@ def request_identity_verification(body: VerificationRequestWrite, db: Session = 
         db.rollback()
         raise _state_error(user, exc) from None
     db.commit()
-    return _read(db, tenant)
+    return _read(db, tenant, user)
 
 
 @router.delete("/document-verification/request", response_model=DocumentVerificationRead)
@@ -160,4 +167,4 @@ def withdraw_identity_verification(db: Session = Depends(get_db), user: CurrentU
         db.rollback()
         raise _state_error(user, exc) from None
     db.commit()
-    return _read(db, tenant)
+    return _read(db, tenant, user)

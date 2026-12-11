@@ -25,6 +25,9 @@ Meist richtet die Verwaltung deinen Login per **Einladung** ein. Du bekommst ein
 einem Link, öffnest ihn und legst dein Passwort selbst fest (mindestens 12 Zeichen). Danach
 kannst du dich anmelden.
 
+Nach dem Festlegen bietet dein Browser oder Passwortmanager an, das Passwort zu speichern. Bestätige das,
+dann füllt er es bei der nächsten Anmeldung aus.
+
 Der Link gilt 7 Tage und nur einmal. Ist er abgelaufen, bitte deine Organisation um eine neue
 Einladung – «Passwort vergessen» hilft hier nicht, weil dein Konto noch keinen Login hat.
 

@@ -154,19 +154,30 @@ def _check_item_tags(value: list[str]) -> list[str]:
     return value
 
 
+def check_item_tags_changed(value: list[str], before: list[str] | None) -> None:
+    """Ändern einer Paket-Aufgabe: Tags nur prüfen, wenn sie sich ändern (Entscheid E16, 1.15) -
+    das Formular schickt immer alle Felder, Altdaten mit mehr Tags blieben sonst unbearbeitbar."""
+    if before is not None and list(value) == list(before):
+        return
+    _check_item_tags(value)
+
+
 class _TaskPackageItemInput(TaskPackageItemBase):
     """Nur Eingaben prüfen streng (Text nicht leer, Tags begrenzt); Lesen bestehender Aufgaben
     (TaskPackageItemRead) bleibt unverändert, damit ältere Daten weiter angezeigt werden."""
 
     _require_task_text = field_validator("task")(require_task_text)
-    _check_item_tags = field_validator("tags")(_check_item_tags)
 
 
 class TaskPackageItemCreate(_TaskPackageItemInput):
     sort_index: int | None = Field(default=None, ge=0, le=SORT_INDEX_MAX)
 
+    _check_item_tags = field_validator("tags")(_check_item_tags)
+
 
 class TaskPackageItemUpdate(_TaskPackageItemInput):
+    """Tags prüft die Route mit ``check_item_tags_changed`` gegen den gespeicherten Stand."""
+
     sort_index: int | None = Field(default=None, ge=0, le=SORT_INDEX_MAX)
 
 

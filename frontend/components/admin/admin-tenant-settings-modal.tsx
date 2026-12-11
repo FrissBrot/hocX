@@ -15,6 +15,8 @@ import {
   BillingCycleToggle,
   PlanOption,
 } from "@/components/admin/admin-plan-utils";
+import { AdminUserRemovalModal, type RemovalTarget } from "@/components/admin/admin-user-removal-modal";
+import { AdminUserCreateModal } from "@/components/admin/admin-user-create-modal";
 import { MfaAdminModal } from "@/components/security/mfa-admin-modal";
 import { Badge } from "@/components/ui/badge";
 import { DataTable } from "@/components/ui/data-table";
@@ -128,6 +130,8 @@ export function AdminTenantSettingsModal({ open, onClose, tenant, onSaved, embed
     return tenantUsers.filter((u) => `${u.display_name} ${u.email ?? ""}`.toLocaleLowerCase().includes(needle));
   }, [tenantUsers, userSearch]);
   const [mfaModalUser, setMfaModalUser] = useState<AdminTenantUser | null>(null);
+  const [addUserOpen, setAddUserOpen] = useState(false);
+  const [removalTarget, setRemovalTarget] = useState<RemovalTarget | null>(null);
 
   const [cleanupCounts, setCleanupCounts] = useState<TenantCleanupCounts | null>(null);
   const [cleanupLoading, setCleanupLoading] = useState(false);
@@ -483,26 +487,6 @@ export function AdminTenantSettingsModal({ open, onClose, tenant, onSaved, embed
     }
   }
 
-  async function removeUser(userId: string, displayName: string) {
-    if (!tenant) return;
-    if (
-      !(await confirm({
-        message: t("tenantModal.toasts.userDeleteConfirm", { name: displayName }),
-        tone: "danger",
-        confirmLabel: t("tenantModal.table.delete")
-      }))
-    )
-      return;
-    try {
-      await stepUpFetch("user-manage", `/api/admin/tenants/${tenant.id}/users/${userId}`, { method: "DELETE" });
-      setTenantUsers((current) => current.filter((u) => u.user_id !== userId));
-      showToast(t("tenantModal.toasts.userDeleted"), "success");
-    } catch (error) {
-      showToast(error instanceof Error ? error.message : t("tenantModal.toasts.userDeleteFailed"), "error");
-    }
-  }
-
-
   if (!tenant) {
     return null;
   }
@@ -548,6 +532,14 @@ export function AdminTenantSettingsModal({ open, onClose, tenant, onSaved, embed
     );
 
   const mfaModal = (
+    <>
+    <AdminUserCreateModal
+      open={addUserOpen}
+      onClose={() => setAddUserOpen(false)}
+      onCreated={() => void loadTenantUsers(tenant.id)}
+      fixedTenant={{ id: tenant.id, name: tenant.name }}
+    />
+    <AdminUserRemovalModal target={removalTarget} onClose={() => setRemovalTarget(null)} onDone={() => void loadTenantUsers(tenant.id)} />
     <MfaAdminModal
       open={!!mfaModalUser}
       onClose={() => setMfaModalUser(null)}
@@ -555,6 +547,7 @@ export function AdminTenantSettingsModal({ open, onClose, tenant, onSaved, embed
       loadPath={mfaModalUser ? `/api/admin/users/${mfaModalUser.user_id}/mfa` : null}
       deletePathBase={mfaModalUser ? `/api/admin/users/${mfaModalUser.user_id}/mfa/factors` : null}
     />
+    </>
   );
 
   const tabs = [
@@ -864,14 +857,21 @@ export function AdminTenantSettingsModal({ open, onClose, tenant, onSaved, embed
             label: t("tenantModal.tabs.users", { count: tenantUsers.length }),
             content: (
               <div className="grid">
-                {tenantUsers.length > 0 ? (
-                  <div className="list-filter-row">
-                    <span className="muted">{t("tenantModal.table.shown", { shown: shownTenantUsers.length, total: tenantUsers.length })}</span>
-                    <div className="list-filter-search">
-                      <SearchInput value={userSearch} onChange={setUserSearch} placeholder={t("tenantModal.table.search")} clearLabel={t("tenantModal.table.searchClear")} />
-                    </div>
-                  </div>
-                ) : null}
+                <div className="list-filter-row">
+                  {tenantUsers.length > 0 ? (
+                    <>
+                      <span className="muted">{t("tenantModal.table.shown", { shown: shownTenantUsers.length, total: tenantUsers.length })}</span>
+                      <div className="list-filter-search">
+                        <SearchInput value={userSearch} onChange={setUserSearch} placeholder={t("tenantModal.table.search")} clearLabel={t("tenantModal.table.searchClear")} />
+                      </div>
+                    </>
+                  ) : null}
+                  {readOnly ? null : (
+                    <button type="button" className="button-secondary" onClick={() => setAddUserOpen(true)}>
+                      {t("tenantModal.addUser")}
+                    </button>
+                  )}
+                </div>
                 <div className="admin-user-table">
                   <DataTable density="compact"
                     columns={[
@@ -921,7 +921,7 @@ export function AdminTenantSettingsModal({ open, onClose, tenant, onSaved, embed
                           </button>
                         </td>
                         <td className="admin-cell-end">
-                          <button type="button" className="button-danger" aria-label={t("tenantModal.table.deleteAria", { name: u.display_name })} onClick={() => removeUser(u.user_id, u.display_name)}>
+                          <button type="button" className="button-danger" aria-label={t("tenantModal.table.deleteAria", { name: u.display_name })} onClick={() => setRemovalTarget({ id: u.user_id, displayName: u.display_name, email: u.email, tenantName: tenant.name })}>
                             {t("tenantModal.table.delete")}
                           </button>
                         </td>

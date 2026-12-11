@@ -21,7 +21,7 @@ from app.documents.catalog import (
     ProtocolRefParams,
 )
 from app.documents.context import BuildContext, DocumentNotFoundError, format_date
-from app.services.statistics_common import own_person_key
+from app.services.statistics_common import attendance_status, own_person_key
 from app.documents.model import (
     AttendanceBlock,
     AttendanceEntry,
@@ -149,9 +149,8 @@ def provide_attendance_matrix(ctx: BuildContext, spec: BlockSpec, params: Attend
                 continue
             key = f"id:{entry.get('participant_id')}" if entry.get("participant_id") is not None else f"name:{entry.get('participant_name')}"
             names[key] = str(entry.get("participant_name") or names.get(key) or "–")
-            status = entry.get("status")
-            if status in ATTENDANCE_STATUSES:
-                statuses[(key, protocol_id)] = status
+            # Eingetragen, aber ohne Status: abwesend, wie in der Statistik (Entscheid E6)
+            statuses[(key, protocol_id)] = attendance_status(entry)
     people = sorted(names, key=lambda key: sort_key(names[key]))
     # Anwesenheit je Person über mehrere Sitzungen (mit Quote) ist eine Rangliste wie in der
     # Statistik: ohne reports.personal nur die eigene Zeile (Datenschutz-Audit PRIV-001).

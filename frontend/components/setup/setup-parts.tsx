@@ -2,7 +2,7 @@
 
 import type { Route } from "next";
 import Link from "next/link";
-import { ReactNode, useId } from "react";
+import { MouseEvent, ReactNode, useId } from "react";
 import { useTranslations } from "next-intl";
 
 /**
@@ -13,7 +13,22 @@ import { useTranslations } from "next-intl";
  *   Leertaste wie gewohnt, Enter sendet das Schrittformular).
  */
 
-export function SetupLinkCard({ title, description, href, label, children }: { title: string; description?: ReactNode; href: string; label: string; children?: ReactNode }) {
+export function SetupLinkCard({
+  title,
+  description,
+  href,
+  label,
+  children,
+  onOpen,
+}: {
+  title: string;
+  description?: ReactNode;
+  href: string;
+  label: string;
+  children?: ReactNode;
+  /** Vor dem Öffnen (z. B. ungespeicherte Wahl erst speichern); darf das Öffnen selbst übernehmen (preventDefault) */
+  onOpen?: (event: MouseEvent<HTMLAnchorElement>) => void;
+}) {
   const t = useTranslations("setup.wizard");
   return (
     <div className="setup-link-card">
@@ -22,7 +37,7 @@ export function SetupLinkCard({ title, description, href, label, children }: { t
         {description ? <span className="muted">{description}</span> : null}
         {children}
       </div>
-      <Link className="button-secondary" href={href as Route} target="_blank" rel="noopener">
+      <Link className="button-secondary" href={href as Route} target="_blank" rel="noopener" onClick={onOpen}>
         {label}
         <span className="visually-hidden"> ({t("newTab")})</span>
       </Link>
