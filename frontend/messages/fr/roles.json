@@ -138,13 +138,15 @@
       },
       "manage": {
         "label": "Gérer les finances",
-        "description": "Saisir, modifier et supprimer écritures, comptes et amendes."
+        "description": "Saisir, modifier et supprimer écritures, comptes et amendes.",
+        "descriptionNoFines": "Saisir, modifier et supprimer écritures et comptes."
       }
     },
     "reports": {
       "personal": {
         "label": "Données personnelles de tous",
-        "description": "Voir les amendes et présences de toutes les personnes. Sans cette autorisation, seulement les siennes."
+        "description": "Voir les amendes et présences de toutes les personnes. Sans cette autorisation, seulement les siennes.",
+        "descriptionNoFines": "Voir les présences de toutes les personnes. Sans cette autorisation, seulement les siennes."
       }
     },
     "files": {
@@ -284,7 +286,8 @@
     },
     "treasurer": {
       "name": "Caissier",
-      "description": "Tient la caisse et les amendes, voit les brouillons de procès-verbaux et la liste des membres."
+      "description": "Tient la caisse et les amendes, voit les brouillons de procès-verbaux et la liste des membres.",
+      "descriptionNoFines": "Tient la caisse, voit les brouillons de procès-verbaux et la liste des membres."
     },
     "auditor": {
       "name": "Vérificateur des comptes",

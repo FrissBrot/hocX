@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { ActionMenu } from "@/components/ui/action-menu";
@@ -14,6 +14,8 @@ import { browserApiFetch } from "@/lib/api/client";
 import { apiErrorMessage } from "@/lib/api/error-message";
 import { elementTypeLabels } from "@/lib/constants/element-types";
 import { useTagConfig } from "@/lib/hooks/use-tag-config";
+import { useFinesEnabled } from "@/lib/fines";
+import { isFineDefinitionBlock, isFineOnlyDefinition } from "@/lib/protocol/fine-blocks";
 import type { CycleConfigSummary, ElementDefinition, ElementDefinitionBlock, EventSummary, ParticipantSummary, StructuredListDefinition, StructuredListEntry } from "@/types/api";
 
 import { BlockEditor, type BlockEditorData } from "./element-editor/block-editor";
@@ -87,9 +89,19 @@ export function ElementDefinitionManager({
   const [listEntries, setListEntries] = useState<Record<string, StructuredListEntry[]>>({});
 
   const selected = useMemo(() => definitions.find((definition) => definition.id === selectedId) ?? null, [definitions, selectedId]);
+  // Bussen-System aus (1.15): Bausteine nur aus Bussen-Blöcken ausblenden, in gemischten die
+  // Bussen-Blöcke nicht zeigen. Gespeichert bleibt alles (Speichern rechnet mit selected.blocks).
+  const finesVisible = useFinesEnabled();
+  const shownBlocks = useCallback(
+    (blocks: ElementDefinitionBlock[]) => (finesVisible ? blocks : blocks.filter((block) => !isFineDefinitionBlock(block))),
+    [finesVisible]
+  );
+  const shownSelected = useMemo(() => (selected ? { ...selected, blocks: shownBlocks(selected.blocks) } : null), [selected, shownBlocks]);
   const filteredDefinitions = useMemo(
-    () => definitions.filter((definition) => !search || `${definition.title} ${definition.description ?? ""}`.toLowerCase().includes(search.toLowerCase())),
-    [definitions, search]
+    () => definitions.filter((definition) =>
+      (finesVisible || !isFineOnlyDefinition(definition.blocks))
+      && (!search || `${definition.title} ${definition.description ?? ""}`.toLowerCase().includes(search.toLowerCase()))),
+    [definitions, search, finesVisible]
   );
 
   // Zyklen erst laden, wenn ein Block-Dialog offen ist (Terminfilter, Matrix-Automodus).
@@ -376,7 +388,7 @@ export function ElementDefinitionManager({
             </td>
             <td>
               <div className="element-library-chips">
-                {contentTypeIds(definition.blocks).map((typeId) => (
+                {contentTypeIds(shownBlocks(definition.blocks)).map((typeId) => (
                   <Badge key={typeId} variant="neutral">{typeLabels[typeId] ?? t("blockList.unknownType")}</Badge>
                 ))}
               </div>
@@ -402,7 +414,7 @@ export function ElementDefinitionManager({
 
       <ElementDefinitionDialog
         open={Boolean(selected) && !session}
-        definition={selected}
+        definition={shownSelected}
         title={definitionTitle}
         onTitleChange={setDefinitionTitle}
         onSubmit={saveDefinitionTitle}

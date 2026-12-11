@@ -18,6 +18,7 @@ import { browserApiFetch } from "@/lib/api/client";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { TemplateFineTariffModal } from "@/components/template/template-fine-tariff-modal";
+import { useFinesEnabled } from "@/lib/fines";
 import { SessionDesignView } from "@/components/template/session-design-view";
 import { templateDisplayName } from "@/components/documents/studio-labels";
 import { SessionTemplateWorkspace } from "@/components/template/session-template-studio";
@@ -575,16 +576,19 @@ export function TemplateEditor({
   const [participantPickerSearch, setParticipantPickerSearch] = useState("");
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showFineTariffModal, setShowFineTariffModal] = useState(false);
+  // Bussen ausgeschaltet (1.15): kein Bussentarif-Knopf, keine Bussenliste in Bausteinen
+  const finesOn = useFinesEnabled();
+  const tariffAccounts = finesOn ? financeAccounts : null;
   // Kopf: eigener Bussentarif ja/nein (null = unbekannt bzw. keine Finanzen)
   const [fineOverride, setFineOverride] = useState<boolean | null>(null);
   const [sessionDesigns, setSessionDesigns] = useState<SessionDesign[] | null>(null);
   useEffect(() => {
-    if (!canManage || !financeAccounts) return;
+    if (!canManage || !tariffAccounts) return;
     browserApiFetch<TemplateFineTariff>(`/api/templates/${template.id}/fine-tariff`)
       .then((tariff) => setFineOverride(tariff.override))
       // Ohne Antwort zeigt der Knopf keinen Zusatz
       .catch(() => setFineOverride(null));
-  }, [canManage, financeAccounts, template.id]);
+  }, [canManage, tariffAccounts, template.id]);
   const loadSessionDesigns = useCallback(() => {
     studioApi
       .sessionDesigns(template.id)
@@ -704,7 +708,7 @@ export function TemplateEditor({
     tagConfig,
     accounts: financeAccounts ?? [],
     cycleConfigs: availableCycleConfigs,
-    canConfigureFines,
+    canConfigureFines: canConfigureFines && finesOn,
   };
 
   useEffect(() => {
@@ -1194,7 +1198,7 @@ export function TemplateEditor({
           <button type="button" className="button-secondary" onClick={() => setShowAutoAssignModal(true)}>
             {tStudio("responsibleMapping")}
           </button>
-          {canManage && financeAccounts ? (
+          {canManage && tariffAccounts ? (
             <button type="button" className="button-secondary" onClick={() => setShowFineTariffModal(true)}>
               {t("fineTariff.button")}
               {fineOverride !== null ? <Badge variant="neutral">{fineOverride ? tStudio("fineOwn") : tStudio("fineTenant")}</Badge> : null}
@@ -1233,11 +1237,11 @@ export function TemplateEditor({
         ]}
       />
 
-      {financeAccounts ? (
+      {tariffAccounts ? (
         <TemplateFineTariffModal
           open={showFineTariffModal}
           templateId={template.id}
-          accounts={financeAccounts}
+          accounts={tariffAccounts}
           onClose={() => setShowFineTariffModal(false)}
           onSaved={(tariff) => setFineOverride(tariff.override)}
         />

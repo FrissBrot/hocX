@@ -130,7 +130,7 @@
     {
       "key": "fines.manage",
       "area": "finances",
-      "feature": "finance",
+      "feature": "fines",
       "requires_mfa": false,
       "implies": [
         "finances.read"

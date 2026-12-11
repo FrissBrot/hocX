@@ -42,8 +42,11 @@ from app.models.entities import (
 )
 
 
-# Bis 0158 frei verfügbar, seither buchbar - Bestandsmandanten haben sie per Backfill
-GRANDFATHERED_FEATURES = ("task_packages", "custom_roles", "photo_sharing", "document_designer")
+# Bis 0158 frei verfügbar, seither buchbar - Bestandsmandanten haben sie per Backfill.
+# fines (1.15, Migration 1030): das Bussen-System steckte bisher in finance; Bestandsmandanten mit
+# Bussen behalten es (Feature + Organisationsschalter, make_tenant(fines_enabled=True)). Die Tests
+# bilden diesen Bestand ab; den Schalter selbst prüft tests/test_fines_switch.py.
+GRANDFATHERED_FEATURES = ("task_packages", "custom_roles", "photo_sharing", "document_designer", "fines")
 
 
 # Rechte, die der Leser bestehender Vereine hat, der Leser neuer Vereine aber nicht mehr
@@ -54,13 +57,16 @@ LEGACY_READER_PERMISSIONS = frozenset({"finances.read", "submissions.read"})
 
 
 def make_tenant(
-    db, name="Test Tenant", *, features: tuple[str, ...] = GRANDFATHERED_FEATURES, legacy_reader: bool = True
+    db, name="Test Tenant", *, features: tuple[str, ...] = GRANDFATHERED_FEATURES, legacy_reader: bool = True,
+    fines_enabled: bool = True,
 ) -> Tenant:
     """Mandant wie ein Bestandsmandant: mit den seit 0158 buchbaren Features (Bestandsschutz) und
     einer Leser-Rolle wie vor 0330 (Kassenbuch und Einreichungen lesbar). legacy_reader=False
     lässt die Rollen so, wie der Trigger sie für einen neuen Verein anlegt.
-    finance/abgabebox/custom_domain bleiben wie bisher ungebucht (grant_tenant_feature)."""
-    tenant = Tenant(name=name)
+    finance/abgabebox/custom_domain bleiben wie bisher ungebucht (grant_tenant_feature).
+    fines_enabled: Bussen-Schalter der Organisation (1.15), wie ein Bestandsverein mit Bussen an;
+    die Datenbank setzt für neue Vereine aus."""
+    tenant = Tenant(name=name, fines_enabled=fines_enabled)
     db.add(tenant)
     db.flush()
     for code in features:
@@ -317,7 +323,8 @@ def make_mfa_enrolled_user(
 
 
 # Bestehende Mandanten haben per Backfill alle Features ausser verify_domain (0084-0086, 0158)
-DEFAULT_TEST_FEATURES = frozenset({"finance", "abgabebox", "custom_domain", "task_packages", "custom_roles", "photo_sharing", "document_designer"})
+# fines (1.15): Bestandsschutz wie finance (Migration 1030), Schalter an (make_tenant)
+DEFAULT_TEST_FEATURES = frozenset({"finance", "abgabebox", "custom_domain", "task_packages", "custom_roles", "photo_sharing", "document_designer", "fines"})
 
 
 def make_current_user(

@@ -215,7 +215,9 @@ def validate_library() -> None:
         adapter.validate_python(entry.node)
 
 
-def catalog_payload() -> dict[str, Any]:
+def catalog_payload(*, fines: bool = True) -> dict[str, Any]:
+    """``fines`` False: Bussen der Organisation ausgeschaltet (core/fines_switch.py) - Bussen-
+    Bausteine, -Datenkomponenten, -Auswahlwerte und der Dokumenttyp «Bussen» fehlen."""
     from app.documents import bindings
     from app.documents import catalog as data_catalog
     from app.documents.appearance import appearance_catalog
@@ -244,12 +246,30 @@ def catalog_payload() -> dict[str, Any]:
                 "needs_protocol": entry.needs_protocol,
             }
             for entry in LIBRARY
+            if fines or not _uses_fine_component(entry.node)
         ],
-        "data_components": data_catalog.catalog_payload(),
+        "data_components": data_catalog.catalog_payload(fines=fines),
         "appearance": appearance_catalog(),
         "bindings": bindings.catalog_payload(),
-        "document_types": [{"key": item.key, "category": item.category, "needs_protocol": item.needs_protocol, "formats": list(item.formats)} for item in DOCUMENT_TYPES.values()],
+        "document_types": [
+            {"key": item.key, "category": item.category, "needs_protocol": item.needs_protocol, "formats": list(item.formats)}
+            for item in DOCUMENT_TYPES.values()
+            if fines or item.key not in data_catalog.FINE_DOCUMENT_TYPES
+        ],
         "categories": list(CATEGORIES),
         "modes": list(MODES),
         "simple": simple_payload(),
     }
+
+
+def _uses_fine_component(node: Any) -> bool:
+    """Bibliotheksknoten mit einer reinen Bussen-Komponente (auch verschachtelt)."""
+    from app.documents.catalog import FINE_COMPONENTS
+
+    if isinstance(node, dict):
+        if node.get("component") in FINE_COMPONENTS:
+            return True
+        return any(_uses_fine_component(value) for value in node.values())
+    if isinstance(node, list):
+        return any(_uses_fine_component(item) for item in node)
+    return False

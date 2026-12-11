@@ -610,6 +610,10 @@ class TenantImportService:
             # kommen nie aus dem Archiv) - ein Nonprofit-Plan wäre sonst ohne Prüfung gebucht.
             self.warnings.append(f"Preisplan '{data['plan_code']}' ist nur für zugelassene Nonprofit-Organisationen - Mandant ohne Plan importiert.")
             overrides["plan_code"] = None
+        if "fines_enabled" not in (self.tables.get("tenant") or {}):
+            # Archive vor 1.15 kennen den Bussen-Schalter nicht (Migration 1030): an, wenn das
+            # Archiv Bussen-Daten enthält (wie der Bestandsschutz der Migration), sonst aus
+            overrides["fines_enabled"] = bool(self._t("attendance_fine") or self._t("todo_fine"))
         new_tenant = self._build(Tenant, data, overrides)
         self.db.add(new_tenant)
         self.db.commit()

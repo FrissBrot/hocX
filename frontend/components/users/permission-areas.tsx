@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { ActionIcon } from "@/components/ui/action-icons";
 import { Badge } from "@/components/ui/badge";
 import { NavIcon } from "@/components/ui/nav-icons";
+import { isFinesFeature } from "@/lib/fines-access";
 import { PERMISSION_AREAS, PERMISSIONS, type PermissionArea, type PermissionKey } from "@/lib/permissions.generated";
 
 /** Eine Zeile je Recht des Katalogs: gehalten oder (bei «Auch zeigen, was fehlt») fehlend. */
@@ -33,13 +34,15 @@ export type PermissionAreaGroup = {
 
 /** Rechte je Bereich als Karten mit Zähler «x von y», Häkchen und Herkunftschip. Eine Gestaltung für
  * «Ansehen als …» und die Personenseite (Login & Rollen). `held` bestimmt, was ein Konto hat; der Katalog
- * (PERMISSIONS/PERMISSION_AREAS) liefert Bereiche und die fehlenden Rechte. */
+ * (PERMISSIONS/PERMISSION_AREAS) liefert Bereiche und die fehlenden Rechte. `hideFines` (Bussen-System
+ * aus, 1.15, useFinesEnabled): Bussen-Rechte weder zeigen noch zählen. */
 export function buildPermissionGroups(
   held: Map<PermissionKey, Omit<PermissionRow, "key" | "held">>,
   extra?: (area: PermissionArea) => ReactNode,
+  hideFines = false,
 ): PermissionAreaGroup[] {
   return PERMISSION_AREAS.map((area) => {
-    const inArea = PERMISSIONS.filter((permission) => permission.area === area);
+    const inArea = PERMISSIONS.filter((permission) => permission.area === area && !(hideFines && isFinesFeature(permission.feature)));
     const rows = inArea.map((permission): PermissionRow => {
       const entry = held.get(permission.key);
       return entry ? { key: permission.key, held: true, ...entry } : { key: permission.key, held: false };

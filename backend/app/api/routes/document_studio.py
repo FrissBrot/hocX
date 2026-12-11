@@ -25,6 +25,7 @@ from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
 from app.api.routes.documents import http_error, render_error
+from app.core.features_generated import F
 from app.core.config import settings
 from app.core.db import get_db
 from app.core.permissions import P
@@ -35,6 +36,7 @@ from app.documents import service as document_service
 from app.documents.brand import BRAND_PRESETS, BrandTokens, color_references
 from app.documents.builtin_fonts import builtin_font_file_names
 from app.documents.compiler import validate_template
+from app.documents.catalog import FINE_DOCUMENT_TYPES
 from app.documents.components import catalog_payload
 from app.documents.context import DocumentNotFoundError, DocumentPermissionError
 from app.documents.layout import LayoutJson, LayoutValidationError, TemplateContent, layout_error_of, parse_content
@@ -149,10 +151,16 @@ def get_builtin_font(file_name: str, user: CurrentUser = Depends(get_current_use
     return Response(content=path.read_bytes(), media_type="font/ttf", headers={"Cache-Control": "private, max-age=86400"})
 
 
+def _fines_on(user: CurrentUser) -> bool:
+    """Bussen wirksam (Abo + Organisationsschalter, core/fines_switch.py), lesend genügt."""
+    return user.has_feature(F.FINES, write=False)
+
+
 @router.get("/document-studio/catalog")
 def get_studio_catalog(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)) -> dict[str, Any]:
     permissions.require_view(user)
-    payload = catalog_payload()
+    # Bussen aus (Abo oder Organisationsschalter): keine Bussen-Bausteine anbieten
+    payload = catalog_payload(fines=_fines_on(user))
     brand = brand_service.ensure_default_brand(db, user.current_tenant_id)
     tokens = brand_service.tokens_of(brand_service.current_revision(db, brand))
     payload["color_references"] = color_references(tokens)
@@ -416,6 +424,9 @@ def list_document_templates(
     permissions.require_view(user)
     defaults = template_service.default_template_ids(db, user.current_tenant_id)
     templates = template_service.list_templates(db, user.current_tenant_id, document_type=document_type, include_archived=include_archived)
+    if not _fines_on(user):
+        # Bussen aus: Vorlagen des Dokumenttyps «Bussen» ausblenden (bleiben gespeichert)
+        templates = [template for template in templates if template.document_type not in FINE_DOCUMENT_TYPES]
     prefetched = _prefetch(db, user, templates)
     return [_template_read(db, user, template, defaults, prefetched) for template in templates]
 
@@ -853,7 +864,12 @@ class ExampleRead(BaseModel):
 @router.get("/document-studio/examples", response_model=list[ExampleRead])
 def list_design_examples(user: CurrentUser = Depends(get_current_user)):
     permissions.require_view(user)
-    return [ExampleRead(key=item.key, document_type=item.document_type, design=item.appearance) for item in sorted(examples.EXAMPLES, key=lambda item: item.sort_index)]
+    fines_on = _fines_on(user)
+    return [
+        ExampleRead(key=item.key, document_type=item.document_type, design=item.appearance)
+        for item in sorted(examples.EXAMPLES, key=lambda item: item.sort_index)
+        if fines_on or item.document_type not in FINE_DOCUMENT_TYPES
+    ]
 
 
 @router.get("/document-studio/examples/{example_key}/thumbnail")

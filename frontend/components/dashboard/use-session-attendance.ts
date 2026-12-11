@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
+import { useFinesEnabled } from "@/lib/fines";
 import type { NextSessionAttendanceEntry, NextSessionInfo } from "@/types/api";
 
 export function useSessionAttendance(initialSessions: NextSessionInfo[], canExcuse: boolean) {
@@ -11,6 +12,8 @@ export function useSessionAttendance(initialSessions: NextSessionInfo[], canExcu
   const [busy, setBusy] = useState<Record<string, boolean>>({});
   const t = useTranslations("dashboard");
   const showToast = useToast();
+  // Ohne Bussen-System (1.15) kein Hinweis auf stehengebliebene Bussen
+  const showsFines = useFinesEnabled();
 
   useEffect(() => setSessions(initialSessions), [initialSessions]);
 
@@ -33,7 +36,7 @@ export function useSessionAttendance(initialSessions: NextSessionInfo[], canExcu
       });
       // Ohne Bussenrecht bleiben offene Bussen stehen (die Kasse entscheidet) - das sagen statt still.
       const finesKept = Number(result?.fines_kept ?? 0);
-      if (nextExcused && finesKept > 0) {
+      if (showsFines && nextExcused && finesKept > 0) {
         showToast(t("excusedFinesKept", { name: entry.participant_name, count: finesKept }), "info");
       }
     } catch (error) {

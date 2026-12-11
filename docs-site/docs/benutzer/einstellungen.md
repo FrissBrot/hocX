@@ -35,6 +35,23 @@ Unter **Einstellungen › Bereiche › Finanzen** steht die **Währung** der Org
 gleich. Die Seite sehen Konten mit «Einstellungen verwalten», wenn das Modul Finanzen im Abo ist;
 ist es nur noch lesend gebucht, zeigt sie die Währung ohne **Speichern**.
 
+### Bussen ein- und ausschalten {#bussen}
+
+Im Abschnitt **Bussen** schaltet der Schalter **Bussen verwenden** das ganze Bussen-System der
+Organisation ein oder aus. Den Abschnitt gibt es, wenn das Modul «Bussen» im Abo ist; umschalten
+dürfen Konten mit «Einstellungen verwalten». Jede Änderung steht im [Verlauf](#aktivitaet).
+
+- **Aus:** Bussen verschwinden für alle Personen überall in hocX – Bussen-Blöcke und Bussen in
+  Anwesenheit und Pendenzen, die Bussenliste, Tarife und Regeln, Statistik, Dashboard,
+  Dokumentvorlagen und Einrichtung. Es entstehen keine neuen Bussen. Vor dem Ausschalten fragt
+  hocX nach (**Ausschalten**).
+- **Daten bleiben:** Bestehende Bussen, Tarife und Regeln bleiben gespeichert und sind nach dem
+  Einschalten wieder da. Schon einkassierte Bussen bleiben als Einnahme in der Kasse.
+- **Standard:** Neue Organisationen starten mit ausgeschalteten Bussen. Organisationen, die vor
+  dem Update schon Bussen, Tarife oder Regeln hatten, behalten sie eingeschaltet.
+
+Ist das Modul «Bussen» nur noch lesend gebucht, lässt sich der Schalter nicht ändern.
+
 ## Termine {#termine}
 
 Unter **Einstellungen › Bereiche › Termine** gebt ihr den Spezialfeldern der Termine eigene Namen

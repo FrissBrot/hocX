@@ -27,6 +27,7 @@ import {
 import { useStatisticsFormat } from "@/components/statistics/use-statistics-format";
 import { useStatisticsOverview } from "@/components/statistics/use-statistics-overview";
 import type { StatisticsOverview } from "@/types/api";
+import { useFinesEnabled } from "@/lib/fines";
 
 const MEMBER_PREVIEW = 5;
 const FINE_PEOPLE_PREVIEW = 3;
@@ -34,6 +35,8 @@ const FINE_PEOPLE_PREVIEW = 3;
 /** Statistik auf dem Smartphone (Dashboard v2): gleiche Zahlen wie Desktop, untereinander. */
 export function MobileStatistics({ data: initialData, year: initialYear, today }: { data: StatisticsOverview | null; year: number; today: string }) {
   const t = useTranslations("statistics");
+  // Bussen-System aus (1.15): keine Bussen-Kennzahlen (das Backend leert sie zusätzlich)
+  const showsFines = useFinesEnabled();
   const tMobile = useTranslations("mobile");
   const locale = useLocale();
   const router = useRouter();
@@ -58,7 +61,7 @@ export function MobileStatistics({ data: initialData, year: initialYear, today }
   }
 
   const ownScope = data.per_person_scope === "own";
-  const finesVisible = data.fines_visible !== false;
+  const finesVisible = showsFines && data.fines_visible !== false;
   const isRunning = year === Number(today.slice(0, 4));
   const intro = isRunning
     ? t("yearIntroRunning", { year, from: fmt.month(months[0]), to: fmt.month(months[months.length - 1]) })

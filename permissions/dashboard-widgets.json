@@ -13,10 +13,10 @@
     {"id": "attend", "area": "meetings", "feature": null, "visible": ["reports.personal"], "requires_mfa": false, "actions": {}, "sizes": ["S", "M"], "default_size": "S"},
     {"id": "counts", "area": "meetings", "feature": null, "visible": ["meetings.edit"], "requires_mfa": false, "actions": {}, "sizes": ["M", "L"], "default_size": "M"},
     {"id": "cash", "area": "finances", "feature": "finance", "visible": ["finances.read"], "requires_mfa": false, "actions": {"create_transaction": "finances.manage"}, "sizes": ["M", "L", "XL"], "default_size": "L"},
-    {"id": "fines", "area": "finances", "feature": "finance", "visible": ["fines.manage"], "requires_mfa": false, "actions": {"collect": "fines.manage"}, "sizes": ["S", "M", "L", "XL"], "default_size": "M"},
+    {"id": "fines", "area": "finances", "feature": "fines", "visible": ["fines.manage"], "requires_mfa": false, "actions": {"collect": "fines.manage"}, "sizes": ["S", "M", "L", "XL"], "default_size": "M"},
     {"id": "tx", "area": "finances", "feature": "finance", "visible": ["finances.read"], "requires_mfa": false, "actions": {}, "sizes": ["S", "M", "L", "XL"], "default_size": "M"},
     {"id": "chart", "area": "finances", "feature": "finance", "visible": ["finances.read"], "requires_mfa": false, "actions": {}, "sizes": ["M", "L", "XL"], "default_size": "M"},
-    {"id": "myfines", "area": "finances", "feature": "finance", "visible": [], "requires_mfa": false, "actions": {}, "sizes": ["S", "M", "L"], "default_size": "S"},
+    {"id": "myfines", "area": "finances", "feature": "fines", "visible": [], "requires_mfa": false, "actions": {}, "sizes": ["S", "M", "L"], "default_size": "S"},
     {"id": "subs", "area": "submissions", "feature": "abgabebox", "visible": ["submissions.manage"], "requires_mfa": false, "actions": {"request": "submissions.manage"}, "sizes": ["S", "M", "L", "XL"], "default_size": "M"},
     {"id": "review", "area": "submissions", "feature": "abgabebox", "visible": ["submissions.review"], "requires_mfa": false, "actions": {}, "sizes": ["S", "M", "L", "XL"], "default_size": "M"},
     {"id": "files", "area": "files", "feature": null, "visible": ["files.read"], "requires_mfa": false, "actions": {"upload": "files.manage"}, "sizes": ["S", "M", "L", "XL"], "default_size": "M"},
@@ -42,7 +42,7 @@
     "invite": {"permission": "access.manage", "feature": null},
     "new_protocol": {"permission": "meetings.edit", "feature": null},
     "new_transaction": {"permission": "finances.manage", "feature": "finance"},
-    "new_fine": {"permission": "fines.manage", "feature": "finance"},
+    "new_fine": {"permission": "fines.manage", "feature": "fines"},
     "new_todo": {"permission": "meetings.edit", "feature": null}
   }
 }

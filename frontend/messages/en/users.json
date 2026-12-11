@@ -53,7 +53,9 @@
     "president": "Leads the organisation: reads and approves minutes (including drafts), sees all tasks, members with contact details, finances and personal reports. May see confidential content and needs a second factor for it.",
     "writer": "Works in the protocol area and maintains operational data, but changes neither structure nor finances.",
     "kassier": "Like reader, plus full write access to finances and fines.",
-    "reader": "Read-only access, can trigger PDF exports and only sees their own fines."
+    "kassierNoFines": "Like reader, plus full write access to finances.",
+    "reader": "Read-only access, can trigger PDF exports and only sees their own fines.",
+    "readerNoFines": "Read-only access, can trigger PDF exports."
   },
   "toasts": {
     "loginEnabled": "Login enabled",

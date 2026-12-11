@@ -33,6 +33,7 @@ import {
 import { SettingsFrame, SettingsIcon, usesSettingsFrame } from "@/components/ui/settings-frame";
 import { NavIcon, type NavIconKey } from "@/components/ui/nav-icons";
 import { AppNavProvider, useAppNavState } from "@/lib/hooks/use-app-nav";
+import { FinesProvider } from "@/lib/fines";
 import { StepUpProvider } from "@/contexts/step-up-context";
 import { ToastProvider, useToast } from "@/contexts/toast-context";
 import { ConfirmProvider, useConfirm } from "@/contexts/confirm-context";
@@ -487,6 +488,8 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
 
   return (
     <MobileShellProviders session={session} onOpenMore={openMobileMore}>
+    {/* Bussen ein-/ausschaltbar (1.15): useFinesEnabled() für alles darunter */}
+    <FinesProvider session={session}>
     {/* Key wechselt nur bei der ersten Korrektur nach dem Laden (Server rendert Desktop, Client
         ist schmal): dann wie bisher neu aufbauen, spaetere Wechsel behalten den Inhalt. */}
     <div key={viewportEpoch} className={frameClass}>
@@ -821,6 +824,7 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
       {globalSearch}
       {shortcutHelp}
     </div>
+    </FinesProvider>
     </MobileShellProviders>
   );
 }

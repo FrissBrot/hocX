@@ -398,6 +398,8 @@ class TenantCloneService:
             tag_config_json=copy.deepcopy(source.tag_config_json or {}),
             event_field_config_json=copy.deepcopy(source.event_field_config_json or {}),
             finance_currency=source.finance_currency,
+            # Bussen-Schalter der Organisation mitnehmen (1.15, core/fines_switch.py)
+            fines_enabled=source.fines_enabled,
             # Kopie eines eingerichteten Vereins: Sprache mitnehmen, kein Assistent
             default_language=source.default_language,
             setup_mode="card",

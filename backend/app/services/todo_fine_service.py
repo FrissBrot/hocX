@@ -62,8 +62,9 @@ from app.models import (
     TodoFineRuleTaskPackage,
     TodoStatus,
 )
+from app.core import fines_switch
 from app.core.features_generated import F
-from app.models.entities import TenantFeature, UserRole
+from app.models.entities import UserRole
 
 TZ = ZoneInfo("Europe/Zurich")
 CENTS = Decimal("0.01")
@@ -71,13 +72,11 @@ OPEN_STATUS_CODES = ("open", "in_progress")
 
 
 def module_active(db: Session, tenant_id: int) -> bool:
-    """Eigenes Feature `todo_fines`: nur voll gebucht entstehen neue Bussen. Im Nur-Lesen-Zustand
-    (abgeschaltet) bleiben bestehende Bussen stehen, es wird nichts mehr eingefroren."""
-    return db.scalar(
-        select(TenantFeature.id).where(
-            TenantFeature.tenant_id == tenant_id, TenantFeature.feature_code == F.TODO_FINES, TenantFeature.access == "full"
-        ).limit(1)
-    ) is not None
+    """Eigenes Feature `todo_fines` (braucht `fines`) voll gebucht und Bussen-Schalter der
+    Organisation an (core/fines_switch.py): nur dann entstehen neue Bussen. Im Nur-Lesen-Zustand
+    (abgeschaltet) oder bei ausgeschaltetem Schalter bleiben bestehende Bussen stehen, es wird
+    nichts mehr eingefroren."""
+    return fines_switch.fines_enabled(db, tenant_id, write=True, code=F.TODO_FINES)
 
 
 def today() -> date:

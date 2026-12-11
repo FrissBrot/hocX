@@ -39,9 +39,16 @@ def read(db: Session, user_id: int, tenant_id: int) -> NotificationPreferencesRe
         from app.core.security import load_role_permissions
 
         permissions = load_role_permissions(db, user_id)[0]
+    # Bussen aus (Abo oder Organisationsschalter, core/fines_switch.py): Kategorie nicht anbieten;
+    # gespeicherte Einstellungen bleiben für das Wiedereinschalten stehen
+    from app.core import fines_switch
+
+    fines_on = fines_switch.fines_enabled(db, tenant_id)
     preferences = []
     for key, category in CATEGORIES.items():
         if not _listed(key) or not (category.permission is None or (permissions is not None and category.permission in permissions)):
+            continue
+        if key == "fines" and not fines_on:
             continue
         row = stored.get(key)
         mail_available = key in MAIL_CATEGORIES
