@@ -7,6 +7,8 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { ColumnPicker, useColumnVisibility, type ColumnDef } from "@/components/admin/column-picker";
 import { getRoleOptions } from "@/components/admin/admin-tenant-settings-modal";
+import { AdminUserRemovalModal, type RemovalTarget } from "@/components/admin/admin-user-removal-modal";
+import { AdminUserCreateModal } from "@/components/admin/admin-user-create-modal";
 import { TenantPicker } from "@/components/admin/tenant-picker";
 import { locales, localeConfig } from "@/i18n/locale-config.generated";
 import { MfaAdminModal } from "@/components/security/mfa-admin-modal";
@@ -63,6 +65,7 @@ function emptyForm(): AdminUserForm {
 export function AdminUserManagement({ initialPage }: { initialPage: AdminUserPage }) {
   const t = useTranslations("admin");
   const tUm = useTranslations("admin.userManagement");
+  const tR = useTranslations("admin.userRemoval");
   const tNav = useTranslations("nav");
   const roleOptions = useMemo(() => getRoleOptions(t), [t]);
   const roleLabel = (user: UserSummary) => rolesLabel(user.roles, tNav);
@@ -82,6 +85,8 @@ export function AdminUserManagement({ initialPage }: { initialPage: AdminUserPag
   const [originalSystemRole, setOriginalSystemRole] = useState<string | null>(null);
   const [originalLogin, setOriginalLogin] = useState(false);
   const [userModalOpen, setUserModalOpen] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [removalTarget, setRemovalTarget] = useState<RemovalTarget | null>(null);
   const [userForm, setUserForm] = useState<AdminUserForm>(emptyForm);
   const [editTenantName, setEditTenantName] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
@@ -107,11 +112,7 @@ export function AdminUserManagement({ initialPage }: { initialPage: AdminUserPag
   }
 
   function openNewUser() {
-    setUserForm({ ...emptyForm(), tenant_id: table.filters.tenant_id });
-    setOriginalSystemRole(null);
-    setOriginalLogin(false);
-    setFormError(null);
-    setUserModalOpen(true);
+    setCreateOpen(true);
   }
 
   function openEditUser(user: UserSummary) {
@@ -136,10 +137,7 @@ export function AdminUserManagement({ initialPage }: { initialPage: AdminUserPag
     setUserModalOpen(true);
   }
 
-  const formValid =
-    userForm.display_name.trim() !== "" &&
-    (userForm.id ? true : userForm.tenant_id !== "") &&
-    (!userForm.send_invite || userForm.email.trim() !== "");
+  const formValid = userForm.display_name.trim() !== "";
 
   async function submitUser(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -153,21 +151,16 @@ export function AdminUserManagement({ initialPage }: { initialPage: AdminUserPag
       is_active: userForm.is_active,
     };
     try {
-      if (userForm.id) {
-        // Login nur abschalten; einschalten geht über die Einladung (Person setzt ihr Passwort selbst)
-        const payload = {
-          ...base,
-          ...(userForm.system_role !== originalSystemRole ? { system_role: userForm.system_role } : {}),
-          ...(originalLogin && !userForm.login_enabled ? { login_enabled: false } : {}),
-        };
-        await stepUpFetch<UserSummary>("user-manage", `/api/admin/users/${userForm.id}`, { method: "PATCH", body: JSON.stringify(payload) });
-      } else {
-        const payload = { ...base, tenant_id: userForm.tenant_id, system_role: userForm.system_role, send_invite: userForm.send_invite };
-        await stepUpFetch<UserSummary>("user-manage", "/api/admin/users", { method: "POST", body: JSON.stringify(payload) });
-      }
+      // Login nur abschalten; einschalten geht über die Einladung (Person setzt ihr Passwort selbst)
+      const payload = {
+        ...base,
+        ...(userForm.system_role !== originalSystemRole ? { system_role: userForm.system_role } : {}),
+        ...(originalLogin && !userForm.login_enabled ? { login_enabled: false } : {}),
+      };
+      await stepUpFetch<UserSummary>("user-manage", `/api/admin/users/${userForm.id}`, { method: "PATCH", body: JSON.stringify(payload) });
       table.reload();
       setUserModalOpen(false);
-      showToast(userForm.id ? tUm("toasts.userSaved") : userForm.send_invite ? tUm("toasts.userInvited") : tUm("toasts.userCreated"), "success");
+      showToast(tUm("toasts.userSaved"), "success");
     } catch (error) {
       const msg = error instanceof Error ? error.message : tUm("toasts.userSaveFailed");
       setFormError(msg);
@@ -280,6 +273,9 @@ export function AdminUserManagement({ initialPage }: { initialPage: AdminUserPag
                 <button type="button" className="button-secondary" disabled={!user.email || !user.is_active} onClick={() => void sendAccessLink(user)}>
                   {user.login_enabled ? tUm("accessLink.reset") : tUm("accessLink.invite")}
                 </button>
+                <button type="button" className="button-danger" onClick={() => setRemovalTarget({ id: user.id, displayName: user.display_name, email: user.email, tenantName: user.tenant_name ?? "" })}>
+                  {tR("removeButton")}
+                </button>
               </div>
             </td>
           </tr>
@@ -291,7 +287,7 @@ export function AdminUserManagement({ initialPage }: { initialPage: AdminUserPag
       <Modal
         open={userModalOpen}
         onClose={() => setUserModalOpen(false)}
-        title={userForm.id ? tUm("editUserTitle") : tUm("createUserTitle")}
+        title={tUm("editUserTitle")}
         description=""
         size="wide"
       >
@@ -333,20 +329,13 @@ export function AdminUserManagement({ initialPage }: { initialPage: AdminUserPag
           </div>
 
           <div className="two-col">
-            {userForm.id ? (
-              originalLogin ? (
-                <label className="checkbox-line">
-                  <input type="checkbox" checked={userForm.login_enabled} onChange={(event) => update({ login_enabled: event.target.checked })} />
-                  {tUm("enableLogin")}
-                </label>
-              ) : (
-                <span className="field-help">{tUm("loginViaInviteHelp")}</span>
-              )
-            ) : (
+            {originalLogin ? (
               <label className="checkbox-line">
-                <input type="checkbox" checked={userForm.send_invite} onChange={(event) => update({ send_invite: event.target.checked })} />
-                {tUm("sendInvite")}
+                <input type="checkbox" checked={userForm.login_enabled} onChange={(event) => update({ login_enabled: event.target.checked })} />
+                {tUm("enableLogin")}
               </label>
+            ) : (
+              <span className="field-help">{tUm("loginViaInviteHelp")}</span>
             )}
             <span className="field-help">{tUm("noPasswordHelp")}</span>
           </div>
@@ -354,14 +343,8 @@ export function AdminUserManagement({ initialPage }: { initialPage: AdminUserPag
           <div className="two-col">
             <label className="field-stack">
               <span className="field-label">{tUm("tenant")}</span>
-              {userForm.id ? (
-                <>
-                  <input value={editTenantName} readOnly />
-                  <span className="field-help">{tUm("tenantFixedHelp")}</span>
-                </>
-              ) : (
-                <TenantPicker value={userForm.tenant_id || null} onChange={(tenant) => update({ tenant_id: tenant?.id ?? "" })} />
-              )}
+              <input value={editTenantName} readOnly />
+              <span className="field-help">{tUm("tenantFixedHelp")}</span>
             </label>
             <label className="field-stack">
               <span className="field-label">{tUm("role")}</span>
@@ -384,6 +367,15 @@ export function AdminUserManagement({ initialPage }: { initialPage: AdminUserPag
           </div>
         </ModalSaveForm>
       </Modal>
+
+      <AdminUserCreateModal
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        onCreated={() => table.reload()}
+        defaultTenantId={table.filters.tenant_id}
+      />
+
+      <AdminUserRemovalModal target={removalTarget} onClose={() => setRemovalTarget(null)} onDone={() => table.reload()} />
 
       <MfaAdminModal
         open={!!mfaModalUser}

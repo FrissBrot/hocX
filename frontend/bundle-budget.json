@@ -311,6 +311,16 @@
       "css_gzip_kb": 49,
       "css_raw_kb": 305
     },
+    "/auth/set-password/faktor": {
+      "js_gzip_kb": 239,
+      "css_gzip_kb": 49,
+      "css_raw_kb": 305
+    },
+    "/auth/set-password/fertig": {
+      "js_gzip_kb": 239,
+      "css_gzip_kb": 49,
+      "css_raw_kb": 305
+    },
     "/claude-connect": {
       "js_gzip_kb": 230,
       "css_gzip_kb": 53,

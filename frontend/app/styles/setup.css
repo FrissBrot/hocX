@@ -974,6 +974,10 @@
     align-items: stretch;
   }
 
+  .setup-link-card > a.button-secondary {
+    align-self: flex-start;
+  }
+
   .setup-hand-row {
     grid-template-columns: minmax(0, 1fr);
   }

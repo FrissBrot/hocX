@@ -27,7 +27,8 @@ in der Währung der Organisation ([Einstellungen](einstellungen.md#finanzen)).
 
 - **Anwesenheit** stammt aus den Anwesenheitsblöcken der Protokolle, die *durchgeführt* oder
   *abgeschlossen* sind. Vorbereitete Protokolle zählen noch nicht, weil sich die Anwesenheit bis
-  zur Sitzung ändern kann.
+  zur Sitzung ändern kann. Wer im Anwesenheitsblock steht, aber keinen Status hat, zählt als
+  abwesend – in der Statistik, in den Kennzahlen und in der Anwesenheitsmatrix im Document Studio.
 - **Protokolle** zählt ebenfalls nur durchgeführte und abgeschlossene Protokolle.
 - Wer nicht das Recht «Entwürfe ansehen» hat, sieht in allen Zahlen (Protokolle, Anwesenheit,
   Jahre, Bussen-Summen, Pendenzen) nur abgeschlossene Protokolle; Personen, die nur bestimmten

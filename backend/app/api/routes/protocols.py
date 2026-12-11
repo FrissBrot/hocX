@@ -787,8 +787,10 @@ def create_quick_todo(
             created_by=user.user_id,
         )
     except ValueError as exc:
+        from app.api.routes.todos import todo_value_error
+
         db.rollback()
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+        raise todo_value_error(exc) from exc
     except SQLAlchemyError as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail="Todo could not be created") from exc

@@ -33,6 +33,7 @@ from app.schemas.task_package import (
     TaskPackageSyncResult,
     TaskPackageTodoRemovalResult,
     TaskPackageUpdate,
+    check_item_tags_changed,
     TodoDeleteMode,
 )
 from app.services import public_id_service
@@ -453,6 +454,7 @@ def update_task_package_item(
     package = _get_package(db, package_id, user.current_tenant_id)
     item = _get_item(db, package, item_id)
     try:
+        check_item_tags_changed(payload.tags, item.tags)  # Höchstzahl nur bei geänderten Tags (E16)
         values = _item_values(db, payload, user.current_tenant_id)
         if payload.sort_index is not None:
             values["sort_index"] = payload.sort_index

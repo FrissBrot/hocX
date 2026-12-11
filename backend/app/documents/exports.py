@@ -159,7 +159,9 @@ def _drop_columns(rows: list[list[str]], excluded: set[str]) -> list[list[str]]:
 # Anliegen). Excel/LibreOffice werten Zellen mit diesen Anfangszeichen als Formel aus; in der
 # CSV-Datei bekommen sie ein führendes «'» (OWASP), reine Zahlen wie «-3» bleiben unverändert.
 _FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
-_PLAIN_NUMBER = re.compile(r"[+-]?\d+(?:[.,']\d+)*%?")
+# Reine Zahl, optional mit Währung dahinter («-12.50 CHF», «+50.00 €»): kein Formelanfang, bekommt
+# kein Apostroph (F-340). Nur ein dreistelliges Währungskürzel (ISO) oder -zeichen am Ende - «-1+A1» bleibt geschützt.
+_PLAIN_NUMBER = re.compile(r"[+-]?\d+(?:[.,'’]\d+)*%?(?: ?(?:[A-Z]{3}|[€$£]))?")
 
 
 def _csv_cell(value: Any) -> Any:

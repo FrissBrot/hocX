@@ -12,7 +12,7 @@ from sqlalchemy.orm.exc import StaleDataError
 from app.api.routes import admin_actions
 from app.notifications import platform as platform_notices
 from app.schemas.protocol import ProtocolTodoCreate, ProtocolTodoUpdate, QuickTodoCreate
-from app.schemas.task_package import TaskPackageItemCreate, TaskPackageItemRead, TaskPackageItemUpdate
+from app.schemas.task_package import TaskPackageItemCreate, TaskPackageItemRead, TaskPackageItemUpdate, check_item_tags_changed
 from tests.factories import make_app_user, make_tenant
 
 
@@ -43,13 +43,16 @@ def test_todo_tags_are_limited():
     with pytest.raises(ValidationError):
         ProtocolTodoCreate(task="x", tags=["a" * 101])
     with pytest.raises(ValidationError):
-        ProtocolTodoUpdate(tags=[f"t{i}" for i in range(51)])
+        ProtocolTodoUpdate(tags=["a" * 101])
     with pytest.raises(ValidationError):
         QuickTodoCreate(task="x", tag="a" * 101)
     with pytest.raises(ValidationError):
         TaskPackageItemCreate(task="x", tags=[f"t{i}" for i in range(51)])
-    with pytest.raises(ValidationError):
-        TaskPackageItemUpdate(task="x", tags=["a" * 101])
+    # Ändern: Anzahl (und bei Paket-Aufgaben auch die Länge) prüft der Service bzw. die Route nur,
+    # wenn sich die Tags ändern (Entscheid E16, test_fixes_1_15_p3a.py)
+    ProtocolTodoUpdate(tags=[f"t{i}" for i in range(51)])
+    with pytest.raises(ValueError):
+        check_item_tags_changed(["a" * 101], [])
 
 
 def test_existing_package_items_still_read():

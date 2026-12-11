@@ -1,6 +1,6 @@
 import { StrictMode } from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => vi.fn());
 const replace = vi.hoisted(() => vi.fn());
@@ -209,4 +209,60 @@ it("Einladung an eine schon vergebene Adresse: klare Meldung vor der Passwort-Ei
   expect(await screen.findByRole("heading", { name: "Diese Adresse ist schon vergeben" })).toBeInTheDocument();
   expect(screen.queryByLabelText("Neues Passwort")).toBeNull();
   expect(screen.getByRole("alert")).toHaveTextContent("Pfadi Test");
+});
+
+describe("Passwort-Manager (1.15)", () => {
+  const store = vi.fn().mockResolvedValue(undefined);
+  class FakePasswordCredential {
+    constructor(public data: { id: string; password: string; name?: string }) {}
+  }
+
+  afterEach(() => {
+    delete (window as unknown as { PasswordCredential?: unknown }).PasswordCredential;
+    Object.defineProperty(navigator, "credentials", { value: undefined, configurable: true });
+  });
+
+  it("gibt dem Formular benannte Felder: Benutzername lesbar, neues Passwort", async () => {
+    renderPage();
+    const password = await screen.findByLabelText("Neues Passwort", { selector: "input" });
+    expect(password).toHaveAttribute("name", "new-password");
+    expect(password).toHaveAttribute("id", "set-password-new");
+    const username = document.getElementById("set-password-username") as HTMLInputElement;
+    expect(username).toHaveAttribute("name", "username");
+    expect(username).toHaveAttribute("autocomplete", "username");
+    expect(username.value).toBe("neu@example.com");
+    expect(username.form).toBe(password.form);
+  });
+
+  it("wechselt nach dem Speichern die Adresse und bleibt bei «Zurück» im Schritt", async () => {
+    renderPage();
+    await setPassword();
+    fireEvent.click(screen.getByRole("button", { name: "Passwort festlegen" }));
+    expect(await screen.findByRole("heading", { name: "Zweiten Faktor einrichten" })).toBeInTheDocument();
+    expect(window.location.pathname).toBe("/auth/set-password/faktor");
+    window.history.replaceState(null, "", "/auth/set-password");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    expect(window.location.pathname).toBe("/auth/set-password/faktor");
+    expect(screen.getByRole("heading", { name: "Zweiten Faktor einrichten" })).toBeInTheDocument();
+  });
+
+  it("übergibt das Passwort nach Erfolg an den Browser-Passwort-Speicher (Chromium)", async () => {
+    (window as unknown as { PasswordCredential: unknown }).PasswordCredential = FakePasswordCredential;
+    Object.defineProperty(navigator, "credentials", { value: { store }, configurable: true });
+    renderPage();
+    await setPassword();
+    fireEvent.click(screen.getByRole("button", { name: "Passwort festlegen" }));
+    await screen.findByRole("heading", { name: "Zweiten Faktor einrichten" });
+    expect(store).toHaveBeenCalledTimes(1);
+    expect(store.mock.calls[0][0]).toMatchObject({ data: { id: "neu@example.com", password: PASSWORD, name: "Neu Person" } });
+  });
+
+  it("ignoriert Fehler des Passwort-Speichers still", async () => {
+    (window as unknown as { PasswordCredential: unknown }).PasswordCredential = FakePasswordCredential;
+    Object.defineProperty(navigator, "credentials", { value: { store: vi.fn().mockRejectedValue(new Error("nein")) }, configurable: true });
+    renderPage();
+    await setPassword();
+    fireEvent.click(screen.getByRole("button", { name: "Passwort festlegen" }));
+    expect(await screen.findByRole("heading", { name: "Zweiten Faktor einrichten" })).toBeInTheDocument();
+  });
 });

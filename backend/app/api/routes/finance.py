@@ -220,9 +220,9 @@ def get_protocol_finance_view(
     for account_id, wanted in tx_ids.items():
         if not wanted:
             continue
-        items = repo.list_transactions(db, account_id, skip=0, limit=10_000)
-        public_wanted = set(db.scalars(select(FinanceTransaction.public_id).where(FinanceTransaction.id.in_(wanted))))
-        transactions[str(accounts[account_id].public_id)] = mask_hidden_fine_tasks(db, [item for item in items if item.id in public_wanted], user)
+        # genau die Buchungen der Blöcke, ohne Obergrenze (F-362: früher nur die neuesten 10 000)
+        items = repo.list_transactions(db, account_id, skip=0, limit=None, only_ids=wanted)
+        transactions[str(accounts[account_id].public_id)] = mask_hidden_fine_tasks(db, items, user)
     return ProtocolFinanceView(accounts=reads, transactions=transactions, balances_at_protocol_date=at_protocol_date)
 
 

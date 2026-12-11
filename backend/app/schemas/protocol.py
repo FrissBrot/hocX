@@ -23,6 +23,20 @@ ProtocolStatus = Literal["geplant", "vorbereitet", "durchgeführt", "abgeschloss
 TODO_TAGS_MAX = 50
 TodoTag = Annotated[str, StringConstraints(max_length=EVENT_TAG_MAX_LENGTH)]
 TodoTags = Annotated[list[TodoTag], Field(max_length=TODO_TAGS_MAX)]
+# Ändern: die Anzahl prüft ProtocolTodoService.update_todo nur, wenn sich die Tags tatsächlich
+# ändern - Altdaten mit mehr als 50 Tags bleiben sonst unbearbeitbar (Entscheid E16, 1.15)
+TodoTagsUpdate = list[TodoTag]
+TOO_MANY_TAGS = "Too many tags"
+
+
+def check_tag_count(tags: list[str] | None, before: list[str] | None = None) -> None:
+    """Höchstzahl Tags nur bei geänderten Tags durchsetzen (E16): unveränderte Altdaten mit mehr
+    als ``TODO_TAGS_MAX`` Tags werden mitgeschickt, ohne dass das Speichern anderer Felder scheitert."""
+    if tags is None or len(tags) <= TODO_TAGS_MAX:
+        return
+    if before is not None and list(tags) == list(before):
+        return
+    raise ValueError(TOO_MANY_TAGS)
 
 
 def require_task_text(value: str | None) -> str | None:
@@ -460,7 +474,7 @@ class ProtocolTodoUpdate(BaseModel):
     due_marker: str | None = None
     completed_at: datetime | None = None
     reference_link: str | None = None
-    tags: TodoTags | None = None
+    tags: TodoTagsUpdate | None = None
     closed_in_protocol_id: uuid.UUID | None = None
     # Collaboration 1.7: Werte, von denen der Client bei den geänderten Feldern ausging (Darstellung
     # wie ProtocolTodoRead). Abweichung desselben Felds -> 409 version_conflict (field_conflicts.py).

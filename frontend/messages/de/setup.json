@@ -317,7 +317,6 @@
       "firstName": "Vorname",
       "lastName": "Nachname",
       "rowLabel": "Person {index}",
-      "addRow": "Weitere Zeile",
       "handSaved": "{count, plural, one {# Person angelegt} other {# Personen angelegt}}",
       "laterHint": "Ohne Mitglieder bleiben Anwesenheit und Verantwortliche leer. Der Schritt bleibt offen.",
       "hitobitoTitle": "Aus MiData, JublaDB oder Cevi-DB",
