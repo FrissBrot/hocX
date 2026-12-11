@@ -18,6 +18,8 @@ export type CatalogItem = {
   kind: "design" | "system";
   documentType: string;
   name: string;
+  // Kurzname ohne Dokumenttyp («Alpin» statt «Protokoll Alpin») für die Galerie «Neue Vorlage»
+  shortName: string;
   description: string;
   thumbnail: string;
   // Systemvorlage (nur kind="system")
@@ -45,6 +47,7 @@ export function catalogItems(t: TFunc, templates: DocumentTemplateInfo[], design
     kind: "design",
     documentType: design.document_type,
     name: t("catalog.designName", { type: t(`docType.${design.document_type}`), design: t(`examples.items.${design.design}.name`) }),
+    shortName: t(`examples.items.${design.design}.name`),
     // Protokoll-Designs beschreiben ihre Titelseite, die übrigen Dokumenttypen den Stil des Designs
     description: design.key === design.design ? t(`examples.items.${design.key}.description`) : t(`examples.styles.${design.design}`),
     thumbnail: studioApi.exampleThumbnailUrl(design.key, { version: brandVersion }),
@@ -58,6 +61,7 @@ export function catalogItems(t: TFunc, templates: DocumentTemplateInfo[], design
       kind: "system",
       documentType: item.document_type,
       name: templateDisplayName(t, item),
+      shortName: templateDisplayName(t, item),
       description: templateDescription(t, item),
       thumbnail: studioApi.thumbnailUrl(item.id, `${item.published_revision?.id ?? item.updated_at}:${brandVersion}`),
       template: item,

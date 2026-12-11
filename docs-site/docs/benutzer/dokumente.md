@@ -97,6 +97,15 @@ Es gibt drei Arten:
 - **Eigene:** neu angelegte Vorlagen (**Neue Vorlage**, leer oder auf Basis einer bestehenden).
 - **Kopie:** angepasste Kopie einer mitgelieferten Vorlage.
 
+**Neue Vorlage** öffnet eine Galerie: oben wählt ihr den Dokumenttyp (Protokoll, Einladung,
+Pendenzenliste …), darunter steht **Leere Vorlage** («von Grund auf») und daneben je eine
+Vorschaukarte pro Design bzw. mitgelieferter Vorlage. Ein Klick auf eine Karte wählt sie aus
+(Tastatur: Pfeiltasten), unten steht die Zusammenfassung, z. B. «Alpin · Protokoll ·
+Erscheinungsbild «…»», und der Knopf **Mit Alpin starten** (bzw. **Leer starten**) legt die
+Vorlage an und öffnet den Designer. Der Name wird vorgeschlagen. Unter **Weitere
+Möglichkeiten** lassen sich der Name ändern, eine eigene Vorlage desselben Typs kopieren
+(**Mit der Kopie starten**) und ein anderes Erscheinungsbild wählen.
+
 **Neue Vorlage** und **Katalog** zeigen die mitgelieferten **Designs** (Alpin, Kreide, Signal,
 Fokus, Siegel, Atlas, je für alle Dokumenttypen) und Vorlagen. Ein Design gestaltet das ganze
 Dokument einheitlich: Titelseite, Kopf- und Fusszeile, Überschriften, Tabellen und alle
@@ -105,8 +114,8 @@ Organisation**: mit eurem Logo, euren Farben und Schriften, eurem Namen, der A4-
 dem Briefpapier aus dem Brand Studio. Die Beispielinhalte (Traktanden, Termine …) bleiben
 Beispiele. Übernommen wird die Vorlage genau so; sie folgt dem Standard-Erscheinungsbild (oder
 dem im Dialog gewählten Profil). Wer das Beispiel-CD eines Designs (Beispielfarben, -logo,
--adresse) trotzdem möchte, wählt unter **Erscheinungsbild** «Erscheinungsbild des Designs».
-**Ohne Design** startet leer oder mit einer Kopie einer bestehenden Vorlage.
+-adresse) trotzdem möchte, wählt unter **Weitere Möglichkeiten › Erscheinungsbild** «Erscheinungsbild des Designs (neu)».
+**Leere Vorlage** startet ohne Design, «Weitere Möglichkeiten» mit einer Kopie einer bestehenden Vorlage.
 
 Im Menü (⋮) einer Vorlage: Vorschau, Bearbeiten, Duplizieren, Umbenennen, Versionen, **Als
 Standard festlegen**, Archivieren, Löschen. Über **Standardvorlagen** legen Admins für jeden
