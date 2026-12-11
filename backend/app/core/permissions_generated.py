@@ -38,6 +38,7 @@ class P(StrEnum):
     ACTIVITY_READ = "activity.read"
     SECURITY_READ = "security.read"
     ACCESS_MANAGE = "access.manage"
+    READING_CIRCLES_MANAGE = "reading_circles.manage"
     DATA_EXPORT = "data.export"
     HISTORY_EDIT = "history.edit"
 
@@ -88,6 +89,7 @@ CATALOG: dict[P, PermissionDef] = {
     P.ACTIVITY_READ: PermissionDef(area="administration", feature=None, requires_mfa=True, implies=(), requires_passkey=True),
     P.SECURITY_READ: PermissionDef(area="administration", feature=None, requires_mfa=True, implies=(), requires_passkey=True),
     P.ACCESS_MANAGE: PermissionDef(area="administration", feature=None, requires_mfa=True, implies=(), requires_passkey=True),
+    P.READING_CIRCLES_MANAGE: PermissionDef(area="administration", feature=None, requires_mfa=True, implies=(), requires_passkey=True),
     P.DATA_EXPORT: PermissionDef(area="administration", feature=None, requires_mfa=True, implies=(), requires_passkey=True),
     P.HISTORY_EDIT: PermissionDef(area="administration", feature=None, requires_mfa=True, implies=(), requires_passkey=True),
 }

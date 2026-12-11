@@ -11,16 +11,16 @@
   ``locked_at`` (P4: Pflicht-Konto ohne nutzbaren Passkey gesperrt) - weiterhin keine Geheimnisse.
 Nur Spalten, Rechte und eine erweiterte Prüfregel, keine Daten.
 
-Revision ID: 1080_passkey_reset_paths
-Revises: 1070_passkey_backup_flags
+Revision ID: 1090_passkey_reset_paths
+Revises: 1080_passkey_backup_flags
 Create Date: 2026-12-11
 """
 
 import sqlalchemy as sa
 from alembic import op
 
-revision = "1080_passkey_reset_paths"
-down_revision = "1070_passkey_backup_flags"
+revision = "1090_passkey_reset_paths"
+down_revision = "1080_passkey_backup_flags"
 branch_labels = None
 depends_on = None
 

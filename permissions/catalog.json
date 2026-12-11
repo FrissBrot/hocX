@@ -277,6 +277,7 @@
       "area": "administration",
       "feature": null,
       "requires_mfa": true,
+      "requires_passkey": true,
       "implies": []
     },
     {

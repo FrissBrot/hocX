@@ -483,7 +483,7 @@ class Participant(Base, TimestampMixin, UpdatedAtMixin):
     passkey_grace_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Nach «Passwort vergessen» ohne zweiten Faktor: sensible Aktionen bis dann gesperrt (0801)
     sensitive_locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    # Rücksetzung durch den hocX-Support mit Wartefrist (1080, services/passkey_reset_service.py)
+    # Rücksetzung durch den hocX-Support mit Wartefrist (1090, services/passkey_reset_service.py)
     mfa_support_reset_due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     mfa_support_reset_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("platform_admin.id", ondelete="SET NULL"))
     mfa_support_reset_reason: Mapped[str | None] = mapped_column(Text)
