@@ -144,11 +144,21 @@ def set_user_roles(
     if target is None:
         raise HTTPException(status_code=404, detail="User not found")
     roles = role_service.resolve_roles(db, user.current_tenant_id, payload.role_ids)
-    # Rolle mit MFA-/Passkey-Pflicht entziehen schwächt den Schutz des Kontos (1.13, TM-02)
-    if role_service.removes_security_role(db, target.id, roles):
-        confirmation.require(user)
+    # Rolle mit MFA-/Passkey-Pflicht (bzw. Höchststufe «vertraulich», 1.15) entziehen schwächt den
+    # Schutz des Kontos (1.13, TM-02). Erst die Schutzregeln (403 fehlendes Recht/Stufe, 409 letzter
+    # Administrator/Selbstentzug), dann die Bestätigung - für eine ohnehin abgelehnte Änderung wird
+    # keine Bestätigung verlangt oder verbraucht; ohne Bestätigung wird nichts gespeichert.
+    weakening = role_service.removes_security_role(db, target.id, roles)
     try:
-        role_service.set_user_roles(db, user, target, roles)
+        savepoint = db.begin_nested()
+        try:
+            role_service.set_user_roles(db, user, target, roles)
+            if weakening:
+                confirmation.require(user)
+        except BaseException:
+            savepoint.rollback()
+            raise
+        savepoint.commit()
         db.commit()
     except SQLAlchemyError as exc:
         db.rollback()

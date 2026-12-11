@@ -393,3 +393,32 @@ def test_classified_models_carry_both_columns():
     for model in (Protocol, StoredFile):
         assert {"classification", "classification_min"} <= set(model.__table__.columns.keys())
     assert P.ACCESS_MANAGE  # Katalog geladen
+
+
+def test_conflicts_come_before_the_confirmation_when_removing_a_confidential_role(db):
+    """Admin (Höchststufe vertraulich = Sicherheitsrolle) entzieht sich selbst die Admin-Rolle: der
+    Selbstentzug ist ein Konflikt (409) und wird vor der Bestätigung im Vorgang abgelehnt; eine
+    erlaubte Änderung ohne Bestätigung bleibt 403 und speichert nichts."""
+    from datetime import UTC, datetime
+
+    from app.api.routes import roles as role_routes
+    from app.models import UserRole
+    from app.schemas.role import UserRolesUpdate
+
+    tenant = make_tenant(db, "Reihenfolge")
+    admin = make_app_user(db, email="admin-order@example.com", tenant_id=tenant.id, role_code="admin")
+    actor = build_current_user(db, admin, mfa_verified=True)
+    actor.auth_time = datetime.now(UTC)
+    reader = _role(db, tenant.id, "reader")
+    with pytest.raises(HTTPException) as exc_info:
+        role_routes.set_user_roles(admin.public_id, UserRolesUpdate(role_ids=[reader.public_id]), db=db, user=actor,
+                                   confirmation=unconfirmed("tenant.security_policy"))
+    assert exc_info.value.status_code == 409
+
+    kassier = make_app_user(db, email="kasse-order@example.com", tenant_id=tenant.id, role_code="kassier")
+    with pytest.raises(HTTPException) as confirm_exc:
+        role_routes.set_user_roles(kassier.public_id, UserRolesUpdate(role_ids=[reader.public_id]), db=db, user=actor,
+                                   confirmation=unconfirmed("tenant.security_policy"))
+    assert confirm_exc.value.status_code == 403
+    assert confirm_exc.value.detail["code"] == "action_confirmation_required"
+    assert {row.role_id for row in db.scalars(select(UserRole).where(UserRole.user_id == kassier.id))} == {_role(db, tenant.id, "kassier").id}

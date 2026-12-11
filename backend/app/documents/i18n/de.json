@@ -846,6 +846,9 @@
       },
       "subprocessorsSubject": "hocX: Änderung bei den beigezogenen Dienstleistern"
     },
+    "reasonAccount": "Du bekommst diese E-Mail, weil sie dein Konto bei {tenant} betrifft.",
+    "reasonNoLogin": "Du bekommst diese E-Mail, weil {tenant} dich mit dieser Adresse eingetragen hat.",
+    "reasonSettings": "Du bekommst diese E-Mail, weil diese Benachrichtigung in deinem Konto bei {tenant} eingeschaltet ist.",
     "security": {
       "emailChanged": "Login-E-Mail geändert ({at})",
       "emailChangedByAdmin": "Login-E-Mail durch die Verwaltung deiner Organisation geändert ({at})",

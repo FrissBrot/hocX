@@ -846,6 +846,9 @@
       },
       "subprocessorsSubject": "hocX: change to the engaged service providers"
     },
+    "reasonAccount": "You are receiving this email because it concerns your {tenant} account.",
+    "reasonNoLogin": "You are receiving this email because {tenant} registered you with this address.",
+    "reasonSettings": "You are receiving this email because this notification is switched on in your {tenant} account.",
     "security": {
       "emailChanged": "Login email changed ({at})",
       "emailChangedByAdmin": "Login email changed by your organization's administration ({at})",
