@@ -1,0 +1,4 @@
+---
+rubrik: Neu
+---
+- **Abgaben: neue Übersicht und Detailseite.** Die Karten zeigen je Abgabe in Alltagssprache, für wen und bis wann gesammelt wird («Für jeden Anlass mit Tag «Teamanlass» · Jeweils bis 14 Tage nach dem Anlass»), dazu gross «1 von 9 · Anlässe mit Einreichung», «Nächster Anlass schliesst in 5 Tagen» bzw. «1 fehlt noch» und die Knöpfe «Link kopieren» und «Öffnen»; Bearbeiten und Löschen stehen im Aktionsmenü. Die Reiter heissen «Laufend» und «Abgeschlossen». Jede Abgabe hat eine eigene Detailseite mit dem Link für Einreichende (Kopieren, QR-Code zum Herunterladen), den Reitern Einreichungen, Dateien, Einstellungen und Verlauf und einer Tabelle mit den Filtern Alle, Fehlt, Abgegeben und Noch nicht offen. Der Assistent zeigt beim Prüfen eine Vorschau der Abgabeseite bzw. der Pendenz und führt mit «Etwas ändern» zurück; nach dem Erstellen gibt es den QR-Code gleich dazu. Auf dem Smartphone gleiche Zeile, Zahl und Filter.

@@ -769,10 +769,12 @@ def rescan_pending(
 @router.get("/submission-assignments/{assignment_id}/upload-log", response_model=list[SubmissionUploadLogEntry])
 def get_upload_log(
     assignment_id: uuid.UUID,
-    element_ref: str,
+    element_ref: str | None = None,
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
+    """Verlauf eines Abgabefelds; ohne ``element_ref`` der ganzen Abgabe (Reiter «Verlauf», 1.15,
+    die neuesten Einträge zuerst, begrenzt)."""
     require_permission(user, P.SUBMISSIONS_READ)
     assignment = _get_readable_assignment_or_404(db, assignment_id, user)
     return service.get_upload_log(db, assignment_id=assignment.id, element_ref=element_ref)

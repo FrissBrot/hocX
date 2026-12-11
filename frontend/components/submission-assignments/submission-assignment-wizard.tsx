@@ -727,11 +727,59 @@ export function SubmissionAssignmentWizard({
     const cannot = internal && preview ? preview.cannot_submit : 0;
     const names = preview?.cannot_submit_names ?? [];
     const moreNames = cannot - names.length;
+    // Vorschau wie im Design «Abgaben neu»: mit Link die Abgabeseite, nur intern die Pendenz
+    const sample = preview?.samples[0] ?? null;
+    const sampleLabel = isManual ? state.title.trim() : sample?.label ?? null;
+    const sampleEnd = isManual ? state.deadline || null : sample?.window_end ?? null;
+    const hasPendingTodo = internal && (isManual ? state.responsible_participant_ids.length > 0 : Boolean(state.responsible_participant_source));
     return (
       <div className="subm-field-stack" data-testid="submission-wizard-review">
-        <ul className="subm-flow-summary">
-          {sentences.map((sentence) => <li key={sentence}>{sentence}</li>)}
-        </ul>
+        <div className="subm-flow-review">
+          <div className="subm-field-stack">
+            <p className="subm-flow-sentence">{sentences.join(" ")}</p>
+            <ul className="subm-flow-facts">
+              <li>{t("flow.review.factScan")}</li>
+              <li>{t("flow.review.factStorage")}</li>
+            </ul>
+            <div>
+              <button type="button" className="button-ghost subm-flow-change" onClick={() => setStep(0)}>
+                {t("flow.review.change")}
+              </button>
+            </div>
+          </div>
+          {!internal && sampleLabel ? (
+            <div className="subm-flow-phone" role="img" aria-label={t("flow.review.boxPreviewLabel")}>
+              <div className="subm-flow-phone-bar">
+                <span className="subm-flow-phone-logo" aria-hidden="true">hX</span>
+                <span>{tenantName ?? ""}</span>
+              </div>
+              <div className="subm-flow-phone-body">
+                <span className="subm-flow-phone-eyebrow">{state.title.trim()}</span>
+                <strong>{sampleLabel}</strong>
+                {sampleEnd ? <span className="subm-flow-phone-date">{t("flow.review.openUntil", { date: formatDate(sampleEnd) })}</span> : null}
+                <span className="subm-flow-drop">
+                  {t("flow.review.chooseFiles")}
+                  <small>{t("flow.review.maxSize", { size: state.max_file_size_mb })}</small>
+                </span>
+              </div>
+            </div>
+          ) : null}
+          {hasPendingTodo && sampleLabel ? (
+            <div className="subm-flow-todo" role="img" aria-label={t("flow.review.todoPreviewLabel")}>
+              <span className="subm-flow-todo-label">{t("flow.review.todoPreviewTitle")}</span>
+              <div className="subm-flow-todo-card">
+                <strong>{isManual ? sampleLabel : t("flow.review.todoTitle", { title: state.title.trim(), element: sampleLabel })}</strong>
+                <small className="muted">
+                  {sampleEnd ? t("flow.review.todoDue", { date: formatDate(sampleEnd) }) : t("flow.review.todoNoDue")}
+                </small>
+                <span className="subm-flow-drop">
+                  {t("flow.review.uploadFile")}
+                  <small>{t("flow.review.onlyForYou")}</small>
+                </span>
+              </div>
+            </div>
+          ) : null}
+        </div>
         {cannot > 0 ? (
           <StatusBanner
             tone="warning"
@@ -742,7 +790,6 @@ export function SubmissionAssignmentWizard({
             }
           />
         ) : null}
-        <p className="subm-field-description">{t("flow.review.facts")}</p>
       </div>
     );
   }

@@ -116,8 +116,8 @@ test.describe("Abgaben: Hinweis auf Zeitfenster", () => {
     }
     await setTheme(page, "light");
 
-    // Tastatur: von der Karte per Tab auf «Zeitfenster bearbeiten», Enter öffnet das Formular
-    await expiredCard.focus();
+    // Tastatur: vom Aktionsmenü der Karte per Tab auf «Zeitfenster bearbeiten», Enter öffnet das Formular
+    await expiredCard.getByRole("button", { name: /^Weitere Aktionen/ }).focus();
     await page.keyboard.press("Tab");
     const editButton = expiredCard.getByRole("button", { name: "Zeitfenster bearbeiten" });
     await expect(editButton).toBeFocused();

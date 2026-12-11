@@ -107,8 +107,11 @@ describe("SubmissionAssignmentWizard", () => {
 
     // Schritt 4: Zusammenfassung und Warnung zu Personen ohne Login
     await flushPreview();
-    expect(screen.getByText("Nur intern: Es gibt keinen Link.")).toBeInTheDocument();
+    expect(screen.getByText(/Nur intern: Es gibt keinen Link\./)).toBeInTheDocument();
     expect(screen.getByText(/kein Login haben: Nico Beispiel/)).toBeInTheDocument();
+    // Vorschau der Pendenz (nur intern, Design «Abgaben neu»), keine Abgabeseite
+    expect(screen.getByRole("img", { name: "Vorschau der Pendenz" })).toHaveTextContent("Anlassberichte: Sommerfest");
+    expect(screen.queryByRole("img", { name: "Vorschau der Abgabeseite" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Abgabe erstellen" }));
     await act(async () => {
       await vi.runOnlyPendingTimersAsync();
@@ -136,5 +139,11 @@ describe("SubmissionAssignmentWizard", () => {
     fireEvent.click(screen.getByRole("button", { name: "Weiter" }));
     fireEvent.click(screen.getByRole("button", { name: "Weitere Einstellungen" }));
     expect(screen.getByRole("button", { name: /Mitglieder/ })).toHaveAttribute("aria-pressed", "true");
+
+    // «Prüfen»: Vorschau der Abgabeseite; «Etwas ändern» führt zurück zum ersten Schritt
+    fireEvent.click(screen.getByRole("button", { name: "Weiter" }));
+    expect(screen.getByRole("img", { name: "Vorschau der Abgabeseite" })).toHaveTextContent("Sommerfest");
+    fireEvent.click(screen.getByRole("button", { name: "Etwas ändern" }));
+    expect(screen.getByRole("heading", { name: "Was möchtest du sammeln?" })).toBeInTheDocument();
   });
 });

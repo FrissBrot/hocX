@@ -61,13 +61,7 @@ export default async function SubmissionAssignmentsPage({ searchParams }: { sear
     <AppShell initialSession={session}>
       <ResponsiveView
         mobile={<MobileSubmissions {...shared} />}
-        desktop={
-          <>
-          <section className="panel">
-            <SubmissionAssignmentManager {...shared} initialSelectedId={initialAssignmentId ?? null} initialEdit={edit === "1"} />
-          </section>
-          </>
-        }
+        desktop={<SubmissionAssignmentManager {...shared} initialSelectedId={initialAssignmentId ?? null} initialEdit={edit === "1"} />}
       />
     </AppShell>
   );

@@ -218,10 +218,13 @@ def test_reviewer_single_access_is_404_for_unassigned_and_foreign(db, org):
     assert routes.get_assignment_summary(org.mine.public_id, db=db, user=user) is not None
     assert [element.element_ref for element in routes.list_elements(org.mine.public_id, db=db, user=user)] == ["manual"]
     routes.get_upload_log(org.mine.public_id, element_ref="manual", db=db, user=user)
+    # Ohne element_ref: Verlauf der ganzen Abgabe (Reiter «Verlauf», 1.15), gleiche Prüfung
+    routes.get_upload_log(org.mine.public_id, element_ref=None, db=db, user=user)
     for assignment in (org.foreign, org.other_tenant):
         _not_found(lambda: routes.get_assignment_summary(assignment.public_id, db=db, user=user))
         _not_found(lambda: routes.list_elements(assignment.public_id, db=db, user=user))
         _not_found(lambda: routes.get_upload_log(assignment.public_id, element_ref="manual", db=db, user=user))
+        _not_found(lambda: routes.get_upload_log(assignment.public_id, element_ref=None, db=db, user=user))
         _not_found(lambda: routes.download_all_files_zip(assignment.public_id, db=db, user=user))
 
 

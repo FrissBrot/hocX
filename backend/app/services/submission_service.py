@@ -1185,6 +1185,7 @@ class SubmissionService:
                     label=raw["label"],
                     window_start=raw["window_start"],
                     window_end=raw["window_end"],
+                    event_date=raw.get("sort_date") if raw.get("event_id") is not None else None,
                     status=status,
                     submitted_at=submitted_at,
                     upload_id=element_uploads[-1].public_id if element_uploads else None,
@@ -1673,7 +1674,7 @@ class SubmissionService:
             db.add(todo)
         db.commit()
 
-    def get_upload_log(self, db: Session, *, assignment_id: int, element_ref: str) -> list[SubmissionUploadLogEntry]:
+    def get_upload_log(self, db: Session, *, assignment_id: int, element_ref: str | None) -> list[SubmissionUploadLogEntry]:
         rows = self.repository.list_upload_log(db, assignment_id=assignment_id, element_ref=element_ref)
         return [SubmissionUploadLogEntry.model_validate(row) for row in rows]
 
