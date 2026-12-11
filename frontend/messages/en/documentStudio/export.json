@@ -203,8 +203,8 @@
     "sampleHint": "Rendered with sample content, as the PDF will look.",
     "showElement": "Show element",
     "title": "Preview",
-    "draftHint": "The preview shows the draft. PDF exports use the published version until the draft is published.",
-    "unpublishedHint": "This template has not been published yet and is not used for PDF exports.",
+    "draftHint": "The preview shows the draft. PDF exports use the active version until the draft is applied.",
+    "unpublishedHint": "This template is not active yet and is not used for PDF exports.",
     "latestSession": "Last meeting of this template"
   },
   "revisions": {
@@ -310,7 +310,7 @@
     "status": "Status",
     "statusLabel": {
       "draft": "Draft",
-      "published": "Published",
+      "published": "Active",
       "superseded": "Superseded"
     },
     "title": "Revisions of “{name}”"

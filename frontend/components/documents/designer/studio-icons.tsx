@@ -61,6 +61,24 @@ const PATHS = {
       <circle cx="18.5" cy="12" r="1" />
     </>
   ),
+  download: (
+    <>
+      <path d="M12 4.5v10" />
+      <path d="M8 10.5l4 4 4-4" />
+      <path d="M5 19.5h14" />
+    </>
+  ),
+  check: <path d="M5.5 12.5l4 4 9-9" />,
+  grip: (
+    <>
+      <circle cx="9" cy="6.5" r="1" />
+      <circle cx="15" cy="6.5" r="1" />
+      <circle cx="9" cy="12" r="1" />
+      <circle cx="15" cy="12" r="1" />
+      <circle cx="9" cy="17.5" r="1" />
+      <circle cx="15" cy="17.5" r="1" />
+    </>
+  ),
   minus: <path d="M6 12h12" />,
   plus: (
     <>

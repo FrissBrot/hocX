@@ -171,7 +171,7 @@ describe("TemplateDesigner", () => {
     insertText();
     await server.respond();
     expect(screen.queryByText("Gespeichert")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Veröffentlichen" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "So übernehmen" })).toBeDisabled();
 
     await advance(1300);
     await waitFor(() => expect(api.studioApi.saveDraft).toHaveBeenCalledTimes(2));
@@ -220,7 +220,7 @@ describe("TemplateDesigner", () => {
     await renderDesigner();
     const brandSelect = screen.getAllByRole("combobox").find((element) => within(element).queryByRole("option", { name: "Standard" }));
     expect(brandSelect).toBeDisabled();
-    expect(screen.getByText("Bei veröffentlichten Vorlagen können nur Personen mit Veröffentlichungsrecht das Profil wechseln.")).toBeInTheDocument();
+    expect(screen.getByText("Bei aktiven Vorlagen können nur Personen mit dem Recht zum Übernehmen das Profil wechseln.")).toBeInTheDocument();
   });
 
   it("deletes the selected element with the keyboard and restores it with undo", async () => {
@@ -365,14 +365,14 @@ describe("TemplateDesigner", () => {
     await renderDesigner();
     // Fehlerzähler in der Werkzeugleiste
     expect(screen.getByRole("button", { name: "1 Fehler" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Veröffentlichen" }));
-    const popover = await screen.findByRole("dialog", { name: "Veröffentlichen blockiert" });
-    expect(within(popover).getByText("Ein Fehler verhindert das Veröffentlichen:")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "So übernehmen" }));
+    const popover = await screen.findByRole("dialog", { name: "Übernehmen blockiert" });
+    expect(within(popover).getByText("Ein Fehler verhindert das Übernehmen:")).toBeInTheDocument();
     expect(within(popover).getByText("1 Hinweis blockiert nicht.")).toBeInTheDocument();
     expect(confirm).not.toHaveBeenCalled();
     expect(api.studioApi.publish).not.toHaveBeenCalled();
     fireEvent.click(within(popover).getByRole("button", { name: "Zeigen" }));
-    expect(screen.queryByRole("dialog", { name: "Veröffentlichen blockiert" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Übernehmen blockiert" })).not.toBeInTheDocument();
     expect(await screen.findByText("Unbekanntes Datenfeld (foo.bar)")).toBeInTheDocument();
   });
 
@@ -389,17 +389,17 @@ describe("TemplateDesigner", () => {
     });
     api.studioApi.publish.mockResolvedValue(detail({ draft_revision: null, published_revision: revision({ id: "rev-draft", status: "published" }) }));
     await renderDesigner();
-    fireEvent.click(screen.getByRole("button", { name: "Veröffentlichen" }));
-    const dialog = await screen.findByRole("dialog", { name: "Veröffentlichen" });
+    fireEvent.click(screen.getByRole("button", { name: "So übernehmen" }));
+    const dialog = await screen.findByRole("dialog", { name: "So übernehmen" });
     expect(api.studioApi.compare).toHaveBeenCalledWith("tpl", "rev-pub", "rev-draft");
     expect(within(dialog).getByText(/^Standardvorlage für/)).toBeInTheDocument();
     expect(await within(dialog).findByText("2 Elemente geändert, 1 neu")).toBeInTheDocument();
     fireEvent.change(within(dialog).getByRole("textbox", { name: "Notiz (optional)" }), { target: { value: "Logo grösser" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Veröffentlichen" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "So übernehmen" }));
     await waitFor(() => expect(api.studioApi.publish).toHaveBeenCalledWith("tpl", "Logo grösser"));
     expect(confirm).not.toHaveBeenCalled();
-    expect(toast).toHaveBeenCalledWith("Vorlage veröffentlicht.", "success");
-    expect(await screen.findByText("Veröffentlicht")).toBeInTheDocument();
+    expect(toast).toHaveBeenCalledWith("Übernommen. Neue Exporte verwenden diese Fassung.", "success");
+    expect(await screen.findByText("Aktiv")).toBeInTheDocument();
   });
 
   it("offers the central actions in the menu and opens revisions from the designer (P2, state 11)", async () => {
@@ -408,7 +408,6 @@ describe("TemplateDesigner", () => {
     fireEvent.click(screen.getByRole("button", { name: "Weitere Aktionen" }));
     const items = screen.getAllByRole("menuitem").map((item) => item.textContent);
     expect(items).toEqual([
-      "Zu Modus «Einfach» wechseln",
       "Revisionen …",
       "Standardvorlagen und Zuweisungen …",
       "Bilder und Schriften",
@@ -421,12 +420,23 @@ describe("TemplateDesigner", () => {
     expect(api.studioApi.revisions).toHaveBeenCalledWith("tpl");
   });
 
+  it("shows the levels in the toolbar and «In Gebrauch» only for real use (Designer D5)", async () => {
+    api.studioApi.getTemplate.mockResolvedValue(detail({ is_default: true, draft_revision: null }));
+    await renderDesigner();
+    const levels = screen.getByRole("radiogroup", { name: "Bearbeitungsmodus" });
+    expect(within(levels).getByRole("radio", { name: "Erweitert" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByText("Aktiv")).toBeInTheDocument();
+    expect(screen.getByText("In Gebrauch")).toBeInTheDocument();
+    fireEvent.click(within(levels).getByRole("radio", { name: "Einfach" }));
+    expect(screen.getByRole("complementary", { name: "Dokument einfach gestalten" })).toBeInTheDocument();
+  });
+
   it("shows system templates read-only and offers a copy", async () => {
     api.studioApi.getTemplate.mockResolvedValue(detail({ origin: "system", system_key: "todos_standard", editable: false, draft_revision: null }));
     api.studioApi.duplicateTemplate.mockResolvedValue({ id: "copy-1" });
     await renderDesigner();
     expect(screen.getByText("Systemvorlagen sind schreibgeschützt. Erstelle eine Kopie, um sie anzupassen.")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Veröffentlichen" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "So übernehmen" })).not.toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: "«Text» einfügen" })[0]).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: /Kopie erstellen/ }));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/documents/templates/copy-1"));
@@ -694,12 +704,13 @@ describe("TemplateDesigner", () => {
     it("lists the blocks and shows, hides and styles them", async () => {
       await renderDesigner({ simple: true });
       const panel = screen.getByRole("complementary", { name: "Dokument einfach gestalten" });
-      expect(within(panel).getByRole("button", { name: /Einleitung/ })).toBeInTheDocument();
-      // Abschnitt mit Titel heisst wie sein Titel, der Prüfvermerk nach seiner Bausteinart
-      expect(within(panel).getByRole("button", { name: /Abschnitt/ })).toBeInTheDocument();
-      expect(within(panel).getByRole("button", { name: /Prüfvermerk/ })).toBeInTheDocument();
-      fireEvent.click(within(panel).getByRole("switch", { name: "«Einleitung» anzeigen" }));
       fireEvent.click(within(panel).getByRole("radio", { name: "Signal" }));
+      fireEvent.click(within(panel).getByRole("tab", { name: "Inhalt" }));
+      expect(within(panel).getByRole("button", { name: /^Einleitung/ })).toBeInTheDocument();
+      // Abschnitt mit Titel heisst wie sein Titel, der Prüfvermerk nach seiner Bausteinart
+      expect(within(panel).getByRole("button", { name: /^Abschnitt/ })).toBeInTheDocument();
+      expect(within(panel).getByRole("button", { name: /^Prüfvermerk/ })).toBeInTheDocument();
+      fireEvent.click(within(panel).getByRole("switch", { name: "«Einleitung» anzeigen" }));
       await advance(1300);
       await waitFor(() => expect(api.studioApi.saveDraft).toHaveBeenCalled());
       const saved = api.studioApi.saveDraft.mock.calls.at(-1)![1].content;
@@ -710,10 +721,10 @@ describe("TemplateDesigner", () => {
     it("edits the settings of a block and adds a new one", async () => {
       await renderDesigner({ simple: true });
       const panel = screen.getByRole("complementary", { name: "Dokument einfach gestalten" });
-      fireEvent.click(within(panel).getByRole("button", { name: /Einleitung/ }));
+      fireEvent.click(within(panel).getByRole("tab", { name: "Inhalt" }));
+      fireEvent.click(within(panel).getByRole("button", { name: /^Einleitung/ }));
       fireEvent.change(within(panel).getByRole("textbox", { name: "Text" }), { target: { value: "Willkommen" } });
-      fireEvent.click(within(panel).getByRole("button", { name: "+ Baustein hinzufügen" }));
-      fireEvent.click(screen.getByRole("menuitem", { name: /Trennlinie/ }));
+      fireEvent.click(within(panel).getByRole("button", { name: /Trennlinie/ }));
       await advance(1300);
       await waitFor(() => expect(api.studioApi.saveDraft).toHaveBeenCalled());
       const saved = api.studioApi.saveDraft.mock.calls.at(-1)![1].content;
@@ -735,7 +746,7 @@ describe("TemplateDesigner", () => {
     it("switches header and footer parts and the title page for this template only", async () => {
       await renderDesigner({ simple: true });
       const panel = screen.getByRole("complementary", { name: "Dokument einfach gestalten" });
-      fireEvent.click(within(panel).getByRole("button", { name: /^3/ }));
+      fireEvent.click(within(panel).getByRole("tab", { name: "Seite" }));
       // Standard «Wie im Erscheinungsbild»: Schalter erst nach «Angepasst»
       expect(within(panel).queryByRole("switch", { name: "Logo bzw. Organisation" })).not.toBeInTheDocument();
       fireEvent.click(within(within(panel).getByRole("radiogroup", { name: "Kopfzeile auf jeder Seite" })).getByRole("radio", { name: "Angepasst" }));
@@ -753,12 +764,12 @@ describe("TemplateDesigner", () => {
     it("keeps only changed header/footer fields, hides the footer and resets to the corporate design", async () => {
       await renderDesigner({ simple: true });
       const panel = screen.getByRole("complementary", { name: "Dokument einfach gestalten" });
-      fireEvent.click(within(panel).getByRole("button", { name: /^3/ }));
+      fireEvent.click(within(panel).getByRole("tab", { name: "Seite" }));
       const header = () => within(within(panel).getByRole("radiogroup", { name: "Kopfzeile auf jeder Seite" }));
       fireEvent.click(header().getByRole("radio", { name: "Angepasst" }));
       fireEvent.click(within(panel).getByRole("switch", { name: "Datum" }));
       expect(within(panel).getByRole("button", { name: "Datum: wie im Erscheinungsbild" })).toBeInTheDocument();
-      fireEvent.click(within(within(panel).getByRole("radiogroup", { name: "Fusszeile auf jeder Seite" })).getByRole("radio", { name: "Ausgeblendet" }));
+      fireEvent.click(within(within(panel).getByRole("radiogroup", { name: "Fusszeile auf jeder Seite" })).getByRole("radio", { name: "Ohne Fusszeile" }));
       await advance(1300);
       await waitFor(() => expect(api.studioApi.saveDraft).toHaveBeenCalled());
       let overrides = api.studioApi.saveDraft.mock.calls.at(-1)![1].content.settings.brand_overrides;
@@ -770,6 +781,38 @@ describe("TemplateDesigner", () => {
       await waitFor(() => expect(api.studioApi.saveDraft.mock.calls.at(-1)![1].content.settings.brand_overrides.header_show_date ?? null).toBeNull());
       overrides = api.studioApi.saveDraft.mock.calls.at(-1)![1].content.settings.brand_overrides;
       expect(overrides.footer_visible).toBe(false);
+    });
+
+    it("offers header and footer variants, centres the logo and sets margins (Designer D1)", async () => {
+      await renderDesigner({ simple: true });
+      const panel = screen.getByRole("complementary", { name: "Dokument einfach gestalten" });
+      fireEvent.click(within(panel).getByRole("tab", { name: "Seite" }));
+      const header = within(within(panel).getByRole("radiogroup", { name: "Kopfzeile auf jeder Seite" }));
+      expect(header.getByRole("radio", { name: "Wie im Erscheinungsbild" })).toHaveAttribute("aria-checked", "true");
+      fireEvent.click(header.getByRole("radio", { name: "Logo mittig" }));
+      expect(header.getByRole("radio", { name: "Logo mittig" })).toHaveAttribute("aria-checked", "true");
+      fireEvent.click(within(within(panel).getByRole("radiogroup", { name: "Fusszeile auf jeder Seite" })).getByRole("radio", { name: "Nur Seitenzahl" }));
+      fireEvent.click(within(panel).getByRole("radio", { name: "Breit" }));
+      await advance(1300);
+      await waitFor(() => expect(api.studioApi.saveDraft).toHaveBeenCalled());
+      const saved = api.studioApi.saveDraft.mock.calls.at(-1)![1].content;
+      expect(saved.settings.brand_overrides).toMatchObject({ header_logo_position: "center", header_show_logo: true, footer_show_number: false, footer_show_pages: true });
+      // Die Variante legt nur ihre Felder fest, Linien folgen weiter dem Erscheinungsbild
+      expect(saved.settings.brand_overrides.header_line ?? null).toBeNull();
+      expect(saved.page.margins).toEqual({ top: 30, right: 25, bottom: 30, left: 25 });
+    });
+
+    it("moves sections with Alt+arrow as keyboard alternative to dragging", async () => {
+      await renderDesigner({ simple: true });
+      const panel = screen.getByRole("complementary", { name: "Dokument einfach gestalten" });
+      fireEvent.click(within(panel).getByRole("tab", { name: "Inhalt" }));
+      const first = within(panel).getByRole("button", { name: /^Einleitung/ });
+      fireEvent.keyDown(first, { key: "ArrowDown", altKey: true });
+      await advance(1300);
+      await waitFor(() => expect(api.studioApi.saveDraft).toHaveBeenCalled());
+      const before = contentFixture().body.map((node: { id: string }) => node.id);
+      const saved = api.studioApi.saveDraft.mock.calls.at(-1)![1].content.body.map((node: { id: string }) => node.id);
+      expect(saved).toEqual([before[1], before[0], ...before.slice(2)]);
     });
 
     it("always starts in simple mode for people who do not manage the corporate design", async () => {

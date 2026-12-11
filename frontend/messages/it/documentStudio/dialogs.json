@@ -1,8 +1,6 @@
 {
   "dialogs": {
     "menu": {
-      "switchToSimple": "Passa alla modalità «Semplice»",
-      "switchToAdvanced": "Passa alla modalità «Avanzata»",
       "revisions": "Revisioni …",
       "assignments": "Modelli predefiniti e assegnazioni …",
       "assets": "Immagini e caratteri",
@@ -11,7 +9,7 @@
       "help": "Aiuto"
     },
     "publish": {
-      "title": "Pubblica",
+      "title": "Applica",
       "affects": "Si applica a",
       "affectsDefault": "Modello predefinito per «{type}»",
       "affectsSessions": "{count, plural, one {Modello di seduta} other {# modelli di seduta}}: {names}",
@@ -22,8 +20,8 @@
       "removed": "{count, plural, one {# rimosso} other {# rimossi}}",
       "moved": "{count, plural, one {# spostato} other {# spostati}}",
       "settings": "Impostazioni del documento modificate",
-      "firstPublish": "Prima pubblicazione di questo modello.",
-      "noChanges": "Nessuna modifica rispetto alla versione pubblicata.",
+      "firstPublish": "Questo modello viene applicato per la prima volta.",
+      "noChanges": "Nessuna modifica rispetto alla versione attiva.",
       "changesUnknown": "Non è stato possibile determinare le modifiche.",
       "loading": "Determinazione delle modifiche …",
       "effect": "Da quel momento i nuovi export usano questa versione.",
@@ -31,8 +29,8 @@
       "noteHelp": "Appare nelle revisioni."
     },
     "blocked": {
-      "title": "Pubblicazione bloccata",
-      "errors": "{count, plural, one {Un errore impedisce} other {# errori impediscono}} la pubblicazione:",
+      "title": "Applicazione bloccata",
+      "errors": "{count, plural, one {Un errore impedisce} other {# errori impediscono}} l'applicazione:",
       "show": "Mostra",
       "warnings": "{count, plural, one {# avviso non blocca.} other {# avvisi non bloccano.}}",
       "count": "{count, plural, one {# errore} other {# errori}}",
@@ -45,14 +43,16 @@
       "none": "Nessun errore o avviso.",
       "updatedSeconds": "aggiornato {count} s fa",
       "updatedMinutes": "aggiornato {count} min fa",
-      "draftNote": "Anteprima = bozza, export = versione pubblicata"
+      "draftNote": "Anteprima = bozza, export = versione attiva"
     },
     "pdf": {
       "download": "Scarica PDF",
       "downloading": "Creazione del PDF …",
       "sampleTitle": "Scarica il PDF con dati di esempio",
       "dataTitle": "Scarica il PDF con dati reali, con la dicitura «Bozza»",
-      "failed": "Non è stato possibile creare il PDF."
+      "failed": "Non è stato possibile creare il PDF.",
+      "exportTitle": "PDF valido con la versione attiva e i dati scelti (export normale)",
+      "exported": "PDF creato."
     },
     "component": {
       "title": "Salva come componente",

@@ -1,10 +1,12 @@
 "use client";
 
-// Werkzeugleiste des Studios (Design 45feb388e3e2, P1/P2): Brotkrumen «Bibliothek › Name», Status mit
-// Speicherstand und Fehlerzähler, in der Mitte die Ansicht (Gestalten/Geteilt/Vorschau) bzw. im Modus
-// «Einfach» der Moduswechsel, rechts Rückgängig/Wiederholen, Schalter für die linke und rechte Leiste,
-// Menü ⋯ (Einträge aus designer.tsx), Speichern und Veröffentlichen. Mit Fehlern öffnet
-// «Veröffentlichen» das Popover «Veröffentlichen blockiert» statt des Dialogs. Seitenformat/Ausrichtung
+// Werkzeugleiste des Studios (Design 45feb388e3e2, P1/P2; Designer direkt gestalten D5, 1.15): Brotkrumen
+// «Bibliothek › Name», Status «Entwurf»/«Aktiv» (plus «In Gebrauch» nur bei echter Verwendung) mit
+// Speicherstand und Fehlerzähler, in der Mitte immer die zwei Ebenen Einfach/Erweitert (im Modus
+// «Erweitert» daneben die Ansicht Gestalten/Geteilt/Vorschau), rechts Rückgängig/Wiederholen, Schalter
+// für die Leisten, Menü ⋯ (Einträge aus designer.tsx), Speichern, «So übernehmen» (früher
+// «Veröffentlichen», Entscheid 10.12.2026) und als Hauptaktion «PDF herunterladen». Mit Fehlern öffnet
+// «So übernehmen» das Popover «Übernehmen blockiert» statt des Dialogs. Seitenformat/Ausrichtung
 // stehen in «Dokument › Seite», der Zoom in der Zoomleiste unten (zoom-bar.tsx).
 
 import { ReactNode, RefObject, useRef } from "react";
@@ -35,6 +37,10 @@ type Props = {
   view: ViewMode;
   onViewChange: (view: ViewMode) => void;
   status: "draft" | "published" | "unpublished";
+  /** Standardvorlage oder einer Sitzungsvorlage zugewiesen («In Gebrauch» nur bei echter Verwendung) */
+  inUse?: boolean;
+  /** Hauptaktion «PDF herunterladen» (designer.tsx entscheidet Entwurf mit Aufdruck oder normaler Export) */
+  pdf?: { onDownload: () => void; busy: boolean; disabled: boolean; title: string };
   canPublish: boolean;
   onPublish: () => void;
   // Fehlt im Vorlagen-Editor (eingebetteter Designer)
@@ -78,6 +84,11 @@ export function Toolbar(props: Props) {
           {props.status === "draft" && <Badge variant="warning">{t("toolbar.statusDraft")}</Badge>}
           {props.status === "published" && <Badge variant="success">{t("toolbar.statusPublished")}</Badge>}
           {props.status === "unpublished" && <Badge variant="neutral">{t("toolbar.statusUnpublished")}</Badge>}
+          {props.inUse && (
+            <span title={t("toolbar.statusInUseTitle")}>
+              <Badge variant="info">{t("toolbar.statusInUse")}</Badge>
+            </span>
+          )}
           <span className={props.saveState === "conflict" || props.saveState === "error" ? "studio-save-state studio-save-state-bad" : "studio-save-state"} aria-live="polite">
             {t(`toolbar.saveState.${props.saveState}`)}
             {props.usageNote ? ` · ${props.usageNote}` : ""}
@@ -93,15 +104,14 @@ export function Toolbar(props: Props) {
       </div>
 
       <div className="studio-toolbar-mid">
-        {simple ? (
-          <SegmentedControl<EditorMode>
-            aria-label={t("toolbar.mode")}
-            className="studio-toolbar-segment"
-            value={mode}
-            onChange={props.onModeChange}
-            options={(["simple", "advanced"] as const).map((value) => ({ value, label: t(`mode.${value}`) }))}
-          />
-        ) : (
+        <SegmentedControl<EditorMode>
+          aria-label={t("toolbar.mode")}
+          className="studio-toolbar-segment"
+          value={mode}
+          onChange={props.onModeChange}
+          options={(["simple", "advanced"] as const).map((value) => ({ value, label: t(`mode.${value}`) }))}
+        />
+        {simple ? null : (
           <SegmentedControl<ViewMode>
             aria-label={t("toolbar.view")}
             className="studio-toolbar-segment"
@@ -141,16 +151,22 @@ export function Toolbar(props: Props) {
           <div className="action-menu-wrap" ref={publishRef}>
             <button
               type="button"
-              className="button-primary"
+              className="button-secondary"
               aria-haspopup={props.errorCount ? "dialog" : undefined}
               onClick={props.errorCount ? props.onShowErrors : props.onPublish}
               disabled={props.saveState !== "saved" || props.status !== "draft"}
-              title={props.errorCount ? t("toolbar.publishBlocked", { count: props.errorCount }) : undefined}
+              title={props.errorCount ? t("toolbar.publishBlocked", { count: props.errorCount }) : t("toolbar.publishHelp")}
             >
               {t("toolbar.publish")}
             </button>
             {props.renderPublishPopover?.(publishRef)}
           </div>
+        )}
+        {props.pdf && (
+          <button type="button" className="button-primary" disabled={props.pdf.busy || props.pdf.disabled} title={props.pdf.title} onClick={props.pdf.onDownload}>
+            <StudioIcon name="download" size={16} />
+            <span>{props.pdf.busy ? t("dialogs.pdf.downloading") : t("dialogs.pdf.download")}</span>
+          </button>
         )}
       </div>
     </header>

@@ -203,8 +203,8 @@
     "sampleHint": "Reso con contenuti di esempio, come apparirà il PDF.",
     "showElement": "Mostra elemento",
     "title": "Anteprima",
-    "draftHint": "L’anteprima mostra la bozza. Le esportazioni PDF usano la versione pubblicata finché la bozza non viene pubblicata.",
-    "unpublishedHint": "Questo modello non è ancora pubblicato e non viene usato per le esportazioni PDF.",
+    "draftHint": "L'anteprima mostra la bozza. Gli export PDF usano la versione attiva finché la bozza non è applicata.",
+    "unpublishedHint": "Questo modello non è ancora attivo e non viene usato per gli export PDF.",
     "latestSession": "Ultima seduta di questo modello"
   },
   "revisions": {
@@ -310,7 +310,7 @@
     "status": "Stato",
     "statusLabel": {
       "draft": "Bozza",
-      "published": "Pubblicato",
+      "published": "Attiva",
       "superseded": "Sostituito"
     },
     "title": "Revisioni di «{name}»"
