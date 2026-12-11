@@ -9,7 +9,7 @@ from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import text
 
-from app.db import JOB_NAME, build_engine, claim_next_job, fetch_files, finish_job, record_heartbeat, record_job_run, write_face_quality_score, write_face_quality_scores_batch
+from app.db import JOB_NAME, build_engine, claim_next_job, fetch_files, finish_job, record_heartbeat, record_job_run, requeue_count, requeue_job, write_face_quality_score, write_face_quality_scores_batch
 
 
 def test_write_face_quality_score_sets_both_the_score_and_face_analyzed_at(make_tenant, make_stored_file, fetch_stored_file):
@@ -103,6 +103,20 @@ def test_claim_next_job_picks_the_oldest_queued_job_and_marks_it_running(make_te
     row = fetch_analysis_job(job_id)
     assert row["status"] == "running"
     assert row["started_at"] is not None
+
+
+def test_requeue_puts_the_job_back_with_a_counter(make_tenant, make_stored_file, make_analysis_job, fetch_analysis_job):
+    """1.15: Parser-Dienst nicht verfügbar - der Worker (Rolle hocx_photo_worker, nur Spalten aus 0197)
+    stellt den Auftrag zurück; der Zähler steht in ``error`` und kommt beim nächsten Claim mit."""
+    tenant_id = make_tenant()
+    job_id = make_analysis_job(tenant_id, [make_stored_file(tenant_id)], status="queued")
+    engine = build_engine()
+    claimed = claim_next_job(engine)
+    requeue_job(engine, claimed["id"], count=requeue_count(claimed["error"]) + 1)
+    row = fetch_analysis_job(job_id)
+    assert (row["status"], row["started_at"], row["error"]) == ("queued", None, "requeued:1")
+    again = claim_next_job(engine)
+    assert str(again["id"]) == str(job_id) and requeue_count(again["error"]) == 1
 
 
 def test_claim_next_job_ignores_jobs_that_are_not_queued(make_tenant, make_stored_file, make_analysis_job):

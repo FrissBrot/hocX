@@ -21,17 +21,25 @@ from app.db import (
     full_maintenance_active,
     record_heartbeat,
     record_job_run,
+    requeue_count,
+    requeue_job,
     write_face_quality_scores_batch,
 )
 from app import runtime_metrics
 from app.db import database_url
 from app.objstore_client import InvalidObjectKey, ObjectNotFound, ObjectStore
+from app.parser_protocol import ParserUnavailable
 from app.face_quality import load_detector, score_face_quality
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger("photo-analysis-worker")
 
 POLL_INTERVAL_SECONDS = float(os.environ.get("PHOTO_WORKER_POLL_INTERVAL_SECONDS", "10"))
+# Pause, nachdem ein Auftrag wegen eines nicht verfügbaren Parser-Dienstes zurückgestellt wurde.
+PARSER_UNAVAILABLE_PAUSE_SECONDS = float(os.environ.get("PHOTO_WORKER_PARSER_PAUSE_SECONDS", "60"))
+# Höchstens so oft zurückstellen; danach scheitert der Auftrag doch (sonst blockierte ein Auftrag, den
+# der Parser-Dienst nie annimmt, die Warteschlange aller Mandanten - Security-Review 1.15).
+MAX_REQUEUES = 3
 MODEL_PATH = os.environ.get("PHOTO_WORKER_MODEL_PATH", "/app/models/face_detection_yunet.onnx")
 # Dateien liest der Worker nur über das aktive S3-Speicherprofil (objstore_client.py, nur lesend).
 
@@ -94,6 +102,38 @@ def _report(fn, *args, **kwargs) -> None:
         logger.warning("job status report failed", exc_info=True)
 
 
+def _fail_job(engine, job: dict, exc: BaseException, started_at) -> None:
+    # «Fehlerart: Text» - das Backend liest daraus nur die Fehlerart (vor dem ersten
+    # Doppelpunkt) fürs Fehlerprotokoll, nie den Text (kann Speicherpfade enthalten).
+    error = f"{type(exc).__name__}: {exc}"[:4000]
+    finish_job(engine, job["id"], status="failed", error=error)
+    _report(record_job_run, engine, status="failure", started_at=started_at, error=error)
+
+
+def _run_job(engine, detector, job: dict, store: ObjectStore) -> None:
+    """Einen übernommenen Auftrag ausführen und abschliessen (done/failed bzw. zurückgestellt)."""
+    started_at = datetime.now(timezone.utc)
+    try:
+        _process_job(engine, detector, job, store)
+    except ParserUnavailable as exc:
+        requeues = requeue_count(job.get("error"))
+        if requeues >= MAX_REQUEUES:
+            _fail_job(engine, job, exc, started_at)
+            return
+        # Parser-Dienst ausgelastet oder im Neustart, auch nach den Wiederholungen in
+        # face_quality.decode_upright_bgr: kein Fehler des Auftrags - zurück in die Warteschlange.
+        logger.warning("job %s: Parser-Dienst nicht verfügbar, Auftrag zurückgestellt (%d)", job["id"], requeues + 1)
+        _report(requeue_job, engine, job["id"], count=requeues + 1)
+        time.sleep(PARSER_UNAVAILABLE_PAUSE_SECONDS)
+    except Exception as exc:
+        # A single malformed job (bad file on disk, unexpected DB state, ...) must
+        # never crash the loop - mark it failed and keep polling for the next one.
+        logger.exception("job %s failed", job["id"])
+        _fail_job(engine, job, exc, started_at)
+    else:
+        _report(record_job_run, engine, status="success", started_at=started_at)
+
+
 def run() -> None:
     engine = build_engine()
     detector = load_detector(MODEL_PATH)
@@ -118,21 +158,7 @@ def run() -> None:
         if job is None:
             time.sleep(POLL_INTERVAL_SECONDS)
             continue
-        started_at = datetime.now(timezone.utc)
-        try:
-            _process_job(engine, detector, job, store)
-        except Exception as exc:
-            # A single malformed job (bad file on disk, unexpected DB state, ...) must
-            # never crash the loop - mark it failed and keep polling for the next one.
-            logger.exception("job %s failed", job["id"])
-            # «Fehlerart: Text» - das Backend liest daraus nur die Fehlerart (vor dem ersten
-            # Doppelpunkt) fürs Fehlerprotokoll, nie den Text (kann Speicherpfade enthalten).
-            error = f"{type(exc).__name__}: {exc}"[:4000]
-            finish_job(engine, job["id"], status="failed", error=error)
-            _report(record_job_run, engine, status="failure", started_at=started_at, error=error)
-        else:
-            _report(record_job_run, engine, status="success", started_at=started_at)
-
+        _run_job(engine, detector, job, store)
 
 if __name__ == "__main__":
     run()

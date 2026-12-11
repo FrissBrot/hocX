@@ -105,3 +105,28 @@ def test_process_job_fails_on_transient_storage_errors_instead_of_marking_files_
 
     assert written == []
     assert finished == []
+
+
+def test_parser_unavailable_requeues_the_job_instead_of_failing_it(monkeypatch):
+    """1.15: Parser-Dienst ausgelastet oder im Neustart (auch nach den Wiederholungen) ist kein Fehler
+    des Auftrags - er geht zurück in die Warteschlange, kein «failed», kein Fehllauf in /admin/jobs."""
+    from app.parser_protocol import ParserUnavailable
+
+    def unavailable(engine, detector, job, store):
+        raise ParserUnavailable("busy", "Parser-Dienst ausgelastet")
+
+    calls: list = []
+    monkeypatch.setattr(worker, "_process_job", unavailable)
+    monkeypatch.setattr(worker, "requeue_job", lambda engine, job_id, *, count: calls.append(("requeue", job_id, count)))
+    monkeypatch.setattr(worker, "finish_job", lambda engine, job_id, **_kwargs: calls.append(("finish", job_id)))
+    monkeypatch.setattr(worker, "record_job_run", lambda engine, **kwargs: calls.append(("run", kwargs["status"])))
+    monkeypatch.setattr(worker, "PARSER_UNAVAILABLE_PAUSE_SECONDS", 0)
+
+    worker._run_job(engine=None, detector=None, job={"id": "job-9", "tenant_id": 1, "stored_file_ids": [1]}, store=None)
+
+    assert calls == [("requeue", "job-9", 1)]
+
+    # Nach MAX_REQUEUES scheitert der Auftrag doch (blockiert sonst die Warteschlange aller Mandanten)
+    calls.clear()
+    worker._run_job(engine=None, detector=None, job={"id": "job-9", "tenant_id": 1, "stored_file_ids": [1], "error": "requeued:3"}, store=None)
+    assert calls == [("finish", "job-9"), ("run", "failure")]

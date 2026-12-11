@@ -35,28 +35,31 @@ import time
 from pathlib import Path
 from typing import Any
 
-from app.parser import protocol
+from app.parser import memory, protocol
 
 _logger = logging.getLogger("hocx.parser")
 
 CHILD_SCRIPT = Path(__file__).with_name("child.py")
 APP_PACKAGE_DIR = Path(__file__).resolve().parents[1]
 MAX_JOBS_PER_CHILD = int(os.environ.get("PARSER_MAX_JOBS_PER_CHILD", "50"))
+# Gewünschte Gleichzeitigkeit; serve() senkt sie, wenn das Container-Limit zu klein ist (memory.plan).
 CONCURRENCY = max(1, int(os.environ.get("PARSER_CONCURRENCY", "2")))
 # Höchstens so viele Verbindungen gleichzeitig (wartend + aktiv); der Rest bekommt sofort «busy»
 # (der Aufrufer versucht es später erneut).
 MAX_CONNECTIONS = max(CONCURRENCY, int(os.environ.get("PARSER_MAX_CONNECTIONS", "8")))
-# Speicherbudget der Eingaben, die gerade gelesen oder dekodiert werden: grosse Dateien (die beim
-# Dekodieren viel Speicher brauchen) laufen nacheinander statt parallel; eine einzelne Datei über dem
-# Budget läuft allein. Gemessen (1.14): 48-MP-JPEG ~300 MB je Kindprozess, Dienst im Leerlauf ~90 MB.
+# Budget der Eingabe-Bytes, die der Dienst gerade liest oder hält (Speicher des Dienstes selbst); eine
+# einzelne Datei darüber läuft allein. Den Dekodier-Speicher der Kinder begrenzt seit 1.15 das Budget
+# nach geschätztem Bedarf (memory.py), nicht diese Zahl: ein kleines PNG kann dekodiert 600 MB belegen.
 INFLIGHT_BYTES = int(os.environ.get("PARSER_INFLIGHT_MB", "48")) * 1024 * 1024
-# Adressraum je Kindprozess (RLIMIT_AS, virtuell): ein 80-MP-Bild belegt dekodiert ~240 MB, beim
-# Drehen kurz doppelt; numpy/scipy/libheif reservieren zusätzlich Adressraum.
+# Obergrenze des Adressraums je Kindprozess (RLIMIT_AS, virtuell). serve() senkt sie auf das, was im
+# Container neben Dienst und übrigen Kindern frei ist (memory.plan): das Kind bekommt dann einen
+# MemoryError («too_large»), bevor der cgroup-OOM den Container trifft.
 CHILD_MEMORY_BYTES = int(os.environ.get("PARSER_CHILD_MEMORY_MB", "1536")) * 1024 * 1024
 CHILD_CPU_SECONDS = 600
 READ_TIMEOUT_SECONDS = 60.0
-# Kindprozesse ohne Auftrag so lange behalten, danach beenden (kleiner Leerlauf-Speicher: der Dienst
-# allein ~90 MB, ein Kind nach einem grossen Foto bis ~200 MB, weil glibc Speicher nicht zurückgibt).
+# Kindprozesse ohne Auftrag so lange behalten, danach beenden. Ein Kind, das nach einem Auftrag mehr
+# als memory.CHILD_KEEP_BYTES belegt (glibc gibt Speicher grosser Fotos nicht zurück), wird sofort
+# ersetzt (1.15).
 CHILD_IDLE_SECONDS = float(os.environ.get("PARSER_CHILD_IDLE_SECONDS", "120"))
 CHILD_START_TIMEOUT = 60.0
 
@@ -67,6 +70,10 @@ def _landlock_wanted() -> bool:
 
 class ChildDied(Exception):
     pass
+
+
+class ProbeInvalid(Exception):
+    """probe-Antwort mit unerwartetem Fehler oder ausserhalb des Schemas: Kind nicht weiterverwenden."""
 
 
 class ChildStartFailed(Exception):
@@ -85,7 +92,7 @@ def child_ruleset(work_dir: Path) -> int:
 class Child:
     """Ein Kindprozess mit eigenem Arbeitsordner; spricht das Rahmenprotokoll über Pipes."""
 
-    def __init__(self, work_root: Path) -> None:
+    def __init__(self, work_root: Path, memory_bytes: int | None = None) -> None:
         from app.services.documents import landlock, sandbox
 
         self.work_dir = Path(tempfile.mkdtemp(prefix="child-", dir=work_root))
@@ -101,7 +108,7 @@ class Child:
             "HOCX_PARSER_SECCOMP": os.environ.get("PARSER_SECCOMP", "1"),
             "OMP_NUM_THREADS": "1",
         })
-        limits = sandbox.Limits(timeout_seconds=CHILD_CPU_SECONDS, memory_bytes=CHILD_MEMORY_BYTES,
+        limits = sandbox.Limits(timeout_seconds=CHILD_CPU_SECONDS, memory_bytes=memory_bytes or CHILD_MEMORY_BYTES,
                                 file_size_bytes=64 * 1024 * 1024, cpu_seconds=CHILD_CPU_SECONDS)
         preexec = sandbox._preexec(limits, landlock_fd)
 
@@ -149,8 +156,16 @@ class Child:
 
     def died_from_sigkill(self) -> bool:
         """SIGKILL, den nicht der Dienst geschickt hat: cgroup-OOM des Containers - ein Problem des
-        Dienstes, nicht der Datei (RLIMIT_AS liefert im Kind MemoryError statt SIGKILL)."""
-        return self.process.poll() == -signal.SIGKILL
+        Dienstes, nicht der Datei (RLIMIT_AS liefert im Kind MemoryError statt SIGKILL). Kurz auf das
+        Ende warten: die Pipe schliesst sich, bevor der Kernel den Exit-Status meldet (sonst galt ein
+        OOM als «crashed», also als Fehler der Datei)."""
+        try:
+            return self.process.wait(timeout=2) == -signal.SIGKILL
+        except subprocess.TimeoutExpired:
+            return False
+
+    def resident_bytes(self) -> int | None:
+        return memory.resident_bytes(self.process.pid)
 
     def exchange(self, parts: list, timeout: float) -> tuple[dict[str, Any], list[bytes]]:
         """Rahmen (Kopf und Blöcke, ohne sie zusammenzukopieren) senden und Antwort lesen;
@@ -241,22 +256,66 @@ class Child:
 
 
 class Pool:
-    """Feste Zahl Kindprozesse; ein Kind gehört während eines Auftrags genau einer Anfrage."""
+    """Feste Zahl Kindprozesse; ein Kind gehört während eines Auftrags genau einer Anfrage. Bildaufträge
+    laufen erst, wenn ihr geschätzter Speicherbedarf ins Budget passt (memory.py)."""
 
-    def __init__(self, size: int, work_root: Path) -> None:
+    def __init__(self, size: int, work_root: Path, plan: memory.Plan | None = None) -> None:
+        self.plan = plan or memory.plan(size, CHILD_MEMORY_BYTES, None)
         self.size = size
         self.work_root = work_root
+        self.budget = memory.DecodeBudget(self.plan.budget_bytes)
         self.idle: queue.Queue[Child | None] = queue.Queue()
         for _ in range(size):
             self.idle.put(None)  # Platz; Kind entsteht bei Bedarf (kleiner Leerlauf-Speicher)
-        self.stats = {"jobs": 0, "errors": 0, "timeouts": 0, "crashes": 0, "busy": 0, "start_failures": 0, "oom": 0}
+        self.stats = {"jobs": 0, "errors": 0, "timeouts": 0, "crashes": 0, "busy": 0, "start_failures": 0, "oom": 0, "replaced_large": 0}
         self._lock = threading.Lock()
 
     def _count(self, name: str) -> None:
         with self._lock:
             self.stats[name] += 1
 
-    def handle(self, op: str, parts: list) -> bytes:
+    def _failure(self, child: Child, exc: BaseException, *, alone: bool = False) -> bytes:
+        """Antwort nach Zeitüberschreitung oder Tod des Kindes (Kind wird ersetzt). Ein OOM-Kill ist
+        «busy» (Dienst ausgelastet, später erneut), ausser der Auftrag lief allein: dann hat diese
+        Datei den Speicher gesprengt - «crashed», damit Aufrufer sie nicht endlos wiederholen."""
+        if isinstance(exc, TimeoutError):
+            self._count("timeouts")
+            child.kill()
+            return protocol.encode_frame({"ok": False, "error": "timeout", "message": "Zeitlimit überschritten"})
+        oom = child.died_from_sigkill()
+        child.kill()
+        if oom:
+            self._count("oom")
+            _logger.warning("Parser-Kindprozess vom Kernel beendet (Speicher des Containers%s)", ", Auftrag allein" if alone else "")
+            if alone:
+                return protocol.encode_frame({"ok": False, "error": "crashed", "message": "Speicher für diese Datei nicht ausreichend"})
+            return protocol.encode_frame({"ok": False, "error": "busy", "message": "Speicher des Dienstes erschöpft"})
+        self._count("crashes")
+        return protocol.encode_frame({"ok": False, "error": "crashed", "message": "Verarbeitung abgebrochen"})
+
+    def _estimate(self, child: Child, op: str, params: dict[str, Any], data: Any) -> int:
+        """Speicherbedarf des Auftrags. Bildaufträge: zuerst ``probe`` im selben Kind (nur der Kopf,
+        nie im Dienst selbst); ist die Datei kein lesbares Bild, gilt die Schätzung nach Bytes und der
+        eigentliche Auftrag meldet den Fehler. Eine unerwartete oder ungültige probe-Antwort ist
+        ProbeInvalid (Kind wird ersetzt, nie weiterverwendet). TimeoutError/ChildDied/OSError/
+        ProtocolError gehen an den Aufrufer (wie beim Auftrag selbst)."""
+        size = len(data)
+        if op in memory.HEADER_ONLY_OPS or op == "word_import":
+            return memory.estimate(op, params, None, size)
+        head = protocol.encode_head({"version": protocol.PROTOCOL_VERSION, "op": "probe", "params": {}}, [size])
+        header, blobs = child.exchange([head, data], protocol.OP_TIMEOUTS["probe"])
+        if header.get("ok") is not True:
+            if header.get("error") not in protocol.EXPECTED_ERRORS:
+                raise ProbeInvalid
+            return memory.estimate(op, params, None, size)
+        try:
+            protocol.validate_result("probe", header.get("result"), blobs)
+        except (protocol.ProtocolError, TypeError, ValueError) as exc:
+            raise ProbeInvalid from exc
+        return memory.estimate(op, params, header["result"], size)
+
+    def handle(self, op: str, parts: list, params: dict[str, Any] | None = None) -> bytes:
+        deadline = time.monotonic() + protocol.QUEUE_WAIT_SECONDS
         try:
             child = self.idle.get(timeout=protocol.QUEUE_WAIT_SECONDS)
         except queue.Empty:
@@ -266,26 +325,31 @@ class Pool:
         try:
             if child is None:
                 try:
-                    child = Child(self.work_root)
+                    child = Child(self.work_root, self.plan.child_memory_bytes)
                 except ChildStartFailed:
                     self._count("start_failures")
                     _logger.error("Parser-Kindprozess startet nicht")
                     return protocol.encode_frame({"ok": False, "error": "busy", "message": "Kindprozess startet nicht"})
             try:
+                needed = self._estimate(child, op, params or {}, parts[-1] if len(parts) > 1 else b"")
+            except (TimeoutError, ChildDied, OSError, protocol.ProtocolError) as exc:
+                return self._failure(child, exc)
+            except ProbeInvalid:
+                self._count("errors")
+                child.kill()  # nach unerwarteten Fehlern nie weiterverwenden
+                return protocol.encode_frame({"ok": False, "error": "internal", "message": "Antwort des Kindprozesses ungültig"})
+            if not self.budget.acquire(needed, deadline):
+                self._count("busy")
+                child.last_used = time.monotonic()
+                keep = child
+                return protocol.encode_frame({"ok": False, "error": "busy", "message": "Parser-Dienst ausgelastet (Speicher)"})
+            alone = self.budget.running == 1
+            try:
                 header, blobs = child.exchange(parts, protocol.OP_TIMEOUTS[op])
-            except TimeoutError:
-                self._count("timeouts")
-                child.kill()
-                return protocol.encode_frame({"ok": False, "error": "timeout", "message": "Zeitlimit überschritten"})
-            except (ChildDied, OSError, protocol.ProtocolError):
-                oom = child.died_from_sigkill()
-                child.kill()
-                if oom:
-                    self._count("oom")
-                    _logger.warning("Parser-Kindprozess vom Kernel beendet (Speicher des Containers)")
-                    return protocol.encode_frame({"ok": False, "error": "busy", "message": "Speicher des Dienstes erschöpft"})
-                self._count("crashes")
-                return protocol.encode_frame({"ok": False, "error": "crashed", "message": "Verarbeitung abgebrochen"})
+            except (TimeoutError, ChildDied, OSError, protocol.ProtocolError) as exc:
+                return self._failure(child, exc, alone=alone and self.budget.running == 1)
+            finally:
+                self.budget.release(needed)
             child.jobs += 1
             self._count("jobs")
             try:
@@ -299,10 +363,16 @@ class Pool:
                 self._count("errors")
                 child.kill()
                 return protocol.encode_frame({"ok": False, "error": "internal", "message": "Antwort des Kindprozesses ungültig"})
+            del blobs
+            resident = child.resident_bytes()
             if header.get("ok") is not True and header.get("error") not in protocol.EXPECTED_ERRORS:
                 self._count("errors")
                 child.kill()  # nach unerwarteten Fehlern nie weiterverwenden
             elif child.jobs >= MAX_JOBS_PER_CHILD:
+                child.kill()
+            elif resident is not None and resident > memory.CHILD_KEEP_BYTES:
+                # Restspeicher eines grossen Bildes nicht im Leerlauf behalten (1.15)
+                self._count("replaced_large")
                 child.kill()
             else:
                 child.last_used = time.monotonic()
@@ -375,7 +445,7 @@ class _Handler(socketserver.BaseRequestHandler):
                     return
                 head = protocol.encode_head({"version": protocol.PROTOCOL_VERSION, "op": op, "params": params}, [len(data)])
                 del blobs
-                response = self.server.pool.handle(op, [head, data])
+                response = self.server.pool.handle(op, [head, data], params)
                 del data
             finally:
                 self.server.release(size)
@@ -434,11 +504,18 @@ def serve(path: str | None = None, *, ready: threading.Event | None = None, stop
     """Startet den Dienst (blockiert). ``stop``: für Tests (sonst SIGTERM)."""
     path = path or protocol.socket_path()
     work_root = Path(tempfile.mkdtemp(prefix="hocx-parser-"))
-    pool = Pool(CONCURRENCY, work_root)
+    plan = memory.plan(CONCURRENCY, CHILD_MEMORY_BYTES, memory.container_limit_bytes())
+    pool = Pool(plan.concurrency, work_root, plan)
     server = ParserServer(path, pool)
     thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.5}, daemon=True)
     thread.start()
-    _logger.info("Parser-Dienst bereit auf %s (%d Plätze)", path, CONCURRENCY)
+    _logger.info(
+        "Parser-Dienst bereit auf %s (%d Plätze, Speicherlimit %s MB, Dekodier-Budget %d MB, Adressraum je Kind %d MB)",
+        path, plan.concurrency, plan.limit_bytes // memory.MB if plan.limit_bytes else "-", plan.budget_bytes // memory.MB,
+        plan.child_memory_bytes // memory.MB,
+    )
+    if plan.concurrency < CONCURRENCY:
+        _logger.warning("Parser-Dienst: PARSER_CONCURRENCY=%d passt nicht ins Speicherlimit, %d Plätze", CONCURRENCY, plan.concurrency)
     if ready is not None:
         ready.set()
     finished = stop or threading.Event()
