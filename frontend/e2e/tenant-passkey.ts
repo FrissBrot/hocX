@@ -51,8 +51,10 @@ function knownOrigin(): string | null {
 
 function originCandidates(rpId: string): string[] {
   const browser = new URL(e2eOrigin());
-  const port = process.env.E2E_BACKEND_PORT ?? "8000";
-  const all = [browser.origin, `https://${rpId}:${port}`, `http://${rpId}:${port}`, `https://${rpId}`, `http://${rpId}:${browser.port}`, `https://${rpId}:${browser.port}`];
+  // Backend: http nur für localhost/127.0.0.1, sonst https; Port aus dem Host-Header (Browser, Next-Container, Backend)
+  const ports = [browser.port, "3000", process.env.E2E_BACKEND_PORT ?? "8000", ""];
+  const local = rpId === "localhost" || rpId.startsWith("127.");
+  const all = [browser.origin, ...ports.map((port) => `${local ? "http" : "https"}://${rpId}${port ? `:${port}` : ""}`)];
   const known = knownOrigin();
   return [...new Set(known ? [known, ...all] : all)];
 }
@@ -70,7 +72,7 @@ function originHeaders(extra?: Record<string, string>): Record<string, string> {
 export async function setUpTenantPasskey(context: APIRequestContext, email: string, ticket: string) {
   const passkey = SoftPasskey.create({ synced: true });
   let lastError = "";
-  for (let attempt = 0; attempt < 6; attempt += 1) {
+  for (let attempt = 0; attempt < 6; attempt += 1) {  // höchstens 6 Vorgänge (Grenze 10 je Ticket)
     const start = await context.post("/api/auth/mfa/passkeys/setup/start", { data: { ticket }, headers: originHeaders() });
     if (!start.ok()) throw new Error(`Passkey-Einrichtung für ${email}: ${await start.text()}`);
     const { flow_token, public_key } = await start.json();

@@ -961,7 +961,7 @@ class MfaService:
                 expected_rp_id=str(flow["rp_id"]),
             )
         except WebauthnError as exc:
-            logger.info("Passkey-Registrierung abgelehnt: %s", exc)
+            logger.warning("Passkey-Registrierung abgelehnt: %s", exc)
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=_PASSKEY_INVALID_DETAIL) from exc
         # Die Credential-ID ist plattformweit eindeutig (uq_user_mfa_factor_webauthn_credential_id).
         # In einer an den Mandanten gebundenen Session sähe ein normales SELECT Faktoren fremder
