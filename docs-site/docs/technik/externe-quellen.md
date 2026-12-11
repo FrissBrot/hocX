@@ -237,7 +237,7 @@ Datenconnector zur [OpenHolidays API](https://openholidaysapi.org) (Lizenz **ODb
   nur öffentliche Rohdaten (alle Sprachen, ganzes Land), mandantenunabhängig und prozessübergreifend.
   24 h frisch, bei API-Ausfall bis 7 Tage als Rückfall, höchstens 2 MB je Eintrag, Single-Flight über
   eine Redis-Sperre (30 s). Das Plattform-Ratelimit (2/s) bleibt. Region, Gruppe und Sprache werden erst
-  beim Normalisieren je Verein angewendet.
+  beim Normalisieren je Organisation angewendet.
 - Termin von Hand geändert ⇔ Hash der besessenen Felder (Titel, Beschreibung, Daten, Zeiten,
   Kategorie, Ort, Tag, abgesagt) ≠ `content_hash` → `modified_at`, nie mehr überschrieben oder
   gelöscht. Teilnehmende/Rollen gehören nicht dazu.
