@@ -352,6 +352,10 @@ def make_current_user(
     0086_custom_domain_enforcement/0158_feature_entitlements), so this default keeps
     every pre-existing role/permission test green without needing to know about feature-gating.
     Tests for feature-gating itself pass an explicit `features` set."""
+    level = max_classification if max_classification is not None else (
+        SYSTEM_ROLE_MAX_CLASSIFICATION.get(role, 1) if permissions is None
+        else (2 if "access.manage" in {str(key) for key in permissions} else 1)
+    )
     return CurrentUser(
         user_id=user_id,
         user_public_id=uuid.uuid4(),
@@ -373,10 +377,10 @@ def make_current_user(
         auth_time=datetime.now(UTC),
         # Klassifizierung (1.15): Höchststufe der Standardrolle laut Katalog; eigene Rechte-Sets
         # mit Rollenverwaltung zählen wie admin (vertraulich), sonst intern.
-        max_classification=max_classification if max_classification is not None else (
-            SYSTEM_ROLE_MAX_CLASSIFICATION.get(role, 1) if permissions is None
-            else (2 if "access.manage" in {str(key) for key in permissions} else 1)
-        ),
+        max_classification=level,
+        # Rollen ab «vertraulich» verlangen MFA: eine echte Sitzung solcher Konten ist MFA-bestätigt
+        # (ausser in der Einrichtungsfrist - Tests dafür setzen mfa_verified=False)
+        mfa_verified=level >= 2,
     )
 
 

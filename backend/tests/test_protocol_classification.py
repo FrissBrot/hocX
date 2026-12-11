@@ -258,7 +258,7 @@ def test_pdf_rules():
     assert document_level({"contacts"}, protocol_level=1) == 2
     assert document_level(set(), protocol_level=2) == 2
     assert level_missing(member, 2) == "classification"
-    kassier = make_current_user(1, permissions=READ, max_classification=2)
+    kassier = dataclasses.replace(make_current_user(1, permissions=READ, max_classification=2), mfa_verified=False)
     assert level_missing(kassier, 2) == "classification_mfa"
     assert level_missing(dataclasses.replace(kassier, mfa_verified=True), 2) is None
 

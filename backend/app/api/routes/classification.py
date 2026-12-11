@@ -143,6 +143,9 @@ def put_protocol_classification(
                 detail={"code": "classification_mfa_required", "message": "Herabstufen nur mit zweitem Faktor"},
             )
         require_recent_auth(user, kind=MFA, action="protocol.classification_lower")
+    # Zeile sperren bis zum Commit: ein gleichzeitiger Abschluss ändert sonst die Stufe eines
+    # gerade abgeschlossenen Protokolls (Vermerk im PDF stimmte nicht mehr)
+    db.execute(select(Protocol).where(Protocol.id == protocol.id).with_for_update().execution_options(populate_existing=True))
     try:
         before, after = protocol_classification.change(db, user, protocol, payload.classification, reason=payload.reason)
     except protocol_classification.ClassificationChangeError as exc:

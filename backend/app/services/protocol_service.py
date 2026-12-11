@@ -1335,7 +1335,28 @@ class ProtocolService:
         if status is not None:
             query = query.where(Protocol.status == status)
         query = query.order_by(Protocol.protocol_date.desc(), Protocol.id.desc()).limit(1)
-        return db.scalar(query)
+        element = db.scalar(query)
+        if element is None or not self._carry_over_compatible(db, source_protocol_id=element.protocol_id, target_protocol_id=current_protocol_id):
+            return None
+        return element
+
+    def _carry_over_compatible(self, db: Session, *, source_protocol_id: int, target_protocol_id: int) -> bool:
+        """Inhalte («vom letzten Protokoll übernehmen», Listen-Momentaufnahmen) nur aus einem
+        Protokoll mit demselben Lesekreis und keiner höheren wirksamen Stufe als das Zielprotokoll
+        (K3, wie _carry_over_filter für Pendenzen) - sonst sähen Leser des neuen Protokolls Inhalte,
+        die ihnen verborgen waren. Sonst wird nichts übernommen."""
+        rows = {
+            row.id: row for row in db.execute(
+                select(Protocol.id, Protocol.tenant_id, Protocol.reading_circle_id, Protocol.classification, Protocol.classification_min)
+                .where(Protocol.id.in_([source_protocol_id, target_protocol_id]))
+            )
+        }
+        source, target = rows.get(source_protocol_id), rows.get(target_protocol_id)
+        if source is None or target is None or source.tenant_id != target.tenant_id:
+            return False
+        source_level = max(int(source.classification), int(source.classification_min))
+        target_level = max(int(target.classification), int(target.classification_min))
+        return source.reading_circle_id == target.reading_circle_id and source_level <= target_level
 
     def _previous_block_payloads(self, db: Session, *, protocol_element_id: int) -> dict[tuple[int, str, int | None], dict]:
         rows = db.execute(

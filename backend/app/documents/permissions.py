@@ -185,7 +185,9 @@ def document_level(tags: set[str] | frozenset[str], *, protocol_level: int | Non
     if protocol_level is None:
         marks = CONFIDENTIAL if set(tags) & CONFIDENTIAL_EXPORT_TAGS else PUBLIC
         return marks
-    confidential = set(tags) & CONFIDENTIAL_PROTOCOL_EXPORT_TAGS or (tenant_wide and set(tags) & {"writer", "finance"})
+    # Mandantenweite Finanzdaten wie ohne Protokoll «vertraulich»; Personendaten («writer») sind es
+    # auch ohne Protokoll nicht (nur Kontaktdaten, Rollen, Daten über alle Personen)
+    confidential = set(tags) & CONFIDENTIAL_PROTOCOL_EXPORT_TAGS or (tenant_wide and "finance" in tags)
     return max(protocol_level, CONFIDENTIAL if confidential else PUBLIC)
 
 

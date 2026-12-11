@@ -811,7 +811,7 @@ def create_quick_todo(
 ):
     """Create a session todo, auto-creating the Sitzungsnotizen element+block if needed."""
     require_permission(user, P.MEETINGS_EDIT)
-    existing = _get_protocol_or_404(db, protocol_id, user)
+    existing = _get_writable_protocol_or_404(db, protocol_id, user)
     # Same freeze guard as todos.py's create_todo/patch_todo/delete_todo - a frozen
     # (abgeschlossen) protocol must not gain new blocks/todos after the fact.
     # Zeile vorher sperren und frisch lesen (wie patch_protocol): ein gleichzeitiger Abschluss wird
@@ -909,7 +909,7 @@ def preview_protocol_deletion(
 ):
     """Welche Bilder mit dem Protokoll verschwinden würden (Lösch-Dialog, Datenschutz-Audit PRIV-004)."""
     require_permission(user, P.MEETINGS_EDIT)
-    existing = _get_protocol_or_404(db, protocol_id, user)
+    existing = _get_writable_protocol_or_404(db, protocol_id, user)
     return deletion_service.preview_read(deletion_service.protocol_preview(db, existing))
 
 

@@ -188,7 +188,8 @@ def ensure_complete(prepared: "PreparedDocument") -> None:
     missing = list(prepared.missing)
     if prepared.draft_without_edit:
         missing.append(MissingAccess(tag="draft_edit"))
-    if prepared.level_gap:
+    if prepared.level_gap and not missing:
+        # Stufe/MFA erst nennen, wenn alle Datenrechte da sind (sonst zählt zuerst das fehlende Recht)
         missing.append(MissingAccess(tag=prepared.level_gap))
     if missing:
         raise DocumentAccessMissing(missing)
