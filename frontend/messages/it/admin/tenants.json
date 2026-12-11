@@ -199,7 +199,7 @@
       "roleAria": "Ruolo di {name}",
       "show": "Mostra",
       "delete": "Elimina",
-      "empty": "Questa organizzazione non ha ancora utenti.",
+      "empty": "Questa organizzazione non ha ancora utenti. Crea il primo con «Aggiungi utente».",
       "login": "Login",
       "loginActive": "Attivo",
       "inactive": "Account inattivo",
@@ -210,7 +210,8 @@
       "mfaAria": "Mostra MFA di {name}",
       "deleteAria": "Elimina {name}"
     },
-    "usersHint": "Ogni account appartiene esattamente a un'organizzazione. Crea nuovi utenti in \"Utenti\" e scegli lì l'organizzazione.",
+    "usersHint": "Ogni account appartiene esattamente a un'organizzazione. Crea nuovi utenti qui o in \"Utenti\".",
+    "addUser": "Aggiungi utente",
     "cleanup": {
       "warning": "Questa azione elimina definitivamente i dati dal database - non è possibile annullare. L'organizzazione stessa, i modelli, i campi dei moduli e gli accessi utente rimangono in ogni caso.",
       "whatLabel": "Cosa deve essere eliminato?",

@@ -199,7 +199,7 @@
       "roleAria": "Role of {name}",
       "show": "Show",
       "delete": "Delete",
-      "empty": "This organization has no users yet.",
+      "empty": "This organization has no users yet. Use \"Add user\" to create the first one.",
       "login": "Login",
       "loginActive": "Active",
       "inactive": "Account inactive",
@@ -210,7 +210,8 @@
       "mfaAria": "Show MFA of {name}",
       "deleteAria": "Delete {name}"
     },
-    "usersHint": "Each account belongs to exactly one organization. Create new users under \"Users\" and pick the organization there.",
+    "usersHint": "Each account belongs to exactly one organization. Create new users here or under \"Users\".",
+    "addUser": "Add user",
     "cleanup": {
       "warning": "This action permanently deletes data from the database - there is no undo. The organization itself, templates, form fields and user access stay in any case.",
       "whatLabel": "What should be deleted?",

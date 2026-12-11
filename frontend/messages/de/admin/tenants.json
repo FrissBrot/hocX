@@ -199,7 +199,7 @@
       "roleAria": "Rolle von {name}",
       "show": "Anzeigen",
       "delete": "Löschen",
-      "empty": "Dieser Mandant hat noch keine Benutzer.",
+      "empty": "Diese Organisation hat noch keine Benutzer. Mit «Benutzer hinzufügen» legst du den ersten an.",
       "login": "Login",
       "loginActive": "Aktiv",
       "inactive": "Konto inaktiv",
@@ -210,7 +210,8 @@
       "mfaAria": "MFA von {name} anzeigen",
       "deleteAria": "{name} löschen"
     },
-    "usersHint": "Jedes Konto gehört genau einem Mandanten. Neue Benutzer legst du unter „Benutzer\" an und wählst dort den Mandanten.",
+    "usersHint": "Jedes Konto gehört genau einer Organisation. Neue Benutzer legst du hier oder unter „Benutzer\" an.",
+    "addUser": "Benutzer hinzufügen",
     "cleanup": {
       "warning": "Diese Aktion löscht Daten endgültig aus der Datenbank – es gibt kein Zurück. Der Mandant selbst, Vorlagen, Formularfelder und Benutzerzugriffe bleiben in jedem Fall erhalten.",
       "whatLabel": "Was soll gelöscht werden?",

@@ -15,6 +15,7 @@ import {
   BillingCycleToggle,
   PlanOption,
 } from "@/components/admin/admin-plan-utils";
+import { AdminUserCreateModal } from "@/components/admin/admin-user-create-modal";
 import { MfaAdminModal } from "@/components/security/mfa-admin-modal";
 import { Badge } from "@/components/ui/badge";
 import { DataTable } from "@/components/ui/data-table";
@@ -127,6 +128,7 @@ export function AdminTenantSettingsModal({ open, onClose, tenant, onSaved, embed
     return tenantUsers.filter((u) => `${u.display_name} ${u.email ?? ""}`.toLocaleLowerCase().includes(needle));
   }, [tenantUsers, userSearch]);
   const [mfaModalUser, setMfaModalUser] = useState<AdminTenantUser | null>(null);
+  const [addUserOpen, setAddUserOpen] = useState(false);
 
   const [cleanupCounts, setCleanupCounts] = useState<TenantCleanupCounts | null>(null);
   const [cleanupLoading, setCleanupLoading] = useState(false);
@@ -547,6 +549,13 @@ export function AdminTenantSettingsModal({ open, onClose, tenant, onSaved, embed
     );
 
   const mfaModal = (
+    <>
+    <AdminUserCreateModal
+      open={addUserOpen}
+      onClose={() => setAddUserOpen(false)}
+      onCreated={() => void loadTenantUsers(tenant.id)}
+      fixedTenant={{ id: tenant.id, name: tenant.name }}
+    />
     <MfaAdminModal
       open={!!mfaModalUser}
       onClose={() => setMfaModalUser(null)}
@@ -554,6 +563,7 @@ export function AdminTenantSettingsModal({ open, onClose, tenant, onSaved, embed
       loadPath={mfaModalUser ? `/api/admin/users/${mfaModalUser.user_id}/mfa` : null}
       deletePathBase={mfaModalUser ? `/api/admin/users/${mfaModalUser.user_id}/mfa/factors` : null}
     />
+    </>
   );
 
   const tabs = [
@@ -863,14 +873,21 @@ export function AdminTenantSettingsModal({ open, onClose, tenant, onSaved, embed
             label: t("tenantModal.tabs.users", { count: tenantUsers.length }),
             content: (
               <div className="grid">
-                {tenantUsers.length > 0 ? (
-                  <div className="list-filter-row">
-                    <span className="muted">{t("tenantModal.table.shown", { shown: shownTenantUsers.length, total: tenantUsers.length })}</span>
-                    <div className="list-filter-search">
-                      <SearchInput value={userSearch} onChange={setUserSearch} placeholder={t("tenantModal.table.search")} clearLabel={t("tenantModal.table.searchClear")} />
-                    </div>
-                  </div>
-                ) : null}
+                <div className="list-filter-row">
+                  {tenantUsers.length > 0 ? (
+                    <>
+                      <span className="muted">{t("tenantModal.table.shown", { shown: shownTenantUsers.length, total: tenantUsers.length })}</span>
+                      <div className="list-filter-search">
+                        <SearchInput value={userSearch} onChange={setUserSearch} placeholder={t("tenantModal.table.search")} clearLabel={t("tenantModal.table.searchClear")} />
+                      </div>
+                    </>
+                  ) : null}
+                  {readOnly ? null : (
+                    <button type="button" className="button-secondary" onClick={() => setAddUserOpen(true)}>
+                      {t("tenantModal.addUser")}
+                    </button>
+                  )}
+                </div>
                 <div className="admin-user-table">
                   <DataTable density="compact"
                     columns={[

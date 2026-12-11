@@ -199,7 +199,7 @@
       "roleAria": "Rôle de {name}",
       "show": "Afficher",
       "delete": "Supprimer",
-      "empty": "Cette organisation n'a pas encore d'utilisateurs.",
+      "empty": "Cette organisation n'a pas encore d'utilisateurs. Créez le premier avec « Ajouter un utilisateur ».",
       "login": "Connexion",
       "loginActive": "Actif",
       "inactive": "Compte inactif",
@@ -210,7 +210,8 @@
       "mfaAria": "Afficher la MFA de {name}",
       "deleteAria": "Supprimer {name}"
     },
-    "usersHint": "Chaque compte appartient à exactement une organisation. Créez de nouveaux utilisateurs sous « Utilisateurs » et choisissez-y l'organisation.",
+    "usersHint": "Chaque compte appartient à exactement une organisation. Créez de nouveaux utilisateurs ici ou sous « Utilisateurs ».",
+    "addUser": "Ajouter un utilisateur",
     "cleanup": {
       "warning": "Cette action supprime définitivement des données de la base - impossible de revenir en arrière. L'organisation elle-même, les modèles, les champs de formulaire et les accès utilisateurs sont conservés dans tous les cas.",
       "whatLabel": "Que faut-il supprimer ?",
