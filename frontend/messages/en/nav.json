@@ -39,6 +39,7 @@
   "subscriptionAndUsage": "Plan & usage",
   "roles": {
     "admin": "Admin",
+    "president": "President",
     "writer": "Writer",
     "kassier": "Treasurer",
     "reader": "Reader",

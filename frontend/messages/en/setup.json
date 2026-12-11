@@ -326,12 +326,14 @@
       "hitobitoConnected": "{count, plural, one {# person taken over from {source}} other {# people taken over from {source}}}"
     },
     "roles": {
-      "intro": "Roles decide who sees and may do what. The four default roles fit most organisations, you don't need to change anything here.",
+      "intro": "Roles decide who sees and may do what. The five default roles fit most organisations, you don't need to change anything here.",
       "colRole": "Role",
       "colFor": "For whom",
       "colMay": "May",
       "adminFor": "Presidency, unit leadership",
       "adminMay": "Everything, including settings and access",
+      "presidentFor": "Presidency, chair",
+      "presidentMay": "Approve minutes, view finances and members, confidential content",
       "writerFor": "Secretary, leaders",
       "writerMay": "Minutes, dates, members, files, photos",
       "kassierFor": "Treasury",

@@ -1205,6 +1205,7 @@
   "role": {
     "admin": "Administration",
     "kassier": "Kasse",
+    "president": "Präsidium",
     "reader": "Lesen",
     "writer": "Bearbeitung"
   },

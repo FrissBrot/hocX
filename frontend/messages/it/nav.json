@@ -39,6 +39,7 @@
   "subscriptionAndUsage": "Abbonamento e utilizzo",
   "roles": {
     "admin": "Admin",
+    "president": "Presidente",
     "writer": "Redattore",
     "kassier": "Cassiere",
     "reader": "Lettore",

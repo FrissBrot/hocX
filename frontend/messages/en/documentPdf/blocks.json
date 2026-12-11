@@ -168,6 +168,7 @@
   },
   "role": {
     "admin": "Administrator",
+    "president": "Presidency",
     "writer": "Editor",
     "reader": "Reader",
     "kassier": "Treasurer"

@@ -545,5 +545,12 @@
   "reasonDialog": {
     "label": "Reason",
     "help": "Required. Stored with your name in the organisation's log."
+  },
+  "classification": {
+    "public": "Public",
+    "internal": "Internal",
+    "confidential": "Confidential",
+    "strictly_confidential": "Strictly confidential",
+    "label": "Classification: {level}"
   }
 }

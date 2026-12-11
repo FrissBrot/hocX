@@ -170,7 +170,7 @@ export function MembersStep({ ctx }: SetupStepProps) {
   );
 }
 
-const STANDARD_ROLES = ["admin", "writer", "kassier", "reader"] as const;
+const STANDARD_ROLES = ["admin", "president", "writer", "kassier", "reader"] as const;
 
 export function RolesStep({ ctx }: SetupStepProps) {
   const t = useTranslations("setup.content.roles");

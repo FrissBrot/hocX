@@ -4,7 +4,7 @@
 export type PermissionKey = "meetings.read" | "meetings.read_drafts" | "meetings.edit" | "meetings.approve" | "todos.complete_own" | "todos.read_all" | "templates.edit" | "templates.manage" | "participants.read" | "participants.contacts" | "participants.manage" | "participants.export" | "finances.read" | "finances.manage" | "fines.manage" | "reports.personal" | "files.read" | "files.manage" | "files.import" | "photos.read" | "photos.manage" | "time_markers.manage" | "sharing.public" | "submissions.read" | "submissions.review" | "submissions.manage" | "settings.manage" | "integrations.manage" | "activity.read" | "security.read" | "access.manage" | "data.export" | "history.edit";
 export type PermissionArea = "meetings" | "templates" | "participants" | "finances" | "reports" | "files" | "submissions" | "administration";
 export type PermissionFeature = "finance" | "abgabebox" | "custom_domain" | "verify_domain" | "task_packages" | "custom_roles" | "photo_sharing" | "document_designer" | "todo_fines" | "claude_access";
-export type SystemRoleKey = "admin" | "writer" | "kassier" | "reader";
+export type SystemRoleKey = "admin" | "president" | "writer" | "kassier" | "reader";
 export type PermissionScope = "all" | "assigned";
 
 export type PermissionInfo = {
@@ -57,11 +57,26 @@ export const PERMISSIONS: readonly PermissionInfo[] = [
 
 export const PERMISSION_KEYS: readonly PermissionKey[] = PERMISSIONS.map((permission) => permission.key);
 
-export const SYSTEM_ROLE_KEYS: readonly SystemRoleKey[] = ["admin", "writer", "kassier", "reader"];
+export const SYSTEM_ROLE_KEYS: readonly SystemRoleKey[] = ["admin", "president", "writer", "kassier", "reader"];
 
 export const SYSTEM_ROLE_PERMISSIONS: Readonly<Record<SystemRoleKey, readonly PermissionKey[]>> = {
   admin: PERMISSION_KEYS,
+  president: ["meetings.read", "meetings.read_drafts", "meetings.approve", "todos.complete_own", "todos.read_all", "participants.read", "participants.contacts", "finances.read", "reports.personal", "files.read", "photos.read", "submissions.read"],
   writer: ["meetings.read", "meetings.read_drafts", "meetings.edit", "meetings.approve", "todos.complete_own", "templates.edit", "participants.read", "participants.contacts", "participants.manage", "finances.read", "reports.personal", "files.read", "files.manage", "photos.read", "photos.manage", "time_markers.manage", "sharing.public", "submissions.read", "submissions.review", "submissions.manage"],
   kassier: ["meetings.read", "meetings.read_drafts", "todos.complete_own", "finances.read", "finances.manage", "fines.manage", "reports.personal", "submissions.read"],
   reader: ["meetings.read", "todos.complete_own"],
+};
+
+/** Klassifizierung (1.15): 0 öffentlich, 1 intern, 2 vertraulich, 3 streng vertraulich (nur Vault). */
+export type ClassificationLevelKey = "public" | "internal" | "confidential" | "strictly_confidential";
+export const CLASSIFICATION_LEVELS: readonly ClassificationLevelKey[] = ["public", "internal", "confidential", "strictly_confidential"];
+export const CLASSIFICATION_DEFAULT = 1;
+export const CLASSIFICATION_MAX_STORED = 2;
+export const CLASSIFICATION_MFA_FROM = 2;
+export const SYSTEM_ROLE_MAX_CLASSIFICATION: Readonly<Record<SystemRoleKey, number>> = {
+  admin: 2,
+  president: 2,
+  writer: 1,
+  kassier: 2,
+  reader: 1,
 };

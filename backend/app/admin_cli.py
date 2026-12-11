@@ -429,7 +429,7 @@ def main(argv: list[str] | None = None) -> int:
     create = commands.add_parser("create-user", help="Benutzerkonto mit Login anlegen (Passwort von stdin)")
     create.add_argument("--tenant-name", required=True)
     create.add_argument("--email", required=True)
-    create.add_argument("--role", choices=["admin", "writer", "kassier", "reader"], default="reader")
+    create.add_argument("--role", choices=["admin", "president", "writer", "kassier", "reader"], default="reader")
     create.add_argument("--display-name")
     delete = commands.add_parser("delete-tenant", help="Organisation zur Löschung vormerken bzw. mit --immediately sofort löschen")
     delete.add_argument("--tenant", required=True, help="ID (public_id) der Organisation")

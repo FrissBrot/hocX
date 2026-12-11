@@ -41,6 +41,9 @@ class TemplateUpdate(BaseModel):
     title_pattern: str | None = None
     auto_create_next_protocol: bool | None = None
     cycle_config_id: uuid.UUID | None = None
+    # Klassifizierung (1.15): Protokolle dieser Vorlage dürfen trotz Bussen / Personal- /
+    # Gesundheitsdaten «intern» bleiben - nur, wenn die Organisation das erlaubt (sonst 409)
+    sensitive_content_internal: bool | None = None
 
 
 class TemplateDuplicateRequest(BaseModel):
@@ -62,6 +65,8 @@ class TemplateRead(PublicIdModel, TemplateBase):
     created_by: uuid.UUID | None = None
     created_at: datetime
     updated_at: datetime
+    # Klassifizierung (1.15, siehe TemplateUpdate)
+    sensitive_content_internal: bool = False
 
 
 class TemplateParticipantRead(BaseModel):
