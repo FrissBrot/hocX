@@ -7,7 +7,7 @@ import uuid
 
 import pytest
 
-from app.models.entities import PhotoAlbum, PhotoAlbumItem
+from app.models.entities import PhotoAlbum, PhotoAlbumItem, StoredFile
 from app.services import photo_album_service, photo_album_share_service
 from tests.factories import make_cycle_config, make_tenant
 
@@ -53,7 +53,11 @@ def test_photos_added_automatically_to_an_already_shared_album_wait_for_release(
     photo_album_share_service.invite(db, album, target_tenant_id=partner.id, invited_by=None)
     photo_album_share_service.respond(db, album_id=album.id, tenant_id=partner.id, accept=True, responded_by=None)
 
-    new_photo_id = uuid.uuid4()
+    # Album-Einträge brauchen eine vorhandene Datei (Migration 1050)
+    photo = StoredFile(tenant_id=owner.id, original_name="neu.jpg", mime_type="image/jpeg", storage_path=f"uploads/{uuid.uuid4().hex}", scan_status="clean")
+    db.add(photo)
+    db.flush()
+    new_photo_id = photo.public_id
     photo_album_service.add_items(db, album, [new_photo_id])
     db.commit()
 

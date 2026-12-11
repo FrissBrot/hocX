@@ -28,7 +28,8 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, Callable
 
 from pydantic import BaseModel, ValidationError
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.services import plan_pricing
@@ -451,6 +452,9 @@ class CatalogConfigService:
         if errors:
             raise ValueError("Import nicht möglich:\n" + "\n".join(errors))
 
+        # Die Datei kann die Markierung «empfohlen» umhängen; zwischen zwei Plänen der Reihe nach
+        # wären kurz zwei markiert - geprüft wird beim Commit (ex_plan_single_featured, Migration 1050).
+        db.execute(text("SET CONSTRAINTS ex_plan_single_featured DEFERRED"))
         quota_plans: set[str] = set()
         quota_packages: set[str] = set()
         feature_plans: set[str] = set()
@@ -483,7 +487,13 @@ class CatalogConfigService:
             )
         for tenant_id in sorted(tenant_ids):
             self.tenant_service.apply_effective_storage_quota(db, tenant_id)
-        db.commit()
+        try:
+            db.commit()
+        except IntegrityError as exc:
+            db.rollback()
+            if "ex_plan_single_featured" in str(exc.orig):
+                raise ValueError("Import nicht möglich: gleichzeitig wurde ein anderer Plan als empfohlen markiert. Bitte neu laden.") from exc
+            raise
         if changed_features & _DOMAIN_FEATURES:
             from app.services import traefik_config_service
 

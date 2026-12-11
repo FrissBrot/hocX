@@ -29,6 +29,7 @@ from pathlib import Path
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
+from app.core.swiss_date import swiss_today
 from app.core.config import settings
 from app.models import StoredFile, Tenant
 from app.models.entities import Event, GalleryImage, GalleryUploadJob
@@ -348,7 +349,7 @@ def _assign_albums(service, db: Session, job, stored_file: StoredFile, *, upload
     from app.services import photo_album_service
 
     if upload_cycle_config is not None:
-        on_date = (stored_file.exif_taken_at.date() if stored_file.exif_taken_at else stored_file.estimated_taken_on) or date.today()
+        on_date = (stored_file.exif_taken_at.date() if stored_file.exif_taken_at else stored_file.estimated_taken_on) or swiss_today()
         photo_album_service.assign_uploaded_files(
             db, service, tenant_id=job.tenant_id, stored_file_public_ids=[stored_file.public_id],
             cycle_config=upload_cycle_config, fallback_date=on_date, release_shared=job.release_to_shared_albums,

@@ -191,6 +191,10 @@ def test_tenant_forget_writes_tombstones_and_chain_stays_valid(db):
 
 
 def test_purge_removes_whole_sections_and_keeps_partial_ones_valid(db):
+    # Zeilen, die andere Tests in derselben Datenbank committet haben (z. B. test_maintenance, audit_log
+    # ist append-only), zuerst in einen eigenen Abschnitt versiegeln - sonst landen sie im «alten»
+    # Abschnitt und der ist nicht mehr ganz löschbar (R-19, reihenfolgeabhängig).
+    _seal(db)
     old = datetime.now(UTC) - timedelta(days=800)
     first = _audit(db, "test.old1", created_at=old)
     _audit(db, "test.old2", created_at=old)

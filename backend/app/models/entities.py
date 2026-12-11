@@ -29,7 +29,7 @@ from sqlalchemy import (
     UniqueConstraint,
     text,
 )
-from sqlalchemy.dialects.postgresql import ARRAY, JSONB
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB, ExcludeConstraint
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -238,6 +238,14 @@ class Plan(Base):
     tenant_feature ein - siehe Kommentar an Tenant.plan_code."""
 
     __tablename__ = "plan"
+    # Höchstens ein Plan «empfohlen» (Migration 1050). DEFERRABLE: upsert_plan und der Katalog-Import
+    # hängen die Markierung innerhalb einer Transaktion um (SET CONSTRAINTS ... DEFERRED).
+    __table_args__ = (
+        ExcludeConstraint(
+            ("is_featured", "="), name="ex_plan_single_featured", using="btree", where=text("is_featured"),
+            deferrable=True, initially="IMMEDIATE",
+        ),
+    )
 
     code: Mapped[str] = mapped_column(Text, primary_key=True)
     name: Mapped[str] = mapped_column(Text, nullable=False)
@@ -252,7 +260,7 @@ class Plan(Base):
     # werden (z.B. 'legacy' fuer Bestandsmandanten).
     is_bookable: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("TRUE"))
     # Auf der oeffentlichen Website als "Beliebteste Wahl" hervorgehoben (0103_plan_is_featured).
-    # Hoechstens ein Plan - upsert_plan setzt beim Markieren alle anderen zurueck.
+    # Hoechstens ein Plan - upsert_plan setzt beim Markieren alle anderen zurueck (DB: ex_plan_single_featured).
     is_featured: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("FALSE"))
     # Priorität bei Überlast (0151_overload_priority): 0 niedrig, 1 normal, 2 hoch. Wird es knapp,
     # sehen neue Nutzer von Mandanten mit niedriger Priorität zuerst die Überlast-Seite
@@ -604,6 +612,8 @@ class Event(Base, TimestampMixin, UpdatedAtMixin, ClassificationMixin):
     )
     tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
     event_date: Mapped[date] = mapped_column(Date, nullable=False)
+    # Versionsprüfung beim gleichzeitigen Bearbeiten der Rollen (Entscheid E12, Migration 1050)
+    lock_version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"), default=1)
     event_end_date: Mapped[date | None] = mapped_column(Date)
     # Optionale Uhrzeit (z. B. Beginn der nächsten Sitzung), NULL = ganztägig
     start_time: Mapped[time | None] = mapped_column(Time)
@@ -1975,6 +1985,7 @@ class AgendaItem(Base, TimestampMixin, UpdatedAtMixin):
     __tablename__ = "agenda_item"
     __table_args__ = (
         CheckConstraint("schedule_kind IN ('next_meeting', 'month')", name="ck_agenda_item_schedule_kind"),
+        CheckConstraint("origin IN ('submitted', 'editor')", name="ck_agenda_item_origin"),
         Index("idx_agenda_item_tenant", "tenant_id"),
         Index("idx_agenda_item_protocol", "protocol_id"),
     )
@@ -1995,6 +2006,9 @@ class AgendaItem(Base, TimestampMixin, UpdatedAtMixin):
     earliest_date: Mapped[date] = mapped_column(Date, nullable=False)
     postponed_count: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"), default=0)
     created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    # Herkunft (Entscheid E1, Migration 1050): «submitted» = vorab eingereicht (wartet auf ein Protokoll),
+    # «editor» = im Editor eines Protokolls erfasst. Bestand gilt als «submitted».
+    origin: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'submitted'"), default="submitted")
 
 
 class UserAgendaTemplatePreference(Base):
@@ -2206,6 +2220,8 @@ class FinanceTransaction(Base, TimestampMixin):
     # Storno statt Löschen nach dem Abschluss: Gegenbuchung mit Verweis auf die Original-Buchung
     reversal_of_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("finance_transaction.id"))
     reversal_reason: Mapped[str | None] = mapped_column(Text)
+    # Versionsprüfung beim gleichzeitigen Bearbeiten (Entscheid E12, Migration 1050)
+    lock_version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"), default=1)
 
 
 class LedgerAccount(Base, TimestampMixin, UpdatedAtMixin):
@@ -3304,7 +3320,9 @@ class PhotoAlbumItem(Base):
     __table_args__ = (Index("idx_photo_album_item_share_pending", "album_id", postgresql_where=text("share_pending")),)
 
     album_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("photo_album.id", ondelete="CASCADE"), primary_key=True)
-    # Overview IDs cover both StoredFile and SubmissionUploadFile.
+    # Overview IDs cover both StoredFile and SubmissionUploadFile. Kein gewöhnlicher Fremdschlüssel
+    # (zwei Zieltabellen); Migration 1050 sichert dasselbe per Trigger: Einfügen nur für vorhandene
+    # Dateien, Löschen der Datei entfernt ihre Album-Einträge.
     file_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
     # Current resolved best-of ("Stern") state - auto-recomputed (see
     # photo_album_service.recompute_best_of) except where best_override pins it.

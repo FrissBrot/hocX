@@ -1072,7 +1072,11 @@ def upsert_plan(
     db: Session = Depends(get_db),
     current_admin: CurrentAdmin = Depends(require_admin_write),
 ):
-    result = tenant_service.upsert_plan(db, code, payload, admin_id=current_admin.admin_id)
+    try:
+        result = tenant_service.upsert_plan(db, code, payload, admin_id=current_admin.admin_id)
+    except ValueError as exc:
+        # Gleichzeitig ein anderer Plan als empfohlen markiert (ex_plan_single_featured)
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     audit.log(
         db, action="admin.plan_upserted", actor_email=current_admin.email,
         entity_type="plan", entity_id=None, details={"code": code},
