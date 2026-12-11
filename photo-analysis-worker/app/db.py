@@ -53,10 +53,12 @@ def claim_next_job(engine: Engine) -> dict | None:
         row = conn.execute(
             text(
                 """
-                SELECT id, tenant_id, stored_file_ids
+                SELECT id, tenant_id, stored_file_ids, error
                 FROM photo_analysis_job
                 WHERE status = 'queued'
-                ORDER BY created_at
+                -- Zurückgestellte Aufträge (Parser-Dienst nicht verfügbar, 1.15) nach hinten: einer,
+                -- der immer wieder scheitert, blockiert die übrigen nicht.
+                ORDER BY coalesce(starts_with(error, 'requeued:'), false), created_at
                 LIMIT 1
                 FOR UPDATE SKIP LOCKED
                 """
@@ -144,6 +146,29 @@ def finish_job(engine: Engine, job_id, *, status: str, error: str | None = None)
         conn.execute(
             text("UPDATE photo_analysis_job SET status = :status, finished_at = NOW(), error = :error WHERE id = :id"),
             {"status": status, "error": error, "id": job_id},
+        )
+
+
+REQUEUE_MARKER = "requeued:"
+
+
+def requeue_count(error: str | None) -> int:
+    """Wie oft ein Auftrag schon zurückgestellt wurde (Zähler in ``error``, «requeued:<n>»)."""
+    if not error or not error.startswith(REQUEUE_MARKER):
+        return 0
+    try:
+        return max(0, int(error[len(REQUEUE_MARKER):]))
+    except ValueError:
+        return 0
+
+
+def requeue_job(engine: Engine, job_id, *, count: int) -> None:
+    """Auftrag zurück in die Warteschlange (Parser-Dienst vorübergehend nicht verfügbar, 1.15): kein
+    Fehler-Job, der nächste Lauf nimmt ihn wieder auf. ``count`` zählt mit (worker.MAX_REQUEUES)."""
+    with engine.begin() as conn:
+        conn.execute(
+            text("UPDATE photo_analysis_job SET status = 'queued', started_at = NULL, finished_at = NULL, error = :error WHERE id = :id"),
+            {"id": job_id, "error": f"{REQUEUE_MARKER}{int(count)}"},
         )
 
 

@@ -136,3 +136,33 @@ def test_decode_goes_through_parser_service_with_upright_bgr_pixels():
     assert decoded.shape[1] == 1600 and decoded.shape[2] == 3
     assert decoded[..., 2].mean() > 250 and decoded[..., 0].mean() < 5
     assert decode_upright_bgr(b"kein Bild") is None
+
+
+def test_decode_retries_while_parser_is_busy(monkeypatch):
+    """1.15: «busy» oder Neustart des Parser-Dienstes - warten und erneut versuchen; erst wenn er
+    auch danach nicht verfügbar ist, geht ParserUnavailable an den Worker (Auftrag zurückstellen)."""
+    import pytest
+
+    from app import face_quality
+    from app.parser_protocol import ParserUnavailable, Reply
+
+    sleeps: list[float] = []
+    monkeypatch.setattr(face_quality.time, "sleep", sleeps.append)
+    answers = [ParserUnavailable("busy", "x"), ParserUnavailable("unavailable", "x"), Reply(result={"width": 2, "height": 1}, blobs=[bytes(6)])]
+
+    def fake_call(op, data, params):
+        answer = answers.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    monkeypatch.setattr(face_quality, "call_socket", fake_call)
+    decoded = face_quality.decode_upright_bgr(b"bild")
+    assert decoded is not None and decoded.shape == (1, 2, 3)
+    assert sleeps == list(face_quality.PARSER_RETRY_DELAYS[:2])
+
+    sleeps.clear()
+    monkeypatch.setattr(face_quality, "call_socket", lambda *args: (_ for _ in ()).throw(ParserUnavailable("busy", "x")))
+    with pytest.raises(ParserUnavailable):
+        face_quality.decode_upright_bgr(b"bild")
+    assert sleeps == list(face_quality.PARSER_RETRY_DELAYS)
