@@ -317,7 +317,6 @@
       "firstName": "Nome",
       "lastName": "Cognome",
       "rowLabel": "Persona {index}",
-      "addRow": "Altra riga",
       "handSaved": "{count, plural, one {# persona aggiunta} other {# persone aggiunte}}",
       "laterHint": "Senza membri, presenze e responsabili restano vuoti. Il passo resta aperto.",
       "hitobitoTitle": "Da MiData, JublaDB o Cevi-DB",
