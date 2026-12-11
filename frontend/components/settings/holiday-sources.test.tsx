@@ -54,7 +54,7 @@ function holidayConnection(overrides: Partial<ExternalConnection> = {}): Externa
     account_label: null, has_stored_password: false, consent_at: null, sync_interval_minutes: 10080, next_sync_at: "2026-12-06T10:00:00Z",
     last_attempt_at: null, last_success_at: "2026-11-29T10:00:00Z", last_error_code: null, paused_at: null, created_at: "2026-11-29T10:00:00Z",
     created_by_name: "Anna", is_own: true, photo_count: 0, sources: [{ id: "s1", external_id: "holidays", title: "Feiertage Zürich", url: null, enabled: true, marker_count: 42, last_success_at: null, last_error_code: null }],
-    holiday_config: { country: "CH", regions: ["CH-ZH"], groups: ["CH-ZH-VS"], public: true, school: true, optional: false, bank: false, mode: "info", language: null, months_ahead: 12 },
+    holiday_config: { country: "CH", regions: ["CH-ZH"], groups: ["CH-ZH-VS"], public: true, school: true, optional: false, bank: false, mode: "info", language: null, months_ahead: null },
     event_count: 42, modified_event_count: 2,
     ...overrides,
   };
@@ -144,7 +144,7 @@ describe("Feiertage & Schulferien", () => {
     expect(create?.[1].method).toBe("POST");
     expect(JSON.parse(create?.[1].body)).toEqual({
       display_name: "Feiertage Zürich",
-      config: { country: "CH", regions: ["CH-ZH"], groups: ["CH-ZH-VS"], mode: "events", language: null, months_ahead: 12, public: true, school: true, optional: true, bank: false },
+      config: { country: "CH", regions: ["CH-ZH"], groups: ["CH-ZH-VS"], mode: "events", language: null, months_ahead: null, public: true, school: true, optional: true, bank: false },
     });
     const table = within(screen.getByRole("region", { name: /^Termine/ }));
     expect(table.getByRole("button", { name: "Feiertage Zürich" })).toBeInTheDocument();

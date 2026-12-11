@@ -70,7 +70,7 @@ export function useHolidayForm(connection: ExternalConnection | null, { active, 
     public: initial?.public ?? true, school: initial?.school ?? false, optional: initial?.optional ?? false, bank: initial?.bank ?? false,
   });
   const [mode, setMode] = useState<"info" | "events">(initial?.mode ?? "info");
-  const [monthsAhead, setMonthsAhead] = useState<number>(initial?.months_ahead ?? 12);
+  const [monthsAhead, setMonthsAhead] = useState<number | null>(initial?.months_ahead ?? null);
   const [name, setNameValue] = useState(connection?.display_name ?? "");
   const [nameTouched, setNameTouched] = useState(Boolean(connection));
   const [preview, setPreview] = useState<HolidayPreviewData | null>(null);
@@ -306,7 +306,8 @@ export function HolidaySyncFields({ form, busy }: { form: HolidayForm; busy: boo
       </fieldset>
       <label className="field-stack">
         <span className="field-label">{t("monthsAhead")}</span>
-        <Select value={String(form.monthsAhead)} onChange={(event) => form.setMonthsAhead(Number(event.target.value))} disabled={busy}>
+        <Select value={form.monthsAhead === null ? "default" : String(form.monthsAhead)} onChange={(event) => form.setMonthsAhead(event.target.value === "default" ? null : Number(event.target.value))} disabled={busy}>
+          <option value="default">{t("monthsAheadDefault")}</option>
           {HOLIDAY_MONTHS_AHEAD.map((months) => <option key={months} value={months}>{t("monthsAheadOption", { count: months })}</option>)}
         </Select>
         <span className="external-sources-static">{t("monthsAheadHint")}</span>

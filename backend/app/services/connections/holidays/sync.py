@@ -1,8 +1,9 @@
 """Abgleich Feiertage/Schulferien → Termine (Plan 2026-11-29, Entscheid 3).
 
-- Zeitraum: rollierend von heute bis heute + ``months_ahead`` Monate (Einstellung der Verbindung,
-  Standard 12; je Kalenderjahr des Fensters eine Anfrage je Art, siehe ``api``). Vergangenes bleibt,
-  wie es ist (fällt aus dem Fenster, wird aber nie gelöscht).
+- Zeitraum: Standard (ohne ``months_ahead``) 1.1. des laufenden bis 31.12. des übernächsten Jahres;
+  wählbar rollierend heute bis heute + ``months_ahead`` Monate (je Kalenderjahr des Fensters eine
+  Anfrage je Art, siehe ``api``). Vergangenes bleibt, wie es ist (fällt aus dem Fenster, wird aber
+  nie gelöscht).
 - Upsert über ``integration_event_link`` (Quelle + externe ID). ``content_hash`` ist der Stand, den
   der Abgleich zuletzt geschrieben hat. Weicht der Termin davon ab, hat ihn jemand geändert: er
   wird **nie** überschrieben oder gelöscht (``modified_at``). Ein von Hand gelöschter Termin
@@ -35,7 +36,7 @@ from app.services.connections import history, providers
 from app.services.connections import sync as base_sync
 from app.services.connections.holidays.api import OpenHolidaysProvider
 from app.services.connections.holidays.hashing import event_hash, values_hash
-from app.services.connections.holidays.normalize import DEFAULT_MONTHS_AHEAD, HolidayConfig, HolidayRecord, normalize
+from app.services.connections.holidays.normalize import HolidayConfig, HolidayRecord, normalize
 from app.services.connections.providers.base import InvalidSourceData
 from app.services.event_categories import DEFAULT_CATEGORY_CODE, HOLIDAY_CATEGORY_ID
 
@@ -43,6 +44,7 @@ _logger = logging.getLogger(__name__)
 
 PROVIDER_KEY = "openholidays"
 SYNC_INTERVAL_MINUTES = 7 * 24 * 60
+YEARS_AHEAD = 2
 MISSING_RUNS_BEFORE_DELETE = 2
 MAX_RECORDS = 3000
 MAX_CONNECTIONS_PER_TENANT = 5
@@ -68,9 +70,12 @@ def add_months(day: date, months: int) -> date:
     return date(year, month, min(day.day, (next_first - timedelta(days=1)).day))
 
 
-def window(today: date | None = None, months_ahead: int = DEFAULT_MONTHS_AHEAD) -> tuple[date, date]:
-    """Rollierendes Fenster: heute bis heute + ``months_ahead`` Monate (über Jahresgrenzen hinweg)."""
+def window(today: date | None = None, months_ahead: int | None = None) -> tuple[date, date]:
+    """Standard (``None``): 1.1. des laufenden bis 31.12. des übernächsten Jahres. Sonst rollierend
+    heute bis heute + ``months_ahead`` Monate (über Jahresgrenzen hinweg)."""
     day = today or _today()
+    if months_ahead is None:
+        return date(day.year, 1, 1), date(day.year + YEARS_AHEAD, 12, 31)
     return day, add_months(day, months_ahead)
 
 

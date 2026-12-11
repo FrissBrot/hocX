@@ -5,7 +5,7 @@ Titel, zum Beispiel «Geländespiel, 12.07. 14:00–16:30». Die Programmnummer 
 automatisch einer Aktivität zugeordnet, ohne dass jemand bestätigen muss. Aktivitäten sind keine Termine: sie erscheinen
 nicht in der Terminliste, in Protokollen oder Pendenzen.
 
-Feiertage und Schulferien (OpenHolidays) kommen dagegen als **Termine** (standardmässig 12 Monate voraus, je Verbindung einstellbar): siehe
+Feiertage und Schulferien (OpenHolidays) kommen dagegen als **Termine** (Zeitraum je Verbindung einstellbar, Standard bis Ende übernächstes Jahr): siehe
 [Feiertage und Schulferien](feiertage.md).
 
 ## Lager verbinden {#verbinden}

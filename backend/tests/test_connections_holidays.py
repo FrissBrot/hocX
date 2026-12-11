@@ -33,7 +33,7 @@ from app.services.event_filter import default_event_filter, event_matches_filter
 from app.services.photo_event_link_service import find_matching_event
 from tests.factories import make_app_user, make_current_user, make_event, make_tenant
 
-TODAY = date(2026, 1, 1)  # Fenster: 1.1.2026 bis 1.1.2027 (12 Monate)
+TODAY = date(2026, 6, 1)
 
 
 @pytest.fixture
@@ -108,7 +108,7 @@ def test_create_imports_info_events_and_schedules_weekly(db, fake):
     admin = _admin(db, tenant)
     result = _create(db, admin)
     events = _events(db, tenant.id)
-    assert result.created == len(events) > 10 and result.connection.auth_mode == "none"
+    assert result.created == len(events) > 20 and result.connection.auth_mode == "none"
     assert result.connection.holiday_config.regions == ["CH-ZH"] and result.connection.event_count == len(events)
     assert {event.event_category_id for event in events} == {HOLIDAY_CATEGORY_ID}
     summer = _by_title(db, tenant.id, "Sommerferien")
@@ -118,7 +118,7 @@ def test_create_imports_info_events_and_schedules_weekly(db, fake):
     assert row.sync_interval_minutes == 7 * 24 * 60 and row.next_sync_at > datetime.now(UTC) + timedelta(days=6)
     assert row.secret_encrypted is None and row.session_encrypted is None
     # Nur die zwei Arten je Jahr, nur der konfigurierte Host
-    assert set(fake.requests) == {"/PublicHolidays", "/SchoolHolidays"} and len(fake.requests) == 4  # 12 Monate ab 1.1.2026 berühren 2026 und 2027
+    assert set(fake.requests) == {"/PublicHolidays", "/SchoolHolidays"} and len(fake.requests) == 6
 
 
 def test_options_and_preview(db, fake):
@@ -129,7 +129,7 @@ def test_options_and_preview(db, fake):
     assert any(region.code == "CH-ZH" and region.level == 1 for region in options.subdivisions)
     assert any(group.code == "CH-ZH-VS" for group in options.groups)
     preview = holiday_routes.holiday_preview(_config(), db=db, user=admin)
-    assert preview.total > 10 and [year.year for year in preview.years] == [2026, 2027]
+    assert preview.total > 20 and [year.year for year in preview.years] == [2026, 2027, 2028]
     assert preview.years[0].days > preview.years[0].events  # Ferien sind mehrtägig
     assert preview.items and preview.items[0].starts_on >= TODAY - timedelta(days=60)
     assert _events(db, tenant.id) == []  # Vorschau speichert nichts
@@ -236,7 +236,6 @@ def test_vanished_entries_are_deleted_after_two_complete_runs(db, fake):
 def test_past_years_stay_when_window_moves(db, fake, monkeypatch):
     tenant = make_tenant(db)
     admin = _admin(db, tenant)
-    monkeypatch.setattr(holiday_sync, "_today", lambda: date(2026, 1, 1))
     connection_id = _create(db, admin, school=False).connection.id
     new_year_2026 = next(event.id for event in _events(db, tenant.id) if event.event_date == date(2026, 1, 1))
     monkeypatch.setattr(holiday_sync, "_today", lambda: date(2027, 3, 1))
@@ -555,8 +554,8 @@ def test_upcoming_lists_next_linked_events_with_manual_changes(db, fake):
     edited.title = "1. August Brunch"
     db.flush()
     routes.sync_connection(connection_id, SyncRequest(), db=db, user=admin)  # markiert die Änderung
-    entries = routes.list_upcoming(connection_id, limit=40, db=db, user=admin)
-    assert 1 <= len(entries) <= 40
+    entries = routes.list_upcoming(connection_id, limit=10, db=db, user=admin)
+    assert 1 <= len(entries) <= 10
     assert all(entry.ends_on >= TODAY for entry in entries)
     assert [entry.starts_on for entry in entries] == sorted(entry.starts_on for entry in entries)
     brunch = next(entry for entry in entries if entry.title == "1. August Brunch")
@@ -577,34 +576,36 @@ def test_upcoming_lists_next_linked_events_with_manual_changes(db, fake):
 # --- Zeitraum «Termine voraus laden» (1.15) ------------------------------------------------------
 
 
-def test_window_rolls_over_year_boundary_and_clamps_month_end():
-    assert holiday_sync.window(date(2026, 12, 11)) == (date(2026, 12, 11), date(2027, 12, 11))
+def test_default_window_is_unchanged_and_rolling_window_crosses_year_boundary():
+    assert holiday_sync.window(date(2026, 12, 11)) == (date(2026, 1, 1), date(2028, 12, 31))
+    assert holiday_sync.window(date(2026, 12, 11), 12) == (date(2026, 12, 11), date(2027, 12, 11))
     assert holiday_sync.window(date(2026, 11, 15), 3) == (date(2026, 11, 15), date(2027, 2, 15))
     assert holiday_sync.window(date(2026, 8, 31), 6)[1] == date(2027, 2, 28)
-    assert holiday_sync.window(date(2026, 1, 31), 24)[1] == date(2028, 1, 31)
     assert holiday_sync.window(date(2027, 12, 31), 12)[1] == date(2028, 12, 31)
 
 
-def test_months_ahead_default_and_validation():
+def test_months_ahead_default_is_legacy_and_validation():
     from app.services.connections.holidays.normalize import HolidayConfig
     from app.services.connections.providers.base import InvalidSourceData
 
     stored = {"country": "CH", "regions": ["CH-ZH"], "public": True, "school": False}  # Bestandsverbindung ohne Angabe
-    assert HolidayConfig.parse(stored).months_ahead == 12
+    parsed = HolidayConfig.parse(stored)
+    assert parsed.months_ahead is None and "months_ahead" not in parsed.as_dict()  # unveränderte Einstellung = kein Abgleich nötig
     assert HolidayConfig.parse({**stored, "months_ahead": 24}).months_ahead == 24
     for bad in (5, 0, "12", True, 36):
         with pytest.raises(InvalidSourceData):
             HolidayConfig.parse({**stored, "months_ahead": bad})
-    assert HolidayConfigIn(country="CH").months_ahead == 12
+    assert HolidayConfigIn(country="CH").months_ahead is None
     with pytest.raises(ValueError):
         HolidayConfigIn(country="CH", months_ahead=7)
 
 
-def test_short_period_loads_fewer_events_and_change_applies_at_once(db, fake, monkeypatch):
+def test_rolling_period_loads_fewer_events_and_change_applies_at_once(db, fake, monkeypatch):
     tenant = make_tenant(db)
     admin = _admin(db, tenant)
     monkeypatch.setattr(holiday_sync, "_today", lambda: date(2026, 11, 20))
     created = _create(db, admin, school=False, months_ahead=3)
+    assert min(event.event_date for event in _events(db, tenant.id)) >= date(2026, 11, 20)
     assert max(event.event_date for event in _events(db, tenant.id)) <= date(2027, 2, 20)
     short = len(_events(db, tenant.id))
     holiday_routes.update_holiday_connection(
@@ -612,3 +613,8 @@ def test_short_period_loads_fewer_events_and_change_applies_at_once(db, fake, mo
     )
     assert len(_events(db, tenant.id)) > short
     assert holiday_sync.get_connection(db, tenant.id, created.connection.id).config["months_ahead"] == 24
+    # zurück auf den Standard: Termine bis Ende übernächstes Jahr, nichts geht verloren
+    holiday_routes.update_holiday_connection(
+        created.connection.id, HolidayConnectionUpdate(config=_config(school=False)), db=db, user=admin,
+    )
+    assert max(event.event_date for event in _events(db, tenant.id)) > date(2027, 12, 31)

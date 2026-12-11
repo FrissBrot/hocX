@@ -187,7 +187,7 @@ Datenconnector zur [OpenHolidays API](https://openholidaysapi.org) (Lizenz **ODb
 |---|---|
 | Zugang | öffentlich, kein Token, kein Rate-Limit-Header; Antworten `application/json` (auch `text/csv`, `text/calendar`) |
 | Endpunkte | `/Countries`, `/Languages`, `/Subdivisions?countryIsoCode=`, `/Groups?countryIsoCode=[&subdivisionCode=]`, `/PublicHolidays`, `/SchoolHolidays` (`countryIsoCode`, `validFrom`, `validTo` Pflicht; `languageIsoCode`, `subdivisionCode`, `groupCode` optional), `…ByDate`, `/Statistics/…` |
-| Zeitraum | höchstens **1095 Tage** je Anfrage (sonst 400 «The maximum date range is 1095 days»). hocX fragt je Kalenderjahr ab, das das Fenster berührt (Standard 12 Monate: 2 Jahre × 2 Arten = 4 Anfragen), und nur, wenn der zentrale Zwischenspeicher (Redis, siehe unten) den Schlüssel nicht frisch hat |
+| Zeitraum | höchstens **1095 Tage** je Anfrage (sonst 400 «The maximum date range is 1095 days»). hocX fragt je Kalenderjahr ab, das das Fenster berührt (Standard: 3 Jahre × 2 Arten = 6 Anfragen), und nur, wenn der zentrale Zwischenspeicher (Redis, siehe unten) den Schlüssel nicht frisch hat |
 | Überschneidung | geliefert wird alles, was den Zeitraum berührt (Weihnachtsferien 2025/26 in 2025 und 2026) – IDs werden zusammengefasst |
 | Sprachen | ohne `languageIsoCode` alle Sprachen in `name[]`/`comment[]` (Codes gross: DE, FR, IT, EN, teils RM); hocX wählt selbst (Sprache der Organisation → DE → EN) |
 | CH-Regionen | `CH-ZH` (Kanton) › `CH-ZH-ZH` (Bezirk) › `CH-ZH-ZH-ZH` (Gemeinde); `/Subdivisions?countryIsoCode=CH` ≈ 650 KB, ≈ 2000 Knoten (24 h im Prozess zwischengespeichert, flach an die Oberfläche) |
@@ -230,8 +230,9 @@ Datenconnector zur [OpenHolidays API](https://openholidaysapi.org) (Lizenz **ODb
 
 ### Abgleich
 
-- Fenster: rollierend heute bis heute + `config.months_ahead` Monate (3/6/12/18/24, Standard 12; fehlt
-  die Angabe in einer Bestandsverbindung, gilt 12, keine Migration). Vergangenes bleibt.
+- Fenster: Standard (ohne `config.months_ahead`, auch Bestandsverbindungen, keine Migration) 1.1. des
+  laufenden bis 31.12. des übernächsten Jahres; wählbar rollierend heute bis heute + `months_ahead`
+  Monate (3/6/12/18/24). Vergangenes bleibt.
 - Zentraler Zwischenspeicher (`holidays/api.py`, Redis-Schlüssel `openholidays:v1:<host>:<art>:<land>:<jahr>`):
   nur öffentliche Rohdaten (alle Sprachen, ganzes Land), mandantenunabhängig und prozessübergreifend.
   24 h frisch, bei API-Ausfall bis 7 Tage als Rückfall, höchstens 2 MB je Eintrag, Single-Flight über

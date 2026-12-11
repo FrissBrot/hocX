@@ -3410,8 +3410,8 @@ einem Service-Token (Details: `docs-site/docs/technik/externe-quellen.md#hitobit
 
 ## 35a. Feiertage und Schulferien (OpenHolidays, 1.15)
 
-- **Zeitraum:** je Verbindung `config.months_ahead` (3/6/12/18/24 Monate ab heute, Standard 12; fehlt die
-  Angabe, gilt 12, keine Migration).
+- **Zeitraum:** je Verbindung optional `config.months_ahead` (3/6/12/18/24 Monate ab heute); fehlt die Angabe
+  (Standard, auch Bestand), gilt wie bisher 1.1. des laufenden bis 31.12. des übernächsten Jahres, keine Migration.
 - **Zentraler Zwischenspeicher:** Redis-Schlüssel `openholidays:v1:<host>:<public|school>:<land>:<jahr>`
   (+ `:lock`), nur öffentliche Rohdaten, mandantenunabhängig, von Backend und Job-Worker geteilt. 24 h frisch,
   bei API-Ausfall bis 7 Tage Rückfall (Redis-TTL 7 Tage), höchstens 2 MB je Eintrag. Neu laden erzwingen:

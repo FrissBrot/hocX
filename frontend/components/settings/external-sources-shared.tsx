@@ -34,8 +34,8 @@ export type HolidayConfig = {
   bank: boolean;
   mode: "info" | "events";
   language: string | null;
-  /** Termine voraus laden (Monate ab heute) */
-  months_ahead: number;
+  /** Termine voraus laden: null = Standard (bis Ende übernächstes Jahr), sonst Monate ab heute */
+  months_ahead: number | null;
 };
 
 export const HOLIDAY_MONTHS_AHEAD = [3, 6, 12, 18, 24] as const;
