@@ -203,7 +203,7 @@ export function ProfileView({ section, account: accountScreen = false, session, 
               <>
                 {/* Sicherheitshinweise (neues Gerät, Passwort geändert …) sind hier angesehen (1.11) */}
                 <InboxSubjectSeen type="account" subjectRef="self" />
-                <ProfileSecuritySection />
+                <ProfileSecuritySection email={email} displayName={displayName} />
               </>
             ) : null}
             {section === "data" ? <ProfileDataSection tenantName={tenantName} /> : null}

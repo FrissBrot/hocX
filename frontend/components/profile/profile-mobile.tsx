@@ -105,7 +105,7 @@ export function ProfileMobileView(props: ProfileMobileProps) {
           <>
             {/* Sicherheitshinweise (neues Gerät, Passwort geändert …) sind hier angesehen (1.11) */}
             <InboxSubjectSeen type="account" subjectRef="self" />
-            <ProfileSecurityMobile />
+            <ProfileSecurityMobile email={props.email} displayName={props.displayName} />
           </>
         ) : null}
         {section === "data" ? <MobileData tenantName={props.tenantName} /> : null}
