@@ -1,0 +1,32 @@
+{
+  "contextBar": {
+    "toolbar": "Options pour « {name} »",
+    "more": "Plus",
+    "moreHelp": "Tous les réglages de cet élément",
+    "hide": "Masquer",
+    "hidden": "« {name} » masqué",
+    "color": "Couleur",
+    "style": "Présentation",
+    "hint": "Cliquez sur un élément du document pour le mettre en forme",
+    "align": {
+      "left": "Aligné à gauche",
+      "center": "Centré"
+    },
+    "size": {
+      "large": "Grand",
+      "medium": "Moyen",
+      "small": "Petit"
+    },
+    "master": {
+      "logo": "Logo",
+      "header": "En-tête",
+      "footer": "Pied de page"
+    },
+    "logo": {
+      "replace": "Remplacer",
+      "profile": "Du profil",
+      "size": "Taille du logo",
+      "hide": "Masquer le logo"
+    }
+  }
+}

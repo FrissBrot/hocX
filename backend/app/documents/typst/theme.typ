@@ -168,6 +168,23 @@
   }
 }
 
+// Positionsmarke mit Grösse (Designer D2): für Elemente, die nicht die volle Satzspiegelbreite
+// haben (Logo der Kopfzeile). Der Block in Bildgrösse trägt die Marke oben links (place), damit
+// Ausrichtung (mittig, rechts) stimmt; ohne node_marks bleibt der Inhalt unverändert.
+#let box-mark(ctx, id, body) = {
+  if ctx.at("marks", default: false) and id != none {
+    context {
+      let size = measure(body)
+      block(width: size.width, above: 0pt, below: 0pt, {
+        place(top + left, context [#metadata((id: id, edge: "box", pos: here().position(), w: size.width, h: size.height)) <hocx-node>])
+        body
+      })
+    }
+  } else {
+    body
+  }
+}
+
 // Block-Übersteuerung aus dem Designer (data-Knoten mit «appearance»): bereits vollständig
 // aufgelöst, ersetzt die Brand-Werte für die enthaltenen Blöcke.
 #let with-appearance(ctx, appearance) = {

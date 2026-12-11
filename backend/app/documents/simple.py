@@ -15,15 +15,29 @@ Arten von Einstellungen (Pfade mit Punkt, relativ zum Knoten):
 - ``multi``: Mehrfachauswahl aus ``options`` an ``path``
 - ``image``: Bild aus der Bibliothek (Quelle an ``path``)
 - ``condition``: fertige Bedingung aus ``CONDITION_PRESETS`` als ``visible_if``
+- ``size``: Schriftgrösse an ``path`` als Stufe (``options``: Faktor auf die Grösse ``base`` der
+  Typografie des Erscheinungsbilds, ``None`` = wie im Erscheinungsbild)
+- ``align``: Textausrichtung an ``path`` (``options``)
+- ``color``: Farbe (#RRGGBB) an ``path``, leer = wie im Erscheinungsbild
+
+Ein ``toggle`` mit ``on``/``off`` schreibt diese Werte statt true/false (z. B. ``params.status``).
+
+Kontextleiste am Element (Designer D2, 1.15): ``bar`` nennt die Einstellungen, die ein Klick in die
+Vorschau direkt am Element anbietet (Reihenfolge = Leiste); alle übrigen stehen unter «Mehr» im
+Reiter «Inhalt». ``SIMPLE_MASTER`` beschreibt die Elemente der Kopf-/Fusszeile mit eigener
+Positionsmarke (``master:<key>``, node_boxes.py); ihre Einstellungen sind Übersteuerungen der
+Vorlage (layout.BrandOverrides): ``logo`` (Logo ersetzen bzw. aus dem Profil), ``override``
+(Feld ``field`` mit ``options``), ``override_off`` (Feld ``field`` auf false, «Ausblenden»).
 
 Texte (Namen, Beschriftungen, Hilfen) übersetzt das Frontend:
 ``documentStudio.simple.block.<key>`` und ``documentStudio.simple.setting.<block>.<setting>``.
 """
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, get_args
 
 from app.documents.appearance import APPEARANCE_VARIANTS, DESIGN_KEYS
+from app.documents.catalog import TodoColumn
 
 # «Nur zeigen, wenn …»: fertige Bedingungen statt eines freien Regel-Editors
 CONDITION_PRESETS: dict[str, dict[str, Any]] = {
@@ -39,6 +53,21 @@ def _variant(kind: str) -> dict[str, Any]:
     return {"key": "style", "kind": "variant", "appearance": kind, "options": list(APPEARANCE_VARIANTS[kind])}
 
 
+# Schriftgrösse von Titel und Untertitel in drei Stufen (Faktor auf brand.typography.<base>)
+_SIZES = {"large": 1.25, "medium": None, "small": 0.8}
+
+
+def _text_look(base: str) -> list[dict[str, Any]]:
+    return [
+        {"key": "align", "kind": "align", "path": "style.text.align", "options": ["left", "center"]},
+        {"key": "size", "kind": "size", "path": "style.text.size", "base": base, "options": _SIZES},
+        {"key": "color", "kind": "color", "path": "style.text.color"},
+    ]
+
+
+_TODO_COLUMNS: list[str] = list(get_args(TodoColumn))
+
+
 SIMPLE_BLOCKS: list[dict[str, Any]] = [
     {
         "key": "protocol",
@@ -49,9 +78,19 @@ SIMPLE_BLOCKS: list[dict[str, Any]] = [
             {"key": "titles_only", "kind": "toggle", "path": "params.titles_only", "default": False},
         ],
     },
-    {"key": "todos", "match": {"type": "data_block", "component": ["todo_table"]}, "settings": [_ONLY_IF_ANY, _variant("todo")]},
-    {"key": "attendance", "match": {"type": "data_block", "component": ["attendance"]}, "settings": [_variant("attendance")]},
-    {"key": "session_date", "match": {"type": "data_block", "component": ["session_date"]}, "settings": [_variant("session_date")]},
+    {
+        "key": "todos",
+        "match": {"type": "data_block", "component": ["todo_table"]},
+        "settings": [
+            _ONLY_IF_ANY,
+            _variant("todo"),
+            {"key": "open_only", "kind": "toggle", "path": "params.status", "on": "open", "off": "all", "default": True},
+            {"key": "columns", "kind": "multi", "path": "params.columns", "options": _TODO_COLUMNS, "default": ["status", "assignee", "due", "protocol"]},
+        ],
+        "bar": ["style", "columns", "open_only"],
+    },
+    {"key": "attendance", "match": {"type": "data_block", "component": ["attendance"]}, "settings": [_variant("attendance")], "bar": ["style"]},
+    {"key": "session_date", "match": {"type": "data_block", "component": ["session_date"]}, "settings": [_variant("session_date")], "bar": ["style"]},
     {
         "key": "signatures",
         "match": {"type": "data_block", "component": ["signature_fields"]},
@@ -61,8 +100,8 @@ SIMPLE_BLOCKS: list[dict[str, Any]] = [
         ],
     },
     {"key": "events", "match": {"type": "data_block", "component": ["event_table", "event_agenda", "event_calendar_month"]}, "settings": [_ONLY_IF_ANY]},
-    {"key": "balance", "match": {"type": "data_block", "component": ["finance_balance"]}, "settings": [_variant("finance_balance")]},
-    {"key": "kpis", "match": {"type": "data_block", "component": ["kpi_tiles"]}, "settings": [_variant("kpi_tiles")]},
+    {"key": "balance", "match": {"type": "data_block", "component": ["finance_balance"]}, "settings": [_variant("finance_balance")], "bar": ["style"]},
+    {"key": "kpis", "match": {"type": "data_block", "component": ["kpi_tiles"]}, "settings": [_variant("kpi_tiles")], "bar": ["style"]},
     {"key": "data", "match": {"type": "data_block"}, "settings": [_ONLY_IF_ANY]},
     {"key": "verify", "match": {"type": "verify_note"}, "settings": [{"key": "qr", "kind": "toggle", "path": "show_qr", "default": False}]},
     {
@@ -70,8 +109,8 @@ SIMPLE_BLOCKS: list[dict[str, Any]] = [
         "match": {"type": "metadata"},
         "settings": [{"key": "fields", "kind": "multi", "path": "fields", "options": ["number", "date", "status", "version", "place"], "default": ["number", "date", "status", "version"]}],
     },
-    {"key": "title", "match": {"type": "text", "role": ["title"]}, "settings": [{"key": "text", "kind": "text", "path": "content"}]},
-    {"key": "subtitle", "match": {"type": "text", "role": ["subtitle"]}, "settings": [{"key": "text", "kind": "text", "path": "content"}]},
+    {"key": "title", "match": {"type": "text", "role": ["title"]}, "settings": [{"key": "text", "kind": "text", "path": "content"}, *_text_look("size_title")], "bar": ["align", "size", "color"]},
+    {"key": "subtitle", "match": {"type": "text", "role": ["subtitle"]}, "settings": [{"key": "text", "kind": "text", "path": "content"}, *_text_look("size_subtitle")], "bar": ["align", "size", "color"]},
     {"key": "heading", "match": {"type": "text", "role": ["heading"]}, "settings": [{"key": "text", "kind": "text", "path": "content"}]},
     {"key": "text", "match": {"type": "text"}, "settings": [{"key": "text", "kind": "text", "path": "content"}]},
     {"key": "rich_text", "match": {"type": "rich_text"}, "settings": [{"key": "text", "kind": "markdown", "path": "markdown"}]},
@@ -89,6 +128,20 @@ SIMPLE_BLOCKS: list[dict[str, Any]] = [
     {"key": "group", "match": {"type": ["section", "container", "stack", "row", "column", "grid", "absolute_layer"]}, "settings": [{"key": "condition", "kind": "condition"}]},
 ]
 
+# Elemente der Kopf-/Fusszeile mit Positionsmarke «master:<key>» (typst/main.typ, layout.typ)
+SIMPLE_MASTER: list[dict[str, Any]] = [
+    {
+        "key": "logo",
+        "settings": [
+            {"key": "replace", "kind": "logo"},
+            {"key": "size", "kind": "override", "field": "header_logo_size", "options": ["small", "medium", "large"]},
+            {"key": "hide", "kind": "override_off", "field": "header_show_logo"},
+        ],
+    },
+    {"key": "header", "settings": []},
+    {"key": "footer", "settings": []},
+]
+
 # «+ Baustein hinzufügen»: häufige Bausteine (Schlüssel der Bibliothek, components.LIBRARY)
 SIMPLE_ADD: list[str] = ["text", "heading", "events_table", "finance_balance", "image", "divider", "signatures", "page_break"]
 
@@ -98,6 +151,7 @@ def simple_payload() -> dict[str, Any]:
     return {
         "blocks": SIMPLE_BLOCKS,
         "add": SIMPLE_ADD,
+        "master": SIMPLE_MASTER,
         "styles": list(DESIGN_KEYS),
         "conditions": CONDITION_PRESETS,
     }

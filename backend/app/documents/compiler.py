@@ -556,6 +556,9 @@ class LayoutCompiler:
             return None
         out = self._base(node, "image")
         out.update(path=path, fit=node.fit, caption=self.spans(node.caption, scope, node.id, scope_def))
+        if area == "master" and node.source.kind == "binding" and node.source.path.startswith("brand.logo"):
+            # Logo der Kopf-/Fusszeile (Designer D2): Logogrösse und Positionsmarke «master:logo»
+            out["logo"] = True
         return out
 
     def _node_divider(self, node, scope, area, scope_def):

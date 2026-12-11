@@ -134,10 +134,28 @@ oben in der Mitte der Werkzeugleiste.
 ### Modus «Einfach» {#modus-einfach}
 
 Links stehen die drei Reiter **Design**, **Inhalt** und **Seite**, rechts die PDF-Vorschau. Die
-Vorschau ist hier die Arbeitsfläche: Ein Klick auf einen Bereich im PDF öffnet den Reiter «Inhalt»
-mit dem passenden Baustein, ein Klick auf einen Baustein im Protokollinhalt (z. B. die Pendenzen
-eines Traktandums) zusätzlich dessen Darstellung. Zwischen den Reitern wechselst du auch mit den
-Pfeiltasten.
+Vorschau ist hier die Arbeitsfläche («Element im Dokument anklicken, um es zu gestalten»): Ein Klick
+auf einen Bereich im PDF öffnet direkt darüber eine **Kontextleiste** mit den wichtigsten
+Einstellungen genau dieses Elements. Zwischen den Reitern wechselst du auch mit den Pfeiltasten.
+
+| Element | In der Kontextleiste |
+|---|---|
+| Titel, Untertitel | Ausrichtung (Linksbündig, Zentriert), Grösse (Gross, Mittel, Klein), Farbe |
+| Pendenzen | Darstellung, Spalten, Nur offene |
+| Teilnehmende, Nächste Sitzung, Kontostände, Kennzahlen | Darstellung |
+| Baustein im Protokollinhalt (z. B. die Pendenzen eines Traktandums) | Darstellung |
+| Logo in der Kopfzeile | Ersetzen, Aus dem Profil, Logogrösse (Gross, Mittel, Klein), Logo ausblenden |
+| Kopf- und Fusszeile, Titelseite | Mehr |
+
+Mittel heisst: Grösse wie im Erscheinungsbild. Ein Klick auf die Darstellung, die der Stil ohnehin
+vorgibt, nimmt eine eigene Wahl wieder zurück. **Ausblenden** (Auge) schaltet den Abschnitt aus;
+der Reiter «Inhalt» zeigt ihn danach mit seinem Schalter zum Wiedereinblenden. **Mehr** öffnet alle
+Einstellungen des Elements im Reiter «Inhalt» (bei Titelseite, Kopf- und Fusszeile im Reiter
+«Seite»). Die Logogrösse gilt für das Logo in Kopf- und Fusszeile dieser Vorlage.
+
+Ohne Maus: Mit Tab erreichst du die Bereiche der Vorschau, Enter öffnet die Leiste und setzt den
+Fokus hinein. Die Pfeiltasten wandern zwischen den Knöpfen der Leiste, **Esc** schliesst sie, der
+Fokus springt zurück auf das Element.
 
 - **Design:** Stil als Bildkarten (die Designs Alpin, Kreide, Signal, Fokus, Siegel, Atlas oder
   «Wie im Profil»), Hauptfarbe als Farbkreise aus dem Erscheinungsbild oder eine eigene Farbe

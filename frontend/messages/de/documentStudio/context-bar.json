@@ -1,0 +1,32 @@
+{
+  "contextBar": {
+    "toolbar": "Optionen für «{name}»",
+    "more": "Mehr",
+    "moreHelp": "Alle Einstellungen dieses Elements",
+    "hide": "Ausblenden",
+    "hidden": "«{name}» ausgeblendet",
+    "color": "Farbe",
+    "style": "Darstellung",
+    "hint": "Element im Dokument anklicken, um es zu gestalten",
+    "align": {
+      "left": "Linksbündig",
+      "center": "Zentriert"
+    },
+    "size": {
+      "large": "Gross",
+      "medium": "Mittel",
+      "small": "Klein"
+    },
+    "master": {
+      "logo": "Logo",
+      "header": "Kopfzeile",
+      "footer": "Fusszeile"
+    },
+    "logo": {
+      "replace": "Ersetzen",
+      "profile": "Aus dem Profil",
+      "size": "Logogrösse",
+      "hide": "Logo ausblenden"
+    }
+  }
+}

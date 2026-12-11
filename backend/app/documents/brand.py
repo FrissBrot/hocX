@@ -183,6 +183,9 @@ class BrandHeaderFooter(_Strict):
     # Logo der Kopfzeile links (in der Zeile der Seitenvorlage) oder mittig über der Zeile (1.15,
     # Designer D1 «Logo mittig»); main.typ setzt das mittige Logo, die Zeile verliert ihres
     header_logo_position: Literal["left", "center"] = "left"
+    # Grösse des Logos in Kopf- und Fusszeile (1.15, Designer D2 «Kontextleiste»): Faktor auf die
+    # Höhe aus der Seitenvorlage (HEADER_LOGO_SCALE), «medium» = unverändert
+    header_logo_size: Literal["small", "medium", "large"] = "medium"
     footer_text: str = Field("", max_length=300)
     footer_show_number: bool = True
     footer_show_pages: bool = True
@@ -422,6 +425,10 @@ def apply_overrides(tokens: BrandTokens, overrides) -> BrandTokens:
     return BrandTokens.model_validate(data)
 
 
+# Logogrösse der Kopf-/Fusszeile (BrandHeaderFooter.header_logo_size) als Faktor auf die Bildhöhe
+HEADER_LOGO_SCALE = {"small": 0.75, "medium": 1.0, "large": 1.35}
+
+
 # Felder von BrandHeaderFooter, die eine Vorlage übersteuern kann (layout.BrandOverrides). Nur
 # gesetzte Felder gelten fest, alle anderen folgen dem Erscheinungsbild (Entscheid 9.12.2026).
 HEADER_FOOTER_OVERRIDES = (
@@ -431,6 +438,7 @@ HEADER_FOOTER_OVERRIDES = (
     "header_show_date",
     "header_line",
     "header_logo_position",
+    "header_logo_size",
     "footer_visible",
     "footer_show_number",
     "footer_show_pages",
