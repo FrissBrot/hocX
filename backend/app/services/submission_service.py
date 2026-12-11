@@ -1362,16 +1362,26 @@ class SubmissionService:
         diese Liste als Quelle haben (Verantwortliche je Eintrag)."""
         if not self._abgabebox_booked(db, tenant_id):
             return
-        for assignment in self.repository.list_assignments(db, tenant_id=tenant_id):
+        for assignment in self._live_assignments(db, tenant_id):
             if assignment.source_type == "list" and assignment.list_definition_id == list_definition_id:
                 self.sync_todos_if_tracked(db, assignment)
+
+    def _live_assignments(self, db: Session, tenant_id: int):
+        """Abgaben des Mandanten einzeln und frisch geladen. Jeder Abgleich committet und lässt die
+        übrigen bereits geladenen Abgaben verfallen; löscht eine andere Anfrage inzwischen eine davon
+        (z. B. die Aufräumschritte einer Spec), wäre schon der Zugriff auf ein Feld ein
+        ObjectDeletedError und die Termin-Route antwortete mit 500. Verschwundene Abgaben entfallen."""
+        for assignment_id in [a.id for a in self.repository.list_assignments(db, tenant_id=tenant_id)]:
+            assignment = self.repository.get_assignment(db, assignment_id)
+            if assignment is not None:
+                yield assignment
 
     def sync_todos_for_tenant(self, db: Session, *, tenant_id: int) -> None:
         """Alle Abgaben eines Mandanten abgleichen - nach Änderungen, die mehrere Abgaben treffen
         können (Termin gelöscht, Tag umbenannt, Import)."""
         if not self._abgabebox_booked(db, tenant_id):
             return
-        for assignment in self.repository.list_assignments(db, tenant_id=tenant_id):
+        for assignment in self._live_assignments(db, tenant_id):
             if assignment.source_type != "manual":
                 self.sync_todos_if_tracked(db, assignment)
 
