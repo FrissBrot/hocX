@@ -1,0 +1,32 @@
+{
+  "settings": {
+    "title": "Classification",
+    "intro": "Protocols carry a level: Internal or Confidential. Confidential protocols are only read by people whose role sees «Confidential» and who signed in with a second factor. Fines or joins and departures automatically make a protocol confidential when it is closed.",
+    "exceptionTitle": "Protocols with fines or joins and departures may stay «Internal»",
+    "exceptionHelp": "Only applies once a meeting template also switches it on (template › settings). Switching it off resets all templates.",
+    "stepUp": "Confirm the classification change with your second factor.",
+    "exceptionOn": "Exception allowed",
+    "exceptionOff": "Exception switched off",
+    "saveFailed": "The setting could not be saved.",
+    "deviationsTitle": "Classification deviations",
+    "deviationsHelp": "Closed protocols whose content requires a higher level than they carry – because of the exception or because they predate classification.",
+    "deviationsEmpty": "No deviations.",
+    "deviationsLoadFailed": "The deviations could not be loaded.",
+    "columns": {
+      "protocol": "Protocol",
+      "date": "Date",
+      "level": "Level",
+      "content": "Content requires",
+      "cause": "Reason"
+    },
+    "protocolLabel": "{number} – {title}",
+    "cause": {
+      "exception": "Exception of the organisation and template",
+      "legacy": "Closed before classification",
+      "lowered": "Lowered"
+    },
+    "apiErrors": {
+      "classification_not_held": "Only people who see «Confidential» themselves can allow this exception."
+    }
+  }
+}

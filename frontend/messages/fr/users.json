@@ -136,37 +136,7 @@
     "passkeyConfirmTitle": "Exiger une clé d'accès ?",
     "passkeyConfirmMessage": "Les connexions concernées se feront uniquement avec une clé d'accès. Les personnes qui n'en ont pas ont 3 jours pour la configurer. Les sessions sans clé d'accès prennent fin dès que la personne en a une ou que le délai est écoulé.",
     "passkeyConfirm": "Exiger la clé d'accès",
-    "passkeySaved": "Exigence de clé d'accès enregistrée",
-    "classification": {
-      "title": "Classification",
-      "intro": "Les procès-verbaux portent un niveau : Interne ou Confidentiel. Les procès-verbaux confidentiels ne sont lus que par les personnes dont le rôle voit « Confidentiel » et qui se sont connectées avec un deuxième facteur. Des amendes ou des entrées et sorties rendent automatiquement un procès-verbal confidentiel à la clôture.",
-      "exceptionTitle": "Les procès-verbaux avec amendes ou entrées et sorties peuvent rester « Interne »",
-      "exceptionHelp": "Ne s'applique que si un modèle de séance l'active aussi (modèle › paramètres). Désactiver réinitialise tous les modèles.",
-      "stepUp": "Confirme la modification de la classification avec ton deuxième facteur.",
-      "exceptionOn": "Exception autorisée",
-      "exceptionOff": "Exception désactivée",
-      "saveFailed": "Le paramètre n'a pas pu être enregistré.",
-      "deviationsTitle": "Écarts de classification",
-      "deviationsHelp": "Procès-verbaux clôturés dont le contenu exige un niveau plus élevé que celui qu'ils portent – à cause de l'exception ou parce qu'ils datent d'avant la classification.",
-      "deviationsEmpty": "Aucun écart.",
-      "deviationsLoadFailed": "Les écarts n'ont pas pu être chargés.",
-      "columns": {
-        "protocol": "Procès-verbal",
-        "date": "Date",
-        "level": "Niveau",
-        "content": "Le contenu exige",
-        "cause": "Motif"
-      },
-      "protocolLabel": "{number} – {title}",
-      "cause": {
-        "exception": "Exception de l'organisation et du modèle",
-        "legacy": "Clôturé avant la classification",
-        "lowered": "Abaissé"
-      },
-      "apiErrors": {
-        "classification_not_held": "Seules les personnes qui voient elles-mêmes « Confidentiel » peuvent autoriser cette exception."
-      }
-    }
+    "passkeySaved": "Exigence de clé d'accès enregistrée"
   },
   "access": {
     "title": "Qui a accès",

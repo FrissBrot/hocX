@@ -136,37 +136,7 @@
     "passkeyConfirmTitle": "Passkey verlangen?",
     "passkeyConfirmMessage": "Betroffene Logins melden sich danach nur noch mit Passkey an. Wer noch keinen hat, hat 3 Tage Zeit, ihn einzurichten. Sitzungen ohne Passkey enden, sobald die Person einen Passkey hat oder die Frist um ist.",
     "passkeyConfirm": "Passkey verlangen",
-    "passkeySaved": "Passkey-Pflicht gespeichert",
-    "classification": {
-      "title": "Klassifizierung",
-      "intro": "Protokolle tragen eine Stufe: Intern oder Vertraulich. Vertrauliche Protokolle lesen nur Personen, deren Rolle «Vertraulich» sieht und die mit dem zweiten Faktor angemeldet sind. Bussen oder Ein- und Austritte machen ein Protokoll beim Abschliessen automatisch vertraulich.",
-      "exceptionTitle": "Protokolle mit Bussen oder Ein- und Austritten dürfen «Intern» bleiben",
-      "exceptionHelp": "Gilt erst, wenn eine Sitzungsvorlage es zusätzlich einschaltet (Vorlage › Einstellungen). Ausschalten setzt alle Vorlagen zurück.",
-      "stepUp": "Bestätige die Änderung der Klassifizierung mit deinem zweiten Faktor.",
-      "exceptionOn": "Ausnahme erlaubt",
-      "exceptionOff": "Ausnahme ausgeschaltet",
-      "saveFailed": "Die Einstellung konnte nicht gespeichert werden.",
-      "deviationsTitle": "Klassifizierungs-Abweichungen",
-      "deviationsHelp": "Abgeschlossene Protokolle, deren Inhalt eine höhere Stufe verlangt, als sie tragen – wegen der Ausnahme oder weil sie aus der Zeit vor der Klassifizierung stammen.",
-      "deviationsEmpty": "Keine Abweichungen.",
-      "deviationsLoadFailed": "Die Abweichungen konnten nicht geladen werden.",
-      "columns": {
-        "protocol": "Protokoll",
-        "date": "Datum",
-        "level": "Stufe",
-        "content": "Inhalt verlangt",
-        "cause": "Grund"
-      },
-      "protocolLabel": "{number} – {title}",
-      "cause": {
-        "exception": "Ausnahme der Organisation und Vorlage",
-        "legacy": "Vor der Klassifizierung abgeschlossen",
-        "lowered": "Herabgestuft"
-      },
-      "apiErrors": {
-        "classification_not_held": "Nur wer «Vertraulich» selbst sieht, kann diese Ausnahme erlauben."
-      }
-    }
+    "passkeySaved": "Passkey-Pflicht gespeichert"
   },
   "access": {
     "title": "Wer hat Zugriff",

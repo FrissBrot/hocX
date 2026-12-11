@@ -19,7 +19,7 @@ import type { ClassificationDeviation, ClassificationPolicy } from "@/types/api"
  *   Stufe verlangt als das Protokoll trägt (Ausnahme oder Bestand vor 1.15).
  */
 export function ClassificationSettings({ initialPolicy }: { initialPolicy: ClassificationPolicy }) {
-  const t = useTranslations("users.security.classification");
+  const t = useTranslations("classification.settings");
   const showToast = useToast();
   const [allowed, setAllowed] = useState(initialPolicy.sensitive_internal_allowed);
   const [busy, setBusy] = useState(false);

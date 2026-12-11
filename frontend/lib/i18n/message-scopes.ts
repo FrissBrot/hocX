@@ -107,7 +107,7 @@ export const AREA_NAMESPACES = {
   lists: ["documentStudio", "importFormat", "lists", "protocols"],
   participants: ["files", "participants", "roles", "sharedLinks", "users"],
   // Benutzer-, Rollen-, Zyklen- und Freigabeverwaltung teilen sich dieselben Bausteine.
-  people: ["cycles", "readingCircles", "roles", "sharedLinks", "users"],
+  people: ["classification", "cycles", "readingCircles", "roles", "sharedLinks", "users"],
   photos: ["files", "photos", "protocols", "sharedLinks", "uploads"],
   protocols: [
     "agenda",
