@@ -1646,6 +1646,18 @@
         "submissions.read"
       ]
     },
+    "GET /api/classification/policy": {
+      "handler": "classification.get_classification_policy",
+      "requires": [
+        "settings.manage"
+      ]
+    },
+    "PUT /api/classification/policy": {
+      "handler": "classification.put_classification_policy",
+      "requires": [
+        "settings.manage"
+      ]
+    },
     "POST /api/claude-access/consent/approve": {
       "handler": "claude_access.approve_consent",
       "requires_any": [
