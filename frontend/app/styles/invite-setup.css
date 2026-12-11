@@ -1,5 +1,13 @@
 /* Erstlogin über Einladung / neues Passwort (app/auth/set-password, Design «hocX Erstlogin Einladung») */
 
+/* Aus globals.css hierher verschoben (1.14.0, CSS-Budget je Seite): Regeln, die nur Seiten mit
+   diesem Bündel brauchen. Steht vor den übrigen Regeln, damit die Reihenfolge wie vorher bleibt. */
+/* «Passwort vergessen» und Einladung (app/auth/forgot-password, app/auth/set-password) */
+.account-link-form {
+  display: grid;
+  gap: var(--space-4);
+}
+
 .invite-panel {
   gap: var(--space-5);
 }

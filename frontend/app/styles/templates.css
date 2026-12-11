@@ -1,5 +1,11 @@
 /* Bereichs-CSS, geladen nur von: templates. Siehe design/DESIGN.md Abschnitt 10. */
 
+/* Aus globals.css hierher verschoben (1.14.0, CSS-Budget je Seite): Regeln, die nur Seiten mit
+   diesem Bündel brauchen. Steht vor den übrigen Regeln, damit die Reihenfolge wie vorher bleibt. */
+.table-actions-end {
+  justify-content: flex-end;
+}
+
 .responsibility-lock-button {
   --button-hover-bg: color-mix(in srgb, var(--accent) 8%, transparent 92%);
   width: 38px;

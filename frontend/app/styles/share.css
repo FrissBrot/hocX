@@ -1,5 +1,76 @@
 /* Bereichs-CSS, geladen nur von: share. Siehe design/DESIGN.md Abschnitt 10. */
 
+/* Aus globals.css hierher verschoben (1.14.0, CSS-Budget je Seite): Regeln, die nur Seiten mit
+   diesem Bündel brauchen. Steht vor den übrigen Regeln, damit die Reihenfolge wie vorher bleibt. */
+/* Öffentliche Freigabeseite /share/<token> (components/share/public-share-gallery.tsx) -
+   ohne App-Shell, eigene Kopfzeile mit Absender, Masonry-Raster und Lightbox. */
+.public-share-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.public-share-topbar-inner,
+.public-share-main,
+.public-share-footer-inner {
+  width: 100%;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding-left: var(--space-6);
+  padding-right: var(--space-6);
+}
+
+.public-share-sender-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: var(--leading-snug);
+}
+
+.public-share-sender-text strong {
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+
+.public-share-sender-text span,
+.public-share-sender-text strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.public-share-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-5);
+  margin: var(--space-4) 0 0;
+  font-size: var(--text-md);
+}
+
+.public-share-viewer-info {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  line-height: var(--leading-snug);
+}
+
+.public-share-viewer-info strong {
+  font-size: var(--text-md);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .public-share-topbar-inner {
+      flex-wrap: wrap;
+    }
+}
+
 /* Öffentliche Teilen-Seite (Design «hocX Public Teilen», components/share/public-share-gallery.tsx).
    Seitenrahmen, Kopfzeile und Lightbox-Grundlage stehen in globals.css (.public-share-page …). */
 
