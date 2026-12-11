@@ -153,7 +153,7 @@ def _import_format_context(db: Session, user: CurrentUser) -> tuple[dict[str, st
 class ImportFormatColumn(BaseModel):
     field: str
     header: str
-    # Format-Art (Frontend common.importFormat.kinds.<format>): text, markdown, date, time, count, bool, people, tag
+    # Format-Art (Frontend importFormat.kinds.<format>): text, markdown, date, time, count, bool, people, tag
     format: str
     required: bool
 

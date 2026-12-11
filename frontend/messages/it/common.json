@@ -552,31 +552,5 @@
     "confidential": "Confidenziale",
     "strictly_confidential": "Strettamente confidenziale",
     "label": "Classificazione: {level}"
-  },
-  "importFormat": {
-    "show": "Mostra esempio",
-    "columnsTitle": "Colonne",
-    "exampleTitle": "Righe di esempio",
-    "colColumn": "Colonna",
-    "colDescription": "Descrizione",
-    "colFormat": "Valori ammessi",
-    "colRequired": "Obbligatorio",
-    "yes": "sì",
-    "no": "no",
-    "loading": "Caricamento dell'esempio…",
-    "loadFailed": "Non è stato possibile caricare l'esempio.",
-    "download": "Scarica il file di esempio",
-    "downloadCsv": "CSV",
-    "downloadXlsx": "Excel",
-    "kinds": {
-      "text": "Testo libero",
-      "markdown": "Testo libero, gli a capo vengono mantenuti",
-      "date": "GG.MM.AAAA, AAAA-MM-GG o data Excel",
-      "time": "HH:MM, p. es. 19:30, 19.30 o 1930; vuoto = tutto il giorno",
-      "count": "Numero intero da 0",
-      "bool": "«sì» o vuoto",
-      "people": "Nomi o indirizzi e-mail, separati da «;»; solo risultati univoci",
-      "tag": "Esattamente un tag, esistente o nuovo"
-    }
   }
 }

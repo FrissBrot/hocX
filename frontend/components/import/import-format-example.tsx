@@ -11,7 +11,7 @@ import { DataTable } from "@/components/ui/data-table";
  * Spaltendefinition wie Import und Export (Termine: `GET /api/events/import-format`,
  * `services/event_table_format.py`) - neue Felder erscheinen hier ohne Textänderung.
  *
- * Erst beim Aufklappen geladen. Format-Texte je Art unter `common.importFormat.kinds.<format>`;
+ * Erst beim Aufklappen geladen. Format-Texte je Art unter `importFormat.kinds.<format>` (eigener Namespace, je Bereich in message-scopes.ts eintragen);
  * eine Beschreibung je Spalte liefert der Aufrufer (`describe`), leer = keine.
  */
 export type ImportFormatColumn = { field: string; header: string; format: string; required: boolean };
@@ -30,7 +30,7 @@ type Props = {
 };
 
 export function ImportFormatExample({ loadFormat, describe, downloads, intro, summaryExtra }: Props) {
-  const t = useTranslations("common.importFormat");
+  const t = useTranslations("importFormat");
   const [format, setFormat] = useState<ImportFormat | null>(null);
   const [state, setState] = useState<"idle" | "loading" | "error">("idle");
 

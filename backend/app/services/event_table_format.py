@@ -389,7 +389,7 @@ def export_rows(db: Session, tenant_id: int, events: list, strings: dict[str, st
     return rows
 
 
-# Darstellung eines Felds in der Spaltenliste (Format-Texte im Frontend: common.importFormat.kinds.<format>)
+# Darstellung eines Felds in der Spaltenliste (Format-Texte im Frontend: importFormat.kinds.<format>)
 _FORMAT_OVERRIDES = {"tag": "tag", "description": "markdown", "program": "markdown"}
 REQUIRED_FIELDS = ("title", "event_date")
 

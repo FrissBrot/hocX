@@ -93,7 +93,8 @@ export const AREA_NAMESPACES = {
   dashboard: ["connections", "dashboard", "events", "finances", "protocols", "setup", "setupOverview", "statistics", "todos"],
   documents: ["documentPdf", "documentStudio", "files", "photos", "protocols", "sharedLinks", "templates", "uploads"],
   elements: ["documentStudio", "files", "photos", "protocols", "sharedLinks", "submissionAssignments", "templates", "uploads"],
-  events: ["connections", "documentStudio", "events"],
+  // importFormat: «Beispiel anzeigen» im Tabellen-Import (components/import/import-format-example.tsx)
+  events: ["connections", "documentStudio", "events", "importFormat"],
   // Termine › Aktivitäten (app/events/activities, 1.12): Liste aus dem Fotobereich
   eventActivities: ["connections", "documentStudio", "events", "files", "photos", "sharedLinks", "uploads"],
   files: ["files", "sharedLinks", "uploads"],
@@ -121,7 +122,7 @@ export const AREA_NAMESPACES = {
   // Mein Profil › Einrichtung (app/profile/setup): persönliche Schritte (1.11)
   profileSetup: ["setup", "setupOverview"],
   // Einrichtungs-Assistent (app/setup): eigene Texte plus die eingebetteten Bausteine (documentStudio: Erscheinungsbild 1.13)
-  setup: ["cycles", "documentStudio", "events", "participants", "protocols", "roles", "setup", "taskPackages", "tenantSettings"],
+  setup: ["cycles", "documentStudio", "events", "importFormat", "participants", "protocols", "roles", "setup", "taskPackages", "tenantSettings"],
   share: ["share"],
   statistics: ["documentStudio", "statistics"],
   submissionAccess: ["submissionAccess"],

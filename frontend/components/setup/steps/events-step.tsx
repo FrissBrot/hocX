@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 
+import { EventImportDialog } from "@/components/events/event-import-dialog";
 import { errorCodeOf, HOLIDAY_ERRORS, KNOWN_ERRORS, type ExternalConnection } from "@/components/settings/external-sources-shared";
 import { HolidayPreview, HolidaySelectionFields, useHolidayForm } from "@/components/settings/holiday-sources";
 import { StatusBanner } from "@/components/ui/status-banner";
@@ -13,11 +13,6 @@ import { can } from "@/lib/permissions";
 
 import { SetupCheckList, SetupLinkCard } from "../setup-parts";
 import { SetupStepForm, type SetupStepProps } from "../setup-step-form";
-
-// Import-Dialog erst beim Öffnen laden
-const EventImportDialog = dynamic(() => import("@/components/events/event-import-dialog").then((m) => m.EventImportDialog), {
-  ssr: false,
-});
 
 type Source = "table" | "holidays";
 
