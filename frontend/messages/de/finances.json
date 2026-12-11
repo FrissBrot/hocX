@@ -424,6 +424,7 @@
     "protocol_finalized": "Diese Buchung gehört zu einem abgeschlossenen Protokoll und kann nicht mehr geändert werden. Erfasse für eine Korrektur eine Gegenbuchung.",
     "account_not_empty": "Das Konto hat noch Buchungen oder Bussen und kann nicht gelöscht werden.",
     "conflict": "Die Änderung ist nicht möglich, weil sich die Daten inzwischen geändert haben. Bitte neu laden.",
+    "stale_version": "Diese Buchung wurde inzwischen geändert. Lade neu, um den aktuellen Stand zu sehen, und ändere sie dann erneut.",
     "readOnly": "Finanzen sind in deinem Abo nur noch lesbar. Ändern ist nicht mehr möglich.",
     "forbidden": "Dafür fehlt dir die Berechtigung.",
     "invalid": "Bitte die Eingaben prüfen (Betrag und Beschreibung).",

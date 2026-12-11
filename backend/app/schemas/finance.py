@@ -93,6 +93,9 @@ class FinanceTransactionUpdate(BaseModel):
     transaction_date: TransactionDate | None = None
     # Gesendet null = Kategorie entfernen (Repository wertet model_fields_set aus)
     category_id: uuid.UUID | None = None
+    # Stand, von dem die Oberfläche ausging (Entscheid E12): weicht er ab, hat inzwischen jemand
+    # anderes die Buchung geändert -> 409 «stale_version». Ohne Angabe wie bisher.
+    lock_version: int | None = Field(default=None, ge=1)
 
 
 class FinanceTransactionRead(BaseModel):
@@ -122,6 +125,8 @@ class FinanceTransactionRead(BaseModel):
     reversal_reason: str | None = None
     # Geschäftsjahr abgeschlossen: Buchung nur noch per Storno korrigierbar
     fiscal_year_closed: bool = False
+    # Versionsprüfung beim Ändern (E12, FinanceTransactionUpdate.lock_version)
+    lock_version: int = 1
 
 
 class FinancePeriodSummary(BaseModel):

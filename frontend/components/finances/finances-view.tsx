@@ -20,7 +20,7 @@ import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { useInfiniteScroll } from "@/lib/hooks/use-infinite-scroll";
 import { formatDate, formatMoney } from "@/lib/utils/format";
-import { financeErrorMessage, isFineTransaction, lockedReasonText } from "./finance-errors";
+import { financeErrorMessage, isFineTransaction, isStaleVersion, lockedReasonText } from "./finance-errors";
 import { useFinesEnabled } from "@/lib/fines";
 import { categoriesFor, categoryLabel } from "./ledger-labels";
 
@@ -276,7 +276,8 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
       if (editingTx) {
         await browserApiFetch<FinanceTransaction>(`/api/finance/transactions/${editingTx.id}`, {
           method: "PATCH",
-          body: JSON.stringify({ amount, description: txDraft.description, transaction_date: txDraft.transaction_date, category_id: txDraft.category_id }),
+          // lock_version: Versionsprüfung (E12), eine inzwischen geänderte Buchung wird nicht überschrieben
+          body: JSON.stringify({ amount, description: txDraft.description, transaction_date: txDraft.transaction_date, category_id: txDraft.category_id, lock_version: editingTx.lock_version }),
         });
       } else {
         const created = await browserApiFetch<FinanceTransaction>(`/api/finance/accounts/${selected.id}/transactions`, {
@@ -292,6 +293,20 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
       setEditingTx(null);
       showToast(t("txSaved"), "success");
     } catch (error) {
+      if (isStaleVersion(error)) {
+        const accountId = selected.id;
+        showToast(financeErrorMessage(error, t, "saveTxFailed"), "error", {
+          action: {
+            label: tCommon("reload"),
+            onClick: () => {
+              setShowTxForm(false);
+              setEditingTx(null);
+              void Promise.all([reloadFirstPage(accountId), refreshAccounts(accountId)]);
+            },
+          },
+        });
+        return;
+      }
       showToast(financeErrorMessage(error, t, "saveTxFailed"), "error");
     } finally {
       setSavingTx(false);

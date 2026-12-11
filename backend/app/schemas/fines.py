@@ -102,6 +102,9 @@ class AttendanceFineListItem(AttendanceFineRead):
     protocol_number: str | None = None
     protocol_date: str | None = None
     currency_label: str | None = None
+    # Herkunftsprotokoll noch nicht abgeschlossen (Entwurf): im Editor sichtbar (meetings.read_drafts),
+    # im PDF nicht (E5-Nachtrag) - die Oberfläche markiert solche Bussen.
+    origin_draft: bool = False
 
 
 class OpenFinesCurrencyTotal(BaseModel):

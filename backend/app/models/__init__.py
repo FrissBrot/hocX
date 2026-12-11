@@ -338,9 +338,10 @@ __all__ += ["GeoPlace", "PhotoLocation", "PlaceChangeBatch", "PlaceChangeItem"]
 from app.models.collaboration_entities import (  # noqa: E402 - eigene Datei, siehe Migrationen 0283/0284
     ProtocolChangeLog,
     ProtocolRevision,
+    ProtocolWriter,
 )
 
-__all__ += ["ProtocolChangeLog", "ProtocolRevision"]
+__all__ += ["ProtocolChangeLog", "ProtocolRevision", "ProtocolWriter"]
 
 from app.models.connection_entities import (  # noqa: E402 - eigene Datei, siehe Migration 0300
     IntegrationConflict,

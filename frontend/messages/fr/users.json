@@ -122,7 +122,7 @@
     "disabledToast": "La MFA n'est plus obligatoire que pour les droits d'administration",
     "saveFailed": "Le paramètre n'a pas pu être enregistré.",
     "fourEyesTitle": "Principe des quatre yeux pour les procès-verbaux",
-    "fourEyesHelp": "La personne qui a rédigé un procès-verbal ne peut pas le clôturer elle-même – une autre personne avec le droit «Valider les procès-verbaux» le fait.",
+    "fourEyesHelp": "Les personnes qui ont créé un procès-verbal ou y ont écrit du contenu ne peuvent pas le clôturer elles-mêmes – une autre personne avec le droit «Valider les procès-verbaux» le fait.",
     "fourEyesOn": "Principe des quatre yeux activé",
     "fourEyesOff": "Principe des quatre yeux désactivé",
     "passkeyTitle": "Clé d'accès obligatoire",

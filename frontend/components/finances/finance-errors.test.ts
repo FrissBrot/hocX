@@ -3,11 +3,18 @@ import { describe, expect, it } from "vitest";
 import { ApiError } from "@/lib/api/client";
 import { formatMoney } from "@/lib/utils/format";
 
-import { financeErrorMessage, lockedReasonText } from "./finance-errors";
+import { financeErrorMessage, isStaleVersion, lockedReasonText } from "./finance-errors";
 
 const t = (key: string, values?: Record<string, string | number>) => (values ? `${key}:${JSON.stringify(values)}` : key);
 
 describe("financeErrorMessage", () => {
+  it("erkennt eine inzwischen geänderte Buchung (E12) und übersetzt sie", () => {
+    const stale = new ApiError("x", "conflict", 409, { code: "stale_version", message: "x" });
+    expect(isStaleVersion(stale)).toBe(true);
+    expect(financeErrorMessage(stale, t, "saveTxFailed")).toBe("errors.stale_version");
+    expect(isStaleVersion(new ApiError("x", "conflict", 409, { code: "fine_transaction" }))).toBe(false);
+  });
+
   it("übersetzt 409 anhand des Codes statt den Backend-Text zu zeigen", () => {
     const error = new ApiError("Diese Buchung gehört …", "conflict", 409, { code: "todo_fine_transaction", message: "x" });
     expect(financeErrorMessage(error, t, "saveTxFailed")).toBe("errors.todo_fine_transaction");

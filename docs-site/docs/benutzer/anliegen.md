@@ -51,6 +51,9 @@ Titel und Text bleiben jederzeit änderbar, bis das Protokoll abgeschlossen ist.
   diesem Protokoll und gelten in der Liste als *behandelt*. Nach dem Abschluss sind sie
   schreibgeschützt.
 - Im PDF des Protokolls stehen die Anliegen unter ihrem Traktandum (Titel fett, darunter der Text).
+- Wird ein Protokoll gelöscht, verschwinden die im Editor erfassten Anliegen mit ihm. Vorab
+  eingereichte Anliegen warten wieder auf die nächste passende Sitzung; vertagte Anliegen gelten
+  dabei als eingereicht. Der Löschdialog weist darauf hin.
 
 Ändern können Anliegen Schreibende und Admins. Wer Protokoll-Entwürfe sehen darf («Entwürfe
 ansehen»), sieht alle Anliegen. Wer nur «Sitzungen ansehen» hat, sieht – wie bei den Protokollen –

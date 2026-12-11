@@ -172,8 +172,10 @@ sind immer zugänglich.
 - **Passkey-Pflicht** (Zugriff → Sicherheit, 1.13): für alle Logins oder für gewählte Rollen nur noch
   Anmeldung und Bestätigung mit Passkey. Einschalten geht erst, wenn du selbst einen Passkey hast;
   bestehende Konten haben 3 Tage Zeit (siehe [Passkey-Pflicht](konto.md#passkey-pflicht)).
-- **Vier-Augen-Prinzip** (Zugriff → Sicherheit): Wer ein Protokoll verfasst hat, kann es nicht selbst
-  abschliessen; das macht eine andere Person mit «Protokolle freigeben».
+- **Vier-Augen-Prinzip** (Zugriff → Sicherheit): Wer ein Protokoll angelegt oder darin Inhalt
+  geschrieben hat, kann es nicht selbst abschliessen; das macht eine andere Person mit «Protokolle
+  freigeben». Bei einem automatisch angelegten Folgeprotokoll zählt nur, wer darin selbst schreibt.
+  Vorab eingereichte Anliegen zählen nicht als Schreiben im Protokoll.
 - Rechteänderungen wirken sofort, auch in bereits geöffneten Sitzungen.
 
 ## Mandantenübergreifender Zugriff {#mandantenuebergreifend}

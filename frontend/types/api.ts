@@ -2679,6 +2679,8 @@ export type AttendanceFineListItem = Omit<AttendanceFine, "protocol_id"> & {
   protocol_number: string | null;
   protocol_date: string | null;
   currency_label: string | null;
+  /** Herkunftsprotokoll ist ein Entwurf: im Editor sichtbar, im PDF nicht (1.15, E5-Nachtrag). */
+  origin_draft?: boolean;
 };
 
 export type FinanceTransaction = {
@@ -2702,6 +2704,8 @@ export type FinanceTransaction = {
   reversed_by_id?: string | null;
   reversal_reason?: string | null;
   fiscal_year_closed?: boolean;
+  /** Versionsprüfung beim Ändern (1.15, E12): mit PATCH zurücksenden. */
+  lock_version?: number;
 };
 
 /** Kategorie = Ertrags-/Aufwandkonto des Hauptbuchs (GET /api/finance/categories, 1.13). Ohne

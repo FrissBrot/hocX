@@ -157,6 +157,10 @@ class EventUpdate(BaseModel):
     # und Zeitfelder wie in EventRead; Rollenlisten laufen über role_ids_base). Abweichung desselben
     # Felds -> 409 version_conflict (field_conflicts.py). Ohne Angabe wie bisher.
     expected: dict[str, Any] | None = Field(default=None, max_length=40)
+    # Versionsprüfung (Entscheid E12): Stand des Termins, von dem der Client ausging (EventRead.
+    # lock_version). Eine Rollenliste ohne role_ids_base auf einem inzwischen geänderten Termin
+    # ergibt 409 «stale_version». Ohne Angabe wie bisher.
+    lock_version: int | None = Field(default=None, ge=1)
 
     @field_validator("*")
     @classmethod
@@ -222,6 +226,8 @@ class EventRead(PublicIdModel, EventBase):
     integration_source: EventIntegrationSource | None = None
     created_at: datetime
     updated_at: datetime
+    # Versionsprüfung beim Ändern der Rollenlisten (E12, EventUpdate.lock_version)
+    lock_version: int = 1
 
 
 CSV_IMPORT_FIELDS = ("event_date", "event_end_date", "tag", "title", "description", "participant_count")

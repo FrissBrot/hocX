@@ -122,7 +122,7 @@
     "disabledToast": "MFA is now only required for administrative permissions",
     "saveFailed": "The setting could not be saved.",
     "fourEyesTitle": "Four-eyes principle for protocols",
-    "fourEyesHelp": "Whoever wrote a protocol cannot close it themselves – another person with the right «Approve protocols» closes it.",
+    "fourEyesHelp": "Anyone who created a protocol or wrote content in it cannot close it themselves – another person with the right «Approve protocols» closes it.",
     "fourEyesOn": "Four-eyes principle on",
     "fourEyesOff": "Four-eyes principle off",
     "passkeyTitle": "Passkey requirement",
