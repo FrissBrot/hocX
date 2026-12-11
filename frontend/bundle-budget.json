@@ -1,10 +1,10 @@
 {
-  "_hinweis": "Erzeugt mit scripts/check-bundle-budget.py --update (Messwert + 10 % Reserve, KB; rohes CSS höchstens 424). Anheben nur begründet im Commit.",
+  "_hinweis": "Erzeugt mit scripts/check-bundle-budget.py --update (Messwert + 10 % Reserve, KB; rohes CSS höchstens 400 = Abnahme-Grenze). Anheben nur begründet im Commit.",
   "routes": {
     "/": {
       "js_gzip_kb": 311,
-      "css_gzip_kb": 52,
-      "css_raw_kb": 321
+      "css_gzip_kb": 49,
+      "css_raw_kb": 295
     },
     "/_global-error": {
       "js_gzip_kb": 188,
@@ -13,13 +13,13 @@
     },
     "/_not-found": {
       "js_gzip_kb": 211,
-      "css_gzip_kb": 46,
-      "css_raw_kb": 289
+      "css_gzip_kb": 41,
+      "css_raw_kb": 257
     },
     "/abgabe/verwalten": {
       "js_gzip_kb": 220,
-      "css_gzip_kb": 46,
-      "css_raw_kb": 289
+      "css_gzip_kb": 41,
+      "css_raw_kb": 257
     },
     "/admin/(console)": {
       "js_gzip_kb": 241,
@@ -278,498 +278,498 @@
     },
     "/agenda": {
       "js_gzip_kb": 264,
-      "css_gzip_kb": 46,
-      "css_raw_kb": 289
+      "css_gzip_kb": 42,
+      "css_raw_kb": 259
     },
     "/auth/bridge": {
       "js_gzip_kb": 213,
-      "css_gzip_kb": 46,
-      "css_raw_kb": 289
+      "css_gzip_kb": 41,
+      "css_raw_kb": 257
     },
     "/auth/confirm-email": {
       "js_gzip_kb": 214,
-      "css_gzip_kb": 49,
-      "css_raw_kb": 305
+      "css_gzip_kb": 45,
+      "css_raw_kb": 275
     },
     "/auth/email-change-veto": {
       "js_gzip_kb": 214,
-      "css_gzip_kb": 49,
-      "css_raw_kb": 305
+      "css_gzip_kb": 45,
+      "css_raw_kb": 275
     },
     "/auth/factor-veto": {
       "js_gzip_kb": 214,
-      "css_gzip_kb": 49,
-      "css_raw_kb": 305
+      "css_gzip_kb": 45,
+      "css_raw_kb": 275
     },
     "/auth/forgot-password": {
       "js_gzip_kb": 220,
-      "css_gzip_kb": 47,
-      "css_raw_kb": 299
+      "css_gzip_kb": 44,
+      "css_raw_kb": 268
     },
     "/auth/set-password": {
       "js_gzip_kb": 239,
-      "css_gzip_kb": 49,
-      "css_raw_kb": 305
+      "css_gzip_kb": 45,
+      "css_raw_kb": 275
     },
     "/auth/set-password/faktor": {
-      "js_gzip_kb": 239,
-      "css_gzip_kb": 49,
-      "css_raw_kb": 305
+      "js_gzip_kb": 244,
+      "css_gzip_kb": 45,
+      "css_raw_kb": 275
     },
     "/auth/set-password/fertig": {
-      "js_gzip_kb": 239,
-      "css_gzip_kb": 49,
-      "css_raw_kb": 305
+      "js_gzip_kb": 244,
+      "css_gzip_kb": 45,
+      "css_raw_kb": 275
     },
     "/claude-connect": {
       "js_gzip_kb": 230,
-      "css_gzip_kb": 53,
-      "css_raw_kb": 329
+      "css_gzip_kb": 49,
+      "css_raw_kb": 303
     },
     "/connections/apple-profile": {
       "js_gzip_kb": 242,
-      "css_gzip_kb": 53,
-      "css_raw_kb": 333
+      "css_gzip_kb": 50,
+      "css_raw_kb": 307
     },
     "/cycles": {
       "js_gzip_kb": 276,
-      "css_gzip_kb": 46,
-      "css_raw_kb": 289
+      "css_gzip_kb": 42,
+      "css_raw_kb": 259
     },
     "/documents": {
       "js_gzip_kb": 353,
-      "css_gzip_kb": 70,
-      "css_raw_kb": 423
+      "css_gzip_kb": 68,
+      "css_raw_kb": 400
     },
     "/documents/assets": {
       "js_gzip_kb": 347,
-      "css_gzip_kb": 70,
-      "css_raw_kb": 423
+      "css_gzip_kb": 68,
+      "css_raw_kb": 400
     },
     "/documents/brand": {
       "js_gzip_kb": 354,
-      "css_gzip_kb": 70,
-      "css_raw_kb": 423
+      "css_gzip_kb": 68,
+      "css_raw_kb": 400
     },
     "/documents/components": {
       "js_gzip_kb": 211,
       "css_gzip_kb": 68,
-      "css_raw_kb": 423
+      "css_raw_kb": 400
     },
     "/documents/exports": {
       "js_gzip_kb": 346,
-      "css_gzip_kb": 70,
-      "css_raw_kb": 423
+      "css_gzip_kb": 68,
+      "css_raw_kb": 400
     },
     "/documents/protocols": {
       "js_gzip_kb": 211,
       "css_gzip_kb": 68,
-      "css_raw_kb": 423
+      "css_raw_kb": 400
     },
     "/documents/templates/[id]": {
       "js_gzip_kb": 401,
-      "css_gzip_kb": 70,
-      "css_raw_kb": 423
+      "css_gzip_kb": 68,
+      "css_raw_kb": 400
     },
     "/elements": {
       "js_gzip_kb": 575,
       "css_gzip_kb": 67,
-      "css_raw_kb": 423
+      "css_raw_kb": 400
     },
     "/events": {
       "js_gzip_kb": 304,
-      "css_gzip_kb": 51,
-      "css_raw_kb": 319
+      "css_gzip_kb": 49,
+      "css_raw_kb": 294
     },
     "/events/activities": {
       "js_gzip_kb": 270,
-      "css_gzip_kb": 70,
-      "css_raw_kb": 423
+      "css_gzip_kb": 67,
+      "css_raw_kb": 400
     },
     "/files": {
       "js_gzip_kb": 303,
       "css_gzip_kb": 61,
-      "css_raw_kb": 383
+      "css_raw_kb": 374
     },
     "/files/import": {
       "js_gzip_kb": 289,
       "css_gzip_kb": 66,
-      "css_raw_kb": 423
+      "css_raw_kb": 400
     },
     "/files/trash": {
       "js_gzip_kb": 347,
       "css_gzip_kb": 61,
-      "css_raw_kb": 383
+      "css_raw_kb": 374
     },
     "/files/uploads": {
       "js_gzip_kb": 347,
       "css_gzip_kb": 61,
-      "css_raw_kb": 383
+      "css_raw_kb": 374
     },
     "/files/uploads/[id]": {
       "js_gzip_kb": 347,
       "css_gzip_kb": 61,
-      "css_raw_kb": 383
+      "css_raw_kb": 374
     },
     "/finances": {
       "js_gzip_kb": 294,
-      "css_gzip_kb": 48,
-      "css_raw_kb": 304
+      "css_gzip_kb": 45,
+      "css_raw_kb": 277
     },
     "/finances/years": {
       "js_gzip_kb": 294,
-      "css_gzip_kb": 48,
-      "css_raw_kb": 304
+      "css_gzip_kb": 45,
+      "css_raw_kb": 277
     },
     "/fine-settings": {
       "js_gzip_kb": 277,
-      "css_gzip_kb": 46,
-      "css_raw_kb": 289
+      "css_gzip_kb": 42,
+      "css_raw_kb": 259
     },
     "/fines": {
       "js_gzip_kb": 286,
-      "css_gzip_kb": 48,
-      "css_raw_kb": 304
+      "css_gzip_kb": 45,
+      "css_raw_kb": 277
     },
     "/google-picker": {
       "js_gzip_kb": 215,
-      "css_gzip_kb": 49,
-      "css_raw_kb": 315
+      "css_gzip_kb": 46,
+      "css_raw_kb": 286
     },
     "/lists": {
       "js_gzip_kb": 300,
-      "css_gzip_kb": 50,
-      "css_raw_kb": 308
+      "css_gzip_kb": 46,
+      "css_raw_kb": 281
     },
     "/login": {
       "js_gzip_kb": 239,
-      "css_gzip_kb": 47,
-      "css_raw_kb": 299
+      "css_gzip_kb": 44,
+      "css_raw_kb": 268
     },
     "/maintenance": {
       "js_gzip_kb": 216,
-      "css_gzip_kb": 46,
-      "css_raw_kb": 293
+      "css_gzip_kb": 42,
+      "css_raw_kb": 262
     },
     "/my-tasks": {
       "js_gzip_kb": 310,
-      "css_gzip_kb": 50,
-      "css_raw_kb": 314
+      "css_gzip_kb": 48,
+      "css_raw_kb": 294
     },
     "/notifications": {
       "js_gzip_kb": 262,
-      "css_gzip_kb": 45,
-      "css_raw_kb": 291
+      "css_gzip_kb": 42,
+      "css_raw_kb": 262
     },
     "/overload": {
       "js_gzip_kb": 214,
-      "css_gzip_kb": 46,
-      "css_raw_kb": 289
+      "css_gzip_kb": 41,
+      "css_raw_kb": 257
     },
     "/participants": {
       "js_gzip_kb": 306,
-      "css_gzip_kb": 50,
-      "css_raw_kb": 318
+      "css_gzip_kb": 48,
+      "css_raw_kb": 300
     },
     "/participants/[id]": {
       "js_gzip_kb": 277,
-      "css_gzip_kb": 50,
-      "css_raw_kb": 318
+      "css_gzip_kb": 48,
+      "css_raw_kb": 300
     },
     "/pdf-loading": {
       "js_gzip_kb": 211,
-      "css_gzip_kb": 46,
-      "css_raw_kb": 295
+      "css_gzip_kb": 43,
+      "css_raw_kb": 264
     },
     "/photos": {
       "js_gzip_kb": 340,
       "css_gzip_kb": 60,
-      "css_raw_kb": 377
+      "css_raw_kb": 368
     },
     "/photos/activities": {
       "js_gzip_kb": 270,
-      "css_gzip_kb": 60,
-      "css_raw_kb": 377
+      "css_gzip_kb": 59,
+      "css_raw_kb": 365
     },
     "/photos/activities/[id]": {
       "js_gzip_kb": 340,
       "css_gzip_kb": 60,
-      "css_raw_kb": 377
+      "css_raw_kb": 368
     },
     "/photos/submissions": {
       "js_gzip_kb": 262,
       "css_gzip_kb": 60,
-      "css_raw_kb": 377
+      "css_raw_kb": 368
     },
     "/photos/trash": {
       "js_gzip_kb": 347,
       "css_gzip_kb": 60,
-      "css_raw_kb": 377
+      "css_raw_kb": 368
     },
     "/photos/uploads": {
       "js_gzip_kb": 347,
       "css_gzip_kb": 60,
-      "css_raw_kb": 377
+      "css_raw_kb": 368
     },
     "/photos/uploads/[id]": {
       "js_gzip_kb": 347,
       "css_gzip_kb": 60,
-      "css_raw_kb": 377
+      "css_raw_kb": 368
     },
     "/profile": {
       "js_gzip_kb": 292,
-      "css_gzip_kb": 48,
-      "css_raw_kb": 305
+      "css_gzip_kb": 45,
+      "css_raw_kb": 278
     },
     "/profile/account": {
       "js_gzip_kb": 292,
-      "css_gzip_kb": 48,
-      "css_raw_kb": 305
+      "css_gzip_kb": 45,
+      "css_raw_kb": 278
     },
     "/profile/connections": {
       "js_gzip_kb": 315,
-      "css_gzip_kb": 57,
-      "css_raw_kb": 350
+      "css_gzip_kb": 54,
+      "css_raw_kb": 327
     },
     "/profile/data": {
       "js_gzip_kb": 292,
-      "css_gzip_kb": 48,
-      "css_raw_kb": 305
+      "css_gzip_kb": 45,
+      "css_raw_kb": 278
     },
     "/profile/notifications": {
       "js_gzip_kb": 292,
-      "css_gzip_kb": 48,
-      "css_raw_kb": 305
+      "css_gzip_kb": 45,
+      "css_raw_kb": 278
     },
     "/profile/security": {
       "js_gzip_kb": 292,
-      "css_gzip_kb": 48,
-      "css_raw_kb": 305
+      "css_gzip_kb": 45,
+      "css_raw_kb": 278
     },
     "/profile/setup": {
       "js_gzip_kb": 296,
-      "css_gzip_kb": 49,
-      "css_raw_kb": 307
+      "css_gzip_kb": 46,
+      "css_raw_kb": 280
     },
     "/protocols": {
       "js_gzip_kb": 280,
-      "css_gzip_kb": 54,
-      "css_raw_kb": 331
+      "css_gzip_kb": 52,
+      "css_raw_kb": 306
     },
     "/protocols/[id]": {
       "js_gzip_kb": 402,
-      "css_gzip_kb": 68,
-      "css_raw_kb": 423
+      "css_gzip_kb": 66,
+      "css_raw_kb": 397
     },
     "/settings": {
       "js_gzip_kb": 263,
-      "css_gzip_kb": 45,
-      "css_raw_kb": 291
+      "css_gzip_kb": 42,
+      "css_raw_kb": 262
     },
     "/settings/verification": {
       "js_gzip_kb": 211,
-      "css_gzip_kb": 45,
-      "css_raw_kb": 291
+      "css_gzip_kb": 42,
+      "css_raw_kb": 260
     },
     "/setup": {
       "js_gzip_kb": 290,
       "css_gzip_kb": 69,
-      "css_raw_kb": 423
+      "css_raw_kb": 400
     },
     "/share/[token]": {
       "js_gzip_kb": 223,
-      "css_gzip_kb": 47,
-      "css_raw_kb": 301
+      "css_gzip_kb": 44,
+      "css_raw_kb": 272
     },
     "/shared-links": {
       "js_gzip_kb": 277,
-      "css_gzip_kb": 46,
-      "css_raw_kb": 289
+      "css_gzip_kb": 42,
+      "css_raw_kb": 259
     },
     "/statistics": {
       "js_gzip_kb": 291,
-      "css_gzip_kb": 47,
-      "css_raw_kb": 300
+      "css_gzip_kb": 44,
+      "css_raw_kb": 272
     },
     "/submission-assignments": {
       "js_gzip_kb": 321,
-      "css_gzip_kb": 57,
-      "css_raw_kb": 357
+      "css_gzip_kb": 56,
+      "css_raw_kb": 346
     },
     "/task-packages": {
       "js_gzip_kb": 282,
       "css_gzip_kb": 62,
-      "css_raw_kb": 386
+      "css_raw_kb": 378
     },
     "/templates": {
       "js_gzip_kb": 572,
-      "css_gzip_kb": 60,
-      "css_raw_kb": 373
+      "css_gzip_kb": 59,
+      "css_raw_kb": 360
     },
     "/templates/[id]": {
       "js_gzip_kb": 571,
-      "css_gzip_kb": 60,
-      "css_raw_kb": 373
+      "css_gzip_kb": 59,
+      "css_raw_kb": 360
     },
     "/tenant-settings": {
-      "js_gzip_kb": 310,
-      "css_gzip_kb": 62,
-      "css_raw_kb": 386
+      "js_gzip_kb": 306,
+      "css_gzip_kb": 61,
+      "css_raw_kb": 371
     },
     "/tenant-settings/abo": {
-      "js_gzip_kb": 310,
-      "css_gzip_kb": 62,
-      "css_raw_kb": 386
+      "js_gzip_kb": 306,
+      "css_gzip_kb": 61,
+      "css_raw_kb": 371
     },
     "/tenant-settings/activity": {
       "js_gzip_kb": 284,
-      "css_gzip_kb": 62,
-      "css_raw_kb": 386
+      "css_gzip_kb": 61,
+      "css_raw_kb": 371
     },
     "/tenant-settings/claude": {
       "js_gzip_kb": 286,
-      "css_gzip_kb": 68,
-      "css_raw_kb": 423
+      "css_gzip_kb": 67,
+      "css_raw_kb": 400
     },
     "/tenant-settings/domains": {
-      "js_gzip_kb": 310,
-      "css_gzip_kb": 62,
-      "css_raw_kb": 386
+      "js_gzip_kb": 307,
+      "css_gzip_kb": 61,
+      "css_raw_kb": 371
     },
     "/tenant-settings/events": {
       "js_gzip_kb": 302,
-      "css_gzip_kb": 62,
-      "css_raw_kb": 386
+      "css_gzip_kb": 61,
+      "css_raw_kb": 371
     },
     "/tenant-settings/external-sources": {
       "js_gzip_kb": 304,
       "css_gzip_kb": 64,
-      "css_raw_kb": 397
+      "css_raw_kb": 388
     },
     "/tenant-settings/finance": {
       "js_gzip_kb": 302,
-      "css_gzip_kb": 62,
-      "css_raw_kb": 386
+      "css_gzip_kb": 61,
+      "css_raw_kb": 371
     },
     "/tenant-settings/links": {
       "js_gzip_kb": 282,
-      "css_gzip_kb": 62,
-      "css_raw_kb": 386
+      "css_gzip_kb": 61,
+      "css_raw_kb": 371
     },
     "/tenant-settings/privacy": {
       "js_gzip_kb": 285,
       "css_gzip_kb": 63,
-      "css_raw_kb": 392
+      "css_raw_kb": 378
     },
     "/tenant-settings/retention": {
       "js_gzip_kb": 211,
-      "css_gzip_kb": 62,
-      "css_raw_kb": 386
+      "css_gzip_kb": 60,
+      "css_raw_kb": 368
     },
     "/tenant-settings/search": {
       "js_gzip_kb": 277,
-      "css_gzip_kb": 62,
-      "css_raw_kb": 386
+      "css_gzip_kb": 61,
+      "css_raw_kb": 371
     },
     "/tenant-settings/security": {
       "js_gzip_kb": 277,
-      "css_gzip_kb": 62,
-      "css_raw_kb": 386
+      "css_gzip_kb": 61,
+      "css_raw_kb": 371
     },
     "/tenant-settings/setup": {
       "js_gzip_kb": 266,
-      "css_gzip_kb": 63,
-      "css_raw_kb": 388
+      "css_gzip_kb": 62,
+      "css_raw_kb": 373
     },
     "/tenant-settings/verification": {
       "js_gzip_kb": 278,
-      "css_gzip_kb": 62,
-      "css_raw_kb": 386
+      "css_gzip_kb": 61,
+      "css_raw_kb": 371
     },
     "/todo-fines": {
       "js_gzip_kb": 211,
-      "css_gzip_kb": 46,
-      "css_raw_kb": 289
+      "css_gzip_kb": 41,
+      "css_raw_kb": 257
     },
     "/todos": {
       "js_gzip_kb": 310,
-      "css_gzip_kb": 50,
-      "css_raw_kb": 314
+      "css_gzip_kb": 48,
+      "css_raw_kb": 294
     },
     "/tools": {
       "js_gzip_kb": 211,
-      "css_gzip_kb": 62,
-      "css_raw_kb": 386
+      "css_gzip_kb": 61,
+      "css_raw_kb": 377
     },
     "/tools/import": {
       "js_gzip_kb": 344,
       "css_gzip_kb": 62,
-      "css_raw_kb": 386
+      "css_raw_kb": 380
     },
     "/tools/import/[id]": {
       "js_gzip_kb": 366,
       "css_gzip_kb": 62,
-      "css_raw_kb": 386
+      "css_raw_kb": 380
     },
     "/tools/word-import": {
       "js_gzip_kb": 366,
       "css_gzip_kb": 62,
-      "css_raw_kb": 386
+      "css_raw_kb": 380
     },
     "/users": {
       "js_gzip_kb": 278,
-      "css_gzip_kb": 50,
-      "css_raw_kb": 318
+      "css_gzip_kb": 48,
+      "css_raw_kb": 300
     },
     "/users/roles": {
       "js_gzip_kb": 268,
-      "css_gzip_kb": 50,
-      "css_raw_kb": 318
+      "css_gzip_kb": 48,
+      "css_raw_kb": 300
     },
     "/users/security": {
       "js_gzip_kb": 263,
-      "css_gzip_kb": 50,
-      "css_raw_kb": 318
+      "css_gzip_kb": 48,
+      "css_raw_kb": 300
     },
     "/website": {
       "js_gzip_kb": 221,
-      "css_gzip_kb": 54,
-      "css_raw_kb": 340
+      "css_gzip_kb": 51,
+      "css_raw_kb": 314
     },
     "/website/changes": {
       "js_gzip_kb": 215,
-      "css_gzip_kb": 54,
-      "css_raw_kb": 340
+      "css_gzip_kb": 51,
+      "css_raw_kb": 314
     },
     "/website/nonprofit": {
       "js_gzip_kb": 235,
-      "css_gzip_kb": 56,
-      "css_raw_kb": 345
+      "css_gzip_kb": 51,
+      "css_raw_kb": 314
     },
     "/website/privacy": {
       "js_gzip_kb": 215,
-      "css_gzip_kb": 54,
-      "css_raw_kb": 340
+      "css_gzip_kb": 51,
+      "css_raw_kb": 314
     },
     "/website/roadmap": {
       "js_gzip_kb": 235,
-      "css_gzip_kb": 58,
-      "css_raw_kb": 355
+      "css_gzip_kb": 53,
+      "css_raw_kb": 323
     },
     "/website/security": {
       "js_gzip_kb": 218,
-      "css_gzip_kb": 61,
-      "css_raw_kb": 377
+      "css_gzip_kb": 56,
+      "css_raw_kb": 344
     },
     "/website/subprocessors": {
       "js_gzip_kb": 215,
-      "css_gzip_kb": 54,
-      "css_raw_kb": 340
+      "css_gzip_kb": 51,
+      "css_raw_kb": 314
     },
     "/website/terms": {
       "js_gzip_kb": 215,
-      "css_gzip_kb": 54,
-      "css_raw_kb": 340
+      "css_gzip_kb": 51,
+      "css_raw_kb": 314
     }
   }
 }

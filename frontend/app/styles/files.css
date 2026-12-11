@@ -1,5 +1,17 @@
 /* Bereichs-CSS, geladen nur von: files. Siehe design/DESIGN.md Abschnitt 10. */
 
+/* Aus globals.css hierher verschoben (1.14.0, CSS-Budget je Seite): Regeln, die nur Seiten mit
+   diesem Bündel brauchen. Steht vor den übrigen Regeln, damit die Reihenfolge wie vorher bleibt. */
+/* "Dateien" overview page (components/files/files-view.tsx) - grid of cards covering both
+   the mixed "alle Dateien" view and the images-only "Fotos" gallery view. */
+.files-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: var(--space-4);
+}
+
+.files-card .table-shell { max-width: none; border: 0; border-radius: 0; box-shadow: none; }
+
 .list-filter-count {
   margin-left: auto;
 }

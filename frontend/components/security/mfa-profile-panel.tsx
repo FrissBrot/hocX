@@ -50,6 +50,10 @@ export function MfaProfilePanel({ open, sessionCount = null, variant = "cards" }
   const [dialog, setDialog] = useState<"passkey" | "totp" | null>(null);
   const [totpStep, setTotpStep] = useState<1 | 2 | 3>(1);
   const [totpMakeDefault, setTotpMakeDefault] = useState(false);
+  // Erst nach dem Mounten prüfen: /profile/security rendert das Panel serverseitig, dort gibt es kein
+  // window - ein Aufruf im Render ergäbe auf dem Server «nicht verfügbar», im Browser «verfügbar»
+  // und damit React-Hydration-Fehler 418 (Abnahme 1.14.0). Muster wie admin-mfa-settings.tsx.
+  const [passkeysHere, setPasskeysHere] = useState(false);
   const [actionsFor, setActionsFor] = useState<string | null>(null);
   const {
     totpSetup,
@@ -69,6 +73,10 @@ export function MfaProfilePanel({ open, sessionCount = null, variant = "cards" }
     hasTotpFactor,
     hasPasskeyFactor,
   } = useMfaEnrollment("/api/users/me/mfa", overview, setOverview);
+
+  useEffect(() => {
+    setPasskeysHere(browserSupportsPasskeys());
+  }, []);
 
   useEffect(() => {
     if (!open) {
@@ -129,7 +137,6 @@ export function MfaProfilePanel({ open, sessionCount = null, variant = "cards" }
   const required = Boolean(overview?.required);
   const hasFactors = factors.length > 0;
   const preferred = overview?.preferred_factor_type ?? null;
-  const passkeysHere = browserSupportsPasskeys();
   const bandTone = hasFactors ? "success" : required ? "warning" : "neutral";
   const statusLabel = loading && !overview
     ? t("loading")

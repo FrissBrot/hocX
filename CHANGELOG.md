@@ -287,6 +287,8 @@ Installationen aktualisieren können.
 
 - **Test-Mail in der eigenen Sprache.** Die Test-Mail aus dem Adminportal (E-Mail-Einstellungen) kam bisher immer auf Deutsch. Sie folgt jetzt der Sprache der auslösenden Person: hat die Admin-Adresse ein Login-Konto, gilt dessen Sprache, sonst die Sprache der Oberfläche.
 
+- **Seiten laden weniger CSS.** Die Protokollseite lud 404 KB Stile und lag damit über der Grenze von 400 KB; Stile, die nur Plattform-Administration, Fotos, Pendenzen, Abgaben und andere Bereiche brauchen, lädt jetzt nur noch der jeweilige Bereich (Protokollseite 361 KB, übrige Seiten rund 250–270 statt 295–313 KB, keine Seite mehr über 400 KB), ungenutzte Regeln sind entfernt. Die Prüfung im Build schlägt jetzt bei derselben Grenze an wie die Abnahme. Auf «Profil › Sicherheit» erscheint kein Hydration-Fehler mehr (Anzeige «Passkeys auf diesem Gerät» erst im Browser bestimmt), und die Startseite fragt den Einrichtungsstand nur noch einmal statt zweimal nacheinander ab.
+
 ### Sicherheit
 
 - **Anmeldelink auf eigene Domain nach «Überall abmelden».** Seit der Regel «nach dem Beenden der Sitzungen neu ausgestellte Links bleiben gültig» wurde die Ausstellungszeit eines Links aus der Restlaufzeit geschätzt; lag das Beenden nur Millisekunden nach dem Ausstellen, konnte die Schätzung danach liegen und der alte Link blieb einlösbar. Die Schätzung hat jetzt eine Reserve von einer Sekunde.

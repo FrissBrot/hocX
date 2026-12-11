@@ -1,5 +1,23 @@
 /* Bereichs-CSS, geladen nur von: lists protocols. Siehe design/DESIGN.md Abschnitt 10. */
 
+/* Aus globals.css hierher verschoben (1.14.0, CSS-Budget je Seite): Regeln, die nur Seiten mit
+   diesem Bündel brauchen. Steht vor den übrigen Regeln, damit die Reihenfolge wie vorher bleibt. */
+.structured-list-table .structured-list-picker { /* design-ok: Auswahlfeld in der Tabellenzelle, kein Aktionsbutton */
+  min-height: 36px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  --button-bg: var(--panel-solid);
+  background: var(--button-bg);
+  color: var(--text);
+  white-space: nowrap;
+}
+
+/* Stammliste mit vielen Spalten: waagrecht scrollen (Listen-Tab und Protokoll) */
+.list-manager-table-shell { overflow-x: auto; }
+
+.structured-list-sort-mark-active { opacity: 1; }
+
 .tracked-before-caption {
   font-size: 0.78em;
   margin-bottom: 2px;

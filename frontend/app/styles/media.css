@@ -1,5 +1,154 @@
 /* Bereichs-CSS, geladen nur von: documents elements files photos task-packages tools. Siehe design/DESIGN.md Abschnitt 10. */
 
+/* Aus globals.css hierher verschoben (1.14.0, CSS-Budget je Seite): Regeln, die nur Seiten mit
+   diesem Bündel brauchen. Steht vor den übrigen Regeln, damit die Reihenfolge wie vorher bleibt. */
+.photo-viewer-sidebar .keyword-input .tag-input-text {
+  width: 104px;
+}
+
+/* Mehrfachbearbeitung Keywords (Fotos und Ablage) */
+.keyword-bulk-existing {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* ── Fotos: date-grouped grid, tiles, viewer, bulk actions, progress, series, albums ─── */
+.photo-date-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .photo-loading-glow > span:nth-child(n + 2) {
+      display: none;
+    }
+
+}
+
+.photo-bulk-bar-tagging {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-basis: 100%;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+}
+
+/* Without this, TagInput's own bordered/rounded box nests inside the already-
+   bordered .photo-bulk-bar, reading as two stacked frames right under the
+   border-top divider above - drop its box styling here since the divider
+   already separates this row from the buttons above. */
+.photo-bulk-bar-tagging .tag-input-field {
+  border: none;
+  background: transparent;
+  padding: 0;
+  min-height: 0;
+}
+
+.photo-series-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.album-share-requests {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.album-share-row {
+  cursor: default;
+  flex-wrap: wrap;
+}
+
+.album-release-notice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.empty-state-sources {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+  text-align: left;
+}
+
+@media (max-width: 640px) {
+  .empty-state-sources { grid-template-columns: minmax(0, 1fr); }
+
+}
+
+.album-picker-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding-bottom: var(--space-4);
+}
+
+.album-picker-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.album-share-field-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+}
+
+.album-share-entry + .album-share-entry,
+.album-share-list > li + li {
+  border-top: 1px solid var(--border);
+}
+
+@media (max-width: 640px) {
+  .album-share-entry {
+      flex-wrap: wrap;
+    }
+
+  .album-share-found {
+      flex-wrap: wrap;
+    }
+
+}
+
+.photos-header-actions { flex-wrap: wrap; justify-content: flex-end; }
+
+.photos-filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+
+.photos-filter-row .tag-input-field { min-height: var(--button-height); }
+
+.photo-date-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: var(--space-2); }
+
+.photo-date-heading-labels { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--space-3); }
+
+.photo-bulk-selection { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+
+@media (max-width: 900px) {
+  .photos-page-header { flex-wrap: wrap; }
+
+  .photos-page-header > div:first-child { flex-basis: 100%; }
+
+}
+
+@media (max-width: 640px) {
+  .photos-filter-row > .filter-tabs .filter-tabs-option { flex: 1; padding: var(--space-2); font-size: var(--text-xs); justify-content: center; }
+
+  .photos-filter-row .list-filter-search { flex-basis: 100%; }
+
+  .photos-filter-row .list-filter-tags { flex-basis: 140px; }
+}
+
 .dropdown-panel-down {
   top: calc(100% + 4px);
   left: 0;
