@@ -1,6 +1,29 @@
 /* Bereichs-CSS des Protokoll-Editors, geladen nur von: protocols/[id] (S7: die Liste lädt es nicht).
    Siehe design/DESIGN.md Abschnitt 10. */
 
+/* Aus globals.css hierher verschoben (1.14.0, CSS-Budget je Seite): Regeln, die nur Seiten mit
+   diesem Bündel brauchen. Steht vor den übrigen Regeln, damit die Reihenfolge wie vorher bleibt. */
+.editor-panel-header h2,
+.editor-panel-header h3 {
+  margin: var(--space-2) 0 0;
+}
+
+/* ── Matrix table (row-major grid layout in protocol editor) ── */
+.matrix-board-row-value .event-table-wrap {
+  width: 100%;
+  border-radius: var(--radius-md);
+}
+
+html .u-block { display: block; }
+
+html .u-col { flex-direction: column; }
+
+html .u-justify-self-start { justify-self: start; }
+
+.chart-state { padding: var(--space-3) 0; }
+
+.chart-preview-state { padding: var(--space-2) 0; }
+
 /* ── Protokoll-Kopf (Design «Protokoll-Editor 1a»): zwei Zeilen über der Arbeitsfläche. Nur ab
    901 px (darunter rendert die Seite den Mobile-Editor). Serif für den Titel (--protocol-serif). */
 .protocol-header { display: flex; flex-direction: column; }

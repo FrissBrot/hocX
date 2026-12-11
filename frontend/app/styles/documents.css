@@ -1,5 +1,13 @@
 /* Bereichs-CSS, geladen nur von: documents. Siehe design/DESIGN.md Abschnitt 10. */
 
+/* Aus globals.css hierher verschoben (1.14.0, CSS-Budget je Seite): Regeln, die nur Seiten mit
+   diesem Bündel brauchen. Steht vor den übrigen Regeln, damit die Reihenfolge wie vorher bleibt. */
+.studio-variant-badge {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-1);
+}
+
 .studio-brand-layout :where(textarea:not([class])) {
   min-height: 72px;
   resize: vertical;

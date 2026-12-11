@@ -1,4 +1,17 @@
 
+/* Aus globals.css hierher verschoben (1.14.0, CSS-Budget je Seite): Regeln, die nur Seiten mit
+   diesem Bündel brauchen. Steht vor den übrigen Regeln, damit die Reihenfolge wie vorher bleibt. */
+/* ── Font family cards ─────────────────────────── */
+.block-type-preview-chip-row {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.mobile-sheet-list {
+  margin: 0 calc(-1 * var(--space-4));
+  border-top: 1px solid var(--border);
+}
 
 .selection-list {
   display: grid;
