@@ -527,6 +527,7 @@ jobs:
         tests/test_todo_draft_visibility.py
         tests/test_perm_consistency_b1_b10.py
         tests/test_statistics_protocol_scope.py
+        tests/test_reading_circles.py
         tests/test_permission_display_1122.py
         tests/test_closed_protocol_full_view_1122.py
         tests/test_nonprofit.py

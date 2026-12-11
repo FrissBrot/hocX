@@ -246,19 +246,16 @@ def list_protocols(
     user: CurrentUser = Depends(get_current_user),
 ):
     require_permission(user, P.MEETINGS_READ)
-    # Ohne meetings.read_drafts nur abgeschlossene Protokolle; eingeschränkte Leser zusätzlich nur
-    # zugewiesene (restrict_to_assigned). Mit meetings.read_drafts alles, jeder Status.
-    # Einmal bestimmen (eine Abfrage), statt für Filter und Einschränkung je einzeln
-    restricted_reader = access_service._is_restricted_reader(db, user)
-    if not access_service.sees_all_protocols(user) and not restricted_reader:
-        status_filter = "abgeschlossen"
+    # Dieselbe Regel wie der Einzelabruf (ProtocolReadScope): mit meetings.read_drafts alles, jeder
+    # Status; eingeschränkte Leser die zugewiesenen; übrige Leser nur abgeschlossene; Protokolle mit
+    # Lesekreis nur abgeschlossen und nur für Mitglieder (K2).
+    read_scope = access_service.protocol_read_scope(db, user)
     protocols = service.list_protocols(
         db,
         tenant_id=user.current_tenant_id,
         query=q,
         status=status_filter,
-        user_id=user.user_id,
-        restrict_to_assigned=restricted_reader,
+        visible=None if read_scope is None else read_scope.condition(Protocol),
         skip=skip,
         limit=limit,
     )
@@ -702,6 +699,15 @@ def apply_protocol_template_changes(
     return ProtocolTemplateChangesApplyRead(applied=applied, template_version=version, changes=remaining["changes"])
 
 
+def _readable_pending(db: Session, user: CurrentUser, items: list[TodoListItem]) -> list[TodoListItem]:
+    scope = access_service.protocol_read_scope(db, user)
+    if scope is None:
+        return items
+    public_ids = {item.protocol_id for item in items if item.protocol_id is not None}
+    readable = set(db.scalars(select(Protocol.public_id).where(Protocol.public_id.in_(public_ids), scope.condition(Protocol)))) if public_ids else set()
+    return [item for item in items if item.protocol_id in readable]
+
+
 @router.get("/protocols/{protocol_id}/pending-todos", response_model=list[TodoListItem])
 def get_pending_todos(
     protocol_id: uuid.UUID,
@@ -714,7 +720,10 @@ def get_pending_todos(
     protocol = _get_readable_protocol_or_404(db, protocol_id, user)
     snapshot = todo_service.frozen_snapshot(protocol)
     if snapshot is not None:
-        return todo_service.snapshot_pending(snapshot)
+        # Die Momentaufnahme enthält offene Pendenzen ALLER früheren Protokolle der Vorlage - beim
+        # Lesen auf die Protokolle filtern, die die Person lesen darf (Lesekreise K2, Entwürfe,
+        # eingeschränkte Leser), wie die Live-Liste unten.
+        return _readable_pending(db, user, todo_service.snapshot_pending(snapshot))
     return todo_service.list_pending_for_protocol(
         db,
         protocol_id=protocol.id,

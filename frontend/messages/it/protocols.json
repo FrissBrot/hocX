@@ -785,5 +785,24 @@
   "fineRefundedLater": "Rimborsata in seguito",
   "todoPredecessorHidden": "Non tutti i compiti aperti del verbale precedente sono stati ripresi.",
   "hiddenBlockHelpTopic": "Perché nascosto?",
-  "hiddenBlockHelp": "Questo blocco è impostato nel suo componente per essere nascosto durante la verbalizzazione («Mostra nell’editor» è disattivato). Durante la preparazione lo vedi attenuato per poterlo controllare. {pdf, select, yes {Compare comunque nel PDF («Mostra nel PDF» è attivo).} other {Non compare nel PDF.}} Puoi modificarlo in Blocchi, nel blocco."
+  "hiddenBlockHelp": "Questo blocco è impostato nel suo componente per essere nascosto durante la verbalizzazione («Mostra nell’editor» è disattivato). Durante la preparazione lo vedi attenuato per poterlo controllare. {pdf, select, yes {Compare comunque nel PDF («Mostra nel PDF» è attivo).} other {Non compare nel PDF.}} Puoi modificarlo in Blocchi, nel blocco.",
+  "readingCircle": {
+    "label": "Cerchia di lettura",
+    "none": "Nessuna cerchia di lettura (regola precedente)",
+    "archivedOption": "{name} (archiviata)",
+    "chip": "Cerchia di lettura: {name}",
+    "chipNone": "Nessuna cerchia di lettura",
+    "chipLoading": "Cerchia di lettura …",
+    "modalTitle": "Cerchia di lettura",
+    "protocolHelp": "Solo i membri della cerchia di lettura leggono questo verbale, e solo quando è concluso; non vedono mai le bozze. Chi ha «Vedere le bozze» continua a vederlo. Senza cerchia di lettura vale la regola precedente.",
+    "templateLabel": "Cerchia di lettura predefinita",
+    "templateHelp": "I nuovi verbali di questo modello riprendono questa cerchia di lettura. I verbali esistenti non cambiano.",
+    "manageLink": "Gestire le cerchie di lettura",
+    "saved": "Cerchia di lettura salvata",
+    "saveFailed": "Non è stato possibile salvare la cerchia di lettura.",
+    "loadFailed": "Non è stato possibile caricare le cerchie di lettura.",
+    "apiErrors": {
+      "circle_archived": "Le cerchie di lettura archiviate non possono più essere scelte."
+    }
+  }
 }

@@ -278,6 +278,10 @@ def protocol_fines(ctx: BuildContext, protocol: Protocol, config: dict | None = 
             # Beträge aus Entwürfen im PDF. Der Editor zeigt sie im offenen Protokoll mit dem Hinweis
             # «nicht im PDF – aus einem Entwurf» (AttendanceFineListItem.origin_draft).
             Protocol.status == "abgeschlossen",
+            # Lesekreise (K2): das PDF lesen alle Leser dieses Protokolls - Bussen aus einem Protokoll
+            # mit anderem Lesekreis gehören nicht hinein
+            (Protocol.reading_circle_id.is_(None) if protocol.reading_circle_id is None
+             else or_(Protocol.reading_circle_id.is_(None), Protocol.reading_circle_id == protocol.reading_circle_id)),
         )
         .order_by(Protocol.protocol_date.asc(), AttendanceFine.created_at.asc())
     ))

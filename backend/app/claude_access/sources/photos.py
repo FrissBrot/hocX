@@ -30,10 +30,10 @@ from app.claude_access.constants import (
     ORIGINAL_MAX_BYTES,
 )
 from app.claude_access.policy import Busy, NotFound, Principal, ToolDenied, register_verifier
-from app.models import Protocol, StoredFile
+from app.models import StoredFile
 from app.models.entities import PhotoAlbum
 from app.repositories.connector_scope import ConnectorPhotoScope
-from app.services.access_service import FINAL_PROTOCOL_STATUS, AccessService, ProtocolReadScope
+from app.services.access_service import AccessService, ProtocolReadScope
 
 # Claude verarbeitet JPEG, PNG, GIF und WebP; Originale in anderen Formaten gehen als JPEG raus
 _PASSTHROUGH_ORIGINAL_MIME = {"image/jpeg", "image/png", "image/webp"}
@@ -66,13 +66,12 @@ def protocol_scope_for_user(db: Session, user) -> ProtocolReadScope:
     Leser, die sonst zugewiesene Entwürfe sähen). ``user``: gekürzter Benutzer."""
     scope = AccessService().protocol_read_scope(db, user)
     tenant_id = user.current_tenant_id
-    if scope is None or scope.mode == "final":
+    if scope is None:
+        # Nur mit meetings.read_drafts - die Rechtekürzung lässt es nie durch. Fail closed: nur
+        # abgeschlossene Protokolle ohne Lesekreis.
         return ProtocolReadScope(tenant_id=tenant_id, mode="final")
-    if scope.mode == "assigned" and scope.protocol_ids:
-        final_ids = set(db.scalars(select(Protocol.id).where(
-            Protocol.id.in_(sorted(scope.protocol_ids)), Protocol.tenant_id == tenant_id, Protocol.status == FINAL_PROTOCOL_STATUS)))
-        return ProtocolReadScope(tenant_id=tenant_id, mode="assigned", protocol_ids=frozenset(final_ids))
-    return ProtocolReadScope(tenant_id=tenant_id, mode="none")
+    # Dieselbe Regel wie die App inkl. Lesekreisen (K2), verschärft auf abgeschlossene
+    return scope.only_final()
 
 
 def _connector_scope(db: Session, principal: Principal) -> ConnectorPhotoScope | None:

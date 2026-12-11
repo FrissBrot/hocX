@@ -27,7 +27,7 @@ from typing import Any
 from uuid import uuid4
 
 from sqlalchemy import inspect as sa_inspect
-from sqlalchemy import select, text
+from sqlalchemy import select, text, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
@@ -40,6 +40,8 @@ from app.core.storage import MAIN, get_object_store, namespace_for_root, new_obj
 from app.core.secret_crypto import decrypt_secret, encrypt_secret
 from app.core.security import hash_password
 from app.models import (
+    Circle,
+    CircleMember,
     AppUser,
     ProtocolTodoAssignee,
     ProtocolTodoFile,
@@ -153,7 +155,7 @@ from app.services.tenant_transfer_common import (
     replace_public_ids,
 )
 
-SUPPORTED_FORMAT_VERSIONS = {2, 3, 4, 5, 6, 7, 8, 9, 10}  # 10: Listen-Spalten (list_column, values_json; ältere über den v1-Adapter); 9: Rollen je Mandant (RBAC); 8: Baustein-Bibliothek (ältere Archive: is_library = TRUE); 7: Document Studio; 6: Dokumentenregister; 5: Dokument-Engine (Hausstile statt Dokumentvorlagen)  # 2: separate user_tenant_role table; 3: role on app_user
+SUPPORTED_FORMAT_VERSIONS = {2, 3, 4, 5, 6, 7, 8, 9, 10, 11}  # 11: Kreise/Lesekreise; 10: Listen-Spalten (list_column, values_json; ältere über den v1-Adapter); 9: Rollen je Mandant (RBAC); 8: Baustein-Bibliothek (ältere Archive: is_library = TRUE); 7: Document Studio; 6: Dokumentenregister; 5: Dokument-Engine (Hausstile statt Dokumentvorlagen)  # 2: separate user_tenant_role table; 3: role on app_user
 
 # Zip-bomb guard, same idea as file_service.py's MAX_ZIP_ENTRIES/MAX_ZIP_TOTAL_BYTES for the
 # word-import ZIP upload, just scaled up: a full-tenant export can legitimately contain many
@@ -453,6 +455,8 @@ class TenantImportService:
         group_map = self._import_simple(GroupEntity, self._t("group_entity"), "group_entity", {"tenant_id": new_tenant.id})
         self._import_simple(Leader, self._t("leader"), "leader", {"tenant_id": new_tenant.id})
         participant_map = self._import_participants(new_tenant.id)
+        # Kreise (1.15, K2) vor Vorlagen und Protokollen; ältere Archive haben keine
+        self._circle_map = self._import_circles(new_tenant.id, participant_map)
         cycle_config_map = self._import_simple(CycleConfig, self._t("cycle_config"), "cycle_config", {"tenant_id": new_tenant.id})
         # Stammdaten der Organisation (1.15; ältere Exporte haben keine)
         for row in self._t("tenant_organization_details")[:1]:
@@ -654,6 +658,43 @@ class TenantImportService:
         if "user_tenant_role" not in self.tables:
             return None
         return {row["user_id"]: row["role_id"] for row in self._t("user_tenant_role") if row.get("user_id")}
+
+    def _import_circles(self, new_tenant_id: int, participant_map: dict[int, int]) -> dict[int, int]:
+        """Kreise (Format 11+). Mitglieder über die bereits importierten Rollen (_role_map) und
+        Personen (participant_map); was sich nicht abbilden lässt, fällt mit Warnung weg - der Kreis
+        wird enger, nie weiter."""
+        circle_map: dict[int, int] = {}
+        for row in self._t("circle"):
+            circle = self._build(Circle, self._resolve_row("circle", row), {"tenant_id": new_tenant_id, "created_by": None})
+            self.db.add(circle)
+            self.db.flush()
+            circle_map[row["id"]] = circle.id
+        role_map = getattr(self, "_role_map", {})
+        for row in self._t("circle_member"):
+            circle_id = circle_map.get(row.get("circle_id"))
+            kind = row.get("kind")
+            role_id = role_map.get(row.get("role_id")) if kind == "role" else None
+            user_id = participant_map.get(row.get("user_id")) if kind == "user" else None
+            if circle_id is None or (role_id is None and user_id is None):
+                self.warnings.append(f"Kreis-Mitglied {row.get('id')}: Rolle oder Person fehlt im Export, übersprungen.")
+                continue
+            self.db.add(CircleMember(tenant_id=new_tenant_id, circle_id=circle_id, kind=kind, role_id=role_id, user_id=user_id))
+        self.db.commit()
+        return circle_map
+
+    def _imported_reading_circle(self, new_tenant_id: int, old_id: int | None) -> int | None:
+        """Lesekreis eines importierten Protokolls. Fehlt der Kreis im Archiv, wird er nie zu «kein
+        Kreis» (= weiter lesbar): ein leerer Ersatzkreis hält das Protokoll für Leser verschlossen."""
+        if old_id is None:
+            return None
+        mapped = self._circle_map.get(old_id)
+        if mapped is None:
+            placeholder = Circle(tenant_id=new_tenant_id, name=f"Lesekreis (Import {old_id})")
+            self.db.add(placeholder)
+            self.db.flush()
+            self._circle_map[old_id] = mapped = placeholder.id
+            self.warnings.append(f"Lesekreis {old_id} fehlt im Export: leerer Ersatzkreis angelegt.")
+        return mapped
 
     def _import_roles(self, new_tenant_id: int) -> None:
         """Format 9+: Rollen des Mandanten. Die Standardrollen legt der Trigger beim Anlegen des
@@ -1419,6 +1460,8 @@ class TenantImportService:
                 "cycle_config_id": cycle_config_map.get(data["cycle_config_id"]) if data.get("cycle_config_id") else None,
                 # Eigener Bussentarif der Vorlage (0137); ältere Exporte kennen die Spalten nicht.
                 "fine_account_id": finance_account_map.get(data["fine_account_id"]) if data.get("fine_account_id") else None,
+                # Standard-Lesekreis (1.15); ohne Gegenstück kein Standard (betrifft nur neue Protokolle)
+                "default_reading_circle_id": self._circle_map.get(data["default_reading_circle_id"]) if data.get("default_reading_circle_id") else None,
             })
             self.db.add(new_row)
             self.db.flush()
@@ -1855,10 +1898,15 @@ class TenantImportService:
                 # Die Todo-Momentaufnahme referenziert Block-IDs des Quellmandanten - sie wird
                 # nach dem Import der Blöcke umgeschrieben (_restore_todo_snapshots).
                 "todos_snapshot_json": None,
+                "reading_circle_id": self._imported_reading_circle(new_tenant_id, data.get("reading_circle_id")),
             })
             self.db.add(new_row)
             self.db.flush()
             id_map[row["id"]] = new_row.id
+        # Trigger trg_protocol_default_reading_circle: ohne Lesekreis exportiert = ohne Lesekreis importiert
+        without = [id_map[row["id"]] for row in self._t("protocol") if row["id"] in id_map and not row.get("reading_circle_id")]
+        if without:
+            self.db.execute(update(Protocol).where(Protocol.id.in_(without), Protocol.tenant_id == new_tenant_id).values(reading_circle_id=None))
         self.db.commit()
         return id_map
 

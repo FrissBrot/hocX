@@ -283,6 +283,9 @@ Abgeschlossene Protokolle zuerst zurückstufen.
 Personen, die nur bestimmten Vorlagen zugeordnet sind, sehen nur deren Protokolle. Rollen und
 Rechte: [Rollen](rollen.md).
 
+Hat ein Protokoll einen [Lesekreis](rollen.md#lesekreise), lesen es nur dessen Mitglieder, und erst
+wenn es abgeschlossen ist. Wer «Entwürfe ansehen» hat, sieht es weiterhin.
+
 ## Häufige Fragen {#faq}
 
 **Warum kann ich das PDF nicht erstellen?**

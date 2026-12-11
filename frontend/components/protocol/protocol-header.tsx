@@ -74,6 +74,8 @@ type Props = {
   onShowSaveError: () => void;
   /** Schmale Fenster (Tablet): Gliederung ein-/ausblenden */
   outlineToggle?: ReactNode;
+  /** Lesekreis (1.15, K2): nur mit meetings.edit, sonst null */
+  readingCircle?: ReactNode;
 };
 
 export const ProtocolHeader = memo(function ProtocolHeader({
@@ -103,6 +105,7 @@ export const ProtocolHeader = memo(function ProtocolHeader({
   saveState,
   onShowSaveError,
   outlineToggle,
+  readingCircle,
 }: Props) {
   const t = useTranslations("protocols.editor");
   const tHelp = useTranslations("common.help");
@@ -180,6 +183,7 @@ export const ProtocolHeader = memo(function ProtocolHeader({
             {t("header.templateVersion", { version: templateVersion })}
           </span>
         ) : null}
+        {readingCircle}
         {templateChangeVisible ? (
           <span className="protocol-header-notice">
             <Badge variant="warning" dot>{t("templateChangedHint")}</Badge>

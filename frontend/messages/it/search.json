@@ -74,7 +74,8 @@
     "settings": "impostazioni configurazione panoramica opzioni",
     "tenant-settings-search": "ricerca sinonimi parole chiave termini equivalenti",
     "claudeAccess": "Claude IA assistente MCP connettore Anthropic",
-    "setup": "Configurazione primi passi assistente avvio ricordare team lista"
+    "setup": "Configurazione primi passi assistente avvio ricordare team lista",
+    "users-reading-circles": "cerchia di lettura diritti di lettura verbali cerchia comitato confidenziale"
   },
   "blockIn": "Blocco in «{element}»",
   "roleLabel": "Ruolo",

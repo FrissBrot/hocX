@@ -1,0 +1,63 @@
+{
+  "pageTitle": "Reading circles",
+  "pageHint": "A reading circle determines who may read a protocol: only its members, and only once the protocol is completed. A reading circle never sees drafts. Anyone with «View drafts» still sees everything. Protocols without a reading circle follow the previous rule.",
+  "newCircle": "New reading circle",
+  "showArchived": "Show archived",
+  "empty": "No reading circles yet.",
+  "emptyFiltered": "No active reading circles.",
+  "columns": {
+    "name": "Name",
+    "members": "Members",
+    "usage": "Used by",
+    "actions": "Actions"
+  },
+  "noMembers": "No members",
+  "moreMembers": "+{count} more",
+  "usage": "{protocols, plural, one {# protocol} other {# protocols}}, {templates, plural, one {# template} other {# templates}}",
+  "lacksReadBadge": "{count, plural, one {# member without «View meetings»} other {# members without «View meetings»}}",
+  "badges": {
+    "archived": "Archived"
+  },
+  "actions": {
+    "menu": "Actions for «{name}»",
+    "edit": "Edit",
+    "archive": "Archive",
+    "unarchive": "Restore",
+    "delete": "Delete"
+  },
+  "form": {
+    "createTitle": "New reading circle",
+    "editTitle": "Edit reading circle",
+    "description": "Members are roles and individual people. They read protocols with this reading circle once they are completed.",
+    "name": "Name",
+    "descriptionLabel": "Description",
+    "roles": "Roles",
+    "rolesPlaceholder": "Choose roles",
+    "rolesHelp": "Everyone with one of these roles belongs to it.",
+    "rolesUnavailable": "The roles could not be loaded. Existing roles are kept.",
+    "people": "People",
+    "peoplePlaceholder": "Choose people",
+    "peopleHelp": "Individual people in addition to the roles.",
+    "lacksRead": "Without «View meetings» – only reads the protocol once they have this permission: {names}",
+    "cancel": "Cancel",
+    "save": "Save",
+    "create": "Create"
+  },
+  "deleteConfirm": "Delete reading circle «{name}»?",
+  "inUseConfirm": "«{name}» is still used by protocols or templates and cannot be deleted. Archive it instead? It keeps applying there but can no longer be chosen.",
+  "archiveConfirm": "Archive reading circle «{name}»? It keeps applying to existing protocols and templates but can no longer be chosen.",
+  "toasts": {
+    "created": "Reading circle created",
+    "saved": "Reading circle saved",
+    "deleted": "Reading circle deleted",
+    "archived": "Reading circle archived",
+    "unarchived": "Reading circle restored",
+    "saveFailed": "The reading circle could not be saved.",
+    "deleteFailed": "The reading circle could not be deleted."
+  },
+  "apiErrors": {
+    "circle_name_taken": "A reading circle with this name already exists.",
+    "circle_member_unknown": "A chosen role or person no longer exists.",
+    "circle_in_use": "The reading circle is still in use and can only be archived."
+  }
+}

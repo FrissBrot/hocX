@@ -402,6 +402,56 @@ class UserRole(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
 
 
+class Circle(Base, TimestampMixin, UpdatedAtMixin):
+    """Kreis (1.15, K2, Migration 1070): benannte Gruppe aus Rollen und Personen eines Mandanten.
+    Neutral benannt - Lesen (Lesekreis eines Protokolls) ist die erste Verwendung, die Anwesenheit je
+    Termin nutzt denselben Kreis später als Einladungskreis. Archivierte Kreise wirken weiter, sind
+    aber nicht mehr wählbar; ein verwendeter Kreis lässt sich nicht löschen."""
+
+    __tablename__ = "circle"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "id", name="uq_circle_tenant_id"),
+        CheckConstraint("char_length(btrim(name)) BETWEEN 1 AND 120", name="ck_circle_name"),
+        CheckConstraint("description IS NULL OR char_length(description) <= 1000", name="ck_circle_description"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    public_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), nullable=False, unique=True, server_default=text("uuidv7()")
+    )
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    name: Mapped[str] = mapped_column(Text, nullable=False)
+    description: Mapped[str | None] = mapped_column(Text)
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+
+
+class CircleMember(Base):
+    """Mitglied eines Kreises: genau ein Ziel je Art (``kind`` role|user, erweiterbar). Die
+    zusammengesetzten Fremdschlüssel über tenant_id verhindern Mitglieder und Kreise aus einem
+    fremden Mandanten."""
+
+    __tablename__ = "circle_member"
+    __table_args__ = (
+        ForeignKeyConstraint(["tenant_id", "circle_id"], ["circle.tenant_id", "circle.id"], ondelete="CASCADE", name="fk_circle_member_circle"),
+        ForeignKeyConstraint(["tenant_id", "role_id"], ["tenant_role.tenant_id", "tenant_role.id"], ondelete="CASCADE", name="fk_circle_member_role"),
+        ForeignKeyConstraint(["tenant_id", "user_id"], ["app_user.tenant_id", "app_user.id"], ondelete="CASCADE", name="fk_circle_member_user"),
+        CheckConstraint(
+            "(kind = 'role' AND role_id IS NOT NULL AND user_id IS NULL) OR (kind = 'user' AND user_id IS NOT NULL AND role_id IS NULL)",
+            name="ck_circle_member_kind",
+        ),
+        Index("idx_circle_member_tenant", "tenant_id"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    tenant_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    circle_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    kind: Mapped[str] = mapped_column(Text, nullable=False)
+    role_id: Mapped[int | None] = mapped_column(BigInteger)
+    user_id: Mapped[int | None] = mapped_column(BigInteger)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
+
+
 class Participant(Base, TimestampMixin, UpdatedAtMixin):
     __tablename__ = "app_user"
     __table_args__ = (
@@ -1411,6 +1461,10 @@ class Template(Base, TimestampMixin, UpdatedAtMixin, ClassificationMixin):
     # Personal- oder Gesundheitsdaten «intern» bleiben. Wirkt nur, solange die Organisation das
     # erlaubt (tenant.classification_sensitive_internal_allowed); content_access.content_minimum.
     sensitive_content_internal: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("FALSE"), default=False)
+    # Standard-Lesekreis neuer Protokolle dieser Vorlage (1.15, K2, Migration 1070; Fremdschlüssel
+    # über (tenant_id, default_reading_circle_id) auf circle). Ein neues Protokoll übernimmt ihn per
+    # Trigger trg_protocol_default_reading_circle.
+    default_reading_circle_id: Mapped[int | None] = mapped_column(BigInteger)
     version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"))
     status: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'active'"))
     created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
@@ -1575,6 +1629,10 @@ class Protocol(Base, TimestampMixin, UpdatedAtMixin, ClassificationMixin):
     created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
     # Reihenfolge der Traktanden im Protokoll geändert (0270): Vorlagen-Abgleich behält sie
     agenda_order_customized: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("FALSE"), default=False)
+    # Lesekreis (1.15, K2, Migration 1070): NULL = bisherige Leseregel; gesetzt = für Leser ohne
+    # «Entwürfe ansehen» allein massgebend, nur abgeschlossene Protokolle
+    # (services/protocol_read_scope.py). Fremdschlüssel über (tenant_id, reading_circle_id).
+    reading_circle_id: Mapped[int | None] = mapped_column(BigInteger)
 
 
 class ProtocolElement(Base, TimestampMixin):

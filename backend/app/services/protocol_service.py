@@ -286,15 +286,12 @@ class ProtocolService:
         tenant_id: int,
         query: str | None = None,
         status: str | None = None,
-        user_id: int | None = None,
-        restrict_to_assigned: bool = False,
+        visible=None,
         skip: int = 0,
         limit: int = 100,
     ):
-        protocol_ids = None
-        if restrict_to_assigned and user_id is not None:
-            protocol_ids = self.access_service.repository.list_protocol_ids(db, user_id=user_id, tenant_id=tenant_id)
-        return self.repository.list(db, tenant_id=tenant_id, query=query, status=status, protocol_ids=protocol_ids, skip=skip, limit=limit)
+        """``visible``: SQL-Bedingung aus AccessService.protocol_read_scope (None = alle des Mandanten)."""
+        return self.repository.list(db, tenant_id=tenant_id, query=query, status=status, visible=visible, skip=skip, limit=limit)
 
     def get_protocol(self, db: Session, protocol_id: int):
         return self.repository.get(db, protocol_id)
