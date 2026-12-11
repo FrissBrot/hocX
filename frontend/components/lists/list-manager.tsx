@@ -1,6 +1,7 @@
 "use client";
 
 import { DocumentExportDialog } from "@/components/documents/export-dialog";
+import dynamic from "next/dynamic";
 import { useParticipantSelectable } from "@/contexts/participant-date-context";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
@@ -106,6 +107,9 @@ function formFromDefinition(definition: StructuredListDefinition): ListDefinitio
   };
 }
 
+// Import-Dialog erst bei Bedarf laden (Bundle der Listen-Seite bleibt gleich)
+const ListImportDialog = dynamic(() => import("@/components/lists/list-import-dialog").then((module) => module.ListImportDialog), { ssr: false });
+
 export function ListManager({
   initialLists,
   initialEntriesByList,
@@ -136,6 +140,7 @@ export function ListManager({
   const [advancedOpen, setAdvancedOpen] = useState(false);
 
   const [exportOpen, setExportOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
 
   const selectedList = useMemo(
     () => lists.find((definition) => definition.id === selectedListId) ?? null,
@@ -563,6 +568,7 @@ export function ListManager({
                   )}
                   {isLive && <ActionMenu items={[
                     { label: t("export"), onClick: () => setExportOpen(true) },
+                    { label: t("import.action"), onClick: () => setImportOpen(true) },
                     { label: t("edit"), onClick: () => openEdit(selectedList) },
                     { label: t("deleteList"), danger: true, onClick: () => void deleteDefinition(selectedList.id) },
                   ]} />}
@@ -611,6 +617,21 @@ export function ListManager({
 
       {exportOpen && selectedListId && (
         <DocumentExportDialog open={exportOpen} onClose={() => setExportOpen(false)} context={{ documentType: "list", params: { list_id: selectedListId } }} />
+      )}
+
+      {importOpen && selectedList && (
+        <ListImportDialog
+          open={importOpen}
+          onClose={() => setImportOpen(false)}
+          definition={selectedList}
+          availableParticipants={availableParticipants}
+          availableEvents={availableEvents}
+          onImported={(result) => {
+            // Neu angelegte Personen kennt die Seite noch nicht: dann ganz neu laden
+            if (result.people_created > 0) window.location.reload();
+            else void reloadEntries(selectedList.id);
+          }}
+        />
       )}
 
       <Modal

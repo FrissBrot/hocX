@@ -2178,6 +2178,35 @@
         "writer"
       ]
     },
+    "POST /api/lists/{list_definition_id}/import": {
+      "handler": "lists.import_list",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "GET /api/lists/{list_definition_id}/import-format": {
+      "handler": "lists.get_list_import_format",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/lists/{list_definition_id}/import-template": {
+      "handler": "lists.download_list_import_template",
+      "allowed": [
+        "admin",
+        "writer"
+      ],
+      "serves_files": true
+    },
+    "POST /api/lists/{list_definition_id}/import/preview": {
+      "handler": "lists.preview_list_import",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "GET /api/media-settings": {
       "handler": "media_settings.get_media_settings",
       "allowed": [

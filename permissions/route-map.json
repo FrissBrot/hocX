@@ -3695,6 +3695,49 @@
         "meetings.edit"
       ]
     },
+    "POST /api/lists/{list_definition_id}/import": {
+      "handler": "lists.import_list",
+      "requires": [
+        "meetings.edit"
+      ],
+      "requires_if": [
+        "participants.manage"
+      ],
+      "branches": [
+        "participants.contacts",
+        "participants.manage",
+        "participants.read"
+      ]
+    },
+    "GET /api/lists/{list_definition_id}/import-format": {
+      "handler": "lists.get_list_import_format",
+      "requires": [
+        "meetings.edit"
+      ],
+      "branches": [
+        "participants.contacts",
+        "participants.manage",
+        "participants.read"
+      ]
+    },
+    "POST /api/lists/{list_definition_id}/import-template": {
+      "handler": "lists.download_list_import_template",
+      "requires": [
+        "meetings.edit"
+      ],
+      "serves_files": true
+    },
+    "POST /api/lists/{list_definition_id}/import/preview": {
+      "handler": "lists.preview_list_import",
+      "requires": [
+        "meetings.edit"
+      ],
+      "branches": [
+        "participants.contacts",
+        "participants.manage",
+        "participants.read"
+      ]
+    },
     "GET /api/media-settings": {
       "handler": "media_settings.get_media_settings",
       "requires": [
