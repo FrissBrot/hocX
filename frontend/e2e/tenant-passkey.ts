@@ -1,4 +1,5 @@
 import type { APIRequestContext, Page } from "@playwright/test";
+import { readFileSync, writeFileSync } from "node:fs";
 import { SoftPasskey } from "./soft-passkey";
 
 // Passkey-Pflicht für Admins (1.15, backend core/passkey_policy.py): Mandantenkonten mit
@@ -31,13 +32,33 @@ export function e2eOrigin(): string {
 }
 
 // Origin, den das Backend für Mandanten-Passkeys erwartet (backend api/routes/auth.py::_expected_origin):
-// ohne feste Domain aus dem Host der Anfrage. Hinter dem Next-Proxy (Rewrite auf INTERNAL_API_URL) ist
-// das der Backend-Container, nicht die Adresse des Browsers; die RP-ID der Optionen nennt den Host.
-export function ceremonyOrigin(rpId: string): string {
-  if (process.env.E2E_PASSKEY_ORIGIN) return process.env.E2E_PASSKEY_ORIGIN;
+// ohne feste Domain aus dem Host der Anfrage - je nach Proxy die Adresse des Browsers oder der
+// Backend-Container. Die Einrichtung probiert die möglichen Werte einmal durch und merkt sich den
+// angenommenen (E2E_PASSKEY_ORIGIN setzt ihn fest).
+const ORIGIN_FILE = "e2e/.auth/tenant-passkey-origin.txt";
+let acceptedOrigin: string | null = process.env.E2E_PASSKEY_ORIGIN ?? null;
+
+// auth.setup.ts findet den Wert, die Worker der Specs lesen ihn aus der Datei
+function knownOrigin(): string | null {
+  if (acceptedOrigin) return acceptedOrigin;
+  try {
+    acceptedOrigin = readFileSync(ORIGIN_FILE, "utf8").trim() || null;
+  } catch {
+    acceptedOrigin = null;
+  }
+  return acceptedOrigin;
+}
+
+function originCandidates(rpId: string): string[] {
   const browser = new URL(e2eOrigin());
-  if (rpId === browser.hostname) return browser.origin;
-  return `https://${rpId}:${process.env.E2E_BACKEND_PORT ?? "8000"}`;
+  const port = process.env.E2E_BACKEND_PORT ?? "8000";
+  const all = [browser.origin, `https://${rpId}:${port}`, `http://${rpId}:${port}`, `https://${rpId}`, `http://${rpId}:${browser.port}`, `https://${rpId}:${browser.port}`];
+  const known = knownOrigin();
+  return [...new Set(known ? [known, ...all] : all)];
+}
+
+export function ceremonyOrigin(rpId: string): string {
+  return knownOrigin() ?? originCandidates(rpId)[0];
 }
 
 // Jede Anfrage der Zeremonie mit dem Origin des Browsers (API-Kontexte setzen ihn nicht selbst)
@@ -48,14 +69,28 @@ function originHeaders(extra?: Record<string, string>): Record<string, string> {
 /** Passkey im Login einrichten (Ticket aus /api/auth/login, Status setup_required). */
 export async function setUpTenantPasskey(context: APIRequestContext, email: string, ticket: string) {
   const passkey = SoftPasskey.create({ synced: true });
-  const start = await context.post("/api/auth/mfa/passkeys/setup/start", { data: { ticket }, headers: originHeaders() });
-  if (!start.ok()) throw new Error(`Passkey-Einrichtung für ${email}: ${await start.text()}`);
-  const { flow_token, public_key } = await start.json();
-  const complete = await context.post("/api/auth/mfa/passkeys/setup/complete", {
-    data: { flow_token, label: "E2E-Software-Passkey", credential: passkey.registration(public_key, ceremonyOrigin(public_key.rp.id)) }, headers: originHeaders(),
-  });
-  if (!complete.ok()) throw new Error(`Passkey-Einrichtung für ${email}: ${await complete.text()}`);
-  await rememberTenantPasskey(email, passkey);
+  let lastError = "";
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    const start = await context.post("/api/auth/mfa/passkeys/setup/start", { data: { ticket }, headers: originHeaders() });
+    if (!start.ok()) throw new Error(`Passkey-Einrichtung für ${email}: ${await start.text()}`);
+    const { flow_token, public_key } = await start.json();
+    const candidates = originCandidates(public_key.rp.id);
+    if (attempt >= candidates.length) break;
+    const origin = candidates[attempt];
+    const complete = await context.post("/api/auth/mfa/passkeys/setup/complete", {
+      data: { flow_token, label: "E2E-Software-Passkey", credential: passkey.registration(public_key, origin) }, headers: originHeaders(),
+    });
+    if (complete.ok()) {
+      if (acceptedOrigin !== origin) console.log(`[tenant-passkey] Origin der Passkey-Zeremonie: ${origin} (RP-ID ${public_key.rp.id})`);
+      acceptedOrigin = origin;
+      writeFileSync(ORIGIN_FILE, origin, { mode: 0o600 });
+      await rememberTenantPasskey(email, passkey);
+      return;
+    }
+    lastError = await complete.text();
+    if (!lastError.includes("passkey_invalid")) break;
+  }
+  throw new Error(`Passkey-Einrichtung für ${email}: ${lastError}`);
 }
 
 /** Anmeldung mit dem gemerkten Passkey (Status verification_required). */
