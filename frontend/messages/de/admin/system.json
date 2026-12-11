@@ -294,6 +294,11 @@
         "title": "Hash-Kette der Sicherheitsprotokolle",
         "detail": "{state, select, broken {Abweichung gefunden: Einträge wurden möglicherweise direkt in der Datenbank verändert oder gelöscht. Vorfall prüfen (RUNBOOK «Hash-Kette»).} behind {Unversiegelte Einträge seit {unsealedMinutes, number} Minuten – Job log_chain_seal prüfen.} other {Audit-Log, Anmeldeereignisse und Vorfall-Zeitleisten sind versiegelt ({seals, number} Siegel).}} {legacy, select, pending {Einträge von vor 1.14 werden als Altbestand versiegelt.} other {}}",
         "problem": "Sicherheitsprotokolle: Hash-Kette gebrochen bzw. Versiegelung im Rückstand"
+      },
+      "mail_domain": {
+        "title": "Mail-Domain (SPF, DKIM, DMARC, CAA)",
+        "detail": "{state, select, not_configured {Nicht eingerichtet – keine Absenderadresse bzw. MAIL_DOMAIN_CHECK_DOMAIN} pending {{domain}: noch nicht geprüft (Job mail_domain_check)} stale {{domain}: letzte Prüfung veraltet} dns_error {{domain}: DNS zuletzt nicht beantwortbar} warning {{domain}: {missing} fehlt oder ungültig} other {{domain}: SPF, CAA und DMARC vorhanden}}{dmarc, select, none { · DMARC im Beobachtungsmodus (p=none)} quarantine { · DMARC quarantine} reject { · DMARC reject} other {}}{dkim, select, ok { · DKIM ok} not_configured { · DKIM-Selektor nicht konfiguriert} other {}}{mtaSts, select, present { · MTA-STS vorhanden} absent { · ohne MTA-STS} other {}}{tlsRpt, select, present { · TLS-RPT vorhanden} absent { · ohne TLS-RPT} other {}}",
+        "problem": "DNS-Einträge der Mail-Domain unvollständig"
       }
     },
     "problems": {

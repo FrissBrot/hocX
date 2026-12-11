@@ -40,6 +40,20 @@ Einige E-Mails kannst du nicht abschalten, weil sie dein Konto schützen:
 Bekommst du einen Sicherheitshinweis, ohne selbst etwas geändert zu haben, melde dich bei der
 Verwaltung deiner Organisation. Mehr dazu unter [Konto & Anmeldung](konto.md).
 
+## So erkennst du eine Mail von hocX {#absender}
+
+- **Absender:** «*Name deiner Organisation* via hocX». Mails der Plattform selbst (z. B. die
+  Test-Mail) kommen nur von «hocX».
+- **Antworten:** Antwortest du auf eine Mail, geht die Antwort an die Kontaktadresse des Betreibers
+  von hocX, nicht an deine Organisation. Fragen zum Inhalt richtest du direkt an deine Organisation.
+- **Logo:** Oben steht das Logo deiner Organisation. Es wird von hocX nachgeladen (für alle
+  Empfängerinnen und Empfänger dieselbe Adresse, ohne Verfolgung, wer die Mail geöffnet hat). Lädt
+  dein Mailprogramm keine Bilder, stehen dort die Initialen der Organisation. Die Mail hat keine
+  Bild-Anhänge.
+- **Fusszeile:** Sie sagt, von welcher Organisation die Mail kommt und warum du sie bekommst – zum
+  Beispiel «Du bekommst diese E-Mail, weil diese Benachrichtigung in deinem Konto bei *Organisation*
+  eingeschaltet ist.» – und verlinkt deine **Benachrichtigungs-Einstellungen**.
+
 ## Personen ohne Login {#ohne-login}
 
 Mitglieder ohne eigenen Login bekommen normalerweise keine E-Mails. Die Verwaltung kann es bei

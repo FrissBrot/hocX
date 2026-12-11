@@ -294,6 +294,11 @@
         "title": "Catena di hash dei registri di sicurezza",
         "detail": "{state, select, broken {Discrepanza trovata: alcune voci potrebbero essere state modificate o eliminate direttamente nella banca dati. Verificare l'incidente (RUNBOOK «Hash-Kette»).} behind {Voci non sigillate da {unsealedMinutes, number} minuti – controllare il job log_chain_seal.} other {Registro di audit, eventi di accesso e cronologie degli incidenti sono sigillati ({seals, number} sigilli).}} {legacy, select, pending {Le voci precedenti alla 1.14 vengono sigillate come esistenti.} other {}}",
         "problem": "Registri di sicurezza: catena di hash interrotta o sigillatura in ritardo"
+      },
+      "mail_domain": {
+        "title": "Dominio e-mail (SPF, DKIM, DMARC, CAA)",
+        "detail": "{state, select, not_configured {Non configurato – nessun indirizzo mittente né MAIL_DOMAIN_CHECK_DOMAIN} pending {{domain}: non ancora verificato (job mail_domain_check)} stale {{domain}: ultima verifica non aggiornata} dns_error {{domain}: DNS senza risposta all’ultima verifica} warning {{domain}: {missing} mancante o non valido} other {{domain}: SPF, CAA e DMARC presenti}}{dmarc, select, none { · DMARC in modalità osservazione (p=none)} quarantine { · DMARC quarantine} reject { · DMARC reject} other {}}{dkim, select, ok { · DKIM ok} not_configured { · selettore DKIM non configurato} other {}}{mtaSts, select, present { · MTA-STS presente} absent { · senza MTA-STS} other {}}{tlsRpt, select, present { · TLS-RPT presente} absent { · senza TLS-RPT} other {}}",
+        "problem": "Record DNS del dominio e-mail incompleti"
       }
     },
     "problems": {

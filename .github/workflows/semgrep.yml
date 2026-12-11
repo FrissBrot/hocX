@@ -54,9 +54,16 @@ jobs:
             --jobs 2 \
             --sarif --output semgrep.sarif
 
-      - name: Upload SARIF
+      - name: Filter suppressed findings
+        # 1.15: Funde mit SARIF-«suppressions» (# nosemgrep: <regel> -- <Begründung>) vor dem Upload
+        # entfernen - sonst erscheinen begründet markierte Fehlalarme als neue Alerts im PR.
         if: always() && hashFiles('semgrep.sarif') != ''
+        # --root: nur mit «nosemgrep: <regel> -- <Begründung>» in der Fundzeile; jeder entfernte Fund steht im Log.
+        run: python3 scripts/ci/filter-sarif.py semgrep.sarif semgrep-filtered.sarif --root .
+
+      - name: Upload SARIF
+        if: always() && hashFiles('semgrep-filtered.sarif') != ''
         uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
-          sarif_file: semgrep.sarif
+          sarif_file: semgrep-filtered.sarif
           category: semgrep

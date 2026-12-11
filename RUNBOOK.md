@@ -3679,6 +3679,29 @@ dig +short MX hocx.ch
 - Prüfen: `dig +short CAA hocx.ch`; nach dem Setzen ein Traefik-Zertifikat erneuern lassen bzw. im Log
   `acme` auf Fehler prüfen.
 
+**7. Prüfung «Mail-Domain» in /admin/system (1.15)**
+- Job `mail_domain_check` (Backend, täglich, unter /admin/jobs auch von Hand) fragt die öffentlichen Einträge oben ab und
+  legt das Ergebnis in Redis ab; /admin/system zeigt es als Check «Mail-Domain». Kein Postfach, kein Secret.
+- Warnung (und ntfy über den bestehenden Alarmweg, entprellt): SPF fehlt, mehrfach oder ohne den konfigurierten
+  `include`; DKIM-Selektor löst nicht zu einem Schlüssel auf; DMARC fehlt oder ist ungültig; CAA fehlt.
+  Hinweis ohne Alarm: DMARC `p=none` («Beobachtungsmodus»), MTA-STS und TLS-RPT vorhanden/fehlend.
+  Grau ohne Alarm: nicht eingerichtet, noch nicht geprüft, Ergebnis älter als 3 Tage, DNS nicht beantwortbar.
+- Einstellungen (`.env`, nur Backend, `deploy.sh` übernimmt sie): `MAIL_DOMAIN_CHECK_DOMAIN` (leer = Domain der
+  Absenderadresse aus /admin/notifications), `MAIL_DKIM_SELECTOR` (für hocx.ch heute `s1233705`; leer = DKIM wird nicht
+  geprüft), optional `MAIL_SPF_INCLUDE` (nur setzen, wenn der Versanddienst wirklich im SPF der Domain stehen muss -
+  bei SMTP2GO prüft SPF die Return-Path-Domain `em1233705`, nicht `hocx.ch`).
+
+**8. Zustellbarkeit der hocX-Mails (1.15)**
+- Absendername «<Organisation> via <Absendername aus /admin/notifications>» für Mails einer Organisation (Name ohne
+  Klammern, @ und Steuerzeichen, gekürzt, RFC-2047-kodiert); Plattform-Mails behalten den Absendernamen.
+- `Reply-To`: `EMAIL_REPLY_TO`, sonst `WEBSITE_CONTACT_EMAIL` (Backend und job-worker); nur eine syntaktisch gültige
+  Adresse, sonst ohne Reply-To (Antworten gehen dann an die noreply-Absenderadresse).
+- Logo im Mailkopf per Link `https://<App-Domain>/api/public/mail-logo/<kennung>.png` statt eingebettetem Bild (kein
+  Anhang «noname» mehr): nur mit HTTPS-Basis-URL, sonst Initialen. Die Kennung ist je Organisation und Logo fest
+  (kein Tracking), ein neues Logo ergibt eine neue URL (abrufbar spätestens nach einer Minute; bis dahin Initialen).
+  Die Kennung hängt an `AUTH_SECRET`: nach einer Rotation zeigen ältere Mails nur noch die Initialen (rein kosmetisch).
+  Fusszeile: Herkunft, Grund der Mail, Link zu den Einstellungen.
+
 **Rückweg:** DMARC jederzeit auf `p=none` zurück; MTA-STS auf `mode: none` setzen und `id` erhöhen (nicht
 einfach den TXT-Eintrag löschen - Absender cachen die Policy bis `max_age`).
 
@@ -4178,6 +4201,8 @@ Zahlen; Einzelheiten stehen in GitHub (Reiter Security) bzw. im privaten Bericht
 | Dependency Review | `.github/workflows/dependency-review.yml` | PRs mit neuer/geänderter Abhängigkeit ab «high» werden rot |
 | Wöchentlicher Scan | `.github/workflows/dependency-scan.yml` | Di 04:43 UTC: pip-audit, npm audit, Trivy (Lockdateien) als SARIF in Code Scanning (Kategorien `dependency-audit`, `trivy-fs`); blockiert nichts. Ausnahmen: Alert in GitHub verwerfen mit Grund, npm/Trivy zusätzlich `.github/*-allowlist.json` |
 | Release-Sperre | `.github/workflows/release-gate.yml`, `scripts/ci/release-gate.py` | Check auf PRs `release/X.Y-int` nach `main` und vor der Promotion in `release.yml` |
+| Semgrep (1.15) | `.github/workflows/semgrep.yml`, `scripts/ci/filter-sarif.py` | vor dem Upload entfernt: Funde mit SARIF-«suppressions», aber nur mit `nosemgrep: <regel> -- <Begründung>` in der Fundzeile (bzw. als Kommentarzeile davor); ein nacktes `# nosemgrep` versteckt nichts. Jeder entfernte Fund steht mit Regel, Datei und Zeile im Log - Änderungen an `.github/` und `scripts/ci/` in der Review prüfen |
+| CodeQL (1.15) | `.github/workflows/codeql.yml`, `.github/codeql/sarif-exclusions.json` | «advanced setup» mit denselben Sprachen und der Standard-Suite; Ausnahmen nur je Regel UND Datei mit Begründung, höchstens `max` Treffer (Standard 1) - ein weiterer Fund bleibt sichtbar (heute: `py/weak-sensitive-data-hashing` in `backend/app/core/password_leak.py`, SHA-1 ist das Format der HIBP-k-Anonymitäts-Abfrage, kein Passwortspeicher). Eine Ausnahme ohne Treffer meldet das Log als «noch nötig?» |
 
 Bootstrap: Fehlt `scripts/ci/release-gate.py` auf `main` (erster Release-PR mit diesem Check), nimmt der Check das Skript aus dem PR, aber nur bei PRs aus demselben Repo und Zweig `release/X.Y-int`; das Log meldet «Bootstrap: Skript aus PR, nicht aus main», und das Skript bekommt dann kein `RELEASE_GATE_TOKEN`. Fork-PRs und andere Zweige bleiben rot. Nach dem ersten Merge nach `main` entfällt der Rückfall von selbst.
 
@@ -4224,5 +4249,6 @@ Promotion (`release.yml`, `strict_sources`) scheitert der Lauf, bis Token gesetz
 5. Secret `RELEASE_GATE_TOKEN` anlegen (siehe oben), ausserdem Labels `schwere:kritisch`, `schwere:hoch`, `schwere:mittel`, `schwere:tief` und je Bedarf `zielversion:X.Y`.
 6. Dependabot-Secrets: Dependabot-PRs sehen nur «Dependabot secrets» (nicht die Actions-Secrets); braucht die CI Secrets, dort hinterlegen.
 7. Nach dem Merge dieses Pakets: `dependabot.yml` wird neu eingelesen (Insights › Dependency graph › Dependabot); nicht mehr gewünschte alte Dependabot-PRs schliessen.
+8. CodeQL auf «advanced» umstellen (1.15, nach dem Merge von `codeql.yml` nach `main`): Settings › Advanced Security › CodeQL analysis › «…» › «Switch to advanced». Solange das Default-Setup aktiv ist, überspringt `codeql.yml` die Analyse mit einem Hinweis (GitHub nähme den Upload nicht an), und die Ausnahme greift nicht. Danach die alte Warnung zu `password_leak.py` schliesst der nächste Lauf von selbst.
 
 **Der Nachtlauf** (ausserhalb des Repos, `/docker/nightly`) lässt die Phase «Abhängigkeiten» weg; Funde legt er weiter als PRs `nightly/bug-…` ab, die diese Sperre zählt.

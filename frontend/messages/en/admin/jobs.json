@@ -387,6 +387,10 @@
       "log_chain_verify": {
         "title": "Verify hash chain",
         "description": "Verifies new seals continuously and the whole chain weekly; sends the head hashes to all owners daily as an anchor. On a mismatch: incident and immediate alert."
+      },
+      "mail_domain_check": {
+        "title": "Check mail domain",
+        "description": "Queries the sender domain’s public DNS records daily (SPF, DKIM, DMARC, CAA, MTA-STS, TLS-RPT) and reports deviations under System. No mailbox, no credentials."
       }
     },
     "kpis": {

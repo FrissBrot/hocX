@@ -6,11 +6,11 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 951 (Plattform-Admin: 244)
+- Routen gesamt: 952 (Plattform-Admin: 244)
 - Mandanten-Routen mit Rechteprüfung: 577
-- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 129
+- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 130
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 1
-- Routen, die Dateiinhalt ausliefern: 36
+- Routen, die Dateiinhalt ausliefern: 37
 
 ## Lücken (Routen ohne Prüfung und ohne Begründung)
 
@@ -50,6 +50,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/public/caldav-profile/d/{download_id}/hocx-pendenzen.mobileconfig` | caldav_connections.fetch_caldav_profile | Apple-Profil-Download nach dem POST: zufälliges Einmal-Handle (TTL 120 s, max. 3 Abrufe, Redis verschlüsselt) aus eingelöstem Ticket + Rate-Limit |
 | `GET /api/public/calendar/{token}.ics` | calendar_feeds.get_calendar_feed | öffentlicher .ics-Abruf: Token + can_subscribe in calendar_feed_service.resolve |
 | `GET /api/public/customers/logos/{key}.png` | public_catalog.get_public_customer_logo | Logo eines auf der Website gelisteten Mandanten: nicht erratbare Kennung, IP-Rate-Limit, sonst 404 |
+| `GET /api/public/mail-logo/{key}.png` | public_catalog.get_mail_logo | Logo einer Organisation im Mailkopf (1.15): nicht erratbare, für alle Empfänger gleiche Kennung, IP-Rate-Limit, sonst 404 |
 | `GET /api/public/share/{token}/download` | public_share.download_public_share_all | öffentliche Freigabelinks: Token + Rate-Limit (share_link_service) |
 | `GET /api/public/share/{token}/files/{file_id}/download` | public_share.download_public_share_file | öffentliche Freigabelinks: Token + Rate-Limit (share_link_service) |
 | `GET /api/public/share/{token}/files/{file_id}/poster` | public_share.get_public_share_poster | öffentliche Freigabelinks: Token + Rate-Limit (share_link_service) |
@@ -139,6 +140,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/public/customers` | öffentlicher Preis-/Kundenkatalog der Website |
 | `GET /api/public/customers/count` | öffentlicher Preis-/Kundenkatalog der Website |
 | `GET /api/public/customers/logos/{key}.png` | Logo eines auf der Website gelisteten Mandanten: nicht erratbare Kennung, IP-Rate-Limit, sonst 404 |
+| `GET /api/public/mail-logo/{key}.png` | Logo einer Organisation im Mailkopf (1.15): nicht erratbare, für alle Empfänger gleiche Kennung, IP-Rate-Limit, sonst 404 |
 | `GET /api/public/maintenance-status` | öffentlicher Wartungsstatus |
 | `GET /api/public/plan-comparison` | öffentlicher Preis-/Kundenkatalog der Website |
 | `GET /api/public/plans` | öffentlicher Preis-/Kundenkatalog der Website |
@@ -674,6 +676,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/public/customers` | öffentlicher Preis-/Kundenkatalog der Website |
 | `GET /api/public/customers/count` | öffentlicher Preis-/Kundenkatalog der Website |
 | `GET /api/public/customers/logos/{key}.png` | Logo eines auf der Website gelisteten Mandanten: nicht erratbare Kennung, IP-Rate-Limit, sonst 404 |
+| `GET /api/public/mail-logo/{key}.png` | Logo einer Organisation im Mailkopf (1.15): nicht erratbare, für alle Empfänger gleiche Kennung, IP-Rate-Limit, sonst 404 |
 | `GET /api/public/maintenance-status` | öffentlicher Wartungsstatus |
 | `GET /api/public/plan-comparison` | öffentlicher Preis-/Kundenkatalog der Website |
 | `GET /api/public/plans` | öffentlicher Preis-/Kundenkatalog der Website |

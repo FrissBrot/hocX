@@ -3,8 +3,9 @@
 Design «hocX E-Mails» (claude.ai/design): ein Rahmen für alle Mails. Oben Logo und Name des
 Vereins, eine weisse Karte mit Rubrik, Titel und höchstens einer Aktion, die Fusszeile ausserhalb.
 Das HTML ist bewusst mit Tabellen und Inline-Styles gebaut (Outlook und Gmail kennen weder Flexbox
-noch <style>-Blöcke zuverlässig), ohne Webfonts und ohne nachgeladene Bilder: das Vereinslogo
-reist als eingebettetes Bild (Content-ID) mit, sonst stehen die Initialen da.
+noch <style>-Blöcke zuverlässig), ohne Webfonts. Einziges Bild ist das Vereinslogo über eine feste,
+für alle Empfänger gleiche HTTPS-URL von hocX (1.15, notifications/mail_logo.py; vorher eingebettet
+per Content-ID, was Gmail als Anhang «noname» zeigte); alt-Text und Rückfall sind die Initialen.
 
 Texte aus documentPdf.json (Schlüssel ``email.*``, ins Backend kopiert von
 scripts/sync-document-i18n.py). Alle Werte aus Daten werden im HTML-Teil escaped; Links zeigen
@@ -13,7 +14,7 @@ zu den Einstellungen) gibt es nur für Personen mit Login - ohne Login führen s
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
 from html import escape
@@ -24,7 +25,6 @@ from app.core import geoip
 from app.documents.strings import strings_for, text
 
 TZ = ZoneInfo("Europe/Zurich")
-LOGO_CID = "hocx-tenant-logo"
 
 # Farben aus dem Design (feste Werte: Mails kennen keine CSS-Variablen und kein Dark-Theme-Token)
 NAVY = "#1f3a6b"
@@ -62,26 +62,18 @@ TITLE_KEYS = {"todo.new": "email.title.todosNew", "todo.reminder": "email.title.
 
 
 @dataclass(frozen=True)
-class InlineImage:
-    cid: str
-    data: bytes
-    subtype: str = "png"
-
-
-@dataclass(frozen=True)
 class Rendered:
     subject: str
     text: str
     html: str
-    images: tuple[InlineImage, ...] = field(default=())
 
 
 @dataclass(frozen=True)
 class Brand:
-    """Kopf der Mail: Vereinsname, Logo (PNG, normalisiert beim Hochladen) oder Initialen."""
+    """Kopf der Mail: Vereinsname, Logo (absolute HTTPS-URL, mail_logo.mail_logo_url) oder Initialen."""
 
     name: str
-    logo: bytes | None = None
+    logo_url: str | None = None
 
     @property
     def initials(self) -> str:
@@ -217,9 +209,11 @@ def _frame(*, brand: Brand | None, label: str, card: str, footer_html: str) -> s
         head_left = f'<span style="font-family:{SERIF};font-size:17px;font-weight:700;color:{INK}">hocX</span>'
     else:
         mark = (
-            f'<img src="cid:{LOGO_CID}" width="40" height="40" alt="{escape(brand.initials, quote=True)}" '
-            'style="display:block;width:40px;height:40px;border-radius:9px;border:1px solid #e3e6eb">'
-            if brand.logo
+            f'<img src="{escape(brand.logo_url, quote=True)}" width="40" height="40" alt="{escape(brand.initials, quote=True)}" '
+            f'style="display:block;width:40px;height:40px;border-radius:9px;border:1px solid #e3e6eb;'
+            # Ohne geladenes Bild zeigen die Programme den alt-Text (Initialen) - lesbar gesetzt
+            f'color:{INK};font-family:{SANS};font-size:14px;font-weight:700;line-height:40px;text-align:center">'
+            if brand.logo_url
             else f'<div style="width:40px;height:40px;line-height:40px;border-radius:9px;background:{NAVY};color:#ffffff;'
             f'font-family:{SANS};font-size:14px;font-weight:700;text-align:center">{escape(brand.initials)}</div>'
         )
@@ -258,10 +252,19 @@ PROFILE_SECURITY_PATH = "/profile/security"
 
 
 def _footer(lang: str, tenant_name: str, *, base_url: str | None, can_login: bool, settings: bool = True, extra: tuple[str, ...] = ()) -> tuple[str, list[str]]:
-    """Fusszeile (HTML, Text): Herkunft; mit Login der Weg zu den Einstellungen, ohne Login an wen
-    man sich wendet. ``settings=False`` für Pflichtmitteilungen ohne Einstellung."""
+    """Fusszeile (HTML, Text): Herkunft, Grund der Mail (1.15, Zustellbarkeit); mit Login der Weg zu
+    den Einstellungen, ohne Login an wen man sich wendet. ``settings=False`` für Pflichtmitteilungen
+    ohne Einstellung - deren Grund steht in ``extra`` (z. B. «Sicherheitshinweise bekommst du immer»),
+    sonst der allgemeine Grund «betrifft dein Konto»."""
     lines_html = [escape(text(lang, "email.footer", tenant=tenant_name))]
     lines_text = [text(lang, "email.footer", tenant=tenant_name)]
+    if settings:
+        reason = text(lang, "email.reasonSettings" if can_login else "email.reasonNoLogin", tenant=tenant_name)
+    else:
+        reason = None if extra else text(lang, "email.reasonAccount", tenant=tenant_name)
+    if reason:
+        lines_html.append(escape(reason))
+        lines_text.append(reason)
     if settings:
         if base_url and can_login:
             # Direkt in die persönlichen Benachrichtigungs-Einstellungen (Mein Profil ›
@@ -281,8 +284,7 @@ def _footer(lang: str, tenant_name: str, *, base_url: str | None, can_login: boo
 
 def _finish(*, subject: str, brand: Brand | None, label: str, card: str, footer: tuple[str, list[str]], plain: list[str]) -> Rendered:
     html = _frame(brand=brand, label=label, card=card, footer_html=footer[0])
-    images = (InlineImage(LOGO_CID, brand.logo),) if brand and brand.logo else ()
-    return Rendered(subject=_one_line(subject), text="\n".join([*plain, "--", *footer[1]]), html=html, images=images)
+    return Rendered(subject=_one_line(subject), text="\n".join([*plain, "--", *footer[1]]), html=html)
 
 
 def _via(lang: str) -> str:

@@ -1,0 +1,87 @@
+name: CodeQL
+
+# 1.15: CodeQL als «advanced setup» statt Default-Setup, damit begründete Ausnahmen im Repo stehen
+# (Default-Setup kennt keine Konfiguration). Gleiche Sprachen, Standard-Suite und Wochenlauf wie bisher.
+# Ausnahmen: .github/codeql/sarif-exclusions.json - je Ausnahme genau eine Regel in genau einer Datei
+# mit Begründung, entfernt von scripts/ci/filter-sarif.py vor dem Upload (eine query-filters-Ausnahme
+# in der CodeQL-Konfiguration gälte für das ganze Repo).
+# Umstellung (einmalig, Mensch): Settings › Code security › CodeQL analysis › «Switch to advanced».
+# Solange das Default-Setup aktiv ist, nähme GitHub den Upload nicht an - der Job prüft das vorher
+# und überspringt die Analyse dann mit einem Hinweis (RUNBOOK 49).
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  schedule:
+    - cron: "27 3 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: codeql-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    name: analyze (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [actions, javascript-typescript, python]
+    steps:
+      - name: Default setup still active?
+        id: mode
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          state="$(gh api "repos/${REPO}/code-scanning/default-setup" --jq .state 2>/dev/null || echo unknown)"
+          echo "state=${state}" >> "$GITHUB_OUTPUT"
+          if [ "${state}" = "configured" ]; then
+            echo "::notice::CodeQL-Default-Setup ist noch aktiv - Analyse übersprungen (RUNBOOK 49, Umstellung auf advanced)."
+          fi
+
+      - name: Checkout
+        if: steps.mode.outputs.state != 'configured'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Initialize CodeQL
+        if: steps.mode.outputs.state != 'configured'
+        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+
+      - name: Analyze
+        if: steps.mode.outputs.state != 'configured'
+        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          category: /language:${{ matrix.language }}
+          upload: never
+          output: sarif-results
+
+      - name: Filter documented exceptions
+        if: steps.mode.outputs.state != 'configured'
+        run: |
+          for file in sarif-results/*.sarif; do
+            python3 scripts/ci/filter-sarif.py "$file" "$file" --exclusions .github/codeql/sarif-exclusions.json
+          done
+
+      - name: Upload SARIF
+        if: steps.mode.outputs.state != 'configured'
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: sarif-results
+          category: /language:${{ matrix.language }}

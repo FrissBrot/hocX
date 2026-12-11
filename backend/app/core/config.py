@@ -415,6 +415,17 @@ class Settings(BaseSettings):
     # den Job tenant_deletion_purge (services/tenant_deletion_service.py). Mindestens 1 Tag.
     tenant_deletion_grace_days: int = Field(default=7, ge=1)
     geoip_auto_update: bool = True
+    # Mailversand (1.15, notifications/email_transport.py): Antwortadresse aller hocX-Mails statt der
+    # noreply-Absenderadresse. Leer = WEBSITE_CONTACT_EMAIL (Kontaktadresse des Betreibers); beide
+    # leer = ohne Reply-To. Nur eine syntaktisch geprüfte Adresse wird gesetzt (reply_to_address).
+    email_reply_to: str | None = None
+    website_contact_email: str | None = None
+    # Prüfung «Mail-Domain» (1.15, services/mail_domain_check.py, RUNBOOK 40): öffentliche DNS-Einträge
+    # der Absender-Domain. Leer = Domain der Absenderadresse aus /admin/notifications. DKIM-Selektor des
+    # Versanddienstes (leer = DKIM nicht prüfen) und optional ein Pflicht-include im SPF-Eintrag.
+    mail_domain_check_domain: str | None = None
+    mail_dkim_selector: str | None = None
+    mail_spf_include: str | None = None
     # Foto-Standorte (app/services/geo_places.py): Ortsdaten aus GeoNames (CC BY 4.0) und swisstopo
     # swissNAMES3D, vom Job geo_places_update (job-worker) monatlich in Postgres geladen. Nur dieser
     # Job lädt herunter, nie mit Koordinaten von Fotos. GEO_PLACES_AUTO_UPDATE=false: kein Download
