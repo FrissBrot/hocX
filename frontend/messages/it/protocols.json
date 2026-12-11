@@ -782,5 +782,7 @@
   "listHiddenNoPermission": "Non esiste ancora uno stato registrato di questa lista. La lista attuale è visibile solo con il permesso «Modificare le sedute».",
   "linkedListEntryHiddenNoPermission": "Voce della lista visibile solo con il permesso «Modificare le sedute»",
   "fineRefundedLater": "Rimborsata in seguito",
-  "todoPredecessorHidden": "Non tutti i compiti aperti del verbale precedente sono stati ripresi."
+  "todoPredecessorHidden": "Non tutti i compiti aperti del verbale precedente sono stati ripresi.",
+  "hiddenBlockHelpTopic": "Perché nascosto?",
+  "hiddenBlockHelp": "Questo blocco è impostato nel suo componente per essere nascosto durante la verbalizzazione («Mostra nell’editor» è disattivato). Durante la preparazione lo vedi attenuato per poterlo controllare. {pdf, select, yes {Compare comunque nel PDF («Mostra nel PDF» è attivo).} other {Non compare nel PDF.}} Puoi modificarlo in Blocchi, nel blocco."
 }

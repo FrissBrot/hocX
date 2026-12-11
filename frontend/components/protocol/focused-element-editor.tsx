@@ -121,6 +121,7 @@ import {
 import { ChartBlockRenderer } from "@/components/protocol/chart-block-renderer";
 import { SessionTodosSection } from "@/components/protocol/session-todos-section";
 import { PdfOmittedHint } from "@/components/protocol/pdf-omitted-hint";
+import { HelpPopover } from "@/components/ui/help-popover";
 import { TodoAssigneeAvatar, TodoDueToneHint, TodoProgress, protocolTodoDue, todoDueBadgeLabel, todoDueTriggerClass } from "@/components/protocol/protocol-todo-display";
 import { localDateToday } from "@/lib/utils/participant-membership";
 import { EventDateTile, EventListToolbar, EventLocation, EventSessionSeparator, EventTagLine, eventTagColor, eventTimeline } from "@/components/protocol/protocol-event-list-display";
@@ -1990,7 +1991,7 @@ function FocusedElementEditorImpl({
                       ) : null}
                     </div>
                   ) : (
-                    <div className="eyebrow">{elementTypeLabel[elementType] ?? elementType}{isHidden ? ` · ${t("hiddenSuffix")}` : ""}<PdfOmittedHint entry={pdfBlockCoverage[block.id]} /></div>
+                    <div className="eyebrow">{elementTypeLabel[elementType] ?? elementType}{isHidden ? <>{` · ${t("hiddenSuffix")}`}<HelpPopover topic={t("hiddenBlockHelpTopic")} docs={{ page: "vorlagen", anchor: "bausteine" }}>{t("hiddenBlockHelp", { pdf: block.export_visible_snapshot ? "yes" : "no" })}</HelpPopover></> : null}<PdfOmittedHint entry={pdfBlockCoverage[block.id]} /></div>
                   )}
                   {blockTitle && !isAutoEventBlock ? <h3>{blockTitle}</h3> : null}
                   {block.description_snapshot ? <p className="muted">{block.description_snapshot}</p> : null}

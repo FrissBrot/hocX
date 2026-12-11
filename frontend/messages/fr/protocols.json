@@ -782,5 +782,7 @@
   "listHiddenNoPermission": "Il n’existe pas encore d’état enregistré de cette liste. La liste actuelle n’est visible qu’avec le droit « Modifier les séances ».",
   "linkedListEntryHiddenNoPermission": "Entrée de liste visible uniquement avec le droit « Modifier les séances »",
   "fineRefundedLater": "Remboursée plus tard",
-  "todoPredecessorHidden": "Toutes les tâches ouvertes du procès-verbal précédent n’ont pas été reprises."
+  "todoPredecessorHidden": "Toutes les tâches ouvertes du procès-verbal précédent n’ont pas été reprises.",
+  "hiddenBlockHelpTopic": "Pourquoi masqué ?",
+  "hiddenBlockHelp": "Ce bloc est réglé dans son composant pour être masqué pendant la rédaction du procès-verbal (« Afficher dans l’éditeur » est désactivé). Pendant la préparation, il apparaît atténué pour que tu puisses le vérifier. {pdf, select, yes {Il figure malgré tout dans le PDF (« Afficher dans le PDF » est activé).} other {Il ne figure pas dans le PDF.}} Tu peux modifier cela sous Blocs, au niveau du bloc."
 }

@@ -782,5 +782,7 @@
   "listHiddenNoPermission": "There is no recorded state of this list yet. The current list is only visible with the “Edit meetings” permission.",
   "linkedListEntryHiddenNoPermission": "List entry only visible with the “Edit meetings” permission",
   "fineRefundedLater": "Refunded later",
-  "todoPredecessorHidden": "Not all open tasks from the previous minutes were carried over."
+  "todoPredecessorHidden": "Not all open tasks from the previous minutes were carried over.",
+  "hiddenBlockHelpTopic": "Why hidden?",
+  "hiddenBlockHelp": "This block is set in its building block to be hidden while taking minutes («Show in protocol editor» is off). During preparation you see it dimmed so you can check it. {pdf, select, yes {It still appears in the PDF («Show in PDF» is on).} other {It does not appear in the PDF.}} You can change this under Building blocks on the block."
 }
