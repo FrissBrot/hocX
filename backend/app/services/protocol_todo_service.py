@@ -30,6 +30,7 @@ from app.schemas.protocol import (
     TodoDetails,
     TodoDetailsUpdate,
     TodoListItem,
+    check_tag_count,
 )
 from app.notifications import inbox as inbox_notifications
 from app.notifications import todos as todo_notifications
@@ -401,6 +402,8 @@ class ProtocolTodoService:
             return None
         assignees_before = set(todo_notifications.assignee_ids(db, todo))
         values = payload.model_dump(exclude_unset=True)
+        if "tags" in values:
+            check_tag_count(values["tags"], todo.tags)  # nur bei geänderten Tags (E16)
         values = self._normalize_due_fields(values)
         # assigned_participant_id/due_event_id/assigned_user_id/closed_in_protocol_id arrive
         # as public UUIDs - resolve to internal ids in place before any of the checks/DB

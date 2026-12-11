@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 import re
+from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import select
@@ -66,7 +67,7 @@ from app.documents.providers import todos as todo_provider
 from app.documents.providers.common import PROTOCOL_STATUS_CODES, spec_fields, text_cell
 from app.documents.richtext import markdown_to_rich, plain_to_rich
 from app.documents.strings import text as pdf_text
-from app.models import Event, FinanceAccount, FinanceTransaction, ListDefinition, Participant, Protocol, ProtocolElementBlock, StoredFile, Tenant
+from app.models import Event, FinanceAccount, ListDefinition, Participant, Protocol, ProtocolElementBlock, StoredFile, Tenant
 from app.schemas.event_field_config import EventFieldConfig
 from app.services.element_config import parse_session_time
 from app.services.linked_todo import TODO_FIELDS, linked_todo_id, load_linked_todo
@@ -321,8 +322,6 @@ def _finance_balance_block(ctx: BuildContext, protocol: Protocol, config: dict, 
 
 
 def _finance_transactions_block(ctx: BuildContext, protocol: Protocol, config: dict, fields: dict) -> FinanceTransactionsBlock:
-    from sqlalchemy import select
-
     from app.services.protocol_period_service import protocol_period, transaction_matches
 
     hidden = _finance_hidden(ctx, protocol)
@@ -331,16 +330,16 @@ def _finance_transactions_block(ctx: BuildContext, protocol: Protocol, config: d
     account = ctx.entity_by_ref(FinanceAccount, config.get("finance_account_id"))
     if account is None:
         return FinanceTransactionsBlock(**fields, table=TableData(columns=[TableColumn(key="date")]))
-    transactions = list(ctx.db.scalars(select(FinanceTransaction).where(FinanceTransaction.account_id == account.id).order_by(FinanceTransaction.transaction_date.asc(), FinanceTransaction.id.asc())))
+    transactions = finance_provider.account_transactions(ctx, account)  # gleiche Momentaufnahme wie der Kontostand (F-284)
     period = protocol_period(ctx.db, protocol)
     filtered = [tx for tx in transactions if transaction_matches(tx.transaction_date, config, protocol_date=protocol.protocol_date, period=period)]
     if str(config.get("finance_filter_type") or "all") == "last_n":
         last_n = int(config.get("finance_last_n") or 10)
         filtered = filtered[-last_n:]
-    opening = 0.0
+    opening = Decimal(0)
     if filtered:
         index = transactions.index(filtered[0])
-        opening = sum(float(tx.amount) for tx in transactions[:index])
+        opening = sum((Decimal(str(tx.amount)) for tx in transactions[:index]), Decimal(0))
     return FinanceTransactionsBlock(
         **fields,
         table=finance_provider.transactions_table(

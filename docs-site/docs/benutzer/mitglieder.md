@@ -131,3 +131,8 @@ Mit der Berechtigung «Datenexporte» erstellst du für eine Person eine Auskunf
 hocX gespeicherten Daten: Aktionsmenü der Zeile → **Datenauskunft**. Die ZIP-Datei ist
 passwortgeschützt, der Abruf wird protokolliert. Jede Person kann ihre eigenen Daten selbst im
 Profil herunterladen.
+
+Erwähnungen in Protokolltexten enthalten nur den Satz bzw. die Tabellenzelle mit dem Namen. Namen
+anderer Personen (auch Gäste ohne Eintrag in der Personenliste), E-Mail-Adressen und
+Telefonnummern sind darin geschwärzt. Lädt eine Person ihre eigenen Daten herunter, fehlen die
+Titel von Protokollen und Traktanden, die sie noch nicht lesen darf; Nummer und Datum stehen da.

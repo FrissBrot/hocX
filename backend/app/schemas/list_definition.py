@@ -13,6 +13,16 @@ from app.schemas.protocol import PgInteger
 ListValueType = Literal["text", "participant", "participants", "event"]
 
 
+def _strip_not_blank(value: str | None) -> str | None:
+    """Namen und Spaltentitel ohne Rand-Leerzeichen; nur Leerzeichen gilt als leer (F-392)."""
+    if value is None:
+        return value
+    cleaned = value.strip()
+    if not cleaned:
+        raise ValueError("must not be blank")
+    return cleaned
+
+
 class ListColumnRead(BaseModel):
     """Eine Spalte einer Liste. ``id`` ist der Spalten-Key in ``ListEntryRead.values`` und in
     Konfigurationen (Gruppieren, Sortieren, Filtern, feste Spalte)."""
@@ -27,10 +37,14 @@ class ListColumnCreate(BaseModel):
     title: str = Field(min_length=1, max_length=200)
     value_type: ListValueType = "text"
 
+    _title_not_blank = field_validator("title")(_strip_not_blank)
+
 
 class ListColumnUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=200)
     value_type: ListValueType | None = None
+
+    _title_not_blank = field_validator("title")(_strip_not_blank)
 
 
 class ListColumnOrder(BaseModel):
@@ -56,6 +70,8 @@ class ListDefinitionCreate(ListDefinitionBase):
     # verwerfen - sonst gingen Daten alter Clients unbemerkt verloren (Migration 0186).
     model_config = ConfigDict(extra="forbid")
 
+    _name_not_blank = field_validator("name")(_strip_not_blank)
+
     # Startspalten; ohne Angabe eine Text-Spalte (Titel aus der UI, z. B. «Name»)
     columns: list[ListColumnCreate] = Field(default_factory=list, max_length=20)
 
@@ -71,6 +87,7 @@ class ListDefinitionUpdate(BaseModel):
     is_group_source: bool | None = None
     # NOT-NULL-Spalten: Weglassen ja, ausdrückliches null nein (sonst IntegrityError im Fehlerprotokoll)
     _reject_null = field_validator("name", "is_active", "is_group_source")(reject_null)
+    _name_not_blank = field_validator("name")(_strip_not_blank)
     # Rollen: Spalte, die einen Eintrag benennt / Spalte mit den Verantwortlichen (null = keine)
     label_column_id: str | None = Field(default=None, max_length=64)
     responsible_column_id: str | None = Field(default=None, max_length=64)

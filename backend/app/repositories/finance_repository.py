@@ -4,7 +4,8 @@ import uuid
 from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal
 
-from sqlalchemy import case, func, select
+from sqlalchemy import BigInteger, any_, bindparam, case, func, select
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Session
 
 from app.models.entities import (
@@ -317,9 +318,11 @@ class FinanceRepository:
     # ── Transactions ──────────────────────────────────────────────────────────
 
     def list_transactions(
-        self, db: Session, account_id: int, skip: int = 0, limit: int = 50, *, year: int | None = None,
-        period: tuple[date, date] | None = None,
+        self, db: Session, account_id: int, skip: int = 0, limit: int | None = 50, *, year: int | None = None,
+        period: tuple[date, date] | None = None, only_ids: set[int] | None = None,
     ) -> list[FinanceTransactionRead]:
+        """Buchungen eines Kontos, neueste zuerst. ``only_ids``: genau diese Buchungen (Protokoll-
+        Finanzblock), ohne Seitenlimit - sonst fehlten bei vielen Buchungen die älteren (F-362)."""
         # Running balance must reflect the account's full chronological history, not just
         # the current page, so it's computed as a window function over all of the account's
         # transactions before the outer query applies the newest-first pagination (and the
@@ -340,12 +343,13 @@ class FinanceRepository:
             period = (date(year, 1, 1), date(year, 12, 31))
         if period is not None:
             statement = statement.where(FinanceTransaction.transaction_date >= period[0], FinanceTransaction.transaction_date <= period[1])
-        rows = db.execute(
-            statement
-            .order_by(FinanceTransaction.transaction_date.desc(), FinanceTransaction.id.desc())
-            .offset(skip)
-            .limit(limit)
-        ).all()
+        if only_ids is not None:
+            # als ein Array-Parameter: auch zehntausende IDs bleiben ein gebundener Wert
+            statement = statement.where(FinanceTransaction.id == any_(bindparam("only_ids", sorted(only_ids), type_=ARRAY(BigInteger))))
+        statement = statement.order_by(FinanceTransaction.transaction_date.desc(), FinanceTransaction.id.desc()).offset(skip)
+        if limit is not None:
+            statement = statement.limit(limit)
+        rows = db.execute(statement).all()
         # public_ids gesammelt auflösen statt pro Zeile (Audit MAIN-BE-017).
         account_public_ids = public_id_service.resolve_public_ids(db, FinanceAccount, [account_id])
         protocol_public_ids = public_id_service.resolve_public_ids(

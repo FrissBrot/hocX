@@ -178,7 +178,11 @@ def list_pending_fines(
     user: CurrentUser = Depends(get_current_user),
 ):
     internal_id = _require_protocol_fine_reader(db, protocol_id, user)
-    return repo.list_pending_fines_for_protocol(db, internal_id, user.current_tenant_id)
+    # Bussen früherer Protokolle nur aus Protokollen, die die Person lesen darf (wie GET /fines)
+    scope = access_service.protocol_read_scope(db, user)
+    return repo.list_pending_fines_for_protocol(
+        db, internal_id, user.current_tenant_id, origin_readable=scope.readable(AttendanceFine.protocol_id) if scope is not None else None,
+    )
 
 
 @router.get("/protocols/{protocol_id}/fines", response_model=list[AttendanceFineRead])

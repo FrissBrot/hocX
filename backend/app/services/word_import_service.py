@@ -79,7 +79,9 @@ _ATTENDANCE_TABLE_KEYWORDS = ("name", "teilnehmer", "mitglied", "anwesend")
 _EVENT_TABLE_KEYWORDS = ("datum", "termin", "anlass", "sitzung")
 _NAME_SPLIT_PATTERN = re.compile(r"[,/&]| und ")
 
-_DATE_PATTERN = re.compile(r"(\d{1,2})\.\s?(\d{1,2})\.\s?(\d{2,4})")
+# Ganze Zahlen (keine Ziffer bzw. Versionsstelle davor/danach), Jahr zwei- oder vierstellig: «1.2.202»
+# oder «11.12.2024.3» sind kein Datum (F-340; früher wurde «202» zum Jahr 2202).
+_DATE_PATTERN = re.compile(r"(?<![\d.])(\d{1,2})\.\s?(\d{1,2})\.\s?(\d{4}|\d{2})(?!\d|\.\d)")
 _DATE_TEXT_PATTERN = re.compile(r"(\d{1,2})\.?\s+(" + "|".join(_GERMAN_MONTHS) + r")\s+(\d{4})", re.IGNORECASE)
 
 _EVENT_MATCH_THRESHOLD = 0.8

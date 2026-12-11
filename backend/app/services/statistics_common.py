@@ -186,6 +186,16 @@ class AttendanceCounts:
             self.absent += 1
 
 
+ATTENDANCE_STATUSES = ("present", "late", "excused", "absent")
+
+
+def attendance_status(entry: dict) -> str:
+    """Status eines Anwesenheitseintrags für Zählungen: ohne oder mit unbekanntem Status «abwesend»
+    (Entscheid E6, 1.15). Statistik, Kennzahlen und Anwesenheitsmatrix zählen gleich."""
+    status = entry.get("status")
+    return status if isinstance(status, str) and status in ATTENDANCE_STATUSES else "absent"
+
+
 @dataclass
 class ParticipantAttendance:
     key: str
@@ -212,10 +222,15 @@ def aggregate_attendance(
         entries = (config or {}).get("attendance_entries", []) if config else []
         month_key = proto_date.strftime("%Y-%m") if proto_date else None
         for entry in entries:
-            name = entry.get("participant_name") or "Unbekannt"
+            if not isinstance(entry, dict):
+                continue
+            # Altbestand mit Nicht-Text (Z-2): als unbekannt bzw. ohne Status lesen statt mit 500 abbrechen
+            name = entry.get("participant_name")
+            name = name if isinstance(name, str) and name else "Unbekannt"
             pid = entry.get("participant_id")
-            key = f"id:{pid}" if pid is not None else f"name:{name}"
-            status = entry.get("status") or "absent"
+            key = f"id:{pid}" if isinstance(pid, (int, str)) and not isinstance(pid, bool) else f"name:{name}"
+            # Ohne Status gilt die Person als abwesend (Entscheid E6, gleich wie die Anwesenheitsmatrix)
+            status = attendance_status(entry)
 
             row = per_participant.get(key)
             if row is None:

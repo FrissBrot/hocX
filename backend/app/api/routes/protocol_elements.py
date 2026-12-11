@@ -741,6 +741,7 @@ def create_protocol_element_block_from_event(
             protocol_element_id=element.id,
             event_id=event_internal_id,
             tenant_id=user.current_tenant_id,
+            actor=user,
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
