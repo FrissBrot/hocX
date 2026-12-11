@@ -137,6 +137,49 @@ def _import_scope(user: CurrentUser, column_map: str) -> dict:
     }
 
 
+def _import_format_context(db: Session, user: CurrentUser) -> tuple[dict[str, str], object, dict[str, str], int]:
+    from app.documents.strings import strings_for
+    from app.models import Tenant
+    from app.schemas.event_field_config import EventFieldConfig
+    from app.services import event_table_format
+    from app.services.event_service import swiss_today
+
+    strings = strings_for(user.preferred_language)
+    field_config = EventFieldConfig.from_stored(db.scalar(select(Tenant.event_field_config_json).where(Tenant.id == user.current_tenant_id)))
+    org = event_table_format.org_examples(db, user.current_tenant_id, people_allowed=user.can(P.PARTICIPANTS_READ))
+    return strings, field_config, org, swiss_today().year + 1
+
+
+class ImportFormatColumn(BaseModel):
+    field: str
+    header: str
+    # Format-Art (Frontend common.importFormat.kinds.<format>): text, markdown, date, time, count, bool, people, tag
+    format: str
+    required: bool
+
+
+class ImportFormatRead(BaseModel):
+    """Beispiel des Importformats (generisch, auch für andere Tabellen-Importe gedacht)."""
+
+    columns: list[ImportFormatColumn]
+    rows: list[list[str]]
+
+
+@router.get("/events/import-format", response_model=ImportFormatRead)
+def get_event_import_format(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Spalten und Beispielzeilen des Termin-Imports aus derselben Definition wie Import und Export
+    (event_table_format.py), Beispielwerte aus der eigenen Organisation (Tag, Standort, Personenname
+    nur mit participants.read), sonst neutrale Platzhalter."""
+    require_permission(user, P.MEETINGS_EDIT)
+    from app.services import event_table_format
+
+    strings, field_config, org, year = _import_format_context(db, user)
+    return ImportFormatRead(
+        columns=[ImportFormatColumn(**column) for column in event_table_format.column_spec(strings, field_config)],
+        rows=event_table_format.example_rows(strings, field_config, year=year, org=org, person=True),
+    )
+
+
 @router.get("/events/import-template")
 def download_event_import_template(
     format: Literal["csv", "xlsx"] = Query(default="csv"),
@@ -145,17 +188,14 @@ def download_event_import_template(
 ):
     """Beispieldatei für den Termin-Import: alle Spalten (Sprache der Person, eigene Namen der
     Spezialfelder) und zwei Beispielzeilen - dasselbe Format wie der CSV/Excel-Export der Termine.
-    Enthält keine Personendaten, daher unverschlüsselt."""
+    Tag und Standort aus der eigenen Organisation, keine Personennamen, daher unverschlüsselt."""
     require_permission(user, P.MEETINGS_EDIT)
     from app.documents import exports as extra_formats
-    from app.documents.strings import strings_for
-    from app.models import Tenant
-    from app.schemas.event_field_config import EventFieldConfig
     from app.services import event_table_format
 
-    strings = strings_for(user.preferred_language)
-    field_config = EventFieldConfig.from_stored(db.scalar(select(Tenant.event_field_config_json).where(Tenant.id == user.current_tenant_id)))
-    tables = [(strings.get("eventImport.sheet", "Termine"), event_table_format.template_rows(strings, field_config))]
+    strings, field_config, org, year = _import_format_context(db, user)
+    org = {key: value for key, value in org.items() if key != "person"}
+    tables = [(strings.get("eventImport.sheet", "Termine"), event_table_format.template_rows(strings, field_config, year=year, org=org))]
     filename = strings.get("eventImport.templateFile", "termine-importvorlage")
     if format == "xlsx":
         content = extra_formats.to_xlsx(tables)

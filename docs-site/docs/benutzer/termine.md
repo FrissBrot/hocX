@@ -75,8 +75,10 @@ Fotoalben) der Termin erscheint.
 Über **Import (CSV/Excel)** lädst du eine ganze Jahresplanung auf einmal, über **Export** holst du
 die Termine als CSV- oder Excel-Datei heraus. Beide sprechen **dasselbe Format**: exportieren, in
 Excel bearbeiten und wieder importieren funktioniert ohne Umbenennen von Spalten. Im
-Import-Dialog gibt es dazu **Beispieldatei (Excel)** und **Beispieldatei (CSV)** mit allen Spalten
-und zwei Beispielzeilen; **Format anzeigen** listet die Spalten mit ihrem Inhalt.
+Import-Dialog zeigt **Beispiel anzeigen** jederzeit alle Spalten mit Beschreibung, erlaubten
+Werten und Pflicht sowie zwei Beispielzeilen (mit einem Tag, Standort und Namen aus deiner
+Organisation, sonst neutralen Werten). Unter **Beispieldatei herunterladen** gibt es dieselbe
+Vorlage als **Excel** oder **CSV** (ohne Personennamen).
 
 | Spalte | Inhalt |
 |---|---|

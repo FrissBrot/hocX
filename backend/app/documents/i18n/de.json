@@ -1078,6 +1078,7 @@
       "tag": "Lager",
       "title": "Sommerlager"
     },
+    "examplePerson": "Vorname Nachname",
     "sheet": "Termine",
     "templateFile": "termine-importvorlage",
     "yes": "ja"

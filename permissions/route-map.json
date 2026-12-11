@@ -2650,10 +2650,22 @@
         "participants.read"
       ]
     },
+    "GET /api/events/import-format": {
+      "handler": "events.get_event_import_format",
+      "requires": [
+        "meetings.edit"
+      ],
+      "branches": [
+        "participants.read"
+      ]
+    },
     "GET /api/events/import-template": {
       "handler": "events.download_event_import_template",
       "requires": [
         "meetings.edit"
+      ],
+      "branches": [
+        "participants.read"
       ],
       "serves_files": true
     },

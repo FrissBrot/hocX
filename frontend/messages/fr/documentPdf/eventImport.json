@@ -42,6 +42,7 @@
       "tag": "Camp",
       "location": "Terrain de camp",
       "description": "Deux semaines sous tente"
-    }
+    },
+    "examplePerson": "Prénom Nom"
   }
 }

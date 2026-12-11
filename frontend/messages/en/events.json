@@ -169,24 +169,25 @@
     "totalRows": "{count} row(s) total",
     "valid": "{count} valid",
     "withErrors": "{count} with errors",
-    "templateCsv": "Sample file (CSV)",
-    "templateXlsx": "Sample file (Excel)",
-    "columnName": "Column",
-    "columnContent": "Content",
-    "columnHelp": {
-      "title": "Required. Title of the event.",
-      "startDate": "Required. DD.MM.YYYY, YYYY-MM-DD or an Excel date.",
-      "endDate": "Empty for single-day events. Same formats as the start date.",
-      "time": "Time, e.g. 19:30, 19.30 or 1930. Empty = all day.",
-      "tag": "Exactly one tag. A new tag is created as in the event dialog.",
-      "text": "Free text.",
-      "markdown": "Free text, line breaks are kept.",
-      "count": "Whole number from 0.",
-      "cancelled": "“yes” if cancelled, otherwise empty.",
-      "people": "Names or email addresses, several separated by “;”. Only people found unambiguously are added."
-    },
     "peopleCount": "{count, plural, one {# person} other {# people}}",
-    "withWarnings": "{count, plural, one {# note} other {# notes}}"
+    "withWarnings": "{count, plural, one {# note} other {# notes}}",
+    "fieldHelp": {
+      "title": "Title of the event.",
+      "event_date": "First day of the event.",
+      "event_end_date": "Last day of a multi-day event, otherwise empty.",
+      "start_time": "Start of the event.",
+      "end_time": "End of the event.",
+      "tag": "Kind of event, e.g. meeting or camp.",
+      "location": "Place of the event.",
+      "description": "Description of the event.",
+      "program": "Schedule, times, meeting points.",
+      "participant_count": "Expected or actual number of participants.",
+      "is_cancelled": "The event is cancelled.",
+      "organizer_ids": "People organising the event.",
+      "leadership_ids": "People in the leadership team.",
+      "participant_ids": "Participating people.",
+      "special": "Special field, can be renamed in the settings."
+    }
   },
   "list": {
     "emptyTitle": "No events found",

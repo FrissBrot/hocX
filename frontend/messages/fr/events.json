@@ -169,24 +169,25 @@
     "totalRows": "{count} ligne(s) au total",
     "valid": "{count} valides",
     "withErrors": "{count} avec erreurs",
-    "templateCsv": "Fichier d'exemple (CSV)",
-    "templateXlsx": "Fichier d'exemple (Excel)",
-    "columnName": "Colonne",
-    "columnContent": "Contenu",
-    "columnHelp": {
-      "title": "Obligatoire. Titre de l'événement.",
-      "startDate": "Obligatoire. JJ.MM.AAAA, AAAA-MM-JJ ou date Excel.",
-      "endDate": "Vide pour un événement d'un jour. Mêmes formats que la date de début.",
-      "time": "Heure, p. ex. 19:30, 19.30 ou 1930. Vide = toute la journée.",
-      "tag": "Une seule étiquette. Une nouvelle étiquette est créée comme dans le dialogue de l'événement.",
-      "text": "Texte libre.",
-      "markdown": "Texte libre, les retours à la ligne sont conservés.",
-      "count": "Nombre entier à partir de 0.",
-      "cancelled": "« oui » si annulé, sinon vide.",
-      "people": "Noms ou adresses e-mail, séparés par « ; ». Seules les personnes trouvées sans ambiguïté sont inscrites."
-    },
     "peopleCount": "{count, plural, one {# personne} other {# personnes}}",
-    "withWarnings": "{count, plural, one {# remarque} other {# remarques}}"
+    "withWarnings": "{count, plural, one {# remarque} other {# remarques}}",
+    "fieldHelp": {
+      "title": "Titre de l'événement.",
+      "event_date": "Premier jour de l'événement.",
+      "event_end_date": "Dernier jour d'un événement de plusieurs jours, sinon vide.",
+      "start_time": "Début de l'événement.",
+      "end_time": "Fin de l'événement.",
+      "tag": "Type d'événement, p. ex. réunion ou camp.",
+      "location": "Lieu de l'événement.",
+      "description": "Description de l'événement.",
+      "program": "Déroulement, horaires, points de rencontre.",
+      "participant_count": "Nombre de participants prévu ou effectif.",
+      "is_cancelled": "L'événement est annulé.",
+      "organizer_ids": "Personnes qui organisent l'événement.",
+      "leadership_ids": "Personnes de l'équipe d'encadrement.",
+      "participant_ids": "Personnes participantes.",
+      "special": "Champ spécial, renommable dans les paramètres."
+    }
   },
   "list": {
     "emptyTitle": "Aucun événement trouvé",

@@ -4,8 +4,8 @@ import { useMemo } from "react";
 import { useTranslations } from "next-intl";
 
 import { ColumnMap, ColumnMappingModal } from "@/components/import/column-mapping-modal";
+import { ImportFormat, ImportFormatColumn, ImportFormatExample } from "@/components/import/import-format-example";
 import { Badge } from "@/components/ui/badge";
-import { DataTable } from "@/components/ui/data-table";
 import { HelpPopover } from "@/components/ui/help-popover";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch, LONG_RUNNING_TIMEOUT_MS } from "@/lib/api/client";
@@ -32,20 +32,6 @@ export type EventCsvTargetField = (typeof EVENT_IMPORT_FIELDS)[number];
 type TFunc = (key: string, values?: Record<string, string | number | Date>) => string;
 
 const REQUIRED_FIELDS: readonly EventCsvTargetField[] = ["title", "event_date"];
-
-/** Hilfetext je Feld (events.importModal.columnHelp.<art>). */
-function helpKind(field: EventCsvTargetField): string {
-  if (field === "title") return "title";
-  if (field === "event_date") return "startDate";
-  if (field === "event_end_date") return "endDate";
-  if (field === "tag") return "tag";
-  if (field === "is_cancelled") return "cancelled";
-  if (field === "description" || field === "program") return "markdown";
-  if (field.endsWith("_time") || field.startsWith("spezial_time")) return "time";
-  if (field === "participant_count" || field.startsWith("spezial_count")) return "count";
-  if (field.endsWith("_ids")) return "people";
-  return "text";
-}
 
 export function eventCsvTargetFields(
   tPdf: TFunc,
@@ -95,6 +81,12 @@ export function EventImportDialog({
     return row.error ?? "";
   }
 
+  // Kurzbeschreibung je Spalte (events.importModal.fieldHelp.<feld>, Spezialfelder gemeinsam)
+  function describeColumn(column: ImportFormatColumn): string {
+    const key = column.field.startsWith("spezial") ? "special" : column.field;
+    return t.has(`importModal.fieldHelp.${key}`) ? t(`importModal.fieldHelp.${key}`) : "";
+  }
+
   function warningText(warning: { code: string; params: Record<string, string | number> }): string {
     return t.has(`csvWarnings.${warning.code}`) ? t(`csvWarnings.${warning.code}`, warning.params) : warning.code;
   }
@@ -118,17 +110,6 @@ export function EventImportDialog({
     }
   }
 
-  const templateLinks = (
-    <>
-      <a className="button-secondary button-ghost" href="/api/events/import-template?format=xlsx" download>
-        {t("importModal.templateXlsx")}
-      </a>
-      <a className="button-secondary button-ghost" href="/api/events/import-template?format=csv" download>
-        {t("importModal.templateCsv")}
-      </a>
-    </>
-  );
-
   return (
     <ColumnMappingModal<EventCsvTargetField, EventImportPreview>
       open={open}
@@ -139,32 +120,21 @@ export function EventImportDialog({
       loadPreview={loadImportPreview}
       onImport={runImport}
       errorMessage={(error) => apiErrorMessage(error, tCommon, "csvImportErrors", t("toasts.previewFailed"))}
-      secondaryAction={templateLinks}
       help={
-        <details className="card import-help-card">
-          <summary className="import-help-summary">
-            <span>
-              {t("importModal.showFormat")}
+        <ImportFormatExample
+          loadFormat={() => browserApiFetch<ImportFormat>("/api/events/import-format")}
+          describe={describeColumn}
+          downloads={{ csv: "/api/events/import-template?format=csv", xlsx: "/api/events/import-template?format=xlsx" }}
+          intro={
+            <p className="muted">
+              {t("importModal.formatHelp")}
               <HelpPopover topic={t("importModal.title")} docs={{ page: "termine", anchor: "csv-import" }}>
                 {t("help.csvImport")}
               </HelpPopover>
-            </span>
-            <span className="muted">{t("importModal.requiredFields")}</span>
-          </summary>
-          <div className="import-help-body">
-            <p className="muted">{t("importModal.formatHelp")}</p>
-            <DataTable columns={[t("importModal.columnName"), t("importModal.columnContent")]}>
-              {targets.map((target) => (
-                <tr key={target.field}>
-                  <td>
-                    <code>{target.label}</code>
-                  </td>
-                  <td>{t(`importModal.columnHelp.${helpKind(target.field)}`)}</td>
-                </tr>
-              ))}
-            </DataTable>
-          </div>
-        </details>
+            </p>
+          }
+          summaryExtra={t("importModal.requiredFields")}
+        />
       }
       previewColumns={[
         t("importModal.previewColumns.number"),

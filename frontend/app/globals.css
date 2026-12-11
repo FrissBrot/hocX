@@ -15167,3 +15167,44 @@ html .chart-type-select { min-width: 220px; }
 }
 html .submission-link-input { flex: 1; min-width: 160px; }
 .tag-color-dot { border-radius: 50%; display: inline-block; flex-shrink: 0; }
+
+/* Aufklappbares Importformat (components/import/import-format-example.tsx), alle Tabellen-Importe */
+.import-help-card {
+  overflow: hidden;
+}
+
+.import-help-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  cursor: pointer;
+  font-weight: 700;
+  list-style: none;
+}
+
+.import-help-summary::-webkit-details-marker {
+  display: none;
+}
+
+.import-help-card[open] .import-help-summary {
+  padding-bottom: var(--space-3);
+  margin-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.import-help-body {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.import-format-downloads {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.import-format-cell {
+  white-space: pre-line;
+}

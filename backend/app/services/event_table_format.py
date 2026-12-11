@@ -389,25 +389,74 @@ def export_rows(db: Session, tenant_id: int, events: list, strings: dict[str, st
     return rows
 
 
-def template_rows(strings: dict[str, str], field_config) -> list[list[str]]:
-    """Beispieldatei: alle sichtbaren Spalten, eine eintägige Sitzung mit Zeiten und ein Lager."""
+# Darstellung eines Felds in der Spaltenliste (Format-Texte im Frontend: common.importFormat.kinds.<format>)
+_FORMAT_OVERRIDES = {"tag": "tag", "description": "markdown", "program": "markdown"}
+REQUIRED_FIELDS = ("title", "event_date")
+
+
+def column_spec(strings: dict[str, str], field_config) -> list[dict]:
+    """Spaltendefinition für Beispiel, Vorlage und Hilfe: Feld, Spaltenkopf, Format, Pflicht.
+    Dieselbe Quelle wie Import (import_aliases) und Export (export_rows)."""
+    return [
+        {"field": field, "header": header, "format": _FORMAT_OVERRIDES.get(field, FIELD_KINDS[field]), "required": field in REQUIRED_FIELDS}
+        for field, header in header_labels(strings, field_config).items()
+    ]
+
+
+def org_examples(db: Session, tenant_id: int, *, people_allowed: bool) -> dict[str, str]:
+    """Beispielwerte aus der eigenen Organisation: häufigster Tag und Standort der Termine und
+    (nur mit participants.read) ein aktiver Personenname. Fehlt etwas, gelten neutrale Werte."""
+    from sqlalchemy import func
+
+    from app.models import Event
+
+    def most_common(column) -> str | None:
+        return db.scalar(
+            select(column).where(Event.tenant_id == tenant_id, column.is_not(None), column != "")
+            .group_by(column).order_by(func.count().desc(), column.asc()).limit(1)
+        )
+
+    result: dict[str, str] = {}
+    tag = most_common(Event.tag)
+    if tag and len(tag) <= 100:
+        result["tag"] = tag
+    location = most_common(Event.location)
+    if location and len(location) <= 200:
+        result["location"] = location
+    if people_allowed:
+        name = db.scalar(
+            select(Participant.display_name).where(Participant.tenant_id == tenant_id, Participant.is_active.is_(True))
+            .order_by(Participant.display_name.asc(), Participant.id.asc()).limit(1)
+        )
+        if name:
+            result["person"] = name
+    return result
+
+
+def example_rows(strings: dict[str, str], field_config, *, year: int, org: dict[str, str] | None = None, person: bool = False) -> list[list[str]]:
+    """Zwei Beispielzeilen (eintägige Sitzung mit Zeiten, mehrtägiges Lager) in Spaltenreihenfolge.
+    ``org``: Werte der eigenen Organisation; ``person``: Personenspalte mit einem Namen füllen
+    (Name aus ``org`` oder neutraler Platzhalter) - nur für die Anzeige, nicht für die Datei."""
+    org = org or {}
     labels = header_labels(strings, field_config)
+    person_name = org.get("person") or strings.get("eventImport.examplePerson", "")
     examples = [
         {
             "title": strings.get("eventImport.example1.title", ""),
-            "event_date": "05.05.2027",
+            "event_date": f"05.05.{year}",
             "start_time": "19:30",
             "end_time": "21:30",
-            "tag": strings.get("eventImport.example1.tag", ""),
-            "location": strings.get("eventImport.example1.location", ""),
+            "tag": org.get("tag") or strings.get("eventImport.example1.tag", ""),
+            "location": org.get("location") or strings.get("eventImport.example1.location", ""),
             "description": strings.get("eventImport.example1.description", ""),
             "program": strings.get("eventImport.example1.program", ""),
             "participant_count": "12",
+            "organizer_ids": person_name if person else "",
         },
         {
             "title": strings.get("eventImport.example2.title", ""),
-            "event_date": "10.07.2027",
-            "event_end_date": "24.07.2027",
+            "event_date": f"10.07.{year}",
+            "event_end_date": f"24.07.{year}",
             "tag": strings.get("eventImport.example2.tag", ""),
             "location": strings.get("eventImport.example2.location", ""),
             "description": strings.get("eventImport.example2.description", ""),
@@ -415,4 +464,10 @@ def template_rows(strings: dict[str, str], field_config) -> list[list[str]]:
             "spezial_count1": "30",
         },
     ]
-    return [list(labels.values())] + [[example.get(field, "") for field in labels] for example in examples]
+    return [[example.get(field, "") for field in labels] for example in examples]
+
+
+def template_rows(strings: dict[str, str], field_config, *, year: int, org: dict[str, str] | None = None) -> list[list[str]]:
+    """Beispieldatei: Kopfzeile plus Beispielzeilen, ohne Personennamen (die Datei verlässt den
+    Server unverschlüsselt)."""
+    return [list(header_labels(strings, field_config).values())] + example_rows(strings, field_config, year=year, org=org)

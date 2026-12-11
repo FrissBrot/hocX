@@ -169,24 +169,25 @@
     "totalRows": "{count} riga/he totali",
     "valid": "{count} validi",
     "withErrors": "{count} con errori",
-    "templateCsv": "File di esempio (CSV)",
-    "templateXlsx": "File di esempio (Excel)",
-    "columnName": "Colonna",
-    "columnContent": "Contenuto",
-    "columnHelp": {
-      "title": "Obbligatorio. Titolo dell'evento.",
-      "startDate": "Obbligatorio. GG.MM.AAAA, AAAA-MM-GG o data Excel.",
-      "endDate": "Vuoto per eventi di un giorno. Stessi formati della data di inizio.",
-      "time": "Ora, p. es. 19:30, 19.30 o 1930. Vuoto = tutto il giorno.",
-      "tag": "Esattamente un tag. Un nuovo tag viene creato come nel dialogo dell'evento.",
-      "text": "Testo libero.",
-      "markdown": "Testo libero, gli a capo vengono mantenuti.",
-      "count": "Numero intero da 0.",
-      "cancelled": "«sì» se annullato, altrimenti vuoto.",
-      "people": "Nomi o indirizzi e-mail, separati da «;». Vengono inseriti solo i risultati univoci."
-    },
     "peopleCount": "{count, plural, one {# persona} other {# persone}}",
-    "withWarnings": "{count, plural, one {# avviso} other {# avvisi}}"
+    "withWarnings": "{count, plural, one {# avviso} other {# avvisi}}",
+    "fieldHelp": {
+      "title": "Titolo dell'evento.",
+      "event_date": "Primo giorno dell'evento.",
+      "event_end_date": "Ultimo giorno di un evento di più giorni, altrimenti vuoto.",
+      "start_time": "Inizio dell'evento.",
+      "end_time": "Fine dell'evento.",
+      "tag": "Tipo di evento, p. es. riunione o campo.",
+      "location": "Luogo dell'evento.",
+      "description": "Descrizione dell'evento.",
+      "program": "Svolgimento, orari, punti d'incontro.",
+      "participant_count": "Numero di partecipanti previsto o effettivo.",
+      "is_cancelled": "L'evento è annullato.",
+      "organizer_ids": "Persone che organizzano l'evento.",
+      "leadership_ids": "Persone del team di direzione.",
+      "participant_ids": "Persone partecipanti.",
+      "special": "Campo speciale, rinominabile nelle impostazioni."
+    }
   },
   "list": {
     "emptyTitle": "Nessun evento trovato",

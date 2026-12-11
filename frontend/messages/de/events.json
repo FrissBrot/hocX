@@ -169,24 +169,25 @@
     "totalRows": "{count} Zeile(n) gesamt",
     "valid": "{count} gültig",
     "withErrors": "{count} mit Fehlern",
-    "templateCsv": "Beispieldatei (CSV)",
-    "templateXlsx": "Beispieldatei (Excel)",
-    "columnName": "Spalte",
-    "columnContent": "Inhalt",
-    "columnHelp": {
-      "title": "Pflicht. Titel des Termins.",
-      "startDate": "Pflicht. TT.MM.JJJJ, JJJJ-MM-TT oder Excel-Datum.",
-      "endDate": "Leer bei eintägigen Terminen. Gleiche Formate wie das Startdatum.",
-      "time": "Uhrzeit, z. B. 19:30, 19.30 oder 1930. Leer = ganztägig.",
-      "tag": "Genau ein Tag. Ein neuer Tag entsteht wie im Termin-Dialog.",
-      "text": "Freier Text.",
-      "markdown": "Freier Text, Zeilenumbrüche bleiben erhalten.",
-      "count": "Ganze Zahl ab 0.",
-      "cancelled": "«ja» für abgesagt, sonst leer.",
-      "people": "Namen oder E-Mail-Adressen, mehrere mit «;» getrennt. Eingetragen wird nur, wer eindeutig gefunden wird."
-    },
     "peopleCount": "{count, plural, one {# Person} other {# Personen}}",
-    "withWarnings": "{count, plural, one {# Hinweis} other {# Hinweise}}"
+    "withWarnings": "{count, plural, one {# Hinweis} other {# Hinweise}}",
+    "fieldHelp": {
+      "title": "Titel des Termins.",
+      "event_date": "Erster Tag des Termins.",
+      "event_end_date": "Letzter Tag bei mehrtägigen Terminen, sonst leer.",
+      "start_time": "Beginn des Termins.",
+      "end_time": "Ende des Termins.",
+      "tag": "Art des Termins, z. B. Sitzung oder Lager.",
+      "location": "Ort des Termins.",
+      "description": "Beschreibung des Termins.",
+      "program": "Ablauf, Zeiten, Treffpunkte.",
+      "participant_count": "Erwartete oder tatsächliche Teilnehmerzahl.",
+      "is_cancelled": "Termin ist abgesagt.",
+      "organizer_ids": "Personen, die den Termin organisieren.",
+      "leadership_ids": "Personen im Leitungsteam.",
+      "participant_ids": "Teilnehmende Personen.",
+      "special": "Spezialfeld, in den Einstellungen benennbar."
+    }
   },
   "list": {
     "emptyTitle": "Keine Termine gefunden",

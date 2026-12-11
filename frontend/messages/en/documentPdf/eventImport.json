@@ -42,6 +42,7 @@
       "tag": "Camp",
       "location": "Mountain meadow campsite",
       "description": "Two weeks of camping"
-    }
+    },
+    "examplePerson": "First Last"
   }
 }

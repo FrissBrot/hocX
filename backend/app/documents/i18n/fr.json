@@ -1078,6 +1078,7 @@
       "tag": "Camp",
       "title": "Camp d'été"
     },
+    "examplePerson": "Prénom Nom",
     "sheet": "Événements",
     "templateFile": "evenements-modele-import",
     "yes": "oui"

@@ -1078,6 +1078,7 @@
       "tag": "Camp",
       "title": "Summer camp"
     },
+    "examplePerson": "First Last",
     "sheet": "Events",
     "templateFile": "events-import-template",
     "yes": "yes"

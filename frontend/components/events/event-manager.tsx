@@ -7,7 +7,6 @@ import dynamic from "next/dynamic";
 import { useLocale, useTranslations } from "next-intl";
 
 import { CalendarLinkHint } from "@/components/connections/calendar-link-hint";
-import { EventImportDialog } from "@/components/events/event-import-dialog";
 import { EventIcon } from "@/components/events/event-icons";
 import { useConfirmEventDelete } from "@/components/events/use-confirm-event-delete";
 import { todayIso as localTodayIso } from "@/components/mobile/mobile-utils";
@@ -39,6 +38,9 @@ import {
 
 // Erst beim Oeffnen laden.
 const EventDialog = dynamic(() => import("@/components/events/event-dialog").then((m) => m.EventDialog), {
+  ssr: false,
+});
+const EventImportDialog = dynamic(() => import("@/components/events/event-import-dialog").then((m) => m.EventImportDialog), {
   ssr: false,
 });
 const EventCalendarModal = dynamic(
@@ -948,14 +950,16 @@ export function EventManager({
         </div>
       )}
 
-      <EventImportDialog
-        open={showImportModal}
-        onClose={() => setShowImportModal(false)}
-        onImported={(imported) => {
-          setEvents((current) => [...imported, ...current]);
-          setShowImportModal(false);
-        }}
-      />
+      {showImportModal ? (
+        <EventImportDialog
+          open
+          onClose={() => setShowImportModal(false)}
+          onImported={(imported) => {
+            setEvents((current) => [...imported, ...current]);
+            setShowImportModal(false);
+          }}
+        />
+      ) : null}
 
       {calendarOpen ? (
         <EventCalendarModal

@@ -42,6 +42,7 @@
       "tag": "Lager",
       "location": "Lagerplatz Bergwiese",
       "description": "Zwei Wochen Zeltlager"
-    }
+    },
+    "examplePerson": "Vorname Nachname"
   }
 }

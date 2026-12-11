@@ -1078,6 +1078,7 @@
       "tag": "Campo",
       "title": "Campo estivo"
     },
+    "examplePerson": "Nome Cognome",
     "sheet": "Eventi",
     "templateFile": "eventi-modello-importazione",
     "yes": "sì"

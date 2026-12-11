@@ -235,3 +235,26 @@ def test_template_imports_without_changes(db):
         assert preview["valid_count"] == 2 and preview["error_count"] == 0, fmt
         assert len(preview["resolved_map"]) == len(table_format.FIELDS)
     assert db.get(Tenant, tenant.id) is not None
+
+
+def test_import_format_example_uses_own_data_and_the_shared_definition(db):
+    tenant = make_tenant(db, "Beispiel")
+    for title in ("A", "B"):
+        event = make_event(db, tenant.id, title=title, event_date=date(2026, 3, 1))
+        event.tag, event.location = "Höck", "Pfadiheim"
+    _person(db, tenant.id, "Zora Beispiel")
+    db.flush()
+    with_people = make_current_user(tenant.id, role="admin")
+    result = event_routes.get_event_import_format(db=db, user=with_people)
+    assert [column.field for column in result.columns] == list(table_format.FIELDS)
+    assert [column.field for column in result.columns if column.required] == ["title", "event_date"]
+    headers = [column.header for column in result.columns]
+    first = dict(zip(headers, result.rows[0]))
+    assert first["Tag"] == "Höck" and first["Standort"] == "Pfadiheim" and first["Organisatoren"] == "Zora Beispiel"
+    # Ohne participants.read nur ein neutraler Platzhalter, nie ein Name aus der Organisation
+    without_people = make_current_user(tenant.id, permissions=frozenset({"meetings.read", "meetings.edit"}))
+    first = dict(zip(headers, event_routes.get_event_import_format(db=db, user=without_people).rows[0]))
+    assert first["Organisatoren"] == "Vorname Nachname"
+    # Die Datei enthält keinen Personennamen, aber den Tag der Organisation
+    file_text = event_routes.download_event_import_template(format="csv", db=db, user=with_people).body.decode("utf-8-sig")
+    assert "Zora Beispiel" not in file_text and "Höck" in file_text

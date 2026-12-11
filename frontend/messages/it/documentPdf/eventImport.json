@@ -42,6 +42,7 @@
       "tag": "Campo",
       "location": "Prato del campo",
       "description": "Due settimane in tenda"
-    }
+    },
+    "examplePerson": "Nome Cognome"
   }
 }
