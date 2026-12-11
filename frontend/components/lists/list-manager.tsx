@@ -1,7 +1,7 @@
 "use client";
 
 import { DocumentExportDialog } from "@/components/documents/export-dialog";
-import dynamic from "next/dynamic";
+import { ListImportDialog } from "@/components/lists/list-import-dialog";
 import { useParticipantSelectable } from "@/contexts/participant-date-context";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
@@ -106,9 +106,6 @@ function formFromDefinition(definition: StructuredListDefinition): ListDefinitio
     is_group_source: definition.is_group_source ?? false,
   };
 }
-
-// Import-Dialog erst bei Bedarf laden (Bundle der Listen-Seite bleibt gleich)
-const ListImportDialog = dynamic(() => import("@/components/lists/list-import-dialog").then((module) => module.ListImportDialog), { ssr: false });
 
 export function ListManager({
   initialLists,
