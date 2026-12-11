@@ -53,7 +53,9 @@
     "president": "Dirige l'organisation : lit et approuve les procès-verbaux (y compris les brouillons), voit toutes les tâches, les membres avec leurs coordonnées, les finances et les rapports personnels. Peut voir les contenus confidentiels et a besoin pour cela d'un deuxième facteur.",
     "writer": "Travaille dans la section procès-verbaux et gère les données opérationnelles, sans modifier la structure ni les finances.",
     "kassier": "Comme lecteur, avec en plus un accès en écriture complet aux finances et amendes.",
-    "reader": "Accès en lecture seule, peut déclencher des exports PDF et ne voit que ses propres amendes."
+    "kassierNoFines": "Comme lecteur, avec en plus un accès en écriture complet aux finances.",
+    "reader": "Accès en lecture seule, peut déclencher des exports PDF et ne voit que ses propres amendes.",
+    "readerNoFines": "Accès en lecture seule, peut déclencher des exports PDF."
   },
   "toasts": {
     "loginEnabled": "Connexion activée",

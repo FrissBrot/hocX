@@ -40,9 +40,17 @@ export function financeErrorMessage(error: unknown, t: TFunc, fallbackKey: strin
   return t(fallbackKey);
 }
 
-/** Erklärung, warum eine Buchung gesperrt ist (Tooltip/Hinweis am Schloss). */
-export function lockedReasonText(tx: Pick<FinanceTransaction, "locked_reason" | "locked_detail">, t: TFunc): string | null {
+/** Buchung stammt aus einer einkassierten Busse (Anwesenheit oder Pendenz). */
+export function isFineTransaction(tx: Pick<FinanceTransaction, "locked_reason">): boolean {
+  return tx.locked_reason === "fine_transaction" || tx.locked_reason === "todo_fine_transaction";
+}
+
+/** Erklärung, warum eine Buchung gesperrt ist (Tooltip/Hinweis am Schloss). `finesVisible` = false
+ * (Bussen-System aus, 1.15): Buchungen aus Bussen bleiben gesperrt, aber ohne Bussen-Kontext
+ * (kein Name, kein Verweis auf «Bussen → Wiedereröffnen»), nur «Gesperrte Buchung». */
+export function lockedReasonText(tx: Pick<FinanceTransaction, "locked_reason" | "locked_detail">, t: TFunc, finesVisible = true): string | null {
   if (!tx.locked_reason) return null;
+  if (!finesVisible && isFineTransaction(tx)) return t("locked.label");
   const detail = tx.locked_detail ?? "";
   if (tx.locked_reason === "protocol_finalized") return detail ? t("locked.protocolNumber", { number: detail }) : t("locked.protocol");
   if (tx.locked_reason === "todo_fine_transaction") return t("locked.todoFine", { name: detail });

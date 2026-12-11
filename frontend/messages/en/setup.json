@@ -73,7 +73,8 @@
     },
     "finance": {
       "title": "Cash",
-      "desc": "Set up accounts and fines."
+      "desc": "Set up accounts and fines.",
+      "descNoFines": "Set up accounts."
     },
     "abgabebox": {
       "title": "Submission box",
@@ -105,7 +106,8 @@
     },
     "kasse": {
       "title": "Get to know the cash",
-      "desc": "Bookings, accounts and fines."
+      "desc": "Bookings, accounts and fines.",
+      "descNoFines": "Bookings and accounts."
     },
     "notify": {
       "title": "Notifications",
@@ -337,6 +339,7 @@
       "writerMay": "Minutes, dates, members, files, photos",
       "kassierFor": "Treasury",
       "kassierMay": "Accounts, fines, statements",
+      "kassierMayNoFines": "Accounts, statements",
       "readerFor": "Everyone else",
       "readerMay": "Read minutes, tick off own tasks",
       "open": "View roles",
@@ -436,6 +439,7 @@
     },
     "finance": {
       "intro": "Accounts for cash and bank, plus fines from attendance and tasks.",
+      "introNoFines": "Accounts for cash and bank.",
       "open": "Open treasury",
       "fines": "Set up fines"
     },

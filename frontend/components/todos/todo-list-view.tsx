@@ -23,6 +23,7 @@ import { canToggleTodo, type TodoToggleSession } from "@/lib/todo-permissions";
 import { can } from "@/lib/permissions";
 import { Badge } from "@/components/ui/badge";
 import { useRunningTodoFines } from "@/components/todos/use-running-todo-fines";
+import { useTodoFinesEnabled } from "@/lib/fines";
 import { TodoBoard } from "@/components/todos/todo-board";
 import { TodoAssigneeStack, TodoAvatar, TodoCheckbox, TodoTagChips, ViewBoardIcon, ViewListIcon } from "@/components/todos/todo-overview-parts";
 import { isCollectiveParent, TodoCollectiveProgress } from "@/components/todos/todo-collective-parts";
@@ -71,13 +72,11 @@ type Props = {
   canEdit?: boolean;
   todoBlocks?: TodoBlock[];
   participants?: ParticipantSummary[];
-  /** Feature todo_fines gebucht: Busse im Todo-Popup */
-  finesEnabled?: boolean;
   /** «Meine Aufgaben» (/my-tasks): nur eigene Pendenzen, nach Fälligkeit, mit Link auf die ganze Liste. */
   personal?: boolean;
 };
 
-export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoBlocks = [], participants = [], finesEnabled = false, personal = false }: Props) {
+export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoBlocks = [], participants = [], personal = false }: Props) {
   const t = useTranslations("todos");
   const showToast = useToast();
   const today = useMemo(() => todayIso(), []);
@@ -90,6 +89,8 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
   const [view, setView] = useState<ViewMode>("list");
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [busy, setBusy] = useState<Record<string, boolean>>({});
+  // Pendenzen-Bussen (Zusatzmodul, Bussen-System eingeschaltet): Busse im Todo-Popup und laufende Bussen
+  const finesEnabled = useTodoFinesEnabled();
   const runningFines = useRunningTodoFines(finesEnabled);
   const [todos, setTodos] = useState<{ all: TodoListItem[]; my: TodoListItem[] }>({
     all: allTodos ?? [],

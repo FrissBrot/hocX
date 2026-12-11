@@ -49,7 +49,7 @@ from app.services import collab_events, linked_todo, todo_collective_service, to
 from app.services.collaboration_service import cell_field_key, conflicting_cell_lock_holder_sync, conflicting_lock_holder_sync
 from app.services.field_conflicts import raise_on_conflict
 from app.documents.locking import lock_row as _lock_row
-from app.services.fine_tariff_service import attendance_fine_values
+from app.services.fine_tariff_service import attendance_fine_values, keep_stored_fines_flag
 from app.services.protocol_element_service import BlockConfigConflict
 from app.services.protocol_element_service import ProtocolElementService
 from app.services.protocol_agenda_service import AgendaError, OrderConflict, ProtocolAgendaService, ordered_elements
@@ -492,6 +492,10 @@ def patch_protocol_element_block(
         _ensure_todo_link_allowed(db, user, protocol, existing.configuration_snapshot_json, payload.configuration_snapshot_json)
         payload.configuration_snapshot_json = normalize_attendance_entries(
             db, payload.configuration_snapshot_json, protocol.tenant_id, stored_config=existing.configuration_snapshot_json
+        )
+        # Bussen aus: gespeicherten Bussen-Merker des Anwesenheitsblocks behalten (fine_tariff_service)
+        payload.configuration_snapshot_json = keep_stored_fines_flag(
+            db, payload.configuration_snapshot_json, existing.configuration_snapshot_json, protocol.tenant_id
         )
         payload.configuration_snapshot_json = normalize_list_snapshot_refs(db, payload.configuration_snapshot_json, protocol.tenant_id)
         payload.configuration_snapshot_json = list_columns.normalize_config_column_keys(

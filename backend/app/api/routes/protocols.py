@@ -11,6 +11,7 @@ from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel
 
 from app.core.cycle_utils import format_cycle_name
+from app.core.features_generated import F
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_permission
 from app.core.db import get_db
@@ -407,7 +408,8 @@ def excuse_participant(
     # Ohne fines.manage bleiben offene Bussen stehen: die Oberfläche sagt das (Hinweis «die Kasse
     # entscheidet»), statt still «entschuldigt» zu melden.
     fines_kept = 0
-    if payload.excused and not user.can(P.FINES_MANAGE):
+    # Bussen aus (core/fines_switch.py): kein Bussen-Hinweis, die Bussen bleiben unverändert stehen
+    if payload.excused and not user.can(P.FINES_MANAGE) and user.has_feature(F.FINES, write=False):
         fines_kept = int(db.scalar(
             select(func.count()).select_from(AttendanceFine).where(
                 AttendanceFine.protocol_id == protocol.id,

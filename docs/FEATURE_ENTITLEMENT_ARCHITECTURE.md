@@ -39,7 +39,7 @@ Dateien, je Feature eine Migration und eine Prüfung im Backend. `sync-permissio
 erlaubten Feature-Bindungen ebenfalls aus dieser Datei.
 
 Aktuelle Features: `finance`, `abgabebox`, `custom_domain`, `verify_domain`, `task_packages`,
-`custom_roles`, `photo_sharing`, `document_designer`.
+`custom_roles`, `photo_sharing`, `document_designer`, `fines`, `todo_fines`, `claude_access`.
 
 ## 3. Datenbankmodell
 
@@ -121,7 +121,7 @@ Preiskarten und Vergleichstabelle (`frontend/components/website/`). Keine intern
 ## 7. Abhängigkeitsmanagement
 
 `requires` in `features.json` wird beim Generieren validiert (bekannte Codes, keine Selbstreferenz).
-Einzige harte Abhängigkeit: `todo_fines` braucht `finance` (Einkassieren bucht auf ein Finanzkonto, die Route prüft beide Features). Weiche Abhängigkeiten (z. B. Abgabebox-Domain braucht
+Harte Abhängigkeiten: `fines` braucht `finance` (Einkassieren bucht auf ein Finanzkonto, die Routen prüfen beide Features); `todo_fines` braucht `finance` und `fines`. Weiche Abhängigkeiten (z. B. Abgabebox-Domain braucht
 `abgabebox`) bleiben fachlich in den Services. Erst wenn ein Feature ohne ein anderes technisch nicht
 funktioniert, wird `requires` gesetzt und im Admin-Service beim Buchen geprüft (Roadmap).
 
@@ -135,6 +135,7 @@ funktioniert, wird `requires` gesetzt und im Admin-Service beim Buchen geprüft 
 | `custom_roles` | bleiben | ja | nein (Anlegen/Ändern) | – | Rollen wirken weiter | sofort |
 | `photo_sharing` | bleiben | ja | keine neuen Links/Einladungen | – | bestehende Links gültig | sofort |
 | `document_designer` | bleiben | ja | nein | ja (bestehende Vorlagen rendern) | – | sofort |
+| `fines` | bleiben (Bussen, Tarife, Regeln) | ja | nein; Einkassieren braucht zusätzlich `finance` | ja (Datenexport) | keine neuen Bussen | sofort |
 | `todo_fines` | bleiben (Regeln, Tarife, fixierte Bussen) | ja | nein; Einkassieren braucht zusätzlich `finance` | – | es werden keine Bussen mehr fixiert | sofort; nur neu erledigte Pendenzen |
 | `custom_domain` / `verify_domain` | Domain-Eintrag bleibt | – | nein | – | Routing sofort aus | Routing sofort wieder |
 | Speicher (Limit) | bleiben | ja | neue Uploads abgelehnt | ja | – | bei mehr Kontingent |
@@ -176,3 +177,22 @@ Mandanten-Import: Archive von vor 0158 erhalten die vier Features als Bestandssc
 | E2E | `frontend/e2e/feature-gating.spec.ts` (bestehend); Erweiterung für Nur-Lesen empfohlen |
 
 Testfabrik: `tests/factories.py::DEFAULT_TEST_FEATURES` entspricht dem Bestandsschutz.
+
+## 12. Organisationsschalter Bussen (1.15)
+
+Das Bussen-System (`fines`, darauf `todo_fines`) hat zusätzlich zum Abo einen Schalter der
+Organisation: `tenant.fines_enabled` (Einstellungen › Finanzen, `PUT /api/finance-settings/fines`,
+`settings.manage`, Audit `finance_settings.fines_switched`). Standard aus; Migration `1040_fines_switch`
+lässt ihn für Organisationen mit vorhandenen Bussen, Tarifen oder Regeln an.
+
+Zentral in `app/core/fines_switch.py`: `build_current_user` entfernt bei ausgeschaltetem Schalter
+`fines`/`todo_fines` aus den wirksamen Features (`current_tenant_disabled_features` hält sie fest,
+`require_feature` antwortet `fines_disabled`). Alle Prüfungen (`require_feature`, an `fines` gebundenes
+`fines.manage`, Dashboard, Frontend `featureAccess`/`useFinesEnabled()` aus `frontend/lib/fines.tsx`)
+folgen damit ohne eigene Abfrage. Wege ohne Konto (Jobs, Dokumente, Benachrichtigungen) fragen
+`fines_switch.fines_enabled(db, tenant_id)`. Der Schalter ist kein Rollout-Flag in `tenant_feature`,
+sondern eine Organisationseinstellung; Daten bleiben unverändert.
+`effective_features` setzt zudem `requires` der Bussen-Features zur Laufzeit durch: `fines` wirkt
+nie stärker als `finance`, `todo_fines` nie stärker als `finance` und `fines` (eine inkonsistente
+Buchung im Adminportal öffnet so keine Kassen-Schreibwege). Mandanten-Import älterer Archive ergänzt
+`fines` wie finance und setzt den Schalter nach denselben Merkmalen wie die Migration.

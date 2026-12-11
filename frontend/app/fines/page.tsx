@@ -9,6 +9,7 @@ import { FINES_PAGE_SIZE } from "@/components/finances/fines-model";
 import { backendFetchWithSession, requireSession } from "@/lib/api/server";
 import { AttendanceFineListItem, FinanceAccount, TodoFineListItem } from "@/types/api";
 import { can, featureAccess } from "@/lib/permissions";
+import { finesEnabled, todoFinesEnabled } from "@/lib/fines-access";
 
 export default async function FinesPage() {
   const session = await requireSession();
@@ -16,7 +17,8 @@ export default async function FinesPage() {
   // entscheidend hier ist allein, ob der Mandant Finanzen gebucht hat (Direktzugriffsschutz zum
   // Nav-Link in app-shell-nav.ts).
   const hasFinanceFeature = featureAccess(session, "finance") !== "none";
-  if (!hasFinanceFeature) redirect("/");
+  // Bussen-System aus (Abo oder Organisationsschalter, 1.15): Seite gibt es nicht, wie ohne Finanzen
+  if (!hasFinanceFeature || !finesEnabled(session)) redirect("/");
   const hasFinance = can(session, "finances.read");
   // Erste Seite gross (FINES_PAGE_SIZE): Gruppierung nach Person und Kennzahlen rechnen mit allem Geladenen.
   const fines = await backendFetchWithSession<AttendanceFineListItem[]>(`/api/fines?limit=${FINES_PAGE_SIZE}`) ?? [];
@@ -26,7 +28,7 @@ export default async function FinesPage() {
   const canRefund = canWrite && can(session, "finances.manage") && featureAccess(session, "finance") === "full";
   // Pendenzen-Bussen (Feature todo_fines) stehen in derselben Liste; abgeschaltet nur lesbar.
   const todoFinesAccess = featureAccess(session, "todo_fines");
-  const todoFines = todoFinesAccess !== "none" ? (await backendFetchWithSession<TodoFineListItem[]>("/api/todo-fines") ?? []) : null;
+  const todoFines = todoFinesEnabled(session) ? (await backendFetchWithSession<TodoFineListItem[]>("/api/todo-fines") ?? []) : null;
 
   return (
     <AppShell initialSession={session}>

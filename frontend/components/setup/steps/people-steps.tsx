@@ -10,6 +10,7 @@ import { StatusBanner } from "@/components/ui/status-banner";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
 import { useConnectionSourceName } from "@/lib/integrations/hitobito-source";
+import { finesEnabled } from "@/lib/fines-access";
 import { can } from "@/lib/permissions";
 import type { ParticipantBulkResult, ParticipantSummary, TenantMfaPolicy } from "@/types/api";
 
@@ -197,9 +198,12 @@ export function MembersStep({ ctx }: SetupStepProps) {
 }
 
 const STANDARD_ROLES = ["admin", "president", "writer", "kassier", "reader"] as const;
+// Beschreibungen, die Bussen nennen: Variante ohne Bussen-System (1.15). Nur Anzeigetext, keine Rechteprüfung.
+const MAY_WITHOUT_FINES: Partial<Record<(typeof STANDARD_ROLES)[number], string>> = { kassier: "kassierMayNoFines" };
 
 export function RolesStep({ ctx }: SetupStepProps) {
   const t = useTranslations("setup.content.roles");
+  const showsFines = finesEnabled(ctx.session);
   const tNav = useTranslations("nav");
   return (
     <SetupStepForm ctx={ctx} nextLabel={t("next")}>
@@ -209,7 +213,7 @@ export function RolesStep({ ctx }: SetupStepProps) {
           <tr key={role}>
             <td><strong>{tNav(`roles.${role}`)}</strong></td>
             <td className="muted">{t(`${role}For`)}</td>
-            <td>{t(`${role}May`)}</td>
+            <td>{t((!showsFines && MAY_WITHOUT_FINES[role]) || `${role}May`)}</td>
           </tr>
         ))}
       </DataTable>

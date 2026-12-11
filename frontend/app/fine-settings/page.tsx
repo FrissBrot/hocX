@@ -4,6 +4,7 @@ import { FineSettingsView } from "@/components/finances/fine-settings-view";
 import { AppShell } from "@/components/ui/app-shell";
 import { backendFetchWithSession, requireSession } from "@/lib/api/server";
 import { can, featureAccess } from "@/lib/permissions";
+import { finesEnabled, todoFinesEnabled } from "@/lib/fines-access";
 import type { FinanceAccount, FineTariff, FineTariffGroup, TodoFineRule } from "@/types/api";
 
 // Bussen-Konfiguration (Navigation: Konfiguration): Anwesenheitsbussen, Tarife, Pendenzen-Regeln.
@@ -11,13 +12,14 @@ import type { FinanceAccount, FineTariff, FineTariffGroup, TodoFineRule } from "
 export default async function FineSettingsPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const { tab } = await searchParams;
   const session = await requireSession();
-  if (featureAccess(session, "finance") === "none" || !can(session, "finances.read")) redirect("/");
+  // Bussen-System aus (Abo oder Organisationsschalter, 1.15): keine Bussen-Konfiguration
+  if (featureAccess(session, "finance") === "none" || !can(session, "finances.read") || !finesEnabled(session)) redirect("/");
   const canManage = can(session, "fines.manage");
   const todoFinesAccess = featureAccess(session, "todo_fines");
   const [tariff, tariffs, rules, accounts] = await Promise.all([
     backendFetchWithSession<FineTariff>("/api/fines/tariff"),
     backendFetchWithSession<FineTariffGroup[]>("/api/todo-fines/tariffs"),
-    todoFinesAccess !== "none" ? backendFetchWithSession<TodoFineRule[]>("/api/todo-fines/rules") : Promise.resolve([]),
+    todoFinesEnabled(session) ? backendFetchWithSession<TodoFineRule[]>("/api/todo-fines/rules") : Promise.resolve([]),
     backendFetchWithSession<FinanceAccount[]>("/api/finance/accounts"),
   ]);
   return (

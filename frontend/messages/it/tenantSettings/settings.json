@@ -114,7 +114,18 @@
     "currencyHelpPopover": "hocX non converte: una modifica cambia solo la denominazione su tutti i conti, multe ed esportazioni. Gli importi restano invariati.",
     "saved": "Valuta salvata: {currency}",
     "saveFailed": "Non è stato possibile salvare la valuta.",
-    "currencyInUse": "Un conto in valuta estera usa già questa valuta. Scegli un’altra etichetta o modifica prima quel conto."
+    "currencyInUse": "Un conto in valuta estera usa già questa valuta. Scegli un’altra etichetta o modifica prima quel conto.",
+    "finesTitle": "Multe",
+    "finesDescription": "Attivare o disattivare l'intero sistema di multe dell'organizzazione.",
+    "finesLabel": "Usa le multe",
+    "finesHelp": "Disattivato: le multe spariscono ovunque in hocX (verbali, attività, cassa, statistiche, modelli). Non vengono create nuove multe. I dati restano salvati e ricompaiono alla riattivazione.",
+    "finesReadOnly": "Le multe non sono più incluse nell'abbonamento. L'interruttore si può modificare solo quando saranno di nuovo prenotate.",
+    "finesOn": "Multe attivate",
+    "finesOff": "Multe disattivate",
+    "finesSaveFailed": "Non è stato possibile salvare l'impostazione.",
+    "finesOffConfirmTitle": "Disattivare le multe?",
+    "finesOffConfirmMessage": "Le multe spariscono da hocX per tutte le persone dell'organizzazione e non vengono create nuove multe. Multe, tariffe e regole esistenti restano salvate; le entrate registrate restano nella cassa.",
+    "finesOffConfirmLabel": "Disattiva"
   },
   "financeSettingsPage": {
     "description": "Impostazioni per i conti e le multe dell'organizzazione."

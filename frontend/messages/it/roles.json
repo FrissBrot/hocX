@@ -138,13 +138,15 @@
       },
       "manage": {
         "label": "Gestire le finanze",
-        "description": "Registrare, modificare ed eliminare registrazioni, conti e multe."
+        "description": "Registrare, modificare ed eliminare registrazioni, conti e multe.",
+        "descriptionNoFines": "Registrare, modificare ed eliminare registrazioni e conti."
       }
     },
     "reports": {
       "personal": {
         "label": "Dati personali di tutti",
-        "description": "Vedere multe e presenze di tutte le persone. Senza questa autorizzazione solo i propri."
+        "description": "Vedere multe e presenze di tutte le persone. Senza questa autorizzazione solo i propri.",
+        "descriptionNoFines": "Vedere le presenze di tutte le persone. Senza questa autorizzazione solo le proprie."
       }
     },
     "files": {
@@ -284,7 +286,8 @@
     },
     "treasurer": {
       "name": "Cassiere",
-      "description": "Gestisce cassa e multe, vede le bozze dei verbali e l'elenco dei membri."
+      "description": "Gestisce cassa e multe, vede le bozze dei verbali e l'elenco dei membri.",
+      "descriptionNoFines": "Gestisce la cassa, vede le bozze dei verbali e l'elenco dei membri."
     },
     "auditor": {
       "name": "Revisore",

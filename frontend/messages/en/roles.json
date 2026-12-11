@@ -138,13 +138,15 @@
       },
       "manage": {
         "label": "Manage finances",
-        "description": "Record, change and delete transactions, accounts and fines."
+        "description": "Record, change and delete transactions, accounts and fines.",
+        "descriptionNoFines": "Record, change and delete transactions and accounts."
       }
     },
     "reports": {
       "personal": {
         "label": "Personal data of everyone",
-        "description": "See fines and attendance of all persons. Without this permission only your own."
+        "description": "See fines and attendance of all persons. Without this permission only your own.",
+        "descriptionNoFines": "See attendance of all persons. Without this permission only your own."
       }
     },
     "files": {
@@ -284,7 +286,8 @@
     },
     "treasurer": {
       "name": "Treasurer",
-      "description": "Manages cash book and fines, sees draft minutes and the member list."
+      "description": "Manages cash book and fines, sees draft minutes and the member list.",
+      "descriptionNoFines": "Manages the cash book, sees draft minutes and the member list."
     },
     "auditor": {
       "name": "Auditor",

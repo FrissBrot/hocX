@@ -90,7 +90,7 @@ def test_amounts_are_not_stored_in_block_configuration():
 
 def test_tariffs_need_only_the_finance_feature(db, club):
     tenant_id = club["tenant"].id
-    finance_only = make_current_user(tenant_id, role="kassier", features=frozenset({"finance"}))
+    finance_only = make_current_user(tenant_id, role="kassier", features=frozenset({"finance", "fines"}))
     assert [group.name for group in route.list_tariffs(db=db, user=finance_only)] == ["Vollverdiener", "Lernende"]
     learners = next(group for group in route.list_tariffs(db=db, user=finance_only) if group.name == "Lernende")
     assert learners.amount_late == Decimal("2.00")

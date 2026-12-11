@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { RouteTabs } from "@/components/ui/route-tabs";
 import { financeTabs } from "@/components/ui/section-tabs";
 import { DocsLink } from "@/components/ui/help-popover";
+import { useFinesEnabled } from "@/lib/fines";
 
 type Props = {
   /** Aktiver Reiter: /finances = «Konten», /fines = «Bussen», /finances/years = «Jahre» (1.13). */
@@ -29,7 +30,8 @@ type Props = {
 export function KasseHeader({ active, showAccountsTab, openCount, lead, titleExtra, actions }: Props) {
   const t = useTranslations("finances");
   const tNav = useTranslations("nav");
-  const tabs = financeTabs(tNav)
+  // Reiter «Bussen» nur mit eingeschaltetem Bussen-System (1.15)
+  const tabs = financeTabs(tNav, useFinesEnabled())
     // Konten und Jahre brauchen finances.read (die Routen prüfen es selbst)
     .filter((tab) => showAccountsTab || (tab.href !== "/finances" && tab.href !== "/finances/years"))
     .map((tab) => (tab.href === "/fines" ? { ...tab, count: openCount } : tab));

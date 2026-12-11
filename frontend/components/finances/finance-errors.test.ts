@@ -29,6 +29,12 @@ describe("lockedReasonText", () => {
     expect(lockedReasonText({ locked_reason: "protocol_finalized", locked_detail: "12" }, t)).toBe('locked.protocolNumber:{"number":"12"}');
     expect(lockedReasonText({ locked_reason: "protocol_finalized", locked_detail: null }, t)).toBe("locked.protocol");
   });
+
+  it("nennt ohne Bussen-System (1.15) keine Busse, die Buchung bleibt gesperrt", () => {
+    expect(lockedReasonText({ locked_reason: "fine_transaction", locked_detail: "Max" }, t, false)).toBe("locked.label");
+    expect(lockedReasonText({ locked_reason: "todo_fine_transaction", locked_detail: "Max" }, t, false)).toBe("locked.label");
+    expect(lockedReasonText({ locked_reason: "fiscal_year_closed", locked_detail: "2025" }, t, false)).toBe('locked.fiscalYear:{"year":"2025"}');
+  });
 });
 
 describe("formatMoney", () => {

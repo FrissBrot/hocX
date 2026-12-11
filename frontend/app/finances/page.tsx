@@ -7,6 +7,7 @@ import { FinancesView } from "@/components/finances/finances-view";
 import { backendFetchWithSession, requireSession } from "@/lib/api/server";
 import { FinanceAccount, OpenFinesSummary, TodoFineListItem } from "@/types/api";
 import { can, featureAccess } from "@/lib/permissions";
+import { finesEnabled, todoFinesEnabled } from "@/lib/fines-access";
 
 export default async function FinancesPage() {
   const session = await requireSession();
@@ -16,11 +17,12 @@ export default async function FinancesPage() {
 
   // Zähler am Reiter «Bussen»: offene Präsenz-Bussen (serverseitig gezählt) plus offene,
   // laufende und strittige Pendenzen-Bussen - dieselbe Zählweise wie der Filter «Offen».
-  const todoFinesEnabled = featureAccess(session, "todo_fines") !== "none";
+  // Ohne Bussen-System (1.15) gibt es den Reiter nicht: nichts laden.
+  const showsFines = finesEnabled(session);
   const [accounts, openSummary, todoFines] = await Promise.all([
     backendFetchWithSession<FinanceAccount[]>("/api/finance/accounts").then((value) => value ?? []),
-    backendFetchWithSession<OpenFinesSummary>("/api/fines/open-summary"),
-    todoFinesEnabled ? backendFetchWithSession<TodoFineListItem[]>("/api/todo-fines") : Promise.resolve(null),
+    showsFines ? backendFetchWithSession<OpenFinesSummary>("/api/fines/open-summary") : Promise.resolve(null),
+    todoFinesEnabled(session) ? backendFetchWithSession<TodoFineListItem[]>("/api/todo-fines") : Promise.resolve(null),
   ]);
   const openTodoFines = (todoFines ?? []).filter((fine) => fine.status === "pending" || fine.status === "running" || fine.status === "conflict").length;
   const openFineCount = openSummary ? openSummary.count + openTodoFines : null;

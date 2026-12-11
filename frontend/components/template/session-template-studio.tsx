@@ -30,6 +30,8 @@ import { apiErrorMessage } from "@/lib/api/error-message";
 import { elementTypeLabels } from "@/lib/constants/element-types";
 import { elementType, elementTypeCode } from "@/lib/element-types/registry";
 import { avatarTone } from "@/lib/utils/avatar";
+import { useFinesEnabled } from "@/lib/fines";
+import { isFineDefinitionBlock, isFineOnlyDefinition } from "@/lib/protocol/fine-blocks";
 import type { CycleConfigSummary, ElementDefinition, ElementDefinitionBlock, TemplateElement, TemplateElementBlock } from "@/types/api";
 
 type Selection = { kind: "element"; id: string } | { kind: "block"; elementId: string; blockId: number } | null;
@@ -88,6 +90,7 @@ export function SessionTemplateWorkspace({ templateId, elements, onElementsChang
   const t = useTranslations("templates.studio");
   const tTypes = useTranslations("templates");
   const tEditor = useTranslations("templates.elementEditor");
+  const finesOn = useFinesEnabled();
   const typeLabels = elementTypeLabels(tTypes);
   const showToast = useToast();
   const confirm = useConfirm();
@@ -102,6 +105,12 @@ export function SessionTemplateWorkspace({ templateId, elements, onElementsChang
   const [busy, setBusy] = useState(false);
 
   const ordered = useMemo(() => [...elements].sort((left, right) => left.sort_index - right.sort_index), [elements]);
+  // Bussen ausgeschaltet (1.15): Punkte nur aus Bussen-Blöcken ausblenden statt leer zu zeigen
+  // (bleiben gespeichert; Verschieben rechnet mit der vollen Reihenfolge, siehe moveElement)
+  const visibleOrdered = useMemo(
+    () => (finesOn ? ordered : ordered.filter((element) => !isFineOnlyDefinition(element.blocks))),
+    [ordered, finesOn]
+  );
   const selectedElement = selection ? ordered.find((item) => item.id === (selection.kind === "element" ? selection.id : selection.elementId)) ?? null : null;
   const selectedBlock = selection?.kind === "block" && selectedElement ? selectedElement.blocks.find((block) => block.id === selection.blockId) ?? null : null;
 
@@ -285,12 +294,14 @@ export function SessionTemplateWorkspace({ templateId, elements, onElementsChang
   }
 
   async function moveElement(element: TemplateElement, delta: -1 | 1) {
-    const index = ordered.findIndex((entry) => entry.id === element.id);
-    const target = index + delta;
-    if (index < 0 || target < 0 || target >= ordered.length) return;
-    const next = [...ordered];
-    next.splice(index, 1);
-    next.splice(target, 0, element);
+    // Mit dem sichtbaren Nachbarn tauschen; ausgeblendete Punkte (Bussen aus) behalten ihren Platz
+    // relativ zu den übrigen. Mit sichtbaren Bussen ist das genau der Tausch mit dem direkten Nachbarn.
+    const index = visibleOrdered.findIndex((entry) => entry.id === element.id);
+    const neighbour = index < 0 ? undefined : visibleOrdered[index + delta];
+    if (!neighbour) return;
+    const next = ordered.filter((entry) => entry.id !== element.id);
+    const at = next.findIndex((entry) => entry.id === neighbour.id);
+    next.splice(delta < 0 ? at : at + 1, 0, element);
     await onReorder(next);
   }
 
@@ -335,11 +346,13 @@ export function SessionTemplateWorkspace({ templateId, elements, onElementsChang
     }
   }
 
-  const blockCount = ordered.reduce((count, element) => count + element.blocks.length, 0);
+  // Bussen ausgeschaltet (1.15): Bussenlisten in der Vorlage nicht zeigen (bleiben gespeichert)
+  const shownBlocks = (blocks: TemplateElementBlock[]) => (finesOn ? blocks : blocks.filter((block) => !isFineDefinitionBlock(block)));
+  const blockCount = visibleOrdered.reduce((count, element) => count + shownBlocks(element.blocks).length, 0);
   const librarySearchId = `session-library-search-${templateId}`;
   // Bausteine mit Bussenliste kann ohne Finanzzugriff niemand einfügen (Backend prüft es auch)
   const filteredLibrary = library
-    .filter((definition) => blockEditorData.canConfigureFines !== false || !definition.blocks.some((block) => elementTypeCode(block.element_type_id) === "fine_list"))
+    .filter((definition) => (finesOn && blockEditorData.canConfigureFines !== false) || !definition.blocks.some((block) => elementTypeCode(block.element_type_id) === "fine_list"))
     .filter((definition) => !librarySearch.trim() || definition.title.toLowerCase().includes(librarySearch.trim().toLowerCase()));
   const blockName = (block: TemplateElementBlock) => block.block_title?.trim() || block.title?.trim() || typeLabels[block.element_type_id] || "";
 
@@ -360,16 +373,16 @@ export function SessionTemplateWorkspace({ templateId, elements, onElementsChang
       <section className="session-studio-center" aria-label={t("center.title")} onClick={() => setSelection(null)}>
         <div className="session-studio-center-head">
           <p className="studio-canvas-hint">{t("center.hint")}</p>
-          <span className="session-studio-count">{t("center.count", { elements: ordered.length, blocks: blockCount })}</span>
+          <span className="session-studio-count">{t("center.count", { elements: visibleOrdered.length, blocks: blockCount })}</span>
         </div>
-        {ordered.length === 0 ? (
+        {visibleOrdered.length === 0 ? (
           <EmptyState title={t("center.emptyTitle")} description={t("center.emptyDescription")} />
         ) : (
           <ol className="session-studio-elements">
-            {ordered.map((element, index) => {
+            {visibleOrdered.map((element, index) => {
               const selected = selection?.kind === "element" && selection.id === element.id;
               const within = selectedElement?.id === element.id;
-              const blocks = [...element.blocks].sort((left, right) => left.sort_index - right.sort_index);
+              const blocks = shownBlocks([...element.blocks]).sort((left, right) => left.sort_index - right.sort_index);
               const people = responsibleFor(element);
               return (
                 <li
@@ -406,7 +419,7 @@ export function SessionTemplateWorkspace({ templateId, elements, onElementsChang
                       <button type="button" className="button-icon-soft button-icon-soft-sm" aria-label={t("props.moveUpNamed", { title: element.title })} disabled={busy || index === 0} onClick={(event) => { event.stopPropagation(); void moveElement(element, -1); }}>
                         ↑
                       </button>
-                      <button type="button" className="button-icon-soft button-icon-soft-sm" aria-label={t("props.moveDownNamed", { title: element.title })} disabled={busy || index === ordered.length - 1} onClick={(event) => { event.stopPropagation(); void moveElement(element, 1); }}>
+                      <button type="button" className="button-icon-soft button-icon-soft-sm" aria-label={t("props.moveDownNamed", { title: element.title })} disabled={busy || index === visibleOrdered.length - 1} onClick={(event) => { event.stopPropagation(); void moveElement(element, 1); }}>
                         ↓
                       </button>
                     </span>
@@ -520,7 +533,7 @@ export function SessionTemplateWorkspace({ templateId, elements, onElementsChang
             <div className="session-studio-props">
               <div className="session-studio-props-part">
                 <div className="session-studio-panel-head session-studio-panel-head-row">
-                  <span className="session-studio-eyebrow">{t("props.elementEyebrow", { number: ordered.indexOf(selectedElement) + 1 })}</span>
+                  <span className="session-studio-eyebrow">{t("props.elementEyebrow", { number: visibleOrdered.indexOf(selectedElement) + 1 })}</span>
                   <button type="button" className="button-icon-soft button-icon-soft-sm" aria-label={t("props.close")} title={t("props.close")} onClick={() => setSelection(null)}>
                     ✕
                   </button>
@@ -564,7 +577,7 @@ export function SessionTemplateWorkspace({ templateId, elements, onElementsChang
               <div className="session-studio-props-part">
                 <span className="field-label">{t("props.blocks")}</span>
                 <div className="session-studio-block-list">
-                  {[...selectedElement.blocks]
+                  {shownBlocks([...selectedElement.blocks])
                     .sort((left, right) => left.sort_index - right.sort_index)
                     .map((block) => (
                       <button key={block.id} type="button" className="session-studio-block-link" onClick={() => setSelection({ kind: "block", elementId: selectedElement.id, blockId: block.id })}>

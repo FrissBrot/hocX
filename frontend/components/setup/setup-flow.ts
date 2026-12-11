@@ -16,6 +16,14 @@ export const SETUP_GROUPS: SetupGroup[] = ["org", "people", "meet", "files", "mo
 
 export type SetupView = "welcome" | "step" | "done";
 
+/** Schritte, deren Kurzbeschreibung Bussen nennt: ohne Bussen-System (1.15) die Variante «descNoFines». */
+const FINES_DESC_STEPS = new Set<SetupStepKey>(["finance", "kasse"]);
+
+/** Übersetzungs-Key der Kurzbeschreibung eines Schritts (Namensraum «setup»). */
+export function setupStepDescKey(key: SetupStepKey, showsFines: boolean): string {
+  return !showsFines && FINES_DESC_STEPS.has(key) ? `steps.${key}.descNoFines` : `steps.${key}.desc`;
+}
+
 /** Code eines Backend-Fehlers ({detail: {code}}), sonst null. */
 export function apiErrorCode(error: unknown): string | null {
   if (!(error instanceof ApiError)) return null;

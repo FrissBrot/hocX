@@ -17,6 +17,7 @@ from app.core.config import settings
 from app.core.element_types import element_type_code
 from app.documents.appearance import block_source
 from app.documents.catalog import (
+    FINE_CHARTS,
     BlockSpec,
     ChartParams,
     ImageGalleryParams,
@@ -375,6 +376,9 @@ def _session_date_block(config: dict, fields: dict) -> SessionDateBlock:
 def map_block(ctx: BuildContext, protocol: Protocol, block: ProtocolElementBlock) -> Any | None:
     """Ein Protokollblock → Katalog-Block. Unbekannte Typen ergeben den Beschreibungstext."""
     # «Wofür» ein Recht fehlt (BuildContext.note_missing): der Titel des Protokollblocks
+    # Bussen ausgeschaltet (core/fines_switch.py): Bussenliste ganz weglassen (kein leerer Kasten)
+    if element_type_code(block.element_type_id) == "fine_list" and not ctx.fines_on():
+        return None
     outer_block = ctx.current_block
     ctx.current_block = block.block_title_snapshot or block.display_title_snapshot or block.title_snapshot or outer_block
     try:
@@ -443,6 +447,8 @@ def _map_block(ctx: BuildContext, protocol: Protocol, block: ProtocolElementBloc
             ctx.note_used("fines_all")  # Entwurf: Bussen aller nur mit reports.personal (HIGH-1)
         return FinesBlock(**fields, table=table, restricted=ctx.restriction_note("finesHidden", count=hidden) if hidden else None)
     if code == "chart":
+        if config.get("chart_type") in FINE_CHARTS and not ctx.fines_on():
+            return None  # Bussen-Diagramm bei ausgeschalteten Bussen weglassen
         return _chart_block(ctx, config, spec)
     if code == "entry_exit":
         joins, leaves = people_provider.entry_exit_from_config(config)
@@ -682,6 +688,8 @@ def session_template_blocks(ctx: BuildContext, protocol: Protocol | None, *, inc
                         children.append(mapped)
                 continue
             code = element_type_code(block["element_type_id"])
+            if code == "fine_list" and not ctx.fines_on():
+                continue  # Bussen ausgeschaltet: auch keinen Platzhalter zeigen
             if code in _CONFIG_ONLY_TYPES or (protocol is not None and code not in {"text", "todo", "image", "session_notes"}):
                 mapped = map_block(ctx, protocol, _transient_block(definition, block)) if protocol is not None or code in _CONFIG_ONLY_TYPES else None
                 if mapped is not None:

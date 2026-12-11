@@ -2,6 +2,7 @@
 
 import { FormEvent, useMemo, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
+import { finesAwareText } from "@/lib/fines-access";
 
 import { Badge } from "@/components/ui/badge";
 import { HelpPopover } from "@/components/ui/help-popover";
@@ -11,6 +12,8 @@ import { StatusBanner } from "@/components/ui/status-banner";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
 import { apiErrorMessage } from "@/lib/api/error-message";
+import { useFinesEnabled } from "@/lib/fines";
+import { isFinesFeature } from "@/lib/fines-access";
 import { SCOPED_PERMISSIONS, expandPermissions, minimalPermissions, resolveScopes, type PermissionScope } from "@/lib/permissions";
 import { PERMISSION_AREAS, PERMISSIONS, type PermissionKey } from "@/lib/permissions.generated";
 import type { RoleTemplateKey } from "@/lib/role-templates";
@@ -35,6 +38,8 @@ export type RoleForm = {
   template?: { key: RoleTemplateKey; omitted: PermissionKey[] };
 };
 
+
+const PERMISSION_FEATURE = new Map(PERMISSIONS.map((permission) => [permission.key, permission.feature]));
 
 export const IMPLIED_BY = new Map<PermissionKey, PermissionKey[]>();
 for (const permission of PERMISSIONS) {
@@ -119,6 +124,11 @@ export function RoleEditor({ initial, actorPermissions, actorAssignedOnly = [], 
   const showToast = useToast();
   const [form, setForm] = useState<RoleForm>(initial);
   const [saving, setSaving] = useState(false);
+  // Bussen-System aus (1.15): Bussen-Rechte (fines.manage) nicht anzeigen. Sie bleiben in
+  // form.selected und gehen beim Speichern unverändert mit - das Backend ersetzt die Rechte einer
+  // Rolle durch die gesendeten, ein weggelassenes Recht wäre nach dem Wiedereinschalten verloren.
+  const showsFines = useFinesEnabled();
+  const permissionVisible = (key: PermissionKey) => showsFines || !isFinesFeature(PERMISSION_FEATURE.get(key));
   const own = useMemo(() => new Set(actorPermissions), [actorPermissions]);
   const ownAssignedOnly = useMemo(() => new Set(actorAssignedOnly), [actorAssignedOnly]);
 
@@ -178,10 +188,10 @@ export function RoleEditor({ initial, actorPermissions, actorAssignedOnly = [], 
         {!form.locked && exceedsOwn ? <StatusBanner tone="error" message={t("exceedsOwn")} /> : null}
         {readerFormHint ? <StatusBanner tone="info" message={t(`readerHint.form.${readerFormHint}`)} /> : null}
         {form.template ? <StatusBanner tone="info" message={t("templateApplied", { name: t(`templates.${form.template.key}.name`) })} /> : null}
-        {form.template && form.template.omitted.length > 0 ? (
+        {form.template && form.template.omitted.some(permissionVisible) ? (
           <StatusBanner
             tone="warning"
-            message={t("templateOmitted", { permissions: form.template.omitted.map((key) => t(`permissions.${key}.label`)).join(", ") })}
+            message={t("templateOmitted", { permissions: form.template.omitted.filter(permissionVisible).map((key) => t(`permissions.${key}.label`)).join(", ") })}
           />
         ) : null}
         <div className="two-col">
@@ -216,14 +226,15 @@ export function RoleEditor({ initial, actorPermissions, actorAssignedOnly = [], 
             <HelpPopover topic={t("fields.permissions")} docs={{ page: "rollen", anchor: "berechtigungen" }}>{t("permissionsHelp")}</HelpPopover>
           </span>
           <div className="roles-permission-areas">
-            {PERMISSION_AREAS.map((area) => (
+            {PERMISSION_AREAS.filter((area) => PERMISSIONS.some((permission) => permission.area === area && permissionVisible(permission.key))).map((area) => (
               <fieldset key={area} className="roles-permission-area">
                 <legend className="roles-area-title">{t(`areas.${area}`)}</legend>
-                {PERMISSIONS.filter((permission) => permission.area === area).map((permission) => {
+                {PERMISSIONS.filter((permission) => permission.area === area && permissionVisible(permission.key)).map((permission) => {
                   const implied = !form.selected.has(permission.key) && effective.has(permission.key);
                   const checked = form.locked || effective.has(permission.key);
                   const disabled = form.locked || implied || (!checked && !own.has(permission.key));
-                  const impliers = (IMPLIED_BY.get(permission.key) ?? []).filter((key) => form.selected.has(key));
+                  // Ausgeblendete Bussen-Rechte nicht als Quelle nennen
+                  const impliers = (IMPLIED_BY.get(permission.key) ?? []).filter((key) => form.selected.has(key) && permissionVisible(key));
                   const scoped = SCOPED_PERMISSIONS.has(permission.key) && checked;
                   // Ein implizierendes Recht mit «alle» lässt sich hier nicht einschränken
                   const scopeFixed = (IMPLIED_BY.get(permission.key) ?? []).some(
@@ -239,7 +250,7 @@ export function RoleEditor({ initial, actorPermissions, actorAssignedOnly = [], 
                           {permission.requiresMfa ? <Badge variant="warning">{t("badges.mfa")}</Badge> : null}
                           {permission.feature && !enabledFeatures.includes(permission.feature) ? <Badge variant="neutral">{t("featureMissing")}</Badge> : null}
                         </span>
-                        <span className="field-help">{t(`permissions.${permission.key}.description`)}</span>
+                        <span className="field-help">{finesAwareText(t, `permissions.${permission.key}.description`, showsFines)}</span>
                         {!form.locked && !checked && !own.has(permission.key) ? <span className="field-help">{t("notOwnPermission")}</span> : null}
                         {implied && impliers.length > 0 ? (
                           <span className="field-help">{t("impliedBy", { permissions: impliers.map((key) => t(`permissions.${key}.label`)).join(", ") })}</span>

@@ -2,7 +2,8 @@ import { test, expect, request as playwrightRequest } from "@playwright/test";
 import { authFiles } from "./auth";
 import { withTenantStepUp } from "./step-up";
 
-const ALL_DEMO_FEATURES = ["finance", "abgabebox", "custom_domain"];
+// fines (1.15): das Bussen-System ist ein eigenes Feature; /api/fines braucht es zusätzlich zu finance
+const ALL_DEMO_FEATURES = ["finance", "abgabebox", "custom_domain", "fines"];
 
 // Feature-Gating pro Mandant (Finanzen als Pilot-Feature, seit 0085_plan_pricing auch
 // Abgabebox): orthogonal zur Rollenpruefung (roles-and-tenants.spec.ts). Der Nav-Link

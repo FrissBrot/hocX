@@ -73,7 +73,8 @@
     },
     "finance": {
       "title": "Kasse",
-      "desc": "Konten und Bussen einrichten."
+      "desc": "Konten und Bussen einrichten.",
+      "descNoFines": "Konten einrichten."
     },
     "abgabebox": {
       "title": "Abgabebox",
@@ -105,7 +106,8 @@
     },
     "kasse": {
       "title": "Kasse kennenlernen",
-      "desc": "Buchungen, Konten und Bussen."
+      "desc": "Buchungen, Konten und Bussen.",
+      "descNoFines": "Buchungen und Konten."
     },
     "notify": {
       "title": "Benachrichtigungen",
@@ -337,6 +339,7 @@
       "writerMay": "Protokolle, Termine, Mitglieder, Dateien, Fotos",
       "kassierFor": "Kasse",
       "kassierMay": "Konten, Bussen, Abrechnungen",
+      "kassierMayNoFines": "Konten, Abrechnungen",
       "readerFor": "Alle anderen",
       "readerMay": "Protokolle lesen, eigene Pendenzen abhaken",
       "open": "Rollen ansehen",
@@ -436,6 +439,7 @@
     },
     "finance": {
       "intro": "Konten für Kasse und Bank, dazu Bussen aus Anwesenheit und Pendenzen.",
+      "introNoFines": "Konten für Kasse und Bank.",
       "open": "Kasse öffnen",
       "fines": "Bussen einstellen"
     },

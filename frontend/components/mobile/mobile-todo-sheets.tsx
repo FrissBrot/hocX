@@ -20,7 +20,8 @@ import { useToast } from "@/contexts/toast-context";
 import { ApiError, browserApiFetch } from "@/lib/api/client";
 import { expectedFor, saveWithConflictChoice } from "@/lib/collab/field-conflict";
 import { useConflictChoice } from "@/lib/hooks/use-conflict-choice";
-import { can, featureAccess } from "@/lib/permissions";
+import { can } from "@/lib/permissions";
+import { useTodoFinesEnabled } from "@/lib/fines";
 import { canEditOwnNotes, canToggleTodo, isOwnTodo } from "@/lib/todo-permissions";
 import { LazyRichTextEditor as RichTextEditor } from "@/components/ui/rich-text-editor-lazy";
 import { isCollectiveParent } from "@/components/todos/todo-collective-parts";
@@ -97,7 +98,7 @@ export function TodoDetailSheet({
   const overdue = isTodoOverdue(todo);
   const dueLabel = todoDueLabel(todo, locale);
 
-  const finesEnabled = featureAccess(session, "todo_fines") !== "none";
+  const finesEnabled = useTodoFinesEnabled();
   // «Datei einsammeln» wie im Desktop-Dialog (Abschnitt Dateien)
   const canCollect = canEdit && can(session, "submissions.manage");
   // Eigene Pendenz: Stand (und Hochladen) der eigenen Abgabe auch ohne Abgaben lesen

@@ -29,6 +29,7 @@ from app.services import public_id_service
 from app.services.element_config import parse_session_time
 from app.services.linked_todo import linked_todo_id, load_linked_todo, public_config
 from app.services.todo_visibility import TodoReadScope
+from app.core import fines_switch
 from app.services.fine_tariff_service import attendance_fine_values
 from app.services.responsible_label_service import resolve_display_section_titles_batch
 
@@ -76,6 +77,8 @@ class ProtocolElementService:
         # nachschlagen (SnapshotReferenceLoader) - vorher bis zu acht Abfragen je Block.
         refs = SnapshotReferenceLoader(db, protocol_tenant_id)
         fine_values: dict | None = None
+        # Bussen wirksam (core/fines_switch.py): einmal je Protokoll, nur bei Anwesenheitsblöcken
+        fines_on: bool | None = None
         configs: list[dict] = []
         for row in block_rows:
             block = row.ProtocolElementBlock
@@ -84,8 +87,10 @@ class ProtocolElementService:
             # der Vorlage bzw. des Mandanten (fine_tariff_service). attendance-fines.ts liest
             # diese Schlüssel.
             if row.element_type_code == "attendance":
-                values = attendance_fine_values(db, config, protocol_tenant_id, protocol_template_id, fine_values)
-                if config.get("fines_enabled") and protocol_tenant_id is not None:
+                if fines_on is None and config.get("fines_enabled") and protocol_tenant_id is not None:
+                    fines_on = fines_switch.fines_enabled(db, protocol_tenant_id)
+                values = attendance_fine_values(db, config, protocol_tenant_id, protocol_template_id, fine_values, enabled=fines_on)
+                if config.get("fines_enabled") and protocol_tenant_id is not None and fines_on:
                     fine_values = values
                 config.update(values)
             if protocol_tenant_id is not None or row.element_type_code == "attendance":

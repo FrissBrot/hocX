@@ -440,18 +440,54 @@ APPEARANCE_KINDS: dict[str, tuple[str, ...]] = {
 }
 
 
-def catalog_payload() -> list[dict[str, Any]]:
+def catalog_payload(*, fines: bool = True) -> list[dict[str, Any]]:
+    """``fines`` False: Bussen ausgeschaltet - ohne Bussen-Komponenten und -Auswahlwerte."""
     return [
         {
             "type": entry.type,
             "group": entry.group,
             "access": entry.access,
             "needs_protocol": entry.type in NEEDS_PROTOCOL,
-            "params_schema": entry.params.model_json_schema(),
+            "params_schema": entry.params.model_json_schema() if fines else strip_fine_values(entry.params.model_json_schema()),
             "appearance_kinds": list(APPEARANCE_KINDS.get(entry.type, ())),
         }
         for entry in CATALOG.values()
+        if fines or entry.type not in FINE_COMPONENTS
     ]
+
+
+# ── Bussen ein-/ausschaltbar (1.15, core/fines_switch.py) ─────────────────────
+# Reine Bussen-Komponenten bzw. -Werte: bei ausgeschalteten Bussen bietet der Katalog sie nicht an
+# und der Aufbau lässt sie ganz weg (kein Fehler, kein leerer Kasten).
+FINE_COMPONENTS = frozenset({"fines"})
+FINE_CHARTS = frozenset({"fines_by_participant", "fines_by_type"})
+FINE_STAT_TABLES = frozenset({"fines_by_participant"})
+FINE_KPIS = frozenset({"finesTotal"})
+FINE_DOCUMENT_TYPES = frozenset({"fines"})
+_FINE_ENUM_VALUES = FINE_CHARTS | FINE_STAT_TABLES | FINE_KPIS
+
+
+def fines_only(spec_type: str, params: Any) -> bool:
+    """Liefert die Komponente mit diesen Parametern nur Bussen-Daten?"""
+    if spec_type in FINE_COMPONENTS:
+        return True
+    if spec_type == "chart":
+        return getattr(params, "chart_type", None) in FINE_CHARTS
+    if spec_type == "stat_table":
+        return getattr(params, "table", None) in FINE_STAT_TABLES
+    return False
+
+
+def strip_fine_values(schema: Any) -> Any:
+    """JSON-Schema ohne Bussen-Auswahlwerte (Diagrammart, Tabelle, Kennzahl)."""
+    if isinstance(schema, dict):
+        result = {key: strip_fine_values(value) for key, value in schema.items()}
+        if isinstance(result.get("enum"), list):
+            result["enum"] = [value for value in result["enum"] if value not in _FINE_ENUM_VALUES]
+        return result
+    if isinstance(schema, list):
+        return [strip_fine_values(item) for item in schema]
+    return schema
 
 
 # Komponenten, die ohne Protokoll im Kontext (oder Protokollreferenz) leer bleiben

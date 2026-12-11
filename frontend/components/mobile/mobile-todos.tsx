@@ -24,7 +24,8 @@ import { daysBetween, isTodoDone, isTodoOverdue, tagColor, todayIso } from "@/co
 import { TODO_STATUS } from "@/components/protocol/protocol-editor-shared";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
-import { can, featureAccess } from "@/lib/permissions";
+import { can } from "@/lib/permissions";
+import { useTodoFinesEnabled } from "@/lib/fines";
 import { canToggleTodo } from "@/lib/todo-permissions";
 import { isCollectiveParent } from "@/components/todos/todo-collective-parts";
 import { useRunningTodoFines } from "@/components/todos/use-running-todo-fines";
@@ -158,7 +159,7 @@ export function MobileTodos({
   const [mine] = useAllPages<TodoListItem>("/api/todos/my", myTodos);
   const participants = useParticipants(canEdit, initialParticipants);
   const toggle = useTodoToggle(setTodos);
-  const runningFines = useRunningTodoFines(featureAccess(session, "todo_fines") !== "none");
+  const runningFines = useRunningTodoFines(useTodoFinesEnabled());
   const [status, setStatus] = useState<StatusFilter>("open");
   const [onlyMine, setOnlyMine] = useState(false);
   const [tagFilter, setTagFilter] = useState<string | null>(null);

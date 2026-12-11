@@ -162,6 +162,13 @@ Buchung – auch wenn diese in einem abgeschlossenen Jahr liegt (die bleibt unve
 steht danach auf «Zurückerstattet», zählt in den Statistiken nicht mehr als bezahlt und lässt sich
 weder wiedereröffnen noch ein zweites Mal zurückerstatten.
 
+## Bussen ein- und ausschalten {#bussen-schalter}
+
+Bussen sind ein eigenes Modul («Bussen») und lassen sich unter **Einstellungen › Finanzen** ganz
+ausschalten ([Bussen ein- und ausschalten](einstellungen.md#bussen)). Ausgeschaltet zeigt hocX
+unter Finanzen nur Konten und Buchungen; die Bussen bleiben gespeichert, und einkassierte Bussen
+bleiben als Einnahme in der Kasse.
+
 ## Bussentarif {#bussentarif}
 
 Unter *Bussen → Einstellungen* legst du fest, auf welches Konto Bussen gebucht werden und wie
