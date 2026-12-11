@@ -3969,6 +3969,8 @@
       "handler": "todo_fines.list_tariff_members",
       "allowed": [
         "admin",
+        "president",
+        "writer",
         "kassier"
       ]
     },

@@ -21,7 +21,7 @@ from app.core.mfa_policy import account_requires_mfa, forget_ended_grace, mfa_gr
 from app.core.permissions import P
 from app.core.tenant_mfa import tenant_requires_mfa
 from app.core.tenant_scope import tenant_scope_suspended
-from app.core.security import CurrentUser, build_current_user, require_permission
+from app.core.security import CurrentUser, build_current_user, epoch_microseconds, require_permission, token_predates_revoke
 from app.core.totp import build_totp_uri, generate_totp_secret, verify_totp_code
 from app.core.webauthn import (
     RegisteredCredential,
@@ -83,6 +83,32 @@ class PendingLoginContext:
     request_host: str | None
     # Risiko aus der Passwortphase (app/auth_security/risk.py), reist im Ticket mit
     risk_context: dict | None = None
+
+
+
+# Internationale Fachbegriffe statt deutscher Bezeichnungen (R-6); Reihenfolge = Anzeige im Login
+_METHOD_LABELS = {"totp": "TOTP", "webauthn": "Passkey"}
+
+
+def _ticket_issued_at() -> dict[str, int]:
+    """Ausstellungszeit eines Login-Tickets. ``iat_us`` (1.15, F-180) in derselben Auflösung wie
+    ``session_revoke_at`` (wie Sitzungs-Tokens, core.security.token_predates_revoke); ``issued_at``
+    in Sekunden bleibt für Prozesse der Vorversion während des Deploys."""
+    now = datetime.now(UTC)
+    return {"issued_at": int(now.timestamp()), "iat_us": epoch_microseconds(now)}
+
+
+def _ticket_revoked(flow: dict, revoke_at: datetime | None) -> bool:
+    """Wurden nach (oder gleichzeitig mit) der Ausstellung alle Sitzungen beendet? F-180: in Sekunden
+    blieb ein Ticket aus derselben Sekunde wie ein Reset gültig. Die Einladung
+    (account.complete_for_user) setzt session_revoke_at vor dem Ticket - mit Mikrosekunden eindeutig.
+    Tickets ohne ``iat_us`` (Vorversion, höchstens 30 Minuten alt) wie bisher in Sekunden mit ">"."""
+    if revoke_at is None:
+        return False
+    if "iat_us" in flow:
+        return token_predates_revoke(revoke_at, {"iat_us": flow["iat_us"]})
+    issued_at = flow.get("issued_at")
+    return issued_at is not None and int(revoke_at.timestamp()) > int(issued_at)
 
 
 class MfaService:
@@ -176,14 +202,11 @@ class MfaService:
         return request_host
 
     def _method_labels_by_type(self, factors: list[UserMfaFactor]) -> dict[str, str]:
-        labels: dict[str, str] = {}
-        totp_count = sum(1 for factor in factors if factor.factor_type == "totp")
-        passkey_count = sum(1 for factor in factors if factor.factor_type == "webauthn")
-        if totp_count:
-            labels["totp"] = "Authenticator-App" if totp_count == 1 else f"{totp_count} Authenticator-Apps"
-        if passkey_count:
-            labels["webauthn"] = "Passkey" if passkey_count == 1 else f"{passkey_count} Passkeys"
-        return labels
+        """Sprachneutrale Bezeichnung je vorhandenem Faktortyp (R-6, F-240 Rest: bisher fest deutsch,
+        «Authenticator-App»/«2 Authenticator-Apps»). Die Oberfläche übersetzt über ``factor_type``
+        (mfaFactorTypeLabel); das Feld bleibt nur für API-Leser ohne eigene Übersetzung."""
+        present = {factor.factor_type for factor in factors}
+        return {factor_type: label for factor_type, label in _METHOD_LABELS.items() if factor_type in present}
 
     def _resolve_preferred_factor_type(self, user: AppUser, factors: list[UserMfaFactor]) -> str | None:
         if not factors:
@@ -863,7 +886,7 @@ class MfaService:
             {
                 "user_id": user.id,
                 "request_host": request_host,
-                "issued_at": int(datetime.now(UTC).timestamp()),
+                **_ticket_issued_at(),
                 "risk": risk_context or {},
             },
         )
@@ -924,7 +947,7 @@ class MfaService:
         ticket = self._create_flow(
             "login_ticket",
             {
-                "user_id": user.id, "request_host": context.request_host, "issued_at": int(datetime.now(UTC).timestamp()),
+                "user_id": user.id, "request_host": context.request_host, **_ticket_issued_at(),
                 "risk": context.risk_context or {}, "passkey_setup": True, "verified_factor": factor,
             },
         )
@@ -953,7 +976,7 @@ class MfaService:
         required = self.user_requires_mfa(db, user.id)
         ticket = self._create_flow(
             "login_ticket",
-            {"user_id": user.id, "request_host": request_host, "invite": True, "issued_at": int(datetime.now(UTC).timestamp())},
+            {"user_id": user.id, "request_host": request_host, "invite": True, **_ticket_issued_at()},
             ttl_seconds=_INVITE_TICKET_TTL_SECONDS,
         )
         current_user = build_current_user(db, user, mfa_verified=False)
@@ -1038,10 +1061,8 @@ class MfaService:
         if not user.login_enabled or user.has_left:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail={"code": "login_disabled", "message": "Login ist für dieses Konto deaktiviert"})
         # Wer nach Ausstellung des Tickets alle Sessions beendet hat (Passwort-/MFA-Reset durch
-        # Admin, Logout überall), beendet auch das Ticket (SECURITY-RULES 3.3). ">" wie bei der
-        # Session: complete_for_user setzt session_revoke_at in derselben Sekunde wie das Ticket.
-        issued_at = flow.get("issued_at")
-        if issued_at is not None and user.session_revoke_at is not None and int(user.session_revoke_at.timestamp()) > int(issued_at):
+        # Admin, Logout überall), beendet auch das Ticket (SECURITY-RULES 3.3).
+        if _ticket_revoked(flow, user.session_revoke_at):
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail={"code": "mfa_flow_expired", "message": "MFA-Vorgang ist abgelaufen"})
         current_user = build_current_user(db, user, mfa_verified=False)
         return PendingLoginContext(user=user, current_user=current_user, request_host=flow.get("request_host"), risk_context=flow.get("risk") or None)

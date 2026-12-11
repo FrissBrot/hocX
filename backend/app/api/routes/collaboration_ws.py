@@ -565,6 +565,26 @@ def _active_app_domain_origins(db: Session | None = None, *, tenant_id: int | No
             session.close()
 
 
+# F-139 (1.15): die Vorprüfung vor der Anmeldung fragte bei jedem Handshake mit fremdem Origin die
+# Datenbank ab. Sie läuft jetzt gegen einen kurzlebigen Zwischenspeicher je Prozess. Unbedenklich,
+# weil entschieden wird erst nach der Anmeldung, ungecacht und je Mandant (_origin_allowed_for_tenant):
+# eine eben entfernte Domain passiert hier höchstens noch die Vorprüfung, nie die Verbindung.
+_APP_DOMAIN_CACHE_SECONDS = 60.0
+_app_domain_cache: tuple[float, frozenset[str]] | None = None
+_app_domain_cache_lock = threading.Lock()
+
+
+def _cached_app_domain_origins(clock=time.monotonic) -> frozenset[str]:
+    global _app_domain_cache
+    with _app_domain_cache_lock:
+        cached = _app_domain_cache
+        if cached is not None and clock() - cached[0] < _APP_DOMAIN_CACHE_SECONDS:
+            return cached[1]
+        origins = frozenset(_active_app_domain_origins())
+        _app_domain_cache = (clock(), origins)
+        return origins
+
+
 async def _origin_allowed(websocket: WebSocket) -> bool:
     # Mirrors main.py's CORSMiddleware allowlist - the WS handshake otherwise relied only
     # on the SameSite=Lax session cookie with no Origin check of its own (audit finding,
@@ -576,7 +596,7 @@ async def _origin_allowed(websocket: WebSocket) -> bool:
         return False
     if origin in _static_allowed_origins():
         return True
-    return origin in await asyncio.to_thread(_active_app_domain_origins)
+    return origin in await asyncio.to_thread(_cached_app_domain_origins)
 
 
 def _origin_allowed_for_tenant(origin: str | None, tenant_id: int | None, db: Session | None = None) -> bool:

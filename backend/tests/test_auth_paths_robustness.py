@@ -78,14 +78,27 @@ def _bridge_request(host: str = "kunde.example.org") -> Request:
 
 
 def test_bridge_routes_are_rate_limited(db):
+    """E15 b (1.15): je Token eng, je Quell-IP grosszügig (viele Personen hinter einem NAT)."""
     payload = BridgeRedeemRequest(token=secrets.token_urlsafe(32))
     statuses: list[int] = []
-    for _ in range(130):
+    for _ in range(auth_routes._BRIDGE_TOKEN_LIMIT + 2):
         try:
             auth_routes.bridge_preview(payload, _bridge_request(), db=db)
         except HTTPException as exc:
             statuses.append(exc.status_code)
     assert statuses[0] == 404
+    assert statuses[-1] == 429
+
+
+def test_bridge_ip_limit_allows_many_people_behind_one_address(db):
+    statuses: list[int] = []
+    for _ in range(auth_routes._BRIDGE_IP_LIMIT + 1):
+        try:
+            auth_routes.bridge_preview(BridgeRedeemRequest(token=secrets.token_urlsafe(32)), _bridge_request(), db=db)
+        except HTTPException as exc:
+            statuses.append(exc.status_code)
+    # 120 je IP galt bis 1.14; jetzt deutlich mehr verschiedene Links je Adresse, dann 429
+    assert statuses[:150].count(429) == 0
     assert statuses[-1] == 429
 
 

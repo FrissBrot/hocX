@@ -107,7 +107,7 @@ def create_user(
         # Kuratierter Eingabefehler (z. B. ungültige Login-Adresse für den Bestätigungslink, 1.10) -
         # wie PATCH /users/{id}. Das Konto ist erst geflusht: zurückrollen.
         db.rollback()
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+        raise HTTPException(status_code=400, detail=account_links.input_error_detail(exc)) from exc
     except SQLAlchemyError as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail="User could not be created") from exc
@@ -737,7 +737,7 @@ def patch_user(
         current = service.update_user(db, internal_user_id, payload, user)
     except ValueError as exc:
         # Kuratierte Validierung (z. B. Austritt vor Eintritt) vor jedem Schreiben - 400 statt 500.
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+        raise HTTPException(status_code=400, detail=account_links.input_error_detail(exc)) from exc
     except SQLAlchemyError as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail="User could not be updated") from exc

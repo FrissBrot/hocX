@@ -20,11 +20,6 @@ from app.services.user_service import _PASSWORD_CHANGE_ATTEMPT_LIMIT, UserServic
 from app.core.permissions_generated import SYSTEM_ROLE_MAX_CLASSIFICATION
 from tests.factories import make_app_user, make_current_user, make_participant, make_tenant, system_role_permissions
 
-import secrets as _secrets
-
-# Zur Laufzeit erzeugt (SECURITY-RULES 5.1), stark genug für app/core/password_policy.py
-STRONG_PASSWORD = f"Kiesel-Tanne-Wolke-{_secrets.randbelow(90) + 10}x"
-
 
 def _admin_actor(tenant, *, user_id: int = 999999) -> CurrentUser:
     # user_id is frequently a synthetic int with no backing row here, so - like
@@ -56,7 +51,7 @@ def _payload(email: str, **overrides) -> UserCreate:
         last_name="Person",
         display_name="New Person",
         email=email,
-        password=STRONG_PASSWORD,
+        # Ohne Login kein Passwort (Entscheid E10, F-293: sonst 422 password_without_login)
         **overrides,
     )
 

@@ -26,6 +26,17 @@ describe("proxy", () => {
     expect(response.headers.get("location")).toBe("https://app.example.ch/login");
   });
 
+  it("fragt die Sitzung mit Probe-Header ab, damit das Backend keinen Domain-Wechsel-Link erzeugt (F-193)", async () => {
+    const fetchSpy = unauthenticatedBackend();
+
+    await proxy(new NextRequest("https://app.example.ch/photos", { headers: { cookie: "hocx_session=x" } }));
+
+    const init = fetchSpy.mock.calls[0]?.[1] as RequestInit | undefined;
+    const headers = (init?.headers ?? {}) as Record<string, string>;
+    expect(headers["X-Hocx-Session-Probe"]).toBe("1");
+    expect(headers.Cookie).toBe("hocx_session=x");
+  });
+
   it("leitet nach beendeter Gerätebindung (DBSC) mit Hinweis auf /login, ohne die Anmeldeseite selbst zu prüfen", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(JSON.stringify({ authenticated: false, ended_reason: "device_binding_required" }), { status: 200 })

@@ -34,17 +34,15 @@ def _token(db):
     return domain_bridge_service.create_bridge_token(user.id, TARGET, parent_sid=str(_parent(db, user).id)), user
 
 
-def test_get_link_only_redirects_to_the_confirmation_page(db):
-    token, _ = _token(db)
+def test_legacy_get_link_with_token_in_query_is_gone():
+    """F-192: der Altweg GET /api/auth/bridge?token= ist entfernt (Token gehört ins Fragment, SEC-019)."""
+    from fastapi.testclient import TestClient
 
-    response = auth_routes.bridge(token)
+    from app.main import app
 
-    assert response.status_code == 307
-    # Token im Fragment (SEC-019): geht an keinen Server und in kein Access-Log.
-    assert response.headers["location"] == f"/auth/bridge#token={token}"
-    assert "set-cookie" not in response.headers
-    # Token ist noch gültig (nicht verbraucht).
-    assert domain_bridge_service.peek_bridge_token(token, TARGET) is not None
+    # POST (Einlösen nach Bestätigung) bleibt, GET mit Token in der Query gibt es nicht mehr
+    response = TestClient(app).get("/api/auth/bridge?token=abc", follow_redirects=False)
+    assert response.status_code == 405
 
 
 def test_preview_shows_whose_session_it_would_be(db):
@@ -102,13 +100,20 @@ def test_new_links_carry_the_token_only_in_the_fragment(db, monkeypatch):
     assert domain_bridge_service.peek_bridge_token(token, "haupt.example.org") is not None
 
 
-@pytest.mark.parametrize("change", ["login_disabled", "sessions_revoked"])
+@pytest.mark.parametrize("change", ["login_disabled", "sessions_revoked", "left"])
 def test_token_is_rejected_when_the_account_changed_after_issuing(db, change):
     from datetime import UTC, datetime
 
     token, user = _token(db)
     if change == "login_disabled":
         user.login_enabled = False
+    elif change == "left":
+        # F-349: ausgetreten (Austrittsdatum vor heute) - schon beim Einlösen abgewiesen
+        from datetime import timedelta
+
+        from app.services.todo_fine_service import today
+
+        user.left_at = today() - timedelta(days=1)
     else:
         user.session_revoke_at = datetime.now(UTC)
     db.flush()

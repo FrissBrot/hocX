@@ -76,7 +76,7 @@ def contains_json_lone_surrogate(body: bytes) -> bool:
 # Billige Vorprüfung über den ganzen Body: nur wenn eines dieser Muster irgendwo vorkommt (auch in
 # einem Text), lohnt der genaue Blick. Ein float läuft erst ab einem dreistelligen Exponenten oder
 # rund 309 Ziffern über.
-_NON_FINITE_HINT = re.compile(rb"Infinity|NaN|[eE]\+?[0-9]{3}|[0-9]{300}")
+_NON_FINITE_HINT = re.compile(rb"Infinity|NaN|[eE]\+?[0-9]{3}|(?<![0-9])[0-9]{300}")
 # Zeichenketten (übersprungen), die drei Konstanten und Zahlen, wie Pythons json sie liest. Die
 # Zeichenkette ist possessiv und ihr Schlusszeichen optional: jedes Byte wird höchstens einmal
 # gelesen, auch bei kaputtem JSON (kein Backtracking, lineare Laufzeit).

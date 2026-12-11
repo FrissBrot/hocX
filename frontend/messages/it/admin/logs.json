@@ -438,6 +438,7 @@
       "recipient_inactive": "persona inattiva",
       "recipient_left": "persona uscita",
       "no_email": "nessun indirizzo e-mail",
+      "invalid_email": "indirizzo e-mail non valido",
       "no_login": "senza accesso, e-mail non consentite",
       "preference_off": "disattivato dalla persona",
       "permission_missing": "autorizzazione non più presente all'invio",

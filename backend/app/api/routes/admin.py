@@ -21,7 +21,7 @@ from app.auth_security import admin_action_alert
 from app.auth_security import events as auth_events
 from app.core.admin_origin import admin_request_hostname, expected_admin_origin
 from app.core.admin_step_up import normalize_step_up_path, require_step_up
-from app.core.admin_security import CurrentAdmin, get_current_admin, require_admin_owner, require_admin_write
+from app.core.admin_security import CurrentAdmin, get_current_admin, keep_current_admin_session, require_admin_owner, require_admin_write
 from app.core.config import settings
 from app.core.db import get_db, release_for_stream
 from app.models.entities import AppUser, PlatformAdmin, SystemHealthEvent, Tenant, TenantDomain, UserMfaFactor
@@ -1826,11 +1826,15 @@ def complete_my_admin_passkey_registration(
 @router.delete("/mfa/factors/{factor_id}", dependencies=[Depends(require_step_up("passkey-manage"))], response_model=UserMfaRead)
 def delete_my_admin_mfa_factor(
     factor_id: uuid.UUID,
+    request: Request,
+    response: Response,
     db: Session = Depends(get_db),
     current_admin: CurrentAdmin = Depends(get_current_admin),
 ):
     internal_factor_id = _resolve_factor_id(db, factor_id)
     result = admin_mfa_service.delete_self_factor(db, current_admin, internal_factor_id)
+    # Übrige Sitzungen sind beendet (R-2); diese läuft mit unverändertem Ende weiter
+    keep_current_admin_session(request, response, current_admin.admin_id)
     audit.log(db, action="admin.passkey_removed", actor_email=current_admin.email, entity_type="user_mfa_factor", entity_id=internal_factor_id)
     auth_events.record(event_type="admin.mfa.remove", outcome="success", platform_admin_id=current_admin.admin_id, details={"factor": "passkey"})
     admin_action_alert.alert(db, "admin_passkey_removed", actor=current_admin, target_admin=current_admin.display_name or None)

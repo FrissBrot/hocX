@@ -58,7 +58,9 @@ Verwaltung deiner Organisation. Mehr dazu unter [Konto & Anmeldung](konto.md).
 
 Mitglieder ohne eigenen Login bekommen normalerweise keine E-Mails. Die Verwaltung kann es bei
 einer Person einschalten: **Mitglieder** → Person öffnen → **E-Mail-Benachrichtigungen senden,
-obwohl die Person kein Login hat**. Dafür braucht die Person eine E-Mail-Adresse.
+obwohl die Person kein Login hat**. Dafür braucht die Person eine gültige E-Mail-Adresse.
+Einschalten (und eine neue Adresse eintragen, solange es eingeschaltet ist) darf nur, wer das Recht
+**Benutzer & Rollen verwalten** hat; ausschalten darf auch, wer Mitglieder verwaltet.
 
 Sie bekommt dann neue Aufgaben, Erinnerungen und Bussen an die hinterlegte Adresse. Die Mails enthalten
 keine Links in die App, weil die Person sich nicht anmelden kann. Ausnahme: der

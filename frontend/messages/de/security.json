@@ -195,7 +195,13 @@
     "reset_cooldown": "Nach dem Zurücksetzen deines Passworts ist diese Aktion vorübergehend gesperrt.",
     "own_login_email_via_profile": "Deine eigene Login-E-Mail änderst du unter Mein Profil (mit Bestätigung).",
     "factor_cooldown": "Ein neuer zweiter Faktor ist noch in der Schutzfrist. Diese Aktion ist danach wieder möglich.",
-    "own_factor_via_profile": "Deine eigenen Faktoren verwaltest du unter Mein Profil."
+    "own_factor_via_profile": "Deine eigenen Faktoren verwaltest du unter Mein Profil.",
+    "login_email_required": "Für einen Login braucht das Konto eine E-Mail-Adresse.",
+    "login_password_required": "Für einen Login braucht das Konto ein Passwort.",
+    "login_credentials_required": "Für einen Login braucht das Konto eine E-Mail-Adresse und ein Passwort.",
+    "left_before_joined": "Das Austrittsdatum darf nicht vor dem Eintrittsdatum liegen.",
+    "password_without_login": "Ein Passwort gibt es nur zusammen mit einem Login. Schalte zuerst den Login ein.",
+    "roles_ambiguous": "Bitte entweder Rollen oder eine Standardrolle angeben, nicht beides."
   },
   "grace": {
     "title": "Zweiter Faktor wird Pflicht",

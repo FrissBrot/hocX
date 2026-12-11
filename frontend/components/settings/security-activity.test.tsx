@@ -2,12 +2,16 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const browserApiFetchMock = vi.fn();
-vi.mock("@/lib/api/client", () => ({ browserApiFetch: (...args: unknown[]) => browserApiFetchMock(...args) }));
+vi.mock("@/lib/api/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/api/client")>()),
+  browserApiFetch: (...args: unknown[]) => browserApiFetchMock(...args),
+}));
 const confirmMock = vi.fn();
 vi.mock("@/contexts/confirm-context", () => ({ useConfirm: () => confirmMock }));
 const toastMock = vi.fn();
 vi.mock("@/contexts/toast-context", () => ({ useToast: () => toastMock }));
 
+import { ApiError } from "@/lib/api/client";
 import { SecurityActivity } from "./security-activity";
 import type { TenantSecurityActivity } from "@/types/admin-security";
 
@@ -47,6 +51,22 @@ describe("SecurityActivity (Mandant)", () => {
     await waitFor(() => expect(toastMock).toHaveBeenCalledWith("2 Sitzungen beendet.", "success"));
     expect(browserApiFetchMock.mock.calls[0][0]).toBe("/api/auth-security/accounts/u-1/revoke-sessions");
     expect(browserApiFetchMock.mock.calls[0][1]).toMatchObject({ method: "POST" });
+  });
+
+  it("sagt bei einem höher berechtigten Konto, warum es nicht geht (F-349)", async () => {
+    confirmMock.mockResolvedValue(true);
+    browserApiFetchMock.mockRejectedValueOnce(new ApiError("Forbidden", "backend", 403, { code: "permission_not_held" }));
+    render(<SecurityActivity initial={DATA} canRevoke />);
+    fireEvent.click(screen.getByRole("button", { name: "Sitzungen beenden" }));
+    await waitFor(() => expect(toastMock).toHaveBeenCalledWith(expect.stringContaining("Berechtigungen, die du selbst nicht hast"), "error"));
+  });
+
+  it("bleibt bei anderen Fehlern bei der allgemeinen Meldung", async () => {
+    confirmMock.mockResolvedValue(true);
+    browserApiFetchMock.mockRejectedValueOnce(new ApiError("Boom", "backend", 500, { message: "intern" }));
+    render(<SecurityActivity initial={DATA} canRevoke />);
+    fireEvent.click(screen.getByRole("button", { name: "Sitzungen beenden" }));
+    await waitFor(() => expect(toastMock).toHaveBeenCalledWith("Sitzungen konnten nicht beendet werden.", "error"));
   });
 
   it("bietet «Sitzungen beenden» für das eigene Konto nicht an (Backend lehnt es immer ab)", () => {

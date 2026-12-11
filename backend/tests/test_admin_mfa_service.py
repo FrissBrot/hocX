@@ -415,3 +415,40 @@ def test_sign_counter_regression_locks_passkey_and_alerts(db, monkeypatch):
         service.start_login_passkey(db, ticket=pending.mfa.ticket, request_host=None, request_origin=ORIGIN)
     check = system_health_service._check_admin_passkeys(db)
     assert check.status == "critical" and check.params["count"] >= 1
+
+
+def test_removing_own_passkey_ends_other_sessions_but_keeps_this_one(db):
+    """R-2 (1.15): eine mit dem entfernten Passkey begonnene Sitzung lief weiter. Jetzt enden alle
+    übrigen Sitzungen; die laufende wird mit unverändertem Ende neu ausgestellt."""
+    from datetime import UTC, datetime
+
+    from starlette.requests import Request
+
+    from app.core.admin_security import get_optional_current_admin, keep_current_admin_session
+    from app.core.config import settings
+
+    admin = _make_admin(db, "r2-self@example.com")
+    _enroll_via_login(db, admin, SoftPasskey())
+    service = AdminMfaService()
+    actor = _actor(admin)
+    start = service.start_self_passkey_registration(db, actor, request_host=None, request_origin=ORIGIN)
+    service.complete_self_passkey_registration(db, actor, flow_token=start.flow_token, label=None,
+                                               credential=SoftPasskey().create(start.public_key, origin=ORIGIN))
+    current = create_admin_session_token(admin.id)
+    other = create_admin_session_token(admin.id)
+    current_exp = parse_admin_session_token(current)["exp"]
+    first = db.scalars(select(UserMfaFactor).where(UserMfaFactor.platform_admin_id == admin.id).order_by(UserMfaFactor.id)).first()
+
+    service.delete_self_factor(db, actor, first.id)
+    request = Request({"type": "http", "headers": [(b"cookie", f"{settings.admin_session_cookie}={current}".encode())]})
+    response = Response()
+    keep_current_admin_session(request, response, admin.id)
+
+    empty = Request({"type": "http", "headers": []})
+    assert get_optional_current_admin(empty, db, other) is None
+    assert get_optional_current_admin(empty, db, current) is None
+    renewed = _session_cookie(response)
+    assert get_optional_current_admin(empty, db, renewed) is not None
+    # nicht verlängert
+    assert parse_admin_session_token(renewed)["exp"] == current_exp
+    assert parse_admin_session_token(renewed)["exp"] <= int(datetime.now(UTC).timestamp()) + settings.admin_session_ttl_hours * 3600

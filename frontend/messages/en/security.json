@@ -195,7 +195,13 @@
     "reset_cooldown": "After resetting your password, this action is temporarily locked.",
     "own_login_email_via_profile": "Change your own login email under My profile (with confirmation).",
     "factor_cooldown": "A new second factor is still in its protection period. This action will be possible again afterwards.",
-    "own_factor_via_profile": "Manage your own factors under My profile."
+    "own_factor_via_profile": "Manage your own factors under My profile.",
+    "login_email_required": "An account needs an email address to log in.",
+    "login_password_required": "An account needs a password to log in.",
+    "login_credentials_required": "An account needs an email address and a password to log in.",
+    "left_before_joined": "The exit date must not be before the entry date.",
+    "password_without_login": "A password only exists together with a login. Turn on the login first.",
+    "roles_ambiguous": "Please specify either roles or a standard role, not both."
   },
   "grace": {
     "title": "Second factor becomes mandatory",

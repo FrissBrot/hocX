@@ -165,3 +165,14 @@ def test_every_skip_and_offset_query_has_an_upper_bound():
             if not bounded:
                 missing.append(f"{','.join(route.methods)} {route.path} ({param.name})")
     assert missing == []
+
+
+def test_non_finite_hint_stays_linear_on_long_digit_runs():
+    """Security-Review P1: viele Ziffernläufe knapp unter 300 Stellen (gültiges JSON-Array) - die
+    Vorprüfung setzt nur am Anfang eines Laufs an, nicht an jeder Ziffer (sonst quadratisch)."""
+    import time
+
+    body = b"[" + (b"1" * 299 + b",") * 30_000 + b"1]"
+    started = time.perf_counter()
+    assert contains_json_non_finite(body) is False
+    assert time.perf_counter() - started < 1.5

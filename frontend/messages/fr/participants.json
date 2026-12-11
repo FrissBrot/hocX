@@ -72,6 +72,7 @@
     "notifyWithoutLoginHint": "Les nouvelles tâches et rappels sont envoyés à l'adresse e-mail enregistrée.",
     "notifyWithoutLoginHelp": "Les personnes sans accès ne reçoivent des e-mails que si vous l'activez ici : nouvelles tâches et rappels à l'adresse enregistrée. Sans accès, la personne ne peut pas se désabonner elle-même.",
     "notifyWithoutLoginNeedsEmail": "Cela nécessite une adresse e-mail pour la personne.",
+    "notifyWithoutLoginNeedsAccess": "Seules les personnes ayant le droit « Gérer utilisateurs & rôles » peuvent l’activer.",
     "membershipHelp": "Les dates d'entrée et de sortie déterminent dans quelles listes de présence la personne apparaît. « Inactif » marque la personne comme n'étant plus active et bloque un accès sans supprimer de données."
   },
   "toasts": {
@@ -321,7 +322,8 @@
       "not_found": "introuvable",
       "failed": "échec",
       "protected": "règle de protection, p. ex. dernier admin",
-      "user_limit": "limite d'utilisateurs atteinte"
+      "user_limit": "limite d'utilisateurs atteinte",
+      "email_taken": "adresse déjà utilisée pour une connexion"
     }
   },
   "importModal": {

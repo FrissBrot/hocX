@@ -17,6 +17,12 @@ export function apiErrorCode(error: unknown): string | null {
     const code = (detail as { code?: unknown }).code;
     if (typeof code === "string" && /^[a-z_]+$/.test(code)) return code;
   }
+  // 422 aus einer Schema-Prüfung mit eigenem Fehlertyp (PydanticCustomError, z. B. left_before_joined):
+  // genau ein Eintrag, dessen type als Code gilt; übersetzt nur, wo der Namespace ihn kennt
+  if (error.status === 422 && Array.isArray(detail) && detail.length === 1) {
+    const type = (detail[0] as { type?: unknown } | null)?.type;
+    if (typeof type === "string" && /^[a-z_]+$/.test(type)) return type;
+  }
   // 429 ohne eigenen Code (z. B. vom Traefik-Rate-Limit vor dem Backend)
   if (error.status === 429) return "rate_limited";
   return null;

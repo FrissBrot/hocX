@@ -332,6 +332,13 @@ class AdminMfaService:
                 detail={"code": "last_passkey", "message": "Der letzte Passkey kann nicht entfernt werden - zuerst einen weiteren hinzufügen"},
             )
         db.delete(factor)
+        # R-2 (1.15): wie beim Zurücksetzen (reset_passkeys) alle Sitzungen beenden - eine mit dem
+        # entfernten Passkey begonnene Sitzung läuft sonst weiter. Die Route stellt die laufende
+        # Sitzung danach neu aus (admin_security.keep_current_admin_session).
+        admin = db.get(PlatformAdmin, actor.admin_id)
+        if admin is not None:
+            admin.session_revoke_at = datetime.now(UTC)
+            db.add(admin)
         db.commit()
         return self.get_self_overview(db, actor)
 

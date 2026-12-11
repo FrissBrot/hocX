@@ -20,6 +20,7 @@ from app.services.access_service import AccessService
 from app.services.tenant_locale import default_language_for
 from app.repositories.user_repository import UserRepository
 from app.schemas.user import (
+    LEFT_BEFORE_JOINED,
     UserCreate,
     UserPasswordChange,
     UserRead,
@@ -34,6 +35,11 @@ from app.schemas.user import (
 # password via this endpoint even without the login form. Mirrors the login lockout pattern
 # in auth_service.py, keyed by the authenticated user's id rather than email since the caller
 # is already authenticated here.
+# Kuratierte Fehler mit stabilem Code (F-291): das Frontend übersetzt security.apiErrors.<code>
+LOGIN_EMAIL_REQUIRED = {"code": "login_email_required", "message": "Eine E-Mail-Adresse ist für einen Login erforderlich"}
+_PASSWORD_WITHOUT_LOGIN = {"code": "password_without_login", "message": "Ein Passwort gibt es nur zusammen mit einem Login"}
+_ROLES_AMBIGUOUS = {"code": "roles_ambiguous", "message": "Entweder role_ids oder system_role angeben, nicht beides"}
+
 _PASSWORD_CHANGE_ATTEMPT_LIMIT = 10
 _PASSWORD_CHANGE_WINDOW_SECONDS = 15 * 60
 
@@ -64,6 +70,18 @@ def _ensure_dpa_for_login(db: Session, tenant_id: int) -> None:
     from app.services.setup import service as setup_service
 
     setup_service.ensure_dpa_accepted(db, tenant_id)
+
+
+def _reject_password_without_login(password: str | None, login_enabled: bool | None) -> None:
+    if password and not login_enabled:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=_PASSWORD_WITHOUT_LOGIN)
+
+
+def _reject_ambiguous_create(payload: UserCreate) -> None:
+    """Vor dem Anlegen (nichts geflusht): Passwort ohne Login und mehrdeutige Rollen (F-293)."""
+    _reject_password_without_login(payload.password, payload.login_enabled)
+    if payload.role_ids is not None and payload.system_role is not None:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=_ROLES_AMBIGUOUS)
 
 class UserService:
     """A user belongs to exactly one tenant (app_user.tenant_id) and has one or more of that
@@ -194,6 +212,7 @@ class UserService:
 
     def create_user(self, db: Session, payload: UserCreate, actor: CurrentUser):
         require_permission(actor, P.ACCESS_MANAGE)
+        _reject_ambiguous_create(payload)
         if payload.login_enabled:
             _ensure_dpa_for_login(db, actor.current_tenant_id)
         if payload.password:
@@ -221,7 +240,7 @@ class UserService:
         """Login über einen Vereins-Pfad: mit gesetztem Passwort ein Bestätigungslink
         (``login_confirm``), ohne Passwort eine Einladung. Ohne Commit."""
         if not (user.email or "").strip():
-            raise HTTPException(status_code=400, detail="Eine E-Mail-Adresse ist für einen Login erforderlich")
+            raise HTTPException(status_code=400, detail=LOGIN_EMAIL_REQUIRED)
         if password:
             account_notifications.request_login_confirm(db, user, password_hash=hash_password(password), actor_user_id=actor.user_id)
         else:
@@ -240,7 +259,10 @@ class UserService:
 
     def _requested_roles(self, db: Session, tenant_id: int, role_ids: list | None, system_role: str | None):
         """role_ids (Rollen des Mandanten per public_id) oder system_role (genau eine Standardrolle,
-        für das Plattform-Admin-Panel). None = keine Angabe."""
+        für das Plattform-Admin-Panel). None = keine Angabe. Beides zugleich ist mehrdeutig (F-293):
+        422 statt still role_ids zu nehmen."""
+        if role_ids is not None and system_role is not None:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=_ROLES_AMBIGUOUS)
         if role_ids is not None:
             return role_service.resolve_roles(db, tenant_id, role_ids)
         if system_role is not None:
@@ -251,6 +273,7 @@ class UserService:
         """Unscoped user creation for the platform-admin panel - the tenant is picked explicitly."""
         if payload.tenant_id is None:
             raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="tenant_id is required")
+        _reject_ambiguous_create(payload)
         tenant_id = public_id_service.resolve_internal_id(db, Tenant, payload.tenant_id)
         if tenant_id is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Tenant not found")
@@ -321,6 +344,9 @@ class UserService:
             tenant_name = db.scalar(select(Tenant.name).where(Tenant.id == user.tenant_id))
             ensure_password_acceptable(payload.password, personal=(user.first_name, user.last_name, user.display_name, values.get("email", user.email), tenant_name))
         login_enabled = user.login_enabled if payload.login_enabled is None else payload.login_enabled
+        # Entscheid E10 (F-293): ein Passwort für eine Person ohne Login wurde gespeichert, ohne dass
+        # sie sich anmelden konnte - jetzt 422
+        _reject_password_without_login(payload.password, login_enabled)
         # 1.10: Vereins-Pfade (actor gesetzt) prüfen nicht, ob eine Login-Adresse frei ist - eine
         # neue Login-Adresse und ein neuer Login werden erst mit dem Link an die Adresse wirksam.
         # Der Plattform-Admin (actor None) und Installationen ohne Mailversand bleiben beim direkten Weg.
@@ -330,9 +356,9 @@ class UserService:
         if login_enabled:
             email = values.get("email", user.email)
             if not email or not email.strip():
-                raise HTTPException(status_code=400, detail="Eine E-Mail-Adresse ist für einen Login erforderlich")
+                raise HTTPException(status_code=400, detail=LOGIN_EMAIL_REQUIRED)
             if not user.login_enabled and not payload.password:
-                raise HTTPException(status_code=400, detail="Set a password to enable login for this account")
+                raise HTTPException(status_code=400, detail={"code": "login_password_required", "message": "Für einen Login braucht das Konto ein Passwort"})
             if not confirm_by_link:
                 self.ensure_login_email_available(db, email, excluding_user_id=user.id, actor=actor)
             elif user.login_enabled:
@@ -348,13 +374,19 @@ class UserService:
         joined_at = values.get("joined_at", user.joined_at)
         left_at = values.get("left_at", user.left_at)
         if joined_at and left_at and left_at < joined_at:
-            raise ValueError("left_at must not be before joined_at")
+            raise HTTPException(status_code=400, detail=LEFT_BEFORE_JOINED)
         # Benutzerlimit (Abo): nur wenn ein weiteres Konto mit Login aktiv wird; das
         # Plattform-Admin-Panel (actor None) darf darüber hinaus gehen.
         # Ein Login, der erst mit der Bestätigung aktiv wird, zählt schon hier (wie die Einladung)
         will_count = user_limit_service.counts_towards_limit(login_enabled or confirm_login, values.get("is_active", user.is_active), left_at)
         if actor is not None and will_count and not user_limit_service.counts_towards_limit(user.login_enabled, user.is_active, user.left_at):
-            user_limit_service.ensure_login_capacity(db, user.tenant_id, for_user_id=user.id)
+            # F-376: den Stand des Kontos erst nach der Mandantensperre lesen - hat eine parallele
+            # Anfrage den Login eben eingeschaltet, zählt das Konto schon und braucht keinen Platz
+            # mehr (sonst unnötiges 409 user_limit_reached). Die Sperre hält ensure_login_capacity.
+            db.execute(select(Tenant.id).where(Tenant.id == user.tenant_id).with_for_update())
+            db.refresh(user, attribute_names=["login_enabled", "is_active", "left_at"])
+            if not user_limit_service.counts_towards_limit(user.login_enabled, user.is_active, user.left_at):
+                user_limit_service.ensure_login_capacity(db, user.tenant_id, for_user_id=user.id)
         if payload.password and not confirm_login:
             values["password_hash"] = hash_password(payload.password)
             # Password change invalidates all existing sessions

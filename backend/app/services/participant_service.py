@@ -7,7 +7,8 @@ from sqlalchemy.orm import Session
 
 from app.core.error_log import record_system_error
 from app.services.tenant_locale import default_language_for
-from app.models import ListDefinition, ListEntry, Participant, Template
+from app.schemas.user import LEFT_BEFORE_JOINED
+from app.models import ListDefinition, ListEntry, Participant, Template, Tenant
 from app.repositories.participant_repository import ParticipantRepository
 from app.schemas.participant import (
     ParticipantCreate,
@@ -144,6 +145,9 @@ class ParticipantService:
         return participant
 
     def create_participant(self, db: Session, payload: ParticipantCreate, *, tenant_id: int) -> Participant:
+        if payload.email and payload.email.strip() and not account_notifications.is_single_address(payload.email):
+            # F-292 (E10): Adressformat beim Speichern prüfen
+            raise HTTPException(status_code=400, detail=EMAIL_INVALID)
         participant = Participant(
             tenant_id=tenant_id,
             login_enabled=False,
@@ -198,6 +202,7 @@ class ParticipantService:
             ownership.ensure_editable(db, participant, values)
             if not values:
                 return participant
+            _ensure_valid_notify_address(participant, values)
         from app.services.user_service import UserService
         pending_email: str | None = None
         if participant.login_enabled:
@@ -218,7 +223,7 @@ class ParticipantService:
         joined_at = values.get("joined_at", participant.joined_at)
         left_at = values.get("left_at", participant.left_at)
         if joined_at and left_at and left_at < joined_at:
-            raise ValueError("left_at must not be before joined_at")
+            raise HTTPException(status_code=400, detail=LEFT_BEFORE_JOINED)
         if user_limit_service.counts_towards_limit(
             participant.login_enabled, values.get("is_active", participant.is_active), left_at,
         ) and not user_limit_service.counts_towards_limit(participant.login_enabled, participant.is_active, participant.left_at):
@@ -411,6 +416,11 @@ class ParticipantService:
         Datei) werden übersprungen. Jede Zeile hat einen eigenen Savepoint: eine kaputte Zeile
         verhindert die übrigen nicht."""
         columns = tabular_import.resolve_columns(table.headers, IMPORT_COLUMNS, column_map)
+        # Doppelt abgeschickter Import (F-375, Entscheid E10): Mandantenzeile sperren, bevor die
+        # vorhandenen Personen gelesen werden - ein zweiter Import wartet bis zum Commit des ersten
+        # und sieht dessen Personen als Dubletten. Gleiche Namen bleiben sonst erlaubt (keine
+        # Unique-Regel); das Anlegen einzelner Personen sperrt nichts.
+        db.execute(select(Tenant.id).where(Tenant.id == tenant_id).with_for_update())
         existing_names, existing_emails = self._existing_import_keys(db, tenant_id)
         language = _import_language(db, tenant_id)
 
@@ -488,6 +498,23 @@ class ParticipantService:
             )
         db.commit()
         return templates
+
+
+EMAIL_INVALID = {"code": "email_invalid", "message": "Ungültige E-Mail-Adresse."}
+
+
+def _ensure_valid_notify_address(person, values: dict) -> None:
+    """F-292 (Entscheid E10): Adressformat beim Speichern prüfen - eine neue Adresse und jede Adresse,
+    an die als Person ohne Login Mitteilungen gehen. Bisher scheiterte eine Freitext-Adresse erst im
+    Versand. Unveränderte Altbestände ohne Mitteilungen bleiben speicherbar (das Formular schickt
+    alle Felder mit)."""
+    email = values.get("email", person.email)
+    if not email or not email.strip():
+        return
+    changed = "email" in values and email.strip().lower() != (person.email or "").strip().lower()
+    notify = values.get("notify_without_login", person.notify_without_login) and not person.login_enabled
+    if (changed or notify) and not account_notifications.is_single_address(email):
+        raise HTTPException(status_code=400, detail=EMAIL_INVALID)
 
 
 def _newly_left(person, values: dict) -> bool:

@@ -19,14 +19,15 @@ from app.core.security import get_current_user
 from app.main import app
 from app.models import SystemErrorLog
 from app.schemas.admin import AdminUserCreate
-from app.schemas.user import EMAIL_MAX_LENGTH
 from app.services.participant_service import ParticipantService
 from pydantic import ValidationError
 from tests.factories import make_app_user, make_current_user, make_participant, make_tenant
 
 # Nicht komprimierbar (zufällig), damit der Index-Eintrag wirklich zu gross wird
 TOO_LONG = secrets.token_urlsafe(9000) + "@example.com"
-LONGEST = "a" * (EMAIL_MAX_LENGTH - len("@example.com")) + "@example.com"
+# Längste zustellbare Adresse (RFC 5321, 254 Zeichen): eine neue Adresse wird seit 1.15 auch im Format
+# geprüft (F-292, notifications.account.is_single_address); EMAIL_MAX_LENGTH bleibt die Obergrenze des Schemas
+LONGEST = "a" * (254 - len("@example.com")) + "@example.com"
 
 
 @pytest.fixture()

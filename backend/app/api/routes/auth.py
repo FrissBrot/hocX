@@ -1,7 +1,6 @@
-from urllib.parse import urlencode, urlparse
+from urllib.parse import urlparse
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response, status
-from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -239,6 +238,9 @@ def step_up(payload: StepUpRequest, request: Request, response: Response, db: Se
     return step_up_service.verify(db, response, user, payload, request_host=_browser_host(request))
 
 
+SESSION_PROBE_HEADER = "x-hocx-session-probe"
+
+
 def _location_reconfirm_open(db: Session, session_id) -> bool:
     from app.models import AuthSession
 
@@ -258,7 +260,16 @@ def session(request: Request, response: Response, db: Session = Depends(get_db),
     # erbt deren Frische und Ende und endet mit ihr (Security-Review H1). Sessions von vor dem
     # Update (ohne sid) bleiben bis zu ihrem Ablauf auf der aktuellen Domain.
     # Sitzungsüberwachung (1.12.1, Security-Review H1): bei offener Bestätigung kein Bridge-Token
-    if user is not None and user.session_id is not None and not _location_reconfirm_open(db, user.session_id):
+    # Die Sitzungsprüfung des Frontend-Proxys (frontend/proxy.ts) läuft intern über backend:8000 und
+    # nutzt bridge_redirect_url nie: ohne diesen Header entstand bei jeder Navigation ein Bridge-Token
+    # in Redis (F-193). Der Header unterdrückt nur die Weiterleitung, sonst ändert er nichts.
+    proxy_probe = request.headers.get(SESSION_PROBE_HEADER) == "1"
+    if (
+        not proxy_probe
+        and user is not None
+        and user.session_id is not None
+        and not _location_reconfirm_open(db, user.session_id)
+    ):
         bridge_redirect_url = domain_bridge_service.resolve_bridge_redirect(
             db,
             request.url.hostname,
@@ -296,25 +307,25 @@ def dbsc_refresh(request: Request, db: Session = Depends(get_db)):
     return dbsc.refresh(db, request)
 
 
-@router.get("/bridge")
-def bridge(token: str):
-    """Cross-domain session handoff, step 1: never logs in by itself any more (MAIN-SEC-006,
-    login CSRF via a link with an attacker-minted token). Sends the browser to the
-    confirmation page on this same host, which shows whose session it would get and redeems
-    the token only after an explicit click (POST below). Relative redirect, no client-controlled
-    target - there is no open-redirect surface.
+# Bridge-Ratelimit (E15 b, 1.15): je Token eng (ein Link wird einmal angesehen und eingelöst), je
+# Quell-IP grosszügig - hinter einem NAT (Schule, Firma) teilen sich viele Personen eine Adresse.
+# Der alte Weg GET /bridge?token= ist entfernt (F-192): neue Links tragen das Token (SEC-019) nur im
+# URL-Fragment (domain_bridge_service.resolve_bridge_redirect), und ein Token lebt nur Minuten.
+_BRIDGE_IP_LIMIT = 600
+_BRIDGE_TOKEN_LIMIT = 10
 
-    Neue Links zeigen direkt auf die Bestätigungsseite mit dem Token im URL-Fragment (SEC-019,
-    domain_bridge_service.resolve_bridge_redirect); dieser Weg bleibt nur für Links, die vor dem
-    Update ausgestellt wurden, und reicht das Token ebenfalls als Fragment weiter."""
-    return RedirectResponse(url=f"/auth/bridge#{urlencode({'token': token})}", status_code=307)
+
+def _limit_bridge(request: Request, token: str) -> None:
+    enforce_rate_limit(f"bridge-ip:{_source(request)}", limit=_BRIDGE_IP_LIMIT, period_seconds=15 * 60)
+    # Subjekt wird im Ratelimit gehasht (core.rate_limit.redis_key): das Token steht nicht im Redis-Schlüssel
+    enforce_rate_limit(f"bridge-token:{token}", limit=_BRIDGE_TOKEN_LIMIT, period_seconds=15 * 60)
 
 
 @router.post("/bridge/preview", response_model=BridgePreviewRead)
 def bridge_preview(payload: BridgeRedeemRequest, request: Request, db: Session = Depends(get_db)):
     """Vorschau für die Bestätigungsseite. POST mit dem Token im Body statt GET mit Query, damit
     es nicht in Access-Logs landet (SEC-019)."""
-    enforce_rate_limit(f"bridge-ip:{_source(request)}", limit=120, period_seconds=15 * 60)
+    _limit_bridge(request, payload.token)
     preview = service.preview_bridge_token(db, payload.token, request.url.hostname)
     if preview is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Anmeldelink ist ungültig oder abgelaufen")
@@ -326,7 +337,7 @@ def redeem_bridge(payload: BridgeRedeemRequest, request: Request, response: Resp
     """Step 2, after the user confirmed: exchanges the one-time token for a session cookie on
     this host. JSON body only (no form posts from foreign sites), and a present Origin header
     must be this host."""
-    enforce_rate_limit(f"bridge-ip:{_source(request)}", limit=120, period_seconds=15 * 60)
+    _limit_bridge(request, payload.token)
     origin = request.headers.get("origin")
     if origin is not None and urlparse(origin).hostname != request.url.hostname:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Ungültige Herkunft")

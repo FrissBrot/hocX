@@ -175,8 +175,9 @@ def delete_tariff(tariff_id: uuid.UUID, db: Session = Depends(get_db), user: Cur
 
 @router.get("/todo-fines/tariff-members", response_model=list[FineTariffMember])
 def list_tariff_members(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
-    # Der Tarif sagt etwas über die Person aus (Lernende, Verdienst) - nur für die Kasse.
-    return config.list_members(db, _manage_tariffs(user))
+    # Der Tarif sagt etwas über die Person aus (Lernende, Verdienst). Entscheid E4 a (F-297, 1.15):
+    # wie der Tarif je Person in GET /participants mit finances.read lesbar, Zuweisen bleibt fines.manage.
+    return config.list_members(db, _read_tariffs(user))
 
 
 @router.put("/todo-fines/tariff-members", response_model=list[FineTariffMember])
