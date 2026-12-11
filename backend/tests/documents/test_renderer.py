@@ -509,3 +509,16 @@ def test_template_hides_header_and_footer(renderer):
     total = len(pages)
     for number, page in enumerate(pages, start=1):
         assert compiled.data["strings"]["page.of"].replace("{page}", str(number)).replace("{total}", str(total)) not in page
+
+
+def test_template_centers_the_header_logo(renderer):
+    """Designer D1 (1.15): «Logo mittig» rendert ohne Warnung, Titel der Kopfzeile bleibt."""
+    from app.documents.brand import BrandTokens, apply_overrides
+    from app.documents.layout import BrandOverrides
+
+    base = scenarios()["protocol_multipage"]
+    centered = apply_overrides(BrandTokens(), BrandOverrides(header_logo_position="center")).model_dump(mode="json")
+    compiled = compile_scenario(Scenario(base.content, base.blocks, logo=True, pages=2, brand=centered))
+    output = _render(renderer, compiled)
+    assert output.warnings == []
+    assert len([page for page in pdf_pages(output.pdf) if page.strip()]) >= 2

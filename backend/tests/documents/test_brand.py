@@ -158,3 +158,38 @@ def test_template_can_hide_header_and_footer_and_switch_the_a4_footer():
     assert resolved.env["footer_contact"] is True
     with pytest.raises(ValidationError):
         BrandOverrides(footer_fields=["fax"])
+
+
+def test_template_can_center_the_header_logo(monkeypatch):
+    """«Logo mittig» (Designer D1, 1.15): die Zeile der Seitenvorlage verliert ihr Logo, main.typ
+    setzt es mittig darüber. Ohne Logo bleibt alles aus."""
+    from app.documents import brand_service
+    from app.documents.brand import apply_overrides
+    from app.documents.layout import BrandOverrides
+
+    class _NoDb:
+        def get(self, *args, **kwargs):
+            return None
+
+        def scalars(self, *args, **kwargs):
+            return []
+
+    tokens = BrandTokens.model_validate({})
+    assert tokens.layout.header_footer.header_logo_position == "left"
+    centered = apply_overrides(tokens, BrandOverrides(header_logo_position="center"))
+    assert centered.layout.header_footer.header_logo_position == "center"
+
+    resolved = brand_service.resolve_brand(_NoDb(), 1, None, tokens=centered)
+    assert resolved.typst["header_logo_center"] is None and resolved.env["header_show_logo"] is False
+
+    monkeypatch.setattr(brand_service, "_tenant_logo", lambda *args, **kwargs: "assets/logo.png")
+    resolved = brand_service.resolve_brand(_NoDb(), 1, None, tokens=centered)
+    assert resolved.typst["header_logo_center"] == "assets/logo.png"
+    assert resolved.env["header_show_logo"] is False
+    left = brand_service.resolve_brand(_NoDb(), 1, None, tokens=tokens)
+    assert left.typst["header_logo_center"] is None and left.env["header_show_logo"] is True
+    # Logo ganz aus: auch mittig kein Logo
+    off = apply_overrides(tokens, BrandOverrides(header_logo_position="center", header_show_logo=False))
+    assert brand_service.resolve_brand(_NoDb(), 1, None, tokens=off).typst["header_logo_center"] is None
+    with pytest.raises(ValidationError):
+        BrandOverrides(header_logo_position="right")

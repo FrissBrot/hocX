@@ -400,7 +400,10 @@ def compile_scenario(scenario: Scenario, *, render_id: str = "0192f0aa-0000-7000
     if scenario.logo:
         brand.files["assets/brand-logo.png"] = assets["assets/brand-logo.png"]
         brand.env["logo"] = "assets/brand-logo.png"
-        brand.env["header_show_logo"] = tokens.layout.header_footer.header_show_logo
+        hf = tokens.layout.header_footer
+        # wie brand_service.resolve_brand: «Logo mittig» setzt main.typ, die Zeile verliert ihr Logo
+        brand.env["header_show_logo"] = hf.header_show_logo and hf.header_logo_position == "left"
+        brand.typst["header_logo_center"] = "assets/brand-logo.png" if hf.header_show_logo and hf.header_logo_position == "center" else None
     strings = strings_for(scenario.language)
     meta = DocumentMeta(document_type=scenario.document_type, title=scenario.title, number="P-2026-07", date="13.10.2026", status="held", version="v0.3", tenant_name="Testverein", language=scenario.language)
     render = RenderInfo(document_id=render_id, short_id="0000-0001", verify_display="abgabe.example.ch/verify", verify_link=f"https://abgabe.example.ch/verify?id={render_id}")

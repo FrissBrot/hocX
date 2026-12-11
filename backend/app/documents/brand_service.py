@@ -399,7 +399,8 @@ def resolve_brand(db: Session, tenant_id: int, revision: DocumentBrandRevision |
         "stationery": stationery_on,
         "images": images,
         "footer_text": contact["text"],
-        "header_show_logo": hf.header_show_logo and paths["logo"] is not None,
+        # «Logo mittig» (1.15): das Logo der Zeile entfällt, main.typ setzt es mittig darüber
+        "header_show_logo": hf.header_show_logo and paths["logo"] is not None and hf.header_logo_position == "left",
         "header_show_title": hf.header_show_title,
         "header_show_date": hf.header_show_date,
         "header_line": hf.header_line,
@@ -462,6 +463,8 @@ def resolve_brand(db: Session, tenant_id: int, revision: DocumentBrandRevision |
         # Kopf-/Fusszeile ganz ausgeblendet (Vorlage, layout.BrandOverrides) → main.typ slot-content
         "header_visible": hf.header_visible,
         "footer_visible": hf.footer_visible,
+        # Pfad des mittigen Kopfzeilen-Logos (BrandHeaderFooter.header_logo_position) oder None
+        "header_logo_center": paths["logo"] if hf.header_show_logo and hf.header_logo_position == "center" else None,
         # Briefpapier (main.typ): Bildpfade im Compile-Root, Satzspiegel in mm
         "stationery": {
             "first": paths["letterhead"],
