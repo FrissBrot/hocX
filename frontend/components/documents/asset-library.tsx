@@ -142,6 +142,7 @@ export function AssetLibrary({ capabilities }: { capabilities: Capabilities }) {
                       ) : (
                         <Badge variant="neutral">{t("assets.notUsed")}</Badge>
                       )}
+                      {asset.tenant_logo ? <Badge variant="neutral">{t("assets.tenantLogo")}</Badge> : null}
                       {(asset.duplicate_count ?? 0) > 1 && <Badge variant="warning">{t("assets.duplicates", { count: asset.duplicate_count ?? 0 })}</Badge>}
                     </span>
                   </div>

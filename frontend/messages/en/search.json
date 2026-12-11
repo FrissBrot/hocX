@@ -87,6 +87,10 @@
       "label": "Organisation picture",
       "keywords": "logo image crest avatar"
     },
+    "organizationDetails": {
+      "label": "Contact and billing details",
+      "keywords": "address street postcode town phone email website bank IBAN UID commercial register footer"
+    },
     "eventFields": {
       "label": "Event fields",
       "keywords": "event fields location meeting point bring clothing"

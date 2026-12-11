@@ -180,7 +180,25 @@ export type BrandTokens = {
     // Eigenes Briefpapier (1.13)
     stationery?: { enabled: boolean; margins: Spacing | null; first_page_offset: number; hide_header: boolean; hide_footer: boolean };
   };
-  organization: { name: string; address: string; contact: string; website: string; place: string; phone?: string; email?: string; iban?: string; uid?: string };
+  // Leere Angaben folgen den Stammdaten der Organisation (1.15); «address» ist der Freitext vor 1.15,
+  // Übersteuerungen der Adresse stehen in den Teilfeldern
+  organization: {
+    name: string;
+    address: string;
+    contact: string;
+    website: string;
+    place: string;
+    phone?: string;
+    email?: string;
+    iban?: string;
+    uid?: string;
+    street?: string;
+    house_number?: string;
+    address_extra?: string;
+    postal_code?: string;
+    city?: string;
+    country?: string;
+  };
   verify: { show_url: boolean; show_id: boolean; show_qr: boolean };
 };
 

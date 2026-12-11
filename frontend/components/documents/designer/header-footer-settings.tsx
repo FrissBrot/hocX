@@ -11,11 +11,12 @@
 import { useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 
-import { FOOTER_FIELDS, footerFields, footerValue, type FooterField } from "@/components/documents/brand-identity";
+import { effectiveFooterValue, FOOTER_FIELDS, footerFields, footerValue, type FooterField } from "@/components/documents/brand-identity";
 import { useDesigner } from "@/components/documents/designer/designer-context";
 import { Badge } from "@/components/ui/badge";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import type { BrandOverrides } from "@/lib/documents/layout";
+import { useOrganizationDetailsValue } from "@/lib/organization-details";
 
 export type HeaderFooterArea = "header" | "footer";
 export type HeaderFooterMode = "brand" | "custom" | "hidden";
@@ -81,6 +82,7 @@ export function HeaderFooterSettings() {
   const t = useTranslations("documentStudio");
   const tIdentity = useTranslations("documentStudio.identity");
   const { content, setContent, brand, editable } = useDesigner();
+  const organizationDetails = useOrganizationDetailsValue();
   const overrides: BrandOverrides = content.settings.brand_overrides ?? {};
   const profile = (brand.tokens.layout?.header_footer ?? {}) as Record<string, unknown>;
   // «Angepasst» gewählt, aber noch nichts geändert: Felder trotzdem zeigen
@@ -149,7 +151,9 @@ export function HeaderFooterSettings() {
                   <fieldset className="studio-fieldset">
                     <legend className="field-label">{t("headerFooter.contactFields")}</legend>
                     {FOOTER_FIELDS.map((field) => {
-                      const value = footerValue(brand.tokens, field);
+                      // Leer im Erscheinungsbild folgt den Organisationsangaben (1.15); ohne deren Kenntnis
+                      // (kein settings.manage) nur der eigene Wert des Profils
+                      const value = organizationDetails ? effectiveFooterValue(brand.tokens, field, organizationDetails) : footerValue(brand.tokens, field);
                       return (
                         <label key={field} className="studio-inline-check">
                           <input type="checkbox" checked={fields.includes(field)} disabled={!editable} onChange={() => toggleField(field)} />

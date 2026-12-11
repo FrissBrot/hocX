@@ -41,6 +41,7 @@
    "border_width": 0.5,
    "empty_blocks": "note",
    "header_footer": {
+    "footer_address_format": "single",
     "footer_contact": false,
     "footer_fields": [
      "address",
@@ -55,10 +56,12 @@
     "footer_show_number": true,
     "footer_show_pages": true,
     "footer_text": "",
+    "footer_visible": true,
     "header_line": true,
     "header_show_date": true,
     "header_show_logo": true,
-    "header_show_title": true
+    "header_show_title": true,
+    "header_visible": true
    },
    "heading_number_style": "plain",
    "heading_numbering": false,
@@ -90,12 +93,18 @@
   },
   "organization": {
    "address": "",
+   "address_extra": "",
+   "city": "",
    "contact": "",
+   "country": "",
    "email": "",
+   "house_number": "",
    "iban": "",
    "name": "",
    "phone": "",
    "place": "",
+   "postal_code": "",
+   "street": "",
    "uid": "",
    "website": ""
   },

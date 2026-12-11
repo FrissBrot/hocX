@@ -299,6 +299,8 @@ export type DocumentAsset = {
   // Anzahl gleicher Dateien im Verein (0 = keine Duplikate) und Schlüssel ihrer Gruppe
   duplicate_count?: number;
   duplicate_group?: string | null;
+  // Spiegel des Organisationslogos (1.15): folgt dem Organisationsprofil
+  tenant_logo?: boolean;
 };
 
 export type AssetReference = { kind: "brand" | "template" | "component"; id: string; name: string };

@@ -339,7 +339,7 @@
     "fromLibrary": "Depuis la bibliothèque",
     "empty": "Vide",
     "unitMm": "mm",
-    "logosHelp": "Sans logo propre, les documents utilisent le logo de l’organisation. Les modèles choisissent automatiquement : le logo pour fonds sombres sur les surfaces sombres, le symbole dans les petits en-têtes. Sans variante, le logo principal est utilisé.",
+    "logosHelp": "Sans image propre, le logo principal et le symbole utilisent le logo de l’organisation. Les modèles choisissent automatiquement : sur les surfaces sombres le logo pour fonds sombres, dans les petits en-têtes le symbole. S’il manque une variante, le logo principal est utilisé.",
     "slot": {
       "logo": {
         "label": "Logo principal",
@@ -397,7 +397,7 @@
     },
     "footer": {
       "enabled": "Pied de page A4 avec les coordonnées de l’organisation",
-      "help": "Apparaît dans tous les modèles avec pied de page. Les champs vides ou désactivés sont omis.",
+      "help": "Apparaît dans tous les modèles avec pied de page. Les données vides ou masquées sont omises.",
       "show": "Afficher {field}",
       "field": {
         "address": "Adresse",
@@ -407,6 +407,29 @@
         "iban": "Banque / IBAN",
         "uid": "IDE / registre du commerce",
         "text": "Texte libre"
+      },
+      "format": "Adresse",
+      "formatValue": {
+        "single": "Sur une ligne",
+        "multi": "Sur plusieurs lignes"
+      },
+      "fromOrganizationHelp": "Les données proviennent des coordonnées et données de facturation de l’organisation. Les données remplacées ne valent que pour cette identité visuelle.",
+      "editOrganization": "Modifier les données de l’organisation",
+      "notSet": "Non saisi",
+      "fromOrganization": "Des données de l’organisation",
+      "overridden": "Remplacé",
+      "follow": "Comme l’organisation",
+      "followNamed": "{field} : reprendre les données de l’organisation",
+      "override": "Remplacer",
+      "overrideNamed": "Remplacer {field} ici uniquement",
+      "visible": "Afficher",
+      "part": {
+        "street": "Rue",
+        "house_number": "N°",
+        "address_extra": "Complément d’adresse",
+        "postal_code": "NPA",
+        "city": "Localité",
+        "country": "Pays"
       }
     },
     "stationery": {
@@ -423,7 +446,11 @@
       "firstOffset": "Espace supplémentaire en haut de la page 1",
       "hide_header": "Masquer l’en-tête du modèle sur les pages avec papier à en-tête",
       "hide_footer": "Masquer le pied de page du modèle sur les pages avec papier à en-tête"
-    }
+    },
+    "logoFromOrganization": "Suit le logo de l’organisation.",
+    "editOrganizationLogo": "Modifier le logo",
+    "useOrganizationLogo": "Comme l’organisation",
+    "useOrganizationLogoNamed": "{name} : utiliser à nouveau le logo de l’organisation"
   },
   "headerFooter": {
     "mode": {
