@@ -23,7 +23,7 @@ export default async function RolesPage({ searchParams }: { searchParams: Promis
 
   return (
     <AppShell initialSession={session}>
-      <RouteTabs tabs={userAreaTabs(t, { readingCircles: can(session, "reading_circles.manage") })} activeHref="/users/roles" />
+      <RouteTabs tabs={userAreaTabs(t, true, can(session, "reading_circles.manage"))} activeHref="/users/roles" />
       <FeatureNotice feature="custom_roles" access={customRoles} />
       <section className="panel">
         <RoleManagement

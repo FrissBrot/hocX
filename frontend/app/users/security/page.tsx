@@ -25,7 +25,7 @@ export default async function AccessSecurityPage() {
 
   return (
     <AppShell initialSession={session}>
-      <RouteTabs tabs={userAreaTabs(t, { readingCircles: can(session, "reading_circles.manage") })} activeHref="/users/security" />
+      <RouteTabs tabs={userAreaTabs(t, true, can(session, "reading_circles.manage"))} activeHref="/users/security" />
       <section className="panel">
         <AccessSecurity initialPolicy={policy} roles={roles ?? []} initialFourEyes={protocolPolicy ? protocolPolicy.four_eyes_protocols : null} />
       </section>

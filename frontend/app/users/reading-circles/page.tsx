@@ -27,7 +27,7 @@ export default async function ReadingCirclesPage() {
   return (
     <AppShell initialSession={session}>
       <RouteTabs
-        tabs={userAreaTabs(t, { access: canListRoles, readingCircles: true })}
+        tabs={userAreaTabs(t, canListRoles, true)}
         activeHref="/users/reading-circles"
       />
       <section className="panel">

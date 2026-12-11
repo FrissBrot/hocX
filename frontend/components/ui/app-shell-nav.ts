@@ -179,10 +179,7 @@ export function buildSettingsNav(session: NavSession | null): SettingsGroup[] {
           : []),
         ...(can(session, "access.manage")
           ? [{ href: "/users", labelKey: "users", icon: "users" as const, area: { titleKey: "participants", hrefs: ["/participants"] } }]
-          // Nur Lesekreise (1.15, K2): derselbe Eintrag «Zugriff», führt direkt auf den Reiter
-          : can(session, "reading_circles.manage")
-            ? [{ href: "/users/reading-circles", labelKey: "users", icon: "users" as const, area: { titleKey: "participants", hrefs: ["/participants"] } }]
-            : []),
+          : []),
         // Suche (Synonyme) für Fotos und Ablage: Vereinseinstellung (settings.manage)
         ...(managesSettings
           ? [{ href: "/tenant-settings/search", labelKey: "searchSynonyms", icon: "search" as const, area: { titleKey: "groups.storage", hrefs: ["/files", "/photos"] } }]

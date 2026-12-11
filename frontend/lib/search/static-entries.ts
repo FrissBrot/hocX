@@ -43,7 +43,7 @@ const TABS_BY_HREF: Record<string, (t: TFunc, session: SessionInfo | null) => Ro
   "/templates": (t, session) => protocolTemplateTabs(t, can(session, "templates.manage")),
   "/documents/brand": designAreaTabs,
   // Reiter «Lesekreise» nur mit reading_circles.manage (1.15, K2)
-  "/users": (t, session) => userAreaTabs(t, { access: can(session, "access.manage"), readingCircles: can(session, "reading_circles.manage") }),
+  "/users": (t, session) => userAreaTabs(t, can(session, "access.manage"), can(session, "reading_circles.manage")),
   "/tenant-settings/privacy": privacyTabs,
   "/tenant-settings/domains": domainTabs,
 };
