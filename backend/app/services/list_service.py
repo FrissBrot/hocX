@@ -45,6 +45,15 @@ def lock_linked_list_definitions(db: Session, list_ids, *, tenant_id: int | None
     )
 
 
+def _uuid_or_error(value: Any, message: str) -> uuid.UUID:
+    """Öffentliche ID aus einem Listenwert; ungültiger Text ergibt dieselbe Meldung wie eine
+    unbekannte ID statt des rohen Parserfehlers als 400-Detail (F-392)."""
+    try:
+        return uuid.UUID(str(value))
+    except (TypeError, ValueError) as exc:
+        raise ValueError(message) from exc
+
+
 class ListService:
     def __init__(self, repository: ListRepository | None = None) -> None:
         self.repository = repository or ListRepository()
@@ -62,7 +71,7 @@ class ListService:
             participant_id = value.get("participant_id")
             if not participant_id:
                 return {}
-            internal_id = public_id_service.resolve_internal_id(db, Participant, uuid.UUID(str(participant_id)), tenant_id=tenant_id)
+            internal_id = public_id_service.resolve_internal_id(db, Participant, _uuid_or_error(participant_id, "Participant not found"), tenant_id=tenant_id)
             if internal_id is None:
                 raise ValueError("Participant not found")
             return {"participant_id": internal_id}
@@ -70,7 +79,7 @@ class ListService:
             participant_ids = value.get("participant_ids")
             if not isinstance(participant_ids, list):
                 return {}
-            public_ids = [uuid.UUID(str(pid)) for pid in participant_ids if str(pid or "").strip()]
+            public_ids = [_uuid_or_error(pid, "Participant not found") for pid in participant_ids if str(pid or "").strip()]
             id_map = public_id_service.resolve_internal_ids(db, Participant, public_ids, tenant_id=tenant_id)
             if len(id_map) != len(set(public_ids)):
                 raise ValueError("Participant not found")
@@ -79,7 +88,7 @@ class ListService:
             event_id = value.get("event_id")
             if not event_id:
                 return {}
-            internal_id = public_id_service.resolve_internal_id(db, Event, uuid.UUID(str(event_id)), tenant_id=tenant_id)
+            internal_id = public_id_service.resolve_internal_id(db, Event, _uuid_or_error(event_id, "Event not found"), tenant_id=tenant_id)
             if internal_id is None:
                 raise ValueError("Event not found")
             return {"event_id": internal_id}

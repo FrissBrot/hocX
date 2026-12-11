@@ -49,6 +49,12 @@ Vorlage einfügen kann ihn deshalb nur, wer Zugriff auf die Finanzen hat (Berech
 «Kassenbuch ansehen»).
 Titel und Darstellung ändern und den Baustein entfernen geht auch ohne.
 
+Das PDF zeigt dieselben Bussen wie der Editor: die Bussen dieses Protokolls und – je nach
+Einstellung «Offene Bussen aus früheren Protokollen» – die noch offenen Bussen früherer Protokolle
+sowie die hier einkassierten oder gelöschten. Im PDF stehen sie in derselben Tabelle, die Spalte
+«Protokoll» nennt jeweils das Protokoll, in dem die Busse entstand. In einem abgeschlossenen
+Protokoll erscheinen nur Bussen aus abgeschlossenen Protokollen, weil es alle Leser sehen.
+
 ## Bussentarif {#bussentarif}
 
 Über *Bussentarif* in der Vorlage legt man fest, welche Bussen die Anwesenheitsblöcke dieser

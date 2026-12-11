@@ -104,7 +104,10 @@ def create_standalone_todo(
     people = _creation_people(db, user, payload, block_id=None)
     try:
         todo = service.create_standalone_todo(db, user.current_tenant_id, payload, actor_user_id=user.user_id)
-    except (SQLAlchemyError, ValueError) as exc:
+    except ValueError as exc:
+        db.rollback()
+        raise todo_value_error(exc) from exc
+    except SQLAlchemyError as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail="Todo could not be created") from exc
     _assign_created(db, user, todo, payload, people)
@@ -157,7 +160,10 @@ def _assign_created(db: Session, user: CurrentUser, todo: ProtocolTodo, payload:
     except todo_collective_service.CollectiveError as exc:
         db.rollback()
         raise HTTPException(status_code=409, detail={"code": exc.code, "message": str(exc)}) from exc
-    except (SQLAlchemyError, ValueError) as exc:
+    except ValueError as exc:
+        db.rollback()
+        raise todo_value_error(exc) from exc
+    except SQLAlchemyError as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail="Todo could not be created") from exc
 
@@ -338,7 +344,10 @@ def create_todo(
     _note_todos_change(db, protocol_id, block.id, user)
     try:
         todo = service.create_todo(db, block.id, payload, track_changes_active=track_changes_active, actor_user_id=user.user_id)
-    except (SQLAlchemyError, ValueError) as exc:
+    except ValueError as exc:
+        db.rollback()
+        raise todo_value_error(exc) from exc
+    except SQLAlchemyError as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail="Todo could not be created") from exc
     _assign_created(db, user, todo, payload, people)
@@ -413,7 +422,17 @@ _TODO_VALUE_ERRORS = {
     "Due event is not available for this tenant": ("todo_due_event_unavailable", "Der gewählte Fälligkeitstermin ist nicht mehr verfügbar."),
     "Assigned user is not available for this tenant": ("todo_assignee_unavailable", "Die verantwortliche Person ist nicht mehr verfügbar. Bitte eine andere Person wählen."),
     "Unknown todo status": ("todo_invalid", "Unbekannter Status."),
+    "Assigned participant is not available for this tenant": ("todo_assignee_unavailable", "Die verantwortliche Person ist nicht mehr verfügbar. Bitte eine andere Person wählen."),
+    # geänderte Tags über der Höchstzahl (TODO_TAGS_MAX; unveränderte Altdaten gehen durch, E16)
+    "Too many tags": ("todo_invalid", "Höchstens 50 Tags je Pendenz."),
 }
+
+
+def todo_value_error(exc: ValueError) -> HTTPException:
+    """Erwartete Validierung beim Anlegen/Ändern einer Pendenz: stabiler Code statt
+    «Todo could not be created» (F-165). Nicht ins Fehlerprotokoll (ValueError = kuratiert)."""
+    code, message = _TODO_VALUE_ERRORS.get(str(exc), ("todo_invalid", "Die Pendenz konnte nicht gespeichert werden: ungültige Angabe."))
+    return HTTPException(status_code=400, detail={"code": code, "message": message})
 
 _COLLECTIVE_MESSAGES = {
     "todo_collective_child_locked": "Aufgabe, Fälligkeit und Tags gelten für die ganze Sammelpendenz und werden dort geändert.",
@@ -488,8 +507,7 @@ def patch_todo(
         # Erwartete Validierung (nicht ins Fehlerprotokoll): Grund mit stabilem Code zurückgeben,
         # statt ihn hinter «Todo could not be updated» zu verstecken
         db.rollback()
-        code, message = _TODO_VALUE_ERRORS.get(str(exc), ("todo_invalid", "Die Pendenz konnte nicht gespeichert werden: ungültige Angabe."))
-        raise HTTPException(status_code=400, detail={"code": code, "message": message}) from exc
+        raise todo_value_error(exc) from exc
     except SQLAlchemyError as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail="Todo could not be updated") from exc

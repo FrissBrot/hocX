@@ -2394,6 +2394,9 @@
       "handler": "document_verification.get_document_verification",
       "requires": [
         "meetings.read"
+      ],
+      "branches": [
+        "settings.manage"
       ]
     },
     "PATCH /api/document-verification": {

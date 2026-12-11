@@ -143,12 +143,20 @@ def evaluate(condition: Any, resolve: Resolver, depth: int = 0) -> bool:
     if op == "not":
         return not evaluate(condition.item, resolve, depth + 1)
     value = resolve(condition.path)
+    # Zahlenbindungen (z. B. todos.open_count) sind selbst schon eine Anzahl: 0 gilt als leer,
+    # «count» vergleicht die Zahl statt «1 Wert vorhanden» (F-340).
+    number = value if isinstance(value, (int, float)) and not isinstance(value, bool) else None
     if op == "exists":
-        return not is_empty(value)
+        return number != 0 if number is not None else not is_empty(value)
     if op == "empty":
-        return is_empty(value)
+        return number == 0 if number is not None else is_empty(value)
     if op == "count":
-        count = len(value) if isinstance(value, (list, tuple)) else (0 if is_empty(value) else 1)
+        if number is not None:
+            count = number
+        elif isinstance(value, (list, tuple, set, dict)):
+            count = len(value)
+        else:
+            count = 0 if is_empty(value) else 1
         return _compare(condition.cmp, count, condition.value)
     if op == "contains":
         if isinstance(value, (list, tuple)):

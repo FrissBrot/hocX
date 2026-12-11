@@ -78,6 +78,19 @@ def self_service_access(db: Session, actor) -> MentionAccess:
 _MAX_EVENTS = 1000
 
 
+def _content_readable(access: MentionAccess | None, protocol_id: int, status: str | None) -> bool:
+    """Darf die Auskunft Inhalte (Titel) dieses Protokolls zeigen? Formelle Auskunft: alle;
+    Selbstbedienung: wie die Erwähnungssuche nur abgeschlossene, lesbare Protokolle; ohne
+    MentionAccess (interne Aufrufe) nichts (fail closed)."""
+    if access is None:
+        return False
+    if access.formal:
+        return True
+    if not access.readable or status != FINAL_STATUS:
+        return False
+    return access.protocol_ids is None or protocol_id in access.protocol_ids
+
+
 def _t(lang: str, key: str, **params: object) -> str:
     return text(lang, f"dataExport.{key}", **params)
 
@@ -108,7 +121,8 @@ def collect(db: Session, person: AppUser, *, mentions: MentionAccess | None = No
     # Anwesenheit: nur die eigene Zeile aus jedem Anwesenheitsblock
     data["attendance"] = []
     for row in _rows(db, """
-        SELECT p.protocol_number, p.title, p.protocol_date, b.configuration_snapshot_json AS config
+        SELECT p.id AS protocol_id, p.status AS protocol_status, p.protocol_number, p.title, p.protocol_date,
+               b.configuration_snapshot_json AS config
         FROM protocol_element_block b
         JOIN protocol_element e ON e.id = b.protocol_element_id
         JOIN protocol p ON p.id = e.protocol_id
@@ -117,7 +131,10 @@ def collect(db: Session, person: AppUser, *, mentions: MentionAccess | None = No
     """, params):
         for entry in (row["config"] or {}).get("attendance_entries", []):
             if entry.get("participant_id") == pid:
-                data["attendance"].append({"protocol": row["protocol_number"], "title": row["title"], "date": row["protocol_date"],
+                # Titel eines Protokolls, das die Person (noch) nicht lesen darf, ist Inhalt des
+                # Entwurfs, nicht ihr Datum: in der Selbstbedienung nur Nummer und Datum (R-13)
+                title = row["title"] if _content_readable(mentions, row["protocol_id"], row["protocol_status"]) else None
+                data["attendance"].append({"protocol": row["protocol_number"], "title": title, "date": row["protocol_date"],
                                            "status": entry.get("status")})
     data["membership_changes"] = []
     for row in _rows(db, """
@@ -245,12 +262,18 @@ def collect(db: Session, person: AppUser, *, mentions: MentionAccess | None = No
         for row in protocol_change_rows(db, tenant_id, person_id=pid)
     ]
 
-    data["responsibilities"] = [dict(row) for row in _rows(db, """
-        SELECT p.protocol_number AS protocol, p.protocol_date AS date, e.element_title_snapshot AS element
-        FROM protocol_element e JOIN protocol p ON p.id = e.protocol_id
-        WHERE p.tenant_id = :tenant_id AND e.responsible_assignments_snapshot @> CAST(:match AS jsonb)
-        ORDER BY p.protocol_date, e.id
-    """, params)]
+    data["responsibilities"] = [
+        {"protocol": row["protocol"], "date": row["date"],
+         # Traktandentitel eines nicht lesbaren Entwurfs nicht in der Selbstbedienung (R-13)
+         "element": row["element"] if _content_readable(mentions, row["protocol_id"], row["protocol_status"]) else None}
+        for row in _rows(db, """
+            SELECT p.id AS protocol_id, p.status AS protocol_status, p.protocol_number AS protocol, p.protocol_date AS date,
+                   e.element_title_snapshot AS element
+            FROM protocol_element e JOIN protocol p ON p.id = e.protocol_id
+            WHERE p.tenant_id = :tenant_id AND e.responsible_assignments_snapshot @> CAST(:match AS jsonb)
+            ORDER BY p.protocol_date, e.id
+        """, params)
+    ]
 
     # Verantwortlich für Elemente von Einzelabgaben (Migration 0198, von Hand zugewiesen)
     data["submission_elements"] = [dict(row) for row in _rows(db, """
@@ -411,17 +434,46 @@ def _name_variants(first: str | None, last: str | None, display: str | None) -> 
 
 
 _EMAIL = re.compile(r"[\w.+\-]+@[\w\-]+(?:\.[\w\-]+)+")
+# Telefonnummern (R-13): beginnt mit + oder 0, Ziffern mit Leerzeichen, «/», «-» oder Klammern,
+# mindestens 9 Ziffern. Daten («12.03.2026») und Beträge mit Punkt bleiben stehen.
+_PHONE = re.compile(r"(?<![\w+])(?:\+|0)\d[\d \-/()]{6,20}\d(?!\w)")
+
+
+def _redact_phone(match: re.Match[str]) -> str:
+    return "[geschwärzt]" if sum(char.isdigit() for char in match.group(0)) >= 9 else match.group(0)
 
 
 def _other_names(db: Session, person: AppUser) -> set[str]:
     """Namen aller anderen Personen/Konten des Mandanten (Teilnehmende und Konten sind seit 0108
-    dieselbe Identität) - Anzeige-, Vor-, Nach-, voller Name und Namensteile."""
+    dieselbe Identität) - Anzeige-, Vor-, Nach-, voller Name und Namensteile. Dazu Namen ohne
+    Person dahinter (R-13): frei eingetragene Anwesenheit (Gäste, gelöschte Personen) und
+    Namen gespeicherter Bussen anderer bzw. gelöschter Personen."""
     names: set[str] = set()
+    params = {"tenant_id": person.tenant_id, "pid": person.id}
     for row in _rows(db, """
         SELECT first_name, last_name, display_name FROM app_user WHERE tenant_id = :tenant_id AND id <> :pid
-    """, {"tenant_id": person.tenant_id, "pid": person.id}):
+    """, params):
         names |= _name_variants(row["first_name"], row["last_name"], row["display_name"])
-    return names
+    loose: set[str] = set()
+    for row in _rows(db, """
+        SELECT DISTINCT entry ->> 'participant_name' AS name
+        FROM protocol_element_block b
+        JOIN protocol_element e ON e.id = b.protocol_element_id
+        JOIN protocol p ON p.id = e.protocol_id
+        CROSS JOIN LATERAL jsonb_array_elements(
+            CASE WHEN jsonb_typeof(b.configuration_snapshot_json -> 'attendance_entries') = 'array'
+                 THEN b.configuration_snapshot_json -> 'attendance_entries' ELSE '[]'::jsonb END) AS entry
+        WHERE p.tenant_id = :tenant_id AND jsonb_typeof(entry) = 'object'
+          AND (entry -> 'participant_id' IS NULL OR jsonb_typeof(entry -> 'participant_id') = 'null')
+        UNION
+        SELECT DISTINCT f.participant_name_snapshot FROM attendance_fine f JOIN protocol p ON p.id = f.protocol_id
+        WHERE p.tenant_id = :tenant_id AND (f.participant_id IS NULL OR f.participant_id <> :pid)
+    """, params):
+        if isinstance(row["name"], str):
+            loose |= _name_variants(None, None, row["name"])
+    # Der eigene Name aus einer freien Zeile («Anna Muster» ohne Verknüpfung) bleibt sichtbar
+    own = {name.casefold() for name in _name_variants(person.first_name, person.last_name, person.display_name)}
+    return names | {name for name in loose if name.casefold() not in own}
 
 
 def _own_names(person: AppUser, others: set[str]) -> set[str]:
@@ -438,9 +490,10 @@ def _own_names(person: AppUser, others: set[str]) -> set[str]:
 
 
 def _redact(sentence: str, own: re.Pattern[str], others: re.Pattern[str] | None) -> str:
-    """Namen Dritter und E-Mail-Adressen schwärzen; die Erwähnungen der Person selbst bleiben."""
+    """Namen Dritter, E-Mail-Adressen und Telefonnummern schwärzen; die Erwähnungen der Person
+    selbst bleiben."""
     def clean(part: str) -> str:
-        part = _EMAIL.sub("[geschwärzt]", part)
+        part = _PHONE.sub(_redact_phone, _EMAIL.sub("[geschwärzt]", part))
         return others.sub("[geschwärzt]", part) if others is not None else part
 
     parts: list[str] = []
@@ -453,14 +506,33 @@ def _redact(sentence: str, own: re.Pattern[str], others: re.Pattern[str] | None)
     return "".join(parts)
 
 
+_TABLE_SEPARATOR = re.compile(r"^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?$")
+
+
+def _table_cells(line: str) -> list[str] | None:
+    """Zeile einer Markdown-Tabelle als einzelne Zellen (R-13): sonst käme mit der eigenen Zelle die
+    ganze Zeile (Telefon, Adresse, Notizen anderer Spalten) in die Auskunft."""
+    stripped = line.strip()
+    if not stripped.startswith("|"):
+        return None
+    if _TABLE_SEPARATOR.match(stripped):
+        return []
+    return [cell for cell in re.split(r"(?<!\\)\|", stripped.strip("|")) if cell.strip()]
+
+
 def _sentences(content: str) -> list[str]:
     content = unicodedata.normalize("NFC", content)
     sentences: list[str] = []
-    cursor = 0
-    for match in _SENTENCE_BREAK.finditer(content):
-        sentences.append(content[cursor:match.start()])
-        cursor = match.end()
-    sentences.append(content[cursor:])
+    for line in content.split("\n"):
+        cells = _table_cells(line)
+        if cells is not None:
+            sentences.extend(cells)
+            continue
+        cursor = 0
+        for match in _SENTENCE_BREAK.finditer(line):
+            sentences.append(line[cursor:match.start()])
+            cursor = match.end()
+        sentences.append(line[cursor:])
     return [" ".join(sentence.split()) for sentence in sentences if sentence.strip()]
 
 

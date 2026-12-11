@@ -23,6 +23,7 @@ import json
 import logging
 import re
 import threading
+import unicodedata
 import uuid
 from collections import OrderedDict
 from dataclasses import dataclass, field
@@ -844,8 +845,15 @@ async def canvas(db: Session, user: CurrentUser | None, tenant_id: int, request:
 _FILENAME_BASE_MAX = 120
 
 
+_FILENAME_TRANSLIT = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "Ä": "Ae", "Ö": "Oe", "Ü": "Ue", "ß": "ss"})
+
+
 def _filename(title: str, version: str | None) -> str:
-    base = re.sub(r"[^A-Za-z0-9._ -]+", "-", (title or "").strip()).strip(" .-_") or "dokument"
+    """Dateiname nur aus ASCII (Content-Disposition, Objektschlüssel). Umlaute und Akzente werden
+    umschrieben statt ersetzt: «Präsenzliste» → «Praesenzliste», «Clôture» → «Cloture» (F-340)."""
+    ascii_title = unicodedata.normalize("NFKD", (title or "").strip().translate(_FILENAME_TRANSLIT))
+    ascii_title = "".join(char for char in ascii_title if not unicodedata.combining(char))
+    base = re.sub(r"[^A-Za-z0-9._ -]+", "-", ascii_title).strip(" .-_") or "dokument"
     base = base[:_FILENAME_BASE_MAX].rstrip(" .-_") or "dokument"
     return f"{base}-{version}.pdf" if version else f"{base}.pdf"
 

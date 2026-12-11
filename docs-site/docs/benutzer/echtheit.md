@@ -69,7 +69,9 @@ angezeigt werden. Ohne Verifizierung steht dort «Erstellt im hocX-Konto von …
 1. Unter **Mandanten-Einstellungen → Echtheitsprüfung** auf **Verifizierung beantragen** klicken, optional mit
    einer Nachricht (z. B. Eintrag im Handelsregister, Website, Statuten).
 2. hocX prüft den Antrag und bestätigt oder lehnt ihn mit Begründung ab. Der Stand ist auf
-   derselben Seite sichtbar; ein offener Antrag lässt sich zurückziehen.
+   derselben Seite sichtbar; ein offener Antrag lässt sich zurückziehen. Nachricht und Begründung
+   sehen nur Personen mit der Berechtigung «Einstellungen verwalten»; alle
+   anderen sehen nur den Stand.
 
 Bestätigt wird der Name zum Zeitpunkt des Antrags. **Danach ist der Name gesperrt:** unter
 Einstellungen › Profil, im Einrichtungs-Assistenten und über die Schnittstelle lässt er sich nicht
