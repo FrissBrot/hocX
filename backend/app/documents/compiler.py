@@ -57,6 +57,8 @@ from app.documents.richtext import markdown_to_rich
 _NODE_ADAPTER = TypeAdapter(Node)
 MAX_COMPONENT_DEPTH = 4
 MAX_REPEAT_TOTAL = 5000
+# Bindings, deren Zeilenumbrüche im Dokument als Umbruch erscheinen (A4-Fusszeile «mehrzeilig», Adresse)
+MULTILINE_BINDINGS = frozenset({"brand.footer_contact_line", "organization.address"})
 
 Severity = Literal["error", "warning"]
 
@@ -271,6 +273,14 @@ class LayoutCompiler:
                     raw = None
                 text = format_value(raw, value_type or "text", inline.format, self.strings) or inline.fallback
             texts.append(text or "")
+            if text and inline.t != "text" and inline.t != "key" and inline.path in MULTILINE_BINDINGS and "\n" in text:
+                # Mehrzeilige Angaben (A4-Fusszeile «mehrzeilig», Adresse): Zeilenumbruch als br
+                for index, line in enumerate(text.split("\n")):
+                    if index:
+                        result.append({"br": True})
+                    if line:
+                        result.append({"v": line, "b": inline.b, "i": inline.i} if (inline.b or inline.i) else {"v": line})
+                continue
             if text:
                 result.append({"v": text, "b": inline.b, "i": inline.i} if (inline.b or inline.i) else {"v": text})
         if record is not None:

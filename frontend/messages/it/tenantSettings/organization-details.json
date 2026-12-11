@@ -1,0 +1,53 @@
+{
+  "organizationDetails": {
+    "title": "Dati di contatto e di fatturazione",
+    "description": "Indirizzo, contatto, banca e IDI dell’organizzazione. I documenti li riprendono nel piè di pagina A4.",
+    "setupDescription": "Facoltativo: indirizzo, contatto, banca e IDI per il piè di pagina dei documenti.",
+    "laterHint": "Tutti i dati sono facoltativi. Puoi completarli più tardi in Impostazioni › Organizzazione › Profilo.",
+    "documentsHint": "Quali dati compaiono nel piè di pagina si imposta nell’identità visiva. Banca e IBAN sono interni: compaiono solo nei documenti il cui piè di pagina li mostra.",
+    "saved": "Dati di contatto e di fatturazione salvati",
+    "saveFailed": "Salvataggio non riuscito",
+    "loadFailed": "Non è stato possibile caricare i dati.",
+    "unsaved": "Modifiche non salvate",
+    "discard": "Scarta",
+    "group": {
+      "address": "Indirizzo",
+      "contact": "Contatto",
+      "billing": "Banca e dati per i documenti"
+    },
+    "field": {
+      "street": "Via",
+      "house_number": "N.",
+      "address_extra": "Complemento d’indirizzo",
+      "postal_code": "NPA",
+      "city": "Località",
+      "country": "Paese",
+      "phone": "Telefono",
+      "email": "E-mail",
+      "website": "Sito web",
+      "bank_name": "Banca",
+      "iban": "IBAN",
+      "uid": "IDI / registro di commercio",
+      "footer_note": "Testo libero"
+    },
+    "placeholder": {
+      "iban": "CH00 0000 0000 0000 0000 0",
+      "uid": "CHE-123.456.789"
+    },
+    "help": {
+      "uid": "Un IDI inizia con CHE e viene verificato; altrimenti testo libero, ad esempio un’iscrizione al registro di commercio.",
+      "footer_note": "Ad esempio «Organizzazione di pubblica utilità» o un’indicazione per le donazioni.",
+      "address_extra": "Facoltativo, ad esempio c/o o casella postale."
+    },
+    "errors": {
+      "iban_invalid": "L’IBAN non è valido. Controlla la lunghezza e le cifre di controllo.",
+      "uid_format": "Un IDI ha il formato CHE-123.456.789.",
+      "uid_check_digit": "La cifra di controllo dell’IDI non è corretta.",
+      "email_invalid": "Inserisci un indirizzo e-mail valido.",
+      "website_invalid": "Inserisci un sito web valido, ad esempio www.esempio.ch.",
+      "phone_invalid": "Il numero può contenere solo cifre, spazi e + ( ) / . -",
+      "postal_code_invalid": "Il NPA non è valido (Svizzera e Liechtenstein: quattro cifre).",
+      "too_long": "Il dato è troppo lungo."
+    }
+  }
+}

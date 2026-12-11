@@ -87,6 +87,10 @@
       "label": "Profilbild der Organisation",
       "keywords": "Logo Bild Wappen Avatar"
     },
+    "organizationDetails": {
+      "label": "Kontakt- und Rechnungsangaben",
+      "keywords": "Adresse Strasse PLZ Ort Telefon E-Mail Website Bank IBAN UID Handelsregister Fusszeile"
+    },
     "eventFields": {
       "label": "Felder für Termine",
       "keywords": "Terminfelder Ort Treffpunkt Mitnehmen Kleidung Anlass"

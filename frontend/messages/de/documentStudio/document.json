@@ -54,7 +54,8 @@
     "notUsed": "Nicht verwendet",
     "duplicates": "{count, number}× vorhanden",
     "mergeDuplicates": "{count, plural, one {# Duplikat zusammenführen} other {# Duplikate zusammenführen}}",
-    "merged": "{count, plural, =0 {Keine unbenutzten Duplikate gefunden} one {# Duplikat entfernt} other {# Duplikate entfernt}}"
+    "merged": "{count, plural, =0 {Keine unbenutzten Duplikate gefunden} one {# Duplikat entfernt} other {# Duplikate entfernt}}",
+    "tenantLogo": "Logo der Organisation"
   },
   "assignments": {
     "actions": "Aktionen",

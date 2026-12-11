@@ -922,6 +922,37 @@ class DocumentAsset(Base, TimestampMixin):
     # Eigene Schriften: Lizenz beim Hochladen bestätigt (Migration 0850)
     license_confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     license_confirmed_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL", name="fk_document_asset_license_confirmed_by"))
+    # Spiegel des Organisationslogos in der Bibliothek (Migration 1030, documents/tenant_logo.py):
+    # Pfad des Profilbilds, aus dem die Datei zuletzt übernommen wurde; höchstens einer je Mandant
+    tenant_logo_source: Mapped[str | None] = mapped_column(Text)
+
+
+class TenantOrganizationDetails(Base):
+    """Stammdaten der Organisation für Dokumente (Fusszeile) und später die QR-Rechnung (Migration
+    1030): Adresse in Teilen, Kontakt, Bank/IBAN, UID/Handelsregister, freier Text. Eine Zeile je
+    Mandant; fehlt sie, sind alle Angaben leer. Prüfung der Formate in
+    services/organization_details_service.py. Bank/IBAN sind intern: Ausgabe nur in der Fusszeile
+    von Dokumenten, nicht über den Claude-Connector."""
+
+    __tablename__ = "tenant_organization_details"
+
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), primary_key=True)
+    street: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("''"), default="")
+    house_number: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("''"), default="")
+    # Adresszusatz (c/o, Postfach) bzw. nicht zerlegbare Adresse aus dem Bestand
+    address_extra: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("''"), default="")
+    postal_code: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("''"), default="")
+    city: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("''"), default="")
+    country: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'CH'"), default="CH")
+    phone: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("''"), default="")
+    email: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("''"), default="")
+    website: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("''"), default="")
+    bank_name: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("''"), default="")
+    iban: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("''"), default="")
+    uid: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("''"), default="")
+    footer_note: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("''"), default="")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
+    updated_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
 
 
 class DocumentBrand(Base, TimestampMixin, UpdatedAtMixin):

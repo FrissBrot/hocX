@@ -87,6 +87,10 @@
       "label": "Immagine dell’organizzazione",
       "keywords": "logo immagine stemma avatar"
     },
+    "organizationDetails": {
+      "label": "Dati di contatto e di fatturazione",
+      "keywords": "indirizzo via NPA località telefono e-mail sito web banca IBAN IDI registro di commercio piè di pagina"
+    },
     "eventFields": {
       "label": "Campi degli appuntamenti",
       "keywords": "campi appuntamenti luogo ritrovo materiale abbigliamento"

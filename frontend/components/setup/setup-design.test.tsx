@@ -132,11 +132,13 @@ describe("Einrichtung: Design-Details (Vorschau, QR, Erscheinungsbild, Termine, 
     const summary = await screen.findByText("Fusszeile A4");
     for (const title of ["Logos", "Schriften", "Briefpapier"]) expect(screen.getByText(title)).toBeTruthy();
     fireEvent.click(summary);
-    const toggle = screen.getByRole("checkbox", { name: "A4-Fusszeile mit den Angaben der Organisation" });
+    const toggle = screen.getByRole("switch", { name: "A4-Fusszeile mit den Angaben der Organisation" });
     toggle.focus();
     fireEvent.click(toggle);
-    fireEvent.change(screen.getByRole("textbox", { name: "Telefon" }), { target: { value: "031 000 00 00" } });
-    fireEvent.click(screen.getByRole("checkbox", { name: "Bank / IBAN anzeigen" }));
+    // 1.15: Angaben kommen aus der Organisation; das Telefon nur hier bewusst übersteuern
+    fireEvent.click(screen.getByRole("button", { name: "Telefon nur hier übersteuern" }));
+    fireEvent.change(await screen.findByRole("textbox", { name: "Telefon" }), { target: { value: "031 000 00 00" } });
+    fireEvent.click(screen.getByRole("switch", { name: "Bank / IBAN anzeigen" }));
     fireEvent.submit(document.getElementById("setup-step-form")!);
     await waitFor(() => expect(browserApiFetchMock).toHaveBeenCalledWith("/api/document-brands/b1", expect.objectContaining({ method: "PATCH" })));
     const call = browserApiFetchMock.mock.calls.find(([url]) => url === "/api/document-brands/b1")!;

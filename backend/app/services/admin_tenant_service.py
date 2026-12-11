@@ -894,6 +894,10 @@ class AdminTenantService:
             identity_verification_service.rename_by_admin(db, tenant, payload.name, admin_email=admin_email)
         if profile_image is not None:
             await apply_tenant_profile_image(db, tenant, profile_image)
+            # Logo auch in der Bibliothek des Document Studio (1.15, documents/tenant_logo.py)
+            from app.documents import tenant_logo
+
+            tenant_logo.ensure_tenant_logo_asset(db, tenant.id)
         db.add(tenant)
         db.commit()
         db.refresh(tenant)

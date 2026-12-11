@@ -9,6 +9,7 @@ import { useTranslations } from "next-intl";
 import { initials } from "@/components/protocol/collaboration-presence";
 import { domainStatus, TenantDomainRowContent } from "@/components/settings/tenant-domain-row";
 import { useTenantDomains } from "@/components/settings/tenant-domains-manager";
+import { OrganizationDetailsSection } from "@/components/settings/organization-details-section";
 import { ProfileSection } from "@/components/settings/profile-section";
 import { CopyField } from "@/components/ui/copy-field";
 import { TenantLanguageField } from "@/components/settings/tenant-language-field";
@@ -414,6 +415,8 @@ function TenantProfile({ initialTenant, supportEmail }: { initialTenant: TenantS
           )}
         </div>
       </ProfileSection>
+
+      <OrganizationDetailsSection />
 
       {dirty ? (
         <div className="tenant-save-bar" role="region" aria-label={t("profile.unsavedChanges")}>

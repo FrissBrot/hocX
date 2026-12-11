@@ -103,10 +103,12 @@ test("Einrichtung: Logos, Fusszeile und Briefpapier → Katalog im eigenen CI/CD
     const footerSummary = page.getByText("Fusszeile A4", { exact: true });
     await footerSummary.focus();
     await page.keyboard.press("Enter");
-    const footerToggle = page.getByRole("checkbox", { name: "A4-Fusszeile mit den Angaben der Organisation" });
+    const footerToggle = page.getByRole("switch", { name: "A4-Fusszeile mit den Angaben der Organisation" });
     await footerToggle.focus();
     await page.keyboard.press("Space");
     await expect(footerToggle).toBeChecked();
+    // 1.15: Werte kommen aus den Organisationsangaben; das Telefon nur hier übersteuern (Tastatur)
+    await page.getByRole("button", { name: "Telefon nur hier übersteuern" }).press("Enter");
     await page.getByRole("textbox", { name: "Telefon" }).fill(PHONE);
 
     // ── Briefpapier: zweiseitiges PDF → Seite 1 und Folgeseiten ──

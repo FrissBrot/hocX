@@ -13,6 +13,7 @@ type SettingDef = { id: string; page: string; href: string; icon: NavIconKey };
 export const SETTING_DEFS: SettingDef[] = [
   { id: "tenantName", page: "/tenant-settings", href: "/tenant-settings#stammdaten", icon: "building" },
   { id: "tenantLogo", page: "/tenant-settings", href: "/tenant-settings#stammdaten", icon: "building" },
+  { id: "organizationDetails", page: "/tenant-settings", href: "/tenant-settings#kontakt", icon: "building" },
   { id: "eventFields", page: "/tenant-settings/events", href: "/tenant-settings/events#event-fields", icon: "events" },
   { id: "currencies", page: "/tenant-settings/finance", href: "/tenant-settings/finance#currencies", icon: "finances" },
   { id: "privacyStatistics", page: "/tenant-settings/privacy", href: "/tenant-settings/privacy?tab=visibility#privacy-statistics", icon: "shield" },

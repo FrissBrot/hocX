@@ -338,17 +338,17 @@
     },
     "/documents": {
       "js_gzip_kb": 353,
-      "css_gzip_kb": 68,
+      "css_gzip_kb": 70,
       "css_raw_kb": 423
     },
     "/documents/assets": {
       "js_gzip_kb": 347,
-      "css_gzip_kb": 68,
+      "css_gzip_kb": 70,
       "css_raw_kb": 423
     },
     "/documents/brand": {
       "js_gzip_kb": 354,
-      "css_gzip_kb": 68,
+      "css_gzip_kb": 70,
       "css_raw_kb": 423
     },
     "/documents/components": {
@@ -358,7 +358,7 @@
     },
     "/documents/exports": {
       "js_gzip_kb": 346,
-      "css_gzip_kb": 68,
+      "css_gzip_kb": 70,
       "css_raw_kb": 423
     },
     "/documents/protocols": {
@@ -368,7 +368,7 @@
     },
     "/documents/templates/[id]": {
       "js_gzip_kb": 401,
-      "css_gzip_kb": 68,
+      "css_gzip_kb": 70,
       "css_raw_kb": 423
     },
     "/elements": {
@@ -612,12 +612,12 @@
       "css_raw_kb": 373
     },
     "/tenant-settings": {
-      "js_gzip_kb": 306,
+      "js_gzip_kb": 310,
       "css_gzip_kb": 62,
       "css_raw_kb": 386
     },
     "/tenant-settings/abo": {
-      "js_gzip_kb": 306,
+      "js_gzip_kb": 310,
       "css_gzip_kb": 62,
       "css_raw_kb": 386
     },
@@ -632,7 +632,7 @@
       "css_raw_kb": 423
     },
     "/tenant-settings/domains": {
-      "js_gzip_kb": 307,
+      "js_gzip_kb": 310,
       "css_gzip_kb": 62,
       "css_raw_kb": 386
     },
