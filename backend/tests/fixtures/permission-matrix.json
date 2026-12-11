@@ -3086,6 +3086,12 @@
         "admin"
       ]
     },
+    "GET /api/reading-circles/member-options": {
+      "handler": "reading_circles.list_reading_circle_member_options",
+      "allowed": [
+        "admin"
+      ]
+    },
     "DELETE /api/reading-circles/{circle_id}": {
       "handler": "reading_circles.delete_reading_circle",
       "allowed": [
@@ -4042,6 +4048,8 @@
       "handler": "todo_fines.list_tariff_members",
       "allowed": [
         "admin",
+        "president",
+        "writer",
         "kassier"
       ]
     },

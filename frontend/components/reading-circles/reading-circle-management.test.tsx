@@ -13,12 +13,12 @@ vi.mock("@/contexts/confirm-context", () => ({ useConfirm: () => confirmMock }))
 
 import { ApiError } from "@/lib/api/client";
 import { ReadingCircleManagement } from "./reading-circle-management";
-import type { CircleRead, RoleRead } from "@/types/api";
+import type { CircleMemberOptions, CircleRead } from "@/types/api";
 
 const ROLES = [
-  { id: "r-admin", name: null, system_key: "admin", permissions: [], user_count: 1, locked: true },
-  { id: "r-board", name: "Vorstand", system_key: null, permissions: [], user_count: 3, locked: false },
-] as unknown as RoleRead[];
+  { id: "r-admin", name: null, system_key: "admin" },
+  { id: "r-board", name: "Vorstand", system_key: null },
+] as CircleMemberOptions["roles"];
 const PEOPLE = [{ id: "p-1", display_name: "Anna Muster" }];
 const CIRCLE: CircleRead = {
   id: "c-1",

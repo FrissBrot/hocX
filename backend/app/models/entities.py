@@ -403,7 +403,7 @@ class UserRole(Base):
 
 
 class Circle(Base, TimestampMixin, UpdatedAtMixin):
-    """Kreis (1.15, K2, Migration 1060): benannte Gruppe aus Rollen und Personen eines Mandanten.
+    """Kreis (1.15, K2, Migration 1070): benannte Gruppe aus Rollen und Personen eines Mandanten.
     Neutral benannt - Lesen (Lesekreis eines Protokolls) ist die erste Verwendung, die Anwesenheit je
     Termin nutzt denselben Kreis später als Einladungskreis. Archivierte Kreise wirken weiter, sind
     aber nicht mehr wählbar; ein verwendeter Kreis lässt sich nicht löschen."""
@@ -1461,7 +1461,7 @@ class Template(Base, TimestampMixin, UpdatedAtMixin, ClassificationMixin):
     # Personal- oder Gesundheitsdaten «intern» bleiben. Wirkt nur, solange die Organisation das
     # erlaubt (tenant.classification_sensitive_internal_allowed); content_access.content_minimum.
     sensitive_content_internal: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("FALSE"), default=False)
-    # Standard-Lesekreis neuer Protokolle dieser Vorlage (1.15, K2, Migration 1060; Fremdschlüssel
+    # Standard-Lesekreis neuer Protokolle dieser Vorlage (1.15, K2, Migration 1070; Fremdschlüssel
     # über (tenant_id, default_reading_circle_id) auf circle). Ein neues Protokoll übernimmt ihn per
     # Trigger trg_protocol_default_reading_circle.
     default_reading_circle_id: Mapped[int | None] = mapped_column(BigInteger)
@@ -1629,7 +1629,7 @@ class Protocol(Base, TimestampMixin, UpdatedAtMixin, ClassificationMixin):
     created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
     # Reihenfolge der Traktanden im Protokoll geändert (0270): Vorlagen-Abgleich behält sie
     agenda_order_customized: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("FALSE"), default=False)
-    # Lesekreis (1.15, K2, Migration 1060): NULL = bisherige Leseregel; gesetzt = für Leser ohne
+    # Lesekreis (1.15, K2, Migration 1070): NULL = bisherige Leseregel; gesetzt = für Leser ohne
     # «Entwürfe ansehen» allein massgebend, nur abgeschlossene Protokolle
     # (services/protocol_read_scope.py). Fremdschlüssel über (tenant_id, reading_circle_id).
     reading_circle_id: Mapped[int | None] = mapped_column(BigInteger)

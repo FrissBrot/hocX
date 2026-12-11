@@ -14,14 +14,14 @@ import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
 import { apiErrorCode, apiErrorMessage } from "@/lib/api/error-message";
 import { roleName } from "@/lib/permissions";
-import type { CircleMember, CircleRead, RoleRead } from "@/types/api";
+import type { CircleMember, CircleMemberOptions, CircleRead } from "@/types/api";
 
 export type CirclePerson = { id: string; display_name: string };
 
 type Props = {
   initialCircles: CircleRead[];
   /** null: Rollenliste nicht verfügbar (ohne access.manage) - gespeicherte Rollen bleiben erhalten */
-  roles: RoleRead[] | null;
+  roles: CircleMemberOptions["roles"] | null;
   people: CirclePerson[];
 };
 

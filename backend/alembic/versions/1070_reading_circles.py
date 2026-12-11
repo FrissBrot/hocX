@@ -32,8 +32,8 @@ Schema:
 
 Bestand: kein Protokoll und keine Vorlage bekommt einen Kreis (keine Sichtänderung beim Update).
 
-Revision ID: 1060_reading_circles
-Revises: 1050_p5_integrity_versions
+Revision ID: 1070_reading_circles
+Revises: 1060_protocol_writer
 Create Date: 2026-12-11
 """
 
@@ -41,8 +41,8 @@ from __future__ import annotations
 
 from alembic import op
 
-revision = "1060_reading_circles"
-down_revision = "1050_p5_integrity_versions"
+revision = "1070_reading_circles"
+down_revision = "1060_protocol_writer"
 branch_labels = None
 depends_on = None
 

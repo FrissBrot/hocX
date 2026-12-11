@@ -7,7 +7,7 @@ import { RouteTabs } from "@/components/ui/route-tabs";
 import { userAreaTabs } from "@/components/ui/section-tabs";
 import { backendFetchWithSession, requireSession } from "@/lib/api/server";
 import { can } from "@/lib/permissions";
-import type { CircleRead, ParticipantSummary, RoleRead } from "@/types/api";
+import type { CircleMemberOptions, CircleRead } from "@/types/api";
 
 /** Zugriff › Lesekreise (1.15, K2): Kreise aus Rollen und Personen, die abgeschlossene Protokolle lesen. */
 export default async function ReadingCirclesPage() {
@@ -17,11 +17,11 @@ export default async function ReadingCirclesPage() {
   }
   const t = await getTranslations("nav");
   const canListRoles = can(session, "access.manage");
-  const [circles, roles, people] = await Promise.all([
+  // Auswahl für Mitglieder (nur Namen) - eigener Endpunkt, damit die Verwaltung der Kreise weder
+  // «Benutzer & Rollen verwalten» noch die Personenliste braucht
+  const [circles, options] = await Promise.all([
     backendFetchWithSession<CircleRead[]>("/api/reading-circles?include_archived=true"),
-    // Rollenliste nur mit access.manage (GET /api/roles); sonst bleiben gespeicherte Rollen erhalten
-    canListRoles ? backendFetchWithSession<RoleRead[]>("/api/roles") : Promise.resolve(null),
-    can(session, "participants.read") ? backendFetchWithSession<ParticipantSummary[]>("/api/participants?limit=2000") : Promise.resolve(null),
+    backendFetchWithSession<CircleMemberOptions>("/api/reading-circles/member-options"),
   ]);
 
   return (
@@ -33,8 +33,8 @@ export default async function ReadingCirclesPage() {
       <section className="panel">
         <ReadingCircleManagement
           initialCircles={circles ?? []}
-          roles={roles}
-          people={(people ?? []).map((person) => ({ id: person.id, display_name: person.display_name }))}
+          roles={options?.roles ?? null}
+          people={options?.people ?? []}
         />
       </section>
     </AppShell>

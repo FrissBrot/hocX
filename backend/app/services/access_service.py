@@ -378,11 +378,16 @@ class AccessService:
         # files.manage beides (Plan «Berechtigungen», Phase 3; Mapping gibt beide Rechte weiter).
         # Symmetrisch: files.read nur für Dokumente, photos.read nur für Bilder.
         # Live-Photo-Clips (video/*) zählen zum Foto (Nachtlauf 2026-11-22).
-        # meetings.read_drafts öffnet nur Dateien mit Protokollbezug (oben), nicht Ablage und Fotos
+        # meetings.read_drafts öffnet nur Dateien mit Protokollbezug (oben) und Dokument-Exporte
+        # (deren Inhalt export_file_allows über die Datenmarken prüft), nicht Ablage und Fotos
         # (F-153, Entscheid E3 a; wie Doku E-9) - die Kasse liest Protokollentwürfe, aber nicht
         # die Ablage.
         is_image = self.repository.stored_file_is_media(db, stored_file_id=stored_file_id)
-        if not ((user.can(P.FILES_READ) and not is_image) or (user.can(P.PHOTOS_READ) and is_image)):
+        if not (
+            (user.can(P.FILES_READ) and not is_image)
+            or (user.can(P.PHOTOS_READ) and is_image)
+            or (user.can(P.MEETINGS_READ_DRAFTS) and self.repository.is_document_export_file(db, stored_file_id=stored_file_id, tenant_id=tenant_id))
+        ):
             # Leser dürfen PDFs herunterladen, die sie selbst mit der Dokument-Engine erzeugt
             # haben (Statistik, Termine, Todos …): das Rendern ist für sie erlaubt, die Inhalte
             # haben die Blöcke bereits nach ihren Rechten gefiltert.

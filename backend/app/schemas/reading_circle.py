@@ -67,6 +67,24 @@ class CircleMembersUpdate(BaseModel):
     members: list[CircleMemberRef] = Field(default_factory=list, max_length=500)
 
 
+class CircleRoleOption(BaseModel):
+    id: uuid.UUID
+    name: str | None = None
+    system_key: str | None = None
+
+
+class CirclePersonOption(BaseModel):
+    id: uuid.UUID
+    display_name: str
+
+
+class CircleMemberOptions(BaseModel):
+    """Auswahl für die Mitglieder eines Kreises - nur Namen, keine Rechte oder Kontaktdaten."""
+
+    roles: list[CircleRoleOption] = []
+    people: list[CirclePersonOption] = []
+
+
 class ReadingCircleAssignment(BaseModel):
     """Lesekreis eines Protokolls bzw. Standard einer Vorlage; None = bisherige Regel."""
 

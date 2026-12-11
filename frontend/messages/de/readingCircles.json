@@ -34,7 +34,7 @@
     "roles": "Rollen",
     "rolesPlaceholder": "Rollen wählen",
     "rolesHelp": "Alle Personen mit einer dieser Rollen gehören dazu.",
-    "rolesUnavailable": "Rollen wählen kann nur, wer «Benutzer & Rollen verwalten» hat. Bestehende Rollen bleiben erhalten.",
+    "rolesUnavailable": "Die Rollen konnten nicht geladen werden. Bestehende Rollen bleiben erhalten.",
     "people": "Personen",
     "peoplePlaceholder": "Personen wählen",
     "peopleHelp": "Einzelne Personen zusätzlich zu den Rollen.",

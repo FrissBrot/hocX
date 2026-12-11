@@ -27,7 +27,7 @@ from typing import Any
 from uuid import uuid4
 
 from sqlalchemy import inspect as sa_inspect
-from sqlalchemy import select, text
+from sqlalchemy import select, text, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
@@ -1901,6 +1901,10 @@ class TenantImportService:
             self.db.add(new_row)
             self.db.flush()
             id_map[row["id"]] = new_row.id
+        # Trigger trg_protocol_default_reading_circle: ohne Lesekreis exportiert = ohne Lesekreis importiert
+        without = [id_map[row["id"]] for row in self._t("protocol") if row["id"] in id_map and not row.get("reading_circle_id")]
+        if without:
+            self.db.execute(update(Protocol).where(Protocol.id.in_(without), Protocol.tenant_id == new_tenant_id).values(reading_circle_id=None))
         self.db.commit()
         return id_map
 

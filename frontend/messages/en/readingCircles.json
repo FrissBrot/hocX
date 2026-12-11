@@ -34,7 +34,7 @@
     "roles": "Roles",
     "rolesPlaceholder": "Choose roles",
     "rolesHelp": "Everyone with one of these roles belongs to it.",
-    "rolesUnavailable": "Only people with «Manage users & roles» can choose roles. Existing roles are kept.",
+    "rolesUnavailable": "The roles could not be loaded. Existing roles are kept.",
     "people": "People",
     "peoplePlaceholder": "Choose people",
     "peopleHelp": "Individual people in addition to the roles.",

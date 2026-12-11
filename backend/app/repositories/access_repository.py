@@ -213,6 +213,13 @@ class AccessRepository:
         mime = db.scalar(select(StoredFile.mime_type).where(StoredFile.id == stored_file_id)) or ""
         return mime.startswith("image/") or mime.startswith("video/")
 
+    def is_document_export_file(self, db: Session, *, stored_file_id: int, tenant_id: int) -> bool:
+        """Datei eines Dokument-Exports dieses Mandanten (Zugriff regelt export_file_allows über die
+        Datenmarken des Inhalts)."""
+        return db.scalar(
+            select(DocumentExport.id).where(DocumentExport.stored_file_id == stored_file_id, DocumentExport.tenant_id == tenant_id).limit(1)
+        ) is not None
+
     def is_own_document_export_file(self, db: Session, *, stored_file_id: int, user_id: int, tenant_id: int) -> bool:
         """PDF der Dokument-Engine ohne Protokollbezug, das diese Person in diesem Mandanten
         selbst erzeugt hat (Export-Datensatz und Datei mandantengleich)."""

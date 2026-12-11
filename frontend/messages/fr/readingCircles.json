@@ -34,7 +34,7 @@
     "roles": "Rôles",
     "rolesPlaceholder": "Choisir des rôles",
     "rolesHelp": "Toutes les personnes ayant l'un de ces rôles en font partie.",
-    "rolesUnavailable": "Seules les personnes ayant «Gérer utilisateurs & rôles» peuvent choisir des rôles. Les rôles existants sont conservés.",
+    "rolesUnavailable": "Les rôles n’ont pas pu être chargés. Les rôles existants sont conservés.",
     "people": "Personnes",
     "peoplePlaceholder": "Choisir des personnes",
     "peopleHelp": "Des personnes en plus des rôles.",

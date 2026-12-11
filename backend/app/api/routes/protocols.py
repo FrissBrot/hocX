@@ -697,6 +697,15 @@ def apply_protocol_template_changes(
     return ProtocolTemplateChangesApplyRead(applied=applied, template_version=version, changes=remaining["changes"])
 
 
+def _readable_pending(db: Session, user: CurrentUser, items: list[TodoListItem]) -> list[TodoListItem]:
+    scope = access_service.protocol_read_scope(db, user)
+    if scope is None:
+        return items
+    public_ids = {item.protocol_id for item in items if item.protocol_id is not None}
+    readable = set(db.scalars(select(Protocol.public_id).where(Protocol.public_id.in_(public_ids), scope.condition(Protocol)))) if public_ids else set()
+    return [item for item in items if item.protocol_id in readable]
+
+
 @router.get("/protocols/{protocol_id}/pending-todos", response_model=list[TodoListItem])
 def get_pending_todos(
     protocol_id: uuid.UUID,
@@ -709,7 +718,10 @@ def get_pending_todos(
     protocol = _get_readable_protocol_or_404(db, protocol_id, user)
     snapshot = todo_service.frozen_snapshot(protocol)
     if snapshot is not None:
-        return todo_service.snapshot_pending(snapshot)
+        # Die Momentaufnahme enthält offene Pendenzen ALLER früheren Protokolle der Vorlage - beim
+        # Lesen auf die Protokolle filtern, die die Person lesen darf (Lesekreise K2, Entwürfe,
+        # eingeschränkte Leser), wie die Live-Liste unten.
+        return _readable_pending(db, user, todo_service.snapshot_pending(snapshot))
     return todo_service.list_pending_for_protocol(
         db,
         protocol_id=protocol.id,

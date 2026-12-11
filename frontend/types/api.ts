@@ -97,6 +97,12 @@ export type CircleMember = {
 };
 
 /** Kreis / Lesekreis (1.15, K2) */
+/** Auswahl für Kreis-Mitglieder (GET /api/reading-circles/member-options): nur Namen. */
+export type CircleMemberOptions = {
+  roles: { id: string; name: string | null; system_key: RoleRef["system_key"] }[];
+  people: { id: string; display_name: string }[];
+};
+
 export type CircleRead = {
   id: string;
   name: string;

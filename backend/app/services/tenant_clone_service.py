@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
-from sqlalchemy import inspect as sa_inspect, select
+from sqlalchemy import inspect as sa_inspect, select, update
 from sqlalchemy.orm import Session
 
 from app.core.trash_scope import include_trashed
@@ -1104,6 +1104,11 @@ class TenantCloneService:
             db.add(new_row)
             db.flush()
             id_map[row.id] = new_row.id
+        # Der Trigger trg_protocol_default_reading_circle setzt bei NULL den Standard der Vorlage -
+        # ein Protokoll ohne Lesekreis bleibt in der Kopie ohne Lesekreis (wie im Original)
+        without = [id_map[row.id] for row in rows if row.id in id_map and row.reading_circle_id is None]
+        if without:
+            db.execute(update(Protocol).where(Protocol.id.in_(without), Protocol.tenant_id == new_tenant_id).values(reading_circle_id=None))
         db.commit()
         return id_map
 

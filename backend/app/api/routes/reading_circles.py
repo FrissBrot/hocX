@@ -5,7 +5,8 @@
 - Kreise auflisten (zur Auswahl in Vorlage und Protokoll): zusätzlich mit ``templates.manage``
   oder ``meetings.edit``.
 - Standard-Lesekreis einer Sitzungsvorlage: ``templates.manage``.
-- Lesekreis eines Protokolls übernehmen/ändern: ``meetings.edit`` und das Protokoll lesbar.
+- Lesekreis eines Protokolls übernehmen/ändern: ``meetings.edit`` und das Protokoll lesbar; den Kreis
+  eines abgeschlossenen Protokolls entfernen oder tauschen zusätzlich ``reading_circles.manage``.
 
 Wirkung auf das Lesen: ``services/protocol_read_scope.py``; Daten und Regeln:
 ``services/reading_circle_service.py``.
@@ -15,17 +16,25 @@ from __future__ import annotations
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_any_permission, require_permission
-from app.models import Protocol, Template
+from app.models import Circle, Protocol, Template
 from app.schemas.protocol import ProtocolRead
-from app.schemas.reading_circle import CircleCreate, CircleMembersUpdate, CircleRead, CircleUpdate, ReadingCircleAssignment
+from app.schemas.reading_circle import (
+    CircleCreate,
+    CircleMemberOptions,
+    CircleMembersUpdate,
+    CircleRead,
+    CircleUpdate,
+    ReadingCircleAssignment,
+)
 from app.schemas.template import TemplateRead
 from app.services import public_id_service, reading_circle_service
-from app.services.access_service import AccessService
+from app.services.access_service import FINAL_PROTOCOL_STATUS, AccessService
 
 router = APIRouter()
 access_service = AccessService()
@@ -38,7 +47,18 @@ def list_reading_circles(
     user: CurrentUser = Depends(get_current_user),
 ):
     require_any_permission(user, P.READING_CIRCLES_MANAGE, P.TEMPLATES_MANAGE, P.MEETINGS_EDIT)
-    return reading_circle_service.list_circles(db, user.current_tenant_id, include_archived=include_archived)
+    circles = reading_circle_service.list_circles(db, user.current_tenant_id, include_archived=include_archived)
+    if not user.can(P.READING_CIRCLES_MANAGE):
+        # Zur Auswahl in Vorlage/Protokoll genügen Name und Status - Mitglieder und deren Rechte
+        # sieht nur, wer Kreise verwaltet
+        circles = [circle.model_copy(update={"members": []}) for circle in circles]
+    return circles
+
+
+@router.get("/reading-circles/member-options", response_model=CircleMemberOptions)
+def list_reading_circle_member_options(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    require_permission(user, P.READING_CIRCLES_MANAGE)
+    return reading_circle_service.member_options(db, user.current_tenant_id)
 
 
 @router.post("/reading-circles", response_model=CircleRead, status_code=status.HTTP_201_CREATED)
@@ -86,6 +106,12 @@ def set_protocol_reading_circle(protocol_id: uuid.UUID, payload: ReadingCircleAs
     if protocol is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Protocol not found")
     access_service.ensure_can_read_protocol(db, user, protocol.id)
+    if protocol.status == FINAL_PROTOCOL_STATUS and protocol.reading_circle_id is not None:
+        current = db.scalar(select(Circle.public_id).where(Circle.id == protocol.reading_circle_id, Circle.tenant_id == protocol.tenant_id))
+        if payload.circle_id != current:
+            # Den Kreis eines abgeschlossenen Protokolls entfernen oder tauschen kann den Leserkreis
+            # erweitern: nur wer Kreise verwaltet (MFA), nicht jede Protokollführung
+            require_permission(user, P.READING_CIRCLES_MANAGE)
     protocol = reading_circle_service.set_protocol_circle(db, user, protocol, payload.circle_id)
     return ProtocolRead.model_validate(protocol)
 

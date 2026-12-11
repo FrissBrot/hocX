@@ -23,7 +23,7 @@ from app.api.routes import reading_circles as routes
 from app.claude_access.rights import cut_user
 from app.claude_access.sources.photos import protocol_scope_for_user
 from app.core.permissions import P
-from app.models import Circle, CircleMember, Protocol, StoredFile, UserProtocolAccess, UserTemplateAccess
+from app.models import Circle, CircleMember, Protocol, StoredFile, Template, UserProtocolAccess, UserTemplateAccess
 from app.schemas.protocol import ProtocolCreateFromTemplate
 from app.schemas.reading_circle import CircleCreate, CircleMemberRef, CircleMembersUpdate, CircleUpdate, ReadingCircleAssignment
 from app.services import role_service
@@ -284,7 +284,7 @@ def test_set_protocol_circle_changes_visibility_and_is_audited(db, org):
     logged = db.execute(text("SELECT count(*) FROM audit_log WHERE action = 'protocol.reading_circle_changed' AND entity_id = :id"),
                         {"id": protocol.id}).scalar()
     assert logged == 1
-    routes.set_protocol_reading_circle(protocol.public_id, ReadingCircleAssignment(circle_id=None), db=db, user=editor)
+    routes.set_protocol_reading_circle(protocol.public_id, ReadingCircleAssignment(circle_id=None), db=db, user=org.users["verwalter"])
     assert access.can_read_protocol(db, org.users["aussen"], protocol.id)
 
 
@@ -363,3 +363,72 @@ def test_reading_circle_membership_interface(db, org):
     assert access.reading_circle_membership(db, org.users["aussen"], org.protocols["kreis_final"].id) is False
     assert access.reading_circle_membership(db, org.users["aussen"], org.protocols["offen_final"].id) is None
     assert access.reading_circle_membership(db, org.users["mitglied"], org.foreign_protocol.id) is None
+
+
+def test_member_options_only_own_tenant_and_need_manage(db, org):
+    options = routes.list_reading_circle_member_options(db=db, user=org.users["verwalter"])
+    people = {person["id"] for person in options["people"]}
+    assert org.people["mitglied"].public_id in people and org.stranger.public_id not in people
+    assert {role["system_key"] for role in options["roles"]} >= {"admin", "reader", "kassier"}
+    with pytest.raises(HTTPException) as exc:
+        routes.list_reading_circle_member_options(db=db, user=org.users["schreiber"])
+    assert exc.value.status_code == 403
+
+
+def test_loosening_circle_of_closed_protocol_needs_manage(db, org):
+    editor = org.users["schreiber"]
+    closed = org.protocols["kreis_final"]
+    for target in (None, _circle(db, org.tenant.id, "Anderer").public_id):
+        with pytest.raises(HTTPException) as exc:
+            routes.set_protocol_reading_circle(closed.public_id, ReadingCircleAssignment(circle_id=target), db=db, user=editor)
+        assert exc.value.status_code == 403
+    # Offenes Protokoll: Protokollführung darf ändern; Verwaltung darf auch beim abgeschlossenen
+    routes.set_protocol_reading_circle(org.protocols["kreis_entwurf"].public_id, ReadingCircleAssignment(circle_id=None), db=db, user=editor)
+    routes.set_protocol_reading_circle(closed.public_id, ReadingCircleAssignment(circle_id=None), db=db, user=org.users["verwalter"])
+
+
+def test_circle_list_shows_members_only_to_managers(db, org):
+    editor_view = routes.list_reading_circles(include_archived=True, db=db, user=org.users["schreiber"])
+    assert editor_view and all(circle.members == [] for circle in editor_view)
+    manager_view = routes.list_reading_circles(include_archived=True, db=db, user=org.users["verwalter"])
+    assert any(circle.members for circle in manager_view)
+
+
+def test_frozen_pending_todos_filtered_by_circle(db, org):
+    from app.schemas.protocol import TodoListItem
+
+    items = [TodoListItem.model_construct(protocol_id=org.protocols["kreis_final"].public_id),
+             TodoListItem.model_construct(protocol_id=org.protocols["offen_final"].public_id)]
+    assert [i.protocol_id for i in protocol_routes._readable_pending(db, org.users["aussen"], items)] == [org.protocols["offen_final"].public_id]
+    assert len(protocol_routes._readable_pending(db, org.users["mitglied"], items)) == 2
+
+
+# ── Export/Import und Klon nehmen Kreise mit (nie «kein Kreis») ──────────
+
+
+def _circle_state(db, tenant_id):
+    protocols = {p.protocol_number: p.reading_circle_id for p in db.scalars(select(Protocol).where(Protocol.tenant_id == tenant_id))}
+    circles = {c.id: c for c in db.scalars(select(Circle).where(Circle.tenant_id == tenant_id))}
+    members = list(db.scalars(select(CircleMember).where(CircleMember.tenant_id == tenant_id)))
+    return protocols, circles, members
+
+
+def test_clone_and_export_import_keep_reading_circles(db, org):
+    from app.services.tenant_clone_service import TenantCloneService
+    from tests.test_tenant_export_import import _export_import
+
+    org.template.default_reading_circle_id = org.circle.id
+    db.flush()
+    cloned = TenantCloneService().clone_full(db, org.tenant.id, "Lesekreis-Organisation (Kopie)")
+    imported, warnings = _export_import(db, org.tenant.id, new_name="Lesekreis-Organisation (Import)")
+    # Import in dieselbe Installation: Konten mit bestehender Adresse werden nicht übernommen - das
+    # Personen-Mitglied fällt mit Warnung weg (der Kreis wird enger, nie weiter)
+    assert any("Kreis-Mitglied" in warning for warning in warnings)
+    for target, kinds in ((cloned, {"user", "role"}), (imported, {"role"})):
+        protocols, circles, members = _circle_state(db, target.id)
+        assert protocols["A-1"] is None
+        assert protocols["K-1"] is not None and circles[protocols["K-1"]].name == "Vorstand"
+        assert {m.kind for m in members if m.circle_id == protocols["K-1"]} == kinds
+        assert all(m.tenant_id == target.id for m in members)
+        templates = {t.name: t.default_reading_circle_id for t in db.scalars(select(Template).where(Template.tenant_id == target.id))}
+        assert templates["Vorstand"] == protocols["K-1"]

@@ -34,7 +34,7 @@
     "roles": "Ruoli",
     "rolesPlaceholder": "Scegli ruoli",
     "rolesHelp": "Ne fanno parte tutte le persone con uno di questi ruoli.",
-    "rolesUnavailable": "Solo chi ha «Gestire utenti & ruoli» può scegliere i ruoli. I ruoli esistenti restano.",
+    "rolesUnavailable": "Non è stato possibile caricare i ruoli. I ruoli esistenti vengono mantenuti.",
     "people": "Persone",
     "peoplePlaceholder": "Scegli persone",
     "peopleHelp": "Singole persone in aggiunta ai ruoli.",

@@ -1411,10 +1411,6 @@
       "handler": "auth.account_link_preview",
       "note": "Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung"
     },
-    "GET /api/auth/bridge": {
-      "handler": "auth.bridge",
-      "note": "Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung"
-    },
     "POST /api/auth/bridge": {
       "handler": "auth.redeem_bridge",
       "note": "Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung"
@@ -4567,6 +4563,9 @@
       "handler": "reading_circles.set_protocol_reading_circle",
       "requires": [
         "meetings.edit"
+      ],
+      "requires_if": [
+        "reading_circles.manage"
       ]
     },
     "POST /api/protocols/{protocol_id}/revert-status": {
@@ -4732,10 +4731,19 @@
           "reading_circles.manage",
           "templates.manage"
         ]
+      ],
+      "branches": [
+        "reading_circles.manage"
       ]
     },
     "POST /api/reading-circles": {
       "handler": "reading_circles.create_reading_circle",
+      "requires": [
+        "reading_circles.manage"
+      ]
+    },
+    "GET /api/reading-circles/member-options": {
+      "handler": "reading_circles.list_reading_circle_member_options",
       "requires": [
         "reading_circles.manage"
       ]
@@ -5825,10 +5833,11 @@
     "GET /api/todo-fines/tariff-members": {
       "handler": "todo_fines.list_tariff_members",
       "requires": [
-        "fines.manage"
+        "finances.read"
       ],
       "features": [
-        "finance"
+        "finance (lesen)",
+        "fines (lesen)"
       ]
     },
     "PUT /api/todo-fines/tariff-members": {

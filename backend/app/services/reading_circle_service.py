@@ -1,7 +1,7 @@
 """Kreise / Lesekreise (hocX 1.15, Paket K2).
 
 Ein Kreis ist eine benannte Gruppe aus Rollen und Personen eines Mandanten (Tabellen ``circle``,
-``circle_member``, Migration 1060). Verwendung «lesen»: Standard der Sitzungsvorlage
+``circle_member``, Migration 1070). Verwendung «lesen»: Standard der Sitzungsvorlage
 (``template.default_reading_circle_id``, übernimmt ein neues Protokoll per Trigger) und Lesekreis des
 Protokolls (``protocol.reading_circle_id``). Wirkung: ``services/protocol_read_scope.py``.
 
@@ -153,6 +153,19 @@ def _reads(db: Session, tenant_id: int, circles: list[Circle]) -> list[CircleRea
         )
         for circle in circles
     ]
+
+
+def member_options(db: Session, tenant_id: int) -> dict:
+    """Rollen und aktive Personen des eigenen Mandanten (nur Namen) für die Mitgliederauswahl - wer
+    Kreise verwaltet, braucht dafür weder «Benutzer & Rollen verwalten» noch die Personenliste."""
+    roles = db.scalars(select(TenantRole).where(TenantRole.tenant_id == tenant_id).order_by(TenantRole.id))
+    people = db.scalars(
+        select(Participant).where(Participant.tenant_id == tenant_id, Participant.is_active.is_(True)).order_by(func.lower(Participant.display_name))
+    )
+    return {
+        "roles": [{"id": role.public_id, "name": role.name, "system_key": role.system_key} for role in roles],
+        "people": [{"id": person.public_id, "display_name": person.display_name} for person in people],
+    }
 
 
 def create_circle(db: Session, actor: CurrentUser, *, name: str, description: str | None, members: list[CircleMemberRef]) -> Circle:

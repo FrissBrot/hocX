@@ -167,8 +167,7 @@ sieht weiterhin alles. Protokolle ohne Lesekreis folgen der bisherigen Regel (si
 
 - **Neuer Lesekreis** öffnet den Dialog mit **Name**, **Beschreibung**, **Rollen** und **Personen**.
   Mitglieder sind Rollen (alle Personen mit dieser Rolle gehören dazu) und einzelne Personen.
-  **Anlegen** bzw. beim Bearbeiten **Speichern** übernimmt die Angaben. Rollen wählen kann nur, wer
-  zusätzlich «Benutzer & Rollen verwalten» hat; bestehende Rollen bleiben sonst erhalten.
+  **Anlegen** bzw. beim Bearbeiten **Speichern** übernimmt die Angaben.
 - Die Liste zeigt die Mitglieder, wie viele Protokolle und Vorlagen den Lesekreis verwenden, und
   einen Hinweis, wenn Mitglieder «Sitzungen ansehen» nicht haben: Sie lesen das Protokoll erst mit
   diesem Recht.
@@ -185,7 +184,9 @@ sieht weiterhin alles. Protokolle ohne Lesekreis folgen der bisherigen Regel (si
   verwalten»). Bestehende Protokolle ändern sich nicht.
 - **Protokoll:** Wer «Sitzungen bearbeiten» hat, sieht im Kopf des Protokoll-Editors den aktuellen
   Lesekreis («Lesekreis: …» bzw. «Kein Lesekreis»). Ein Klick öffnet die Auswahl; jede Wahl
-  speichert sofort. «Kein Lesekreis (bisherige Regel)» hebt die Einschränkung auf.
+  speichert sofort. «Kein Lesekreis (bisherige Regel)» hebt die Einschränkung auf. Bei einem
+  abgeschlossenen Protokoll kann den Lesekreis nur entfernen oder austauschen, wer zusätzlich
+  «Lesekreise verwalten» hat.
 
 ## Schutzregeln {#schutzregeln}
 
