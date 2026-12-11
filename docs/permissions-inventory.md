@@ -6,9 +6,9 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 965 (Plattform-Admin: 246)
+- Routen gesamt: 964 (Plattform-Admin: 246)
 - Mandanten-Routen mit Rechteprüfung: 588
-- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 130
+- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 129
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 1
 - Routen, die Dateiinhalt ausliefern: 39
 
@@ -86,7 +86,6 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/auth/account-link/complete` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/account-link/confirm` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/account-link/preview` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
-| `GET /api/auth/bridge` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/bridge` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/bridge/preview` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/challenge/email/resend` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
@@ -232,7 +231,6 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/auth/account-link/complete` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/account-link/confirm` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/account-link/preview` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
-| `GET /api/auth/bridge` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/bridge` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/bridge/preview` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/challenge/email/resend` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
@@ -851,7 +849,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `PUT /api/todo-fines/rules/order` | fines.manage · Feature todo_fines |
 | `DELETE /api/todo-fines/rules/{rule_id}` | fines.manage · Feature todo_fines |
 | `PUT /api/todo-fines/rules/{rule_id}` | fines.manage · Feature todo_fines |
-| `GET /api/todo-fines/tariff-members` | fines.manage · Feature finance |
+| `GET /api/todo-fines/tariff-members` | finances.read · Feature finance (lesen), fines (lesen) |
 | `PUT /api/todo-fines/tariff-members` | fines.manage · Feature finance |
 | `PUT /api/todo-fines/tariff-members/{participant_id}` | fines.manage · Feature finance |
 | `GET /api/todo-fines/tariffs` | finances.read · Feature finance (lesen), fines (lesen) |

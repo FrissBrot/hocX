@@ -309,6 +309,9 @@
     "revokeConfirm": "Terminare tutte le sessioni di {name}? La persona dovrà accedere di nuovo su tutti i dispositivi.",
     "revoked": "{count, plural, =0 {Sessioni terminate.} one {# sessione terminata.} other {# sessioni terminate.}}",
     "revokeFailed": "Impossibile terminare le sessioni.",
+    "revokeErrors": {
+      "permission_not_held": "Questo account ha autorizzazioni che tu non possiedi. Solo chi ha almeno le stesse autorizzazioni può terminare le sue sessioni."
+    },
     "eventsTitle": "Ultimi eventi",
     "eventsEmpty": "Nessun evento negli ultimi 7 giorni.",
     "events": {

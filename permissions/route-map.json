@@ -1411,10 +1411,6 @@
       "handler": "auth.account_link_preview",
       "note": "Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung"
     },
-    "GET /api/auth/bridge": {
-      "handler": "auth.bridge",
-      "note": "Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung"
-    },
     "POST /api/auth/bridge": {
       "handler": "auth.redeem_bridge",
       "note": "Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung"
@@ -5782,10 +5778,11 @@
     "GET /api/todo-fines/tariff-members": {
       "handler": "todo_fines.list_tariff_members",
       "requires": [
-        "fines.manage"
+        "finances.read"
       ],
       "features": [
-        "finance"
+        "finance (lesen)",
+        "fines (lesen)"
       ]
     },
     "PUT /api/todo-fines/tariff-members": {

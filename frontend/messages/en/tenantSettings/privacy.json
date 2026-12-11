@@ -309,6 +309,9 @@
     "revokeConfirm": "End all sessions of {name}? The person has to sign in again on all devices.",
     "revoked": "{count, plural, =0 {Sessions ended.} one {# session ended.} other {# sessions ended.}}",
     "revokeFailed": "Sessions could not be ended.",
+    "revokeErrors": {
+      "permission_not_held": "This account has permissions you do not have yourself. Only someone with at least the same permissions can end its sessions."
+    },
     "eventsTitle": "Latest events",
     "eventsEmpty": "No events in the last 7 days.",
     "events": {

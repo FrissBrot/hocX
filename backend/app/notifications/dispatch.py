@@ -97,6 +97,10 @@ def recipient_block_reason(person: Participant | None, tenant_id: int, group: st
         return "recipient_left"
     if not (person.email or "").strip():
         return "no_email"
+    if not account.is_single_address(person.email):
+        # F-292: eine Freitext-Adresse (Personen ohne Login, ältere Daten) scheiterte erst im Versand
+        # mit Fehlversuchen; jetzt übersprungen wie ohne Adresse
+        return "invalid_email"
     if not person.login_enabled and not person.notify_without_login and group not in GROUPS_WITHOUT_LOGIN:
         return "no_login"
     return None

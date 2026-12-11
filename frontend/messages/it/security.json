@@ -195,7 +195,13 @@
     "reset_cooldown": "Dopo il ripristino della password, questa azione è temporaneamente bloccata.",
     "own_login_email_via_profile": "Modifica il tuo indirizzo e-mail di accesso in Il mio profilo (con conferma).",
     "factor_cooldown": "Un nuovo secondo fattore è ancora nel periodo di protezione. Questa azione sarà di nuovo possibile in seguito.",
-    "own_factor_via_profile": "Gestisci i tuoi fattori in Il mio profilo."
+    "own_factor_via_profile": "Gestisci i tuoi fattori in Il mio profilo.",
+    "login_email_required": "Per accedere l’account ha bisogno di un indirizzo e-mail.",
+    "login_password_required": "Per accedere l’account ha bisogno di una password.",
+    "login_credentials_required": "Per accedere l’account ha bisogno di un indirizzo e-mail e di una password.",
+    "left_before_joined": "La data di uscita non può precedere la data di entrata.",
+    "password_without_login": "Una password esiste solo insieme a un accesso. Attiva prima l’accesso.",
+    "roles_ambiguous": "Indica ruoli oppure un ruolo standard, non entrambi."
   },
   "grace": {
     "title": "Il secondo fattore diventa obbligatorio",

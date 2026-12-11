@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.core.cycle_utils import format_cycle_name
 from app.core.db import get_db
+from app.core.rate_limit import enforce_rate_limit
 from app.core.redis_client import get_redis_sync
 from app.core.features_generated import F
 from app.core.permissions import P
@@ -211,6 +212,8 @@ class StatisticsOverview(BaseModel):
 # Auswahl für STATS_CACHE_SECONDS (Concurrency-Audit CONC-016: jede offene Protokollseite rechnete
 # alle 15 s alle Anwesenheitsblöcke des Zyklus neu). Explizite Aktualisierungen rechnen frisch.
 STATS_CACHE_SECONDS = 30
+# Neuberechnungen je Konto und Minute (Dashboard lädt mehrere Jahre/Vergleiche, Diagramme alle 15 s)
+STATS_RECOMPUTE_PER_MINUTE = 60
 
 
 def _stats_cache_key(
@@ -262,6 +265,9 @@ def get_statistics_overview(
             raw = None
         if raw:
             return StatisticsOverview.model_validate_json(raw)
+    # F-141 (1.15): jede Neuberechnung (cached=false oder Cache leer) je Konto begrenzt - sonst
+    # rechnete eine Schleife auf cached=false beliebig oft alle Blöcke des Zyklus neu.
+    enforce_rate_limit(f"stats-overview:{user.user_id}", limit=STATS_RECOMPUTE_PER_MINUTE, period_seconds=60, fail_open=True)
     result = _compute_statistics_overview(db, user, cycle_config_id, cycle_offset, year=year, compare=compare, protocol_scope=protocol_scope)
     try:
         get_redis_sync().set(key, result.model_dump_json(), ex=STATS_CACHE_SECONDS)

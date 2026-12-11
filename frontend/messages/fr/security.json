@@ -195,7 +195,13 @@
     "reset_cooldown": "Après la réinitialisation de ton mot de passe, cette action est temporairement bloquée.",
     "own_login_email_via_profile": "Modifie ta propre adresse e-mail de connexion sous Mon profil (avec confirmation).",
     "factor_cooldown": "Un nouveau second facteur est encore dans son délai de protection. Cette action sera de nouveau possible ensuite.",
-    "own_factor_via_profile": "Gère tes propres facteurs sous Mon profil."
+    "own_factor_via_profile": "Gère tes propres facteurs sous Mon profil.",
+    "login_email_required": "Pour se connecter, le compte a besoin d’une adresse e-mail.",
+    "login_password_required": "Pour se connecter, le compte a besoin d’un mot de passe.",
+    "login_credentials_required": "Pour se connecter, le compte a besoin d’une adresse e-mail et d’un mot de passe.",
+    "left_before_joined": "La date de sortie ne peut pas précéder la date d’entrée.",
+    "password_without_login": "Un mot de passe n’existe qu’avec une connexion. Activez d’abord la connexion.",
+    "roles_ambiguous": "Indiquez soit des rôles, soit un rôle standard, mais pas les deux."
   },
   "grace": {
     "title": "Le second facteur devient obligatoire",

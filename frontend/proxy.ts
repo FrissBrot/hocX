@@ -85,9 +85,11 @@ async function isAuthenticated(
   extraHeaders: Record<string, string> = {}
 ): Promise<boolean | "overloaded" | "device_binding_required" | null> {
   try {
-    const headers = { ...extraHeaders, ...(cookie ? { Cookie: cookie } : {}) };
+    // Nur Ja/Nein gefragt: das Backend berechnet dafür keinen Domain-Wechsel-Link (F-193; nur App-Sitzung)
+    const probe: Record<string, string> = sessionPath === "/api/auth/session" ? { "X-Hocx-Session-Probe": "1" } : {};
+    const headers = { ...extraHeaders, ...probe, ...(cookie ? { Cookie: cookie } : {}) };
     const res = await fetch(`${internalApiUrl}${sessionPath}`, {
-      headers: Object.keys(headers).length > 0 ? headers : undefined,
+      headers,
       cache: "no-store",
       signal: AbortSignal.timeout(SESSION_CHECK_TIMEOUT_MS)
     });
