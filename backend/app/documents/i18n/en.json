@@ -305,6 +305,7 @@
       "person": "Person",
       "place_changes": "Place changes",
       "protocol_changes": "Protocol changes",
+      "protocol_writers": "Recorded as a writer on these protocols",
       "responsibilities": "Responsibilities",
       "security": "Sign-in and feeds",
       "submission_elements": "Submission items",

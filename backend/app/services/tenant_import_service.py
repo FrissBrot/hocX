@@ -102,6 +102,7 @@ from app.models import (
     TenantStoragePackage,
     UserMfaFactor,
     UserProtocolAccess,
+    ProtocolWriter,
     UserProtocolScroll,
     UserTemplateAccess,
     WordImportDocument,
@@ -558,6 +559,7 @@ class TenantImportService:
         self._import_user_template_access(new_tenant.id, template_map)
         self._import_user_protocol_access(new_tenant.id, protocol_map)
         self._import_user_protocol_scrolls(protocol_map)
+        self._import_protocol_writers(new_tenant.id, protocol_map)
         return new_tenant
 
     def _restore_todo_snapshots(self, protocol_map: dict[int, int], protocol_element_block_map: dict[int, int]) -> None:
@@ -2585,6 +2587,20 @@ class TenantImportService:
             # Composite primary key: build_row intentionally only drops a literal `id`,
             # so both remapped key columns are supplied explicitly here.
             self.db.add(self._build(UserProtocolScroll, data, {"protocol_id": new_protocol_id}))
+        self.db.commit()
+
+    def _import_protocol_writers(self, new_tenant_id: int, protocol_map: dict[int, int]) -> None:
+        """Schreibende der Protokolle (Vier-Augen-Prinzip, E2). Das Konto muss im neuen Mandanten
+        auflösbar sein, sonst entfällt die Zeile mit Warnung (user_id ist Teil des Schlüssels)."""
+        for row in self._t("protocol_writer"):
+            data = self._resolve_row("protocol_writer", row)
+            new_protocol_id = protocol_map.get(row["protocol_id"])
+            if new_protocol_id is None:
+                continue
+            if data.get("user_id") is None:
+                self._warn_missing_user("protocol_writer", row.get("user_id"))
+                continue
+            self.db.add(self._build(ProtocolWriter, data, {"tenant_id": new_tenant_id, "protocol_id": new_protocol_id}))
         self.db.commit()
 
 

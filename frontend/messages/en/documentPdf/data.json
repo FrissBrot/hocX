@@ -204,6 +204,7 @@
       "place_changes": "Place changes",
       "upload_items": "Upload entries",
       "protocol_changes": "Protocol changes",
+      "protocol_writers": "Recorded as a writer on these protocols",
       "dpa_acceptances": "Data processing agreement",
       "claude_connections": "Claude connections",
       "claude_access_log": "Claude access log",

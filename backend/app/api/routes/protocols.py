@@ -405,6 +405,8 @@ def excuse_participant(
         for fine_id in removed_fine_ids:
             audit.log(db, action="fine.deleted", actor=user, entity_type="attendance_fine", entity_id=fine_id,
                       details={"reason": "attendance_excused"}, commit=False)
+        # Anwesenheit ist Protokollinhalt: die Person gilt als Schreibende (Vier-Augen, E2)
+        collab_events.record_writer(db, protocol.id, user.user_id)
         db.commit()
     except SQLAlchemyError as exc:
         db.rollback()
