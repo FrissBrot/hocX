@@ -1179,6 +1179,8 @@ export type SubmissionElementStatusEntry = {
   label: string;
   window_start: string | null;
   window_end: string | null;
+  /** Datum des Anlasses (nur Termin-Abgaben, 1.15) */
+  event_date?: string | null;
   status: SubmissionElementStatus;
   submitted_at: string | null;
   upload_id: string | null;

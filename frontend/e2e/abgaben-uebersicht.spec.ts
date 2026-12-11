@@ -48,12 +48,18 @@ test.describe("Abgaben-Übersicht", () => {
     await api.dispose();
   });
 
-  test("Karten, Reiter und Detail mit Filter und Element im selben Popup", async ({ page }, testInfo) => {
+  test("Karten, Reiter und Detailseite mit Filter, Tabelle und Abgabefeld", async ({ page }, testInfo) => {
     await page.goto("/submission-assignments", { timeout: 30_000 });
-    await expect(page.getByRole("tab", { name: /Offen/ })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("tab", { name: /Laufend/ })).toHaveAttribute("aria-selected", "true");
     const card = page.locator("article.subm-card", { hasText: title });
     await expect(card).toBeVisible();
-    await expect(card.getByText("0 von 2 eingereicht")).toBeVisible();
+    await expect(card.locator(".subm-progress-count")).toHaveText("0 von 2");
+    await expect(card).toContainText("Anlässe mit Einreichung");
+    // Bearbeiten und Löschen stehen im Aktionsmenü
+    await card.getByRole("button", { name: `Weitere Aktionen zu «${title}»` }).click();
+    await expect(page.getByRole("menuitem", { name: "Bearbeiten" })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "Löschen" })).toBeVisible();
+    await page.keyboard.press("Escape");
     await page.screenshot({ path: testInfo.outputPath("abgaben-liste.png"), fullPage: true });
     await page.evaluate(() => { document.documentElement.dataset.theme = "dark"; });
     await page.screenshot({ path: testInfo.outputPath("abgaben-liste-dark.png"), fullPage: true });
@@ -63,21 +69,39 @@ test.describe("Abgaben-Übersicht", () => {
     await page.screenshot({ path: testInfo.outputPath("abgaben-liste-390.png"), fullPage: true });
     await page.setViewportSize({ width: 1440, height: 1000 });
 
-    await card.click();
-    const dialog = page.getByRole("dialog");
-    await expect(dialog.getByRole("tab", { name: /Alle\s*2/ })).toBeVisible();
-    await expect(dialog.locator(".subm-element-card")).toHaveCount(2);
-    await dialog.getByRole("tab", { name: /Abgegeben\s*0/ }).click();
-    await expect(dialog.locator(".subm-element-card")).toHaveCount(0);
-    await dialog.getByRole("tab", { name: /Ausstehend\s*2/ }).click();
-    await expect(dialog.locator(".subm-element-card")).toHaveCount(2);
-    await expect(dialog.getByText("Jede Datei wird vor der Freigabe per ClamAV geprüft.")).toBeVisible();
-    await page.screenshot({ path: testInfo.outputPath("abgaben-detail.png") }); // ohne fullPage: der Seitenwechsel beim Vollbild schloss in der CI das Popup
+    await card.getByRole("button", { name: `Öffnen: ${title}` }).click();
+    const detail = page.getByTestId("submission-detail");
+    await expect(detail.getByRole("heading", { name: title, level: 1 })).toBeVisible();
+    await expect(detail.getByRole("tab", { name: /Einreichungen\s*2/ })).toHaveAttribute("aria-selected", "true");
+    const filters = detail.getByRole("tablist", { name: "Einreichungen filtern" });
+    await expect(filters.getByRole("tab", { name: /Alle\s*2/ })).toBeVisible();
+    await expect(detail.locator(".subm-detail-row")).toHaveCount(2);
+    await filters.getByRole("tab", { name: /Abgegeben\s*0/ }).click();
+    await expect(detail.locator(".subm-detail-row")).toHaveCount(0);
+    await filters.getByRole("tab", { name: /Alle\s*2/ }).click();
+    await expect(detail.getByRole("columnheader", { name: "Anlass" })).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath("abgaben-detail.png"), fullPage: true });
+    await page.evaluate(() => { document.documentElement.dataset.theme = "dark"; });
+    await page.screenshot({ path: testInfo.outputPath("abgaben-detail-dark.png"), fullPage: true });
+    await page.evaluate(() => { document.documentElement.dataset.theme = "light"; });
 
-    await dialog.locator(".subm-element-card").first().click();
-    await expect(dialog.getByRole("button", { name: /← Termine/ })).toBeVisible();
+    // Weitere Reiter
+    await detail.getByRole("tab", { name: "Einstellungen" }).click();
+    await expect(detail.getByRole("button", { name: "Einstellungen bearbeiten" })).toBeVisible();
+    await detail.getByRole("tab", { name: "Verlauf" }).click();
+    await expect(detail.locator(".table-empty")).toContainText("Keine Einträge");
+    await detail.getByRole("tab", { name: /Einreichungen/ }).click();
+
+    // Abgabefeld als Dialog
+    await detail.locator(".subm-detail-row .subm-element-open").first().click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByText("Dateien", { exact: true })).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath("abgaben-element.png") });
-    await dialog.getByRole("button", { name: /← Termine/ }).click();
-    await expect(dialog.locator(".subm-element-card")).toHaveCount(2);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+
+    // Zurück im Browser führt zur Übersicht
+    await page.goBack();
+    await expect(page.locator("article.subm-card", { hasText: title })).toBeVisible();
   });
 });

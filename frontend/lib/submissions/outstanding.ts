@@ -7,21 +7,6 @@ import type { AssignmentSummary, SubmissionElementStatusEntry } from "@/types/ap
  */
 export type OutstandingKind = "open" | "overdue" | "upcoming";
 
-export type OutstandingChip = { kind: OutstandingKind; count: number; opensOn: string | null };
-
-const ORDER: OutstandingKind[] = ["open", "overdue", "upcoming"];
-
-/** Chips für die Liste, nur Zustände mit mindestens einem Element; leer für abgeschlossene Abgaben. */
-export function outstandingChips(summary: AssignmentSummary | undefined, completed = false): OutstandingChip[] {
-  const outstanding = summary?.outstanding;
-  if (completed || !outstanding) return [];
-  return ORDER.filter((kind) => outstanding[kind] > 0).map((kind) => ({
-    kind,
-    count: outstanding[kind],
-    opensOn: kind === "upcoming" ? outstanding.next_opens_on : null,
-  }));
-}
-
 /** Heute in Schweizer Zeit als ISO-Datum, wie das Backend (local_today) die Fenster bewertet. */
 export function swissTodayIso(now: Date = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Zurich", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
