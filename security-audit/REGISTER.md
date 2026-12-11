@@ -173,6 +173,8 @@ Plattform-Admin, Lieferkette, Server-Härtung …). Umsetzung 1.12.1 und 1.13.0 
 | ID | Prio | Feststellung (kurz) | Status | Beleg |
 |---|---|---|---|---|
 | F-153 | P3 | Das Recht «Entwürfe ansehen» öffnete auch Ablage-Dokumente und Fotos ohne Protokollbezug (Abweichung von der Rechte-Dokumentation) | umgesetzt (1.15) | `backend/app/services/access_service.py` (`_ensure_role_can_read_stored_file`: Ablage nur mit `files.read`, Fotos nur mit `photos.read`), `backend/tests/test_reading_circles.py` (`test_read_drafts_alone_does_not_open_storage_files`), `changelog.d/lesekreise.md` |
+| R-14 | P3 | Freigabe-Links prüften die Stufe ihrer Inhalte nur beim Anlegen | umgesetzt (1.15) | `backend/app/services/share_link_service.py` (`ensure_shareable_files`, `file_ids_for_link`, `link_contains_file`, `resolve_active`: Kanal `share` bis «intern», je Abruf), `backend/tests/test_classification_hard_limits.py`, Inventar `backend/tests/test_public_exit_classification.py`, `changelog.d/klassifizierung-harte-grenzen.md` |
+| R-17 | P3 | Vorschauen und Datei-Inhalte bis zu sieben Tage ungeprüft im Browser-Cache | umgesetzt (1.15) | `backend/app/core/http_cache.py` (`private, no-cache` mit ETag, 304 erst nach der Rechteprüfung), `backend/tests/test_public_exit_classification.py` (`test_file_routes_no_longer_cache_previews_for_days`), `changelog.d/klassifizierung-harte-grenzen.md` |
 
 ## Frühere Audits
 

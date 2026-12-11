@@ -691,11 +691,26 @@ class FileService:
         video_service.attach_video_info(db, rows, items)
         self._attach_documents(db, rows, items)
         self._attach_submission_elements(db, rows, items)
+        if connector_scope is None:
+            # Markierung «Geteilt» (K4): nur eigene Dateien, nie für den Claude-Connector
+            # (seine DB-Rolle liest keine Freigabelinks, und Claude braucht die Angabe nicht)
+            self._attach_share_links(db, rows, items, tenant_id if tenant_id is not None else viewer_tenant_id)
         if viewer_tenant_id is not None:
             for row, item in zip(rows, items):
                 if row.tenant_id != viewer_tenant_id:
                     _hide_owner_context(item)
         return items
+
+    @staticmethod
+    def _attach_share_links(db: Session, rows, items: list[FileOverviewItem], own_tenant_id: int | None) -> None:
+        if own_tenant_id is None or not items:
+            return
+        from app.services.share_link_service import shared_file_ids
+
+        own = [item.id for row, item in zip(rows, items) if row.tenant_id == own_tenant_id]
+        shared = shared_file_ids(db, own_tenant_id, own)
+        for item in items:
+            item.shared_by_link = item.id in shared
 
     def tenant_files_timeline(self, db: Session, tenant_id: int, *, sort_dir: str = "desc", **filters) -> list[PhotoTimelineDay]:
         """Fotos je Tag (group_date) für Zeitstrahl und feste Höhen der Galerie - dieselben Filter

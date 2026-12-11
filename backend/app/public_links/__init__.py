@@ -11,6 +11,14 @@ Tabellen, die das Token halten, und den öffentlichen Routen, die es annehmen.
 eine Route ohne Anmeldung keinem Anbieter zugeordnet und auch nicht begründet ausgenommen ist
 (``EXEMPT_COLUMNS`` / ``EXEMPT_PUBLIC_ROUTES`` unten). So kann kein Link-Typ an der Übersicht
 vorbei entstehen.
+
+**Klassifizierung (1.15, K4 - harte Grenze):** jeder Anbieter erklärt Pflicht-Felder
+``max_classification`` (höchste Stufe, die der Ausgang je zeigt - nie «vertraulich») und
+``classification_guards`` (die Funktionen, die diese Stufe beim Ausliefern prüfen). Zeigt ein
+Ausgang keine klassifizierten Inhalte oder ist deren Stufe noch nicht änderbar, bleibt die Liste
+leer und ``classification_note`` sagt warum. ``tests/test_public_exit_classification.py`` prüft das
+Inventar: jeder Anbieter erfasst, jede Obergrenze höchstens «intern» und gleich der Kanal-Obergrenze
+aus dem Katalog, jeder Prüfpunkt importierbar.
 """
 from __future__ import annotations
 
@@ -50,6 +58,14 @@ class Provider:
     # Routen ohne Anmeldung (Pfad-Präfix unter /api), die ein solches Token annehmen
     public_routes: tuple[str, ...]
     collect: Callable[[Session, int], list[PublicLink]]
+    # Klassifizierung (K4, Pflicht): Kanal aus dem Katalog (permissions/catalog.json, classification.
+    # channels) und höchste Stufe, die dieser Ausgang je zeigt - gleich der Kanal-Obergrenze
+    channel: str = field(kw_only=True)
+    max_classification: int = field(kw_only=True)
+    # Prüfpunkte («modul:funktion»), die die Stufe bei jeder Auslieferung durchsetzen
+    classification_guards: tuple[str, ...] = field(kw_only=True)
+    # Pflicht bei leeren Prüfpunkten: warum der Ausgang keine Stufe prüfen muss (bzw. ab wann)
+    classification_note: str = field(default="", kw_only=True)
     # Dienste ausserhalb des Haupt-Backends, die das Token ebenfalls annehmen (nur Doku)
     services: tuple[str, ...] = ()
 

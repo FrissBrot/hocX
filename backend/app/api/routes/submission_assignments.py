@@ -40,6 +40,7 @@ from app.services import deletion_service, public_id_service
 from app.services import context_visibility_service as visibility
 from app.services import submission_reviewer_service as reviewers
 from app.services.audit_service import AuditService
+from app.core.http_cache import revalidated_file_response
 from app.core.storage import ABGABEBOX, MAIN, get_object_store, object_response, write_object_to_zip
 from app.services.file_service import FileService
 from app.services.submission_link_service import SubmissionLinkService
@@ -621,6 +622,7 @@ def get_submission_file_thumbnail(
     file_id: uuid.UUID,
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
+    request: Request = None,  # type: ignore[assignment]  # None nur bei direktem Aufruf in Tests
 ):
     """Small JPEG preview for the "Dateien" grid - same access rules as
     get_submission_file_content. Generated lazily on first request since abgabebox-backend's
@@ -646,12 +648,9 @@ def get_submission_file_thumbnail(
     thumbnail_path = file_service.ensure_thumbnail(db, stored_file, settings.abgabebox_storage_root)
     if thumbnail_path is None:
         raise HTTPException(status_code=404, detail="Keine Vorschau verfügbar")
-    return release_for_stream(db, FileResponse(
-        path=thumbnail_path,
-        media_type="image/jpeg",
-        # Immutable per file id (see get_stored_file_thumbnail in routes/files.py) - safe to
-        # cache far longer than a day.
-        headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=604800, immutable"},
+    # Prüfung je Abruf (R-17, app/core/http_cache.py): 304 ohne Inhalt, solange das Leserecht gilt
+    return release_for_stream(db, revalidated_file_response(
+        request, thumbnail_path, media_type="image/jpeg", headers={"X-Content-Type-Options": "nosniff"},
     ))
 
 

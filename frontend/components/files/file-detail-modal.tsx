@@ -279,6 +279,7 @@ export function FileDetailModal({
               {t(`document.statusLabel.${documentBadgeKey(item.document, detail) ?? item.document.status}`)}
             </Badge>
           ) : null}
+          {item.shared_by_link ? <Badge variant="info">{t("table.sharedBadge")}</Badge> : null}
           {uploader ? (
             <span className="file-detail-person">
               {t("detail.uploadedByPrefix")}

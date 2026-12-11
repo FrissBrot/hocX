@@ -2423,6 +2423,50 @@
       ]
     },
     {
+      "id": "MT-D-CLASSIFICATION-EXITS",
+      "section": "mandanten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Vertrauliche Inhalte verlassen hocX nicht über Wege ohne Anmeldung: Freigabe-Links, Kalender-Abos und die Claude-Verbindung zeigen höchstens die Stufe «intern» – geprüft beim Anlegen und bei jedem Abruf. Vorschauen im Browser werden ebenfalls bei jedem Abruf neu geprüft",
+        "en": "Confidential content does not leave hocX through channels without login: share links, calendar subscriptions and the Claude connection show at most the level «internal» – checked on creation and on every request. Previews in the browser are also checked again on every request",
+        "fr": "Les contenus confidentiels ne quittent pas hocX par des voies sans connexion : les liens de partage, les abonnements de calendrier et la connexion Claude affichent au plus le niveau « interne » – vérifié à la création et à chaque accès. Les aperçus dans le navigateur sont eux aussi revérifiés à chaque accès",
+        "it": "I contenuti confidenziali non lasciano hocX attraverso canali senza accesso: link di condivisione, abbonamenti al calendario e la connessione Claude mostrano al massimo il livello «interno» – verificato alla creazione e a ogni richiesta. Anche le anteprime nel browser vengono verificate di nuovo a ogni richiesta"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/services/share_link_service.py",
+          "symbol": "def ensure_shareable_files"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/claude_access/policy.py",
+          "symbol": "def classification_allowed"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_classification_hard_limits.py",
+          "test": "test_internal_files_stay_shareable_and_upgraded_files_disappear_on_delivery"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_classification_hard_limits.py",
+          "test": "test_calendar_feed_never_shows_confidential_events"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_claude_access_classification.py",
+          "test": "test_confidential_protocol_never_reaches_claude"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_public_exit_classification.py",
+          "test": "test_every_exit_declares_a_cap_of_at_most_internal"
+        }
+      ]
+    },
+    {
       "id": "MT-D-NOCONTEXT",
       "section": "mandanten",
       "slot": "detail",
