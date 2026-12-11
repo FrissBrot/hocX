@@ -130,9 +130,15 @@ def _column_map(definition: ListDefinition, headers: list[str], column_map: dict
 
 
 class ListImportService:
-    def format_info(self, db: Session, definition: ListDefinition, *, scope: ImportScope) -> ListImportFormat:
-        """Spalten der Liste mit bis zu zwei Beispielwerten aus bestehenden Einträgen, im selben
-        Format wie Export und Import. Personennamen nur mit participants.read."""
+    @staticmethod
+    def placeholders(strings: dict[str, str], definition: ListDefinition) -> list[str]:
+        """Neutrale Platzhalter je Spalte (Sprache der Person, documentPdf listImport.placeholder)."""
+        return [strings.get(f"listImport.placeholder.{column.value_type}", "") for column in list_columns.columns_of(definition)]
+
+    def format_info(self, db: Session, definition: ListDefinition, *, scope: ImportScope, strings: dict[str, str]) -> ListImportFormat:
+        """Spalten der Liste und zwei Beispielzeilen im Format von Export und Import: Werte aus
+        bestehenden Einträgen (Personennamen nur mit participants.read), sonst Platzhalter. Nur für
+        die Anzeige im Dialog - die Beispieldatei enthält nur Platzhalter (unverschlüsselt)."""
         columns = list_columns.columns_of(definition)
         entries = list(db.scalars(
             select(ListEntry).where(ListEntry.list_definition_id == definition.id)
@@ -162,8 +168,9 @@ class ListImportService:
                     .where(Event.tenant_id == scope.tenant_id, Event.id.in_(wanted_events))
                 )
             }
-        result = []
-        for column in columns:
+        placeholders = self.placeholders(strings, definition)
+        rows: list[list[str]] = [[], []]
+        for position, column in enumerate(columns):
             examples: list[str] = []
             for entry in entries:
                 value = list_columns.get_value(entry, column)
@@ -172,13 +179,19 @@ class ListImportService:
                 elif column.value_type == "event":
                     text = event_labels.get(list_columns.event_id_of(value) or 0, "")
                 else:
-                    text = ", ".join(names[pid] for pid in list_columns.participant_ids_of(value, column.value_type) if pid in names)
+                    text = import_matching.PEOPLE_SEPARATOR.join(
+                        names[pid] for pid in list_columns.participant_ids_of(value, column.value_type) if pid in names
+                    )
                 if text and text not in examples:
                     examples.append(text[:200])
                 if len(examples) == 2:
                     break
-            result.append(ListImportFormatColumn(id=column.key, title=column.title, value_type=column.value_type, examples=examples))
-        return ListImportFormat(columns=result)
+            for row_index in range(2):
+                rows[row_index].append(examples[row_index] if row_index < len(examples) else placeholders[position])
+        return ListImportFormat(
+            columns=[ListImportFormatColumn(field=column.key, header=column.title, format=column.value_type) for column in columns],
+            rows=rows,
+        )
 
     def _analyze(
         self, db: Session, definition: ListDefinition, table: TabularData, mapping: dict[str, str], scope: ImportScope,

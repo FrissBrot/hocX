@@ -47,7 +47,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/documents/{document_id}/versions/{version_id}/files/{role}` | managed_documents.get_document_file | meetings.read |
 | `GET /api/dpa/{version_id}/document` | dpa.download_dpa_document | settings.manage |
 | `GET /api/files/trash/{file_id}/thumbnail` | files.get_trash_thumbnail | files.manage oder photos.manage |
-| `POST /api/lists/{list_definition_id}/import-template` | lists.download_list_import_template | meetings.edit |
+| `GET /api/lists/{list_definition_id}/import-template` | lists.download_list_import_template | meetings.edit |
 | `GET /api/public/caldav-profile/d/{download_id}/hocx-pendenzen.mobileconfig` | caldav_connections.fetch_caldav_profile | Apple-Profil-Download nach dem POST: zufälliges Einmal-Handle (TTL 120 s, max. 3 Abrufe, Redis verschlüsselt) aus eingelöstem Ticket + Rate-Limit |
 | `GET /api/public/calendar/{token}.ics` | calendar_feeds.get_calendar_feed | öffentlicher .ics-Abruf: Token + can_subscribe in calendar_feed_service.resolve |
 | `GET /api/public/customers/logos/{key}.png` | public_catalog.get_public_customer_logo | Logo eines auf der Website gelisteten Mandanten: nicht erratbare Kennung, IP-Rate-Limit, sonst 404 |
@@ -566,7 +566,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/lists/{list_definition_id}/entries` | meetings.edit |
 | `POST /api/lists/{list_definition_id}/import` | meetings.edit · je nach Fall: participants.manage |
 | `GET /api/lists/{list_definition_id}/import-format` | meetings.edit |
-| `POST /api/lists/{list_definition_id}/import-template` | meetings.edit |
+| `GET /api/lists/{list_definition_id}/import-template` | meetings.edit |
 | `POST /api/lists/{list_definition_id}/import/preview` | meetings.edit |
 | `GET /api/media-settings` | settings.manage |
 | `PATCH /api/media-settings` | settings.manage |

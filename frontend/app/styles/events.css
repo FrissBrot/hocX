@@ -37,35 +37,6 @@
   flex: 1;
 }
 
-.import-help-card {
-  overflow: hidden;
-}
-
-.import-help-summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  cursor: pointer;
-  font-weight: 700;
-  list-style: none;
-}
-
-.import-help-summary::-webkit-details-marker {
-  display: none;
-}
-
-.import-help-card[open] .import-help-summary {
-  padding-bottom: var(--space-3);
-  margin-bottom: var(--space-3);
-  border-bottom: 1px solid var(--border);
-}
-
-.import-help-body {
-  display: grid;
-  gap: var(--space-3);
-}
-
 /* ── Terminliste (components/events/event-manager.tsx) ─────────────
    Tag-Sidebar links, Monatsgruppen mit Datumskachel rechts. Tag-Farben kommen
    zur Laufzeit als --tag-color (Tag-Konfiguration bzw. TAG_COLORS). */

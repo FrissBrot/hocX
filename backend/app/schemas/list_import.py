@@ -2,9 +2,9 @@
 from __future__ import annotations
 
 import uuid
-from typing import Annotated, Literal
+from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field
 
 TokenStatus = Literal["ok", "ambiguous", "notFound", "notAllowed", "invalid"]
 RowAction = Literal["create", "update"]
@@ -72,21 +72,16 @@ class ListImportResult(BaseModel):
 
 
 class ListImportFormatColumn(BaseModel):
-    id: str
-    title: str
-    value_type: str
-    # Bis zu zwei Beispielwerte aus den bestehenden Einträgen (im Importformat); leer = Platzhalter
-    examples: list[str] = Field(default_factory=list)
+    """Wie ImportFormatColumn des Termin-Imports (components/import/import-format-example.tsx):
+    ``format`` ist die Art (importFormat.kinds.<format>), hier der Spaltentyp der Liste."""
+
+    field: str
+    header: str
+    format: str
+    required: bool = False
 
 
 class ListImportFormat(BaseModel):
     columns: list[ListImportFormatColumn]
-
-
-class ListImportTemplateRequest(BaseModel):
-    """Beispieldatei: Kopfzeile aus der Liste, Beispielzeilen aus der Format-Ansicht des Dialogs."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    format: Literal["csv", "xlsx"] = "csv"
-    rows: list[Annotated[list[Annotated[str, StringConstraints(max_length=500)]], Field(max_length=50)]] = Field(default_factory=list, max_length=3)
+    # Zwei Beispielzeilen: Werte aus bestehenden Einträgen, sonst neutrale Platzhalter
+    rows: list[list[str]]

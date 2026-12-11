@@ -1110,6 +1110,14 @@
   "listAssignment": {
     "open": "Offen"
   },
+  "listImport": {
+    "placeholder": {
+      "event": "TT.MM.JJJJ – Titel",
+      "participant": "Vorname Nachname",
+      "participants": "Vorname Nachname; Vorname Nachname",
+      "text": "Text"
+    }
+  },
   "memberStatus": {
     "active": "Aktiv",
     "inactive": "Inaktiv"

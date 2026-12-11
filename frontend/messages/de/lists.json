@@ -271,7 +271,8 @@
       "updateHelp": "Steht der Wert der Schlüsselspalte schon in der Liste, ändert die Zeile diesen Eintrag statt einen neuen anzuhängen. Leere Zellen lassen den bisherigen Wert stehen.",
       "keyColumn": "Schlüsselspalte",
       "createPeople": "Nicht gefundene Personen anlegen",
-      "createPeopleHelp": "Als Person ohne Login, nur für Namen (nicht für E-Mail-Adressen)."
+      "createPeopleHelp": "Als Person ohne Login, nur für Namen (nicht für E-Mail-Adressen).",
+      "keyRequired": "Pflicht: {column}"
     },
     "importRows": "{count, plural, one {# Zeile importieren} other {# Zeilen importieren}}",
     "toasts": {
@@ -285,25 +286,6 @@
       "participant": "Eine Person: «Vorname Nachname», «Nachname Vorname», «Nachname, Vorname», Anzeigename (Spitzname), Vorname allein oder E-Mail",
       "participants": "Mehrere Personen wie bei einer Person, getrennt mit Komma, Semikolon oder Zeilenumbruch",
       "event": "Ein Termin: «TT.MM.JJJJ – Titel», nur das Datum oder nur der Titel"
-    },
-    "placeholder": {
-      "text": "Text",
-      "participant": "Vorname Nachname",
-      "participants": "Vorname Nachname, Vorname Nachname",
-      "event": "TT.MM.JJJJ – Titel"
-    },
-    "example": {
-      "show": "Beispiel anzeigen",
-      "column": "Spalte",
-      "type": "Feldtyp",
-      "format": "Erlaubte Werte / Format",
-      "required": "Pflicht",
-      "yes": "Ja",
-      "no": "Nein",
-      "exampleRows": "Beispielzeilen",
-      "noColumns": "Keine Spalten",
-      "downloadXlsx": "Beispieldatei herunterladen (Excel)",
-      "downloadCsv": "Beispieldatei herunterladen (CSV)"
     },
     "errors": {
       "list_import_key_invalid": "Diese Spalte kann nicht als Schlüssel dienen (nur Text, eine Person oder ein Termin).",

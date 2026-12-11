@@ -271,7 +271,8 @@
       "updateHelp": "Si la valeur de la colonne clé figure déjà dans la liste, la ligne modifie cette entrée au lieu d’en ajouter une nouvelle. Les cellules vides conservent la valeur existante.",
       "keyColumn": "Colonne clé",
       "createPeople": "Créer les personnes introuvables",
-      "createPeopleHelp": "Comme personne sans connexion, uniquement pour des noms (pas pour des adresses e-mail)."
+      "createPeopleHelp": "Comme personne sans connexion, uniquement pour des noms (pas pour des adresses e-mail).",
+      "keyRequired": "Obligatoire : {column}"
     },
     "importRows": "{count, plural, one {Importer # ligne} other {Importer # lignes}}",
     "toasts": {
@@ -285,25 +286,6 @@
       "participant": "Une personne : « Prénom Nom », « Nom Prénom », « Nom, Prénom », nom affiché (surnom), prénom seul ou e-mail",
       "participants": "Plusieurs personnes comme pour une personne, séparées par virgule, point-virgule ou saut de ligne",
       "event": "Un événement : « JJ.MM.AAAA – Titre », seulement la date ou seulement le titre"
-    },
-    "placeholder": {
-      "text": "Texte",
-      "participant": "Prénom Nom",
-      "participants": "Prénom Nom, Prénom Nom",
-      "event": "JJ.MM.AAAA – Titre"
-    },
-    "example": {
-      "show": "Afficher un exemple",
-      "column": "Colonne",
-      "type": "Type de champ",
-      "format": "Valeurs autorisées / format",
-      "required": "Obligatoire",
-      "yes": "Oui",
-      "no": "Non",
-      "exampleRows": "Lignes d’exemple",
-      "noColumns": "Aucune colonne",
-      "downloadXlsx": "Télécharger le fichier d’exemple (Excel)",
-      "downloadCsv": "Télécharger le fichier d’exemple (CSV)"
     },
     "errors": {
       "list_import_key_invalid": "Cette colonne ne peut pas servir de clé (seulement texte, une personne ou un événement).",

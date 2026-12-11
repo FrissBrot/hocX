@@ -271,7 +271,8 @@
       "updateHelp": "If the value of the key column is already in the list, the row changes that entry instead of appending a new one. Empty cells keep the existing value.",
       "keyColumn": "Key column",
       "createPeople": "Create people that were not found",
-      "createPeopleHelp": "As a person without login, only for names (not for email addresses)."
+      "createPeopleHelp": "As a person without login, only for names (not for email addresses).",
+      "keyRequired": "Required: {column}"
     },
     "importRows": "{count, plural, one {Import # row} other {Import # rows}}",
     "toasts": {
@@ -285,25 +286,6 @@
       "participant": "One person: “First Last”, “Last First”, “Last, First”, display name (nickname), first name alone or email",
       "participants": "Several people as for one person, separated by comma, semicolon or line break",
       "event": "One event: “DD.MM.YYYY – Title”, only the date or only the title"
-    },
-    "placeholder": {
-      "text": "Text",
-      "participant": "First Last",
-      "participants": "First Last, First Last",
-      "event": "DD.MM.YYYY – Title"
-    },
-    "example": {
-      "show": "Show example",
-      "column": "Column",
-      "type": "Field type",
-      "format": "Allowed values / format",
-      "required": "Required",
-      "yes": "Yes",
-      "no": "No",
-      "exampleRows": "Example rows",
-      "noColumns": "No columns",
-      "downloadXlsx": "Download sample file (Excel)",
-      "downloadCsv": "Download sample file (CSV)"
     },
     "errors": {
       "list_import_key_invalid": "This column cannot be used as a key (only text, one person or one event).",

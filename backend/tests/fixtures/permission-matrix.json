@@ -2198,7 +2198,7 @@
         "writer"
       ]
     },
-    "POST /api/lists/{list_definition_id}/import-template": {
+    "GET /api/lists/{list_definition_id}/import-template": {
       "handler": "lists.download_list_import_template",
       "allowed": [
         "admin",

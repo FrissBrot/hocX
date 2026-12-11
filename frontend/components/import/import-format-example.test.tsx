@@ -1,41 +1,35 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
 import { describe, expect, it, vi } from "vitest";
+
+import { loadMessages } from "@/i18n/load-messages";
 
 import { ImportFormatExample } from "./import-format-example";
 
-const labels = {
-  show: "Beispiel anzeigen", column: "Spalte", type: "Feldtyp", format: "Format", required: "Pflicht", yes: "Ja", no: "Nein",
-  exampleRows: "Beispielzeilen", noColumns: "Keine Spalten", downloadXlsx: "Beispieldatei herunterladen (Excel)",
-  downloadCsv: "Beispieldatei herunterladen (CSV)",
-};
-
-const columns = [
-  { name: "Aufgabe", type: "Freier Text", format: "Beliebiger Text", required: true },
-  { name: "Verantwortlich", type: "Ein Teilnehmer", format: "Eine Person", required: false },
-];
+const messages = loadMessages(`${process.cwd()}/messages`, "de");
 
 describe("ImportFormatExample", () => {
-  it("klappt per Tastatur auf, zeigt Format und Beispielzeilen und lädt beim Öffnen", () => {
-    const onOpen = vi.fn();
-    render(<ImportFormatExample labels={labels} columns={columns} exampleRows={[["Zelte", "Anna Muster"]]} onOpen={onOpen} />);
-    const summary = screen.getByText("Beispiel anzeigen");
-    expect(summary.tagName).toBe("SUMMARY");
-    const details = summary.closest("details")!;
+  it("lädt Spalten und Beispielzeilen erst beim Aufklappen und zeigt Format und Pflicht", async () => {
+    const loadFormat = vi.fn().mockResolvedValue({
+      columns: [
+        { field: "title", header: "Titel", format: "text", required: true },
+        { field: "event_date", header: "Startdatum", format: "date", required: false },
+      ],
+      rows: [["Hock", "05.05.2027"]],
+    });
+    const { container } = render(
+      <NextIntlClientProvider locale="de" messages={messages}>
+        <ImportFormatExample loadFormat={loadFormat} describe={(column) => `Hilfe ${column.field}`} downloads={{ csv: "/x.csv", xlsx: "/x.xlsx" }} />
+      </NextIntlClientProvider>
+    );
+    expect(loadFormat).not.toHaveBeenCalled();
+    const details = container.querySelector("details")!;
     details.open = true;
     fireEvent(details, new Event("toggle"));
-    expect(onOpen).toHaveBeenCalled();
-    expect(screen.getByText("Beliebiger Text")).toBeInTheDocument();
-    expect(screen.getByText("Ja")).toBeInTheDocument();
-    expect(screen.getByText("Anna Muster")).toBeInTheDocument();
-  });
-
-  it("bietet die Beispieldatei als Excel und CSV an", async () => {
-    const onDownload = vi.fn(async () => undefined);
-    render(<ImportFormatExample labels={labels} columns={columns} exampleRows={[]} onDownload={onDownload} />);
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Beispieldatei herunterladen (CSV)" }));
-    });
-    expect(onDownload).toHaveBeenCalledWith("csv");
-    expect(screen.getByRole("button", { name: "Beispieldatei herunterladen (Excel)" })).toBeEnabled();
+    await waitFor(() => expect(screen.getByText("Hock")).toBeTruthy());
+    expect(loadFormat).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("Hilfe title")).toBeTruthy();
+    expect(screen.getByText("TT.MM.JJJJ, JJJJ-MM-TT oder Excel-Datum")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Excel" }).getAttribute("href")).toBe("/x.xlsx");
   });
 });

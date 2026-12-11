@@ -83,9 +83,13 @@ describe("ListImportDialog", () => {
     expect(toast).toHaveBeenCalledWith(expect.stringContaining("1 neu"), "success");
   });
 
-  it("Beispiel kommt aus den Spalten der Liste, Werte aus den Einträgen oder Platzhalter", async () => {
-    apiFetch.mockResolvedValue({ columns: [{ id: "k1", title: "Aufgabe", value_type: "text", examples: ["Zelte"] }, { id: "k2", title: "Verantwortlich", value_type: "participant", examples: [] }] });
+  it("Beispiel kommt vom Backend und wird erst beim Aufklappen geladen", async () => {
+    apiFetch.mockResolvedValue({
+      columns: [{ field: "k1", header: "Aufgabe", format: "text", required: false }, { field: "k2", header: "Verantwortlich", format: "participant", required: false }],
+      rows: [["Zelte", "Vorname Nachname"]],
+    });
     renderDialog();
+    expect(apiFetch).not.toHaveBeenCalled();
     const details = screen.getByText("Beispiel anzeigen").closest("details")!;
     await act(async () => {
       details.open = true;
@@ -93,7 +97,7 @@ describe("ListImportDialog", () => {
     });
     expect(apiFetch).toHaveBeenCalledWith("/api/lists/list-1/import-format");
     expect(await screen.findByText("Zelte")).toBeInTheDocument();
-    expect(screen.getAllByText("Vorname Nachname").length).toBeGreaterThan(0);
-    expect(screen.getByText("Freier Text")).toBeInTheDocument();
+    expect(screen.getByText(/^Ein Teilnehmer: Eine Person/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Excel" })).toHaveAttribute("href", "/api/lists/list-1/import-template?format=xlsx");
   });
 });

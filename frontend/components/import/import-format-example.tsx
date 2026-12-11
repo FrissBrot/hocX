@@ -1,109 +1,105 @@
 "use client";
 
-import { useState } from "react";
+import { ReactNode, useState } from "react";
+import { useTranslations } from "next-intl";
 
 import { DataTable } from "@/components/ui/data-table";
-import { LoadState } from "@/components/ui/load-state";
 
 /**
- * «Beispiel anzeigen» im Import-Dialog (gemeinsam für alle Tabellen-Importe, 1.15): aufklappbarer
- * Bereich mit dem aktuellen Importformat - je Spalte Name, Feldtyp, erlaubte Werte bzw. Format und
- * Pflicht - plus 1–2 Beispielzeilen und «Beispieldatei herunterladen» als CSV und Excel.
+ * Aufklappbares «Beispiel anzeigen» für Tabellen-Importe (CSV/Excel), generisch für Termine,
+ * Listen und weitere Importe. Spalten und Beispielzeilen kommen vom Backend aus derselben
+ * Spaltendefinition wie Import und Export (Termine: `GET /api/events/import-format`,
+ * `services/event_table_format.py`) - neue Felder erscheinen hier ohne Textänderung.
  *
- * Der Aufrufer erzeugt Spalten und Beispielzeilen aus seiner Spaltendefinition (immer aktuell, kein
- * fest geschriebener Text); Beispielwerte möglichst aus bestehenden Daten, sonst neutrale Platzhalter.
- * Texte gibt der Aufrufer aus seinem Bereichs-Namespace (`labels`), damit sie nicht im überall
- * geladenen `common`-Namespace liegen (Bundle-Budget).
- * Tastatur: `<details>`/`<summary>` (Enter/Leertaste) und echte Buttons.
+ * Erst beim Aufklappen geladen. Format-Texte je Art unter `importFormat.kinds.<format>` (eigener Namespace, je Bereich in message-scopes.ts eintragen);
+ * eine Beschreibung je Spalte liefert der Aufrufer (`describe`), leer = keine.
  */
-export type ImportFormatExampleLabels = {
-  show: string;
-  column: string;
-  type: string;
-  format: string;
-  required: string;
-  yes: string;
-  no: string;
-  exampleRows: string;
-  noColumns: string;
-  downloadXlsx: string;
-  downloadCsv: string;
-};
-
-export type ImportFormatColumn = {
-  name: string;
-  type: string;
-  format: string;
-  required: boolean;
-};
-
-export type ImportTemplateFormat = "csv" | "xlsx";
+export type ImportFormatColumn = { field: string; header: string; format: string; required: boolean };
+export type ImportFormat = { columns: ImportFormatColumn[]; rows: string[][] };
 
 type Props = {
-  labels: ImportFormatExampleLabels;
-  columns: ImportFormatColumn[];
-  exampleRows: string[][];
-  /** Beispieldatei herunterladen; ohne Angabe keine Download-Knöpfe. */
-  onDownload?: (format: ImportTemplateFormat) => Promise<void>;
-  loading?: boolean;
-  failed?: boolean;
-  onRetry?: () => void;
-  /** Wird beim ersten Aufklappen aufgerufen (Format erst bei Bedarf laden). */
-  onOpen?: () => void;
+  loadFormat: () => Promise<ImportFormat>;
+  /** Kurzbeschreibung einer Spalte (z. B. aus dem Namespace des Bereichs). */
+  describe?: (column: ImportFormatColumn) => string;
+  /** Beispieldatei: Download-Pfade (GET) für CSV und Excel. */
+  downloads?: { csv?: string; xlsx?: string };
+  /** Text über der Tabelle (z. B. Hinweise zum Format). */
+  intro?: ReactNode;
+  /** Zusatz rechts in der Kopfzeile (z. B. «Pflicht: …» oder ein Hilfe-Popover). */
+  summaryExtra?: ReactNode;
 };
 
-export function ImportFormatExample({ labels, columns, exampleRows, onDownload, loading = false, failed = false, onRetry, onOpen }: Props) {
-  const [downloading, setDownloading] = useState<ImportTemplateFormat | null>(null);
+export function ImportFormatExample({ loadFormat, describe, downloads, intro, summaryExtra }: Props) {
+  const t = useTranslations("importFormat");
+  const [format, setFormat] = useState<ImportFormat | null>(null);
+  const [state, setState] = useState<"idle" | "loading" | "error">("idle");
 
-  async function download(format: ImportTemplateFormat) {
-    if (!onDownload) return;
-    setDownloading(format);
-    try {
-      await onDownload(format);
-    } finally {
-      setDownloading(null);
-    }
+  function handleToggle(open: boolean) {
+    if (!open || format || state === "loading") return;
+    setState("loading");
+    loadFormat()
+      .then((result) => {
+        setFormat(result);
+        setState("idle");
+      })
+      .catch(() => setState("error"));
   }
 
   return (
-    <details className="card import-example" onToggle={(event) => (event.currentTarget.open ? onOpen?.() : undefined)}>
-      <summary>{labels.show}</summary>
-      {loading || failed ? (
-        <LoadState failed={failed} onRetry={onRetry ?? (() => undefined)} />
-      ) : (
-        <div className="import-example-body">
-          <DataTable columns={[labels.column, labels.type, labels.format, labels.required]} emptyMessage={labels.noColumns}>
-            {columns.map((column) => (
-              <tr key={column.name}>
-                <td>{column.name}</td>
-                <td>{column.type}</td>
-                <td>{column.format}</td>
-                <td>{column.required ? labels.yes : labels.no}</td>
-              </tr>
-            ))}
-          </DataTable>
-          <span className="field-label">{labels.exampleRows}</span>
-          <DataTable columns={columns.map((column) => column.name)} emptyMessage={labels.noColumns}>
-            {exampleRows.map((row, rowIndex) => (
-              <tr key={rowIndex}>
-                {columns.map((column, columnIndex) => (
-                  <td key={column.name}>{row[columnIndex] ?? ""}</td>
-                ))}
-              </tr>
-            ))}
-          </DataTable>
-          {onDownload ? (
-            <div className="import-example-actions">
-              <button type="button" className="button-secondary" disabled={downloading !== null} onClick={() => void download("xlsx")}>
-                {labels.downloadXlsx}
-              </button>
-              <button type="button" className="button-secondary" disabled={downloading !== null} onClick={() => void download("csv")}>
-                {labels.downloadCsv}
-              </button>
-            </div>
-          ) : null}
-        </div>
-      )}
+    <details className="card import-help-card" onToggle={(event) => handleToggle((event.currentTarget as HTMLDetailsElement).open)}>
+      <summary className="import-help-summary">
+        <span>{t("show")}</span>
+        {summaryExtra ? <span className="muted">{summaryExtra}</span> : null}
+      </summary>
+      <div className="import-help-body">
+        {intro}
+        {downloads?.csv || downloads?.xlsx ? (
+          <div className="import-format-downloads">
+            <span className="field-label">{t("download")}</span>
+            {downloads.xlsx ? (
+              <a className="button-secondary button-ghost" href={downloads.xlsx} download>
+                {t("downloadXlsx")}
+              </a>
+            ) : null}
+            {downloads.csv ? (
+              <a className="button-secondary button-ghost" href={downloads.csv} download>
+                {t("downloadCsv")}
+              </a>
+            ) : null}
+          </div>
+        ) : null}
+        {state === "loading" ? <p className="muted">{t("loading")}</p> : null}
+        {state === "error" ? <p className="muted">{t("loadFailed")}</p> : null}
+        {format ? (
+          <>
+            <h3 className="field-label">{t("columnsTitle")}</h3>
+            <DataTable columns={[t("colColumn"), t("colDescription"), t("colFormat"), t("colRequired")]}>
+              {format.columns.map((column) => (
+                <tr key={column.field}>
+                  <td>
+                    <code>{column.header}</code>
+                  </td>
+                  <td>{describe?.(column) ?? ""}</td>
+                  <td>{t.has(`kinds.${column.format}`) ? t(`kinds.${column.format}`) : ""}</td>
+                  <td>{column.required ? t("yes") : t("no")}</td>
+                </tr>
+              ))}
+            </DataTable>
+            <h3 className="field-label">{t("exampleTitle")}</h3>
+            <DataTable columns={format.columns.map((column) => ({ key: column.field, label: column.header }))}>
+              {format.rows.map((row, index) => (
+                <tr key={index}>
+                  {format.columns.map((column, cell) => (
+                    <td key={column.field} className="import-format-cell">
+                      {row[cell] ?? ""}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </DataTable>
+          </>
+        ) : null}
+      </div>
     </details>
   );
 }

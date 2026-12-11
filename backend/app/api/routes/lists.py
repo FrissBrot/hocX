@@ -1,13 +1,13 @@
 import json
 import re
 import uuid
-from typing import Annotated
+from typing import Annotated, Literal
 
 from sqlalchemy import Text, cast, or_, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Path, Response, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Path, Query, Response, UploadFile, status
 from pydantic import ValidationError
 
 from app.core.csv_limits import CsvTooManyRows
@@ -44,7 +44,7 @@ from app.schemas.list_definition import (
     ListEntryRead,
     ListEntryUpdate,
 )
-from app.schemas.list_import import ListImportFormat, ListImportOptions, ListImportPreview, ListImportResult, ListImportTemplateRequest
+from app.schemas.list_import import ListImportFormat, ListImportOptions, ListImportPreview, ListImportResult
 from app.services import public_id_service, tabular_import
 from app.services.audit_service import AuditService
 from app.services.list_import_service import ImportScope, ListImportService
@@ -607,32 +607,34 @@ def get_list_import_format(
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
-    """Format des Imports dieser Liste (Spalten, Typ, Beispielwerte aus bestehenden Einträgen) für
-    «Beispiel anzeigen» im Import-Dialog - immer aus der aktuellen Spaltendefinition."""
+    """Format des Imports dieser Liste (Spalten, Typ, zwei Beispielzeilen aus bestehenden Einträgen
+    oder Platzhaltern) für «Beispiel anzeigen» - immer aus der aktuellen Spaltendefinition."""
     require_permission(user, P.MEETINGS_EDIT)
+    from app.documents.strings import strings_for
+
     definition = _get_definition_or_404(db, list_definition_id, user)
-    return import_service.format_info(db, definition, scope=_import_scope(user))
+    return import_service.format_info(db, definition, scope=_import_scope(user), strings=strings_for(user.preferred_language))
 
 
-@router.post("/lists/{list_definition_id}/import-template")
+@router.get("/lists/{list_definition_id}/import-template")
 def download_list_import_template(
     list_definition_id: uuid.UUID,
-    payload: ListImportTemplateRequest,
+    format: Literal["csv", "xlsx"] = Query(default="csv"),
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
-    """Beispieldatei für den Import: die Spaltentitel der Liste als Kopfzeile plus die Beispielzeilen
-    der Format-Ansicht (Platzhalter oder Werte, die die Person dort ohnehin sieht) - dasselbe Format
-    wie der CSV/Excel-Export der Liste. Schreibt nichts; ohne Listeneinträge, daher unverschlüsselt."""
+    """Beispieldatei für den Import: Spaltentitel der Liste und zwei Zeilen mit neutralen
+    Platzhaltern - dasselbe Format wie der CSV/Excel-Export der Liste. Keine Listeneinträge und keine
+    Personendaten, daher unverschlüsselt (SECURITY-RULES 4.4)."""
     require_permission(user, P.MEETINGS_EDIT)
     from app.documents import exports as extra_formats
+    from app.documents.strings import strings_for
     from app.services import list_columns
 
     definition = _get_definition_or_404(db, list_definition_id, user)
-    header = [column.title for column in list_columns.columns_of(definition)]
-    rows = [[*row[: len(header)], *([""] * max(0, len(header) - len(row)))] for row in payload.rows]
-    tables = [(definition.name, [header, *rows])]
-    if payload.format == "xlsx":
+    placeholders = import_service.placeholders(strings_for(user.preferred_language), definition)
+    tables = [(definition.name, [[column.title for column in list_columns.columns_of(definition)], placeholders, placeholders])]
+    if format == "xlsx":
         content = extra_formats.to_xlsx(tables)
         media_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     else:
@@ -641,5 +643,5 @@ def download_list_import_template(
     safe_name = re.sub(r"[^A-Za-z0-9_-]+", "-", definition.name).strip("-")[:60] or "list"
     return Response(
         content=content, media_type=media_type,
-        headers={"Content-Disposition": f'attachment; filename="{safe_name}-import.{payload.format}"', "Cache-Control": "no-store"},
+        headers={"Content-Disposition": f'attachment; filename="{safe_name}-import.{format}"', "Cache-Control": "no-store"},
     )

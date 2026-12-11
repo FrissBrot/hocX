@@ -318,18 +318,20 @@ def test_template_and_format_come_from_list_definition(db):
     make_list_entry(db, definition.id, values={"k1": {"text_value": "Zelte"}, "k2": {"participant_id": anna.id}})
     user = _writer(db, tenant)
     info = list_routes.get_list_import_format(definition.public_id, db=db, user=user)
-    assert [(c.title, c.value_type, c.examples) for c in info.columns] == [
-        ("Aufgabe", "text", ["Zelte"]), ("Verantwortlich", "participant", ["Anna Muster"]),
-        ("Helfende", "participants", []), ("Anlass", "event", []),
+    assert [(c.header, c.format) for c in info.columns] == [
+        ("Aufgabe", "text"), ("Verantwortlich", "participant"), ("Helfende", "participants"), ("Anlass", "event"),
     ]
+    assert info.rows[0] == ["Zelte", "Anna Muster", "Vorname Nachname; Vorname Nachname", "TT.MM.JJJJ – Titel"]
+    assert info.rows[1][:2] == ["Text", "Vorname Nachname"]
     # Ohne Personenrecht keine Namen als Beispiel
     no_people = make_current_user(tenant.id, role="writer", permissions=frozenset({"meetings.edit"}))
-    assert list_routes.get_list_import_format(definition.public_id, db=db, user=no_people).columns[1].examples == []
+    assert list_routes.get_list_import_format(definition.public_id, db=db, user=no_people).rows[0][1] == "Vorname Nachname"
 
-    request = list_routes.ListImportTemplateRequest(format="csv", rows=[["Zelte", "Vorname Nachname"]])
-    response = list_routes.download_list_import_template(definition.public_id, request, db=db, user=user)
-    lines = response.body.decode("utf-8-sig").strip().splitlines()
-    assert lines == ["Aufgabe;Verantwortlich;Helfende;Anlass", "Zelte;Vorname Nachname;;"]
+    # Beispieldatei: nur Platzhalter, nie Einträge oder Namen (unverschlüsselt)
+    response = list_routes.download_list_import_template(definition.public_id, format="csv", db=db, user=user)
+    body = response.body.decode("utf-8-sig")
+    assert body.splitlines()[0] == "Aufgabe;Verantwortlich;Helfende;Anlass"
+    assert "Zelte" not in body and "Anna" not in body
     assert response.headers["content-disposition"].endswith('.csv"')
 
 

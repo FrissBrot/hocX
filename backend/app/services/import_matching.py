@@ -27,6 +27,7 @@ MAX_TOKENS_PER_CELL = 200
 # Personen-/Termin-Werte je Datei (Security-Review 1.15: begrenzt Antwortgrösse der Vorschau)
 MAX_TOKENS_PER_FILE = 20_000
 MAX_DATE_CHARS = 64
+PEOPLE_SEPARATOR = "; "  # wie der Termin-Export (event_table_format.py)
 
 # Formelschutz des CSV-Exports (documents/exports.py, _csv_cell): «'» vor =, +, -, @, Tab, CR -
 # beim Import wieder entfernt, damit Export → Import denselben Text ergibt.

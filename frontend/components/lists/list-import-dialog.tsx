@@ -4,19 +4,17 @@ import { useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { ColumnMap, ColumnMappingModal, MappingTarget } from "@/components/import/column-mapping-modal";
-import { ImportFormatColumn, ImportFormatExample, ImportFormatExampleLabels, ImportTemplateFormat } from "@/components/import/import-format-example";
+import { ImportFormat, ImportFormatColumn, ImportFormatExample } from "@/components/import/import-format-example";
 import { Badge } from "@/components/ui/badge";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/contexts/toast-context";
-import { ApiError, browserApiFetch, LONG_RUNNING_TIMEOUT_MS } from "@/lib/api/client";
+import { browserApiFetch, LONG_RUNNING_TIMEOUT_MS } from "@/lib/api/client";
 import { apiErrorCode, apiErrorMessage } from "@/lib/api/error-message";
-import { saveBlob } from "@/lib/documents/api";
 import {
   choiceKey,
   LIST_IMPORT_KEY_TYPES,
   ListImportCell,
-  ListImportFormat,
   ListImportPreview,
   ListImportResult,
   ListImportToken,
@@ -64,8 +62,6 @@ export function ListImportDialog({
   const [createPeople, setCreatePeople] = useState(false);
   const [choices, setChoices] = useState<Record<string, string>>({});
   const [lastPreview, setLastPreview] = useState<ListImportPreview | null>(null);
-  const [format, setFormat] = useState<ListImportFormat | null>(null);
-  const [formatState, setFormatState] = useState<"idle" | "loading" | "failed">("idle");
   const lastMap = useRef<string | null>(null);
 
   const columns = useMemo(() => [...definition.columns].sort((a, b) => a.sort_index - b.sort_index), [definition.columns]);
@@ -115,65 +111,23 @@ export function ListImportDialog({
     }
   }
 
-  // ── Beispiel des Importformats (aus der Spaltendefinition, Beispielwerte aus den Einträgen) ──
+  // ── Beispiel des Importformats: Spalten und Beispielzeilen vom Backend (aktuelle Spaltendefinition,
+  // Werte aus den Einträgen oder Platzhalter), erst beim Aufklappen geladen ──
 
-  async function loadFormat() {
-    if (formatState === "loading" || format) return;
-    setFormatState("loading");
-    try {
-      setFormat(await browserApiFetch<ListImportFormat>(`/api/lists/${definition.id}/import-format`));
-      setFormatState("idle");
-    } catch {
-      setFormatState("failed");
-    }
+  function loadFormat(): Promise<ImportFormat> {
+    return browserApiFetch<ImportFormat>(`/api/lists/${definition.id}/import-format`);
   }
 
-  const examples = useMemo(() => new Map((format?.columns ?? []).map((column) => [column.id, column.examples])), [format]);
-  const formatColumns: ImportFormatColumn[] = columns.map((column) => ({
-    name: column.title,
-    type: t(`valueTypes.${column.value_type}`),
-    format: t(`import.format.${column.value_type}`),
-    required: column.id === activeKey,
-  }));
-  const exampleRows = [0, 1].map((row) =>
-    columns.map((column) => examples.get(column.id)?.[row] ?? t(`import.placeholder.${column.value_type}`))
-  );
-
-  const exampleLabels: ImportFormatExampleLabels = {
-    show: t("import.example.show"),
-    column: t("import.example.column"),
-    type: t("import.example.type"),
-    format: t("import.example.format"),
-    required: t("import.example.required"),
-    yes: t("import.example.yes"),
-    no: t("import.example.no"),
-    exampleRows: t("import.example.exampleRows"),
-    noColumns: t("import.example.noColumns"),
-    downloadXlsx: t("import.example.downloadXlsx"),
-    downloadCsv: t("import.example.downloadCsv"),
-  };
+  function describeColumn(column: ImportFormatColumn): string {
+    const valueType = columnById.get(column.field)?.value_type ?? "text";
+    return `${t(`valueTypes.${valueType}`)}: ${t(`import.format.${valueType}`)}`;
+  }
 
   // Fehlercodes des Listen-Imports stehen im Listen-Namespace, die allgemeinen Tabellen-Codes in common
   function importError(error: unknown, fallback: string): string {
     const code = apiErrorCode(error);
     if (code?.startsWith("list_import_")) return apiErrorMessage(error, t, "import.errors", fallback);
     return apiErrorMessage(error, tCommon, "csvImportErrors", fallback);
-  }
-
-  async function downloadTemplate(fileFormat: ImportTemplateFormat) {
-    try {
-      const response = await fetch(`/api/lists/${definition.id}/import-template`, {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ format: fileFormat, rows: exampleRows }),
-      });
-      if (!response.ok) throw new ApiError("", "backend", response.status);
-      const match = /filename="([^"]+)"/.exec(response.headers.get("content-disposition") ?? "");
-      saveBlob(await response.blob(), match?.[1] ?? `import.${fileFormat}`);
-    } catch {
-      showToast(t("import.toasts.templateFailed"), "error");
-    }
   }
 
   // ── Vorschau einer Zelle ──
@@ -266,17 +220,13 @@ export function ListImportDialog({
       refreshKey={activeKey ?? ""}
       help={
         <ImportFormatExample
-          labels={exampleLabels}
-          columns={formatColumns}
-          exampleRows={exampleRows}
-          onDownload={downloadTemplate}
-          loading={formatState === "loading"}
-          failed={formatState === "failed"}
-          onRetry={() => {
-            setFormatState("idle");
-            void loadFormat();
+          loadFormat={loadFormat}
+          describe={describeColumn}
+          downloads={{
+            csv: `/api/lists/${definition.id}/import-template?format=csv`,
+            xlsx: `/api/lists/${definition.id}/import-template?format=xlsx`,
           }}
-          onOpen={() => void loadFormat()}
+          summaryExtra={activeKey ? t("import.options.keyRequired", { column: columnById.get(activeKey)?.title ?? "" }) : undefined}
         />
       }
       options={
