@@ -191,7 +191,8 @@
       "photo": "Photo",
       "sessions": "Signed-in devices",
       "submission": "Upload",
-      "template_element": "Template element"
+      "template_element": "Template element",
+      "list": "List"
     },
     "verbs": {
       "loginFailed": "Sign-in failed",

@@ -20,6 +20,7 @@ from app.services import public_id_service
 from app.services.event_cycle_service import list_cycle_event_ids, lock_cycle_assignments, resolve_protocol_cycle
 from app.services.event_categories import HOLIDAY_CATEGORY_ID, is_holiday
 from app.services import event_table_format as table_format
+from app.services import import_matching
 from app.services.tabular_import import MAX_CELL_CHARS, TabularData
 
 
@@ -519,7 +520,7 @@ class EventService:
         true_words = {strings.get(key, "") for strings in all_strings for key in ("eventImport.yes", "col.cancelled", "label.cancelled")}
         return {
             "aliases": table_format.import_aliases(all_strings, field_config),
-            "people": table_format.PersonIndex(db, tenant_id, by_email=contacts_allowed) if (people_allowed and tenant_id is not None) else None,
+            "people": import_matching.PersonResolver(db, tenant_id, by_email=contacts_allowed, first_name_fallback=False) if (people_allowed and tenant_id is not None) else None,
             "people_allowed": people_allowed,
             "true_words": true_words,
         }
@@ -855,10 +856,10 @@ class EventService:
             ids: list[int] = []
             for token in tokens:
                 match = index.match(token)
-                if match.participant_id is None and len(warnings) < table_format.MAX_WARNINGS_PER_ROW:
+                if match.id is None and len(warnings) < table_format.MAX_WARNINGS_PER_ROW:
                     warnings.append({"code": f"person{match.status[0].upper()}{match.status[1:]}", "params": {"row": row_number, "column": column, "value": token[:80]}})
-                elif match.participant_id is not None and match.participant_id not in ids:
-                    ids.append(match.participant_id)
+                elif match.id is not None and match.id not in ids:
+                    ids.append(match.id)
             if ids:
                 people_ids[field] = ids
                 people[field] = index.names(ids)

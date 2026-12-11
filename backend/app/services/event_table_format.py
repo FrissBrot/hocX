@@ -13,16 +13,15 @@ dieselben Spalten: Export → in Excel bearbeiten → Import funktioniert ohne U
 """
 from __future__ import annotations
 
-import re
 import unicodedata
-from dataclasses import dataclass
-from datetime import date, datetime, time, timedelta
+from datetime import time
 from typing import Iterable
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import Participant
+from app.services import import_matching
 
 # Reihenfolge = Spaltenreihenfolge in Export und Vorlage
 FIELD_KINDS: dict[str, str] = {
@@ -84,22 +83,11 @@ LEGACY_EXPORT_KEYS: dict[str, tuple[str, ...]] = {
     "spezial_count3": ("col.spezialCount3",),
 }
 
-# Formelschutz des CSV-Exports (documents/exports.py, _csv_cell): «'» vor =, +, -, @ - beim
-# Import wieder entfernt, damit z. B. eine Markdown-Liste «- Punkt» unverändert zurückkommt.
-_PROTECTED_PREFIXES = ("'=", "'+", "'-", "'@", "'\t", "'\r")
-_TRUE_WORDS = {"1", "x", "true", "wahr", "vrai", "vero", "y", "j", "si"}
-_FALSE_WORDS = {"", "0", "false", "falsch", "faux", "falso", "nein", "no", "non", "n", "-", "–", "—"}
-_EXCEL_EPOCH = date(1899, 12, 30)
-# Excel-Seriennummern 1900-01-01 bis 2999-12-31 (Datumsbereich der Termine)
-_EXCEL_SERIAL_MIN, _EXCEL_SERIAL_MAX = 1, 401_768
-_RANGE_SEPARATOR = re.compile(r"\s*[–—]\s*|\s+-\s+|\s+bis\s+")
-_TIME_PATTERN = re.compile(r"^(\d{1,2})(?:[:.h](\d{2})(?::(\d{2}))?)?\s*(?:uhr|h)?$")
-_COMPACT_TIME = re.compile(r"^(\d{1,2})(\d{2})$")
-PEOPLE_SEPARATOR = "; "
-# Obergrenzen gegen Aufblähen (Security-Review 1.15): Länge einer Datums-/Zeitzelle, Personen je
-# Zelle und Hinweise je Zeile
-MAX_DATE_CHARS = 64
-MAX_PEOPLE_PER_CELL = 200
+# Werte lesen und Personen zuordnen: gemeinsame Quelle für alle Tabellen-Importe
+# (services/import_matching.py, auch Listen-Import); hier nur die Termin-eigenen Grenzen.
+PEOPLE_SEPARATOR = import_matching.PEOPLE_SEPARATOR
+MAX_DATE_CHARS = import_matching.MAX_DATE_CHARS
+MAX_PEOPLE_PER_CELL = import_matching.MAX_TOKENS_PER_CELL
 MAX_WARNINGS_PER_ROW = 10
 
 
@@ -188,167 +176,24 @@ def resolve_columns(headers: list[str], aliases: dict[str, list[str]], explicit_
     return resolved
 
 
-# ── Werte lesen ─────────────────────────────────────────────────────────────────────────────
+# ── Werte lesen (import_matching.py) ─────────────────────────────────────────────────────────
 
-
-def clean_text(value: str) -> str:
-    text = str(value or "").strip()
-    if text.startswith(_PROTECTED_PREFIXES):
-        text = text[1:]
-    return text
-
-
-def parse_date_value(value: str) -> tuple[date, time | None, date | None]:
-    """Datum aus einer Zelle: (Datum, Uhrzeit aus einem Excel-Datum mit Zeit, Enddatum eines
-    Zeitraums «12.07.2026 – 18.07.2026» aus dem früheren Export). ValueError bei unbekanntem Format."""
-    text = str(value or "").strip()
-    if len(text) > MAX_DATE_CHARS:
-        # Vor jeder Regex: lange Zellen voller Leerzeichen liessen die Zeitraum-Trennung
-        # quadratisch laufen (Security-Review 1.15)
-        raise ValueError("date too long")
-    parts = _RANGE_SEPARATOR.split(text, maxsplit=1)
-    if len(parts) == 2 and parts[0] and parts[1]:
-        start, start_time = _single_date(parts[0])
-        end, _ = _single_date(parts[1])
-        return start, start_time, end
-    start, start_time = _single_date(text)
-    return start, start_time, None
-
-
-def _single_date(text: str) -> tuple[date, time | None]:
-    text = text.strip()
-    # ISO mit Uhrzeit (Excel-Datum mit Zeit, aus der Tabellen-Sandbox als «2026-07-12 18:30»)
-    for pattern in ("%Y-%m-%d %H:%M", "%Y-%m-%dT%H:%M", "%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M:%S"):
-        try:
-            parsed = datetime.strptime(text, pattern)
-        except ValueError:
-            continue
-        return parsed.date(), parsed.time().replace(second=0) if (parsed.hour or parsed.minute) else None
-    for pattern in ("%Y-%m-%d", "%d.%m.%Y", "%d/%m/%Y", "%Y/%m/%d", "%d.%m.%y", "%Y%m%d"):
-        try:
-            return datetime.strptime(text, pattern).date(), None
-        except ValueError:
-            continue
-    # Excel-Seriennummer (Zelle ohne Datumsformat), optional mit Tagesbruchteil als Uhrzeit
-    # Nur fünf- oder sechsstellig (ab 1927): «2026» allein ist kein Datum, sondern ein Fehler.
-    if re.fullmatch(r"\d{5,6}(?:[.,]\d+)?", text):
-        serial = float(text.replace(",", "."))
-        if _EXCEL_SERIAL_MIN <= serial <= _EXCEL_SERIAL_MAX:
-            day = _EXCEL_EPOCH + timedelta(days=int(serial))
-            minutes = round((serial - int(serial)) * 24 * 60)
-            return day, (time(minutes // 60, minutes % 60) if 0 < minutes < 24 * 60 else None)
-    raise ValueError("unknown date format")
-
-
-def parse_time_value(value: str) -> time:
-    """Uhrzeit: 18:30, 18.30, 18h30, 1830, 18, 18 Uhr, 18:30:00; Excel-Bruchteil 0.77083."""
-    text = str(value or "").strip().casefold()
-    if len(text) > MAX_DATE_CHARS:
-        raise ValueError("time too long")
-    if re.fullmatch(r"0?[.,]\d+", text):
-        minutes = round(float(text.replace(",", ".")) * 24 * 60)
-        if 0 <= minutes < 24 * 60:
-            return time(minutes // 60, minutes % 60)
-        raise ValueError("unknown time format")
-    compact = _COMPACT_TIME.fullmatch(text)
-    match = _TIME_PATTERN.fullmatch(text)
-    if compact and not match:
-        hours, minutes = int(compact.group(1)), int(compact.group(2))
-    elif match:
-        hours, minutes = int(match.group(1)), int(match.group(2) or 0)
-    else:
-        raise ValueError("unknown time format")
-    if hours == 24 and minutes == 0:
-        hours = 0
-    return time(hours, minutes)
-
-
-def parse_bool_value(value: str, true_words: Iterable[str]) -> bool:
-    text = clean_text(value).casefold()
-    if text in _FALSE_WORDS:
-        return False
-    if text in _TRUE_WORDS or text in {word.casefold() for word in true_words if word}:
-        return True
-    raise ValueError("unknown boolean")
+clean_text = import_matching.clean_cell
+parse_date_value = import_matching.parse_date_value
+parse_time_value = import_matching.parse_time_value
+parse_bool_value = import_matching.parse_bool_value
 
 
 def split_people(value: str) -> list[str]:
-    """Personen einer Zelle: getrennt mit «;» oder Zeilenumbruch, sonst mit Komma."""
-    text = clean_text(value)
-    if not text:
-        return []
-    parts = re.split(r"[;\n]", text) if re.search(r"[;\n]", text) else text.split(",")
-    return [" ".join(part.split()) for part in parts if part.strip()][:MAX_PEOPLE_PER_CELL]
+    """Personen einer Zelle (import_matching.split_tokens), jede Nennung einzeln."""
+    return import_matching.split_tokens(value, dedupe=False)
 
 
 def format_time(value: time | None) -> str:
     return value.strftime("%H:%M") if value is not None else ""
 
 
-def format_day(value: date | None) -> str:
-    return value.strftime("%d.%m.%Y") if value is not None else ""
-
-
-# ── Personen zuordnen ───────────────────────────────────────────────────────────────────────
-
-
-@dataclass(frozen=True)
-class PersonMatch:
-    participant_id: int | None
-    display_name: str | None
-    status: str  # "ok" | "notFound" | "ambiguous"
-
-
-class PersonIndex:
-    """Zuordnung Name/E-Mail → Person des Mandanten. Eindeutig heisst: genau eine Person mit
-    diesem Namen (Anzeigename, «Vorname Nachname» oder «Nachname Vorname», ohne Gross-/Klein-
-    schreibung) bzw. dieser E-Mail (nur mit Kontaktrecht); sonst genau eine aktive unter mehreren Treffern."""
-
-    def __init__(self, db: Session, tenant_id: int, *, by_email: bool = False) -> None:
-        # E-Mail-Suche nur mit participants.contacts (wie die Suche, search.py): sonst liesse sich
-        # prüfen, wem eine Adresse gehört
-        self._by_email = by_email
-        rows = db.execute(
-            select(Participant.id, Participant.display_name, Participant.first_name, Participant.last_name, Participant.email, Participant.is_active)
-            .where(Participant.tenant_id == tenant_id)
-        ).all()
-        self._names: dict[str, set[int]] = {}
-        self._emails: dict[str, set[int]] = {}
-        self._display: dict[int, str] = {}
-        self._active: dict[int, bool] = {}
-        for row in rows:
-            self._display[row.id] = row.display_name
-            self._active[row.id] = bool(row.is_active)
-            keys = {_name_key(row.display_name)}
-            if row.first_name and row.last_name:
-                keys |= {_name_key(f"{row.first_name} {row.last_name}"), _name_key(f"{row.last_name} {row.first_name}")}
-            for key in keys - {""}:
-                self._names.setdefault(key, set()).add(row.id)
-            if row.email:
-                self._emails.setdefault(row.email.strip().casefold(), set()).add(row.id)
-
-    def match(self, token: str) -> PersonMatch:
-        token = token.strip()
-        if "@" in token:
-            candidates = self._emails.get(token.casefold(), set()) if self._by_email else set()
-        else:
-            candidates = self._names.get(_name_key(token), set())
-        if len(candidates) > 1:
-            active = [pid for pid in candidates if self._active.get(pid)]
-            candidates = set(active) if len(active) == 1 else candidates
-        if not candidates:
-            return PersonMatch(None, None, "notFound")
-        if len(candidates) > 1:
-            return PersonMatch(None, None, "ambiguous")
-        (participant_id,) = candidates
-        return PersonMatch(participant_id, self._display[participant_id], "ok")
-
-    def names(self, ids: Iterable[int]) -> list[str]:
-        return [self._display[pid] for pid in ids if pid in self._display]
-
-
-def _name_key(value: str | None) -> str:
-    return " ".join(str(value or "").casefold().split())
+format_day = import_matching.format_day
 
 
 # ── Export und Vorlage ──────────────────────────────────────────────────────────────────────

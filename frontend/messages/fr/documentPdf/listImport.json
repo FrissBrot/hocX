@@ -1,0 +1,10 @@
+{
+  "listImport": {
+    "placeholder": {
+      "text": "Texte",
+      "participant": "Prénom Nom",
+      "participants": "Prénom Nom; Prénom Nom",
+      "event": "JJ.MM.AAAA – Titre"
+    }
+  }
+}

@@ -1,0 +1,4 @@
+---
+rubrik: Neu
+---
+- **Listen aus CSV/Excel importieren.** Im Aktionsmenü einer Liste übernimmt *Importieren (CSV/Excel)* Einträge aus einer Datei: Spalten werden über ihre Namen zugeordnet (änderbar), Personen über Namen, Spitznamen oder E-Mail und Termine über Datum und Titel gesucht – unabhängig von Gross-/Kleinschreibung und Akzenten. Mehrdeutige oder nicht gefundene Werte lassen sich in der Vorschau wählen, fehlende Personen optional als Person ohne Login anlegen. Wahlweise aktualisiert der Import bestehende Einträge über eine Schlüsselspalte. *Beispiel anzeigen* zeigt das aktuelle Format der Liste mit Beispielzeilen, dazu eine Beispieldatei als CSV und Excel. Der Export der Liste hat dasselbe Format (Export → bearbeiten → Import). CSV-Dateien aus Excel unter Windows werden ebenfalls gelesen.

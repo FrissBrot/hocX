@@ -1156,6 +1156,14 @@
   "listAssignment": {
     "open": "Ouvert"
   },
+  "listImport": {
+    "placeholder": {
+      "event": "JJ.MM.AAAA – Titre",
+      "participant": "Prénom Nom",
+      "participants": "Prénom Nom; Prénom Nom",
+      "text": "Texte"
+    }
+  },
   "memberStatus": {
     "active": "Actif",
     "inactive": "Inactif"
