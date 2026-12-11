@@ -96,7 +96,10 @@
       "footerPages": "Page number («Page 1 of 2»)",
       "footerNumber": "Document number",
       "footerText": "Footer text",
-      "format": "Format"
+      "format": "Format",
+      "headerLine": "Line below the header",
+      "footerLine": "Line above the footer",
+      "footerContact": "A4 footer with the organisation's details"
     },
     "block": {
       "protocol": {
@@ -421,5 +424,23 @@
       "hide_header": "Hide template header on letterhead pages",
       "hide_footer": "Hide template footer on letterhead pages"
     }
+  },
+  "headerFooter": {
+    "mode": {
+      "brand": "As in the branding",
+      "custom": "Customised",
+      "hidden": "Hidden"
+    },
+    "modeHelp": {
+      "brand": "Uses the settings from the branding, including later changes there.",
+      "custom": "Only the details changed here stay fixed for this template; everything else keeps following changes to the branding.",
+      "hidden": "This template has no header or footer."
+    },
+    "changed": "Customised",
+    "reset": "As in the branding",
+    "resetField": "{field}: as in the branding",
+    "contactFields": "Details in the A4 footer",
+    "contactFieldsHelp": "You maintain the details themselves in the branding. Empty fields are left out.",
+    "emptyInBrand": "(empty in the branding)"
   }
 }

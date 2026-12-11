@@ -96,7 +96,10 @@
       "footerPages": "Numero di pagina («Pagina 1 di 2»)",
       "footerNumber": "Numero del documento",
       "footerText": "Testo del piè di pagina",
-      "format": "Formato"
+      "format": "Formato",
+      "headerLine": "Linea sotto l'intestazione",
+      "footerLine": "Linea sopra il piè di pagina",
+      "footerContact": "Piè di pagina A4 con i dati dell'organizzazione"
     },
     "block": {
       "protocol": {
@@ -421,5 +424,23 @@
       "hide_header": "Nascondi l’intestazione del modello sulle pagine con carta intestata",
       "hide_footer": "Nascondi il piè di pagina del modello sulle pagine con carta intestata"
     }
+  },
+  "headerFooter": {
+    "mode": {
+      "brand": "Come nell'immagine coordinata",
+      "custom": "Personalizzato",
+      "hidden": "Nascosto"
+    },
+    "modeHelp": {
+      "brand": "Riprende le impostazioni dell'immagine coordinata, anche le modifiche successive.",
+      "custom": "Solo i dati modificati qui restano fissi per questo modello; tutto il resto segue le modifiche dell'immagine coordinata.",
+      "hidden": "Questo modello non ha intestazione o piè di pagina."
+    },
+    "changed": "Personalizzato",
+    "reset": "Come nell'immagine coordinata",
+    "resetField": "{field}: come nell'immagine coordinata",
+    "contactFields": "Dati nel piè di pagina A4",
+    "contactFieldsHelp": "I dati stessi si gestiscono nell'immagine coordinata. I campi vuoti vengono omessi.",
+    "emptyInBrand": "(vuoto nell'immagine coordinata)"
   }
 }
