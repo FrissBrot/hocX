@@ -401,7 +401,7 @@ class AdminTenantUserRead(BaseModel):
 class AdminTenantUserGrant(BaseModel):
     # Plattform-Admin setzt genau eine Standardrolle (ersetzt alle Rollen des Kontos), z. B. im
     # Notfall "Administrator" - eigene Rollen verwaltet der Mandant selbst.
-    role_code: Literal["admin", "writer", "kassier", "reader"]
+    role_code: Literal["admin", "president", "writer", "kassier", "reader"]
 
 
 class SystemErrorLogRead(BaseModel):

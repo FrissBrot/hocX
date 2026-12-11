@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.db import get_db
 from app.core.locale_config_generated import LOCALE_COOKIE_NAME, normalize_locale
-from app.core.mfa_policy import account_requires_mfa, mfa_grace_until
+from app.core.mfa_policy import account_requires_mfa, mfa_grace_until, role_requires_mfa_for_level
 from app.core.permissions import CATALOG, P, assigned_only_permissions, effective_permissions
 from app.core.features_generated import FEATURES
 from app.core.tenant_mfa import tenant_requires_mfa
@@ -92,6 +92,11 @@ class CurrentUser:
     sensitive_locked_until: datetime | None = None
     # Anmeldemethoden der Sitzung (auth_session.amr), z. B. ["pwd", "passkey"]
     session_amr: tuple[str, ...] = ()
+    # Klassifizierung (1.15, Migration 1020): höchste Stufe über alle Rollen des Kontos
+    # (tenant_role.max_classification; 0 öffentlich, 1 intern, 2 vertraulich). Was ein Ausgang
+    # tatsächlich zeigt, entscheidet services/content_access.clearance_for (Kanal, MFA-Nachweis).
+    # Standard 0 (fail-closed); build_current_user lädt den echten Wert (ohne Rolle 0).
+    max_classification: int = 0
 
     def can(self, permission: P) -> bool:
         """Funktionsberechtigung: Permission vorhanden und - falls an ein Modul gebunden - das
@@ -484,7 +489,8 @@ def _load_role_rows(db: Session, user_id: int):
     return db.execute(
         select(
             TenantRole.id, TenantRole.public_id, TenantRole.name, TenantRole.system_key, TenantRole.require_mfa,
-            TenantRole.require_passkey, TenantRolePermission.permission_key, TenantRolePermission.scope,
+            TenantRole.require_passkey, TenantRole.max_classification, TenantRolePermission.permission_key,
+            TenantRolePermission.scope,
         )
         .select_from(UserRole)
         .join(TenantRole, TenantRole.id == UserRole.role_id)
@@ -561,7 +567,9 @@ def build_current_user(
         assigned_only=_assigned_only(rows),
         role_ids=tuple(sorted(summaries)),
         roles=tuple(summaries[role_id] for role_id in sorted(summaries)),
-        role_requires_mfa=any(row.require_mfa for row in rows),
+        # Höchststufe ab «vertraulich» verlangt MFA wie tenant_role.require_mfa (1.15, content_access)
+        role_requires_mfa=any(row.require_mfa or role_requires_mfa_for_level(row.max_classification) for row in rows),
+        max_classification=max((int(row.max_classification) for row in rows), default=0),
         role_requires_passkey=any(row.require_passkey for row in rows),
         sensitive_locked_until=user.sensitive_locked_until,
     )

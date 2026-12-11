@@ -82,7 +82,7 @@ OFFLOAD_CALLS = {"run_in_threadpool", "to_thread", "run_in_executor"}
 STREAM_RESPONSES = {"object_response", "FileResponse", "StreamingResponse"}
 DB_NAMES = {"db", "session"}
 
-ROLE_CODES = {"admin", "writer", "kassier", "reader"}
+ROLE_CODES = {"admin", "president", "writer", "kassier", "reader"}
 ROLE_TABLE_MODELS = {"TenantRole", "TenantRolePermission", "UserRole"}
 ROLE_SUBJECT = re.compile(r"role|system_key|systemkey", re.IGNORECASE)
 ROLE_SQL_WRITE = re.compile(r"\b(insert\s+into|update|delete\s+from)\s+(user_role|tenant_role|tenant_role_permission)\b", re.IGNORECASE)

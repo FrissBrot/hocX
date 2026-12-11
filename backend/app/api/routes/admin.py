@@ -1551,7 +1551,7 @@ def list_users(
     q: str | None = Query(None, max_length=200),
     tenant_id: uuid.UUID | None = None,
     mfa: Annotated[Literal["on", "off"] | None, Query()] = None,
-    role: Annotated[Literal["admin", "writer", "kassier", "reader"] | None, Query()] = None,
+    role: Annotated[Literal["admin", "president", "writer", "kassier", "reader"] | None, Query()] = None,
     db: Session = Depends(get_db),
     current_admin: CurrentAdmin = Depends(require_admin_owner),
 ):

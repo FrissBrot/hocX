@@ -7,6 +7,7 @@ from sqlalchemy import delete, select, text
 
 from app.core.secret_crypto import encrypt_secret
 from app.core.permissions import SYSTEM_ROLE_PERMISSIONS, expand
+from app.core.permissions_generated import SYSTEM_ROLE_MAX_CLASSIFICATION
 from app.core.security import CurrentUser, hash_password
 from app.core.totp import generate_totp_secret
 from app.models.entities import (
@@ -326,6 +327,7 @@ def make_current_user(
     features: frozenset[str] | None = None,
     *,
     permissions: frozenset[str] | None = None,
+    max_classification: int | None = None,
 ) -> CurrentUser:
     """A plain CurrentUser for calling route functions directly (bypassing Depends/auth
     entirely - route functions are still ordinary callables, no ASGI/TestClient needed).
@@ -362,6 +364,12 @@ def make_current_user(
         # Frisch angemeldet: kritische Aktionen ohne Step-up (SEC-AUTH-010); Step-up-Tests setzen
         # einen älteren Zeitpunkt.
         auth_time=datetime.now(UTC),
+        # Klassifizierung (1.15): Höchststufe der Standardrolle laut Katalog; eigene Rechte-Sets
+        # mit Rollenverwaltung zählen wie admin (vertraulich), sonst intern.
+        max_classification=max_classification if max_classification is not None else (
+            SYSTEM_ROLE_MAX_CLASSIFICATION.get(role, 1) if permissions is None
+            else (2 if "access.manage" in {str(key) for key in permissions} else 1)
+        ),
     )
 
 

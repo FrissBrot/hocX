@@ -109,9 +109,10 @@ def test_new_tenants_get_the_standard_roles_with_their_permissions(db):
     # Kassenbuch/Einreichungen für Leser, siehe tests/test_reader_role_defaults.py)
     tenant = make_tenant(db, "RBAC Neu", legacy_reader=False)
     roles = {role.system_key: role for role in db.scalars(select(TenantRole).where(TenantRole.tenant_id == tenant.id))}
-    assert set(roles) == set(ROLES)
+    # 1.15: fünfte Standardrolle «Präsident» (Migration 1020), keine der alten festen Rollen
+    assert set(roles) == set(ROLES) | {"president"}
     assert all(role.name is None for role in roles.values())
-    for key in ("writer", "kassier", "reader"):
+    for key in ("president", "writer", "kassier", "reader"):
         stored = set(db.scalars(select(TenantRolePermission.permission_key).where(TenantRolePermission.role_id == roles[key].id)))
         assert stored == {permission.value for permission in SYSTEM_ROLE_PERMISSIONS[key]}
     # admin hat keine Zeilen und trotzdem alle Berechtigungen (auch künftige)

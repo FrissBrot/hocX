@@ -11,7 +11,7 @@ from app.schemas.base import clean_display_name, reject_null
 from app.schemas.role import RoleRef
 
 # Standardrollen je Mandant (tenant_role.system_key, permissions/catalog.json).
-SystemRoleKey = Literal["admin", "writer", "kassier", "reader"]
+SystemRoleKey = Literal["admin", "president", "writer", "kassier", "reader"]
 
 
 def _validate_preferred_language(value: str | None) -> str | None:
