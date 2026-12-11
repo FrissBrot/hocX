@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 962 (Plattform-Admin: 246)
-- Mandanten-Routen mit Rechteprüfung: 585
+- Routen gesamt: 963 (Plattform-Admin: 246)
+- Mandanten-Routen mit Rechteprüfung: 586
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 130
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 1
 - Routen, die Dateiinhalt ausliefern: 38
@@ -476,6 +476,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `PATCH /api/files/{file_id}/best` | photos.manage |
 | `GET /api/finance-settings` | meetings.read |
 | `PATCH /api/finance-settings` | settings.manage · Feature finance |
+| `PUT /api/finance-settings/fines` | settings.manage · Feature finance |
 | `GET /api/finance/accounts` | finances.read |
 | `POST /api/finance/accounts` | finances.manage |
 | `DELETE /api/finance/accounts/{account_id}` | finances.manage |
@@ -497,15 +498,15 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `DELETE /api/finance/transactions/{tx_id}` | finances.manage |
 | `PATCH /api/finance/transactions/{tx_id}` | finances.manage |
 | `POST /api/finance/transactions/{tx_id}/reverse` | finances.manage |
-| `GET /api/fines` | eigene Bussen; alle nur mit reports.personal (im Rumpf) · Feature finance (lesen) |
+| `GET /api/fines` | eigene Bussen; alle nur mit reports.personal (im Rumpf) · Feature finance (lesen), fines (lesen) |
 | `POST /api/fines` | fines.manage |
-| `GET /api/fines/open-summary` | Summe der eigenen Bussen; alle nur mit reports.personal (im Rumpf, wie list_fines) · Feature finance (lesen) |
-| `GET /api/fines/tariff` | meetings.read · Feature finance (lesen) |
+| `GET /api/fines/open-summary` | Summe der eigenen Bussen; alle nur mit reports.personal (im Rumpf, wie list_fines) · Feature finance (lesen), fines (lesen) |
+| `GET /api/fines/tariff` | meetings.read · Feature finance (lesen), fines (lesen) |
 | `PUT /api/fines/tariff` | fines.manage · Feature finance |
 | `DELETE /api/fines/{fine_id}` | fines.manage |
-| `POST /api/fines/{fine_id}/collect` | fines.manage |
+| `POST /api/fines/{fine_id}/collect` | fines.manage · Feature finance |
 | `POST /api/fines/{fine_id}/refund` | finances.manage, fines.manage · Feature finance |
-| `POST /api/fines/{fine_id}/reopen` | fines.manage |
+| `POST /api/fines/{fine_id}/reopen` | fines.manage · Feature finance |
 | `POST /api/fines/{fine_id}/restore` | fines.manage |
 | `GET /api/inbox` | eigene Benachrichtigungen in der App |
 | `POST /api/inbox/items/{item_id}/read` | eigene Benachrichtigung gelesen/ungelesen |
@@ -664,9 +665,9 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/protocols/{protocol_id}/elements` | meetings.read |
 | `POST /api/protocols/{protocol_id}/elements` | meetings.edit |
 | `GET /api/protocols/{protocol_id}/finance-view` | meetings.read · Feature finance (lesen) |
-| `GET /api/protocols/{protocol_id}/fines` | meetings.read · je nach Fall: reports.personal · Feature finance (lesen) |
+| `GET /api/protocols/{protocol_id}/fines` | meetings.read · je nach Fall: reports.personal · Feature finance (lesen), fines (lesen) |
 | `GET /api/protocols/{protocol_id}/pdf-coverage` | meetings.read |
-| `GET /api/protocols/{protocol_id}/pending-fines` | meetings.read · je nach Fall: reports.personal · Feature finance (lesen) |
+| `GET /api/protocols/{protocol_id}/pending-fines` | meetings.read · je nach Fall: reports.personal · Feature finance (lesen), fines (lesen) |
 | `GET /api/protocols/{protocol_id}/pending-todos` | meetings.read |
 | `GET /api/protocols/{protocol_id}/period` | meetings.read |
 | `POST /api/protocols/{protocol_id}/quick-todos` | meetings.edit |
@@ -813,8 +814,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/templates/{template_id}/duplicate` | templates.manage |
 | `GET /api/templates/{template_id}/elements` | meetings.read |
 | `POST /api/templates/{template_id}/elements` | templates.edit |
-| `GET /api/templates/{template_id}/fine-tariff` | templates.manage · Feature finance |
-| `PUT /api/templates/{template_id}/fine-tariff` | templates.manage · Feature finance |
+| `GET /api/templates/{template_id}/fine-tariff` | templates.manage · Feature finance, fines (lesen) |
+| `PUT /api/templates/{template_id}/fine-tariff` | templates.manage · Feature finance, fines |
 | `GET /api/templates/{template_id}/participants` | participants.manage |
 | `PUT /api/templates/{template_id}/participants` | participants.manage |
 | `GET /api/tenant-data-exports` | data.export |
@@ -850,7 +851,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/todo-fines/tariff-members` | fines.manage · Feature finance |
 | `PUT /api/todo-fines/tariff-members` | fines.manage · Feature finance |
 | `PUT /api/todo-fines/tariff-members/{participant_id}` | fines.manage · Feature finance |
-| `GET /api/todo-fines/tariffs` | finances.read · Feature finance (lesen) |
+| `GET /api/todo-fines/tariffs` | finances.read · Feature finance (lesen), fines (lesen) |
 | `POST /api/todo-fines/tariffs` | fines.manage · Feature finance |
 | `PUT /api/todo-fines/tariffs/order` | fines.manage · Feature finance |
 | `DELETE /api/todo-fines/tariffs/{tariff_id}` | fines.manage · Feature finance |
