@@ -121,14 +121,16 @@ export function EventsStep({ ctx }: SetupStepProps) {
           <SetupLinkCard title={t("fieldsTitle")} description={t("fieldsDesc")} href="/tenant-settings/events" label={t("fieldsOpen")} />
         ) : null}
       </SetupStepForm>
-      <EventImportDialog
-        open={importOpen}
-        onClose={() => setImportOpen(false)}
-        onImported={(events) => {
-          setImported((current) => current + events.length);
-          setImportOpen(false);
-        }}
-      />
+      {importOpen ? (
+        <EventImportDialog
+          open
+          onClose={() => setImportOpen(false)}
+          onImported={(events) => {
+            setImported((current) => current + events.length);
+            setImportOpen(false);
+          }}
+        />
+      ) : null}
     </>
   );
 }

@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from typing import Iterable
 
 from sqlalchemy import select
@@ -32,8 +32,14 @@ PEOPLE_SEPARATOR = "; "  # wie der Termin-Export (event_table_format.py)
 # Formelschutz des CSV-Exports (documents/exports.py, _csv_cell): «'» vor =, +, -, @, Tab, CR -
 # beim Import wieder entfernt, damit Export → Import denselben Text ergibt.
 _PROTECTED_PREFIXES = ("'=", "'+", "'-", "'@", "'\t", "'\r")
+_TRUE_WORDS = {"1", "x", "true", "wahr", "vrai", "vero", "y", "j", "si"}
+_FALSE_WORDS = {"", "0", "false", "falsch", "faux", "falso", "nein", "no", "non", "n", "-", "–", "—"}
 _EXCEL_EPOCH = date(1899, 12, 30)
-_EXCEL_SERIAL_MIN, _EXCEL_SERIAL_MAX = 10_000, 401_768  # 1927 bis 2999
+# Excel-Seriennummern 1900-01-01 bis 2999-12-31
+_EXCEL_SERIAL_MIN, _EXCEL_SERIAL_MAX = 1, 401_768
+_RANGE_SEPARATOR = re.compile(r"\s*[–—]\s*|\s+-\s+|\s+bis\s+")
+_TIME_PATTERN = re.compile(r"^(\d{1,2})(?:[:.h](\d{2})(?::(\d{2}))?)?\s*(?:uhr|h)?$")
+_COMPACT_TIME = re.compile(r"^(\d{1,2})(\d{2})$")
 _ISO_DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
 _ISO_DAY_TIME = re.compile(r"(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})(?::\d{2})?")
 # «12.07.2026 – Titel», «12.07.2026 – 18.07.2026 – Titel» (Format des Listen-Exports, auch mit «-»)
@@ -54,41 +60,103 @@ def match_key(value: str | None) -> str:
     return " ".join(fold_text(str(value or "")).replace(",", " ").split())
 
 
-def split_tokens(value: str) -> list[str]:
+def split_tokens(value: str, *, dedupe: bool = True) -> list[str]:
     """Mehrere Werte einer Zelle: getrennt mit «;» oder Zeilenumbruch, sonst mit Komma (Export
-    der Listen: «Anna Meier, Max Muster»)."""
+    der Listen: «Anna Meier, Max Muster»). ``dedupe``: gleiche Schreibweisen («anna», «Anna») nur
+    einmal (Listen-Import); der Termin-Import zählt jede Nennung (Hinweise je Wert)."""
     text = clean_cell(value)
     if not text:
         return []
     parts = re.split(r"[;\n]", text) if re.search(r"[;\n]", text) else text.split(",")
-    tokens: dict[str, str] = {}
-    for part in parts:
-        token = " ".join(part.split())
-        # Gleiche Person in anderer Schreibweise nur einmal («anna», «Anna»)
-        if token:
-            tokens.setdefault(match_key(token) or token, token)
-    return list(tokens.values())[:MAX_TOKENS_PER_CELL]
+    tokens = [" ".join(part.split()) for part in parts if part.strip()]
+    if dedupe:
+        unique: dict[str, str] = {}
+        for token in tokens:
+            unique.setdefault(match_key(token) or token, token)
+        tokens = list(unique.values())
+    return tokens[:MAX_TOKENS_PER_CELL]
 
 
-def parse_day(value: str) -> date:
-    """Datum: TT.MM.JJJJ, T.M.JJ, ISO (auch mit Uhrzeit), TT/MM/JJJJ, Excel-Seriennummer.
-    ValueError bei unbekanntem Format."""
+def parse_date_value(value: str) -> tuple[date, time | None, date | None]:
+    """Datum aus einer Zelle: (Datum, Uhrzeit aus einem Excel-Datum mit Zeit, Enddatum eines
+    Zeitraums «12.07.2026 – 18.07.2026» aus dem früheren Export). ValueError bei unbekanntem Format."""
     text = str(value or "").strip()
     if len(text) > MAX_DATE_CHARS:
+        # Vor jeder Regex: lange Zellen voller Leerzeichen liessen die Zeitraum-Trennung
+        # quadratisch laufen (Security-Review 1.15)
         raise ValueError("date too long")
-    iso_time = _ISO_DAY_TIME.fullmatch(text)
-    if iso_time:
-        text = iso_time.group(1)
-    for pattern in ("%d.%m.%Y", "%Y-%m-%d", "%d/%m/%Y", "%Y/%m/%d", "%d.%m.%y", "%d-%m-%Y"):
+    parts = _RANGE_SEPARATOR.split(text, maxsplit=1)
+    if len(parts) == 2 and parts[0] and parts[1]:
+        start, start_time = _single_date(parts[0])
+        end, _ = _single_date(parts[1])
+        return start, start_time, end
+    start, start_time = _single_date(text)
+    return start, start_time, None
+
+
+def _single_date(text: str) -> tuple[date, time | None]:
+    text = text.strip()
+    # ISO mit Uhrzeit (Excel-Datum mit Zeit, aus der Tabellen-Sandbox als «2026-07-12 18:30»)
+    for pattern in ("%Y-%m-%d %H:%M", "%Y-%m-%dT%H:%M", "%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M:%S"):
         try:
-            return datetime.strptime(text, pattern).date()
+            parsed = datetime.strptime(text, pattern)
         except ValueError:
             continue
+        return parsed.date(), parsed.time().replace(second=0) if (parsed.hour or parsed.minute) else None
+    for pattern in ("%Y-%m-%d", "%d.%m.%Y", "%d/%m/%Y", "%Y/%m/%d", "%d.%m.%y", "%Y%m%d"):
+        try:
+            return datetime.strptime(text, pattern).date(), None
+        except ValueError:
+            continue
+    # Excel-Seriennummer (Zelle ohne Datumsformat), optional mit Tagesbruchteil als Uhrzeit
+    # Nur fünf- oder sechsstellig (ab 1927): «2026» allein ist kein Datum, sondern ein Fehler.
     if re.fullmatch(r"\d{5,6}(?:[.,]\d+)?", text):
         serial = float(text.replace(",", "."))
         if _EXCEL_SERIAL_MIN <= serial <= _EXCEL_SERIAL_MAX:
-            return _EXCEL_EPOCH + timedelta(days=int(serial))
+            day = _EXCEL_EPOCH + timedelta(days=int(serial))
+            minutes = round((serial - int(serial)) * 24 * 60)
+            return day, (time(minutes // 60, minutes % 60) if 0 < minutes < 24 * 60 else None)
     raise ValueError("unknown date format")
+
+
+def parse_time_value(value: str) -> time:
+    """Uhrzeit: 18:30, 18.30, 18h30, 1830, 18, 18 Uhr, 18:30:00; Excel-Bruchteil 0.77083."""
+    text = str(value or "").strip().casefold()
+    if len(text) > MAX_DATE_CHARS:
+        raise ValueError("time too long")
+    if re.fullmatch(r"0?[.,]\d+", text):
+        minutes = round(float(text.replace(",", ".")) * 24 * 60)
+        if 0 <= minutes < 24 * 60:
+            return time(minutes // 60, minutes % 60)
+        raise ValueError("unknown time format")
+    compact = _COMPACT_TIME.fullmatch(text)
+    match = _TIME_PATTERN.fullmatch(text)
+    if compact and not match:
+        hours, minutes = int(compact.group(1)), int(compact.group(2))
+    elif match:
+        hours, minutes = int(match.group(1)), int(match.group(2) or 0)
+    else:
+        raise ValueError("unknown time format")
+    if hours == 24 and minutes == 0:
+        hours = 0
+    return time(hours, minutes)
+
+
+def parse_bool_value(value: str, true_words: Iterable[str]) -> bool:
+    text = clean_cell(value).casefold()
+    if text in _FALSE_WORDS:
+        return False
+    if text in _TRUE_WORDS or text in {word.casefold() for word in true_words if word}:
+        return True
+    raise ValueError("unknown boolean")
+
+
+def parse_day(value: str) -> date:
+    """Nur das Datum einer Zelle (Termin-Verknüpfung im Listen-Import), Formate wie parse_date_value."""
+    text = str(value or "").strip()
+    if len(text) > MAX_DATE_CHARS:
+        raise ValueError("date too long")
+    return _single_date(text)[0]
 
 
 def excel_text(value: str) -> str:
@@ -140,8 +208,10 @@ class PersonResolver:
     zuletzt den Vornamen allein. Eindeutig = genau ein Treffer, oder unter mehreren genau eine aktive
     Person; sonst ``ambiguous`` mit Kandidaten."""
 
-    def __init__(self, db: Session, tenant_id: int, *, by_email: bool = False) -> None:
+    def __init__(self, db: Session, tenant_id: int, *, by_email: bool = False, first_name_fallback: bool = True) -> None:
+        # first_name_fallback=False: nur volle Namen/E-Mail (Termin-Import, wie bis 1.15)
         self._by_email = by_email
+        self._first_name_fallback = first_name_fallback
         rows = db.execute(
             select(
                 Participant.id, Participant.display_name, Participant.first_name, Participant.last_name,
@@ -184,6 +254,9 @@ class PersonResolver:
     def label(self, participant_id: int) -> str:
         return self._label.get(participant_id, "")
 
+    def names(self, ids: Iterable[int]) -> list[str]:
+        return [self._label[pid] for pid in ids if pid in self._label]
+
     def match(self, token: str) -> Match:
         token = clean_cell(token)
         if not token:
@@ -193,7 +266,7 @@ class PersonResolver:
             if "@" in token:
                 ids = self._emails.get(cache_key, set()) if self._by_email else set()
             else:
-                ids = self._names.get(cache_key, set()) or self._first.get(cache_key, set())
+                ids = self._names.get(cache_key, set()) or (self._first.get(cache_key, set()) if self._first_name_fallback else set())
             self._cache[cache_key] = self._result(ids)
         return self._cache[cache_key]
 

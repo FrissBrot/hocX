@@ -19,7 +19,9 @@ from app.schemas.protocol import ProtocolCycleInfo
 from app.services import public_id_service
 from app.services.event_cycle_service import list_cycle_event_ids, lock_cycle_assignments, resolve_protocol_cycle
 from app.services.event_categories import HOLIDAY_CATEGORY_ID, is_holiday
-from app.services.tabular_import import TabularData
+from app.services import event_table_format as table_format
+from app.services import import_matching
+from app.services.tabular_import import MAX_CELL_CHARS, TabularData
 
 
 def swiss_today() -> date:
@@ -503,30 +505,59 @@ class EventService:
         if commit:
             db.commit()
 
-    _CSV_ALIASES = {
-        "event_date": ["event_date", "startdatum", "start_datum", "datum", "date", "startdate"],
-        "event_end_date": ["event_end_date", "enddatum", "end_datum", "endedatum", "enddate"],
-        "tag": ["tag", "kategorie", "kategorietag"],
-        "title": ["title", "titel", "name"],
-        "description": ["description", "beschreibung", "details", "notiz"],
-        "participant_count": ["participant_count", "teilnehmerzahl", "teilnehmer", "tn", "anzahl"],
-    }
+    def _import_context(self, db: Session, tenant_id: int | None, *, people_allowed: bool, contacts_allowed: bool = False) -> dict:
+        """Spalten-Aliase (alle Sprachen, eigener Name der Spezialfelder) und Personen-Zuordnung
+        eines Imports (event_table_format.py). Ohne Mandant nur die festen Namen, ohne Personen."""
+        from app.core.locale_config_generated import SUPPORTED_LOCALES
+        from app.documents.strings import strings_for
+        from app.models import Tenant
+        from app.schemas.event_field_config import EventFieldConfig
+
+        field_config = None
+        if tenant_id is not None:
+            field_config = EventFieldConfig.from_stored(db.scalar(select(Tenant.event_field_config_json).where(Tenant.id == tenant_id)))
+        all_strings = [strings_for(locale) for locale in SUPPORTED_LOCALES]
+        true_words = {strings.get(key, "") for strings in all_strings for key in ("eventImport.yes", "col.cancelled", "label.cancelled")}
+        return {
+            "aliases": table_format.import_aliases(all_strings, field_config),
+            "people": import_matching.PersonResolver(db, tenant_id, by_email=contacts_allowed, first_name_fallback=False) if (people_allowed and tenant_id is not None) else None,
+            "people_allowed": people_allowed,
+            "true_words": true_words,
+        }
 
     def preview_csv(
-        self, db: Session, csv_text: str, *, column_map: dict[str, str] | None = None
+        self,
+        db: Session,
+        csv_text: str,
+        *,
+        column_map: dict[str, str] | None = None,
+        tenant_id: int | None = None,
+        people_allowed: bool = False,
+        contacts_allowed: bool = False,
     ) -> dict:
         reader = self._open_csv_reader(csv_text)
         if reader is None:
             return {"detected_columns": [], "resolved_map": {}, "rows": [], "valid_count": 0, "error_count": 0}
+        context = self._import_context(db, tenant_id, people_allowed=people_allowed, contacts_allowed=contacts_allowed)
         fieldnames = [name for name in reader.fieldnames if name is not None]
-        resolved_map = self._resolve_column_map(fieldnames, column_map)
-        rows = self._parse_csv_rows(reader, resolved_map)
+        resolved_map = table_format.resolve_columns(fieldnames, context["aliases"], column_map)
+        rows = self._parse_csv_rows(reader, resolved_map, context)
         return self._preview_result(fieldnames, resolved_map, rows)
 
-    def preview_table(self, db: Session, table: TabularData, *, column_map: dict[str, str] | None = None) -> dict:
+    def preview_table(
+        self,
+        db: Session,
+        table: TabularData,
+        *,
+        column_map: dict[str, str] | None = None,
+        tenant_id: int | None = None,
+        people_allowed: bool = False,
+        contacts_allowed: bool = False,
+    ) -> dict:
         """Vorschau aus einer XLSX-Tabelle (tabular_import.py), gleiche Prüfungen wie preview_csv."""
-        resolved_map = self._resolve_column_map(table.headers, column_map)
-        rows = self._parse_table_rows(table, resolved_map)
+        context = self._import_context(db, tenant_id, people_allowed=people_allowed, contacts_allowed=contacts_allowed)
+        resolved_map = table_format.resolve_columns(table.headers, context["aliases"], column_map)
+        rows = self._parse_table_rows(table, resolved_map, context)
         return self._preview_result(table.headers, resolved_map, rows)
 
     def _preview_result(self, fieldnames: list[str], resolved_map: dict[str, str], rows: list[dict]) -> dict:
@@ -540,28 +571,46 @@ class EventService:
         }
 
     def import_csv(
-        self, db: Session, csv_text: str, *, tenant_id: int, column_map: dict[str, str] | None = None
+        self,
+        db: Session,
+        csv_text: str,
+        *,
+        tenant_id: int,
+        column_map: dict[str, str] | None = None,
+        people_allowed: bool = False,
+        contacts_allowed: bool = False,
     ) -> list[Event]:
         reader = self._open_csv_reader(csv_text)
         if reader is None:
             return []
+        context = self._import_context(db, tenant_id, people_allowed=people_allowed, contacts_allowed=contacts_allowed)
         fieldnames = [name for name in reader.fieldnames if name is not None]
-        resolved_map = self._resolve_column_map(fieldnames, column_map)
-        rows = self._parse_csv_rows(reader, resolved_map)
+        resolved_map = table_format.resolve_columns(fieldnames, context["aliases"], column_map)
+        rows = self._parse_csv_rows(reader, resolved_map, context)
         return self._import_parsed_rows(db, rows, tenant_id=tenant_id)
 
     def import_table(
-        self, db: Session, table: TabularData, *, tenant_id: int, column_map: dict[str, str] | None = None
+        self,
+        db: Session,
+        table: TabularData,
+        *,
+        tenant_id: int,
+        column_map: dict[str, str] | None = None,
+        people_allowed: bool = False,
+        contacts_allowed: bool = False,
     ) -> list[Event]:
         """Import aus einer XLSX-Tabelle (tabular_import.py), gleiche Prüfungen wie import_csv."""
-        resolved_map = self._resolve_column_map(table.headers, column_map)
-        rows = self._parse_table_rows(table, resolved_map)
+        context = self._import_context(db, tenant_id, people_allowed=people_allowed, contacts_allowed=contacts_allowed)
+        resolved_map = table_format.resolve_columns(table.headers, context["aliases"], column_map)
+        rows = self._parse_table_rows(table, resolved_map, context)
         return self._import_parsed_rows(db, rows, tenant_id=tenant_id)
 
-    def _parse_table_rows(self, table: TabularData, resolved_map: dict[str, str]) -> list[dict]:
+    def _parse_table_rows(self, table: TabularData, resolved_map: dict[str, str], context: dict) -> list[dict]:
         if any("\x00" in cell for row in table.rows for cell in row):
             raise ValueError("CSV file contains NUL characters")
-        return self._parse_csv_rows_unchecked(table.as_dicts(), resolved_map, start=table.header_row + 1)
+        return self._parse_csv_rows_unchecked(
+            table.as_dicts(), resolved_map, context, start=table.header_row + 1, cell_limit=MAX_CELL_CHARS
+        )
 
     def _import_parsed_rows(self, db: Session, rows: list[dict], *, tenant_id: int) -> list[Event]:
         category_id = self.repository.category_id_by_code(db, "other")
@@ -573,6 +622,7 @@ class EventService:
         for row in rows:
             if row["error"]:
                 raise ValueError(row["error"])
+            values = row["values"]
             event = self._build_event_entity(
                 tenant_id=tenant_id,
                 category_id=category_id,
@@ -581,7 +631,21 @@ class EventService:
                 tag=row["tag"],
                 title=row["title"],
                 description=row["description"],
-                participant_count=row["participant_count"],
+                participant_count=row["participant_count"] or 0,
+                is_cancelled=bool(row["is_cancelled"]),
+                location=row["location"],
+                start_time=_time_or_none(row["start_time"]),
+                end_time=_time_or_none(row["end_time"]),
+                program=values.get("program"),
+                spezial_text1=values.get("spezial_text1"),
+                spezial_text2=values.get("spezial_text2"),
+                spezial_text3=values.get("spezial_text3"),
+                spezial_time1=_time_or_none(values.get("spezial_time1")),
+                spezial_time2=_time_or_none(values.get("spezial_time2")),
+                spezial_count1=values.get("spezial_count1"),
+                spezial_count2=values.get("spezial_count2"),
+                spezial_count3=values.get("spezial_count3"),
+                **{field: row["people_ids"].get(field) or [] for field in table_format.PEOPLE_FIELDS},
             )
             db.add(event)
             created.append(event)
@@ -604,7 +668,7 @@ class EventService:
         return created
 
     def _open_csv_reader(self, csv_text: str) -> csv.DictReader | None:
-        normalized = csv_text.lstrip("\ufeff").strip()
+        normalized = csv_text.lstrip("﻿").strip()
         if not normalized:
             return None
         if "\x00" in normalized:
@@ -627,33 +691,17 @@ class EventService:
             raise ValueError("CSV headers missing")
         return reader
 
-    def _resolve_column_map(self, fieldnames: list[str], explicit_map: dict[str, str] | None) -> dict[str, str]:
-        """Maps target field -> source CSV header. Explicit choices (incl. deliberately unmapped
-        fields, signalled by an empty string) always win; otherwise fall back to alias detection."""
-        normalized_fieldnames = {self._normalize_header(str(name)): str(name) for name in fieldnames}
-        resolved: dict[str, str] = {}
-        for field in self._CSV_ALIASES:
-            if explicit_map is not None:
-                chosen = explicit_map.get(field) or ""
-                if chosen and chosen in fieldnames:
-                    resolved[field] = chosen
-                continue
-            for alias in self._CSV_ALIASES[field]:
-                match = normalized_fieldnames.get(self._normalize_header(alias))
-                if match:
-                    resolved[field] = match
-                    break
-        return resolved
-
-    def _parse_csv_rows(self, reader: csv.DictReader, resolved_map: dict[str, str]) -> list[dict]:
+    def _parse_csv_rows(self, reader: csv.DictReader, resolved_map: dict[str, str], context: dict) -> list[dict]:
         # csv.Error (z. B. Feld über dem Feldlimit) ist ein Eingabefehler wie jeder andere: als
         # ValueError weitergeben, damit die Route mit 400 statt 500 antwortet.
         try:
-            return self._parse_csv_rows_unchecked(reader, resolved_map)
+            return self._parse_csv_rows_unchecked(reader, resolved_map, context)
         except csv.Error as exc:
             raise ValueError(f"CSV file could not be read: {exc}") from exc
 
-    def _parse_csv_rows_unchecked(self, reader: Iterable[dict], resolved_map: dict[str, str], *, start: int = 2) -> list[dict]:
+    def _parse_csv_rows_unchecked(
+        self, reader: Iterable[dict], resolved_map: dict[str, str], context: dict, *, start: int = 2, cell_limit: int | None = None
+    ) -> list[dict]:
         results: list[dict] = []
         for row_number, row in enumerate(limit_csv_rows(reader), start=start):
             if not row or not any(str(value or "").strip() for value in row.values()):
@@ -670,7 +718,7 @@ class EventService:
                 return normalized_row.get(self._normalize_header(header), "") if header else ""
 
             start_date_raw = value_for("event_date")
-            title = value_for("title")
+            title = table_format.clean_text(value_for("title"))
             if not start_date_raw and not title:
                 continue
 
@@ -678,49 +726,25 @@ class EventService:
                 "row_number": row_number,
                 "event_date": None,
                 "event_end_date": None,
+                "start_time": None,
+                "end_time": None,
                 "tag": None,
                 "title": None,
+                "location": None,
                 "description": None,
                 "participant_count": None,
+                "is_cancelled": False,
+                "people": {},
+                "people_ids": {},
+                "values": {},
+                "extra_fields": [],
+                "warnings": [],
                 "error": None,
                 "error_code": None,
                 "error_params": None,
             }
             try:
-                if not start_date_raw:
-                    raise CsvRowError("startDateMissing", f"CSV row {row_number}: Startdatum fehlt", row=row_number)
-                if not title:
-                    raise CsvRowError("titleMissing", f"CSV row {row_number}: Titel fehlt", row=row_number)
-                event_date = self._parse_csv_date(start_date_raw, row_number=row_number, field_label="Startdatum")
-                end_date_raw = value_for("event_end_date")
-                event_end_date = (
-                    self._parse_csv_date(end_date_raw, row_number=row_number, field_label="Enddatum")
-                    if end_date_raw
-                    else None
-                )
-                if event_end_date and event_end_date < event_date:
-                    raise CsvRowError(
-                        "endBeforeStart", f"CSV row {row_number}: Enddatum liegt vor dem Startdatum", row=row_number
-                    )
-                tag = value_for("tag") or None
-                if tag and len(tag) > EVENT_TAG_MAX_LENGTH:
-                    raise CsvRowError(
-                        "tagTooLong",
-                        f"CSV row {row_number}: Tag ist länger als {EVENT_TAG_MAX_LENGTH} Zeichen",
-                        row=row_number,
-                        max=EVENT_TAG_MAX_LENGTH,
-                    )
-                participant_count = self._parse_participant_count(value_for("participant_count"), row_number=row_number)
-                entry.update(
-                    {
-                        "event_date": event_date.isoformat(),
-                        "event_end_date": event_end_date.isoformat() if event_end_date else None,
-                        "tag": tag,
-                        "title": title,
-                        "description": value_for("description") or None,
-                        "participant_count": participant_count,
-                    }
-                )
+                self._parse_row(entry, value_for, resolved_map, context, row_number=row_number, start_date_raw=start_date_raw, title=title, cell_limit=cell_limit)
             except CsvRowError as exc:
                 entry["error"] = str(exc)
                 entry["error_code"] = exc.code
@@ -729,6 +753,117 @@ class EventService:
                 entry["error"] = str(exc)
             results.append(entry)
         return results
+
+    def _parse_row(
+        self, entry: dict, value_for, resolved_map: dict[str, str], context: dict, *,
+        row_number: int, start_date_raw: str, title: str, cell_limit: int | None,
+    ) -> None:
+        if not start_date_raw:
+            raise CsvRowError("startDateMissing", f"CSV row {row_number}: Startdatum fehlt", row=row_number)
+        if not title:
+            raise CsvRowError("titleMissing", f"CSV row {row_number}: Titel fehlt", row=row_number)
+        event_date, date_time, range_end = self._parse_csv_date_value(start_date_raw, row_number=row_number, field_label="Startdatum")
+        end_date_raw = value_for("event_end_date")
+        event_end_date = (
+            self._parse_csv_date_value(end_date_raw, row_number=row_number, field_label="Enddatum")[0] if end_date_raw else range_end
+        )
+        if event_end_date and event_end_date < event_date:
+            raise CsvRowError("endBeforeStart", f"CSV row {row_number}: Enddatum liegt vor dem Startdatum", row=row_number)
+        if event_end_date == event_date:
+            event_end_date = None
+        tag = table_format.clean_text(value_for("tag")) or None
+        if tag and len(tag) > EVENT_TAG_MAX_LENGTH:
+            raise CsvRowError(
+                "tagTooLong", f"CSV row {row_number}: Tag ist länger als {EVENT_TAG_MAX_LENGTH} Zeichen", row=row_number, max=EVENT_TAG_MAX_LENGTH,
+            )
+        times: dict[str, str | None] = {}
+        for field in ("start_time", "end_time", "spezial_time1", "spezial_time2"):
+            raw = value_for(field)
+            if not raw:
+                times[field] = None
+                continue
+            try:
+                times[field] = table_format.format_time(table_format.parse_time_value(raw))
+            except ValueError as exc:
+                raise CsvRowError(
+                    "timeFormat", f"CSV row {row_number}: Uhrzeit hat ein unbekanntes Format", row=row_number,
+                    column=resolved_map.get(field, field)[:60], value=raw[:40],
+                ) from exc
+        if times["start_time"] is None and date_time is not None:
+            times["start_time"] = table_format.format_time(date_time)
+        if times["start_time"] and times["end_time"] and times["end_time"] < times["start_time"] and not event_end_date:
+            raise CsvRowError("endTimeBeforeStart", f"CSV row {row_number}: Ende liegt vor dem Beginn", row=row_number)
+        participant_count = self._parse_participant_count(value_for("participant_count"), row_number=row_number)
+        counts: dict[str, int | None] = {}
+        for field in ("spezial_count1", "spezial_count2", "spezial_count3"):
+            raw = value_for(field)
+            counts[field] = self._parse_participant_count(raw, row_number=row_number, column=resolved_map.get(field, field)) if raw else None
+        cancelled_raw = value_for("is_cancelled")
+        try:
+            is_cancelled = table_format.parse_bool_value(cancelled_raw, context["true_words"])
+        except ValueError as exc:
+            raise CsvRowError(
+                "cancelledInvalid", f"CSV row {row_number}: Abgesagt ist weder ja noch leer", row=row_number, value=cancelled_raw[:40],
+            ) from exc
+        texts = {field: table_format.clean_text(value_for(field)) or None for field in ("location", "description", "program", "spezial_text1", "spezial_text2", "spezial_text3")}
+        warnings: list[dict] = []
+        if cell_limit is not None:
+            for field in ("title", "location", "description", "program", "spezial_text1", "spezial_text2", "spezial_text3"):
+                if len(value_for(field)) >= cell_limit:
+                    warnings.append({"code": "textTruncated", "params": {"row": row_number, "column": resolved_map.get(field, field)[:60], "max": cell_limit}})
+        people, people_ids = self._match_people(value_for, resolved_map, context, row_number=row_number, warnings=warnings)
+        del warnings[table_format.MAX_WARNINGS_PER_ROW:]
+
+        values = {**texts, **times, **counts}
+        entry.update(
+            {
+                "event_date": event_date.isoformat(),
+                "event_end_date": event_end_date.isoformat() if event_end_date else None,
+                "start_time": times["start_time"],
+                "end_time": times["end_time"],
+                "tag": tag,
+                "title": title,
+                "location": texts["location"],
+                "description": texts["description"],
+                "participant_count": participant_count,
+                "is_cancelled": is_cancelled,
+                "people": people,
+                "people_ids": people_ids,
+                "values": values,
+                "extra_fields": [
+                    field for field in ("program", "spezial_text1", "spezial_text2", "spezial_text3", "spezial_time1", "spezial_time2", *counts)
+                    if values.get(field) is not None
+                ],
+                "warnings": warnings,
+            }
+        )
+
+    def _match_people(self, value_for, resolved_map: dict[str, str], context: dict, *, row_number: int, warnings: list[dict]):
+        """Personenspalten: Name oder E-Mail je Person, nur eindeutige Treffer werden eingetragen,
+        alles andere ist ein Hinweis in der Vorschau (der Termin wird trotzdem importiert)."""
+        people: dict[str, list[str]] = {}
+        people_ids: dict[str, list[int]] = {}
+        index = context["people"]
+        for field in table_format.PEOPLE_FIELDS:
+            tokens = table_format.split_people(value_for(field))
+            if not tokens:
+                continue
+            column = resolved_map.get(field, field)[:60]
+            if index is None:
+                if not context["people_allowed"]:
+                    warnings.append({"code": "peopleNoPermission", "params": {"row": row_number, "column": column}})
+                continue
+            ids: list[int] = []
+            for token in tokens:
+                match = index.match(token)
+                if match.id is None and len(warnings) < table_format.MAX_WARNINGS_PER_ROW:
+                    warnings.append({"code": f"person{match.status[0].upper()}{match.status[1:]}", "params": {"row": row_number, "column": column, "value": token[:80]}})
+                elif match.id is not None and match.id not in ids:
+                    ids.append(match.id)
+            if ids:
+                people_ids[field] = ids
+                people[field] = index.names(ids)
+        return people, people_ids
 
     def _build_event_entity(
         self,
@@ -807,36 +942,40 @@ class EventService:
         if event_end_date and event_end_date < event_date:
             raise ValueError(error_message)
 
-    def _parse_csv_date(self, value: str, *, row_number: int, field_label: str) -> date:
+    def _parse_csv_date_value(self, value: str, *, row_number: int, field_label: str) -> tuple[date, time | None, date | None]:
+        """Datum einer Zelle (event_table_format.parse_date_value): TT.MM.JJJJ, ISO, TT/MM/JJJJ,
+        Excel-Seriennummer, Zeitraum des früheren Exports. Gibt (Datum, Uhrzeit, Ende) zurück."""
         normalized = value.strip()
-        for parser in (
-            date.fromisoformat,
-            lambda raw: datetime.strptime(raw, "%d.%m.%Y").date(),
-            lambda raw: datetime.strptime(raw, "%d/%m/%Y").date(),
-            lambda raw: datetime.strptime(raw, "%Y/%m/%d").date(),
-        ):
-            try:
-                parsed = parser(normalized)
-            except ValueError:
-                continue
-            if not (EVENT_DATE_MIN <= parsed <= EVENT_DATE_MAX):
+        try:
+            parsed, parsed_time, range_end = table_format.parse_date_value(normalized)
+        except ValueError:
+            code = "startDateFormat" if field_label == "Startdatum" else "endDateFormat"
+            raise CsvRowError(code, f"CSV row {row_number}: {field_label} hat ein unbekanntes Format", row=row_number, value=normalized[:40]) from None
+        for candidate in (parsed, range_end):
+            if candidate is not None and not (EVENT_DATE_MIN <= candidate <= EVENT_DATE_MAX):
                 raise CsvRowError(
                     "dateOutOfRange",
                     f"CSV row {row_number}: {field_label} liegt ausserhalb von {EVENT_DATE_MIN.year}–{EVENT_DATE_MAX.year}",
                     row=row_number,
                     value=normalized[:40],
                 )
-            return parsed
-        code = "startDateFormat" if field_label == "Startdatum" else "endDateFormat"
-        raise CsvRowError(code, f"CSV row {row_number}: {field_label} hat ein unbekanntes Format", row=row_number, value=normalized[:40])
+        return parsed, parsed_time, range_end
 
-    def _parse_participant_count(self, value: str, *, row_number: int) -> int:
-        normalized = value.strip()
+    def _parse_csv_date(self, value: str, *, row_number: int, field_label: str) -> date:
+        return self._parse_csv_date_value(value, row_number=row_number, field_label=field_label)[0]
+
+    def _parse_participant_count(self, value: str, *, row_number: int, column: str | None = None) -> int:
+        """Ganze Zahl ab 0 (leer = 0). ``column``: Spalte eines Zahlen-Spezialfelds (eigener Fehlercode)."""
+        normalized = table_format.clean_text(value).replace("'", "").replace("’", "")
         if not normalized:
             return 0
+        if normalized.endswith(".0"):
+            normalized = normalized[:-2]
         try:
             count = max(0, int(normalized))
         except ValueError as exc:
+            if column is not None:
+                raise CsvRowError("numberInvalid", f"CSV row {row_number}: {column} ist keine ganze Zahl", row=row_number, column=column[:60]) from exc
             raise CsvRowError(
                 "participantCountInvalid", f"CSV row {row_number}: Teilnehmerzahl ist keine ganze Zahl", row=row_number
             ) from exc
@@ -848,3 +987,7 @@ class EventService:
                 max=EVENT_PARTICIPANT_COUNT_MAX,
             )
         return count
+
+
+def _time_or_none(value: str | None) -> time | None:
+    return time.fromisoformat(value) if value else None

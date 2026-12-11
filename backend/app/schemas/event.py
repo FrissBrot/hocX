@@ -227,6 +227,11 @@ class EventRead(PublicIdModel, EventBase):
 CSV_IMPORT_FIELDS = ("event_date", "event_end_date", "tag", "title", "description", "participant_count")
 
 
+class EventImportWarning(BaseModel):
+    code: str
+    params: dict[str, str | int] = {}
+
+
 class EventImportPreviewRow(BaseModel):
     row_number: int
     event_date: str | None = None
@@ -235,6 +240,17 @@ class EventImportPreviewRow(BaseModel):
     title: str | None = None
     description: str | None = None
     participant_count: int | None = None
+    start_time: str | None = None
+    end_time: str | None = None
+    location: str | None = None
+    is_cancelled: bool = False
+    # Zugeordnete Personen je Personenfeld (Anzeigenamen; nur mit participants.read)
+    people: dict[str, list[str]] = {}
+    # Weitere ausgefüllte Felder (Programm, Spezialfelder) für die Vorschau
+    extra_fields: list[str] = []
+    # Hinweise ohne Abbruch (Person nicht gefunden/nicht eindeutig, Text gekürzt): Code + Parameter
+    # (Frontend events.csvWarnings.<code>)
+    warnings: list[EventImportWarning] = []
     error: str | None = None
     # Übersetzbarer Fehler-Code (Frontend events.csvErrors.<code>) mit Parametern, z. B. {"row": 3}.
     error_code: str | None = None

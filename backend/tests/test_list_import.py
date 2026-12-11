@@ -367,6 +367,7 @@ def test_preview_limits_person_values_per_file_and_dedupes_spellings(db, monkeyp
     definition = _people_list(db, tenant.id)
     user = _writer(db, tenant)
     assert import_matching.split_tokens("anna; Anna ;ANNA; Ben") == ["anna", "Ben"]
+    assert import_matching.split_tokens("Ben, Anna, ben") == ["Ben", "Anna"]
     monkeypatch.setattr(import_matching, "MAX_TOKENS_PER_FILE", 2)
     with pytest.raises(HTTPException) as limited:
         _preview(db, user, definition, _csv("Aufgabe;Helfende\nA;\"X, Y, Z\"\n"))
