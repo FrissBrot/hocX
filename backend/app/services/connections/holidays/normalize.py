@@ -34,6 +34,9 @@ MAX_REGIONS = 30
 MAX_GROUPS = 30
 MAX_TITLE = 300
 MAX_DESCRIPTION = 2000
+# «Termine voraus laden» (Monate); Bestandsverbindungen ohne Angabe bekommen den Standard
+MONTHS_AHEAD_CHOICES = (3, 6, 12, 18, 24)
+DEFAULT_MONTHS_AHEAD = 12
 PUBLIC_TYPES = {"Public": "public", "Optional": "optional", "Bank": "bank"}
 
 
@@ -50,6 +53,8 @@ class HolidayConfig:
     mode: str = "info"
     # Sprache der Namen; None = Dokumentsprache des Vereins (Fallback Standardsprache)
     language: str | None = None
+    # Wie weit voraus Termine geladen werden (Monate ab heute)
+    months_ahead: int = DEFAULT_MONTHS_AHEAD
 
     @classmethod
     def parse(cls, raw: Any) -> HolidayConfig:
@@ -77,11 +82,16 @@ class HolidayConfig:
         if mode not in MODES:
             raise InvalidSourceData("invalid_mode")
         language = raw.get("language")
+        months = raw.get("months_ahead", DEFAULT_MONTHS_AHEAD)
+        if months is None:
+            months = DEFAULT_MONTHS_AHEAD
+        if isinstance(months, bool) or months not in MONTHS_AHEAD_CHOICES:
+            raise InvalidSourceData("invalid_months_ahead")
         config = cls(
             country=country, regions=codes("regions", MAX_REGIONS), groups=codes("groups", MAX_GROUPS),
             public=raw.get("public", True) is True, school=raw.get("school", True) is True,
             optional=raw.get("optional") is True, bank=raw.get("bank") is True, mode=mode,
-            language=normalize_language(language) if language else None,
+            language=normalize_language(language) if language else None, months_ahead=int(months),
         )
         if not (config.public or config.school or config.optional or config.bank):
             raise InvalidSourceData("nothing_selected")
@@ -94,6 +104,7 @@ class HolidayConfig:
         return {
             "country": self.country, "regions": list(self.regions), "groups": list(self.groups), "public": self.public,
             "school": self.school, "optional": self.optional, "bank": self.bank, "mode": self.mode, "language": self.language,
+            "months_ahead": self.months_ahead,
         }
 
     def public_types(self) -> set[str]:

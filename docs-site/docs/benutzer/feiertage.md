@@ -21,7 +21,10 @@ verwalten», standardmässig nur Organisations-Admins).
 5. **Darstellung:**
    - **Ferien & Feiertage (nur zur Info, Standard):** eigene Kategorie, siehe unten.
    - **Als normale Termine:** verhalten sich wie jeder andere Termin (Fotos, Zyklen, Statistik).
-6. Die **Vorschau** zeigt je Jahr, wie viele Termine und Tage dazukommen, und die nächsten Einträge.
+6. **Termine voraus laden:** wie weit im Voraus Termine geladen werden, gerechnet ab heute: 3, 6, 12
+   (Standard), 18 oder 24 Monate. Das gilt rollierend über Jahresgrenzen hinweg und lässt sich
+   später im Detail der Verbindung («>» in der Liste) ändern.
+7. Die **Vorschau** zeigt je Jahr, wie viele Termine und Tage dazukommen, und die nächsten Einträge.
 
 Namen erscheinen in der Dokumentsprache der Organisation (sonst Deutsch bzw. Englisch). Gilt ein
 Feiertag nur für einen Teil der gewählten Kantone, steht der Kanton in Klammern, z. B.
@@ -46,7 +49,7 @@ Termine dieser Kategorie sind nur zur Information:
 
 ## Abgleich {#abgleich}
 
-hocX gleicht jede Woche ab: das laufende und die zwei folgenden Jahre. Neue Jahre kommen dazu,
+hocX gleicht jede Woche ab: von heute bis zum eingestellten Zeitraum voraus (Standard 12 Monate, einstellbar unter «Termine voraus laden»). Neue Termine kommen dazu,
 Änderungen werden nachgeführt, gestrichene Einträge verschwinden – aber erst, wenn sie bei zwei
 Abgleichen hintereinander fehlen. «Jetzt abgleichen» auf der Karte startet sofort.
 

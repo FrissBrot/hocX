@@ -13,7 +13,8 @@ import { Switch } from "@/components/ui/switch";
 import { browserApiFetch } from "@/lib/api/client";
 import { formatDateRange, formatDateTime } from "@/lib/utils/format";
 
-import { ChoiceCard, SYNC_TIMEOUT_MS, type ErrorText, type ExternalConnection, type HolidayConfig, type SyncResult } from "./external-sources-shared";
+import { Select } from "@/components/ui/select";
+import { ChoiceCard, HOLIDAY_MONTHS_AHEAD, SYNC_TIMEOUT_MS, type ErrorText, type ExternalConnection, type HolidayConfig, type SyncResult } from "./external-sources-shared";
 
 // Feiertage und Schulferien (OpenHolidays API, hocX 1.9; backend routes/holiday_sources.py),
 // Design 2026-11-30. Ein Formularzustand (useHolidayForm) für den Verbinden-Ablauf
@@ -69,6 +70,7 @@ export function useHolidayForm(connection: ExternalConnection | null, { active, 
     public: initial?.public ?? true, school: initial?.school ?? false, optional: initial?.optional ?? false, bank: initial?.bank ?? false,
   });
   const [mode, setMode] = useState<"info" | "events">(initial?.mode ?? "info");
+  const [monthsAhead, setMonthsAhead] = useState<number>(initial?.months_ahead ?? 12);
   const [name, setNameValue] = useState(connection?.display_name ?? "");
   const [nameTouched, setNameTouched] = useState(Boolean(connection));
   const [preview, setPreview] = useState<HolidayPreviewData | null>(null);
@@ -132,8 +134,8 @@ export function useHolidayForm(connection: ExternalConnection | null, { active, 
   }, [cantons, country, options, nameTouched]);
 
   const config: HolidayConfig = useMemo(() => ({
-    country, regions: [...cantons, ...locals], groups, mode, language: initial?.language ?? null, ...kinds,
-  }), [country, cantons, locals, groups, mode, kinds, initial?.language]);
+    country, regions: [...cantons, ...locals], groups, mode, language: initial?.language ?? null, months_ahead: monthsAhead, ...kinds,
+  }), [country, cantons, locals, groups, mode, monthsAhead, kinds, initial?.language]);
   const anyKind = HOLIDAY_KINDS.some((kind) => kinds[kind]);
   const needsRegion = kinds.school && cantons.length === 0;
   const selectionValid = Boolean(country) && anyKind && !needsRegion;
@@ -181,7 +183,7 @@ export function useHolidayForm(connection: ExternalConnection | null, { active, 
     connection, options, country, countryName, changeCountry, cantons, setCantons, locals, setLocals, groups,
     setGroups: (next: string[]) => { groupsTouched.current = true; setGroups(next); },
     kinds, setKind: (kind: Kind, checked: boolean) => setKinds((current) => ({ ...current, [kind]: checked })),
-    mode, setMode, name, setName: (value: string) => { setNameValue(value); setNameTouched(true); },
+    mode, setMode, monthsAhead, setMonthsAhead, name, setName: (value: string) => { setNameValue(value); setNameTouched(true); },
     topRegions, localRegions, groupOptions, regionName, config, anyKind, needsRegion, selectionValid, valid,
     preview, previewBusy, error, setError, save, optionsFailed, retryOptions,
   };
@@ -302,6 +304,13 @@ export function HolidaySyncFields({ form, busy }: { form: HolidayForm; busy: boo
           <ChoiceCard name={modeName} checked={form.mode === "events"} onSelect={() => form.setMode("events")} title={t("modeEvents")} description={t("modeEventsHint")} />
         </div>
       </fieldset>
+      <label className="field-stack">
+        <span className="field-label">{t("monthsAhead")}</span>
+        <Select value={String(form.monthsAhead)} onChange={(event) => form.setMonthsAhead(Number(event.target.value))} disabled={busy}>
+          {HOLIDAY_MONTHS_AHEAD.map((months) => <option key={months} value={months}>{t("monthsAheadOption", { count: months })}</option>)}
+        </Select>
+        <span className="external-sources-static">{t("monthsAheadHint")}</span>
+      </label>
       <div className="field-stack">
         <span className="field-label">{t("rhythm")}</span>
         <p className="external-sources-static">{t("rhythmValue")}</p>
