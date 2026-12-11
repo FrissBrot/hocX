@@ -40,7 +40,7 @@ from app.schemas.agenda import (
 )
 from app.services import public_id_service
 from app.services.access_service import AccessService
-from app.services.agenda_item_service import AgendaItemFrozenError, AgendaItemService, Schedule
+from app.services.agenda_item_service import AgendaItemFrozenError, AgendaItemGoneError, AgendaItemService, Schedule
 from app.services.audit_service import AuditService
 from app.services import collab_events
 from app.services.field_conflicts import raise_on_conflict
@@ -205,6 +205,8 @@ def _read_one(db: Session, item: AgendaItem, user: CurrentUser) -> AgendaItemRea
 
 
 def _write_error(exc: Exception, user: CurrentUser) -> HTTPException:
+    if isinstance(exc, AgendaItemGoneError):
+        return HTTPException(status_code=404, detail=_msg(user, "agendaItemNotFound"))
     if isinstance(exc, AgendaItemFrozenError):
         return HTTPException(status_code=409, detail=_msg(user, "agendaItemFrozen"))
     if isinstance(exc, ValueError):
@@ -312,8 +314,11 @@ def update_agenda_item(
     fields.discard("expected")
     if expected is not None:
         # Collaboration 1.7: feldgenau statt «last write wins» (field_conflicts.py), unter Zeilensperre
-        db.execute(select(AgendaItem.id).where(AgendaItem.id == item.id).with_for_update())
-        db.refresh(item)
+        try:
+            service.lock(db, item)  # sperrt und lädt neu; 404, wenn das Anliegen inzwischen gelöscht ist
+        except (SQLAlchemyError, ValueError) as exc:
+            db.rollback()
+            raise _write_error(exc, user) from exc
         raise_on_conflict(
             _read_one(db, item, user).model_dump(mode="json"),
             expected,
