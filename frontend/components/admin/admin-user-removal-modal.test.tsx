@@ -4,7 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const stepUpFetchMock = vi.fn();
 vi.mock("@/lib/admin-step-up", () => ({ stepUpFetch: (...args: unknown[]) => stepUpFetchMock(...args) }));
 
-import { ToastProvider } from "@/contexts/toast-context";
+vi.mock("@/contexts/toast-context", () => ({ useToast: () => vi.fn() }));
+
 import { AdminUserRemovalModal } from "./admin-user-removal-modal";
 
 const TARGET = { id: "0193a1b2-0000-7000-8000-000000000009", displayName: "Anna Muster", email: "anna@example.org", tenantName: "Alpha Org" };
@@ -13,9 +14,7 @@ function setup() {
   const onDone = vi.fn();
   const onClose = vi.fn();
   render(
-    <ToastProvider>
-      <AdminUserRemovalModal target={TARGET} onClose={onClose} onDone={onDone} />
-    </ToastProvider>,
+    <AdminUserRemovalModal target={TARGET} onClose={onClose} onDone={onDone} />,
   );
   return { onDone, onClose };
 }
@@ -28,7 +27,7 @@ describe("AdminUserRemovalModal", () => {
     const { onDone } = setup();
     expect(screen.getByText(/anna@example\.org/)).toBeTruthy();
     expect(screen.getByText(/Alpha Org/)).toBeTruthy();
-    fireEvent.click(document.querySelector<HTMLButtonElement>("[data-modal-save]")!);
+    fireEvent.click(document.querySelector<HTMLButtonElement>("button[type=submit]")!);
     await waitFor(() => expect(stepUpFetchMock).toHaveBeenCalledWith("user-manage", `/api/admin/users/${TARGET.id}/remove-login`, { method: "POST" }));
     await waitFor(() => expect(onDone).toHaveBeenCalled());
   });
@@ -37,7 +36,7 @@ describe("AdminUserRemovalModal", () => {
     stepUpFetchMock.mockResolvedValue(undefined);
     setup();
     fireEvent.click(document.querySelectorAll<HTMLInputElement>("input[type=radio]")[1]);
-    const save = document.querySelector<HTMLButtonElement>("[data-modal-save]")!;
+    const save = document.querySelector<HTMLButtonElement>("button[type=submit]")!;
     expect(save.disabled).toBe(true);
     fireEvent.change(document.querySelector<HTMLInputElement>("input:not([type=radio])")!, { target: { value: "Anna Muster" } });
     expect(save.disabled).toBe(false);
@@ -46,10 +45,10 @@ describe("AdminUserRemovalModal", () => {
   });
 
   it("zeigt den Fehler (z. B. letzter Administrator) im Dialog", async () => {
-    stepUpFetchMock.mockRejectedValue(new Error("Der letzte Administrator eines Mandanten kann nicht entfernt oder herabgestuft werden"));
+    stepUpFetchMock.mockImplementation(() => Promise.reject(new Error("Der letzte Administrator eines Mandanten kann nicht entfernt oder herabgestuft werden")));
     const { onDone } = setup();
-    fireEvent.click(document.querySelector<HTMLButtonElement>("[data-modal-save]")!);
-    await waitFor(() => expect(screen.getAllByRole("alert").length).toBeGreaterThan(0));
+    fireEvent.click(document.querySelector<HTMLButtonElement>("button[type=submit]")!);
+    await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
     expect(onDone).not.toHaveBeenCalled();
   });
 });

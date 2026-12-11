@@ -3,7 +3,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
-import { Modal, ModalSaveForm } from "@/components/ui/modal";
+import { Modal } from "@/components/ui/modal";
 import { useToast } from "@/contexts/toast-context";
 import { stepUpFetch } from "@/lib/admin-step-up";
 
@@ -56,7 +56,8 @@ export function AdminUserRemovalModal({ target, onClose, onDone }: { target: Rem
 
   return (
     <Modal open onClose={onClose} title={t("title", { name: target.displayName })} description="" size="wide">
-      <ModalSaveForm className="grid" onSubmit={submit} id="user-removal-form">
+      {/* Bewusst kein data-modal-save/ModalSaveForm: Escape schliesst nur, es bestätigt nie eine Löschung */}
+      <form className="grid" onSubmit={submit} id="user-removal-form">
         <p>{t("intro", { name: target.displayName, email: target.email ?? t("noEmail"), tenant: target.tenantName })}</p>
 
         <label className="field-stack">
@@ -85,11 +86,11 @@ export function AdminUserRemovalModal({ target, onClose, onDone }: { target: Rem
         {error && <div className="form-error-banner" role="alert">{error}</div>}
 
         <div className="table-actions table-actions-start">
-          <button data-modal-save type="submit" className="button-danger" disabled={!canSubmit}>
+          <button type="submit" className="button-danger" disabled={!canSubmit}>
             {action === "login" ? t("confirmLogin") : t("confirmErase")}
           </button>
         </div>
-      </ModalSaveForm>
+      </form>
     </Modal>
   );
 }
