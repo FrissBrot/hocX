@@ -36,7 +36,11 @@ pytestmark = pytest.mark.owner_setup(reason="Vorbereitung löscht security_incid
 def _clean(db, monkeypatch):
     monkeypatch.setattr(read_service, "_alerts_cache", None)
     situation.clear_cache()
+    # Hält eine liegengebliebene Verbindung eines anderen Tests noch Zeilensperren, scheitert die
+    # Vorbereitung nach kurzer Zeit mit klarer Meldung statt den ganzen Lauf anzuhalten (R-19).
+    db.execute(text("SET LOCAL lock_timeout = '15s'"))
     db.execute(text("DELETE FROM security_incident"))
+    db.execute(text("SET LOCAL lock_timeout = 0"))
     monkeypatch.setattr(admin_auth_security, "enforce_rate_limit", lambda *args, **kwargs: None)
 
 

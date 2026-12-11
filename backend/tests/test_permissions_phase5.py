@@ -470,7 +470,7 @@ def test_reviewer_scope_also_limits_tags_stats_and_album_overview(db, org):
 
     db.add_all([
         PhotoAlbumItem(album_id=hidden.id, file_id=org.andere_photo.public_id, share_pending=True),
-        PhotoAlbumItem(album_id=album.id, file_id=uuid.uuid4(), share_pending=True),
+        PhotoAlbumItem(album_id=album.id, file_id=_file(db, org.tenant.id, "wartend.jpg", "image/jpeg").public_id, share_pending=True),
         PhotoAlbumTenantShare(album_id=hidden.id, tenant_id=org.other.id, status="pending"),
         PhotoAlbumTenantShare(album_id=album.id, tenant_id=org.other.id, status="pending"),
     ])

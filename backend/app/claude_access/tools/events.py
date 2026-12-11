@@ -5,6 +5,7 @@ from datetime import date
 
 from pydantic import BaseModel, ConfigDict
 
+from app.core.swiss_date import swiss_today
 from app.claude_access.policy import Output, Principal
 from app.claude_access.sources import events as source
 from app.claude_access.sources import protocols as protocol_source
@@ -57,7 +58,7 @@ def _event_item(event, masker, categories: dict[int, str]) -> dict:
 )
 def events_list(db, principal: Principal, args: EventsListInput) -> Output:
     offset = offset_of(args.cursor)
-    date_from = args.date_from if (args.date_from or args.date_to) else date.today()
+    date_from = args.date_from if (args.date_from or args.date_to) else swiss_today()
     masked = principal.mask_names_for("events")
     # Mit Namensmaskierung kein frei gewählter Tag-Filter (Tags können Namen enthalten; wie
     # files_search, N1). Die Tags der Verbindung gelten weiter.

@@ -9,7 +9,8 @@ from datetime import date, timedelta
 from pathlib import Path
 
 from fastapi import UploadFile
-from sqlalchemy import delete, func, or_, select, update
+from sqlalchemy import delete, func, or_, select, text, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.trash_scope import include_trashed
@@ -59,6 +60,7 @@ from app.services import cashflow_service, identity_verification_service, photo_
 from app.services.storage_service import StorageService
 from app.services.tenant_service import apply_tenant_profile_image
 from app.core.sql_like import LIKE_ESCAPE, contains_pattern
+from app.core.swiss_date import swiss_today
 
 _logger = logging.getLogger(__name__)
 
@@ -229,7 +231,7 @@ class AdminTenantService:
                 )
             )
         # Abgeleiteter Status (Admin-Redesign §2 B) - es gibt kein Statusfeld, nur diese Regeln.
-        today = today or date.today()
+        today = today or swiss_today()
         query = self._filter_status(query, status, today)
         storage_totals = self.storage_service.total_bytes_by_tenant(db)
         status_counts = self._status_counts(db, storage_totals, today)
@@ -429,7 +431,7 @@ class AdminTenantService:
         zulässig. Abgerundet (nie mehr versprechen als wahr ist), erst ab PUBLIC_COUNT_MINIMUM,
         damit kleine Zahlen keine Rückschlüsse erlauben."""
         # Nur laufende Verträge: ein abgelaufenes Vertragsende zählt nicht mehr (Offboarding, 0146)
-        today = date.today()
+        today = swiss_today()
         total = int(
             db.scalar(select(func.count(Tenant.id)).where(or_(Tenant.contract_ends_on.is_(None), Tenant.contract_ends_on >= today))) or 0
         )
@@ -557,9 +559,20 @@ class AdminTenantService:
         return self.upsert_plan(db, self._generate_code(db, Plan, payload.name), payload, admin_id=admin_id)
 
     def upsert_plan(self, db: Session, code: str, payload: AdminPlanWrite, *, admin_id: int | None = None) -> AdminPlanRead:
-        plan = db.get(Plan, code)
+        # Plan zuerst sperren: eine gleichzeitige Zuweisung dieses Plans (update_tenant_subscription
+        # sperrt ihn FOR SHARE) wartet, bis die neuen Plan-Features stehen, bzw. ist hier schon
+        # sichtbar und wird unten nachgeführt. Reihenfolge überall Plan -> Mandant.
+        # Wird der Plan empfohlen, auch den bisher empfohlenen Plan mitsperren - alle in Code-Reihenfolge
+        # wie _lock_plans_shared, sonst gegenseitiges Warten mit einem gleichzeitigen Planwechsel.
+        locked = Plan.code == code if not payload.is_featured else or_(Plan.code == code, Plan.is_featured.is_(True))
+        db.execute(select(Plan.code).where(locked).order_by(Plan.code).with_for_update()).all()
+        plan = db.scalar(select(Plan).where(Plan.code == code).execution_options(populate_existing=True))
         if plan is None:
             plan = Plan(code=code)
+        if payload.is_featured:
+            # Markierung umhängen: der alte und der neue empfohlene Plan dürfen innerhalb dieser
+            # Transaktion kurz gleichzeitig markiert sein, geprüft wird beim Commit.
+            db.execute(text("SET CONSTRAINTS ex_plan_single_featured DEFERRED"))
         plan.name = payload.name
         plan.price_monthly_rp, plan.price_yearly_rp = plan_pricing.complete(payload.price_monthly_rp, payload.price_yearly_rp)
         plan.included_user_limit = payload.included_user_limit
@@ -593,9 +606,18 @@ class AdminTenantService:
         changed: set[str] = set()
         # Feste Reihenfolge: apply_effective_storage_quota sperrt je Mandant (kein Deadlock mit dem Katalog-Import)
         for tenant_id in db.scalars(select(Tenant.id).where(Tenant.plan_code == code).order_by(Tenant.id)).all():
+            tenant = self._lock_tenant_row(db, tenant_id)
+            if tenant is None or tenant.plan_code != code:
+                continue  # inzwischen gelöscht oder auf einen anderen Plan gewechselt
             changed |= self._apply_plan_features(db, tenant_id, code, admin_id=admin_id)
             self.apply_effective_storage_quota(db, tenant_id)
-        db.commit()
+        try:
+            db.commit()
+        except IntegrityError as exc:
+            db.rollback()
+            if "ex_plan_single_featured" in str(exc.orig):
+                raise ValueError("Ein anderer Plan wurde gleichzeitig als empfohlen markiert. Bitte neu laden.") from exc
+            raise
         if _DOMAIN_FEATURES & changed:
             traefik_config_service.regenerate(db)
         return self._plan_read_model(db, plan)
@@ -611,6 +633,10 @@ class AdminTenantService:
         # unhandled 500 instead of a clean 4xx (hardening fix, audit 2026-09-24).
         if payload.plan_code is not None and db.get(Plan, payload.plan_code) is None:
             raise ValueError(f"Plan '{payload.plan_code}' existiert nicht")
+        # Bisherigen und neuen Plan FOR SHARE sperren, bevor der Mandant gesperrt wird (Reihenfolge
+        # Plan -> Mandant wie upsert_plan): ändert ein Admin gleichzeitig die Features eines dieser
+        # Pläne, läuft das eine nach dem anderen, und der Mandant bekommt den neuen Feature-Stand.
+        self._lock_plans_shared(db, {tenant.plan_code, payload.plan_code})
         # hocX Nonprofit: Wechsel auf einen Nonprofit-Plan nur mit Zulassung und Verifizierung -
         # gilt für jeden Weg hierher (Einzelwechsel, Sammelaktion, «Neuer Mandant»). Mandant vorher
         # sperren und neu lesen (gleiche Sperre wie Entscheid/Entzug), sonst könnte ein gleichzeitiger
@@ -649,8 +675,24 @@ class AdminTenantService:
         self.recompute_effective_storage_quota(db, tenant_id)
         return self._read_model(db, tenant)
 
+    @staticmethod
+    def _lock_plans_shared(db: Session, codes: set[str | None]) -> None:
+        wanted = sorted(code for code in codes if code)
+        if wanted:
+            db.execute(select(Plan.code).where(Plan.code.in_(wanted)).order_by(Plan.code).with_for_update(read=True)).all()
+
+    @staticmethod
+    def _lock_tenant_row(db: Session, tenant_id: int) -> Tenant | None:
+        """Mandantenzeile sperren und neu lesen (FOR NO KEY UPDATE, dieselbe Sperre wie
+        nonprofit_service.lock_tenant und apply_effective_storage_quota)."""
+        return db.scalar(
+            select(Tenant).where(Tenant.id == tenant_id).with_for_update(key_share=True).execution_options(populate_existing=True)
+        )
+
     def _apply_plan_features(self, db: Session, tenant_id: int, plan_code: str, *, admin_id: int | None) -> set[str]:
-        """Feature-Stand eines Mandanten an seinen Plan angleichen; Rückgabe: geänderte Codes."""
+        """Feature-Stand eines Mandanten an seinen Plan angleichen; Rückgabe: geänderte Codes.
+        Sperrt den Mandanten (Features setzen, Planwechsel und Planänderung warten aufeinander)."""
+        self._lock_tenant_row(db, tenant_id)
         plan_codes = set(db.scalars(select(PlanFeature.feature_code).where(PlanFeature.plan_code == plan_code)))
         rows = {row.feature_code: row for row in db.scalars(select(TenantFeature).where(TenantFeature.tenant_id == tenant_id))}
         changed: set[str] = set()
@@ -801,7 +843,9 @@ class AdminTenantService:
     def update_tenant_features(
         self, db: Session, tenant_id: int, enabled_codes: list[str], *, admin_id: int, read_only_codes: list[str] | None = None
     ) -> AdminTenantRead | None:
-        tenant = db.get(Tenant, tenant_id)
+        # Mandant sperren und neu lesen: ein gleichzeitiger Planwechsel (update_tenant_subscription)
+        # schreibt dieselben tenant_feature-Zeilen und wartet bzw. wird abgewartet.
+        tenant = self._lock_tenant_row(db, tenant_id)
         if tenant is None:
             return None
         wanted = set(enabled_codes)

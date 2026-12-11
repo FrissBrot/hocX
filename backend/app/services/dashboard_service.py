@@ -40,6 +40,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
+from app.core.swiss_date import swiss_today
 from app.core import runtime_metrics
 from app.core.dashboard_catalog_generated import CATALOG
 from app.core.db import run_in_savepoint
@@ -304,7 +305,7 @@ def _todos(db: Session, user: CurrentUser) -> dict[str, Any]:
     if not user.can(P.MEETINGS_READ) and not user.can(P.TODOS_COMPLETE_OWN):
         return {"items": [], "open": 0, "overdue": 0, "empty": True, "restricted": True}
     rows = _dump(list[TodoListItem], _call(todo_routes.list_my_todos, skip=0, limit=200, db=db, user=user))
-    today = date.today().isoformat()
+    today = swiss_today().isoformat()
     open_items = [row for row in rows if row.get("todo_status_code") not in ("done", "cancelled")]
     open_items.sort(key=lambda row: (row.get("resolved_due_date") or "9999-12-31"))
     overdue = sum(1 for row in open_items if row.get("resolved_due_date") and str(row["resolved_due_date"])[:10] < today)
@@ -328,7 +329,7 @@ def _agenda(db: Session, user: CurrentUser) -> dict[str, Any]:
     from app.core.security import require_permission
 
     require_permission(user, P.MEETINGS_READ)  # wie GET /api/events
-    today = date.today()
+    today = swiss_today()
     until = today + timedelta(days=AGENDA_DAYS)
     rows = db.execute(
         select(Event.public_id, Event.title, Event.event_date, Event.event_end_date, Event.start_time, Event.location, Event.tag,
@@ -680,8 +681,8 @@ def _attend(db: Session, user: CurrentUser) -> dict[str, Any]:
     # die Statistik); hier nur die Sichtbarkeit. Die Statistik verlangt meetings.read - ohne (eigene
     # Rolle nur mit reports.personal) bekäme das Widget 403 und bliebe auf «Wird geladen …» (1.12.2).
     if not user.can(P.MEETINGS_READ):
-        return {"year": date.today().year, "empty": True}
-    return {"year": date.today().year, "empty": False}
+        return {"year": swiss_today().year, "empty": True}
+    return {"year": swiss_today().year, "empty": False}
 
 
 COUNT_FIELDS = ("participant_count", "spezial_count1", "spezial_count2", "spezial_count3")
@@ -690,7 +691,7 @@ COUNT_FIELDS = ("participant_count", "spezial_count1", "spezial_count2", "spezia
 def _counts(db: Session, user: CurrentUser) -> dict[str, Any]:
     """Anzahlen je Termin (1.12): Teilnehmende und Zahlen-Spezialfelder der nächsten Termine (ab
     vor 30 Tagen), z. B. Kinder im Lager aus hitobito. Ohne Ferien/Feiertage und Absagen."""
-    today = date.today()
+    today = swiss_today()
     has_numbers = (
         (Event.participant_count > 0) | Event.spezial_count1.is_not(None) | Event.spezial_count2.is_not(None)
         | Event.spezial_count3.is_not(None)

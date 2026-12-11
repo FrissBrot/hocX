@@ -384,6 +384,22 @@ def test_verify_and_restore_test_only_in_the_night_window(monkeypatch):
     assert backup_worker.in_heavy_window(datetime(2026, 10, 15, 21, 0, tzinfo=UTC)) is True   # 23:00
 
 
+def test_daily_verify_does_not_drift_out_of_the_window(monkeypatch):
+    """F-366: endete der letzte Verify spät im Fenster, war er am Folgetag erst kurz vor/nach dem
+    Fensterende wieder fällig - ein Tag fiel aus. Fällig ist er jetzt, sobald Intervall minus
+    Fensterlänge vergangen ist; im selben Fenster nie zweimal."""
+    monkeypatch.setenv("BACKUP_HEAVY_WINDOW_HOURS", "1-5")
+    day = timedelta(hours=24)
+    last = datetime(2026, 10, 15, 2, 55, tzinfo=UTC)  # 04:55 Zürich, kurz vor Fensterende
+    next_window_start = datetime(2026, 10, 15, 23, 5, tzinfo=UTC)  # 01:05 Zürich am Folgetag
+    assert backup_worker.heavy_due(next_window_start, last, day) is True
+    assert backup_worker.heavy_due(last + timedelta(minutes=30), last, day) is False
+    assert backup_worker.heavy_due(next_window_start, None, day) is True
+    # Wöchentlich: weiterhin erst nach (fast) einer Woche
+    assert backup_worker.heavy_due(last + timedelta(days=6), last, timedelta(days=7)) is False
+    assert backup_worker.heavy_due(last + timedelta(days=6, hours=22), last, timedelta(days=7)) is True
+
+
 @pytest.mark.owner_setup(reason="Vorbereitung oder Aufräumen ändert append-only-Protokolle (audit_log, erasure_journal)")
 def test_worker_exports_the_erasure_journal_on_change_and_on_request(backup_env):
     """DEL-01: fortlaufende Kopie des Löschjournals im Repository - im Leerlauf nur bei Änderung

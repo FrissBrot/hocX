@@ -8,7 +8,7 @@ import pytest
 from fastapi import HTTPException
 
 from app.api.routes import cycle_configs as routes
-from app.models.entities import PhotoAlbum, PhotoAlbumItem, TableSnapshot
+from app.models.entities import PhotoAlbum, PhotoAlbumItem, StoredFile, TableSnapshot
 from tests.factories import make_current_user, make_cycle_config, make_tenant
 
 
@@ -21,7 +21,12 @@ def test_delete_impact_counts_what_the_cascade_removes(db):
     album = PhotoAlbum(tenant_id=tenant.id, name="Jahr 2026", kind="cycle", cycle_config_id=cycle.id, cycle_year=2026)
     db.add(album)
     db.flush()
-    db.add_all([PhotoAlbumItem(album_id=album.id, file_id=uuid.uuid4()), PhotoAlbumItem(album_id=album.id, file_id=uuid.uuid4())])
+    # Album-Einträge brauchen vorhandene Dateien (Migration 1050)
+    photos = [StoredFile(tenant_id=tenant.id, original_name=f"f{i}.jpg", mime_type="image/jpeg", storage_path=f"uploads/{uuid.uuid4().hex}",
+                         scan_status="clean") for i in range(2)]
+    db.add_all(photos)
+    db.flush()
+    db.add_all([PhotoAlbumItem(album_id=album.id, file_id=photo.public_id) for photo in photos])
     db.flush()
     admin = make_current_user(tenant.id, role="admin")
 

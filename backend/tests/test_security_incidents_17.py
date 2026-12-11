@@ -46,7 +46,11 @@ def _clean(monkeypatch):
 @pytest.fixture(autouse=True)
 def _no_other_incidents(db):
     # Vorfälle aus anderen Tests/Monitor-Läufen stören die Zähler (Testtransaktion, wird zurückgerollt)
+    # Hält eine liegengebliebene Verbindung eines anderen Tests noch Zeilensperren, scheitert die
+    # Vorbereitung nach kurzer Zeit mit klarer Meldung statt den ganzen Lauf anzuhalten (R-19).
+    db.execute(text("SET LOCAL lock_timeout = '15s'"))
     db.execute(text("DELETE FROM security_incident"))
+    db.execute(text("SET LOCAL lock_timeout = 0"))
 
 
 def _admin(db, role: str = "owner") -> CurrentAdmin:
