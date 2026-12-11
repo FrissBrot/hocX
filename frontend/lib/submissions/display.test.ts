@@ -27,7 +27,7 @@ describe("assignmentAudience / assignmentTiming", () => {
     expect(assignmentTiming(assignment({}), t)).toBe("display.timing.openUntilClosed");
   });
 
-  it("nimmt bei Listen den Namen und die Frist, bei Einzelabgaben den frühesten Stichtag", () => {
+  it("nimmt bei Listen den Namen und die Frist, bei Einzelabgaben den spätesten Stichtag", () => {
     const list = assignment({ source_type: "list", list_name: "Sponsoring", deadline: "2027-07-04" });
     expect(assignmentLine(list, t)).toBe("display.audience.listNamed(name=Sponsoring) · display.timing.until(date=04.07.2027)");
     expect(assignmentAudience(list, t, { listName: "Sponsoren" })).toBe("display.audience.listNamed(name=Sponsoren)");
@@ -38,7 +38,10 @@ describe("assignmentAudience / assignmentTiming", () => {
         { id: "2", element_ref: "manual-2", name: "B", window_start: null, window_end: "2027-01-15", is_default: false, responsible_participant_ids: [] },
       ],
     });
-    expect(assignmentLine(manual, t)).toBe("display.audience.manual(count=2) · display.timing.until(date=15.01.2027)");
+    expect(assignmentLine(manual, t)).toBe("display.audience.manual(count=2) · display.timing.until(date=01.02.2027)");
+    // Ein Element ohne Stichtag: offen, bis man sie schliesst
+    const open = assignment({ source_type: "manual", manual_elements: [{ ...manual.manual_elements![0], window_end: null }, manual.manual_elements![1]] });
+    expect(assignmentTiming(open, t)).toBe("display.timing.openUntilClosed");
     expect(assignmentAudience(assignment({ source_type: "manual", manual_elements: [] }), t)).toBe("display.audience.once");
   });
 });

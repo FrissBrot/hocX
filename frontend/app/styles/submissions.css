@@ -745,13 +745,13 @@
 .subm-detail-actions { display: flex; flex: none; align-items: center; gap: var(--space-1); }
 .subm-detail-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; gap: var(--space-4); }
 .subm-detail-top-single { grid-template-columns: minmax(0, 1fr); }
-.subm-detail-stats { display: grid; align-content: center; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--bg); }
+.subm-detail-stats { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; align-content: center; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--bg); }
 .subm-detail-stats-caption { font-size: var(--text-sm); }
 .subm-detail-tab { gap: var(--space-3); padding-top: var(--space-3); }
 .subm-detail-note { margin: 0; color: var(--muted); font-size: var(--text-sm); }
 
 /* Kasten «Link für Einreichende» */
-.subm-share-box { display: grid; align-content: center; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--accent-soft); }
+.subm-share-box { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; align-content: center; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--accent-soft); }
 .subm-share-box-internal { background: var(--bg); }
 .subm-share-box-head { display: flex; align-items: flex-start; gap: var(--space-2); color: var(--accent-strong); }
 .subm-share-box-title { display: grid; color: var(--text); }

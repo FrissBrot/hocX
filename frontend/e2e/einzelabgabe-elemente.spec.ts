@@ -58,7 +58,7 @@ test.describe("Einzelabgabe mit mehreren Elementen", () => {
 
     // Detailseite: eine Tabellenzeile je Abgabefeld mit verantwortlicher Person
     await page.goto("/submission-assignments", { timeout: 30_000 });
-    await page.locator("article.subm-card", { hasText: title }).getByRole("button", { name: title }).click();
+    await page.locator("article.subm-card", { hasText: title }).getByRole("button", { name: title, exact: true }).click();
     const detail = page.getByTestId("submission-detail");
     await expect(detail.locator(".subm-detail-row")).toHaveCount(2);
     await expect(detail.locator(".subm-detail-row", { hasText: "Fotos" })).toContainText(personName);

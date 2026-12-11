@@ -83,7 +83,7 @@ test.describe("Abgaben: offen, überfällig, öffnet später", () => {
     await setTheme(page, "light");
 
     // Tastatur: Titel der Karte öffnet die Detailseite (?assignment=…)
-    await card.getByRole("button", { name: title }).focus();
+    await card.getByRole("button", { name: title, exact: true }).focus();
     await page.keyboard.press("Enter");
     const detail = page.getByTestId("submission-detail");
     await expect(detail.getByRole("heading", { name: title, level: 1 })).toBeVisible();

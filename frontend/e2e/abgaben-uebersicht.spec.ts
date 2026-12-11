@@ -68,6 +68,8 @@ test.describe("Abgaben-Übersicht", () => {
     await page.evaluate(() => { document.documentElement.dataset.theme = "light"; });
     await page.screenshot({ path: testInfo.outputPath("abgaben-liste-390.png"), fullPage: true });
     await page.setViewportSize({ width: 1440, height: 1000 });
+    // Desktop-Ansicht wieder aufgebaut (der Wechsel mountet die Seite neu)
+    await expect(card).toBeVisible();
 
     await card.getByRole("button", { name: `Öffnen: ${title}` }).click();
     const detail = page.getByTestId("submission-detail");
@@ -80,10 +82,18 @@ test.describe("Abgaben-Übersicht", () => {
     await expect(detail.locator(".subm-detail-row")).toHaveCount(0);
     await filters.getByRole("tab", { name: /Alle\s*2/ }).click();
     await expect(detail.getByRole("columnheader", { name: "Anlass" })).toBeVisible();
+    await expect(detail.locator(".subm-detail-row")).toHaveCount(2);
     await page.screenshot({ path: testInfo.outputPath("abgaben-detail.png"), fullPage: true });
     await page.evaluate(() => { document.documentElement.dataset.theme = "dark"; });
     await page.screenshot({ path: testInfo.outputPath("abgaben-detail-dark.png"), fullPage: true });
     await page.evaluate(() => { document.documentElement.dataset.theme = "light"; });
+
+    // Smartphone: dieselbe Abgabe (gleiche Adresse) in der mobilen Ansicht
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.locator(".mobile-page-list").getByText(title).first()).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath("abgaben-detail-390.png"), fullPage: true });
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await expect(page.getByTestId("submission-detail").locator(".subm-detail-row")).toHaveCount(2);
 
     // Weitere Reiter
     await detail.getByRole("tab", { name: "Einstellungen" }).click();

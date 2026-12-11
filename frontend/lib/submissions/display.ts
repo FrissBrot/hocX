@@ -28,12 +28,12 @@ export function assignmentAudience(assignment: SubmissionAssignment, t: TFunc, c
   return count === 1 ? t("display.audience.once") : t("display.audience.manual", { count });
 }
 
-/** Frühester Stichtag einer Einzelabgabe (ISO) oder null. */
+/** Ende einer Einzelabgabe (ISO): der späteste Stichtag, solange jedes Element einen hat; sonst null
+ * (ein Element ohne Stichtag bleibt offen, bis man es schliesst). */
 function manualDeadline(assignment: SubmissionAssignment): string | null {
-  return (assignment.manual_elements ?? [])
-    .map((element) => element.window_end)
-    .filter((value): value is string => Boolean(value))
-    .sort()[0] ?? null;
+  const ends = (assignment.manual_elements ?? []).map((element) => element.window_end);
+  if (ends.length === 0 || ends.some((value) => !value)) return null;
+  return (ends as string[]).sort()[ends.length - 1];
 }
 
 /** Wann: «Jeweils bis 14 Tage nach dem Anlass», «Bis 04.07.2027», «Offen, bis du sie schliesst». */

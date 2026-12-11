@@ -191,7 +191,27 @@ export function MobileSubmissions({
     return `${t("countOfTotal", { count: counts.done, total: counts.total })} · ${doneNoun(assignment, counts.total, t)}`;
   }
 
-  async function openAssignment(assignment: SubmissionAssignment) {
+  // Gleiche Adresse wie auf dem Desktop (?assignment=<id>): geteilte Links und Zurück im Browser
+  useEffect(() => {
+    const fromUrl = () => {
+      const id = new URLSearchParams(window.location.search).get("assignment");
+      const found = id ? initialAssignments.find((assignment) => assignment.id === id) : undefined;
+      if (found) void openAssignment(found, false);
+      else setSelectedId(null);
+    };
+    fromUrl();
+    window.addEventListener("popstate", fromUrl);
+    return () => window.removeEventListener("popstate", fromUrl);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function closeAssignment() {
+    setSelectedId(null);
+    window.history.pushState(null, "", window.location.pathname);
+  }
+
+  async function openAssignment(assignment: SubmissionAssignment, push = true) {
+    if (push) window.history.pushState(null, "", `${window.location.pathname}?assignment=${encodeURIComponent(assignment.id)}`);
     setSelectedId(assignment.id);
     setElements([]);
     setElementFilter("all");
@@ -263,7 +283,7 @@ export function MobileSubmissions({
     try {
       await browserApiFetch(`/api/submission-assignments/${assignment.id}`, { method: "DELETE" });
       setAssignments((list) => list.filter((item) => item.id !== assignment.id));
-      setSelectedId(null);
+      closeAssignment();
       showToast(t("assignmentDeletedToast"), "success");
     } catch (error) {
       showToast(error instanceof Error ? error.message : t("assignmentDeleteFailed"), "error");
@@ -360,7 +380,7 @@ export function MobileSubmissions({
           title={selected.title}
           subtitle={countLine(selected) ? `${sourceMeta(selected)} · ${countLine(selected)}` : sourceMeta(selected)}
           backLabel={t("pageTitle")}
-          onBack={() => setSelectedId(null)}
+          onBack={closeAssignment}
           actions={
             canManage ? (
               <button type="button" className="mobile-icon-button" aria-label={t("colActions")} onClick={() => setActionsOpen(true)}>
@@ -614,7 +634,7 @@ export function MobileSubmissions({
     <div className="mobile-page mobile-page-list">
       <MobileSubHeader
         title={t("pageTitle")}
-        subtitle={t("pageIntroEmpty")}
+        subtitle={t("pageIntro")}
         backLabel={tMobile("tabs.more")}
         onBack={openMore}
         actions={

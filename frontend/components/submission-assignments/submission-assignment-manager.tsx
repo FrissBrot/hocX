@@ -93,8 +93,10 @@ export function SubmissionAssignmentManager({ initialAssignments, initialLinks, 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<FormState>(initialForm);
   // Detailseite (?assignment=…); unbekannte IDs zeigen die Übersicht
-  const [selectedId, setSelectedId] = useState<string | null>(
-    initialSelectedId && initialAssignments.some((assignment) => assignment.id === initialSelectedId) ? initialSelectedId : null,
+  // Beim Neuaufbau im Browser (z. B. Wechsel Smartphone/Desktop) gilt die aktuelle Adresse, nicht der
+  // Stand beim Laden der Seite: pushState ändert die Server-Props nicht.
+  const [selectedId, setSelectedId] = useState<string | null>(() =>
+    typeof window === "undefined" ? initialSelectedId : assignmentFromLocation() ?? initialSelectedId,
   );
   const [clamavStatus, setClamavStatus] = useState<"online" | "offline" | "unknown">("unknown");
   const [summaries, setSummaries] = useState<Record<string, AssignmentSummary>>({});
