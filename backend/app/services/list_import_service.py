@@ -192,6 +192,7 @@ class ListImportService:
         choices = choices or {}
         rows: list[_Row] = []
         skipped_empty = 0
+        token_total = 0
         for row_index, raw in enumerate(table.rows):
             cells: list[_Cell] = []
             for column in columns:
@@ -203,6 +204,12 @@ class ListImportService:
                     cells.append(_Cell(column, import_matching.excel_text(text) if table.format == "xlsx" else text))
                     continue
                 parts = import_matching.split_tokens(text) if column.value_type == "participants" else [text]
+                token_total += len(parts)
+                if token_total > import_matching.MAX_TOKENS_PER_FILE:
+                    raise TabularImportError(
+                        "list_import_too_many_values", "Zu viele Personen- oder Termin-Werte in einer Datei.",
+                        max=import_matching.MAX_TOKENS_PER_FILE,
+                    )
                 tokens = []
                 for token_index, part in enumerate(parts):
                     chosen = choices.get(f"{row_index}:{column.key}:{token_index}")

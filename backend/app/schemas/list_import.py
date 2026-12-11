@@ -89,4 +89,4 @@ class ListImportTemplateRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     format: Literal["csv", "xlsx"] = "csv"
-    rows: list[list[Annotated[str, StringConstraints(max_length=500)]]] = Field(default_factory=list, max_length=3)
+    rows: list[Annotated[list[Annotated[str, StringConstraints(max_length=500)]], Field(max_length=50)]] = Field(default_factory=list, max_length=3)

@@ -544,9 +544,9 @@ async def _preview_list_import_impl(  # loop-ok: nur über run_coroutine_in_thre
     require_permission(user, P.MEETINGS_EDIT)
     _get_definition_or_404(db, list_definition_id, user)
     try:
+        table = await _read_list_import(db, user, file)  # zuerst: Rate-Limit vor dem Parsen der Optionen
         mapping = tabular_import.parse_column_map(column_map)
         parsed_options = _import_options(options)
-        table = await _read_list_import(db, user, file)
         definition = _get_definition_or_404(db, list_definition_id, user)
         return import_service.preview(db, definition, table, scope=_import_scope(user), column_map=mapping, options=parsed_options)
     except (SQLAlchemyError, ValueError) as exc:
@@ -576,6 +576,7 @@ async def _import_list_impl(  # loop-ok: nur über run_coroutine_in_thread (core
     require_permission(user, P.MEETINGS_EDIT)
     _get_definition_or_404(db, list_definition_id, user)
     try:
+        table = await _read_list_import(db, user, file)  # zuerst: Rate-Limit vor dem Parsen der Optionen
         mapping = tabular_import.parse_column_map(column_map)
         parsed_options = _import_options(options)
         if parsed_options.create_missing_people:
@@ -584,13 +585,11 @@ async def _import_list_impl(  # loop-ok: nur über run_coroutine_in_thread (core
             from app.services.setup import service as setup_service
 
             setup_service.ensure_dpa_accepted(db, user.current_tenant_id)
-        table = await _read_list_import(db, user, file)
         definition = _get_definition_or_404(db, list_definition_id, user)
         result = import_service.run_import(db, definition, table, scope=_import_scope(user), column_map=mapping, options=parsed_options)
     except (SQLAlchemyError, ValueError) as exc:
         raise _import_http_error(db, exc) from exc
-    _sync_after_entry_change(db, tenant_id=user.current_tenant_id, list_definition_id=definition.id)
-    # Ohne Inhalte: nur Format und Zahlen
+    # Ohne Inhalte: nur Format und Zahlen; vor dem Nachführen, damit ein Fehler dort den Eintrag nicht verhindert
     audit.log(
         db, action="list.imported", actor=user, entity_type="list_definition", entity_id=definition.id,
         details={
@@ -598,6 +597,7 @@ async def _import_list_impl(  # loop-ok: nur über run_coroutine_in_thread (core
             "people_created": result.people_created, "open": result.open_count, "mode": "update" if parsed_options.key_column else "append",
         },
     )
+    _sync_after_entry_change(db, tenant_id=user.current_tenant_id, list_definition_id=definition.id)
     return result
 
 

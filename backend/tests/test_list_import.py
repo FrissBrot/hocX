@@ -358,3 +358,14 @@ def test_export_then_import_round_trip(db, fmt):
     assert preview.open_count == 0
     _import(db, user, target, exported, filename=f"liste.{fmt}")
     assert [entry.values_json for entry in _entries(db, target)] == [entry.values_json for entry in _entries(db, source)]
+
+
+def test_preview_limits_person_values_per_file_and_dedupes_spellings(db, monkeypatch):
+    tenant = make_tenant(db, "Grenze")
+    definition = _people_list(db, tenant.id)
+    user = _writer(db, tenant)
+    assert import_matching.split_tokens("anna; Anna ;ANNA; Ben") == ["anna", "Ben"]
+    monkeypatch.setattr(import_matching, "MAX_TOKENS_PER_FILE", 2)
+    with pytest.raises(HTTPException) as limited:
+        _preview(db, user, definition, _csv("Aufgabe;Helfende\nA;\"X, Y, Z\"\n"))
+    assert limited.value.detail["code"] == "list_import_too_many_values"

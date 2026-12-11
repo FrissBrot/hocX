@@ -347,7 +347,8 @@
     "list_import_create_forbidden": "Personen anlegen darf nur, wer Personen verwalten darf.",
     "list_import_too_many_people": "Zu viele neue Personen in einer Datei (höchstens {max}).",
     "list_import_nothing_mapped": "Keine Spalte der Datei ist einer Spalte der Liste zugeordnet.",
-    "list_import_options_invalid": "Die Importoptionen sind ungültig. Bitte den Dialog neu öffnen."
+    "list_import_options_invalid": "Die Importoptionen sind ungültig. Bitte den Dialog neu öffnen.",
+    "list_import_too_many_values": "Zu viele Personen- oder Termin-Werte in einer Datei (höchstens {max})."
   },
   "keyboard": {
     "skipToContent": "Zum Inhalt springen",

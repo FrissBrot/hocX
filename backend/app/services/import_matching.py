@@ -24,6 +24,8 @@ from app.models import Event, Participant
 
 MAX_CANDIDATES = 8
 MAX_TOKENS_PER_CELL = 200
+# Personen-/Termin-Werte je Datei (Security-Review 1.15: begrenzt Antwortgrösse der Vorschau)
+MAX_TOKENS_PER_FILE = 20_000
 MAX_DATE_CHARS = 64
 
 # Formelschutz des CSV-Exports (documents/exports.py, _csv_cell): «'» vor =, +, -, @, Tab, CR -
@@ -58,8 +60,13 @@ def split_tokens(value: str) -> list[str]:
     if not text:
         return []
     parts = re.split(r"[;\n]", text) if re.search(r"[;\n]", text) else text.split(",")
-    tokens = [" ".join(part.split()) for part in parts if part.strip()]
-    return list(dict.fromkeys(tokens))[:MAX_TOKENS_PER_CELL]
+    tokens: dict[str, str] = {}
+    for part in parts:
+        token = " ".join(part.split())
+        # Gleiche Person in anderer Schreibweise nur einmal («anna», «Anna»)
+        if token:
+            tokens.setdefault(match_key(token) or token, token)
+    return list(tokens.values())[:MAX_TOKENS_PER_CELL]
 
 
 def parse_day(value: str) -> date:
@@ -161,13 +168,14 @@ class PersonResolver:
                 self._first.setdefault(first, set()).add(row.id)
             if row.email:
                 self._emails.setdefault(row.email.strip().casefold(), set()).add(row.id)
-        self._added: dict[str, int] = {}
+        self._cache: dict[str, Match] = {}
 
     def add(self, participant_id: int, display_name: str) -> None:
         """Neu angelegte Person (Import «als Person ohne Login anlegen») für weitere Zeilen."""
         self._label[participant_id] = display_name
         self._active[participant_id] = True
         self._names.setdefault(match_key(display_name), set()).add(participant_id)
+        self._cache.clear()
 
     def knows(self, participant_id: int) -> bool:
         return participant_id in self._label
@@ -179,12 +187,14 @@ class PersonResolver:
         token = clean_cell(token)
         if not token:
             return _NOT_FOUND
-        if "@" in token:
-            ids = self._emails.get(token.casefold(), set()) if self._by_email else set()
-        else:
-            key = match_key(token)
-            ids = self._names.get(key, set()) or self._first.get(key, set())
-        return self._result(ids)
+        cache_key = token.casefold() if "@" in token else match_key(token)
+        if cache_key not in self._cache:
+            if "@" in token:
+                ids = self._emails.get(cache_key, set()) if self._by_email else set()
+            else:
+                ids = self._names.get(cache_key, set()) or self._first.get(cache_key, set())
+            self._cache[cache_key] = self._result(ids)
+        return self._cache[cache_key]
 
     def _result(self, ids: set[int]) -> Match:
         if not ids:
@@ -221,6 +231,7 @@ class EventResolver:
         rows = db.execute(
             select(Event.id, Event.title, Event.event_date, Event.event_end_date).where(Event.tenant_id == tenant_id)
         ).all()
+        self._cache: dict[str, Match] = {}
         self._by_day: dict[date, list[int]] = {}
         self._by_title: dict[str, list[int]] = {}
         self._label: dict[int, str] = {}
@@ -243,6 +254,12 @@ class EventResolver:
         text = clean_cell(text)
         if not text:
             return _NOT_FOUND
+        key = match_key(text)
+        if key not in self._cache:
+            self._cache[key] = self._match(text)
+        return self._cache[key]
+
+    def _match(self, text: str) -> Match:
         day, title = self._split(text)
         if day is not None and title:
             on_day = self._by_day.get(day, [])

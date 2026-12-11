@@ -347,7 +347,8 @@
     "list_import_create_forbidden": "Seules les personnes autorisées à gérer les personnes peuvent en créer.",
     "list_import_too_many_people": "Trop de nouvelles personnes dans un fichier (au maximum {max}).",
     "list_import_nothing_mapped": "Aucune colonne du fichier n’est associée à une colonne de la liste.",
-    "list_import_options_invalid": "Les options d’import ne sont pas valides. Veuillez rouvrir la boîte de dialogue."
+    "list_import_options_invalid": "Les options d’import ne sont pas valides. Veuillez rouvrir la boîte de dialogue.",
+    "list_import_too_many_values": "Trop de valeurs de personnes ou d’événements dans un fichier (au maximum {max})."
   },
   "keyboard": {
     "skipToContent": "Aller au contenu",
