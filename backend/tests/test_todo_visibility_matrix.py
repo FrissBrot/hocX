@@ -238,7 +238,10 @@ def test_claude_connector_uses_the_same_rule(db, org):
 
     def principal(user):
         config = SimpleNamespace(todos=SimpleNamespace(has_release=lambda: True, only_mine=False, only_open=False, tags_any=[]))
-        return SimpleNamespace(config=config, user=user, tenant_id=user.current_tenant_id, area_denial=lambda area: None)
+        from app.services.content_access import clearance_for
+
+        return SimpleNamespace(config=config, user=user, tenant_id=user.current_tenant_id, area_denial=lambda area: None,
+                               clearance=clearance_for(user, "connector"))
 
     for person in ("anna", "cleo", "emil", "admin"):
         rows = claude_todos.list_todos(db, principal(org.users[person]), claude_todos.ListArgs(), offset=0, limit=100)
