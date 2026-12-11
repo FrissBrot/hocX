@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { ColumnPicker, useColumnVisibility, type ColumnDef } from "@/components/admin/column-picker";
 import { getRoleOptions } from "@/components/admin/admin-tenant-settings-modal";
+import { AdminUserRemovalModal, type RemovalTarget } from "@/components/admin/admin-user-removal-modal";
 import { AdminUserCreateModal } from "@/components/admin/admin-user-create-modal";
 import { TenantPicker } from "@/components/admin/tenant-picker";
 import { locales, localeConfig } from "@/i18n/locale-config.generated";
@@ -64,6 +65,7 @@ function emptyForm(): AdminUserForm {
 export function AdminUserManagement({ initialPage }: { initialPage: AdminUserPage }) {
   const t = useTranslations("admin");
   const tUm = useTranslations("admin.userManagement");
+  const tR = useTranslations("admin.userRemoval");
   const tNav = useTranslations("nav");
   const roleOptions = useMemo(() => getRoleOptions(t), [t]);
   const roleLabel = (user: UserSummary) => rolesLabel(user.roles, tNav);
@@ -84,6 +86,7 @@ export function AdminUserManagement({ initialPage }: { initialPage: AdminUserPag
   const [originalLogin, setOriginalLogin] = useState(false);
   const [userModalOpen, setUserModalOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
+  const [removalTarget, setRemovalTarget] = useState<RemovalTarget | null>(null);
   const [userForm, setUserForm] = useState<AdminUserForm>(emptyForm);
   const [editTenantName, setEditTenantName] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
@@ -270,6 +273,9 @@ export function AdminUserManagement({ initialPage }: { initialPage: AdminUserPag
                 <button type="button" className="button-secondary" disabled={!user.email || !user.is_active} onClick={() => void sendAccessLink(user)}>
                   {user.login_enabled ? tUm("accessLink.reset") : tUm("accessLink.invite")}
                 </button>
+                <button type="button" className="button-danger" onClick={() => setRemovalTarget({ id: user.id, displayName: user.display_name, email: user.email, tenantName: user.tenant_name ?? "" })}>
+                  {tR("removeButton")}
+                </button>
               </div>
             </td>
           </tr>
@@ -368,6 +374,8 @@ export function AdminUserManagement({ initialPage }: { initialPage: AdminUserPag
         onCreated={() => table.reload()}
         defaultTenantId={table.filters.tenant_id}
       />
+
+      <AdminUserRemovalModal target={removalTarget} onClose={() => setRemovalTarget(null)} onDone={() => table.reload()} />
 
       <MfaAdminModal
         open={!!mfaModalUser}

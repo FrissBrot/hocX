@@ -1689,6 +1689,51 @@ def update_user(
     return user
 
 
+@router.post("/users/{user_id}/remove-login", dependencies=[Depends(require_step_up("user-manage"))], status_code=204)
+def remove_user_login(
+    user_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    current_admin: CurrentAdmin = Depends(require_admin_write),
+):
+    """«Login entfernen»: Person bleibt, Login/Sitzungen/Passwort/Faktoren fallen weg. Der letzte
+    handlungsfähige Administrator einer Organisation bleibt geschützt (409)."""
+    internal_user_id = _resolve_user_id(db, user_id)
+    tenant_id = db.scalar(select(AppUser.tenant_id).where(AppUser.id == internal_user_id))
+    try:
+        found = user_service.remove_login(db, internal_user_id)
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="Login could not be removed") from exc
+    if not found:
+        raise HTTPException(status_code=404, detail="User not found")
+    audit.log(db, action="admin.user_login_removed", actor_email=current_admin.email, tenant_id=tenant_id,
+              entity_type="user", entity_id=internal_user_id)
+    admin_action_alert.alert(db, "user_access_changed", actor=current_admin, tenant_id=tenant_id)
+
+
+@router.post("/users/{user_id}/erase", dependencies=[Depends(require_step_up("user-manage"))], status_code=204)
+def erase_user_person(
+    user_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    current_admin: CurrentAdmin = Depends(require_admin_write),
+):
+    """«Person löschen (anonymisieren)»: bestehende Personenlöschung samt Vergessen in Audit-Log und
+    Anmeldeereignissen. Nicht umkehrbar; der letzte Administrator einer Organisation bleibt geschützt (409)."""
+    internal_user_id = _resolve_user_id(db, user_id)
+    tenant_id = db.scalar(select(AppUser.tenant_id).where(AppUser.id == internal_user_id))
+    try:
+        found = user_service.erase_person(db, internal_user_id)
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="Person could not be deleted") from exc
+    if not found:
+        raise HTTPException(status_code=404, detail="User not found")
+    # Ohne Inhalte: nur Aktion und Organisation; die Kennung der gelöschten Person bleibt nicht im Audit-Log
+    audit.log(db, action="admin.user_person_erased", actor_email=current_admin.email, tenant_id=tenant_id,
+              entity_type="user")
+    admin_action_alert.alert(db, "user_access_changed", actor=current_admin, tenant_id=tenant_id)
+
+
 @router.get("/users/{user_id}/mfa", response_model=UserMfaRead)
 def get_user_mfa(
     user_id: uuid.UUID,

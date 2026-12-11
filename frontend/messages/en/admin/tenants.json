@@ -38,6 +38,23 @@
     "passkeyCount": "{count, plural, =0 {No passkey} one {# passkey} other {# passkeys}}",
     "neverLoggedIn": "Never"
   },
+  "userRemoval": {
+    "removeButton": "Remove",
+    "title": "Remove {name}",
+    "intro": "Account of {name} ({email}) in the organization {tenant}. Choose what should happen.",
+    "noEmail": "no email",
+    "loginTitle": "Remove login",
+    "loginText": "The account is deleted: no more login, all sessions end, password, passkeys and factors are removed. The person stays in the organization with their whole history (protocols, to-dos, fines, bookings). A new login is possible later by invitation.",
+    "eraseTitle": "Delete person (anonymize)",
+    "eraseText": "Account and person are deleted, and the email and identifiers in the audit log and in the sign-in events are removed. This cannot be undone.",
+    "lastAdmin": "The last administrator of an organization cannot be removed; first give the administrator role to someone else.",
+    "confirmName": "Type the name \"{name}\" to confirm",
+    "confirmLogin": "Remove login",
+    "confirmErase": "Delete person permanently",
+    "loginRemoved": "Login removed",
+    "personErased": "Person deleted",
+    "failed": "Action failed"
+  },
   "userManagement": {
     "toolbarTitle": "Participants",
     "toolbarDescription": "All participants across every organization. Each account belongs to exactly one organization.",

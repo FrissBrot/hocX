@@ -38,6 +38,23 @@
     "passkeyCount": "{count, plural, =0 {Kein Passkey} one {# Passkey} other {# Passkeys}}",
     "neverLoggedIn": "Noch nie"
   },
+  "userRemoval": {
+    "removeButton": "Entfernen",
+    "title": "{name} entfernen",
+    "intro": "Konto von {name} ({email}) in der Organisation {tenant}. Wähle, was passieren soll.",
+    "noEmail": "keine E-Mail",
+    "loginTitle": "Login entfernen",
+    "loginText": "Das Konto wird gelöscht: kein Login mehr, alle Sitzungen enden, Passwort, Passkeys und Faktoren werden entfernt. Die Person bleibt mit ihrer ganzen Geschichte (Protokolle, Pendenzen, Bussen, Buchungen) in der Organisation. Ein neuer Login ist später per Einladung möglich.",
+    "eraseTitle": "Person löschen (anonymisieren)",
+    "eraseText": "Konto und Person werden gelöscht, E-Mail und Kennungen im Audit-Log und in den Anmeldeereignissen werden entfernt. Das ist nicht umkehrbar.",
+    "lastAdmin": "Der letzte Administrator einer Organisation lässt sich nicht entfernen; vergib zuerst die Administrator-Rolle an eine andere Person.",
+    "confirmName": "Zur Bestätigung den Namen «{name}» eintippen",
+    "confirmLogin": "Login entfernen",
+    "confirmErase": "Person endgültig löschen",
+    "loginRemoved": "Login entfernt",
+    "personErased": "Person gelöscht",
+    "failed": "Aktion fehlgeschlagen"
+  },
   "userManagement": {
     "toolbarTitle": "Teilnehmer",
     "toolbarDescription": "Alle Teilnehmer über alle Mandanten hinweg. Jedes Konto gehört genau einem Mandanten.",

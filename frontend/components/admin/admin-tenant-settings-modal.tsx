@@ -15,6 +15,7 @@ import {
   BillingCycleToggle,
   PlanOption,
 } from "@/components/admin/admin-plan-utils";
+import { AdminUserRemovalModal, type RemovalTarget } from "@/components/admin/admin-user-removal-modal";
 import { AdminUserCreateModal } from "@/components/admin/admin-user-create-modal";
 import { MfaAdminModal } from "@/components/security/mfa-admin-modal";
 import { Badge } from "@/components/ui/badge";
@@ -129,6 +130,7 @@ export function AdminTenantSettingsModal({ open, onClose, tenant, onSaved, embed
   }, [tenantUsers, userSearch]);
   const [mfaModalUser, setMfaModalUser] = useState<AdminTenantUser | null>(null);
   const [addUserOpen, setAddUserOpen] = useState(false);
+  const [removalTarget, setRemovalTarget] = useState<RemovalTarget | null>(null);
 
   const [cleanupCounts, setCleanupCounts] = useState<TenantCleanupCounts | null>(null);
   const [cleanupLoading, setCleanupLoading] = useState(false);
@@ -484,26 +486,6 @@ export function AdminTenantSettingsModal({ open, onClose, tenant, onSaved, embed
     }
   }
 
-  async function removeUser(userId: string, displayName: string) {
-    if (!tenant) return;
-    if (
-      !(await confirm({
-        message: t("tenantModal.toasts.userDeleteConfirm", { name: displayName }),
-        tone: "danger",
-        confirmLabel: t("tenantModal.table.delete")
-      }))
-    )
-      return;
-    try {
-      await stepUpFetch("user-manage", `/api/admin/tenants/${tenant.id}/users/${userId}`, { method: "DELETE" });
-      setTenantUsers((current) => current.filter((u) => u.user_id !== userId));
-      showToast(t("tenantModal.toasts.userDeleted"), "success");
-    } catch (error) {
-      showToast(error instanceof Error ? error.message : t("tenantModal.toasts.userDeleteFailed"), "error");
-    }
-  }
-
-
   if (!tenant) {
     return null;
   }
@@ -556,6 +538,7 @@ export function AdminTenantSettingsModal({ open, onClose, tenant, onSaved, embed
       onCreated={() => void loadTenantUsers(tenant.id)}
       fixedTenant={{ id: tenant.id, name: tenant.name }}
     />
+    <AdminUserRemovalModal target={removalTarget} onClose={() => setRemovalTarget(null)} onDone={() => void loadTenantUsers(tenant.id)} />
     <MfaAdminModal
       open={!!mfaModalUser}
       onClose={() => setMfaModalUser(null)}
@@ -937,7 +920,7 @@ export function AdminTenantSettingsModal({ open, onClose, tenant, onSaved, embed
                           </button>
                         </td>
                         <td className="admin-cell-end">
-                          <button type="button" className="button-danger" aria-label={t("tenantModal.table.deleteAria", { name: u.display_name })} onClick={() => removeUser(u.user_id, u.display_name)}>
+                          <button type="button" className="button-danger" aria-label={t("tenantModal.table.deleteAria", { name: u.display_name })} onClick={() => setRemovalTarget({ id: u.user_id, displayName: u.display_name, email: u.email, tenantName: tenant.name })}>
                             {t("tenantModal.table.delete")}
                           </button>
                         </td>
