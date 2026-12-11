@@ -80,8 +80,7 @@ def fines_enabled(db: Session, tenant_id: int | None, *, write: bool = False, co
     ``user.has_feature`` bzw. ``require_feature``."""
     if tenant_id is None or not switch_on(db, tenant_id):
         return False
-    # wie effective_features: auch die Voraussetzung finance (requires) muss im selben Zustand gebucht sein
-    codes = {F.FINANCE.value, F.FINES.value, code}
+    codes = {F.FINES.value, code}
     allowed = ("full",) if write else ("full", "read_only")
     from app.models import TenantFeature
 
