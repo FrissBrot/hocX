@@ -19,6 +19,7 @@ from app.models import (
     DocumentAsset,
     DocumentBrand,
     DocumentBrandRevision,
+    TenantOrganizationDetails,
     DocumentComponent,
     DocumentTemplate,
     DocumentTemplateAssignment,
@@ -168,6 +169,7 @@ class TenantCloneService:
         self._partial_tenant_id = new_tenant.id
         cycle_config_map = self._clone_cycle_configs(db, source.id, new_tenant.id)
         self._clone_document_brands(db, source.id, new_tenant.id)
+        self._clone_organization_details(db, source.id, new_tenant.id)
         finance_account_map = self._clone_finance_accounts(db, source.id, new_tenant.id)
         self._clone_fine_tariff(db, source.id, new_tenant.id, finance_account_map)
         # Cloned before element_definitions/templates (mirrors _clone_full_impl's ordering)
@@ -227,6 +229,7 @@ class TenantCloneService:
         participant_map = self._clone_participants(db, source.id, new_tenant.id)
         cycle_config_map = self._clone_cycle_configs(db, source.id, new_tenant.id)
         self._clone_document_brands(db, source.id, new_tenant.id)
+        self._clone_organization_details(db, source.id, new_tenant.id)
         event_map = self._clone_events(db, source.id, new_tenant.id, group_map=group_map, participant_map=participant_map)
         # Fuer im Editor gewaehlte (als public UUID gespeicherte) Referenzen in Block-Snapshots,
         # siehe remap_block_configuration.
@@ -476,6 +479,13 @@ class TenantCloneService:
             id_map[row.id] = new_row.id
         db.commit()
         return id_map
+
+    def _clone_organization_details(self, db: Session, source_tenant_id: int, new_tenant_id: int) -> None:
+        """Stammdaten der Organisation (1.15): Adresse, Kontakt, Bank/IBAN, UID, freier Text."""
+        source = db.get(TenantOrganizationDetails, source_tenant_id)
+        if source is not None:
+            db.add(_copy_row(source, {"tenant_id": new_tenant_id}))
+            db.flush()
 
     def _clone_document_brands(self, db: Session, source_tenant_id: int, new_tenant_id: int) -> None:
         """Document-Studio-Assets (Dateien werden kopiert) und Brand-Profile samt Revisionen.

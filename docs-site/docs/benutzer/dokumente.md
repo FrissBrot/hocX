@@ -162,7 +162,8 @@ Seite», «Fusszeile auf jeder Seite») eine von drei Möglichkeiten. Die Einste
   in der Fusszeile. Nur die Angaben, die du hier änderst, gelten fest für diese Vorlage; sie
   sind mit «Angepasst» markiert und lassen sich einzeln mit **Wie im Erscheinungsbild**
   zurücksetzen. Alles andere übernimmt weiter Änderungen aus dem Erscheinungsbild. Die Angaben
-  der A4-Fusszeile selbst (Adresse, Telefon usw.) pflegst du im Erscheinungsbild.
+  der A4-Fusszeile selbst (Adresse, Telefon usw.) pflegst du in den
+  [Kontakt- und Rechnungsangaben](einstellungen.md#kontakt) der Organisation.
 - **Ausgeblendet:** Diese Vorlage hat keine Kopf- bzw. Fusszeile.
 
 **Erweitert öffnen** wechselt zur freien Gestaltung unten; beide Modi bearbeiten dieselbe
@@ -294,7 +295,7 @@ Studio-Zugriff), die Werkzeugleiste zeigt «Konflikt · nicht gespeichert».
 Elemente einer mitgelieferten Struktur, die für die Vorlage nötig sind, sind gesperrt und lassen
 sich nicht löschen.
 
-## Corporate Design (Brand Studio)
+## Corporate Design (Brand Studio) {#corporate-design}
 
 Unter **Dokumente → Corporate Design** legen Admins fest, wie die Dokumente der Organisation aussehen.
 Es kann mehrere **Profile** geben (z. B. «Standard» und «Jubiläum»), eines ist der **Standard**.
@@ -308,17 +309,25 @@ der Prüfvermerk zeigt. Dazu vier Abschnitte, die es gleich auch in der Einricht
 
 - **Logos:** Hauptlogo (helle Flächen), Logo für dunkle Flächen (hell/weiss) und ein quadratisches
   Signet. Die Vorlagen wählen selbst: auf farbigen Titelbändern das Logo für dunkle Flächen, in
-  kleinen Kopfzeilen das Signet. Fehlt eine Variante, erscheint das Hauptlogo; fehlt ein
-  Dokument-Logo ganz, das Logo der Organisation (Einrichtung › Organisation).
+  kleinen Kopfzeilen das Signet. Ohne eigenes Bild folgen Hauptlogo und Signet dem Logo der
+  Organisation (Hinweis «Folgt dem Logo der Organisation.» mit Link **Logo ändern**); ein eigenes
+  Bild setzt **Wie Organisation** wieder zurück. Fehlt eine Variante, erscheint das Hauptlogo.
+  Das Logo der Organisation liegt auch unter **Bilder und Schriften** (Kategorie Logos, Markierung
+  «Logo der Organisation») und folgt dort jeder Änderung im Profil.
 - **Schriften:** Titel- und Textschrift aus 14 mitgelieferten Schriften (u. a. Inter, Source Sans 3,
   Source Serif 4, Lato, Merriweather, Montserrat, Open Sans, IBM Plex, Roboto Slab, Work Sans,
   Liberation, Noto Sans; alle bei hocX gespeichert, nichts wird aus dem Internet geladen, eine
   Schriftprobe zeigt die Wahl)
   oder eine eigene Schriftdatei (WOFF2, WOFF, TTF, OTF bis 8 MB). Beim Hochladen bestätigt ihr,
   dass eure Organisation die Schrift verwenden darf. Fehlende Zeichen ergänzt Noto Sans.
-- **Fusszeile A4:** Adresse, Telefon, E-Mail, Website, Bank/IBAN, UID/Handelsregister und ein
-  freier Text, je Feld ein- oder ausschaltbar. Eingeschaltet erscheint die Fusszeile in allen
-  Vorlagen mit Fusszeile.
+- **Fusszeile A4:** Adresse, Telefon, E-Mail, Website, Bank / IBAN, UID / Handelsregister und
+  ein freier Text. Die Werte kommen aus den [Kontakt- und Rechnungsangaben](einstellungen.md#kontakt)
+  der Organisation (Link **Organisationsangaben bearbeiten**). Je Angabe gibt es den Schalter
+  **Anzeigen** und **Übersteuern**: Eine übersteuerte Angabe gilt nur für dieses Erscheinungsbild
+  (die Adresse dann in Teilen), **Wie Organisation** stellt sie wieder auf die Organisationswerte
+  zurück. Die Adresse steht wahlweise **Einzeilig** («Strasse Nr., PLZ Ort», Standard) oder
+  **Mehrzeilig**. Der Schalter «A4-Fusszeile mit den Angaben der Organisation» blendet die
+  Fusszeile in allen Vorlagen mit Fusszeile ein.
 - **Briefpapier:** euer Briefpapier als PDF oder Bild für Seite 1 und für die Folgeseiten (ein
   zweiseitiges PDF liefert beide). Es liegt ganzseitig unter dem Inhalt; der Satzspiegel (Ränder,
   zusätzlicher Abstand oben auf Seite 1) und das Ausblenden der Kopf-/Fusszeile der Vorlage sind

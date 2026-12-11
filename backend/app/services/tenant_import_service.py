@@ -52,6 +52,7 @@ from app.models import (
     DocumentExport,
     DocumentRegistry,
     DocumentAsset,
+    TenantOrganizationDetails,
     DocumentBrand,
     DocumentBrandRevision,
     DocumentComponent,
@@ -452,6 +453,10 @@ class TenantImportService:
         self._import_simple(Leader, self._t("leader"), "leader", {"tenant_id": new_tenant.id})
         participant_map = self._import_participants(new_tenant.id)
         cycle_config_map = self._import_simple(CycleConfig, self._t("cycle_config"), "cycle_config", {"tenant_id": new_tenant.id})
+        # Stammdaten der Organisation (1.15; ältere Exporte haben keine)
+        for row in self._t("tenant_organization_details")[:1]:
+            self.db.add(self._build(TenantOrganizationDetails, self._resolve_row("tenant_organization_details", row), {"tenant_id": new_tenant.id}))
+            self.db.flush()
         document_style_map = self._import_document_brands(new_tenant.id)
         event_map = self._import_events(new_tenant.id, group_map, participant_map)
         # Fuer im Editor gewaehlte (als public UUID gespeicherte) Referenzen in Block-Snapshots,

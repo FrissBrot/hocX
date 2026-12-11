@@ -60,6 +60,7 @@ from app.models import (
     DocumentAsset,
     DocumentBrand,
     DocumentBrandRevision,
+    TenantOrganizationDetails,
     DocumentComponent,
     DocumentTemplate,
     DocumentTemplateAssignment,
@@ -334,6 +335,10 @@ class TenantExportService:
             row["storage_path"] = self._register_file(settings.storage_root, asset.storage_path, f"files/document_assets/{asset.id}")
             asset_rows.append(row)
         tables["document_asset"] = asset_rows
+        # Stammdaten der Organisation (1.15, Fusszeile der Dokumente)
+        tables["tenant_organization_details"] = self._rows(
+            db.scalars(select(TenantOrganizationDetails).where(TenantOrganizationDetails.tenant_id == tenant_id)).all(), "tenant_organization_details"
+        )
         brands = db.scalars(select(DocumentBrand).where(DocumentBrand.tenant_id == tenant_id)).all()
         tables["document_brand"] = self._rows(brands, "document_brand")
         brand_ids = [brand.id for brand in brands]

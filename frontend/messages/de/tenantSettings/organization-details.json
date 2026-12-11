@@ -1,0 +1,53 @@
+{
+  "organizationDetails": {
+    "title": "Kontakt- und Rechnungsangaben",
+    "description": "Adresse, Kontakt, Bank und UID der Organisation. Dokumente übernehmen sie in die A4-Fusszeile.",
+    "setupDescription": "Optional: Adresse, Kontakt, Bank und UID für die Fusszeile von Dokumenten.",
+    "laterHint": "Alle Angaben sind freiwillig. Du kannst sie später unter Einstellungen › Organisation › Profil ergänzen.",
+    "documentsHint": "Was davon in der Fusszeile erscheint, legst du im Erscheinungsbild fest. Bank und IBAN sind intern: Sie erscheinen nur in Dokumenten, deren Fusszeile sie zeigt.",
+    "saved": "Kontakt- und Rechnungsangaben gespeichert",
+    "saveFailed": "Speichern fehlgeschlagen",
+    "loadFailed": "Die Angaben konnten nicht geladen werden.",
+    "unsaved": "Ungespeicherte Änderungen",
+    "discard": "Verwerfen",
+    "group": {
+      "address": "Adresse",
+      "contact": "Kontakt",
+      "billing": "Bank und Angaben für Dokumente"
+    },
+    "field": {
+      "street": "Strasse",
+      "house_number": "Nr.",
+      "address_extra": "Adresszusatz",
+      "postal_code": "PLZ",
+      "city": "Ort",
+      "country": "Land",
+      "phone": "Telefon",
+      "email": "E-Mail",
+      "website": "Website",
+      "bank_name": "Bank",
+      "iban": "IBAN",
+      "uid": "UID / Handelsregister",
+      "footer_note": "Freier Text"
+    },
+    "placeholder": {
+      "iban": "CH00 0000 0000 0000 0000 0",
+      "uid": "CHE-123.456.789"
+    },
+    "help": {
+      "uid": "Eine UID beginnt mit CHE und wird geprüft; sonst freier Text, zum Beispiel ein Handelsregistereintrag.",
+      "footer_note": "Zum Beispiel «Gemeinnützige Organisation» oder ein Spendenhinweis.",
+      "address_extra": "Optional, zum Beispiel c/o oder Postfach."
+    },
+    "errors": {
+      "iban_invalid": "Die IBAN ist ungültig. Bitte Länge und Prüfziffer kontrollieren.",
+      "uid_format": "Eine UID hat das Format CHE-123.456.789.",
+      "uid_check_digit": "Die Prüfziffer der UID stimmt nicht.",
+      "email_invalid": "Bitte eine gültige E-Mail-Adresse eingeben.",
+      "website_invalid": "Bitte eine gültige Website eingeben, zum Beispiel www.beispiel.ch.",
+      "phone_invalid": "Die Telefonnummer darf nur Ziffern, Leerzeichen und + ( ) / . - enthalten.",
+      "postal_code_invalid": "Die PLZ ist ungültig (Schweiz und Liechtenstein: vier Ziffern).",
+      "too_long": "Die Angabe ist zu lang."
+    }
+  }
+}

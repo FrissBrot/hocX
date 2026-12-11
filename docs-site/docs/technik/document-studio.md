@@ -188,6 +188,26 @@ Haupt-, Zweit-, Akzent- und Überschriftenfarbe, Logo, Schriften, Grundgrösse).
 Auswahl beim Export: explizit gewähltes Profil > Profil der Zuweisung > Profil der Vorlage >
 Standardprofil des Mandanten.
 
+### Stammdaten der Organisation und Organisationslogo (1.15)
+
+- **Fusszeile:** Adresse (Teile), Telefon, E-Mail, Website, Bank/IBAN, UID und freier Text liegen in
+  `tenant_organization_details` (Migration 1030, `services/organization_details_service.py`, Route
+  `GET/PUT /api/organization-details`, nur `settings.manage`). `brand.effective_contact` nimmt je
+  Angabe den Wert des Profils (`organization.*`, `header_footer.footer_text`), sonst den der
+  Organisation; die Adresse gilt als Einheit (Teilfelder `street` … `country`, Freitext
+  `organization.address` aus der Zeit vor 1.15). `header_footer.footer_address_format`
+  (`single`/`multi`) steuert die Kontaktzeile; Zeilenumbrüche in `brand.footer_contact_line` und
+  `organization.address` setzt der Compiler als Umbruch (`MULTILINE_BINDINGS`).
+  `organization.place` fällt auf den Ort der Organisation zurück.
+- **Logo:** `resolve_brand` nimmt für `logo` und `logo_mark` ohne eigenes Asset das Logo der
+  Organisation (`tenant.profile_image_path`). `documents/tenant_logo.py` spiegelt es als Asset der
+  Kategorie `logo` (`document_asset.tenant_logo_source`, höchstens eines je Mandant): beim
+  Ändern/Entfernen des Logos (`tenant_service`, Plattform-Admin) und idempotent in
+  `GET /document-assets` (Bestand). Ersetzen tauscht die Datei desselben Assets; entfernt wird nur
+  ein unbenutztes, ein verwendetes verliert nur die Markierung.
+- **Claude-Connector:** liest die Tabelle nicht (keine Rechte für `hocx_connector`): Bank/IBAN
+  sind intern, für die Werkzeuge bringen Adresse und Kontakt keinen Mehrwert.
+
 ## Vorlagen und Auswahlregel (`template_service.py`)
 
 Systemvorlagen (`system_templates.py`, 26 Stück) decken alle 16 Dokumenttypen ab, wichtige Typen

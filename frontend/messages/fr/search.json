@@ -87,6 +87,10 @@
       "label": "Image de l’organisation",
       "keywords": "logo image blason avatar"
     },
+    "organizationDetails": {
+      "label": "Coordonnées et données de facturation",
+      "keywords": "adresse rue NPA localité téléphone e-mail site web banque IBAN IDE registre du commerce pied de page"
+    },
     "eventFields": {
       "label": "Champs des rendez-vous",
       "keywords": "champs rendez-vous lieu point de rencontre matériel tenue"

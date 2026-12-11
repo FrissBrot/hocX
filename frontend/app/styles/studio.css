@@ -2474,21 +2474,92 @@
   height: 85px;
 }
 
-.brand-identity-footer {
+/* A4-Fusszeile (1.15): je Angabe eine Zeile - Bezeichnung, Wert aus den Organisationsangaben
+   (bzw. Eingabe, wenn übersteuert), Herkunft; rechts in einer ausgerichteten Spalte «Wie
+   Organisation/Übersteuern» und der Schalter «Anzeigen». */
+.brand-footer-format {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
 }
 
-.brand-identity-footer-row {
+.brand-identity-source {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  align-items: baseline;
+}
+
+.brand-footer-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.brand-footer-item {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--space-3);
-  align-items: end;
+  align-items: center;
+  padding: var(--space-2) var(--space-3);
 }
 
-.brand-identity-footer-toggle {
-  padding-bottom: var(--space-2);
+.brand-footer-item + .brand-footer-item {
+  border-top: 1px solid var(--border);
+}
+
+.brand-footer-item-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.brand-footer-value {
+  overflow-wrap: anywhere;
+}
+
+.brand-footer-badge {
+  font-size: var(--text-xs);
+}
+
+.brand-footer-item-actions {
+  display: grid;
+  grid-template-columns: auto 7.5rem;
+  gap: var(--space-2);
+  align-items: center;
+  justify-items: end;
+}
+
+.brand-footer-switch {
+  align-items: center;
+  justify-self: start;
+}
+
+.brand-footer-address {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.brand-footer-address > * {
+  min-width: 0;
+}
+
+.brand-footer-address-street,
+.brand-footer-address-city {
+  grid-column: span 3;
+}
+
+.brand-footer-address-address_extra,
+.brand-footer-address-country {
+  grid-column: 1 / -1;
 }
 
 .brand-identity-font-upload {
@@ -2498,13 +2569,16 @@
 }
 
 @media (max-width: 640px) {
-  .brand-identity-footer-row {
+  .brand-footer-item {
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-1);
   }
 
-  .brand-identity-footer-toggle {
-    padding-bottom: 0;
+  .brand-footer-item-actions {
+    justify-items: start;
+  }
+
+  .brand-footer-address > * {
+    grid-column: 1 / -1;
   }
 }
 
