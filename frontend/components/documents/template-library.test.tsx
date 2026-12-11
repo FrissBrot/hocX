@@ -106,7 +106,7 @@ describe("TemplateLibrary", () => {
     expect(within(dialog).getByRole("textbox", { name: "Name" })).toHaveValue("Protokoll Fokus");
     // Voreinstellung: das Standard-Erscheinungsbild der Organisation, nicht das Beispiel-CD
     expect(within(dialog).getByLabelText("Erscheinungsbild")).toHaveValue("b1");
-    fireEvent.click(within(dialog).getByRole("button", { name: "Erstellen und gestalten" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Mit Fokus starten" }));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/documents/templates/new-template"));
     expect(api.studioApi.importExample).toHaveBeenCalledWith("fokus", "Protokoll Fokus", false, "b1");
     expect(api.studioApi.updateTemplate).not.toHaveBeenCalled();
@@ -119,7 +119,7 @@ describe("TemplateLibrary", () => {
     const dialog = await screen.findByRole("dialog", { name: "Neue Vorlage" });
     fireEvent.click(within(dialog).getByRole("radio", { name: /Protokoll Fokus/ }));
     fireEvent.change(within(dialog).getByLabelText("Erscheinungsbild"), { target: { value: "design" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Erstellen und gestalten" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Mit Fokus starten" }));
     await waitFor(() => expect(api.studioApi.importExample).toHaveBeenCalledWith("fokus", "Protokoll Fokus", true, null));
   });
 
@@ -128,10 +128,10 @@ describe("TemplateLibrary", () => {
     render(<TemplateLibrary capabilities={capabilities} />);
     fireEvent.click(await screen.findByRole("button", { name: "Neue Vorlage" }));
     const dialog = await screen.findByRole("dialog", { name: "Neue Vorlage" });
-    fireEvent.click(within(within(dialog).getByRole("navigation", { name: "Dokumenttyp" })).getByRole("button", { name: /Pendenzenliste/ }));
+    fireEvent.click(within(within(dialog).getByRole("tablist", { name: "Dokumenttyp" })).getByRole("tab", { name: "Pendenzenliste" }));
     fireEvent.click(within(dialog).getByRole("radio", { name: /Pendenzenliste Fokus/ }));
     expect(within(dialog).getByRole("textbox", { name: "Name" })).toHaveValue("Pendenzenliste Fokus");
-    fireEvent.click(within(dialog).getByRole("button", { name: "Erstellen und gestalten" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Mit Fokus starten" }));
     await waitFor(() => expect(api.studioApi.importExample).toHaveBeenCalledWith("fokus-todos", "Pendenzenliste Fokus", false, "b1"));
   });
 
@@ -143,7 +143,7 @@ describe("TemplateLibrary", () => {
     const dialog = await screen.findByRole("dialog", { name: "Neue Vorlage" });
     fireEvent.click(within(dialog).getByRole("radio", { name: /Protokoll Fokus/ }));
     fireEvent.change(within(dialog).getByLabelText("Erscheinungsbild"), { target: { value: "b2" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Erstellen und gestalten" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Mit Fokus starten" }));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/documents/templates/new-template"));
     // Das gewählte Profil geht direkt mit dem Import (kein zweiter Aufruf)
     expect(api.studioApi.importExample).toHaveBeenCalledWith("fokus", "Protokoll Fokus", false, "b2");
@@ -168,7 +168,7 @@ describe("TemplateLibrary", () => {
     const dialog = await screen.findByRole("dialog", { name: "Neue Vorlage" });
     await act(async () => resolveDesigns([{ key: "fokus", document_type: "protocol", design: "fokus" }]));
     expect(await within(dialog).findByRole("radio", { name: /Protokoll Fokus/ })).toHaveAttribute("aria-checked", "true");
-    expect(within(dialog).getByRole("radio", { name: /^Aus dem Katalog/ })).toHaveAttribute("aria-checked", "true");
+    expect(within(dialog).getByText("Fokus · Protokoll · Erscheinungsbild «Verein»")).toBeInTheDocument();
     expect(within(dialog).getByRole("textbox", { name: "Name" })).toHaveValue("Protokoll Fokus");
   });
 
@@ -178,13 +178,51 @@ describe("TemplateLibrary", () => {
     render(<TemplateLibrary capabilities={capabilities} />);
     fireEvent.click(await screen.findByRole("button", { name: "Neue Vorlage" }));
     const dialog = await screen.findByRole("dialog", { name: "Neue Vorlage" });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Mitgliederliste" }));
-    fireEvent.click(within(dialog).getByRole("radio", { name: /^Leer/ }));
+    fireEvent.click(within(dialog).getByRole("tab", { name: "Mitgliederliste" }));
+    // Ohne Design für den Typ ist «Leere Vorlage» vorgewählt
+    expect(within(dialog).getByRole("radio", { name: /^Leere Vorlage/ })).toHaveAttribute("aria-checked", "true");
     fireEvent.change(within(dialog).getByLabelText("Erscheinungsbild"), { target: { value: "b2" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Erstellen und gestalten" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Leer starten" }));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/documents/templates/blank-1"));
     expect(api.studioApi.createTemplate).toHaveBeenCalledWith({ name: "Mitgliederliste", document_type: "members", from_template_id: null });
     expect(api.studioApi.updateTemplate).toHaveBeenCalledWith("blank-1", { brand_id: "b2" });
+  });
+
+  it("shows the gallery with a blank card first and moves the choice with the arrow keys (D3)", async () => {
+    api.studioApi.createTemplate.mockResolvedValue({ id: "blank-2" });
+    render(<TemplateLibrary capabilities={capabilities} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Neue Vorlage" }));
+    const dialog = await screen.findByRole("dialog", { name: "Neue Vorlage" });
+    const gallery = within(dialog).getByRole("radiogroup", { name: "Design" });
+    const cards = within(gallery).getAllByRole("radio");
+    expect(cards[0]).toHaveAccessibleName(/^Leere Vorlage/);
+    // Das erste Design ist vorgewählt und einziger Tab-Halt
+    const fokus = within(gallery).getByRole("radio", { name: /Protokoll Fokus/ });
+    expect(fokus).toHaveAttribute("aria-checked", "true");
+    expect(fokus).toHaveAttribute("tabindex", "0");
+    expect(cards[0]).toHaveAttribute("tabindex", "-1");
+    fokus.focus();
+    fireEvent.keyDown(fokus, { key: "Home" });
+    expect(cards[0]).toHaveAttribute("aria-checked", "true");
+    expect(cards[0]).toHaveFocus();
+    expect(within(dialog).getByRole("textbox", { name: "Name" })).toHaveValue("Protokoll");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Leer starten" }));
+    await waitFor(() => expect(api.studioApi.createTemplate).toHaveBeenCalledWith({ name: "Protokoll", document_type: "protocol", from_template_id: null }));
+  });
+
+  it("copies an own template from «more options»", async () => {
+    api.studioApi.createTemplate.mockResolvedValue({ id: "copy-2" });
+    render(<TemplateLibrary capabilities={capabilities} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Neue Vorlage" }));
+    const dialog = await screen.findByRole("dialog", { name: "Neue Vorlage" });
+    fireEvent.click(within(dialog).getByText(/^Weitere Möglichkeiten/));
+    fireEvent.click(within(within(dialog).getByRole("radiogroup", { name: "Kopie einer eigenen Vorlage" })).getByRole("radio", { name: "Hock" }));
+    // Keine Karte der Galerie bleibt gewählt
+    expect(within(within(dialog).getByRole("radiogroup", { name: "Design" })).queryByRole("radio", { checked: true })).toBeNull();
+    expect(within(dialog).getByRole("textbox", { name: "Name" })).toHaveValue("Hock (Kopie)");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Mit der Kopie starten" }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/documents/templates/copy-2"));
+    expect(api.studioApi.createTemplate).toHaveBeenCalledWith({ name: "Hock (Kopie)", document_type: "protocol", from_template_id: "Hock" });
   });
 
   it("archives unused templates from the cleanup hint", async () => {
