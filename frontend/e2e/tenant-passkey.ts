@@ -26,22 +26,33 @@ export async function rememberTenantPasskey(email: string, passkey: SoftPasskey)
   await passkey.save(tenantPasskeyFile(email));
 }
 
-function originOf(context: { baseURL?: string } | undefined): string {
-  return new URL(process.env.PLAYWRIGHT_BASE_URL ?? context?.baseURL ?? "http://localhost").origin;
+export function e2eOrigin(): string {
+  return new URL(process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:13000").origin;
 }
 
-export function e2eOrigin(): string {
-  return originOf(undefined);
+// Origin, den das Backend für Mandanten-Passkeys erwartet (backend api/routes/auth.py::_expected_origin):
+// ohne feste Domain aus dem Host der Anfrage. Hinter dem Next-Proxy (Rewrite auf INTERNAL_API_URL) ist
+// das der Backend-Container, nicht die Adresse des Browsers; die RP-ID der Optionen nennt den Host.
+export function ceremonyOrigin(rpId: string): string {
+  if (process.env.E2E_PASSKEY_ORIGIN) return process.env.E2E_PASSKEY_ORIGIN;
+  const browser = new URL(e2eOrigin());
+  if (rpId === browser.hostname) return browser.origin;
+  return `https://${rpId}:${process.env.E2E_BACKEND_PORT ?? "8000"}`;
+}
+
+// Jede Anfrage der Zeremonie mit dem Origin des Browsers (API-Kontexte setzen ihn nicht selbst)
+function originHeaders(extra?: Record<string, string>): Record<string, string> {
+  return { Origin: e2eOrigin(), ...(extra ?? {}) };
 }
 
 /** Passkey im Login einrichten (Ticket aus /api/auth/login, Status setup_required). */
 export async function setUpTenantPasskey(context: APIRequestContext, email: string, ticket: string) {
   const passkey = SoftPasskey.create({ synced: true });
-  const start = await context.post("/api/auth/mfa/passkeys/setup/start", { data: { ticket } });
+  const start = await context.post("/api/auth/mfa/passkeys/setup/start", { data: { ticket }, headers: originHeaders() });
   if (!start.ok()) throw new Error(`Passkey-Einrichtung für ${email}: ${await start.text()}`);
   const { flow_token, public_key } = await start.json();
   const complete = await context.post("/api/auth/mfa/passkeys/setup/complete", {
-    data: { flow_token, label: "E2E-Software-Passkey", credential: passkey.registration(public_key, e2eOrigin()) },
+    data: { flow_token, label: "E2E-Software-Passkey", credential: passkey.registration(public_key, ceremonyOrigin(public_key.rp.id)) }, headers: originHeaders(),
   });
   if (!complete.ok()) throw new Error(`Passkey-Einrichtung für ${email}: ${await complete.text()}`);
   await rememberTenantPasskey(email, passkey);
@@ -51,11 +62,11 @@ export async function setUpTenantPasskey(context: APIRequestContext, email: stri
 export async function verifyTenantPasskey(context: APIRequestContext, email: string, ticket: string) {
   const passkey = await tenantPasskey(email);
   if (!passkey) throw new Error(`Kein Software-Passkey für ${email} (${tenantPasskeyFile(email)})`);
-  const start = await context.post("/api/auth/mfa/passkeys/assertion/start", { data: { ticket } });
+  const start = await context.post("/api/auth/mfa/passkeys/assertion/start", { data: { ticket }, headers: originHeaders() });
   if (!start.ok()) throw new Error(`Passkey-Anmeldung für ${email}: ${await start.text()}`);
   const { flow_token, public_key } = await start.json();
   const verify = await context.post("/api/auth/mfa/passkeys/assertion/verify", {
-    data: { flow_token, credential: passkey.assertion(public_key, e2eOrigin()) },
+    data: { flow_token, credential: passkey.assertion(public_key, ceremonyOrigin(public_key.rpId)) }, headers: originHeaders(),
   });
   if (!verify.ok()) throw new Error(`Passkey-Anmeldung für ${email}: ${await verify.text()}`);
 }
@@ -69,12 +80,12 @@ export async function tenantPasskeyStepUp(
 ): Promise<string | null> {
   const passkey = await tenantPasskey(email);
   if (!passkey) throw new Error(`Kein Software-Passkey für ${email}`);
-  const start = await context.post("/api/auth/step-up/passkey/start", { headers });
+  const start = await context.post("/api/auth/step-up/passkey/start", { headers: originHeaders(headers) });
   if (!start.ok()) throw new Error(`Step-up-Start für ${email}: ${await start.text()}`);
   const { flow_token, public_key } = await start.json();
   const confirm = await context.post("/api/auth/step-up", {
-    data: { method: "passkey", flow_token, credential: passkey.assertion(public_key, e2eOrigin()), ...(binding ? { binding } : {}) },
-    headers,
+    data: { method: "passkey", flow_token, credential: passkey.assertion(public_key, ceremonyOrigin(public_key.rpId)), ...(binding ? { binding } : {}) },
+    headers: originHeaders(headers),
   });
   if (!confirm.ok()) throw new Error(`Step-up per Passkey für ${email}: ${await confirm.text()}`);
   return binding ? ((await confirm.json()) as { confirmation: string }).confirmation : null;
@@ -86,10 +97,9 @@ export async function tenantPasskeyStepUp(
 export async function answerPasskeyInPage(page: Page, email: string): Promise<void> {
   const passkey = await tenantPasskey(email);
   if (!passkey) throw new Error(`Kein Software-Passkey für ${email}`);
-  const origin = new URL(page.url()).origin;
   const name = "__hocxSoftPasskeyAssertion";
   try {
-    await page.exposeFunction(name, (publicKey: { challenge: string; rpId: string }) => passkey.assertion(publicKey, origin));
+    await page.exposeFunction(name, (publicKey: { challenge: string; rpId: string }) => passkey.assertion(publicKey, ceremonyOrigin(publicKey.rpId)));
   } catch {
     // schon für diese Seite registriert
   }

@@ -12,7 +12,9 @@ import { currentTotpCode, markTotpCounterUsed, registerTotpSecret, totpCounter, 
 export const totpFactors = new Map<string, { secret: string; lastCounter: number }>();
 
 export async function authenticate(email: string, file: string, password = process.env.E2E_USER_PASSWORD ?? "ChangeMe123!") {
-  const context = await request.newContext({ baseURL: process.env.PLAYWRIGHT_BASE_URL });
+  // Origin wie im Browser: daraus leitet das Backend Origin und RP-ID der Passkey-Zeremonie ab (1.15)
+  const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:13000";
+  const context = await request.newContext({ baseURL, extraHTTPHeaders: { Origin: new URL(baseURL).origin } });
   const response = await context.post("/api/auth/login", { data: { email, password } });
   expect(response.ok(), await response.text()).toBeTruthy();
   const body = await response.json();
