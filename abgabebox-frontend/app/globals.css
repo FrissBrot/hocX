@@ -917,6 +917,12 @@ input[type="file"] {
   color: var(--success-fg);
 }
 
+/* «Erneut versuchen», wenn das Captcha-Skript nicht geladen werden konnte */
+.captcha-retry {
+  align-self: flex-start;
+  margin-top: var(--space-2);
+}
+
 .upload-submit {
   flex: none;
   white-space: nowrap;
@@ -1338,7 +1344,7 @@ input[type="file"] {
 }
 .file-drop-overlay-card p { margin: 0; }
 
-@media (max-width: 720px) {
+@media (max-width: 640px) {
   .verify-result-head { padding: var(--space-4); }
   .verify-result-body { padding: var(--space-3) var(--space-4) 0; }
   .verify-file-chip { margin: var(--space-3) var(--space-4) var(--space-4); }

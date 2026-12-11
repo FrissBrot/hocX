@@ -34,3 +34,17 @@ export function boxMaintenanceView(status: BoxMaintenanceStatus, now: number, pa
   const versions = from && to && from !== to ? `${label(from)} → ${label(to)}` : to || from ? label((to || from) as string) : null;
   return { mode: "update", slow: now - since > UPDATE_SLOW_AFTER_MS, versions };
 }
+
+const ZONE = "Europe/Zurich";
+
+/** Voraussichtliches Wartungsende zur Anzeige: nur die Uhrzeit, wenn es heute (Schweizer Zeit)
+ * endet, sonst zusätzlich das Datum - «14:00 Uhr» für morgen wäre irreführend. */
+export function maintenanceEndLabel(iso: string | null | undefined, now: number, locale: string): { date: string | null; time: string } | null {
+  if (!iso) return null;
+  const end = new Date(iso);
+  if (Number.isNaN(end.getTime())) return null;
+  const day = new Intl.DateTimeFormat("en-CA", { timeZone: ZONE, year: "numeric", month: "2-digit", day: "2-digit" });
+  const time = new Intl.DateTimeFormat(locale, { timeZone: ZONE, hour: "2-digit", minute: "2-digit" }).format(end);
+  if (day.format(end) === day.format(new Date(now))) return { date: null, time };
+  return { date: new Intl.DateTimeFormat(locale, { timeZone: ZONE, dateStyle: "medium" }).format(end), time };
+}

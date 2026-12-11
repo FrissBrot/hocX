@@ -4,6 +4,7 @@
   "invalid": "Questo link non è valido o è scaduto. Ne riceverai uno nuovo con la prossima e-mail su questa consegna.",
   "failed": "Non ha funzionato. Riprova più tardi.",
   "rateLimited": "Troppi tentativi. Attendi qualche minuto.",
+  "uploadDiscarded": "La consegna è cambiata durante il caricamento (ad esempio è stata chiusa). I tuoi file non sono stati salvati.",
   "greeting": "Ciao {name} – questa è la tua consegna per «{element}».",
   "until": "fino al {date}",
   "submittedAt": "consegnato il {date}",

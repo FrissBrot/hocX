@@ -40,6 +40,7 @@ from sqlalchemy import Date, DateTime, Numeric
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Session
 
+from app.services.block_config_shape import bigint_digits
 from app.services.element_config import upgrade_definition_block
 from app.services.list_legacy_adapter import legacy_value_fields
 from app.models import AppUser, ElementType, EventCategory, RenderType, TodoStatus
@@ -354,9 +355,12 @@ def remap_responsible_assignments(
 
 def _as_int(value: Any) -> Any:
     """JSONB ids are normally ints, but a few writers store them as digit strings - normalize
-    those so an id_map lookup (int keys) still finds them. Anything else is returned as-is."""
-    if isinstance(value, str) and value.isdigit():
-        return int(value)
+    those so an id_map lookup (int keys) still finds them. Anything else is returned as-is
+    (also «²» or overlong digit strings, which int() would reject with ValueError)."""
+    if isinstance(value, str):
+        number = bigint_digits(value)
+        if number is not None:
+            return number
     return value
 
 
@@ -665,11 +669,13 @@ class WordImportIdMaps:
         Returns None for a generated key whose entity wasn't imported."""
         if not isinstance(key, str):
             return key
-        match = re.fullmatch(r"gen-([pel])-(\d+)", key)
+        match = re.fullmatch(r"gen-([pel])-([0-9]+)", key)
         if match is None:
             return key
         id_map = {"p": self.participant, "e": self.event, "l": self.list_entry}[match.group(1)]
-        new_id = id_map.get(int(match.group(2)))
+        # bigint_digits: eine überlange Zahl liesse int() mit ValueError scheitern - unauflösbar
+        old_id = bigint_digits(match.group(2))
+        new_id = id_map.get(old_id) if old_id is not None else None
         return f"gen-{match.group(1)}-{new_id}" if new_id is not None else None
 
 

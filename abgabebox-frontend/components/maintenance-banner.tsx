@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
-import { BoxMaintenanceStatus, boxMaintenanceView } from "@/lib/maintenance-view";
+import { BoxMaintenanceStatus, boxMaintenanceView, maintenanceEndLabel } from "@/lib/maintenance-view";
 
 const POLL_MS = 30_000;
 
@@ -50,14 +50,16 @@ export function MaintenanceBanner() {
       </div>
     );
   }
-  const time = status.estimated_end_at
-    ? new Date(status.estimated_end_at).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" })
-    : null;
+  const end = maintenanceEndLabel(status.estimated_end_at, now, locale);
   return (
     <div className="box-maintenance" role="status" aria-live="polite">
       <strong>{view.mode === "maintenance" ? t("title") : t("uploadsTitle")}</strong>
       <p>{view.mode === "maintenance" ? t("message") : t("uploadsMessage")}</p>
-      {time ? <p>{t("availableAt", { time })}</p> : <p>{t("estimating")}</p>}
+      {end ? (
+        <p>{end.date ? t("availableOn", { date: end.date, time: end.time }) : t("availableAt", { time: end.time })}</p>
+      ) : (
+        <p>{t("estimating")}</p>
+      )}
     </div>
   );
 }

@@ -2773,6 +2773,9 @@ def remove_album_items(
         in_album &= own
     if in_album != set(ids):
         raise HTTPException(status_code=404, detail="Foto nicht gefunden")
+    # Freigabe bis zum Ende der Transaktion sperren und erneut prüfen (wie beim Hinzufügen).
+    if not photo_album_share_service.lock_accepted_share(db, album, user.current_tenant_id):
+        raise HTTPException(status_code=404, detail="Album nicht gefunden")
     removed = photo_album_service.remove_items(db, album, ids)
     db.commit()
     photo_album_service.recompute_best_of(db, service, album)
@@ -2823,8 +2826,13 @@ def set_album_item_best(
     photo_album_service.recompute_best_of."""
     require_permission(user, P.PHOTOS_MANAGE)
     album = _get_album(db, user, album_id)
+    # Freigabe sperren und erneut prüfen (Reihenfolge Freigabe -> Album wie beim Hinzufügen).
+    if not photo_album_share_service.lock_accepted_share(db, album, user.current_tenant_id):
+        raise HTTPException(status_code=404, detail="Album nicht gefunden")
     try:
-        photo_album_service.set_best_override(db, service, album, file_id, payload.best_override)
+        photo_album_service.set_best_override(
+            db, service, album, file_id, payload.best_override, viewer_tenant_id=user.current_tenant_id
+        )
     except KeyError:
         raise HTTPException(status_code=404, detail="Foto ist nicht in diesem Album") from None
 

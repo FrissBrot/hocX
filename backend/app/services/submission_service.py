@@ -1236,6 +1236,9 @@ class SubmissionService:
         """Hebt eine manuelle Schliessung wieder auf. Bereits eingereichte Dateien bleiben
         erhalten (kumulatives Modell) - anders als vor der 2026-08-17 Umstellung, als reopen
         die bisherigen Dateien geloescht hat."""
+        # Wie close_element unter dem Element-Lock: zwei gleichzeitige Aufrufe legten sonst je eine
+        # Wiederöffnungs-Zeile an.
+        lock_submission_element(db, assignment.id)
         (event_id, list_entry_id, manual_element_id), latest = self._latest_upload_for_element(db, assignment, element_ref)
         if latest is None or latest.status != "closed":
             raise ValueError("Element ist nicht geschlossen")
