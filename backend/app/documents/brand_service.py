@@ -18,11 +18,12 @@ from sqlalchemy import case, func, select, update
 from sqlalchemy.orm import Session
 
 from app.documents import assets as asset_service
-from app.documents.brand import BUILTIN_FONTS, FALLBACK_FONTS, BrandTokens, footer_contact_lines, parse_tokens, preset_tokens, resolve_appearance
+from app.documents.brand import BUILTIN_FONTS, FALLBACK_FONTS, BrandTokens, effective_contact, footer_contact_lines, parse_tokens, preset_tokens, resolve_appearance
 from app.documents.context import AssetCollector
 from app.documents.hashing import json_hash
 from app.documents.locking import lock_row
 from app.models import DocumentBrand, DocumentBrandRevision, DocumentExport, DocumentTemplate, DocumentTemplateAssignment, DocumentTemplateRevision, Tenant
+from app.services import organization_details_service
 
 
 class BrandConflictError(Exception):
@@ -367,17 +368,21 @@ def resolve_brand(db: Session, tenant_id: int, revision: DocumentBrandRevision |
     }
     images = {item.key: image(item.asset_id) for item in assets.images}
     tenant = db.get(Tenant, tenant_id)
+    # Logo der Organisation (1.13): Rückfall für das Dokument-Logo; seit 1.15 auch Standard für das
+    # Signet (quadratisch), solange das Profil kein eigenes setzt («folgt der Organisation»).
+    tenant_logo = _tenant_logo(tenant, collector, resolved) if paths["logo"] is None or paths["logo_mark"] is None else None
     if paths["logo"] is None:
-        # Kein Dokument-Logo im Profil: das Logo der Organisation (1.13). Varianten für dunkle
-        # Flächen und Signet fallen darauf zurück (siehe env unten), solange keine eigene gesetzt ist.
-        paths["logo"] = _tenant_logo(tenant, collector, resolved)
+        paths["logo"] = tenant_logo
     resolved.files = collector.files
 
     layout = tokens.layout
     hf = layout.header_footer
     organization = tokens.organization
     organization_name = organization.name or (tenant.name if tenant is not None else "")
-    contact_line, details_line = footer_contact_lines(tokens, organization_name)
+    # Stammdaten der Organisation (1.15); das Profil übersteuert einzelne Angaben
+    details = organization_details_service.details_dict(organization_details_service.get_details(db, tenant_id))
+    contact = effective_contact(tokens, details)
+    contact_line, details_line = footer_contact_lines(tokens, organization_name, details)
     stationery = layout.stationery
     stationery_on = stationery.enabled and (paths["letterhead"] is not None or paths["letterhead_follow"] is not None)
     resolved.env = {
@@ -385,15 +390,15 @@ def resolve_brand(db: Session, tenant_id: int, revision: DocumentBrandRevision |
         # Automatische Logo-Wahl: dunkler Grund → Logo für dunkle Flächen, kleine Flächen → Signet;
         # fehlt die Variante, das Hauptlogo
         "logo_dark": paths["logo_alt"] or paths["logo"],
-        "logo_mark": paths["logo_mark"] or paths["logo"],
+        "logo_mark": paths["logo_mark"] or tenant_logo or paths["logo"],
         "has_logo_dark": paths["logo_alt"] is not None,
-        "has_logo_mark": paths["logo_mark"] is not None,
+        "has_logo_mark": paths["logo_mark"] is not None or tenant_logo is not None,
         "footer_contact": hf.footer_contact and bool(contact_line or details_line),
         "footer_contact_line": contact_line,
         "footer_details_line": details_line,
         "stationery": stationery_on,
         "images": images,
-        "footer_text": hf.footer_text,
+        "footer_text": contact["text"],
         "header_show_logo": hf.header_show_logo and paths["logo"] is not None,
         "header_show_title": hf.header_show_title,
         "header_show_date": hf.header_show_date,
@@ -411,14 +416,15 @@ def resolve_brand(db: Session, tenant_id: int, revision: DocumentBrandRevision |
     }
     resolved.organization = {
         "name": organization_name,
-        "address": organization.address,
+        "address": "\n".join(contact["address"]),
         "contact": organization.contact,
-        "website": organization.website,
-        "place": organization.place,
-        "phone": organization.phone,
-        "email": organization.email,
-        "iban": organization.iban,
-        "uid": organization.uid,
+        "website": contact["website"],
+        # Ort für «Ort, Datum»: eigener Wert des Profils, sonst Ort der Organisation
+        "place": organization.place or details.get("city", ""),
+        "phone": contact["phone"],
+        "email": contact["email"],
+        "iban": contact["iban"],
+        "uid": contact["uid"],
     }
     colors = tokens.colors.model_dump(mode="json", exclude={"custom"})
     typography = tokens.typography

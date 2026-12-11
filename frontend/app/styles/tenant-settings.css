@@ -1454,3 +1454,79 @@
 .tenant-nonprofit-facts { display: grid; gap: var(--space-3); margin: 0; }
 .tenant-nonprofit-fact { display: grid; gap: var(--space-1); }
 .tenant-nonprofit-fact dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Kontakt- und Rechnungsangaben (1.15, organization-details-section.tsx): Einstellungen und
+   Einrichtungs-Assistent. Gruppen Adresse/Kontakt/Rechnung, je Zeile ein bis zwei Felder; schmal
+   (Karte unter 560 px) alles untereinander. */
+.tenant-section:has(.org-details-form) {
+  container-type: inline-size;
+}
+
+.org-details-form {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.org-details {
+  display: grid;
+  gap: var(--space-5);
+  max-width: 720px;
+  min-width: 0;
+}
+
+.org-details-group {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.org-details-legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.org-details-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.org-details-row-2 {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+}
+
+/* PLZ schmal, Ort breit */
+.org-details-row-2:has(.org-details-field-postal_code) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+}
+
+.org-details-row-2:has(.org-details-field-phone),
+.org-details-row-2:has(.org-details-field-bank_name) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.org-details-field {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+
+.org-details-field input[aria-invalid="true"] {
+  border-color: var(--danger-fg);
+}
+
+@container (max-width: 560px) {
+  .org-details-row-2,
+  .org-details-row-2:has(.org-details-field-postal_code),
+  .org-details-row-2:has(.org-details-field-phone),
+  .org-details-row-2:has(.org-details-field-bank_name) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

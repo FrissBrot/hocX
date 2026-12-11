@@ -10,6 +10,7 @@ import { initials } from "@/components/protocol/collaboration-presence";
 import { bookablePurposes, domainPurposeLabel, domainsDescriptionText, domainStatus, useMainAppDomain } from "@/components/settings/tenant-domain-row";
 import { useTenantDomains } from "@/components/settings/tenant-domains-manager";
 import { useTenantGeneralForm } from "@/components/settings/tenant-general-settings";
+import { OrganizationDetailsSection } from "@/components/settings/organization-details-section";
 import { TenantLanguageField } from "@/components/settings/tenant-language-field";
 import { TenantNameField } from "@/components/settings/tenant-name-field";
 import { featureDescription, featureName } from "@/lib/feature-labels";
@@ -62,6 +63,7 @@ export function MobileTenantGeneral({ initialTenant, supportEmail }: { initialTe
   const previewName = tenantForm.name || initialTenant.name;
 
   return (
+    <>
     <form className="mobile-section mobile-tenant-form" onSubmit={submitTenant}>
       <MobileCard className="mobile-tenant-identity">
         <div className="identity-avatar mobile-tenant-avatar">
@@ -123,6 +125,11 @@ export function MobileTenantGeneral({ initialTenant, supportEmail }: { initialTe
         {tMobile("common.save")}
       </button>
     </form>
+    {/* Kontakt- und Rechnungsangaben (1.15): eigenes Formular, daher neben dem Stammdaten-Formular */}
+    <div className="mobile-section">
+      <OrganizationDetailsSection />
+    </div>
+    </>
   );
 }
 

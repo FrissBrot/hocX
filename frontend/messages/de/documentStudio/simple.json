@@ -339,7 +339,7 @@
     "fromLibrary": "Aus Bibliothek",
     "empty": "Leer",
     "unitMm": "mm",
-    "logosHelp": "Ohne eigenes Logo verwenden die Dokumente das Logo der Organisation. Vorlagen wählen automatisch: auf dunklen Flächen das Logo für dunkle Flächen, in kleinen Kopfzeilen das Signet. Fehlt eine Variante, steht das Hauptlogo.",
+    "logosHelp": "Ohne eigenes Bild verwenden Hauptlogo und Signet das Logo der Organisation. Vorlagen wählen automatisch: auf dunklen Flächen das Logo für dunkle Flächen, in kleinen Kopfzeilen das Signet. Fehlt eine Variante, steht das Hauptlogo.",
     "slot": {
       "logo": {
         "label": "Hauptlogo",
@@ -397,7 +397,7 @@
     },
     "footer": {
       "enabled": "A4-Fusszeile mit den Angaben der Organisation",
-      "help": "Erscheint in allen Vorlagen mit Fusszeile. Leere oder ausgeschaltete Felder entfallen.",
+      "help": "Erscheint in allen Vorlagen mit Fusszeile. Leere oder ausgeblendete Angaben entfallen.",
       "show": "{field} anzeigen",
       "field": {
         "address": "Adresse",
@@ -407,6 +407,29 @@
         "iban": "Bank / IBAN",
         "uid": "UID / Handelsregister",
         "text": "Freier Text"
+      },
+      "format": "Adresse",
+      "formatValue": {
+        "single": "Einzeilig",
+        "multi": "Mehrzeilig"
+      },
+      "fromOrganizationHelp": "Die Angaben kommen aus den Kontakt- und Rechnungsangaben der Organisation. Übersteuerte Angaben gelten nur für dieses Erscheinungsbild.",
+      "editOrganization": "Organisationsangaben bearbeiten",
+      "notSet": "Nicht erfasst",
+      "fromOrganization": "Aus den Organisationsangaben",
+      "overridden": "Übersteuert",
+      "follow": "Wie Organisation",
+      "followNamed": "{field}: wieder aus den Organisationsangaben",
+      "override": "Übersteuern",
+      "overrideNamed": "{field} nur hier übersteuern",
+      "visible": "Anzeigen",
+      "part": {
+        "street": "Strasse",
+        "house_number": "Nr.",
+        "address_extra": "Adresszusatz",
+        "postal_code": "PLZ",
+        "city": "Ort",
+        "country": "Land"
       }
     },
     "stationery": {
@@ -423,7 +446,11 @@
       "firstOffset": "Zusätzlich oben auf Seite 1",
       "hide_header": "Kopfzeile der Vorlage auf Briefpapier-Seiten ausblenden",
       "hide_footer": "Fusszeile der Vorlage auf Briefpapier-Seiten ausblenden"
-    }
+    },
+    "logoFromOrganization": "Folgt dem Logo der Organisation.",
+    "editOrganizationLogo": "Logo ändern",
+    "useOrganizationLogo": "Wie Organisation",
+    "useOrganizationLogoNamed": "{name}: wieder das Logo der Organisation verwenden"
   },
   "headerFooter": {
     "mode": {

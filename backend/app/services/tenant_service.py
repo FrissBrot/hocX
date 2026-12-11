@@ -197,6 +197,15 @@ async def apply_tenant_profile_image(db: Session, tenant: Tenant, profile_image:
 
 
 
+def _sync_library_logo(db: Session, tenant: Tenant, user_id: int | None) -> None:
+    """Logo der Organisation in der Bibliothek des Document Studio nachführen (1.15,
+    documents/tenant_logo.py). Scheitert das (Kontingent voll, Parser kurz weg), bleibt das neue
+    Logo trotzdem gespeichert; die Bibliothek holt es beim nächsten Öffnen nach."""
+    from app.documents import tenant_logo
+
+    tenant_logo.ensure_tenant_logo_asset(db, tenant.id, user_id=user_id)
+
+
 def _domain_error(code: str, message: str, **params: str) -> dict:
     """Fehler der Domain-Routen als Code + deutscher Rückfalltext; die Oberfläche übersetzt den
     Code (Audit 08, 2026-11)."""
@@ -363,6 +372,7 @@ class TenantService:
 
         if profile_image is not None:
             await apply_tenant_profile_image(db, tenant, profile_image)
+            _sync_library_logo(db, tenant, actor.user_id)
             # Logo: nur protokollieren - bestätigt wird die Organisation, nicht ihr Bild
             # commit=False: Logo, Sprache und Name werden gemeinsam festgeschrieben - scheitert die
             # Umbenennung unter der Sperre (409), bleibt nichts halb gespeichert (Security-Review 1.12)
@@ -396,6 +406,7 @@ class TenantService:
             except InvalidObjectKey:
                 pass  # Altbestand mit ungültigem Key: nur den Verweis entfernen
             AuditService().log(db, action="tenant.profile_image_removed", actor=actor, tenant_id=tenant.id, commit=False)
+            _sync_library_logo(db, tenant, actor.user_id)
         db.add(tenant)
         db.commit()
         db.refresh(tenant)

@@ -30,8 +30,9 @@ from app.core.db import get_db
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, load_role_permissions
 from app.documents import assets as asset_service
-from app.documents import brand_service, examples, permissions, template_service
+from app.documents import brand_service, examples, permissions, template_service, tenant_logo
 from app.documents import service as document_service
+from app.core.error_log import record_system_error
 from app.documents.brand import BRAND_PRESETS, BrandTokens, color_references
 from app.documents.builtin_fonts import builtin_font_file_names
 from app.documents.compiler import validate_template
@@ -1309,6 +1310,8 @@ def restore_document_brand_revision(brand_id: uuid.UUID, revision_id: uuid.UUID,
 
 class AssetRead(BaseModel):
     id: uuid.UUID
+    # Spiegel des Organisationslogos (1.15, documents/tenant_logo.py): folgt dem Organisationsprofil
+    tenant_logo: bool = False
     kind: str
     category: str
     name: str
@@ -1329,6 +1332,7 @@ class AssetRead(BaseModel):
 
 def _asset_read(asset: DocumentAsset, used_in: list[str] | None = None, duplicate: tuple[int, str] | None = None) -> AssetRead:
     return AssetRead(
+        tenant_logo=asset.tenant_logo_source is not None,
         used_in=used_in or [],
         duplicate_count=duplicate[0] if duplicate else 0,
         duplicate_group=duplicate[1] if duplicate else None,
@@ -1357,6 +1361,14 @@ def _asset_or_404(db: Session, user: CurrentUser, asset_id: uuid.UUID) -> Docume
 @router.get("/document-assets", response_model=list[AssetRead])
 def list_document_assets(kind: Literal["image", "font"] | None = None, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     permissions.require_view(user)
+    # Logo der Organisation als Bibliothekseintrag nachziehen (1.15, Bestand nach dem Update und
+    # verpasste Änderungen; idempotent, ohne Knopf). Ein unerwarteter Fehler blendet nur das Logo aus.
+    try:
+        if tenant_logo.ensure_tenant_logo_asset(db, user.current_tenant_id, user_id=user.user_id):
+            db.commit()
+    except Exception as exc:  # noqa: BLE001 - Bibliothek trotzdem anzeigen, Fehler protokollieren
+        db.rollback()
+        record_system_error(db, exc=exc, tenant_id=user.current_tenant_id, actor_user_id=user.user_id)
     assets = asset_service.list_assets(db, user.current_tenant_id, kind=kind)
     usage = asset_service.asset_usage(db, user.current_tenant_id, assets, include_drafts=_sees_drafts(user))
     duplicates = asset_service.duplicate_groups(assets)

@@ -54,7 +54,8 @@
     "notUsed": "Non utilisé",
     "duplicates": "{count, number}× présent",
     "mergeDuplicates": "{count, plural, one {Fusionner # doublon} other {Fusionner # doublons}}",
-    "merged": "{count, plural, =0 {Aucun doublon inutilisé trouvé} one {# doublon supprimé} other {# doublons supprimés}}"
+    "merged": "{count, plural, =0 {Aucun doublon inutilisé trouvé} one {# doublon supprimé} other {# doublons supprimés}}",
+    "tenantLogo": "Logo de l’organisation"
   },
   "assignments": {
     "actions": "Actions",

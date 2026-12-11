@@ -1,0 +1,53 @@
+{
+  "organizationDetails": {
+    "title": "Coordonnées et données de facturation",
+    "description": "Adresse, contact, banque et IDE de l’organisation. Les documents les reprennent dans le pied de page A4.",
+    "setupDescription": "Facultatif : adresse, contact, banque et IDE pour le pied de page des documents.",
+    "laterHint": "Toutes les données sont facultatives. Tu peux les compléter plus tard sous Paramètres › Organisation › Profil.",
+    "documentsHint": "Ce qui apparaît dans le pied de page se règle dans l’identité visuelle. La banque et l’IBAN sont internes : ils n’apparaissent que dans les documents dont le pied de page les affiche.",
+    "saved": "Coordonnées et données de facturation enregistrées",
+    "saveFailed": "L’enregistrement a échoué",
+    "loadFailed": "Les données n’ont pas pu être chargées.",
+    "unsaved": "Modifications non enregistrées",
+    "discard": "Annuler",
+    "group": {
+      "address": "Adresse",
+      "contact": "Contact",
+      "billing": "Banque et données pour les documents"
+    },
+    "field": {
+      "street": "Rue",
+      "house_number": "N°",
+      "address_extra": "Complément d’adresse",
+      "postal_code": "NPA",
+      "city": "Localité",
+      "country": "Pays",
+      "phone": "Téléphone",
+      "email": "E-mail",
+      "website": "Site web",
+      "bank_name": "Banque",
+      "iban": "IBAN",
+      "uid": "IDE / registre du commerce",
+      "footer_note": "Texte libre"
+    },
+    "placeholder": {
+      "iban": "CH00 0000 0000 0000 0000 0",
+      "uid": "CHE-123.456.789"
+    },
+    "help": {
+      "uid": "Un IDE commence par CHE et est vérifié ; sinon texte libre, par exemple une inscription au registre du commerce.",
+      "footer_note": "Par exemple « Organisation d’utilité publique » ou une mention pour les dons.",
+      "address_extra": "Facultatif, par exemple c/o ou case postale."
+    },
+    "errors": {
+      "iban_invalid": "L’IBAN n’est pas valable. Vérifie la longueur et les chiffres de contrôle.",
+      "uid_format": "Un IDE a le format CHE-123.456.789.",
+      "uid_check_digit": "Le chiffre de contrôle de l’IDE est faux.",
+      "email_invalid": "Saisis une adresse e-mail valable.",
+      "website_invalid": "Saisis un site web valable, par exemple www.exemple.ch.",
+      "phone_invalid": "Le numéro ne peut contenir que des chiffres, des espaces et + ( ) / . -",
+      "postal_code_invalid": "Le NPA n’est pas valable (Suisse et Liechtenstein : quatre chiffres).",
+      "too_long": "La saisie est trop longue."
+    }
+  }
+}

@@ -339,7 +339,7 @@
     "fromLibrary": "From library",
     "empty": "Empty",
     "unitMm": "mm",
-    "logosHelp": "Without an own logo, documents use the organisation’s logo. Templates choose automatically: the logo for dark areas on dark backgrounds, the mark in small headers. If a variant is missing, the main logo is used.",
+    "logosHelp": "Without an image of their own, the main logo and the mark use the organisation's logo. Templates choose automatically: on dark areas the logo for dark areas, in small headers the mark. If a variant is missing, the main logo is used.",
     "slot": {
       "logo": {
         "label": "Main logo",
@@ -397,7 +397,7 @@
     },
     "footer": {
       "enabled": "A4 footer with the organisation’s details",
-      "help": "Appears in all templates with a footer. Empty or disabled fields are left out.",
+      "help": "Appears in all templates with a footer. Empty or hidden details are left out.",
       "show": "Show {field}",
       "field": {
         "address": "Address",
@@ -407,6 +407,29 @@
         "iban": "Bank / IBAN",
         "uid": "VAT no. / commercial register",
         "text": "Free text"
+      },
+      "format": "Address",
+      "formatValue": {
+        "single": "Single line",
+        "multi": "Multiple lines"
+      },
+      "fromOrganizationHelp": "The details come from the organisation's contact and billing details. Overridden details only apply to this appearance.",
+      "editOrganization": "Edit organisation details",
+      "notSet": "Not entered",
+      "fromOrganization": "From the organisation details",
+      "overridden": "Overridden",
+      "follow": "As organisation",
+      "followNamed": "{field}: use the organisation details again",
+      "override": "Override",
+      "overrideNamed": "Override {field} here only",
+      "visible": "Show",
+      "part": {
+        "street": "Street",
+        "house_number": "No.",
+        "address_extra": "Address line 2",
+        "postal_code": "Postcode",
+        "city": "Town",
+        "country": "Country"
       }
     },
     "stationery": {
@@ -423,7 +446,11 @@
       "firstOffset": "Extra space at the top of page 1",
       "hide_header": "Hide template header on letterhead pages",
       "hide_footer": "Hide template footer on letterhead pages"
-    }
+    },
+    "logoFromOrganization": "Follows the organisation's logo.",
+    "editOrganizationLogo": "Change logo",
+    "useOrganizationLogo": "As organisation",
+    "useOrganizationLogoNamed": "{name}: use the organisation's logo again"
   },
   "headerFooter": {
     "mode": {

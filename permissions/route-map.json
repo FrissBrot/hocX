@@ -3728,6 +3728,18 @@
         "settings.manage"
       ]
     },
+    "GET /api/organization-details": {
+      "handler": "organization_details.get_organization_details",
+      "requires": [
+        "settings.manage"
+      ]
+    },
+    "PUT /api/organization-details": {
+      "handler": "organization_details.update_organization_details",
+      "requires": [
+        "settings.manage"
+      ]
+    },
     "DELETE /api/participants": {
       "handler": "participants.bulk_delete_participants",
       "requires": [

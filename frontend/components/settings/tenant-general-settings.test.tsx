@@ -98,7 +98,8 @@ describe("TenantGeneralSettings", () => {
     render(<TenantGeneralSettings initialTenant={withLogo} />);
     fireEvent.click(screen.getByRole("button", { name: "Logo entfernen" }));
     await waitFor(() => expect(confirm).toHaveBeenCalledTimes(1));
-    expect(apiFetch).not.toHaveBeenCalled();
+    // Nur das Laden der Kontakt- und Rechnungsangaben (eigener Abschnitt, 1.15), kein Entfernen
+    expect(apiFetch.mock.calls.filter(([url]) => url !== "/api/organization-details")).toEqual([]);
     fireEvent.click(screen.getByRole("button", { name: "Logo entfernen" }));
     await waitFor(() => expect(apiFetch).toHaveBeenCalledWith("/api/tenants/t1/profile-image", { method: "DELETE" }));
   });

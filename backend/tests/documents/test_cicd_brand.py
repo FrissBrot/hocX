@@ -524,7 +524,10 @@ def test_own_document_logo_wins_over_the_organisation_logo(db, world):
     _tenant_with_logo(db, world)
     _branded(db, world, with_dark_logo=False)
     resolved = brand_service.resolve_brand(db, world["tenant"].id, brand_service.current_revision(db, brand_service.default_brand(db, world["tenant"].id)))
-    assert "tenant-logo" not in resolved.asset_checksums and resolved.env["logo"]
+    assert resolved.env["logo"]
+    # Seit 1.15 ist das Signet ohne eigenes Bild das Organisationslogo (nicht das Dokument-Logo)
+    assert "tenant-logo" in resolved.asset_checksums and resolved.env["logo_mark"] != resolved.env["logo"]
+    assert resolved.env["has_logo_mark"] is True
 
 
 def test_organisation_logo_changes_the_design_hash(db, world):
