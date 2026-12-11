@@ -119,7 +119,7 @@ export function TemplateCreateModal({ open, onClose, types, categories, template
 
   return (
     <Modal
-      className="studio-modal studio-gallery-modal"
+      className="studio-modal studio-create-modal"
       size="wide"
       open={open}
       onClose={onClose}
@@ -127,7 +127,7 @@ export function TemplateCreateModal({ open, onClose, types, categories, template
       description={t("create.description")}
       footer={
         <>
-          <span className="field-help studio-gallery-summary">{summary}</span>
+          <span className="field-help studio-create-summary">{summary}</span>
           <div className="modal-footer-actions">
             <button type="button" className="button-ghost" onClick={onClose}>
               {t("common.cancel")}
@@ -139,11 +139,11 @@ export function TemplateCreateModal({ open, onClose, types, categories, template
         </>
       }
     >
-      <div className="studio-gallery">
+      <div className="studio-create">
         <FilterTabs variant="chips" ariaLabel={t("create.documentType")} options={typeOptions} value={documentType} onChange={chooseType} />
         <p className="muted">{t(`docTypeHelp.${documentType}`)}</p>
         <div
-          className="studio-gallery-grid"
+          className="studio-create-grid"
           role="radiogroup"
           aria-label={t("create.design")}
           onKeyDown={(event) =>
@@ -162,14 +162,14 @@ export function TemplateCreateModal({ open, onClose, types, categories, template
             data-key={BLANK}
             aria-checked={selectedCard === BLANK}
             tabIndex={focusCard === BLANK ? 0 : -1}
-            className={selectedCard === BLANK ? "studio-gallery-card studio-gallery-card-active" : "studio-gallery-card"}
+            className={selectedCard === BLANK ? "studio-create-card studio-create-card-active" : "studio-create-card"}
             onClick={() => chooseCard(BLANK)}
           >
-            <span className="studio-gallery-thumb studio-gallery-thumb-blank">
+            <span className="studio-create-thumb studio-create-thumb-blank">
               <StudioIcon name="plus" size={26} />
             </span>
-            <span className="studio-gallery-name">{t("create.blank")}</span>
-            <span className="studio-gallery-help">{t("create.blankHelp")}</span>
+            <span className="studio-create-name">{t("create.blank")}</span>
+            <span className="studio-create-help">{t("create.blankHelp")}</span>
           </button>
           {typeCatalog.map((entry) => (
             <button
@@ -181,22 +181,22 @@ export function TemplateCreateModal({ open, onClose, types, categories, template
               aria-label={entry.name}
               tabIndex={focusCard === entry.key ? 0 : -1}
               title={entry.description}
-              className={selectedCard === entry.key ? "studio-gallery-card studio-gallery-card-active" : "studio-gallery-card"}
+              className={selectedCard === entry.key ? "studio-create-card studio-create-card-active" : "studio-create-card"}
               onClick={() => chooseCard(entry.key)}
             >
-              <span className="studio-gallery-thumb">
+              <span className="studio-create-thumb">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={entry.thumbnail} alt="" loading="lazy" />
               </span>
-              <span className="studio-gallery-name">{entry.shortName}</span>
-              <span className="studio-gallery-help">{entry.description}</span>
+              <span className="studio-create-name">{entry.shortName}</span>
+              <span className="studio-create-help">{entry.description}</span>
             </button>
           ))}
         </div>
 
-        <details className="studio-gallery-more">
+        <details className="studio-create-more">
           <summary>{t("create.more")}</summary>
-          <div className="studio-gallery-more-body">
+          <div className="studio-create-more-body">
             <div className="field-stack">
               <span className="field-label" id={copyLabelId}>
                 {t("create.copyLabel")}

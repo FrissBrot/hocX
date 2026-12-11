@@ -33,8 +33,11 @@ test("Neue Vorlage: Design-Galerie für Protokolle", async ({ page }) => {
       await alpin.press("ArrowRight");
       await expect(alpin).toHaveAttribute("aria-checked", "false");
       await alpin.click();
-      // Vorschaubilder laden lazy: erst fotografieren, wenn alle da sind
-      await expect.poll(() => dialog.locator("img").evaluateAll((images) => images.every((image) => (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth > 0))).toBe(true);
+      // Vorschaubilder laden lazy (die Galerie scrollt im Dialog): einmal alle ansteuern, dann
+      // erst fotografieren, wenn alle da sind
+      for (const image of await gallery.locator("img").all()) await image.scrollIntoViewIfNeeded();
+      await expect.poll(() => dialog.locator("img").evaluateAll((images) => images.every((image) => (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth > 0)), { timeout: 30_000 }).toBe(true);
+      await dialog.locator(".modal-content").evaluate((element) => element.scrollTo(0, 0));
       // Ohne fullPage: Chromium setzt dafür kurz andere Gerätemasse, die Seite schaltet dabei auf
       // die Mobile-Ansicht und hängt den Dialog aus (der Dialog passt ohnehin ins Fenster)
       await page.screenshot({ path: `test-results/document-designs-create-${theme}-${width}.png` });

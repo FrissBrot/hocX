@@ -598,29 +598,29 @@
 
 /* «Neue Vorlage» als Galerie (1.15, D3): Dokumenttyp als Reiter, Vorschaukarten, «Weitere
    Möglichkeiten». Feste Höhe, damit Reiter und Knöpfe beim Typwechsel nicht springen. */
-.studio-gallery-modal.modal-wide {
+.studio-create-modal.modal-wide {
   width: min(1040px, 100%);
   height: min(820px, calc(100dvh - 2 * clamp(16px, 2.5vw, 28px))); /* design-ok: an max-height der Modal-Shell gekoppelt */
 }
 
-.studio-gallery {
+.studio-create {
   display: grid;
   align-content: start;
   gap: var(--space-3);
   min-width: 0;
 }
 
-.studio-gallery > p {
+.studio-create > p {
   margin: 0;
 }
 
-.studio-gallery-grid {
+.studio-create-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   gap: var(--space-3);
 }
 
-.studio-gallery-card {
+.studio-create-card {
   --button-bg: transparent;
   --button-hover-bg: transparent;
   display: grid;
@@ -637,7 +637,7 @@
   text-align: left;
 }
 
-.studio-gallery-thumb {
+.studio-create-thumb {
   display: block;
   padding: var(--space-2);
   border-radius: var(--radius-md);
@@ -646,7 +646,7 @@
   transition: box-shadow var(--dur-fast) var(--ease-out);
 }
 
-.studio-gallery-thumb img {
+.studio-create-thumb img {
   display: block;
   width: 100%;
   aspect-ratio: 210 / 297;
@@ -657,17 +657,17 @@
   box-shadow: var(--shadow-soft);
 }
 
-.studio-gallery-card:hover .studio-gallery-thumb {
+.studio-create-card:hover .studio-create-thumb {
   box-shadow: 0 0 0 1px var(--border-strong);
 }
 
-.studio-gallery-card-active .studio-gallery-thumb,
-.studio-gallery-card-active:hover .studio-gallery-thumb {
+.studio-create-card-active .studio-create-thumb,
+.studio-create-card-active:hover .studio-create-thumb {
   background: var(--accent-soft);
   box-shadow: 0 0 0 2px var(--accent);
 }
 
-.studio-gallery-thumb-blank {
+.studio-create-thumb-blank {
   display: grid;
   place-items: center;
   aspect-ratio: 210 / 297;
@@ -677,14 +677,14 @@
   color: var(--muted);
 }
 
-.studio-gallery-name {
+.studio-create-name {
   margin-top: var(--space-1);
   font-size: var(--text-sm);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 
-.studio-gallery-help {
+.studio-create-help {
   display: -webkit-box;
   overflow: hidden;
   color: var(--muted);
@@ -693,12 +693,12 @@
   -webkit-line-clamp: 2;
 }
 
-.studio-gallery-more {
+.studio-create-more {
   border-top: 1px solid var(--border);
   padding-top: var(--space-3);
 }
 
-.studio-gallery-more > summary {
+.studio-create-more > summary {
   width: fit-content;
   color: var(--muted);
   font-size: var(--text-sm);
@@ -706,13 +706,13 @@
   cursor: pointer;
 }
 
-.studio-gallery-more-body {
+.studio-create-more-body {
   display: grid;
   gap: var(--space-3);
   margin-top: var(--space-3);
 }
 
-.studio-gallery-summary {
+.studio-create-summary {
   min-width: 0;
 }
 
@@ -796,7 +796,7 @@
 }
 
 @media (max-width: 900px) {
-  .studio-gallery-modal.modal-wide {
+  .studio-create-modal.modal-wide {
     height: auto;
   }
   .studio-catalog {
