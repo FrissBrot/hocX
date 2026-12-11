@@ -208,7 +208,7 @@
   "rowFieldsSection": "Afficher dans la ligne",
   "searchPlaceholder": "Rechercher des événements",
   "selectedCount": "{count} sélectionné(s)",
-  "showAllPeriods": "Afficher aussi les cycles précédents et suivants",
+  "showEarlierPeriods": "Afficher aussi les cycles précédents",
   "cycleFilter": {
     "title": "Cycle",
     "all": "Tous les cycles"
@@ -243,7 +243,7 @@
   "help": {
     "tag": "Un tag classe le rendez-vous (p. ex. «Séance», «Camp»). Les blocs de procès-verbal et les dépôts filtrent selon lui ; un filtre trouve chaque tag qui contient le texte recherché. Renommer modifie le tag sur tous les rendez-vous et dans les dépôts.",
     "cycles": "Par défaut, un rendez-vous appartient au cycle dans lequel tombe sa date. Une attribution manuelle est conservée même si la date change et détermine dans quels filtres de cycle (procès-verbaux, dépôts, albums photo) le rendez-vous apparaît.",
-    "currentCycle": "Par défaut, la liste n'affiche que les rendez-vous du cycle en cours (p. ex. l'année en cours). Avec cet interrupteur, les rendez-vous des cycles précédents et suivants apparaissent aussi.",
+    "currentCycle": "Par défaut, la liste affiche les rendez-vous du cycle en cours et de tous les cycles suivants (p. ex. dès l'année en cours). Avec cet interrupteur, les rendez-vous des cycles précédents apparaissent aussi.",
     "csvImport": "La date de début et le titre sont obligatoires. hocX ne vérifie pas les doublons : importer un fichier deux fois crée les rendez-vous en double. Les rendez-vous importés sont attribués à leur cycle selon la date.",
     "docsLink": "Guide des rendez-vous",
     "calendarDocsLink": "S'abonner aux rendez-vous dans son propre calendrier",

@@ -50,3 +50,19 @@ export function eventMatchesCycleFilter(
   const targetYear = getCycleYear(referenceDate, config.reset_month, config.reset_day) + offset;
   return (assignments ?? []).some((a) => a.cycle_config_id === config.id && a.cycle_year === targetYear);
 }
+
+/**
+ * Termin-Liste: Ein Termin gehört zur aktuellen oder einer späteren Periode, wenn sein Ende
+ * (bzw. Datum) nicht vor dem Zyklusjahr `currentYear` liegt oder er ausdrücklich einer
+ * aktuellen/späteren Periode des Zyklus zugeordnet ist. Frühere Zyklen sind nur optional sichtbar.
+ */
+export function isEventInOrAfterCycleYear(
+  startDate: string,
+  endDate: string,
+  assignments: CycleFilterAssignment[] | null | undefined,
+  config: CycleFilterConfig,
+  currentYear: number
+): boolean {
+  if (getCycleYear(endDate || startDate, config.reset_month, config.reset_day) >= currentYear) return true;
+  return (assignments ?? []).some((a) => a.cycle_config_id === config.id && a.cycle_year >= currentYear);
+}
