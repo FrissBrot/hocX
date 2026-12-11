@@ -114,7 +114,18 @@
     "currencyHelpPopover": "hocX does not convert: a change only updates the label on all accounts, fines and exports. The amounts stay the same.",
     "saved": "Currency saved: {currency}",
     "saveFailed": "The currency could not be saved.",
-    "currencyInUse": "A foreign currency account already uses this currency. Choose another label or change that account first."
+    "currencyInUse": "A foreign currency account already uses this currency. Choose another label or change that account first.",
+    "finesTitle": "Fines",
+    "finesDescription": "Turn the organisation's whole fine system on or off.",
+    "finesLabel": "Use fines",
+    "finesHelp": "Off: fines disappear everywhere in hocX (minutes, tasks, cash, statistics, templates). No new fines are created. The data is kept and is back as soon as you turn fines on again.",
+    "finesReadOnly": "Fines are no longer included in the subscription. The switch can only be changed again once they are booked.",
+    "finesOn": "Fines turned on",
+    "finesOff": "Fines turned off",
+    "finesSaveFailed": "The setting could not be saved.",
+    "finesOffConfirmTitle": "Turn off fines?",
+    "finesOffConfirmMessage": "Fines disappear from hocX for everyone in the organisation, and no new fines are created. Existing fines, rates and rules stay stored; booked income stays in the cash book.",
+    "finesOffConfirmLabel": "Turn off"
   },
   "financeSettingsPage": {
     "description": "Settings for the organisation's accounts and fines."

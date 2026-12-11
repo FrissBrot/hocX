@@ -4,7 +4,7 @@ import { MobileTodos } from "@/components/mobile/mobile-todos";
 import { ResponsiveView } from "@/components/mobile/responsive-view";
 import { backendFetchWithSession, requireSession } from "@/lib/api/server";
 import { ParticipantSummary, TodoBlock, TodoListItem } from "@/types/api";
-import { can, featureAccess } from "@/lib/permissions";
+import { can } from "@/lib/permissions";
 
 /** «Meine Aufgaben»: die eigenen Pendenzen (auch Abgaben), Fälliges zuerst. Die ganze Liste des
  * Mandanten steht unter Aufgaben › Pendenzen (/todos); mobil zeigt der Pendenzen-Tab dasselbe. */
@@ -31,7 +31,6 @@ export default async function MyTasksPage() {
               canEdit={canEdit}
               todoBlocks={todoBlocks ?? []}
               participants={participants ?? []}
-              finesEnabled={featureAccess(session, "todo_fines") !== "none"}
             />
           </section>
         }

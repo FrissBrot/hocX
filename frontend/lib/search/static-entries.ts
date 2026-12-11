@@ -10,6 +10,7 @@ import {
   userAreaTabs,
 } from "@/components/ui/section-tabs";
 import { can } from "@/lib/permissions";
+import { finesEnabled } from "@/lib/fines-access";
 import type { RouteTab } from "@/components/ui/route-tabs";
 import { CONNECTIONS_HREF } from "@/lib/calendar-feeds";
 import type { SessionInfo } from "@/types/api";
@@ -36,7 +37,8 @@ type HasT = TFunc & { has?: (key: string) => boolean };
 // Navigationseintrag - nur wenn der Eintrag selbst sichtbar ist (Rechte prüft buildNav).
 const TABS_BY_HREF: Record<string, (t: TFunc, session: SessionInfo | null) => RouteTab[]> = {
   "/": dashboardTabs,
-  "/finances": financeTabs,
+  // Reiter «Bussen» nur mit eingeschaltetem Bussen-System (1.15)
+  "/finances": (t, session) => financeTabs(t, finesEnabled(session)),
   // Jahreszyklus nur mit templates.manage - wie der Tab auf der Seite selbst.
   "/templates": (t, session) => protocolTemplateTabs(t, can(session, "templates.manage")),
   "/documents/brand": designAreaTabs,

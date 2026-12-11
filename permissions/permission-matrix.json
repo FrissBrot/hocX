@@ -1639,6 +1639,12 @@
         "admin"
       ]
     },
+    "PUT /api/finance-settings/fines": {
+      "handler": "finance_settings.update_fines_switch",
+      "allowed": [
+        "admin"
+      ]
+    },
     "GET /api/finance/accounts": {
       "handler": "finance.list_accounts",
       "allowed": [

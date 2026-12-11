@@ -21,6 +21,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.core import fines_switch
 from app.models import AttendanceFine, Notification, Protocol, ProtocolTodo, Tenant, TodoFine
 from app.notifications import publish
 
@@ -42,7 +43,10 @@ def _currency(db: Session, tenant_id: int) -> str:
 
 
 def on_protocol_closed(db: Session, protocol: Protocol) -> int:
-    """Offene Anwesenheitsbussen des Protokolls an die gebüssten Personen (ohne Commit)."""
+    """Offene Anwesenheitsbussen des Protokolls an die gebüssten Personen (ohne Commit).
+    Bussen aus (Abo oder Organisationsschalter, core/fines_switch.py): keine Meldung."""
+    if not fines_switch.fines_enabled(db, protocol.tenant_id):
+        return 0
     created = 0
     for fine_id, participant_id in db.execute(
         select(AttendanceFine.id, AttendanceFine.participant_id).where(
@@ -75,10 +79,15 @@ def _todo_released(db: Session, todo: ProtocolTodo) -> bool:
 def on_todo_fines_frozen(db: Session, fines: Iterable[TodoFine]) -> int:
     """Eben eingefrorene Pendenzen-Bussen melden (ohne Commit, nach dem Flush mit IDs). Bussen zu
     Aufgaben aus einem noch nicht abgeschlossenen Protokoll erst beim Abschluss
-    (todos.on_protocol_closed, 1.12.2)."""
+    (todos.on_protocol_closed, 1.12.2). Bussen aus (core/fines_switch.py): keine Meldung."""
     created = 0
+    enabled: dict[int, bool] = {}
     for fine in fines:
         if fine.participant_id is None or fine.id is None:
+            continue
+        if fine.tenant_id not in enabled:
+            enabled[fine.tenant_id] = fines_switch.fines_enabled(db, fine.tenant_id)
+        if not enabled[fine.tenant_id]:
             continue
         todo = db.get(ProtocolTodo, fine.protocol_todo_id) if fine.protocol_todo_id else None
         if todo is not None and not _todo_released(db, todo):
@@ -112,6 +121,9 @@ def issued_items_for(db: Session, notifications: list[Notification], recipient_i
     if not notifications:
         return {}
     tenant_id = notifications[0].tenant_id
+    # Beim Versand neu prüfen: inzwischen ausgeschaltete Bussen gehen nicht mehr hinaus
+    if not fines_switch.fines_enabled(db, tenant_id):
+        return {}
     attendance_ids = [n.subject_id for n in notifications if (n.payload or {}).get("type") == "attendance" and n.subject_id]
     todo_ids = [n.subject_id for n in notifications if (n.payload or {}).get("type") == "todo" and n.subject_id]
     attendance = {

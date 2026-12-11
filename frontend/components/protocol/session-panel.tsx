@@ -20,6 +20,7 @@ import { useDefaultSmartDates, useSmartDateSuggestions } from "@/components/todo
 import { Select } from "@/components/ui/select";
 import { EventSummary, ParticipantSummary, ProtocolSummary } from "@/types/api";
 import { decideDraftRestore, notesDraftBaseKey, settleDraftAfterSave } from "@/components/protocol/text-drafts";
+import { useTodoFinesEnabled } from "@/lib/fines";
 import { QuickTodoFine, quickTodoFineInvalid, quickTodoFineSettings, type QuickTodoFineAccess, type QuickTodoFineChoice } from "@/components/protocol/quick-todo-fine";
 
 type DueDraft =
@@ -64,7 +65,7 @@ export type SessionPanelHandle = {
 export type ActivePanel = "notes" | "todo" | null;
 
 export const SessionPanel = memo(forwardRef<SessionPanelHandle, SessionPanelProps>(
-  function SessionPanel({ protocol, participants, dueEvents = [], currentSectionName, onSessionNotesChange, onQuickTodoCreated, todoFines, canCollectSubmissions = false, active, onClose, readOnly = false, sections = [] }, ref) {
+  function SessionPanel({ protocol, participants, dueEvents = [], currentSectionName, onSessionNotesChange, onQuickTodoCreated, todoFines: todoFinesProp, canCollectSubmissions = false, active, onClose, readOnly = false, sections = [] }, ref) {
     const isParticipantSelectable = useParticipantSelectable();
     const t = useTranslations("protocols.sessionPanel");
     const tKeys = useTranslations("common.keys");
@@ -75,6 +76,8 @@ export const SessionPanel = memo(forwardRef<SessionPanelHandle, SessionPanelProp
     const [todoTask, setTodoTask] = useState("");
     const [todoTag, setTodoTag] = useState(currentSectionName ?? t("defaultTag"));
     const [creatingTodo, setCreatingTodo] = useState(false);
+    // Pendenzen-Bussen ausgeschaltet (1.15): kein Bussen-Teil in «Schnelle Pendenz»
+    const todoFines = useTodoFinesEnabled() ? todoFinesProp : undefined;
     const [fineChoice, setFineChoice] = useState<QuickTodoFineChoice>({ mode: "auto" });
     const notesMutationKey = `protocol-notes:${protocol.id}`;
     const notesBaseKey = notesDraftBaseKey(protocol.id);

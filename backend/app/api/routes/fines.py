@@ -13,6 +13,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from app.schemas.base import MAX_QUERY_OFFSET
 from app.core.db import get_db
 from app.notifications import inbox as inbox_notifications
+from app.core.features_generated import F
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_feature, require_permission
 from app.models.entities import AttendanceFine, Participant, Protocol
@@ -54,7 +55,9 @@ def list_fines(
 
     Mit reports.personal alle Bussen des Mandanten; ändern nur mit finances.manage (unten).
     """
-    require_feature(user, "finance", write=False)
+    require_feature(user, F.FINANCE, write=False)
+    # Bussen aus (Abo oder Organisationsschalter): 403 fines_disabled (core/fines_switch.py)
+    require_feature(user, F.FINES, write=False)
     if not user.can(P.REPORTS_PERSONAL):
         # Eigene Bussen immer, Protokollangaben aber nur zu lesbaren Protokollen (B-10)
         return repo.list_fines_for_user(
@@ -76,7 +79,9 @@ def open_fines_summary(
 ):
     """Summe der offenen Bussen je Währung (Dashboard). Gleiche Sichtbarkeit wie GET /fines:
     ohne reports.personal nur die eigenen. Reine Leseroute (auch im Nur-Lesen-Zustand)."""
-    require_feature(user, "finance", write=False)
+    require_feature(user, F.FINANCE, write=False)
+    # Bussen aus (Abo oder Organisationsschalter): 403 fines_disabled (core/fines_switch.py)
+    require_feature(user, F.FINES, write=False)
     own_only = not user.can(P.REPORTS_PERSONAL)
     summary = repo.open_fines_summary(
         db, user.current_tenant_id, user_id=user.user_id if own_only else None,
@@ -132,7 +137,9 @@ def get_fine_tariff(
 ):
     """Zentraler Bussentarif des Mandanten (Konto + Beträge für «zu spät»/«abwesend»)."""
     require_permission(user, P.MEETINGS_READ)
-    require_feature(user, "finance", write=False)
+    require_feature(user, F.FINANCE, write=False)
+    # Bussen aus (Abo oder Organisationsschalter): 403 fines_disabled (core/fines_switch.py)
+    require_feature(user, F.FINES, write=False)
     return fine_tariff_service.read_tariff(db, user.current_tenant_id)
 
 
@@ -142,8 +149,8 @@ def update_fine_tariff(
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
-    require_permission(user, P.FINES_MANAGE)
-    require_feature(user, "finance")
+    require_permission(user, P.FINES_MANAGE)  # prüft auch Feature fines (Katalog)
+    require_feature(user, F.FINANCE)
     try:
         result = fine_tariff_service.update_tariff(db, user.current_tenant_id, payload)
     except fine_account_guard.ForeignCurrencyAccountError as exc:
@@ -164,7 +171,9 @@ def _require_protocol_fine_reader(db: Session, protocol_id: uuid.UUID, user: Cur
     die die Person lesen darf (Nutzerentscheid 1.12.2: abgeschlossene Protokolle sehen alle Leser
     vollständig). Entwürfe bleiben reports.personal vorbehalten."""
     require_permission(user, P.MEETINGS_READ)
-    require_feature(user, "finance", write=False)
+    require_feature(user, F.FINANCE, write=False)
+    # Bussen aus (Abo oder Organisationsschalter): 403 fines_disabled (core/fines_switch.py)
+    require_feature(user, F.FINES, write=False)
     internal_id = _resolve_protocol_id(db, protocol_id, user)
     if not user.can(P.REPORTS_PERSONAL) and not access_service.closed_readable_protocol(db, user, internal_id):
         require_permission(user, P.REPORTS_PERSONAL)
@@ -308,6 +317,8 @@ def collect_fine(
     user: CurrentUser = Depends(get_current_user),
 ):
     require_permission(user, P.FINES_MANAGE)
+    # Einkassieren bucht in die Kasse: braucht zusätzlich das Finanz-Modul
+    require_feature(user, F.FINANCE)
     internal_id = _resolve_fine_id(db, fine_id, user)
     collecting_protocol_internal_id = None
     if payload.collecting_protocol_id is not None:
@@ -335,6 +346,8 @@ def reopen_fine(
     user: CurrentUser = Depends(get_current_user),
 ):
     require_permission(user, P.FINES_MANAGE)
+    # Wiedereröffnen storniert die Kassenbuchung: braucht zusätzlich das Finanz-Modul
+    require_feature(user, F.FINANCE)
     internal_id = _resolve_fine_id(db, fine_id, user)
     try:
         result = repo.reopen_fine(db, internal_id, user.current_tenant_id)
@@ -364,7 +377,7 @@ def refund_fine(
     Bussen-Recht und Finanz-Recht (fines.manage + finances.manage)."""
     require_permission(user, P.FINES_MANAGE)
     require_permission(user, P.FINANCES_MANAGE)
-    require_feature(user, "finance")
+    require_feature(user, F.FINANCE)
     internal_id = _resolve_fine_id(db, fine_id, user)
     try:
         fine = fine_refund_service.refund(

@@ -14,6 +14,7 @@ from decimal import Decimal
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
+from app.core import fines_switch
 from app.services import fine_account_guard
 from app.models import FinanceAccount, FineTariff, FineTariffGroup, Participant, Template
 from app.schemas.fines import FineTariffRead, FineTariffUpdate, TemplateFineTariffRead, TemplateFineTariffUpdate
@@ -152,13 +153,43 @@ def tariff_block_values(db: Session, tenant_id: int, template_id: int | None = N
 
 
 def attendance_fine_values(
-    db: Session, config: dict, tenant_id: int | None, template_id: int | None, tariff: dict | None = None
+    db: Session, config: dict, tenant_id: int | None, template_id: int | None, tariff: dict | None = None,
+    *, enabled: bool | None = None,
 ) -> dict:
     """Bussen-Schlüssel, die die API in die Konfiguration eines Anwesenheitsblocks einsetzt
     (attendance-fines.ts liest sie): gespeichert ist nur fines_enabled, Konto und Beträge kommen
     aus dem Tarif. Jede Antwort mit einem Anwesenheitsblock muss sie tragen - fehlten sie in der
     Antwort auf einen Klick, legte der Editor danach keine Bussen mehr an und entfernte keine
-    mehr (Bug 2026-11-08). ``tariff`` erspart beim Auflisten mehrerer Blöcke die Abfrage."""
+    mehr (Bug 2026-11-08). ``tariff`` erspart beim Auflisten mehrerer Blöcke die Abfrage.
+
+    Bussen aus (Abo oder Organisationsschalter, core/fines_switch.py; ``enabled`` erspart die
+    Abfrage): der Block erscheint ohne Bussen (``fines_enabled`` False, kein Konto, keine Beträge).
+    Gespeichert bleibt der Merker unverändert (keep_stored_fines_flag beim Speichern)."""
     if config.get("fines_enabled") and tenant_id is not None:
+        if enabled is None:
+            enabled = fines_switch.fines_enabled(db, tenant_id)
+        if not enabled:
+            return {**_NO_FINES, "fines_enabled": False}
         return tariff if tariff is not None else tariff_block_values(db, tenant_id, template_id)
-    return {"fine_account_id": None, "fine_amount_late": 0, "fine_amount_absent": 0, "fine_tariff_amounts": False}
+    return dict(_NO_FINES)
+
+
+_NO_FINES = {"fine_account_id": None, "fine_amount_late": 0, "fine_amount_absent": 0, "fine_tariff_amounts": False}
+
+
+def keep_stored_fines_flag(db: Session, config: dict, stored_config: dict | None, tenant_id: int) -> dict:
+    """Speichern eines Anwesenheitsblocks bei ausgeschalteten Bussen: der Client kennt den
+    gespeicherten Merker nicht (attendance_fine_values meldet False) und schickt die ganze
+    Konfiguration zurück. Der gespeicherte Merker bleibt, damit nach dem Wiedereinschalten alles
+    wieder da ist."""
+    stored = stored_config or {}
+    if "fines_enabled" not in stored and "fines_enabled" not in config:
+        return config
+    if fines_switch.fines_enabled(db, tenant_id):
+        return config
+    result = dict(config)
+    if "fines_enabled" in stored:
+        result["fines_enabled"] = stored["fines_enabled"]
+    else:
+        result.pop("fines_enabled", None)
+    return result

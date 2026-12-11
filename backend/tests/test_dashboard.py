@@ -31,7 +31,7 @@ from tests.factories import (
 )
 from tests.test_tenant_rls import as_app
 
-ALL_FEATURES = frozenset({"finance", "abgabebox", "task_packages", "custom_roles"})
+ALL_FEATURES = frozenset({"finance", "fines", "abgabebox", "task_packages", "custom_roles"})  # fines: Bussen seit 1.15 eigenes Feature (Bestandsschutz wie finance)
 # Leser wie ein neuer Verein ihn anlegt (ohne Kassenbuch/Abgaben-Lesen der Bestandsmandanten)
 READER = frozenset({"meetings.read", "todos.complete_own"})
 
@@ -80,7 +80,7 @@ def test_reader_gets_member_focus_without_foreign_widgets(db):
 
 def test_member_sees_own_fines_only_with_finance_booked(db):
     tenant = make_tenant(db)
-    reader = _account(db, tenant, "reader", features=frozenset({"finance"}))
+    reader = _account(db, tenant, "reader", features=frozenset({"finance", "fines"}))
     result = _get(db, reader)
     assert "myfines" in _ids(result)
     assert "cash" not in _available(result) and "fines" not in _available(result)
@@ -150,7 +150,7 @@ def test_feature_not_booked_hides_widgets_and_focus(db):
 def test_read_only_feature_shows_content_without_actions(db):
     tenant = make_tenant(db)
     kassier = dataclasses.replace(
-        _account(db, tenant, "kassier", features=frozenset()), current_tenant_read_only_features=frozenset({"finance"}),
+        _account(db, tenant, "kassier", features=frozenset()), current_tenant_read_only_features=frozenset({"finance", "fines"}),
     )
     assert dashboard_service.widget_visible(kassier, "cash")
     result = dashboard_service.build_widget(db, kassier, "cash")

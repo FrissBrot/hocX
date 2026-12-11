@@ -19,7 +19,8 @@ test("Landing Page: Vergleichstabelle zeigt Abos und Features aus der Datenbank"
       const heads = table.locator("thead th.ws-compare-plan");
       await expect(heads).toHaveCount(comparison.plans.length);
       for (const plan of comparison.plans) await expect(heads.filter({ hasText: plan.name })).toHaveCount(1);
-      for (const feature of comparison.features) await expect(table.getByRole("rowheader", { name: new RegExp(feature.name) })).toBeVisible();
+      // Am Anfang verankert: «Bussen» träfe sonst auch «Pendenzen-Bussen» (1.15)
+      for (const feature of comparison.features) await expect(table.getByRole("rowheader", { name: new RegExp(`^${feature.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`) })).toBeVisible();
       await page.locator("#vergleich").scrollIntoViewIfNeeded();
       await page.locator("#vergleich").screenshot({ path: `test-results/website-comparison-${theme}-${width}.png` });
     }

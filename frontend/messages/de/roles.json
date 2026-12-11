@@ -138,13 +138,15 @@
       },
       "manage": {
         "label": "Finanzen verwalten",
-        "description": "Buchungen, Konten und Bussen erfassen, ändern und löschen."
+        "description": "Buchungen, Konten und Bussen erfassen, ändern und löschen.",
+        "descriptionNoFines": "Buchungen und Konten erfassen, ändern und löschen."
       }
     },
     "reports": {
       "personal": {
         "label": "Personenbezogene Daten aller",
-        "description": "Bussen und Anwesenheit aller Personen sehen. Ohne diese Berechtigung nur die eigenen."
+        "description": "Bussen und Anwesenheit aller Personen sehen. Ohne diese Berechtigung nur die eigenen.",
+        "descriptionNoFines": "Anwesenheit aller Personen sehen. Ohne diese Berechtigung nur die eigene."
       }
     },
     "files": {
@@ -284,7 +286,8 @@
     },
     "treasurer": {
       "name": "Kassier",
-      "description": "Führt Kasse und Bussen, sieht Protokoll-Entwürfe und die Mitgliederliste."
+      "description": "Führt Kasse und Bussen, sieht Protokoll-Entwürfe und die Mitgliederliste.",
+      "descriptionNoFines": "Führt die Kasse, sieht Protokoll-Entwürfe und die Mitgliederliste."
     },
     "auditor": {
       "name": "Revisor",

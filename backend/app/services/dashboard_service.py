@@ -430,6 +430,7 @@ def _myfines(db: Session, user: CurrentUser) -> dict[str, Any]:
 
     # Eigene Bussen: wie GET /api/fines ohne reports.personal (eigene Daten, Feature lesend)
     require_feature(user, "finance", write=False)
+    require_feature(user, "fines", write=False)
     rows = _dump(list[AttendanceFineListItem], FinesRepository().list_fines_for_user(
         db, user.current_tenant_id, user.user_id, skip=0, limit=50, status="pending",
         # Protokollnummer/-datum nur aus lesbaren Protokollen (1.12.2, B-10)

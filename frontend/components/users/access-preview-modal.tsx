@@ -15,6 +15,7 @@ import { StatusBanner } from "@/components/ui/status-banner";
 import { Switch } from "@/components/ui/switch";
 import { ApiError, browserApiFetch } from "@/lib/api/client";
 import { apiErrorCode, apiErrorMessage } from "@/lib/api/error-message";
+import { useFinesEnabled } from "@/lib/fines";
 import { roleName } from "@/lib/permissions";
 import type { PermissionKey } from "@/lib/permissions.generated";
 import type { AccessPreview } from "@/types/api";
@@ -105,6 +106,8 @@ export function AccessPreviewModal({ open, onClose, userId, name, canViewHistory
   const settingsLinks = useMemo(() => (navSession ? buildSettingsNav(navSession).flatMap((group) => group.links) : []), [navSession]);
   const menuCount = nav.reduce((sum, group) => sum + group.links.length, 0) + settingsLinks.length;
 
+  // Bussen-System aus (1.15): Bussen-Rechte nicht zeigen (die Rollen behalten sie)
+  const showsFines = useFinesEnabled();
   const groups = useMemo(() => {
     if (!preview) return [];
     const held = new Map(preview.permissions.map((item) => [item.key as PermissionKey, {
@@ -127,8 +130,8 @@ export function AccessPreviewModal({ open, onClose, userId, name, canViewHistory
           ) : null}
         </span>
       </div>
-    ) : null));
-  }, [preview, t, tNav]);
+    ) : null), !showsFines);
+  }, [preview, t, tNav, showsFines]);
 
   const effectiveCount = preview ? preview.permissions.filter((item) => item.effective || item.feature_access === "read_only").length : 0;
   const restrictedCount = preview ? preview.permissions.filter((item) => !item.effective || item.feature_access === "read_only").length : 0;

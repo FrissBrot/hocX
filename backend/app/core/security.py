@@ -19,6 +19,7 @@ from app.core.locale_config_generated import LOCALE_COOKIE_NAME, normalize_local
 from app.core.mfa_policy import account_requires_mfa, mfa_grace_until, role_requires_mfa_for_level
 from app.core.permissions import CATALOG, P, assigned_only_permissions, effective_permissions
 from app.core.features_generated import FEATURES
+from app.core.fines_switch import DISABLED_CODE as FINES_DISABLED_CODE, effective_features as fines_effective_features
 from app.core.tenant_mfa import tenant_requires_mfa
 from app.core.tenant_scope import bind_account_tenant, bind_tenant_scope, bound_tenant_id
 from app.models import AppUser, Tenant, TenantFeature, TenantRole, TenantRolePermission, UserMfaFactor, UserRole
@@ -60,6 +61,10 @@ class CurrentUser:
     # Features nach einem Downgrade im Zustand «nur lesen» (tenant_feature.access = 'read_only'):
     # bestehende Daten bleiben lesbar, Änderungen sind gesperrt (permissions/features.json).
     current_tenant_read_only_features: frozenset[str] = frozenset()
+    # Gebuchte Features, die der Organisationsschalter ausblendet (Bussen aus, 1.15,
+    # core/fines_switch.py): in den beiden Mengen oben fehlen sie, require_feature meldet
+    # dann «fines_disabled» statt «nicht gebucht».
+    current_tenant_disabled_features: frozenset[str] = frozenset()
     # Effektive Berechtigungen (RBAC): Vereinigungsmenge aller Rollen des Kontos inkl. der festen
     # Implikationen, bei jedem Request frisch aus user_role/tenant_role geladen - Rollenänderungen
     # wirken damit sofort, auch in laufenden Sessions. Leer = default deny.
@@ -544,7 +549,10 @@ def build_current_user(
             frozenset(row.feature_code for row in feature_rows if row.access == "full"),
             frozenset(row.feature_code for row in feature_rows if row.access == "read_only"),
         )
-    full_features, read_only_features = tenant_features
+    # Bussen aus (tenant.fines_enabled): fines/todo_fines wirken in dieser Anfrage nicht
+    full_features, read_only_features, disabled_features = fines_effective_features(
+        *tenant_features, switch_on=bool(tenant.fines_enabled),
+    )
     return CurrentUser(
         user_id=user.id,
         user_public_id=user.public_id,
@@ -563,6 +571,7 @@ def build_current_user(
         tenant_require_mfa=tenant_requires_mfa(db, tenant.id),
         current_tenant_features=full_features,
         current_tenant_read_only_features=read_only_features,
+        current_tenant_disabled_features=disabled_features,
         permissions=_effective(rows),
         assigned_only=_assigned_only(rows),
         role_ids=tuple(sorted(summaries)),
@@ -781,6 +790,12 @@ def require_feature(user: CurrentUser, code: str, *, write: bool = True) -> Curr
     den Nur-Lesen-Zustand nach einem Downgrade zu (permissions/features.json)."""
     if user.has_feature(code, write=write):
         return user
+    if code in user.current_tenant_disabled_features:
+        # Gebucht, aber von der Organisation ausgeschaltet (Bussen, core/fines_switch.py)
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"code": FINES_DISABLED_CODE, "message": f"Feature '{code}' von der Organisation ausgeschaltet", "params": {"feature": code}},
+        )
     if code in user.current_tenant_read_only_features:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,

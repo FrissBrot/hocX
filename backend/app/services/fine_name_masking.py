@@ -50,6 +50,20 @@ def mask_name(text: str | None, name: str | None) -> str:
 FINE_LOCK_REASONS = ("fine_transaction", "todo_fine_transaction")
 
 
+def hide_fine_context(items: list, user) -> list:
+    """Bussen aus (Abo oder Organisationsschalter, core/fines_switch.py): die Buchung selbst bleibt
+    in der Kasse sichtbar und gesperrt (sie gehört weiter zur Busse), der Bussen-Kontext - die
+    gebüsste Person als Sperrhinweis - entfällt. Nach dem Wiedereinschalten ist er wieder da."""
+    from app.core.features_generated import F
+
+    if user is None or user.has_feature(F.FINES, write=False):
+        return items
+    for item in items:
+        if item.locked_reason in FINE_LOCK_REASONS:
+            item.locked_detail = None
+    return items
+
+
 def mask_transaction_reads(items: list, user, fine_names: dict | None = None) -> list:
     """API (FinanceTransactionRead): Name im Buchungstext und in ``locked_detail`` maskieren.
 

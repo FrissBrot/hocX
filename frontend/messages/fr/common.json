@@ -231,6 +231,7 @@
     "custom_roles": "Rôles personnalisés",
     "photo_sharing": "Partage de photos",
     "document_designer": "Concepteur de documents",
+    "fines": "Amendes",
     "todo_fines": "Amendes pour tâches",
     "claude_access": "Accès Claude"
   },
@@ -243,6 +244,7 @@
     "custom_roles": "Créer vos propres rôles et adapter les droits des rôles standard",
     "photo_sharing": "Liens de partage publics et albums partagés avec des organisations partenaires",
     "document_designer": "Concevoir vos propres modèles et blocs de documents dans le Document Studio",
+    "fines": "Amendes pour présences et tâches avec tarifs, liste des amendes et encaissement",
     "todo_fines": "Amendes pour les tâches terminées en retard, selon des règles et des tarifs",
     "claude_access": "Les membres peuvent relier certaines données de l'organisation, en lecture seule, à leur propre Claude"
   },

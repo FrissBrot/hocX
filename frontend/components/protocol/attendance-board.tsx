@@ -14,6 +14,7 @@ import { useTranslations } from "next-intl";
 import { HelpPopover } from "@/components/ui/help-popover";
 import { Menu, MenuItem, Popover } from "@/components/ui/popover";
 import { SearchInput } from "@/components/ui/search-input";
+import { useFinesEnabled } from "@/lib/fines";
 import { useShortcut } from "@/lib/keyboard/use-shortcut";
 import { ParticipantSummary } from "@/types/api";
 
@@ -57,6 +58,8 @@ function initials(name: string) {
 export function AttendanceBoard({ participants, statusById, editable, fineAmountById, fineCurrency = "", onChange, onMarkOpenPresent }: Props) {
   const t = useTranslations("protocols.attendanceBoard");
   const tStatus = useTranslations("protocols.attendance");
+  // Bussen ausgeschaltet (1.15): keine Beträge auf den Karten, auch wenn noch offene Bussen bestehen
+  const finesOn = useFinesEnabled();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [menuFor, setMenuFor] = useState<string | null>(null);
@@ -187,7 +190,7 @@ export function AttendanceBoard({ participants, statusById, editable, fineAmount
           {visible.map((participant) => {
             const status = statusOf(participant.id);
             const statusLabel = status === "open" ? t("statusOpen") : tStatus(status);
-            const fineAmount = fineAmountById.get(participant.id);
+            const fineAmount = finesOn ? fineAmountById.get(participant.id) : undefined;
             return (
               <button
                 key={participant.id}

@@ -158,7 +158,7 @@ def test_fine_read_routes_work_in_read_only_mode(db):
     protocol = make_protocol(db, tenant.id, template.id)
     user = dataclasses.replace(
         make_current_user(tenant.id, role="admin"),
-        current_tenant_features=frozenset(), current_tenant_read_only_features=frozenset({"finance"}),
+        current_tenant_features=frozenset(), current_tenant_read_only_features=frozenset({"finance", "fines"}),
     )
     assert fines_routes.list_fines(skip=0, limit=50, fine_status=None, db=db, user=user) == []
     assert fines_routes.get_fine_tariff(db=db, user=user) is not None

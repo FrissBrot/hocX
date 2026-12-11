@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { Modal } from "@/components/ui/modal";
 import { elementTypeOptions } from "@/lib/constants/element-types";
 import { ELEMENT_TYPE_CATEGORIES, elementTypeCode, pickableElementTypes } from "@/lib/element-types/registry";
+import { useFinesEnabled } from "@/lib/fines";
 
 /** Skizze eines Blocktyps (Typauswahl und Vorschau in der Seitenleiste). */
 export function BlockTypePreview({ elementTypeId }: { elementTypeId: number }) {
@@ -157,7 +158,11 @@ export function TypePickerModal({
   const t = useTranslations("templates.elementEditor");
   const tTypes = useTranslations("templates");
   const options = elementTypeOptions(tTypes);
-  const pickable = pickableElementTypes().filter((type) => type.id === activeTypeId || !hiddenCodes.includes(type.code));
+  // Bussen ausgeschaltet (1.15): Bussenliste nicht neu anbieten
+  const finesOn = useFinesEnabled();
+  const pickable = pickableElementTypes().filter(
+    (type) => type.id === activeTypeId || (!hiddenCodes.includes(type.code) && (finesOn || type.code !== "fine_list"))
+  );
   return (
     <Modal open={open} onClose={onClose} title={t("typePicker.title")} description={t("typePicker.description")} size="fullscreen">
       <div className="grid">
