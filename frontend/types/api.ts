@@ -240,6 +240,8 @@ export type TenantMfaPolicy = {
   passkey_logins_without?: number;
   /** Konten mit access.manage (1.15): bei 1 Hinweis «zweite Person als Admin» */
   capable_admins?: number;
+  /** Laufende Passkey-Rücksetzungen (Notweg 1.15) */
+  passkey_resets?: { user_id: string; display_name: string; link_pending: boolean; support_reset_due_at: string | null }[];
 };
 
 export type TenantSubscriptionFeature = {

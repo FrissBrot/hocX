@@ -4306,7 +4306,7 @@ und noch keinen Passkey haben, brauchen nach dem Update einen gesendeten Link.
 2. Adminportal › Benutzer › Person › MFA: Grund und Prüfvermerk (wie wurde die Identität bestätigt?)
    eintragen, mit Passkey bestätigen → «Rücksetzung planen». Direktes Löschen einzelner Faktoren ist für
    Pflicht-Konten gesperrt (`support_reset_required`).
-3. Die Organisation (alle Admins, die Person selbst) bekommt sofort einen Hinweis und kann unter MFA bzw.
+3. Die Organisation (alle Admins, die Person selbst) bekommt sofort einen Hinweis und kann unter Zugriff › Sicherheit bzw.
    Mein Profil › Sicherheit abbrechen. Nach 24 h führt der Job `mfa_support_reset` die Rücksetzung aus
    (Faktoren weg, Sitzungen beendet, Einrichtungslink, Hinweis). Audit: `admin.user_mfa_support_reset_scheduled`
    (mit Grund und Prüfvermerk), `user.mfa_support_reset_cancelled`, `user.mfa_support_reset_done`.

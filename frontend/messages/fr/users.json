@@ -137,7 +137,14 @@
     "passkeyConfirmMessage": "Les connexions concernées se feront uniquement avec une clé d'accès. Les personnes qui n'en ont pas ont 3 jours pour la configurer. Les sessions sans clé d'accès prennent fin dès que la personne en a une ou que le délai est écoulé.",
     "passkeyConfirm": "Exiger la clé d'accès",
     "passkeySaved": "Exigence de clé d'accès enregistrée",
-    "singleAdmin": "Ton organisation n'a qu'une seule personne avec des droits d'admin. Désignes-en une deuxième – elle pourra réinitialiser l'accès en cas d'urgence. Sinon, cela n'est possible que via le support hocX, avec un délai d'attente."
+    "singleAdmin": "Ton organisation n'a qu'une seule personne avec des droits d'admin. Désignes-en une deuxième – elle pourra réinitialiser l'accès en cas d'urgence. Sinon, cela n'est possible que via le support hocX, avec un délai d'attente.",
+    "resetsTitle": "Réinitialisations de clés d'accès en cours",
+    "resetSupportDue": "Le support hocX réinitialisera les clés d'accès le {date}.",
+    "resetLinkPending": "Clés d'accès réinitialisées – la configuration via le lien de l'e-mail est en attente.",
+    "resetCancel": "Annuler la réinitialisation",
+    "resetResend": "Renvoyer le lien de configuration",
+    "resetCancelled": "Réinitialisation prévue annulée",
+    "resetLinkSent": "Lien de configuration envoyé"
   },
   "access": {
     "title": "Qui a accès",

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { DocsLink } from "@/components/ui/help-popover";
@@ -12,6 +12,7 @@ import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
 import { apiErrorMessage } from "@/lib/api/error-message";
 import { roleName } from "@/lib/permissions";
+import { formatDateTime } from "@/lib/utils/format";
 import type { RoleRead, TenantMfaPolicy } from "@/types/api";
 
 /** Zugriff › Sicherheit: MFA-Regeln der Organisation. Die Pflicht bei Administrationsrechten ist
@@ -31,6 +32,21 @@ export function AccessSecurity({ initialPolicy, roles = [], initialFourEyes = nu
   const [policy, setPolicy] = useState(initialPolicy);
   const [busy, setBusy] = useState(false);
   const [fourEyes, setFourEyes] = useState(initialFourEyes);
+  const locale = useLocale();
+
+  // Notweg (1.15): Einrichtungslink neu senden bzw. geplante Rücksetzung durch den Support abbrechen
+  async function resetAction(userId: string, suffix: "passkey-reset-link" | "support-reset/cancel", success: string) {
+    setBusy(true);
+    try {
+      await browserApiFetch(`/api/users/${userId}/mfa/${suffix}`, { method: "POST" });
+      setPolicy(await browserApiFetch<TenantMfaPolicy>("/api/users/mfa-policy"));
+      showToast(t(success), "success");
+    } catch (error) {
+      showToast(apiErrorMessage(error, tSecurity, "apiErrors", t("security.saveFailed")), "error");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function toggleFourEyes(next: boolean) {
     if (fourEyes === null || busy) return;
@@ -186,6 +202,36 @@ export function AccessSecurity({ initialPolicy, roles = [], initialFourEyes = nu
             </div>
           ) : null}
           {policy.capable_admins === 1 ? <StatusBanner tone="warning" message={t("security.singleAdmin")} /> : null}
+          {(policy.passkey_resets ?? []).length > 0 ? (
+            <div className="field-stack">
+              <span className="field-label">{t("security.resetsTitle")}</span>
+              <div className="security-factor-list">
+                {(policy.passkey_resets ?? []).map((entry) => (
+                  <article key={entry.user_id} className="security-factor-card">
+                    <div className="security-factor-main">
+                      <strong>{entry.display_name}</strong>
+                      <span className="field-help">
+                        {entry.support_reset_due_at
+                          ? t("security.resetSupportDue", { date: formatDateTime(entry.support_reset_due_at, locale) })
+                          : t("security.resetLinkPending")}
+                      </span>
+                    </div>
+                    {entry.support_reset_due_at ? (
+                      <button type="button" className="button-secondary" disabled={busy}
+                        onClick={() => void resetAction(entry.user_id, "support-reset/cancel", "security.resetCancelled")}>
+                        {t("security.resetCancel")}
+                      </button>
+                    ) : (
+                      <button type="button" className="button-secondary" disabled={busy}
+                        onClick={() => void resetAction(entry.user_id, "passkey-reset-link", "security.resetLinkSent")}>
+                        {t("security.resetResend")}
+                      </button>
+                    )}
+                  </article>
+                ))}
+              </div>
+            </div>
+          ) : null}
           {(policy.passkey_logins_total ?? 0) > 0 ? (
             <StatusBanner
               tone={(policy.passkey_logins_without ?? 0) > 0 ? "warning" : "neutral"}

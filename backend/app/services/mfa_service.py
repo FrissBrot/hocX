@@ -46,6 +46,7 @@ from app.schemas.mfa import (
     MfaPendingLoginRead,
     PasskeyAssertionStartRead,
     PasskeyRegistrationStartRead,
+    PasskeyResetEntryRead,
     TenantMfaPolicyRead,
     TotpEnrollmentStartRead,
     UserMfaRead,
@@ -369,6 +370,16 @@ class MfaService:
             passkey_logins_total=len(covered),
             passkey_logins_without=len(covered - with_passkey),
             capable_admins=role_service.count_capable_admins(db, actor.current_tenant_id),
+            passkey_resets=[
+                PasskeyResetEntryRead(
+                    user_id=user.public_id, display_name=user.display_name,
+                    link_pending=user.id in covered and user.mfa_reset_pending_since is not None and user.id not in with_passkey,
+                    support_reset_due_at=user.mfa_support_reset_due_at,
+                )
+                for user in users
+                if user.mfa_support_reset_due_at is not None
+                or (user.id in covered and user.mfa_reset_pending_since is not None and user.id not in with_passkey)
+            ],
         )
 
     def set_passkey_policy(

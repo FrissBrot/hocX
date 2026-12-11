@@ -12,6 +12,7 @@ import { AdminUserCreateModal } from "@/components/admin/admin-user-create-modal
 import { TenantPicker } from "@/components/admin/tenant-picker";
 import { locales, localeConfig } from "@/i18n/locale-config.generated";
 import { MfaAdminModal } from "@/components/security/mfa-admin-modal";
+import { MfaSupportResetForm } from "@/components/admin/mfa-support-reset-form";
 import { Badge } from "@/components/ui/badge";
 import { DataTable, DataToolbar } from "@/components/ui/data-table";
 import { Modal, ModalSaveForm } from "@/components/ui/modal";
@@ -383,7 +384,9 @@ export function AdminUserManagement({ initialPage }: { initialPage: AdminUserPag
         title={mfaModalUser ? t("tenantModal.mfaTitle", { name: mfaModalUser.display_name }) : t("tenantModal.mfaTitleFallback")}
         loadPath={mfaModalUser ? `/api/admin/users/${mfaModalUser.id}/mfa` : null}
         deletePathBase={mfaModalUser ? `/api/admin/users/${mfaModalUser.id}/mfa/factors` : null}
-      />
+      >
+        <MfaSupportResetForm accountBase={mfaModalUser ? `/api/admin/users/${mfaModalUser.id}/mfa` : null} />
+      </MfaAdminModal>
     </div>
   );
 }

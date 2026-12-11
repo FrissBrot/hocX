@@ -187,6 +187,9 @@ def test_revoked_link_never_falls_back_to_password_only(db):
     service = MfaService()
     service.delete_managed_user_factor(db, actor, target.id, target_factor.id)
     old_token = _link_token(db, target)
+    # Zugriff › Sicherheit listet die laufende Rücksetzung
+    entries = service.get_tenant_policy(db, actor).passkey_resets
+    assert [(entry.user_id, entry.link_pending) for entry in entries] == [(target.public_id, True)]
     account.revoke_all_links(db, target.id)
     db.flush()
     pending = service.prepare_login(db, user=target, current_user=build_current_user(db, target), request_host=HOST)
@@ -198,3 +201,23 @@ def test_revoked_link_never_falls_back_to_password_only(db):
     db.flush()
     start = service.start_login_passkey_registration(db, pending.ticket, request_host=HOST, request_origin=ORIGIN, reset_token=_link_token(db, target))
     assert start.flow_token
+
+
+def test_mails_are_rendered_in_every_locale_without_raw_keys():
+    from app.core.locale_config_generated import SUPPORTED_LOCALES
+    from app.notifications import render
+
+    for lang in SUPPORTED_LOCALES:
+        link = render.render_account(
+            lang=lang, group="account.passkey_reset", items=[{"link": "https://app.example.test/login#passkey-reset=x", "valid_hours": 24}],
+            recipient_name="Anna", tenant_name="Musterverein", base_url="https://app.example.test", can_login=True,
+        )
+        notice = render.render_account(
+            lang=lang, group="account.security",
+            items=[{"kind": passkey_reset_service.NOTICE_KIND, "at": datetime.now(UTC), "by_admin": False, "source": variant,
+                    "person": "Ben", "actor": "Anna"} for variant in ("reset", "support_scheduled", "support_cancelled", "support_done")],
+            recipient_name="Carla", tenant_name="Musterverein", base_url="https://app.example.test", can_login=True,
+        )
+        for mail in (link, notice):
+            assert "email." not in mail.subject + mail.text, (lang, mail.subject)
+        assert "Ben" in notice.text and "passkey-reset=x" in link.text

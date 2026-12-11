@@ -163,6 +163,15 @@ class LoginResponse(SessionRead):
     mfa: MfaPendingLoginRead | None = None
 
 
+class PasskeyResetEntryRead(BaseModel):
+    """Laufende Passkey-Rücksetzung eines Kontos (1.15, Notweg): Neueinrichtung über den Link steht
+    an bzw. Rücksetzung durch den hocX-Support ist geplant (abbrechbar)."""
+    user_id: uuid.UUID
+    display_name: str
+    link_pending: bool = False
+    support_reset_due_at: datetime | None = None
+
+
 class TenantMfaPolicyRead(BaseModel):
     """MFA-Pflicht der Organisation (tenant.require_mfa) mit dem Stand der Logins."""
     require_mfa: bool
@@ -179,6 +188,8 @@ class TenantMfaPolicyRead(BaseModel):
     # Konten, die Zugänge verwalten (access.manage) - bei 1 Hinweis «zweite Person als Admin»
     # (1.15: der Notweg bei Verlust aller Passkeys läuft sonst nur über den hocX-Support)
     capable_admins: int = 0
+    # Laufende Rücksetzungen (Notweg 1.15), verwaltet unter Zugriff › Sicherheit
+    passkey_resets: list[PasskeyResetEntryRead] = Field(default_factory=list)
 
 
 class TenantMfaPolicyUpdate(BaseModel):

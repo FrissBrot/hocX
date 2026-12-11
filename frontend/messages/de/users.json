@@ -137,7 +137,14 @@
     "passkeyConfirmMessage": "Betroffene Logins melden sich danach nur noch mit Passkey an. Wer noch keinen hat, hat 3 Tage Zeit, ihn einzurichten. Sitzungen ohne Passkey enden, sobald die Person einen Passkey hat oder die Frist um ist.",
     "passkeyConfirm": "Passkey verlangen",
     "passkeySaved": "Passkey-Pflicht gespeichert",
-    "singleAdmin": "Deine Organisation hat nur eine Person mit Admin-Rechten. Bestimme eine zweite – sie kann im Notfall den Zugang zurücksetzen. Sonst geht das nur über den hocX-Support, mit Wartefrist."
+    "singleAdmin": "Deine Organisation hat nur eine Person mit Admin-Rechten. Bestimme eine zweite – sie kann im Notfall den Zugang zurücksetzen. Sonst geht das nur über den hocX-Support, mit Wartefrist.",
+    "resetsTitle": "Laufende Passkey-Rücksetzungen",
+    "resetSupportDue": "Der hocX-Support setzt die Passkeys am {date} zurück.",
+    "resetLinkPending": "Passkeys zurückgesetzt – Neueinrichtung über den Link in der E-Mail steht aus.",
+    "resetCancel": "Rücksetzung abbrechen",
+    "resetResend": "Einrichtungslink neu senden",
+    "resetCancelled": "Geplante Rücksetzung abgebrochen",
+    "resetLinkSent": "Einrichtungslink gesendet"
   },
   "access": {
     "title": "Wer hat Zugriff",
