@@ -1689,6 +1689,18 @@ def update_user(
     return user
 
 
+def _audit_after_commit(db: Session, admin: CurrentAdmin, tenant_id: int | None, action: str, *, entity_id: int | None = None) -> None:
+    """Audit-Eintrag nach der bereits committeten Aktion: scheitert er, gibt es kein 500 (die Aktion ist
+    durch, ein Retry ergäbe 404), der Fehler geht ins Fehlerprotokoll."""
+    try:
+        audit.log(db, action=action, actor_email=admin.email, tenant_id=tenant_id, entity_type="user", entity_id=entity_id)
+    except Exception as exc:  # noqa: BLE001 - Aktion ist bereits durch; Fehler wird protokolliert
+        db.rollback()
+        from app.core.error_log import record_system_error
+
+        record_system_error(db, exc=exc, tenant_id=tenant_id, actor_admin_id=admin.admin_id)
+
+
 @router.post("/users/{user_id}/remove-login", dependencies=[Depends(require_step_up("user-manage"))], status_code=204)
 def remove_user_login(
     user_id: uuid.UUID,
@@ -1706,8 +1718,7 @@ def remove_user_login(
         raise HTTPException(status_code=400, detail="Login could not be removed") from exc
     if not found:
         raise HTTPException(status_code=404, detail="User not found")
-    audit.log(db, action="admin.user_login_removed", actor_email=current_admin.email, tenant_id=tenant_id,
-              entity_type="user", entity_id=internal_user_id)
+    _audit_after_commit(db, current_admin, tenant_id, "admin.user_login_removed", entity_id=internal_user_id)
     admin_action_alert.alert(db, "user_access_changed", actor=current_admin, tenant_id=tenant_id)
 
 
@@ -1717,7 +1728,7 @@ def erase_user_person(
     db: Session = Depends(get_db),
     current_admin: CurrentAdmin = Depends(require_admin_write),
 ):
-    """«Person löschen (anonymisieren)»: bestehende Personenlöschung samt Vergessen in Audit-Log und
+    """«Person löschen»: bestehende Personenlöschung samt Vergessen in Audit-Log und
     Anmeldeereignissen. Nicht umkehrbar; der letzte Administrator einer Organisation bleibt geschützt (409)."""
     internal_user_id = _resolve_user_id(db, user_id)
     tenant_id = db.scalar(select(AppUser.tenant_id).where(AppUser.id == internal_user_id))
@@ -1729,8 +1740,7 @@ def erase_user_person(
     if not found:
         raise HTTPException(status_code=404, detail="User not found")
     # Ohne Inhalte: nur Aktion und Organisation; die Kennung der gelöschten Person bleibt nicht im Audit-Log
-    audit.log(db, action="admin.user_person_erased", actor_email=current_admin.email, tenant_id=tenant_id,
-              entity_type="user")
+    _audit_after_commit(db, current_admin, tenant_id, "admin.user_person_erased")
     admin_action_alert.alert(db, "user_access_changed", actor=current_admin, tenant_id=tenant_id)
 
 

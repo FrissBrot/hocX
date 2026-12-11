@@ -146,6 +146,23 @@ class AdminUserService:
 
         account_notifications.revoke_all_links(db, user_id)
         session_register.revoke_all(db, user_id, reason="account_changed")
+        # Bekannte Geräte, CalDAV-/Kalender-Abo-Zugänge, Claude-Verbindungen samt OAuth-Tokens: bestehende
+        # Widerrufsfunktionen (Löschjournal), damit nach einer späteren Reaktivierung nichts davon gilt.
+        from app.auth_security import devices as known_devices
+        from app.claude_access import connections as claude_connections
+        from app.models import CalDavConnection, ClaudeConnection
+        from app.models.entities import CalendarFeed
+        from app.services import calendar_feed_service
+        from app.services.caldav import connections as caldav_connections
+
+        known_devices.revoke_all(db, user_id)
+        db.flush()
+        for connection in db.scalars(select(CalDavConnection).where(CalDavConnection.user_id == user_id)).all():
+            caldav_connections.revoke(db, connection)
+        for feed in db.scalars(select(CalendarFeed).where(CalendarFeed.user_id == user_id)).all():
+            calendar_feed_service.delete(db, feed)
+        for claude in db.scalars(select(ClaudeConnection).where(ClaudeConnection.user_id == user_id)).all():
+            claude_connections.revoke(db, claude, reason="admin", actor_user_id=None)
         for factor in db.scalars(select(UserMfaFactor).where(UserMfaFactor.user_id == user_id)).all():
             db.delete(factor)
         user.password_hash = None

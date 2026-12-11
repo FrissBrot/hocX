@@ -102,3 +102,36 @@ def test_remove_login_revokes_open_invite_of_account_without_login(db):
     assert _client(db).post(f"/api/admin/users/{user.public_id}/remove-login").status_code == 204
     db.refresh(token)
     assert token.revoked_at is not None
+
+
+def test_remove_login_revokes_devices_caldav_feed_and_claude(db):
+    from datetime import UTC, datetime, timedelta
+
+    from app.models import AuthKnownDevice, CalDavConnection, ClaudeConnection
+    from app.models.entities import CalendarFeed
+
+    _, user = _pair(db)
+    tid, uid = user.tenant_id, user.id
+    db.add(AuthKnownDevice(user_id=uid, tenant_id=tid, device_hash=f"d-{uuid.uuid4().hex}", created_at=datetime.now(UTC)))
+    db.add(CalDavConnection(tenant_id=tid, user_id=uid, name="iPhone", list_name="hocX", username=uuid.uuid4().hex, secret_hash=uuid.uuid4().hex * 2))
+    db.add(CalendarFeed(tenant_id=tid, user_id=uid, kind="events", calendar_name="Termine", token_hash=uuid.uuid4().hex, token_encrypted="x"))
+    claude = ClaudeConnection(tenant_id=tid, user_id=uid, name="Test", status="active", config={}, expires_at=datetime.now(UTC) + timedelta(days=30),
+                              authorized_at=datetime.now(UTC), client_id="c", client_host="claude.ai", resource="https://x/mcp")
+    db.add(claude)
+    db.flush()
+    assert _client(db).post(f"/api/admin/users/{user.public_id}/remove-login").status_code == 204
+    db.expire_all()
+    assert db.scalar(select(func.count()).select_from(CalDavConnection).where(CalDavConnection.user_id == uid)) == 0
+    assert db.scalar(select(func.count()).select_from(CalendarFeed).where(CalendarFeed.user_id == uid)) == 0
+    assert db.scalar(select(AuthKnownDevice.revoked_at).where(AuthKnownDevice.user_id == uid)) is not None
+    assert db.get(ClaudeConnection, claude.id).status == "revoked"
+
+
+def test_audit_failure_after_commit_still_succeeds(db, monkeypatch):
+    _, user = _pair(db)
+
+    def boom(*args, **kwargs):
+        raise RuntimeError("audit down")
+
+    monkeypatch.setattr(admin_routes.audit, "log", boom)
+    assert _client(db).post(f"/api/admin/users/{user.public_id}/erase").status_code == 204
