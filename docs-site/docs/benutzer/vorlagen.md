@@ -34,6 +34,9 @@ Eine **Vorlage** (`Templates`) definiert den Aufbau eines Protokolltyps:
 Änderungen an einer Vorlage wirken sich **nur auf künftig daraus erstellte Protokolle**
 aus, nie rückwirkend auf bestehende (siehe [Snapshot-Prinzip](erste-schritte.md)).
 
+Unter **Einstellungen** legt **Standard-Lesekreis** fest, welchen [Lesekreis](rollen.md#lesekreise)
+neu erstellte Protokolle dieser Vorlage übernehmen.
+
 ## Bausteinbibliothek {#bausteine}
 
 Unter *Bausteine* liegen wiederverwendbare Elemente mit ihren Blöcken. Ein Baustein lässt sich in

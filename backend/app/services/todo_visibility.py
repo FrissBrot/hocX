@@ -4,7 +4,8 @@ Wer eine Pendenz sehen darf (immer nur im eigenen Mandanten):
 
 - Pendenz aus einem Protokoll (``protocol_element_block_id`` gesetzt): nur, wenn das Protokoll
   lesbar ist (AccessService.protocol_read_scope; 1.12.2, Entscheid B-5 - ohne «Entwürfe ansehen»
-  erst nach dem Abschluss, eingeschränkte Leser nur aus zugeordneten Protokollen, auch eigene).
+  erst nach dem Abschluss, eingeschränkte Leser nur aus zugeordneten Protokollen, auch eigene;
+  Protokolle mit Lesekreis nur abgeschlossen und nur für Mitglieder des Kreises, 1.15 K2).
 - Pendenz ohne Protokoll (frei erstellt, Aufgabenpaket, Abgabe):
   - mit «Alle Pendenzen sehen» (``todos.read_all``) alle;
   - sonst nur, wenn die Person sie hauptverantwortlich oder mitverantwortlich trägt
@@ -35,10 +36,7 @@ from sqlalchemy.orm import Session, aliased
 from app.core.permissions import P
 from app.core.security import CurrentUser
 from app.models.entities import Protocol, ProtocolElement, ProtocolElementBlock, ProtocolTodo, ProtocolTodoAssignee
-
-# Status eines abgeschlossenen Protokolls (wie access_service.FINAL_PROTOCOL_STATUS; hier
-# wiederholt, damit dieses Modul keinen Import-Zyklus mit access_service bildet).
-_FINAL_PROTOCOL_STATUS = "abgeschlossen"
+from app.services.protocol_read_scope import ProtocolReadScope
 
 
 @dataclass(frozen=True)
@@ -47,10 +45,10 @@ class TodoReadScope:
 
     tenant_id: int | None
     user_id: int | None
-    # "all": alle Protokolle des Mandanten; "assigned": nur protocol_ids; "final": nur
-    # abgeschlossene; "none": keine (kein meetings.read)
+    # "all": alle Protokolle des Mandanten; sonst gilt ``protocol_scope`` (Modus "assigned",
+    # "final" oder "none" - dieselbe Regel wie AccessService.protocol_read_scope inkl. Lesekreisen)
     protocol_mode: str
-    protocol_ids: frozenset[int] = frozenset()
+    protocol_scope: ProtocolReadScope | None = None
     read_all: bool = False
     manages_submissions: bool = False
     manages_task_packages: bool = False
@@ -71,11 +69,10 @@ class TodoReadScope:
             return false()
         if self.protocol_mode == "all":
             return protocol.tenant_id == self.tenant_id
-        if self.protocol_mode == "assigned":
-            if not self.protocol_ids:
-                return false()
-            return and_(protocol.tenant_id == self.tenant_id, protocol.id.in_(sorted(self.protocol_ids)))
-        return and_(protocol.tenant_id == self.tenant_id, protocol.status == _FINAL_PROTOCOL_STATUS)
+        if self.protocol_scope is None or self.protocol_scope.tenant_id != self.tenant_id:
+            # Ohne Scope der Person nichts (fail closed)
+            return false()
+        return self.protocol_scope.condition(protocol)
 
     def _protocol_readable(self, todo):
         """EXISTS über Block -> Element -> Protokoll mit eigenen Aliassen: unabhängig davon, ob die
@@ -144,15 +141,12 @@ def todo_read_scope(db: Session, user: CurrentUser) -> TodoReadScope:
 
     tenant_id = user.current_tenant_id
     protocol_scope = AccessService().protocol_read_scope(db, user)
-    if protocol_scope is None:
-        mode, protocol_ids = "all", frozenset()
-    else:
-        mode, protocol_ids = protocol_scope.mode, protocol_scope.protocol_ids
+    mode = "all" if protocol_scope is None else protocol_scope.mode
     return TodoReadScope(
         tenant_id=tenant_id,
         user_id=user.user_id,
         protocol_mode=mode,
-        protocol_ids=protocol_ids,
+        protocol_scope=protocol_scope,
         read_all=user.can(P.TODOS_READ_ALL),
         manages_submissions=user.can(P.SUBMISSIONS_MANAGE),
         manages_task_packages=user.can(P.TEMPLATES_MANAGE),

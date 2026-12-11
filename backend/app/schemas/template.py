@@ -6,7 +6,7 @@ from typing import Any, ClassVar, Literal
 
 from pydantic import BaseModel, Field
 
-from app.models.entities import AppUser, CycleConfig, Event, Tenant
+from app.models.entities import AppUser, Circle, CycleConfig, Event, Tenant
 from app.schemas.base import PublicIdModel
 from app.schemas.cycle_config import CycleConfigRead
 
@@ -57,11 +57,14 @@ class TemplateRead(PublicIdModel, TemplateBase):
         "last_event_id": Event,
         "cycle_config_id": CycleConfig,
         "created_by": AppUser,
+        "default_reading_circle_id": Circle,
     }
 
     id: uuid.UUID
     tenant_id: uuid.UUID
     cycle_config: CycleConfigRead | None = None
+    # Standard-Lesekreis neuer Protokolle (1.15, K2); setzen über PUT /templates/{id}/reading-circle
+    default_reading_circle_id: uuid.UUID | None = None
     created_by: uuid.UUID | None = None
     created_at: datetime
     updated_at: datetime

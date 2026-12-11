@@ -156,6 +156,37 @@ Berechtigungen eines nicht gebuchten Moduls (Finanzen, Abgabebox) wirken erst, w
 gebucht ist. Eigene Daten (Profil, Passwort, MFA, eigene Bussen und Aufgaben, eigene Kalender-Abos)
 sind immer zugänglich.
 
+## Lesekreise {#lesekreise}
+
+Ein **Lesekreis** bestimmt, wer ein bestimmtes Protokoll lesen darf: nur seine Mitglieder, und erst
+wenn das Protokoll abgeschlossen ist. Entwürfe sieht ein Lesekreis nie. Wer «Entwürfe ansehen» hat,
+sieht weiterhin alles. Protokolle ohne Lesekreis folgen der bisherigen Regel (siehe
+[Wer darf was?](protokolle.md#rechte)).
+
+**Verwalten** (Berechtigung «Lesekreise verwalten»): **Zugriff → Lesekreise**.
+
+- **Neuer Lesekreis** öffnet den Dialog mit **Name**, **Beschreibung**, **Rollen** und **Personen**.
+  Mitglieder sind Rollen (alle Personen mit dieser Rolle gehören dazu) und einzelne Personen.
+  **Anlegen** bzw. beim Bearbeiten **Speichern** übernimmt die Angaben. Rollen wählen kann nur, wer
+  zusätzlich «Benutzer & Rollen verwalten» hat; bestehende Rollen bleiben sonst erhalten.
+- Die Liste zeigt die Mitglieder, wie viele Protokolle und Vorlagen den Lesekreis verwenden, und
+  einen Hinweis, wenn Mitglieder «Sitzungen ansehen» nicht haben: Sie lesen das Protokoll erst mit
+  diesem Recht.
+- Im Aktionsmenü einer Zeile: **Bearbeiten**, **Archivieren** bzw. **Wiederherstellen** und
+  **Löschen**. Ein archivierter Lesekreis gilt für bestehende Protokolle und Vorlagen weiter, lässt
+  sich aber nicht mehr neu wählen. **Archivierte anzeigen** blendet ihn in der Liste ein.
+- Ein Lesekreis, den noch Protokolle oder Vorlagen verwenden, lässt sich nicht löschen; die Rückfrage
+  bietet stattdessen das Archivieren an.
+
+**Zuordnen:**
+
+- **Vorlage:** Unter **Einstellungen** der Vorlage legt **Standard-Lesekreis** fest, welchen Lesekreis
+  neu erstellte Protokolle übernehmen (gespeichert mit **Vorlage speichern**, Berechtigung «Vorlagen
+  verwalten»). Bestehende Protokolle ändern sich nicht.
+- **Protokoll:** Wer «Sitzungen bearbeiten» hat, sieht im Kopf des Protokoll-Editors den aktuellen
+  Lesekreis («Lesekreis: …» bzw. «Kein Lesekreis»). Ein Klick öffnet die Auswahl; jede Wahl
+  speichert sofort. «Kein Lesekreis (bisherige Regel)» hebt die Einschränkung auf.
+
 ## Schutzregeln {#schutzregeln}
 
 - Man kann nur Rollen vergeben, ändern oder anlegen, deren Berechtigungen man selbst hat, und nur

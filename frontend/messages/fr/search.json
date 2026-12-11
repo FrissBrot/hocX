@@ -74,7 +74,8 @@
     "settings": "paramètres configuration vue d'ensemble options réglages",
     "tenant-settings-search": "recherche synonymes mots-clés termes équivalents",
     "claudeAccess": "Claude IA assistant MCP connecteur Anthropic",
-    "setup": "Configuration premiers pas assistant démarrage rappeler équipe liste"
+    "setup": "Configuration premiers pas assistant démarrage rappeler équipe liste",
+    "users-reading-circles": "cercle de lecture droits de lecture procès-verbaux cercle comité confidentiel"
   },
   "blockIn": "Bloc dans «{element}»",
   "roleLabel": "Rôle",

@@ -242,19 +242,16 @@ def list_protocols(
     user: CurrentUser = Depends(get_current_user),
 ):
     require_permission(user, P.MEETINGS_READ)
-    # Ohne meetings.read_drafts nur abgeschlossene Protokolle; eingeschränkte Leser zusätzlich nur
-    # zugewiesene (restrict_to_assigned). Mit meetings.read_drafts alles, jeder Status.
-    # Einmal bestimmen (eine Abfrage), statt für Filter und Einschränkung je einzeln
-    restricted_reader = access_service._is_restricted_reader(db, user)
-    if not access_service.sees_all_protocols(user) and not restricted_reader:
-        status_filter = "abgeschlossen"
+    # Dieselbe Regel wie der Einzelabruf (ProtocolReadScope): mit meetings.read_drafts alles, jeder
+    # Status; eingeschränkte Leser die zugewiesenen; übrige Leser nur abgeschlossene; Protokolle mit
+    # Lesekreis nur abgeschlossen und nur für Mitglieder (K2).
+    read_scope = access_service.protocol_read_scope(db, user)
     protocols = service.list_protocols(
         db,
         tenant_id=user.current_tenant_id,
         query=q,
         status=status_filter,
-        user_id=user.user_id,
-        restrict_to_assigned=restricted_reader,
+        visible=None if read_scope is None else read_scope.condition(Protocol),
         skip=skip,
         limit=limit,
     )

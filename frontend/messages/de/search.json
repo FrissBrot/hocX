@@ -74,7 +74,8 @@
     "settings": "Einstellungen Konfiguration Übersicht Optionen",
     "tenant-settings-search": "Suche Synonyme Keywords Suchbegriffe gleichbedeutend Wörter",
     "claudeAccess": "Claude KI Assistent MCP Connector Anthropic",
-    "setup": "Einrichtung Onboarding Erste Schritte Assistent Start Team erinnern Checkliste"
+    "setup": "Einrichtung Onboarding Erste Schritte Assistent Start Team erinnern Checkliste",
+    "users-reading-circles": "Lesekreis Leserechte Protokolle lesen Kreis Vorstand vertraulich"
   },
   "blockIn": "Block in «{element}»",
   "roleLabel": "Rolle",

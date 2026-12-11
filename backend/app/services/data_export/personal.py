@@ -67,14 +67,19 @@ def self_service_access(db: Session, actor) -> MentionAccess:
     abgeschlossene Protokolle (auch mit meetings.read_drafts keine Entwürfe)."""
     from app.services.access_service import AccessService
 
+    from sqlalchemy import select
+
+    from app.models import Protocol
+
     scope = AccessService().protocol_read_scope(db, actor)
     if scope is None:
         return MentionAccess(formal=False)
     if scope.tenant_id is None or scope.mode == "none":
         return MentionAccess(formal=False, readable=False)
-    if scope.mode == "assigned":
-        return MentionAccess(formal=False, protocol_ids=scope.protocol_ids)
-    return MentionAccess(formal=False)
+    # Lesbare abgeschlossene Protokolle als feste Liste - dieselbe Regel wie die App inkl.
+    # Lesekreisen (K2): ein Protokoll mit Kreis nur für Mitglieder
+    readable = db.scalars(select(Protocol.id).where(scope.only_final().condition(Protocol)))
+    return MentionAccess(formal=False, protocol_ids=frozenset(readable))
 _MAX_EVENTS = 1000
 
 

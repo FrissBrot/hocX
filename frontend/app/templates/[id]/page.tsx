@@ -53,6 +53,7 @@ export default async function TemplateDetailPage({ params }: { params: Promise<{
               availableCycleConfigs={cycleConfigs ?? []}
               financeAccounts={financeAccounts}
               canConfigureFines={can(session, "finances.read")}
+              canManageReadingCircles={can(session, "reading_circles.manage")}
             />
           </section>
           </>

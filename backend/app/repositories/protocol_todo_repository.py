@@ -352,6 +352,7 @@ class ProtocolTodoRepository:
                 Protocol.protocol_date.label("protocol_date"),
                 Protocol.id.label("protocol_internal_id"),
                 Protocol.status.label("protocol_status"),
+                Protocol.reading_circle_id.label("protocol_reading_circle_id"),
             )
             .join(ProtocolElement, ProtocolElement.id == ProtocolElementBlock.protocol_element_id)
             .join(Protocol, Protocol.id == ProtocolElement.protocol_id)

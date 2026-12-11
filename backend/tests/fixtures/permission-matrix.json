@@ -3003,6 +3003,13 @@
         "writer"
       ]
     },
+    "PUT /api/protocols/{protocol_id}/reading-circle": {
+      "handler": "reading_circles.set_protocol_reading_circle",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "POST /api/protocols/{protocol_id}/revert-status": {
       "handler": "protocols.revert_protocol_status",
       "allowed": [
@@ -3062,6 +3069,37 @@
     },
     "GET /api/public-links/partner-history": {
       "handler": "public_links.list_partner_history",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "GET /api/reading-circles": {
+      "handler": "reading_circles.list_reading_circles",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/reading-circles": {
+      "handler": "reading_circles.create_reading_circle",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "DELETE /api/reading-circles/{circle_id}": {
+      "handler": "reading_circles.delete_reading_circle",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "PATCH /api/reading-circles/{circle_id}": {
+      "handler": "reading_circles.update_reading_circle",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "PUT /api/reading-circles/{circle_id}/members": {
+      "handler": "reading_circles.replace_reading_circle_members",
       "allowed": [
         "admin"
       ]
@@ -3850,6 +3888,12 @@
       "allowed": [
         "admin",
         "writer"
+      ]
+    },
+    "PUT /api/templates/{template_id}/reading-circle": {
+      "handler": "reading_circles.set_template_reading_circle",
+      "allowed": [
+        "admin"
       ]
     },
     "GET /api/tenant-data-exports": {

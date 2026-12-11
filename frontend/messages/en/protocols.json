@@ -784,5 +784,24 @@
   "fineRefundedLater": "Refunded later",
   "todoPredecessorHidden": "Not all open tasks from the previous minutes were carried over.",
   "hiddenBlockHelpTopic": "Why hidden?",
-  "hiddenBlockHelp": "This block is set in its building block to be hidden while taking minutes («Show in protocol editor» is off). During preparation you see it dimmed so you can check it. {pdf, select, yes {It still appears in the PDF («Show in PDF» is on).} other {It does not appear in the PDF.}} You can change this under Building blocks on the block."
+  "hiddenBlockHelp": "This block is set in its building block to be hidden while taking minutes («Show in protocol editor» is off). During preparation you see it dimmed so you can check it. {pdf, select, yes {It still appears in the PDF («Show in PDF» is on).} other {It does not appear in the PDF.}} You can change this under Building blocks on the block.",
+  "readingCircle": {
+    "label": "Reading circle",
+    "none": "No reading circle (previous rule)",
+    "archivedOption": "{name} (archived)",
+    "chip": "Reading circle: {name}",
+    "chipNone": "No reading circle",
+    "chipLoading": "Reading circle …",
+    "modalTitle": "Reading circle",
+    "protocolHelp": "Only members of the reading circle read this protocol, and only once it is completed; they never see drafts. Anyone with «View drafts» still sees it. Without a reading circle the previous rule applies.",
+    "templateLabel": "Default reading circle",
+    "templateHelp": "Newly created protocols of this template take over this reading circle. Existing protocols do not change.",
+    "manageLink": "Manage reading circles",
+    "saved": "Reading circle saved",
+    "saveFailed": "The reading circle could not be saved.",
+    "loadFailed": "Reading circles could not be loaded.",
+    "apiErrors": {
+      "circle_archived": "Archived reading circles cannot be chosen again."
+    }
+  }
 }

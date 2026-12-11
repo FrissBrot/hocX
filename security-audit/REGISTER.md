@@ -168,6 +168,12 @@ Plattform-Admin, Lieferkette, Server-Härtung …). Umsetzung 1.12.1 und 1.13.0 
 | NL-2026-12-01-caldav-eingaben | INFO | CalDAV: DUE im Jahr 9999 und kaputte Multiget-URL ergeben 500 | umgesetzt (1.9.1) | `tests/test_caldav_input_edge_cases.py` |
 | NL-anmeldung-zeit | P3 | Konto-Orakel über die Antwortzeit der Passwortprüfung (Alt-Hashes, fester Dummy-Hash) | umgesetzt (1.9.1); Härtung «Re-Hash beim Login» offen | CHANGELOG [1.9.1] «Anmeldung verrät nicht, ob es ein Konto gibt» |
 
+## Review-Funde 1.15
+
+| ID | Prio | Feststellung (kurz) | Status | Beleg |
+|---|---|---|---|---|
+| F-153 | P3 | Das Recht «Entwürfe ansehen» öffnete auch Ablage-Dokumente und Fotos ohne Protokollbezug (Abweichung von der Rechte-Dokumentation) | umgesetzt (1.15) | `backend/app/services/access_service.py` (`_ensure_role_can_read_stored_file`: Ablage nur mit `files.read`, Fotos nur mit `photos.read`), `backend/tests/test_reading_circles.py` (`test_read_drafts_alone_does_not_open_storage_files`), `changelog.d/lesekreise.md` |
+
 ## Frühere Audits
 
 Die IDs älterer Audits und Reviews (`SEC-…`, `SEC-AUTH-…`, `PRIV-…`, `CONC-…`, `MAIN-…`, `FAR-…`,
