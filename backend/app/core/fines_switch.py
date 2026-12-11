@@ -5,7 +5,7 @@ Das Bussen-System ist an zwei Stellen schaltbar:
 - **Abo-Feature** ``fines`` (permissions/features.json, Plattform-Administration). ``todo_fines``
   (Pendenzen-Bussen) ist ein Zusatzmodul darauf und braucht ``fines``.
 - **Organisationsschalter** ``tenant.fines_enabled`` (Einstellungen › Finanzen, settings.manage,
-  auditiert). Standard aus; Bestand mit Bussen-Daten bleibt an (Migration 1030).
+  auditiert). Standard aus; Bestand mit Bussen-Daten bleibt an (Migration 1040).
 
 Ist der Schalter aus, verschwinden ``fines`` und ``todo_fines`` für die Anfrage aus den wirksamen
 Features des Kontos (``build_current_user`` → :func:`effective_features`). Damit greifen alle

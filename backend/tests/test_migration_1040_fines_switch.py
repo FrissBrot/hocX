@@ -1,4 +1,4 @@
-"""Deploy-naher Migrationstest für 1030_fines_switch.
+"""Deploy-naher Migrationstest für 1040_fines_switch.
 
 Bildet den Deploy ab (backend/tests/migration_deploy.py): Stand des letzten Release-Tags (0850_font_license_confirm),
 Daten in ALLEN von der Migration berührten Tabellen (feature, plan_feature, tenant_feature, tenant und
@@ -20,7 +20,7 @@ pytestmark = pytest.mark.serial
 
 # Stand des letzten Release-Tags v1.13.1 (beim Anlegen ermittelt; bei Rebase auf neueren Release anpassen)
 BASE_REVISION = "0850_font_license_confirm"
-REVISION = "1030_fines_switch"
+REVISION = "1040_fines_switch"
 
 # Fall -> Schalter nach dem Update
 EXPECTED_SWITCH = {
@@ -42,12 +42,12 @@ EXPECTED_SWITCH = {
 def _seed(engine) -> dict:
     with engine.begin() as conn:
         q = lambda sql, **params: conn.execute(text(sql), params)  # noqa: E731
-        q("INSERT INTO plan (code, name) VALUES ('m1030_fin', 'Mit Finanzen'), ('m1030_bare', 'Ohne Finanzen') ON CONFLICT DO NOTHING")
-        q("INSERT INTO plan_feature (plan_code, feature_code) VALUES ('m1030_fin', 'finance') ON CONFLICT DO NOTHING")
+        q("INSERT INTO plan (code, name) VALUES ('m1040_fin', 'Mit Finanzen'), ('m1040_bare', 'Ohne Finanzen') ON CONFLICT DO NOTHING")
+        q("INSERT INTO plan_feature (plan_code, feature_code) VALUES ('m1040_fin', 'finance') ON CONFLICT DO NOTHING")
         tenants: dict[str, int] = {}
         accounts: dict[str, int] = {}
         for key in EXPECTED_SWITCH:
-            tenant = q("INSERT INTO tenant (name) VALUES (:n) RETURNING id", n=f"m1030 {key}").scalar_one()
+            tenant = q("INSERT INTO tenant (name) VALUES (:n) RETURNING id", n=f"m1040 {key}").scalar_one()
             tenants[key] = tenant
             if key != "no_finance":
                 # Zugang/Quelle variieren: fines übernimmt beides von finance
@@ -92,7 +92,7 @@ def _assert_upgraded(engine, ids: dict) -> None:
         q = lambda sql, **params: conn.execute(text(sql), params)  # noqa: E731
         assert q("SELECT count(*) FROM feature WHERE code = 'fines'").scalar_one() == 1
         plans = set(q("SELECT plan_code FROM plan_feature WHERE feature_code = 'fines'").scalars())
-        assert "m1030_fin" in plans and "m1030_bare" not in plans
+        assert "m1040_fin" in plans and "m1040_bare" not in plans
         for key, tenant in ids["tenants"].items():
             switch = q("SELECT fines_enabled FROM tenant WHERE id = :t", t=tenant).scalar_one()
             assert switch is EXPECTED_SWITCH[key], key
@@ -102,13 +102,13 @@ def _assert_upgraded(engine, ids: dict) -> None:
         # Daten unverändert
         assert q("SELECT amount FROM attendance_fine WHERE id = :i", i=ids["fine"]).scalar_one() == 5
         # Neue Organisation nach dem Update: Bussen aus
-        fresh = q("INSERT INTO tenant (name) VALUES ('Neu nach 1030') RETURNING id").scalar_one()
+        fresh = q("INSERT INTO tenant (name) VALUES ('Neu nach 1040') RETURNING id").scalar_one()
         assert q("SELECT fines_enabled FROM tenant WHERE id = :t", t=fresh).scalar_one() is False
         q("DELETE FROM tenant WHERE id = :t", t=fresh)
 
 
 def test_deploy_upgrade_from_last_release_downgrade_and_upgrade_again():
-    with deploy_db("m1030") as (url, engine):
+    with deploy_db("m1040") as (url, engine):
         head = version(engine)
         ids = deploy_upgrade(url, engine, BASE_REVISION, _seed)
         _assert_upgraded(engine, ids)

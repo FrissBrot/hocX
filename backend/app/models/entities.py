@@ -117,8 +117,8 @@ class Tenant(Base, TimestampMixin):
     require_passkey: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("FALSE"), default=False)
     # Vier-Augen-Prinzip (Migration 0191): Verfasser schliesst eigenes Protokoll nicht selbst ab
     four_eyes_protocols: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("FALSE"), default=False)
-    # Bussen-System der Organisation an/aus (1.15, Migration 1030; Einstellungen › Finanzen).
-    # Zentral ausgewertet in app/services/fines_switch.py; aus = Feature fines/todo_fines wirken nicht.
+    # Bussen-System der Organisation an/aus (1.15, Migration 1040; Einstellungen › Finanzen).
+    # Zentral ausgewertet in app/core/fines_switch.py; aus = Feature fines/todo_fines wirken nicht.
     fines_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("FALSE"), default=False)
     # Klassifizierung (1.15, Migration 1020): Protokolle mit Bussen, Personal- oder Gesundheitsdaten
     # werden automatisch «vertraulich». Ist dieser Schalter an, darf eine Sitzungsvorlage erlauben,

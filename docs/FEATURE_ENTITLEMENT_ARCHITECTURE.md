@@ -182,7 +182,7 @@ Testfabrik: `tests/factories.py::DEFAULT_TEST_FEATURES` entspricht dem Bestandss
 
 Das Bussen-System (`fines`, darauf `todo_fines`) hat zusätzlich zum Abo einen Schalter der
 Organisation: `tenant.fines_enabled` (Einstellungen › Finanzen, `PUT /api/finance-settings/fines`,
-`settings.manage`, Audit `finance_settings.fines_switched`). Standard aus; Migration `1030_fines_switch`
+`settings.manage`, Audit `finance_settings.fines_switched`). Standard aus; Migration `1040_fines_switch`
 lässt ihn für Organisationen mit vorhandenen Bussen, Tarifen oder Regeln an.
 
 Zentral in `app/core/fines_switch.py`: `build_current_user` entfernt bei ausgeschaltetem Schalter

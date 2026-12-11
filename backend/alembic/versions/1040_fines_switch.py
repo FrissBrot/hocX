@@ -12,16 +12,16 @@
   ein Vereinstarif mit Betrag oder Konto, eine Vorlage mit eigenem Tarif, ein Bussenliste-Block
   oder ein Anwesenheitsblock mit «Bussen aktiv»). Daten werden nie verändert.
 
-Revision ID: 1030_fines_switch
-Revises: 1020_classification_foundation
+Revision ID: 1040_fines_switch
+Revises: 1030_organization_details
 Create Date: 2026-12-11
 """
 
 import sqlalchemy as sa  # noqa: F401
 from alembic import op  # noqa: F401
 
-revision = "1030_fines_switch"
-down_revision = "1020_classification_foundation"
+revision = "1040_fines_switch"
+down_revision = "1030_organization_details"
 branch_labels = None
 depends_on = None
 

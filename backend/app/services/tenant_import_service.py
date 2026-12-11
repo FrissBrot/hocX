@@ -616,7 +616,7 @@ class TenantImportService:
             self.warnings.append(f"Preisplan '{data['plan_code']}' ist nur für zugelassene Nonprofit-Organisationen - Mandant ohne Plan importiert.")
             overrides["plan_code"] = None
         if "fines_enabled" not in (self.tables.get("tenant") or {}):
-            # Archive vor 1.15 kennen den Bussen-Schalter nicht (Migration 1030): an, wenn das
+            # Archive vor 1.15 kennen den Bussen-Schalter nicht (Migration 1040): an, wenn das
             # Archiv Bussen-Daten enthält (wie der Bestandsschutz der Migration), sonst aus
             overrides["fines_enabled"] = self._archive_has_fines()
         new_tenant = self._build(Tenant, data, overrides)
@@ -2413,7 +2413,7 @@ class TenantImportService:
         self.db.commit()
 
     def _archive_has_fines(self) -> bool:
-        """Dieselben Merkmale wie der Bestandsschutz in Migration 1030: Bussen, Tarifgruppen, Regeln,
+        """Dieselben Merkmale wie der Bestandsschutz in Migration 1040: Bussen, Tarifgruppen, Regeln,
         ein Vereinstarif mit Betrag oder Konto, eine Vorlage mit eigenem Tarif, ein Bussen-Block."""
         if self._t("attendance_fine") or self._t("todo_fine") or self._t("fine_tariff_group") or self._t("todo_fine_rule"):
             return True
@@ -2447,7 +2447,7 @@ class TenantImportService:
             for code in FEATURES_GRANDFATHERED_0158:
                 if code not in imported and self.db.get(Feature, code) is not None:
                     self.db.add(TenantFeature(tenant_id=new_tenant_id, feature_code=code, access="full", source="addon"))
-        # Archive vor 1.15 (Migration 1030): das Bussen-System steckte in finance - fines mit
+        # Archive vor 1.15 (Migration 1040): das Bussen-System steckte in finance - fines mit
         # demselben Zugang und derselben Quelle wie finance übernehmen (Bestandsschutz)
         if "fines" not in imported and self.db.get(Feature, "fines") is not None:
             self.db.flush()

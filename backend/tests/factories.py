@@ -43,7 +43,7 @@ from app.models.entities import (
 
 
 # Bis 0158 frei verfügbar, seither buchbar - Bestandsmandanten haben sie per Backfill.
-# fines (1.15, Migration 1030): das Bussen-System steckte bisher in finance; Bestandsmandanten mit
+# fines (1.15, Migration 1040): das Bussen-System steckte bisher in finance; Bestandsmandanten mit
 # Bussen behalten es (Feature + Organisationsschalter, make_tenant(fines_enabled=True)). Die Tests
 # bilden diesen Bestand ab; den Schalter selbst prüft tests/test_fines_switch.py.
 GRANDFATHERED_FEATURES = ("task_packages", "custom_roles", "photo_sharing", "document_designer", "fines")
@@ -323,7 +323,7 @@ def make_mfa_enrolled_user(
 
 
 # Bestehende Mandanten haben per Backfill alle Features ausser verify_domain (0084-0086, 0158)
-# fines (1.15): Bestandsschutz wie finance (Migration 1030), Schalter an (make_tenant)
+# fines (1.15): Bestandsschutz wie finance (Migration 1040), Schalter an (make_tenant)
 DEFAULT_TEST_FEATURES = frozenset({"finance", "abgabebox", "custom_domain", "task_packages", "custom_roles", "photo_sharing", "document_designer", "fines"})
 
 
