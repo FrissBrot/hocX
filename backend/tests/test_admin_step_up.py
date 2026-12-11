@@ -130,6 +130,8 @@ STEP_UP = {
     ("PATCH", "/api/admin/users/{user_id}"): "user-manage",
     ("PUT", "/api/admin/tenants/{tenant_id}/users/{user_id}"): "user-manage",
     ("DELETE", "/api/admin/tenants/{tenant_id}/users/{user_id}"): "user-manage",
+    ("POST", "/api/admin/users/{user_id}/remove-login"): "user-manage",
+    ("POST", "/api/admin/users/{user_id}/erase"): "user-manage",
     ("DELETE", "/api/admin/users/{user_id}/mfa/factors/{factor_id}"): "user-mfa-reset",
     # Anmeldeschutz: Sperre aufheben hilft einer gestohlenen Session, sperren trifft Verfügbarkeit
     ("POST", "/api/admin/auth-security/blocks"): "security-block",
