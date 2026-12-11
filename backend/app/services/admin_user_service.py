@@ -12,7 +12,7 @@ from app.schemas.user import UserCreate, UserRead, UserUpdate
 from app.services.user_service import UserService
 from app.core.password_policy import ensure_password_acceptable
 from app.core.security import hash_password
-from app.models import PlatformAdmin, UserMfaFactor
+from app.models import AppUser, PlatformAdmin, UserMfaFactor
 
 
 def build_admin_user_rows(
@@ -128,6 +128,62 @@ class AdminUserService:
 
     def update_user(self, db: Session, user_id: int, payload: UserUpdate) -> UserRead | None:
         return self.user_service.admin_update_user(db, user_id, payload)
+
+    def remove_login(self, db: Session, user_id: int) -> bool:
+        """«Login entfernen»: Login aus, alle Sitzungen und offenen Links enden (bestehender Pfad von
+        admin_update_user mit Schutz des letzten Administrators), danach fallen Passwort und alle
+        Faktoren/Passkeys weg. Die Person bleibt mit ihrer Geschichte in der Organisation. False,
+        wenn es das Konto nicht gibt."""
+        user = db.get(AppUser, user_id)
+        if user is None:
+            return False
+        if user.login_enabled:
+            self.user_service.admin_update_user(db, user_id, UserUpdate(login_enabled=False))
+            db.refresh(user)
+        # Auch bei bereits abgeschaltetem Login: offene Einladungs-/Bestätigungslinks und Sitzungen enden
+        from app.auth_security import sessions as session_register
+        from app.notifications import account as account_notifications
+
+        account_notifications.revoke_all_links(db, user_id)
+        session_register.revoke_all(db, user_id, reason="account_changed")
+        # Bekannte Geräte, CalDAV-/Kalender-Abo-Zugänge, Claude-Verbindungen samt OAuth-Tokens: bestehende
+        # Widerrufsfunktionen (Löschjournal), damit nach einer späteren Reaktivierung nichts davon gilt.
+        from app.auth_security import devices as known_devices
+        from app.claude_access import connections as claude_connections
+        from app.models import CalDavConnection, ClaudeConnection
+        from app.models.entities import CalendarFeed
+        from app.services import calendar_feed_service
+        from app.services.caldav import connections as caldav_connections
+
+        known_devices.revoke_all(db, user_id)
+        db.flush()
+        for connection in db.scalars(select(CalDavConnection).where(CalDavConnection.user_id == user_id)).all():
+            caldav_connections.revoke(db, connection)
+        for feed in db.scalars(select(CalendarFeed).where(CalendarFeed.user_id == user_id)).all():
+            calendar_feed_service.delete(db, feed)
+        for claude in db.scalars(select(ClaudeConnection).where(ClaudeConnection.user_id == user_id)).all():
+            claude_connections.revoke(db, claude, reason="admin", actor_user_id=None)
+        for factor in db.scalars(select(UserMfaFactor).where(UserMfaFactor.user_id == user_id)).all():
+            db.delete(factor)
+        user.password_hash = None
+        user.preferred_mfa_factor_type = None
+        user.session_revoke_at = datetime.now(UTC)
+        db.add(user)
+        db.commit()
+        return True
+
+    def erase_person(self, db: Session, user_id: int) -> bool:
+        """«Person löschen (anonymisieren)»: bestehende Löschung der Person (Teilnehmerverwaltung):
+        Schutz des letzten Administrators, Löschjournal, E-Mail/IP-Hash im Audit-Log und in den
+        Anmeldeereignissen werden geleert. Nicht umkehrbar. False, wenn es das Konto nicht gibt."""
+        user = db.get(AppUser, user_id)
+        if user is None:
+            return False
+        from app.auth_security import sessions as session_register
+        from app.services.participant_service import ParticipantService
+
+        session_register.revoke_all(db, user_id, reason="account_deleted")
+        return ParticipantService().delete_participant(db, user_id, tenant_id=user.tenant_id)
 
 
 

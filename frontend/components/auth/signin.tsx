@@ -214,6 +214,7 @@ export function PasswordInput({ id, label, value, onChange, autoComplete, side, 
           id={id}
           className="input signin-input signin-input-password"
           type={shown ? "text" : "password"}
+          name={autoComplete}
           value={value}
           onChange={(event: ChangeEvent<HTMLInputElement>) => onChange(event.target.value)}
           autoComplete={autoComplete}

@@ -96,7 +96,10 @@
       "footerPages": "Numéro de page («Page 1 sur 2»)",
       "footerNumber": "Numéro du document",
       "footerText": "Texte du pied de page",
-      "format": "Format"
+      "format": "Format",
+      "headerLine": "Ligne sous l'en-tête",
+      "footerLine": "Ligne au-dessus du pied de page",
+      "footerContact": "Pied de page A4 avec les coordonnées de l'organisation"
     },
     "block": {
       "protocol": {
@@ -421,5 +424,23 @@
       "hide_header": "Masquer l’en-tête du modèle sur les pages avec papier à en-tête",
       "hide_footer": "Masquer le pied de page du modèle sur les pages avec papier à en-tête"
     }
+  },
+  "headerFooter": {
+    "mode": {
+      "brand": "Comme dans l'identité visuelle",
+      "custom": "Adapté",
+      "hidden": "Masqué"
+    },
+    "modeHelp": {
+      "brand": "Reprend les réglages de l'identité visuelle, y compris les modifications ultérieures.",
+      "custom": "Seules les indications modifiées ici restent fixes pour ce modèle ; tout le reste suit les modifications de l'identité visuelle.",
+      "hidden": "Ce modèle n'a pas d'en-tête ou de pied de page."
+    },
+    "changed": "Adapté",
+    "reset": "Comme dans l'identité visuelle",
+    "resetField": "{field} : comme dans l'identité visuelle",
+    "contactFields": "Indications dans le pied de page A4",
+    "contactFieldsHelp": "Les indications elles-mêmes se gèrent dans l'identité visuelle. Les champs vides sont omis.",
+    "emptyInBrand": "(vide dans l'identité visuelle)"
   }
 }

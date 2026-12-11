@@ -208,7 +208,7 @@
   "rowFieldsSection": "Show in row",
   "searchPlaceholder": "Search events",
   "selectedCount": "{count} selected",
-  "showAllPeriods": "Also show earlier and later cycles",
+  "showEarlierPeriods": "Also show earlier cycles",
   "cycleFilter": {
     "title": "Cycle",
     "all": "All cycles"
@@ -243,7 +243,7 @@
   "help": {
     "tag": "A tag classifies the event (e.g. «Meeting», «Camp»). Protocol blocks and submissions filter by it; a filter matches every tag that contains the search text. Renaming changes the tag on all events and in submissions.",
     "cycles": "By default an event belongs to the cycle its date falls into. A manual assignment is kept even if the date changes and controls in which cycle filters (protocols, submissions, photo albums) the event appears.",
-    "currentCycle": "By default the list only shows events of the current cycle (e.g. the current year). With this switch, events of earlier and later cycles appear too.",
+    "currentCycle": "By default the list shows events of the current and all later cycles (e.g. from the current year onwards). With this switch, events of earlier cycles appear too.",
     "csvImport": "Start date and title are required. hocX does not check for duplicates: importing a file twice creates the events twice. Imported events are assigned to their cycle by date.",
     "docsLink": "Guide to events",
     "calendarDocsLink": "Subscribe to events in your own calendar",

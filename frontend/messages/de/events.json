@@ -208,7 +208,7 @@
   "rowFieldsSection": "In der Zeile anzeigen",
   "searchPlaceholder": "Termine durchsuchen",
   "selectedCount": "{count} ausgewählt",
-  "showAllPeriods": "Auch frühere und spätere Zyklen anzeigen",
+  "showEarlierPeriods": "Auch frühere Zyklen anzeigen",
   "cycleFilter": {
     "title": "Zyklus",
     "all": "Alle Zyklen"
@@ -243,7 +243,7 @@
   "help": {
     "tag": "Ein Tag ordnet den Termin einer Art zu (z. B. «Sitzung», «Lager»). Protokoll-Blöcke und Abgaben filtern danach; ein Filter trifft jeden Tag, der den Suchtext enthält. Umbenennen ändert den Tag bei allen Terminen und in den Abgaben.",
     "cycles": "Standardmässig gehört ein Termin zum Zyklus, in den sein Datum fällt. Eine manuelle Zuordnung bleibt auch bei Datumsänderungen bestehen und steuert, in welchen Zyklusfiltern (Protokolle, Abgaben, Fotoalben) der Termin erscheint.",
-    "currentCycle": "Standardmässig zeigt die Liste nur Termine des aktuellen Zyklus (z. B. des laufenden Jahres). Mit dem Schalter erscheinen auch Termine früherer und späterer Zyklen.",
+    "currentCycle": "Standardmässig zeigt die Liste Termine des aktuellen und aller späteren Zyklen (z. B. ab dem laufenden Jahr). Mit dem Schalter erscheinen auch Termine früherer Zyklen.",
     "csvImport": "Pflichtspalten sind Startdatum und Titel. hocX prüft keine Duplikate: eine Datei zweimal importieren legt die Termine doppelt an. Importierte Termine werden ihrem Zyklus nach Datum zugeordnet.",
     "docsLink": "Anleitung zu Terminen",
     "calendarDocsLink": "Termine im eigenen Kalender abonnieren",

@@ -736,6 +736,9 @@ describe("TemplateDesigner", () => {
       await renderDesigner({ simple: true });
       const panel = screen.getByRole("complementary", { name: "Dokument einfach gestalten" });
       fireEvent.click(within(panel).getByRole("button", { name: /^3/ }));
+      // Standard «Wie im Erscheinungsbild»: Schalter erst nach «Angepasst»
+      expect(within(panel).queryByRole("switch", { name: "Logo bzw. Organisation" })).not.toBeInTheDocument();
+      fireEvent.click(within(within(panel).getByRole("radiogroup", { name: "Kopfzeile auf jeder Seite" })).getByRole("radio", { name: "Angepasst" }));
       fireEvent.click(within(panel).getByRole("switch", { name: "Logo bzw. Organisation" }));
       fireEvent.click(within(panel).getByRole("switch", { name: "Eigene Titelseite" }));
       fireEvent.click(within(panel).getByRole("radio", { name: "Querformat" }));
@@ -745,6 +748,28 @@ describe("TemplateDesigner", () => {
       expect(saved.settings.brand_overrides.header_show_logo).toBe(false);
       expect(saved.title_page).toMatchObject({ enabled: true, visible_if: null });
       expect(saved.page.orientation).toBe("landscape");
+    });
+
+    it("keeps only changed header/footer fields, hides the footer and resets to the corporate design", async () => {
+      await renderDesigner({ simple: true });
+      const panel = screen.getByRole("complementary", { name: "Dokument einfach gestalten" });
+      fireEvent.click(within(panel).getByRole("button", { name: /^3/ }));
+      const header = () => within(within(panel).getByRole("radiogroup", { name: "Kopfzeile auf jeder Seite" }));
+      fireEvent.click(header().getByRole("radio", { name: "Angepasst" }));
+      fireEvent.click(within(panel).getByRole("switch", { name: "Datum" }));
+      expect(within(panel).getByRole("button", { name: "Datum: wie im Erscheinungsbild" })).toBeInTheDocument();
+      fireEvent.click(within(within(panel).getByRole("radiogroup", { name: "Fusszeile auf jeder Seite" })).getByRole("radio", { name: "Ausgeblendet" }));
+      await advance(1300);
+      await waitFor(() => expect(api.studioApi.saveDraft).toHaveBeenCalled());
+      let overrides = api.studioApi.saveDraft.mock.calls.at(-1)![1].content.settings.brand_overrides;
+      expect(overrides).toMatchObject({ header_show_date: false, footer_visible: false });
+      // Nur das geänderte Feld ist fest, der Rest folgt dem Erscheinungsbild
+      expect(overrides.header_show_title ?? null).toBeNull();
+      fireEvent.click(header().getByRole("radio", { name: "Wie im Erscheinungsbild" }));
+      await advance(1300);
+      await waitFor(() => expect(api.studioApi.saveDraft.mock.calls.at(-1)![1].content.settings.brand_overrides.header_show_date ?? null).toBeNull());
+      overrides = api.studioApi.saveDraft.mock.calls.at(-1)![1].content.settings.brand_overrides;
+      expect(overrides.footer_visible).toBe(false);
     });
 
     it("always starts in simple mode for people who do not manage the corporate design", async () => {

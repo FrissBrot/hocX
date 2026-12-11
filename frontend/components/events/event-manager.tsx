@@ -27,7 +27,7 @@ import type { EventPageParams } from "@/lib/documents/event-export-filter";
 import { useEventFieldConfig } from "@/lib/hooks/use-event-field-config";
 import { useInfiniteScroll } from "@/lib/hooks/use-infinite-scroll";
 import { sortTagsByImportance, useTagConfig } from "@/lib/hooks/use-tag-config";
-import { formatCycleName, getCycleYear } from "@/lib/utils/cycle";
+import { formatCycleName, getCycleYear, isEventInOrAfterCycleYear } from "@/lib/utils/cycle";
 import { formatDateRange, toIntlLocale } from "@/lib/utils/format";
 import { markdownToPlainText } from "@/lib/utils/markdown-text";
 import { useEventSourceName } from "@/lib/integrations/hitobito-source";
@@ -124,7 +124,7 @@ export function EventManager({
   const { tagConfig, updateTagColor, toggleTagImportant, renameTag } = useTagConfig();
   const eventFields = useEventFieldConfig();
   const [cycleConfigs, setCycleConfigs] = useState<CycleConfigSummary[]>([]);
-  const [showAllPeriods, setShowAllPeriods] = useState(false);
+  const [showEarlierPeriods, setShowEarlierPeriods] = useState(false);
   const [cycleFilter, setCycleFilter] = useState(ALL_CYCLES_FILTER);
 
 
@@ -198,18 +198,13 @@ export function EventManager({
     }));
   }, [cycleConfigs, cycleFilter, todayIso]);
 
-  // Ein Termin gehört zur aktuellen Periode, wenn er zeitlich in sie fällt (auch mehrtägig
-  // überlappend) oder ausdrücklich mit ihr verknüpft ist.
-  function isInCurrentPeriod(event: EventSummary): boolean {
+  // Ein Termin bleibt sichtbar, solange er nicht vollständig vor der aktuellen Periode liegt: aktuelle
+  // und spätere Zyklen zeigt die Liste immer (auch mehrtägig überlappend oder ausdrücklich verknüpft).
+  function isInCurrentOrLaterPeriod(event: EventSummary): boolean {
     if (activeCycles.length === 0) return true;
-    return activeCycles.some(({ config, currentYear }) => {
-      const startYear = getCycleYear(event.event_date, config.reset_month, config.reset_day);
-      const endYear = getCycleYear(effectiveEndDate(event), config.reset_month, config.reset_day);
-      if (startYear <= currentYear && currentYear <= endYear) return true;
-      return (event.cycle_assignments ?? []).some(
-        (assignment) => assignment.cycle_config_id === config.id && assignment.cycle_year === currentYear
-      );
-    });
+    return activeCycles.some(({ config, currentYear }) =>
+      isEventInOrAfterCycleYear(event.event_date, effectiveEndDate(event), event.cycle_assignments, config, currentYear)
+    );
   }
 
   // Basis für Sidebar-Zähler und Liste: nur der Zyklus-Filter, noch ohne Tag/Zeit/Suche.
@@ -233,9 +228,9 @@ export function EventManager({
   }
 
   const periodEvents = useMemo(
-    () => (showAllPeriods ? events : events.filter((event) => isInCurrentPeriod(event))).filter((event) => !hideHolidays || !isHolidayEvent(event)),
+    () => (showEarlierPeriods ? events : events.filter((event) => isInCurrentOrLaterPeriod(event))).filter((event) => !hideHolidays || !isHolidayEvent(event)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [activeCycles, events, showAllPeriods, hideHolidays]
+    [activeCycles, events, showEarlierPeriods, hideHolidays]
   );
 
   const tagCounts = useMemo(() => {
@@ -348,7 +343,7 @@ export function EventManager({
   const todayMarkerRef = useRef<HTMLDivElement | null>(null);
   const scrolledFilterKeyRef = useRef<string | null>(null);
   // Datum und Zyklen kommen erst nach dem ersten Rendern an und zählen deshalb ebenfalls als Wechsel.
-  const scrollFilterKey = `${todayIso}|${cycleConfigs.length}|${tagFilter}|${timeFilter}|${showAllPeriods}|${cycleFilter}`;
+  const scrollFilterKey = `${todayIso}|${cycleConfigs.length}|${tagFilter}|${timeFilter}|${showEarlierPeriods}|${cycleFilter}`;
   useLayoutEffect(() => {
     const list = eventListRef.current;
     // Erst nach dem Messen, sonst hat die Liste noch keine Höhenbegrenzung.
@@ -393,7 +388,7 @@ export function EventManager({
       time: timeFilter,
       tag: tagFilter,
       hide_holidays: hideHolidays,
-      cycle: showAllPeriods || cycleConfigs.length === 0 ? "" : cycleFilter,
+      cycle: showEarlierPeriods || cycleConfigs.length === 0 ? "" : cycleFilter,
       search: search.trim(),
     } satisfies EventPageParams,
   };
@@ -822,23 +817,23 @@ export function EventManager({
                   <div className="mini-menu-section">
                     <div className="mini-menu-section-title">
                       {t("filterSection")}
-                      <HelpPopover topic={t("showAllPeriods")} docs={{ page: "zyklen", anchor: "aktueller-zyklus" }}>
+                      <HelpPopover topic={t("showEarlierPeriods")} docs={{ page: "zyklen", anchor: "aktueller-zyklus" }}>
                         {t("help.currentCycle")}
                       </HelpPopover>
                     </div>
                     <label className="mini-menu-option mini-menu-switch-option">
-                      <span>{t("showAllPeriods")}</span>
+                      <span>{t("showEarlierPeriods")}</span>
                       <input
                         type="checkbox"
                         className="mini-menu-switch-input"
-                        checked={showAllPeriods}
-                        onChange={(event) => setShowAllPeriods(event.target.checked)}
+                        checked={showEarlierPeriods}
+                        onChange={(event) => setShowEarlierPeriods(event.target.checked)}
                       />
                       <span className="mini-menu-switch" aria-hidden="true" />
                     </label>
                   </div>
                 )}
-                {cycleConfigs.length > 1 && !showAllPeriods && (
+                {cycleConfigs.length > 1 && !showEarlierPeriods && (
                   <div className="mini-menu-section" role="radiogroup" aria-label={t("cycleFilter.title")}>
                     <div className="mini-menu-section-title">{t("cycleFilter.title")}</div>
                     <button

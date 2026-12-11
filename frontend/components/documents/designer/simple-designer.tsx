@@ -13,6 +13,7 @@ import { AppearanceEditor } from "@/components/documents/appearance-editor";
 import { AssetPicker } from "@/components/documents/asset-picker";
 import { isProtocolContent } from "@/components/documents/designer/block-appearance-panel";
 import { useDesigner } from "@/components/documents/designer/designer-context";
+import { HeaderFooterSettings, SwitchRow } from "@/components/documents/designer/header-footer-settings";
 import { PreviewPanel } from "@/components/documents/designer/preview-panel";
 import { ColorInput, normalizeHex } from "@/components/ui/color-input";
 import { Popover } from "@/components/ui/popover";
@@ -574,8 +575,6 @@ function titlePageVisible(content: TemplateContent, brandTitlePage: boolean): bo
   return condition.path === "brand.title_page" && brandTitlePage;
 }
 
-type HeaderFooterKey = "header_show_logo" | "header_show_title" | "header_show_date" | "footer_show_pages" | "footer_show_number";
-
 function usePageSummary(): string {
   const t = useTranslations("documentStudio");
   const { content } = useDesigner();
@@ -586,45 +585,12 @@ function usePageSummary(): string {
 function PageStep() {
   const t = useTranslations("documentStudio");
   const { content, setContent, brand, editable } = useDesigner();
-  const { overrides, set } = useOverrides();
-  const headerFooter = brand.tokens.layout.header_footer as Record<string, unknown>;
-  const value = (key: HeaderFooterKey) => overrides[key] ?? headerFooter[key] !== false;
   const titlePageOn = titlePageVisible(content, brand.tokens.layout.title_page);
   const setTitlePage = (on: boolean) => setContent({ ...content, title_page: { ...content.title_page, enabled: on, visible_if: null } } as TemplateContent);
-  const groups: { title: string; items: { key: HeaderFooterKey; label: string }[] }[] = [
-    {
-      title: t("simple.page.header"),
-      items: [
-        { key: "header_show_logo", label: t("simple.page.headerLogo") },
-        { key: "header_show_title", label: t("simple.page.headerTitle") },
-        { key: "header_show_date", label: t("simple.page.headerDate") },
-      ],
-    },
-    {
-      title: t("simple.page.footer"),
-      items: [
-        { key: "footer_show_pages", label: t("simple.page.footerPages") },
-        { key: "footer_show_number", label: t("simple.page.footerNumber") },
-      ],
-    },
-  ];
   return (
     <div className="studio-simple-fields">
       <SwitchRow label={t("simple.page.titlePage")} help={t("simple.page.titlePageHelp")} on={titlePageOn} disabled={!editable} onToggle={() => setTitlePage(!titlePageOn)} />
-      {groups.map((group) => (
-        <div key={group.title} className="field-stack">
-          <span className="field-label">{group.title}</span>
-          <div className="studio-simple-switch-list">
-            {group.items.map((item) => (
-              <SwitchRow key={item.key} label={item.label} on={value(item.key)} disabled={!editable} onToggle={() => set({ [item.key]: !value(item.key) }, item.key)} />
-            ))}
-          </div>
-        </div>
-      ))}
-      <label className="field-stack">
-        <span className="field-label">{t("simple.page.footerText")}</span>
-        <input value={overrides.footer_text ?? String(headerFooter.footer_text ?? "")} maxLength={300} disabled={!editable} onChange={(event) => set({ footer_text: event.target.value }, "footerText")} />
-      </label>
+      <HeaderFooterSettings />
       <div className="field-stack">
         <span className="field-label">{t("simple.page.format")}</span>
         {/* Querreview 1.14 Fund 9: gemeinsamer Segment-Umschalter statt der entfernten .studio-segmented */}
@@ -635,20 +601,6 @@ function PageStep() {
           options={(["portrait", "landscape"] as const).map((orientation) => ({ value: orientation, label: t(`simple.page.${orientation}`), disabled: !editable }))}
         />
       </div>
-    </div>
-  );
-}
-
-function SwitchRow({ label, help, on, disabled, onToggle }: { label: string; help?: string; on: boolean; disabled?: boolean; onToggle: () => void }) {
-  return (
-    <div className="studio-simple-switch-row">
-      <span className="studio-simple-switch-text">
-        <span>{label}</span>
-        {help ? <span className="field-help">{help}</span> : null}
-      </span>
-      <button type="button" role="switch" aria-checked={on} aria-label={label} className={on ? "studio-simple-switch studio-simple-switch-on" : "studio-simple-switch"} disabled={disabled} onClick={onToggle}>
-        <span className="studio-simple-switch-knob" />
-      </button>
     </div>
   );
 }

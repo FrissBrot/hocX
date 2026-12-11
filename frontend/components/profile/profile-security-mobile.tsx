@@ -22,7 +22,7 @@ import type { SecurityActivityItem } from "@/types/api";
  * bekannte Geräte als Liste mit «Dieses Gerät», «Alle anderen Geräte abmelden» und die Aktivität
  * als eigene Ansicht (`?view=activity`). Gleiche Bausteine und Endpunkte wie am Computer.
  */
-export function ProfileSecurityMobile() {
+export function ProfileSecurityMobile({ email, displayName }: { email?: string; displayName?: string } = {}) {
   const t = useTranslations("security");
   const router = useRouter();
   const pathname = usePathname();
@@ -50,7 +50,7 @@ export function ProfileSecurityMobile() {
       </PmGroup>
       {passwordOpen ? (
         <Modal open title={t("passwordChange.title")} onClose={() => setPasswordOpen(false)}>
-          <PasswordChangePanel variant="plain" onDone={() => setPasswordOpen(false)} />
+          <PasswordChangePanel variant="plain" email={email} displayName={displayName} onDone={() => setPasswordOpen(false)} />
         </Modal>
       ) : null}
     </>
