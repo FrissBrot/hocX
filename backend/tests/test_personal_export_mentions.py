@@ -153,7 +153,8 @@ def test_self_service_of_a_restricted_reader_uses_only_assigned_completed_protoc
 
     access = personal.self_service_access(db, make_current_user(tenant.id, role="reader", user_id=anna.id))
 
-    assert access.protocol_ids == frozenset({assigned_final.id, assigned_draft.id})
+    # Seit 1.15 (Lesekreise) als feste Liste der lesbaren abgeschlossenen Protokolle
+    assert access.protocol_ids == frozenset({assigned_final.id})
     assert [row["protocol"] for row in personal.collect(db, anna, mentions=access)["mentions"]] == ["R-1"]
 
 

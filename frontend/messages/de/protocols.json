@@ -785,5 +785,24 @@
   "fineRefundedLater": "Später zurückerstattet",
   "todoPredecessorHidden": "Nicht alle offenen Pendenzen des letzten Protokolls wurden übernommen.",
   "hiddenBlockHelpTopic": "Warum ausgeblendet?",
-  "hiddenBlockHelp": "Dieser Block ist im Baustein so eingestellt, dass er beim Protokollieren ausgeblendet ist («Im Protokoll-Editor zeigen» ist aus). In der Vorbereitung siehst du ihn abgeschwächt, damit du ihn prüfen kannst. {pdf, select, yes {Im PDF erscheint er trotzdem («Im PDF zeigen» ist an).} other {Im PDF erscheint er nicht.}} Ändern kannst du das unter Bausteine beim Block."
+  "hiddenBlockHelp": "Dieser Block ist im Baustein so eingestellt, dass er beim Protokollieren ausgeblendet ist («Im Protokoll-Editor zeigen» ist aus). In der Vorbereitung siehst du ihn abgeschwächt, damit du ihn prüfen kannst. {pdf, select, yes {Im PDF erscheint er trotzdem («Im PDF zeigen» ist an).} other {Im PDF erscheint er nicht.}} Ändern kannst du das unter Bausteine beim Block.",
+  "readingCircle": {
+    "label": "Lesekreis",
+    "none": "Kein Lesekreis (bisherige Regel)",
+    "archivedOption": "{name} (archiviert)",
+    "chip": "Lesekreis: {name}",
+    "chipNone": "Kein Lesekreis",
+    "chipLoading": "Lesekreis …",
+    "modalTitle": "Lesekreis",
+    "protocolHelp": "Nur Mitglieder des Lesekreises lesen dieses Protokoll, und erst wenn es abgeschlossen ist; Entwürfe sehen sie nie. Wer «Entwürfe ansehen» hat, sieht es weiterhin. Ohne Lesekreis gilt die bisherige Regel.",
+    "templateLabel": "Standard-Lesekreis",
+    "templateHelp": "Neu erstellte Protokolle dieser Vorlage übernehmen diesen Lesekreis. Bestehende Protokolle ändern sich nicht.",
+    "manageLink": "Lesekreise verwalten",
+    "saved": "Lesekreis gespeichert",
+    "saveFailed": "Lesekreis konnte nicht gespeichert werden.",
+    "loadFailed": "Lesekreise konnten nicht geladen werden.",
+    "apiErrors": {
+      "circle_archived": "Archivierte Lesekreise lassen sich nicht neu wählen."
+    }
+  }
 }

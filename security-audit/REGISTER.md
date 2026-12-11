@@ -77,7 +77,7 @@ prüft die Zahlen in der CI (die Sicherheitsseite der Website zeigt sie).
 | A-08 | P3 | RLS-Testmodus nur wöchentlich, 8 Dateien | M9 | umgesetzt (1.12.1) | – | CI-Job `backend-rls` in `ci.yml` (Teilmenge `RLS_PR_TESTS` je PR), ganze Suite weiter wöchentlich (`rbac-audit.yml`, CHANGELOG [1.9.1]) |
 | A-10 | P3 | Mandanten-API und Plattform-Admin teilen eine DB-Rolle | M18 (Teil), getrennte Rollen (langfristig) | teilweise (1.9.1) – Rest: getrennte DB-Rolle für den Plattform-Admin (langfristig) | Rest: 1.16 (verschoben im Release 1.14; volle Trennung ist ein grösserer Umbau) | CHANGELOG [1.9.1] (M18) |
 | B-03 | P3 | Passkey-Prüfung für Organisationskonten an den Admin-Pfad angleichen | M19 | umgesetzt (1.15) | 1.15 | `app/services/mfa_service.py` (`_take_flow`, `check_passkey_assertion`), `app/services/step_up_service.py`; Test `backend/tests/test_webauthn_hardening.py` |
-| B-04 | P3 | Passkey-Prüfung um weitere Prüfpunkte ergänzen | M19 | umgesetzt (1.15) | 1.15 | `app/core/webauthn.py` (`_verify_flags`, `_verify_client_data`, Zählerregel), Migration `1070_passkey_backup_flags`; Test `backend/tests/test_webauthn_hardening.py` |
+| B-04 | P3 | Passkey-Prüfung um weitere Prüfpunkte ergänzen | M19 | umgesetzt (1.15) | 1.15 | `app/core/webauthn.py` (`_verify_flags`, `_verify_client_data`, Zählerregel), Migration `1080_passkey_backup_flags`; Test `backend/tests/test_webauthn_hardening.py` |
 | B-05 | P3 | Admin-Sitzungen nicht einzeln widerrufbar | – (langfristig) | geplant (Backlog, ohne Termin) | Versionsplan «Langfristig» | – |
 | B-06 | P3 | Anzeige der Sicherheitseinstellungen weicht ab | Q8 | umgesetzt (1.8.0, 1.9.1) | – | Anzeige: b15337fd (auf `main`, 1.8.0); getrennte Step-up-Vorgangsdauer 2 min: CHANGELOG [1.9.1] |
 | B-07 | P3 | «Letzter Owner» ohne Sperre; kein Break-Glass für Rolle/Aktivierung | M11 | umgesetzt (1.9.1) | – | CHANGELOG [1.9.1]: Sperre bei der Prüfung, `admin_cli set-role`, `activate`, `deactivate` |
@@ -167,6 +167,12 @@ Plattform-Admin, Lieferkette, Server-Härtung …). Umsetzung 1.12.1 und 1.13.0 
 | NL-2026-12-01-json-tiefe | P3 | Tief verschachteltes JSON ergibt 500 auf jeder JSON-Route (vor Rate-Limit) | umgesetzt (1.9.1) | `tests/test_deeply_nested_json_body.py` |
 | NL-2026-12-01-caldav-eingaben | INFO | CalDAV: DUE im Jahr 9999 und kaputte Multiget-URL ergeben 500 | umgesetzt (1.9.1) | `tests/test_caldav_input_edge_cases.py` |
 | NL-anmeldung-zeit | P3 | Konto-Orakel über die Antwortzeit der Passwortprüfung (Alt-Hashes, fester Dummy-Hash) | umgesetzt (1.9.1); Härtung «Re-Hash beim Login» offen | CHANGELOG [1.9.1] «Anmeldung verrät nicht, ob es ein Konto gibt» |
+
+## Review-Funde 1.15
+
+| ID | Prio | Feststellung (kurz) | Status | Beleg |
+|---|---|---|---|---|
+| F-153 | P3 | Das Recht «Entwürfe ansehen» öffnete auch Ablage-Dokumente und Fotos ohne Protokollbezug (Abweichung von der Rechte-Dokumentation) | umgesetzt (1.15) | `backend/app/services/access_service.py` (`_ensure_role_can_read_stored_file`: Ablage nur mit `files.read`, Fotos nur mit `photos.read`), `backend/tests/test_reading_circles.py` (`test_read_drafts_alone_does_not_open_storage_files`), `changelog.d/lesekreise.md` |
 
 ## Frühere Audits
 

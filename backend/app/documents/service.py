@@ -1020,8 +1020,9 @@ def closed_protocol_export_clause(db: Session, user: CurrentUser):
     if scope is not None and scope.mode == "none":
         return false()
     closed = select(Protocol.id).where(Protocol.tenant_id == user.current_tenant_id, Protocol.status == "abgeschlossen")
-    if scope is not None and scope.mode == "assigned":
-        closed = closed.where(Protocol.id.in_(sorted(scope.protocol_ids or ())))
+    if scope is not None:
+        # Dieselbe Regel wie die App inkl. Lesekreisen (K2): ein Protokoll mit Kreis nur für Mitglieder
+        closed = closed.where(scope.condition(Protocol))
     options = DocumentExport.options_json
     lacking = set(lacking_export_access(user))
     conditions = []

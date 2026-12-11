@@ -106,5 +106,6 @@
   "setupOpenBadge": "{count, plural, one {# Schritt offen} other {# Schritte offen}}",
   "financeYears": "Jahre",
   "navCollapse": "Navigation einklappen",
-  "navExpand": "Navigation ausklappen"
+  "navExpand": "Navigation ausklappen",
+  "readingCircles": "Lesekreise"
 }

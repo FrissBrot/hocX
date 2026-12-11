@@ -4,16 +4,16 @@
 Schlüssel) und ``webauthn_backup_state`` (BS: gerade synchronisiert, bei jeder Anmeldung nachgeführt).
 Bestand NULL = unbekannt; die nächste Anmeldung füllt beide Werte. Nur Spalten, keine Daten.
 
-Revision ID: 1070_passkey_backup_flags
-Revises: 1060_protocol_writer
+Revision ID: 1080_passkey_backup_flags
+Revises: 1070_reading_circles
 Create Date: 2026-12-11
 """
 
 import sqlalchemy as sa
 from alembic import op
 
-revision = "1070_passkey_backup_flags"
-down_revision = "1060_protocol_writer"
+revision = "1080_passkey_backup_flags"
+down_revision = "1070_reading_circles"
 branch_labels = None
 depends_on = None
 

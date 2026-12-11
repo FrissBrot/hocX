@@ -428,19 +428,15 @@ def discard_files(db: Session, tenant_id: int, stored_file_ids: list[int]) -> No
 
 
 def _readable_protocol_clause(db: Session, user):
-    from app.services.access_service import FINAL_PROTOCOL_STATUS, AccessService
+    from app.services.access_service import AccessService
 
-    access = AccessService()
     if not user.can(P.MEETINGS_READ):
         return false()
-    if access.sees_all_protocols(user):
+    scope = AccessService().protocol_read_scope(db, user)
+    if scope is None:
         return UploadJob.protocol_id.is_not(None)
-    if access.is_restricted_reader(db, user):
-        allowed = list(access.repository.list_protocol_ids(db, user_id=user.user_id, tenant_id=user.current_tenant_id))
-        return UploadJob.protocol_id.in_(allowed) if allowed else false()
-    return UploadJob.protocol_id.in_(
-        select(Protocol.id).where(Protocol.tenant_id == user.current_tenant_id, Protocol.status == FINAL_PROTOCOL_STATUS)
-    )
+    # Dieselbe Regel wie die App inkl. Lesekreisen (K2)
+    return scope.readable(UploadJob.protocol_id)
 
 
 def visible_channels(user) -> list[str]:

@@ -6,7 +6,7 @@ from typing import Annotated, Any, ClassVar, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
-from app.models.entities import AppUser, Event, Template, Tenant
+from app.models.entities import AppUser, Circle, Event, Template, Tenant
 from app.schemas.base import PublicIdModel, reject_null
 from app.schemas.event import EVENT_TAG_MAX_LENGTH, EventRead, check_event_date_range
 
@@ -114,11 +114,14 @@ class ProtocolRead(PublicIdModel):
         "template_id": Template,
         "event_id": Event,
         "created_by": AppUser,
+        "reading_circle_id": Circle,
     }
 
     id: uuid.UUID
     tenant_id: uuid.UUID
     template_id: uuid.UUID
+    # Lesekreis (1.15, K2): NULL = bisherige Leseregel; ändern über PUT /protocols/{id}/reading-circle
+    reading_circle_id: uuid.UUID | None = None
     template_version: int
     # Aktuelle Version der Vorlage (Migration 0214): höher als template_version heisst, die
     # Vorlage wurde seit dem Erstellen bzw. letzten Abgleich geändert (Hinweis im Editor).

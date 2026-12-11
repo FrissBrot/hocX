@@ -143,7 +143,12 @@ CLOSED_PROTOCOL_GUARDED_TAGS = frozenset({"contacts", "roles", "files", "photos"
 
 
 def may_read_final_protocol_pdf(user: CurrentUser, options: dict | None) -> bool:
-    """Das (eine) PDF eines abgeschlossenen, für ``user`` lesbaren Protokolls."""
+    """Das (eine) PDF eines abgeschlossenen, für ``user`` lesbaren Protokolls.
+
+    Lesekreise (K2): «lesbar» prüft der Aufrufer (AccessService.closed_protocol_export ->
+    can_read_protocol) - ein Protokoll mit Lesekreis ist dort nur für Mitglieder lesbar. Schnittstelle
+    für K3 (Lesekreis ersetzt das Leserecht im PDF): AccessService.reading_circle_membership liefert,
+    ob ein Kreis gilt und die Person Mitglied ist; diese Funktion bleibt bis dahin unverändert."""
     options = options or {}
     if is_legacy_variant(options, protocol_related=True):
         return False

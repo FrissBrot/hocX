@@ -20,15 +20,13 @@ class ProtocolRepository:
         tenant_id: int,
         query: str | None = None,
         status: str | None = None,
-        protocol_ids: list[int] | None = None,
+        visible=None,
         skip: int = 0,
         limit: int = 100,
     ) -> list[Protocol]:
         statement = select(Protocol).where(Protocol.tenant_id == tenant_id)
-        if protocol_ids is not None:
-            if not protocol_ids:
-                return []
-            statement = statement.where(Protocol.id.in_(protocol_ids))
+        if visible is not None:
+            statement = statement.where(visible)
         if query:
             statement = statement.where(
                 Protocol.protocol_number.ilike(contains_pattern(query), escape=LIKE_ESCAPE)

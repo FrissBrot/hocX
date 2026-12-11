@@ -49,16 +49,19 @@ export function designAreaTabs(t: TFunc): RouteTab[] {
   ];
 }
 
-// Benutzerverwaltung (access.manage): Konten und Rollen - beide Routen leiten ohne die
-// Berechtigung selbst um.
-export function userAreaTabs(t: TFunc): RouteTab[] {
-  return [
-    // «Zugriff» (Konzept «Personen an einem Ort»): Logins und Rollen einer Person ändert man auf
-    // ihrer Personenseite; hier stehen Rollen, die Übersicht und die Sicherheitsregeln.
-    { href: "/users/roles", label: t("roleManagement") },
-    { href: "/users", label: t("accessWho") },
-    { href: "/users/security", label: t("accessSecurity") },
-  ];
+// Benutzerverwaltung (access.manage): Konten und Rollen - die Routen leiten ohne die
+// Berechtigung selbst um. Lesekreise (1.15, K2) mit eigenem Recht reading_circles.manage.
+export function userAreaTabs(t: TFunc, access = true, readingCircles = false): RouteTab[] {
+  // «Zugriff» (Konzept «Personen an einem Ort»): Logins und Rollen einer Person ändert man auf
+  // ihrer Personenseite; hier stehen Rollen, die Übersicht und die Sicherheitsregeln.
+  const tabs: RouteTab[] = access
+    ? [
+        { href: "/users/roles", label: t("roleManagement") },
+        { href: "/users", label: t("accessWho") },
+        { href: "/users/security", label: t("accessSecurity") },
+      ]
+    : [];
+  return readingCircles ? [...tabs, { href: "/users/reading-circles", label: t("readingCircles") }] : tabs;
 }
 
 /** Datenschutz: Einstellungen und Aufbewahrungsregeln (beide nur mit settings.manage). */

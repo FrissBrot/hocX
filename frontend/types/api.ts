@@ -85,6 +85,34 @@ export type RoleRef = {
   system_key: "admin" | "writer" | "kassier" | "reader" | null;
 };
 
+/** Mitglied eines Kreises (1.15, K2): Rolle oder Person (`id` = public_id). */
+export type CircleMember = {
+  kind: "role" | "user";
+  id: string;
+  /** Rolle: eigener Name (null bei unbenannten Standardrollen, dann system_key übersetzen); Person: Anzeigename */
+  label: string | null;
+  system_key: RoleRef["system_key"];
+  /** Ohne «Sitzungen ansehen» (meetings.read): liest erst mit diesem Recht */
+  lacks_read: boolean;
+};
+
+/** Kreis / Lesekreis (1.15, K2) */
+/** Auswahl für Kreis-Mitglieder (GET /api/reading-circles/member-options): nur Namen. */
+export type CircleMemberOptions = {
+  roles: { id: string; name: string | null; system_key: RoleRef["system_key"] }[];
+  people: { id: string; display_name: string }[];
+};
+
+export type CircleRead = {
+  id: string;
+  name: string;
+  description: string | null;
+  archived: boolean;
+  members: CircleMember[];
+  protocol_count: number;
+  template_count: number;
+};
+
 /** Vorschau-Endpunkt der Benutzerverwaltung - «Ansehen als …» (Plan «Berechtigungen», Phase 7), nur lesend */
 export type AccessPreview = {
   user_id: string;
@@ -1943,6 +1971,8 @@ export type TemplateSummary = {
   id: string;
   tenant_id?: string;
   name: string;
+  /** Standard-Lesekreis für neue Protokolle (1.15, K2); null = bisherige Regel */
+  default_reading_circle_id?: string | null;
   description?: string | null;
   next_event_id?: string | null;
   last_event_id?: string | null;
@@ -2286,6 +2316,8 @@ export type ProtocolTemplateSyncResult = {
 export type ProtocolSummary = {
   id: string;
   tenant_id?: string;
+  /** Lesekreis (1.15, K2): nur Mitglieder lesen, und erst abgeschlossen; null = bisherige Regel */
+  reading_circle_id?: string | null;
   template_id?: string;
   template_version?: number;
   /** Aktuelle Version der Vorlage; höher als template_version = Vorlage seither geändert. */

@@ -14,7 +14,6 @@ call site - keep it in sync by hand if the merge rule changes here.
 """
 from __future__ import annotations
 
-import hashlib
 from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import date, timedelta
@@ -32,7 +31,7 @@ from app.models.entities import (
     ProtocolTodo,
     TodoStatus,
 )
-from app.services.access_service import FINAL_PROTOCOL_STATUS, ProtocolReadScope
+from app.services.access_service import ProtocolReadScope
 from app.services.todo_visibility import TodoReadScope
 from app.services.todo_collective_service import counts_as_work
 from app.services.event_categories import HOLIDAY_CATEGORY_ID
@@ -98,14 +97,11 @@ def _protocol_scope_condition(protocol_scope: ProtocolReadScope | None, protocol
 
 def _protocol_scope_sql(protocol_scope: ProtocolReadScope | None, alias: str = "p") -> tuple[str, dict]:
     """Wie _protocol_scope_condition für die Text-Abfragen der Bussen; ``alias`` ist die bereits
-    auf den Mandanten eingeschränkte Protokolltabelle."""
+    auf den Mandanten eingeschränkte Protokolltabelle. Regel aus ProtocolReadScope.sql_fragment
+    (inkl. Lesekreise, K2)."""
     if protocol_scope is None:
         return "", {}
-    if protocol_scope.tenant_id is None or protocol_scope.mode == "none":
-        return " AND FALSE", {}
-    if protocol_scope.mode == "assigned":
-        return f" AND {alias}.id = ANY(:scope_protocol_ids)", {"scope_protocol_ids": sorted(protocol_scope.protocol_ids) or [0]}  # sql-ok: fester Alias aus dem Code
-    return f" AND {alias}.status = :scope_final_status", {"scope_final_status": FINAL_PROTOCOL_STATUS}  # sql-ok: fester Alias aus dem Code
+    return protocol_scope.sql_fragment(alias)
 
 
 def todo_scope_cache_token(todo_scope: TodoReadScope) -> str:
@@ -118,13 +114,11 @@ def todo_scope_cache_token(todo_scope: TodoReadScope) -> str:
 
 def protocol_scope_cache_token(protocol_scope: ProtocolReadScope | None) -> str:
     """Kurzer, stabiler Teil eines Cache-Schlüssels für den Protokoll-Scope: Ergebnisse dürfen nie
-    zwischen Konten mit verschiedener Protokollsicht geteilt werden (B-3)."""
+    zwischen Konten mit verschiedener Protokollsicht geteilt werden (B-3) - auch nicht zwischen
+    verschiedenen Lesekreisen (K2)."""
     if protocol_scope is None:
         return "all"
-    if protocol_scope.mode != "assigned":
-        return protocol_scope.mode
-    digest = hashlib.sha256(",".join(str(i) for i in sorted(protocol_scope.protocol_ids)).encode()).hexdigest()[:16]
-    return f"assigned-{digest}"
+    return protocol_scope.cache_token()
 
 
 # ── Attendance ────────────────────────────────────────────────────────────────

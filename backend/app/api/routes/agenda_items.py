@@ -224,6 +224,8 @@ def list_agenda_items(db: Session = Depends(get_db), user: CurrentUser = Depends
         db, user.current_tenant_id, template_ids=_readable_template_ids(db, user),
         protocol_scope=access_service.agenda_item_scope(db, user),
     )
+    # Gebundene Anliegen folgen dem Protokoll, auch bei eingeschränkten Lesern (Lesekreise, K2)
+    items = access_service.filter_readable_agenda_items(db, user, items)
     return _build_reads(db, items, user)
 
 

@@ -256,6 +256,12 @@
         "label": "Modifier des données clôturées",
         "description": "Modifier les listes historiques des cycles précédents, rouvrir les exercices clôturés et les procès-verbaux clôturés. Toujours avec une justification, journalisé."
       }
+    },
+    "reading_circles": {
+      "manage": {
+        "label": "Gérer les cercles de lecture",
+        "description": "Créer, modifier et archiver des cercles composés de rôles et de personnes. Un cercle de lecture détermine qui peut lire un procès-verbal clôturé."
+      }
     }
   },
   "permissionsHelp": "Un rôle regroupe des autorisations ; un compte reçoit toutes les autorisations de ses rôles. « MFA » : qui l'a se connecte avec un second facteur. « Module non réservé » : n'agit qu'avec ce module d'abonnement. Grisé : vous ne l'avez pas vous-même ou elle découle d'une autre autorisation.",

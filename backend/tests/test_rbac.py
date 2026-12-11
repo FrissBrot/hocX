@@ -517,7 +517,12 @@ def test_image_names_in_document_sources_need_file_or_draft_rights(db):
     with pytest.raises(HTTPException) as exc_info:
         document_routes.list_source_options("images", protocol_id=None, db=db, user=make_current_user(tenant.id, role="reader"))
     assert exc_info.value.status_code == 403
-    for role in ("writer", "kassier", "admin"):
+    # Seit 1.15 (F-153, Entscheid E3 a) genügt «Entwürfe ansehen» (kassier) nicht mehr: nur photos.read
+    for role in ("reader", "kassier"):
+        with pytest.raises(HTTPException) as exc_info:
+            document_routes.list_source_options("images", protocol_id=None, db=db, user=make_current_user(tenant.id, role=role))
+        assert exc_info.value.status_code == 403
+    for role in ("writer", "admin"):
         options = document_routes.list_source_options("images", protocol_id=None, db=db, user=make_current_user(tenant.id, role=role))
         assert [option.label for option in options] == ["Ausweis-Max-Muster.jpg"]
 
