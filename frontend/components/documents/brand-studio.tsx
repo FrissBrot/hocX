@@ -97,6 +97,7 @@ export function BrandStudio({ capabilities }: Props) {
   const [showArchived, setShowArchived] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const [documentLanguage, setDocumentLanguage] = useState<string | null>(null);
+  const [documentLanguageFailed, setDocumentLanguageFailed] = useState(false);
   const canEdit = capabilities.manage_brand;
   const selected = brands?.find((item) => item.id === selectedId) ?? null;
 
@@ -117,7 +118,7 @@ export function BrandStudio({ capabilities }: Props) {
   useEffect(() => load(false), [showArchived]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     void studioApi.assets().then(setAssets);
-    void studioApi.documentSettings().then((settings) => setDocumentLanguage(settings?.language ?? null));
+    void studioApi.documentSettings().then((settings) => setDocumentLanguage(settings?.language ?? null)).catch(() => setDocumentLanguageFailed(true));
     void studioApi.catalog().then((catalog) => {
       setPresets(catalog.brand_presets);
       setAppearanceCatalog(catalog.appearance ?? null);
@@ -376,7 +377,9 @@ export function BrandStudio({ capabilities }: Props) {
                 </option>
               ))}
             </Select>
-            <span className="field-help">{t("brand.documentLanguageHelp")}</span>
+            <span className={documentLanguageFailed ? "field-error" : "field-help"} role={documentLanguageFailed ? "alert" : undefined}>
+              {documentLanguageFailed ? t("brand.documentLanguageLoadFailed") : t("brand.documentLanguageHelp")}
+            </span>
           </label>
         </aside>
 

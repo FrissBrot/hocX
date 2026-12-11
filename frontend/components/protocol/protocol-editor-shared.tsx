@@ -10,7 +10,7 @@ import { TrackedChangeHideButton } from "@/components/ui/tracked-change-hide-but
 import { usePopoverPosition, usePopoverDismiss, usePopoverFocus } from "@/components/ui/popover";
 import { useSmartDateSuggestions } from "@/components/todos/use-smart-date-suggestions";
 import { SearchInput } from "@/components/ui/search-input";
-import { formatDate } from "@/lib/utils/format";
+import { formatDate, formatMoney } from "@/lib/utils/format";
 import { applyEventFilter, blockEventFilter, defaultEventFilter } from "@/lib/element-types/event-filter";
 import { elementTypeCode } from "@/lib/element-types/registry";
 import {
@@ -62,9 +62,8 @@ export function formatShortDate(value: string | null | undefined) {
   return formatDate(value);
 }
 
-export function formatFinanceAmount(amount: number, currency: string): string {
-  const formatted = Math.abs(amount).toLocaleString("de-CH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  return `${amount < 0 ? "−" : ""}${formatted} ${currency}`;
+export function formatFinanceAmount(amount: number, currency: string, locale?: string): string {
+  return formatMoney(amount, currency, locale);
 }
 
 export function compareIsoDate(left: string | null | undefined, right: string | null | undefined) {

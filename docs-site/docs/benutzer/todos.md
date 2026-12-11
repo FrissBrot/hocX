@@ -88,6 +88,9 @@ Personen zum Aufklappen. Im Dialog der Sammelpendenz siehst du die Personen mit 
 - **Offene abbrechen und abschliessen**, um die Sammelpendenz zu beenden; offene Einzelpendenzen
   werden abgebrochen,
 - die Herkunft der Pendenz ablesen.
+- mit dem Zusatzmodul [Pendenzen-Bussen](bussen.md) und dem Recht «Finanzen verwalten» die **Busse**
+  für alle Personen festlegen (Kasten «Busse» rechts); sie wird in die Pendenz jeder Person
+  übernommen. In der Einzelpendenz ist sie gesperrt.
 
 Eine bestehende gemeinsame Pendenz wandelst du im Pendenz-Dialog mit **Umwandeln** in eine
 Sammelpendenz um; der heutige Status gilt dann für alle. Zuerst ungespeicherte Änderungen

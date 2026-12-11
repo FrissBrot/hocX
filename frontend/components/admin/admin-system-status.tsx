@@ -10,7 +10,7 @@ import { FilterTabs } from "@/components/ui/filter-tabs";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { browserApiFetch } from "@/lib/api/client";
 import { useVisibleInterval } from "@/lib/hooks/use-visible-interval";
-import { formatDateTime, formatFileSize, formatTime, formatWeekdayDate } from "@/lib/utils/format";
+import { formatDateTime, formatFileSize, formatPercentNumber, formatTime, formatWeekdayDate } from "@/lib/utils/format";
 import { ContainerStatusEntry, HealthCheckEntry, HealthStatus, SystemHealthEvent, SystemProblem, SystemStatus } from "@/types/api";
 
 type Props = {
@@ -28,9 +28,9 @@ const STATUS_ORDER: Record<HealthStatus, number> = { critical: 0, warning: 1, un
 // Fachliche Gruppen der Dienstprüfungen (Schlüssel aus system_health_service.collect_checks).
 // Unbekannte Schlüssel landen in "other", damit eine neue Prüfung nie verschwindet.
 const CHECK_GROUPS: { key: string; checks: string[] }[] = [
-  { key: "infrastructure", checks: ["postgres", "redis", "email", "alert_channel", "storage", "object_storage", "storage_migration", "deploy_maintenance", "container_oom", "local_s3", "orphaned_files", "photo_display_cache"] },
-  { key: "security", checks: ["clamav", "clamav_signatures", "scan_backlog", "document_verification", "security", "password_leak", "geoip", "rls_unscoped", "session_binding", "log_chain", "parser_network", "traefik_files", "traefik_routing"] },
-  { key: "processing", checks: ["runtime", "collaboration", "overload", "photo_queue", "document_queue", "render_queue", "cloud_import", "error_rate"] },
+  { key: "infrastructure", checks: ["postgres", "redis", "email", "alert_channel", "storage", "object_storage", "storage_migration", "deploy_maintenance", "container_oom", "local_s3", "orphaned_files", "photo_display_cache", "domain_certs", "claude_connector"] },
+  { key: "security", checks: ["clamav", "clamav_signatures", "scan_backlog", "document_verification", "security", "password_leak", "geoip", "rls_unscoped", "session_binding", "log_chain", "parser_network", "traefik_files", "traefik_routing", "admin_passkeys", "admin_without_passkey", "auth_protection", "captcha_endpoint", "parser_service", "subprocessors", "subprocessor_notice", "tenant_offboarding"] },
+  { key: "processing", checks: ["runtime", "collaboration", "overload", "photo_queue", "document_queue", "render_queue", "video_queue", "cloud_import", "error_rate"] },
   { key: "backup", checks: ["backup", "backup_repository", "backup_verification", "backup_targets"] },
 ];
 
@@ -53,14 +53,16 @@ function checkTitle(key: string, t: TFunc): string {
 }
 
 /** Problem-Schlüssel "<quelle>:<subjekt>[:<zusatz>]" plus Grund -> übersetzter Text. */
-function problemText(source: string, subject: string, reason: string, t: TFunc): string {
+function problemText(source: string, subject: string, reason: string, t: TFunc, tJobs: TFunc): string {
   if (source === "check") {
     if (reason === "unreachable") return t("problems.check.unreachable", { subject: checkTitle(subject, t) });
     if (reason === "check_failed") return t("problems.check.checkFailed", { subject: checkTitle(subject, t) });
     return t.has(`checks.${subject}.problem`) ? t(`checks.${subject}.problem`) : checkTitle(subject, t);
   }
   const key = `problems.${source}.${reason}`;
-  return t.has(key) ? t(key, { subject }) : `${source}:${subject} (${reason})`; // i18n-ok: Fallback für unbekannte Schlüssel
+  // Jobs: lesbarer Titel statt des technischen Namens (admin.jobs.jobNames)
+  const label = source === "job" && tJobs.has(`jobNames.${subject}.title`) ? tJobs(`jobNames.${subject}.title`) : subject;
+  return t.has(key) ? t(key, { subject: label }) : `${source}:${subject} (${reason})`; // i18n-ok: Fallback für unbekannte Schlüssel
 }
 
 function splitKey(key: string): { source: string; subject: string } {
@@ -69,10 +71,10 @@ function splitKey(key: string): { source: string; subject: string } {
 }
 
 // Die Art (Problem/Behoben/Neustart) steht als eigene Markierung daneben, der Text bleibt neutral.
-function eventText(event: SystemHealthEvent, t: TFunc): string {
+function eventText(event: SystemHealthEvent, t: TFunc, tJobs: TFunc): string {
   const { source, subject } = splitKey(event.subject);
   if (event.kind === "container_restart") return t("events.containerRestart", { subject });
-  return problemText(source, subject, event.reason ?? "", t);
+  return problemText(source, subject, event.reason ?? "", t, tJobs);
 }
 
 function formatUptime(startedAt: string | null, now: Date, t: TFunc): string {
@@ -112,6 +114,7 @@ function localDay(iso: string): string {
 
 export function AdminSystemStatus({ initialStatus }: Props) {
   const t = useTranslations("admin.system");
+  const tJobs = useTranslations("admin.jobs");
   const locale = useLocale();
   const [status, setStatus] = useState(initialStatus);
   const [filter, setFilter] = useState<"all" | "problems">("all");
@@ -340,7 +343,7 @@ export function AdminSystemStatus({ initialStatus }: Props) {
                   <li key={event.id} className={`admin-status-event admin-status-event-${event.kind}`}>
                     <time dateTime={event.created_at}>{formatTime(event.created_at, locale)}</time>
                     <span className="admin-status-dot" aria-hidden="true" />
-                    <span>{eventText(event, t)}</span>
+                    <span>{eventText(event, t, tJobs)}</span>
                     <span className="admin-status-event-kind">{t(`eventKinds.${event.kind}`)}</span>
                   </li>
                 ))}
@@ -364,6 +367,7 @@ function TallyChip({ status, count, label }: { status: HealthStatus; count: numb
 
 function ProblemList({ problems }: { problems: SystemProblem[] }) {
   const t = useTranslations("admin.system");
+  const tJobs = useTranslations("admin.jobs");
   const locale = useLocale();
   return (
     <ul className="admin-system-problems">
@@ -373,7 +377,7 @@ function ProblemList({ problems }: { problems: SystemProblem[] }) {
           <li key={problem.key} className={`admin-status-${problem.severity}`}>
             <span className="admin-status-dot" aria-hidden="true" />
             <div className="admin-system-problem-text">
-              <span className="admin-system-problem-title">{problemText(problem.source, problem.subject, problem.reason, t)}</span>
+              <span className="admin-system-problem-title">{problemText(problem.source, problem.subject, problem.reason, t, tJobs)}</span>
               <span className="muted admin-status-small">
                 {problem.first_seen_at ? `${t("since", { time: formatDateTime(problem.first_seen_at, locale) })} · ` : null}
                 {t(`severity.${problem.severity}`)}
@@ -420,6 +424,7 @@ function CheckRow({ check }: { check: HealthCheckEntry }) {
 }
 
 function ContainerRow({ container, now }: { container: ContainerStatusEntry; now: Date }) {
+  const locale = useLocale();
   const t = useTranslations("admin.system");
   // Sauber beendete Einmal-Container (z. B. storage-init) sind kein Problem, nur "beendet".
   const exitedOk = container.state === "exited" && container.status === "ok";
@@ -451,7 +456,7 @@ function ContainerRow({ container, now }: { container: ContainerStatusEntry; now
         {container.status !== "ok" && container.health_output && <pre className="admin-job-error">{container.health_output}</pre>}
       </td>
       <td className="muted">{container.state === "running" ? formatUptime(container.started_at, now, t) : "—"}</td>
-      <td className="muted num num-end">{container.cpu_percent !== null ? `${container.cpu_percent.toLocaleString()} %` : "—"}</td>
+      <td className="muted num num-end">{container.cpu_percent !== null ? `${formatPercentNumber(container.cpu_percent, locale)} %` : "—"}</td>
       <td>
         {container.memory_bytes !== null ? (
           <div className="admin-status-memory">

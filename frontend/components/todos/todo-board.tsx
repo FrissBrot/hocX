@@ -158,6 +158,7 @@ export function TodoBoard({ todos, today, tagConfig, nameById, canEdit, canToggl
                       </div>
                       <div className="todo-board-card-meta">
                         {dueShortLabel(info, t) ? <span className={`todo-board-card-due todo-v2-tone-${info.tone}`}>{dueShortLabel(info, t)}</span> : null}
+                        {todo.parent_id ? <span className="todo-collective-source">{t("collective.childLine", { done: todo.collective_done ?? 0, total: todo.collective_total ?? 0 })}</span> : null}
                         <TodoTagChips tags={todo.tags ?? []} tagConfig={tagConfig} />
                         {others.length > 0 ? (
                           <span className="todo-board-card-more" title={others.map((person) => person.name).join(", ")}>
