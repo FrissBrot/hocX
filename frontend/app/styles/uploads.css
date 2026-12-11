@@ -1,5 +1,199 @@
 /* Bereichs-CSS, geladen nur von: admin documents elements files participants photos submission-assignments task-packages tools. Siehe design/DESIGN.md Abschnitt 10. */
 
+/* Aus globals.css hierher verschoben (1.14.0, CSS-Budget je Seite): Regeln, die nur Seiten mit
+   diesem Bündel brauchen. Steht vor den übrigen Regeln, damit die Reihenfolge wie vorher bleibt. */
+.roles-permission-option {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  cursor: pointer;
+  transition: border-color var(--dur-base) ease, background var(--dur-base) ease;
+}
+
+.roles-permission-option:hover {
+  border-color: var(--border-strong);
+}
+
+.roles-permission-option:has(input:disabled) {
+  cursor: not-allowed;
+}
+
+.roles-permission-option:has(input:focus-visible) {
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring);
+}
+
+/* Recht mit Reichweite (Alle / Nur zugewiesene, Migration 0195): Auswahl unter der Checkbox */
+.roles-permission-entry {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.roles-scope-field {
+  margin-left: var(--space-6);
+}
+
+.roles-permission-option input {
+  margin-top: 3px;
+}
+
+.roles-checklist-text {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.roles-checklist-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.roles-permission-areas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--space-4);
+}
+
+.roles-permission-area {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.roles-area-title {
+  padding: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* Implizierte Rechte (Phase 7): angehakt, aber ausgegraut - ergeben sich aus einem anderen Recht */
+.roles-permission-option.roles-permission-option-implied {
+  border-style: dashed;
+  border-color: var(--border-strong);
+  background: var(--bg);
+}
+
+.roles-permission-option-implied .roles-checklist-name {
+  color: var(--muted);
+}
+
+/* Hinweis zur Leser-Rolle über der Rollenliste: Text und Knopf nebeneinander, schmal untereinander */
+.roles-reader-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* Rollen-Vorlagen (Phase 7): Karten als <button>, eigene Klasse ohne button-Präfix (DESIGN.md 7) */
+.roles-reader-hint .status-banner {
+  flex: 1 1 320px;
+  margin: 0;
+}
+
+.roles-template-list {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.roles-template-option {
+  display: grid;
+  gap: var(--space-1);
+  min-height: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  --button-bg: var(--bg);
+  background: var(--bg);
+  color: var(--text);
+  font-weight: 400;
+  text-align: left;
+}
+
+.roles-template-option:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+/* Beschreibungen umbrechen statt die Tabelle über die Seitenbreite zu schieben (data-table-lg: nowrap) */
+.data-table-lg td.roles-table-name-cell {
+  white-space: normal;
+}
+
+.roles-table-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.participant-table td {
+  padding-top: var(--space-3);
+  padding-bottom: var(--space-3);
+}
+
+.gallery-upload-modal .modal-close { border-radius: var(--radius-sm); }
+
+.gallery-upload-modal .gallery-upload-fields input, .gallery-upload-modal .gallery-upload-fields select { background-color: var(--panel-solid); }
+
+.gallery-upload-formats { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); margin-top: var(--space-4); }
+
+/* Tags */
+.gallery-upload-tags { display: flex; flex-direction: column; gap: var(--space-2); }
+
+.gallery-upload-tags .tag-chip { background: var(--accent-soft); color: var(--accent-strong); border: 0; border-radius: var(--radius-pill); }
+
+@media (max-width: 640px) {
+  .gallery-upload-modal .modal-header { padding-inline: var(--space-4); }
+
+  .gallery-upload-file-heading { flex-wrap: wrap; gap: 2px var(--space-2); }
+
+}
+
+.file-detail-modal .modal-header > div:first-child {
+  min-width: 0;
+}
+
+.file-detail-modal .modal-close {
+  border-radius: var(--radius-sm);
+}
+
+/* Blättern im Datei-Detail (← / →, wie im Foto-Viewer) */
+.file-detail-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.file-detail-nav-count {
+  font-size: var(--text-sm);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* Upload-Verlauf: Link zum Herkunftsvorgang im Datei-Detail (überall, wo das Datei-Detail erscheint) */
+.file-detail-upload-job {
+  font-size: var(--text-sm);
+}
+
+/* Teilnehmer-Import-Ergebnis, Diagrammbaustein, Tag-Eingabe, Einreichlinks */
+.import-result-text {
+  font-size: var(--text-base);
+  line-height: var(--leading-relaxed);
+}
+
 .checkbox-line {
   display: inline-flex;
   align-items: center;

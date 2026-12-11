@@ -1,5 +1,42 @@
 /* Bereichs-CSS, geladen nur von: events. Siehe design/DESIGN.md Abschnitt 10. */
 
+/* Aus globals.css hierher verschoben (1.14.0, CSS-Budget je Seite): Regeln, die nur Seiten mit
+   diesem Bündel brauchen. Steht vor den übrigen Regeln, damit die Reihenfolge wie vorher bleibt. */
+.event-button-group > .button-secondary {
+  border-radius: 0;
+}
+
+.mobile-text-struck { text-decoration: line-through; }
+
+.mobile-list-group-header-sticky {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--bg);
+}
+
+.mobile-stacked {
+  display: grid;
+  gap: 1px;
+  font-weight: 500;
+}
+
+.mobile-event-row + .mobile-event-row,
+.mobile-card-header + .mobile-event-row,
+.mobile-event-row + .mobile-today-line {
+  border-top: 1px solid var(--border);
+}
+
+.mobile-today-line-rule {
+  flex: 1;
+  height: 1px;
+  background: color-mix(in srgb, var(--danger) 35%, transparent);
+}
+
+.mobile-sheet-footer-grow {
+  flex: 1;
+}
+
 .import-help-card {
   overflow: hidden;
 }
