@@ -36,8 +36,8 @@
     "nameHelpSystem": "Laisser vide pour le nom standard.",
     "description": "Description",
     "permissions": "Autorisations",
-    "requireMfa": "Exiger la MFA pour ce rôle",
-    "requireMfaHelp": "Toutes les personnes ayant ce rôle se connectent avec un second facteur. Les comptes existants ont 3 jours pour le configurer, les nouveaux le font à la première connexion."
+    "requireMfa": "Exiger une clé d'accès pour ce rôle",
+    "requireMfaHelp": "Toutes les personnes ayant ce rôle se connectent uniquement avec une clé d'accès. Celles qui n'en ont pas encore la configurent à la prochaine connexion."
   },
   "toasts": {
     "created": "Rôle créé",

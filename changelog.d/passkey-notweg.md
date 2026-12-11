@@ -1,0 +1,4 @@
+---
+rubrik: Neu
+---
+- **Passkey verloren: sicherer Notweg.** Setzt eine zweite Person mit Admin-Rechten die Passkeys eines Pflicht-Kontos zurück, erhält die Person einen Einmal-Link an ihre Login-Adresse; der neue Passkey entsteht nur mit diesem Link und dem Passwort. Alle anderen Admins werden informiert, heikle Aktionen sind danach 48 Stunden gesperrt, und während einer Änderung der Login-Adresse ist kein Zurücksetzen möglich. Ohne zweite Person setzt der hocX-Support nach einer Identitätsprüfung und 24 Stunden Wartefrist zurück; die Organisation sieht das vorher und kann abbrechen. Nach der Einrichtung empfiehlt hocX einen zweiten Passkey (direkt danach ohne Schutzfrist), das Profil zeigt «Synchronisiert» bzw. «Nur auf diesem Gerät», und Geräte ohne Passkey-Unterstützung erhalten einen klaren Hinweis auf Handy (QR-Code) oder Sicherheitsschlüssel.

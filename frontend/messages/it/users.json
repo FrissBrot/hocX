@@ -105,8 +105,8 @@
   "security": {
     "title": "Sicurezza",
     "description": "Quali regole di sicurezza valgono per gli accessi della tua organizzazione.",
-    "adminTitle": "MFA per i diritti di amministrazione",
-    "adminHelp": "Chi ha un ruolo con «Impostazioni», «Utenti e ruoli» o «Esportazioni dati» accede sempre con un secondo fattore.",
+    "adminTitle": "Passkey per i diritti di amministrazione",
+    "adminHelp": "Chi ha un ruolo con diritti di amministrazione (p. es. «Impostazioni», «Utenti e ruoli» o «Esportazioni dati») accede sempre con una passkey. Chi non ne ha ancora una la configura al prossimo accesso, dopo il fattore attuale.",
     "alwaysRequired": "Sempre obbligatoria",
     "allTitle": "Richiedi l'MFA per tutti gli accessi",
     "allHelp": "Anche redattori, cassieri e lettori configurano un secondo fattore al prossimo accesso. Fino ad allora la loro sessione è bloccata.",
@@ -136,7 +136,8 @@
     "passkeyConfirmTitle": "Richiedere una passkey?",
     "passkeyConfirmMessage": "Gli accessi interessati useranno solo la passkey. Chi non ne ha una ha 3 giorni per configurarla. Le sessioni senza passkey terminano non appena la persona ne ha una o il periodo è scaduto.",
     "passkeyConfirm": "Richiedi passkey",
-    "passkeySaved": "Obbligo di passkey salvato"
+    "passkeySaved": "Obbligo di passkey salvato",
+    "singleAdmin": "La tua organizzazione ha una sola persona con diritti di admin. Nominane una seconda: in caso di emergenza può reimpostare l'accesso. Altrimenti è possibile solo tramite il supporto hocX, con un periodo di attesa."
   },
   "access": {
     "title": "Chi ha accesso",

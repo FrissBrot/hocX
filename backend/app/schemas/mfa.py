@@ -38,6 +38,12 @@ class UserMfaRead(BaseModel):
     preferred_factor_type: MfaFactorType | None = None
     preferred_factor_label: str | None = None
     factors: list[MfaFactorRead] = Field(default_factory=list)
+    # Passkey-Pflicht für das Konto (1.15): das Profil empfiehlt dann einen zweiten Passkey
+    passkey_required: bool = False
+    # Notweg (1.15): Passkeys zurückgesetzt, Neueinrichtung über den Einrichtungslink steht an
+    passkey_reset_pending: bool = False
+    # Rücksetzung durch den hocX-Support geplant (Ausführung ab diesem Zeitpunkt, abbrechbar)
+    support_reset_due_at: datetime | None = None
 
 
 class TotpEnrollmentStartRead(BaseModel):
@@ -79,6 +85,19 @@ class TotpLoginVerifyRequest(BaseModel):
 
 class MfaTicketRequest(BaseModel):
     ticket: str = _TICKET
+
+
+class PasskeySetupStartRequest(MfaTicketRequest):
+    """Passkey im Login einrichten. ``reset_token``: Einrichtungslink nach dem Zurücksetzen der
+    Passkeys (1.15, Notweg; Token aus dem Fragment des Links, nur im Body)."""
+    reset_token: str | None = Field(default=None, max_length=200)
+
+
+class SupportResetRequest(BaseModel):
+    """Rücksetzung durch den hocX-Support (1.15): Grund und Prüfvermerk (Rückkanal, über den die
+    Identität bestätigt wurde) sind Pflicht."""
+    reason: str = Field(min_length=10, max_length=1000)
+    verification_note: str = Field(min_length=10, max_length=1000)
 
 
 class EmailChallengeVerifyRequest(BaseModel):
@@ -157,6 +176,9 @@ class TenantMfaPolicyRead(BaseModel):
     logins_total: int
     # Davon ohne eingerichteten MFA-Faktor
     logins_without_mfa: int
+    # Konten, die Zugänge verwalten (access.manage) - bei 1 Hinweis «zweite Person als Admin»
+    # (1.15: der Notweg bei Verlust aller Passkeys läuft sonst nur über den hocX-Support)
+    capable_admins: int = 0
 
 
 class TenantMfaPolicyUpdate(BaseModel):

@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.db import get_db
 from app.core.locale_config_generated import LOCALE_COOKIE_NAME, normalize_locale
+from app.core import passkey_policy
 from app.core.mfa_policy import account_requires_mfa, mfa_grace_until, role_requires_mfa_for_level
 from app.core.permissions import CATALOG, P, assigned_only_permissions, effective_permissions
 from app.core.features_generated import FEATURES
@@ -88,7 +89,8 @@ class CurrentUser:
     # denselben Rollenzeilen ermittelt (spart je Request eine Abfrage); None = nicht geladen,
     # dann fragt mfa_policy.account_requires_mfa selbst nach.
     role_requires_mfa: bool | None = None
-    # Passkey-Pflicht über eine Rolle (tenant_role.require_passkey, 1.13); None = nicht geladen
+    # Passkey-Pflicht über eine Rolle (tenant_role.require_passkey, 1.13, oder require_mfa, Regel 1.15);
+    # None = nicht geladen
     role_requires_passkey: bool | None = None
     # Laufende Übergangsfrist der Passkey-Pflicht (Hinweis in der App, app/core/passkey_policy.py)
     passkey_grace_until: datetime | None = None
@@ -579,7 +581,8 @@ def build_current_user(
         # Höchststufe ab «vertraulich» verlangt MFA wie tenant_role.require_mfa (1.15, content_access)
         role_requires_mfa=any(row.require_mfa or role_requires_mfa_for_level(row.max_classification) for row in rows),
         max_classification=max((int(row.max_classification) for row in rows), default=0),
-        role_requires_passkey=any(row.require_passkey for row in rows),
+        # Passkey-Schalter oder (Regel 1.15) MFA-Schalter der Rolle, app.core.passkey_policy
+        role_requires_passkey=any(passkey_policy.role_row_requires_passkey(row) for row in rows),
         sensitive_locked_until=user.sensitive_locked_until,
     )
 
@@ -708,6 +711,7 @@ def _passkey_session_missing(db: Session, request: Request | None, record, user:
 
     if not passkey_policy.account_requires_passkey(
         db, user.user_id, tenant_id=user.current_tenant_id, role_requires_passkey=user.role_requires_passkey,
+        permissions=user.permissions,
     ):
         return False
     if passkey_policy.session_satisfies(user.session_amr):

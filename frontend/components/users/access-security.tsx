@@ -185,6 +185,7 @@ export function AccessSecurity({ initialPolicy, roles = [], initialFourEyes = nu
               <span className="field-help">{t("security.passkeyRolesHelp")}</span>
             </div>
           ) : null}
+          {policy.capable_admins === 1 ? <StatusBanner tone="warning" message={t("security.singleAdmin")} /> : null}
           {(policy.passkey_logins_total ?? 0) > 0 ? (
             <StatusBanner
               tone={(policy.passkey_logins_without ?? 0) > 0 ? "warning" : "neutral"}

@@ -36,8 +36,8 @@
     "nameHelpSystem": "Lasciare vuoto per il nome standard.",
     "description": "Descrizione",
     "permissions": "Autorizzazioni",
-    "requireMfa": "Richiedere la MFA per questo ruolo",
-    "requireMfaHelp": "Tutte le persone con questo ruolo accedono con un secondo fattore. Gli account esistenti hanno 3 giorni per configurarlo, i nuovi lo fanno al primo accesso."
+    "requireMfa": "Richiedere una passkey per questo ruolo",
+    "requireMfaHelp": "Tutte le persone con questo ruolo accedono solo con una passkey. Chi non ne ha ancora una la configura al prossimo accesso."
   },
   "toasts": {
     "created": "Ruolo creato",

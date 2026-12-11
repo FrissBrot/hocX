@@ -214,18 +214,20 @@ def _admin(db, tenant, email: str, *, passkey: bool):
     return admin, actor
 
 
-def test_policy_needs_own_passkey_and_is_audited(db):
+def test_policy_is_audited_and_admins_are_already_under_the_rule(db):
+    """Seit 1.15 gilt die Pflicht für Admins fest (Regel): der Schalter sperrt den Einschaltenden
+    nicht zusätzlich aus, deshalb verlangt er keinen eigenen Passkey mehr vorab."""
     tenant = make_tenant(db, "Einstellung Passkey")
     _admin_row, actor = _admin(db, tenant, "pk-admin-ohne@example.com", passkey=False)
-    with pytest.raises(HTTPException) as exc:
-        users_route.put_passkey_policy(TenantPasskeyPolicyUpdate(require_passkey=True), db=db, user=actor, confirmation=confirmed("tenant.security_policy"))
-    assert exc.value.status_code == 409 and exc.value.detail["code"] == "passkey_policy_own_passkey_missing"
+    assert passkey_policy.account_requires_passkey(db, actor.user_id)
+    result = users_route.put_passkey_policy(TenantPasskeyPolicyUpdate(require_passkey=True), db=db, user=actor, confirmation=confirmed("tenant.security_policy"))
+    assert result.require_passkey is True
     _admin2, actor2 = _admin(db, tenant, "pk-admin-mit@example.com", passkey=True)
     writer = _role(db, tenant.id, "writer")
     result = users_route.put_passkey_policy(TenantPasskeyPolicyUpdate(require_passkey=False, role_ids=[writer.public_id]), db=db, user=actor2, confirmation=confirmed("tenant.security_policy"))
     assert result.require_passkey is False and result.passkey_role_ids == [writer.public_id]
     assert db.get(TenantRole, writer.id).require_passkey is True
-    details = db.scalar(text("SELECT details_json FROM audit_log WHERE tenant_id = :t AND action = 'tenant.passkey_policy_updated'"), {"t": tenant.id})
+    details = db.scalar(text("SELECT details_json FROM audit_log WHERE tenant_id = :t AND action = 'tenant.passkey_policy_updated' ORDER BY id DESC LIMIT 1"), {"t": tenant.id})
     assert details is not None and details["roles_added"]
 
 

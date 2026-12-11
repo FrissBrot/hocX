@@ -17,6 +17,7 @@ from app.schemas.mfa import (
     LoginResponse,
     MfaSkipRequest,
     MfaTicketRequest,
+    PasskeySetupStartRequest,
     PasskeyAssertionStartRead,
     PasskeyAssertionVerifyRequest,
     PasskeyRegistrationComplete,
@@ -126,7 +127,7 @@ def skip_login_mfa_setup(payload: MfaSkipRequest, request: Request, response: Re
 
 
 @router.post("/mfa/passkeys/setup/start", response_model=PasskeyRegistrationStartRead)
-def start_login_passkey_setup(payload: MfaTicketRequest, request: Request, db: Session = Depends(get_db)):
+def start_login_passkey_setup(payload: PasskeySetupStartRequest, request: Request, db: Session = Depends(get_db)):
     _limit_mfa_setup(request)
     return service.start_login_passkey_setup(
         db,

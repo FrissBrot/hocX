@@ -39,6 +39,7 @@ from app.claude_access.constants import AREA_PERMISSION, DATA_NOTICE, MAX_RESPON
 from app.claude_access.rights import cut_user
 from app.core.config import settings
 from app.core.features_generated import F
+from app.core import passkey_policy
 from app.core.mfa_policy import account_requires_mfa
 from app.core.security import CurrentUser, build_current_user
 from app.core.tenant_scope import bind_tenant_scope
@@ -142,11 +143,19 @@ def resolve_connection(db: Session, connection_id: int, *, now: datetime | None 
         db, owner.id, permissions=full_user.permissions, tenant_id=full_user.current_tenant_id, role_requires_mfa=full_user.role_requires_mfa,
     ):
         return None
+    # Passkey-Pflicht (1.15, P4): ein Pflicht-Konto ohne Passkey nach Ablauf der Frist bzw. unter
+    # der festen Regel liest auch über Claude nichts, bis es in hocX einen Passkey eingerichtet hat.
+    # Bewusst Sperrgrund statt 401: sonst Anmeldeschleife in Claude (Zustimmung lief über die Web-Sitzung).
+    passkey_due = passkey_policy.setup_due_read_only(
+        db, owner, permissions=full_user.permissions, role_requires_passkey=full_user.role_requires_passkey, now=now,
+    )
     # Schritt 6: ab hier sieht die Session nur noch diesen Mandanten
     bind_tenant_scope(db, connection.tenant_id)
     caps = settings_service.tenant_caps(db, connection.tenant_id)
     blocked = None
-    if not settings_service.platform_enabled(db):
+    if passkey_due:
+        blocked = PASSKEY_SETUP_DUE
+    elif not settings_service.platform_enabled(db):
         blocked = "platform_disabled"
     elif not full_user.has_feature(F.CLAUDE_ACCESS):
         blocked = "feature_not_booked"
@@ -164,6 +173,11 @@ def resolve_connection(db: Session, connection_id: int, *, now: datetime | None 
 
 
 # ── Ausgabe ───────────────────────────────────────────────────────────────
+
+
+# Sperrgrund Passkey-Pflicht (1.15) und Text für Claude (executor)
+PASSKEY_SETUP_DUE = "passkey_setup_due"
+PASSKEY_SETUP_DUE_MESSAGE = "Für dieses Konto ist ein Passkey Pflicht. Bitte in hocX anmelden und den Passkey einrichten, danach funktioniert der Zugriff wieder."
 
 
 class ToolDenied(Exception):

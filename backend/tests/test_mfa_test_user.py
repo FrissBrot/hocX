@@ -26,7 +26,7 @@ def test_login_of_an_mfa_enrolled_user_asks_for_verification_not_setup(db):
 
 def test_a_valid_totp_code_completes_the_login(db):
     tenant = make_tenant(db)
-    user, secret = make_mfa_enrolled_user(db, email="mfa2@example.com", tenant_id=tenant.id)
+    user, secret = make_mfa_enrolled_user(db, email="mfa2@example.com", tenant_id=tenant.id, role_code="writer")  # Admins seit 1.15 nur mit Passkey
     service = AuthService()
     pending = service.login(db, Response(), LoginRequest(email="mfa2@example.com", password="correct horse battery staple"))
 

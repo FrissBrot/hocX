@@ -248,7 +248,9 @@ def test_login_enrollment_rejected_when_factor_exists(db):
 
 def test_login_enrollment_complete_rejected_when_factor_added_meanwhile(db):
     tenant = make_tenant(db)
-    user = make_app_user(db, email="sec001-race@example.com", tenant_id=tenant.id, role_code="admin")
+    # MFA für alle Logins (kein Passkey): Admins richten seit 1.15 nur Passkeys ein
+    tenant.require_mfa = True
+    user = make_app_user(db, email="sec001-race@example.com", tenant_id=tenant.id, role_code="writer")
     service = MfaService()
     pending = service.prepare_login(db, user=user, current_user=build_current_user(db, user), request_host="app.example.com")
     assert pending is not None and pending.status == "setup_required"
@@ -275,7 +277,9 @@ def test_login_enrollment_complete_rejected_when_factor_added_meanwhile(db):
 
 def test_login_enrollment_still_works_for_first_setup(db):
     tenant = make_tenant(db)
-    user = make_app_user(db, email="sec001-setup@example.com", tenant_id=tenant.id, role_code="admin")
+    # MFA für alle Logins (kein Passkey): Admins richten seit 1.15 nur Passkeys ein
+    tenant.require_mfa = True
+    user = make_app_user(db, email="sec001-setup@example.com", tenant_id=tenant.id, role_code="writer")
     service = MfaService()
     pending = service.prepare_login(db, user=user, current_user=build_current_user(db, user), request_host="app.example.com")
     assert pending is not None and pending.status == "setup_required"

@@ -70,7 +70,8 @@ describe("AdminEmailLog", () => {
     // admin.emailLog.kinds.<art> (Punkt als Unterstrich) in allen Sprachen und einen Eintrag im Filter.
     const catalog = [
       "todo.assigned", "todo.due_soon", "todo.overdue", "todo.submission_done", "account.password_reset", "account.invite",
-      "account.email_change", "account.login_confirm", "security.password_changed", "security.mfa_added", "security.mfa_removed",
+      "account.email_change", "account.login_confirm", "account.passkey_reset", "security.password_changed", "security.mfa_added",
+      "security.mfa_removed", "security.passkey_reset_notice",
       "security.email_change_requested", "security.login_new_device", "security.mfa_not_completed", "security.login_suspicious",
       "security.failed_attempts", "security.login_after_lockout", "security.password_breached", "security.incident_notice",
       "security.email_changed", "fine.upcoming", "fine.issued", "submission.withdrawn", "export.ready", "export.failed",

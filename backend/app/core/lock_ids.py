@@ -167,6 +167,9 @@ BACKGROUND_LOCK_IDS: dict[str, int] = {
     "log_chain_verify": 202600951,
     # Prüfung «Mail-Domain» (1.15, services/mail_domain_check.py), ohne Migration: 202601150 nach der Version.
     "mail_domain_check": 202601150,
+    # Rücksetzung durch den hocX-Support nach der Wartefrist (1.15, Migration 1080,
+    # services/passkey_reset_service.py): 202601080 nach der Migrationsnummer.
+    "mfa_support_reset": 202601080,
 }
 
 # Lock-IDs anderer Dienste auf derselben Datenbank - Advisory Locks gelten datenbankweit, nicht

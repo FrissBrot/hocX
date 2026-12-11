@@ -4262,3 +4262,38 @@ Promotion (`release.yml`, `strict_sources`) scheitert der Lauf, bis Token gesetz
 8. CodeQL auf «advanced» umstellen (1.15, nach dem Merge von `codeql.yml` nach `main`): Settings › Advanced Security › CodeQL analysis › «…» › «Switch to advanced». Solange das Default-Setup aktiv ist, überspringt `codeql.yml` die Analyse mit einem Hinweis (GitHub nähme den Upload nicht an), und die Ausnahme greift nicht. Danach die alte Warnung zu `password_leak.py` schliesst der nächste Lauf von selbst.
 
 **Der Nachtlauf** (ausserhalb des Repos, `/docker/nightly`) lässt die Phase «Abhängigkeiten» weg; Funde legt er weiter als PRs `nightly/bug-…` ab, die diese Sperre zählt.
+
+## 50. Passkey-Pflicht für Admins: Notweg bei Geräteverlust (1.15)
+
+Regel (`backend/app/core/passkey_policy.py`): Konten mit einem Recht mit `requires_passkey` (alle
+Verwaltungsrechte mit MFA-Pflicht) oder einer Rolle mit dem MFA-Schalter melden sich nur mit Passkey an,
+fest und ohne Frist. Fehlt der Passkey, richtet das Konto ihn nach dem bisherigen Faktor ein. Kalender-Abo,
+CalDAV und Claude-Zugriff liefern so lange nichts.
+
+**Reihenfolge bei Verlust:** eigener zweiter Passkey → zweite Person mit «Benutzer & Rollen verwalten»
+(Zugriff › Person › MFA › Faktor entfernen) → hocX-Support. Nach jedem Rücksetzen eines Pflicht-Kontos ohne
+verbleibenden Passkey geht ein Einmal-Link an die Login-Adresse (24 h, `account_token` Zweck
+`passkey_reset`); der neue Passkey entsteht nur mit Link und Passwort, danach sind heikle Aktionen 48 h
+gesperrt. Abgelaufener oder widerrufener Link (neues Passwort, neue Adresse, Deaktivierung): Zugriff › Person ›
+MFA › «Einrichtungslink neu senden» (je Konto begrenzt). Ob der Link verlangt ist, hängt am Zustand des Kontos
+(Faktoren zurückgesetzt, kein Passkey), nicht am Link: auch Konten, die schon vor 1.15 zurückgesetzt wurden
+und noch keinen Passkey haben, brauchen nach dem Update einen gesendeten Link.
+
+**Support (Plattform-Admin), nur wenn die Organisation keine zweite Person mit Admin-Rechten hat:**
+1. Anfrage nie über den Kanal beantworten, auf dem sie kam. Rückruf bzw. Mail nur an eine Adresse/Nummer,
+   die hocX schon kennt (Kontaktadresse der Organisation, Login-Adresse des Kontos).
+2. Adminportal › Benutzer › Person › MFA: Grund und Prüfvermerk (wie wurde die Identität bestätigt?)
+   eintragen, mit Passkey bestätigen → «Rücksetzung planen». Direktes Löschen einzelner Faktoren ist für
+   Pflicht-Konten gesperrt (`support_reset_required`).
+3. Die Organisation (alle Admins, die Person selbst) bekommt sofort einen Hinweis und kann unter MFA bzw.
+   Mein Profil › Sicherheit abbrechen. Nach 24 h führt der Job `mfa_support_reset` die Rücksetzung aus
+   (Faktoren weg, Sitzungen beendet, Einrichtungslink, Hinweis). Audit: `admin.user_mfa_support_reset_scheduled`
+   (mit Grund und Prüfvermerk), `user.mfa_support_reset_cancelled`, `user.mfa_support_reset_done`.
+4. Wiederherstellungscodes gibt es bewusst nicht.
+
+**Gesperrter Passkey (Zähler lief zurück, möglicher Klon):** Login endet mit `passkey_locked`, Eintrag im
+Fehlerprotokoll. Schlüssel mit der Person klären, dann über den Notweg oben zurücksetzen.
+
+**Domainwechsel einer selbst gehosteten Instanz:** Passkeys hängen an der RP-ID (`TRAEFIK_DOMAIN`). Ein
+Wechsel macht alle Passkeys ungültig; vorher planen und danach jedes Pflicht-Konto über den Notweg
+zurücksetzen (Organisationen mit nur einer Person mit Admin-Rechten: Support-Weg mit Wartefrist).

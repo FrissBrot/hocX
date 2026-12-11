@@ -50,6 +50,8 @@ class PermissionDef:
     implies: tuple[P, ...]
     # Mögliche Reichweiten ("all" zuerst = Standard); leer = Recht ohne Reichweite (immer alle).
     scopes: tuple[str, ...] = ()
+    # Passkey-Pflicht (1.15, app/core/passkey_policy.py): Anmeldung nur mit Passkey
+    requires_passkey: bool = False
 
 
 AREAS: tuple[str, ...] = ("meetings", "templates", "participants", "finances", "reports", "files", "submissions", "administration",)
@@ -66,7 +68,7 @@ CATALOG: dict[P, PermissionDef] = {
     P.PARTICIPANTS_READ: PermissionDef(area="participants", feature=None, requires_mfa=False, implies=()),
     P.PARTICIPANTS_CONTACTS: PermissionDef(area="participants", feature=None, requires_mfa=False, implies=(P.PARTICIPANTS_READ,)),
     P.PARTICIPANTS_MANAGE: PermissionDef(area="participants", feature=None, requires_mfa=False, implies=(P.PARTICIPANTS_CONTACTS,)),
-    P.PARTICIPANTS_EXPORT: PermissionDef(area="participants", feature=None, requires_mfa=True, implies=(P.PARTICIPANTS_READ,)),
+    P.PARTICIPANTS_EXPORT: PermissionDef(area="participants", feature=None, requires_mfa=True, implies=(P.PARTICIPANTS_READ,), requires_passkey=True),
     P.FINANCES_READ: PermissionDef(area="finances", feature="finance", requires_mfa=False, implies=()),
     P.FINANCES_MANAGE: PermissionDef(area="finances", feature="finance", requires_mfa=False, implies=(P.FINANCES_READ,)),
     P.FINES_MANAGE: PermissionDef(area="finances", feature="fines", requires_mfa=False, implies=(P.FINANCES_READ,)),
@@ -81,13 +83,13 @@ CATALOG: dict[P, PermissionDef] = {
     P.SUBMISSIONS_READ: PermissionDef(area="submissions", feature="abgabebox", requires_mfa=False, implies=(), scopes=("all", "assigned",)),
     P.SUBMISSIONS_REVIEW: PermissionDef(area="submissions", feature="abgabebox", requires_mfa=False, implies=(P.SUBMISSIONS_READ,), scopes=("all", "assigned",)),
     P.SUBMISSIONS_MANAGE: PermissionDef(area="submissions", feature="abgabebox", requires_mfa=False, implies=(P.SUBMISSIONS_READ,)),
-    P.SETTINGS_MANAGE: PermissionDef(area="administration", feature=None, requires_mfa=True, implies=()),
-    P.INTEGRATIONS_MANAGE: PermissionDef(area="administration", feature=None, requires_mfa=True, implies=()),
-    P.ACTIVITY_READ: PermissionDef(area="administration", feature=None, requires_mfa=True, implies=()),
-    P.SECURITY_READ: PermissionDef(area="administration", feature=None, requires_mfa=True, implies=()),
-    P.ACCESS_MANAGE: PermissionDef(area="administration", feature=None, requires_mfa=True, implies=()),
-    P.DATA_EXPORT: PermissionDef(area="administration", feature=None, requires_mfa=True, implies=()),
-    P.HISTORY_EDIT: PermissionDef(area="administration", feature=None, requires_mfa=True, implies=()),
+    P.SETTINGS_MANAGE: PermissionDef(area="administration", feature=None, requires_mfa=True, implies=(), requires_passkey=True),
+    P.INTEGRATIONS_MANAGE: PermissionDef(area="administration", feature=None, requires_mfa=True, implies=(), requires_passkey=True),
+    P.ACTIVITY_READ: PermissionDef(area="administration", feature=None, requires_mfa=True, implies=(), requires_passkey=True),
+    P.SECURITY_READ: PermissionDef(area="administration", feature=None, requires_mfa=True, implies=(), requires_passkey=True),
+    P.ACCESS_MANAGE: PermissionDef(area="administration", feature=None, requires_mfa=True, implies=(), requires_passkey=True),
+    P.DATA_EXPORT: PermissionDef(area="administration", feature=None, requires_mfa=True, implies=(), requires_passkey=True),
+    P.HISTORY_EDIT: PermissionDef(area="administration", feature=None, requires_mfa=True, implies=(), requires_passkey=True),
 }
 
 # Rechte mit Reichweite (alle | zugewiesene), siehe docs/permissions-plan.md, Phase 4.

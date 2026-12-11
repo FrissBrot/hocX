@@ -4,12 +4,14 @@ import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { Modal } from "@/components/ui/modal";
+import { StatusBanner } from "@/components/ui/status-banner";
 import { stepUpFetch } from "@/lib/admin-step-up";
 import { browserApiFetch } from "@/lib/api/client";
 import { apiErrorMessage } from "@/lib/api/error-message";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { formatMfaDate, mfaFactorTypeLabel, useMfaFactorName } from "@/lib/hooks/use-mfa-enrollment";
+import { formatDateTime } from "@/lib/utils/format";
 import type { Locale } from "@/i18n/locale-config.generated";
 import { UserMfaOverview } from "@/types/api";
 
@@ -30,6 +32,15 @@ export function MfaAdminModal({ open, onClose, title, loadPath, deletePathBase }
   const showToast = useToast();
   const [overview, setOverview] = useState<UserMfaOverview | null>(null);
   const [loading, setLoading] = useState(false);
+  const [busy, setBusy] = useState(false);
+  // Rücksetzung durch den hocX-Support (1.15): Grund und Prüfvermerk sind Pflicht
+  const [supportReason, setSupportReason] = useState("");
+  const [supportNote, setSupportNote] = useState("");
+  // Plattform-Admin (Pfad /api/admin/...) bzw. Verwaltung der Organisation
+  const isPlatform = Boolean(deletePathBase?.startsWith("/api/admin/"));
+  const accountBase = deletePathBase ? deletePathBase.replace(/\/factors$/, "") : null;
+  // Passkey-Pflicht: der Support setzt nur mit Wartefrist zurück, nicht je Faktor
+  const supportOnly = isPlatform && Boolean(overview?.passkey_required);
 
   useEffect(() => {
     if (!open || !loadPath) {
@@ -65,6 +76,50 @@ export function MfaAdminModal({ open, onClose, title, loadPath, deletePathBase }
     }
   }
 
+  async function runAction(action: () => Promise<UserMfaOverview>, success: string, failure: string) {
+    setBusy(true);
+    try {
+      setOverview(await action());
+      showToast(success, "success");
+    } catch (error) {
+      showToast(apiErrorMessage(error, tSecurity, "apiErrors", failure), "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function resendLink() {
+    if (!accountBase) return;
+    void runAction(
+      () => browserApiFetch<UserMfaOverview>(`${accountBase}/passkey-reset-link`, { method: "POST" }),
+      t("resetLinkSent"),
+      t("actionFailed"),
+    );
+  }
+
+  function cancelSupportReset() {
+    if (!accountBase) return;
+    void runAction(
+      () => browserApiFetch<UserMfaOverview>(`${accountBase}/support-reset/cancel`, { method: "POST" }),
+      t("supportResetCancelled"),
+      t("actionFailed"),
+    );
+  }
+
+  async function scheduleSupportReset() {
+    if (!accountBase) return;
+    const ok = await confirm({ message: t("supportResetConfirm"), tone: "danger", confirmLabel: t("supportResetSchedule") });
+    if (!ok) return;
+    const body = JSON.stringify({ reason: supportReason.trim(), verification_note: supportNote.trim() });
+    void runAction(
+      () => stepUpFetch<UserMfaOverview>("user-mfa-reset", `${accountBase}/support-reset`, { method: "POST", body }),
+      t("supportResetScheduled"),
+      t("actionFailed"),
+    );
+  }
+
+  const supportDue = overview?.support_reset_due_at ?? null;
+
   return (
     <Modal
       open={open}
@@ -87,6 +142,48 @@ export function MfaAdminModal({ open, onClose, title, loadPath, deletePathBase }
           </div>
         </div>
 
+        {supportDue ? (
+          <div className="grid">
+            <StatusBanner tone="warning" message={t("supportResetPending", { date: formatDateTime(supportDue, locale) })} />
+            {!isPlatform ? (
+              <button type="button" className="button-secondary" disabled={busy} onClick={cancelSupportReset}>
+                {t("supportResetCancel")}
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+        {overview?.passkey_reset_pending ? (
+          <div className="grid">
+            <StatusBanner tone="info" message={t("resetPending")} />
+            {!isPlatform ? (
+              <button type="button" className="button-secondary" disabled={busy} onClick={resendLink}>
+                {t("resetLinkResend")}
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+        {supportOnly && !supportDue ? (
+          <div className="grid">
+            <StatusBanner tone="info" message={t("supportResetIntro")} />
+            <label className="field-stack">
+              <span className="field-label">{t("supportResetReason")}</span>
+              <textarea rows={2} maxLength={1000} value={supportReason} onChange={(event) => setSupportReason(event.target.value)} />
+            </label>
+            <label className="field-stack">
+              <span className="field-label">{t("supportResetNote")}</span>
+              <textarea rows={2} maxLength={1000} value={supportNote} onChange={(event) => setSupportNote(event.target.value)} />
+            </label>
+            <button
+              type="button"
+              className="button-danger"
+              disabled={busy || supportReason.trim().length < 10 || supportNote.trim().length < 10}
+              onClick={() => void scheduleSupportReset()}
+            >
+              {t("supportResetSchedule")}
+            </button>
+          </div>
+        ) : null}
+
         <div className="security-factor-list">
           {!loading && (!overview || overview.factors.length === 0) ? (
             <div className="selection-card muted">{t("noFactors")}</div>
@@ -101,13 +198,15 @@ export function MfaAdminModal({ open, onClose, title, loadPath, deletePathBase }
                 <div className="muted">{t("setUpAt", { date: formatMfaDate(factor.created_at, locale) })}</div>
                 <div className="muted">{t("lastUsedAt", { date: formatMfaDate(factor.last_used_at, locale) })}</div>
               </div>
-              <button
-                type="button"
-                className="button-secondary button-danger"
-                onClick={() => void deleteFactor(factor.id, factorName(factor))}
-              >
-                {t("delete")}
-              </button>
+              {!supportOnly ? (
+                <button
+                  type="button"
+                  className="button-secondary button-danger"
+                  onClick={() => void deleteFactor(factor.id, factorName(factor))}
+                >
+                  {t("delete")}
+                </button>
+              ) : null}
             </article>
           ))}
         </div>

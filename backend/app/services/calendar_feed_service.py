@@ -279,6 +279,10 @@ def resolve(db: Session, token: str) -> tuple[CalendarFeed, CurrentUser] | None:
     user = build_current_user(db, app_user)
     if not can_subscribe(user, feed.kind):
         return None
+    from app.core.mfa_policy import channel_blocked
+
+    if channel_blocked(db, user, app_user):  # F-348 (1.15): MFA-Frist um bzw. Passkey fällig - wie ungültig
+        return None
     # Wie get_optional_current_user: ab hier sieht der Abruf per Row-Level-Security nur noch
     # Daten dieses Mandanten (öffentliche Routen laufen sonst unbeschränkt).
     bind_tenant_scope(db, user.current_tenant_id)

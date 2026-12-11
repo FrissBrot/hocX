@@ -36,8 +36,8 @@
     "nameHelpSystem": "Leave empty for the default name.",
     "description": "Description",
     "permissions": "Permissions",
-    "requireMfa": "Require MFA for this role",
-    "requireMfaHelp": "Everyone with this role signs in with a second factor. Existing accounts have 3 days to set it up, new ones set it up at their first login."
+    "requireMfa": "Require a passkey for this role",
+    "requireMfaHelp": "Everyone with this role signs in with a passkey only. Anyone who has none yet sets it up at their next sign-in."
   },
   "toasts": {
     "created": "Role created",

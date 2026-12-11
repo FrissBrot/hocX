@@ -433,6 +433,10 @@ class Participant(Base, TimestampMixin, UpdatedAtMixin):
     passkey_grace_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Nach «Passwort vergessen» ohne zweiten Faktor: sensible Aktionen bis dann gesperrt (0801)
     sensitive_locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Rücksetzung durch den hocX-Support mit Wartefrist (1080, services/passkey_reset_service.py)
+    mfa_support_reset_due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    mfa_support_reset_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("platform_admin.id", ondelete="SET NULL"))
+    mfa_support_reset_reason: Mapped[str | None] = mapped_column(Text)
     tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
     first_name: Mapped[str | None] = mapped_column(Text)
     last_name: Mapped[str | None] = mapped_column(Text)
@@ -3246,7 +3250,7 @@ class AccountToken(Base):
 
     __tablename__ = "account_token"
     __table_args__ = (
-        CheckConstraint("purpose IN ('password_reset', 'invite', 'email_change', 'login_confirm')", name="ck_account_token_purpose"),
+        CheckConstraint("purpose IN ('password_reset', 'invite', 'email_change', 'login_confirm', 'passkey_reset')", name="ck_account_token_purpose"),
         CheckConstraint("(purpose = 'email_change') = (new_email IS NOT NULL AND new_email <> '')", name="ck_account_token_new_email"),
         UniqueConstraint("token_hash", name="uq_account_token_hash"),
         UniqueConstraint("veto_token_hash", name="uq_account_token_veto_hash"),

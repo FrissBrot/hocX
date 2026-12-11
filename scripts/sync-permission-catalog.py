@@ -63,6 +63,8 @@ def load_source() -> dict:
         # Reichweite implizieren (sonst wäre z. B. review(assigned) => x(alle) eine Ausweitung).
         if entry["key"] in scoped and any(implied not in scoped for implied in entry["implies"]):
             raise SystemExit(f"permissions/catalog.json: {entry['key']} hat eine Reichweite und impliziert ein Recht ohne Reichweite")
+        if entry.get("requires_passkey") and not entry["requires_mfa"]:
+            raise SystemExit(f"permissions/catalog.json: {entry['key']} verlangt Passkey ohne requires_mfa")
     _check_acyclic(data["permissions"])
     role_keys = [role["key"] for role in data["system_roles"]]
     if tuple(role_keys) != SYSTEM_ROLE_KEYS:
@@ -132,8 +134,9 @@ def _enum_name(key: str) -> str:
 def render_py(data: dict) -> str:
     members = "\n".join(f'    {_enum_name(entry["key"])} = "{entry["key"]}"' for entry in data["permissions"])
     defs = "\n".join(
-        "    P.{name}: PermissionDef(area={area}, feature={feature}, requires_mfa={mfa}, implies=({implies}){scopes}),".format(
+        "    P.{name}: PermissionDef(area={area}, feature={feature}, requires_mfa={mfa}, implies=({implies}){scopes}{passkey}),".format(
             name=_enum_name(entry["key"]),
+            passkey=", requires_passkey=True" if entry.get("requires_passkey") else "",
             scopes=", scopes=({})".format("".join(f"{json.dumps(scope)}, " for scope in entry["scopes"]).rstrip(" ")) if entry.get("scopes") else "",
             area=json.dumps(entry["area"]),
             feature=json.dumps(entry["feature"]) if entry["feature"] else "None",
@@ -176,6 +179,8 @@ class PermissionDef:
     implies: tuple[P, ...]
     # Mögliche Reichweiten ("all" zuerst = Standard); leer = Recht ohne Reichweite (immer alle).
     scopes: tuple[str, ...] = ()
+    # Passkey-Pflicht (1.15, app/core/passkey_policy.py): Anmeldung nur mit Passkey
+    requires_passkey: bool = False
 
 
 AREAS: tuple[str, ...] = ({areas},)

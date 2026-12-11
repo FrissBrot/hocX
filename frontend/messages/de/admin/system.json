@@ -196,9 +196,9 @@
         "problem": "Admin-Passkey gesperrt (Zähler zurückgelaufen, möglicher Klon)"
       },
       "admin_without_passkey": {
-        "title": "Admin-Konten ohne Passkey",
-        "detail": "{count, number} aktive Admin-Konten seit über {hours, number} Stunden ohne Passkey · bei {expired, number} ist die Einrichtungsfrist abgelaufen",
-        "problem": "Aktives Admin-Konto ohne Passkey"
+        "title": "Plattform-Admin-Konten ohne Passkey",
+        "detail": "{count, number} aktive Plattform-Admin-Konten seit über {hours, number} Stunden ohne Passkey · bei {expired, number} ist die Einrichtungsfrist abgelaufen · {tenants, number} Organisationen ohne Admin mit Passkey",
+        "problem": "Aktives Plattform-Admin-Konto ohne Passkey"
       },
       "auth_protection": {
         "title": "Anmeldeschutz",

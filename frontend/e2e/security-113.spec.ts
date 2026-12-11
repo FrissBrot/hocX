@@ -1,5 +1,6 @@
 import { expect, test, type Page, type Route, type TestInfo } from "@playwright/test";
 import { confirmStepUpDialog, confirmTenantStepUp } from "./step-up";
+import { addVirtualAuthenticator } from "./webauthn";
 
 // Sicherheit Teil 1 (hocX 1.13, Bedrohungsmodell TM-01..03):
 // 1. Faktor im Vorgang: eine frisch bestätigte Sitzung genügt nicht, um einen Faktor hinzuzufügen -
@@ -50,24 +51,17 @@ test("Faktor hinzufügen verlangt die Bestätigung genau dieser Aktion, auch bei
   await page.keyboard.press("Escape");
 });
 
-test("Passkey-Pflicht: Einstellung, ohne eigenen Passkey abgelehnt", async ({ page }, testInfo) => {
+test("Passkey-Pflicht: für Admins fest, Einstellung für weitere Rollen", async ({ page }, testInfo) => {
   test.setTimeout(90_000);
+  // Seit 1.15 meldet sich das E2E-Admin-Konto mit (Software-)Passkey an (tenant-passkey.ts). Den
+  // Schalter «alle Logins» hier nicht einschalten: er gälte für alle Demo-Konten der anderen Specs.
   await confirmTenantStepUp(page.request, ADMIN_EMAIL);
   await page.goto("/users/security");
   await expect(page.getByRole("heading", { name: "Passkey-Pflicht" })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("Passkey bei Administrationsrechten")).toBeVisible();
+  await expect(page.getByText(/meldet sich immer mit Passkey an/)).toBeVisible();
   await expect(page.getByText("Passkey für diese Rollen verlangen")).toBeVisible();
   await shoot(page, testInfo, "passkey-einstellung");
-  const toggle = page.getByRole("switch", { name: /Passkey für alle Logins verlangen/ });
-  await toggle.focus();
-  await page.keyboard.press("Space");
-  const confirm = page.getByRole("alertdialog", { name: "Passkey verlangen?" });
-  await expect(confirm).toBeVisible();
-  const saved = page.waitForResponse((response) => response.url().endsWith("/api/users/passkey-policy"));
-  await confirm.getByRole("button", { name: "Passkey verlangen" }).press("Enter");
-  // Das E2E-Admin-Konto hat nur TOTP: die Pflicht darf den Einschaltenden nicht aussperren
-  expect((await saved).status()).toBe(409);
-  await expect(page.getByText(/Richte zuerst für dein eigenes Konto einen Passkey ein/)).toBeVisible();
-  await expect(toggle).not.toBeChecked();
 });
 
 test.describe("ohne Anmeldung", () => {
@@ -82,13 +76,57 @@ test.describe("ohne Anmeldung", () => {
       can_add_totp: false, can_add_passkey: true, passkey_required: true,
     } }));
     await page.goto("/login?reason=passkey_required");
-    await expect(page.getByText(/verlangt die Anmeldung mit Passkey/)).toBeVisible();
+    await expect(page.getByText(/Für dein Konto gilt die Passkey-Pflicht/)).toBeVisible();
     await page.getByLabel("E-Mail").fill("anna.meier@beispiel.ch");
     await page.getByLabel("Passwort").fill("Sommerlager-2026");
     await page.keyboard.press("Enter");
-    await expect(page.getByText(/Deine Organisation verlangt einen Passkey/)).toBeVisible();
+    await expect(page.getByText(/Für dein Konto ist ein Passkey Pflicht/)).toBeVisible();
     await expect(page.getByRole("radio", { name: /Authenticator/ })).toHaveCount(0);
     await shoot(page, testInfo, "login-passkey-pflicht");
+  });
+
+  test("Passkey-Pflicht 1.15: Einrichtung mit virtuellem Authenticator, Einrichtungslink, danach zweiter Passkey", async ({ page }, testInfo) => {
+    // Echte WebAuthn-Zeremonie im Browser (virtueller CDP-Authenticator); die Antworten des Backends
+    // sind beantwortet (der Stack hat kein frisches Admin-Konto ohne Faktor). Geprüft: Link aus der
+    // Mail (#passkey-reset) wandert nur in den Request-Body, nach der Einrichtung ins Profil.
+    const removeAuthenticator = await addVirtualAuthenticator(page);
+    let setupBody = "";
+    let credentialType = "";
+    await page.route("**/api/auth/session", (route) => json(route, 200, { authenticated: false }));
+    await page.route("**/api/auth/password-reset/available", (route) => json(route, 200, { enabled: true }));
+    await page.route("**/api/auth/login", (route) => json(route, 200, { authenticated: false, mfa: {
+      status: "setup_required", ticket: "e2e-ticket", required: true, user_display_name: "Anna Meier", user_email: "anna.meier@beispiel.ch",
+      tenant_name: "Musterverein Seeland", available_methods: [], default_factor_type: null, default_factor_label: null,
+      can_add_totp: false, can_add_passkey: true, passkey_required: true,
+    } }));
+    await page.route("**/api/auth/mfa/passkeys/setup/start", (route) => {
+      setupBody = route.request().postData() ?? "";
+      const rpId = new URL(page.url()).hostname;
+      return json(route, 200, { flow_token: "e2e-flow", public_key: {
+        challenge: "ZTJlLWNoYWxsZW5nZS0xMjM0NTY3ODkwMTIzNDU2", rp: { name: "hocX", id: rpId },
+        user: { id: "MQ", name: "anna.meier@beispiel.ch", displayName: "Anna Meier" },
+        pubKeyCredParams: [{ type: "public-key", alg: -7 }], timeout: 60000, attestation: "none",
+        authenticatorSelection: { residentKey: "preferred", userVerification: "required" }, excludeCredentials: [],
+      } });
+    });
+    await page.route("**/api/auth/mfa/passkeys/setup/complete", (route) => {
+      credentialType = (JSON.parse(route.request().postData() ?? "{}") as { credential?: { type?: string } }).credential?.type ?? "";
+      return json(route, 200, { authenticated: true });
+    });
+    await page.route("**/profile/security", (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<h1>Profil</h1>" }));
+    await page.goto("/login#passkey-reset=e2e-reset-token");
+    await expect(page.getByText(/richtest du deinen neuen Passkey ein/)).toBeVisible();
+    await expect(page).toHaveURL(/\/login$/); // Token sofort aus der Adresszeile
+    await page.getByLabel("E-Mail").fill("anna.meier@beispiel.ch");
+    await page.getByLabel("Passwort").fill("Sommerlager-2026");
+    await page.keyboard.press("Enter");
+    await expect(page.getByText(/Für dein Konto ist ein Passkey Pflicht/)).toBeVisible();
+    await shoot(page, testInfo, "login-passkey-einrichtung");
+    await page.getByRole("button", { name: "Weiter" }).click();
+    await page.waitForURL(/\/profile\/security/);
+    expect(JSON.parse(setupBody)).toEqual({ ticket: "e2e-ticket", reset_token: "e2e-reset-token" });
+    expect(credentialType).toBe("public-key");
+    await removeAuthenticator();
   });
 
   test("«Das war ich nicht» bricht die Adressänderung ab (Tastatur)", async ({ page }, testInfo) => {

@@ -65,7 +65,8 @@ def test_migration_clears_only_exact_default_labels(db, migration):
 
 def test_new_factor_without_name_stores_no_label(db):
     tenant = make_tenant(db)
-    user = make_app_user(db, email="label-new-0290@example.com", tenant_id=tenant.id, role_code="admin")
+    tenant.require_mfa = True  # Admins richten seit 1.15 nur Passkeys ein
+    user = make_app_user(db, email="label-new-0290@example.com", tenant_id=tenant.id, role_code="writer")
     service = MfaService()
     pending = service.prepare_login(db, user=user, current_user=build_current_user(db, user), request_host="app.example.com")
     enrollment = service.start_login_totp_enrollment(db, pending.ticket)

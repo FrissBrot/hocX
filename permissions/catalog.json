@@ -1,5 +1,5 @@
 {
-  "$comment": "Einzige Quelle der Berechtigungen (RBAC). Generiert per python3 scripts/sync-permission-catalog.py nach backend/app/core/permissions_generated.py und frontend/lib/permissions.generated.ts. Neue Berechtigung: hier ergänzen, Sync laufen lassen, Migration fügt sie in die Tabelle permission ein und ordnet sie den Standardrollen zu (siehe docs/RBAC_ARCHITECTURE_PROPOSAL.md, Abschnitt G). Labels/Beschreibungen sind i18n-Keys (roles.permissions.<key>), keine Texte hier.",
+  "$comment": "Einzige Quelle der Berechtigungen (RBAC). Generiert per python3 scripts/sync-permission-catalog.py nach backend/app/core/permissions_generated.py und frontend/lib/permissions.generated.ts. Neue Berechtigung: hier ergänzen, Sync laufen lassen, Migration fügt sie in die Tabelle permission ein und ordnet sie den Standardrollen zu (siehe docs/RBAC_ARCHITECTURE_PROPOSAL.md, Abschnitt G). requires_passkey (1.15): Konto mit diesem Recht meldet sich nur mit Passkey an (app/core/passkey_policy.py), setzt requires_mfa voraus. Labels/Beschreibungen sind i18n-Keys (roles.permissions.<key>), keine Texte hier.",
   "areas": [
     "meetings",
     "templates",
@@ -107,6 +107,7 @@
       "area": "participants",
       "feature": null,
       "requires_mfa": true,
+      "requires_passkey": true,
       "implies": [
         "participants.read"
       ]
@@ -236,6 +237,7 @@
       "area": "administration",
       "feature": null,
       "requires_mfa": true,
+      "requires_passkey": true,
       "implies": []
     },
     {
@@ -243,6 +245,7 @@
       "area": "administration",
       "feature": null,
       "requires_mfa": true,
+      "requires_passkey": true,
       "implies": []
     },
     {
@@ -250,6 +253,7 @@
       "area": "administration",
       "feature": null,
       "requires_mfa": true,
+      "requires_passkey": true,
       "implies": []
     },
     {
@@ -257,6 +261,7 @@
       "area": "administration",
       "feature": null,
       "requires_mfa": true,
+      "requires_passkey": true,
       "implies": []
     },
     {
@@ -264,6 +269,7 @@
       "area": "administration",
       "feature": null,
       "requires_mfa": true,
+      "requires_passkey": true,
       "implies": []
     },
     {
@@ -271,6 +277,7 @@
       "area": "administration",
       "feature": null,
       "requires_mfa": true,
+      "requires_passkey": true,
       "implies": []
     },
     {
@@ -278,6 +285,7 @@
       "area": "administration",
       "feature": null,
       "requires_mfa": true,
+      "requires_passkey": true,
       "implies": []
     }
   ],

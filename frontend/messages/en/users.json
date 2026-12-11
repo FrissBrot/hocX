@@ -105,8 +105,8 @@
   "security": {
     "title": "Security",
     "description": "Which security rules apply to your organisation's logins.",
-    "adminTitle": "MFA for administrative permissions",
-    "adminHelp": "Anyone with a role that includes “Settings”, “Users & roles” or “Data exports” always signs in with a second factor.",
+    "adminTitle": "Passkey for administrative permissions",
+    "adminHelp": "Anyone with a role that includes administrative permissions (such as “Settings”, “Users & roles” or “Data exports”) always signs in with a passkey. Anyone who has none yet sets it up at their next sign-in, after their current factor.",
     "alwaysRequired": "Always required",
     "allTitle": "Require MFA for all logins",
     "allHelp": "Writers, treasurers and readers also set up a second factor at their next login. Until then their session is blocked.",
@@ -136,7 +136,8 @@
     "passkeyConfirmTitle": "Require a passkey?",
     "passkeyConfirmMessage": "Affected logins will only sign in with a passkey. Anyone without one has 3 days to set it up. Sessions without a passkey end as soon as the person has a passkey or the period is over.",
     "passkeyConfirm": "Require passkey",
-    "passkeySaved": "Passkey requirement saved"
+    "passkeySaved": "Passkey requirement saved",
+    "singleAdmin": "Your organisation has only one person with admin permissions. Appoint a second one – they can reset access in an emergency. Otherwise this is only possible through hocX support, with a waiting period."
   },
   "access": {
     "title": "Who has access",

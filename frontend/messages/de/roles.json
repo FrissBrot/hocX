@@ -36,8 +36,8 @@
     "nameHelpSystem": "Leer lassen für die Standardbezeichnung.",
     "description": "Beschreibung",
     "permissions": "Berechtigungen",
-    "requireMfa": "MFA für diese Rolle verlangen",
-    "requireMfaHelp": "Alle mit dieser Rolle melden sich mit zweitem Faktor an. Bestehende Konten haben 3 Tage Zeit zum Einrichten, neue richten ihn beim ersten Login ein."
+    "requireMfa": "Passkey für diese Rolle verlangen",
+    "requireMfaHelp": "Alle mit dieser Rolle melden sich nur mit Passkey an. Wer noch keinen hat, richtet ihn bei der nächsten Anmeldung ein."
   },
   "toasts": {
     "created": "Rolle erstellt",

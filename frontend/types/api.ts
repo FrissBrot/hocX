@@ -182,6 +182,12 @@ export type UserMfaOverview = {
   preferred_factor_type: MfaFactorType | null;
   preferred_factor_label: string | null;
   factors: MfaFactor[];
+  /** Passkey-Pflicht für das Konto (1.15): Hinweis auf einen zweiten Passkey */
+  passkey_required?: boolean;
+  /** Notweg (1.15): Passkeys zurückgesetzt, Neueinrichtung über den Einrichtungslink steht an */
+  passkey_reset_pending?: boolean;
+  /** Rücksetzung durch den hocX-Support geplant (ISO-Zeitpunkt), abbrechbar */
+  support_reset_due_at?: string | null;
 };
 
 export type TotpEnrollmentStart = {
@@ -232,6 +238,8 @@ export type TenantMfaPolicy = {
   passkey_role_ids?: string[];
   passkey_logins_total?: number;
   passkey_logins_without?: number;
+  /** Konten mit access.manage (1.15): bei 1 Hinweis «zweite Person als Admin» */
+  capable_admins?: number;
 };
 
 export type TenantSubscriptionFeature = {

@@ -94,7 +94,12 @@
     "cooldownNotice": "Un second facteur supplémentaire a été ajouté. Jusqu'au {until}, tu ne peux ni supprimer d'autres facteurs ni modifier l'e-mail de connexion, et tu confirmes les actions sensibles uniquement avec tes facteurs précédents. Si ce n'était pas toi, utilise le lien « Ce n'était pas moi » de l'e-mail.",
     "passkeyLocked": "Bloquée",
     "passkeySynced": "Synchronisée",
-    "passkeyDeviceBound": "Sur cet appareil uniquement"
+    "passkeyDeviceBound": "Sur cet appareil uniquement",
+    "secondPasskeyTitle": "Ajouter une deuxième clé d'accès",
+    "secondPasskeyText": "Ajoute une deuxième clé d'accès – sur un autre appareil ou une clé de sécurité. Si tu perds un appareil, tu pourras encore te connecter avec elle.",
+    "supportResetPending": "Le support hocX réinitialisera tes clés d'accès le {date}. Si tu ne l'as pas demandé, annule-le.",
+    "supportResetCancel": "Annuler la réinitialisation",
+    "supportResetCancelled": "Réinitialisation prévue annulée"
   },
   "mfaAdminModal": {
     "loadFailed": "Les données MFA n'ont pas pu être chargées",
@@ -113,7 +118,20 @@
     "noFactors": "Aucun facteur MFA présent.",
     "setUpAt": "Configuré : {date}",
     "lastUsedAt": "Dernière utilisation : {date}",
-    "delete": "Supprimer"
+    "delete": "Supprimer",
+    "resetLinkSent": "Lien de configuration envoyé",
+    "actionFailed": "Cela n'a pas fonctionné",
+    "supportResetCancelled": "Réinitialisation prévue annulée",
+    "supportResetConfirm": "Prévoir la réinitialisation des clés d'accès ? Elle sera exécutée dans 24 heures ; l'organisation est informée et peut l'annuler.",
+    "supportResetSchedule": "Prévoir la réinitialisation",
+    "supportResetScheduled": "Réinitialisation prévue",
+    "supportResetPending": "Le support hocX réinitialisera les clés d'accès de ce compte le {date}.",
+    "supportResetCancel": "Annuler la réinitialisation",
+    "resetPending": "Les clés d'accès ont été réinitialisées. La personne en configure une nouvelle avec le lien de son e-mail et son mot de passe.",
+    "resetLinkResend": "Renvoyer le lien de configuration",
+    "supportResetIntro": "Une clé d'accès est obligatoire pour ce compte. Le support ne réinitialise qu'après une vérification de l'identité par un canal de rappel enregistré, avec un délai d'attente de 24 heures.",
+    "supportResetReason": "Motif",
+    "supportResetNote": "Note de vérification (comment l'identité a-t-elle été confirmée ?)"
   },
   "passwordChange": {
     "title": "Changer le mot de passe",
@@ -192,7 +210,7 @@
     "hitobito_managed": "Ces données sont gérées dans {source} et ne peuvent être modifiées que là-bas.",
     "no_suggestion": "Il n’y a pas de proposition pour l’adresse de connexion.",
     "passkey_policy_own_passkey_missing": "Configure d'abord une clé d'accès pour ton propre compte (Profil › Sécurité).",
-    "passkey_last_required": "Ton organisation exige une clé d'accès – tu ne peux pas supprimer la dernière.",
+    "passkey_last_required": "Une clé d'accès est obligatoire pour ton compte – tu ne peux pas supprimer la dernière.",
     "passkey_required": "Ton organisation exige ta clé d'accès pour cela.",
     "action_confirmation_required": "Cette action n'a pas été confirmée.",
     "reset_cooldown": "Après la réinitialisation de ton mot de passe, cette action est temporairement bloquée.",
@@ -205,7 +223,14 @@
     "left_before_joined": "La date de sortie ne peut pas précéder la date d’entrée.",
     "password_without_login": "Un mot de passe n’existe qu’avec une connexion. Activez d’abord la connexion.",
     "roles_ambiguous": "Indiquez soit des rôles, soit un rôle standard, mais pas les deux.",
-    "passkey_locked": "Votre passkey a été bloquée par précaution. Un admin de votre organisation peut réinitialiser votre accès."
+    "passkey_locked": "Ta passkey a été bloquée par précaution. Un admin de ton organisation peut réinitialiser ton accès.",
+    "passkey_reset_link_required": "Tes clés d'accès ont été réinitialisées. Ouvre d'abord le lien « Configurer une nouvelle clé d'accès » de l'e-mail envoyé à ton adresse de connexion.",
+    "passkey_reset_link_invalid": "Le lien de configuration n'est pas valable ou a expiré. Demande à un admin de ton organisation de le renvoyer.",
+    "mfa_reset_email_change_pending": "Un changement de l'adresse de connexion est en cours pour ce compte. L'accès ne peut être réinitialisé qu'ensuite.",
+    "mfa_reset_second_admin_available": "Cette organisation a une autre personne avec des droits d'admin. C'est elle qui réinitialise l'accès.",
+    "support_reset_required": "Une clé d'accès est obligatoire pour ce compte. Prévois la réinitialisation avec un motif et une note de vérification.",
+    "passkey_reset_not_pending": "Aucune nouvelle configuration n'est en attente pour ce compte.",
+    "support_reset_reason_required": "Le motif et la note de vérification sont obligatoires."
   },
   "grace": {
     "title": "Le second facteur devient obligatoire",
