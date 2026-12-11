@@ -55,8 +55,10 @@ Titel und Darstellung ändern und den Baustein entfernen geht auch ohne.
 Das PDF zeigt dieselben Bussen wie der Editor: die Bussen dieses Protokolls und – je nach
 Einstellung «Offene Bussen aus früheren Protokollen» – die noch offenen Bussen früherer Protokolle
 sowie die hier einkassierten oder gelöschten. Im PDF stehen sie in derselben Tabelle, die Spalte
-«Protokoll» nennt jeweils das Protokoll, in dem die Busse entstand. In einem abgeschlossenen
-Protokoll erscheinen nur Bussen aus abgeschlossenen Protokollen, weil es alle Leser sehen.
+«Protokoll» nennt jeweils das Protokoll, in dem die Busse entstand. Im PDF erscheinen nur Bussen
+aus abgeschlossenen Protokollen, weil es alle Leser sehen. Wer Entwürfe sehen darf, sieht im Editor
+eines offenen Protokolls zusätzlich Bussen aus noch nicht abgeschlossenen Protokollen; sie tragen
+den Hinweis «nicht im PDF – aus einem Entwurf».
 
 ## Bussentarif {#bussentarif}
 

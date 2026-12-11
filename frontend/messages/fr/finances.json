@@ -424,6 +424,7 @@
     "protocol_finalized": "Cette écriture appartient à un procès-verbal clôturé et ne peut plus être modifiée. Saisissez une contre-écriture pour corriger.",
     "account_not_empty": "Le compte contient encore des écritures ou des amendes et ne peut pas être supprimé.",
     "conflict": "La modification n’est pas possible, car les données ont changé entre-temps. Veuillez recharger.",
+    "stale_version": "Cette écriture a été modifiée entre-temps. Recharge pour voir la version actuelle, puis refais ta modification.",
     "readOnly": "Les finances sont en lecture seule dans votre abonnement. Les modifications ne sont plus possibles.",
     "forbidden": "Vous n’avez pas l’autorisation nécessaire.",
     "invalid": "Veuillez vérifier vos saisies (montant et description).",

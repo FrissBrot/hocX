@@ -18,3 +18,5 @@ a44424b77659cbad9b0b54ee98410a51fb8dba0f:security-audit/ATTACK_SURFACE.md:generi
 2fe07f75f9ed49fa42e4323bf75e0cca5ad44f84:frontend/lib/api/client-ip-signature.test.ts:generic-api-key:14
 # Fehlalarm: Kommentartext «Rollen, Aktionen …» im ersten Commit von feat/1.14-ansehen-als (kein Secret, im Folgecommit umformuliert)
 1bdaaa81ce8ce863d32b95d4a743aa01caa59dcc:frontend/components/participants/person-access-section.tsx:generic-api-key:22
+# Fehlalarm: Ratelimit-Schlüssel je Bridge-Link im ersten Commit von fix/1.15-p1-konto (kein Secret, im Folgecommit umformuliert)
+314657433f705f105cb37c5d8e2b652f05110ad2:backend/app/api/routes/auth.py:generic-api-key:321

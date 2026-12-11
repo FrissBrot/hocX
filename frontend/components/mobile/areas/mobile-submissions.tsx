@@ -32,11 +32,13 @@ import {
 import { SubmissionLinkManager } from "@/components/submission-assignments/submission-link-manager";
 import { SubmissionCreatedModal } from "@/components/submission-assignments/submission-share-link";
 import { SubmissionAssignmentWizard } from "@/components/submission-assignments/submission-assignment-wizard";
-import { cannotSubmitText } from "@/lib/submissions/outstanding";
+import { cannotSubmitText, missingCount, nextClosesInDays, swissTodayIso } from "@/lib/submissions/outstanding";
+import { assignmentLine, doneNoun, doneTotal, elementFilterCounts, elementFilterKind, type ElementFilter } from "@/lib/submissions/display";
+import { SubmissionShareModal } from "@/components/submission-assignments/submission-qr";
+import { assignmentPreferredLink, assignmentPublicUrl } from "@/components/submission-assignments/submission-share-link";
 import { boxHintTarget, useBoxHintText } from "@/components/submission-assignments/submission-box-hint";
 import { assignmentBoxHint, splitOpenAssignments, type BoxHint } from "@/lib/submissions/box-availability";
 import { FilterTabs } from "@/components/ui/filter-tabs";
-import { OutstandingChips } from "@/components/submission-assignments/outstanding-chips";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { Modal } from "@/components/ui/modal";
 import { SearchInput } from "@/components/ui/search-input";
@@ -57,7 +59,6 @@ import type {
   SubmissionUploadLogEntry,
 } from "@/types/api";
 
-type ElementFilter = "all" | "submitted" | "open" | "quarantine";
 
 function elementState(element: SubmissionElementStatusEntry): "submitted" | "quarantine" | "closed" | "open" | "missed" | "pending" {
   if (element.status === "closed") return "closed";
@@ -136,6 +137,7 @@ export function MobileSubmissions({
   const [form, setForm] = useState<FormState>(initialForm);
   const [linksOpen, setLinksOpen] = useState(false);
   const [createdAssignment, setCreatedAssignment] = useState<SubmissionAssignment | null>(null);
+  const [shareOpen, setShareOpen] = useState(false);
   const [actionsOpen, setActionsOpen] = useState(false);
   const boxHintTexts = useBoxHintText();
   // Abschnitt, den das Bearbeiten-Formular aufklappt (Knopf am Hinweis «Zurzeit nicht in der Abgabebox»)
@@ -176,24 +178,40 @@ export function MobileSubmissions({
       .catch(() => {});
   }, [initialAssignments]);
 
+  // «Für wen · Wann» wie auf dem Desktop (Design «Abgaben neu», 1.15)
   function sourceMeta(assignment: SubmissionAssignment): string {
-    if (assignment.source_type === "events") {
-      const window = [
-        assignment.offset_days_before != null ? t("fromDaysBefore", { count: assignment.offset_days_before }) : null,
-        assignment.offset_days_after != null ? t("untilDaysAfter", { count: assignment.offset_days_after }) : null,
-      ].filter(Boolean);
-      return [assignment.tag_filter ? t("sourceEventTagged", { tag: assignment.tag_filter }) : t("sourceEvents"), window.join(" – ") || null].filter(Boolean).join(" · ");
-    }
-    const deadline = assignment.deadline ? t("deadlineNamed", { date: dateParts.dayMonth(assignment.deadline.slice(0, 10), locale) }) : t("noDeadlineOpenUntilClosed");
-    if (assignment.source_type === "list") {
-      const listName = availableLists.find((item) => item.id === assignment.list_definition_id)?.name ?? assignment.list_name ?? null;
-      return `${listName ? t("sourceListNamed", { name: listName }) : t("sourceList")} · ${deadline}`;
-    }
-    // Einzelabgabe: Anzahl Elemente (Migration 0198)
-    return `${t("sourceManual")} · ${t("manualElementCount", { count: Math.max(1, assignment.manual_elements?.length ?? 0) })}`;
+    const listName = availableLists.find((item) => item.id === assignment.list_definition_id)?.name ?? assignment.list_name ?? null;
+    return assignmentLine(assignment, t, { listName });
   }
 
-  async function openAssignment(assignment: SubmissionAssignment) {
+  /** «1 von 9 · Anlässe mit Einreichung» */
+  function countLine(assignment: SubmissionAssignment): string | null {
+    const counts = doneTotal(summaries[assignment.id]);
+    if (!counts || !counts.total) return null;
+    return `${t("countOfTotal", { count: counts.done, total: counts.total })} · ${doneNoun(assignment, counts.total, t)}`;
+  }
+
+  // Gleiche Adresse wie auf dem Desktop (?assignment=<id>): geteilte Links und Zurück im Browser
+  useEffect(() => {
+    const fromUrl = () => {
+      const id = new URLSearchParams(window.location.search).get("assignment");
+      const found = id ? initialAssignments.find((assignment) => assignment.id === id) : undefined;
+      if (found) void openAssignment(found, false);
+      else setSelectedId(null);
+    };
+    fromUrl();
+    window.addEventListener("popstate", fromUrl);
+    return () => window.removeEventListener("popstate", fromUrl);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function closeAssignment() {
+    setSelectedId(null);
+    window.history.pushState(null, "", window.location.pathname);
+  }
+
+  async function openAssignment(assignment: SubmissionAssignment, push = true) {
+    if (push) window.history.pushState(null, "", `${window.location.pathname}?assignment=${encodeURIComponent(assignment.id)}`);
     setSelectedId(assignment.id);
     setElements([]);
     setElementFilter("all");
@@ -251,12 +269,21 @@ export function MobileSubmissions({
     }
   }
 
+  async function copyLink(url: string) {
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast(t("cards.linkCopied"), "success");
+    } catch {
+      showToast(t("cards.copyFailed"), "error");
+    }
+  }
+
   async function remove(assignment: SubmissionAssignment) {
     if (!(await confirm({ message: t("deleteAssignmentConfirm"), tone: "danger", confirmLabel: t("delete") }))) return;
     try {
       await browserApiFetch(`/api/submission-assignments/${assignment.id}`, { method: "DELETE" });
       setAssignments((list) => list.filter((item) => item.id !== assignment.id));
-      setSelectedId(null);
+      closeAssignment();
       showToast(t("assignmentDeletedToast"), "success");
     } catch (error) {
       showToast(error instanceof Error ? error.message : t("assignmentDeleteFailed"), "error");
@@ -338,11 +365,12 @@ export function MobileSubmissions({
       missed: t("statusNotSubmitted"),
       pending: t("statusPending"),
     };
-    const visible = elements.filter((element) => {
-      const state = elementState(element);
-      return elementFilter === "all" || (elementFilter === "open" ? state === "open" || state === "missed" || state === "pending" : state === elementFilter);
-    });
+    const todayIso = swissTodayIso();
+    const keepOpen = Boolean(selected.keep_open_after_end);
+    const filterCounts = elementFilterCounts(elements, todayIso, keepOpen);
+    const visible = elementFilter === "all" ? elements : elements.filter((element) => elementFilterKind(element, todayIso, keepOpen) === elementFilter);
     const summary = summaries[selected.id];
+    const selectedUrl = selected.access_mode === "internal" ? null : assignmentPublicUrl(selected, links);
     const selectedHint = assignmentBoxHint(selected, summary, links, canManage);
     const selectedTarget = selectedHint ? boxHintTarget(selectedHint) : null;
     const selectedAction = selectedHint ? boxHintTexts.actionLabel(selectedHint) : null;
@@ -350,9 +378,9 @@ export function MobileSubmissions({
       <div className="mobile-page mobile-page-list">
         <MobileSubHeader
           title={selected.title}
-          subtitle={summary?.total ? `${sourceMeta(selected)} · ${t("countOfTotal", { count: summary.submitted, total: summary.total })}` : sourceMeta(selected)}
+          subtitle={countLine(selected) ? `${sourceMeta(selected)} · ${countLine(selected)}` : sourceMeta(selected)}
           backLabel={t("pageTitle")}
-          onBack={() => setSelectedId(null)}
+          onBack={closeAssignment}
           actions={
             canManage ? (
               <button type="button" className="mobile-icon-button" aria-label={t("colActions")} onClick={() => setActionsOpen(true)}>
@@ -400,9 +428,9 @@ export function MobileSubmissions({
           </div>
         ) : null}
         <MobileChipRow>
-          {(["all", "submitted", "open", "quarantine"] as ElementFilter[]).map((value) => (
+          {(["all", "missing", "done", "upcoming"] as ElementFilter[]).map((value) => (
             <MobileChip key={value} active={elementFilter === value} onClick={() => setElementFilter(value)}>
-              {value === "all" ? t("allAction") : value === "submitted" ? t("statusSubmitted") : value === "open" ? t("statusOpen") : t("scanPending")}
+              {`${t(`detail.filter.${value}`)} ${filterCounts[value]}`}
             </MobileChip>
           ))}
         </MobileChipRow>
@@ -459,6 +487,10 @@ export function MobileSubmissions({
                   setFormOpen(true);
                 },
               },
+              ...(selectedUrl ? [
+                { label: t("cards.copyLink"), onClick: () => void copyLink(selectedUrl) },
+                { label: t("share.showQr"), onClick: () => setShareOpen(true) },
+              ] : []),
               { label: t("manageLinksAction"), onClick: () => setLinksOpen(true) },
               { label: t("delete"), onClick: () => void remove(selected), danger: true },
             ]}
@@ -530,6 +562,13 @@ export function MobileSubmissions({
             </div>
           </Modal>
         ) : null}
+        <SubmissionShareModal
+          open={shareOpen}
+          title={selected.title}
+          url={selectedUrl}
+          linkName={assignmentPreferredLink(selected, links)?.name ?? null}
+          onClose={() => setShareOpen(false)}
+        />
         {shared}
       </div>
     );
@@ -547,6 +586,10 @@ export function MobileSubmissions({
     const isInternal = assignment.access_mode === "internal";
     // Verantwortliche ohne Login nur für die Verwaltung (1.14)
     const cannot = canManage && isInternal ? summary?.cannot_submit ?? 0 : 0;
+    const counts = doneTotal(summary);
+    const completed = Boolean(assignment.completed_at);
+    const closesIn = nextClosesInDays(summary, swissTodayIso(), completed);
+    const missing = missingCount(summary, completed);
     return (
       <MobileListRow
         key={assignment.id}
@@ -555,8 +598,8 @@ export function MobileSubmissions({
           <span className="mobile-row-stack">
             <span className="mobile-row-title">{assignment.title}</span>
             <span className="mobile-row-meta">{sourceMeta(assignment)}</span>
-            {summary && summary.total ? (
-              <MobileProgress value={summary.submitted} max={summary.total} label={t("countOfTotal", { count: summary.submitted, total: summary.total })} />
+            {counts && counts.total ? (
+              <MobileProgress value={counts.done} max={counts.total} label={countLine(assignment) ?? ""} />
             ) : null}
             {hint || isInternal || (summary && (summary.quarantine > 0 || summary.infected > 0)) ? (
               <span className="mobile-row-pills">
@@ -575,7 +618,13 @@ export function MobileSubmissions({
                 {summary && summary.infected > 0 ? <span className="mobile-overdue-pill">{t("infectedCount", { count: summary.infected })}</span> : null}
               </span>
             ) : null}
-            <OutstandingChips summary={summary} completed={Boolean(assignment.completed_at)} />
+            {closesIn !== null || missing !== null ? (
+              <span className="mobile-row-meta mobile-submission-soon" data-testid="submission-card-status">
+                {closesIn !== null
+                  ? closesIn === 0 ? t("cards.closesToday", { source: assignment.source_type }) : t("cards.closesIn", { source: assignment.source_type, count: closesIn })
+                  : t("cards.missing", { count: missing ?? 0 })}
+              </span>
+            ) : null}
           </span>
         }
       />
@@ -585,7 +634,7 @@ export function MobileSubmissions({
     <div className="mobile-page mobile-page-list">
       <MobileSubHeader
         title={t("pageTitle")}
-        subtitle={t("pageIntroEmpty")}
+        subtitle={t("pageIntro")}
         backLabel={tMobile("tabs.more")}
         onBack={openMore}
         actions={

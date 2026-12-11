@@ -204,3 +204,25 @@ def test_m12_fine_amounts_summed_as_exact_decimal(db):
 
     chart = _chart(db, tenant.id, "fines_by_participant")
     assert chart.series[0].values[0] == exact
+
+
+def test_f141_recomputation_is_rate_limited_per_account(db, monkeypatch):
+    """F-141 (1.15): cached=false rechnet neu, aber je Konto begrenzt; Treffer aus dem Cache zählen nicht."""
+    import uuid as _uuid
+
+    import pytest
+    from fastapi import HTTPException
+
+    from app.api.routes import statistics as statistics_route
+
+    monkeypatch.setattr(statistics_route, "STATS_RECOMPUTE_PER_MINUTE", 2)
+    tenant = make_tenant(db, "F141")
+    user = make_current_user(tenant.id, user_id=900_000 + _uuid.uuid4().int % 99_999)
+    get_statistics_overview(db=db, user=user, cached=False)
+    # aus dem Cache: keine Neuberechnung, kein Zähler
+    for _ in range(3):
+        get_statistics_overview(db=db, user=user, cached=True)
+    get_statistics_overview(db=db, user=user, cached=False)
+    with pytest.raises(HTTPException) as exc:
+        get_statistics_overview(db=db, user=user, cached=False)
+    assert exc.value.status_code == 429

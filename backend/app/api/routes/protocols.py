@@ -70,12 +70,12 @@ def _broadcast_protocol_update(db: Session, protocol: Protocol, fields: set[str]
 
 def _note_protocol_update(db: Session, protocol_id: int, fields: set[str], user: CurrentUser) -> None:
     kinds = {"status": "status", "session_notes": "notes", "track_changes_enabled": "track_changes"}
-    noted = False
     for field, kind in kinds.items():
         if field in fields:
             collab_events.note_change(db, protocol_id, kind, actor_user_id=user.user_id)
-            noted = True
-    if not noted and fields:
+    # Übrige Felder (Titel, Datum, Termin …) immer vermerken, auch neben Status/Änderungsmodus:
+    # sonst fehlte die Person unter den Schreibenden (Vier-Augen-Prinzip, E2).
+    if fields - set(kinds):
         collab_events.note_change(db, protocol_id, "protocol_updated", actor_user_id=user.user_id)
 
 
@@ -221,12 +221,16 @@ def _build_protocol_reads(db: Session, protocols: list, user: CurrentUser | None
 
 
 
-def _ensure_can_approve(db: Session, user: CurrentUser, protocol: Protocol) -> None:
+def _ensure_can_approve(db: Session, user: CurrentUser, protocol: Protocol, *, writes_content: bool = False) -> None:
     """Abschliessen = freigeben (Plan «Berechtigungen», Phase 3): braucht meetings.approve; mit
-    Vier-Augen-Prinzip der Organisation (tenant.four_eyes_protocols) nicht durch den Verfasser."""
+    Vier-Augen-Prinzip der Organisation (tenant.four_eyes_protocols) nicht durch eine Person, die
+    das Protokoll angelegt oder Inhalt darin geschrieben hat (Entscheid E2, Tabelle protocol_writer).
+    Ein automatisch angelegtes Folgeprotokoll zählt den übernommenen Verfasser nicht mit."""
     require_permission(user, P.MEETINGS_APPROVE)
     tenant = db.get(Tenant, protocol.tenant_id)
-    if tenant is not None and tenant.four_eyes_protocols and protocol.created_by is not None and protocol.created_by == user.user_id:
+    # ``writes_content``: dieselbe Anfrage schreibt auch Inhalt (z. B. Notizen) - dann ist die Person
+    # ebenfalls Schreibende und darf nicht im selben Zug abschliessen.
+    if tenant is not None and tenant.four_eyes_protocols and (writes_content or collab_events.is_writer(db, protocol.id, user.user_id)):
         raise HTTPException(
             status_code=403,
             detail={"code": "four_eyes_required", "message": "Vier-Augen-Prinzip: Eine andere Person muss das Protokoll abschliessen."},
@@ -481,7 +485,7 @@ def patch_protocol(
     # Vor dem Update festhalten: existing ist dasselbe Objekt, das update_protocol ändert.
     previous_status = existing.status
     if payload.status == "abgeschlossen" and previous_status != "abgeschlossen":
-        _ensure_can_approve(db, user, existing)
+        _ensure_can_approve(db, user, existing, writes_content=bool((_FROZEN_CONTENT_FIELDS - {"track_changes_enabled"}) & payload.model_fields_set))
     if previous_status == "abgeschlossen" and payload.status is not None and payload.status != "abgeschlossen":
         # Rückwärts aus «abgeschlossen» hebt die Freigabe auf - wie revert-status nur mit meetings.approve
         # und (1.13) «Abgeschlossene Daten ändern» samt Begründung. Die Begründung kennt nur

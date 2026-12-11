@@ -235,6 +235,21 @@ def limit_link_mails(actor_user_id: int | None) -> None:
     enforce_rate_limit(f"login-email-link:{actor_user_id}", limit=60, period_seconds=60 * 60)
 
 
+class AccountInputError(ValueError):
+    """Kuratierter Eingabefehler mit stabilem Code (F-291): bleibt ein ValueError (Aufrufer wie der
+    hitobito-Abgleich fangen ihn so), die Routen geben ``detail`` mit Code weiter
+    (``input_error_detail``); das Frontend übersetzt security.apiErrors.<code>."""
+
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(message)
+        self.detail = {"code": code, "message": message}
+
+
+def input_error_detail(exc: ValueError) -> dict | str:
+    """``detail`` für eine HTTPException aus einem kuratierten ValueError: mit Code, falls vorhanden."""
+    return exc.detail if isinstance(exc, AccountInputError) else str(exc)
+
+
 def is_single_address(email: str) -> bool:
     """Genau eine einfache Adresse (addr-spec) - keine Listen, Anzeigenamen, Kommentare oder
     Steuerzeichen. Sonst ginge ein Bestätigungs- oder Reset-Link an mehrere Empfänger
@@ -261,9 +276,9 @@ def request_email_change(
     ``source_name``: Name der Datenbank für den Hinweis (MiData, jubla.db, cevi.db bzw. Verbindungsname)."""
     new = (new_email or "").strip().lower()
     if not new:
-        raise ValueError("Eine E-Mail-Adresse ist für einen Login erforderlich")
+        raise AccountInputError("login_email_required", "Eine E-Mail-Adresse ist für einen Login erforderlich")
     if not is_single_address(new):
-        raise ValueError("Ungültige E-Mail-Adresse")
+        raise AccountInputError("email_invalid", "Ungültige E-Mail-Adresse.")
     _lock_user(db, user.id)
     _revoke_open(db, user.id, "email_change")
     if new == (user.email or "").strip().lower():
@@ -322,7 +337,7 @@ def request_login_confirm(db: Session, user: AppUser, *, password_hash: str, act
     der Login aber erst mit dem Link an die Adresse aktiv. Wie die Einladung ohne Prüfung, ob die
     Adresse frei ist."""
     if not is_single_address(user.email or ""):
-        raise ValueError("Ungültige E-Mail-Adresse")
+        raise AccountInputError("email_invalid", "Ungültige E-Mail-Adresse.")
     limit_link_mails(actor_user_id)
     _lock_user(db, user.id)
     user.password_hash = password_hash
@@ -524,8 +539,13 @@ def _apply_email_change(db: Session, user: AppUser, token: AccountToken, now: da
     _revoke_open(db, user.id, "password_reset")
     _revoke_open(db, user.id, "email_change")
     # Neue Login-Adresse = neue Identität: bestehende Sitzungen enden (SECURITY-RULES 3.3,
-    # Security-Review 1.10); danach mit der neuen Adresse anmelden
+    # Security-Review 1.10); danach mit der neuen Adresse anmelden. Auch im Sitzungsregister
+    # beenden (R-1, 1.15): sonst standen sie in «Aktive Sitzungen» und in der Sicherheitsübersicht
+    # weiter als offen, obwohl session_revoke_at sie schon ungültig machte.
     user.session_revoke_at = now
+    from app.auth_security import sessions
+
+    sessions.revoke_all(db, user.id, reason="email_change")
     notify_email_changed(db, user, old_email, by_admin=by_admin)
 
 

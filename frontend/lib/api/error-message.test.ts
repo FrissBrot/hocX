@@ -30,6 +30,13 @@ describe("apiErrorMessage", () => {
     expect(apiErrorCode(new ApiError("x", "backend", 400, "nur Text"))).toBeNull();
   });
 
+  it("liest den Fehlertyp einer einzelnen Schema-Meldung (422) als Code", () => {
+    const detail = [{ type: "left_before_joined", loc: ["body"], msg: "Das Austrittsdatum …" }];
+    expect(apiErrorCode(new ApiError("x", "backend", 422, detail))).toBe("left_before_joined");
+    expect(apiErrorCode(new ApiError("x", "backend", 422, [...detail, ...detail]))).toBeNull();
+    expect(apiErrorCode(new ApiError("x", "backend", 400, detail))).toBeNull();
+  });
+
   it("erkennt ein 429 ohne Code (z. B. vom Proxy) als rate_limited", () => {
     expect(apiErrorCode(new ApiError("Too Many Requests", "backend", 429))).toBe("rate_limited");
     expect(apiErrorCode(new ApiError("x", "backend", 429, { code: "login_locked" }))).toBe("login_locked");

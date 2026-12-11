@@ -62,7 +62,8 @@ def test_create_login_with_invalid_address_is_400_not_500(club, db, email):
         json={"display_name": "Max Muster", "email": email, "password": PASSWORD, "login_enabled": True},
     )
     assert response.status_code == 400, response.text
-    assert response.json()["detail"] == "Ungültige E-Mail-Adresse"
+    # F-291: mit Code (security.apiErrors.email_invalid), sonst stand der deutsche Satz in en/fr/it roh da
+    assert response.json()["detail"]["code"] == "email_invalid"
     # Kein halb angelegtes Konto
     db.rollback()
     assert db.scalar(select(AppUser.id).where(AppUser.tenant_id == tenant.id, AppUser.display_name == "Max Muster")) is None
@@ -89,4 +90,27 @@ def test_platform_admin_update_with_exit_before_entry_is_400_not_500(db):
             current_admin=SimpleNamespace(email="platform-admin@example.com"),
         )
     assert excinfo.value.status_code == 400
-    assert excinfo.value.detail == "left_at must not be before joined_at"
+    assert excinfo.value.detail["code"] == "left_before_joined"
+
+
+def test_account_errors_carry_a_code(club, db):
+    """F-291/F-293: kuratierte Konto-Fehler mit stabilem Code; Passwort ohne Login 422 (Entscheid E10),
+    role_ids und system_role zugleich 422 statt still role_ids."""
+    client, tenant = club
+    no_login = client.post("/api/users", json={"display_name": "Ohne Login", "email": f"{secrets.token_hex(6)}@example.com", "password": PASSWORD})
+    assert no_login.status_code == 422, no_login.text
+    assert no_login.json()["detail"]["code"] == "password_without_login"
+    both = client.post("/api/users", json={"display_name": "Beides", "system_role": "reader", "role_ids": []})
+    assert both.status_code == 422, both.text
+    assert both.json()["detail"]["code"] == "roles_ambiguous"
+    created = client.post("/api/users", json={"display_name": "Person ohne Login"})
+    assert created.status_code == 201, created.text
+    person_id = created.json()["id"]
+    password_only = client.patch(f"/api/users/{person_id}", json={"password": PASSWORD})
+    assert password_only.status_code == 422, password_only.text
+    assert password_only.json()["detail"]["code"] == "password_without_login"
+    exit_before_entry = client.patch(f"/api/users/{person_id}", json={"joined_at": "2024-05-01", "left_at": "2023-01-01"})
+    assert exit_before_entry.status_code in (400, 422), exit_before_entry.text
+    no_email = client.patch(f"/api/users/{person_id}", json={"login_enabled": True, "password": PASSWORD})
+    assert no_email.status_code == 400, no_email.text
+    assert no_email.json()["detail"]["code"] == "login_email_required"

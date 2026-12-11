@@ -424,6 +424,7 @@
     "protocol_finalized": "This entry belongs to a finalized protocol and can no longer be changed. Record a correcting entry instead.",
     "account_not_empty": "The account still has entries or fines and cannot be deleted.",
     "conflict": "The change is not possible because the data has changed in the meantime. Please reload.",
+    "stale_version": "This booking has been changed in the meantime. Reload to see the current version, then make your change again.",
     "readOnly": "Finances are read-only in your plan. Changes are no longer possible.",
     "forbidden": "You do not have permission to do this.",
     "invalid": "Please check your input (amount and description).",

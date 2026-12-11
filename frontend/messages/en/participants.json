@@ -72,6 +72,7 @@
     "notifyWithoutLoginHint": "New tasks and reminders go to the stored email address.",
     "notifyWithoutLoginHelp": "People without a login only receive emails if you switch this on: new tasks and reminders to the stored address. Without a login the person cannot unsubscribe themselves.",
     "notifyWithoutLoginNeedsEmail": "This requires an email address for the person.",
+    "notifyWithoutLoginNeedsAccess": "Only people with the “Manage users & roles” permission can turn this on.",
     "membershipHelp": "Joining and leaving dates control which attendance lists the person appears in. «Inactive» marks the person as no longer active and blocks a login without deleting data."
   },
   "toasts": {
@@ -321,7 +322,8 @@
       "not_found": "not found",
       "failed": "failed",
       "protected": "protection rule, e.g. last admin",
-      "user_limit": "user limit reached"
+      "user_limit": "user limit reached",
+      "email_taken": "email already used for a login"
     }
   },
   "importModal": {

@@ -535,6 +535,11 @@ class FinanceRepository:
         tx = self._get_transaction_scoped(db, tx_id, tenant_id, for_update=True)
         if tx is None:
             return None
+        if payload.lock_version is not None and payload.lock_version != tx.lock_version:
+            # Unter der Zeilensperre gelesen: jemand anderes hat die Buchung seit dem Laden geändert.
+            raise FinanceConflictError(
+                "Diese Buchung wurde inzwischen geändert. Bitte neu laden.", code="stale_version"
+            )
         self._ensure_editable(db, tx)
         if payload.transaction_date is not None:
             # Auch das Zieldatum darf nicht in einem abgeschlossenen Geschäftsjahr liegen
@@ -547,6 +552,7 @@ class FinanceRepository:
             tx.transaction_date = payload.transaction_date
         if "category_id" in payload.model_fields_set:
             tx.category_id = category_id
+        tx.lock_version = (tx.lock_version or 1) + 1
         db.commit()
         db.refresh(tx)
         return self._tx_read(db, tx)
@@ -685,4 +691,5 @@ class FinanceRepository:
             reversed_by_id=links.get("reversed_by_id") if links else None,
             reversal_reason=tx.reversal_reason,
             fiscal_year_closed=bool(lock and lock[0] == LOCK_FISCAL_YEAR),
+            lock_version=tx.lock_version or 1,
         )

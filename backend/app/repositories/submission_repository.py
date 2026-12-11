@@ -47,6 +47,10 @@ def upload_ref(event_public_id, entry_public_id, manual_public_id) -> str:
     return MANUAL_ELEMENT_REF
 
 
+# Reiter «Verlauf» einer ganzen Abgabe (1.15): nur die neuesten Einträge
+UPLOAD_LOG_ASSIGNMENT_LIMIT = 200
+
+
 class SubmissionRepository:
     def list_assignments(self, db: Session, *, tenant_id: int) -> list[SubmissionAssignment]:
         statement = (
@@ -206,14 +210,20 @@ class SubmissionRepository:
         db.delete(stored_file)
         db.commit()
 
-    def list_upload_log(self, db: Session, *, assignment_id: int, element_ref: str) -> list[SubmissionUploadLog]:
+    def list_upload_log(self, db: Session, *, assignment_id: int, element_ref: str | None) -> list[SubmissionUploadLog]:
+        """Verlauf eines Elements; ohne ``element_ref`` der ganzen Abgabe, dann auf die neuesten
+        ``UPLOAD_LOG_ASSIGNMENT_LIMIT`` Einträge begrenzt."""
         statement = (
             select(SubmissionUploadLog)
-            .where(SubmissionUploadLog.assignment_id == assignment_id, SubmissionUploadLog.element_ref == element_ref)
+            .where(SubmissionUploadLog.assignment_id == assignment_id)
             # Datei-Zeilen der Abgabebox (Migration 0254) gehören nur in den Upload-Verlauf
             .where(SubmissionUploadLog.status.not_in(("file_rejected", "file_duplicate")))
             .order_by(SubmissionUploadLog.created_at.desc())
         )
+        if element_ref is not None:
+            statement = statement.where(SubmissionUploadLog.element_ref == element_ref)
+        else:
+            statement = statement.limit(UPLOAD_LOG_ASSIGNMENT_LIMIT)
         return list(db.scalars(statement))
 
     def get_tenant(self, db: Session, tenant_id: int) -> Tenant | None:

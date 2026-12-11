@@ -5,6 +5,7 @@ from datetime import date, datetime
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic_core import PydanticCustomError
 
 from app.core.locale_config_generated import SUPPORTED_LOCALES
 from app.schemas.base import clean_display_name, reject_null
@@ -12,6 +13,15 @@ from app.schemas.role import RoleRef
 
 # Standardrollen je Mandant (tenant_role.system_key, permissions/catalog.json).
 SystemRoleKey = Literal["admin", "president", "writer", "kassier", "reader"]
+
+
+# Austritt vor Eintritt (F-291): stabiler Code für Schema (422) und Services (400), übersetzt in
+# security.apiErrors.left_before_joined
+LEFT_BEFORE_JOINED = {"code": "left_before_joined", "message": "Das Austrittsdatum darf nicht vor dem Eintrittsdatum liegen"}
+
+
+def left_before_joined_error() -> PydanticCustomError:
+    return PydanticCustomError(LEFT_BEFORE_JOINED["code"], LEFT_BEFORE_JOINED["message"])
 
 
 def _validate_preferred_language(value: str | None) -> str | None:
@@ -146,10 +156,11 @@ class UserCreate(UserBase):
 
     @model_validator(mode="after")
     def _login_credentials(self) -> "UserCreate":
+        # Fehlertyp = stabiler Code (F-291): das Frontend übersetzt security.apiErrors.<type>
         if self.login_enabled and (not self.email or not self.email.strip() or not self.password):
-            raise ValueError("E-Mail-Adresse und Passwort sind für einen Login erforderlich")
+            raise PydanticCustomError("login_credentials_required", "E-Mail-Adresse und Passwort sind für einen Login erforderlich")
         if self.joined_at and self.left_at and self.left_at < self.joined_at:
-            raise ValueError("left_at must not be before joined_at")
+            raise left_before_joined_error()
         return self
 
 

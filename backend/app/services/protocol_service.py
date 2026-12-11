@@ -48,7 +48,7 @@ def lock_protocol_numbering(db: Session, template_id: int) -> None:
 from app.services.block_behavior import resolve_block_behavior
 from app.services.event_filter import event_matches_filter, normalize_event_filter, resolve_cycle_event_ids, sort_and_limit
 from app.repositories.participant_repository import participant_eligible_on
-from app.services import list_columns, list_snapshot_service
+from app.services import collab_events, list_columns, list_snapshot_service
 from app.services.protocol_todo_service import ProtocolTodoService
 from app.services import todo_collective_service
 from app.services.responsible_label_service import (
@@ -1593,8 +1593,13 @@ class ProtocolService:
 
         return visible
 
-    def create_from_template(self, db: Session, payload: ProtocolCreateFromTemplate, *, tenant_id: int, created_by: int | None, actor=None) -> int:
-        """``actor``: anlegende Person (CurrentUser). Offene Pendenzen des Vorgängerprotokolls werden
+    def create_from_template(
+        self, db: Session, payload: ProtocolCreateFromTemplate, *, tenant_id: int, created_by: int | None, actor=None,
+        creator_is_writer: bool = True,
+    ) -> int:
+        """``creator_is_writer``: ``created_by`` gilt als schreibende Person (Vier-Augen-Prinzip,
+        Entscheid E2); nicht beim automatischen Folgeprotokoll, das den Verfasser nur übernimmt.
+        ``actor``: anlegende Person (CurrentUser). Offene Pendenzen des Vorgängerprotokolls werden
         nur übernommen, soweit sie für sie sichtbar sind (can_read_todo); sonst bleibt am Block ein
         neutraler Hinweis (predecessor_todos_hidden). Ohne Person (Word-Import, automatisches
         Folgeprotokoll) gilt dieselbe Regel für alle künftigen Leser: übernommen wird nur, wenn jede
@@ -1737,6 +1742,8 @@ class ProtocolService:
             if created_element is not None:
                 sort_index += 10
 
+        if creator_is_writer:
+            collab_events.record_writer(db, protocol.id, created_by)
         db.commit()
         db.refresh(protocol)
         self.access_service.add_protocol_access_for_template(
@@ -2708,7 +2715,10 @@ class ProtocolService:
                 event_id=next_event.public_id,
             ),
             tenant_id=protocol.tenant_id,
+            # Verfasser bleibt sichtbar wie bisher, zählt aber nicht als schreibend (E2): fürs
+            # Vier-Augen-Prinzip gilt nur, wer im Folgeprotokoll tatsächlich Inhalt schreibt.
             created_by=protocol.created_by,
+            creator_is_writer=False,
         )
         refreshed_template = db.get(Template, template.id)
         if refreshed_template is not None and protocol.event_id:
@@ -2985,6 +2995,9 @@ class ProtocolService:
             return False
         if not bypass_freeze_check:
             self.get_protocol_or_404_not_frozen(db, protocol_id)
+        from app.services.agenda_item_service import AgendaItemService
+
+        AgendaItemService().release_for_deleted_protocol(db, protocol.id)
         self.repository.delete(db, protocol)
         return True
 

@@ -50,6 +50,16 @@ class ManagedFieldsError(ValueError):
         self.fields = fields
 
 
+class StaleEventVersionError(ValueError):
+    """Rollenliste ohne Ausgangsstand (role_ids_base) auf einem inzwischen geänderten Termin
+    (Entscheid E12): ``lock_version`` des Clients ist veraltet, die ganze Liste würde fremde
+    Änderungen überschreiben. Erwartet und kuratiert (Route: 409 «stale_version»)."""
+
+    def __init__(self, current_lock_version: int) -> None:
+        super().__init__("stale_version")
+        self.current_lock_version = current_lock_version
+
+
 class EventService:
     def __init__(self, repository: EventRepository | None = None) -> None:
         self.repository = repository or EventRepository()
@@ -254,7 +264,10 @@ class EventService:
         )
         if event is None:
             return None
-        values = {k: v for k, v in payload.model_dump(exclude_unset=True).items() if k not in ("cycle_assignments", "role_ids_base", "expected")}
+        values = {
+            k: v for k, v in payload.model_dump(exclude_unset=True).items() if k not in ("cycle_assignments", "role_ids_base", "expected", "lock_version")
+        }
+        self._check_role_version(event, values, payload)
         self._reject_managed_fields(db, event, values)
         next_start = values.get("event_date", event.event_date)
         next_end = values.get("event_end_date", event.event_end_date)
@@ -280,6 +293,7 @@ class EventService:
         was_cancelled = bool(event.is_cancelled)
         try:
             if values:
+                values["lock_version"] = (event.lock_version or 1) + 1
                 event = self.repository.update(db, event, values, commit=False)
             if bool(event.is_cancelled) != was_cancelled:
                 # In derselben Transaktion wie die Absage: offene Paket-Instanzen des Termins
@@ -300,6 +314,17 @@ class EventService:
         db.commit()
         db.refresh(event)
         return event
+
+    def _check_role_version(self, event: Event, values: dict, payload: EventUpdate) -> None:
+        """Versionsprüfung der Rollenlisten (Entscheid E12, unter der Zeilensperre). Eine Liste mit
+        Ausgangsstand (``role_ids_base``) wird verlustfrei als Differenz zusammengeführt und braucht
+        keine Prüfung. Eine ganze Liste ohne Ausgangsstand überschriebe, was andere inzwischen
+        geändert haben: mit veralteter ``lock_version`` abgelehnt. Ohne ``lock_version`` wie bisher."""
+        if payload.lock_version is None or payload.lock_version == (event.lock_version or 1):
+            return
+        base = payload.role_ids_base or {}
+        if any(field in values and field not in base for field in self._PARTICIPANT_ID_FIELDS):
+            raise StaleEventVersionError(event.lock_version or 1)
 
     def _reject_managed_fields(self, db: Session, event: Event, values: dict) -> None:
         """Felder mit Datenhoheit hitobito (Anlässe 1.12) sind in hocX gesperrt: eine Änderung daran
@@ -366,7 +391,7 @@ class EventService:
         was_cancelled = bool(event.is_cancelled)
         if follows_default_cycles:
             lock_cycle_assignments(db, event.tenant_id, exclusive=False)
-        self.repository.update(db, event, values, commit=False)
+        self.repository.update(db, event, {**values, "lock_version": (event.lock_version or 1) + 1}, commit=False)
         if bool(event.is_cancelled) != was_cancelled:
             from app.services.task_package_service import apply_event_cancellation
 

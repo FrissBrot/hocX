@@ -226,7 +226,7 @@ test.describe("Abgabe-Links", () => {
     createdAssignmentIds.push(assignment.id);
 
     await page.goto("/submission-assignments");
-    await page.getByRole("button", { name: /^Links \(\d+\)$/ }).click();
+    await page.getByRole("button", { name: /^Teilen-Links \(\d+\)$/ }).click();
     await expect(page.getByText(link.name, { exact: true })).toBeVisible();
     await expect(page.getByText(link.url, { exact: true })).toBeVisible();
 

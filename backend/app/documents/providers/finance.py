@@ -251,7 +251,8 @@ def protocol_fines(ctx: BuildContext, protocol: Protocol, config: dict | None = 
     """Bussen eines Protokolls mit den Optionen der Bussenliste - dieselben Bussen wie im Editor
     (GET /protocols/{id}/fines und /pending-fines, Filter period.ts::filterFines): die eigenen,
     dazu aus früheren Protokollen die noch offenen und die hier kassierten bzw. gelöschten
-    (Entscheid E5, 1.15: das PDF zeigt, was im Editor steht).
+    (Entscheid E5, 1.15: das PDF zeigt, was im Editor steht; Bussen aus Entwürfen markiert der Editor
+    als «nicht im PDF»).
     ``only_participant_id``: nur die Bussen dieser Person (Komponente «Bussen» ohne reports.personal)."""
     from sqlalchemy import and_, or_
 
@@ -273,8 +274,10 @@ def protocol_fines(ctx: BuildContext, protocol: Protocol, config: dict | None = 
             Protocol.tenant_id == protocol.tenant_id,
             AttendanceFine.protocol_id != protocol.id,
             or_(and_(AttendanceFine.status == "pending", earlier_protocol), AttendanceFine.closed_in_protocol_id == protocol.id),
-            # Abgeschlossenes Protokoll (PDF für alle Leser): nur Bussen aus abgeschlossenen Protokollen
-            *([Protocol.status == "abgeschlossen"] if protocol.status == "abgeschlossen" else []),
+            # Nur Bussen aus abgeschlossenen Protokollen (E5-Nachtrag, 1.15): sonst stünden Namen und
+            # Beträge aus Entwürfen im PDF. Der Editor zeigt sie im offenen Protokoll mit dem Hinweis
+            # «nicht im PDF – aus einem Entwurf» (AttendanceFineListItem.origin_draft).
+            Protocol.status == "abgeschlossen",
         )
         .order_by(Protocol.protocol_date.asc(), AttendanceFine.created_at.asc())
     ))

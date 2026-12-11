@@ -8,6 +8,7 @@ import { DataTable, DataToolbar } from "@/components/ui/data-table";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
+import { apiErrorCode } from "@/lib/api/error-message";
 import { formatDateTime } from "@/lib/utils/format";
 import type { TenantSecurityAccount, TenantSecurityActivity, TenantSecurityWarningKind } from "@/types/admin-security";
 
@@ -46,8 +47,10 @@ export function SecurityActivity({ initial, canRevoke, ownUserId }: { initial: T
       const result = await browserApiFetch<{ revoked: number }>(`/api/auth-security/accounts/${encodeURIComponent(account.user_id)}/revoke-sessions`, { method: "POST" });
       showToast(t("revoked", { count: result.revoked }), "success");
       setData(await browserApiFetch<TenantSecurityActivity>("/api/auth-security/activity"));
-    } catch {
-      showToast(t("revokeFailed"), "error");
+    } catch (error) {
+      // Höher berechtigtes Konto (Schutzregel, role_service): sagen warum, statt nur «fehlgeschlagen» (F-349)
+      const code = apiErrorCode(error);
+      showToast(code && t.has(`revokeErrors.${code}`) ? t(`revokeErrors.${code}`) : t("revokeFailed"), "error");
     }
   }
 

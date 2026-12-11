@@ -20,7 +20,7 @@ from app.schemas.participant import ParticipantNameRead
 from app.services.block_config_shape import bigint_digits
 from app.services import public_id_service, tabular_import
 from app.services.tabular_import import TabularImportError
-from app.services.event_service import EventService, ManagedFieldsError
+from app.services.event_service import EventService, ManagedFieldsError, StaleEventVersionError
 from app.services.field_conflicts import raise_on_conflict
 from app.services.submission_service import SubmissionService
 from app.services import event_sources
@@ -326,6 +326,14 @@ def patch_event(
         # Kuratiert: Felder mit Datenhoheit hitobito («Verwaltet über hitobito»); geprüft vor
         # jedem Schreiben, das Ende der Anfrage gibt die Zeilensperre frei
         raise HTTPException(status_code=409, detail={"code": "managed_by_hitobito", "fields": exc.fields}) from None
+    except StaleEventVersionError as exc:
+        # Kuratiert (E12): Termin inzwischen geändert, ganze Rollenliste würde fremde Änderungen
+        # überschreiben. Erwartet, kein Eintrag im Fehlerprotokoll.
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail={"code": "stale_version", "message": "Der Termin wurde inzwischen geändert. Bitte neu laden.", "lock_version": exc.current_lock_version},
+        ) from None
     except (SQLAlchemyError, ValueError) as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail="Event could not be updated") from exc
@@ -458,7 +466,7 @@ def rename_tag(
     result = db.execute(
         update(Event)
         .where(Event.tenant_id == tenant_id, Event.tag == old_tag)
-        .values(tag=new_tag or None)
+        .values(tag=new_tag or None, lock_version=Event.lock_version + 1)
     )
     # Abgaben mit dem alten Tag als Filter ziehen mit, sonst verlieren sie alle Termine. Ein
     # Termin-Abgabe braucht einen Tag (ck_submission_assignment_source): beim Entfernen bleibt

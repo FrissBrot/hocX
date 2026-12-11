@@ -20,8 +20,9 @@ from app.api.routes import protocols as protocol_routes
 from app.api.routes import todos as todo_routes
 from app.models import ProtocolTodo, TenantRole, TenantRolePermission, TodoStatus
 from app.schemas.protocol import ProtocolTodoUpdate, ProtocolUpdate
-from app.services import permission_mapping
+from app.services import collab_events, permission_mapping
 from tests.factories import (
+    make_app_user,
     make_current_user,
     make_participant,
     make_protocol,
@@ -104,10 +105,12 @@ def test_reader_completes_only_own_tasks_and_only_the_status(db, todo_setup):
 def test_four_eyes_blocks_the_author_and_closing_needs_approve(db):
     tenant = make_tenant(db, "Vier Augen")
     template = make_template(db, tenant.id)
-    author_person = make_participant(db, tenant.id, "Verfasserin")
-    reviewer_person = make_participant(db, tenant.id, "Prüfer")
+    author_person = make_app_user(db, "vier-augen-autorin@example.com", tenant_id=tenant.id, role_code="writer")
+    reviewer_person = make_app_user(db, "vier-augen-pruefer@example.com", tenant_id=tenant.id, role_code="writer")
     protocol = make_protocol(db, tenant.id, template.id, status="durchgeführt")
     protocol.created_by = author_person.id
+    # Verfasser = wer angelegt oder Inhalt geschrieben hat (E2, protocol_writer)
+    collab_events.record_writer(db, protocol.id, author_person.id)
     db.flush()
     author = dataclasses.replace(make_current_user(tenant.id, role="writer"), user_id=author_person.id)
     reviewer = dataclasses.replace(make_current_user(tenant.id, role="writer"), user_id=reviewer_person.id)

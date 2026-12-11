@@ -10,6 +10,8 @@ const CONFLICT_CODES = new Set([
   // 1.13 Nachträge: vorzeitiger Abschluss, angenommene Jahre, Fremdwährung, Bussen zurückerstatten
   "not_started", "range_not_editable", "range_invalid", "range_closed", "bookings_outside", "currency_locked",
   "already_refunded", "not_collected", "no_transaction",
+  // 1.15 (E12): Buchung wurde seit dem Laden von jemand anderem geändert
+  "stale_version",
 ]);
 /** Ungültige Eingaben mit Code (422): Kategorie unbekannt/archiviert, Begründung fehlt. */
 const INVALID_CODES = new Set(["category_not_found", "category_archived", "reason_required", "name_required"]);
@@ -38,6 +40,12 @@ export function financeErrorMessage(error: unknown, t: TFunc, fallbackKey: strin
   }
   if (status === 422) return INVALID_CODES.has(code) ? t(`errors.${code}`) : t("errors.invalid");
   return t(fallbackKey);
+}
+
+/** 409 «stale_version» (E12): die Buchung hat sich seit dem Laden geändert - neu laden statt überschreiben. */
+export function isStaleVersion(error: unknown): boolean {
+  const { status, detail } = (error ?? {}) as { status?: number; detail?: unknown };
+  return status === 409 && detailCodeOf(detail) === "stale_version";
 }
 
 /** Buchung stammt aus einer einkassierten Busse (Anwesenheit oder Pendenz). */

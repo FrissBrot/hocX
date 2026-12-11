@@ -176,6 +176,10 @@ def test_abgabebox_rejections_of_one_request_form_one_job(db, box):
 
     logged = SubmissionRepository().list_upload_log(db, assignment_id=box["assignment"].id, element_ref="event-1")
     assert all(row.status not in ("file_rejected", "file_duplicate") for row in logged)
+    # Verlauf der ganzen Abgabe (ohne element_ref, Reiter «Verlauf» 1.15): dieselben Zeilen, ebenfalls ohne Datei-Zeilen
+    whole = SubmissionRepository().list_upload_log(db, assignment_id=box["assignment"].id, element_ref=None)
+    assert {row.id for row in logged} <= {row.id for row in whole}
+    assert all(row.status not in ("file_rejected", "file_duplicate") for row in whole)
 
 
 @pytest.mark.owner_setup(reason="wechselt per SET ROLE bzw. SESSION AUTHORIZATION auf eine andere Laufzeitrolle (nur als Eigentümerin möglich)")
