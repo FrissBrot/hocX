@@ -54,7 +54,14 @@ function originCandidates(rpId: string): string[] {
   // Backend: http nur für localhost/127.0.0.1, sonst https; Port aus dem Host-Header (Browser, Next-Container, Backend)
   const ports = [browser.port, "3000", process.env.E2E_BACKEND_PORT ?? "8000", ""];
   const local = rpId === "localhost" || rpId.startsWith("127.");
-  const all = [browser.origin, ...ports.map((port) => `${local ? "http" : "https"}://${rpId}${port ? `:${port}` : ""}`)];
+  // Ohne feste Domain nimmt das Backend den Origin aus dem rohen Host-Header: hinter dem Next-Rewrite
+  // (changeOrigin) ist das das Proxy-Ziel (docker-compose.e2e.yml FRONTEND_API_PROXY_TARGET), während die
+  // RP-ID aus dem weitergereichten Host der Seite stammt.
+  const proxyHost = process.env.E2E_BACKEND_HOST ?? "backend:8000";
+  const all = [
+    browser.origin, `https://${proxyHost}`,
+    ...ports.map((port) => `${local ? "http" : "https"}://${rpId}${port ? `:${port}` : ""}`),
+  ];
   const known = knownOrigin();
   return [...new Set(known ? [known, ...all] : all)];
 }
