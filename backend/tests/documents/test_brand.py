@@ -111,3 +111,50 @@ def test_template_overrides_style_and_header_footer_without_touching_the_profile
     assert tokens.appearance.base == "classic" and tokens.layout.header_footer.footer_text == "Profil"
     with pytest.raises(ValidationError):
         BrandOverrides(appearance_base="neon")
+
+
+def test_template_header_footer_keeps_only_own_fields_and_follows_the_profile_otherwise():
+    """Studio P4 (Entscheid 9.12.2026): nur die in der Vorlage geänderten Felder bleiben fest,
+    alle anderen übernehmen spätere Änderungen am Erscheinungsbild (inkl. A4-Fusszeile)."""
+    from app.documents.brand import apply_overrides, footer_contact_lines
+    from app.documents.layout import BrandOverrides
+
+    overrides = BrandOverrides(header_line=False, footer_fields=["email", "email", "iban"])
+    assert overrides.footer_fields == ["email", "iban"]
+    before = BrandTokens.model_validate({"layout": {"header_footer": {"footer_contact": False, "header_show_date": True}}})
+    after = BrandTokens.model_validate({
+        "organization": {"email": "info@verein.example", "iban": "CH00 0000", "phone": "041 000 00 00"},
+        "layout": {"header_footer": {"footer_contact": True, "header_show_date": False, "header_line": True}},
+    })
+    for tokens in (before, after):
+        merged = apply_overrides(tokens, overrides).layout.header_footer
+        assert merged.header_line is False and merged.footer_fields == ["email", "iban"]
+        # Nicht übersteuert: folgt dem Profil
+        assert merged.footer_contact == tokens.layout.header_footer.footer_contact
+        assert merged.header_show_date == tokens.layout.header_footer.header_show_date
+        assert merged.header_visible is True and merged.footer_visible is True
+    contact, details = footer_contact_lines(apply_overrides(after, overrides))
+    assert contact == "info@verein.example" and details == "CH00 0000"  # Telefon in der Vorlage aus
+
+
+def test_template_can_hide_header_and_footer_and_switch_the_a4_footer():
+    from app.documents.brand import apply_overrides
+    from app.documents.brand_service import resolve_brand
+    from app.documents.layout import BrandOverrides
+
+    tokens = BrandTokens.model_validate({"organization": {"email": "info@verein.example"}})
+    merged = apply_overrides(tokens, BrandOverrides(header_visible=False, footer_contact=True))
+    assert merged.layout.header_footer.header_visible is False and merged.layout.header_footer.footer_contact is True
+
+    class _NoDb:
+        def get(self, *args, **kwargs):
+            return None
+
+        def scalars(self, *args, **kwargs):
+            return []
+
+    resolved = resolve_brand(_NoDb(), 1, None, tokens=merged)
+    assert resolved.typst["header_visible"] is False and resolved.typst["footer_visible"] is True
+    assert resolved.env["footer_contact"] is True
+    with pytest.raises(ValidationError):
+        BrandOverrides(footer_fields=["fax"])

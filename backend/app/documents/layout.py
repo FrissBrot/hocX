@@ -585,6 +585,11 @@ class WatermarkSettings(_Strict):
     mode: Literal["off", "draft", "always"] = "draft"
 
 
+# Felder der A4-Fusszeile in Anzeigereihenfolge; «text» ist ``footer_text`` (brand.BrandHeaderFooter)
+FOOTER_FIELDS: tuple[str, ...] = ("address", "phone", "email", "website", "iban", "uid", "text")
+FooterField = Literal["address", "phone", "email", "website", "iban", "uid", "text"]
+
+
 class BrandOverrides(_Strict):
     """Abweichungen dieser Vorlage vom Brand-Profil (Modus «Einfach»: Logo, Farben, Schriften).
     Leer = Wert aus dem Brand-Profil. Gilt nur für diese Vorlage."""
@@ -599,13 +604,27 @@ class BrandOverrides(_Strict):
     base_size: float | None = Field(None, ge=7, le=16)
     # Stil (Design als Grundstil, appearance.APPEARANCE_BASES) nur für diese Vorlage
     appearance_base: AppearanceBase | None = None
-    # Kopf- und Fusszeile nur für diese Vorlage (sonst BrandHeaderFooter des Profils)
+    # Kopf- und Fusszeile nur für diese Vorlage (sonst BrandHeaderFooter des Profils). Je Feld:
+    # None = wie im Erscheinungsbild, gesetzt = fest für diese Vorlage (brand.HEADER_FOOTER_OVERRIDES).
+    # header_visible/footer_visible False blendet Kopf- bzw. Fusszeile ganz aus.
+    header_visible: bool | None = None
     header_show_logo: bool | None = None
     header_show_title: bool | None = None
     header_show_date: bool | None = None
+    header_line: bool | None = None
+    footer_visible: bool | None = None
     footer_show_number: bool | None = None
     footer_show_pages: bool | None = None
+    footer_line: bool | None = None
     footer_text: str | None = Field(None, max_length=300)
+    # A4-Fusszeile (Angaben der Organisation) und ihre Felder
+    footer_contact: bool | None = None
+    footer_fields: list[FooterField] | None = Field(None, max_length=len(FOOTER_FIELDS))
+
+    @field_validator("footer_fields")
+    @classmethod
+    def _unique_footer_fields(cls, value: list[str] | None) -> list[str] | None:
+        return None if value is None else list(dict.fromkeys(value))
 
     def is_empty(self) -> bool:
         return not any(value is not None for value in self.model_dump().values())

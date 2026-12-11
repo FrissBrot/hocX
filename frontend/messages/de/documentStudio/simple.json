@@ -96,7 +96,10 @@
       "footerPages": "Seitenzahl («Seite 1 von 2»)",
       "footerNumber": "Dokumentnummer",
       "footerText": "Text in der Fusszeile",
-      "format": "Format"
+      "format": "Format",
+      "headerLine": "Linie unter der Kopfzeile",
+      "footerLine": "Linie über der Fusszeile",
+      "footerContact": "A4-Fusszeile mit den Angaben der Organisation"
     },
     "block": {
       "protocol": {
@@ -421,5 +424,23 @@
       "hide_header": "Kopfzeile der Vorlage auf Briefpapier-Seiten ausblenden",
       "hide_footer": "Fusszeile der Vorlage auf Briefpapier-Seiten ausblenden"
     }
+  },
+  "headerFooter": {
+    "mode": {
+      "brand": "Wie im Erscheinungsbild",
+      "custom": "Angepasst",
+      "hidden": "Ausgeblendet"
+    },
+    "modeHelp": {
+      "brand": "Übernimmt die Einstellungen aus dem Erscheinungsbild, auch spätere Änderungen dort.",
+      "custom": "Nur die hier geänderten Angaben gelten fest für diese Vorlage, alles andere übernimmt weiter Änderungen aus dem Erscheinungsbild.",
+      "hidden": "Diese Vorlage hat keine Kopf- bzw. Fusszeile."
+    },
+    "changed": "Angepasst",
+    "reset": "Wie im Erscheinungsbild",
+    "resetField": "{field}: wie im Erscheinungsbild",
+    "contactFields": "Angaben in der A4-Fusszeile",
+    "contactFieldsHelp": "Die Angaben selbst pflegst du im Erscheinungsbild. Leere Felder entfallen.",
+    "emptyInBrand": "(im Erscheinungsbild leer)"
   }
 }

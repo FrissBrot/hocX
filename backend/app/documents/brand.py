@@ -16,7 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.documents.builtin_fonts import BUILTIN_FONTS, BuiltinFontKey
 from app.documents.appearance import APPEARANCE_BASES, APPEARANCE_VARIANTS, AppearanceBase, ElementAppearance, corner_radius, validate_appearance_elements
-from app.documents.layout import Spacing
+from app.documents.layout import FOOTER_FIELDS, FooterField, Spacing
 from app.documents.model import HEX_COLOR_PATTERN
 
 HexColor = Annotated[str, Field(pattern=HEX_COLOR_PATTERN)]
@@ -120,9 +120,8 @@ class BrandAssets(_Strict):
         return [value for value in fixed if value is not None] + [image.asset_id for image in self.images]
 
 
-# Felder der A4-Fusszeile in Anzeigereihenfolge; «text» ist ``footer_text``
-FOOTER_FIELDS: tuple[str, ...] = ("address", "phone", "email", "website", "iban", "uid", "text")
-FooterField = Literal["address", "phone", "email", "website", "iban", "uid", "text"]
+# Felder der A4-Fusszeile (FOOTER_FIELDS, FooterField) stehen in layout.py, weil auch
+# layout.BrandOverrides sie braucht.
 
 
 def footer_contact_lines(tokens: "BrandTokens", organization_name: str = "") -> tuple[str, str]:
@@ -148,6 +147,10 @@ def footer_contact_lines(tokens: "BrandTokens", organization_name: str = "") -> 
 
 
 class BrandHeaderFooter(_Strict):
+    # Kopf- bzw. Fusszeile überhaupt anzeigen; im Brand Studio immer an, eine Vorlage kann sie
+    # ausblenden (layout.BrandOverrides, Studio «Kopf- und Fusszeile» → «Ausgeblendet»)
+    header_visible: bool = True
+    footer_visible: bool = True
     header_show_logo: bool = True
     header_show_title: bool = True
     header_show_date: bool = True
@@ -375,5 +378,19 @@ def apply_overrides(tokens: BrandTokens, overrides) -> BrandTokens:
     return BrandTokens.model_validate(data)
 
 
-# Felder von BrandHeaderFooter, die eine Vorlage übersteuern kann (layout.BrandOverrides)
-HEADER_FOOTER_OVERRIDES = ("header_show_logo", "header_show_title", "header_show_date", "footer_show_number", "footer_show_pages", "footer_text")
+# Felder von BrandHeaderFooter, die eine Vorlage übersteuern kann (layout.BrandOverrides). Nur
+# gesetzte Felder gelten fest, alle anderen folgen dem Erscheinungsbild (Entscheid 9.12.2026).
+HEADER_FOOTER_OVERRIDES = (
+    "header_visible",
+    "header_show_logo",
+    "header_show_title",
+    "header_show_date",
+    "header_line",
+    "footer_visible",
+    "footer_show_number",
+    "footer_show_pages",
+    "footer_line",
+    "footer_text",
+    "footer_contact",
+    "footer_fields",
+)
