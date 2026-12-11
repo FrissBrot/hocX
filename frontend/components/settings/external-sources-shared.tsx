@@ -34,7 +34,11 @@ export type HolidayConfig = {
   bank: boolean;
   mode: "info" | "events";
   language: string | null;
+  /** Termine voraus laden: null = Standard (bis Ende übernächstes Jahr), sonst Monate ab heute */
+  months_ahead: number | null;
 };
+
+export const HOLIDAY_MONTHS_AHEAD = [3, 6, 12, 18, 24] as const;
 
 /** Nur hitobito (Mitglieder): Instanz, Ebene, Auswahl und Zähler (backend PeopleStatusRead). */
 export type PeopleStatus = {
