@@ -91,6 +91,8 @@ export type BrandOverrides = {
   header_line?: boolean | null;
   // «Logo mittig» (Designer D1, 1.15): Logo zentriert über der Kopfzeile
   header_logo_position?: "left" | "center" | null;
+  // Logogrösse in Kopf-/Fusszeile (Designer D2, 1.15)
+  header_logo_size?: "small" | "medium" | "large" | null;
   footer_visible?: boolean | null;
   footer_show_number?: boolean | null;
   footer_show_pages?: boolean | null;

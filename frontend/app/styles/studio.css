@@ -358,6 +358,29 @@
   border: 2px solid var(--accent);
 }
 
+/* Kontextleiste am Element (Designer D2): schwebt über dem gewählten Element der Vorschau */
+.studio-ctx-anchor { position: absolute; z-index: 4; transform: translate(-50%, calc(-100% - var(--space-2))); }
+.studio-ctx-anchor-below { transform: translate(-50%, var(--space-2)); }
+.studio-ctx-anchor-start { transform: translateY(calc(-100% - var(--space-2))); }
+.studio-ctx-anchor-end { transform: translateY(calc(-100% - var(--space-2))); }
+.studio-ctx-anchor-below.studio-ctx-anchor-start,
+.studio-ctx-anchor-below.studio-ctx-anchor-end { transform: translateY(var(--space-2)); }
+.studio-ctx-bar { display: flex; align-items: center; gap: var(--space-1); padding: var(--space-1); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--panel-solid); box-shadow: var(--shadow-popover); white-space: nowrap; }
+.studio-ctx-label { padding: 0 var(--space-2); font-size: var(--text-xs); font-weight: 700; }
+.studio-ctx-sep { width: 1px; height: 20px; background: var(--border); }
+.studio-ctx-group { display: inline-flex; align-items: center; gap: var(--space-1); }
+.studio-ctx-item,
+.studio-ctx-icon { --button-bg: transparent; --button-hover-bg: var(--neutral-bg); display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1); min-width: 32px; height: 32px; min-height: 32px; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-sm); background: var(--button-bg); color: var(--text); font-size: var(--text-sm); font-weight: 500; box-shadow: none; }
+.studio-ctx-icon { padding: 0; }
+.studio-ctx-item:hover,
+.studio-ctx-icon:hover { background: var(--button-hover-bg); }
+.studio-ctx-on,
+.studio-ctx-on:hover { --button-bg: var(--accent-soft); --button-hover-bg: var(--accent-soft); color: var(--accent-strong); font-weight: 600; }
+.color-input.studio-ctx-color { --button-bg: transparent; --button-hover-bg: var(--neutral-bg); display: inline-flex; width: auto; min-width: 32px; height: 32px; min-height: 32px; padding: 0 var(--space-3); border: 0; }
+.studio-ctx-color-face { display: inline-flex; align-items: center; gap: var(--space-1); }
+.studio-ctx-menu { display: grid; gap: var(--space-1); padding: var(--space-2) var(--space-3); }
+.studio-ctx-hint { margin: 0; color: var(--muted); font-size: var(--text-xs); text-align: center; }
+
 .studio-preview-hit-label {
   position: absolute;
   bottom: 100%;

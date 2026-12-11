@@ -12,6 +12,7 @@ import { DragEvent, useId, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { AppearanceEditor } from "@/components/documents/appearance-editor";
+import { ContextBar, MASTER_PREFIX, SOURCE_PREFIX } from "@/components/documents/designer/context-bar";
 import { AssetPicker } from "@/components/documents/asset-picker";
 import { isProtocolContent } from "@/components/documents/designer/block-appearance-panel";
 import { useDesigner } from "@/components/documents/designer/designer-context";
@@ -29,7 +30,7 @@ import { rovingKeyDown } from "@/lib/a11y/roving";
 import { Diagnostic, SimpleBlock, SimpleSetting, studioApi } from "@/lib/documents/api";
 import { brandVariant } from "@/lib/documents/appearance";
 import { AppearanceOverrides, BrandOverrides, insertNode, moveNode, moveWithinParent, removeNode, Spacing, TemplateContent, TemplateNode, TextContent, updateNode, withFreshIds } from "@/lib/documents/layout";
-import { conditionPreset, getPath, matchSimpleBlock, plainText, setPath, setVariant, textContent, toggleValue, variantValue } from "@/lib/documents/simple";
+import { conditionPreset, getPath, matchSimpleBlock, plainText, setPath, setToggle, setVariant, sizeChoice, sizeFor, textContent, toggleValue, variantValue } from "@/lib/documents/simple";
 
 type Tab = "design" | "content" | "page";
 type Props = { brandId: string | null; onDiagnostics: (items: Diagnostic[]) => void; onOpenAdvanced: () => void };
@@ -39,7 +40,6 @@ const TABS: { id: Tab; icon: StudioIconName }[] = [
   { id: "content", icon: "sections" },
   { id: "page", icon: "document" },
 ];
-const SOURCE_PREFIX = "source:";
 // Schriften im Einfach-Modus: serifenlos oder mit Serifen (Überschrift und Text gleich)
 const FONT_CHOICES = { sans: "liberation_sans", serif: "liberation_serif" } as const;
 // Ränder in mm (oben, rechts, unten, links); «Normal» = Standard von PageSetup (layout.py)
@@ -52,12 +52,15 @@ type MarginChoice = keyof typeof MARGINS;
 
 export function SimpleDesigner({ brandId, onDiagnostics, onOpenAdvanced }: Props) {
   const t = useTranslations("documentStudio");
-  const { content, protocolStructure } = useDesigner();
+  const { content, setContent, protocolStructure } = useDesigner();
   const [tab, setTab] = useState<Tab>("design");
   // Ausgewählter Knoten (oberste Ebene) und ggf. Baustein des Protokollinhalts («source:…»)
   const [selected, setSelected] = useState<string | null>(null);
   const [selectedSource, setSelectedSource] = useState<string | null>(null);
+  // Kontextleiste am Element (D2): Ziel des letzten Klicks in die Vorschau
+  const [bar, setBar] = useState<string | null>(null);
   const panelRef = useRef<HTMLElement | null>(null);
+  const previewRef = useRef<HTMLElement | null>(null);
   const names = useBlockNames();
   const baseId = useId();
   const tabId = (id: Tab) => `${baseId}-tab-${id}`;
@@ -75,22 +78,42 @@ export function SimpleDesigner({ brandId, onDiagnostics, onOpenAdvanced }: Props
   }
 
   function labelFor(nodeId: string): string | null {
+    if (nodeId.startsWith(MASTER_PREFIX)) return t(`contextBar.master.${nodeId.slice(MASTER_PREFIX.length)}`);
     if (nodeId.startsWith(SOURCE_PREFIX)) return sourceTitle(nodeId.slice(SOURCE_PREFIX.length)) ?? (protocolNode ? names.label(protocolNode) : null);
     if (titlePageIds.has(nodeId)) return t("simple.titlePage");
     const node = content.body.find((item) => item.id === nodeId);
     return node ? names.label(node) : null;
   }
 
-  function reveal(nodeId: string) {
+  // Zeile im Reiter «Inhalt» zeigen; «focus» legt den Fokus auf ihren Namen bzw. Schalter
+  function reveal(nodeId: string, focus?: string) {
     window.setTimeout(() => {
       const row = panelRef.current?.querySelector<HTMLElement>(`[data-simple-node="${CSS.escape(nodeId)}"]`);
       row?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
+      if (focus) row?.querySelector<HTMLElement>(focus)?.focus();
     }, 0);
   }
 
+  /** Klick in die Vorschau: Element wählen und die Kontextleiste daran öffnen. */
   function pick(nodeId: string) {
-    if (titlePageIds.has(nodeId)) {
+    setBar(nodeId);
+    setSelected(nodeId.startsWith(SOURCE_PREFIX) ? (protocolNode?.id ?? null) : nodeId);
+    setSelectedSource(nodeId.startsWith(SOURCE_PREFIX) ? nodeId.slice(SOURCE_PREFIX.length) : null);
+  }
+
+  /** Escape in der Leiste: schliessen, Fokus zurück auf das Element in der Vorschau. */
+  function closeBar() {
+    const target = bar;
+    setBar(null);
+    if (target) window.setTimeout(() => previewRef.current?.querySelector<HTMLElement>(`[data-hit="${CSS.escape(target)}"]`)?.focus(), 0);
+  }
+
+  /** «Mehr»: alle Einstellungen im Reiter «Inhalt» bzw. «Seite» (Titelseite, Kopf-/Fusszeile). */
+  function more(nodeId: string, focus = ".studio-simple-block-name") {
+    setBar(null);
+    if (titlePageIds.has(nodeId) || nodeId.startsWith(MASTER_PREFIX)) {
       setTab("page");
+      window.setTimeout(() => document.getElementById(tabId("page"))?.focus(), 0);
       return;
     }
     setTab("content");
@@ -98,13 +121,22 @@ export function SimpleDesigner({ brandId, onDiagnostics, onOpenAdvanced }: Props
       if (!protocolNode) return;
       setSelected(protocolNode.id);
       setSelectedSource(nodeId.slice(SOURCE_PREFIX.length));
-      reveal(protocolNode.id);
+      reveal(protocolNode.id, focus);
       return;
     }
     setSelected(nodeId);
     setSelectedSource(null);
-    reveal(nodeId);
+    reveal(nodeId, focus);
   }
+
+  /** Ausblenden aus der Leiste: Abschnitt aus, danach im Reiter «Inhalt» am Schalter (wieder einblenden). */
+  function hide(nodeId: string) {
+    setContent(updateNode(content, nodeId, { enabled: false }));
+    announce(t("contextBar.hidden", { name: labelFor(nodeId) ?? "" }));
+    more(nodeId, ".studio-simple-switch");
+  }
+
+  const barLabel = bar ? labelFor(bar) : null;
 
   return (
     <div className="studio-simple">
@@ -144,6 +176,7 @@ export function SimpleDesigner({ brandId, onDiagnostics, onOpenAdvanced }: Props
               selected={selected}
               selectedSource={selectedSource}
               onSelect={(id) => {
+                setBar(null);
                 setSelected((current) => (current === id ? null : id));
                 setSelectedSource(null);
               }}
@@ -159,8 +192,17 @@ export function SimpleDesigner({ brandId, onDiagnostics, onOpenAdvanced }: Props
           </div>
         </div>
       </aside>
-      <main className="studio-simple-preview" aria-label={t("designer.workspace")}>
-        <PreviewPanel brandId={brandId} onDiagnostics={onDiagnostics} picking={{ selected: selectedSource ? `${SOURCE_PREFIX}${selectedSource}` : selected, onPick: pick, labelFor }} />
+      <main ref={previewRef} className="studio-simple-preview" aria-label={t("designer.workspace")}>
+        <PreviewPanel
+          brandId={brandId}
+          onDiagnostics={onDiagnostics}
+          picking={{
+            selected: bar ?? (selectedSource ? `${SOURCE_PREFIX}${selectedSource}` : selected),
+            onPick: pick,
+            labelFor,
+            bar: bar && barLabel ? <ContextBar target={bar} label={barLabel} onClose={closeBar} onMore={() => more(bar)} onHide={content.body.some((node) => node.id === bar) ? () => hide(bar) : null} /> : null,
+          }}
+        />
       </main>
     </div>
   );
@@ -576,7 +618,7 @@ function SettingField({ node, block, setting }: { node: TemplateNode; block: Sim
     case "toggle":
       return (
         <label className="studio-simple-check">
-          <input type="checkbox" checked={toggleValue(node, setting)} disabled={!editable} onChange={(event) => replace(setPath(node, setting.path, event.target.checked))} />
+          <input type="checkbox" checked={toggleValue(node, setting)} disabled={!editable} onChange={(event) => replace(setToggle(node, setting, event.target.checked))} />
           <span>
             {label()}
             <span className="field-help">{label("help")}</span>
@@ -655,7 +697,7 @@ function SettingField({ node, block, setting }: { node: TemplateNode; block: Sim
                 disabled={!editable}
                 onChange={(event) => replace(setPath(node, setting.path, event.target.checked ? setting.options.filter((item) => item === option || current.includes(item)) : current.filter((item) => item !== option)))}
               />
-              <span>{t(`metadataField.${option}`)}</span>
+              <span>{block.key === "metadata" ? t(`metadataField.${option}`) : label(`option.${option}`)}</span>
             </label>
           ))}
         </fieldset>
@@ -671,6 +713,42 @@ function SettingField({ node, block, setting }: { node: TemplateNode; block: Sim
             {asset ? asset.name : source?.kind === "binding" ? t(`binding.${String(source.path ?? "").replace(/\./g, "_")}`) : t("simple.imageChoose")}
           </button>
           <AssetPicker open={picker} onClose={() => setPicker(false)} assets={assets} onAssetsChange={setAssets} canUpload={capabilities.manage_brand} defaultCategory="image" onPick={(picked) => replace(setPath(node, setting.path, { kind: "asset", asset_id: picked.id }))} />
+        </div>
+      );
+    }
+    case "align":
+    case "size": {
+      // Textstil (Kontextleiste D2): dieselben Stufen wie in der Leiste
+      const base = setting.kind === "size" ? Number((brand.tokens.typography as Record<string, unknown>)[setting.base]) || 12 : 0;
+      const value = setting.kind === "size" ? sizeChoice(node, setting, base) : String(getPath(node, setting.path) ?? "left");
+      const options = setting.kind === "size" ? Object.keys(setting.options) : setting.options;
+      return (
+        <div className="field-stack">
+          <span className="field-label">{label()}</span>
+          <SegmentedControl<string>
+            aria-label={label()}
+            value={value}
+            onChange={(option) =>
+              replace(setting.kind === "size" ? setPath(node, setting.path, sizeFor(base, setting.options[option])) : setPath(node, setting.path, option === "left" ? null : option))
+            }
+            options={options.map((option) => ({ value: option, label: t(`contextBar.${setting.kind}.${option}`), disabled: !editable }))}
+          />
+        </div>
+      );
+    }
+    case "color": {
+      const current = getPath(node, setting.path) as string | null | undefined;
+      return (
+        <div className="field-stack">
+          <span className="field-label">{label()}</span>
+          <span className="u-flex u-gap-2">
+            <ColorInput aria-label={label()} value={current ?? brand.colors.heading} disabled={!editable} suggestionsFromImage={null} onChange={(value) => replace(setPath(node, setting.path, value), setting.key)} />
+            {current ? (
+              <button type="button" className="button-ghost" disabled={!editable} onClick={() => replace(setPath(node, setting.path, null))}>
+                {t("document.reset")}
+              </button>
+            ) : null}
+          </span>
         </div>
       );
     }

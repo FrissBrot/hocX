@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import studio from "@/lib/documents/test/studio-catalog.generated.json";
 import type { SimpleCatalog } from "@/lib/documents/api";
-import { conditionPreset, getPath, matchSimpleBlock, plainText, setPath, setVariant, textContent, toggleValue, variantValue } from "./simple";
+import type { TemplateNode } from "@/lib/documents/layout";
+import { conditionPreset, getPath, matchSimpleBlock, plainText, setPath, setToggle, setVariant, sizeChoice, sizeFor, textContent, toggleValue, variantValue } from "./simple";
 
 const catalog = studio.catalog.simple as unknown as SimpleCatalog;
 
@@ -41,5 +42,27 @@ describe("simple mode helpers", () => {
     const styled = setVariant({ id: "t", type: "data_block", component: "todo_table" }, "todo", "checklist");
     expect(variantValue(styled, "todo")).toBe("checklist");
     expect(setVariant(styled, "todo", "").appearance).toEqual({});
+  });
+});
+
+describe("Kontextleiste (Designer D2)", () => {
+  const status = { key: "open_only", kind: "toggle" as const, path: "params.status", on: "open", off: "all", default: true };
+  const size = { key: "size", kind: "size" as const, path: "style.text.size", base: "size_title", options: { large: 1.25, medium: null, small: 0.8 } };
+  const node = { id: "n", type: "data_block" } as TemplateNode;
+
+  it("writes on/off values of a toggle and reads them back", () => {
+    expect(toggleValue(node, status)).toBe(true);
+    const off = setToggle(node, status, false);
+    expect(off.params).toEqual({ status: "all" });
+    expect(toggleValue(off, status)).toBe(false);
+    expect(toggleValue(setToggle(off, status, true), status)).toBe(true);
+  });
+
+  it("maps font sizes to steps relative to the corporate design", () => {
+    expect(sizeChoice(node, size, 26)).toBe("medium");
+    const large = setPath(node, size.path, sizeFor(26, 1.25));
+    expect(getPath(large, size.path)).toBe(33);
+    expect(sizeChoice(large, size, 26)).toBe("large");
+    expect(sizeChoice(setPath(node, size.path, 19), size, 26)).toBe("");
   });
 });

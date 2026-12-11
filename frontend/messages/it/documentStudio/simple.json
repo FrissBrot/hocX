@@ -229,6 +229,21 @@
         },
         "style": {
           "label": "Presentazione"
+        },
+        "open_only": {
+          "label": "Solo compiti aperti",
+          "help": "I compiti completati vengono omessi",
+          "short": "Solo aperti"
+        },
+        "columns": {
+          "label": "Colonne",
+          "option": {
+            "status": "Stato",
+            "assignee": "Responsabile",
+            "due": "Scadenza",
+            "protocol": "Verbale",
+            "tags": "Tag"
+          }
         }
       },
       "attendance": {
@@ -287,11 +302,29 @@
       "title": {
         "text": {
           "label": "Titolo"
+        },
+        "align": {
+          "label": "Allineamento"
+        },
+        "size": {
+          "label": "Dimensione"
+        },
+        "color": {
+          "label": "Colore"
         }
       },
       "subtitle": {
         "text": {
           "label": "Sottotitolo"
+        },
+        "align": {
+          "label": "Allineamento"
+        },
+        "size": {
+          "label": "Dimensione"
+        },
+        "color": {
+          "label": "Colore"
         }
       },
       "heading": {

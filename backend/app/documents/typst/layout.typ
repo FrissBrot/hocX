@@ -7,7 +7,7 @@
 #import "@preview/tiaoma:0.3.0": qrcode
 #import "lib/core.typ": tr, is-blank, border-w
 #import "base/blocks.typ": render-block
-#import "theme.typ": look, node-mark, with-appearance
+#import "theme.typ": box-mark, look, node-mark, with-appearance
 #import "base/rich.typ": render-rich
 
 // ── Längen und Stil ─────────────────────────────────────────────────────────
@@ -229,6 +229,13 @@
     let s = n.at("s", default: (:))
     let width = length-of(s.at("w", default: none), default: auto)
     let height = length-of(s.at("h", default: none), default: auto)
+    // Logo der Kopf-/Fusszeile (compiler: «logo»): Logogrösse der Vorlage (Designer D2)
+    let logo = n.at("logo", default: false)
+    if logo {
+      let scale = ctx.brand.at("header_logo_scale", default: 1)
+      if width != auto { width = width * scale }
+      if height != auto { height = height * scale }
+    }
     let body = if n.path == none {
       box(width: if width == auto { 40mm } else { width }, height: if height == auto { 20mm } else { height },
         stroke: (paint: ctx.c.border_strong, thickness: 0.6pt, dash: "dashed"), radius: 2pt,
@@ -236,6 +243,7 @@
     } else {
       image("/" + n.path, width: width, height: height, fit: n.fit)
     }
+    let body = if logo { box-mark(ctx, "master:logo", body) } else { body }
     let caption = if n.caption.len() > 0 { [#v(0.3em) #text(size: 0.85em, fill: ctx.c.muted, render-spans(n.caption))] } else { none }
     let inner = s
     let _ = inner.remove("w", default: none)

@@ -98,22 +98,36 @@ export type StudioCatalog = {
 
 // Modus «Einfach» (backend/app/documents/simple.py): bekannte Bausteine mit 1–3 Einstellungen
 export type SimpleSetting =
-  | { key: string; kind: "toggle"; path: string; default: boolean }
+  // on/off: Werte statt true/false (z. B. params.status «open»/«all»)
+  | { key: string; kind: "toggle"; path: string; default: boolean; on?: unknown; off?: unknown }
   | { key: string; kind: "variant"; appearance: string; options: string[] }
   | { key: string; kind: "text"; path: string }
   | { key: string; kind: "markdown"; path: string }
   | { key: string; kind: "names"; path: string }
   | { key: string; kind: "image"; path: string }
   | { key: string; kind: "multi"; path: string; options: string[]; default: string[] }
-  | { key: string; kind: "condition" };
+  | { key: string; kind: "condition" }
+  // Textstil (Kontextleiste D2): Grösse als Faktor auf brand.typography[base], null = wie im Erscheinungsbild
+  | { key: string; kind: "size"; path: string; base: string; options: Record<string, number | null> }
+  | { key: string; kind: "align"; path: string; options: string[] }
+  | { key: string; kind: "color"; path: string };
 export type SimpleBlock = {
   key: string;
   match: { type: string | string[]; component?: string[]; role?: string[] };
   settings: SimpleSetting[];
+  // Einstellungen direkt in der Kontextleiste am Element (Designer D2)
+  bar?: string[];
 };
+// Elemente der Kopf-/Fusszeile (Positionsmarke «master:<key>»), Einstellungen = Übersteuerungen der Vorlage
+export type SimpleMasterSetting =
+  | { key: string; kind: "logo" }
+  | { key: string; kind: "override"; field: string; options: string[] }
+  | { key: string; kind: "override_off"; field: string };
+export type SimpleMasterElement = { key: string; settings: SimpleMasterSetting[] };
 export type SimpleCatalog = {
   blocks: SimpleBlock[];
   add: string[];
+  master: SimpleMasterElement[];
   styles: string[];
   conditions: Record<string, Condition>;
 };

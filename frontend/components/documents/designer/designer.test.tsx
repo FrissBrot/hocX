@@ -739,8 +739,80 @@ describe("TemplateDesigner", () => {
       const hit = await screen.findByRole("button", { name: "Einleitung", pressed: false });
       fireEvent.click(hit);
       expect(screen.getByRole("button", { name: "Einleitung", pressed: true })).toBeInTheDocument();
-      expect(within(screen.getByRole("complementary", { name: "Dokument einfach gestalten" })).getByRole("textbox", { name: "Text" })).toHaveValue("Einleitung");
+      // Seit D2 öffnet der Klick die Kontextleiste am Element, der Reiter bleibt
+      expect(screen.getByRole("toolbar", { name: "Optionen für «Einleitung»" })).toBeInTheDocument();
       expect(api.previewDocument.mock.calls.at(-1)![3]).toEqual({ nodeBoxes: true });
+    });
+
+    it("opens a context bar at the clicked element; Escape returns focus, «Mehr» opens all settings (Designer D2)", async () => {
+      await renderDesigner({ simple: true });
+      await advance(400);
+      fireEvent.click(await screen.findByRole("button", { name: "Einleitung", pressed: false }));
+      const bar = screen.getByRole("toolbar", { name: "Optionen für «Einleitung»" });
+      // Fokus in der Leiste, ein Tab-Halt, Pfeile wandern
+      expect(bar).toContainElement(document.activeElement as HTMLElement);
+      expect(within(bar).getAllByRole("button").filter((item) => item.tabIndex === 0)).toHaveLength(1);
+      fireEvent.keyDown(document.activeElement as HTMLElement, { key: "ArrowRight" });
+      expect(document.activeElement).toBe(within(bar).getByRole("button", { name: "Mehr" }));
+      fireEvent.keyDown(document.activeElement as HTMLElement, { key: "Escape" });
+      expect(screen.queryByRole("toolbar")).not.toBeInTheDocument();
+      await advance(10);
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "Einleitung", pressed: true }));
+      fireEvent.click(screen.getByRole("button", { name: "Einleitung", pressed: true }));
+      fireEvent.click(within(screen.getByRole("toolbar")).getByRole("button", { name: "Mehr" }));
+      expect(screen.queryByRole("toolbar")).not.toBeInTheDocument();
+      expect(within(screen.getByRole("complementary", { name: "Dokument einfach gestalten" })).getByRole("textbox", { name: "Text" })).toHaveValue("Einleitung");
+    });
+
+    it("styles the title, the tasks and the header logo directly in the context bar (Designer D2)", async () => {
+      const content = contentFixture();
+      content.body = [
+        { id: "doc-title", type: "text", role: "title", content: { default: [{ t: "text", v: "Protokoll" }] } },
+        { id: "todos", type: "data_block", component: "todo_table", params: {} },
+        ...content.body,
+      ];
+      api.studioApi.getTemplate.mockResolvedValue(detail({ content }));
+      api.previewDocument.mockResolvedValue({
+        pages: ["data:image/png;base64,AAA"],
+        page_count: 1,
+        diagnostics: [],
+        template_id: null,
+        template_source: null,
+        design_hash: null,
+        node_boxes: [
+          { node_id: "master:logo", page: 1, x: 50, y: 20, width: 60, height: 25 },
+          { node_id: "doc-title", page: 1, x: 50, y: 120, width: 495, height: 40 },
+          { node_id: "todos", page: 1, x: 50, y: 200, width: 495, height: 80 },
+        ],
+        page_size: [595, 842],
+      });
+      await renderDesigner({ simple: true });
+      await advance(400);
+      fireEvent.click(await screen.findByRole("button", { name: "Titel", pressed: false }));
+      let bar = within(screen.getByRole("toolbar", { name: "Optionen für «Titel»" }));
+      fireEvent.click(bar.getByRole("button", { name: "Zentriert" }));
+      fireEvent.click(bar.getByRole("button", { name: "Gross" }));
+      expect(bar.getByRole("button", { name: "Gross" })).toHaveAttribute("aria-pressed", "true");
+      fireEvent.click(screen.getByRole("button", { name: "Pendenzen", pressed: false }));
+      bar = within(screen.getByRole("toolbar", { name: "Optionen für «Pendenzen»" }));
+      fireEvent.click(bar.getByRole("button", { name: "Kasten mit Kästchen" }));
+      expect(bar.getByRole("button", { name: "Nur offene" })).toHaveAttribute("aria-pressed", "true");
+      fireEvent.click(bar.getByRole("button", { name: "Nur offene" }));
+      fireEvent.click(bar.getByRole("button", { name: "Spalten" }));
+      fireEvent.click(screen.getByRole("checkbox", { name: "Tags" }));
+      fireEvent.keyDown(screen.getByRole("checkbox", { name: "Tags" }), { key: "Escape" });
+      fireEvent.click(screen.getByRole("button", { name: "Logo", pressed: false }));
+      bar = within(screen.getByRole("toolbar", { name: "Optionen für «Logo»" }));
+      fireEvent.click(bar.getByRole("button", { name: "Gross" }));
+      fireEvent.click(bar.getByRole("button", { name: "Logo ausblenden" }));
+      await advance(1300);
+      await waitFor(() => expect(api.studioApi.saveDraft).toHaveBeenCalled());
+      const saved = api.studioApi.saveDraft.mock.calls.at(-1)![1].content;
+      const size = Math.round(studio.brand_tokens.typography.size_title * 1.25);
+      expect(saved.body[0].style.text).toMatchObject({ align: "center", size });
+      expect(saved.body[1].appearance.todo.variant).toBe("checklist");
+      expect(saved.body[1].params).toMatchObject({ status: "all", columns: ["status", "assignee", "due", "protocol", "tags"] });
+      expect(saved.settings.brand_overrides).toMatchObject({ header_logo_size: "large", header_show_logo: false });
     });
 
     it("switches header and footer parts and the title page for this template only", async () => {
