@@ -1246,6 +1246,14 @@
         "writer"
       ]
     },
+    "GET /api/events/import-template": {
+      "handler": "events.download_event_import_template",
+      "allowed": [
+        "admin",
+        "writer"
+      ],
+      "serves_files": true
+    },
     "GET /api/events/people": {
       "handler": "events.list_event_people",
       "allowed": [

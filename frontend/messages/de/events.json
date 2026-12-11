@@ -147,17 +147,20 @@
   },
   "importModal": {
     "description": "Ordne die Spalten deiner Datei den Termin-Feldern zu und prüfe die Vorschau, bevor du importierst.",
-    "formatHelp": "Unterstützte Spalten sind z. B. `Startdatum` oder `Datum`, optional `Enddatum`, `Tag`, `Titel`, `Beschreibung` und `Teilnehmerzahl`. Die Spaltennamen müssen nicht exakt passen – ordne sie unten einfach den passenden Termin-Feldern zu.",
+    "formatHelp": "Die Spalten entsprechen dem CSV/Excel-Export der Termine: exportieren, in Excel bearbeiten und wieder importieren funktioniert ohne Umbenennen. Erkannt werden auch Spaltennamen auf Englisch, Französisch und Italienisch sowie ältere Dateien (z. B. «Datum», «Teilnehmer»). Eine Datei mit Passwort zuerst ohne Passwort speichern.",
     "importRows": "{count} Termine importieren",
     "previewColumns": {
-      "description": "Beschreibung",
       "endDate": "Enddatum",
       "number": "#",
       "participants": "Teilnehmer",
       "startDate": "Startdatum",
       "status": "Status",
       "tag": "Tag",
-      "title": "Titel"
+      "title": "Titel",
+      "time": "Zeit",
+      "location": "Standort",
+      "people": "Personen",
+      "more": "Weitere Felder"
     },
     "requiredFields": "Pflicht: Startdatum und Titel",
     "rowValid": "Gültig",
@@ -165,7 +168,25 @@
     "title": "Termine importieren (CSV/Excel)",
     "totalRows": "{count} Zeile(n) gesamt",
     "valid": "{count} gültig",
-    "withErrors": "{count} mit Fehlern"
+    "withErrors": "{count} mit Fehlern",
+    "templateCsv": "Beispieldatei (CSV)",
+    "templateXlsx": "Beispieldatei (Excel)",
+    "columnName": "Spalte",
+    "columnContent": "Inhalt",
+    "columnHelp": {
+      "title": "Pflicht. Titel des Termins.",
+      "startDate": "Pflicht. TT.MM.JJJJ, JJJJ-MM-TT oder Excel-Datum.",
+      "endDate": "Leer bei eintägigen Terminen. Gleiche Formate wie das Startdatum.",
+      "time": "Uhrzeit, z. B. 19:30, 19.30 oder 1930. Leer = ganztägig.",
+      "tag": "Genau ein Tag. Ein neuer Tag entsteht wie im Termin-Dialog.",
+      "text": "Freier Text.",
+      "markdown": "Freier Text, Zeilenumbrüche bleiben erhalten.",
+      "count": "Ganze Zahl ab 0.",
+      "cancelled": "«ja» für abgesagt, sonst leer.",
+      "people": "Namen oder E-Mail-Adressen, mehrere mit «;» getrennt. Eingetragen wird nur, wer eindeutig gefunden wird."
+    },
+    "peopleCount": "{count, plural, one {# Person} other {# Personen}}",
+    "withWarnings": "{count, plural, one {# Hinweis} other {# Hinweise}}"
   },
   "list": {
     "emptyTitle": "Keine Termine gefunden",
@@ -244,7 +265,7 @@
     "tag": "Ein Tag ordnet den Termin einer Art zu (z. B. «Sitzung», «Lager»). Protokoll-Blöcke und Abgaben filtern danach; ein Filter trifft jeden Tag, der den Suchtext enthält. Umbenennen ändert den Tag bei allen Terminen und in den Abgaben.",
     "cycles": "Standardmässig gehört ein Termin zum Zyklus, in den sein Datum fällt. Eine manuelle Zuordnung bleibt auch bei Datumsänderungen bestehen und steuert, in welchen Zyklusfiltern (Protokolle, Abgaben, Fotoalben) der Termin erscheint.",
     "currentCycle": "Standardmässig zeigt die Liste Termine des aktuellen und aller späteren Zyklen (z. B. ab dem laufenden Jahr). Mit dem Schalter erscheinen auch Termine früherer Zyklen.",
-    "csvImport": "Pflichtspalten sind Startdatum und Titel. hocX prüft keine Duplikate: eine Datei zweimal importieren legt die Termine doppelt an. Importierte Termine werden ihrem Zyklus nach Datum zugeordnet.",
+    "csvImport": "Pflichtspalten sind Startdatum und Titel, alle anderen Felder sind optional. Personen werden über Name oder E-Mail zugeordnet; nicht eindeutige Namen zeigt die Vorschau als Hinweis. hocX prüft keine Duplikate: eine Datei zweimal importieren legt die Termine doppelt an. Importierte Termine werden ihrem Zyklus nach Datum zugeordnet.",
     "docsLink": "Anleitung zu Terminen",
     "calendarDocsLink": "Termine im eigenen Kalender abonnieren",
     "roles": "Ordne Personen den Rollen des Termins zu. Die Felder «Spezial» sind frei verwendbar; unter Einstellungen › Termine lassen sie sich umbenennen oder ausblenden."
@@ -266,7 +287,11 @@
     "participantCountInvalid": "Zeile {row}: Teilnehmerzahl ist keine ganze Zahl",
     "participantCountTooLarge": "Zeile {row}: Teilnehmerzahl ist zu gross (höchstens {max, number})",
     "tagTooLong": "Zeile {row}: Tag ist länger als {max} Zeichen",
-    "dateOutOfRange": "Zeile {row}: Datum «{value}» liegt ausserhalb von 1900–2999"
+    "dateOutOfRange": "Zeile {row}: Datum «{value}» liegt ausserhalb von 1900–2999",
+    "timeFormat": "Zeile {row}: Uhrzeit «{value}» in «{column}» hat ein unbekanntes Format",
+    "numberInvalid": "Zeile {row}: «{column}» ist keine ganze Zahl",
+    "cancelledInvalid": "Zeile {row}: «Abgesagt» muss «ja» oder leer sein, nicht «{value}»",
+    "endTimeBeforeStart": "Zeile {row}: Ende liegt vor dem Beginn"
   },
   "dialog": {
     "moreActions": "Mehr: Löschen, Abgesagt markieren",
@@ -329,5 +354,11 @@
     "photosLabel": "{count, plural, one {# Foto} other {# Fotos}} von «{title}» ansehen",
     "summary": "{days, plural, one {# Tag} other {# Tage}} · {count, plural, one {# Aktivität} other {# Aktivitäten}}",
     "photosTotal": "{count, plural, =0 {Noch keine Fotos zugeordnet} one {{formatted} Foto im Termin} other {{formatted} Fotos im Termin}}"
+  },
+  "csvWarnings": {
+    "personNotFound": "Zeile {row}: «{value}» ({column}) nicht gefunden – wird nicht eingetragen",
+    "personAmbiguous": "Zeile {row}: «{value}» ({column}) ist nicht eindeutig – wird nicht eingetragen",
+    "peopleNoPermission": "Zeile {row}: Personen in «{column}» werden nicht eingetragen (Recht «Mitglieder ansehen» fehlt)",
+    "textTruncated": "Zeile {row}: Text in «{column}» wurde auf {max} Zeichen gekürzt"
   }
 }

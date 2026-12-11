@@ -29,6 +29,14 @@
   gap: var(--space-3);
 }
 
+/* Statusspalte der Import-Vorschau: Fehler/Gültig plus Hinweise untereinander */
+.event-import-status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
 /* ── Terminliste (components/events/event-manager.tsx) ─────────────
    Tag-Sidebar links, Monatsgruppen mit Datumskachel rechts. Tag-Farben kommen
    zur Laufzeit als --tag-color (Tag-Konfiguration bzw. TAG_COLORS). */

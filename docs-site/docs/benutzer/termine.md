@@ -70,17 +70,44 @@ bei einer Datumsänderung bestehen; eine unveränderte Standard-Zuordnung wander
 Datum mit. Die Zuordnung bestimmt, in welchen Zyklusfiltern (Protokolle, Abgaben,
 Fotoalben) der Termin erscheint.
 
-## CSV-Import {#csv-import}
+## Import und Export (CSV/Excel) {#csv-import}
 
-Über **CSV Import** lädst du eine ganze Jahresplanung auf einmal:
+Über **Import (CSV/Excel)** lädst du eine ganze Jahresplanung auf einmal, über **Export** holst du
+die Termine als CSV- oder Excel-Datei heraus. Beide sprechen **dasselbe Format**: exportieren, in
+Excel bearbeiten und wieder importieren funktioniert ohne Umbenennen von Spalten. Im
+Import-Dialog gibt es dazu **Beispieldatei (Excel)** und **Beispieldatei (CSV)** mit allen Spalten
+und zwei Beispielzeilen; **Format anzeigen** listet die Spalten mit ihrem Inhalt.
 
-- Pflichtspalten: **Startdatum** und **Titel**; optional Enddatum, Tag, Beschreibung,
-  Teilnehmerzahl. Die Spaltennamen müssen nicht exakt passen, du ordnest sie in der Vorschau
-  zu.
-- Datumsformate: `2026-04-29`, `29.04.2026`, `29/04/2026`, `2026/04/29`. Trennzeichen Komma,
-  Semikolon oder Tab.
+| Spalte | Inhalt |
+|---|---|
+| Titel | Pflicht. |
+| Startdatum | Pflicht. `29.04.2026`, `2026-04-29`, `29/04/2026` oder ein Excel-Datum. |
+| Enddatum | Leer bei eintägigen Terminen. |
+| Beginn, Ende | Uhrzeit, z. B. `19:30`, `19.30` oder `1930`. Leer = ganztägig. |
+| Tag | Genau ein Tag; ein neuer Tag entsteht wie im Termin-Dialog. |
+| Standort | Freier Text. |
+| Beschreibung, Programm | Freier Text, Zeilenumbrüche bleiben erhalten. |
+| Teilnehmerzahl | Ganze Zahl ab 0. |
+| Abgesagt | «ja» für abgesagt, sonst leer. |
+| Organisatoren, Leitungsteam, Teilnehmer (Namen), Spezial 1–3 | Namen oder E-Mail-Adressen, mehrere mit `;` getrennt. |
+| Spezial Text 1–3, Spezial Zeit 1–2, Spezial Zahl 1–3 | Wie die Spezialfelder im Termin. |
+
+- Spezialfelder heissen in Export, Beispieldatei und Import so, wie ihr sie unter
+  [Rollen und Zusatzfelder](#rollen-und-zusatzfelder) benannt habt; ausgeblendete Spezialfelder
+  fehlen.
+- Die Spaltennamen müssen nicht exakt passen: erkannt werden auch Spaltennamen auf Englisch,
+  Französisch und Italienisch und ältere Dateien (z. B. «Datum», «Teilnehmer»). Sonst ordnest du
+  die Spalten in der Vorschau zu. Trennzeichen Komma, Semikolon oder Tab.
+- **Personen** werden über Name (Anzeigename, «Vorname Nachname» oder «Nachname Vorname») oder
+  E-Mail zugeordnet. Eingetragen wird nur, wer eindeutig gefunden wird; nicht gefundene oder
+  mehrdeutige Namen zeigt die Vorschau als Hinweis, der Termin wird trotzdem importiert. Personen
+  ordnet nur zu, wer das Recht «Mitglieder ansehen» hat, über die E-Mail-Adresse nur mit dem
+  Recht «Kontaktdaten ansehen».
 - Die Vorschau zeigt jede Zeile mit Fehlern an; importiert wird erst, wenn alle Zeilen gültig
   sind.
+- Der Export ist standardmässig eine Excel-Datei mit Passwort. Für den Import die Datei zuerst
+  ohne Passwort speichern. In Excel-Dateien liest der Import höchstens 1000 Zeichen pro Zelle; ein
+  längerer Text wird gekürzt und in der Vorschau gemeldet.
 - hocX prüft **keine Duplikate**: Wer dieselbe Datei zweimal importiert, hat die Termine
   doppelt.
 - Importierte Termine werden ihrem Zyklus nach Datum zugeordnet.

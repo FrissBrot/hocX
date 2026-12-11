@@ -2634,13 +2634,28 @@
       "handler": "events.import_events_csv",
       "requires": [
         "meetings.edit"
+      ],
+      "branches": [
+        "participants.contacts",
+        "participants.read"
       ]
     },
     "POST /api/events/import-csv/preview": {
       "handler": "events.preview_events_csv",
       "requires": [
         "meetings.edit"
+      ],
+      "branches": [
+        "participants.contacts",
+        "participants.read"
       ]
+    },
+    "GET /api/events/import-template": {
+      "handler": "events.download_event_import_template",
+      "requires": [
+        "meetings.edit"
+      ],
+      "serves_files": true
     },
     "GET /api/events/people": {
       "handler": "events.list_event_people",

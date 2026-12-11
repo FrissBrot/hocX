@@ -1,11 +1,12 @@
 import json
 import uuid
+from typing import Literal
 
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 from sqlalchemy import func, select, update
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile, status
 from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel, Field, field_validator
 
@@ -124,6 +125,48 @@ async def _read_event_import(db: Session, user: CurrentUser, file: UploadFile) -
     return raw_bytes
 
 
+def _import_scope(user: CurrentUser, column_map: str) -> dict:
+    """Mandant, Zuordnung und Personenrecht eines Imports: Personen (Name/E-Mail) ordnet der Import
+    nur zu, wer Personen auswählen darf (participants.read, wie im Termin-Dialog)."""
+    return {
+        "tenant_id": user.current_tenant_id,
+        "column_map": _parse_column_map(column_map),
+        "people_allowed": user.can(P.PARTICIPANTS_READ),
+        # E-Mail-Adressen als Suchschlüssel nur mit Kontaktrecht (wie die Suche)
+        "contacts_allowed": user.can(P.PARTICIPANTS_CONTACTS),
+    }
+
+
+@router.get("/events/import-template")
+def download_event_import_template(
+    format: Literal["csv", "xlsx"] = Query(default="csv"),
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Beispieldatei für den Termin-Import: alle Spalten (Sprache der Person, eigene Namen der
+    Spezialfelder) und zwei Beispielzeilen - dasselbe Format wie der CSV/Excel-Export der Termine.
+    Enthält keine Personendaten, daher unverschlüsselt."""
+    require_permission(user, P.MEETINGS_EDIT)
+    from app.documents import exports as extra_formats
+    from app.documents.strings import strings_for
+    from app.models import Tenant
+    from app.schemas.event_field_config import EventFieldConfig
+    from app.services import event_table_format
+
+    strings = strings_for(user.preferred_language)
+    field_config = EventFieldConfig.from_stored(db.scalar(select(Tenant.event_field_config_json).where(Tenant.id == user.current_tenant_id)))
+    tables = [(strings.get("eventImport.sheet", "Termine"), event_table_format.template_rows(strings, field_config))]
+    filename = strings.get("eventImport.templateFile", "termine-importvorlage")
+    if format == "xlsx":
+        content = extra_formats.to_xlsx(tables)
+        media_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    else:
+        content = extra_formats.to_csv(tables)
+        media_type = "text/csv; charset=utf-8"
+    safe_name = "".join(char for char in filename if char.isascii() and (char.isalnum() or char in "-_")) or "events-import-template"
+    return Response(content=content, media_type=media_type, headers={"Content-Disposition": f'attachment; filename="{safe_name}.{format}"', "Cache-Control": "no-store"})
+
+
 @router.post("/events/import-csv/preview", response_model=EventImportPreview)
 async def preview_events_csv(
     file: UploadFile = File(...),
@@ -146,9 +189,9 @@ async def _preview_events_csv_impl(  # loop-ok: nur über run_coroutine_in_threa
     try:
         raw_bytes = await _read_event_import(db, user, file)
         if tabular_import.detect_format(raw_bytes, file.filename) == "xlsx":
-            return service.preview_table(db, tabular_import.parse_xlsx(raw_bytes), column_map=_parse_column_map(column_map))
+            return service.preview_table(db, tabular_import.parse_xlsx(raw_bytes), **_import_scope(user, column_map))
         content = raw_bytes.decode("utf-8-sig")
-        return service.preview_csv(db, content, column_map=_parse_column_map(column_map))
+        return service.preview_csv(db, content, **_import_scope(user, column_map))
     except CsvTooManyRows as exc:
         raise HTTPException(status_code=400, detail=exc.detail()) from exc
     except TabularImportError as exc:
@@ -180,10 +223,10 @@ async def _import_events_csv_impl(  # loop-ok: nur über run_coroutine_in_thread
         raw_bytes = await _read_event_import(db, user, file)
         if tabular_import.detect_format(raw_bytes, file.filename) == "xlsx":
             table = tabular_import.parse_xlsx(raw_bytes)
-            created = service.import_table(db, table, tenant_id=user.current_tenant_id, column_map=_parse_column_map(column_map))
+            created = service.import_table(db, table, **_import_scope(user, column_map))
         else:
             content = raw_bytes.decode("utf-8-sig")
-            created = service.import_csv(db, content, tenant_id=user.current_tenant_id, column_map=_parse_column_map(column_map))
+            created = service.import_csv(db, content, **_import_scope(user, column_map))
     except CsvTooManyRows as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail=exc.detail()) from exc
