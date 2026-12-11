@@ -1362,7 +1362,9 @@ def _asset_or_404(db: Session, user: CurrentUser, asset_id: uuid.UUID) -> Docume
 def list_document_assets(kind: Literal["image", "font"] | None = None, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     permissions.require_view(user)
     # Logo der Organisation als Bibliothekseintrag nachziehen (1.15, Bestand nach dem Update und
-    # verpasste Änderungen; idempotent, ohne Knopf). Ein unerwarteter Fehler blendet nur das Logo aus.
+    # verpasste Änderungen; idempotent, ohne Knopf). Bewusste Ausnahme zu SECURITY-RULES 3.1 wie
+    # ensure_default_brand in list_document_brands: kein Wert aus der Anfrage, das Ergebnis spiegelt
+    # nur den Serverzustand. Ein unerwarteter Fehler blendet nur das Logo aus.
     try:
         if tenant_logo.ensure_tenant_logo_asset(db, user.current_tenant_id, user_id=user.user_id):
             db.commit()

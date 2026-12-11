@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react";
 
 import { ApiError, browserApiFetch } from "@/lib/api/client";
+import { registerSessionCache } from "@/lib/session-caches";
 
 export type OrganizationDetails = {
   street: string;
@@ -72,6 +73,10 @@ export function countryName(code: string, locale: string): string {
 
 // Ein Abruf je Seite für alle Leser (Erscheinungsbild, Kopf-/Fusszeile im Designer); Speichern ersetzt ihn
 let cached: Promise<OrganizationDetails> | null = null;
+// Abmelden/Kontowechsel leert den Speicher (Adresse, Bank, IBAN; lib/session-caches.ts, PRIV-019)
+registerSessionCache(() => {
+  cached = null;
+});
 
 export async function loadOrganizationDetails({ fresh = false }: { fresh?: boolean } = {}): Promise<OrganizationDetails> {
   if (!cached || fresh) {

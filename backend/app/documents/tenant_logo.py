@@ -26,6 +26,7 @@ import hashlib
 import uuid
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.storage import MAIN, InvalidObjectKey, ObjectNotFound, get_object_store, validate_key
@@ -63,7 +64,9 @@ def sync_tenant_logo_asset(db: Session, tenant: Tenant, *, user_id: int | None =
         return current
     store = get_object_store()
     try:
-        content = store.get_bytes(MAIN, key)
+        from app.services.tenant_service import TENANT_PROFILE_IMAGE_MAX_BYTES
+
+        content = store.get_bytes(MAIN, key, max_bytes=TENANT_PROFILE_IMAGE_MAX_BYTES)
     except (ObjectNotFound, InvalidObjectKey):
         return current
     checksum = hashlib.sha256(content).hexdigest()
@@ -126,8 +129,9 @@ def ensure_tenant_logo_asset(db: Session, tenant_id: int, *, user_id: int | None
         sync_tenant_logo_asset(db, tenant, user_id=user_id)
         savepoint.commit()
         return True
-    except (asset_service.AssetValidationError, parser_client.ParserUnavailable):
-        # Erwartet (Kontingent voll, Bild abgelehnt, Parser kurz weg): Bibliothek bleibt wie sie ist
+    except (asset_service.AssetValidationError, parser_client.ParserUnavailable, IntegrityError):
+        # Erwartet (Kontingent voll, Bild abgelehnt, Parser kurz weg, gleichzeitiger zweiter Aufruf
+        # am eindeutigen Index uq_document_asset_tenant_logo): Bibliothek bleibt wie sie ist
         savepoint.rollback()
         return False
     except Exception:

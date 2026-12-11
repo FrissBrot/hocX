@@ -57,6 +57,8 @@ def _seed(engine) -> dict:
             "main": _brand(conn, tenant, "Standard", footer, default=True),
             "second": _brand(conn, tenant, "Kasse", other, default=False),
             "plain": _brand(conn, empty, "Leer", {}, default=True),
+            # Nur E-Mail erfasst: IBAN, Adresse usw. dürfen nach dem Update nicht neu erscheinen
+            "sparse": _brand(conn, tenant, "Knapp", {"organization": {"email": "info@verein.example"}, "layout": {"header_footer": {"footer_contact": True}}}, default=False),
         }
         ids["asset"] = conn.execute(
             text("INSERT INTO document_asset (tenant_id, kind, category, name, storage_path) VALUES (:t, 'image', 'logo', 'Logo', 'document_assets/x.png') RETURNING id"),
@@ -93,6 +95,10 @@ def _assert_upgraded(engine, ids: dict) -> None:
         assert second["organization"]["phone"] == ""
         assert (second["organization"]["street"], second["organization"]["postal_code"], second["organization"]["country"]) == ("Postweg", "9490", "LI")
         assert second["organization"]["address"] == ""
+        _revision, sparse = _tokens(conn, ids["sparse"])
+        assert sparse["organization"]["email"] == ""
+        assert sparse["layout"]["header_footer"]["footer_fields"] == ["email"]
+        assert "footer_fields" not in main["layout"]["header_footer"]
         # Profil ohne Angaben unverändert
         assert _tokens(conn, ids["plain"])[0] == 1
         assert conn.execute(text("SELECT tenant_logo_source FROM document_asset WHERE id = :a"), {"a": ids["asset"]}).scalar_one() is None

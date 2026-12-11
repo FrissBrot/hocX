@@ -423,7 +423,8 @@ def resolve_brand(db: Session, tenant_id: int, revision: DocumentBrandRevision |
         "place": organization.place or details.get("city", ""),
         "phone": contact["phone"],
         "email": contact["email"],
-        "iban": contact["iban"],
+        # Bank/IBAN sind intern: als Binding nur, wenn das Profil sie in der A4-Fusszeile zeigt
+        "iban": contact["iban"] if "iban" in hf.footer_fields else "",
         "uid": contact["uid"],
     }
     colors = tokens.colors.model_dump(mode="json", exclude={"custom"})

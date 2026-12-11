@@ -13,7 +13,8 @@
    wird in die neuen Felder übernommen - je Feld der Wert des Standardprofils, sonst des ersten
    Profils mit Wert, nur wenn er gültig ist. Profile mit genau diesem Wert bekommen eine neue
    Revision, in der das Feld leer ist (= «folgt der Organisation»); abweichende Werte bleiben als
-   Übersteuerung im Profil. Revisionen sind unveränderlich (Exporte halten die verwendete fest).
+   Übersteuerung im Profil. Hatte ein Profil mit eingeschalteter A4-Fusszeile eine Angabe bisher
+   leer, wird sie dort ausgeblendet, damit nach dem Update nichts neu erscheint (z. B. eine IBAN). Revisionen sind unveränderlich (Exporte halten die verwendete fest).
    Eine freie Adresse wird bestmöglich zerlegt ([Zusatz…, Strasse Nr., PLZ Ort, (Land)], z. B.
    «Sagengässli 4A, 6072 Sachseln»); passt sie nicht, bleibt sie vollständig im Adresszusatz.
    Abweichende Adressen anderer Profile werden ebenso in die Teilfelder des Profils zerlegt, wenn
@@ -122,6 +123,7 @@ _BRAND_FIELDS = {
     "text": ("layout", "header_footer", "footer_text"),
 }
 
+_FOOTER_FIELDS = ("address", "phone", "email", "website", "iban", "uid", "text")
 _ADDRESS_PARTS = ("street", "house_number", "address_extra", "postal_code", "city", "country")
 _IBAN_LENGTHS = {"CH": 21, "LI": 21, "DE": 22, "AT": 20, "FR": 27, "IT": 27, "LU": 20, "NL": 18, "BE": 16, "ES": 24, "GB": 22}
 _COUNTRY_WORDS = {
@@ -299,6 +301,16 @@ def _adopt_footer_values(bind) -> None:
                 path = _BRAND_FIELDS[field]
                 if _get(tokens, path) == source:
                     _clear(tokens, path)
+                    changed = True
+            # Nichts soll neu erscheinen: eine Angabe, die dieses Profil bisher leer hatte und die jetzt
+            # aus der Organisation käme (z. B. die IBAN aus einem anderen Profil), wird ausgeblendet
+            header_footer = (brand.tokens_json or {}).get("layout", {}).get("header_footer", {})
+            if header_footer.get("footer_contact"):
+                shown = header_footer.get("footer_fields")
+                shown = list(shown) if isinstance(shown, list) else list(_FOOTER_FIELDS)
+                newly = [field for field in adopted if field in shown and not _get(brand.tokens_json or {}, _BRAND_FIELDS[field])]
+                if newly:
+                    tokens.setdefault("layout", {}).setdefault("header_footer", {})["footer_fields"] = [field for field in shown if field not in newly]
                     changed = True
             # Abweichende Adresse dieses Profils: als Übersteuerung in Teilen, wenn eindeutig
             own_address = _get(tokens, ("organization", "address"))

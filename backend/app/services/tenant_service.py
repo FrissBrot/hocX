@@ -372,7 +372,6 @@ class TenantService:
 
         if profile_image is not None:
             await apply_tenant_profile_image(db, tenant, profile_image)
-            _sync_library_logo(db, tenant, actor.user_id)
             # Logo: nur protokollieren - bestätigt wird die Organisation, nicht ihr Bild
             # commit=False: Logo, Sprache und Name werden gemeinsam festgeschrieben - scheitert die
             # Umbenennung unter der Sperre (409), bleibt nichts halb gespeichert (Security-Review 1.12)
@@ -383,6 +382,10 @@ class TenantService:
             except identity_verification_service.TenantNameLockedError as exc:
                 db.rollback()
                 raise _name_locked_error() from exc
+        if profile_image is not None:
+            # Erst nach allen Prüfungen, die noch scheitern können: die Bibliotheksdatei liegt sonst
+            # nach einem Rollback ohne Verweis im Objektspeicher (Security-Review 1.15)
+            _sync_library_logo(db, tenant, actor.user_id)
 
         db.add(tenant)
         db.commit()
