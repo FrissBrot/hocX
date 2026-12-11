@@ -3408,6 +3408,16 @@ einem Service-Token (Details: `docs-site/docs/technik/externe-quellen.md#hitobit
 - **Schlüsselrotation:** wie eCamp (Abschnitt 31): `CONNECTIONS_SECRET_KEY_PREVIOUS`, der Job
   `connection_sync` verschlüsselt auch hitobito-Tokens neu.
 
+## 35a. Feiertage und Schulferien (OpenHolidays, 1.15)
+
+- **Zeitraum:** je Verbindung optional `config.months_ahead` (3/6/12/18/24 Monate ab heute); fehlt die Angabe
+  (Standard, auch Bestand), gilt wie bisher 1.1. des laufenden bis 31.12. des übernächsten Jahres, keine Migration.
+- **Zentraler Zwischenspeicher:** Redis-Schlüssel `openholidays:v1:<host>:<public|school>:<land>:<jahr>`
+  (+ `:lock`), nur öffentliche Rohdaten, mandantenunabhängig, von Backend und Job-Worker geteilt. 24 h frisch,
+  bei API-Ausfall bis 7 Tage Rückfall (Redis-TTL 7 Tage), höchstens 2 MB je Eintrag. Neu laden erzwingen:
+  `redis-cli --scan --pattern 'openholidays:v1:*' | xargs redis-cli del`. Ohne Redis ruft hocX die API
+  direkt ab (Plattform-Ratelimit 2/s bleibt).
+
 ## 36. Foto-Ansichten der Galerie (1.12)
 
 Der Foto-Viewer zeigt sofort das Vorschaubild (480 px) und lädt dann statt des Originals eine

@@ -50,6 +50,7 @@ def fake(monkeypatch):
     monkeypatch.setattr(holiday_routes, "enforce_rate_limit", lambda *a, **k: None)
     monkeypatch.setattr(routes, "enforce_rate_limit", lambda *a, **k: None)
     monkeypatch.setattr(holiday_sync, "_today", lambda: TODAY)
+    monkeypatch.setattr(holiday_api, "_shared_redis", lambda: None)  # zentraler Zwischenspeicher: test_holidays_shared_cache.py
     holiday_api.clear_cache()
     return server
 
@@ -570,3 +571,50 @@ def test_upcoming_lists_next_linked_events_with_manual_changes(db, fake):
     with pytest.raises(HTTPException) as error:
         routes.list_upcoming(connection_id, limit=5, db=db, user=no_events)
     assert error.value.status_code == 403
+
+
+# --- Zeitraum «Termine voraus laden» (1.15) ------------------------------------------------------
+
+
+def test_default_window_is_unchanged_and_rolling_window_crosses_year_boundary():
+    assert holiday_sync.window(date(2026, 12, 11)) == (date(2026, 1, 1), date(2028, 12, 31))
+    assert holiday_sync.window(date(2026, 12, 11), 12) == (date(2026, 12, 11), date(2027, 12, 11))
+    assert holiday_sync.window(date(2026, 11, 15), 3) == (date(2026, 11, 15), date(2027, 2, 15))
+    assert holiday_sync.window(date(2026, 8, 31), 6)[1] == date(2027, 2, 28)
+    assert holiday_sync.window(date(2027, 12, 31), 12)[1] == date(2028, 12, 31)
+
+
+def test_months_ahead_default_is_legacy_and_validation():
+    from app.services.connections.holidays.normalize import HolidayConfig
+    from app.services.connections.providers.base import InvalidSourceData
+
+    stored = {"country": "CH", "regions": ["CH-ZH"], "public": True, "school": False}  # Bestandsverbindung ohne Angabe
+    parsed = HolidayConfig.parse(stored)
+    assert parsed.months_ahead is None and "months_ahead" not in parsed.as_dict()  # unveränderte Einstellung = kein Abgleich nötig
+    assert HolidayConfig.parse({**stored, "months_ahead": 24}).months_ahead == 24
+    for bad in (5, 0, "12", True, 36):
+        with pytest.raises(InvalidSourceData):
+            HolidayConfig.parse({**stored, "months_ahead": bad})
+    assert HolidayConfigIn(country="CH").months_ahead is None
+    with pytest.raises(ValueError):
+        HolidayConfigIn(country="CH", months_ahead=7)
+
+
+def test_rolling_period_loads_fewer_events_and_change_applies_at_once(db, fake, monkeypatch):
+    tenant = make_tenant(db)
+    admin = _admin(db, tenant)
+    monkeypatch.setattr(holiday_sync, "_today", lambda: date(2026, 11, 20))
+    created = _create(db, admin, school=False, months_ahead=3)
+    assert min(event.event_date for event in _events(db, tenant.id)) >= date(2026, 11, 20)
+    assert max(event.event_date for event in _events(db, tenant.id)) <= date(2027, 2, 20)
+    short = len(_events(db, tenant.id))
+    holiday_routes.update_holiday_connection(
+        created.connection.id, HolidayConnectionUpdate(config=_config(school=False, months_ahead=24)), db=db, user=admin,
+    )
+    assert len(_events(db, tenant.id)) > short
+    assert holiday_sync.get_connection(db, tenant.id, created.connection.id).config["months_ahead"] == 24
+    # zurück auf den Standard: Termine bis Ende übernächstes Jahr, nichts geht verloren
+    holiday_routes.update_holiday_connection(
+        created.connection.id, HolidayConnectionUpdate(config=_config(school=False)), db=db, user=admin,
+    )
+    assert max(event.event_date for event in _events(db, tenant.id)) > date(2027, 12, 31)

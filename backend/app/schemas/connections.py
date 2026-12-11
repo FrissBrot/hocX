@@ -45,6 +45,8 @@ class HolidayConfigIn(BaseModel):
     bank: bool = False
     mode: Literal["info", "events"] = "info"
     language: str | None = Field(default=None, max_length=10)
+    # Termine voraus laden: None = Standard (bis Ende übernächstes Jahr), sonst Monate ab heute
+    months_ahead: Literal[3, 6, 12, 18, 24] | None = None
 
     @field_validator("regions", "groups")
     @classmethod

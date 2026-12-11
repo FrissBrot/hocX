@@ -118,10 +118,15 @@ class OpenHolidaysProvider(IntegrationProvider):
         """Feiertage (``public``) bzw. Schulferien (``school``) eines Landes, die das Jahr berühren."""
         if not COUNTRY_RE.match(country) or not 2000 <= year <= 2100:
             raise InvalidSourceData("invalid_country")
-        path = "/PublicHolidays" if kind == "public" else "/SchoolHolidays"
-        return self.get_list(
-            client, path, {"countryIsoCode": country, "validFrom": date(year, 1, 1).isoformat(), "validTo": date(year, 12, 31).isoformat()},
+        return _shared_holidays(
+            self.host(), kind, country, year,
+            lambda: _load_with_retry(lambda: self.get_list(client, *self._holiday_request(kind, country, year))),
         )
+
+    @staticmethod
+    def _holiday_request(kind: str, country: str, year: int) -> tuple[str, dict[str, str]]:
+        path = "/PublicHolidays" if kind == "public" else "/SchoolHolidays"
+        return path, {"countryIsoCode": country, "validFrom": date(year, 1, 1).isoformat(), "validTo": date(year, 12, 31).isoformat()}
 
     def _cached(self, key: tuple[str, ...], loader) -> list[dict]:
         """Frisch aus dem Zwischenspeicher (24 h), sonst laden - bei einem vorübergehenden Fehler
@@ -174,6 +179,91 @@ def _load_with_retry(loader):
 def clear_cache() -> None:
     with _cache_lock:
         _cache.clear()
+    try:
+        client = _shared_redis()
+        if client is None:
+            return
+        keys = list(client.scan_iter(match=f"{SHARED_PREFIX}*", count=200))
+        if keys:
+            client.delete(*keys)
+    except Exception:  # noqa: BLE001 - ohne Redis gibt es nichts zu leeren
+        pass
+
+
+# --- Zentraler Zwischenspeicher für Feiertage/Schulferien (Redis, mandantenunabhängig) ----------
+# Nur die öffentlichen Rohdaten der API (alle Sprachen, ganzes Land, ein Kalenderjahr) - nie etwas
+# eines Mandanten. Aus ihnen erzeugt jeder Verein seine Termine selbst (holidays.normalize). Alle
+# Prozesse (Backend, Worker) teilen ihn: je Schlüssel und Tag höchstens eine Anfrage an die API.
+SHARED_PREFIX = "openholidays:v1:"
+SHARED_MAX_BYTES = 2_000_000  # grösser: nicht ablegen (Speicherdruck), direkt weiterreichen
+SHARED_LOCK_SECONDS = 30
+SHARED_WAIT_SECONDS = 20.0
+SHARED_POLL_SECONDS = 0.25
+
+
+def _shared_redis():
+    try:
+        from app.core.redis_client import get_redis_sync
+
+        return get_redis_sync()
+    except Exception:  # noqa: BLE001 - ohne Redis direkt abrufen
+        return None
+
+
+def _shared_read(client, key: str) -> tuple[float, list[dict]] | None:
+    try:
+        raw = client.get(key)
+        if not raw:
+            return None
+        entry = json.loads(raw)
+        return float(entry["fetched"]), list(entry["data"])
+    except Exception:  # noqa: BLE001 - kaputter/fehlender Eintrag zählt als Fehltreffer
+        return None
+
+
+def _shared_holidays(host: str, kind: str, country: str, year: int, loader) -> list[dict]:
+    """Frisch (24 h) aus Redis, sonst unter einer Sperre laden (Single-Flight: parallele Läufe
+    warten, statt dieselbe Anfrage zu wiederholen) und ablegen; scheitert die API, gilt der
+    abgelaufene Eintrag bis 7 Tage."""
+    client = _shared_redis()
+    if client is None:
+        return loader()
+    key = f"{SHARED_PREFIX}{host}:{kind}:{country}:{year}"
+    lock_key = key + ":lock"
+    hit = _shared_read(client, key)
+    if hit is not None and hit[0] + CACHE_SECONDS > time.time():
+        return hit[1]
+    owner = False
+    try:
+        owner = bool(client.set(lock_key, "1", nx=True, ex=SHARED_LOCK_SECONDS))
+        deadline = time.monotonic() + SHARED_WAIT_SECONDS
+        while not owner and time.monotonic() < deadline:
+            time.sleep(SHARED_POLL_SECONDS)
+            waited = _shared_read(client, key)
+            if waited is not None and waited[0] + CACHE_SECONDS > time.time():
+                return waited[1]
+            owner = bool(client.set(lock_key, "1", nx=True, ex=SHARED_LOCK_SECONDS))
+    except Exception:  # noqa: BLE001 - Redis gestört: ohne Zwischenspeicher abrufen
+        return loader()
+    try:
+        data = loader()
+        try:
+            payload = json.dumps({"fetched": time.time(), "data": data})
+            if len(payload) <= SHARED_MAX_BYTES:
+                client.set(key, payload, ex=STALE_SECONDS)
+        except Exception:  # noqa: BLE001 - Ablegen ist optional
+            pass
+    except ProviderError:
+        if hit is not None and hit[0] + STALE_SECONDS > time.time():
+            return hit[1]
+        raise
+    finally:
+        if owner:
+            try:
+                client.delete(lock_key)
+            except Exception:  # noqa: BLE001 - die Sperre läuft von selbst ab
+                pass
+    return data
 
 
 def pick_text(texts: Any, language: str | None, *, fallbacks: tuple[str, ...] = ("DE", "EN")) -> str | None:
