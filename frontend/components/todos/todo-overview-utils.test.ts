@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import type { TodoListItem } from "@/types/api";
 import { canToggleTodo } from "@/lib/todo-permissions";
 import {
+  collectiveDigestChildren,
   dueInfo,
+  memberDueLabel,
   dueShortLabel,
   dueSubLabel,
   groupTodos,
@@ -83,6 +85,43 @@ describe("dueInfo / groupTodos", () => {
     expect(dueSubLabel(dueInfo(todo({ resolved_due_date: "2026-12-30" }), TODAY), t)).toBe("v2.inWeeks:count=6");
     expect(dueSubLabel(dueInfo(todo({ due_marker: "next_session" }), TODAY), t)).toBe("v2.dateOpen");
     expect(dueShortLabel(dueInfo(todo({ resolved_due_date: "2026-11-22" }), TODAY), t)).toBe("v2.boardDueSoon:date=22.11.,count=4");
+  });
+});
+
+describe("Sammelpendenz aus einer Abgabe (1.15)", () => {
+  const parent = todo({
+    id: "p", completion_mode: "individual", submission_assignment_id: "s1",
+    collective_with_submission: true, collective_next_due: "2026-11-15", collective_overdue: 2,
+  });
+  const late = todo({ id: "c1", parent_id: "p", submission_assignment_id: "s1", resolved_due_date: "2026-11-15" });
+  const soon = todo({ id: "c2", parent_id: "p", submission_assignment_id: "s1", resolved_due_date: "2026-11-25" });
+  const later = todo({ id: "c3", parent_id: "p", submission_assignment_id: "s1", resolved_due_date: "2027-01-20" });
+  const done = todo({ id: "c4", parent_id: "p", submission_assignment_id: "s1", resolved_due_date: "2026-11-10", todo_status_code: "done" });
+
+  it("Eltern-Zeile: bleibt «Mit Abgabe», nächste Frist und Zahl der überfälligen", () => {
+    const info = dueInfo(parent, TODAY);
+    expect(info).toMatchObject({ kind: "submission", group: "submission", tone: "overdue" });
+    expect(dueSubLabel(info, t)).toBe("v2.collectiveNextDue:date=15.11.,overdue=2");
+    // Eingesammelte Sammelpendenz aus dem Protokoll (eigenes Datum): massgebend sind die Personen
+    const collected = todo({ completion_mode: "individual", collective_with_submission: true, resolved_due_date: "2026-12-30", collective_next_due: "2026-11-20", collective_overdue: 0 });
+    expect(dueInfo(collected, TODAY)).toMatchObject({ group: "submission", tone: "soon" });
+    // Ohne offene Person: bisheriger Text
+    expect(dueSubLabel(dueInfo(todo({ completion_mode: "individual", submission_assignment_id: "s1" }), TODAY), t)).toBe("v2.closesAutomatically");
+  });
+
+  it("bald fällige und überfällige Personen zusätzlich einzeln, nur mit Eltern-Pendenz in der Liste", () => {
+    expect(collectiveDigestChildren([parent, late, soon, later, done], TODAY).map((item) => item.id)).toEqual(["c1", "c2"]);
+    // Ohne Eltern-Pendenz (eigene Pendenz der Person): keine zweite Zeile
+    expect(collectiveDigestChildren([late, soon], TODAY)).toEqual([]);
+    // Sammelpendenz ohne Abgabe: keine Einzelzeilen
+    const plain = todo({ id: "q", completion_mode: "individual" });
+    expect(collectiveDigestChildren([plain, todo({ id: "x", parent_id: "q", resolved_due_date: "2026-11-15" })], TODAY)).toEqual([]);
+  });
+
+  it("Frist je Person", () => {
+    expect(memberDueLabel("2026-11-15", TODAY, t)).toEqual({ label: "v2.overdueSinceDays:count=3", tone: "overdue" });
+    expect(memberDueLabel("2026-11-20", TODAY, t)).toEqual({ label: "v2.memberDue:date=20.11.2026", tone: "soon" });
+    expect(memberDueLabel(null, TODAY, t)).toBeNull();
   });
 });
 

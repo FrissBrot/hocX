@@ -119,6 +119,17 @@ mit «Auch über einen Link, ohne Anmeldung – nur wer den Link bekommt». Bere
 erledigt, eine neu hinzugefügte Person bekommt ihr eigenes Abgabefeld. Mehr in der
 [Abgabebox](abgabebox.md#sammelpendenz-abgabe).
 
+**Fristen bei einer Abgabe.** Kommt eine Sammelpendenz aus einer Abgabe (Termin- oder Listen-Abgabe
+oder eingesammelt), hat jede Person die Frist ihres Abgabefelds – die Fristen können also
+verschieden sein. Die Sammelpendenz steht in der Gruppe «Schliesst mit Abgabe»; unter «Mit Abgabe»
+zeigt sie die früheste Frist der noch offenen Personen, z. B. «Nächste Frist 23.01. · 1 überfällig»,
+rot bzw. orange, wenn eine Frist verpasst ist oder bald kommt. Personen, deren Frist verpasst ist
+oder in den nächsten 14 Tagen kommt, stehen zusätzlich einzeln in «Überfällig» bzw. «Nächste 14
+Tage» (Aufgabe, Person, Frist, «Aus Sammelpendenz «…»»); ein Klick öffnet die Sammelpendenz. Das
+gilt auch auf dem Smartphone. Aufgeklappt zeigt jede Person ihre Frist («Frist …») bzw. «seit …
+überfällig». Einzeln sieht diese Zeilen nur, wer die Sammelpendenz sieht; wer nur seine eigene
+Pendenz trägt, sieht wie bisher nur diese.
+
 ## Abgabe-Pendenzen {#abgabe-pendenzen}
 
 Eine Abgabe in der [Abgabebox](abgabebox.md) kann für die verantwortlichen Personen
@@ -162,6 +173,10 @@ Busse. Solange die Pendenz überfällig ist, läuft die Busse; beim Erledigen wi
 eingefroren und bleibt danach bestehen – auch wenn die Pendenz wieder geöffnet, verschoben oder
 gelöscht wird (siehe [Wann eine Busse eingefroren wird](bussen.md#einfrieren)). Wer eine Busse
 wieder entfernen darf, steht unter [Storno](bussen.md#storno).
+
+Bei einer Sammelpendenz gilt die Busse-Einstellung der Sammelpendenz für alle Personen, auch für
+Personen, die später dazukommen (z. B. ein neuer Termin einer Abgabe). Gebüsst wird jede Person nach
+ihrer eigenen Frist und höchstens einmal.
 
 Im Pendenz-Popup zeigt der Kasten **Busse** den aktuellen Stand. Wer «Finanzen verwalten» hat,
 kann dort die Busse [von Hand festlegen](bussen.md#von-hand). Dieser Kasten speichert separat mit

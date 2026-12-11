@@ -2458,6 +2458,12 @@ export type ProtocolTodo = {
   collective_done?: number | null;
   /** Nur an der Eltern-Pendenz: die Personen mit Status. */
   collective_members?: TodoCollectiveMember[] | null;
+  /** Nur an der Eltern-Pendenz (1.15): früheste Frist der offenen Personen (ISO-Datum). */
+  collective_next_due?: string | null;
+  /** Nur an der Eltern-Pendenz: offene Personen mit verpasster Frist. */
+  collective_overdue?: number | null;
+  /** Nur an der Eltern-Pendenz: die Personen haben Abgabefelder mit eigener Frist. */
+  collective_with_submission?: boolean | null;
 };
 
 export type TodoCollectiveMember = {
@@ -2467,6 +2473,8 @@ export type TodoCollectiveMember = {
   name: string | null;
   todo_status_code: string | null;
   completed_at: string | null;
+  /** Frist der Person (bei einer Abgabe die ihres Abgabefelds, 1.15) */
+  due?: string | null;
 };
 
 // Notizen und verknüpfte Dateien eines Todos - nur im Todo-Popup (GET/PUT
