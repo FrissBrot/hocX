@@ -10,12 +10,15 @@ import { attendanceRate, countsOf, fineSum, monthLabel, percentLabel, sumAttenda
 import { useYearOverview } from "@/components/statistics/use-statistics-overview";
 import { formatFineTotals } from "@/lib/utils/fine-stats";
 import { formatMoney } from "@/lib/utils/format";
+import { useFinesEnabled } from "@/lib/fines";
 
 const BAR_MONTHS = 6;
 
 /** Kompakte Statistik-Karte unten auf der Übersicht (Dashboard v2): laufendes Jahr. */
 export function MobileStatsCard({ year }: { year: number }) {
   const t = useTranslations("mobile");
+  // Bussen-System aus (1.15): keine Bussen-Kennzahlen (das Backend leert sie zusätzlich)
+  const showsFines = useFinesEnabled();
   const locale = useLocale();
   const router = useRouter();
   // Fehler: Karte ausblenden (die Statistik-Seite bleibt über die Navigation erreichbar)
@@ -24,7 +27,7 @@ export function MobileStatsCard({ year }: { year: number }) {
   if (!data?.protocols_total) return null;
   const recent = (data.attendance_over_time ?? []).slice(-BAR_MONTHS);
   const rate = attendanceRate(sumAttendance(data.attendance_over_time ?? []));
-  const finesVisible = data.fines_visible !== false;
+  const finesVisible = showsFines && data.fines_visible !== false;
 
   return (
     <MobileCard className="mobile-chart-card">

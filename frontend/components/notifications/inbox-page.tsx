@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 
 import { FilterTabs } from "@/components/ui/filter-tabs";
 import { StatusBanner } from "@/components/ui/status-banner";
+import { useFinesEnabled } from "@/lib/fines";
 import { GROUP_CATEGORIES, INBOX_GROUPS, groupByDay, type InboxGroup } from "@/lib/inbox/inbox-model";
 import type { InboxItem } from "@/types/api";
 
@@ -26,7 +27,12 @@ export function InboxPage({ showOrg }: { showOrg: boolean }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const groups = useMemo(() => INBOX_GROUPS.filter((group) => group !== "org" || showOrg), [showOrg]);
+  // Bussen-System aus (1.15): kein Bereich «Bussen» (die Einträge liefert das Backend dann nicht)
+  const showsFines = useFinesEnabled();
+  const groups = useMemo(
+    () => INBOX_GROUPS.filter((group) => (group !== "org" || showOrg) && (group !== "fines" || showsFines)),
+    [showOrg, showsFines],
+  );
   const requested = searchParams.get("group");
   const group: GroupFilter = groups.includes(requested as InboxGroup) ? (requested as InboxGroup) : "all";
   const unreadOnly = searchParams.get("unread") === "1";

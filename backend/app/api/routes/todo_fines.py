@@ -83,14 +83,16 @@ def _manage(user: CurrentUser) -> int:
 
 
 def _read_tariffs(user: CurrentUser) -> int:
-    """Tarife gelten auch für Anwesenheitsbussen (0172): dafür reicht das Feature finance."""
+    """Tarife gelten auch für Anwesenheitsbussen (0172): dafür reichen die Features finance und
+    fines (ohne todo_fines). Bussen aus (core/fines_switch.py) → 403 fines_disabled."""
     require_permission(user, P.FINANCES_READ)
     require_feature(user, F.FINANCE, write=False)
+    require_feature(user, F.FINES, write=False)
     return _tenant(user)
 
 
 def _manage_tariffs(user: CurrentUser) -> int:
-    require_permission(user, P.FINES_MANAGE)
+    require_permission(user, P.FINES_MANAGE)  # prüft auch Feature fines (Katalog)
     require_feature(user, F.FINANCE)
     return _tenant(user)
 

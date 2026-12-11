@@ -73,7 +73,8 @@
     },
     "finance": {
       "title": "Caisse",
-      "desc": "Configurer comptes et amendes."
+      "desc": "Configurer comptes et amendes.",
+      "descNoFines": "Configurer les comptes."
     },
     "abgabebox": {
       "title": "Boîte de dépôt",
@@ -105,7 +106,8 @@
     },
     "kasse": {
       "title": "Découvrir la caisse",
-      "desc": "Écritures, comptes et amendes."
+      "desc": "Écritures, comptes et amendes.",
+      "descNoFines": "Écritures et comptes."
     },
     "notify": {
       "title": "Notifications",
@@ -337,6 +339,7 @@
       "writerMay": "Procès-verbaux, dates, membres, fichiers, photos",
       "kassierFor": "Caisse",
       "kassierMay": "Comptes, amendes, décomptes",
+      "kassierMayNoFines": "Comptes, décomptes",
       "readerFor": "Toutes les autres personnes",
       "readerMay": "Lire les procès-verbaux, cocher ses propres tâches",
       "open": "Voir les rôles",
@@ -436,6 +439,7 @@
     },
     "finance": {
       "intro": "Comptes pour la caisse et la banque, plus les amendes issues des présences et des tâches.",
+      "introNoFines": "Comptes pour la caisse et la banque.",
       "open": "Ouvrir la caisse",
       "fines": "Configurer les amendes"
     },

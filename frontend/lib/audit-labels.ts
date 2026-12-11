@@ -45,7 +45,8 @@ export function auditVerb(action: string): AuditVerb {
   if (suffix.includes("collected")) return "collected";
   if (/(revoke|withdrawn|cancel|rejected|reopened)/.test(suffix)) return "revoked";
   if (/(publish|approved)/.test(suffix)) return "published";
-  if (/(updated|^update|change|synced|reordered|assigned|edit|reverted|regenerated|rotated|render|renamed|postponed)/.test(suffix)) return "updated";
+  // «switched»: Schalter umgestellt, z. B. finance_settings.fines_switched (Bussen ein/aus, 1.15)
+  if (/(updated|^update|change|synced|reordered|assigned|edit|reverted|regenerated|rotated|render|renamed|postponed|switched)/.test(suffix)) return "updated";
   return "other";
 }
 

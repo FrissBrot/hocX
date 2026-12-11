@@ -1,5 +1,6 @@
 import { SessionInfo } from "@/types/api";
 import { can, featureAccess, rolesLabel } from "@/lib/permissions";
+import { finesEnabled } from "@/lib/fines-access";
 import { NavIconKey } from "@/components/ui/nav-icons";
 
 // labelKey/titleKey sind next-intl-Schluessel im "nav"-Namespace (frontend/messages/<locale>/nav.json),
@@ -72,6 +73,8 @@ export type NavSession = Pick<SessionInfo, "permissions" | "current_tenant"> & P
  */
 export function buildNav(session: NavSession | null): NavGroup[] {
   const readsFinances = can(session, "finances.read");
+  // Bussen ein-/ausschaltbar (1.15): ohne Bussen-System kein Eintrag «Bussen»
+  const showsFines = finesEnabled(session);
 
   // `match` lists the sibling routes that share a section's tab strip (see RouteTabs), so the
   // section stays highlighted while one of its other tabs is open.
@@ -105,7 +108,7 @@ export function buildNav(session: NavSession | null): NavGroup[] {
       links: readsFinances
         ? [
             { href: "/finances", labelKey: "financeAccounts", icon: "finances", crumbs: { "/finances/years": "financeYears" } },
-            { href: "/fines", labelKey: "fines", icon: "fines" },
+            ...(showsFines ? [{ href: "/fines", labelKey: "fines", icon: "fines" as const }] : []),
           ]
         : [],
     },
@@ -163,8 +166,9 @@ export function buildSettingsNav(session: NavSession | null): SettingsGroup[] {
         ...(managesTemplates
           ? [{ href: "/task-packages", labelKey: "taskPackages", icon: "cycles" as const, area: { titleKey: "groups.tasks", hrefs: ["/todos", "/submission-assignments"] } }]
           : []),
-        // Tarife, Anwesenheit, Pendenzen-Regeln: mit finances.read und Feature finance.
-        ...(can(session, "finances.read") && featureAccess(session, "finance") !== "none"
+        // Tarife, Anwesenheit, Pendenzen-Regeln: mit finances.read und Feature finance, nur mit
+        // eingeschaltetem Bussen-System (1.15).
+        ...(can(session, "finances.read") && featureAccess(session, "finance") !== "none" && finesEnabled(session)
           ? [{ href: "/fine-settings", labelKey: "fineSettings", icon: "fines" as const, area: { titleKey: "groups.cash", hrefs: ["/finances", "/fines"] } }]
           : []),
         // Finanzen (1.12): Währung, vorher im Organisationsprofil; das Finanzpaket (1.13 ff.)

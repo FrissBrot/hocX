@@ -359,6 +359,15 @@ class BuildContext:
 
         return self.user is None or self.user.can(P.PARTICIPANTS_MANAGE) or self.user.can(P.ACCESS_MANAGE)
 
+    def fines_on(self, *, todo: bool = False) -> bool:
+        """Bussen der Organisation wirksam (Abo + Organisationsschalter, core/fines_switch.py),
+        lesend genügt; ``todo`` für Pendenzen-Bussen. Aus: Bussen-Blöcke ganz weglassen."""
+        from app.core import fines_switch
+        from app.core.features_generated import F
+
+        code = F.TODO_FINES.value if todo else F.FINES.value
+        return bool(self.memo(("fines_on", code), lambda: fines_switch.fines_enabled(self.db, self.tenant_id, code=code)))
+
     def own_fines_participant_id(self) -> int | None:
         """Bussen sind Personendaten: wie ``GET /api/fines`` sieht nur, wer ``reports.personal``
         hat, die Bussen aller Mitglieder. Alle anderen (z. B. Rolle «Leser» mit finances.read)

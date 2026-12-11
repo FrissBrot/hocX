@@ -10,6 +10,11 @@ Die Seite **Pendenzen-Bussen** hat dafür drei Tabs: *Bussen*, *Regeln* und *Tar
     «Personenbezogene Daten aller» hat – siehe [Wer sieht was?](#wer-sieht-was) und
     [Rollen & Berechtigungen](rollen.md).
 
+!!! info "Bussen ausgeschaltet?"
+    Pendenzen-Bussen gibt es nur, wenn die Organisation die Bussen unter **Einstellungen ›
+    Finanzen** eingeschaltet hat ([Bussen ein- und ausschalten](einstellungen.md#bussen)).
+    Ausgeschaltet entstehen keine neuen Bussen; bestehende bleiben gespeichert.
+
 ## Überblick {#ueberblick}
 
 hocX kennt zwei Arten von Bussen:

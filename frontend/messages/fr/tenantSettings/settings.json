@@ -114,7 +114,18 @@
     "currencyHelpPopover": "hocX ne convertit pas : un changement modifie seulement la désignation sur tous les comptes, amendes et exports. Les montants restent identiques.",
     "saved": "Devise enregistrée : {currency}",
     "saveFailed": "La devise n’a pas pu être enregistrée.",
-    "currencyInUse": "Un compte en devise étrangère utilise déjà cette devise. Choisis un autre libellé ou modifie d’abord ce compte."
+    "currencyInUse": "Un compte en devise étrangère utilise déjà cette devise. Choisis un autre libellé ou modifie d’abord ce compte.",
+    "finesTitle": "Amendes",
+    "finesDescription": "Activer ou désactiver tout le système d'amendes de l'organisation.",
+    "finesLabel": "Utiliser les amendes",
+    "finesHelp": "Désactivé : les amendes disparaissent partout dans hocX (procès-verbaux, tâches, caisse, statistiques, modèles). Aucune nouvelle amende n'est créée. Les données sont conservées et réapparaissent dès la réactivation.",
+    "finesReadOnly": "Les amendes ne sont plus comprises dans l'abonnement. Le commutateur ne peut être modifié qu'une fois qu'elles sont à nouveau réservées.",
+    "finesOn": "Amendes activées",
+    "finesOff": "Amendes désactivées",
+    "finesSaveFailed": "Le réglage n'a pas pu être enregistré.",
+    "finesOffConfirmTitle": "Désactiver les amendes ?",
+    "finesOffConfirmMessage": "Les amendes disparaissent de hocX pour toutes les personnes de l'organisation et aucune nouvelle amende n'est créée. Les amendes, tarifs et règles existants restent enregistrés ; les recettes comptabilisées restent dans la caisse.",
+    "finesOffConfirmLabel": "Désactiver"
   },
   "financeSettingsPage": {
     "description": "Réglages des comptes et des amendes de l'organisation."

@@ -52,7 +52,9 @@ def _assert_upgraded(engine, ids: dict) -> None:
     with engine.begin() as conn:
         assert conn.execute(text("SELECT mode FROM rls_enforcement")).scalar() == "enforce"
         for table, count in ids["counts"].items():
-            assert conn.execute(text(f"SELECT count(*) FROM {table}")).scalar() == count, table  # sql-ok: feste Namen
+            # 1040_fines_switch (1.15) ergänzt je Mandant mit finance die Zeile «fines» - nicht mitzählen
+            where = " WHERE feature_code <> 'fines'" if table == "tenant_feature" else ""
+            assert conn.execute(text(f"SELECT count(*) FROM {table}{where}")).scalar() == count, table  # sql-ok: feste Namen
         assert _as_app_without_context(conn, "SELECT count(*) FROM app_user") == 0
         assert _as_app_without_context(conn, "SELECT count(*) FROM tenant_feature") == 0
         assert _as_app_without_context(conn, "SELECT count(*) FROM photo_analysis_job") == 0

@@ -16,6 +16,8 @@ import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
 import { SETUP_STEP_PAGES, SETUP_WIZARD_HREF, isOpenStatus, setupErrorCode, setupStepHref } from "@/lib/setup/setup-links";
 import { useSetupState } from "@/lib/setup/use-setup";
+import { setupStepDescKey } from "@/components/setup/setup-flow";
+import { useFinesEnabled } from "@/lib/fines";
 import { formatDate } from "@/lib/utils/format";
 import type { SetupGroup, SetupMode, SetupState, SetupStep, SetupStepStatus } from "@/types/api";
 
@@ -56,6 +58,8 @@ type Props = {
 export function SetupOverview({ initialState = null, personal = false, showTeam = false, embedded = false }: Props) {
   const t = useTranslations("setupOverview.page");
   const tSetup = useTranslations("setup");
+  // Bussen-System aus (1.15): Kurzbeschreibungen ohne Bussen
+  const showsFines = useFinesEnabled();
   const confirm = useConfirm();
   const showToast = useToast();
   const { state, setState, failed, reload } = useSetupState(initialState);
@@ -190,7 +194,7 @@ export function SetupOverview({ initialState = null, personal = false, showTeam 
               {step.blocked && isOpenStatus(step.status) ? <Badge variant="neutral">{t("blocked")}</Badge> : null}
               {!step.permitted && withActions && isOpenStatus(step.status) ? <Badge variant="neutral">{t("needsPermission")}</Badge> : null}
             </span>
-            <span className="setup-overview-step-desc">{tSetup(`steps.${step.key}.desc`)}</span>
+            <span className="setup-overview-step-desc">{tSetup(setupStepDescKey(step.key, showsFines))}</span>
           </div>
         </td>
         <td>

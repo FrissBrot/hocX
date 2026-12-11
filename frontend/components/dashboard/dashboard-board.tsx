@@ -18,6 +18,7 @@ import type { SetupState } from "@/types/api";
 
 import { addWidget, hideWidget, moveWidget, packSpans, resizeWidget, spanClass } from "./dashboard-layout";
 import type { DashboardData, DashboardFocusId, DashboardLayoutItem, DashboardQuickAction, DashboardWidgetId, DashboardWidgetSize } from "./dashboard-types";
+import { useFinesEnabled } from "@/lib/fines";
 import { useDashboard } from "./use-dashboard";
 import { WidgetFrame } from "./widget-frame";
 import { AccessWidgetBody, FilesWidgetBody, OrgWidgetBody, ReviewWidgetBody, SecurityWidgetBody, SubsWidgetBody } from "./widgets-admin";
@@ -70,17 +71,24 @@ export function DashboardBoard({ initialData, userName, setupState = null, varia
   const cashAmountRef = useRef<HTMLInputElement>(null);
   const mobile = variant === "mobile";
   const customizing = draft !== null;
+  // Bussen ein-/ausschaltbar (1.15): «+ Busse» führt ohne Bussen-System ins Leere. Widgets filtert
+  // das Backend; die Schnellaktionen hier zusätzlich, sie werden nie gespeichert.
+  const showsFines = useFinesEnabled();
+  const quickActions = useMemo(
+    () => (data?.quick_actions ?? []).filter((code) => showsFines || code !== "new_fine"),
+    [data, showsFines],
+  );
 
   const quickEntries = useMemo<QuickActionEntry[]>(
     () =>
-      (data?.quick_actions ?? []).map((code) => ({
+      quickActions.map((code) => ({
         key: code,
         label: t(`quickActions.${code}`),
         onSelect: () => runQuickAction(code),
       })),
     // runQuickAction liest nur stabile Werte (Router, Ref, aktuelle Daten)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [data, t],
+    [quickActions, t],
   );
   // Smartphone: Schnellaktionen sitzen im «+» der unteren Navigation (mobile-shell.tsx)
   useRegisterDashboardQuickActions(mobile ? quickEntries : EMPTY_ACTIONS);
@@ -305,7 +313,7 @@ export function DashboardBoard({ initialData, userName, setupState = null, varia
         </div>
         <div className="dash-head-actions">
           {!mobile
-            ? data.quick_actions.map((code) => (
+            ? quickActions.map((code) => (
                 <button key={code} type="button" className="button-secondary" onClick={() => runQuickAction(code)}>
                   <span aria-hidden="true">+ </span>
                   {t(`quickActions.${code}`)}

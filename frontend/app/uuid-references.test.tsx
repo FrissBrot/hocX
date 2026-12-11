@@ -64,7 +64,7 @@ it.each([
 ])("passes finance and fine rights separately to the protocol editor (%j)", async (permissions, expected) => {
   const server = await import("@/lib/api/server");
   vi.spyOn(server, "requireSession").mockResolvedValueOnce(
-    { permissions, roles: [], current_tenant: { id: "t", enabled_features: ["finance"] } } as never,
+    { permissions, roles: [], current_tenant: { id: "t", enabled_features: ["finance", "fines"] } } as never,
   );
   fetchMock.mockImplementation(async (url: string) => {
     if (url === "/api/protocols/protocol") return { id: "protocol", template_id: "template", status: "geplant" };

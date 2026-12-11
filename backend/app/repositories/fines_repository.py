@@ -273,6 +273,12 @@ class FinesRepository:
         # protocol/participant/fine_type could otherwise both pass find_existing_fine's
         # empty duplicate check before either has committed its INSERT. Locking the parent
         # protocol row serializes concurrent create_fine calls for the same protocol instead.
+        # Bussen aus (Abo oder Organisationsschalter): keine neue Busse - die Route lehnt schon mit
+        # 403 fines_disabled ab, das hier sichert jeden weiteren Aufrufer (core/fines_switch.py)
+        from app.core import fines_switch
+
+        if not fines_switch.fines_enabled(db, tenant_id, write=True):
+            return None
         protocol_internal_id = public_id_service.resolve_internal_id(db, Protocol, payload.protocol_id, tenant_id=tenant_id)
         if protocol_internal_id is None:
             return None

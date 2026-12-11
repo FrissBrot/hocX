@@ -10,6 +10,8 @@ import { StatusBanner } from "@/components/ui/status-banner";
 import { TAG_COLORS } from "@/components/ui/tag-input";
 import { browserApiFetch } from "@/lib/api/client";
 import { featureAccess } from "@/lib/permissions";
+import { finesEnabled } from "@/lib/fines-access";
+import { setupStepDescKey } from "../setup-flow";
 
 import { SetupCheckList, SetupLinkCard, SetupNumberedList } from "../setup-parts";
 import { SetupPreview } from "../setup-preview";
@@ -54,19 +56,31 @@ export function PhotosStep({ ctx }: SetupStepProps) {
   );
 }
 
-function LinkStep({ ctx, step, href, extraHref }: SetupStepProps & { step: "finance" | "abgabebox" | "domain" | "claude" | "mprofile" | "notify"; href: string; extraHref?: string }) {
+function LinkStep({ ctx, step, href }: SetupStepProps & { step: "abgabebox" | "domain" | "claude" | "mprofile" | "notify"; href: string }) {
   const t = useTranslations(`setup.content.${step}`);
   const tStep = useTranslations(`setup.steps.${step}`);
   return (
     <SetupStepForm ctx={ctx}>
       <p className="muted setup-step-intro">{t("intro")}</p>
       <SetupLinkCard title={tStep("title")} description={tStep("desc")} href={href} label={t("open")} />
-      {extraHref ? <SetupLinkCard title={t("fines")} href={extraHref} label={t("fines")} /> : null}
     </SetupStepForm>
   );
 }
 
-export const FinanceStep = ({ ctx }: SetupStepProps) => <LinkStep ctx={ctx} step="finance" href="/finances" extraHref="/fine-settings" />;
+/** Kasse: Bussen-Konfiguration nur mit eingeschaltetem Bussen-System (1.15, sonst toter Link). */
+export function FinanceStep({ ctx }: SetupStepProps) {
+  const t = useTranslations("setup.content.finance");
+  const tSetup = useTranslations("setup");
+  const showsFines = finesEnabled(ctx.session);
+  return (
+    <SetupStepForm ctx={ctx}>
+      <p className="muted setup-step-intro">{t(showsFines ? "intro" : "introNoFines")}</p>
+      <SetupLinkCard title={tSetup("steps.finance.title")} description={tSetup(setupStepDescKey("finance", showsFines))} href="/finances" label={t("open")} />
+      {showsFines ? <SetupLinkCard title={t("fines")} href="/fine-settings" label={t("fines")} /> : null}
+    </SetupStepForm>
+  );
+}
+
 export const AbgabeboxStep = ({ ctx }: SetupStepProps) => <LinkStep ctx={ctx} step="abgabebox" href="/submission-assignments" />;
 export const DomainStep = ({ ctx }: SetupStepProps) => <LinkStep ctx={ctx} step="domain" href="/tenant-settings/domains" />;
 export const ClaudeStep = ({ ctx }: SetupStepProps) => <LinkStep ctx={ctx} step="claude" href="/tenant-settings/claude" />;
@@ -197,13 +211,15 @@ export function WorkStep({ ctx }: SetupStepProps) {
 
 export function KasseStep({ ctx }: SetupStepProps) {
   const t = useTranslations("setup.content.kasse");
+  // Bussen-System aus (1.15): kein Punkt «Bussen»
+  const showsFines = finesEnabled(ctx.session);
   return (
     <SetupStepForm ctx={ctx} nextLabel={t("next")}>
       <p className="muted setup-step-intro">{t("intro")}</p>
       <SetupNumberedList
         items={[
           { title: t("accountsTitle"), description: t("accountsDesc") },
-          { title: t("finesTitle"), description: t("finesDesc") },
+          ...(showsFines ? [{ title: t("finesTitle"), description: t("finesDesc") }] : []),
           { title: t("reportTitle"), description: t("reportDesc") },
         ]}
       />

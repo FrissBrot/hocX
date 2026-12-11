@@ -21,6 +21,7 @@ from app.services.event_categories import HOLIDAY_CATEGORY_ID
 FINANCE_CHARTS = {"finance_by_month", "fines_by_participant", "fines_by_type"}
 FINANCE_TABLES = {"fines_by_participant", "finance_by_month"}
 FINANCE_TILES = {"finesTotal"}
+FINE_KPIS = FINANCE_TILES  # Bussen-Kennzahlen (catalog.FINE_KPIS)
 
 
 def _month_label(value: str) -> str:
@@ -229,10 +230,15 @@ def _event_count(ctx: BuildContext, bounds) -> int:
 
 
 def provide_kpis(ctx: BuildContext, spec: BlockSpec, params: KpiTilesParams):
+    # Bussen ausgeschaltet (core/fines_switch.py): Bussen-Kennzahl weglassen; bleibt keine übrig,
+    # entfällt der ganze Block (kein leerer Kasten)
+    keys = [key for key in params.tiles if key not in FINE_KPIS or ctx.fines_on()]
+    if not keys:
+        return []
     bounds = resolve_period(ctx, params)
     tiles: list[KpiTile] = []
     todo_counts: tuple[int, int] | None = None
-    for key in params.tiles:
+    for key in keys:
         if key in FINANCE_TILES:
             ctx.require("finance")
         if key == "sessions":

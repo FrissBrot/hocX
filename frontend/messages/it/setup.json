@@ -73,7 +73,8 @@
     },
     "finance": {
       "title": "Cassa",
-      "desc": "Configurare conti e multe."
+      "desc": "Configurare conti e multe.",
+      "descNoFines": "Configurare i conti."
     },
     "abgabebox": {
       "title": "Casella di consegna",
@@ -105,7 +106,8 @@
     },
     "kasse": {
       "title": "Conoscere la cassa",
-      "desc": "Registrazioni, conti e multe."
+      "desc": "Registrazioni, conti e multe.",
+      "descNoFines": "Registrazioni e conti."
     },
     "notify": {
       "title": "Notifiche",
@@ -337,6 +339,7 @@
       "writerMay": "Verbali, date, membri, file, foto",
       "kassierFor": "Cassa",
       "kassierMay": "Conti, multe, rendiconti",
+      "kassierMayNoFines": "Conti, rendiconti",
       "readerFor": "Tutti gli altri",
       "readerMay": "Leggere i verbali, spuntare i propri compiti",
       "open": "Vedere i ruoli",
@@ -436,6 +439,7 @@
     },
     "finance": {
       "intro": "Conti per cassa e banca, più le multe da presenze e compiti.",
+      "introNoFines": "Conti per cassa e banca.",
       "open": "Aprire la cassa",
       "fines": "Configurare le multe"
     },

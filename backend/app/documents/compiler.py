@@ -31,7 +31,7 @@ from app.documents import bindings as binding_registry
 from app.documents.bindings import BindingDef, BindingEnvironment, BindingResolver, UnknownBindingError, format_value
 from app.documents.brand import BrandTokens, resolve_appearance, resolve_color
 from app.documents.brand_service import ResolvedBrand
-from app.documents.catalog import CATALOG, NEEDS_PROTOCOL, BlockSpec, validate_spec
+from app.documents.catalog import CATALOG, NEEDS_PROTOCOL, BlockSpec, fines_only, validate_spec
 from app.documents.conditions import ConditionError, condition_paths, evaluate
 from app.documents.context import AssetCollector, BuildContext, DocumentNotFoundError, DocumentPermissionError
 from app.documents.layout import (
@@ -951,6 +951,10 @@ def run_component(ctx: BuildContext, spec: BlockSpec, *, sample: bool = False, s
         from app.documents.samples import sample_blocks
 
         return _mark_empty(sample_blocks(spec, validated, strings or {}))
+    # Bussen ausgeschaltet (Abo oder Organisationsschalter): reine Bussen-Bausteine ganz
+    # weglassen - kein Fehler, kein leerer Kasten, kein Rechte-Platzhalter
+    if fines_only(spec.type, validated) and not ctx.fines_on():
+        return []
     # «Wofür» ein Recht fehlt (BuildContext.note_missing): Titel bzw. Art des Bausteins
     from app.documents.strings import text
 

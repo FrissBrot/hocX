@@ -232,6 +232,7 @@
     "custom_roles": "Custom roles",
     "photo_sharing": "Photo sharing",
     "document_designer": "Document designer",
+    "fines": "Fines",
     "todo_fines": "Task fines",
     "claude_access": "Claude access"
   },
@@ -244,6 +245,7 @@
     "custom_roles": "Create your own roles and adjust the permissions of the standard roles",
     "photo_sharing": "Public share links and albums shared with partner organisations",
     "document_designer": "Design your own document templates and building blocks in the Document Studio",
+    "fines": "Fines for attendance and tasks with rates, fine list and collection",
     "todo_fines": "Fines for tasks completed late, based on rules and rates",
     "claude_access": "Members can connect selected organisation data, read-only, to their own Claude"
   },

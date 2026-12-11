@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.core.cycle_utils import format_cycle_name
 from app.core.db import get_db
 from app.core.redis_client import get_redis_sync
+from app.core.features_generated import F
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_permission
 from app.models.entities import CycleConfig, FinanceAccount, ListDefinition, Participant
@@ -221,7 +222,7 @@ def _stats_cache_key(
     # sonst bekäme ein Leser das von einem Admin berechnete Ergebnis mit allen Personen aus dem
     # Cache (und umgekehrt ein Admin das gefilterte eines Lesers).
     finance = user.can(P.FINANCES_READ)
-    fines = user.has_feature("finance", write=False)
+    fines = _fines_visible(user)
     scope = own_key or "all"
     if restricted:
         # Eingeschränkte Leser sehen nur Zahlen ihrer Protokolle - eigener Eintrag je Konto.
@@ -374,8 +375,9 @@ def _compute_statistics_overview(
     )
 
     # ── Fines ────────────────────────────────────────────────────────────────
-    # Bussen nur mit gebuchtem Finanzmodul (lesend genügt), dieselbe Bedingung wie GET /fines.
-    fines_visible = user.has_feature("finance", write=False)
+    # Bussen nur mit gebuchtem Finanzmodul und wirksamem Bussen-Feature (lesend genügt), dieselbe
+    # Bedingung wie GET /fines. Bussen aus: alle Bussenfelder leer, fines_visible = False.
+    fines_visible = _fines_visible(user)
     # Auch die anonymen Summen nur aus lesbaren Protokollen (B-2), wie GET /fines.
     fines_by_participant = _fines_by_participant(db, tenant_id, bounds, protocol_scope, sees_everyone, own_key) if fines_visible else []
     fines_by_type = _fines_by_type(db, tenant_id, bounds, protocol_scope) if fines_visible else []
@@ -452,6 +454,12 @@ def _compute_statistics_overview(
 
 
 # ── Bausteine, die aktueller Zeitraum und Vorjahr gemeinsam nutzen ─────────────────────────────
+
+def _fines_visible(user: CurrentUser) -> bool:
+    """Bussen-Kennzahlen: Finanzmodul und Bussen wirksam (Abo + Organisationsschalter,
+    core/fines_switch.py) - lesend genügt."""
+    return user.has_feature(F.FINANCE, write=False) and user.has_feature(F.FINES, write=False)
+
 
 # label bleibt für ältere Clients; die Oberfläche übersetzt fine_type selbst (Audit 07, C8).
 _FINE_TYPE_LABELS = {"absent": "Unentschuldigt", "late": "Verspätet"}

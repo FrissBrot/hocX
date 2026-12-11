@@ -33,6 +33,7 @@ from sqlalchemy import and_, delete, func, or_, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from app.core.features_generated import F
 from app.models import InboxItem, NotificationPreference, Participant
 from app.notifications.catalog import CATEGORIES, INBOX_CATEGORIES, KINDS
 
@@ -435,10 +436,13 @@ def storage_threshold(db: Session, *, tenant_id: int, percent: int, recipient_id
 
 
 def visible_categories(user) -> list[str]:
-    """Kategorien, deren Einträge die Person sieht: Recht der Kategorie noch vorhanden."""
+    """Kategorien, deren Einträge die Person sieht: Recht der Kategorie noch vorhanden. Bussen
+    nur, solange sie wirksam sind (Abo und Organisationsschalter, core/fines_switch.py): bei
+    «aus» verschwinden die Einträge, nach dem Wiedereinschalten sind sie wieder da."""
     return sorted(
         key for key in INBOX_CATEGORIES
-        if CATEGORIES[key].permission is None or user.can(CATEGORIES[key].permission)
+        if (CATEGORIES[key].permission is None or user.can(CATEGORIES[key].permission))
+        and (key != "fines" or user.has_feature(F.FINES, write=False))
     )
 
 

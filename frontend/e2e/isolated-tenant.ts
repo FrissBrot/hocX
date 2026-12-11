@@ -97,7 +97,8 @@ function manifestArchive(name: string, admin: IsolatedAccount): Buffer {
   const manifest = {
     format_version: 10,
     tables: {
-      tenant: { name },
+      // Bussen an wie beim Demo-Mandanten (1.15: neue Organisationen starten mit Bussen aus)
+      tenant: { name, fines_enabled: true },
       // Die Standardrollen legt der Trigger beim Anlegen an; «admin» bleibt unverändert übernommen
       tenant_role: [{ id: 1, system_key: "admin" }],
       app_user: [{

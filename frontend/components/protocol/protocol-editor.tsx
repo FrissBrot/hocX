@@ -91,6 +91,8 @@ import { jumpToSection, prefersReducedMotion } from "@/components/protocol/docum
 import { createSectionSpy, type SectionSpy } from "@/components/protocol/section-spy";
 import { localIsoDate } from "@/lib/documents/todo-export-filter";
 import { useCompleteEvents } from "@/lib/protocol/use-complete-events";
+import { hasOnlyFineBlocks, isFineBlock } from "@/lib/protocol/fine-blocks";
+import { useFinesEnabled } from "@/lib/fines";
 
 type ProtocolEditorProps = {
   protocol: ProtocolSummary;
@@ -162,7 +164,7 @@ export function ProtocolEditor({
   initialFinanceTransactions,
   initialPendingTodos = [],
   forceReadOnly = false,
-  canViewFines = true,
+  canViewFines: canViewFinesProp = true,
   canReadFinances = true,
   canReadLists = true,
   closedBalances,
@@ -176,6 +178,9 @@ export function ProtocolEditor({
   initialAgendaItems,
   initialScrollPosition,
 }: ProtocolEditorProps) {
+  // Bussen ausgeschaltet (1.15): keine Bussen laden/zeigen, Bussenliste und Bussen-Diagramme ausblenden
+  const finesOn = useFinesEnabled();
+  const canViewFines = canViewFinesProp && finesOn;
   const t = useTranslations("protocols.editor");
   const tRoot = useTranslations("protocols");
   const tAgenda = useTranslations("agenda");
@@ -864,22 +869,27 @@ export function ProtocolEditor({
   const showHiddenElements = protocolStatus === "geplant" && !forceReadOnly;
   const derivedElementsRef = useRef(new WeakMap<ProtocolElement, ProtocolElement>());
   const derivedPlanningModeRef = useRef(isPlanningMode);
+  // Bussenliste und Bussen-Diagramme bei «aus» nicht zeigen (Daten bleiben)
+  const derivedFinesOnRef = useRef(finesOn);
   const visibleElements = useMemo(() => {
-    if (derivedPlanningModeRef.current !== isPlanningMode) {
+    if (derivedPlanningModeRef.current !== isPlanningMode || derivedFinesOnRef.current !== finesOn) {
       derivedElementsRef.current = new WeakMap();
       derivedPlanningModeRef.current = isPlanningMode;
+      derivedFinesOnRef.current = finesOn;
     }
     const cache = derivedElementsRef.current;
     return [...elements]
       // Ausgeblendete Traktanden nur im Vorbereitungsmodus (zum Wieder-Einblenden), sonst nie
       .filter((element) => element.is_visible_snapshot || showHiddenElements)
+      // Ein Punkt, der nur aus Bussen-Blöcken besteht, fällt bei «aus» ganz weg (kein leerer Kasten)
+      .filter((element) => finesOn || !hasOnlyFineBlocks(element.blocks))
       .map((element) => {
         const cached = cache.get(element);
         if (cached) return cached;
         const derived = {
           ...element,
           blocks: [...element.blocks]
-            .filter((block) => (isPlanningMode || block.is_visible_snapshot) && block.element_type_code !== "display")
+            .filter((block) => (isPlanningMode || block.is_visible_snapshot) && block.element_type_code !== "display" && (finesOn || !isFineBlock(block)))
             .sort((left, right) => left.sort_index - right.sort_index)
         };
         cache.set(element, derived);
@@ -887,7 +897,7 @@ export function ProtocolEditor({
       })
       .filter((element) => element.blocks.length > 0 || element.show_when_empty)
       .sort((left, right) => left.sort_index - right.sort_index);
-  }, [elements, isPlanningMode, showHiddenElements]);
+  }, [elements, isPlanningMode, showHiddenElements, finesOn]);
 
   const visibleElementIdsKey = visibleElements.map((element) => element.id).join(",");
 

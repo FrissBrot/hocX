@@ -15,6 +15,7 @@ from app.auth_security.step_up import ADMIN, require_recent_auth
 from app.core.csv_limits import CsvTooManyRows
 from app.core.db import get_db
 from app.core.rate_limit import enforce_rate_limit
+from app.core.features_generated import F
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_any_permission, require_permission
 from sqlalchemy import func, or_, select
@@ -143,7 +144,8 @@ def _overview_reads(db: Session, user: CurrentUser, participants: list[Participa
     invited = _pending_invite_user_ids(db, user.current_tenant_id, ids)
     pending_emails = account_links.pending_email_changes(db, ids) if user.can(P.ACCESS_MANAGE) or user.can(P.PARTICIPANTS_MANAGE) else {}
     tariffs: dict[int, uuid.UUID] = {}
-    if user.can(P.FINANCES_READ):
+    # Bussen-Tarif der Person nur mit wirksamen Bussen (core/fines_switch.py)
+    if user.can(P.FINANCES_READ) and user.has_feature(F.FINES, write=False):
         tariffs = dict(db.execute(
             select(FineTariffGroup.id, FineTariffGroup.public_id).where(FineTariffGroup.tenant_id == user.current_tenant_id)
         ).all())
