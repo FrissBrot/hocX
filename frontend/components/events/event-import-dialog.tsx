@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { ColumnMap, ColumnMappingModal } from "@/components/import/column-mapping-modal";
@@ -10,7 +10,6 @@ import { HelpPopover } from "@/components/ui/help-popover";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch, LONG_RUNNING_TIMEOUT_MS } from "@/lib/api/client";
 import { apiErrorMessage } from "@/lib/api/error-message";
-import { useEventFieldConfig } from "@/lib/hooks/use-event-field-config";
 import { formatDate } from "@/lib/utils/format";
 import type { EventImportPreview, EventSummary } from "@/types/api";
 
@@ -19,8 +18,9 @@ import type { EventImportPreview, EventSummary } from "@/types/api";
  * von der Terminseite (event-manager.tsx) und vom Einrichtungs-Assistenten (Schritt «Termine»).
  *
  * Seit 1.15 alle Felder eines Termins im selben Format wie der CSV/Excel-Export der Terminseite
- * (Backend `services/event_table_format.py`): Spaltenköpfe aus `documentPdf.eventImport.col.*`,
- * Spezialfelder mit dem eigenen Namen des Mandanten, ausgeblendete Spezialfelder fehlen.
+ * (Backend `services/event_table_format.py`). Die Zielfelder kommen aus `GET /api/events/import-format`
+ * (Spaltenköpfe in der Sprache der Person, Spezialfelder mit dem eigenen Namen des Mandanten,
+ * ausgeblendete fehlen) - dieselbe Definition zeigt «Beispiel anzeigen».
  */
 export const EVENT_IMPORT_FIELDS = [
   "title", "event_date", "event_end_date", "start_time", "end_time", "tag", "location", "description", "program",
@@ -29,20 +29,18 @@ export const EVENT_IMPORT_FIELDS = [
   "spezial_count2", "spezial_count3",
 ] as const;
 export type EventCsvTargetField = (typeof EVENT_IMPORT_FIELDS)[number];
-type TFunc = (key: string, values?: Record<string, string | number | Date>) => string;
+const REQUIRED_FIELDS: readonly string[] = ["title", "event_date"];
 
-const REQUIRED_FIELDS: readonly EventCsvTargetField[] = ["title", "event_date"];
+/** Zielfelder der Zuordnung aus der Spaltendefinition des Backends (nur bekannte Felder). */
+export function eventCsvTargetFields(columns: ImportFormatColumn[]): { field: EventCsvTargetField; label: string; required?: boolean }[] {
+  return columns
+    .filter((column): column is ImportFormatColumn & { field: EventCsvTargetField } => (EVENT_IMPORT_FIELDS as readonly string[]).includes(column.field))
+    .map((column) => ({ field: column.field, label: column.header, required: column.required || undefined }));
+}
 
-export function eventCsvTargetFields(
-  tPdf: TFunc,
-  label: (field: string, fallback: string) => string,
-  hidden: (field: string) => boolean,
-): { field: EventCsvTargetField; label: string; required?: boolean }[] {
-  return EVENT_IMPORT_FIELDS.filter((field) => !hidden(field)).map((field) => ({
-    field,
-    label: label(field, tPdf(`eventImport.col.${field}`)),
-    required: REQUIRED_FIELDS.includes(field) || undefined,
-  }));
+/** Rückfall, wenn die Spaltendefinition nicht geladen werden konnte: Feldnamen als Spaltenköpfe. */
+function fallbackFormat(): ImportFormat {
+  return { columns: EVENT_IMPORT_FIELDS.map((field) => ({ field, header: field, format: "text", required: REQUIRED_FIELDS.includes(field) })), rows: [] };
 }
 
 function importBody(file: File, columnMap: ColumnMap<EventCsvTargetField> | null): FormData {
@@ -66,11 +64,22 @@ export function EventImportDialog({
   onImported: (events: EventSummary[]) => void;
 }) {
   const t = useTranslations("events");
-  const tPdf = useTranslations("documentPdf");
   const tCommon = useTranslations("common");
   const showToast = useToast();
-  const eventFields = useEventFieldConfig();
-  const targets = useMemo(() => eventCsvTargetFields(tPdf, eventFields.label, eventFields.hidden), [tPdf, eventFields.label, eventFields.hidden]);
+  // Spaltendefinition einmal je Öffnen laden; die Zuordnung erscheint erst danach (Vorschläge
+  // brauchen die Zielfelder schon bei der ersten Vorschau).
+  const [format, setFormat] = useState<ImportFormat | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
+    browserApiFetch<ImportFormat>("/api/events/import-format")
+      .then((loaded) => active && setFormat(loaded))
+      .catch(() => active && setFormat(fallbackFormat()));
+    return () => {
+      active = false;
+    };
+  }, [open]);
+  const targets = useMemo(() => eventCsvTargetFields(format?.columns ?? []), [format]);
   const labelOf = useMemo(() => new Map(targets.map((target) => [target.field as string, target.label])), [targets]);
 
   // Übersetzbarer Zeilenfehler aus der Vorschau (error_code + Parameter), sonst Backend-Text.
@@ -112,7 +121,7 @@ export function EventImportDialog({
 
   return (
     <ColumnMappingModal<EventCsvTargetField, EventImportPreview>
-      open={open}
+      open={open && format !== null}
       onClose={onClose}
       title={t("importModal.title")}
       description={t("importModal.description")}
@@ -122,7 +131,7 @@ export function EventImportDialog({
       errorMessage={(error) => apiErrorMessage(error, tCommon, "csvImportErrors", t("toasts.previewFailed"))}
       help={
         <ImportFormatExample
-          loadFormat={() => browserApiFetch<ImportFormat>("/api/events/import-format")}
+          loadFormat={() => (format ? Promise.resolve(format) : browserApiFetch<ImportFormat>("/api/events/import-format"))}
           describe={describeColumn}
           downloads={{ csv: "/api/events/import-template?format=csv", xlsx: "/api/events/import-template?format=xlsx" }}
           intro={
