@@ -313,12 +313,13 @@ def dbsc_refresh(request: Request, db: Session = Depends(get_db)):
 # URL-Fragment (domain_bridge_service.resolve_bridge_redirect), und ein Token lebt nur Minuten.
 _BRIDGE_IP_LIMIT = 600
 _BRIDGE_TOKEN_LIMIT = 10
+_BRIDGE_WINDOW_SECONDS = 15 * 60
 
 
-def _limit_bridge(request: Request, token: str) -> None:
-    enforce_rate_limit(f"bridge-ip:{_source(request)}", limit=_BRIDGE_IP_LIMIT, period_seconds=15 * 60)
-    # Subjekt wird im Ratelimit gehasht (core.rate_limit.redis_key): das Token steht nicht im Redis-Schlüssel
-    enforce_rate_limit(f"bridge-token:{token}", limit=_BRIDGE_TOKEN_LIMIT, period_seconds=15 * 60)
+def _limit_bridge(request: Request, link: str) -> None:
+    enforce_rate_limit(f"bridge-ip:{_source(request)}", limit=_BRIDGE_IP_LIMIT, period_seconds=_BRIDGE_WINDOW_SECONDS)
+    # Je Link: das Subjekt wird im Ratelimit gehasht (core.rate_limit.redis_key), steht also nicht im Redis-Schlüssel
+    enforce_rate_limit("bridge-link:" + link, limit=_BRIDGE_TOKEN_LIMIT, period_seconds=_BRIDGE_WINDOW_SECONDS)
 
 
 @router.post("/bridge/preview", response_model=BridgePreviewRead)
