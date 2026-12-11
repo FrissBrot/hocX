@@ -82,12 +82,20 @@ export type BrandOverrides = {
   base_size?: number | null;
   // Stil (Design-Grundstil) sowie Kopf- und Fusszeile nur für diese Vorlage (Modus «Einfach»)
   appearance_base?: string | null;
+  // Kopf-/Fusszeile (Studio P4): null = wie im Erscheinungsbild, gesetzt = fest für diese Vorlage;
+  // *_visible false blendet den Bereich ganz aus (header-footer-settings.tsx)
+  header_visible?: boolean | null;
   header_show_logo?: boolean | null;
   header_show_title?: boolean | null;
   header_show_date?: boolean | null;
+  header_line?: boolean | null;
+  footer_visible?: boolean | null;
   footer_show_number?: boolean | null;
   footer_show_pages?: boolean | null;
+  footer_line?: boolean | null;
   footer_text?: string | null;
+  footer_contact?: boolean | null;
+  footer_fields?: ("address" | "phone" | "email" | "website" | "iban" | "uid" | "text")[] | null;
 };
 
 export type TemplateSettings = {

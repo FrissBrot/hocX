@@ -275,6 +275,17 @@ Seitenaufbau) und die Kopf-/Fusszeilen-Schalter aus `BrandHeaderFooter`; `brand.
 wendet sie an, die Seitenvorlagen fragen sie über `brand.*`-Bedingungen ab (auch die der
 Designs, `examples._running_master`).
 
+**Kopf-/Fusszeile je Vorlage (1.15, Studio P4):** `BrandOverrides` übersteuert jedes Feld aus
+`brand.HEADER_FOOTER_OVERRIDES` einzeln (`None` = wie im Erscheinungsbild, gesetzt = fest),
+neu auch `header_line`, `footer_line`, die A4-Fusszeile `footer_contact`/`footer_fields` und
+`header_visible`/`footer_visible`. Die beiden letzten stehen auch in `BrandHeaderFooter` (immer
+`True` im Profil) und gehen als `brand.header_visible`/`footer_visible` nach Typst;
+`main.typ` (`slot-content`) lässt den Bereich dann bei jeder Seitenvorlage weg, auch bei
+eigenen. UI: `designer/header-footer-settings.tsx` (Einfach-Modus «Seite» und Leiste
+«Dokument»), Modus je Bereich «Wie im Erscheinungsbild»/«Angepasst»/«Ausgeblendet»; der Wechsel
+auf «Wie im Erscheinungsbild» löscht alle Felder des Bereichs. Weitere Varianten (z. B. Logo
+mittig, Designer D1) kommen als zusätzliche optionale Felder dazu, ohne Migration.
+
 **Klick in die Vorschau:** `POST /api/documents/preview?node_boxes=true` setzt `node_marks` im
 Dokument. Typst schreibt dann am Anfang und Ende jedes Knotens der obersten Ebene (Inhalt,
 Titelseite) und jedes Bausteins mit Herkunft (`source:<schlüssel>`) eine Positionsmarke

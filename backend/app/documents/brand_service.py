@@ -452,6 +452,9 @@ def resolve_brand(db: Session, tenant_id: int, revision: DocumentBrandRevision |
             "empty_blocks": layout.empty_blocks,
         },
         "appearance": resolve_appearance(tokens),
+        # Kopf-/Fusszeile ganz ausgeblendet (Vorlage, layout.BrandOverrides) → main.typ slot-content
+        "header_visible": hf.header_visible,
+        "footer_visible": hf.footer_visible,
         # Briefpapier (main.typ): Bildpfade im Compile-Root, Satzspiegel in mm
         "stationery": {
             "first": paths["letterhead"],

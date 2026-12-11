@@ -37,7 +37,9 @@
   let source = if use-first { first } else { master }
   let node = source.at(slot, default: none)
   let hidden = stationery != none and stationery-path() != none and stationery.at(if slot == "header" { "hide_header" } else { "hide_footer" }, default: false)
-  if node != none and not hidden { render-node(ctx, node) }
+  // Vorlage blendet Kopf- bzw. Fusszeile ganz aus (Studio «Kopf- und Fusszeile» → «Ausgeblendet»)
+  let off = brand.at(if slot == "header" { "header_visible" } else { "footer_visible" }, default: true) == false
+  if node != none and not hidden and not off { render-node(ctx, node) }
 }
 
 #let background-content(master, first, draft-watermark) = {

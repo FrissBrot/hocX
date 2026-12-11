@@ -12,6 +12,7 @@ import { useTranslations } from "next-intl";
 import { AssetPicker } from "@/components/documents/asset-picker";
 import type { DocumentSection } from "@/components/documents/designer/right-panel";
 import { modeAllows, useDesigner } from "@/components/documents/designer/designer-context";
+import { HeaderFooterSettings } from "@/components/documents/designer/header-footer-settings";
 import { CheckField, ColorField, ConditionEditor, Field, NumberField, SpacingField } from "@/components/documents/designer/fields";
 import { locales } from "@/i18n/locale-config.generated";
 import { bindingLabel } from "@/components/documents/studio-labels";
@@ -204,8 +205,11 @@ export function DocumentPanel({ brandId, brandMode, onBrandChange, onBrandModeCh
           <AssetPicker open={logoPicker} onClose={() => setLogoPicker(false)} assets={assets} onAssetsChange={setAssets} canUpload={capabilities.manage_brand} defaultCategory="logo" onPick={(asset) => setOverrides({ logo_asset_id: asset.id }, "logo")} />
         </Section>
 
-        {modeAllows(mode, "advanced") && (
-          <Section title={t("workspace.document.headerFooter")} {...sectionProps("headerFooter")}>
+        <Section title={t("workspace.document.headerFooter")} {...sectionProps("headerFooter")}>
+          {/* Studio P4: Kopf-/Fusszeile je Vorlage (wie im Erscheinungsbild / angepasst / ausgeblendet) */}
+          <HeaderFooterSettings />
+          {modeAllows(mode, "advanced") && (
+          <>
             <p className="field-help">{t("document.mastersHelp")}</p>
             {content.masters.map((master) => (
               <fieldset key={master.id} className="studio-fieldset">
@@ -245,8 +249,9 @@ export function DocumentPanel({ brandId, brandMode, onBrandChange, onBrandModeCh
                 </Field>
               </>
             )}
-          </Section>
-        )}
+          </>
+          )}
+        </Section>
 
         <Section title={t("workspace.document.advanced")} {...sectionProps("advanced")}>
           <Field label={t("document.numbering")}>
