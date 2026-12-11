@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import type { Route } from "next";
 import { ChangeEvent, DragEvent, FormEvent, MutableRefObject, useEffect, useRef, useState } from "react";
@@ -9,7 +10,6 @@ import { useTranslations } from "next-intl";
 import { initials } from "@/components/protocol/collaboration-presence";
 import { domainStatus, TenantDomainRowContent } from "@/components/settings/tenant-domain-row";
 import { useTenantDomains } from "@/components/settings/tenant-domains-manager";
-import { OrganizationDetailsSection } from "@/components/settings/organization-details-section";
 import { ProfileSection } from "@/components/settings/profile-section";
 import { CopyField } from "@/components/ui/copy-field";
 import { TenantLanguageField } from "@/components/settings/tenant-language-field";
@@ -20,6 +20,11 @@ import { useToast } from "@/contexts/toast-context";
 import { SetupPreview } from "@/components/setup/setup-preview";
 import { PROFILE_IMAGE_ACCEPT, profileImageErrorMessage, profileImageProblem } from "@/lib/utils/profile-image";
 import { TenantSummary } from "@/types/api";
+
+// Kontakt- und Rechnungsangaben (IBAN/UID) nur bei Bedarf nachladen, nicht in jedem Einstellungs-Bündel.
+const OrganizationDetailsSection = dynamic(
+  () => import("@/components/settings/organization-details-section").then((module) => module.OrganizationDetailsSection),
+);
 
 /** Eingebettet im Einrichtungs-Assistenten: ohne eigenen «Speichern»-Knopf. Gespeichert wird über
  *  `saveRef` («Speichern und weiter» des Schritts), Enter in einem Feld löst `onSubmitRequest` aus. */
