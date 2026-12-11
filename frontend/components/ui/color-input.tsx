@@ -7,7 +7,7 @@
 // 1.13: Pipette (EyeDropper-API, nur Chromium/Edge), Farbe per Klick aus dem Logo (alle Browser)
 // und Vorschläge «Aus eurem Logo» (dominante Farben, rein im Browser berechnet, lib/color).
 
-import { KeyboardEvent, MouseEvent, PointerEvent, RefObject, useEffect, useId, useRef, useState } from "react";
+import { KeyboardEvent, MouseEvent, PointerEvent, ReactNode, RefObject, useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { createPortal } from "react-dom";
 
@@ -99,6 +99,8 @@ type Props = {
   suggestionsFromImage?: string | null;
   /** Farbe dient als Hauptfarbe (Text/Titel auf Weiss): zu wenig Kontrast kennzeichnen */
   contrastHint?: boolean;
+  /** Statt der Farbfläche im Knopf, z. B. «+» für «eigene Farbe» neben Farbkreisen */
+  icon?: ReactNode;
 };
 
 export function ColorInput({
@@ -111,6 +113,7 @@ export function ColorInput({
   className,
   suggestionsFromImage,
   contrastHint,
+  icon,
 }: Props) {
   const t = useTranslations("common");
   const [open, setOpen] = useState(false);
@@ -132,7 +135,7 @@ export function ColorInput({
         disabled={disabled}
         onClick={() => setOpen((current) => !current)}
       >
-        <span className="color-input-swatch" style={{ background: hex }} aria-hidden="true" />
+        {icon ?? <span className="color-input-swatch" style={{ background: hex }} aria-hidden="true" />}
       </button>
       {open && (
         <ColorPopover

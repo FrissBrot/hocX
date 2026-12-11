@@ -37,12 +37,6 @@
   "simple": {
     "title": "Impaginare il documento",
     "titlePage": "Pagina del titolo",
-    "step": {
-      "look": "Aspetto",
-      "content": "Contenuto",
-      "page": "Pagina"
-    },
-    "contentSummary": "{visible} di {total} blocchi visibili",
     "contentHelp": "Il contenuto del documento, dall'alto in basso. Tocca un blocco per regolarlo; un clic nell'anteprima porta qui.",
     "hidden": "Nascosto",
     "visible": "Mostra «{name}»",
@@ -52,7 +46,7 @@
     "openAdvancedHelp": "Impaginazione libera con area di lavoro, campi dati e modelli di pagina",
     "remove": "Rimuovi blocco",
     "removeConfirm": "Rimuovere «{name}» dal modello?",
-    "add": "+ Aggiungi blocco",
+    "add": "Aggiungi blocco",
     "variantInherit": "Come lo stile ({value})",
     "textWithFields": "Questo testo contiene campi dati e si modifica in modalità «Avanzata».",
     "signatureLabel": "Firma {number}",
@@ -78,12 +72,10 @@
       "fontBrand": "Come nel profilo",
       "fontSans": "Senza grazie",
       "fontSerif": "Con grazie",
-      "styleFromBrandShort": "Stile del profilo",
-      "fontFromBrandShort": "Carattere del profilo"
+      "colorFromBrand": "Dall'immagine coordinata «{name}»",
+      "logoReplace": "Sostituisci"
     },
     "page": {
-      "withTitlePage": "Con pagina del titolo",
-      "withoutTitlePage": "Senza pagina del titolo",
       "portrait": "Verticale",
       "landscape": "Orizzontale",
       "titlePage": "Pagina del titolo propria",
@@ -99,7 +91,15 @@
       "format": "Formato",
       "headerLine": "Linea sotto l'intestazione",
       "footerLine": "Linea sopra il piè di pagina",
-      "footerContact": "Piè di pagina A4 con i dati dell'organizzazione"
+      "footerContact": "Piè di pagina A4 con i dati dell'organizzazione",
+      "margins": "Margini",
+      "margin": {
+        "narrow": "Stretti",
+        "normal": "Normali",
+        "wide": "Larghi"
+      },
+      "marginsCustom": "Margini personalizzati della modalità «Avanzato». Una scelta qui li sostituisce.",
+      "marginsMaster": "Un layout di pagina di questo modello ha margini propri, che hanno la precedenza. Modificali in modalità «Avanzato»."
     },
     "block": {
       "protocol": {
@@ -320,7 +320,16 @@
           "label": "Condizione"
         }
       }
-    }
+    },
+    "tab": {
+      "design": "Design",
+      "content": "Contenuto",
+      "page": "Pagina"
+    },
+    "sections": "Sezioni",
+    "sectionsDragHint": "trascina per ordinare",
+    "dropHere": "Rilascia qui",
+    "addHelp": "Un clic inserisce il blocco dopo la sezione scelta; con il mouse si può anche trascinarlo nell'elenco."
   },
   "identity": {
     "section": {
@@ -453,21 +462,40 @@
     "useOrganizationLogoNamed": "{name}: usa di nuovo il logo dell’organizzazione"
   },
   "headerFooter": {
-    "mode": {
-      "brand": "Come nell'immagine coordinata",
-      "custom": "Personalizzato",
-      "hidden": "Nascosto"
-    },
-    "modeHelp": {
-      "brand": "Riprende le impostazioni dell'immagine coordinata, anche le modifiche successive.",
-      "custom": "Solo i dati modificati qui restano fissi per questo modello; tutto il resto segue le modifiche dell'immagine coordinata.",
-      "hidden": "Questo modello non ha intestazione o piè di pagina."
-    },
     "changed": "Personalizzato",
     "reset": "Come nell'immagine coordinata",
     "resetField": "{field}: come nell'immagine coordinata",
     "contactFields": "Dati nel piè di pagina A4",
     "contactFieldsHelp": "I dati stessi si gestiscono nell'immagine coordinata. I campi vuoti vengono omessi.",
-    "emptyInBrand": "(vuoto nell'immagine coordinata)"
+    "emptyInBrand": "(vuoto nell'immagine coordinata)",
+    "variant": {
+      "header": {
+        "brand": "Come nell'immagine coordinata",
+        "logoLeft": "Logo a sinistra, data a destra",
+        "logoCenter": "Logo centrato",
+        "titleOnly": "Solo titolo",
+        "hidden": "Senza intestazione",
+        "custom": "Personalizzato"
+      },
+      "footer": {
+        "brand": "Come nell'immagine coordinata",
+        "textPages": "Numero · pagina x di y",
+        "pagesOnly": "Solo numero di pagina",
+        "contact": "Piè di pagina A4 con i dati dell'organizzazione",
+        "hidden": "Senza piè di pagina",
+        "custom": "Personalizzato"
+      }
+    },
+    "variantHelp": {
+      "brand": "Riprende le impostazioni dell'immagine coordinata, anche le modifiche successive.",
+      "preset": "La variante fissa solo le proprie impostazioni; linee, testo e tutto il resto seguono ancora l'immagine coordinata.",
+      "custom": "Solo le impostazioni modificate qui valgono per questo modello; tutto il resto segue ancora l'immagine coordinata.",
+      "hidden": "Questo modello non ha intestazione né piè di pagina."
+    },
+    "logoPosition": "Posizione del logo",
+    "logoPositionValue": {
+      "left": "A sinistra",
+      "center": "Centrato"
+    }
   }
 }

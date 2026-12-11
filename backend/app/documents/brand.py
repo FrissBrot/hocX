@@ -180,6 +180,9 @@ class BrandHeaderFooter(_Strict):
     header_show_title: bool = True
     header_show_date: bool = True
     header_line: bool = True
+    # Logo der Kopfzeile links (in der Zeile der Seitenvorlage) oder mittig über der Zeile (1.15,
+    # Designer D1 «Logo mittig»); main.typ setzt das mittige Logo, die Zeile verliert ihres
+    header_logo_position: Literal["left", "center"] = "left"
     footer_text: str = Field("", max_length=300)
     footer_show_number: bool = True
     footer_show_pages: bool = True
@@ -427,6 +430,7 @@ HEADER_FOOTER_OVERRIDES = (
     "header_show_title",
     "header_show_date",
     "header_line",
+    "header_logo_position",
     "footer_visible",
     "footer_show_number",
     "footer_show_pages",

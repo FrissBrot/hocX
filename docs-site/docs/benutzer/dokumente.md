@@ -15,7 +15,7 @@ Das Document Studio hat fünf Bereiche:
 
 | Bereich | Wofür | Wer |
 |---|---|---|
-| **Vorlagen** | Vorlagen ansehen, anpassen, neu anlegen, veröffentlichen | alle sehen; bearbeiten ab Rolle «Schreiben»; veröffentlichen Admins |
+| **Vorlagen** | Vorlagen ansehen, anpassen, neu anlegen, übernehmen | alle sehen; bearbeiten ab Rolle «Schreiben»; übernehmen Admins |
 | **Corporate Design** (Brand Studio) | Farben, Schriften, Logos, Seitenaufbau, Angaben zur Organisation | Admins |
 | **Bilder und Schriften** | Logos, Grafiken und Schriftdateien hochladen | Admins |
 | **Komponenten** | Wiederverwendbare Bausteine verwalten | ab Rolle «Schreiben» |
@@ -30,7 +30,7 @@ Der Button **Export** bzw. **Exportieren** steht beim Protokoll, bei Todos, Term
 in der Statistik. Er öffnet den Export-Dialog:
 
 1. **Vorlage wählen.** Vorgewählt ist die Standardvorlage für dieses Dokument. Es erscheinen nur
-   veröffentlichte Vorlagen.
+   aktive Vorlagen.
 2. **Vorschau prüfen.** Rechts siehst du die ersten Seiten mit den echten Daten. Die aktiven
    Filter der Seite (z. B. «nur offene Todos») gelten auch im Dokument.
 3. **Optionen** (falls nötig): Sprache des Dokuments, Corporate Design, eigener Titel,
@@ -78,7 +78,8 @@ mehr aus; «PDF öffnen» erstellt bei Bedarf das vollständige PDF. Einträge i
 bleiben prüfbar.
 
 **Entwürfe.** Das PDF eines offenen Protokolls erstellen nur Personen mit Bearbeitungsrecht. Es trägt
-den Aufdruck «Entwurf». Dasselbe gilt für «PDF herunterladen» in der Vorschau des Studios.
+den Aufdruck «Entwurf». Dasselbe gilt für «PDF herunterladen» im Studio, solange es offene Änderungen
+gibt (siehe [Arbeitsfläche](#arbeitsflaeche)).
 
 ## Vorlagen {#vorlagen}
 
@@ -111,13 +112,15 @@ Im Menü (⋮) einer Vorlage: Vorschau, Bearbeiten, Duplizieren, Umbenennen, Ver
 Standard festlegen**, Archivieren, Löschen. Über **Standardvorlagen** legen Admins für jeden
 Dokumenttyp und jede Protokollvorlage fest, welche Vorlage und welches Corporate Design gelten.
 
-### Entwurf und Veröffentlichung
+### Entwurf und aktive Fassung
 
-- Änderungen landen immer in einem **Entwurf**. Exporte verwenden weiterhin die zuletzt
-  veröffentlichte Fassung.
-- **Veröffentlichen** (Admins) prüft die Vorlage. Fehler (z. B. ein Datenfeld, das es nicht gibt)
-  verhindern das Veröffentlichen, das betroffene Element wird markiert.
-- Jede veröffentlichte Fassung bleibt unverändert erhalten. Unter **Versionen** lassen sich zwei
+- Änderungen landen immer in einem **Entwurf** (Status «Entwurf»). Exporte verwenden weiterhin die
+  aktive Fassung (Status «Aktiv»). «In Gebrauch» erscheint zusätzlich, wenn die Vorlage
+  Standardvorlage ist oder einer Sitzungsvorlage zugewiesen ist.
+- **So übernehmen** (Admins) prüft die Vorlage und macht den Entwurf zur aktiven Fassung. Fehler
+  (z. B. ein Datenfeld, das es nicht gibt) verhindern das Übernehmen, das betroffene Element wird
+  markiert.
+- Jede übernommene Fassung bleibt unverändert erhalten. Unter **Versionen** lassen sich zwei
   Fassungen vergleichen und eine alte Fassung als neuer Entwurf wiederherstellen.
 - **Archivierte** Vorlagen erscheinen nicht mehr im Export-Dialog, bleiben aber für bestehende
   Exporte erhalten.
@@ -125,46 +128,58 @@ Dokumenttyp und jede Protokollvorlage fest, welche Vorlage und welches Corporate
 ## Visual Designer {#designer}
 
 Ein Klick auf **Bearbeiten** öffnet den Designer. Er startet im Modus **Einfach**; wer kein
-Corporate Design verwaltet, startet immer dort.
+Corporate Design verwaltet, startet immer dort. Zwischen **Einfach** und **Erweitert** wechselst du
+oben in der Mitte der Werkzeugleiste.
 
 ### Modus «Einfach» {#modus-einfach}
 
-Links stehen drei Schritte, rechts die PDF-Vorschau. Die Vorschau ist hier die Arbeitsfläche:
-Ein Klick auf einen Bereich im PDF öffnet links den passenden Baustein, ein Klick auf einen
-Baustein im Protokollinhalt (z. B. die Pendenzen eines Traktandums) zusätzlich dessen
-Darstellung.
+Links stehen die drei Reiter **Design**, **Inhalt** und **Seite**, rechts die PDF-Vorschau. Die
+Vorschau ist hier die Arbeitsfläche: Ein Klick auf einen Bereich im PDF öffnet den Reiter «Inhalt»
+mit dem passenden Baustein, ein Klick auf einen Baustein im Protokollinhalt (z. B. die Pendenzen
+eines Traktandums) zusätzlich dessen Darstellung. Zwischen den Reitern wechselst du auch mit den
+Pfeiltasten.
 
-1. **Aussehen:** Stil (die Designs Alpin, Kreide, Signal, Fokus, Siegel, Atlas oder «Wie im
-   Profil»), Logo, Hauptfarbe und Schrift. Das gilt nur für diese Vorlage; das Corporate Design
-   selbst bleibt unverändert.
-2. **Inhalt:** die Bausteine von oben nach unten, mit Schalter zum Ein- und Ausblenden und
-   Pfeilen zum Umsortieren. Jeder Baustein hat wenige Einstellungen in Alltagssprache, zum
-   Beispiel «Nur zeigen, wenn es Einträge gibt» oder die Darstellung der Pendenzen.
-   **+ Baustein hinzufügen** bietet häufige Bausteine an (Text, Zwischentitel, Termine,
-   Kontostände, Bild, Trennlinie, Unterschriften, neue Seite). Bereiche, die jemand frei
-   gestaltet hat, erscheinen als «Eigener Bereich»: ein- und ausblenden und verschieben geht,
-   alles Weitere im Modus «Erweitert».
-3. **Seite:** eigene Titelseite, Kopf- und Fusszeile (siehe unten), Hoch- oder Querformat -
-   ebenfalls nur für diese Vorlage.
+- **Design:** Stil als Bildkarten (die Designs Alpin, Kreide, Signal, Fokus, Siegel, Atlas oder
+  «Wie im Profil»), Hauptfarbe als Farbkreise aus dem Erscheinungsbild oder eine eigene Farbe
+  (**+**), Schrift und Logo (**Ersetzen**). Das gilt nur für diese Vorlage; das Corporate Design
+  selbst bleibt unverändert.
+- **Inhalt:** Unter **Abschnitte** die Bausteine von oben nach unten, mit Schalter zum Ein- und
+  Ausblenden. Zum Umsortieren ziehst du einen Abschnitt an seinem Griff an die neue Stelle; ohne
+  Maus verschiebt Alt+Pfeil nach oben/unten auf dem Namen den Abschnitt, ebenso die Pfeilknöpfe,
+  die beim Überfahren bzw. mit dem Fokus erscheinen. Ein Klick auf den Namen öffnet die
+  Einstellungen in Alltagssprache, zum Beispiel «Nur zeigen, wenn es Einträge gibt» oder die
+  Darstellung der Pendenzen. **Baustein hinzufügen** zeigt häufige Bausteine als Kacheln (Text,
+  Zwischentitel, Termine, Kontostände, Bild, Trennlinie, Unterschriften, neue Seite): ein Klick
+  fügt den Baustein nach dem gewählten Abschnitt ein, mit der Maus lässt er sich auch in die Liste
+  ziehen. Bereiche, die jemand frei gestaltet hat, erscheinen als «Eigener Bereich»: ein- und
+  ausblenden und verschieben geht, alles Weitere im Modus «Erweitert».
+- **Seite:** Format (Hoch- oder Querformat), eigene Titelseite, Kopf- und Fusszeile (siehe unten)
+  und **Ränder** (Schmal, Normal, Breit) - ebenfalls nur für diese Vorlage. Eigene Ränder aus dem
+  Modus «Erweitert» bleiben, bis du hier eine Stufe wählst.
 
 ### Kopf- und Fusszeile je Vorlage {#kopf-fusszeile}
 
 Kopf- und Fusszeile kommen standardmässig aus dem Erscheinungsbild, inklusive der A4-Fusszeile
 mit den Angaben der Organisation. Für jede Vorlage wählst du je Bereich («Kopfzeile auf jeder
-Seite», «Fusszeile auf jeder Seite») eine von drei Möglichkeiten. Die Einstellung steht im Modus
-«Einfach» unter **Seite** und in den anderen Modi rechts in der Gruppe **Kopf- und Fusszeile**.
+Seite», «Fusszeile auf jeder Seite») eine Variante als Karte. Die Einstellung steht im Modus
+«Einfach» unter **Seite** und im Modus «Erweitert» rechts in der Gruppe **Kopf- und Fusszeile**.
 
 - **Wie im Erscheinungsbild:** Die Vorlage übernimmt die Einstellungen aus dem Erscheinungsbild,
   auch spätere Änderungen dort.
+- **Fertige Varianten:** in der Kopfzeile «Logo links, Datum rechts», «Logo mittig» (das Logo steht
+  zentriert über Titel und Datum) und «Nur Titel»; in der Fusszeile «Nummer · Seite x von y»,
+  «Nur Seitenzahl» und «A4-Fusszeile mit den Angaben der Organisation». Eine Variante legt nur ihre
+  eigenen Angaben fest; Linien, der Text in der Fusszeile und alles Weitere übernehmen weiter
+  Änderungen aus dem Erscheinungsbild.
 - **Angepasst:** Schalter für Logo bzw. Organisation, Titel des Dokuments, Datum und die Linie
-  unter der Kopfzeile, in der Fusszeile für Seitenzahl, Dokumentnummer, die Linie über der
+  unter der Kopfzeile, dazu die **Logo-Position** (Links oder Mittig), in der Fusszeile für Seitenzahl, Dokumentnummer, die Linie über der
   Fusszeile, die «A4-Fusszeile mit den Angaben der Organisation» mit ihren Feldern und den Text
   in der Fusszeile. Nur die Angaben, die du hier änderst, gelten fest für diese Vorlage; sie
   sind mit «Angepasst» markiert und lassen sich einzeln mit **Wie im Erscheinungsbild**
   zurücksetzen. Alles andere übernimmt weiter Änderungen aus dem Erscheinungsbild. Die Angaben
   der A4-Fusszeile selbst (Adresse, Telefon usw.) pflegst du in den
   [Kontakt- und Rechnungsangaben](einstellungen.md#kontakt) der Organisation.
-- **Ausgeblendet:** Diese Vorlage hat keine Kopf- bzw. Fusszeile.
+- **Ohne Kopfzeile** bzw. **Ohne Fusszeile:** Diese Vorlage hat keine Kopf- bzw. Fusszeile.
 
 **Erweitert öffnen** wechselt zur freien Gestaltung unten; beide Modi bearbeiten dieselbe
 Vorlage, nichts geht verloren.
@@ -173,7 +188,7 @@ Vorlage, nichts geht verloren.
 
 | Bereich | Inhalt |
 |---|---|
-| Oben | Zurück, Name, Speicherstatus, Rückgängig/Wiederholen, Modus, Ansicht, Seitenformat, Hoch/Quer, Zoom, Speichern, Veröffentlichen |
+| Oben | Zurück, Name, Status, Speicherstatus, Modus Einfach/Erweitert, Ansicht, Rückgängig/Wiederholen, Leisten, Menü ⋯, Speichern, So übernehmen, PDF herunterladen |
 | Links | **Elemente** (Bibliothek), **Struktur** (alle Elemente als Baum), **Daten** (Datenfelder aus hocX), **Eigene** (wiederverwendbare Komponenten) |
 | Mitte | **Arbeitsfläche** mit Kopfzeile, Inhalt und Fusszeile und/oder die **PDF-Vorschau** |
 | Rechts | **Eigenschaften** des gewählten Elements, ohne Auswahl die Einstellungen des ganzen Dokuments |
@@ -226,7 +241,7 @@ Ebenen, jeweils in der Gruppe **Darstellung** der Eigenschaften:
   Protokollinhalt», **Zurücksetzen** entfernt die eigene Einstellung. Bausteine mit eigener
   Darstellung tragen ein ◆.
 
-Wie alles im Designer wird die Darstellung erst mit **Veröffentlichen** für Exporte wirksam.
+Wie alles im Designer wird die Darstellung erst mit **So übernehmen** für Exporte wirksam.
 
 ### Bedingungen und Wiederholen
 
@@ -244,11 +259,11 @@ Vorlage überschreiben, Seitenformat (A4, A5, A3, Letter, Legal oder eigenes), A
 Textspalten, Titelseite, Seitenvorlagen (z. B. ein Anhang im Querformat, eine andere erste
 Seite), Nummerierung der Überschriften, feste Sprache und Prüfvermerk.
 
-Mit **Änderungen am Profil** legst du fest, ob eine veröffentlichte Vorlage spätere Änderungen am
-Corporate Design übernimmt («Mitgehen») oder den Stand beim Veröffentlichen behält («Beim
-Veröffentlichen festhalten»).
+Mit **Änderungen am Profil** legst du fest, ob eine aktive Vorlage spätere Änderungen am
+Corporate Design übernimmt («Mitgehen») oder den Stand beim Übernehmen behält («Beim
+Übernehmen festhalten»).
 
-### Arbeitsfläche, Menü und Veröffentlichen {#arbeitsflaeche}
+### Arbeitsfläche, Menü und Übernehmen {#arbeitsflaeche}
 
 - **Leisten.** Links stehen senkrechte Reiter *Elemente*, *Struktur*, *Daten* und *Eigene*. Die
   Struktur zeigt die Anzahl und eine Legende (bedingt, wiederholt, ausgeblendet, Hinweis, gesperrt)
@@ -256,18 +271,24 @@ Veröffentlichen festhalten»).
   eine Symbolschiene ein; sind beide eingeklappt, entsteht **Fokus** (Standard auf Laptops bis 1300
   Pixel Breite). Der Zustand gilt für alle Vorlagen und folgt dir auf jedes Gerät. Die App-Navigation
   ist im Studio immer eine Symbolschiene.
-- **Werkzeugleiste.** Brotkrumen «Bibliothek › Name», Status, Ansicht Gestalten/Geteilt/Vorschau,
-  Rückgängig/Wiederholen, Schalter für die Leisten, Menü ⋯, Speichern und Veröffentlichen.
+- **Werkzeugleiste.** Brotkrumen «Bibliothek › Name», Status («Entwurf», «Aktiv», «Noch nicht aktiv»,
+  dazu «In Gebrauch»), in der Mitte der Modus Einfach/Erweitert und im Modus «Erweitert» die Ansicht
+  Gestalten/Geteilt/Vorschau, rechts Rückgängig/Wiederholen, Schalter für die Leisten, Menü ⋯,
+  Speichern, **So übernehmen** und als Hauptaktion **PDF herunterladen**.
   Seitenformat und Ausrichtung stehen unter «Dokument › Seite», der Zoom (mit «An Breite anpassen»)
   in der Leiste unten. Die rechte Leiste zeigt «Dokument» bzw. das gewählte Element.
-- **Menü ⋯.** Moduswechsel Einfach/Erweitert, Revisionen, «Standardvorlagen und Zuweisungen», Bilder und
+- **Menü ⋯.** Revisionen, «Standardvorlagen und Zuweisungen», Bilder und
   Schriften, Als Vorlage duplizieren, Tastenkürzel (?), Hilfe und Entwurf verwerfen.
-- **Veröffentlichen.** Der Dialog zeigt die Wirkung (Standardvorlage, Protokollvorlagen), die Zahl der
-  Änderungen gegenüber der veröffentlichten Fassung und ein Feld für eine Notiz, die in den Revisionen
-  erscheint. Bei Fehlern erscheint «Veröffentlichen blockiert» mit den Fehlern und «Zeigen»; Hinweise
+- **So übernehmen.** Der Dialog zeigt die Wirkung (Standardvorlage, Protokollvorlagen), die Zahl der
+  Änderungen gegenüber der aktiven Fassung und ein Feld für eine Notiz, die in den Revisionen
+  erscheint. Bei Fehlern erscheint «Übernehmen blockiert» mit den Fehlern und «Zeigen»; Hinweise
   blockieren nicht. Ein Fehlerzähler steht in der Werkzeugleiste.
-- **PDF-Vorschau.** Sie trennt Fehler und Hinweise und bietet «PDF herunterladen»: mit Beispieldaten
-  frei, mit echten Daten nur mit Export-Recht, immer mit Aufdruck «Entwurf», ohne Eintrag im Register.
+- **PDF herunterladen.** Gibt es keine offenen Änderungen (Status «Aktiv», alles gespeichert) und
+  zeigt die Vorschau echte Daten eines gewählten Protokolls, erstellt der Knopf den normalen Export
+  der aktiven Fassung (mit Eintrag im Register). Sonst lädt er die Vorschau als PDF: mit
+  Beispieldaten frei, mit echten Daten nur mit Export-Recht, immer mit Aufdruck «Entwurf», ohne
+  Eintrag im Register.
+- **PDF-Vorschau.** Sie trennt Fehler und Hinweise.
 - **Revisionen.** Zwei Revisionen markieren und vergleichen; der Vergleich zeigt Alt- und Neuwerte
   («Breite 32mm → 44mm») und beim Verschieben den neuen Platz.
 - **Datenfelder.** Im Text öffnet **{** eine Suche über die Datenfelder (↑↓ wählen, Enter einfügen, Esc
@@ -380,8 +401,8 @@ Dir fehlt ein Datenrecht, das der Inhalt braucht – die Meldung nennt es. Siehe
 **Warum steht «Entwurf» auf dem PDF?**
 Das Protokoll ist noch offen, oder es ist eine Vorschau aus dem Studio.
 
-**Warum lässt sich nicht veröffentlichen?**
-Mit Fehlern blockiert «Veröffentlichen blockiert»; «Zeigen» springt zum betroffenen Element.
+**Warum lässt sich die Vorlage nicht übernehmen?**
+Mit Fehlern erscheint «Übernehmen blockiert»; «Zeigen» springt zum betroffenen Element.
 
 **Warum fehlt mir ein Datenfeld?**
 Die Datenliste nennt Rechtehinweise, etwa «Nur mit Zugriff auf Finanzen gefüllt».
