@@ -291,6 +291,28 @@
       "participant": "Vorname Nachname",
       "participants": "Vorname Nachname, Vorname Nachname",
       "event": "TT.MM.JJJJ – Titel"
+    },
+    "example": {
+      "show": "Beispiel anzeigen",
+      "column": "Spalte",
+      "type": "Feldtyp",
+      "format": "Erlaubte Werte / Format",
+      "required": "Pflicht",
+      "yes": "Ja",
+      "no": "Nein",
+      "exampleRows": "Beispielzeilen",
+      "noColumns": "Keine Spalten",
+      "downloadXlsx": "Beispieldatei herunterladen (Excel)",
+      "downloadCsv": "Beispieldatei herunterladen (CSV)"
+    },
+    "errors": {
+      "list_import_key_invalid": "Diese Spalte kann nicht als Schlüssel dienen (nur Text, eine Person oder ein Termin).",
+      "list_import_key_unmapped": "Ordne die Schlüsselspalte zuerst einer Spalte der Datei zu.",
+      "list_import_create_forbidden": "Personen anlegen darf nur, wer Personen verwalten darf.",
+      "list_import_too_many_people": "Zu viele neue Personen in einer Datei (höchstens {max}).",
+      "list_import_nothing_mapped": "Keine Spalte der Datei ist einer Spalte der Liste zugeordnet.",
+      "list_import_options_invalid": "Die Importoptionen sind ungültig. Bitte den Dialog neu öffnen.",
+      "list_import_too_many_values": "Zu viele Personen- oder Termin-Werte in einer Datei (höchstens {max})."
     }
   }
 }

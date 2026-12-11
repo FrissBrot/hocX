@@ -291,6 +291,28 @@
       "participant": "First Last",
       "participants": "First Last, First Last",
       "event": "DD.MM.YYYY – Title"
+    },
+    "example": {
+      "show": "Show example",
+      "column": "Column",
+      "type": "Field type",
+      "format": "Allowed values / format",
+      "required": "Required",
+      "yes": "Yes",
+      "no": "No",
+      "exampleRows": "Example rows",
+      "noColumns": "No columns",
+      "downloadXlsx": "Download sample file (Excel)",
+      "downloadCsv": "Download sample file (CSV)"
+    },
+    "errors": {
+      "list_import_key_invalid": "This column cannot be used as a key (only text, one person or one event).",
+      "list_import_key_unmapped": "Map the key column to a column of the file first.",
+      "list_import_create_forbidden": "Only people allowed to manage people can create them.",
+      "list_import_too_many_people": "Too many new people in one file (at most {max}).",
+      "list_import_nothing_mapped": "No column of the file is mapped to a column of the list.",
+      "list_import_options_invalid": "The import options are invalid. Please reopen the dialog.",
+      "list_import_too_many_values": "Too many person or event values in one file (at most {max})."
     }
   }
 }

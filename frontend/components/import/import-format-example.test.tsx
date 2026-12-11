@@ -3,6 +3,12 @@ import { describe, expect, it, vi } from "vitest";
 
 import { ImportFormatExample } from "./import-format-example";
 
+const labels = {
+  show: "Beispiel anzeigen", column: "Spalte", type: "Feldtyp", format: "Format", required: "Pflicht", yes: "Ja", no: "Nein",
+  exampleRows: "Beispielzeilen", noColumns: "Keine Spalten", downloadXlsx: "Beispieldatei herunterladen (Excel)",
+  downloadCsv: "Beispieldatei herunterladen (CSV)",
+};
+
 const columns = [
   { name: "Aufgabe", type: "Freier Text", format: "Beliebiger Text", required: true },
   { name: "Verantwortlich", type: "Ein Teilnehmer", format: "Eine Person", required: false },
@@ -11,7 +17,7 @@ const columns = [
 describe("ImportFormatExample", () => {
   it("klappt per Tastatur auf, zeigt Format und Beispielzeilen und lädt beim Öffnen", () => {
     const onOpen = vi.fn();
-    render(<ImportFormatExample columns={columns} exampleRows={[["Zelte", "Anna Muster"]]} onOpen={onOpen} />);
+    render(<ImportFormatExample labels={labels} columns={columns} exampleRows={[["Zelte", "Anna Muster"]]} onOpen={onOpen} />);
     const summary = screen.getByText("Beispiel anzeigen");
     expect(summary.tagName).toBe("SUMMARY");
     const details = summary.closest("details")!;
@@ -25,7 +31,7 @@ describe("ImportFormatExample", () => {
 
   it("bietet die Beispieldatei als Excel und CSV an", async () => {
     const onDownload = vi.fn(async () => undefined);
-    render(<ImportFormatExample columns={columns} exampleRows={[]} onDownload={onDownload} />);
+    render(<ImportFormatExample labels={labels} columns={columns} exampleRows={[]} onDownload={onDownload} />);
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Beispieldatei herunterladen (CSV)" }));
     });

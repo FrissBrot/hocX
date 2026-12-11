@@ -341,14 +341,7 @@
     "tabular_too_many_sheets": "Le fichier Excel contient trop de feuilles ({max, number} au maximum).",
     "tabular_too_large": "Le fichier est trop volumineux ({max_mb, number} Mo au maximum).",
     "tabular_busy": "Le serveur est actuellement surchargé. Réessaie dans un instant.",
-    "column_map_invalid": "L'association des colonnes n'est pas valide. Choisis à nouveau le fichier.",
-    "list_import_key_invalid": "Cette colonne ne peut pas servir de clé (seulement texte, une personne ou un événement).",
-    "list_import_key_unmapped": "Associez d’abord la colonne clé à une colonne du fichier.",
-    "list_import_create_forbidden": "Seules les personnes autorisées à gérer les personnes peuvent en créer.",
-    "list_import_too_many_people": "Trop de nouvelles personnes dans un fichier (au maximum {max}).",
-    "list_import_nothing_mapped": "Aucune colonne du fichier n’est associée à une colonne de la liste.",
-    "list_import_options_invalid": "Les options d’import ne sont pas valides. Veuillez rouvrir la boîte de dialogue.",
-    "list_import_too_many_values": "Trop de valeurs de personnes ou d’événements dans un fichier (au maximum {max})."
+    "column_map_invalid": "L'association des colonnes n'est pas valide. Choisis à nouveau le fichier."
   },
   "keyboard": {
     "skipToContent": "Aller au contenu",
@@ -560,18 +553,5 @@
     "confidential": "Confidentiel",
     "strictly_confidential": "Strictement confidentiel",
     "label": "Classification : {level}"
-  },
-  "importExample": {
-    "show": "Afficher un exemple",
-    "column": "Colonne",
-    "type": "Type de champ",
-    "format": "Valeurs autorisées / format",
-    "required": "Obligatoire",
-    "yes": "Oui",
-    "no": "Non",
-    "exampleRows": "Lignes d’exemple",
-    "noColumns": "Aucune colonne",
-    "downloadXlsx": "Télécharger le fichier d’exemple (Excel)",
-    "downloadCsv": "Télécharger le fichier d’exemple (CSV)"
   }
 }

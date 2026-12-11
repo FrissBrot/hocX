@@ -4,13 +4,13 @@ import { useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { ColumnMap, ColumnMappingModal, MappingTarget } from "@/components/import/column-mapping-modal";
-import { ImportFormatColumn, ImportFormatExample, ImportTemplateFormat } from "@/components/import/import-format-example";
+import { ImportFormatColumn, ImportFormatExample, ImportFormatExampleLabels, ImportTemplateFormat } from "@/components/import/import-format-example";
 import { Badge } from "@/components/ui/badge";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/contexts/toast-context";
 import { ApiError, browserApiFetch, LONG_RUNNING_TIMEOUT_MS } from "@/lib/api/client";
-import { apiErrorMessage } from "@/lib/api/error-message";
+import { apiErrorCode, apiErrorMessage } from "@/lib/api/error-message";
 import { saveBlob } from "@/lib/documents/api";
 import {
   choiceKey,
@@ -110,7 +110,7 @@ export function ListImportDialog({
       onImported(result);
       onClose();
     } catch (error) {
-      showToast(apiErrorMessage(error, tCommon, "csvImportErrors", t("import.toasts.failed")), "error");
+      showToast(importError(error, t("import.toasts.failed")), "error");
       throw error;
     }
   }
@@ -138,6 +138,27 @@ export function ListImportDialog({
   const exampleRows = [0, 1].map((row) =>
     columns.map((column) => examples.get(column.id)?.[row] ?? t(`import.placeholder.${column.value_type}`))
   );
+
+  const exampleLabels: ImportFormatExampleLabels = {
+    show: t("import.example.show"),
+    column: t("import.example.column"),
+    type: t("import.example.type"),
+    format: t("import.example.format"),
+    required: t("import.example.required"),
+    yes: t("import.example.yes"),
+    no: t("import.example.no"),
+    exampleRows: t("import.example.exampleRows"),
+    noColumns: t("import.example.noColumns"),
+    downloadXlsx: t("import.example.downloadXlsx"),
+    downloadCsv: t("import.example.downloadCsv"),
+  };
+
+  // Fehlercodes des Listen-Imports stehen im Listen-Namespace, die allgemeinen Tabellen-Codes in common
+  function importError(error: unknown, fallback: string): string {
+    const code = apiErrorCode(error);
+    if (code?.startsWith("list_import_")) return apiErrorMessage(error, t, "import.errors", fallback);
+    return apiErrorMessage(error, tCommon, "csvImportErrors", fallback);
+  }
 
   async function downloadTemplate(fileFormat: ImportTemplateFormat) {
     try {
@@ -241,10 +262,11 @@ export function ListImportDialog({
       targets={targets}
       loadPreview={loadPreview}
       onImport={runImport}
-      errorMessage={(error) => apiErrorMessage(error, tCommon, "csvImportErrors", t("import.toasts.previewFailed"))}
+      errorMessage={(error) => importError(error, t("import.toasts.previewFailed"))}
       refreshKey={activeKey ?? ""}
       help={
         <ImportFormatExample
+          labels={exampleLabels}
           columns={formatColumns}
           exampleRows={exampleRows}
           onDownload={downloadTemplate}
