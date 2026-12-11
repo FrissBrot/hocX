@@ -497,6 +497,8 @@ class TodoCollectiveMember(BaseModel):
     name: str | None = None
     todo_status_code: str | None = None
     completed_at: datetime | None = None
+    # Frist der Person (bei einer Abgabe die ihres Abgabefelds, 1.15)
+    due: date | None = None
 
 
 class ProtocolTodoRead(BaseModel):
@@ -546,6 +548,11 @@ class ProtocolTodoRead(BaseModel):
     collective_total: int | None = None
     collective_done: int | None = None
     collective_members: list[TodoCollectiveMember] | None = None
+    # Nur an der Eltern-Pendenz (1.15): früheste Frist der offenen Personen, Zahl der offenen mit
+    # verpasster Frist und ob die Personen Abgabefelder mit eigener Frist haben
+    collective_next_due: date | None = None
+    collective_overdue: int | None = None
+    collective_with_submission: bool | None = None
 
     _validate_reference_link_read = field_validator("reference_link")(_validate_reference_link)
 

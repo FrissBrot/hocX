@@ -29,10 +29,12 @@ import { TodoAssigneeStack, TodoAvatar, TodoCheckbox, TodoTagChips, ViewBoardIco
 import { isCollectiveParent, TodoCollectiveProgress } from "@/components/todos/todo-collective-parts";
 import {
   addDaysIso,
+  collectiveDigestChildren,
   dueInfo,
   dueMainLabel,
   dueSubLabel,
   groupTodos,
+  memberDueLabel,
   reassignedIds,
   SOON_DAYS,
   todoAssignees,
@@ -123,6 +125,12 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
     const parentIds = new Set(scopeTodos.filter(isCollectiveParent).map((todo) => todo.id));
     return scopeTodos.filter((todo) => !todo.parent_id || !parentIds.has(todo.parent_id));
   }, [scopeTodos]);
+  // Sammelpendenz aus einer Abgabe (1.15): bald fällige und überfällige Personen stehen zusätzlich
+  // einzeln in «Überfällig»/«Nächste 14 Tage» und führen zur Sammelpendenz. Nur in «Alle»: in
+  // «Meine» stehen die eigenen Kinder schon als normale Zeilen.
+  const digestTodos = useMemo(() => (scope === "all" ? collectiveDigestChildren(scopeTodos, today) : []), [scope, scopeTodos, today]);
+  const digestIds = useMemo(() => new Set(digestTodos.map((todo) => todo.id)), [digestTodos]);
+  const todoById = useMemo(() => new Map(scopeTodos.map((todo) => [todo.id, todo])), [scopeTodos]);
   // Board je Person: die Pendenz jeder Person (Kinder) statt der Eltern-Pendenz ohne eigene Person
   const boardTodos = useMemo(() => scopeTodos.filter((todo) => !isCollectiveParent(todo)), [scopeTodos]);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
@@ -180,19 +188,27 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
   }, [todos]);
 
   // Suche und Tag gelten für Liste, Board und Kalender; der Status nur für Liste und Board.
-  const searched = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return activeTodos.filter((t) => {
-      const matchSearch =
-        !q ||
-        t.task.toLowerCase().includes(q) ||
-        (t.protocol_number ?? "").toLowerCase().includes(q) ||
-        (t.protocol_title ?? "").toLowerCase().includes(q) ||
-        (t.assigned_participant_name ?? "").toLowerCase().includes(q);
-      const matchTag = tagFilter === null || (t.tags ?? []).includes(tagFilter);
-      return matchSearch && matchTag;
-    });
-  }, [activeTodos, search, tagFilter]);
+  const matchesSearchAndTag = useCallback(
+    (list: TodoListItem[]) => {
+      const q = search.trim().toLowerCase();
+      return list.filter((t) => {
+        const matchSearch =
+          !q ||
+          t.task.toLowerCase().includes(q) ||
+          (t.protocol_number ?? "").toLowerCase().includes(q) ||
+          (t.protocol_title ?? "").toLowerCase().includes(q) ||
+          (t.assigned_participant_name ?? "").toLowerCase().includes(q);
+        const matchTag = tagFilter === null || (t.tags ?? []).includes(tagFilter);
+        return matchSearch && matchTag;
+      });
+    },
+    [search, tagFilter]
+  );
+  const searched = useMemo(() => matchesSearchAndTag(activeTodos), [activeTodos, matchesSearchAndTag]);
+  const digestFiltered = useMemo(
+    () => (statusFilter === "done" ? [] : matchesSearchAndTag(digestTodos)),
+    [digestTodos, matchesSearchAndTag, statusFilter]
+  );
 
   const filtered = useMemo(
     () =>
@@ -203,7 +219,7 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
     [searched, statusFilter]
   );
 
-  const groups = useMemo(() => groupTodos(filtered, today), [filtered, today]);
+  const groups = useMemo(() => groupTodos([...filtered, ...digestFiltered], today), [filtered, digestFiltered, today]);
   const boardFiltered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return boardTodos.filter((t) => {
@@ -470,11 +486,15 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
               const collective = isCollectiveParent(todo);
               const members = todo.collective_members ?? [];
               const isExpanded = collective && expanded.has(todo.id);
+              // Einzeln aufgeführte Person einer Sammelpendenz aus einer Abgabe: führt zur Sammelpendenz
+              const digestParent = digestIds.has(todo.id) && todo.parent_id ? todoById.get(todo.parent_id) ?? null : null;
+              const openTarget = digestParent ?? todo;
+              const openable = canOpen(openTarget);
               return (
                 <Fragment key={todo.id}>
                 <tr
-                  className={`todo-v2-row${isDone ? " table-row-done" : ""}${canOpen(todo) ? " table-row-clickable" : ""}`}
-                  onClick={() => canOpen(todo) && setEditTodoId(todo.id)} // a11y-ok: Maus-Abkürzung, Tastatur über table-row-link (Titel)
+                  className={`todo-v2-row${isDone ? " table-row-done" : ""}${openable ? " table-row-clickable" : ""}${digestParent ? " todo-v2-row-digest" : ""}`}
+                  onClick={() => openable && setEditTodoId(openTarget.id)} // a11y-ok: Maus-Abkürzung, Tastatur über table-row-link (Titel)
                 >
                   <td className="todo-v2-check-cell">
                     {collective ? (
@@ -498,14 +518,14 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
                   </td>
                   <td className="todo-v2-task-cell">
                     <div className="todo-v2-task-line">
-                      {canOpen(todo) ? (
+                      {openable ? (
                         // Tastatur: der Titel ist der Knopf zum Bearbeiten (die ganze Zeile bleibt für die Maus klickbar)
                         <button
                           type="button"
                           className="table-row-link todo-v2-task"
                           onClick={(event) => {
                             event.stopPropagation();
-                            setEditTodoId(todo.id);
+                            setEditTodoId(openTarget.id);
                           }}
                         >
                           {todo.task}
@@ -518,7 +538,9 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
                     </div>
                     <div className="todo-v2-source">
                       {collective ? <span className="todo-collective-source">{t("collective.sourceLine")} · </span> : null}
-                      {todo.parent_id && !collective ? (
+                      {digestParent ? (
+                        <span className="todo-collective-source">{t("v2.collectiveChildSource", { title: digestParent.task })} · </span>
+                      ) : todo.parent_id && !collective ? (
                         <span className="todo-collective-source">
                           {t("collective.childLine", { done: todo.collective_done ?? 0, total: todo.collective_total ?? 0 })} ·{" "}
                         </span>
@@ -571,6 +593,11 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
                               : t("statusOpenLabel")}
                       </span>
                       {member.todo_status_code === "done" && member.completed_at ? <span className="todo-v2-due-sub">{formatDate(member.completed_at)}</span> : null}
+                      {(() => {
+                        // Frist der Person (bei einer Abgabe die ihres Abgabefelds) bzw. «seit N Tagen überfällig»
+                        const memberDue = member.todo_status_code === "open" || member.todo_status_code === "in_progress" ? memberDueLabel(member.due, today, t) : null;
+                        return memberDue ? <span className={`todo-v2-due-sub todo-v2-tone-${memberDue.tone}`}>{memberDue.label}</span> : null;
+                      })()}
                     </td>
                   </tr>
                 )) : null}

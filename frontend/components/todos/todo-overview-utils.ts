@@ -15,6 +15,9 @@ export type TodoDueTone = "overdue" | "soon" | "normal" | "done";
 /** Reihenfolge der Gruppen in der Liste (leere werden ausgeblendet). */
 export const TODO_GROUP_ORDER: TodoGroupKey[] = ["overdue", "soon", "later", "session", "submission", "none", "done"];
 
+/** Nächste Frist der Personen einer Sammelpendenz aus einer Abgabe (1.15, nur Eltern-Pendenz). */
+export type TodoCollectiveNext = { date: string; days: number; overdue: number };
+
 export type TodoDueInfo = {
   kind: TodoDueKind;
   /** ISO-Datum (JJJJ-MM-TT) oder null */
@@ -23,9 +26,41 @@ export type TodoDueInfo = {
   days: number | null;
   group: TodoGroupKey;
   tone: TodoDueTone;
+  /** Sammelpendenz aus einer Abgabe: früheste offene Frist der Personen, sonst null. */
+  next?: TodoCollectiveNext | null;
 };
 
+/** Sammelpendenz, deren Personen Abgabefelder mit eigener Frist haben (Termin-/Listen-Abgabe oder
+ * eingesammelt): sie steht unter «Schliesst mit Abgabe», massgebend ist das früheste offene Kind. */
+export function isSubmissionCollective(todo: TodoListItem): boolean {
+  return todo.completion_mode === "individual" && !!(todo.collective_with_submission || todo.submission_assignment_id);
+}
+
+function collectiveDueInfo(todo: TodoListItem, today: string): TodoDueInfo {
+  const done = isTodoDone(todo);
+  const nextDate = todo.collective_next_due ? todo.collective_next_due.slice(0, 10) : null;
+  const next = nextDate && !done ? { date: nextDate, days: daysBetween(today, nextDate), overdue: todo.collective_overdue ?? 0 } : null;
+  let tone: TodoDueTone = "normal";
+  if (done) tone = "done";
+  else if (next && (next.days < 0 || next.overdue > 0)) tone = "overdue";
+  else if (next && next.days <= SOON_DAYS) tone = "soon";
+  return { kind: "submission", date: null, days: next ? next.days : null, group: done ? "done" : "submission", tone, next };
+}
+
+/** Kinder einer Sammelpendenz aus einer Abgabe, die zusätzlich einzeln in «Überfällig» bzw. «Nächste
+ * 14 Tage» stehen (1.15): offen, mit eigener Frist, die Eltern-Pendenz steht in derselben Liste. Wer
+ * die Eltern-Pendenz nicht sieht, hat sein Kind ohnehin als eigene Zeile (keine Doppelung). */
+export function collectiveDigestChildren(todos: TodoListItem[], today: string): TodoListItem[] {
+  const parentIds = new Set(todos.filter(isSubmissionCollective).map((todo) => todo.id));
+  return todos.filter((todo) => {
+    if (!todo.parent_id || !parentIds.has(todo.parent_id) || !todo.submission_assignment_id || isTodoDone(todo)) return false;
+    const group = dueInfo(todo, today).group;
+    return group === "overdue" || group === "soon";
+  });
+}
+
 export function dueInfo(todo: TodoListItem, today: string): TodoDueInfo {
+  if (isSubmissionCollective(todo)) return collectiveDueInfo(todo, today);
   const date = todo.resolved_due_date ? todo.resolved_due_date.slice(0, 10) : null;
   const days = date ? daysBetween(today, date) : null;
   const done = isTodoDone(todo);
@@ -124,7 +159,10 @@ export function dueMainLabel(info: TodoDueInfo, t: TFunc): string {
 /** Unterzeile der Spalte «Fällig» (überfällig seit, in N Tagen/Wochen, Sitzungsdatum …). */
 export function dueSubLabel(info: TodoDueInfo, t: TFunc): string {
   if (info.kind === "session") return info.date ? formatDate(info.date) : t("v2.dateOpen");
-  if (info.kind === "submission") return t("v2.closesAutomatically");
+  if (info.kind === "submission") {
+    if (!info.next) return t("v2.closesAutomatically");
+    return t("v2.collectiveNextDue", { date: formatDate(info.next.date).slice(0, 6), overdue: info.next.overdue });
+  }
   if (info.kind !== "date" || info.days === null) return "";
   if (info.days < 0) return t("v2.overdueSinceDays", { count: -info.days });
   if (info.days === 0) return t("v2.dueToday");
@@ -154,4 +192,12 @@ export function addDaysIso(iso: string, days: number): string {
 /** Vorname bzw. erstes Wort eines Anzeigenamens (Kalender-Seitenleiste). */
 export function firstName(name: string): string {
   return name.trim().split(/\s+/)[0] ?? name;
+}
+
+/** Frist einer Person in der aufgeklappten Sammelpendenz: «seit N Tagen überfällig» oder «Frist TT.MM.JJJJ». */
+export function memberDueLabel(due: string | null | undefined, today: string, t: TFunc): { label: string; tone: TodoDueTone } | null {
+  if (!due) return null;
+  const days = daysBetween(today, due.slice(0, 10));
+  if (days < 0) return { label: t("v2.overdueSinceDays", { count: -days }), tone: "overdue" };
+  return { label: t("v2.memberDue", { date: formatDate(due) }), tone: days <= SOON_DAYS ? "soon" : "normal" };
 }

@@ -28,7 +28,7 @@ from app.schemas.submission import (
     SubmissionUploadLogEntry,
 )
 from app.notifications import todos as todo_notifications
-from app.services import list_columns, public_id_service, submission_link_service, todo_fine_service
+from app.services import list_columns, public_id_service, submission_link_service, todo_collective_service, todo_fine_service
 from app.services.task_package_service import set_todo_assignees, todo_assignee_ids
 from app.core.storage import ABGABEBOX, ObjectNotFound, get_object_store, storage_work_dir, validate_key
 from app.core.lock_ids import SUBMISSION_ELEMENT_LOCK_NAMESPACE
@@ -1548,6 +1548,15 @@ class SubmissionService:
                 set_todo_assignees(db, todo, participant_ids)
                 # Abgabe-Aufgaben haben kein Protokoll: neu Verantwortliche sofort (gebündelt) melden
                 todo_notifications.on_assignees_added(db, todo, [pid for pid in participant_ids if pid not in previous])
+            if grouped and todo.protocol_element_block_id is None:
+                if parent is None:
+                    parent = self._new_collective_parent(db, assignment, wanted_tags, open_id)
+                if todo.parent_id != parent.id:
+                    todo.parent_id = parent.id
+            if todo.parent_id is not None and parent is not None and todo.parent_id == parent.id:
+                # Bussen-Einstellung der Sammelpendenz (1.15) - vor dem Erledigen unten, damit eine
+                # sofort eingefrorene Busse schon nach ihr gerechnet wird; gleicht auch den Bestand an
+                todo_collective_service.inherit_fine_settings(db, parent, todo)
             # Frist verlängert: war das Element automatisch zu (alte Frist vorbei) und ist es jetzt
             # wieder offen, geht die Aufgabe wieder auf. Nur dann - eine von Hand abgebrochene
             # Aufgabe eines laufenden Elements bleibt abgebrochen.
@@ -1562,11 +1571,6 @@ class SubmissionService:
                 self._apply_element_state(db, todo, state, expired=expired)
             if has_files and todo.todo_status_id == done_id and todo.completed_at is not None:
                 self._freeze_fines_after_trigger(db, todo)
-            if grouped and todo.protocol_element_block_id is None:
-                if parent is None:
-                    parent = self._new_collective_parent(db, assignment, wanted_tags, open_id)
-                if todo.parent_id != parent.id:
-                    todo.parent_id = parent.id
             db.add(todo)
 
         for element_ref, todo in todos_by_ref.items():

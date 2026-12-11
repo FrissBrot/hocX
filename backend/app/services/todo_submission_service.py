@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import re
 import uuid
+from collections import Counter
 from dataclasses import dataclass
 from datetime import date
 
@@ -360,7 +361,7 @@ def extend_collective(db: Session, parent: ProtocolTodo, created: list[ProtocolT
         return 0
     if len(current) + len(fresh) > MAX_MANUAL_ELEMENTS:
         raise ValueError("Zu viele Abgabefelder")
-    due = next((element.window_end for element in current if element.window_end is not None), parent.due_date)
+    due = _usual_window_end(current, parent.due_date)
     items = [
         SubmissionManualElementWrite(
             id=element.id, name=element.name, window_start=element.window_start, window_end=element.window_end,
@@ -385,11 +386,23 @@ def extend_collective(db: Session, parent: ProtocolTodo, created: list[ProtocolT
             raise ValueError("Abgabefeld der neuen Person fehlt")
         child.submission_assignment_id = assignment.id
         child.element_ref = manual_element_ref(element)
-        child.due_date = due
+        # Frist des eigenen Abgabefelds (nicht die erste der Abgabe); die Bussen-Einstellung hat das
+        # Kind schon von der Eltern-Pendenz (todo_collective_service._new_child)
+        child.due_date = element.window_end if element.window_end is not None else due
         db.add(child)
     db.commit()
     service.sync_todos_if_tracked(db, assignment)
     return len(fresh)
+
+
+def _usual_window_end(elements: list, fallback: date | None) -> date | None:
+    """Frist für das Feld einer neuen Person: die Frist, die die meisten Felder haben (einzelne
+    verlängerte Felder sind Ausnahmen), bei Gleichstand die spätere. Früher galt die Frist des ersten
+    Felds - war das eine Verlängerung oder ein schon abgelaufenes Feld, bekam die neue Person sie."""
+    counts = Counter(element.window_end for element in elements if element.window_end is not None)
+    if not counts:
+        return fallback
+    return max(counts, key=lambda day: (counts[day], day))
 
 
 def element_url(db: Session, assignment: SubmissionAssignment, element_ref: str) -> str | None:

@@ -525,7 +525,13 @@ class OpenItem:
 
 def open_items(db: Session, tenant_id: int, *, participant_id: int | None = None, on: date | None = None) -> list[OpenItem]:
     """Laufende Bussen und Konflikte. Mit `participant_id` nur Todos dieser Person. Personen mit
-    gespeicherter Busse (z. B. nach dem Wiedereröffnen) haben keine laufende Busse mehr."""
+    gespeicherter Busse (z. B. nach dem Wiedereröffnen) haben keine laufende Busse mehr.
+
+    Modul nicht voll gebucht oder Bussen-Schalter aus (``module_active``): keine laufenden Bussen und
+    keine Konflikte - es wird dann nichts eingefroren, eine «laufende» Busse wäre falsch (1.15).
+    Gespeicherte Bussen liefert die Route weiterhin."""
+    if not module_active(db, tenant_id):
+        return []
     ctx = TenantFineContext(db, tenant_id)
     if not ctx.rules and not db.scalar(
         select(ProtocolTodo.id).where(ProtocolTodo.tenant_id == tenant_id, ProtocolTodo.fine_mode.in_(("fixed", "rule"))).limit(1)

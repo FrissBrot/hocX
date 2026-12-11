@@ -87,16 +87,22 @@ class ProtocolTodoService:
         if not is_parent and todo.parent_id is None:
             return {"parent_id": None, "collective_total": None, "collective_done": None, "collective_members": None}
         members = None
+        due: dict = {}
         if is_parent:
             cache = db.info.get(_MEMBERS_CACHE) or {}
-            members = cache.pop(todo.id, None)
-            if members is None:
-                members = todo_collective_service.members_for(db, [todo.id])[todo.id]
+            raw = cache.pop(todo.id, None)
+            if raw is None:
+                raw = todo_collective_service.members_for(db, [todo.id])[todo.id]
+            parent_due = getattr(row, "resolved_due_date", None)
+            members = todo_collective_service.resolve_member_due(raw, parent_due)
+            # Nächste Frist der Personen (1.15) - nur an der Eltern-Pendenz wie die Namen
+            due = todo_collective_service.collective_due(raw, parent_due, today=todo_fine_service.today())
         return {
             "parent_id": public_id_service.resolve_public_id(db, ProtocolTodo, todo.parent_id) if todo.parent_id is not None else None,
             "collective_total": getattr(row, "collective_total", None),
             "collective_done": getattr(row, "collective_done", None),
             "collective_members": members,
+            **due,
         }
 
     def _common_fields(self, db: Session, row) -> dict:
