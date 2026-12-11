@@ -21,13 +21,27 @@ test("Neue Vorlage: Design-Galerie für Protokolle", async ({ page }) => {
       await page.reload();
       await page.getByRole("button", { name: "Neue Vorlage" }).click();
       const dialog = page.getByRole("dialog", { name: "Neue Vorlage" });
-      await dialog.getByRole("radio", { name: /Protokoll Alpin/ }).click();
-      await expect(dialog.getByRole("textbox", { name: "Name" })).toHaveValue("Protokoll Alpin");
+      // Galerie (1.15, D3): Dokumenttyp als Reiter, «Leere Vorlage» zuerst, Karten der Designs
+      await expect(dialog.getByRole("tab", { name: "Protokoll", selected: true })).toBeVisible();
+      const gallery = dialog.getByRole("radiogroup", { name: "Design" });
+      await expect(gallery.getByRole("radio").first()).toHaveAccessibleName(/^Leere Vorlage/);
+      const alpin = gallery.getByRole("radio", { name: /Protokoll Alpin/ });
+      await alpin.click();
+      await expect(alpin).toHaveAttribute("aria-checked", "true");
+      await expect(dialog.getByRole("button", { name: "Mit Alpin starten" })).toBeEnabled();
+      // Tastatur: Pfeil nach rechts wählt die nächste Karte
+      await alpin.press("ArrowRight");
+      await expect(alpin).toHaveAttribute("aria-checked", "false");
+      await alpin.click();
       // Vorschaubilder laden lazy: erst fotografieren, wenn alle da sind
       await expect.poll(() => dialog.locator("img").evaluateAll((images) => images.every((image) => (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth > 0))).toBe(true);
       // Ohne fullPage: Chromium setzt dafür kurz andere Gerätemasse, die Seite schaltet dabei auf
       // die Mobile-Ansicht und hängt den Dialog aus (der Dialog passt ohnehin ins Fenster)
       await page.screenshot({ path: `test-results/document-designs-create-${theme}-${width}.png` });
+      // Name, Kopie und Erscheinungsbild unter «Weitere Möglichkeiten»
+      await dialog.getByText(/^Weitere Möglichkeiten/).click();
+      await expect(dialog.getByRole("textbox", { name: "Name" })).toHaveValue("Protokoll Alpin");
+      await page.screenshot({ path: `test-results/document-designs-create-more-${theme}-${width}.png` });
       await dialog.getByRole("button", { name: "Abbrechen" }).click();
       await expect(dialog).toBeHidden();
     }

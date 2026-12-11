@@ -135,11 +135,6 @@
   gap: var(--space-1);
 }
 
-/* Design-Galerie im Dialog «Neue Vorlage»: grössere Kacheln mit Vorschaubild */
-.studio-design-list {
-  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-}
-
 .studio-asset-card {
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-rows: 120px auto;
@@ -601,21 +596,40 @@
   gap: var(--space-3);
 }
 
-.studio-start-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: var(--space-2);
+/* «Neue Vorlage» als Galerie (1.15, D3): Dokumenttyp als Reiter, Vorschaukarten, «Weitere
+   Möglichkeiten». Feste Höhe, damit Reiter und Knöpfe beim Typwechsel nicht springen. */
+.studio-gallery-modal.modal-wide {
+  width: min(1040px, 100%);
+  height: min(820px, calc(100dvh - 2 * clamp(16px, 2.5vw, 28px))); /* design-ok: an max-height der Modal-Shell gekoppelt */
 }
 
-.studio-start {
-  --button-bg: var(--panel-solid);
-  --button-hover-bg: var(--accent-soft);
+.studio-gallery {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.studio-gallery > p {
+  margin: 0;
+}
+
+.studio-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--space-3);
+}
+
+.studio-gallery-card {
+  --button-bg: transparent;
+  --button-hover-bg: transparent;
   display: grid;
   align-content: start;
   gap: var(--space-1);
+  min-width: 0;
   min-height: 0;
-  padding: var(--space-3);
-  border: 1px solid var(--border);
+  padding: 0;
+  border: none;
   border-radius: var(--radius-md);
   color: var(--text);
   font-weight: 400;
@@ -623,14 +637,83 @@
   text-align: left;
 }
 
-.studio-start-active {
-  --button-bg: var(--accent-soft);
-  border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent);
+.studio-gallery-thumb {
+  display: block;
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--neutral-bg);
+  box-shadow: 0 0 0 1px var(--border);
+  transition: box-shadow var(--dur-fast) var(--ease-out);
 }
 
-.studio-start-name {
+.studio-gallery-thumb img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 210 / 297;
+  object-fit: cover;
+  object-position: top;
+  border-radius: var(--radius-xs);
+  background: var(--panel-solid);
+  box-shadow: var(--shadow-soft);
+}
+
+.studio-gallery-card:hover .studio-gallery-thumb {
+  box-shadow: 0 0 0 1px var(--border-strong);
+}
+
+.studio-gallery-card-active .studio-gallery-thumb,
+.studio-gallery-card-active:hover .studio-gallery-thumb {
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.studio-gallery-thumb-blank {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 210 / 297;
+  border: 1.5px dashed var(--border-strong);
+  box-shadow: none;
+  background: transparent;
+  color: var(--muted);
+}
+
+.studio-gallery-name {
+  margin-top: var(--space-1);
+  font-size: var(--text-sm);
   font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.studio-gallery-help {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.studio-gallery-more {
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-3);
+}
+
+.studio-gallery-more > summary {
+  width: fit-content;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.studio-gallery-more-body {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.studio-gallery-summary {
+  min-width: 0;
 }
 
 .studio-copy-list {
@@ -713,6 +796,9 @@
 }
 
 @media (max-width: 900px) {
+  .studio-gallery-modal.modal-wide {
+    height: auto;
+  }
   .studio-catalog {
     grid-template-columns: minmax(0, 1fr);
   }
