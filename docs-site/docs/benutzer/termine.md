@@ -87,8 +87,9 @@ Fotoalben) der Termin erscheint.
 
 ## Ansicht und Kalender {#ansicht}
 
-- Die Liste zeigt standardmässig nur Termine des **aktuellen Zyklus**. Im Menü **Ansicht**
-  schaltest du frühere und spätere Zyklen dazu oder wählst einen einzelnen Zyklus.
+- Die Liste zeigt Termine des **aktuellen und aller späteren Zyklen** (auch unter «Kommend» und
+  «Alle»). Im Menü **Ansicht** schaltest du **frühere Zyklen** dazu (standardmässig aus) oder
+  wählst einen einzelnen Zyklus. Die Einstellung wird nicht gespeichert.
 - Links filtern die Tags, oben Suche und «Kommend / Alle / Vergangen». Die Linie «Heute»
   trennt vergangene und kommende Termine.
 - Geladen werden zuerst 100 Termine; weitere lädt die Liste beim Scrollen nach. Suche und

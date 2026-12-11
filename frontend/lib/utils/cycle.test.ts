@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { eventMatchesCycleFilter, getCycleYear } from "./cycle";
+import { eventMatchesCycleFilter, getCycleYear, isEventInOrAfterCycleYear } from "./cycle";
 
 const vereinsjahr = { id: "vj", reset_month: 7, reset_day: 31 };
 
@@ -50,5 +50,19 @@ describe("getCycleYear mit nicht existierendem Stichtag", () => {
   it("Zyklusfilter trifft die Zuordnung, die das Backend für den Termin anlegt", () => {
     const config = { id: "fj", reset_month: 2, reset_day: 29 };
     expect(eventMatchesCycleFilter([{ cycle_config_id: "fj", cycle_year: 2025 }], config, "2025-03-01", 0)).toBe(true);
+  });
+});
+
+describe("isEventInOrAfterCycleYear", () => {
+  const cfg = { id: "vj", reset_month: 7, reset_day: 31 };
+  it("zeigt aktuelle und spätere Zyklen, nicht frühere", () => {
+    expect(isEventInOrAfterCycleYear("2026-10-01", "2026-10-01", [], cfg, 2026)).toBe(true);
+    expect(isEventInOrAfterCycleYear("2027-10-01", "2027-10-01", [], cfg, 2026)).toBe(true);
+    expect(isEventInOrAfterCycleYear("2025-10-01", "2025-10-01", [], cfg, 2026)).toBe(false);
+  });
+  it("mehrtägig in die aktuelle Periode hinein und Zuordnung zu späterem Jahr", () => {
+    expect(isEventInOrAfterCycleYear("2026-07-30", "2026-08-02", [], cfg, 2026)).toBe(true);
+    expect(isEventInOrAfterCycleYear("2025-10-01", "2025-10-01", [{ cycle_config_id: "vj", cycle_year: 2027 }], cfg, 2026)).toBe(true);
+    expect(isEventInOrAfterCycleYear("2025-10-01", "2025-10-01", [{ cycle_config_id: "x", cycle_year: 2027 }], cfg, 2026)).toBe(false);
   });
 });
