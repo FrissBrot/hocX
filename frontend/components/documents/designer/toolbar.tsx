@@ -143,8 +143,9 @@ export function Toolbar(props: Props) {
         {menuItems.length > 0 ? <ActionMenu items={menuItems} ariaLabel={t("workspace.menu.label")} icon={<StudioIcon name="more" />} /> : null}
         <span className="studio-toolbar-divider" aria-hidden="true" />
         {editable && (
-          <button type="button" className="button-ghost" onClick={props.onSave} disabled={props.saveState === "saving" || props.saveState === "saved"}>
-            {t("toolbar.save")}
+          // Symbolknopf (D5): Autosave läuft ohnehin, Speicherstand steht unter dem Namen
+          <button type="button" className="button-ghost button-icon" aria-label={t("toolbar.save")} title={t("toolbar.saveShortcut", { shortcut: shortcut("S") })} onClick={props.onSave} disabled={props.saveState === "saving" || props.saveState === "saved"}>
+            <StudioIcon name="save" />
           </button>
         )}
         {props.canPublish && (

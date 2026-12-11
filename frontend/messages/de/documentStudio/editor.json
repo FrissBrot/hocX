@@ -399,7 +399,8 @@
     "modeHelp": "«Einfach»: Design, Inhalt und Seite auf drei Reitern. «Erweitert»: freie Gestaltung mit Abständen, Spalten, Bedingungen und eigenen Komponenten. Beide Modi bearbeiten dieselbe Vorlage, beim Wechseln geht nichts verloren.",
     "publishHelp": "Entwurf prüfen und für neue Exporte übernehmen",
     "statusInUse": "In Gebrauch",
-    "statusInUseTitle": "Standardvorlage oder einer Sitzungsvorlage zugewiesen"
+    "statusInUseTitle": "Standardvorlage oder einer Sitzungsvorlage zugewiesen",
+    "saveShortcut": "Speichern ({shortcut})"
   },
   "usage": {
     "shared": "Wirkt auf {count, plural, one {# Vorlage} other {# Vorlagen}} ({names}) und deren nächste Dokumente. Bereits erstellte PDFs bleiben unverändert.",

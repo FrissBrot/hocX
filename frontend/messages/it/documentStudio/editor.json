@@ -399,7 +399,8 @@
     "modeHelp": "«Semplice»: design, contenuto e pagina su tre schede. «Avanzato»: impaginazione libera con spaziature, colonne, condizioni e componenti propri. Entrambe le modalità modificano lo stesso modello, passando dall'una all'altra non si perde nulla.",
     "publishHelp": "Verifica la bozza e applicala ai nuovi export",
     "statusInUse": "In uso",
-    "statusInUseTitle": "Modello predefinito o assegnato a un modello di seduta"
+    "statusInUseTitle": "Modello predefinito o assegnato a un modello di seduta",
+    "saveShortcut": "Salva ({shortcut})"
   },
   "usage": {
     "shared": "Riguarda {count, plural, one {# modello} other {# modelli}} ({names}) e i loro prossimi documenti. I PDF già creati restano invariati.",

@@ -69,6 +69,13 @@ const PATHS = {
     </>
   ),
   check: <path d="M5.5 12.5l4 4 9-9" />,
+  save: (
+    <>
+      <path d="M5 4.5h11l3 3v12H5z" />
+      <path d="M8 4.5v5h7v-5" />
+      <path d="M8 19.5v-6h8v6" />
+    </>
+  ),
   grip: (
     <>
       <circle cx="9" cy="6.5" r="1" />

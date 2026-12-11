@@ -399,7 +399,8 @@
     "modeHelp": "« Simple » : design, contenu et page sur trois onglets. « Avancé » : mise en page libre avec espacements, colonnes, conditions et composants propres. Les deux modes modifient le même modèle, rien ne se perd en changeant.",
     "publishHelp": "Vérifier le brouillon et l'appliquer aux nouveaux exports",
     "statusInUse": "En usage",
-    "statusInUseTitle": "Modèle par défaut ou attribué à un modèle de séance"
+    "statusInUseTitle": "Modèle par défaut ou attribué à un modèle de séance",
+    "saveShortcut": "Enregistrer ({shortcut})"
   },
   "usage": {
     "shared": "Concerne {count, plural, one {# modèle} other {# modèles}} ({names}) et leurs prochains documents. Les PDF déjà créés restent inchangés.",
