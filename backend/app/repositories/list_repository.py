@@ -126,6 +126,13 @@ class ListRepository:
     def get_entry(self, db: Session, list_entry_id: int) -> ListEntry | None:
         return db.get(ListEntry, list_entry_id)
 
+    def get_entry_for_update(self, db: Session, list_entry_id: int) -> ListEntry | None:
+        """Eintrag mit Zeilensperre und frisch gelesenem Stand: Lesen-Ändern-Schreiben von
+        values_json darf keine gleichzeitige Änderung einer anderen Zelle überschreiben."""
+        return db.scalar(
+            select(ListEntry).where(ListEntry.id == list_entry_id).with_for_update().execution_options(populate_existing=True)
+        )
+
     def get_entry_by_public_id(self, db: Session, public_id: uuid.UUID) -> ListEntry | None:
         # No tenant_id column of its own (scoped via list_definition_id) - callers must
         # verify tenant/access on the resolved row's list definition.
