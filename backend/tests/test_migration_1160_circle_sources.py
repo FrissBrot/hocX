@@ -1,4 +1,4 @@
-"""Deploy-naher Migrationstest für 1130_circle_sources (Kreise aus Listen, 1.16 L1).
+"""Deploy-naher Migrationstest für 1160_circle_sources (Kreise aus Listen, 1.16 L1).
 
 Bildet den Deploy ab (backend/tests/migration_deploy.py): Stand des letzten Release-Tags (1010_log_chain_verify_batches),
 Daten in ALLEN von der Migration berührten Tabellen, die es dort schon gibt (Listen; circle/protocol
@@ -17,16 +17,16 @@ pytestmark = pytest.mark.serial
 
 # Stand des letzten Release-Tags v1.14.0 (beim Anlegen ermittelt; bei Rebase auf neueren Release anpassen)
 BASE_REVISION = "1010_log_chain_verify_batches"
-REVISION = "1130_circle_sources"
-PREVIOUS = "1110_todo_own_due"
+REVISION = "1160_circle_sources"
+PREVIOUS = "1150_finance_tx_event"
 
 
 def _seed(engine) -> dict:
     """Mandant mit Gruppenliste (Text- und Personenspalte, ein Eintrag mit einer Person)."""
     with engine.begin() as conn:
-        tenant = conn.execute(text("INSERT INTO tenant (name) VALUES ('Migration Org 1130') RETURNING id")).scalar_one()
+        tenant = conn.execute(text("INSERT INTO tenant (name) VALUES ('Migration Org 1160') RETURNING id")).scalar_one()
         person = conn.execute(
-            text("INSERT INTO app_user (tenant_id, display_name, login_enabled) VALUES (:t, 'Mitglied 1130', FALSE) RETURNING id"), {"t": tenant}
+            text("INSERT INTO app_user (tenant_id, display_name, login_enabled) VALUES (:t, 'Mitglied 1160', FALSE) RETURNING id"), {"t": tenant}
         ).scalar_one()
         definition = conn.execute(text("INSERT INTO list_definition (tenant_id, name) VALUES (:t, 'Gruppen') RETURNING id"), {"t": tenant}).scalar_one()
         columns = {
@@ -74,10 +74,10 @@ def _bind_and_freeze(engine, ids: dict) -> dict:
         ).scalar_one()
         conn.execute(text("INSERT INTO circle_member (tenant_id, circle_id, kind, user_id) VALUES (:t, :c, 'user', :u)"),
                      {"t": t, "c": frozen, "u": ids["person"]})
-        template = conn.execute(text("INSERT INTO template (tenant_id, name) VALUES (:t, 'Vorlage 1130') RETURNING id"), {"t": t}).scalar_one()
+        template = conn.execute(text("INSERT INTO template (tenant_id, name) VALUES (:t, 'Vorlage 1160') RETURNING id"), {"t": t}).scalar_one()
         protocol = conn.execute(
             text("INSERT INTO protocol (tenant_id, template_id, template_version, protocol_number, protocol_date, status, reading_circle_id) "
-                 "VALUES (:t, :tpl, 1, 'M-1130', DATE '2026-12-01', 'abgeschlossen', :c) RETURNING id"),
+                 "VALUES (:t, :tpl, 1, 'M-1160', DATE '2026-12-01', 'abgeschlossen', :c) RETURNING id"),
             {"t": t, "tpl": template, "c": frozen},
         ).scalar_one()
         # Gebundene Spalte/Liste lässt sich auch direkt nicht löschen
@@ -92,7 +92,7 @@ def _bind_and_freeze(engine, ids: dict) -> dict:
 
 
 def test_deploy_upgrade_from_last_release_downgrade_and_upgrade_again():
-    with deploy_db("m1130") as (url, engine):
+    with deploy_db("m1160") as (url, engine):
         head = version(engine)
         ids = deploy_upgrade(url, engine, BASE_REVISION, _seed)
         _assert_upgraded(engine, ids)

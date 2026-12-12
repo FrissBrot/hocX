@@ -31,8 +31,8 @@ Bestand: keine Datenänderung - kein Kreis bekommt eine Quelle, kein Protokoll w
 Rückbau: abgeleitete Zeilen löschen, eingefrorene Kreise (L2) - Protokolle zurück auf den
 Ursprungskreis - entfernen, Spalten und Tabelle entfernen.
 
-Revision ID: 1130_circle_sources
-Revises: 1110_todo_own_due
+Revision ID: 1160_circle_sources
+Revises: 1150_finance_tx_event
 Create Date: 2026-12-12
 """
 
@@ -40,8 +40,8 @@ from __future__ import annotations
 
 from alembic import op
 
-revision = "1130_circle_sources"
-down_revision = "1110_todo_own_due"
+revision = "1160_circle_sources"
+down_revision = "1150_finance_tx_event"
 branch_labels = None
 depends_on = None
 

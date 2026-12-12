@@ -3778,7 +3778,7 @@ class RetentionProposal(Base):
     decided_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
 
 
-# ── Kreise aus Listen (1.16, Paket L1, Migration 1130) ─────────────────────────────────────────
+# ── Kreise aus Listen (1.16, Paket L1, Migration 1160) ─────────────────────────────────────────
 # Eigener Block (parallele Pakete hängen ihre Klassen ebenfalls nur an): die neuen Spalten von
 # ``circle`` und ``circle_member`` werden hier nachträglich gemappt, die Klassen oben bleiben
 # unverändert. Regeln und Abgleich: services/circle_source_service.py.
