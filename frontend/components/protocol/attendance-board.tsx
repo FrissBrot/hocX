@@ -37,6 +37,8 @@ type Props = {
   fineCurrency?: string;
   onChange: (participant: ParticipantSummary, status: AttendanceStatus) => Promise<void> | void;
   onMarkOpenPresent: (participants: ParticipantSummary[]) => Promise<void> | void;
+  /** Vermerk aus der Rückmeldung des Termins (1.16), z. B. «abgemeldet am 9.12.» */
+  noteById?: Map<string, string>;
 };
 
 /** Dauer, ab der ein Drücken als «lang» gilt und das Menü statt des Weiterschaltens öffnet. */
@@ -55,7 +57,7 @@ function initials(name: string) {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
-export function AttendanceBoard({ participants, statusById, editable, fineAmountById, fineCurrency = "", onChange, onMarkOpenPresent }: Props) {
+export function AttendanceBoard({ participants, statusById, editable, fineAmountById, fineCurrency = "", onChange, onMarkOpenPresent, noteById }: Props) {
   const t = useTranslations("protocols.attendanceBoard");
   const tStatus = useTranslations("protocols.attendance");
   // Bussen ausgeschaltet (1.15): keine Beträge auf den Karten, auch wenn noch offene Bussen bestehen
@@ -246,6 +248,7 @@ export function AttendanceBoard({ participants, statusById, editable, fineAmount
                 <span className="attendance-card-text">
                   <span className="attendance-card-name">{participant.display_name}</span>
                   <span className="attendance-card-status">{statusLabel}</span>
+                  {noteById?.get(participant.id) ? <span className="attendance-card-note">{noteById.get(participant.id)}</span> : null}
                 </span>
                 {fineAmount != null ? (
                   <span className="attendance-card-fine" title={t("fineTitle")}>

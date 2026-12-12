@@ -1,0 +1,15 @@
+{
+  "attendanceDefaults": {
+    "title": "Présences aux rendez-vous",
+    "enabled": "Saisir les présences, même sans bloc de présences",
+    "enabledHelp": "Avec un bloc de présences dans le modèle, les présences sont toujours saisies.",
+    "circleLabel": "Invités (en plus des participants)",
+    "circleNone": "Seulement les participants du modèle",
+    "circleHelp": "Les invités peuvent répondre sous « Mes rendez-vous ».",
+    "deadlineLabel": "Répondre jusqu'à",
+    "deadlineNone": "Sans délai",
+    "deadlineStart": "Jusqu'au début",
+    "deadlineHours": "{count, plural, one {# heure avant} other {# heures avant}}",
+    "saveFailed": "Les réglages des présences n'ont pas pu être enregistrés."
+  }
+}

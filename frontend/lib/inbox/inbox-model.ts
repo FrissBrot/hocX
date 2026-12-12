@@ -14,7 +14,7 @@ export const INBOX_GROUPS = ["todos", "fines", "submissions", "background", "con
 export type InboxGroup = (typeof INBOX_GROUPS)[number];
 
 export const GROUP_CATEGORIES: Record<InboxGroup, string[]> = {
-  todos: ["todo_new", "todo_reminders", "todo_submissions", "setup_reminders"],
+  todos: ["todo_new", "todo_reminders", "todo_submissions", "setup_reminders", "events"],
   fines: ["fines"],
   submissions: ["submission_changes"],
   background: ["exports", "imports"],
@@ -80,6 +80,9 @@ export function inboxHref(item: InboxItem): string | null {
       return `/files/import?job=${ref}`;
     case "integration":
       return "/tenant-settings/external-sources";
+    case "event":
+      // Anwesenheit pro Termin (1.16): verschoben -> eigene Rückmeldung, Abmeldungen -> Termin
+      return item.kind === "event.declined" ? `/events?event=${ref}` : "/my-events";
     case "circle":
       return `/users/reading-circles?circle=${ref}`;
     case "hitobito_events":

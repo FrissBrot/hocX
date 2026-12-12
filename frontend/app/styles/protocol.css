@@ -904,6 +904,13 @@ button.protocol-save-state-error { min-height: 0; width: auto; padding: 2px var(
   color: var(--attendance-fg);
 }
 
+/* Vermerk aus der Rückmeldung des Termins (1.16) */
+.attendance-card-note {
+  display: block;
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+
 .attendance-card.attendance-status-present .attendance-card-status {
   color: var(--muted);
 }

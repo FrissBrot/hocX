@@ -70,7 +70,8 @@
     "storage": "Voir le stockage",
     "notice": "Lire",
     "hitobito_events": "Voir les événements",
-    "circle": "Voir le cercle"
+    "circle": "Voir le cercle",
+    "event": "Voir le rendez-vous"
   },
   "detail": {
     "reference": "Référence : {reference}"
@@ -238,6 +239,14 @@
     "circle_members_changed": {
       "title": "Cercle de lecture «{title}» modifié via une liste",
       "sub": "Ajoutées : {added} · Retirées : {removed}"
+    },
+    "event_declined": {
+      "title": "Excuse : {title}",
+      "sub": "{late, select, yes {Excusé tardivement – à décider.} other {La présence est pré-remplie comme excusée.}}"
+    },
+    "event_rescheduled": {
+      "title": "Rendez-vous déplacé : {title}",
+      "sub": "Merci de répondre à nouveau."
     }
   }
 }

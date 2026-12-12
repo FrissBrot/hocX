@@ -263,7 +263,8 @@ def test_seed_roles_match_catalog():
     for role, keys in SYSTEM_ROLE_PERMISSIONS.items():
         if role == "admin":
             continue
-        assert set(module.SYSTEM_ROLES[role]) == {key.value for key in keys}, role
+        # attendance.manage kam später dazu (1200_event_attendance, eigener Vergleich dort)
+        assert set(module.SYSTEM_ROLES[role]) == {key.value for key in keys} - {"attendance.manage"}, role
 
 
 def test_ui_locate_filters_by_permission(db):

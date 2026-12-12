@@ -694,7 +694,9 @@
     "fineAmount": "{amount, number}",
     "fineTitle": "L'amende est créée automatiquement",
     "helpTopic": "Saisir les présences",
-    "help": "Un clic sur une personne passe au statut suivant, un appui long ouvre la sélection. Avec Tab, atteins une personne et règle le statut avec 1–4. « Marquer les autres présents » règle toutes les personnes encore ouvertes. Si une amende pour retard ou absence est définie, elle est créée automatiquement."
+    "help": "Un clic sur une personne passe au statut suivant, un appui long ouvre la sélection. Avec Tab, atteins une personne et règle le statut avec 1–4. « Marquer les autres présents » règle toutes les personnes encore ouvertes. Si une amende pour retard ou absence est définie, elle est créée automatiquement.",
+    "rsvpDeclinedLate": "Excusé tardivement",
+    "rsvpDeclinedOn": "Excusé le {date}"
   },
   "matrixBoard": {
     "title": "Matrice",

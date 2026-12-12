@@ -1,0 +1,15 @@
+{
+  "attendanceDefaults": {
+    "title": "Attendance at the events",
+    "enabled": "Record attendance, even without an attendance block",
+    "enabledHelp": "With an attendance block in the template, attendance is always recorded.",
+    "circleLabel": "Invited (in addition to the participants)",
+    "circleNone": "Only the template participants",
+    "circleHelp": "Invitees can respond under “My events”.",
+    "deadlineLabel": "Respond by",
+    "deadlineNone": "No deadline",
+    "deadlineStart": "Until the start",
+    "deadlineHours": "{count, plural, one {# hour before} other {# hours before}}",
+    "saveFailed": "The attendance defaults could not be saved."
+  }
+}

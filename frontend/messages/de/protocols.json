@@ -694,7 +694,9 @@
     "fineAmount": "{amount, number}",
     "fineTitle": "Busse wird automatisch erstellt",
     "helpTopic": "Anwesenheit erfassen",
-    "help": "Ein Klick auf eine Person schaltet zum nächsten Status, langes Drücken öffnet die Auswahl. Mit Tab zur Person springen und mit 1–4 den Status setzen. «Übrige auf anwesend» setzt alle noch offenen Personen. Ist eine Busse für Verspätung oder Fehlen hinterlegt, entsteht sie automatisch."
+    "help": "Ein Klick auf eine Person schaltet zum nächsten Status, langes Drücken öffnet die Auswahl. Mit Tab zur Person springen und mit 1–4 den Status setzen. «Übrige auf anwesend» setzt alle noch offenen Personen. Ist eine Busse für Verspätung oder Fehlen hinterlegt, entsteht sie automatisch.",
+    "rsvpDeclinedLate": "Verspätet abgemeldet",
+    "rsvpDeclinedOn": "Abgemeldet am {date}"
   },
   "matrixBoard": {
     "title": "Matrix",

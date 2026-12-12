@@ -574,7 +574,7 @@
    "anchor": "kategorien",
    "page_title": "Benachrichtigungen",
    "heading": "Welche E-Mails gibt es?",
-   "text": "usserdem eine Mail, wenn dir Bussen verrechnet werden: Anwesenheitsbussen mit dem Abschluss des Protokolls, Bussen für zu spät erledigte Aufgaben nach dem Erledigen – mit dem Total deiner offenen Bussen. · \n · Änderungen an Abgaben · Nur für Personen, die Abgaben verwalten: wenn eine verantwortliche Person ihre Abgabe über den persönlichen Link zurückzieht. Mehrere innert weniger Minuten kommen in einer Mail. Ist die Abgabe bis zum Versand schon wiederhergestellt, kommt keine Mail. · \n · Datenexport fertig · Nur wenn du einen Gesamtexport bestellst: sobald er bereitliegt oder fehlgeschlagen ist. · \nAlle Einstellungen sind zu Beginn eingeschaltet. Bevor eine E-Mail hinausgeht, prüft hocX noch\neinmal, ob sie noch stimmt: Ist die Aufgabe inzwischen erledigt oder bist du nicht mehr\nverantwortlich, kommt keine Mail.",
+   "text": "usserdem eine Mail, wenn dir Bussen verrechnet werden: Anwesenheitsbussen mit dem Abschluss des Protokolls, Bussen für zu spät erledigte Aufgaben nach dem Erledigen – mit dem Total deiner offenen Bussen. · \n · Änderungen an Abgaben · Nur für Personen, die Abgaben verwalten: wenn eine verantwortliche Person ihre Abgabe über den persönlichen Link zurückzieht. Mehrere innert weniger Minuten kommen in einer Mail. Ist die Abgabe bis zum Versand schon wiederhergestellt, kommt keine Mail. · \n · Termine und Anwesenheit · Wenn ein Termin verschoben wird, zu dem du dich gemeldet hast (bitte neu zu- oder absagen), und – als Leitung des Termins – wenn sich jemand abmeldet (etwa 30 Minuten gesammelt). In hocX und per E-Mail, je nach Einstellung. Nie mit dem Abmeldegrund. · \n · Datenexport fertig · Nur wenn du einen Gesamtexport bestellst: sobald er bereitliegt oder fehlgeschlagen ist. · \nAlle Einstellungen sind zu Beginn eingeschaltet. Bevor eine E-Mail hinausgeht, prüft hocX noch\neinmal, ob sie noch stimmt: Ist die Aufgabe inzwischen erledigt oder bist du nicht mehr\nverantwortlich, kommt keine Mail.",
    "part": 1
   },
   {
@@ -2986,11 +2986,20 @@
    "anchor": "erstellen",
    "page_title": "Protokolle",
    "heading": "Protokoll erstellen",
-   "text": "In der Protokollliste Neues Protokoll wählen:\n1. Vorlage auswählen. hocX merkt sich die zuletzt gewählte Vorlage für das nächste Mal.\n Ohne Vorlage lässt sich kein Protokoll erstellen – die Vorlage legt Traktanden, Bausteine\n und Nummerierung fest.\n2. Datum setzen.\n3. Nummer und Titel: Hat die Vorlage ein Muster dafür (z. B. {cycleyearstart}-{n}),\n berechnet hocX beides automatisch und zeigt es als Vorschau an. Die laufende Nummer ergibt\n sich aus dem Rang des Datums im Zyklus. Ohne Muster werden Nummer und Titel von Hand\n eingegeben.\nWird ein Protokoll mit einem früheren Datum nachträglich eingefügt (Rückdatierung), rücken die\nNummern der späteren, noch offenen Protokolle derselben Vorlage automatisch nach.\nAbgeschlossene Protokolle werden nie umnummeriert.\nÄltere Protokolle aus Word-Dateien übernimmt der Word-Import.",
+   "text": "In der Protokollliste Neues Protokoll wählen:\n1. Vorlage auswählen. hocX merkt sich die zuletzt gewählte Vorlage für das nächste Mal.\n Ohne Vorlage lässt sich kein Protokoll erstellen – die Vorlage legt Traktanden, Bausteine\n und Nummerierung fest.\n2. Datum setzen.\n3. Nummer und Titel: Hat die Vorlage ein Muster dafür (z. B. {cycleyearstart}-{n}),\n berechnet hocX beides automatisch und zeigt es als Vorschau an. Die laufende Nummer ergibt\n sich aus dem Rang des Datums im Zyklus. Ohne Muster werden Nummer und Titel von Hand\n eingegeben.\nWird ein Protokoll mit einem früheren Datum nachträglich eingefügt (Rückdatierung), rücken die\nNummern der späteren, noch offenen Protokolle derselben Vorlage automatisch nach.\nAbgeschlossene Protokolle werden nie umnummeriert.\nÄltere Protokolle aus Word-Dateien übernimmt der Word-Import.\n Seit 1.16 gehört jedes Protokoll zu genau einem Termin; höchstens ein Protokoll\n je Sitzungsvorlage und Termin. Wählst du beim Erstellen keinen Termin, legt hocX einen\n Sitzungstermin an (bzw. nimmt die «nächste Sitzung» der Vorlage am selben Datum). Verschiebst\n du das Datum des Protokolls, wandert ein Termin mit, der nur zu diesem Protokoll gehört. Der\n Block «Näc",
    "part": 0
   },
   {
-   "id": "protokolle#status#2",
+   "id": "protokolle#erstellen#2",
+   "page": "benutzer/protokolle/",
+   "anchor": "erstellen",
+   "page_title": "Protokolle",
+   "heading": "Protokoll erstellen",
+   "text": "hste Sitzung» legt sofort einen sichtbaren Termin an, damit sich die Eingeladenen\n abmelden können; gibt es am Datum schon einen Termin mit dem Tag der Sitzung, verwendet\n hocX diesen.",
+   "part": 1
+  },
+  {
+   "id": "protokolle#status#3",
    "page": "benutzer/protokolle/",
    "anchor": "status",
    "page_title": "Protokolle",
@@ -2999,7 +3008,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#status#3",
+   "id": "protokolle#status#4",
    "page": "benutzer/protokolle/",
    "anchor": "status",
    "page_title": "Protokolle",
@@ -3008,7 +3017,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#korrigieren#4",
+   "id": "protokolle#korrigieren#5",
    "page": "benutzer/protokolle/",
    "anchor": "korrigieren",
    "page_title": "Protokolle",
@@ -3017,7 +3026,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#korrigieren#5",
+   "id": "protokolle#korrigieren#6",
    "page": "benutzer/protokolle/",
    "anchor": "korrigieren",
    "page_title": "Protokolle",
@@ -3026,7 +3035,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#aufbau#6",
+   "id": "protokolle#aufbau#7",
    "page": "benutzer/protokolle/",
    "anchor": "aufbau",
    "page_title": "Protokolle",
@@ -3035,7 +3044,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#speichern#7",
+   "id": "protokolle#speichern#8",
    "page": "benutzer/protokolle/",
    "anchor": "speichern",
    "page_title": "Protokolle",
@@ -3044,7 +3053,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#nachverfolgen#8",
+   "id": "protokolle#nachverfolgen#9",
    "page": "benutzer/protokolle/",
    "anchor": "nachverfolgen",
    "page_title": "Protokolle",
@@ -3053,16 +3062,16 @@
    "part": 0
   },
   {
-   "id": "protokolle#sitzung#9",
+   "id": "protokolle#sitzung#10",
    "page": "benutzer/protokolle/",
    "anchor": "sitzung",
    "page_title": "Protokolle",
    "heading": "Anwesenheit, Todos und Anliegen",
-   "text": "- Anwesenheit: Ein Klick auf eine Person schaltet zum nächsten Status, langes Drücken öffnet\n die Auswahl. Mit Tab zur Person springen und mit den Tasten 1–4 den Status direkt setzen.\n «Übrige auf anwesend» setzt alle noch offenen Personen. Ist für unentschuldigtes Fehlen eine\n Busse hinterlegt, entsteht sie automatisch (siehe Todos und\n Finanzen).\n- Todos: In Todo-Bausteinen (abhaken geht direkt, alles andere nach Bearbeiten) oder über\n die Schublade Pendenz – mit Punkt («Zu Punkt»), Verantwortlichen, Fälligkeit, Busse und\n optional Abgabe. Offene Todos werden beim Abschliessen gemeldet.\n- Anliegen: Über die Schublade Anliegen erfasst, erscheinen sie direkt unter dem gewählten\n Traktandum. Details: Anliegen.",
+   "text": "- Anwesenheit: Ein Klick auf eine Person schaltet zum nächsten Status, langes Drücken öffnet\n die Auswahl. Mit Tab zur Person springen und mit den Tasten 1–4 den Status direkt setzen.\n «Übrige auf anwesend» setzt alle noch offenen Personen. Ist für unentschuldigtes Fehlen eine\n Busse hinterlegt, entsteht sie automatisch (siehe Todos und\n Finanzen). Die Liste gehört seit 1.16 zum Termin des Protokolls\n (Anwesenheit am Termin): Wer sich vorab abgemeldet hat, steht beim\n Öffnen schon als «entschuldigt» da, mit dem Vermerk «Abgemeldet am …» bzw. «Verspätet\n abgemeldet». Mehrere Anwesenheitsblöcke zeigen dieselbe Liste; eine eingebettete Anwesenheit\n in einer Matrix-Spalte mit genau einem Termin gehört zu diesem Termin.\n- Todos: In Todo-Bausteinen (abhaken geht direkt, alles andere nach Bearbeiten) oder über\n die Schublade Pendenz – mit Punkt («Zu Punkt»), Verantwortlichen, Fälligkeit, Busse und\n optional Abgabe. Offene Todos werden beim Abschliessen gemeldet.\n- Anliegen: Über die Schublade Anliegen erfasst, erscheinen sie direkt unter dem gewählten\n Traktandum. Details: Anliegen.",
    "part": 0
   },
   {
-   "id": "protokolle#tastatur#10",
+   "id": "protokolle#tastatur#11",
    "page": "benutzer/protokolle/",
    "anchor": "tastatur",
    "page_title": "Protokolle",
@@ -3071,7 +3080,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#traktanden#11",
+   "id": "protokolle#traktanden#12",
    "page": "benutzer/protokolle/",
    "anchor": "traktanden",
    "page_title": "Protokolle",
@@ -3080,7 +3089,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#traktanden#12",
+   "id": "protokolle#traktanden#13",
    "page": "benutzer/protokolle/",
    "anchor": "traktanden",
    "page_title": "Protokolle",
@@ -3089,7 +3098,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#vorlage-neu-laden#13",
+   "id": "protokolle#vorlage-neu-laden#14",
    "page": "benutzer/protokolle/",
    "anchor": "vorlage-neu-laden",
    "page_title": "Protokolle",
@@ -3098,7 +3107,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#mehrbenutzer#14",
+   "id": "protokolle#mehrbenutzer#15",
    "page": "benutzer/protokolle/",
    "anchor": "mehrbenutzer",
    "page_title": "Protokolle",
@@ -3107,7 +3116,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#mehrbenutzer#15",
+   "id": "protokolle#mehrbenutzer#16",
    "page": "benutzer/protokolle/",
    "anchor": "mehrbenutzer",
    "page_title": "Protokolle",
@@ -3116,7 +3125,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#mehrbenutzer#16",
+   "id": "protokolle#mehrbenutzer#17",
    "page": "benutzer/protokolle/",
    "anchor": "mehrbenutzer",
    "page_title": "Protokolle",
@@ -3125,7 +3134,7 @@
    "part": 2
   },
   {
-   "id": "protokolle#pdf#17",
+   "id": "protokolle#pdf#18",
    "page": "benutzer/protokolle/",
    "anchor": "pdf",
    "page_title": "Protokolle",
@@ -3134,7 +3143,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#design#18",
+   "id": "protokolle#design#19",
    "page": "benutzer/protokolle/",
    "anchor": "design",
    "page_title": "Protokolle",
@@ -3143,7 +3152,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#design#19",
+   "id": "protokolle#design#20",
    "page": "benutzer/protokolle/",
    "anchor": "design",
    "page_title": "Protokolle",
@@ -3152,7 +3161,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#klassifizierung#20",
+   "id": "protokolle#klassifizierung#21",
    "page": "benutzer/protokolle/",
    "anchor": "klassifizierung",
    "page_title": "Protokolle",
@@ -3161,7 +3170,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#klassifizierung#21",
+   "id": "protokolle#klassifizierung#22",
    "page": "benutzer/protokolle/",
    "anchor": "klassifizierung",
    "page_title": "Protokolle",
@@ -3170,7 +3179,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#historisch#22",
+   "id": "protokolle#historisch#23",
    "page": "benutzer/protokolle/",
    "anchor": "historisch",
    "page_title": "Protokolle",
@@ -3179,7 +3188,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#loeschen#23",
+   "id": "protokolle#loeschen#24",
    "page": "benutzer/protokolle/",
    "anchor": "loeschen",
    "page_title": "Protokolle",
@@ -3188,7 +3197,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#rechte#24",
+   "id": "protokolle#rechte#25",
    "page": "benutzer/protokolle/",
    "anchor": "rechte",
    "page_title": "Protokolle",
@@ -3197,7 +3206,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#faq#25",
+   "id": "protokolle#faq#26",
    "page": "benutzer/protokolle/",
    "anchor": "faq",
    "page_title": "Protokolle",
@@ -3256,7 +3265,7 @@
    "anchor": "berechtigungen",
    "page_title": "Rollen & Berechtigungen",
    "heading": "Berechtigungen",
-   "text": "· Bereich · Berechtigung · Erlaubt · \n · Sitzungen & Protokolle · Sitzungen ansehen · Termine, abgeschlossene Protokolle vollständig (auch Bussen, Finanzblöcke und das Protokoll-PDF; nur E-Mail-Adressen und Rollen von Mitgliedern nicht), Traktanden, Aufgaben, PDF-Export · \n · · Entwürfe ansehen · Auch nicht abgeschlossene Protokolle · \n · · Sitzungen bearbeiten · Termine, Protokolle, Traktanden, Aufgaben, Listen, Word-Import · \n · · Protokolle freigeben · Protokolle abschliessen (mit Vier-Augen-Prinzip nicht die eigenen) · \n · · Alle Pendenzen sehen · Pendenzen ohne Protokoll (frei erstellt, aus Aufgabenpaketen oder Abgaben) auch dann, wenn man sie weder trägt noch erstellt hat. Nach dem Update auf 1.14 hat es nur die Standardrolle Admin; ohne dieses Recht siehst du nur Pendenzen, die du trägst oder erstellt hast (siehe Pendenzen) · \n · · Eigene Pendenzen erledigen · Status der eigenen Pendenzen setzen; ohne dieses Recht ist ein Konto rein lesend · \n · Vorlagen · Vorlagen gestalten · Bausteine, Bibliothek und Gestaltung bestehender Vorlagen und Dokumente · \n · · Vorlagen verwalten · Sitzungsvorlagen anlegen/löschen, Zyklen, Aufgabenpakete, Tags · \n · Teilnehmende · Personen ansehen",
+   "text": "· Bereich · Berechtigung · Erlaubt · \n · Sitzungen & Protokolle · Sitzungen ansehen · Termine, abgeschlossene Protokolle vollständig (auch Bussen, Finanzblöcke und das Protokoll-PDF; nur E-Mail-Adressen und Rollen von Mitgliedern nicht), Traktanden, Aufgaben, PDF-Export · \n · · Entwürfe ansehen · Auch nicht abgeschlossene Protokolle · \n · · Sitzungen bearbeiten · Termine, Protokolle, Traktanden, Aufgaben, Listen, Word-Import · \n · · Protokolle freigeben · Protokolle abschliessen (mit Vier-Augen-Prinzip nicht die eigenen) · \n · · Alle Pendenzen sehen · Pendenzen ohne Protokoll (frei erstellt, aus Aufgabenpaketen oder Abgaben) auch dann, wenn man sie weder trägt noch erstellt hat. Nach dem Update auf 1.14 hat es nur die Standardrolle Admin; ohne dieses Recht siehst du nur Pendenzen, die du trägst oder erstellt hast (siehe Pendenzen) · \n · · Anwesenheit erfassen · Anwesenheit an Terminen erfassen und abschliessen, Personen stellvertretend an- oder abmelden, Abmeldegründe sehen (Standard: Schreiber, Präsident, Admin; die Leitung eines Termins darf es für ihren Termin auch ohne dieses Recht) · \n · · Eigene Pendenzen erledigen · Status der eigenen Pendenzen setzen; ohne dieses Recht ist ",
    "part": 0
   },
   {
@@ -3265,7 +3274,7 @@
    "anchor": "berechtigungen",
    "page_title": "Rollen & Berechtigungen",
    "heading": "Berechtigungen",
-   "text": " · Mitgliederliste und Personenseiten, ohne Kontaktdaten · \n · · Kontaktdaten sehen · E-Mail-Adressen der Personen · \n · · Personendaten exportieren · Datenauskunft für andere Personen (nur mit MFA) · \n · · Teilnehmende verwalten · Teilnehmende und Kontaktdaten, Zuordnung zu Vorlagen · \n · Finanzen · Kassenbuch ansehen · Konten und Buchungen · \n · · Finanzen verwalten · Buchungen und Konten erfassen und ändern · \n · · Bussen verwalten · Bussen und Bussen-Regeln erfassen und ändern · \n · Auswertungen · Personenbezogene Daten aller · Bussen und Anwesenheit aller Personen (sonst nur die eigenen) · \n · Dateien & Fotos · Dateien ansehen · Dokumente in der Ablage · \n · · Fotos ansehen / verwalten · Galerie und Alben ansehen bzw. Fotos hochladen, ordnen, Alben pflegen · \n · · Dateien verwalten · Dokumente hochladen, ändern, löschen · \n · · Öffentlich teilen · Freigabelinks ohne Anmeldung für Dateien, Fotos und Abgaben · \n · Abgabebox · Abgaben ansehen / verwalten · Abgaben lesen bzw. Aufträge und Upload-Links verwalten · \n · · Abgaben prüfen · Elemente einer Abgabe schliessen und wieder öffnen · \n · Administration · Einstellungen verwalten · Profil der Organisation, Datenschutz, Aufbewahr",
+   "text": "ein Konto rein lesend · \n · Vorlagen · Vorlagen gestalten · Bausteine, Bibliothek und Gestaltung bestehender Vorlagen und Dokumente · \n · · Vorlagen verwalten · Sitzungsvorlagen anlegen/löschen, Zyklen, Aufgabenpakete, Tags · \n · Teilnehmende · Personen ansehen · Mitgliederliste und Personenseiten, ohne Kontaktdaten · \n · · Kontaktdaten sehen · E-Mail-Adressen der Personen · \n · · Personendaten exportieren · Datenauskunft für andere Personen (nur mit MFA) · \n · · Teilnehmende verwalten · Teilnehmende und Kontaktdaten, Zuordnung zu Vorlagen · \n · Finanzen · Kassenbuch ansehen · Konten und Buchungen · \n · · Finanzen verwalten · Buchungen und Konten erfassen und ändern · \n · · Bussen verwalten · Bussen und Bussen-Regeln erfassen und ändern · \n · Auswertungen · Personenbezogene Daten aller · Bussen und Anwesenheit aller Personen (sonst nur die eigenen) · \n · Dateien & Fotos · Dateien ansehen · Dokumente in der Ablage · \n · · Fotos ansehen / verwalten · Galerie und Alben ansehen bzw. Fotos hochladen, ordnen, Alben pflegen · \n · · Dateien verwalten · Dokumente hochladen, ändern, löschen · \n · · Öffentlich teilen · Freigabelinks ohne Anmeldung für Dateien, Fotos und Abgaben · \n · Abgabebo",
    "part": 1
   },
   {
@@ -3274,11 +3283,20 @@
    "anchor": "berechtigungen",
    "page_title": "Rollen & Berechtigungen",
    "heading": "Berechtigungen",
-   "text": "ung, Erscheinungsbild · \n · · Verlauf ansehen · Verlauf der Organisation (Änderungen, Anmeldungen, Plattformzugriffe) · \n · · Benutzer & Rollen verwalten · Logins, Rollen, Rollenzuweisungen, MFA anderer zurücksetzen · \n · · Datenexporte · Gesamtexport der Organisation, Datenauskunft für andere Personen · \n · · Abgeschlossene Daten ändern · Historische Listen früherer Zyklen bearbeiten, abgeschlossene Geschäftsjahre und abgeschlossene Protokolle wiedereröffnen – immer mit Begründung, protokolliert (Standard: nur Admin) · \nIm Rollen-Dialog bedeutet das Abzeichen MFA, dass sich mit dieser Berechtigung nur mit zweitem\nFaktor anmelden lässt; Modul nicht gebucht heisst, dass sie erst mit dem Abo-Modul wirkt.\nAusgegraute Berechtigungen hast du selbst nicht oder sie ergeben sich aus einer anderen: Wer z. B.\n«Sitzungen bearbeiten» ankreuzt, bekommt «Entwürfe ansehen» und «Sitzungen ansehen» automatisch\n(angehakt, gestrichelt umrandet, mit dem Hinweis «Ergibt sich aus …»). Bei «Abgaben ansehen» und\n«Abgaben prüfen» wählt man darunter die Reichweite: «Alle» oder «Nur zugewiesene».",
+   "text": "x · Abgaben ansehen / verwalten · Abgaben lesen bzw. Aufträge und Upload-Links verwalten · \n · · Abgaben prüfen · Elemente einer Abgabe schliessen und wieder öffnen · \n · Administration · Einstellungen verwalten · Profil der Organisation, Datenschutz, Aufbewahrung, Erscheinungsbild · \n · · Verlauf ansehen · Verlauf der Organisation (Änderungen, Anmeldungen, Plattformzugriffe) · \n · · Benutzer & Rollen verwalten · Logins, Rollen, Rollenzuweisungen, MFA anderer zurücksetzen · \n · · Datenexporte · Gesamtexport der Organisation, Datenauskunft für andere Personen · \n · · Abgeschlossene Daten ändern · Historische Listen früherer Zyklen bearbeiten, abgeschlossene Geschäftsjahre und abgeschlossene Protokolle wiedereröffnen – immer mit Begründung, protokolliert (Standard: nur Admin) · \nIm Rollen-Dialog bedeutet das Abzeichen MFA, dass sich mit dieser Berechtigung nur mit zweitem\nFaktor anmelden lässt; Modul nicht gebucht heisst, dass sie erst mit dem Abo-Modul wirkt.\nAusgegraute Berechtigungen hast du selbst nicht oder sie ergeben sich aus einer anderen: Wer z. B.\n«Sitzungen bearbeiten» ankreuzt, bekommt «Entwürfe ansehen» und «Sitzungen ansehen» automatisch\n(angehakt, gestrichelt umrandet,",
    "part": 2
   },
   {
-   "id": "rollen#vorlagen#8",
+   "id": "rollen#berechtigungen#8",
+   "page": "benutzer/rollen/",
+   "anchor": "berechtigungen",
+   "page_title": "Rollen & Berechtigungen",
+   "heading": "Berechtigungen",
+   "text": " mit dem Hinweis «Ergibt sich aus …»). Bei «Abgaben ansehen» und\n«Abgaben prüfen» wählt man darunter die Reichweite: «Alle» oder «Nur zugewiesene».",
+   "part": 3
+  },
+  {
+   "id": "rollen#vorlagen#9",
    "page": "benutzer/rollen/",
    "anchor": "vorlagen",
    "page_title": "Rollen & Berechtigungen",
@@ -3287,7 +3305,7 @@
    "part": 0
   },
   {
-   "id": "rollen#vorlagen#9",
+   "id": "rollen#vorlagen#10",
    "page": "benutzer/rollen/",
    "anchor": "vorlagen",
    "page_title": "Rollen & Berechtigungen",
@@ -3296,7 +3314,7 @@
    "part": 1
   },
   {
-   "id": "rollen#ansehen-als#10",
+   "id": "rollen#ansehen-als#11",
    "page": "benutzer/rollen/",
    "anchor": "ansehen-als",
    "page_title": "Rollen & Berechtigungen",
@@ -3305,7 +3323,7 @@
    "part": 0
   },
   {
-   "id": "rollen#ansehen-als#11",
+   "id": "rollen#ansehen-als#12",
    "page": "benutzer/rollen/",
    "anchor": "ansehen-als",
    "page_title": "Rollen & Berechtigungen",
@@ -3314,7 +3332,7 @@
    "part": 1
   },
   {
-   "id": "rollen#lesekreise#12",
+   "id": "rollen#lesekreise#13",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise",
    "page_title": "Rollen & Berechtigungen",
@@ -3323,7 +3341,7 @@
    "part": 0
   },
   {
-   "id": "rollen#lesekreise#13",
+   "id": "rollen#lesekreise#14",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise",
    "page_title": "Rollen & Berechtigungen",
@@ -3332,7 +3350,7 @@
    "part": 1
   },
   {
-   "id": "rollen#lesekreise-aus-listen#14",
+   "id": "rollen#lesekreise-aus-listen#15",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise-aus-listen",
    "page_title": "Rollen & Berechtigungen",
@@ -3341,7 +3359,7 @@
    "part": 0
   },
   {
-   "id": "rollen#lesekreise-aus-listen#15",
+   "id": "rollen#lesekreise-aus-listen#16",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise-aus-listen",
    "page_title": "Rollen & Berechtigungen",
@@ -3350,7 +3368,7 @@
    "part": 1
   },
   {
-   "id": "rollen#lesekreise-aus-listen#16",
+   "id": "rollen#lesekreise-aus-listen#17",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise-aus-listen",
    "page_title": "Rollen & Berechtigungen",
@@ -3359,7 +3377,7 @@
    "part": 2
   },
   {
-   "id": "rollen#schutzregeln#17",
+   "id": "rollen#schutzregeln#18",
    "page": "benutzer/rollen/",
    "anchor": "schutzregeln",
    "page_title": "Rollen & Berechtigungen",
@@ -3368,7 +3386,7 @@
    "part": 0
   },
   {
-   "id": "rollen#schutzregeln#18",
+   "id": "rollen#schutzregeln#19",
    "page": "benutzer/rollen/",
    "anchor": "schutzregeln",
    "page_title": "Rollen & Berechtigungen",
@@ -3377,7 +3395,7 @@
    "part": 1
   },
   {
-   "id": "rollen#mandantenuebergreifend#19",
+   "id": "rollen#mandantenuebergreifend#20",
    "page": "benutzer/rollen/",
    "anchor": "mandantenuebergreifend",
    "page_title": "Rollen & Berechtigungen",
@@ -3386,7 +3404,7 @@
    "part": 0
   },
   {
-   "id": "rollen#faq#20",
+   "id": "rollen#faq#21",
    "page": "benutzer/rollen/",
    "anchor": "faq",
    "page_title": "Rollen & Berechtigungen",
@@ -3427,7 +3445,7 @@
    "anchor": "herkunft",
    "page_title": "Statistik",
    "heading": "Woher die Zahlen kommen",
-   "text": "- Anwesenheit stammt aus den Anwesenheitsblöcken der Protokolle, die durchgeführt oder\n abgeschlossen sind. Vorbereitete Protokolle zählen noch nicht, weil sich die Anwesenheit bis\n zur Sitzung ändern kann. Wer im Anwesenheitsblock steht, aber keinen Status hat, zählt als\n abwesend – in der Statistik, in den Kennzahlen und in der Anwesenheitsmatrix im Document Studio.\n- Protokolle zählt ebenfalls nur durchgeführte und abgeschlossene Protokolle.\n- Wer nicht das Recht «Entwürfe ansehen» hat, sieht in allen Zahlen (Protokolle, Anwesenheit,\n Jahre, Bussen-Summen, Pendenzen) nur abgeschlossene Protokolle; Personen, die nur bestimmten\n Sitzungen zugeordnet sind, nur diese. Bussen-Summen bleiben anonym.\n- Todos umfasst Todos aus Protokollen, freie Todos und Todos aus Abgaben.\n- Bussen sind die Anwesenheitsbussen aus den Protokollen; begründet gelöschte Bussen zählen\n nicht.\n- Finanzen sind die Buchungen der Konten. Sie erscheinen nur mit dem Recht, Finanzen zu sehen.",
+   "text": "- Anwesenheit stammt aus den Anwesenheitsblöcken der Protokolle, die durchgeführt oder\n abgeschlossen sind. Vorbereitete Protokolle zählen noch nicht, weil sich die Anwesenheit bis\n zur Sitzung ändern kann. Wer im Anwesenheitsblock steht, aber keinen Status hat, zählt als\n abwesend – in der Statistik, in den Kennzahlen und in der Anwesenheitsmatrix im Document Studio.\n Seit 1.16 zählen zusätzlich Termine ohne Protokoll, deren Anwesenheit abgeschlossen ist\n (Anwesenheit am Termin); Gäste zählen dort nur, wenn sie einen Status\n haben. Abmeldegründe erscheinen in keiner Auswertung.\n- Protokolle zählt ebenfalls nur durchgeführte und abgeschlossene Protokolle.\n- Wer nicht das Recht «Entwürfe ansehen» hat, sieht in allen Zahlen (Protokolle, Anwesenheit,\n Jahre, Bussen-Summen, Pendenzen) nur abgeschlossene Protokolle; Personen, die nur bestimmten\n Sitzungen zugeordnet sind, nur diese. Bussen-Summen bleiben anonym.\n- Todos umfasst Todos aus Protokollen, freie Todos und Todos aus Abgaben.\n- Bussen sind die Anwesenheitsbussen aus den Protokollen; begründet gelöschte Bussen zählen\n nicht.\n- Finanzen sind die Buchungen der Konten. Sie erscheinen nur mit dem Recht, Finanzen zu sehen.",
    "part": 0
   },
   {
@@ -3481,7 +3499,7 @@
    "anchor": "absagen-und-loeschen",
    "page_title": "Termine",
    "heading": "Absagen und Löschen",
-   "text": "- Absagen (Häkchen «Termin abgesagt» oder Menü der Terminzeile): Der Termin bleibt mit\n allem, was daran hängt, erhalten und wird durchgestrichen angezeigt. Das ist der richtige\n Weg, wenn ein Anlass einfach nicht stattfindet.\n- Löschen entfernt den Termin endgültig und aus allen Protokollen. Dabei werden auch alle\n Abgabe-Einreichungen zu diesem Termin samt ihren Dateien unwiderruflich gelöscht. Die\n Rückfrage nennt die Anzahl der betroffenen Einreichungen und Dateien.",
+   "text": "- Absagen (Häkchen «Termin abgesagt» oder Menü der Terminzeile): Der Termin bleibt mit\n allem, was daran hängt, erhalten und wird durchgestrichen angezeigt. Das ist der richtige\n Weg, wenn ein Anlass einfach nicht stattfindet.\n- Löschen entfernt den Termin endgültig und aus allen Protokollen. Ein Termin, zu dem ein\n Protokoll gehört, lässt sich erst löschen, wenn das Protokoll gelöscht ist. Dabei werden auch alle\n Abgabe-Einreichungen zu diesem Termin samt ihren Dateien unwiderruflich gelöscht. Die\n Rückfrage nennt die Anzahl der betroffenen Einreichungen und Dateien.",
    "part": 0
   },
   {
@@ -3548,7 +3566,43 @@
    "part": 0
   },
   {
-   "id": "termine#ferien-feiertage#11",
+   "id": "termine#anwesenheit#11",
+   "page": "benutzer/termine/",
+   "anchor": "anwesenheit",
+   "page_title": "Termine",
+   "heading": "Anwesenheit am Termin",
+   "text": "Seit 1.16 gehört die Anwesenheit zum Termin: Je eingeladene Person gibt es eine Zeile mit\nihrer Rückmeldung (offen · zugesagt · abgemeldet) und der festgestellten Anwesenheit\n(anwesend · verspätet · entschuldigt · unentschuldigt). Ein Protokoll am Termin zeigt und\nbearbeitet dieselben Zeilen; so funktioniert die Anwesenheit auch bei Trainings, Lagern und\nAnlässen ohne Protokoll.\nIm Termin öffnet der Reiter Anwesenheit:\n- Anwesenheit erfassen schaltet die Liste für diesen Termin ein. Die Vorgabe kommt bei\n Sitzungen aus der Sitzungsvorlage (siehe Vorlagen), sonst aus dem\n Tag. «Als Vorgabe für den Tag «…» speichern» übernimmt die Einstellungen des Termins für neue\n Termine mit diesem Tag (Recht «Vorlagen verwalten»).\n- Eingeladen wählt einen Kreis aus Rollen und Personen – derselbe\n Kreis wie beim Lesen von Protokollen, aber getrennt zugeordnet: Wer eingeladen ist, darf\n deshalb noch kein Protokoll lesen. Bei Sitzungen kommen die Teilnehmenden der Sitzungsvorlage\n dazu. Die Liste wird nachgeführt, solange der Termin offen ist (Eintritt, Austritt,\n Rollenwechsel). Wer herausfällt, nachdem er sich gemeldet hat, bleibt mit dem Vermerk «nicht\n mehr eingeladen» stehen.\n- Abmelden bis leg",
+   "part": 0
+  },
+  {
+   "id": "termine#anwesenheit#12",
+   "page": "benutzer/termine/",
+   "anchor": "anwesenheit",
+   "page_title": "Termine",
+   "heading": "Anwesenheit am Termin",
+   "text": "t die Frist fest («Bis zum Beginn», 12 Stunden vorher …).\n- Die Zahlen zeigen vor dem Termin 12 zugesagt · 3 abgemeldet · 5 offen, nach dem Abschluss\n 15/20 anwesend. Dieselben Zahlen stehen in der Terminliste neben dem Termin, dazu deine\n eigene Rückmeldung.\n- Im Menü einer Zeile lässt sich stellvertretend zusagen oder abmelden (Vermerk\n «erfasst von der Leitung»); Gast hinzufügen nimmt eine weitere Person auf.\n- Ohne Protokoll setzt du die Anwesenheit direkt in der Liste, Übrige auf anwesend setzt\n alle noch offenen Personen. Anwesenheit abschliessen sperrt die Liste; erst dann zählt\n der Termin in der Statistik. Wieder öffnen hebt das auf.\n- Mit Protokoll wird die Anwesenheit im Anwesenheitsblock erfasst; der Abschluss des\n Protokolls schliesst auch die Anwesenheit des Termins ab.",
+   "part": 1
+  },
+  {
+   "id": "termine#abmelden#13",
+   "page": "benutzer/termine/",
+   "anchor": "abmelden",
+   "page_title": "Termine",
+   "heading": "Abmelden und Gründe",
+   "text": "Unter Meine Termine (Seitenleiste) stehen alle Termine, zu denen du eingeladen bist, mit\nIch komme und Ich komme nicht; dieselben Knöpfe zeigt die Übersicht bei der nächsten\nSitzung. Beim Abmelden wählst du einen Grund (Ohne Angabe, Beruf/Schule, Ferien,\nKrankheit/Unfall, Anderes) und kannst eine Notiz schreiben – bitte ohne Details zur Gesundheit.\n- In der Frist abgemeldet: die Anwesenheit ist als «entschuldigt» vorbelegt. Die\n Protokollführung kann es ändern.\n- Nach der Frist: Vermerk «verspätet abgemeldet», die Anwesenheit bleibt offen; die Leitung\n entscheidet. Eine Busse entsteht dabei nie automatisch.\n- Ändern ist bis zum Beginn des Termins möglich.\n- Den Grund sehen nur du und Konten mit «Anwesenheit erfassen» – nie im Protokoll, im\n PDF, in der Statistik, im Kalender, in Mitteilungen oder über die Claude-Verbindung. Die Notiz\n wird 90 Tage nach dem Termin automatisch gelöscht; die Kategorie bleibt.\n- Ob Eingeladene sehen, wer sonst zu- oder abgesagt hat, stellt die Organisation unter\n Einstellungen › Datenschutz › Sichtbarkeit ein (Standard: ja, ohne Grund).\n- Wird ein Termin verschoben, setzt hocX die Rückmeldungen zurück und meldet es den\n Betroffenen in hocX und per E-Ma",
+   "part": 0
+  },
+  {
+   "id": "termine#abmelden#14",
+   "page": "benutzer/termine/",
+   "anchor": "abmelden",
+   "page_title": "Termine",
+   "heading": "Abmelden und Gründe",
+   "text": "il (je nach Benachrichtigungen). Die\n Leitung des Termins bekommt neue Abmeldungen gesammelt.\n Sich selbst an- oder abmelden darf jede eingeladene Person mit Login. Anwesenheit erfassen und\n stellvertretend melden dürfen Konten mit «Anwesenheit erfassen» (Standardrollen Schreiber,\n Präsident, Admin) und die am Termin eingetragene Leitung für ihren Termin; Abmeldegründe\n sehen nur Konten mit «Anwesenheit erfassen». Die Liste anderer folgt bei Sitzungen der\n Leseregel des Protokolls (Lesekreis, Stufe, Entwürfe). Im Protokoll bleibt das Erfassen an\n «Sitzungen bearbeiten» gebunden. In einer Matrix-Spalte wirkt die eingebettete Anwesenheit nur\n auf Termine, deren Anwesenheit eingeschaltet ist.",
+   "part": 1
+  },
+  {
+   "id": "termine#ferien-feiertage#15",
    "page": "benutzer/termine/",
    "anchor": "ferien-feiertage",
    "page_title": "Termine",
@@ -3557,7 +3611,7 @@
    "part": 0
   },
   {
-   "id": "termine#mobil#12",
+   "id": "termine#mobil#16",
    "page": "benutzer/termine/",
    "anchor": "mobil",
    "page_title": "Termine",
@@ -3962,7 +4016,16 @@
    "part": 0
   },
   {
-   "id": "vorlagen#bausteine#2",
+   "id": "vorlagen#anwesenheit#2",
+   "page": "benutzer/vorlagen/",
+   "anchor": "anwesenheit",
+   "page_title": "Zyklen & Vorlagen",
+   "heading": "Anwesenheit an den Terminen",
+   "text": "Ebenfalls unter Einstellungen: Anwesenheit erfassen, auch ohne Anwesenheitsblock,\nEingeladen (zusätzlich zu den Teilnehmenden) und Abmelden bis. Sie gelten als Vorgabe\nfür die Termine der Protokolle dieser Vorlage und lassen sich am Termin ändern (siehe\nAnwesenheit am Termin). Mit einem Anwesenheitsblock in der Vorlage\nwird die Anwesenheit immer erfasst.",
+   "part": 0
+  },
+  {
+   "id": "vorlagen#bausteine#3",
    "page": "benutzer/vorlagen/",
    "anchor": "bausteine",
    "page_title": "Zyklen & Vorlagen",
@@ -3971,7 +4034,7 @@
    "part": 0
   },
   {
-   "id": "vorlagen#bussenliste#3",
+   "id": "vorlagen#bussenliste#4",
    "page": "benutzer/vorlagen/",
    "anchor": "bussenliste",
    "page_title": "Zyklen & Vorlagen",
@@ -3980,7 +4043,7 @@
    "part": 0
   },
   {
-   "id": "vorlagen#bussentarif#4",
+   "id": "vorlagen#bussentarif#5",
    "page": "benutzer/vorlagen/",
    "anchor": "bussentarif",
    "page_title": "Zyklen & Vorlagen",
@@ -3989,7 +4052,7 @@
    "part": 0
   },
   {
-   "id": "vorlagen#anliegen#5",
+   "id": "vorlagen#anliegen#6",
    "page": "benutzer/vorlagen/",
    "anchor": "anliegen",
    "page_title": "Zyklen & Vorlagen",
@@ -3998,7 +4061,7 @@
    "part": 0
   },
   {
-   "id": "vorlagen#design#6",
+   "id": "vorlagen#design#7",
    "page": "benutzer/vorlagen/",
    "anchor": "design",
    "page_title": "Zyklen & Vorlagen",

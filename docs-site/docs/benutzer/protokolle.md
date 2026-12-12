@@ -23,6 +23,15 @@ Abgeschlossene Protokolle werden nie umnummeriert.
 
 Ältere Protokolle aus Word-Dateien übernimmt der [Word-Import](word-import.md).
 
+!!! note "Jedes Protokoll gehört zu einem Termin"
+    Seit 1.16 gehört jedes Protokoll zu genau einem [Termin](termine.md); höchstens ein Protokoll
+    je Sitzungsvorlage und Termin. Wählst du beim Erstellen keinen Termin, legt hocX einen
+    Sitzungstermin an (bzw. nimmt die «nächste Sitzung» der Vorlage am selben Datum). Verschiebst
+    du das Datum des Protokolls, wandert ein Termin mit, der nur zu diesem Protokoll gehört. Der
+    Block «Nächste Sitzung» legt sofort einen sichtbaren Termin an, damit sich die Eingeladenen
+    abmelden können; gibt es am Datum schon einen Termin mit dem Tag der Sitzung, verwendet
+    hocX diesen.
+
 ## Status und Arbeitsmodi {#status}
 
 Ein Protokoll durchläuft vier Status. Der Knopf oben rechts im Editor führt jeweils zum nächsten:
@@ -138,7 +147,11 @@ bestehende Markierungen bleiben sichtbar. Beim Abschliessen verschwinden alle Ma
   die Auswahl. Mit Tab zur Person springen und mit den Tasten **1–4** den Status direkt setzen.
   «Übrige auf anwesend» setzt alle noch offenen Personen. Ist für unentschuldigtes Fehlen eine
   Busse hinterlegt, entsteht sie automatisch (siehe [Todos](todos.md) und
-  [Finanzen](finanzen.md)).
+  [Finanzen](finanzen.md)). Die Liste gehört seit 1.16 zum **Termin** des Protokolls
+  ([Anwesenheit am Termin](termine.md#anwesenheit)): Wer sich vorab abgemeldet hat, steht beim
+  Öffnen schon als «entschuldigt» da, mit dem Vermerk «Abgemeldet am …» bzw. «Verspätet
+  abgemeldet». Mehrere Anwesenheitsblöcke zeigen dieselbe Liste; eine eingebettete Anwesenheit
+  in einer Matrix-Spalte mit genau einem Termin gehört zu diesem Termin.
 - **Todos:** In Todo-Bausteinen (abhaken geht direkt, alles andere nach **Bearbeiten**) oder über
   die Schublade **Pendenz** – mit Punkt («Zu Punkt»), Verantwortlichen, Fälligkeit, Busse und
   optional Abgabe. Offene Todos werden beim Abschliessen gemeldet.

@@ -21,6 +21,7 @@ const GROUP_OF: Record<string, GroupKey> = {
   todo_submissions: "tasks",
   fines: "tasks",
   setup_reminders: "tasks",
+  events: "tasks",
   submission_changes: "submissions",
   exports: "submissions",
   imports: "submissions",

@@ -70,7 +70,8 @@
     "storage": "View storage",
     "notice": "Read",
     "hitobito_events": "View events",
-    "circle": "View circle"
+    "circle": "View circle",
+    "event": "View event"
   },
   "detail": {
     "reference": "Reference: {reference}"
@@ -238,6 +239,14 @@
     "circle_members_changed": {
       "title": "Reading circle «{title}» changed via a list",
       "sub": "Added: {added} · Removed: {removed}"
+    },
+    "event_declined": {
+      "title": "Declined: {title}",
+      "sub": "{late, select, yes {Declined late – please decide.} other {Attendance is pre-set to excused.}}"
+    },
+    "event_rescheduled": {
+      "title": "Event moved: {title}",
+      "sub": "Please respond again."
     }
   }
 }

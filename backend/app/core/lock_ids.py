@@ -147,6 +147,9 @@ BACKGROUND_LOCK_IDS: dict[str, int] = {
     "hitobito_sync": 202600520,
     # Anlässe und Lager aus hitobito (1.12, Migration 0650_hitobito_events, services/connections/hitobito/events.py).
     "hitobito_events_sync": 202600650,
+    # Anwesenheit pro Termin (1.16, Migration 1200_event_attendance, services/event_attendance_service.py):
+    # Listen offener Termine nachführen. 202601200 nach der Migrationsnummer.
+    "event_attendance_sync": 202601200,
     # Tägliche Speichermessung je Mandant und Kategorie (1.11, Migration 0530,
     # services/storage_usage_history_service.py). 202600530 nach der Migrationsnummer.
     "storage_usage_sample": 202600530,

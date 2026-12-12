@@ -364,6 +364,7 @@ class ProtocolService:
     def set_attendance_excused(
         self, db: Session, protocol_id: int, participant_id: int, excused: bool, *,
         clear_pending_fine: bool = True, removed_fine_ids: list[int] | None = None, commit: bool = True,
+        actor_id: int | None = None,
     ) -> bool:
         """Toggles a participant between excused and unentschuldigt (absent) in every attendance
         block of this protocol. Marking someone excused also clears any pending fine for them
@@ -410,6 +411,12 @@ class ProtocolService:
                 db.add(block)
         if not found:
             return False
+        # Seit 1.16 auch in die Zeile des Termins: Rückmeldung «abgemeldet durch die Leitung» + Status
+        from app.services import event_attendance_service
+
+        protocol = self.repository.get(db, protocol_id)
+        if protocol is not None:
+            event_attendance_service.record_excused_by_leader(db, protocol, participant_id, excused, actor_id=actor_id)
 
         if excused and clear_pending_fine:
             # Alle offenen Bussen der Person (je fine_type eine: «late» und «absent» können
@@ -1051,7 +1058,7 @@ class ProtocolService:
         entries.sort(key=lambda entry: (str(entry["date"]), str(entry["type"]), str(entry["participant_name"])))
         return entries
 
-    def refresh_membership_blocks(self, db: Session, protocol_id: int, *, commit: bool = True) -> None:
+    def refresh_membership_blocks(self, db: Session, protocol_id: int, *, commit: bool = True, persist_attendance: bool = False) -> None:
         """Mitgliedschaftsdaten offener Protokolle nachführen; manuelle Werte erhalten.
 
         Die bei Erstellung gespeicherten Listen veralten bei späteren Datumsänderungen.
@@ -1064,34 +1071,24 @@ class ProtocolService:
             select(ProtocolElementBlock, ElementType.code)
             .join(ProtocolElement, ProtocolElement.id == ProtocolElementBlock.protocol_element_id)
             .join(ElementType, ElementType.id == ProtocolElementBlock.element_type_id)
-            .where(ProtocolElement.protocol_id == protocol_id, ElementType.code.in_(["attendance", "entry_exit"]))
+            .where(ProtocolElement.protocol_id == protocol_id, ElementType.code.in_(["attendance", "entry_exit", "matrix"]))
         ).all()
         if not rows:
             return
-        participants = list(db.scalars(
-            select(Participant)
-            .join(TemplateParticipant, TemplateParticipant.participant_id == Participant.id)
-            .where(
-                TemplateParticipant.template_id == protocol.template_id,
-                TemplateParticipant.exclude_from_attendance.is_(False),
-                Participant.tenant_id == protocol.tenant_id,
-                participant_eligible_on(protocol.protocol_date),
-            )
-            .order_by(Participant.display_name.asc(), Participant.id.asc())
-        ))
-        changed = False
+        # Anwesenheit gehört seit 1.16 zum Termin: Anwesenheitsblöcke und eingebettete Anwesenheit in
+        # Matrix-Spalten mit Termin zeigen dessen Zeilen (event_attendance_service).
+        from app.services import event_attendance_service
+
+        # persist_attendance: Schreibpfade legen die Zeilen des Termins an; Lesepfade (GET) berechnen
+        # fehlende Zeilen nur virtuell (SECURITY-RULES 3.1)
+        changed = event_attendance_service.refresh_protocol_attendance(
+            db, protocol, [(block, code) for block, code in rows if code in ("attendance", "matrix")], persist=persist_attendance,
+        )
+        changed = event_attendance_service.pop_changed(db) or changed
+        rows = [(block, code) for block, code in rows if code == "entry_exit"]
         for block, code in rows:
             config = dict(block.configuration_snapshot_json or {})
-            if code == "attendance":
-                previous = {entry.get("participant_id"): entry for entry in config.get("attendance_entries", [])}
-                excluded_ids = set(self._coerce_int_list(config.get("attendance_excluded_participant_ids")))
-                config["attendance_entries"] = [
-                    {**previous.get(participant.id, {"status": "absent"}),
-                     "participant_id": participant.id, "participant_name": participant.display_name}
-                    for participant in participants
-                    if participant.id not in excluded_ids
-                ]
-            else:
+            if code == "entry_exit":
                 previous = {
                     (entry.get("participant_id"), entry.get("type"), entry.get("date")): entry
                     for entry in config.get("entries", [])
@@ -1111,6 +1108,7 @@ class ProtocolService:
                 block.configuration_snapshot_json = config
                 db.add(block)
                 changed = True
+        # Auch nachgeführte Zeilen des Termins (neu Eingeladene) sichern
         if changed:
             if commit:
                 db.commit()
@@ -1203,9 +1201,11 @@ class ProtocolService:
             template_element_id=template_element_id,
             current_protocol_id=current_protocol_id,
         )
+        # Der Termin des Protokolls selbst (seit 1.16 hat jedes Protokoll einen) ist kein «pro Termin»-Eintrag
+        own_event_id = db.scalar(select(Protocol.event_id).where(Protocol.id == current_protocol_id))
         matching_events = []
         for event in db.scalars(statement):
-            if event.id in manually_hidden_ids:
+            if event.id in manually_hidden_ids or event.id == own_event_id:
                 continue
             event_end_date = event.event_end_date or event.event_date
             in_primary_window = event_matches_filter(
@@ -1670,6 +1670,19 @@ class ProtocolService:
             event_id = public_id_service.resolve_internal_id(db, Event, payload.event_id, tenant_id=tenant_id)
             if event_id is None:
                 raise ValueError("Event does not belong to current tenant")
+            if db.scalar(select(Protocol.id).where(Protocol.event_id == event_id, Protocol.template_id == template.id).limit(1)) is not None:
+                # Höchstens ein Protokoll je Sitzungsvorlage und Termin (1.16, Q4)
+                raise ValueError("Event already has a protocol of this template")
+        created_event = event_id is None
+        if event_id is None and template.next_event_id is not None:
+            # Kein Doppel (1.16, Konzept 3.3): die «nächste Sitzung» der Vorlage am selben Datum ist
+            # der Termin dieses Protokolls, solange noch kein Protokoll der Vorlage an ihm hängt.
+            next_event = db.get(Event, template.next_event_id)
+            if (
+                next_event is not None and next_event.tenant_id == tenant_id and next_event.event_date == payload.protocol_date
+                and db.scalar(select(Protocol.id).where(Protocol.event_id == next_event.id, Protocol.template_id == template.id).limit(1)) is None
+            ):
+                event_id = next_event.id
 
         from app.models import CycleConfig
         cycle_cfg = db.get(CycleConfig, template.cycle_config_id) if template.cycle_config_id else None
@@ -1740,7 +1753,8 @@ class ProtocolService:
                 protocol_number=protocol_number,
                 title=title,
                 protocol_date=payload.protocol_date,
-                event_id=event_id,
+                # Ohne Termin legt trg_protocol_ensure_event einen an (1.16, Q4)
+                **({"event_id": event_id} if event_id is not None else {}),
                 status="geplant",
                 created_by=created_by,
                 # Klassifizierung (K3): Standardstufe der Sitzungsvorlage
@@ -1798,6 +1812,7 @@ class ProtocolService:
 
         if creator_is_writer:
             collab_events.record_writer(db, protocol.id, created_by)
+        self._bind_new_protocol_event(db, protocol, created_event=created_event and event_id is None)
         db.commit()
         db.refresh(protocol)
         self.access_service.add_protocol_access_for_template(
@@ -1808,6 +1823,23 @@ class ProtocolService:
         )
         db.commit()
         return int(protocol.id)
+
+    def _bind_new_protocol_event(self, db: Session, protocol: Protocol, *, created_event: bool) -> None:
+        """Termin des neuen Protokolls (1.16, Q4): ohne gewählten Termin hat trg_protocol_ensure_event
+        einen Sitzungstermin angelegt - er bekommt die Zyklen wie jeder neue Termin. «Anwesenheit
+        erfassen» ist an, wenn das Protokoll einen Anwesenheitsblock hat oder die Vorlage es vorgibt;
+        die Liste des Blocks kommt danach aus dem Termin (refresh_membership_blocks)."""
+        from app.services import event_attendance_service
+        from app.services.event_service import EventService
+
+        protocol.event_id = db.scalar(select(Protocol.event_id).where(Protocol.id == protocol.id))
+        if created_event:
+            EventService()._apply_default_cycle_assignments(db, protocol.event_id, protocol.protocol_date, tenant_id=protocol.tenant_id)
+        event_attendance_service.enable_for_protocol(
+            db, protocol, has_attendance_block=event_attendance_service.protocol_has_attendance_block(db, protocol.id),
+        )
+        db.flush()
+        self.refresh_membership_blocks(db, protocol.id, commit=False, persist_attendance=True)
 
     def sync_with_template(self, db: Session, protocol_id: int, *, dry_run: bool = False) -> dict:
         """Elemente eines offenen Protokolls nach dem aktuellen Stand seiner Vorlage neu
@@ -1943,7 +1975,7 @@ class ProtocolService:
         self._restore_agenda_order(
             db, protocol, old_elements=[element for element in old_elements if element.id not in deleted_ids], added_ids=added_ids
         )
-        self.refresh_membership_blocks(db, protocol.id, commit=False)
+        self.refresh_membership_blocks(db, protocol.id, commit=False, persist_attendance=True)
         db.flush()
         return summary
 
@@ -2937,6 +2969,11 @@ class ProtocolService:
             # Protokoll zeigt wieder die Live-Todos, inkl. aller Änderungen seit Abschluss.
             updated.todos_snapshot_json = None
             db.add(updated)
+        if updated.status == "abgeschlossen" or previous_status == "abgeschlossen":
+            # Anwesenheit des Termins mit dem Protokoll abschliessen bzw. wieder öffnen (1.16)
+            from app.services import event_attendance_service
+
+            event_attendance_service.on_protocol_status(db, updated, previous_status, updated.status)
         try:
             db.commit()
         except Exception:
@@ -2964,6 +3001,14 @@ class ProtocolService:
             if resolved_event_id is None:
                 raise ValueError("Event does not belong to current tenant")
             values["event_id"] = resolved_event_id
+            if resolved_event_id != protocol.event_id and db.scalar(select(Protocol.id).where(
+                Protocol.event_id == resolved_event_id, Protocol.template_id == protocol.template_id, Protocol.id != protocol.id,
+            ).limit(1)) is not None:
+                # Höchstens ein Protokoll je Sitzungsvorlage und Termin (1.16, Q4)
+                raise ValueError("Event already has a protocol of this template")
+        elif "event_id" in values:
+            # Jedes Protokoll gehört zu einem Termin (1.16, Q4): «kein Termin» ist keine Änderung
+            values.pop("event_id")
         new_status = values.get("status")
         if new_status is not None and new_status != previous_status:
             self._validate_status_transition(previous_status, new_status)
@@ -2973,7 +3018,7 @@ class ProtocolService:
         # Vor dem Einfrieren auch ohne vorheriges Öffnen die aktuellen Mitgliedschaften sichern.
         if has_status_transition and new_status == "abgeschlossen":
             protocol.protocol_date = values.get("protocol_date", protocol.protocol_date)
-            self.refresh_membership_blocks(db, protocol_id, commit=False)
+            self.refresh_membership_blocks(db, protocol_id, commit=False, persist_attendance=True)
         updated = self.repository.update(db, protocol, values, commit=not has_status_transition)
         if has_status_transition:
             updated = self._run_status_transition_hooks(
@@ -2994,7 +3039,26 @@ class ProtocolService:
             and "protocol_number" not in values
         ):
             self._renumber_for_date_change(db, updated)
+        if new_date is not None and new_date != previous_protocol_date and "event_id" not in values:
+            self._move_event_with_protocol(db, updated, previous_protocol_date)
         return updated
+
+    def _move_event_with_protocol(self, db: Session, protocol: Protocol, previous_date: date) -> None:
+        """Datum: der Termin führt, eine Angabe statt zwei (1.16, Konzept 3.1). Ein Termin, der nur
+        dieses Protokoll trägt und noch am alten Datum steht, wandert mit (Zyklen und Rückmeldungen wie
+        beim Verschieben im Termin-Dialog). Termine mit weiteren Protokollen bleiben unverändert."""
+        event = db.get(Event, protocol.event_id)
+        if event is None or event.event_date != previous_date or event.attendance_closed_at is not None:
+            return
+        if db.scalar(select(Protocol.id).where(Protocol.event_id == event.id, Protocol.id != protocol.id).limit(1)) is not None:
+            return
+        from app.schemas.event import EventUpdate
+        from app.services.event_service import EventService
+
+        changes: dict = {"event_date": protocol.protocol_date}
+        if event.event_end_date is not None:
+            changes["event_end_date"] = event.event_end_date + (protocol.protocol_date - previous_date)
+        EventService().update_event(db, event.id, EventUpdate(**changes))
 
     def _renumber_for_date_change(self, db: Session, protocol: Protocol) -> None:
         """Re-derives protocol.protocol_number/title for their new protocol_date and cascades

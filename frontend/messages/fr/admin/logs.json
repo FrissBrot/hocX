@@ -435,7 +435,9 @@
       "circle_members_changed": "Cercle de lecture modifié via une liste",
       "storage_threshold": "Stockage : seuil atteint",
       "account_passkey_reset": "Reconfigurer la clé d'accès",
-      "security_passkey_reset_notice": "Sécurité : clés d'accès d'une personne réinitialisées"
+      "security_passkey_reset_notice": "Sécurité : clés d'accès d'une personne réinitialisées",
+      "event_declined": "Rendez-vous : excuse",
+      "event_rescheduled": "Rendez-vous déplacé"
     },
     "reasons": {
       "recipient_missing": "destinataire supprimé",

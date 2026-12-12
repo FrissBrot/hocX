@@ -403,6 +403,10 @@
       "assistant_cleanup": {
         "title": "Pulizia assistente IA",
         "description": "Ogni giorno: elimina le righe di conteggio dell'assistente IA (senza domande né risposte) dopo 90 giorni."
+      },
+      "event_attendance_sync": {
+        "title": "Aggiornare le presenze agli appuntamenti",
+        "description": "Ogni 15 minuti: aggiorna le liste degli appuntamenti aperti con presenze (cerchie, ruoli, entrate e uscite, valori predefiniti). Le viste in lettura mostrano già i nuovi invitati."
       }
     },
     "kpis": {

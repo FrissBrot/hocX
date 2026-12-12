@@ -268,6 +268,12 @@
         "label": "Utiliser l'assistant",
         "description": "Peut poser des questions à l'assistant IA (aide à l'utilisation de hocX) si l'organisation l'a activé."
       }
+    },
+    "attendance": {
+      "manage": {
+        "label": "Saisir les présences",
+        "description": "Saisir et clôturer les présences aux rendez-vous, répondre au nom d'autres personnes et voir les motifs d'absence."
+      }
     }
   },
   "permissionsHelp": "Un rôle regroupe des autorisations ; un compte reçoit toutes les autorisations de ses rôles. « MFA » : qui l'a se connecte avec un second facteur. « Module non réservé » : n'agit qu'avec ce module d'abonnement. Grisé : vous ne l'avez pas vous-même ou elle découle d'une autre autorisation.",

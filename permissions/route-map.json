@@ -1449,6 +1449,25 @@
         "assistant"
       ]
     },
+    "GET /api/attendance/circles": {
+      "handler": "event_attendance.list_invitation_circles",
+      "requires_any": [
+        [
+          "attendance.manage",
+          "templates.edit",
+          "templates.manage"
+        ]
+      ]
+    },
+    "GET /api/attendance/people": {
+      "handler": "event_attendance.list_guest_options",
+      "requires_any": [
+        [
+          "attendance.manage",
+          "meetings.read"
+        ]
+      ]
+    },
     "POST /api/auth-security/accounts/{user_id}/revoke-sessions": {
       "handler": "auth_security.revoke_account_sessions",
       "requires": [
@@ -2715,6 +2734,12 @@
         "meetings.edit"
       ]
     },
+    "GET /api/events/attendance-summary": {
+      "handler": "event_attendance.attendance_summary",
+      "requires": [
+        "meetings.read"
+      ]
+    },
     "POST /api/events/import-csv": {
       "handler": "events.import_events_csv",
       "requires": [
@@ -2776,6 +2801,94 @@
       "handler": "events.patch_event",
       "requires": [
         "meetings.edit"
+      ]
+    },
+    "GET /api/events/{event_id}/attendance": {
+      "handler": "event_attendance.get_event_attendance",
+      "branches": [
+        "attendance.manage",
+        "meetings.read"
+      ],
+      "note": "Termin-Anwesenheit: meetings.read oder eingeladen (eigene Zeile, Ressourcenregel), sonst 404 wie fremd (_require_view, kein Orakel); Liste/Grund zusätzlich nach Leseregel bzw. attendance.manage (1.16)"
+    },
+    "POST /api/events/{event_id}/attendance/close": {
+      "handler": "event_attendance.close_attendance",
+      "requires_if": [
+        "attendance.manage"
+      ],
+      "branches": [
+        "attendance.manage",
+        "meetings.read"
+      ]
+    },
+    "POST /api/events/{event_id}/attendance/guests": {
+      "handler": "event_attendance.add_guest",
+      "requires_if": [
+        "attendance.manage"
+      ],
+      "branches": [
+        "attendance.manage",
+        "meetings.read"
+      ]
+    },
+    "DELETE /api/events/{event_id}/attendance/guests/{participant_id}": {
+      "handler": "event_attendance.remove_guest",
+      "requires_if": [
+        "attendance.manage"
+      ],
+      "branches": [
+        "attendance.manage",
+        "meetings.read"
+      ]
+    },
+    "POST /api/events/{event_id}/attendance/mark-present": {
+      "handler": "event_attendance.mark_open_present",
+      "requires_if": [
+        "attendance.manage"
+      ],
+      "branches": [
+        "attendance.manage",
+        "meetings.read"
+      ]
+    },
+    "POST /api/events/{event_id}/attendance/reopen": {
+      "handler": "event_attendance.reopen_attendance",
+      "requires_if": [
+        "attendance.manage"
+      ],
+      "branches": [
+        "attendance.manage",
+        "meetings.read"
+      ]
+    },
+    "PUT /api/events/{event_id}/attendance/settings": {
+      "handler": "event_attendance.put_attendance_settings",
+      "requires_if": [
+        "attendance.manage"
+      ],
+      "branches": [
+        "attendance.manage",
+        "meetings.read"
+      ]
+    },
+    "POST /api/events/{event_id}/attendance/{participant_id}/rsvp": {
+      "handler": "event_attendance.set_rsvp_on_behalf",
+      "requires_if": [
+        "attendance.manage"
+      ],
+      "branches": [
+        "attendance.manage",
+        "meetings.read"
+      ]
+    },
+    "POST /api/events/{event_id}/attendance/{participant_id}/status": {
+      "handler": "event_attendance.set_attendance_status",
+      "requires_if": [
+        "attendance.manage"
+      ],
+      "branches": [
+        "attendance.manage",
+        "meetings.read"
       ]
     },
     "GET /api/events/{event_id}/delete-impact": {
@@ -3952,6 +4065,14 @@
       "requires": [
         "settings.manage"
       ]
+    },
+    "GET /api/my/events": {
+      "handler": "event_attendance.list_my_events",
+      "note": "eigene Einladungen (nur Termine mit eigener Zeile, nur Eckdaten, 1.16)"
+    },
+    "POST /api/my/events/{event_id}/rsvp": {
+      "handler": "event_attendance.set_my_rsvp",
+      "note": "eigene Rückmeldung: nur die eigene Zeile, nur eingeladen, nur bis Beginn (1.16)"
     },
     "GET /api/nonprofit": {
       "handler": "nonprofit.get_nonprofit_status",
@@ -5839,6 +5960,21 @@
       "handler": "templates.patch_template",
       "requires": [
         "templates.manage"
+      ]
+    },
+    "GET /api/templates/{template_id}/attendance-defaults": {
+      "handler": "event_attendance.get_template_attendance_defaults",
+      "requires_any": [
+        [
+          "attendance.manage",
+          "templates.edit"
+        ]
+      ]
+    },
+    "PUT /api/templates/{template_id}/attendance-defaults": {
+      "handler": "event_attendance.put_template_attendance_defaults",
+      "requires": [
+        "templates.edit"
       ]
     },
     "POST /api/templates/{template_id}/duplicate": {

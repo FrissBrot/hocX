@@ -179,6 +179,12 @@ class NextSessionRead(BaseModel):
     # Nur für Konten ohne «Entwürfe ansehen» (dann ist protocol leer und entries enthält höchstens
     # die eigene An-/Abmeldung).
     slot: NextSessionSlot | None = None
+    # Anwesenheit pro Termin (1.16): eigene Rückmeldung zum Termin der Sitzung («Ich komme» im Widget)
+    event_id: uuid.UUID | None = None
+    invited: bool = False
+    my_rsvp: str | None = None
+    my_rsvp_late: bool = False
+    can_respond: bool = False
 
 
 class ProtocolCycleInfo(BaseModel):

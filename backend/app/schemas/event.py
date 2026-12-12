@@ -7,7 +7,7 @@ from typing import Any, ClassVar
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from sqlalchemy.orm import object_session
 
-from app.models.entities import CycleConfig, Participant, Tenant
+from app.models.entities import Circle, CycleConfig, Participant, Tenant
 from app.schemas.base import PublicIdModel, reject_nul_characters
 from app.services import public_id_service
 
@@ -211,7 +211,7 @@ class EventIntegrationSource(BaseModel):
 
 
 class EventRead(PublicIdModel, EventBase):
-    _fk_models: ClassVar[dict[str, type]] = {"tenant_id": Tenant}
+    _fk_models: ClassVar[dict[str, type]] = {"tenant_id": Tenant, "invitation_circle_id": Circle}
     _fk_list_models: ClassVar[dict[str, type]] = {field: Participant for field in _PARTICIPANT_ID_FIELDS}
     # integration_source ist eine Eigenschaft von Event (services/event_sources.py), keine Spalte
     _relationship_fields: ClassVar[tuple[str, ...]] = ("cycle_assignments", "integration_source")
@@ -228,6 +228,11 @@ class EventRead(PublicIdModel, EventBase):
     updated_at: datetime
     # Versionsprüfung beim Ändern der Rollenlisten (E12, EventUpdate.lock_version)
     lock_version: int = 1
+    # Anwesenheit pro Termin (1.16): Einstellungen am Termin (Zahlen und Liste: /events/{id}/attendance)
+    attendance_enabled: bool = False
+    invitation_circle_id: uuid.UUID | None = None
+    rsvp_deadline_hours: int | None = None
+    attendance_closed_at: datetime | None = None
 
 
 CSV_IMPORT_FIELDS = ("event_date", "event_end_date", "tag", "title", "description", "participant_count")

@@ -3825,6 +3825,17 @@ function FocusedElementEditorImpl({
                     .filter((entry) => entry.participant_id != null && entry.status)
                     .map((entry) => [String(entry.participant_id), String(entry.status)])
                 );
+                // Vermerk aus der Rückmeldung (1.16): abgemeldet am … bzw. verspätet abgemeldet
+                const rsvpNoteById = new Map<string, string>();
+                for (const entry of attendanceEntries) {
+                  if (entry.participant_id == null || entry.rsvp !== "declined") continue;
+                  rsvpNoteById.set(
+                    String(entry.participant_id),
+                    entry.rsvp_late
+                      ? tBoard("rsvpDeclinedLate")
+                      : tBoard("rsvpDeclinedOn", { date: entry.rsvp_at ? formatShortDate(String(entry.rsvp_at).slice(0, 10)) : "" }),
+                  );
+                }
                 const fineAmountById = new Map<string, number>();
                 if (hasFineConfig) {
                   for (const fine of protocolFines) {
@@ -3838,6 +3849,7 @@ function FocusedElementEditorImpl({
                     editable={blockEditable}
                     fineAmountById={fineAmountById}
                     fineCurrency={availableAccounts[0]?.currency_label ?? ""}
+                    noteById={rsvpNoteById}
                     onChange={(participant, status) => (blockEditable ? handleAttendanceChange(participant, status) : undefined)}
                     onMarkOpenPresent={async (open) => {
                       if (!blockEditable) return;

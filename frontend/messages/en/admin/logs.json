@@ -435,7 +435,9 @@
       "circle_members_changed": "Reading circle changed via a list",
       "storage_threshold": "Storage: threshold reached",
       "account_passkey_reset": "Set up passkey again",
-      "security_passkey_reset_notice": "Security: passkeys of a person reset"
+      "security_passkey_reset_notice": "Security: passkeys of a person reset",
+      "event_declined": "Event: declined",
+      "event_rescheduled": "Event moved"
     },
     "reasons": {
       "recipient_missing": "recipient deleted",

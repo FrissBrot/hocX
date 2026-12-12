@@ -244,6 +244,17 @@ def _circle_subject(db: Session, tenant_id: int, subject_id: int | None, payload
         return None
     params = {key: int(payload[key]) for key in ("added", "removed", "renamed") if isinstance(payload.get(key), int)}
     return Subject("circle", str(circle.public_id), _short(circle.name), params)
+def _event_subject(db: Session, tenant_id: int, subject_id: int | None, payload: dict) -> Subject | None:
+    """Anwesenheit pro Termin (1.16): ein Eintrag je Termin, nur Titel und Datum (nie ein Grund)."""
+    from app.models import Event
+
+    event = db.get(Event, subject_id) if subject_id else None
+    if event is None or event.tenant_id != tenant_id:
+        return None
+    params: dict[str, Any] = {"due": event.event_date.isoformat()}
+    if isinstance(payload.get("late"), bool):
+        params["late"] = "yes" if payload["late"] else "no"
+    return Subject("event", str(event.public_id), _short(event.title), params)
 
 
 _RESOLVERS = {
@@ -267,6 +278,8 @@ _RESOLVERS = {
     "platform.nonprofit_expiring": _nonprofit_subject,
     "storage.threshold": _storage_subject,
     "hitobito.events_new": _hitobito_events_subject,
+    "event.rescheduled": _event_subject,
+    "event.declined": _event_subject,
     "circle.members_changed": _circle_subject,
 }
 for _kind in KINDS:

@@ -268,6 +268,12 @@
         "label": "Use assistant",
         "description": "May ask the AI assistant (help with using hocX) if the organisation has turned it on."
       }
+    },
+    "attendance": {
+      "manage": {
+        "label": "Record attendance",
+        "description": "Record and close attendance at events, respond on behalf of people and see reasons for absence."
+      }
     }
   },
   "permissionsHelp": "A role bundles permissions; an account gets all permissions of its roles. «MFA» means: whoever has it signs in with a second factor. «Module not booked»: only takes effect with that subscription module. Greyed out: you do not have it yourself, or it follows from another permission.",

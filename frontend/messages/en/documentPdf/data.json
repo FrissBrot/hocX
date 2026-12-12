@@ -209,7 +209,8 @@
       "claude_connections": "Claude connections",
       "claude_access_log": "Claude access log",
       "inbox": "Notifications in hocX",
-      "external_links": "External sources (MiData, jubla.db, cevi.db)"
+      "external_links": "External sources (MiData, jubla.db, cevi.db)",
+      "event_attendance": "Attendance at events"
     },
     "col": {
       "first_name": "First name",
@@ -314,6 +315,9 @@
       "roles": "Roles in the source",
       "applied_values": "Last applied values",
       "open_decisions": "Open decisions",
+      "rsvp": "Response",
+      "rsvp_at": "Responded on",
+      "note": "Note",
       "receipts": "Receipts"
     },
     "file": {

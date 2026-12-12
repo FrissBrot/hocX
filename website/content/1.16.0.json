@@ -2,10 +2,10 @@
   "version": "1.16.0",
   "draft": true,
   "title": {
-    "de": "KI-Assistent, bessere Antworten über Claude und Vertraulichkeitsstufen für Dateien und Fotos",
-    "en": "AI assistant, better answers via Claude and confidentiality levels for files and photos",
-    "fr": "Assistant IA, meilleures réponses via Claude et niveaux de confidentialité pour fichiers et photos",
-    "it": "Assistente IA, risposte migliori tramite Claude e livelli di riservatezza per file e foto"
+    "de": "KI-Assistent, bessere Antworten über Claude und Vertraulichkeitsstufen für Dateien und Fotos, Anwesenheit pro Termin",
+    "en": "AI assistant, better answers via Claude and confidentiality levels for files and photos, attendance per event",
+    "fr": "Assistant IA, meilleures réponses via Claude, confidentialité des fichiers et photos, présences par rendez-vous",
+    "it": "Assistente IA, risposte migliori tramite Claude e livelli di riservatezza per file e foto, presenze per appuntamento"
   },
   "items": [
     {
@@ -54,6 +54,34 @@
         "en": "Files and photos are \"internal\" or \"confidential\" – one at a time or for a whole selection. Only authorised people signed in with a second factor see confidential items, in lists, previews, downloads and search. Albums pass their level on to new photos, submissions to the submitted files. Confidential items never appear in links, at partner organisations or in the Claude connection.",
         "fr": "Fichiers et photos sont « internes » ou « confidentiels », un à un ou par sélection. Seules les personnes autorisées avec un second facteur voient le confidentiel (liste, aperçu, téléchargement, recherche). Les albums transmettent leur niveau aux nouvelles photos, les remises aux fichiers remis. Le confidentiel n’apparaît jamais dans des liens, chez des partenaires ni via Claude.",
         "it": "File e foto sono «interni» o «riservati» – singolarmente o per un’intera selezione. Solo le persone autorizzate con secondo fattore vedono il riservato, in elenco, anteprima, download e ricerca. Gli album trasmettono il livello alle nuove foto, le consegne ai file consegnati. Il riservato non appare mai nei link, presso organizzazioni partner o nel collegamento Claude."
+      }
+    },
+    {
+      "title": {
+        "de": "Anwesenheit pro Termin",
+        "en": "Attendance per event",
+        "fr": "Présences par rendez-vous",
+        "it": "Presenze per appuntamento"
+      },
+      "text": {
+        "de": "Die Anwesenheit gehört jetzt zum Termin – auch bei Trainings, Lagern und Anlässen ohne Protokoll. Sie legen fest, wer eingeladen ist (Kreis aus Rollen und Personen), bis wann man sich abmelden kann, und erfassen die Anwesenheit direkt am Termin oder wie bisher im Protokoll. Abgeschlossene Termine zählen in der Statistik.",
+        "en": "Attendance now belongs to the event – also for trainings, camps and events without minutes. You decide who is invited (a circle of roles and people) and until when people can decline, and record attendance right at the event or, as before, in the minutes. Closed events count in the statistics.",
+        "fr": "Les présences appartiennent désormais au rendez-vous – aussi pour les entraînements, camps et événements sans procès-verbal. Vous définissez qui est invité (cercle de rôles et de personnes) et jusqu’à quand on peut s’excuser, et saisissez les présences directement au rendez-vous ou, comme avant, dans le procès-verbal. Les rendez-vous clôturés comptent dans les statistiques.",
+        "it": "Le presenze appartengono ora all’appuntamento – anche per allenamenti, campi e manifestazioni senza verbale. Stabilite chi è invitato (cerchia di ruoli e persone) e fino a quando ci si può disdire, e registrate le presenze direttamente all’appuntamento o, come prima, nel verbale. Gli appuntamenti chiusi contano nelle statistiche."
+      }
+    },
+    {
+      "title": {
+        "de": "Selbst an- und abmelden",
+        "en": "Respond yourself",
+        "fr": "Répondre soi-même",
+        "it": "Rispondere da soli"
+      },
+      "text": {
+        "de": "Unter «Meine Termine» und in der Übersicht melden sich Mitglieder mit «Ich komme» oder «Ich komme nicht» an oder ab. Eine fristgerechte Abmeldung ist im Protokoll schon als entschuldigt vermerkt. Den Grund sehen nur die Person und wer die Anwesenheit erfasst.",
+        "en": "Under “My events” and on the overview, members respond with “I'm coming” or “I'm not coming”. A timely decline already shows as excused in the minutes. Only the person and those who record attendance see the reason.",
+        "fr": "Sous « Mes rendez-vous » et sur l’aperçu, les membres répondent avec « Je viens » ou « Je ne viens pas ». Une excuse dans les délais apparaît déjà comme excusée dans le procès-verbal. Seuls la personne et ceux qui saisissent les présences voient le motif.",
+        "it": "In «I miei appuntamenti» e nella panoramica i soci rispondono con «Vengo» o «Non vengo». Una disdetta nei termini risulta già giustificata nel verbale. Il motivo lo vedono solo la persona e chi registra le presenze."
       }
     },
     {

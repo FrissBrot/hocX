@@ -108,6 +108,24 @@
         "admin"
       ]
     },
+    "GET /api/attendance/circles": {
+      "handler": "event_attendance.list_invitation_circles",
+      "allowed": [
+        "admin",
+        "president",
+        "writer"
+      ]
+    },
+    "GET /api/attendance/people": {
+      "handler": "event_attendance.list_guest_options",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
     "POST /api/auth-security/accounts/{user_id}/revoke-sessions": {
       "handler": "auth_security.revoke_account_sessions",
       "allowed": [
@@ -1282,6 +1300,16 @@
       "allowed": [
         "admin",
         "writer"
+      ]
+    },
+    "GET /api/events/attendance-summary": {
+      "handler": "event_attendance.attendance_summary",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier",
+        "reader"
       ]
     },
     "POST /api/events/import-csv": {
@@ -4082,6 +4110,21 @@
       "handler": "templates.patch_template",
       "allowed": [
         "admin"
+      ]
+    },
+    "GET /api/templates/{template_id}/attendance-defaults": {
+      "handler": "event_attendance.get_template_attendance_defaults",
+      "allowed": [
+        "admin",
+        "president",
+        "writer"
+      ]
+    },
+    "PUT /api/templates/{template_id}/attendance-defaults": {
+      "handler": "event_attendance.put_template_attendance_defaults",
+      "allowed": [
+        "admin",
+        "writer"
       ]
     },
     "POST /api/templates/{template_id}/duplicate": {

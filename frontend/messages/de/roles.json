@@ -268,6 +268,12 @@
         "label": "Assistent nutzen",
         "description": "Darf den KI-Assistenten (Hilfe zur Bedienung von hocX) fragen, sofern die Organisation ihn eingeschaltet hat."
       }
+    },
+    "attendance": {
+      "manage": {
+        "label": "Anwesenheit erfassen",
+        "description": "Anwesenheit an Terminen erfassen und abschliessen, Personen stellvertretend an- oder abmelden und Abmeldegründe sehen."
+      }
     }
   },
   "permissionsHelp": "Eine Rolle bündelt Berechtigungen; ein Konto bekommt alle Berechtigungen seiner Rollen. «MFA» heisst: wer sie hat, meldet sich mit zweitem Faktor an. «Modul nicht gebucht»: wirkt erst mit dem Abo-Modul. Ausgegraut: hast du selbst nicht oder ergibt sich aus einer anderen Berechtigung.",

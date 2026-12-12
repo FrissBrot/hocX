@@ -1001,3 +1001,8 @@
     transform: translate(-50%, -50%);
   }
 }
+
+/* Eigene Rückmeldung zur nächsten Sitzung (1.16, Anwesenheit pro Termin) */
+.dash-session-rsvp {
+  margin-top: var(--space-2);
+}

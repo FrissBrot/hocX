@@ -40,8 +40,9 @@ def test_writer_and_kassier_keep_their_rights():
 
 def test_migration_seeds_exactly_the_generated_standard_roles():
     migration = _migration()
+    later = {"writer": {"attendance.manage"}}  # 1200 (Anwesenheit pro Termin)
     for role in ("writer", "kassier", "reader"):
-        assert set(migration.SYSTEM_ROLES[role]) == {key.value for key in SYSTEM_ROLE_PERMISSIONS[role]} - LATER_FOR_ALL, role
+        assert set(migration.SYSTEM_ROLES[role]) == {key.value for key in SYSTEM_ROLE_PERMISSIONS[role]} - LATER_FOR_ALL - later.get(role, set()), role
     assert "admin" not in migration.SYSTEM_ROLES  # admin hat keine Zeilen = alle Rechte
     assert set(migration.REMOVED_FROM_READER) == NO_LONGER_FOR_READERS
 
@@ -52,8 +53,9 @@ def test_migration_matches_the_catalog_file_when_available():
         return
     catalog = {role["key"]: role for role in json.loads(path.read_text(encoding="utf-8"))["system_roles"]}
     migration = _migration()
+    later = {"writer": {"attendance.manage"}, "president": {"attendance.manage"}}  # 1200 (Anwesenheit pro Termin)
     for role, keys in migration.SYSTEM_ROLES.items():
-        assert set(keys) == set(catalog[role]["permissions"]) - LATER_FOR_ALL, role
+        assert set(keys) == set(catalog[role]["permissions"]) - LATER_FOR_ALL - later.get(role, set()), role
 
 
 def test_migration_touches_only_the_seed_function():
