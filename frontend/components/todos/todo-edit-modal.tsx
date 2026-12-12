@@ -28,6 +28,9 @@ import { useInboxSubjectSeen } from "@/lib/inbox/inbox-store";
 import { useAssignmentVisibility } from "@/lib/participants/assignment-visibility";
 import { AssignmentVisibilityWarning } from "@/components/ui/assignment-visibility-warning";
 import { TodoCollectiveModeChoice, TodoCollectiveProgress } from "./todo-collective-parts";
+import { TodoOwnFineHint, TodoOwnOnlyCount } from "./todo-own-parts";
+import { dueInfo, dueSubLabel } from "./todo-overview-utils";
+import { todayIso } from "@/components/mobile/mobile-utils";
 
 export function TodoEditModal({ todo, canEdit, ownOnly = false, participants, participantsHidden = false, tagSuggestions, onClose, onSaved, onDeleted, showFine = false, canCollectSubmission = false, canReadSubmission = false, onUpdated, canUploadFiles = false, canUploadImages = false }: {
   todo: TodoListItem;
@@ -60,6 +63,7 @@ export function TodoEditModal({ todo, canEdit, ownOnly = false, participants, pa
   // Pendenz geöffnet: eigene Benachrichtigungen dazu gelesen (1.11)
   useInboxSubjectSeen("todo", todo.id);
   const tCommon = useTranslations("common");
+  const tOwn = useTranslations("todosOwn");
   const [draft, setDraft] = useState(todo);
   const assignedIds = draft.assigned_participant_ids?.length ? draft.assigned_participant_ids : draft.assigned_participant_id ? [draft.assigned_participant_id] : [];
   const assignedLabel = assignedIds.map((id) => participants.find((person) => person.id === id)?.display_name).filter(Boolean).join(", ") || draft.assigned_participant_name || t("nobodyLabel");
@@ -92,6 +96,13 @@ export function TodoEditModal({ todo, canEdit, ownOnly = false, participants, pa
   // Gemeinsame Pendenz mehrerer Personen: «Jede Person einzeln» wandelt sie in eine Sammelpendenz um
   const canConvert = canEdit && !isChild && !todo.submission_assignment_id && !todo.task_package_name && !todo.pending_delete;
   const dueLabel = draft.resolved_due_label || (draft.resolved_due_date ? formatDate(draft.resolved_due_date) : t("noEndDate"));
+  // Eigene Frist (Design s4): «in 7 Wochen» unter dem Datum, solange nicht überfällig
+  const dueHint = draft.resolved_due_date && !draft.due_marker ? dueSubLabel(dueInfo(draft, todayIso()), t) : "";
+  // Eigene Pendenz bzw. Kind einer Sammelpendenz: Bussen-Hinweis statt der Kassen-Einstellung (s4)
+  const ownFine = isChild || (ownOnly && !canEdit && !showFine);
+  // «Als erledigt markieren» (s4): eigene Pendenz ohne Abgabe (die erledigt sich mit der Datei)
+  const canMarkDone = (isChild || (ownOnly && !canEdit)) && (editable || ownEditable) && !draft.submission_assignment_id
+    && !["done", "cancelled"].includes(todo.todo_status_code || "");
   const overdueDays = draft.resolved_due_date ? Math.floor((new Date().setHours(0, 0, 0, 0) - new Date(`${draft.resolved_due_date}T00:00:00`).getTime()) / 86400000) : 0;
 
   useEffect(() => {
@@ -154,13 +165,13 @@ export function TodoEditModal({ todo, canEdit, ownOnly = false, participants, pa
   }
 
   /** Nur eigene Pendenz (ownOnly): Status und «Meine Notizen», sonst nichts senden. */
-  async function saveOwn() {
+  async function saveOwn(current: TodoListItem = draft) {
     if (!ownEditable) return;
     setBusy(true);
     try {
       let updated: TodoListItem | null = null;
-      if (!draft.submission_assignment_id && draft.todo_status_id !== todo.todo_status_id) {
-        updated = await browserApiFetch<TodoListItem>(`/api/protocol-todos/${todo.id}`, { method: "PATCH", body: JSON.stringify({ todo_status_id: draft.todo_status_id }) });
+      if (!current.submission_assignment_id && current.todo_status_id !== todo.todo_status_id) {
+        updated = await browserApiFetch<TodoListItem>(`/api/protocol-todos/${todo.id}`, { method: "PATCH", body: JSON.stringify({ todo_status_id: current.todo_status_id }) });
       }
       if (detailsDraft && notesChanged) {
         await browserApiFetch<TodoDetails>(`/api/protocol-todos/${todo.id}/details`, { method: "PUT", body: JSON.stringify({ notes: detailsDraft.notes }) });
@@ -171,8 +182,8 @@ export function TodoEditModal({ todo, canEdit, ownOnly = false, participants, pa
     } finally { setBusy(false); }
   }
 
-  async function save() {
-    if (!editable || !draft.task.trim() || uploading) return;
+  async function save(current: TodoListItem = draft) {
+    if (!editable || !current.task.trim() || uploading) return;
     setBusy(true);
     try {
       // Nur Geändertes senden: ein mitgeschickter, unveränderter Status setzte früher das
@@ -186,10 +197,10 @@ export function TodoEditModal({ todo, canEdit, ownOnly = false, participants, pa
       const updated = await browserApiFetch<TodoListItem>(`/api/protocol-todos/${todo.id}`, {
         method: "PATCH",
         body: JSON.stringify({
-          task: draft.task.trim(),
-          ...(draft.tags.join("\u0000") !== todo.tags.join("\u0000") ? { tags: draft.tags } : {}),
+          task: current.task.trim(),
+          ...(current.tags.join("\u0000") !== todo.tags.join("\u0000") ? { tags: current.tags } : {}),
           ...([...assignedIds].sort().join() !== [...originalIds].sort().join() ? { assigned_participant_ids: assignedIds } : {}),
-          ...(!draft.submission_assignment_id && draft.todo_status_id !== todo.todo_status_id ? { todo_status_id: draft.todo_status_id } : {}),
+          ...(!current.submission_assignment_id && current.todo_status_id !== todo.todo_status_id ? { todo_status_id: current.todo_status_id } : {}),
           ...duePatch,
         }),
       });
@@ -204,10 +215,18 @@ export function TodoEditModal({ todo, canEdit, ownOnly = false, participants, pa
       }
       // Gespeichert: nur, was hochgeladen und wieder entfernt wurde, geht in den Papierkorb
       upload.discardUnlinked(detailsDraft?.files.map((file) => file.id) ?? []);
-      onSaved({ ...draft, ...updated });
+      onSaved({ ...current, ...updated });
     } catch (error) {
       showToast(todoErrorMessage(error, t("saveFailed")), "error");
     } finally { setBusy(false); }
+  }
+
+  /** «Als erledigt markieren»: Status «Erledigt» setzen und wie «Speichern» sichern. */
+  function markDone() {
+    const next = { ...draft, todo_status_code: "done", todo_status_id: TODO_STATUS.done };
+    setDraft(next);
+    if (canEdit) void save(next);
+    else void saveOwn(next);
   }
 
   /** Einsammeln/Beenden: nur die Felder, die die Abgabe führt; ungespeicherte Eingaben bleiben im Entwurf. */
@@ -261,6 +280,7 @@ export function TodoEditModal({ todo, canEdit, ownOnly = false, participants, pa
           </div>
           <strong>{details?.collective_task ?? todo.task}</strong>
           <small className="muted">{t("collective.doneOfTotal", { done: draft.collective_done ?? 0, total: draft.collective_total ?? 0 })}</small>
+          {!canEdit ? <TodoOwnOnlyCount /> : null}
           {details?.collective_notes?.trim() ? <div className="field-stack">
             <span className="field-label">{t("collective.notesForAll")}</span>
             <RichTextEditor value={details.collective_notes} onChange={() => undefined} readOnly />
@@ -341,17 +361,20 @@ export function TodoEditModal({ todo, canEdit, ownOnly = false, participants, pa
           <TodoCollectiveModeChoice value="shared" disabled={!editable} onChange={(mode) => { if (mode === "individual") void convertToCollective(); }} />
           <small className="field-help">{t("collective.editSharedHint")}</small>
         </> : null}
-        <div className="field-stack"><span className="field-label">{t("dueFieldLabel")}</span>{fieldsEditable ? <TodoDueMenu todoId={todo.id} label={dueLabel} dueDate={draft.due_date} onApply={(patch, label) => { setDuePatch(patch); setDraft({ ...draft, ...patch, resolved_due_date: patch.due_date ?? null, resolved_due_label: label }); }} /> : <span>{dueLabel}</span>}
+        <div className="field-stack"><span className="field-label">{isChild ? tOwn("yourDue") : t("dueFieldLabel")}</span>{fieldsEditable ? <TodoDueMenu todoId={todo.id} label={dueLabel} dueDate={draft.due_date} onApply={(patch, label) => { setDuePatch(patch); setDraft({ ...draft, ...patch, resolved_due_date: patch.due_date ?? null, resolved_due_label: label }); }} /> : <span>{dueLabel}</span>}
           {duePatch && <small className="muted">{t("appliedOnSaveHint")}</small>}
+          {!duePatch && dueHint && overdueDays <= 0 && !['done', 'cancelled'].includes(draft.todo_status_code || '') ? <small className="muted">{dueHint}</small> : null}
           {!duePatch && overdueDays > 0 && !['done', 'cancelled'].includes(draft.todo_status_code || '') && <small className="todo-edit-overdue">{t("overdueSince", { count: overdueDays })}</small>} {/* i18n-ok: JS-Ausdruck, kein UI-Text */}
         </div>
+        {ownFine ? <TodoOwnFineHint todo={draft} /> : null}
         {showFine && !isChild && <TodoFineSection todoId={todo.id} assigneeCount={assignedIds.length} onDraftChange={canEdit ? setFineDraft : undefined} />}
       </aside>
     </div>
     <footer className="todo-edit-footer">
       {canEdit && <button type="button" className="todo-edit-delete" disabled={busy} onClick={() => void remove()}>{t("deleteButton")}</button>}
-      <div className="todo-edit-actions"><button type="button" className="button-secondary" disabled={busy} onClick={cancel}>{tCommon("cancel")}</button>{canEdit && <button type="button" className="button-primary" disabled={busy || uploading || !draft.task.trim()} onClick={() => void save()}>{busy ? t("savingEllipsis") : t("saveButton")}</button>}
-        {!canEdit && ownOnly && <button type="button" className="button-primary" disabled={busy} onClick={() => void saveOwn()}>{busy ? t("savingEllipsis") : t("saveButton")}</button>}</div>
+      <div className="todo-edit-actions"><button type="button" className="button-secondary" disabled={busy} onClick={cancel}>{tCommon("cancel")}</button>{canEdit && <button type="button" className={canMarkDone ? "button-secondary" : "button-primary"} disabled={busy || uploading || !draft.task.trim()} onClick={() => void save()}>{busy ? t("savingEllipsis") : t("saveButton")}</button>}
+        {!canEdit && ownOnly && <button type="button" className={canMarkDone ? "button-secondary" : "button-primary"} disabled={busy} onClick={() => void saveOwn()}>{busy ? t("savingEllipsis") : t("saveButton")}</button>}
+        {canMarkDone && <button type="button" className="button-primary" disabled={busy || uploading} onClick={markDone}>{tOwn("markDone")}</button>}</div>
     </footer>
   </Modal>;
 }

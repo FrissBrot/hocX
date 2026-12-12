@@ -1,0 +1,129 @@
+/* Eigene Pendenz und mobile Sammelpendenz (Design «Pendenzen neu» s4/s7, Paket D 1.15).
+   Lädt mit den Komponenten todo-own-parts.tsx und mobile-todo-collective.tsx. */
+
+/* «Wer sonst dabei ist, siehst du nicht – nur die Zahl.» */
+.todos-own-anon {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.todos-own-anon svg {
+  flex: none;
+}
+
+/* Kasten «Busse» der eigenen Pendenz (nur lesend) */
+.todos-own-fine {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--warning-bg);
+  color: var(--warning-fg);
+}
+
+.todos-own-fine .field-label {
+  color: inherit;
+}
+
+.todos-own-fine-running {
+  background: var(--danger-bg);
+  color: var(--danger-fg);
+}
+
+.todos-own-fine-text {
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+}
+
+/* Mobiles Blatt: Fortschritt der Sammelpendenz */
+.todos-own-sheet-progress {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+}
+
+/* Mobile Liste: Pfeil zum Aufklappen statt Abhak-Feld */
+.todos-own-expand {
+  --button-bg: transparent;
+  --button-hover-bg: transparent;
+  display: flex;
+  flex: none;
+  justify-content: center;
+  align-items: flex-start;
+  width: 54px;
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
+  padding: var(--space-3) 0 0;
+  border: none;
+  border-radius: 0;
+  background: var(--button-bg);
+  box-shadow: none;
+  color: var(--muted);
+}
+
+.todos-own-expand svg {
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.todos-own-expand-open svg {
+  transform: rotate(90deg);
+}
+
+/* Mobile Liste: Personen der aufgeklappten Sammelpendenz */
+.todos-own-members {
+  display: grid;
+  margin: 0;
+  padding: 0 0 var(--space-2) 54px;
+  border-top: 1px solid var(--border);
+  list-style: none;
+}
+
+.todos-own-members + .mobile-todo-row {
+  border-top: 1px solid var(--border);
+}
+
+.todos-own-member {
+  --button-bg: transparent;
+  --button-hover-bg: var(--accent-soft);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  width: 100%;
+  min-height: var(--touch-target);
+  padding: var(--space-2) var(--space-3) var(--space-2) 0;
+  border: none;
+  border-radius: 0;
+  background: var(--button-bg);
+  box-shadow: none;
+  color: inherit;
+  font-weight: inherit;
+  text-align: left;
+}
+
+.todos-own-member-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.todos-own-member-meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.todos-own-members-more {
+  padding-top: var(--space-1);
+}

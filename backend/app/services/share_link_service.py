@@ -234,12 +234,15 @@ def file_ids_for_link(db: Session, link: ShareLink) -> list[uuid.UUID]:
         return list(db.scalars(_album_link_items(db, link.album_id, link.tenant_id)))
     # Papierkorb: der Eintrag bleibt (Wiederherstellen bringt die Freigabe zurück), die Datei
     # erscheint aber nicht mehr im Link. Ebenso hochgestufte Dateien (K4, Stufe je Auslieferung).
+    # Reihenfolge ausdrücklich nach file_id (uuidv7, also Reihenfolge der Uploads): ohne ORDER BY
+    # hing sie vom Abfrageplan ab - mit der Stufenprüfung (Semi-Join auf stored_file) wechselte sie
+    # bei grösseren Tabellen zufällig, und Blättern auf der öffentlichen Seite sprang falsch.
     return list(
         db.scalars(
             select(ShareLinkFile.file_id).where(
                 ShareLinkFile.share_link_id == link.id, not_trashed_public_id(ShareLinkFile.file_id),
                 ShareLinkFile.file_id.in_(_shareable_public_ids(link)),
-            )
+            ).order_by(ShareLinkFile.file_id)
         )
     )
 

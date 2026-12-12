@@ -24,7 +24,8 @@ import { can } from "@/lib/permissions";
 import { useTodoFinesEnabled } from "@/lib/fines";
 import { canEditOwnNotes, canToggleTodo, isOwnTodo } from "@/lib/todo-permissions";
 import { LazyRichTextEditor as RichTextEditor } from "@/components/ui/rich-text-editor-lazy";
-import { isCollectiveParent } from "@/components/todos/todo-collective-parts";
+import { isCollectiveParent, TodoCollectiveProgress } from "@/components/todos/todo-collective-parts";
+import { ownFineText, TodoOwnOnlyCount, useOwnTodoFine } from "@/components/todos/todo-own-parts";
 import { TodoFineSection } from "@/components/finances/todo-fine-section";
 import { TodoAutoCloseHint, TodoCollectPanel, TodoSubmittedFileItems, useTodoSubmission } from "@/components/todos/todo-submission-collect";
 import { canCollectAsSubmission } from "@/components/todos/use-create-submission-from-todo";
@@ -99,6 +100,9 @@ export function TodoDetailSheet({
   const dueLabel = todoDueLabel(todo, locale);
 
   const finesEnabled = useTodoFinesEnabled();
+  // Eigene Pendenz einer Sammelpendenz (Design s7): Busse kurz in den Angaben statt der Bussen-Karte
+  const tOwn = useTranslations("todosOwn");
+  const ownFine = ownFineText(useOwnTodoFine(todo.id, collectiveChild), todo, tOwn, locale);
   // «Datei einsammeln» wie im Desktop-Dialog (Abschnitt Dateien)
   const canCollect = canEdit && can(session, "submissions.manage");
   // Eigene Pendenz: Stand (und Hochladen) der eigenen Abgabe auch ohne Abgaben lesen
@@ -195,7 +199,7 @@ export function TodoDetailSheet({
     }
   }
 
-  const origin = todo.protocol_number ? t("todos.fromProtocol", { number: todo.protocol_number }) : t("todos.manual");
+  const origin = collectiveChild ? tOwn("sheetEyebrow") : todo.protocol_number ? t("todos.fromProtocol", { number: todo.protocol_number }) : t("todos.manual");
 
   if (view !== "detail") {
     return (
@@ -285,9 +289,16 @@ export function TodoDetailSheet({
           ]}
         />
         <TodoAutoCloseHint todo={todo} />
-        {collectiveParent || collectiveChild ? (
+        {collectiveChild ? (
+          <div className="todos-own-sheet-progress">
+            <strong>{tTodos("collective.doneOfTotal", { done: todo.collective_done ?? 0, total: todo.collective_total ?? 0 })}</strong>
+            <TodoCollectiveProgress done={todo.collective_done ?? 0} total={todo.collective_total ?? 0} />
+            {!canEdit ? <TodoOwnOnlyCount short /> : null}
+          </div>
+        ) : null}
+        {collectiveParent ? (
           <p className="mobile-muted">
-            {collectiveParent ? `${tTodos("collective.sourceLine")} · ` : ""}{/* i18n-ok: Trennzeichen */}
+            {`${tTodos("collective.sourceLine")} · `}{/* i18n-ok: Trennzeichen */}
             {tTodos("collective.doneOfTotal", { done: todo.collective_done ?? 0, total: todo.collective_total ?? 0 })}
           </p>
         ) : null}
@@ -304,7 +315,7 @@ export function TodoDetailSheet({
             }
           />
           <MobileListRow
-            label={tTodos("dueFieldLabel")}
+            label={collectiveChild ? tOwn("yourDue") : tTodos("dueFieldLabel")}
             onClick={fieldsEditable ? () => setView("due") : undefined}
             value={
               <span className={overdue ? "mobile-text-danger" : dueLabel ? "" : "mobile-muted"}>
@@ -312,6 +323,12 @@ export function TodoDetailSheet({
               </span>
             }
           />
+          {ownFine ? (
+            <MobileListRow
+              label={tOwn("fineLabel")}
+              value={<span className={ownFine.running ? "mobile-text-danger" : ""}>{ownFine.short}</span>}
+            />
+          ) : null}
         </div>
         {canEdit ? (
           <AssignmentVisibilityWarning
@@ -379,7 +396,7 @@ export function TodoDetailSheet({
           </div>
         ) : null}
 
-        {finesEnabled ? (
+        {finesEnabled && !collectiveChild ? (
           <div className="mobile-field-block">
             {/* Busse nur anzeigen; von Hand festlegen geht im Desktop-Popup */}
             <TodoFineSection todoId={todo.id} readOnly />

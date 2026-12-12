@@ -121,6 +121,16 @@ Im Menü (⋮) einer Vorlage: Vorschau, Bearbeiten, Duplizieren, Umbenennen, Ver
 Standard festlegen**, Archivieren, Löschen. Über **Standardvorlagen** legen Admins für jeden
 Dokumenttyp und jede Protokollvorlage fest, welche Vorlage und welches Corporate Design gelten.
 
+### Gestaltung einer Sitzungsvorlage {#sitzungsvorlage}
+
+Welche Gestaltung das Protokoll-PDF einer Sitzung verwendet, legt die Sitzungsvorlage fest (Vorlage
+› **PDF** bzw. **Einladung**): ihre eigene Zuweisung, sonst der Standard der Organisation, sonst die
+Vorlage von hocX. Dort steht auch, welche anderen Sitzungsvorlagen dieselbe Gestaltung verwenden.
+**Nur hier anpassen** legt eine eigene Kopie für diese Sitzungsvorlage an (ein offener Entwurf im
+Designer geht dabei nicht mit, die Kopie nimmt den aktiven Stand); ein doppelter Klick legt keine
+zweite Kopie an. Stil, Hauptfarbe und Abschnitte lassen sich auch direkt im Protokoll mit
+[Design ändern](protokolle.md#design) anpassen – mit denselben Regeln und Hinweisen.
+
 ### Entwurf und aktive Fassung
 
 - Änderungen landen immer in einem **Entwurf** (Status «Entwurf»). Exporte verwenden weiterhin die

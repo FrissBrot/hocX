@@ -53,7 +53,11 @@ test("Videos im öffentlichen Link: abspielen, blättern, Datum und Kamera ausge
     .poll(
       async () => {
         const items = await (await request.get(`/api/files?only_images=true&media_kind=video&search=${encodeURIComponent(stem)}&limit=10`)).json();
-        return items.filter((item: { video_state: string; poster_url: string | null }) => item.video_state === "ready" && item.poster_url).length;
+        // Suche ist unscharf (findet bei einem Retry auch die Videos des ersten Versuchs): nur die eigenen zählen
+        return items.filter(
+          (item: { id: string; video_state: string; poster_url: string | null }) =>
+            (item.id === first || item.id === second) && item.video_state === "ready" && item.poster_url,
+        ).length;
       },
       { timeout: 240_000, intervals: [2_000] },
     )
