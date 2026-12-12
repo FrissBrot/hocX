@@ -194,6 +194,9 @@
       },
       "setup": {
         "description": "Étapes pour bien démarrer : ce qui est fait, ce qui reste ouvert, et ton équipe."
+      },
+      "assistant": {
+        "description": "Activer ou désactiver l'assistant IA pour l'organisation."
       }
     }
   },

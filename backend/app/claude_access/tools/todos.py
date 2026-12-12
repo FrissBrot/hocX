@@ -1,15 +1,16 @@
-"""Werkzeug «Pendenzen»: Liste (nur lesend, ohne Bussen, Namen je nach Maskierung)."""
+"""Werkzeuge «Pendenzen»: Liste und Zahlen (nur lesend, ohne Bussen, Namen je nach Maskierung)."""
 from __future__ import annotations
 
 from datetime import date
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
+from app.core.swiss_date import swiss_today
 from app.claude_access.policy import Output, Principal
 from app.claude_access.sources import protocols as protocol_source
 from app.claude_access.sources import todos as source
-from app.claude_access.tools.common import Cursor, Limit, TagText, next_cursor, offset_of
+from app.claude_access.tools.common import Cursor, Limit, TagText, next_cursor, offset_of, source_ref
 from app.claude_access.tools.registry import tool
 from app.core.permissions import P
 
@@ -25,6 +26,11 @@ class TodosListInput(BaseModel):
     tag: TagText | None = None
     cursor: Cursor | None = None
     limit: Limit = 30
+
+
+def _created_on(todo) -> date | None:
+    created = getattr(todo, "created_at", None)
+    return created.date() if created else None
 
 
 def _item(row, masker) -> dict:
@@ -52,6 +58,8 @@ def _item(row, masker) -> dict:
         # Teil einer Sammelpendenz: nur die Zahlen, nie Namen oder Status der anderen Personen
         "sammelpendenz": {"erledigt": getattr(row, "collective_done", None) or 0, "personen": getattr(row, "collective_total", None) or 0}
         if getattr(todo, "parent_id", None) is not None else None,
+        # Quelle (W9): Datum der Sitzung, sonst der Erfassung; der Pfad öffnet die Pendenz in der Liste
+        "quelle": source_ref(text(todo.task), row.protocol_date or _created_on(todo), f"/todos?todo={todo.public_id}"),
     }
 
 
@@ -85,3 +93,34 @@ def todos_list(db, principal: Principal, args: TodosListInput) -> Output:
         data=data,
         area="todos", items=[("todos", row.ProtocolTodo.public_id) for row in rows],
     )
+
+
+class TodoStatsInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    only_mine: bool = False
+    tag: TagText | None = None
+    per_day_days: Annotated[int, Field(ge=0, le=source.STATS_PER_DAY_MAX)] = 0
+
+
+@tool(
+    name="todo_stats", title="hocX: Pendenzen zählen", area="todos", permission=P.MEETINGS_READ, input_model=TodoStatsInput,
+    description=(
+        "Zählt die Pendenzen, die todos_list liefern würde (von hocX gerechnet): gesamt, offen, in Arbeit, erledigt, "
+        "abgebrochen, überfällig, ohne Fälligkeit, fällig in 7 und 30 Tagen, erledigt in den letzten 30 Tagen. "
+        "Filter: only_mine, tag (bei Namensmaskierung nicht verfügbar). per_day_days (bis 60): offene je Fälligkeitstag ab heute. "
+        "Nur Zahlen, keine Namen; Bussen nie."
+    ),
+)
+def todo_stats(db, principal: Principal, args: TodoStatsInput) -> Output:
+    masked = principal.mask_names_for("todos")
+    # Wie todos_list: mit Namensmaskierung kein frei gewählter Tag (die Zahl verriete sonst, welche
+    # Pendenzen einen bestimmten Namen als Tag tragen)
+    tag = None if masked else args.tag
+    today = swiss_today()
+    numbers = source.stats(db, principal, source.ListArgs(only_mine=args.only_mine, tag=tag), today=today, per_day_days=args.per_day_days)
+    data = {"stand": today.isoformat(), "zahlen": numbers, "nur_offene_freigegeben": bool(principal.config.todos and principal.config.todos.only_open)}
+    if masked and args.tag:
+        data["hinweis"] = "Der Tag-Filter ist bei Namensmaskierung nicht verfügbar; gezählt wurden alle passenden Pendenzen."
+    # Keine Objekte in der Ausgabe: nichts nachzuprüfen; die Zählung nutzt dieselbe Abfrage wie todos_list
+    return Output(data=data, area="todos")

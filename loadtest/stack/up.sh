@@ -110,7 +110,7 @@ secret backup_target3_passphrase ""; secret backup_target3_ssh_key ""; secret ba
 [ -f .secrets/admin_gate_secret ] || secret admin_gate_secret "$(openssl rand -hex 32)"
 for name in auth_secret_previous cloud_import_token_key cloud_import_token_key_previous \
   connections_secret_key connections_secret_key_previous cloud_import_ms_client_secret \
-  cloud_import_google_client_secret cloud_import_dropbox_app_secret \
+  cloud_import_google_client_secret cloud_import_dropbox_app_secret assistant_api_key \
   admin_auth_secret_previous data_encryption_key_previous; do
   [ -f ".secrets/$name" ] || secret "$name" ""
 done

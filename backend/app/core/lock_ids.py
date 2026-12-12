@@ -175,6 +175,9 @@ BACKGROUND_LOCK_IDS: dict[str, int] = {
     # Kreise aus Listen (1.16, Migration 1160, services/circle_source_service.py): täglicher Abgleich
     # aller Quellen. 202601160 nach der Migrationsnummer.
     "circle_source_sync": 202601160,
+    # KI-Assistent (1.16, Migration 1170, app/assistant/cleanup.py): Fragen ohne Inhalt nach 90 Tagen
+    # löschen. 202601170 nach der Migrationsnummer.
+    "assistant_cleanup": 202601170,
 }
 
 # Lock-IDs anderer Dienste auf derselben Datenbank - Advisory Locks gelten datenbankweit, nicht

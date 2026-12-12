@@ -24,7 +24,7 @@ PREVIOUS = "1150_finance_tx_event"
 def _seed(engine) -> dict:
     """Mandant mit Gruppenliste (Text- und Personenspalte, ein Eintrag mit einer Person)."""
     with engine.begin() as conn:
-        tenant = conn.execute(text("INSERT INTO tenant (name) VALUES ('Migration Org 1160') RETURNING id")).scalar_one()
+        tenant = conn.execute(text("INSERT INTO tenant (name) VALUES ('Migration Org 1170') RETURNING id")).scalar_one()
         person = conn.execute(
             text("INSERT INTO app_user (tenant_id, display_name, login_enabled) VALUES (:t, 'Mitglied 1160', FALSE) RETURNING id"), {"t": tenant}
         ).scalar_one()
@@ -92,7 +92,7 @@ def _bind_and_freeze(engine, ids: dict) -> dict:
 
 
 def test_deploy_upgrade_from_last_release_downgrade_and_upgrade_again():
-    with deploy_db("m1160") as (url, engine):
+    with deploy_db("m1170") as (url, engine):
         head = version(engine)
         ids = deploy_upgrade(url, engine, BASE_REVISION, _seed)
         _assert_upgraded(engine, ids)

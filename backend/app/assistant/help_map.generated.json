@@ -1,0 +1,844 @@
+{
+ "_generated": "scripts/sync-help-map.py aus help/map.json - nicht von Hand ändern",
+ "entries": [
+  {
+   "id": "dashboard",
+   "kind": "page",
+   "route": "/",
+   "permission": null,
+   "feature": null,
+   "permission_label": {},
+   "title": {
+    "de": "Übersicht",
+    "en": "Overview",
+    "fr": "Vue d'ensemble",
+    "it": "Panoramica"
+   },
+   "hint": {
+    "de": "Startseite mit offenen Pendenzen, nächsten Terminen und Hinweisen.",
+    "en": "Start page with open todos, upcoming events and notices.",
+    "fr": "Page d'accueil avec tâches ouvertes, prochains rendez-vous et avis.",
+    "it": "Pagina iniziale con attività aperte, prossimi appuntamenti e avvisi."
+   },
+   "keywords": {
+    "de": "start startseite dashboard übersicht",
+    "en": "home start dashboard overview",
+    "fr": "accueil tableau de bord",
+    "it": "home pagina iniziale panoramica"
+   },
+   "docs": {
+    "page": "benutzer/uebersicht/",
+    "anchor": null,
+    "title": "Übersicht (Startseite)"
+   }
+  },
+  {
+   "id": "my_tasks",
+   "kind": "page",
+   "route": "/my-tasks",
+   "permission": null,
+   "feature": null,
+   "permission_label": {},
+   "title": {
+    "de": "Meine Aufgaben",
+    "en": "My tasks",
+    "fr": "Mes tâches",
+    "it": "I miei compiti"
+   },
+   "hint": {
+    "de": "Deine eigenen Pendenzen und Abgaben auf einen Blick.",
+    "en": "Your own todos and submissions at a glance.",
+    "fr": "Tes propres tâches et dépôts en un coup d'œil.",
+    "it": "Le tue attività e consegne a colpo d'occhio."
+   },
+   "keywords": {
+    "de": "meine aufgaben eigene pendenzen",
+    "en": "my tasks own todos",
+    "fr": "mes tâches",
+    "it": "i miei compiti"
+   },
+   "docs": {
+    "page": "benutzer/todos/",
+    "anchor": null,
+    "title": "Pendenzen"
+   }
+  },
+  {
+   "id": "protocols",
+   "kind": "page",
+   "route": "/protocols",
+   "permission": "meetings.read",
+   "feature": null,
+   "permission_label": {
+    "de": "Sitzungen ansehen",
+    "en": "View meetings",
+    "fr": "Voir les séances",
+    "it": "Vedere le sedute"
+   },
+   "title": {
+    "de": "Protokolle",
+    "en": "Protocols",
+    "fr": "Procès-verbaux",
+    "it": "Verbali"
+   },
+   "hint": {
+    "de": "Alle Protokolle der Organisation: erstellen, schreiben, abschliessen, als PDF.",
+    "en": "All protocols of the organisation: create, write, close, export as PDF.",
+    "fr": "Tous les procès-verbaux de l'organisation : créer, rédiger, clôturer, PDF.",
+    "it": "Tutti i verbali dell'organizzazione: creare, scrivere, chiudere, PDF."
+   },
+   "keywords": {
+    "de": "protokoll sitzung traktanden pdf",
+    "en": "protocol minutes meeting agenda pdf",
+    "fr": "procès-verbal séance ordre du jour pdf",
+    "it": "verbale riunione ordine del giorno pdf"
+   },
+   "docs": {
+    "page": "benutzer/protokolle/",
+    "anchor": null,
+    "title": "Protokolle"
+   }
+  },
+  {
+   "id": "protocols.create",
+   "kind": "action",
+   "route": "/protocols",
+   "permission": "meetings.edit",
+   "feature": null,
+   "permission_label": {
+    "de": "Sitzungen bearbeiten",
+    "en": "Edit meetings",
+    "fr": "Modifier les séances",
+    "it": "Modificare le sedute"
+   },
+   "title": {
+    "de": "Neues Protokoll",
+    "en": "New protocol",
+    "fr": "Nouveau procès-verbal",
+    "it": "Nuovo verbale"
+   },
+   "hint": {
+    "de": "Neues Protokoll aus einer Sitzungsvorlage anlegen.",
+    "en": "Create a new protocol from a meeting template.",
+    "fr": "Créer un nouveau procès-verbal à partir d'un modèle de séance.",
+    "it": "Creare un nuovo verbale da un modello di riunione."
+   },
+   "keywords": {
+    "de": "neues protokoll erstellen anlegen",
+    "en": "new protocol create",
+    "fr": "nouveau procès-verbal créer",
+    "it": "nuovo verbale creare"
+   },
+   "docs": {
+    "page": "benutzer/protokolle/",
+    "anchor": "erstellen",
+    "title": "Protokolle"
+   }
+  },
+  {
+   "id": "events",
+   "kind": "page",
+   "route": "/events",
+   "permission": "meetings.read",
+   "feature": null,
+   "permission_label": {
+    "de": "Sitzungen ansehen",
+    "en": "View meetings",
+    "fr": "Voir les séances",
+    "it": "Vedere le sedute"
+   },
+   "title": {
+    "de": "Kalender",
+    "en": "Calendar",
+    "fr": "Calendrier",
+    "it": "Calendario"
+   },
+   "hint": {
+    "de": "Kalender mit Terminen, Sitzungen, Ferien und Feiertagen.",
+    "en": "Calendar with events, meetings, holidays.",
+    "fr": "Calendrier avec rendez-vous, séances, vacances et jours fériés.",
+    "it": "Calendario con appuntamenti, riunioni, vacanze e festivi."
+   },
+   "keywords": {
+    "de": "termin kalender anlass sitzung datum",
+    "en": "event calendar meeting date",
+    "fr": "rendez-vous calendrier événement",
+    "it": "appuntamento calendario evento"
+   },
+   "docs": {
+    "page": "benutzer/termine/",
+    "anchor": null,
+    "title": "Termine"
+   }
+  },
+  {
+   "id": "agenda",
+   "kind": "page",
+   "route": "/agenda",
+   "permission": null,
+   "feature": null,
+   "permission_label": {},
+   "title": {
+    "de": "Anliegen",
+    "en": "Topics",
+    "fr": "Sujets",
+    "it": "Argomenti"
+   },
+   "hint": {
+    "de": "Anliegen für kommende Sitzungen sammeln.",
+    "en": "Collect topics for upcoming meetings.",
+    "fr": "Collecter des sujets pour les prochaines séances.",
+    "it": "Raccogliere argomenti per le prossime riunioni."
+   },
+   "keywords": {
+    "de": "anliegen traktandum thema vorschlag",
+    "en": "topic agenda item proposal",
+    "fr": "sujet point proposition",
+    "it": "argomento punto proposta"
+   },
+   "docs": {
+    "page": "benutzer/anliegen/",
+    "anchor": null,
+    "title": "Anliegen"
+   }
+  },
+  {
+   "id": "todos",
+   "kind": "page",
+   "route": "/todos",
+   "permission": null,
+   "feature": null,
+   "permission_label": {},
+   "title": {
+    "de": "Pendenzen",
+    "en": "Todos",
+    "fr": "Tâches",
+    "it": "Attività da fare"
+   },
+   "hint": {
+    "de": "Alle Pendenzen: filtern, abhaken, exportieren.",
+    "en": "All todos: filter, tick off, export.",
+    "fr": "Toutes les tâches : filtrer, cocher, exporter.",
+    "it": "Tutte le attività: filtrare, spuntare, esportare."
+   },
+   "keywords": {
+    "de": "pendenz aufgabe todo erledigt fällig",
+    "en": "todo task due done",
+    "fr": "tâche à faire échéance",
+    "it": "attività compito scadenza"
+   },
+   "docs": {
+    "page": "benutzer/todos/",
+    "anchor": null,
+    "title": "Pendenzen"
+   }
+  },
+  {
+   "id": "todos.create",
+   "kind": "action",
+   "route": "/todos",
+   "permission": "meetings.edit",
+   "feature": null,
+   "permission_label": {
+    "de": "Sitzungen bearbeiten",
+    "en": "Edit meetings",
+    "fr": "Modifier les séances",
+    "it": "Modificare le sedute"
+   },
+   "title": {
+    "de": "Pendenz",
+    "en": "Todo",
+    "fr": "Tâche",
+    "it": "Attività"
+   },
+   "hint": {
+    "de": "Neue Pendenz erstellen und Personen zuweisen.",
+    "en": "Create a new todo and assign people.",
+    "fr": "Créer une nouvelle tâche et attribuer des personnes.",
+    "it": "Creare una nuova attività e assegnare persone."
+   },
+   "keywords": {
+    "de": "neue pendenz erstellen zuweisen",
+    "en": "new todo create assign",
+    "fr": "nouvelle tâche créer attribuer",
+    "it": "nuova attività creare assegnare"
+   },
+   "docs": {
+    "page": "benutzer/todos/",
+    "anchor": "neue-pendenz",
+    "title": "Pendenzen"
+   }
+  },
+  {
+   "id": "submissions",
+   "kind": "page",
+   "route": "/submission-assignments",
+   "permission": "submissions.read",
+   "feature": "abgabebox",
+   "permission_label": {
+    "de": "Abgaben ansehen",
+    "en": "View submissions",
+    "fr": "Voir les dépôts",
+    "it": "Vedere le consegne"
+   },
+   "title": {
+    "de": "Abgaben",
+    "en": "Submissions",
+    "fr": "Dépôts",
+    "it": "Consegne"
+   },
+   "hint": {
+    "de": "Abgaben einsammeln, auch über einen Link ohne Anmeldung.",
+    "en": "Collect submissions, also via a link without sign-in.",
+    "fr": "Collecter des dépôts, aussi via un lien sans connexion.",
+    "it": "Raccogliere consegne, anche tramite link senza accesso."
+   },
+   "keywords": {
+    "de": "abgabe abgabebox einsammeln upload",
+    "en": "submission collect upload",
+    "fr": "dépôt collecter téléverser",
+    "it": "consegna raccogliere caricare"
+   },
+   "docs": {
+    "page": "benutzer/abgabebox/",
+    "anchor": null,
+    "title": "Abgabebox"
+   }
+  },
+  {
+   "id": "finances",
+   "kind": "page",
+   "route": "/finances",
+   "permission": "finances.read",
+   "feature": "finance",
+   "permission_label": {
+    "de": "Kassenbuch ansehen",
+    "en": "View cash book",
+    "fr": "Voir le livre de caisse",
+    "it": "Vedere il libro cassa"
+   },
+   "title": {
+    "de": "Konten",
+    "en": "Accounts",
+    "fr": "Comptes",
+    "it": "Conti"
+   },
+   "hint": {
+    "de": "Konten, Buchungen und Jahresabschluss.",
+    "en": "Accounts, bookings and year-end closing.",
+    "fr": "Comptes, écritures et clôture annuelle.",
+    "it": "Conti, registrazioni e chiusura annuale."
+   },
+   "keywords": {
+    "de": "finanzen konto buchung kasse",
+    "en": "finance account booking",
+    "fr": "finances compte écriture",
+    "it": "finanze conto registrazione"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": null,
+    "title": "Finanzen & Bussen"
+   }
+  },
+  {
+   "id": "fines",
+   "kind": "page",
+   "route": "/fines",
+   "permission": "finances.read",
+   "feature": "fines",
+   "permission_label": {
+    "de": "Kassenbuch ansehen",
+    "en": "View cash book",
+    "fr": "Voir le livre de caisse",
+    "it": "Vedere il libro cassa"
+   },
+   "title": {
+    "de": "Bussen",
+    "en": "Fines",
+    "fr": "Amendes",
+    "it": "Multe"
+   },
+   "hint": {
+    "de": "Bussen erfassen und begleichen.",
+    "en": "Record and settle fines.",
+    "fr": "Saisir et régler des amendes.",
+    "it": "Registrare e saldare multe."
+   },
+   "keywords": {
+    "de": "busse strafe",
+    "en": "fine penalty",
+    "fr": "amende pénalité",
+    "it": "multa penalità"
+   },
+   "docs": {
+    "page": "benutzer/bussen/",
+    "anchor": null,
+    "title": "Pendenzen-Bussen"
+   }
+  },
+  {
+   "id": "participants",
+   "kind": "page",
+   "route": "/participants",
+   "permission": "participants.read",
+   "feature": null,
+   "permission_label": {
+    "de": "Mitglieder ansehen",
+    "en": "View members",
+    "fr": "Voir les membres",
+    "it": "Vedere i membri"
+   },
+   "title": {
+    "de": "Mitglieder",
+    "en": "Members",
+    "fr": "Membres",
+    "it": "Membri"
+   },
+   "hint": {
+    "de": "Mitglieder und Kontakte der Organisation.",
+    "en": "Members and contacts of the organisation.",
+    "fr": "Membres et contacts de l'organisation.",
+    "it": "Membri e contatti dell'organizzazione."
+   },
+   "keywords": {
+    "de": "mitglied person kontakt adresse",
+    "en": "member person contact",
+    "fr": "membre personne contact",
+    "it": "membro persona contatto"
+   },
+   "docs": {
+    "page": "benutzer/mitglieder/",
+    "anchor": null,
+    "title": "Mitglieder & Logins"
+   }
+  },
+  {
+   "id": "files",
+   "kind": "page",
+   "route": "/files",
+   "permission": "files.read",
+   "feature": null,
+   "permission_label": {
+    "de": "Ablage ansehen",
+    "en": "View storage",
+    "fr": "Voir les fichiers",
+    "it": "Vedere l’archivio"
+   },
+   "title": {
+    "de": "Dateien",
+    "en": "Files",
+    "fr": "Fichiers",
+    "it": "File"
+   },
+   "hint": {
+    "de": "Dateien hochladen, suchen und teilen.",
+    "en": "Upload, search and share files.",
+    "fr": "Téléverser, chercher et partager des fichiers.",
+    "it": "Caricare, cercare e condividere file."
+   },
+   "keywords": {
+    "de": "datei dokument hochladen ordner",
+    "en": "file document upload folder",
+    "fr": "fichier document téléverser",
+    "it": "file documento caricare"
+   },
+   "docs": {
+    "page": "benutzer/dateien/",
+    "anchor": null,
+    "title": "Dateien und Dokumente"
+   }
+  },
+  {
+   "id": "photos",
+   "kind": "page",
+   "route": "/photos",
+   "permission": "photos.read",
+   "feature": null,
+   "permission_label": {
+    "de": "Fotos ansehen",
+    "en": "View photos",
+    "fr": "Voir les photos",
+    "it": "Vedere le foto"
+   },
+   "title": {
+    "de": "Fotos",
+    "en": "Photos",
+    "fr": "Photos",
+    "it": "Foto"
+   },
+   "hint": {
+    "de": "Fotos und Alben der Organisation.",
+    "en": "Photos and albums of the organisation.",
+    "fr": "Photos et albums de l'organisation.",
+    "it": "Foto e album dell'organizzazione."
+   },
+   "keywords": {
+    "de": "foto bild album galerie",
+    "en": "photo picture album gallery",
+    "fr": "photo image album galerie",
+    "it": "foto immagine album galleria"
+   },
+   "docs": {
+    "page": "benutzer/fotos/",
+    "anchor": null,
+    "title": "Fotos und Alben"
+   }
+  },
+  {
+   "id": "lists",
+   "kind": "page",
+   "route": "/lists",
+   "permission": "meetings.edit",
+   "feature": null,
+   "permission_label": {
+    "de": "Sitzungen bearbeiten",
+    "en": "Edit meetings",
+    "fr": "Modifier les séances",
+    "it": "Modificare le sedute"
+   },
+   "title": {
+    "de": "Listen",
+    "en": "Lists",
+    "fr": "Listes",
+    "it": "Liste"
+   },
+   "hint": {
+    "de": "Eigene Listen, z. B. Material oder Helfereinsätze.",
+    "en": "Custom lists, e.g. material or helper shifts.",
+    "fr": "Listes personnalisées, p. ex. matériel ou bénévoles.",
+    "it": "Liste personalizzate, ad es. materiale o turni."
+   },
+   "keywords": {
+    "de": "liste tabelle",
+    "en": "list table",
+    "fr": "liste tableau",
+    "it": "lista tabella"
+   },
+   "docs": {
+    "page": "benutzer/listen/",
+    "anchor": null,
+    "title": "Listen"
+   }
+  },
+  {
+   "id": "templates",
+   "kind": "setting",
+   "route": "/templates",
+   "permission": "templates.edit",
+   "feature": null,
+   "permission_label": {
+    "de": "Vorlagen gestalten",
+    "en": "Design templates",
+    "fr": "Concevoir les modèles",
+    "it": "Progettare i modelli"
+   },
+   "title": {
+    "de": "Sitzungsvorlagen",
+    "en": "Meeting templates",
+    "fr": "Modèles de séance",
+    "it": "Modelli di riunione"
+   },
+   "hint": {
+    "de": "Sitzungsvorlagen und Elemente für Protokolle.",
+    "en": "Meeting templates and elements for protocols.",
+    "fr": "Modèles de séance et éléments pour les procès-verbaux.",
+    "it": "Modelli di riunione ed elementi per i verbali."
+   },
+   "keywords": {
+    "de": "vorlage sitzungsvorlage element",
+    "en": "template meeting template",
+    "fr": "modèle de séance",
+    "it": "modello di riunione"
+   },
+   "docs": {
+    "page": "benutzer/vorlagen/",
+    "anchor": null,
+    "title": "Zyklen & Vorlagen"
+   }
+  },
+  {
+   "id": "task_packages",
+   "kind": "setting",
+   "route": "/task-packages",
+   "permission": "templates.manage",
+   "feature": "task_packages",
+   "permission_label": {
+    "de": "Vorlagen verwalten",
+    "en": "Manage templates",
+    "fr": "Gérer les modèles",
+    "it": "Gestire i modelli"
+   },
+   "title": {
+    "de": "Aufgabenpakete",
+    "en": "Task packages",
+    "fr": "Paquets de tâches",
+    "it": "Pacchetti di attività"
+   },
+   "hint": {
+    "de": "Wiederkehrende Aufgaben als Paket verteilen.",
+    "en": "Distribute recurring tasks as a package.",
+    "fr": "Distribuer des tâches récurrentes en paquet.",
+    "it": "Distribuire attività ricorrenti come pacchetto."
+   },
+   "keywords": {
+    "de": "aufgabenpaket wiederkehrend",
+    "en": "task package recurring",
+    "fr": "paquet de tâches récurrent",
+    "it": "pacchetto attività ricorrente"
+   },
+   "docs": {
+    "page": "benutzer/aufgabenpakete/",
+    "anchor": null,
+    "title": "Aufgabenpakete"
+   }
+  },
+  {
+   "id": "users",
+   "kind": "setting",
+   "route": "/users",
+   "permission": "access.manage",
+   "feature": null,
+   "permission_label": {
+    "de": "Benutzer & Rollen verwalten",
+    "en": "Manage users & roles",
+    "fr": "Gérer utilisateurs & rôles",
+    "it": "Gestire utenti & ruoli"
+   },
+   "title": {
+    "de": "Zugriff",
+    "en": "Access",
+    "fr": "Accès",
+    "it": "Accesso"
+   },
+   "hint": {
+    "de": "Konten, Rollen und Rechte verwalten.",
+    "en": "Manage accounts, roles and permissions.",
+    "fr": "Gérer comptes, rôles et droits.",
+    "it": "Gestire account, ruoli e permessi."
+   },
+   "keywords": {
+    "de": "zugriff rolle recht berechtigung benutzer konto",
+    "en": "access role permission user account",
+    "fr": "accès rôle droit utilisateur",
+    "it": "accesso ruolo permesso utente"
+   },
+   "docs": {
+    "page": "benutzer/rollen/",
+    "anchor": null,
+    "title": "Rollen & Berechtigungen"
+   }
+  },
+  {
+   "id": "tenant_profile",
+   "kind": "setting",
+   "route": "/tenant-settings",
+   "permission": "settings.manage",
+   "feature": null,
+   "permission_label": {
+    "de": "Einstellungen verwalten",
+    "en": "Manage settings",
+    "fr": "Gérer les paramètres",
+    "it": "Gestire le impostazioni"
+   },
+   "title": {
+    "de": "Profil",
+    "en": "Profile",
+    "fr": "Profil",
+    "it": "Profilo"
+   },
+   "hint": {
+    "de": "Name, Logo und Angaben der Organisation.",
+    "en": "Name, logo and details of the organisation.",
+    "fr": "Nom, logo et informations de l'organisation.",
+    "it": "Nome, logo e dati dell'organizzazione."
+   },
+   "keywords": {
+    "de": "profil organisation name logo einstellungen",
+    "en": "profile organisation name logo settings",
+    "fr": "profil organisation nom logo",
+    "it": "profilo organizzazione nome logo"
+   },
+   "docs": {
+    "page": "benutzer/einstellungen/",
+    "anchor": null,
+    "title": "Einstellungen und Domains"
+   }
+  },
+  {
+   "id": "subscription",
+   "kind": "setting",
+   "route": "/tenant-settings/abo",
+   "permission": "settings.manage",
+   "feature": null,
+   "permission_label": {
+    "de": "Einstellungen verwalten",
+    "en": "Manage settings",
+    "fr": "Gérer les paramètres",
+    "it": "Gestire le impostazioni"
+   },
+   "title": {
+    "de": "Abo & Nutzung",
+    "en": "Plan & usage",
+    "fr": "Abonnement et utilisation",
+    "it": "Abbonamento e utilizzo"
+   },
+   "hint": {
+    "de": "Abo, Speicher und Rechnungen.",
+    "en": "Plan, storage and invoices.",
+    "fr": "Abonnement, stockage et factures.",
+    "it": "Abbonamento, spazio e fatture."
+   },
+   "keywords": {
+    "de": "abo speicher rechnung preis",
+    "en": "plan storage invoice price",
+    "fr": "abonnement stockage facture",
+    "it": "abbonamento spazio fattura"
+   },
+   "docs": {
+    "page": "benutzer/einstellungen/",
+    "anchor": null,
+    "title": "Einstellungen und Domains"
+   }
+  },
+  {
+   "id": "privacy",
+   "kind": "setting",
+   "route": "/tenant-settings/privacy",
+   "permission": "settings.manage",
+   "feature": null,
+   "permission_label": {
+    "de": "Einstellungen verwalten",
+    "en": "Manage settings",
+    "fr": "Gérer les paramètres",
+    "it": "Gestire le impostazioni"
+   },
+   "title": {
+    "de": "Datenschutz",
+    "en": "Privacy",
+    "fr": "Protection des données",
+    "it": "Protezione dei dati"
+   },
+   "hint": {
+    "de": "Datenschutz, Aufbewahrung und Auftragsbearbeitung.",
+    "en": "Privacy, retention and data processing agreement.",
+    "fr": "Protection des données, conservation et sous-traitance.",
+    "it": "Protezione dei dati, conservazione e trattamento."
+   },
+   "keywords": {
+    "de": "datenschutz aufbewahrung avv",
+    "en": "privacy retention dpa",
+    "fr": "protection des données conservation",
+    "it": "protezione dati conservazione"
+   },
+   "docs": {
+    "page": "benutzer/einstellungen/",
+    "anchor": null,
+    "title": "Einstellungen und Domains"
+   }
+  },
+  {
+   "id": "assistant_settings",
+   "kind": "setting",
+   "route": "/tenant-settings/assistant",
+   "permission": "settings.manage",
+   "feature": "assistant",
+   "permission_label": {
+    "de": "Einstellungen verwalten",
+    "en": "Manage settings",
+    "fr": "Gérer les paramètres",
+    "it": "Gestire le impostazioni"
+   },
+   "title": {
+    "de": "Assistent",
+    "en": "Assistant",
+    "fr": "Assistant",
+    "it": "Assistente"
+   },
+   "hint": {
+    "de": "KI-Assistent für die Organisation ein- oder ausschalten.",
+    "en": "Turn the AI assistant on or off for the organisation.",
+    "fr": "Activer ou désactiver l'assistant IA pour l'organisation.",
+    "it": "Attivare o disattivare l'assistente IA per l'organizzazione."
+   },
+   "keywords": {
+    "de": "assistent ki einschalten",
+    "en": "assistant ai enable",
+    "fr": "assistant ia activer",
+    "it": "assistente ia attivare"
+   },
+   "docs": {
+    "page": "benutzer/assistent/",
+    "anchor": null,
+    "title": "KI-Assistent"
+   }
+  },
+  {
+   "id": "security",
+   "kind": "setting",
+   "route": "/tenant-settings/security",
+   "permission": "security.read",
+   "feature": null,
+   "permission_label": {
+    "de": "Sicherheit & Anmeldungen ansehen",
+    "en": "View security & sign-ins",
+    "fr": "Voir sécurité et connexions",
+    "it": "Vedere sicurezza e accessi"
+   },
+   "title": {
+    "de": "Sicherheit & Anmeldungen",
+    "en": "Security & sign-ins",
+    "fr": "Sécurité et connexions",
+    "it": "Sicurezza e accessi"
+   },
+   "hint": {
+    "de": "Sicherheitsregeln und Anmeldungen der Organisation.",
+    "en": "Security rules and sign-ins of the organisation.",
+    "fr": "Règles de sécurité et connexions de l'organisation.",
+    "it": "Regole di sicurezza e accessi dell'organizzazione."
+   },
+   "keywords": {
+    "de": "sicherheit anmeldung mfa passkey",
+    "en": "security sign-in mfa passkey",
+    "fr": "sécurité connexion mfa",
+    "it": "sicurezza accesso mfa"
+   },
+   "docs": {
+    "page": "benutzer/einstellungen/",
+    "anchor": null,
+    "title": "Einstellungen und Domains"
+   }
+  },
+  {
+   "id": "profile",
+   "kind": "page",
+   "route": "/profile",
+   "permission": null,
+   "feature": null,
+   "permission_label": {},
+   "title": {
+    "de": "Mein Profil",
+    "en": "My profile",
+    "fr": "Mon profil",
+    "it": "Il mio profilo"
+   },
+   "hint": {
+    "de": "Eigenes Konto: Passwort, Passkey, Sprache, Benachrichtigungen.",
+    "en": "Your account: password, passkey, language, notifications.",
+    "fr": "Ton compte : mot de passe, passkey, langue, notifications.",
+    "it": "Il tuo account: password, passkey, lingua, notifiche."
+   },
+   "keywords": {
+    "de": "profil passwort passkey sprache benachrichtigung konto",
+    "en": "profile password passkey language notifications account",
+    "fr": "profil mot de passe langue notifications",
+    "it": "profilo password lingua notifiche"
+   },
+   "docs": {
+    "page": "benutzer/konto/",
+    "anchor": null,
+    "title": "Konto & Anmeldung"
+   }
+  }
+ ]
+}

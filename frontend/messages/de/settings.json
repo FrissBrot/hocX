@@ -194,6 +194,9 @@
       },
       "setup": {
         "description": "Schritte für den Start: was erledigt ist, was noch offen ist, und dein Team."
+      },
+      "assistant": {
+        "description": "Den KI-Assistenten für die Organisation ein- oder ausschalten."
       }
     }
   },

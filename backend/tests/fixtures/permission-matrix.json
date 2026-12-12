@@ -76,6 +76,38 @@
         "writer"
       ]
     },
+    "POST /api/assistant/ask": {
+      "handler": "assistant.ask_assistant",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
+    "POST /api/assistant/feedback": {
+      "handler": "assistant.post_assistant_feedback",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
+    "GET /api/assistant/tenant": {
+      "handler": "assistant.get_assistant_tenant",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "PUT /api/assistant/tenant": {
+      "handler": "assistant.put_assistant_tenant",
+      "allowed": [
+        "admin"
+      ]
+    },
     "POST /api/auth-security/accounts/{user_id}/revoke-sessions": {
       "handler": "auth_security.revoke_account_sessions",
       "allowed": [

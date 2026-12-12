@@ -2183,6 +2183,37 @@
       ]
     },
     {
+      "id": "MT-PLANNED-ASSISTANT",
+      "section": "mandanten",
+      "slot": "planned",
+      "status": "geplant",
+      "title": {
+        "de": "KI-Assistent für die Bedienung, ohne Ihre Daten",
+        "en": "AI assistant for using hocX, without your data",
+        "fr": "Assistant IA pour l’utilisation, sans vos données",
+        "it": "Assistente IA per l’uso, senza i vostri dati"
+      },
+      "text": {
+        "de": "Ein Assistent für die Bedienung von hocX ist vorbereitet, aber ausgeschaltet. Er soll nur einen europäischen Anbieter nutzen, keine Inhalte Ihrer Organisation sehen und weder Fragen noch Antworten speichern. Eingeschaltet wird er erst nach schriftlicher Bestätigung des Anbieters, und auch dann nur, wenn Ihre Organisation ihn selbst einschaltet.",
+        "en": "An assistant for using hocX is prepared but switched off. It is to use a European provider only, see none of your organisation’s content and store neither questions nor answers. It will only be switched on after written confirmation from the provider, and even then only if your organisation turns it on itself.",
+        "fr": "Un assistant pour l’utilisation de hocX est préparé mais désactivé. Il doit utiliser uniquement un prestataire européen, ne voir aucun contenu de votre organisation et n’enregistrer ni questions ni réponses. Il ne sera activé qu’après confirmation écrite du prestataire, et seulement si votre organisation l’active elle-même.",
+        "it": "Un assistente per l’uso di hocX è pronto ma disattivato. Dovrà usare solo un fornitore europeo, non vedere alcun contenuto della vostra organizzazione e non salvare né domande né risposte. Sarà attivato solo dopo una conferma scritta del fornitore, e anche allora solo se la vostra organizzazione lo attiva da sé."
+      },
+      "planned_version": "1.17",
+      "evidence": [
+        {
+          "type": "register",
+          "path": "security-audit/REGISTER.md",
+          "label": "AI-01"
+        },
+        {
+          "type": "runbook",
+          "path": "docs-site/docs/benutzer/assistent.md",
+          "label": "standardmässig aus"
+        }
+      ]
+    },
+    {
       "id": "MT-LEAD",
       "section": "mandanten",
       "slot": "lead",
