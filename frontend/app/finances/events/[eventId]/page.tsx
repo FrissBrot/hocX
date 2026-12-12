@@ -23,7 +23,11 @@ export default async function EventSettlementPage({ params }: { params: Promise<
   if (!settlement) notFound();
   return (
     <AppShell initialSession={session}>
-      <EventSettlementView settlement={settlement} categories={categories} />
+      <EventSettlementView
+        settlement={settlement}
+        categories={categories}
+        canWrite={can(session, "finances.manage") && featureAccess(session, "finance") === "full"}
+      />
     </AppShell>
   );
 }

@@ -307,6 +307,12 @@ class AccessService:
         additiv: die Freigabe wird erst gefragt, wenn die Rollenprüfung ablehnt.
         ``allow_context_grant=False`` für Schreib- und Weitergabewege (Tags, Aufnahmedatum,
         Einbetten in Dokumente, Live-Clip/ZIP): dort zählen nur Rollenrechte."""
+        from app.services import finance_receipt_service
+
+        if finance_receipt_service.is_receipt_file(db, stored_file_id):
+            # Belege an Buchungen (1.16): nur über die Kasse (finances.read, eigene Routen), nie über
+            # die allgemeinen Dateiwege, Links, Alben oder Kontext-Freigaben - 404 wie unbekannt
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Stored file not found")
         if not self.export_file_allows(db, user, stored_file_id):
             # Vor Rollen- und Kontext-Freigaben: ein Protokoll-PDF aus der Entwurfszeit ohne
             # Bearbeitungsrecht, eine Fassung aus der Zeit vor 1.14 bzw. ein fremder Export mit

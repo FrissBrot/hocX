@@ -253,6 +253,7 @@
       "protocol": "Protocol",
       "read_at": "Read on",
       "reason": "Reason",
+      "receipts": "Receipts",
       "rejected": "Rejected",
       "resolved_at": "Done on",
       "revoke_reason": "Reason for revocation",
@@ -350,6 +351,7 @@
         "lists": "Lists",
         "photos": "Photos",
         "protocols": "Minutes",
+        "receipts": "Receipts",
         "submissions": "Submissions"
       },
       "missingFiles": "Not included because they were not found in storage: {count} file(s).",
@@ -371,7 +373,7 @@
         "uploadItems": "Upload entries",
         "uploads": "Upload history"
       },
-      "withFiles": "Photos, submissions and documents are included as original files in the folders Photos, Submissions and Documents.",
+      "withFiles": "Photos, submissions, documents and receipts are included as original files in the folders Photos, Submissions, Documents and Receipts.",
       "withoutFiles": "This export contains no photos, submissions or documents (tables and minutes PDFs only).",
       "yes": "yes"
     },

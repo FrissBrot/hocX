@@ -26,6 +26,7 @@ import { financeErrorMessage, isFineTransaction, isStaleVersion, lockedReasonTex
 import { useFinesEnabled } from "@/lib/fines";
 import { categoriesFor, categoryLabel } from "./ledger-labels";
 import { EventPicker, eventOptionLabel } from "./booking-event-select";
+import { PendingReceipts, RECEIPT_ACCEPT, ReceiptCountButton, ReceiptList, ReceiptsDialog, rejectionMessages, uploadReceipts } from "./receipts";
 
 const PAGE_SIZE = 50;
 
@@ -87,6 +88,10 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
   );
   // Termin der Buchung (1.16): Beschriftung der Auswahl, auch für einen nicht sichtbaren Termin
   const [txEvent, setTxEvent] = useState<FinanceEventOption | null>(null);
+  // Belege (1.16): vorgemerkte Dateien einer neuen Buchung, Dialog «Belege» einer Zeile
+  const [pendingReceipts, setPendingReceipts] = useState<File[]>([]);
+  const [receiptTx, setReceiptTx] = useState<FinanceTransaction | null>(null);
+  const receiptInputRef = useRef<HTMLInputElement>(null);
   // Kategorien (Hauptbuch 1.13): Gegenkonto jeder Buchung, ohne Auswahl «Übrige Einnahmen/Ausgaben»
   const [categories, setCategories] = useState<LedgerCategory[]>([]);
   const { requestReason, dialog: reasonDialog } = useReasonDialog();
@@ -272,12 +277,15 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
 
   // ── Transaction CRUD ─────────────────────────────────────────────────────────
 
-  function startCreateTx() {
-    setTxDirection("income");
+  function startCreateTx(receipts: File[] = []) {
+    // Aus einem Beleg erfasst (1.16): meist eine Ausgabe, Text aus dem Dateinamen
+    setTxDirection(receipts.length > 0 ? "expense" : "income");
     setEditingTx(null);
     // Mit gesetztem Filter «Termin» gehört eine neue Buchung meist zu diesem Termin
-    setTxDraft({ amount: "", description: "", transaction_date: today(), category_id: null, event_id: eventFilter?.id ?? null });
+    const description = receipts.length > 0 ? receipts[0].name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim().slice(0, 200) : "";
+    setTxDraft({ amount: "", description, transaction_date: today(), category_id: null, event_id: eventFilter?.id ?? null });
     setTxEvent(eventFilter);
+    setPendingReceipts(receipts);
     setShowTxForm(true);
   }
 
@@ -286,7 +294,25 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
     setTxDirection(tx.amount < 0 ? "expense" : "income");
     setTxDraft({ amount: String(Math.abs(tx.amount)), description: tx.description, transaction_date: tx.transaction_date, category_id: tx.category_id ?? null, event_id: tx.event_id ?? null });
     setTxEvent(txEventOption(tx, t("events.hidden")));
+    setPendingReceipts([]);
     setShowTxForm(true);
+  }
+
+  // Belege der neuen Buchung nach dem Speichern hochladen; die Buchung bleibt auch bei Fehlern
+  async function uploadPendingReceipts(transactionId: string) {
+    if (pendingReceipts.length === 0) return;
+    try {
+      const result = await uploadReceipts(transactionId, pendingReceipts);
+      for (const message of rejectionMessages(result.rejected, t)) showToast(message, "error");
+    } catch (error) {
+      showToast(financeErrorMessage(error, t, "receipts.savedWithoutReceipts"), "error");
+    }
+    setPendingReceipts([]);
+  }
+
+  // Anzahl Belege einer Zeile nach Upload/Löschen im Dialog nachführen (ohne die Liste neu zu laden)
+  function setReceiptCount(transactionId: string, count: number) {
+    setTransactions((list) => list.map((item) => (item.id === transactionId ? { ...item, receipt_count: count } : item)));
   }
 
   async function saveTx() {
@@ -310,7 +336,10 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
           method: "POST",
           body: JSON.stringify({ amount, description: txDraft.description, transaction_date: txDraft.transaction_date, category_id: txDraft.category_id, event_id: txDraft.event_id }),
         });
-        if (created?.id) setHighlightTxId(created.id);
+        if (created?.id) {
+          setHighlightTxId(created.id);
+          await uploadPendingReceipts(created.id);
+        }
       }
       // A single mutated transaction can shift the running balance of every transaction
       // after it, so reload the first page fresh rather than patching state locally.
@@ -549,7 +578,27 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
                     params: { account_id: selected.id, ...(selectedPeriod ? { date_from: selectedPeriod.start, date_to: selectedPeriod.end } : {}) },
                   }}
                 />
-                {canWrite && <button type="button" className="button-primary" disabled={showTxForm} onClick={startCreateTx}>{t("addTransaction")}</button>}
+                {canWrite && (
+                  <>
+                    {/* Beleg zuerst (1.16): Datei wählen bzw. fotografieren, dann die Buchung daraus erfassen */}
+                    <input
+                      ref={receiptInputRef}
+                      type="file"
+                      accept={RECEIPT_ACCEPT}
+                      multiple
+                      hidden
+                      onChange={(event) => {
+                        const files = Array.from(event.target.files ?? []);
+                        event.target.value = "";
+                        if (files.length > 0) startCreateTx(files);
+                      }}
+                    />
+                    <button type="button" className="button-secondary" disabled={showTxForm} onClick={() => receiptInputRef.current?.click()}>
+                      {t("receipts.fromReceipt")}
+                    </button>
+                  </>
+                )}
+                {canWrite && <button type="button" className="button-primary" disabled={showTxForm} onClick={() => startCreateTx()}>{t("addTransaction")}</button>}
               </div>
             </div>
 
@@ -679,6 +728,17 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
                     labelledBy="finance-tx-event-label"
                   />
                 </div>
+                {/* Belege (1.16): an einer gespeicherten Buchung direkt, an einer neuen nach dem Speichern */}
+                {editingTx ? (
+                  <div className="field-stack finance-tx-field-receipts">
+                    <span className="field-label">{t("receipts.title")}</span>
+                    <ReceiptList transactionId={editingTx.id} canWrite={canWrite} onCountChange={(count) => setReceiptCount(editingTx.id, count)} />
+                  </div>
+                ) : (
+                  <div className="finance-tx-field-receipts">
+                    <PendingReceipts files={pendingReceipts} onChange={setPendingReceipts} disabled={savingTx} />
+                  </div>
+                )}
                 <div className="finance-tx-form-footer">
                   <p className="finance-tx-booking-note">{t.rich("bookedTo", { account: selected.name, strong: (chunks) => <strong>{chunks}</strong> })}</p>
                   <div className="finance-form-actions">
@@ -748,6 +808,9 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
                         {formatAmount(running, currency, locale)}
                       </span>
                       <span role="cell" className="finance-tx-actions">
+                        {canWrite || (tx.receipt_count ?? 0) > 0 ? (
+                          <ReceiptCountButton count={tx.receipt_count ?? 0} description={tx.description} onClick={() => setReceiptTx(tx)} />
+                        ) : null}
                         {lockedText ? (
                           // Gesperrt (Busse/abgeschlossenes Protokoll/Geschäftsjahr): Grund als Tooltip, per Klick/Tippen als Hinweis
                           <>
@@ -802,6 +865,15 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
             )}
           </>
         )}
+        {receiptTx ? (
+          <ReceiptsDialog
+            transactionId={receiptTx.id}
+            description={receiptTx.description}
+            canWrite={canWrite}
+            onClose={() => setReceiptTx(null)}
+            onCountChange={(count) => setReceiptCount(receiptTx.id, count)}
+          />
+        ) : null}
       </main>
     </div>
     {reasonDialog}

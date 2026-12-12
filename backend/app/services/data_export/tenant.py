@@ -218,7 +218,7 @@ def _write_contents(db: Session, archive: EncryptedZip, job: TenantDataExport, l
     files = _protocol_pdfs(db, tenant_id, lang, protocols_without_pdf)
     include_files = job.include_files
     if include_files:
-        files += _photos(db, tenant_id, lang) + _submissions(db, tenant_id, lang) + _documents(db, tenant_id, lang)
+        files += _photos(db, tenant_id, lang) + _submissions(db, tenant_id, lang) + _documents(db, tenant_id, lang) + _receipts(db, tenant_id, lang)
     # Alle Abfragen sind gelaufen: Transaktion beenden, bevor Objekte geladen und verschlüsselt
     # werden (Minuten bis Stunden). Sonst bliebe die Verbindung untätig in der Transaktion und
     # PostgreSQL beendete sie nach dem Idle-Timeout der Rolle (Concurrency-Audit CONC-006).
@@ -372,15 +372,22 @@ def _finances(db: Session, tenant_id: int, lang: str) -> list[workbook.Sheet]:
     sheets = []
     for account in _rows(db, "SELECT id, name, currency_label FROM finance_account WHERE tenant_id = :t ORDER BY name, id", {"t": tenant_id}):
         rows = _rows(db, """
-            SELECT t.transaction_date, t.description, t.amount, p.protocol_number
+            SELECT t.transaction_date, t.description, t.amount, p.protocol_number,
+                   (SELECT string_agg(s.original_name, ', ' ORDER BY r.created_at, r.id)
+                      FROM finance_receipt r JOIN stored_file s ON s.id = r.stored_file_id
+                     WHERE r.transaction_id = t.id) AS receipts
             FROM finance_transaction t LEFT JOIN protocol p ON p.id = t.protocol_id
             WHERE t.account_id = :a ORDER BY t.transaction_date, t.id
         """, {"a": account["id"]})
         sheets.append(workbook.Sheet(
             title=safe_name(account["name"], "Konto", max_length=31),
-            headers=[_t(lang, "col.date"), _t(lang, "col.description"), _t(lang, "col.amount"), _t(lang, "col.currency"), _t(lang, "col.protocol")],
+            headers=[
+                _t(lang, "col.date"), _t(lang, "col.description"), _t(lang, "col.amount"), _t(lang, "col.currency"), _t(lang, "col.protocol"),
+                # Belege an Buchungen (1.16): Dateinamen; die Dateien selbst im Ordner «Belege» (mit Dateien)
+                _t(lang, "col.receipts"),
+            ],
             rows=[[_fmt_date(r["transaction_date"]), r["description"], float(r["amount"]) if r["amount"] is not None else None,
-                   account["currency_label"], r["protocol_number"]] for r in rows],
+                   account["currency_label"], r["protocol_number"], r["receipts"]] for r in rows],
         ))
     return sheets or [workbook.Sheet(title=_t(lang, "tenant.sheet.finances"), headers=[_t(lang, "col.name")], rows=[])]
 
@@ -541,6 +548,25 @@ def _documents(db: Session, tenant_id: int, lang: str) -> list[tuple[str, str, s
         ORDER BY d.display_name, d.id
     """, {"t": tenant_id})
     return [(MAIN, r["storage_path"], f"{folder}/{safe_name(r['original_name'] or r['display_name'])}") for r in rows]
+
+
+def _receipts(db: Session, tenant_id: int, lang: str) -> list[tuple[str, str, str]]:
+    """Belege an Buchungen (1.16): Ordner «Belege»/<Konto>/<Datum Text - Datei>."""
+    folder = _t(lang, "tenant.folder.receipts")
+    rows = _rows(db, """
+        SELECT a.name AS account, t.transaction_date, t.description, s.original_name, s.storage_path
+        FROM finance_receipt r
+        JOIN finance_transaction t ON t.id = r.transaction_id
+        JOIN finance_account a ON a.id = t.account_id
+        JOIN stored_file s ON s.id = r.stored_file_id
+        WHERE r.tenant_id = :t AND a.tenant_id = :t AND s.scan_status = 'clean' AND s.deleted_at IS NULL
+        ORDER BY a.name, t.transaction_date, t.id, r.id
+    """, {"t": tenant_id})
+    return [
+        (MAIN, r["storage_path"], f"{folder}/{safe_name(r['account'], 'Konto')}/"
+         f"{safe_name(_fmt_date(r['transaction_date']) + ' ' + (r['description'] or '')[:40] + ' - ' + (r['original_name'] or ''), 'Beleg', max_length=120)}")
+        for r in rows
+    ]
 
 
 def _uploads(db: Session, tenant_id: int, lang: str, names: dict[int, str]) -> workbook.Sheet:

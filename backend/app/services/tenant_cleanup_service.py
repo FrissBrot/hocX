@@ -18,6 +18,7 @@ from app.models import (
     ProtocolImage,
     ProtocolTodo,
     ProtocolTodoFile,
+    FinanceReceipt,
     StoredFile,
     SubmissionAssignment,
     SubmissionUpload,
@@ -295,6 +296,8 @@ class TenantCleanupService:
                 ).exists(),
                 ~select(ProtocolTodoFile.stored_file_id).where(ProtocolTodoFile.stored_file_id == StoredFile.id).exists(),
                 ~select(DocumentExport.id).where(DocumentExport.stored_file_id == StoredFile.id).exists(),
+                # Belege an Buchungen (1.16) gehören zur Buchung
+                ~select(FinanceReceipt.id).where(FinanceReceipt.stored_file_id == StoredFile.id).exists(),
                 # Abspielkopie und Vorschau eines Galerie-Videos (0337) gehören zum Original
                 ~StoredFile.id.in_(video_companion_ids_sql()),
             )

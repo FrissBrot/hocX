@@ -21,6 +21,20 @@
         "fr": "Fichiers et photos sont « internes » ou « confidentiels », un à un ou par sélection. Seules les personnes autorisées avec un second facteur voient le confidentiel (liste, aperçu, téléchargement, recherche). Les albums transmettent leur niveau aux nouvelles photos, les remises aux fichiers remis. Le confidentiel n’apparaît jamais dans des liens, chez des partenaires ni via Claude.",
         "it": "File e foto sono «interni» o «riservati» – singolarmente o per un’intera selezione. Solo le persone autorizzate con secondo fattore vedono il riservato, in elenco, anteprima, download e ricerca. Gli album trasmettono il livello alle nuove foto, le consegne ai file consegnati. Il riservato non appare mai nei link, presso organizzazioni partner o nel collegamento Claude."
       }
+    },
+    {
+      "title": {
+        "de": "Belege an Buchungen",
+        "en": "Receipts on transactions",
+        "fr": "Justificatifs sur les écritures",
+        "it": "Giustificativi sulle registrazioni"
+      },
+      "text": {
+        "de": "Quittungen als PDF oder Foto hängen direkt an der Buchung – am Smartphone fotografiert, beim Erfassen oder nachträglich. Die Abrechnung je Termin zeigt alle Belege und lädt sie als passwortgeschützte ZIP-Datei herunter. Belege sieht nur, wer die Kasse sehen darf.",
+        "en": "Receipts as PDF or photo are attached directly to the transaction – photographed on your phone, while recording or later. The settlement per event shows all receipts and downloads them as a password-protected ZIP file. Only people who may see the cash book see receipts.",
+        "fr": "Les justificatifs en PDF ou en photo sont joints directement à l’écriture – photographiés au smartphone, à la saisie ou plus tard. Le décompte par événement affiche tous les justificatifs et les télécharge dans un fichier ZIP protégé par mot de passe. Seules les personnes autorisées à voir la caisse les voient.",
+        "it": "I giustificativi in PDF o foto si allegano direttamente alla registrazione – fotografati con lo smartphone, durante la registrazione o in seguito. Il conteggio per evento mostra tutti i giustificativi e li scarica in un file ZIP protetto da password. Li vede solo chi può vedere la cassa."
+      }
     }
   ]
 }
