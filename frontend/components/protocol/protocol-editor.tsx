@@ -2538,7 +2538,7 @@ export function ProtocolEditor({
   // Kontostand (auch «am Protokolldatum») werden sofort nachgeführt
   async function addFinanceTransaction(
     accountId: string,
-    values: { transaction_date: string; description: string; amount: number }
+    values: { transaction_date: string; description: string; amount: number; event_id: string | null }
   ): Promise<boolean> {
     try {
       const created = await browserApiFetch<FinanceTransaction>(`/api/finance/accounts/${accountId}/transactions`, {

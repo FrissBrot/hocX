@@ -28,6 +28,7 @@ import { financeErrorMessage, isStaleVersion, lockedReasonText } from "@/compone
 import { useFinesEnabled } from "@/lib/fines";
 import { categoriesFor, categoryLabel } from "@/components/finances/ledger-labels";
 import { SearchableSelect } from "@/components/ui/searchable-select";
+import { EventPicker } from "@/components/finances/booking-event-select";
 import { useReasonDialog } from "@/components/ui/reason-dialog";
 import { fineTotalsByCurrency, formatFineTotals } from "@/lib/utils/fine-stats";
 import { appCalendarDate, formatMoney } from "@/lib/utils/format";
@@ -36,7 +37,7 @@ import { restoreFine, useFineDelete } from "@/components/finances/fine-delete";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
 import { fineTypeLabels } from "@/lib/constants/fine-types";
-import type { AttendanceFineListItem, FinanceAccount, FinanceTransaction, FiscalYear, LedgerCategory, TodoFineListItem } from "@/types/api";
+import type { AttendanceFineListItem, FinanceAccount, FinanceEventOption, FinanceTransaction, FiscalYear, LedgerCategory, TodoFineListItem } from "@/types/api";
 
 // Immer mit der UI-Sprache formatieren (fr-CH «1 234,50», de-CH «1’234.50»), wie die Desktop-Kasse.
 function money(amount: number, currency: string | null | undefined, locale: string) {
@@ -349,6 +350,12 @@ function TransactionSheet({
   const [description, setDescription] = useState(transaction?.description ?? "");
   const [date, setDate] = useState(transaction?.transaction_date ?? todayIso());
   const [categoryId, setCategoryId] = useState<string | null>(transaction?.category_id ?? null);
+  // Termin (1.16): ein nicht sichtbarer Termin bleibt stehen und wird nur gesendet, wenn geändert
+  const [event, setEvent] = useState<FinanceEventOption | null>(
+    transaction?.event_id
+      ? { id: transaction.event_id, title: transaction.event_title ?? t("events.hidden"), event_date: transaction.event_title ? transaction.event_date ?? "" : "", event_end_date: null, is_cancelled: false }
+      : null,
+  );
   const categoryOptions = categoriesFor(categories, direction, categoryId);
   const [saving, setSaving] = useState(false);
   const parsedAmount = parseAmountInput(amount);
@@ -363,6 +370,7 @@ function TransactionSheet({
     const validCategory = category && (category.kind === direction || category.kind === "clearing") ? category.id : null;
     const body = JSON.stringify({
       amount: direction === "expense" ? -parsed : parsed, description: description.trim(), transaction_date: date, category_id: validCategory,
+      ...(!transaction || (event?.id ?? null) !== (transaction.event_id ?? null) ? { event_id: event?.id ?? null } : {}),
       // Versionsprüfung (E12): eine inzwischen geänderte Buchung wird nicht überschrieben
       ...(transaction ? { lock_version: transaction.lock_version } : {}),
     });
@@ -455,6 +463,10 @@ function TransactionSheet({
             />
           </div>
         ) : null}
+        <div className="field-stack">
+          <span className="field-label" id="mobile-tx-event-label">{t("events.fieldLabel")}</span>
+          <EventPicker value={event?.id ?? null} selected={event} onChange={setEvent} nullLabel={t("events.none")} labelledBy="mobile-tx-event-label" />
+        </div>
       </div>
     </Modal>
   );
