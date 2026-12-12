@@ -1,6 +1,6 @@
 "use client";
 
-import { CSSProperties, Dispatch, SetStateAction, useCallback, useMemo, useState } from "react";
+import { CSSProperties, Dispatch, Fragment, SetStateAction, useCallback, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -9,6 +9,7 @@ import { useAllPages, useParticipants } from "@/components/mobile/mobile-data";
 import { MobileIcon } from "@/components/mobile/mobile-icons";
 import { useMobileSession } from "@/components/mobile/mobile-shell";
 import { TodoCreateSheet, TodoDetailSheet, todoDueLabel } from "@/components/mobile/mobile-todo-sheets";
+import { MobileCollectiveMembers, MobileCollectiveToggle } from "@/components/mobile/mobile-todo-collective";
 import {
   MobileAvatar,
   MobileCheck,
@@ -77,6 +78,7 @@ export function MobileTodoRow({
   showMeta = "full",
   fineRunning = false,
   digestOf = null,
+  expanded = null,
   onToggle,
   onOpen,
 }: {
@@ -88,6 +90,8 @@ export function MobileTodoRow({
   fineRunning?: boolean;
   /** Einzeln aufgeführte Person einer Sammelpendenz aus einer Abgabe (1.15): Titel der Sammelpendenz */
   digestOf?: string | null;
+  /** Sammelpendenz mit sichtbaren Personen (1.15, s7): aufgeklappt ja/nein, Pfeil statt Abhak-Feld */
+  expanded?: boolean | null;
   onToggle: () => void;
   onOpen: () => void;
 }) {
@@ -109,7 +113,11 @@ export function MobileTodoRow({
 
   return (
     <div className="mobile-todo-row">
-      <MobileCheck checked={done} overdue={overdue} disabled={!canToggle} label={t("todos.toggleDone")} onToggle={onToggle} />
+      {expanded !== null ? (
+        <MobileCollectiveToggle expanded={expanded} task={todo.task} onToggle={onToggle} />
+      ) : (
+        <MobileCheck checked={done} overdue={overdue} disabled={!canToggle} label={t("todos.toggleDone")} onToggle={onToggle} />
+      )}
       <button type="button" className="mobile-todo-row-main" onClick={onOpen}>
         <span className={`mobile-todo-row-title${done ? " mobile-todo-row-title-done" : ""}`}>{todo.task}</span>
         <span className="mobile-todo-row-meta">
@@ -178,6 +186,15 @@ export function MobileTodos({
   const [query, setQuery] = useState("");
   const [openId, setOpenId] = useState<string | null>(searchParams.get("todo"));
   const [creating, setCreating] = useState(false);
+  // Aufgeklappte Sammelpendenzen (Design s7)
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
+  const toggleExpanded = (id: string) =>
+    setExpandedIds((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
 
   // Ohne «Sitzungen ansehen» gibt es keine Gesamtliste (403): die eigenen Pendenzen ohne Protokoll
   // (Nutzerentscheid 1.12.2)
@@ -291,17 +308,30 @@ export function MobileTodos({
               // Einzeln aufgeführte Person einer Sammelpendenz: führt zur Sammelpendenz
               const digestParent = todo.parent_id ? todoById.get(todo.parent_id) ?? null : null;
               const digest = !onlyMine && !!digestParent && isSubmissionCollective(digestParent);
+              // Sammelpendenz mit sichtbaren Personen: aufklappbar (Namen nur für wer sie sieht)
+              const members = isCollectiveParent(todo) ? todo.collective_members ?? [] : [];
+              const expandable = members.length > 0;
+              const expanded = expandable && expandedIds.has(todo.id);
               return (
-                <MobileTodoRow
-                  key={todo.id}
-                  todo={todo}
-                  canEdit={canEdit}
-                  tagConfig={tagConfig}
-                  fineRunning={runningFines.has(todo.id)}
-                  digestOf={digest ? digestParent!.task : null}
-                  onToggle={() => void toggle(todo)}
-                  onOpen={() => setOpenId(digest ? digestParent!.id : todo.id)}
-                />
+                <Fragment key={todo.id}>
+                  <MobileTodoRow
+                    todo={todo}
+                    canEdit={canEdit}
+                    tagConfig={tagConfig}
+                    fineRunning={runningFines.has(todo.id)}
+                    digestOf={digest ? digestParent!.task : null}
+                    expanded={expandable ? expanded : null}
+                    onToggle={() => (expandable ? toggleExpanded(todo.id) : void toggle(todo))}
+                    onOpen={() => setOpenId(digest ? digestParent!.id : todo.id)}
+                  />
+                  {expanded ? (
+                    <MobileCollectiveMembers
+                      members={members}
+                      runningFines={runningFines}
+                      onOpenMember={(id) => (todoById.has(id) ? () => setOpenId(id) : undefined)}
+                    />
+                  ) : null}
+                </Fragment>
               );
             })}
           </div>
