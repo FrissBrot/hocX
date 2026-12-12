@@ -29,8 +29,8 @@ import { reorderKeyDown } from "@/lib/a11y/reorder";
 import { rovingKeyDown } from "@/lib/a11y/roving";
 import { Diagnostic, SimpleBlock, SimpleSetting, studioApi } from "@/lib/documents/api";
 import { brandVariant } from "@/lib/documents/appearance";
-import { AppearanceOverrides, BrandOverrides, insertNode, moveNode, moveWithinParent, removeNode, Spacing, TemplateContent, TemplateNode, TextContent, updateNode, withFreshIds } from "@/lib/documents/layout";
-import { conditionPreset, getPath, matchSimpleBlock, plainText, setPath, setToggle, setVariant, sizeChoice, sizeFor, textContent, toggleValue, variantValue } from "@/lib/documents/simple";
+import { AppearanceOverrides, BrandOverrides, insertNode, moveNode, moveWithinParent, removeNode, Spacing, TemplateContent, TemplateNode, updateNode, withFreshIds } from "@/lib/documents/layout";
+import { blockLabel, conditionPreset, getPath, matchSimpleBlock, plainText, setPath, setToggle, setVariant, sizeChoice, sizeFor, textContent, toggleValue, variantValue } from "@/lib/documents/simple";
 
 type Tab = "design" | "content" | "page";
 type Props = { brandId: string | null; onDiagnostics: (items: Diagnostic[]) => void; onOpenAdvanced: () => void };
@@ -216,16 +216,7 @@ function useBlockNames() {
   return useMemo(
     () => ({
       block: (node: TemplateNode) => matchSimpleBlock(catalog.simple, node),
-      label: (node: TemplateNode) => {
-        const block = matchSimpleBlock(catalog.simple, node);
-        if (node.name) return node.name;
-        // Abschnitte und Kästen mit Titel heissen wie ihr Titel
-        const title = plainText(node.title as TextContent | undefined);
-        if (title) return title;
-        if (block && block.key !== "group" && block.key !== "data") return t(`simple.block.${block.key}.name`);
-        if (node.type === "data_block") return t(`component.${String(node.component)}`);
-        return t(`nodeType.${node.type}`);
-      },
+      label: (node: TemplateNode) => blockLabel(t, matchSimpleBlock(catalog.simple, node)?.key ?? null, node),
     }),
     [catalog.simple, t]
   );

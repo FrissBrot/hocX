@@ -276,7 +276,8 @@
       "trackChanges": "Suivre les modifications",
       "backShort": "Procès-verbaux",
       "searchShort": "Rechercher",
-      "outlineToggle": "Plan"
+      "outlineToggle": "Plan",
+      "designChange": "Modifier la mise en page"
     },
     "frozenBannerTitle": "Clôturé",
     "frozenBannerText": "Ces données sont figées et en lecture seule. Le PDF signé a été généré.",

@@ -276,7 +276,8 @@
       "trackChanges": "Nachverfolgen",
       "backShort": "Protokolle",
       "searchShort": "Suchen",
-      "outlineToggle": "Gliederung"
+      "outlineToggle": "Gliederung",
+      "designChange": "Design ändern"
     },
     "frozenBannerTitle": "Abgeschlossen",
     "frozenBannerText": "Diese Daten sind eingefroren und schreibgeschützt. Das signierte PDF wurde erzeugt.",

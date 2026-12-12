@@ -7,11 +7,10 @@
 // Gehört die Gestaltung allein dieser Vorlage, wird sie direkt im Designer bearbeitet.
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
-import type { Route } from "next";
 import { useLocale, useTranslations } from "next-intl";
 
 import { TemplateDesigner } from "@/components/documents/designer/designer";
+import { SessionDesignUsage } from "@/components/template/session-design-used-in";
 import { templateDisplayName } from "@/components/documents/studio-labels";
 import { Badge } from "@/components/ui/badge";
 import { Modal } from "@/components/ui/modal";
@@ -85,7 +84,6 @@ export function SessionDesignView({ sessionTemplate, documentType, onChanged }: 
   const listFormat = useMemo(() => new Intl.ListFormat(locale, { style: "long", type: "conjunction" }), [locale]);
   const designName = (item: { name: string; origin: DocumentTemplateInfo["origin"]; system_key: string | null }) => templateDisplayName(tStudio, item);
   const currentName = design ? designName({ name: design.template_name, origin: design.template_origin, system_key: design.template_system_key }) : "";
-  const others = (design?.used_in ?? []).filter((ref) => ref.id !== sessionTemplate.id);
   const isDefault = !!design && design.source !== "protocol_template";
 
   async function changed(message: string) {
@@ -150,26 +148,7 @@ export function SessionDesignView({ sessionTemplate, documentType, onChanged }: 
               <span className="muted">{t("design.noneInfo")}</span>
             )}
           </div>
-          {design ? (
-            <p className="session-design-usage">
-              {design.owned ? (
-                t("design.usage.only")
-              ) : others.length > 0 ? (
-                <>
-                  {t("design.usage.alsoIn")}{" "}
-                  {others.map((ref, index) => (
-                    <span key={ref.id}>
-                      {index > 0 ? ", " : ""}
-                      <Link href={`/templates/${ref.id}` as Route}>{ref.name}</Link>
-                    </span>
-                  ))}
-                </>
-              ) : (
-                t("design.usage.onlyFallback")
-              )}
-              {isDefault ? ` ${t("design.usage.default")}` : ""}
-            </p>
-          ) : null}
+          {design ? <SessionDesignUsage design={design} sessionTemplateId={sessionTemplate.id} className="session-design-usage" /> : null}
         </div>
         {notice ? <StatusBanner tone="success" message={notice} /> : null}
         {design && (canChoose || canEditShared || canCustomize || editingShared) ? (

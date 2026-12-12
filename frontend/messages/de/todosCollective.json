@@ -1,0 +1,62 @@
+{
+  "kpi": {
+    "done": "Erledigt",
+    "overdue": "Überfällig",
+    "overdueSince": "am längsten seit {count, plural, one {# Tag} other {# Tagen}}",
+    "overdueNone": "keine Person",
+    "nextDue": "Nächste Frist",
+    "nextDueWho": "{name} · {count, plural, =0 {heute} one {in # Tag} other {in # Tagen}}",
+    "nextDueIn": "{count, plural, =0 {heute} one {in # Tag} other {in # Tagen}}"
+  },
+  "filter": {
+    "overdue": "Überfällig",
+    "later": "Öffnet später"
+  },
+  "col": {
+    "person": "Person",
+    "occasion": "Anlass",
+    "status": "Pendenz",
+    "due": "Frist",
+    "fine": "Busse",
+    "actions": "Aktionen"
+  },
+  "status": {
+    "open": "Offen",
+    "inProgress": "In Arbeit",
+    "done": "Erledigt",
+    "cancelled": "Abgebrochen",
+    "later": "Öffnet später"
+  },
+  "due": {
+    "doneOn": "erledigt {date}",
+    "submittedOn": "eingereicht {date}",
+    "opensOn": "öffnet {date}",
+    "overdueSince": "seit {count, plural, one {# Tag} other {# Tagen}} überfällig",
+    "today": "heute fällig",
+    "inDays": "{count, plural, one {in # Tag} other {in # Tagen}}"
+  },
+  "fine": {
+    "lineLabel": "Busse:",
+    "modeNone": "keine Busse",
+    "modeAuto": "automatisch nach Regeln",
+    "modeAutoRule": "Regel «{name}» (automatisch)",
+    "modeRule": "Regel «{name}»",
+    "modeFixed": "Fixbetrag {amount}",
+    "running": "{count} laufen",
+    "frozen": "{count} eingefroren",
+    "switchLabel": "Busse bei verpasster Frist",
+    "switchOnHelp": "Automatisch nach den Regeln der Kasse. Gebüsst wird jede Person nach ihrer eigenen Frist, auch später dazukommende.",
+    "switchOffHelp": "Für diese Sammelpendenz fällt keine Busse an.",
+    "runningBadge": "Busse läuft",
+    "runningAmount": "läuft · {amount}"
+  },
+  "action": {
+    "openTodo": "Pendenz öffnen",
+    "openField": "Abgabefeld öffnen"
+  },
+  "actionsFor": "Aktionen für {name}",
+  "submissionRunningNamed": "Abgabe «{title}» läuft",
+  "dueLabel": "Fällig",
+  "dueEach": "Je Person · Frist des Abgabefelds",
+  "dueEachHint": "Jede Person hat die Frist ihres Abgabefelds. Später dazukommende Personen übernehmen die Einstellungen der Sammelpendenz."
+}

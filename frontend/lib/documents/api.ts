@@ -218,6 +218,25 @@ export type SessionDesign = {
   editable: boolean;
 };
 
+/** «Design ändern» im Protokoll (Designer D4): was das Panel ändert; fehlend = bleibt, null = wie im Erscheinungsbild. */
+export type QuickChanges = { appearance_base?: string | null; primary?: string | null; sections?: Record<string, boolean> };
+
+/** Seitenpanel «Design ändern»: geltende Gestaltung des Protokolls und was die Person damit tun darf. */
+export type ProtocolDesign = {
+  protocol_id: string;
+  session_template: SessionTemplateRef;
+  design: SessionDesign;
+  /** Offener Entwurf im Designer: eigener wird mitveröffentlicht, fremder sperrt «So übernehmen». */
+  draft: "none" | "own" | "foreign";
+  can_apply: boolean;
+  can_customize: boolean;
+  content: TemplateContent;
+  sections: { id: string; block: string | null; enabled: boolean }[];
+  styles: string[];
+  brand_name: string | null;
+  brand_colors: string[];
+};
+
 /** Gestaltungsbeispiel (backend/app/documents/examples.py), Namen über documentStudio.examples.items. */
 // Traktanden und Bausteine der Sitzungsvorlage, der eine Gestaltung gehört (Darstellung je
 // Baustein im Designer, Knoten «Protokollinhalt»: block_appearance[key])
@@ -398,6 +417,9 @@ export const studioApi = {
   customizeSessionDesign: (templateId: string, documentType: string, name: string) =>
     browserApiFetch<DocumentTemplateDetail>(`/api/document-studio/session-templates/${templateId}/designs/${documentType}`, json({ name })),
   catalog: () => browserApiFetch<StudioCatalog>("/api/document-studio/catalog"),
+  protocolDesign: (protocolId: string) => browserApiFetch<ProtocolDesign>(`/api/document-studio/protocols/${protocolId}/design`),
+  applyProtocolDesign: (protocolId: string, body: { template_id: string; scope: "design" | "session"; changes: QuickChanges; copy_name?: string | null }) =>
+    browserApiFetch<ProtocolDesign>(`/api/document-studio/protocols/${protocolId}/design`, { ...json(body), timeoutMs: 60_000 }),
 
   listTemplates: (params: { documentType?: string; includeArchived?: boolean } = {}) => {
     const query = new URLSearchParams();

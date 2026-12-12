@@ -1,0 +1,62 @@
+{
+  "kpi": {
+    "done": "Completato",
+    "overdue": "In ritardo",
+    "overdueSince": "al massimo da {count, plural, one {# giorno} other {# giorni}}",
+    "overdueNone": "nessuno",
+    "nextDue": "Prossima scadenza",
+    "nextDueWho": "{name} · {count, plural, =0 {oggi} one {tra # giorno} other {tra # giorni}}",
+    "nextDueIn": "{count, plural, =0 {oggi} one {tra # giorno} other {tra # giorni}}"
+  },
+  "filter": {
+    "overdue": "In ritardo",
+    "later": "Si apre più tardi"
+  },
+  "col": {
+    "person": "Persona",
+    "occasion": "Occasione",
+    "status": "Compito",
+    "due": "Scadenza",
+    "fine": "Multa",
+    "actions": "Azioni"
+  },
+  "status": {
+    "open": "Aperto",
+    "inProgress": "In corso",
+    "done": "Completato",
+    "cancelled": "Annullato",
+    "later": "Si apre più tardi"
+  },
+  "due": {
+    "doneOn": "completato il {date}",
+    "submittedOn": "consegnato il {date}",
+    "opensOn": "si apre il {date}",
+    "overdueSince": "in ritardo da {count, plural, one {# giorno} other {# giorni}}",
+    "today": "scade oggi",
+    "inDays": "{count, plural, one {tra # giorno} other {tra # giorni}}"
+  },
+  "fine": {
+    "lineLabel": "Multa:",
+    "modeNone": "nessuna multa",
+    "modeAuto": "automatica secondo le regole",
+    "modeAutoRule": "regola «{name}» (automatica)",
+    "modeRule": "regola «{name}»",
+    "modeFixed": "importo fisso {amount}",
+    "running": "{count} in corso",
+    "frozen": "{count} congelate",
+    "switchLabel": "Multa per scadenza mancata",
+    "switchOnHelp": "Automatica secondo le regole della cassa. Ogni persona viene multata secondo la propria scadenza, anche quelle aggiunte in seguito.",
+    "switchOffHelp": "Per questo compito collettivo non si applica alcuna multa.",
+    "runningBadge": "Multa in corso",
+    "runningAmount": "in corso · {amount}"
+  },
+  "action": {
+    "openTodo": "Apri compito",
+    "openField": "Apri campo di consegna"
+  },
+  "actionsFor": "Azioni per {name}",
+  "submissionRunningNamed": "Consegna «{title}» in corso",
+  "dueLabel": "Scadenza",
+  "dueEach": "Per persona · scadenza del campo di consegna",
+  "dueEachHint": "Ogni persona ha la scadenza del proprio campo di consegna. Le persone aggiunte in seguito riprendono le impostazioni del compito collettivo."
+}

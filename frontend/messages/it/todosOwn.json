@@ -1,0 +1,14 @@
+{
+  "onlyCount": "Non vedi chi altro partecipa – solo il numero.",
+  "onlyCountShort": "Solo il numero – nessun nome.",
+  "sheetEyebrow": "Parte di un compito collettivo",
+  "yourDue": "La tua scadenza",
+  "markDone": "Segna come completato",
+  "fineLabel": "Multa",
+  "fineUpcomingFile": "{amount} se il file manca ancora dopo il {date}",
+  "fineUpcoming": "{amount} se il compito è ancora aperto dopo il {date}",
+  "fineRunning": "In corso · {amount}",
+  "fineFrozen": "{amount} · fissata",
+  "allPeople": "{count, plural, one {# persona} other {Tutte le # persone}}",
+  "fewerPeople": "Mostra meno"
+}

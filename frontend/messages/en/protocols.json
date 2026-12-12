@@ -276,7 +276,8 @@
       "trackChanges": "Track changes",
       "backShort": "Minutes",
       "searchShort": "Search",
-      "outlineToggle": "Outline"
+      "outlineToggle": "Outline",
+      "designChange": "Change design"
     },
     "frozenBannerTitle": "Finalized",
     "frozenBannerText": "This data is frozen and read-only. The signed PDF has been generated.",

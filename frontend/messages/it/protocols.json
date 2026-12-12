@@ -276,7 +276,8 @@
       "trackChanges": "Traccia modifiche",
       "backShort": "Verbali",
       "searchShort": "Cerca",
-      "outlineToggle": "Struttura"
+      "outlineToggle": "Struttura",
+      "designChange": "Modifica layout"
     },
     "frozenBannerTitle": "Concluso",
     "frozenBannerText": "Questi dati sono congelati e di sola lettura. Il PDF firmato è stato generato.",

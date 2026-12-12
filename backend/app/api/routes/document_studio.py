@@ -31,7 +31,8 @@ from app.core.db import get_db
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, load_role_permissions
 from app.documents import assets as asset_service
-from app.documents import brand_service, examples, permissions, template_service, tenant_logo
+from app.documents import brand_service, examples, permissions, session_design, template_service, tenant_logo
+from app.documents.appearance import DESIGN_KEYS
 from app.documents import service as document_service
 from app.core.error_log import record_system_error
 from app.documents.brand import BRAND_PRESETS, BrandTokens, color_references
@@ -52,6 +53,7 @@ from app.models import (
     DocumentTemplate,
     DocumentTemplateAssignment,
     DocumentTemplateRevision,
+    Protocol,
     Template,
 )
 from app.services import public_id_service
@@ -999,6 +1001,22 @@ def _session_template_or_404(db: Session, user: CurrentUser, template_id: uuid.U
     return template
 
 
+def _session_design_read(user: CurrentUser, state: session_design.SessionDesignState) -> SessionDesignRead:
+    """Gemeinsame Antwort für den Reiter PDF/Einladung und das Panel im Protokoll (D4)."""
+    template = state.template
+    return SessionDesignRead(
+        document_type=state.document_type,
+        template_id=template.public_id,
+        template_name=template.name,
+        template_origin=template.origin,
+        template_system_key=template.system_key,
+        source=state.resolved.source,
+        owned=state.owned,
+        used_in=[SessionTemplateRef(id=session.public_id, name=session.name) for session in state.used_in],
+        editable=state.tenant_design and user.can(P.TEMPLATES_EDIT),
+    )
+
+
 @router.get("/document-studio/session-templates/{template_id}/designs", response_model=list[SessionDesignRead])
 def list_session_designs(template_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     """Geltende Seitengestaltung je Sitzungsdokument (Protokoll, Einladung, Traktandenliste)."""
@@ -1008,21 +1026,10 @@ def list_session_designs(template_id: uuid.UUID, db: Session = Depends(get_db), 
     usage = _design_usage(db, user)
     for document_type in template_service.SESSION_DOCUMENT_TYPES:
         try:
-            resolved = template_service.resolve_template(db, user.current_tenant_id, document_type, protocol_template_id=session_template.id)
+            state = session_design.session_design_state(db, user.current_tenant_id, session_template, document_type, usage=usage)
         except ValueError:
             continue
-        owner = template_service.session_owners(db, [resolved.template.id]).get(resolved.template.id)
-        result.append(SessionDesignRead(
-            document_type=document_type,
-            template_id=resolved.template.public_id,
-            template_name=resolved.template.name,
-            template_origin=resolved.template.origin,
-            template_system_key=resolved.template.system_key,
-            source=resolved.source,
-            owned=resolved.source == "protocol_template" and owner == session_template.id,
-            used_in=[SessionTemplateRef(id=session.public_id, name=session.name) for session in usage.get(resolved.template.id, [])],
-            editable=resolved.template.tenant_id == user.current_tenant_id and user.can(P.TEMPLATES_EDIT),
-        ))
+        result.append(_session_design_read(user, state))
     return result
 
 
@@ -1050,6 +1057,142 @@ def customize_session_design(
         raise http_error(user, exc) from exc
     audit.log(db, action="document_template.customize_session", actor=user, entity_type="document_template", entity_id=template.id, details={"document_type": document_type, "session_template": str(template_id)})
     return _template_detail(db, user, template)
+
+
+# ── «Design ändern» im Protokoll (Designer D4) ──────────────────────────────
+
+
+class ProtocolDesignSection(BaseModel):
+    id: str
+    # Baustein des Einfach-Modus (simple.SIMPLE_BLOCKS), None = «Eigener Bereich»
+    block: str | None
+    enabled: bool
+
+
+class ProtocolDesignRead(BaseModel):
+    """Seitenpanel «Design ändern»: geltende Gestaltung des Protokolls (über seine Sitzungsvorlage),
+    Ausgangsstand für Vorschau und Änderungen und was die Person damit tun darf."""
+
+    protocol_id: uuid.UUID
+    session_template: SessionTemplateRef
+    design: SessionDesignRead
+    # Offener Entwurf im Designer: keiner, eigener (wird mitveröffentlicht) oder fremder (sperrt)
+    draft: Literal["none", "own", "foreign"]
+    # «So übernehmen» auf die geltende Gestaltung (allein dieser Sitzungsvorlage bzw. mit settings.manage)
+    can_apply: bool
+    # «Nur für diese Sitzungsvorlage» (Kopie), solange die Gestaltung nicht schon allein ihr gehört
+    can_customize: bool
+    content: dict[str, Any]
+    sections: list[ProtocolDesignSection]
+    styles: list[str]
+    brand_name: str | None
+    # Farben des Erscheinungsbilds (Haupt-, Zweit-, Akzent-, Überschriftenfarbe)
+    brand_colors: list[str]
+
+
+class ProtocolDesignApply(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    # Gestaltung, die das Panel geladen hat (hat sie inzwischen gewechselt: 409)
+    template_id: uuid.UUID
+    scope: Literal["design", "session"]
+    changes: session_design.QuickChanges
+    # Name der Kopie bei scope «session» (vom Frontend übersetzt)
+    copy_name: str | None = Field(None, min_length=1, max_length=160)
+
+
+def _protocol_session_or_404(db: Session, user: CurrentUser, protocol_id: uuid.UUID) -> tuple[Protocol, Template]:
+    protocol = public_id_service.get_by_public_id(db, Protocol, protocol_id, tenant_id=user.current_tenant_id)
+    # Wer das Protokoll nicht lesen darf, erfährt nicht, dass es existiert (gleiche Antwort wie «fehlt»)
+    if protocol is None or not AccessService().can_read_protocol(db, user, protocol.id):
+        raise _not_found(user)
+    session_template = db.get(Template, protocol.template_id)
+    if session_template is None or session_template.tenant_id != user.current_tenant_id or not AccessService().can_read_template(db, user, session_template.id):
+        raise _not_found(user)
+    return protocol, session_template
+
+
+def _protocol_design_read(db: Session, user: CurrentUser, protocol: Protocol, session_template: Template) -> ProtocolDesignRead:
+    state = session_design.session_design_state(db, user.current_tenant_id, session_template, "protocol", usage=_design_usage(db, user))
+    content, _base = session_design.working_content(db, state.template, user.user_id)
+    draft = state.draft_state(user.user_id)
+    brand_revision = template_service.resolve_brand_revision(db, user.current_tenant_id, state.resolved)
+    tokens = brand_service.tokens_of(brand_revision)
+    brand = db.get(DocumentBrand, brand_revision.brand_id) if brand_revision is not None else None
+    owned_here = state.owned and state.tenant_design
+    return ProtocolDesignRead(
+        protocol_id=protocol.public_id,
+        session_template=SessionTemplateRef(id=session_template.public_id, name=session_template.name),
+        design=_session_design_read(user, state),
+        draft=draft,
+        can_apply=state.tenant_design and (state.owned or user.can(P.SETTINGS_MANAGE)) and draft != "foreign",
+        can_customize=not owned_here,
+        content=content.model_dump(mode="json"),
+        sections=[ProtocolDesignSection(**item) for item in session_design.sections(content)],
+        styles=list(DESIGN_KEYS),
+        brand_name=brand_service.display_name(db, brand) if brand is not None else None,
+        brand_colors=[tokens.colors.primary, tokens.colors.secondary, tokens.colors.accent, tokens.colors.heading],
+    )
+
+
+@router.get("/document-studio/protocols/{protocol_id}/design", response_model=ProtocolDesignRead)
+def get_protocol_design(protocol_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Seitenpanel «Design ändern»: nur wer gestalten darf (templates.edit + document_designer)."""
+    permissions.require_design(user)
+    protocol, session_template = _protocol_session_or_404(db, user, protocol_id)
+    try:
+        return _protocol_design_read(db, user, protocol, session_template)
+    except ValueError as exc:
+        raise http_error(user, exc) from exc
+
+
+@router.post("/document-studio/protocols/{protocol_id}/design", response_model=ProtocolDesignRead)
+def apply_protocol_design(
+    protocol_id: uuid.UUID, body: ProtocolDesignApply, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
+):
+    """«So übernehmen»: Stil, Farbe und Abschnitte der Gestaltung der Sitzungsvorlage ändern, prüfen
+    und sofort veröffentlichen (Entscheid 10.12.2026; Regeln in documents/session_design.py)."""
+    permissions.require_design(user)
+    protocol, session_template = _protocol_session_or_404(db, user, protocol_id)
+    expected = _template_or_404(db, user, body.template_id)
+    try:
+        target, copied = session_design.apply_to_session_design(
+            db,
+            user.current_tenant_id,
+            session_template,
+            "protocol",
+            expected_template=expected,
+            scope=body.scope,
+            changes=body.changes,
+            copy_name=body.copy_name,
+            user_id=user.user_id,
+            may_publish_shared=user.can(P.SETTINGS_MANAGE),
+        )
+        db.commit()
+    except PermissionError as exc:
+        db.rollback()
+        raise _curated(user, "apiError.permission", 403) from exc
+    except session_design.DesignConflictError as exc:
+        db.rollback()
+        raise HTTPException(status_code=409, detail={"message": text(_lang(user), str(exc)), "code": str(exc).removeprefix("apiError.")}) from exc
+    except template_service.TemplatePublishError as exc:
+        db.rollback()
+        raise HTTPException(status_code=422, detail={"message": text(_lang(user), "apiError.templateInvalid"), "diagnostics": [item.as_dict() for item in exc.diagnostics]}) from exc
+    except (ValidationError, LayoutValidationError) as exc:
+        db.rollback()
+        raise _validation_error(user, exc) from exc
+    except ValueError as exc:
+        db.rollback()
+        raise http_error(user, exc) from exc
+    audit.log(
+        db,
+        action="document_template.quick_apply",
+        actor=user,
+        entity_type="document_template",
+        entity_id=target.id,
+        details={"protocol": str(protocol_id), "session_template": str(session_template.public_id), "scope": body.scope, "copied": copied},
+    )
+    return _protocol_design_read(db, user, protocol, session_template)
 
 
 # ── Zuweisungen ──────────────────────────────────────────────────────────────

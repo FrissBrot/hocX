@@ -246,3 +246,25 @@ def test_link_overview_counts_only_the_files_the_public_page_shows(db):
 
     assert share_link_service.file_ids_for_link(db, link) == [own_photo.public_id]
     assert overview_count() == 1
+
+
+
+@pytest.mark.parametrize("hash_plan", [False, True])
+def test_file_link_order_does_not_depend_on_the_query_plan(db, hash_plan):
+    """Die öffentliche Seite zeigt die Dateien eines Datei-Links in fester Reihenfolge (Upload-
+    Reihenfolge, public_id ist uuidv7) - Blättern im Viewer (E2E videos-share) springt sonst falsch.
+    Seit der Stufenprüfung (K4) hasht Postgres bei grossen Tabellen die Link-Einträge und lieferte
+    in zufälliger Reihenfolge; ``hash_plan`` erzwingt diesen Plan auch in der kleinen Test-DB."""
+    from sqlalchemy import text
+
+    tenant = make_tenant(db)
+    files = [_make_file(db, tenant.id, f"f{i:02}.png") for i in range(12)]
+    db.commit()
+    selection = [f.public_id for f in reversed(files)]
+    selection[0], selection[5] = selection[5], selection[0]
+    link = share_link_service.create_for_files(db, tenant_id=tenant.id, name="Reihenfolge", file_ids=selection, expires_at=None, created_by=None)
+
+    if hash_plan:
+        for setting in ("enable_nestloop", "enable_mergejoin", "enable_indexscan", "enable_bitmapscan", "enable_sort"):
+            db.execute(text(f"SET LOCAL {setting} = off"))
+    assert share_link_service.file_ids_for_link(db, link) == [f.public_id for f in files]

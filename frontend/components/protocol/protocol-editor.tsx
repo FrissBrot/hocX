@@ -133,6 +133,8 @@ type ProtocolEditorProps = {
   canReopen?: boolean;
   /** Link «Lesekreise verwalten» in der Lesekreis-Auswahl (reading_circles.manage, 1.15) */
   canManageReadingCircles?: boolean;
+  /** «Design ändern» im Kopf (templates.edit + Feature document_designer, Designer D4) */
+  canDesign?: boolean;
   // Vom Server mitgeladen (page.tsx), damit sie nicht erst nach der Hydration starten.
   // null/undefined: nicht mitgeladen (Fehler, fehlendes Recht) - der Editor lädt dann selbst.
   initialProtocolFines?: AttendanceFine[] | null;
@@ -178,6 +180,7 @@ export function ProtocolEditor({
   canCollectSubmissions = false,
   canReopen = false,
   canManageReadingCircles = false,
+  canDesign = false,
   initialProtocolFines,
   initialPendingFines,
   initialAgendaItems,
@@ -2863,6 +2866,7 @@ export function ProtocolEditor({
         outlineToggle={outlineToggle}
         readingCircle={readingCircleControl}
         classification={classificationControl}
+        canDesign={canDesign}
       />
 
       <StatusTransitionDialog
