@@ -244,7 +244,7 @@ export function MobileFinances({ initialAccounts, currency, canWrite, readOnly =
                   // Gesperrte Buchung (Busse/abgeschlossenes Protokoll): Grund anzeigen statt Bearbeiten anbieten
                   const lockedText = lockedReasonText(tx, t, showsFines);
                   const category = tx.category_id ? categories.find((item) => item.id === tx.category_id) : undefined;
-                  const meta = [dateParts.dayMonth(tx.transaction_date, locale), category ? categoryLabel(category, t) : null, lockedText ? t("locked.label") : null]
+                  const meta = [dateParts.dayMonth(tx.transaction_date, locale), category ? categoryLabel(category, t) : null, tx.event_id ? (tx.event_title ?? t("events.hidden")) : null, lockedText ? t("locked.label") : null]
                     .filter(Boolean)
                     .join(" · ");
                   return (

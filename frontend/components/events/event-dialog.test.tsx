@@ -189,6 +189,14 @@ describe("EventDialog – Bearbeiten", () => {
     expect(screen.queryByRole("button", { name: "Mehr: Löschen, Abgesagt markieren" })).toBeNull();
     expect(screen.queryByRole("status")).toBeNull();
   });
+
+  it("zeigt «Abrechnung» nur mit Kassenrecht, auch in der Leseansicht (1.16)", () => {
+    const { unmount } = renderDialog({ event: makeEvent(), onUpdate: vi.fn(), readOnly: true, canSeeSettlement: true });
+    expect(screen.getByRole("link", { name: "Abrechnung" })).toHaveAttribute("href", "/finances/events/e-1");
+    unmount();
+    renderDialog({ event: makeEvent(), onUpdate: vi.fn() });
+    expect(screen.queryByRole("link", { name: "Abrechnung" })).toBeNull();
+  });
 });
 
 describe("EventDialog – Zusatzfelder (event_field_config)", () => {

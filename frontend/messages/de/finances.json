@@ -715,5 +715,29 @@
   "currencyLocked": "Konto hat Buchungen, Währung fest",
   "currencyForeignHint": "Fremdwährungskonto: läuft in der Jahresauswertung separat und nicht in den Summen in {currency}. hocX rechnet nicht um. Bussen laufen nie über ein Fremdwährungskonto.",
   "statusRefunded": "Zurückerstattet",
-  "refundReasonLabel": "Grund der Rückerstattung"
+  "refundReasonLabel": "Grund der Rückerstattung",
+  "events": {
+    "fieldLabel": "Termin",
+    "none": "Ohne Termin",
+    "help": "Ordnet die Buchung einem Termin zu, zum Beispiel einem Lager. Alle Buchungen eines Termins erscheinen in seiner Abrechnung.",
+    "helpTopic": "Termin an der Buchung",
+    "hidden": "Termin nicht sichtbar",
+    "searchPlaceholder": "Termin suchen …",
+    "noMatches": "Kein Termin gefunden",
+    "cancelledOption": "{label} (abgesagt)",
+    "cancelled": "Abgesagt",
+    "filterLabel": "Termin",
+    "filterAll": "Alle Termine",
+    "openSettlement": "Abrechnung öffnen",
+    "net": "Saldo",
+    "noTransactions": "Keine Buchungen zu diesem Termin auf diesem Konto.",
+    "backToKasse": "Zurück zur Kasse",
+    "settlementTitle": "Abrechnung: {event}",
+    "settlementHelpTopic": "Abrechnung je Termin",
+    "settlementHelp": "Alle Buchungen, die diesem Termin zugeordnet sind, mit Einnahmen, Ausgaben und Saldo je Konto. Konten in anderen Währungen werden nicht umgerechnet.",
+    "settlementEmptyTitle": "Noch keine Buchungen",
+    "settlementEmptyDescription": "Ordne in der Kasse Buchungen diesem Termin zu, dann erscheinen sie hier.",
+    "totalsLabel": "Summen",
+    "currency": "Währung"
+  }
 }

@@ -715,5 +715,29 @@
   "currencyLocked": "Le compte a des écritures, devise fixe",
   "currencyForeignHint": "Compte en devise étrangère : présenté séparément dans le rapport annuel, hors des totaux en {currency}. hocX ne convertit pas. Les amendes n’utilisent jamais un compte en devise étrangère.",
   "statusRefunded": "Remboursée",
-  "refundReasonLabel": "Motif du remboursement"
+  "refundReasonLabel": "Motif du remboursement",
+  "events": {
+    "fieldLabel": "Rendez-vous",
+    "none": "Sans rendez-vous",
+    "help": "Rattache l’écriture à un rendez-vous, par exemple un camp. Toutes les écritures d’un rendez-vous apparaissent dans son décompte.",
+    "helpTopic": "Rendez-vous de l’écriture",
+    "hidden": "Rendez-vous non visible",
+    "searchPlaceholder": "Rechercher un rendez-vous …",
+    "noMatches": "Aucun rendez-vous trouvé",
+    "cancelledOption": "{label} (annulé)",
+    "cancelled": "Annulé",
+    "filterLabel": "Rendez-vous",
+    "filterAll": "Tous les rendez-vous",
+    "openSettlement": "Ouvrir le décompte",
+    "net": "Solde",
+    "noTransactions": "Aucune écriture pour ce rendez-vous sur ce compte.",
+    "backToKasse": "Retour à la caisse",
+    "settlementTitle": "Décompte : {event}",
+    "settlementHelpTopic": "Décompte par rendez-vous",
+    "settlementHelp": "Toutes les écritures rattachées à ce rendez-vous, avec recettes, dépenses et solde par compte. Les comptes dans d’autres devises ne sont pas convertis.",
+    "settlementEmptyTitle": "Pas encore d’écritures",
+    "settlementEmptyDescription": "Rattache des écritures à ce rendez-vous dans la caisse, elles apparaîtront ici.",
+    "totalsLabel": "Totaux",
+    "currency": "Devise"
+  }
 }
