@@ -15,6 +15,7 @@
       "sectionNew": "Nouvelles tâches",
       "sectionDueSoon": "Échéance dans 3 jours",
       "sectionOverdue": "En retard depuis hier",
+      "sectionReminderManual": "Rappel : à effectuer",
       "due": "échéance {date}",
       "openLink": "Voir toutes les tâches : {url}",
       "openButton": "Voir les tâches",

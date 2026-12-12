@@ -33,7 +33,8 @@
     "opensOn": "opens {date}",
     "overdueSince": "overdue for {count, plural, one {# day} other {# days}}",
     "today": "due today",
-    "inDays": "{count, plural, one {in # day} other {in # days}}"
+    "inDays": "{count, plural, one {in # day} other {in # days}}",
+    "own": "own deadline"
   },
   "fine": {
     "lineLabel": "Fine:",
@@ -52,11 +53,44 @@
   },
   "action": {
     "openTodo": "Open task",
-    "openField": "Open submission field"
+    "openField": "Open submission field",
+    "remind": "Remind",
+    "changeDue": "Change deadline"
   },
   "actionsFor": "Actions for {name}",
   "submissionRunningNamed": "Submission «{title}» running",
   "dueLabel": "Due",
   "dueEach": "Per person · deadline of the submission field",
-  "dueEachHint": "Each person has the deadline of their submission field. People added later take over the settings of the collective task."
+  "dueEachHint": "Each person has the deadline of their submission field. People added later take over the settings of the collective task.",
+  "remind": {
+    "all": "Remind everyone open",
+    "sent": "{count, plural, one {# person reminded} other {# people reminded}}",
+    "sentPartly": "{count, plural, one {# person reminded} other {# people reminded}} · {skipped, plural, one {# person} other {# people}} already reminded today or over the daily limit",
+    "tooSoon": "Already reminded. Possible again from {date}.",
+    "limit": "Your organisation has already sent as many reminders today as allowed. Possible again from {date}.",
+    "nobody": "Nobody to remind: no open person.",
+    "notReleased": "Tasks from a draft protocol can only be reminded once it is closed.",
+    "failed": "The reminder could not be sent.",
+    "confirmAll": "Remind {count, plural, one {the open person} other {all # open people}}? They get a short message with a fixed text.",
+    "hint": "Short message with a fixed text, at most once a day per person. The person's notification settings apply."
+  },
+  "lastReminded": "reminded {date} · {name}",
+  "lastRemindedNoName": "reminded {date}",
+  "ownDue": {
+    "title": "Deadline for {name}",
+    "label": "Own deadline",
+    "help": "Applies to this person only. Fines and reminders follow it. If the shared deadline changes, this deadline stays.",
+    "save": "Save",
+    "reset": "Use shared deadline",
+    "failed": "The deadline could not be saved.",
+    "errors": {
+      "todo_own_due_closed": "This person's task is already closed.",
+      "todo_collective_submission_parent": "This person's deadline comes from the submission.",
+      "todo_fine_running": "Only someone who manages finances can change your running fine.",
+      "todo_own_due_not_member": "An own deadline only exists for a person of a collective task.",
+      "todo_pending_delete": "This task is marked for deletion.",
+      "todo_own_due_self": "Someone else changes your own deadline.",
+      "todo_own_due_invalid": "This deadline is too far away."
+    }
+  }
 }

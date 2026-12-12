@@ -15,6 +15,7 @@
       "sectionNew": "Nuovi compiti",
       "sectionDueSoon": "In scadenza tra 3 giorni",
       "sectionOverdue": "Scaduti da ieri",
+      "sectionReminderManual": "Promemoria: da completare",
       "due": "scadenza {date}",
       "openLink": "Vedi tutti i compiti: {url}",
       "openButton": "Vedi i compiti",
