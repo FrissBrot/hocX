@@ -316,7 +316,8 @@
     "timeFrom": "from {start}",
     "timeUntil": "until {end}",
     "dateWithTime": "{date} · {time}",
-    "peopleNoPermission": "Choosing people requires the “View members” permission."
+    "peopleNoPermission": "Choosing people requires the “View members” permission.",
+    "settlement": "Settlement"
   },
   "holidays": {
     "label": "Holidays & school holidays",

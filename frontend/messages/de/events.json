@@ -316,7 +316,8 @@
     "timeFrom": "ab {start}",
     "timeUntil": "bis {end}",
     "dateWithTime": "{date} · {time}",
-    "peopleNoPermission": "Personen auswählen kann nur, wer das Recht «Mitglieder ansehen» hat."
+    "peopleNoPermission": "Personen auswählen kann nur, wer das Recht «Mitglieder ansehen» hat.",
+    "settlement": "Abrechnung"
   },
   "holidays": {
     "label": "Ferien & Feiertage",

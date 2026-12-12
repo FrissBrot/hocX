@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 984 (Plattform-Admin: 247)
-- Mandanten-Routen mit Rechteprüfung: 606
+- Routen gesamt: 986 (Plattform-Admin: 247)
+- Mandanten-Routen mit Rechteprüfung: 608
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 130
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 1
 - Routen, die Dateiinhalt ausliefern: 39
@@ -495,6 +495,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/finance/categories/apply-template` | finances.manage |
 | `DELETE /api/finance/categories/{category_id}` | finances.manage |
 | `PATCH /api/finance/categories/{category_id}` | finances.manage |
+| `GET /api/finance/event-options` | finances.read |
+| `GET /api/finance/events/{event_id}/settlement` | finances.read |
 | `GET /api/finance/fiscal-years` | finances.read |
 | `PATCH /api/finance/fiscal-years/{fiscal_year_id}` | finances.manage |
 | `POST /api/finance/fiscal-years/{fiscal_year_id}/close` | finances.manage |
