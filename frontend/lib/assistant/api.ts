@@ -16,7 +16,7 @@ export const ASSISTANT_API = {
   adminTest: "/api/admin/assistant/test",
 } as const;
 
-export type AssistantStatus = { available: boolean; reason: string | null; max_question_chars: number };
+export type { AssistantStatus } from "@/lib/assistant/status";
 
 export type AssistantTarget = {
   id: string;
@@ -75,34 +75,12 @@ export type AdminAssistantOverview = {
 
 export type AssistantTenantSettings = { enabled: boolean; offer_reason: string | null; paused: boolean; provider: string | null };
 
-// Zustand je Dokument: die App-Shell wird bei jedem Seitenwechsel neu gemountet
-const STATUS_TTL_MS = 60_000;
-let cachedStatus: { at: number; value: AssistantStatus } | null = null;
-
-export async function loadAssistantStatus(force = false): Promise<AssistantStatus> {
-  if (!force && cachedStatus && Date.now() - cachedStatus.at < STATUS_TTL_MS) return cachedStatus.value;
-  const value = await browserApiFetch<AssistantStatus>(ASSISTANT_API.status);
-  cachedStatus = { at: Date.now(), value };
-  return value;
-}
-
-export function resetAssistantStatusCache(): void {
-  cachedStatus = null;
-}
-
 export function askAssistant(question: string, area: string, locale: string, signal?: AbortSignal): Promise<AssistantAnswer> {
   return browserApiFetch<AssistantAnswer>(ASSISTANT_API.ask, { method: "POST", body: JSON.stringify({ question, area, locale }), signal });
 }
 
 export function sendAssistantFeedback(questionId: string, value: 1 | -1): Promise<void> {
   return browserApiFetch<void>(ASSISTANT_API.feedback, { method: "POST", body: JSON.stringify({ question_id: questionId, value }) });
-}
-
-/** Bereich der Seite (erstes Pfadsegment, nie IDs): «/todos?open=…» -> «todos». */
-export function pageArea(pathname: string): string {
-  const first = pathname.split("/").filter(Boolean)[0] ?? "dashboard";
-  const area = first.toLowerCase().replace(/-/g, "_");
-  return /^[a-z][a-z_]{0,31}$/.test(area) ? area : "other";
 }
 
 const KNOWN_DOC_PATHS = new Set<string>(Object.values(DOCS_PAGES));

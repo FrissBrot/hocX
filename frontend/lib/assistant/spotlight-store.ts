@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-import { isHelpId, type HelpId } from "@/lib/help/help-map.generated";
+import type { HelpId } from "@/lib/help/help-map.generated";
 
 /**
  * Hervorhebung eines Bedienelements nach «Hierhin» (Spotlight über data-help-id). Lebt ausserhalb der
@@ -12,7 +12,8 @@ let current: SpotlightRequest | null = null;
 const listeners = new Set<() => void>();
 
 export function requestSpotlight(request: { id: string; title: string; hint: string } | null): void {
-  current = request && isHelpId(request.id) ? { id: request.id, title: request.title, hint: request.hint } : null;
+  // Die Kennung prüft HelpSpotlight gegen die Landkarte (isHelpId), bevor sie im DOM gesucht wird
+  current = request ? { id: request.id as HelpId, title: request.title, hint: request.hint } : null;
   listeners.forEach((listener) => listener());
 }
 

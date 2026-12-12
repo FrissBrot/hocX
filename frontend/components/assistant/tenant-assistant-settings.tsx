@@ -7,7 +7,8 @@ import { StatusBanner } from "@/components/ui/status-banner";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/contexts/toast-context";
 import { ApiError, browserApiFetch } from "@/lib/api/client";
-import { ASSISTANT_API, resetAssistantStatusCache, type AssistantTenantSettings } from "@/lib/assistant/api";
+import { ASSISTANT_API, type AssistantTenantSettings } from "@/lib/assistant/api";
+import { resetAssistantStatusCache } from "@/lib/assistant/status";
 
 const PRIVACY = ["0", "1", "2", "3"] as const;
 const REASONS = ["not_configured", "platform_off", "feature_not_booked", "not_in_pilot"] as const;

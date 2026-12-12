@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { Popover } from "@/components/ui/popover";
 import { useToast } from "@/contexts/toast-context";
 import { requestSpotlight, type SpotlightRequest } from "@/lib/assistant/spotlight-store";
+import { isHelpId } from "@/lib/help/help-map.generated";
 
 const WAIT_MS = 4000;
 const POLL_MS = 150;
@@ -22,6 +23,10 @@ export function HelpSpotlight({ request }: { request: SpotlightRequest }) {
   const [found, setFound] = useState(false);
 
   useEffect(() => {
+    if (!isHelpId(request.id)) {
+      requestSpotlight(null);
+      return;
+    }
     let cancelled = false;
     const started = Date.now();
     let element: HTMLElement | null = null;
