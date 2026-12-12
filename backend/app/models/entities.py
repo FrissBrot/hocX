@@ -107,7 +107,7 @@ class Tenant(Base, TimestampMixin):
     # Bussen und Anwesenheit je Person in der Statistik für alle Mitglieder sichtbar (0138). Standard
     # aus: Leser sehen dort nur ihre eigene Zeile, wie in der Bussenliste (Datenschutz-Audit PRIV-001).
     statistics_per_person_public: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("FALSE"), default=False)
-    # Anwesenheit pro Termin (1.16, Q6, Migration 1130): Eingeladene sehen Zu-/Absagen der anderen
+    # Anwesenheit pro Termin (1.16, Q6, Migration 1180): Eingeladene sehen Zu-/Absagen der anderen
     # (nie den Grund). Aus: nur Leitung/Protokollführung sieht die Liste.
     attendance_list_visible_to_invited: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("TRUE"), default=True)
     # Eine Währung für alle Konten und Bussen des Vereins (Migration 0180, routes/finance_settings.py)
@@ -708,7 +708,7 @@ class Event(Base, TimestampMixin, UpdatedAtMixin, ClassificationMixin):
     spezial_count2: Mapped[int | None] = mapped_column(Integer)
     spezial_count3: Mapped[int | None] = mapped_column(Integer)
     program: Mapped[str | None] = mapped_column(Text)
-    # Anwesenheit pro Termin (1.16, Migration 1130, services/event_attendance_service.py):
+    # Anwesenheit pro Termin (1.16, Migration 1180, services/event_attendance_service.py):
     # Schalter «Anwesenheit erfassen», Einladungskreis (NULL = Vorgabe von Vorlage bzw. Tag),
     # Abmeldefrist (Stunden vor Beginn, NULL = Vorgabe, 0 = bis Beginn), «Anwesenheit abgeschlossen».
     attendance_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
@@ -733,7 +733,7 @@ class Event(Base, TimestampMixin, UpdatedAtMixin, ClassificationMixin):
 
 
 class EventAttendance(Base):
-    """Eine Zeile je Person und Termin (1.16, Migration 1130): Rückmeldung der Person (offen/
+    """Eine Zeile je Person und Termin (1.16, Migration 1180): Rückmeldung der Person (offen/
     zugesagt/abgemeldet) und festgestellte Anwesenheit getrennt. ``participant_id`` wird beim Löschen
     der Person NULL, der Namens-Schnappschuss bleibt. Logik: services/event_attendance_service.py."""
 
@@ -1554,7 +1554,7 @@ class Template(Base, TimestampMixin, UpdatedAtMixin, ClassificationMixin):
     # über (tenant_id, default_reading_circle_id) auf circle). Ein neues Protokoll übernimmt ihn per
     # Trigger trg_protocol_default_reading_circle.
     default_reading_circle_id: Mapped[int | None] = mapped_column(BigInteger)
-    # Anwesenheit pro Termin (1.16, Migration 1130): Vorgaben für Termine der Protokolle dieser
+    # Anwesenheit pro Termin (1.16, Migration 1180): Vorgaben für Termine der Protokolle dieser
     # Vorlage - «Anwesenheit erfassen» (zusätzlich zum Anwesenheitsblock), Einladungskreis
     # (Fremdschlüssel über tenant_id auf circle) und Abmeldefrist in Stunden vor Beginn.
     attendance_enabled_default: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("FALSE"), default=False)
@@ -1713,7 +1713,7 @@ class Protocol(Base, TimestampMixin, UpdatedAtMixin, ClassificationMixin):
     protocol_number: Mapped[str] = mapped_column(Text, nullable=False)
     title: Mapped[str | None] = mapped_column(Text)
     protocol_date: Mapped[date] = mapped_column(Date, nullable=False)
-    # Pflicht seit 1.16 (Q4, Migration 1130): Fremdschlüssel über (tenant_id, event_id), höchstens ein
+    # Pflicht seit 1.16 (Q4, Migration 1180): Fremdschlüssel über (tenant_id, event_id), höchstens ein
     # Protokoll je Vorlage und Termin. Ohne Angabe legt trg_protocol_ensure_event einen Termin an.
     event_id: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default=FetchedValue())
     status: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'geplant'"))
@@ -2106,7 +2106,7 @@ class ProtocolTodo(Base, TimestampMixin, UpdatedAtMixin):
     # Pendenz für alle (bisheriges Verhalten, auch jede Kind-Pendenz).
     parent_id: Mapped[int | None] = mapped_column(BigInteger)
     completion_mode: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'shared'"), default="shared")
-    # 1.16 T1 (Migration 1130): Kind einer Sammelpendenz mit eigener Frist (nur ein Datum, von
+    # 1.16 T1 (Migration 1180): Kind einer Sammelpendenz mit eigener Frist (nur ein Datum, von
     # Bearbeitenden gesetzt). Das Verteilen der gemeinsamen Frist überspringt es (todo_collective_service).
     due_is_own: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
 

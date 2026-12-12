@@ -1809,6 +1809,24 @@
         "kassier"
       ]
     },
+    "GET /api/finance/event-options": {
+      "handler": "finance.list_event_options",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/events/{event_id}/settlement": {
+      "handler": "finance.get_event_settlement",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
     "GET /api/finance/fiscal-years": {
       "handler": "finance_ledger.list_fiscal_years",
       "allowed": [

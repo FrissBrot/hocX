@@ -340,3 +340,43 @@ def test_leader_without_permission_manages_but_does_not_see_reasons(db):
     db.flush()
     view = routes.get_event_attendance(event.public_id, db=db, user=leader)
     assert view.can_manage and all(row.reason is None for row in view.rows)
+
+
+def _row_count(db, event) -> int:
+    from sqlalchemy import func
+
+    return db.scalar(select(func.count()).select_from(EventAttendance).where(EventAttendance.event_id == event.id))
+
+
+def test_get_routes_never_write_rows(db):
+    """SECURITY-RULES 3.1: Lesen legt keine Zeilen an; neu Eingeladene erscheinen virtuell."""
+    tenant, circle, event, anna, beat, carla = _org(db)
+    assert _row_count(db, event) == 0
+    view = routes.get_event_attendance(event.public_id, db=db, user=_user(beat, "writer"))
+    assert {row.name for row in view.rows} == {"Anna Muster", "Beat Keller"} and view.counts.invited == 2
+    mine = routes.get_event_attendance(event.public_id, db=db, user=make_current_user(tenant.id, permissions=frozenset(), user_id=anna.id))
+    assert mine.me is not None and mine.me.rsvp is None
+    assert [item.event_id for item in routes.list_my_events(db=db, user=_user(anna, "reader"))] == [event.public_id]
+    from app.api.routes import protocols as protocol_routes
+    from app.schemas.protocol import NextSessionRead
+
+    protocol_routes._with_own_rsvp(db, _user(anna, "reader"), [NextSessionRead()], [NextSessionRead()])
+    assert _row_count(db, event) == 0
+    assert not db.new and not db.dirty and not db.deleted
+
+
+def test_job_and_write_paths_create_rows(db):
+    tenant, circle, event, anna, beat, carla = _org(db)
+    assert svc.sync_open_events(db, today=date.today()) >= 1
+    assert _row_count(db, event) == 2
+    # Kreis ändern (Schreibpfad) führt den Termin sofort nach
+    from app.schemas.reading_circle import CircleMemberRef
+    from app.services import reading_circle_service
+
+    admin = make_current_user(tenant.id, "admin", user_id=beat.id)
+    reading_circle_service.replace_members(db, admin, circle, [CircleMemberRef(kind="user", id=carla.public_id)])
+    rows = {row.participant_id for row in svc.rows_for(db, event)}
+    assert rows == {carla.id}
+    # Einstellungen ändern (Schreibpfad) ebenso
+    routes.put_attendance_settings(event.public_id, AttendanceSettingsUpdate(invitation_circle_id=None), db=db, user=_user(beat, "writer"))
+    assert _row_count(db, event) == 0
