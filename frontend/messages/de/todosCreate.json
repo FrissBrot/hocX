@@ -1,0 +1,59 @@
+{
+  "people": {
+    "placeholder": "Person oder Gruppe …",
+    "placeholderPeople": "Person …",
+    "searchPlaceholder": "Person oder Gruppe suchen …",
+    "listLabel": "Verantwortliche Personen",
+    "remove": "{name} entfernen",
+    "count": "{count, plural, one {# Person} other {# Personen}}",
+    "fromGroup": "aus Gruppe {names}",
+    "fromGroups": "aus Gruppen {names}",
+    "groupName": "«{name}»",
+    "groupOption": "Gruppe «{name}» · {count, plural, one {# Person} other {# Personen}}"
+  },
+  "mode": {
+    "noteIndividual": "Es entsteht eine Sammelpendenz mit {count, plural, one {# einzelnen Pendenz} other {# einzelnen Pendenzen}}. Jede Person sieht nur ihre eigene und «x von {count}».",
+    "noteShared": "Eine Pendenz für alle {count} Personen. Sobald jemand sie erledigt, ist sie für alle erledigt."
+  },
+  "notes": {
+    "forAll": "Notizen für alle",
+    "placeholderAll": "Was alle wissen müssen …"
+  },
+  "collect": {
+    "label": "Als Abgabe einsammeln",
+    "helpCollective": "Jede Person bekommt ein Abgabefeld, z. B. für die Kursbestätigung, und lädt die Datei in ihrer Pendenz hoch. Die Pendenz erledigt sich mit der Datei.",
+    "helpSingle": "Die Person bekommt ein Abgabefeld, z. B. für die Kursbestätigung, und lädt die Datei in ihrer Pendenz hoch. Die Pendenz erledigt sich mit der Datei.",
+    "needsPerson": "Zuerst eine verantwortliche Person wählen.",
+    "link": "Auch über einen Link, ohne Anmeldung",
+    "linkHelp": "Nur wer den Link bekommt. Standard: nur intern."
+  },
+  "due": {
+    "label": "Fällig",
+    "labelAll": "Fällig für alle",
+    "quickLabel": "Fälligkeit schnell wählen",
+    "nextSession": "Nächste Sitzung",
+    "inTwoWeeks": "In 2 Wochen",
+    "endOfMonth": "Ende {month}",
+    "nextSessionSet": "Fällig an der nächsten Sitzung."
+  },
+  "fine": {
+    "title": "Busse",
+    "switchLabel": "Busse bei verpasster Frist",
+    "on": "Automatisch nach den Bussen-Regeln der Organisation.",
+    "off": "Keine Busse für diese Pendenz.",
+    "noteIndividual": "Gilt für jede Person einzeln, nach ihrer eigenen Frist – auch für später Hinzugefügte.",
+    "noteShared": "Gilt einmal für die gemeinsame Pendenz.",
+    "failed": "Die Pendenz ist erstellt, die Busse konnte aber nicht ausgeschaltet werden."
+  },
+  "more": {
+    "toggle": "Weitere Angaben",
+    "summary": "Status, Dateien, Protokoll"
+  },
+  "submit": {
+    "create": "Pendenz erstellen",
+    "createWithCollect": "Pendenz mit Abgabe erstellen",
+    "collective": "Sammelpendenz erstellen",
+    "collectiveWithCollect": "Sammelpendenz mit Abgabe erstellen",
+    "hint": "{shortcut} erstellt"
+  }
+}

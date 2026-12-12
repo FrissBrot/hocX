@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { type ReactNode, useId } from "react";
 import { useTranslations } from "next-intl";
 
 import type { TodoCollectiveMember, TodoListItem } from "@/types/api";
@@ -57,10 +57,19 @@ export function TodoCollectiveProgress({ done, total, size = "row" }: { done: nu
   );
 }
 
-/** Wahl «Jede Person einzeln» / «Gemeinsam eine Pendenz» (Erstellen und Bearbeiten). */
-export function TodoCollectiveModeChoice({ value, onChange, disabled = false }: { value: CompletionMode; onChange: (mode: CompletionMode) => void; disabled?: boolean }) {
+/** Wahl «Jede Person einzeln» / «Gemeinsam eine Pendenz» (Erstellen und Bearbeiten).
+ * `columns`: beide Karten nebeneinander (Dialog «Neue Pendenz», Stil in todos-create.css);
+ * `note`: Erklärsatz unter der Wahl, als Beschreibung der Gruppe vorgelesen. */
+export function TodoCollectiveModeChoice({ value, onChange, disabled = false, columns = false, note }: {
+  value: CompletionMode;
+  onChange: (mode: CompletionMode) => void;
+  disabled?: boolean;
+  columns?: boolean;
+  note?: ReactNode;
+}) {
   const t = useTranslations("todos.collective");
   const labelId = useId();
+  const noteId = useId();
   const name = useId();
   const options: { mode: CompletionMode; label: string; help: string }[] = [
     { mode: "individual", label: t("modeIndividual"), help: t("modeIndividualHelp") },
@@ -69,7 +78,7 @@ export function TodoCollectiveModeChoice({ value, onChange, disabled = false }: 
   return (
     <div className="field-stack">
       <span className="field-label" id={labelId}>{t("modeLabel")}</span>
-      <div className="todo-collective-modes" role="radiogroup" aria-labelledby={labelId}>
+      <div className={`todo-collective-modes${columns ? " todo-collective-modes-columns" : ""}`} role="radiogroup" aria-labelledby={labelId} aria-describedby={note ? noteId : undefined}>
         {options.map((option) => (
           <label key={option.mode} className={`todo-collective-mode${value === option.mode ? " todo-collective-mode-on" : ""}`}>
             <input type="radio" name={name} className="todo-collective-mode-input" checked={value === option.mode} disabled={disabled} onChange={() => onChange(option.mode)} />
@@ -80,7 +89,7 @@ export function TodoCollectiveModeChoice({ value, onChange, disabled = false }: 
           </label>
         ))}
       </div>
+      {note ? <p className="field-help todo-collective-mode-note" id={noteId}>{note}</p> : null}
     </div>
   );
 }
-

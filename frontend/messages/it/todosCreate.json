@@ -1,0 +1,59 @@
+{
+  "people": {
+    "placeholder": "Persona o gruppo …",
+    "placeholderPeople": "Persona …",
+    "searchPlaceholder": "Cerca persona o gruppo …",
+    "listLabel": "Persone responsabili",
+    "remove": "Rimuovi {name}",
+    "count": "{count, plural, one {# persona} other {# persone}}",
+    "fromGroup": "dal gruppo {names}",
+    "fromGroups": "dai gruppi {names}",
+    "groupName": "«{name}»",
+    "groupOption": "Gruppo «{name}» · {count, plural, one {# persona} other {# persone}}"
+  },
+  "mode": {
+    "noteIndividual": "Si crea un compito collettivo con {count, plural, one {# attività individuale} other {# attività individuali}}. Ogni persona vede solo la propria e «x di {count}».",
+    "noteShared": "Un'attività per tutte le {count} persone. Appena qualcuno la completa, è completata per tutti."
+  },
+  "notes": {
+    "forAll": "Note per tutti",
+    "placeholderAll": "Ciò che tutti devono sapere …"
+  },
+  "collect": {
+    "label": "Raccogli come consegna",
+    "helpCollective": "Ogni persona riceve un campo di consegna, p. es. per l'attestato del corso, e carica il file nella propria attività. L'attività si completa con il file.",
+    "helpSingle": "La persona riceve un campo di consegna, p. es. per l'attestato del corso, e carica il file nella propria attività. L'attività si completa con il file.",
+    "needsPerson": "Scegli prima una persona responsabile.",
+    "link": "Anche tramite link, senza accesso",
+    "linkHelp": "Solo per chi riceve il link. Predefinito: solo interno."
+  },
+  "due": {
+    "label": "Scadenza",
+    "labelAll": "Scadenza per tutti",
+    "quickLabel": "Scegli rapidamente la scadenza",
+    "nextSession": "Prossima seduta",
+    "inTwoWeeks": "Tra 2 settimane",
+    "endOfMonth": "Fine {month}",
+    "nextSessionSet": "Scadenza alla prossima seduta."
+  },
+  "fine": {
+    "title": "Multa",
+    "switchLabel": "Multa per scadenza mancata",
+    "on": "Automatica, secondo le regole sulle multe dell'organizzazione.",
+    "off": "Nessuna multa per questa attività.",
+    "noteIndividual": "Vale per ogni persona singolarmente, secondo la propria scadenza – anche per chi viene aggiunto più tardi.",
+    "noteShared": "Vale una volta per l'attività comune.",
+    "failed": "L'attività è stata creata, ma non è stato possibile disattivare la multa."
+  },
+  "more": {
+    "toggle": "Altri dati",
+    "summary": "Stato, file, verbale"
+  },
+  "submit": {
+    "create": "Crea attività",
+    "createWithCollect": "Crea attività con consegna",
+    "collective": "Crea compito collettivo",
+    "collectiveWithCollect": "Crea compito collettivo con consegna",
+    "hint": "{shortcut} crea"
+  }
+}

@@ -1,0 +1,76 @@
+/* Dialog «Neue Pendenz» (1.15, Paket E, Design s5). Lädt mit todo-create-modal.tsx (dynamisch beim
+   Öffnen), nicht mit der Route: das CSS-Budget von /todos und /my-tasks bleibt unverändert.
+   Grundaufbau (Kopf, Spalten, Fuss) kommt aus .todo-edit-* in todos.css. */
+
+/* Bereich der Kürzel (useShortcut scopeRef) ohne eigenes Layout */
+.todo-create-scope { display: contents; }
+
+/* Verantwortlich: Chips mit × und dahinter die Auswahl «Person oder Gruppe …» */
+.todo-create-people {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2);
+  min-height: var(--field-height-inline); padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--control-border); border-radius: var(--radius-sm); background: var(--panel-solid);
+}
+.todo-create-people:focus-within { border-color: var(--accent); box-shadow: var(--focus-ring); }
+.todo-create-chips { display: contents; list-style: none; margin: 0; padding: 0; }
+.todo-create-modal .todo-create-chip { gap: var(--space-2); padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3); }
+.todo-create-people-picker { flex: 1 1 160px; min-width: 140px; }
+.todo-create-people .todo-create-people-picker .mini-menu-trigger {
+  width: 100%; min-width: 0; justify-content: space-between; border: 0; box-shadow: none;
+  color: var(--muted); font-size: var(--text-sm);
+}
+
+/* «Jede Person einzeln» / «Gemeinsam» nebeneinander, Erklärsatz darunter */
+.todo-collective-modes-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.todo-collective-mode-note { margin: 0; }
+
+/* «Als Abgabe einsammeln» und «Auch über einen Link» */
+.todo-create-collect { display: grid; gap: var(--space-2); }
+.todo-create-option {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-3); align-items: start;
+  padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); font-size: var(--text-sm); cursor: pointer;
+}
+.todo-create-option:focus-within { box-shadow: var(--focus-ring); }
+.todo-create-option input { margin: 3px 0 0; accent-color: var(--accent); }
+.todo-create-option-sub { margin-left: var(--space-5); }
+.todo-create-option-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.todo-create-option-text strong { font-weight: 600; }
+.todo-create-option-text small { color: var(--muted); line-height: var(--leading-snug); }
+.todo-create-kbd {
+  margin-left: var(--space-1); padding: 0 var(--space-1); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  font-family: inherit; font-size: var(--text-xs); font-weight: 500; color: var(--muted);
+}
+
+/* «Weitere Angaben»: Status, Dateien, Protokoll eingeklappt */
+.todo-create-more { display: grid; gap: var(--space-4); }
+.todo-create-more-toggle { justify-self: start; display: inline-flex; align-items: center; gap: var(--space-2); width: auto; }
+.todo-create-more-toggle small { font-size: var(--text-xs); }
+.todo-create-more-body { display: flex; flex-direction: column; gap: var(--space-5); }
+.todo-create-more-body[hidden] { display: none; }
+
+/* Fälligkeit: Schnellwahl unter dem Datum */
+.todo-create-due-quick { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.todo-create-due-chip {
+  --button-bg: var(--panel-solid);
+  --button-hover-bg: var(--panel-solid);
+  display: inline-flex; align-items: center; width: auto; min-height: 26px; padding: 2px var(--space-3);
+  border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--button-bg);
+  color: var(--muted); font-size: var(--text-xs); font-weight: 500;
+}
+.todo-create-due-chip:hover { border-color: var(--border-strong); color: var(--text); }
+.todo-create-due-chip[aria-pressed="true"] { --button-bg: var(--accent-soft); border-color: var(--accent); color: var(--text); }
+
+/* Busse (nur mit Kassenrecht) */
+.todo-create-fine {
+  display: grid; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md);
+  background: var(--bg); font-size: var(--text-sm);
+}
+.todo-create-fine small { font-size: var(--text-xs); line-height: var(--leading-snug); }
+
+/* Fuss: Kürzel-Hinweis links */
+.todo-create-hint { font-size: var(--text-xs); }
+
+@media (max-width: 640px) {
+  .todo-collective-modes-columns { grid-template-columns: minmax(0, 1fr); }
+  .todo-create-hint { display: none; }
+}
