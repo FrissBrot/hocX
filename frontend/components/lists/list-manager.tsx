@@ -2,6 +2,7 @@
 
 import { DocumentExportDialog } from "@/components/documents/export-dialog";
 import { ListImportDialog } from "@/components/lists/list-import-dialog";
+import { ListCircleBadge, ListCircleNotice, useBoundListErrorMessage } from "@/components/lists/list-circle-badge";
 import { useParticipantSelectable } from "@/contexts/participant-date-context";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
@@ -34,6 +35,7 @@ import {
   StructuredListDefinition,
   StructuredListEntry,
   ListValues,
+  ListCircleBinding,
 } from "@/types/api";
 
 type ListManagerProps = {
@@ -45,6 +47,10 @@ type ListManagerProps = {
   autoOpenId?: string | null;
   /** «Abgeschlossene Daten ändern» (history.edit, 1.13): historische Ansichten freischalten. */
   canEditHistory?: boolean;
+  /** Kreise aus Listen (1.16): welche Listen Lesekreise steuern (GET /api/list-circle-bindings) */
+  circleBindings?: ListCircleBinding[];
+  /** «Lesekreise verwalten»: Link in die Verwaltung am Kennzeichen */
+  canManageCircles?: boolean;
 };
 
 type ListDefinitionFormState = {
@@ -114,11 +120,18 @@ export function ListManager({
   availableEvents,
   autoOpenId = null,
   canEditHistory = false,
+  circleBindings = [],
+  canManageCircles = false,
 }: ListManagerProps) {
   const isParticipantSelectable = useParticipantSelectable();
   const t = useTranslations("lists");
   const showToast = useToast();
   const confirm = useConfirm();
+  const boundListError = useBoundListErrorMessage();
+  const tCircles = useTranslations("listsCircles");
+  const bindingOf = (listId: string | null | undefined) => circleBindings.find((binding) => binding.list_id === listId) ?? null;
+  // Gebundene Liste: Schreiben verlangt eine frische Bestätigung (Step-up-Dialog mit diesem Text)
+  const stepUpFor = (listId: string) => (bindingOf(listId) ? { stepUpDescription: tCircles("stepUp") } : {});
   const [lists, setLists] = useState(initialLists);
   const [entriesByList, setEntriesByList] = useState(initialEntriesByList);
   const [selectedListId, setSelectedListId] = useState<string | null>(
@@ -208,7 +221,7 @@ export function ListManager({
       setModalOpen(false);
       showToast(editingListId ? t("toasts.listSaved") : t("toasts.listCreated"), "success");
     } catch (error) {
-      showToast(error instanceof Error ? error.message : t("toasts.listSaveFailed"), "error");
+      showToast(boundListError(error) ?? (error instanceof Error ? error.message : t("toasts.listSaveFailed")), "error");
     }
   }
 
@@ -322,7 +335,7 @@ export function ListManager({
       setSelectedListId((current) => (current === listId ? (remainingLists[0]?.id ?? null) : current));
       showToast(t("toasts.listDeleted"), "success");
     } catch (error) {
-      showToast(listDeleteErrorMessage(error, t) ?? (error instanceof Error ? error.message : t("toasts.listDeleteFailed")), "error");
+      showToast(listDeleteErrorMessage(error, t) ?? boundListError(error) ?? (error instanceof Error ? error.message : t("toasts.listDeleteFailed")), "error");
     }
   }
 
@@ -331,6 +344,7 @@ export function ListManager({
       const created = await browserApiFetch<StructuredListEntry>(`/api/lists/${listId}/entries`, {
         method: "POST",
         body: JSON.stringify(payload),
+        ...stepUpFor(listId),
       });
       setEntriesByList((current) => ({
         ...current,
@@ -339,7 +353,7 @@ export function ListManager({
       showToast(t("toasts.entryCreated"), "success");
       return true;
     } catch (error) {
-      showToast(error instanceof Error ? error.message : t("toasts.entryCreateFailed"), "error");
+      showToast(boundListError(error) ?? (error instanceof Error ? error.message : t("toasts.entryCreateFailed")), "error");
       return false;
     }
   }
@@ -353,6 +367,7 @@ export function ListManager({
       const updated = await browserApiFetch<StructuredListEntry>(`/api/list-entries/${entryId}`, {
         method: "PATCH",
         body: JSON.stringify(payload),
+        ...stepUpFor(listId),
       });
       setEntriesByList((current) => ({
         ...current,
@@ -361,7 +376,7 @@ export function ListManager({
       showToast(t("toasts.entrySaved"), "success");
       return true;
     } catch (error) {
-      showToast(error instanceof Error ? error.message : t("toasts.entrySaveFailed"), "error");
+      showToast(boundListError(error) ?? (error instanceof Error ? error.message : t("toasts.entrySaveFailed")), "error");
       return false;
     }
   }
@@ -374,14 +389,14 @@ export function ListManager({
     });
     if (!ok) return;
     try {
-      await browserApiFetch(`/api/list-entries/${entryId}`, { method: "DELETE" });
+      await browserApiFetch(`/api/list-entries/${entryId}`, { method: "DELETE", ...stepUpFor(listId) });
       setEntriesByList((current) => ({
         ...current,
         [listId]: (current[listId] ?? []).filter((entry) => entry.id !== entryId),
       }));
       showToast(t("toasts.entryDeleted"), "success");
     } catch (error) {
-      showToast(error instanceof Error ? error.message : t("toasts.entryDeleteFailed"), "error");
+      showToast(boundListError(error) ?? (error instanceof Error ? error.message : t("toasts.entryDeleteFailed")), "error");
     }
   }
 
@@ -535,6 +550,7 @@ export function ListManager({
                         <SearchInput value={search} onChange={setSearch} placeholder={t("searchList", { name: displayedDefinition.name })} />
                         {showUnassignedFilter && <button type="button" className={`button-secondary${onlyUnassigned ? " list-manager-filter-active" : ""}`} aria-pressed={onlyUnassigned} onClick={() => setOnlyUnassigned((value) => !value)}><span className="list-manager-dot" />{t("unassigned", { count: unassignedCount })}</button>}
                         <span className="muted">{displayedDefinition.description} · {t("sidebar.entryCount", { count: displayedEntries.length })}{displayedDefinition.updated_at ? ` · ${t("changed", { date: formatDate(displayedDefinition.updated_at) })}` : ""}</span>
+                        {isLive ? <ListCircleBadge binding={bindingOf(selectedList.id)} canManageCircles={canManageCircles} /> : null}
                       </div>
                     }
                     headingActions={
@@ -649,6 +665,7 @@ export function ListManager({
         <ModalSaveForm id="list-definition-form" className="list-definition-form" onSubmit={saveDefinition}>
           <div className="list-definition-layout">
             <div className="list-definition-main grid">
+              {editingListId ? <ListCircleNotice binding={bindingOf(editingListId)} /> : null}
               <div className="two-col">
                 <label className="field-stack"><span className="field-label">{t("formModal.name")}</span>
                   <input value={form.name} placeholder={t("formModal.namePlaceholder")} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} required />

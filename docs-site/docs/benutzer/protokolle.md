@@ -371,6 +371,10 @@ liest das PDF des abgeschlossenen Protokolls auch mit dessen Bildern und Listen,
 Rechte zu brauchen. Für vertrauliche Protokolle gilt zusätzlich die
 [Klassifizierung](#klassifizierung).
 
+Kommt der Lesekreis aus einer Liste ([Lesekreise aus Listen](rollen.md#lesekreise-aus-listen)),
+zeigt der Kopf des Editors «Lesekreis: … · aus Liste», und in der Auswahl steht der Zusatz
+«(aus Liste)». Wer die Liste bearbeitet, ändert damit, wer das Protokoll lesen darf.
+
 ### Lesekreis aus einer Liste: Stand beim Abschluss {#lesekreis-stand}
 
 Kommen die Personen eines Lesekreises aus einer [Liste](rollen.md#lesekreise-aus-listen), hält
@@ -387,7 +391,7 @@ später in die Gruppe kommt, liest es nicht; wer die Gruppe verlässt, liest es 
   gilt der dann aktuelle Stand der Liste.
 - Wer «Lesekreise verwalten» hat, kann eine Person einem Stand nachträglich zulassen oder sie daraus
   entfernen. Das gilt für alle Protokolle mit diesem Stand und wird protokolliert (Verlauf des
-  Lesekreises). Die Bedienung dafür folgt mit dem nächsten Teil von 1.16.
+  Lesekreises). Die Bedienung dafür folgt in einem späteren Schritt.
 - Lesekreise ohne Liste verhalten sich wie bisher; ein festgehaltener Stand lässt sich nicht als
   Lesekreis für ein anderes Protokoll wählen.
 - Übernehmen aus dem letzten Protokoll (Inhalte, offene Pendenzen, Bussen im PDF) behandelt den

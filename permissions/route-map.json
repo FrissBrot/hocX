@@ -4648,6 +4648,11 @@
       "handler": "protocols.list_protocols",
       "requires": [
         "meetings.read"
+      ],
+      "branches": [
+        "meetings.edit",
+        "reading_circles.manage",
+        "templates.manage"
       ]
     },
     "POST /api/protocols/from-template": {
@@ -4699,6 +4704,11 @@
       "handler": "protocols.get_protocol",
       "requires": [
         "meetings.read"
+      ],
+      "branches": [
+        "meetings.edit",
+        "reading_circles.manage",
+        "templates.manage"
       ]
     },
     "PATCH /api/protocols/{protocol_id}": {

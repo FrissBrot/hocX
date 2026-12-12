@@ -123,6 +123,11 @@ class ProtocolRead(PublicIdModel):
     template_id: uuid.UUID
     # Lesekreis (1.15, K2): NULL = bisherige Leseregel; ändern über PUT /protocols/{id}/reading-circle
     reading_circle_id: uuid.UUID | None = None
+    # 1.16 (L2/L3): Name des Lesekreises (auch eines eingefrorenen Stands, der in der Kreisliste fehlt;
+    # nur für Personen, die Kreise zur Auswahl sehen) und «Stand vom» (frozen_at des Stands, sonst None).
+    # Nur in GET /protocols und GET /protocols/{id} gefüllt (_build_protocol_reads).
+    reading_circle_name: str | None = None
+    reading_circle_frozen_at: datetime | None = None
     # Klassifizierung (1.15, K3): gewählte Stufe und Mindeststufe aus dem Inhalt (0 öffentlich,
     # 1 intern, 2 vertraulich); wirksam ist das Maximum. Ändern: PUT /protocols/{id}/classification
     classification: int = 1

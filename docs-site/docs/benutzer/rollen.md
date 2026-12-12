@@ -206,6 +206,30 @@ und von Hand gewählten Personen:
   wird sein Lesekreis archiviert; er behält die letzten Mitglieder. Solche Lesekreise heissen immer
   wie ihr Eintrag und lassen sich nur archivieren, nicht löschen.
 
+**Bedienen** (unter **Zugriff → Lesekreise**, Listen wählen kann nur, wer auch «Sitzungen bearbeiten»
+hat):
+
+- Im Dialog eines Lesekreises schaltet **Personen aus einer Liste übernehmen** den Abschnitt
+  **Mitglieder aus Liste** ein: **Liste**, **Personenspalte** und optional **Nur Einträge mit**
+  (eine Textspalte) samt **Wert**. Darunter zeigt hocX, was die Bindung heute ergibt («ergibt heute
+  7 Personen · 2 ohne Leserecht · 1 ohne Login») und wie viele Personen die Liste bearbeiten und
+  damit den Lesekreis verändern können. **Speichern** bindet die Liste.
+- Die Personen aus der Liste stehen im Dialog unter **Personen aus der Liste**, markiert mit
+  «ohne Login» bzw. «ohne Leserecht»; einzeln ändern lassen sie sich nur in der Liste.
+- Schalter wieder aus und **Speichern** löst die Bindung. **Personen aus der Liste als von Hand
+  gewählte Mitglieder behalten** (vorgewählt) entscheidet, ob die Personen bleiben.
+- **Kreise aus Gruppenliste** (neben **Neuer Lesekreis**): Liste, **Bezeichnungsspalte** und
+  **Personenspalte** wählen; die Vorschau zeigt je Eintrag den künftigen Lesekreis mit seinen
+  Personen («neu» bzw. «besteht»). Die Spalten sind mit den Rollen der Liste vorbelegt.
+- In der Übersicht trägt ein solcher Lesekreis das Kennzeichen «aus Liste «…»» bzw. «aus
+  Gruppenliste «…»». Im Aktionsmenü: **Verlauf** (Bindungen, Abgleiche mit Anlass, wer die Liste
+  geändert hat, wer dazukam und wer wegfiel), **Jetzt abgleichen** und bei Gruppenlisten
+  **Gruppenliste lösen** (die Lesekreise bleiben, ihre Personen werden zu von Hand gewählten
+  Mitgliedern).
+- In der Liste selbst zeigt das Kennzeichen **Steuert Lesekreise: …**, welche Lesekreise sie
+  bestimmt (siehe [Listen](listen.md#lesekreise)). Beim Zuweisen einer neuen Pendenz heisst ein
+  solcher Lesekreis «Gruppe «…» aus Liste».
+
 Regeln:
 
 - Eine Liste an einen Lesekreis binden oder die Bindung lösen kann nur, wer «Lesekreise verwalten»

@@ -391,6 +391,11 @@ def test_todo_groups_show_list_circles_to_list_editors(db, org):
     circles = {g.name: set(g.participant_ids) for g in groups if g.kind == "circle"}
     assert set(circles) == {"Technik"}
     assert circles["Technik"] == {org.people["anna"].public_id, org.ohne_login.public_id}
+    # Beschriftung «aus Liste» in der Gruppenwahl (L3)
+    assert all(g.from_list for g in groups if g.kind == "circle")
+    manager = dataclasses.replace(org.users["verwalter"], permissions=org.users["verwalter"].permissions | EDIT | {P.PARTICIPANTS_READ})
+    labels = {g.name: g.from_list for g in group_routes.list_todo_assign_groups(db=db, user=manager) if g.kind == "circle"}
+    assert labels == {"Technik": True, "Von Hand": False}
 
 
 # ── Mandantentrennung ────────────────────────────────────────────────────────────────────────

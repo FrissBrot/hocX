@@ -417,3 +417,19 @@ def test_database_rejects_cross_tenant_copy(db, org):
         db.execute(text("INSERT INTO circle (tenant_id, name, frozen_from_id, frozen_at) VALUES (:t, 'Fremdkopie', :c, now())"),
                    {"t": org.other.id, "c": org.circle.id})
     savepoint.rollback()
+
+
+def test_protocol_read_carries_circle_name_and_state_date(db, org):
+    from app.api.routes import protocols as protocol_routes
+
+    protocol = _close(db, _protocol(db, org, "H-1"))
+    copy = db.get(Circle, protocol.reading_circle_id)
+    editor = protocol_routes.get_protocol(protocol.public_id, db=db, user=org.users["schreiber"])
+    assert editor.reading_circle_id == copy.public_id
+    assert editor.reading_circle_name == "TK" and editor.reading_circle_frozen_at == copy.frozen_at
+    # Leser ohne Kreis-Auswahl: «Stand vom» ja, Name nein (wie GET /reading-circles)
+    reader = protocol_routes.get_protocol(protocol.public_id, db=db, user=org.users["anna"])
+    assert reader.reading_circle_name is None and reader.reading_circle_frozen_at == copy.frozen_at
+    # Offenes Protokoll mit Ursprungskreis: Name, kein Stand
+    open_one = protocol_routes.get_protocol(_protocol(db, org, "H-2", day=2).public_id, db=db, user=org.users["schreiber"])
+    assert open_one.reading_circle_name == "TK" and open_one.reading_circle_frozen_at is None
