@@ -1,0 +1,245 @@
+/* «Design ändern» im Protokoll (Designer D4, 1.15): Seitenpanel rechts. Geladen nur mit dem Panel
+   (protocol-design-panel.tsx per import() aus protocol-header.tsx) - zählt nicht zum CSS-Budget der
+   Protokollseite (scripts/check-bundle-budget.py). Siehe design/DESIGN.md Abschnitt 10. Das Andocken rechts (.modal-backdrop:has(...)) steht in
+   globals.css neben dem Rollen-Seitenpanel. */
+
+.protocol-design-panel.modal-shell {
+  width: min(480px, 100%);
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  border-radius: var(--radius-xl) 0 0 var(--radius-xl);
+  background: var(--panel-solid);
+}
+
+.protocol-design-panel .modal-footer {
+  border-radius: 0 0 0 var(--radius-xl);
+}
+
+.protocol-design-head {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.protocol-design-head h2 {
+  margin: 0;
+  font-size: var(--text-xl);
+  line-height: var(--leading-tight);
+}
+
+.protocol-design-eyebrow {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.protocol-design-body {
+  display: grid;
+  gap: var(--space-5);
+  align-content: start;
+}
+
+.protocol-design-preview {
+  display: grid;
+  place-items: center;
+  gap: var(--space-2);
+  min-height: 240px;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--neutral-bg);
+}
+
+.protocol-design-preview img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-xs);
+  box-shadow: var(--shadow-soft);
+}
+
+.protocol-design-group {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.protocol-design-styles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.protocol-design-style {
+  width: auto;
+  min-height: 0;
+  display: grid;
+  gap: var(--space-1);
+  justify-items: center;
+  align-content: start;
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--panel-solid);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
+}
+
+.protocol-design-style:hover {
+  border-color: var(--border-strong);
+}
+
+.protocol-design-style img,
+.protocol-design-style-brand {
+  width: 100%;
+  aspect-ratio: 210 / 148;
+  object-fit: cover;
+  object-position: top;
+  border-radius: var(--radius-xs);
+  background: var(--neutral-bg);
+}
+
+.protocol-design-style-brand {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+
+.protocol-design-style-active,
+.protocol-design-style-active:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.protocol-design-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.protocol-design-swatch {
+  min-width: 32px;
+  min-height: 32px;
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  color: var(--on-scrim);
+  cursor: pointer;
+}
+
+.protocol-design-swatch-active {
+  box-shadow: 0 0 0 2px var(--panel-solid), 0 0 0 4px var(--text);
+}
+
+.protocol-design-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.protocol-design-chip {
+  width: auto;
+  min-height: 0;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--panel-solid);
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.protocol-design-chip-on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-weight: 600;
+}
+
+.protocol-design-scopes {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.protocol-design-scope {
+  min-height: 0;
+  display: grid;
+  gap: 2px;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--panel-solid);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.protocol-design-scope-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.protocol-design-scope-title {
+  font-weight: 600;
+}
+
+.protocol-design-scope-hint {
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.protocol-design-note {
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--info-bg);
+  color: var(--info-fg);
+  font-size: var(--text-sm);
+}
+
+.protocol-design-note-warning {
+  background: var(--warning-bg);
+  color: var(--warning-fg);
+}
+
+.protocol-design-note p {
+  margin: 0;
+}
+
+.protocol-design-note p + p {
+  margin-top: var(--space-1);
+}
+
+.protocol-design-note a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.protocol-design-designer-link {
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .protocol-design-panel.modal-shell {
+    border-radius: 0;
+  }
+
+  .protocol-design-swatch {
+    width: var(--touch-target);
+    height: var(--touch-target);
+  }
+
+  .protocol-design-chip {
+    min-height: var(--touch-target);
+  }
+}

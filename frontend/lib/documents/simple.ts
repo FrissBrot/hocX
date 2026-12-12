@@ -2,8 +2,8 @@
 // Beschreibung aus dem Backend zu (backend/app/documents/simple.py) und liest/schreibt deren
 // Einstellungen über Pfade. Bearbeitet wird dieselbe Vorlage wie im Modus «Erweitert».
 
-import type { SimpleBlock, SimpleCatalog, SimpleSetting } from "@/lib/documents/api";
-import type { Condition, Inline, TemplateNode, TextContent } from "@/lib/documents/layout";
+import type { QuickChanges, SimpleBlock, SimpleCatalog, SimpleSetting } from "@/lib/documents/api";
+import type { BrandOverrides, Condition, Inline, TemplateContent, TemplateNode, TextContent } from "@/lib/documents/layout";
 
 /** Erster passender Baustein oder null («Eigener Bereich»). */
 export function matchSimpleBlock(catalog: SimpleCatalog, node: TemplateNode): SimpleBlock | null {
@@ -102,4 +102,33 @@ export function setVariant(node: TemplateNode, kind: string, variant: string): T
   if (!merged.variant && !merged.corners) delete appearance[kind];
   else appearance[kind] = merged;
   return { ...node, appearance };
+}
+
+/** Name eines Abschnitts im Einfach-Modus (eigener Name, Titel, Baustein, Komponente bzw. Knotentyp).
+ * ``t`` ist der Übersetzer von «documentStudio»; gemeinsam für Designer und «Design ändern» (D4). */
+export function blockLabel(t: (key: string) => string, blockKey: string | null, node: TemplateNode): string {
+  if (node.name) return node.name;
+  // Abschnitte und Kästen mit Titel heissen wie ihr Titel
+  const title = plainText(node.title as TextContent | undefined);
+  if (title) return title;
+  if (blockKey && blockKey !== "group" && blockKey !== "data") return t(`simple.block.${blockKey}.name`);
+  if (node.type === "data_block") return t(`component.${String(node.component)}`);
+  return t(`nodeType.${node.type}`);
+}
+
+/** Änderungen von «Design ändern» auf einen Inhalt anwenden - dieselbe Wirkung wie im Backend
+ * (documents/session_design.py::apply_quick_changes): Farbe setzt Haupt- und Überschriftenfarbe. */
+export function applyQuickChanges(content: TemplateContent, changes: QuickChanges): TemplateContent {
+  const overrides: BrandOverrides = { ...(content.settings.brand_overrides ?? {}) };
+  if (changes.appearance_base !== undefined) overrides.appearance_base = changes.appearance_base as BrandOverrides["appearance_base"];
+  if (changes.primary !== undefined) {
+    overrides.primary = changes.primary;
+    overrides.heading = changes.primary;
+  }
+  const sections = changes.sections ?? {};
+  return {
+    ...content,
+    settings: { ...content.settings, brand_overrides: overrides },
+    body: content.body.map((node) => (node.id in sections ? { ...node, enabled: sections[node.id] } : node)),
+  };
 }
