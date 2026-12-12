@@ -317,6 +317,8 @@ class EventService:
                 self._apply_default_cycle_assignments(db, event.id, next_start, tenant_id=event.tenant_id)
             # Verschoben: Rückmeldungen zurücksetzen und Betroffene benachrichtigen (1.16, Q7)
             event_attendance_service.on_event_rescheduled(db, event, previous_date, previous_start)
+            # Schreibpfad: Liste nach Datum (Ein-/Austritt) bzw. Tag-Vorgabe nachführen
+            event_attendance_service.sync_events(db, [event])
         except Exception:
             db.rollback()
             raise

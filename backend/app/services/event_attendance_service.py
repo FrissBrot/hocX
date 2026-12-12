@@ -281,6 +281,127 @@ def sync_rows(db: Session, event: Event, protocols: list[Protocol] | None = None
     return rows_for(db, event)
 
 
+@dataclass
+class RowView:
+    """Lesesicht einer Zeile (gespeichert oder nur berechnet): GET-Routen schreiben nie (SECURITY-RULES
+    3.1). Fehlende Eingeladene erscheinen virtuell, bis ein Schreibpfad oder der Job sie anlegt."""
+
+    id: int | None
+    participant_id: int | None
+    participant_name_snapshot: str
+    expected: str = "expected"
+    rsvp: str | None = None
+    rsvp_at: datetime | None = None
+    rsvp_late: bool = False
+    rsvp_channel: str | None = None
+    status: str | None = None
+    no_longer_invited: bool = False
+
+    @classmethod
+    def of(cls, row: EventAttendance, *, no_longer_invited: bool | None = None) -> RowView:
+        return cls(
+            id=row.id, participant_id=row.participant_id, participant_name_snapshot=row.participant_name_snapshot,
+            expected=row.expected, rsvp=row.rsvp, rsvp_at=row.rsvp_at, rsvp_late=row.rsvp_late, rsvp_channel=row.rsvp_channel,
+            status=row.status, no_longer_invited=row.no_longer_invited if no_longer_invited is None else no_longer_invited,
+        )
+
+
+def virtual_rows(db: Session, event: Event, protocols: list[Protocol] | None = None) -> list[RowView]:
+    """Was ``sync_rows`` ergäbe, ohne zu schreiben: gespeicherte Zeilen plus noch nicht angelegte
+    Eingeladene; wer herausgefallen ist, erscheint wie nach dem Abgleich (mit Vermerk bzw. gar nicht)."""
+    stored = rows_for(db, event)
+    if not event.attendance_enabled or event.attendance_closed_at is not None:
+        return [RowView.of(row) for row in stored]
+    invited = invited_people(db, event, protocols)
+    views: list[RowView] = []
+    seen: set[int] = set()
+    for row in stored:
+        if row.participant_id is None or row.expected == "guest":
+            views.append(RowView.of(row))
+        elif row.participant_id in invited:
+            view = RowView.of(row, no_longer_invited=False)
+            view.participant_name_snapshot = invited[row.participant_id][:300]
+            views.append(view)
+        elif row.rsvp is not None or row.status is not None:
+            views.append(RowView.of(row, no_longer_invited=True))
+        if row.participant_id is not None:
+            seen.add(row.participant_id)
+    for participant_id, name in invited.items():
+        if participant_id not in seen:
+            views.append(RowView(id=None, participant_id=participant_id, participant_name_snapshot=(name or "")[:300]))
+    views.sort(key=lambda view: (view.participant_name_snapshot.lower(), view.id or 0))
+    return views
+
+
+def own_view(db: Session, event: Event, user_id: int) -> RowView | None:
+    """Eigene Zeile (gespeichert oder virtuell), ohne zu schreiben."""
+    row = own_row(db, event, user_id)
+    if row is not None:
+        if row.expected == "guest" or event.attendance_closed_at is not None or not event.attendance_enabled:
+            return RowView.of(row)
+        invited = user_id in invited_people(db, event)
+        if invited:
+            return RowView.of(row, no_longer_invited=False)
+        return RowView.of(row, no_longer_invited=True) if (row.rsvp or row.status) else None
+    if event.attendance_enabled and event.attendance_closed_at is None:
+        name = invited_people(db, event).get(user_id)
+        if name is not None:
+            return RowView(id=None, participant_id=user_id, participant_name_snapshot=name[:300])
+    return None
+
+
+def sync_open_events(db: Session, *, today: date, batch: int = 500) -> int:
+    """Job event_attendance_sync: Listen offener Termine mit Anwesenheit nachführen (Eintritt, Austritt,
+    Rollen, Kreise, Vorgaben). Jeder Termin in eigener Transaktion, Systemkontext."""
+    from app.core.error_log import record_system_error
+
+    events = list(db.execute(
+        select(Event.id).where(
+            Event.attendance_enabled.is_(True), Event.attendance_closed_at.is_(None), Event.is_cancelled.is_(False),
+            or_(Event.event_end_date >= today - timedelta(days=1), Event.event_date >= today - timedelta(days=1)),
+        ).order_by(Event.event_date, Event.id).limit(batch)
+    ).scalars())
+    count = 0
+    for event_id in events:
+        try:
+            event = db.get(Event, event_id)
+            if event is not None:
+                sync_rows(db, event)
+                db.commit()
+                count += 1
+        except Exception as exc:  # ein Termin darf den Lauf nicht abbrechen
+            db.rollback()
+            record_system_error(db, exc=exc)
+    return count
+
+
+def sync_events(db: Session, events: Iterable[Event]) -> None:
+    """Schreibpfade (Einstellungen, Vorgaben, Kreise): betroffene offene Termine sofort nachführen."""
+    for event in events:
+        if event.attendance_enabled and event.attendance_closed_at is None:
+            sync_rows(db, event)
+
+
+def open_events_for_template(db: Session, tenant_id: int, template_id: int, *, today: date) -> list[Event]:
+    return list(db.scalars(
+        select(Event).join(Protocol, Protocol.event_id == Event.id).where(
+            Event.tenant_id == tenant_id, Protocol.template_id == template_id, Event.attendance_closed_at.is_(None),
+            Event.event_date >= today,
+        )
+    ))
+
+
+def open_events_for_circle(db: Session, tenant_id: int, circle_id: int, *, today: date) -> list[Event]:
+    """Offene Termine, deren Einladungskreis (gesetzt oder über die Vorlage) dieser Kreis ist."""
+    via_template = select(Protocol.event_id).join(Template, Template.id == Protocol.template_id).where(
+        Template.tenant_id == tenant_id, Template.default_invitation_circle_id == circle_id,
+    )
+    return list(db.scalars(select(Event).where(
+        Event.tenant_id == tenant_id, Event.attendance_closed_at.is_(None), Event.event_date >= today,
+        or_(Event.invitation_circle_id == circle_id, Event.id.in_(via_template)),
+    )))
+
+
 # ── Sicht und Rechte (Konzept 5.1/5.3, Q5/Q6) ─────────────────────────────────────────────
 
 
@@ -402,9 +523,11 @@ def set_status(db: Session, event: Event, participant_id: int, value: str | None
         if current_name is None:
             raise _not_invited()
         name = name or current_name
+        # Eingeladen, aber noch nicht angelegt (virtuelle Zeile) -> erwartet; sonst Gast
+        expected = "expected" if participant_id in invited_people(db, event) else "guest"
         db.execute(insert(EventAttendance).values(
             tenant_id=event.tenant_id, event_id=event.id, participant_id=participant_id,
-            participant_name_snapshot=name[:300], expected="guest",
+            participant_name_snapshot=name[:300], expected=expected,
         ).on_conflict_do_nothing())
         row = own_row(db, event, participant_id)
     if row.status != value:
@@ -531,6 +654,24 @@ def summaries(db: Session, tenant_id: int, event_ids: Iterable[int]) -> dict[int
     return result
 
 
+def summary_of(rows: Iterable) -> Summary:
+    """Zahlen aus Zeilen bzw. Lesesichten (wie ``summaries``, ohne «nicht mehr eingeladen»)."""
+    summary = Summary()
+    for row in rows:
+        if row.no_longer_invited:
+            continue
+        summary.invited += 1
+        if row.rsvp == "accepted":
+            summary.accepted += 1
+        elif row.rsvp == "declined":
+            summary.declined += 1
+        else:
+            summary.open += 1
+        if row.status in STATUSES:
+            setattr(summary, row.status, getattr(summary, row.status) + 1)
+    return summary
+
+
 def my_rows(db: Session, tenant_id: int, user_id: int, event_ids: Iterable[int]) -> dict[int, EventAttendance]:
     ids = list(set(event_ids))
     if not ids:
@@ -540,9 +681,9 @@ def my_rows(db: Session, tenant_id: int, user_id: int, event_ids: Iterable[int])
     ))}
 
 
-def my_upcoming(db: Session, user: CurrentUser, *, today: date, limit: int = 50) -> list[tuple[Event, EventAttendance]]:
-    """Termine, zu denen die Person eingeladen ist (ab heute, nicht abgesagt). Vorher die Listen der
-    kommenden Termine mit Anwesenheit nachführen, damit neu Eingeladene sie sofort sehen."""
+def my_upcoming(db: Session, user: CurrentUser, *, today: date, limit: int = 50) -> list[tuple[Event, RowView]]:
+    """Termine, zu denen die Person eingeladen ist (ab heute, nicht abgesagt) - nur lesend: eine noch
+    nicht angelegte Einladung erscheint virtuell (Zeile entsteht beim Zu-/Absagen bzw. im Job)."""
     upcoming = list(db.scalars(
         select(Event).where(
             Event.tenant_id == user.current_tenant_id, Event.attendance_enabled.is_(True), Event.attendance_closed_at.is_(None),
@@ -550,10 +691,14 @@ def my_upcoming(db: Session, user: CurrentUser, *, today: date, limit: int = 50)
             Event.event_date <= today + timedelta(days=MY_EVENTS_DAYS),
         ).order_by(Event.event_date, Event.start_time.nulls_first(), Event.id).limit(200)
     ))
+    result: list[tuple[Event, RowView]] = []
     for event in upcoming:
-        sync_rows(db, event)
-    rows = my_rows(db, user.current_tenant_id, user.user_id, [event.id for event in upcoming])
-    return [(event, rows[event.id]) for event in upcoming if event.id in rows and not rows[event.id].no_longer_invited][:limit]
+        view = own_view(db, event, user.user_id)
+        if view is not None and not view.no_longer_invited:
+            result.append((event, view))
+        if len(result) >= limit:
+            break
+    return result
 
 
 # ── Protokoll: Block-Schnappschuss <-> Zeilen ─────────────────────────────────────────────
@@ -573,17 +718,22 @@ def _entry_int_id(entry: dict) -> int | None:
     return value if isinstance(value, int) and not isinstance(value, bool) else None
 
 
-def block_entries(db: Session, event: Event, rows: list[EventAttendance], previous_entries: list | None, excluded: set[int]) -> list[dict]:
+def block_entries(
+    db: Session, event: Event, rows: list, previous_entries: list | None, excluded: set[int], *, persist: bool = False,
+) -> list[dict]:
     """Schnappschuss eines Anwesenheitsblocks aus den Zeilen des Termins. Ein Status, der nur im Block
-    steht (Schreibweg ohne Zeilen-Abgleich), wird zuerst in die Zeile übernommen, statt ihn zu verlieren."""
+    steht (Schreibweg ohne Zeilen-Abgleich), wird übernommen statt verloren - in die Zeile nur auf
+    Schreibpfaden (``persist``), beim Lesen nur in den Schnappschuss."""
     by_id = {row.participant_id: row for row in rows if row.participant_id is not None}
     if event.attendance_closed_at is None:
         for entry in previous_entries or []:
             participant_id, value = _entry_int_id(entry), _entry_status(entry)
             row = by_id.get(participant_id)
             if row is not None and row.status is None and value not in (None, "absent"):
-                row.status, row.status_at = value, _now()
-                _mark_changed(db)
+                row.status = value
+                if persist and isinstance(row, EventAttendance):
+                    row.status_at = _now()
+                    _mark_changed(db)
     previous_by_id = {_entry_int_id(entry): entry for entry in previous_entries or [] if isinstance(entry, dict)}
     managed = {"participant_id", "participant_name", "status", "rsvp", "rsvp_at", "rsvp_late", "no_longer_invited", "guest"}
     entries = []
@@ -613,27 +763,36 @@ def block_entries(db: Session, event: Event, rows: list[EventAttendance], previo
     return entries
 
 
-def refresh_protocol_attendance(db: Session, protocol: Protocol, blocks: list[tuple[ProtocolElementBlock, str]]) -> bool:
+def refresh_protocol_attendance(
+    db: Session, protocol: Protocol, blocks: list[tuple[ProtocolElementBlock, str]], *, persist: bool = False,
+) -> bool:
     """Anwesenheitsblöcke eines offenen Protokolls aus dem Termin schreiben (ohne Commit; Aufrufer:
-    ProtocolService.refresh_membership_blocks). Liefert, ob sich ein Block geändert hat."""
+    ProtocolService.refresh_membership_blocks). ``persist``: Schreibpfad (Anlegen, Abgleich,
+    Abschluss) - Zeilen des Termins anlegen bzw. nachführen; sonst nur lesen (virtuelle Zeilen).
+    Liefert, ob sich ein Block geändert hat."""
     event = db.get(Event, protocol.event_id)
     if event is None:
         return False
-    if not event.attendance_enabled and any(code == "attendance" for _block, code in blocks):
+    if persist and not event.attendance_enabled and any(code == "attendance" for _block, code in blocks):
         event.attendance_enabled = True
         db.add(event)
         _mark_changed(db)
-    rows = sync_rows(db, event)
+    if not event.attendance_enabled and not any(code == "attendance" for _block, code in blocks):
+        rows: list = []
+    elif persist:
+        rows = sync_rows(db, event)
+    else:
+        rows = virtual_rows(db, event) if event.attendance_enabled else _template_views(db, event, protocol)
     changed = False
     for block, code in blocks:
         # Tiefe Kopie: die Matrix wird verschachtelt geändert, der Vergleich unten braucht den alten Stand
         config = copy.deepcopy(block.configuration_snapshot_json or {})
         if code == "attendance":
             excluded = {value for value in config.get("attendance_excluded_participant_ids") or [] if isinstance(value, int)}
-            config["attendance_entries"] = block_entries(db, event, rows, config.get("attendance_entries"), excluded)
+            config["attendance_entries"] = block_entries(db, event, rows, config.get("attendance_entries"), excluded, persist=persist)
             config["attendance_from_event"] = True
         elif code == "matrix":
-            _refresh_matrix(db, protocol, config)
+            _refresh_matrix(db, protocol, config, persist=persist)
         if config != (block.configuration_snapshot_json or {}):
             block.configuration_snapshot_json = config
             db.add(block)
@@ -692,7 +851,14 @@ def _internal_ids(db: Session, tenant_id: int, raw: Iterable) -> dict[str, int]:
     return {raw_value: found[public] for raw_value, public in parsed.items() if public in found}
 
 
-def _refresh_matrix(db: Session, protocol: Protocol, config: dict) -> None:
+def _template_views(db: Session, event: Event, protocol: Protocol) -> list[RowView]:
+    """Termin noch ohne eingeschaltete Anwesenheit (wird beim nächsten Schreibpfad eingeschaltet):
+    Liste aus den Eingeladenen wie bisher, ohne zu schreiben."""
+    return [RowView(id=None, participant_id=pid, participant_name_snapshot=name[:300])
+            for pid, name in sorted(invited_people(db, event, [protocol]).items(), key=lambda item: item[1].lower())]
+
+
+def _refresh_matrix(db: Session, protocol: Protocol, config: dict, *, persist: bool = False) -> None:
     """Eingebettete Anwesenheit einer Matrix-Spalte mit Termin aus dessen Zeilen schreiben (in place).
     Einträge tragen dort wie bisher die public UUID der Person."""
     for event_id, blocks in _matrix_bindings(config):
@@ -701,14 +867,14 @@ def _refresh_matrix(db: Session, protocol: Protocol, config: dict) -> None:
         # bzw. Bestand aus der Migration): eine Matrixzelle schaltet sie nie selbst ein
         if event is None or not event.attendance_enabled:
             continue
-        rows = sync_rows(db, event)
+        rows = sync_rows(db, event) if persist else virtual_rows(db, event)
         public = _public_ids(db, protocol.tenant_id, [row.participant_id for row in rows if row.participant_id is not None])
         for block in blocks:
             embedded = dict(block.get("configuration_snapshot_json") or {})
             previous = embedded.get("attendance_entries") or []
             id_map = _internal_ids(db, protocol.tenant_id, [entry.get("participant_id") for entry in previous if isinstance(entry, dict)])
             as_int = [{**entry, "participant_id": id_map.get(entry.get("participant_id"))} for entry in previous if isinstance(entry, dict)]
-            entries = block_entries(db, event, rows, as_int, set())
+            entries = block_entries(db, event, rows, as_int, set(), persist=persist)
             embedded["attendance_entries"] = [{**entry, "participant_id": public.get(entry["participant_id"])} for entry in entries if entry["participant_id"] in public]
             embedded["attendance_from_event"] = True
             block["configuration_snapshot_json"] = embedded

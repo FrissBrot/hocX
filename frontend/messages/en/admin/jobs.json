@@ -395,6 +395,10 @@
       "mfa_support_reset": {
         "title": "Passkey reset by support",
         "description": "Carries out passkey resets planned by hocX support after the 24-hour waiting period (only if the organisation did not cancel)."
+      },
+      "event_attendance_sync": {
+        "title": "Update event attendance lists",
+        "description": "Every 15 minutes: updates the lists of open events with attendance (circles, roles, joins and leaves, defaults). Read-only views already show new invitees until then."
       }
     },
     "kpis": {

@@ -356,8 +356,8 @@ def _with_own_rsvp(db: Session, user: CurrentUser, sessions: list[NextSessionRea
         event = public_id_service.get_by_public_id(db, Event, source.protocol.event_id, tenant_id=user.current_tenant_id)
         if event is None or not event.attendance_enabled:
             continue
-        event_attendance_service.sync_rows(db, event)
-        row = event_attendance_service.own_row(db, event, user.user_id)
+        # Nur lesen (SECURITY-RULES 3.1): eigene Einladung gespeichert oder virtuell
+        row = event_attendance_service.own_view(db, event, user.user_id)
         if row is not None and not row.no_longer_invited:
             # Termin-ID nur für die eigene Einladung (auch im neutralen Eintrag: zu-/absagen, K6)
             session.event_id = event.public_id
@@ -365,7 +365,6 @@ def _with_own_rsvp(db: Session, user: CurrentUser, sessions: list[NextSessionRea
             session.my_rsvp = row.rsvp
             session.my_rsvp_late = row.rsvp_late
             session.can_respond = event.attendance_closed_at is None and event_attendance_service._now() < event_attendance_service.starts_at(event)
-    db.commit()
     return sessions
 
 

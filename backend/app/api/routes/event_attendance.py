@@ -101,14 +101,14 @@ def _circle_ref(db: Session, tenant_id: int, circle_id: int | None) -> Attendanc
     return AttendanceCircleRef(id=circle.public_id, name=circle.name) if circle is not None else None
 
 
-def _reasons(db: Session, rows: list[EventAttendance]) -> dict[int, EventAttendanceReason]:
-    ids = [row.id for row in rows if row.rsvp == "declined"]
+def _reasons(db: Session, rows: list) -> dict[int, EventAttendanceReason]:
+    ids = [row.id for row in rows if row.rsvp == "declined" and row.id is not None]
     if not ids:
         return {}
     return {reason.attendance_id: reason for reason in db.scalars(select(EventAttendanceReason).where(EventAttendanceReason.attendance_id.in_(ids)))}
 
 
-def _row(row: EventAttendance, public: dict[int, uuid.UUID], reason: EventAttendanceReason | None) -> AttendanceRow:
+def _row(row, public: dict[int, uuid.UUID], reason: EventAttendanceReason | None) -> AttendanceRow:
     return AttendanceRow(
         participant_id=public.get(row.participant_id) if row.participant_id is not None else None,
         name=row.participant_name_snapshot, expected=row.expected, rsvp=row.rsvp, rsvp_at=row.rsvp_at, rsvp_late=row.rsvp_late,
@@ -120,10 +120,11 @@ def _row(row: EventAttendance, public: dict[int, uuid.UUID], reason: EventAttend
 def _read(db: Session, user: CurrentUser, event: Event, mine: EventAttendance | None) -> EventAttendanceRead:
     protocols = svc.event_protocols(db, event)
     defaults = svc.defaults_for(db, event, protocols)
-    rows = svc.sync_rows(db, event, protocols)
-    db.commit()
+    # Nur lesen (SECURITY-RULES 3.1): fehlende Eingeladene erscheinen virtuell; angelegt werden die
+    # Zeilen auf Schreibpfaden und im Job event_attendance_sync
+    rows = svc.virtual_rows(db, event, protocols)
     manage = svc.can_manage(user, event)
-    mine = next((row for row in rows if row.participant_id == user.user_id), mine)
+    mine = next((row for row in rows if row.participant_id == user.user_id), svc.RowView.of(mine) if mine is not None else None)
     # Sitzungen: die Liste folgt der Leseregel der Protokolle (Lesekreis, Stufe, Entwürfe, zugeordnete
     # Leser) - wer das Protokoll nicht lesen darf, sieht wie bisher nur die eigene Rückmeldung.
     from app.services.access_service import AccessService
@@ -155,14 +156,15 @@ def _read(db: Session, user: CurrentUser, event: Event, mine: EventAttendance | 
         default_source=defaults.source, default_label=defaults.label,
         rsvp_deadline_hours=event.rsvp_deadline_hours, effective_deadline_hours=effective_deadline,
         deadline_at=svc.deadline_at(event, effective_deadline), can_manage=manage, list_visible=list_visible,
-        counts=_counts(svc.summaries(db, event.tenant_id, [event.id]).get(event.id)),
+        counts=_counts(svc.summary_of(rows)),
         # Grund nur für die Leitung bzw. wer erfasst; Eingeladene sehen nur Zu-/Absagen (Q6)
         rows=[_row(row, public, reasons.get(row.id) if show_reasons else None) for row in rows] if list_visible else [],
-        me=_row(mine, public, reasons.get(mine.id)) if mine is not None else None,
+        me=_row(mine, public, reasons.get(mine.id) if mine.id is not None else None) if mine is not None else None,
         protocols=[AttendanceProtocolRef(id=p.public_id, title=p.title, status=p.status) for p in readable],
     )
     if show_reasons and any(reason.note for reason in reasons.values()):
-        # Zugriff auf Abmeldegründe nachvollziehbar (Konzept 5.2), ohne Inhalt
+        # Zugriff auf Abmeldegründe nachvollziehbar (Konzept 5.2), ohne Inhalt - einziger Eintrag beim
+        # Lesen, ins append-only Aktivitätsprotokoll (wie andere Zugriffsprotokolle), kein Fachzustand
         audit.log(db, action="attendance.reasons_viewed", actor=user, entity_type="event", entity_id=event.id,
                   details={"count": len(reasons)})
     return result
@@ -235,6 +237,8 @@ def put_attendance_settings(
             raise svc._closed()
         db.add(event)
         db.flush()
+        # Schreibpfad: Liste sofort nach dem neuen Kreis bzw. Schalter nachführen
+        svc.sync_events(db, [event])
         audit.log(db, action="event.attendance_settings_changed", actor=user, entity_type="event", entity_id=event.id, details=changes, commit=False)
         db.commit()
     return _read(db, user, event, svc.own_row(db, event, user.user_id))
@@ -357,15 +361,15 @@ def _refresh_protocols(db: Session, event) -> None:
 
     for protocol in svc.event_protocols(db, event):
         if protocol.status != "abgeschlossen":
-            ProtocolService().refresh_membership_blocks(db, protocol.id, commit=False)
+            ProtocolService().refresh_membership_blocks(db, protocol.id, commit=False, persist_attendance=True)
 
 
 # ── Meine Termine (eigene Rückmeldung, Ressourcenregel «eigene Daten») ───────────────────
 
 
-def _my_item(db: Session, event: Event, row: EventAttendance) -> MyEventItem:
+def _my_item(db: Session, event: Event, row) -> MyEventItem:
     deadline = svc.deadline_at(event, svc.effective_deadline_hours(db, event))
-    reason = db.get(EventAttendanceReason, row.id) if row.rsvp == "declined" else None
+    reason = db.get(EventAttendanceReason, row.id) if row.rsvp == "declined" and row.id is not None else None
     return MyEventItem(
         event_id=event.public_id, title=event.title, event_date=event.event_date, event_end_date=event.event_end_date,
         start_time=event.start_time, end_time=event.end_time, location=event.location, rsvp=row.rsvp, rsvp_late=row.rsvp_late,
@@ -377,8 +381,7 @@ def _my_item(db: Session, event: Event, row: EventAttendance) -> MyEventItem:
 @router.get("/my/events", response_model=list[MyEventItem])
 def list_my_events(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     """Termine, zu denen ich eingeladen bin (ab heute). Nur Eckdaten des Termins, keine Liste."""
-    items = svc.my_upcoming(db, user, today=swiss_today())
-    db.commit()
+    items = svc.my_upcoming(db, user, today=swiss_today())  # nur lesend, auch für neu Eingeladene
     return [_my_item(db, event, row) for event, row in items]
 
 
@@ -439,6 +442,9 @@ def put_template_attendance_defaults(
     template.default_invitation_circle_id = circle_id
     template.rsvp_deadline_hours = payload.rsvp_deadline_hours
     db.add(template)
+    db.flush()
+    # Kommende Termine der Vorlage gleich nachführen (Kreis der Vorlage gilt, wo am Termin keiner gesetzt ist)
+    svc.sync_events(db, svc.open_events_for_template(db, template.tenant_id, template.id, today=swiss_today()))
     audit.log(db, action="template.attendance_defaults_changed", actor=user, entity_type="template", entity_id=template.id,
               details={"enabled": payload.attendance_enabled_default, "circle": circle_id, "deadline": payload.rsvp_deadline_hours}, commit=False)
     db.commit()

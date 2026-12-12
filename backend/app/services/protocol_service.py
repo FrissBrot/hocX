@@ -1058,7 +1058,7 @@ class ProtocolService:
         entries.sort(key=lambda entry: (str(entry["date"]), str(entry["type"]), str(entry["participant_name"])))
         return entries
 
-    def refresh_membership_blocks(self, db: Session, protocol_id: int, *, commit: bool = True) -> None:
+    def refresh_membership_blocks(self, db: Session, protocol_id: int, *, commit: bool = True, persist_attendance: bool = False) -> None:
         """Mitgliedschaftsdaten offener Protokolle nachführen; manuelle Werte erhalten.
 
         Die bei Erstellung gespeicherten Listen veralten bei späteren Datumsänderungen.
@@ -1079,8 +1079,10 @@ class ProtocolService:
         # Matrix-Spalten mit Termin zeigen dessen Zeilen (event_attendance_service).
         from app.services import event_attendance_service
 
+        # persist_attendance: Schreibpfade legen die Zeilen des Termins an; Lesepfade (GET) berechnen
+        # fehlende Zeilen nur virtuell (SECURITY-RULES 3.1)
         changed = event_attendance_service.refresh_protocol_attendance(
-            db, protocol, [(block, code) for block, code in rows if code in ("attendance", "matrix")]
+            db, protocol, [(block, code) for block, code in rows if code in ("attendance", "matrix")], persist=persist_attendance,
         )
         changed = event_attendance_service.pop_changed(db) or changed
         rows = [(block, code) for block, code in rows if code == "entry_exit"]
@@ -1837,7 +1839,7 @@ class ProtocolService:
             db, protocol, has_attendance_block=event_attendance_service.protocol_has_attendance_block(db, protocol.id),
         )
         db.flush()
-        self.refresh_membership_blocks(db, protocol.id, commit=False)
+        self.refresh_membership_blocks(db, protocol.id, commit=False, persist_attendance=True)
 
     def sync_with_template(self, db: Session, protocol_id: int, *, dry_run: bool = False) -> dict:
         """Elemente eines offenen Protokolls nach dem aktuellen Stand seiner Vorlage neu
@@ -1973,7 +1975,7 @@ class ProtocolService:
         self._restore_agenda_order(
             db, protocol, old_elements=[element for element in old_elements if element.id not in deleted_ids], added_ids=added_ids
         )
-        self.refresh_membership_blocks(db, protocol.id, commit=False)
+        self.refresh_membership_blocks(db, protocol.id, commit=False, persist_attendance=True)
         db.flush()
         return summary
 
@@ -3016,7 +3018,7 @@ class ProtocolService:
         # Vor dem Einfrieren auch ohne vorheriges Öffnen die aktuellen Mitgliedschaften sichern.
         if has_status_transition and new_status == "abgeschlossen":
             protocol.protocol_date = values.get("protocol_date", protocol.protocol_date)
-            self.refresh_membership_blocks(db, protocol_id, commit=False)
+            self.refresh_membership_blocks(db, protocol_id, commit=False, persist_attendance=True)
         updated = self.repository.update(db, protocol, values, commit=not has_status_transition)
         if has_status_transition:
             updated = self._run_status_transition_hooks(

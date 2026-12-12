@@ -395,6 +395,10 @@
       "mfa_support_reset": {
         "title": "Passkey-Rücksetzung durch den Support",
         "description": "Führt geplante Rücksetzungen von Passkeys durch den hocX-Support nach der Wartefrist von 24 Stunden aus (nur ohne Abbruch durch die Organisation)."
+      },
+      "event_attendance_sync": {
+        "title": "Anwesenheit an Terminen nachführen",
+        "description": "Alle 15 Minuten: führt die Listen offener Termine mit Anwesenheit nach (Kreise, Rollen, Ein- und Austritte, Vorgaben). Lesende Ansichten zeigen neu Eingeladene bis dahin schon an."
       }
     },
     "kpis": {

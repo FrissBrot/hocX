@@ -219,6 +219,13 @@ def replace_members(db: Session, actor: CurrentUser, circle: Circle, members: li
     role_ids, user_ids = _resolve_members(db, circle.tenant_id, members)
     _replace_members(db, circle, role_ids, user_ids)
     circle.updated_at = datetime.now(UTC)
+    # Anwesenheit pro Termin (1.16): kommende Termine mit diesem Einladungskreis nachführen
+    from app.services import event_attendance_service
+    from app.services.event_service import swiss_today
+
+    event_attendance_service.sync_events(
+        db, event_attendance_service.open_events_for_circle(db, circle.tenant_id, circle.id, today=swiss_today()),
+    )
     audit.log(db, action="circle.members_replaced", actor=actor, entity_type="circle", entity_id=circle.id,
               details={"roles": len(role_ids), "people": len(user_ids)})
     db.commit()

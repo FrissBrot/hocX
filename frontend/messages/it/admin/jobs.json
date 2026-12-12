@@ -395,6 +395,10 @@
       "mfa_support_reset": {
         "title": "Reimpostazione delle passkey da parte del supporto",
         "description": "Esegue le reimpostazioni delle passkey previste dal supporto hocX dopo il periodo di attesa di 24 ore (solo se l'organizzazione non le ha annullate)."
+      },
+      "event_attendance_sync": {
+        "title": "Aggiornare le presenze agli appuntamenti",
+        "description": "Ogni 15 minuti: aggiorna le liste degli appuntamenti aperti con presenze (cerchie, ruoli, entrate e uscite, valori predefiniti). Le viste in lettura mostrano già i nuovi invitati."
       }
     },
     "kpis": {
