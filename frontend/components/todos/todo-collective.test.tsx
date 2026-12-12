@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ParticipantSummary, TodoListItem } from "@/types/api";
 
@@ -187,5 +187,65 @@ describe("Detail der Sammelpendenz (1.15, Paket C)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Aktionen für Nico Bär" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Pendenz öffnen" }));
     expect(onOpenMember).toHaveBeenCalledWith("c2");
+  });
+});
+
+describe("Erinnern und Frist je Person (1.16 T1)", () => {
+  function mount(todo: TodoListItem = parent, onUpdated = vi.fn()) {
+    render(<TodoCollectiveModal todo={todo} canEdit participants={people} tagSuggestions={[]} onClose={vi.fn()} onSaved={vi.fn()} onUpdated={onUpdated} onDeleted={vi.fn()} />);
+    return onUpdated;
+  }
+
+  it("reminds one open person from the actions menu and shows the result", async () => {
+    api.mockImplementation((url: string, init?: { method?: string }) => Promise.resolve(
+      url.endsWith("/remind") ? { reminded: 1, too_soon: 0, limited: 0, retry_at: null, todo: parent }
+        : url.endsWith("/details") && !init?.method ? { notes: "", files: [] } : parent,
+    ));
+    mount();
+    fireEvent.click(screen.getByRole("button", { name: "Aktionen für Mia Frei" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Erinnern" }));
+    await waitFor(() => expect(api).toHaveBeenCalledWith("/api/protocol-todos/c3/remind", expect.objectContaining({ method: "POST" })));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith("1 Person erinnert", "success"));
+  });
+
+  it("offers no reminder for a person who is done", () => {
+    mount();
+    fireEvent.click(screen.getByRole("button", { name: "Aktionen für Lea Huber" }));
+    expect(screen.queryByRole("menuitem", { name: "Erinnern" })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: "Frist ändern" })).toBeNull();
+  });
+
+  it("reminds all open people after confirming and explains a too early second reminder", async () => {
+    const { ApiError } = await import("@/lib/api/client");
+    api.mockImplementation((url: string, init?: { method?: string }) => url.endsWith("/remind")
+      ? Promise.reject(new ApiError("429", "http", 429, { code: "todo_reminder_too_soon", retry_at: "2026-12-13T09:00:00Z" }))
+      : Promise.resolve(url.endsWith("/details") && !init?.method ? { notes: "", files: [] } : parent));
+    mount();
+    fireEvent.click(screen.getByRole("button", { name: "Alle Offenen erinnern" }));
+    await waitFor(() => expect(api).toHaveBeenCalledWith("/api/protocol-todos/parent-1/remind", expect.objectContaining({ method: "POST" })));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.stringMatching(/^Schon erinnert\. Wieder möglich ab 13\.12\.2026/), "info"));
+  });
+
+  it("sets an own deadline for one person and shows it with the last reminder", async () => {
+    const updated = {
+      ...parent,
+      collective_members: [members[0], members[1], {
+        ...members[2], due: "2027-02-28", due_is_own: true, last_reminded_at: "2026-12-12T08:00:00Z", last_reminded_by: "Anna Muster",
+      }],
+    } as unknown as TodoListItem;
+    api.mockImplementation((url: string, init?: { method?: string }) => Promise.resolve(
+      url.endsWith("/own-due") ? updated : url.endsWith("/details") && !init?.method ? { notes: "", files: [] } : parent,
+    ));
+    const onUpdated = mount();
+    fireEvent.click(screen.getByRole("button", { name: "Aktionen für Mia Frei" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Frist ändern" }));
+    const input = screen.getByRole("textbox", { name: "Eigene Frist" });
+    fireEvent.change(input, { target: { value: "28.02.2027" } });
+    fireEvent.blur(input);
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Frist für Mia Frei" })).getByRole("button", { name: "Speichern" }));
+    await waitFor(() => expect(api).toHaveBeenCalledWith("/api/protocol-todos/c3/own-due", expect.objectContaining({ method: "PUT", body: JSON.stringify({ due_date: "2027-02-28" }) })));
+    await waitFor(() => expect(onUpdated).toHaveBeenCalled());
+    expect(await screen.findByText("eigene Frist")).toBeInTheDocument();
+    expect(screen.getByText("erinnert 12.12.2026 · Anna Muster")).toBeInTheDocument();
   });
 });
