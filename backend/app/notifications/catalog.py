@@ -89,10 +89,15 @@ KINDS: dict[str, Kind] = {
     # Login-Adresse bestätigen (1.10): Link an die NEUE Adresse bzw. Login mit gesetztem Passwort
     "account.email_change": Kind("account.email_change", "account", "account.email_change", inbox=False),
     "account.login_confirm": Kind("account.login_confirm", "account", "account.login_confirm", inbox=False),
+    # Notweg der Passkey-Pflicht (1.15): Einrichtungslink nach dem Zurücksetzen der Passkeys
+    "account.passkey_reset": Kind("account.passkey_reset", "account", "account.passkey_reset", inbox=False),
     # Sicherheitshinweise an die Person selbst, gesammelt in einer Mail
     "security.password_changed": Kind("security.password_changed", "account", "account.security"),
     "security.mfa_added": Kind("security.mfa_added", "account", "account.security"),
     "security.mfa_removed": Kind("security.mfa_removed", "account", "account.security"),
+    # Passkey-Pflicht (1.15): Hinweis an die anderen Admins der Organisation - Passkeys einer Person
+    # zurückgesetzt bzw. Rücksetzung durch den hocX-Support geplant/abgebrochen (passkey_reset_service)
+    "security.passkey_reset_notice": Kind("security.passkey_reset_notice", "account", "account.security"),
     # Neue Login-Adresse beantragt (1.10): Hinweis an die bisherige Adresse, die bis zur
     # Bestätigung weiter gilt
     "security.email_change_requested": Kind("security.email_change_requested", "account", "account.security"),

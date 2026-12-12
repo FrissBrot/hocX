@@ -431,7 +431,9 @@
       "platform_nonprofit_lapsed": "Nonprofit: sola lettura",
       "platform_nonprofit_expiring": "Nonprofit: confermare",
       "hitobito_events_new": "Nuovi eventi dalla fonte esterna",
-      "storage_threshold": "Archiviazione: soglia raggiunta"
+      "storage_threshold": "Archiviazione: soglia raggiunta",
+      "account_passkey_reset": "Riconfigurare la passkey",
+      "security_passkey_reset_notice": "Sicurezza: passkey di una persona reimpostate"
     },
     "reasons": {
       "recipient_missing": "destinatario eliminato",

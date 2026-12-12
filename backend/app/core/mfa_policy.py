@@ -69,7 +69,7 @@ def account_requires_mfa(
     # Passkey-Pflicht (1.13, app/core/passkey_policy.py) schliesst die MFA-Pflicht ein
     from app.core.passkey_policy import account_requires_passkey
 
-    if account_requires_passkey(db, user_id, tenant_id=tenant_id, role_requires_passkey=role_requires_passkey):
+    if account_requires_passkey(db, user_id, tenant_id=tenant_id, role_requires_passkey=role_requires_passkey, permissions=permissions):
         return True
     if permissions is None:
         # Spät importiert: app.core.security importiert dieses Modul.
@@ -80,6 +80,29 @@ def account_requires_mfa(
 
 
 MFA_GRACE = timedelta(days=3)
+
+
+def channel_blocked(db: Session, user, account) -> bool:
+    """Kalender-Abo und CalDAV-Gerätepasswort (1.15, F-348, Entscheid E7 a): Kanäle ohne Sitzung
+    liefern nichts mehr, sobald das Konto ohne zweiten Faktor nach Ablauf der Frist dasteht bzw. als
+    Pflicht-Konto keinen nutzbaren Passkey hat - sonst bliebe dort lesbar, was die App sperrt.
+    Nur lesend (Security-Review P3, M1): ein Abruf per Token startet keine Frist. Eine noch nie
+    begonnene Frist gilt wie beim Login als laufend. ``user``: CurrentUser, ``account``: AppUser."""
+    from app.core import passkey_policy
+    from app.models import UserMfaFactor
+
+    has_factor = db.scalar(select(exists().where(UserMfaFactor.user_id == account.id, UserMfaFactor.locked_at.is_(None))))
+    if not has_factor and account_requires_mfa(
+        db, account.id, permissions=user.permissions, tenant_id=user.current_tenant_id,
+        role_requires_mfa=user.role_requires_mfa, role_requires_passkey=user.role_requires_passkey,
+    ):
+        if requires_mfa(user.permissions) or account.first_login_at is None or account.mfa_reset_pending_since is not None:
+            return True
+        if account.mfa_grace_until is not None and account.mfa_grace_until <= datetime.now(UTC):
+            return True
+    return passkey_policy.setup_due_read_only(
+        db, account, permissions=user.permissions, role_requires_passkey=user.role_requires_passkey,
+    )
 
 
 def _role_requires_mfa(db: Session, user_id: int) -> bool:
@@ -118,6 +141,10 @@ def mfa_grace_until(
         return None
     if requires_mfa(_load_permissions(db, user_id, permissions)):
         return None  # Administrationsrechte: sofort, ohne Frist
+    from app.core.passkey_policy import rule_requires_passkey
+
+    if rule_requires_passkey(db, user_id, permissions=permissions):
+        return None  # Regel 1.15 (Rolle mit MFA-Schalter = Passkey-Pflicht): sofort, ohne Frist
     user = db.get(AppUser, user_id)
     if user is None or user.first_login_at is None:
         return None  # neues Konto: MFA beim ersten Login

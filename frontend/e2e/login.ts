@@ -1,4 +1,5 @@
 import { expect, request } from "@playwright/test";
+import { setUpTenantPasskey, verifyTenantPasskey } from "./tenant-passkey";
 import { currentTotpCode, markTotpCounterUsed, registerTotpSecret, totpCounter, waitForNextTotpWindow } from "./totp";
 
 // Any user with an admin role in any tenant must have MFA before being considered
@@ -11,12 +12,22 @@ import { currentTotpCode, markTotpCounterUsed, registerTotpSecret, totpCounter, 
 export const totpFactors = new Map<string, { secret: string; lastCounter: number }>();
 
 export async function authenticate(email: string, file: string, password = process.env.E2E_USER_PASSWORD ?? "ChangeMe123!") {
-  const context = await request.newContext({ baseURL: process.env.PLAYWRIGHT_BASE_URL });
+  // Origin wie im Browser: daraus leitet das Backend Origin und RP-ID der Passkey-Zeremonie ab (1.15)
+  const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:13000";
+  const context = await request.newContext({ baseURL, extraHTTPHeaders: { Origin: new URL(baseURL).origin } });
   const response = await context.post("/api/auth/login", { data: { email, password } });
   expect(response.ok(), await response.text()).toBeTruthy();
   const body = await response.json();
 
-  if (body.mfa?.status === "setup_required") {
+  if (body.mfa?.status === "setup_required" && body.mfa.passkey_required && body.mfa.can_add_totp === false) {
+    // Passkey-Pflicht für Admins (1.15): Einrichtung nur mit Passkey (tenant-passkey.ts)
+    await setUpTenantPasskey(context, email, body.mfa.ticket);
+  } else if (
+    body.mfa?.status === "verification_required"
+    && (body.mfa.available_methods ?? []).every((method: { factor_type: string }) => method.factor_type === "webauthn")
+  ) {
+    await verifyTenantPasskey(context, email, body.mfa.ticket);
+  } else if (body.mfa?.status === "setup_required") {
     // Complete TOTP enrolment through the same ticket-based flow the real login page uses.
     const start = await context.post("/api/auth/mfa/totp/setup/start", { data: { ticket: body.mfa.ticket } });
     expect(start.ok(), await start.text()).toBeTruthy();
@@ -40,6 +51,9 @@ export async function authenticate(email: string, file: string, password = proce
     expect(verify.ok(), await verify.text()).toBeTruthy();
     factor.lastCounter = totpCounter(now);
     await markTotpCounterUsed(factor.secret, factor.lastCounter);
+    // Passkey-Pflicht (1.15): nach dem bisherigen Faktor folgt die Passkey-Einrichtung
+    const verified = await verify.json();
+    if (verified.mfa?.status === "setup_required") await setUpTenantPasskey(context, email, verified.mfa.ticket);
   } else if (body.mfa) {
     throw new Error(`Unexpected MFA state for ${email}: ${body.mfa.status}`);
   }

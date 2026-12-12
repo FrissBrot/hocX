@@ -2,6 +2,7 @@ import { expect, type APIRequestContext, type APIResponse, type Page } from "@pl
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import { tenantTotpFile } from "./auth";
+import { answerPasskeyInPage, tenantPasskey, tenantPasskeyStepUp } from "./tenant-passkey";
 import { freshTotpCode, markTotpCounterUsed, registeredTotpSecret } from "./totp";
 
 // Mandanten-Step-up (backend step_up_service.py): Ist die Anmeldung der Testsitzung älter als
@@ -35,6 +36,11 @@ export async function withTenantStepUp(
 // Bestätigt die Sitzung vorab per TOTP, etwa vor einem Dialog, der sonst «Identität bestätigen»
 // zeigen würde. Für den Browser page.request übergeben (teilt die Cookies der Seite).
 export async function confirmTenantStepUp(context: APIRequestContext, email: string): Promise<void> {
+  // Passkey-Pflicht (1.15): Admins bestätigen nur mit Passkey
+  if (await tenantPasskey(email)) {
+    await tenantPasskeyStepUp(context, email);
+    return;
+  }
   const secret = await totpSecretFor(email);
   let lastError = "";
   // Nur Codes aus noch unverbrauchten Fenstern (freshTotpCode): ein zweiter Versuch ist nur nötig,
@@ -67,11 +73,14 @@ export async function confirmedRequest(
   path: string,
   options: { data?: unknown; headers?: Record<string, string> } = {},
 ): Promise<APIResponse> {
-  const secret = await tenantSecret(email);
   const body = options.data === undefined ? "" : JSON.stringify(options.data);
   const binding = { method, path: path.split("?")[0], body_sha256: crypto.createHash("sha256").update(body).digest("hex") };
   let token = "";
   let lastError = "";
+  if (await tenantPasskey(email)) {
+    token = (await tenantPasskeyStepUp(context, email, binding, options.headers)) ?? "";
+  }
+  const secret = token ? "" : await tenantSecret(email);
   for (let attempt = 0; attempt < 3 && !token; attempt += 1) {
     const { code, counter } = await freshTotpCode(secret);
     const confirm = await context.post("/api/auth/step-up", { data: { method: "totp", code, binding }, headers: options.headers });
@@ -90,9 +99,19 @@ export async function confirmedRequest(
 // Im Browser: der Dialog «Identität bestätigen» ist offen (Aktion verlangt die Bestätigung im
 // Vorgang). Code aus einem unverbrauchten Fenster per Tastatur eingeben und mit Enter bestätigen.
 export async function confirmStepUpDialog(page: Page, email: string): Promise<void> {
-  const secret = await tenantSecret(email);
   const dialog = page.getByRole("dialog", { name: "Identität bestätigen" });
   await expect(dialog).toBeVisible();
+  if (await tenantPasskey(email)) {
+    // Passkey-Pflicht (1.15): der Dialog bietet nur den Passkey - Abfrage mit dem Software-Passkey beantworten
+    await answerPasskeyInPage(page, email);
+    const confirmed = page.waitForResponse((response) => response.url().endsWith("/api/auth/step-up") && response.request().method() === "POST");
+    await dialog.getByRole("button", { name: "Bestätigen" }).click();
+    const response = await confirmed;
+    if (!response.ok()) throw new Error(`Bestätigung im Dialog per Passkey fehlgeschlagen: ${await response.text()}`);
+    await expect(dialog).toHaveCount(0);
+    return;
+  }
+  const secret = await tenantSecret(email);
   const field = dialog.getByRole("textbox", { name: /Code aus der Authenticator-App/ });
   await expect(field).toBeFocused();
   // Parallele Specs nutzen dasselbe Admin-Secret: hat ein anderer Worker das Fenster gerade verbraucht

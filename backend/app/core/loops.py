@@ -438,6 +438,14 @@ async def email_change_apply_loop() -> None:
     await run_advisory_locked_loop(name="email_change_apply", interval_seconds=5 * 60, task=account.apply_held_email_changes)
 
 
+async def mfa_support_reset_loop() -> None:
+    """Passkey-Pflicht (1.15): geplante Rücksetzungen durch den hocX-Support nach der Wartefrist
+    ausführen (services/passkey_reset_service.py::run_due_support_resets)."""
+    from app.services import passkey_reset_service
+
+    await run_advisory_locked_loop(name="mfa_support_reset", interval_seconds=5 * 60, task=passkey_reset_service.run_due_support_resets)
+
+
 async def auth_security_maintenance_loop() -> None:
     """Anmeldeschutz (Auth-Audit 2026-11-20): Sicherheitsereignisse nach auth_event_retention_days
     löschen (Datenschutz), abgelaufene/widerrufene Sessions und lange unbenutzte Geräte entfernen,
@@ -644,6 +652,7 @@ BACKEND_LOOPS: tuple[LoopFactory, ...] = (
     auth_security_maintenance_loop,
     auth_mfa_abandoned_loop,
     email_change_apply_loop,
+    mfa_support_reset_loop,
     security_incident_retention_loop,
     privacy_breach_retention_loop,
     password_breach_recheck_loop,
