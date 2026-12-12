@@ -461,9 +461,21 @@ def _ensure_free_space(target_dir: Path, needed: int) -> None:
         raise HTTPException(507, "Zu wenig freier Speicher für den Upload")
 
 
+_STAGING_SUFFIX = re.compile(r"\.[a-z0-9]{1,16}\Z")
+
+
+def _safe_staging_suffix(suffix: str) -> str:
+    """Endung der Staging-Datei: kommt vom Client-Dateinamen und darf nur kurz und unauffällig sein
+    (sonst scheitert das Anlegen an der Dateinamen-Grenze bzw. an NUL: 500 für einen Eingabefehler).
+    Die Endung bestimmt nichts ausser «.zip» (Galerie-Ingest); der Typ kommt aus den Magic Bytes."""
+    return suffix if _STAGING_SUFFIX.match(suffix or "") else ".bin"
+
+
 async def stage_upload_to_disk(file: UploadFile, *, target_dir: Path, max_bytes: int, suffix: str) -> Path:
     """Kopiert begrenzt auf Platte und räumt auch bei Abbruch/Plattenfehlern auf."""
     from starlette.concurrency import run_in_threadpool
+
+    suffix = _safe_staging_suffix(suffix)
 
     if file.size is not None and file.size > max_bytes:
         raise HTTPException(413, f"{file.filename or 'Datei'}: zu gross (maximal {max_bytes // 1024**2} MB)")
