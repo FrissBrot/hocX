@@ -19,6 +19,7 @@
     "sharedNoRight": "«{design}» is also used by other session templates. Only people who may manage the settings can change it for everyone – your change is therefore saved as a separate copy for «{name}».",
     "draftOwn": "Your open draft in the designer is already shown in the preview and will be published too.",
     "draftForeign": "Someone else has an open draft in the designer. Applying for everyone is possible once it has been published or discarded there – applying only for «{name}» works now.",
+    "draftShared": "Someone else has since also changed your draft in the designer. So that their changes are not published unnoticed, applying for everyone is possible once the draft has been published or discarded there – applying only for «{name}» works now.",
     "openDesigner": "Open in designer",
     "apply": "Apply",
     "applying": "Applying …",

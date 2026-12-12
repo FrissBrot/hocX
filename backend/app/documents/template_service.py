@@ -330,6 +330,9 @@ def save_draft(
         draft.brand_mode = brand_mode
     if note is not None:
         draft.note = note.strip()[:300] or None
+    if draft.created_by != user_id:
+        # Eine andere Person als die anlegende ändert: der Entwurf bleibt von nun an «geteilt»
+        draft.shared_draft = True
     draft.lock_version += 1
     draft.updated_by = user_id
     draft.updated_at = datetime.now(UTC)

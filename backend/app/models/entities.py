@@ -1233,6 +1233,9 @@ class DocumentTemplateRevision(Base):
     updated_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     published_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    # 1.16 (T2): Entwurf, den mehr als eine Person geändert hat. Bleibt gesetzt, auch wenn die anlegende
+    # Person wieder zuletzt speichert; sonst würden fremde Änderungen als «eigene» mitveröffentlicht.
+    shared_draft: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
 
 
 class DocumentComponent(Base, TimestampMixin, UpdatedAtMixin):
