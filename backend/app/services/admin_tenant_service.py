@@ -98,6 +98,14 @@ def count_storage_full(quotas: list[tuple[int, int | None]], storage_totals: dic
 _DOMAIN_FEATURES = frozenset(traefik_config_service.FEATURE_BY_PURPOSE.values())
 
 
+def _swiss_today() -> date:
+    """Fachliches «heute» in Schweizer Zeit (Container laufen in UTC; zwischen 00 und 02 Uhr wäre
+    ein Vertragsende sonst einen Tag zu früh «abgelaufen»)."""
+    from app.services import todo_fine_service
+
+    return todo_fine_service.today()
+
+
 class AdminTenantService:
     """Cross-tenant tenant management for the platform-admin panel - unscoped by design."""
 
@@ -229,7 +237,7 @@ class AdminTenantService:
                 )
             )
         # Abgeleiteter Status (Admin-Redesign §2 B) - es gibt kein Statusfeld, nur diese Regeln.
-        today = today or date.today()
+        today = today or _swiss_today()
         query = self._filter_status(query, status, today)
         storage_totals = self.storage_service.total_bytes_by_tenant(db)
         status_counts = self._status_counts(db, storage_totals, today)
@@ -429,7 +437,7 @@ class AdminTenantService:
         zulässig. Abgerundet (nie mehr versprechen als wahr ist), erst ab PUBLIC_COUNT_MINIMUM,
         damit kleine Zahlen keine Rückschlüsse erlauben."""
         # Nur laufende Verträge: ein abgelaufenes Vertragsende zählt nicht mehr (Offboarding, 0146)
-        today = date.today()
+        today = _swiss_today()
         total = int(
             db.scalar(select(func.count(Tenant.id)).where(or_(Tenant.contract_ends_on.is_(None), Tenant.contract_ends_on >= today))) or 0
         )
