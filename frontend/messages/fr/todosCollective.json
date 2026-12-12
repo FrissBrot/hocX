@@ -1,0 +1,62 @@
+{
+  "kpi": {
+    "done": "Terminé",
+    "overdue": "En retard",
+    "overdueSince": "au plus depuis {count, plural, one {# jour} other {# jours}}",
+    "overdueNone": "personne",
+    "nextDue": "Prochaine échéance",
+    "nextDueWho": "{name} · {count, plural, =0 {aujourd'hui} one {dans # jour} other {dans # jours}}",
+    "nextDueIn": "{count, plural, =0 {aujourd'hui} one {dans # jour} other {dans # jours}}"
+  },
+  "filter": {
+    "overdue": "En retard",
+    "later": "Ouvre plus tard"
+  },
+  "col": {
+    "person": "Personne",
+    "occasion": "Occasion",
+    "status": "Tâche",
+    "due": "Échéance",
+    "fine": "Amende",
+    "actions": "Actions"
+  },
+  "status": {
+    "open": "Ouvert",
+    "inProgress": "En cours",
+    "done": "Terminé",
+    "cancelled": "Annulé",
+    "later": "Ouvre plus tard"
+  },
+  "due": {
+    "doneOn": "terminé le {date}",
+    "submittedOn": "remis le {date}",
+    "opensOn": "ouvre le {date}",
+    "overdueSince": "en retard depuis {count, plural, one {# jour} other {# jours}}",
+    "today": "échéance aujourd'hui",
+    "inDays": "{count, plural, one {dans # jour} other {dans # jours}}"
+  },
+  "fine": {
+    "lineLabel": "Amende :",
+    "modeNone": "pas d'amende",
+    "modeAuto": "automatique selon les règles",
+    "modeAutoRule": "règle «{name}» (automatique)",
+    "modeRule": "règle «{name}»",
+    "modeFixed": "montant fixe {amount}",
+    "running": "{count} en cours",
+    "frozen": "{count} gelées",
+    "switchLabel": "Amende en cas d'échéance manquée",
+    "switchOnHelp": "Automatique selon les règles de la caisse. Chaque personne est sanctionnée selon sa propre échéance, y compris celles ajoutées plus tard.",
+    "switchOffHelp": "Aucune amende pour cette tâche collective.",
+    "runningBadge": "Amende en cours",
+    "runningAmount": "en cours · {amount}"
+  },
+  "action": {
+    "openTodo": "Ouvrir la tâche",
+    "openField": "Ouvrir le champ de remise"
+  },
+  "actionsFor": "Actions pour {name}",
+  "submissionRunningNamed": "Remise «{title}» en cours",
+  "dueLabel": "Échéance",
+  "dueEach": "Par personne · échéance du champ de remise",
+  "dueEachHint": "Chaque personne a l'échéance de son champ de remise. Les personnes ajoutées plus tard reprennent les réglages de la tâche collective."
+}
