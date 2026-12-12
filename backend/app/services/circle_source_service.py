@@ -1,6 +1,6 @@
 """Kreise aus Listen (hocX 1.16, Paket L1 «Kreis-Quelle», Konzept vom 12.12.2026, Entscheide 1/3/5/6).
 
-Ein Kreis bekommt höchstens eine **Quelle** (``circle_source``, Migration 1110):
+Ein Kreis bekommt höchstens eine **Quelle** (``circle_source``, Migration 1130):
 
 - ``list_column``: ein Kreis ← Personenspalte einer Liste, optional nur Einträge mit «Textspalte =
   Wert» (Vergleich ohne Gross-/Kleinschreibung und Randleerzeichen).
