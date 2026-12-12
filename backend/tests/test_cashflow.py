@@ -260,3 +260,18 @@ def test_reading_sync_does_not_wait_for_a_running_sync(db):
         other.close()
     cashflow_service.sync_charges(db, today=date(2026, 4, 10), wait=False)
     assert len(_charges(db, tenant)) == 3
+
+
+def test_no_new_charges_for_periods_starting_after_contract_end(db):
+    """Nach dem Vertragsende entstehen keine neuen Forderungen; die laufende Periode bleibt."""
+    tenant = _priced_tenant(db, start=date(2026, 1, 1))
+    tenant.contract_ends_on = date(2026, 2, 15)
+    db.flush()
+    cashflow_service.sync_charges(db, today=date(2026, 6, 10))
+    assert [c.period_start for c in _charges(db, tenant)] == [date(2026, 1, 1), date(2026, 2, 1)]
+    # Vertrag wird verlängert: die Abrechnung läuft ohne Lücke weiter
+    tenant.contract_ends_on = None
+    db.flush()
+    cashflow_service.sync_charges(db, today=date(2026, 6, 10))
+    assert [c.period_start for c in _charges(db, tenant)][-1] == date(2026, 6, 1)
+    assert len(_charges(db, tenant)) == 6
