@@ -154,6 +154,25 @@ nicht offen ist, das Datum «öffnet am». Läuft für eine Person eine Busse, i
 läuft»); der Betrag erscheint nur mit Kassen- oder Berichtsrecht. Ist der Bussen-Schalter der
 Organisation aus, gibt es keinen Hinweis auf Bussen.
 
+**Dialog der Sammelpendenz.** Oben stehen drei Kennzahlen: **Erledigt** (z. B. «1 von 9»),
+**Überfällig** (mit «am längsten seit … Tagen») und **Nächste Frist** (Person und «in … Tagen»). Die
+Personen filterst du nach Alle, Offen, **Überfällig**, **Öffnet später** (Abgabefeld noch nicht offen)
+und Erledigt. Die Tabelle zeigt je Person **Anlass** (nur bei Termin- und Listen-Abgaben), Status,
+**Frist** («seit … überfällig», «in … Tagen», «erledigt …» bzw. «eingereicht …») und mit Kassen- oder
+Berichtsrecht die Spalte **Busse** («läuft · CHF …»); ohne dieses Recht steht beim Status nur
+«Busse läuft». Das Menü **Aktionen für …** je Person bietet **Pendenz öffnen**, bei einer Abgabe
+**Abgabefeld öffnen** und bei einer von Hand erfassten Sammelpendenz **… entfernen**.
+
+Läuft eine Abgabe, zeigt der Kasten «Abgabe «…» läuft» die Zahl der Abgabefelder und **In Abgaben
+öffnen**. Bei einer Sammelpendenz aus einer Termin- oder Listen-Abgabe gibt es kein «Offene
+abbrechen und abschliessen»; Abgabefelder schliesst du in den Abgaben. «Fällig» heisst dort «Je
+Person · Frist des Abgabefelds».
+
+Mit dem Zusatzmodul [Pendenzen-Bussen](bussen.md) fasst eine Zeile die Busse in Klartext zusammen,
+z. B. «Busse: Regel «Verspätet» (automatisch) · 2 laufen · 0 eingefroren». Mit Kassenrecht schaltet
+**Busse bei verpasster Frist** zwischen automatisch nach Regeln und keiner Busse um (gilt nach
+«Speichern»); Regel, fixer Betrag und Tarife stellst du wie bisher im Kasten «Busse» darunter ein.
+
 ## Abgabe-Pendenzen {#abgabe-pendenzen}
 
 Eine Abgabe in der [Abgabebox](abgabebox.md) kann für die verantwortlichen Personen
