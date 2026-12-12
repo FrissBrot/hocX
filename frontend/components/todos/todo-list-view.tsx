@@ -732,6 +732,7 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
       {editingTodo && isCollectiveParent(editingTodo) ? <TodoCollectiveModal
         key={editingTodo.id}
         todo={editingTodo}
+        onOpenMember={setEditTodoId}
         canEdit={canEdit}
         showFine={finesEnabled && canEdit}
         canCollectSubmission={canEdit && can(session, "submissions.manage")}
