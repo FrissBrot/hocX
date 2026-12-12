@@ -21,7 +21,7 @@ test("Pendenz erstellen: gleicher Aufbau wie Bearbeiten, Pendenz erscheint in de
   await expect(dialog.getByRole("button", { name: "In 2 Wochen" })).toHaveAttribute("aria-pressed", "true");
   await page.screenshot({ path: testInfo.outputPath("pendenz-erstellen.png") });
   await expect(dialog.getByRole("button", { name: "Pendenz erstellen" })).toBeVisible();
-  // Strg/⌘+Enter erstellt aus jedem Feld (Registry todos.createSubmit)
+  // Strg/⌘+Enter erstellt aus jedem Feld (Registry todos.create)
   await dialog.getByRole("textbox", { name: "Aufgabe" }).press("ControlOrMeta+Enter");
   await expect(dialog).toBeHidden();
   await expect(page.getByText(task)).toBeVisible();

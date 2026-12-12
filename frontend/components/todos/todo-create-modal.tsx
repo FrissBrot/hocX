@@ -184,8 +184,8 @@ export function TodoCreateModal({
     }
   }
 
-  useShortcut("todos.createSubmit", () => { void create(); }, { scopeRef });
-  useShortcut("todos.createCollect", () => {
+  useShortcut("todos.create", () => { void create(); }, { scopeRef });
+  useShortcut("protocol.quickTodoCollect", () => {
     if (!collectReady || busy) return false;
     setCollect((value) => !value);
   }, { scopeRef, enabled: collectOffered });
