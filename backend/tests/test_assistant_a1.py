@@ -255,7 +255,7 @@ def test_seed_roles_match_catalog():
     from pathlib import Path
 
     root = Path(__file__).resolve().parents[1]
-    spec = importlib.util.spec_from_file_location("m1140", root / "alembic" / "versions" / "1140_assistant_a1.py")
+    spec = importlib.util.spec_from_file_location("m1160", root / "alembic" / "versions" / "1160_assistant_a1.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     from app.core.permissions_generated import SYSTEM_ROLE_PERMISSIONS

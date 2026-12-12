@@ -380,7 +380,7 @@ from app.models.claude_access_entities import (  # noqa: E402 - Claude-Zugriff, 
 
 __all__ += ["ClaudeAccessLog", "ClaudeAccessPlatform", "ClaudeAccessTenant", "ClaudeAccessUser", "ClaudeConnection", "ClaudeConnectionToken", "ClaudeOriginalLink"]
 
-from app.models.assistant_entities import AssistantPlatform, AssistantQuestion, AssistantTenant  # noqa: E402 - KI-Assistent A1, Migration 1140
+from app.models.assistant_entities import AssistantPlatform, AssistantQuestion, AssistantTenant  # noqa: E402 - KI-Assistent A1, Migration 1160
 
 __all__ += ["AssistantPlatform", "AssistantQuestion", "AssistantTenant"]
 

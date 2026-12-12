@@ -2216,7 +2216,25 @@
    "part": 0
   },
   {
-   "id": "finanzen#provisorischer-saldo#4",
+   "id": "finanzen#termin#4",
+   "page": "benutzer/finanzen/",
+   "anchor": "termin",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Buchung einem Termin zuordnen",
+   "text": "Im Feld Termin ordnest du eine Buchung beim Erfassen oder Bearbeiten einem Termin zu, zum\nBeispiel einem Lager oder einem Fest. Die Auswahl sucht im Titel und zeigt nur Termine, die du\nunter Termine sehen darfst. Ohne Termin löst die Zuordnung wieder. In der Liste steht der\nTermin unter der Beschreibung; ein Klick darauf öffnet die Abrechnung.\nSiehst du einen Termin nicht, steht dort «Termin nicht sichtbar» – die Zuordnung bleibt beim\nBearbeiten erhalten.\nÜber der Buchungsliste filtert Termin das Konto auf die Buchungen eines Termins. Die Summen\nzeigen dann Einnahmen, Ausgaben und den Saldo dieses Termins; eine neue Buchung übernimmt\nden gewählten Termin. Wird ein Termin gelöscht, bleiben seine Buchungen ohne Termin erhalten.\nEin Storno gehört zum selben Termin wie die stornierte Buchung. Wie alle Änderungen\ngeht die Zuordnung nur bei Buchungen, die nicht gesperrt sind.",
+   "part": 0
+  },
+  {
+   "id": "finanzen#abrechnung-je-termin#5",
+   "page": "benutzer/finanzen/",
+   "anchor": "abrechnung-je-termin",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Abrechnung je Termin",
+   "text": "Die Abrechnung eines Termins öffnest du in der Kasse über Abrechnung öffnen (bei gesetztem\nFilter «Termin») oder über den Termin in einer Buchungszeile, unter Termine im Termin-Dialog\nüber Abrechnung. Sie zeigt Einnahmen, Ausgaben und Saldo – bei Konten in anderen Währungen je\nWährung, ohne Umrechnung – und darunter je Konto alle Buchungen des Termins mit Datum,\nBeschreibung, Kategorie und Betrag. Exportieren öffnet das Document Studio mit den Buchungen\ndieses Termins (PDF, CSV oder Excel; CSV und Excel wie jeder Tabellenexport standardmässig mit\nPasswort).\nSehen und exportieren darf die Abrechnung, wer die Kasse sehen darf und den Termin sieht. Am\nSmartphone ist sie nur lesend; die Kasse zeigt dort den Termin bei jeder Buchung.",
+   "part": 0
+  },
+  {
+   "id": "finanzen#provisorischer-saldo#6",
    "page": "benutzer/finanzen/",
    "anchor": "provisorischer-saldo",
    "page_title": "Finanzen & Bussen",
@@ -2225,7 +2243,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#jahresabschluss#5",
+   "id": "finanzen#jahresabschluss#7",
    "page": "benutzer/finanzen/",
    "anchor": "jahresabschluss",
    "page_title": "Finanzen & Bussen",
@@ -2234,7 +2252,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#kategorien#6",
+   "id": "finanzen#kategorien#8",
    "page": "benutzer/finanzen/",
    "anchor": "kategorien",
    "page_title": "Finanzen & Bussen",
@@ -2243,7 +2261,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#geschaeftsjahr#7",
+   "id": "finanzen#geschaeftsjahr#9",
    "page": "benutzer/finanzen/",
    "anchor": "geschaeftsjahr",
    "page_title": "Finanzen & Bussen",
@@ -2252,7 +2270,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#geschaeftsjahr#8",
+   "id": "finanzen#geschaeftsjahr#10",
    "page": "benutzer/finanzen/",
    "anchor": "geschaeftsjahr",
    "page_title": "Finanzen & Bussen",
@@ -2261,7 +2279,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#storno#9",
+   "id": "finanzen#storno#11",
    "page": "benutzer/finanzen/",
    "anchor": "storno",
    "page_title": "Finanzen & Bussen",
@@ -2270,7 +2288,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#buchungen-korrigieren#10",
+   "id": "finanzen#buchungen-korrigieren#12",
    "page": "benutzer/finanzen/",
    "anchor": "buchungen-korrigieren",
    "page_title": "Finanzen & Bussen",
@@ -2279,7 +2297,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#bussen-einkassieren#11",
+   "id": "finanzen#bussen-einkassieren#13",
    "page": "benutzer/finanzen/",
    "anchor": "bussen-einkassieren",
    "page_title": "Finanzen & Bussen",
@@ -2288,7 +2306,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#bussen-zurueckerstatten#12",
+   "id": "finanzen#bussen-zurueckerstatten#14",
    "page": "benutzer/finanzen/",
    "anchor": "bussen-zurueckerstatten",
    "page_title": "Finanzen & Bussen",
@@ -2297,7 +2315,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#bussen-schalter#13",
+   "id": "finanzen#bussen-schalter#15",
    "page": "benutzer/finanzen/",
    "anchor": "bussen-schalter",
    "page_title": "Finanzen & Bussen",
@@ -2306,7 +2324,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#bussentarif#14",
+   "id": "finanzen#bussentarif#16",
    "page": "benutzer/finanzen/",
    "anchor": "bussentarif",
    "page_title": "Finanzen & Bussen",
@@ -2315,7 +2333,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#pendenzen-bussen#15",
+   "id": "finanzen#pendenzen-bussen#17",
    "page": "benutzer/finanzen/",
    "anchor": "pendenzen-bussen",
    "page_title": "Finanzen & Bussen",
@@ -2324,7 +2342,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#nur-lesen#16",
+   "id": "finanzen#nur-lesen#18",
    "page": "benutzer/finanzen/",
    "anchor": "nur-lesen",
    "page_title": "Finanzen & Bussen",
@@ -2333,7 +2351,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#faq#17",
+   "id": "finanzen#faq#19",
    "page": "benutzer/finanzen/",
    "anchor": "faq",
    "page_title": "Finanzen & Bussen",
@@ -3359,7 +3377,16 @@
    "part": 0
   },
   {
-   "id": "termine#absagen-und-loeschen#2",
+   "id": "termine#abrechnung#2",
+   "page": "benutzer/termine/",
+   "anchor": "abrechnung",
+   "page_title": "Termine",
+   "heading": "Abrechnung",
+   "text": "Wer die Kasse sehen darf, findet im Termin-Dialog den Knopf Abrechnung. Er öffnet die\nEinnahmen, Ausgaben und Buchungen, die in der Kasse diesem Termin zugeordnet sind – siehe\nAbrechnung je Termin. Beim Löschen eines Termins bleiben\nseine Buchungen erhalten, nur ohne Termin.",
+   "part": 0
+  },
+  {
+   "id": "termine#absagen-und-loeschen#3",
    "page": "benutzer/termine/",
    "anchor": "absagen-und-loeschen",
    "page_title": "Termine",
@@ -3368,7 +3395,7 @@
    "part": 0
   },
   {
-   "id": "termine#tags#3",
+   "id": "termine#tags#4",
    "page": "benutzer/termine/",
    "anchor": "tags",
    "page_title": "Termine",
@@ -3377,7 +3404,7 @@
    "part": 0
   },
   {
-   "id": "termine#zyklen#4",
+   "id": "termine#zyklen#5",
    "page": "benutzer/termine/",
    "anchor": "zyklen",
    "page_title": "Termine",
@@ -3386,7 +3413,7 @@
    "part": 0
   },
   {
-   "id": "termine#csv-import#5",
+   "id": "termine#csv-import#6",
    "page": "benutzer/termine/",
    "anchor": "csv-import",
    "page_title": "Termine",
@@ -3395,7 +3422,7 @@
    "part": 0
   },
   {
-   "id": "termine#csv-import#6",
+   "id": "termine#csv-import#7",
    "page": "benutzer/termine/",
    "anchor": "csv-import",
    "page_title": "Termine",
@@ -3404,7 +3431,7 @@
    "part": 1
   },
   {
-   "id": "termine#csv-import#7",
+   "id": "termine#csv-import#8",
    "page": "benutzer/termine/",
    "anchor": "csv-import",
    "page_title": "Termine",
@@ -3413,7 +3440,7 @@
    "part": 2
   },
   {
-   "id": "termine#ansicht#8",
+   "id": "termine#ansicht#9",
    "page": "benutzer/termine/",
    "anchor": "ansicht",
    "page_title": "Termine",
@@ -3422,7 +3449,7 @@
    "part": 0
   },
   {
-   "id": "termine#rollen-und-zusatzfelder#9",
+   "id": "termine#rollen-und-zusatzfelder#10",
    "page": "benutzer/termine/",
    "anchor": "rollen-und-zusatzfelder",
    "page_title": "Termine",
@@ -3431,7 +3458,7 @@
    "part": 0
   },
   {
-   "id": "termine#ferien-feiertage#10",
+   "id": "termine#ferien-feiertage#11",
    "page": "benutzer/termine/",
    "anchor": "ferien-feiertage",
    "page_title": "Termine",
@@ -3440,7 +3467,7 @@
    "part": 0
   },
   {
-   "id": "termine#mobil#11",
+   "id": "termine#mobil#12",
    "page": "benutzer/termine/",
    "anchor": "mobil",
    "page_title": "Termine",

@@ -1,4 +1,4 @@
-"""KI-Assistent A1 (Hilfe, Migration 1140_assistant_a1).
+"""KI-Assistent A1 (Hilfe, Migration 1160_assistant_a1).
 
 Schreiben nur über ``app/assistant``. ``assistant_question`` enthält nie Inhalte (kein Fragetext,
 keine Antwort, keine Suchbegriffe), nur Zahlen, Bereich, Pfad und Ergebnis."""
