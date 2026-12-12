@@ -75,6 +75,10 @@
         "integration_events": {
           "label": "Events from the member database",
           "hint": "When new events or camps from MiData, jubla.db or cevi.db wait for a decision. Only in hocX, only for people who may manage external sources."
+        },
+        "circle_changes": {
+          "label": "Reading circles from lists",
+          "hint": "When the members of a reading circle change via a list. Only in hocX, only for people who may manage reading circles."
         }
       },
       "securityNote": "Security notices (password or second factor changed, suspicious sign-ins, many failed attempts) and password reset links are always sent by email. Members without a login receive no notifications in hocX. Anything already listed as a task on the overview does not appear again.",
@@ -190,6 +194,9 @@
       },
       "setup": {
         "description": "Steps to get started: what is done, what is still open, and your team."
+      },
+      "assistant": {
+        "description": "Turn the AI assistant on or off for the organisation."
       }
     }
   },

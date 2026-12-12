@@ -2,12 +2,46 @@
   "version": "1.16.0",
   "draft": true,
   "title": {
-    "de": "Vertraulichkeitsstufen für Dateien und Fotos",
-    "en": "Confidentiality levels for files and photos",
-    "fr": "Niveaux de confidentialité pour fichiers et photos",
-    "it": "Livelli di riservatezza per file e foto"
+    "de": "KI-Assistent, bessere Antworten über Claude und Vertraulichkeitsstufen für Dateien und Fotos",
+    "en": "AI assistant, better answers via Claude and confidentiality levels for files and photos",
+    "fr": "Assistant IA, meilleures réponses via Claude et niveaux de confidentialité pour fichiers et photos",
+    "it": "Assistente IA, risposte migliori tramite Claude e livelli di riservatezza per file e foto"
   },
   "items": [
+    {
+      "title": {
+        "de": "KI-Assistent für die Bedienung (optional)",
+        "en": "AI assistant for using hocX (optional)",
+        "fr": "Assistant IA pour l'utilisation (optionnel)",
+        "it": "Assistente IA per l'uso (opzionale)"
+      },
+      "text": {
+        "de": "Der Assistent beantwortet Fragen zur Bedienung von hocX, zeigt den Weg zur passenden Seite und erklärt, warum etwas fehlt. Er kennt nur die hocX-Hilfe, keine Inhalte Ihrer Organisation, und speichert weder Fragen noch Antworten. Er ist standardmässig aus; Ihre Organisation schaltet ihn selbst ein, sobald er verfügbar ist.",
+        "en": "The assistant answers questions about using hocX, shows the way to the right page and explains why something is missing. It only knows the hocX help, none of your organisation's content, and stores neither questions nor answers. It is off by default; your organisation turns it on itself once it is available.",
+        "fr": "L'assistant répond aux questions sur l'utilisation de hocX, montre le chemin vers la bonne page et explique pourquoi quelque chose manque. Il ne connaît que l'aide de hocX, aucun contenu de votre organisation, et n'enregistre ni questions ni réponses. Il est désactivé par défaut ; votre organisation l'active elle-même dès qu'il est disponible.",
+        "it": "L'assistente risponde a domande sull'uso di hocX, indica la pagina giusta e spiega perché manca qualcosa. Conosce solo l'aiuto di hocX, nessun contenuto della vostra organizzazione, e non salva né domande né risposte. È disattivato per impostazione predefinita; la vostra organizzazione lo attiva da sé appena disponibile."
+      },
+      "features": [
+        "assistant"
+      ]
+    },
+    {
+      "title": {
+        "de": "Bessere Antworten über den Claude-Zugang",
+        "en": "Better answers via the Claude connection",
+        "fr": "De meilleures réponses via l'accès Claude",
+        "it": "Risposte migliori tramite l'accesso Claude"
+      },
+      "text": {
+        "de": "Claude kann jetzt erklären, was eine Verbindung sieht und warum etwas fehlt, Zahlen zu den Pendenzen von hocX rechnen lassen, Termine genauer filtern und nennt zu Pendenzen, Terminen und Protokollen die Quelle in hocX.",
+        "en": "Claude can now explain what a connection sees and why something is missing, have hocX calculate figures about tasks, filter events more precisely and names the source in hocX for tasks, events and minutes.",
+        "fr": "Claude peut désormais expliquer ce qu'une connexion voit et pourquoi quelque chose manque, faire calculer par hocX des chiffres sur les tâches, filtrer plus finement les rendez-vous et indique la source dans hocX pour les tâches, rendez-vous et procès-verbaux.",
+        "it": "Claude ora può spiegare cosa vede un collegamento e perché manca qualcosa, far calcolare a hocX cifre sulle attività, filtrare meglio gli appuntamenti e indica la fonte in hocX per attività, appuntamenti e verbali."
+      },
+      "features": [
+        "claude_access"
+      ]
+    },
     {
       "title": {
         "de": "Stufe für Dateien, Fotos, Alben und Abgaben",

@@ -432,6 +432,7 @@
       "platform_nonprofit_lapsed": "Nonprofit: read-only",
       "platform_nonprofit_expiring": "Nonprofit: confirm",
       "hitobito_events_new": "New events from the external source",
+      "circle_members_changed": "Reading circle changed via a list",
       "storage_threshold": "Storage: threshold reached",
       "account_passkey_reset": "Set up passkey again",
       "security_passkey_reset_notice": "Security: passkeys of a person reset"

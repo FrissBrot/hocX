@@ -9,9 +9,15 @@ from pydantic import BaseModel, ConfigDict, StringConstraints
 
 from app.claude_access.policy import Output, Principal
 from app.claude_access.sources import protocols as source
-from app.claude_access.tools.common import Cursor, Limit, SearchText, next_cursor, offset_of
+from app.claude_access.tools.common import Cursor, Limit, SearchText, next_cursor, offset_of, source_ref
 from app.claude_access.tools.registry import tool
 from app.core.permissions import P
+
+
+def _source(protocol, masker) -> dict:
+    """Quelle (W9): Titel (maskiert, sonst die Nummer), Sitzungsdatum, Pfad der Protokollseite."""
+    title = (masker.mask(protocol.title) if masker else protocol.title) if protocol.title else protocol.protocol_number
+    return source_ref(title, protocol.protocol_date, f"/protocols/{protocol.public_id}")
 
 
 class ProtocolsListInput(BaseModel):
@@ -44,7 +50,8 @@ def protocols_list(db, principal: Principal, args: ProtocolsListInput) -> Output
     items = [
         {"id": str(protocol.public_id), "nummer": protocol.protocol_number,
          "titel": masker.mask(protocol.title) if masker and protocol.title else protocol.title,
-         "datum": protocol.protocol_date.isoformat(), "vorlage": template, "status": "abgeschlossen"}
+         "datum": protocol.protocol_date.isoformat(), "vorlage": template, "status": "abgeschlossen",
+         "quelle": _source(protocol, masker)}
         for protocol, template in rows
     ]
     return Output(
@@ -75,7 +82,8 @@ def protocol_get(db, principal: Principal, args: ProtocolGetInput) -> Output:
     rendered = source.render_markdown(db, principal, protocol, template, section=args.section)
     return Output(
         data={"id": str(protocol.public_id), "nummer": protocol.protocol_number, "datum": protocol.protocol_date.isoformat(),
-              "vorlage": template, "namen_maskiert": principal.mask_names},
+              "vorlage": template, "namen_maskiert": principal.mask_names,
+              "quelle": _source(protocol, source.masker(db, principal.tenant_id) if principal.mask_names else None)},
         area="protocols",
         items=[("protocols", protocol.public_id)] + [("photos", photo_id) for photo_id in rendered.photo_ids],
         content_markdown=rendered.markdown,

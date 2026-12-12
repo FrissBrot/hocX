@@ -1,0 +1,105 @@
+{
+  "assistant": {
+    "title": "Assistant",
+    "intro": "Management and operation of the organisations' AI assistant. Only numbers, costs and error codes, never questions or answers.",
+    "loadFailed": "The assistant could not be loaded.",
+    "tabs": {
+      "overview": "Overview",
+      "config": "Configuration",
+      "stats": "Statistics"
+    },
+    "provider": {
+      "title": "Provider (server configuration)",
+      "name": "Provider",
+      "host": "Endpoint",
+      "key": "API key",
+      "keySet": "Set · value is never shown",
+      "keyMissing": "Not set",
+      "none": "Not set up",
+      "readonly": "Provider, endpoint and key can only be changed in the server configuration.",
+      "test": "Test connection",
+      "testOk": "Reachable ({ms, number} ms)",
+      "testFailed": "Not reachable: {code} ({ms, number} ms)"
+    },
+    "status": {
+      "ok": "Ready",
+      "paused": "Paused",
+      "off": "Off",
+      "notConfigured": "Not set up"
+    },
+    "kpi": {
+      "label": "Assistant key figures",
+      "status": "Status",
+      "tenantsEnabled": "Organisations turned on",
+      "questionsToday": "Questions today",
+      "questionsMonth": "Questions this month",
+      "creditsMonth": "Credits this month",
+      "p95": "Response time p95 (24 h)",
+      "errors": "Errors (24 h)",
+      "ms": "{value, number} ms"
+    },
+    "config": {
+      "availability": "Availability",
+      "availabilityHelp": "Organisations still turn the assistant on themselves.",
+      "availabilityOptions": {
+        "none": "Nobody",
+        "pilot": "Pilot organisations only",
+        "all": "All"
+      },
+      "paused": "Emergency switch: pause assistant",
+      "userPerMinute": "Questions per person and minute",
+      "maxChars": "Characters per question (longer ones are rejected)",
+      "globalPerMinute": "Shared limit of all organisations: {value, number} requests per minute (server configuration)",
+      "models": "Models per stage",
+      "modelsHelp": "Only stable models of the provider. Weights in credits per 1000 tokens.",
+      "stage": "Stage",
+      "stages": {
+        "R": "R · Routing",
+        "S": "S · Help"
+      },
+      "model": "Model",
+      "fallback": "Fallback",
+      "maxTokens": "Max. tokens",
+      "weightIn": "Weight input",
+      "weightOut": "Weight output",
+      "save": "Save",
+      "saved": "Saved (recorded in the audit log).",
+      "saveFailed": "Saving failed.",
+      "pilotTitle": "Pilot organisations",
+      "pilotAdd": "Add organisation",
+      "pilotRemove": "Remove",
+      "pilotEmpty": "No pilot organisation yet."
+    },
+    "stats": {
+      "daily": "Questions per day (30 days)",
+      "day": "Day",
+      "questions": "Questions",
+      "answered": "Answered",
+      "noSource": "Without matching source",
+      "errors": "Errors",
+      "outcomes": "Outcome (30 days)",
+      "outcome": {
+        "answered": "Answered",
+        "no_source": "Without matching source",
+        "refused": "Off topic",
+        "greeting": "Greeting or thanks",
+        "data_later": "Data question (coming later)",
+        "error": "Error"
+      },
+      "areas": "Page area when asking (all organisations)",
+      "area": "Area",
+      "feedback": "Feedback (without content): {up, number} helpful · {down, number} not helpful",
+      "errorCodes": "Error codes (30 days)",
+      "code": "Code",
+      "count": "Count",
+      "tenants": "Organisations (30 days)",
+      "tenant": "Organisation",
+      "enabled": "Turned on",
+      "pilot": "Pilot",
+      "credits": "Credits",
+      "yes": "Yes",
+      "no": "No",
+      "empty": "No questions yet."
+    }
+  }
+}

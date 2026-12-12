@@ -46,6 +46,7 @@ ALLOWED = {
     "tenants.tenant_profile_image": "Vereinslogo: angemeldet eigener Mandant/vertraute Partner, ohne Anmeldung nur Login-Branding der App-Domain bzw. Prüfseite (tenant_logo_is_public), IP-Rate-Limit, sonst 404",
     # Eigene Daten (Ressourcenregel R4): ohne Permission, nur das eigene Konto.
     "users.get_me": "eigenes Konto",
+    "assistant.get_assistant_status": "eigener Zustand des KI-Assistenten (verfügbar ja/nein, keine Daten); Fragen prüfen assistant.use",
     "dashboard.get_dashboard": "eigene Übersicht: je Widget prüft dashboard_service dieselben Rechte wie der Fach-Endpunkt (ruft dessen Route auf); ohne Recht kein Widget",
     "dashboard.get_my_dashboard_layout": "eigenes Layout der Übersicht (nur Widget-IDs, gefiltert nach eigenen Rechten)",
     "dashboard.put_my_dashboard_layout": "eigenes Layout der Übersicht speichern (nur erlaubte Widgets/Schwerpunkte)",

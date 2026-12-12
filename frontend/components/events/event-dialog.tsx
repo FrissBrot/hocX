@@ -185,6 +185,8 @@ export type EventDialogProps = {
   canManageActivities?: boolean;
   /** participants.read: Personen auswählen. Ohne Recht nur die Namen der Eingetragenen (A-5). */
   canPickPeople?: boolean;
+  /** finances.read mit Feature «finance»: Knopf «Abrechnung» (1.16, Abrechnung je Termin) */
+  canSeeSettlement?: boolean;
 };
 
 const NOOP_UPDATE: EventUpdateHandler = () => true;
@@ -217,6 +219,7 @@ export function EventDialog({
   canSeeActivities = false,
   canManageActivities = false,
   canPickPeople = true,
+  canSeeSettlement = false,
 }: EventDialogProps) {
   const t = useTranslations("events");
   const locale = useLocale();
@@ -447,7 +450,12 @@ export function EventDialog({
     </div>
   );
 
-  const headerActions = readOnly ? null : (
+  // Abrechnung je Termin (1.16): auch in der Leseansicht, nur mit Kassenrecht
+  const settlementLink = !creating && canSeeSettlement && event ? (
+    <Link href={`/finances/events/${encodeURIComponent(event.id)}` as Route} className="button-secondary">{t("dialog.settlement")}</Link>
+  ) : null;
+
+  const headerActions = readOnly ? (settlementLink ? <div className="event-dialog-actions">{settlementLink}</div> : null) : (
     <div className="event-dialog-actions">
       <span
         className={`event-dialog-status${saveState ? ` event-dialog-status-${saveState}` : ""}`}
@@ -461,6 +469,7 @@ export function EventDialog({
           {t("form.create")}
         </button>
       ) : null}
+      {settlementLink}
       <ActionMenu ariaLabel={t("dialog.moreActions")} items={menuItems} />
     </div>
   );

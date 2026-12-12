@@ -1,9 +1,9 @@
 // GENERATED FILE - do not edit by hand. Source of truth: permissions/catalog.json (repo root).
 // Regenerate with: python3 scripts/sync-permission-catalog.py
 
-export type PermissionKey = "meetings.read" | "meetings.read_drafts" | "meetings.edit" | "meetings.approve" | "todos.complete_own" | "todos.read_all" | "templates.edit" | "templates.manage" | "participants.read" | "participants.contacts" | "participants.manage" | "participants.export" | "finances.read" | "finances.manage" | "fines.manage" | "reports.personal" | "files.read" | "files.manage" | "files.import" | "photos.read" | "photos.manage" | "time_markers.manage" | "sharing.public" | "submissions.read" | "submissions.review" | "submissions.manage" | "settings.manage" | "integrations.manage" | "activity.read" | "security.read" | "access.manage" | "reading_circles.manage" | "data.export" | "history.edit";
+export type PermissionKey = "meetings.read" | "meetings.read_drafts" | "meetings.edit" | "meetings.approve" | "todos.complete_own" | "todos.read_all" | "templates.edit" | "templates.manage" | "participants.read" | "participants.contacts" | "participants.manage" | "participants.export" | "finances.read" | "finances.manage" | "fines.manage" | "reports.personal" | "files.read" | "files.manage" | "files.import" | "photos.read" | "photos.manage" | "time_markers.manage" | "sharing.public" | "submissions.read" | "submissions.review" | "submissions.manage" | "settings.manage" | "integrations.manage" | "activity.read" | "security.read" | "access.manage" | "reading_circles.manage" | "data.export" | "history.edit" | "assistant.use";
 export type PermissionArea = "meetings" | "templates" | "participants" | "finances" | "reports" | "files" | "submissions" | "administration";
-export type PermissionFeature = "finance" | "abgabebox" | "custom_domain" | "verify_domain" | "task_packages" | "custom_roles" | "photo_sharing" | "document_designer" | "fines" | "todo_fines" | "claude_access";
+export type PermissionFeature = "finance" | "abgabebox" | "custom_domain" | "verify_domain" | "task_packages" | "custom_roles" | "photo_sharing" | "document_designer" | "fines" | "todo_fines" | "claude_access" | "assistant";
 export type SystemRoleKey = "admin" | "president" | "writer" | "kassier" | "reader";
 export type PermissionScope = "all" | "assigned";
 
@@ -54,6 +54,7 @@ export const PERMISSIONS: readonly PermissionInfo[] = [
   { key: "reading_circles.manage", area: "administration", feature: null, requiresMfa: true, implies: [], scopes: [] },
   { key: "data.export", area: "administration", feature: null, requiresMfa: true, implies: [], scopes: [] },
   { key: "history.edit", area: "administration", feature: null, requiresMfa: true, implies: [], scopes: [] },
+  { key: "assistant.use", area: "administration", feature: "assistant", requiresMfa: false, implies: [], scopes: [] },
 ];
 
 export const PERMISSION_KEYS: readonly PermissionKey[] = PERMISSIONS.map((permission) => permission.key);
@@ -62,10 +63,10 @@ export const SYSTEM_ROLE_KEYS: readonly SystemRoleKey[] = ["admin", "president",
 
 export const SYSTEM_ROLE_PERMISSIONS: Readonly<Record<SystemRoleKey, readonly PermissionKey[]>> = {
   admin: PERMISSION_KEYS,
-  president: ["meetings.read", "meetings.read_drafts", "meetings.approve", "todos.complete_own", "todos.read_all", "participants.read", "participants.contacts", "finances.read", "reports.personal", "files.read", "photos.read", "submissions.read"],
-  writer: ["meetings.read", "meetings.read_drafts", "meetings.edit", "meetings.approve", "todos.complete_own", "templates.edit", "participants.read", "participants.contacts", "participants.manage", "finances.read", "reports.personal", "files.read", "files.manage", "photos.read", "photos.manage", "time_markers.manage", "sharing.public", "submissions.read", "submissions.review", "submissions.manage"],
-  kassier: ["meetings.read", "meetings.read_drafts", "todos.complete_own", "finances.read", "finances.manage", "fines.manage", "reports.personal", "submissions.read"],
-  reader: ["meetings.read", "todos.complete_own"],
+  president: ["meetings.read", "meetings.read_drafts", "meetings.approve", "todos.complete_own", "todos.read_all", "participants.read", "participants.contacts", "finances.read", "reports.personal", "files.read", "photos.read", "submissions.read", "assistant.use"],
+  writer: ["meetings.read", "meetings.read_drafts", "meetings.edit", "meetings.approve", "todos.complete_own", "templates.edit", "participants.read", "participants.contacts", "participants.manage", "finances.read", "reports.personal", "files.read", "files.manage", "photos.read", "photos.manage", "time_markers.manage", "sharing.public", "submissions.read", "submissions.review", "submissions.manage", "assistant.use"],
+  kassier: ["meetings.read", "meetings.read_drafts", "todos.complete_own", "finances.read", "finances.manage", "fines.manage", "reports.personal", "submissions.read", "assistant.use"],
+  reader: ["meetings.read", "todos.complete_own", "assistant.use"],
 };
 
 /** Klassifizierung (1.15): 0 öffentlich, 1 intern, 2 vertraulich, 3 streng vertraulich (nur Vault). */

@@ -69,7 +69,8 @@
     "charge": "Invoice",
     "storage": "View storage",
     "notice": "Read",
-    "hitobito_events": "View events"
+    "hitobito_events": "View events",
+    "circle": "View circle"
   },
   "detail": {
     "reference": "Reference: {reference}"
@@ -233,6 +234,10 @@
     "security_passkey_reset_notice": {
       "title": "Passkeys reset",
       "sub": "The passkeys of a person in your organisation were reset or a reset is planned."
+    },
+    "circle_members_changed": {
+      "title": "Reading circle «{title}» changed via a list",
+      "sub": "Added: {added} · Removed: {removed}"
     }
   }
 }

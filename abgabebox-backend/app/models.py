@@ -81,7 +81,7 @@ submission_assignment_table = Table(
     # Migration 0182: nach dem Zurückziehen nur noch über den persönlichen Link (Haupt-Backend)
     Column("owner_resubmit_only_personal", Boolean),
     # Klassifizierung (Haupt-Backend 1.16, K5): wirksam = GREATEST(classification, classification_min);
-    # die Abgabebox zeigt nur Aufträge bis «intern» (repository.SHAREABLE_LEVEL, RLS-Policy 1160)
+    # die Abgabebox zeigt nur Aufträge bis «intern» (repository.SHAREABLE_LEVEL, RLS-Policy 1180)
     Column("classification", SmallInteger),
     Column("classification_min", SmallInteger),
 )

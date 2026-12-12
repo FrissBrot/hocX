@@ -1,0 +1,91 @@
+{
+  "button": "Assistant",
+  "buttonAria": "Ouvrir l'assistant ({shortcut})",
+  "panel": {
+    "title": "Assistant",
+    "context": "Aide sur : {page}",
+    "greeting": "Je t'aide à utiliser hocX : où trouver quelque chose, comment faire et pourquoi tu ne vois pas quelque chose.",
+    "examplesLabel": "Exemples de questions",
+    "examples": {
+      "0": "Comment créer une tâche ?",
+      "1": "Où trouver les modèles de séance ?",
+      "2": "Pourquoi je ne vois pas les finances ?",
+      "3": "Comment clôturer un procès-verbal ?"
+    },
+    "inputLabel": "Ta question",
+    "placeholder": "Question sur l'utilisation de hocX …",
+    "send": "Demander",
+    "sending": "Recherche dans l'aide …",
+    "cancel": "Annuler",
+    "sendHint": "Entrée envoie, Maj+Entrée ajoute une ligne.",
+    "footer": "Ne voit aucun contenu de votre organisation · Les réponses peuvent contenir des erreurs",
+    "you": "Toi",
+    "assistant": "Assistant",
+    "conversation": "Conversation",
+    "noHistory": "La conversation n'est pas enregistrée et se termine au rechargement de la page.",
+    "privacyHint": "Merci de ne pas saisir de noms ni de contenus de votre organisation."
+  },
+  "answer": {
+    "greeting": "Avec plaisir ! Pose-moi tes questions sur l'utilisation de hocX.",
+    "refused": "Je ne peux pas t'aider pour cela. Je réponds seulement aux questions sur l'utilisation de hocX et le travail associatif avec hocX, sans conseil juridique ou fiscal.",
+    "dataLater": "Je pourrai bientôt répondre aux questions sur les contenus de votre organisation. En attendant, tu les trouves ici :",
+    "noSource": "Je ne trouve rien à ce sujet dans l'aide de hocX.",
+    "sources": "Sources",
+    "goTo": "Y aller : {title}",
+    "suggestions": "Pages correspondantes",
+    "feedbackLabel": "Était-ce utile ?",
+    "feedbackUp": "Utile",
+    "feedbackDown": "Pas utile",
+    "feedbackThanks": "Merci pour le retour."
+  },
+  "access": {
+    "title": "Pourquoi tu ne vois pas cela",
+    "permission": "«{target}» nécessite le droit «{permission}», que tes rôles n'ont pas.",
+    "feature": "«{target}» fait partie de la fonction «{feature}», qui n'est pas incluse dans l'abonnement de votre organisation.",
+    "helpers": "Qui peut aider : {names}",
+    "noHelpers": "Un admin de votre organisation peut modifier cela."
+  },
+  "errors": {
+    "busy": "L'assistant est occupé. Réessaie dans un instant.",
+    "rateLimited": "Trop de questions en peu de temps. Attends un instant.",
+    "tooLong": "La question est trop longue ({max, number} caractères au plus).",
+    "unavailable": "L'assistant n'est pas disponible pour le moment.",
+    "provider": "L'assistant ne répond pas pour le moment. Réessaie plus tard.",
+    "generic": "Cela n'a pas fonctionné. Réessaie."
+  },
+  "spotlight": {
+    "done": "Terminé",
+    "notFound": "L'élément n'est pas visible sur cette page pour le moment."
+  },
+  "search": {
+    "ask": "Demander à l'assistant : {text}",
+    "askSublabel": "Aide à l'utilisation de hocX"
+  },
+  "settings": {
+    "navLabel": "Assistant",
+    "eyebrow": "Organisation",
+    "title": "Assistant IA",
+    "intro": "L'assistant aide les membres à utiliser hocX. Il connaît l'aide de hocX, montre le chemin vers la bonne page et explique les droits manquants.",
+    "docsLink": "Aide sur l'assistant",
+    "switchLabel": "Activer l'assistant pour l'organisation",
+    "privacyTitle": "Ce que voit l'assistant",
+    "privacy": {
+      "0": "La question, la zone de la page et la langue. Aucun contenu de votre organisation (ni tâches, ni procès-verbaux, ni personnes, ni fichiers).",
+      "1": "Les questions et réponses ne sont pas enregistrées. hocX compte seulement le nombre de questions.",
+      "2": "Les réponses viennent d'un prestataire d'IA européen{provider, select, none {} other { ({provider})}}, sans entraînement avec vos questions.",
+      "3": "Le droit «Utiliser l'assistant» dans les rôles détermine qui peut poser des questions (par défaut : tous les rôles)."
+    },
+    "ack": "J'ai pris connaissance que les questions sont envoyées à un prestataire d'IA externe.",
+    "save": "Enregistrer",
+    "saved": "Enregistré.",
+    "saveFailed": "L'enregistrement a échoué.",
+    "loadFailed": "Impossible de charger les réglages de l'assistant.",
+    "paused": "L'assistant est temporairement mis en pause par hocX.",
+    "reasons": {
+      "not_configured": "L'assistant n'est pas configuré sur cette installation hocX.",
+      "platform_off": "L'assistant n'est pas encore disponible.",
+      "feature_not_booked": "L'assistant n'est pas inclus dans l'abonnement de votre organisation.",
+      "not_in_pilot": "L'assistant n'est actuellement disponible que pour des organisations sélectionnées."
+    }
+  }
+}

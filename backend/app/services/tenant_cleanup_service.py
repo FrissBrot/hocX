@@ -135,6 +135,11 @@ class TenantCleanupService:
                 tenant,
             )
             db.execute(delete(SubmissionAssignment).where(SubmissionAssignment.list_definition_id.in_(list_definition_ids)))
+            # Kreise aus Listen (1.16, L1): Bindungen lösen, Kreise behalten ihre Personen (von Hand) -
+            # die Fremdschlüssel der Quellen sperren das Löschen der Listen sonst
+            from app.services import circle_source_service
+
+            circle_source_service.release_all_for_cleanup(db, tenant_id)
             result = db.execute(delete(ListDefinition).where(ListDefinition.tenant_id == tenant_id))
             counts.lists_full = result.rowcount or 0
 

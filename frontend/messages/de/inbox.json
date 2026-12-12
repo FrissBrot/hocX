@@ -69,7 +69,8 @@
     "charge": "Rechnung",
     "storage": "Speicher ansehen",
     "notice": "Lesen",
-    "hitobito_events": "Anlässe ansehen"
+    "hitobito_events": "Anlässe ansehen",
+    "circle": "Kreis ansehen"
   },
   "detail": {
     "reference": "Referenz: {reference}"
@@ -233,6 +234,10 @@
     "security_passkey_reset_notice": {
       "title": "Passkeys zurückgesetzt",
       "sub": "Die Passkeys einer Person deiner Organisation wurden zurückgesetzt oder eine Rücksetzung ist geplant."
+    },
+    "circle_members_changed": {
+      "title": "Lesekreis «{title}» über eine Liste geändert",
+      "sub": "Neu: {added} · Entfernt: {removed}"
     }
   }
 }

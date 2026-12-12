@@ -45,7 +45,8 @@
     "claudeAccess": "Claude access",
     "privacyBreaches": "Data breaches",
     "storageUsage": "Storage overview",
-    "nonprofit": "Nonprofit"
+    "nonprofit": "Nonprofit",
+    "assistant": "Assistant"
   },
   "keywords": {
     "pricing": "prices plans features storage packages rebooking",
@@ -61,7 +62,8 @@
     "claudeAccess": "Claude AI MCP connector Anthropic kill switch",
     "privacyBreaches": "register data breach incident notification FDPIC GDPR Art. 33",
     "storageUsage": "storage capacity sold quota runway forecast costs S3",
-    "nonprofit": "Nonprofit charity application approval"
+    "nonprofit": "Nonprofit charity application approval",
+    "assistant": "AI assistant Infomaniak model credits pilot"
   },
   "actions": {
     "themeLight": "Appearance: light",

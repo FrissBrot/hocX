@@ -45,7 +45,8 @@
     "claudeAccess": "Claude-Zugriff",
     "privacyBreaches": "Datenschutzverletzungen",
     "storageUsage": "Speicher-Übersicht",
-    "nonprofit": "Nonprofit"
+    "nonprofit": "Nonprofit",
+    "assistant": "Assistent"
   },
   "keywords": {
     "pricing": "Preise Pläne Features Speicherpakete Umbuchung",
@@ -61,7 +62,8 @@
     "claudeAccess": "Claude KI MCP Connector Anthropic Notschalter",
     "privacyBreaches": "Verzeichnis Datenschutzverletzung Vorfall Meldung EDÖB DSGVO Art. 33 Datenpanne",
     "storageUsage": "Speicher Kapazität verkauft Kontingent Reichweite Prognose Kosten S3",
-    "nonprofit": "Nonprofit Gemeinnützig Antrag Zulassung"
+    "nonprofit": "Nonprofit Gemeinnützig Antrag Zulassung",
+    "assistant": "KI Assistent Infomaniak Modell Credits Pilot Notschalter"
   },
   "actions": {
     "themeLight": "Darstellung: hell",

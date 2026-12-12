@@ -470,7 +470,9 @@
       "file_get_text": "Lire un fichier",
       "submissions_list": "Lister les remises",
       "submission_get": "Voir une remise",
-      "submission_file_get": "Charger un fichier de remise"
+      "submission_file_get": "Charger un fichier de remise",
+      "hocx_whoami": "Expliquer la visibilité",
+      "todo_stats": "Compter les tâches"
     },
     "loadMore": "Charger les plus anciens",
     "outcomeWithReason": "{outcome} : {reason}",
