@@ -1,4 +1,0 @@
----
-rubrik: Wichtig beim Update
----
-- **Passkey-Pflicht für Admins.** Wer eine Organisation verwalten darf (alle Rechte mit MFA-Pflicht) oder eine Rolle mit MFA-Pflicht hat, meldet sich ab diesem Update nur noch mit Passkey an und bestätigt nur noch damit – fest und ohne Übergangsfrist. Wer noch keinen Passkey hat, meldet sich einmal wie bisher an und richtet ihn danach direkt ein; Sitzungen ohne Passkey enden. Die Einstellung «MFA für diese Rolle verlangen» heisst jetzt «Passkey für diese Rolle verlangen». Kalender-Abo, CalDAV und der Claude-Zugriff liefern nichts, solange ein verlangter zweiter Faktor bzw. Passkey fehlt. Konten, deren Faktoren vor dem Update zurückgesetzt wurden und die noch keinen Passkey haben, brauchen einen neuen Einrichtungslink (Zugriff › Person › MFA). Organisationen mit nur einer Person mit Admin-Rechten sehen unter Zugriff › Sicherheit den Hinweis, eine zweite zu bestimmen.

@@ -1,7 +1,7 @@
 {
   "_hinweis": "Aussagen der öffentlichen Sicherheitsseite (/security) mit Belegen. Quelle für die Seite; geprüft von scripts/check-security-claims.py (CI), das daraus frontend/lib/website/security-claims.generated.json erzeugt. Status: vorhanden (Beleg code/test Pflicht), geplant (planned_version + Register/Runbook), betrieb (Betriebsangabe, Beleg runbook/config/register), grenze (ehrliche Einschränkung). Bei Änderungen an Auth, MFA, Krypto, Backups, RLS oder Hosting im selben Change nachführen (CLAUDE.md, SECURITY-RULES 6). Keine genauen Schwellen, Limits oder internen Hosts nennen.",
-  "version": "1.14.0",
-  "reviewed_at": "2026-12-10",
+  "version": "1.15.0",
+  "reviewed_at": "2026-12-12",
   "repository_url": "https://github.com/FrissBrot/hocX",
   "report_url": "https://github.com/FrissBrot/hocX/security/advisories/new",
   "repository": [
@@ -3583,7 +3583,7 @@
       "section": "daten",
       "slot": "planned",
       "status": "geplant",
-      "planned_version": "1.15",
+      "planned_version": "1.16",
       "title": {
         "de": "Unveränderliche Sicherungen und Umzug zwischen Zielen",
         "en": "Immutable backups and moving between targets",

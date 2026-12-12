@@ -1,4 +1,0 @@
----
-rubrik: Behoben
----
-- **Sammelpendenz aus einer Abgabe: Fristen und Bussen je Person.** Die Sammelpendenz zeigt unter «Mit Abgabe» die nächste Frist ihrer offenen Personen und wie viele überfällig sind («Nächste Frist 23.01. · 1 überfällig»). Personen mit verpasster oder bald fälliger Frist stehen zusätzlich einzeln in «Überfällig» bzw. «Nächste 14 Tage» (Liste und Smartphone, sichtbar für alle, die die Sammelpendenz sehen); aufgeklappt zeigt jede Person ihre Frist. Später dazugekommene Personen übernehmen die Busse-Einstellung der Sammelpendenz (bestehende Pendenzen werden beim Abgleich automatisch angeglichen, bereits bewertete nie), jede Person wird nach ihrer eigenen Frist gebüsst. «Person hinzufügen» an einer eingesammelten Sammelpendenz gibt die übliche Frist statt der des ersten Felds. Bei ausgeschalteten Bussen zeigt die Bussenliste keine laufenden Bussen mehr.
