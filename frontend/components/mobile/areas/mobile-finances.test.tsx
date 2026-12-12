@@ -134,7 +134,7 @@ describe("MobileFinances", () => {
     });
     const { baseElement } = render(<MobileFinances initialAccounts={[account("a", "Kasse A")]} canWrite />);
     fireEvent.click(await screen.findByRole("button", { name: "Transaktion" }));
-    expect(screen.getByRole("button", { name: /Foto aufnehmen/ })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /Foto aufnehmen/ })).toBeInTheDocument();
     const camera = baseElement.querySelector<HTMLInputElement>("input[type=file][capture=environment]")!;
     fireEvent.change(camera, { target: { files: [new File(["jpeg"], "quittung.jpg", { type: "image/jpeg" })] } });
     expect(screen.getByText("quittung.jpg")).toBeInTheDocument();

@@ -29,7 +29,8 @@ import { useFinesEnabled } from "@/lib/fines";
 import { categoriesFor, categoryLabel } from "@/components/finances/ledger-labels";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { EventPicker } from "@/components/finances/booking-event-select";
-import { PendingReceipts, ReceiptList, ReceiptsDialog, rejectionMessages, uploadReceipts } from "@/components/finances/receipts";
+// Belegablage (1.16): erst beim Öffnen von Erfassen/Dialog laden (Bundle-Budget /finances)
+import { loadReceipts, useReceiptsModule } from "@/components/finances/receipts-lazy";
 import { useReasonDialog } from "@/components/ui/reason-dialog";
 import { fineTotalsByCurrency, formatFineTotals } from "@/lib/utils/fine-stats";
 import { appCalendarDate, formatMoney } from "@/lib/utils/format";
@@ -65,6 +66,7 @@ export function MobileFinances({ initialAccounts, currency, canWrite, readOnly =
   const [txSheet, setTxSheet] = useState<FinanceTransaction | "new" | null>(null);
   // Belege einer Buchung (1.16): gesperrte Buchungen bzw. nur lesend
   const [receiptTx, setReceiptTx] = useState<FinanceTransaction | null>(null);
+  const receiptsModule = useReceiptsModule(receiptTx !== null);
   const [accountSheet, setAccountSheet] = useState<FinanceAccount | "new" | null>(null);
   const selected = accounts.find((account) => account.id === selectedId) ?? null;
   // Kategorien (Hauptbuch 1.13) wie in der Desktop-Kasse; Storno gesperrter Buchungen mit Begründung
@@ -319,8 +321,8 @@ export function MobileFinances({ initialAccounts, currency, canWrite, readOnly =
           }}
         />
       ) : null}
-      {receiptTx ? (
-        <ReceiptsDialog
+      {receiptTx && receiptsModule ? (
+        <receiptsModule.ReceiptsDialog
           transactionId={receiptTx.id}
           description={lockedReasonText(receiptTx, t, showsFines) ?? receiptTx.description}
           canWrite={canWrite}
@@ -381,6 +383,7 @@ function TransactionSheet({
   const [saving, setSaving] = useState(false);
   // Belege (1.16): an einer neuen Buchung vorgemerkt (fotografieren und nach dem Speichern hochladen)
   const [pendingReceipts, setPendingReceipts] = useState<File[]>([]);
+  const receiptsModule = useReceiptsModule(true);
   const parsedAmount = parseAmountInput(amount);
   const parsed = parsedAmount ?? 0;
   const valid = description.trim().length > 0 && !!date && parsedAmount !== null;
@@ -403,6 +406,7 @@ function TransactionSheet({
         const created = await browserApiFetch<FinanceTransaction>(`/api/finance/accounts/${account.id}/transactions`, { method: "POST", body });
         if (created?.id && pendingReceipts.length > 0) {
           try {
+            const { rejectionMessages, uploadReceipts } = await loadReceipts();
             const result = await uploadReceipts(created.id, pendingReceipts);
             for (const message of rejectionMessages(result.rejected, t)) showToast(message, "error");
           } catch (error) {
@@ -500,13 +504,13 @@ function TransactionSheet({
           <span className="field-label" id="mobile-tx-event-label">{t("events.fieldLabel")}</span>
           <EventPicker value={event?.id ?? null} selected={event} onChange={setEvent} nullLabel={t("events.none")} labelledBy="mobile-tx-event-label" />
         </div>
-        {transaction ? (
+        {!receiptsModule ? null : transaction ? (
           <div className="field-stack">
             <span className="field-label">{t("receipts.title")}</span>
-            <ReceiptList transactionId={transaction.id} canWrite />
+            <receiptsModule.ReceiptList transactionId={transaction.id} canWrite />
           </div>
         ) : (
-          <PendingReceipts files={pendingReceipts} onChange={setPendingReceipts} disabled={saving} />
+          <receiptsModule.PendingReceipts files={pendingReceipts} onChange={setPendingReceipts} disabled={saving} />
         )}
       </div>
     </Modal>

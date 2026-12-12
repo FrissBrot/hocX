@@ -200,7 +200,8 @@ describe("Belege (1.16)", () => {
     fireEvent.change(picker, { target: { files: [new File(["%PDF"], "Migros_Einkauf.pdf", { type: "application/pdf" })] } });
     expect(screen.getByRole("textbox", { name: "Beschreibung" })).toHaveValue("Migros Einkauf");
     expect(screen.getByRole("tab", { name: "Ausgabe" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByText("Migros_Einkauf.pdf")).toBeInTheDocument();
+    // Belegablage lädt beim Öffnen nach (import())
+    expect(await screen.findByText("Migros_Einkauf.pdf")).toBeInTheDocument();
     fireEvent.change(screen.getByRole("textbox", { name: "Betrag (CHF)" }), { target: { value: "12.40" } });
     fireEvent.click(screen.getByRole("button", { name: "Hinzufügen" }));
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/finance/transactions/tx-new/receipts", expect.objectContaining({ method: "POST" })));

@@ -26,7 +26,8 @@ import { financeErrorMessage, isFineTransaction, isStaleVersion, lockedReasonTex
 import { useFinesEnabled } from "@/lib/fines";
 import { categoriesFor, categoryLabel } from "./ledger-labels";
 import { EventPicker, eventOptionLabel } from "./booking-event-select";
-import { PendingReceipts, RECEIPT_ACCEPT, ReceiptCountButton, ReceiptList, ReceiptsDialog, rejectionMessages, uploadReceipts } from "./receipts";
+// Belegablage (1.16): Zeilenknopf im Startbündel, alles Weitere erst beim Öffnen (Bundle-Budget)
+import { loadReceipts, RECEIPT_ACCEPT, ReceiptCountButton, useReceiptsModule } from "./receipts-lazy";
 
 const PAGE_SIZE = 50;
 
@@ -92,6 +93,7 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
   const [pendingReceipts, setPendingReceipts] = useState<File[]>([]);
   const [receiptTx, setReceiptTx] = useState<FinanceTransaction | null>(null);
   const receiptInputRef = useRef<HTMLInputElement>(null);
+  const receiptsModule = useReceiptsModule(showTxForm || receiptTx !== null);
   // Kategorien (Hauptbuch 1.13): Gegenkonto jeder Buchung, ohne Auswahl «Übrige Einnahmen/Ausgaben»
   const [categories, setCategories] = useState<LedgerCategory[]>([]);
   const { requestReason, dialog: reasonDialog } = useReasonDialog();
@@ -302,6 +304,7 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
   async function uploadPendingReceipts(transactionId: string) {
     if (pendingReceipts.length === 0) return;
     try {
+      const { rejectionMessages, uploadReceipts } = await loadReceipts();
       const result = await uploadReceipts(transactionId, pendingReceipts);
       for (const message of rejectionMessages(result.rejected, t)) showToast(message, "error");
     } catch (error) {
@@ -729,14 +732,14 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
                   />
                 </div>
                 {/* Belege (1.16): an einer gespeicherten Buchung direkt, an einer neuen nach dem Speichern */}
-                {editingTx ? (
+                {!receiptsModule ? null : editingTx ? (
                   <div className="field-stack finance-tx-field-receipts">
                     <span className="field-label">{t("receipts.title")}</span>
-                    <ReceiptList transactionId={editingTx.id} canWrite={canWrite} onCountChange={(count) => setReceiptCount(editingTx.id, count)} />
+                    <receiptsModule.ReceiptList transactionId={editingTx.id} canWrite={canWrite} onCountChange={(count) => setReceiptCount(editingTx.id, count)} />
                   </div>
                 ) : (
                   <div className="finance-tx-field-receipts">
-                    <PendingReceipts files={pendingReceipts} onChange={setPendingReceipts} disabled={savingTx} />
+                    <receiptsModule.PendingReceipts files={pendingReceipts} onChange={setPendingReceipts} disabled={savingTx} />
                   </div>
                 )}
                 <div className="finance-tx-form-footer">
@@ -865,8 +868,8 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
             )}
           </>
         )}
-        {receiptTx ? (
-          <ReceiptsDialog
+        {receiptTx && receiptsModule ? (
+          <receiptsModule.ReceiptsDialog
             transactionId={receiptTx.id}
             description={receiptTx.description}
             canWrite={canWrite}

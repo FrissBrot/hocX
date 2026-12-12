@@ -13,6 +13,7 @@ import { browserApiBaseUrl, browserApiFetch, LONG_RUNNING_TIMEOUT_MS } from "@/l
 import { formatDate, formatFileSize } from "@/lib/utils/format";
 import type { FinanceReceipt, FinanceReceiptUploadResult } from "@/types/api";
 import { financeErrorMessage } from "./finance-errors";
+import { RECEIPT_ACCEPT } from "./receipts-lazy";
 
 /**
  * Belegablage an Buchungen (1.16, ohne OCR): PDF oder Bild an einer Buchung. Sehen mit
@@ -20,8 +21,7 @@ import { financeErrorMessage } from "./finance-errors";
  * Buchungen nur ergänzen. Inhalte nur über /api/finance/receipts/... (nie über die Ablage).
  */
 
-/** Dateiauswahl: PDF und Bilder (HEIC vom Smartphone wandelt der Server in JPEG um). */
-export const RECEIPT_ACCEPT = "application/pdf,.pdf,image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,.heic,.heif";
+export { RECEIPT_ACCEPT, ReceiptCountButton } from "./receipts-lazy";
 
 type TFunc = ReturnType<typeof useTranslations>;
 
@@ -262,18 +262,6 @@ export function ReceiptsDialog({
     <Modal open title={t("receipts.dialogTitle")} description={description} onClose={onClose}>
       <ReceiptList transactionId={transactionId} canWrite={canWrite} onCountChange={onCountChange} />
     </Modal>
-  );
-}
-
-/** Knopf in einer Buchungszeile: Anzahl Belege, öffnet den Dialog. */
-export function ReceiptCountButton({ count, description, onClick }: { count: number; description: string; onClick: () => void }) {
-  const t = useTranslations("finances");
-  const label = t("receipts.openNamed", { count, description });
-  return (
-    <button type="button" className={`button-icon-soft-sm finance-receipt-count${count > 0 ? " finance-receipt-count-has" : ""}`} onClick={onClick} aria-label={label} title={label}>
-      <ActionIcon name="receipt" />
-      {count > 0 ? <span className="finance-receipt-count-number">{count}</span> : null}
-    </button>
   );
 }
 
