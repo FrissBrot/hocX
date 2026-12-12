@@ -2,7 +2,7 @@
 
 Die Abgabebox ist ein Weg ohne Anmeldung (Kanal share). Vertrauliche Aufträge fehlen in der Liste,
 sind per Adresse nicht erreichbar und nehmen keine Dateien an. Dieselbe Grenze setzt die
-RESTRICTIVE-Policy ``abgabebox_classification`` in der Datenbank (Haupt-Backend, Migration 1120).
+RESTRICTIVE-Policy ``abgabebox_classification`` in der Datenbank (Haupt-Backend, Migration 1160).
 """
 from __future__ import annotations
 

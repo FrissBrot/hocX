@@ -120,7 +120,7 @@ register(Provider(
     kind="submission_link", token_columns=("submission_link.token",), public_routes=(), collect=_submission_links,
     services=("abgabebox-backend: /api/public/{link_token}/…",),
     # Zeigt Titel/Beschreibung offener Aufträge und nimmt Dateien an (gibt keine heraus). Vertrauliche
-    # Aufträge (K5) fehlen: Filter in der Abgabebox und RESTRICTIVE-Policy für hocx_abgabebox (Migration 1120)
+    # Aufträge (K5) fehlen: Filter in der Abgabebox und RESTRICTIVE-Policy für hocx_abgabebox (Migration 1160)
     channel="share", max_classification=INTERNAL,
     classification_guards=(
         "abgabebox-backend/app/repository.py:_shareable", "abgabebox-backend/app/repository.py:list_active_assignments",

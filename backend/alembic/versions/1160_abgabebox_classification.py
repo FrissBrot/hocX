@@ -11,15 +11,15 @@ ein Upload in einen vertraulichen Auftrag scheitert an WITH CHECK.
 
 Keine Datenänderung (Bestand bleibt «intern», Spalten-Default aus 1020).
 
-Revision ID: 1120_abgabebox_classification
-Revises: 1110_todo_own_due
+Revision ID: 1160_abgabebox_classification
+Revises: 1120_shared_draft
 Create Date: 2026-12-12
 """
 
 from alembic import op
 
-revision = "1120_abgabebox_classification"
-down_revision = "1110_todo_own_due"
+revision = "1160_abgabebox_classification"
+down_revision = "1120_shared_draft"
 branch_labels = None
 depends_on = None
 
