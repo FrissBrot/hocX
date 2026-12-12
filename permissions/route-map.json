@@ -3464,6 +3464,12 @@
         "finances.manage"
       ]
     },
+    "PUT /api/finance/receipts/{receipt_id}/classification": {
+      "handler": "finance_receipts.put_receipt_classification",
+      "requires": [
+        "finances.manage"
+      ]
+    },
     "GET /api/finance/receipts/{receipt_id}/content": {
       "handler": "finance_receipts.get_receipt_content",
       "requires": [

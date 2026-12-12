@@ -104,7 +104,7 @@ export const AREA_NAMESPACES = {
   fileUploads: ["files", "photos", "protocols", "sharedLinks", "uploads"],
   // Datei-Import (app/files/import): Wizard, Regeln, Bericht.
   fileImport: ["fileImport", "files", "sharedLinks"],
-  finances: ["documentStudio", "finances"],
+  finances: ["documentStudio", "files", "finances"],
   // importFormat: «Beispiel anzeigen» im Listen-Import (components/import/import-format-example.tsx)
   lists: ["documentStudio", "importFormat", "lists", "protocols"],
   participants: ["files", "participants", "roles", "sharedLinks", "users"],
