@@ -130,6 +130,21 @@ gilt auch auf dem Smartphone. Aufgeklappt zeigt jede Person ihre Frist («Frist 
 überfällig». Einzeln sieht diese Zeilen nur, wer die Sammelpendenz sieht; wer nur seine eigene
 Pendenz trägt, sieht wie bisher nur diese.
 
+**Die eigene Pendenz einer Sammelpendenz.** Öffnest du deine eigene Pendenz, steht oben
+«Teil der Sammelpendenz» mit dem Fortschritt, z. B. «3 von 8 erledigt», und dem Hinweis «Wer sonst
+dabei ist, siehst du nicht – nur die Zahl.». Rechts steht **Deine Frist** mit «in … Tagen» bzw.
+«in … Wochen». Mit dem Zusatzmodul [Pendenzen-Bussen](bussen.md) zeigt der Kasten **Busse**, was
+anfällt, z. B. «CHF 10.00, falls die Datei nach dem 31.01. fehlt» (bei einer Abgabe) bzw. «…, falls
+die Pendenz nach dem 31.01. noch offen ist»; läuft die Busse schon, steht «Läuft · …». Ist das
+Bussen-System ausgeschaltet, fehlt der Kasten. Mit **Als erledigt markieren** setzt du den Status
+und speicherst in einem Schritt; eine Pendenz aus einer Abgabe erledigt sich dagegen mit der
+hochgeladenen Datei.
+
+**Auf dem Smartphone.** Eine Sammelpendenz klappst du in der Liste mit dem Pfeil links auf: zuerst
+erscheinen fünf Personen mit Status, Frist und «Busse läuft», mit **Alle N Personen** die übrigen.
+Ein Tipp auf eine Person öffnet ihre Pendenz. Die eigene Pendenz zeigt im Blatt «Teil einer
+Sammelpendenz», den Fortschritt mit «Nur die Zahl – keine Namen.», **Deine Frist** und die Busse.
+
 ## Abgabe-Pendenzen {#abgabe-pendenzen}
 
 Eine Abgabe in der [Abgabebox](abgabebox.md) kann für die verantwortlichen Personen

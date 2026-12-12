@@ -1,0 +1,14 @@
+{
+  "onlyCount": "Wer sonst dabei ist, siehst du nicht – nur die Zahl.",
+  "onlyCountShort": "Nur die Zahl – keine Namen.",
+  "sheetEyebrow": "Teil einer Sammelpendenz",
+  "yourDue": "Deine Frist",
+  "markDone": "Als erledigt markieren",
+  "fineLabel": "Busse",
+  "fineUpcomingFile": "{amount}, falls die Datei nach dem {date} fehlt",
+  "fineUpcoming": "{amount}, falls die Pendenz nach dem {date} noch offen ist",
+  "fineRunning": "Läuft · {amount}",
+  "fineFrozen": "{amount} · festgehalten",
+  "allPeople": "{count, plural, one {Alle # Person} other {Alle # Personen}}",
+  "fewerPeople": "Weniger zeigen"
+}

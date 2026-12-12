@@ -1,0 +1,14 @@
+{
+  "onlyCount": "You can't see who else is involved – only the number.",
+  "onlyCountShort": "Only the number – no names.",
+  "sheetEyebrow": "Part of a collective task",
+  "yourDue": "Your deadline",
+  "markDone": "Mark as done",
+  "fineLabel": "Fine",
+  "fineUpcomingFile": "{amount} if the file is still missing after {date}",
+  "fineUpcoming": "{amount} if the task is still open after {date}",
+  "fineRunning": "Running · {amount}",
+  "fineFrozen": "{amount} · fixed",
+  "allPeople": "{count, plural, one {All # person} other {All # people}}",
+  "fewerPeople": "Show fewer"
+}
