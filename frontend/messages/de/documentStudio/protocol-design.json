@@ -1,0 +1,29 @@
+{
+  "protocolDesign": {
+    "eyebrow": "Design dieses Protokolls",
+    "title": "Design ändern",
+    "style": "Stil",
+    "color": "Hauptfarbe",
+    "sections": "Abschnitte",
+    "sectionsHelp": "Ausgeblendete Abschnitte erscheinen nicht im PDF.",
+    "scope": "Wo soll die Änderung gelten?",
+    "scopeDesign": "Für alle mit «{design}»",
+    "scopeDesignHint": "{count, plural, one {wirkt auf # Sitzungsvorlage} other {wirkt auf # Sitzungsvorlagen}}",
+    "scopeDesignDefault": "wirkt auf alle Sitzungsvorlagen ohne eigene Gestaltung",
+    "scopeSession": "Nur für «{name}»",
+    "scopeSessionHint": "erstellt eine eigene Kopie, «{design}» bleibt unverändert",
+    "appliesTo": "Gilt für die Sitzungsvorlage «{name}» – also für alle Protokolle damit.",
+    "appliesShared": "Gilt für die Gestaltung «{design}» – also auch für andere Sitzungsvorlagen.",
+    "appliesCopy": "Gilt nur für «{name}»: hocX legt eine eigene Kopie von «{design}» an.",
+    "systemDesign": "«{design}» ist eine Vorlage von hocX. Deine Änderung gilt als eigene Kopie für «{name}».",
+    "sharedNoRight": "«{design}» gilt auch für andere Sitzungsvorlagen. Ändern für alle darf nur, wer die Einstellungen verwalten darf – deine Änderung gilt deshalb als eigene Kopie für «{name}».",
+    "draftOwn": "Dein offener Entwurf im Designer ist schon in der Vorschau und wird mit veröffentlicht.",
+    "draftForeign": "Im Designer liegt ein offener Entwurf einer anderen Person. Für alle übernehmen geht erst, wenn er dort veröffentlicht oder verworfen ist – nur für «{name}» geht es jetzt.",
+    "openDesigner": "Im Designer öffnen",
+    "apply": "So übernehmen",
+    "applying": "Wird übernommen …",
+    "applied": "Design übernommen. Neue PDFs verwenden es, bestehende bleiben unverändert.",
+    "appliedCopy": "Eigene Gestaltung «{copy}» für «{name}» angelegt und übernommen.",
+    "applyFailed": "Das Design konnte nicht übernommen werden."
+  }
+}

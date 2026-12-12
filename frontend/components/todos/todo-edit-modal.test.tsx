@@ -9,7 +9,7 @@ const toast = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/api/client", () => ({
   ApiError: class ApiError extends Error { constructor(message: string, public kind?: string, public status?: number, public detail?: unknown) { super(message); } },
   browserApiFetch: (url: string, init?: { method?: string }) =>
-    ((url.endsWith('/details') || url.endsWith('/submission')) && !init?.method) || url.startsWith('/api/files') || url === '/api/participants/assignment-visibility' ? sideApi(url, init) : api(url, init),
+    ((url.endsWith('/details') || url.endsWith('/submission') || url.endsWith('/fine')) && !init?.method) || url.startsWith('/api/files') || url === '/api/participants/assignment-visibility' ? sideApi(url, init) : api(url, init),
 }));
 vi.mock("@/contexts/toast-context", () => ({ useToast: () => toast }));
 // Benachrichtigungen (1.11): Öffnen meldet die Pendenz als angesehen - hier nur mitschreiben
@@ -336,4 +336,41 @@ it('internal submission: the responsible person uploads the file directly in the
   await waitFor(() => expect(api).toHaveBeenCalledWith('/api/protocol-todos/todo-1/submission-upload', expect.objectContaining({ method: 'POST' })));
   expect(api.mock.calls[0][1].body).toBeInstanceOf(FormData);
   await waitFor(() => expect(updated).toHaveBeenCalledWith(expect.objectContaining({ todo_status_code: 'done' })));
+});
+
+describe('eigene Pendenz (1.15, Design s4)', () => {
+  const child = { ...todo, parent_id: 'parent-1', collective_total: 8, collective_done: 3, resolved_due_date: '2099-01-31', due_date: '2099-01-31' } as TodoListItem;
+  const fine = { fine_preview: { state: 'upcoming', kind: 'fixed', amount: 10, day: '2099-01-31', days_late: 0, people: 1, participant_name: null, tariff_name: null, rate: null, steps: [] }, due_date: '2099-01-31', currency: 'CHF' };
+  beforeEach(() => {
+    sideApi.mockImplementation((url: string) => Promise.resolve(url.endsWith('/fine') ? fine : { notes: '', files: [], collective_task: 'Kurs besuchen' }));
+  });
+
+  it('shows only the count, the own deadline and the own fine to the person', async () => {
+    render(<TodoEditModal todo={child} canEdit={false} ownOnly participants={[]} tagSuggestions={[]} onSaved={saved} onClose={closed} onDeleted={vi.fn()} />);
+    expect(screen.getByText('Wer sonst dabei ist, siehst du nicht – nur die Zahl.')).toBeInTheDocument();
+    expect(screen.getByText('Deine Frist')).toBeInTheDocument();
+    expect(await screen.findByText(/falls die Pendenz nach dem 31\.01\. noch offen ist/)).toBeInTheDocument();
+    expect(sideApi).toHaveBeenCalledWith('/api/protocol-todos/todo-1/fine', undefined);
+  });
+
+  it('a fine for a todo from a submission names the missing file', async () => {
+    render(<TodoEditModal todo={{ ...child, submission_assignment_id: 'sa-1' }} canEdit={false} ownOnly participants={[]} tagSuggestions={[]} onSaved={saved} onClose={closed} onDeleted={vi.fn()} />);
+    expect(await screen.findByText(/falls die Datei nach dem 31\.01\. fehlt/)).toBeInTheDocument();
+    // Abgabe: erledigt sich mit der Datei, kein «Als erledigt markieren»
+    expect(screen.queryByRole('button', { name: 'Als erledigt markieren' })).toBeNull();
+  });
+
+  it('«Als erledigt markieren» sends only the status', async () => {
+    render(<TodoEditModal todo={child} canEdit={false} ownOnly participants={[]} tagSuggestions={[]} onSaved={saved} onClose={closed} onDeleted={vi.fn()} />);
+    await screen.findByLabelText('Notizen-Editor');
+    fireEvent.click(screen.getByRole('button', { name: 'Als erledigt markieren' }));
+    await waitFor(() => expect(saved).toHaveBeenCalledOnce());
+    expect(api).toHaveBeenCalledOnce();
+    expect(JSON.parse(api.mock.calls[0][1].body)).toEqual({ todo_status_id: 3 });
+  });
+
+  it('managers see no «only the count» sentence', () => {
+    render(<TodoEditModal todo={child} canEdit participants={[]} tagSuggestions={[]} onSaved={saved} onClose={closed} onDeleted={vi.fn()} />);
+    expect(screen.queryByText('Wer sonst dabei ist, siehst du nicht – nur die Zahl.')).toBeNull();
+  });
 });

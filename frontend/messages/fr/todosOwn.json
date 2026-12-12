@@ -1,0 +1,14 @@
+{
+  "onlyCount": "Tu ne vois pas qui d’autre participe – seulement le nombre.",
+  "onlyCountShort": "Seulement le nombre – aucun nom.",
+  "sheetEyebrow": "Fait partie d’une tâche collective",
+  "yourDue": "Ton échéance",
+  "markDone": "Marquer comme terminé",
+  "fineLabel": "Amende",
+  "fineUpcomingFile": "{amount} si le fichier manque encore après le {date}",
+  "fineUpcoming": "{amount} si la tâche est encore ouverte après le {date}",
+  "fineRunning": "En cours · {amount}",
+  "fineFrozen": "{amount} · fixée",
+  "allPeople": "{count, plural, one {# personne} other {Les # personnes}}",
+  "fewerPeople": "Afficher moins"
+}

@@ -258,6 +258,38 @@ Was im Editor Inhalt hat, aber nicht ins PDF kommt, ist mit **Nicht im PDF** mar
 Grund: Punkt oder Baustein in der Vorlage vom Export ausgenommen, Sitzungsnotizen, ein
 Inhaltsfilter der PDF-Vorlage oder Bilder, die noch nicht geprüft sind.
 
+## Design ändern {#design}
+
+Im Kopf des Protokolls öffnet **Design ändern** ein Seitenpanel mit der Vorschau der ersten Seite
+dieses Protokolls (echte Daten) und drei Einstellungen: **Stil** («Wie im Profil» oder ein Design wie
+Alpin, Kreide, Signal), **Hauptfarbe** aus dem Erscheinungsbild und **Abschnitte** zum Ein- und
+Ausblenden. Ausgeblendete Abschnitte erscheinen nicht im PDF. **So übernehmen** prüft und
+veröffentlicht die Änderung sofort; neue PDFs verwenden sie, bestehende bleiben unverändert.
+**Im Designer öffnen** führt zu allen weiteren Einstellungen.
+
+Die Änderung gilt nie nur für dieses eine Protokoll, sondern für die Gestaltung der Sitzungsvorlage
+und damit für alle Protokolle damit:
+
+- **Gehört die Gestaltung allein dieser Sitzungsvorlage**, steht im Panel «Gilt für die
+  Sitzungsvorlage «…» – also für alle Protokolle damit.»
+- **Verwenden sie auch andere Sitzungsvorlagen** (oder ist sie der Standard), nennt das Panel diese
+  Vorlagen. Wer die Einstellungen verwalten darf, wählt unter **Wo soll die Änderung gelten?**
+  zwischen **Für alle mit «…»** und **Nur für «…»**. Alle anderen ändern nur für diese
+  Sitzungsvorlage: hocX legt dann eine eigene Kopie der Gestaltung an («Vorstand – Protokoll»).
+  Dasselbe gilt für Vorlagen von hocX, die sich nicht direkt ändern lassen.
+- **Offener Entwurf im Designer:** Dein eigener Entwurf ist schon in der Vorschau und wird mit
+  veröffentlicht. Liegt ein Entwurf einer anderen Person vor, ist das Übernehmen für alle gesperrt,
+  bis er im Designer veröffentlicht oder verworfen ist; nur für diese Sitzungsvorlage geht es weiterhin
+  (die Kopie nimmt den veröffentlichten Stand, ohne den Entwurf).
+
+Der Vermerk «Vertraulich» eines vertraulichen Protokolls (siehe [Klassifizierung](#klassifizierung))
+gehört nicht zur Gestaltung: Er steht immer schwarz auf weiss oben rechts auf jeder Seite, über
+Kopfzeile und Farbflächen, und lässt sich weder hier noch im Designer ausblenden.
+
+Den Knopf sehen Personen mit «Vorlagen gestalten», wenn das Abo den Dokument-Designer enthält. Dieselbe
+Gestaltung bearbeitet ihr auch in der Sitzungsvorlage unter **PDF** (siehe
+[Dokumente](dokumente.md#sitzungsvorlage)).
+
 ## Klassifizierung {#klassifizierung}
 
 Im Kopf des Protokolls steht seine Stufe: **Intern** oder **Vertraulich**. Ein Klick darauf öffnet
@@ -314,6 +346,8 @@ Abgeschlossene Protokolle zuerst zurückstufen.
 | Abgeschlossene Protokolle lesen | Sitzungen ansehen |
 | Entwürfe (geplant bis durchgeführt) sehen | Entwürfe ansehen |
 | Erstellen, bearbeiten, Status wechseln, zurückstufen, löschen | Sitzungen bearbeiten |
+| Design ändern (Gestaltung allein dieser Sitzungsvorlage oder eigene Kopie) | Vorlagen gestalten (mit Dokument-Designer im Abo) |
+| Design ändern für eine geteilte oder Standard-Gestaltung | zusätzlich Einstellungen verwalten |
 
 Personen, die nur bestimmten Vorlagen zugeordnet sind, sehen nur deren Protokolle. Rollen und
 Rechte: [Rollen](rollen.md).

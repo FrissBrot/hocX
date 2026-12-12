@@ -1,0 +1,29 @@
+{
+  "protocolDesign": {
+    "eyebrow": "Layout di questo verbale",
+    "title": "Modifica layout",
+    "style": "Stile",
+    "color": "Colore principale",
+    "sections": "Sezioni",
+    "sectionsHelp": "Le sezioni nascoste non compaiono nel PDF.",
+    "scope": "Dove deve valere la modifica?",
+    "scopeDesign": "Per tutto ciò che usa «{design}»",
+    "scopeDesignHint": "{count, plural, one {riguarda # modello di seduta} other {riguarda # modelli di seduta}}",
+    "scopeDesignDefault": "riguarda tutti i modelli di seduta senza un layout proprio",
+    "scopeSession": "Solo per «{name}»",
+    "scopeSessionHint": "crea una copia propria, «{design}» resta invariato",
+    "appliesTo": "Vale per il modello di seduta «{name}» – quindi per tutti i suoi verbali.",
+    "appliesShared": "Vale per il layout «{design}» – quindi anche per altri modelli di seduta.",
+    "appliesCopy": "Vale solo per «{name}»: hocX crea una copia propria di «{design}».",
+    "systemDesign": "«{design}» è un modello di hocX. La tua modifica viene salvata come copia propria per «{name}».",
+    "sharedNoRight": "«{design}» è usato anche da altri modelli di seduta. Solo chi può gestire le impostazioni può modificarlo per tutti – la tua modifica viene quindi salvata come copia propria per «{name}».",
+    "draftOwn": "La tua bozza aperta nel designer è già nell'anteprima e verrà pubblicata insieme.",
+    "draftForeign": "Un'altra persona ha una bozza aperta nel designer. Applicare per tutti sarà possibile quando sarà stata pubblicata o scartata lì – applicare solo per «{name}» è possibile subito.",
+    "openDesigner": "Apri nel designer",
+    "apply": "Applica",
+    "applying": "Applicazione …",
+    "applied": "Layout applicato. I nuovi PDF lo usano, quelli esistenti restano invariati.",
+    "appliedCopy": "Layout proprio «{copy}» creato per «{name}» e applicato.",
+    "applyFailed": "Non è stato possibile applicare il layout."
+  }
+}

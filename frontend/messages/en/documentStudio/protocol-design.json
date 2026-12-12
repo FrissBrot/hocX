@@ -1,0 +1,29 @@
+{
+  "protocolDesign": {
+    "eyebrow": "Design of this protocol",
+    "title": "Change design",
+    "style": "Style",
+    "color": "Main colour",
+    "sections": "Sections",
+    "sectionsHelp": "Hidden sections do not appear in the PDF.",
+    "scope": "Where should the change apply?",
+    "scopeDesign": "For everything using «{design}»",
+    "scopeDesignHint": "{count, plural, one {affects # session template} other {affects # session templates}}",
+    "scopeDesignDefault": "affects all session templates without their own design",
+    "scopeSession": "Only for «{name}»",
+    "scopeSessionHint": "creates a separate copy, «{design}» stays unchanged",
+    "appliesTo": "Applies to the session template «{name}» – so to all protocols using it.",
+    "appliesShared": "Applies to the design «{design}» – so to other session templates as well.",
+    "appliesCopy": "Applies only to «{name}»: hocX creates a separate copy of «{design}».",
+    "systemDesign": "«{design}» is a hocX template. Your change is saved as a separate copy for «{name}».",
+    "sharedNoRight": "«{design}» is also used by other session templates. Only people who may manage the settings can change it for everyone – your change is therefore saved as a separate copy for «{name}».",
+    "draftOwn": "Your open draft in the designer is already shown in the preview and will be published too.",
+    "draftForeign": "Someone else has an open draft in the designer. Applying for everyone is possible once it has been published or discarded there – applying only for «{name}» works now.",
+    "openDesigner": "Open in designer",
+    "apply": "Apply",
+    "applying": "Applying …",
+    "applied": "Design applied. New PDFs use it, existing ones stay unchanged.",
+    "appliedCopy": "Separate design «{copy}» created for «{name}» and applied.",
+    "applyFailed": "The design could not be applied."
+  }
+}

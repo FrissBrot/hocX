@@ -2389,8 +2389,10 @@ input[type="color"]::-moz-color-swatch {
   border-top: 1px solid var(--border);
   font-size: var(--text-sm);
 }
-/* Rolle im Seitenpanel (role-side-panel.tsx): rechts angedockt, volle Höhe */
-.modal-backdrop:has(.role-side-panel) {
+/* Rolle im Seitenpanel (role-side-panel.tsx) und «Design ändern» im Protokoll
+   (protocol-design-panel.tsx, Rest in styles/protocol-design.css): rechts angedockt, volle Höhe */
+.modal-backdrop:has(.role-side-panel),
+.modal-backdrop:has(.protocol-design-panel) {
   justify-content: flex-end;
   padding: 0;
 }

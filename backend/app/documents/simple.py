@@ -155,3 +155,19 @@ def simple_payload() -> dict[str, Any]:
         "styles": list(DESIGN_KEYS),
         "conditions": CONDITION_PRESETS,
     }
+
+
+def match_block(node: dict[str, Any]) -> str | None:
+    """Schlüssel des ersten passenden Bausteins (wie ``matchSimpleBlock`` in
+    frontend/lib/documents/simple.ts), None = «Eigener Bereich»."""
+    for block in SIMPLE_BLOCKS:
+        match = block["match"]
+        types = match["type"] if isinstance(match["type"], list) else [match["type"]]
+        if node.get("type") not in types:
+            continue
+        if "component" in match and str(node.get("component") or "") not in match["component"]:
+            continue
+        if "role" in match and str(node.get("role") or "paragraph") not in match["role"]:
+            continue
+        return block["key"]
+    return None
