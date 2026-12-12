@@ -52,6 +52,18 @@ def test_transcode_timeout_bounds():
     assert mp.transcode_timeout_seconds(10 * 60 * 60_000) == 150 * 60
 
 
+def test_hdr_is_downscaled_before_the_float_tone_mapping():
+    """1.15 («media-worker almost out of memory»): die HDR-Umrechnung (32-Bit-Gleitkomma je Kanal)
+    läuft auf der verkleinerten Fassung - der erste zscale verkleinert schon (4K-HDR: Spitze ~1.3 GB
+    -> ~1.0 GB). SDR bleibt unverändert."""
+    hdr = mp._video_filter(_probe(color_transfer="arib-std-b67", width=3840, height=2160), mp.PLAYBACK_MAX_EDGE)
+    first = hdr.split(",format=gbrpf32le")[0]
+    assert first.startswith("zscale=w=") and "t=linear" in first and f"min({mp.PLAYBACK_MAX_EDGE},iw)" in first
+    assert hdr.index("zscale=w=") < hdr.index("tonemap=")
+    sdr = mp._video_filter(_probe(), mp.PLAYBACK_MAX_EDGE)
+    assert "zscale" not in sdr and sdr.startswith("scale=")
+
+
 def test_parse_probe_rotation_telemetry_and_no_video():
     raw = json.dumps({
         "format": {"format_name": "mov,mp4", "duration": "12.5", "tags": {"major_brand": "qt  ", "creation_time": "2026-07-14T13:30:00.000000Z"}},

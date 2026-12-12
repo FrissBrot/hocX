@@ -7,6 +7,7 @@ from sqlalchemy import delete, select, text
 
 from app.core.secret_crypto import encrypt_secret
 from app.core.permissions import SYSTEM_ROLE_PERMISSIONS, expand
+from app.core.permissions_generated import SYSTEM_ROLE_MAX_CLASSIFICATION
 from app.core.security import CurrentUser, hash_password
 from app.core.totp import generate_totp_secret
 from app.models.entities import (
@@ -41,8 +42,11 @@ from app.models.entities import (
 )
 
 
-# Bis 0158 frei verfügbar, seither buchbar - Bestandsmandanten haben sie per Backfill
-GRANDFATHERED_FEATURES = ("task_packages", "custom_roles", "photo_sharing", "document_designer")
+# Bis 0158 frei verfügbar, seither buchbar - Bestandsmandanten haben sie per Backfill.
+# fines (1.15, Migration 1040): das Bussen-System steckte bisher in finance; Bestandsmandanten mit
+# Bussen behalten es (Feature + Organisationsschalter, make_tenant(fines_enabled=True)). Die Tests
+# bilden diesen Bestand ab; den Schalter selbst prüft tests/test_fines_switch.py.
+GRANDFATHERED_FEATURES = ("task_packages", "custom_roles", "photo_sharing", "document_designer", "fines")
 
 
 # Rechte, die der Leser bestehender Vereine hat, der Leser neuer Vereine aber nicht mehr
@@ -53,13 +57,16 @@ LEGACY_READER_PERMISSIONS = frozenset({"finances.read", "submissions.read"})
 
 
 def make_tenant(
-    db, name="Test Tenant", *, features: tuple[str, ...] = GRANDFATHERED_FEATURES, legacy_reader: bool = True
+    db, name="Test Tenant", *, features: tuple[str, ...] = GRANDFATHERED_FEATURES, legacy_reader: bool = True,
+    fines_enabled: bool = True,
 ) -> Tenant:
     """Mandant wie ein Bestandsmandant: mit den seit 0158 buchbaren Features (Bestandsschutz) und
     einer Leser-Rolle wie vor 0330 (Kassenbuch und Einreichungen lesbar). legacy_reader=False
     lässt die Rollen so, wie der Trigger sie für einen neuen Verein anlegt.
-    finance/abgabebox/custom_domain bleiben wie bisher ungebucht (grant_tenant_feature)."""
-    tenant = Tenant(name=name)
+    finance/abgabebox/custom_domain bleiben wie bisher ungebucht (grant_tenant_feature).
+    fines_enabled: Bussen-Schalter der Organisation (1.15), wie ein Bestandsverein mit Bussen an;
+    die Datenbank setzt für neue Vereine aus."""
+    tenant = Tenant(name=name, fines_enabled=fines_enabled)
     db.add(tenant)
     db.flush()
     for code in features:
@@ -316,7 +323,8 @@ def make_mfa_enrolled_user(
 
 
 # Bestehende Mandanten haben per Backfill alle Features ausser verify_domain (0084-0086, 0158)
-DEFAULT_TEST_FEATURES = frozenset({"finance", "abgabebox", "custom_domain", "task_packages", "custom_roles", "photo_sharing", "document_designer"})
+# fines (1.15): Bestandsschutz wie finance (Migration 1040), Schalter an (make_tenant)
+DEFAULT_TEST_FEATURES = frozenset({"finance", "abgabebox", "custom_domain", "task_packages", "custom_roles", "photo_sharing", "document_designer", "fines"})
 
 
 def make_current_user(
@@ -326,6 +334,7 @@ def make_current_user(
     features: frozenset[str] | None = None,
     *,
     permissions: frozenset[str] | None = None,
+    max_classification: int | None = None,
 ) -> CurrentUser:
     """A plain CurrentUser for calling route functions directly (bypassing Depends/auth
     entirely - route functions are still ordinary callables, no ASGI/TestClient needed).
@@ -343,6 +352,10 @@ def make_current_user(
     0086_custom_domain_enforcement/0158_feature_entitlements), so this default keeps
     every pre-existing role/permission test green without needing to know about feature-gating.
     Tests for feature-gating itself pass an explicit `features` set."""
+    level = max_classification if max_classification is not None else (
+        SYSTEM_ROLE_MAX_CLASSIFICATION.get(role, 1) if permissions is None
+        else (2 if "access.manage" in {str(key) for key in permissions} else 1)
+    )
     return CurrentUser(
         user_id=user_id,
         user_public_id=uuid.uuid4(),
@@ -362,6 +375,12 @@ def make_current_user(
         # Frisch angemeldet: kritische Aktionen ohne Step-up (SEC-AUTH-010); Step-up-Tests setzen
         # einen älteren Zeitpunkt.
         auth_time=datetime.now(UTC),
+        # Klassifizierung (1.15): Höchststufe der Standardrolle laut Katalog; eigene Rechte-Sets
+        # mit Rollenverwaltung zählen wie admin (vertraulich), sonst intern.
+        max_classification=level,
+        # Rollen ab «vertraulich» verlangen MFA: eine echte Sitzung solcher Konten ist MFA-bestätigt
+        # (ausser in der Einrichtungsfrist - Tests dafür setzen mfa_verified=False)
+        mfa_verified=level >= 2,
     )
 
 

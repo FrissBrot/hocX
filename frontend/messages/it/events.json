@@ -147,17 +147,20 @@
   },
   "importModal": {
     "description": "Associa le colonne del tuo file ai campi dell'evento e controlla l'anteprima prima di importare.",
-    "formatHelp": "Le colonne supportate sono ad es. «Startdatum»/data, facoltativamente data di fine, tag, titolo, descrizione e numero partecipanti. I nomi delle colonne non devono corrispondere esattamente – associali semplicemente qui sotto ai campi dell'evento corretti.",
+    "formatHelp": "Le colonne corrispondono all'esportazione CSV/Excel degli eventi: esportare, modificare in Excel e reimportare funziona senza rinominare nulla. Vengono riconosciuti anche i nomi delle colonne in tedesco, inglese e francese e i file meno recenti (p. es. «Data», «Partecipanti»). Salva prima senza password un file protetto da password.",
     "importRows": "Importa {count} eventi",
     "previewColumns": {
-      "description": "Descrizione",
       "endDate": "Data di fine",
       "number": "#",
       "participants": "Partecipanti",
       "startDate": "Data di inizio",
       "status": "Stato",
       "tag": "Tag",
-      "title": "Titolo"
+      "title": "Titolo",
+      "time": "Ora",
+      "location": "Luogo",
+      "people": "Persone",
+      "more": "Altri campi"
     },
     "requiredFields": "Obbligatorio: data di inizio e titolo",
     "rowValid": "Valido",
@@ -165,7 +168,26 @@
     "title": "Importa appuntamenti (CSV/Excel)",
     "totalRows": "{count} riga/he totali",
     "valid": "{count} validi",
-    "withErrors": "{count} con errori"
+    "withErrors": "{count} con errori",
+    "peopleCount": "{count, plural, one {# persona} other {# persone}}",
+    "withWarnings": "{count, plural, one {# avviso} other {# avvisi}}",
+    "fieldHelp": {
+      "title": "Titolo dell'evento.",
+      "event_date": "Primo giorno dell'evento.",
+      "event_end_date": "Ultimo giorno di un evento di più giorni, altrimenti vuoto.",
+      "start_time": "Inizio dell'evento.",
+      "end_time": "Fine dell'evento.",
+      "tag": "Tipo di evento, p. es. riunione o campo.",
+      "location": "Luogo dell'evento.",
+      "description": "Descrizione dell'evento.",
+      "program": "Svolgimento, orari, punti d'incontro.",
+      "participant_count": "Numero di partecipanti previsto o effettivo.",
+      "is_cancelled": "L'evento è annullato.",
+      "organizer_ids": "Persone che organizzano l'evento.",
+      "leadership_ids": "Persone del team di direzione.",
+      "participant_ids": "Persone partecipanti.",
+      "special": "Campo speciale, rinominabile nelle impostazioni."
+    }
   },
   "list": {
     "emptyTitle": "Nessun evento trovato",
@@ -208,7 +230,7 @@
   "rowFieldsSection": "Mostra nella riga",
   "searchPlaceholder": "Cerca eventi",
   "selectedCount": "{count} selezionati",
-  "showAllPeriods": "Mostra anche i cicli precedenti e successivi",
+  "showEarlierPeriods": "Mostra anche i cicli precedenti",
   "cycleFilter": {
     "title": "Ciclo",
     "all": "Tutti i cicli"
@@ -243,8 +265,8 @@
   "help": {
     "tag": "Un tag classifica l'appuntamento (p. es. «Seduta», «Campo»). I blocchi del verbale e le consegne filtrano in base ad esso; un filtro trova ogni tag che contiene il testo cercato. Rinominare cambia il tag in tutti gli appuntamenti e nelle consegne.",
     "cycles": "Di norma un appuntamento appartiene al ciclo in cui cade la sua data. Un'assegnazione manuale resta anche se la data cambia e determina in quali filtri di ciclo (verbali, consegne, album fotografici) compare l'appuntamento.",
-    "currentCycle": "Di norma l'elenco mostra solo gli appuntamenti del ciclo attuale (p. es. l'anno in corso). Con questo interruttore compaiono anche gli appuntamenti dei cicli precedenti e successivi.",
-    "csvImport": "Data d'inizio e titolo sono obbligatori. hocX non controlla i doppioni: importare due volte un file crea gli appuntamenti due volte. Gli appuntamenti importati vengono assegnati al loro ciclo in base alla data.",
+    "currentCycle": "Di norma l'elenco mostra gli appuntamenti del ciclo attuale e di tutti i cicli successivi (p. es. dall'anno in corso). Con questo interruttore compaiono anche gli appuntamenti dei cicli precedenti.",
+    "csvImport": "Data di inizio e titolo sono obbligatori, tutti gli altri campi sono facoltativi. Le persone vengono abbinate per nome o e-mail; l'anteprima segnala i nomi non univoci. hocX non controlla i duplicati: importare due volte un file crea gli eventi due volte. Gli eventi importati vengono assegnati al loro ciclo in base alla data.",
     "docsLink": "Guida agli appuntamenti",
     "calendarDocsLink": "Abbonarsi agli appuntamenti nel proprio calendario",
     "roles": "Assegna le persone ai ruoli dell'appuntamento. I campi «Speciale» sono liberi; si possono rinominare o nascondere in Impostazioni › Appuntamenti."
@@ -266,7 +288,11 @@
     "participantCountInvalid": "Riga {row}: il numero di partecipanti non è un numero intero",
     "participantCountTooLarge": "Riga {row}: il numero di partecipanti è troppo grande (al massimo {max, number})",
     "tagTooLong": "Riga {row}: il tag supera {max} caratteri",
-    "dateOutOfRange": "Riga {row}: la data «{value}» è fuori dall'intervallo 1900–2999"
+    "dateOutOfRange": "Riga {row}: la data «{value}» è fuori dall'intervallo 1900–2999",
+    "timeFormat": "Riga {row}: l'ora «{value}» in «{column}» ha un formato sconosciuto",
+    "numberInvalid": "Riga {row}: «{column}» non è un numero intero",
+    "cancelledInvalid": "Riga {row}: «Annullato» deve essere «sì» o vuoto, non «{value}»",
+    "endTimeBeforeStart": "Riga {row}: la fine è prima dell'inizio"
   },
   "dialog": {
     "moreActions": "Altro: elimina, segna come annullato",
@@ -329,5 +355,11 @@
     "photosLabel": "Vedi {count, plural, one {# foto} other {# foto}} di «{title}»",
     "summary": "{days, plural, one {# giorno} other {# giorni}} · {count, plural, one {# attività} other {# attività}}",
     "photosTotal": "{count, plural, =0 {Ancora nessuna foto assegnata} one {{formatted} foto nell'evento} other {{formatted} foto nell'evento}}"
+  },
+  "csvWarnings": {
+    "personNotFound": "Riga {row}: «{value}» ({column}) non trovato – non verrà inserito",
+    "personAmbiguous": "Riga {row}: «{value}» ({column}) non è univoco – non verrà inserito",
+    "peopleNoPermission": "Riga {row}: le persone in «{column}» non vengono inserite (manca il permesso «Vedere i membri»)",
+    "textTruncated": "Riga {row}: il testo in «{column}» è stato accorciato a {max} caratteri"
   }
 }

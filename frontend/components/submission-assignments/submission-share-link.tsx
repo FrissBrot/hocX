@@ -4,13 +4,18 @@ import { useTranslations } from "next-intl";
 
 import { CopyField } from "@/components/ui/copy-field";
 import { Modal } from "@/components/ui/modal";
+import { SubmissionQrCode } from "@/components/submission-assignments/submission-qr";
 import { SubmissionAssignment, SubmissionLink } from "@/types/api";
 
 /** Öffentliche Adresse einer Abgabe über ihren bevorzugten Link (Standard vor dem ersten),
  * wie submission_link_service.preferred_link im Backend. */
-export function assignmentPublicUrl(assignment: Pick<SubmissionAssignment, "link_ids" | "public_slug">, links: SubmissionLink[]): string | null {
+export function assignmentPreferredLink(assignment: Pick<SubmissionAssignment, "link_ids">, links: SubmissionLink[]): SubmissionLink | null {
   const own = links.filter((link) => assignment.link_ids.includes(link.id));
-  const link = own.find((item) => item.is_default) ?? own[0];
+  return own.find((item) => item.is_default) ?? own[0] ?? null;
+}
+
+export function assignmentPublicUrl(assignment: Pick<SubmissionAssignment, "link_ids" | "public_slug">, links: SubmissionLink[]): string | null {
+  const link = assignmentPreferredLink(assignment, links);
   return link ? `${link.url.replace(/\/+$/, "")}/${assignment.public_slug}` : null;
 }
 
@@ -46,8 +51,11 @@ export function SubmissionCreatedModal({
           <span className="subm-created-check" aria-hidden="true">✓</span>
           <p>{url ? t("createdIntro") : t("createdNoLink")}</p>
           {url ? (
-            <div className="subm-link-field">
-              <CopyField label={t("publicLinkLabel")} value={url} />
+            <div className="subm-share-modal">
+              <SubmissionQrCode url={url} title={assignment.title} />
+              <div className="subm-link-field">
+                <CopyField label={t("publicLinkLabel")} value={url} />
+              </div>
             </div>
           ) : null}
           <div className="modal-actions">

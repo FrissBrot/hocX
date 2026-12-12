@@ -38,6 +38,7 @@ class P(StrEnum):
     ACTIVITY_READ = "activity.read"
     SECURITY_READ = "security.read"
     ACCESS_MANAGE = "access.manage"
+    READING_CIRCLES_MANAGE = "reading_circles.manage"
     DATA_EXPORT = "data.export"
     HISTORY_EDIT = "history.edit"
 
@@ -50,6 +51,8 @@ class PermissionDef:
     implies: tuple[P, ...]
     # Mögliche Reichweiten ("all" zuerst = Standard); leer = Recht ohne Reichweite (immer alle).
     scopes: tuple[str, ...] = ()
+    # Passkey-Pflicht (1.15, app/core/passkey_policy.py): Anmeldung nur mit Passkey
+    requires_passkey: bool = False
 
 
 AREAS: tuple[str, ...] = ("meetings", "templates", "participants", "finances", "reports", "files", "submissions", "administration",)
@@ -66,10 +69,10 @@ CATALOG: dict[P, PermissionDef] = {
     P.PARTICIPANTS_READ: PermissionDef(area="participants", feature=None, requires_mfa=False, implies=()),
     P.PARTICIPANTS_CONTACTS: PermissionDef(area="participants", feature=None, requires_mfa=False, implies=(P.PARTICIPANTS_READ,)),
     P.PARTICIPANTS_MANAGE: PermissionDef(area="participants", feature=None, requires_mfa=False, implies=(P.PARTICIPANTS_CONTACTS,)),
-    P.PARTICIPANTS_EXPORT: PermissionDef(area="participants", feature=None, requires_mfa=True, implies=(P.PARTICIPANTS_READ,)),
+    P.PARTICIPANTS_EXPORT: PermissionDef(area="participants", feature=None, requires_mfa=True, implies=(P.PARTICIPANTS_READ,), requires_passkey=True),
     P.FINANCES_READ: PermissionDef(area="finances", feature="finance", requires_mfa=False, implies=()),
     P.FINANCES_MANAGE: PermissionDef(area="finances", feature="finance", requires_mfa=False, implies=(P.FINANCES_READ,)),
-    P.FINES_MANAGE: PermissionDef(area="finances", feature="finance", requires_mfa=False, implies=(P.FINANCES_READ,)),
+    P.FINES_MANAGE: PermissionDef(area="finances", feature="fines", requires_mfa=False, implies=(P.FINANCES_READ,)),
     P.REPORTS_PERSONAL: PermissionDef(area="reports", feature=None, requires_mfa=False, implies=()),
     P.FILES_READ: PermissionDef(area="files", feature=None, requires_mfa=False, implies=()),
     P.FILES_MANAGE: PermissionDef(area="files", feature=None, requires_mfa=False, implies=(P.FILES_READ,)),
@@ -81,13 +84,14 @@ CATALOG: dict[P, PermissionDef] = {
     P.SUBMISSIONS_READ: PermissionDef(area="submissions", feature="abgabebox", requires_mfa=False, implies=(), scopes=("all", "assigned",)),
     P.SUBMISSIONS_REVIEW: PermissionDef(area="submissions", feature="abgabebox", requires_mfa=False, implies=(P.SUBMISSIONS_READ,), scopes=("all", "assigned",)),
     P.SUBMISSIONS_MANAGE: PermissionDef(area="submissions", feature="abgabebox", requires_mfa=False, implies=(P.SUBMISSIONS_READ,)),
-    P.SETTINGS_MANAGE: PermissionDef(area="administration", feature=None, requires_mfa=True, implies=()),
-    P.INTEGRATIONS_MANAGE: PermissionDef(area="administration", feature=None, requires_mfa=True, implies=()),
-    P.ACTIVITY_READ: PermissionDef(area="administration", feature=None, requires_mfa=True, implies=()),
-    P.SECURITY_READ: PermissionDef(area="administration", feature=None, requires_mfa=True, implies=()),
-    P.ACCESS_MANAGE: PermissionDef(area="administration", feature=None, requires_mfa=True, implies=()),
-    P.DATA_EXPORT: PermissionDef(area="administration", feature=None, requires_mfa=True, implies=()),
-    P.HISTORY_EDIT: PermissionDef(area="administration", feature=None, requires_mfa=True, implies=()),
+    P.SETTINGS_MANAGE: PermissionDef(area="administration", feature=None, requires_mfa=True, implies=(), requires_passkey=True),
+    P.INTEGRATIONS_MANAGE: PermissionDef(area="administration", feature=None, requires_mfa=True, implies=(), requires_passkey=True),
+    P.ACTIVITY_READ: PermissionDef(area="administration", feature=None, requires_mfa=True, implies=(), requires_passkey=True),
+    P.SECURITY_READ: PermissionDef(area="administration", feature=None, requires_mfa=True, implies=(), requires_passkey=True),
+    P.ACCESS_MANAGE: PermissionDef(area="administration", feature=None, requires_mfa=True, implies=(), requires_passkey=True),
+    P.READING_CIRCLES_MANAGE: PermissionDef(area="administration", feature=None, requires_mfa=True, implies=(), requires_passkey=True),
+    P.DATA_EXPORT: PermissionDef(area="administration", feature=None, requires_mfa=True, implies=(), requires_passkey=True),
+    P.HISTORY_EDIT: PermissionDef(area="administration", feature=None, requires_mfa=True, implies=(), requires_passkey=True),
 }
 
 # Rechte mit Reichweite (alle | zugewiesene), siehe docs/permissions-plan.md, Phase 4.
@@ -95,10 +99,38 @@ SCOPED_PERMISSIONS: frozenset[P] = frozenset(key for key, definition in CATALOG.
 
 # Standardrollen je Mandant (tenant_role.system_key). "admin" hat immer alle Permissions, auch
 # künftig neu hinzukommende - beim Laden ausgewertet, nicht über tenant_role_permission.
-SYSTEM_ROLE_KEYS: tuple[str, ...] = ('admin', 'writer', 'kassier', 'reader')
+SYSTEM_ROLE_KEYS: tuple[str, ...] = ('admin', 'president', 'writer', 'kassier', 'reader')
 SYSTEM_ROLE_PERMISSIONS: dict[str, frozenset[P]] = {
     "admin": frozenset(P),
+    "president": frozenset({P.MEETINGS_READ, P.MEETINGS_READ_DRAFTS, P.MEETINGS_APPROVE, P.TODOS_COMPLETE_OWN, P.TODOS_READ_ALL, P.PARTICIPANTS_READ, P.PARTICIPANTS_CONTACTS, P.FINANCES_READ, P.REPORTS_PERSONAL, P.FILES_READ, P.PHOTOS_READ, P.SUBMISSIONS_READ}),
     "writer": frozenset({P.MEETINGS_READ, P.MEETINGS_READ_DRAFTS, P.MEETINGS_EDIT, P.MEETINGS_APPROVE, P.TODOS_COMPLETE_OWN, P.TEMPLATES_EDIT, P.PARTICIPANTS_READ, P.PARTICIPANTS_CONTACTS, P.PARTICIPANTS_MANAGE, P.FINANCES_READ, P.REPORTS_PERSONAL, P.FILES_READ, P.FILES_MANAGE, P.PHOTOS_READ, P.PHOTOS_MANAGE, P.TIME_MARKERS_MANAGE, P.SHARING_PUBLIC, P.SUBMISSIONS_READ, P.SUBMISSIONS_REVIEW, P.SUBMISSIONS_MANAGE}),
     "kassier": frozenset({P.MEETINGS_READ, P.MEETINGS_READ_DRAFTS, P.TODOS_COMPLETE_OWN, P.FINANCES_READ, P.FINANCES_MANAGE, P.FINES_MANAGE, P.REPORTS_PERSONAL, P.SUBMISSIONS_READ}),
     "reader": frozenset({P.MEETINGS_READ, P.TODOS_COMPLETE_OWN}),
+}
+
+# Klassifizierung (1.15, K1; Wirkung in app/services/content_access.py): Stufen als Zahl
+# (0 öffentlich, 1 intern, 2 vertraulich, 3 streng vertraulich = nur Vault).
+CLASSIFICATION_LEVELS: tuple[str, ...] = ('public', 'internal', 'confidential', 'strictly_confidential')
+CLASSIFICATION_DEFAULT: int = 1
+# Höchste Stufe in normalen Tabellen (CHECK); darüber nur im Vault.
+CLASSIFICATION_MAX_STORED: int = 2
+# Ab dieser Stufe nur mit MFA-Nachweis der Sitzung; Rollen mit dieser Höchststufe verlangen MFA.
+CLASSIFICATION_MFA_FROM: int = 2
+# Kanal -> Obergrenze; None = Rollen-Höchststufe (nur app).
+CLASSIFICATION_CHANNEL_CAPS: dict[str, int | None] = {
+    "app": None,
+    "public": 0,
+    "connector": 1,
+    "mail": 1,
+    "feed": 1,
+    "share": 1,
+    "system": 2,
+}
+# Höchststufe je Standardrolle (tenant_role.max_classification beim Anlegen/Migrieren).
+SYSTEM_ROLE_MAX_CLASSIFICATION: dict[str, int] = {
+    "admin": 2,
+    "president": 2,
+    "writer": 1,
+    "kassier": 2,
+    "reader": 1,
 }

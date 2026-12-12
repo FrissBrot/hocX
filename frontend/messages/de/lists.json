@@ -237,5 +237,64 @@
     "participant": "Eine Person aus den Mitgliedern",
     "participants": "Mehrere Personen aus den Mitgliedern",
     "event": "Verweis auf einen Termin"
+  },
+  "import": {
+    "action": "Importieren (CSV/Excel)",
+    "title": "Einträge importieren: {name}",
+    "description": "Einträge aus einer CSV- oder Excel-Datei anhängen. Die Spalten werden über ihren Namen zugeordnet, Personen über ihren Namen oder ihre E-Mail und Termine über Datum und Titel gesucht.",
+    "columns": {
+      "row": "Zeile",
+      "status": "Status"
+    },
+    "summary": {
+      "create": "{count, plural, one {# neuer Eintrag} other {# neue Einträge}}",
+      "update": "{count, plural, one {# Eintrag wird aktualisiert} other {# Einträge werden aktualisiert}}",
+      "open": "{count, plural, one {# Wert ohne Zuordnung bleibt leer} other {# Werte ohne Zuordnung bleiben leer}}",
+      "skipped": "{count, plural, one {# leere Zeile übersprungen} other {# leere Zeilen übersprungen}}"
+    },
+    "row": {
+      "create": "Neu",
+      "update": "Aktualisiert"
+    },
+    "token": {
+      "ambiguous": "Mehrdeutig – bitte wählen",
+      "notFound": "Nicht gefunden",
+      "notAllowed": "Ohne Recht, Personen zu sehen, nicht zugeordnet",
+      "willCreate": "Wird als Person ohne Login angelegt",
+      "createOption": "– als Person anlegen –",
+      "leaveEmpty": "– leer lassen –",
+      "inactiveLabel": "{name} (inaktiv)",
+      "chooseFor": "Zuordnung für «{value}» wählen"
+    },
+    "options": {
+      "update": "Bestehende Einträge aktualisieren",
+      "updateHelp": "Steht der Wert der Schlüsselspalte schon in der Liste, ändert die Zeile diesen Eintrag statt einen neuen anzuhängen. Leere Zellen lassen den bisherigen Wert stehen.",
+      "keyColumn": "Schlüsselspalte",
+      "createPeople": "Nicht gefundene Personen anlegen",
+      "createPeopleHelp": "Als Person ohne Login, nur für Namen (nicht für E-Mail-Adressen).",
+      "keyRequired": "Pflicht: {column}"
+    },
+    "importRows": "{count, plural, one {# Zeile importieren} other {# Zeilen importieren}}",
+    "toasts": {
+      "done": "Import abgeschlossen: {created} neu, {updated} aktualisiert, {people} Personen angelegt",
+      "failed": "Import fehlgeschlagen",
+      "previewFailed": "Vorschau konnte nicht erstellt werden",
+      "templateFailed": "Beispieldatei konnte nicht erstellt werden"
+    },
+    "format": {
+      "text": "Beliebiger Text",
+      "participant": "Eine Person: «Vorname Nachname», «Nachname Vorname», «Nachname, Vorname», Anzeigename (Spitzname), Vorname allein oder E-Mail",
+      "participants": "Mehrere Personen wie bei einer Person, getrennt mit Komma, Semikolon oder Zeilenumbruch",
+      "event": "Ein Termin: «TT.MM.JJJJ – Titel», nur das Datum oder nur der Titel"
+    },
+    "errors": {
+      "list_import_key_invalid": "Diese Spalte kann nicht als Schlüssel dienen (nur Text, eine Person oder ein Termin).",
+      "list_import_key_unmapped": "Ordne die Schlüsselspalte zuerst einer Spalte der Datei zu.",
+      "list_import_create_forbidden": "Personen anlegen darf nur, wer Personen verwalten darf.",
+      "list_import_too_many_people": "Zu viele neue Personen in einer Datei (höchstens {max}).",
+      "list_import_nothing_mapped": "Keine Spalte der Datei ist einer Spalte der Liste zugeordnet.",
+      "list_import_options_invalid": "Die Importoptionen sind ungültig. Bitte den Dialog neu öffnen.",
+      "list_import_too_many_values": "Zu viele Personen- oder Termin-Werte in einer Datei (höchstens {max})."
+    }
   }
 }

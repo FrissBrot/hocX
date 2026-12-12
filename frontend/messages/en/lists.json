@@ -237,5 +237,64 @@
     "participant": "One person from the members",
     "participants": "Several people from the members",
     "event": "Link to an event"
+  },
+  "import": {
+    "action": "Import (CSV/Excel)",
+    "title": "Import entries: {name}",
+    "description": "Append entries from a CSV or Excel file. Columns are matched by their name, people by name or email and events by date and title.",
+    "columns": {
+      "row": "Row",
+      "status": "Status"
+    },
+    "summary": {
+      "create": "{count, plural, one {# new entry} other {# new entries}}",
+      "update": "{count, plural, one {# entry will be updated} other {# entries will be updated}}",
+      "open": "{count, plural, one {# unmatched value stays empty} other {# unmatched values stay empty}}",
+      "skipped": "{count, plural, one {# empty row skipped} other {# empty rows skipped}}"
+    },
+    "row": {
+      "create": "New",
+      "update": "Updated"
+    },
+    "token": {
+      "ambiguous": "Ambiguous – please choose",
+      "notFound": "Not found",
+      "notAllowed": "Not matched without permission to see people",
+      "willCreate": "Will be created as a person without login",
+      "createOption": "– create as person –",
+      "leaveEmpty": "– leave empty –",
+      "inactiveLabel": "{name} (inactive)",
+      "chooseFor": "Choose a match for “{value}”"
+    },
+    "options": {
+      "update": "Update existing entries",
+      "updateHelp": "If the value of the key column is already in the list, the row changes that entry instead of appending a new one. Empty cells keep the existing value.",
+      "keyColumn": "Key column",
+      "createPeople": "Create people that were not found",
+      "createPeopleHelp": "As a person without login, only for names (not for email addresses).",
+      "keyRequired": "Required: {column}"
+    },
+    "importRows": "{count, plural, one {Import # row} other {Import # rows}}",
+    "toasts": {
+      "done": "Import finished: {created} new, {updated} updated, {people} people created",
+      "failed": "Import failed",
+      "previewFailed": "Preview could not be created",
+      "templateFailed": "Sample file could not be created"
+    },
+    "format": {
+      "text": "Any text",
+      "participant": "One person: “First Last”, “Last First”, “Last, First”, display name (nickname), first name alone or email",
+      "participants": "Several people as for one person, separated by comma, semicolon or line break",
+      "event": "One event: “DD.MM.YYYY – Title”, only the date or only the title"
+    },
+    "errors": {
+      "list_import_key_invalid": "This column cannot be used as a key (only text, one person or one event).",
+      "list_import_key_unmapped": "Map the key column to a column of the file first.",
+      "list_import_create_forbidden": "Only people allowed to manage people can create them.",
+      "list_import_too_many_people": "Too many new people in one file (at most {max}).",
+      "list_import_nothing_mapped": "No column of the file is mapped to a column of the list.",
+      "list_import_options_invalid": "The import options are invalid. Please reopen the dialog.",
+      "list_import_too_many_values": "Too many person or event values in one file (at most {max})."
+    }
   }
 }

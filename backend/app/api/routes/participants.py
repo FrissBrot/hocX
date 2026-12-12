@@ -15,6 +15,7 @@ from app.auth_security.step_up import ADMIN, require_recent_auth
 from app.core.csv_limits import CsvTooManyRows
 from app.core.db import get_db
 from app.core.rate_limit import enforce_rate_limit
+from app.core.features_generated import F
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_any_permission, require_permission
 from sqlalchemy import func, or_, select
@@ -143,7 +144,8 @@ def _overview_reads(db: Session, user: CurrentUser, participants: list[Participa
     invited = _pending_invite_user_ids(db, user.current_tenant_id, ids)
     pending_emails = account_links.pending_email_changes(db, ids) if user.can(P.ACCESS_MANAGE) or user.can(P.PARTICIPANTS_MANAGE) else {}
     tariffs: dict[int, uuid.UUID] = {}
-    if user.can(P.FINANCES_READ):
+    # Bussen-Tarif der Person nur mit wirksamen Bussen (core/fines_switch.py)
+    if user.can(P.FINANCES_READ) and user.has_feature(F.FINES, write=False):
         tariffs = dict(db.execute(
             select(FineTariffGroup.id, FineTariffGroup.public_id).where(FineTariffGroup.tenant_id == user.current_tenant_id)
         ).all())
@@ -164,7 +166,12 @@ def _overview_reads(db: Session, user: CurrentUser, participants: list[Participa
         if not show_contacts:
             read.email = None
         if show_access:
-            read.login_status = "active" if participant.login_enabled else "invited" if participant.id in invited else "none"
+            # Ausgetretene können sich nie anmelden (Participant.has_left), auch mit login_enabled:
+            # kein «Aktiv»-Badge (F-240 Rest, R-5). Wird der Austritt entfernt, gilt der Login wieder.
+            if participant.login_enabled and not participant.has_left:
+                read.login_status = "active"
+            else:
+                read.login_status = "invited" if participant.id in invited and not participant.has_left else "none"
             read.roles = [role_service.role_ref(role) for role in roles.get(participant.id, [])]
             read.last_login_at = last_logins.get(participant.id)
             pending = pending_emails.get(participant.id)
@@ -229,7 +236,7 @@ def create_participant(
     try:
         return participant_service.create_participant(db, payload, tenant_id=user.current_tenant_id)
     except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+        raise HTTPException(status_code=400, detail=account_links.input_error_detail(exc)) from exc
     except SQLAlchemyError as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail="Participant could not be created") from exc
@@ -257,6 +264,18 @@ def patch_participant(
         participant.login_enabled and participant.id != user.user_id
         and login_email_changes(participant.email, payload.model_dump(include={"email"}, exclude_unset=True))
     )
+    # Mitteilungen an Personen ohne Login (Entscheid E10, F-183): Mails an eine frei eingetragene
+    # Adresse sind Zugangsverwaltung - einschalten und eine neue Adresse, solange sie eingeschaltet
+    # sind, nur mit access.manage (wie Login und Login-Adresse). Ausschalten bzw. Adresse leeren
+    # schickt weniger Mails und bleibt bei participants.manage.
+    notify_change = payload.notify_without_login is True and not participant.notify_without_login
+    new_email = (payload.email or "").strip() if "email" in payload.model_fields_set else ""
+    notify_address_change = (
+        participant.notify_without_login and not participant.login_enabled and bool(new_email)
+        and login_email_changes(participant.email, {"email": new_email})
+    )
+    if notify_change or notify_address_change:
+        require_permission(user, P.ACCESS_MANAGE)
     # Ein Austrittsdatum sperrt den Login (has_left) wie Deaktivieren - gleiche Schutzregel.
     changes_exit = "left_at" in payload.model_fields_set and payload.left_at != participant.left_at
     if participant.login_enabled and (payload.model_fields_set & {"email", "is_active"} or changes_exit):
@@ -283,7 +302,7 @@ def patch_participant(
         else:
             updated = participant_service.update_participant(db, participant.id, payload, tenant_id=user.current_tenant_id, actor=user)
     except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+        raise HTTPException(status_code=400, detail=account_links.input_error_detail(exc)) from exc
     except SQLAlchemyError as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail="Participant could not be updated") from exc
@@ -753,7 +772,7 @@ def _ensure_invitable(db: Session, user: CurrentUser, participant: Participant) 
 
 
 # Gründe für übersprungene Personen in Mehrfachaktionen (Codes aus den Einzelprüfungen)
-_SKIP_REASONS = {"already_has_login": "has_login", "inactive_person": "inactive", "former_person": "former", "email_required": "no_email", "email_invalid": "invalid_email", "user_limit_reached": "user_limit"}
+_SKIP_REASONS = {"already_has_login": "has_login", "inactive_person": "inactive", "former_person": "former", "email_required": "no_email", "email_invalid": "invalid_email", "user_limit_reached": "user_limit", "login_email_taken": "email_taken"}
 
 
 def _bulk_participants(db: Session, user: CurrentUser, public_ids: list[uuid.UUID]) -> tuple[list[Participant], list[ParticipantBulkSkipped]]:

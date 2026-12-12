@@ -199,7 +199,10 @@ def test_admin_email_change_answer_is_identical_for_free_and_taken_address(db, c
 
 
 def test_confirming_a_free_new_address_switches_the_login(db, club, sent):
+    from app.auth_security import sessions
+
     berta = _login_user(db, club["tenant"], "berta@example.com")
+    registered = sessions.create(db, user_id=berta.id, tenant_id=berta.tenant_id, mfa=False, amr=["pwd"])
     UserService().update_user(db, berta.id, UserUpdate(email="neu@example.com"), club["actor"])
     _deliver(db)
     confirm_mail = next(mail for mail in sent if mail.to == "neu@example.com")
@@ -218,6 +221,9 @@ def test_confirming_a_free_new_address_switches_the_login(db, club, sent):
     assert berta.email == "neu@example.com" and berta.login_enabled
     # Bestehende Sitzungen enden mit der neuen Login-Adresse (Security-Review 1.10)
     assert berta.session_revoke_at is not None
+    # ... auch im Sitzungsregister (R-1): nicht mehr als aktive Sitzung gelistet
+    db.refresh(registered)
+    assert registered.revoked_at is not None and registered.revoked_reason == "email_change"
     # Einmal-Link
     assert public.post("/api/auth/account-link/confirm", json={"token": token}).status_code == 400
 

@@ -197,6 +197,33 @@ def test_bulk_invite_does_not_reveal_a_taken_login_email(db, mail):
     assert result.done == [person.public_id] and result.skipped == []
 
 
+def test_bulk_skip_reason_for_taken_login_email_without_mail():
+    """F-170: ohne Mailversand bleibt der direkte Weg (409 login_email_taken, SECURITY-RULES 1.6
+    Rest-Orakel) - die Mehrfachaktion meldete das als «Schutzregel, z. B. letzter Admin»."""
+    taken = HTTPException(status_code=409, detail={"code": "login_email_taken", "message": "x"})
+    assert participant_routes._skip_reason(taken) == "email_taken"
+    assert participant_routes._skip_reason(HTTPException(status_code=409, detail="Letzter Admin")) == "protected"
+
+
+def test_departed_account_has_no_active_login_badge(db):
+    """R-5 (F-240 Rest): ein ausgetretenes Konto kann sich nicht anmelden - kein «Aktiv» in der Liste."""
+    from datetime import timedelta
+
+    from app.services.todo_fine_service import today
+
+    tenant = make_tenant(db)
+    admin = _actor(db, tenant)
+    left = make_app_user(db, f"ausgetreten-{tenant.id}@example.com", tenant_id=tenant.id, role_code="reader")
+    left.left_at = today() - timedelta(days=1)
+    leaving_today = make_app_user(db, f"heute-{tenant.id}@example.com", tenant_id=tenant.id, role_code="reader")
+    leaving_today.left_at = today()
+    db.flush()
+    rows = {row.id: row for row in participant_routes.list_participants(active_only=False, include_former=True, skip=0, limit=100, db=db, user=admin)}
+    assert rows[left.public_id].login_status == "none"
+    # am Austrittstag ist die Person noch Mitglied (has_left)
+    assert rows[leaving_today.public_id].login_status == "active"
+
+
 def test_last_login_only_with_access_manage_and_only_own_tenant(db):
     from datetime import datetime, timedelta, timezone
 

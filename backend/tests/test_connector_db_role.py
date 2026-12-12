@@ -94,6 +94,9 @@ def test_role_is_restricted():
         ).scalar()
         # Zweiter Faktor: nur «gibt es einen», nie die Geheimnisse
         assert col("user_mfa_factor", "user_id", "SELECT") and not col("user_mfa_factor", "secret_encrypted", "SELECT")
+        # Passkey-Pflicht (1.15, 1080): Typ und Sperre ja, öffentlicher Schlüssel/Zähler nicht nötig
+        assert col("user_mfa_factor", "factor_type", "SELECT") and col("user_mfa_factor", "locked_at", "SELECT")
+        assert not col("user_mfa_factor", "webauthn_public_key_pem", "SELECT")
         assert not has("user_mfa_factor", "SELECT")
         # Verbindung: Status/Nutzung ja, Mandant/Person/Bereiche nie
         assert col("claude_connection", "status", "UPDATE") and col("claude_connection", "last_used_at", "UPDATE")

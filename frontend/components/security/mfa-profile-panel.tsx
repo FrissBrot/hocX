@@ -20,7 +20,7 @@ import { useMfaEnrollment, formatMfaDate, mfaFactorTypeLabel, useMfaFactorName }
 import { formatDateTime } from "@/lib/utils/format";
 import { browserSupportsPasskeys } from "@/lib/webauthn";
 import type { Locale } from "@/i18n/locale-config.generated";
-import type { MfaFactorType, UserMfaOverview } from "@/types/api";
+import type { MfaFactor, MfaFactorType, UserMfaOverview } from "@/types/api";
 
 type Props = {
   open: boolean;
@@ -42,6 +42,12 @@ function sanitizeTotpCode(value: string) {
 export function MfaProfilePanel({ open, sessionCount = null, variant = "cards" }: Props) {
   const factorName = useMfaFactorName();
   const t = useTranslations("security.mfaProfile");
+  // Passkey-Zustand (1.15, B-03/B-04): gesperrt (Zähler lief zurück), synchronisiert oder nur auf einem Gerät
+  const passkeyBadge = (factor: MfaFactor): { variant: "danger" | "info" | "neutral"; label: string } | null => {
+    if (factor.locked) return { variant: "danger", label: t("passkeyLocked") };
+    if (factor.factor_type !== "webauthn" || factor.backup_eligible == null) return null;
+    return factor.backup_eligible ? { variant: "info", label: t("passkeySynced") } : { variant: "neutral", label: t("passkeyDeviceBound") };
+  };
   const tSecurity = useTranslations("security");
   const locale = useLocale() as Locale;
   const showToast = useToast();
@@ -103,6 +109,19 @@ export function MfaProfilePanel({ open, sessionCount = null, variant = "cards" }
       });
       setOverview(next);
       showToast(t("setDefaultSuccess", { method: mfaFactorTypeLabel(factorType) }), "success");
+    } catch (error) {
+      showToast(apiErrorMessage(error, tSecurity, "apiErrors", t("setDefaultFailed")), "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // Notweg (1.15): geplante Rücksetzung durch den hocX-Support selbst abbrechen
+  async function cancelSupportReset() {
+    setBusy(true);
+    try {
+      setOverview(await browserApiFetch<UserMfaOverview>("/api/users/me/mfa/support-reset/cancel", { method: "POST" }));
+      showToast(t("supportResetCancelled"), "success");
     } catch (error) {
       showToast(apiErrorMessage(error, tSecurity, "apiErrors", t("setDefaultFailed")), "error");
     } finally {
@@ -277,6 +296,22 @@ export function MfaProfilePanel({ open, sessionCount = null, variant = "cards" }
     .filter((value): value is string => Boolean(value))
     .sort()
     .at(-1);
+  // Zweiter Passkey (1.15): Pflicht-Konto mit nur einem nutzbaren Passkey; nur auf einem Gerät = deutlicher
+  const usablePasskeys = factors.filter((factor) => factor.factor_type === "webauthn" && !factor.locked);
+  const secondPasskeyTone: "info" | "warning" | null = overview?.passkey_required && usablePasskeys.length === 1
+    ? (usablePasskeys[0].backup_eligible === false ? "warning" : "info")
+    : null;
+  const supportResetText = overview?.support_reset_due_at
+    ? t("supportResetPending", { date: formatDateTime(overview.support_reset_due_at, locale) })
+    : null;
+  const supportResetBlock = supportResetText ? (
+    <>
+      <StatusBanner tone="warning" message={supportResetText} />
+      <button type="button" className="button-secondary" disabled={busy} onClick={() => void cancelSupportReset()}>
+        {t("supportResetCancel")}
+      </button>
+    </>
+  ) : null;
   const cooldownText = cooldownUntil ? t("cooldownNotice", { until: formatDateTime(cooldownUntil, locale) }) : null;
 
   if (variant === "mobile") {
@@ -288,6 +323,8 @@ export function MfaProfilePanel({ open, sessionCount = null, variant = "cards" }
           {preferred ? ` ${t("defaultMethod", { method: mfaFactorTypeLabel(preferred) })}` : ""}
         </PmCallout>
         {cooldownText ? <PmCallout tone="warning" icon="shield" title={t("cooldownTitle")}>{cooldownText}</PmCallout> : null}
+        {supportResetBlock}
+        {secondPasskeyTone ? <PmCallout tone={secondPasskeyTone} icon="shield" title={t("secondPasskeyTitle")}>{t("secondPasskeyText")}</PmCallout> : null}
         <PmGroup
           label={t("factorsTitle")}
           foot={overview && !overview.can_add_passkey_here ? t("passkeyMainDomainOnlyNote") : required ? t("factorsDescriptionRequired") : t("factorsDescription")}
@@ -303,7 +340,7 @@ export function MfaProfilePanel({ open, sessionCount = null, variant = "cards" }
                 created: formatMfaDate(factor.created_at, locale, t("never")),
                 used: formatMfaDate(factor.last_used_at, locale, t("never")),
               })}
-              badge={preferred === factor.factor_type ? { variant: "info", label: t("loginDefaultPill") } : null}
+              badge={factor.locked ? passkeyBadge(factor) : preferred === factor.factor_type ? { variant: "info", label: t("loginDefaultPill") } : passkeyBadge(factor)}
               disabled={busy}
               onClick={() => setActionsFor(factor.id)}
             />
@@ -365,6 +402,8 @@ export function MfaProfilePanel({ open, sessionCount = null, variant = "cards" }
       </section>
 
       {cooldownText ? <StatusBanner tone="warning" message={cooldownText} /> : null}
+      {supportResetBlock}
+      {secondPasskeyTone ? <StatusBanner tone={secondPasskeyTone} message={t("secondPasskeyText")} /> : null}
       <ProfileCard
         width={hasFactors ? "wide" : "full"}
         title={t("factorsTitle")}
@@ -397,6 +436,7 @@ export function MfaProfilePanel({ open, sessionCount = null, variant = "cards" }
                   <span className="profile-row-title">
                     <strong>{factorName(factor)}</strong>
                     {preferred === factor.factor_type ? <Badge variant="success">{t("loginDefaultPill")}</Badge> : null}
+                    {passkeyBadge(factor) ? <Badge variant={passkeyBadge(factor)!.variant}>{passkeyBadge(factor)!.label}</Badge> : null}
                   </span>
                   <span className="field-help">
                     {t("factorMeta", {

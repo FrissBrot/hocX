@@ -196,9 +196,9 @@
         "problem": "Admin passkey locked (counter went backwards, possible clone)"
       },
       "admin_without_passkey": {
-        "title": "Admin accounts without passkey",
-        "detail": "{count, number} active admin accounts without a passkey for more than {hours, number} hours · setup deadline expired for {expired, number}",
-        "problem": "Active admin account without passkey"
+        "title": "Platform admin accounts without passkey",
+        "detail": "{count, number} active platform admin accounts without a passkey for more than {hours, number} hours · setup deadline expired for {expired, number} · {tenants, number} organisations without an admin with a passkey",
+        "problem": "Active platform admin account without passkey"
       },
       "auth_protection": {
         "title": "Sign-in protection",
@@ -294,6 +294,11 @@
         "title": "Hash chain of the security logs",
         "detail": "{state, select, broken {Mismatch found: entries may have been changed or deleted directly in the database. Review the incident (RUNBOOK «Hash-Kette»).} behind {Unsealed entries for {unsealedMinutes, number} minutes – check job log_chain_seal.} other {Audit log, sign-in events and incident timelines are sealed ({seals, number} seals).}} {legacy, select, pending {Entries from before 1.14 are being sealed as legacy.} other {}}",
         "problem": "Security logs: hash chain broken or sealing behind"
+      },
+      "mail_domain": {
+        "title": "Mail domain (SPF, DKIM, DMARC, CAA)",
+        "detail": "{state, select, not_configured {Not set up – no sender address or MAIL_DOMAIN_CHECK_DOMAIN} pending {{domain}: not checked yet (job mail_domain_check)} stale {{domain}: last check is out of date} dns_error {{domain}: DNS could not be resolved last time} warning {{domain}: {missing} missing or invalid} other {{domain}: SPF, CAA and DMARC present}}{dmarc, select, none { · DMARC in monitoring mode (p=none)} quarantine { · DMARC quarantine} reject { · DMARC reject} other {}}{dkim, select, ok { · DKIM ok} not_configured { · DKIM selector not configured} other {}}{mtaSts, select, present { · MTA-STS present} absent { · no MTA-STS} other {}}{tlsRpt, select, present { · TLS-RPT present} absent { · no TLS-RPT} other {}}",
+        "problem": "Mail domain DNS records incomplete"
       }
     },
     "problems": {

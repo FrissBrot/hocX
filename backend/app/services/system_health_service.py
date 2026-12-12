@@ -717,6 +717,33 @@ def _check_password_leak() -> HealthCheckRead:
     return HealthCheckRead(key="password_leak", status="warning" if state == "missing" else "ok", params={"state": state, "unchecked": 0})
 
 
+def _check_mail_domain(db: Session) -> HealthCheckRead:
+    """Öffentliche DNS-Einträge der Absender-Domain (1.15, services/mail_domain_check.py, Job
+    mail_domain_check). Warnung bei fehlendem SPF/DKIM/DMARC/CAA; DMARC p=none ist nur ein Hinweis.
+    Nicht eingerichtet, noch nicht geprüft, veraltet oder DNS nicht beantwortbar: grau, kein Alarm."""
+    from app.services import mail_domain_check
+
+    spec = mail_domain_check.target(db)
+    base = {"domain": spec.domain or "", "missing": "", "dmarc": "", "dkim": "", "mtaSts": "", "tlsRpt": ""}
+    if spec.domain is None:
+        return HealthCheckRead(key="mail_domain", status="unknown", params={**base, "state": "not_configured"})
+    result = mail_domain_check.load()
+    if result is None or result.get("domain") != spec.domain:
+        return HealthCheckRead(key="mail_domain", status="unknown", params={**base, "state": "pending"})
+    params = {
+        **base, "dmarc": str(result.get("dmarc") or ""), "dkim": str(result.get("dkim") or ""),
+        "mtaSts": str(result.get("mta_sts") or ""), "tlsRpt": str(result.get("tls_rpt") or ""),
+    }
+    if time.time() - int(result.get("checked_at") or 0) > mail_domain_check.STALE_AFTER_SECONDS:
+        return HealthCheckRead(key="mail_domain", status="unknown", params={**params, "state": "stale"})
+    found = mail_domain_check.problems(result)
+    if found:
+        return HealthCheckRead(key="mail_domain", status="warning", params={**params, "state": "warning", "missing": ", ".join(found)})
+    if "error" in (result.get("spf"), result.get("dkim"), result.get("dmarc"), result.get("caa")):
+        return HealthCheckRead(key="mail_domain", status="unknown", params={**params, "state": "dns_error"})
+    return HealthCheckRead(key="mail_domain", status="ok", params={**params, "state": "ok"})
+
+
 def _check_geoip() -> HealthCheckRead:
     """Länder-Geolocation (Signal «neues Land»). Fehlt die Datenbank, ist das kein Alarm: das Signal
     entfällt still, die Seite zeigt «nicht eingerichtet» (Status unknown ohne Fehler)."""
@@ -1011,8 +1038,38 @@ def _check_admin_without_passkey(db: Session, now: datetime) -> HealthCheckRead:
     hours = round(ADMIN_WITHOUT_PASSKEY_WARNING_AGE.total_seconds() / 3600)
     return HealthCheckRead(
         key="admin_without_passkey", status="warning" if count or expired else "ok",
-        params={"count": count, "hours": hours, "expired": expired, "setupHours": settings.admin_passkey_setup_hours},
+        params={
+            "count": count, "hours": hours, "expired": expired, "setupHours": settings.admin_passkey_setup_hours,
+            "tenants": _tenants_without_passkey_admin(db),
+        },
     )
+
+
+def _tenants_without_passkey_admin(db: Session) -> int:
+    """Organisationen, in denen kein aktives Konto mit Rechteverwaltung (access.manage) einen
+    nutzbaren Passkey hat (1.15, Passkey-Pflicht für Admins, Risiko «einziger Admin»). Nur zur
+    Information im Systemstatus: neue Organisationen erscheinen hier, bis ihr Admin sich das erste
+    Mal angemeldet hat; die Pflicht selbst greift beim Login (app/core/passkey_policy.py)."""
+    from app.core.permissions import P
+    from app.core.permissions import ADMIN_ROLE_KEY
+    from app.models import AppUser, Tenant, TenantRole, TenantRolePermission, UserMfaFactor, UserRole
+
+    admin_with_passkey = (
+        select(AppUser.id)
+        .join(UserRole, UserRole.user_id == AppUser.id)
+        .join(TenantRole, TenantRole.id == UserRole.role_id)
+        .where(
+            AppUser.tenant_id == Tenant.id, AppUser.is_active.is_(True), AppUser.login_enabled.is_(True),
+            (TenantRole.system_key == ADMIN_ROLE_KEY) | select(TenantRolePermission.role_id).where(
+                TenantRolePermission.role_id == TenantRole.id, TenantRolePermission.permission_key == P.ACCESS_MANAGE.value,
+            ).exists(),
+            select(UserMfaFactor.id).where(
+                UserMfaFactor.user_id == AppUser.id, UserMfaFactor.factor_type == "webauthn", UserMfaFactor.locked_at.is_(None),
+            ).exists(),
+        )
+        .exists()
+    )
+    return db.scalar(select(func.count()).select_from(Tenant).where(~admin_with_passkey)) or 0
 
 
 def _check_alert_channel(db: Session, now: datetime) -> HealthCheckRead:
@@ -1547,6 +1604,8 @@ def collect_checks(db: Session, now: datetime) -> list[HealthCheckRead]:
     checks += _run_check("container_oom", lambda: _check_container_oom(db, now), failure_status="unknown", db=db)
     checks += _run_check("alert_channel", lambda: _check_alert_channel(db, now), failure_status="unknown", db=db)
     checks += _run_check("domain_certs", lambda: _check_domain_certs(db, now), failure_status="unknown", db=db)
+    # Liest nur das Ergebnis des Jobs mail_domain_check (Redis), keine DNS-Abfrage hier
+    checks += _run_check("mail_domain", lambda: _check_mail_domain(db), failure_status="unknown", db=db)
     return checks
 
 

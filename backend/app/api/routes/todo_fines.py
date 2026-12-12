@@ -83,14 +83,16 @@ def _manage(user: CurrentUser) -> int:
 
 
 def _read_tariffs(user: CurrentUser) -> int:
-    """Tarife gelten auch für Anwesenheitsbussen (0172): dafür reicht das Feature finance."""
+    """Tarife gelten auch für Anwesenheitsbussen (0172): dafür reichen die Features finance und
+    fines (ohne todo_fines). Bussen aus (core/fines_switch.py) → 403 fines_disabled."""
     require_permission(user, P.FINANCES_READ)
     require_feature(user, F.FINANCE, write=False)
+    require_feature(user, F.FINES, write=False)
     return _tenant(user)
 
 
 def _manage_tariffs(user: CurrentUser) -> int:
-    require_permission(user, P.FINES_MANAGE)
+    require_permission(user, P.FINES_MANAGE)  # prüft auch Feature fines (Katalog)
     require_feature(user, F.FINANCE)
     return _tenant(user)
 
@@ -173,8 +175,9 @@ def delete_tariff(tariff_id: uuid.UUID, db: Session = Depends(get_db), user: Cur
 
 @router.get("/todo-fines/tariff-members", response_model=list[FineTariffMember])
 def list_tariff_members(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
-    # Der Tarif sagt etwas über die Person aus (Lernende, Verdienst) - nur für die Kasse.
-    return config.list_members(db, _manage_tariffs(user))
+    # Der Tarif sagt etwas über die Person aus (Lernende, Verdienst). Entscheid E4 a (F-297, 1.15):
+    # wie der Tarif je Person in GET /participants mit finances.read lesbar, Zuweisen bleibt fines.manage.
+    return config.list_members(db, _read_tariffs(user))
 
 
 @router.put("/todo-fines/tariff-members", response_model=list[FineTariffMember])

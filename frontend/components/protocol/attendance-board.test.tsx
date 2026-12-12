@@ -1,7 +1,8 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import type { ParticipantSummary } from "@/types/api";
+import { FinesProvider } from "@/lib/fines";
+import type { ParticipantSummary, SessionInfo } from "@/types/api";
 import { AttendanceBoard, nextAttendanceStatus } from "./attendance-board";
 
 function person(id: string, name: string): ParticipantSummary {
@@ -38,6 +39,26 @@ describe("AttendanceBoard", () => {
     expect(within(filters).getByRole("button", { name: /Offen\s*1/ })).toBeInTheDocument();
     expect(within(filters).getByRole("button", { name: /Unentschuldigt\s*1/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Marco Rossi/ })).toHaveTextContent("CHF 20");
+  });
+
+  it("hides fine amounts when the fines system is switched off (1.15)", () => {
+    // Session ohne Feature `fines` (das Backend blendet es bei «aus» aus)
+    const session = { current_tenant: { enabled_features: ["finance"], read_only_features: [] } } as unknown as Pick<SessionInfo, "current_tenant">;
+    render(
+      <FinesProvider session={session}>
+        <AttendanceBoard
+          participants={people}
+          statusById={new Map([["p4", "absent"]])}
+          editable
+          fineAmountById={new Map([["p4", 20]])}
+          fineCurrency="CHF"
+          onChange={vi.fn()}
+          onMarkOpenPresent={vi.fn()}
+        />
+      </FinesProvider>
+    );
+    expect(screen.getByRole("button", { name: /Marco Rossi/ })).not.toHaveTextContent("CHF 20");
+    expect(document.querySelector(".attendance-card-fine")).toBeNull();
   });
 
   it("filters by status tile and by search", () => {

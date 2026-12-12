@@ -24,7 +24,11 @@
         "emailChangedByAdmin": "Login-E-Mail durch die Verwaltung deiner Organisation geändert",
         "emailChangeRequested": "Neue Login-E-Mail beantragt, gilt erst nach Bestätigung",
         "emailChangeRequestedByAdmin": "Neue Login-E-Mail durch die Verwaltung deiner Organisation beantragt, gilt erst nach Bestätigung",
-        "emailChangeRequestedHitobito": "Deine Login-Adresse wird geändert: In {source} wurde eine neue E-Mail eingetragen. Sie gilt erst nach der Bestätigung per Link an die neue Adresse. Warst du das nicht, informiere sofort die Verwaltung deiner Organisation. Abbrechen kannst du sie in hocX unter «Mein Konto»."
+        "emailChangeRequestedHitobito": "Deine Login-Adresse wird geändert: In {source} wurde eine neue E-Mail eingetragen. Sie gilt erst nach der Bestätigung per Link an die neue Adresse. Warst du das nicht, informiere sofort die Verwaltung deiner Organisation. Abbrechen kannst du sie in hocX unter «Mein Konto».",
+        "passkeyResetByAdmin": "{actor} hat die Passkeys von {person} zurückgesetzt. Falls das nicht abgesprochen war, deaktiviere den Zugang unter Konten.",
+        "passkeySupportScheduled": "Der hocX-Support setzt in 24 Stunden die Passkeys von {person} zurück. Falls das nicht abgesprochen war, brich es unter Zugriff › Sicherheit ab.",
+        "passkeySupportCancelled": "Die geplante Rücksetzung der Passkeys von {person} durch den hocX-Support wurde abgebrochen.",
+        "passkeySupportDone": "Der hocX-Support hat die Passkeys von {person} zurückgesetzt."
       },
       "sourceFallback": "deiner Mitgliederdatenbank",
       "vetoAction": "Das war ich nicht – Änderung abbrechen",

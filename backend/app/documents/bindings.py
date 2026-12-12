@@ -412,7 +412,8 @@ def _load_protocol(resolver: BindingResolver) -> dict[str, Any]:
     for config in people_provider.protocol_attendance_configs(ctx, protocol):
         for entry in people_provider.attendance_entries(ctx, config):
             participants.append({"name": entry.name, "status": _status_label(strings, "attendanceStatus", entry.status), "status_code": entry.status or ""})
-    counts = {status: sum(1 for item in participants if item["status_code"] == status) for status in ("present", "late", "excused", "absent")}
+    # Zählung wie Statistik und Anwesenheitsmatrix: eingetragen ohne Status = abwesend (Entscheid E6)
+    counts = {status: sum(1 for item in participants if (item["status_code"] or "absent") == status) for status in ("present", "late", "excused", "absent")}
 
     next_session = None
     content = ctx.protocol_content(protocol)

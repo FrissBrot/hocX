@@ -39,6 +39,7 @@
   "subscriptionAndUsage": "Plan & usage",
   "roles": {
     "admin": "Admin",
+    "president": "President",
     "writer": "Writer",
     "kassier": "Treasurer",
     "reader": "Reader",
@@ -105,5 +106,6 @@
   "setupOpenBadge": "{count, plural, one {# step open} other {# steps open}}",
   "financeYears": "Years",
   "navCollapse": "Collapse navigation",
-  "navExpand": "Expand navigation"
+  "navExpand": "Expand navigation",
+  "readingCircles": "Reading circles"
 }

@@ -6,9 +6,10 @@ from typing import Annotated, Any, ClassVar, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
-from app.models.entities import AppUser, Event, Template, Tenant
+from app.models.entities import AppUser, Circle, Event, Template, Tenant
 from app.schemas.base import PublicIdModel, reject_null
 from app.schemas.event import EVENT_TAG_MAX_LENGTH, EventRead, check_event_date_range
+from app.schemas.fines import FinanceDecimal
 
 # Mirrors the DB's ck_protocol_status CHECK constraint (models/entities.py) and
 # ProtocolService._STATUS_ORDER - the full, ordered protocol lifecycle.
@@ -23,6 +24,20 @@ ProtocolStatus = Literal["geplant", "vorbereitet", "durchgeführt", "abgeschloss
 TODO_TAGS_MAX = 50
 TodoTag = Annotated[str, StringConstraints(max_length=EVENT_TAG_MAX_LENGTH)]
 TodoTags = Annotated[list[TodoTag], Field(max_length=TODO_TAGS_MAX)]
+# Ändern: die Anzahl prüft ProtocolTodoService.update_todo nur, wenn sich die Tags tatsächlich
+# ändern - Altdaten mit mehr als 50 Tags bleiben sonst unbearbeitbar (Entscheid E16, 1.15)
+TodoTagsUpdate = list[TodoTag]
+TOO_MANY_TAGS = "Too many tags"
+
+
+def check_tag_count(tags: list[str] | None, before: list[str] | None = None) -> None:
+    """Höchstzahl Tags nur bei geänderten Tags durchsetzen (E16): unveränderte Altdaten mit mehr
+    als ``TODO_TAGS_MAX`` Tags werden mitgeschickt, ohne dass das Speichern anderer Felder scheitert."""
+    if tags is None or len(tags) <= TODO_TAGS_MAX:
+        return
+    if before is not None and list(tags) == list(before):
+        return
+    raise ValueError(TOO_MANY_TAGS)
 
 
 def require_task_text(value: str | None) -> str | None:
@@ -100,11 +115,18 @@ class ProtocolRead(PublicIdModel):
         "template_id": Template,
         "event_id": Event,
         "created_by": AppUser,
+        "reading_circle_id": Circle,
     }
 
     id: uuid.UUID
     tenant_id: uuid.UUID
     template_id: uuid.UUID
+    # Lesekreis (1.15, K2): NULL = bisherige Leseregel; ändern über PUT /protocols/{id}/reading-circle
+    reading_circle_id: uuid.UUID | None = None
+    # Klassifizierung (1.15, K3): gewählte Stufe und Mindeststufe aus dem Inhalt (0 öffentlich,
+    # 1 intern, 2 vertraulich); wirksam ist das Maximum. Ändern: PUT /protocols/{id}/classification
+    classification: int = 1
+    classification_min: int = 0
     template_version: int
     # Aktuelle Version der Vorlage (Migration 0214): höher als template_version heisst, die
     # Vorlage wurde seit dem Erstellen bzw. letzten Abgleich geändert (Hinweis im Editor).
@@ -460,7 +482,7 @@ class ProtocolTodoUpdate(BaseModel):
     due_marker: str | None = None
     completed_at: datetime | None = None
     reference_link: str | None = None
-    tags: TodoTags | None = None
+    tags: TodoTagsUpdate | None = None
     closed_in_protocol_id: uuid.UUID | None = None
     # Collaboration 1.7: Werte, von denen der Client bei den geänderten Feldern ausging (Darstellung
     # wie ProtocolTodoRead). Abweichung desselben Felds -> 409 version_conflict (field_conflicts.py).
@@ -483,6 +505,17 @@ class TodoCollectiveMember(BaseModel):
     name: str | None = None
     todo_status_code: str | None = None
     completed_at: datetime | None = None
+    # Frist der Person (bei einer Abgabe die ihres Abgabefelds, 1.15)
+    due: date | None = None
+    # 1.15 Paket B (Termin-/Listen-Abgaben): Anlass des Abgabefelds - Termin bzw. Listeneintrag und Termindatum
+    occasion_title: str | None = None
+    occasion_date: date | None = None
+    # Zeitfenster des Abgabefelds noch nicht offen: «öffnet am» (sonst None)
+    opens_on: date | None = None
+    # Laufende Busse der Person. None = Bussen-Schalter aus bzw. Modul nicht gebucht (keine Bussen-Spur);
+    # der Betrag nur mit Kassen-/Berichtsrecht (finances.read, reports.personal), sonst None
+    fine_running: bool | None = None
+    fine_running_amount: FinanceDecimal | None = None
 
 
 class ProtocolTodoRead(BaseModel):
@@ -532,6 +565,11 @@ class ProtocolTodoRead(BaseModel):
     collective_total: int | None = None
     collective_done: int | None = None
     collective_members: list[TodoCollectiveMember] | None = None
+    # Nur an der Eltern-Pendenz (1.15): früheste Frist der offenen Personen, Zahl der offenen mit
+    # verpasster Frist und ob die Personen Abgabefelder mit eigener Frist haben
+    collective_next_due: date | None = None
+    collective_overdue: int | None = None
+    collective_with_submission: bool | None = None
 
     _validate_reference_link_read = field_validator("reference_link")(_validate_reference_link)
 

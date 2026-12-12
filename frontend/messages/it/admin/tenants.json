@@ -38,6 +38,23 @@
     "passkeyCount": "{count, plural, =0 {Nessuna passkey} one {# passkey} other {# passkey}}",
     "neverLoggedIn": "Mai"
   },
+  "userRemoval": {
+    "removeButton": "Rimuovi",
+    "title": "Rimuovi {name}",
+    "intro": "Account di {name} ({email}) nell'organizzazione {tenant}. Scegli cosa deve succedere.",
+    "noEmail": "nessuna e-mail",
+    "loginTitle": "Rimuovi accesso",
+    "loginText": "L'account viene eliminato: nessun accesso, tutte le sessioni terminano, password, passkey e fattori vengono rimossi. La persona resta nell'organizzazione con tutta la sua storia (verbali, compiti, multe, registrazioni). Un nuovo accesso è possibile più tardi tramite invito.",
+    "eraseTitle": "Elimina persona",
+    "eraseText": "Account e persona vengono eliminati (eliminazione esistente con registro di cancellazione): e-mail e identificatori nel registro di audit e negli eventi di accesso vengono rimossi. Poi la persona non è più nell'organizzazione. Non è reversibile.",
+    "lastAdmin": "L'ultimo amministratore di un'organizzazione non può essere rimosso; assegna prima il ruolo di amministratore a un'altra persona.",
+    "confirmName": "Digita il nome «{name}» per confermare",
+    "confirmLogin": "Rimuovi accesso",
+    "confirmErase": "Elimina definitivamente la persona",
+    "loginRemoved": "Accesso rimosso",
+    "personErased": "Persona eliminata",
+    "failed": "Azione non riuscita"
+  },
   "userManagement": {
     "toolbarTitle": "Partecipanti",
     "toolbarDescription": "Tutti gli partecipanti di tutte le organizzazioni. Ogni account appartiene esattamente a un'organizzazione.",
@@ -199,7 +216,7 @@
       "roleAria": "Ruolo di {name}",
       "show": "Mostra",
       "delete": "Elimina",
-      "empty": "Questa organizzazione non ha ancora utenti.",
+      "empty": "Questa organizzazione non ha ancora utenti. Crea il primo con «Aggiungi utente».",
       "login": "Login",
       "loginActive": "Attivo",
       "inactive": "Account inattivo",
@@ -210,7 +227,8 @@
       "mfaAria": "Mostra MFA di {name}",
       "deleteAria": "Elimina {name}"
     },
-    "usersHint": "Ogni account appartiene esattamente a un'organizzazione. Crea nuovi utenti in \"Utenti\" e scegli lì l'organizzazione.",
+    "usersHint": "Ogni account appartiene esattamente a un'organizzazione. Crea nuovi utenti qui o in \"Utenti\".",
+    "addUser": "Aggiungi utente",
     "cleanup": {
       "warning": "Questa azione elimina definitivamente i dati dal database - non è possibile annullare. L'organizzazione stessa, i modelli, i campi dei moduli e gli accessi utente rimangono in ogni caso.",
       "whatLabel": "Cosa deve essere eliminato?",

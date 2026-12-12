@@ -61,7 +61,10 @@ def selected(db: Session, principal: Principal) -> list[SubmissionAssignment]:
     filters = principal.config.submissions
     if filters is None or principal.area_denial("submissions") is not None:
         return []
-    return sorted(_assignments(db, principal.tenant_id, principal.user, list(filters.assignment_ids)), key=lambda row: (row.title or "").lower())
+    clearance = principal.clearance
+    rows = [row for row in _assignments(db, principal.tenant_id, principal.user, list(filters.assignment_ids))
+            if clearance.can_see_object(row)]  # Harte Grenze K4: Aufträge höchstens «intern»
+    return sorted(rows, key=lambda row: (row.title or "").lower())
 
 
 def verify(db: Session, principal: Principal, ids: list[uuid.UUID]) -> set[uuid.UUID]:
@@ -76,7 +79,7 @@ def verify(db: Session, principal: Principal, ids: list[uuid.UUID]) -> set[uuid.
             select(StoredFile.public_id)
             .join(SubmissionUploadFile, SubmissionUploadFile.stored_file_id == StoredFile.id)
             .join(SubmissionUpload, SubmissionUpload.id == SubmissionUploadFile.upload_id)
-            .where(StoredFile.public_id.in_(rest), StoredFile.tenant_id == principal.tenant_id,
+            .where(StoredFile.public_id.in_(rest), StoredFile.tenant_id == principal.tenant_id, principal.clearance.allows(StoredFile),
                    SubmissionUpload.assignment_id.in_([row.id for row in assignments]), SubmissionUploadFile.delete_comment.is_(None),
                    SubmissionUploadFile.withdrawn_at.is_(None))
         ))

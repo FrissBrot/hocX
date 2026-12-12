@@ -131,6 +131,9 @@
     "groups_sessions": "Sedute per gruppo",
     "todos": "Compiti per stato"
   },
+  "classificationMark": {
+    "confidential": "Confidenziale"
+  },
   "col": {
     "account": "Conto",
     "amount": "Importo",
@@ -305,6 +308,7 @@
       "person": "Persona",
       "place_changes": "Modifiche del luogo",
       "protocol_changes": "Modifiche ai verbali",
+      "protocol_writers": "Registrato come redattore di questi verbali",
       "responsibilities": "Responsabilità",
       "security": "Accesso e abbonamenti",
       "submission_elements": "Elementi di consegna",
@@ -441,6 +445,11 @@
       "loginConfirmIntro": "Presso {tenant} è stato creato per te un accesso a hocX. Conferma il tuo indirizzo e-mail, poi accedi con la password ricevuta dalla tua organizzazione.",
       "loginConfirmIntroByAdmin": "L’amministrazione di {tenant} ha creato per te un accesso a hocX. Conferma il tuo indirizzo e-mail, poi accedi con la password ricevuta dalla tua organizzazione.",
       "loginConfirmSubject": "{tenant}: conferma il tuo accesso a hocX",
+      "passkeyResetAction": "Configura una nuova passkey",
+      "passkeyResetIgnore": "Non te lo aspettavi? Contatta subito l'amministrazione di {tenant}.",
+      "passkeyResetIntro": "Le passkey del tuo account presso {tenant} sono state reimpostate. Con questo link ne configuri una nuova – insieme alla tua password.",
+      "passkeyResetSubject": "hocX: configura una nuova passkey",
+      "passkeyResetValidity": "Il link è valido {hours} ore e funziona una sola volta.",
       "resetAction": "Imposta una nuova password",
       "resetIgnore": "Non l’hai richiesta tu? Ignora questa e-mail. La tua password resta invariata.",
       "resetIntro": "È stata richiesta una nuova password per il tuo account presso {tenant}.",
@@ -846,6 +855,9 @@
       },
       "subprocessorsSubject": "hocX: modifica dei fornitori incaricati"
     },
+    "reasonAccount": "Ricevi questa e-mail perché riguarda il tuo account presso {tenant}.",
+    "reasonNoLogin": "Ricevi questa e-mail perché {tenant} ti ha registrato con questo indirizzo.",
+    "reasonSettings": "Ricevi questa e-mail perché questa notifica è attivata nel tuo account presso {tenant}.",
     "security": {
       "emailChanged": "E-mail di accesso modificata ({at})",
       "emailChangedByAdmin": "E-mail di accesso modificata dall’amministrazione della tua organizzazione ({at})",
@@ -862,6 +874,10 @@
         "mfaAdded": "Secondo fattore aggiunto",
         "mfaRemoved": "Secondo fattore rimosso",
         "mfaRemovedByAdmin": "Secondo fattore rimosso dall'amministrazione della tua organizzazione",
+        "passkeyResetByAdmin": "{actor} ha reimpostato le passkey di {person}. Se non era concordato, disattiva l'accesso in Account.",
+        "passkeySupportCancelled": "La reimpostazione prevista delle passkey di {person} da parte del supporto hocX è stata annullata.",
+        "passkeySupportDone": "Il supporto hocX ha reimpostato le passkey di {person}.",
+        "passkeySupportScheduled": "Il supporto hocX reimposterà le passkey di {person} tra 24 ore. Se non era concordato, annullalo in Accesso › Sicurezza.",
         "passwordChanged": "Password modificata",
         "passwordChangedByAdmin": "Password reimpostata dall'amministrazione della tua organizzazione"
       },
@@ -1034,6 +1050,52 @@
     "tag": "Tag",
     "title": "Titolo"
   },
+  "eventImport": {
+    "col": {
+      "description": "Descrizione",
+      "end_time": "Ora di fine",
+      "event_date": "Data di inizio",
+      "event_end_date": "Data di fine",
+      "is_cancelled": "Annullato",
+      "leadership_ids": "Team di direzione",
+      "location": "Luogo",
+      "organizer_ids": "Organizzatori",
+      "participant_count": "Numero partecipanti",
+      "participant_ids": "Partecipanti (nomi)",
+      "program": "Programma",
+      "spezial1_ids": "Speciale 1",
+      "spezial2_ids": "Speciale 2",
+      "spezial3_ids": "Speciale 3",
+      "spezial_count1": "Numero speciale 1",
+      "spezial_count2": "Numero speciale 2",
+      "spezial_count3": "Numero speciale 3",
+      "spezial_text1": "Testo speciale 1",
+      "spezial_text2": "Testo speciale 2",
+      "spezial_text3": "Testo speciale 3",
+      "spezial_time1": "Orario speciale 1",
+      "spezial_time2": "Orario speciale 2",
+      "start_time": "Ora di inizio",
+      "tag": "Tag",
+      "title": "Titolo"
+    },
+    "example1": {
+      "description": "Pianificazione del campo estivo",
+      "location": "Sede",
+      "program": "19:30 Benvenuto\n20:00 Pianificazione",
+      "tag": "Riunione",
+      "title": "Riunione dei responsabili"
+    },
+    "example2": {
+      "description": "Due settimane in tenda",
+      "location": "Prato del campo",
+      "tag": "Campo",
+      "title": "Campo estivo"
+    },
+    "examplePerson": "Nome Cognome",
+    "sheet": "Eventi",
+    "templateFile": "eventi-modello-importazione",
+    "yes": "sì"
+  },
   "fineRefundTransaction": "Rimborso: {text}",
   "fineStatus": {
     "collected": "Incassata",
@@ -1107,6 +1169,14 @@
   "listAssignment": {
     "open": "Aperto"
   },
+  "listImport": {
+    "placeholder": {
+      "event": "GG.MM.AAAA – Titolo",
+      "participant": "Nome Cognome",
+      "participants": "Nome Cognome; Nome Cognome",
+      "text": "Testo"
+    }
+  },
   "memberStatus": {
     "active": "Attivo",
     "inactive": "Inattivo"
@@ -1117,6 +1187,9 @@
     "type": "Tipo di documento"
   },
   "missingAccess": {
+    "classification": "Abilitazione per contenuti confidenziali (livello massimo del tuo ruolo)",
+    "classificationHint": "Il documento è confidenziale: viene creato solo per persone il cui ruolo vede «Confidenziale» e che hanno effettuato l'accesso con un secondo fattore.",
+    "classificationMfa": "Accesso con un secondo fattore",
     "draftFor": "bozza del verbale",
     "draftHint": "Solo chi può modificare un verbale aperto può crearne il PDF. Dopo la chiusura il PDF definitivo è disponibile per tutti i lettori.",
     "item": "{permission} ({for})",
@@ -1202,6 +1275,7 @@
   "role": {
     "admin": "Amministrazione",
     "kassier": "Cassa",
+    "president": "Presidenza",
     "reader": "Lettura",
     "writer": "Modifica"
   },

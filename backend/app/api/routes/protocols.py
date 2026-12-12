@@ -11,6 +11,7 @@ from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel
 
 from app.core.cycle_utils import format_cycle_name
+from app.core.features_generated import F
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_permission
 from app.core.db import get_db
@@ -69,12 +70,12 @@ def _broadcast_protocol_update(db: Session, protocol: Protocol, fields: set[str]
 
 def _note_protocol_update(db: Session, protocol_id: int, fields: set[str], user: CurrentUser) -> None:
     kinds = {"status": "status", "session_notes": "notes", "track_changes_enabled": "track_changes"}
-    noted = False
     for field, kind in kinds.items():
         if field in fields:
             collab_events.note_change(db, protocol_id, kind, actor_user_id=user.user_id)
-            noted = True
-    if not noted and fields:
+    # Übrige Felder (Titel, Datum, Termin …) immer vermerken, auch neben Status/Änderungsmodus:
+    # sonst fehlte die Person unter den Schreibenden (Vier-Augen-Prinzip, E2).
+    if fields - set(kinds):
         collab_events.note_change(db, protocol_id, "protocol_updated", actor_user_id=user.user_id)
 
 
@@ -220,12 +221,16 @@ def _build_protocol_reads(db: Session, protocols: list, user: CurrentUser | None
 
 
 
-def _ensure_can_approve(db: Session, user: CurrentUser, protocol: Protocol) -> None:
+def _ensure_can_approve(db: Session, user: CurrentUser, protocol: Protocol, *, writes_content: bool = False) -> None:
     """Abschliessen = freigeben (Plan «Berechtigungen», Phase 3): braucht meetings.approve; mit
-    Vier-Augen-Prinzip der Organisation (tenant.four_eyes_protocols) nicht durch den Verfasser."""
+    Vier-Augen-Prinzip der Organisation (tenant.four_eyes_protocols) nicht durch eine Person, die
+    das Protokoll angelegt oder Inhalt darin geschrieben hat (Entscheid E2, Tabelle protocol_writer).
+    Ein automatisch angelegtes Folgeprotokoll zählt den übernommenen Verfasser nicht mit."""
     require_permission(user, P.MEETINGS_APPROVE)
     tenant = db.get(Tenant, protocol.tenant_id)
-    if tenant is not None and tenant.four_eyes_protocols and protocol.created_by is not None and protocol.created_by == user.user_id:
+    # ``writes_content``: dieselbe Anfrage schreibt auch Inhalt (z. B. Notizen) - dann ist die Person
+    # ebenfalls Schreibende und darf nicht im selben Zug abschliessen.
+    if tenant is not None and tenant.four_eyes_protocols and (writes_content or collab_events.is_writer(db, protocol.id, user.user_id)):
         raise HTTPException(
             status_code=403,
             detail={"code": "four_eyes_required", "message": "Vier-Augen-Prinzip: Eine andere Person muss das Protokoll abschliessen."},
@@ -241,19 +246,16 @@ def list_protocols(
     user: CurrentUser = Depends(get_current_user),
 ):
     require_permission(user, P.MEETINGS_READ)
-    # Ohne meetings.read_drafts nur abgeschlossene Protokolle; eingeschränkte Leser zusätzlich nur
-    # zugewiesene (restrict_to_assigned). Mit meetings.read_drafts alles, jeder Status.
-    # Einmal bestimmen (eine Abfrage), statt für Filter und Einschränkung je einzeln
-    restricted_reader = access_service._is_restricted_reader(db, user)
-    if not access_service.sees_all_protocols(user) and not restricted_reader:
-        status_filter = "abgeschlossen"
+    # Dieselbe Regel wie der Einzelabruf (ProtocolReadScope): mit meetings.read_drafts alles, jeder
+    # Status; eingeschränkte Leser die zugewiesenen; übrige Leser nur abgeschlossene; Protokolle mit
+    # Lesekreis nur abgeschlossen und nur für Mitglieder (K2).
+    read_scope = access_service.protocol_read_scope(db, user)
     protocols = service.list_protocols(
         db,
         tenant_id=user.current_tenant_id,
         query=q,
         status=status_filter,
-        user_id=user.user_id,
-        restrict_to_assigned=restricted_reader,
+        visible=None if read_scope is None else read_scope.condition(Protocol),
         skip=skip,
         limit=limit,
     )
@@ -342,6 +344,32 @@ def _as_slots(db: Session, user: CurrentUser, sessions: list[NextSessionRead]) -
     return result
 
 
+def _sessions_for(db: Session, user: CurrentUser, sessions: list[NextSessionRead]) -> list[NextSessionRead]:
+    """Kommende Sitzungen je Protokoll nach derselben Leseregel wie GET /protocols/{id}: lesbare
+    voll, alle übrigen nur als neutraler Termin (Datum, Zeit, Ort, eigene An-/Abmeldung). So
+    erscheint eine Sitzung mit Lesekreis ausserhalb des Kreises bzw. über der eigenen Stufe ohne
+    Titel, Nummer und Anwesenheit anderer (K2-Rest, K3; Entscheid «vertrauliche Termine als
+    neutraler Block»)."""
+    visible = access_service.protocol_visibility(db, user)
+    public_ids = [session.protocol.id for session in sessions if session.protocol is not None]
+    rows = {
+        row.public_id: row
+        for row in db.scalars(
+            select(Protocol).where(Protocol.public_id.in_(public_ids), Protocol.tenant_id == user.current_tenant_id)
+        )
+    } if public_ids else {}
+    result: list[NextSessionRead] = []
+    for session in sessions:
+        if session.protocol is None:
+            continue
+        row = rows.get(session.protocol.id)
+        if row is not None and visible(row):
+            result.append(session)
+        else:
+            result.extend(_as_slots(db, user, [session]))
+    return result
+
+
 @router.get("/protocols/next-session", response_model=NextSessionRead)
 def get_next_session(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     require_permission(user, P.MEETINGS_READ)
@@ -349,23 +377,21 @@ def get_next_session(db: Session = Depends(get_db), user: CurrentUser = Depends(
         # Wie upcoming-sessions: eingeschränkte Leser nur zugewiesene Protokolle (S-3).
         protocol_ids = access_service.repository.list_protocol_ids(db, user_id=user.user_id, tenant_id=user.current_tenant_id)
         sessions = service.get_upcoming_sessions_attendance(db, user.current_tenant_id, protocol_ids=protocol_ids)
+        sessions = _sessions_for(db, user, sessions[:1])
         return sessions[0] if sessions else NextSessionRead()
     next_session = service.get_next_session_attendance(db, user.current_tenant_id)
-    if access_service.sees_all_protocols(user):
-        return next_session
-    slots = _as_slots(db, user, [next_session])
-    return slots[0] if slots else NextSessionRead()
+    sessions = _sessions_for(db, user, [next_session])
+    return sessions[0] if sessions else NextSessionRead()
 
 
 @router.get("/protocols/upcoming-sessions", response_model=list[NextSessionRead])
 def get_upcoming_sessions(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     require_permission(user, P.MEETINGS_READ)
     if access_service._is_restricted_reader(db, user):
-        # Zugeordnete Protokolle darf ein eingeschränkter Leser in jedem Status lesen.
+        # Zugeordnete Protokolle; ein Protokoll mit Lesekreis bzw. höherer Stufe nur als Termin
         protocol_ids = access_service.repository.list_protocol_ids(db, user_id=user.user_id, tenant_id=user.current_tenant_id)
-        return service.get_upcoming_sessions_attendance(db, user.current_tenant_id, protocol_ids=protocol_ids)
-    sessions = service.get_upcoming_sessions_attendance(db, user.current_tenant_id)
-    return sessions if access_service.sees_all_protocols(user) else _as_slots(db, user, sessions)
+        return _sessions_for(db, user, service.get_upcoming_sessions_attendance(db, user.current_tenant_id, protocol_ids=protocol_ids))
+    return _sessions_for(db, user, service.get_upcoming_sessions_attendance(db, user.current_tenant_id))
 
 
 @router.post("/protocols/{protocol_id}/attendance/{participant_id}/excuse", response_model=dict[str, str | int])
@@ -400,6 +426,8 @@ def excuse_participant(
         for fine_id in removed_fine_ids:
             audit.log(db, action="fine.deleted", actor=user, entity_type="attendance_fine", entity_id=fine_id,
                       details={"reason": "attendance_excused"}, commit=False)
+        # Anwesenheit ist Protokollinhalt: die Person gilt als Schreibende (Vier-Augen, E2)
+        collab_events.record_writer(db, protocol.id, user.user_id)
         db.commit()
     except SQLAlchemyError as exc:
         db.rollback()
@@ -407,7 +435,8 @@ def excuse_participant(
     # Ohne fines.manage bleiben offene Bussen stehen: die Oberfläche sagt das (Hinweis «die Kasse
     # entscheidet»), statt still «entschuldigt» zu melden.
     fines_kept = 0
-    if payload.excused and not user.can(P.FINES_MANAGE):
+    # Bussen aus (core/fines_switch.py): kein Bussen-Hinweis, die Bussen bleiben unverändert stehen
+    if payload.excused and not user.can(P.FINES_MANAGE) and user.has_feature(F.FINES, write=False):
         fines_kept = int(db.scalar(
             select(func.count()).select_from(AttendanceFine).where(
                 AttendanceFine.protocol_id == protocol.id,
@@ -482,7 +511,7 @@ def patch_protocol(
     # Vor dem Update festhalten: existing ist dasselbe Objekt, das update_protocol ändert.
     previous_status = existing.status
     if payload.status == "abgeschlossen" and previous_status != "abgeschlossen":
-        _ensure_can_approve(db, user, existing)
+        _ensure_can_approve(db, user, existing, writes_content=bool((_FROZEN_CONTENT_FIELDS - {"track_changes_enabled"}) & payload.model_fields_set))
     if previous_status == "abgeschlossen" and payload.status is not None and payload.status != "abgeschlossen":
         # Rückwärts aus «abgeschlossen» hebt die Freigabe auf - wie revert-status nur mit meetings.approve
         # und (1.13) «Abgeschlossene Daten ändern» samt Begründung. Die Begründung kennt nur
@@ -694,6 +723,15 @@ def apply_protocol_template_changes(
     return ProtocolTemplateChangesApplyRead(applied=applied, template_version=version, changes=remaining["changes"])
 
 
+def _readable_pending(db: Session, user: CurrentUser, items: list[TodoListItem]) -> list[TodoListItem]:
+    scope = access_service.protocol_read_scope(db, user)
+    if scope is None:
+        return items
+    public_ids = {item.protocol_id for item in items if item.protocol_id is not None}
+    readable = set(db.scalars(select(Protocol.public_id).where(Protocol.public_id.in_(public_ids), scope.condition(Protocol)))) if public_ids else set()
+    return [item for item in items if item.protocol_id in readable]
+
+
 @router.get("/protocols/{protocol_id}/pending-todos", response_model=list[TodoListItem])
 def get_pending_todos(
     protocol_id: uuid.UUID,
@@ -706,7 +744,10 @@ def get_pending_todos(
     protocol = _get_readable_protocol_or_404(db, protocol_id, user)
     snapshot = todo_service.frozen_snapshot(protocol)
     if snapshot is not None:
-        return todo_service.snapshot_pending(snapshot)
+        # Die Momentaufnahme enthält offene Pendenzen ALLER früheren Protokolle der Vorlage - beim
+        # Lesen auf die Protokolle filtern, die die Person lesen darf (Lesekreise K2, Entwürfe,
+        # eingeschränkte Leser), wie die Live-Liste unten.
+        return _readable_pending(db, user, todo_service.snapshot_pending(snapshot))
     return todo_service.list_pending_for_protocol(
         db,
         protocol_id=protocol.id,
@@ -770,7 +811,7 @@ def create_quick_todo(
 ):
     """Create a session todo, auto-creating the Sitzungsnotizen element+block if needed."""
     require_permission(user, P.MEETINGS_EDIT)
-    existing = _get_protocol_or_404(db, protocol_id, user)
+    existing = _get_writable_protocol_or_404(db, protocol_id, user)
     # Same freeze guard as todos.py's create_todo/patch_todo/delete_todo - a frozen
     # (abgeschlossen) protocol must not gain new blocks/todos after the fact.
     # Zeile vorher sperren und frisch lesen (wie patch_protocol): ein gleichzeitiger Abschluss wird
@@ -787,8 +828,10 @@ def create_quick_todo(
             created_by=user.user_id,
         )
     except ValueError as exc:
+        from app.api.routes.todos import todo_value_error
+
         db.rollback()
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+        raise todo_value_error(exc) from exc
     except SQLAlchemyError as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail="Todo could not be created") from exc
@@ -866,7 +909,7 @@ def preview_protocol_deletion(
 ):
     """Welche Bilder mit dem Protokoll verschwinden würden (Lösch-Dialog, Datenschutz-Audit PRIV-004)."""
     require_permission(user, P.MEETINGS_EDIT)
-    existing = _get_protocol_or_404(db, protocol_id, user)
+    existing = _get_writable_protocol_or_404(db, protocol_id, user)
     return deletion_service.preview_read(deletion_service.protocol_preview(db, existing))
 
 

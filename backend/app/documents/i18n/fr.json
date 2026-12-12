@@ -131,6 +131,9 @@
     "groups_sessions": "Séances par groupe",
     "todos": "Tâches par statut"
   },
+  "classificationMark": {
+    "confidential": "Confidentiel"
+  },
   "col": {
     "account": "Compte",
     "amount": "Montant",
@@ -305,6 +308,7 @@
       "person": "Personne",
       "place_changes": "Modifications de lieu",
       "protocol_changes": "Modifications de procès-verbaux",
+      "protocol_writers": "Enregistré comme rédacteur de ces procès-verbaux",
       "responsibilities": "Responsabilités",
       "security": "Connexion et abonnements",
       "submission_elements": "Éléments de dépôt",
@@ -441,6 +445,11 @@
       "loginConfirmIntro": "Un accès à hocX a été créé pour toi chez {tenant}. Confirme ton adresse e-mail, puis connecte-toi avec le mot de passe reçu de ton organisation.",
       "loginConfirmIntroByAdmin": "L’administration de {tenant} a créé pour toi un accès à hocX. Confirme ton adresse e-mail, puis connecte-toi avec le mot de passe reçu de ton organisation.",
       "loginConfirmSubject": "{tenant} : confirme ton accès à hocX",
+      "passkeyResetAction": "Configurer une nouvelle clé d'accès",
+      "passkeyResetIgnore": "Tu ne t'y attendais pas ? Contacte immédiatement l'administration de {tenant}.",
+      "passkeyResetIntro": "Les clés d'accès de ton compte chez {tenant} ont été réinitialisées. Ce lien te permet d'en configurer une nouvelle – avec ton mot de passe.",
+      "passkeyResetSubject": "hocX : configurer une nouvelle clé d'accès",
+      "passkeyResetValidity": "Le lien est valable {hours} heures et ne fonctionne qu'une fois.",
       "resetAction": "Définir un nouveau mot de passe",
       "resetIgnore": "Tu n’as rien demandé ? Ignore cet e-mail. Ton mot de passe reste inchangé.",
       "resetIntro": "Un nouveau mot de passe a été demandé pour ton compte chez {tenant}.",
@@ -846,6 +855,9 @@
       },
       "subprocessorsSubject": "hocX : modification des prestataires mandatés"
     },
+    "reasonAccount": "Tu reçois cet e-mail parce qu’il concerne ton compte chez {tenant}.",
+    "reasonNoLogin": "Tu reçois cet e-mail parce que {tenant} t’a enregistré·e avec cette adresse.",
+    "reasonSettings": "Tu reçois cet e-mail parce que cette notification est activée dans ton compte chez {tenant}.",
     "security": {
       "emailChanged": "E-mail de connexion modifié ({at})",
       "emailChangedByAdmin": "E-mail de connexion modifié par l’administration de ton organisation ({at})",
@@ -862,6 +874,10 @@
         "mfaAdded": "Deuxième facteur ajouté",
         "mfaRemoved": "Deuxième facteur supprimé",
         "mfaRemovedByAdmin": "Deuxième facteur supprimé par l'administration de ton organisation",
+        "passkeyResetByAdmin": "{actor} a réinitialisé les clés d'accès de {person}. Si ce n'était pas convenu, désactive l'accès sous Comptes.",
+        "passkeySupportCancelled": "La réinitialisation prévue des clés d'accès de {person} par le support hocX a été annulée.",
+        "passkeySupportDone": "Le support hocX a réinitialisé les clés d'accès de {person}.",
+        "passkeySupportScheduled": "Le support hocX réinitialisera les clés d'accès de {person} dans 24 heures. Si ce n'était pas convenu, annule-le sous Accès › Sécurité.",
         "passwordChanged": "Mot de passe modifié",
         "passwordChangedByAdmin": "Mot de passe redéfini par l'administration de ton organisation"
       },
@@ -1034,6 +1050,52 @@
     "tag": "Tag",
     "title": "Titre"
   },
+  "eventImport": {
+    "col": {
+      "description": "Description",
+      "end_time": "Heure de fin",
+      "event_date": "Date de début",
+      "event_end_date": "Date de fin",
+      "is_cancelled": "Annulé",
+      "leadership_ids": "Équipe d'encadrement",
+      "location": "Lieu",
+      "organizer_ids": "Organisateurs",
+      "participant_count": "Nombre de participants",
+      "participant_ids": "Participants (noms)",
+      "program": "Programme",
+      "spezial1_ids": "Spécial 1",
+      "spezial2_ids": "Spécial 2",
+      "spezial3_ids": "Spécial 3",
+      "spezial_count1": "Nombre spécial 1",
+      "spezial_count2": "Nombre spécial 2",
+      "spezial_count3": "Nombre spécial 3",
+      "spezial_text1": "Texte spécial 1",
+      "spezial_text2": "Texte spécial 2",
+      "spezial_text3": "Texte spécial 3",
+      "spezial_time1": "Heure spéciale 1",
+      "spezial_time2": "Heure spéciale 2",
+      "start_time": "Heure de début",
+      "tag": "Étiquette",
+      "title": "Titre"
+    },
+    "example1": {
+      "description": "Planification du camp d'été",
+      "location": "Local",
+      "program": "19:30 Accueil\n20:00 Planification",
+      "tag": "Réunion",
+      "title": "Réunion des responsables"
+    },
+    "example2": {
+      "description": "Deux semaines sous tente",
+      "location": "Terrain de camp",
+      "tag": "Camp",
+      "title": "Camp d'été"
+    },
+    "examplePerson": "Prénom Nom",
+    "sheet": "Événements",
+    "templateFile": "evenements-modele-import",
+    "yes": "oui"
+  },
   "fineRefundTransaction": "Remboursement : {text}",
   "fineStatus": {
     "collected": "Encaissé",
@@ -1107,6 +1169,14 @@
   "listAssignment": {
     "open": "Ouvert"
   },
+  "listImport": {
+    "placeholder": {
+      "event": "JJ.MM.AAAA – Titre",
+      "participant": "Prénom Nom",
+      "participants": "Prénom Nom; Prénom Nom",
+      "text": "Texte"
+    }
+  },
   "memberStatus": {
     "active": "Actif",
     "inactive": "Inactif"
@@ -1117,6 +1187,9 @@
     "type": "Type de document"
   },
   "missingAccess": {
+    "classification": "Habilitation pour les contenus confidentiels (niveau maximal de ton rôle)",
+    "classificationHint": "Ce document est confidentiel : il n'est créé que pour les personnes dont le rôle voit « Confidentiel » et qui se sont connectées avec un deuxième facteur.",
+    "classificationMfa": "Connexion avec un deuxième facteur",
     "draftFor": "brouillon du procès-verbal",
     "draftHint": "Seules les personnes qui peuvent modifier un procès-verbal ouvert peuvent en créer le PDF. Une fois clôturé, le PDF final est disponible pour tous les lecteurs.",
     "item": "{permission} ({for})",
@@ -1202,6 +1275,7 @@
   "role": {
     "admin": "Administration",
     "kassier": "Caisse",
+    "president": "Présidence",
     "reader": "Lecture",
     "writer": "Édition"
   },

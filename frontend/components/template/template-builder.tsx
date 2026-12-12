@@ -18,6 +18,7 @@ import { browserApiFetch } from "@/lib/api/client";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { TemplateFineTariffModal } from "@/components/template/template-fine-tariff-modal";
+import { useFinesEnabled } from "@/lib/fines";
 import { SessionDesignView } from "@/components/template/session-design-view";
 import { templateDisplayName } from "@/components/documents/studio-labels";
 import { SessionTemplateWorkspace } from "@/components/template/session-template-studio";
@@ -40,6 +41,8 @@ import {
   TemplateSummary,
 } from "@/types/api";
 import { Select } from "@/components/ui/select";
+import { apiErrorMessage } from "@/lib/api/error-message";
+import { ReadingCircleManageLink, ReadingCircleSelect, useReadingCircles } from "@/components/reading-circles/reading-circle-select";
 
 type TemplateBuilderProps = {
   initialTemplates: TemplateSummary[];
@@ -62,6 +65,8 @@ type TemplateEditorProps = {
   canConfigureFines?: boolean;
   // Einstellungen, Teilnehmende und Bussentarif: nur Admins; Traktanden und Gestaltung auch Schreibende
   canManage?: boolean;
+  /** Link «Lesekreise verwalten» beim Standard-Lesekreis (reading_circles.manage, 1.15) */
+  canManageReadingCircles?: boolean;
   knownEventTags?: string[];
 };
 
@@ -547,6 +552,7 @@ export function TemplateEditor({
   financeAccounts = null,
   canConfigureFines = true,
   canManage = true,
+  canManageReadingCircles = false,
   knownEventTags = [],
 }: TemplateEditorProps) {
   const router = useRouter();
@@ -554,6 +560,7 @@ export function TemplateEditor({
   const t = useTranslations("templates.editor");
   const tStudio = useTranslations("templates.studio");
   const tDocuments = useTranslations("documentStudio");
+  const tReadingCircle = useTranslations("protocols.readingCircle");
   const showToast = useToast();
   const { tagConfig } = useTagConfig();
   const [view, setView] = useState<StudioView>("editor");
@@ -574,17 +581,28 @@ export function TemplateEditor({
   const [showParticipantModal, setShowParticipantModal] = useState(false);
   const [participantPickerSearch, setParticipantPickerSearch] = useState("");
   const [showSettingsModal, setShowSettingsModal] = useState(false);
+  // Standard-Lesekreis (1.15, K2): eigener Endpunkt, gespeichert mit «Vorlage speichern»
+  const [readingCircleId, setReadingCircleId] = useState<string | null>(initialTemplate.default_reading_circle_id ?? null);
+  const { circles: readingCircles } = useReadingCircles(canManage && showSettingsModal);
+  // Klassifizierung (1.15, K3): Standardstufe neuer Protokolle und Ausnahme für Bussen/Personaldaten
+  const tClassification = useTranslations("protocols.classification");
+  const tLevel = useTranslations("common.classification");
+  const [templateLevel, setTemplateLevel] = useState<number>(initialTemplate.classification ?? 1);
+  const [sensitiveInternal, setSensitiveInternal] = useState<boolean>(Boolean(initialTemplate.sensitive_content_internal));
   const [showFineTariffModal, setShowFineTariffModal] = useState(false);
+  // Bussen ausgeschaltet (1.15): kein Bussentarif-Knopf, keine Bussenliste in Bausteinen
+  const finesOn = useFinesEnabled();
+  const tariffAccounts = finesOn ? financeAccounts : null;
   // Kopf: eigener Bussentarif ja/nein (null = unbekannt bzw. keine Finanzen)
   const [fineOverride, setFineOverride] = useState<boolean | null>(null);
   const [sessionDesigns, setSessionDesigns] = useState<SessionDesign[] | null>(null);
   useEffect(() => {
-    if (!canManage || !financeAccounts) return;
+    if (!canManage || !tariffAccounts) return;
     browserApiFetch<TemplateFineTariff>(`/api/templates/${template.id}/fine-tariff`)
       .then((tariff) => setFineOverride(tariff.override))
       // Ohne Antwort zeigt der Knopf keinen Zusatz
       .catch(() => setFineOverride(null));
-  }, [canManage, financeAccounts, template.id]);
+  }, [canManage, tariffAccounts, template.id]);
   const loadSessionDesigns = useCallback(() => {
     studioApi
       .sessionDesigns(template.id)
@@ -704,7 +722,7 @@ export function TemplateEditor({
     tagConfig,
     accounts: financeAccounts ?? [],
     cycleConfigs: availableCycleConfigs,
-    canConfigureFines,
+    canConfigureFines: canConfigureFines && finesOn,
   };
 
   useEffect(() => {
@@ -1066,7 +1084,7 @@ export function TemplateEditor({
   async function saveTemplate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     try {
-      const updated = await browserApiFetch<TemplateSummary>(`/api/templates/${template.id}`, {
+      let updated = await browserApiFetch<TemplateSummary>(`/api/templates/${template.id}`, {
         method: "PATCH",
         body: JSON.stringify({
           name: templateMeta.name,
@@ -1081,12 +1099,29 @@ export function TemplateEditor({
           cycle_config_id: templateMeta.cycle_config_id ? templateMeta.cycle_config_id : null,
         })
       });
+      const classificationChanges: Record<string, number | boolean> = {};
+      if (canManage && templateLevel !== (template.classification ?? 1)) classificationChanges.classification = templateLevel;
+      if (canManage && sensitiveInternal !== Boolean(template.sensitive_content_internal)) classificationChanges.sensitive_content_internal = sensitiveInternal;
+      if (Object.keys(classificationChanges).length > 0) {
+        // Eigener Aufruf: tiefer setzen bzw. Ausnahme einschalten verlangt Bestätigung (Step-up)
+        updated = await browserApiFetch<TemplateSummary>(`/api/templates/${template.id}`, {
+          method: "PATCH",
+          body: JSON.stringify(classificationChanges),
+          stepUpDescription: tClassification("templateStepUp"),
+        });
+      }
+      if (canManage && readingCircleId !== (template.default_reading_circle_id ?? null)) {
+        updated = await browserApiFetch<TemplateSummary>(`/api/templates/${template.id}/reading-circle`, {
+          method: "PUT",
+          body: JSON.stringify({ circle_id: readingCircleId }),
+        });
+      }
       setTemplate(updated);
       showToast(t("templateSavedToast"), "success");
       setShowSettingsModal(false);
       router.refresh();
     } catch (error) {
-      showToast(error instanceof Error ? error.message : t("templateSaveFailed"), "error");
+      showToast(apiErrorMessage(error, tClassification, "apiErrors", error instanceof Error ? error.message : t("templateSaveFailed")), "error");
     }
   }
 
@@ -1194,7 +1229,7 @@ export function TemplateEditor({
           <button type="button" className="button-secondary" onClick={() => setShowAutoAssignModal(true)}>
             {tStudio("responsibleMapping")}
           </button>
-          {canManage && financeAccounts ? (
+          {canManage && tariffAccounts ? (
             <button type="button" className="button-secondary" onClick={() => setShowFineTariffModal(true)}>
               {t("fineTariff.button")}
               {fineOverride !== null ? <Badge variant="neutral">{fineOverride ? tStudio("fineOwn") : tStudio("fineTenant")}</Badge> : null}
@@ -1233,11 +1268,11 @@ export function TemplateEditor({
         ]}
       />
 
-      {financeAccounts ? (
+      {tariffAccounts ? (
         <TemplateFineTariffModal
           open={showFineTariffModal}
           templateId={template.id}
-          accounts={financeAccounts}
+          accounts={tariffAccounts}
           onClose={() => setShowFineTariffModal(false)}
           onSaved={(tariff) => setFineOverride(tariff.override)}
         />
@@ -1297,6 +1332,39 @@ export function TemplateEditor({
             />
             <span className="field-help">{t("todoEventTagHelp")}</span>
           </label>
+          {canManage ? (
+            <div className="field-stack">
+              <span className="field-label" id="template-reading-circle-label">{tReadingCircle("templateLabel")}</span>
+              <ReadingCircleSelect
+                circles={readingCircles ?? []}
+                value={readingCircleId}
+                onChange={setReadingCircleId}
+                disabled={readingCircles === null}
+                labelledBy="template-reading-circle-label"
+              />
+              <span className="field-help">{tReadingCircle("templateHelp")}</span>
+              {canManageReadingCircles ? <ReadingCircleManageLink /> : null}
+            </div>
+          ) : null}
+          {canManage ? (
+            <label className="field-stack">
+              <span className="field-label">{tClassification("templateLabel")}</span>
+              <Select value={String(templateLevel)} onChange={(event) => setTemplateLevel(Number(event.target.value))}>
+                <option value="1">{tLevel("internal")}</option>
+                <option value="2">{tLevel("confidential")}</option>
+              </Select>
+              <span className="field-help">{tClassification("templateHelp")}</span>
+            </label>
+          ) : null}
+          {canManage ? (
+            <label className="checkbox-row">
+              <input type="checkbox" checked={sensitiveInternal} onChange={(event) => setSensitiveInternal(event.target.checked)} />
+              <span>
+                {tClassification("templateException")}
+                <span className="field-help">{tClassification("templateExceptionHelp")}</span>
+              </span>
+            </label>
+          ) : null}
           <label className="checkbox-row">
             <input
               type="checkbox"

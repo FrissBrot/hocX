@@ -6,11 +6,11 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 951 (Plattform-Admin: 244)
-- Mandanten-Routen mit Rechteprüfung: 577
-- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 129
+- Routen gesamt: 982 (Plattform-Admin: 247)
+- Mandanten-Routen mit Rechteprüfung: 604
+- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 130
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 1
-- Routen, die Dateiinhalt ausliefern: 36
+- Routen, die Dateiinhalt ausliefern: 39
 
 ## Lücken (Routen ohne Prüfung und ohne Begründung)
 
@@ -46,10 +46,13 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/documents/preview/pdf` | documents.preview_document_pdf | meetings.read, settings.manage, templates.edit |
 | `GET /api/documents/{document_id}/versions/{version_id}/files/{role}` | managed_documents.get_document_file | meetings.read |
 | `GET /api/dpa/{version_id}/document` | dpa.download_dpa_document | settings.manage |
+| `GET /api/events/import-template` | events.download_event_import_template | meetings.edit |
 | `GET /api/files/trash/{file_id}/thumbnail` | files.get_trash_thumbnail | files.manage oder photos.manage |
+| `GET /api/lists/{list_definition_id}/import-template` | lists.download_list_import_template | meetings.edit |
 | `GET /api/public/caldav-profile/d/{download_id}/hocx-pendenzen.mobileconfig` | caldav_connections.fetch_caldav_profile | Apple-Profil-Download nach dem POST: zufälliges Einmal-Handle (TTL 120 s, max. 3 Abrufe, Redis verschlüsselt) aus eingelöstem Ticket + Rate-Limit |
 | `GET /api/public/calendar/{token}.ics` | calendar_feeds.get_calendar_feed | öffentlicher .ics-Abruf: Token + can_subscribe in calendar_feed_service.resolve |
 | `GET /api/public/customers/logos/{key}.png` | public_catalog.get_public_customer_logo | Logo eines auf der Website gelisteten Mandanten: nicht erratbare Kennung, IP-Rate-Limit, sonst 404 |
+| `GET /api/public/mail-logo/{key}.png` | public_catalog.get_mail_logo | Logo einer Organisation im Mailkopf (1.15): nicht erratbare, für alle Empfänger gleiche Kennung, IP-Rate-Limit, sonst 404 |
 | `GET /api/public/share/{token}/download` | public_share.download_public_share_all | öffentliche Freigabelinks: Token + Rate-Limit (share_link_service) |
 | `GET /api/public/share/{token}/files/{file_id}/download` | public_share.download_public_share_file | öffentliche Freigabelinks: Token + Rate-Limit (share_link_service) |
 | `GET /api/public/share/{token}/files/{file_id}/poster` | public_share.get_public_share_poster | öffentliche Freigabelinks: Token + Rate-Limit (share_link_service) |
@@ -83,7 +86,6 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/auth/account-link/complete` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/account-link/confirm` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/account-link/preview` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
-| `GET /api/auth/bridge` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/bridge` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/bridge/preview` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/challenge/email/resend` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
@@ -139,6 +141,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/public/customers` | öffentlicher Preis-/Kundenkatalog der Website |
 | `GET /api/public/customers/count` | öffentlicher Preis-/Kundenkatalog der Website |
 | `GET /api/public/customers/logos/{key}.png` | Logo eines auf der Website gelisteten Mandanten: nicht erratbare Kennung, IP-Rate-Limit, sonst 404 |
+| `GET /api/public/mail-logo/{key}.png` | Logo einer Organisation im Mailkopf (1.15): nicht erratbare, für alle Empfänger gleiche Kennung, IP-Rate-Limit, sonst 404 |
 | `GET /api/public/maintenance-status` | öffentlicher Wartungsstatus |
 | `GET /api/public/plan-comparison` | öffentlicher Preis-/Kundenkatalog der Website |
 | `GET /api/public/plans` | öffentlicher Preis-/Kundenkatalog der Website |
@@ -188,6 +191,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/users/me/mfa/passkeys/complete` | eigene MFA |
 | `POST /api/users/me/mfa/passkeys/start` | eigene MFA |
 | `PATCH /api/users/me/mfa/preferred-method` | eigene MFA |
+| `POST /api/users/me/mfa/support-reset/cancel` | eigene MFA: geplante Rücksetzung durch den hocX-Support abbrechen (schwächt nichts) |
 | `POST /api/users/me/mfa/totp/complete` | eigene MFA |
 | `POST /api/users/me/mfa/totp/start` | eigene MFA |
 | `GET /api/users/me/notification-preferences` | eigene E-Mail-Benachrichtigungen |
@@ -228,7 +232,6 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/auth/account-link/complete` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/account-link/confirm` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/account-link/preview` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
-| `GET /api/auth/bridge` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/bridge` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/bridge/preview` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/challenge/email/resend` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
@@ -276,6 +279,9 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/capture-changes` | photos.manage |
 | `POST /api/capture-changes/{batch_id}/undo` | photos.manage |
 | `GET /api/clamav/status` | submissions.read |
+| `GET /api/classification/deviations` | settings.manage |
+| `GET /api/classification/policy` | settings.manage |
+| `PUT /api/classification/policy` | settings.manage |
 | `POST /api/claude-access/consent/approve` | files.read oder meetings.read oder photos.read oder submissions.read · Feature claude_access |
 | `POST /api/claude-access/consent/deny` | Zustimmung ablehnen (gibt nichts frei); Rate-Limit |
 | `POST /api/claude-access/consent/inspect` | Zustimmungsseite: zeigt nur eigene vorbereitete Verbindungen; Rate-Limit |
@@ -363,6 +369,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/document-studio/examples/{example_key}/import` | settings.manage, templates.edit · Feature document_designer |
 | `GET /api/document-studio/examples/{example_key}/thumbnail` | meetings.read |
 | `GET /api/document-studio/fonts/{file_name}` | meetings.read |
+| `GET /api/document-studio/protocols/{protocol_id}/design` | templates.edit · Feature document_designer |
+| `POST /api/document-studio/protocols/{protocol_id}/design` | templates.edit · Feature document_designer |
 | `GET /api/document-studio/session-templates/{template_id}/designs` | meetings.read |
 | `POST /api/document-studio/session-templates/{template_id}/designs/{document_type}` | templates.edit · Feature document_designer |
 | `GET /api/document-template-assignments` | meetings.read |
@@ -398,7 +406,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/documents/preview/pdf` | meetings.read, settings.manage, templates.edit |
 | `POST /api/documents/render` | meetings.read |
 | `GET /api/documents/render-jobs/{job_id}` | meetings.read |
-| `GET /api/documents/sources/{source}` | finances.read, meetings.read + meetings.edit oder participants.manage + meetings.read_drafts oder photos.read · je nach Fall: meetings.edit |
+| `GET /api/documents/sources/{source}` | finances.read, meetings.read + meetings.edit oder participants.manage · je nach Fall: meetings.edit, photos.read |
 | `GET /api/documents/{document_id}` | meetings.read |
 | `POST /api/documents/{document_id}/reprocess` | meetings.edit |
 | `GET /api/documents/{document_id}/versions/{version_id}/files/{role}` | meetings.read |
@@ -417,6 +425,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/events` | meetings.edit |
 | `POST /api/events/import-csv` | meetings.edit |
 | `POST /api/events/import-csv/preview` | meetings.edit |
+| `GET /api/events/import-format` | meetings.edit |
+| `GET /api/events/import-template` | meetings.edit |
 | `GET /api/events/people` | meetings.read |
 | `POST /api/events/rename-tag` | meetings.edit |
 | `DELETE /api/events/{event_id}` | meetings.edit |
@@ -471,6 +481,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `PATCH /api/files/{file_id}/best` | photos.manage |
 | `GET /api/finance-settings` | meetings.read |
 | `PATCH /api/finance-settings` | settings.manage · Feature finance |
+| `PUT /api/finance-settings/fines` | settings.manage · Feature finance |
 | `GET /api/finance/accounts` | finances.read |
 | `POST /api/finance/accounts` | finances.manage |
 | `DELETE /api/finance/accounts/{account_id}` | finances.manage |
@@ -492,15 +503,15 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `DELETE /api/finance/transactions/{tx_id}` | finances.manage |
 | `PATCH /api/finance/transactions/{tx_id}` | finances.manage |
 | `POST /api/finance/transactions/{tx_id}/reverse` | finances.manage |
-| `GET /api/fines` | eigene Bussen; alle nur mit reports.personal (im Rumpf) · Feature finance (lesen) |
+| `GET /api/fines` | eigene Bussen; alle nur mit reports.personal (im Rumpf) · Feature finance (lesen), fines (lesen) |
 | `POST /api/fines` | fines.manage |
-| `GET /api/fines/open-summary` | Summe der eigenen Bussen; alle nur mit reports.personal (im Rumpf, wie list_fines) · Feature finance (lesen) |
-| `GET /api/fines/tariff` | meetings.read · Feature finance (lesen) |
+| `GET /api/fines/open-summary` | Summe der eigenen Bussen; alle nur mit reports.personal (im Rumpf, wie list_fines) · Feature finance (lesen), fines (lesen) |
+| `GET /api/fines/tariff` | meetings.read · Feature finance (lesen), fines (lesen) |
 | `PUT /api/fines/tariff` | fines.manage · Feature finance |
 | `DELETE /api/fines/{fine_id}` | fines.manage |
-| `POST /api/fines/{fine_id}/collect` | fines.manage |
+| `POST /api/fines/{fine_id}/collect` | fines.manage · Feature finance |
 | `POST /api/fines/{fine_id}/refund` | finances.manage, fines.manage · Feature finance |
-| `POST /api/fines/{fine_id}/reopen` | fines.manage |
+| `POST /api/fines/{fine_id}/reopen` | fines.manage · Feature finance |
 | `POST /api/fines/{fine_id}/restore` | fines.manage |
 | `GET /api/inbox` | eigene Benachrichtigungen in der App |
 | `POST /api/inbox/items/{item_id}/read` | eigene Benachrichtigung gelesen/ungelesen |
@@ -558,6 +569,10 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/lists/{list_definition_id}/columns/{column_id}/usages` | meetings.edit |
 | `GET /api/lists/{list_definition_id}/entries` | meetings.edit |
 | `POST /api/lists/{list_definition_id}/entries` | meetings.edit |
+| `POST /api/lists/{list_definition_id}/import` | meetings.edit · je nach Fall: participants.manage |
+| `GET /api/lists/{list_definition_id}/import-format` | meetings.edit |
+| `GET /api/lists/{list_definition_id}/import-template` | meetings.edit |
+| `POST /api/lists/{list_definition_id}/import/preview` | meetings.edit |
 | `GET /api/media-settings` | settings.manage |
 | `PATCH /api/media-settings` | settings.manage |
 | `GET /api/nonprofit` | settings.manage |
@@ -566,6 +581,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/nonprofit/confirmation` | settings.manage |
 | `DELETE /api/nonprofit/draft` | settings.manage |
 | `PUT /api/nonprofit/draft` | settings.manage |
+| `GET /api/organization-details` | settings.manage |
+| `PUT /api/organization-details` | settings.manage |
 | `DELETE /api/participants` | participants.manage · je nach Fall: access.manage |
 | `GET /api/participants` | participants.read |
 | `POST /api/participants` | participants.manage |
@@ -646,6 +663,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/protocols/{protocol_id}/block-changes` | meetings.read |
 | `GET /api/protocols/{protocol_id}/block-images` | meetings.read |
 | `GET /api/protocols/{protocol_id}/block-todos` | meetings.read |
+| `GET /api/protocols/{protocol_id}/classification` | meetings.read |
+| `PUT /api/protocols/{protocol_id}/classification` | meetings.edit |
 | `GET /api/protocols/{protocol_id}/cycle-events` | meetings.read |
 | `POST /api/protocols/{protocol_id}/delete` | meetings.edit |
 | `GET /api/protocols/{protocol_id}/deletion-preview` | meetings.edit |
@@ -653,12 +672,13 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/protocols/{protocol_id}/elements` | meetings.read |
 | `POST /api/protocols/{protocol_id}/elements` | meetings.edit |
 | `GET /api/protocols/{protocol_id}/finance-view` | meetings.read · Feature finance (lesen) |
-| `GET /api/protocols/{protocol_id}/fines` | meetings.read · je nach Fall: reports.personal · Feature finance (lesen) |
+| `GET /api/protocols/{protocol_id}/fines` | meetings.read · je nach Fall: reports.personal · Feature finance (lesen), fines (lesen) |
 | `GET /api/protocols/{protocol_id}/pdf-coverage` | meetings.read |
-| `GET /api/protocols/{protocol_id}/pending-fines` | meetings.read · je nach Fall: reports.personal · Feature finance (lesen) |
+| `GET /api/protocols/{protocol_id}/pending-fines` | meetings.read · je nach Fall: reports.personal · Feature finance (lesen), fines (lesen) |
 | `GET /api/protocols/{protocol_id}/pending-todos` | meetings.read |
 | `GET /api/protocols/{protocol_id}/period` | meetings.read |
 | `POST /api/protocols/{protocol_id}/quick-todos` | meetings.edit |
+| `PUT /api/protocols/{protocol_id}/reading-circle` | meetings.edit · je nach Fall: reading_circles.manage |
 | `POST /api/protocols/{protocol_id}/revert-status` | meetings.edit · je nach Fall: history.edit, meetings.approve |
 | `GET /api/protocols/{protocol_id}/scroll-position` | meetings.read |
 | `PUT /api/protocols/{protocol_id}/scroll-position` | meetings.read |
@@ -674,6 +694,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/public/customers` | öffentlicher Preis-/Kundenkatalog der Website |
 | `GET /api/public/customers/count` | öffentlicher Preis-/Kundenkatalog der Website |
 | `GET /api/public/customers/logos/{key}.png` | Logo eines auf der Website gelisteten Mandanten: nicht erratbare Kennung, IP-Rate-Limit, sonst 404 |
+| `GET /api/public/mail-logo/{key}.png` | Logo einer Organisation im Mailkopf (1.15): nicht erratbare, für alle Empfänger gleiche Kennung, IP-Rate-Limit, sonst 404 |
 | `GET /api/public/maintenance-status` | öffentlicher Wartungsstatus |
 | `GET /api/public/plan-comparison` | öffentlicher Preis-/Kundenkatalog der Website |
 | `GET /api/public/plans` | öffentlicher Preis-/Kundenkatalog der Website |
@@ -688,6 +709,12 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/public/submission-access/view` | persönlicher Abgabe-Link: Token im Body + Rate-Limit (submission_access_service) |
 | `POST /api/public/submission-access/withdraw` | persönlicher Abgabe-Link: Token im Body + Rate-Limit (submission_access_service) |
 | `GET /api/public/subprocessors` | öffentlicher Preis-/Kundenkatalog der Website |
+| `GET /api/reading-circles` | meetings.edit oder reading_circles.manage oder templates.manage |
+| `POST /api/reading-circles` | reading_circles.manage |
+| `GET /api/reading-circles/member-options` | reading_circles.manage |
+| `DELETE /api/reading-circles/{circle_id}` | reading_circles.manage |
+| `PATCH /api/reading-circles/{circle_id}` | reading_circles.manage |
+| `PUT /api/reading-circles/{circle_id}/members` | reading_circles.manage |
 | `GET /api/retention/policy` | settings.manage |
 | `PUT /api/retention/policy` | settings.manage |
 | `GET /api/retention/proposals` | settings.manage |
@@ -801,10 +828,11 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/templates/{template_id}/duplicate` | templates.manage |
 | `GET /api/templates/{template_id}/elements` | meetings.read |
 | `POST /api/templates/{template_id}/elements` | templates.edit |
-| `GET /api/templates/{template_id}/fine-tariff` | templates.manage · Feature finance |
-| `PUT /api/templates/{template_id}/fine-tariff` | templates.manage · Feature finance |
+| `GET /api/templates/{template_id}/fine-tariff` | templates.manage · Feature finance, fines (lesen) |
+| `PUT /api/templates/{template_id}/fine-tariff` | templates.manage · Feature finance, fines |
 | `GET /api/templates/{template_id}/participants` | participants.manage |
 | `PUT /api/templates/{template_id}/participants` | participants.manage |
+| `PUT /api/templates/{template_id}/reading-circle` | templates.manage |
 | `GET /api/tenant-data-exports` | data.export |
 | `POST /api/tenant-data-exports` | data.export |
 | `GET /api/tenant-data-exports/{export_id}/download` | data.export |
@@ -828,6 +856,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `DELETE /api/time-markers/{marker_id}` | time_markers.manage |
 | `GET /api/time-markers/{marker_id}` | photos.read |
 | `PATCH /api/time-markers/{marker_id}` | time_markers.manage |
+| `GET /api/todo-assign-groups` | meetings.edit, participants.read |
 | `GET /api/todo-fines` | eigene Pendenzen-Bussen; alle nur mit reports.personal (im Rumpf) · Feature todo_fines (lesen) |
 | `GET /api/todo-fines/filter-options` | fines.manage · Feature todo_fines |
 | `GET /api/todo-fines/rules` | finances.read · Feature todo_fines (lesen) |
@@ -835,10 +864,10 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `PUT /api/todo-fines/rules/order` | fines.manage · Feature todo_fines |
 | `DELETE /api/todo-fines/rules/{rule_id}` | fines.manage · Feature todo_fines |
 | `PUT /api/todo-fines/rules/{rule_id}` | fines.manage · Feature todo_fines |
-| `GET /api/todo-fines/tariff-members` | fines.manage · Feature finance |
+| `GET /api/todo-fines/tariff-members` | finances.read · Feature finance (lesen), fines (lesen) |
 | `PUT /api/todo-fines/tariff-members` | fines.manage · Feature finance |
 | `PUT /api/todo-fines/tariff-members/{participant_id}` | fines.manage · Feature finance |
-| `GET /api/todo-fines/tariffs` | finances.read · Feature finance (lesen) |
+| `GET /api/todo-fines/tariffs` | finances.read · Feature finance (lesen), fines (lesen) |
 | `POST /api/todo-fines/tariffs` | fines.manage · Feature finance |
 | `PUT /api/todo-fines/tariffs/order` | fines.manage · Feature finance |
 | `DELETE /api/todo-fines/tariffs/{tariff_id}` | fines.manage · Feature finance |
@@ -888,6 +917,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/users/me/mfa/passkeys/complete` | eigene MFA |
 | `POST /api/users/me/mfa/passkeys/start` | eigene MFA |
 | `PATCH /api/users/me/mfa/preferred-method` | eigene MFA |
+| `POST /api/users/me/mfa/support-reset/cancel` | eigene MFA: geplante Rücksetzung durch den hocX-Support abbrechen (schwächt nichts) |
 | `POST /api/users/me/mfa/totp/complete` | eigene MFA |
 | `POST /api/users/me/mfa/totp/start` | eigene MFA |
 | `GET /api/users/me/notification-preferences` | eigene E-Mail-Benachrichtigungen |
@@ -911,5 +941,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/users/{user_id}/access-preview` | access.manage |
 | `GET /api/users/{user_id}/mfa` | access.manage |
 | `DELETE /api/users/{user_id}/mfa/factors/{factor_id}` | access.manage |
+| `POST /api/users/{user_id}/mfa/passkey-reset-link` | access.manage |
+| `POST /api/users/{user_id}/mfa/support-reset/cancel` | access.manage |
 | `PUT /api/users/{user_id}/roles` | access.manage |
 | `WEBSOCKET /api/ws/protocols/{protocol_id}` | WebSocket: can_read_protocol beim Verbinden und alle 30 s, Schreiben nur mit meetings.edit (_can_edit) |

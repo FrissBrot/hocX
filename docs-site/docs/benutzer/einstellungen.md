@@ -9,10 +9,13 @@ Domains, das Abo, die Echtheitsprüfung, den Datenschutz, die Zugangslinks, Aufb
 
 ## Profil {#stammdaten}
 
-Unter **Organisation › Profil** stehen Name, Profilbild (Logo), die Sprache der Organisation und
-die Organisations-ID. Neben **Speichern** steht «Ungespeicherte Änderungen», solange etwas noch
+Unter **Organisation › Profil** stehen Name, Profilbild (Logo), die Sprache der Organisation, die
+Organisations-ID und die Kontakt- und Rechnungsangaben. Neben **Speichern** steht «Ungespeicherte Änderungen», solange etwas noch
 nicht gespeichert ist.
 
+- **Logo**: erscheint in der App und auf Dokumenten (Hauptlogo und Signet, solange das
+  Erscheinungsbild kein eigenes Bild hat). Es liegt automatisch auch in Document Studio › Bilder und
+  Schriften (Kategorie Logos); ein neues Logo ersetzt dort die Datei, statt eine zweite anzulegen.
 - **Name**: erscheint in der App, in E-Mails und auf PDFs. Ist eure Organisation durch hocX
   [verifiziert](echtheit.md#verifizierung), ist der Name gesperrt: das Feld zeigt «Von hocX
   verifiziert» und lässt sich nicht mehr ändern, auch nicht im Einrichtungs-Assistenten. Eine
@@ -24,6 +27,32 @@ nicht gespeichert ist.
   Freigabe an eine andere Organisation läuft über diese ID; danach findet ihr euch gegenseitig
   über den Namen (die Suche verzeiht Tippfehler, Umlaute und Abkürzungen wie «JW»).
 
+### Kontakt- und Rechnungsangaben {#kontakt}
+
+Im Abschnitt **Kontakt- und Rechnungsangaben** erfasst ihr die Stammdaten der Organisation: die
+Adresse in Teilen (**Strasse**, **Nr.**, **Adresszusatz**, **PLZ**, **Ort**, **Land**, Standard
+Schweiz), **Telefon**, **E-Mail**, **Website**, **Bank**, **IBAN**, **UID / Handelsregister** und
+einen **Freien Text**. Alle Angaben sind freiwillig; hier gibt es nur Daten, keine Schalter.
+**Speichern** erscheint, sobald etwas geändert ist, **Verwerfen** stellt den gespeicherten Stand
+wieder her.
+
+- **IBAN**: wird mit Prüfziffer geprüft (Schweiz und Liechtenstein auch die Länge) und mit
+  Leerzeichen in Vierergruppen gezeigt.
+- **UID / Handelsregister**: beginnt die Angabe mit CHE, muss es eine gültige UID sein
+  (CHE-123.456.789, die Prüfziffer wird geprüft, ein Zusatz wie «MWST» bleibt). Sonst ist es freier
+  Text, zum Beispiel ein Handelsregistereintrag.
+- **PLZ**: in der Schweiz und in Liechtenstein vier Ziffern.
+
+Dokumente übernehmen diese Angaben standardmässig in die A4-Fusszeile; was davon erscheint, legt
+das Erscheinungsbild fest ([Erscheinungsbild](dokumente.md#corporate-design)). Bank und IBAN sind
+intern: Sie erscheinen nur in Dokumenten, deren Fusszeile sie zeigt, nicht auf öffentlichen Seiten
+und nicht im Claude-Zugriff. Ändern und sehen können die Angaben Personen mit dem Recht
+«Einstellungen verwalten». Jede Änderung steht im Verlauf (nur welche Felder, ohne Werte).
+
+Beim Update auf 1.15 übernimmt hocX, was ihr bisher in der A4-Fusszeile des Erscheinungsbilds
+erfasst hattet, automatisch in diese Angaben (eine Adresse wird dabei in Strasse, Nr., PLZ und Ort
+zerlegt; was sich nicht eindeutig zerlegen lässt, steht im Adresszusatz).
+
 Einen Kanton der Organisation gibt es seit 1.12 nicht mehr: Feiertage und Schulferien wählen ihre
 Kantone direkt in der Quelle ([Feiertage und Schulferien](feiertage.md)).
 
@@ -34,6 +63,23 @@ Unter **Einstellungen › Bereiche › Finanzen** steht die **Währung** der Org
 Änderung ändert nur die Bezeichnung bei allen Konten, Bussen und Exporten, die Beträge bleiben
 gleich. Die Seite sehen Konten mit «Einstellungen verwalten», wenn das Modul Finanzen im Abo ist;
 ist es nur noch lesend gebucht, zeigt sie die Währung ohne **Speichern**.
+
+### Bussen ein- und ausschalten {#bussen}
+
+Im Abschnitt **Bussen** schaltet der Schalter **Bussen verwenden** das ganze Bussen-System der
+Organisation ein oder aus. Den Abschnitt gibt es, wenn das Modul «Bussen» im Abo ist; umschalten
+dürfen Konten mit «Einstellungen verwalten». Jede Änderung steht im [Verlauf](#aktivitaet).
+
+- **Aus:** Bussen verschwinden für alle Personen überall in hocX – Bussen-Blöcke und Bussen in
+  Anwesenheit und Pendenzen, die Bussenliste, Tarife und Regeln, Statistik, Dashboard,
+  Dokumentvorlagen und Einrichtung. Es entstehen keine neuen Bussen. Vor dem Ausschalten fragt
+  hocX nach (**Ausschalten**).
+- **Daten bleiben:** Bestehende Bussen, Tarife und Regeln bleiben gespeichert und sind nach dem
+  Einschalten wieder da. Schon einkassierte Bussen bleiben als Einnahme in der Kasse.
+- **Standard:** Neue Organisationen starten mit ausgeschalteten Bussen. Organisationen, die vor
+  dem Update schon Bussen, Tarife oder Regeln hatten, behalten sie eingeschaltet.
+
+Ist das Modul «Bussen» nur noch lesend gebucht, lässt sich der Schalter nicht ändern.
 
 ## Termine {#termine}
 

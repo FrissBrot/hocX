@@ -41,6 +41,7 @@
    "border_width": 0.5,
    "empty_blocks": "note",
    "header_footer": {
+    "footer_address_format": "single",
     "footer_contact": false,
     "footer_fields": [
      "address",
@@ -55,10 +56,14 @@
     "footer_show_number": true,
     "footer_show_pages": true,
     "footer_text": "",
+    "footer_visible": true,
     "header_line": true,
+    "header_logo_position": "left",
+    "header_logo_size": "medium",
     "header_show_date": true,
     "header_show_logo": true,
-    "header_show_title": true
+    "header_show_title": true,
+    "header_visible": true
    },
    "heading_number_style": "plain",
    "heading_numbering": false,
@@ -90,12 +95,18 @@
   },
   "organization": {
    "address": "",
+   "address_extra": "",
+   "city": "",
    "contact": "",
+   "country": "",
    "email": "",
+   "house_number": "",
    "iban": "",
    "name": "",
    "phone": "",
    "place": "",
+   "postal_code": "",
+   "street": "",
    "uid": "",
    "website": ""
   },
@@ -5309,6 +5320,11 @@
      ]
     },
     {
+     "bar": [
+      "style",
+      "columns",
+      "open_only"
+     ],
      "key": "todos",
      "match": {
       "component": [
@@ -5332,10 +5348,39 @@
         "checklist",
         "status"
        ]
+      },
+      {
+       "default": true,
+       "key": "open_only",
+       "kind": "toggle",
+       "off": "all",
+       "on": "open",
+       "path": "params.status"
+      },
+      {
+       "default": [
+        "status",
+        "assignee",
+        "due",
+        "protocol"
+       ],
+       "key": "columns",
+       "kind": "multi",
+       "options": [
+        "status",
+        "assignee",
+        "due",
+        "protocol",
+        "tags"
+       ],
+       "path": "params.columns"
       }
      ]
     },
     {
+     "bar": [
+      "style"
+     ],
      "key": "attendance",
      "match": {
       "component": [
@@ -5359,6 +5404,9 @@
      ]
     },
     {
+     "bar": [
+      "style"
+     ],
      "key": "session_date",
      "match": {
       "component": [
@@ -5420,6 +5468,9 @@
      ]
     },
     {
+     "bar": [
+      "style"
+     ],
      "key": "balance",
      "match": {
       "component": [
@@ -5440,6 +5491,9 @@
      ]
     },
     {
+     "bar": [
+      "style"
+     ],
      "key": "kpis",
      "match": {
       "component": [
@@ -5516,6 +5570,11 @@
      ]
     },
     {
+     "bar": [
+      "align",
+      "size",
+      "color"
+     ],
      "key": "title",
      "match": {
       "role": [
@@ -5528,10 +5587,40 @@
        "key": "text",
        "kind": "text",
        "path": "content"
+      },
+      {
+       "key": "align",
+       "kind": "align",
+       "options": [
+        "left",
+        "center"
+       ],
+       "path": "style.text.align"
+      },
+      {
+       "base": "size_title",
+       "key": "size",
+       "kind": "size",
+       "options": {
+        "large": 1.25,
+        "medium": null,
+        "small": 0.8
+       },
+       "path": "style.text.size"
+      },
+      {
+       "key": "color",
+       "kind": "color",
+       "path": "style.text.color"
       }
      ]
     },
     {
+     "bar": [
+      "align",
+      "size",
+      "color"
+     ],
      "key": "subtitle",
      "match": {
       "role": [
@@ -5544,6 +5633,31 @@
        "key": "text",
        "kind": "text",
        "path": "content"
+      },
+      {
+       "key": "align",
+       "kind": "align",
+       "options": [
+        "left",
+        "center"
+       ],
+       "path": "style.text.align"
+      },
+      {
+       "base": "size_subtitle",
+       "key": "size",
+       "kind": "size",
+       "options": {
+        "large": 1.25,
+        "medium": null,
+        "small": 0.8
+       },
+       "path": "style.text.size"
+      },
+      {
+       "key": "color",
+       "kind": "color",
+       "path": "style.text.color"
       }
      ]
     },
@@ -5699,6 +5813,40 @@
      "value": 0
     }
    },
+   "master": [
+    {
+     "key": "logo",
+     "settings": [
+      {
+       "key": "replace",
+       "kind": "logo"
+      },
+      {
+       "field": "header_logo_size",
+       "key": "size",
+       "kind": "override",
+       "options": [
+        "small",
+        "medium",
+        "large"
+       ]
+      },
+      {
+       "field": "header_show_logo",
+       "key": "hide",
+       "kind": "override_off"
+      }
+     ]
+    },
+    {
+     "key": "header",
+     "settings": []
+    },
+    {
+     "key": "footer",
+     "settings": []
+    }
+   ],
    "styles": [
     "alpin",
     "kreide",

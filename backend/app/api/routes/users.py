@@ -107,7 +107,7 @@ def create_user(
         # Kuratierter Eingabefehler (z. B. ungültige Login-Adresse für den Bestätigungslink, 1.10) -
         # wie PATCH /users/{id}. Das Konto ist erst geflusht: zurückrollen.
         db.rollback()
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+        raise HTTPException(status_code=400, detail=account_links.input_error_detail(exc)) from exc
     except SQLAlchemyError as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail="User could not be created") from exc
@@ -350,6 +350,25 @@ def delete_my_mfa_factor(
     result = mfa_service.delete_self_factor(db, user, internal_factor_id)
     _after_factor_change(db, response, user, method=None)
     return result.model_copy(update={"can_add_passkey_here": mfa_service.can_add_passkey_here(_request_hostname(request))})
+
+
+@router.post("/me/mfa/support-reset/cancel", response_model=UserMfaRead)
+def cancel_my_support_reset(
+    request: Request,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Notweg (1.15): die Person selbst bricht eine geplante Rücksetzung durch den hocX-Support ab -
+    kam die Anfrage nicht von ihr, genügt die eigene Anmeldung. Keine zusätzliche Bestätigung: der
+    Abbruch schwächt nichts."""
+    from app.services import passkey_reset_service
+
+    account = db.scalar(select(AppUser).where(AppUser.id == user.user_id).with_for_update())
+    if account is not None and passkey_reset_service.cancel_support_reset(db, account, actor_name=user.display_name):
+        audit.log(db, action="user.mfa_support_reset_cancelled", actor=user, entity_type="app_user", entity_id=user.user_id,
+                  details={"self": True}, commit=False)
+    db.commit()
+    return mfa_service.get_self_overview(db, user, _request_hostname(request))
 
 
 @router.post("/me/email-change", response_model=UserRead)
@@ -690,6 +709,55 @@ def delete_user_mfa_factor(
     return result
 
 
+@router.post("/{user_id}/mfa/passkey-reset-link", response_model=UserMfaRead)
+def resend_user_passkey_reset_link(
+    user_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Notweg (1.15): neuer Einrichtungslink an die Login-Adresse einer Person, deren Passkeys
+    zurückgesetzt wurden (z. B. Link abgelaufen). Wie das Zurücksetzen: access.manage, frische
+    Anmeldung, nicht für sich selbst, keine Konten Höherberechtigter."""
+    from app.services import passkey_reset_service
+
+    require_permission(user, P.ACCESS_MANAGE)
+    require_recent_auth(user, kind=ADMIN, action="user.mfa_reset")
+    internal_user_id = _resolve_user_id(db, user_id, user)
+    if internal_user_id == user.user_id:
+        raise HTTPException(status_code=409, detail={"code": "own_factor_via_profile", "message": "Deine eigenen Faktoren verwaltest du unter Mein Profil."})
+    role_service.ensure_can_manage_account(db, user, internal_user_id)
+    target = db.scalar(select(AppUser).where(AppUser.id == internal_user_id).with_for_update())
+    if target is None:
+        raise HTTPException(status_code=404, detail="User not found")
+    passkey_reset_service.resend_link(db, user, target)
+    audit.log(db, action="user.passkey_reset_link_sent", actor=user, entity_type="app_user", entity_id=internal_user_id, commit=False)
+    db.commit()
+    return mfa_service.get_managed_user_overview(db, user, internal_user_id)
+
+
+@router.post("/{user_id}/mfa/support-reset/cancel", response_model=UserMfaRead)
+def cancel_user_support_reset(
+    user_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Notweg (1.15): jede Person mit Rechteverwaltung bricht eine geplante Rücksetzung durch den
+    hocX-Support ab (schützt, schwächt nichts - deshalb ohne frische Anmeldung)."""
+    from app.services import passkey_reset_service
+
+    require_permission(user, P.ACCESS_MANAGE)
+    internal_user_id = _resolve_user_id(db, user_id, user)
+    target = db.scalar(select(AppUser).where(AppUser.id == internal_user_id).with_for_update())
+    if target is None:
+        raise HTTPException(status_code=404, detail="User not found")
+    if passkey_reset_service.cancel_support_reset(db, target, actor_name=user.display_name):
+        audit.log(db, action="user.mfa_support_reset_cancelled", actor=user, entity_type="app_user", entity_id=internal_user_id, commit=False)
+    db.commit()
+    if internal_user_id == user.user_id:
+        return mfa_service.get_self_overview(db, user, None)
+    return mfa_service.get_managed_user_overview(db, user, internal_user_id)
+
+
 @router.get("/{user_id}", response_model=UserRead)
 def get_user(
     user_id: uuid.UUID,
@@ -737,7 +805,7 @@ def patch_user(
         current = service.update_user(db, internal_user_id, payload, user)
     except ValueError as exc:
         # Kuratierte Validierung (z. B. Austritt vor Eintritt) vor jedem Schreiben - 400 statt 500.
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+        raise HTTPException(status_code=400, detail=account_links.input_error_detail(exc)) from exc
     except SQLAlchemyError as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail="User could not be updated") from exc

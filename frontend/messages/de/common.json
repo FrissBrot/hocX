@@ -121,7 +121,7 @@
     "featureReadOnly": "Diese Funktion ist nur noch lesend verfügbar, weil sie nicht mehr im Abo eurer Organisation ist.",
     "actionConfirmationRequired": "Diese Aktion wurde nicht bestätigt. Bitte bestätige sie mit deinem zweiten Faktor bzw. Passwort.",
     "resetCooldown": "Nach dem Zurücksetzen deines Passworts ist diese Aktion vorübergehend gesperrt. Das schützt dein Konto, falls jemand Zugriff auf dein Postfach hat.",
-    "passkeyRequired": "Deine Organisation verlangt die Anmeldung mit Passkey. Bitte melde dich neu an.",
+    "passkeyRequired": "Für dein Konto gilt die Passkey-Pflicht. Bitte melde dich neu an.",
     "deviceBindingRequired": "Deine Sitzung wurde aus Sicherheitsgründen beendet. Bitte melde dich neu an.",
     "factorCooldown": "Ein neuer zweiter Faktor ist noch in der Schutzfrist. Diese Aktion ist danach wieder möglich."
   },
@@ -191,7 +191,8 @@
       "photo": "Foto",
       "sessions": "Angemeldete Geräte",
       "submission": "Einreichung",
-      "template_element": "Vorlagenelement"
+      "template_element": "Vorlagenelement",
+      "list": "Liste"
     },
     "verbs": {
       "loginFailed": "Anmeldung fehlgeschlagen",
@@ -231,6 +232,7 @@
     "custom_roles": "Eigene Rollen",
     "photo_sharing": "Teilen von Fotos",
     "document_designer": "Dokument-Designer",
+    "fines": "Bussen",
     "todo_fines": "Pendenzen-Bussen",
     "claude_access": "Claude-Zugriff"
   },
@@ -243,6 +245,7 @@
     "custom_roles": "Eigene Rollen anlegen und die Rechte der Standardrollen anpassen",
     "photo_sharing": "Öffentliche Freigabelinks und mit Partnerorganisationen geteilte Alben",
     "document_designer": "Eigene Dokumentvorlagen und Bausteine im Document Studio gestalten",
+    "fines": "Bussen für Anwesenheit und Pendenzen mit Tarifen, Bussenliste und Einkassieren",
     "todo_fines": "Bussen für zu spät erledigte Pendenzen nach Regeln und Tarifen",
     "claude_access": "Mitglieder können ausgewählte Daten der Organisation nur lesend mit ihrem eigenen Claude verbinden"
   },
@@ -377,7 +380,8 @@
       "protocol_find": "Kapitel- und Volltextsuche im Protokoll",
       "protocol_openTodo": "Schnelle Pendenz öffnen oder schliessen (zwei gleichwertige Kürzel)",
       "protocol_openNotes": "Sitzungsnotizen öffnen oder schliessen",
-      "protocol_quickTodoCollect": "Schnelle Pendenz: «Als Abgabe einsammeln» ein- oder ausschalten",
+      "protocol_quickTodoCollect": "«Als Abgabe einsammeln» ein- oder ausschalten (schnelle und neue Pendenz)",
+      "todos_create": "Neue Pendenz erstellen",
       "protocol_attendanceStatus": "Anwesenheit setzen: anwesend, verspätet, entschuldigt, abwesend",
       "designer_save": "Vorlage speichern",
       "designer_undo": "Rückgängig",
@@ -545,5 +549,12 @@
   "reasonDialog": {
     "label": "Begründung",
     "help": "Pflicht. Wird mit deinem Namen im Protokoll der Organisation gespeichert."
+  },
+  "classification": {
+    "public": "Öffentlich",
+    "internal": "Intern",
+    "confidential": "Vertraulich",
+    "strictly_confidential": "Streng vertraulich",
+    "label": "Klassifizierung: {level}"
   }
 }

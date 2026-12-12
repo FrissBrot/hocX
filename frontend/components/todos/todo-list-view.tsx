@@ -13,7 +13,6 @@ import { SearchInput } from "@/components/ui/search-input";
 import { DocumentExportButton } from "@/components/documents/export-dialog";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { TODO_STATUS } from "@/components/protocol/protocol-editor-shared";
-import { MobileIcon } from "@/components/mobile/mobile-icons";
 import { isTodoDone, todayIso } from "@/components/mobile/mobile-utils";
 import { browserApiFetch } from "@/lib/api/client";
 import { useToast } from "@/contexts/toast-context";
@@ -23,15 +22,31 @@ import { canToggleTodo, type TodoToggleSession } from "@/lib/todo-permissions";
 import { can } from "@/lib/permissions";
 import { Badge } from "@/components/ui/badge";
 import { useRunningTodoFines } from "@/components/todos/use-running-todo-fines";
+import { useTodoFinesEnabled } from "@/lib/fines";
 import { TodoBoard } from "@/components/todos/todo-board";
-import { TodoAssigneeStack, TodoAvatar, TodoCheckbox, TodoTagChips, ViewBoardIcon, ViewListIcon } from "@/components/todos/todo-overview-parts";
+import {
+  TodoAssigneeStack,
+  TodoAvatar,
+  TodoCheckbox,
+  TodoDigestMark,
+  TodoMemberStatusBadge,
+  TodoTagChips,
+  UploadIcon,
+  ViewBoardIcon,
+  ViewCalendarIcon,
+  ViewListIcon,
+} from "@/components/todos/todo-overview-parts";
 import { isCollectiveParent, TodoCollectiveProgress } from "@/components/todos/todo-collective-parts";
 import {
   addDaysIso,
+  collectiveDeviation,
+  collectiveDigestChildren,
   dueInfo,
   dueMainLabel,
   dueSubLabel,
   groupTodos,
+  isSubmissionCollective,
+  memberDueLabel,
   reassignedIds,
   SOON_DAYS,
   todoAssignees,
@@ -40,6 +55,7 @@ import {
   type TodoGroupKey,
 } from "@/components/todos/todo-overview-utils";
 import { formatDate } from "@/lib/utils/format";
+import { TodoListSkeleton } from "@/components/todos/todo-list-skeleton";
 import { ParticipantSummary, TodoBlock, TodoListItem } from "@/types/api";
 import { markInboxSubjectSeen } from "@/lib/inbox/inbox-store";
 
@@ -55,13 +71,13 @@ const TodoCreateModal = dynamic(() => import("@/components/todos/todo-create-mod
 const TodoCollectiveModal = dynamic(() => import("@/components/todos/todo-collective").then((m) => m.TodoCollectiveModal), {
   ssr: false,
 });
-const TodoCalendarModal = dynamic(() => import("@/components/todos/todo-calendar-modal").then((m) => m.TodoCalendarModal), {
-  ssr: false,
-});
+
+// Kalender-Ansicht (1.15): erst bei Wahl laden, schlichtes import() statt next/dynamic
+type CalendarViewComponent = typeof import("@/components/todos/todo-calendar-view").TodoCalendarView;
 
 const PAGE_SIZE = 100;
 
-type ViewMode = "list" | "board";
+type ViewMode = "list" | "board" | "calendar";
 
 type Props = {
   allTodos: TodoListItem[] | null;
@@ -71,14 +87,13 @@ type Props = {
   canEdit?: boolean;
   todoBlocks?: TodoBlock[];
   participants?: ParticipantSummary[];
-  /** Feature todo_fines gebucht: Busse im Todo-Popup */
-  finesEnabled?: boolean;
   /** «Meine Aufgaben» (/my-tasks): nur eigene Pendenzen, nach Fälligkeit, mit Link auf die ganze Liste. */
   personal?: boolean;
 };
 
-export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoBlocks = [], participants = [], finesEnabled = false, personal = false }: Props) {
+export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoBlocks = [], participants = [], personal = false }: Props) {
   const t = useTranslations("todos");
+  const tCommon = useTranslations("common");
   const showToast = useToast();
   const today = useMemo(() => todayIso(), []);
   const { tagConfig } = useTagConfig();
@@ -88,8 +103,10 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
   const [tagFilter, setTagFilter] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [view, setView] = useState<ViewMode>("list");
-  const [calendarOpen, setCalendarOpen] = useState(false);
+  const [CalendarView, setCalendarView] = useState<CalendarViewComponent | null>(null);
   const [busy, setBusy] = useState<Record<string, boolean>>({});
+  // Pendenzen-Bussen (Zusatzmodul, Bussen-System eingeschaltet): Busse im Todo-Popup und laufende Bussen
+  const finesEnabled = useTodoFinesEnabled();
   const runningFines = useRunningTodoFines(finesEnabled);
   const [todos, setTodos] = useState<{ all: TodoListItem[]; my: TodoListItem[] }>({
     all: allTodos ?? [],
@@ -122,6 +139,12 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
     const parentIds = new Set(scopeTodos.filter(isCollectiveParent).map((todo) => todo.id));
     return scopeTodos.filter((todo) => !todo.parent_id || !parentIds.has(todo.parent_id));
   }, [scopeTodos]);
+  // Sammelpendenz aus einer Abgabe (1.15): bald fällige und überfällige Personen stehen zusätzlich
+  // einzeln in «Überfällig»/«Nächste 14 Tage» und führen zur Sammelpendenz. Nur in «Alle»: in
+  // «Meine» stehen die eigenen Kinder schon als normale Zeilen.
+  const digestTodos = useMemo(() => (scope === "all" ? collectiveDigestChildren(scopeTodos, today) : []), [scope, scopeTodos, today]);
+  const digestIds = useMemo(() => new Set(digestTodos.map((todo) => todo.id)), [digestTodos]);
+  const todoById = useMemo(() => new Map(scopeTodos.map((todo) => [todo.id, todo])), [scopeTodos]);
   // Board je Person: die Pendenz jeder Person (Kinder) statt der Eltern-Pendenz ohne eigene Person
   const boardTodos = useMemo(() => scopeTodos.filter((todo) => !isCollectiveParent(todo)), [scopeTodos]);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
@@ -133,6 +156,23 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
       return next;
     });
   }
+
+  useEffect(() => {
+    if (view !== "calendar" || CalendarView) return;
+    let cancelled = false;
+    import("@/components/todos/todo-calendar-view")
+      .then((module) => {
+        if (!cancelled) setCalendarView(() => module.TodoCalendarView);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        showToast(t("v2.calendarLoadFailed"), "error");
+        setView("list");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [view, CalendarView, showToast, t]);
 
   const canToggle = useCallback((todo: TodoListItem) => canToggleTodo(session, todo), [session]);
   // Öffnen: mit «Pendenzen bearbeiten» jede, sonst die eigene (Status und «Meine Notizen»,
@@ -179,19 +219,27 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
   }, [todos]);
 
   // Suche und Tag gelten für Liste, Board und Kalender; der Status nur für Liste und Board.
-  const searched = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return activeTodos.filter((t) => {
-      const matchSearch =
-        !q ||
-        t.task.toLowerCase().includes(q) ||
-        (t.protocol_number ?? "").toLowerCase().includes(q) ||
-        (t.protocol_title ?? "").toLowerCase().includes(q) ||
-        (t.assigned_participant_name ?? "").toLowerCase().includes(q);
-      const matchTag = tagFilter === null || (t.tags ?? []).includes(tagFilter);
-      return matchSearch && matchTag;
-    });
-  }, [activeTodos, search, tagFilter]);
+  const matchesSearchAndTag = useCallback(
+    (list: TodoListItem[]) => {
+      const q = search.trim().toLowerCase();
+      return list.filter((t) => {
+        const matchSearch =
+          !q ||
+          t.task.toLowerCase().includes(q) ||
+          (t.protocol_number ?? "").toLowerCase().includes(q) ||
+          (t.protocol_title ?? "").toLowerCase().includes(q) ||
+          (t.assigned_participant_name ?? "").toLowerCase().includes(q);
+        const matchTag = tagFilter === null || (t.tags ?? []).includes(tagFilter);
+        return matchSearch && matchTag;
+      });
+    },
+    [search, tagFilter]
+  );
+  const searched = useMemo(() => matchesSearchAndTag(activeTodos), [activeTodos, matchesSearchAndTag]);
+  const digestFiltered = useMemo(
+    () => (statusFilter === "done" ? [] : matchesSearchAndTag(digestTodos)),
+    [digestTodos, matchesSearchAndTag, statusFilter]
+  );
 
   const filtered = useMemo(
     () =>
@@ -202,7 +250,7 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
     [searched, statusFilter]
   );
 
-  const groups = useMemo(() => groupTodos(filtered, today), [filtered, today]);
+  const groups = useMemo(() => groupTodos([...filtered, ...digestFiltered], today), [filtered, digestFiltered, today]);
   const boardFiltered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return boardTodos.filter((t) => {
@@ -232,20 +280,27 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
     }));
   }
 
+  // Abhaken optimistisch; schlägt das Speichern fehl, springt der Status zurück und der Toast bietet
+  // «Erneut versuchen» an (Design s1, Zustand «Fehler»).
   async function cycleStatus(todo: TodoListItem) {
     const isDone = isTodoDone(todo);
     const next = isDone ? "open" : "done";
     // Gemeinsame Status-IDs statt Zahlen-Literalen (TODO_STATUS, protocol-editor-shared)
     const nextId = next === "open" ? TODO_STATUS.open : TODO_STATUS.done;
+    const previous: Partial<TodoListItem> = { todo_status_id: todo.todo_status_id, todo_status_code: todo.todo_status_code };
     setBusy((b) => ({ ...b, [todo.id]: true }));
+    applyToTodo(todo.id, { todo_status_id: nextId, todo_status_code: next });
     try {
       await browserApiFetch(`/api/protocol-todos/${todo.id}`, {
         method: "PATCH",
         body: JSON.stringify({ todo_status_id: nextId }),
       });
-      applyToTodo(todo.id, { todo_status_id: nextId, todo_status_code: next });
     } catch (error) {
-      showToast(error instanceof Error ? error.message : t("statusChangeFailed"), "error");
+      applyToTodo(todo.id, previous);
+      const reason = error instanceof Error && error.message ? error.message : t("statusChangeFailed");
+      showToast(t("v2.statusSaveFailed", { task: todo.task, done: isDone ? "true" : "false", reason }), "error", {
+        action: { label: tCommon("retry"), onClick: () => void cycleStatus(todo) },
+      });
     } finally {
       setBusy((b) => ({ ...b, [todo.id]: false }));
     }
@@ -295,9 +350,11 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
     { value: "my", label: t("scopeMine") },
   ];
 
+  // Umschalter Liste | Board | Kalender (1.15); «Meine Aufgaben» ohne Board (Personen-Spalten)
   const viewOptions: FilterTabOption<ViewMode>[] = [
     { value: "list", label: t("v2.viewList"), icon: <ViewListIcon /> },
-    { value: "board", label: t("v2.viewBoard"), icon: <ViewBoardIcon /> },
+    ...(personal ? [] : [{ value: "board" as const, label: t("v2.viewBoard"), icon: <ViewBoardIcon /> }]),
+    { value: "calendar", label: t("v2.viewCalendar"), icon: <ViewCalendarIcon /> },
   ];
 
   function groupHint(key: TodoGroupKey, items: TodoListItem[]): string {
@@ -339,11 +396,7 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
           </p>
         </div>
         <div className="table-toolbar-actions todo-v2-actions">
-          {personal ? null : <FilterTabs options={viewOptions} value={view} onChange={setView} />}
-          <button type="button" className="button-secondary" onClick={() => setCalendarOpen(true)}>
-            <MobileIcon name="calendar" size={16} />
-            {t("v2.calendarButton")}
-          </button>
+          <FilterTabs options={viewOptions} value={view} onChange={setView} ariaLabel={t("v2.viewLabel")} />
           <DocumentExportButton
             className="button-secondary"
             label={t("exportButton")}
@@ -442,15 +495,26 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
           canOpen={canOpen}
           onReassign={reassign}
         />
+      ) : view === "calendar" ? (
+        CalendarView ? (
+          <CalendarView
+            todos={searched}
+            today={today}
+            nameById={nameById}
+            onOpenTodo={(todo) => setEditTodoId(todo.id)}
+            canOpenTodo={canOpen}
+          />
+        ) : (
+          <TodoListSkeleton label={tCommon("loading")} rows={4} />
+        )
       ) : (
       <DataTable
-        className="data-table-todos todo-v2-table"
-        columns={[
-          "",
-          { key: "task", label: t("colTask") },
-          { key: "assigned", label: t("colAssigned") },
-          { key: "due", label: t("v2.colDueSorted") },
-        ]}
+        className={`data-table-todos todo-v2-table${personal ? " todo-v2-table-personal" : ""}`}
+        columns={
+          personal
+            ? ["", { key: "task", label: t("colTask") }, { key: "due", label: t("v2.colDueSorted") }, { key: "actions", label: t("v2.colActions") }]
+            : ["", { key: "task", label: t("colTask") }, { key: "assigned", label: t("colAssigned") }, { key: "due", label: t("v2.colDueSorted") }]
+        }
         emptyMessage={t("noTodosFound")}
       >
         {groups.map((group) => (
@@ -469,11 +533,21 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
               const collective = isCollectiveParent(todo);
               const members = todo.collective_members ?? [];
               const isExpanded = collective && expanded.has(todo.id);
+              // Sammelpendenz aus einer Abgabe: Personen «eingereicht», sonst «erledigt»
+              const submissionParent = collective && (isSubmissionCollective(todo) || !!todo.collective_with_submission);
+              // Eingesammelte Sammelpendenz mit gemeinsamer Frist: abweichende Frist einer Person («· Rahel bis 28.02.»)
+              const deviation = collective && !isDone && info.kind === "date" ? collectiveDeviation(todo, info.date) : null;
+              // Einzeln aufgeführte Person einer Sammelpendenz aus einer Abgabe: führt zur Sammelpendenz
+              const digestParent = digestIds.has(todo.id) && todo.parent_id ? todoById.get(todo.parent_id) ?? null : null;
+              const openTarget = digestParent ?? todo;
+              const openable = canOpen(openTarget);
+              // «Datei hochladen» direkt in der Zeile (s6): eigene offene Pendenz mit Abgabe, öffnet den Dialog mit der Ablage
+              const canUpload = personal && !isDone && !collective && !!todo.submission_assignment_id && openable;
               return (
                 <Fragment key={todo.id}>
                 <tr
-                  className={`todo-v2-row${isDone ? " table-row-done" : ""}${canOpen(todo) ? " table-row-clickable" : ""}`}
-                  onClick={() => canOpen(todo) && setEditTodoId(todo.id)} // a11y-ok: Maus-Abkürzung, Tastatur über table-row-link (Titel)
+                  className={`todo-v2-row${isDone ? " table-row-done" : ""}${openable ? " table-row-clickable" : ""}${digestParent ? " todo-v2-row-digest" : ""}${collective ? " todo-v2-row-collective" : ""}`}
+                  onClick={() => openable && setEditTodoId(openTarget.id)} // a11y-ok: Maus-Abkürzung, Tastatur über table-row-link (Titel)
                 >
                   <td className="todo-v2-check-cell">
                     {collective ? (
@@ -491,20 +565,23 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
                       >
                         <span className={`todo-collective-chevron${isExpanded ? " todo-collective-chevron-open" : ""}`} aria-hidden="true">›</span>
                       </button>
+                    ) : digestParent ? (
+                      // Person einer Sammelpendenz: erledigt sich mit der Datei, kein Abhak-Feld (s1)
+                      <TodoDigestMark label={t("v2.digestMark")} />
                     ) : (
                       <TodoCheckbox todo={todo} allowed={canToggle(todo)} busy={busy[todo.id]} onToggle={(item) => void cycleStatus(item)} />
                     )}
                   </td>
                   <td className="todo-v2-task-cell">
                     <div className="todo-v2-task-line">
-                      {canOpen(todo) ? (
+                      {openable ? (
                         // Tastatur: der Titel ist der Knopf zum Bearbeiten (die ganze Zeile bleibt für die Maus klickbar)
                         <button
                           type="button"
                           className="table-row-link todo-v2-task"
                           onClick={(event) => {
                             event.stopPropagation();
-                            setEditTodoId(todo.id);
+                            setEditTodoId(openTarget.id);
                           }}
                         >
                           {todo.task}
@@ -516,63 +593,108 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
                       {!isDone && runningFines.has(todo.id) ? <Badge variant="danger">{t("fineRunningBadge")}</Badge> : null}
                     </div>
                     <div className="todo-v2-source">
-                      {collective ? <span className="todo-collective-source">{t("collective.sourceLine")} · </span> : null}
-                      {todo.parent_id && !collective ? (
-                        <span className="todo-collective-source">
-                          {t("collective.childLine", { done: todo.collective_done ?? 0, total: todo.collective_total ?? 0 })} ·{" "}
-                        </span>
-                      ) : null}
-                      {todoSourceLabel(todo, t)}
-                      {!isDone && todo.submission_assignment_id && info.kind !== "submission" ? (
-                        // Abgabe-Pendenz MIT Datum: steht nach Datum einsortiert, «Fällig» zeigt nur das Datum.
-                        // Ohne Datum sagt es schon die Gruppe «Schliesst mit Abgabe» und «Mit Abgabe» unter Fällig.
-                        <span className="todo-v2-source-auto"> · {t("autoClosedShort")}</span>
-                      ) : null}
+                      {digestParent ? (
+                        <>
+                          <span className="todo-collective-source">{t("v2.collectiveChildSource", { title: digestParent.task })}</span>
+                          {" · "}
+                          {t("v2.closesWithFile")}
+                        </>
+                      ) : (
+                        <>
+                          {collective ? <span className="todo-collective-source">{t("collective.sourceLine")} · </span> : null}
+                          {todo.parent_id && !collective ? (
+                            <span className="todo-collective-source">
+                              {t("collective.childLine", { done: todo.collective_done ?? 0, total: todo.collective_total ?? 0 })} ·{" "}
+                            </span>
+                          ) : null}
+                          {todoSourceLabel(todo, t)}
+                          {!isDone && todo.submission_assignment_id && info.kind !== "submission" ? (
+                            // Abgabe-Pendenz MIT Datum: steht nach Datum einsortiert, «Fällig» zeigt nur das Datum.
+                            // Ohne Datum sagt es schon die Gruppe «Schliesst mit Abgabe» und «Mit Abgabe» unter Fällig.
+                            <span className="todo-v2-source-auto"> · {todo.parent_id ? t("v2.closesWithFile") : t("autoClosedShort")}</span>
+                          ) : null}
+                        </>
+                      )}
                     </div>
                   </td>
-                  <td className="todo-v2-assigned-cell">
-                    {collective ? (
-                      <span className="todo-collective-assigned">
-                        <span className="todo-v2-avatar-stack">
-                          {members.slice(0, 5).map((member) => (
-                            <TodoAvatar key={member.todo_id} person={member.participant_id ? { id: member.participant_id, name: member.name ?? "?" } : null} />
-                          ))}
-                          {members.length > 5 ? <span className="participant-avatar todo-v2-avatar todo-v2-avatar-md todo-collective-more" aria-hidden="true">+{members.length - 5}</span> : null} {/* i18n-ok: Zahl */}
+                  {personal ? null : (
+                    <td className="todo-v2-assigned-cell">
+                      {collective ? (
+                        <span className="todo-collective-assigned">
+                          <span className="todo-v2-avatar-stack">
+                            {members.slice(0, 5).map((member) => (
+                              <TodoAvatar key={member.todo_id} person={member.participant_id ? { id: member.participant_id, name: member.name ?? "?" } : null} />
+                            ))}
+                            {members.length > 5 ? <span className="participant-avatar todo-v2-avatar todo-v2-avatar-md todo-collective-more" aria-hidden="true">+{members.length - 5}</span> : null} {/* i18n-ok: Zahl */}
+                          </span>
+                          <TodoCollectiveProgress done={todo.collective_done ?? 0} total={todo.collective_total ?? members.length} />
                         </span>
-                        <TodoCollectiveProgress done={todo.collective_done ?? 0} total={todo.collective_total ?? members.length} />
-                      </span>
-                    ) : (
-                      <TodoAssigneeStack assignees={todoAssignees(todo, nameById)} />
-                    )}
-                  </td>
+                      ) : (
+                        <TodoAssigneeStack assignees={todoAssignees(todo, nameById)} />
+                      )}
+                    </td>
+                  )}
                   <td className="todo-v2-due-cell">
                     <span className={`todo-v2-due-main todo-v2-tone-${info.tone}`}>{dueMainLabel(info, t)}</span>
-                    {sub ? <span className={`todo-v2-due-sub todo-v2-tone-${info.tone}`}>{sub}</span> : null}
+                    {sub || deviation ? (
+                      <span className={`todo-v2-due-sub todo-v2-tone-${info.tone}`}>
+                        {sub}
+                        {sub && deviation ? " · " : null}
+                        {deviation ? t("v2.collectiveDeviation", { name: deviation.name, date: formatDate(deviation.date).slice(0, 6), more: deviation.more }) : null}
+                      </span>
+                    ) : null}
                   </td>
+                  {personal ? (
+                    <td className="todo-v2-action-cell">
+                      {canUpload ? (
+                        <button
+                          type="button"
+                          className="button-secondary todo-v2-upload"
+                          aria-label={t("v2.uploadFileFor", { task: todo.task })}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            setEditTodoId(todo.id);
+                          }}
+                        >
+                          <UploadIcon />
+                          {t("v2.uploadFile")}
+                        </button>
+                      ) : null}
+                    </td>
+                  ) : null}
                 </tr>
-                {isExpanded ? members.map((member) => (
-                  <tr key={member.todo_id} className="todo-collective-member-row">
-                    <td />
-                    <td colSpan={2}>
-                      <span className="todo-collective-member-name">
-                        <TodoAvatar person={member.participant_id ? { id: member.participant_id, name: member.name ?? "?" } : null} size="sm" />
-                        {member.name ?? "?"}
-                      </span>
-                    </td>
-                    <td>
-                      <span className={`todo-collective-status todo-collective-status-${member.todo_status_code ?? "open"}`}>
-                        {member.todo_status_code === "done"
-                          ? t("statusDoneLabel")
-                          : member.todo_status_code === "in_progress"
-                            ? t("statusInProgressLabel")
-                            : member.todo_status_code === "cancelled"
-                              ? t("collective.statusCancelled")
-                              : t("statusOpenLabel")}
-                      </span>
-                      {member.todo_status_code === "done" && member.completed_at ? <span className="todo-v2-due-sub">{formatDate(member.completed_at)}</span> : null}
-                    </td>
-                  </tr>
-                )) : null}
+                {isExpanded ? members.map((member) => {
+                  const open = member.todo_status_code === "open" || member.todo_status_code === "in_progress" || !member.todo_status_code;
+                  // Frist der Person (bei einer Abgabe die ihres Abgabefelds) bzw. «seit N Tagen überfällig»
+                  const memberDue = open ? memberDueLabel(member.due, today, t) : null;
+                  return (
+                    <tr key={member.todo_id} className="todo-collective-member-row">
+                      <td />
+                      <td>
+                        <span className="todo-collective-member-name">
+                          <TodoAvatar person={member.participant_id ? { id: member.participant_id, name: member.name ?? "?" } : null} size="sm" />
+                          {member.name ?? "?"}
+                        </span>
+                      </td>
+                      <td>
+                        <span className="todo-collective-member-badges">
+                          <TodoMemberStatusBadge code={member.todo_status_code} />
+                          {open && runningFines.has(member.todo_id) ? <Badge variant="danger">{t("fineRunningBadge")}</Badge> : null}
+                        </span>
+                      </td>
+                      <td>
+                        {member.todo_status_code === "done" && member.completed_at ? (
+                          <span className="todo-v2-due-sub">
+                            {submissionParent
+                              ? t("v2.memberSubmittedOn", { date: formatDate(member.completed_at).slice(0, 6) })
+                              : t("v2.memberDoneOn", { date: formatDate(member.completed_at).slice(0, 6) })}
+                          </span>
+                        ) : null}
+                        {memberDue ? <span className={`todo-v2-due-sub todo-v2-tone-${memberDue.tone}`}>{memberDue.label}</span> : null}
+                      </td>
+                    </tr>
+                  );
+                }) : null}
                 </Fragment>
               );
             })}
@@ -580,18 +702,6 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
         ))}
       </DataTable>
       )}
-
-      {calendarOpen ? (
-        <TodoCalendarModal
-          open={calendarOpen}
-          onClose={() => setCalendarOpen(false)}
-          todos={searched}
-          today={today}
-          nameById={nameById}
-          onOpenTodo={(todo) => setEditTodoId(todo.id)}
-          canOpenTodo={canOpen}
-        />
-      ) : null}
 
       {hasMore && (
         <div className="load-more-row" ref={loadMoreSentinelRef}>
@@ -610,6 +720,8 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
         participantsHidden={!can(session, "participants.read")}
         canUploadFiles={can(session, "files.manage")}
         canUploadImages={can(session, "photos.manage")}
+        canCollectSubmission={can(session, "submissions.manage")}
+        canSetFine={finesEnabled && can(session, "fines.manage")}
         todoBlocks={todoBlocks}
         tagSuggestions={allTagSuggestions}
         onClose={() => setShowCreate(false)}
@@ -622,7 +734,9 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
       {editingTodo && isCollectiveParent(editingTodo) ? <TodoCollectiveModal
         key={editingTodo.id}
         todo={editingTodo}
+        onOpenMember={setEditTodoId}
         canEdit={canEdit}
+        showFine={finesEnabled && canEdit}
         canCollectSubmission={canEdit && can(session, "submissions.manage")}
         canReadSubmission={can(session, "submissions.read")}
         participants={participants}

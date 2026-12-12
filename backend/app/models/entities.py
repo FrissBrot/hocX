@@ -29,7 +29,7 @@ from sqlalchemy import (
     UniqueConstraint,
     text,
 )
-from sqlalchemy.dialects.postgresql import ARRAY, JSONB
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB, ExcludeConstraint
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -42,6 +42,18 @@ class TimestampMixin:
 
 class UpdatedAtMixin:
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
+
+
+class ClassificationMixin:
+    """Klassifizierung je Objekt (hocX 1.15, K1, Migration 1020): ``classification`` = gewählte
+    Stufe (Standard 1 intern), ``classification_min`` = automatisch aus dem Inhalt (Standard 0).
+    Wirksam ist das Maximum beider (``app.services.content_access.effective_level``). Stufen:
+    0 öffentlich, 1 intern, 2 vertraulich; 3 streng vertraulich gibt es nur im Vault (CHECK <= 2 in
+    der Migration). Python-Defaults gesetzt, damit INSERTs die Werte mitsenden (Rollen mit
+    Spaltenrechten lesen sie nicht per RETURNING zurück)."""
+
+    classification: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("1"), default=1)
+    classification_min: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("0"), default=0)
 
 
 class Tenant(Base, TimestampMixin):
@@ -105,6 +117,16 @@ class Tenant(Base, TimestampMixin):
     require_passkey: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("FALSE"), default=False)
     # Vier-Augen-Prinzip (Migration 0191): Verfasser schliesst eigenes Protokoll nicht selbst ab
     four_eyes_protocols: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("FALSE"), default=False)
+    # Bussen-System der Organisation an/aus (1.15, Migration 1040; Einstellungen › Finanzen).
+    # Zentral ausgewertet in app/core/fines_switch.py; aus = Feature fines/todo_fines wirken nicht.
+    fines_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("FALSE"), default=False)
+    # Klassifizierung (1.15, Migration 1020): Protokolle mit Bussen, Personal- oder Gesundheitsdaten
+    # werden automatisch «vertraulich». Ist dieser Schalter an, darf eine Sitzungsvorlage erlauben,
+    # dass ihre Protokolle trotzdem «intern» bleiben (template.sensitive_content_internal). Streng
+    # vertrauliche Inhalte bleiben immer streng vertraulich (content_access.content_minimum).
+    classification_sensitive_internal_allowed: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("FALSE"), default=False,
+    )
     # Identität der Organisation durch einen Plattform-Admin bestätigt (Abzeichen auf der
     # Prüfseite). Eine Namensänderung hebt die Bestätigung auf (revoked_*).
     identity_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -216,6 +238,14 @@ class Plan(Base):
     tenant_feature ein - siehe Kommentar an Tenant.plan_code."""
 
     __tablename__ = "plan"
+    # Höchstens ein Plan «empfohlen» (Migration 1050). DEFERRABLE: upsert_plan und der Katalog-Import
+    # hängen die Markierung innerhalb einer Transaktion um (SET CONSTRAINTS ... DEFERRED).
+    __table_args__ = (
+        ExcludeConstraint(
+            ("is_featured", "="), name="ex_plan_single_featured", using="btree", where=text("is_featured"),
+            deferrable=True, initially="IMMEDIATE",
+        ),
+    )
 
     code: Mapped[str] = mapped_column(Text, primary_key=True)
     name: Mapped[str] = mapped_column(Text, nullable=False)
@@ -230,7 +260,7 @@ class Plan(Base):
     # werden (z.B. 'legacy' fuer Bestandsmandanten).
     is_bookable: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("TRUE"))
     # Auf der oeffentlichen Website als "Beliebteste Wahl" hervorgehoben (0103_plan_is_featured).
-    # Hoechstens ein Plan - upsert_plan setzt beim Markieren alle anderen zurueck.
+    # Hoechstens ein Plan - upsert_plan setzt beim Markieren alle anderen zurueck (DB: ex_plan_single_featured).
     is_featured: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("FALSE"))
     # Priorität bei Überlast (0151_overload_priority): 0 niedrig, 1 normal, 2 hoch. Wird es knapp,
     # sehen neue Nutzer von Mandanten mit niedriger Priorität zuerst die Überlast-Seite
@@ -313,15 +343,16 @@ class Permission(Base):
 
 
 class TenantRole(Base, TimestampMixin, UpdatedAtMixin):
-    """Rolle eines Mandanten. system_key markiert die vier Standardrollen (admin, writer, kassier,
-    reader); deren name bleibt NULL, solange der Mandant sie nicht umbenennt - die Oberfläche
+    """Rolle eines Mandanten. system_key markiert die fünf Standardrollen (admin, president, writer,
+    kassier, reader); deren name bleibt NULL, solange der Mandant sie nicht umbenennt - die Oberfläche
     übersetzt sie dann. Die Standardrolle admin hat keine tenant_role_permission-Zeilen und bekommt
     beim Laden immer alle Permissions (core/permissions.py)."""
 
     __tablename__ = "tenant_role"
     __table_args__ = (
         UniqueConstraint("tenant_id", "id", name="uq_tenant_role_tenant_id"),
-        CheckConstraint("system_key IN ('admin', 'writer', 'kassier', 'reader')", name="ck_tenant_role_system_key"),
+        CheckConstraint("system_key IN ('admin', 'president', 'writer', 'kassier', 'reader')", name="ck_tenant_role_system_key"),
+        CheckConstraint("max_classification BETWEEN 0 AND 2", name="ck_tenant_role_max_classification"),
         Index("uq_tenant_role_system_key", "tenant_id", "system_key", unique=True, postgresql_where=text("system_key IS NOT NULL")),
     )
 
@@ -337,6 +368,10 @@ class TenantRole(Base, TimestampMixin, UpdatedAtMixin):
     # Passkey-Pflicht für alle Konten mit dieser Rolle (Migration 0800)
     require_passkey: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("FALSE"), default=False)
     system_key: Mapped[str | None] = mapped_column(Text)
+    # Höchste Klassifizierungsstufe, die Konten mit dieser Rolle sehen dürfen (1.15, Migration 1020):
+    # 0 öffentlich, 1 intern (Standard), 2 vertraulich. Ab 2 verlangt die Rolle MFA
+    # (core/mfa_policy.py); wirksam ist das Maximum der Rollen eines Kontos (core/security.py).
+    max_classification: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("1"), default=1)
 
 
 class TenantRolePermission(Base):
@@ -364,6 +399,56 @@ class UserRole(Base):
     tenant_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
     user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     role_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
+
+
+class Circle(Base, TimestampMixin, UpdatedAtMixin):
+    """Kreis (1.15, K2, Migration 1070): benannte Gruppe aus Rollen und Personen eines Mandanten.
+    Neutral benannt - Lesen (Lesekreis eines Protokolls) ist die erste Verwendung, die Anwesenheit je
+    Termin nutzt denselben Kreis später als Einladungskreis. Archivierte Kreise wirken weiter, sind
+    aber nicht mehr wählbar; ein verwendeter Kreis lässt sich nicht löschen."""
+
+    __tablename__ = "circle"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "id", name="uq_circle_tenant_id"),
+        CheckConstraint("char_length(btrim(name)) BETWEEN 1 AND 120", name="ck_circle_name"),
+        CheckConstraint("description IS NULL OR char_length(description) <= 1000", name="ck_circle_description"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    public_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), nullable=False, unique=True, server_default=text("uuidv7()")
+    )
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    name: Mapped[str] = mapped_column(Text, nullable=False)
+    description: Mapped[str | None] = mapped_column(Text)
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+
+
+class CircleMember(Base):
+    """Mitglied eines Kreises: genau ein Ziel je Art (``kind`` role|user, erweiterbar). Die
+    zusammengesetzten Fremdschlüssel über tenant_id verhindern Mitglieder und Kreise aus einem
+    fremden Mandanten."""
+
+    __tablename__ = "circle_member"
+    __table_args__ = (
+        ForeignKeyConstraint(["tenant_id", "circle_id"], ["circle.tenant_id", "circle.id"], ondelete="CASCADE", name="fk_circle_member_circle"),
+        ForeignKeyConstraint(["tenant_id", "role_id"], ["tenant_role.tenant_id", "tenant_role.id"], ondelete="CASCADE", name="fk_circle_member_role"),
+        ForeignKeyConstraint(["tenant_id", "user_id"], ["app_user.tenant_id", "app_user.id"], ondelete="CASCADE", name="fk_circle_member_user"),
+        CheckConstraint(
+            "(kind = 'role' AND role_id IS NOT NULL AND user_id IS NULL) OR (kind = 'user' AND user_id IS NOT NULL AND role_id IS NULL)",
+            name="ck_circle_member_kind",
+        ),
+        Index("idx_circle_member_tenant", "tenant_id"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    tenant_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    circle_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    kind: Mapped[str] = mapped_column(Text, nullable=False)
+    role_id: Mapped[int | None] = mapped_column(BigInteger)
+    user_id: Mapped[int | None] = mapped_column(BigInteger)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
 
 
@@ -398,6 +483,10 @@ class Participant(Base, TimestampMixin, UpdatedAtMixin):
     passkey_grace_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Nach «Passwort vergessen» ohne zweiten Faktor: sensible Aktionen bis dann gesperrt (0801)
     sensitive_locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Rücksetzung durch den hocX-Support mit Wartefrist (1090, services/passkey_reset_service.py)
+    mfa_support_reset_due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    mfa_support_reset_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("platform_admin.id", ondelete="SET NULL"))
+    mfa_support_reset_reason: Mapped[str | None] = mapped_column(Text)
     tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
     first_name: Mapped[str | None] = mapped_column(Text)
     last_name: Mapped[str | None] = mapped_column(Text)
@@ -485,7 +574,12 @@ class UserMfaFactor(Base, TimestampMixin, UpdatedAtMixin):
         JSONB, nullable=False, server_default=text("'[]'::jsonb"), default=list
     )
     last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    # Gesperrt, weil der Zähler zurücklief (0205, admin_mfa_service, Systemcheck admin_passkeys)
+    # Backup-Flags (1080, B-04): BE = synchronisierbar (fest je Schlüssel), BS = gerade synchronisiert;
+    # NULL = unbekannt (Faktor von vor 1.15, die nächste Anmeldung füllt sie)
+    webauthn_backup_eligible: Mapped[bool | None] = mapped_column(Boolean)
+    webauthn_backup_state: Mapped[bool | None] = mapped_column(Boolean)
+    # Gesperrt, weil der Zähler zurücklief (0205 Plattform-Admins, ab 1.15 auch Organisationskonten;
+    # admin_mfa_service/mfa_service, Systemcheck admin_passkeys)
     locked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # 0802 (1.13, TM-14): «Das war ich nicht» im Hinweis «Neuer Faktor» (nur Hash) und 24 h Abkühlung
     # für einen Faktor aus neuer Sitzung/unbekanntem Gerät eines Kontos, das schon einen Faktor hatte
@@ -562,7 +656,7 @@ class EventCategory(Base):
     description: Mapped[str | None] = mapped_column(Text)
 
 
-class Event(Base, TimestampMixin, UpdatedAtMixin):
+class Event(Base, TimestampMixin, UpdatedAtMixin, ClassificationMixin):
     __tablename__ = "event"
     __table_args__ = (
         Index("idx_event_tenant_date", "tenant_id", "event_date"),
@@ -577,6 +671,8 @@ class Event(Base, TimestampMixin, UpdatedAtMixin):
     )
     tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
     event_date: Mapped[date] = mapped_column(Date, nullable=False)
+    # Versionsprüfung beim gleichzeitigen Bearbeiten der Rollen (Entscheid E12, Migration 1050)
+    lock_version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"), default=1)
     event_end_date: Mapped[date | None] = mapped_column(Date)
     # Optionale Uhrzeit (z. B. Beginn der nächsten Sitzung), NULL = ganztägig
     start_time: Mapped[time | None] = mapped_column(Time)
@@ -898,6 +994,37 @@ class DocumentAsset(Base, TimestampMixin):
     # Eigene Schriften: Lizenz beim Hochladen bestätigt (Migration 0850)
     license_confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     license_confirmed_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL", name="fk_document_asset_license_confirmed_by"))
+    # Spiegel des Organisationslogos in der Bibliothek (Migration 1030, documents/tenant_logo.py):
+    # Pfad des Profilbilds, aus dem die Datei zuletzt übernommen wurde; höchstens einer je Mandant
+    tenant_logo_source: Mapped[str | None] = mapped_column(Text)
+
+
+class TenantOrganizationDetails(Base):
+    """Stammdaten der Organisation für Dokumente (Fusszeile) und später die QR-Rechnung (Migration
+    1030): Adresse in Teilen, Kontakt, Bank/IBAN, UID/Handelsregister, freier Text. Eine Zeile je
+    Mandant; fehlt sie, sind alle Angaben leer. Prüfung der Formate in
+    services/organization_details_service.py. Bank/IBAN sind intern: Ausgabe nur in der Fusszeile
+    von Dokumenten, nicht über den Claude-Connector."""
+
+    __tablename__ = "tenant_organization_details"
+
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), primary_key=True)
+    street: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("''"), default="")
+    house_number: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("''"), default="")
+    # Adresszusatz (c/o, Postfach) bzw. nicht zerlegbare Adresse aus dem Bestand
+    address_extra: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("''"), default="")
+    postal_code: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("''"), default="")
+    city: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("''"), default="")
+    country: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'CH'"), default="CH")
+    phone: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("''"), default="")
+    email: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("''"), default="")
+    website: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("''"), default="")
+    bank_name: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("''"), default="")
+    iban: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("''"), default="")
+    uid: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("''"), default="")
+    footer_note: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("''"), default="")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
+    updated_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
 
 
 class DocumentBrand(Base, TimestampMixin, UpdatedAtMixin):
@@ -1091,7 +1218,7 @@ class DocumentTemplateAssignment(Base):
     created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
 
 
-class DocumentExport(Base, TimestampMixin):
+class DocumentExport(Base, TimestampMixin, ClassificationMixin):
     """Ein Datensatz pro erzeugtem PDF. ``public_id`` ist die Dokument-ID im PDF (Fusszeile,
     XMP). Hält fest, womit das PDF entstand: Inhalts-Hash (fachlicher Inhalt), Design-Hash
     (Vorlagenrevision, Brand-Revision, Assets), Vorlagen- und Brand-Revision und Sprache."""
@@ -1311,7 +1438,7 @@ class RenderType(Base):
     description: Mapped[str | None] = mapped_column(Text)
 
 
-class Template(Base, TimestampMixin, UpdatedAtMixin):
+class Template(Base, TimestampMixin, UpdatedAtMixin, ClassificationMixin):
     __tablename__ = "template"
     __table_args__ = (
         CheckConstraint("version >= 1", name="ck_template_version_positive"),
@@ -1339,6 +1466,14 @@ class Template(Base, TimestampMixin, UpdatedAtMixin):
     auto_create_next_protocol: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("FALSE"))
     cycle_config_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("cycle_config.id", ondelete="SET NULL"))
     cycle_config: Mapped[CycleConfig | None] = relationship("CycleConfig", foreign_keys="Template.cycle_config_id", lazy="selectin")
+    # Klassifizierung (1.15, Migration 1020): Protokolle dieser Vorlage dürfen trotz Bussen,
+    # Personal- oder Gesundheitsdaten «intern» bleiben. Wirkt nur, solange die Organisation das
+    # erlaubt (tenant.classification_sensitive_internal_allowed); content_access.content_minimum.
+    sensitive_content_internal: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("FALSE"), default=False)
+    # Standard-Lesekreis neuer Protokolle dieser Vorlage (1.15, K2, Migration 1070; Fremdschlüssel
+    # über (tenant_id, default_reading_circle_id) auf circle). Ein neues Protokoll übernimmt ihn per
+    # Trigger trg_protocol_default_reading_circle.
+    default_reading_circle_id: Mapped[int | None] = mapped_column(BigInteger)
     version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"))
     status: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'active'"))
     created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
@@ -1468,7 +1603,7 @@ class TemplateElementBlock(Base, TimestampMixin):
 Index("idx_template_element_block_render", TemplateElementBlock.template_element_id, text("COALESCE(render_order, sort_index)"))
 
 
-class Protocol(Base, TimestampMixin, UpdatedAtMixin):
+class Protocol(Base, TimestampMixin, UpdatedAtMixin, ClassificationMixin):
     __tablename__ = "protocol"
     __table_args__ = (
         UniqueConstraint("tenant_id", "protocol_number", name="uq_protocol_tenant_number"),
@@ -1503,6 +1638,15 @@ class Protocol(Base, TimestampMixin, UpdatedAtMixin):
     created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
     # Reihenfolge der Traktanden im Protokoll geändert (0270): Vorlagen-Abgleich behält sie
     agenda_order_customized: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("FALSE"), default=False)
+    # Lesekreis (1.15, K2, Migration 1070): NULL = bisherige Leseregel; gesetzt = für Leser ohne
+    # «Entwürfe ansehen» allein massgebend, nur abgeschlossene Protokolle
+    # (services/protocol_read_scope.py). Fremdschlüssel über (tenant_id, reading_circle_id).
+    reading_circle_id: Mapped[int | None] = mapped_column(BigInteger)
+    # Klassifizierung (1.15, K3, Migration 1100): Stufe, die der Inhalt verlangt (ohne Ausnahme der
+    # Organisation/Vorlage), festgehalten beim Abschluss; classification_auto = Mindeststufe aus dem
+    # Inhalt beim Abschluss anwenden (Bestand false). services/protocol_classification.py.
+    classification_content: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("0"), default=0)
+    classification_auto: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("TRUE"), default=True)
 
 
 class ProtocolElement(Base, TimestampMixin):
@@ -1575,7 +1719,7 @@ class ProtocolElementBlock(Base, TimestampMixin):
 Index("idx_protocol_element_block_render", ProtocolElementBlock.protocol_element_id, text("COALESCE(render_order, sort_index)"))
 
 
-class StoredFile(Base, TimestampMixin):
+class StoredFile(Base, TimestampMixin, ClassificationMixin):
     __tablename__ = "stored_file"
     __table_args__ = (
         Index("idx_stored_file_tenant_checksum", "tenant_id", "checksum_sha256"),
@@ -1913,6 +2057,7 @@ class AgendaItem(Base, TimestampMixin, UpdatedAtMixin):
     __tablename__ = "agenda_item"
     __table_args__ = (
         CheckConstraint("schedule_kind IN ('next_meeting', 'month')", name="ck_agenda_item_schedule_kind"),
+        CheckConstraint("origin IN ('submitted', 'editor')", name="ck_agenda_item_origin"),
         Index("idx_agenda_item_tenant", "tenant_id"),
         Index("idx_agenda_item_protocol", "protocol_id"),
     )
@@ -1933,6 +2078,9 @@ class AgendaItem(Base, TimestampMixin, UpdatedAtMixin):
     earliest_date: Mapped[date] = mapped_column(Date, nullable=False)
     postponed_count: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"), default=0)
     created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    # Herkunft (Entscheid E1, Migration 1050): «submitted» = vorab eingereicht (wartet auf ein Protokoll),
+    # «editor» = im Editor eines Protokolls erfasst. Bestand gilt als «submitted».
+    origin: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'submitted'"), default="submitted")
 
 
 class UserAgendaTemplatePreference(Base):
@@ -2144,6 +2292,8 @@ class FinanceTransaction(Base, TimestampMixin):
     # Storno statt Löschen nach dem Abschluss: Gegenbuchung mit Verweis auf die Original-Buchung
     reversal_of_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("finance_transaction.id"))
     reversal_reason: Mapped[str | None] = mapped_column(Text)
+    # Versionsprüfung beim gleichzeitigen Bearbeiten (Entscheid E12, Migration 1050)
+    lock_version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"), default=1)
 
 
 class LedgerAccount(Base, TimestampMixin, UpdatedAtMixin):
@@ -2509,7 +2659,7 @@ class TodoFine(Base, TimestampMixin, UpdatedAtMixin):
     refund_transaction_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("finance_transaction.id", ondelete="SET NULL"))
 
 
-class SubmissionAssignment(Base, TimestampMixin, UpdatedAtMixin):
+class SubmissionAssignment(Base, TimestampMixin, UpdatedAtMixin, ClassificationMixin):
     """Konfiguration einer Abgabe (Upload-Box), gekoppelt an Termine (per Tag-Filter + Offset), eine Liste (+ Stichtag)
     oder manuell (weder Termine noch Liste: genau ein Element, optional mit Stichtag)."""
 
@@ -3163,7 +3313,7 @@ class AccountToken(Base):
 
     __tablename__ = "account_token"
     __table_args__ = (
-        CheckConstraint("purpose IN ('password_reset', 'invite', 'email_change', 'login_confirm')", name="ck_account_token_purpose"),
+        CheckConstraint("purpose IN ('password_reset', 'invite', 'email_change', 'login_confirm', 'passkey_reset')", name="ck_account_token_purpose"),
         CheckConstraint("(purpose = 'email_change') = (new_email IS NOT NULL AND new_email <> '')", name="ck_account_token_new_email"),
         UniqueConstraint("token_hash", name="uq_account_token_hash"),
         UniqueConstraint("veto_token_hash", name="uq_account_token_veto_hash"),
@@ -3213,7 +3363,7 @@ class NotificationPreference(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
 
 
-class PhotoAlbum(Base, TimestampMixin):
+class PhotoAlbum(Base, TimestampMixin, ClassificationMixin):
     """`kind` distinguishes an admin-created album ("manual") from the three auto-generated
     kinds this table also holds (see photo_album_service.py): one per Zyklus+Periode
     ("cycle"), one per Abgabe ("submission"), one per Abgabe-Element ("submission_element").
@@ -3242,7 +3392,9 @@ class PhotoAlbumItem(Base):
     __table_args__ = (Index("idx_photo_album_item_share_pending", "album_id", postgresql_where=text("share_pending")),)
 
     album_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("photo_album.id", ondelete="CASCADE"), primary_key=True)
-    # Overview IDs cover both StoredFile and SubmissionUploadFile.
+    # Overview IDs cover both StoredFile and SubmissionUploadFile. Kein gewöhnlicher Fremdschlüssel
+    # (zwei Zieltabellen); Migration 1050 sichert dasselbe per Trigger: Einfügen nur für vorhandene
+    # Dateien, Löschen der Datei entfernt ihre Album-Einträge.
     file_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
     # Current resolved best-of ("Stern") state - auto-recomputed (see
     # photo_album_service.recompute_best_of) except where best_override pins it.

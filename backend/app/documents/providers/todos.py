@@ -73,25 +73,19 @@ class TodoFines:
 
 
 def load_todo_fines(ctx: BuildContext, rows: list[Any]) -> TodoFines | None:
-    """``None``, wenn der Mandant das Modul nicht hat oder keine Pendenz eine Busse trägt; dann
+    """``None``, wenn Pendenzen-Bussen nicht wirksam sind (Modul nicht gebucht oder Bussen der
+    Organisation ausgeschaltet, core/fines_switch.py) oder keine Pendenz eine Busse trägt; dann
     erscheint auch keine Spalte."""
     from sqlalchemy import select
 
-    from app.core.features_generated import F
     from app.core.permissions import P
     from app.models import ProtocolTodo, Tenant, TodoFine
-    from app.models.entities import TenantFeature
     from app.services import todo_fine_service as fines
 
     todo_ids = [row.ProtocolTodo.id for row in rows if getattr(getattr(row, "ProtocolTodo", None), "id", None) is not None]
     if not todo_ids:
         return None
-    booked = ctx.db.scalar(
-        select(TenantFeature.id).where(
-            TenantFeature.tenant_id == ctx.tenant_id, TenantFeature.feature_code == F.TODO_FINES, TenantFeature.access.in_(("full", "read_only"))
-        ).limit(1)
-    )
-    if booked is None:
+    if not ctx.fines_on(todo=True):
         return None
     user = ctx.user
     only_participant = None if user is None or user.can(P.FINES_MANAGE) else ctx.own_fines_participant_id()
@@ -276,10 +270,29 @@ def mark_todo_rows_used(ctx: BuildContext, rows: list[Any]) -> None:
     """Enthält das Dokument Pendenzen ohne Protokoll, darf ein fertiges Export einer anderen Person
     nur lesen, wer alle Pendenzen sieht (Datenrecht «todos», permissions.lacking_export_access):
     sonst sähe man über das PDF eines Admins fremde Pendenzen. Pendenzen aus Protokollen folgen der
-    Protokoll-Sicht des Exports."""
+    Protokoll-Sicht des Exports - ausser sie stammen aus einem offenen Protokoll oder einem
+    Protokoll mit Lesekreis (K2): dann lesen ein fremdes Export nur Personen, die alle Protokolle
+    lesen (Marke «drafts»), sonst sähe ein Leser ausserhalb des Kreises die Pendenzen im PDF."""
     if any(getattr(row.ProtocolTodo, "protocol_element_block_id", None) is None for row in rows):
         ctx.used_access.add("todos")
         ctx.tenant_wide_access = True
+    block_ids = {row.ProtocolTodo.protocol_element_block_id for row in rows if getattr(row.ProtocolTodo, "protocol_element_block_id", None) is not None}
+    if block_ids and "drafts" not in ctx.used_access:
+        from sqlalchemy import exists, or_, select
+
+        from app.models import Protocol, ProtocolElement, ProtocolElementBlock
+
+        restricted = ctx.db.scalar(select(exists(
+            select(Protocol.id)
+            .join(ProtocolElement, ProtocolElement.protocol_id == Protocol.id)
+            .join(ProtocolElementBlock, ProtocolElementBlock.protocol_element_id == ProtocolElement.id)
+            .where(ProtocolElementBlock.id.in_(sorted(block_ids)),
+                   or_(Protocol.status != "abgeschlossen", Protocol.reading_circle_id.is_not(None)),
+                   # Pendenzen des eigenen Protokolls folgen dessen Sicht (finales PDF für seine Leser)
+                   *([Protocol.id != ctx.protocol.id] if getattr(ctx, "protocol", None) is not None else []))
+        )))
+        if restricted:
+            ctx.note_used("drafts")
 
 
 def hidden_todo_count(ctx: BuildContext, params: TodoTableParams, shown: int) -> int:

@@ -25,6 +25,9 @@ Meist richtet die Verwaltung deinen Login per **Einladung** ein. Du bekommst ein
 einem Link, öffnest ihn und legst dein Passwort selbst fest (mindestens 12 Zeichen). Danach
 kannst du dich anmelden.
 
+Nach dem Festlegen bietet dein Browser oder Passwortmanager an, das Passwort zu speichern. Bestätige das,
+dann füllt er es bei der nächsten Anmeldung aus.
+
 Der Link gilt 7 Tage und nur einmal. Ist er abgelaufen, bitte deine Organisation um eine neue
 Einladung – «Passwort vergessen» hilft hier nicht, weil dein Konto noch keinen Login hat.
 
@@ -143,22 +146,49 @@ für neue Konten: Sie richten den Faktor gleich bei der ersten Anmeldung ein.
 
 ### Passkey-Pflicht {#passkey-pflicht}
 
-Deine Organisation kann für alle Logins oder für bestimmte Rollen einen **Passkey** verlangen
+**Für Admins immer:** Wer eine Rolle mit Administrationsrechten hat (zum Beispiel «Einstellungen»,
+«Benutzer & Rollen» oder «Datenexporte») oder eine Rolle mit der Einstellung **Passkey für diese Rolle
+verlangen**, meldet sich nur mit **Passkey** an. Das gilt fest und ohne Frist: Hast du noch keinen
+Passkey, meldest du dich einmal wie bisher an und richtest ihn danach gleich ein, bevor es weitergeht.
+
+Zusätzlich kann deine Organisation für alle Logins oder für bestimmte Rollen einen Passkey verlangen
 (**Zugriff** → **Sicherheit** → **Passkey-Pflicht**). Passkeys sind gegen Phishing geschützt,
 weil sie nur auf der echten hocX-Adresse funktionieren. Gilt die Pflicht für dich und hast du einen
 Passkey, meldest du dich nur noch damit an und bestätigst damit; Code aus der App und Code per
-E-Mail gelten nicht mehr, und den letzten Passkey kannst du nicht selbst entfernen. Hast du noch
-keinen, bleiben dir 3 Tage mit dem bisherigen Faktor; danach richtest du den Passkey bei der nächsten
-Anmeldung ein. Sitzungen, die nicht mit Passkey entstanden sind, enden dann.
+E-Mail gelten nicht mehr, und den letzten Passkey kannst du nicht selbst entfernen. Kommt die Pflicht
+über diesen Schalter der Organisation, bleiben dir 3 Tage mit dem bisherigen Faktor; danach richtest
+du den Passkey bei der nächsten Anmeldung ein. Sitzungen, die nicht mit Passkey entstanden sind, enden dann.
+
+**Zweiter Passkey:** Nach der Einrichtung führt hocX dich zu **Mein Profil** → **Sicherheit**. Dort
+steht der Hinweis **Zweiten Passkey hinzufügen**, solange du nur einen hast. Lege einen zweiten auf
+einem anderen Gerät oder einem Sicherheitsschlüssel an – geht ein Gerät verloren, kommst du damit
+weiter hinein. Direkt nach der ersten Einrichtung gilt für den zweiten Passkey keine Schutzfrist.
+Das Profil zeigt bei jedem Passkey, ob er **Synchronisiert** ist (zum Beispiel über iCloud oder
+Google) oder **Nur auf diesem Gerät** liegt.
+
+**Gerät ohne Passkey-Unterstützung:** Klappt die Einrichtung nicht, wähle im Passkey-Dialog «Anderes
+Gerät» bzw. den QR-Code und scanne ihn mit deinem Handy – oder nutze einen Sicherheitsschlüssel.
 
 ## Zweiten Faktor verloren {#verlust}
 
 hocX hat keine Wiederherstellungscodes. Hast du dein Gerät verloren:
 
-1. Wenn möglich, mit einem anderen eingerichteten Faktor anmelden (zum Beispiel Passkey statt App).
+1. Wenn möglich, mit einem anderen eingerichteten Faktor anmelden (zum Beispiel deinem zweiten Passkey).
 2. Sonst eine Person mit «Benutzer & Rollen verwalten» bitten, deinen zweiten Faktor
    zurückzusetzen: **Zugriff** → bei dir **MFA** → Faktor entfernen.
 3. Danach anmelden und einen neuen Faktor einrichten.
+
+**Mit Passkey-Pflicht:** Nach dem Zurücksetzen bekommst du eine E-Mail mit dem Link **Neuen Passkey
+einrichten** (24 Stunden gültig). Den neuen Passkey richtest du nur über diesen Link und mit deinem
+Passwort ein. Die anderen Admins deiner Organisation werden informiert, und heikle Aktionen sind danach
+48 Stunden gesperrt. Ist der Link abgelaufen, kann die Person mit «Benutzer & Rollen verwalten» unter
+**MFA** **Einrichtungslink neu senden** wählen.
+
+**Einzige Person mit Admin-Rechten:** Dann hilft nur der hocX-Support. hocX setzt einen Zugang nie auf
+Zuruf zurück: Der Support meldet sich über eine bei hocX hinterlegte Adresse bzw. Nummer, und die
+Rücksetzung geschieht erst nach 24 Stunden. Du und alle Admins sehen sie vorher unter **MFA** bzw. in
+**Mein Profil** → **Sicherheit** und können sie mit **Rücksetzung abbrechen** stoppen. Bestimme deshalb
+am besten eine zweite Person als Admin.
 
 Jede Änderung am zweiten Faktor meldet hocX dir per E-Mail. Die Mail zu einem **weiteren** Faktor enthält
 den Link **«Das war ich nicht – Faktor entfernen»**: er entfernt genau diesen Faktor und beendet alle

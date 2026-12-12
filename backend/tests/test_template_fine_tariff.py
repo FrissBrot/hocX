@@ -26,7 +26,7 @@ from tests.factories import (
 )
 from tests.test_tenant_export_import import _export_import
 
-FINANCE = frozenset({"finance"})
+FINANCE = frozenset({"finance", "fines"})  # fines: Bussen seit 1.15 eigenes Feature (Bestandsschutz wie finance)
 
 
 def _setup(db):

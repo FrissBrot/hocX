@@ -4,6 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { finesAwareText } from "@/lib/fines-access";
 
 import { ActionIcon } from "@/components/ui/action-icons";
 import { Badge } from "@/components/ui/badge";
@@ -13,6 +14,7 @@ import { Popover } from "@/components/ui/popover";
 import { SearchInput } from "@/components/ui/search-input";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { buildPermissionGroups, PermissionAreaCards } from "@/components/users/permission-areas";
+import { useFinesEnabled } from "@/lib/fines";
 import { SCOPED_PERMISSIONS, roleName } from "@/lib/permissions";
 import { PERMISSIONS, type PermissionKey } from "@/lib/permissions.generated";
 import type { RoleRead } from "@/types/api";
@@ -45,7 +47,9 @@ function roleMark(allowed: boolean, checked: boolean) {
 
 function RolePermissionAreas({ role }: { role: RoleRead }) {
   const held = useMemo(() => new Map((role.permissions as PermissionKey[]).map((key) => [key, {}])), [role]);
-  return <PermissionAreaCards groups={buildPermissionGroups(held)} showMissing={false} />;
+  // Bussen-System aus (1.15): Bussen-Rechte ausblenden (die Rolle behält sie)
+  const showsFines = useFinesEnabled();
+  return <PermissionAreaCards groups={buildPermissionGroups(held, undefined, !showsFines)} showMissing={false} />;
 }
 
 /** Rollen eines Kontos wählen (mehrere möglich). Rollen mit Berechtigungen, die der Akteur selbst
@@ -75,6 +79,8 @@ export function RoleChecklist({
   const t = useTranslations("roles");
   const tNav = useTranslations("nav");
   const tUsers = useTranslations("users");
+  // Bussen-System aus (1.15): Rollenbeschreibungen ohne Bussen
+  const finesVisible = useFinesEnabled();
   const own = useMemo(() => new Set(actorPermissions), [actorPermissions]);
   const selected = new Set(value);
   const needsMfa = roles.some((role) => selected.has(role.id) && role.permissions.some((key) => REQUIRES_MFA.has(key as PermissionKey)));
@@ -85,7 +91,7 @@ export function RoleChecklist({
   const [filter, setFilter] = useState<RoleFilter>("all");
   const addRef = useRef<HTMLButtonElement>(null);
 
-  const describe = (role: RoleRead) => role.description ?? (role.system_key ? tUsers(`roleDescriptions.${role.system_key}`) : null);
+  const describe = (role: RoleRead) => role.description ?? (role.system_key ? finesAwareText(tUsers, `roleDescriptions.${role.system_key}`, finesVisible) : null);
   const allowedOf = (role: RoleRead) => role.permissions.every((key) => own.has(key));
   const isNew = (role: RoleRead) => Boolean(savedValue) && selected.has(role.id) && !savedValue!.includes(role.id);
   const add = (role: RoleRead) => onChange([...value, role.id]);
@@ -241,6 +247,8 @@ export function EffectivePermissions({
 }) {
   const t = useTranslations("roles");
   const tNav = useTranslations("nav");
+  // Bussen-System aus (1.15): Bussen-Rechte ausblenden (die Rollen behalten sie)
+  const showsFines = useFinesEnabled();
   const groups = useMemo(() => {
     const sources = permissionSources(roles, roleIds, (role) => roleName(role, tNav));
     // Reichweite je Konto (wie core/permissions.py::assigned_only_permissions): «nur zugewiesene»,
@@ -257,8 +265,8 @@ export function EffectivePermissions({
       const missingFeature = Boolean(permission.feature && !enabledFeatures.includes(permission.feature));
       held.set(permission.key, { via, assignedOnly: assignedOnly.has(permission.key), off: missingFeature, feature: missingFeature ? "none" : null });
     }
-    return buildPermissionGroups(held);
-  }, [roles, roleIds, enabledFeatures, tNav]);
+    return buildPermissionGroups(held, undefined, !showsFines);
+  }, [roles, roleIds, enabledFeatures, tNav, showsFines]);
 
   return (
     <div className="field-stack">

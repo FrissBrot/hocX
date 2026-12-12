@@ -159,7 +159,9 @@ def _drop_columns(rows: list[list[str]], excluded: set[str]) -> list[list[str]]:
 # Anliegen). Excel/LibreOffice werten Zellen mit diesen Anfangszeichen als Formel aus; in der
 # CSV-Datei bekommen sie ein führendes «'» (OWASP), reine Zahlen wie «-3» bleiben unverändert.
 _FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
-_PLAIN_NUMBER = re.compile(r"[+-]?\d+(?:[.,']\d+)*%?")
+# Reine Zahl, optional mit Währung dahinter («-12.50 CHF», «+50.00 €»): kein Formelanfang, bekommt
+# kein Apostroph (F-340). Nur ein dreistelliges Währungskürzel (ISO) oder -zeichen am Ende - «-1+A1» bleibt geschützt.
+_PLAIN_NUMBER = re.compile(r"[+-]?\d+(?:[.,'’]\d+)*%?(?: ?(?:[A-Z]{3}|[€$£]))?")
 
 
 def _csv_cell(value: Any) -> Any:
@@ -257,10 +259,11 @@ def component_specs(content: Any, params: dict[str, Any], components: tuple[str,
     return specs
 
 
-def ics_content(prepared: Any) -> bytes:
+def _selected_events(prepared: Any) -> list[Any]:
+    """Termine der Termin-Komponenten der Vorlage (ohne Komponente bei Termin-Dokumenten: der
+    Filter des Export-Dialogs), ohne Duplikate, nach Datum."""
     from app.documents.catalog import EventSelectionParams, validate_spec
     from app.documents.providers import events
-    from app.models import Tenant
 
     ctx = prepared.ctx
     specs = component_specs(prepared.content, prepared.params, EVENT_COMPONENTS)
@@ -274,10 +277,41 @@ def ics_content(prepared: Any) -> bytes:
         selected = []
         for spec in specs:
             selected.extend(events.select_events(ctx, validate_spec(spec)))
+    unique = {event.id: event for event in selected}
+    return sorted(unique.values(), key=lambda event: (event.event_date, event.id))
+
+
+def is_event_data_export(prepared: Any) -> bool:
+    """CSV/Excel der Terminseite (Dokumenttyp «events»): statt der Tabelle des Layouts alle Felder
+    im Importformat (event_table_format.py) - Export, bearbeiten, wieder importieren."""
+    return prepared.document_type == "events"
+
+
+def event_data_tables(prepared: Any, *, exclude_columns: Iterable[str] = ()) -> list[tuple[str, list[list[str]]]]:
+    from sqlalchemy import select
+
+    from app.models import Tenant
+    from app.schemas.event_field_config import EventFieldConfig
+    from app.services import event_table_format
+
+    ctx = prepared.ctx
+    strings = prepared.compiled.data["strings"]
+    selected = _selected_events(prepared)
+    _ensure_complete(ctx)
+    field_config = EventFieldConfig.from_stored(ctx.db.scalar(select(Tenant.event_field_config_json).where(Tenant.id == ctx.tenant_id)))
+    rows = event_table_format.export_rows(ctx.db, ctx.tenant_id, selected, strings, field_config)
+    return [(strings.get("eventImport.sheet", ""), _drop_columns(rows, set(exclude_columns)))]
+
+
+def ics_content(prepared: Any) -> bytes:
+    from app.documents.providers import events
+    from app.models import Tenant
+
+    ctx = prepared.ctx
+    selected = _selected_events(prepared)
     _ensure_complete(ctx)
     tenant = ctx.db.get(Tenant, ctx.tenant_id)
-    unique = {event.id: event for event in selected}
-    return events.ics(sorted(unique.values(), key=lambda event: (event.event_date, event.id)), tenant_name=tenant.name if tenant else "").encode("utf-8")
+    return events.ics(selected, tenant_name=tenant.name if tenant else "").encode("utf-8")
 
 
 def markdown_columns(strings: dict[str, str]) -> list[str]:

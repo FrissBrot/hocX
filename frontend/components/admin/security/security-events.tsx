@@ -39,7 +39,7 @@ import {
 import { ApiError, browserApiFetch } from "@/lib/api/client";
 import { useVisibleInterval } from "@/lib/hooks/use-visible-interval";
 import { COUNTRY_SOURCE_URL, countryName } from "@/lib/utils/country";
-import { formatDateTime, formatTime } from "@/lib/utils/format";
+import { formatDateTime, formatInteger, formatTime } from "@/lib/utils/format";
 import type {
   AuthEventDetail,
   AuthEventGroup,
@@ -577,8 +577,8 @@ function EventGroupTable({
                 {t("events.distribution", { failure: group.failure, other: group.blocked + group.challenged, success: group.success })}
               </span>
             </td>
-            <td className="num num-end">{group.events.toLocaleString()}</td>
-            <td className="num num-end">{group.distinct_other.toLocaleString()}</td>
+            <td className="num num-end">{formatInteger(group.events, locale)}</td>
+            <td className="num num-end">{formatInteger(group.distinct_other, locale)}</td>
             <td><RiskCell score={group.max_risk} /></td>
             <td className="num">{formatDateTime(group.last_at, locale)}</td>
           </tr>
@@ -693,7 +693,7 @@ function EventDrawer({
                 return (
                   <button key={key} type="button" className="admin-security-trace-item" onClick={() => onPivot(key, value)}>
                     <span>{t(`events.traceKinds.${key}`)}</span>
-                    <span className="muted">{count.toLocaleString()}</span>
+                    <span className="muted">{formatInteger(count, locale)}</span>
                   </button>
                 );
               })}

@@ -56,13 +56,13 @@ test.describe("Einzelabgabe mit mehreren Elementen", () => {
     expect(saved?.manual_elements[0].element_ref).toBe("manual");
     expect(saved?.manual_elements[1]).toMatchObject({ window_end: "2030-12-31", responsible_participant_ids: [participantId] });
 
-    // Detail: eine Kachel je Element
+    // Detailseite: eine Tabellenzeile je Abgabefeld mit verantwortlicher Person
     await page.goto("/submission-assignments", { timeout: 30_000 });
-    await page.locator("article.subm-card", { hasText: title }).click();
-    const detail = page.getByRole("dialog");
-    await expect(detail.locator(".subm-element-card")).toHaveCount(2);
-    await expect(detail.locator(".subm-element-card", { hasText: "Fotos" })).toContainText(personName);
-    await expect(detail.locator(".subm-element-card", { hasText: "Anmeldung" })).toBeVisible();
+    await page.locator("article.subm-card", { hasText: title }).getByRole("button", { name: title, exact: true }).click();
+    const detail = page.getByTestId("submission-detail");
+    await expect(detail.locator(".subm-detail-row")).toHaveCount(2);
+    await expect(detail.locator(".subm-detail-row", { hasText: "Fotos" })).toContainText(personName);
+    await expect(detail.locator(".subm-detail-row", { hasText: "Anmeldung" })).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath("einzelabgabe-detail.png"), fullPage: true });
   });
 });

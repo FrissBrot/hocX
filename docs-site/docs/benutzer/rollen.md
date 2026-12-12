@@ -11,15 +11,16 @@ verwaltet, wer die Berechtigung «Benutzer & Rollen verwalten» hat, unter
 
 ## Standardrollen {#standardrollen}
 
-Jede Organisation startet mit vier Standardrollen. Sie entsprechen den früheren festen Rollen; ohne
-Zutun ändert sich für bestehende Konten nichts.
+Jede Organisation hat fünf Standardrollen. Admin, Schreiber, Kassier und Leser entsprechen den
+früheren festen Rollen; **Präsident** kam mit Version 1.15 dazu und ist zunächst niemandem zugewiesen.
 
-| Rolle | Zugriff |
-|---|---|
-| Admin | Alle Berechtigungen, auch künftige. Fest, nicht änderbar, nicht löschbar |
-| Schreiber | Sitzungen, Protokolle, Vorlagen gestalten, Teilnehmende, Dateien & Fotos, Abgaben; alle Bussen lesen |
-| Kassier | Entwürfe lesen, Finanzen und Bussen verwalten, alle Bussen lesen |
-| Leser | Abgeschlossene Protokolle lesen, PDF-Export, eigene Pendenzen erledigen, eigene Bussen |
+| Rolle | Zugriff | Höchststufe |
+|---|---|---|
+| Admin | Alle Berechtigungen, auch künftige. Fest, nicht änderbar, nicht löschbar | vertraulich |
+| Präsident | Protokolle lesen (auch Entwürfe) und freigeben, alle Pendenzen, Personen mit Kontaktdaten, Kassenbuch, Personenbezogene Daten aller, Dateien, Fotos und Abgaben ansehen, eigene Pendenzen – keine Administrationsrechte | vertraulich |
+| Schreiber | Sitzungen, Protokolle, Vorlagen gestalten, Teilnehmende, Dateien & Fotos, Abgaben; alle Bussen lesen | intern |
+| Kassier | Entwürfe lesen, Finanzen und Bussen verwalten, alle Bussen lesen | vertraulich |
+| Leser | Abgeschlossene Protokolle lesen, PDF-Export, eigene Pendenzen erledigen, eigene Bussen | intern |
 
 !!! info "Leser: Kassenbuch und Einreichungen"
     Organisationen, die **ab Version 1.7** angelegt werden, starten mit einer Leser-Rolle **ohne**
@@ -40,6 +41,42 @@ Zutun ändert sich für bestehende Konten nichts.
 Schreiber, Kassier und Leser lassen sich umbenennen und anpassen, aber nicht löschen. Eigene Rollen
 (z. B. «Revisor» oder «Protokollführung») legt man zusätzlich an. Wer Schreib- und Kassierrechte
 braucht, bekommt einfach beide Rollen.
+
+## Klassifizierung und Höchststufe {#klassifizierung}
+
+hocX führt ab Version 1.15 schrittweise eine **Klassifizierung** von Inhalten ein. Es gibt drei
+Stufen:
+
+| Stufe | Bedeutung |
+|---|---|
+| Öffentlich | Darf auch ausserhalb von hocX gezeigt werden (z. B. auf einer Webseite) |
+| Intern | Standard: für die Mitglieder mit dem passenden Recht, wie bisher |
+| Vertraulich | Nur für Rollen mit Höchststufe «vertraulich» und nur mit zweitem Faktor |
+
+Jede Rolle hat eine **Höchststufe**: Sie legt fest, bis zu welcher Stufe Konten mit dieser Rolle
+Inhalte sehen dürfen. Hat ein Konto mehrere Rollen, gilt die höchste. Standardmässig sind Admin,
+Präsident und Kassier «bis vertraulich», Schreiber, Leser und eigene Rollen «bis intern».
+
+- **Zweiter Faktor:** Eine Rolle «bis vertraulich» verlangt MFA wie der Schalter «MFA für diese
+  Rolle verlangen». Bestehende Konten haben 3 Tage Zeit zum Einrichten; bis dahin sehen sie höchstens
+  «intern». Beim Update auf 1.15 betrifft das Konten mit der Rolle **Kassier** (Admin hatte MFA schon).
+- **Beim Update** ist alles «intern». Gespeicherte Exporte ohne Protokollbezug, die schon bisher nur
+  mit besonderen Rechten lesbar waren (Kassenbuch, Bussenlisten, Mitglieder- und Adresslisten), sind
+  automatisch «vertraulich».
+- **Protokolle mit Bussen oder Ein- und Austritten** werden beim Abschliessen automatisch «vertraulich»
+  (siehe [Protokolle › Klassifizierung](protokolle.md#klassifizierung)).
+  Die Organisation kann einmal erlauben, dass solche Protokolle trotzdem «intern» bleiben dürfen; danach
+  stellt man das je Sitzungsvorlage ein. Beides dürfen nur Konten, die selbst «vertraulich» sehen,
+  mit Bestätigung im Vorgang. Wird die Erlaubnis der Organisation wieder ausgeschaltet, gilt die
+  Ausnahme in keiner Vorlage mehr. Was streng vertrauliche Daten enthält, bleibt immer streng
+  vertraulich.
+
+!!! note "Noch im Aufbau"
+    Seit 1.15 tragen **Protokolle** ihre Stufe sichtbar und wählbar (siehe
+    [Protokolle › Klassifizierung](protokolle.md#klassifizierung)); Exporte mit vertraulichen Daten
+    entstehen nur für Konten, die «vertraulich» sehen. Dateien und Termine zeigen ihre Stufe erst,
+    wenn alle Wege, auf denen sie hocX verlassen können (Links, Kalender, Mails, Claude), sie auch
+    beachten.
 
 ## Berechtigungen {#berechtigungen}
 
@@ -121,10 +158,45 @@ Berechtigungen eines nicht gebuchten Moduls (Finanzen, Abgabebox) wirken erst, w
 gebucht ist. Eigene Daten (Profil, Passwort, MFA, eigene Bussen und Aufgaben, eigene Kalender-Abos)
 sind immer zugänglich.
 
+## Lesekreise {#lesekreise}
+
+Ein **Lesekreis** bestimmt, wer ein bestimmtes Protokoll lesen darf: nur seine Mitglieder, und erst
+wenn das Protokoll abgeschlossen ist. Entwürfe sieht ein Lesekreis nie. Wer «Entwürfe ansehen» hat,
+sieht weiterhin alles. Protokolle ohne Lesekreis folgen der bisherigen Regel (siehe
+[Wer darf was?](protokolle.md#rechte)).
+
+**Verwalten** (Berechtigung «Lesekreise verwalten»): **Zugriff → Lesekreise**.
+
+- **Neuer Lesekreis** öffnet den Dialog mit **Name**, **Beschreibung**, **Rollen** und **Personen**.
+  Mitglieder sind Rollen (alle Personen mit dieser Rolle gehören dazu) und einzelne Personen.
+  **Anlegen** bzw. beim Bearbeiten **Speichern** übernimmt die Angaben.
+- Die Liste zeigt die Mitglieder, wie viele Protokolle und Vorlagen den Lesekreis verwenden, und
+  einen Hinweis, wenn Mitglieder «Sitzungen ansehen» nicht haben: Sie lesen das Protokoll erst mit
+  diesem Recht.
+- Im Aktionsmenü einer Zeile: **Bearbeiten**, **Archivieren** bzw. **Wiederherstellen** und
+  **Löschen**. Ein archivierter Lesekreis gilt für bestehende Protokolle und Vorlagen weiter, lässt
+  sich aber nicht mehr neu wählen. **Archivierte anzeigen** blendet ihn in der Liste ein.
+- Ein Lesekreis, den noch Protokolle oder Vorlagen verwenden, lässt sich nicht löschen; die Rückfrage
+  bietet stattdessen das Archivieren an.
+
+**Zuordnen:**
+
+- **Vorlage:** Unter **Einstellungen** der Vorlage legt **Standard-Lesekreis** fest, welchen Lesekreis
+  neu erstellte Protokolle übernehmen (gespeichert mit **Vorlage speichern**, Berechtigung «Vorlagen
+  verwalten»). Bestehende Protokolle ändern sich nicht.
+- **Protokoll:** Wer «Sitzungen bearbeiten» hat, sieht im Kopf des Protokoll-Editors den aktuellen
+  Lesekreis («Lesekreis: …» bzw. «Kein Lesekreis»). Ein Klick öffnet die Auswahl; jede Wahl
+  speichert sofort. «Kein Lesekreis (bisherige Regel)» hebt die Einschränkung auf. Bei einem
+  abgeschlossenen Protokoll kann den Lesekreis nur entfernen oder austauschen, wer zusätzlich
+  «Lesekreise verwalten» hat.
+
 ## Schutzregeln {#schutzregeln}
 
 - Man kann nur Rollen vergeben, ändern oder anlegen, deren Berechtigungen man selbst hat, und nur
-  Konten verwalten, die nicht mehr Rechte haben als man selbst.
+  Konten verwalten, die nicht mehr Rechte haben als man selbst. Dasselbe gilt für die
+  [Höchststufe](#klassifizierung): Wer selbst nur «intern» sieht, macht keine Rolle «vertraulich».
+- Eine Rolle von «vertraulich» herabsetzen hebt die damit verbundene MFA-Pflicht auf und verlangt
+  darum eine Bestätigung im Vorgang.
 - Eine Organisation behält immer mindestens ein aktives Konto mit «Benutzer & Rollen verwalten».
 - Die eigene Benutzerverwaltung kann man sich nicht selbst entziehen; das macht ein anderer
   Administrator.
@@ -134,8 +206,10 @@ sind immer zugänglich.
 - **Passkey-Pflicht** (Zugriff → Sicherheit, 1.13): für alle Logins oder für gewählte Rollen nur noch
   Anmeldung und Bestätigung mit Passkey. Einschalten geht erst, wenn du selbst einen Passkey hast;
   bestehende Konten haben 3 Tage Zeit (siehe [Passkey-Pflicht](konto.md#passkey-pflicht)).
-- **Vier-Augen-Prinzip** (Zugriff → Sicherheit): Wer ein Protokoll verfasst hat, kann es nicht selbst
-  abschliessen; das macht eine andere Person mit «Protokolle freigeben».
+- **Vier-Augen-Prinzip** (Zugriff → Sicherheit): Wer ein Protokoll angelegt oder darin Inhalt
+  geschrieben hat, kann es nicht selbst abschliessen; das macht eine andere Person mit «Protokolle
+  freigeben». Bei einem automatisch angelegten Folgeprotokoll zählt nur, wer darin selbst schreibt.
+  Vorab eingereichte Anliegen zählen nicht als Schreiben im Protokoll.
 - Rechteänderungen wirken sofort, auch in bereits geöffneten Sitzungen.
 
 ## Mandantenübergreifender Zugriff {#mandantenuebergreifend}

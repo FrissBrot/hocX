@@ -16,7 +16,7 @@ from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
-from sqlalchemy import and_, false, or_, select
+from sqlalchemy import and_, false, or_, select, true
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
@@ -38,8 +38,8 @@ from app.documents.service import DocumentRequest
 from app.documents.strings import normalize_language, text
 from app.documents.template_service import TemplateStateError
 from app.models import DocumentExport, DocumentTemplate, DocumentTemplateRevision, Protocol, StoredFile, Tenant
-from app.services import document_render_jobs, public_id_service
-from app.services.access_service import FINAL_PROTOCOL_STATUS, AccessService
+from app.services import content_access, document_render_jobs, public_id_service
+from app.services.access_service import AccessService
 from app.services.audit_service import AuditService
 from app.services.tenant_locale import tenant_document_language
 from app.services.data_export.archive import encrypt_single
@@ -476,6 +476,16 @@ _FORMAT_TYPES = {
 }
 
 
+def _format_tables(prepared, exclude_columns: list[str]) -> list[tuple[str, list[list[str]]]]:
+    """Tabellen für CSV/Excel: Termin-Dokumente im Importformat aller Felder (1.15), sonst die
+    Tabellen der Vorlage."""
+    if extra_formats.is_event_data_export(prepared):
+        return extra_formats.event_data_tables(prepared, exclude_columns=exclude_columns)
+    return extra_formats.all_tables(
+        prepared.compiled.blocks, prepared.compiled.data, prepared.compiled.data["strings"], exclude_columns=exclude_columns
+    )
+
+
 @router.post("/documents/export")
 def export_document_format(body: FormatExportRequest, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     """CSV/XLSX aus den Tabellen, ICS aus den Termin-Komponenten, Markdown aus den
@@ -488,9 +498,7 @@ def export_document_format(body: FormatExportRequest, db: Session = Depends(get_
     try:
         prepared = document_service.prepare(db, user, user.current_tenant_id, request)
         if body.format in ("csv", "xlsx"):
-            tables = extra_formats.all_tables(
-                prepared.compiled.blocks, prepared.compiled.data, prepared.compiled.data["strings"], exclude_columns=body.exclude_columns
-            )
+            tables = _format_tables(prepared, body.exclude_columns)
             # «Excel mit Passwort» macht aus CSV eine Excel-Datei (Text kann kein Passwort tragen)
             as_excel = body.format == "xlsx" or (body.encrypt and body.encryption == "excel")
             content = extra_formats.to_xlsx(tables) if as_excel else extra_formats.to_csv(tables)
@@ -558,9 +566,7 @@ def export_document_preview(body: FormatExportRequest, db: Session = Depends(get
         if body.format == "markdown":
             result = ExportPreviewRead(text=extra_formats.markdown_content(prepared, exclude_columns=body.exclude_columns).decode("utf-8"))
         else:
-            tables = extra_formats.all_tables(
-                prepared.compiled.blocks, prepared.compiled.data, prepared.compiled.data["strings"], exclude_columns=body.exclude_columns
-            )
+            tables = _format_tables(prepared, body.exclude_columns)
             result = ExportPreviewRead(
                 tables=[ExportPreviewTable(title=title, rows=rows[: _PREVIEW_ROWS + 1], total_rows=max(len(rows) - 1, 0)) for title, rows in tables]
             )
@@ -581,7 +587,10 @@ def export_document_columns(body: DocumentRequest, db: Session = Depends(get_db)
     try:
         prepared = document_service.prepare(db, user, user.current_tenant_id, body)
         strings = prepared.compiled.data["strings"]
-        columns = extra_formats.column_labels(prepared.compiled.blocks, prepared.compiled.data, strings)
+        if extra_formats.is_event_data_export(prepared):
+            columns = extra_formats.event_data_tables(prepared)[0][1][0]
+        else:
+            columns = extra_formats.column_labels(prepared.compiled.blocks, prepared.compiled.data, strings)
         doc_type = DOCUMENT_TYPES.get(prepared.document_type)
         if doc_type is not None and "markdown" in doc_type.formats:
             columns += [label for label in extra_formats.markdown_columns(strings) if label not in columns]
@@ -612,12 +621,11 @@ def list_document_exports(
         statement = statement.where(DocumentExport.protocol_id == internal)
     elif access_service.is_restricted_reader(db, user):
         statement = statement.where(DocumentExport.created_by == user.user_id)
-    elif not access_service.sees_all_protocols(user):
+    elif (read_scope := access_service.protocol_read_scope(db, user)) is not None:
         # Exporte eines Protokolls nur, wenn das Protokoll lesbar ist (wie protocol_visibility:
-        # ohne meetings.read_drafts nur abgeschlossene) - sonst zeigte die Liste Titel und
-        # Prüf-ID von Entwurfsexporten (Nachtlauf 2026-11-18, dokumente/rechte).
-        final_protocols = select(Protocol.id).where(Protocol.tenant_id == user.current_tenant_id, Protocol.status == FINAL_PROTOCOL_STATUS)
-        statement = statement.where(or_(DocumentExport.protocol_id.is_(None), DocumentExport.protocol_id.in_(final_protocols)))
+        # ohne meetings.read_drafts nur abgeschlossene, mit Lesekreis nur für Mitglieder) - sonst
+        # zeigte die Liste Titel und Prüf-ID von Entwurfsexporten (Nachtlauf 2026-11-18).
+        statement = statement.where(or_(DocumentExport.protocol_id.is_(None), read_scope.readable(DocumentExport.protocol_id)))
     # Gleiche Regeln wie AccessService.export_file_allows (1.14, ein PDF pro Protokollstand):
     # - Protokoll-PDF: das finale PDF abgeschlossener Protokolle für alle Leser, PDFs aus der
     #   Entwurfszeit nur für Personen mit Bearbeitungsrecht und den Datenrechten des Inhalts
@@ -631,14 +639,30 @@ def list_document_exports(
     non_protocol_ok = document_service.export_access_clause(user, protocol=False) if document_service.exports_are_complete(db, user) else false()
     protocol_pdf_ok = or_(document_service.closed_protocol_export_clause(db, user), document_service.draft_protocol_export_clause(db, user))
     variant = DocumentExport.options_json.contains({"variant": True})
+    # Klassifizierung (K3): Exporte mit Protokollbezug, deren Datenmarken ausserhalb des Protokolls
+    # «vertraulich» sind, nur mit dieser Clearance (wie export_file_allows / document_level)
+    from app.documents.permissions import CONFIDENTIAL_PROTOCOL_EXPORT_TAGS
+
+    clearance = content_access.clearance_for(user, "app")
+    protocol_marks_ok = true()
+    if clearance.max_level < content_access.CONFIDENTIAL:
+        options = DocumentExport.options_json
+        protocol_marks_ok = and_(
+            *(not_(options.contains({"access": [tag]})) for tag in sorted(CONFIDENTIAL_PROTOCOL_EXPORT_TAGS)),
+            *(not_(and_(options.contains({"tenant_wide": True}), options.contains({"access": [tag]}))) for tag in ("finance",)),
+        )
     access_ok = or_(
-        and_(DocumentExport.protocol_id.is_not(None), DocumentExport.document_type == "protocol", not_(variant), protocol_pdf_ok),
+        and_(DocumentExport.protocol_id.is_not(None), DocumentExport.document_type == "protocol", not_(variant), protocol_pdf_ok, protocol_marks_ok),
         and_(
-            DocumentExport.protocol_id.is_not(None), or_(DocumentExport.document_type != "protocol", variant),
+            DocumentExport.protocol_id.is_not(None), protocol_marks_ok, or_(DocumentExport.document_type != "protocol", variant),
             # Altbestand vor Version 3 zählt als «todos» (permissions.may_read_protocol_context_export)
             or_(DocumentExport.created_by == user.user_id, document_service.export_access_clause(user, protocol=False)),
         ),
-        and_(DocumentExport.protocol_id.is_(None), or_(DocumentExport.created_by == user.user_id, non_protocol_ok)),
+        and_(
+            DocumentExport.protocol_id.is_(None), or_(DocumentExport.created_by == user.user_id, non_protocol_ok),
+            # Klassifizierung (K3): Stufe des Exports höchstens die Clearance (wie export_file_allows)
+            content_access.effective_level_expr(DocumentExport) <= clearance.max_level,
+        ),
     )
     statement = statement.where(not_(document_service.legacy_variant_clause()), access_ok)
     if document_type:
@@ -716,12 +740,10 @@ def list_source_options(
         # danach je Zeile can_read_protocol - ein eingeschränkter Leser mit nur älteren
         # Protokollen bekam eine leere Auswahl. Regel wie AccessService.protocol_visibility.
         conditions = [Protocol.tenant_id == tenant_id]
-        if not access_service.sees_all_protocols(user):
-            if access_service.is_restricted_reader(db, user):
-                allowed = access_service.repository.list_protocol_ids(db, user_id=user.user_id, tenant_id=tenant_id)
-                conditions.append(Protocol.id.in_(list(allowed)))
-            else:
-                conditions.append(Protocol.status == FINAL_PROTOCOL_STATUS)
+        read_scope = access_service.protocol_read_scope(db, user)
+        if read_scope is not None:
+            # inkl. Lesekreise (K2)
+            conditions.append(read_scope.condition(Protocol))
         rows = db.scalars(select(Protocol).where(*conditions).order_by(Protocol.protocol_date.desc()).limit(300))
         return [
             SourceOption(id=row.public_id, label=row.title or row.protocol_number, detail=f"{row.protocol_number} · {format_date(row.protocol_date)}")
@@ -755,9 +777,10 @@ def list_source_options(
         ]
     if source == "images":
         # Wie der Bild-Baustein (AccessService.ensure_can_read_stored_file): Dateien ausserhalb
-        # lesbarer Protokolle nur mit files.manage oder meetings.read_drafts - vorher bekam jeder
-        # Leser die Namen aller Bilder des Mandanten (Nachtlauf 2026-11-18, dokumente/rechte).
-        require_any_permission(user, P.PHOTOS_READ, P.MEETINGS_READ_DRAFTS)
+        # lesbarer Protokolle nur mit photos.read - vorher bekam jeder Leser die Namen aller Bilder
+        # des Mandanten (Nachtlauf 2026-11-18, dokumente/rechte); meetings.read_drafts öffnet seit
+        # 1.15 keine Fotos ausserhalb von Protokollen mehr (F-153, Entscheid E3 a).
+        require_permission(user, P.PHOTOS_READ)
         if access_service.is_restricted_reader(db, user):
             return []
         rows = db.scalars(

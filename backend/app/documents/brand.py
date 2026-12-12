@@ -16,7 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.documents.builtin_fonts import BUILTIN_FONTS, BuiltinFontKey
 from app.documents.appearance import APPEARANCE_BASES, APPEARANCE_VARIANTS, AppearanceBase, ElementAppearance, corner_radius, validate_appearance_elements
-from app.documents.layout import Spacing
+from app.documents.layout import FOOTER_FIELDS, FooterField, Spacing
 from app.documents.model import HEX_COLOR_PATTERN
 
 HexColor = Annotated[str, Field(pattern=HEX_COLOR_PATTERN)]
@@ -120,38 +120,72 @@ class BrandAssets(_Strict):
         return [value for value in fixed if value is not None] + [image.asset_id for image in self.images]
 
 
-# Felder der A4-Fusszeile in Anzeigereihenfolge; «text» ist ``footer_text``
-FOOTER_FIELDS: tuple[str, ...] = ("address", "phone", "email", "website", "iban", "uid", "text")
-FooterField = Literal["address", "phone", "email", "website", "iban", "uid", "text"]
+# Felder der A4-Fusszeile (FOOTER_FIELDS, FooterField) stehen in layout.py, weil auch
+# layout.BrandOverrides sie braucht.
 
 
-def footer_contact_lines(tokens: "BrandTokens", organization_name: str = "") -> tuple[str, str]:
-    """Zwei Zeilen der A4-Fusszeile: Kontakt (Adresse, Telefon, E-Mail, Website) und Angaben
-    (IBAN, UID/Handelsregister, freier Text); leere und ausgeschaltete Felder entfallen."""
+def effective_contact(tokens: "BrandTokens", details: dict[str, str] | None = None) -> dict[str, Any]:
+    """Angaben der A4-Fusszeile: Stammdaten der Organisation (``details``, 1.15), je Angabe vom
+    Brand-Profil übersteuert, wenn dort ein Wert steht (leer = «folgt der Organisation»). Die Adresse
+    gilt als Einheit: übersteuert das Profil einen Teil, gelten alle Teile des Profils; ein Freitext
+    aus der Zeit vor 1.15 (``organization.address``) gilt unverändert.
+    Ergebnis: ``address`` (Zeilen), ``phone``, ``email``, ``website``, ``iban`` (Bank · IBAN), ``uid``, ``text``."""
+    from app.services.organization_details_service import address_parts, bank_line
+
     org = tokens.organization
+    base = details or {}
+    own_parts = {key: getattr(org, key) for key in ("street", "house_number", "address_extra", "postal_code", "city", "country")}
+    if any(own_parts[key].strip() for key in ("street", "house_number", "address_extra", "postal_code", "city")):
+        address = address_parts(own_parts)
+    elif org.address.strip():
+        address = [line.strip() for line in org.address.splitlines() if line.strip()]
+    else:
+        address = address_parts(base)
+    return {
+        "address": address,
+        "phone": org.phone.strip() or base.get("phone", "").strip(),
+        "email": org.email.strip() or base.get("email", "").strip(),
+        "website": org.website.strip() or base.get("website", "").strip(),
+        "iban": org.iban.strip() or bank_line(base),
+        "uid": org.uid.strip() or base.get("uid", "").strip(),
+        "text": tokens.layout.header_footer.footer_text.strip() or base.get("footer_note", "").strip(),
+    }
+
+
+def footer_contact_lines(tokens: "BrandTokens", organization_name: str = "", details: dict[str, str] | None = None) -> tuple[str, str]:
+    """Zwei Zeilen der A4-Fusszeile: Kontakt (Adresse, Telefon, E-Mail, Website) und Angaben
+    (Bank/IBAN, UID/Handelsregister, freier Text); leere und ausgeschaltete Felder entfallen.
+    Adressformat «einzeilig» (Standard): «Name · Strasse Nr., PLZ Ort · Telefon …»; «mehrzeilig»:
+    Name und Adresszeilen untereinander, darunter Telefon, E-Mail, Website (Zeilenumbruch «\\n»)."""
     hf = tokens.layout.header_footer
     enabled = set(hf.footer_fields)
-    values = {
-        "address": ", ".join(line.strip() for line in org.address.splitlines() if line.strip()),
-        "phone": org.phone.strip(),
-        "email": org.email.strip(),
-        "website": org.website.strip(),
-        "iban": org.iban.strip(),
-        "uid": org.uid.strip(),
-        "text": hf.footer_text.strip(),
-    }
-    first = [values[key] for key in ("address", "phone", "email", "website") if key in enabled and values[key]]
+    values = effective_contact(tokens, details)
+    address = values["address"] if "address" in enabled else []
+    contacts = [values[key] for key in ("phone", "email", "website") if key in enabled and values[key]]
     second = [values[key] for key in ("iban", "uid", "text") if key in enabled and values[key]]
-    if first and organization_name and "address" in enabled:
-        first.insert(0, organization_name)
+    head = [organization_name] if organization_name and address else []
+    if hf.footer_address_format == "multi" and address:
+        lines = head + address + ([" · ".join(contacts)] if contacts else [])
+        return "\n".join(lines), " · ".join(second)
+    first = head + ([", ".join(address)] if address else []) + contacts
     return " · ".join(first), " · ".join(second)
 
 
 class BrandHeaderFooter(_Strict):
+    # Kopf- bzw. Fusszeile überhaupt anzeigen; im Brand Studio immer an, eine Vorlage kann sie
+    # ausblenden (layout.BrandOverrides, Studio «Kopf- und Fusszeile» → «Ausgeblendet»)
+    header_visible: bool = True
+    footer_visible: bool = True
     header_show_logo: bool = True
     header_show_title: bool = True
     header_show_date: bool = True
     header_line: bool = True
+    # Logo der Kopfzeile links (in der Zeile der Seitenvorlage) oder mittig über der Zeile (1.15,
+    # Designer D1 «Logo mittig»); main.typ setzt das mittige Logo, die Zeile verliert ihres
+    header_logo_position: Literal["left", "center"] = "left"
+    # Grösse des Logos in Kopf- und Fusszeile (1.15, Designer D2 «Kontextleiste»): Faktor auf die
+    # Höhe aus der Seitenvorlage (HEADER_LOGO_SCALE), «medium» = unverändert
+    header_logo_size: Literal["small", "medium", "large"] = "medium"
     footer_text: str = Field("", max_length=300)
     footer_show_number: bool = True
     footer_show_pages: bool = True
@@ -160,6 +194,8 @@ class BrandHeaderFooter(_Strict):
     # UID/Handelsregister, freier Text); je Feld ein/aus über ``footer_fields``. Aus = bisherige
     # Fusszeile (nur Text und Seitenzahl), damit bestehende Profile unverändert bleiben.
     footer_contact: bool = False
+    # Adresse in der A4-Fusszeile: einzeilig «Strasse Nr., PLZ Ort» oder mehrzeilig (1.15)
+    footer_address_format: Literal["single", "multi"] = "single"
     footer_fields: list[FooterField] = Field(default_factory=lambda: list(FOOTER_FIELDS), max_length=len(FOOTER_FIELDS))
 
     @field_validator("footer_fields")
@@ -212,16 +248,30 @@ class BrandLayout(_Strict):
 
 
 class BrandOrganization(_Strict):
+    """Angaben der Organisation im Brand-Profil. Seit 1.15 kommen Adresse, Kontakt, Bank/IBAN und
+    UID aus den Stammdaten der Organisation (services/organization_details_service.py); ein Wert
+    hier übersteuert sie nur für dieses Profil, leer = «folgt der Organisation»
+    (brand.effective_contact)."""
+
     # Leer = Mandantenname
     name: str = Field("", max_length=200)
+    # Freitext-Adresse aus der Zeit vor 1.15 (Migration 1030 übernimmt sie in die Teile bzw. die
+    # Organisation); neue Übersteuerungen stehen in den Teilfeldern darunter
     address: str = Field("", max_length=600)
+    street: str = Field("", max_length=70)
+    house_number: str = Field("", max_length=16)
+    address_extra: str = Field("", max_length=300)
+    postal_code: str = Field("", max_length=16)
+    city: str = Field("", max_length=35)
+    # Land der übersteuerten Adresse (ISO, leer = Schweiz)
+    country: str = Field("", pattern=r"^([A-Z]{2})?$")
     contact: str = Field("", max_length=300)
     website: str = Field("", max_length=300)
     place: str = Field("", max_length=120)
     # Angaben für die A4-Fusszeile (BrandHeaderFooter.footer_contact)
     phone: str = Field("", max_length=60)
     email: str = Field("", max_length=200)
-    iban: str = Field("", max_length=60)
+    iban: str = Field("", max_length=200)
     # UID / Handelsregister
     uid: str = Field("", max_length=120)
 
@@ -375,5 +425,25 @@ def apply_overrides(tokens: BrandTokens, overrides) -> BrandTokens:
     return BrandTokens.model_validate(data)
 
 
-# Felder von BrandHeaderFooter, die eine Vorlage übersteuern kann (layout.BrandOverrides)
-HEADER_FOOTER_OVERRIDES = ("header_show_logo", "header_show_title", "header_show_date", "footer_show_number", "footer_show_pages", "footer_text")
+# Logogrösse der Kopf-/Fusszeile (BrandHeaderFooter.header_logo_size) als Faktor auf die Bildhöhe
+HEADER_LOGO_SCALE = {"small": 0.75, "medium": 1.0, "large": 1.35}
+
+
+# Felder von BrandHeaderFooter, die eine Vorlage übersteuern kann (layout.BrandOverrides). Nur
+# gesetzte Felder gelten fest, alle anderen folgen dem Erscheinungsbild (Entscheid 9.12.2026).
+HEADER_FOOTER_OVERRIDES = (
+    "header_visible",
+    "header_show_logo",
+    "header_show_title",
+    "header_show_date",
+    "header_line",
+    "header_logo_position",
+    "header_logo_size",
+    "footer_visible",
+    "footer_show_number",
+    "footer_show_pages",
+    "footer_line",
+    "footer_text",
+    "footer_contact",
+    "footer_fields",
+)

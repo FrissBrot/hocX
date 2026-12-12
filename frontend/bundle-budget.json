@@ -311,6 +311,16 @@
       "css_gzip_kb": 45,
       "css_raw_kb": 275
     },
+    "/auth/set-password/faktor": {
+      "js_gzip_kb": 244,
+      "css_gzip_kb": 45,
+      "css_raw_kb": 275
+    },
+    "/auth/set-password/fertig": {
+      "js_gzip_kb": 244,
+      "css_gzip_kb": 45,
+      "css_raw_kb": 275
+    },
     "/claude-connect": {
       "js_gzip_kb": 230,
       "css_gzip_kb": 49,
@@ -462,7 +472,7 @@
       "css_raw_kb": 300
     },
     "/participants/[id]": {
-      "js_gzip_kb": 277,
+      "js_gzip_kb": 278,
       "css_gzip_kb": 48,
       "css_raw_kb": 300
     },
@@ -708,6 +718,11 @@
     },
     "/users": {
       "js_gzip_kb": 278,
+      "css_gzip_kb": 48,
+      "css_raw_kb": 300
+    },
+    "/users/reading-circles": {
+      "js_gzip_kb": 286,
       "css_gzip_kb": 48,
       "css_raw_kb": 300
     },

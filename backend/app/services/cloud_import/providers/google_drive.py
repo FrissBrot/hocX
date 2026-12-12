@@ -27,7 +27,7 @@ from pathlib import Path
 from urllib.parse import quote, urlencode, urlsplit
 
 from app.core.config import settings
-from app.services.cloud_import.http import DownloadResult, DownloadTooLarge, HostPolicy, ProviderError
+from app.services.cloud_import.http import DownloadResult, DownloadTooLarge, HostPolicy, ProviderError, parse_length
 from app.services.cloud_import.providers import fake_mode, register
 from app.services.cloud_import.providers.base import ItemRef, Node, Page, ProviderContext
 from app.services.cloud_import.providers.google_common import GOOGLE_ID, OAUTH_HOST, PAGE_TOKEN, GoogleProvider
@@ -151,7 +151,7 @@ class GoogleDriveProvider(GoogleProvider):
             digest = f"md5:{item['md5Checksum']}"
         return Node(
             ref=item_id, name=export_name(name, mime, export_format), kind="file", item_id=item_id, mime=mime,
-            size=int(size) if isinstance(size, str) and size.isdigit() else None,
+            size=parse_length(size) if isinstance(size, str) else None,
             modified_at=_parse_time(item.get("modifiedTime")), provider_hash=digest,
         )
 

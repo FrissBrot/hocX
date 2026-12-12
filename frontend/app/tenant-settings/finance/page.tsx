@@ -4,9 +4,10 @@ import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 
 import { FinanceCurrencySettings } from "@/components/settings/finance-currency-settings";
+import { FinanceFinesSwitch } from "@/components/settings/finance-fines-switch";
 import { AppShell } from "@/components/ui/app-shell";
 import { FeatureNotice } from "@/components/ui/feature-notice";
-import { requireSession } from "@/lib/api/server";
+import { backendFetchWithSession, requireSession } from "@/lib/api/server";
 import { can, featureAccess } from "@/lib/permissions";
 
 // Einstellungen › Finanzen (1.12): Währung der Organisation, vorher im Organisationsprofil. Nur mit
@@ -19,6 +20,11 @@ export default async function FinanceSettingsPage() {
   const [t, tTenant] = await Promise.all([getTranslations("nav"), getTranslations("tenantSettings")]);
   const currency = session.current_tenant?.finance_currency ?? "CHF";
   const readOnly = access !== "full";
+  // Bussen ein-/ausschaltbar (1.15): Schalter und Buchungsstand des Features fines (ohne Buchung kein Abschnitt)
+  const finesSettings = await backendFetchWithSession<{ fines_enabled: boolean; fines_feature: "full" | "read_only" | null }>("/api/finance-settings");
+  const finesSwitch = finesSettings ? (
+    <FinanceFinesSwitch initialEnabled={finesSettings.fines_enabled} feature={finesSettings.fines_feature} readOnly={readOnly} />
+  ) : null;
 
   return (
     <AppShell initialSession={session}>
@@ -28,6 +34,7 @@ export default async function FinanceSettingsPage() {
             <div className="mobile-section">
               <FeatureNotice feature="finance" access={access} />
               <FinanceCurrencySettings initialCurrency={currency} readOnly={readOnly} />
+              {finesSwitch}
             </div>
           </MobileTenantSettings>
         }
@@ -41,6 +48,7 @@ export default async function FinanceSettingsPage() {
             </div>
             <FeatureNotice feature="finance" access={access} />
             <FinanceCurrencySettings initialCurrency={currency} readOnly={readOnly} />
+            {finesSwitch}
           </div>
         }
       />

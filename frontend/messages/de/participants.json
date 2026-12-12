@@ -72,6 +72,7 @@
     "notifyWithoutLoginHint": "Neue Aufgaben und Erinnerungen gehen an die hinterlegte E-Mail-Adresse.",
     "notifyWithoutLoginHelp": "Personen ohne Login bekommen nur E-Mails, wenn du das hier einschaltest: neue Aufgaben und Erinnerungen an die hinterlegte Adresse. Abmelden kann die Person sich ohne Login nicht selbst.",
     "notifyWithoutLoginNeedsEmail": "Dafür braucht die Person eine E-Mail-Adresse.",
+    "notifyWithoutLoginNeedsAccess": "Einschalten darf nur, wer das Recht «Benutzer & Rollen verwalten» hat.",
     "membershipHelp": "Eintritt und Austritt steuern, in welchen Anwesenheitslisten die Person erscheint. «Inaktiv» kennzeichnet die Person als nicht mehr aktiv und sperrt einen Login, ohne Daten zu löschen."
   },
   "toasts": {
@@ -321,7 +322,8 @@
       "not_found": "nicht gefunden",
       "failed": "fehlgeschlagen",
       "protected": "Schutzregel, z. B. letzter Admin",
-      "user_limit": "Benutzerlimit erreicht"
+      "user_limit": "Benutzerlimit erreicht",
+      "email_taken": "E-Mail schon für einen Login vergeben"
     }
   },
   "importModal": {

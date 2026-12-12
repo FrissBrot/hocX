@@ -43,7 +43,7 @@
     "date": "Data",
     "datePlaceholder": "Data",
     "delete": "Elimina",
-    "deleteConfirmMessage": "Eliminare definitivamente questo verbale? L'operazione non può essere annullata.",
+    "deleteConfirmMessage": "Eliminare definitivamente questo verbale? Le richieste inserite nell’editor vengono eliminate con esso; quelle presentate in anticipo attendono di nuovo la prossima seduta. L'operazione non può essere annullata.",
     "deleteFailed": "Impossibile eliminare il verbale",
     "deleteProtocol": "Elimina verbale",
     "deleted": "Verbale \"{name}\" eliminato",
@@ -276,7 +276,8 @@
       "trackChanges": "Traccia modifiche",
       "backShort": "Verbali",
       "searchShort": "Cerca",
-      "outlineToggle": "Struttura"
+      "outlineToggle": "Struttura",
+      "designChange": "Modifica layout"
     },
     "frozenBannerTitle": "Concluso",
     "frozenBannerText": "Questi dati sono congelati e di sola lettura. Il PDF firmato è stato generato.",
@@ -499,6 +500,7 @@
   "nobody": "Nessuno",
   "openEventOverview": "Apri panoramica eventi",
   "openFinesFromEarlierProtocols": "Multe aperte da verbali precedenti",
+  "fineNotInPdfDraft": "non nel PDF – da una bozza",
   "participantCountAbbr": "Part.",
   "participantFallback": "Partecipante",
   "pendingLabel": "In sospeso",
@@ -782,5 +784,69 @@
   "listHiddenNoPermission": "Non esiste ancora uno stato registrato di questa lista. La lista attuale è visibile solo con il permesso «Modificare le sedute».",
   "linkedListEntryHiddenNoPermission": "Voce della lista visibile solo con il permesso «Modificare le sedute»",
   "fineRefundedLater": "Rimborsata in seguito",
-  "todoPredecessorHidden": "Non tutti i compiti aperti del verbale precedente sono stati ripresi."
+  "todoPredecessorHidden": "Non tutti i compiti aperti del verbale precedente sono stati ripresi.",
+  "hiddenBlockHelpTopic": "Perché nascosto?",
+  "hiddenBlockHelp": "Questo blocco è impostato nel suo componente per essere nascosto durante la verbalizzazione («Mostra nell’editor» è disattivato). Durante la preparazione lo vedi attenuato per poterlo controllare. {pdf, select, yes {Compare comunque nel PDF («Mostra nel PDF» è attivo).} other {Non compare nel PDF.}} Puoi modificarlo in Blocchi, nel blocco.",
+  "readingCircle": {
+    "label": "Cerchia di lettura",
+    "none": "Nessuna cerchia di lettura (regola precedente)",
+    "archivedOption": "{name} (archiviata)",
+    "chip": "Cerchia di lettura: {name}",
+    "chipNone": "Nessuna cerchia di lettura",
+    "chipLoading": "Cerchia di lettura …",
+    "modalTitle": "Cerchia di lettura",
+    "protocolHelp": "Solo i membri della cerchia di lettura leggono questo verbale, e solo quando è concluso; non vedono mai le bozze. Chi ha «Vedere le bozze» continua a vederlo. Senza cerchia di lettura vale la regola precedente.",
+    "templateLabel": "Cerchia di lettura predefinita",
+    "templateHelp": "I nuovi verbali di questo modello riprendono questa cerchia di lettura. I verbali esistenti non cambiano.",
+    "manageLink": "Gestire le cerchie di lettura",
+    "saved": "Cerchia di lettura salvata",
+    "saveFailed": "Non è stato possibile salvare la cerchia di lettura.",
+    "loadFailed": "Non è stato possibile caricare le cerchie di lettura.",
+    "apiErrors": {
+      "circle_archived": "Le cerchie di lettura archiviate non possono più essere scelte."
+    }
+  },
+  "classification": {
+    "open": "Classificazione: {level} – dettagli",
+    "modalTitle": "Classificazione",
+    "loading": "Caricamento …",
+    "loadFailed": "Non è stato possibile caricare la classificazione.",
+    "levelHelp": {
+      "public": "Pubblico: può essere mostrato anche fuori dall'organizzazione.",
+      "internal": "Interno: lo leggono tutte le persone autorizzate a leggere il verbale.",
+      "confidential": "Confidenziale: solo persone il cui ruolo vede «Confidenziale» e che hanno effettuato l'accesso con un secondo fattore – in un circolo di lettura anche chi redige i verbali del circolo (con secondo fattore).",
+      "strictly_confidential": "Strettamente confidenziale: solo nella cassaforte."
+    },
+    "reason": {
+      "fines": "multe",
+      "personnel": "entrate e uscite"
+    },
+    "projectedMinimum": "Contiene {reasons}: alla chiusura il verbale diventa almeno «{level}».",
+    "exceptionActive": "Contiene {reasons} ma resta «Interno»: l'organizzazione e questo modello di seduta lo consentono.",
+    "legacyHint": "Contiene {reasons}. Il verbale è precedente alla classificazione e resta «Interno» finché qualcuno non lo innalza.",
+    "minimumHint": "Livello minimo dal contenuto: «{level}». Più basso solo tramite l'eccezione dell'organizzazione.",
+    "label": "Livello",
+    "chooseHelp": "Chi modifica il verbale può innalzare il livello. Abbassarlo richiede una motivazione e la conferma con il secondo fattore.",
+    "finalHint": "Un verbale chiuso mantiene il suo livello (è stampato nel PDF). Per cambiarlo, riaprire il verbale.",
+    "lowerTitle": "Abbassare il livello",
+    "lowerDescription": "In seguito più persone leggeranno il verbale. La motivazione viene salvata con il tuo nome.",
+    "lowerConfirm": "Abbassare il livello",
+    "stepUpDescription": "Conferma l'abbassamento del livello con il tuo secondo fattore.",
+    "saved": "Classificazione salvata",
+    "saveFailed": "Non è stato possibile salvare la classificazione.",
+    "apiErrors": {
+      "classification_level_invalid": "Questo livello non può essere scelto per i verbali.",
+      "classification_protocol_final": "Il verbale è chiuso. Riaprilo prima di modificarlo.",
+      "classification_reason_required": "Indica una motivazione.",
+      "classification_above_clearance": "Non puoi scegliere questo livello: poi non potresti più leggere tu stesso il verbale.",
+      "classification_mfa_required": "Per abbassare il livello devi aver effettuato l'accesso con un secondo fattore.",
+      "classification_exception_not_allowed": "L'organizzazione non consente questa eccezione (Accesso › Sicurezza).",
+      "classification_not_held": "Non puoi assegnare questo livello perché il tuo ruolo non lo vede."
+    },
+    "templateLabel": "Classificazione dei nuovi verbali",
+    "templateHelp": "I nuovi verbali di questo modello iniziano con questo livello. Multe o entrate e uscite rendono comunque un verbale «Confidenziale» alla chiusura.",
+    "templateException": "I verbali possono restare «Interno» nonostante multe o entrate e uscite",
+    "templateExceptionHelp": "Possibile solo se l'organizzazione lo consente in Accesso › Sicurezza.",
+    "templateStepUp": "Conferma la modifica della classificazione con il tuo secondo fattore."
+  }
 }

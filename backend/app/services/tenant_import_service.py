@@ -27,7 +27,7 @@ from typing import Any
 from uuid import uuid4
 
 from sqlalchemy import inspect as sa_inspect
-from sqlalchemy import select, text
+from sqlalchemy import select, text, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
@@ -40,6 +40,8 @@ from app.core.storage import MAIN, get_object_store, namespace_for_root, new_obj
 from app.core.secret_crypto import decrypt_secret, encrypt_secret
 from app.core.security import hash_password
 from app.models import (
+    Circle,
+    CircleMember,
     AppUser,
     ProtocolTodoAssignee,
     ProtocolTodoFile,
@@ -52,6 +54,7 @@ from app.models import (
     DocumentExport,
     DocumentRegistry,
     DocumentAsset,
+    TenantOrganizationDetails,
     DocumentBrand,
     DocumentBrandRevision,
     DocumentComponent,
@@ -101,6 +104,7 @@ from app.models import (
     TenantStoragePackage,
     UserMfaFactor,
     UserProtocolAccess,
+    ProtocolWriter,
     UserProtocolScroll,
     UserTemplateAccess,
     WordImportDocument,
@@ -151,7 +155,7 @@ from app.services.tenant_transfer_common import (
     replace_public_ids,
 )
 
-SUPPORTED_FORMAT_VERSIONS = {2, 3, 4, 5, 6, 7, 8, 9, 10}  # 10: Listen-Spalten (list_column, values_json; ältere über den v1-Adapter); 9: Rollen je Mandant (RBAC); 8: Baustein-Bibliothek (ältere Archive: is_library = TRUE); 7: Document Studio; 6: Dokumentenregister; 5: Dokument-Engine (Hausstile statt Dokumentvorlagen)  # 2: separate user_tenant_role table; 3: role on app_user
+SUPPORTED_FORMAT_VERSIONS = {2, 3, 4, 5, 6, 7, 8, 9, 10, 11}  # 11: Kreise/Lesekreise; 10: Listen-Spalten (list_column, values_json; ältere über den v1-Adapter); 9: Rollen je Mandant (RBAC); 8: Baustein-Bibliothek (ältere Archive: is_library = TRUE); 7: Document Studio; 6: Dokumentenregister; 5: Dokument-Engine (Hausstile statt Dokumentvorlagen)  # 2: separate user_tenant_role table; 3: role on app_user
 
 # Zip-bomb guard, same idea as file_service.py's MAX_ZIP_ENTRIES/MAX_ZIP_TOTAL_BYTES for the
 # word-import ZIP upload, just scaled up: a full-tenant export can legitimately contain many
@@ -451,7 +455,13 @@ class TenantImportService:
         group_map = self._import_simple(GroupEntity, self._t("group_entity"), "group_entity", {"tenant_id": new_tenant.id})
         self._import_simple(Leader, self._t("leader"), "leader", {"tenant_id": new_tenant.id})
         participant_map = self._import_participants(new_tenant.id)
+        # Kreise (1.15, K2) vor Vorlagen und Protokollen; ältere Archive haben keine
+        self._circle_map = self._import_circles(new_tenant.id, participant_map)
         cycle_config_map = self._import_simple(CycleConfig, self._t("cycle_config"), "cycle_config", {"tenant_id": new_tenant.id})
+        # Stammdaten der Organisation (1.15; ältere Exporte haben keine)
+        for row in self._t("tenant_organization_details")[:1]:
+            self.db.add(self._build(TenantOrganizationDetails, self._resolve_row("tenant_organization_details", row), {"tenant_id": new_tenant.id}))
+            self.db.flush()
         document_style_map = self._import_document_brands(new_tenant.id)
         event_map = self._import_events(new_tenant.id, group_map, participant_map)
         # Fuer im Editor gewaehlte (als public UUID gespeicherte) Referenzen in Block-Snapshots,
@@ -553,6 +563,7 @@ class TenantImportService:
         self._import_user_template_access(new_tenant.id, template_map)
         self._import_user_protocol_access(new_tenant.id, protocol_map)
         self._import_user_protocol_scrolls(protocol_map)
+        self._import_protocol_writers(new_tenant.id, protocol_map)
         return new_tenant
 
     def _restore_todo_snapshots(self, protocol_map: dict[int, int], protocol_element_block_map: dict[int, int]) -> None:
@@ -610,6 +621,10 @@ class TenantImportService:
             # kommen nie aus dem Archiv) - ein Nonprofit-Plan wäre sonst ohne Prüfung gebucht.
             self.warnings.append(f"Preisplan '{data['plan_code']}' ist nur für zugelassene Nonprofit-Organisationen - Mandant ohne Plan importiert.")
             overrides["plan_code"] = None
+        if "fines_enabled" not in (self.tables.get("tenant") or {}):
+            # Archive vor 1.15 kennen den Bussen-Schalter nicht (Migration 1040): an, wenn das
+            # Archiv Bussen-Daten enthält (wie der Bestandsschutz der Migration), sonst aus
+            overrides["fines_enabled"] = self._archive_has_fines()
         new_tenant = self._build(Tenant, data, overrides)
         self.db.add(new_tenant)
         self.db.commit()
@@ -644,6 +659,43 @@ class TenantImportService:
             return None
         return {row["user_id"]: row["role_id"] for row in self._t("user_tenant_role") if row.get("user_id")}
 
+    def _import_circles(self, new_tenant_id: int, participant_map: dict[int, int]) -> dict[int, int]:
+        """Kreise (Format 11+). Mitglieder über die bereits importierten Rollen (_role_map) und
+        Personen (participant_map); was sich nicht abbilden lässt, fällt mit Warnung weg - der Kreis
+        wird enger, nie weiter."""
+        circle_map: dict[int, int] = {}
+        for row in self._t("circle"):
+            circle = self._build(Circle, self._resolve_row("circle", row), {"tenant_id": new_tenant_id, "created_by": None})
+            self.db.add(circle)
+            self.db.flush()
+            circle_map[row["id"]] = circle.id
+        role_map = getattr(self, "_role_map", {})
+        for row in self._t("circle_member"):
+            circle_id = circle_map.get(row.get("circle_id"))
+            kind = row.get("kind")
+            role_id = role_map.get(row.get("role_id")) if kind == "role" else None
+            user_id = participant_map.get(row.get("user_id")) if kind == "user" else None
+            if circle_id is None or (role_id is None and user_id is None):
+                self.warnings.append(f"Kreis-Mitglied {row.get('id')}: Rolle oder Person fehlt im Export, übersprungen.")
+                continue
+            self.db.add(CircleMember(tenant_id=new_tenant_id, circle_id=circle_id, kind=kind, role_id=role_id, user_id=user_id))
+        self.db.commit()
+        return circle_map
+
+    def _imported_reading_circle(self, new_tenant_id: int, old_id: int | None) -> int | None:
+        """Lesekreis eines importierten Protokolls. Fehlt der Kreis im Archiv, wird er nie zu «kein
+        Kreis» (= weiter lesbar): ein leerer Ersatzkreis hält das Protokoll für Leser verschlossen."""
+        if old_id is None:
+            return None
+        mapped = self._circle_map.get(old_id)
+        if mapped is None:
+            placeholder = Circle(tenant_id=new_tenant_id, name=f"Lesekreis (Import {old_id})")
+            self.db.add(placeholder)
+            self.db.flush()
+            self._circle_map[old_id] = mapped = placeholder.id
+            self.warnings.append(f"Lesekreis {old_id} fehlt im Export: leerer Ersatzkreis angelegt.")
+        return mapped
+
     def _import_roles(self, new_tenant_id: int) -> None:
         """Format 9+: Rollen des Mandanten. Die Standardrollen legt der Trigger beim Anlegen des
         Mandanten an - übernommen werden Name, Beschreibung und Berechtigungen (admin bleibt fest),
@@ -674,6 +726,8 @@ class TenantImportService:
                 permissions=row.get("permissions") or [],
                 require_mfa=bool(row.get("require_mfa")),
                 scopes=row.get("permission_scopes") or {},
+                # Höchststufe der Klassifizierung (1.15); ältere Exporte ohne Angabe: Standard der Rolle
+                max_classification=row.get("max_classification") if isinstance(row.get("max_classification"), int) else None,
             )
             self._role_map[row["id"]] = role.id
         self.db.commit()
@@ -1406,6 +1460,8 @@ class TenantImportService:
                 "cycle_config_id": cycle_config_map.get(data["cycle_config_id"]) if data.get("cycle_config_id") else None,
                 # Eigener Bussentarif der Vorlage (0137); ältere Exporte kennen die Spalten nicht.
                 "fine_account_id": finance_account_map.get(data["fine_account_id"]) if data.get("fine_account_id") else None,
+                # Standard-Lesekreis (1.15); ohne Gegenstück kein Standard (betrifft nur neue Protokolle)
+                "default_reading_circle_id": self._circle_map.get(data["default_reading_circle_id"]) if data.get("default_reading_circle_id") else None,
             })
             self.db.add(new_row)
             self.db.flush()
@@ -1842,10 +1898,15 @@ class TenantImportService:
                 # Die Todo-Momentaufnahme referenziert Block-IDs des Quellmandanten - sie wird
                 # nach dem Import der Blöcke umgeschrieben (_restore_todo_snapshots).
                 "todos_snapshot_json": None,
+                "reading_circle_id": self._imported_reading_circle(new_tenant_id, data.get("reading_circle_id")),
             })
             self.db.add(new_row)
             self.db.flush()
             id_map[row["id"]] = new_row.id
+        # Trigger trg_protocol_default_reading_circle: ohne Lesekreis exportiert = ohne Lesekreis importiert
+        without = [id_map[row["id"]] for row in self._t("protocol") if row["id"] in id_map and not row.get("reading_circle_id")]
+        if without:
+            self.db.execute(update(Protocol).where(Protocol.id.in_(without), Protocol.tenant_id == new_tenant_id).values(reading_circle_id=None))
         self.db.commit()
         return id_map
 
@@ -2401,6 +2462,24 @@ class TenantImportService:
         self.db.add(FineTariff(tenant_id=new_tenant_id, account_id=account_id, amount_late=amount_late, amount_absent=amount_absent))
         self.db.commit()
 
+    def _archive_has_fines(self) -> bool:
+        """Dieselben Merkmale wie der Bestandsschutz in Migration 1040: Bussen, Tarifgruppen, Regeln,
+        ein Vereinstarif mit Betrag oder Konto, eine Vorlage mit eigenem Tarif, ein Bussen-Block."""
+        if self._t("attendance_fine") or self._t("todo_fine") or self._t("fine_tariff_group") or self._t("todo_fine_rule"):
+            return True
+        if any(float(row.get("amount_late") or 0) > 0 or float(row.get("amount_absent") or 0) > 0 or row.get("account_id") is not None
+               for row in self._t("fine_tariff")):
+            return True
+        if any(row.get("fine_tariff_override") for row in self._t("template")):
+            return True
+        for row in self._t("element_definition"):
+            config = row.get("configuration_json") or {}
+            code = row.get("element_type_id")
+            # Archive tragen den Typ als Code oder als ID (LOOKUP_COLUMNS); 14 = fine_list, 9 = attendance
+            if code in (14, "fine_list") or (code in (9, "attendance") and isinstance(config, dict) and config.get("fines_enabled")):
+                return True
+        return False
+
     def _import_tenant_settings(self, new_tenant_id: int) -> None:
         feature_rows = list(self._t("tenant_feature"))
         imported: set[str] = set()
@@ -2418,6 +2497,15 @@ class TenantImportService:
             for code in FEATURES_GRANDFATHERED_0158:
                 if code not in imported and self.db.get(Feature, code) is not None:
                     self.db.add(TenantFeature(tenant_id=new_tenant_id, feature_code=code, access="full", source="addon"))
+        # Archive vor 1.15 (Migration 1040): das Bussen-System steckte in finance - fines mit
+        # demselben Zugang und derselben Quelle wie finance übernehmen (Bestandsschutz)
+        if "fines" not in imported and self.db.get(Feature, "fines") is not None:
+            self.db.flush()
+            finance = self.db.scalars(
+                select(TenantFeature).where(TenantFeature.tenant_id == new_tenant_id, TenantFeature.feature_code == "finance")
+            ).first()
+            if finance is not None:
+                self.db.add(TenantFeature(tenant_id=new_tenant_id, feature_code="fines", access=finance.access, source=finance.source))
         for row in self._t("tenant_storage_package"):
             if self.db.get(StoragePackage, row.get("package_code")) is None:
                 self.warnings.append(f"Speicherpaket '{row.get('package_code')}' existiert auf dieser Installation nicht - übersprungen.")
@@ -2547,6 +2635,20 @@ class TenantImportService:
             # Composite primary key: build_row intentionally only drops a literal `id`,
             # so both remapped key columns are supplied explicitly here.
             self.db.add(self._build(UserProtocolScroll, data, {"protocol_id": new_protocol_id}))
+        self.db.commit()
+
+    def _import_protocol_writers(self, new_tenant_id: int, protocol_map: dict[int, int]) -> None:
+        """Schreibende der Protokolle (Vier-Augen-Prinzip, E2). Das Konto muss im neuen Mandanten
+        auflösbar sein, sonst entfällt die Zeile mit Warnung (user_id ist Teil des Schlüssels)."""
+        for row in self._t("protocol_writer"):
+            data = self._resolve_row("protocol_writer", row)
+            new_protocol_id = protocol_map.get(row["protocol_id"])
+            if new_protocol_id is None:
+                continue
+            if data.get("user_id") is None:
+                self._warn_missing_user("protocol_writer", row.get("user_id"))
+                continue
+            self.db.add(self._build(ProtocolWriter, data, {"tenant_id": new_tenant_id, "protocol_id": new_protocol_id}))
         self.db.commit()
 
 

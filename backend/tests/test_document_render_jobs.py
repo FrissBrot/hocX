@@ -160,3 +160,20 @@ def test_closed_protocol_with_final_pdf_is_done_immediately_without_worker(db):
     # Ausdrücklich andere Sprache: neues PDF über den Worker
     french = asyncio.run(routes.render_document(DocumentRequest(protocol_id=protocol.public_id, document_type="protocol", language="fr"), db=db, user=user))
     assert french.status == "queued"
+
+
+def test_late_result_of_a_recovered_job_does_not_overwrite_the_new_attempt(db):
+    """F-147: ein als hängend zurückgestellter und neu gezogener Auftrag nimmt kein Ergebnis des alten Laufs an."""
+    tenant, protocol, _user = _world(db)
+    job = _job(db, tenant.id, protocol.id, status="running")
+    db.execute(text("UPDATE document_render_job SET attempts = 2 WHERE id = :id"), {"id": job.id})
+
+    assert document_render_jobs._finish(db, job.id, attempt=1, status="done", rollback=False) is False
+    db.expire_all()
+    assert db.get(DocumentRenderJob, job.id).status == "running"
+
+    assert document_render_jobs._finish(db, job.id, attempt=2, status="done", rollback=False) is True
+    db.expire_all()
+    assert db.get(DocumentRenderJob, job.id).status == "done"
+    # abgeschlossen bleibt abgeschlossen
+    assert document_render_jobs._finish(db, job.id, attempt=2, status="failed", rollback=False) is False

@@ -41,6 +41,7 @@ from app.schemas.mfa import (
     MfaPendingLoginRead,
     MfaSkipRequest,
     MfaTicketRequest,
+    PasskeySetupStartRequest,
     PasskeyAssertionStartRead,
     PasskeyAssertionVerifyRequest,
     PasskeyRegistrationComplete,
@@ -320,11 +321,13 @@ class AuthService:
     @staticmethod
     def _may_use_bridge(user: AppUser | None, bridge: domain_bridge_service.BridgeToken) -> bool:
         """Dieselben Kontoprüfungen wie bei jedem Request (get_optional_current_user), schon beim
-        Einlösen: aktiv, Login erlaubt, keine Session-Beendigung seit Ausstellung des Tokens."""
+        Einlösen: aktiv, Login erlaubt, nicht ausgetreten, keine Session-Beendigung seit Ausstellung
+        des Tokens. ``has_left`` (F-349): bisher erst beim nächsten Request abgewiesen."""
         return (
             user is not None
             and user.is_active
             and user.login_enabled
+            and not user.has_left
             and not domain_bridge_service.token_predates_session_revoke(user.session_revoke_at, bridge.issued_at)
         )
 
@@ -442,7 +445,7 @@ class AuthService:
     def start_login_passkey_setup(
         self,
         db: Session,
-        payload: MfaTicketRequest,
+        payload: PasskeySetupStartRequest,
         *,
         request_host: str | None,
         request_origin: str,
@@ -452,6 +455,7 @@ class AuthService:
             payload.ticket,
             request_host=request_host,
             request_origin=request_origin,
+            reset_token=payload.reset_token,
         )
 
     def complete_login_passkey_setup(

@@ -1,0 +1,59 @@
+{
+  "people": {
+    "placeholder": "Personne ou groupe …",
+    "placeholderPeople": "Personne …",
+    "searchPlaceholder": "Rechercher une personne ou un groupe …",
+    "listLabel": "Personnes responsables",
+    "remove": "Retirer {name}",
+    "count": "{count, plural, one {# personne} other {# personnes}}",
+    "fromGroup": "du groupe {names}",
+    "fromGroups": "des groupes {names}",
+    "groupName": "« {name} »",
+    "groupOption": "Groupe « {name} » · {count, plural, one {# personne} other {# personnes}}"
+  },
+  "mode": {
+    "noteIndividual": "Cela crée une tâche collective avec {count, plural, one {# tâche individuelle} other {# tâches individuelles}}. Chaque personne ne voit que la sienne et « x sur {count} ».",
+    "noteShared": "Une tâche pour les {count} personnes. Dès que quelqu'un la termine, elle est terminée pour tous."
+  },
+  "notes": {
+    "forAll": "Notes pour tous",
+    "placeholderAll": "Ce que tout le monde doit savoir …"
+  },
+  "collect": {
+    "label": "Collecter comme remise",
+    "helpCollective": "Chaque personne reçoit un champ de remise, p. ex. pour l'attestation de cours, et téléverse le fichier dans sa tâche. La tâche se termine avec le fichier.",
+    "helpSingle": "La personne reçoit un champ de remise, p. ex. pour l'attestation de cours, et téléverse le fichier dans sa tâche. La tâche se termine avec le fichier.",
+    "needsPerson": "Choisissez d'abord une personne responsable.",
+    "link": "Aussi via un lien, sans connexion",
+    "linkHelp": "Uniquement pour qui reçoit le lien. Par défaut : interne uniquement."
+  },
+  "due": {
+    "label": "Échéance",
+    "labelAll": "Échéance pour tous",
+    "quickLabel": "Choisir rapidement l'échéance",
+    "nextSession": "Prochaine séance",
+    "inTwoWeeks": "Dans 2 semaines",
+    "endOfMonth": "Fin {month}",
+    "nextSessionSet": "Échéance à la prochaine séance."
+  },
+  "fine": {
+    "title": "Amende",
+    "switchLabel": "Amende en cas de délai manqué",
+    "on": "Automatique, selon les règles d'amendes de l'organisation.",
+    "off": "Pas d'amende pour cette tâche.",
+    "noteIndividual": "S'applique à chaque personne individuellement, selon son propre délai – aussi pour les personnes ajoutées plus tard.",
+    "noteShared": "S'applique une fois à la tâche commune.",
+    "failed": "La tâche a été créée, mais l'amende n'a pas pu être désactivée."
+  },
+  "more": {
+    "toggle": "Autres indications",
+    "summary": "Statut, fichiers, procès-verbal"
+  },
+  "submit": {
+    "create": "Créer la tâche",
+    "createWithCollect": "Créer la tâche avec remise",
+    "collective": "Créer la tâche collective",
+    "collectiveWithCollect": "Créer la tâche collective avec remise",
+    "hint": "{shortcut} crée"
+  }
+}

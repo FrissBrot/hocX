@@ -237,5 +237,64 @@
     "participant": "Una persona tra i membri",
     "participants": "Più persone tra i membri",
     "event": "Collegamento a un evento"
+  },
+  "import": {
+    "action": "Importa (CSV/Excel)",
+    "title": "Importa voci: {name}",
+    "description": "Aggiungi voci da un file CSV o Excel. Le colonne vengono associate tramite il nome, le persone tramite nome o e-mail e gli eventi tramite data e titolo.",
+    "columns": {
+      "row": "Riga",
+      "status": "Stato"
+    },
+    "summary": {
+      "create": "{count, plural, one {# nuova voce} other {# nuove voci}}",
+      "update": "{count, plural, one {# voce verrà aggiornata} other {# voci verranno aggiornate}}",
+      "open": "{count, plural, one {# valore non associato resta vuoto} other {# valori non associati restano vuoti}}",
+      "skipped": "{count, plural, one {# riga vuota ignorata} other {# righe vuote ignorate}}"
+    },
+    "row": {
+      "create": "Nuova",
+      "update": "Aggiornata"
+    },
+    "token": {
+      "ambiguous": "Ambiguo – scegli",
+      "notFound": "Non trovato",
+      "notAllowed": "Non associato senza il diritto di vedere le persone",
+      "willCreate": "Verrà creato come persona senza accesso",
+      "createOption": "– crea come persona –",
+      "leaveEmpty": "– lascia vuoto –",
+      "inactiveLabel": "{name} (inattivo)",
+      "chooseFor": "Scegli una corrispondenza per «{value}»"
+    },
+    "options": {
+      "update": "Aggiorna le voci esistenti",
+      "updateHelp": "Se il valore della colonna chiave è già nella lista, la riga modifica quella voce invece di aggiungerne una nuova. Le celle vuote mantengono il valore esistente.",
+      "keyColumn": "Colonna chiave",
+      "createPeople": "Crea le persone non trovate",
+      "createPeopleHelp": "Come persona senza accesso, solo per nomi (non per indirizzi e-mail).",
+      "keyRequired": "Obbligatorio: {column}"
+    },
+    "importRows": "{count, plural, one {Importa # riga} other {Importa # righe}}",
+    "toasts": {
+      "done": "Importazione completata: {created} nuove, {updated} aggiornate, {people} persone create",
+      "failed": "Importazione non riuscita",
+      "previewFailed": "Impossibile creare l’anteprima",
+      "templateFailed": "Impossibile creare il file di esempio"
+    },
+    "format": {
+      "text": "Testo libero",
+      "participant": "Una persona: «Nome Cognome», «Cognome Nome», «Cognome, Nome», nome visualizzato (soprannome), solo nome o e-mail",
+      "participants": "Più persone come per una persona, separate da virgola, punto e virgola o a capo",
+      "event": "Un evento: «GG.MM.AAAA – Titolo», solo la data o solo il titolo"
+    },
+    "errors": {
+      "list_import_key_invalid": "Questa colonna non può fungere da chiave (solo testo, una persona o un evento).",
+      "list_import_key_unmapped": "Associa prima la colonna chiave a una colonna del file.",
+      "list_import_create_forbidden": "Solo chi può gestire le persone può crearle.",
+      "list_import_too_many_people": "Troppe nuove persone in un file (al massimo {max}).",
+      "list_import_nothing_mapped": "Nessuna colonna del file è associata a una colonna della lista.",
+      "list_import_options_invalid": "Le opzioni di importazione non sono valide. Riapri la finestra di dialogo.",
+      "list_import_too_many_values": "Troppi valori di persone o eventi in un file (al massimo {max})."
+    }
   }
 }

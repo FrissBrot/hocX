@@ -42,6 +42,8 @@ from app.core.trash_scope import include_trashed
 from app.core.config import settings
 from app.core.secret_crypto import decrypt_secret
 from app.models import (
+    Circle,
+    CircleMember,
     AppUser,
     TenantAdminNote,
     TenantRole,
@@ -60,6 +62,7 @@ from app.models import (
     DocumentAsset,
     DocumentBrand,
     DocumentBrandRevision,
+    TenantOrganizationDetails,
     DocumentComponent,
     DocumentTemplate,
     DocumentTemplateAssignment,
@@ -106,6 +109,7 @@ from app.models import (
     TenantStoragePackage,
     TenantTrust,
     UserProtocolAccess,
+    ProtocolWriter,
     UserProtocolScroll,
     UserMfaFactor,
     UserTemplateAccess,
@@ -144,7 +148,7 @@ from app.services.tenant_transfer_common import (
 # Bumped 8 -> 9: Rollen je Mandant (RBAC, Migration 0156): tenant_role (inkl. Berechtigungen) und an
 # jedem app_user "role_refs" (exportierte tenant_role-IDs) statt role_id als Code. Ältere Formate
 # importiert TenantImportService weiter (Code -> Standardrolle).
-FORMAT_VERSION = 10  # 10: Listenspalten (list_column, list_entry.values_json; ältere Exporte über den v1-Adapter); 9: Rollen je Mandant; 8: Baustein-Bibliothek (element_definition.is_library); 7: Document Studio (Brand-Profile, Assets, Vorlagen, Komponenten, Zuweisungen); 6: Dokumentenregister; 5: Dokument-Engine (Hausstile, Stil-Assets, Rezepte, document_export)
+FORMAT_VERSION = 11  # 11: Kreise/Lesekreise (circle, circle_member, template.default_reading_circle_id, protocol.reading_circle_id); 10: Listenspalten (list_column, list_entry.values_json; ältere Exporte über den v1-Adapter); 9: Rollen je Mandant; 8: Baustein-Bibliothek (element_definition.is_library); 7: Document Studio (Brand-Profile, Assets, Vorlagen, Komponenten, Zuweisungen); 6: Dokumentenregister; 5: Dokument-Engine (Hausstile, Stil-Assets, Rezepte, document_export)
 ExportScope = Literal["structure", "structure_lists", "full", "full_abgabebox"]
 
 
@@ -334,6 +338,10 @@ class TenantExportService:
             row["storage_path"] = self._register_file(settings.storage_root, asset.storage_path, f"files/document_assets/{asset.id}")
             asset_rows.append(row)
         tables["document_asset"] = asset_rows
+        # Stammdaten der Organisation (1.15, Fusszeile der Dokumente)
+        tables["tenant_organization_details"] = self._rows(
+            db.scalars(select(TenantOrganizationDetails).where(TenantOrganizationDetails.tenant_id == tenant_id)).all(), "tenant_organization_details"
+        )
         brands = db.scalars(select(DocumentBrand).where(DocumentBrand.tenant_id == tenant_id)).all()
         tables["document_brand"] = self._rows(brands, "document_brand")
         brand_ids = [brand.id for brand in brands]
@@ -364,6 +372,17 @@ class TenantExportService:
             row["system_key"] = system_keys.get(row.get("document_template_id"))
         tables["document_template_assignment"] = assignment_rows
 
+        # Kreise (1.15, K2): Mitglieder als Verweise auf exportierte Rollen- bzw. Personen-IDs
+        tables["circle"] = [
+            {key: value for key, value in row.items() if key != "tenant_id"}
+            for row in self._rows(db.scalars(select(Circle).where(Circle.tenant_id == tenant_id).order_by(Circle.id)).all(), "circle")
+        ]
+        tables["circle_member"] = [
+            {key: value for key, value in row.items() if key != "tenant_id"}
+            for row in self._rows(
+                db.scalars(select(CircleMember).where(CircleMember.tenant_id == tenant_id).order_by(CircleMember.id)).all(), "circle_member"
+            )
+        ]
         templates = db.scalars(select(Template).where(Template.tenant_id == tenant_id)).all()
         tables["template"] = self._rows(templates, "template")
         template_ids = [t.id for t in templates]
@@ -706,6 +725,10 @@ class TenantExportService:
             if protocol_ids
             else [],
             "user_protocol_scroll",
+        )
+        # Schreibende je Protokoll (Vier-Augen-Prinzip, E2, Migration 1060): Konten als E-Mail/ID wie die Zugriffe
+        tables["protocol_writer"] = self._rows(
+            db.scalars(select(ProtocolWriter).where(ProtocolWriter.tenant_id == tenant_id)).all(), "protocol_writer"
         )
         # Cycle snapshots of the Listen feature (historical record, see
         # table_snapshot_service.py) - the import remaps the row copies inside snapshot_json.

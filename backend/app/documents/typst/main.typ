@@ -2,7 +2,7 @@
 // compiler.py) und setzt Seiten, Seitenvorlagen (Kopf, Fuss, Hintergrund), Titelseite und die
 // Inhaltssegmente. Gestaltung kommt ausschliesslich aus den Daten (Brand-Profil, Vorlage).
 
-#import "theme.typ": make-ctx
+#import "theme.typ": box-mark, make-ctx, node-mark
 #import "layout.typ": render-marked, render-node, render-nodes, verify-block
 #import "lib/core.typ": restriction-note
 
@@ -37,7 +37,35 @@
   let source = if use-first { first } else { master }
   let node = source.at(slot, default: none)
   let hidden = stationery != none and stationery-path() != none and stationery.at(if slot == "header" { "hide_header" } else { "hide_footer" }, default: false)
-  if node != none and not hidden { render-node(ctx, node) }
+  // Vorlage blendet Kopf- bzw. Fusszeile ganz aus (Studio «Kopf- und Fusszeile» → «Ausgeblendet»)
+  let off = brand.at(if slot == "header" { "header_visible" } else { "footer_visible" }, default: true) == false
+  // «Logo mittig» (Studio, 1.15): Logo zentriert über der Zeile der Seitenvorlage
+  let center-logo = if slot == "header" { brand.at("header_logo_center", default: none) } else { none }
+  if not hidden and not off and (node != none or center-logo != none) {
+    // Positionsmarken der Kopf-/Fusszeile und ihres Logos (Designer D2, nur Vorschau)
+    node-mark(ctx, "master:" + slot, "start")
+    if center-logo != none {
+      let scale = brand.at("header_logo_scale", default: 1)
+      align(center, box-mark(ctx, "master:logo", image("/" + center-logo, height: 9mm * scale, fit: "contain")))
+      if node != none { v(1mm, weak: true) }
+    }
+    if node != none { render-node(ctx, node) }
+    node-mark(ctx, "master:" + slot, "end")
+  }
+}
+
+// Klassifizierung (K3): Vermerk «Vertraulich» auf jeder Seite oben rechts, unabhängig von der
+// Vorlage (service.prepare setzt flags.classification nur ab «vertraulich»). Im Vordergrund der
+// Seite und mit festen Farben (schwarz auf weiss): weder Kopfzeile, Farbbänder, Hintergrund noch
+// Farben aus Vorlage oder Erscheinungsbild («Design ändern», D4) können ihn verdecken.
+#let classification-mark = doc.flags.at("classification", default: none)
+#let classification-layer() = {
+  if classification-mark != none and classification-mark != "" {
+    place(top + right, dx: -6mm, dy: 4mm, box(
+      fill: white, stroke: 0.6pt + black, inset: (x: 2mm, y: 1mm),
+      text(size: 7.5pt, weight: "bold", fill: black, upper(classification-mark)),
+    ))
+  }
 }
 
 #let background-content(master, first, draft-watermark) = {
@@ -66,6 +94,7 @@
     header: slot-content(master, first, "header"),
     footer: slot-content(master, first, "footer"),
     background: background-content(master, first, none),
+    foreground: classification-layer(),
   )
 }
 

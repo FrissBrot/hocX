@@ -70,7 +70,8 @@ describe("TodoCollectiveModal", () => {
 
   it("removes a person by deleting her own todo", async () => {
     const onUpdated = mount();
-    fireEvent.click(screen.getByRole("button", { name: "Mia Frei entfernen" }));
+    fireEvent.click(screen.getByRole("button", { name: "Aktionen für Mia Frei" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Mia Frei entfernen" }));
     await waitFor(() => expect(api).toHaveBeenCalledWith("/api/protocol-todos/c3", expect.objectContaining({ method: "DELETE" })));
     await waitFor(() => expect(onUpdated).toHaveBeenCalledWith(expect.objectContaining({ collective_total: 2 }), "c3"));
   });
@@ -98,10 +99,12 @@ describe("Sammelpendenz und Abgabe (1.14)", () => {
     render(<TodoCollectiveModal todo={parent} canEdit canCollectSubmission participants={people} tagSuggestions={[]} onClose={vi.fn()} onSaved={vi.fn()} onUpdated={vi.fn()} onDeleted={vi.fn()} />);
     fireEvent.click(await screen.findByRole("button", { name: "Abgabe erstellen" }));
     await waitFor(() => expect(api).toHaveBeenCalledWith("/api/protocol-todos/parent-1/create-submission", { method: "POST", body: JSON.stringify({ access_mode: "internal" }) }));
-    expect(await screen.findByText("Abgabe läuft")).toBeInTheDocument();
+    expect(await screen.findByText("Abgabe «Erste-Hilfe-Kurs besuchen» läuft")).toBeInTheDocument();
     expect(screen.getByText("3 Abgabefelder, 2 offen")).toBeInTheDocument();
     // Personen einer laufenden Abgabe entfernt man über ihr Abgabefeld
-    expect(screen.queryByRole("button", { name: "Mia Frei entfernen" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Aktionen für Mia Frei" }));
+    expect(screen.queryByRole("menuitem", { name: "Mia Frei entfernen" })).toBeNull();
+    expect(screen.getByRole("menuitem", { name: "Abgabefeld öffnen" })).toBeInTheDocument();
   });
 
   it("locks task, due date and people of the group task of a submission", async () => {
@@ -110,5 +113,79 @@ describe("Sammelpendenz und Abgabe (1.14)", () => {
     expect(screen.queryByRole("button", { name: "Offene abbrechen und abschliessen" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Löschen" })).toBeNull();
     expect(screen.getByText(/Sammelpendenz aus einer Abgabe/)).toBeInTheDocument();
+  });
+});
+
+describe("Detail der Sammelpendenz (1.15, Paket C)", () => {
+  const today = new Date();
+  const iso = (days: number) => { const d = new Date(today); d.setDate(d.getDate() + days); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+  const fromSubmission = [
+    { todo_id: "s1", participant_id: "p1", name: "Lea Huber", todo_status_code: "done", completed_at: `${iso(-5)}T10:00:00Z`, due: iso(-3), occasion_title: "Sommerfest", occasion_date: iso(-17), fine_running: false, fine_running_amount: null },
+    { todo_id: "s2", participant_id: "p2", name: "Nico Bär", todo_status_code: "open", completed_at: null, due: iso(-48), occasion_title: "Herbstwanderung", occasion_date: iso(-62), fine_running: true, fine_running_amount: null },
+    { todo_id: "s3", participant_id: "p3", name: "Mia Frei", todo_status_code: "open", completed_at: null, due: iso(8), occasion_title: "Jahresabschluss", occasion_date: iso(-6), fine_running: false, fine_running_amount: null },
+    { todo_id: "s4", participant_id: "p4", name: "Sara Keller", todo_status_code: "open", completed_at: null, due: iso(30), occasion_title: "Skiweekend", occasion_date: iso(16), opens_on: iso(16), fine_running: false, fine_running_amount: null },
+  ];
+  const submissionParent = { ...parent, submission_assignment_id: "sa-9", collective_members: fromSubmission, collective_total: 4, collective_done: 1 } as unknown as TodoListItem;
+
+  it("shows figures, occasion and the filters overdue and opens later", () => {
+    render(<TodoCollectiveModal todo={submissionParent} canEdit participants={people} tagSuggestions={[]} onClose={vi.fn()} onSaved={vi.fn()} onUpdated={vi.fn()} onDeleted={vi.fn()} />);
+    expect(screen.getByText("Nächste Frist")).toBeInTheDocument();
+    expect(screen.getByText("Herbstwanderung")).toBeInTheDocument();
+    expect(screen.getByText("seit 48 Tagen überfällig")).toBeInTheDocument();
+    // ohne Betrag (kein Kassen-/Berichtsrecht): nur das Badge, keine Spalte «Busse»
+    expect(screen.getByText("Busse läuft")).toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", { name: "Busse" })).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: /Überfällig/ }));
+    expect(screen.getByText("Nico Bär")).toBeInTheDocument();
+    expect(screen.queryByText("Mia Frei")).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: /Öffnet später/ }));
+    expect(screen.getByText("Sara Keller")).toBeInTheDocument();
+    expect(screen.queryByText("Nico Bär")).toBeNull();
+    // Entscheid 1: bei einer Abgabe kein «Offene abbrechen und abschliessen»
+    expect(screen.queryByRole("button", { name: "Offene abbrechen und abschliessen" })).toBeNull();
+  });
+
+  it("shows amounts in the fine column only when the backend sends them", () => {
+    const withAmounts = fromSubmission.map((member) => member.todo_id === "s2" ? { ...member, fine_running_amount: 10 } : member);
+    render(<TodoCollectiveModal todo={{ ...submissionParent, collective_members: withAmounts } as TodoListItem} canEdit participants={people} tagSuggestions={[]} onClose={vi.fn()} onSaved={vi.fn()} onUpdated={vi.fn()} onDeleted={vi.fn()} />);
+    expect(screen.getByRole("columnheader", { name: "Busse" })).toBeInTheDocument();
+    expect(screen.getByText(/läuft · .*10\.00/)).toBeInTheDocument();
+  });
+
+  it("leaves no fine trace when fines are switched off", () => {
+    const off = fromSubmission.map((member) => ({ ...member, fine_running: null }));
+    render(<TodoCollectiveModal todo={{ ...submissionParent, collective_members: off } as TodoListItem} canEdit showFine participants={people} tagSuggestions={[]} onClose={vi.fn()} onSaved={vi.fn()} onUpdated={vi.fn()} onDeleted={vi.fn()} />);
+    expect(screen.queryByText("Busse läuft")).toBeNull();
+    expect(screen.queryByText(/Busse:/)).toBeNull();
+    expect(api).not.toHaveBeenCalledWith("/api/protocol-todos/parent-1/fine", undefined);
+  });
+
+  it("summarises the fine in plain text and the switch saves automatic or none", async () => {
+    const onSaved = vi.fn();
+    api.mockImplementation((url: string, init?: { method?: string }) => {
+      if (url.endsWith("/fine") && !init?.method) return Promise.resolve({ fine_mode: "auto", rule_name: "Verspätet", can_manage: true, currency: "CHF", fine_fixed_amount: null, state: "ok", lines: [], total: 0, matching_rules: [] });
+      if (url.startsWith("/api/todo-fines/")) return Promise.resolve([]);
+      if (url === "/api/todo-fines") return Promise.resolve([{ todo_id: "c1", status: "pending" }, { todo_id: "x", status: "pending" }]);
+      if (url.endsWith("/details") && !init?.method) return Promise.resolve({ notes: "", files: [] });
+      return Promise.resolve(parent);
+    });
+    const running = members.map((member) => ({ ...member, fine_running: member.todo_id === "c3" }));
+    render(<TodoCollectiveModal todo={{ ...parent, collective_members: running } as TodoListItem} canEdit showFine participants={people} tagSuggestions={[]} onClose={vi.fn()} onSaved={onSaved} onUpdated={vi.fn()} onDeleted={vi.fn()} />);
+    expect(await screen.findByText(/Regel «Verspätet» \(automatisch\) · 1 laufen/)).toBeInTheDocument();
+    expect(await screen.findByText(/1 eingefroren/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("switch", { name: "Busse bei verpasster Frist" }));
+    expect(screen.getByText("Busse:").closest("p")).toHaveTextContent(/^Busse: keine Busse$/);
+    fireEvent.click(screen.getByRole("button", { name: "Speichern" }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalledOnce());
+    const put = api.mock.calls.find(([url, init]) => url === "/api/protocol-todos/parent-1/fine" && init?.method === "PUT");
+    expect(JSON.parse(put![1].body)).toMatchObject({ fine_mode: "none" });
+  });
+
+  it("opens the task of a person from the actions menu", () => {
+    const onOpenMember = vi.fn();
+    render(<TodoCollectiveModal todo={parent} canEdit onOpenMember={onOpenMember} participants={people} tagSuggestions={[]} onClose={vi.fn()} onSaved={vi.fn()} onUpdated={vi.fn()} onDeleted={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Aktionen für Nico Bär" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Pendenz öffnen" }));
+    expect(onOpenMember).toHaveBeenCalledWith("c2");
   });
 });

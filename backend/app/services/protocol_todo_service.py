@@ -30,6 +30,7 @@ from app.schemas.protocol import (
     TodoDetails,
     TodoDetailsUpdate,
     TodoListItem,
+    check_tag_count,
 )
 from app.notifications import inbox as inbox_notifications
 from app.notifications import todos as todo_notifications
@@ -86,16 +87,22 @@ class ProtocolTodoService:
         if not is_parent and todo.parent_id is None:
             return {"parent_id": None, "collective_total": None, "collective_done": None, "collective_members": None}
         members = None
+        due: dict = {}
         if is_parent:
             cache = db.info.get(_MEMBERS_CACHE) or {}
-            members = cache.pop(todo.id, None)
-            if members is None:
-                members = todo_collective_service.members_for(db, [todo.id])[todo.id]
+            raw = cache.pop(todo.id, None)
+            if raw is None:
+                raw = todo_collective_service.members_for(db, [todo.id])[todo.id]
+            parent_due = getattr(row, "resolved_due_date", None)
+            members = todo_collective_service.resolve_member_due(raw, parent_due)
+            # Nächste Frist der Personen (1.15) - nur an der Eltern-Pendenz wie die Namen
+            due = todo_collective_service.collective_due(raw, parent_due, today=todo_fine_service.today())
         return {
             "parent_id": public_id_service.resolve_public_id(db, ProtocolTodo, todo.parent_id) if todo.parent_id is not None else None,
             "collective_total": getattr(row, "collective_total", None),
             "collective_done": getattr(row, "collective_done", None),
             "collective_members": members,
+            **due,
         }
 
     def _common_fields(self, db: Session, row) -> dict:
@@ -173,7 +180,13 @@ class ProtocolTodoService:
         AccessService.protocol_visibility."""
         rows = self.repository.list_todo_blocks(db, tenant_id)
         if visible is not None:
-            rows = [row for row in rows if visible(SimpleNamespace(id=row.protocol_internal_id, status=row.protocol_status))]
+            rows = [
+                row for row in rows
+                if visible(SimpleNamespace(
+                    id=row.protocol_internal_id, status=row.protocol_status, reading_circle_id=row.protocol_reading_circle_id,
+                    classification=row.protocol_classification, classification_min=row.protocol_classification_min,
+                ))
+            ]
         return [
             {
                 "block_id": row.block_id,
@@ -401,6 +414,8 @@ class ProtocolTodoService:
             return None
         assignees_before = set(todo_notifications.assignee_ids(db, todo))
         values = payload.model_dump(exclude_unset=True)
+        if "tags" in values:
+            check_tag_count(values["tags"], todo.tags)  # nur bei geänderten Tags (E16)
         values = self._normalize_due_fields(values)
         # assigned_participant_id/due_event_id/assigned_user_id/closed_in_protocol_id arrive
         # as public UUIDs - resolve to internal ids in place before any of the checks/DB

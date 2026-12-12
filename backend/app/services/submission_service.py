@@ -28,7 +28,7 @@ from app.schemas.submission import (
     SubmissionUploadLogEntry,
 )
 from app.notifications import todos as todo_notifications
-from app.services import list_columns, public_id_service, submission_link_service, todo_fine_service
+from app.services import list_columns, public_id_service, submission_link_service, todo_collective_service, todo_fine_service
 from app.services.task_package_service import set_todo_assignees, todo_assignee_ids
 from app.core.storage import ABGABEBOX, ObjectNotFound, get_object_store, storage_work_dir, validate_key
 from app.core.lock_ids import SUBMISSION_ELEMENT_LOCK_NAMESPACE
@@ -1185,6 +1185,7 @@ class SubmissionService:
                     label=raw["label"],
                     window_start=raw["window_start"],
                     window_end=raw["window_end"],
+                    event_date=raw.get("sort_date") if raw.get("event_id") is not None else None,
                     status=status,
                     submitted_at=submitted_at,
                     upload_id=element_uploads[-1].public_id if element_uploads else None,
@@ -1236,6 +1237,9 @@ class SubmissionService:
         """Hebt eine manuelle Schliessung wieder auf. Bereits eingereichte Dateien bleiben
         erhalten (kumulatives Modell) - anders als vor der 2026-08-17 Umstellung, als reopen
         die bisherigen Dateien geloescht hat."""
+        # Wie close_element unter dem Element-Lock: zwei gleichzeitige Aufrufe legten sonst je eine
+        # Wiederöffnungs-Zeile an.
+        lock_submission_element(db, assignment.id)
         (event_id, list_entry_id, manual_element_id), latest = self._latest_upload_for_element(db, assignment, element_ref)
         if latest is None or latest.status != "closed":
             raise ValueError("Element ist nicht geschlossen")
@@ -1358,16 +1362,26 @@ class SubmissionService:
         diese Liste als Quelle haben (Verantwortliche je Eintrag)."""
         if not self._abgabebox_booked(db, tenant_id):
             return
-        for assignment in self.repository.list_assignments(db, tenant_id=tenant_id):
+        for assignment in self._live_assignments(db, tenant_id):
             if assignment.source_type == "list" and assignment.list_definition_id == list_definition_id:
                 self.sync_todos_if_tracked(db, assignment)
+
+    def _live_assignments(self, db: Session, tenant_id: int):
+        """Abgaben des Mandanten einzeln und frisch geladen. Jeder Abgleich committet und lässt die
+        übrigen bereits geladenen Abgaben verfallen; löscht eine andere Anfrage inzwischen eine davon
+        (z. B. die Aufräumschritte einer Spec), wäre schon der Zugriff auf ein Feld ein
+        ObjectDeletedError und die Termin-Route antwortete mit 500. Verschwundene Abgaben entfallen."""
+        for assignment_id in [a.id for a in self.repository.list_assignments(db, tenant_id=tenant_id)]:
+            assignment = self.repository.get_assignment(db, assignment_id)
+            if assignment is not None:
+                yield assignment
 
     def sync_todos_for_tenant(self, db: Session, *, tenant_id: int) -> None:
         """Alle Abgaben eines Mandanten abgleichen - nach Änderungen, die mehrere Abgaben treffen
         können (Termin gelöscht, Tag umbenannt, Import)."""
         if not self._abgabebox_booked(db, tenant_id):
             return
-        for assignment in self.repository.list_assignments(db, tenant_id=tenant_id):
+        for assignment in self._live_assignments(db, tenant_id):
             if assignment.source_type != "manual":
                 self.sync_todos_if_tracked(db, assignment)
 
@@ -1545,6 +1559,15 @@ class SubmissionService:
                 set_todo_assignees(db, todo, participant_ids)
                 # Abgabe-Aufgaben haben kein Protokoll: neu Verantwortliche sofort (gebündelt) melden
                 todo_notifications.on_assignees_added(db, todo, [pid for pid in participant_ids if pid not in previous])
+            if grouped and todo.protocol_element_block_id is None:
+                if parent is None:
+                    parent = self._new_collective_parent(db, assignment, wanted_tags, open_id)
+                if todo.parent_id != parent.id:
+                    todo.parent_id = parent.id
+            if todo.parent_id is not None and parent is not None and todo.parent_id == parent.id:
+                # Bussen-Einstellung der Sammelpendenz (1.15) - vor dem Erledigen unten, damit eine
+                # sofort eingefrorene Busse schon nach ihr gerechnet wird; gleicht auch den Bestand an
+                todo_collective_service.inherit_fine_settings(db, parent, todo)
             # Frist verlängert: war das Element automatisch zu (alte Frist vorbei) und ist es jetzt
             # wieder offen, geht die Aufgabe wieder auf. Nur dann - eine von Hand abgebrochene
             # Aufgabe eines laufenden Elements bleibt abgebrochen.
@@ -1559,11 +1582,6 @@ class SubmissionService:
                 self._apply_element_state(db, todo, state, expired=expired)
             if has_files and todo.todo_status_id == done_id and todo.completed_at is not None:
                 self._freeze_fines_after_trigger(db, todo)
-            if grouped and todo.protocol_element_block_id is None:
-                if parent is None:
-                    parent = self._new_collective_parent(db, assignment, wanted_tags, open_id)
-                if todo.parent_id != parent.id:
-                    todo.parent_id = parent.id
             db.add(todo)
 
         for element_ref, todo in todos_by_ref.items():
@@ -1666,7 +1684,7 @@ class SubmissionService:
             db.add(todo)
         db.commit()
 
-    def get_upload_log(self, db: Session, *, assignment_id: int, element_ref: str) -> list[SubmissionUploadLogEntry]:
+    def get_upload_log(self, db: Session, *, assignment_id: int, element_ref: str | None) -> list[SubmissionUploadLogEntry]:
         rows = self.repository.list_upload_log(db, assignment_id=assignment_id, element_ref=element_ref)
         return [SubmissionUploadLogEntry.model_validate(row) for row in rows]
 

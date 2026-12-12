@@ -139,6 +139,9 @@ def _ensure_may_publish_album(db: Session, user: CurrentUser, album_id: uuid.UUI
     if not photo_album_share_service.may_create_public_link(db, album, user.current_tenant_id):
         # SEC-002: der Besitzer hat öffentliche Links für diesen Partner abgeschaltet.
         raise HTTPException(status_code=403, detail="Der Besitzer dieses Albums erlaubt keine öffentlichen Links.")
+    if not share_link_service.album_shareable(album, user.current_tenant_id):
+        # K4: «vertraulich» ist nie per Link teilbar - auch nicht durch Verlängern eines alten Links
+        raise HTTPException(status_code=422, detail=share_link_service.NOT_SHAREABLE_MESSAGE)
     return album
 
 
@@ -180,9 +183,14 @@ def create_share_link(payload: ShareLinkCreate, db: Session = Depends(get_db), u
 
     if has_album:
         album = _ensure_may_publish_album(db, user, payload.album_id)
-        link = share_link_service.create_for_album(
-            db, tenant_id=user.current_tenant_id, name=name or album.name[:120], album=album, expires_at=expires_at, created_by=user.user_id, metadata=metadata
-        )
+        try:
+            link = share_link_service.create_for_album(
+                db, tenant_id=user.current_tenant_id, name=name or album.name[:120], album=album, expires_at=expires_at,
+                created_by=user.user_id, metadata=metadata,
+            )
+        except share_link_service.ShareLinkError as exc:
+            # Erwartete, kuratierte Meldung (wie bei Datei-Links unten), kein Fehler fürs Log
+            raise HTTPException(status_code=422, detail=str(exc)) from None
         _audit(db, user, "public_link.created", link, expires_at=link.expires_at.isoformat() if link.expires_at else None)
         _prepare_videos(db, link)
         return _read(link, album_name=album.name, file_count=len(share_link_service.file_ids_for_link(db, link)), created_by_name=user.display_name)

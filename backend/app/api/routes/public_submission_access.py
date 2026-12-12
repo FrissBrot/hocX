@@ -22,6 +22,7 @@ from app.core.config import settings
 from app.core.db import get_db, release_for_stream, system_scope_dependency
 from app.core.offload import run_coroutine_in_thread
 from app.core.rate_limit import enforce_rate_limit
+from app.core.tenant_scope import bind_tenant_scope
 from app.core.storage import ABGABEBOX, MAIN, object_response
 from app.models import GalleryImage, StoredFile
 from app.schemas.files import UploadFileResult
@@ -30,13 +31,14 @@ from app.services import submission_upload_rules
 from app.services.media_kind import is_video_mime
 from app.services.file_service import FileService
 from app.services import upload_job_service
-from app.services.submission_service import SubmissionService, raw_element_ref
+from app.services.submission_service import SubmissionService, lock_submission_element, raw_element_ref
 from app.services.upload_pipeline import MAX_UPLOAD_BYTES, stage_upload_to_disk
 
 # Persönlicher Abgabe-Link: Token-Auflösung im Systemkontext (M8), danach bindet submission_access_service den Mandanten
 router = APIRouter(dependencies=[Depends(system_scope_dependency("public_link:submission"))])
 
 INVALID = "Link ungültig oder abgelaufen"
+UPLOAD_DISCARDED = "Die Abgabe hat sich während des Uploads geändert - die Dateien wurden nicht gespeichert"
 NO_STORE = {"Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex"}
 MAX_FILES_PER_REQUEST = 10
 UPLOAD_PATH = "/api/public/submission-access/upload"
@@ -296,8 +298,28 @@ async def _upload_impl(  # loop-ok: nur über run_coroutine_in_thread (core/offl
             to_save.append((name, content))
     file_results: list[dict] = []
     errors: list[str] = []
+    discarded = False
 
     def drop_late_duplicates(pending: list[tuple[str, bytes]]) -> list[tuple[str, bytes]]:
+        nonlocal discarded
+        # Entscheid E8: vor dem Speichern erneut prüfen, ob noch hochgeladen werden darf - Link
+        # entzogen, Abgabe geändert, Element geschlossen oder Fenster vorbei, während Staging und
+        # Virenscan liefen. Unter dem Element-Lock (wie close_element), Reihenfolge Upload-Lock ->
+        # Element-Lock wie in der Abgabebox; beide gelten bis zum Commit des Speicherns.
+        lock_submission_element(db, access.assignment.id)
+        current = access_service.resolve(db, token, touch=False)
+        if (
+            current is None
+            or current.assignment.id != access.assignment.id
+            or current.element.element_ref != element_ref
+            or not access_service.can_upload(current)
+        ):
+            # resolve() hebt die Bindung bei ungültigem Zugang auf; der Vorgang im Upload-Verlauf
+            # wird danach noch im Mandanten des Links entfernt.
+            bind_tenant_scope(db, access.assignment.tenant_id)
+            discarded = True
+            to_save[:] = []
+            return []
         # Unter dem Upload-Lock des Mandanten erneut prüfen (wie die Abgabebox): eine gleichzeitige
         # Anfrage mit derselben Datei (Doppelklick, Wiederholung, zweiter Tab) hat ihre Kopie
         # inzwischen gespeichert - die Prüfung oben lief ohne Sperre und sah sie noch nicht.
@@ -331,6 +353,8 @@ async def _upload_impl(  # loop-ok: nur über run_coroutine_in_thread (core/offl
                 # Alles inzwischen vorhanden: kein leerer Vorgang im Upload-Verlauf
                 db.delete(history)
             db.commit()
+    if discarded:
+        raise HTTPException(status_code=409, detail={"code": "upload_discarded", "message": UPLOAD_DISCARDED})
     file_results = _merge_element_duplicates(planned, to_save, file_results, known)
     # Aufgabe nachführen (erledigt, sobald eine geprüfte Datei da ist; sonst erledigt der Scan sie)
     SubmissionService()._element_with_todo_sync(db, access.assignment, element_ref)

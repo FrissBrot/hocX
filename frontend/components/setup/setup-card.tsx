@@ -12,6 +12,8 @@ import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
 import { SETUP_PROFILE_HREF, SETUP_SETTINGS_HREF, setupStepHref } from "@/lib/setup/setup-links";
 import { useSetupState } from "@/lib/setup/use-setup";
+import { setupStepDescKey } from "@/components/setup/setup-flow";
+import { useFinesEnabled } from "@/lib/fines";
 import type { SetupState } from "@/types/api";
 
 type Props = {
@@ -28,6 +30,8 @@ type Props = {
 export function SetupCard({ initialState = null, variant = "desktop" }: Props) {
   const t = useTranslations("setupOverview.card");
   const tSetup = useTranslations("setup");
+  // Bussen-System aus (1.15): Kurzbeschreibungen ohne Bussen
+  const showsFines = useFinesEnabled();
   const confirm = useConfirm();
   const showToast = useToast();
   const { state, setState } = useSetupState(initialState);
@@ -115,7 +119,7 @@ export function SetupCard({ initialState = null, variant = "desktop" }: Props) {
                     {step.feature_state === "new" ? <Badge variant="info">{t("newInPlan")}</Badge> : null}
                     {step.status === "skipped" ? <Badge variant="warning">{tSetup("status.skipped")}</Badge> : null}
                   </span>
-                  <span className="setup-card-step-sub">{tSetup(`steps.${step.key}.desc`)}</span>
+                  <span className="setup-card-step-sub">{tSetup(setupStepDescKey(step.key, showsFines))}</span>
                 </span>
                 <Link
                   href={setupStepHref(step.key, state.mode) as Route}

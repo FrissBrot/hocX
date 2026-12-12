@@ -31,7 +31,9 @@ PositiveFineAmount = Annotated[Decimal, PlainSerializer(_decimal_to_json_float, 
 class AttendanceFineCreate(BaseModel):
     protocol_id: uuid.UUID
     participant_id: uuid.UUID | None = None
-    participant_name_snapshot: str
+    # Name zum Zeitpunkt der Busse (Liste, PDF, Kassenbuch): begrenzt (F-383), grosszügig, weil
+    # Anzeigenamen selbst keine Obergrenze haben
+    participant_name_snapshot: str = Field(min_length=1, max_length=1000)
     fine_type: Literal["late", "absent"]
     # Ohne use_tariff Pflicht. Mit use_tariff (Protokoll-Editor) bestimmt der Server den Betrag aus
     # dem Tarif der Person (Migration 0172) - die Beträge je Person verlassen den Server nicht.
@@ -100,6 +102,9 @@ class AttendanceFineListItem(AttendanceFineRead):
     protocol_number: str | None = None
     protocol_date: str | None = None
     currency_label: str | None = None
+    # Herkunftsprotokoll noch nicht abgeschlossen (Entwurf): im Editor sichtbar (meetings.read_drafts),
+    # im PDF nicht (E5-Nachtrag) - die Oberfläche markiert solche Bussen.
+    origin_draft: bool = False
 
 
 class OpenFinesCurrencyTotal(BaseModel):

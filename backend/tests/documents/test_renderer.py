@@ -494,3 +494,31 @@ def test_attendance_status_is_written_out_in_every_variant(renderer, variant):
     assert output.warnings == []
     assert "Anwesend" in text and "Entschuldigt" in text
     assert "●" not in text
+
+
+def test_template_hides_header_and_footer(renderer):
+    """Studio P4: «Ausgeblendet» je Vorlage entfernt Kopf- bzw. Fusszeile auf allen Seiten."""
+    from app.documents.brand import BrandTokens, apply_overrides
+    from app.documents.layout import BrandOverrides
+
+    base = scenarios()["protocol_multipage"]
+    hidden = apply_overrides(BrandTokens(), BrandOverrides(footer_visible=False)).model_dump(mode="json")
+    compiled = compile_scenario(Scenario(base.content, base.blocks, logo=True, pages=4, brand=hidden))
+    pages = [page for page in pdf_pages(_render(renderer, compiled).pdf) if page.strip()][1:]
+    assert len(pages) >= 3
+    total = len(pages)
+    for number, page in enumerate(pages, start=1):
+        assert compiled.data["strings"]["page.of"].replace("{page}", str(number)).replace("{total}", str(total)) not in page
+
+
+def test_template_centers_the_header_logo(renderer):
+    """Designer D1 (1.15): «Logo mittig» rendert ohne Warnung, Titel der Kopfzeile bleibt."""
+    from app.documents.brand import BrandTokens, apply_overrides
+    from app.documents.layout import BrandOverrides
+
+    base = scenarios()["protocol_multipage"]
+    centered = apply_overrides(BrandTokens(), BrandOverrides(header_logo_position="center")).model_dump(mode="json")
+    compiled = compile_scenario(Scenario(base.content, base.blocks, logo=True, pages=2, brand=centered))
+    output = _render(renderer, compiled)
+    assert output.warnings == []
+    assert len([page for page in pdf_pages(output.pdf) if page.strip()]) >= 2

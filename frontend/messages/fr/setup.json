@@ -73,7 +73,8 @@
     },
     "finance": {
       "title": "Caisse",
-      "desc": "Configurer comptes et amendes."
+      "desc": "Configurer comptes et amendes.",
+      "descNoFines": "Configurer les comptes."
     },
     "abgabebox": {
       "title": "Boîte de dépôt",
@@ -105,7 +106,8 @@
     },
     "kasse": {
       "title": "Découvrir la caisse",
-      "desc": "Écritures, comptes et amendes."
+      "desc": "Écritures, comptes et amendes.",
+      "descNoFines": "Écritures et comptes."
     },
     "notify": {
       "title": "Notifications",
@@ -317,7 +319,6 @@
       "firstName": "Prénom",
       "lastName": "Nom",
       "rowLabel": "Personne {index}",
-      "addRow": "Ligne supplémentaire",
       "handSaved": "{count, plural, one {# personne ajoutée} other {# personnes ajoutées}}",
       "laterHint": "Sans membres, les présences et les responsables restent vides. L'étape reste ouverte.",
       "hitobitoTitle": "Depuis MiData, JublaDB ou Cevi-DB",
@@ -326,16 +327,19 @@
       "hitobitoConnected": "{count, plural, one {# personne reprise de {source}} other {# personnes reprises de {source}}}"
     },
     "roles": {
-      "intro": "Les rôles définissent qui voit et peut faire quoi. Les quatre rôles standard conviennent à la plupart des organisations, tu n'as rien à changer ici.",
+      "intro": "Les rôles définissent qui voit et peut faire quoi. Les cinq rôles standard conviennent à la plupart des organisations, tu n'as rien à changer ici.",
       "colRole": "Rôle",
       "colFor": "Pour qui",
       "colMay": "Peut",
       "adminFor": "Présidence, direction",
       "adminMay": "Tout, y compris paramètres et accès",
+      "presidentFor": "Présidence",
+      "presidentMay": "Approuver les procès-verbaux, consulter finances et membres, contenus confidentiels",
       "writerFor": "Secrétariat, responsables",
       "writerMay": "Procès-verbaux, dates, membres, fichiers, photos",
       "kassierFor": "Caisse",
       "kassierMay": "Comptes, amendes, décomptes",
+      "kassierMayNoFines": "Comptes, décomptes",
       "readerFor": "Toutes les autres personnes",
       "readerMay": "Lire les procès-verbaux, cocher ses propres tâches",
       "open": "Voir les rôles",
@@ -435,6 +439,7 @@
     },
     "finance": {
       "intro": "Comptes pour la caisse et la banque, plus les amendes issues des présences et des tâches.",
+      "introNoFines": "Comptes pour la caisse et la banque.",
       "open": "Ouvrir la caisse",
       "fines": "Configurer les amendes"
     },

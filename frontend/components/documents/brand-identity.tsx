@@ -6,16 +6,41 @@
 // (Bild oder PDF für Seite 1 und Folgeseiten, Satzspiegel). Alles schreibt nur in die Tokens des
 // Brand-Profils (``onChange``); gespeichert wird vom Aufrufer. Uploads gehen über die normale
 // Asset-Pipeline (Magic Bytes, Virenscan, Grenzen; PDF/WOFF werden im Render-Worker verarbeitet).
+// Seit 1.15 kommen die Angaben der A4-Fusszeile aus den Stammdaten der Organisation (Einstellungen ›
+// Organisation › Profil, «Kontakt- und Rechnungsangaben»); hier nur anzeigen/ausblenden und je
+// Angabe bewusst übersteuern (leer = folgt der Organisation). Hauptlogo und Signet folgen ohne
+// eigenes Bild dem Logo der Organisation.
 
+import Link from "next/link";
+import type { Route } from "next";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/contexts/toast-context";
 import { registerDocumentFonts } from "@/components/documents/designer/brand-preview";
 import { apiErrorMessage, studioApi, type DocumentAsset } from "@/lib/documents/api";
 import { BUILTIN_FONTS, builtinFont } from "@/lib/documents/builtin-fonts";
 import type { BrandTokens } from "@/lib/documents/layout";
+import { useLogoPaletteSource } from "@/lib/color/use-image-palette";
+import {
+  ADDRESS_PARTS,
+  addressLines,
+  bankLine,
+  COUNTRY_CHOICES,
+  countryName,
+  ORGANIZATION_DETAILS_MAX,
+  useOrganizationDetailsValue,
+  type AddressPart,
+  type AddressValues,
+  type OrganizationDetails,
+} from "@/lib/organization-details";
+
+/** Organisationsangaben bzw. Logo bearbeiten (Einstellungen › Organisation › Profil) */
+const ORGANIZATION_DETAILS_HREF = "/tenant-settings#kontakt";
+const ORGANIZATION_LOGO_HREF = "/tenant-settings#stammdaten";
 
 export type BrandIdentitySection = "logos" | "fonts" | "footer" | "stationery";
 export const BRAND_IDENTITY_SECTIONS: BrandIdentitySection[] = ["logos", "fonts", "footer", "stationery"];
@@ -52,15 +77,45 @@ export function footerFields(tokens: BrandTokens): FooterField[] {
   return Array.isArray(value) ? (value as FooterField[]) : [...FOOTER_FIELDS];
 }
 
-/** Wert eines Fusszeilen-Felds (Organisationsangaben bzw. freier Text). */
+/** Eigener Wert des Profils für ein Fusszeilen-Feld (leer = folgt der Organisation). Adresse:
+ *  Teile bzw. Freitext vor 1.15 als eine Zeile. */
 export function footerValue(tokens: BrandTokens, field: FooterField): string {
   if (field === "text") return String(tokens.layout?.header_footer?.footer_text ?? "");
+  if (field === "address") {
+    const own = addressOverride(tokens);
+    return own ? addressLines(own).join(", ") : "";
+  }
   return String((tokens.organization as Record<string, string | undefined> | undefined)?.[field] ?? "");
 }
 
-export function setFooterValue(tokens: BrandTokens, field: FooterField, value: string) {
+export function setFooterValue(tokens: BrandTokens, field: Exclude<FooterField, "address">, value: string) {
   if (field === "text") tokens.layout.header_footer.footer_text = value;
   else (tokens.organization as Record<string, string>)[field] = value;
+}
+
+/** Übersteuerte Adresse des Profils (Teile; ein Freitext vor 1.15 steht im Adresszusatz), sonst null. */
+export function addressOverride(tokens: BrandTokens): AddressValues | null {
+  const org = (tokens.organization ?? {}) as Record<string, string | undefined>;
+  const parts = Object.fromEntries(ADDRESS_PARTS.map((part) => [part, org[part] ?? ""])) as AddressValues;
+  if (ADDRESS_PARTS.some((part) => part !== "country" && parts[part].trim())) return parts;
+  const legacy = (org.address ?? "").split(/\r?\n/).map((line) => line.trim()).filter(Boolean).join(", ");
+  return legacy ? { street: "", house_number: "", address_extra: legacy, postal_code: "", city: "", country: "" } : null;
+}
+
+export function setAddressOverride(tokens: BrandTokens, values: AddressValues | null) {
+  const org = tokens.organization as Record<string, string>;
+  for (const part of ADDRESS_PARTS) org[part] = values?.[part] ?? "";
+  org.address = "";
+}
+
+/** Wert, den die Fusszeile zeigt: eigener Wert des Profils, sonst Organisation (null = unbekannt). */
+export function effectiveFooterValue(tokens: BrandTokens, field: FooterField, details: OrganizationDetails | null): string {
+  const own = footerValue(tokens, field).trim();
+  if (own || !details) return own;
+  if (field === "address") return addressLines(details).join(", ");
+  if (field === "iban") return bankLine(details);
+  if (field === "text") return details.footer_note.trim();
+  return details[field].trim();
 }
 
 /** Feld der Fusszeile ein- oder ausschalten (Reihenfolge bleibt die feste der Fusszeile). */
@@ -71,7 +126,7 @@ export function toggleFooterField(tokens: BrandTokens, field: FooterField, on: b
   tokens.layout.header_footer.footer_fields = FOOTER_FIELDS.filter((item) => current.has(item));
 }
 
-const FOOTER_MAX: Record<FooterField, number> = { address: 600, phone: 60, email: 200, website: 300, iban: 60, uid: 120, text: 300 };
+const FOOTER_MAX: Record<Exclude<FooterField, "address">, number> = { phone: 60, email: 200, website: 300, iban: 200, uid: 120, text: 300 };
 
 export function BrandIdentity({ tokens, onChange, assets, onAssetsChange, disabled = false, sections = BRAND_IDENTITY_SECTIONS, renderSection, onPickFromLibrary }: Props) {
   const t = useTranslations("documentStudio.identity");
@@ -83,6 +138,14 @@ export function BrandIdentity({ tokens, onChange, assets, onAssetsChange, disabl
   const inputs = useRef<Record<string, HTMLInputElement | null>>({});
   const fonts = assets.filter((asset) => asset.kind === "font");
   const assetOf = (id: string | null | undefined) => (id ? assets.find((asset) => asset.id === id) ?? null : null);
+  const locale = useLocale();
+  // Stammdaten der Organisation für die Fusszeile (nur mit settings.manage lesbar, sonst null)
+  const details = useOrganizationDetailsValue(sections.includes("footer"));
+  // Angaben, die gerade übersteuert werden (auch solange das eigene Feld noch leer ist)
+  const [editing, setEditing] = useState<Set<FooterField>>(() => new Set());
+  // Logo der Organisation: Bibliothekseintrag (1.15, folgt dem Profil) bzw. Logo der App-Shell
+  const shellLogo = useLogoPaletteSource();
+  const tenantLogoUrl = assets.find((asset) => asset.tenant_logo)?.content_url ?? shellLogo;
 
   async function upload(slot: string, file: File, run: () => Promise<DocumentAsset[]>) {
     setBusy(slot);
@@ -168,15 +231,25 @@ export function BrandIdentity({ tokens, onChange, assets, onAssetsChange, disabl
 
   function imageSlot(slot: LogoSlot | "letterhead" | "letterhead_follow", accept: string, onFile: (file: File) => void) {
     const asset = assetOf(tokens.assets?.[slot]);
+    // Hauptlogo und Signet folgen ohne eigenes Bild dem Logo der Organisation (1.15)
+    const followsOrganization = slot === "logo" || slot === "logo_mark";
+    const organizationLogo = followsOrganization && !tokens.assets?.[slot] ? tenantLogoUrl : null;
+    const thumb = asset?.content_url ?? organizationLogo;
     return (
       <div className={`brand-identity-slot brand-identity-slot-${slot}`}>
         <div className={slot === "logo_alt" ? "brand-identity-thumb brand-identity-thumb-dark" : "brand-identity-thumb"} aria-hidden="true">
-          {/* eslint-disable-next-line @next/next/no-img-element -- Asset der eigenen Organisation */}
-          {asset ? <img src={asset.content_url} alt="" /> : <span className="muted">{t("empty")}</span>}
+          {/* eslint-disable-next-line @next/next/no-img-element -- Asset bzw. Logo der eigenen Organisation */}
+          {thumb ? <img src={thumb} alt="" /> : <span className="muted">{t("empty")}</span>}
         </div>
         <div className="brand-identity-slot-body">
           <span className="field-label">{t(`slot.${slot}.label`)}</span>
           <span className="field-help">{t(`slot.${slot}.help`)}</span>
+          {organizationLogo ? (
+            <span className="brand-identity-source">
+              <span className="muted">{t("logoFromOrganization")}</span>
+              <Link href={ORGANIZATION_LOGO_HREF as Route}>{t("editOrganizationLogo")}</Link>
+            </span>
+          ) : null}
           <div className="studio-inline-actions">
             {fileButton(slot, accept, asset ? t("replace") : t("upload"), onFile)}
             {onPickFromLibrary ? (
@@ -185,12 +258,56 @@ export function BrandIdentity({ tokens, onChange, assets, onAssetsChange, disabl
               </button>
             ) : null}
             {tokens.assets?.[slot] ? (
-              <button type="button" className="button-ghost" disabled={disabled} aria-label={t("removeNamed", { name: t(`slot.${slot}.label`) })} onClick={() => onChange((next) => { next.assets[slot] = null; })}>
-                {t("remove")}
-              </button>
+              followsOrganization && tenantLogoUrl ? (
+                <button type="button" className="button-ghost" disabled={disabled} aria-label={t("useOrganizationLogoNamed", { name: t(`slot.${slot}.label`) })} onClick={() => onChange((next) => { next.assets[slot] = null; })}>
+                  {t("useOrganizationLogo")}
+                </button>
+              ) : (
+                <button type="button" className="button-ghost" disabled={disabled} aria-label={t("removeNamed", { name: t(`slot.${slot}.label`) })} onClick={() => onChange((next) => { next.assets[slot] = null; })}>
+                  {t("remove")}
+                </button>
+              )
             ) : null}
           </div>
         </div>
+      </div>
+    );
+  }
+
+  /** Eingabe für eine übersteuerte Angabe; die Adresse in Teilen wie in den Organisationsangaben. */
+  function footerEditor(field: FooterField) {
+    const labelledBy = `${ids}-footer-${field}`;
+    if (field !== "address") {
+      return (
+        <input
+          aria-labelledby={labelledBy}
+          value={footerValue(tokens, field)}
+          maxLength={FOOTER_MAX[field]}
+          disabled={disabled}
+          inputMode={field === "phone" ? "tel" : field === "email" ? "email" : undefined}
+          onChange={(event) => onChange((next) => setFooterValue(next, field, event.target.value))}
+        />
+      );
+    }
+    const values = addressOverride(tokens) ?? { street: "", house_number: "", address_extra: "", postal_code: "", city: "", country: "" };
+    const setPart = (part: AddressPart, value: string) => onChange((next) => setAddressOverride(next, { ...(addressOverride(next) ?? values), [part]: value }));
+    const countries = Array.from(new Set<string>([...COUNTRY_CHOICES, values.country || "CH"]));
+    return (
+      <div className="brand-footer-address" role="group" aria-labelledby={labelledBy}>
+        {(["street", "house_number", "address_extra", "postal_code", "city"] as const).map((part) => (
+          <label key={part} className={`field-stack brand-footer-address-${part}`}>
+            <span className="field-help">{t(`footer.part.${part}`)}</span>
+            <input value={values[part]} maxLength={ORGANIZATION_DETAILS_MAX[part]} disabled={disabled} onChange={(event) => setPart(part, event.target.value)} />
+          </label>
+        ))}
+        <label className="field-stack brand-footer-address-country">
+          <span className="field-help">{t("footer.part.country")}</span>
+          <Select value={values.country || "CH"} disabled={disabled} onChange={(event) => setPart("country", event.target.value)}>
+            {countries.map((code) => (
+              <option key={code} value={code}>{countryName(code, locale)}</option>
+            ))}
+          </Select>
+        </label>
       </div>
     );
   }
@@ -278,40 +395,80 @@ export function BrandIdentity({ tokens, onChange, assets, onAssetsChange, disabl
     ),
     footer: () => (
       <>
-        <label className="studio-inline-check">
-          <input
-            type="checkbox"
-            checked={tokens.layout?.header_footer?.footer_contact === true}
-            disabled={disabled}
-            onChange={(event) => onChange((next) => { next.layout.header_footer.footer_contact = event.target.checked; })}
+        <Switch
+          checked={tokens.layout?.header_footer?.footer_contact === true}
+          disabled={disabled}
+          label={t("footer.enabled")}
+          help={t("footer.help")}
+          onChange={(checked) => onChange((next) => { next.layout.header_footer.footer_contact = checked; })}
+        />
+        <div className="brand-footer-format">
+          <span className="field-label" id={`${ids}-format`}>{t("footer.format")}</span>
+          <SegmentedControl
+            aria-labelledby={`${ids}-format`}
+            value={tokens.layout?.header_footer?.footer_address_format === "multi" ? "multi" : "single"}
+            options={(["single", "multi"] as const).map((value) => ({ value, label: t(`footer.formatValue.${value}`), disabled }))}
+            onChange={(value) => onChange((next) => { next.layout.header_footer.footer_address_format = value; })}
           />
-          <span>{t("footer.enabled")}</span>
-        </label>
-        <p className="field-help">{t("footer.help")}</p>
-        <div className="brand-identity-footer">
-          {FOOTER_FIELDS.map((field) => (
-            <div key={field} className="brand-identity-footer-row">
-              <label className="field-stack">
-                <span className="field-label">{t(`footer.field.${field}`)}</span>
-                {field === "address" ? (
-                  <textarea rows={2} value={footerValue(tokens, field)} maxLength={FOOTER_MAX[field]} disabled={disabled} onChange={(event) => onChange((next) => setFooterValue(next, field, event.target.value))} />
-                ) : (
-                  <input
-                    value={footerValue(tokens, field)}
-                    maxLength={FOOTER_MAX[field]}
-                    disabled={disabled}
-                    inputMode={field === "phone" ? "tel" : field === "email" ? "email" : undefined}
-                    onChange={(event) => onChange((next) => setFooterValue(next, field, event.target.value))}
-                  />
-                )}
-              </label>
-              <label className="studio-inline-check brand-identity-footer-toggle">
-                <input type="checkbox" checked={enabledFields.includes(field)} disabled={disabled} onChange={(event) => onChange((next) => toggleFooterField(next, field, event.target.checked))} />
-                <span>{t("footer.show", { field: t(`footer.field.${field}`) })}</span>
-              </label>
-            </div>
-          ))}
         </div>
+        <p className="field-help brand-identity-source">
+          <span>{t("footer.fromOrganizationHelp")}</span>
+          <Link href={ORGANIZATION_DETAILS_HREF as Route}>{t("footer.editOrganization")}</Link>
+        </p>
+        <ul className="brand-footer-list">
+          {FOOTER_FIELDS.map((field) => {
+            const label = t(`footer.field.${field}`);
+            const own = field === "address" ? addressOverride(tokens) !== null : footerValue(tokens, field).trim() !== "";
+            const overridden = own || editing.has(field);
+            const shown = effectiveFooterValue(tokens, field, details);
+            return (
+              <li key={field} className="brand-footer-item">
+                <div className="brand-footer-item-main">
+                  <span className="field-label" id={`${ids}-footer-${field}`}>{label}</span>
+                  {overridden ? (
+                    footerEditor(field)
+                  ) : (
+                    <span className={shown ? "brand-footer-value" : "brand-footer-value muted"}>{shown || (details ? t("footer.notSet") : t("footer.fromOrganization"))}</span>
+                  )}
+                  <span className="brand-footer-badge muted">{overridden ? t("footer.overridden") : t("footer.fromOrganization")}</span>
+                </div>
+                <div className="brand-footer-item-actions">
+                  <button
+                    type="button"
+                    className="button-ghost"
+                    disabled={disabled}
+                    aria-label={overridden ? t("footer.followNamed", { field: label }) : t("footer.overrideNamed", { field: label })}
+                    onClick={() => {
+                      if (overridden) {
+                        onChange((next) => (field === "address" ? setAddressOverride(next, null) : setFooterValue(next, field, "")));
+                        setEditing((current) => { const updated = new Set(current); updated.delete(field); return updated; });
+                      } else {
+                        // Mit dem Wert der Organisation vorbelegen, damit nur das Abweichende getippt wird
+                        if (details) {
+                          onChange((next) => {
+                            if (field === "address") setAddressOverride(next, Object.fromEntries(ADDRESS_PARTS.map((part) => [part, details[part]])) as AddressValues);
+                            else setFooterValue(next, field, field === "iban" ? bankLine(details) : field === "text" ? details.footer_note : details[field]);
+                          });
+                        }
+                        setEditing((current) => new Set(current).add(field));
+                      }
+                    }}
+                  >
+                    {overridden ? t("footer.follow") : t("footer.override")}
+                  </button>
+                  <Switch
+                    className="brand-footer-switch"
+                    checked={enabledFields.includes(field)}
+                    disabled={disabled}
+                    label={t("footer.visible")}
+                    ariaLabel={t("footer.show", { field: label })}
+                    onChange={(checked) => onChange((next) => toggleFooterField(next, field, checked))}
+                  />
+                </div>
+              </li>
+            );
+          })}
+        </ul>
       </>
     ),
     stationery: () => (
@@ -393,7 +550,7 @@ export function withIdentityDefaults(tokens: BrandTokens): BrandTokens {
   // Teil-Tokens (z. B. aus Tests oder älteren Antworten): fehlende Felder als leer behandeln
   const partial = next as Partial<BrandTokens>;
   const assetDefaults: BrandTokens["assets"] = { logo: null, logo_alt: null, letterhead: null, background: null, watermark: null, footer_image: null, images: [] };
-  const organizationDefaults: BrandTokens["organization"] = { name: "", address: "", contact: "", website: "", place: "" };
+  const organizationDefaults: BrandTokens["organization"] = { name: "", address: "", contact: "", website: "", place: "", street: "", house_number: "", address_extra: "", postal_code: "", city: "", country: "" };
   next.assets = Object.assign(assetDefaults, partial.assets ?? {});
   next.organization = Object.assign(organizationDefaults, partial.organization ?? {});
   next.layout = { ...(next.layout ?? ({} as BrandTokens["layout"])) };

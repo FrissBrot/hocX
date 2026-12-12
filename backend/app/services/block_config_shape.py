@@ -77,6 +77,12 @@ def check_block_config_shape(config: dict) -> None:
         sort_index = item.get("sort_index")
         if sort_index is not None and (isinstance(sort_index, bool) or not isinstance(sort_index, (int, float))):
             raise BlockConfigShapeError("sort_index must be a number")
+    for entry in config.get("attendance_entries") or []:
+        # Statistik, Dokumente und Auskunft lesen Name und Status als Text (Z-2): eine Zahl als
+        # Name oder eine Liste als Status liess die Statistik des ganzen Mandanten scheitern
+        for field in ("participant_name", "status"):
+            if entry.get(field) is not None and not isinstance(entry[field], str):
+                raise BlockConfigShapeError(f"attendance_entries.{field} must be a text")
     for row in config.get("rows") or []:
         if row.get("row_config") is not None and not isinstance(row["row_config"], dict):
             raise BlockConfigShapeError("row_config must be an object")

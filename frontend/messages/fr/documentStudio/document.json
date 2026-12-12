@@ -54,7 +54,8 @@
     "notUsed": "Non utilisé",
     "duplicates": "{count, number}× présent",
     "mergeDuplicates": "{count, plural, one {Fusionner # doublon} other {Fusionner # doublons}}",
-    "merged": "{count, plural, =0 {Aucun doublon inutilisé trouvé} one {# doublon supprimé} other {# doublons supprimés}}"
+    "merged": "{count, plural, =0 {Aucun doublon inutilisé trouvé} one {# doublon supprimé} other {# doublons supprimés}}",
+    "tenantLogo": "Logo de l’organisation"
   },
   "assignments": {
     "actions": "Actions",
@@ -100,29 +101,27 @@
     "retry": "Recharger"
   },
   "create": {
-    "description": "Choisissez un type de document, puis votre point de départ.",
+    "description": "Choisissez un design – vous pourrez adapter le nom et les détails ensuite.",
     "documentType": "Type de document",
-    "startFrom": "Point de départ",
-    "submit": "Créer et concevoir",
     "title": "Nouveau modèle",
     "design": "Design",
-    "start": {
-      "catalog": "Depuis le catalogue",
-      "copy": "Copie d’un modèle propre",
-      "blank": "Vide"
-    },
-    "startCatalogHelp": "{count, plural, =0 {Rien dans le catalogue} one {# modèle, aperçu avec vos couleurs} other {# modèles, aperçu avec vos couleurs}}",
-    "startCopyHelp": "{count, plural, =0 {Aucun modèle propre} other {# disponibles}}",
-    "startBlankHelp": "Seulement l’en-tête et le pied de page de l’identité visuelle",
     "brand": "Identité visuelle",
-    "brandDefault": "{name} (standard)",
     "brandHelp": "Les couleurs, le logo et la police proviennent de l’identité visuelle. Aucun nouveau profil n’est créé.",
-    "footCatalog": "Reprend uniquement « {name} » dans votre organisation.",
-    "footCopy": "Copie le modèle propre sélectionné.",
-    "footBlank": "Commence sans design.",
     "brandDesign": "Identité visuelle du design (nouvelle)",
     "brandDesignHelp": "Le logo, les images, les couleurs et la police du design sont créés comme identité visuelle propre et liés au modèle. Vous pouvez l’adapter, ou plus tard passer le modèle à votre identité visuelle et la supprimer.",
-    "brandOrganisation": "{name} (identité de l’organisation)"
+    "brandOrganisation": "{name} (identité de l’organisation)",
+    "blank": "Modèle vide",
+    "blankHelp": "à partir de zéro",
+    "copyOf": "Copie de « {name} »",
+    "summary": "{choice} · {type} · Identité visuelle « {brand} »",
+    "summaryNoBrand": "{choice} · {type}",
+    "submitWith": "Commencer avec {name}",
+    "submitCopy": "Commencer avec la copie",
+    "submitBlank": "Commencer à vide",
+    "more": "Autres possibilités : copier un modèle existant, autre identité visuelle, nom",
+    "copyLabel": "Copie d’un de vos modèles",
+    "copyNone": "Il n’existe pas encore de modèle propre pour ce type de document.",
+    "summaryDesignBrand": "{choice} · {type} · Identité visuelle du design (nouvelle)"
   },
   "docType": {
     "agenda": "Ordre du jour",
@@ -170,10 +169,10 @@
     "brandDefault": "Profil par défaut",
     "brandFollow": "Suivre",
     "brandHelp": "Couleurs, polices et logo proviennent du profil choisi dans le Brand Studio.",
-    "brandLocked": "Pour les modèles publiés, seules les personnes autorisées à publier peuvent changer le profil.",
+    "brandLocked": "Pour les modèles actifs, seules les personnes autorisées à appliquer peuvent changer de profil.",
     "brandMode": "Modifications du profil",
-    "brandModeHelp": "Suivre : le modèle publié reprend les modifications ultérieures. Figer : l’état à la publication est conservé.",
-    "brandPinned": "Figer à la publication",
+    "brandModeHelp": "Suivre : le modèle actif reprend les modifications ultérieures. Figer : l'état au moment de l'application reste.",
+    "brandPinned": "Figer lors de l'application",
     "columnGap": "Espace entre colonnes",
     "columns": "Colonnes de texte",
     "design": "Mise en page",

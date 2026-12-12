@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import type { Route } from "next";
 import { ChangeEvent, DragEvent, FormEvent, MutableRefObject, useEffect, useRef, useState } from "react";
@@ -19,6 +20,11 @@ import { useToast } from "@/contexts/toast-context";
 import { SetupPreview } from "@/components/setup/setup-preview";
 import { PROFILE_IMAGE_ACCEPT, profileImageErrorMessage, profileImageProblem } from "@/lib/utils/profile-image";
 import { TenantSummary } from "@/types/api";
+
+// Kontakt- und Rechnungsangaben (IBAN/UID) nur bei Bedarf nachladen, nicht in jedem Einstellungs-Bündel.
+const OrganizationDetailsSection = dynamic(
+  () => import("@/components/settings/organization-details-section").then((module) => module.OrganizationDetailsSection),
+);
 
 /** Eingebettet im Einrichtungs-Assistenten: ohne eigenen «Speichern»-Knopf. Gespeichert wird über
  *  `saveRef` («Speichern und weiter» des Schritts), Enter in einem Feld löst `onSubmitRequest` aus. */
@@ -414,6 +420,8 @@ function TenantProfile({ initialTenant, supportEmail }: { initialTenant: TenantS
           )}
         </div>
       </ProfileSection>
+
+      <OrganizationDetailsSection />
 
       {dirty ? (
         <div className="tenant-save-bar" role="region" aria-label={t("profile.unsavedChanges")}>

@@ -3,6 +3,7 @@
   "roles": [
     "admin",
     "kassier",
+    "president",
     "reader",
     "writer"
   ],
@@ -17,6 +18,7 @@
       "handler": "agenda_items.list_agenda_items",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -47,6 +49,7 @@
       "handler": "agenda_items.list_agenda_templates",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -89,6 +92,7 @@
       "handler": "caldav.caldav_root",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -99,6 +103,7 @@
       "handler": "caldav_connections.create_caldav_connection",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -108,6 +113,7 @@
       "handler": "caldav_connections.preview_caldav_connection",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -117,6 +123,7 @@
       "handler": "caldav_connections.update_caldav_connection",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -126,6 +133,7 @@
       "handler": "caldav_connections.reset_caldav_password",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -147,6 +155,7 @@
       "handler": "caldav_connections.get_caldav_write_policy",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -156,6 +165,7 @@
       "handler": "caldav.caldav_endpoint",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -166,6 +176,7 @@
       "handler": "calendar_feeds.calendar_feed_tag_options",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -175,6 +186,7 @@
       "handler": "calendar_feeds.upsert_calendar_feed",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -184,6 +196,7 @@
       "handler": "calendar_feeds.preview_calendar_feed",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -193,6 +206,7 @@
       "handler": "calendar_feeds.regenerate_calendar_feed",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -216,14 +230,34 @@
       "handler": "submission_assignments.get_clamav_status",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier"
+      ]
+    },
+    "GET /api/classification/deviations": {
+      "handler": "classification.get_classification_deviations",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "GET /api/classification/policy": {
+      "handler": "classification.get_classification_policy",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "PUT /api/classification/policy": {
+      "handler": "classification.put_classification_policy",
+      "allowed": [
+        "admin"
       ]
     },
     "POST /api/claude-access/consent/approve": {
       "handler": "claude_access.approve_consent",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -233,6 +267,7 @@
       "handler": "claude_access.create_my_connection",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -242,6 +277,7 @@
       "handler": "claude_access.update_my_connection",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -251,6 +287,7 @@
       "handler": "claude_access.prepare_my_connection",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -260,6 +297,7 @@
       "handler": "claude_access.get_my_options",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -269,6 +307,7 @@
       "handler": "claude_access.preview_my_connection",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -476,6 +515,7 @@
       "handler": "context_visibility.list_shared_submission_photos",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -497,6 +537,7 @@
       "handler": "cycle_configs.list_cycle_configs",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -518,6 +559,7 @@
       "handler": "cycle_configs.get_cycle_config",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -533,6 +575,7 @@
       "handler": "cycle_configs.list_cycles",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -554,6 +597,7 @@
       "handler": "document_studio.list_document_assets",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -587,6 +631,7 @@
       "handler": "document_studio.get_document_asset_content",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -597,6 +642,7 @@
       "handler": "document_studio.get_document_asset_references",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -606,6 +652,7 @@
       "handler": "document_studio.list_document_brands",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -627,6 +674,7 @@
       "handler": "document_studio.get_document_brand",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -648,6 +696,7 @@
       "handler": "document_studio.list_document_brand_revisions",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -663,6 +712,7 @@
       "handler": "document_studio.list_document_components",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -693,6 +743,7 @@
       "handler": "documents.get_document_settings",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -708,6 +759,7 @@
       "handler": "document_studio.get_capabilities",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -717,6 +769,7 @@
       "handler": "document_studio.get_studio_catalog",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -726,6 +779,7 @@
       "handler": "document_studio.list_design_examples",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -741,6 +795,7 @@
       "handler": "document_studio.get_design_example_thumbnail",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -751,16 +806,32 @@
       "handler": "document_studio.get_builtin_font",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
       ],
       "serves_files": true
     },
+    "GET /api/document-studio/protocols/{protocol_id}/design": {
+      "handler": "document_studio.get_protocol_design",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/document-studio/protocols/{protocol_id}/design": {
+      "handler": "document_studio.apply_protocol_design",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "GET /api/document-studio/session-templates/{template_id}/designs": {
       "handler": "document_studio.list_session_designs",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -777,6 +848,7 @@
       "handler": "document_studio.list_document_template_assignments",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -792,6 +864,7 @@
       "handler": "document_studio.list_document_templates",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -814,6 +887,7 @@
       "handler": "document_studio.validate_document_template",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -829,6 +903,7 @@
       "handler": "document_studio.get_document_template",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -850,6 +925,7 @@
       "handler": "document_studio.compare_document_template_revisions",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -880,6 +956,7 @@
       "handler": "document_studio.get_protocol_structure",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -895,6 +972,7 @@
       "handler": "document_studio.list_document_template_revisions",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -904,6 +982,7 @@
       "handler": "document_studio.get_document_template_revision",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -920,6 +999,7 @@
       "handler": "document_studio.get_document_template_thumbnail",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -930,6 +1010,7 @@
       "handler": "document_verification.get_document_verification",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -957,6 +1038,7 @@
       "handler": "documents.export_document_format",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -967,6 +1049,7 @@
       "handler": "documents.export_document_columns",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -976,6 +1059,7 @@
       "handler": "documents.export_document_preview",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -985,6 +1069,7 @@
       "handler": "documents.list_document_exports",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -1013,6 +1098,7 @@
       "handler": "documents.render_document",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -1022,6 +1108,7 @@
       "handler": "documents.get_render_job",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -1038,6 +1125,7 @@
       "handler": "managed_documents.get_document",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -1054,6 +1142,7 @@
       "handler": "managed_documents.get_document_file",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -1064,6 +1153,7 @@
       "handler": "managed_documents.get_document_text",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -1092,6 +1182,7 @@
       "handler": "templates.list_element_definitions",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -1115,6 +1206,7 @@
       "handler": "templates.get_element_definition",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -1131,6 +1223,7 @@
       "handler": "event_field_config.get_event_field_config",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -1146,6 +1239,7 @@
       "handler": "events.list_events",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -1172,10 +1266,26 @@
         "writer"
       ]
     },
+    "GET /api/events/import-format": {
+      "handler": "events.get_event_import_format",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "GET /api/events/import-template": {
+      "handler": "events.download_event_import_template",
+      "allowed": [
+        "admin",
+        "writer"
+      ],
+      "serves_files": true
+    },
     "GET /api/events/people": {
       "handler": "events.list_event_people",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -1225,6 +1335,7 @@
       "handler": "files.list_files",
       "allowed": [
         "admin",
+        "president",
         "writer"
       ]
     },
@@ -1232,6 +1343,7 @@
       "handler": "files.list_album_pending_releases",
       "allowed": [
         "admin",
+        "president",
         "writer"
       ]
     },
@@ -1239,6 +1351,7 @@
       "handler": "files.list_album_share_requests",
       "allowed": [
         "admin",
+        "president",
         "writer"
       ]
     },
@@ -1246,6 +1359,7 @@
       "handler": "files.list_albums",
       "allowed": [
         "admin",
+        "president",
         "writer"
       ]
     },
@@ -1337,6 +1451,7 @@
       "handler": "files.get_analysis_progress",
       "allowed": [
         "admin",
+        "president",
         "writer"
       ]
     },
@@ -1414,6 +1529,7 @@
       "handler": "files.check_file_duplicates",
       "allowed": [
         "admin",
+        "president",
         "writer"
       ]
     },
@@ -1442,6 +1558,7 @@
       "handler": "files.file_keywords_summary",
       "allowed": [
         "admin",
+        "president",
         "writer"
       ]
     },
@@ -1449,6 +1566,7 @@
       "handler": "files.list_similarity_groups",
       "allowed": [
         "admin",
+        "president",
         "writer"
       ]
     },
@@ -1456,6 +1574,7 @@
       "handler": "files.get_file_stats",
       "allowed": [
         "admin",
+        "president",
         "writer"
       ]
     },
@@ -1463,6 +1582,7 @@
       "handler": "files.list_file_tags",
       "allowed": [
         "admin",
+        "president",
         "writer"
       ]
     },
@@ -1470,6 +1590,7 @@
       "handler": "files.files_timeline",
       "allowed": [
         "admin",
+        "president",
         "writer"
       ]
     },
@@ -1541,6 +1662,7 @@
       "handler": "finance_settings.get_finance_settings",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -1552,10 +1674,17 @@
         "admin"
       ]
     },
+    "PUT /api/finance-settings/fines": {
+      "handler": "finance_settings.update_fines_switch",
+      "allowed": [
+        "admin"
+      ]
+    },
     "GET /api/finance/accounts": {
       "handler": "finance.list_accounts",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier"
       ]
@@ -1585,6 +1714,7 @@
       "handler": "finance.get_balance_as_of",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier"
       ]
@@ -1593,6 +1723,7 @@
       "handler": "finance.get_period_summary",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier"
       ]
@@ -1601,6 +1732,7 @@
       "handler": "finance.list_transactions",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier"
       ]
@@ -1616,6 +1748,7 @@
       "handler": "finance_ledger.list_categories",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier"
       ]
@@ -1652,6 +1785,7 @@
       "handler": "finance_ledger.list_fiscal_years",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier"
       ]
@@ -1680,6 +1814,7 @@
       "handler": "finance_ledger.ledger_balances",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier"
       ]
@@ -1716,6 +1851,7 @@
       "handler": "fines.get_fine_tariff",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -2083,6 +2219,35 @@
         "writer"
       ]
     },
+    "POST /api/lists/{list_definition_id}/import": {
+      "handler": "lists.import_list",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "GET /api/lists/{list_definition_id}/import-format": {
+      "handler": "lists.get_list_import_format",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "GET /api/lists/{list_definition_id}/import-template": {
+      "handler": "lists.download_list_import_template",
+      "allowed": [
+        "admin",
+        "writer"
+      ],
+      "serves_files": true
+    },
+    "POST /api/lists/{list_definition_id}/import/preview": {
+      "handler": "lists.preview_list_import",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "GET /api/media-settings": {
       "handler": "media_settings.get_media_settings",
       "allowed": [
@@ -2131,6 +2296,18 @@
         "admin"
       ]
     },
+    "GET /api/organization-details": {
+      "handler": "organization_details.get_organization_details",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "PUT /api/organization-details": {
+      "handler": "organization_details.update_organization_details",
+      "allowed": [
+        "admin"
+      ]
+    },
     "DELETE /api/participants": {
       "handler": "participants.bulk_delete_participants",
       "allowed": [
@@ -2142,6 +2319,7 @@
       "handler": "participants.list_participants",
       "allowed": [
         "admin",
+        "president",
         "writer"
       ]
     },
@@ -2209,6 +2387,7 @@
       "handler": "participants.get_participant",
       "allowed": [
         "admin",
+        "president",
         "writer"
       ]
     },
@@ -2259,6 +2438,7 @@
       "handler": "participants.list_participant_templates",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -2296,6 +2476,7 @@
       "handler": "photo_places.search_places",
       "allowed": [
         "admin",
+        "president",
         "writer"
       ]
     },
@@ -2303,6 +2484,7 @@
       "handler": "photo_places.place_sources",
       "allowed": [
         "admin",
+        "president",
         "writer"
       ]
     },
@@ -2343,6 +2525,7 @@
       "handler": "files.list_images",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -2415,6 +2598,7 @@
       "handler": "todos.list_todos",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -2466,6 +2650,7 @@
       "handler": "todos.patch_todo",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -2510,6 +2695,7 @@
       "handler": "todos.get_todo_details",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -2519,6 +2705,7 @@
       "handler": "todos.put_todo_details",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -2528,6 +2715,7 @@
       "handler": "todos.get_todo_due_events",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -2537,6 +2725,7 @@
       "handler": "todo_fines.get_todo_fine",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -2567,6 +2756,7 @@
       "handler": "todos.get_todo_submission",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -2576,6 +2766,7 @@
       "handler": "protocols.list_protocols",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -2592,6 +2783,7 @@
       "handler": "protocols.get_next_session",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -2622,6 +2814,7 @@
       "handler": "protocols.get_upcoming_sessions",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -2638,6 +2831,7 @@
       "handler": "protocols.get_protocol",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -2654,6 +2848,7 @@
       "handler": "agenda_items.list_protocol_agenda_items",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -2670,6 +2865,7 @@
       "handler": "participants.list_protocol_attendance_roster",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -2686,6 +2882,7 @@
       "handler": "protocol_elements.list_protocol_block_changes",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -2695,6 +2892,7 @@
       "handler": "files.list_protocol_block_images",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -2704,15 +2902,34 @@
       "handler": "todos.list_protocol_block_todos",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
+      ]
+    },
+    "GET /api/protocols/{protocol_id}/classification": {
+      "handler": "classification.get_protocol_classification",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
+    "PUT /api/protocols/{protocol_id}/classification": {
+      "handler": "classification.put_protocol_classification",
+      "allowed": [
+        "admin",
+        "writer"
       ]
     },
     "GET /api/protocols/{protocol_id}/cycle-events": {
       "handler": "protocols.get_cycle_events",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -2743,6 +2960,7 @@
       "handler": "protocol_elements.list_protocol_elements",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -2759,6 +2977,7 @@
       "handler": "finance.get_protocol_finance_view",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -2768,6 +2987,7 @@
       "handler": "fines.list_protocol_fines",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -2777,6 +2997,7 @@
       "handler": "protocols.get_protocol_pdf_coverage",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -2786,6 +3007,7 @@
       "handler": "fines.list_pending_fines",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -2795,6 +3017,7 @@
       "handler": "protocols.get_pending_todos",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -2804,6 +3027,7 @@
       "handler": "protocols.get_protocol_period",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -2811,6 +3035,13 @@
     },
     "POST /api/protocols/{protocol_id}/quick-todos": {
       "handler": "protocols.create_quick_todo",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "PUT /api/protocols/{protocol_id}/reading-circle": {
+      "handler": "reading_circles.set_protocol_reading_circle",
       "allowed": [
         "admin",
         "writer"
@@ -2827,6 +3058,7 @@
       "handler": "protocols.get_element_position",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -2836,6 +3068,7 @@
       "handler": "protocols.save_element_position",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -2852,6 +3085,7 @@
       "handler": "protocols.get_protocol_template_changes",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -2872,6 +3106,43 @@
     },
     "GET /api/public-links/partner-history": {
       "handler": "public_links.list_partner_history",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "GET /api/reading-circles": {
+      "handler": "reading_circles.list_reading_circles",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/reading-circles": {
+      "handler": "reading_circles.create_reading_circle",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "GET /api/reading-circles/member-options": {
+      "handler": "reading_circles.list_reading_circle_member_options",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "DELETE /api/reading-circles/{circle_id}": {
+      "handler": "reading_circles.delete_reading_circle",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "PATCH /api/reading-circles/{circle_id}": {
+      "handler": "reading_circles.update_reading_circle",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "PUT /api/reading-circles/{circle_id}/members": {
+      "handler": "reading_circles.replace_reading_circle_members",
       "allowed": [
         "admin"
       ]
@@ -2940,6 +3211,7 @@
       "handler": "search.global_search",
       "allowed": [
         "admin",
+        "president",
         "writer"
       ]
     },
@@ -3005,6 +3277,7 @@
       "handler": "statistics.get_statistics_overview",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -3026,6 +3299,7 @@
       "handler": "time_markers.file_markers",
       "allowed": [
         "admin",
+        "president",
         "writer"
       ]
     },
@@ -3047,6 +3321,7 @@
       "handler": "files.get_stored_file_content",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -3057,6 +3332,7 @@
       "handler": "files.get_stored_file_display",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -3067,6 +3343,7 @@
       "handler": "files.download_stored_file",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -3077,6 +3354,7 @@
       "handler": "files.get_stored_file_keywords",
       "allowed": [
         "admin",
+        "president",
         "writer"
       ]
     },
@@ -3091,6 +3369,7 @@
       "handler": "files.get_stored_file_metadata",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -3104,6 +3383,7 @@
       "handler": "files.get_video_playback",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -3114,6 +3394,7 @@
       "handler": "files.get_video_poster",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -3124,6 +3405,7 @@
       "handler": "files.get_video_preview",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -3138,6 +3420,7 @@
       "handler": "files.get_stored_file_thumbnail",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -3148,6 +3431,7 @@
       "handler": "files.prepare_video_playback",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -3157,6 +3441,7 @@
       "handler": "submission_assignments.list_assignments",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier"
       ]
@@ -3186,6 +3471,7 @@
       "handler": "submission_assignments.get_assignment_summaries",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier"
       ]
@@ -3222,6 +3508,7 @@
       "handler": "submission_assignments.download_all_files_zip",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier"
       ],
@@ -3231,6 +3518,7 @@
       "handler": "submission_assignments.list_elements",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier"
       ]
@@ -3267,6 +3555,7 @@
       "handler": "submission_assignments.get_assignment_summary",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier"
       ]
@@ -3275,6 +3564,7 @@
       "handler": "submission_assignments.get_upload_log",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier"
       ]
@@ -3332,6 +3622,7 @@
       "handler": "submission_assignments.get_submission_file_content",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier"
       ],
@@ -3341,6 +3632,7 @@
       "handler": "submission_assignments.get_submission_file_metadata",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier"
       ]
@@ -3356,6 +3648,7 @@
       "handler": "submission_assignments.get_submission_file_thumbnail",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier"
       ],
@@ -3405,6 +3698,7 @@
       "handler": "tag_config.get_tag_config",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -3550,6 +3844,7 @@
       "handler": "templates.list_templates",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -3577,6 +3872,7 @@
       "handler": "templates.get_template",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -3598,6 +3894,7 @@
       "handler": "templates.list_template_elements",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -3634,6 +3931,12 @@
       "allowed": [
         "admin",
         "writer"
+      ]
+    },
+    "PUT /api/templates/{template_id}/reading-circle": {
+      "handler": "reading_circles.set_template_reading_circle",
+      "allowed": [
+        "admin"
       ]
     },
     "GET /api/tenant-data-exports": {
@@ -3679,6 +3982,7 @@
       "handler": "time_markers.list_markers",
       "allowed": [
         "admin",
+        "president",
         "writer"
       ]
     },
@@ -3707,6 +4011,7 @@
       "handler": "time_markers.list_marker_sources",
       "allowed": [
         "admin",
+        "president",
         "writer"
       ]
     },
@@ -3721,11 +4026,19 @@
       "handler": "time_markers.get_marker",
       "allowed": [
         "admin",
+        "president",
         "writer"
       ]
     },
     "PATCH /api/time-markers/{marker_id}": {
       "handler": "time_markers.update_marker",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "GET /api/todo-assign-groups": {
+      "handler": "todo_assign_groups.list_todo_assign_groups",
       "allowed": [
         "admin",
         "writer"
@@ -3742,6 +4055,7 @@
       "handler": "todo_fines.list_rules",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier"
       ]
@@ -3778,6 +4092,8 @@
       "handler": "todo_fines.list_tariff_members",
       "allowed": [
         "admin",
+        "president",
+        "writer",
         "kassier"
       ]
     },
@@ -3799,6 +4115,7 @@
       "handler": "todo_fines.list_tariffs",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier"
       ]
@@ -3870,6 +4187,7 @@
       "handler": "todos.list_all_todos",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -3886,6 +4204,7 @@
       "handler": "todos.list_todo_blocks",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -3895,6 +4214,7 @@
       "handler": "todos.list_my_todos",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -3904,6 +4224,7 @@
       "handler": "todos.list_todo_tags",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -3990,6 +4311,7 @@
       "handler": "upload_jobs.list_upload_jobs",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -4006,6 +4328,7 @@
       "handler": "upload_jobs.get_upload_job",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -4029,6 +4352,7 @@
       "handler": "upload_jobs.list_upload_job_file_ids",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -4038,6 +4362,7 @@
       "handler": "upload_jobs.list_upload_job_items",
       "allowed": [
         "admin",
+        "president",
         "writer",
         "kassier",
         "reader"
@@ -4105,6 +4430,18 @@
     },
     "DELETE /api/users/{user_id}/mfa/factors/{factor_id}": {
       "handler": "users.delete_user_mfa_factor",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/users/{user_id}/mfa/passkey-reset-link": {
+      "handler": "users.resend_user_passkey_reset_link",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/users/{user_id}/mfa/support-reset/cancel": {
+      "handler": "users.cancel_user_support_reset",
       "allowed": [
         "admin"
       ]

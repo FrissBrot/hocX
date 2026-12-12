@@ -9,6 +9,7 @@ from sqlalchemy import select
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
+from app.core.features_generated import F
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_feature, require_permission
 from app.core.db import get_db
@@ -29,7 +30,9 @@ from app.schemas.template import (
 )
 from app.schemas.fines import TemplateFineTariffRead, TemplateFineTariffUpdate
 from app.services import fine_account_guard
-from app.services import fine_tariff_service, public_id_service
+from app.auth_security.action_confirm import ActionConfirmation, action_confirmation
+from app.auth_security.step_up import ADMIN, MFA, require_recent_auth
+from app.services import content_access, fine_tariff_service, public_id_service, role_service
 from app.services.audit_service import AuditService
 from app.services.element_definition_service import ElementDefinitionService, FineListPermissionError
 from app.services.access_service import AccessService
@@ -157,9 +160,43 @@ def patch_template(
     payload: TemplateUpdate,
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
+    confirmation: ActionConfirmation = Depends(action_confirmation("tenant.security_policy")),
 ):
     require_permission(user, P.TEMPLATES_MANAGE)
     existing = _get_template_or_404(db, template_id, user)
+    exception_before = bool(existing.sensitive_content_internal)
+    exception_after = payload.sensitive_content_internal if "sensitive_content_internal" in payload.model_fields_set else None
+    if exception_after is None and "sensitive_content_internal" in payload.model_fields_set:
+        raise HTTPException(status_code=400, detail="sensitive_content_internal must be true or false")
+    # Klassifizierung (1.15): die Ausnahme je Vorlage nur, wenn die Organisation sie erlaubt
+    if exception_after and not exception_before and not content_access.tenant_allows_sensitive_internal(db, user.current_tenant_id):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={"code": "classification_exception_not_allowed",
+                    "message": "Die Organisation erlaubt nicht, dass Protokolle trotz Bussen, Personal- oder Gesundheitsdaten intern bleiben."},
+        )
+    if exception_after and not exception_before:
+        # Ausnahme einschalten senkt künftig die Stufe vertraulicher Protokolle: nur wer selbst
+        # «vertraulich» sieht, mit frischer Anmeldung und Bestätigung im Vorgang (Security-Review K1)
+        role_service.ensure_clearance(user, content_access.CONFIDENTIAL)
+        require_recent_auth(user, kind=ADMIN, action="template.classification_exception")
+        confirmation.require(user)
+    level_before = int(existing.classification)
+    level_after = payload.classification if "classification" in payload.model_fields_set else None
+    if "classification" in payload.model_fields_set and level_after is None:
+        raise HTTPException(status_code=400, detail="classification must be 1 or 2")
+    if level_after is not None and level_after != level_before:
+        # Standardstufe neuer Protokolle (K3): nur wer beide Stufen selbst sieht; tiefer setzen ist
+        # ein Herabstufen künftiger Protokolle - frische Bestätigung wie bei der Ausnahme
+        role_service.ensure_clearance(user, max(level_before, level_after))
+        if level_after < level_before:
+            # wie beim Herabstufen eines Protokolls: Sitzung mit MFA-Nachweis und frische Bestätigung
+            if not user.mfa_verified:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail={"code": "classification_mfa_required", "message": "Herabstufen nur mit zweitem Faktor"},
+                )
+            require_recent_auth(user, kind=MFA, action="template.classification_lower")
     try:
         template = service.update_template(db, existing.id, payload)
     except ValueError as exc:
@@ -169,6 +206,12 @@ def patch_template(
         raise HTTPException(status_code=400, detail="Template could not be updated") from exc
     if template is None:
         raise HTTPException(status_code=404, detail="Template not found")
+    if exception_after is not None and exception_after != exception_before:
+        audit.log(db, action="template.classification_exception_updated", actor=user, entity_type="template", entity_id=template.id,
+                  details={"sensitive_content_internal": exception_after})
+    if level_after is not None and level_after != level_before:
+        audit.log(db, action="template.classification_updated", actor=user, entity_type="template", entity_id=template.id,
+                  details={"from": level_before, "to": level_after})
     return template
 
 
@@ -211,9 +254,11 @@ def delete_template(
 
 @router.get("/templates/{template_id}/fine-tariff", response_model=TemplateFineTariffRead)
 def get_template_fine_tariff(template_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
-    """Bussentarif der Vorlage (eigener oder Mandantentarif, FAR-002)."""
+    """Bussentarif der Vorlage (eigener oder Mandantentarif, FAR-002). Bussen aus
+    (core/fines_switch.py): 403 fines_disabled."""
     require_permission(user, P.TEMPLATES_MANAGE)
     require_feature(user, "finance")
+    require_feature(user, F.FINES, write=False)
     template = _get_template_or_404(db, template_id, user)
     return fine_tariff_service.read_template_tariff(db, template)
 
@@ -227,6 +272,8 @@ def update_template_fine_tariff(
 ):
     require_permission(user, P.TEMPLATES_MANAGE)
     require_feature(user, "finance")
+    # Tarif-Override je Vorlage ändern: nur mit wirksamen Bussen (sonst 403 fines_disabled)
+    require_feature(user, F.FINES)
     template = _get_template_or_404(db, template_id, user)
     try:
         result = fine_tariff_service.update_template_tariff(db, template, payload)
@@ -264,7 +311,7 @@ def create_template_element(
     require_permission(user, P.TEMPLATES_EDIT)
     template = _get_template_or_404(db, template_id, user)
     try:
-        return template_element_service.create_template_element(db, template.id, payload, can_configure_fines=user.can(P.FINANCES_READ))
+        return template_element_service.create_template_element(db, template.id, payload, can_configure_fines=_can_configure_fines(user))
     except FineListPermissionError as exc:
         # Geprüft wird vor jedem Schreiben: nichts zurückzurollen
         raise _fine_list_forbidden(exc) from exc
@@ -388,6 +435,12 @@ def get_element_definition(
     return element_definition_service.get_element_definition(db, definition.id)
 
 
+def _can_configure_fines(user: CurrentUser) -> bool:
+    """Bussenliste anlegen/einstellen: Finanzen lesen und Bussen wirksam (Abo + Organisations-
+    schalter, core/fines_switch.py). Bestehende, unveränderte Bussenlisten bleiben erlaubt."""
+    return user.can(P.FINANCES_READ) and user.has_feature(F.FINES)
+
+
 def _fine_list_forbidden(exc: FineListPermissionError) -> HTTPException:
     """Bussenliste ohne Finanzzugriff: erwartete Ablehnung mit stabilem Code fürs Frontend."""
     return HTTPException(
@@ -405,7 +458,7 @@ def create_element_definition(
     require_permission(user, P.TEMPLATES_EDIT)
     try:
         return element_definition_service.create_element_definition(
-            db, payload, tenant_id=user.current_tenant_id, can_configure_fines=user.can(P.FINANCES_READ)
+            db, payload, tenant_id=user.current_tenant_id, can_configure_fines=_can_configure_fines(user)
         )
     except FineListPermissionError as exc:
         # Geprüft wird vor jedem Schreiben: nichts zurückzurollen
@@ -430,7 +483,7 @@ def patch_element_definition(
     changed_protocol_blocks: list = []
     try:
         element_definition = element_definition_service.update_element_definition(
-            db, current.id, payload, can_configure_fines=user.can(P.FINANCES_READ),
+            db, current.id, payload, can_configure_fines=_can_configure_fines(user),
             changed_protocol_blocks=changed_protocol_blocks,
         )
     except FineListPermissionError as exc:

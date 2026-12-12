@@ -73,7 +73,8 @@
     },
     "finance": {
       "title": "Kasse",
-      "desc": "Konten und Bussen einrichten."
+      "desc": "Konten und Bussen einrichten.",
+      "descNoFines": "Konten einrichten."
     },
     "abgabebox": {
       "title": "Abgabebox",
@@ -105,7 +106,8 @@
     },
     "kasse": {
       "title": "Kasse kennenlernen",
-      "desc": "Buchungen, Konten und Bussen."
+      "desc": "Buchungen, Konten und Bussen.",
+      "descNoFines": "Buchungen und Konten."
     },
     "notify": {
       "title": "Benachrichtigungen",
@@ -317,7 +319,6 @@
       "firstName": "Vorname",
       "lastName": "Nachname",
       "rowLabel": "Person {index}",
-      "addRow": "Weitere Zeile",
       "handSaved": "{count, plural, one {# Person angelegt} other {# Personen angelegt}}",
       "laterHint": "Ohne Mitglieder bleiben Anwesenheit und Verantwortliche leer. Der Schritt bleibt offen.",
       "hitobitoTitle": "Aus MiData, JublaDB oder Cevi-DB",
@@ -326,16 +327,19 @@
       "hitobitoConnected": "{count, plural, one {# Person aus {source} übernommen} other {# Personen aus {source} übernommen}}"
     },
     "roles": {
-      "intro": "Rollen bestimmen, wer was sieht und darf. Die vier Standardrollen passen für die meisten Organisationen, du musst hier nichts ändern.",
+      "intro": "Rollen bestimmen, wer was sieht und darf. Die fünf Standardrollen passen für die meisten Organisationen, du musst hier nichts ändern.",
       "colRole": "Rolle",
       "colFor": "Für wen",
       "colMay": "Darf",
       "adminFor": "Präsidium, Abteilungsleitung",
       "adminMay": "Alles, auch Einstellungen und Zugriff",
+      "presidentFor": "Präsidium, Vorsitz",
+      "presidentMay": "Protokolle genehmigen, Finanzen und Mitglieder einsehen, vertrauliche Inhalte",
       "writerFor": "Aktuariat, Leitende",
       "writerMay": "Protokolle, Termine, Mitglieder, Dateien, Fotos",
       "kassierFor": "Kasse",
       "kassierMay": "Konten, Bussen, Abrechnungen",
+      "kassierMayNoFines": "Konten, Abrechnungen",
       "readerFor": "Alle anderen",
       "readerMay": "Protokolle lesen, eigene Pendenzen abhaken",
       "open": "Rollen ansehen",
@@ -435,6 +439,7 @@
     },
     "finance": {
       "intro": "Konten für Kasse und Bank, dazu Bussen aus Anwesenheit und Pendenzen.",
+      "introNoFines": "Konten für Kasse und Bank.",
       "open": "Kasse öffnen",
       "fines": "Bussen einstellen"
     },

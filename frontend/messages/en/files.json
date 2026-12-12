@@ -110,6 +110,7 @@
     "columnSize": "Size",
     "empty": "No files found.",
     "protocolRef": "Protocol {label}",
+    "sharedBadge": "Shared",
     "download": "Download",
     "share": "Share",
     "openPdf": "Open PDF",

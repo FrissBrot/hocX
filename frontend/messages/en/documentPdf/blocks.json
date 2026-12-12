@@ -168,6 +168,7 @@
   },
   "role": {
     "admin": "Administrator",
+    "president": "Presidency",
     "writer": "Editor",
     "reader": "Reader",
     "kassier": "Treasurer"
@@ -354,7 +355,10 @@
       "todos_read_all": "See all tasks",
       "files_read": "View storage",
       "photos_read": "View photos"
-    }
+    },
+    "classification": "Clearance for confidential content (highest level of your role)",
+    "classificationMfa": "Sign-in with a second factor",
+    "classificationHint": "This document is confidential: it is only created for people whose role sees «Confidential» and who signed in with a second factor."
   },
   "todoField": {
     "task": "Task",
@@ -409,5 +413,8 @@
   },
   "listAssignment": {
     "open": "Open"
+  },
+  "classificationMark": {
+    "confidential": "Confidential"
   }
 }

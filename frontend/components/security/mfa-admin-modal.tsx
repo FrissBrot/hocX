@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { Modal } from "@/components/ui/modal";
@@ -19,9 +19,13 @@ type Props = {
   title: string;
   loadPath: string | null;
   deletePathBase: string | null;
+  /** Plattform-Admin (1.15): Formular «Rücksetzung durch den Support planen» (eigene Komponente im
+   * Adminportal, damit die Seiten der Organisation sie nicht mitladen). Laufende Rücksetzungen
+   * verwaltet die Organisation unter Zugriff › Sicherheit (access-security.tsx). */
+  children?: ReactNode;
 };
 
-export function MfaAdminModal({ open, onClose, title, loadPath, deletePathBase }: Props) {
+export function MfaAdminModal({ open, onClose, title, loadPath, deletePathBase, children }: Props) {
   const factorName = useMfaFactorName();
   const t = useTranslations("security.mfaAdminModal");
   const tSecurity = useTranslations("security");
@@ -86,6 +90,8 @@ export function MfaAdminModal({ open, onClose, title, loadPath, deletePathBase }
             ) : null}
           </div>
         </div>
+
+        {children}
 
         <div className="security-factor-list">
           {!loading && (!overview || overview.factors.length === 0) ? (

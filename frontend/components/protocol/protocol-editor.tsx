@@ -91,6 +91,10 @@ import { jumpToSection, prefersReducedMotion } from "@/components/protocol/docum
 import { createSectionSpy, type SectionSpy } from "@/components/protocol/section-spy";
 import { localIsoDate } from "@/lib/documents/todo-export-filter";
 import { useCompleteEvents } from "@/lib/protocol/use-complete-events";
+import { hasOnlyFineBlocks, isFineBlock } from "@/lib/protocol/fine-blocks";
+import { useFinesEnabled } from "@/lib/fines";
+import { ProtocolReadingCircle } from "@/components/reading-circles/reading-circle-select";
+import { ProtocolClassification } from "@/components/classification/protocol-classification";
 
 type ProtocolEditorProps = {
   protocol: ProtocolSummary;
@@ -127,6 +131,10 @@ type ProtocolEditorProps = {
   canCollectSubmissions?: boolean;
   /** Abgeschlossenes Protokoll zurücksetzen (meetings.approve) */
   canReopen?: boolean;
+  /** Link «Lesekreise verwalten» in der Lesekreis-Auswahl (reading_circles.manage, 1.15) */
+  canManageReadingCircles?: boolean;
+  /** «Design ändern» im Kopf (templates.edit + Feature document_designer, Designer D4) */
+  canDesign?: boolean;
   // Vom Server mitgeladen (page.tsx), damit sie nicht erst nach der Hydration starten.
   // null/undefined: nicht mitgeladen (Fehler, fehlendes Recht) - der Editor lädt dann selbst.
   initialProtocolFines?: AttendanceFine[] | null;
@@ -162,7 +170,7 @@ export function ProtocolEditor({
   initialFinanceTransactions,
   initialPendingTodos = [],
   forceReadOnly = false,
-  canViewFines = true,
+  canViewFines: canViewFinesProp = true,
   canReadFinances = true,
   canReadLists = true,
   closedBalances,
@@ -171,11 +179,16 @@ export function ProtocolEditor({
   todoFines,
   canCollectSubmissions = false,
   canReopen = false,
+  canManageReadingCircles = false,
+  canDesign = false,
   initialProtocolFines,
   initialPendingFines,
   initialAgendaItems,
   initialScrollPosition,
 }: ProtocolEditorProps) {
+  // Bussen ausgeschaltet (1.15): keine Bussen laden/zeigen, Bussenliste und Bussen-Diagramme ausblenden
+  const finesOn = useFinesEnabled();
+  const canViewFines = canViewFinesProp && finesOn;
   const t = useTranslations("protocols.editor");
   const tRoot = useTranslations("protocols");
   const tAgenda = useTranslations("agenda");
@@ -864,22 +877,27 @@ export function ProtocolEditor({
   const showHiddenElements = protocolStatus === "geplant" && !forceReadOnly;
   const derivedElementsRef = useRef(new WeakMap<ProtocolElement, ProtocolElement>());
   const derivedPlanningModeRef = useRef(isPlanningMode);
+  // Bussenliste und Bussen-Diagramme bei «aus» nicht zeigen (Daten bleiben)
+  const derivedFinesOnRef = useRef(finesOn);
   const visibleElements = useMemo(() => {
-    if (derivedPlanningModeRef.current !== isPlanningMode) {
+    if (derivedPlanningModeRef.current !== isPlanningMode || derivedFinesOnRef.current !== finesOn) {
       derivedElementsRef.current = new WeakMap();
       derivedPlanningModeRef.current = isPlanningMode;
+      derivedFinesOnRef.current = finesOn;
     }
     const cache = derivedElementsRef.current;
     return [...elements]
       // Ausgeblendete Traktanden nur im Vorbereitungsmodus (zum Wieder-Einblenden), sonst nie
       .filter((element) => element.is_visible_snapshot || showHiddenElements)
+      // Ein Punkt, der nur aus Bussen-Blöcken besteht, fällt bei «aus» ganz weg (kein leerer Kasten)
+      .filter((element) => finesOn || !hasOnlyFineBlocks(element.blocks))
       .map((element) => {
         const cached = cache.get(element);
         if (cached) return cached;
         const derived = {
           ...element,
           blocks: [...element.blocks]
-            .filter((block) => (isPlanningMode || block.is_visible_snapshot) && block.element_type_code !== "display")
+            .filter((block) => (isPlanningMode || block.is_visible_snapshot) && block.element_type_code !== "display" && (finesOn || !isFineBlock(block)))
             .sort((left, right) => left.sort_index - right.sort_index)
         };
         cache.set(element, derived);
@@ -887,7 +905,7 @@ export function ProtocolEditor({
       })
       .filter((element) => element.blocks.length > 0 || element.show_when_empty)
       .sort((left, right) => left.sort_index - right.sort_index);
-  }, [elements, isPlanningMode, showHiddenElements]);
+  }, [elements, isPlanningMode, showHiddenElements, finesOn]);
 
   const visibleElementIdsKey = visibleElements.map((element) => element.id).join(",");
 
@@ -2765,6 +2783,24 @@ export function ProtocolEditor({
   }
 
   // Kopf (memoisiert): stabile Handler und Knoten, damit er beim Tippen nicht neu rendert (S5)
+  // Lesekreis (1.15, K2): ändern dürfen nur Bearbeitende (meetings.edit); Lesende sehen nichts Neues
+  const readingCircleControl = useMemo(
+    () => (forceReadOnly ? null : (
+      <ProtocolReadingCircle protocolId={protocol.id} initialCircleId={protocol.reading_circle_id ?? null} canManageCircles={canManageReadingCircles} />
+    )),
+    [forceReadOnly, protocol.id, protocol.reading_circle_id, canManageReadingCircles],
+  );
+  // Klassifizierung (1.15, K3): Badge für alle Leser, Auswahl nur für Bearbeitende im offenen Protokoll
+  const classificationControl = useMemo(
+    () => (
+      <ProtocolClassification
+        protocolId={protocol.id}
+        initialLevel={Math.max(protocol.classification ?? 1, protocol.classification_min ?? 0)}
+        editable={!forceReadOnly}
+      />
+    ),
+    [forceReadOnly, protocol.id, protocol.classification, protocol.classification_min],
+  );
   const headerHandlers = useStableCallbacks({
     transitionStatus,
     setTrackChangesEnabled: (enabled: boolean) => void setTrackChangesEnabled(enabled),
@@ -2828,6 +2864,9 @@ export function ProtocolEditor({
         saveState={saveState}
         onShowSaveError={headerHandlers.showSaveError}
         outlineToggle={outlineToggle}
+        readingCircle={readingCircleControl}
+        classification={classificationControl}
+        canDesign={canDesign}
       />
 
       <StatusTransitionDialog

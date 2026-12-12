@@ -429,13 +429,18 @@
       "setup_reminder": "Einrichtung: Erinnerung",
       "setup_desktop_link": "Einrichtung: Link für den Computer",
       "platform_nonprofit_lapsed": "Nonprofit: nur lesen",
-      "platform_nonprofit_expiring": "Nonprofit: bestätigen"
+      "platform_nonprofit_expiring": "Nonprofit: bestätigen",
+      "hitobito_events_new": "Neue Anlässe aus der externen Quelle",
+      "storage_threshold": "Speicher: Schwelle erreicht",
+      "account_passkey_reset": "Passkey neu einrichten",
+      "security_passkey_reset_notice": "Sicherheit: Passkeys einer Person zurückgesetzt"
     },
     "reasons": {
       "recipient_missing": "Empfänger gelöscht",
       "recipient_inactive": "Person inaktiv",
       "recipient_left": "Person ausgetreten",
       "no_email": "keine E-Mail-Adresse",
+      "invalid_email": "ungültige E-Mail-Adresse",
       "no_login": "ohne Login, Mails nicht erlaubt",
       "preference_off": "von der Person abgeschaltet",
       "permission_missing": "Berechtigung beim Versand nicht mehr vorhanden",

@@ -21,7 +21,7 @@ from app.auth_security import admin_action_alert
 from app.auth_security import events as auth_events
 from app.core.admin_origin import admin_request_hostname, expected_admin_origin
 from app.core.admin_step_up import normalize_step_up_path, require_step_up
-from app.core.admin_security import CurrentAdmin, get_current_admin, require_admin_owner, require_admin_write
+from app.core.admin_security import CurrentAdmin, get_current_admin, keep_current_admin_session, require_admin_owner, require_admin_write
 from app.core.config import settings
 from app.core.db import get_db, release_for_stream
 from app.models.entities import AppUser, PlatformAdmin, SystemHealthEvent, Tenant, TenantDomain, UserMfaFactor
@@ -80,6 +80,7 @@ from app.schemas.mfa import (
     PasskeyAssertionStartRead,
     PasskeyRegistrationComplete,
     PasskeyRegistrationStartRead,
+    SupportResetRequest,
     UserMfaRead,
 )
 from app.schemas.catalog_config import CatalogImportPreview, CatalogImportRequest
@@ -1072,7 +1073,11 @@ def upsert_plan(
     db: Session = Depends(get_db),
     current_admin: CurrentAdmin = Depends(require_admin_write),
 ):
-    result = tenant_service.upsert_plan(db, code, payload, admin_id=current_admin.admin_id)
+    try:
+        result = tenant_service.upsert_plan(db, code, payload, admin_id=current_admin.admin_id)
+    except ValueError as exc:
+        # Gleichzeitig ein anderer Plan als empfohlen markiert (ex_plan_single_featured)
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     audit.log(
         db, action="admin.plan_upserted", actor_email=current_admin.email,
         entity_type="plan", entity_id=None, details={"code": code},
@@ -1551,7 +1556,7 @@ def list_users(
     q: str | None = Query(None, max_length=200),
     tenant_id: uuid.UUID | None = None,
     mfa: Annotated[Literal["on", "off"] | None, Query()] = None,
-    role: Annotated[Literal["admin", "writer", "kassier", "reader"] | None, Query()] = None,
+    role: Annotated[Literal["admin", "president", "writer", "kassier", "reader"] | None, Query()] = None,
     db: Session = Depends(get_db),
     current_admin: CurrentAdmin = Depends(require_admin_owner),
 ):
@@ -1689,6 +1694,61 @@ def update_user(
     return user
 
 
+def _audit_after_commit(db: Session, admin: CurrentAdmin, tenant_id: int | None, action: str, *, entity_id: int | None = None) -> None:
+    """Audit-Eintrag nach der bereits committeten Aktion: scheitert er, gibt es kein 500 (die Aktion ist
+    durch, ein Retry ergäbe 404), der Fehler geht ins Fehlerprotokoll."""
+    try:
+        audit.log(db, action=action, actor_email=admin.email, tenant_id=tenant_id, entity_type="user", entity_id=entity_id)
+    except Exception as exc:  # noqa: BLE001 - Aktion ist bereits durch; Fehler wird protokolliert
+        db.rollback()
+        from app.core.error_log import record_system_error
+
+        record_system_error(db, exc=exc, tenant_id=tenant_id, actor_admin_id=admin.admin_id)
+
+
+@router.post("/users/{user_id}/remove-login", dependencies=[Depends(require_step_up("user-manage"))], status_code=204)
+def remove_user_login(
+    user_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    current_admin: CurrentAdmin = Depends(require_admin_write),
+):
+    """«Login entfernen»: Person bleibt, Login/Sitzungen/Passwort/Faktoren fallen weg. Der letzte
+    handlungsfähige Administrator einer Organisation bleibt geschützt (409)."""
+    internal_user_id = _resolve_user_id(db, user_id)
+    tenant_id = db.scalar(select(AppUser.tenant_id).where(AppUser.id == internal_user_id))
+    try:
+        found = user_service.remove_login(db, internal_user_id)
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="Login could not be removed") from exc
+    if not found:
+        raise HTTPException(status_code=404, detail="User not found")
+    _audit_after_commit(db, current_admin, tenant_id, "admin.user_login_removed", entity_id=internal_user_id)
+    admin_action_alert.alert(db, "user_access_changed", actor=current_admin, tenant_id=tenant_id)
+
+
+@router.post("/users/{user_id}/erase", dependencies=[Depends(require_step_up("user-manage"))], status_code=204)
+def erase_user_person(
+    user_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    current_admin: CurrentAdmin = Depends(require_admin_write),
+):
+    """«Person löschen»: bestehende Personenlöschung samt Vergessen in Audit-Log und
+    Anmeldeereignissen. Nicht umkehrbar; der letzte Administrator einer Organisation bleibt geschützt (409)."""
+    internal_user_id = _resolve_user_id(db, user_id)
+    tenant_id = db.scalar(select(AppUser.tenant_id).where(AppUser.id == internal_user_id))
+    try:
+        found = user_service.erase_person(db, internal_user_id)
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="Person could not be deleted") from exc
+    if not found:
+        raise HTTPException(status_code=404, detail="User not found")
+    # Ohne Inhalte: nur Aktion und Organisation; die Kennung der gelöschten Person bleibt nicht im Audit-Log
+    _audit_after_commit(db, current_admin, tenant_id, "admin.user_person_erased")
+    admin_action_alert.alert(db, "user_access_changed", actor=current_admin, tenant_id=tenant_id)
+
+
 @router.get("/users/{user_id}/mfa", response_model=UserMfaRead)
 def get_user_mfa(
     user_id: uuid.UUID,
@@ -1720,6 +1780,39 @@ def delete_user_mfa_factor(
     admin_action_alert.alert(db, "user_mfa_reset", actor=current_admin,
                              tenant_id=db.scalar(select(AppUser.tenant_id).where(AppUser.id == internal_user_id)))
     return result
+
+
+@router.post("/users/{user_id}/mfa/support-reset", dependencies=[Depends(require_step_up("user-mfa-reset"))], response_model=UserMfaRead)
+def schedule_user_support_reset(
+    user_id: uuid.UUID,
+    payload: SupportResetRequest,
+    db: Session = Depends(get_db),
+    current_admin: CurrentAdmin = Depends(require_admin_write),
+):
+    """Passkey-Pflicht (1.15, Notweg): Rücksetzung durch den hocX-Support nur mit Grund und
+    Prüfvermerk (Identität über einen bei hocX hinterlegten Rückkanal bestätigt, RUNBOOK), nur ohne
+    weitere Person mit Rechteverwaltung, ausgeführt erst nach 24 h (Job mfa_support_reset). Die
+    Organisation wird informiert und kann abbrechen."""
+    from app.services import passkey_reset_service
+
+    internal_user_id = _resolve_user_id(db, user_id)
+    target = db.scalar(select(AppUser).where(AppUser.id == internal_user_id).with_for_update())
+    if target is None:
+        raise HTTPException(status_code=404, detail="User not found")
+    tenant_id = target.tenant_id
+    due = passkey_reset_service.schedule_support_reset(
+        db, target, admin_id=current_admin.admin_id, admin_name="hocX-Support",
+        reason=payload.reason, note=payload.verification_note,
+    )
+    audit.log(
+        db, action="admin.user_mfa_support_reset_scheduled", actor_email=current_admin.email, tenant_id=tenant_id,
+        entity_type="app_user", entity_id=internal_user_id,
+        details={"due_at": due.isoformat(), "reason": payload.reason.strip(), "verification_note": payload.verification_note.strip()},
+        commit=False,
+    )
+    db.commit()
+    admin_action_alert.alert(db, "user_mfa_reset", actor=current_admin, tenant_id=tenant_id)
+    return mfa_service.get_platform_admin_user_overview(db, internal_user_id)
 
 
 # ── Passkeys (Selbstverwaltung des angemeldeten Admins) ───────────────────────────────────
@@ -1771,11 +1864,15 @@ def complete_my_admin_passkey_registration(
 @router.delete("/mfa/factors/{factor_id}", dependencies=[Depends(require_step_up("passkey-manage"))], response_model=UserMfaRead)
 def delete_my_admin_mfa_factor(
     factor_id: uuid.UUID,
+    request: Request,
+    response: Response,
     db: Session = Depends(get_db),
     current_admin: CurrentAdmin = Depends(get_current_admin),
 ):
     internal_factor_id = _resolve_factor_id(db, factor_id)
     result = admin_mfa_service.delete_self_factor(db, current_admin, internal_factor_id)
+    # Übrige Sitzungen sind beendet (R-2); diese läuft mit unverändertem Ende weiter
+    keep_current_admin_session(request, response, current_admin.admin_id)
     audit.log(db, action="admin.passkey_removed", actor_email=current_admin.email, entity_type="user_mfa_factor", entity_id=internal_factor_id)
     auth_events.record(event_type="admin.mfa.remove", outcome="success", platform_admin_id=current_admin.admin_id, details={"factor": "passkey"})
     admin_action_alert.alert(db, "admin_passkey_removed", actor=current_admin, target_admin=current_admin.display_name or None)

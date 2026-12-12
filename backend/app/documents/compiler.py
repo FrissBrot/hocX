@@ -31,7 +31,7 @@ from app.documents import bindings as binding_registry
 from app.documents.bindings import BindingDef, BindingEnvironment, BindingResolver, UnknownBindingError, format_value
 from app.documents.brand import BrandTokens, resolve_appearance, resolve_color
 from app.documents.brand_service import ResolvedBrand
-from app.documents.catalog import CATALOG, NEEDS_PROTOCOL, BlockSpec, validate_spec
+from app.documents.catalog import CATALOG, NEEDS_PROTOCOL, BlockSpec, fines_only, validate_spec
 from app.documents.conditions import ConditionError, condition_paths, evaluate
 from app.documents.context import AssetCollector, BuildContext, DocumentNotFoundError, DocumentPermissionError
 from app.documents.layout import (
@@ -57,6 +57,8 @@ from app.documents.richtext import markdown_to_rich
 _NODE_ADAPTER = TypeAdapter(Node)
 MAX_COMPONENT_DEPTH = 4
 MAX_REPEAT_TOTAL = 5000
+# Bindings, deren Zeilenumbrüche im Dokument als Umbruch erscheinen (A4-Fusszeile «mehrzeilig», Adresse)
+MULTILINE_BINDINGS = frozenset({"brand.footer_contact_line", "organization.address"})
 
 Severity = Literal["error", "warning"]
 
@@ -271,6 +273,14 @@ class LayoutCompiler:
                     raw = None
                 text = format_value(raw, value_type or "text", inline.format, self.strings) or inline.fallback
             texts.append(text or "")
+            if text and inline.t != "text" and inline.t != "key" and inline.path in MULTILINE_BINDINGS and "\n" in text:
+                # Mehrzeilige Angaben (A4-Fusszeile «mehrzeilig», Adresse): Zeilenumbruch als br
+                for index, line in enumerate(text.split("\n")):
+                    if index:
+                        result.append({"br": True})
+                    if line:
+                        result.append({"v": line, "b": inline.b, "i": inline.i} if (inline.b or inline.i) else {"v": line})
+                continue
             if text:
                 result.append({"v": text, "b": inline.b, "i": inline.i} if (inline.b or inline.i) else {"v": text})
         if record is not None:
@@ -546,6 +556,9 @@ class LayoutCompiler:
             return None
         out = self._base(node, "image")
         out.update(path=path, fit=node.fit, caption=self.spans(node.caption, scope, node.id, scope_def))
+        if area == "master" and node.source.kind == "binding" and node.source.path.startswith("brand.logo"):
+            # Logo der Kopf-/Fusszeile (Designer D2): Logogrösse und Positionsmarke «master:logo»
+            out["logo"] = True
         return out
 
     def _node_divider(self, node, scope, area, scope_def):
@@ -941,6 +954,10 @@ def run_component(ctx: BuildContext, spec: BlockSpec, *, sample: bool = False, s
         from app.documents.samples import sample_blocks
 
         return _mark_empty(sample_blocks(spec, validated, strings or {}))
+    # Bussen ausgeschaltet (Abo oder Organisationsschalter): reine Bussen-Bausteine ganz
+    # weglassen - kein Fehler, kein leerer Kasten, kein Rechte-Platzhalter
+    if fines_only(spec.type, validated) and not ctx.fines_on():
+        return []
     # «Wofür» ein Recht fehlt (BuildContext.note_missing): Titel bzw. Art des Bausteins
     from app.documents.strings import text
 

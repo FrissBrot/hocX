@@ -168,6 +168,7 @@
   },
   "role": {
     "admin": "Administration",
+    "president": "Präsidium",
     "writer": "Bearbeitung",
     "reader": "Lesen",
     "kassier": "Kasse"
@@ -354,7 +355,10 @@
       "todos_read_all": "Alle Pendenzen sehen",
       "files_read": "Ablage ansehen",
       "photos_read": "Fotos ansehen"
-    }
+    },
+    "classification": "Freigabe für vertrauliche Inhalte (Höchststufe deiner Rolle)",
+    "classificationMfa": "Anmeldung mit zweitem Faktor",
+    "classificationHint": "Das Dokument ist vertraulich: es entsteht nur für Personen, deren Rolle «Vertraulich» sieht und die mit dem zweiten Faktor angemeldet sind."
   },
   "todoField": {
     "task": "Aufgabe",
@@ -409,5 +413,8 @@
   },
   "listAssignment": {
     "open": "Offen"
+  },
+  "classificationMark": {
+    "confidential": "Vertraulich"
   }
 }

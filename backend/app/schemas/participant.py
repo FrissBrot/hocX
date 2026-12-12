@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 from app.models.entities import Tenant
 from app.schemas.base import PublicIdModel, clean_display_name, reject_null
 from app.schemas.role import RoleRef
-from app.schemas.user import EMAIL_MAX_LENGTH
+from app.schemas.user import EMAIL_MAX_LENGTH, left_before_joined_error
 
 
 class ParticipantBase(BaseModel):
@@ -24,7 +24,7 @@ class ParticipantBase(BaseModel):
     @model_validator(mode="after")
     def _check_date_order(self) -> "ParticipantBase":
         if self.joined_at is not None and self.left_at is not None and self.left_at < self.joined_at:
-            raise ValueError("left_at must not be before joined_at")
+            raise left_before_joined_error()
         return self
 
 
@@ -57,7 +57,7 @@ class ParticipantUpdate(BaseModel):
     @model_validator(mode="after")
     def _check_date_order(self) -> "ParticipantUpdate":
         if self.joined_at is not None and self.left_at is not None and self.left_at < self.joined_at:
-            raise ValueError("left_at must not be before joined_at")
+            raise left_before_joined_error()
         return self
 
 

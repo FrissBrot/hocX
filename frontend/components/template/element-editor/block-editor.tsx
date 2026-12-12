@@ -26,6 +26,8 @@ import { EVENT_TOKENS, eventFieldsOf, TableBlockPreview, TableBlockSection, todo
 import { TableBlockWizard } from "./table-block-wizard";
 import { BlockTypePreview } from "./type-picker";
 import { Select } from "@/components/ui/select";
+import { useFinesEnabled } from "@/lib/fines";
+import { FINE_CHART_TYPES } from "@/lib/protocol/fine-blocks";
 
 export type BlockEditorData = RowInspectorData & {
   accounts: { id: string; name: string; currency_label: string }[];
@@ -105,6 +107,8 @@ export function BlockEditor({
 }) {
   const t = useTranslations("templates.elementEditor");
   const tTypes = useTranslations("templates");
+  // Bussen ausgeschaltet (1.15): Bussen-Schalter und Bussen-Diagramme nicht anbieten
+  const finesOn = useFinesEnabled();
   const info = elementType(form.element_type_id);
   const code = info.code;
   const typeOption = elementTypeOptions(tTypes).find((option) => option.value === String(info.id));
@@ -286,11 +290,16 @@ export function BlockEditor({
 
           {code === "attendance" ? (
             <SettingsSection title={t("attendance.title")} description={t("attendance.description")}>
-              <label className="checkbox-row">
-                <input type="checkbox" checked={form.config.fines_enabled === true} onChange={(event) => setConfig({ fines_enabled: event.target.checked })} />
-                {t("attendance.finesEnabled")}
-              </label>
-              <span className="field-help">{t("attendance.finesHelp")}</span>
+              {/* Bussen ausgeschaltet (1.15): Schalter «Bussen aktiv» ausblenden, Wert bleibt gespeichert */}
+              {finesOn ? (
+                <>
+                  <label className="checkbox-row">
+                    <input type="checkbox" checked={form.config.fines_enabled === true} onChange={(event) => setConfig({ fines_enabled: event.target.checked })} />
+                    {t("attendance.finesEnabled")}
+                  </label>
+                  <span className="field-help">{t("attendance.finesHelp")}</span>
+                </>
+              ) : null}
               <label className="field-stack">
                 <span className="field-label">{t("attendance.excluded")}</span>
                 <SearchableMultiSelect
@@ -487,7 +496,7 @@ export function BlockEditor({
                 <span className="field-label">{t("chart.type")}</span>
                 <Select value={String(form.config.chart_type ?? "")} onChange={(event) => setConfig({ chart_type: event.target.value || null })}>
                   <option value="">{t("chart.choose")}</option>
-                  {CHART_TYPES.map((type) => <option key={type} value={type}>{t(`chart.types.${type}`)}</option>)}
+                  {CHART_TYPES.filter((type) => finesOn || !FINE_CHART_TYPES.has(type) || type === form.config.chart_type).map((type) => <option key={type} value={type}>{t(`chart.types.${type}`)}</option>)}
                 </Select>
               </label>
               <ChartCycleSelection

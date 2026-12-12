@@ -17,6 +17,10 @@ from app.core.cbor import CborDecodeError, decode_cbor, decode_cbor_prefix
 
 FLAG_USER_PRESENT = 0x01
 FLAG_USER_VERIFIED = 0x04
+# Backup-Flags (WebAuthn L3, B-04): BE = der Schlüssel darf synchronisiert werden (fest je Schlüssel),
+# BS = er ist gerade synchronisiert/gesichert (kann sich ändern)
+FLAG_BACKUP_ELIGIBLE = 0x08
+FLAG_BACKUP_STATE = 0x10
 FLAG_ATTESTED_CREDENTIAL_DATA = 0x40
 
 
@@ -35,12 +39,16 @@ class RegisteredCredential:
     sign_count: int
     aaguid: str | None
     transports: list[str]
+    backup_eligible: bool = False
+    backup_state: bool = False
 
 
 @dataclass
 class AssertionResult:
     credential_id: str
     sign_count: int
+    backup_eligible: bool = False
+    backup_state: bool = False
 
 
 @dataclass
@@ -138,6 +146,20 @@ def parse_authenticator_data(data: bytes) -> ParsedAuthenticatorData:
     return parsed
 
 
+def _verify_flags(flags: int) -> tuple[bool, bool]:
+    """Anwesenheit und Verifizierung verlangen, Backup-Flags prüfen (B-04). Liefert (BE, BS).
+    BS ohne BE widerspricht der Spezifikation (WebAuthn L3 6.1.3) und wird abgelehnt."""
+    if not (flags & FLAG_USER_PRESENT):
+        raise WebauthnError("Authenticator did not confirm user presence")
+    if not (flags & FLAG_USER_VERIFIED):
+        raise WebauthnError("Authenticator did not confirm user verification")
+    backup_eligible = bool(flags & FLAG_BACKUP_ELIGIBLE)
+    backup_state = bool(flags & FLAG_BACKUP_STATE)
+    if backup_state and not backup_eligible:
+        raise WebauthnError("Authenticator reports a backup without backup eligibility")
+    return backup_eligible, backup_state
+
+
 def register_credential(
     payload: dict[str, Any],
     *,
@@ -163,10 +185,7 @@ def register_credential(
 
     parsed = parse_authenticator_data(auth_data)
     _verify_rp_id_hash(parsed.rp_id_hash, expected_rp_id)
-    if not (parsed.flags & FLAG_USER_PRESENT):
-        raise WebauthnError("Authenticator did not confirm user presence")
-    if not (parsed.flags & FLAG_USER_VERIFIED):
-        raise WebauthnError("Authenticator did not confirm user verification")
+    backup_eligible, backup_state = _verify_flags(parsed.flags)
     if parsed.credential_id is None or parsed.credential_public_key is None:
         raise WebauthnError("Attestation is missing credential data")
 
@@ -183,6 +202,8 @@ def register_credential(
         sign_count=parsed.sign_count,
         aaguid=parsed.aaguid,
         transports=transports,
+        backup_eligible=backup_eligible,
+        backup_state=backup_state,
     )
 
 
@@ -195,7 +216,11 @@ def verify_assertion(
     public_key_pem: str,
     stored_sign_count: int,
     expected_credential_id: str,
+    stored_backup_eligible: bool | None = None,
 ) -> AssertionResult:
+    """Prüft eine Passkey-Anmeldung. ``stored_backup_eligible``: beim Einrichten gespeichertes
+    BE-Flag (None = unbekannt, Faktor von vor 1.15) - BE ist je Schlüssel fest, eine Abweichung
+    ist ein anderer bzw. manipulierter Authenticator (B-04)."""
     response = payload.get("response") or {}
     client_data_raw = _require_b64(response, "clientDataJSON")
     auth_data = _require_b64(response, "authenticatorData")
@@ -206,10 +231,9 @@ def verify_assertion(
 
     parsed = parse_authenticator_data(auth_data)
     _verify_rp_id_hash(parsed.rp_id_hash, expected_rp_id)
-    if not (parsed.flags & FLAG_USER_PRESENT):
-        raise WebauthnError("Authenticator did not confirm user presence")
-    if not (parsed.flags & FLAG_USER_VERIFIED):
-        raise WebauthnError("Authenticator did not confirm user verification")
+    backup_eligible, backup_state = _verify_flags(parsed.flags)
+    if stored_backup_eligible is not None and stored_backup_eligible != backup_eligible:
+        raise WebauthnError("Backup eligibility of the credential changed")
 
     raw_id = payload.get("rawId") or payload.get("id")
     if raw_id != expected_credential_id:
@@ -227,10 +251,16 @@ def verify_assertion(
     except InvalidSignature as exc:
         raise WebauthnError("Passkey signature verification failed") from exc
 
-    if stored_sign_count > 0 and parsed.sign_count > 0 and parsed.sign_count <= stored_sign_count:
+    # WebAuthn L3 7.2 (B-04): sobald einer der beiden Zähler nicht 0 ist, muss der neue grösser
+    # sein. Bisher wurde nur geprüft, wenn beide > 0 waren - ein Klon, der 0 meldet, fiel durch.
+    # Synchronisierte Passkeys melden immer 0 (beide 0: keine Aussage, zulässig).
+    if (stored_sign_count > 0 or parsed.sign_count > 0) and parsed.sign_count <= stored_sign_count:
         raise SignCountError("Passkey sign counter did not increase")
 
-    return AssertionResult(credential_id=expected_credential_id, sign_count=parsed.sign_count)
+    return AssertionResult(
+        credential_id=expected_credential_id, sign_count=parsed.sign_count,
+        backup_eligible=backup_eligible, backup_state=backup_state,
+    )
 
 
 def _require_text(data: Any, key: str) -> str:
@@ -277,6 +307,10 @@ def _verify_client_data(client_data: dict[str, Any], *, expected_challenge: str,
         raise WebauthnError("WebAuthn challenge does not match")
     if client_data.get("origin") != expected_origin:
         raise WebauthnError("WebAuthn origin does not match")
+    # B-04: Zeremonie aus einem fremden iframe (crossOrigin) bzw. mit topOrigin nie annehmen -
+    # hocX bettet die Anmeldung nirgends ein
+    if client_data.get("crossOrigin") not in (None, False) or "topOrigin" in client_data:
+        raise WebauthnError("WebAuthn cross-origin ceremony is not allowed")
 
 
 def _verify_rp_id_hash(rp_id_hash: bytes, expected_rp_id: str) -> None:
@@ -355,5 +389,7 @@ def passkey_factor_fields(registered: RegisteredCredential, *, rp_id: str) -> di
         "webauthn_aaguid": registered.aaguid,
         "webauthn_rp_id": rp_id,
         "webauthn_transports_json": registered.transports,
+        "webauthn_backup_eligible": registered.backup_eligible,
+        "webauthn_backup_state": registered.backup_state,
         "last_used_at": datetime.now(UTC),
     }

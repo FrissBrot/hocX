@@ -114,7 +114,18 @@
     "currencyHelpPopover": "hocX rechnet nicht um: eine Änderung ändert nur die Bezeichnung bei allen Konten, Bussen und Exporten. Die Beträge bleiben gleich.",
     "saved": "Währung gespeichert: {currency}",
     "saveFailed": "Die Währung konnte nicht gespeichert werden.",
-    "currencyInUse": "Ein Fremdwährungskonto verwendet diese Währung schon. Wähle eine andere Bezeichnung oder ändere zuerst das Konto."
+    "currencyInUse": "Ein Fremdwährungskonto verwendet diese Währung schon. Wähle eine andere Bezeichnung oder ändere zuerst das Konto.",
+    "finesTitle": "Bussen",
+    "finesDescription": "Das ganze Bussen-System der Organisation ein- oder ausschalten.",
+    "finesLabel": "Bussen verwenden",
+    "finesHelp": "Aus: Bussen verschwinden überall in hocX (Protokolle, Pendenzen, Kasse, Statistik, Vorlagen). Es entstehen keine neuen Bussen. Die Daten bleiben erhalten und sind nach dem Einschalten wieder da.",
+    "finesReadOnly": "Bussen sind nicht mehr im Abo enthalten. Der Schalter lässt sich erst wieder ändern, wenn sie gebucht sind.",
+    "finesOn": "Bussen eingeschaltet",
+    "finesOff": "Bussen ausgeschaltet",
+    "finesSaveFailed": "Die Einstellung konnte nicht gespeichert werden.",
+    "finesOffConfirmTitle": "Bussen ausschalten?",
+    "finesOffConfirmMessage": "Bussen verschwinden für alle Personen der Organisation aus hocX, und es entstehen keine neuen Bussen. Bestehende Bussen, Tarife und Regeln bleiben gespeichert; gebuchte Einnahmen bleiben in der Kasse.",
+    "finesOffConfirmLabel": "Ausschalten"
   },
   "financeSettingsPage": {
     "description": "Einstellungen für Konten und Bussen der Organisation."

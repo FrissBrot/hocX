@@ -61,6 +61,31 @@ const PATHS = {
       <circle cx="18.5" cy="12" r="1" />
     </>
   ),
+  download: (
+    <>
+      <path d="M12 4.5v10" />
+      <path d="M8 10.5l4 4 4-4" />
+      <path d="M5 19.5h14" />
+    </>
+  ),
+  check: <path d="M5.5 12.5l4 4 9-9" />,
+  save: (
+    <>
+      <path d="M5 4.5h11l3 3v12H5z" />
+      <path d="M8 4.5v5h7v-5" />
+      <path d="M8 19.5v-6h8v6" />
+    </>
+  ),
+  grip: (
+    <>
+      <circle cx="9" cy="6.5" r="1" />
+      <circle cx="15" cy="6.5" r="1" />
+      <circle cx="9" cy="12" r="1" />
+      <circle cx="15" cy="12" r="1" />
+      <circle cx="9" cy="17.5" r="1" />
+      <circle cx="15" cy="17.5" r="1" />
+    </>
+  ),
   minus: <path d="M6 12h12" />,
   plus: (
     <>
@@ -253,6 +278,25 @@ const PATHS = {
       <path d="M15.5 8.5V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7.5a2 2 0 002 2h2.5" />
     </>
   ),
+  // Kontextleiste am Element (Designer D2): Ausrichtung, Farbe, «Mehr», Ersetzen
+  alignLeft: <path d="M4 6h16M4 10h10M4 14h16M4 18h10" />,
+  alignCenter: <path d="M4 6h16M7 10h10M4 14h16M7 18h10" />,
+  palette: (
+    <>
+      <path d="M12 3.5a8.5 8.5 0 100 17c1.2 0 1.8-.8 1.8-1.7 0-1.3-1-1.6-1-2.6 0-.9.7-1.5 1.6-1.5h2.2a3.9 3.9 0 003.9-3.9C20.5 6.6 16.7 3.5 12 3.5z" />
+      <circle cx="7.5" cy="11" r="1" />
+      <circle cx="10" cy="7.5" r="1" />
+      <circle cx="14.5" cy="7.5" r="1" />
+    </>
+  ),
+  sliders: (
+    <>
+      <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
+      <circle cx="16" cy="7" r="2" />
+      <circle cx="10" cy="17" r="2" />
+    </>
+  ),
+  swap: <path d="M7 7h12l-3-3M17 17H5l3 3" />,
   remove: (
     <>
       <path d="M4.5 7h15M9.5 7V4.5h5V7" />

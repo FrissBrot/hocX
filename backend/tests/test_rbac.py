@@ -109,9 +109,10 @@ def test_new_tenants_get_the_standard_roles_with_their_permissions(db):
     # Kassenbuch/Einreichungen für Leser, siehe tests/test_reader_role_defaults.py)
     tenant = make_tenant(db, "RBAC Neu", legacy_reader=False)
     roles = {role.system_key: role for role in db.scalars(select(TenantRole).where(TenantRole.tenant_id == tenant.id))}
-    assert set(roles) == set(ROLES)
+    # 1.15: fünfte Standardrolle «Präsident» (Migration 1020), keine der alten festen Rollen
+    assert set(roles) == set(ROLES) | {"president"}
     assert all(role.name is None for role in roles.values())
-    for key in ("writer", "kassier", "reader"):
+    for key in ("president", "writer", "kassier", "reader"):
         stored = set(db.scalars(select(TenantRolePermission.permission_key).where(TenantRolePermission.role_id == roles[key].id)))
         assert stored == {permission.value for permission in SYSTEM_ROLE_PERMISSIONS[key]}
     # admin hat keine Zeilen und trotzdem alle Berechtigungen (auch künftige)
@@ -516,7 +517,12 @@ def test_image_names_in_document_sources_need_file_or_draft_rights(db):
     with pytest.raises(HTTPException) as exc_info:
         document_routes.list_source_options("images", protocol_id=None, db=db, user=make_current_user(tenant.id, role="reader"))
     assert exc_info.value.status_code == 403
-    for role in ("writer", "kassier", "admin"):
+    # Seit 1.15 (F-153, Entscheid E3 a) genügt «Entwürfe ansehen» (kassier) nicht mehr: nur photos.read
+    for role in ("reader", "kassier"):
+        with pytest.raises(HTTPException) as exc_info:
+            document_routes.list_source_options("images", protocol_id=None, db=db, user=make_current_user(tenant.id, role=role))
+        assert exc_info.value.status_code == 403
+    for role in ("writer", "admin"):
         options = document_routes.list_source_options("images", protocol_id=None, db=db, user=make_current_user(tenant.id, role=role))
         assert [option.label for option in options] == ["Ausweis-Max-Muster.jpg"]
 

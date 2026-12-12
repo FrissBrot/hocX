@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import asyncio
 
+import pytest
+
 from app.documents.node_boxes import MM_TO_PT, node_boxes
 from app.documents.renderer import RenderOutput
 from app.documents.service import _PreviewCache
@@ -79,3 +81,44 @@ def test_preview_cache_returns_identical_results_and_stays_bounded(monkeypatch):
     cache.put("b", RenderOutput(pages=[b"q" * 10]))
     cache.put("c", RenderOutput(pages=[b"r" * 10]))
     assert cache.get(key) is None and cache.get("c") is not None
+
+
+def test_box_marks_keep_their_own_size():
+    """Designer D2: das Logo der Kopfzeile hat ein eigenes Rechteck (edge «box»), nicht die Satzspiegelbreite."""
+    marks = [
+        {"id": "master:logo", "edge": "box", "pos": {"page": 2, "x": "300pt", "y": "30pt"}, "w": "51.02pt", "h": "25.5pt"},
+        {"id": "master:logo", "edge": "box", "pos": {"page": 1, "x": "1pt", "y": "1pt"}, "w": "0pt", "h": "0pt"},
+        {"id": "kaputt", "edge": "box", "pos": {"page": 1, "x": "1pt", "y": "1pt"}},
+    ]
+    assert [box.as_dict() for box in node_boxes(marks, A4)] == [{"node_id": "master:logo", "page": 2, "x": 300, "y": 30, "width": 51.02, "height": 25.5}]
+
+
+@pytest.mark.parametrize("position", ["left", "center"])
+def test_header_logo_and_header_have_marks_without_changing_the_layout(renderer, position):
+    """Kopfzeile und Logo darin sind in der Vorschau anklickbar (master:header, master:logo); die
+    Marken ändern das Bild nicht. Die Logogrösse wirkt auf das Rechteck des Logos."""
+    from app.documents.brand import BrandTokens, apply_overrides
+    from app.documents.layout import BrandOverrides
+
+    def render(size, marks):
+        brand = apply_overrides(BrandTokens(), BrandOverrides(header_logo_position=position, header_logo_size=size)).model_dump(mode="json")
+        compiled = compile_scenario(Scenario(system("protocol_standard"), {"protocol": protocol_elements(2)}, logo=True, brand=brand))
+        data = {**compiled.data, "node_marks": True} if marks else compiled.data
+        return compiled, asyncio.run(renderer.render(data, compiled_assets(compiled), fmt="png", max_pages=2, ppi=40))
+
+    compiled, plain = render("medium", False)
+    _, marked = render("medium", True)
+    assert marked.pages == plain.pages, "Positionsmarken dürfen das Layout nicht verändern"
+    assert marked.warnings == []
+    boxes = node_boxes(marked.marks, compiled.data["page"])
+    logos = [box for box in boxes if box.node_id == "master:logo"]
+    headers = [box for box in boxes if box.node_id == "master:header"]
+    assert logos and headers and {box.page for box in logos} == {box.page for box in headers}
+    logo, header = logos[0], next(box for box in headers if box.page == logos[0].page)
+    assert logo.width < header.width / 2
+    assert header.y - 1 <= logo.y and logo.y + logo.height <= header.y + header.height + 1
+    if position == "center":
+        assert abs((logo.x + logo.width / 2) - (header.x + header.width / 2)) < 2
+    _, large = render("large", True)
+    large_logo = next(box for box in node_boxes(large.marks, compiled.data["page"]) if box.node_id == "master:logo")
+    assert large_logo.height > logo.height * 1.2 and large.warnings == []

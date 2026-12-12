@@ -98,22 +98,36 @@ export type StudioCatalog = {
 
 // Modus «Einfach» (backend/app/documents/simple.py): bekannte Bausteine mit 1–3 Einstellungen
 export type SimpleSetting =
-  | { key: string; kind: "toggle"; path: string; default: boolean }
+  // on/off: Werte statt true/false (z. B. params.status «open»/«all»)
+  | { key: string; kind: "toggle"; path: string; default: boolean; on?: unknown; off?: unknown }
   | { key: string; kind: "variant"; appearance: string; options: string[] }
   | { key: string; kind: "text"; path: string }
   | { key: string; kind: "markdown"; path: string }
   | { key: string; kind: "names"; path: string }
   | { key: string; kind: "image"; path: string }
   | { key: string; kind: "multi"; path: string; options: string[]; default: string[] }
-  | { key: string; kind: "condition" };
+  | { key: string; kind: "condition" }
+  // Textstil (Kontextleiste D2): Grösse als Faktor auf brand.typography[base], null = wie im Erscheinungsbild
+  | { key: string; kind: "size"; path: string; base: string; options: Record<string, number | null> }
+  | { key: string; kind: "align"; path: string; options: string[] }
+  | { key: string; kind: "color"; path: string };
 export type SimpleBlock = {
   key: string;
   match: { type: string | string[]; component?: string[]; role?: string[] };
   settings: SimpleSetting[];
+  // Einstellungen direkt in der Kontextleiste am Element (Designer D2)
+  bar?: string[];
 };
+// Elemente der Kopf-/Fusszeile (Positionsmarke «master:<key>»), Einstellungen = Übersteuerungen der Vorlage
+export type SimpleMasterSetting =
+  | { key: string; kind: "logo" }
+  | { key: string; kind: "override"; field: string; options: string[] }
+  | { key: string; kind: "override_off"; field: string };
+export type SimpleMasterElement = { key: string; settings: SimpleMasterSetting[] };
 export type SimpleCatalog = {
   blocks: SimpleBlock[];
   add: string[];
+  master: SimpleMasterElement[];
   styles: string[];
   conditions: Record<string, Condition>;
 };
@@ -202,6 +216,25 @@ export type SessionDesign = {
   used_in: SessionTemplateRef[];
   // Gestaltung des Mandanten, die der Benutzer bearbeiten darf (keine hocX-Vorlage)
   editable: boolean;
+};
+
+/** «Design ändern» im Protokoll (Designer D4): was das Panel ändert; fehlend = bleibt, null = wie im Erscheinungsbild. */
+export type QuickChanges = { appearance_base?: string | null; primary?: string | null; sections?: Record<string, boolean> };
+
+/** Seitenpanel «Design ändern»: geltende Gestaltung des Protokolls und was die Person damit tun darf. */
+export type ProtocolDesign = {
+  protocol_id: string;
+  session_template: SessionTemplateRef;
+  design: SessionDesign;
+  /** Offener Entwurf im Designer: eigener wird mitveröffentlicht, fremder sperrt «So übernehmen». */
+  draft: "none" | "own" | "foreign";
+  can_apply: boolean;
+  can_customize: boolean;
+  content: TemplateContent;
+  sections: { id: string; block: string | null; enabled: boolean }[];
+  styles: string[];
+  brand_name: string | null;
+  brand_colors: string[];
 };
 
 /** Gestaltungsbeispiel (backend/app/documents/examples.py), Namen über documentStudio.examples.items. */
@@ -299,6 +332,8 @@ export type DocumentAsset = {
   // Anzahl gleicher Dateien im Verein (0 = keine Duplikate) und Schlüssel ihrer Gruppe
   duplicate_count?: number;
   duplicate_group?: string | null;
+  // Spiegel des Organisationslogos (1.15): folgt dem Organisationsprofil
+  tenant_logo?: boolean;
 };
 
 export type AssetReference = { kind: "brand" | "template" | "component"; id: string; name: string };
@@ -382,6 +417,9 @@ export const studioApi = {
   customizeSessionDesign: (templateId: string, documentType: string, name: string) =>
     browserApiFetch<DocumentTemplateDetail>(`/api/document-studio/session-templates/${templateId}/designs/${documentType}`, json({ name })),
   catalog: () => browserApiFetch<StudioCatalog>("/api/document-studio/catalog"),
+  protocolDesign: (protocolId: string) => browserApiFetch<ProtocolDesign>(`/api/document-studio/protocols/${protocolId}/design`),
+  applyProtocolDesign: (protocolId: string, body: { template_id: string; scope: "design" | "session"; changes: QuickChanges; copy_name?: string | null }) =>
+    browserApiFetch<ProtocolDesign>(`/api/document-studio/protocols/${protocolId}/design`, { ...json(body), timeoutMs: 60_000 }),
 
   listTemplates: (params: { documentType?: string; includeArchived?: boolean } = {}) => {
     const query = new URLSearchParams();

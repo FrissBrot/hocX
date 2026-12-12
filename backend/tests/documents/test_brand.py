@@ -111,3 +111,108 @@ def test_template_overrides_style_and_header_footer_without_touching_the_profile
     assert tokens.appearance.base == "classic" and tokens.layout.header_footer.footer_text == "Profil"
     with pytest.raises(ValidationError):
         BrandOverrides(appearance_base="neon")
+
+
+def test_template_header_footer_keeps_only_own_fields_and_follows_the_profile_otherwise():
+    """Studio P4 (Entscheid 9.12.2026): nur die in der Vorlage geänderten Felder bleiben fest,
+    alle anderen übernehmen spätere Änderungen am Erscheinungsbild (inkl. A4-Fusszeile)."""
+    from app.documents.brand import apply_overrides, footer_contact_lines
+    from app.documents.layout import BrandOverrides
+
+    overrides = BrandOverrides(header_line=False, footer_fields=["email", "email", "iban"])
+    assert overrides.footer_fields == ["email", "iban"]
+    before = BrandTokens.model_validate({"layout": {"header_footer": {"footer_contact": False, "header_show_date": True}}})
+    after = BrandTokens.model_validate({
+        "organization": {"email": "info@verein.example", "iban": "CH00 0000", "phone": "041 000 00 00"},
+        "layout": {"header_footer": {"footer_contact": True, "header_show_date": False, "header_line": True}},
+    })
+    for tokens in (before, after):
+        merged = apply_overrides(tokens, overrides).layout.header_footer
+        assert merged.header_line is False and merged.footer_fields == ["email", "iban"]
+        # Nicht übersteuert: folgt dem Profil
+        assert merged.footer_contact == tokens.layout.header_footer.footer_contact
+        assert merged.header_show_date == tokens.layout.header_footer.header_show_date
+        assert merged.header_visible is True and merged.footer_visible is True
+    contact, details = footer_contact_lines(apply_overrides(after, overrides))
+    assert contact == "info@verein.example" and details == "CH00 0000"  # Telefon in der Vorlage aus
+
+
+def test_template_can_hide_header_and_footer_and_switch_the_a4_footer():
+    from app.documents.brand import apply_overrides
+    from app.documents.brand_service import resolve_brand
+    from app.documents.layout import BrandOverrides
+
+    tokens = BrandTokens.model_validate({"organization": {"email": "info@verein.example"}})
+    merged = apply_overrides(tokens, BrandOverrides(header_visible=False, footer_contact=True))
+    assert merged.layout.header_footer.header_visible is False and merged.layout.header_footer.footer_contact is True
+
+    class _NoDb:
+        def get(self, *args, **kwargs):
+            return None
+
+        def scalars(self, *args, **kwargs):
+            return []
+
+    resolved = resolve_brand(_NoDb(), 1, None, tokens=merged)
+    assert resolved.typst["header_visible"] is False and resolved.typst["footer_visible"] is True
+    assert resolved.env["footer_contact"] is True
+    with pytest.raises(ValidationError):
+        BrandOverrides(footer_fields=["fax"])
+
+
+def test_template_can_center_the_header_logo(monkeypatch):
+    """«Logo mittig» (Designer D1, 1.15): die Zeile der Seitenvorlage verliert ihr Logo, main.typ
+    setzt es mittig darüber. Ohne Logo bleibt alles aus."""
+    from app.documents import brand_service
+    from app.documents.brand import apply_overrides
+    from app.documents.layout import BrandOverrides
+
+    class _NoDb:
+        def get(self, *args, **kwargs):
+            return None
+
+        def scalars(self, *args, **kwargs):
+            return []
+
+    tokens = BrandTokens.model_validate({})
+    assert tokens.layout.header_footer.header_logo_position == "left"
+    centered = apply_overrides(tokens, BrandOverrides(header_logo_position="center"))
+    assert centered.layout.header_footer.header_logo_position == "center"
+
+    resolved = brand_service.resolve_brand(_NoDb(), 1, None, tokens=centered)
+    assert resolved.typst["header_logo_center"] is None and resolved.env["header_show_logo"] is False
+
+    monkeypatch.setattr(brand_service, "_tenant_logo", lambda *args, **kwargs: "assets/logo.png")
+    resolved = brand_service.resolve_brand(_NoDb(), 1, None, tokens=centered)
+    assert resolved.typst["header_logo_center"] == "assets/logo.png"
+    assert resolved.env["header_show_logo"] is False
+    left = brand_service.resolve_brand(_NoDb(), 1, None, tokens=tokens)
+    assert left.typst["header_logo_center"] is None and left.env["header_show_logo"] is True
+    # Logo ganz aus: auch mittig kein Logo
+    off = apply_overrides(tokens, BrandOverrides(header_logo_position="center", header_show_logo=False))
+    assert brand_service.resolve_brand(_NoDb(), 1, None, tokens=off).typst["header_logo_center"] is None
+    with pytest.raises(ValidationError):
+        BrandOverrides(header_logo_position="right")
+
+
+def test_template_can_size_the_header_logo():
+    """Logogrösse (Designer D2, 1.15): Übersteuerung der Vorlage, als Faktor an Typst."""
+    from app.documents import brand_service
+    from app.documents.brand import HEADER_LOGO_SCALE, apply_overrides
+    from app.documents.layout import BrandOverrides
+
+    class _NoDb:
+        def get(self, *args, **kwargs):
+            return None
+
+        def scalars(self, *args, **kwargs):
+            return []
+
+    tokens = BrandTokens.model_validate({})
+    assert tokens.layout.header_footer.header_logo_size == "medium"
+    assert brand_service.resolve_brand(_NoDb(), 1, None, tokens=tokens).typst["header_logo_scale"] == 1
+    for size, scale in HEADER_LOGO_SCALE.items():
+        sized = apply_overrides(tokens, BrandOverrides(header_logo_size=size))
+        assert brand_service.resolve_brand(_NoDb(), 1, None, tokens=sized).typst["header_logo_scale"] == scale
+    with pytest.raises(ValidationError):
+        BrandOverrides(header_logo_size="huge")

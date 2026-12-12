@@ -160,7 +160,7 @@ def test_tenant_policy_off_keeps_the_grace_of_accounts_still_required_by_a_role(
     person = _existing_member(db, tenant, "frist-rolle-bleibt@example.com")
     actor = _admin_actor(db, tenant, "frist-rolle-bleibt-admin@example.com")
     reader_role = db.scalar(select(TenantRole).where(TenantRole.tenant_id == tenant.id, TenantRole.system_key == "reader"))
-    reader_role.require_mfa = True
+    reader_role.max_classification = 2  # «vertraulich» = MFA mit Frist (require_mfa ist seit 1.15 Passkey ohne Frist)
     db.flush()
     _expire_grace(db, person, tenant)
 
@@ -179,13 +179,13 @@ def test_role_flag_switched_off_and_on_again_gives_a_new_grace(db):
     person = _existing_member(db, tenant, "frist-rollenflag@example.com")
     actor = _admin_actor(db, tenant, "frist-rollenflag-admin@example.com")
     reader_role = db.scalar(select(TenantRole).where(TenantRole.tenant_id == tenant.id, TenantRole.system_key == "reader"))
-    reader_role.require_mfa = True
+    reader_role.max_classification = 2  # «vertraulich» = MFA mit Frist (require_mfa ist seit 1.15 Passkey ohne Frist)
     db.flush()
     _expire_grace(db, person, tenant)
 
-    role_service.update_role(db, actor, reader_role, RoleUpdate(require_mfa=False))
+    role_service.update_role(db, actor, reader_role, RoleUpdate(max_classification=1))
     db.flush()
-    reader_role.require_mfa = True
+    reader_role.max_classification = 2  # «vertraulich» = MFA mit Frist (require_mfa ist seit 1.15 Passkey ohne Frist)
     db.flush()
 
     assert mfa_grace_until(db, person.id, tenant_id=tenant.id) is not None
@@ -197,7 +197,7 @@ def test_role_removed_and_assigned_again_gives_a_new_grace(db):
     tenant = _club(db, require_mfa=False)
     person = _existing_member(db, tenant, "frist-rollenwechsel@example.com")
     actor = _admin_actor(db, tenant, "frist-rollenwechsel-admin@example.com")
-    board = TenantRole(tenant_id=tenant.id, name="Vorstand", require_mfa=True)
+    board = TenantRole(tenant_id=tenant.id, name="Vorstand", max_classification=2)
     db.add(board)
     db.flush()
     reader_role = db.scalar(select(TenantRole).where(TenantRole.tenant_id == tenant.id, TenantRole.system_key == "reader"))

@@ -39,6 +39,7 @@
   "subscriptionAndUsage": "Abonnement et utilisation",
   "roles": {
     "admin": "Admin",
+    "president": "Président",
     "writer": "Rédacteur",
     "kassier": "Trésorier",
     "reader": "Lecteur",
@@ -105,5 +106,6 @@
   "setupOpenBadge": "{count, plural, one {# étape ouverte} other {# étapes ouvertes}}",
   "financeYears": "Exercices",
   "navCollapse": "Réduire la navigation",
-  "navExpand": "Développer la navigation"
+  "navExpand": "Développer la navigation",
+  "readingCircles": "Cercles de lecture"
 }

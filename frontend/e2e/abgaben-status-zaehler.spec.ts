@@ -1,9 +1,9 @@
 import { test, expect, request as playwrightRequest, APIRequestContext, type Page } from "@playwright/test";
 import { authFiles } from "./auth";
 
-// 1.14: Die Abgabenliste zeigt je Auftrag unter dem Fortschritt, wie viele Elemente gerade offen,
-// überfällig und noch nicht eröffnet sind (nur nicht eingereichte). Ein Klick auf einen Chip öffnet
-// den Auftrag mit der Elementliste auf diesen Zustand gefiltert. Mobil reine Anzeige.
+// 1.14/1.15: Die Abgabenliste zeigt je Auftrag «0 von 5 · Abgabefelder mit Einreichung» und den
+// nächsten Hinweis («schliesst in …»); die Detailseite filtert nach Alle / Fehlt / Abgegeben /
+// Noch nicht offen mit Zahlen (Design «hocX Abgaben neu»).
 // Screenshots Light/Dark bei 1440 und 390 px unter test-results/abgaben-status-zaehler/.
 
 test.use({ storageState: authFiles.admin });
@@ -18,11 +18,6 @@ function isoInDays(days: number): string {
   const date = new Date(`${today}T12:00:00Z`);
   date.setUTCDate(date.getUTCDate() + days);
   return date.toISOString().slice(0, 10);
-}
-
-function dayMonth(iso: string): string {
-  const [, month, day] = iso.split("-");
-  return `${day}.${month}.`;
 }
 
 async function setTheme(page: Page, theme: "light" | "dark") {
@@ -69,19 +64,17 @@ test.describe("Abgaben: offen, überfällig, öffnet später", () => {
     await api.dispose();
   });
 
-  test("Desktop: Chips unter dem Fortschritt, Tastatur filtert die Elementliste", async ({ page }) => {
+  test("Desktop: Zahl und Hinweis auf der Karte, Filter der Detailseite per Tastatur", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto("/submission-assignments", { timeout: 30_000 });
     await page.locator(".subm-list-search input").fill(suffix);
 
+    // 1.15 (Design «Abgaben neu»): «0 von 5 · Abgabefelder mit Einreichung», «schliesst in 3 Tagen»
     const card = page.locator("article.subm-card", { hasText: title });
-    const chips = card.getByTestId("submission-outstanding");
-    await expect(chips).toBeVisible();
-    await expect(chips).toContainText("2 offen");
-    await expect(chips).toContainText("1 überfällig");
-    await expect(chips).toContainText(`2 öffnen später (ab ${dayMonth(isoInDays(5))})`);
-    const overdue = chips.getByRole("button", { name: /1 Element ist überfällig/ });
-    await expect(overdue).toHaveAttribute("title", "1 Element ist überfällig: Zeitfenster abgelaufen, nicht eingereicht");
+    await expect(card.locator(".subm-progress-count")).toHaveText("0 von 5");
+    const status = card.getByTestId("submission-card-status");
+    await expect(status).toContainText("Abgabefelder mit Einreichung");
+    await expect(status).toContainText("Nächstes Abgabefeld schliesst in 3 Tagen");
 
     for (const theme of ["light", "dark"] as const) {
       await setTheme(page, theme);
@@ -89,24 +82,31 @@ test.describe("Abgaben: offen, überfällig, öffnet später", () => {
     }
     await setTheme(page, "light");
 
-    // Tastatur: Karte → erster Chip → zweiter Chip, Enter filtert auf «Überfällig»
-    await card.focus();
-    await page.keyboard.press("Tab");
-    await expect(chips.getByRole("button", { name: /2 Elemente sind offen/ })).toBeFocused();
-    await page.keyboard.press("Tab");
-    await expect(overdue).toBeFocused();
+    // Tastatur: Titel der Karte öffnet die Detailseite (?assignment=…)
+    await card.getByRole("button", { name: title, exact: true }).focus();
     await page.keyboard.press("Enter");
-    const activeFilter = page.locator(".subm-detail .filter-tabs-option-active");
-    await expect(activeFilter).toContainText("Überfällig");
-    await expect(page.locator(".subm-element-card")).toHaveCount(1);
-    await expect(page.locator(".subm-element-card")).toContainText("Vorbei");
+    const detail = page.getByTestId("submission-detail");
+    await expect(detail.getByRole("heading", { name: title, level: 1 })).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`assignment=${assignmentId}`));
+
+    // Filter mit Zahlen: Fehlt = offen + überfällig, Noch nicht offen = Fenster beginnt später
+    const filters = detail.getByRole("tablist", { name: "Einreichungen filtern" });
+    await expect(filters.getByRole("tab", { name: /Alle\s*5/ })).toBeVisible();
+    await filters.getByRole("tab", { name: /Alle/ }).focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(filters.getByRole("tab", { name: /Fehlt\s*3/ })).toHaveAttribute("aria-selected", "true");
+    await expect(detail.locator(".subm-detail-row")).toHaveCount(3);
+    await expect(detail.locator(".subm-detail-row", { hasText: "Vorbei" })).toContainText("Überfällig");
     await page.screenshot({ path: `${SHOTS}/status-1440-gefiltert.png` });
 
-    // Andere Filter: «Öffnet später» zeigt zwei, «Alle» fünf
-    await page.locator(".subm-detail .filter-tabs-option", { hasText: "Öffnet später" }).click();
-    await expect(page.locator(".subm-element-card")).toHaveCount(2);
-    await page.locator(".subm-detail .filter-tabs-option", { hasText: "Alle" }).click();
-    await expect(page.locator(".subm-element-card")).toHaveCount(5);
+    await filters.getByRole("tab", { name: /Noch nicht offen\s*2/ }).click();
+    await expect(detail.locator(".subm-detail-row")).toHaveCount(2);
+    await filters.getByRole("tab", { name: /Alle/ }).click();
+    await expect(detail.locator(".subm-detail-row")).toHaveCount(5);
+
+    // Zurück zur Übersicht (Knopf und Browser)
+    await detail.getByRole("button", { name: /Alle Abgaben/ }).click();
+    await expect(page.locator("article.subm-card", { hasText: title })).toBeVisible();
   });
 
   test("390 px: Zähler in der Zeile", async ({ page }) => {
@@ -114,11 +114,8 @@ test.describe("Abgaben: offen, überfällig, öffnet später", () => {
     await page.goto("/submission-assignments", { timeout: 30_000 });
     await page.locator(".mobile-page-list input").first().fill(suffix);
     const row = page.locator(".mobile-list-row", { hasText: title });
-    const chips = row.getByTestId("submission-outstanding");
-    await expect(chips).toContainText("2 offen");
-    await expect(chips).toContainText("1 überfällig");
-    await expect(chips).toContainText(`2 öffnen später (ab ${dayMonth(isoInDays(5))})`);
-    await expect(chips.getByRole("button")).toHaveCount(0);
+    await expect(row).toContainText("0 von 5 · Abgabefelder mit Einreichung");
+    await expect(row.getByTestId("submission-card-status")).toContainText("Nächstes Abgabefeld schliesst in 3 Tagen");
     for (const theme of ["light", "dark"] as const) {
       await setTheme(page, theme);
       await page.screenshot({ path: `${SHOTS}/status-390-${theme}.png`, fullPage: true });

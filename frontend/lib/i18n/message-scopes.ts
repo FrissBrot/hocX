@@ -93,7 +93,8 @@ export const AREA_NAMESPACES = {
   dashboard: ["connections", "dashboard", "events", "finances", "protocols", "setup", "setupOverview", "statistics", "todos"],
   documents: ["documentPdf", "documentStudio", "files", "photos", "protocols", "sharedLinks", "templates", "uploads"],
   elements: ["documentStudio", "files", "photos", "protocols", "sharedLinks", "submissionAssignments", "templates", "uploads"],
-  events: ["connections", "documentStudio", "events"],
+  // importFormat: «Beispiel anzeigen» im Tabellen-Import (components/import/import-format-example.tsx)
+  events: ["connections", "documentStudio", "events", "importFormat"],
   // Termine › Aktivitäten (app/events/activities, 1.12): Liste aus dem Fotobereich
   eventActivities: ["connections", "documentStudio", "events", "files", "photos", "sharedLinks", "uploads"],
   files: ["files", "sharedLinks", "uploads"],
@@ -102,10 +103,11 @@ export const AREA_NAMESPACES = {
   // Datei-Import (app/files/import): Wizard, Regeln, Bericht.
   fileImport: ["fileImport", "files", "sharedLinks"],
   finances: ["documentStudio", "finances"],
-  lists: ["documentStudio", "lists", "protocols"],
+  // importFormat: «Beispiel anzeigen» im Listen-Import (components/import/import-format-example.tsx)
+  lists: ["documentStudio", "importFormat", "lists", "protocols"],
   participants: ["files", "participants", "roles", "sharedLinks", "users"],
   // Benutzer-, Rollen-, Zyklen- und Freigabeverwaltung teilen sich dieselben Bausteine.
-  people: ["cycles", "roles", "sharedLinks", "users"],
+  people: ["classification", "cycles", "readingCircles", "roles", "sharedLinks", "users"],
   photos: ["files", "photos", "protocols", "sharedLinks", "uploads"],
   protocols: [
     "agenda",
@@ -121,7 +123,7 @@ export const AREA_NAMESPACES = {
   // Mein Profil › Einrichtung (app/profile/setup): persönliche Schritte (1.11)
   profileSetup: ["setup", "setupOverview"],
   // Einrichtungs-Assistent (app/setup): eigene Texte plus die eingebetteten Bausteine (documentStudio: Erscheinungsbild 1.13)
-  setup: ["cycles", "documentStudio", "events", "participants", "protocols", "roles", "setup", "taskPackages", "tenantSettings"],
+  setup: ["cycles", "documentStudio", "events", "importFormat", "participants", "protocols", "roles", "setup", "taskPackages", "tenantSettings"],
   share: ["share"],
   statistics: ["documentStudio", "statistics"],
   submissionAccess: ["submissionAccess"],
@@ -129,9 +131,9 @@ export const AREA_NAMESPACES = {
   taskPackages: ["files", "photos", "protocols", "sharedLinks", "taskPackages", "uploads"],
   templates: ["documentPdf", "documentStudio", "finances", "protocols", "submissionAssignments", "templates"],
   tenantSettings: ["claudeAccess", "cycles", "documents", "files", "protocols", "roles", "setup", "setupOverview", "sharedLinks", "storage", "tenantSettings", "users"],
-  todos: ["connections", "documentStudio", "finances", "protocols", "todos"],
+  todos: ["connections", "documentStudio", "finances", "protocols", "todos", "todosCollective", "todosOwn", "todosCreate"],
   // «Meine Aufgaben» zeigt dieselbe Pendenzen-Ansicht (TodoListView personal)
-  myTasks: ["connections", "documentStudio", "finances", "protocols", "todos"],
+  myTasks: ["connections", "documentStudio", "finances", "protocols", "todos", "todosCollective", "todosOwn", "todosCreate"],
   tools: ["files", "photos", "protocols", "sharedLinks", "templates", "todos", "tools", "uploads"],
   website: ["website"],
   // Datenschutzerklärung, Nutzungsbedingungen und Unterauftragsbearbeiter (app/website/privacy,

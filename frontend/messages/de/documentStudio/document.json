@@ -54,7 +54,8 @@
     "notUsed": "Nicht verwendet",
     "duplicates": "{count, number}× vorhanden",
     "mergeDuplicates": "{count, plural, one {# Duplikat zusammenführen} other {# Duplikate zusammenführen}}",
-    "merged": "{count, plural, =0 {Keine unbenutzten Duplikate gefunden} one {# Duplikat entfernt} other {# Duplikate entfernt}}"
+    "merged": "{count, plural, =0 {Keine unbenutzten Duplikate gefunden} one {# Duplikat entfernt} other {# Duplikate entfernt}}",
+    "tenantLogo": "Logo der Organisation"
   },
   "assignments": {
     "actions": "Aktionen",
@@ -100,29 +101,27 @@
     "retry": "Erneut laden"
   },
   "create": {
-    "description": "Dokumenttyp wählen, dann womit ihr startet.",
+    "description": "Wähle ein Design – Name und Feinheiten kannst du danach anpassen.",
     "documentType": "Dokumenttyp",
-    "startFrom": "Ausgangspunkt",
-    "submit": "Erstellen und gestalten",
     "title": "Neue Vorlage",
     "design": "Design",
-    "start": {
-      "catalog": "Aus dem Katalog",
-      "copy": "Kopie einer eigenen",
-      "blank": "Leer"
-    },
-    "startCatalogHelp": "{count, plural, =0 {Nichts im Katalog} one {# Vorlage, Vorschau mit euren Farben} other {# Vorlagen, Vorschau mit euren Farben}}",
-    "startCopyHelp": "{count, plural, =0 {Noch keine eigene} other {# vorhanden}}",
-    "startBlankHelp": "Nur Kopf- und Fusszeile aus dem Erscheinungsbild",
     "brand": "Erscheinungsbild",
-    "brandDefault": "{name} (Standard)",
     "brandHelp": "Farben, Logo und Schrift kommen aus dem Erscheinungsbild. Es wird kein neues Profil angelegt.",
-    "footCatalog": "Übernimmt nur «{name}» in eure Organisation.",
-    "footCopy": "Kopiert die gewählte eigene Vorlage.",
-    "footBlank": "Startet ohne Design.",
     "brandDesign": "Erscheinungsbild des Designs (neu)",
     "brandDesignHelp": "Logo, Bilder, Farben und Schrift des Designs werden als eigenes Erscheinungsbild angelegt und mit der Vorlage verknüpft. Ihr könnt es anpassen oder die Vorlage später auf euer Erscheinungsbild umstellen und es löschen.",
-    "brandOrganisation": "{name} (Erscheinungsbild der Organisation)"
+    "brandOrganisation": "{name} (Erscheinungsbild der Organisation)",
+    "blank": "Leere Vorlage",
+    "blankHelp": "von Grund auf",
+    "copyOf": "Kopie von «{name}»",
+    "summary": "{choice} · {type} · Erscheinungsbild «{brand}»",
+    "summaryNoBrand": "{choice} · {type}",
+    "submitWith": "Mit {name} starten",
+    "submitCopy": "Mit der Kopie starten",
+    "submitBlank": "Leer starten",
+    "more": "Weitere Möglichkeiten: eigene Vorlage kopieren, anderes Erscheinungsbild, Name",
+    "copyLabel": "Kopie einer eigenen Vorlage",
+    "copyNone": "Für diesen Dokumenttyp gibt es noch keine eigene Vorlage.",
+    "summaryDesignBrand": "{choice} · {type} · Erscheinungsbild des Designs (neu)"
   },
   "docType": {
     "agenda": "Traktandenliste",
@@ -170,10 +169,10 @@
     "brandDefault": "Standard-Profil",
     "brandFollow": "Mitgehen",
     "brandHelp": "Farben, Schriften und Logo kommen aus dem gewählten Profil des Brand Studio.",
-    "brandLocked": "Bei veröffentlichten Vorlagen können nur Personen mit Veröffentlichungsrecht das Profil wechseln.",
+    "brandLocked": "Bei aktiven Vorlagen können nur Personen mit dem Recht zum Übernehmen das Profil wechseln.",
     "brandMode": "Änderungen am Profil",
-    "brandModeHelp": "Mitgehen: veröffentlichte Vorlage übernimmt spätere Änderungen. Festhalten: Stand beim Veröffentlichen bleibt.",
-    "brandPinned": "Beim Veröffentlichen festhalten",
+    "brandModeHelp": "Mitgehen: die aktive Vorlage übernimmt spätere Änderungen. Festhalten: der Stand beim Übernehmen bleibt.",
+    "brandPinned": "Beim Übernehmen festhalten",
     "columnGap": "Spaltenabstand",
     "columns": "Textspalten",
     "design": "Gestaltung",

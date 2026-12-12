@@ -343,6 +343,8 @@ class SubmissionElementRead(BaseModel):
     label: str
     window_start: date | None = None
     window_end: date | None = None
+    # Datum des Anlasses bei Termin-Abgaben (Anzeige in der Tabelle der Detailseite, 1.15)
+    event_date: date | None = None
     status: SubmissionElementStatus
     submitted_at: datetime | None = None
     upload_id: uuid.UUID | None = None

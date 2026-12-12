@@ -36,8 +36,8 @@
     "nameHelpSystem": "Leave empty for the default name.",
     "description": "Description",
     "permissions": "Permissions",
-    "requireMfa": "Require MFA for this role",
-    "requireMfaHelp": "Everyone with this role signs in with a second factor. Existing accounts have 3 days to set it up, new ones set it up at their first login."
+    "requireMfa": "Require a passkey for this role",
+    "requireMfaHelp": "Everyone with this role signs in with a passkey only. Anyone who has none yet sets it up at their next sign-in."
   },
   "toasts": {
     "created": "Role created",
@@ -138,13 +138,15 @@
       },
       "manage": {
         "label": "Manage finances",
-        "description": "Record, change and delete transactions, accounts and fines."
+        "description": "Record, change and delete transactions, accounts and fines.",
+        "descriptionNoFines": "Record, change and delete transactions and accounts."
       }
     },
     "reports": {
       "personal": {
         "label": "Personal data of everyone",
-        "description": "See fines and attendance of all persons. Without this permission only your own."
+        "description": "See fines and attendance of all persons. Without this permission only your own.",
+        "descriptionNoFines": "See attendance of all persons. Without this permission only your own."
       }
     },
     "files": {
@@ -254,6 +256,12 @@
         "label": "Change closed records",
         "description": "Edit historical lists of earlier cycles and reopen closed financial years and finalised minutes. Always requires a reason and is logged."
       }
+    },
+    "reading_circles": {
+      "manage": {
+        "label": "Manage reading circles",
+        "description": "Create, edit and archive circles of roles and people. A reading circle determines who may read a completed protocol."
+      }
     }
   },
   "permissionsHelp": "A role bundles permissions; an account gets all permissions of its roles. «MFA» means: whoever has it signs in with a second factor. «Module not booked»: only takes effect with that subscription module. Greyed out: you do not have it yourself, or it follows from another permission.",
@@ -284,7 +292,8 @@
     },
     "treasurer": {
       "name": "Treasurer",
-      "description": "Manages cash book and fines, sees draft minutes and the member list."
+      "description": "Manages cash book and fines, sees draft minutes and the member list.",
+      "descriptionNoFines": "Manages the cash book, sees draft minutes and the member list."
     },
     "auditor": {
       "name": "Auditor",

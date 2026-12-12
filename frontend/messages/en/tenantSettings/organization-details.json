@@ -1,0 +1,53 @@
+{
+  "organizationDetails": {
+    "title": "Contact and billing details",
+    "description": "Address, contact, bank and UID of the organisation. Documents use them in the A4 footer.",
+    "setupDescription": "Optional: address, contact, bank and UID for the footer of documents.",
+    "laterHint": "All details are optional. You can add them later under Settings › Organisation › Profile.",
+    "documentsHint": "Which of them appear in the footer is set in the appearance. Bank and IBAN are internal: they only appear in documents whose footer shows them.",
+    "saved": "Contact and billing details saved",
+    "saveFailed": "Saving failed",
+    "loadFailed": "The details could not be loaded.",
+    "unsaved": "Unsaved changes",
+    "discard": "Discard",
+    "group": {
+      "address": "Address",
+      "contact": "Contact",
+      "billing": "Bank and details for documents"
+    },
+    "field": {
+      "street": "Street",
+      "house_number": "No.",
+      "address_extra": "Address line 2",
+      "postal_code": "Postcode",
+      "city": "Town",
+      "country": "Country",
+      "phone": "Phone",
+      "email": "Email",
+      "website": "Website",
+      "bank_name": "Bank",
+      "iban": "IBAN",
+      "uid": "UID / commercial register",
+      "footer_note": "Free text"
+    },
+    "placeholder": {
+      "iban": "CH00 0000 0000 0000 0000 0",
+      "uid": "CHE-123.456.789"
+    },
+    "help": {
+      "uid": "A UID starts with CHE and is checked; otherwise free text, for example a commercial register entry.",
+      "footer_note": "For example «Non-profit organisation» or a note on donations.",
+      "address_extra": "Optional, for example c/o or PO box."
+    },
+    "errors": {
+      "iban_invalid": "The IBAN is invalid. Please check its length and check digits.",
+      "uid_format": "A UID has the format CHE-123.456.789.",
+      "uid_check_digit": "The check digit of the UID is wrong.",
+      "email_invalid": "Please enter a valid email address.",
+      "website_invalid": "Please enter a valid website, for example www.example.ch.",
+      "phone_invalid": "The phone number may only contain digits, spaces and + ( ) / . -",
+      "postal_code_invalid": "The postcode is invalid (Switzerland and Liechtenstein: four digits).",
+      "too_long": "The entry is too long."
+    }
+  }
+}

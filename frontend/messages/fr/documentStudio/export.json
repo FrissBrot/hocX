@@ -203,8 +203,8 @@
     "sampleHint": "Rendu avec du contenu d’exemple, tel que le PDF apparaîtra.",
     "showElement": "Afficher l’élément",
     "title": "Aperçu",
-    "draftHint": "L’aperçu montre le brouillon. Les exports PDF utilisent la version publiée jusqu’à la publication du brouillon.",
-    "unpublishedHint": "Ce modèle n’est pas encore publié et n’est pas utilisé pour les exports PDF.",
+    "draftHint": "L'aperçu montre le brouillon. Les exports PDF utilisent la version active jusqu'à ce que le brouillon soit appliqué.",
+    "unpublishedHint": "Ce modèle n'est pas encore actif et n'est pas utilisé pour les exports PDF.",
     "latestSession": "Dernière séance de ce modèle"
   },
   "revisions": {
@@ -310,7 +310,7 @@
     "status": "Statut",
     "statusLabel": {
       "draft": "Brouillon",
-      "published": "Publié",
+      "published": "Active",
       "superseded": "Remplacé"
     },
     "title": "Révisions de « {name} »"

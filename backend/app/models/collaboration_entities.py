@@ -45,3 +45,15 @@ class ProtocolChangeLog(Base):
     kind: Mapped[str] = mapped_column(Text, nullable=False)
     actor_user_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+
+
+class ProtocolWriter(Base):
+    """Wer ein Protokoll angelegt oder inhaltlich geändert hat (Entscheid E2, Migration 1060): Grundlage
+    des Vier-Augen-Prinzips. Geschrieben von collab_events (im Commit der Änderung) und beim Anlegen."""
+
+    __tablename__ = "protocol_writer"
+
+    protocol_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("protocol.id", ondelete="CASCADE"), primary_key=True)
+    user_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="CASCADE"), primary_key=True)
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    first_written_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))

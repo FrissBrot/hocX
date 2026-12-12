@@ -511,6 +511,12 @@ services:
       STORAGE_CAPACITY_BYTES: ${STORAGE_CAPACITY_BYTES:-0}
       # Länder-Geolocation (Signal «neues Land»): Datei aus dem Volume geoip_data, nur lesend
       GEOIP_AUTO_UPDATE: ${GEOIP_AUTO_UPDATE:-true}
+      # Mailversand (1.15): Antwortadresse (leer = WEBSITE_CONTACT_EMAIL) und Prüfung «Mail-Domain» (RUNBOOK 40)
+      EMAIL_REPLY_TO: ${EMAIL_REPLY_TO:-}
+      WEBSITE_CONTACT_EMAIL: ${WEBSITE_CONTACT_EMAIL:-}
+      MAIL_DOMAIN_CHECK_DOMAIN: ${MAIL_DOMAIN_CHECK_DOMAIN:-}
+      MAIL_DKIM_SELECTOR: ${MAIL_DKIM_SELECTOR:-}
+      MAIL_SPF_INCLUDE: ${MAIL_SPF_INCLUDE:-}
       LOCAL_S3_ENDPOINT: http://local-s3:3900
       LOCAL_S3_BUCKET: hocx-main
       LOCAL_S3_ABGABEBOX_BUCKET: hocx-abgabebox
@@ -1270,13 +1276,16 @@ services:
   # erreichbar nur über den Unix-Socket in storage-local/parser (deploy.sh legt den Ordner für
   # Gruppe 5001 an; Aufrufer binden ihn nur lesend ein). Jede Dekodierung läuft zusätzlich in einem
   # Kindprozess mit Landlock, seccomp-Filter und rlimits, der nach höchstens 50 Aufträgen oder nach
-  # einem Fehler ersetzt wird. Speicher: im Leerlauf ~60 MB (Kinder starten bei Bedarf), je
-  # Kindprozess bis ~350 MB bei einem 48-MP-Foto; zwei Plätze (PARSER_CONCURRENCY).
+  # einem Fehler ersetzt wird. Speicher: im Leerlauf klein (Kinder starten bei Bedarf); grosse
+  # Bilder laufen nach geschätztem Dekodier-Speicher nacheinander (1.15, RUNBOOK Abschnitt 44).
   parser-worker:
     image: ${HOCX_BACKEND_IMAGE:-ghcr.io/${GHCR_NAMESPACE}/hocx-backend:${HOCX_VERSION}}
     restart: unless-stopped
     network_mode: none
-    mem_limit: 768m
+    # 1.15 (Vorfall «parser-worker killed (out of memory)», 768m): das grösste zulässige Bild
+    # (80 MP bzw. 49 MP mit Alphakanal) belegt in einem Kind bis ~850 MB, dazu Dienst und zweites Kind.
+    # Budget, Plätze und RLIMIT_AS je Kind leitet der Dienst aus diesem Limit ab (app/parser/memory.py).
+    mem_limit: 1536m
     cpus: 1.0
     pids_limit: 128
     init: true
@@ -1295,7 +1304,8 @@ services:
       HOCX_PROCESS_KIND: parser-worker
       PYTHONPATH: /app
       PARSER_SOCKET_PATH: /run/hocx-parser/parser.sock
-      # Gleichzeitige Dekodierungen (je Platz bis ~350 MB; mehr Plätze brauchen mehr mem_limit)
+      # Gleichzeitige Dekodierungen; grosse Bilder laufen trotzdem nacheinander (Speicherbudget nach
+      # geschätztem Dekodier-Bedarf). Passt die Zahl nicht ins mem_limit, senkt der Dienst sie selbst.
       PARSER_CONCURRENCY: ${PARSER_CONCURRENCY:-2}
     volumes:
       - ./storage-local/parser:/run/hocx-parser
@@ -1475,6 +1485,9 @@ services:
       HOCX_SERVER_LOCATION: ${HOCX_SERVER_LOCATION:-ch}
       # Job geoip_update: lädt DB-IP «IP to Country Lite» (CC BY 4.0) monatlich ins Volume geoip_data
       GEOIP_AUTO_UPDATE: ${GEOIP_AUTO_UPDATE:-true}
+      # Mailversand (1.15, Job notification_dispatch): Antwortadresse, leer = WEBSITE_CONTACT_EMAIL
+      EMAIL_REPLY_TO: ${EMAIL_REPLY_TO:-}
+      WEBSITE_CONTACT_EMAIL: ${WEBSITE_CONTACT_EMAIL:-}
       # Job geo_places_update: Ortsdaten (GeoNames CC BY 4.0, swisstopo swissNAMES3D) in Postgres
       GEO_PLACES_AUTO_UPDATE: ${GEO_PLACES_AUTO_UPDATE:-true}
     secrets:

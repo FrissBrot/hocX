@@ -14,7 +14,6 @@ call site - keep it in sync by hand if the merge rule changes here.
 """
 from __future__ import annotations
 
-import hashlib
 from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import date, timedelta
@@ -32,7 +31,7 @@ from app.models.entities import (
     ProtocolTodo,
     TodoStatus,
 )
-from app.services.access_service import FINAL_PROTOCOL_STATUS, ProtocolReadScope
+from app.services.access_service import ProtocolReadScope
 from app.services.todo_visibility import TodoReadScope
 from app.services.todo_collective_service import counts_as_work
 from app.services.event_categories import HOLIDAY_CATEGORY_ID
@@ -98,14 +97,11 @@ def _protocol_scope_condition(protocol_scope: ProtocolReadScope | None, protocol
 
 def _protocol_scope_sql(protocol_scope: ProtocolReadScope | None, alias: str = "p") -> tuple[str, dict]:
     """Wie _protocol_scope_condition für die Text-Abfragen der Bussen; ``alias`` ist die bereits
-    auf den Mandanten eingeschränkte Protokolltabelle."""
+    auf den Mandanten eingeschränkte Protokolltabelle. Regel aus ProtocolReadScope.sql_fragment
+    (inkl. Lesekreise, K2)."""
     if protocol_scope is None:
         return "", {}
-    if protocol_scope.tenant_id is None or protocol_scope.mode == "none":
-        return " AND FALSE", {}
-    if protocol_scope.mode == "assigned":
-        return f" AND {alias}.id = ANY(:scope_protocol_ids)", {"scope_protocol_ids": sorted(protocol_scope.protocol_ids) or [0]}  # sql-ok: fester Alias aus dem Code
-    return f" AND {alias}.status = :scope_final_status", {"scope_final_status": FINAL_PROTOCOL_STATUS}  # sql-ok: fester Alias aus dem Code
+    return protocol_scope.sql_fragment(alias)
 
 
 def todo_scope_cache_token(todo_scope: TodoReadScope) -> str:
@@ -118,13 +114,11 @@ def todo_scope_cache_token(todo_scope: TodoReadScope) -> str:
 
 def protocol_scope_cache_token(protocol_scope: ProtocolReadScope | None) -> str:
     """Kurzer, stabiler Teil eines Cache-Schlüssels für den Protokoll-Scope: Ergebnisse dürfen nie
-    zwischen Konten mit verschiedener Protokollsicht geteilt werden (B-3)."""
+    zwischen Konten mit verschiedener Protokollsicht geteilt werden (B-3) - auch nicht zwischen
+    verschiedenen Lesekreisen (K2)."""
     if protocol_scope is None:
         return "all"
-    if protocol_scope.mode != "assigned":
-        return protocol_scope.mode
-    digest = hashlib.sha256(",".join(str(i) for i in sorted(protocol_scope.protocol_ids)).encode()).hexdigest()[:16]
-    return f"assigned-{digest}"
+    return protocol_scope.cache_token()
 
 
 # ── Attendance ────────────────────────────────────────────────────────────────
@@ -186,6 +180,16 @@ class AttendanceCounts:
             self.absent += 1
 
 
+ATTENDANCE_STATUSES = ("present", "late", "excused", "absent")
+
+
+def attendance_status(entry: dict) -> str:
+    """Status eines Anwesenheitseintrags für Zählungen: ohne oder mit unbekanntem Status «abwesend»
+    (Entscheid E6, 1.15). Statistik, Kennzahlen und Anwesenheitsmatrix zählen gleich."""
+    status = entry.get("status")
+    return status if isinstance(status, str) and status in ATTENDANCE_STATUSES else "absent"
+
+
 @dataclass
 class ParticipantAttendance:
     key: str
@@ -212,10 +216,15 @@ def aggregate_attendance(
         entries = (config or {}).get("attendance_entries", []) if config else []
         month_key = proto_date.strftime("%Y-%m") if proto_date else None
         for entry in entries:
-            name = entry.get("participant_name") or "Unbekannt"
+            if not isinstance(entry, dict):
+                continue
+            # Altbestand mit Nicht-Text (Z-2): als unbekannt bzw. ohne Status lesen statt mit 500 abbrechen
+            name = entry.get("participant_name")
+            name = name if isinstance(name, str) and name else "Unbekannt"
             pid = entry.get("participant_id")
-            key = f"id:{pid}" if pid is not None else f"name:{name}"
-            status = entry.get("status") or "absent"
+            key = f"id:{pid}" if isinstance(pid, (int, str)) and not isinstance(pid, bool) else f"name:{name}"
+            # Ohne Status gilt die Person als abwesend (Entscheid E6, gleich wie die Anwesenheitsmatrix)
+            status = attendance_status(entry)
 
             row = per_participant.get(key)
             if row is None:

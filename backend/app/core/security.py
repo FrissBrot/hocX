@@ -16,9 +16,11 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.db import get_db
 from app.core.locale_config_generated import LOCALE_COOKIE_NAME, normalize_locale
-from app.core.mfa_policy import account_requires_mfa, mfa_grace_until
+from app.core import passkey_policy
+from app.core.mfa_policy import account_requires_mfa, mfa_grace_until, role_requires_mfa_for_level
 from app.core.permissions import CATALOG, P, assigned_only_permissions, effective_permissions
 from app.core.features_generated import FEATURES
+from app.core.fines_switch import DISABLED_CODE as FINES_DISABLED_CODE, effective_features as fines_effective_features
 from app.core.tenant_mfa import tenant_requires_mfa
 from app.core.tenant_scope import bind_account_tenant, bind_tenant_scope, bound_tenant_id
 from app.models import AppUser, Tenant, TenantFeature, TenantRole, TenantRolePermission, UserMfaFactor, UserRole
@@ -60,6 +62,10 @@ class CurrentUser:
     # Features nach einem Downgrade im Zustand «nur lesen» (tenant_feature.access = 'read_only'):
     # bestehende Daten bleiben lesbar, Änderungen sind gesperrt (permissions/features.json).
     current_tenant_read_only_features: frozenset[str] = frozenset()
+    # Gebuchte Features, die der Organisationsschalter ausblendet (Bussen aus, 1.15,
+    # core/fines_switch.py): in den beiden Mengen oben fehlen sie, require_feature meldet
+    # dann «fines_disabled» statt «nicht gebucht».
+    current_tenant_disabled_features: frozenset[str] = frozenset()
     # Effektive Berechtigungen (RBAC): Vereinigungsmenge aller Rollen des Kontos inkl. der festen
     # Implikationen, bei jedem Request frisch aus user_role/tenant_role geladen - Rollenänderungen
     # wirken damit sofort, auch in laufenden Sessions. Leer = default deny.
@@ -83,7 +89,8 @@ class CurrentUser:
     # denselben Rollenzeilen ermittelt (spart je Request eine Abfrage); None = nicht geladen,
     # dann fragt mfa_policy.account_requires_mfa selbst nach.
     role_requires_mfa: bool | None = None
-    # Passkey-Pflicht über eine Rolle (tenant_role.require_passkey, 1.13); None = nicht geladen
+    # Passkey-Pflicht über eine Rolle (tenant_role.require_passkey, 1.13, oder require_mfa, Regel 1.15);
+    # None = nicht geladen
     role_requires_passkey: bool | None = None
     # Laufende Übergangsfrist der Passkey-Pflicht (Hinweis in der App, app/core/passkey_policy.py)
     passkey_grace_until: datetime | None = None
@@ -92,6 +99,11 @@ class CurrentUser:
     sensitive_locked_until: datetime | None = None
     # Anmeldemethoden der Sitzung (auth_session.amr), z. B. ["pwd", "passkey"]
     session_amr: tuple[str, ...] = ()
+    # Klassifizierung (1.15, Migration 1020): höchste Stufe über alle Rollen des Kontos
+    # (tenant_role.max_classification; 0 öffentlich, 1 intern, 2 vertraulich). Was ein Ausgang
+    # tatsächlich zeigt, entscheidet services/content_access.clearance_for (Kanal, MFA-Nachweis).
+    # Standard 0 (fail-closed); build_current_user lädt den echten Wert (ohne Rolle 0).
+    max_classification: int = 0
 
     def can(self, permission: P) -> bool:
         """Funktionsberechtigung: Permission vorhanden und - falls an ein Modul gebunden - das
@@ -484,7 +496,8 @@ def _load_role_rows(db: Session, user_id: int):
     return db.execute(
         select(
             TenantRole.id, TenantRole.public_id, TenantRole.name, TenantRole.system_key, TenantRole.require_mfa,
-            TenantRole.require_passkey, TenantRolePermission.permission_key, TenantRolePermission.scope,
+            TenantRole.require_passkey, TenantRole.max_classification, TenantRolePermission.permission_key,
+            TenantRolePermission.scope,
         )
         .select_from(UserRole)
         .join(TenantRole, TenantRole.id == UserRole.role_id)
@@ -538,7 +551,10 @@ def build_current_user(
             frozenset(row.feature_code for row in feature_rows if row.access == "full"),
             frozenset(row.feature_code for row in feature_rows if row.access == "read_only"),
         )
-    full_features, read_only_features = tenant_features
+    # Bussen aus (tenant.fines_enabled): fines/todo_fines wirken in dieser Anfrage nicht
+    full_features, read_only_features, disabled_features = fines_effective_features(
+        *tenant_features, switch_on=bool(tenant.fines_enabled),
+    )
     return CurrentUser(
         user_id=user.id,
         user_public_id=user.public_id,
@@ -557,12 +573,16 @@ def build_current_user(
         tenant_require_mfa=tenant_requires_mfa(db, tenant.id),
         current_tenant_features=full_features,
         current_tenant_read_only_features=read_only_features,
+        current_tenant_disabled_features=disabled_features,
         permissions=_effective(rows),
         assigned_only=_assigned_only(rows),
         role_ids=tuple(sorted(summaries)),
         roles=tuple(summaries[role_id] for role_id in sorted(summaries)),
-        role_requires_mfa=any(row.require_mfa for row in rows),
-        role_requires_passkey=any(row.require_passkey for row in rows),
+        # Höchststufe ab «vertraulich» verlangt MFA wie tenant_role.require_mfa (1.15, content_access)
+        role_requires_mfa=any(row.require_mfa or role_requires_mfa_for_level(row.max_classification) for row in rows),
+        max_classification=max((int(row.max_classification) for row in rows), default=0),
+        # Passkey-Schalter oder (Regel 1.15) MFA-Schalter der Rolle, app.core.passkey_policy
+        role_requires_passkey=any(passkey_policy.role_row_requires_passkey(row) for row in rows),
         sensitive_locked_until=user.sensitive_locked_until,
     )
 
@@ -691,6 +711,7 @@ def _passkey_session_missing(db: Session, request: Request | None, record, user:
 
     if not passkey_policy.account_requires_passkey(
         db, user.user_id, tenant_id=user.current_tenant_id, role_requires_passkey=user.role_requires_passkey,
+        permissions=user.permissions,
     ):
         return False
     if passkey_policy.session_satisfies(user.session_amr):
@@ -773,6 +794,12 @@ def require_feature(user: CurrentUser, code: str, *, write: bool = True) -> Curr
     den Nur-Lesen-Zustand nach einem Downgrade zu (permissions/features.json)."""
     if user.has_feature(code, write=write):
         return user
+    if code in user.current_tenant_disabled_features:
+        # Gebucht, aber von der Organisation ausgeschaltet (Bussen, core/fines_switch.py)
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"code": FINES_DISABLED_CODE, "message": f"Feature '{code}' von der Organisation ausgeschaltet", "params": {"feature": code}},
+        )
     if code in user.current_tenant_read_only_features:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,

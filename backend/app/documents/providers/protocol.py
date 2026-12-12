@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 import re
+from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import select
@@ -16,6 +17,7 @@ from app.core.config import settings
 from app.core.element_types import element_type_code
 from app.documents.appearance import block_source
 from app.documents.catalog import (
+    FINE_CHARTS,
     BlockSpec,
     ChartParams,
     ImageGalleryParams,
@@ -66,7 +68,7 @@ from app.documents.providers import todos as todo_provider
 from app.documents.providers.common import PROTOCOL_STATUS_CODES, spec_fields, text_cell
 from app.documents.richtext import markdown_to_rich, plain_to_rich
 from app.documents.strings import text as pdf_text
-from app.models import Event, FinanceAccount, FinanceTransaction, ListDefinition, Participant, Protocol, ProtocolElementBlock, StoredFile, Tenant
+from app.models import Event, FinanceAccount, ListDefinition, Participant, Protocol, ProtocolElementBlock, StoredFile, Tenant
 from app.schemas.event_field_config import EventFieldConfig
 from app.services.element_config import parse_session_time
 from app.services.linked_todo import TODO_FIELDS, linked_todo_id, load_linked_todo
@@ -321,8 +323,6 @@ def _finance_balance_block(ctx: BuildContext, protocol: Protocol, config: dict, 
 
 
 def _finance_transactions_block(ctx: BuildContext, protocol: Protocol, config: dict, fields: dict) -> FinanceTransactionsBlock:
-    from sqlalchemy import select
-
     from app.services.protocol_period_service import protocol_period, transaction_matches
 
     hidden = _finance_hidden(ctx, protocol)
@@ -331,16 +331,16 @@ def _finance_transactions_block(ctx: BuildContext, protocol: Protocol, config: d
     account = ctx.entity_by_ref(FinanceAccount, config.get("finance_account_id"))
     if account is None:
         return FinanceTransactionsBlock(**fields, table=TableData(columns=[TableColumn(key="date")]))
-    transactions = list(ctx.db.scalars(select(FinanceTransaction).where(FinanceTransaction.account_id == account.id).order_by(FinanceTransaction.transaction_date.asc(), FinanceTransaction.id.asc())))
+    transactions = finance_provider.account_transactions(ctx, account)  # gleiche Momentaufnahme wie der Kontostand (F-284)
     period = protocol_period(ctx.db, protocol)
     filtered = [tx for tx in transactions if transaction_matches(tx.transaction_date, config, protocol_date=protocol.protocol_date, period=period)]
     if str(config.get("finance_filter_type") or "all") == "last_n":
         last_n = int(config.get("finance_last_n") or 10)
         filtered = filtered[-last_n:]
-    opening = 0.0
+    opening = Decimal(0)
     if filtered:
         index = transactions.index(filtered[0])
-        opening = sum(float(tx.amount) for tx in transactions[:index])
+        opening = sum((Decimal(str(tx.amount)) for tx in transactions[:index]), Decimal(0))
     return FinanceTransactionsBlock(
         **fields,
         table=finance_provider.transactions_table(
@@ -376,6 +376,9 @@ def _session_date_block(config: dict, fields: dict) -> SessionDateBlock:
 def map_block(ctx: BuildContext, protocol: Protocol, block: ProtocolElementBlock) -> Any | None:
     """Ein Protokollblock → Katalog-Block. Unbekannte Typen ergeben den Beschreibungstext."""
     # «Wofür» ein Recht fehlt (BuildContext.note_missing): der Titel des Protokollblocks
+    # Bussen ausgeschaltet (core/fines_switch.py): Bussenliste ganz weglassen (kein leerer Kasten)
+    if element_type_code(block.element_type_id) == "fine_list" and not ctx.fines_on():
+        return None
     outer_block = ctx.current_block
     ctx.current_block = block.block_title_snapshot or block.display_title_snapshot or block.title_snapshot or outer_block
     try:
@@ -444,6 +447,8 @@ def _map_block(ctx: BuildContext, protocol: Protocol, block: ProtocolElementBloc
             ctx.note_used("fines_all")  # Entwurf: Bussen aller nur mit reports.personal (HIGH-1)
         return FinesBlock(**fields, table=table, restricted=ctx.restriction_note("finesHidden", count=hidden) if hidden else None)
     if code == "chart":
+        if config.get("chart_type") in FINE_CHARTS and not ctx.fines_on():
+            return None  # Bussen-Diagramm bei ausgeschalteten Bussen weglassen
         return _chart_block(ctx, config, spec)
     if code == "entry_exit":
         joins, leaves = people_provider.entry_exit_from_config(config)
@@ -683,6 +688,8 @@ def session_template_blocks(ctx: BuildContext, protocol: Protocol | None, *, inc
                         children.append(mapped)
                 continue
             code = element_type_code(block["element_type_id"])
+            if code == "fine_list" and not ctx.fines_on():
+                continue  # Bussen ausgeschaltet: auch keinen Platzhalter zeigen
             if code in _CONFIG_ONLY_TYPES or (protocol is not None and code not in {"text", "todo", "image", "session_notes"}):
                 mapped = map_block(ctx, protocol, _transient_block(definition, block)) if protocol is not None or code in _CONFIG_ONLY_TYPES else None
                 if mapped is not None:

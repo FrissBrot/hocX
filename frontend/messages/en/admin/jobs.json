@@ -387,6 +387,14 @@
       "log_chain_verify": {
         "title": "Verify hash chain",
         "description": "Verifies new seals continuously and the whole chain weekly; sends the head hashes to all owners daily as an anchor. On a mismatch: incident and immediate alert."
+      },
+      "mail_domain_check": {
+        "title": "Check mail domain",
+        "description": "Queries the sender domain’s public DNS records daily (SPF, DKIM, DMARC, CAA, MTA-STS, TLS-RPT) and reports deviations under System. No mailbox, no credentials."
+      },
+      "mfa_support_reset": {
+        "title": "Passkey reset by support",
+        "description": "Carries out passkey resets planned by hocX support after the 24-hour waiting period (only if the organisation did not cancel)."
       }
     },
     "kpis": {

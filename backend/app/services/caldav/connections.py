@@ -378,6 +378,10 @@ def _resolve_user(db: Session, connection: CalDavConnection) -> CurrentUser | No
     user = build_current_user(db, app_user)
     if user.current_tenant_id != connection.tenant_id or not user.can(P.MEETINGS_READ):
         return None
+    from app.core.mfa_policy import channel_blocked
+
+    if channel_blocked(db, user, app_user):  # F-348 (1.15): MFA-Frist um bzw. Passkey fällig - wie ungültig
+        return None
     bind_tenant_scope(db, user.current_tenant_id)
     return user
 

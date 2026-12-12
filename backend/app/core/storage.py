@@ -148,6 +148,13 @@ def object_response(
     extra["Accept-Ranges"] = "bytes"
     if info.etag:
         extra.setdefault("ETag", f'"{info.etag}{etag_suffix}"')
+    # Prüfung je Abruf (R-17): die Route hat das Leserecht schon geprüft; hat der Browser genau
+    # diese Fassung, genügt 304 ohne Inhalt (app/core/http_cache.py)
+    from app.core.http_cache import not_modified
+
+    unchanged = not_modified(request, extra.get("ETag"), headers)
+    if unchanged is not None:
+        return unchanged
     range_header = request.headers.get("range") if request is not None else None
     start, end, status = 0, info.size - 1, 200
     if range_header:

@@ -4,6 +4,9 @@
     "footer": "Ce message vient de {tenant} via hocX.",
     "settingsHint": "Choisis les e-mails que tu reçois dans tes réglages de notifications : {url}",
     "noLoginHint": "Des questions sur ce message ? Adresse-toi à {tenant}.",
+    "reasonSettings": "Tu reçois cet e-mail parce que cette notification est activée dans ton compte chez {tenant}.",
+    "reasonNoLogin": "Tu reçois cet e-mail parce que {tenant} t’a enregistré·e avec cette adresse.",
+    "reasonAccount": "Tu reçois cet e-mail parce qu’il concerne ton compte chez {tenant}.",
     "todo": {
       "subjectNew": "{tenant} : nouvelles tâches pour toi",
       "subjectReminder": "{tenant} : rappel de tes tâches",
@@ -49,7 +52,12 @@
       "loginConfirmIntro": "Un accès à hocX a été créé pour toi chez {tenant}. Confirme ton adresse e-mail, puis connecte-toi avec le mot de passe reçu de ton organisation.",
       "loginConfirmIntroByAdmin": "L’administration de {tenant} a créé pour toi un accès à hocX. Confirme ton adresse e-mail, puis connecte-toi avec le mot de passe reçu de ton organisation.",
       "loginConfirmAction": "Confirmer l’accès",
-      "loginConfirmIgnore": "Tu ne t’y attendais pas ? Ignore simplement cet e-mail. Sans confirmation, aucun accès n’est créé."
+      "loginConfirmIgnore": "Tu ne t’y attendais pas ? Ignore simplement cet e-mail. Sans confirmation, aucun accès n’est créé.",
+      "passkeyResetSubject": "hocX : configurer une nouvelle clé d'accès",
+      "passkeyResetIntro": "Les clés d'accès de ton compte chez {tenant} ont été réinitialisées. Ce lien te permet d'en configurer une nouvelle – avec ton mot de passe.",
+      "passkeyResetAction": "Configurer une nouvelle clé d'accès",
+      "passkeyResetValidity": "Le lien est valable {hours} heures et ne fonctionne qu'une fois.",
+      "passkeyResetIgnore": "Tu ne t'y attendais pas ? Contacte immédiatement l'administration de {tenant}."
     },
     "export": {
       "subjectReady": "{tenant} : export de données prêt",

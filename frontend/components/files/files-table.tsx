@@ -82,6 +82,7 @@ export function FilesTable({
                     {item.document && item.document.version_count > 1 ? (
                       <Badge variant="neutral">{item.document.current_version_label ?? t("document.versionNumber", { number: item.document.current_version_number ?? 1 })}</Badge>
                     ) : null}
+                    {item.shared_by_link ? <Badge variant="info">{t("table.sharedBadge")}</Badge> : null}
                   </span>
                   {item.document?.status === "processing" ? (
                     <span className="files-table-processing" role="status">

@@ -427,3 +427,27 @@ def test_reader_variant_never_replaces_the_final_pdf(db, club):
     access.ensure_can_read_stored_file(db, users["reader"], variant.stored_file_id)
     for key in ("reader", "admin", "kassier"):
         assert asyncio.run(service.render(db, users[key], tenant.id, standard)).export.public_id == final.public_id, key
+
+
+def test_system_run_without_person_carries_over_when_every_template_reader_sees_the_predecessor(db, club):
+    """E14 R-12: Systemlauf (Word-Import, automatisches Folgeprotokoll) ohne Person - ohne
+    eingeschränkte Leser der Vorlage sehen alle künftigen Leser auch den Vorgänger: übernehmen."""
+    tenant, _template, _people, _account, _users = club
+    template = _todo_template_with_previous(db, tenant)
+    block, tasks = _create_and_todo_block(db, tenant, template, None)
+    assert tasks == ["Geheime Vorstandspendenz"]
+    assert not (block.configuration_snapshot_json or {}).get("predecessor_todos_hidden")
+
+
+def test_system_run_without_person_leaves_a_neutral_note_if_a_template_reader_lacks_the_predecessor(db, club):
+    """E14 R-12: eine Person mit Vorlagenzugriff, die den Vorgänger nicht lesen darf, bekäme die
+    Pendenzen über die Kopie zu sehen - nicht übernehmen, neutraler Hinweis wie beim Anlegen."""
+    from app.models.entities import UserTemplateAccess
+
+    tenant, _template, _people, _account, users = club
+    template = _todo_template_with_previous(db, tenant)
+    db.add(UserTemplateAccess(user_id=users["reader"].user_id, tenant_id=tenant.id, template_id=template.id))
+    db.flush()
+    block, tasks = _create_and_todo_block(db, tenant, template, None)
+    assert tasks == []
+    assert block.configuration_snapshot_json.get("predecessor_todos_hidden") is True

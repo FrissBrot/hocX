@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { TenantNonprofitPanel } from "@/components/settings/tenant-nonprofit-panel";
 import { useRouter } from "next/navigation";
 import { ChangeEvent, useRef, useState } from "react";
@@ -23,6 +24,11 @@ import { NavIcon } from "@/components/ui/nav-icons";
 import type { Locale } from "@/i18n/locale-config.generated";
 import { formatFileSize, formatRappen } from "@/lib/utils/format";
 import type { TenantDomain, TenantSummary } from "@/types/api";
+
+// Kontakt- und Rechnungsangaben (IBAN/UID) nur bei Bedarf nachladen, nicht in jedem Einstellungs-Bündel.
+const OrganizationDetailsSection = dynamic(
+  () => import("@/components/settings/organization-details-section").then((module) => module.OrganizationDetailsSection),
+);
 
 // Inhalte der drei Mandanten-Seiten in der Mobile-Shell (Rahmen: MobileTenantSettings in
 // mobile-admin.tsx). Laden/Speichern kommt aus denselben Hooks wie am Desktop.
@@ -62,6 +68,7 @@ export function MobileTenantGeneral({ initialTenant, supportEmail }: { initialTe
   const previewName = tenantForm.name || initialTenant.name;
 
   return (
+    <>
     <form className="mobile-section mobile-tenant-form" onSubmit={submitTenant}>
       <MobileCard className="mobile-tenant-identity">
         <div className="identity-avatar mobile-tenant-avatar">
@@ -123,6 +130,11 @@ export function MobileTenantGeneral({ initialTenant, supportEmail }: { initialTe
         {tMobile("common.save")}
       </button>
     </form>
+    {/* Kontakt- und Rechnungsangaben (1.15): eigenes Formular, daher neben dem Stammdaten-Formular */}
+    <div className="mobile-section">
+      <OrganizationDetailsSection />
+    </div>
+    </>
   );
 }
 

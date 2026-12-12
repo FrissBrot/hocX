@@ -73,10 +73,10 @@ einfach «2025/2026».
 
 ## Aktueller Zyklus {#aktueller-zyklus}
 
-Die Terminliste zeigt standardmässig nur Termine des **aktuellen Zyklus** – also des Jahres, in das
-das heutige Datum (Schweizer Zeit) fällt. Ein Termin gehört dazu, wenn er zeitlich hineinfällt
-(auch mehrtägig überlappend) oder ausdrücklich diesem Jahr zugeordnet ist. Unter **Ansicht**
-blendest du frühere und spätere Jahre ein; gibt es mehrere Jahreszyklen, kannst du dort einen davon
+Die Terminliste zeigt Termine des **aktuellen Zyklus** – also des Jahres, in das das heutige Datum
+(Schweizer Zeit) fällt – und aller **späteren** Zyklen. Ein Termin gehört dazu, wenn er zeitlich
+hineinfällt oder danach liegt (auch mehrtägig überlappend) oder ausdrücklich diesem oder einem
+späteren Jahr zugeordnet ist. Unter **Ansicht** blendest du zusätzlich frühere Jahre ein; gibt es mehrere Jahreszyklen, kannst du dort einen davon
 wählen.
 
 Wie du einen Termin von Hand einem Jahr zuordnest, steht unter

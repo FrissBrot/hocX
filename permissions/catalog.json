@@ -1,5 +1,5 @@
 {
-  "$comment": "Einzige Quelle der Berechtigungen (RBAC). Generiert per python3 scripts/sync-permission-catalog.py nach backend/app/core/permissions_generated.py und frontend/lib/permissions.generated.ts. Neue Berechtigung: hier ergänzen, Sync laufen lassen, Migration fügt sie in die Tabelle permission ein und ordnet sie den Standardrollen zu (siehe docs/RBAC_ARCHITECTURE_PROPOSAL.md, Abschnitt G). Labels/Beschreibungen sind i18n-Keys (roles.permissions.<key>), keine Texte hier.",
+  "$comment": "Einzige Quelle der Berechtigungen (RBAC). Generiert per python3 scripts/sync-permission-catalog.py nach backend/app/core/permissions_generated.py und frontend/lib/permissions.generated.ts. Neue Berechtigung: hier ergänzen, Sync laufen lassen, Migration fügt sie in die Tabelle permission ein und ordnet sie den Standardrollen zu (siehe docs/RBAC_ARCHITECTURE_PROPOSAL.md, Abschnitt G). requires_passkey (1.15): Konto mit diesem Recht meldet sich nur mit Passkey an (app/core/passkey_policy.py), setzt requires_mfa voraus. Labels/Beschreibungen sind i18n-Keys (roles.permissions.<key>), keine Texte hier.",
   "areas": [
     "meetings",
     "templates",
@@ -107,6 +107,7 @@
       "area": "participants",
       "feature": null,
       "requires_mfa": true,
+      "requires_passkey": true,
       "implies": [
         "participants.read"
       ]
@@ -130,7 +131,7 @@
     {
       "key": "fines.manage",
       "area": "finances",
-      "feature": "finance",
+      "feature": "fines",
       "requires_mfa": false,
       "implies": [
         "finances.read"
@@ -236,6 +237,7 @@
       "area": "administration",
       "feature": null,
       "requires_mfa": true,
+      "requires_passkey": true,
       "implies": []
     },
     {
@@ -243,6 +245,7 @@
       "area": "administration",
       "feature": null,
       "requires_mfa": true,
+      "requires_passkey": true,
       "implies": []
     },
     {
@@ -250,6 +253,7 @@
       "area": "administration",
       "feature": null,
       "requires_mfa": true,
+      "requires_passkey": true,
       "implies": []
     },
     {
@@ -257,6 +261,7 @@
       "area": "administration",
       "feature": null,
       "requires_mfa": true,
+      "requires_passkey": true,
       "implies": []
     },
     {
@@ -264,6 +269,15 @@
       "area": "administration",
       "feature": null,
       "requires_mfa": true,
+      "requires_passkey": true,
+      "implies": []
+    },
+    {
+      "key": "reading_circles.manage",
+      "area": "administration",
+      "feature": null,
+      "requires_mfa": true,
+      "requires_passkey": true,
       "implies": []
     },
     {
@@ -271,6 +285,7 @@
       "area": "administration",
       "feature": null,
       "requires_mfa": true,
+      "requires_passkey": true,
       "implies": []
     },
     {
@@ -278,6 +293,7 @@
       "area": "administration",
       "feature": null,
       "requires_mfa": true,
+      "requires_passkey": true,
       "implies": []
     }
   ],
@@ -285,7 +301,27 @@
     {
       "key": "admin",
       "all_permissions": true,
-      "permissions": []
+      "permissions": [],
+      "max_classification": 2
+    },
+    {
+      "key": "president",
+      "all_permissions": false,
+      "max_classification": 2,
+      "permissions": [
+        "meetings.read",
+        "meetings.read_drafts",
+        "meetings.approve",
+        "todos.complete_own",
+        "todos.read_all",
+        "participants.read",
+        "participants.contacts",
+        "finances.read",
+        "reports.personal",
+        "files.read",
+        "photos.read",
+        "submissions.read"
+      ]
     },
     {
       "key": "writer",
@@ -311,7 +347,8 @@
         "submissions.read",
         "submissions.review",
         "submissions.manage"
-      ]
+      ],
+      "max_classification": 1
     },
     {
       "key": "kassier",
@@ -325,7 +362,8 @@
         "fines.manage",
         "reports.personal",
         "submissions.read"
-      ]
+      ],
+      "max_classification": 2
     },
     {
       "key": "reader",
@@ -333,7 +371,29 @@
       "permissions": [
         "meetings.read",
         "todos.complete_own"
-      ]
+      ],
+      "max_classification": 1
     }
-  ]
+  ],
+  "classification": {
+    "$comment": "Klassifizierung (hocX 1.15, K1): Stufen 0 öffentlich, 1 intern (Standard), 2 vertraulich; 3 streng vertraulich ist für den Vault reserviert (in normalen Tabellen CHECK <= 2). Kanal-Obergrenzen: höchste Stufe, die ein Ausgang je zeigen darf (share = geteilte Links ohne Anmeldung, connector = Claude: beide nie über «intern», K4); app = Rollen-Höchststufe (ab mfa_from nur mit MFA-Nachweis der Sitzung), system = Hintergrundjobs ohne Person. Rollen-Höchststufe je Standardrolle: system_roles[].max_classification. Generiert mit scripts/sync-permission-catalog.py; Wirkung: backend/app/services/content_access.py.",
+    "levels": [
+      "public",
+      "internal",
+      "confidential",
+      "strictly_confidential"
+    ],
+    "default_level": 1,
+    "max_stored_level": 2,
+    "mfa_from": 2,
+    "channels": {
+      "app": null,
+      "public": 0,
+      "connector": 1,
+      "mail": 1,
+      "feed": 1,
+      "share": 1,
+      "system": 2
+    }
+  }
 }

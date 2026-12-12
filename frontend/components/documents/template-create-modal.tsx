@@ -1,23 +1,29 @@
 "use client";
 
-// Neue Vorlage (Gestaltung auf Abruf): Dokumenttyp wählen, dann womit man startet - ein Design
-// bzw. eine Vorlage aus dem Katalog (Vorschau mit dem eigenen Erscheinungsbild), eine Kopie
-// einer eigenen Vorlage oder leer. Übernommen wird nur genau diese eine Vorlage; sie nutzt das
-// gewählte Erscheinungsbild, es entsteht kein neues Brand-Profil.
+// Neue Vorlage als Galerie (1.15, Designer D3): oben der Dokumenttyp als Reiter, darunter die
+// Vorschaukarten der Designs bzw. Katalogvorlagen im eigenen Erscheinungsbild plus «Leere Vorlage».
+// Ein Klick wählt, der Name wird vorgeschlagen. Kopie einer eigenen Vorlage, ein anderes
+// Erscheinungsbild und der Name stehen unter «Weitere Möglichkeiten». Übernommen wird nur genau
+// diese eine Vorlage; sie nutzt das gewählte Erscheinungsbild, es entsteht kein neues Brand-Profil.
 
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { adoptCatalogItem, CatalogItem, typesByCategory } from "@/components/documents/catalog";
+import { StudioIcon } from "@/components/documents/designer/studio-icons";
 import { templateDisplayName } from "@/components/documents/studio-labels";
+import { FilterTabs } from "@/components/ui/filter-tabs";
 import { Modal } from "@/components/ui/modal";
 import { Select } from "@/components/ui/select";
 import { useToast } from "@/contexts/toast-context";
+import { rovingKeyDown } from "@/lib/a11y/roving";
 import { apiErrorMessage, Brand, DocumentTemplateDetail, DocumentTemplateInfo, DocumentTypeInfo, studioApi } from "@/lib/documents/api";
 
-type Start = "catalog" | "copy" | "blank";
+// Was gewählt ist: eine Karte der Galerie, «Leere Vorlage» oder eine eigene Vorlage als Kopie
+type Choice = { kind: "catalog"; key: string } | { kind: "blank" } | { kind: "copy"; id: string };
 // Auswahlwert «Erscheinungsbild des Designs (neu)»: das CD des Designs wird mitgenommen
 const DESIGN_BRAND = "design";
+const BLANK = "blank";
 
 type Props = {
   open: boolean;
@@ -37,68 +43,72 @@ type Props = {
 export function TemplateCreateModal({ open, onClose, types, categories, templates, catalog, brands, canBrand, initialType, onCreated }: Props) {
   const t = useTranslations("documentStudio");
   const toast = useToast();
+  const copyLabelId = useId();
   const activeBrands = useMemo(() => brands.filter((brand) => !brand.archived), [brands]);
   const defaultBrand = activeBrands.find((brand) => brand.is_default) ?? activeBrands[0] ?? null;
-  const [documentType, setDocumentType] = useState(initialType ?? types[0]?.key ?? "protocol");
+  const typeOptions = useMemo(
+    () => typesByCategory(types, categories).flatMap((group) => group.types.map((type) => ({ value: type.key, label: t(`docType.${type.key}`) }))),
+    [types, categories, t]
+  );
+  const [documentType, setDocumentType] = useState(initialType ?? typeOptions[0]?.value ?? "protocol");
   const typeCatalog = useMemo(() => catalog.filter((item) => item.documentType === documentType), [catalog, documentType]);
   const typeCopies = useMemo(() => templates.filter((item) => item.document_type === documentType && item.status === "active"), [templates, documentType]);
-  // Ohne eigene Wahl gelten Voreinstellungen aus den geladenen Daten: der Katalog kann nach dem
-  // Öffnen des Dialogs eintreffen (null = noch nichts gewählt bzw. eingegeben)
-  const [chosenStart, setStart] = useState<Start | null>(null);
-  const [chosenKey, setCatalogKey] = useState<string | null>(null);
-  const [copyId, setCopyId] = useState<string | null>(null);
+  // Ohne eigene Wahl gilt die erste Karte: der Katalog kann nach dem Öffnen des Dialogs eintreffen
+  // (null = noch nichts gewählt bzw. eingegeben)
+  const [chosen, setChosen] = useState<Choice | null>(null);
   const [chosenName, setName] = useState<string | null>(null);
-  const [nameTouched, setNameTouched] = useState(false);
-  const start: Start = chosenStart ?? (typeCatalog.length > 0 ? "catalog" : "blank");
-  const catalogKey = chosenKey ?? typeCatalog[0]?.key ?? null;
   const [chosenBrand, setBrandId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const chosen = typeCatalog.find((item) => item.key === catalogKey) ?? null;
+  const choice: Choice = chosen ?? (typeCatalog[0] ? { kind: "catalog", key: typeCatalog[0].key } : { kind: "blank" });
+  const item = choice.kind === "catalog" ? typeCatalog.find((entry) => entry.key === choice.key) ?? null : null;
+  const copySource = choice.kind === "copy" ? typeCopies.find((entry) => entry.id === choice.id) ?? null : null;
   // Vorgewählt ist immer das Standard-Erscheinungsbild der Organisation (1.13, wie die Vorschau
-  // im Katalog); das Beispiel-CD eines Designs gibt es nur noch auf ausdrücklichen Wunsch
-  const designBrandAvailable = canBrand && start === "catalog" && chosen?.kind === "design";
-  const fallbackBrand = defaultBrand?.id ?? null;
-  const brandId = chosenBrand && (chosenBrand !== DESIGN_BRAND || designBrandAvailable) ? chosenBrand : fallbackBrand;
+  // der Karten); das Beispiel-CD eines Designs gibt es nur auf ausdrücklichen Wunsch
+  const designBrandAvailable = canBrand && item?.kind === "design";
+  const brandId = chosenBrand && (chosenBrand !== DESIGN_BRAND || designBrandAvailable) ? chosenBrand : defaultBrand?.id ?? null;
   const withDesignBrand = designBrandAvailable && brandId === DESIGN_BRAND;
-  const copySource = typeCopies.find((item) => item.id === copyId) ?? null;
-  const name = chosenName ?? (start === "catalog" && chosen ? chosen.name : t(`docType.${documentType}`));
+  const brandName = activeBrands.find((brand) => brand.id === brandId)?.name ?? null;
+  const typeLabel = t(`docType.${documentType}`);
+  // Vorgeschlagener Name, solange keiner eingegeben wurde
+  const suggested = item ? item.name : copySource ? t("library.copyName", { name: templateDisplayName(t, copySource) }) : typeLabel;
+  const name = chosenName ?? suggested;
+  const selectedCard = choice.kind === "catalog" ? choice.key : choice.kind === "blank" ? BLANK : null;
+  // Tab-Halt der Galerie: die gewählte Karte, sonst die erste
+  const cardKeys = [BLANK, ...typeCatalog.map((entry) => entry.key)];
+  const focusCard = selectedCard && cardKeys.includes(selectedCard) ? selectedCard : cardKeys[0];
 
-  function suggest(value: string) {
-    if (!nameTouched) setName(value);
-  }
+  const ready = !!name.trim() && !busy && (choice.kind === "blank" || !!item || !!copySource);
+  const choiceLabel = item ? item.shortName : copySource ? t("create.copyOf", { name: templateDisplayName(t, copySource) }) : t("create.blank");
+  const summary = withDesignBrand
+    ? t("create.summaryDesignBrand", { choice: choiceLabel, type: typeLabel })
+    : brandName
+      ? t("create.summary", { choice: choiceLabel, type: typeLabel, brand: brandName })
+      : t("create.summaryNoBrand", { choice: choiceLabel, type: typeLabel });
+  const submitLabel = item ? t("create.submitWith", { name: item.shortName }) : copySource ? t("create.submitCopy") : t("create.submitBlank");
 
   function chooseType(key: string) {
     setDocumentType(key);
-    setStart(null);
-    setCatalogKey(null);
-    setCopyId(null);
-    if (!nameTouched) setName(null);
+    setChosen(null);
+    setName(null);
   }
 
-  function chooseStart(value: Start) {
-    setStart(value);
-    if (value === "copy" && typeCopies[0]) {
-      setCopyId(copyId ?? typeCopies[0].id);
-      suggest(t("library.copyName", { name: templateDisplayName(t, copySource ?? typeCopies[0]) }));
-    } else if (!nameTouched) setName(null);
+  function chooseCard(key: string) {
+    setChosen(key === BLANK ? { kind: "blank" } : { kind: "catalog", key });
+    setName(null);
   }
-
-  const ready = !!name.trim() && !busy && (start === "blank" || (start === "catalog" && !!chosen) || (start === "copy" && !!copySource));
-  const footnote =
-    start === "catalog" && chosen ? t("create.footCatalog", { name: chosen.name }) : start === "copy" ? t("create.footCopy") : t("create.footBlank");
 
   async function create() {
     setBusy(true);
     try {
       let created: DocumentTemplateDetail;
-      if (start === "catalog" && chosen) {
-        created = await adoptCatalogItem(chosen, name.trim(), withDesignBrand, chosen.kind === "design" && !withDesignBrand ? brandId : null);
-        if (chosen.kind === "design") {
+      if (item) {
+        created = await adoptCatalogItem(item, name.trim(), withDesignBrand, item.kind === "design" && !withDesignBrand ? brandId : null);
+        if (item.kind === "design") {
           onCreated(created);
           return;
         }
-      } else created = await studioApi.createTemplate({ name: name.trim(), document_type: documentType, from_template_id: start === "copy" ? copySource?.id ?? null : null });
-      // Ohne Auswahl folgt die Vorlage dem Standard-Erscheinungsbild des Vereins
+      } else created = await studioApi.createTemplate({ name: name.trim(), document_type: documentType, from_template_id: copySource?.id ?? null });
+      // Ohne Auswahl folgt die Vorlage dem Standard-Erscheinungsbild der Organisation
       if (!withDesignBrand && brandId && defaultBrand && brandId !== defaultBrand.id) await studioApi.updateTemplate(created.id, { brand_id: brandId });
       onCreated(created);
     } catch (error) {
@@ -109,7 +119,7 @@ export function TemplateCreateModal({ open, onClose, types, categories, template
 
   return (
     <Modal
-      className="studio-modal studio-catalog-modal"
+      className="studio-modal studio-create-modal"
       size="wide"
       open={open}
       onClose={onClose}
@@ -117,130 +127,122 @@ export function TemplateCreateModal({ open, onClose, types, categories, template
       description={t("create.description")}
       footer={
         <>
-          <span className="field-help">{footnote}</span>
+          <span className="field-help studio-create-summary">{summary}</span>
           <div className="modal-footer-actions">
             <button type="button" className="button-ghost" onClick={onClose}>
               {t("common.cancel")}
             </button>
             <button type="button" className="button-primary" disabled={!ready} onClick={() => void create()}>
-              {t("create.submit")}
+              {submitLabel}
             </button>
           </div>
         </>
       }
     >
-      <div className="studio-catalog">
-        <nav className="studio-catalog-types" aria-label={t("create.documentType")}>
-          {typesByCategory(types, categories).map((group) => (
-            <div key={group.category} className="studio-catalog-type-group">
-              <span className="studio-catalog-type-head">{t(`category.${group.category}`)}</span>
-              {group.types.map((type) => (
-                <button
-                  key={type.key}
-                  type="button"
-                  aria-current={documentType === type.key ? "true" : undefined}
-                  className={documentType === type.key ? "studio-catalog-type studio-catalog-type-active" : "studio-catalog-type"}
-                  onClick={() => chooseType(type.key)}
-                >
-                  <span>{t(`docType.${type.key}`)}</span>
-                </button>
-              ))}
-            </div>
+      <div className="studio-create">
+        <FilterTabs variant="chips" ariaLabel={t("create.documentType")} options={typeOptions} value={documentType} onChange={chooseType} />
+        <p className="muted">{t(`docTypeHelp.${documentType}`)}</p>
+        <div
+          className="studio-create-grid"
+          role="radiogroup"
+          aria-label={t("create.design")}
+          onKeyDown={(event) =>
+            rovingKeyDown(event, {
+              itemSelector: '[role="radio"]',
+              orientation: "both",
+              onMove: (element) => {
+                if (element.dataset.key) chooseCard(element.dataset.key);
+              },
+            })
+          }
+        >
+          <button
+            type="button"
+            role="radio"
+            data-key={BLANK}
+            aria-checked={selectedCard === BLANK}
+            tabIndex={focusCard === BLANK ? 0 : -1}
+            className={selectedCard === BLANK ? "studio-create-card studio-create-card-active" : "studio-create-card"}
+            onClick={() => chooseCard(BLANK)}
+          >
+            <span className="studio-create-thumb studio-create-thumb-blank">
+              <StudioIcon name="plus" size={26} />
+            </span>
+            <span className="studio-create-name">{t("create.blank")}</span>
+            <span className="studio-create-help">{t("create.blankHelp")}</span>
+          </button>
+          {typeCatalog.map((entry) => (
+            <button
+              key={entry.key}
+              type="button"
+              role="radio"
+              data-key={entry.key}
+              aria-checked={selectedCard === entry.key}
+              aria-label={entry.name}
+              tabIndex={focusCard === entry.key ? 0 : -1}
+              title={entry.description}
+              className={selectedCard === entry.key ? "studio-create-card studio-create-card-active" : "studio-create-card"}
+              onClick={() => chooseCard(entry.key)}
+            >
+              <span className="studio-create-thumb">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={entry.thumbnail} alt="" loading="lazy" />
+              </span>
+              <span className="studio-create-name">{entry.shortName}</span>
+              <span className="studio-create-help">{entry.description}</span>
+            </button>
           ))}
-        </nav>
-        <div className="studio-catalog-main">
-          <p className="muted">{t(`docTypeHelp.${documentType}`)}</p>
-          <div className="studio-start-list" role="radiogroup" aria-label={t("create.startFrom")}>
-            {(["catalog", "copy", "blank"] as const).map((value) => (
-              <button
-                key={value}
-                type="button"
-                role="radio"
-                aria-checked={start === value}
-                disabled={(value === "catalog" && typeCatalog.length === 0) || (value === "copy" && typeCopies.length === 0)}
-                className={start === value ? "studio-start studio-start-active" : "studio-start"}
-                onClick={() => chooseStart(value)}
-              >
-                <span className="studio-start-name">{t(`create.start.${value}`)}</span>
-                <span className="field-help">
-                  {value === "catalog"
-                    ? t("create.startCatalogHelp", { count: typeCatalog.length })
-                    : value === "copy"
-                      ? t("create.startCopyHelp", { count: typeCopies.length })
-                      : t("create.startBlankHelp")}
-                </span>
-              </button>
-            ))}
-          </div>
-
-          {start === "catalog" && (
-            <div className="studio-variant-list studio-design-list" role="radiogroup" aria-label={t("create.design")}>
-              {typeCatalog.map((item) => (
-                <button
-                  key={item.key}
-                  type="button"
-                  role="radio"
-                  aria-checked={catalogKey === item.key}
-                  className={catalogKey === item.key ? "studio-variant studio-variant-active" : "studio-variant"}
-                  onClick={() => {
-                    setCatalogKey(item.key);
-                    suggest(item.name);
-                  }}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img className="studio-variant-thumb" src={item.thumbnail} alt="" loading="lazy" />
-                  <span className="studio-variant-name">{item.name}</span>
-                  <span className="field-help">{item.description}</span>
-                </button>
-              ))}
-            </div>
-          )}
-          {start === "copy" && (
-            <div className="studio-copy-list" role="radiogroup" aria-label={t("create.start.copy")}>
-              {typeCopies.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={copyId === item.id}
-                  className={copyId === item.id ? "studio-copy studio-copy-active" : "studio-copy"}
-                  onClick={() => {
-                    setCopyId(item.id);
-                    suggest(t("library.copyName", { name: templateDisplayName(t, item) }));
-                  }}
-                >
-                  <span className="studio-copy-name">{templateDisplayName(t, item)}</span>
-                </button>
-              ))}
-            </div>
-          )}
-
-          <div className="studio-create-fields">
-            <label className="field-stack">
-              <span className="field-label">{t("library.name")}</span>
-              <input
-                value={name}
-                maxLength={start === "catalog" ? 120 : 160}
-                onChange={(event) => {
-                  setName(event.target.value);
-                  setNameTouched(true);
-                }}
-              />
-            </label>
-            <label className="field-stack">
-              <span className="field-label">{t("create.brand")}</span>
-              <Select value={brandId ?? ""} onChange={(event) => setBrandId(event.target.value || null)}>
-                {activeBrands.map((brand) => (
-                  <option key={brand.id} value={brand.id}>
-                    {brand.is_default ? t("create.brandOrganisation", { name: brand.name }) : brand.name}
-                  </option>
-                ))}
-                {designBrandAvailable ? <option value={DESIGN_BRAND}>{t("create.brandDesign")}</option> : null}
-              </Select>
-            </label>
-            <span className="field-help studio-create-fields-help">{t(withDesignBrand ? "create.brandDesignHelp" : "create.brandHelp")}</span>
-          </div>
         </div>
+
+        <details className="studio-create-more">
+          <summary>{t("create.more")}</summary>
+          <div className="studio-create-more-body">
+            <div className="field-stack">
+              <span className="field-label" id={copyLabelId}>
+                {t("create.copyLabel")}
+              </span>
+              {typeCopies.length === 0 ? (
+                <span className="field-help">{t("create.copyNone")}</span>
+              ) : (
+                <div className="studio-copy-list" role="radiogroup" aria-labelledby={copyLabelId}>
+                  {typeCopies.map((entry) => (
+                    <button
+                      key={entry.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={copySource?.id === entry.id}
+                      className={copySource?.id === entry.id ? "studio-copy studio-copy-active" : "studio-copy"}
+                      onClick={() => {
+                        setChosen({ kind: "copy", id: entry.id });
+                        setName(null);
+                      }}
+                    >
+                      <span className="studio-copy-name">{templateDisplayName(t, entry)}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            <div className="studio-create-fields">
+              <label className="field-stack">
+                <span className="field-label">{t("library.name")}</span>
+                <input value={name} maxLength={item ? 120 : 160} onChange={(event) => setName(event.target.value)} />
+              </label>
+              <label className="field-stack">
+                <span className="field-label">{t("create.brand")}</span>
+                <Select value={brandId ?? ""} onChange={(event) => setBrandId(event.target.value || null)}>
+                  {activeBrands.map((brand) => (
+                    <option key={brand.id} value={brand.id}>
+                      {brand.is_default ? t("create.brandOrganisation", { name: brand.name }) : brand.name}
+                    </option>
+                  ))}
+                  {designBrandAvailable ? <option value={DESIGN_BRAND}>{t("create.brandDesign")}</option> : null}
+                </Select>
+              </label>
+              <span className="field-help studio-create-fields-help">{t(withDesignBrand ? "create.brandDesignHelp" : "create.brandHelp")}</span>
+            </div>
+          </div>
+        </details>
       </div>
     </Modal>
   );

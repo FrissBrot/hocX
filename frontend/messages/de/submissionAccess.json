@@ -4,6 +4,7 @@
   "invalid": "Dieser Link ist ungültig oder abgelaufen. Mit der nächsten Mail zu dieser Abgabe bekommst du einen neuen.",
   "failed": "Das hat nicht geklappt. Bitte versuche es später nochmals.",
   "rateLimited": "Zu viele Versuche. Bitte warte ein paar Minuten.",
+  "uploadDiscarded": "Die Abgabe hat sich während des Hochladens geändert (z. B. geschlossen). Deine Dateien wurden nicht gespeichert.",
   "greeting": "Hallo {name} – das ist deine Abgabe für «{element}».",
   "until": "bis {date}",
   "submittedAt": "abgegeben {date}",

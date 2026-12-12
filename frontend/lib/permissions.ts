@@ -4,7 +4,7 @@
 // "use client": Server Components (page.tsx) entscheiden damit, was sie laden und zeigen.
 
 import { FEATURES, type FeatureCode } from "@/lib/features.generated";
-import { PERMISSIONS, type PermissionKey, type SystemRoleKey } from "@/lib/permissions.generated";
+import { PERMISSIONS, SYSTEM_ROLE_KEYS, type PermissionKey, type SystemRoleKey } from "@/lib/permissions.generated";
 import type { RoleRef, SessionInfo } from "@/types/api";
 
 export type { PermissionKey, SystemRoleKey } from "@/lib/permissions.generated";
@@ -83,7 +83,7 @@ export function minimalPermissions(keys: Iterable<string>): Set<PermissionKey> {
 }
 
 export function isSystemRoleKey(value: string | null | undefined): value is SystemRoleKey {
-  return value === "admin" || value === "writer" || value === "kassier" || value === "reader";
+  return (SYSTEM_ROLE_KEYS as readonly string[]).includes(value ?? "");
 }
 
 export type PermissionScope = "all" | "assigned";

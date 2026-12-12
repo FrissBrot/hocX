@@ -194,10 +194,17 @@ class FinesRepository:
             "people": int(people),
         }
 
-    def list_pending_fines_for_protocol(self, db: Session, protocol_id: int, tenant_id: int) -> list[AttendanceFineListItem]:
+    def list_pending_fines_for_protocol(self, db: Session, protocol_id: int, tenant_id: int, *, origin_readable=None) -> list[AttendanceFineListItem]:
         """Fines from other protocols relevant to this protocol:
         - Still-pending fines from earlier protocols
         - Fines from any other protocol that were collected or deleted here (closed_in_protocol_id)
+
+        Dieselbe Auswahl zeigt das Protokoll-PDF (documents/providers/finance.py::protocol_fines,
+        Entscheid E5). Ist dieses Protokoll abgeschlossen (für alle Leser sichtbar), nur Bussen aus
+        abgeschlossenen Protokollen - sonst stünden Namen und Beträge aus Entwürfen darin. Im offenen
+        Protokoll kommen Bussen aus Entwürfen dazu; das PDF lässt sie weg, der Editor markiert sie
+        (``origin_draft``, E5-Nachtrag).
+        ``origin_readable``: zusätzlich nur Herkunftsprotokolle, die die Person lesen darf.
         """
         current = db.get(Protocol, protocol_id)
         if not current or current.tenant_id != tenant_id:
@@ -215,6 +222,8 @@ class FinesRepository:
                     and_(AttendanceFine.status == "pending", earlier_condition),
                     AttendanceFine.closed_in_protocol_id == protocol_id,
                 ),
+                *([Protocol.status == "abgeschlossen"] if current.status == "abgeschlossen" else []),
+                *([origin_readable] if origin_readable is not None else []),
             )
             .order_by(Protocol.protocol_date.asc(), AttendanceFine.created_at.asc())
         ).all()
@@ -266,6 +275,12 @@ class FinesRepository:
         # protocol/participant/fine_type could otherwise both pass find_existing_fine's
         # empty duplicate check before either has committed its INSERT. Locking the parent
         # protocol row serializes concurrent create_fine calls for the same protocol instead.
+        # Bussen aus (Abo oder Organisationsschalter): keine neue Busse - die Route lehnt schon mit
+        # 403 fines_disabled ab, das hier sichert jeden weiteren Aufrufer (core/fines_switch.py)
+        from app.core import fines_switch
+
+        if not fines_switch.fines_enabled(db, tenant_id, write=True):
+            return None
         protocol_internal_id = public_id_service.resolve_internal_id(db, Protocol, payload.protocol_id, tenant_id=tenant_id)
         if protocol_internal_id is None:
             return None
@@ -596,4 +611,5 @@ class FinesRepository:
             protocol_number=row.protocol_number,
             protocol_date=str(row.protocol_date) if row.protocol_date else None,
             currency_label=row.currency_label,
+            origin_draft=row.origin_protocol_status != "abgeschlossen",
         )

@@ -8,12 +8,12 @@ import { SecurityActivityPanel } from "@/components/security/security-activity-p
 import { SessionsPanel } from "@/components/security/sessions-panel";
 
 /** Bereich «Sicherheit»: zweiter Faktor (mit Statusstreifen), Passwort, Geräte, Sicherheitsaktivität. */
-export function ProfileSecuritySection() {
+export function ProfileSecuritySection({ email, displayName }: { email?: string; displayName?: string } = {}) {
   const [sessionCount, setSessionCount] = useState<number | null>(null);
   return (
     <>
       <MfaProfilePanel open sessionCount={sessionCount} />
-      <PasswordChangePanel />
+      <PasswordChangePanel email={email} displayName={displayName} />
       <SessionsPanel open onCount={setSessionCount} />
       <SecurityActivityPanel open />
     </>

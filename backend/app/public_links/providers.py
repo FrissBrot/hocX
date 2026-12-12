@@ -21,6 +21,7 @@ from app.models.entities import (
     submission_assignment_link_table,
 )
 from app.public_links import Provider, PublicLink, register
+from app.services.content_access import INTERNAL, PUBLIC
 
 
 def _names(db: Session, user_ids: set[int | None]) -> dict[int, str]:
@@ -69,6 +70,13 @@ def _share_links(db: Session, tenant_id: int) -> list[PublicLink]:
 
 register(Provider(
     kind="share_link", token_columns=("share_link.token",), public_routes=("/api/public/share/",), collect=_share_links,
+    # Geteilte Links: bis «intern», «vertraulich» nie (Entscheid 10.12.2026) - beim Anlegen und je Abruf
+    channel="share", max_classification=INTERNAL,
+    classification_guards=(
+        "app.services.share_link_service:ensure_shareable_files", "app.services.share_link_service:ensure_shareable_album",
+        "app.services.share_link_service:resolve_active", "app.services.share_link_service:file_ids_for_link",
+        "app.services.share_link_service:link_contains_file",
+    ),
 ))
 
 
@@ -111,6 +119,11 @@ def _submission_links(db: Session, tenant_id: int) -> list[PublicLink]:
 register(Provider(
     kind="submission_link", token_columns=("submission_link.token",), public_routes=(), collect=_submission_links,
     services=("abgabebox-backend: /api/public/{link_token}/…",),
+    channel="share", max_classification=INTERNAL, classification_guards=(),
+    classification_note=(
+        "Zeigt Titel/Beschreibung offener Aufträge und nimmt Dateien an, gibt aber keine Dateien heraus. Die Stufe eines "
+        "Auftrags ist bis K5 (1.16) fest «intern» (keine Route setzt sie); mit K5 kommt die Prüfung in der Abgabebox."
+    ),
 ))
 
 
@@ -134,6 +147,9 @@ def _calendar_feeds(db: Session, tenant_id: int) -> list[PublicLink]:
 register(Provider(
     kind="calendar_feed", token_columns=("calendar_feed.token_hash", "calendar_feed.token_encrypted"),
     public_routes=("/api/public/calendar/",), collect=_calendar_feeds,
+    # Persönliches Abo ohne Anmeldung/MFA: bis «intern» (F2); vertrauliche Termine fehlen
+    channel="feed", max_classification=INTERNAL,
+    classification_guards=("app.services.calendar_feed_service:event_entries", "app.services.calendar_feed_service:visible_todos"),
 ))
 
 
@@ -167,6 +183,8 @@ register(Provider(
     # Einlösen über /api/auth/account-link/… (Anmeldebereich, siehe EXEMPT_PUBLIC_ROUTES); «Das war
     # ich nicht» (1.13) gehört zur offenen Adressänderung und erscheint mit ihr in der Liste
     public_routes=("/api/auth/account-link/", "/api/auth/email-change/veto"), collect=_account_links,
+    channel="public", max_classification=PUBLIC, classification_guards=(),
+    classification_note="Zeigt keine Inhalte der Organisation: setzt nur ein Passwort bzw. bestätigt eine Adresse; danach gilt die Anmeldung (Kanal app).",
 ))
 
 
@@ -199,7 +217,16 @@ def _album_partners(db: Session, tenant_id: int) -> list[PublicLink]:
     ]
 
 
-register(Provider(kind="album_partner", token_columns=(), public_routes=(), collect=_album_partners))
+register(Provider(
+    kind="album_partner", token_columns=(), public_routes=(), collect=_album_partners,
+    # Partner-Organisation: weder «intern» noch «öffentlich» - bis «intern», nie «vertraulich» (Plan K, Risiko 8);
+    # öffentliche Links des Partners auf das Album prüft share_link (oben)
+    channel="share", max_classification=INTERNAL, classification_guards=(),
+    classification_note=(
+        "Partner sehen das Album angemeldet in ihrer eigenen App. Stufe von Alben und Fotos ist bis K5 (1.16) fest "
+        "«intern» (keine Route setzt sie); mit K5 kommt die Prüfung in photo_album_share_service."
+    ),
+))
 
 
 
@@ -234,6 +261,11 @@ def _submission_access(db: Session, tenant_id: int) -> list[PublicLink]:
 register(Provider(
     kind="submission_access", token_columns=("submission_access_token.token_hash",),
     public_routes=("/api/public/submission-access/",), collect=_submission_access,
+    channel="share", max_classification=INTERNAL, classification_guards=(),
+    classification_note=(
+        "Persönlicher Link der verantwortlichen Person auf einen Auftrag und dessen Abgaben. Die Stufe eines Auftrags ist "
+        "bis K5 (1.16) fest «intern» (keine Route setzt sie); mit K5 kommt die Prüfung hier."
+    ),
 ))
 
 
@@ -267,6 +299,9 @@ def _claude_connections(db: Session, tenant_id: int) -> list[PublicLink]:
 register(Provider(
     kind="claude_connection", token_columns=("claude_connection_token.token_hash",), public_routes=(), collect=_claude_connections,
     services=("claude-connector: /mcp, /oauth/token, /oauth/revoke (eigener Container, app/claude_access/connector_app.py)",),
+    # Vertrauliches geht nie über den Connector (Opt-in frühestens 1.16)
+    channel="connector", max_classification=INTERNAL,
+    classification_guards=("app.claude_access.rights:cut_user", "app.claude_access.policy:emit", "app.claude_access.policy:classification_allowed"),
 ))
 
 
@@ -301,6 +336,9 @@ def _claude_original_links(db: Session, tenant_id: int) -> list[PublicLink]:
 register(Provider(
     kind="claude_original_link", token_columns=("claude_original_link.token_hash",), public_routes=(), collect=_claude_original_links,
     services=("claude-connector: GET /download/{token} (Originaldatei, einmalig, 10 Minuten; app/claude_access/downloads.py)",),
+    channel="connector", max_classification=INTERNAL,
+    # Beim Einlösen dieselbe Prüfung wie das Werkzeug (Fotos der Verbindung höchstens «intern»)
+    classification_guards=("app.claude_access.original_links:check", "app.claude_access.sources.photos:verify"),
 ))
 
 
@@ -335,4 +373,6 @@ register(Provider(
     # deckt auch den kurzlebigen GET-Download /api/public/caldav-profile/d/<id>/… ab (Redis, TTL
     # 120 s, keine Token-Spalte; entsteht nur aus einem eingelösten Ticket dieser Verbindung)
     public_routes=("/api/caldav", "/api/public/caldav-profile"), collect=_caldav_connections,
+    channel="feed", max_classification=INTERNAL,
+    classification_guards=("app.services.calendar_feed_service:event_entries", "app.services.calendar_feed_service:visible_todos"),
 ))

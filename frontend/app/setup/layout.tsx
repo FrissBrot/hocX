@@ -7,6 +7,7 @@ import "@/app/styles/org-preview.css";
 import "@/app/styles/setup.css";
 import "@/app/styles/studio.css";
 import "@/app/styles/events.css";
+import "@/app/styles/tabular-import.css";
 import "@/app/styles/tenant-settings.css";
 import "@/app/styles/external-sources.css";
 import "@/app/styles/privacy-settings.css";

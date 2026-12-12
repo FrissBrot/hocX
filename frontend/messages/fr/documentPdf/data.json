@@ -204,6 +204,7 @@
       "place_changes": "Modifications de lieu",
       "upload_items": "Entrées de téléversement",
       "protocol_changes": "Modifications de procès-verbaux",
+      "protocol_writers": "Enregistré comme rédacteur de ces procès-verbaux",
       "dpa_acceptances": "Contrat de sous-traitance",
       "claude_connections": "Connexions Claude",
       "claude_access_log": "Journal d’accès Claude",

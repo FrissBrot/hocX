@@ -12,6 +12,8 @@ import { MobileAvatar, MobileCheck, MobileChip, MobileSegmented } from "@/compon
 import { dateParts } from "@/components/mobile/mobile-utils";
 import { attendanceFineConfig, runAttendanceChangeSerialized, syncAttendanceFine } from "@/components/protocol/attendance-fines";
 import { ChartBlockRenderer } from "@/components/protocol/chart-block-renderer";
+import { useFinesEnabled } from "@/lib/fines";
+import { isFineBlock } from "@/lib/protocol/fine-blocks";
 import {
   formatFinanceAmount,
   imageSimilarityNotice,
@@ -141,13 +143,15 @@ export function MobileProtocolEditor({
   const forceEditable = !forceReadOnly && (status === "geplant" || status === "durchgeführt");
   const trackChangesActive = status === "geplant" && (protocol.track_changes_enabled ?? false);
 
+  // Bussen ausgeschaltet (1.15): Bussenliste/Bussen-Diagramme weglassen, keine Bussen laden
+  const finesOn = useFinesEnabled();
   const sections = useMemo(
     () =>
       elements
         .filter((element) => element.is_visible_snapshot)
-        .map((element) => ({ element, blocks: element.blocks.filter((block) => block.is_visible_snapshot) }))
+        .map((element) => ({ element, blocks: element.blocks.filter((block) => block.is_visible_snapshot && (finesOn || !isFineBlock(block))) }))
         .filter((section) => section.blocks.length > 0),
-    [elements]
+    [elements, finesOn]
   );
   const allBlocks = useMemo(() => sections.flatMap((section) => section.blocks), [sections]);
   const attendanceBlock = allBlocks.find((block) => block.element_type_code === "attendance") ?? null;
@@ -173,10 +177,11 @@ export function MobileProtocolEditor({
 
   // Offene Bussen dieses Protokolls (fuer Hinweise in der Anwesenheit und die Bussen-Logik).
   useEffect(() => {
+    if (!finesOn) return;
     browserApiFetch<AttendanceFine[]>(`/api/protocols/${protocol.id}/fines`)
       .then((list) => setFines(list ?? []))
       .catch(() => {});
-  }, [protocol.id]);
+  }, [protocol.id, finesOn]);
 
   // Live-Aenderungen anderer Bearbeiter (gleiches Format wie im Desktop-Editor).
   useEffect(
@@ -861,7 +866,7 @@ function MobileBlock({
             {(() => {
               const atProtocolDate = config.finance_balance_date === "protocol_date";
               const balance = balancesAsOf[account.id] ?? (atProtocolDate ? closedBalances?.[account.id] : undefined) ?? account.balance;
-              return <div className={`mobile-finance-amount${balance < 0 ? " mobile-text-danger" : ""}`}>{formatFinanceAmount(balance, account.currency_label)}</div>;
+              return <div className={`mobile-finance-amount${balance < 0 ? " mobile-text-danger" : ""}`}>{formatFinanceAmount(balance, account.currency_label, locale)}</div>;
             })()}
           </div>
         </div>
@@ -881,7 +886,7 @@ function MobileBlock({
               </span>
               <span className={tx.amount < 0 ? "mobile-text-danger" : "mobile-finance-positive"}>
                 {tx.amount > 0 ? "+ " : ""}
-                {formatFinanceAmount(tx.amount, account.currency_label)}
+                {formatFinanceAmount(tx.amount, account.currency_label, locale)}
               </span>
             </div>
           ))}
@@ -1047,6 +1052,8 @@ function AttendanceSheet({
   const roster = protocolAttendanceParticipants(participants, entries, protocol);
   const tally = tallyAttendance(roster, entries);
   const fineConfig = attendanceFineConfig(blockConfig(block));
+  // Bussen ausgeschaltet (1.15): keine Bussen-Hinweise bei den Personen
+  const finesOn = useFinesEnabled();
   const fieldKey = `block-${block.id}`;
   // Neueste Bussen auch für eine gerade wartende Änderung derselben Person (siehe
   // runAttendanceChangeSerialized): wird beim Anlegen/Löschen sofort nachgeführt.
@@ -1136,7 +1143,7 @@ function AttendanceSheet({
       <div className="mobile-sheet-list">
         {roster.map((participant) => {
           const current = (entries.find((entry) => String(entry.participant_id) === participant.id)?.status as AttendanceStatus | undefined) ?? null;
-          const fine = fineConfig.enabled ? fines.find((item) => item.participant_id === participant.id && item.status === "pending") : null;
+          const fine = finesOn && fineConfig.enabled ? fines.find((item) => item.participant_id === participant.id && item.status === "pending") : null;
           return (
             <div key={participant.id} className="mobile-attendance-row">
               <MobileAvatar name={participant.display_name} size="md" />

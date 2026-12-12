@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 from app.core.error_log import record_system_error
 from app.models import AccountToken, Notification, NotificationPreference, Participant, Tenant
 from app.services import tenant_locale
-from app.notifications import account, claude, cloud_import, delivery_status, email_transport, exports, fines, integrations, platform, setup, submissions, todos
+from app.notifications import account, claude, cloud_import, delivery_status, email_transport, exports, fines, integrations, mail_logo, platform, setup, submissions, todos
 from app.notifications.catalog import CATEGORIES, GROUPS_WITHOUT_LOGIN, KINDS
 from app.notifications.render import Brand, render
 
@@ -29,8 +29,6 @@ RETRY_MINUTES = (5, 15, 60, 240)
 # Ohne konfigurierten Versand bleiben Einträge so lange liegen, danach verfallen sie.
 PENDING_EXPIRY = timedelta(days=7)
 RETENTION = timedelta(days=90)
-# Grössere Logos nicht in jede Mail packen (Profilbilder sind normalisierte PNGs, meist klein)
-LOGO_MAX_BYTES = 200_000
 
 
 def _nonprofit_items_for(db: Session, notifications: list, recipient_id: int, **kwargs) -> dict[int, dict]:
@@ -49,6 +47,7 @@ ITEM_LOADERS = {
     "account.invite": account.link_items_for,
     "account.email_change": account.link_items_for,
     "account.login_confirm": account.link_items_for,
+    "account.passkey_reset": account.link_items_for,
     "account.security": account.security_items_for,
     "account.email_changed": account.email_changed_items_for,
     "account.login_notice": account.login_items_for,
@@ -74,22 +73,13 @@ ITEM_LOADERS = {
 }
 
 
-def tenant_brand(db: Session, tenant_id: int) -> Brand:
-    """Kopf der Mail: Vereinsname und Logo (aus dem Objektspeicher, eingebettet statt verlinkt).
-    Ohne Logo oder wenn es nicht lesbar ist: Initialen (bewusst ohne Fehler, rein kosmetisch)."""
+def tenant_brand(db: Session, tenant_id: int, base_url: str | None = None) -> Brand:
+    """Kopf der Mail: Vereinsname und Logo per fester öffentlicher HTTPS-URL (1.15, mail_logo.py;
+    vorher eingebettet). Ohne Logo oder ohne HTTPS-Basis-URL: Initialen."""
     tenant = db.get(Tenant, tenant_id)
     if tenant is None:
         return Brand("hocX")
-    logo = None
-    if tenant.profile_image_path and tenant.profile_image_path.lower().endswith(".png"):
-        try:
-            from app.core.storage import MAIN, get_object_store
-
-            data = get_object_store().get_bytes(MAIN, tenant.profile_image_path)
-            logo = data if len(data) <= LOGO_MAX_BYTES else None
-        except Exception:  # noqa: BLE001 - Logo ist Zierde, die Mail geht ohne raus
-            _logger.warning("Logo der Organisation für Mail nicht lesbar (Mandant %s)", tenant_id)
-    return Brand(tenant.name or "hocX", logo)
+    return Brand(tenant.name or "hocX", mail_logo.mail_logo_url(tenant, base_url))
 
 
 def preference_enabled(db: Session, user_id: int, category: str) -> bool:
@@ -108,6 +98,10 @@ def recipient_block_reason(person: Participant | None, tenant_id: int, group: st
         return "recipient_left"
     if not (person.email or "").strip():
         return "no_email"
+    if not account.is_single_address(person.email):
+        # F-292: eine Freitext-Adresse (Personen ohne Login, ältere Daten) scheiterte erst im Versand
+        # mit Fehlversuchen; jetzt übersprungen wie ohne Adresse
+        return "invalid_email"
     if not person.login_enabled and not person.notify_without_login and group not in GROUPS_WITHOUT_LOGIN:
         return "no_login"
     return None
@@ -193,7 +187,7 @@ def _deliver_group(db: Session, config: email_transport.EmailConfig, tenant_id: 
     target = items[rows[-1].id].get("to")
     if target:
         rows = [row for row in rows if items[row.id].get("to") == target]
-    brand = tenant_brand(db, tenant_id)
+    brand = tenant_brand(db, tenant_id, config.link_base_url)
     rendered = render(
         # Wer hocX noch nie geöffnet hat, bekommt die Vereinssprache (Einrichtung 1.11)
         lang=tenant_locale.mail_language(db, person), group=group, items=[items[row.id] for row in rows], recipient_name=person.first_name or person.display_name,
@@ -201,7 +195,7 @@ def _deliver_group(db: Session, config: email_transport.EmailConfig, tenant_id: 
     )
     try:
         email_transport.send(config, email_transport.OutgoingEmail(
-            to=target or person.email.strip(), subject=rendered.subject, text=rendered.text, html=rendered.html, images=rendered.images,
+            to=target or person.email.strip(), subject=rendered.subject, text=rendered.text, html=rendered.html, organisation=brand.name,
         ))
     except email_transport.EmailError as exc:
         _fail(rows, str(exc))

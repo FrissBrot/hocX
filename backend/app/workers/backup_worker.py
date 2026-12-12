@@ -100,14 +100,34 @@ def schedule_slot(now: datetime, interval_hours: int, offset_minutes: int) -> da
 _HEAVY_WINDOW_TZ = ZoneInfo("Europe/Zurich")
 
 
-def in_heavy_window(now: datetime) -> bool:
+def _heavy_window_hours() -> tuple[int, int]:
     raw = os.environ.get("BACKUP_HEAVY_WINDOW_HOURS", "1-5").strip()
     try:
         start, end = (int(part) for part in raw.split("-", 1))
     except ValueError:
         start, end = 1, 5
+    return start, end
+
+
+def in_heavy_window(now: datetime) -> bool:
+    start, end = _heavy_window_hours()
     hour = now.astimezone(_HEAVY_WINDOW_TZ).hour
     return start <= hour < end if start <= end else (hour >= start or hour < end)
+
+
+def heavy_due(now: datetime, last_finished: datetime | None, interval: timedelta) -> bool:
+    """Ist eine schwere Prüfung (Verify, Restore-Test) im Wartungsfenster fällig?
+
+    Gemessen wird ab dem Ende des letzten Laufs. Ohne Spielraum verschiebt sich dieser Zeitpunkt
+    jeden Tag um die Laufzeit nach hinten, bis er hinter dem Fenster liegt und ein ganzer Tag
+    ausfällt (F-366). Deshalb gilt ein Lauf schon als fällig, wenn das Intervall abzüglich der
+    Fensterlänge vergangen ist - einmal je Fenster, nie zweimal im selben (Fenster < Intervall)."""
+    if last_finished is None:
+        return True
+    start, end = _heavy_window_hours()
+    window = timedelta(hours=(end - start) % 24 or 24)
+    threshold = interval - window if interval > window else interval
+    return now - last_finished > threshold
 
 
 def _enqueue(db, *, kind: str, trigger: str, key: str, options: dict[str, Any] | None = None, target_id: int = 1) -> bool:
@@ -168,13 +188,13 @@ def _schedule_target(db, now: datetime, target_id: int) -> list[str]:
     # stark - nur im nächtlichen Wartungsfenster (Concurrency-Audit CONC-018), nicht zu der Uhrzeit,
     # zu der der letzte Lauf zufällig fertig wurde. Je Ziel; die Aufträge laufen nacheinander.
     heavy_window = in_heavy_window(now)
-    if heavy_window and (last_verify is None or now - last_verify > timedelta(hours=row.verify_interval_hours)):
+    if heavy_window and heavy_due(now, last_verify, timedelta(hours=row.verify_interval_hours)):
         if _enqueue(db, kind="verify", trigger="schedule", key=target_key(target_id, f"verify:{now:%Y%m%d%H}"), target_id=target_id):
             created.append("verify")
     last_test = db.scalar(select(BackupJob.finished_at).where(BackupJob.target_id == target_id, BackupJob.kind == "restore_test",
                                                               BackupJob.state == "completed")
                           .order_by(BackupJob.finished_at.desc()).limit(1))
-    if heavy_window and (last_test is None or now - last_test > timedelta(days=row.restore_test_interval_days)):
+    if heavy_window and heavy_due(now, last_test, timedelta(days=row.restore_test_interval_days)):
         if _enqueue(db, kind="restore_test", trigger="schedule", key=target_key(target_id, f"restore_test:{now:%Y%m%d}"), target_id=target_id):
             created.append("restore_test")
     if _enqueue(db, kind="retention", trigger="schedule", key=target_key(target_id, f"retention:{now:%Y%m%d}"), target_id=target_id):

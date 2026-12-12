@@ -42,6 +42,8 @@ CHANGE_KINDS = frozenset({
     "element_added", "element_renamed", "element_visibility", "element_order", "element_deleted",
     "block_added", "block_deleted", "element_updated", "protocol_updated", "status", "notes", "track_changes", "template_sync", "list_snapshot",
 })
+# Keine inhaltliche Änderung: zählt nicht als «geschrieben» für das Vier-Augen-Prinzip (E2)
+NON_CONTENT_KINDS = frozenset({"status", "track_changes"})
 # Aufbewahrung des Änderungsverlaufs (Begründung: Migration 0284)
 CHANGE_LOG_RETENTION_DAYS = 365
 
@@ -57,6 +59,8 @@ class _Change:
     actor_user_id: int | None
     element_id: int | None
     block_id: int | None
+    # Zählt die Person als schreibend fürs Vier-Augen-Prinzip (E2)?
+    writes_content: bool = True
 
 
 def note_change(
@@ -67,14 +71,17 @@ def note_change(
     actor_user_id: int | None,
     element_id: int | None = None,
     block_id: int | None = None,
+    writes_content: bool = True,
 ) -> None:
-    """Änderung für den nächsten Commit dieser Session vormerken (Revision + Verlauf)."""
+    """Änderung für den nächsten Commit dieser Session vormerken (Revision + Verlauf).
+    ``writes_content=False``: die Änderung kommt nicht aus dem Protokoll selbst (z. B. vorab
+    eingereichtes Anliegen) und macht die Person nicht zur Schreibenden (Vier-Augen, E2)."""
     if kind not in CHANGE_KINDS:
         raise ValueError(f"unbekannte Änderungsart {kind}")
     if _PENDING_KEY not in db.info:
         # Neue Änderung: die Revision eines früheren Commits gehört nicht mehr zu den Ereignissen
         db.info.pop(_REVISIONS_KEY, None)
-    db.info.setdefault(_PENDING_KEY, []).append(_Change(protocol_id, kind, actor_user_id, element_id, block_id))
+    db.info.setdefault(_PENDING_KEY, []).append(_Change(protocol_id, kind, actor_user_id, element_id, block_id, writes_content))
 
 
 @event.listens_for(Session, "before_commit")
@@ -121,7 +128,46 @@ def _write_pending_changes(session: Session) -> None:
                 "protocol_id": change.protocol_id,
             },
         )
+    writers = {
+        (change.protocol_id, change.actor_user_id)
+        for change in pending
+        if change.actor_user_id is not None and change.writes_content and change.kind not in NON_CONTENT_KINDS
+    }
+    for protocol_id, user_id in sorted(writers):
+        _insert_writer(session, protocol_id, user_id)
     session.info[_REVISIONS_KEY] = revisions
+
+
+_INSERT_WRITER = text(
+    """
+    INSERT INTO protocol_writer (protocol_id, user_id, tenant_id)
+    SELECT p.id, u.id, p.tenant_id FROM protocol p JOIN app_user u ON u.id = :user_id
+    WHERE p.id = :protocol_id
+    ON CONFLICT DO NOTHING
+    """
+)
+
+
+def _insert_writer(session: Session, protocol_id: int, user_id: int) -> None:
+    session.execute(_INSERT_WRITER, {"protocol_id": protocol_id, "user_id": user_id})
+
+
+def record_writer(db: Session, protocol_id: int, user_id: int | None) -> None:
+    """Person als Schreibende des Protokolls festhalten (Vier-Augen-Prinzip, Entscheid E2), ohne
+    Commit. Für Wege ohne ``note_change`` (Anlegen aus Vorlage, Word-Import); inhaltliche
+    Änderungen mit ``note_change`` landen automatisch beim Commit hier."""
+    if user_id is not None:
+        _insert_writer(db, protocol_id, user_id)
+
+
+def is_writer(db: Session, protocol_id: int, user_id: int) -> bool:
+    """Hat die Person das Protokoll angelegt oder Inhalt geschrieben (E2)?"""
+    return (
+        db.execute(
+            text("SELECT 1 FROM protocol_writer WHERE protocol_id = :p AND user_id = :u"), {"p": protocol_id, "u": user_id}
+        ).first()
+        is not None
+    )
 
 
 @event.listens_for(Session, "after_soft_rollback")

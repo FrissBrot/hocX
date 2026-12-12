@@ -147,17 +147,20 @@
   },
   "importModal": {
     "description": "Associez les colonnes de votre fichier aux champs de l'événement et vérifiez l'aperçu avant d'importer.",
-    "formatHelp": "Les colonnes prises en charge sont par ex. « Startdatum »/date, en option date de fin, étiquette, titre, description et nombre de participants. Les noms de colonnes n'ont pas besoin de correspondre exactement – associez-les simplement ci-dessous aux champs correspondants.",
+    "formatHelp": "Les colonnes correspondent à l'export CSV/Excel des événements : exporter, modifier dans Excel et réimporter fonctionne sans rien renommer. Les noms de colonnes en allemand, anglais et italien ainsi que les anciens fichiers (p. ex. « Date », « Participants ») sont aussi reconnus. Enregistrez d'abord un fichier protégé par mot de passe sans mot de passe.",
     "importRows": "Importer {count} événements",
     "previewColumns": {
-      "description": "Description",
       "endDate": "Date de fin",
       "number": "#",
       "participants": "Participants",
       "startDate": "Date de début",
       "status": "Statut",
       "tag": "Étiquette",
-      "title": "Titre"
+      "title": "Titre",
+      "time": "Heure",
+      "location": "Lieu",
+      "people": "Personnes",
+      "more": "Autres champs"
     },
     "requiredFields": "Obligatoire : date de début et titre",
     "rowValid": "Valide",
@@ -165,7 +168,26 @@
     "title": "Importer des rendez-vous (CSV/Excel)",
     "totalRows": "{count} ligne(s) au total",
     "valid": "{count} valides",
-    "withErrors": "{count} avec erreurs"
+    "withErrors": "{count} avec erreurs",
+    "peopleCount": "{count, plural, one {# personne} other {# personnes}}",
+    "withWarnings": "{count, plural, one {# remarque} other {# remarques}}",
+    "fieldHelp": {
+      "title": "Titre de l'événement.",
+      "event_date": "Premier jour de l'événement.",
+      "event_end_date": "Dernier jour d'un événement de plusieurs jours, sinon vide.",
+      "start_time": "Début de l'événement.",
+      "end_time": "Fin de l'événement.",
+      "tag": "Type d'événement, p. ex. réunion ou camp.",
+      "location": "Lieu de l'événement.",
+      "description": "Description de l'événement.",
+      "program": "Déroulement, horaires, points de rencontre.",
+      "participant_count": "Nombre de participants prévu ou effectif.",
+      "is_cancelled": "L'événement est annulé.",
+      "organizer_ids": "Personnes qui organisent l'événement.",
+      "leadership_ids": "Personnes de l'équipe d'encadrement.",
+      "participant_ids": "Personnes participantes.",
+      "special": "Champ spécial, renommable dans les paramètres."
+    }
   },
   "list": {
     "emptyTitle": "Aucun événement trouvé",
@@ -208,7 +230,7 @@
   "rowFieldsSection": "Afficher dans la ligne",
   "searchPlaceholder": "Rechercher des événements",
   "selectedCount": "{count} sélectionné(s)",
-  "showAllPeriods": "Afficher aussi les cycles précédents et suivants",
+  "showEarlierPeriods": "Afficher aussi les cycles précédents",
   "cycleFilter": {
     "title": "Cycle",
     "all": "Tous les cycles"
@@ -243,8 +265,8 @@
   "help": {
     "tag": "Un tag classe le rendez-vous (p. ex. «Séance», «Camp»). Les blocs de procès-verbal et les dépôts filtrent selon lui ; un filtre trouve chaque tag qui contient le texte recherché. Renommer modifie le tag sur tous les rendez-vous et dans les dépôts.",
     "cycles": "Par défaut, un rendez-vous appartient au cycle dans lequel tombe sa date. Une attribution manuelle est conservée même si la date change et détermine dans quels filtres de cycle (procès-verbaux, dépôts, albums photo) le rendez-vous apparaît.",
-    "currentCycle": "Par défaut, la liste n'affiche que les rendez-vous du cycle en cours (p. ex. l'année en cours). Avec cet interrupteur, les rendez-vous des cycles précédents et suivants apparaissent aussi.",
-    "csvImport": "La date de début et le titre sont obligatoires. hocX ne vérifie pas les doublons : importer un fichier deux fois crée les rendez-vous en double. Les rendez-vous importés sont attribués à leur cycle selon la date.",
+    "currentCycle": "Par défaut, la liste affiche les rendez-vous du cycle en cours et de tous les cycles suivants (p. ex. dès l'année en cours). Avec cet interrupteur, les rendez-vous des cycles précédents apparaissent aussi.",
+    "csvImport": "La date de début et le titre sont obligatoires, tous les autres champs sont facultatifs. Les personnes sont attribuées par nom ou e-mail ; l'aperçu signale les noms ambigus. hocX ne vérifie pas les doublons : importer deux fois un fichier crée les événements en double. Les événements importés sont attribués à leur cycle selon la date.",
     "docsLink": "Guide des rendez-vous",
     "calendarDocsLink": "S'abonner aux rendez-vous dans son propre calendrier",
     "roles": "Attribue des personnes aux rôles du rendez-vous. Les champs «Spécial» sont libres ; ils peuvent être renommés ou masqués sous Paramètres › Rendez-vous."
@@ -266,7 +288,11 @@
     "participantCountInvalid": "Ligne {row} : le nombre de participants n'est pas un nombre entier",
     "participantCountTooLarge": "Ligne {row} : le nombre de participants est trop élevé (au maximum {max, number})",
     "tagTooLong": "Ligne {row} : le tag dépasse {max} caractères",
-    "dateOutOfRange": "Ligne {row} : la date «{value}» est en dehors de 1900–2999"
+    "dateOutOfRange": "Ligne {row} : la date «{value}» est en dehors de 1900–2999",
+    "timeFormat": "Ligne {row} : l'heure « {value} » dans « {column} » a un format inconnu",
+    "numberInvalid": "Ligne {row} : « {column} » n'est pas un nombre entier",
+    "cancelledInvalid": "Ligne {row} : « Annulé » doit être « oui » ou vide, pas « {value} »",
+    "endTimeBeforeStart": "Ligne {row} : la fin est avant le début"
   },
   "dialog": {
     "moreActions": "Plus : supprimer, marquer comme annulé",
@@ -329,5 +355,11 @@
     "photosLabel": "Voir {count, plural, one {# photo} other {# photos}} de « {title} »",
     "summary": "{days, plural, one {# jour} other {# jours}} · {count, plural, one {# activité} other {# activités}}",
     "photosTotal": "{count, plural, =0 {Aucune photo associée pour l'instant} one {{formatted} photo dans l'événement} other {{formatted} photos dans l'événement}}"
+  },
+  "csvWarnings": {
+    "personNotFound": "Ligne {row} : « {value} » ({column}) introuvable – ne sera pas inscrit",
+    "personAmbiguous": "Ligne {row} : « {value} » ({column}) n'est pas univoque – ne sera pas inscrit",
+    "peopleNoPermission": "Ligne {row} : les personnes de « {column} » ne sont pas inscrites (droit « Voir les membres » manquant)",
+    "textTruncated": "Ligne {row} : le texte de « {column} » a été raccourci à {max} caractères"
   }
 }

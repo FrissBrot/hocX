@@ -39,6 +39,7 @@ import {
 } from "./statistics-model";
 import { useStatisticsOverview } from "./use-statistics-overview";
 import { useStatisticsFormat } from "./use-statistics-format";
+import { useFinesEnabled } from "@/lib/fines";
 
 type Props = { data: StatisticsOverview | null; year: number; today: string };
 
@@ -59,6 +60,8 @@ function SectionHeader({ title, intro, children }: { title: ReactNode; intro?: s
 
 export function StatisticsView({ data: initialData, year: initialYear, today }: Props) {
   const t = useTranslations("statistics");
+  // Bussen-System aus (1.15): keine Bussen-Kennzahlen (das Backend leert sie zusätzlich)
+  const showsFines = useFinesEnabled();
   const locale = useLocale();
   const router = useRouter();
   const fmt = useStatisticsFormat();
@@ -76,7 +79,7 @@ export function StatisticsView({ data: initialData, year: initialYear, today }: 
   }
 
   const ownScope = data.per_person_scope === "own";
-  const finesVisible = data.fines_visible !== false;
+  const finesVisible = showsFines && data.fines_visible !== false;
   const previousPeriod = comparison ? fmt.period(comparison.period_start.slice(0, 7), comparison.period_end.slice(0, 7)) : "";
   const introBase = year === Number(today.slice(0, 4))
     ? t("yearIntroRunning", { year, from: fmt.month(months[0]), to: fmt.month(months[months.length - 1]) })

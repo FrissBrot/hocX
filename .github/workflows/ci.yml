@@ -50,6 +50,7 @@ jobs:
           python3 -m unittest discover -s scripts/tests -p "test_i18n_catalog.py"
           python3 -m unittest discover -s scripts/tests -p "test_migration_tools.py"
           python3 -m unittest discover -s scripts/tests -p "test_check_lock_ids.py"
+          python3 -m unittest discover -s scripts/tests -p "test_filter_sarif.py"
           python3 -m unittest discover -s scripts/tests -p "test_release_gate.py"
           python3 -m unittest discover -s scripts/tests -p "test_release_gate_workflow.py"
           python3 -m unittest discover -s scripts/tests -p "test_legal_placeholders.py"
@@ -526,6 +527,7 @@ jobs:
         tests/test_todo_draft_visibility.py
         tests/test_perm_consistency_b1_b10.py
         tests/test_statistics_protocol_scope.py
+        tests/test_reading_circles.py
         tests/test_permission_display_1122.py
         tests/test_closed_protocol_full_view_1122.py
         tests/test_nonprofit.py

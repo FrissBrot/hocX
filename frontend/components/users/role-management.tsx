@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { useFinesEnabled } from "@/lib/fines";
+import { finesAwareText } from "@/lib/fines-access";
 
 import { ActionMenu } from "@/components/ui/action-menu";
 import { Badge } from "@/components/ui/badge";
@@ -46,6 +48,8 @@ export function RoleManagement({ initialRoles, actorPermissions, actorAssignedOn
   const t = useTranslations("roles");
   const tNav = useTranslations("nav");
   const tUsers = useTranslations("users");
+  // Bussen-System aus (1.15): Vorlagen-Beschreibung ohne Bussen (Kassier)
+  const finesVisible = useFinesEnabled();
   const tSecurity = useTranslations("security");
   const showToast = useToast();
   const confirm = useConfirm();
@@ -73,7 +77,7 @@ export function RoleManagement({ initialRoles, actorPermissions, actorAssignedOn
     setForm({
       ...emptyForm(),
       name: t(`templates.${template.key}.name`),
-      description: t(`templates.${template.key}.description`),
+      description: finesAwareText(t, `templates.${template.key}.description`, finesVisible),
       selected,
       scopes: templateScopes,
       template: { key: template.key, omitted },
@@ -145,7 +149,7 @@ export function RoleManagement({ initialRoles, actorPermissions, actorAssignedOn
                 <RoleBadge role={role} />
                 {roleNeedsMfa(role) ? <Badge variant="warning">{t("badges.mfa")}</Badge> : null}
               </span>
-              <span className="field-help">{role.description ?? (role.system_key ? tUsers(`roleDescriptions.${role.system_key}`) : "")}</span>
+              <span className="field-help">{role.description ?? (role.system_key ? finesAwareText(tUsers, `roleDescriptions.${role.system_key}`, finesVisible) : "")}</span>
             </td>
             <td>{t("permissionCount", { count: role.permissions.length })}</td>
             <td className="num num-end">{role.user_count}</td>
@@ -169,7 +173,7 @@ export function RoleManagement({ initialRoles, actorPermissions, actorAssignedOn
             return (
               <button key={template.key} type="button" className="roles-template-option" disabled={count === 0} onClick={() => openTemplate(template)}>
                 <span className="roles-checklist-name">{t(`templates.${template.key}.name`)}</span>
-                <span className="field-help">{t(`templates.${template.key}.description`)}</span>
+                <span className="field-help">{finesAwareText(t, `templates.${template.key}.description`, finesVisible)}</span>
                 <span className="field-help">{t("permissionCount", { count })}</span>
                 {omitted.length > 0 ? <span className="field-help">{t("templatePicker.omitted", { count: omitted.length })}</span> : null}
               </button>

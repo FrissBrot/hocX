@@ -56,6 +56,8 @@ describe("Verlauf der Organisation: geloggte Aktionen ohne Rohcode", () => {
 
   it("leitet den Vorgang auch aus Endungen wie _create, trashed, enroll, change, revoke_user ab", () => {
     expect(auditVerb("tenant.domain_create")).toBe("created");
+    // Bussen ein-/ausschalten (1.15)
+    expect(auditVerb("finance_settings.fines_switched")).toBe("updated");
     expect(auditVerb("tenant.domain_delete")).toBe("deleted");
     expect(auditVerb("file.trashed")).toBe("deleted");
     expect(auditVerb("file.trash_emptied")).toBe("deleted");

@@ -26,7 +26,7 @@ describe("ProtocolSearchModal", () => {
     render(<ProtocolSearchModal open onClose={onClose} onSelect={onSelect}
       elements={elements} todosByBlock={{}} textDrafts={{}} protocolNumber="1" />);
 
-    const input = screen.getByRole("textbox");
+    const input = screen.getByRole("combobox");
     expect(screen.getAllByRole("option").map((option) => option.querySelector(".protocol-search-item-index")?.textContent))
       .toEqual(["1", "2", "3", "4"]);
 
@@ -38,6 +38,7 @@ describe("ProtocolSearchModal", () => {
       .toEqual(["2", "4", "1", "3"]);
     expect(options[0]).toHaveAttribute("aria-selected", "true");
 
+    expect(input).toHaveAttribute("aria-activedescendant", options[0].id);
     fireEvent.keyDown(input, { key: "Enter" });
     expect(onSelect).toHaveBeenCalledWith("sola");
     expect(onClose).toHaveBeenCalledOnce();

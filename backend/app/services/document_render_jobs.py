@@ -155,6 +155,7 @@ def _load(db: Session, job_id: uuid.UUID):
     job = db.get(_model(), job_id)
     if job is None:
         return None, None
+    db.refresh(job)  # aktueller Versuchszähler (claim_next/_recover_stale schreiben per SQL)
     user: CurrentUser | None = None
     if job.requested_by is not None:
         account = db.get(AppUser, job.requested_by)
@@ -174,19 +175,28 @@ def _load(db: Session, job_id: uuid.UUID):
     return job, user
 
 
-def _finish(db: Session, job_id: uuid.UUID, *, status: str, export_id: int | None = None, error_status: int | None = None, error: Any = None, rollback: bool = True) -> None:
+def _finish(db: Session, job_id: uuid.UUID, *, attempt: int, status: str, export_id: int | None = None, error_status: int | None = None, error: Any = None, rollback: bool = True) -> bool:
+    """Ergebnis eines Laufs speichern - nur, solange der Auftrag noch zu diesem Versuch gehört.
+    Hat _recover_stale ihn als hängend abgebrochen oder hat ein anderer Worker ihn danach neu
+    gezogen (attempts höher), verwirft der späte Lauf sein Ergebnis (F-147). Noch nicht neu
+    gezogen (queued, gleicher Versuch): das Ergebnis zählt, der Auftrag läuft nicht doppelt.
+    Rückgabe: ob gespeichert wurde."""
     if rollback:
         db.rollback()
-    db.execute(
+    updated = db.execute(
         text("""
             UPDATE document_render_job SET status = :status, finished_at = CASE WHEN :status IN ('done', 'failed') THEN NOW() END,
                    started_at = CASE WHEN :status = 'queued' THEN NULL ELSE started_at END,
                    export_id = COALESCE(:export_id, export_id), error_status = :error_status, error = CAST(:error AS jsonb)
-            WHERE id = :id
+            WHERE id = :id AND status IN ('queued', 'running') AND attempts = :attempt
         """),
-        {"status": status, "export_id": export_id, "error_status": error_status, "error": None if error is None else _json(error), "id": job_id},
-    )
+        {"status": status, "export_id": export_id, "error_status": error_status, "error": None if error is None else _json(error),
+         "id": job_id, "attempt": attempt},
+    ).rowcount
     db.commit()
+    if not updated:
+        _logger.info("PDF-Auftrag %s: Ergebnis von Versuch %s verworfen (Auftrag inzwischen neu vergeben)", job_id, attempt)
+    return bool(updated)
 
 
 def _json(value: Any) -> str:
@@ -211,17 +221,19 @@ async def run_job(job_id: uuid.UUID, *, db: Session | None = None) -> None:
         # Systemkontext bis _load den Mandanten des Auftrags bindet (M8)
         bind_system_scope(db, "worker:document_render")  # loop-ok: frische Session ohne Transaktion, setzt nur db.info
 
+    attempts = 0
+
     def finish(**kwargs) -> Any:
-        return run_in_threadpool(lambda: _finish(db, job_id, rollback=own_session, **kwargs))
+        return run_in_threadpool(lambda: _finish(db, job_id, attempt=attempts, rollback=own_session, **kwargs))
 
     try:
         job, user = await run_in_threadpool(_load, db, job_id)
         if job is None:
             return
+        attempts = job.attempts
         if user is False:
             await finish(status="failed", error_status=403, error="account_inactive")
             return
-        attempts = job.attempts
         try:
             request = document_service.DocumentRequest.model_validate(job.request_json)
             result = await document_service.render(db, user, job.tenant_id, request)
@@ -262,8 +274,8 @@ async def run_job(job_id: uuid.UUID, *, db: Session | None = None) -> None:
                 },
             )
 
-        await finish(status="done", export_id=result.export.id)
-        await run_in_threadpool(audit_done)
+        if await finish(status="done", export_id=result.export.id):
+            await run_in_threadpool(audit_done)
     finally:
         if own_session:
             await run_in_threadpool(db.close)

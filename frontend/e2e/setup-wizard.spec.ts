@@ -307,3 +307,62 @@ test("Organisation und Erscheinungsbild ohne Überlauf (1440 bis 320 px)", async
     }
   }
 });
+
+// Befund 1.15: Die im Schritt «Erscheinungsbild» gewählte Farbe aus dem Logo muss im
+// Standard-Erscheinungsbild ankommen (API und Document Studio › Erscheinungsbild).
+const LOGO_PURPLE = "#6B2D8F"; // design-ok: Testlogo, kein Vorgabe-Chip (Daten)
+
+test("Logofarbe aus dem Assistenten kommt im Standard-Erscheinungsbild an", async ({ browser, tenant }) => {
+  test.setTimeout(120_000);
+  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, storageState: tenant.accounts.admin!.authFile });
+  const page = await context.newPage();
+  try {
+    await page.goto("/setup?step=brand");
+    const logo = await page.evaluate((purple) => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 160;
+      canvas.height = 80;
+      const context2d = canvas.getContext("2d")!;
+      context2d.fillStyle = "#FFFFFF"; // design-ok: Testlogo (Daten)
+      context2d.fillRect(0, 0, 160, 80);
+      context2d.fillStyle = purple;
+      context2d.fillRect(8, 8, 144, 64);
+      return canvas.toDataURL("image/png");
+    }, LOGO_PURPLE);
+    const uploaded = await page.request.patch(`/api/tenants/${tenant.id}`, {
+      multipart: { profile_image: { name: "logo.png", mimeType: "image/png", buffer: Buffer.from(logo.split(",")[1], "base64") } },
+    });
+    expect(uploaded.ok(), await uploaded.text()).toBe(true);
+
+    await openStep(page, "brand", "Erscheinungsbild");
+    await expect(page.locator("#setup-step-form button[type=submit]")).toBeEnabled();
+    const chip = page.getByRole("group", { name: "Aus eurem Logo" }).getByRole("radio", { name: `Logofarbe ${LOGO_PURPLE}`, exact: true });
+    await chip.focus();
+    await page.keyboard.press("Space");
+    await expect(chip).toBeChecked();
+    // «Erscheinungsbild öffnen» (neuer Tab) speichert die ungespeicherte Wahl zuerst; der Tab zeigt sie
+    const saved = page.waitForResponse((response) => /\/api\/document-brands\/[^/]+$/.test(new URL(response.url()).pathname) && response.request().method() === "PATCH");
+    const [studio] = await Promise.all([context.waitForEvent("page"), page.getByRole("link", { name: /Erscheinungsbild öffnen/ }).click()]);
+    expect((await saved).ok()).toBe(true);
+    await expect(studio.getByRole("button", { name: "Hauptfarbe" })).toHaveAttribute("title", LOGO_PURPLE, { timeout: 30_000 });
+    await studio.close();
+
+    const brands: { is_default: boolean; archived: boolean; tokens: { colors: { primary: string; heading: string } } }[] = await (await page.request.get("/api/document-brands")).json();
+    const standard = brands.find((brand) => brand.is_default && !brand.archived)!;
+    expect(standard.tokens.colors.primary.toUpperCase()).toBe(LOGO_PURPLE);
+    expect(standard.tokens.colors.heading.toUpperCase()).toBe(LOGO_PURPLE);
+
+    // «Weiter» speichert eine danach geänderte Wahl ebenfalls ins Standard-Erscheinungsbild
+    const forest = page.getByRole("radio", { name: "Waldgrün" });
+    await forest.focus();
+    await page.keyboard.press("Space");
+    const savedAgain = page.waitForResponse((response) => /\/api\/document-brands\/[^/]+$/.test(new URL(response.url()).pathname) && response.request().method() === "PATCH");
+    await page.locator("#setup-step-form button[type=submit]").focus();
+    await page.keyboard.press("Enter");
+    expect((await savedAgain).ok()).toBe(true);
+    const after: typeof brands = await (await page.request.get("/api/document-brands")).json();
+    expect(after.find((brand) => brand.is_default && !brand.archived)!.tokens.colors.primary.toUpperCase()).toBe("#2E6B45"); // design-ok: Vorgabe «Waldgrün» (Daten)
+  } finally {
+    await context.close();
+  }
+});

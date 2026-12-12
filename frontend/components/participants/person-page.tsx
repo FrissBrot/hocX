@@ -419,6 +419,8 @@ export function PersonPage({
   // Login-Adresse, Aktiv und Austritt eines Kontos mit Login ändert nur access.manage (Backend 403):
   // ohne Recht schreibgeschützt mit Hinweis statt eines Fehlers beim Speichern (A-8)
   const loginFieldsLocked = hasLoginAddress && !permissions.access;
+  // Mitteilungen ohne Login einschalten nur mit «Benutzer & Rollen verwalten» (Entscheid E10); ausschalten darf jeder hier
+  const notifyNeedsAccess = !permissions.access && !saved.notify_without_login;
   const composedName = [draft.first_name.trim(), draft.last_name.trim()].filter(Boolean).join(" ");
   // Datenhoheit hitobito (1.12): übernommene Felder nur lesend, Änderung in hitobito
   const managed = hitobitoManaged(person);
@@ -576,11 +578,13 @@ export function PersonPage({
           </div>
           {loginStatus !== "active" ? (
             <label className="checkbox-line person-checkbox-line">
-              <input type="checkbox" checked={draft.notify_without_login} disabled={!draft.email.trim()}
+              <input type="checkbox" checked={draft.notify_without_login} disabled={!draft.email.trim() || notifyNeedsAccess}
                 onChange={(event) => set("notify_without_login", event.target.checked)} />
               <span className="person-check-text">
                 <span>{t("editModal.notifyWithoutLogin")}</span>
-                <span className="field-help">{draft.email.trim() ? t("editModal.notifyWithoutLoginHint") : t("editModal.notifyWithoutLoginNeedsEmail")}</span>
+                <span className="field-help">
+                  {notifyNeedsAccess ? t("editModal.notifyWithoutLoginNeedsAccess") : draft.email.trim() ? t("editModal.notifyWithoutLoginHint") : t("editModal.notifyWithoutLoginNeedsEmail")}
+                </span>
               </span>
             </label>
           ) : null}

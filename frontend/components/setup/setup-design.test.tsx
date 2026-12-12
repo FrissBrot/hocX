@@ -91,6 +91,33 @@ describe("Einrichtung: Design-Details (Vorschau, QR, Erscheinungsbild, Termine, 
     expect(body.tokens.colors.primary).toBe("#2E6B45");
   });
 
+  it("speichert die Wahl, bevor «Erscheinungsbild öffnen» das Document Studio zeigt", async () => {
+    browserApiFetchMock.mockImplementation((url: string, init?: { method?: string }) => {
+      if (url === "/api/document-brands" && !init?.method) {
+        return Promise.resolve([{ id: "b1", name: "Standard", is_default: true, archived: false, lock_version: 3, tokens: BRAND_TOKENS }]);
+      }
+      if (url === "/api/document-brands/b1") return Promise.resolve({ id: "b1", lock_version: 4, tokens: BRAND_TOKENS });
+      return Promise.resolve(undefined);
+    });
+    const tab = { opener: {} as unknown, location: { href: "" }, close: vi.fn() };
+    const openSpy = vi.spyOn(window, "open").mockReturnValue(tab as unknown as Window);
+    try {
+      renderStep(testStep("brand", { group: "org" }));
+      const link = await screen.findByRole("link", { name: /Erscheinungsbild öffnen/ });
+      fireEvent.click(await screen.findByRole("radio", { name: "Petrol" }));
+      fireEvent.click(link);
+      await waitFor(() => expect(tab.location.href).toMatch(/\/documents\/brand$/));
+      expect(tab.opener).toBeNull();
+      const call = browserApiFetchMock.mock.calls.find(([url, init]) => url === "/api/document-brands/b1" && (init as { method?: string })?.method === "PATCH")!;
+      expect(JSON.parse((call[1] as { body: string }).body).tokens.colors.primary).toBe("#1E6470");
+      // Danach gespeichert: «Weiter» schreibt nicht noch einmal
+      const patches = () => browserApiFetchMock.mock.calls.filter(([url, init]) => url === "/api/document-brands/b1" && (init as { method?: string })?.method === "PATCH").length;
+      expect(patches()).toBe(1);
+    } finally {
+      openSpy.mockRestore();
+    }
+  });
+
   it("nimmt A4-Fusszeile und Kontaktangaben aus den weiteren Angaben mit (Tastatur)", async () => {
     browserApiFetchMock.mockImplementation((url: string, init?: { method?: string }) => {
       if (url === "/api/document-brands" && !init?.method) {
@@ -105,11 +132,13 @@ describe("Einrichtung: Design-Details (Vorschau, QR, Erscheinungsbild, Termine, 
     const summary = await screen.findByText("Fusszeile A4");
     for (const title of ["Logos", "Schriften", "Briefpapier"]) expect(screen.getByText(title)).toBeTruthy();
     fireEvent.click(summary);
-    const toggle = screen.getByRole("checkbox", { name: "A4-Fusszeile mit den Angaben der Organisation" });
+    const toggle = screen.getByRole("switch", { name: "A4-Fusszeile mit den Angaben der Organisation" });
     toggle.focus();
     fireEvent.click(toggle);
-    fireEvent.change(screen.getByRole("textbox", { name: "Telefon" }), { target: { value: "031 000 00 00" } });
-    fireEvent.click(screen.getByRole("checkbox", { name: "Bank / IBAN anzeigen" }));
+    // 1.15: Angaben kommen aus der Organisation; das Telefon nur hier bewusst übersteuern
+    fireEvent.click(screen.getByRole("button", { name: "Telefon nur hier übersteuern" }));
+    fireEvent.change(await screen.findByRole("textbox", { name: "Telefon" }), { target: { value: "031 000 00 00" } });
+    fireEvent.click(screen.getByRole("switch", { name: "Bank / IBAN anzeigen" }));
     fireEvent.submit(document.getElementById("setup-step-form")!);
     await waitFor(() => expect(browserApiFetchMock).toHaveBeenCalledWith("/api/document-brands/b1", expect.objectContaining({ method: "PATCH" })));
     const call = browserApiFetchMock.mock.calls.find(([url]) => url === "/api/document-brands/b1")!;

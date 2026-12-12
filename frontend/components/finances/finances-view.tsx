@@ -20,7 +20,8 @@ import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { useInfiniteScroll } from "@/lib/hooks/use-infinite-scroll";
 import { formatDate, formatMoney } from "@/lib/utils/format";
-import { financeErrorMessage, lockedReasonText } from "./finance-errors";
+import { financeErrorMessage, isFineTransaction, isStaleVersion, lockedReasonText } from "./finance-errors";
+import { useFinesEnabled } from "@/lib/fines";
 import { categoriesFor, categoryLabel } from "./ledger-labels";
 
 const PAGE_SIZE = 50;
@@ -50,6 +51,8 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
   const locale = useLocale();
   const confirm = useConfirm();
   const showToast = useToast();
+  // Bussen ein-/ausschaltbar (1.15): Buchungen aus Bussen bleiben, nur ohne Bussen-Kontext
+  const showsFines = useFinesEnabled();
   const [accounts, setAccounts] = useState(initialAccounts);
   const [selected, setSelected] = useState<FinanceAccount | null>(null);
   const [transactions, setTransactions] = useState<FinanceTransaction[]>([]);
@@ -273,7 +276,8 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
       if (editingTx) {
         await browserApiFetch<FinanceTransaction>(`/api/finance/transactions/${editingTx.id}`, {
           method: "PATCH",
-          body: JSON.stringify({ amount, description: txDraft.description, transaction_date: txDraft.transaction_date, category_id: txDraft.category_id }),
+          // lock_version: Versionsprüfung (E12), eine inzwischen geänderte Buchung wird nicht überschrieben
+          body: JSON.stringify({ amount, description: txDraft.description, transaction_date: txDraft.transaction_date, category_id: txDraft.category_id, lock_version: editingTx.lock_version }),
         });
       } else {
         const created = await browserApiFetch<FinanceTransaction>(`/api/finance/accounts/${selected.id}/transactions`, {
@@ -289,6 +293,20 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
       setEditingTx(null);
       showToast(t("txSaved"), "success");
     } catch (error) {
+      if (isStaleVersion(error)) {
+        const accountId = selected.id;
+        showToast(financeErrorMessage(error, t, "saveTxFailed"), "error", {
+          action: {
+            label: tCommon("reload"),
+            onClick: () => {
+              setShowTxForm(false);
+              setEditingTx(null);
+              void Promise.all([reloadFirstPage(accountId), refreshAccounts(accountId)]);
+            },
+          },
+        });
+        return;
+      }
       showToast(financeErrorMessage(error, t, "saveTxFailed"), "error");
     } finally {
       setSavingTx(false);
@@ -406,7 +424,7 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
   );
 
 
-  const header = <KasseHeader active="/finances" showAccountsTab openCount={openFineCount} lead={t("kasse.leadAccounts")} />;
+  const header = <KasseHeader active="/finances" showAccountsTab openCount={openFineCount} lead={t(showsFines ? "kasse.leadAccounts" : "kasse.leadAccountsNoFines")} />;
 
   if (accounts.length === 0) {
     return (
@@ -458,7 +476,7 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
                 <span className={`finance-account-balance${account.balance < 0 ? " finance-balance-negative" : ""}`}>
                   {formatAmount(account.balance, account.currency_label, locale, true)}
                 </span>
-                {account.provisional_balance > 0 ? (
+                {showsFines && account.provisional_balance > 0 ? (
                   <span className="finance-account-provisional">
                     {t("kasse.accountOpen", { amount: formatAmount(account.provisional_balance, account.currency_label, locale, true) })}
                   </span>
@@ -490,7 +508,7 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
                 <div className={`finance-main-balance${selected.balance < 0 ? " finance-balance-negative" : ""}`}>
                   {formatAmount(selected.balance, selected.currency_label, locale, true)}
                 </div>
-                {selected.provisional_balance > 0 ? (
+                {showsFines && selected.provisional_balance > 0 ? (
                   <div className="finance-account-provisional">
                     {t("kasse.provisionalOpen", { amount: formatAmount(selected.provisional_balance, selected.currency_label, locale, true) })}{" "}
                     <HelpPopover topic={t("provisionalHelpTopic")} docs={{ page: "finanzen", anchor: "provisorischer-saldo" }}>{t("provisionalHelp")}</HelpPopover>
@@ -627,19 +645,20 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
                   <span role="columnheader" className="finance-tx-cell-right">{t("colBalance")}</span>
                   <span role="columnheader" className="finance-tx-actions" aria-label={tCommon("actions")}>
                     {transactions.some((tx) => tx.locked_reason) ? (
-                      <HelpPopover topic={t("lockedHelpTopic")} docs={{ page: "finanzen", anchor: "buchungen-korrigieren" }}>{t("lockedHelp")}</HelpPopover>
+                      <HelpPopover topic={t("lockedHelpTopic")} docs={{ page: "finanzen", anchor: "buchungen-korrigieren" }}>{t(showsFines ? "lockedHelp" : "lockedHelpNoFines")}</HelpPopover>
                     ) : null}
                   </span>
                 </div>
                 {transactions.map((tx) => {
                   const running = tx.running_balance ?? tx.amount;
-                  const lockedText = lockedReasonText(tx, t);
+                  const lockedText = lockedReasonText(tx, t, showsFines);
                   return (
                     <div key={tx.id} role="row" className={`finance-tx-row${tx.amount < 0 ? " finance-tx-expense" : " finance-tx-income"}${tx.id === highlightTxId ? " finance-tx-row-new" : ""}`}>
                       <span role="cell" className="finance-tx-date">{formatDate(tx.transaction_date)}</span>
                       <span role="cell" className="finance-tx-desc">
                         {tx.description}
-                        {tx.locked_reason === "fine_transaction" || tx.locked_reason === "todo_fine_transaction" ? (
+                        {/* Bussen-Kontext nur mit eingeschaltetem Bussen-System (1.15); die Buchung selbst bleibt */}
+                        {showsFines && isFineTransaction(tx) ? (
                           <span className="finance-tx-origin">{t("kasse.fromFine")}</span>
                         ) : null}
                         {tx.category_id && categoryById.get(tx.category_id) ? (

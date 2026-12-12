@@ -81,7 +81,13 @@ setup("creates reproducible role and tenant sessions", async () => {
   // out a TOTP anti-replay window (up to 30s, see totp.ts).
   setup.setTimeout(90_000);
   await fs.mkdir("e2e/.auth", { recursive: true });
-  await (await authenticate(process.env.E2E_USER_EMAIL ?? "admin@hocx.local", authFiles.admin)).dispose();
+  const admin = await authenticate(process.env.E2E_USER_EMAIL ?? "admin@hocx.local", authFiles.admin);
+  // Bussen ein-/ausschaltbar (1.15): neue Organisationen starten mit ausgeschalteten Bussen. Die
+  // Demo-Organisation schaltet sie über denselben Weg wie in der App ein (Einstellungen › Finanzen),
+  // damit die Bussen-Specs (Kasse, Pendenzen-Bussen, Protokolle) wie bisher laufen.
+  const fines = await admin.put("/api/finance-settings/fines", { data: { enabled: true } });
+  expect(fines.ok(), await fines.text()).toBeTruthy();
+  await admin.dispose();
   await (await authenticate("writer@hocx.local", authFiles.writer)).dispose();
   await (await authenticate("reader@hocx.local", authFiles.reader)).dispose();
   await fs.writeFile(tenantTotpFile, JSON.stringify(Object.fromEntries([...totpFactors].map(([email, factor]) => [email, factor.secret]))), { mode: 0o600 });

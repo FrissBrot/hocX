@@ -10,22 +10,26 @@ type Props = {
   puzzleEndpoint?: string;
   onSolved: (solution: string) => void;
   onExpired?: () => void;
+  /** Skript nicht ladbar (Netzwerk, Blocker): das Formular zeigt eine Meldung mit «Erneut versuchen». */
+  onLoadError?: () => void;
 };
 
 // Jede Montage erzeugt ein eigenes FriendlyCaptcha-Widget (siehe lib/friendly-captcha.ts): das
 // Vendor-Skript initialisiert nur beim Laden, ein spaeter (Client-Navigation, Neustart ueber `key`)
 // gemountetes Element bekaeme sonst nie eine Challenge.
-export function CaptchaWidget({ sitekey, puzzleEndpoint, onSolved, onExpired }: Props) {
+export function CaptchaWidget({ sitekey, puzzleEndpoint, onSolved, onExpired, onLoadError }: Props) {
   const locale = useLocale();
   const containerRef = useRef<HTMLDivElement>(null);
   // Callbacks per Ref, damit ein neuer Callback (andere Render-Identitaet) das laufende Widget
   // nicht zerstoert und eine bereits begonnene Challenge neu startet.
   const onSolvedRef = useRef(onSolved);
   const onExpiredRef = useRef(onExpired);
+  const onLoadErrorRef = useRef(onLoadError);
   useEffect(() => {
     onSolvedRef.current = onSolved;
     onExpiredRef.current = onExpired;
-  }, [onSolved, onExpired]);
+    onLoadErrorRef.current = onLoadError;
+  }, [onSolved, onExpired, onLoadError]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -47,9 +51,10 @@ export function CaptchaWidget({ sitekey, puzzleEndpoint, onSolved, onExpired }: 
         });
       })
       .catch((error: unknown) => {
-        // Skript nicht ladbar (Netzwerk/Blocker): Status bleibt auf "Sicherheitscheck laeuft",
-        // ein Neustart der Seite bzw. ein Remount laedt erneut.
+        // Skript nicht ladbar (Netzwerk/Blocker): dem Formular melden (Meldung statt endlos
+        // «läuft…»); ein Remount über «Erneut versuchen» lädt erneut.
         console.error("[abgabebox] FriendlyCaptcha konnte nicht geladen werden", error);
+        if (!disposed) onLoadErrorRef.current?.();
       });
 
     return () => {

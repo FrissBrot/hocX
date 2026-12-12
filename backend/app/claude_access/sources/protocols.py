@@ -36,7 +36,11 @@ def _base(db: Session, principal: Principal):
     if filters is None or not filters.has_release() or principal.area_denial("protocols") is not None:
         return None
     scope = AccessService().protocol_read_scope(db, principal.user)
-    statement = select(Protocol).where(Protocol.tenant_id == principal.tenant_id, Protocol.status == FINAL_PROTOCOL_STATUS)
+    statement = select(Protocol).where(
+        Protocol.tenant_id == principal.tenant_id, Protocol.status == FINAL_PROTOCOL_STATUS,
+        # Harte Grenze K4: höchstens «intern» (Kanal connector), unabhängig von der Leseregel der App
+        principal.clearance.allows(Protocol),
+    )
     if scope is not None:
         # Ohne meetings.read_drafts ist scope nie None; sonst gilt die Regel der App (final/assigned/none)
         statement = statement.where(scope.readable(Protocol.id))

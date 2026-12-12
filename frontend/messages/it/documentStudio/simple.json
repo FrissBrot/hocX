@@ -37,12 +37,6 @@
   "simple": {
     "title": "Impaginare il documento",
     "titlePage": "Pagina del titolo",
-    "step": {
-      "look": "Aspetto",
-      "content": "Contenuto",
-      "page": "Pagina"
-    },
-    "contentSummary": "{visible} di {total} blocchi visibili",
     "contentHelp": "Il contenuto del documento, dall'alto in basso. Tocca un blocco per regolarlo; un clic nell'anteprima porta qui.",
     "hidden": "Nascosto",
     "visible": "Mostra «{name}»",
@@ -52,7 +46,7 @@
     "openAdvancedHelp": "Impaginazione libera con area di lavoro, campi dati e modelli di pagina",
     "remove": "Rimuovi blocco",
     "removeConfirm": "Rimuovere «{name}» dal modello?",
-    "add": "+ Aggiungi blocco",
+    "add": "Aggiungi blocco",
     "variantInherit": "Come lo stile ({value})",
     "textWithFields": "Questo testo contiene campi dati e si modifica in modalità «Avanzata».",
     "signatureLabel": "Firma {number}",
@@ -78,12 +72,10 @@
       "fontBrand": "Come nel profilo",
       "fontSans": "Senza grazie",
       "fontSerif": "Con grazie",
-      "styleFromBrandShort": "Stile del profilo",
-      "fontFromBrandShort": "Carattere del profilo"
+      "colorFromBrand": "Dall'immagine coordinata «{name}»",
+      "logoReplace": "Sostituisci"
     },
     "page": {
-      "withTitlePage": "Con pagina del titolo",
-      "withoutTitlePage": "Senza pagina del titolo",
       "portrait": "Verticale",
       "landscape": "Orizzontale",
       "titlePage": "Pagina del titolo propria",
@@ -96,7 +88,18 @@
       "footerPages": "Numero di pagina («Pagina 1 di 2»)",
       "footerNumber": "Numero del documento",
       "footerText": "Testo del piè di pagina",
-      "format": "Formato"
+      "format": "Formato",
+      "headerLine": "Linea sotto l'intestazione",
+      "footerLine": "Linea sopra il piè di pagina",
+      "footerContact": "Piè di pagina A4 con i dati dell'organizzazione",
+      "margins": "Margini",
+      "margin": {
+        "narrow": "Stretti",
+        "normal": "Normali",
+        "wide": "Larghi"
+      },
+      "marginsCustom": "Margini personalizzati della modalità «Avanzato». Una scelta qui li sostituisce.",
+      "marginsMaster": "Un layout di pagina di questo modello ha margini propri, che hanno la precedenza. Modificali in modalità «Avanzato»."
     },
     "block": {
       "protocol": {
@@ -226,6 +229,21 @@
         },
         "style": {
           "label": "Presentazione"
+        },
+        "open_only": {
+          "label": "Solo compiti aperti",
+          "help": "I compiti completati vengono omessi",
+          "short": "Solo aperti"
+        },
+        "columns": {
+          "label": "Colonne",
+          "option": {
+            "status": "Stato",
+            "assignee": "Responsabile",
+            "due": "Scadenza",
+            "protocol": "Verbale",
+            "tags": "Tag"
+          }
         }
       },
       "attendance": {
@@ -284,11 +302,29 @@
       "title": {
         "text": {
           "label": "Titolo"
+        },
+        "align": {
+          "label": "Allineamento"
+        },
+        "size": {
+          "label": "Dimensione"
+        },
+        "color": {
+          "label": "Colore"
         }
       },
       "subtitle": {
         "text": {
           "label": "Sottotitolo"
+        },
+        "align": {
+          "label": "Allineamento"
+        },
+        "size": {
+          "label": "Dimensione"
+        },
+        "color": {
+          "label": "Colore"
         }
       },
       "heading": {
@@ -317,7 +353,16 @@
           "label": "Condizione"
         }
       }
-    }
+    },
+    "tab": {
+      "design": "Design",
+      "content": "Contenuto",
+      "page": "Pagina"
+    },
+    "sections": "Sezioni",
+    "sectionsDragHint": "trascina per ordinare",
+    "dropHere": "Rilascia qui",
+    "addHelp": "Un clic inserisce il blocco dopo la sezione scelta; con il mouse si può anche trascinarlo nell'elenco."
   },
   "identity": {
     "section": {
@@ -336,7 +381,7 @@
     "fromLibrary": "Dalla libreria",
     "empty": "Vuoto",
     "unitMm": "mm",
-    "logosHelp": "Senza un logo proprio, i documenti usano il logo dell’organizzazione. I modelli scelgono automaticamente: il logo per sfondi scuri sulle superfici scure, il simbolo nelle intestazioni piccole. Se manca una variante, si usa il logo principale.",
+    "logosHelp": "Senza un’immagine propria, il logo principale e il simbolo usano il logo dell’organizzazione. I modelli scelgono automaticamente: sulle superfici scure il logo per sfondi scuri, nelle intestazioni piccole il simbolo. Se manca una variante, si usa il logo principale.",
     "slot": {
       "logo": {
         "label": "Logo principale",
@@ -394,7 +439,7 @@
     },
     "footer": {
       "enabled": "Piè di pagina A4 con i dati dell’organizzazione",
-      "help": "Compare in tutti i modelli con piè di pagina. I campi vuoti o disattivati vengono omessi.",
+      "help": "Compare in tutti i modelli con piè di pagina. I dati vuoti o nascosti vengono omessi.",
       "show": "Mostra {field}",
       "field": {
         "address": "Indirizzo",
@@ -404,6 +449,29 @@
         "iban": "Banca / IBAN",
         "uid": "IDI / registro di commercio",
         "text": "Testo libero"
+      },
+      "format": "Indirizzo",
+      "formatValue": {
+        "single": "Su una riga",
+        "multi": "Su più righe"
+      },
+      "fromOrganizationHelp": "I dati provengono dai dati di contatto e di fatturazione dell’organizzazione. I dati sostituiti valgono solo per questa identità visiva.",
+      "editOrganization": "Modifica i dati dell’organizzazione",
+      "notSet": "Non inserito",
+      "fromOrganization": "Dai dati dell’organizzazione",
+      "overridden": "Sostituito",
+      "follow": "Come organizzazione",
+      "followNamed": "{field}: riprendi i dati dell’organizzazione",
+      "override": "Sostituisci",
+      "overrideNamed": "Sostituisci {field} solo qui",
+      "visible": "Mostra",
+      "part": {
+        "street": "Via",
+        "house_number": "N.",
+        "address_extra": "Complemento d’indirizzo",
+        "postal_code": "NPA",
+        "city": "Località",
+        "country": "Paese"
       }
     },
     "stationery": {
@@ -420,6 +488,47 @@
       "firstOffset": "Spazio extra in alto a pagina 1",
       "hide_header": "Nascondi l’intestazione del modello sulle pagine con carta intestata",
       "hide_footer": "Nascondi il piè di pagina del modello sulle pagine con carta intestata"
+    },
+    "logoFromOrganization": "Segue il logo dell’organizzazione.",
+    "editOrganizationLogo": "Cambia logo",
+    "useOrganizationLogo": "Come organizzazione",
+    "useOrganizationLogoNamed": "{name}: usa di nuovo il logo dell’organizzazione"
+  },
+  "headerFooter": {
+    "changed": "Personalizzato",
+    "reset": "Come nell'immagine coordinata",
+    "resetField": "{field}: come nell'immagine coordinata",
+    "contactFields": "Dati nel piè di pagina A4",
+    "contactFieldsHelp": "I dati stessi si gestiscono nell'immagine coordinata. I campi vuoti vengono omessi.",
+    "emptyInBrand": "(vuoto nell'immagine coordinata)",
+    "variant": {
+      "header": {
+        "brand": "Come nell'immagine coordinata",
+        "logoLeft": "Logo a sinistra, data a destra",
+        "logoCenter": "Logo centrato",
+        "titleOnly": "Solo titolo",
+        "hidden": "Senza intestazione",
+        "custom": "Personalizzato"
+      },
+      "footer": {
+        "brand": "Come nell'immagine coordinata",
+        "textPages": "Numero · pagina x di y",
+        "pagesOnly": "Solo numero di pagina",
+        "contact": "Piè di pagina A4 con i dati dell'organizzazione",
+        "hidden": "Senza piè di pagina",
+        "custom": "Personalizzato"
+      }
+    },
+    "variantHelp": {
+      "brand": "Riprende le impostazioni dell'immagine coordinata, anche le modifiche successive.",
+      "preset": "La variante fissa solo le proprie impostazioni; linee, testo e tutto il resto seguono ancora l'immagine coordinata.",
+      "custom": "Solo le impostazioni modificate qui valgono per questo modello; tutto il resto segue ancora l'immagine coordinata.",
+      "hidden": "Questo modello non ha intestazione né piè di pagina."
+    },
+    "logoPosition": "Posizione del logo",
+    "logoPositionValue": {
+      "left": "A sinistra",
+      "center": "Centrato"
     }
   }
 }

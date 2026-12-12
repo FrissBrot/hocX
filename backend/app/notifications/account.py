@@ -53,15 +53,21 @@ from app.models import AccountToken, AppUser, Tenant
 from app.notifications import publish
 from app.services.audit_service import AuditService
 
-PURPOSES = ("password_reset", "invite", "email_change", "login_confirm")
+# passkey_reset (1.15, Notweg der Passkey-Pflicht, services/passkey_reset_service.py): nach dem
+# Zurücksetzen der Passkeys richtet die Person den neuen nur mit diesem Link UND dem Passwort ein
+PURPOSES = ("password_reset", "invite", "email_change", "login_confirm", "passkey_reset")
 TOKEN_TTL = {
     "password_reset": timedelta(minutes=60), "invite": timedelta(days=7),
     "email_change": timedelta(hours=24), "login_confirm": timedelta(days=7),
+    "passkey_reset": timedelta(hours=24),
 }
 KIND_BY_PURPOSE = {
     "password_reset": "account.password_reset", "invite": "account.invite",
     "email_change": "account.email_change", "login_confirm": "account.login_confirm",
+    "passkey_reset": "account.passkey_reset",
 }
+# Einrichtungslink nach dem Zurücksetzen der Passkeys: Token im Fragment der Anmeldeseite
+PASSKEY_RESET_PATH = "/login"
 # Zwecke, deren Konto (noch) keinen Login hat: der Link schaltet ihn erst frei
 WITHOUT_LOGIN = frozenset({"invite", "login_confirm"})
 SET_PASSWORD_PATH = "/auth/set-password"
@@ -235,6 +241,21 @@ def limit_link_mails(actor_user_id: int | None) -> None:
     enforce_rate_limit(f"login-email-link:{actor_user_id}", limit=60, period_seconds=60 * 60)
 
 
+class AccountInputError(ValueError):
+    """Kuratierter Eingabefehler mit stabilem Code (F-291): bleibt ein ValueError (Aufrufer wie der
+    hitobito-Abgleich fangen ihn so), die Routen geben ``detail`` mit Code weiter
+    (``input_error_detail``); das Frontend übersetzt security.apiErrors.<code>."""
+
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(message)
+        self.detail = {"code": code, "message": message}
+
+
+def input_error_detail(exc: ValueError) -> dict | str:
+    """``detail`` für eine HTTPException aus einem kuratierten ValueError: mit Code, falls vorhanden."""
+    return exc.detail if isinstance(exc, AccountInputError) else str(exc)
+
+
 def is_single_address(email: str) -> bool:
     """Genau eine einfache Adresse (addr-spec) - keine Listen, Anzeigenamen, Kommentare oder
     Steuerzeichen. Sonst ginge ein Bestätigungs- oder Reset-Link an mehrere Empfänger
@@ -261,9 +282,9 @@ def request_email_change(
     ``source_name``: Name der Datenbank für den Hinweis (MiData, jubla.db, cevi.db bzw. Verbindungsname)."""
     new = (new_email or "").strip().lower()
     if not new:
-        raise ValueError("Eine E-Mail-Adresse ist für einen Login erforderlich")
+        raise AccountInputError("login_email_required", "Eine E-Mail-Adresse ist für einen Login erforderlich")
     if not is_single_address(new):
-        raise ValueError("Ungültige E-Mail-Adresse")
+        raise AccountInputError("email_invalid", "Ungültige E-Mail-Adresse.")
     _lock_user(db, user.id)
     _revoke_open(db, user.id, "email_change")
     if new == (user.email or "").strip().lower():
@@ -322,7 +343,7 @@ def request_login_confirm(db: Session, user: AppUser, *, password_hash: str, act
     der Login aber erst mit dem Link an die Adresse aktiv. Wie die Einladung ohne Prüfung, ob die
     Adresse frei ist."""
     if not is_single_address(user.email or ""):
-        raise ValueError("Ungültige E-Mail-Adresse")
+        raise AccountInputError("email_invalid", "Ungültige E-Mail-Adresse.")
     limit_link_mails(actor_user_id)
     _lock_user(db, user.id)
     user.password_hash = password_hash
@@ -364,6 +385,15 @@ def _login_state_matches(row: AccountToken, user: AppUser) -> bool:
 
 
 def preview(db: Session, token: str) -> dict | None:
+    """Vorschau der Link-Seiten (Passwort setzen, Adresse bestätigen); Einrichtungslinks der
+    Passkey-Pflicht (``passkey_reset``) haben keine Vorschau."""
+    found = _valid_token(db, token)
+    if found is not None and found[0].purpose == "passkey_reset":
+        return None
+    return _preview(db, token)
+
+
+def _preview(db: Session, token: str) -> dict | None:
     found = _valid_token(db, token)
     if found is None:
         return None
@@ -524,8 +554,13 @@ def _apply_email_change(db: Session, user: AppUser, token: AccountToken, now: da
     _revoke_open(db, user.id, "password_reset")
     _revoke_open(db, user.id, "email_change")
     # Neue Login-Adresse = neue Identität: bestehende Sitzungen enden (SECURITY-RULES 3.3,
-    # Security-Review 1.10); danach mit der neuen Adresse anmelden
+    # Security-Review 1.10); danach mit der neuen Adresse anmelden. Auch im Sitzungsregister
+    # beenden (R-1, 1.15): sonst standen sie in «Aktive Sitzungen» und in der Sicherheitsübersicht
+    # weiter als offen, obwohl session_revoke_at sie schon ungültig machte.
     user.session_revoke_at = now
+    from app.auth_security import sessions
+
+    sessions.revoke_all(db, user.id, reason="email_change")
     notify_email_changed(db, user, old_email, by_admin=by_admin)
 
 
@@ -705,6 +740,8 @@ def link_items_for(db: Session, notifications: list, recipient_id: int, *, base_
         row.sent_to = _link_target(row, user)
         if row.purpose in ("email_change", "login_confirm"):
             link = f"{base_url}{CONFIRM_EMAIL_PATH}#token={token}"
+        elif row.purpose == "passkey_reset":
+            link = f"{base_url}{PASSKEY_RESET_PATH}#passkey-reset={token}"
         else:
             # kind=invite (nicht geheim) lässt die Seite bei einem abgelaufenen Link den richtigen
             # Ausweg zeigen: eine neue Einladung beim Verein statt «Passwort vergessen».
@@ -827,6 +864,13 @@ def security_items_for(db: Session, notifications: list, recipient_id: int, base
             "source": notification.payload.get("source") if notification.payload.get("source") == "hitobito" else None,
             "source_name": str(notification.payload.get("source_name") or "") if notification.payload.get("source") == "hitobito" else "",
         }
+        if notification.kind == "security.passkey_reset_notice":
+            # Passkey-Pflicht (1.15): Variante und Namen (Person, Handelnde) aus dem payload
+            items[notification.id].update({
+                "source": str(notification.payload.get("variant") or "reset"),
+                "person": str(notification.payload.get("person") or ""),
+                "actor": str(notification.payload.get("actor") or ""),
+            })
     return items
 
 

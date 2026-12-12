@@ -10,6 +10,193 @@ Installationen aktualisieren können.
 
 <!-- Einträge liegen als Fragmente in changelog.d/ (Format: changelog.d/README.md), nicht hier. Vorschau: python3 scripts/changelog-assemble.py --preview -->
 
+## [1.15.0] - 2026-12-12
+
+### Wichtig beim Update
+
+- **Bussen bleiben, wo sie gebraucht werden.** Organisationen mit Bussen, Bussentarif, Tarifgruppen, Pendenzen-Regeln, einer Vorlage mit eigenem Tarif oder einem Bussen-Block behalten die Bussen nach dem Update eingeschaltet. Alle anderen Organisationen – und neue – starten mit ausgeschalteten Bussen und schalten sie bei Bedarf unter *Einstellungen › Finanzen* ein. Jedes Abo mit Finanzen enthält das neue Modul «Bussen»; niemand verliert eine Funktion.
+
+- **`parser-worker`: Speicherlimit 1536 MB statt 768 MB.** Das grösste zulässige Bild braucht in einem Kindprozess bis rund 850 MB. Im Leerlauf bleibt der Dienst klein (Kindprozesse starten bei Bedarf). Wer das Limit in einem eigenen Override kleiner setzt, bekommt automatisch weniger gleichzeitige Plätze; sehr grosse Bilder werden dann als «zu gross» abgelehnt statt den Dienst zu beenden. Keine neue Einstellung in der `.env`, `scripts/deploy.sh` übernimmt die Änderung.
+
+- **«Entwürfe ansehen» öffnet keine Ablage und keine Fotos mehr (F-153).** Das Recht gibt nur noch Zugriff auf Dateien von Protokollen. Für Dokumente der Ablage braucht eine Rolle «Ablage ansehen», für Fotos «Fotos ansehen». Das betrifft vor allem die Standardrolle Kassier: Soll sie weiterhin Ablage oder Fotos sehen, die beiden Rechte unter *Zugriff › Rollen* ergänzen. Eigene Rollen mit «Entwürfe ansehen» bitte ebenso prüfen.
+
+- **Zweiter Faktor für die Rolle Kassier.** Rollen «bis vertraulich» (Admin, Präsident, Kassier) verlangen MFA. Bestehende Konten mit der Rolle Kassier haben nach dem Update 3 Tage Zeit, einen zweiten Faktor einzurichten; ohne Faktor ist auch der Claude-Zugang dieser Konten gesperrt. Schreiber, Leser und eigene Rollen bleiben «bis intern» und ohne neue MFA-Pflicht. Gespeicherte Exporte ohne Protokollbezug mit Finanz- oder Personendaten (Kassenbuch, Bussen-, Mitglieder- und Adresslisten) sind ab dem Update «vertraulich».
+
+- **Vertrauliche Inhalte nur mit zweitem Faktor.** Bestehende Protokolle bleiben «Intern» (auch mit Bussen; sie erscheinen in der Übersicht der Abweichungen). Neu abgeschlossene Protokolle mit Bussen oder Ein- und Austritten werden vertraulich: Mitglieder und die Rolle Schreiber sehen sie dann nicht mehr, ausser die Organisation erlaubt die Ausnahme. Die Rolle Schreiber kann vertrauliche Exporte (z. B. Kassenbuch, Mitgliederlisten) nicht mehr erstellen oder öffnen; Administration, Präsidium und Kasse nur mit Anmeldung über den zweiten Faktor.
+
+- **Fusszeilen-Angaben werden zu Organisationsangaben (Migration 1030, automatisch).** Was eine Organisation bisher in der A4-Fusszeile ihrer Erscheinungsbilder erfasst hatte, übernimmt das Update in die neuen Kontakt- und Rechnungsangaben (Wert des Standardprofils, sonst des ersten Profils mit Wert; nur gültige Werte). Profile mit genau diesem Wert bekommen eine neue Version, in der die Angabe der Organisation folgt; abweichende Werte bleiben als Übersteuerung. Freie Adressen werden in Strasse, Nr., PLZ, Ort und Land zerlegt, nicht eindeutige bleiben vollständig im Adresszusatz. Das Logo der Organisation erscheint beim ersten Öffnen der Bibliothek bzw. des Erscheinungsbilds unter Bilder und Schriften. Kein Knopf nötig. Die bisherigen Versionen der Profile bleiben wiederherstellbar.
+
+- **Passkey-Pflicht für Admins.** Wer eine Organisation verwalten darf (alle Rechte mit MFA-Pflicht) oder eine Rolle mit MFA-Pflicht hat, meldet sich ab diesem Update nur noch mit Passkey an und bestätigt nur noch damit – fest und ohne Übergangsfrist. Wer noch keinen Passkey hat, meldet sich einmal wie bisher an und richtet ihn danach direkt ein; Sitzungen ohne Passkey enden. Die Einstellung «MFA für diese Rolle verlangen» heisst jetzt «Passkey für diese Rolle verlangen». Kalender-Abo, CalDAV und der Claude-Zugriff liefern nichts, solange ein verlangter zweiter Faktor bzw. Passkey fehlt. Konten, deren Faktoren vor dem Update zurückgesetzt wurden und die noch keinen Passkey haben, brauchen einen neuen Einrichtungslink (Zugriff › Person › MFA). Organisationen mit nur einer Person mit Admin-Rechten sehen unter Zugriff › Sicherheit den Hinweis, eine zweite zu bestimmen.
+
+### Neu
+
+- **Abgaben: neue Übersicht und Detailseite.** Die Karten zeigen je Abgabe in Alltagssprache, für wen und bis wann gesammelt wird («Für jeden Anlass mit Tag «Teamanlass» · Jeweils bis 14 Tage nach dem Anlass»), dazu gross «1 von 9 · Anlässe mit Einreichung», «Nächster Anlass schliesst in 5 Tagen» bzw. «1 fehlt noch» und die Knöpfe «Link kopieren» und «Öffnen»; Bearbeiten und Löschen stehen im Aktionsmenü. Die Reiter heissen «Laufend» und «Abgeschlossen». Jede Abgabe hat eine eigene Detailseite mit dem Link für Einreichende (Kopieren, QR-Code zum Herunterladen), den Reitern Einreichungen, Dateien, Einstellungen und Verlauf und einer Tabelle mit den Filtern Alle, Fehlt, Abgegeben und Noch nicht offen. Der Assistent zeigt beim Prüfen eine Vorschau der Abgabeseite bzw. der Pendenz und führt mit «Etwas ändern» zurück; nach dem Erstellen gibt es den QR-Code gleich dazu. Auf dem Smartphone gleiche Zeile, Zahl und Filter.
+
+- **Adminportal: Benutzer direkt in der Organisation hinzufügen.** Im Reiter «Benutzer» einer Organisation legt «Benutzer hinzufügen» (auch bei leerer Liste) ein Konto mit vorgewählter, fester Organisation an – derselbe Dialog, dieselbe Bestätigung (Step-up) und dieselben Rechte wie unter «Benutzer». Danach wird die Liste neu geladen.
+- **Adminportal: Benutzer entfernen mit zwei Aktionen.** In «Benutzer» (Spalte Aktionen) und im Reiter «Benutzer» einer Organisation: «Login entfernen» (Konto, Sitzungen, Passwort und Faktoren weg, Person bleibt mit ihrer Geschichte) oder «Person löschen» (bestehende Löschung mit Löschjournal, nicht umkehrbar, Name eintippen). Mit Passkey-Bestätigung; der letzte Administrator einer Organisation bleibt geschützt.
+
+Doku: nicht nötig – Plattform-Admin-Konsole, keine Benutzerdoku. KI-Werkzeuge: nicht betroffen (im Adminportal läuft kein Assistent).
+
+- **Bussen ein- und ausschalten.** Unter *Einstellungen › Finanzen › Bussen* schaltet die Organisation das ganze Bussen-System ein oder aus (Recht «Einstellungen verwalten», im Verlauf protokolliert). Ausgeschaltet verschwinden Bussen überall: Protokoll-Blöcke und Bussen in Anwesenheit und Pendenzen, Bussenliste, Tarife und Regeln, Statistik, Dashboard, Dokumentvorlagen und Einrichtung; es entstehen keine neuen Bussen. Die Daten bleiben gespeichert und sind nach dem Einschalten wieder da; gebuchte Einnahmen bleiben in der Kasse. Bussen sind neu ein eigenes Abo-Modul «Bussen» (Pendenzen-Bussen bauen darauf auf).
+
+- **Dokument-Designer: direkt gestalten.** Vorlagen und Protokolle lassen sich jetzt direkt und ohne Umweg gestalten.
+  - **Einfach oder Erweitert:** Die Werkzeugleiste zeigt die Ebenen «Einfach» und «Erweitert», den Status «Entwurf», «Aktiv» bzw. «In Gebrauch» und als Hauptaktion «PDF herunterladen». «Veröffentlichen» heisst neu «So übernehmen». Im Modus «Einfach» gibt es die Reiter Design, Inhalt und Seite: Hauptfarbe als Farbkreise, Abschnitte zum Ziehen, Bausteine als Kacheln, fertige Kopf- und Fusszeilen (neu «Logo mittig»), Ränder Schmal/Normal/Breit und die Titelseite.
+  - **Einstellungen am Element:** Ein Klick in die Vorschau öffnet direkt über dem Element eine Leiste mit seinen wichtigsten Einstellungen, etwa Ausrichtung, Grösse und Farbe eines Titels oder die Darstellung der Pendenzen. «Mehr» öffnet alle Einstellungen. Neu lässt sich die Grösse des Logos in Kopf- und Fusszeile festlegen.
+  - **Neue Vorlage als Galerie:** «Neue Vorlage» im Document Studio zeigt «Leere Vorlage» und Vorschaukarten aller Designs im Erscheinungsbild der Organisation; ein Klick wählt, der Name wird vorgeschlagen.
+  - **«Design ändern» im Protokoll:** Im Kopf des Protokolls öffnet «Design ändern» ein Seitenpanel mit der Vorschau des echten Protokolls, Stil, Hauptfarbe und Abschnitten. «So übernehmen» gilt für die Gestaltung der Sitzungsvorlage, bestehende PDFs bleiben unverändert. Nutzen andere Sitzungsvorlagen dieselbe Gestaltung, nennt das Panel sie; ändern für alle darf, wer «Einstellungen verwalten» hat, alle anderen erhalten eine eigene Kopie für ihre Sitzungsvorlage.
+
+  Alles ist per Tastatur bedienbar. Sichtbar für «Vorlagen gestalten» mit Dokument-Designer im Abo.
+
+Doku: Benutzerdoku Dokumente und Protokolle nachgeführt. KI-Werkzeuge: nicht betroffen (Gestaltung, keine neuen Daten).
+
+- **Klassifizierung – Fundament.** Inhalte bekommen eine Stufe (öffentlich, intern, vertraulich); jede Rolle hat eine Höchststufe. Neue Standardrolle **Präsident** (bis vertraulich, ohne Administrationsrechte). Organisationen können erlauben, dass Protokolle trotz Bussen, Personal- oder Gesundheitsdaten «intern» bleiben dürfen (je Sitzungsvorlage). Angezeigt und wählbar wird die Stufe erst, wenn alle Ausgänge sie beachten.
+
+- **Markierung «Geteilt».** Dateien und Fotos, die ein aktiver Freigabe-Link gerade zeigt, und Alben mit einem aktiven Link tragen in der Ablage, in den Dateidetails und bei den Alben das Zeichen «Geteilt».
+
+- **Klassifizierung von Protokollen.** Jedes Protokoll zeigt im Kopf seine Stufe (Intern oder Vertraulich); ein Klick zeigt die Details. Neue Protokolle übernehmen die Stufe der Sitzungsvorlage. Wer das Protokoll bearbeitet, kann die Stufe erhöhen; senken geht nur mit Begründung und Bestätigung durch den zweiten Faktor und wird protokolliert. Enthält ein Protokoll Bussen oder Ein- und Austritte, wird es beim Abschliessen automatisch vertraulich – ausser die Organisation erlaubt unter Zugriff › Sicherheit, dass solche Protokolle «Intern» bleiben, und die Sitzungsvorlage schaltet das ein. Vertrauliche Protokolle lesen nur Personen, deren Rolle «Vertraulich» sieht und die mit dem zweiten Faktor angemeldet sind; in einem Lesekreis auch dessen Protokollführung (mit zweitem Faktor). Das PDF trägt den Vermerk «Vertraulich». Die neue Übersicht «Klassifizierungs-Abweichungen» zeigt Protokolle, deren Inhalt eine höhere Stufe verlangt, als sie tragen.
+
+- **Lesekreise.** Unter Einstellungen lassen sich Kreise aus Rollen und Personen anlegen (Recht «Lesekreise verwalten», standardmässig nur Administration). Eine Sitzungsvorlage kann einen Standard-Lesekreis haben, den neue Protokolle übernehmen; im Protokoll lässt er sich ändern. Hat ein Protokoll einen Lesekreis, lesen es Personen ohne Bearbeitungsrecht nur, wenn sie zum Kreis gehören – und erst nach dem Abschluss. Das gilt auch für Pendenzen, Dateien, PDFs, Suche, Statistik und die Claude-Verbindung. Ohne Lesekreis bleibt alles wie bisher; beim Update bekommt kein Protokoll einen Kreis.
+
+- **Listen aus CSV/Excel importieren.** Im Aktionsmenü einer Liste übernimmt *Importieren (CSV/Excel)* Einträge aus einer Datei: Spalten werden über ihre Namen zugeordnet (änderbar), Personen über Namen, Spitznamen oder E-Mail und Termine über Datum und Titel gesucht – unabhängig von Gross-/Kleinschreibung und Akzenten. Mehrdeutige oder nicht gefundene Werte lassen sich in der Vorschau wählen, fehlende Personen optional als Person ohne Login anlegen. Wahlweise aktualisiert der Import bestehende Einträge über eine Schlüsselspalte. *Beispiel anzeigen* zeigt das aktuelle Format der Liste mit Beispielzeilen, dazu eine Beispieldatei als CSV und Excel. Der Export der Liste hat dasselbe Format (Export → bearbeiten → Import). CSV-Dateien aus Excel unter Windows werden ebenfalls gelesen.
+
+- **Mails von hocX kommen zuverlässiger an.** Als Absender steht «*Organisation* via hocX», Antworten gehen an eine echte Kontaktadresse statt an eine noreply-Adresse, und die Fusszeile nennt den Grund der Mail mit einem Link zu den Benachrichtigungs-Einstellungen (alle Sprachen). Das Logo der Organisation erscheint zuverlässig; Gmail zeigt keinen leeren Anhang «noname» mehr.
+- **Prüfung der Mail-Domain im Systemmonitor.** hocX prüft täglich, ob die öffentlichen Einträge der Absender-Domain für eine gute Zustellbarkeit richtig gesetzt sind, und meldet Abweichungen unter System.
+
+Doku: nicht nötig – Betrieb (Systemmonitor der Plattform), Mails ändern sich ohne Bedienung. KI-Werkzeuge: nicht betroffen.
+
+- **Kontakt- und Rechnungsangaben der Organisation.** Adresse (Strasse, Nr., Adresszusatz, PLZ, Ort, Land), Telefon, E-Mail, Website, Bank, IBAN, UID / Handelsregister und ein freier Text gehören jetzt zur Organisation: erfasst im Einrichtungs-Assistenten (Schritt «Organisation», alles freiwillig) und unter Einstellungen › Organisation › Profil. IBAN (Prüfziffer, Länge für CH/LI), UID (CHE-123.456.789 mit Prüfziffer, sonst freier Handelsregistertext), E-Mail, Website und PLZ werden geprüft. Bank und IBAN sind intern: sichtbar nur für «Einstellungen verwalten» und in der Fusszeile von Dokumenten, nicht im Claude-Zugriff.
+- **A4-Fusszeile folgt der Organisation.** Das Erscheinungsbild zeigt die Organisationswerte; je Angabe gibt es nur noch den Schalter «Anzeigen» und bei Bedarf «Übersteuern» (gilt nur für dieses Erscheinungsbild, «Wie Organisation» setzt zurück). Die Adresse steht einzeilig («Strasse Nr., PLZ Ort», Standard) oder mehrzeilig.
+- **Logo der Organisation im Erscheinungsbild und in der Bibliothek.** Hauptlogo und Signet folgen ohne eigenes Bild dem Logo der Organisation (bisher war das Signet leer); «Wie Organisation» setzt ein eigenes Bild zurück. Das Logo liegt automatisch unter Document Studio › Bilder und Schriften (Kategorie Logos) und folgt Änderungen im Profil, ohne Dubletten; wird es im Profil entfernt, verschwindet der Eintrag bzw. bleibt als gewöhnliches Bild, wenn eine Vorlage ihn verwendet.
+
+- **Passkey verloren: sicherer Notweg.** Setzt eine zweite Person mit Admin-Rechten die Passkeys eines Pflicht-Kontos zurück, erhält die Person einen Einmal-Link an ihre Login-Adresse; der neue Passkey entsteht nur mit diesem Link und dem Passwort. Alle anderen Admins werden informiert, heikle Aktionen sind danach 48 Stunden gesperrt, und während einer Änderung der Login-Adresse ist kein Zurücksetzen möglich. Ohne zweite Person setzt der hocX-Support nach einer Identitätsprüfung und 24 Stunden Wartefrist zurück; die Organisation sieht das vorher und kann abbrechen. Nach der Einrichtung empfiehlt hocX einen zweiten Passkey (direkt danach ohne Schutzfrist), das Profil zeigt «Synchronisiert» bzw. «Nur auf diesem Gerät», und Geräte ohne Passkey-Unterstützung erhalten einen klaren Hinweis auf Handy (QR-Code) oder Sicherheitsschlüssel.
+
+- **Pendenzen im neuen Design.** Liste, Erfassen und Sammelpendenzen sind übersichtlicher und schneller bedienbar.
+  - **Liste, Board und Kalender:** Der Umschalter oben rechts wechselt zwischen den drei Ansichten; der Kalender ist kein eigener Dialog mehr. Sammelpendenzen mit gemeinsamer Frist stehen nach Datum einsortiert, abweichende Fristen daneben («Rahel bis 28.02.»). «Meine Aufgaben» hat den Knopf «Datei hochladen» direkt in der Zeile. Schlägt das Abhaken fehl, springt der Status zurück und die Meldung bietet «Erneut versuchen».
+  - **Neue Pendenz:** Gewählte Personen stehen als Chips. Über «Person oder Gruppe …» lassen sich die heutigen Mitglieder einer Rolle oder eines Lesekreises einmalig einfügen. Die Fälligkeit lässt sich mit «Nächste Sitzung», «In 2 Wochen» und «Ende Monat» (z. B. «Ende Dezember») wählen, und «Als Abgabe einsammeln» geht schon beim Erstellen. Strg/⌘+Enter erstellt die Pendenz.
+  - **Sammelpendenz im Detail:** Kennzahlen (Erledigt, Überfällig, Nächste Frist), die Filter «Überfällig» und «Öffnet später» und eine Tabelle mit Anlass, Frist und Busse je Person. Beträge sehen nur Personen mit Kassen- oder Berichtsrecht, alle anderen «Busse läuft». Eine Zeile in Klartext zeigt, ob Bussen automatisch anfallen, und lässt sich umschalten.
+  - **Die eigene Pendenz:** Wer Teil einer Sammelpendenz ist, sieht die eigene Frist, die Zahl der Beteiligten ohne Namen und – mit Pendenzen-Bussen – welche Busse anfällt («CHF 10.00, falls die Datei nach dem 31.01. fehlt»). **Als erledigt markieren** erledigt sie in einem Schritt.
+  - **Auf dem Smartphone:** Sammelpendenzen lassen sich in der Liste aufklappen und zeigen Personen mit Status, Frist und «Busse läuft»; ein Tipp öffnet die Pendenz der Person.
+
+Doku: Benutzerdoku Pendenzen nachgeführt. KI-Werkzeuge: nicht betroffen (gleiche Daten, neue Darstellung).
+
+- **Document Studio: Kopf- und Fusszeile je Vorlage.** Je Vorlage gilt für Kopf- und Fusszeile «Wie im Erscheinungsbild» (Standard, inkl. A4-Fusszeile), «Angepasst» oder «Ausgeblendet». Angepasst bleiben nur die selbst geänderten Angaben fest (Logo, Titel, Datum, Linien, Seitenzahl, Dokumentnummer, Text, A4-Fusszeile und ihre Felder), alles andere folgt weiter dem Erscheinungsbild. Einzelne Angaben lassen sich zurücksetzen.
+
+- **Termine: Import und Export über alle Felder im selben Format.** Der Import (CSV/Excel) liest jetzt alle Felder eines Termins: Uhrzeiten, Standort, Programm, Abgesagt, Personen (Organisatoren, Leitungsteam, Teilnehmer, Spezial 1–3 über Name oder E-Mail, nur eindeutige Treffer, sonst Hinweis in der Vorschau) und alle Spezialfelder. Der CSV/Excel-Export der Terminseite liefert genau diese Spalten, so lässt sich eine exportierte Datei bearbeiten und ohne Umbenennen wieder importieren. Neu im Import-Dialog: «Beispiel anzeigen» mit allen Spalten (Beschreibung, erlaubte Werte, Pflicht) und Beispielzeilen aus den Daten der eigenen Organisation sowie «Beispieldatei herunterladen» als Excel oder CSV. Erkannt werden Spaltennamen auf Deutsch, Englisch, Französisch und Italienisch, die bisherigen Spaltennamen sowie Excel-Datumswerte.
+
+### Geändert
+
+- **Externe Quellen: Zeitraum der Feiertage und Schulferien einstellbar.** Der Standard ändert sich nicht: hocX lädt weiter vom 1. Januar des laufenden bis Ende des übernächsten Jahres, auch für bestehende Verbindungen (beim Update gehen keine Termine verloren). Neu lässt sich unter «Termine voraus laden» alternativ ein rollierender Zeitraum ab heute wählen (3, 6, 12, 18 oder 24 Monate).
+- **Feiertage und Schulferien kommen aus einem gemeinsamen Zwischenspeicher.** Die öffentlichen Daten der OpenHolidays API werden einmal pro Land, Art und Jahr und Tag abgefragt, nicht mehr von jeder Organisation einzeln; bei einem Ausfall der API gilt bis zu 7 Tage der letzte Stand.
+
+- **Sammelpendenz: Busse im Dialog.** Der Dialog der Sammelpendenz hat den Kasten «Busse»; die Einstellung gilt für alle Personen und wird in deren Pendenzen übernommen. Im Board zeigt eine Einzelpendenz einer Sammelpendenz ihren Fortschritt.
+- **Protokollsuche für Screenreader.** Die Trefferliste meldet den aktiven Treffer (Combobox mit `aria-activedescendant`).
+- **Zahlen und Zeiten in der eigenen Sprache.** Bussen-Beträge und -Daten im Protokoll, Word-Import-Warteschlange, Datei-Pipeline, Systemstatus und Sicherheitsseiten der Plattform folgen der Oberflächensprache.
+- **Systemstatus.** Job-Probleme nennen den lesbaren Jobtitel statt des technischen Namens; alle Prüfungen sind in Gruppen einsortiert (weniger unter «Weitere»).
+- **Erscheinungsbild.** Lässt sich die Dokumentsprache nicht laden, erscheint eine Meldung statt eines stumm gesperrten Feldes.
+- **Fehlende Texte.** Zwei Mail-Arten im Versandprotokoll (neue Anlässe, Speicherschwelle) sind übersetzt; die Übersetzungs-Prüfung gleicht jetzt Job-Namen, Systemprüfungen, Mail-Arten und Überspringgründe des Backends mit den Texten ab.
+
+- **Passwortmanager bieten «Speichern?» zuverlässiger an.** Beim Festlegen des Passworts über die Einladung oder «Passwort vergessen» und beim Ändern im Profil haben die Felder jetzt Namen und ein lesbares Benutzername-Feld. Nach dem Speichern wechselt die Adresse (der Schritt «Zweiter Faktor» hat eine eigene), und Chromium-Browser erhalten das neue Passwort direkt zum Speichern. «Zurück» bleibt im Ablauf. Das Passwort wird nirgends sonst abgelegt.
+
+Doku: Hinweis in der Benutzerdoku «Konto» ergänzt.
+
+- Protokoll-Editor: Ausgeblendete Blöcke erklären per Hilfe-Symbol, warum sie abgeschwächt erscheinen, ob sie ins PDF kommen und wo die Einstellung liegt. Die Gliederung links wird auf breiten Bildschirmen breiter, damit Titel weniger abgeschnitten werden.
+
+- **Einrichtung › Mitglieder › manuell erfassen:** Es gibt immer genau eine leere Zeile mehr als ausgefüllte. Sobald in der letzten Zeile etwas steht, erscheint darunter automatisch eine neue; der Knopf «Weitere Zeile» entfällt. Wird eine Zeile wieder geleert, verschwinden überzählige leere Zeilen am Ende, sobald der Fokus die Zeile verlässt.
+
+- **Termine: spätere Zyklen immer sichtbar.** Die Terminliste zeigt neben dem aktuellen jetzt auch alle späteren Zyklen (auch unter «Kommend» und «Alle»). Im Menü «Ansicht» schaltet «Auch frühere Zyklen anzeigen» (standardmässig aus) nur noch frühere Zyklen dazu. Die Einstellung wurde nie gespeichert, es ist keine Migration nötig.
+
+Doku: Benutzerdoku Termine und Zyklen nachgeführt.
+
+### Behoben
+
+- **Eigene Gestaltung einer Sitzungsvorlage.** Ein doppelter Klick auf «Nur hier anpassen» legt keine zweite, verwaiste Kopie mehr an (F-130), und die Kopie nimmt den aktiven Stand statt eines offenen Entwurfs im Designer.
+- **Vermerk «Vertraulich» im PDF.** Der Vermerk steht jetzt im Vordergrund jeder Seite und immer schwarz auf weiss; Kopfzeilen, Farbbänder oder Farben einer Vorlage können ihn nicht mehr verdecken.
+
+- **Fotoalben:** Wird ein Foto gelöscht, während es gerade einem Album hinzugefügt wird, bleibt kein leerer Eintrag mehr zurück, und die Anzahl Fotos im Album stimmt. Bereits vorhandene leere Einträge entfernt das Update automatisch.
+- **Plattform-Verwaltung:** Höchstens ein Abo ist «empfohlen», auch wenn zwei Personen gleichzeitig speichern. Gleichzeitiges Ändern der Module eines Abos, eines Planwechsels und der Module einer Organisation wartet aufeinander, statt Änderungen zu verlieren oder abzubrechen.
+- **Schweizer Datum:** Übersicht (Pendenzen überfällig, nächste Termine, Anzahlen), Vertragsende in der Plattform-Verwaltung, Terminabfrage des Assistenten, Videoimport und Cloud-Import rechnen «heute» nach Schweizer Zeit statt nach UTC (zwischen Mitternacht und 1 bzw. 2 Uhr war es noch der Vortag). Die Tagesauswertung der Alarmregeln unter Plattform-Sicherheit ebenso.
+- **Backups:** Die tägliche Prüfung im nächtlichen Wartungsfenster fällt nicht mehr gelegentlich einen Tag aus, wenn der Lauf am Vortag spät im Fenster endete.
+
+Doku: nicht nötig – Fehlerbehebungen ohne neue Bedienung.
+
+- **Abgabebox: Upload während einer Änderung an der Abgabe.** Wird ein Abgabefeld geschlossen, eine Abgabe deaktiviert oder vom Link genommen oder der Link entzogen, während ein Upload läuft, prüft hocX vor dem Speichern erneut und verwirft die Dateien mit einer eigenen Meldung (Abgabebox und persönlicher Link).
+- **Abgaben: Zurückgezogene wiederherstellen** hält die erlaubte Anzahl Dateien je Abgabefeld ein; «Wieder aufschalten» läuft bei gleichzeitigen Aufrufen nacheinander.
+- **Abgabebox-Oberfläche:** Lädt der Sicherheitscheck nicht, erscheint eine Meldung mit «Erneut versuchen» statt endlos «läuft…». Nach dem Upload und nach «Datei entfernen» bleibt der Tastaturfokus auf der Seite. «Erneut versuchen» auf der Fehlerseite lädt die Daten neu. Dokumente mit ausgeschöpfter Dateizahl heissen «Vollständig» statt «Offen». Der Wartungshinweis nennt bei einem Ende an einem anderen Tag auch das Datum, die Prüfseite meldet zu viele Prüfungen verständlich, und die Prüfseite nutzt auf dem Smartphone denselben Umbruch wie der Rest.
+- **Fotos: Album-Zähler und geteilte Alben.** Von der Virenprüfung gesperrte Dateien zählen in den Album-Zahlen nicht mehr mit. In geteilten Alben gelten «Beste» und «Aus Album entfernen» eines Partners nur, solange die Freigabe besteht, und nur für Fotos, die er sieht.
+- **Robustere Zahlenauswertung** in Organisations-Import/-Kopie, der Personenliste der Termine und beim Cloud-Import (Google Drive).
+
+Doku: Benutzerdoku Abgabebox (Abgabefeld schliessen, persönlicher Link) nachgeführt.
+
+- **Konto und Personen: verständliche Fehlermeldungen in allen Sprachen.** Fehlt für einen Login die E-Mail-Adresse oder das Passwort, liegt der Austritt vor dem Eintritt oder ist eine E-Mail-Adresse ungültig, erscheint die Meldung übersetzt statt als deutscher bzw. englischer Rohtext. Ein Passwort für eine Person ohne Login wird abgelehnt statt still gespeichert; Rollen und Standardrolle zugleich anzugeben ist nicht mehr möglich.
+- **Mitgliederliste:** Ausgetretene Personen erscheinen beim Login nicht mehr als «Aktiv». Die Mehrfachaktion «Einladen» nennt bei einer bereits vergebenen Login-Adresse diesen Grund statt «Schutzregel». Wird ein Login gleichzeitig zweimal eingeschaltet, meldet hocX nicht mehr fälschlich «Benutzerlimit erreicht». Ein doppelt abgeschickter Personen-Import legt keine Dubletten mehr an (gleiche Namen bleiben erlaubt).
+- **Sicherheit › Aktivität:** «Sitzungen beenden» sagt bei einem Konto mit mehr Berechtigungen, warum es nicht geht, statt nur «fehlgeschlagen».
+- **Bussentarife:** Wer die Finanzen sehen darf, sieht auch die Tarif-Zuordnung der Personen (wie in der Mitgliederliste); zuweisen bleibt der Bussenverwaltung vorbehalten.
+- **Mitteilungen an Personen ohne Login:** Die E-Mail-Adresse wird beim Speichern geprüft; eine ungültige ältere Adresse wird beim Versand übersprungen statt mehrfach erfolglos versucht.
+- **Anfragen mit `NaN` oder `Infinity`** in JSON werden mit einer Validierungsmeldung abgelehnt statt mit einem Serverfehler.
+
+Doku: Benutzerdoku «Benachrichtigungen › Personen ohne Login» nachgeführt (gültige Adresse, Recht zum Einschalten).
+
+- **Links mit Button-Optik** (z. B. «Erscheinungsbild öffnen» im Einrichtungsassistenten) haben dieselbe Schrift wie Buttons, bleiben einzeilig und schrumpfen nicht mehr.
+
+- **Grosse Fotos und Videos bringen die Verarbeitung nicht mehr zum Absturz.** Mehrere sehr grosse Fotos gleichzeitig konnten den Dienst für die Datei- und Fotoanalyse wegen Speichermangel beenden. hocX verarbeitet grosse Bilder jetzt nacheinander und lehnt ein Bild, das zu gross ist, sauber mit «Bild zu gross» ab, statt den Dienst zu treffen.
+- **Fotoanalyse übersteht kurze Unterbrüche.** War der Dienst kurz ausgelastet oder startete neu, schlug die Analyse von Fotos bisher fehl, teils über eine Stunde lang. Jetzt wartet hocX und versucht es später erneut; Fotos, die sich auch dann nicht analysieren lassen, werden nicht endlos wiederholt.
+- **HDR-Videos vom iPhone** brauchen beim Umwandeln deutlich weniger Speicher; das Ergebnis sieht gleich aus.
+
+Doku: nicht nötig – Behebung ohne Bedienung.
+
+- **Bussenliste im PDF wie im Editor.** Das Protokoll-PDF zeigt jetzt auch die noch offenen Bussen früherer Protokolle, so wie der Editor sie unter «Offene Bussen aus früheren Protokollen» zeigt (gleiche Einstellungen für Konto, Zeitraum und «nur offene»). In abgeschlossenen Protokollen erscheinen in Editor und PDF nur Bussen aus abgeschlossenen Protokollen, und nur aus Protokollen, die man lesen darf.
+- **Anwesenheit ohne Status zählt als abwesend** – in Statistik, Kennzahlen und neu auch in der Anwesenheitsmatrix und deren Quote. Fehlerhafte Anwesenheitseinträge werden beim Speichern abgelehnt und bringen die Statistik nicht mehr zum Scheitern.
+- **Pendenzen:** Beim Anlegen nennt die Fehlermeldung den Grund (z. B. verantwortliche Person nicht mehr verfügbar) statt «Todo could not be created». Ältere Pendenzen und Aufgabenpaket-Aufgaben mit mehr als 50 Tags lassen sich wieder bearbeiten; die Höchstzahl gilt nur, wenn die Tags selbst geändert werden.
+- **Neue Protokolle ohne anlegende Person** (Word-Import, automatisches Folgeprotokoll) übernehmen offene Pendenzen des Vorgängers nur, wenn alle künftigen Leser den Vorgänger lesen dürfen; sonst steht wie beim Anlegen ein neutraler Hinweis am Block.
+- **Document Studio:** Beträge mit Währung bekommen im CSV kein vorangestelltes Apostroph mehr. Bedingungen «vorhanden/leer/Anzahl» behandeln Zahlenfelder als Anzahl (0 = leer). Dateinamen schreiben Umlaute und Akzente um («Praesenzliste» statt «Pr-senzliste»). Kontostand und Buchungsliste eines Dokuments beruhen auf demselben Stand. Protokoll-Finanzblöcke zeigen auch bei sehr vielen Buchungen alle gewählten Buchungen.
+- **Word-Import:** Versionsnummern und dreistellige Zahlen werden nicht mehr als Datum gelesen.
+- **Listen:** Namen und Spaltentitel aus Leerzeichen werden abgelehnt; ungültige Personen- oder Termin-IDs in Listenwerten ergeben eine verständliche Meldung. Der Name einer Busse hat eine Längengrenze.
+- **PDF-Aufträge:** Ein als hängend neu gestarteter Auftrag wird nicht mehr vom verspäteten ersten Lauf überschrieben.
+- **Echtheitsprüfung:** Nachricht und Begründung der Organisations-Bestätigung sehen nur Personen mit «Einstellungen verwalten», die übrigen Leser nur den Stand.
+- **Datenauskunft:** Telefonnummern, Namen von Gästen ohne Eintrag in der Personenliste und Zellen von Tabellen werden in Erwähnungen geschwärzt bzw. einzeln ausgegeben; in der eigenen Auskunft fehlen Titel von Protokollen, die die Person noch nicht lesen darf.
+
+Doku: Benutzerdoku Statistik, Vorlagen (Bussenliste), Echtheitsprüfung und Datenauskunft nachgeführt.
+
+- **Protokoll löschen und Anliegen:** Im Editor erfasste Anliegen werden mit dem Protokoll gelöscht. Vorab eingereichte Anliegen warten wieder auf die nächste passende Sitzung; der Löschdialog weist darauf hin.
+- **Vier-Augen-Prinzip:** Als Verfasser gelten alle, die ein Protokoll angelegt oder darin Inhalt geschrieben haben. Ein automatisch angelegtes Folgeprotokoll zählt nur, wer darin selbst schreibt. Bestehende Protokolle übernehmen beim Update die bisherigen Verfasser und den Änderungsverlauf.
+- **Gleichzeitiges Bearbeiten:** Wurde eine Buchung inzwischen von jemand anderem geändert, überschreibt Speichern sie nicht mehr; eine Meldung bietet «Erneut laden» an. Rollen eines Termins (Organisation, Leitung, Teilnehmende, Spezialrollen) werden weiterhin zusammengeführt; ganze Listen ohne Ausgangsstand lehnt der Server ab, wenn der Termin inzwischen geändert wurde.
+- **Bussen aus Entwürfen:** Im Editor eines offenen Protokolls tragen Bussen aus noch nicht abgeschlossenen Protokollen den Hinweis «nicht im PDF – aus einem Entwurf»; das PDF zeigt nur Bussen aus abgeschlossenen Protokollen.
+
+Doku: Benutzerdoku Anliegen, Rollen (Vier-Augen-Prinzip) und Vorlagen (Bussenliste) nachgeführt.
+
+- **Sammelpendenz aus einer Abgabe: Fristen und Bussen je Person.** Die Sammelpendenz zeigt unter «Mit Abgabe» die nächste Frist ihrer offenen Personen und wie viele überfällig sind («Nächste Frist 23.01. · 1 überfällig»). Personen mit verpasster oder bald fälliger Frist stehen zusätzlich einzeln in «Überfällig» bzw. «Nächste 14 Tage» (Liste und Smartphone, sichtbar für alle, die die Sammelpendenz sehen); aufgeklappt zeigt jede Person ihre Frist. Später dazugekommene Personen übernehmen die Busse-Einstellung der Sammelpendenz (bestehende Pendenzen werden beim Abgleich automatisch angeglichen, bereits bewertete nie), jede Person wird nach ihrer eigenen Frist gebüsst. «Person hinzufügen» an einer eingesammelten Sammelpendenz gibt die übliche Frist statt der des ersten Felds. Bei ausgeschalteten Bussen zeigt die Bussenliste keine laufenden Bussen mehr.
+
+- **Einrichtung › Erscheinungsbild: gewählte Farbe kommt im Document Studio an.** Wer im Assistenten eine Farbe (z. B. aus dem Logo) wählt und danach «Erscheinungsbild öffnen» anklickt, sah im Document Studio noch die Standardfarben, weil die Wahl erst mit «Weiter» gespeichert wurde. Der Link speichert eine noch offene Wahl jetzt zuerst ins Standard-Erscheinungsbild und öffnet es danach.
+
+Doku: nicht nötig – Verhalten entspricht der bestehenden Beschreibung.
+
+- **Vier-Augen-Prinzip, Restpunkte:** Wer in einem Protokoll jemanden entschuldigt oder wieder auf unentschuldigt setzt, Bussen erfasst, im Protokoll löscht oder einkassiert oder eine Pendenz inhaltlich bearbeitet (Titel, Text, Frist, Personen), gilt als Schreibende und darf es nicht selbst abschliessen. Blosses Abhaken einer Pendenz (erledigt/offen) zählt nicht, wie ein Statuswechsel des Protokolls.
+- **Datenauskunft, Organisationsexport und -import:** Die Auskunft über die eigenen Daten nennt neu die Protokolle, bei denen die Person als schreibend erfasst ist (nur Nummer und Datum). Organisationsexport und -import übernehmen diese Zuordnung; Konten, die im Zielsystem nicht aufgelöst werden, entfallen wie bei den übrigen Zugriffen.
+
+Doku: nicht nötig – Ergänzung der bereits dokumentierten Vier-Augen-Regel.
+
+- Pendenzen: «Pendenz öffnen» im Detail einer Sammelpendenz öffnet die Pendenz der Person direkt im Dialog, ohne die Seite neu zu laden.
+
+Doku: nicht nötig – Verhalten wie beschrieben, nur ohne Neuladen.
+
+- **Termine: sporadischer Fehler 500 beim Anlegen, Ändern und Löschen.** Wurde gleichzeitig eine Abgabe gelöscht, brach der Abgleich der Abgaben-Pendenzen nach der Terminänderung mit einem Fehler ab. Verschwundene Abgaben werden jetzt übersprungen.
+
+### Sicherheit
+
+- **Datenbank-Härtung:** Einzelne Hilfsfunktionen und Regeln der Datenbank für die öffentliche Abgabebox und geteilte Fotoalben geben keine Auskunft mehr über andere Organisationen und lassen nur Verweise innerhalb der eigenen Organisation zu.
+
+- **Vertrauliches verlässt hocX nicht mehr über Links, Abos oder Claude.** Freigabe-Links zeigen höchstens «intern»: vertrauliche Dateien und Alben lassen sich nicht teilen, und wird etwas nach dem Teilen vertraulich, verschwindet es bei jedem Abruf sofort aus dem Link. Bestehende Links mit internen Inhalten laufen unverändert weiter. Kalender-Abos (ICS, CalDAV) zeigen keine vertraulichen Termine und Pendenzen aus vertraulichen Protokollen. Der Claude-Zugriff gibt höchstens «intern» heraus, auch wenn die Rolle mehr sehen darf; jedes ausgegebene Objekt wird dafür nochmals geprüft.
+- **Vorschauen werden bei jedem Abruf geprüft.** Vorschaubilder, Ansichten und Inhalte von Dateien lagen bisher bis zu sieben Tage ungeprüft im Browser-Cache. Jetzt fragt der Browser jedes Mal nach; ein entzogenes Leserecht, ein widerrufener Link oder eine hochgestufte Datei wirkt sofort. Unveränderte Bilder werden dabei nicht erneut übertragen.
+
+- **Lesekreise enger.** Offene Pendenzen werden nur in ein Folgeprotokoll mit demselben Lesekreis und gleicher oder höherer Stufe übernommen. Kommende Sitzungen mit Lesekreis erscheinen Personen ausserhalb des Kreises nur als Termin (Datum, Zeit, Ort). Offene Anliegen einer Sitzungsvorlage mit Lesekreis sehen nur Mitglieder des Kreises und Personen mit «Entwürfe ansehen».
+
+- **«Entwürfe ansehen» öffnet keine Ablage und Fotos mehr.** Das Recht gibt nur noch Zugriff auf Dateien von Protokollen; Dokumente der Ablage brauchen «Ablage ansehen», Fotos «Fotos ansehen» (betrifft z. B. die Standardrolle Kassier; siehe «Wichtig beim Update»).
+
+- **Passkey-Prüfung gehärtet.** Die Passkey-Anmeldung und -Bestätigung von Organisationskonten prüft jetzt gleich streng wie der Plattform-Admin-Pfad: jeder Anmeldevorgang gilt für genau einen Versuch, ein Passkey mit auffälligem Zähler wird gesperrt, und Fehlermeldungen nennen keine Prüfdetails mehr. Zusätzlich lehnt hocX Passkey-Abfragen aus fremden Seiten ab und merkt sich, ob ein Passkey synchronisiert ist; das Profil zeigt «Synchronisiert», «Nur auf diesem Gerät» bzw. «Gesperrt».
+
+- **Anmeldung und Sitzungen gehärtet.** Wird eine neue Login-Adresse wirksam, enden alle Sitzungen auch im Sitzungsregister. Entfernt eine Plattform-Administratorin einen eigenen Passkey, enden ihre übrigen Sitzungen; die laufende bleibt mit unverändertem Ende. Offene Anmeldevorgänge werden nach einem Zurücksetzen genauer beendet. Der alte Weg für Domain-Wechsel-Links ist entfernt; deren Begrenzung zählt nun je Link und ist je Netzadresse grosszügiger (viele Personen hinter einem gemeinsamen Anschluss). Weitere kleine Härtungen bei Live-Verbindungen, Statistik-Neuberechnung und Sitzungsprüfung.
+- **Mitteilungen an Personen ohne Login** einschalten bzw. bei eingeschalteten Mitteilungen eine neue Adresse eintragen darf nur noch, wer «Benutzer & Rollen verwalten» hat.
+
 ## [1.14.0] - 2026-12-10
 
 ### Wichtig beim Update

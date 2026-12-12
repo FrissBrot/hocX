@@ -78,45 +78,9 @@
 
 .mobile-neutral-pill { display: inline-flex; align-items: center; padding: 2px var(--space-2); border-radius: var(--radius-pill); font-size: var(--text-xs); font-weight: 500; background: var(--neutral-bg); color: var(--neutral-fg); }
 
-/* Abgaben: offene, überfällige und noch nicht eröffnete Elemente unter dem Fortschritt (1.14).
-   Liste am Desktop (Bereich submissions) und mobil, daher global. */
-.subm-outstanding {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-  margin-top: var(--space-1);
-}
-
-.subm-outstanding-chip {
-  display: inline-flex;
-  padding: 0;
-  border: none;
-  border-radius: var(--radius-pill);
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-}
-
-.subm-outstanding-chip:hover .badge {
-  box-shadow: inset 0 0 0 1px var(--border-strong);
-}
-
-.subm-outstanding-chip-static {
-  display: inline-flex;
-}
-
 .submission-link-section {
   border-top: 1px solid var(--border);
   padding-top: var(--space-3);
-}
-
-.subm-clamav {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--text-xs);
-  color: var(--muted);
-  white-space: nowrap;
 }
 
 .subm-clamav-dot {
@@ -128,201 +92,12 @@
   color: var(--border);
 }
 
-.subm-clamav-online .subm-clamav-dot {
-  background: var(--success);
-  color: var(--success);
-  animation: subm-pulse-dot 2.2s ease-in-out infinite;
-}
-
-.subm-clamav-offline .subm-clamav-dot {
-  background: var(--danger);
-  color: var(--danger);
-}
-
 .subm-new-button {
   width: auto;
   min-width: 0;
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-}
-
-.subm-sidebar-icon-button {
-  --button-hover-bg: var(--panel-solid);
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  --button-bg: var(--panel-solid);
-  background: var(--button-bg);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  color: var(--text);
-  font-size: var(--text-xs);
-  min-height: 0;
-  line-height: var(--leading-none);
-  transition: transform var(--dur-fast) ease, border-color var(--dur-fast) ease, color var(--dur-fast) ease;
-}
-
-.subm-sidebar-icon-button:hover {
-  transform: translateY(-1px);
-  border-color: color-mix(in srgb, var(--accent) 40%, transparent 60%);
-}
-
-.subm-sidebar-icon-button-danger:hover {
-  color: var(--danger);
-  border-color: color-mix(in srgb, var(--danger) 40%, transparent 60%);
-}
-
-/* ── Summary progress bar ── */
-
-.subm-summary {
-  margin-top: var(--space-2);
-}
-
-.subm-summary-list {
-  width: 170px;
-  flex-shrink: 0;
-  margin-top: 0;
-}
-
-.subm-summary-detail {
-  flex: 1;
-  min-width: 0;
-  margin-top: 0;
-}
-
-.subm-summary-detail-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.subm-summary-detail-row .subm-summary-track {
-  flex: 1;
-  height: 10px;
-}
-
-.subm-summary-detail-count {
-  flex-shrink: 0;
-  font-weight: 700;
-  font-size: var(--text-md);
-  color: var(--success);
-  white-space: nowrap;
-}
-
-.subm-summary-track {
-  height: 4px;
-  border-radius: var(--radius-xs);
-  background: var(--border);
-  overflow: hidden;
-  display: flex;
-  gap: 1px;
-}
-
-.subm-summary-segment {
-  border-radius: var(--radius-xs);
-  flex-shrink: 0;
-  transition: width 0.5s cubic-bezier(0.16, 1, 0.3, 1); /* design-ok: Fortschrittsbalken, laengere Animation */
-}
-
-.subm-summary-segment-clean { background: var(--success); }
-
-.subm-summary-segment-closed { background: var(--muted); }
-
-.subm-summary-segment-quarantine { background: var(--warning); }
-
-.subm-summary-segment-infected { background: var(--danger); }
-
-.subm-summary-caption {
-  font-size: var(--text-xs);
-  color: var(--muted);
-  margin-top: var(--space-1);
-  display: block;
-}
-
-.subm-pulse {
-  animation: pulse 2s infinite;
-}
-
-/* ── Assignment detail popup ── */
-
-.subm-detail {
-  gap: var(--space-4);
-}
-
-.subm-participant-list {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.subm-participant-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-2) var(--space-2);
-  border-radius: var(--radius-md);
-  cursor: pointer;
-  transition: background var(--dur-fast) ease;
-  animation: subm-fade-in var(--dur-slow) ease both;
-}
-
-.subm-participant-row:hover {
-  background: color-mix(in srgb, var(--accent) 5%, transparent 95%);
-}
-
-.subm-avatar-lg {
-  width: 34px;
-  height: 34px;
-  font-size: var(--text-sm);
-}
-
-.subm-avatar.subm-avatar-empty {
-  background: transparent;
-  border: 1px dashed var(--border-strong);
-  color: var(--muted);
-}
-
-.subm-participant-info {
-  flex: 1;
-  min-width: 0;
-}
-
-.subm-participant-name {
-  font-weight: 600;
-  font-size: var(--text-md);
-  color: var(--text);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.subm-participant-meta {
-  font-size: var(--text-sm);
-  color: var(--muted);
-  margin-top: 1px;
-}
-
-.subm-participant-status {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  flex-shrink: 0;
-}
-
-.subm-detail-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  flex-wrap: wrap;
-  margin-top: var(--space-1);
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--border);
 }
 
 .subm-responsible {
@@ -395,37 +170,6 @@
   max-width: none;
 }
 
-.subm-verified {
-  display: inline-flex;
-  color: var(--success);
-  flex-shrink: 0;
-}
-
-.subm-file-download-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  padding: 0;
-  min-height: 0;
-  flex-shrink: 0;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  --button-bg: transparent;
-  background: var(--button-bg);
-  --button-hover-bg: transparent;
-  color: var(--muted);
-  cursor: pointer;
-  transition: color var(--dur-fast) ease, border-color var(--dur-fast) ease, transform var(--dur-fast) ease;
-}
-
-.subm-file-download-button:hover {
-  color: var(--accent);
-  border-color: color-mix(in srgb, var(--accent) 40%, transparent 60%);
-  transform: translateY(-1px);
-}
-
 .subm-reopen-button { --button-hover-bg: color-mix(in srgb, var(--warning) 12%, transparent 88%);
   width: auto;
   min-width: 0;
@@ -438,28 +182,6 @@
   min-width: 0;
   color: var(--danger);
   border-color: color-mix(in srgb, var(--danger) 40%, transparent 60%);
-}
-
-/* ── Loading skeleton ── */
-
-.subm-skeleton-box {
-  padding: var(--space-3);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.subm-skeleton-row {
-  height: 38px;
-  border-radius: var(--radius-sm);
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--border) 60%, transparent 40%) 0%,
-    color-mix(in srgb, var(--border) 100%, transparent 0%) 40px,
-    color-mix(in srgb, var(--border) 60%, transparent 40%) 80px
-  );
-  background-size: 200px 100%;
-  animation: subm-shimmer 1.3s ease-in-out infinite, subm-fade-in var(--dur-base) ease both;
 }
 
 /* ── Element detail popup ── */
@@ -625,44 +347,9 @@
 
 /* «Bewegung reduzieren»: keine Dauer-Animationen (Puls, Shimmer) und keine Einblendungen */
 @media (prefers-reduced-motion: reduce) {
-  .subm-clamav-online .subm-clamav-dot,
-  .subm-pulse,
-  .subm-participant-row,
-  .subm-skeleton-row,
   .subm-created-check {
     animation: none;
   }
-  .subm-summary-segment,
-  .subm-participant-row {
-    transition: none;
-  }
-}
-
-/* ── Übersicht nach Design «Abgaben v4»: Kopf, Reiter mit Unterstrich, Karten ── */
-
-.subm-page-header {
-  align-items: flex-end;
-}
-
-.subm-page-intro {
-  max-width: 600px;
-}
-
-.subm-page-header .subm-clamav {
-  padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-pill);
-  font-weight: 600;
-  background: var(--panel);
-}
-
-.subm-page-header .subm-clamav-online {
-  background: var(--success-bg);
-  color: var(--success-fg);
-}
-
-.subm-page-header .subm-clamav-offline {
-  background: var(--danger-bg);
-  color: var(--danger-fg);
 }
 
 .subm-links-button {
@@ -671,35 +358,6 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-}
-
-.subm-list-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  flex-wrap: wrap;
-  border-bottom: 1px solid var(--border);
-}
-
-.subm-list-tabs {
-  border-bottom: none;
-}
-
-.subm-list-tabs .tabs-trigger {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-bottom: -1px;
-  font-weight: 500;
-  color: var(--muted);
-  border-bottom: 2px solid transparent;
-}
-
-.subm-list-tabs .tabs-trigger-active {
-  font-weight: 600;
-  color: var(--text);
-  border-bottom-color: var(--accent-strong);
 }
 
 .subm-list-tab-count {
@@ -713,106 +371,6 @@
   font-weight: 600;
   background: var(--panel);
   color: var(--muted);
-}
-
-.subm-list-tabs .tabs-trigger-active .subm-list-tab-count {
-  background: var(--accent-soft);
-  color: var(--accent-strong);
-}
-
-.subm-list-search {
-  width: 260px;
-  max-width: 100%;
-  margin-bottom: var(--space-2);
-}
-
-.subm-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.subm-card {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3) var(--space-5);
-  padding: var(--space-4) var(--space-5);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--panel-solid);
-  cursor: pointer;
-  transition: border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
-}
-
-.subm-card:hover {
-  border-color: color-mix(in srgb, var(--accent) 35%, var(--border) 65%);
-  box-shadow: var(--shadow-soft);
-}
-
-.subm-card:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.subm-card-main {
-  flex: 1 1 320px;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.subm-card-title-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-}
-
-.subm-card-title {
-  font-weight: 600;
-  font-size: var(--text-md);
-  text-wrap: pretty;
-}
-
-.subm-card-meta {
-  font-size: var(--text-sm);
-  line-height: var(--leading-normal);
-  color: var(--muted);
-}
-
-.subm-card-progress {
-  flex: 1 1 200px;
-  max-width: 260px;
-  min-width: 0;
-}
-
-.subm-card-progress .subm-summary-list {
-  width: 100%;
-}
-
-.subm-card-progress .subm-summary-caption {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.subm-card-actions {
-  flex: none;
-  margin-left: auto;
-  display: flex;
-  gap: var(--space-2);
-}
-
-.subm-card-actions .subm-sidebar-icon-button {
-  width: 34px;
-  height: 34px;
-  border-radius: var(--radius-md);
-}
-
-.subm-card-actions .subm-sidebar-icon-button-danger {
-  color: var(--danger);
 }
 
 /* Hinweis «Zurzeit nicht in der Abgabebox» (Zeitfenster abgelaufen / öffnet später) */
@@ -872,113 +430,6 @@
   text-wrap: pretty;
 }
 
-@media (max-width: 640px) {
-  .subm-card-progress {
-    max-width: none;
-  }
-
-  .subm-list-search {
-    width: 100%;
-  }
-}
-
-/* ── Abgabe-Detail nach Design «Abgaben v4»: Filter, Kachelraster, Element im selben Popup ── */
-
-.subm-detail-filter-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-}
-
-.subm-detail-section-label {
-  margin-left: auto;
-}
-
-.subm-element-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-  gap: var(--space-2);
-  align-content: start;
-}
-
-.subm-element-card {
-  --button-bg: var(--panel-solid);
-  --button-hover-bg: var(--panel-solid);
-  width: auto;
-  min-width: 0;
-  min-height: 0;
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  color: var(--text);
-  text-align: left;
-  font-weight: 400;
-  box-shadow: none;
-}
-
-.subm-element-card:hover {
-  border-color: color-mix(in srgb, var(--accent) 45%, var(--border) 55%);
-}
-
-.subm-element-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  flex: none;
-  background: var(--neutral-fg);
-}
-
-.subm-element-dot-success { background: var(--success-fg); }
-.subm-element-dot-warning { background: var(--warning-fg); }
-.subm-element-dot-danger { background: var(--danger-fg); }
-.subm-element-dot-info { background: var(--info-fg); }
-
-.subm-element-text {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.subm-element-label,
-.subm-element-short {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.subm-element-label {
-  font-size: var(--text-sm);
-  font-weight: 500;
-}
-
-.subm-element-short {
-  font-size: var(--text-xs);
-  color: var(--muted);
-}
-
-.subm-element-card .badge {
-  flex: none;
-}
-
-.subm-detail-footer-note {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-right: auto;
-  font-size: var(--text-xs);
-  color: var(--muted);
-}
-
-.subm-detail-footer-note .subm-clamav-dot {
-  background: var(--success);
-}
-
 .subm-back-link {
   --button-bg: transparent;
   --button-hover-bg: transparent;
@@ -997,11 +448,6 @@
 
 .subm-back-link:hover {
   color: var(--accent-strong);
-}
-
-.subm-element-title {
-  font-size: var(--text-lg);
-  font-weight: 600;
 }
 
 /* Abgabe anlegen/bearbeiten (Design «hocX Abgabe Felder v6»): Kopf mit Titel, Inhalt als
@@ -1032,7 +478,6 @@
 /* Erstell-Assistent (1.14): vier Schritte, Beispiele und Zusammenfassung als ruhige Liste */
 .subm-flow-steps { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .subm-flow-samples, .subm-flow-summary { display: flex; flex-direction: column; gap: var(--space-1); margin: 0; padding-left: var(--space-4); font-size: var(--text-sm); }
-.subm-flow-summary { gap: var(--space-2); font-size: var(--text-base); }
 .subm-edit-modal .subm-edit-step { --button-bg: transparent; --button-hover-bg: transparent; display: flex; flex-direction: column; align-items: stretch; gap: var(--space-2); width: 100%; min-height: 0; padding: 0; border: 0; color: var(--muted); font-size: var(--text-sm); font-weight: 600; text-align: left; }
 .subm-edit-step > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .subm-edit-step-bar { height: 4px; border-radius: var(--radius-pill); background: var(--border); transition: background var(--dur-base) var(--ease-out); }
@@ -1234,3 +679,140 @@
 .subm-link-expiry-help {
   flex-basis: 100%;
 }
+
+/* ---------------------------------------------------------------------------------------------
+   Übersicht und Detailseite (Design «hocX Abgaben neu», 1.15)
+   --------------------------------------------------------------------------------------------- */
+.subm-page-header { align-items: flex-start; }
+.subm-page-intro { min-width: 0; max-width: 72ch; }
+.subm-page-intro p { margin: var(--space-1) 0 0; }
+
+.subm-list-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.subm-list-toolbar .subm-list-expired-count { margin: 0 auto 0 0; }
+.subm-list-search { flex: 0 1 280px; min-width: 200px; }
+
+.subm-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: var(--space-4); }
+
+/* Karte einer Abgabe */
+.subm-card { display: grid; align-content: start; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--panel-solid); transition: border-color var(--dur-fast) var(--ease-out); }
+.subm-card:hover, .subm-card:focus-within { border-color: var(--accent); }
+.subm-card-head { display: flex; align-items: flex-start; gap: var(--space-3); }
+.subm-card-heading { flex: 1; min-width: 0; }
+.subm-card-title { margin: 0 0 2px; font-size: var(--text-lg); font-weight: 600; line-height: var(--leading-snug); }
+.subm-card-title-button { display: inline; width: auto; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: var(--radius-xs); background: transparent; box-shadow: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.subm-card-title-button:hover { color: var(--accent-strong); }
+.subm-card-line { margin: 0; color: var(--muted); font-size: var(--text-sm); line-height: var(--leading-snug); }
+.subm-card-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-1) var(--space-2); margin-top: calc(var(--space-1) * -1); font-size: var(--text-sm); }
+.subm-card-soon { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--warning-fg); font-weight: 600; }
+.subm-card-alert { color: var(--danger-fg); font-weight: 600; }
+.subm-card-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--border); }
+.subm-card-spacer { flex: 1; }
+
+/* Symbol je Art (Fotos, Dokumente, Liste, Einzelabgabe) */
+.subm-kind-icon { display: grid; flex: none; place-items: center; width: 40px; height: 40px; border-radius: var(--radius-md); background: var(--accent-soft); color: var(--accent-strong); }
+.subm-kind-icon-image { background: color-mix(in srgb, var(--chart-2) 16%, transparent); color: var(--chart-2); }
+.subm-kind-icon-list { background: color-mix(in srgb, var(--chart-5) 18%, transparent); color: var(--chart-5); }
+.subm-kind-icon-one { background: var(--neutral-bg); color: var(--text); }
+
+/* Fortschritt «1 von 9» */
+.subm-progress { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); }
+.subm-progress-bar { height: 8px; overflow: hidden; border-radius: var(--radius-pill); background: var(--neutral-bg); }
+.subm-progress-bar i { display: block; height: 100%; border-radius: var(--radius-pill); background: var(--success); }
+.subm-progress-count { color: var(--muted); font-size: var(--text-sm); white-space: nowrap; }
+.subm-progress-count strong { color: var(--text); font-size: var(--text-md); font-weight: 700; }
+.subm-progress-large .subm-progress-bar { height: 10px; }
+.subm-progress-large .subm-progress-count strong { font-size: var(--text-xl); }
+
+/* Kachel «Neue Abgabe» */
+.subm-new-tile { display: grid; place-items: center; align-content: center; gap: var(--space-1); min-height: 200px; padding: var(--space-4); border: 1.5px dashed var(--border-strong); border-radius: var(--radius-lg); background: transparent; color: var(--muted); font: inherit; text-align: center; cursor: pointer; }
+.subm-new-tile:hover { border-color: var(--accent); background: var(--accent-soft); }
+.subm-new-tile strong { color: var(--text); font-weight: 600; }
+.subm-new-tile-icon { color: var(--accent-strong); font-size: var(--text-2xl); font-weight: 600; line-height: var(--leading-none); }
+
+.subm-list-foot { display: flex; align-items: center; gap: var(--space-2); margin: 0; color: var(--muted); font-size: var(--text-sm); }
+.subm-list-foot-offline { color: var(--warning-fg); }
+.subm-clamav-dot-online { background: var(--success); }
+.subm-clamav-dot-offline { background: var(--warning); }
+
+/* Detailseite */
+.subm-detail-page { gap: var(--space-3); }
+.subm-detail-panel { display: grid; gap: var(--space-4); }
+.subm-detail-head { display: flex; align-items: flex-start; gap: var(--space-3); }
+.subm-detail-head-text { flex: 1; min-width: 0; }
+.subm-detail-title { margin: 0 0 var(--space-1); font-size: var(--text-xl); font-weight: 700; line-height: var(--leading-tight); overflow-wrap: anywhere; }
+.subm-detail-sentence { margin: 0; color: var(--muted); line-height: var(--leading-normal); }
+.subm-detail-description { margin: var(--space-1) 0 0; font-size: var(--text-sm); }
+.subm-detail-actions { display: flex; flex: none; align-items: center; gap: var(--space-1); }
+.subm-detail-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; gap: var(--space-4); }
+.subm-detail-top-single { grid-template-columns: minmax(0, 1fr); }
+.subm-detail-stats { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; align-content: center; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--bg); }
+.subm-detail-stats-caption { font-size: var(--text-sm); }
+.subm-detail-tab { gap: var(--space-3); padding-top: var(--space-3); }
+.subm-detail-note { margin: 0; color: var(--muted); font-size: var(--text-sm); }
+
+/* Kasten «Link für Einreichende» */
+.subm-share-box { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; align-content: center; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--accent-soft); }
+.subm-share-box-internal { background: var(--bg); }
+.subm-share-box-head { display: flex; align-items: flex-start; gap: var(--space-2); color: var(--accent-strong); }
+.subm-share-box-title { display: grid; color: var(--text); }
+.subm-share-box-title .muted { font-size: var(--text-xs); }
+.subm-share-box-url { display: flex; align-items: center; gap: var(--space-2); }
+.subm-share-box-code { flex: 1; min-width: 0; padding: var(--space-2) var(--space-3); overflow: hidden; border-radius: var(--radius-sm); background: var(--panel-solid); color: var(--text); font-size: var(--text-sm); text-overflow: ellipsis; white-space: nowrap; }
+
+/* Tabelle der Einreichungen */
+.subm-cell-main { display: grid; gap: 1px; min-width: 0; }
+.subm-cell-main .table-row-link { font-weight: 600; text-align: left; }
+.subm-cell-sub { color: var(--muted); font-size: var(--text-sm); }
+.subm-file-count { display: inline-flex; align-items: center; gap: var(--space-1); font-weight: 600; }
+
+/* Reiter «Einstellungen» */
+.subm-kv { display: grid; gap: var(--space-2); margin: 0; }
+.subm-kv-row { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: var(--space-3); font-size: var(--text-sm); }
+.subm-kv-row dt { color: var(--muted); }
+.subm-kv-row dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
+
+/* QR-Code und «Abgabe teilen» */
+.subm-share-modal { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: var(--space-4); }
+.subm-qr { display: grid; justify-items: center; gap: var(--space-2); }
+.subm-qr-frame { display: grid; place-items: center; padding: var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-md); background: #ffffff; } /* design-ok: QR-Codes brauchen weissen Grund */
+.subm-qr-frame img { display: block; width: 100%; height: 100%; }
+.subm-qr-placeholder { width: 100%; height: 100%; border-radius: var(--radius-xs); background: var(--neutral-bg); }
+
+/* Assistent, Schritt «Prüfen»: Satz, Fakten, Vorschau der Abgabeseite bzw. der Pendenz */
+.subm-flow-review { display: grid; grid-template-columns: minmax(0, 1fr) 220px; align-items: start; gap: var(--space-5); }
+.subm-flow-review > :only-child { grid-column: 1 / -1; }
+.subm-flow-sentence { margin: 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--accent-soft); font-size: var(--text-md); line-height: var(--leading-relaxed); }
+.subm-flow-facts { display: grid; gap: var(--space-1); margin: 0; padding-left: var(--space-4); color: var(--muted); font-size: var(--text-sm); }
+.subm-flow-phone { overflow: hidden; border: 6px solid var(--text); border-radius: var(--radius-xl); background: var(--bg); box-shadow: var(--shadow); }
+.subm-flow-phone-bar { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border); background: var(--panel-solid); font-size: var(--text-xs); font-weight: 600; }
+.subm-flow-phone-logo { display: grid; place-items: center; width: 22px; height: 22px; border-radius: var(--radius-xs); background: var(--accent); color: var(--on-solid); font-size: var(--text-xs); }
+.subm-flow-phone-body { display: grid; gap: var(--space-1); padding: var(--space-3) var(--space-3) var(--space-4); }
+.subm-flow-phone-eyebrow { color: var(--muted); font-size: var(--text-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.subm-flow-phone-date { color: var(--muted); font-size: var(--text-xs); }
+.subm-flow-drop { display: grid; justify-items: center; gap: 2px; margin-top: var(--space-2); padding: var(--space-4) var(--space-2); border: 1.5px dashed var(--accent); border-radius: var(--radius-md); background: var(--accent-soft); color: var(--accent-strong); font-size: var(--text-sm); font-weight: 600; text-align: center; }
+.subm-flow-drop small { color: var(--muted); font-size: var(--text-xs); font-weight: 400; }
+.subm-flow-todo { display: grid; gap: var(--space-2); }
+.subm-flow-todo-label { color: var(--muted); font-size: var(--text-xs); font-weight: 600; letter-spacing: .05em; text-transform: uppercase; }
+.subm-flow-todo-card { display: grid; gap: var(--space-1); padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--panel-solid); box-shadow: var(--shadow-soft); }
+
+@media (max-width: 900px) {
+  .subm-detail-top, .subm-flow-review { grid-template-columns: minmax(0, 1fr); }
+  .subm-flow-phone, .subm-flow-todo { max-width: 280px; }
+}
+
+@media (max-width: 640px) {
+  .subm-list { grid-template-columns: minmax(0, 1fr); }
+  .subm-list-search { flex-basis: 100%; }
+  .subm-detail-head { flex-wrap: wrap; }
+  .subm-detail-actions { width: 100%; }
+  .subm-kv-row { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .subm-share-modal { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+  .subm-new-tile { min-height: 120px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .subm-card { transition: none; }
+}
+
+/* Mobil: «Nächster Anlass schliesst in …» / «1 fehlt noch» unter der Zeile */
+.mobile-submission-soon { color: var(--warning-fg); font-weight: 600; }

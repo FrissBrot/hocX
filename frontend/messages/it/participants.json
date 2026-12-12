@@ -72,6 +72,7 @@
     "notifyWithoutLoginHint": "Nuovi compiti e promemoria vengono inviati all'indirizzo e-mail registrato.",
     "notifyWithoutLoginHelp": "Le persone senza accesso ricevono e-mail solo se lo attivi qui: nuovi compiti e promemoria all'indirizzo registrato. Senza accesso la persona non può disiscriversi da sola.",
     "notifyWithoutLoginNeedsEmail": "Serve un indirizzo e-mail per la persona.",
+    "notifyWithoutLoginNeedsAccess": "Può attivarlo solo chi ha il permesso «Gestire utenti & ruoli».",
     "membershipHelp": "Le date di ingresso e uscita determinano in quali elenchi presenze compare la persona. «Inattivo» contrassegna la persona come non più attiva e blocca un accesso senza eliminare dati."
   },
   "toasts": {
@@ -321,7 +322,8 @@
       "not_found": "non trovato",
       "failed": "non riuscito",
       "protected": "regola di protezione, ad es. ultimo admin",
-      "user_limit": "limite di utenti raggiunto"
+      "user_limit": "limite di utenti raggiunto",
+      "email_taken": "e-mail già usata per un accesso"
     }
   },
   "importModal": {

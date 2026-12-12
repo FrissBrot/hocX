@@ -1,0 +1,63 @@
+{
+  "pageTitle": "Cercles de lecture",
+  "pageHint": "Un cercle de lecture détermine qui peut lire un procès-verbal : uniquement ses membres, et seulement une fois le procès-verbal clôturé. Un cercle de lecture ne voit jamais les brouillons. Les personnes ayant «Voir les brouillons» continuent de tout voir. Les procès-verbaux sans cercle de lecture suivent la règle précédente.",
+  "newCircle": "Nouveau cercle de lecture",
+  "showArchived": "Afficher les archivés",
+  "empty": "Aucun cercle de lecture pour l'instant.",
+  "emptyFiltered": "Aucun cercle de lecture actif.",
+  "columns": {
+    "name": "Nom",
+    "members": "Membres",
+    "usage": "Utilisé par",
+    "actions": "Actions"
+  },
+  "noMembers": "Aucun membre",
+  "moreMembers": "+{count} autres",
+  "usage": "{protocols, plural, one {# procès-verbal} other {# procès-verbaux}}, {templates, plural, one {# modèle} other {# modèles}}",
+  "lacksReadBadge": "{count, plural, one {# membre sans «Voir les séances»} other {# membres sans «Voir les séances»}}",
+  "badges": {
+    "archived": "Archivé"
+  },
+  "actions": {
+    "menu": "Actions pour «{name}»",
+    "edit": "Modifier",
+    "archive": "Archiver",
+    "unarchive": "Restaurer",
+    "delete": "Supprimer"
+  },
+  "form": {
+    "createTitle": "Nouveau cercle de lecture",
+    "editTitle": "Modifier le cercle de lecture",
+    "description": "Les membres sont des rôles et des personnes. Ils lisent les procès-verbaux de ce cercle de lecture dès qu'ils sont clôturés.",
+    "name": "Nom",
+    "descriptionLabel": "Description",
+    "roles": "Rôles",
+    "rolesPlaceholder": "Choisir des rôles",
+    "rolesHelp": "Toutes les personnes ayant l'un de ces rôles en font partie.",
+    "rolesUnavailable": "Les rôles n’ont pas pu être chargés. Les rôles existants sont conservés.",
+    "people": "Personnes",
+    "peoplePlaceholder": "Choisir des personnes",
+    "peopleHelp": "Des personnes en plus des rôles.",
+    "lacksRead": "Sans «Voir les séances» – ne lit le procès-verbal qu'avec ce droit : {names}",
+    "cancel": "Annuler",
+    "save": "Enregistrer",
+    "create": "Créer"
+  },
+  "deleteConfirm": "Supprimer le cercle de lecture «{name}» ?",
+  "inUseConfirm": "«{name}» est encore utilisé par des procès-verbaux ou des modèles et ne peut pas être supprimé. L'archiver à la place ? Il continue de s'y appliquer, mais ne peut plus être choisi.",
+  "archiveConfirm": "Archiver le cercle de lecture «{name}» ? Il continue de s'appliquer aux procès-verbaux et modèles existants, mais ne peut plus être choisi.",
+  "toasts": {
+    "created": "Cercle de lecture créé",
+    "saved": "Cercle de lecture enregistré",
+    "deleted": "Cercle de lecture supprimé",
+    "archived": "Cercle de lecture archivé",
+    "unarchived": "Cercle de lecture restauré",
+    "saveFailed": "Le cercle de lecture n'a pas pu être enregistré.",
+    "deleteFailed": "Le cercle de lecture n'a pas pu être supprimé."
+  },
+  "apiErrors": {
+    "circle_name_taken": "Un cercle de lecture portant ce nom existe déjà.",
+    "circle_member_unknown": "Un rôle ou une personne choisi n'existe plus.",
+    "circle_in_use": "Le cercle de lecture est encore utilisé et peut seulement être archivé."
+  }
+}

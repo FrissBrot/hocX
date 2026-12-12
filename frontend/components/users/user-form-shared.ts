@@ -36,7 +36,7 @@ export function defaultRoleIds(roles: readonly Pick<RoleRef, "id" | "system_key"
 
 /** Höchste Standardrolle eines Kontos (für die Einzelauswahl im Plattform-Admin-Panel). */
 export function primarySystemRole(roles: readonly Pick<RoleRef, "system_key">[]): SystemRoleKey {
-  const order: SystemRoleKey[] = ["admin", "writer", "kassier", "reader"];
+  const order: SystemRoleKey[] = ["admin", "president", "writer", "kassier", "reader"];
   return order.find((key) => roles.some((role) => role.system_key === key)) ?? DEFAULT_SYSTEM_ROLE;
 }
 

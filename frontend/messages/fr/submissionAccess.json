@@ -4,6 +4,7 @@
   "invalid": "Ce lien n'est pas valable ou a expiré. Tu en recevras un nouveau avec le prochain e-mail concernant ce dépôt.",
   "failed": "Cela n'a pas fonctionné. Réessaie plus tard.",
   "rateLimited": "Trop de tentatives. Attends quelques minutes.",
+  "uploadDiscarded": "Le dépôt a été modifié pendant l'envoi (par exemple fermé). Tes fichiers n'ont pas été enregistrés.",
   "greeting": "Bonjour {name} – voici ton dépôt pour « {element} ».",
   "until": "jusqu'au {date}",
   "submittedAt": "déposé le {date}",

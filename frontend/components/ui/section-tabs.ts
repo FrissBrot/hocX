@@ -16,11 +16,12 @@ export function dashboardTabs(t: TFunc): RouteTab[] {
 }
 
 /** Bussen aller Arten (Anwesenheit, Pendenzen) stehen in einer Liste unter /fines; ihre
- * Einstellungen unter Konfiguration > Bussen-Konfiguration (/fine-settings). */
-export function financeTabs(t: TFunc): RouteTab[] {
+ * Einstellungen unter Konfiguration > Bussen-Konfiguration (/fine-settings). Ohne Bussen-System
+ * (1.15, `finesEnabled` aus lib/fines-access.ts) entfällt der Reiter «Bussen». */
+export function financeTabs(t: TFunc, includeFines: boolean): RouteTab[] {
   return [
     { href: "/finances", label: t("financeAccounts") },
-    { href: "/fines", label: t("fines") },
+    ...(includeFines ? [{ href: "/fines", label: t("fines") }] : []),
     // Geschäftsjahre und Kategorien (1.13)
     { href: "/finances/years", label: t("financeYears") },
   ];
@@ -48,16 +49,19 @@ export function designAreaTabs(t: TFunc): RouteTab[] {
   ];
 }
 
-// Benutzerverwaltung (access.manage): Konten und Rollen - beide Routen leiten ohne die
-// Berechtigung selbst um.
-export function userAreaTabs(t: TFunc): RouteTab[] {
-  return [
-    // «Zugriff» (Konzept «Personen an einem Ort»): Logins und Rollen einer Person ändert man auf
-    // ihrer Personenseite; hier stehen Rollen, die Übersicht und die Sicherheitsregeln.
-    { href: "/users/roles", label: t("roleManagement") },
-    { href: "/users", label: t("accessWho") },
-    { href: "/users/security", label: t("accessSecurity") },
-  ];
+// Benutzerverwaltung (access.manage): Konten und Rollen - die Routen leiten ohne die
+// Berechtigung selbst um. Lesekreise (1.15, K2) mit eigenem Recht reading_circles.manage.
+export function userAreaTabs(t: TFunc, access = true, readingCircles = false): RouteTab[] {
+  // «Zugriff» (Konzept «Personen an einem Ort»): Logins und Rollen einer Person ändert man auf
+  // ihrer Personenseite; hier stehen Rollen, die Übersicht und die Sicherheitsregeln.
+  const tabs: RouteTab[] = access
+    ? [
+        { href: "/users/roles", label: t("roleManagement") },
+        { href: "/users", label: t("accessWho") },
+        { href: "/users/security", label: t("accessSecurity") },
+      ]
+    : [];
+  return readingCircles ? [...tabs, { href: "/users/reading-circles", label: t("readingCircles") }] : tabs;
 }
 
 /** Datenschutz: Einstellungen und Aufbewahrungsregeln (beide nur mit settings.manage). */

@@ -225,6 +225,10 @@
     "platform_nonprofit_expiring": {
       "title": "Nonprofit-Zulassung bestätigen",
       "sub": "Gültig bis {due} – im Reiter Nonprofit kurz bestätigen."
+    },
+    "security_passkey_reset_notice": {
+      "title": "Passkeys zurückgesetzt",
+      "sub": "Die Passkeys einer Person deiner Organisation wurden zurückgesetzt oder eine Rücksetzung ist geplant."
     }
   }
 }

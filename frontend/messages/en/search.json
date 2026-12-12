@@ -74,7 +74,8 @@
     "settings": "settings configuration overview options preferences",
     "tenant-settings-search": "search synonyms keywords search terms equivalent words",
     "claudeAccess": "Claude AI assistant MCP connector Anthropic",
-    "setup": "Setup onboarding first steps assistant getting started remind team checklist"
+    "setup": "Setup onboarding first steps assistant getting started remind team checklist",
+    "users-reading-circles": "reading circle read access protocols circle board confidential"
   },
   "blockIn": "Block in «{element}»",
   "roleLabel": "Role",
@@ -86,6 +87,10 @@
     "tenantLogo": {
       "label": "Organisation picture",
       "keywords": "logo image crest avatar"
+    },
+    "organizationDetails": {
+      "label": "Contact and billing details",
+      "keywords": "address street postcode town phone email website bank IBAN UID commercial register footer"
     },
     "eventFields": {
       "label": "Event fields",

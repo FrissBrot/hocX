@@ -40,6 +40,7 @@ from sqlalchemy import Date, DateTime, Numeric
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Session
 
+from app.services.block_config_shape import bigint_digits
 from app.services.element_config import upgrade_definition_block
 from app.services.list_legacy_adapter import legacy_value_fields
 from app.models import AppUser, ElementType, EventCategory, RenderType, TodoStatus
@@ -72,12 +73,14 @@ USER_ID_COLUMNS: dict[str, list[str]] = {
     "user_template_access": ["user_id"],
     "user_protocol_access": ["user_id"],
     "user_protocol_scroll": ["user_id"],
+    "protocol_writer": ["user_id"],
     "table_snapshot": ["edited_by"],
     "share_link": ["created_by"],
     "calendar_feed": ["user_id"],
     "photo_album_tenant_share": ["invited_by", "responded_by"],
     "document_asset": ["created_by"],
     "document_brand": ["created_by", "updated_by"],
+    "tenant_organization_details": ["updated_by"],
     "document_brand_revision": ["created_by"],
     "document_component": ["created_by", "updated_by"],
     "document_template": ["created_by", "updated_by"],
@@ -90,7 +93,7 @@ USER_ID_COLUMNS: dict[str, list[str]] = {
     "document_registry": ["created_by"],
 }
 # user_id is part of the primary key on user_template_access/user_protocol_access/
-# user_protocol_scroll - it can never be NULL, so TenantImportService drops those rows
+# user_protocol_scroll/protocol_writer - it can never be NULL, so TenantImportService drops those rows
 # entirely (with a warning) rather than nulling the column out when a target user
 # can't be resolved by email.
 
@@ -354,9 +357,12 @@ def remap_responsible_assignments(
 
 def _as_int(value: Any) -> Any:
     """JSONB ids are normally ints, but a few writers store them as digit strings - normalize
-    those so an id_map lookup (int keys) still finds them. Anything else is returned as-is."""
-    if isinstance(value, str) and value.isdigit():
-        return int(value)
+    those so an id_map lookup (int keys) still finds them. Anything else is returned as-is
+    (also «²» or overlong digit strings, which int() would reject with ValueError)."""
+    if isinstance(value, str):
+        number = bigint_digits(value)
+        if number is not None:
+            return number
     return value
 
 
@@ -665,11 +671,13 @@ class WordImportIdMaps:
         Returns None for a generated key whose entity wasn't imported."""
         if not isinstance(key, str):
             return key
-        match = re.fullmatch(r"gen-([pel])-(\d+)", key)
+        match = re.fullmatch(r"gen-([pel])-([0-9]+)", key)
         if match is None:
             return key
         id_map = {"p": self.participant, "e": self.event, "l": self.list_entry}[match.group(1)]
-        new_id = id_map.get(int(match.group(2)))
+        # bigint_digits: eine überlange Zahl liesse int() mit ValueError scheitern - unauflösbar
+        old_id = bigint_digits(match.group(2))
+        new_id = id_map.get(old_id) if old_id is not None else None
         return f"gen-{match.group(1)}-{new_id}" if new_id is not None else None
 
 

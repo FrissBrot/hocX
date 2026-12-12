@@ -36,7 +36,7 @@ function sessionFor(role: SystemRoleKey): SessionInfo {
   return {
     authenticated: true,
     user: { id: "u1", first_name: "A", last_name: "B", display_name: "A B", email: "a@b.ch", preferred_language: "de" },
-    current_tenant: { id: "t1", name: "Tenant", profile_image_path: null, profile_image_url: null, enabled_features: ["finance", "abgabebox"] },
+    current_tenant: { id: "t1", name: "Tenant", profile_image_path: null, profile_image_url: null, enabled_features: ["finance", "fines", "abgabebox"] },
     permissions: [...SYSTEM_ROLE_PERMISSIONS[role]],
     roles: [{ id: `r-${role}`, name: null, system_key: role }],
   } as unknown as SessionInfo;
@@ -86,6 +86,15 @@ describe("buildNav", () => {
     for (const href of settingsHrefs) {
       expect(admin.flatMap((group) => group.links.map((link) => link.href))).not.toContain(href);
     }
+  });
+
+  it("blendet Bussen und Bussen-Konfiguration ohne Bussen-System aus (1.15)", () => {
+    const session = adminSession();
+    session.current_tenant!.enabled_features = ["finance", "abgabebox"];
+    expect(hrefsOf(buildNav(session), "groups.cash")).toEqual(["/finances"]);
+    const settingsHrefs = settingsOf(session).flatMap((group) => group.links.map((link) => link.href));
+    expect(settingsHrefs).not.toContain("/fine-settings");
+    expect(settingsHrefs).toContain("/tenant-settings/finance");
   });
 
   it("gruppiert die Einstellungen in Einrichtung, Bereiche, Auftritt und Organisation", () => {

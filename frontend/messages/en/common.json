@@ -121,7 +121,7 @@
     "featureReadOnly": "This feature is now read-only because it is no longer part of your organisation's subscription.",
     "actionConfirmationRequired": "This action was not confirmed. Please confirm it with your second factor or password.",
     "resetCooldown": "After resetting your password, this action is temporarily locked. This protects your account in case someone has access to your mailbox.",
-    "passkeyRequired": "Your organisation requires signing in with a passkey. Please sign in again.",
+    "passkeyRequired": "A passkey is required for your account. Please sign in again.",
     "deviceBindingRequired": "Your session was ended for security reasons. Please sign in again.",
     "factorCooldown": "A new second factor is still in its protection period. This action will be possible again afterwards."
   },
@@ -191,7 +191,8 @@
       "photo": "Photo",
       "sessions": "Signed-in devices",
       "submission": "Upload",
-      "template_element": "Template element"
+      "template_element": "Template element",
+      "list": "List"
     },
     "verbs": {
       "loginFailed": "Sign-in failed",
@@ -231,6 +232,7 @@
     "custom_roles": "Custom roles",
     "photo_sharing": "Photo sharing",
     "document_designer": "Document designer",
+    "fines": "Fines",
     "todo_fines": "Task fines",
     "claude_access": "Claude access"
   },
@@ -243,6 +245,7 @@
     "custom_roles": "Create your own roles and adjust the permissions of the standard roles",
     "photo_sharing": "Public share links and albums shared with partner organisations",
     "document_designer": "Design your own document templates and building blocks in the Document Studio",
+    "fines": "Fines for attendance and tasks with rates, fine list and collection",
     "todo_fines": "Fines for tasks completed late, based on rules and rates",
     "claude_access": "Members can connect selected organisation data, read-only, to their own Claude"
   },
@@ -377,7 +380,8 @@
       "protocol_find": "Chapter and full-text search in the minutes",
       "protocol_openTodo": "Open or close quick to-do (two equivalent shortcuts)",
       "protocol_openNotes": "Open or close session notes",
-      "protocol_quickTodoCollect": "Quick to-do: turn «Collect as submission» on or off",
+      "protocol_quickTodoCollect": "Switch “Collect as submission” on or off (quick and new todo)",
+      "todos_create": "Create the new todo",
       "protocol_attendanceStatus": "Set attendance: present, late, excused, absent",
       "designer_save": "Save template",
       "designer_undo": "Undo",
@@ -545,5 +549,12 @@
   "reasonDialog": {
     "label": "Reason",
     "help": "Required. Stored with your name in the organisation's log."
+  },
+  "classification": {
+    "public": "Public",
+    "internal": "Internal",
+    "confidential": "Confidential",
+    "strictly_confidential": "Strictly confidential",
+    "label": "Classification: {level}"
   }
 }

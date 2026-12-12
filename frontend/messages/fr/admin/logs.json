@@ -429,13 +429,18 @@
       "setup_reminder": "Configuration : rappel",
       "setup_desktop_link": "Configuration : lien pour l'ordinateur",
       "platform_nonprofit_lapsed": "Nonprofit : lecture seule",
-      "platform_nonprofit_expiring": "Nonprofit : confirmer"
+      "platform_nonprofit_expiring": "Nonprofit : confirmer",
+      "hitobito_events_new": "Nouveaux événements de la source externe",
+      "storage_threshold": "Stockage : seuil atteint",
+      "account_passkey_reset": "Reconfigurer la clé d'accès",
+      "security_passkey_reset_notice": "Sécurité : clés d'accès d'une personne réinitialisées"
     },
     "reasons": {
       "recipient_missing": "destinataire supprimé",
       "recipient_inactive": "personne inactive",
       "recipient_left": "personne sortie",
       "no_email": "pas d'adresse e-mail",
+      "invalid_email": "adresse e-mail invalide",
       "no_login": "sans accès, e-mails non autorisés",
       "preference_off": "désactivé par la personne",
       "permission_missing": "autorisation retirée avant l'envoi",

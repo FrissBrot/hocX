@@ -16,6 +16,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.core.swiss_date import swiss_date, swiss_today
 from app.auth_security import blocks
 from app.auth_security.risk import level_for
 
@@ -346,12 +347,13 @@ def _rule_triggers(db: Session) -> dict[str, dict]:
         ),
         {"start": start},
     ).mappings()
-    today = datetime.now(UTC).date()
+    # Tage nach Schweizer Zeit (wie die übrige Admin-Anzeige), nicht nach UTC
+    today = swiss_today()
     result: dict[str, dict] = {}
     for row in rows:
         item = result.setdefault(row["rule"], {"count": 0, "daily": [0] * TRIGGER_DAYS, "recent": []})
         item["count"] += 1
-        age = (today - row["created_at"].astimezone(UTC).date()).days
+        age = (today - swiss_date(row["created_at"])).days
         if 0 <= age < TRIGGER_DAYS:
             item["daily"][TRIGGER_DAYS - 1 - age] += 1
         if len(item["recent"]) < _RECENT_PER_RULE:

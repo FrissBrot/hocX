@@ -1,0 +1,59 @@
+{
+  "people": {
+    "placeholder": "Person or group …",
+    "placeholderPeople": "Person …",
+    "searchPlaceholder": "Search person or group …",
+    "listLabel": "Responsible people",
+    "remove": "Remove {name}",
+    "count": "{count, plural, one {# person} other {# people}}",
+    "fromGroup": "from group {names}",
+    "fromGroups": "from groups {names}",
+    "groupName": "“{name}”",
+    "groupOption": "Group “{name}” · {count, plural, one {# person} other {# people}}"
+  },
+  "mode": {
+    "noteIndividual": "This creates a collective task with {count, plural, one {# individual todo} other {# individual todos}}. Each person only sees their own and “x of {count}”.",
+    "noteShared": "One todo for all {count} people. As soon as someone completes it, it is completed for everyone."
+  },
+  "notes": {
+    "forAll": "Notes for everyone",
+    "placeholderAll": "What everyone needs to know …"
+  },
+  "collect": {
+    "label": "Collect as submission",
+    "helpCollective": "Each person gets an upload field, e.g. for the course certificate, and uploads the file in their todo. The todo completes itself with the file.",
+    "helpSingle": "The person gets an upload field, e.g. for the course certificate, and uploads the file in their todo. The todo completes itself with the file.",
+    "needsPerson": "Choose a responsible person first.",
+    "link": "Also via a link, without signing in",
+    "linkHelp": "Only for those who receive the link. Default: internal only."
+  },
+  "due": {
+    "label": "Due",
+    "labelAll": "Due for everyone",
+    "quickLabel": "Quick due date",
+    "nextSession": "Next meeting",
+    "inTwoWeeks": "In 2 weeks",
+    "endOfMonth": "End of {month}",
+    "nextSessionSet": "Due at the next meeting."
+  },
+  "fine": {
+    "title": "Fine",
+    "switchLabel": "Fine for a missed deadline",
+    "on": "Automatic, according to the organisation's fine rules.",
+    "off": "No fine for this todo.",
+    "noteIndividual": "Applies to each person individually, by their own deadline – also for people added later.",
+    "noteShared": "Applies once to the shared todo.",
+    "failed": "The todo was created, but the fine could not be switched off."
+  },
+  "more": {
+    "toggle": "More details",
+    "summary": "Status, files, minutes"
+  },
+  "submit": {
+    "create": "Create todo",
+    "createWithCollect": "Create todo with submission",
+    "collective": "Create collective task",
+    "collectiveWithCollect": "Create collective task with submission",
+    "hint": "{shortcut} creates"
+  }
+}

@@ -40,6 +40,7 @@ from app.services import deletion_service, public_id_service
 from app.services import context_visibility_service as visibility
 from app.services import submission_reviewer_service as reviewers
 from app.services.audit_service import AuditService
+from app.core.http_cache import revalidated_file_response
 from app.core.storage import ABGABEBOX, MAIN, get_object_store, object_response, write_object_to_zip
 from app.services.file_service import FileService
 from app.services.submission_link_service import SubmissionLinkService
@@ -508,6 +509,11 @@ def restore_withdrawn_element(
     assignment = _get_assignment_or_404(db, assignment_id, user)
     try:
         service._latest_upload_for_element(db, assignment, element_ref)  # nur Elemente dieser Abgabe
+        # Höchstzahl je Element gilt auch hier (wie beim Hochladen, unter dem Upload-Lock des
+        # Mandanten bis zum Commit): inzwischen eingereichte Dateien belegen die Plätze.
+        waiting = submission_access_service.withdrawn_count(db, assignment, element_ref)
+        if waiting:
+            file_service._recheck_element_capacity(db, assignment.tenant_id, assignment, element_ref, waiting)
         restored = submission_access_service.restore(db, assignment, element_ref)
         audit.log(db, action="submission.withdrawn_restored", actor=user, entity_type="submission_assignment", entity_id=assignment.id,
                   details={"element_ref": element_ref, "files": restored})
@@ -616,6 +622,7 @@ def get_submission_file_thumbnail(
     file_id: uuid.UUID,
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
+    request: Request = None,  # type: ignore[assignment]  # None nur bei direktem Aufruf in Tests
 ):
     """Small JPEG preview for the "Dateien" grid - same access rules as
     get_submission_file_content. Generated lazily on first request since abgabebox-backend's
@@ -641,12 +648,9 @@ def get_submission_file_thumbnail(
     thumbnail_path = file_service.ensure_thumbnail(db, stored_file, settings.abgabebox_storage_root)
     if thumbnail_path is None:
         raise HTTPException(status_code=404, detail="Keine Vorschau verfügbar")
-    return release_for_stream(db, FileResponse(
-        path=thumbnail_path,
-        media_type="image/jpeg",
-        # Immutable per file id (see get_stored_file_thumbnail in routes/files.py) - safe to
-        # cache far longer than a day.
-        headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=604800, immutable"},
+    # Prüfung je Abruf (R-17, app/core/http_cache.py): 304 ohne Inhalt, solange das Leserecht gilt
+    return release_for_stream(db, revalidated_file_response(
+        request, thumbnail_path, media_type="image/jpeg", headers={"X-Content-Type-Options": "nosniff"},
     ))
 
 
@@ -764,10 +768,12 @@ def rescan_pending(
 @router.get("/submission-assignments/{assignment_id}/upload-log", response_model=list[SubmissionUploadLogEntry])
 def get_upload_log(
     assignment_id: uuid.UUID,
-    element_ref: str,
+    element_ref: str | None = None,
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
+    """Verlauf eines Abgabefelds; ohne ``element_ref`` der ganzen Abgabe (Reiter «Verlauf», 1.15,
+    die neuesten Einträge zuerst, begrenzt)."""
     require_permission(user, P.SUBMISSIONS_READ)
     assignment = _get_readable_assignment_or_404(db, assignment_id, user)
     return service.get_upload_log(db, assignment_id=assignment.id, element_ref=element_ref)

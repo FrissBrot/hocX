@@ -37,7 +37,7 @@ export default async function UsersPage() {
         mobile={<MobileUsers initialUsers={users ?? []} {...access} />}
         desktop={
           <>
-          <RouteTabs tabs={userAreaTabs(t)} activeHref="/users" />
+          <RouteTabs tabs={userAreaTabs(t, true, can(session, "reading_circles.manage"))} activeHref="/users" />
           <section className="panel">
             <AccessOverview
               users={users ?? []}

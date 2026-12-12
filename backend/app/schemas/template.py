@@ -6,7 +6,7 @@ from typing import Any, ClassVar, Literal
 
 from pydantic import BaseModel, Field
 
-from app.models.entities import AppUser, CycleConfig, Event, Tenant
+from app.models.entities import AppUser, Circle, CycleConfig, Event, Tenant
 from app.schemas.base import PublicIdModel
 from app.schemas.cycle_config import CycleConfigRead
 
@@ -41,6 +41,11 @@ class TemplateUpdate(BaseModel):
     title_pattern: str | None = None
     auto_create_next_protocol: bool | None = None
     cycle_config_id: uuid.UUID | None = None
+    # Klassifizierung (1.15): Protokolle dieser Vorlage dürfen trotz Bussen / Personal- /
+    # Gesundheitsdaten «intern» bleiben - nur, wenn die Organisation das erlaubt (sonst 409)
+    sensitive_content_internal: bool | None = None
+    # Klassifizierung (1.15, K3): Standardstufe neuer Protokolle (1 intern, 2 vertraulich)
+    classification: int | None = Field(default=None, ge=1, le=2)
 
 
 class TemplateDuplicateRequest(BaseModel):
@@ -54,14 +59,20 @@ class TemplateRead(PublicIdModel, TemplateBase):
         "last_event_id": Event,
         "cycle_config_id": CycleConfig,
         "created_by": AppUser,
+        "default_reading_circle_id": Circle,
     }
 
     id: uuid.UUID
     tenant_id: uuid.UUID
     cycle_config: CycleConfigRead | None = None
+    # Standard-Lesekreis neuer Protokolle (1.15, K2); setzen über PUT /templates/{id}/reading-circle
+    default_reading_circle_id: uuid.UUID | None = None
     created_by: uuid.UUID | None = None
     created_at: datetime
     updated_at: datetime
+    # Klassifizierung (1.15, siehe TemplateUpdate)
+    sensitive_content_internal: bool = False
+    classification: int = 1
 
 
 class TemplateParticipantRead(BaseModel):

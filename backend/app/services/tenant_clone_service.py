@@ -7,18 +7,22 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
-from sqlalchemy import inspect as sa_inspect, select
+from sqlalchemy import inspect as sa_inspect, select, update
 from sqlalchemy.orm import Session
 
 from app.core.trash_scope import include_trashed
 from app.core.config import settings
 from app.models import VideoAsset
 from app.models import (
+    TenantRole,
+    Circle,
+    CircleMember,
     AttendanceFine,
     CycleConfig,
     DocumentAsset,
     DocumentBrand,
     DocumentBrandRevision,
+    TenantOrganizationDetails,
     DocumentComponent,
     DocumentTemplate,
     DocumentTemplateAssignment,
@@ -119,7 +123,7 @@ class TenantCloneService:
       geklont: die Dokumente gehören zum Original, ihre Dokument-ID und ihr Hash bleiben dort
       prüfbar. Ebenso wenig die Bestätigung der Organisation durch hocX.
     - `UserProtocolScroll` (per-user scroll position) is never cloned — ephemeral UI state.
-    - Users (and their per-user access rows) are never cloned: an account belongs to exactly
+    - Users (and their per-user access rows, incl. `ProtocolWriter`) are never cloned: an account belongs to exactly
       one tenant. Every reference to a user on cloned rows is reset to NULL, and the new
       tenant starts without accounts - the platform admin creates them afterwards.
     - Dokument-Rezepte: Verweise in Blockparametern (public_ids) werden nur für Termine,
@@ -168,8 +172,11 @@ class TenantCloneService:
         self._partial_tenant_id = new_tenant.id
         cycle_config_map = self._clone_cycle_configs(db, source.id, new_tenant.id)
         self._clone_document_brands(db, source.id, new_tenant.id)
+        self._clone_organization_details(db, source.id, new_tenant.id)
         finance_account_map = self._clone_finance_accounts(db, source.id, new_tenant.id)
         self._clone_fine_tariff(db, source.id, new_tenant.id, finance_account_map)
+        # Kreise (1.15, K2) vor den Vorlagen (Standard-Lesekreis); ohne Personen nur Rollen-Mitglieder
+        self._circle_map = self._clone_circles(db, source.id, new_tenant.id, participant_map={})
         # Cloned before element_definitions/templates (mirrors _clone_full_impl's ordering)
         # and its returned id map threaded through both, instead of the empty dict used
         # here before this fix (audit finding, 2026-08-25) - element/template
@@ -225,8 +232,11 @@ class TenantCloneService:
         group_map = self._clone_group_entities(db, source.id, new_tenant.id)
         self._clone_leaders(db, source.id, new_tenant.id)
         participant_map = self._clone_participants(db, source.id, new_tenant.id)
+        # Kreise (1.15, K2) vor Vorlagen und Protokollen (Standard- bzw. Lesekreis)
+        self._circle_map = self._clone_circles(db, source.id, new_tenant.id, participant_map=participant_map)
         cycle_config_map = self._clone_cycle_configs(db, source.id, new_tenant.id)
         self._clone_document_brands(db, source.id, new_tenant.id)
+        self._clone_organization_details(db, source.id, new_tenant.id)
         event_map = self._clone_events(db, source.id, new_tenant.id, group_map=group_map, participant_map=participant_map)
         # Fuer im Editor gewaehlte (als public UUID gespeicherte) Referenzen in Block-Snapshots,
         # siehe remap_block_configuration.
@@ -398,6 +408,8 @@ class TenantCloneService:
             tag_config_json=copy.deepcopy(source.tag_config_json or {}),
             event_field_config_json=copy.deepcopy(source.event_field_config_json or {}),
             finance_currency=source.finance_currency,
+            # Bussen-Schalter der Organisation mitnehmen (1.15, core/fines_switch.py)
+            fines_enabled=source.fines_enabled,
             # Kopie eines eingerichteten Vereins: Sprache mitnehmen, kein Assistent
             default_language=source.default_language,
             setup_mode="card",
@@ -474,6 +486,13 @@ class TenantCloneService:
             id_map[row.id] = new_row.id
         db.commit()
         return id_map
+
+    def _clone_organization_details(self, db: Session, source_tenant_id: int, new_tenant_id: int) -> None:
+        """Stammdaten der Organisation (1.15): Adresse, Kontakt, Bank/IBAN, UID, freier Text."""
+        source = db.get(TenantOrganizationDetails, source_tenant_id)
+        if source is not None:
+            db.add(_copy_row(source, {"tenant_id": new_tenant_id}))
+            db.flush()
 
     def _clone_document_brands(self, db: Session, source_tenant_id: int, new_tenant_id: int) -> None:
         """Document-Studio-Assets (Dateien werden kopiert) und Brand-Profile samt Revisionen.
@@ -644,6 +663,7 @@ class TenantCloneService:
                 "last_event_id": event_map.get(row.last_event_id) if row.last_event_id else None,
                 "cycle_config_id": cycle_config_map.get(row.cycle_config_id) if row.cycle_config_id else None,
                 "fine_account_id": finance_account_map.get(row.fine_account_id) if row.fine_account_id else None,
+                "default_reading_circle_id": self._mapped_circle(row.default_reading_circle_id),
             })
             db.add(new_row)
             db.flush()
@@ -714,6 +734,46 @@ class TenantCloneService:
         for row in rows:
             db.add(_copy_row(row, {"tenant_id": new_tenant_id}))
         db.commit()
+
+    def _clone_circles(self, db: Session, source_tenant_id: int, new_tenant_id: int, *, participant_map: dict[int, int]) -> dict[int, int]:
+        """Kreise (1.15, K2) samt Mitgliedern. Rollen-Mitglieder nur für Standardrollen (gleicher
+        system_key im neuen Mandanten; eigene Rollen werden nicht geklont), Personen über
+        participant_map - was sich nicht abbilden lässt, fällt weg (der Kreis wird enger, nie
+        weiter)."""
+        circles = db.scalars(select(Circle).where(Circle.tenant_id == source_tenant_id).order_by(Circle.id)).all()
+        if not circles:
+            return {}
+        source_roles = dict(db.execute(select(TenantRole.id, TenantRole.system_key).where(TenantRole.tenant_id == source_tenant_id)).all())
+        target_roles = {
+            key: role_id
+            for role_id, key in db.execute(select(TenantRole.id, TenantRole.system_key).where(TenantRole.tenant_id == new_tenant_id))
+            if key is not None
+        }
+        circle_map: dict[int, int] = {}
+        for row in circles:
+            new_row = _copy_row(row, {"tenant_id": new_tenant_id})
+            db.add(new_row)
+            db.flush()
+            circle_map[row.id] = new_row.id
+        members = db.scalars(select(CircleMember).where(CircleMember.tenant_id == source_tenant_id).order_by(CircleMember.id)).all()
+        for member in members:
+            role_id = target_roles.get(source_roles.get(member.role_id)) if member.role_id is not None else None
+            user_id = participant_map.get(member.user_id) if member.user_id is not None else None
+            if role_id is None and user_id is None:
+                continue
+            db.add(CircleMember(tenant_id=new_tenant_id, circle_id=circle_map[member.circle_id], kind=member.kind, role_id=role_id, user_id=user_id))
+        db.commit()
+        return circle_map
+
+    def _mapped_circle(self, circle_id: int | None) -> int | None:
+        """Kreis im neuen Mandanten. Ein Lesekreis ohne Gegenstück darf nie zu «kein Kreis» (= weiter
+        lesbar) werden - dann bricht das Klonen ab."""
+        if circle_id is None:
+            return None
+        mapped = getattr(self, "_circle_map", {}).get(circle_id)
+        if mapped is None:
+            raise ValueError("Reading circle could not be cloned")
+        return mapped
 
     def _clone_participants(self, db: Session, source_tenant_id: int, new_tenant_id: int) -> dict[int, int]:
         rows = db.scalars(select(Participant).where(Participant.tenant_id == source_tenant_id)).all()
@@ -1039,10 +1099,16 @@ class TenantCloneService:
                 # Die Todo-Momentaufnahme referenziert Block-IDs des Quellmandanten - sie wird
                 # nach dem Klonen der Blöcke und Todos umgeschrieben (_clone_todo_snapshots).
                 "todos_snapshot_json": None,
+                "reading_circle_id": self._mapped_circle(row.reading_circle_id),
             })
             db.add(new_row)
             db.flush()
             id_map[row.id] = new_row.id
+        # Der Trigger trg_protocol_default_reading_circle setzt bei NULL den Standard der Vorlage -
+        # ein Protokoll ohne Lesekreis bleibt in der Kopie ohne Lesekreis (wie im Original)
+        without = [id_map[row.id] for row in rows if row.id in id_map and row.reading_circle_id is None]
+        if without:
+            db.execute(update(Protocol).where(Protocol.id.in_(without), Protocol.tenant_id == new_tenant_id).values(reading_circle_id=None))
         db.commit()
         return id_map
 

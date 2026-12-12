@@ -147,17 +147,20 @@
   },
   "importModal": {
     "description": "Map your file's columns to the event fields and check the preview before importing.",
-    "formatHelp": "Supported columns include e.g. `Startdatum`/`Date`, optional `Enddatum`/end date, tag, title, description and participant count. Column names don't need to match exactly – just map them to the right event fields below.",
+    "formatHelp": "The columns match the CSV/Excel export of events: export, edit in Excel and import again without renaming anything. Column names in German, French and Italian and older files (e.g. “Date”, “Participants”) are recognised too. Save a password-protected file without a password first.",
     "importRows": "Import {count} events",
     "previewColumns": {
-      "description": "Description",
       "endDate": "End date",
       "number": "#",
       "participants": "Participants",
       "startDate": "Start date",
       "status": "Status",
       "tag": "Tag",
-      "title": "Title"
+      "title": "Title",
+      "time": "Time",
+      "location": "Location",
+      "people": "People",
+      "more": "More fields"
     },
     "requiredFields": "Required: start date and title",
     "rowValid": "Valid",
@@ -165,7 +168,26 @@
     "title": "Import events (CSV/Excel)",
     "totalRows": "{count} row(s) total",
     "valid": "{count} valid",
-    "withErrors": "{count} with errors"
+    "withErrors": "{count} with errors",
+    "peopleCount": "{count, plural, one {# person} other {# people}}",
+    "withWarnings": "{count, plural, one {# note} other {# notes}}",
+    "fieldHelp": {
+      "title": "Title of the event.",
+      "event_date": "First day of the event.",
+      "event_end_date": "Last day of a multi-day event, otherwise empty.",
+      "start_time": "Start of the event.",
+      "end_time": "End of the event.",
+      "tag": "Kind of event, e.g. meeting or camp.",
+      "location": "Place of the event.",
+      "description": "Description of the event.",
+      "program": "Schedule, times, meeting points.",
+      "participant_count": "Expected or actual number of participants.",
+      "is_cancelled": "The event is cancelled.",
+      "organizer_ids": "People organising the event.",
+      "leadership_ids": "People in the leadership team.",
+      "participant_ids": "Participating people.",
+      "special": "Special field, can be renamed in the settings."
+    }
   },
   "list": {
     "emptyTitle": "No events found",
@@ -208,7 +230,7 @@
   "rowFieldsSection": "Show in row",
   "searchPlaceholder": "Search events",
   "selectedCount": "{count} selected",
-  "showAllPeriods": "Also show earlier and later cycles",
+  "showEarlierPeriods": "Also show earlier cycles",
   "cycleFilter": {
     "title": "Cycle",
     "all": "All cycles"
@@ -243,8 +265,8 @@
   "help": {
     "tag": "A tag classifies the event (e.g. «Meeting», «Camp»). Protocol blocks and submissions filter by it; a filter matches every tag that contains the search text. Renaming changes the tag on all events and in submissions.",
     "cycles": "By default an event belongs to the cycle its date falls into. A manual assignment is kept even if the date changes and controls in which cycle filters (protocols, submissions, photo albums) the event appears.",
-    "currentCycle": "By default the list only shows events of the current cycle (e.g. the current year). With this switch, events of earlier and later cycles appear too.",
-    "csvImport": "Start date and title are required. hocX does not check for duplicates: importing a file twice creates the events twice. Imported events are assigned to their cycle by date.",
+    "currentCycle": "By default the list shows events of the current and all later cycles (e.g. from the current year onwards). With this switch, events of earlier cycles appear too.",
+    "csvImport": "Start date and title are required, all other fields are optional. People are matched by name or email; the preview flags names that are not unique. hocX does not check for duplicates: importing a file twice creates the events twice. Imported events are assigned to their cycle by date.",
     "docsLink": "Guide to events",
     "calendarDocsLink": "Subscribe to events in your own calendar",
     "roles": "Assign people to the event's roles. The «Special» fields are free to use; they can be renamed or hidden under Settings › Events."
@@ -266,7 +288,11 @@
     "participantCountInvalid": "Row {row}: participant count is not a whole number",
     "participantCountTooLarge": "Row {row}: participant count is too large (at most {max, number})",
     "tagTooLong": "Row {row}: tag is longer than {max} characters",
-    "dateOutOfRange": "Row {row}: date «{value}» is outside 1900–2999"
+    "dateOutOfRange": "Row {row}: date «{value}» is outside 1900–2999",
+    "timeFormat": "Row {row}: time “{value}” in “{column}” has an unknown format",
+    "numberInvalid": "Row {row}: “{column}” is not a whole number",
+    "cancelledInvalid": "Row {row}: “Cancelled” must be “yes” or empty, not “{value}”",
+    "endTimeBeforeStart": "Row {row}: end time is before the start time"
   },
   "dialog": {
     "moreActions": "More: delete, mark as cancelled",
@@ -329,5 +355,11 @@
     "photosLabel": "View {count, plural, one {# photo} other {# photos}} of “{title}”",
     "summary": "{days, plural, one {# day} other {# days}} · {count, plural, one {# activity} other {# activities}}",
     "photosTotal": "{count, plural, =0 {No photos assigned yet} one {{formatted} photo in this event} other {{formatted} photos in this event}}"
+  },
+  "csvWarnings": {
+    "personNotFound": "Row {row}: “{value}” ({column}) not found – will not be added",
+    "personAmbiguous": "Row {row}: “{value}” ({column}) is ambiguous – will not be added",
+    "peopleNoPermission": "Row {row}: people in “{column}” are not added (“View members” permission missing)",
+    "textTruncated": "Row {row}: text in “{column}” was shortened to {max} characters"
   }
 }

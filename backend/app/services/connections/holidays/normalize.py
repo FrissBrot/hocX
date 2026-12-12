@@ -34,6 +34,9 @@ MAX_REGIONS = 30
 MAX_GROUPS = 30
 MAX_TITLE = 300
 MAX_DESCRIPTION = 2000
+# «Termine voraus laden»: ohne Angabe (None) der bisherige Standard (1.1. des laufenden bis 31.12. des
+# übernächsten Jahres, auch für Bestandsverbindungen); sonst rollierend Monate ab heute
+MONTHS_AHEAD_CHOICES = (3, 6, 12, 18, 24)
 PUBLIC_TYPES = {"Public": "public", "Optional": "optional", "Bank": "bank"}
 
 
@@ -50,6 +53,8 @@ class HolidayConfig:
     mode: str = "info"
     # Sprache der Namen; None = Dokumentsprache des Vereins (Fallback Standardsprache)
     language: str | None = None
+    # None = bisheriger Standard; sonst Monate ab heute
+    months_ahead: int | None = None
 
     @classmethod
     def parse(cls, raw: Any) -> HolidayConfig:
@@ -77,11 +82,14 @@ class HolidayConfig:
         if mode not in MODES:
             raise InvalidSourceData("invalid_mode")
         language = raw.get("language")
+        months = raw.get("months_ahead")
+        if months is not None and (isinstance(months, bool) or months not in MONTHS_AHEAD_CHOICES):
+            raise InvalidSourceData("invalid_months_ahead")
         config = cls(
             country=country, regions=codes("regions", MAX_REGIONS), groups=codes("groups", MAX_GROUPS),
             public=raw.get("public", True) is True, school=raw.get("school", True) is True,
             optional=raw.get("optional") is True, bank=raw.get("bank") is True, mode=mode,
-            language=normalize_language(language) if language else None,
+            language=normalize_language(language) if language else None, months_ahead=months,
         )
         if not (config.public or config.school or config.optional or config.bank):
             raise InvalidSourceData("nothing_selected")
@@ -91,8 +99,9 @@ class HolidayConfig:
         return config
 
     def as_dict(self) -> dict[str, Any]:
+        extra = {} if self.months_ahead is None else {"months_ahead": self.months_ahead}  # fehlt = Standard (Bestand bleibt gleich)
         return {
-            "country": self.country, "regions": list(self.regions), "groups": list(self.groups), "public": self.public,
+            **extra, "country": self.country, "regions": list(self.regions), "groups": list(self.groups), "public": self.public,
             "school": self.school, "optional": self.optional, "bank": self.bank, "mode": self.mode, "language": self.language,
         }
 

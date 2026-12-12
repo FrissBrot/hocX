@@ -1,0 +1,62 @@
+{
+  "kpi": {
+    "done": "Done",
+    "overdue": "Overdue",
+    "overdueSince": "longest for {count, plural, one {# day} other {# days}}",
+    "overdueNone": "nobody",
+    "nextDue": "Next deadline",
+    "nextDueWho": "{name} · {count, plural, =0 {today} one {in # day} other {in # days}}",
+    "nextDueIn": "{count, plural, =0 {today} one {in # day} other {in # days}}"
+  },
+  "filter": {
+    "overdue": "Overdue",
+    "later": "Opens later"
+  },
+  "col": {
+    "person": "Person",
+    "occasion": "Occasion",
+    "status": "Task",
+    "due": "Deadline",
+    "fine": "Fine",
+    "actions": "Actions"
+  },
+  "status": {
+    "open": "Open",
+    "inProgress": "In progress",
+    "done": "Done",
+    "cancelled": "Cancelled",
+    "later": "Opens later"
+  },
+  "due": {
+    "doneOn": "done {date}",
+    "submittedOn": "submitted {date}",
+    "opensOn": "opens {date}",
+    "overdueSince": "overdue for {count, plural, one {# day} other {# days}}",
+    "today": "due today",
+    "inDays": "{count, plural, one {in # day} other {in # days}}"
+  },
+  "fine": {
+    "lineLabel": "Fine:",
+    "modeNone": "no fine",
+    "modeAuto": "automatic by rules",
+    "modeAutoRule": "rule «{name}» (automatic)",
+    "modeRule": "rule «{name}»",
+    "modeFixed": "fixed amount {amount}",
+    "running": "{count} running",
+    "frozen": "{count} frozen",
+    "switchLabel": "Fine for a missed deadline",
+    "switchOnHelp": "Automatic according to the treasury rules. Each person is fined by their own deadline, including people added later.",
+    "switchOffHelp": "No fine applies to this collective task.",
+    "runningBadge": "Fine running",
+    "runningAmount": "running · {amount}"
+  },
+  "action": {
+    "openTodo": "Open task",
+    "openField": "Open submission field"
+  },
+  "actionsFor": "Actions for {name}",
+  "submissionRunningNamed": "Submission «{title}» running",
+  "dueLabel": "Due",
+  "dueEach": "Per person · deadline of the submission field",
+  "dueEachHint": "Each person has the deadline of their submission field. People added later take over the settings of the collective task."
+}

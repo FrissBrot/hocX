@@ -82,12 +82,24 @@ export type BrandOverrides = {
   base_size?: number | null;
   // Stil (Design-Grundstil) sowie Kopf- und Fusszeile nur für diese Vorlage (Modus «Einfach»)
   appearance_base?: string | null;
+  // Kopf-/Fusszeile (Studio P4): null = wie im Erscheinungsbild, gesetzt = fest für diese Vorlage;
+  // *_visible false blendet den Bereich ganz aus (header-footer-settings.tsx)
+  header_visible?: boolean | null;
   header_show_logo?: boolean | null;
   header_show_title?: boolean | null;
   header_show_date?: boolean | null;
+  header_line?: boolean | null;
+  // «Logo mittig» (Designer D1, 1.15): Logo zentriert über der Kopfzeile
+  header_logo_position?: "left" | "center" | null;
+  // Logogrösse in Kopf-/Fusszeile (Designer D2, 1.15)
+  header_logo_size?: "small" | "medium" | "large" | null;
+  footer_visible?: boolean | null;
   footer_show_number?: boolean | null;
   footer_show_pages?: boolean | null;
+  footer_line?: boolean | null;
   footer_text?: string | null;
+  footer_contact?: boolean | null;
+  footer_fields?: ("address" | "phone" | "email" | "website" | "iban" | "uid" | "text")[] | null;
 };
 
 export type TemplateSettings = {
@@ -172,7 +184,25 @@ export type BrandTokens = {
     // Eigenes Briefpapier (1.13)
     stationery?: { enabled: boolean; margins: Spacing | null; first_page_offset: number; hide_header: boolean; hide_footer: boolean };
   };
-  organization: { name: string; address: string; contact: string; website: string; place: string; phone?: string; email?: string; iban?: string; uid?: string };
+  // Leere Angaben folgen den Stammdaten der Organisation (1.15); «address» ist der Freitext vor 1.15,
+  // Übersteuerungen der Adresse stehen in den Teilfeldern
+  organization: {
+    name: string;
+    address: string;
+    contact: string;
+    website: string;
+    place: string;
+    phone?: string;
+    email?: string;
+    iban?: string;
+    uid?: string;
+    street?: string;
+    house_number?: string;
+    address_extra?: string;
+    postal_code?: string;
+    city?: string;
+    country?: string;
+  };
   verify: { show_url: boolean; show_id: boolean; show_qr: boolean };
 };
 

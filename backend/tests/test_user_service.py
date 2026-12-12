@@ -17,12 +17,8 @@ from pydantic import ValidationError
 from app.core.security import CurrentUser
 from app.schemas.user import UserCreate, UserPasswordChange, UserUpdate
 from app.services.user_service import _PASSWORD_CHANGE_ATTEMPT_LIMIT, UserService
+from app.core.permissions_generated import SYSTEM_ROLE_MAX_CLASSIFICATION
 from tests.factories import make_app_user, make_current_user, make_participant, make_tenant, system_role_permissions
-
-import secrets as _secrets
-
-# Zur Laufzeit erzeugt (SECURITY-RULES 5.1), stark genug für app/core/password_policy.py
-STRONG_PASSWORD = f"Kiesel-Tanne-Wolke-{_secrets.randbelow(90) + 10}x"
 
 
 def _admin_actor(tenant, *, user_id: int = 999999) -> CurrentUser:
@@ -42,6 +38,8 @@ def _admin_actor(tenant, *, user_id: int = 999999) -> CurrentUser:
         current_tenant_name=tenant.name,
         current_tenant_profile_image_path=None,
         permissions=system_role_permissions("admin"),
+        # Höchststufe der Standardrolle admin (1.15, «vertraulich») - wie build_current_user sie lädt
+        max_classification=SYSTEM_ROLE_MAX_CLASSIFICATION["admin"],
         # frisch angemeldet (Step-up SEC-AUTH-010)
         auth_time=datetime.now(UTC),
     )
@@ -53,7 +51,7 @@ def _payload(email: str, **overrides) -> UserCreate:
         last_name="Person",
         display_name="New Person",
         email=email,
-        password=STRONG_PASSWORD,
+        # Ohne Login kein Passwort (Entscheid E10, F-293: sonst 422 password_without_login)
         **overrides,
     )
 

@@ -33,6 +33,13 @@ TODAY = datetime.now(UTC).date()
 
 def _user(db, tenant_id: int, role: str = "writer", email: str | None = None):
     app_user = make_app_user(db, email=email or f"{uuid.uuid4().hex[:8]}@example.com", tenant_id=tenant_id, role_code=role)
+    if role == "admin":
+        # Admins melden sich seit 1.15 nur mit Passkey an; ohne Passkey liefern Abo und CalDAV nichts (F-348)
+        from app.models import UserMfaFactor
+
+        db.add(UserMfaFactor(user_id=app_user.id, factor_type="webauthn", webauthn_credential_id="c" + uuid.uuid4().hex,
+                             webauthn_public_key_pem="pem", webauthn_rp_id="localhost", webauthn_sign_count=0))
+        db.flush()
     return app_user, make_current_user(tenant_id, role=role, user_id=app_user.id)
 
 

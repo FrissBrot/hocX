@@ -22,6 +22,12 @@ from app.services.connections.providers.base import InvalidSourceData
 WINDOW = (date(2026, 1, 1), date(2028, 12, 31))
 
 
+@pytest.fixture(autouse=True)
+def _no_shared_cache(monkeypatch):
+    """Der zentrale Redis-Zwischenspeicher wird in test_holidays_shared_cache.py geprüft."""
+    monkeypatch.setattr(api, "_shared_redis", lambda: None)
+
+
 def _items(kind: str) -> list[dict]:
     seen: dict[str, dict] = {}
     for year in (2026, 2027, 2028):

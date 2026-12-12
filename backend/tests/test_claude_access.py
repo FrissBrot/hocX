@@ -753,7 +753,11 @@ def test_protocol_finance_blocks_never_rendered(db, club):
     make_protocol_element_block(db, element.id, {}, element_type_code="fine_list")
     make_protocol_element_block(db, element.id, {}, sort_index=1, element_type_code="finance_balance")
     kassier = make_app_user(db, "kassier-claude@example.com", tenant_id=club["tenant"].id, role_code="kassier", first_name="Kurt", last_name="Kasse")
-    from app.models import ClaudeAccessUser
+    from app.models import ClaudeAccessUser, UserMfaFactor
+
+    # Kassier darf vertrauliche Inhalte sehen und ist darum MFA-pflichtig (1.15) - ohne Faktor
+    # kein Connector (policy.resolve)
+    db.add(UserMfaFactor(user_id=kassier.id, factor_type="totp", label="Test", secret_encrypted="x", totp_last_counter=0))
 
     db.add(ClaudeAccessUser(user_id=kassier.id, tenant_id=club["tenant"].id, state="allowed"))
     db.flush()
@@ -1070,6 +1074,13 @@ def test_limit_release_is_exact_and_never_negative(db, club):
 
 def test_limits_and_access_log(db, club, monkeypatch):
     monkeypatch.setattr(settings, "claude_limit_calls_per_minute", 2)
+    # Festes Minutenfenster: läuft der Test über eine Minutengrenze, zählt sonst ein neues Fenster (flaky in der CI).
+    from types import SimpleNamespace
+
+    from app.claude_access import limits as claude_limits
+
+    fixed_now = (int(claude_limits.time.time()) // 60) * 60 + 30
+    monkeypatch.setattr(claude_limits, "time", SimpleNamespace(time=lambda: fixed_now))
     row, access, _ = _connection(db, club["anna"], {"protocols": {}})
     assert not _call(db, access, "protocols_list").is_error
     assert not _call(db, access, "protocols_list").is_error

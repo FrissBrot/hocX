@@ -1,11 +1,12 @@
 import json
 import uuid
+from typing import Literal
 
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 from sqlalchemy import func, select, update
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile, status
 from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel, Field, field_validator
 
@@ -16,9 +17,10 @@ from app.core.security import CurrentUser, get_current_user, permission_denied, 
 from app.schemas.base import MAX_QUERY_OFFSET, reject_nul_characters
 from app.schemas.event import EVENT_TAG_MAX_LENGTH, EventCreate, EventImportPreview, EventRead, EventUpdate
 from app.schemas.participant import ParticipantNameRead
+from app.services.block_config_shape import bigint_digits
 from app.services import public_id_service, tabular_import
 from app.services.tabular_import import TabularImportError
-from app.services.event_service import EventService, ManagedFieldsError
+from app.services.event_service import EventService, ManagedFieldsError, StaleEventVersionError
 from app.services.field_conflicts import raise_on_conflict
 from app.services.submission_service import SubmissionService
 from app.services import event_sources
@@ -64,7 +66,9 @@ def list_event_people(db: Session = Depends(get_db), user: CurrentUser = Depends
     ids: set[int] = set()
     for row in db.execute(select(*columns).where(Event.tenant_id == user.current_tenant_id)).all():
         for values in row:
-            ids.update(int(value) for value in (values or []) if isinstance(value, int) or str(value).isdigit())
+            # Nur ASCII-Ziffern in BIGINT-Länge: «²» oder sehr lange Zahlen liessen int() scheitern (500)
+            parsed = (value if isinstance(value, int) else bigint_digits(str(value)) for value in (values or []))
+            ids.update(number for number in parsed if number is not None)
     if not ids:
         return []
     people = db.scalars(
@@ -121,6 +125,88 @@ async def _read_event_import(db: Session, user: CurrentUser, file: UploadFile) -
     return raw_bytes
 
 
+def _import_scope(user: CurrentUser, column_map: str) -> dict:
+    """Mandant, Zuordnung und Personenrecht eines Imports: Personen (Name/E-Mail) ordnet der Import
+    nur zu, wer Personen auswählen darf (participants.read, wie im Termin-Dialog)."""
+    return {
+        "tenant_id": user.current_tenant_id,
+        "column_map": _parse_column_map(column_map),
+        "people_allowed": user.can(P.PARTICIPANTS_READ),
+        # E-Mail-Adressen als Suchschlüssel nur mit Kontaktrecht (wie die Suche)
+        "contacts_allowed": user.can(P.PARTICIPANTS_CONTACTS),
+    }
+
+
+def _import_format_context(db: Session, user: CurrentUser) -> tuple[dict[str, str], object, dict[str, str], int]:
+    from app.documents.strings import strings_for
+    from app.models import Tenant
+    from app.schemas.event_field_config import EventFieldConfig
+    from app.services import event_table_format
+    from app.services.event_service import swiss_today
+
+    strings = strings_for(user.preferred_language)
+    field_config = EventFieldConfig.from_stored(db.scalar(select(Tenant.event_field_config_json).where(Tenant.id == user.current_tenant_id)))
+    org = event_table_format.org_examples(db, user.current_tenant_id, people_allowed=user.can(P.PARTICIPANTS_READ))
+    return strings, field_config, org, swiss_today().year + 1
+
+
+class ImportFormatColumn(BaseModel):
+    field: str
+    header: str
+    # Format-Art (Frontend importFormat.kinds.<format>): text, markdown, date, time, count, bool, people, tag
+    format: str
+    required: bool
+
+
+class ImportFormatRead(BaseModel):
+    """Beispiel des Importformats (generisch, auch für andere Tabellen-Importe gedacht)."""
+
+    columns: list[ImportFormatColumn]
+    rows: list[list[str]]
+
+
+@router.get("/events/import-format", response_model=ImportFormatRead)
+def get_event_import_format(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Spalten und Beispielzeilen des Termin-Imports aus derselben Definition wie Import und Export
+    (event_table_format.py), Beispielwerte aus der eigenen Organisation (Tag, Standort, Personenname
+    nur mit participants.read), sonst neutrale Platzhalter."""
+    require_permission(user, P.MEETINGS_EDIT)
+    from app.services import event_table_format
+
+    strings, field_config, org, year = _import_format_context(db, user)
+    return ImportFormatRead(
+        columns=[ImportFormatColumn(**column) for column in event_table_format.column_spec(strings, field_config)],
+        rows=event_table_format.example_rows(strings, field_config, year=year, org=org, person=True),
+    )
+
+
+@router.get("/events/import-template")
+def download_event_import_template(
+    format: Literal["csv", "xlsx"] = Query(default="csv"),
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Beispieldatei für den Termin-Import: alle Spalten (Sprache der Person, eigene Namen der
+    Spezialfelder) und zwei Beispielzeilen - dasselbe Format wie der CSV/Excel-Export der Termine.
+    Tag und Standort aus der eigenen Organisation, keine Personennamen, daher unverschlüsselt."""
+    require_permission(user, P.MEETINGS_EDIT)
+    from app.documents import exports as extra_formats
+    from app.services import event_table_format
+
+    strings, field_config, org, year = _import_format_context(db, user)
+    org = {key: value for key, value in org.items() if key != "person"}
+    tables = [(strings.get("eventImport.sheet", "Termine"), event_table_format.template_rows(strings, field_config, year=year, org=org))]
+    filename = strings.get("eventImport.templateFile", "termine-importvorlage")
+    if format == "xlsx":
+        content = extra_formats.to_xlsx(tables)
+        media_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    else:
+        content = extra_formats.to_csv(tables)
+        media_type = "text/csv; charset=utf-8"
+    safe_name = "".join(char for char in filename if char.isascii() and (char.isalnum() or char in "-_")) or "events-import-template"
+    return Response(content=content, media_type=media_type, headers={"Content-Disposition": f'attachment; filename="{safe_name}.{format}"', "Cache-Control": "no-store"})
+
+
 @router.post("/events/import-csv/preview", response_model=EventImportPreview)
 async def preview_events_csv(
     file: UploadFile = File(...),
@@ -143,9 +229,9 @@ async def _preview_events_csv_impl(  # loop-ok: nur über run_coroutine_in_threa
     try:
         raw_bytes = await _read_event_import(db, user, file)
         if tabular_import.detect_format(raw_bytes, file.filename) == "xlsx":
-            return service.preview_table(db, tabular_import.parse_xlsx(raw_bytes), column_map=_parse_column_map(column_map))
+            return service.preview_table(db, tabular_import.parse_xlsx(raw_bytes), **_import_scope(user, column_map))
         content = raw_bytes.decode("utf-8-sig")
-        return service.preview_csv(db, content, column_map=_parse_column_map(column_map))
+        return service.preview_csv(db, content, **_import_scope(user, column_map))
     except CsvTooManyRows as exc:
         raise HTTPException(status_code=400, detail=exc.detail()) from exc
     except TabularImportError as exc:
@@ -177,10 +263,10 @@ async def _import_events_csv_impl(  # loop-ok: nur über run_coroutine_in_thread
         raw_bytes = await _read_event_import(db, user, file)
         if tabular_import.detect_format(raw_bytes, file.filename) == "xlsx":
             table = tabular_import.parse_xlsx(raw_bytes)
-            created = service.import_table(db, table, tenant_id=user.current_tenant_id, column_map=_parse_column_map(column_map))
+            created = service.import_table(db, table, **_import_scope(user, column_map))
         else:
             content = raw_bytes.decode("utf-8-sig")
-            created = service.import_csv(db, content, tenant_id=user.current_tenant_id, column_map=_parse_column_map(column_map))
+            created = service.import_csv(db, content, **_import_scope(user, column_map))
     except CsvTooManyRows as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail=exc.detail()) from exc
@@ -240,6 +326,14 @@ def patch_event(
         # Kuratiert: Felder mit Datenhoheit hitobito («Verwaltet über hitobito»); geprüft vor
         # jedem Schreiben, das Ende der Anfrage gibt die Zeilensperre frei
         raise HTTPException(status_code=409, detail={"code": "managed_by_hitobito", "fields": exc.fields}) from None
+    except StaleEventVersionError as exc:
+        # Kuratiert (E12): Termin inzwischen geändert, ganze Rollenliste würde fremde Änderungen
+        # überschreiben. Erwartet, kein Eintrag im Fehlerprotokoll.
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail={"code": "stale_version", "message": "Der Termin wurde inzwischen geändert. Bitte neu laden.", "lock_version": exc.current_lock_version},
+        ) from None
     except (SQLAlchemyError, ValueError) as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail="Event could not be updated") from exc
@@ -372,7 +466,7 @@ def rename_tag(
     result = db.execute(
         update(Event)
         .where(Event.tenant_id == tenant_id, Event.tag == old_tag)
-        .values(tag=new_tag or None)
+        .values(tag=new_tag or None, lock_version=Event.lock_version + 1)
     )
     # Abgaben mit dem alten Tag als Filter ziehen mit, sonst verlieren sie alle Termine. Ein
     # Termin-Abgabe braucht einen Tag (ck_submission_assignment_source): beim Entfernen bleibt

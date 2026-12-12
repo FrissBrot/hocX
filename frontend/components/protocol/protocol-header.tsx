@@ -44,6 +44,8 @@ export type ProtocolSaveState =
 
 const noSubscribe = () => () => {};
 
+type DesignPanelComponent = typeof import("@/components/protocol/protocol-design-panel").ProtocolDesignPanel;
+
 type Props = {
   title: string;
   protocolNumber: string;
@@ -74,6 +76,12 @@ type Props = {
   onShowSaveError: () => void;
   /** Schmale Fenster (Tablet): Gliederung ein-/ausblenden */
   outlineToggle?: ReactNode;
+  /** Lesekreis (1.15, K2): nur mit meetings.edit, sonst null */
+  readingCircle?: ReactNode;
+  /** Klassifizierung (1.15, K3): Badge der Stufe, für Bearbeitende mit Auswahl */
+  classification?: ReactNode;
+  /** «Design ändern» (Designer D4): nur wer gestalten darf (templates.edit + Feature) */
+  canDesign?: boolean;
 };
 
 export const ProtocolHeader = memo(function ProtocolHeader({
@@ -103,6 +111,9 @@ export const ProtocolHeader = memo(function ProtocolHeader({
   saveState,
   onShowSaveError,
   outlineToggle,
+  readingCircle,
+  classification,
+  canDesign = false,
 }: Props) {
   const t = useTranslations("protocols.editor");
   const tHelp = useTranslations("common.help");
@@ -110,6 +121,19 @@ export const ProtocolHeader = memo(function ProtocolHeader({
   const modifier = useModifierLabel();
   const [exportOpen, setExportOpen] = useState(false);
   const [workflowHelpOpen, setWorkflowHelpOpen] = useState(false);
+  // Seitenpanel «Design ändern» erst beim Öffnen nachladen (Budget der Protokollseite, D4)
+  const [DesignPanel, setDesignPanel] = useState<DesignPanelComponent | null>(null);
+  const [designOpen, setDesignOpen] = useState(false);
+
+  // Knopf beim Nachladen nicht sperren: er behält so den Fokus, den der Dialog nach dem Schliessen
+  // zurückgibt; ein zweiter Klick öffnet nur dasselbe Panel
+  async function openDesign() {
+    if (!DesignPanel) {
+      const loaded = await import("@/components/protocol/protocol-design-panel");
+      setDesignPanel(() => loaded.ProtocolDesignPanel);
+    }
+    setDesignOpen(true);
+  }
   // Doku-Adresse erst nach der Hydration (wie HelpPopover)
   const workflowDocsHref = useSyncExternalStore(noSubscribe, () => docsUrl("protokolle", "status"), () => null);
 
@@ -151,6 +175,11 @@ export const ProtocolHeader = memo(function ProtocolHeader({
             <kbd className="protocol-header-kbd">F</kbd>{/* i18n-ok: Tastenname */}
           </span>
         </button>
+        {canDesign ? (
+          <button type="button" className="button-secondary protocol-header-design" aria-haspopup="dialog" onClick={() => void openDesign()}>
+            {t("header.designChange")}
+          </button>
+        ) : null}
         <ActionMenu
           ariaLabel={t("header.exportMenu")}
           icon={t("header.exportMenu")}
@@ -180,6 +209,8 @@ export const ProtocolHeader = memo(function ProtocolHeader({
             {t("header.templateVersion", { version: templateVersion })}
           </span>
         ) : null}
+        {classification}
+        {readingCircle}
         {templateChangeVisible ? (
           <span className="protocol-header-notice">
             <Badge variant="warning" dot>{t("templateChangedHint")}</Badge>
@@ -219,6 +250,7 @@ export const ProtocolHeader = memo(function ProtocolHeader({
       {exportOpen ? (
         <DocumentExportDialog open={exportOpen} onClose={() => setExportOpen(false)} context={{ documentType: "protocol", protocolId, protocolClosed: finished }} />
       ) : null}
+      {DesignPanel && designOpen ? <DesignPanel protocolId={protocolId} onClose={() => setDesignOpen(false)} /> : null}
       <Modal open={workflowHelpOpen} title={t("workflowHelpTopic")} onClose={() => setWorkflowHelpOpen(false)}>
         <p className="protocol-workflow-help-text">{t("workflowHelp")}</p>
         {workflowDocsHref ? (

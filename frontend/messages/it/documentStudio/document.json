@@ -54,7 +54,8 @@
     "notUsed": "Non utilizzato",
     "duplicates": "{count, number}× presente",
     "mergeDuplicates": "{count, plural, one {Unisci # duplicato} other {Unisci # duplicati}}",
-    "merged": "{count, plural, =0 {Nessun duplicato inutilizzato trovato} one {# duplicato rimosso} other {# duplicati rimossi}}"
+    "merged": "{count, plural, =0 {Nessun duplicato inutilizzato trovato} one {# duplicato rimosso} other {# duplicati rimossi}}",
+    "tenantLogo": "Logo dell’organizzazione"
   },
   "assignments": {
     "actions": "Azioni",
@@ -100,29 +101,27 @@
     "retry": "Ricarica"
   },
   "create": {
-    "description": "Scegliete il tipo di documento, poi da cosa partire.",
+    "description": "Scegliete un design – nome e dettagli si possono modificare in seguito.",
     "documentType": "Tipo di documento",
-    "startFrom": "Punto di partenza",
-    "submit": "Crea e progetta",
     "title": "Nuovo modello",
     "design": "Design",
-    "start": {
-      "catalog": "Dal catalogo",
-      "copy": "Copia di un proprio modello",
-      "blank": "Vuoto"
-    },
-    "startCatalogHelp": "{count, plural, =0 {Niente nel catalogo} one {# modello, anteprima con i vostri colori} other {# modelli, anteprima con i vostri colori}}",
-    "startCopyHelp": "{count, plural, =0 {Ancora nessuno proprio} other {# disponibili}}",
-    "startBlankHelp": "Solo intestazione e piè di pagina dall’immagine",
     "brand": "Immagine",
-    "brandDefault": "{name} (predefinita)",
     "brandHelp": "Colori, logo e carattere provengono dall’immagine. Non viene creato un nuovo profilo.",
-    "footCatalog": "Riprende solo «{name}» nella vostra organizzazione.",
-    "footCopy": "Copia il proprio modello selezionato.",
-    "footBlank": "Parte senza design.",
     "brandDesign": "Immagine del design (nuova)",
     "brandDesignHelp": "Logo, immagini, colori e carattere del design vengono creati come immagine propria e collegati al modello. Potete adattarla, oppure in seguito passare il modello alla vostra immagine ed eliminarla.",
-    "brandOrganisation": "{name} (immagine dell’organizzazione)"
+    "brandOrganisation": "{name} (immagine dell’organizzazione)",
+    "blank": "Modello vuoto",
+    "blankHelp": "da zero",
+    "copyOf": "Copia di «{name}»",
+    "summary": "{choice} · {type} · Immagine «{brand}»",
+    "summaryNoBrand": "{choice} · {type}",
+    "submitWith": "Inizia con {name}",
+    "submitCopy": "Inizia con la copia",
+    "submitBlank": "Inizia vuoto",
+    "more": "Altre possibilità: copiare un vostro modello, altra immagine, nome",
+    "copyLabel": "Copia di un vostro modello",
+    "copyNone": "Per questo tipo di documento non esiste ancora un vostro modello.",
+    "summaryDesignBrand": "{choice} · {type} · Immagine del design (nuova)"
   },
   "docType": {
     "agenda": "Ordine del giorno",
@@ -170,10 +169,10 @@
     "brandDefault": "Profilo predefinito",
     "brandFollow": "Segui",
     "brandHelp": "Colori, caratteri e logo provengono dal profilo scelto nel Brand Studio.",
-    "brandLocked": "Per i modelli pubblicati, solo chi può pubblicare può cambiare il profilo.",
+    "brandLocked": "Per i modelli attivi solo chi può applicare i modelli può cambiare profilo.",
     "brandMode": "Modifiche al profilo",
-    "brandModeHelp": "Segui: il modello pubblicato riprende le modifiche successive. Blocca: resta lo stato alla pubblicazione.",
-    "brandPinned": "Blocca alla pubblicazione",
+    "brandModeHelp": "Seguire: il modello attivo riprende le modifiche successive. Fissare: resta lo stato al momento dell'applicazione.",
+    "brandPinned": "Fissa all'applicazione",
     "columnGap": "Spazio tra colonne",
     "columns": "Colonne di testo",
     "design": "Grafica",

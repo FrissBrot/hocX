@@ -1025,6 +1025,11 @@ def test_H1_session_poll_bridges_only_registered_sessions(db, monkeypatch):
     registered = get_optional_current_user(request=None, db=db, session_cookie=_session_token(response))
     auth_route.session(_req(), Response(), db=db, user=registered)
     assert calls and calls[-1]["parent_sid"] == str(registered.session_id)
+    # F-193: die Sitzungsprüfung des Frontend-Proxys erzeugt kein Bridge-Token
+    calls.clear()
+    probe = Request({"type": "http", "method": "GET", "path": "/api/auth/session", "query_string": b"", "headers": [(b"x-hocx-session-probe", b"1")]})
+    assert auth_route.session(probe, Response(), db=db, user=registered).authenticated is True
+    assert calls == []
 
 
 def test_M1_legacy_session_is_adopted_without_getting_fresher_or_longer(db):

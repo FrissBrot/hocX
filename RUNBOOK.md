@@ -836,9 +836,12 @@ fehlende Galerie-Vorschaubilder).
   das Verbindungsbudget aller Pools (≈95 bei `max_connections=150`) prüft `scripts/tests/test_release_config.sh`.
 - **Claude-Connector:** 768m (1.14; bis 1.13 1280m) - Bilder dekodiert der parser-worker, im Connector liegen je
   Bildplatz nur Original und Ergebnis.
-- **Parser-Dienst** (`parser-worker`, 1.14): 768m; im Leerlauf ~90 MB, Kindprozesse starten bei Bedarf und enden
-  nach 2 Minuten ohne Auftrag. Gemessen: je 48-MP-Foto ~300 MB im Kindprozess, zwei parallele Worst-Case-Fotos
-  (38-MB-JPEG) ~650 MB Spitze. Abschnitt 44.
+- **Parser-Dienst** (`parser-worker`): 1536m (1.15; 1.14: 768m, dort vom cgroup-OOM beendet). Im Leerlauf ~30-120 MB,
+  Kindprozesse starten bei Bedarf und enden nach 2 Minuten ohne Auftrag. Gemessen (1.15, je Kindprozess über dem
+  Grundbedarf von ~90 MB): 48-MP-JPEG pHash ~370 MB, 80-MP-PNG ~620 MB, 49-MP-PNG mit Alphakanal ~750 MB. Plätze,
+  Speicherbudget und Adressraum je Kind leitet der Dienst aus dem Limit ab. Abschnitt 44.
+- **media-worker:** 1536m. Spitze beim Umwandeln eines 4K-HDR-Videos (iPhone) ~1.0 GB in ffmpeg (1.14: ~1.3 GB,
+  Warnung «almost out of memory»), dazu der Worker selbst ~150 MB.
 - **Host-RAM:** Die Limits sind bewusst überbucht (Summe aller Dienste rund 25 GB); im Normalbetrieb
   belegt der Stack deutlich weniger (Prod 2.12.2026: rund 4–5 GB). Empfohlen sind 16 GB Host-RAM; die DB
   braucht seit 1.10.2 bis zu 3 GB. Ohne Swap darf die tatsächliche Belegung den freien Host-RAM nie
@@ -3408,6 +3411,16 @@ einem Service-Token (Details: `docs-site/docs/technik/externe-quellen.md#hitobit
 - **Schlüsselrotation:** wie eCamp (Abschnitt 31): `CONNECTIONS_SECRET_KEY_PREVIOUS`, der Job
   `connection_sync` verschlüsselt auch hitobito-Tokens neu.
 
+## 35a. Feiertage und Schulferien (OpenHolidays, 1.15)
+
+- **Zeitraum:** je Verbindung optional `config.months_ahead` (3/6/12/18/24 Monate ab heute); fehlt die Angabe
+  (Standard, auch Bestand), gilt wie bisher 1.1. des laufenden bis 31.12. des übernächsten Jahres, keine Migration.
+- **Zentraler Zwischenspeicher:** Redis-Schlüssel `openholidays:v1:<host>:<public|school>:<land>:<jahr>`
+  (+ `:lock`), nur öffentliche Rohdaten, mandantenunabhängig, von Backend und Job-Worker geteilt. 24 h frisch,
+  bei API-Ausfall bis 7 Tage Rückfall (Redis-TTL 7 Tage), höchstens 2 MB je Eintrag. Neu laden erzwingen:
+  `redis-cli --scan --pattern 'openholidays:v1:*' | xargs redis-cli del`. Ohne Redis ruft hocX die API
+  direkt ab (Plattform-Ratelimit 2/s bleibt).
+
 ## 36. Foto-Ansichten der Galerie (1.12)
 
 Der Foto-Viewer zeigt sofort das Vorschaubild (480 px) und lädt dann statt des Originals eine
@@ -3679,6 +3692,29 @@ dig +short MX hocx.ch
 - Prüfen: `dig +short CAA hocx.ch`; nach dem Setzen ein Traefik-Zertifikat erneuern lassen bzw. im Log
   `acme` auf Fehler prüfen.
 
+**7. Prüfung «Mail-Domain» in /admin/system (1.15)**
+- Job `mail_domain_check` (Backend, täglich, unter /admin/jobs auch von Hand) fragt die öffentlichen Einträge oben ab und
+  legt das Ergebnis in Redis ab; /admin/system zeigt es als Check «Mail-Domain». Kein Postfach, kein Secret.
+- Warnung (und ntfy über den bestehenden Alarmweg, entprellt): SPF fehlt, mehrfach oder ohne den konfigurierten
+  `include`; DKIM-Selektor löst nicht zu einem Schlüssel auf; DMARC fehlt oder ist ungültig; CAA fehlt.
+  Hinweis ohne Alarm: DMARC `p=none` («Beobachtungsmodus»), MTA-STS und TLS-RPT vorhanden/fehlend.
+  Grau ohne Alarm: nicht eingerichtet, noch nicht geprüft, Ergebnis älter als 3 Tage, DNS nicht beantwortbar.
+- Einstellungen (`.env`, nur Backend, `deploy.sh` übernimmt sie): `MAIL_DOMAIN_CHECK_DOMAIN` (leer = Domain der
+  Absenderadresse aus /admin/notifications), `MAIL_DKIM_SELECTOR` (für hocx.ch heute `s1233705`; leer = DKIM wird nicht
+  geprüft), optional `MAIL_SPF_INCLUDE` (nur setzen, wenn der Versanddienst wirklich im SPF der Domain stehen muss -
+  bei SMTP2GO prüft SPF die Return-Path-Domain `em1233705`, nicht `hocx.ch`).
+
+**8. Zustellbarkeit der hocX-Mails (1.15)**
+- Absendername «<Organisation> via <Absendername aus /admin/notifications>» für Mails einer Organisation (Name ohne
+  Klammern, @ und Steuerzeichen, gekürzt, RFC-2047-kodiert); Plattform-Mails behalten den Absendernamen.
+- `Reply-To`: `EMAIL_REPLY_TO`, sonst `WEBSITE_CONTACT_EMAIL` (Backend und job-worker); nur eine syntaktisch gültige
+  Adresse, sonst ohne Reply-To (Antworten gehen dann an die noreply-Absenderadresse).
+- Logo im Mailkopf per Link `https://<App-Domain>/api/public/mail-logo/<kennung>.png` statt eingebettetem Bild (kein
+  Anhang «noname» mehr): nur mit HTTPS-Basis-URL, sonst Initialen. Die Kennung ist je Organisation und Logo fest
+  (kein Tracking), ein neues Logo ergibt eine neue URL (abrufbar spätestens nach einer Minute; bis dahin Initialen).
+  Die Kennung hängt an `AUTH_SECRET`: nach einer Rotation zeigen ältere Mails nur noch die Initialen (rein kosmetisch).
+  Fusszeile: Herkunft, Grund der Mail, Link zu den Einstellungen.
+
 **Rückweg:** DMARC jederzeit auf `p=none` zurück; MTA-STS auf `mode: none` setzen und `id` erhöhen (nicht
 einfach den TXT-Eintrag löschen - Absender cachen die Policy bis `max_age`).
 
@@ -3897,9 +3933,27 @@ Unix-Socket `storage-local/parser/parser.sock` an (nur lesend eingebunden, Grupp
   Ausfalls wird nicht nachgeholt. Ausfälle stehen gedrosselt (einmal je
   Minute und Prozess) im Fehlerprotokoll. Der Dienst startet nach einem Absturz selbst neu
   (`restart: unless-stopped`); sonst `scripts/deploy.sh` erneut ausführen.
-- **Last:** zwei Plätze (`PARSER_CONCURRENCY`), Speicherbudget für gleichzeitig verarbeitete Eingaben
-  48 MB (`PARSER_INFLIGHT_MB`): grosse Fotos laufen nacheinander. Wartet eine Anfrage länger als 30 s,
-  gilt der Dienst als ausgelastet (wie nicht erreichbar).
+- **Last und Speicher (1.15, `app/parser/memory.py`):** zwei Plätze (`PARSER_CONCURRENCY`). Vor jedem
+  Bildauftrag liest das Kind nur den Kopf (Format, Abmessungen, Modus); der Dienst schätzt daraus den
+  Dekodier-Speicher (Bildpunkte, bei JPEG nach der draft-Verkleinerung, mal Bytes je Bildpunkt der
+  Operation) und lässt Aufträge nur parallel laufen, solange die Schätzungen zusammen ins Budget passen;
+  ein grösserer Auftrag läuft allein. Budget, Plätze und `RLIMIT_AS` je Kind kommen aus dem cgroup-Limit
+  des Containers (`/sys/fs/cgroup/memory.max`); die Startzeile im Log nennt sie («Dekodier-Budget …,
+  Adressraum je Kind …»). Ein Kind bekommt höchstens so viel Adressraum, wie neben Dienst und zweitem
+  Kind frei ist: ein zu grosses Bild endet mit «too_large» im Kind statt mit einem OOM-Kill. Kinder mit
+  mehr als 160 MB Restspeicher werden nach dem Auftrag ersetzt. Ist `mem_limit` zu klein für zwei
+  Plätze, senkt der Dienst die Zahl selbst (Warnung im Log). Zusätzlich begrenzt `PARSER_INFLIGHT_MB`
+  (48 MB) die Eingabe-Bytes, die der Dienst gleichzeitig hält. Wartet eine Anfrage länger als 30 s,
+  gilt der Dienst als ausgelastet (wie nicht erreichbar). Der Foto-Worker wartet dann und versucht es
+  bis gut eine Minute erneut, danach stellt er den Auftrag zurück (`photo_analysis_job.error` =
+  `requeued:<n>`, Pause 60/120/240 s, zurückgestellte Aufträge hinter den übrigen). Nach drei
+  Zurückstellungen läuft der Auftrag ein letztes Mal; ein Foto, das der Dienst dann noch nicht annimmt,
+  gilt als analysiert ohne Wert («übersprungen», wie zu grosse oder abgebrochene Fotos). Kein Fehler-Job
+  (`PhotoAnalysisJobFailed`) wegen eines Parser-Ausfalls.
+- **OOM prüfen:** `/admin/system` meldet «killed (out of memory)», wenn der Container beendet wurde.
+  Ein vom Kernel beendetes Kind (nicht der Dienst) steht im Log als «Parser-Kindprozess vom Kernel
+  beendet» und kommt beim Aufrufer als «busy» an (Datei nicht schuld). Auf dem Host:
+  `docker inspect -f '{{.State.OOMKilled}} {{.RestartCount}}' <projekt>-parser-worker-1`.
 - **Grenzen:** Schriftdateien des Document Studio (fontTools) und reine Python-Leser für Metadaten
   (JPEG/PNG/WebP-Segmente beim verlustfreien Entfernen von Metadaten, Video-Container, GPS-Entfernen)
   laufen weiter in Backend bzw. Abgabebox (Register C-06, Rest). Die Grenze hält
@@ -4178,6 +4232,8 @@ Zahlen; Einzelheiten stehen in GitHub (Reiter Security) bzw. im privaten Bericht
 | Dependency Review | `.github/workflows/dependency-review.yml` | PRs mit neuer/geänderter Abhängigkeit ab «high» werden rot |
 | Wöchentlicher Scan | `.github/workflows/dependency-scan.yml` | Di 04:43 UTC: pip-audit, npm audit, Trivy (Lockdateien) als SARIF in Code Scanning (Kategorien `dependency-audit`, `trivy-fs`); blockiert nichts. Ausnahmen: Alert in GitHub verwerfen mit Grund, npm/Trivy zusätzlich `.github/*-allowlist.json` |
 | Release-Sperre | `.github/workflows/release-gate.yml`, `scripts/ci/release-gate.py` | Check auf PRs `release/X.Y-int` nach `main` und vor der Promotion in `release.yml` |
+| Semgrep (1.15) | `.github/workflows/semgrep.yml`, `scripts/ci/filter-sarif.py` | vor dem Upload entfernt: Funde mit SARIF-«suppressions», aber nur mit `nosemgrep: <regel> -- <Begründung>` in der Fundzeile (bzw. als Kommentarzeile davor); ein nacktes `# nosemgrep` versteckt nichts. Jeder entfernte Fund steht mit Regel, Datei und Zeile im Log - Änderungen an `.github/` und `scripts/ci/` in der Review prüfen |
+| CodeQL (1.15) | `.github/workflows/codeql.yml`, `.github/codeql/sarif-exclusions.json` | «advanced setup» mit denselben Sprachen und der Standard-Suite; Ausnahmen nur je Regel UND Datei mit Begründung, höchstens `max` Treffer (Standard 1) - ein weiterer Fund bleibt sichtbar (heute: `py/weak-sensitive-data-hashing` in `backend/app/core/password_leak.py`, SHA-1 ist das Format der HIBP-k-Anonymitäts-Abfrage, kein Passwortspeicher). Eine Ausnahme ohne Treffer meldet das Log als «noch nötig?» |
 
 Bootstrap: Fehlt `scripts/ci/release-gate.py` auf `main` (erster Release-PR mit diesem Check), nimmt der Check das Skript aus dem PR, aber nur bei PRs aus demselben Repo und Zweig `release/X.Y-int`; das Log meldet «Bootstrap: Skript aus PR, nicht aus main», und das Skript bekommt dann kein `RELEASE_GATE_TOKEN`. Fork-PRs und andere Zweige bleiben rot. Nach dem ersten Merge nach `main` entfällt der Rückfall von selbst.
 
@@ -4224,5 +4280,41 @@ Promotion (`release.yml`, `strict_sources`) scheitert der Lauf, bis Token gesetz
 5. Secret `RELEASE_GATE_TOKEN` anlegen (siehe oben), ausserdem Labels `schwere:kritisch`, `schwere:hoch`, `schwere:mittel`, `schwere:tief` und je Bedarf `zielversion:X.Y`.
 6. Dependabot-Secrets: Dependabot-PRs sehen nur «Dependabot secrets» (nicht die Actions-Secrets); braucht die CI Secrets, dort hinterlegen.
 7. Nach dem Merge dieses Pakets: `dependabot.yml` wird neu eingelesen (Insights › Dependency graph › Dependabot); nicht mehr gewünschte alte Dependabot-PRs schliessen.
+8. CodeQL auf «advanced» umstellen (1.15, nach dem Merge von `codeql.yml` nach `main`): Settings › Advanced Security › CodeQL analysis › «…» › «Switch to advanced». Solange das Default-Setup aktiv ist, überspringt `codeql.yml` die Analyse mit einem Hinweis (GitHub nähme den Upload nicht an), und die Ausnahme greift nicht. Danach die alte Warnung zu `password_leak.py` schliesst der nächste Lauf von selbst.
 
 **Der Nachtlauf** (ausserhalb des Repos, `/docker/nightly`) lässt die Phase «Abhängigkeiten» weg; Funde legt er weiter als PRs `nightly/bug-…` ab, die diese Sperre zählt.
+
+## 50. Passkey-Pflicht für Admins: Notweg bei Geräteverlust (1.15)
+
+Regel (`backend/app/core/passkey_policy.py`): Konten mit einem Recht mit `requires_passkey` (alle
+Verwaltungsrechte mit MFA-Pflicht) oder einer Rolle mit dem MFA-Schalter melden sich nur mit Passkey an,
+fest und ohne Frist. Fehlt der Passkey, richtet das Konto ihn nach dem bisherigen Faktor ein. Kalender-Abo,
+CalDAV und Claude-Zugriff liefern so lange nichts.
+
+**Reihenfolge bei Verlust:** eigener zweiter Passkey → zweite Person mit «Benutzer & Rollen verwalten»
+(Zugriff › Person › MFA › Faktor entfernen) → hocX-Support. Nach jedem Rücksetzen eines Pflicht-Kontos ohne
+verbleibenden Passkey geht ein Einmal-Link an die Login-Adresse (24 h, `account_token` Zweck
+`passkey_reset`); der neue Passkey entsteht nur mit Link und Passwort, danach sind heikle Aktionen 48 h
+gesperrt. Abgelaufener oder widerrufener Link (neues Passwort, neue Adresse, Deaktivierung): Zugriff › Person ›
+MFA › «Einrichtungslink neu senden» (je Konto begrenzt). Ob der Link verlangt ist, hängt am Zustand des Kontos
+(Faktoren zurückgesetzt, kein Passkey), nicht am Link: auch Konten, die schon vor 1.15 zurückgesetzt wurden
+und noch keinen Passkey haben, brauchen nach dem Update einen gesendeten Link.
+
+**Support (Plattform-Admin), nur wenn die Organisation keine zweite Person mit Admin-Rechten hat:**
+1. Anfrage nie über den Kanal beantworten, auf dem sie kam. Rückruf bzw. Mail nur an eine Adresse/Nummer,
+   die hocX schon kennt (Kontaktadresse der Organisation, Login-Adresse des Kontos).
+2. Adminportal › Benutzer › Person › MFA: Grund und Prüfvermerk (wie wurde die Identität bestätigt?)
+   eintragen, mit Passkey bestätigen → «Rücksetzung planen». Direktes Löschen einzelner Faktoren ist für
+   Pflicht-Konten gesperrt (`support_reset_required`).
+3. Die Organisation (alle Admins, die Person selbst) bekommt sofort einen Hinweis und kann unter Zugriff › Sicherheit bzw.
+   Mein Profil › Sicherheit abbrechen. Nach 24 h führt der Job `mfa_support_reset` die Rücksetzung aus
+   (Faktoren weg, Sitzungen beendet, Einrichtungslink, Hinweis). Audit: `admin.user_mfa_support_reset_scheduled`
+   (mit Grund und Prüfvermerk), `user.mfa_support_reset_cancelled`, `user.mfa_support_reset_done`.
+4. Wiederherstellungscodes gibt es bewusst nicht.
+
+**Gesperrter Passkey (Zähler lief zurück, möglicher Klon):** Login endet mit `passkey_locked`, Eintrag im
+Fehlerprotokoll. Schlüssel mit der Person klären, dann über den Notweg oben zurücksetzen.
+
+**Domainwechsel einer selbst gehosteten Instanz:** Passkeys hängen an der RP-ID (`TRAEFIK_DOMAIN`). Ein
+Wechsel macht alle Passkeys ungültig; vorher planen und danach jedes Pflicht-Konto über den Notweg
+zurücksetzen (Organisationen mit nur einer Person mit Admin-Rechten: Support-Weg mit Wartefrist).

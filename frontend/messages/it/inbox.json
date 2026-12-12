@@ -225,6 +225,10 @@
     "platform_nonprofit_expiring": {
       "title": "Confermare l’ammissione Nonprofit",
       "sub": "Valida fino al {due} – confermare brevemente nella scheda Nonprofit."
+    },
+    "security_passkey_reset_notice": {
+      "title": "Passkey reimpostate",
+      "sub": "Le passkey di una persona della tua organizzazione sono state reimpostate o è prevista una reimpostazione."
     }
   }
 }

@@ -48,7 +48,7 @@ def lock_protocol_numbering(db: Session, template_id: int) -> None:
 from app.services.block_behavior import resolve_block_behavior
 from app.services.event_filter import event_matches_filter, normalize_event_filter, resolve_cycle_event_ids, sort_and_limit
 from app.repositories.participant_repository import participant_eligible_on
-from app.services import list_columns, list_snapshot_service
+from app.services import collab_events, list_columns, list_snapshot_service
 from app.services.protocol_todo_service import ProtocolTodoService
 from app.services import todo_collective_service
 from app.services.responsible_label_service import (
@@ -286,15 +286,12 @@ class ProtocolService:
         tenant_id: int,
         query: str | None = None,
         status: str | None = None,
-        user_id: int | None = None,
-        restrict_to_assigned: bool = False,
+        visible=None,
         skip: int = 0,
         limit: int = 100,
     ):
-        protocol_ids = None
-        if restrict_to_assigned and user_id is not None:
-            protocol_ids = self.access_service.repository.list_protocol_ids(db, user_id=user_id, tenant_id=tenant_id)
-        return self.repository.list(db, tenant_id=tenant_id, query=query, status=status, protocol_ids=protocol_ids, skip=skip, limit=limit)
+        """``visible``: SQL-Bedingung aus AccessService.protocol_read_scope (None = alle des Mandanten)."""
+        return self.repository.list(db, tenant_id=tenant_id, query=query, status=status, visible=visible, skip=skip, limit=limit)
 
     def get_protocol(self, db: Session, protocol_id: int):
         return self.repository.get(db, protocol_id)
@@ -1338,7 +1335,28 @@ class ProtocolService:
         if status is not None:
             query = query.where(Protocol.status == status)
         query = query.order_by(Protocol.protocol_date.desc(), Protocol.id.desc()).limit(1)
-        return db.scalar(query)
+        element = db.scalar(query)
+        if element is None or not self._carry_over_compatible(db, source_protocol_id=element.protocol_id, target_protocol_id=current_protocol_id):
+            return None
+        return element
+
+    def _carry_over_compatible(self, db: Session, *, source_protocol_id: int, target_protocol_id: int) -> bool:
+        """Inhalte («vom letzten Protokoll übernehmen», Listen-Momentaufnahmen) nur aus einem
+        Protokoll mit demselben Lesekreis und keiner höheren wirksamen Stufe als das Zielprotokoll
+        (K3, wie _carry_over_filter für Pendenzen) - sonst sähen Leser des neuen Protokolls Inhalte,
+        die ihnen verborgen waren. Sonst wird nichts übernommen."""
+        rows = {
+            row.id: row for row in db.execute(
+                select(Protocol.id, Protocol.tenant_id, Protocol.reading_circle_id, Protocol.classification, Protocol.classification_min)
+                .where(Protocol.id.in_([source_protocol_id, target_protocol_id]))
+            )
+        }
+        source, target = rows.get(source_protocol_id), rows.get(target_protocol_id)
+        if source is None or target is None or source.tenant_id != target.tenant_id:
+            return False
+        source_level = max(int(source.classification), int(source.classification_min))
+        target_level = max(int(target.classification), int(target.classification_min))
+        return source.reading_circle_id == target.reading_circle_id and source_level <= target_level
 
     def _previous_block_payloads(self, db: Session, *, protocol_element_id: int) -> dict[tuple[int, str, int | None], dict]:
         rows = db.execute(
@@ -1568,10 +1586,73 @@ class ProtocolService:
             "value_source": row_config.get("value_source") if row_value_type == "list_entry" else None,
         }
 
-    def create_from_template(self, db: Session, payload: ProtocolCreateFromTemplate, *, tenant_id: int, created_by: int | None, actor=None) -> int:
-        """``actor``: anlegende Person (CurrentUser). Offene Pendenzen des Vorgängerprotokolls werden
+    def _todo_visible_to_template_readers(self, db: Session, *, tenant_id: int, template_id: int):
+        """Sichtbarkeit einer Vorgänger-Pendenz ohne anlegende Person (Systemlauf): Pendenzen eines
+        Protokolls sieht, wer das Protokoll lesen darf (todo_visibility). Das neue Protokoll bekommt
+        die eingeschränkten Leser der Vorlage (add_protocol_access_for_template); Leser mit Zugriff
+        auf alle Entwürfe sehen ohnehin beide, übrige Leser keinen Entwurf. Übernommen wird also nur,
+        wenn jede Person mit Vorlagenzugriff auch das Vorgängerprotokoll lesen darf - sonst bekäme
+        jemand über die Kopie Pendenzen zu sehen, die ihm bisher verborgen waren."""
+        from app.models.entities import UserProtocolAccess, UserTemplateAccess
+
+        template_readers = set(db.scalars(
+            select(UserTemplateAccess.user_id).where(UserTemplateAccess.tenant_id == tenant_id, UserTemplateAccess.template_id == template_id)
+        ))
+        by_protocol: dict[int | None, bool] = {}
+
+        def visible(todo_id: int) -> bool:
+            protocol_id = self.access_service.repository.protocol_id_for_todo(db, todo_id=todo_id)
+            if protocol_id not in by_protocol:
+                if protocol_id is None:
+                    by_protocol[protocol_id] = False
+                else:
+                    readers = set(db.scalars(
+                        select(UserProtocolAccess.user_id).where(UserProtocolAccess.tenant_id == tenant_id, UserProtocolAccess.protocol_id == protocol_id)
+                    ))
+                    by_protocol[protocol_id] = template_readers <= readers
+            return by_protocol[protocol_id]
+
+        return visible
+
+    def _carry_over_filter(self, db: Session, protocol: Protocol, base):
+        """Übernahme offener Vorgänger-Pendenzen (K2-Rest, K3): zusätzlich zur Sicht der anlegenden
+        Person (``base``) nur, wenn das neue Protokoll denselben Lesekreis hat wie das Protokoll der
+        Pendenz und dessen wirksame Stufe nicht höher ist als die des neuen Protokolls - sonst sähe
+        ein anderer Kreis bzw. eine tiefere Stufe über die Kopie Pendenzen, die ihm bisher verborgen
+        waren. Sonst bleibt am Block der neutrale Hinweis (predecessor_todos_hidden)."""
+        db.flush()
+        db.refresh(protocol, attribute_names=["reading_circle_id"])
+        new_level = int(protocol.classification)
+        by_protocol: dict[int | None, bool] = {}
+
+        def allowed(todo_id: int) -> bool:
+            source_id = self.access_service.repository.protocol_id_for_todo(db, todo_id=todo_id)
+            if source_id not in by_protocol:
+                row = db.execute(
+                    select(Protocol.reading_circle_id, Protocol.classification, Protocol.classification_min, Protocol.tenant_id)
+                    .where(Protocol.id == source_id)
+                ).one_or_none() if source_id is not None else None
+                by_protocol[source_id] = bool(
+                    row is not None
+                    and row.tenant_id == protocol.tenant_id
+                    and row.reading_circle_id == protocol.reading_circle_id
+                    and max(int(row.classification), int(row.classification_min)) <= new_level
+                )
+            return by_protocol[source_id] and bool(base(todo_id))
+
+        return allowed
+
+    def create_from_template(
+        self, db: Session, payload: ProtocolCreateFromTemplate, *, tenant_id: int, created_by: int | None, actor=None,
+        creator_is_writer: bool = True,
+    ) -> int:
+        """``creator_is_writer``: ``created_by`` gilt als schreibende Person (Vier-Augen-Prinzip,
+        Entscheid E2); nicht beim automatischen Folgeprotokoll, das den Verfasser nur übernimmt.
+        ``actor``: anlegende Person (CurrentUser). Offene Pendenzen des Vorgängerprotokolls werden
         nur übernommen, soweit sie für sie sichtbar sind (can_read_todo); sonst bleibt am Block ein
-        neutraler Hinweis (predecessor_todos_hidden). Ohne Person (Import, Automatik) alle."""
+        neutraler Hinweis (predecessor_todos_hidden). Ohne Person (Word-Import, automatisches
+        Folgeprotokoll) gilt dieselbe Regel für alle künftigen Leser: übernommen wird nur, wenn jede
+        Person mit Vorlagenzugriff auch das Vorgängerprotokoll lesen darf (Entscheid E14 R-12, 1.15)."""
         # payload's ids arrive as public UUIDs from the API - resolve to internal ids here,
         # scoped to tenant_id, before any of them are used as a raw PK/FK value below.
         template_id = public_id_service.resolve_internal_id(db, Template, payload.template_id, tenant_id=tenant_id)
@@ -1662,6 +1743,8 @@ class ProtocolService:
                 event_id=event_id,
                 status="geplant",
                 created_by=created_by,
+                # Klassifizierung (K3): Standardstufe der Sitzungsvorlage
+                classification=template.classification,
             )
             try:
                 # SAVEPOINT scoped to just this insert attempt (same pattern as
@@ -1691,6 +1774,13 @@ class ProtocolService:
 
         type_ids = self._element_type_ids(db)
         sort_index = 10
+        todo_visible = self._carry_over_filter(
+            db,
+            protocol,
+            (lambda todo_id: self.access_service.can_read_todo(db, actor, todo_id))
+            if actor is not None
+            else self._todo_visible_to_template_readers(db, tenant_id=tenant_id, template_id=template.id),
+        )
         for template_element, definition in self._template_rows(db, template.id):
             created_element = self._materialize_template_element(
                 db,
@@ -1701,11 +1791,13 @@ class ProtocolService:
                 sort_index=sort_index,
                 cycle_tokens=cycle_tokens,
                 type_ids=type_ids,
-                todo_visible=(lambda todo_id: self.access_service.can_read_todo(db, actor, todo_id)) if actor is not None else None,
+                todo_visible=todo_visible,
             )
             if created_element is not None:
                 sort_index += 10
 
+        if creator_is_writer:
+            collab_events.record_writer(db, protocol.id, created_by)
         db.commit()
         db.refresh(protocol)
         self.access_service.add_protocol_access_for_template(
@@ -2677,7 +2769,10 @@ class ProtocolService:
                 event_id=next_event.public_id,
             ),
             tenant_id=protocol.tenant_id,
+            # Verfasser bleibt sichtbar wie bisher, zählt aber nicht als schreibend (E2): fürs
+            # Vier-Augen-Prinzip gilt nur, wer im Folgeprotokoll tatsächlich Inhalt schreibt.
             created_by=protocol.created_by,
+            creator_is_writer=False,
         )
         refreshed_template = db.get(Template, template.id)
         if refreshed_template is not None and protocol.event_id:
@@ -2814,6 +2909,10 @@ class ProtocolService:
                     from app.documents.service import supersede_closed_exports
 
                     supersede_closed_exports(db, updated)
+                    # Klassifizierung (K3): Mindeststufe aus dem Inhalt mit dem Abschluss festlegen
+                    from app.services import protocol_classification
+
+                    protocol_classification.apply_at_close(db, updated)
                     self._freeze_responsible_titles(db, protocol_id, updated.tenant_id, commit=False)
                     list_snapshot_service.freeze_list_snapshots_for_protocol(db, protocol_id, updated.tenant_id, commit=False)
                     # Todos bleiben danach live bearbeitbar - das Protokoll selbst zeigt ab
@@ -2954,6 +3053,9 @@ class ProtocolService:
             return False
         if not bypass_freeze_check:
             self.get_protocol_or_404_not_frozen(db, protocol_id)
+        from app.services.agenda_item_service import AgendaItemService
+
+        AgendaItemService().release_for_deleted_protocol(db, protocol.id)
         self.repository.delete(db, protocol)
         return True
 
@@ -3003,8 +3105,10 @@ class ProtocolService:
         event_id: int,
         tenant_id: int,
         block_sort_index: int | None = None,
+        actor=None,
     ) -> ProtocolElementBlock:
-        """Manually add an auto-generated event block to an existing protocol element."""
+        """Manually add an auto-generated event block to an existing protocol element.
+        ``actor``: wie bei create_from_template (ohne Person: Regel für alle Vorlagenleser, E14)."""
         protocol_element = db.get(ProtocolElement, protocol_element_id)
         if protocol_element is None:
             raise ValueError("Protocol element not found")
@@ -3035,12 +3139,12 @@ class ProtocolService:
 
         blocks = self._create_event_blocks(
             db, protocol=protocol, protocol_element=protocol_element, template_element=template_element,
-            definition=definition, event=event, block_sort_index=block_sort_index,
+            definition=definition, event=event, block_sort_index=block_sort_index, actor=actor,
         )
         return blocks[0]
 
     def add_event_blocks_to_element(
-        self, db: Session, *, protocol_element_id: int, event_id: int, tenant_id: int
+        self, db: Session, *, protocol_element_id: int, event_id: int, tenant_id: int, actor=None
     ) -> list[ProtocolElementBlock]:
         """Termin im Protokoll nachträglich anhaken: legt alle Blöcke an, die das Element pro
         Termin vorsieht - nach denselben Regeln wie beim Anlegen des Protokolls."""
@@ -3062,7 +3166,7 @@ class ProtocolService:
             raise ValueError("Template element not found")
         return self._create_event_blocks(
             db, protocol=protocol, protocol_element=protocol_element, template_element=template_element,
-            definition=definition, event=event, block_sort_index=None,
+            definition=definition, event=event, block_sort_index=None, actor=actor,
         )
 
     def _create_event_blocks(
@@ -3075,6 +3179,7 @@ class ProtocolService:
         definition: ElementDefinition,
         event: Event,
         block_sort_index: int | None,
+        actor=None,
     ) -> list[ProtocolElementBlock]:
         """Blöcke eines Termins für ein bestehendes Element. Vorher entstand nur ein Block nach
         der ersten Vorlage und mit vereinfachter Logik (ohne Formular-/Matrix-Aufbau,
@@ -3157,6 +3262,12 @@ class ProtocolService:
                 self._previous_completed_block_list_snapshots(db, protocol_element_id=last_completed_element.id)
                 if last_completed_element is not None
                 else {}
+            ),
+            # Vorgänger-Pendenzen nur, soweit sichtbar - wie beim Anlegen (E14 R-12)
+            todo_visible=(
+                (lambda todo_id: self.access_service.can_read_todo(db, actor, todo_id))
+                if actor is not None
+                else self._todo_visible_to_template_readers(db, tenant_id=protocol.tenant_id, template_id=template.id)
             ),
         )
         db.commit()

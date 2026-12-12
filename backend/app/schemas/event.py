@@ -157,6 +157,10 @@ class EventUpdate(BaseModel):
     # und Zeitfelder wie in EventRead; Rollenlisten laufen über role_ids_base). Abweichung desselben
     # Felds -> 409 version_conflict (field_conflicts.py). Ohne Angabe wie bisher.
     expected: dict[str, Any] | None = Field(default=None, max_length=40)
+    # Versionsprüfung (Entscheid E12): Stand des Termins, von dem der Client ausging (EventRead.
+    # lock_version). Eine Rollenliste ohne role_ids_base auf einem inzwischen geänderten Termin
+    # ergibt 409 «stale_version». Ohne Angabe wie bisher.
+    lock_version: int | None = Field(default=None, ge=1)
 
     @field_validator("*")
     @classmethod
@@ -222,9 +226,16 @@ class EventRead(PublicIdModel, EventBase):
     integration_source: EventIntegrationSource | None = None
     created_at: datetime
     updated_at: datetime
+    # Versionsprüfung beim Ändern der Rollenlisten (E12, EventUpdate.lock_version)
+    lock_version: int = 1
 
 
 CSV_IMPORT_FIELDS = ("event_date", "event_end_date", "tag", "title", "description", "participant_count")
+
+
+class EventImportWarning(BaseModel):
+    code: str
+    params: dict[str, str | int] = {}
 
 
 class EventImportPreviewRow(BaseModel):
@@ -235,6 +246,17 @@ class EventImportPreviewRow(BaseModel):
     title: str | None = None
     description: str | None = None
     participant_count: int | None = None
+    start_time: str | None = None
+    end_time: str | None = None
+    location: str | None = None
+    is_cancelled: bool = False
+    # Zugeordnete Personen je Personenfeld (Anzeigenamen; nur mit participants.read)
+    people: dict[str, list[str]] = {}
+    # Weitere ausgefüllte Felder (Programm, Spezialfelder) für die Vorschau
+    extra_fields: list[str] = []
+    # Hinweise ohne Abbruch (Person nicht gefunden/nicht eindeutig, Text gekürzt): Code + Parameter
+    # (Frontend events.csvWarnings.<code>)
+    warnings: list[EventImportWarning] = []
     error: str | None = None
     # Übersetzbarer Fehler-Code (Frontend events.csvErrors.<code>) mit Parametern, z. B. {"row": 3}.
     error_code: str | None = None

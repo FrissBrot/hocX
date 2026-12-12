@@ -121,7 +121,7 @@
     "featureReadOnly": "Cette fonction n'est plus disponible qu'en lecture, car elle ne fait plus partie de l'abonnement de votre organisation.",
     "actionConfirmationRequired": "Cette action n'a pas été confirmée. Confirme-la avec ton second facteur ou ton mot de passe.",
     "resetCooldown": "Après la réinitialisation de ton mot de passe, cette action est temporairement bloquée. Cela protège ton compte si quelqu'un a accès à ta boîte e-mail.",
-    "passkeyRequired": "Ton organisation exige la connexion avec une clé d'accès (passkey). Merci de te reconnecter.",
+    "passkeyRequired": "Une clé d'accès (passkey) est obligatoire pour ton compte. Merci de te reconnecter.",
     "deviceBindingRequired": "Ta session a été fermée pour des raisons de sécurité. Reconnecte-toi.",
     "factorCooldown": "Un nouveau second facteur est encore dans son délai de protection. Cette action sera de nouveau possible ensuite."
   },
@@ -191,7 +191,8 @@
       "photo": "Photo",
       "sessions": "Appareils connectés",
       "submission": "Envoi",
-      "template_element": "Élément de modèle"
+      "template_element": "Élément de modèle",
+      "list": "Liste"
     },
     "verbs": {
       "loginFailed": "Échec de connexion",
@@ -231,6 +232,7 @@
     "custom_roles": "Rôles personnalisés",
     "photo_sharing": "Partage de photos",
     "document_designer": "Concepteur de documents",
+    "fines": "Amendes",
     "todo_fines": "Amendes pour tâches",
     "claude_access": "Accès Claude"
   },
@@ -243,6 +245,7 @@
     "custom_roles": "Créer vos propres rôles et adapter les droits des rôles standard",
     "photo_sharing": "Liens de partage publics et albums partagés avec des organisations partenaires",
     "document_designer": "Concevoir vos propres modèles et blocs de documents dans le Document Studio",
+    "fines": "Amendes pour présences et tâches avec tarifs, liste des amendes et encaissement",
     "todo_fines": "Amendes pour les tâches terminées en retard, selon des règles et des tarifs",
     "claude_access": "Les membres peuvent relier certaines données de l'organisation, en lecture seule, à leur propre Claude"
   },
@@ -377,7 +380,8 @@
       "protocol_find": "Recherche par chapitre et plein texte dans le procès-verbal",
       "protocol_openTodo": "Ouvrir ou fermer la tâche rapide (deux raccourcis équivalents)",
       "protocol_openNotes": "Ouvrir ou fermer les notes de séance",
-      "protocol_quickTodoCollect": "Tâche rapide : activer ou désactiver « Collecter comme remise »",
+      "protocol_quickTodoCollect": "Activer ou désactiver « Collecter comme remise » (tâche rapide et nouvelle tâche)",
+      "todos_create": "Créer la nouvelle tâche",
       "protocol_attendanceStatus": "Présence : présent, en retard, excusé, absent",
       "designer_save": "Enregistrer le modèle",
       "designer_undo": "Annuler",
@@ -545,5 +549,12 @@
   "reasonDialog": {
     "label": "Justification",
     "help": "Obligatoire. Enregistrée avec ton nom dans le journal de l'organisation."
+  },
+  "classification": {
+    "public": "Public",
+    "internal": "Interne",
+    "confidential": "Confidentiel",
+    "strictly_confidential": "Strictement confidentiel",
+    "label": "Classification : {level}"
   }
 }

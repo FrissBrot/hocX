@@ -4,20 +4,19 @@
 // Typst-Engine. Entprellt, veraltete Anfragen werden abgebrochen, Ergebnisse gecacht.
 // Umschaltbar zwischen Beispielinhalten und echten Daten (mit gewähltem Protokoll, soweit der
 // Benutzer Zugriff hat). Hinweis-Panel (Studio P2, Zustand 09): Fehler und Hinweise getrennt, «Element
-// anzeigen» wählt das betroffene Element, «aktualisiert vor …». «PDF herunterladen»: mit
-// Beispieldaten frei, mit echten Daten nur mit Export-Recht und Aufdruck «Entwurf» (Backend).
+// anzeigen» wählt das betroffene Element, «aktualisiert vor …». «PDF herunterladen» steht seit D5
+// (1.15) als Hauptaktion in der Werkzeugleiste (designer.tsx).
 // Studio P3: meldet Seitenzahl und die am meisten sichtbare Seite («Seite 1 von N» in der Zoomleiste).
 
-import { useEffect, useRef, useState } from "react";
+import { ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { loadSource } from "@/components/documents/designer/component-params";
 import { useDesigner } from "@/components/documents/designer/designer-context";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { StatusBanner } from "@/components/ui/status-banner";
-import { useToast } from "@/contexts/toast-context";
 import { ApiError } from "@/lib/api/client";
-import { apiErrorMessage, Diagnostic, DocumentRequest, NodeBox, previewDocument, previewPdf, saveBlob, SourceOption } from "@/lib/documents/api";
+import { apiErrorMessage, Diagnostic, DocumentRequest, NodeBox, previewDocument, SourceOption } from "@/lib/documents/api";
 import { Select } from "@/components/ui/select";
 
 const DEBOUNCE_MS = 700;
@@ -27,7 +26,13 @@ const SIMPLE_DEBOUNCE_MS = 350;
 const AGE_TICK_MS = 5000;
 
 /** Modus «Einfach»: ein Klick in die Vorschau wählt den Knoten bzw. Baustein («source:…»). */
-export type PreviewPicking = { selected: string | null; onPick: (nodeId: string) => void; labelFor: (nodeId: string) => string | null };
+export type PreviewPicking = {
+  selected: string | null;
+  onPick: (nodeId: string) => void;
+  labelFor: (nodeId: string) => string | null;
+  // Kontextleiste am gewählten Element (Designer D2): an seinem ersten Rechteck
+  bar?: ReactNode;
+};
 
 /** Sichtbare Seite (1-basiert) und Seitenzahl des Dokuments. */
 export type PageInfo = { page: number; count: number };
@@ -39,7 +44,6 @@ type PreviewState = { pages: string[]; count: number; diagnostics: Diagnostic[];
 export function PreviewPanel({ brandId, onDiagnostics, picking, onPageInfo }: Props) {
   const t = useTranslations("documentStudio");
   const { content, documentType, catalog, select, dataMode, setDataMode, protocolId, setProtocolId, sessionTemplateId } = useDesigner();
-  const toast = useToast();
   const [protocols, setProtocols] = useState<SourceOption[]>([]);
   const [pages, setPages] = useState<string[]>([]);
   const [pageCount, setPageCount] = useState(0);
@@ -51,7 +55,6 @@ export function PreviewPanel({ brandId, onDiagnostics, picking, onPageInfo }: Pr
   const [pageSize, setPageSize] = useState<[number, number] | null>(null);
   const [updatedAt, setUpdatedAt] = useState<number | null>(null);
   const [now, setNow] = useState(() => Date.now());
-  const [downloading, setDownloading] = useState(false);
   const cache = useRef(new Map<string, PreviewState>());
   const pagesRef = useRef<HTMLDivElement>(null);
   const [visiblePage, setVisiblePage] = useState(1);
@@ -154,18 +157,6 @@ export function PreviewPanel({ brandId, onDiagnostics, picking, onPageInfo }: Pr
   const blockedByProtocol = dataMode === "data" && needsProtocol && !protocolId;
   const age = updatedAt === null ? null : Math.max(0, Math.round((now - updatedAt) / 1000));
 
-  async function download() {
-    setDownloading(true);
-    try {
-      const { blob, filename } = await previewPdf(request());
-      saveBlob(blob, filename);
-    } catch (reason) {
-      toast(apiErrorMessage(reason, t("dialogs.pdf.failed")), "error");
-    } finally {
-      setDownloading(false);
-    }
-  }
-
   return (
     <section className="studio-preview" aria-label={t("preview.title")}>
       <div className="studio-preview-bar">
@@ -190,9 +181,6 @@ export function PreviewPanel({ brandId, onDiagnostics, picking, onPageInfo }: Pr
         <span className="muted" aria-live="polite">
           {state === "loading" ? t("preview.loading") : pageCount ? t("preview.pages", { count: pageCount }) : ""}
         </span>
-        <button type="button" className="button-secondary" disabled={downloading || blockedByProtocol} title={dataMode === "data" || sessionTemplateId ? t("dialogs.pdf.dataTitle") : t("dialogs.pdf.sampleTitle")} onClick={() => void download()}>
-          {downloading ? t("dialogs.pdf.downloading") : t("dialogs.pdf.download")}
-        </button>
       </div>
       {error && (
         <div className="studio-preview-error">
@@ -241,7 +229,7 @@ export function PreviewPanel({ brandId, onDiagnostics, picking, onPageInfo }: Pr
       <div ref={pagesRef} className={picking ? "studio-preview-pages studio-preview-pages-spread" : "studio-preview-pages"} style={{ zoom }}>
         {pages.map((page, index) =>
           picking ? (
-            <PickablePage key={index} src={page} alt={t("preview.pageAlt", { page: index + 1 })} boxes={boxes.filter((box) => box.page === index + 1)} pageSize={pageSize} picking={picking} />
+            <PickablePage key={index} src={page} alt={t("preview.pageAlt", { page: index + 1 })} boxes={boxes.filter((box) => box.page === index + 1)} pageSize={pageSize} picking={picking} zoom={zoom} barBox={picking.bar ? boxes.find((box) => box.node_id === picking.selected && box.page === index + 1 && !boxes.some((other) => other.node_id === box.node_id && other.page < box.page)) : undefined} />
           ) : (
             // eslint-disable-next-line @next/next/no-img-element
             <img key={index} className="studio-preview-page" src={page} alt={t("preview.pageAlt", { page: index + 1 })} />
@@ -249,14 +237,18 @@ export function PreviewPanel({ brandId, onDiagnostics, picking, onPageInfo }: Pr
         )}
       </div>
       {hiddenPages ? <p className="field-help">{t("preview.morePages", { count: hiddenPages })}</p> : null}
+      {picking && pages.length ? <p className="studio-ctx-hint">{t("contextBar.hint")}</p> : null}
     </section>
   );
 }
 
 /** Seite mit Klickflächen: je Knoten bzw. Baustein ein Rechteck (Prozent der Seite), grössere
  * zuerst, damit Bausteine innerhalb des Protokollinhalts obenauf liegen. */
-function PickablePage({ src, alt, boxes, pageSize, picking }: { src: string; alt: string; boxes: NodeBox[]; pageSize: [number, number] | null; picking: PreviewPicking }) {
+function PickablePage({ src, alt, boxes, pageSize, picking, zoom, barBox }: { src: string; alt: string; boxes: NodeBox[]; pageSize: [number, number] | null; picking: PreviewPicking; zoom: number; barBox?: NodeBox }) {
   const ordered = [...boxes].sort((left, right) => right.width * right.height - left.width * left.height);
+  const pct = (value: number, axis: 0 | 1) => (pageSize ? `${(value / pageSize[axis]) * 100}%` : "0");
+  // Leiste über dem Element, nahe am oberen Rand darunter; schmale Elemente am Rand bündig
+  const barPlace = barBox && pageSize ? { below: barBox.y / pageSize[1] < 0.12, edge: (barBox.x + barBox.width / 2) / pageSize[0] < 0.3 ? "start" : (barBox.x + barBox.width / 2) / pageSize[0] > 0.7 ? "end" : "" } : null;
   return (
     <div className="studio-preview-page-wrap">
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -276,12 +268,27 @@ function PickablePage({ src, alt, boxes, pageSize, picking }: { src: string; alt
               aria-label={label}
               aria-pressed={selected}
               title={label}
+              data-hit={box.node_id}
               onClick={() => picking.onPick(box.node_id)}
             >
-              {selected ? <span className="studio-preview-hit-label">{label}</span> : null}
+              {selected && !picking.bar ? <span className="studio-preview-hit-label">{label}</span> : null}
             </button>
           );
         })}
+      {barBox && barPlace ? (
+        <div
+          className={`studio-ctx-anchor${barPlace.below ? " studio-ctx-anchor-below" : ""}${barPlace.edge ? ` studio-ctx-anchor-${barPlace.edge}` : ""}`}
+          // Laufzeitposition am Element
+          style={{
+            top: pct(barPlace.below ? barBox.y + barBox.height : barBox.y, 1),
+            left: barPlace.edge === "end" ? undefined : pct(barPlace.edge === "start" ? barBox.x : barBox.x + barBox.width / 2, 0),
+            right: barPlace.edge === "end" ? pct((pageSize?.[0] ?? 0) - barBox.x - barBox.width, 0) : undefined,
+          }}
+        >
+          {/* Laufzeitwert: Gegenzoom zur Vorschau */}
+          <div style={{ zoom: 1 / zoom }}>{picking.bar}</div>
+        </div>
+      ) : null}
     </div>
   );
 }

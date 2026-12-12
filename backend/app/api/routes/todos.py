@@ -42,7 +42,15 @@ from app.services import todo_collective_service, todo_fine_service, todo_status
 from app.core.sql_like import LIKE_ESCAPE, contains_pattern
 from app.services.event_categories import HOLIDAY_CATEGORY_ID
 
-router = APIRouter()
+
+
+def fine_amounts_for_request(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)) -> None:
+    """Beträge laufender Bussen je Person der Sammelpendenz nur mit Kassen-/Berichtsrecht (1.15, Entscheid 9);
+    gilt für jede Antwort dieses Routers, ohne Recht bleibt nur das Flag «Busse läuft»."""
+    todo_collective_service.allow_fine_amounts(db, user)
+
+
+router = APIRouter(dependencies=[Depends(fine_amounts_for_request)])
 _file_service = FileService()
 service = ProtocolTodoService()
 access_service = AccessService()
@@ -72,9 +80,12 @@ def _todo_block_or_404(db: Session, user: CurrentUser, block_id: uuid.UUID) -> P
     return block
 
 
-def _note_todos_change(db: Session, protocol_id: int | None, block_id: int | None, user: CurrentUser) -> None:
-    """Pendenzenliste eines Protokollblocks ändert sich (gemeinsam mit CalDAV, todo_status_service)."""
-    todo_status_service.note_todos_change(db, protocol_id, block_id, user)
+def _note_todos_change(
+    db: Session, protocol_id: int | None, block_id: int | None, user: CurrentUser, *, writes_content: bool = True
+) -> None:
+    """Pendenzenliste eines Protokollblocks ändert sich (gemeinsam mit CalDAV, todo_status_service).
+    ``writes_content=False``: blosses Abhaken zählt nicht als Schreiben (Vier-Augen, E2)."""
+    todo_status_service.note_todos_change(db, protocol_id, block_id, user, writes_content=writes_content)
 
 
 def _broadcast_block_todos(db: Session, protocol_id: int | None, block_id: int | None, user: CurrentUser) -> None:
@@ -104,7 +115,10 @@ def create_standalone_todo(
     people = _creation_people(db, user, payload, block_id=None)
     try:
         todo = service.create_standalone_todo(db, user.current_tenant_id, payload, actor_user_id=user.user_id)
-    except (SQLAlchemyError, ValueError) as exc:
+    except ValueError as exc:
+        db.rollback()
+        raise todo_value_error(exc) from exc
+    except SQLAlchemyError as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail="Todo could not be created") from exc
     _assign_created(db, user, todo, payload, people)
@@ -157,7 +171,10 @@ def _assign_created(db: Session, user: CurrentUser, todo: ProtocolTodo, payload:
     except todo_collective_service.CollectiveError as exc:
         db.rollback()
         raise HTTPException(status_code=409, detail={"code": exc.code, "message": str(exc)}) from exc
-    except (SQLAlchemyError, ValueError) as exc:
+    except ValueError as exc:
+        db.rollback()
+        raise todo_value_error(exc) from exc
+    except SQLAlchemyError as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail="Todo could not be created") from exc
 
@@ -338,7 +355,10 @@ def create_todo(
     _note_todos_change(db, protocol_id, block.id, user)
     try:
         todo = service.create_todo(db, block.id, payload, track_changes_active=track_changes_active, actor_user_id=user.user_id)
-    except (SQLAlchemyError, ValueError) as exc:
+    except ValueError as exc:
+        db.rollback()
+        raise todo_value_error(exc) from exc
+    except SQLAlchemyError as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail="Todo could not be created") from exc
     _assign_created(db, user, todo, payload, people)
@@ -413,7 +433,17 @@ _TODO_VALUE_ERRORS = {
     "Due event is not available for this tenant": ("todo_due_event_unavailable", "Der gewählte Fälligkeitstermin ist nicht mehr verfügbar."),
     "Assigned user is not available for this tenant": ("todo_assignee_unavailable", "Die verantwortliche Person ist nicht mehr verfügbar. Bitte eine andere Person wählen."),
     "Unknown todo status": ("todo_invalid", "Unbekannter Status."),
+    "Assigned participant is not available for this tenant": ("todo_assignee_unavailable", "Die verantwortliche Person ist nicht mehr verfügbar. Bitte eine andere Person wählen."),
+    # geänderte Tags über der Höchstzahl (TODO_TAGS_MAX; unveränderte Altdaten gehen durch, E16)
+    "Too many tags": ("todo_invalid", "Höchstens 50 Tags je Pendenz."),
 }
+
+
+def todo_value_error(exc: ValueError) -> HTTPException:
+    """Erwartete Validierung beim Anlegen/Ändern einer Pendenz: stabiler Code statt
+    «Todo could not be created» (F-165). Nicht ins Fehlerprotokoll (ValueError = kuratiert)."""
+    code, message = _TODO_VALUE_ERRORS.get(str(exc), ("todo_invalid", "Die Pendenz konnte nicht gespeichert werden: ungültige Angabe."))
+    return HTTPException(status_code=400, detail={"code": code, "message": message})
 
 _COLLECTIVE_MESSAGES = {
     "todo_collective_child_locked": "Aufgabe, Fälligkeit und Tags gelten für die ganze Sammelpendenz und werden dort geändert.",
@@ -421,6 +451,10 @@ _COLLECTIVE_MESSAGES = {
     "todo_collective_status": "Den Status setzt jede Person selbst; «Offene abbrechen und abschliessen» schliesst die Sammelpendenz.",
     "todo_collective_submission_parent": "Aufgabe, Fälligkeit und Personen dieser Sammelpendenz kommen aus der Abgabe und werden dort geändert.",
 }
+
+
+# Felder, die nur den Status einer Pendenz setzen (kein Schreiben am Protokoll, Vier-Augen E2)
+_STATUS_ONLY_FIELDS = frozenset({"todo_status_id", "completed_at"})
 
 
 @router.patch("/protocol-todos/{todo_id}", response_model=ProtocolTodoRead)
@@ -471,7 +505,11 @@ def patch_todo(
                 changed_by=collab_events.last_actor_name(db, protocol_id, block_id=existing.protocol_element_block_id, kinds=("todos",))
                 if protocol_id else None,
             )
-    _note_todos_change(db, protocol_id, existing.protocol_element_block_id, user)
+    # Blosses Abhaken (nur Status/Erledigt-Zeitpunkt) macht die Person nicht zur Schreibenden des Protokolls
+    _note_todos_change(
+        db, protocol_id, existing.protocol_element_block_id, user,
+        writes_content=bool(payload.model_fields_set - _STATUS_ONLY_FIELDS),
+    )
     fine_changes: dict = {}
     try:
         todo = service.update_todo(
@@ -488,8 +526,7 @@ def patch_todo(
         # Erwartete Validierung (nicht ins Fehlerprotokoll): Grund mit stabilem Code zurückgeben,
         # statt ihn hinter «Todo could not be updated» zu verstecken
         db.rollback()
-        code, message = _TODO_VALUE_ERRORS.get(str(exc), ("todo_invalid", "Die Pendenz konnte nicht gespeichert werden: ungültige Angabe."))
-        raise HTTPException(status_code=400, detail={"code": code, "message": message}) from exc
+        raise todo_value_error(exc) from exc
     except SQLAlchemyError as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail="Todo could not be updated") from exc
@@ -1156,7 +1193,7 @@ def close_collective(
     except todo_fine_service.TodoFineError as exc:
         raise HTTPException(status_code=409, detail={"code": exc.code, "message": str(exc)}) from exc
     protocol_id = access_service.repository.protocol_id_for_todo(db, todo_id=existing.id)
-    _note_todos_change(db, protocol_id, existing.protocol_element_block_id, user)
+    _note_todos_change(db, protocol_id, existing.protocol_element_block_id, user, writes_content=False)  # nur Status
     try:
         for child in open_children:
             previous_status_id = child.todo_status_id

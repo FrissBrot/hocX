@@ -30,6 +30,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.core.swiss_date import swiss_today
 from app.core.config import settings
 from app.models.entities import PhotoAlbum, Tenant
 from app.models.import_entities import IMPORT_JOB_ACTIVE_STATUSES, ImportItem, ImportJob
@@ -371,7 +372,7 @@ class CompiledJobRules:
 def compile_job_rules(db: Session, tenant_id: int, raw_rules: list[dict]) -> CompiledJobRules:
     albums = own_album_ids(db, tenant_id, _wanted_album_ids(raw_rules))
     compiled, errors = rules.compile_rules(
-        raw_rules, valid_album_ids=set(albums), min_date=MIN_CAPTURE_DATE, max_date=date.today()
+        raw_rules, valid_album_ids=set(albums), min_date=MIN_CAPTURE_DATE, max_date=swiss_today()
     )
     return CompiledJobRules(compiled, errors, albums)
 

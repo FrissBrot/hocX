@@ -1,0 +1,32 @@
+{
+  "contextBar": {
+    "toolbar": "Options for “{name}”",
+    "more": "More",
+    "moreHelp": "All settings of this element",
+    "hide": "Hide",
+    "hidden": "“{name}” hidden",
+    "color": "Colour",
+    "style": "Style",
+    "hint": "Click an element in the document to style it",
+    "align": {
+      "left": "Align left",
+      "center": "Centred"
+    },
+    "size": {
+      "large": "Large",
+      "medium": "Medium",
+      "small": "Small"
+    },
+    "master": {
+      "logo": "Logo",
+      "header": "Header",
+      "footer": "Footer"
+    },
+    "logo": {
+      "replace": "Replace",
+      "profile": "From the profile",
+      "size": "Logo size",
+      "hide": "Hide logo"
+    }
+  }
+}

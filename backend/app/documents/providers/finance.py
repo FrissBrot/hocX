@@ -27,12 +27,22 @@ from app.models import AttendanceFine, FinanceAccount, FinanceTransaction, Proto
 from app.services.fine_name_masking import fine_names_by_transaction, hidden_fine_tasks, hides_fine_names, mask_name, mask_task
 
 
+def account_transactions(ctx: BuildContext, account: FinanceAccount) -> list[FinanceTransaction]:
+    """Alle Buchungen eines Kontos, einmal je Aufbau gelesen (Datum, dann ID). Kontostand,
+    Anfangssaldo und Buchungsliste rechnen aus derselben Momentaufnahme - sonst passen sie bei einer
+    gleichzeitigen Buchung nicht zusammen (F-284)."""
+    return ctx.memo(("finance_transactions", account.id), lambda: list(ctx.db.scalars(
+        select(FinanceTransaction).where(FinanceTransaction.account_id == account.id)
+        .order_by(FinanceTransaction.transaction_date.asc(), FinanceTransaction.id.asc())
+    )))
+
+
 def balance_line(ctx: BuildContext, account: FinanceAccount, as_of: date | None) -> BalanceLine:
-    statement = select(func.coalesce(func.sum(FinanceTransaction.amount), 0)).where(FinanceTransaction.account_id == account.id)
-    if as_of is not None:
-        statement = statement.where(FinanceTransaction.transaction_date <= as_of)
     # Decimal statt float: keine Rundungsabweichung bei vielen Buchungen
-    balance = Decimal(ctx.db.scalar(statement) or 0)
+    balance = sum(
+        (Decimal(str(tx.amount)) for tx in account_transactions(ctx, account) if as_of is None or tx.transaction_date <= as_of),
+        Decimal(0),
+    )
     return BalanceLine(name=account.name, amount=format_amount(balance), currency=account.currency_label or "", negative=balance < 0, as_of=format_date(as_of) if as_of else None)
 
 
@@ -142,24 +152,18 @@ def _transactions_block(ctx: BuildContext, spec: BlockSpec, params: FinanceTrans
     from app.documents.strings import strings_for
 
     date_from, date_to = relative_range(ctx.today, params.relative) or (params.date_from, params.date_to)
-    statement = select(FinanceTransaction).where(FinanceTransaction.account_id == account.id)
-    if date_from is not None:
-        statement = statement.where(FinanceTransaction.transaction_date >= date_from)
-    if date_to is not None:
-        statement = statement.where(FinanceTransaction.transaction_date <= date_to)
-    transactions = list(ctx.db.scalars(statement.order_by(FinanceTransaction.transaction_date.asc(), FinanceTransaction.id.asc())))
+    everything = account_transactions(ctx, account)
+    transactions = [
+        tx for tx in everything
+        if (date_from is None or tx.transaction_date >= date_from) and (date_to is None or tx.transaction_date <= date_to)
+    ]
     if params.last_n:
         transactions = transactions[-params.last_n:]
     opening = Decimal(0)
     if transactions:
-        first = transactions[0]
-        opening = Decimal(ctx.db.scalar(
-            select(func.coalesce(func.sum(FinanceTransaction.amount), 0)).where(
-                FinanceTransaction.account_id == account.id,
-                (FinanceTransaction.transaction_date < first.transaction_date)
-                | ((FinanceTransaction.transaction_date == first.transaction_date) & (FinanceTransaction.id < first.id)),
-            )
-        ) or 0)
+        # Saldo vor der ersten gezeigten Buchung (Reihenfolge Datum, ID wie die Liste)
+        index = everything.index(transactions[0])
+        opening = sum((Decimal(str(tx.amount)) for tx in everything[:index]), Decimal(0))
     table = transactions_table(
         account, transactions, subtotals=params.subtotals, strings=strings_for(ctx.language), opening_balance=opening,
         fine_names=masked_fine_names(ctx, transactions), hidden_tasks=masked_fine_tasks(ctx, transactions),
@@ -170,7 +174,7 @@ def _transactions_block(ctx: BuildContext, spec: BlockSpec, params: FinanceTrans
 FINE_STATUS = {"pending": "open", "collected": "collected"}
 
 
-def fines_table(ctx: BuildContext, own: list[AttendanceFine], collected_here: list[AttendanceFine], *, group_by_person: bool = False) -> TableData:
+def fines_table(ctx: BuildContext, own: list[AttendanceFine], earlier: list[AttendanceFine], *, group_by_person: bool = False) -> TableData:
     # Herkunft jeder Busse als eigene Spalte (Nummer · Datum des Protokolls, in dem sie entstand)
     columns = [col("person", "col.person", width="fill"), col("reason", "col.reason"), col("protocol", "col.protocol"), col("amount", "col.amount", align="right"), col("status", "col.status")]
     accounts: dict[int, FinanceAccount | None] = {}
@@ -217,10 +221,12 @@ def fines_table(ctx: BuildContext, own: list[AttendanceFine], collected_here: li
         else:
             status = status_cell("fineStatus.open")
         items.append((fine.participant_name_snapshot, row(fine, status), fine))
-    for fine in collected_here:
-        # Busse aus einem früheren Protokoll, hier kassiert oder mit Begründung gelöscht. Die
-        # Herkunft steht in der Spalte «Protokoll», beim Löschen die Begründung als Zusatz.
-        if fine.status == "deleted":
+    for fine in earlier:
+        # Busse aus einem früheren Protokoll: noch offen, oder hier kassiert bzw. mit Begründung
+        # gelöscht. Die Herkunft steht in der Spalte «Protokoll», beim Löschen die Begründung als Zusatz.
+        if fine.status == "pending":
+            status = status_cell("fineStatus.open")
+        elif fine.status == "deleted":
             status = Cell(k="status", status="fineStatus.deleted", v=fine.delete_comment or "")
         else:
             status = status_cell("fineStatus.collected")
@@ -242,41 +248,65 @@ def fines_table(ctx: BuildContext, own: list[AttendanceFine], collected_here: li
 
 
 def protocol_fines(ctx: BuildContext, protocol: Protocol, config: dict | None = None, *, only_participant_id: int | None = None) -> TableData:
-    """Bussen eines Protokolls mit den Optionen der Bussenliste (period.ts::filterFines).
+    """Bussen eines Protokolls mit den Optionen der Bussenliste - dieselben Bussen wie im Editor
+    (GET /protocols/{id}/fines und /pending-fines, Filter period.ts::filterFines): die eigenen,
+    dazu aus früheren Protokollen die noch offenen und die hier kassierten bzw. gelöschten
+    (Entscheid E5, 1.15: das PDF zeigt, was im Editor steht; Bussen aus Entwürfen markiert der Editor
+    als «nicht im PDF»).
     ``only_participant_id``: nur die Bussen dieser Person (Komponente «Bussen» ohne reports.personal)."""
+    from sqlalchemy import and_, or_
+
     from app.services.protocol_period_service import protocol_period
 
     config = config or {}
     own = list(ctx.db.scalars(
         select(AttendanceFine).where(AttendanceFine.protocol_id == protocol.id, AttendanceFine.status.in_(["pending", "collected", "deleted", "refunded"])).order_by(AttendanceFine.created_at.asc())
     ))
-    collected_here = list(ctx.db.scalars(
+    # wie FinesRepository.list_pending_fines_for_protocol (Abschnitt «Offene Bussen aus früheren Protokollen»)
+    earlier_protocol = or_(
+        Protocol.protocol_date < protocol.protocol_date,
+        and_(Protocol.protocol_date == protocol.protocol_date, Protocol.id < protocol.id),
+    )
+    earlier = list(ctx.db.scalars(
         select(AttendanceFine)
-        .where(AttendanceFine.closed_in_protocol_id == protocol.id)
-        .order_by(func.coalesce(AttendanceFine.collected_at, AttendanceFine.deleted_at).asc())
+        .join(Protocol, Protocol.id == AttendanceFine.protocol_id)
+        .where(
+            Protocol.tenant_id == protocol.tenant_id,
+            AttendanceFine.protocol_id != protocol.id,
+            or_(and_(AttendanceFine.status == "pending", earlier_protocol), AttendanceFine.closed_in_protocol_id == protocol.id),
+            # Nur Bussen aus abgeschlossenen Protokollen (E5-Nachtrag, 1.15): sonst stünden Namen und
+            # Beträge aus Entwürfen im PDF. Der Editor zeigt sie im offenen Protokoll mit dem Hinweis
+            # «nicht im PDF – aus einem Entwurf» (AttendanceFineListItem.origin_draft).
+            Protocol.status == "abgeschlossen",
+            # Lesekreise (K2): das PDF lesen alle Leser dieses Protokolls - Bussen aus einem Protokoll
+            # mit anderem Lesekreis gehören nicht hinein
+            (Protocol.reading_circle_id.is_(None) if protocol.reading_circle_id is None
+             else or_(Protocol.reading_circle_id.is_(None), Protocol.reading_circle_id == protocol.reading_circle_id)),
+        )
+        .order_by(Protocol.protocol_date.asc(), AttendanceFine.created_at.asc())
     ))
     if only_participant_id is not None:
         own = [fine for fine in own if fine.participant_id == only_participant_id]
-        collected_here = [fine for fine in collected_here if fine.participant_id == only_participant_id]
+        earlier = [fine for fine in earlier if fine.participant_id == only_participant_id]
     account_filter = ctx.ref_to_internal_id(FinanceAccount, config.get("fine_list_account_id"))
     if account_filter:
         own = [fine for fine in own if fine.account_id == account_filter]
-        collected_here = [fine for fine in collected_here if fine.account_id == account_filter]
+        earlier = [fine for fine in earlier if fine.account_id == account_filter]
     if config.get("fine_list_status") == "open":
         own = [fine for fine in own if fine.status == "pending"]
-        collected_here = []
+        earlier = [fine for fine in earlier if fine.status == "pending"]
     fine_range = config.get("fine_list_range") or "all"
     if fine_range == "this_protocol":
-        collected_here = []
+        earlier = []
     elif fine_range == "this_cycle":
         bounds = protocol_period(ctx.db, protocol)
         if bounds.get("cycle_start"):
             def in_cycle(fine: AttendanceFine) -> bool:
                 origin = ctx.db.get(Protocol, fine.protocol_id)
-                return origin is not None and bounds["cycle_start"] <= origin.protocol_date.isoformat() <= bounds["cycle_end"]
+                return origin is not None and bounds["cycle_start"] <= origin.protocol_date.isoformat() <= (bounds.get("cycle_end") or origin.protocol_date.isoformat())
 
-            collected_here = [fine for fine in collected_here if in_cycle(fine)]
-    return fines_table(ctx, own, collected_here, group_by_person=config.get("fine_list_group_by") == "participant")
+            earlier = [fine for fine in earlier if in_cycle(fine)]
+    return fines_table(ctx, own, earlier, group_by_person=config.get("fine_list_group_by") == "participant")
 
 
 def provide_fines(ctx: BuildContext, spec: BlockSpec, params: FinesParams):

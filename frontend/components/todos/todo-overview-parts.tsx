@@ -3,6 +3,7 @@
 import type { CSSProperties } from "react";
 import { useTranslations } from "next-intl";
 
+import { Badge } from "@/components/ui/badge";
 import { isTodoDone, tagColor } from "@/components/mobile/mobile-utils";
 import { avatarTone, participantInitials } from "@/lib/utils/avatar";
 import type { TagConfig } from "@/lib/hooks/use-tag-config";
@@ -131,4 +132,43 @@ export function GripIcon() {
       <circle cx="15" cy="18" r="1.5" />
     </svg>
   );
+}
+
+export function ViewCalendarIcon() {
+  return (
+    <svg className="todo-v2-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="3.5" y="5" width="17" height="15.5" rx="2" />
+      <path d="M3.5 10h17M8 3v4M16 3v4" />
+    </svg>
+  );
+}
+
+export function UploadIcon() {
+  return (
+    <svg className="todo-v2-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3" />
+    </svg>
+  );
+}
+
+/** Zeichen statt Abhak-Feld für eine einzeln aufgeführte Person einer Sammelpendenz (1.15, s1):
+ * erledigt sich mit der Datei, abhaken geht nicht. */
+export function TodoDigestMark({ label }: { label: string }) {
+  return (
+    <span className="todo-v2-digest-mark" role="img" aria-label={label} title={label}>
+      <svg className="todo-v2-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <circle cx="12" cy="8" r="3.5" />
+        <path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5" />
+      </svg>
+    </span>
+  );
+}
+
+/** Status einer Person in der aufgeklappten Sammelpendenz als Badge (s2). */
+export function TodoMemberStatusBadge({ code }: { code: string | null | undefined }) {
+  const t = useTranslations("todos");
+  if (code === "done") return <Badge variant="success">{t("statusDoneLabel")}</Badge>;
+  if (code === "in_progress") return <Badge variant="info" dot>{t("statusInProgressLabel")}</Badge>;
+  if (code === "cancelled") return <Badge variant="neutral">{t("collective.statusCancelled")}</Badge>;
+  return <Badge variant="neutral">{t("statusOpenLabel")}</Badge>;
 }

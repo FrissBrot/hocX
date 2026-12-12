@@ -96,6 +96,8 @@ class FileOverviewItem(BaseModel):
     # Virenprüfung: "pending" (wird geprüft), "clean", "error" (gesperrt) - die Fotos-Kacheln
     # zeigen damit ein Badge statt eines kaputten Vorschaubilds (Audit Dateien/Fotos).
     scan_status: str = "clean"
+    # Markierung «Geteilt» (1.15, K4): ein aktiver geteilter Link zeigt diese Datei gerade
+    shared_by_link: bool = False
     # The photo's logical date for the Fotos page's date-group headers - protocol/word-
     # import date, else the central capture-date priority (capture_date.py): real EXIF date,
     # estimated date, upload date.
@@ -632,6 +634,8 @@ class PhotoAlbumRead(BaseModel):
     # Gerade geteilt (Mandanten-Freigabe offen/angenommen oder aktiver Album-Link) - fuer ein
     # Partner-Album immer True. Steuert den Warnhinweis beim Hinzufuegen von Fotos.
     is_shared: bool = False
+    # Markierung «Geteilt» (1.15, K4): aktiver geteilter Link des eigenen Mandanten auf das Album
+    shared_by_link: bool = False
     # Nur fuer den Besitzer: automatisch einsortierte, noch nicht freigegebene Fotos.
     pending_share_count: int = 0
 

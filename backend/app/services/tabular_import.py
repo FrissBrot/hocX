@@ -195,18 +195,25 @@ def detect_format(data: bytes, filename: str | None = None) -> TabularFormat:
     return "csv"
 
 
-def parse_tabular(data: bytes, filename: str | None = None) -> TabularData:
+def parse_tabular(data: bytes, filename: str | None = None, *, fallback_encoding: str | None = None) -> TabularData:
     if not data or not data.strip():
         raise TabularImportError("tabular_empty", "Die Datei ist leer.")
     if detect_format(data, filename) == "xlsx":
         return parse_xlsx(data)
-    return parse_csv_bytes(data)
+    return parse_csv_bytes(data, fallback_encoding=fallback_encoding)
 
 
-def parse_csv_bytes(data: bytes) -> TabularData:
+def parse_csv_bytes(data: bytes, *, fallback_encoding: str | None = None) -> TabularData:
+    """UTF-8 (mit oder ohne BOM). ``fallback_encoding`` (z. B. ``cp1252``, «CSV (Trennzeichen-
+    getrennt)» aus Excel unter Windows) nur, wenn die Datei kein gültiges UTF-8 ist."""
     try:
         text = data.decode("utf-8-sig")
     except UnicodeDecodeError as exc:
+        if fallback_encoding:
+            try:
+                return parse_csv_text(data.decode(fallback_encoding))
+            except UnicodeDecodeError:
+                pass
         raise TabularImportError("tabular_encoding", "Die CSV-Datei ist nicht UTF-8-kodiert. Bitte als «CSV UTF-8» speichern.") from exc
     return parse_csv_text(text)
 

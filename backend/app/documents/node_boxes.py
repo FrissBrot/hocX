@@ -4,6 +4,10 @@
 Marken gibt es am Anfang und Ende jedes Knotens der obersten Ebene (Inhalt, Titelseite) und
 jedes Bausteins einer Sitzungsvorlage (``source:<schlüssel>``). Die Breite ist die des
 Satzspiegels: der Designer wählt per Klick nur Knoten untereinander aus.
+
+Kopf- und Fusszeile tragen Marken ``master:header`` bzw. ``master:footer`` (je Seite), das Logo
+darin eine Marke mit eigener Grösse (``edge: "box"``, ``master:logo``, Designer D2): sein Rechteck
+ist das des Bildes, nicht die Satzspiegelbreite.
 """
 from __future__ import annotations
 
@@ -56,6 +60,14 @@ def node_boxes(marks: list[dict[str, Any]] | None, page: dict[str, Any]) -> list
             position = mark["pos"]
             current = (int(position["page"]), _pt(position["y"]))
         except (KeyError, TypeError, ValueError):
+            continue
+        if mark.get("edge") == "box":
+            try:
+                box = NodeBox(node_id, current[0], round(_pt(position["x"]), 2), round(current[1], 2), round(_pt(mark["w"]), 2), round(_pt(mark["h"]), 2))
+            except (KeyError, TypeError, ValueError):
+                continue
+            if box.width >= 1 and box.height >= 1:
+                boxes.append(box)
             continue
         if mark.get("edge") == "start":
             open_marks.setdefault(node_id, []).append(current)

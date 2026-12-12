@@ -3,8 +3,9 @@
 Design «hocX E-Mails» (claude.ai/design): ein Rahmen für alle Mails. Oben Logo und Name des
 Vereins, eine weisse Karte mit Rubrik, Titel und höchstens einer Aktion, die Fusszeile ausserhalb.
 Das HTML ist bewusst mit Tabellen und Inline-Styles gebaut (Outlook und Gmail kennen weder Flexbox
-noch <style>-Blöcke zuverlässig), ohne Webfonts und ohne nachgeladene Bilder: das Vereinslogo
-reist als eingebettetes Bild (Content-ID) mit, sonst stehen die Initialen da.
+noch <style>-Blöcke zuverlässig), ohne Webfonts. Einziges Bild ist das Vereinslogo über eine feste,
+für alle Empfänger gleiche HTTPS-URL von hocX (1.15, notifications/mail_logo.py; vorher eingebettet
+per Content-ID, was Gmail als Anhang «noname» zeigte); alt-Text und Rückfall sind die Initialen.
 
 Texte aus documentPdf.json (Schlüssel ``email.*``, ins Backend kopiert von
 scripts/sync-document-i18n.py). Alle Werte aus Daten werden im HTML-Teil escaped; Links zeigen
@@ -13,7 +14,7 @@ zu den Einstellungen) gibt es nur für Personen mit Login - ohne Login führen s
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
 from html import escape
@@ -24,7 +25,6 @@ from app.core import geoip
 from app.documents.strings import strings_for, text
 
 TZ = ZoneInfo("Europe/Zurich")
-LOGO_CID = "hocx-tenant-logo"
 
 # Farben aus dem Design (feste Werte: Mails kennen keine CSS-Variablen und kein Dark-Theme-Token)
 NAVY = "#1f3a6b"
@@ -62,26 +62,18 @@ TITLE_KEYS = {"todo.new": "email.title.todosNew", "todo.reminder": "email.title.
 
 
 @dataclass(frozen=True)
-class InlineImage:
-    cid: str
-    data: bytes
-    subtype: str = "png"
-
-
-@dataclass(frozen=True)
 class Rendered:
     subject: str
     text: str
     html: str
-    images: tuple[InlineImage, ...] = field(default=())
 
 
 @dataclass(frozen=True)
 class Brand:
-    """Kopf der Mail: Vereinsname, Logo (PNG, normalisiert beim Hochladen) oder Initialen."""
+    """Kopf der Mail: Vereinsname, Logo (absolute HTTPS-URL, mail_logo.mail_logo_url) oder Initialen."""
 
     name: str
-    logo: bytes | None = None
+    logo_url: str | None = None
 
     @property
     def initials(self) -> str:
@@ -217,9 +209,11 @@ def _frame(*, brand: Brand | None, label: str, card: str, footer_html: str) -> s
         head_left = f'<span style="font-family:{SERIF};font-size:17px;font-weight:700;color:{INK}">hocX</span>'
     else:
         mark = (
-            f'<img src="cid:{LOGO_CID}" width="40" height="40" alt="{escape(brand.initials, quote=True)}" '
-            'style="display:block;width:40px;height:40px;border-radius:9px;border:1px solid #e3e6eb">'
-            if brand.logo
+            f'<img src="{escape(brand.logo_url, quote=True)}" width="40" height="40" alt="{escape(brand.initials, quote=True)}" '
+            f'style="display:block;width:40px;height:40px;border-radius:9px;border:1px solid #e3e6eb;'
+            # Ohne geladenes Bild zeigen die Programme den alt-Text (Initialen) - lesbar gesetzt
+            f'color:{INK};font-family:{SANS};font-size:14px;font-weight:700;line-height:40px;text-align:center">'
+            if brand.logo_url
             else f'<div style="width:40px;height:40px;line-height:40px;border-radius:9px;background:{NAVY};color:#ffffff;'
             f'font-family:{SANS};font-size:14px;font-weight:700;text-align:center">{escape(brand.initials)}</div>'
         )
@@ -258,10 +252,19 @@ PROFILE_SECURITY_PATH = "/profile/security"
 
 
 def _footer(lang: str, tenant_name: str, *, base_url: str | None, can_login: bool, settings: bool = True, extra: tuple[str, ...] = ()) -> tuple[str, list[str]]:
-    """Fusszeile (HTML, Text): Herkunft; mit Login der Weg zu den Einstellungen, ohne Login an wen
-    man sich wendet. ``settings=False`` für Pflichtmitteilungen ohne Einstellung."""
+    """Fusszeile (HTML, Text): Herkunft, Grund der Mail (1.15, Zustellbarkeit); mit Login der Weg zu
+    den Einstellungen, ohne Login an wen man sich wendet. ``settings=False`` für Pflichtmitteilungen
+    ohne Einstellung - deren Grund steht in ``extra`` (z. B. «Sicherheitshinweise bekommst du immer»),
+    sonst der allgemeine Grund «betrifft dein Konto»."""
     lines_html = [escape(text(lang, "email.footer", tenant=tenant_name))]
     lines_text = [text(lang, "email.footer", tenant=tenant_name)]
+    if settings:
+        reason = text(lang, "email.reasonSettings" if can_login else "email.reasonNoLogin", tenant=tenant_name)
+    else:
+        reason = None if extra else text(lang, "email.reasonAccount", tenant=tenant_name)
+    if reason:
+        lines_html.append(escape(reason))
+        lines_text.append(reason)
     if settings:
         if base_url and can_login:
             # Direkt in die persönlichen Benachrichtigungs-Einstellungen (Mein Profil ›
@@ -281,8 +284,7 @@ def _footer(lang: str, tenant_name: str, *, base_url: str | None, can_login: boo
 
 def _finish(*, subject: str, brand: Brand | None, label: str, card: str, footer: tuple[str, list[str]], plain: list[str]) -> Rendered:
     html = _frame(brand=brand, label=label, card=card, footer_html=footer[0])
-    images = (InlineImage(LOGO_CID, brand.logo),) if brand and brand.logo else ()
-    return Rendered(subject=_one_line(subject), text="\n".join([*plain, "--", *footer[1]]), html=html, images=images)
+    return Rendered(subject=_one_line(subject), text="\n".join([*plain, "--", *footer[1]]), html=html)
 
 
 def _via(lang: str) -> str:
@@ -529,6 +531,11 @@ SECURITY_KEYS = {
     ("security.email_change_requested", True): "email.security.label.emailChangeRequestedByAdmin",
     # Datenhoheit hitobito (1.12): neue Login-Adresse aus dem Mitglieder-Abgleich
     ("security.email_change_requested", "hitobito"): "email.security.label.emailChangeRequestedHitobito",
+    # Passkey-Pflicht (1.15): Hinweis an die anderen Admins (Variante im payload, account.security_items_for)
+    ("security.passkey_reset_notice", "reset"): "email.security.label.passkeyResetByAdmin",
+    ("security.passkey_reset_notice", "support_scheduled"): "email.security.label.passkeySupportScheduled",
+    ("security.passkey_reset_notice", "support_cancelled"): "email.security.label.passkeySupportCancelled",
+    ("security.passkey_reset_notice", "support_done"): "email.security.label.passkeySupportDone",
 }
 
 
@@ -679,6 +686,29 @@ def render_account(
             brand=brand, label=via, card=_card("".join(html_parts)),
             footer=_footer(lang, tenant_name, base_url=base_url, can_login=can_login, settings=False), plain=plain,
         )
+    if group == "account.passkey_reset":
+        # Notweg der Passkey-Pflicht (1.15): Einrichtungslink nach dem Zurücksetzen der Passkeys
+        item = items[-1]
+        intro = text(lang, "email.account.passkeyResetIntro", tenant=tenant_name)
+        validity = text(lang, "email.account.passkeyResetValidity", hours=item["valid_hours"])
+        action = text(lang, "email.account.passkeyResetAction")
+        ignore = text(lang, "email.account.passkeyResetIgnore", tenant=tenant_name)
+        fallback = text(lang, "email.account.linkFallback", url=item["link"])
+        html_parts = [
+            _kicker(text(lang, "email.kicker.security"), RED),
+            _title(action),
+            _greeting(greeting, intro),
+            _button(action, item["link"]),
+            _p(escape(validity), size=13, color=MUTED, margin="10px 0 16px"),
+            _box(escape(ignore), background=RED_SOFT, color=RED_DARK, weight=600),
+            f'<p style="margin:0;font-family:{SANS};font-size:12px;line-height:1.5;color:{SUBTLE};word-break:break-all">{escape(fallback)}</p>',
+        ]
+        plain = [greeting, "", intro, "", f"{action}: {item['link']}", "", validity, "", ignore, ""]
+        return _finish(
+            subject=text(lang, "email.account.passkeyResetSubject", tenant=tenant_name),
+            brand=brand, label=via, card=_card("".join(html_parts)),
+            footer=_footer(lang, tenant_name, base_url=base_url, can_login=can_login, settings=False), plain=plain,
+        )
     if group in ("account.email_change", "account.login_confirm"):
         # Bestätigung einer Login-Adresse (1.10): nur Link + Gültigkeit, kein Hinweis darauf, ob
         # die Adresse schon anderswo verwendet wird (das zeigt erst die Seite nach dem Klick).
@@ -720,7 +750,8 @@ def render_account(
         else:
             # {source}: Name der Datenbank (MiData, jubla.db, cevi.db bzw. Verbindungsname), nie «hitobito»
             rows = [Row(title=text(lang, SECURITY_KEYS[(item["kind"], item.get("source") or item["by_admin"])],
-                                   source=item.get("source_name") or text(lang, "email.security.sourceFallback")),
+                                   source=item.get("source_name") or text(lang, "email.security.sourceFallback"),
+                                   person=item.get("person") or "", actor=item.get("actor") or ""),
                         right=_local_time(item["at"]), marker="none") for item in items]
             intro = text(lang, "email.security.intro", tenant=tenant_name)
             subject = text(lang, "email.security.subject", tenant=tenant_name)

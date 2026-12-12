@@ -74,7 +74,8 @@
     "settings": "paramètres configuration vue d'ensemble options réglages",
     "tenant-settings-search": "recherche synonymes mots-clés termes équivalents",
     "claudeAccess": "Claude IA assistant MCP connecteur Anthropic",
-    "setup": "Configuration premiers pas assistant démarrage rappeler équipe liste"
+    "setup": "Configuration premiers pas assistant démarrage rappeler équipe liste",
+    "users-reading-circles": "cercle de lecture droits de lecture procès-verbaux cercle comité confidentiel"
   },
   "blockIn": "Bloc dans «{element}»",
   "roleLabel": "Rôle",
@@ -86,6 +87,10 @@
     "tenantLogo": {
       "label": "Image de l’organisation",
       "keywords": "logo image blason avatar"
+    },
+    "organizationDetails": {
+      "label": "Coordonnées et données de facturation",
+      "keywords": "adresse rue NPA localité téléphone e-mail site web banque IBAN IDE registre du commerce pied de page"
     },
     "eventFields": {
       "label": "Champs des rendez-vous",

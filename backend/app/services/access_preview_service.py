@@ -120,6 +120,7 @@ def preview(db: Session, actor: CurrentUser, user_public_id: uuid.UUID) -> Acces
         read_only_features=sorted(target.current_tenant_read_only_features),
         mfa_required=account_requires_mfa(db, target_row.id, permissions=target.permissions, tenant_id=target.current_tenant_id),
         mfa_active=has_factor,
+        max_classification=target.max_classification,
         submissions=_submissions(db, actor, target),
     )
     audit.log(db, action=AUDIT_ACTION, actor=actor, entity_type="user", entity_id=target_row.id,

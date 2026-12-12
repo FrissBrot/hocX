@@ -34,6 +34,9 @@ Eine **Vorlage** (`Templates`) definiert den Aufbau eines Protokolltyps:
 Änderungen an einer Vorlage wirken sich **nur auf künftig daraus erstellte Protokolle**
 aus, nie rückwirkend auf bestehende (siehe [Snapshot-Prinzip](erste-schritte.md)).
 
+Unter **Einstellungen** legt **Standard-Lesekreis** fest, welchen [Lesekreis](rollen.md#lesekreise)
+neu erstellte Protokolle dieser Vorlage übernehmen.
+
 ## Bausteinbibliothek {#bausteine}
 
 Unter *Bausteine* liegen wiederverwendbare Elemente mit ihren Blöcken. Ein Baustein lässt sich in
@@ -48,6 +51,14 @@ einstellen (Konto, Zeitraum, nur offene, nach Person) oder als Baustein aus der 
 Vorlage einfügen kann ihn deshalb nur, wer Zugriff auf die Finanzen hat (Berechtigung
 «Kassenbuch ansehen»).
 Titel und Darstellung ändern und den Baustein entfernen geht auch ohne.
+
+Das PDF zeigt dieselben Bussen wie der Editor: die Bussen dieses Protokolls und – je nach
+Einstellung «Offene Bussen aus früheren Protokollen» – die noch offenen Bussen früherer Protokolle
+sowie die hier einkassierten oder gelöschten. Im PDF stehen sie in derselben Tabelle, die Spalte
+«Protokoll» nennt jeweils das Protokoll, in dem die Busse entstand. Im PDF erscheinen nur Bussen
+aus abgeschlossenen Protokollen, weil es alle Leser sehen. Wer Entwürfe sehen darf, sieht im Editor
+eines offenen Protokolls zusätzlich Bussen aus noch nicht abgeschlossenen Protokollen; sie tragen
+den Hinweis «nicht im PDF – aus einem Entwurf».
 
 ## Bussentarif {#bussentarif}
 

@@ -85,6 +85,34 @@ export type RoleRef = {
   system_key: "admin" | "writer" | "kassier" | "reader" | null;
 };
 
+/** Mitglied eines Kreises (1.15, K2): Rolle oder Person (`id` = public_id). */
+export type CircleMember = {
+  kind: "role" | "user";
+  id: string;
+  /** Rolle: eigener Name (null bei unbenannten Standardrollen, dann system_key übersetzen); Person: Anzeigename */
+  label: string | null;
+  system_key: RoleRef["system_key"];
+  /** Ohne «Sitzungen ansehen» (meetings.read): liest erst mit diesem Recht */
+  lacks_read: boolean;
+};
+
+/** Kreis / Lesekreis (1.15, K2) */
+/** Auswahl für Kreis-Mitglieder (GET /api/reading-circles/member-options): nur Namen. */
+export type CircleMemberOptions = {
+  roles: { id: string; name: string | null; system_key: RoleRef["system_key"] }[];
+  people: { id: string; display_name: string }[];
+};
+
+export type CircleRead = {
+  id: string;
+  name: string;
+  description: string | null;
+  archived: boolean;
+  members: CircleMember[];
+  protocol_count: number;
+  template_count: number;
+};
+
 /** Vorschau-Endpunkt der Benutzerverwaltung - «Ansehen als …» (Plan «Berechtigungen», Phase 7), nur lesend */
 export type AccessPreview = {
   user_id: string;
@@ -168,6 +196,11 @@ export type MfaFactor = {
   last_used_at: string | null;
   /** Neuer Faktor in der Abkühlzeit (1.13): bis dann keine anderen Faktoren entfernen, keine Login-Adresse ändern */
   cooldown_until?: string | null;
+  /** Passkey (1.15): synchronisierbar (BE) bzw. gerade synchronisiert (BS); null = unbekannt */
+  backup_eligible?: boolean | null;
+  backup_state?: boolean | null;
+  /** Gesperrt, weil der Zähler zurücklief (möglicher Klon) */
+  locked?: boolean;
 };
 
 export type UserMfaOverview = {
@@ -177,6 +210,12 @@ export type UserMfaOverview = {
   preferred_factor_type: MfaFactorType | null;
   preferred_factor_label: string | null;
   factors: MfaFactor[];
+  /** Passkey-Pflicht für das Konto (1.15): Hinweis auf einen zweiten Passkey */
+  passkey_required?: boolean;
+  /** Notweg (1.15): Passkeys zurückgesetzt, Neueinrichtung über den Einrichtungslink steht an */
+  passkey_reset_pending?: boolean;
+  /** Rücksetzung durch den hocX-Support geplant (ISO-Zeitpunkt), abbrechbar */
+  support_reset_due_at?: string | null;
 };
 
 export type TotpEnrollmentStart = {
@@ -227,6 +266,10 @@ export type TenantMfaPolicy = {
   passkey_role_ids?: string[];
   passkey_logins_total?: number;
   passkey_logins_without?: number;
+  /** Konten mit access.manage (1.15): bei 1 Hinweis «zweite Person als Admin» */
+  capable_admins?: number;
+  /** Laufende Passkey-Rücksetzungen (Notweg 1.15) */
+  passkey_resets?: { user_id: string; display_name: string; link_pending: boolean; support_reset_due_at: string | null }[];
 };
 
 export type TenantSubscriptionFeature = {
@@ -656,6 +699,8 @@ export type FileOverviewItem = {
   live_video_url: string | null;
   // Virenprüfung: "pending" (wird geprüft), "clean", "error" (gesperrt). Fehlt bei älteren Antworten.
   scan_status?: string;
+  // Markierung «Geteilt» (1.15): ein aktiver geteilter Link zeigt diese Datei gerade.
+  shared_by_link?: boolean;
   // Logisches Dokument (PDF-Ansicht, Status, Versionen) - fehlt/null bei Bildern, ZIPs usw.
   document?: DocumentSummary | null;
   // Every album this file belongs to (only populated on the unscoped GET /files listing).
@@ -701,6 +746,8 @@ export type PhotoAlbum = {
   my_share: AlbumMyShare | null;
   // Gerade geteilt (Mandant eingeladen/angenommen oder aktiver Album-Link); Partner-Alben immer.
   is_shared: boolean;
+  // Markierung «Geteilt» (1.15): aktiver geteilter Link der eigenen Organisation auf das Album.
+  shared_by_link?: boolean;
   // Nur für den Besitzer: automatisch einsortierte Fotos, die noch freigegeben werden müssen.
   pending_share_count: number;
 };
@@ -1179,6 +1226,8 @@ export type SubmissionElementStatusEntry = {
   label: string;
   window_start: string | null;
   window_end: string | null;
+  /** Datum des Anlasses (nur Termin-Abgaben, 1.15) */
+  event_date?: string | null;
   status: SubmissionElementStatus;
   submitted_at: string | null;
   upload_id: string | null;
@@ -1926,6 +1975,12 @@ export type TemplateSummary = {
   id: string;
   tenant_id?: string;
   name: string;
+  /** Standard-Lesekreis für neue Protokolle (1.15, K2); null = bisherige Regel */
+  default_reading_circle_id?: string | null;
+  /** Klassifizierung (1.15, K3): Standardstufe neuer Protokolle (1 intern, 2 vertraulich) */
+  classification?: number;
+  /** Protokolle dürfen trotz Bussen/Personaldaten «intern» bleiben (nur mit Erlaubnis der Organisation) */
+  sensitive_content_internal?: boolean;
   description?: string | null;
   next_event_id?: string | null;
   last_event_id?: string | null;
@@ -2122,6 +2177,16 @@ export type EventImportPreviewRow = {
   title: string | null;
   description: string | null;
   participant_count: number | null;
+  start_time?: string | null;
+  end_time?: string | null;
+  location?: string | null;
+  is_cancelled?: boolean;
+  /** Zugeordnete Personen je Personenfeld (Anzeigenamen, nur mit participants.read). */
+  people?: Record<string, string[]>;
+  /** Weitere ausgefüllte Felder (Programm, Spezialfelder). */
+  extra_fields?: string[];
+  /** Hinweise ohne Abbruch (events.csvWarnings.<code>), z. B. Person nicht eindeutig. */
+  warnings?: { code: string; params: Record<string, string | number> }[];
   error: string | null;
   /** Übersetzbarer Fehler-Code (events.csvErrors.<code>) mit Parametern. */
   error_code?: string | null;
@@ -2259,6 +2324,11 @@ export type ProtocolTemplateSyncResult = {
 export type ProtocolSummary = {
   id: string;
   tenant_id?: string;
+  /** Lesekreis (1.15, K2): nur Mitglieder lesen, und erst abgeschlossen; null = bisherige Regel */
+  reading_circle_id?: string | null;
+  /** Klassifizierung (1.15, K3): gewählte Stufe und Mindeststufe aus dem Inhalt; wirksam = Maximum */
+  classification?: number;
+  classification_min?: number;
   template_id?: string;
   template_version?: number;
   /** Aktuelle Version der Vorlage; höher als template_version = Vorlage seither geändert. */
@@ -2448,6 +2518,12 @@ export type ProtocolTodo = {
   collective_done?: number | null;
   /** Nur an der Eltern-Pendenz: die Personen mit Status. */
   collective_members?: TodoCollectiveMember[] | null;
+  /** Nur an der Eltern-Pendenz (1.15): früheste Frist der offenen Personen (ISO-Datum). */
+  collective_next_due?: string | null;
+  /** Nur an der Eltern-Pendenz: offene Personen mit verpasster Frist. */
+  collective_overdue?: number | null;
+  /** Nur an der Eltern-Pendenz: die Personen haben Abgabefelder mit eigener Frist. */
+  collective_with_submission?: boolean | null;
 };
 
 export type TodoCollectiveMember = {
@@ -2457,6 +2533,18 @@ export type TodoCollectiveMember = {
   name: string | null;
   todo_status_code: string | null;
   completed_at: string | null;
+  /** Frist der Person (bei einer Abgabe die ihres Abgabefelds, 1.15) */
+  due?: string | null;
+  /** Termin-/Listen-Abgabe (1.15): Termin bzw. Listeneintrag des Abgabefelds */
+  occasion_title?: string | null;
+  /** Termin-/Listen-Abgabe: Datum des Termins (ISO), bei Listeneinträgen null */
+  occasion_date?: string | null;
+  /** Zeitfenster des Abgabefelds noch nicht offen: «öffnet am» (ISO), sonst null */
+  opens_on?: string | null;
+  /** Laufende Busse der Person; null = Bussen-Schalter aus bzw. Modul nicht gebucht (keine Bussen-Spur) */
+  fine_running?: boolean | null;
+  /** Betrag der laufenden Busse in CHF; nur mit Kassen-/Berichtsrecht (finances.read, reports.personal), sonst null */
+  fine_running_amount?: number | null;
 };
 
 // Notizen und verknüpfte Dateien eines Todos - nur im Todo-Popup (GET/PUT
@@ -2669,6 +2757,8 @@ export type AttendanceFineListItem = Omit<AttendanceFine, "protocol_id"> & {
   protocol_number: string | null;
   protocol_date: string | null;
   currency_label: string | null;
+  /** Herkunftsprotokoll ist ein Entwurf: im Editor sichtbar, im PDF nicht (1.15, E5-Nachtrag). */
+  origin_draft?: boolean;
 };
 
 export type FinanceTransaction = {
@@ -2692,6 +2782,8 @@ export type FinanceTransaction = {
   reversed_by_id?: string | null;
   reversal_reason?: string | null;
   fiscal_year_closed?: boolean;
+  /** Versionsprüfung beim Ändern (1.15, E12): mit PATCH zurücksenden. */
+  lock_version?: number;
 };
 
 /** Kategorie = Ertrags-/Aufwandkonto des Hauptbuchs (GET /api/finance/categories, 1.13). Ohne
@@ -4182,3 +4274,35 @@ export type SetupTeam = { people: SetupTeamMember[]; pending_invites: number };
 /** POST /api/setup/team/remind */
 export type SetupRemindResult = { person_id: string; result: "sent" | "too_soon" | "not_eligible" };
 export type SetupRemindResponse = { results: SetupRemindResult[] };
+
+/** Stufe eines Protokolls (GET/PUT /api/protocols/{id}/classification, 1.15 K3). */
+export type ProtocolClassification = {
+  classification: number;
+  classification_min: number;
+  level: number;
+  reasons: ("fines" | "personnel")[];
+  projected_minimum: number | null;
+  exception_active: boolean;
+  final: boolean;
+  can_raise: boolean;
+  can_lower: boolean;
+};
+
+/** Übersicht «Klassifizierungs-Abweichungen» (GET /api/classification/deviations, 1.15 K3). */
+export type ClassificationDeviation = {
+  protocol_id: string;
+  protocol_number: string;
+  title: string | null;
+  protocol_date: string;
+  level: number;
+  content_level: number;
+  cause: "exception" | "legacy" | "lowered";
+};
+
+/** Organisationseinstellung der Klassifizierung (GET/PUT /api/classification/policy). */
+export type ClassificationPolicy = {
+  levels: string[];
+  default_level: number;
+  max_stored_level: number;
+  sensitive_internal_allowed: boolean;
+};

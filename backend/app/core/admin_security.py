@@ -49,8 +49,12 @@ def _sign_payload(payload: bytes) -> str:
 SESSION_AMR = "passkey"
 
 
-def create_admin_session_token(admin_id: int) -> str:
+def create_admin_session_token(admin_id: int, *, expires_at: datetime | None = None) -> str:
+    """``expires_at``: Ende einer bestehenden Sitzung übernehmen (Sitzung nach einem Widerruf neu
+    ausstellen, ohne sie zu verlängern); nie später als ADMIN_SESSION_TTL_HOURS ab jetzt."""
     now = datetime.now(UTC)
+    longest = now + timedelta(hours=settings.admin_session_ttl_hours)
+    expires = min(expires_at, longest) if expires_at is not None else longest
     payload = json.dumps(
         {
             "admin_id": admin_id,
@@ -62,17 +66,18 @@ def create_admin_session_token(admin_id: int) -> str:
             "iat_ms": int(now.timestamp() * 1000),
             # Mikrosekunden wie session_revoke_at (app/core/security.py::token_predates_revoke)
             "iat_us": epoch_microseconds(now),
-            "exp": int((now + timedelta(hours=settings.admin_session_ttl_hours)).timestamp()),
+            "exp": int(expires.timestamp()),
         },
         separators=(",", ":"),
     ).encode("utf-8")
     return _sign_payload(payload)
 
 
-def issue_admin_session_cookie(response: Response, admin_id: int) -> None:
+def issue_admin_session_cookie(response: Response, admin_id: int, *, expires_at: datetime | None = None) -> None:
     """Session als host-only Cookie - nur nach Passwort UND erfolgreichem Passkey
-    (AdminAuthService._finish_login). Einen anderen Weg zu einer Admin-Session gibt es nicht."""
-    token = create_admin_session_token(admin_id)
+    (AdminAuthService._finish_login). Einziger weiterer Weg: die bereits angemeldete Sitzung nach
+    einem Widerruf der übrigen Sitzungen mit gleichem Ende neu ausstellen (``keep_current_admin_session``)."""
+    token = create_admin_session_token(admin_id, expires_at=expires_at)
     response.set_cookie(
         key=settings.admin_session_cookie,
         value=token,
@@ -82,9 +87,19 @@ def issue_admin_session_cookie(response: Response, admin_id: int) -> None:
         # Kommt man über einen Link von einer anderen Seite, fehlt das Cookie beim ersten Aufruf
         # von /admin - die Login-Seite erkennt die Session dann per Same-Site-Fetch und leitet weiter. Host-only (kein domain=): gilt nur für die Admin-Domain.
         samesite="strict",
-        max_age=settings.admin_session_ttl_hours * 3600,
+        max_age=max(0, int(expires_at.timestamp() - datetime.now(UTC).timestamp())) if expires_at is not None else settings.admin_session_ttl_hours * 3600,
         path="/",
     )
+
+
+def keep_current_admin_session(request: Request, response: Response, admin_id: int) -> None:
+    """Nach ``session_revoke_at = jetzt``: die laufende Sitzung (Cookie dieser Anfrage) mit ihrem
+    bisherigen Ende neu ausstellen, alle anderen bleiben beendet (R-2, wie «Andere Sitzungen
+    abmelden» für Konten). Ohne gültiges Cookie geschieht nichts."""
+    data = parse_admin_session_token(request.cookies.get(settings.admin_session_cookie))
+    if data is None or int(data.get("admin_id", 0)) != admin_id:
+        return
+    issue_admin_session_cookie(response, admin_id, expires_at=datetime.fromtimestamp(int(data["exp"]), UTC))
 
 
 def parse_admin_session_token(token: str | None) -> dict | None:

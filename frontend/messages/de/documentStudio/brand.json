@@ -53,6 +53,7 @@
     "documentDefaultsHelp": "Gilt, solange eine Vorlage nichts anderes festlegt.",
     "documentLanguage": "Dokumentsprache der Organisation",
     "documentLanguageHelp": "Standard für alle Exporte, im Export-Dialog pro Dokument änderbar.",
+    "documentLanguageLoadFailed": "Die Dokumentsprache konnte nicht geladen werden. Seite neu laden und erneut versuchen.",
     "documentLanguageSaved": "Dokumentsprache gespeichert.",
     "duplicate": "Duplizieren",
     "editor": "Profil bearbeiten",

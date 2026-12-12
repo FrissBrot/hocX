@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { type MouseEvent, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { BrandIdentity, withIdentityDefaults } from "@/components/documents/brand-identity";
@@ -77,6 +77,7 @@ export function brandTokensWith(tokens: BrandTokens, choice: BrandChoice): Brand
 export function BrandStep({ ctx }: SetupStepProps) {
   const t = useTranslations("setup.content.brand");
   const tc = useTranslations("common");
+  const tw = useTranslations("setup.wizard.step");
   const showToast = useToast();
   // Logo aus Schritt «Organisation» (ctx.tenant ist nach dem Speichern frisch, die Sitzung nicht)
   const logoUrl = ctx.tenant.profile_image_url ?? null;
@@ -166,6 +167,39 @@ export function BrandStep({ ctx }: SetupStepProps) {
     setTouched(true);
   }
 
+  /** Wahl ins Standard-Erscheinungsbild schreiben (ohne den Schritt abzuschliessen). */
+  async function saveBrand(current: Brand) {
+    const saved = await studioApi.updateBrand(current.id, {
+      lock_version: current.lock_version,
+      tokens: brandTokensWith(identity ?? current.tokens, choice),
+      note: t("revisionNote"),
+    });
+    setBrand(saved);
+    touchedRef.current = false;
+    setTouched(false);
+    showToast(t("saved"), "success");
+  }
+
+  // «Erscheinungsbild öffnen» (neuer Tab): eine ungespeicherte Wahl erst speichern, sonst zeigt das
+  // Document Studio noch den alten Stand (Befund 1.15: Logofarbe «nicht übernommen»). Der Tab öffnet
+  // sofort (Klick des Nutzers, kein Pop-up-Blocker) und lädt die Seite erst nach dem Speichern.
+  function openStudio(event: MouseEvent<HTMLAnchorElement>) {
+    if (!brand || !touched) return;
+    event.preventDefault();
+    const href = event.currentTarget.href;
+    const tab = window.open("", "_blank");
+    if (tab) tab.opener = null;
+    saveBrand(brand)
+      .then(() => {
+        if (tab) tab.location.href = href;
+        else window.open(href, "_blank", "noopener");
+      })
+      .catch((reason) => {
+        tab?.close();
+        showToast(apiErrorMessage(reason, tw("failed")), "error");
+      });
+  }
+
   const presetColor = BRAND_COLORS.find((entry) => entry.value === choice.color)?.id ?? (logoColors.includes(choice.color) ? "logo" : "custom");
   return (
     <SetupStepForm
@@ -173,13 +207,7 @@ export function BrandStep({ ctx }: SetupStepProps) {
       submitDisabled={!brand && !loadFailed}
       onSubmit={async () => {
         if (!brand || !touched) return true;
-        const saved = await studioApi.updateBrand(brand.id, {
-          lock_version: brand.lock_version,
-          tokens: brandTokensWith(identity ?? brand.tokens, choice),
-          note: t("revisionNote"),
-        });
-        setBrand(saved);
-        showToast(t("saved"), "success");
+        await saveBrand(brand);
         return true;
       }}
       preview={
@@ -295,7 +323,7 @@ export function BrandStep({ ctx }: SetupStepProps) {
         </div>
       ) : null}
       {loadFailed ? <p className="muted">{t("loadFailed")}</p> : null}
-      <SetupLinkCard title={t("moreTitle")} description={t("hint")} href="/documents/brand" label={t("open")} />
+      <SetupLinkCard title={t("moreTitle")} description={t("hint")} href="/documents/brand" label={t("open")} onOpen={openStudio} />
     </SetupStepForm>
   );
 }

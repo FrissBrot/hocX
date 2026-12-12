@@ -38,6 +38,13 @@ Login**: sie können bei «Nur intern» nicht einreichen. Dieselbe Warnung steht
 dazukommen. In der Übersicht steht je Abgabe zudem «Nächster Anlass schliesst in … Tagen» sowie
 «Nur intern» bzw. «Link kopieren».
 
+Im letzten Schritt «Passt das so?» fasst der Assistent die Abgabe in wenigen Sätzen zusammen. Daneben
+steht eine **Vorschau**: mit Link die Abgabeseite, wie sie Einreichende auf dem Smartphone sehen, bei
+«Nur intern» die Pendenz der verantwortlichen Person («So sieht es in der Pendenz aus»). **Etwas
+ändern** führt zurück zum ersten Schritt; deine Angaben bleiben erhalten. Nach dem Erstellen zeigt
+hocX bei Abgaben mit Link den Link zum Kopieren und einen **QR-Code** zum Herunterladen, z. B. für
+einen Aushang.
+
 Eine bestehende Abgabe stellst du später um. Das Umstellen auf «nur intern» fragt nach und löst die
 Link-Zuordnungen (die Links selbst bleiben); beim Zurückstellen bekommt die Abgabe wieder die
 Standard-Links.
@@ -59,7 +66,7 @@ einsammeln**: ein Abgabefeld je Person, nur intern oder mit Link. Schon Erledigt
 
 ## Erste Abgabe einrichten {#einrichten}
 
-1. Öffne **Abgaben** und klicke auf **+ Abgabe**.
+1. Öffne **Abgaben** und klicke auf **Neue Abgabe** (oben rechts oder die Kachel am Ende der Liste).
 2. **Titel**: Gib der Abgabe einen Namen, z. B. «Badetag-Fotos». Aus dem Titel entsteht beim
    ersten Speichern auch der letzte Teil der Adresse, die oben rechts unter «Öffentlicher Link»
    angezeigt wird.
@@ -80,8 +87,9 @@ einsammeln**: ein Abgabefeld je Person, nur intern oder mit Link. Schon Erledigt
 7. Rechts unter «So verhält sich die Abgabe» fasst hocX in einem Satz zusammen, was du
    eingestellt hast. Lies ihn kurz durch und klicke auf **Abgabe erstellen**.
 8. **Link teilen**: Nach dem Erstellen zeigt hocX den fertigen Link der Abgabe zum Kopieren an,
-   dazu den Knopf «Abgabebox öffnen». Später findest du ihn jederzeit in der Detailansicht der
-   Abgabe (Klick auf die Zeile). Schick ihn den Einreichenden, z. B. per Chat oder Elternbrief.
+   dazu den QR-Code und den Knopf «Abgabebox öffnen». Später findest du ihn jederzeit auf der
+   [Detailseite](#detailseite) der Abgabe unter «Link für Einreichende» oder über «Link kopieren» auf
+   der Karte. Schick ihn den Einreichenden, z. B. per Chat oder Elternbrief.
 
 Solange etwas Wichtiges fehlt (Titel, Tag oder Liste), steht neben dem gesperrten Knopf, was
 noch offen ist. Die kleinen **?** neben den Feldern erklären die Einstellung kurz und führen
@@ -147,7 +155,7 @@ Bei einer Einzelabgabe legst du die Abgabefelder selbst an: im Schritt **Element
 «+ Element», je mit **Name**, optionalem **Start** und **Stichtag**; das Papierkorb-Symbol entfernt
 ein Element. Im Schritt **Verantwortlich** wählst du je Element eine oder mehrere Personen.
 
-Jedes Element verhält sich wie ein Termin einer Termin-Abgabe: eine eigene Kachel im Detail, in
+Jedes Element verhält sich wie ein Termin einer Termin-Abgabe: eine eigene Zeile auf der Detailseite, in
 der Abgabebox einzeln wählbar, eine eigene [Pendenz](#verantwortliche) für die Verantwortlichen
 (fällig am Stichtag), eigener Fortschritt und ein eigener Ordner im ZIP-Download. Ohne Start ist
 ein Element sofort offen, ohne Stichtag bleibt es offen, bis du es von Hand schliesst.
@@ -295,7 +303,8 @@ ab, erfährt sie es per Mail und kann die Abgabe selbst korrigieren.
   Pendenz ist wieder offen, und alle, die Abgaben verwalten, bekommen eine Mail
   ([Änderungen an Abgaben](benachrichtigungen.md#kategorien)). Im Abgabefeld steht, wie viele
   Dateien zurückgezogen wurden; mit **Zurückgezogene wiederherstellen** nimmst du sie wieder zur
-  Abgabe. Nach **30 Tagen** löscht hocX zurückgezogene Dateien endgültig. Direkt verknüpfte Fotos
+  Abgabe – aber nur, solange die erlaubte Anzahl Dateien im Abgabefeld nicht überschritten wird
+  (inzwischen neu abgegebene Dateien zählen mit). Nach **30 Tagen** löscht hocX zurückgezogene Dateien endgültig. Direkt verknüpfte Fotos
   werden dann nur von der Abgabe gelöst und bleiben unter «Dateien».
 - **Nach dem Zurückziehen nur noch über den persönlichen Link** (Option bei «Ansehen, zurückziehen
   und neu abgeben»): Das Abgabefeld verschwindet dann aus der gemeinsamen Abgabebox, bis die
@@ -317,8 +326,9 @@ Die öffentliche Abgabebox ist nur über einen Link erreichbar. Die Adresse enth
 zufälligen Schlüssel: **Wer den Link hat, kann hochladen** – für alle Abgaben, die über diesen
 Link erreichbar sind.
 
-Links verwaltest du in der Abgaben-Übersicht über den Knopf **Links** oben rechts (die Zahl
-dahinter zeigt, wie viele es gibt) oder im Abgabe-Formular über **Abgabe-Links verwalten**.
+Links verwaltest du in der Abgaben-Übersicht über den Knopf **Teilen-Links** oben rechts (die Zahl
+dahinter zeigt, wie viele es gibt), auf der Detailseite im Aktionsmenü oder im Abgabe-Formular über
+**Abgabe-Links verwalten**.
 Dort kannst du:
 
 - **mehrere Links** anlegen, jeweils mit einem Namen, den nur ihr seht, z. B. «Eltern» und
@@ -349,48 +359,64 @@ neuen Schlüssel, passt hocX die Links in den Pendenzen an.
     Teile den Link nur mit den Personen, die etwas abgeben sollen. Ein Link in einem
     öffentlichen Beitrag oder einer offenen Gruppe erlaubt allen, Dateien hochzuladen.
 
-## Fortschritt und Status {#fortschritt}
+## Übersicht {#fortschritt}
 
-Die Übersicht unter **Abgaben** zeigt je Abgabe Titel, Quelle und Zeitraum sowie einen
-**Fortschrittsbalken**, z. B. «4 von 6». Gezählt wird jedes Abgabefeld genau einmal:
+Die Übersicht unter **Abgaben** zeigt jede Abgabe als Karte:
 
-- **abgegeben**: mindestens eine geprüfte Datei,
-- **in Prüfung (Quarantäne)**: Dateien warten noch auf die Virenprüfung,
-- **geschlossen**: von Hand geschlossen, ohne Datei,
-- **infiziert (Schadware)**: nur infizierte Dateien – zählt nicht als abgegeben,
-- der Rest ist noch **offen**.
-
-Unter dem Fortschrittsbalken zeigen kleine Zähler, was bei den noch **nicht eingereichten**
-Abgabefeldern los ist (nur, wenn es solche gibt):
-
-- **«3 offen»**: das Zeitfenster läuft (oder es gibt keines), es wurde noch nichts eingereicht,
-- **«2 überfällig»** (Warnfarbe): das Zeitfenster bzw. der Stichtag ist vorbei, ohne Einreichung,
-- **«4 öffnen später (ab 14.12.)»**: das Zeitfenster beginnt erst später; das Datum ist der früheste Beginn.
+- **Titel** und darunter eine Zeile, für wen und bis wann gesammelt wird, z. B. «Für jeden Anlass
+  mit Tag «Teamanlass» · Jeweils bis 14 Tage nach dem Anlass», «Für jeden Eintrag der Liste
+  «Sponsoring» · Bis 04.07.2027» oder «Einmalige Sammlung · Offen, bis du sie schliesst».
+- Eine **grosse Zahl mit Balken**, z. B. «1 von 9», und darunter, was gezählt wird: «Anlässe mit
+  Einreichung», «Einträge mit Einreichung» bzw. «Abgabefelder mit Einreichung». Gezählt wird jedes
+  Abgabefeld genau einmal: mit geprüfter Datei, mit Datei in der Virenprüfung oder von Hand
+  geschlossen. Nur infizierte Dateien zählen nicht.
+- **Hinweise**: «Nächster Anlass schliesst in 5 Tagen» (das nächste offene, noch leere Abgabefeld),
+  «1 fehlt noch» (wenn nichts mehr später öffnet und nur noch wenige fehlen), «… in Prüfung» und
+  «… infiziert».
+- Unten **Nur intern** (falls so eingestellt), **Link kopieren** (nur mit Link) und **Öffnen**.
+  **Bearbeiten** und **Löschen** stehen im Aktionsmenü (⋮) oben rechts auf der Karte.
 
 Abgabefelder ohne Zeitfenster («offen, bis von Hand geschlossen») und Abgaben mit
 [Nach dem Ende offen halten](#offen-halten) sind nie überfällig. Bei Einzelabgaben zählt der
-Zeitraum jedes Elements einzeln. Ein Klick auf einen Zähler (oder Tab und Enter) öffnet die Abgabe
-mit den Abgabefeldern in genau diesem Zustand; über die Filter über der Liste kommst du zu **Alle**
-zurück. Wer nur zugewiesene Abgaben sieht, sieht die Zähler nur für diese. Auf dem Smartphone
-stehen die Zähler in der Zeile der Abgabe.
+Zeitraum jedes Elements einzeln. Wer nur zugewiesene Abgaben sieht, sieht die Zahlen nur für diese.
+Auf dem Smartphone stehen dieselbe Zeile, die Zahl und die Hinweise in der Zeile der Abgabe.
 
-Ein Klick auf eine Abgabe öffnet die Abgabefelder mit ihrem Status:
+## Detailseite {#detailseite}
+
+**Öffnen** oder ein Klick auf den Titel führt zur Detailseite der Abgabe (mit eigener Adresse, die
+Zurück-Taste des Browsers führt wieder zur Übersicht). Oben stehen der Satz zur Abgabe mit den
+Verantwortlichen, **Bearbeiten** und das Aktionsmenü (alle Dateien als ZIP, Abgabe-Links verwalten,
+Löschen), die Zahl «1 von 9 · 2 Dateien» und bei Abgaben mit Link der Kasten **Link für
+Einreichende** mit **Kopieren** und dem QR-Code (Symbol daneben, «Abgabe teilen», «QR-Code
+herunterladen»).
+
+Darunter vier Reiter:
+
+- **Einreichungen**: eine Tabelle mit Anlass bzw. Eintrag (bei Terminen mit Datum), Status, Anzahl
+  Dateien und Verantwortlichen. Die Filter **Alle**, **Fehlt** (offen oder überfällig, ohne
+  Einreichung), **Abgegeben** (eingereicht oder geschlossen) und **Noch nicht offen** zeigen je die
+  Anzahl. Ein Klick auf den Namen öffnet das [Abgabefeld](#schliessen).
+- **Dateien**: alle eingereichten Dateien mit Abgabefeld und Prüfstatus, zum Öffnen, Herunterladen
+  oder Löschen, dazu **Alle Dateien (.zip)**.
+- **Einstellungen**: für wen, Zeitraum, Einreichen über, Verantwortliche, Dateitypen und Grössen;
+  **Einstellungen bearbeiten** öffnet das Formular.
+- **Verlauf**: die letzten Ereignisse der ganzen Abgabe (Datei empfangen, geprüft, geschlossen …).
+
+Der Status eines Abgabefelds:
 
 | Status | Bedeutung |
 |---|---|
-| **Abgegeben** | Es liegen Dateien vor, das Abgabefeld nimmt weiterhin Dateien an. |
+| **Eingereicht** | Es liegen Dateien vor, das Abgabefeld nimmt weiterhin Dateien an. |
 | **In Quarantäne** | Mindestens eine Datei wartet auf die Virenprüfung. |
 | **Prüfung fehlgeschlagen** | Eine Datei konnte nicht geprüft werden. |
 | **Geschlossen** | Von Hand oder automatisch geschlossen. |
-| **Offen** | Das Zeitfenster läuft, es wurde noch nichts eingereicht. |
-| **Ausstehend** | Das Zeitfenster hat noch nicht begonnen. |
-| **Nicht abgegeben** | Das Zeitfenster bzw. der Stichtag ist vorbei, ohne Einreichung. |
+| **Offen, noch nichts** | Das Zeitfenster läuft (oder es gibt keines), es wurde noch nichts eingereicht. |
+| **Öffnet am …** / **Noch nicht offen** | Das Zeitfenster hat noch nicht begonnen. |
+| **Überfällig** | Das Zeitfenster bzw. der Stichtag ist vorbei, ohne Einreichung. |
 
-Bei Abgaben mit verantwortlicher Person steht unter jedem Abgabefeld, wer verantwortlich ist.
+### Laufend und abgeschlossen {#abgeschlossen}
 
-### Offen und abgeschlossen {#abgeschlossen}
-
-Über der Liste wählst du zwischen **Offen** und **Abgeschlossen**. Eine Abgabe ist abgeschlossen,
+Über der Liste wählst du zwischen **Laufend** und **Abgeschlossen**. Eine Abgabe ist abgeschlossen,
 sobald jedes Abgabefeld eine geprüfte Datei hat oder geschlossen ist (Dateien in der Virenprüfung
 zählen noch nicht) und nichts mehr dazukommen kann:
 
@@ -399,15 +425,21 @@ zählen noch nicht) und nichts mehr dazukommen kann:
 - **Liste**: der Stichtag ist vorbei; ohne Stichtag zählt der aktuelle Stand der Liste.
 
 Abgeschlossene Abgaben bleiben voll bearbeitbar. Kommt ein neues Abgabefeld dazu (neuer Termin,
-neuer Listeneintrag) oder öffnest du eines wieder, ist die Abgabe automatisch wieder offen. Der
+neuer Listeneintrag) oder öffnest du eines wieder, ist die Abgabe automatisch wieder laufend. Der
 Stand wird bei jeder Änderung und zusätzlich regelmässig im Hintergrund nachgeführt.
 
 ## Abgabefeld schliessen und wieder öffnen {#schliessen}
 
-Klicke in einer Abgabe auf ein Abgabefeld. Im Fenster findest du unter den Dateien den Knopf
+Klicke auf der Detailseite auf ein Abgabefeld. Im Fenster findest du unter den Dateien den Knopf
 **Abgabefeld schliessen**. Ein geschlossenes Abgabefeld verschwindet sofort aus der öffentlichen
 Abgabebox, auch wenn sein Zeitfenster noch läuft. Bereits eingereichte Dateien bleiben
 erhalten.
+
+Läuft gerade ein Upload, während du das Abgabefeld schliesst, die Abgabe deaktivierst, sie vom
+Upload-Link nimmst oder den Link entziehst, prüft hocX vor dem Speichern noch einmal: Die Dateien
+werden dann nicht gespeichert, und die einreichende Person sieht die Meldung «Die Abgabe wurde
+während des Uploads geschlossen oder geändert. Die Dateien wurden nicht gespeichert.» Dasselbe gilt
+für den [persönlichen Link](#persoenlicher-link).
 
 Mit **Wieder aufschalten** öffnest du ein geschlossenes Abgabefeld wieder – egal ob du es von
 Hand geschlossen hast oder ob es [automatisch](#automatisch-schliessen) geschlossen wurde. Die
@@ -420,8 +452,8 @@ Wie sich Schliessen und Öffnen auf die Pendenz auswirkt, steht unter
 
 ## Virenprüfung {#virenscan}
 
-Jede hochgeladene Datei wird auf Schadsoftware geprüft, bevor sie freigegeben wird. Oben rechts
-in der Abgaben-Übersicht siehst du, ob die Virenprüfung gerade aktiv ist.
+Jede hochgeladene Datei wird auf Schadsoftware geprüft, bevor sie freigegeben wird. Ist die
+Virenprüfung gerade nicht erreichbar, steht das unten in der Abgaben-Übersicht.
 
 - **Infizierte Datei beim Hochladen**: Die Abgabebox lehnt den Upload ab, die Datei wird nicht
   gespeichert.
@@ -438,11 +470,11 @@ Im Fenster eines Abgabefelds zeigt das **Log**, was mit jeder Einreichung passie
 
 ## Dateien ansehen und herunterladen {#herunterladen}
 
-- **Einzelne Dateien**: Klicke in der Abgabe auf ein Abgabefeld. Geprüfte Dateien haben ein
-  Häkchen und lassen sich mit einem Klick öffnen oder über das Download-Symbol herunterladen.
+- **Einzelne Dateien**: Im Reiter **Dateien** der Detailseite oder im Fenster eines Abgabefelds.
+  Geprüfte Dateien lassen sich mit einem Klick öffnen oder über das Download-Symbol herunterladen.
   Mit dem Löschen-Symbol entfernst du eine Datei endgültig – sie verschwindet dann auch aus
   Fotos und Alben.
-- **Alle herunterladen**: Unten in der Abgabe lädt **Alle Dateien (.zip)** alle Dateien der
+- **Alle herunterladen**: Im Reiter **Dateien** (bzw. im Aktionsmenü der Detailseite) lädt **Alle Dateien (.zip)** alle Dateien der
   Abgabe als ZIP-Datei herunter. Bei mehreren Abgabefeldern gibt es **einen Ordner je
   Abgabefeld** (z. B. je Termin). Enthalten sind nur **geprüfte** Dateien; Dateien in
   Quarantäne oder mit Schadware fehlen. Auch Dateien bereits geschlossener Abgabefelder und

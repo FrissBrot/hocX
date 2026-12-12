@@ -6,6 +6,8 @@ import dynamic from "next/dynamic";
 import { StatisticsOverview } from "@/types/api";
 import { browserApiFetch } from "@/lib/api/client";
 import { registerSessionCache } from "@/lib/session-caches";
+import { useFinesEnabled } from "@/lib/fines";
+import { FINE_CHART_TYPES } from "@/lib/protocol/fine-blocks";
 import { ChartCycleSelection } from "@/components/protocol/chart-cycle-selection";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Select } from "@/components/ui/select";
@@ -105,8 +107,8 @@ function fetchStatsOverview(version: number, scope: string): Promise<StatsResult
   return promise;
 }
 
-function chartOptions(t: (key: string) => string) {
-  return [
+function chartOptions(t: (key: string) => string, finesOn: boolean) {
+  const options = [
     { value: "attendance_over_time", label: t("options.attendanceOverTime") },
     { value: "attendance_by_participant", label: t("options.attendanceByParticipant") },
     { value: "finance_by_month", label: t("options.financeByMonth") },
@@ -116,6 +118,8 @@ function chartOptions(t: (key: string) => string) {
     { value: "groups_avg", label: t("options.groupsAvg") },
     { value: "todos", label: t("options.todos") },
   ];
+  // Bussen ausgeschaltet (1.15): keine Bussen-Diagramme zur Auswahl
+  return finesOn ? options : options.filter((option) => !FINE_CHART_TYPES.has(option.value));
 }
 
 type Config = {
@@ -134,6 +138,7 @@ type Props = {
 export function ChartBlock({ config, editable, onSave }: Props) {
   const t = useTranslations("protocols.chart");
   const locale = useLocale();
+  const finesOn = useFinesEnabled();
   const scope = config.cycle_config_id ? `&cycle_config_id=${encodeURIComponent(config.cycle_config_id)}&cycle_offset=${config.cycle_offset ?? 0}` : "";
   const [data, setData] = useState<StatisticsOverview | null>(null);
   const [stale, setStale] = useState(false);
@@ -172,6 +177,8 @@ export function ChartBlock({ config, editable, onSave }: Props) {
     onSave({ ...config, ...partial });
   }
 
+  // Bussen-Diagramm bei ausgeschalteten Bussen: nichts zeigen (Einstellung bleibt gespeichert)
+  if (!finesOn && FINE_CHART_TYPES.has(chartType)) return null;
   if (loading) return <div className="muted chart-state">{t("loading")}</div>;
   if (!data) return <div className="muted chart-state">{t("noData")}</div>;
 
@@ -191,7 +198,7 @@ export function ChartBlock({ config, editable, onSave }: Props) {
             onChange={(e) => save({ chart_type: e.target.value })}
           >
             <option value="">{t("selectPlaceholder")}</option>
-            {chartOptions(t).map((o) => (
+            {chartOptions(t, finesOn).map((o) => (
               <option key={o.value} value={o.value}>{o.label}</option>
             ))}
           </Select>

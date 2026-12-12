@@ -4,6 +4,7 @@ import { expect, type APIRequestContext, type Browser, type BrowserContext, type
 import { isolatedTest as createTest } from "./isolated-tenant";
 import { openProtocol } from "./protocol-page";
 import { renderPdf } from "./render-pdf";
+import { confirmedRequest, confirmTenantStepUp } from "./step-up";
 
 // 1.12.2, Berechtigungs-Konsistenz Klasse A: Wer etwas sehen darf, bekommt die nötigen Daten in
 // knapper Form (Namen statt Kontaktdaten) oder einen ehrlichen Hinweis statt eines falschen
@@ -16,7 +17,7 @@ import { renderPdf } from "./render-pdf";
 const test = createTest("isolated-permission-display", { writer: true, features: ["custom_roles"] });
 
 const PREFIX = process.env.DESIGN_SHOT_PREFIX ?? "perm-1122";
-type Role = { id: string; system_key: string | null };
+type Role = { id: string; system_key: string | null; permissions: string[] };
 
 async function post(request: APIRequestContext, path: string, data: unknown, method: "post" | "put" | "patch" = "post") {
   const response = await request[method](path, { data });
@@ -74,6 +75,15 @@ test("Leser, Kassier und Writer sehen Namen und ehrliche Hinweise statt falscher
       ],
     });
     await post(admin, `/api/templates/${template.id}/elements`, { element_definition_id: definition.id, sort_index: 10 });
+    // Klassifizierung (1.15, K3): ein Protokoll mit Bussen wird beim Abschliessen «vertraulich» und
+    // Leser bis «intern» sähen es nicht mehr. Geprüft wird hier die Sicht auf ein «internes»
+    // Protokoll: Ausnahme der Organisation und der Vorlage einschalten (frische Bestätigung + Faktor).
+    const adminEmail = tenant.accounts.admin!.email;
+    await confirmTenantStepUp(admin, adminEmail);
+    const policy = await confirmedRequest(admin, adminEmail, "PUT", "/api/classification/policy", { data: { sensitive_internal_allowed: true } });
+    expect(policy.ok(), await policy.text()).toBeTruthy();
+    const exception = await confirmedRequest(admin, adminEmail, "PATCH", `/api/templates/${template.id}`, { data: { sensitive_content_internal: true } });
+    expect(exception.ok(), await exception.text()).toBeTruthy();
     const today = new Date().toISOString().slice(0, 10);
     const open = await post(admin, "/api/protocols/from-template", { template_id: template.id, protocol_date: today, title: `E2E offen ${suffix}` });
     const closed = await post(admin, "/api/protocols/from-template", { template_id: template.id, protocol_date: today, title: `E2E fertig ${suffix}` });
@@ -85,7 +95,11 @@ test("Leser, Kassier und Writer sehen Namen und ehrliche Hinweise statt falscher
 
     // Konten: Kassier (Standardrolle), «nur Sitzungen ansehen», eigene Rolle ohne Sitzungen
     const roles: Role[] = await (await admin.get("/api/roles")).json();
-    const kassierRole = roles.find((role) => role.system_key === "kassier")!; // rbac-ok: Testdaten auswählen
+    const standardKassier = roles.find((role) => role.system_key === "kassier")!; // rbac-ok: Testdaten auswählen
+    // Die Standardrolle Kassier darf seit 1.15 vertrauliche Inhalte sehen und verlangt darum MFA beim
+    // ersten Login; geprüft werden hier ihre Rechte - dieselben Rechte in einer Rolle bis «intern».
+    const kassierRole = await post(admin, "/api/roles", { name: `E2E Kassier ${suffix}`, permissions: standardKassier.permissions, max_classification: 1 });
+    cleanup.push(() => admin.delete(`/api/roles/${kassierRole.id}`));
     const viewerRole = await post(admin, "/api/roles", { name: `E2E nur ansehen ${suffix}`, permissions: ["meetings.read", "files.read", "submissions.read", "submissions.review"] });
     const cashRole = await post(admin, "/api/roles", { name: `E2E nur Kasse ${suffix}`, permissions: ["finances.read", "todos.complete_own"] });
     cleanup.push(() => admin.delete(`/api/roles/${viewerRole.id}`), () => admin.delete(`/api/roles/${cashRole.id}`));

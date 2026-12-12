@@ -121,7 +121,7 @@
     "featureReadOnly": "Questa funzione è disponibile solo in lettura perché non fa più parte dell'abbonamento della tua organizzazione.",
     "actionConfirmationRequired": "Questa azione non è stata confermata. Confermala con il tuo secondo fattore o la tua password.",
     "resetCooldown": "Dopo il ripristino della password, questa azione è temporaneamente bloccata. Ciò protegge il tuo account se qualcuno ha accesso alla tua casella e-mail.",
-    "passkeyRequired": "La tua organizzazione richiede l'accesso con una passkey. Accedi di nuovo.",
+    "passkeyRequired": "Per il tuo account è obbligatoria una passkey. Accedi di nuovo.",
     "deviceBindingRequired": "La tua sessione è stata chiusa per motivi di sicurezza. Accedi di nuovo.",
     "factorCooldown": "Un nuovo secondo fattore è ancora nel periodo di protezione. Questa azione sarà di nuovo possibile in seguito."
   },
@@ -191,7 +191,8 @@
       "photo": "Foto",
       "sessions": "Dispositivi connessi",
       "submission": "Invio",
-      "template_element": "Elemento del modello"
+      "template_element": "Elemento del modello",
+      "list": "Lista"
     },
     "verbs": {
       "loginFailed": "Accesso non riuscito",
@@ -231,6 +232,7 @@
     "custom_roles": "Ruoli personalizzati",
     "photo_sharing": "Condivisione di foto",
     "document_designer": "Designer di documenti",
+    "fines": "Multe",
     "todo_fines": "Multe per compiti",
     "claude_access": "Accesso Claude"
   },
@@ -243,6 +245,7 @@
     "custom_roles": "Creare ruoli propri e adattare i diritti dei ruoli standard",
     "photo_sharing": "Link di condivisione pubblici e album condivisi con organizzazioni partner",
     "document_designer": "Progettare modelli e blocchi di documenti propri nel Document Studio",
+    "fines": "Multe per presenze e attività con tariffe, elenco multe e incasso",
     "todo_fines": "Multe per attività completate in ritardo, secondo regole e tariffe",
     "claude_access": "I membri possono collegare dati selezionati dell'organizzazione, in sola lettura, al proprio Claude"
   },
@@ -377,7 +380,8 @@
       "protocol_find": "Ricerca per capitolo e testo nel verbale",
       "protocol_openTodo": "Aprire o chiudere l’attività rapida (due scorciatoie equivalenti)",
       "protocol_openNotes": "Aprire o chiudere le note della seduta",
-      "protocol_quickTodoCollect": "Attività rapida: attivare o disattivare «Raccogli come consegna»",
+      "protocol_quickTodoCollect": "Attiva o disattiva «Raccogli come consegna» (attività rapida e nuova attività)",
+      "todos_create": "Crea la nuova attività",
       "protocol_attendanceStatus": "Presenza: presente, in ritardo, giustificato, assente",
       "designer_save": "Salvare il modello",
       "designer_undo": "Annulla",
@@ -545,5 +549,12 @@
   "reasonDialog": {
     "label": "Motivazione",
     "help": "Obbligatoria. Viene salvata con il tuo nome nel registro dell'organizzazione."
+  },
+  "classification": {
+    "public": "Pubblico",
+    "internal": "Interno",
+    "confidential": "Confidenziale",
+    "strictly_confidential": "Strettamente confidenziale",
+    "label": "Classificazione: {level}"
   }
 }

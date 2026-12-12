@@ -13,6 +13,7 @@ from app.api.routes import todo_fines as route
 from app.models import FinanceTransaction, ProtocolTodo, TodoFine, TodoFineRule, TodoStatus
 from app.schemas.protocol import ProtocolTodoUpdate
 from app.schemas.todo_fines import (
+    FineTariffBulkAssignment,
     FineTariffAssignment,
     FineTariffGroupWrite,
     TodoFineDelete,
@@ -333,9 +334,19 @@ def test_feature_and_permission_gate(db, setup):
     with pytest.raises(HTTPException) as exc:
         route.list_rules(db=db, user=without_module)
     assert exc.value.status_code == 403
-    reader = make_current_user(s["tenant"].id, role="reader", features=FEATURES)
+    # Ohne finances.read keine Tarif-Mitglieder
+    no_finance = make_current_user(s["tenant"].id, role="reader", features=FEATURES, permissions=frozenset({"meetings.read"}))
     with pytest.raises(HTTPException):
-        route.list_tariff_members(db=db, user=reader)
+        route.list_tariff_members(db=db, user=no_finance)
+    # E4 a (F-297): wer den Tarif je Person in der Mitgliederliste sieht (finances.read), sieht auch
+    # die Tarif-Mitglieder; zuweisen bleibt fines.manage
+    from app.core.permissions import P
+
+    assert writer.can(P.FINANCES_READ) and not writer.can(P.FINES_MANAGE)
+    assert isinstance(route.list_tariff_members(db=db, user=writer), list)
+    with pytest.raises(HTTPException) as exc:
+        route.assign_tariff_bulk(FineTariffBulkAssignment(participant_ids=[uuid.uuid4()], tariff_group_id=None), db=db, user=writer)
+    assert exc.value.status_code == 403
 
 
 def test_foreign_tenant_ids_are_rejected(db, setup):

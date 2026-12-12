@@ -33,7 +33,7 @@ function sessionFor(role: SystemRoleKey): SessionInfo {
   return {
     authenticated: true,
     user: { id: "u1", display_name: "A B" },
-    current_tenant: { id: "t1", name: "Verein", enabled_features: ["finance", "abgabebox"] },
+    current_tenant: { id: "t1", name: "Verein", enabled_features: ["finance", "fines", "abgabebox"] },
     permissions: [...SYSTEM_ROLE_PERMISSIONS[role]],
     roles: [{ id: `r-${role}`, name: null, system_key: role }],
   } as unknown as SessionInfo;

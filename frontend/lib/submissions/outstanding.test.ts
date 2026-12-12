@@ -8,7 +8,6 @@ import {
   elementStateKind,
   missingCount,
   nextClosesInDays,
-  outstandingChips,
   swissTodayIso,
 } from "./outstanding";
 import type { AssignmentSummary } from "@/types/api";
@@ -16,23 +15,6 @@ import type { AssignmentSummary } from "@/types/api";
 function summary(outstanding: AssignmentSummary["outstanding"]): AssignmentSummary {
   return { submitted: 0, closed: 0, quarantine: 0, infected: 0, total: 9, outstanding };
 }
-
-describe("outstandingChips", () => {
-  it("lists only states with elements, in fixed order, with the next opening date", () => {
-    const chips = outstandingChips(summary({ open: 3, overdue: 0, upcoming: 4, next_opens_on: "2026-12-14" }));
-    expect(chips).toEqual([
-      { kind: "open", count: 3, opensOn: null },
-      { kind: "upcoming", count: 4, opensOn: "2026-12-14" },
-    ]);
-  });
-
-  it("is empty for completed assignments, older answers and nothing outstanding", () => {
-    expect(outstandingChips(summary({ open: 1, overdue: 1, upcoming: 0, next_opens_on: null }), true)).toEqual([]);
-    expect(outstandingChips(summary(undefined))).toEqual([]);
-    expect(outstandingChips(undefined)).toEqual([]);
-    expect(outstandingChips(summary({ open: 0, overdue: 0, upcoming: 0, next_opens_on: null }))).toEqual([]);
-  });
-});
 
 describe("elementOutstanding", () => {
   const today = "2026-12-05";

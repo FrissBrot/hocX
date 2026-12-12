@@ -647,7 +647,8 @@ assert "no-new-privileges:true" in parser.get("security_opt", [])
 env = parser.get("environment") or {}
 assert env.get("HOCX_PROCESS_KIND") == "parser-worker"
 assert not any("DATABASE" in key or "SECRET" in key or key.endswith("_FILE") for key in env), sorted(env)
-assert int(parser["mem_limit"]) <= 768 * 1024 * 1024, parser["mem_limit"]
+# 1.15: 1536 MB (grösstes zulässiges Bild ~850 MB je Kind); Obergrenze bleibt, damit der Dienst begrenzt ist
+assert int(parser["mem_limit"]) <= 1536 * 1024 * 1024, parser["mem_limit"]
 assert not parser.get("ports") and not parser.get("labels")
 for name, service in services.items():
     assert "PARSER_MODE" not in (service.get("environment") or {}), name

@@ -8,6 +8,7 @@ import { PasswordInput, SigninActions, SigninAlert, SigninBack, SigninBrand, Sig
 import { browserApiFetch } from "@/lib/api/client";
 import { apiErrorCode } from "@/lib/api/error-message";
 import { attemptBridgeRedirect } from "@/lib/bridge-redirect";
+import { offerPasswordSave } from "@/lib/password-manager";
 import { evaluatePassword } from "@/lib/password-strength";
 import { browserSupportsPasskeys } from "@/lib/webauthn";
 import type { AccountLinkComplete, AccountLinkPreview, PendingMfaLogin, SetupSummary } from "@/types/api";
@@ -44,6 +45,10 @@ function readTokenFromFragment(): { token: string; invite: boolean } {
 }
 
 const RESET_TITLE_ID = "signin-title";
+const BASE_PATH = "/auth/set-password";
+// Adresse nach dem Speichern: ein Seitenwechsel lässt Passwort-Manager «Speichern?» anbieten
+const FACTOR_PATH = `${BASE_PATH}/faktor`;
+const DONE_PATH = `${BASE_PATH}/fertig`;
 
 type Step = "loading" | "invalid" | "locked" | "password" | "factor" | "done" | "resetDone" | "inviteLogin" | "expired" | "unavailable";
 
@@ -95,6 +100,17 @@ export default function SetPasswordPage() {
     return () => { cancelled = true; };
   }, []);
 
+  // «Zurück» nach dem Speichern führt nicht ins Passwortformular (das Token ist verbraucht):
+  // der Schritt bleibt, die Adresse wird wieder gesetzt.
+  useEffect(() => {
+    if (step === "password" || step === "loading") return;
+    const stay = () => {
+      if (window.location.pathname === BASE_PATH) window.history.pushState(null, "", step === "factor" ? FACTOR_PATH : DONE_PATH);
+    };
+    window.addEventListener("popstate", stay);
+    return () => window.removeEventListener("popstate", stay);
+  }, [step]);
+
   const invite = preview ? preview.purpose === "invite" : inviteLink;
 
   // Passwort-Reset: nach einem Schrittwechsel (gespeichert, Link ungültig …) Fokus auf den neuen
@@ -116,7 +132,10 @@ export default function SetPasswordPage() {
     setError("");
     try {
       const completed = await browserApiFetch<AccountLinkComplete>("/api/auth/account-link/complete", { method: "POST", body: JSON.stringify({ token, password }) });
+      void offerPasswordSave({ id: preview?.email ?? "", password, name: preview?.display_name });
       setPassword("");
+      const toFactor = completed.purpose === "invite" && Boolean(completed.mfa);
+      window.history.pushState(null, "", toFactor ? FACTOR_PATH : DONE_PATH);
       if (completed.purpose !== "invite") setStep("resetDone");
       else if (completed.mfa) {
         setPendingMfa(completed.mfa);
@@ -136,6 +155,7 @@ export default function SetPasswordPage() {
 
   function factorDone(done: FactorResult) {
     setResult(done);
+    window.history.replaceState(null, "", DONE_PATH);
     setStep("done");
   }
 
@@ -189,7 +209,7 @@ export default function SetPasswordPage() {
         </div>
         <label className="field-stack">
           <span className="field-label">{t("emailLabel")}</span>
-          <input className="input" type="email" value={preview.email} readOnly autoComplete="username" />
+          <input className="input" type="email" id="set-password-username" name="username" value={preview.email} readOnly aria-readonly="true" autoComplete="username" />
         </label>
         <PasswordInput
           id="set-password-new"
@@ -264,7 +284,7 @@ export default function SetPasswordPage() {
           <div className="signin-body">
             <SigninHeading id={RESET_TITLE_ID} title={t("resetTitle")} lead={t("resetFor", { name: preview.display_name, email: preview.email })} />
             {/* Für Passwort-Manager: zu welchem Konto das neue Passwort gehört */}
-            <input className="visually-hidden" type="email" value={preview.email} readOnly autoComplete="username" tabIndex={-1} aria-hidden="true" />
+            <input className="visually-hidden" type="email" id="set-password-username" name="username" value={preview.email} readOnly autoComplete="username" tabIndex={-1} aria-hidden="true" />
             {error ? <SigninAlert tone="error" id="reset-error">{error}</SigninAlert> : null}
             <PasswordInput
               id="set-password-new"

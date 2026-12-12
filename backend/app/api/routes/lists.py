@@ -1,13 +1,18 @@
+import json
+import re
 import uuid
-from typing import Annotated
+from typing import Annotated, Literal
 
 from sqlalchemy import Text, cast, or_, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from fastapi import APIRouter, Depends, HTTPException, Path, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Path, Query, Response, UploadFile, status
+from pydantic import ValidationError
 
+from app.core.csv_limits import CsvTooManyRows
 from app.core.db import get_db
+from app.core.offload import run_coroutine_in_thread
 from app.core.error_log import record_system_error
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, permission_denied, require_permission
@@ -39,7 +44,11 @@ from app.schemas.list_definition import (
     ListEntryRead,
     ListEntryUpdate,
 )
-from app.services import public_id_service
+from app.schemas.list_import import ListImportFormat, ListImportOptions, ListImportPreview, ListImportResult
+from app.services import public_id_service, tabular_import
+from app.services.audit_service import AuditService
+from app.services.list_import_service import ImportScope, ListImportService
+from app.services.tabular_import import TabularImportError
 from app.services.list_service import ListService
 from app.services.submission_service import SubmissionService
 from app.services.task_package_service import sync_packages_after_change
@@ -47,6 +56,8 @@ from app.core.sql_like import contains_pattern
 
 router = APIRouter()
 service = ListService()
+import_service = ListImportService()
+audit = AuditService()
 submission_service = SubmissionService()
 
 
@@ -460,3 +471,177 @@ def delete_entry(
     # C2: wie create/patch auch die Abgabe-Todos nachführen (vorher erst beim nächsten Job-Lauf).
     _sync_after_entry_change(db, tenant_id=user.current_tenant_id, list_definition_id=list_definition_id)
     return {"message": "Eintrag gelöscht"}
+
+
+# ── Import aus CSV/Excel (1.15) ────────────────────────────────────────────────────────────
+
+
+def _import_scope(user: CurrentUser) -> ImportScope:
+    """Personen ordnet der Import nur zu, wer Personen sehen darf (participants.read, wie der
+    Termin-Import); E-Mail als Suchschlüssel nur mit Kontaktrecht (wie die Suche); neue Personen
+    anlegen nur mit participants.manage."""
+    return ImportScope(
+        tenant_id=user.current_tenant_id,
+        people_allowed=user.can(P.PARTICIPANTS_READ),
+        by_email=user.can(P.PARTICIPANTS_CONTACTS),
+        can_create_people=user.can(P.PARTICIPANTS_MANAGE),
+    )
+
+
+def _import_options(raw: str) -> ListImportOptions:
+    if not raw:
+        return ListImportOptions()
+    if len(raw) > 2_000_000:
+        raise TabularImportError("list_import_options_invalid", "options ist zu lang")
+    try:
+        return ListImportOptions.model_validate(json.loads(raw))
+    except (json.JSONDecodeError, RecursionError, ValidationError) as exc:
+        raise TabularImportError("list_import_options_invalid", "options ist ungültig") from exc
+
+
+async def _read_list_import(db: Session, user: CurrentUser, file: UploadFile) -> tabular_import.TabularData:  # loop-ok: nur über run_coroutine_in_thread (core/offload.py)
+    """CSV oder XLSX (Magic-Bytes entscheiden, tabular_import.py), höchstens 5 MB; CSV auch aus
+    Excel unter Windows (Windows-1252)."""
+    tabular_import.prepare_import(db, user)
+    raw_bytes = await tabular_import.read_upload_limited(file, tabular_import.MAX_TABULAR_IMPORT_BYTES)
+    if raw_bytes is None:
+        max_mb = tabular_import.MAX_TABULAR_IMPORT_BYTES // 1024 // 1024
+        raise HTTPException(
+            status_code=413,
+            detail={"code": "tabular_too_large", "message": f"Datei zu gross. Maximum {max_mb} MB", "params": {"max_mb": max_mb}},
+        )
+    return tabular_import.parse_tabular(raw_bytes, file.filename, fallback_encoding="cp1252")
+
+
+def _import_http_error(db: Session, exc: Exception) -> HTTPException:
+    db.rollback()
+    if isinstance(exc, CsvTooManyRows):
+        return HTTPException(status_code=400, detail=exc.detail())
+    if isinstance(exc, TabularImportError):
+        return HTTPException(status_code=exc.status_code, detail=exc.detail())
+    return HTTPException(status_code=400, detail="List import failed")
+
+
+@router.post("/lists/{list_definition_id}/import/preview", response_model=ListImportPreview)
+async def preview_list_import(
+    list_definition_id: uuid.UUID,
+    file: UploadFile = File(...),
+    column_map: str = Form(default=""),
+    options: str = Form(default=""),
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Vorschau eines Listen-Imports (Zuordnung, Auflösung je Zelle). Schreibt nichts; die Datei
+    wird nicht gespeichert."""
+    return await run_coroutine_in_thread(
+        _preview_list_import_impl, list_definition_id=list_definition_id, file=file, column_map=column_map, options=options, db=db, user=user
+    )
+
+
+async def _preview_list_import_impl(  # loop-ok: nur über run_coroutine_in_thread (core/offload.py)
+    list_definition_id: uuid.UUID, file: UploadFile, column_map: str, options: str, db: Session, user: CurrentUser
+) -> ListImportPreview:
+    require_permission(user, P.MEETINGS_EDIT)
+    _get_definition_or_404(db, list_definition_id, user)
+    try:
+        table = await _read_list_import(db, user, file)  # zuerst: Rate-Limit vor dem Parsen der Optionen
+        mapping = tabular_import.parse_column_map(column_map)
+        parsed_options = _import_options(options)
+        definition = _get_definition_or_404(db, list_definition_id, user)
+        return import_service.preview(db, definition, table, scope=_import_scope(user), column_map=mapping, options=parsed_options)
+    except (SQLAlchemyError, ValueError) as exc:
+        raise _import_http_error(db, exc) from exc
+
+
+@router.post("/lists/{list_definition_id}/import", response_model=ListImportResult)
+async def import_list(
+    list_definition_id: uuid.UUID,
+    file: UploadFile = File(...),
+    column_map: str = Form(default=""),
+    options: str = Form(default=""),
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Einträge aus CSV oder XLSX anhängen bzw. über eine Schlüsselspalte aktualisieren.
+    ``column_map`` (JSON Spalten-Key → Spaltenkopf) und ``options`` (Auswahl je Zelle, Personen
+    anlegen, Schlüsselspalte) aus der Vorschau."""
+    return await run_coroutine_in_thread(
+        _import_list_impl, list_definition_id=list_definition_id, file=file, column_map=column_map, options=options, db=db, user=user
+    )
+
+
+async def _import_list_impl(  # loop-ok: nur über run_coroutine_in_thread (core/offload.py)
+    list_definition_id: uuid.UUID, file: UploadFile, column_map: str, options: str, db: Session, user: CurrentUser
+) -> ListImportResult:
+    require_permission(user, P.MEETINGS_EDIT)
+    _get_definition_or_404(db, list_definition_id, user)
+    try:
+        table = await _read_list_import(db, user, file)  # zuerst: Rate-Limit vor dem Parsen der Optionen
+        mapping = tabular_import.parse_column_map(column_map)
+        parsed_options = _import_options(options)
+        if parsed_options.create_missing_people:
+            # Neue Personen anlegen = Personen verwalten; wie der Mitglieder-Import erst nach AVV
+            require_permission(user, P.PARTICIPANTS_MANAGE)
+            from app.services.setup import service as setup_service
+
+            setup_service.ensure_dpa_accepted(db, user.current_tenant_id)
+        definition = _get_definition_or_404(db, list_definition_id, user)
+        result = import_service.run_import(db, definition, table, scope=_import_scope(user), column_map=mapping, options=parsed_options)
+    except (SQLAlchemyError, ValueError) as exc:
+        raise _import_http_error(db, exc) from exc
+    # Ohne Inhalte: nur Format und Zahlen; vor dem Nachführen, damit ein Fehler dort den Eintrag nicht verhindert
+    audit.log(
+        db, action="list.imported", actor=user, entity_type="list_definition", entity_id=definition.id,
+        details={
+            "format": table.format, "rows": len(table.rows), "created": result.created, "updated": result.updated,
+            "people_created": result.people_created, "open": result.open_count, "mode": "update" if parsed_options.key_column else "append",
+        },
+    )
+    _sync_after_entry_change(db, tenant_id=user.current_tenant_id, list_definition_id=definition.id)
+    return result
+
+
+@router.get("/lists/{list_definition_id}/import-format", response_model=ListImportFormat)
+def get_list_import_format(
+    list_definition_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Format des Imports dieser Liste (Spalten, Typ, zwei Beispielzeilen aus bestehenden Einträgen
+    oder Platzhaltern) für «Beispiel anzeigen» - immer aus der aktuellen Spaltendefinition."""
+    require_permission(user, P.MEETINGS_EDIT)
+    from app.documents.strings import strings_for
+
+    definition = _get_definition_or_404(db, list_definition_id, user)
+    return import_service.format_info(db, definition, scope=_import_scope(user), strings=strings_for(user.preferred_language))
+
+
+@router.get("/lists/{list_definition_id}/import-template")
+def download_list_import_template(
+    list_definition_id: uuid.UUID,
+    format: Literal["csv", "xlsx"] = Query(default="csv"),
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Beispieldatei für den Import: Spaltentitel der Liste und zwei Zeilen mit neutralen
+    Platzhaltern - dasselbe Format wie der CSV/Excel-Export der Liste. Keine Listeneinträge und keine
+    Personendaten, daher unverschlüsselt (SECURITY-RULES 4.4)."""
+    require_permission(user, P.MEETINGS_EDIT)
+    from app.documents import exports as extra_formats
+    from app.documents.strings import strings_for
+    from app.services import list_columns
+
+    definition = _get_definition_or_404(db, list_definition_id, user)
+    placeholders = import_service.placeholders(strings_for(user.preferred_language), definition)
+    tables = [(definition.name, [[column.title for column in list_columns.columns_of(definition)], placeholders, placeholders])]
+    if format == "xlsx":
+        content = extra_formats.to_xlsx(tables)
+        media_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    else:
+        content = extra_formats.to_csv(tables)
+        media_type = "text/csv; charset=utf-8"
+    safe_name = re.sub(r"[^A-Za-z0-9_-]+", "-", definition.name).strip("-")[:60] or "list"
+    return Response(
+        content=content, media_type=media_type,
+        headers={"Content-Disposition": f'attachment; filename="{safe_name}-import.{format}"', "Cache-Control": "no-store"},
+    )

@@ -71,7 +71,8 @@ def _event_conditions(principal: Principal) -> list | None:
     (Default-Deny, Zeitraum, Tags) auch hier; ohne diesen Bereich alle Termine des Vereins."""
     if not principal.user.can(P.MEETINGS_READ) or "events" not in principal.caps.areas:
         return None
-    conditions: list = [Event.tenant_id == principal.tenant_id]
+    # Harte Grenze K4: Termine an Fotos höchstens «intern» (Titel/Datum gehen mit hinaus)
+    conditions: list = [Event.tenant_id == principal.tenant_id, principal.clearance.allows(Event)]
     filters = principal.config.events
     if filters is None:
         return conditions
@@ -127,7 +128,8 @@ def _links(db: Session, principal: Principal):
                 .join(ProtocolElementBlock, ProtocolElementBlock.id == ProtocolImage.protocol_element_block_id)
                 .join(ProtocolElement, ProtocolElement.id == ProtocolElementBlock.protocol_element_id)
                 .join(Protocol, Protocol.id == ProtocolElement.protocol_id)
-                .where(Protocol.tenant_id == tenant_id, Protocol.event_id.is_not(None), protocol_scope.readable(Protocol.id)))
+                .where(Protocol.tenant_id == tenant_id, Protocol.event_id.is_not(None), protocol_scope.readable(Protocol.id),
+                       principal.clearance.allows(Protocol)))  # K4: nie über ein vertrauliches Protokoll
     return gallery.union_all(submission, protocol).subquery()
 
 

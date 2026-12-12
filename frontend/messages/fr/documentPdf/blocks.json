@@ -168,6 +168,7 @@
   },
   "role": {
     "admin": "Administration",
+    "president": "Présidence",
     "writer": "Édition",
     "reader": "Lecture",
     "kassier": "Caisse"
@@ -354,7 +355,10 @@
       "todos_read_all": "Voir toutes les tâches",
       "files_read": "Voir les fichiers",
       "photos_read": "Voir les photos"
-    }
+    },
+    "classification": "Habilitation pour les contenus confidentiels (niveau maximal de ton rôle)",
+    "classificationMfa": "Connexion avec un deuxième facteur",
+    "classificationHint": "Ce document est confidentiel : il n'est créé que pour les personnes dont le rôle voit « Confidentiel » et qui se sont connectées avec un deuxième facteur."
   },
   "todoField": {
     "task": "Tâche",
@@ -409,5 +413,8 @@
   },
   "listAssignment": {
     "open": "Ouvert"
+  },
+  "classificationMark": {
+    "confidential": "Confidentiel"
   }
 }

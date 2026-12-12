@@ -10,6 +10,7 @@ import { StatusBanner } from "@/components/ui/status-banner";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
 import { useConnectionSourceName } from "@/lib/integrations/hitobito-source";
+import { finesEnabled } from "@/lib/fines-access";
 import { can } from "@/lib/permissions";
 import type { ParticipantBulkResult, ParticipantSummary, TenantMfaPolicy } from "@/types/api";
 
@@ -44,6 +45,21 @@ export function useHitobitoAvailable(enabled: boolean): boolean {
 type Way = "table" | "hand" | "later";
 type HandRow = { first: string; last: string };
 
+const EMPTY_ROW: HandRow = { first: "", last: "" };
+const isFilled = (row: HandRow) => Boolean(row.first.trim() || row.last.trim());
+
+/**
+ * Immer genau eine leere Zeile mehr als ausgefüllte (am Ende). Überzählige leere Zeilen am Ende
+ * fallen weg, ausser der Zeile mit dem Fokus (`keepIndex`), damit beim Tippen kein Fokus verloren geht.
+ */
+export function normalizeHandRows(rows: HandRow[], keepIndex = -1): HandRow[] {
+  const lastFilled = rows.reduce((acc, row, i) => (isFilled(row) ? i : acc), -1);
+  const length = Math.max(lastFilled + 2, keepIndex + 1);
+  const next = rows.slice(0, length);
+  while (next.length < lastFilled + 2) next.push({ ...EMPTY_ROW });
+  return next.length === rows.length ? rows : next;
+}
+
 export function MembersStep({ ctx }: SetupStepProps) {
   const t = useTranslations("setup.content.members");
   const connectionSourceName = useConnectionSourceName();
@@ -52,9 +68,14 @@ export function MembersStep({ ctx }: SetupStepProps) {
   const [importOpen, setImportOpen] = useState(false);
   const [hitobitoOpen, setHitobitoOpen] = useState(false);
   const [imported, setImported] = useState<number | null>(null);
-  const [rows, setRows] = useState<HandRow[]>([{ first: "", last: "" }, { first: "", last: "" }, { first: "", last: "" }]);
+  const [rows, setRows] = useState<HandRow[]>([{ ...EMPTY_ROW }]);
   const hitobito = useHitobitoAvailable(can(ctx.session, "integrations.manage"));
   const existing = ctx.step.detail?.count ?? 0;
+
+  function updateRow(index: number, patch: Partial<HandRow>) {
+    // Der Fokus liegt in dieser Zeile: sie bleibt erhalten, auch wenn sie dabei leer wird.
+    setRows((current) => normalizeHandRows(current.map((item, i) => (i === index ? { ...item, ...patch } : item)), index));
+  }
 
   async function saveHand(): Promise<boolean> {
     const filled = rows.filter((row) => row.first.trim() || row.last.trim());
@@ -107,23 +128,29 @@ export function MembersStep({ ctx }: SetupStepProps) {
         </div>
       ) : null}
       {way === "hand" ? (
-        <div className="setup-hand-rows">
+        // Keine Live-Region: neue Zeilen erscheinen still am Ende, ohne Ansage. Tab vom letzten Feld
+        // landet in der neuen leeren Zeile, deshalb braucht es keinen «Zeile hinzufügen»-Knopf.
+        <div
+          className="setup-hand-rows"
+          onBlur={(event) => {
+            const next = (event.relatedTarget as HTMLElement | null)?.closest?.("[data-hand-row]");
+            const keep = next ? Number(next.getAttribute("data-hand-row")) : -1;
+            setRows((current) => normalizeHandRows(current, keep));
+          }}
+        >
           {rows.map((row, index) => (
-            <fieldset key={index} className="setup-hand-row">
+            <fieldset key={index} className="setup-hand-row" data-hand-row={index}>
               <legend className="visually-hidden">{t("rowLabel", { index: index + 1 })}</legend>
               <label className="field-stack">
                 <span className="field-label">{t("firstName")}</span>
-                <input value={row.first} onChange={(event) => setRows(rows.map((item, i) => (i === index ? { ...item, first: event.target.value } : item)))} />
+                <input value={row.first} onChange={(event) => updateRow(index, { first: event.target.value })} />
               </label>
               <label className="field-stack">
                 <span className="field-label">{t("lastName")}</span>
-                <input value={row.last} onChange={(event) => setRows(rows.map((item, i) => (i === index ? { ...item, last: event.target.value } : item)))} />
+                <input value={row.last} onChange={(event) => updateRow(index, { last: event.target.value })} />
               </label>
             </fieldset>
           ))}
-          <button type="button" className="button-secondary button-ghost" onClick={() => setRows([...rows, { first: "", last: "" }])}>
-            {t("addRow")}
-          </button>
         </div>
       ) : null}
       {way === "later" ? <StatusBanner tone="info" message={t("laterHint")} /> : null}
@@ -170,10 +197,13 @@ export function MembersStep({ ctx }: SetupStepProps) {
   );
 }
 
-const STANDARD_ROLES = ["admin", "writer", "kassier", "reader"] as const;
+const STANDARD_ROLES = ["admin", "president", "writer", "kassier", "reader"] as const;
+// Beschreibungen, die Bussen nennen: Variante ohne Bussen-System (1.15). Nur Anzeigetext, keine Rechteprüfung.
+const MAY_WITHOUT_FINES: Partial<Record<(typeof STANDARD_ROLES)[number], string>> = { kassier: "kassierMayNoFines" };
 
 export function RolesStep({ ctx }: SetupStepProps) {
   const t = useTranslations("setup.content.roles");
+  const showsFines = finesEnabled(ctx.session);
   const tNav = useTranslations("nav");
   return (
     <SetupStepForm ctx={ctx} nextLabel={t("next")}>
@@ -183,7 +213,7 @@ export function RolesStep({ ctx }: SetupStepProps) {
           <tr key={role}>
             <td><strong>{tNav(`roles.${role}`)}</strong></td>
             <td className="muted">{t(`${role}For`)}</td>
-            <td>{t(`${role}May`)}</td>
+            <td>{t((!showsFines && MAY_WITHOUT_FINES[role]) || `${role}May`)}</td>
           </tr>
         ))}
       </DataTable>

@@ -206,6 +206,14 @@ erstellst ihn über **Link teilen** in einem Album oder über die Auswahl in «A
 Gesperrte oder noch nicht geprüfte Fotos erscheinen nie in einem Link und werden in der
 Linkübersicht auch nicht mitgezählt.
 
+**Vertrauliches lässt sich nicht per Link teilen.** Interne Fotos und Alben kannst du wie bisher
+teilen. Ist eine Datei oder ein Album «vertraulich», lehnt hocX den Link ab. Wird eine Datei später
+vertraulich, verschwindet sie sofort aus bestehenden Links; ein vertraulich gewordenes Album ist über
+seinen Link nicht mehr erreichbar.
+
+**Markierung «Geteilt»:** Fotos und Dokumente, die ein aktiver Freigabe-Link gerade zeigt, und Alben
+mit einem aktiven Link tragen in der Ablage bzw. bei den Alben das Zeichen **Geteilt**.
+
 ## Foto-Analyse {#foto-analyse}
 
 Nach dem Hochladen bewertet hocX im Hintergrund Schärfe, Belichtung und Gesichter. Daraus

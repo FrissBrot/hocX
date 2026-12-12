@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import Any
 
 from fastapi import HTTPException, status
 from sqlalchemy import and_, exists, false, or_, select
@@ -10,39 +10,27 @@ from sqlalchemy.orm import Session
 
 from app.core.permissions import P
 from app.core.security import CurrentUser
-from app.models.entities import PhotoAlbum, PhotoAlbumItem, PhotoAlbumTenantShare, Protocol, ProtocolTodo, ProtocolTodoAssignee, StoredFile
+from app.models.entities import (
+    PhotoAlbum,
+    PhotoAlbumItem,
+    PhotoAlbumTenantShare,
+    Protocol,
+    ProtocolTodo,
+    ProtocolTodoAssignee,
+    StoredFile,
+    Template,
+)
 from app.repositories.access_repository import AccessRepository, stored_file_protocol_links
-from app.services import context_visibility_service, todo_visibility
+from app.services import content_access, context_visibility_service, todo_visibility
+from app.services.protocol_read_scope import FINAL_PROTOCOL_STATUS, ProtocolReadScope
 from app.services.todo_visibility import TodoReadScope
 
+__all__ = ["FINAL_PROTOCOL_STATUS", "PROTOCOL_CONTEXT_SOURCES", "AccessService", "ProtocolReadScope"]
 
-# Status eines abgeschlossenen (eingefrorenen) Protokolls (ck_protocol_status).
-FINAL_PROTOCOL_STATUS = "abgeschlossen"
+
 # Quellen der Dateiübersicht, deren Zeile den Kontext eines bestimmten Protokolls trägt (ref_id =
 # Protokoll-ID): Nummer, Titel, Blocktitel - nur sichtbar, wenn genau dieses Protokoll lesbar ist.
 PROTOCOL_CONTEXT_SOURCES = ("protocol_image", "protocol_export")
-
-
-@dataclass(frozen=True)
-class ProtocolReadScope:
-    """Welche Protokolle ein Konto lesen darf, als SQL-Bedingung für Listen - dieselbe Regel wie
-    AccessService.can_read_protocol (1.5.2, Verdacht 2). ``None`` statt eines Scopes heisst: alle
-    Protokolle des Mandanten (meetings.read_drafts)."""
-
-    tenant_id: int | None
-    # "none": kein meetings.read; "assigned": eingeschränkter Leser (nur protocol_ids);
-    # "final": nur abgeschlossene Protokolle
-    mode: Literal["none", "assigned", "final"]
-    protocol_ids: frozenset[int] = frozenset()
-
-    def readable(self, protocol_id_column):
-        if self.tenant_id is None or self.mode == "none":
-            return false()
-        if self.mode == "assigned":
-            return protocol_id_column.in_(sorted(self.protocol_ids)) if self.protocol_ids else false()
-        return protocol_id_column.in_(
-            select(Protocol.id).where(Protocol.tenant_id == self.tenant_id, Protocol.status == FINAL_PROTOCOL_STATUS)
-        )
 
 
 def protocol_file_clause(file_id_column, scope: ProtocolReadScope):
@@ -114,27 +102,47 @@ class AccessService:
         """Welche Protokolle ein Benutzer sehen darf, als Filter für Listen (Objekte mit ``id`` und
         ``status``) - dieselbe Regel wie can_read_protocol für Einzelabrufe: mit
         meetings.read_drafts alle, eingeschränkte Leser nur zugewiesene (jeden Status), übrige
-        Leser nur abgeschlossene. Ohne meetings.read keine."""
-        if not user.can(P.MEETINGS_READ):
-            return lambda protocol: False
-        if self.sees_all_protocols(user):
+        Leser nur abgeschlossene. Protokolle mit Lesekreis nur abgeschlossen und nur für Mitglieder des Kreises (K2). Die
+        Objekte brauchen dafür ``reading_circle_id``. Ohne meetings.read keine."""
+        scope = self.protocol_read_scope(db, user)
+        if scope is None:
             return lambda protocol: True
-        if self._is_restricted_reader(db, user):
-            allowed = set(self.repository.list_protocol_ids(db, user_id=user.user_id, tenant_id=user.current_tenant_id))
-            return lambda protocol: protocol.id in allowed
-        return lambda protocol: protocol.status == FINAL_PROTOCOL_STATUS
+        return scope.allows
+
+    @staticmethod
+    def protocol_levels(user: CurrentUser) -> tuple[int, int]:
+        """Klassifizierung (K3): (max_level, circle_level) für Protokolle. max_level = Clearance im
+        Kanal app (Rollen-Höchststufe, ab «vertraulich» nur mit MFA-Nachweis der Sitzung; der
+        Connector baut sein Konto ohne MFA-Nachweis und bleibt so bei «intern»). circle_level:
+        «Protokollführung bis vertraulich nur im Lesekreis» - wer Sitzungen bearbeitet und die
+        Sitzung mit MFA bestätigt hat, liest in eigenen Lesekreisen bis «vertraulich»."""
+        clearance = content_access.clearance_for(user, "app")
+        circle_level = content_access.NO_LEVEL
+        if user.can(P.MEETINGS_EDIT) and getattr(user, "mfa_verified", False):
+            circle_level = content_access.CONFIDENTIAL
+        return clearance.max_level, max(circle_level, clearance.max_level)
 
     def protocol_read_scope(self, db: Session, user: CurrentUser) -> ProtocolReadScope | None:
         """can_read_protocol als Filter für SQL-Listen (Dateiübersicht, Suche, Zahlen): ``None`` =
         alle Protokolle des eigenen Mandanten lesbar, sonst ein ProtocolReadScope."""
         if not user.can(P.MEETINGS_READ) or user.current_tenant_id is None:
             return ProtocolReadScope(tenant_id=user.current_tenant_id, mode="none")
-        if self.sees_all_protocols(user):
+        max_level, circle_level = self.protocol_levels(user)
+        if self.sees_all_protocols(user) and max_level >= content_access.MAX_STORED_LEVEL:
             return None
+        # Lesekreise (K2): Kreise, in denen das Konto direkt oder über eine Rolle steht - eine
+        # Abfrage je Scope; ein Protokoll mit Kreis entscheidet allein über diese Mitgliedschaft
+        circle_ids = frozenset(self.repository.circle_ids_for_user(db, user_id=user.user_id, tenant_id=user.current_tenant_id))
+        levels = {"max_level": max_level, "circle_level": circle_level}
+        if self.sees_all_protocols(user):
+            # Entwürfe ansehen, aber nicht jede Stufe (K3): alle Protokolle bis zur Stufe
+            return ProtocolReadScope(tenant_id=user.current_tenant_id, mode="drafts", circle_ids=circle_ids, **levels)
         if self._is_restricted_reader(db, user):
             ids = self.repository.list_protocol_ids(db, user_id=user.user_id, tenant_id=user.current_tenant_id)
-            return ProtocolReadScope(tenant_id=user.current_tenant_id, mode="assigned", protocol_ids=frozenset(ids))
-        return ProtocolReadScope(tenant_id=user.current_tenant_id, mode="final")
+            return ProtocolReadScope(
+                tenant_id=user.current_tenant_id, mode="assigned", protocol_ids=frozenset(ids), circle_ids=circle_ids, **levels,
+            )
+        return ProtocolReadScope(tenant_id=user.current_tenant_id, mode="final", circle_ids=circle_ids, **levels)
 
     def agenda_item_scope(self, db: Session, user: CurrentUser) -> ProtocolReadScope | None:
         """Welche Anliegen (agenda_item) ein Konto sieht, zusätzlich zur Vorlagen-Regel
@@ -144,7 +152,8 @@ class AccessService:
         lesbares (abgeschlossenes) Protokoll gebunden sind - offene und wartende Anliegen sind
         Inhalt nicht abgeschlossener Sitzungen (1.12.2, dieselbe Regel wie die Protokollliste)."""
         scope = self.protocol_read_scope(db, user)
-        if scope is None or scope.mode == "assigned":
+        if scope is None or scope.mode in ("assigned", "drafts"):
+            # Offene Anliegen bleiben sichtbar; gebundene filtert filter_readable_agenda_items nach
             return None
         return scope
 
@@ -152,10 +161,49 @@ class AccessService:
         """Einzelprüfung zu agenda_item_scope + Vorlagen-Regel."""
         if not self.can_read_template(db, user, template_id):
             return False
-        scope = self.agenda_item_scope(db, user)
+        scope = self.protocol_read_scope(db, user)
         if scope is None:
             return True
+        if scope.mode in ("assigned", "drafts") and protocol_id is None:
+            # Offene Anliegen der eigenen Vorlagen; gebundene folgen dem Protokoll (Lesekreis, K2).
+            # Vorlage mit Standard-Lesekreis bzw. höherer Stufe (K3): nur für Kreis/Stufe
+            return self._open_agenda_template_allows(db, user, scope, template_id)
         return protocol_id is not None and self.can_read_protocol(db, user, protocol_id)
+
+    def _open_agenda_template_allows(self, db: Session, user: CurrentUser, scope: ProtocolReadScope, template_id: int) -> bool:
+        """Offenes (noch nicht gebundenes) Anliegen einer Vorlage (K2-Rest, K3): gehört die Vorlage
+        zu einem Lesekreis, sieht es ausserhalb des Kreises nur, wer Entwürfe ansieht; die Stufe der
+        Vorlage (Standard ihrer Protokolle) muss in der Clearance liegen. Dieselbe Regel wie die
+        künftigen Protokolle dieser Vorlage."""
+        row = db.execute(
+            select(Template.default_reading_circle_id, Template.classification).where(
+                Template.id == template_id, Template.tenant_id == user.current_tenant_id,
+            )
+        ).one_or_none()
+        if row is None:
+            return False
+        circle_id, level = row
+        in_circle = circle_id is not None and circle_id in scope.circle_ids
+        if scope.max_level is not None and level > scope.max_level and not (in_circle and level <= scope.circle_level):
+            return False
+        return circle_id is None or in_circle or scope.mode == "drafts"
+
+    def filter_readable_agenda_items(self, db: Session, user: CurrentUser, items: list) -> list:
+        """Nachfilter zur Liste (agenda_item_scope lässt eingeschränkten Lesern alle Anliegen ihrer
+        Vorlagen): an ein Protokoll gebundene Anliegen nur, wenn das Protokoll lesbar ist - ein
+        Protokoll mit Lesekreis ohne Mitgliedschaft öffnet die Zuordnung zur Vorlage nicht (K2)."""
+        scope = self.protocol_read_scope(db, user)
+        if scope is None:
+            return items
+        bound = {item.protocol_id for item in items if item.protocol_id is not None}
+        readable = set(db.scalars(select(Protocol.id).where(Protocol.id.in_(sorted(bound)), scope.condition(Protocol)))) if bound else set()
+        open_templates = {item.template_id for item in items if item.protocol_id is None}
+        open_ok = {template_id for template_id in open_templates if self._open_agenda_template_allows(db, user, scope, template_id)}
+        return [
+            item for item in items
+            if (item.protocol_id is None and (item.template_id in open_ok or item.created_by == user.user_id))
+            or item.protocol_id in readable
+        ]
 
     def readable_template_ids(self, db: Session, user: CurrentUser) -> set[int] | None:
         """Sitzungsvorlagen, die ein eingeschränkter Leser sehen darf; ``None`` = alle des Mandanten."""
@@ -181,14 +229,21 @@ class AccessService:
         row = self.repository.tenant_and_status_for_protocol(db, protocol_id=protocol_id)
         if row is None or row.tenant_id != user.current_tenant_id:
             return False
-        if self.sees_all_protocols(user):
-            return True
-        if self._is_restricted_reader(db, user):
-            protocol_ids = self.repository.list_protocol_ids(db, user_id=user.user_id, tenant_id=user.current_tenant_id)
-            return protocol_id in protocol_ids
-        # Uneingeschränkte Leser sehen wie im Listing nur abgeschlossene Protokolle - vorher prüfte
-        # der Einzelabruf den Status nicht, ein Entwurf war mit seiner ID lesbar (RBAC-Analyse S-2).
-        return row.status == FINAL_PROTOCOL_STATUS
+        # Dieselbe Regel wie die Listen (ProtocolReadScope.allows): eingeschränkte Leser die
+        # zugeordneten, übrige Leser nur abgeschlossene (RBAC-Analyse S-2); ein Protokoll mit
+        # Lesekreis nur abgeschlossen und nur für Mitglieder des Kreises (K2).
+        scope = self.protocol_read_scope(db, user)
+        return scope is None or scope.allows(row)
+
+    def reading_circle_membership(self, db: Session, user: CurrentUser, protocol_id: int) -> bool | None:
+        """Lesekreis eines Protokolls aus Sicht von ``user``: None = kein Lesekreis (bisherige Regel),
+        True/False = Mitglied ja/nein (direkt oder über eine Rolle). Schnittstelle für K3 (PDF,
+        Klassifizierung); nur im eigenen Mandanten."""
+        row = self.repository.tenant_and_status_for_protocol(db, protocol_id=protocol_id)
+        if row is None or row.tenant_id != user.current_tenant_id or row.reading_circle_id is None:
+            return None
+        circles = self.repository.circle_ids_for_user(db, user_id=user.user_id, tenant_id=user.current_tenant_id)
+        return row.reading_circle_id in circles
 
     def ensure_can_read_template(self, db: Session, user: CurrentUser, template_id: int) -> None:
         if not self.can_read_template(db, user, template_id):
@@ -298,6 +353,8 @@ class AccessService:
           Person alle Personen-, Bussen- und Protokolldaten sieht (exports_are_complete) und die
           Datenrechte des Inhalts hat (may_read_export)."""
         from app.documents.permissions import (
+            document_level,
+            export_access_tags,
             is_legacy_variant,
             may_read_draft_protocol_pdf,
             may_read_export,
@@ -310,12 +367,26 @@ class AccessService:
         rows = db.execute(
             select(
                 DocumentExport.options_json, DocumentExport.created_by, DocumentExport.protocol_id, DocumentExport.document_type, DocumentExport.public_id,
+                DocumentExport.classification, DocumentExport.classification_min,
             ).where(DocumentExport.stored_file_id == stored_file_id)
         ).all()
         foreign: list[dict] = []
-        for options, created_by, protocol_id, document_type, public_id in rows:
+        clearance = content_access.clearance_for(user, "app")
+        for options, created_by, protocol_id, document_type, public_id, classification, classification_min in rows:
             options = options or {}
             if is_legacy_variant(options, protocol_related=protocol_id is not None):
+                return False
+            # Klassifizierung (K3): ohne Protokoll gilt die Stufe des Exports; mit Protokoll prüft
+            # can_read_protocol dessen Stufe (inkl. Protokollführung im Lesekreis), hier zählen nur
+            # die Daten ausserhalb des Protokolls (Datenmarken)
+            if protocol_id is None:
+                level = content_access.effective_level(classification, classification_min)
+            else:
+                level = document_level(
+                    export_access_tags(options, protocol=True) if "access" in options else set(),
+                    protocol_level=content_access.PUBLIC, tenant_wide=bool(options.get("tenant_wide")),
+                )
+            if not clearance.can_see(level, tenant_id=clearance.tenant_id):
                 return False
             if protocol_id is None:
                 if created_by != user.user_id:
@@ -327,7 +398,8 @@ class AccessService:
                 allowed = self.can_read_protocol(db, user, protocol_id) and may_read_protocol_context_export(user, options, created_by)
             elif document_type == "protocol":
                 if self.closed_protocol_export(db, user, protocol_id, document_type, public_id):
-                    allowed = may_read_final_protocol_pdf(user, options)
+                    # Lesekreis ersetzt das Leserecht für die Inhalte des Protokolls (K3)
+                    allowed = may_read_final_protocol_pdf(user, options, circle_member=self.reading_circle_membership(db, user, protocol_id))
                 else:
                     allowed = self.can_read_protocol(db, user, protocol_id) and may_read_draft_protocol_pdf(user, options)
             else:
@@ -376,11 +448,15 @@ class AccessService:
         # files.manage beides (Plan «Berechtigungen», Phase 3; Mapping gibt beide Rechte weiter).
         # Symmetrisch: files.read nur für Dokumente, photos.read nur für Bilder.
         # Live-Photo-Clips (video/*) zählen zum Foto (Nachtlauf 2026-11-22).
+        # meetings.read_drafts öffnet nur Dateien mit Protokollbezug (oben) und Dokument-Exporte
+        # (deren Inhalt export_file_allows über die Datenmarken prüft), nicht Ablage und Fotos
+        # (F-153, Entscheid E3 a; wie Doku E-9) - die Kasse liest Protokollentwürfe, aber nicht
+        # die Ablage.
         is_image = self.repository.stored_file_is_media(db, stored_file_id=stored_file_id)
         if not (
-            user.can(P.MEETINGS_READ_DRAFTS)
-            or (user.can(P.FILES_READ) and not is_image)
+            (user.can(P.FILES_READ) and not is_image)
             or (user.can(P.PHOTOS_READ) and is_image)
+            or (user.can(P.MEETINGS_READ_DRAFTS) and self.repository.is_document_export_file(db, stored_file_id=stored_file_id, tenant_id=tenant_id))
         ):
             # Leser dürfen PDFs herunterladen, die sie selbst mit der Dokument-Engine erzeugt
             # haben (Statistik, Termine, Todos …): das Rendern ist für sie erlaubt, die Inhalte

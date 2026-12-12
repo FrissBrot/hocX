@@ -36,8 +36,8 @@
     "nameHelpSystem": "Leer lassen für die Standardbezeichnung.",
     "description": "Beschreibung",
     "permissions": "Berechtigungen",
-    "requireMfa": "MFA für diese Rolle verlangen",
-    "requireMfaHelp": "Alle mit dieser Rolle melden sich mit zweitem Faktor an. Bestehende Konten haben 3 Tage Zeit zum Einrichten, neue richten ihn beim ersten Login ein."
+    "requireMfa": "Passkey für diese Rolle verlangen",
+    "requireMfaHelp": "Alle mit dieser Rolle melden sich nur mit Passkey an. Wer noch keinen hat, richtet ihn bei der nächsten Anmeldung ein."
   },
   "toasts": {
     "created": "Rolle erstellt",
@@ -138,13 +138,15 @@
       },
       "manage": {
         "label": "Finanzen verwalten",
-        "description": "Buchungen, Konten und Bussen erfassen, ändern und löschen."
+        "description": "Buchungen, Konten und Bussen erfassen, ändern und löschen.",
+        "descriptionNoFines": "Buchungen und Konten erfassen, ändern und löschen."
       }
     },
     "reports": {
       "personal": {
         "label": "Personenbezogene Daten aller",
-        "description": "Bussen und Anwesenheit aller Personen sehen. Ohne diese Berechtigung nur die eigenen."
+        "description": "Bussen und Anwesenheit aller Personen sehen. Ohne diese Berechtigung nur die eigenen.",
+        "descriptionNoFines": "Anwesenheit aller Personen sehen. Ohne diese Berechtigung nur die eigene."
       }
     },
     "files": {
@@ -254,6 +256,12 @@
         "label": "Abgeschlossene Daten ändern",
         "description": "Historische Listen früherer Zyklen bearbeiten, abgeschlossene Geschäftsjahre und abgeschlossene Protokolle wiedereröffnen. Immer mit Begründung, wird protokolliert."
       }
+    },
+    "reading_circles": {
+      "manage": {
+        "label": "Lesekreise verwalten",
+        "description": "Kreise aus Rollen und Personen anlegen, ändern und archivieren. Ein Lesekreis bestimmt, wer ein abgeschlossenes Protokoll lesen darf."
+      }
     }
   },
   "permissionsHelp": "Eine Rolle bündelt Berechtigungen; ein Konto bekommt alle Berechtigungen seiner Rollen. «MFA» heisst: wer sie hat, meldet sich mit zweitem Faktor an. «Modul nicht gebucht»: wirkt erst mit dem Abo-Modul. Ausgegraut: hast du selbst nicht oder ergibt sich aus einer anderen Berechtigung.",
@@ -284,7 +292,8 @@
     },
     "treasurer": {
       "name": "Kassier",
-      "description": "Führt Kasse und Bussen, sieht Protokoll-Entwürfe und die Mitgliederliste."
+      "description": "Führt Kasse und Bussen, sieht Protokoll-Entwürfe und die Mitgliederliste.",
+      "descriptionNoFines": "Führt die Kasse, sieht Protokoll-Entwürfe und die Mitgliederliste."
     },
     "auditor": {
       "name": "Revisor",

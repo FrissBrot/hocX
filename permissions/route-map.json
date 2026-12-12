@@ -1310,6 +1310,12 @@
       "admin_level": "W",
       "step_up": "user-manage"
     },
+    "POST /api/admin/users/{user_id}/erase": {
+      "handler": "admin.erase_user_person",
+      "platform": true,
+      "admin_level": "W",
+      "step_up": "user-manage"
+    },
     "GET /api/admin/users/{user_id}/mfa": {
       "handler": "admin.get_user_mfa",
       "platform": true,
@@ -1321,11 +1327,23 @@
       "admin_level": "W",
       "step_up": "user-mfa-reset"
     },
+    "POST /api/admin/users/{user_id}/mfa/support-reset": {
+      "handler": "admin.schedule_user_support_reset",
+      "platform": true,
+      "admin_level": "W",
+      "step_up": "user-mfa-reset"
+    },
     "POST /api/admin/users/{user_id}/password-reset": {
       "handler": "admin.send_user_password_reset",
       "platform": true,
       "admin_level": "W",
       "step_up": "user-credentials"
+    },
+    "POST /api/admin/users/{user_id}/remove-login": {
+      "handler": "admin.remove_user_login",
+      "platform": true,
+      "admin_level": "W",
+      "step_up": "user-manage"
     },
     "GET /api/agenda-items": {
       "handler": "agenda_items.list_agenda_items",
@@ -1397,10 +1415,6 @@
     },
     "POST /api/auth/account-link/preview": {
       "handler": "auth.account_link_preview",
-      "note": "Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung"
-    },
-    "GET /api/auth/bridge": {
-      "handler": "auth.bridge",
       "note": "Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung"
     },
     "POST /api/auth/bridge": {
@@ -1632,6 +1646,24 @@
       "handler": "submission_assignments.get_clamav_status",
       "requires": [
         "submissions.read"
+      ]
+    },
+    "GET /api/classification/deviations": {
+      "handler": "classification.get_classification_deviations",
+      "requires": [
+        "settings.manage"
+      ]
+    },
+    "GET /api/classification/policy": {
+      "handler": "classification.get_classification_policy",
+      "requires": [
+        "settings.manage"
+      ]
+    },
+    "PUT /api/classification/policy": {
+      "handler": "classification.put_classification_policy",
+      "requires": [
+        "settings.manage"
       ]
     },
     "POST /api/claude-access/consent/approve": {
@@ -2222,6 +2254,30 @@
       ],
       "serves_files": true
     },
+    "GET /api/document-studio/protocols/{protocol_id}/design": {
+      "handler": "document_studio.get_protocol_design",
+      "requires": [
+        "templates.edit"
+      ],
+      "features": [
+        "document_designer"
+      ],
+      "branches": [
+        "settings.manage"
+      ]
+    },
+    "POST /api/document-studio/protocols/{protocol_id}/design": {
+      "handler": "document_studio.apply_protocol_design",
+      "requires": [
+        "templates.edit"
+      ],
+      "features": [
+        "document_designer"
+      ],
+      "branches": [
+        "settings.manage"
+      ]
+    },
     "GET /api/document-studio/session-templates/{template_id}/designs": {
       "handler": "document_studio.list_session_designs",
       "requires": [
@@ -2394,6 +2450,9 @@
       "handler": "document_verification.get_document_verification",
       "requires": [
         "meetings.read"
+      ],
+      "branches": [
+        "settings.manage"
       ]
     },
     "PATCH /api/document-verification": {
@@ -2486,14 +2545,11 @@
         [
           "meetings.edit",
           "participants.manage"
-        ],
-        [
-          "meetings.read_drafts",
-          "photos.read"
         ]
       ],
       "requires_if": [
-        "meetings.edit"
+        "meetings.edit",
+        "photos.read"
       ]
     },
     "GET /api/documents/{document_id}": {
@@ -2607,13 +2663,40 @@
       "handler": "events.import_events_csv",
       "requires": [
         "meetings.edit"
+      ],
+      "branches": [
+        "participants.contacts",
+        "participants.read"
       ]
     },
     "POST /api/events/import-csv/preview": {
       "handler": "events.preview_events_csv",
       "requires": [
         "meetings.edit"
+      ],
+      "branches": [
+        "participants.contacts",
+        "participants.read"
       ]
+    },
+    "GET /api/events/import-format": {
+      "handler": "events.get_event_import_format",
+      "requires": [
+        "meetings.edit"
+      ],
+      "branches": [
+        "participants.read"
+      ]
+    },
+    "GET /api/events/import-template": {
+      "handler": "events.download_event_import_template",
+      "requires": [
+        "meetings.edit"
+      ],
+      "branches": [
+        "participants.read"
+      ],
+      "serves_files": true
     },
     "GET /api/events/people": {
       "handler": "events.list_event_people",
@@ -3048,6 +3131,15 @@
         "finance"
       ]
     },
+    "PUT /api/finance-settings/fines": {
+      "handler": "finance_settings.update_fines_switch",
+      "requires": [
+        "settings.manage"
+      ],
+      "features": [
+        "finance"
+      ]
+    },
     "GET /api/finance/accounts": {
       "handler": "finance.list_accounts",
       "requires": [
@@ -3184,7 +3276,8 @@
     "GET /api/fines": {
       "handler": "fines.list_fines",
       "features": [
-        "finance (lesen)"
+        "finance (lesen)",
+        "fines (lesen)"
       ],
       "branches": [
         "reports.personal"
@@ -3200,7 +3293,8 @@
     "GET /api/fines/open-summary": {
       "handler": "fines.open_fines_summary",
       "features": [
-        "finance (lesen)"
+        "finance (lesen)",
+        "fines (lesen)"
       ],
       "branches": [
         "reports.personal"
@@ -3213,7 +3307,8 @@
         "meetings.read"
       ],
       "features": [
-        "finance (lesen)"
+        "finance (lesen)",
+        "fines (lesen)"
       ]
     },
     "PUT /api/fines/tariff": {
@@ -3235,6 +3330,9 @@
       "handler": "fines.collect_fine",
       "requires": [
         "fines.manage"
+      ],
+      "features": [
+        "finance"
       ]
     },
     "POST /api/fines/{fine_id}/refund": {
@@ -3251,6 +3349,9 @@
       "handler": "fines.reopen_fine",
       "requires": [
         "fines.manage"
+      ],
+      "features": [
+        "finance"
       ]
     },
     "POST /api/fines/{fine_id}/restore": {
@@ -3668,6 +3769,49 @@
         "meetings.edit"
       ]
     },
+    "POST /api/lists/{list_definition_id}/import": {
+      "handler": "lists.import_list",
+      "requires": [
+        "meetings.edit"
+      ],
+      "requires_if": [
+        "participants.manage"
+      ],
+      "branches": [
+        "participants.contacts",
+        "participants.manage",
+        "participants.read"
+      ]
+    },
+    "GET /api/lists/{list_definition_id}/import-format": {
+      "handler": "lists.get_list_import_format",
+      "requires": [
+        "meetings.edit"
+      ],
+      "branches": [
+        "participants.contacts",
+        "participants.manage",
+        "participants.read"
+      ]
+    },
+    "GET /api/lists/{list_definition_id}/import-template": {
+      "handler": "lists.download_list_import_template",
+      "requires": [
+        "meetings.edit"
+      ],
+      "serves_files": true
+    },
+    "POST /api/lists/{list_definition_id}/import/preview": {
+      "handler": "lists.preview_list_import",
+      "requires": [
+        "meetings.edit"
+      ],
+      "branches": [
+        "participants.contacts",
+        "participants.manage",
+        "participants.read"
+      ]
+    },
     "GET /api/media-settings": {
       "handler": "media_settings.get_media_settings",
       "requires": [
@@ -3712,6 +3856,18 @@
     },
     "PUT /api/nonprofit/draft": {
       "handler": "nonprofit.save_nonprofit_draft",
+      "requires": [
+        "settings.manage"
+      ]
+    },
+    "GET /api/organization-details": {
+      "handler": "organization_details.get_organization_details",
+      "requires": [
+        "settings.manage"
+      ]
+    },
+    "PUT /api/organization-details": {
+      "handler": "organization_details.update_organization_details",
       "requires": [
         "settings.manage"
       ]
@@ -4335,6 +4491,18 @@
         "meetings.read"
       ]
     },
+    "GET /api/protocols/{protocol_id}/classification": {
+      "handler": "classification.get_protocol_classification",
+      "requires": [
+        "meetings.read"
+      ]
+    },
+    "PUT /api/protocols/{protocol_id}/classification": {
+      "handler": "classification.put_protocol_classification",
+      "requires": [
+        "meetings.edit"
+      ]
+    },
     "GET /api/protocols/{protocol_id}/cycle-events": {
       "handler": "protocols.get_cycle_events",
       "requires": [
@@ -4392,7 +4560,8 @@
         "reports.personal"
       ],
       "features": [
-        "finance (lesen)"
+        "finance (lesen)",
+        "fines (lesen)"
       ],
       "branches": [
         "reports.personal"
@@ -4413,7 +4582,8 @@
         "reports.personal"
       ],
       "features": [
-        "finance (lesen)"
+        "finance (lesen)",
+        "fines (lesen)"
       ],
       "branches": [
         "reports.personal"
@@ -4435,6 +4605,15 @@
       "handler": "protocols.create_quick_todo",
       "requires": [
         "meetings.edit"
+      ]
+    },
+    "PUT /api/protocols/{protocol_id}/reading-circle": {
+      "handler": "reading_circles.set_protocol_reading_circle",
+      "requires": [
+        "meetings.edit"
+      ],
+      "requires_if": [
+        "reading_circles.manage"
       ]
     },
     "POST /api/protocols/{protocol_id}/revert-status": {
@@ -4525,6 +4704,11 @@
       "note": "Logo eines auf der Website gelisteten Mandanten: nicht erratbare Kennung, IP-Rate-Limit, sonst 404",
       "serves_files": true
     },
+    "GET /api/public/mail-logo/{key}.png": {
+      "handler": "public_catalog.get_mail_logo",
+      "note": "Logo einer Organisation im Mailkopf (1.15): nicht erratbare, für alle Empfänger gleiche Kennung, IP-Rate-Limit, sonst 404",
+      "serves_files": true
+    },
     "GET /api/public/maintenance-status": {
       "handler": "maintenance_public.maintenance_status",
       "note": "öffentlicher Wartungsstatus"
@@ -4586,6 +4770,49 @@
     "GET /api/public/subprocessors": {
       "handler": "public_catalog.list_public_subprocessors",
       "note": "öffentlicher Preis-/Kundenkatalog der Website"
+    },
+    "GET /api/reading-circles": {
+      "handler": "reading_circles.list_reading_circles",
+      "requires_any": [
+        [
+          "meetings.edit",
+          "reading_circles.manage",
+          "templates.manage"
+        ]
+      ],
+      "branches": [
+        "reading_circles.manage"
+      ]
+    },
+    "POST /api/reading-circles": {
+      "handler": "reading_circles.create_reading_circle",
+      "requires": [
+        "reading_circles.manage"
+      ]
+    },
+    "GET /api/reading-circles/member-options": {
+      "handler": "reading_circles.list_reading_circle_member_options",
+      "requires": [
+        "reading_circles.manage"
+      ]
+    },
+    "DELETE /api/reading-circles/{circle_id}": {
+      "handler": "reading_circles.delete_reading_circle",
+      "requires": [
+        "reading_circles.manage"
+      ]
+    },
+    "PATCH /api/reading-circles/{circle_id}": {
+      "handler": "reading_circles.update_reading_circle",
+      "requires": [
+        "reading_circles.manage"
+      ]
+    },
+    "PUT /api/reading-circles/{circle_id}/members": {
+      "handler": "reading_circles.replace_reading_circle_members",
+      "requires": [
+        "reading_circles.manage"
+      ]
     },
     "GET /api/retention/policy": {
       "handler": "retention.get_retention_policy",
@@ -5434,7 +5661,8 @@
         "templates.manage"
       ],
       "features": [
-        "finance"
+        "finance",
+        "fines (lesen)"
       ]
     },
     "PUT /api/templates/{template_id}/fine-tariff": {
@@ -5443,7 +5671,8 @@
         "templates.manage"
       ],
       "features": [
-        "finance"
+        "finance",
+        "fines"
       ]
     },
     "GET /api/templates/{template_id}/participants": {
@@ -5456,6 +5685,12 @@
       "handler": "participants.replace_template_participants",
       "requires": [
         "participants.manage"
+      ]
+    },
+    "PUT /api/templates/{template_id}/reading-circle": {
+      "handler": "reading_circles.set_template_reading_circle",
+      "requires": [
+        "templates.manage"
       ]
     },
     "GET /api/tenant-data-exports": {
@@ -5579,6 +5814,13 @@
         "time_markers.manage"
       ]
     },
+    "GET /api/todo-assign-groups": {
+      "handler": "todo_assign_groups.list_todo_assign_groups",
+      "requires": [
+        "meetings.edit",
+        "participants.read"
+      ]
+    },
     "GET /api/todo-fines": {
       "handler": "todo_fines.list_todo_fines",
       "features": [
@@ -5646,10 +5888,11 @@
     "GET /api/todo-fines/tariff-members": {
       "handler": "todo_fines.list_tariff_members",
       "requires": [
-        "fines.manage"
+        "finances.read"
       ],
       "features": [
-        "finance"
+        "finance (lesen)",
+        "fines (lesen)"
       ]
     },
     "PUT /api/todo-fines/tariff-members": {
@@ -5676,7 +5919,8 @@
         "finances.read"
       ],
       "features": [
-        "finance (lesen)"
+        "finance (lesen)",
+        "fines (lesen)"
       ]
     },
     "POST /api/todo-fines/tariffs": {
@@ -6024,6 +6268,10 @@
       "handler": "users.patch_my_preferred_mfa_method",
       "note": "eigene MFA"
     },
+    "POST /api/users/me/mfa/support-reset/cancel": {
+      "handler": "users.cancel_my_support_reset",
+      "note": "eigene MFA: geplante Rücksetzung durch den hocX-Support abbrechen (schwächt nichts)"
+    },
     "POST /api/users/me/mfa/totp/complete": {
       "handler": "users.complete_my_totp_enrollment",
       "note": "eigene MFA"
@@ -6134,6 +6382,18 @@
     },
     "DELETE /api/users/{user_id}/mfa/factors/{factor_id}": {
       "handler": "users.delete_user_mfa_factor",
+      "requires": [
+        "access.manage"
+      ]
+    },
+    "POST /api/users/{user_id}/mfa/passkey-reset-link": {
+      "handler": "users.resend_user_passkey_reset_link",
+      "requires": [
+        "access.manage"
+      ]
+    },
+    "POST /api/users/{user_id}/mfa/support-reset/cancel": {
+      "handler": "users.cancel_user_support_reset",
       "requires": [
         "access.manage"
       ]

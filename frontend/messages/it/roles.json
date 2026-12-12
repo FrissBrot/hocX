@@ -36,8 +36,8 @@
     "nameHelpSystem": "Lasciare vuoto per il nome standard.",
     "description": "Descrizione",
     "permissions": "Autorizzazioni",
-    "requireMfa": "Richiedere la MFA per questo ruolo",
-    "requireMfaHelp": "Tutte le persone con questo ruolo accedono con un secondo fattore. Gli account esistenti hanno 3 giorni per configurarlo, i nuovi lo fanno al primo accesso."
+    "requireMfa": "Richiedere una passkey per questo ruolo",
+    "requireMfaHelp": "Tutte le persone con questo ruolo accedono solo con una passkey. Chi non ne ha ancora una la configura al prossimo accesso."
   },
   "toasts": {
     "created": "Ruolo creato",
@@ -138,13 +138,15 @@
       },
       "manage": {
         "label": "Gestire le finanze",
-        "description": "Registrare, modificare ed eliminare registrazioni, conti e multe."
+        "description": "Registrare, modificare ed eliminare registrazioni, conti e multe.",
+        "descriptionNoFines": "Registrare, modificare ed eliminare registrazioni e conti."
       }
     },
     "reports": {
       "personal": {
         "label": "Dati personali di tutti",
-        "description": "Vedere multe e presenze di tutte le persone. Senza questa autorizzazione solo i propri."
+        "description": "Vedere multe e presenze di tutte le persone. Senza questa autorizzazione solo i propri.",
+        "descriptionNoFines": "Vedere le presenze di tutte le persone. Senza questa autorizzazione solo le proprie."
       }
     },
     "files": {
@@ -254,6 +256,12 @@
         "label": "Modificare dati chiusi",
         "description": "Modificare le liste storiche dei cicli precedenti, riaprire esercizi chiusi e verbali chiusi. Sempre con una motivazione, viene registrato."
       }
+    },
+    "reading_circles": {
+      "manage": {
+        "label": "Gestire le cerchie di lettura",
+        "description": "Creare, modificare e archiviare cerchie di ruoli e persone. Una cerchia di lettura stabilisce chi può leggere un verbale concluso."
+      }
     }
   },
   "permissionsHelp": "Un ruolo raggruppa autorizzazioni; un account riceve tutte le autorizzazioni dei suoi ruoli. «MFA»: chi la possiede accede con un secondo fattore. «Modulo non prenotato»: vale solo con quel modulo dell'abbonamento. In grigio: non la possiedi tu stesso oppure deriva da un'altra autorizzazione.",
@@ -284,7 +292,8 @@
     },
     "treasurer": {
       "name": "Cassiere",
-      "description": "Gestisce cassa e multe, vede le bozze dei verbali e l'elenco dei membri."
+      "description": "Gestisce cassa e multe, vede le bozze dei verbali e l'elenco dei membri.",
+      "descriptionNoFines": "Gestisce la cassa, vede le bozze dei verbali e l'elenco dei membri."
     },
     "auditor": {
       "name": "Revisore",

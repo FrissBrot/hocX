@@ -23,7 +23,7 @@ import {
 } from "@/lib/admin/security-blocks";
 import { useVisibleInterval } from "@/lib/hooks/use-visible-interval";
 import { countryName } from "@/lib/utils/country";
-import { formatDateTime, formatShortWeekdayDate } from "@/lib/utils/format";
+import { formatDateTime, formatInteger, formatShortWeekdayDate } from "@/lib/utils/format";
 import type { AuthBlock, AuthBlockHistory, AuthDefenseLadder } from "@/types/admin-security";
 
 // Höchstdauer einer manuellen Sperre (backend app/auth_security/blocks.py::MAX_MANUAL_MINUTES)
@@ -149,6 +149,7 @@ export function SecurityBlocks({ canWrite }: { canWrite: boolean }) {
 const STAGES = [1, 2, 3, 4, 5] as const;
 
 function DefenseLadder({ ladder }: { ladder: AuthDefenseLadder }) {
+  const locale = useLocale();
   const t = useTranslations("adminSecurity.blocks.ladder");
   const counts: Record<(typeof STAGES)[number], number> = {
     1: ladder.events_24h.observed,
@@ -170,7 +171,7 @@ function DefenseLadder({ ladder }: { ladder: AuthDefenseLadder }) {
             <li key={stage} className={`admin-security-stage admin-security-stage-${stage}${stage >= 4 && count > 0 ? " admin-security-stage-active" : ""}`}>
               <div className="admin-security-stage-head">
                 <span className="admin-security-stage-label">{t("stage", { stage })}</span>
-                <strong className="admin-security-stage-count num">{count.toLocaleString()}</strong>
+                <strong className="admin-security-stage-count num">{formatInteger(count, locale)}</strong>
               </div>
               <span className="admin-security-stage-title">{t(`stages.${stage}.title`)}</span>
               <span className="admin-security-stage-text">{t(`stages.${stage}.text`)}</span>
@@ -254,7 +255,7 @@ function BlockCard({
         <dt>{t("facts.reason")}</dt>
         <dd>{reason || "—"}{!block.manual && block.repeat > 1 ? ` · ${t("repeat", { count: block.repeat })}` : null}</dd>
         <dt>{t("facts.rejected")}</dt>
-        <dd>{block.rejected.toLocaleString()}</dd>
+        <dd>{formatInteger(block.rejected, locale)}</dd>
         <dt>{t("facts.by")}</dt>
         <dd>{block.manual ? (block.admin_name ?? t("unknownAdmin")) : t("automatic")}</dd>
       </dl>
@@ -315,7 +316,7 @@ function BlockHistory({ history }: { history: AuthBlockHistory }) {
                 <td>{bar.manual ? tBlocks("manual") : tBlocks("automatic")}</td>
                 <td className="num">{formatDateTime(bar.start, locale)}</td>
                 <td className="num">{formatDateTime(bar.end, locale)}</td>
-                <td className="num num-end">{bar.minutes.toLocaleString()}</td>
+                <td className="num num-end">{formatInteger(bar.minutes, locale)}</td>
                 <td>{bar.cleared ? t("status.cleared") : bar.replaced ? t("status.extended") : new Date(bar.end).getTime() > Date.now() ? t("status.active") : t("status.expired")}</td>
               </tr>
             ))

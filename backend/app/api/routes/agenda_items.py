@@ -114,10 +114,12 @@ def _affected_protocol_ids(db: Session, item: AgendaItem) -> set[int]:
     return ids
 
 
-def _note(db: Session, protocol_ids: set[int], user: CurrentUser) -> None:
-    """Anliegen dieser Protokolle ändern sich (Revision + Verlauf, collab_events) - vor dem Commit."""
+def _note(db: Session, protocol_ids: set[int], user: CurrentUser, *, in_editor: bool = False) -> None:
+    """Anliegen dieser Protokolle ändern sich (Revision + Verlauf, collab_events) - vor dem Commit.
+    Nur im Editor erfasste Anliegen machen die Person zur Schreibenden des Protokolls (Vier-Augen,
+    E2); vorab eingereichte, vertagte oder in der Anliegen-Liste geänderte nicht."""
     for protocol_id in protocol_ids:
-        collab_events.note_change(db, protocol_id, "agenda_items", actor_user_id=user.user_id)
+        collab_events.note_change(db, protocol_id, "agenda_items", actor_user_id=user.user_id, writes_content=in_editor)
 
 
 def _broadcast(db: Session, protocol_ids: set[int], user: CurrentUser) -> None:
@@ -222,6 +224,8 @@ def list_agenda_items(db: Session = Depends(get_db), user: CurrentUser = Depends
         db, user.current_tenant_id, template_ids=_readable_template_ids(db, user),
         protocol_scope=access_service.agenda_item_scope(db, user),
     )
+    # Gebundene Anliegen folgen dem Protokoll, auch bei eingeschränkten Lesern (Lesekreise, K2)
+    items = access_service.filter_readable_agenda_items(db, user, items)
     return _build_reads(db, items, user)
 
 
@@ -446,7 +450,7 @@ def create_protocol_agenda_item(
             raise HTTPException(status_code=404, detail=_msg(user, "notFound"))
     if protocol.status == "abgeschlossen":
         raise HTTPException(status_code=409, detail=_msg(user, "agendaProtocolClosed"))
-    _note(db, {protocol.id}, user)
+    _note(db, {protocol.id}, user, in_editor=True)
     try:
         item = service.create_in_protocol(
             db, protocol=protocol, protocol_element=element, title=payload.title, body=payload.body, created_by=user.user_id,

@@ -40,6 +40,7 @@ __all__ = [
     "expand",
     "resolve_scopes",
     "requires_mfa",
+    "requires_passkey",
 ]
 
 # Standardrolle, die immer alle Permissions hat (nicht änderbar, nicht löschbar) und die
@@ -80,6 +81,12 @@ def requires_mfa(permissions: Iterable[str]) -> bool:
     """MFA ist Pflicht, sobald ein Konto eine Permission mit requires_mfa hat (Administration).
     Mit den Standardrollen ist das genau die bisherige Regel (nur admin)."""
     return any(key in _KNOWN and CATALOG[P(key)].requires_mfa for key in permissions)
+
+
+def requires_passkey(permissions: Iterable[str]) -> bool:
+    """Passkey ist Pflicht, sobald ein Konto eine Permission mit requires_passkey hat (1.15,
+    Entscheid 10.12.2026: alle Verwaltungsrechte mit MFA-Pflicht melden sich nur mit Passkey an)."""
+    return any(key in _KNOWN and CATALOG[P(key)].requires_passkey for key in permissions)
 
 
 def resolve_scopes(role_permission_keys: Iterable[str], scopes: dict[str, str | None]) -> dict[P, str]:

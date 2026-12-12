@@ -50,9 +50,12 @@
   "mfaTitleFallback": "MFA",
   "roleDescriptions": {
     "admin": "Accès complet dans l'organisation, y compris la structure (modèles, cycles, paramètres), les membres, les accès et les rôles.",
+    "president": "Dirige l'organisation : lit et approuve les procès-verbaux (y compris les brouillons), voit toutes les tâches, les membres avec leurs coordonnées, les finances et les rapports personnels. Peut voir les contenus confidentiels et a besoin pour cela d'un deuxième facteur.",
     "writer": "Travaille dans la section procès-verbaux et gère les données opérationnelles, sans modifier la structure ni les finances.",
     "kassier": "Comme lecteur, avec en plus un accès en écriture complet aux finances et amendes.",
-    "reader": "Accès en lecture seule, peut déclencher des exports PDF et ne voit que ses propres amendes."
+    "kassierNoFines": "Comme lecteur, avec en plus un accès en écriture complet aux finances.",
+    "reader": "Accès en lecture seule, peut déclencher des exports PDF et ne voit que ses propres amendes.",
+    "readerNoFines": "Accès en lecture seule, peut déclencher des exports PDF."
   },
   "toasts": {
     "loginEnabled": "Connexion activée",
@@ -102,8 +105,8 @@
   "security": {
     "title": "Sécurité",
     "description": "Les règles de sécurité qui s'appliquent aux connexions de votre organisation.",
-    "adminTitle": "MFA pour les droits d'administration",
-    "adminHelp": "Toute personne ayant un rôle avec « Paramètres », « Utilisateurs et rôles » ou « Exports de données » se connecte toujours avec un second facteur.",
+    "adminTitle": "Clé d'accès pour les droits d'administration",
+    "adminHelp": "Toute personne ayant un rôle avec des droits d'administration (p. ex. « Paramètres », « Utilisateurs et rôles » ou « Exports de données ») se connecte toujours avec une clé d'accès. Celles qui n'en ont pas encore la configurent à la prochaine connexion, après leur facteur actuel.",
     "alwaysRequired": "Toujours obligatoire",
     "allTitle": "Exiger la MFA pour toutes les connexions",
     "allHelp": "Les rédacteurs, trésoriers et lecteurs configurent aussi un second facteur à leur prochaine connexion. D'ici là, leur session est bloquée.",
@@ -119,7 +122,7 @@
     "disabledToast": "La MFA n'est plus obligatoire que pour les droits d'administration",
     "saveFailed": "Le paramètre n'a pas pu être enregistré.",
     "fourEyesTitle": "Principe des quatre yeux pour les procès-verbaux",
-    "fourEyesHelp": "La personne qui a rédigé un procès-verbal ne peut pas le clôturer elle-même – une autre personne avec le droit «Valider les procès-verbaux» le fait.",
+    "fourEyesHelp": "Les personnes qui ont créé un procès-verbal ou y ont écrit du contenu ne peuvent pas le clôturer elles-mêmes – une autre personne avec le droit «Valider les procès-verbaux» le fait.",
     "fourEyesOn": "Principe des quatre yeux activé",
     "fourEyesOff": "Principe des quatre yeux désactivé",
     "passkeyTitle": "Clé d'accès obligatoire",
@@ -133,7 +136,15 @@
     "passkeyConfirmTitle": "Exiger une clé d'accès ?",
     "passkeyConfirmMessage": "Les connexions concernées se feront uniquement avec une clé d'accès. Les personnes qui n'en ont pas ont 3 jours pour la configurer. Les sessions sans clé d'accès prennent fin dès que la personne en a une ou que le délai est écoulé.",
     "passkeyConfirm": "Exiger la clé d'accès",
-    "passkeySaved": "Exigence de clé d'accès enregistrée"
+    "passkeySaved": "Exigence de clé d'accès enregistrée",
+    "singleAdmin": "Ton organisation n'a qu'une seule personne avec des droits d'admin. Désignes-en une deuxième – elle pourra réinitialiser l'accès en cas d'urgence. Sinon, cela n'est possible que via le support hocX, avec un délai d'attente.",
+    "resetsTitle": "Réinitialisations de clés d'accès en cours",
+    "resetSupportDue": "Le support hocX réinitialisera les clés d'accès le {date}.",
+    "resetLinkPending": "Clés d'accès réinitialisées – la configuration via le lien de l'e-mail est en attente.",
+    "resetCancel": "Annuler la réinitialisation",
+    "resetResend": "Renvoyer le lien de configuration",
+    "resetCancelled": "Réinitialisation prévue annulée",
+    "resetLinkSent": "Lien de configuration envoyé"
   },
   "access": {
     "title": "Qui a accès",

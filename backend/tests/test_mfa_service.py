@@ -101,7 +101,8 @@ def test_prepare_login_uses_saved_default_method(db):
 
     assert pending is not None
     assert pending.default_factor_type == "totp"
-    assert pending.default_factor_label == "Authenticator-App"
+    # R-6: sprachneutral (die Oberfläche übersetzt über factor_type)
+    assert pending.default_factor_label == "TOTP"
 
 
 def test_set_self_preferred_method_updates_overview(db):
@@ -247,7 +248,9 @@ def test_login_enrollment_rejected_when_factor_exists(db):
 
 def test_login_enrollment_complete_rejected_when_factor_added_meanwhile(db):
     tenant = make_tenant(db)
-    user = make_app_user(db, email="sec001-race@example.com", tenant_id=tenant.id, role_code="admin")
+    # MFA für alle Logins (kein Passkey): Admins richten seit 1.15 nur Passkeys ein
+    tenant.require_mfa = True
+    user = make_app_user(db, email="sec001-race@example.com", tenant_id=tenant.id, role_code="writer")
     service = MfaService()
     pending = service.prepare_login(db, user=user, current_user=build_current_user(db, user), request_host="app.example.com")
     assert pending is not None and pending.status == "setup_required"
@@ -274,7 +277,9 @@ def test_login_enrollment_complete_rejected_when_factor_added_meanwhile(db):
 
 def test_login_enrollment_still_works_for_first_setup(db):
     tenant = make_tenant(db)
-    user = make_app_user(db, email="sec001-setup@example.com", tenant_id=tenant.id, role_code="admin")
+    # MFA für alle Logins (kein Passkey): Admins richten seit 1.15 nur Passkeys ein
+    tenant.require_mfa = True
+    user = make_app_user(db, email="sec001-setup@example.com", tenant_id=tenant.id, role_code="writer")
     service = MfaService()
     pending = service.prepare_login(db, user=user, current_user=build_current_user(db, user), request_host="app.example.com")
     assert pending is not None and pending.status == "setup_required"
@@ -286,3 +291,23 @@ def test_login_enrollment_still_works_for_first_setup(db):
     )
     assert context.user.id == user.id
     assert len(service._list_factors(db, user.id)) == 1
+
+
+def test_login_ticket_revocation_uses_microseconds():
+    """F-180: ein Ticket aus derselben Sekunde wie ein Reset blieb gültig (Vergleich in Sekunden)."""
+    from datetime import UTC, datetime, timedelta
+
+    from app.services import mfa_service
+
+    issued = mfa_service._ticket_issued_at()
+    seconds, micros = divmod(issued["iat_us"], 1_000_000)
+    issued_at = datetime.fromtimestamp(seconds, UTC) + timedelta(microseconds=micros)
+    # Reset 1 ms nach dem Ticket (gleiche Sekunde möglich): Ticket ungültig
+    assert mfa_service._ticket_revoked(issued, issued_at + timedelta(milliseconds=1))
+    # Reset vor dem Ticket (Einladung: complete_for_user unmittelbar davor): Ticket gilt
+    assert not mfa_service._ticket_revoked(issued, issued_at - timedelta(microseconds=1))
+    assert not mfa_service._ticket_revoked(issued, None)
+    # Tickets der Vorversion (nur Sekunden) wie bisher
+    legacy = {"issued_at": issued["issued_at"]}
+    assert mfa_service._ticket_revoked(legacy, datetime.fromtimestamp(issued["issued_at"] + 1, UTC))
+    assert not mfa_service._ticket_revoked(legacy, datetime.fromtimestamp(issued["issued_at"], UTC))

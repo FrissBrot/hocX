@@ -11,6 +11,14 @@ Tabellen, die das Token halten, und den öffentlichen Routen, die es annehmen.
 eine Route ohne Anmeldung keinem Anbieter zugeordnet und auch nicht begründet ausgenommen ist
 (``EXEMPT_COLUMNS`` / ``EXEMPT_PUBLIC_ROUTES`` unten). So kann kein Link-Typ an der Übersicht
 vorbei entstehen.
+
+**Klassifizierung (1.15, K4 - harte Grenze):** jeder Anbieter erklärt Pflicht-Felder
+``max_classification`` (höchste Stufe, die der Ausgang je zeigt - nie «vertraulich») und
+``classification_guards`` (die Funktionen, die diese Stufe beim Ausliefern prüfen). Zeigt ein
+Ausgang keine klassifizierten Inhalte oder ist deren Stufe noch nicht änderbar, bleibt die Liste
+leer und ``classification_note`` sagt warum. ``tests/test_public_exit_classification.py`` prüft das
+Inventar: jeder Anbieter erfasst, jede Obergrenze höchstens «intern» und gleich der Kanal-Obergrenze
+aus dem Katalog, jeder Prüfpunkt importierbar.
 """
 from __future__ import annotations
 
@@ -50,6 +58,14 @@ class Provider:
     # Routen ohne Anmeldung (Pfad-Präfix unter /api), die ein solches Token annehmen
     public_routes: tuple[str, ...]
     collect: Callable[[Session, int], list[PublicLink]]
+    # Klassifizierung (K4, Pflicht): Kanal aus dem Katalog (permissions/catalog.json, classification.
+    # channels) und höchste Stufe, die dieser Ausgang je zeigt - gleich der Kanal-Obergrenze
+    channel: str = field(kw_only=True)
+    max_classification: int = field(kw_only=True)
+    # Prüfpunkte («modul:funktion»), die die Stufe bei jeder Auslieferung durchsetzen
+    classification_guards: tuple[str, ...] = field(kw_only=True)
+    # Pflicht bei leeren Prüfpunkten: warum der Ausgang keine Stufe prüfen muss (bzw. ab wann)
+    classification_note: str = field(default="", kw_only=True)
     # Dienste ausserhalb des Haupt-Backends, die das Token ebenfalls annehmen (nur Doku)
     services: tuple[str, ...] = ()
 
@@ -104,6 +120,7 @@ EXEMPT_PUBLIC_ROUTES: dict[str, str] = {
     "/api/public/plan-comparison": "Funktionsvergleich der Website, keine Daten einer Organisation",
     "/api/public/subprocessors": "Liste der Unterauftragsbearbeiter für die Website (Anbieter, Zweck, Staat, Datenkategorien): vom Betreiber gepflegte Plattformangaben, keine Daten einer Organisation; Rate-Limit",
     "/api/public/customers": "Namen und Logos der Organisationen, die auf der Website erscheinen wollen (show_on_website), sonst nichts; dazu nur eine abgerundete Gesamtzahl ab Mindestzahl (/count); Logo nur über nicht erratbare Kennung (HMAC); Rate-Limit",
+    "/api/public/mail-logo/": "Logo einer Organisation im Kopf ihrer hocX-Mails (1.15): nur das neu gerenderte Logo, sonst nichts; nicht erratbare, für alle Empfänger gleiche Kennung (HMAC, kein Tracking); Rate-Limit; 404 ohne Orakel",
     "/api/system-status/summary": "Plattform-Statusseite mit eigenem Token, kein Mandant",
     "/api/cloud-import/picker/google-drive/": "Google-Picker auf eigener Origin ohne hocX-Sitzung (Datei-Import, Security-Review 1.6): Tickets einmalig, 10 min, an Person und Auftrag gebunden, vom Wizard mit Sitzung ausgestellt; Rate-Limit; keine Dauer-Links",
     "/api/cloud-import/oauth/{provider_key}/callback": "OAuth-Rückkehr vom Cloud-Anbieter (Datei-Import): einmaliger state + PKCE, Rate-Limit; legt nichts an - die Verbindung entsteht erst mit der Sitzung derselben Person (/oauth/finish)",

@@ -23,6 +23,7 @@ import {
   TemplateSummary,
   TodoListItem,
 } from "@/types/api";
+import { finesEnabled, todoFinesEnabled } from "@/lib/fines-access";
 import { can, featureAccess } from "@/lib/permissions";
 import { collectReferencedIds, selectInitialEvents, slimParticipantDirectory } from "@/lib/protocol/initial-editor-data";
 import { nameOnlyParticipants, type ParticipantName } from "@/lib/participants/name-only";
@@ -58,7 +59,8 @@ export default async function ProtocolDetailPage({ params }: { params: Promise<{
   const agendaItemsPromise = backendFetchWithSession<ProtocolAgendaItem[]>(`/api/protocols/${id}/agenda-items`);
   const scrollPositionPromise = backendFetchWithSession<{ element_id: string | null }>(`/api/protocols/${id}/scroll-position`);
   // Bussen mit reports.personal, in abgeschlossenen Protokollen für alle Leser (Nutzerentscheid 1.12.2)
-  const finesAllowedPromise = Promise.all([sessionPromise, closedPromise]).then(([loaded, closed]) => closed || can(loaded, "reports.personal")).catch(() => false);
+  // Bussen ausgeschaltet (1.15): gar nicht erst laden
+  const finesAllowedPromise = Promise.all([sessionPromise, closedPromise]).then(([loaded, closed]) => finesEnabled(loaded) && (closed || can(loaded, "reports.personal"))).catch(() => false);
   const protocolFinesPromise = finesAllowedPromise.then((allowed) =>
     allowed ? backendFetchWithSession<AttendanceFine[]>(`/api/protocols/${id}/fines`) : null
   );
@@ -115,7 +117,7 @@ export default async function ProtocolDetailPage({ params }: { params: Promise<{
   const isRestricted = !can(session, "meetings.edit");
   const protocol = await protocolPromise;
   const closedForAll = protocol?.status === "abgeschlossen";
-  const canViewFines = closedForAll || can(session, "reports.personal");
+  const canViewFines = finesEnabled(session) && (closedForAll || can(session, "reports.personal"));
   const financeView = await financeViewPromise;
   const canReadFinances = can(session, "finances.read") || financeView !== null;
   const closedBalances = financeView?.balances_at_protocol_date ?? undefined;
@@ -216,13 +218,15 @@ export default async function ProtocolDetailPage({ params }: { params: Promise<{
               canReadLists={can(session, "meetings.edit")}
               canManageFines={can(session, "fines.manage")}
               todoFines={{
-                visible: can(session, "finances.read") && featureAccess(session, "todo_fines") !== "none",
-                manage: can(session, "fines.manage") && featureAccess(session, "todo_fines") === "full",
+                visible: can(session, "finances.read") && todoFinesEnabled(session),
+                manage: can(session, "fines.manage") && todoFinesEnabled(session) && featureAccess(session, "todo_fines") === "full",
                 currency: session.current_tenant?.finance_currency ?? "CHF",
               }}
               canViewFines={canViewFines}
               canCollectSubmissions={can(session, "submissions.manage") && can(session, "meetings.edit")}
               canReopen={can(session, "meetings.approve") && can(session, "history.edit")}
+              canManageReadingCircles={can(session, "reading_circles.manage")}
+              canDesign={can(session, "templates.edit") && featureAccess(session, "document_designer") === "full"}
               initialAgendaItems={agendaItems}
               initialScrollPosition={scrollPosition}
               initialProtocolFines={protocolFines}

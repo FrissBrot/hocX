@@ -4,6 +4,7 @@ import { PersonPage } from "@/components/participants/person-page";
 import { AppShell } from "@/components/ui/app-shell";
 import { backendFetchWithSession, requireSession } from "@/lib/api/server";
 import { can, featureAccess } from "@/lib/permissions";
+import { finesEnabled } from "@/lib/fines-access";
 import type { FineTariffGroup, ParticipantInvite, ParticipantSummary, RoleRead, TemplateSummary, UserMfaOverview } from "@/types/api";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -20,7 +21,8 @@ export default async function PersonDetailPage({ params }: { params: Promise<{ i
     notFound();
   }
   const access = can(session, "access.manage");
-  const financeRead = can(session, "finances.read") && featureAccess(session, "finance") !== "none";
+  // Tarif der Person gehört zum Bussen-System: ohne Bussen (1.15) weder Spalte, Filter noch Feld
+  const financeRead = can(session, "finances.read") && featureAccess(session, "finance") !== "none" && finesEnabled(session);
   const financeManage = can(session, "fines.manage") && featureAccess(session, "finance") === "full";
   const encoded = encodeURIComponent(id);
 

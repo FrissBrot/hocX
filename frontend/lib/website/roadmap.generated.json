@@ -12,62 +12,7 @@
     "konto"
   ],
   "columns": {
-    "now": [
-      {
-        "id": "design-am-protokoll",
-        "area": "sitzungen",
-        "icon": "doc",
-        "title": {
-          "de": "Design direkt am Protokoll ändern",
-          "en": "Change the design right in the minutes",
-          "fr": "Modifier la mise en page directement dans le procès-verbal",
-          "it": "Modificare il design direttamente nel verbale"
-        },
-        "text": {
-          "de": "Die Gestaltung passen Sie direkt beim Protokoll an – sie gilt dann für die Sitzungsvorlage und alle weiteren Protokolle daraus.",
-          "en": "You adjust the layout right in the minutes – it then applies to the meeting template and all further minutes based on it.",
-          "fr": "Vous adaptez la mise en page directement dans le procès-verbal – elle s’applique ensuite au modèle de séance et à tous les procès-verbaux suivants.",
-          "it": "Adattate il design direttamente nel verbale – vale poi per il modello di riunione e per tutti i verbali successivi."
-        },
-        "progress": "development"
-      },
-      {
-        "id": "lesekreise",
-        "area": "sitzungen",
-        "icon": "users",
-        "title": {
-          "de": "Lesekreise für Protokolle",
-          "en": "Reader groups for minutes",
-          "fr": "Cercles de lecture pour les procès-verbaux",
-          "it": "Cerchie di lettura per i verbali"
-        },
-        "text": {
-          "de": "Sie legen fest, wer ein Protokoll lesen darf – etwa der Vorstand oder alle Mitglieder. Alle im Kreis sehen dasselbe vollständige Protokoll.",
-          "en": "You decide who may read minutes – for example the board or all members. Everyone in the group sees the same complete minutes.",
-          "fr": "Vous décidez qui peut lire un procès-verbal – par exemple le comité ou tous les membres. Tout le cercle voit le même procès-verbal complet.",
-          "it": "Decidete chi può leggere un verbale – ad esempio il comitato o tutti i soci. Tutti nella cerchia vedono lo stesso verbale completo."
-        },
-        "progress": "design"
-      },
-      {
-        "id": "passkey-admins",
-        "area": "konto",
-        "icon": "key",
-        "title": {
-          "de": "Passkey-Pflicht für Admins",
-          "en": "Passkeys required for admins",
-          "fr": "Passkey obligatoire pour les admins",
-          "it": "Passkey obbligatoria per gli admin"
-        },
-        "text": {
-          "de": "Admins melden sich künftig mit Passkey an – phishingsicher und einfacher.",
-          "en": "Admins will sign in with a passkey – phishing-resistant and simpler.",
-          "fr": "Les admins se connecteront avec une passkey – résistante à l’hameçonnage et plus simple.",
-          "it": "Gli admin accederanno con una passkey – resistente al phishing e più semplice."
-        },
-        "progress": "development"
-      }
-    ],
+    "now": [],
     "next": [
       {
         "id": "versand-einladung-protokoll",

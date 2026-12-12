@@ -131,6 +131,9 @@
     "groups_sessions": "Sitzungen pro Gruppe",
     "todos": "Pendenzen nach Status"
   },
+  "classificationMark": {
+    "confidential": "Vertraulich"
+  },
   "col": {
     "account": "Konto",
     "amount": "Betrag",
@@ -305,6 +308,7 @@
       "person": "Person",
       "place_changes": "Ortsänderungen",
       "protocol_changes": "Protokoll-Änderungen",
+      "protocol_writers": "Bei diesen Protokollen als schreibend erfasst",
       "responsibilities": "Verantwortlichkeiten",
       "security": "Anmeldung und Abos",
       "submission_elements": "Abgabe-Elemente",
@@ -441,6 +445,11 @@
       "loginConfirmIntro": "Für dich wurde bei {tenant} ein Login für hocX eingerichtet. Bestätige deine E-Mail-Adresse, dann kannst du dich mit dem Passwort anmelden, das du von deiner Organisation bekommen hast.",
       "loginConfirmIntroByAdmin": "Die Verwaltung von {tenant} hat für dich einen Login für hocX eingerichtet. Bestätige deine E-Mail-Adresse, dann kannst du dich mit dem Passwort anmelden, das du von deiner Organisation bekommen hast.",
       "loginConfirmSubject": "{tenant}: Login bei hocX bestätigen",
+      "passkeyResetAction": "Neuen Passkey einrichten",
+      "passkeyResetIgnore": "Hast du das nicht erwartet? Melde dich sofort bei der Verwaltung von {tenant}.",
+      "passkeyResetIntro": "Die Passkeys deines Kontos bei {tenant} wurden zurückgesetzt. Über diesen Link richtest du einen neuen ein – zusammen mit deinem Passwort.",
+      "passkeyResetSubject": "hocX: Neuen Passkey einrichten",
+      "passkeyResetValidity": "Der Link ist {hours} Stunden gültig und funktioniert nur einmal.",
       "resetAction": "Neues Passwort festlegen",
       "resetIgnore": "Hast du das nicht angefordert? Dann ignoriere diese E-Mail. Dein Passwort bleibt unverändert.",
       "resetIntro": "Für dein Konto bei {tenant} wurde ein neues Passwort angefordert.",
@@ -846,6 +855,9 @@
       },
       "subprocessorsSubject": "hocX: Änderung bei den beigezogenen Dienstleistern"
     },
+    "reasonAccount": "Du bekommst diese E-Mail, weil sie dein Konto bei {tenant} betrifft.",
+    "reasonNoLogin": "Du bekommst diese E-Mail, weil {tenant} dich mit dieser Adresse eingetragen hat.",
+    "reasonSettings": "Du bekommst diese E-Mail, weil diese Benachrichtigung in deinem Konto bei {tenant} eingeschaltet ist.",
     "security": {
       "emailChanged": "Login-E-Mail geändert ({at})",
       "emailChangedByAdmin": "Login-E-Mail durch die Verwaltung deiner Organisation geändert ({at})",
@@ -862,6 +874,10 @@
         "mfaAdded": "Zweiter Faktor hinzugefügt",
         "mfaRemoved": "Zweiter Faktor entfernt",
         "mfaRemovedByAdmin": "Zweiter Faktor durch die Verwaltung deiner Organisation entfernt",
+        "passkeyResetByAdmin": "{actor} hat die Passkeys von {person} zurückgesetzt. Falls das nicht abgesprochen war, deaktiviere den Zugang unter Konten.",
+        "passkeySupportCancelled": "Die geplante Rücksetzung der Passkeys von {person} durch den hocX-Support wurde abgebrochen.",
+        "passkeySupportDone": "Der hocX-Support hat die Passkeys von {person} zurückgesetzt.",
+        "passkeySupportScheduled": "Der hocX-Support setzt in 24 Stunden die Passkeys von {person} zurück. Falls das nicht abgesprochen war, brich es unter Zugriff › Sicherheit ab.",
         "passwordChanged": "Passwort geändert",
         "passwordChangedByAdmin": "Passwort durch die Verwaltung deiner Organisation neu gesetzt"
       },
@@ -1034,6 +1050,52 @@
     "tag": "Tag",
     "title": "Titel"
   },
+  "eventImport": {
+    "col": {
+      "description": "Beschreibung",
+      "end_time": "Ende",
+      "event_date": "Startdatum",
+      "event_end_date": "Enddatum",
+      "is_cancelled": "Abgesagt",
+      "leadership_ids": "Leitungsteam",
+      "location": "Standort",
+      "organizer_ids": "Organisatoren",
+      "participant_count": "Teilnehmerzahl",
+      "participant_ids": "Teilnehmer (Namen)",
+      "program": "Programm",
+      "spezial1_ids": "Spezial 1",
+      "spezial2_ids": "Spezial 2",
+      "spezial3_ids": "Spezial 3",
+      "spezial_count1": "Spezial Zahl 1",
+      "spezial_count2": "Spezial Zahl 2",
+      "spezial_count3": "Spezial Zahl 3",
+      "spezial_text1": "Spezial Text 1",
+      "spezial_text2": "Spezial Text 2",
+      "spezial_text3": "Spezial Text 3",
+      "spezial_time1": "Spezial Zeit 1",
+      "spezial_time2": "Spezial Zeit 2",
+      "start_time": "Beginn",
+      "tag": "Tag",
+      "title": "Titel"
+    },
+    "example1": {
+      "description": "Planung Sommerlager",
+      "location": "Pfadiheim",
+      "program": "19:30 Begrüssung\n20:00 Planung",
+      "tag": "Sitzung",
+      "title": "Leiterhock"
+    },
+    "example2": {
+      "description": "Zwei Wochen Zeltlager",
+      "location": "Lagerplatz Bergwiese",
+      "tag": "Lager",
+      "title": "Sommerlager"
+    },
+    "examplePerson": "Vorname Nachname",
+    "sheet": "Termine",
+    "templateFile": "termine-importvorlage",
+    "yes": "ja"
+  },
   "fineRefundTransaction": "Rückerstattung: {text}",
   "fineStatus": {
     "collected": "Kassiert",
@@ -1107,6 +1169,14 @@
   "listAssignment": {
     "open": "Offen"
   },
+  "listImport": {
+    "placeholder": {
+      "event": "TT.MM.JJJJ – Titel",
+      "participant": "Vorname Nachname",
+      "participants": "Vorname Nachname; Vorname Nachname",
+      "text": "Text"
+    }
+  },
   "memberStatus": {
     "active": "Aktiv",
     "inactive": "Inaktiv"
@@ -1117,6 +1187,9 @@
     "type": "Dokumenttyp"
   },
   "missingAccess": {
+    "classification": "Freigabe für vertrauliche Inhalte (Höchststufe deiner Rolle)",
+    "classificationHint": "Das Dokument ist vertraulich: es entsteht nur für Personen, deren Rolle «Vertraulich» sieht und die mit dem zweiten Faktor angemeldet sind.",
+    "classificationMfa": "Anmeldung mit zweitem Faktor",
     "draftFor": "Entwurf des Protokolls",
     "draftHint": "Das PDF eines offenen Protokolls erstellen nur Personen, die es bearbeiten dürfen. Nach dem Abschliessen gibt es das fertige PDF für alle Leser.",
     "item": "{permission} ({for})",
@@ -1202,6 +1275,7 @@
   "role": {
     "admin": "Administration",
     "kassier": "Kasse",
+    "president": "Präsidium",
     "reader": "Lesen",
     "writer": "Bearbeitung"
   },

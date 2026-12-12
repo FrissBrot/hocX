@@ -7,6 +7,7 @@ import { AppShell } from "@/components/ui/app-shell";
 import { backendFetchWithSession, requireSession } from "@/lib/api/server";
 import { FineTariffGroup, ParticipantSummary, RoleRead, TemplateSummary } from "@/types/api";
 import { can, featureAccess } from "@/lib/permissions";
+import { finesEnabled } from "@/lib/fines-access";
 
 export default async function ParticipantsPage({ searchParams }: { searchParams: Promise<{ tariff?: string }> }) {
   const session = await requireSession();
@@ -18,7 +19,8 @@ export default async function ParticipantsPage({ searchParams }: { searchParams:
   // Tarif-Filter vorbelegen (Links aus den Bussen-Regeln: /participants?tariff=<id>)
   const { tariff } = await searchParams;
   const access = can(session, "access.manage");
-  const financeRead = can(session, "finances.read") && featureAccess(session, "finance") !== "none";
+  // Tarif der Person gehört zum Bussen-System: ohne Bussen (1.15) weder Spalte, Filter noch Feld
+  const financeRead = can(session, "finances.read") && featureAccess(session, "finance") !== "none" && finesEnabled(session);
   const financeManage = can(session, "fines.manage") && featureAccess(session, "finance") === "full";
 
   const [participants, templates, roles, tariffs] = await Promise.all([
