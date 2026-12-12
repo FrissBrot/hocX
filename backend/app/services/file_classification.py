@@ -362,7 +362,6 @@ def change_assignment(db: Session, user: CurrentUser, assignment: SubmissionAssi
 
 def may_manage_file(user: CurrentUser, stored: StoredFile) -> bool:
     """Bearbeiten-Recht passend zur Art: Fotos/Videos photos.manage, Dokumente files.manage."""
-    mime = (stored.mime_type or "").lower()
-    if mime.startswith("image/") or mime.startswith("video/"):
-        return user.can(P.PHOTOS_MANAGE)
-    return user.can(P.FILES_MANAGE)
+    from app.services.media_kind import is_gallery_media_mime
+
+    return user.can(P.PHOTOS_MANAGE if is_gallery_media_mime(stored.mime_type) else P.FILES_MANAGE)

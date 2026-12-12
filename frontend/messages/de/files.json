@@ -453,9 +453,9 @@
       "strictly_confidential": "Streng vertraulich: nur im Tresor."
     },
     "rulesHelp": "Hochstufen dürfen alle, die Dateien bzw. Fotos verwalten. Herabstufen braucht eine Begründung und die Bestätigung mit dem zweiten Faktor.",
+    "reasonLabel": "Begründung",
     "cancel": "Abbrechen",
     "save": "Speichern",
-    "lowerTitle": "Stufe senken",
     "lowerDescription": "Danach sehen mehr Personen die Inhalte. Die Begründung wird mit deinem Namen gespeichert.",
     "lowerConfirm": "Stufe senken",
     "stepUpDescription": "Bestätige das Senken der Stufe mit deinem zweiten Faktor.",

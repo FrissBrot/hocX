@@ -25,7 +25,7 @@ describe("FileClassificationDialog (1.16, K5)", () => {
     render(<FileClassificationDialog open fileIds={["a", "b"]} current={null} onClose={onClose} onDone={onDone} />);
     expect(screen.getByText("Stufe für 2 Dateien ändern")).toBeInTheDocument();
 
-    fireEvent.change(screen.getByRole("combobox"), { target: { value: "2" } });
+    fireEvent.click(screen.getByRole("radio", { name: "Vertraulich" }));
     fireEvent.click(screen.getByRole("button", { name: "Speichern" }));
 
     await waitFor(() => expect(onDone).toHaveBeenCalledWith(2, ["a"]));
@@ -41,10 +41,10 @@ describe("FileClassificationDialog (1.16, K5)", () => {
     browserApiFetchMock.mockResolvedValue({ updated_ids: ["a"], skipped_ids: [], unchanged_ids: [] });
     render(<FileClassificationDialog open fileIds={["a"]} current={2} onClose={() => {}} />);
 
-    fireEvent.change(screen.getByRole("combobox"), { target: { value: "1" } });
-    fireEvent.click(screen.getByRole("button", { name: "Speichern" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Intern" }));
+    expect(screen.getByRole("button", { name: "Stufe senken" })).toBeDisabled();
 
-    const reason = await screen.findByRole("textbox");
+    const reason = screen.getByRole("textbox");
     fireEvent.change(reason, { target: { value: "Versehen" } });
     fireEvent.click(screen.getByRole("button", { name: "Stufe senken" }));
 

@@ -453,9 +453,9 @@
       "strictly_confidential": "Strictement confidentiel : uniquement dans le coffre-fort."
     },
     "rulesHelp": "Toutes les personnes qui gèrent les fichiers ou les photos peuvent relever le niveau. L’abaisser exige une justification et la confirmation avec le deuxième facteur.",
+    "reasonLabel": "Justification",
     "cancel": "Annuler",
     "save": "Enregistrer",
-    "lowerTitle": "Abaisser le niveau",
     "lowerDescription": "Ensuite, davantage de personnes voient le contenu. La justification est enregistrée avec ton nom.",
     "lowerConfirm": "Abaisser le niveau",
     "stepUpDescription": "Confirme l’abaissement du niveau avec ton deuxième facteur.",

@@ -453,9 +453,9 @@
       "strictly_confidential": "Strettamente confidenziale: solo nella cassaforte."
     },
     "rulesHelp": "Chi gestisce file o foto può alzare il livello. Abbassarlo richiede una motivazione e la conferma con il secondo fattore.",
+    "reasonLabel": "Motivazione",
     "cancel": "Annulla",
     "save": "Salva",
-    "lowerTitle": "Abbassa livello",
     "lowerDescription": "In seguito più persone vedono i contenuti. La motivazione viene salvata con il tuo nome.",
     "lowerConfirm": "Abbassa livello",
     "stepUpDescription": "Conferma l’abbassamento del livello con il tuo secondo fattore.",

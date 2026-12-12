@@ -11,7 +11,7 @@ import type { ViewerPermissions } from "./photo-viewer";
 import { ActionMenu, ActionMenuItem } from "@/components/ui/action-menu";
 import { Badge } from "@/components/ui/badge";
 import { ClassificationBadge } from "@/components/ui/classification-badge";
-import { AlbumClassificationDialog } from "@/components/classification/album-classification-dialog";
+import { ClassificationDialog } from "@/components/classification/classification-dialog";
 import { HelpPopover } from "@/components/ui/help-popover";
 import { Modal, ModalSaveForm } from "@/components/ui/modal";
 import { ShareLinkModal } from "@/components/ui/share-link-modal";
@@ -121,7 +121,23 @@ export function PhotoAlbums({
   const [releasing, setReleasing] = useState(false);
   // Stufe des Albums = Album-Standard (1.16, K5)
   const [classifying, setClassifying] = useState(false);
+  const [applyToItems, setApplyToItems] = useState(true);
   const tClass = useTranslations("files.classification");
+
+  /** Stufe des eigenen Albums (Album-Standard); beim Hochstufen wahlweise auch vorhandene Bilder. */
+  async function saveAlbumClassification(album: Album, level: number, reason: string | null) {
+    const current = album.classification ?? 1;
+    const result = await browserApiFetch<{ classification: number; raised_items: number }>(`/api/files/albums/${album.id}/classification`, {
+      method: "PUT",
+      body: JSON.stringify({ classification: level, reason, apply_to_items: applyToItems && level > current }),
+      stepUpDescription: tClass("stepUpDescription"),
+    });
+    toast(result && result.raised_items > 0 ? tClass("albumSavedItemsToast", { count: result.raised_items }) : tClass("albumSavedToast"), "success");
+    const saved = result?.classification ?? level;
+    setActive((value) => (value && value.id === album.id ? { ...value, classification: saved } : value));
+    setAlbums((list) => list.map((entry) => (entry.id === album.id ? { ...entry, classification: saved } : entry)));
+    setRevision((value) => value + 1);
+  }
 
   useEffect(() => {
     browserApiFetch<Album[]>("/api/files/albums")
@@ -340,17 +356,19 @@ export function PhotoAlbums({
         )}
         <ShareLinkModal open={sharingLink} onClose={() => setSharingLink(false)} albumId={active.id} defaultName={active.name} />
         {classifying && (
-          <AlbumClassificationDialog
+          <ClassificationDialog
             open
-            albumId={active.id}
-            current={active.classification ?? 1}
             onClose={() => setClassifying(false)}
-            onDone={(level) => {
-              setActive({ ...active, classification: level });
-              setAlbums((current) => current.map((album) => (album.id === active.id ? { ...album, classification: level } : album)));
-              setRevision((value) => value + 1);
-            }}
-          />
+            title={tClass("albumTitle")}
+            description={tClass("albumDescription")}
+            current={active.classification ?? 1}
+            onSubmit={(level, reason) => saveAlbumClassification(active, level, reason)}
+          >
+            <label className="checkbox-row">
+              <input type="checkbox" checked={applyToItems} onChange={(event) => setApplyToItems(event.target.checked)} />
+              <span>{tClass("albumApplyToItems")}</span>
+            </label>
+          </ClassificationDialog>
         )}
         {renaming && (
           <Modal open title={t("renameModalTitle")} onClose={() => { if (!busy) setRenaming(false); }}>

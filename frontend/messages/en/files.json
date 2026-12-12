@@ -453,9 +453,9 @@
       "strictly_confidential": "Strictly confidential: only in the vault."
     },
     "rulesHelp": "Anyone who manages files or photos may raise the level. Lowering it requires a reason and confirmation with the second factor.",
+    "reasonLabel": "Reason",
     "cancel": "Cancel",
     "save": "Save",
-    "lowerTitle": "Lower level",
     "lowerDescription": "Afterwards more people can see the content. The reason is saved with your name.",
     "lowerConfirm": "Lower level",
     "stepUpDescription": "Confirm lowering the level with your second factor.",
