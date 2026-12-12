@@ -3776,3 +3776,48 @@ class RetentionProposal(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     decided_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+
+
+# ── Kreise aus Listen (1.16, Paket L1, Migration 1160) ─────────────────────────────────────────
+# Eigener Block (parallele Pakete hängen ihre Klassen ebenfalls nur an): die neuen Spalten von
+# ``circle`` und ``circle_member`` werden hier nachträglich gemappt, die Klassen oben bleiben
+# unverändert. Regeln und Abgleich: services/circle_source_service.py.
+
+
+class CircleSource(Base, TimestampMixin, UpdatedAtMixin):
+    """Quelle der Mitglieder eines Kreises: Personenspalte einer Liste (``list_column``, ein Kreis,
+    optional gefiltert) oder Gruppenliste (``list_entries``, je Eintrag ein Kreis). Die Mitglieder
+    stehen materialisiert in ``circle_member`` (``source_id``). ``list_definition_id`` NULL = Quelle
+    fehlt (Import ohne die Liste): der Kreis behält die letzten Mitglieder."""
+
+    __tablename__ = "circle_source"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "id", name="uq_circle_source_tenant_id"),
+        ForeignKeyConstraint(["tenant_id", "list_definition_id"], ["list_definition.tenant_id", "list_definition.id"], name="fk_circle_source_list"),
+        CheckConstraint("kind IN ('list_column', 'list_entries')", name="ck_circle_source_kind"),
+        Index("idx_circle_source_tenant", "tenant_id"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    public_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), nullable=False, unique=True, server_default=text("uuidv7()")
+    )
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    kind: Mapped[str] = mapped_column(Text, nullable=False)
+    list_definition_id: Mapped[int | None] = mapped_column(BigInteger)
+    person_column_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("list_column.id"))
+    label_column_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("list_column.id"))
+    filter_column_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("list_column.id"))
+    filter_value: Mapped[str | None] = mapped_column(Text)
+    created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    last_synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+# circle: Quelle (NULL = von Hand), Eintrag der Gruppenliste, eingefrorene Kopie (Paket L2)
+Circle.source_id = mapped_column("source_id", BigInteger)
+Circle.source_entry_id = mapped_column("source_entry_id", BigInteger, ForeignKey("list_entry.id", ondelete="SET NULL"))
+Circle.frozen_from_id = mapped_column("frozen_from_id", BigInteger)
+Circle.frozen_at = mapped_column("frozen_at", DateTime(timezone=True))
+Circle.member_hash = mapped_column("member_hash", Text)
+# circle_member: abgeleitete Zeile aus einer Quelle (NULL = von Hand gesetzt)
+CircleMember.source_id = mapped_column("source_id", BigInteger)

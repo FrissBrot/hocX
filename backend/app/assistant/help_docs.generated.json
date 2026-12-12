@@ -2221,7 +2221,7 @@
    "anchor": "termin",
    "page_title": "Finanzen & Bussen",
    "heading": "Buchung einem Termin zuordnen",
-   "text": "Im Feld Termin ordnest du eine Buchung beim Erfassen oder Bearbeiten einem Termin zu, zum\nBeispiel einem Lager oder einem Fest. Die Auswahl sucht im Titel und zeigt nur Termine, die du\nunter Termine sehen darfst. Ohne Termin löst die Zuordnung wieder. In der Liste steht der\nTermin unter der Beschreibung; ein Klick darauf öffnet die Abrechnung.\nSiehst du einen Termin nicht, steht dort «Termin nicht sichtbar» – die Zuordnung bleibt beim\nBearbeiten erhalten.\nÜber der Buchungsliste filtert Termin das Konto auf die Buchungen eines Termins. Die Summen\nzeigen dann Einnahmen, Ausgaben und den Saldo dieses Termins; eine neue Buchung übernimmt\nden gewählten Termin. Wird ein Termin gelöscht, bleiben seine Buchungen ohne Termin erhalten.\nEin Storno gehört zum selben Termin wie die stornierte Buchung. Wie alle Änderungen\ngeht die Zuordnung nur bei Buchungen, die nicht gesperrt sind.",
+   "text": "Im Feld Termin ordnest du eine Buchung beim Erfassen oder Bearbeiten einem Termin zu, zum\nBeispiel einem Lager oder einem Fest. Die Auswahl sucht im Titel und zeigt nur Termine, die du\nunter Termine sehen darfst. Ohne Termin löst die Zuordnung wieder. In der Liste steht der\nTermin unter der Beschreibung; ein Klick darauf öffnet die Abrechnung.\nSiehst du einen Termin nicht, steht dort «Termin nicht sichtbar» – die Zuordnung bleibt beim\nBearbeiten erhalten.\nDas Feld Termin gibt es auch am Smartphone beim Erfassen und Bearbeiten einer Buchung und in\nder Erfassungszeile des Blocks «Transaktionen» im Protokoll. Dort ist der Termin vorbelegt, zu\ndem das Protokoll gehört – sofern du ihn sehen darfst; du kannst ihn ändern oder Ohne Termin\nwählen.\nÜber der Buchungsliste filtert Termin das Konto auf die Buchungen eines Termins. Die Summen\nzeigen dann Einnahmen, Ausgaben und den Saldo dieses Termins; eine neue Buchung übernimmt\nden gewählten Termin. Wird ein Termin gelöscht, bleiben seine Buchungen ohne Termin erhalten.\nEin Storno gehört zum selben Termin wie die stornierte Buchung. Wie alle Änderungen\ngeht die Zuordnung nur bei Buchungen, die nicht gesperrt sind.",
    "part": 0
   },
   {
@@ -3269,7 +3269,34 @@
    "part": 1
   },
   {
-   "id": "rollen#schutzregeln#14",
+   "id": "rollen#lesekreise-aus-listen#14",
+   "page": "benutzer/rollen/",
+   "anchor": "lesekreise-aus-listen",
+   "page_title": "Rollen & Berechtigungen",
+   "heading": "Lesekreise aus Listen",
+   "text": "Gruppen werden oft in einer Liste gepflegt (z. B. «Gruppen» mit den Spalten Name und Mitglieder).\nEin Lesekreis kann seine Personen direkt aus einer solchen Liste übernehmen, zusätzlich zu Rollen\nund von Hand gewählten Personen:\n- Ein Lesekreis aus einer Personenspalte: alle Personen dieser Spalte, auf Wunsch nur aus\n Einträgen, deren Textspalte einen bestimmten Wert hat (z. B. Bereich = «Technik»; Gross- und\n Kleinschreibung spielen keine Rolle).\n- Je Eintrag einer Gruppenliste ein Lesekreis: jeder Eintrag ergibt einen eigenen Lesekreis,\n benannt nach der gewählten Bezeichnungsspalte, mit den Personen des Eintrags. Neue Einträge ergeben\n neue Lesekreise, ein umbenannter Eintrag benennt seinen Lesekreis um. Wird ein Eintrag gelöscht,\n wird sein Lesekreis archiviert; er behält die letzten Mitglieder. Solche Lesekreise heissen immer\n wie ihr Eintrag und lassen sich nur archivieren, nicht löschen.\nRegeln:\n- Eine Liste an einen Lesekreis binden oder die Bindung lösen kann nur, wer «Lesekreise verwalten»\n hat. Beim Lösen bleiben die Personen auf Wunsch als von Hand gewählte Mitglieder, sonst fallen sie\n weg.\n- Änderungen an der Liste wirken sofort auf den Lesekreis. Jede Änderung der Mi",
+   "part": 0
+  },
+  {
+   "id": "rollen#lesekreise-aus-listen#15",
+   "page": "benutzer/rollen/",
+   "anchor": "lesekreise-aus-listen",
+   "page_title": "Rollen & Berechtigungen",
+   "heading": "Lesekreise aus Listen",
+   "text": "tglieder wird\n protokolliert (wer die Liste geändert hat, wer dazukam, wer wegfiel) und allen gemeldet, die\n Lesekreise verwalten (Benachrichtigung «Lesekreise aus Listen», nur in hocX).\n- Eine gebundene Liste bearbeitet weiterhin, wer «Sitzungen bearbeiten» hat – aber nur in einer\n Sitzung, die mit dem zweiten Faktor bestätigt ist; hocX fragt bei Bedarf erneut nach.\n- Niemand ohne «Lesekreise verwalten» kann sich über eine Liste selbst in einen Lesekreis\n eintragen, und eine einzelne Änderung darf nur wenigen Personen auf einmal Zugang geben. Grössere\n Änderungen und der Import aus einer Datei in eine gebundene Liste sind Sache der Verwaltenden.\n- Eine gebundene Liste lässt sich nicht löschen; die Spalten, aus denen die Mitglieder kommen,\n lassen sich weder löschen noch im Typ ändern. Zuerst die Bindung lösen.\n- Von Hand gewählte Personen gehen vor: Steht eine Person sowohl von Hand als auch aus der Liste im\n Lesekreis, gilt der Eintrag von Hand.\n- Personen ohne Login oder ohne «Sitzungen ansehen» werden als Mitglied geführt und markiert. Sie\n zählen für Pendenzen, lesen damit aber keine Protokolle. Ausgetretene und deaktivierte Personen\n fallen weg.\n- Einmal täglich gleicht hocX ",
+   "part": 1
+  },
+  {
+   "id": "rollen#lesekreise-aus-listen#16",
+   "page": "benutzer/rollen/",
+   "anchor": "lesekreise-aus-listen",
+   "page_title": "Rollen & Berechtigungen",
+   "heading": "Lesekreise aus Listen",
+   "text": "alle gebundenen Lesekreise mit ihren Listen ab und korrigiert\n Abweichungen.\n- Beim Zuweisen einer neuen Pendenz sehen alle mit «Sitzungen bearbeiten» die Lesekreise aus Listen\n samt den Personen aus der Liste (die sie in der Liste ohnehin sehen). Übrige Lesekreise zeigen ihre\n Personen weiterhin nur denen, die Lesekreise verwalten.\n- Export, Import und Kopie einer Organisation nehmen die Bindungen mit und rechnen die Mitglieder am\n Ziel neu. Fehlt die Liste, behält der Lesekreis seine letzten Mitglieder.",
+   "part": 2
+  },
+  {
+   "id": "rollen#schutzregeln#17",
    "page": "benutzer/rollen/",
    "anchor": "schutzregeln",
    "page_title": "Rollen & Berechtigungen",
@@ -3278,7 +3305,7 @@
    "part": 0
   },
   {
-   "id": "rollen#schutzregeln#15",
+   "id": "rollen#schutzregeln#18",
    "page": "benutzer/rollen/",
    "anchor": "schutzregeln",
    "page_title": "Rollen & Berechtigungen",
@@ -3287,7 +3314,7 @@
    "part": 1
   },
   {
-   "id": "rollen#mandantenuebergreifend#16",
+   "id": "rollen#mandantenuebergreifend#19",
    "page": "benutzer/rollen/",
    "anchor": "mandantenuebergreifend",
    "page_title": "Rollen & Berechtigungen",
@@ -3296,7 +3323,7 @@
    "part": 0
   },
   {
-   "id": "rollen#faq#17",
+   "id": "rollen#faq#20",
    "page": "benutzer/rollen/",
    "anchor": "faq",
    "page_title": "Rollen & Berechtigungen",

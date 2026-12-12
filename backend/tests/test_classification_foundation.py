@@ -65,7 +65,7 @@ def test_migration_matches_generated_catalog():
     migration = _migration()
     assert migration.SYSTEM_ROLE_MAX == SYSTEM_ROLE_MAX_CLASSIFICATION
     for role, keys in migration.SYSTEM_ROLES.items():
-        # assistant.use kam später für alle Rollen dazu (1160_assistant_a1, eigener Vergleich dort)
+        # assistant.use kam später für alle Rollen dazu (1170_assistant_a1, eigener Vergleich dort)
         assert set(keys) == {key.value for key in SYSTEM_ROLE_PERMISSIONS[role]} - {"assistant.use"}, role
     assert set(migration.CLASSIFIED_TABLES) == {
         "protocol", "template", "stored_file", "document_export", "event", "photo_album", "submission_assignment",

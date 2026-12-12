@@ -2528,6 +2528,45 @@
       ]
     },
     {
+      "id": "MT-D-READING-CIRCLE-SOURCES",
+      "section": "mandanten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Lesekreise können ihre Mitglieder aus einer Liste übernehmen. Die Bindung legt nur an, wer Lesekreise verwaltet. Wer eine solche Liste bearbeitet, braucht eine mit dem zweiten Faktor bestätigte Sitzung, kann sich nicht selbst in einen Kreis eintragen und keine grossen Gruppen auf einmal hinzufügen. Jede Änderung der Mitglieder wird protokolliert und den Verwaltenden gemeldet; eine gebundene Liste lässt sich nicht löschen",
+        "en": "Reading circles can take their members from a list. Only people who manage reading circles can set up the link. Anyone editing such a list needs a session confirmed with a second factor, cannot add themselves to a circle and cannot add large groups at once. Every change of members is logged and reported to the managers; a linked list cannot be deleted",
+        "fr": "Les cercles de lecture peuvent reprendre leurs membres d’une liste. Seules les personnes qui gèrent les cercles de lecture peuvent créer ce lien. Quiconque modifie une telle liste a besoin d’une session confirmée par un second facteur, ne peut pas s’ajouter lui-même à un cercle ni ajouter de grands groupes d’un coup. Chaque changement de membres est journalisé et signalé aux gestionnaires ; une liste liée ne peut pas être supprimée",
+        "it": "Le cerchie di lettura possono riprendere i loro membri da una lista. Solo chi gestisce le cerchie di lettura può creare il collegamento. Chi modifica una tale lista ha bisogno di una sessione confermata con un secondo fattore, non può aggiungersi da solo a una cerchia né aggiungere grandi gruppi in una volta. Ogni modifica dei membri viene registrata e segnalata a chi gestisce; una lista collegata non si può eliminare"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/services/circle_source_service.py",
+          "symbol": "def guard_list_change"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/services/circle_source_service.py",
+          "symbol": "def require_bound_list_proof"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_circle_sources.py",
+          "test": "test_self_enrollment_is_blocked_without_circle_right"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_circle_sources.py",
+          "test": "test_bound_list_needs_mfa_proof_unbound_does_not"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_circle_sources.py",
+          "test": "test_foreign_list_circle_and_source_are_not_found"
+        }
+      ]
+    },
+    {
       "id": "MT-D-PROTOCOL-CLASSIFICATION",
       "section": "mandanten",
       "slot": "detail",

@@ -396,6 +396,10 @@
         "title": "Passkey reset by support",
         "description": "Carries out passkey resets planned by hocX support after the 24-hour waiting period (only if the organisation did not cancel)."
       },
+      "circle_source_sync": {
+        "title": "Sync of circles from lists",
+        "description": "Recalculates every reading circle whose members come from a list once a day and corrects deviations (e.g. people who left). Every list change is already synced when it is saved."
+      },
       "assistant_cleanup": {
         "title": "Clean up AI assistant",
         "description": "Daily: deletes the AI assistant's counting rows (without questions or answers) after 90 days."

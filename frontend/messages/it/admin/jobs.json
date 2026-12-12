@@ -396,6 +396,10 @@
         "title": "Reimpostazione delle passkey da parte del supporto",
         "description": "Esegue le reimpostazioni delle passkey previste dal supporto hocX dopo il periodo di attesa di 24 ore (solo se l'organizzazione non le ha annullate)."
       },
+      "circle_source_sync": {
+        "title": "Allineamento delle cerchie da liste",
+        "description": "Ricalcola ogni giorno tutte le cerchie di lettura i cui membri provengono da una lista e corregge le differenze (p. es. persone uscite). Ogni modifica di una lista viene già allineata al salvataggio."
+      },
       "assistant_cleanup": {
         "title": "Pulizia assistente IA",
         "description": "Ogni giorno: elimina le righe di conteggio dell'assistente IA (senza domande né risposte) dopo 90 giorni."
