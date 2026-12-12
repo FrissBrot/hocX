@@ -38,7 +38,7 @@ from app.models import DocumentTemplate, DocumentTemplateRevision, Template
 # Abschnitte, die das Panel nicht zum Ein-/Ausschalten anbietet (reine Abstände und Umbrüche)
 _LAYOUT_ONLY = {"divider", "spacer", "page_break"}
 
-DraftState = Literal["none", "own", "foreign"]
+DraftState = Literal["none", "own", "shared", "foreign"]
 
 
 class DesignConflictError(TemplateStateError):
@@ -70,12 +70,16 @@ class SessionDesignState:
 
 
 def draft_state(draft: DocumentTemplateRevision | None, user_id: int | None) -> DraftState:
-    """Eigener Entwurf nur, wenn ihn dieselbe Person angelegt und zuletzt geändert hat."""
+    """``own``: Entwurf, den diese Person angelegt und allein geändert hat. ``shared``: von dieser Person
+    angelegt, aber (auch) von anderen geändert; bleibt so, selbst wenn sie zuletzt wieder speichert.
+    ``foreign``: von einer anderen Person angelegt."""
     if draft is None:
         return "none"
-    if user_id is not None and draft.created_by == user_id and draft.updated_by == user_id:
-        return "own"
-    return "foreign"
+    if user_id is None or draft.created_by != user_id:
+        return "foreign"
+    if draft.shared_draft or draft.updated_by != user_id:
+        return "shared"
+    return "own"
 
 
 def session_design_state(
@@ -193,7 +197,7 @@ def apply_to_session_design(
     target = lock_row(db, target)
     draft = template_service.draft_revision(db, target, refresh=True)
     current = draft_state(draft, user_id)
-    if current == "foreign" or (current == "own" and base_state != "own" and not copied):
+    if current in ("foreign", "shared") or (current == "own" and base_state != "own" and not copied):
         # Fremder Entwurf, oder seit dem Laden ist ein Entwurf entstanden: nicht mitveröffentlichen
         raise DesignConflictError("apiError.foreignDraft")
     content = apply_quick_changes(base, changes)
