@@ -113,4 +113,16 @@ describe("MobileFinances", () => {
     expect(screen.getByText("Im Geschäftsjahr")).toBeInTheDocument();
     expect(screen.queryByText("Vor dem Stichtag")).not.toBeInTheDocument();
   });
+
+  it("bearbeitet eine Buchung, ohne den Termin mitzusenden, wenn er gleich bleibt (1.16)", async () => {
+    const linked = { ...tx("t1", "Lagerhaus"), lock_version: 1, event_id: "ev-1", event_title: "Sommerlager", event_date: "2026-07-08" } as FinanceTransaction;
+    apiFetch.mockImplementation((path: string) => Promise.resolve(path.includes("/transactions") ? [linked] : []));
+    render(<MobileFinances initialAccounts={[account("a", "Kasse A")]} canWrite />);
+    fireEvent.click(await screen.findByText("Lagerhaus"));
+    expect(screen.getByRole("button", { name: "Termin" })).toHaveTextContent("Sommerlager");
+    fireEvent.click(screen.getByRole("button", { name: "Aktualisieren" }));
+    await vi.waitFor(() => expect(apiFetch).toHaveBeenCalledWith("/api/finance/transactions/t1", expect.objectContaining({ method: "PATCH" })));
+    const call = apiFetch.mock.calls.find(([, options]) => options?.method === "PATCH");
+    expect(JSON.parse(call![1].body)).not.toHaveProperty("event_id");
+  });
 });

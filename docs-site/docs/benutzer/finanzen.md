@@ -59,6 +59,11 @@ Termin unter der Beschreibung; ein Klick darauf öffnet die [Abrechnung](#abrech
 Siehst du einen Termin nicht, steht dort «Termin nicht sichtbar» – die Zuordnung bleibt beim
 Bearbeiten erhalten.
 
+Das Feld **Termin** gibt es auch am Smartphone beim Erfassen und Bearbeiten einer Buchung und in
+der Erfassungszeile des Blocks «Transaktionen» im Protokoll. Dort ist der Termin vorbelegt, zu
+dem das Protokoll gehört – sofern du ihn sehen darfst; du kannst ihn ändern oder **Ohne Termin**
+wählen.
+
 Über der Buchungsliste filtert **Termin** das Konto auf die Buchungen eines Termins. Die Summen
 zeigen dann Einnahmen, Ausgaben und den **Saldo** dieses Termins; eine neue Buchung übernimmt
 den gewählten Termin. Wird ein Termin gelöscht, bleiben seine Buchungen ohne Termin erhalten.
