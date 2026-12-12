@@ -1,0 +1,126 @@
+{
+  "version": "1.15.0",
+  "draft": true,
+  "title": {
+    "de": "Lesekreise, Vertraulichkeitsstufen, Passkeys und ein direkterer Designer",
+    "en": "Reader groups, confidentiality levels, passkeys and a more direct designer",
+    "fr": "Cercles de lecture, niveaux de confidentialité, passkeys et un designer plus direct",
+    "it": "Cerchie di lettura, livelli di riservatezza, passkey e un designer più diretto"
+  },
+  "items": [
+    {
+      "title": {
+        "de": "Lesekreise für Protokolle",
+        "en": "Reader groups for minutes",
+        "fr": "Cercles de lecture pour les procès-verbaux",
+        "it": "Cerchie di lettura per i verbali"
+      },
+      "text": {
+        "de": "Legen Sie unter Einstellungen Kreise aus Rollen und Personen an. Eine Sitzungsvorlage kann einen Standard-Lesekreis haben; ein Protokoll mit Lesekreis lesen Personen ohne Bearbeitungsrecht nur, wenn sie zum Kreis gehören, und erst nach dem Abschluss. Das gilt auch für Pendenzen, Dateien, PDFs, Suche, Statistik und die Claude-Verbindung. Ohne Lesekreis bleibt alles wie bisher.",
+        "en": "Under Settings, create groups made up of roles and people. A meeting template can have a default reader group; people without edit rights can read a set of minutes with a reader group only if they belong to it, and only after it is closed. This also applies to tasks, files, PDFs, search, statistics and the Claude connection. Without a reader group, nothing changes.",
+        "fr": "Dans les paramètres, créez des cercles de rôles et de personnes. Un modèle de séance peut avoir un cercle par défaut ; un procès-verbal avec cercle n’est lisible, pour les personnes sans droit de modification, que par ses membres et après la clôture. Cela vaut aussi pour tâches, fichiers, PDF, recherche, statistiques et connexion Claude. Sans cercle, rien ne change.",
+        "it": "In Impostazioni potete creare cerchie di ruoli e persone. Un modello di riunione può avere una cerchia di lettura predefinita; un verbale con cerchia di lettura è leggibile, per chi non può modificarlo, solo se appartiene alla cerchia e solo dopo la chiusura. Vale anche per compiti, file, PDF, ricerca, statistiche e collegamento Claude. Senza cerchia di lettura nulla cambia."
+      }
+    },
+    {
+      "title": {
+        "de": "Stufen «intern» und «vertraulich»",
+        "en": "Levels \"internal\" and \"confidential\"",
+        "fr": "Niveaux « interne » et « confidentiel »",
+        "it": "Livelli «interno» e «riservato»"
+      },
+      "text": {
+        "de": "Inhalte bekommen eine Stufe, jede Rolle eine Höchststufe; neu gibt es die Standardrolle Präsident. Protokolle zeigen ihre Stufe im Kopf; solche mit Bussen oder Ein- und Austritten werden beim Abschliessen automatisch vertraulich, ausser Ihre Organisation erlaubt eine Ausnahme. Vertrauliches lesen nur berechtigte Personen mit Passkey und es lässt sich nicht per Link teilen.",
+        "en": "Content gets a level, every role a maximum level; there is a new default role, President. Minutes show their level in the header; those with fines or joinings and leavings automatically become confidential when closed, unless your organisation allows an exception. Only authorised people with a passkey can read confidential content, and it cannot be shared by link.",
+        "fr": "Les contenus reçoivent un niveau, chaque rôle un niveau maximal ; nouveau rôle standard : Président. Les procès-verbaux affichent leur niveau ; ceux avec amendes ou entrées et sorties deviennent confidentiels à la clôture, sauf exception de votre organisation. Seules les personnes autorisées, avec une passkey, lisent le confidentiel, qui ne peut pas être partagé par lien.",
+        "it": "I contenuti ricevono un livello, ogni ruolo un livello massimo; nuovo ruolo standard: Presidente. I verbali mostrano il livello nell’intestazione; quelli con multe o entrate e uscite diventano riservati alla chiusura, salvo eccezione della vostra organizzazione. Il riservato lo leggono solo persone autorizzate con passkey e non si può condividere con un link."
+      }
+    },
+    {
+      "title": {
+        "de": "Passkey für Administratoren",
+        "en": "Passkeys for administrators",
+        "fr": "Passkey pour les administrateurs",
+        "it": "Passkey per gli amministratori"
+      },
+      "text": {
+        "de": "Wer die Organisation verwalten darf oder eine Rolle mit Passkey-Pflicht hat, meldet sich nur noch mit Passkey an. Wer ihn verliert, erhält über einen sicheren Notweg einen neuen: Eine zweite Person mit Admin-Rechten setzt zurück, die Betroffenen erhalten einen Einmal-Link, die übrigen Admins werden informiert. hocX empfiehlt zudem einen zweiten Passkey.",
+        "en": "People who may manage the organisation, or who hold a role that requires a passkey, now sign in with a passkey only. If one is lost, a secure recovery path provides a new one: a second person with admin rights resets it, the person affected receives a one-time link, and the other admins are informed. hocX also recommends a second passkey.",
+        "fr": "Qui gère l’organisation ou a un rôle exigeant une passkey se connecte désormais uniquement avec une passkey. En cas de perte, une procédure de secours sûre en fournit une nouvelle : une seconde personne avec droits d’administration réinitialise, la personne concernée reçoit un lien à usage unique, les autres administrateurs sont informés. hocX recommande une seconde passkey.",
+        "it": "Chi può gestire l’organizzazione o ha un ruolo con obbligo di passkey accede ora solo con passkey. In caso di smarrimento, una procedura di emergenza sicura ne fornisce una nuova: una seconda persona con diritti di amministrazione la reimposta, la persona interessata riceve un link monouso e gli altri amministratori vengono informati. hocX consiglia inoltre una seconda passkey."
+      }
+    },
+    {
+      "title": {
+        "de": "Designer: direkt am Dokument gestalten",
+        "en": "Designer: design right on the document",
+        "fr": "Designer : concevoir directement sur le document",
+        "it": "Designer: progettare direttamente sul documento"
+      },
+      "feature": "document_designer",
+      "text": {
+        "de": "Ein Klick in die Vorschau öffnet direkt am Element eine Leiste mit den wichtigsten Einstellungen. Der Modus «Einfach» hat die Reiter Design, Inhalt und Seite; Abschnitte ziehen Sie an die richtige Stelle, Kopf- und Fusszeilen wählen Sie als fertige Varianten, auch je Vorlage. Neue Vorlagen starten aus einer Galerie mit Vorschaukarten. «PDF herunterladen» ist jetzt die Hauptaktion.",
+        "en": "A click in the preview opens a bar with the most important settings right at the element. The \"Simple\" mode has the tabs Design, Content and Page; you drag sections into place and choose headers and footers as ready-made variants, also per template. New templates start from a gallery of preview cards. \"Download PDF\" is now the main action.",
+        "fr": "Un clic dans l’aperçu ouvre, directement sur l’élément, une barre avec les réglages principaux. Le mode « Simple » propose les onglets Design, Contenu et Page ; vous glissez les sections à leur place et choisissez des en-têtes et pieds de page prêts à l’emploi, aussi par modèle. Les nouveaux modèles partent d’une galerie d’aperçus. « Télécharger le PDF » devient l’action principale.",
+        "it": "Un clic nell’anteprima apre, direttamente sull’elemento, una barra con le impostazioni principali. La modalità «Semplice» ha le schede Design, Contenuto e Pagina; trascinate le sezioni al posto giusto e scegliete intestazioni e piè di pagina come varianti pronte, anche per modello. I nuovi modelli partono da una galleria di anteprime. «Scarica PDF» è ora l’azione principale."
+      }
+    },
+    {
+      "title": {
+        "de": "Bussen ein- und ausschalten",
+        "en": "Switch fines on or off",
+        "fr": "Activer ou désactiver les amendes",
+        "it": "Attivare o disattivare le multe"
+      },
+      "feature": "fines",
+      "text": {
+        "de": "Unter Einstellungen › Finanzen schaltet Ihre Organisation das ganze Bussen-System ein oder aus. Ausgeschaltet verschwinden Bussen überall, die Daten bleiben erhalten. Bussen sind neu ein eigenes Abo-Modul; wer sie heute nutzt, behält sie.",
+        "en": "Under Settings › Finance, your organisation switches the whole fines system on or off. When off, fines disappear everywhere while the data is kept. Fines are now a separate subscription module; anyone using them today keeps them.",
+        "fr": "Sous Paramètres › Finances, votre organisation active ou désactive tout le système d’amendes. Désactivées, les amendes disparaissent partout, les données sont conservées. Les amendes forment désormais un module d’abonnement à part ; qui les utilise aujourd’hui les conserve.",
+        "it": "In Impostazioni › Finanze la vostra organizzazione attiva o disattiva l’intero sistema delle multe. Disattivate, le multe scompaiono ovunque, i dati restano. Le multe sono ora un modulo di abbonamento a sé; chi le usa oggi le mantiene."
+      }
+    },
+    {
+      "title": {
+        "de": "Abgaben: neue Übersicht und Detailseite",
+        "en": "Submissions: new overview and detail page",
+        "fr": "Remises : nouvel aperçu et page de détail",
+        "it": "Consegne: nuova panoramica e pagina di dettaglio"
+      },
+      "text": {
+        "de": "Die Karten zeigen in Alltagssprache, wer bis wann abgibt, und was noch fehlt. Jede Abgabe hat eine eigene Seite mit Link und QR-Code für Einreichende, Dateien, Einstellungen und Verlauf. Der Assistent zeigt vor dem Erstellen eine Vorschau.",
+        "en": "The cards show in plain language who submits by when and what is still missing. Every submission has its own page with a link and QR code for contributors, files, settings and history. The wizard shows a preview before you create it.",
+        "fr": "Les cartes indiquent en langage courant qui remet quoi et pour quand, et ce qui manque encore. Chaque remise a sa propre page avec lien et code QR pour les participants, fichiers, réglages et historique. L’assistant montre un aperçu avant la création.",
+        "it": "Le schede mostrano in linguaggio semplice chi consegna entro quando e cosa manca ancora. Ogni consegna ha una pagina propria con link e codice QR per chi consegna, file, impostazioni e cronologia. La procedura guidata mostra un’anteprima prima della creazione."
+      }
+    },
+    {
+      "title": {
+        "de": "Kontakt- und Rechnungsangaben der Organisation",
+        "en": "Organisation contact and billing details",
+        "fr": "Coordonnées et données de facturation de l’organisation",
+        "it": "Dati di contatto e fatturazione dell’organizzazione"
+      },
+      "text": {
+        "de": "Adresse, Telefon, E-Mail, Website, Bank, IBAN und UID erfassen Sie einmal beim Einrichten oder unter Einstellungen › Organisation. Die Fusszeile Ihrer Dokumente folgt diesen Angaben, und das Logo der Organisation steht automatisch in der Bibliothek bereit.",
+        "en": "Enter address, phone, email, website, bank, IBAN and company ID once, during setup or under Settings › Organisation. The footer of your documents follows these details, and the organisation logo is automatically available in the library.",
+        "fr": "Saisissez une seule fois adresse, téléphone, e-mail, site web, banque, IBAN et IDE, lors de la configuration ou sous Paramètres › Organisation. Le pied de page de vos documents suit ces données et le logo de l’organisation est disponible automatiquement dans la bibliothèque.",
+        "it": "Indirizzo, telefono, e-mail, sito web, banca, IBAN e IDI si inseriscono una volta, durante la configurazione o in Impostazioni › Organizzazione. Il piè di pagina dei documenti segue questi dati e il logo dell’organizzazione è disponibile automaticamente nella libreria."
+      }
+    },
+    {
+      "title": {
+        "de": "Listen und Termine aus CSV/Excel importieren",
+        "en": "Import lists and events from CSV/Excel",
+        "fr": "Importer listes et dates depuis CSV/Excel",
+        "it": "Importare elenchi e appuntamenti da CSV/Excel"
+      },
+      "text": {
+        "de": "Listen und Termine lassen sich aus einer Datei übernehmen; die Spalten werden erkannt, Personen über Namen oder E-Mail gefunden, die Vorschau zeigt Unklares. Der Export hat dasselbe Format: exportieren, bearbeiten, wieder importieren. «Beispiel anzeigen» liefert Beispieldateien.",
+        "en": "Lists and events can be imported from a file; columns are recognised, people are found by name or email, and the preview shows anything unclear. The export uses the same format: export, edit, import again. \"Show example\" provides sample files.",
+        "fr": "Listes et dates peuvent être importées depuis un fichier ; les colonnes sont reconnues, les personnes retrouvées par nom ou e-mail, l’aperçu signale ce qui est incertain. L’export a le même format : exporter, modifier, réimporter. « Afficher un exemple » fournit des fichiers d’exemple.",
+        "it": "Elenchi e appuntamenti si possono importare da un file; le colonne vengono riconosciute, le persone trovate per nome o e-mail e l’anteprima mostra ciò che non è chiaro. L’esportazione ha lo stesso formato: esportare, modificare, reimportare. «Mostra esempio» fornisce file di esempio."
+      }
+    }
+  ]
+}
