@@ -225,6 +225,10 @@
     "platform_nonprofit_expiring": {
       "title": "Confirm your nonprofit approval",
       "sub": "Valid until {due} – briefly confirm in the Nonprofit tab."
+    },
+    "security_passkey_reset_notice": {
+      "title": "Passkeys reset",
+      "sub": "The passkeys of a person in your organisation were reset or a reset is planned."
     }
   }
 }

@@ -1038,8 +1038,38 @@ def _check_admin_without_passkey(db: Session, now: datetime) -> HealthCheckRead:
     hours = round(ADMIN_WITHOUT_PASSKEY_WARNING_AGE.total_seconds() / 3600)
     return HealthCheckRead(
         key="admin_without_passkey", status="warning" if count or expired else "ok",
-        params={"count": count, "hours": hours, "expired": expired, "setupHours": settings.admin_passkey_setup_hours},
+        params={
+            "count": count, "hours": hours, "expired": expired, "setupHours": settings.admin_passkey_setup_hours,
+            "tenants": _tenants_without_passkey_admin(db),
+        },
     )
+
+
+def _tenants_without_passkey_admin(db: Session) -> int:
+    """Organisationen, in denen kein aktives Konto mit Rechteverwaltung (access.manage) einen
+    nutzbaren Passkey hat (1.15, Passkey-Pflicht für Admins, Risiko «einziger Admin»). Nur zur
+    Information im Systemstatus: neue Organisationen erscheinen hier, bis ihr Admin sich das erste
+    Mal angemeldet hat; die Pflicht selbst greift beim Login (app/core/passkey_policy.py)."""
+    from app.core.permissions import P
+    from app.core.permissions import ADMIN_ROLE_KEY
+    from app.models import AppUser, Tenant, TenantRole, TenantRolePermission, UserMfaFactor, UserRole
+
+    admin_with_passkey = (
+        select(AppUser.id)
+        .join(UserRole, UserRole.user_id == AppUser.id)
+        .join(TenantRole, TenantRole.id == UserRole.role_id)
+        .where(
+            AppUser.tenant_id == Tenant.id, AppUser.is_active.is_(True), AppUser.login_enabled.is_(True),
+            (TenantRole.system_key == ADMIN_ROLE_KEY) | select(TenantRolePermission.role_id).where(
+                TenantRolePermission.role_id == TenantRole.id, TenantRolePermission.permission_key == P.ACCESS_MANAGE.value,
+            ).exists(),
+            select(UserMfaFactor.id).where(
+                UserMfaFactor.user_id == AppUser.id, UserMfaFactor.factor_type == "webauthn", UserMfaFactor.locked_at.is_(None),
+            ).exists(),
+        )
+        .exists()
+    )
+    return db.scalar(select(func.count()).select_from(Tenant).where(~admin_with_passkey)) or 0
 
 
 def _check_alert_channel(db: Session, now: datetime) -> HealthCheckRead:

@@ -24,7 +24,11 @@
         "emailChangedByAdmin": "E-mail de connexion modifié par l'administration de ton organisation",
         "emailChangeRequested": "Nouvel e-mail de connexion demandé, valable seulement après confirmation",
         "emailChangeRequestedByAdmin": "Nouvel e-mail de connexion demandé par l’administration de ton organisation, valable seulement après confirmation",
-        "emailChangeRequestedHitobito": "Ton e-mail de connexion va être modifié : un nouvel e-mail a été saisi dans {source}. Il ne s’applique qu’après confirmation via le lien envoyé à la nouvelle adresse. Si ce n’était pas toi, informe immédiatement l’administration de ton organisation. Tu peux l’annuler dans hocX sous « Mon compte »."
+        "emailChangeRequestedHitobito": "Ton e-mail de connexion va être modifié : un nouvel e-mail a été saisi dans {source}. Il ne s’applique qu’après confirmation via le lien envoyé à la nouvelle adresse. Si ce n’était pas toi, informe immédiatement l’administration de ton organisation. Tu peux l’annuler dans hocX sous « Mon compte ».",
+        "passkeyResetByAdmin": "{actor} a réinitialisé les clés d'accès de {person}. Si ce n'était pas convenu, désactive l'accès sous Comptes.",
+        "passkeySupportScheduled": "Le support hocX réinitialisera les clés d'accès de {person} dans 24 heures. Si ce n'était pas convenu, annule-le sous Accès › Sécurité.",
+        "passkeySupportCancelled": "La réinitialisation prévue des clés d'accès de {person} par le support hocX a été annulée.",
+        "passkeySupportDone": "Le support hocX a réinitialisé les clés d'accès de {person}."
       },
       "sourceFallback": "ta base de données des membres",
       "vetoAction": "Ce n'était pas moi – annuler la modification",

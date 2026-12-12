@@ -196,9 +196,9 @@
         "problem": "Passkey admin bloccata (contatore tornato indietro, possibile clone)"
       },
       "admin_without_passkey": {
-        "title": "Account admin senza passkey",
-        "detail": "{count, number} account admin attivi senza passkey da oltre {hours, number} ore · termine di configurazione scaduto per {expired, number}",
-        "problem": "Account admin attivo senza passkey"
+        "title": "Account admin della piattaforma senza passkey",
+        "detail": "{count, number} account admin della piattaforma attivi senza passkey da oltre {hours, number} ore · termine di configurazione scaduto per {expired, number} · {tenants, number} organizzazioni senza admin con passkey",
+        "problem": "Account admin della piattaforma attivo senza passkey"
       },
       "auth_protection": {
         "title": "Protezione accessi",

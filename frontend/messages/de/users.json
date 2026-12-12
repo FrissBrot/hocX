@@ -105,8 +105,8 @@
   "security": {
     "title": "Sicherheit",
     "description": "Welche Sicherheitsregeln für die Logins deiner Organisation gelten.",
-    "adminTitle": "MFA bei Administrationsrechten",
-    "adminHelp": "Wer eine Rolle mit «Einstellungen», «Benutzer & Rollen» oder «Datenexporte» hat, meldet sich immer mit zweitem Faktor an.",
+    "adminTitle": "Passkey bei Administrationsrechten",
+    "adminHelp": "Wer eine Rolle mit Administrationsrechten hat (z. B. «Einstellungen», «Benutzer & Rollen» oder «Datenexporte»), meldet sich immer mit Passkey an. Wer noch keinen hat, richtet ihn bei der nächsten Anmeldung nach dem bisherigen Faktor ein.",
     "alwaysRequired": "Immer Pflicht",
     "allTitle": "MFA für alle Logins verlangen",
     "allHelp": "Auch Schreiber, Kassier und Leser richten beim nächsten Login einen zweiten Faktor ein. Bis dahin ist ihre Sitzung gesperrt.",
@@ -136,7 +136,15 @@
     "passkeyConfirmTitle": "Passkey verlangen?",
     "passkeyConfirmMessage": "Betroffene Logins melden sich danach nur noch mit Passkey an. Wer noch keinen hat, hat 3 Tage Zeit, ihn einzurichten. Sitzungen ohne Passkey enden, sobald die Person einen Passkey hat oder die Frist um ist.",
     "passkeyConfirm": "Passkey verlangen",
-    "passkeySaved": "Passkey-Pflicht gespeichert"
+    "passkeySaved": "Passkey-Pflicht gespeichert",
+    "singleAdmin": "Deine Organisation hat nur eine Person mit Admin-Rechten. Bestimme eine zweite – sie kann im Notfall den Zugang zurücksetzen. Sonst geht das nur über den hocX-Support, mit Wartefrist.",
+    "resetsTitle": "Laufende Passkey-Rücksetzungen",
+    "resetSupportDue": "Der hocX-Support setzt die Passkeys am {date} zurück.",
+    "resetLinkPending": "Passkeys zurückgesetzt – Neueinrichtung über den Link in der E-Mail steht aus.",
+    "resetCancel": "Rücksetzung abbrechen",
+    "resetResend": "Einrichtungslink neu senden",
+    "resetCancelled": "Geplante Rücksetzung abgebrochen",
+    "resetLinkSent": "Einrichtungslink gesendet"
   },
   "access": {
     "title": "Wer hat Zugriff",

@@ -37,33 +37,46 @@ function cbor(value: CborValue): Buffer {
 
 const FLAGS_UP_UV = 0x01 | 0x04;
 const FLAG_AT = 0x40;
+// Backup-Flags BE/BS (WebAuthn L3, Backend B-04): synchronisierter Passkey
+const FLAGS_BACKUP = 0x08 | 0x10;
 
-type StoredPasskey = { privateKeyPem: string; credentialId: string; signCount: number };
+// synced: wie ein synchronisierter Passkey (iCloud, Google) - BE/BS gesetzt, Zähler bleibt 0. So
+// können parallele Worker denselben Passkey nutzen, ohne dass das Backend einen zurücklaufenden
+// Zähler als möglichen Klon sperrt (Mandanten-Admins seit der Passkey-Pflicht 1.15).
+type StoredPasskey = { privateKeyPem: string; credentialId: string; signCount: number; synced?: boolean };
 
 export class SoftPasskey {
   private readonly privateKey: crypto.KeyObject;
   readonly credentialId: Buffer;
   private signCount: number;
+  readonly synced: boolean;
   // Datei, aus der der Passkey geladen wurde: jede Bestätigung schreibt den Zähler sofort zurück, damit
   // ein Wiederholungslauf (retries) oder der nächste Test nie einen verbrauchten Zähler verwendet -
   // das Backend sperrte den Passkey sonst als möglichen Klon.
   private file: string | null = null;
 
-  private constructor(privateKey: crypto.KeyObject, credentialId: Buffer, signCount: number) {
+  private constructor(privateKey: crypto.KeyObject, credentialId: Buffer, signCount: number, synced = false) {
     this.privateKey = privateKey;
     this.credentialId = credentialId;
     this.signCount = signCount;
+    this.synced = synced;
   }
 
-  static create(): SoftPasskey {
+  static create(options: { synced?: boolean } = {}): SoftPasskey {
     const { privateKey } = crypto.generateKeyPairSync("ec", { namedCurve: "P-256" });
-    return new SoftPasskey(privateKey, crypto.randomBytes(16), 0);
+    return new SoftPasskey(privateKey, crypto.randomBytes(16), 0, options.synced ?? false);
+  }
+
+  private flags(): number {
+    return FLAGS_UP_UV | (this.synced ? FLAGS_BACKUP : 0);
   }
 
   static async load(file: string): Promise<SoftPasskey | null> {
     try {
       const stored = JSON.parse(await fs.readFile(file, "utf8")) as StoredPasskey;
-      const passkey = new SoftPasskey(crypto.createPrivateKey(stored.privateKeyPem), Buffer.from(stored.credentialId, "base64url"), stored.signCount);
+      const passkey = new SoftPasskey(
+        crypto.createPrivateKey(stored.privateKeyPem), Buffer.from(stored.credentialId, "base64url"), stored.signCount, stored.synced ?? false,
+      );
       passkey.file = file;
       return passkey;
     } catch {
@@ -76,6 +89,7 @@ export class SoftPasskey {
       privateKeyPem: this.privateKey.export({ type: "pkcs8", format: "pem" }).toString(),
       credentialId: b64url(this.credentialId),
       signCount: this.signCount,
+      synced: this.synced,
     };
     return JSON.stringify(stored);
   }
@@ -104,7 +118,7 @@ export class SoftPasskey {
     const counter = Buffer.alloc(4);
     counter.writeUInt32BE(this.signCount);
     const authData = Buffer.concat([
-      this.rpIdHash(options.rp.id), Buffer.from([FLAGS_UP_UV | FLAG_AT]), counter, Buffer.alloc(16), idLength, this.credentialId, coseKey,
+      this.rpIdHash(options.rp.id), Buffer.from([this.flags() | FLAG_AT]), counter, Buffer.alloc(16), idLength, this.credentialId, coseKey,
     ]);
     const attestation = cbor(new Map<CborValue, CborValue>([["fmt", "none"], ["attStmt", new Map()], ["authData", authData]]));
     return {
@@ -121,11 +135,13 @@ export class SoftPasskey {
 
   assertion(publicKey: Record<string, unknown>, origin: string) {
     const options = publicKey as { challenge: string; rpId: string };
-    this.signCount += 1;
-    if (this.file) writeFileSync(this.file, this.serialize(), { mode: 0o600 });
+    if (!this.synced) {
+      this.signCount += 1;
+      if (this.file) writeFileSync(this.file, this.serialize(), { mode: 0o600 });
+    }
     const counter = Buffer.alloc(4);
     counter.writeUInt32BE(this.signCount);
-    const authData = Buffer.concat([this.rpIdHash(options.rpId), Buffer.from([FLAGS_UP_UV]), counter]);
+    const authData = Buffer.concat([this.rpIdHash(options.rpId), Buffer.from([this.flags()]), counter]);
     const clientData = this.clientData("webauthn.get", options.challenge, origin);
     const signature = crypto.sign("sha256", Buffer.concat([authData, crypto.createHash("sha256").update(clientData).digest()]), this.privateKey);
     return {

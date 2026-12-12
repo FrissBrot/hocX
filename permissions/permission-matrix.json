@@ -4390,6 +4390,18 @@
         "admin"
       ]
     },
+    "POST /api/users/{user_id}/mfa/passkey-reset-link": {
+      "handler": "users.resend_user_passkey_reset_link",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/users/{user_id}/mfa/support-reset/cancel": {
+      "handler": "users.cancel_user_support_reset",
+      "allowed": [
+        "admin"
+      ]
+    },
     "PUT /api/users/{user_id}/roles": {
       "handler": "roles.set_user_roles",
       "allowed": [
