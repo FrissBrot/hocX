@@ -1,7 +1,7 @@
 {
   "_hinweis": "Generiert von scripts/check-security-claims.py aus website/content/security-claims.json und security-audit/REGISTER.md - nicht von Hand bearbeiten.",
-  "version": "1.14.0",
-  "reviewed_at": "2026-12-10",
+  "version": "1.15.0",
+  "reviewed_at": "2026-12-12",
   "repository_url": "https://github.com/FrissBrot/hocX",
   "report_url": "https://github.com/FrissBrot/hocX/security/advisories/new",
   "register": {
@@ -3613,7 +3613,7 @@
         "fr": "Comme type de cible supplémentaire, les sauvegardes doivent pouvoir aller vers un stockage objet avec verrou de conservation, et les points de restauration existants doivent pouvoir être transférés entre cibles.",
         "it": "Come ulteriore tipo di destinazione, i backup dovranno poter andare in uno storage a oggetti con blocco di conservazione, e i punti di ripristino esistenti dovranno potersi trasferire tra destinazioni."
       },
-      "planned_version": "1.15",
+      "planned_version": "1.16",
       "evidence": [
         {
           "type": "register",

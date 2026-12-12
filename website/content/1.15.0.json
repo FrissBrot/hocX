@@ -1,11 +1,10 @@
 {
   "version": "1.15.0",
-  "draft": true,
   "title": {
-    "de": "Lesekreise, Vertraulichkeitsstufen, Passkeys und ein direkterer Designer",
-    "en": "Reader groups, confidentiality levels, passkeys and a more direct designer",
-    "fr": "Cercles de lecture, niveaux de confidentialité, passkeys et un designer plus direct",
-    "it": "Cerchie di lettura, livelli di riservatezza, passkey e un designer più diretto"
+    "de": "Lesekreise, Vertraulichkeitsstufen, Passkeys, neue Pendenzen und ein direkterer Designer",
+    "en": "Reader groups, confidentiality levels, passkeys, new tasks and a more direct designer",
+    "fr": "Cercles de lecture, niveaux de confidentialité, passkeys, nouvelles tâches et un designer plus direct",
+    "it": "Cerchie di lettura, livelli di riservatezza, passkey, nuovi compiti e un designer più diretto"
   },
   "items": [
     {
@@ -30,10 +29,10 @@
         "it": "Livelli «interno» e «riservato»"
       },
       "text": {
-        "de": "Inhalte bekommen eine Stufe, jede Rolle eine Höchststufe; neu gibt es die Standardrolle Präsident. Protokolle zeigen ihre Stufe im Kopf; solche mit Bussen oder Ein- und Austritten werden beim Abschliessen automatisch vertraulich, ausser Ihre Organisation erlaubt eine Ausnahme. Vertrauliches lesen nur berechtigte Personen mit Passkey und es lässt sich nicht per Link teilen.",
-        "en": "Content gets a level, every role a maximum level; there is a new default role, President. Minutes show their level in the header; those with fines or joinings and leavings automatically become confidential when closed, unless your organisation allows an exception. Only authorised people with a passkey can read confidential content, and it cannot be shared by link.",
-        "fr": "Les contenus reçoivent un niveau, chaque rôle un niveau maximal ; nouveau rôle standard : Président. Les procès-verbaux affichent leur niveau ; ceux avec amendes ou entrées et sorties deviennent confidentiels à la clôture, sauf exception de votre organisation. Seules les personnes autorisées, avec une passkey, lisent le confidentiel, qui ne peut pas être partagé par lien.",
-        "it": "I contenuti ricevono un livello, ogni ruolo un livello massimo; nuovo ruolo standard: Presidente. I verbali mostrano il livello nell’intestazione; quelli con multe o entrate e uscite diventano riservati alla chiusura, salvo eccezione della vostra organizzazione. Il riservato lo leggono solo persone autorizzate con passkey e non si può condividere con un link."
+        "de": "Inhalte bekommen eine Stufe, jede Rolle eine Höchststufe; neu gibt es die Standardrolle Präsident. Protokolle zeigen ihre Stufe im Kopf; solche mit Bussen oder Ein- und Austritten werden beim Abschliessen automatisch vertraulich, ausser Ihre Organisation erlaubt eine Ausnahme. Vertrauliches lesen nur berechtigte Personen mit zweitem Faktor, und es lässt sich nicht per Link teilen.",
+        "en": "Content gets a level, every role a maximum level; there is a new default role, President. Minutes show their level in the header; those with fines or joinings and leavings automatically become confidential when closed, unless your organisation allows an exception. Only authorised people signed in with a second factor can read confidential content, and it cannot be shared by link.",
+        "fr": "Les contenus reçoivent un niveau, chaque rôle un niveau maximal ; nouveau rôle standard : Président. Les procès-verbaux affichent leur niveau ; ceux avec amendes ou entrées et sorties deviennent confidentiels à la clôture, sauf exception de votre organisation. Seules les personnes autorisées, avec un second facteur, lisent le confidentiel, qui ne peut pas être partagé par lien.",
+        "it": "I contenuti ricevono un livello, ogni ruolo un livello massimo; nuovo ruolo standard: Presidente. I verbali mostrano il livello nell’intestazione; quelli con multe o entrate e uscite diventano riservati alla chiusura, salvo eccezione della vostra organizzazione. Il riservato lo leggono solo persone autorizzate con secondo fattore e non si può condividere con un link."
       }
     },
     {
@@ -59,10 +58,10 @@
       },
       "feature": "document_designer",
       "text": {
-        "de": "Ein Klick in die Vorschau öffnet direkt am Element eine Leiste mit den wichtigsten Einstellungen. Der Modus «Einfach» hat die Reiter Design, Inhalt und Seite; Abschnitte ziehen Sie an die richtige Stelle, Kopf- und Fusszeilen wählen Sie als fertige Varianten, auch je Vorlage. Neue Vorlagen starten aus einer Galerie mit Vorschaukarten. «PDF herunterladen» ist jetzt die Hauptaktion.",
-        "en": "A click in the preview opens a bar with the most important settings right at the element. The \"Simple\" mode has the tabs Design, Content and Page; you drag sections into place and choose headers and footers as ready-made variants, also per template. New templates start from a gallery of preview cards. \"Download PDF\" is now the main action.",
-        "fr": "Un clic dans l’aperçu ouvre, directement sur l’élément, une barre avec les réglages principaux. Le mode « Simple » propose les onglets Design, Contenu et Page ; vous glissez les sections à leur place et choisissez des en-têtes et pieds de page prêts à l’emploi, aussi par modèle. Les nouveaux modèles partent d’une galerie d’aperçus. « Télécharger le PDF » devient l’action principale.",
-        "it": "Un clic nell’anteprima apre, direttamente sull’elemento, una barra con le impostazioni principali. La modalità «Semplice» ha le schede Design, Contenuto e Pagina; trascinate le sezioni al posto giusto e scegliete intestazioni e piè di pagina come varianti pronte, anche per modello. I nuovi modelli partono da una galleria di anteprime. «Scarica PDF» è ora l’azione principale."
+        "de": "Ein Klick in die Vorschau öffnet am Element eine Leiste mit den wichtigsten Einstellungen. Im Modus «Einfach» ziehen Sie Abschnitte an ihren Platz und wählen Kopf- und Fusszeilen als fertige Varianten. Neue Vorlagen starten aus einer Galerie. Im Protokoll öffnet «Design ändern» ein Seitenpanel mit Vorschau; die Änderung gilt für die Sitzungsvorlage.",
+        "en": "A click in the preview opens a bar with the key settings right at the element. In \"Simple\" mode you drag sections into place and pick headers and footers as ready-made variants. New templates start from a gallery. In the minutes, \"Change design\" opens a side panel with a preview; the change applies to the meeting template.",
+        "fr": "Un clic dans l’aperçu ouvre sur l’élément une barre avec les réglages principaux. En mode « Simple », vous glissez les sections à leur place et choisissez des en-têtes et pieds de page prêts à l’emploi. Les nouveaux modèles partent d’une galerie. Dans le procès-verbal, « Modifier la mise en page » ouvre un panneau avec aperçu ; la modification vaut pour le modèle de séance.",
+        "it": "Un clic nell’anteprima apre sull’elemento una barra con le impostazioni principali. In modalità «Semplice» trascinate le sezioni al loro posto e scegliete intestazioni e piè di pagina come varianti pronte. I nuovi modelli partono da una galleria. Nel verbale, «Modifica layout» apre un pannello con anteprima; la modifica vale per il modello di riunione."
       }
     },
     {
@@ -78,6 +77,20 @@
         "en": "Under Settings › Finance, your organisation switches the whole fines system on or off. When off, fines disappear everywhere while the data is kept. Fines are now a separate subscription module; anyone using them today keeps them.",
         "fr": "Sous Paramètres › Finances, votre organisation active ou désactive tout le système d’amendes. Désactivées, les amendes disparaissent partout, les données sont conservées. Les amendes forment désormais un module d’abonnement à part ; qui les utilise aujourd’hui les conserve.",
         "it": "In Impostazioni › Finanze la vostra organizzazione attiva o disattiva l’intero sistema delle multe. Disattivate, le multe scompaiono ovunque, i dati restano. Le multe sono ora un modulo di abbonamento a sé; chi le usa oggi le mantiene."
+      }
+    },
+    {
+      "title": {
+        "de": "Pendenzen im neuen Design",
+        "en": "Tasks with a new design",
+        "fr": "Tâches au nouveau design",
+        "it": "Compiti con un nuovo design"
+      },
+      "text": {
+        "de": "Liste, Board und Kalender sind Ansichten derselben Seite. Beim Erfassen einer Pendenz wählen Sie Personen als Chips, fügen die Mitglieder einer Rolle oder eines Lesekreises auf einmal ein und setzen die Frist mit einem Klick, etwa «Nächste Sitzung». Sammelpendenzen zeigen Fortschritt, Fristen und Bussen je Person übersichtlich, auch auf dem Smartphone.",
+        "en": "List, board and calendar are views of the same page. When creating a task you pick people as chips, add the members of a role or reader group at once and set the deadline with one click, such as \"Next meeting\". Group tasks clearly show progress, deadlines and fines per person, on smartphones too.",
+        "fr": "Liste, tableau et calendrier sont des vues de la même page. En créant une tâche, vous choisissez les personnes sous forme de pastilles, ajoutez d’un coup les membres d’un rôle ou d’un cercle de lecture et fixez l’échéance en un clic, par exemple « Prochaine séance ». Les tâches collectives montrent clairement progression, échéances et amendes par personne, aussi sur smartphone.",
+        "it": "Elenco, bacheca e calendario sono viste della stessa pagina. Creando un compito scegliete le persone come chip, aggiungete in una volta i membri di un ruolo o di una cerchia di lettura e fissate la scadenza con un clic, ad esempio «Prossima seduta». I compiti collettivi mostrano chiaramente avanzamento, scadenze e multe per persona, anche su smartphone."
       }
     },
     {

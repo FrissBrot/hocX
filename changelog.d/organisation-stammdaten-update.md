@@ -1,4 +1,0 @@
----
-rubrik: Wichtig beim Update
----
-- **Fusszeilen-Angaben werden zu Organisationsangaben (Migration 1030, automatisch).** Was eine Organisation bisher in der A4-Fusszeile ihrer Erscheinungsbilder erfasst hatte, übernimmt das Update in die neuen Kontakt- und Rechnungsangaben (Wert des Standardprofils, sonst des ersten Profils mit Wert; nur gültige Werte). Profile mit genau diesem Wert bekommen eine neue Version, in der die Angabe der Organisation folgt; abweichende Werte bleiben als Übersteuerung. Freie Adressen werden in Strasse, Nr., PLZ, Ort und Land zerlegt, nicht eindeutige bleiben vollständig im Adresszusatz. Das Logo der Organisation erscheint beim ersten Öffnen der Bibliothek bzw. des Erscheinungsbilds unter Bilder und Schriften. Kein Knopf nötig. Die bisherigen Versionen der Profile bleiben wiederherstellbar.

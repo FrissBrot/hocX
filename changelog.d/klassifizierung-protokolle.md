@@ -1,4 +1,0 @@
----
-rubrik: Neu
----
-- **Klassifizierung von Protokollen.** Jedes Protokoll zeigt im Kopf seine Stufe (Intern oder Vertraulich); ein Klick zeigt die Details. Neue Protokolle übernehmen die Stufe der Sitzungsvorlage. Wer das Protokoll bearbeitet, kann die Stufe erhöhen; senken geht nur mit Begründung und Bestätigung durch den zweiten Faktor und wird protokolliert. Enthält ein Protokoll Bussen oder Ein- und Austritte, wird es beim Abschliessen automatisch vertraulich – ausser die Organisation erlaubt unter Zugriff › Sicherheit, dass solche Protokolle «Intern» bleiben, und die Sitzungsvorlage schaltet das ein. Vertrauliche Protokolle lesen nur Personen, deren Rolle «Vertraulich» sieht und die mit dem zweiten Faktor angemeldet sind; in einem Lesekreis auch dessen Protokollführung (mit zweitem Faktor). Das PDF trägt den Vermerk «Vertraulich». Die neue Übersicht «Klassifizierungs-Abweichungen» zeigt Protokolle, deren Inhalt eine höhere Stufe verlangt, als sie tragen.
