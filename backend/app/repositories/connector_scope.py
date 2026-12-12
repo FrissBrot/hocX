@@ -4,6 +4,11 @@ from __future__ import annotations
 import uuid
 from dataclasses import dataclass
 
+from app.core.permissions_generated import CLASSIFICATION_CHANNEL_CAPS
+
+# Harte Grenze (1.15, K4): Claude bekommt höchstens diese Stufe («intern»)
+CONNECTOR_MAX_LEVEL: int = CLASSIFICATION_CHANNEL_CAPS["connector"]  # type: ignore[assignment]
+
 
 # Google Drive und Google Fotos gehen nie an Claude, auch nicht mit freigegebenen Cloud-Importen
 # (Nutzer-Entscheid 1.10.2: Google API Services User Data Policy, «Limited Use»).
@@ -26,6 +31,9 @@ class ConnectorPhotoScope:
     # Standard blockiert; die Verbindung kann sie ausdrücklich freigeben (Fotos/Dateien, 1.10.2;
     # Datenschutzerklärung, Google API Limited Use). ZIP-/Ordner-Importe sind eigene Uploads.
     exclude_cloud_imports: bool = True
+    # Höchste Stufe (K4): Datei selbst und - bei Protokollbildern/-exporten - das Protokoll.
+    # Standard ist die Obergrenze des Kanals; ein Aufrufer kann nur enger werden (min).
+    max_level: int = CONNECTOR_MAX_LEVEL
 
     def blocked_import_sources(self) -> tuple[str, ...]:
         """Import-Quellen, deren Dateien nie hinausgehen: Google immer (Nutzer-Entscheid 1.10.2, Google API

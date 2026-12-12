@@ -55,7 +55,7 @@ def _migration():
 def test_catalog_levels_channels_and_role_levels():
     assert content_access.PUBLIC == 0 and content_access.INTERNAL == 1 and content_access.CONFIDENTIAL == 2
     assert content_access.STRICTLY_CONFIDENTIAL == 3 and content_access.MAX_STORED_LEVEL == 2
-    assert CLASSIFICATION_CHANNEL_CAPS == {"app": None, "public": 0, "connector": 1, "mail": 1, "feed": 1, "system": 2}
+    assert CLASSIFICATION_CHANNEL_CAPS == {"app": None, "public": 0, "connector": 1, "mail": 1, "feed": 1, "share": 1, "system": 2}
     # Entscheid 10.12.2026: Admin, Präsident, Kassier bis vertraulich; Schreiber/Leser bis intern
     assert SYSTEM_ROLE_MAX_CLASSIFICATION == {"admin": 2, "president": 2, "writer": 1, "kassier": 2, "reader": 1}
     assert "president" in SYSTEM_ROLE_KEYS
@@ -156,6 +156,7 @@ def _user(tenant_id: int, level: int, *, mfa: bool = True):
         ("mail", 2, True, 1),
         ("feed", 2, True, 1),
         ("public", 2, True, 0),
+        ("share", 2, True, 1),  # geteilte Links: bis intern, nie vertraulich (K4)
     ],
 )
 def test_clearance_per_channel(channel, role_level, mfa, expected):

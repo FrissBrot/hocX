@@ -684,6 +684,8 @@ export type FileOverviewItem = {
   live_video_url: string | null;
   // Virenprüfung: "pending" (wird geprüft), "clean", "error" (gesperrt). Fehlt bei älteren Antworten.
   scan_status?: string;
+  // Markierung «Geteilt» (1.15): ein aktiver geteilter Link zeigt diese Datei gerade.
+  shared_by_link?: boolean;
   // Logisches Dokument (PDF-Ansicht, Status, Versionen) - fehlt/null bei Bildern, ZIPs usw.
   document?: DocumentSummary | null;
   // Every album this file belongs to (only populated on the unscoped GET /files listing).
@@ -729,6 +731,8 @@ export type PhotoAlbum = {
   my_share: AlbumMyShare | null;
   // Gerade geteilt (Mandant eingeladen/angenommen oder aktiver Album-Link); Partner-Alben immer.
   is_shared: boolean;
+  // Markierung «Geteilt» (1.15): aktiver geteilter Link der eigenen Organisation auf das Album.
+  shared_by_link?: boolean;
   // Nur für den Besitzer: automatisch einsortierte Fotos, die noch freigegeben werden müssen.
   pending_share_count: number;
 };

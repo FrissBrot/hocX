@@ -39,11 +39,12 @@ test("Foto-Ansicht lädt die Ansichtsstufe statt des Originals, blättert mit �
   const names = [`${stem}-a.png`, `${stem}-b.png`, `${stem}-c.png`];
   const ids = [await uploadPng(request, names[0], true), await uploadPng(request, names[1]), await uploadPng(request, names[2])];
   try {
-    // API: WebP ohne Metadaten, lange cachebar, nur die erlaubten Breiten
+    // API: WebP ohne Metadaten, nur die erlaubten Breiten; Prüfung je Abruf (1.15, R-17: no-cache mit ETag)
     const display = await request.get(`/api/stored-files/${ids[0]}/display?w=1280`);
     expect(display.status()).toBe(200);
     expect(display.headers()["content-type"]).toMatch(/^image\/(webp|jpeg)/);
-    expect(display.headers()["cache-control"]).toContain("immutable");
+    expect(display.headers()["cache-control"]).toBe("private, no-cache");
+    expect(display.headers()["etag"]).toBeTruthy();
     const body = await display.body();
     expect(body.includes(Buffer.from("GPS"))).toBe(false);
     expect(body.includes(Buffer.from("Exif"))).toBe(false);

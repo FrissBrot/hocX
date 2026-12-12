@@ -121,6 +121,7 @@ CLASSIFICATION_CHANNEL_CAPS: dict[str, int | None] = {
     "connector": 1,
     "mail": 1,
     "feed": 1,
+    "share": 1,
     "system": 2,
 }
 # Höchststufe je Standardrolle (tenant_role.max_classification beim Anlegen/Migrieren).

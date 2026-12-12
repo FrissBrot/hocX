@@ -367,7 +367,7 @@
     }
   ],
   "classification": {
-    "$comment": "Klassifizierung (hocX 1.15, K1): Stufen 0 öffentlich, 1 intern (Standard), 2 vertraulich; 3 streng vertraulich ist für den Vault reserviert (in normalen Tabellen CHECK <= 2). Kanal-Obergrenzen: höchste Stufe, die ein Ausgang je zeigen darf; app = Rollen-Höchststufe (ab mfa_from nur mit MFA-Nachweis der Sitzung), system = Hintergrundjobs ohne Person. Rollen-Höchststufe je Standardrolle: system_roles[].max_classification. Generiert mit scripts/sync-permission-catalog.py; Wirkung: backend/app/services/content_access.py.",
+    "$comment": "Klassifizierung (hocX 1.15, K1): Stufen 0 öffentlich, 1 intern (Standard), 2 vertraulich; 3 streng vertraulich ist für den Vault reserviert (in normalen Tabellen CHECK <= 2). Kanal-Obergrenzen: höchste Stufe, die ein Ausgang je zeigen darf (share = geteilte Links ohne Anmeldung, connector = Claude: beide nie über «intern», K4); app = Rollen-Höchststufe (ab mfa_from nur mit MFA-Nachweis der Sitzung), system = Hintergrundjobs ohne Person. Rollen-Höchststufe je Standardrolle: system_roles[].max_classification. Generiert mit scripts/sync-permission-catalog.py; Wirkung: backend/app/services/content_access.py.",
     "levels": [
       "public",
       "internal",
@@ -383,6 +383,7 @@
       "connector": 1,
       "mail": 1,
       "feed": 1,
+      "share": 1,
       "system": 2
     }
   }

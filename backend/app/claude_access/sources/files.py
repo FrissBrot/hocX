@@ -81,7 +81,8 @@ def _filters(db: Session, principal: Principal, args: SearchArgs) -> dict | None
         "connector_scope": ConnectorPhotoScope(sources=sources, tags_any=tuple(files.tags_any),
                                                file_ids=() if files.all_files else tuple(files.file_ids),
                                                submission_assignment_ids=assignment_ids, unrestricted=bool(files.all_files),
-                                               exclude_cloud_imports=files.exclude_cloud_imports),
+                                               exclude_cloud_imports=files.exclude_cloud_imports,
+                                               max_level=principal.clearance.max_level),
     }
 
 

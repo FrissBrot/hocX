@@ -14,13 +14,16 @@ document_export, event, photo_album, submission_assignment) trägt ``classificat
   (``CurrentUser.mfa_verified``); sonst - etwa in der Frist zum Einrichten des Faktors - höchstens
   «intern». Rollen mit Höchststufe ab «vertraulich» verlangen ohnehin MFA (``core/mfa_policy.py``).
 - ``connector``, ``mail``, ``feed``: feste Obergrenze aus dem Katalog (intern), nie über der Rolle.
-- ``public``: nur «öffentlich», ohne Person.
+- ``public``: nur «öffentlich», ohne Person (Website/CMS; es gibt noch keinen solchen Ausgang).
+- ``share``: geteilte Links ohne Anmeldung (Freigabelinks für Dateien und Alben), ohne Person: bis
+  «intern» - «vertraulich» ist nie per Link teilbar (Entscheid 10.12.2026, K4).
 - ``system``: Hintergrundjobs ohne Person, bis «vertraulich»; nie für Anfragen einer Person.
 
 ``Clearance.allows`` liefert die SQL-Bedingung für Listen, ``can_see``/``can_see_object`` prüfen
 einzelne Objekte mit derselben Regel (Muster ``todo_visibility.TodoReadScope``). Die Durchsetzung in
 den einzelnen Ausgängen (Protokolle, PDFs, öffentliche Links, Connector, Kalender, Mails) kommt mit
-den Paketen K2-K4; bis dahin zeigt die Oberfläche keine Stufe (kein Badge ohne Durchsetzung).
+den Paketen K2-K4 (K4: geteilte Links ``share_link_service``, Claude-Connector ``claude_access``);
+die Oberfläche zeigt eine Stufe erst, wenn sie durchgesetzt ist (kein Badge ohne Durchsetzung).
 
 Mindeststufe aus dem Inhalt (``content_minimum``): Bussen, Personal- und Gesundheitsdaten machen
 ein Protokoll «vertraulich», ausser die Organisation erlaubt die Ausnahme global
@@ -46,7 +49,7 @@ from app.core.permissions_generated import (
     CLASSIFICATION_MFA_FROM,
 )
 
-Channel = Literal["app", "public", "connector", "mail", "feed", "system"]
+Channel = Literal["app", "public", "connector", "mail", "feed", "share", "system"]
 CHANNELS: tuple[str, ...] = tuple(CLASSIFICATION_CHANNEL_CAPS)
 
 PUBLIC = CLASSIFICATION_LEVELS.index("public")
@@ -130,6 +133,12 @@ class Clearance:
         return cls(tenant_id=tenant_id, user_id=None, channel="public", max_level=_cap("public", PUBLIC))
 
     @classmethod
+    def share(cls, tenant_id: int) -> Clearance:
+        """Geteilte Links (Freigabelinks ohne Anmeldung) eines Mandanten: bis «intern», nie
+        «vertraulich» - beim Anlegen und bei jeder Auslieferung (``share_link_service``)."""
+        return cls(tenant_id=tenant_id, user_id=None, channel="share", max_level=_cap("share", INTERNAL))
+
+    @classmethod
     def system(cls, tenant_id: int) -> Clearance:
         """Hintergrundjob ohne Person (PDF-Erzeugung beim Abschluss, Aufbewahrung …) - nie für
         Anfragen einer Person."""
@@ -181,6 +190,8 @@ def clearance_for(user: Any, channel: Channel = "app") -> Clearance:
         return Clearance(tenant_id=None, user_id=None, channel=channel, max_level=NO_LEVEL)
     if channel == "public":
         return Clearance.public(tenant_id)
+    if channel == "share":
+        return Clearance.share(tenant_id)
     role_level = int(getattr(user, "max_classification", NO_LEVEL))
     role_level = min(role_level, MAX_STORED_LEVEL)
     level = role_level
@@ -202,3 +213,45 @@ def tenant_allows_sensitive_internal(db: Session, tenant_id: int) -> bool:
 
     tenant = db.get(Tenant, tenant_id)
     return bool(tenant is not None and tenant.classification_sensitive_internal_allowed)
+
+
+def stored_file_within(max_level: int):
+    """SQL-Bedingung auf ``StoredFile`` für Ausgänge ausserhalb der App (geteilte Links, Claude):
+    die Datei selbst **und jeder Kontext**, in dem sie steht, liegen höchstens auf ``max_level`` -
+    Protokollbilder und -exporte erben die Stufe ihres Protokolls, Abgabe-Dateien die ihres Auftrags.
+    Strenger als die App-Regel «lesbar, wenn ein Kontext es erlaubt» (Plan 2.4): eine harte Grenze
+    fragt, ob die Datei in *irgendeinem* Zusammenhang darüber liegt (K4, Security-Review)."""
+    from sqlalchemy import and_, select
+
+    from app.models import (
+        Document, DocumentFile, DocumentVersion, Protocol, ProtocolElement, ProtocolElementBlock, ProtocolImage, StoredFile,
+        SubmissionAssignment, SubmissionUpload, SubmissionUploadFile,
+    )
+
+    if max_level < 0:
+        return false()
+    too_high_protocol = effective_level_expr(Protocol) > max_level
+    in_protocol_image = (
+        select(ProtocolImage.id)
+        .join(ProtocolElementBlock, ProtocolElementBlock.id == ProtocolImage.protocol_element_block_id)
+        .join(ProtocolElement, ProtocolElement.id == ProtocolElementBlock.protocol_element_id)
+        .join(Protocol, Protocol.id == ProtocolElement.protocol_id)
+        .where(ProtocolImage.stored_file_id == StoredFile.id, too_high_protocol)
+        .exists()
+    )
+    in_protocol_export = (
+        select(DocumentFile.id)
+        .join(DocumentVersion, DocumentVersion.id == DocumentFile.document_version_id)
+        .join(Document, Document.id == DocumentVersion.document_id)
+        .join(Protocol, Protocol.id == Document.protocol_id)
+        .where(DocumentFile.stored_file_id == StoredFile.id, too_high_protocol)
+        .exists()
+    )
+    in_assignment = (
+        select(SubmissionUploadFile.id)
+        .join(SubmissionUpload, SubmissionUpload.id == SubmissionUploadFile.upload_id)
+        .join(SubmissionAssignment, SubmissionAssignment.id == SubmissionUpload.assignment_id)
+        .where(SubmissionUploadFile.stored_file_id == StoredFile.id, effective_level_expr(SubmissionAssignment) > max_level)
+        .exists()
+    )
+    return and_(effective_level_expr(StoredFile) <= max_level, ~in_protocol_image, ~in_protocol_export, ~in_assignment)

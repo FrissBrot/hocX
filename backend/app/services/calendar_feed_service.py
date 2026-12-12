@@ -448,6 +448,9 @@ def event_entries(
         select(Event)
         .where(
             Event.tenant_id == user.current_tenant_id,
+            # Harte Grenze (1.15, K4): Abos ohne Anmeldung zeigen höchstens «intern» (Kanal feed);
+            # vertrauliche Termine fehlen (als neutraler Block erst mit K6)
+            feed_clearance(user).allows(Event),
             or_(Event.is_session_marker.is_(False), has_protocol),
             Event.event_date <= window_end,
             or_(Event.event_date >= window_start, Event.event_end_date >= window_start),
@@ -502,7 +505,28 @@ def visible_todos(db: Session, user: CurrentUser, todo_scope: str) -> list[TodoL
         todos = _todo_service.list_todos_for_user(db, tenant_id, user.user_id, limit=_TODO_LIMIT, todo_scope=scope)
     else:
         todos = _todo_service.list_todos_for_tenant(db, tenant_id, limit=_TODO_LIMIT, todo_scope=scope)
-    return [todo for todo in todos if todo.completion_mode != "individual"]
+    hidden = _protocols_above_feed(db, user, {todo.protocol_id for todo in todos if todo.protocol_id is not None})
+    return [todo for todo in todos if todo.completion_mode != "individual" and todo.protocol_id not in hidden]
+
+
+def feed_clearance(user: CurrentUser):
+    """Obergrenze der Abos ohne Anmeldung (ICS, CalDAV): Kanal ``feed``, nie über der Rolle."""
+    from app.services.content_access import clearance_for
+
+    return clearance_for(user, "feed")
+
+
+def _protocols_above_feed(db: Session, user: CurrentUser, protocol_ids: set) -> set:
+    """public_ids der Protokolle über der Feed-Obergrenze: deren Pendenzen erben die Stufe und
+    fehlen im Abo (K4, harte Grenze; unabhängig von der Leseregel der App)."""
+    if not protocol_ids:
+        return set()
+    from app.services.content_access import effective_level_expr
+
+    return set(db.scalars(select(Protocol.public_id).where(
+        Protocol.tenant_id == user.current_tenant_id, Protocol.public_id.in_(list(protocol_ids)),
+        effective_level_expr(Protocol) > feed_clearance(user).max_level,
+    )))
 
 
 def _todo_description(todo: TodoListItem) -> str | None:

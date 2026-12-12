@@ -30,7 +30,7 @@ FEATURES = tuple(entry["code"] for entry in json.loads((ROOT / "permissions/feat
 SYSTEM_ROLE_KEYS = ("admin", "president", "writer", "kassier", "reader")
 # Klassifizierung (1.15, K1): feste Stufen; 3 (streng vertraulich) ist dem Vault vorbehalten.
 CLASSIFICATION_LEVELS = ("public", "internal", "confidential", "strictly_confidential")
-CLASSIFICATION_CHANNELS = ("app", "public", "connector", "mail", "feed", "system")
+CLASSIFICATION_CHANNELS = ("app", "public", "connector", "mail", "feed", "share", "system")
 # Reichweiten (Plan «Berechtigungen», Phase 4): "all" ist immer die erste und der Standard (in der
 # Datenbank NULL), "assigned" = nur zugewiesene Objekte (resource_assignment).
 SCOPES = ("all", "assigned")
@@ -96,6 +96,12 @@ def _check_classification(data: dict) -> None:
         raise SystemExit("permissions/catalog.json: Kanal app hat keine feste Obergrenze (Rollen-Höchststufe)")
     if channels["public"] != 0:
         raise SystemExit("permissions/catalog.json: öffentlich zeigt nur Stufe 0")
+    internal = CLASSIFICATION_LEVELS.index("internal")
+    for name in ("share", "connector"):
+        # Harte Grenze (1.15, K4): «vertraulich» ist nie per Link teilbar und geht nie an Claude
+        # (Opt-in der Organisation erst 1.16, dann als eigener Schalter, nicht über diese Obergrenze)
+        if not isinstance(channels[name], int) or channels[name] > internal:
+            raise SystemExit(f"permissions/catalog.json: Kanal {name} höchstens «intern»")
     for name, cap in channels.items():
         if name != "app" and not (isinstance(cap, int) and 0 <= cap <= stored):
             raise SystemExit(f"permissions/catalog.json: ungültige Obergrenze für Kanal {name}")

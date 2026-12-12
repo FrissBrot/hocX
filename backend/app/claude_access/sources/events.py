@@ -31,7 +31,8 @@ def _query(principal: Principal, args: ListArgs | None = None):
     if filters is None or not filters.has_release() or principal.area_denial("events") is not None:
         return None
     args = args or ListArgs()
-    statement = select(Event).where(Event.tenant_id == principal.tenant_id)
+    # Harte Grenze K4: höchstens «intern» (Kanal connector)
+    statement = select(Event).where(Event.tenant_id == principal.tenant_id, principal.clearance.allows(Event))
     # Zeitraum: die Grenzen der Verbindung gelten immer, die Werkzeug-Argumente grenzen weiter ein
     froms = [value for value in (filters.date_from, args.date_from) if value is not None]
     tos = [value for value in (filters.date_to, args.date_to) if value is not None]

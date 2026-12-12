@@ -91,7 +91,7 @@ from app.schemas.files import (
     UploadPrecheckResponse,
 )
 from app.schemas.protocol import ProtocolImageCaptionUpdate, ProtocolImageRead
-from app.services import tenant_trust_service
+from app.services import share_link_service, tenant_trust_service
 from app.services import upload_precheck_service
 from app.services.capture_date import effective_capture_date
 from app.core.cycle_utils import get_cycle_year
@@ -112,6 +112,7 @@ from app.models.video_entities import VideoAsset
 from app.services.media_kind import gallery_media_sql, is_gallery_media_mime, is_gallery_video_name, is_video_mime
 from app.services import context_visibility_service
 from app.services.apple_media import pair_live_clips, MAX_LIVE_CLIP_BYTES
+from app.core.http_cache import REVALIDATE, content_etag, not_modified, revalidated_file_response
 from app.core.storage import MAIN, ObjectNotFound, _content_disposition, get_object_store, object_response, read_bytes_or_404, write_object_to_zip
 from app.services.photo_metadata_privacy import ImageSanitizeError, ImageSanitizeUnavailable, MetadataPolicy, sanitize_image
 from app.services.file_service import BLOCKED_SCAN_STATUSES, MAX_UPLOAD_BYTES, FileService
@@ -1501,15 +1502,16 @@ def get_video_poster(
     stored_file_id: uuid.UUID,
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
+    request: Request = None,  # type: ignore[assignment]  # None nur bei direktem Aufruf in Tests
 ):
     """Grosses Standbild eines Galerie-Videos (Cache des media-workers, ohne Metadaten)."""
     stored_file, _asset = _readable_video(db, user, stored_file_id)
     path = video_service.cached_still(stored_file, "poster")
     if path is None:
         raise HTTPException(status_code=404, detail="Keine Vorschau verfügbar")
-    return release_for_stream(db, FileResponse(
-        path=path, media_type="image/jpeg",
-        headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=86400"},
+    # Prüfung je Abruf statt Browser-Cache über Tage (R-17, app/core/http_cache.py)
+    return release_for_stream(db, revalidated_file_response(
+        request, path, media_type="image/jpeg", headers={"X-Content-Type-Options": "nosniff"},
     ))
 
 
@@ -1527,7 +1529,7 @@ def get_video_preview(
         raise HTTPException(status_code=404, detail="Keine Vorschau verfügbar")
     return release_for_stream(db, object_response(
         request, MAIN, preview.storage_path, media_type="video/mp4", not_found_detail="File missing on filesystem",
-        headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=604800, immutable"},
+        headers={"X-Content-Type-Options": "nosniff", "Cache-Control": REVALIDATE},
     ))
 
 
@@ -1600,7 +1602,7 @@ def get_stored_file_content(
         # from the Fotos viewer/lightbox within the same session. Einzige Ausnahme sind die
         # EXIF-Datumsfelder (korrigiertes Aufnahmedatum, Migration 0203): die Anzeige ist davon
         # nicht betroffen, Downloads laufen über eigene Endpunkte bzw. die Exportkopie.
-        headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=604800, immutable"},
+        headers={"X-Content-Type-Options": "nosniff", "Cache-Control": REVALIDATE},
     ))
 
 
@@ -2161,6 +2163,7 @@ def get_stored_file_thumbnail(
     stored_file_id: uuid.UUID,
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
+    request: Request = None,  # type: ignore[assignment]  # None nur bei direktem Aufruf in Tests
 ):
     """Small JPEG preview for the "Dateien" grid, so scrolling it stays fluid instead of every
     tile pulling in a full-size original - same access rules as get_stored_file_content."""
@@ -2178,12 +2181,10 @@ def get_stored_file_thumbnail(
     thumbnail_path = service.ensure_thumbnail(db, stored_file, settings.storage_root)
     if thumbnail_path is None:
         raise HTTPException(status_code=404, detail="Keine Vorschau verfügbar")
-    return release_for_stream(db, FileResponse(
-        path=thumbnail_path,
-        media_type="image/jpeg",
-        # Same immutability as get_stored_file_content above - once generated, a thumbnail never
-        # changes for a given stored_file id, so it's safe to cache far longer than a day.
-        headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=604800, immutable"},
+    # Prüfung je Abruf (R-17): der Browser behält das Vorschaubild, fragt aber jedes Mal nach -
+    # ein entzogenes Leserecht oder eine hochgestufte Datei wirkt sofort (304 ohne Inhalt sonst).
+    return release_for_stream(db, revalidated_file_response(
+        request, thumbnail_path, media_type="image/jpeg", headers={"X-Content-Type-Options": "nosniff"},
     ))
 
 
@@ -2193,6 +2194,7 @@ def get_stored_file_display(
     w: int = Query(1280),
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
+    request: Request = None,  # type: ignore[assignment]  # None nur bei direktem Aufruf in Tests
 ):
     """Ansichtsstufe für den Foto-Viewer (1.12, services/photo_display_cache.py): verkleinert,
     ohne Metadaten, aus einem lokalen LRU-Cache. Gleiche Rechte- und Scanprüfungen wie /content und
@@ -2232,12 +2234,12 @@ def get_stored_file_display(
         )
     if content is None:
         raise HTTPException(status_code=404, detail="Keine Ansicht verfügbar")
-    return Response(
-        content=content,
-        media_type=photo_display_cache.DISPLAY_MEDIA_TYPE,
-        # 7 Tage wie /content und /thumbnail (Rechteentzug wirkt im Browser-Cache spätestens dann)
-        headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=604800, immutable"},
-    )
+    # Prüfung je Abruf wie /content und /thumbnail (R-17): 304, wenn der Browser diese Fassung hat
+    headers = {"X-Content-Type-Options": "nosniff", "Cache-Control": REVALIDATE, "ETag": content_etag(content)}
+    unchanged = not_modified(request, headers["ETag"], headers)
+    if unchanged is not None:
+        return unchanged
+    return Response(content=content, media_type=photo_display_cache.DISPLAY_MEDIA_TYPE, headers=headers)
 
 
 @router.get("/stored-files/{stored_file_id}/download")
@@ -2426,6 +2428,8 @@ def list_albums(db: Session = Depends(get_db), user: CurrentUser = Depends(get_c
     own_album_ids = [entry.album.id for entry in entries if entry.album.tenant_id == user.current_tenant_id]
     foreign_entries = [entry for entry in entries if entry.album.tenant_id != user.current_tenant_id]
     shared_ids = photo_album_share_service.shared_album_ids(db, own_album_ids)
+    # Markierung «Geteilt» (K4): aktive geteilte Links des eigenen Mandanten auf eigene Alben
+    linked_ids = share_link_service.albums_with_active_link(db, user.current_tenant_id, own_album_ids)
     # Gesammelt statt je Album (vorher drei Abfragen pro Album).
     shares_by_album = photo_album_share_service.list_shares_for_albums(db, own_album_ids, owner_tenant_id=user.current_tenant_id)
     # Name des Eigentümers nur bei Trust (wie /tenants/lookup und der Teilen-Dialog). Angenommene
@@ -2485,6 +2489,7 @@ def list_albums(db: Session = Depends(get_db), user: CurrentUser = Depends(get_c
                 shared_with=shared_with,
                 my_share=my_share,
                 is_shared=not is_owner or entry.album.id in shared_ids,
+                shared_by_link=entry.album.id in linked_ids,
                 pending_share_count=entry.pending_share_count,
             )
         )

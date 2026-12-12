@@ -13,8 +13,9 @@
 7. Rechte kürzen (``rights.cut_user``).
 8. Bereich: Vereins-Obergrenze ∧ Verbindung ∧ Leserecht (``Principal.area_denial``).
 9. ``require_permission`` mit dem gekürzten Benutzer (in ``tools/registry.py``), dann Service.
-10. Ausgabe nur über ``emit``: Prüfung der ausgegebenen Objekte gegen den Filter, Rahmen gegen
-    Prompt-Injection, Grössen- und Mengenlimits, Zugriffsprotokoll.
+10. Ausgabe nur über ``emit``: Prüfung der ausgegebenen Objekte gegen den Filter und gegen die
+    Stufe (1.15, K4: höchstens «intern», ``Principal.clearance``), Rahmen gegen Prompt-Injection,
+    Grössen- und Mengenlimits, Zugriffsprotokoll.
 
 Rollen, Rechte und Features kommen bei jedem Aufruf frisch aus der Datenbank (build_current_user).
 """
@@ -65,6 +66,14 @@ class Principal:
     @property
     def tenant_id(self) -> int:
         return self.connection.tenant_id
+
+    @property
+    def clearance(self):
+        """Höchste Stufe, die diese Verbindung je ausgibt (Kanal connector: «intern», nie über der
+        Rolle). Vertrauliches geht nie über den Connector; ein Opt-in kommt frühestens 1.16."""
+        from app.services.content_access import clearance_for
+
+        return clearance_for(self.user, "connector")
 
     def area_denial(self, area: str) -> str | None:
         """Warum ``area`` gerade nicht abrufbar ist (None = erlaubt)."""
@@ -243,6 +252,10 @@ def emit(db: Session, principal: Principal, output: Output) -> Emitted:
         if not set(ids) <= allowed:
             _logger.error("claude-connector: Nachprüfung verwirft Objekte (Bereich %s)", area)
             raise NotFound()
+        if not set(ids) <= classification_allowed(db, principal, area, ids):
+            # Harte Grenze K4: eine Quelle hat etwas über «intern» geliefert - lieber nichts
+            _logger.error("claude-connector: Stufe über der Obergrenze (Bereich %s)", area)
+            raise NotFound()
     payload = json.dumps(output.data, ensure_ascii=False, default=str)
     parts = [f"[hocX] {DATA_NOTICE}", "Metadaten (JSON):", payload]
     # Zufällige Kennung je Antwort: Text aus den Daten (z. B. Einreichungen Aussenstehender) kann den
@@ -259,6 +272,55 @@ def emit(db: Session, principal: Principal, output: Output) -> Emitted:
     image_bytes = sum(len(data) for data, _ in output.images)
     return Emitted(text=text, images=output.images, bytes_out=len(text.encode("utf-8")) + image_bytes,
                    object_ids=[public_id for _, public_id in output.items])
+
+
+def classification_allowed(db: Session, principal: Principal, area: str, ids: list[uuid.UUID]) -> set[uuid.UUID]:
+    """Teilmenge von ``ids`` höchstens auf der Stufe der Verbindung (K4). Unabhängig von den
+    Quellen (die schon filtern) - eine zweite Prüfung jedes ausgegebenen Objekts in ``emit``.
+    Pendenzen erben die Stufe ihres Protokolls, Abgaben die des Auftrags; Dateien und Fotos tragen
+    ihre eigene. Unbekannter Bereich: nichts (fail closed)."""
+    from sqlalchemy import literal, or_
+
+    from app.models import Event, Protocol, ProtocolElement, ProtocolElementBlock, ProtocolTodo, StoredFile, SubmissionAssignment
+
+    from app.services.content_access import INTERNAL as INTERNAL_LEVEL, stored_file_within
+
+    unique = list(dict.fromkeys(ids))
+    if not unique:
+        return set()
+    clearance = principal.clearance
+    tenant_id = principal.tenant_id
+
+    def files() -> set[uuid.UUID]:
+        # Datei und jeder Kontext (Protokoll, Auftrag) höchstens auf der Stufe der Verbindung
+        return set(db.scalars(select(StoredFile.public_id).where(
+            StoredFile.public_id.in_(unique), StoredFile.tenant_id == tenant_id, stored_file_within(clearance.max_level),
+        )))
+
+    if area in ("photos", "files"):
+        return files()
+    if area == "protocols":
+        return set(db.scalars(select(Protocol.public_id).where(Protocol.public_id.in_(unique), clearance.allows(Protocol))))
+    if area == "events":
+        return set(db.scalars(select(Event.public_id).where(Event.public_id.in_(unique), clearance.allows(Event))))
+    if area == "todos":
+        protocol_ok = (
+            select(ProtocolElementBlock.id)
+            .join(ProtocolElement, ProtocolElement.id == ProtocolElementBlock.protocol_element_id)
+            .join(Protocol, Protocol.id == ProtocolElement.protocol_id)
+            .where(ProtocolElementBlock.id == ProtocolTodo.protocol_element_block_id, clearance.allows(Protocol))
+            .exists()
+        )
+        # Freie Pendenzen sind fest «intern» (F8); aus Protokollen erben sie dessen Stufe
+        free_ok = ProtocolTodo.protocol_element_block_id.is_(None) & literal(clearance.can_see(INTERNAL_LEVEL, tenant_id=tenant_id))
+        return set(db.scalars(select(ProtocolTodo.public_id).where(
+            ProtocolTodo.public_id.in_(unique), ProtocolTodo.tenant_id == tenant_id, or_(free_ok, protocol_ok),
+        )))
+    if area == "submissions":
+        assignments = set(db.scalars(select(SubmissionAssignment.public_id).where(
+            SubmissionAssignment.public_id.in_(unique), clearance.allows(SubmissionAssignment))))
+        return assignments | files()
+    return set()
 
 
 def elapsed_ms(started: float) -> int:
