@@ -1,6 +1,6 @@
 """Anwesenheit pro Termin (hocX 1.16, Pakete A1-A4; Konzept 2026-12-11, Entscheide Q1-Q12).
 
-Eine Zeile je Person und Termin (``event_attendance``, Migration 1120) trägt zwei getrennte Angaben:
+Eine Zeile je Person und Termin (``event_attendance``, Migration 1130) trägt zwei getrennte Angaben:
 
 - **Rückmeldung** der Person vorab: offen · zugesagt · abgemeldet (mit Grund in
   ``event_attendance_reason``), wer/wann/Kanal, «verspätet abgemeldet» nach der Frist.

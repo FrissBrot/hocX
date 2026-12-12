@@ -1,4 +1,4 @@
-"""Deploy-naher Migrationstest für 1120_event_attendance.
+"""Deploy-naher Migrationstest für 1130_event_attendance.
 
 Bildet den Deploy ab (backend/tests/migration_deploy.py): Stand des letzten Release-Tags (1010_log_chain_verify_batches),
 Daten in ALLEN von der Migration berührten Tabellen, dann ``alembic upgrade head`` in einer
@@ -17,7 +17,7 @@ pytestmark = pytest.mark.serial
 
 # Stand des letzten Release-Tags v1.14.0 (beim Anlegen ermittelt; bei Rebase auf neueren Release anpassen)
 BASE_REVISION = "1010_log_chain_verify_batches"
-REVISION = "1120_event_attendance"
+REVISION = "1130_event_attendance"
 
 
 def _seed(engine) -> dict:
@@ -107,7 +107,7 @@ def _assert_upgraded(engine, ids: dict) -> None:
 
 
 def test_deploy_upgrade_from_last_release_downgrade_and_upgrade_again():
-    with deploy_db("m1120") as (url, engine):
+    with deploy_db("m1130") as (url, engine):
         head = version(engine)
         ids = deploy_upgrade(url, engine, BASE_REVISION, _seed)
         _assert_upgraded(engine, ids)
