@@ -602,19 +602,14 @@ span.todo-board-card-title { cursor: inherit; }
 .todo-board-card-more { margin-left: auto; padding: 0 var(--space-2); border-radius: var(--radius-pill); background: var(--neutral-bg); color: var(--neutral-fg); font-weight: 700; }
 
 /* Kalender (Dialog): Kopf, Raster und rechte Spalte randlos, Trennlinien statt Rahmen */
-.todo-calendar-modal.modal-shell { padding: 0; }
+/* Kalender als dritte Ansicht der Seite (1.15, components/todos/todo-calendar-view.tsx) */
+.todo-calendar-view { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--panel-solid); overflow: hidden; }
 
-.todo-calendar-modal.modal-fullscreen { height: calc(100dvh - 40px); }
-
-.todo-calendar-modal .modal-header { align-items: center; margin: 0; padding: var(--space-4) var(--space-5) var(--space-4) var(--space-6); border-bottom: 1px solid var(--border); }
-
-.todo-calendar-modal .modal-header-actions { align-items: center; }
-
-.todo-calendar-modal .modal-content { display: flex; min-height: 0; padding: 0; overflow: hidden; }
+.todo-calendar-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) var(--space-4) var(--space-3) var(--space-5); border-bottom: 1px solid var(--border); }
 
 .todo-calendar-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-6); }
 
-.todo-calendar-modal .modal-header h2.todo-calendar-month { min-width: 9ch; margin: 0; font-family: var(--font-serif); font-size: var(--text-3xl); font-weight: 700; line-height: var(--leading-tight); letter-spacing: -0.01em; }
+.todo-calendar-view h2.todo-calendar-month { min-width: 9ch; margin: 0; font-family: var(--font-serif); font-size: var(--text-3xl); font-weight: 700; line-height: var(--leading-tight); letter-spacing: -0.01em; }
 
 .todo-calendar-nav { display: inline-flex; align-items: center; gap: var(--space-2); }
 
@@ -657,7 +652,7 @@ span.todo-board-card-title { cursor: inherit; }
 .todo-calendar-dot { display: inline-block; flex-shrink: 0; width: 8px; height: 8px; border-radius: 50%; background: var(--success); }
 
 /* Layout: Raster links, rechte Spalte scrollt eigenständig */
-.todo-calendar { display: grid; grid-template-columns: minmax(0, 1fr) 320px; flex: 1; min-height: 0; width: 100%; }
+.todo-calendar { display: grid; grid-template-columns: minmax(0, 1fr) 320px; flex: 1; min-height: 640px; width: 100%; }
 
 .todo-calendar-grid { display: flex; flex-direction: column; min-height: 0; overflow: auto; }
 
@@ -772,23 +767,17 @@ button.todo-calendar-side-card:hover { border-color: var(--border-strong); }
 
 @media (max-width: 900px) {
   /* Rechte Spalte unter das Raster, der ganze Inhalt scrollt gemeinsam */
-  .todo-calendar-modal .modal-content { display: block; overflow-y: auto; }
-  .todo-calendar { display: flex; flex-direction: column; min-height: 100%; }
+  .todo-calendar { display: flex; flex-direction: column; min-height: 0; }
   .todo-calendar-grid { flex: none; overflow: visible; }
   .todo-calendar-side { flex: 1; overflow: visible; border-left: 0; border-top: 1px solid var(--border); }
 }
 
 @media (max-width: 640px) {
-  .todo-v2-table th:nth-child(3), .todo-v2-table td.todo-v2-assigned-cell { display: none; }
-  .todo-v2-table th:nth-child(4) { width: 120px; }
-  .todo-calendar-modal.modal-fullscreen { width: 100%; height: 100%; max-height: 100%; border-radius: var(--radius-lg); }
-  .todo-calendar-modal .modal-header { flex-wrap: wrap; gap: var(--space-3); padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4); }
-  .todo-calendar-modal .modal-header > .todo-calendar-head { flex: 1; min-width: 0; }
-  .todo-calendar-head { justify-content: space-between; gap: var(--space-2); }
-  .todo-calendar-modal .modal-header h2.todo-calendar-month { min-width: 0; font-size: var(--text-xl); white-space: nowrap; }
-  .todo-calendar-modal .modal-header-actions { order: 1; width: 100%; }
-  .todo-calendar-modal .modal-header-actions .modal-close { position: absolute; top: var(--space-3); right: var(--space-3); }
-  .todo-calendar-modal .modal-header > .todo-calendar-head { padding-right: 52px; }
+  .todo-v2-table:not(.todo-v2-table-personal) th:nth-child(3), .todo-v2-table td.todo-v2-assigned-cell { display: none; }
+  .todo-v2-table:not(.todo-v2-table-personal) th:nth-child(4) { width: 120px; }
+  .todo-calendar-toolbar { padding: var(--space-3); }
+  .todo-calendar-head { flex: 1; justify-content: space-between; gap: var(--space-2); min-width: 0; }
+  .todo-calendar-view h2.todo-calendar-month { min-width: 0; font-size: var(--text-xl); white-space: nowrap; }
   .todo-calendar-filters { flex: 1; }
   .todo-calendar-filter { flex: 1; justify-content: center; padding: 0 var(--space-2); }
   .todo-calendar-weekday { padding: var(--space-2) var(--space-1); font-size: var(--text-xs); text-align: center; letter-spacing: 0.02em; }
@@ -869,4 +858,53 @@ button.todo-calendar-side-card:hover { border-color: var(--border-strong); }
 @media (max-width: 640px) {
   .todo-collective-assigned .todo-collective-progress-bar { display: none; }
   .todo-collective-counts { gap: var(--space-3); }
+}
+
+/* ── Liste nach Design «Pendenzen neu» (1.15, Paket A: s1, s2, s6) ─────────────────────────── */
+/* Person einer Sammelpendenz (Einzelzeile): Zeichen statt Abhak-Feld */
+.todo-v2-digest-mark { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); }
+.todo-v2-digest-mark .todo-v2-icon { width: 13px; height: 13px; }
+
+/* Aufgeklappte Personen: Status als Badge, laufende Busse daneben */
+.todo-collective-member-badges { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
+
+/* «Meine Aufgaben»: ohne Spalte «Verantwortlich», dafür «Datei hochladen» in der Zeile */
+.todo-v2-table-personal th:nth-child(3) { width: 200px; }
+.todo-v2-table-personal th:nth-child(4) { width: 190px; }
+.todo-v2-action-cell { text-align: right; }
+.todo-v2-upload { display: inline-flex; align-items: center; gap: var(--space-2); padding-inline: var(--space-3); white-space: nowrap; }
+
+/* Zustand «Lädt»: Platzhalter-Zeilen (loading.tsx und Kalender beim ersten Laden) */
+.todo-skeleton { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; }
+.todo-skeleton-row { display: grid; grid-template-columns: 52px minmax(0, 1fr) clamp(160px, 22%, 240px) 200px; align-items: center; gap: var(--space-3); min-height: 56px; padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--border); }
+.todo-skeleton-row:last-child { border-bottom: 0; }
+.todo-skeleton-check { width: 18px; height: 18px; border-radius: var(--radius-xs); }
+.todo-skeleton-task { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.todo-skeleton-sub { height: 10px; }
+.todo-skeleton-w26 { width: 26%; }
+.todo-skeleton-w28 { width: 28%; }
+.todo-skeleton-w30 { width: 30%; }
+.todo-skeleton-w33 { width: 33%; }
+.todo-skeleton-w35 { width: 35%; }
+.todo-skeleton-w38 { width: 38%; }
+.todo-skeleton-w40 { width: 40%; }
+.todo-skeleton-w41 { width: 41%; }
+.todo-skeleton-w46 { width: 46%; }
+.todo-skeleton-w50 { width: 50%; }
+.todo-skeleton-w55 { width: 55%; }
+.todo-skeleton-w58 { width: 58%; }
+.todo-skeleton-w62 { width: 62%; }
+.todo-skeleton-w70 { width: 70%; }
+.todo-loading { display: grid; gap: var(--space-4); }
+.todo-loading-summary { width: 160px; margin-top: var(--space-2); }
+.todo-loading-filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.todo-loading-chip { width: 150px; height: var(--button-height); border-radius: var(--radius-sm); }
+.todo-loading-search { flex: 1; min-width: 160px; max-width: 320px; height: var(--button-height); margin-left: auto; border-radius: var(--radius-sm); }
+
+@media (max-width: 640px) {
+  .todo-skeleton-row { grid-template-columns: 32px minmax(0, 1fr) 80px; padding: var(--space-3); }
+  .todo-skeleton-row > :nth-child(3) { display: none; }
+  .todo-v2-table-personal th:nth-child(3) { width: 120px; }
+  .todo-v2-table-personal th:nth-child(4) { width: 64px; }
+  .todo-v2-upload { padding-inline: var(--space-2); }
 }

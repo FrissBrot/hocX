@@ -42,8 +42,20 @@ Jede Pendenz hat einen Status:
 | **Abgebrochen** | Wird nicht mehr gemacht. Gilt nicht als Verspätung. |
 
 Den Status änderst du direkt in der Liste oder im Pendenz-Popup. Wer eine Pendenz erledigt,
-hakt sie damit ab. Wird eine erledigte Pendenz später nochmals bearbeitet (z. B. eine Notiz
+hakt sie damit ab. Kann der Status nicht gespeichert werden (z. B. ohne Verbindung), springt er
+zurück und eine Meldung «Status nicht gespeichert – «…» ist wieder offen.» bietet **Erneut
+versuchen** an. Wird eine erledigte Pendenz später nochmals bearbeitet (z. B. eine Notiz
 ergänzt), bleibt das Erledigungsdatum gleich.
+
+## Ansichten: Liste, Board, Kalender {#ansichten}
+
+Oben rechts wechselst du zwischen **Liste**, **Board** und **Kalender** (Pfeiltasten im
+Umschalter). Die Liste gruppiert nach Fälligkeit, das Board zeigt die Pendenzen je Person, der
+Kalender die Fälligkeiten und Termine eines Monats mit «Überfällig» und «Ohne festes Datum» daneben.
+Suche und Tag gelten in allen drei Ansichten. Unter «Meine Aufgaben» gibt es Liste und Kalender;
+statt der Spalte «Zugewiesen» steht dort bei einer eigenen Pendenz mit Abgabe der Knopf **Datei
+hochladen**, der die Pendenz mit der Ablage öffnet. Während die Seite lädt, zeigt sie
+Platzhalter-Zeilen.
 
 ## Fälligkeit {#faelligkeit}
 
@@ -146,13 +158,19 @@ erledigt, eine neu hinzugefügte Person bekommt ihr eigenes Abgabefeld. Mehr in 
 
 **Fristen bei einer Abgabe.** Kommt eine Sammelpendenz aus einer Abgabe (Termin- oder Listen-Abgabe
 oder eingesammelt), hat jede Person die Frist ihres Abgabefelds – die Fristen können also
-verschieden sein. Die Sammelpendenz steht in der Gruppe «Schliesst mit Abgabe»; unter «Mit Abgabe»
-zeigt sie die früheste Frist der noch offenen Personen, z. B. «Nächste Frist 23.01. · 1 überfällig»,
-rot bzw. orange, wenn eine Frist verpasst ist oder bald kommt. Personen, deren Frist verpasst ist
-oder in den nächsten 14 Tagen kommt, stehen zusätzlich einzeln in «Überfällig» bzw. «Nächste 14
-Tage» (Aufgabe, Person, Frist, «Aus Sammelpendenz «…»»); ein Klick öffnet die Sammelpendenz. Das
-gilt auch auf dem Smartphone. Aufgeklappt zeigt jede Person ihre Frist («Frist …») bzw. «seit …
-überfällig». Einzeln sieht diese Zeilen nur, wer die Sammelpendenz sieht; wer nur seine eigene
+verschieden sein. Eine Sammelpendenz aus einer Termin- oder Listen-Abgabe steht in der Gruppe
+«Schliesst mit Abgabe»; unter «Mit Abgabe» zeigt sie die früheste Frist der noch offenen Personen,
+z. B. «Nächste Frist 23.01. · 1 überfällig», rot bzw. orange, wenn eine Frist verpasst ist oder bald
+kommt. Eine **eingesammelte** Sammelpendenz mit gemeinsamer Frist steht dagegen nach Datum
+einsortiert (z. B. unter «Später»), solange jede offene Person eine Frist hat; massgebend ist die
+früheste offene Frist. Weicht die Frist einer Person ab, steht sie daneben, z. B. «31.01. · in 7
+Wochen · Rahel bis 28.02.». Personen, deren Frist verpasst ist oder in den nächsten 14 Tagen kommt,
+stehen bei einer Termin- oder Listen-Abgabe zusätzlich einzeln in «Überfällig» bzw. «Nächste 14
+Tage» (Aufgabe, Person, Frist, «Aus Sammelpendenz «…» · erledigt sich mit der Datei»), ohne
+Abhak-Feld – sie erledigen sich mit der Datei; ein Klick öffnet die Sammelpendenz. Das gilt auch auf
+dem Smartphone. Aufgeklappt zeigt jede Person ihren Status («Offen», «In Arbeit», «Erledigt»,
+«Abgebrochen»), «eingereicht …» bzw. «erledigt …», ihre Frist («Frist …», bald fällig mit «in …
+Tagen») bzw. «seit … überfällig» und, wenn eine Busse läuft, «Busse läuft». Einzeln sieht diese Zeilen nur, wer die Sammelpendenz sieht; wer nur seine eigene
 Pendenz trägt, sieht wie bisher nur diese.
 
 **Anlass, «öffnet am» und laufende Busse je Person.** Bei einer Termin- oder Listen-Abgabe kennt jede
@@ -160,6 +178,25 @@ Person zusätzlich ihren Anlass (Termin mit Datum bzw. Listeneintrag) und, solan
 nicht offen ist, das Datum «öffnet am». Läuft für eine Person eine Busse, ist das vermerkt («Busse
 läuft»); der Betrag erscheint nur mit Kassen- oder Berichtsrecht. Ist der Bussen-Schalter der
 Organisation aus, gibt es keinen Hinweis auf Bussen.
+
+**Dialog der Sammelpendenz.** Oben stehen drei Kennzahlen: **Erledigt** (z. B. «1 von 9»),
+**Überfällig** (mit «am längsten seit … Tagen») und **Nächste Frist** (Person und «in … Tagen»). Die
+Personen filterst du nach Alle, Offen, **Überfällig**, **Öffnet später** (Abgabefeld noch nicht offen)
+und Erledigt. Die Tabelle zeigt je Person **Anlass** (nur bei Termin- und Listen-Abgaben), Status,
+**Frist** («seit … überfällig», «in … Tagen», «erledigt …» bzw. «eingereicht …») und mit Kassen- oder
+Berichtsrecht die Spalte **Busse** («läuft · CHF …»); ohne dieses Recht steht beim Status nur
+«Busse läuft». Das Menü **Aktionen für …** je Person bietet **Pendenz öffnen**, bei einer Abgabe
+**Abgabefeld öffnen** und bei einer von Hand erfassten Sammelpendenz **… entfernen**.
+
+Läuft eine Abgabe, zeigt der Kasten «Abgabe «…» läuft» die Zahl der Abgabefelder und **In Abgaben
+öffnen**. Bei einer Sammelpendenz aus einer Termin- oder Listen-Abgabe gibt es kein «Offene
+abbrechen und abschliessen»; Abgabefelder schliesst du in den Abgaben. «Fällig» heisst dort «Je
+Person · Frist des Abgabefelds».
+
+Mit dem Zusatzmodul [Pendenzen-Bussen](bussen.md) fasst eine Zeile die Busse in Klartext zusammen,
+z. B. «Busse: Regel «Verspätet» (automatisch) · 2 laufen · 0 eingefroren». Mit Kassenrecht schaltet
+**Busse bei verpasster Frist** zwischen automatisch nach Regeln und keiner Busse um (gilt nach
+«Speichern»); Regel, fixer Betrag und Tarife stellst du wie bisher im Kasten «Busse» darunter ein.
 
 ## Abgabe-Pendenzen {#abgabe-pendenzen}
 

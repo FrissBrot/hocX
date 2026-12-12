@@ -30,10 +30,29 @@ export type TodoDueInfo = {
   next?: TodoCollectiveNext | null;
 };
 
+/** Offene Personen-Status einer Sammelpendenz (wie das Backend, _OPEN_CODES). */
+function memberIsOpen(code: string | null | undefined): boolean {
+  return code === "open" || code === "in_progress" || !code;
+}
+
+/** Eingesammelte Sammelpendenz mit gemeinsamer Frist (Entscheid 12.12.2026, 1.15): «Als Abgabe
+ * einsammeln» aus einer Sammelpendenz mit Datum. Die Eltern-Pendenz gehört nicht selbst zur Abgabe
+ * (nur ihre Kinder), hat ein Datum, und jede offene Person hat eine Frist. Sie steht nach Datum
+ * einsortiert; Termin-/Listen-Abgaben (Eltern-Pendenz mit eigener Abgabe) bleiben unter «Schliesst
+ * mit Abgabe». */
+export function isCollectedWithDate(todo: TodoListItem): boolean {
+  if (todo.completion_mode !== "individual" || todo.submission_assignment_id || !todo.collective_with_submission) return false;
+  if (!todo.resolved_due_date) return false;
+  return (todo.collective_members ?? []).every((member) => !memberIsOpen(member.todo_status_code) || !!member.due);
+}
+
 /** Sammelpendenz, deren Personen Abgabefelder mit eigener Frist haben (Termin-/Listen-Abgabe oder
- * eingesammelt): sie steht unter «Schliesst mit Abgabe», massgebend ist das früheste offene Kind. */
+ * eingesammelt ohne gemeinsame Frist): sie steht unter «Schliesst mit Abgabe», massgebend ist das
+ * früheste offene Kind. Eingesammelte mit gemeinsamer Frist: siehe isCollectedWithDate. */
 export function isSubmissionCollective(todo: TodoListItem): boolean {
-  return todo.completion_mode === "individual" && !!(todo.collective_with_submission || todo.submission_assignment_id);
+  if (todo.completion_mode !== "individual") return false;
+  if (todo.submission_assignment_id) return true;
+  return !!todo.collective_with_submission && !isCollectedWithDate(todo);
 }
 
 function collectiveDueInfo(todo: TodoListItem, today: string): TodoDueInfo {
@@ -61,7 +80,11 @@ export function collectiveDigestChildren(todos: TodoListItem[], today: string): 
 
 export function dueInfo(todo: TodoListItem, today: string): TodoDueInfo {
   if (isSubmissionCollective(todo)) return collectiveDueInfo(todo, today);
-  const date = todo.resolved_due_date ? todo.resolved_due_date.slice(0, 10) : null;
+  // Eingesammelte Sammelpendenz mit gemeinsamer Frist: massgebend ist die früheste offene Frist
+  // (weicht eine Person ab, zeigt die Liste sie zusätzlich, collectiveDeviation)
+  const collected = isCollectedWithDate(todo);
+  const dateSource = collected && todo.collective_next_due ? todo.collective_next_due : todo.resolved_due_date;
+  const date = dateSource ? dateSource.slice(0, 10) : null;
   const days = date ? daysBetween(today, date) : null;
   const done = isTodoDone(todo);
   let kind: TodoDueKind;
@@ -81,7 +104,7 @@ export function dueInfo(todo: TodoListItem, today: string): TodoDueInfo {
   }
   let tone: TodoDueTone = "normal";
   if (done) tone = "done";
-  else if (days !== null && days < 0) tone = "overdue";
+  else if ((days !== null && days < 0) || (collected && (todo.collective_overdue ?? 0) > 0)) tone = "overdue";
   else if (days !== null && days <= SOON_DAYS) tone = "soon";
   return { kind, date, days, group: done ? "done" : group, tone };
 }
@@ -194,10 +217,25 @@ export function firstName(name: string): string {
   return name.trim().split(/\s+/)[0] ?? name;
 }
 
-/** Frist einer Person in der aufgeklappten Sammelpendenz: «seit N Tagen überfällig» oder «Frist TT.MM.JJJJ». */
+/** Frist einer Person in der aufgeklappten Sammelpendenz: «seit N Tagen überfällig», bald fällig
+ * «Frist TT.MM.JJJJ · in N Tagen», sonst «Frist TT.MM.JJJJ». */
 export function memberDueLabel(due: string | null | undefined, today: string, t: TFunc): { label: string; tone: TodoDueTone } | null {
   if (!due) return null;
   const days = daysBetween(today, due.slice(0, 10));
   if (days < 0) return { label: t("v2.overdueSinceDays", { count: -days }), tone: "overdue" };
-  return { label: t("v2.memberDue", { date: formatDate(due) }), tone: days <= SOON_DAYS ? "soon" : "normal" };
+  if (days <= SOON_DAYS) return { label: t("v2.memberDueSoon", { date: formatDate(due), count: days }), tone: "soon" };
+  return { label: t("v2.memberDue", { date: formatDate(due) }), tone: "normal" };
+}
+
+/** Abweichende Frist in der Eltern-Zeile («· Rahel bis 28.02.»): offene Personen, deren Frist nicht
+ * die angezeigte ist. Erste nach Datum mit Vorname, dazu die Zahl der weiteren. Nur für Konten, die
+ * die Eltern-Pendenz sehen (dort stehen die Namen ohnehin in der aufgeklappten Liste). */
+export function collectiveDeviation(todo: TodoListItem, shownDate: string | null): { name: string; date: string; more: number } | null {
+  if (!shownDate) return null;
+  const deviating = (todo.collective_members ?? [])
+    .filter((member) => memberIsOpen(member.todo_status_code) && member.due && member.due.slice(0, 10) !== shownDate)
+    .sort((a, b) => (a.due ?? "").localeCompare(b.due ?? ""));
+  if (deviating.length === 0) return null;
+  const first = deviating[0];
+  return { name: firstName(first.name ?? "?"), date: (first.due ?? "").slice(0, 10), more: deviating.length - 1 };
 }

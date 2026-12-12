@@ -1,0 +1,38 @@
+/* Detail der Sammelpendenz (1.15, Design «Pendenzen neu» s3, Paket C): components/todos/todo-collective.tsx
+   und todo-collective-members.tsx. Eigenes Bündel, das der Dialog selbst importiert; die Liste lädt den
+   Dialog erst beim Öffnen (next/dynamic), damit bleibt das CSS aus dem Routen-Bundle (Bundle-Budget). */
+.todo-coll-kpis {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.todo-coll-kpis .stat-tile-value { font-size: var(--text-xl); }
+
+.todo-coll-hint { display: block; }
+
+.todo-coll-over { color: var(--danger-fg); }
+.todo-coll-soon { color: var(--warning-fg); }
+
+.todo-coll-open-submission { white-space: nowrap; }
+
+.todo-coll-table .todo-coll-person { display: inline-flex; align-items: center; gap: var(--space-2); }
+.todo-coll-row-closed .todo-coll-person { color: var(--muted); }
+.todo-coll-occasion,
+.todo-coll-due { display: inline-flex; flex-direction: column; gap: 2px; }
+.todo-coll-due-sub { font-size: var(--text-xs); }
+.todo-coll-status { display: inline-flex; align-items: center; gap: var(--space-1); flex-wrap: wrap; }
+.todo-coll-actions { width: 1%; text-align: right; }
+
+.todo-coll-fine {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.todo-coll-fine-line { margin: 0; font-size: var(--text-sm); }
+
+@media (max-width: 640px) {
+  .todo-coll-kpis { grid-template-columns: minmax(0, 1fr); }
+}
