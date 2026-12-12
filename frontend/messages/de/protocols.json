@@ -804,5 +804,48 @@
     "apiErrors": {
       "circle_archived": "Archivierte Lesekreise lassen sich nicht neu wählen."
     }
+  },
+  "classification": {
+    "open": "Klassifizierung: {level} – Details",
+    "modalTitle": "Klassifizierung",
+    "loading": "Wird geladen …",
+    "loadFailed": "Die Klassifizierung konnte nicht geladen werden.",
+    "levelHelp": {
+      "public": "Öffentlich: darf auch ausserhalb der Organisation gezeigt werden.",
+      "internal": "Intern: lesen alle, die das Protokoll lesen dürfen.",
+      "confidential": "Vertraulich: lesen nur Personen, deren Rolle «Vertraulich» sieht und die mit dem zweiten Faktor angemeldet sind – in einem Lesekreis auch die Protokollführung des Kreises (mit zweitem Faktor).",
+      "strictly_confidential": "Streng vertraulich: nur im Tresor."
+    },
+    "reason": {
+      "fines": "Bussen",
+      "personnel": "Ein- und Austritte"
+    },
+    "projectedMinimum": "Enthält {reasons}: beim Abschliessen wird das Protokoll mindestens «{level}».",
+    "exceptionActive": "Enthält {reasons}, bleibt aber «Intern»: die Organisation und diese Sitzungsvorlage erlauben das.",
+    "legacyHint": "Enthält {reasons}. Das Protokoll stammt aus der Zeit vor der Klassifizierung und bleibt «Intern», bis es jemand hochstuft.",
+    "minimumHint": "Mindeststufe aus dem Inhalt: «{level}». Tiefer geht es nur über die Ausnahme der Organisation.",
+    "label": "Stufe",
+    "chooseHelp": "Hochstufen dürfen alle, die das Protokoll bearbeiten. Herabstufen braucht eine Begründung und die Bestätigung mit dem zweiten Faktor.",
+    "finalHint": "Ein abgeschlossenes Protokoll behält seine Stufe (sie steht im PDF). Zum Ändern das Protokoll wieder öffnen.",
+    "lowerTitle": "Stufe senken",
+    "lowerDescription": "Danach lesen mehr Personen das Protokoll. Die Begründung wird mit deinem Namen gespeichert.",
+    "lowerConfirm": "Stufe senken",
+    "stepUpDescription": "Bestätige das Senken der Stufe mit deinem zweiten Faktor.",
+    "saved": "Klassifizierung gespeichert",
+    "saveFailed": "Die Klassifizierung konnte nicht gespeichert werden.",
+    "apiErrors": {
+      "classification_level_invalid": "Diese Stufe ist für Protokolle nicht wählbar.",
+      "classification_protocol_final": "Das Protokoll ist abgeschlossen. Zum Ändern zuerst wieder öffnen.",
+      "classification_reason_required": "Bitte eine Begründung angeben.",
+      "classification_above_clearance": "Diese Stufe kannst du nicht wählen: danach dürftest du das Protokoll selbst nicht mehr lesen.",
+      "classification_mfa_required": "Zum Senken der Stufe musst du mit dem zweiten Faktor angemeldet sein.",
+      "classification_exception_not_allowed": "Die Organisation erlaubt diese Ausnahme nicht (Zugriff › Sicherheit).",
+      "classification_not_held": "Diese Stufe kannst du nicht vergeben, weil deine Rolle sie nicht sieht."
+    },
+    "templateLabel": "Klassifizierung neuer Protokolle",
+    "templateHelp": "Neue Protokolle dieser Vorlage starten mit dieser Stufe. Bussen oder Ein- und Austritte machen ein Protokoll beim Abschliessen ohnehin «Vertraulich».",
+    "templateException": "Protokolle dürfen trotz Bussen oder Ein- und Austritten «Intern» bleiben",
+    "templateExceptionHelp": "Nur möglich, wenn die Organisation das unter Zugriff › Sicherheit erlaubt.",
+    "templateStepUp": "Bestätige die Änderung der Klassifizierung mit deinem zweiten Faktor."
   }
 }

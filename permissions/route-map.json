@@ -1648,6 +1648,12 @@
         "submissions.read"
       ]
     },
+    "GET /api/classification/deviations": {
+      "handler": "classification.get_classification_deviations",
+      "requires": [
+        "settings.manage"
+      ]
+    },
     "GET /api/classification/policy": {
       "handler": "classification.get_classification_policy",
       "requires": [
@@ -4459,6 +4465,18 @@
       "handler": "todos.list_protocol_block_todos",
       "requires": [
         "meetings.read"
+      ]
+    },
+    "GET /api/protocols/{protocol_id}/classification": {
+      "handler": "classification.get_protocol_classification",
+      "requires": [
+        "meetings.read"
+      ]
+    },
+    "PUT /api/protocols/{protocol_id}/classification": {
+      "handler": "classification.put_protocol_classification",
+      "requires": [
+        "meetings.edit"
       ]
     },
     "GET /api/protocols/{protocol_id}/cycle-events": {

@@ -16,7 +16,7 @@ from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
-from sqlalchemy import and_, false, or_, select
+from sqlalchemy import and_, false, or_, select, true
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
@@ -38,7 +38,7 @@ from app.documents.service import DocumentRequest
 from app.documents.strings import normalize_language, text
 from app.documents.template_service import TemplateStateError
 from app.models import DocumentExport, DocumentTemplate, DocumentTemplateRevision, Protocol, StoredFile, Tenant
-from app.services import document_render_jobs, public_id_service
+from app.services import content_access, document_render_jobs, public_id_service
 from app.services.access_service import AccessService
 from app.services.audit_service import AuditService
 from app.services.tenant_locale import tenant_document_language
@@ -639,14 +639,30 @@ def list_document_exports(
     non_protocol_ok = document_service.export_access_clause(user, protocol=False) if document_service.exports_are_complete(db, user) else false()
     protocol_pdf_ok = or_(document_service.closed_protocol_export_clause(db, user), document_service.draft_protocol_export_clause(db, user))
     variant = DocumentExport.options_json.contains({"variant": True})
+    # Klassifizierung (K3): Exporte mit Protokollbezug, deren Datenmarken ausserhalb des Protokolls
+    # «vertraulich» sind, nur mit dieser Clearance (wie export_file_allows / document_level)
+    from app.documents.permissions import CONFIDENTIAL_PROTOCOL_EXPORT_TAGS
+
+    clearance = content_access.clearance_for(user, "app")
+    protocol_marks_ok = true()
+    if clearance.max_level < content_access.CONFIDENTIAL:
+        options = DocumentExport.options_json
+        protocol_marks_ok = and_(
+            *(not_(options.contains({"access": [tag]})) for tag in sorted(CONFIDENTIAL_PROTOCOL_EXPORT_TAGS)),
+            *(not_(and_(options.contains({"tenant_wide": True}), options.contains({"access": [tag]}))) for tag in ("finance",)),
+        )
     access_ok = or_(
-        and_(DocumentExport.protocol_id.is_not(None), DocumentExport.document_type == "protocol", not_(variant), protocol_pdf_ok),
+        and_(DocumentExport.protocol_id.is_not(None), DocumentExport.document_type == "protocol", not_(variant), protocol_pdf_ok, protocol_marks_ok),
         and_(
-            DocumentExport.protocol_id.is_not(None), or_(DocumentExport.document_type != "protocol", variant),
+            DocumentExport.protocol_id.is_not(None), protocol_marks_ok, or_(DocumentExport.document_type != "protocol", variant),
             # Altbestand vor Version 3 zählt als «todos» (permissions.may_read_protocol_context_export)
             or_(DocumentExport.created_by == user.user_id, document_service.export_access_clause(user, protocol=False)),
         ),
-        and_(DocumentExport.protocol_id.is_(None), or_(DocumentExport.created_by == user.user_id, non_protocol_ok)),
+        and_(
+            DocumentExport.protocol_id.is_(None), or_(DocumentExport.created_by == user.user_id, non_protocol_ok),
+            # Klassifizierung (K3): Stufe des Exports höchstens die Clearance (wie export_file_allows)
+            content_access.effective_level_expr(DocumentExport) <= clearance.max_level,
+        ),
     )
     statement = statement.where(not_(document_service.legacy_variant_clause()), access_ok)
     if document_type:

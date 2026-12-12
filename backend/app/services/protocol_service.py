@@ -1335,7 +1335,28 @@ class ProtocolService:
         if status is not None:
             query = query.where(Protocol.status == status)
         query = query.order_by(Protocol.protocol_date.desc(), Protocol.id.desc()).limit(1)
-        return db.scalar(query)
+        element = db.scalar(query)
+        if element is None or not self._carry_over_compatible(db, source_protocol_id=element.protocol_id, target_protocol_id=current_protocol_id):
+            return None
+        return element
+
+    def _carry_over_compatible(self, db: Session, *, source_protocol_id: int, target_protocol_id: int) -> bool:
+        """Inhalte («vom letzten Protokoll übernehmen», Listen-Momentaufnahmen) nur aus einem
+        Protokoll mit demselben Lesekreis und keiner höheren wirksamen Stufe als das Zielprotokoll
+        (K3, wie _carry_over_filter für Pendenzen) - sonst sähen Leser des neuen Protokolls Inhalte,
+        die ihnen verborgen waren. Sonst wird nichts übernommen."""
+        rows = {
+            row.id: row for row in db.execute(
+                select(Protocol.id, Protocol.tenant_id, Protocol.reading_circle_id, Protocol.classification, Protocol.classification_min)
+                .where(Protocol.id.in_([source_protocol_id, target_protocol_id]))
+            )
+        }
+        source, target = rows.get(source_protocol_id), rows.get(target_protocol_id)
+        if source is None or target is None or source.tenant_id != target.tenant_id:
+            return False
+        source_level = max(int(source.classification), int(source.classification_min))
+        target_level = max(int(target.classification), int(target.classification_min))
+        return source.reading_circle_id == target.reading_circle_id and source_level <= target_level
 
     def _previous_block_payloads(self, db: Session, *, protocol_element_id: int) -> dict[tuple[int, str, int | None], dict]:
         rows = db.execute(
@@ -1593,6 +1614,34 @@ class ProtocolService:
 
         return visible
 
+    def _carry_over_filter(self, db: Session, protocol: Protocol, base):
+        """Übernahme offener Vorgänger-Pendenzen (K2-Rest, K3): zusätzlich zur Sicht der anlegenden
+        Person (``base``) nur, wenn das neue Protokoll denselben Lesekreis hat wie das Protokoll der
+        Pendenz und dessen wirksame Stufe nicht höher ist als die des neuen Protokolls - sonst sähe
+        ein anderer Kreis bzw. eine tiefere Stufe über die Kopie Pendenzen, die ihm bisher verborgen
+        waren. Sonst bleibt am Block der neutrale Hinweis (predecessor_todos_hidden)."""
+        db.flush()
+        db.refresh(protocol, attribute_names=["reading_circle_id"])
+        new_level = int(protocol.classification)
+        by_protocol: dict[int | None, bool] = {}
+
+        def allowed(todo_id: int) -> bool:
+            source_id = self.access_service.repository.protocol_id_for_todo(db, todo_id=todo_id)
+            if source_id not in by_protocol:
+                row = db.execute(
+                    select(Protocol.reading_circle_id, Protocol.classification, Protocol.classification_min, Protocol.tenant_id)
+                    .where(Protocol.id == source_id)
+                ).one_or_none() if source_id is not None else None
+                by_protocol[source_id] = bool(
+                    row is not None
+                    and row.tenant_id == protocol.tenant_id
+                    and row.reading_circle_id == protocol.reading_circle_id
+                    and max(int(row.classification), int(row.classification_min)) <= new_level
+                )
+            return by_protocol[source_id] and bool(base(todo_id))
+
+        return allowed
+
     def create_from_template(
         self, db: Session, payload: ProtocolCreateFromTemplate, *, tenant_id: int, created_by: int | None, actor=None,
         creator_is_writer: bool = True,
@@ -1694,6 +1743,8 @@ class ProtocolService:
                 event_id=event_id,
                 status="geplant",
                 created_by=created_by,
+                # Klassifizierung (K3): Standardstufe der Sitzungsvorlage
+                classification=template.classification,
             )
             try:
                 # SAVEPOINT scoped to just this insert attempt (same pattern as
@@ -1723,6 +1774,13 @@ class ProtocolService:
 
         type_ids = self._element_type_ids(db)
         sort_index = 10
+        todo_visible = self._carry_over_filter(
+            db,
+            protocol,
+            (lambda todo_id: self.access_service.can_read_todo(db, actor, todo_id))
+            if actor is not None
+            else self._todo_visible_to_template_readers(db, tenant_id=tenant_id, template_id=template.id),
+        )
         for template_element, definition in self._template_rows(db, template.id):
             created_element = self._materialize_template_element(
                 db,
@@ -1733,11 +1791,7 @@ class ProtocolService:
                 sort_index=sort_index,
                 cycle_tokens=cycle_tokens,
                 type_ids=type_ids,
-                todo_visible=(
-                    (lambda todo_id: self.access_service.can_read_todo(db, actor, todo_id))
-                    if actor is not None
-                    else self._todo_visible_to_template_readers(db, tenant_id=tenant_id, template_id=template.id)
-                ),
+                todo_visible=todo_visible,
             )
             if created_element is not None:
                 sort_index += 10
@@ -2855,6 +2909,10 @@ class ProtocolService:
                     from app.documents.service import supersede_closed_exports
 
                     supersede_closed_exports(db, updated)
+                    # Klassifizierung (K3): Mindeststufe aus dem Inhalt mit dem Abschluss festlegen
+                    from app.services import protocol_classification
+
+                    protocol_classification.apply_at_close(db, updated)
                     self._freeze_responsible_titles(db, protocol_id, updated.tenant_id, commit=False)
                     list_snapshot_service.freeze_list_snapshots_for_protocol(db, protocol_id, updated.tenant_id, commit=False)
                     # Todos bleiben danach live bearbeitbar - das Protokoll selbst zeigt ab

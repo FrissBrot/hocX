@@ -2497,6 +2497,40 @@
       ]
     },
     {
+      "id": "MT-D-PROTOCOL-CLASSIFICATION",
+      "section": "mandanten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Protokolle tragen eine Stufe (intern oder vertraulich). Vertrauliche Protokolle – automatisch solche mit Bussen oder Ein- und Austritten, ausser die Organisation erlaubt es anders – lesen nur Personen, deren Rolle «vertraulich» sieht und deren Sitzung mit dem zweiten Faktor bestätigt ist (im Lesekreis auch dessen Protokollführung). Das PDF trägt den Vermerk «Vertraulich». Herabstufen verlangt Begründung und erneute Bestätigung und wird protokolliert. Die Stufe ist eine Zugriffsregel, keine Verschlüsselung",
+        "en": "Minutes carry a level (internal or confidential). Confidential minutes – automatically those with fines or joins and departures, unless the organisation decides otherwise – are only read by people whose role sees «confidential» and whose session is confirmed with a second factor (in a reading circle also its minute takers). The PDF is marked «Confidential». Lowering the level requires a reason and a fresh confirmation and is logged. The level is an access rule, not encryption",
+        "fr": "Les procès-verbaux portent un niveau (interne ou confidentiel). Les confidentiels – automatiquement ceux avec amendes ou entrées et sorties, sauf décision contraire de l’organisation – ne sont lus que par les personnes dont le rôle voit « confidentiel » et dont la session est confirmée par un second facteur (dans un cercle de lecture aussi ses rédacteurs). Le PDF porte la mention « Confidentiel ». Abaisser le niveau exige une justification et une nouvelle confirmation, journalisées. C’est une règle d’accès, pas un chiffrement",
+        "it": "I verbali hanno un livello (interno o confidenziale). Quelli confidenziali – automaticamente quelli con multe o entrate e uscite, salvo diversa decisione dell’organizzazione – li leggono solo persone il cui ruolo vede «confidenziale» e la cui sessione è confermata con un secondo fattore (in una cerchia di lettura anche chi la verbalizza). Il PDF porta la dicitura «Confidenziale». Abbassare il livello richiede motivazione e nuova conferma, registrate. È una regola di accesso, non una cifratura"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/services/protocol_read_scope.py",
+          "symbol": "def _level_condition"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/services/protocol_classification.py",
+          "symbol": "def apply_at_close"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_protocol_classification.py",
+          "test": "test_level_rule_is_the_same_for_single_list_and_sql"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_protocol_classification.py",
+          "test": "test_raise_lower_and_guards"
+        }
+      ]
+    },
+    {
       "id": "MT-D-CLASSIFICATION-EXITS",
       "section": "mandanten",
       "slot": "detail",

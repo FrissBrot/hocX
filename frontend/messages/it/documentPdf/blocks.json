@@ -355,7 +355,10 @@
       "todos_read_all": "Vedere tutti i compiti",
       "files_read": "Vedere l’archivio",
       "photos_read": "Vedere le foto"
-    }
+    },
+    "classification": "Abilitazione per contenuti confidenziali (livello massimo del tuo ruolo)",
+    "classificationMfa": "Accesso con un secondo fattore",
+    "classificationHint": "Il documento è confidenziale: viene creato solo per persone il cui ruolo vede «Confidenziale» e che hanno effettuato l'accesso con un secondo fattore."
   },
   "todoField": {
     "task": "Compito",
@@ -410,5 +413,8 @@
   },
   "listAssignment": {
     "open": "Aperto"
+  },
+  "classificationMark": {
+    "confidential": "Confidenziale"
   }
 }

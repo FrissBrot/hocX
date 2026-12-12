@@ -235,6 +235,12 @@
         "kassier"
       ]
     },
+    "GET /api/classification/deviations": {
+      "handler": "classification.get_classification_deviations",
+      "allowed": [
+        "admin"
+      ]
+    },
     "GET /api/classification/policy": {
       "handler": "classification.get_classification_policy",
       "allowed": [
@@ -2886,6 +2892,23 @@
         "writer",
         "kassier",
         "reader"
+      ]
+    },
+    "GET /api/protocols/{protocol_id}/classification": {
+      "handler": "classification.get_protocol_classification",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
+    "PUT /api/protocols/{protocol_id}/classification": {
+      "handler": "classification.put_protocol_classification",
+      "allowed": [
+        "admin",
+        "writer"
       ]
     },
     "GET /api/protocols/{protocol_id}/cycle-events": {
