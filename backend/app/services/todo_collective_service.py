@@ -159,6 +159,8 @@ def make_collective(db: Session, todo: ProtocolTodo, participant_ids: list[int] 
     """Gemeinsame Pendenz -> Sammelpendenz. Ohne ``participant_ids`` die heutigen Verantwortlichen.
     Der heutige Status gilt für alle Kinder; Notizen, Dateien und Herkunft bleiben bei der Eltern-
     Pendenz. Alle Prüfungen laufen vor dem ersten Schreiben."""
+    # Zeile sperren und frisch lesen: zwei gleichzeitige Umwandlungen legen sonst je einen Satz Kinder an
+    db.refresh(todo, with_for_update=True)
     ensure_convertible(db, todo)
     people = list(dict.fromkeys(participant_ids if participant_ids is not None else current_assignees(db, todo)))
     if not people:
@@ -185,6 +187,8 @@ def add_members(
 ) -> list[ProtocolTodo]:
     """Personen hinzufügen: je Person eine neue, offene Kind-Pendenz (schon vorhandene übersprungen).
     Eine abgeschlossene Sammelpendenz wird dadurch wieder offen (Trigger)."""
+    # Eltern-Pendenz sperren: zwei gleichzeitige Aufrufe mit derselben Person legen sonst zwei Kinder an
+    db.refresh(parent, with_for_update=True)
     if not is_parent(parent):
         raise CollectiveError("todo_not_collective", "Diese Pendenz ist keine Sammelpendenz.")
     if parent.pending_delete:
