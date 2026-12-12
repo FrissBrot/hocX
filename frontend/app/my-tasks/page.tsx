@@ -1,3 +1,4 @@
+import { AppShell } from "@/components/ui/app-shell";
 import { TodoListView } from "@/components/todos/todo-list-view";
 import { MobileTodos } from "@/components/mobile/mobile-todos";
 import { ResponsiveView } from "@/components/mobile/responsive-view";
@@ -17,21 +18,23 @@ export default async function MyTasksPage() {
   ]);
 
   return (
-    <ResponsiveView
-      mobile={<MobileTodos allTodos={null} myTodos={myTodos ?? []} canEdit={canEdit} participants={participants ?? []} />}
-      desktop={
-        <section className="panel">
-          <TodoListView
-            personal
-            allTodos={null}
-            myTodos={myTodos ?? []}
-            session={session}
-            canEdit={canEdit}
-            todoBlocks={todoBlocks ?? []}
-            participants={participants ?? []}
-          />
-        </section>
-      }
-    />
+    <AppShell initialSession={session}>
+      <ResponsiveView
+        mobile={<MobileTodos allTodos={null} myTodos={myTodos ?? []} canEdit={canEdit} participants={participants ?? []} />}
+        desktop={
+          <section className="panel">
+            <TodoListView
+              personal
+              allTodos={null}
+              myTodos={myTodos ?? []}
+              session={session}
+              canEdit={canEdit}
+              todoBlocks={todoBlocks ?? []}
+              participants={participants ?? []}
+            />
+          </section>
+        }
+      />
+    </AppShell>
   );
 }

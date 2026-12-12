@@ -43,7 +43,8 @@ test.describe("Navigation: Symbolschiene", () => {
       const narrow = width < 1280;
       await expect(page.locator("html")).toHaveAttribute("data-nav-rail", narrow ? "1" : "0");
       if (!narrow) return;
-      // Die Shell steht im Layout von /todos (1.16); trotzdem erst messen, wenn .shell-main sichtbar ist
+      // /todos streamt hinter einem Ladegerüst (loading.tsx, ohne Shell): erst messen, wenn die Seite
+      // mit der Shell steht - vorher liegt .shell-main im versteckten Streaming-Block (boundingBox null)
       await expect(page.locator(".shell-main")).toBeVisible();
       const mainBefore = await page.locator(".shell-main").boundingBox();
       expect(mainBefore).not.toBeNull();
