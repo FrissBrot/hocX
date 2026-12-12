@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_vali
 from app.models.entities import AppUser, Circle, Event, Template, Tenant
 from app.schemas.base import PublicIdModel, reject_null
 from app.schemas.event import EVENT_TAG_MAX_LENGTH, EventRead, check_event_date_range
+from app.schemas.fines import FinanceDecimal
 
 # Mirrors the DB's ck_protocol_status CHECK constraint (models/entities.py) and
 # ProtocolService._STATUS_ORDER - the full, ordered protocol lifecycle.
@@ -502,6 +503,15 @@ class TodoCollectiveMember(BaseModel):
     completed_at: datetime | None = None
     # Frist der Person (bei einer Abgabe die ihres Abgabefelds, 1.15)
     due: date | None = None
+    # 1.15 Paket B (Termin-/Listen-Abgaben): Anlass des Abgabefelds - Termin bzw. Listeneintrag und Termindatum
+    occasion_title: str | None = None
+    occasion_date: date | None = None
+    # Zeitfenster des Abgabefelds noch nicht offen: «öffnet am» (sonst None)
+    opens_on: date | None = None
+    # Laufende Busse der Person. None = Bussen-Schalter aus bzw. Modul nicht gebucht (keine Bussen-Spur);
+    # der Betrag nur mit Kassen-/Berichtsrecht (finances.read, reports.personal), sonst None
+    fine_running: bool | None = None
+    fine_running_amount: FinanceDecimal | None = None
 
 
 class ProtocolTodoRead(BaseModel):
