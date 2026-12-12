@@ -113,8 +113,8 @@ def test_event_visibility_needs_meetings_read_and_level(db):
     no_meetings = make_current_user(tenant.id, permissions=frozenset({"finances.read", "finances.manage"}))
     internal_only = make_current_user(tenant.id, permissions=frozenset({"meetings.read", "finances.read", "finances.manage"}), max_classification=1)
 
-    assert finance_routes.list_event_options(limit=30, q=None, db=db, user=no_meetings) == []
-    titles = {option.title for option in finance_routes.list_event_options(limit=30, q=None, db=db, user=internal_only)}
+    assert finance_routes.list_event_options(limit=30, q=None, event_id=None, db=db, user=no_meetings) == []
+    titles = {option.title for option in finance_routes.list_event_options(limit=30, q=None, event_id=None, db=db, user=internal_only)}
     assert titles == {"Sommerlager"}
     with pytest.raises(HTTPException) as hidden:
         _create(db, internal_only, account, "5.00", event=secret)
@@ -139,9 +139,9 @@ def test_event_visibility_needs_meetings_read_and_level(db):
 def test_option_search_by_title(db):
     tenant, account, camp, kassier = _setup(db, "Termin Suche")
     make_event(db, tenant.id, title="Elternabend 100%")
-    assert [option.title for option in finance_routes.list_event_options(limit=30, q="lager", db=db, user=kassier)] == ["Sommerlager"]
-    assert [option.title for option in finance_routes.list_event_options(limit=30, q="100%", db=db, user=kassier)] == ["Elternabend 100%"]
-    assert finance_routes.list_event_options(limit=30, q="_", db=db, user=kassier) == []
+    assert [option.title for option in finance_routes.list_event_options(limit=30, q="lager", event_id=None, db=db, user=kassier)] == ["Sommerlager"]
+    assert [option.title for option in finance_routes.list_event_options(limit=30, q="100%", event_id=None, db=db, user=kassier)] == ["Elternabend 100%"]
+    assert finance_routes.list_event_options(limit=30, q="_", event_id=None, db=db, user=kassier) == []
 
 
 def test_update_sets_and_clears_event_with_lock_version(db):
@@ -215,3 +215,12 @@ def test_document_export_of_the_settlement_contains_only_event_bookings(db):
     with pytest.raises(HTTPException) as caught:
         document_routes.export_document_format(body=body, db=db, user=hidden)
     assert caught.value.status_code in (403, 404)
+
+
+def test_option_by_id_only_when_visible(db):
+    tenant, account, camp, kassier = _setup(db, "Termin Vorbelegung")
+    foreign = make_event(db, make_tenant(db, "Termin Vorbelegung B").id, title="Fremd")
+    found = finance_routes.list_event_options(limit=30, q=None, event_id=camp.public_id, db=db, user=kassier)
+    assert [option.title for option in found] == ["Sommerlager"]
+    assert finance_routes.list_event_options(limit=30, q=None, event_id=foreign.public_id, db=db, user=kassier) == []
+    assert finance_routes.list_event_options(limit=30, q=None, event_id=uuid.uuid4(), db=db, user=kassier) == []

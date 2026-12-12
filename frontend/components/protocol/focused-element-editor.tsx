@@ -304,7 +304,7 @@ function FocusedElementEditorImpl({
   canReadLists?: boolean;
   /** Abgeschlossenes Protokoll ohne finances.read: Stände am Protokolldatum vom Server (1.12.2) */
   closedBalances?: Record<string, number>;
-  addFinanceTransaction?: (accountId: string, values: { transaction_date: string; description: string; amount: number }) => Promise<boolean>;
+  addFinanceTransaction?: (accountId: string, values: { transaction_date: string; description: string; amount: number; event_id: string | null }) => Promise<boolean>;
   deleteFinanceTransaction?: (accountId: string, transactionId: string) => Promise<void>;
   protocolFines: AttendanceFine[];
   setProtocolFines: Dispatch<SetStateAction<AttendanceFine[]>>;
@@ -4028,6 +4028,7 @@ function FocusedElementEditorImpl({
                   <FinanceTransactionForm
                     defaultDate={protocol.protocol_date ?? localIsoDate()}
                     currency={account.currency_label}
+                    defaultEventId={protocol.event_id ?? null}
                     onAdd={(values) => addFinanceTransaction!(account.id, values)}
                   />
                 ) : null;
