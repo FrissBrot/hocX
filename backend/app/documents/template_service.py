@@ -246,11 +246,13 @@ def create_template(
     return template, revision
 
 
-def duplicate_template(db: Session, tenant_id: int, source: DocumentTemplate, *, name: str, user_id: int | None) -> tuple[DocumentTemplate, DocumentTemplateRevision]:
+def duplicate_template(
+    db: Session, tenant_id: int, source: DocumentTemplate, *, name: str, user_id: int | None, published_only: bool = False,
+) -> tuple[DocumentTemplate, DocumentTemplateRevision]:
     """Kopie als neue Mandantenvorlage. Von einer Systemvorlage entsteht eine «angepasste
     Kopie» (Herkunft bleibt sichtbar), Basis ist die veröffentlichte Revision; bei eigenen
-    Vorlagen der aktuelle Arbeitsstand."""
-    base = published_revision(db, source) if source.tenant_id is None else working_revision(db, source)
+    Vorlagen der aktuelle Arbeitsstand (``published_only``: auch hier die veröffentlichte)."""
+    base = published_revision(db, source) if source.tenant_id is None or published_only else working_revision(db, source)
     if base is None:
         raise TemplateStateError("apiError.templateNotPublished")
     content = revision_content(base)
@@ -628,6 +630,12 @@ def list_assignments(db: Session, tenant_id: int) -> list[DocumentTemplateAssign
     return list(db.scalars(select(DocumentTemplateAssignment).where(DocumentTemplateAssignment.tenant_id == tenant_id).order_by(DocumentTemplateAssignment.document_type, DocumentTemplateAssignment.protocol_template_id.is_not(None))))
 
 
+def lock_session_assignments(db: Session, tenant_id: int) -> None:
+    """Transaktions-Lock auf die Zuweisungen eines Mandanten (frei bei Commit/Rollback). Mehrfach
+    in derselben Transaktion möglich (Advisory-Locks sind wiederholbar)."""
+    db.execute(text("SELECT pg_advisory_xact_lock(:ns, :tenant_id)"), {"ns": ASSIGNMENT_LOCK_NAMESPACE, "tenant_id": tenant_id})
+
+
 def set_assignment(
     db: Session,
     tenant_id: int,
@@ -663,7 +671,7 @@ def set_assignment(
     # Zuweisungen eines Mandanten nacheinander: zwei gleichzeitige erste Zuweisungen sahen sonst
     # beide keine Zeile, die zweite scheiterte am Unique-Index (IntegrityError, HTTP 500). Mit dem
     # Lock wartet sie und findet danach (READ COMMITTED) die Zeile der ersten.
-    db.execute(text("SELECT pg_advisory_xact_lock(:ns, :tenant_id)"), {"ns": ASSIGNMENT_LOCK_NAMESPACE, "tenant_id": tenant_id})
+    lock_session_assignments(db, tenant_id)
     statement = select(DocumentTemplateAssignment).where(
         DocumentTemplateAssignment.tenant_id == tenant_id,
         DocumentTemplateAssignment.document_type == document_type,
@@ -712,16 +720,27 @@ def customize_session_design(
     db: Session, tenant_id: int, protocol_template: Template, document_type: str, *, name: str, user_id: int | None
 ) -> DocumentTemplate:
     """Eigene Gestaltung eines Sitzungsdokuments für genau diese Sitzungsvorlage: Kopie der
-    bisher geltenden Gestaltung, veröffentlicht und dieser Vorlage zugewiesen. Gehört die
-    geltende Gestaltung schon allein dieser Vorlage, bleibt es bei ihr."""
+    bisher geltenden (veröffentlichten) Gestaltung - ein offener Entwurf im Designer geht nicht
+    mit -, veröffentlicht und dieser Vorlage zugewiesen. Gehört die geltende Gestaltung schon
+    allein dieser Vorlage, bleibt es bei ihr."""
     if document_type not in SESSION_DOCUMENT_TYPES:
         raise TemplateStateError("apiError.assignmentScope")
     if protocol_template.tenant_id != tenant_id:
         raise TemplateStateError("apiError.notFound")
+    # F-130: Doppelklick bzw. zwei gleichzeitige Anfragen sahen beide die geteilte Gestaltung und
+    # legten je eine Kopie an; die erste blieb verwaist. Mit dem Lock wartet die zweite und findet
+    # danach (READ COMMITTED) die Zuweisung der ersten - es bleibt bei einer Kopie.
+    lock_session_assignments(db, tenant_id)
     resolved = resolve_template(db, tenant_id, document_type, protocol_template_id=protocol_template.id)
-    if resolved.source == "protocol_template" and session_owners(db, [resolved.template.id]).get(resolved.template.id) == protocol_template.id:
+    # Nur eine Gestaltung der Organisation «gehört» der Sitzungsvorlage; eine allein zugewiesene
+    # Vorlage von hocX (tenant_id NULL) wird immer kopiert, nie selbst geändert (Security-Review D4)
+    if (
+        resolved.template.tenant_id == tenant_id
+        and resolved.source == "protocol_template"
+        and session_owners(db, [resolved.template.id]).get(resolved.template.id) == protocol_template.id
+    ):
         return resolved.template
-    copy, _revision = duplicate_template(db, tenant_id, resolved.template, name=name, user_id=user_id)
+    copy, _revision = duplicate_template(db, tenant_id, resolved.template, name=name, user_id=user_id, published_only=True)
     publish(db, copy, user_id=user_id)
     brand = db.get(DocumentBrand, resolved.brand_id) if resolved.brand_id else None
     set_assignment(db, tenant_id, document_type=document_type, template=copy, brand=brand, protocol_template=protocol_template, user_id=user_id)

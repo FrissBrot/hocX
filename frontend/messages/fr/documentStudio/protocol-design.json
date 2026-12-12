@@ -1,0 +1,29 @@
+{
+  "protocolDesign": {
+    "eyebrow": "Mise en page de ce procès-verbal",
+    "title": "Modifier la mise en page",
+    "style": "Style",
+    "color": "Couleur principale",
+    "sections": "Sections",
+    "sectionsHelp": "Les sections masquées n'apparaissent pas dans le PDF.",
+    "scope": "Où la modification doit-elle s'appliquer ?",
+    "scopeDesign": "Pour tout ce qui utilise «{design}»",
+    "scopeDesignHint": "{count, plural, one {concerne # modèle de séance} other {concerne # modèles de séance}}",
+    "scopeDesignDefault": "concerne tous les modèles de séance sans mise en page propre",
+    "scopeSession": "Uniquement pour «{name}»",
+    "scopeSessionHint": "crée une copie propre, «{design}» reste inchangé",
+    "appliesTo": "S'applique au modèle de séance «{name}» – donc à tous ses procès-verbaux.",
+    "appliesShared": "S'applique à la mise en page «{design}» – donc aussi à d'autres modèles de séance.",
+    "appliesCopy": "S'applique uniquement à «{name}» : hocX crée une copie propre de «{design}».",
+    "systemDesign": "«{design}» est un modèle de hocX. Ta modification est enregistrée comme copie propre pour «{name}».",
+    "sharedNoRight": "«{design}» est aussi utilisé par d'autres modèles de séance. Seules les personnes autorisées à gérer les paramètres peuvent le modifier pour tous – ta modification est donc enregistrée comme copie propre pour «{name}».",
+    "draftOwn": "Ton brouillon ouvert dans le designer figure déjà dans l'aperçu et sera publié en même temps.",
+    "draftForeign": "Une autre personne a un brouillon ouvert dans le designer. L'application pour tous sera possible une fois qu'il y aura été publié ou supprimé – l'application uniquement pour «{name}» est possible maintenant.",
+    "openDesigner": "Ouvrir dans le designer",
+    "apply": "Appliquer",
+    "applying": "Application …",
+    "applied": "Mise en page appliquée. Les nouveaux PDF l'utilisent, les existants restent inchangés.",
+    "appliedCopy": "Mise en page propre «{copy}» créée pour «{name}» et appliquée.",
+    "applyFailed": "La mise en page n'a pas pu être appliquée."
+  }
+}

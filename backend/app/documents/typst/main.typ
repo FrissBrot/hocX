@@ -55,13 +55,15 @@
 }
 
 // Klassifizierung (K3): Vermerk «Vertraulich» auf jeder Seite oben rechts, unabhängig von der
-// Vorlage (service.prepare setzt flags.classification nur ab «vertraulich»).
+// Vorlage (service.prepare setzt flags.classification nur ab «vertraulich»). Im Vordergrund der
+// Seite und mit festen Farben (schwarz auf weiss): weder Kopfzeile, Farbbänder, Hintergrund noch
+// Farben aus Vorlage oder Erscheinungsbild («Design ändern», D4) können ihn verdecken.
 #let classification-mark = doc.flags.at("classification", default: none)
 #let classification-layer() = {
   if classification-mark != none and classification-mark != "" {
     place(top + right, dx: -6mm, dy: 4mm, box(
-      stroke: 0.6pt + ctx.c.text, inset: (x: 2mm, y: 1mm),
-      text(size: 7.5pt, weight: "bold", fill: ctx.c.text, upper(classification-mark)),
+      fill: white, stroke: 0.6pt + black, inset: (x: 2mm, y: 1mm),
+      text(size: 7.5pt, weight: "bold", fill: black, upper(classification-mark)),
     ))
   }
 }
@@ -73,7 +75,6 @@
     let source = if use-first { first } else { master }
     for node in source.at("background", default: ()) { render-node(ctx, node) }
   }
-  classification-layer()
 }
 
 #let page-args(master-id, first-id: none) = {
@@ -93,6 +94,7 @@
     header: slot-content(master, first, "header"),
     footer: slot-content(master, first, "footer"),
     background: background-content(master, first, none),
+    foreground: classification-layer(),
   )
 }
 
@@ -133,7 +135,7 @@
 // Titelseite (eigene Seite, zählt nicht zur Seitennummerierung des Inhalts)
 #if snippets == none and doc.title_page != none {
   let tp = doc.title_page
-  let args = if tp.master != none { page-args(tp.master) } else { page-args(none) + (header: none, footer: none, background: { stationery-layer(); classification-layer() }) }
+  let args = if tp.master != none { page-args(tp.master) } else { page-args(none) + (header: none, footer: none, background: stationery-layer()) }
   if tp.background != none { args.insert("fill", rgb(tp.background)) }
   page(..args, render-marked(ctx, tp.children))
   counter(page).update(1)

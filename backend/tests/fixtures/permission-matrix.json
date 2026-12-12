@@ -813,6 +813,20 @@
       ],
       "serves_files": true
     },
+    "GET /api/document-studio/protocols/{protocol_id}/design": {
+      "handler": "document_studio.get_protocol_design",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/document-studio/protocols/{protocol_id}/design": {
+      "handler": "document_studio.apply_protocol_design",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "GET /api/document-studio/session-templates/{template_id}/designs": {
       "handler": "document_studio.list_session_designs",
       "allowed": [

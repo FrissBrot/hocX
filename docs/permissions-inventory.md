@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 979 (Plattform-Admin: 247)
-- Mandanten-Routen mit Rechteprüfung: 601
+- Routen gesamt: 981 (Plattform-Admin: 247)
+- Mandanten-Routen mit Rechteprüfung: 603
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 130
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 1
 - Routen, die Dateiinhalt ausliefern: 39
@@ -369,6 +369,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/document-studio/examples/{example_key}/import` | settings.manage, templates.edit · Feature document_designer |
 | `GET /api/document-studio/examples/{example_key}/thumbnail` | meetings.read |
 | `GET /api/document-studio/fonts/{file_name}` | meetings.read |
+| `GET /api/document-studio/protocols/{protocol_id}/design` | templates.edit · Feature document_designer |
+| `POST /api/document-studio/protocols/{protocol_id}/design` | templates.edit · Feature document_designer |
 | `GET /api/document-studio/session-templates/{template_id}/designs` | meetings.read |
 | `POST /api/document-studio/session-templates/{template_id}/designs/{document_type}` | templates.edit · Feature document_designer |
 | `GET /api/document-template-assignments` | meetings.read |
