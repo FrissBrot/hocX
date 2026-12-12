@@ -224,6 +224,10 @@ def sync_charges(db: Session, *, today: date | None = None, tenant_ids: list[int
         cursor = tenant.billing_charged_until or start
         if cursor > today:
             continue
+        # Nach dem Vertragsende entstehen keine neuen Perioden. Der Cursor bleibt stehen: wird das
+        # Vertragsende später verschoben, läuft die Abrechnung ohne Lücke weiter.
+        if tenant.contract_ends_on is not None and cursor > tenant.contract_ends_on:
+            continue
         amount, lines = compute_tenant_charge(db, tenant, context)
         plan = context.plans.get(tenant.plan_code) if context is not None and tenant.plan_code else None
         if plan is not None and plan.nonprofit_only and not nonprofit_service.is_eligible(tenant):
@@ -235,6 +239,8 @@ def sync_charges(db: Session, *, today: date | None = None, tenant_ids: list[int
         months = _cycle_months(tenant.billing_cycle)
         periods = 0
         while cursor <= today and periods < _MAX_PERIODS_PER_SYNC:
+            if tenant.contract_ends_on is not None and cursor > tenant.contract_ends_on:
+                break
             end = add_months(cursor, months, anchor_day=start.day)
             if amount:
                 result = db.execute(
@@ -606,6 +612,8 @@ def overview(db: Session, year: int | None = None, *, today: date | None = None)
     run_rate = CashflowRunRate()
     pricing = PricingContext.load(db)
     for tenant in db.scalars(select(Tenant)).all():
+        if tenant.contract_ends_on is not None and tenant.contract_ends_on < today:
+            continue  # Vertrag beendet: keine laufende Einnahme mehr
         amount, _ = compute_tenant_charge(db, tenant, pricing)
         if amount:
             run_rate.income_rp += round(amount / _cycle_months(tenant.billing_cycle))
