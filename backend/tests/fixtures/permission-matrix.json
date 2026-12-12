@@ -2777,6 +2777,20 @@
         "kassier"
       ]
     },
+    "PUT /api/protocol-todos/{todo_id}/own-due": {
+      "handler": "todos.set_todo_own_due",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/protocol-todos/{todo_id}/remind": {
+      "handler": "todos.remind_todo",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "POST /api/protocol-todos/{todo_id}/stop-submission": {
       "handler": "todos.stop_submission_from_todo",
       "allowed": [

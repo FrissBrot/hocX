@@ -1,4 +1,4 @@
-"""Deploy-naher Migrationstest für 1110_assistant_a1.
+"""Deploy-naher Migrationstest für 1140_assistant_a1.
 
 Bildet den Deploy ab (backend/tests/migration_deploy.py): Stand des letzten Release-Tags (1010_log_chain_verify_batches),
 Daten in ALLEN von der Migration berührten Tabellen, dann ``alembic upgrade head`` in einer
@@ -15,14 +15,14 @@ pytestmark = pytest.mark.serial
 
 # Stand des letzten Release-Tags v1.14.0 (beim Anlegen ermittelt; bei Rebase auf neueren Release anpassen)
 BASE_REVISION = "1010_log_chain_verify_batches"
-REVISION = "1110_assistant_a1"
+REVISION = "1140_assistant_a1"
 
 
 def _seed(engine) -> dict:
     """Mandant mit Standardrollen und einer eigenen Rolle (Rechte-Zuordnung), dazu ein Plan
     (plan_feature bleibt ohne das neue Feature)."""
     with engine.begin() as conn:
-        tenant = conn.execute(text("INSERT INTO tenant (name) VALUES ('Migration Org 1110') RETURNING id")).scalar_one()
+        tenant = conn.execute(text("INSERT INTO tenant (name) VALUES ('Migration Org 1140') RETURNING id")).scalar_one()
         custom = conn.execute(
             text("INSERT INTO tenant_role (tenant_id, name) VALUES (:t, 'Eigene Rolle') RETURNING id"), {"t": tenant},
         ).scalar_one()
@@ -45,7 +45,7 @@ def _assert_upgraded(engine, ids: dict) -> None:
         assert conn.execute(text("SELECT count(*) FROM assistant_tenant")).scalar() == 0
         for table in ("assistant_tenant", "assistant_question"):
             assert conn.execute(text("SELECT relrowsecurity FROM pg_class WHERE relname = :n"), {"n": table}).scalar() is True
-        fresh = conn.execute(text("INSERT INTO tenant (name) VALUES ('Neu nach 1110') RETURNING id")).scalar_one()
+        fresh = conn.execute(text("INSERT INTO tenant (name) VALUES ('Neu nach 1140') RETURNING id")).scalar_one()
         reader_has = conn.execute(text(
             "SELECT count(*) FROM tenant_role r JOIN tenant_role_permission p ON p.role_id = r.id "
             "WHERE r.tenant_id = :t AND r.system_key = 'reader' AND p.permission_key = 'assistant.use'"), {"t": fresh}).scalar()
@@ -54,7 +54,7 @@ def _assert_upgraded(engine, ids: dict) -> None:
 
 
 def test_deploy_upgrade_from_last_release_downgrade_and_upgrade_again():
-    with deploy_db("m1110") as (url, engine):
+    with deploy_db("m1140") as (url, engine):
         head = version(engine)
         ids = deploy_upgrade(url, engine, BASE_REVISION, _seed)
         _assert_upgraded(engine, ids)

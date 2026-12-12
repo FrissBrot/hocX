@@ -14,7 +14,7 @@ from tests.factories import LEGACY_READER_PERMISSIONS, make_current_user, system
 BACKEND_ROOT = Path(__file__).resolve().parents[1]
 CATALOG_CANDIDATES = (BACKEND_ROOT.parent / "permissions/catalog.json", Path("/repo/permissions/catalog.json"))
 NO_LONGER_FOR_READERS = {"finances.read", "submissions.read"}
-# Später allen Standardrollen gegeben (1110_assistant_a1, Entscheid 10.12.: «Assistent nutzen» für alle)
+# Später allen Standardrollen gegeben (1140_assistant_a1, Entscheid 10.12.: «Assistent nutzen» für alle)
 LATER_FOR_ALL = {"assistant.use"}
 
 

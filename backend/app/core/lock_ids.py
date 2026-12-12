@@ -172,9 +172,9 @@ BACKGROUND_LOCK_IDS: dict[str, int] = {
     # Rücksetzung durch den hocX-Support nach der Wartefrist (1.15, Migration 1090,
     # services/passkey_reset_service.py): 202601090 nach der Migrationsnummer.
     "mfa_support_reset": 202601090,
-    # KI-Assistent (1.16, Migration 1110, app/assistant/cleanup.py): Fragen ohne Inhalt nach 90 Tagen
-    # löschen. 202601110 nach der Migrationsnummer.
-    "assistant_cleanup": 202601110,
+    # KI-Assistent (1.16, Migration 1140, app/assistant/cleanup.py): Fragen ohne Inhalt nach 90 Tagen
+    # löschen. 202601140 nach der Migrationsnummer.
+    "assistant_cleanup": 202601140,
 }
 
 # Lock-IDs anderer Dienste auf derselben Datenbank - Advisory Locks gelten datenbankweit, nicht
