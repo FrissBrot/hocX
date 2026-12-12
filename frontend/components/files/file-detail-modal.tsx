@@ -21,6 +21,8 @@ import {
 import { FileTypeIcon } from "./file-type-icon";
 import { ActionIcon } from "@/components/ui/action-icons";
 import { Badge, BadgeVariant } from "@/components/ui/badge";
+import { ClassificationBadge } from "@/components/ui/classification-badge";
+import { FileClassificationDialog } from "@/components/classification/file-classification-dialog";
 import { Modal } from "@/components/ui/modal";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { TagInput } from "@/components/ui/tag-input";
@@ -132,6 +134,10 @@ export function FileDetailModal({
   const { schedule, flush, saving, saveError } = useDeferredPopupSave();
   const [previewFailed, setPreviewFailed] = useState(false);
   const [tab, setTab] = useState("details");
+  // Klassifizierung (1.16, K5): Stufe der Datei, änderbar für Verwaltende ohne Protokoll-/Exportbezug
+  const [level, setLevel] = useState(item.classification ?? 1);
+  const [classificationOpen, setClassificationOpen] = useState(false);
+  useEffect(() => setLevel(item.classification ?? 1), [item.id, item.classification]);
   // Im Verlauf gewählte Version (null = aktuelle).
   const [versionId, setVersionId] = useState<string | null>(null);
   const [showMime, setShowMime] = useState(false);
@@ -280,6 +286,21 @@ export function FileDetailModal({
             </Badge>
           ) : null}
           {item.shared_by_link ? <Badge variant="info">{t("table.sharedBadge")}</Badge> : null}
+          {canManage && !trashed && !item.classification_context ? (
+            <button
+              type="button"
+              className="classification-trigger"
+              onClick={() => setClassificationOpen(true)}
+              aria-label={t("classification.change")}
+              title={t("classification.change")}
+            >
+              <ClassificationBadge level={level} />
+            </button>
+          ) : (
+            <span title={item.classification_context ? t(`classification.context.${item.classification_context}`) : undefined}>
+              <ClassificationBadge level={level} />
+            </span>
+          )}
           {uploader ? (
             <span className="file-detail-person">
               {t("detail.uploadedByPrefix")}
@@ -513,6 +534,15 @@ export function FileDetailModal({
           </div>
         ) : null}
       </div>
+      {classificationOpen ? (
+        <FileClassificationDialog
+          open
+          fileIds={[item.id]}
+          current={level}
+          onClose={() => setClassificationOpen(false)}
+          onDone={(next, updated) => { if (updated.includes(item.id)) setLevel(next); }}
+        />
+      ) : null}
     </Modal>
   );
 }

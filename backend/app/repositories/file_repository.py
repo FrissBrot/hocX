@@ -476,6 +476,12 @@ class StoredFileRepository:
             )
         if file_ids is not None:
             query = query.where(union_query.c.public_id.in_(file_ids))
+        if viewer_tenant_id is not None:
+            # Klassifizierung (K5): Fotos einer Partner-Organisation (geteiltes Album) höchstens
+            # «intern» (Kanal share) - wie die Einzelprüfung file_classification.file_allows
+            from app.services.file_classification import foreign_file_clause
+
+            query = query.where(or_(union_query.c.tenant_id == viewer_tenant_id, foreign_file_clause(union_query.c.id)))
         if near is not None:
             # Foto-Standorte (0260): nur Fotos im Umkreis (services/photo_places.near_subquery)
             query = query.join(near, near.c.stored_file_id == union_query.c.id)

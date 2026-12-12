@@ -11,6 +11,7 @@ import { PhotoBulkAssign } from "./photo-bulk-assign";
 import { PhotoCaptureDateDialog } from "./photo-capture-date-dialog";
 import { PhotoPlaceDialog } from "./photo-place-dialog";
 import { KeywordsBulkDialog } from "@/components/files/keywords-bulk-dialog";
+import { FileClassificationDialog } from "@/components/classification/file-classification-dialog";
 import { menuButtonKeyDown, Popover } from "@/components/ui/popover";
 import { confirmAddToSharedAlbum } from "./album-share-release";
 import { SearchableSelect } from "@/components/ui/searchable-select";
@@ -78,6 +79,8 @@ export function PhotoBulkBar({
   const [shareOpen, setShareOpen] = useState(false);
   const [captureDateOpen, setCaptureDateOpen] = useState(false);
   const [keywordsOpen, setKeywordsOpen] = useState(false);
+  // Stufe der Auswahl (1.16, K5)
+  const [classificationOpen, setClassificationOpen] = useState(false);
   const [placeOpen, setPlaceOpen] = useState(false);
   const tPlaces = useTranslations("photos.places");
   const onlyVideos = selectedItems.length > 0 && selectedItems.length === selectedIds.length && selectedItems.every(isVideoItem);
@@ -328,6 +331,7 @@ export function PhotoBulkBar({
             <button type="button" role="menuitem" className="action-menu-item" disabled={busy} onClick={() => { setBestOpen(false); void toggleBest("exclude"); }}>{t("unmarkBest")}</button>
           </Popover>
         </div>}
+        <button type="button" className="button-secondary button-ghost" onClick={() => setClassificationOpen(true)} disabled={busy}><PhotoActionIcon name="lock" />{t("classificationAction")}</button>
         <button type="button" className="button-secondary button-ghost" onClick={() => setCaptureDateOpen(true)} disabled={busy}><PhotoActionIcon name="calendar" />{tCapture("bulkAction")}</button>
         <button type="button" className="button-secondary button-ghost" onClick={() => setPlaceOpen(true)} disabled={busy}><PhotoActionIcon name="place" />{tPlaces("bulkAction")}</button>
         <div ref={eventAnchorRef}>
@@ -380,6 +384,9 @@ export function PhotoBulkBar({
       )}
       {keywordsOpen && (
         <KeywordsBulkDialog open fileIds={selectedIds} onClose={() => setKeywordsOpen(false)} onDone={onDone} />
+      )}
+      {classificationOpen && (
+        <FileClassificationDialog open fileIds={selectedIds} current={null} onClose={() => setClassificationOpen(false)} onDone={() => onDone()} />
       )}
       <ShareLinkModal
         open={shareOpen}

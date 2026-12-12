@@ -106,6 +106,18 @@ def get_tenant_storage_quota_bytes(db: Session, *, tenant_id: int) -> int | None
     return db.scalar(text("SELECT public.abgabebox_storage_quota()"))
 
 
+# Klassifizierung (K5): höchste Stufe, die ein Abgabebox-Link zeigt («intern», Kanal share im
+# Katalog permissions/catalog.json). Vertrauliche Aufträge sind über den Link nicht erreichbar; die
+# Datenbank-Policy abgabebox_classification (Haupt-Backend, Migration 1160) erzwingt dasselbe.
+SHAREABLE_LEVEL = 1
+
+
+def _shareable():
+    return func.greatest(
+        func.coalesce(submission_assignment_table.c.classification, 1), func.coalesce(submission_assignment_table.c.classification_min, 0)
+    ) <= SHAREABLE_LEVEL
+
+
 def _linked_to(link_id: int):
     return submission_assignment_table.c.id.in_(
         select(submission_assignment_link_table.c.assignment_id).where(submission_assignment_link_table.c.link_id == link_id)
@@ -118,6 +130,7 @@ def list_active_assignments(db: Session, *, tenant_id: int, link_id: int) -> lis
             submission_assignment_table.c.tenant_id == tenant_id,
             submission_assignment_table.c.is_active.is_(True),
             _linked_to(link_id),
+            _shareable(),
         )
         # Wie SubmissionRepository.list_assignments im Hauptbackend (Titel, dann id)
         .order_by(submission_assignment_table.c.title.asc(), submission_assignment_table.c.id.asc())
@@ -132,6 +145,7 @@ def get_assignment_by_slug(db: Session, *, tenant_id: int, link_id: int, public_
             submission_assignment_table.c.public_slug == public_slug,
             submission_assignment_table.c.is_active.is_(True),
             _linked_to(link_id),
+            _shareable(),
         )
     ).mappings().first()
     return dict(row) if row else None
@@ -445,6 +459,7 @@ def _assignment_reachable(db: Session, *, assignment_id: int, link_id: int) -> b
             submission_assignment_table.c.id == assignment_id,
             submission_assignment_table.c.is_active.is_(True),
             _linked_to(link_id),
+            _shareable(),
         )
     ).first()
     return row is not None

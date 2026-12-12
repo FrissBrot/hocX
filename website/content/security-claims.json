@@ -2536,10 +2536,10 @@
       "slot": "detail",
       "status": "vorhanden",
       "text": {
-        "de": "Vertrauliche Inhalte verlassen hocX nicht über Wege ohne Anmeldung: Freigabe-Links, Kalender-Abos und die Claude-Verbindung zeigen höchstens die Stufe «intern» – geprüft beim Anlegen und bei jedem Abruf. Vorschauen im Browser werden ebenfalls bei jedem Abruf neu geprüft",
-        "en": "Confidential content does not leave hocX through channels without login: share links, calendar subscriptions and the Claude connection show at most the level «internal» – checked on creation and on every request. Previews in the browser are also checked again on every request",
-        "fr": "Les contenus confidentiels ne quittent pas hocX par des voies sans connexion : les liens de partage, les abonnements de calendrier et la connexion Claude affichent au plus le niveau « interne » – vérifié à la création et à chaque accès. Les aperçus dans le navigateur sont eux aussi revérifiés à chaque accès",
-        "it": "I contenuti confidenziali non lasciano hocX attraverso canali senza accesso: link di condivisione, abbonamenti al calendario e la connessione Claude mostrano al massimo il livello «interno» – verificato alla creazione e a ogni richiesta. Anche le anteprime nel browser vengono verificate di nuovo a ogni richiesta"
+        "de": "Vertrauliche Inhalte verlassen hocX nicht über Wege ohne Anmeldung: Freigabe-Links, Abgabe-Links und persönliche Abgabe-Links, Kalender-Abos, mit Partner-Organisationen geteilte Alben und die Claude-Verbindung zeigen höchstens die Stufe «intern» – geprüft beim Anlegen und bei jedem Abruf, für Abgabe-Links zusätzlich in der Datenbank. Vorschauen im Browser werden ebenfalls bei jedem Abruf neu geprüft",
+        "en": "Confidential content does not leave hocX through channels without login: share links, submission links and personal submission links, calendar subscriptions, albums shared with partner organisations and the Claude connection show at most the level «internal» – checked on creation and on every request, for submission links also in the database. Previews in the browser are also checked again on every request",
+        "fr": "Les contenus confidentiels ne quittent pas hocX par des voies sans connexion : les liens de partage, les liens de remise et liens personnels de remise, les abonnements de calendrier, les albums partagés avec des organisations partenaires et la connexion Claude affichent au plus le niveau « interne » – vérifié à la création et à chaque accès, pour les liens de remise aussi dans la base de données. Les aperçus dans le navigateur sont eux aussi revérifiés à chaque accès",
+        "it": "I contenuti confidenziali non lasciano hocX attraverso canali senza accesso: link di condivisione, link di consegna e link personali di consegna, abbonamenti al calendario, album condivisi con organizzazioni partner e la connessione Claude mostrano al massimo il livello «interno» – verificato alla creazione e a ogni richiesta, per i link di consegna anche nella banca dati. Anche le anteprime nel browser vengono verificate di nuovo a ogni richiesta"
       },
       "evidence": [
         {
@@ -2571,6 +2571,55 @@
           "type": "test",
           "path": "backend/tests/test_public_exit_classification.py",
           "test": "test_every_exit_declares_a_cap_of_at_most_internal"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_file_classification.py",
+          "test": "test_partner_never_sees_a_confidential_album_or_photo"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_file_classification.py",
+          "test": "test_abgabebox_role_never_sees_a_confidential_assignment"
+        }
+      ]
+    },
+    {
+      "id": "MT-D-FILE-CLASSIFICATION",
+      "section": "mandanten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Dateien, Fotos, Alben und Abgaben tragen eine Stufe (intern oder vertraulich). Vertrauliche Dateien und Fotos sehen nur Personen, deren Rolle «vertraulich» sieht und deren Sitzung mit dem zweiten Faktor bestätigt ist – in Liste, Vorschau, Download, Suche und Übersicht nach derselben Regel. Eingereichte Dateien erben die Stufe ihrer Abgabe, ein vertrauliches Foto macht sein Protokoll beim Abschliessen vertraulich. Herabstufen verlangt Begründung und erneute Bestätigung und wird protokolliert. Die Stufe ist eine Zugriffsregel, keine Verschlüsselung",
+        "en": "Files, photos, albums and submissions carry a level (internal or confidential). Confidential files and photos are only seen by people whose role sees «confidential» and whose session is confirmed with a second factor – in lists, previews, downloads, search and overviews by the same rule. Submitted files inherit the level of their submission; a confidential photo makes its minutes confidential when they are closed. Lowering the level requires a reason and a fresh confirmation and is logged. The level is an access rule, not encryption",
+        "fr": "Fichiers, photos, albums et remises portent un niveau (interne ou confidentiel). Le confidentiel n’est vu que par les personnes dont le rôle voit « confidentiel » et dont la session est confirmée par un second facteur – liste, aperçu, téléchargement, recherche et vues d’ensemble suivent la même règle. Les fichiers remis héritent du niveau de leur remise ; une photo confidentielle rend son procès-verbal confidentiel à la clôture. L’abaissement exige justification et nouvelle confirmation, journalisées. C’est une règle d’accès, pas un chiffrement",
+        "it": "File, foto, album e consegne hanno un livello (interno o confidenziale). I file e le foto confidenziali li vedono solo persone il cui ruolo vede «confidenziale» e la cui sessione è confermata con un secondo fattore – in elenco, anteprima, download, ricerca e panoramica con la stessa regola. I file consegnati ereditano il livello della loro consegna; una foto confidenziale rende confidenziale il suo verbale alla chiusura. Abbassare il livello richiede motivazione e nuova conferma, registrate. È una regola di accesso, non una cifratura"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/services/content_access.py",
+          "symbol": "def stored_file_app_clause"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/services/file_classification.py",
+          "symbol": "def file_allows"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_file_classification.py",
+          "test": "test_confidential_photo_only_for_confidential_clearance_with_mfa"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_file_classification.py",
+          "test": "test_raise_only_up_to_own_clearance_and_lower_needs_a_reason"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_file_classification.py",
+          "test": "test_abgabe_files_inherit_the_level_of_their_assignment"
         }
       ]
     },

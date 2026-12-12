@@ -10,6 +10,7 @@ import { SOURCE_BADGE_VARIANT, SOURCE_KEY } from "./file-detail-modal";
 import { FileTypeIcon } from "./file-type-icon";
 import { ActionIcon } from "@/components/ui/action-icons";
 import { ActionMenu, type ActionMenuItem } from "@/components/ui/action-menu";
+import { ClassificationBadge } from "@/components/ui/classification-badge";
 import { Badge } from "@/components/ui/badge";
 import { browserApiBaseUrl } from "@/lib/api/client";
 import { useImageRetry } from "@/lib/hooks/use-image-retry";
@@ -74,6 +75,8 @@ export function FilesGrid({
         const document = item.document ?? null;
         const badgeKey = documentBadgeKey(document);
         const statusBadge = badgeKey && badgeKey !== "ready" && badgeKey !== "processing" ? badgeKey : null;
+        // Klassifizierung (K5): Badge nur abweichend vom Standard «intern»
+        const nonDefaultLevel = item.classification !== undefined && item.classification !== 1;
         return (
           <li key={item.id} className={`files-tile${selection?.selected.has(item.id) ? " files-tile-selected" : ""}`}>
             <button type="button" className="files-tile-open" onClick={() => onOpenDetail(item)} aria-label={t("grid.openDetails", { name: display.name })}>
@@ -85,13 +88,14 @@ export function FilesGrid({
                 {display.name}
               </span>
             </button>
-            {statusBadge || (document && document.version_count > 1) || item.shared_by_link ? (
+            {statusBadge || (document && document.version_count > 1) || item.shared_by_link || nonDefaultLevel ? (
               <span className="files-tile-badges">
                 {statusBadge ? <Badge variant={DOCUMENT_BADGE_VARIANT[statusBadge]}>{t(`document.statusLabel.${statusBadge}`)}</Badge> : null}
                 {document && document.version_count > 1 ? (
                   <Badge variant="neutral">{document.current_version_label ?? t("document.versionNumber", { number: document.current_version_number ?? 1 })}</Badge>
                 ) : null}
                 {item.shared_by_link ? <Badge variant="info">{t("table.sharedBadge")}</Badge> : null}
+                {nonDefaultLevel ? <ClassificationBadge level={item.classification!} /> : null}
               </span>
             ) : null}
             <span className="files-tile-meta">

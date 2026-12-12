@@ -691,6 +691,7 @@ class FileService:
         video_service.attach_video_info(db, rows, items)
         self._attach_documents(db, rows, items)
         self._attach_submission_elements(db, rows, items)
+        self._attach_classification(db, rows, items)
         if connector_scope is None:
             # Markierung «Geteilt» (K4): nur eigene Dateien, nie für den Claude-Connector
             # (seine DB-Rolle liest keine Freigabelinks, und Claude braucht die Angabe nicht)
@@ -700,6 +701,20 @@ class FileService:
                 if row.tenant_id != viewer_tenant_id:
                     _hide_owner_context(item)
         return items
+
+    @staticmethod
+    def _attach_classification(db: Session, rows, items: list[FileOverviewItem]) -> None:
+        """Wirksame Stufe je Datei (K5) - eine Abfragerunde je Seite."""
+        if not items:
+            return
+        from app.services.file_classification import levels_for
+
+        levels = levels_for(db, [row.id for row in rows])
+        for row, item in zip(rows, items):
+            info = levels.get(row.id)
+            if info is not None:
+                item.classification = info.level
+                item.classification_context = info.context
 
     @staticmethod
     def _attach_share_links(db: Session, rows, items: list[FileOverviewItem], own_tenant_id: int | None) -> None:
@@ -828,7 +843,7 @@ class FileService:
             video_count=counts.video_count,
         )
 
-    def attach_album_context(self, db: Session, tenant_id: int, items: list[FileOverviewItem]) -> None:
+    def attach_album_context(self, db: Session, tenant_id: int, items: list[FileOverviewItem], *, max_level: int | None = None) -> None:
         """Fills item.albums (and, since is_best has no meaning outside an album, the
         unscoped item.is_best = "best-of in at least one album") for a page of items - one
         extra query per page, mirroring the album-scoped best-of lookup list_files already
@@ -839,7 +854,11 @@ class FileService:
         rows = db.execute(
             select(PhotoAlbumItem.file_id, PhotoAlbumItem.is_best, PhotoAlbum.id, PhotoAlbum.name, PhotoAlbum.kind)
             .join(PhotoAlbum, PhotoAlbum.id == PhotoAlbumItem.album_id)
-            .where(PhotoAlbum.tenant_id == tenant_id, PhotoAlbumItem.file_id.in_(items_by_id.keys()))
+            .where(
+                PhotoAlbum.tenant_id == tenant_id, PhotoAlbumItem.file_id.in_(items_by_id.keys()),
+                # Klassifizierung (K5): Namen von Alben über der Clearance nicht nennen
+                *((func.greatest(PhotoAlbum.classification, PhotoAlbum.classification_min) <= max_level,) if max_level is not None else ()),
+            )
         ).all()
         for file_id, is_best, album_id, album_name, album_kind in rows:
             item = items_by_id.get(file_id)

@@ -1,0 +1,4 @@
+---
+rubrik: Neu
+---
+- **Stufe für Dateien, Fotos, Alben und Abgaben.** Jede Datei und jedes Foto ist «Intern» oder «Vertraulich» – in Ablage, Galerie, Alben und Abgaben, einzeln oder per Mehrfachauswahl (**Stufe ändern** bzw. **Stufe**). Vertrauliches sehen nur Personen, deren Rolle «Vertraulich» sieht und die mit dem zweiten Faktor angemeldet sind: in Liste, Vorschau, Download, Suche und Übersicht. Hochstufen darf, wer Dateien bzw. Fotos verwaltet; senken geht nur mit Begründung und zweitem Faktor und wird protokolliert. Ein Album hat eine Stufe, die zugleich Standard für neue Fotos ist; eine Abgabe gibt ihre Stufe an die eingereichten Dateien weiter. Fotos eines Protokolls folgen dem Protokoll; ein vertrauliches Foto macht das Protokoll beim Abschliessen vertraulich. Bestehende Dateien bleiben «Intern».
