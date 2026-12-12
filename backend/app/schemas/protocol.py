@@ -522,6 +522,10 @@ class TodoCollectiveMember(BaseModel):
     # der Betrag nur mit Kassen-/Berichtsrecht (finances.read, reports.personal), sonst None
     fine_running: bool | None = None
     fine_running_amount: FinanceDecimal | None = None
+    # 1.16 T1: eigene Frist der Person (statt der gemeinsamen); zuletzt von Hand erinnert (wann, von wem)
+    due_is_own: bool = False
+    last_reminded_at: datetime | None = None
+    last_reminded_by: str | None = None
 
 
 class ProtocolTodoRead(BaseModel):
@@ -706,6 +710,27 @@ class TodoCollectiveMemberAdd(BaseModel):
     """POST /protocol-todos/{id}/collective/members: Person zu einer Sammelpendenz hinzufügen."""
 
     participant_ids: list[uuid.UUID] = Field(min_length=1, max_length=500)
+
+
+class TodoOwnDueUpdate(BaseModel):
+    """PUT /protocol-todos/{id}/own-due (1.16 T1): eigene Frist einer Person der Sammelpendenz.
+    Nur ein Datum; ``null`` setzt die Person zurück auf die gemeinsame Frist."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    due_date: date | None = None
+
+
+class TodoReminderResult(BaseModel):
+    """POST /protocol-todos/{id}/remind (1.16 T1): wie viele Personen erinnert wurden, wie viele in
+    den letzten 24 h schon erinnert waren (``too_soon``, ab ``retry_at`` wieder möglich) und wie viele
+    die Tagesgrenze der Organisation nicht mehr zuliess (``limited``)."""
+
+    reminded: int
+    too_soon: int = 0
+    limited: int = 0
+    retry_at: datetime | None = None
+    todo: "TodoListItem | None" = None
 
 
 class TodoDetailsUpdate(BaseModel):

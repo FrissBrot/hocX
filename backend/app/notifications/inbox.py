@@ -252,6 +252,7 @@ _RESOLVERS = {
     "todo.assigned": _todo_subject,
     "todo.due_soon": _todo_subject,
     "todo.overdue": _todo_subject,
+    "todo.reminder_manual": _todo_subject,
     "todo.submission_done": _todo_subject,
     "fine.upcoming": _todo_subject,
     "fine.issued": _fine_subject,
@@ -401,7 +402,7 @@ def resolve_subject(
 
 
 # Arten, die eine offene Pendenz voraussetzen (erledigt/abgebrochen → gegenstandslos)
-TODO_OPEN_KINDS = ("todo.assigned", "todo.due_soon", "todo.overdue", "fine.upcoming")
+TODO_OPEN_KINDS = ("todo.assigned", "todo.due_soon", "todo.overdue", "todo.reminder_manual", "fine.upcoming")
 
 
 def on_todo_closed(db: Session, todo, *, actor_user_id: int | None) -> int:

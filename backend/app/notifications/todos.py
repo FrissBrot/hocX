@@ -10,6 +10,10 @@ Erinnerungen (Loop todo_reminders, einmal täglich ab 07:00): «fällig in 3 Tag
 überfällig», je Aufgabe, Person und Fälligkeit nur einmal (dedupe). Wer sich selbst eine Aufgabe
 gibt, bekommt dafür keine Mail.
 
+Von Hand erinnert (todo.reminder_manual, 1.16): services/todo_reminder_service.py legt die
+Benachrichtigung an; beim Versand gilt sie, solange die Pendenz offen ist und die Person noch
+verantwortlich ist (unabhängig von der Fälligkeit).
+
 Abgabe eingegangen (todo.submission_done): schliesst eine Einreichung in der Abgabebox die
 Abgabe-Aufgabe, bekommen alle Verantwortlichen der Aufgabe eine Mail. Die Abgabebox schliesst über
 den Datenbank-Trigger ``trg_sync_todo_status`` (Migration 0164), ohne Python-Code im Backend; der
@@ -270,6 +274,8 @@ def _submission_links(db: Session, rows: dict, recipient_id: int, base_url: str 
 # dritten Tag vor, «seit gestern überfällig» am Tag nach der Fälligkeit. Lagen sie länger in der
 # Warteschlange (Versand aus, SMTP-Störung), standen sonst beide für dieselbe Aufgabe in einer Mail.
 _REMINDER_DAY_OFFSET = {"todo.due_soon": -DUE_SOON_DAYS, "todo.overdue": 1}
+# Von Hand erinnert (1.16, todo_reminder_service): gilt unabhängig von der Fälligkeit
+MANUAL_REMINDER_KIND = "todo.reminder_manual"
 
 
 def items_for(db: Session, notifications: list, recipient_id: int, *, base_url: str | None = None, **_) -> dict[int, dict]:
@@ -306,7 +312,7 @@ def items_for(db: Session, notifications: list, recipient_id: int, *, base_url: 
         ):
             continue
         due = row.resolved_due_date
-        if notification.kind != "todo.assigned" and (due is None or due.isoformat() != notification.payload.get("due")):
+        if notification.kind not in ("todo.assigned", MANUAL_REMINDER_KIND) and (due is None or due.isoformat() != notification.payload.get("due")):
             continue
         offset = _REMINDER_DAY_OFFSET.get(notification.kind)
         if offset is not None and today != due + timedelta(days=offset):

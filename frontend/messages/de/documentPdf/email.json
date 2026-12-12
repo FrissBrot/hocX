@@ -15,6 +15,7 @@
       "sectionNew": "Neue Aufgaben",
       "sectionDueSoon": "In 3 Tagen fällig",
       "sectionOverdue": "Seit gestern überfällig",
+      "sectionReminderManual": "Erinnerung: bitte erledigen",
       "due": "fällig {date}",
       "openLink": "Alle Aufgaben ansehen: {url}",
       "openButton": "Aufgaben ansehen",
