@@ -381,7 +381,8 @@
     "label": "Sélection",
     "selectedCount": "{count, plural, one {# fichier sélectionné} other {# fichiers sélectionnés}}",
     "keywords": "Modifier les mots-clés",
-    "clear": "Annuler la sélection"
+    "clear": "Annuler la sélection",
+    "classification": "Modifier le niveau"
   },
   "add": {
     "photosButton": "Ajouter des photos",
@@ -437,5 +438,51 @@
     "trashTitle": "Corbeille",
     "trashDescriptionPhotos": "Photos et vidéos supprimées. Elles sont définitivement supprimées après 30 jours.",
     "trashDescriptionFiles": "Fichiers supprimés. Ils sont définitivement supprimés après 30 jours."
+  },
+  "classification": {
+    "title": "Modifier le niveau",
+    "bulkTitle": "{count, plural, one {Modifier le niveau de # fichier} other {Modifier le niveau de # fichiers}}",
+    "fileDescription": "Le niveau s’applique dans le classement, la galerie, les albums et les remises – dans la liste, l’aperçu et le téléchargement.",
+    "change": "Modifier le niveau",
+    "currentLabel": "Niveau actuel",
+    "levelLabel": "Niveau",
+    "levelHelp": {
+      "public": "Public : peut aussi être montré en dehors de l’organisation.",
+      "internal": "Interne : visible par toutes les personnes autorisées à voir les fichiers ou les photos. Les liens partagés et les organisations partenaires affichent au plus « Interne ».",
+      "confidential": "Confidentiel : visible uniquement par les personnes dont le rôle voit « Confidentiel » et qui se sont connectées avec le deuxième facteur. Jamais via des liens partagés, des liens de remise, des organisations partenaires ou Claude.",
+      "strictly_confidential": "Strictement confidentiel : uniquement dans le coffre-fort."
+    },
+    "rulesHelp": "Toutes les personnes qui gèrent les fichiers ou les photos peuvent relever le niveau. L’abaisser exige une justification et la confirmation avec le deuxième facteur.",
+    "cancel": "Annuler",
+    "save": "Enregistrer",
+    "lowerTitle": "Abaisser le niveau",
+    "lowerDescription": "Ensuite, davantage de personnes voient le contenu. La justification est enregistrée avec ton nom.",
+    "lowerConfirm": "Abaisser le niveau",
+    "stepUpDescription": "Confirme l’abaissement du niveau avec ton deuxième facteur.",
+    "savedToast": "{count, plural, one {Niveau enregistré pour # fichier} other {Niveau enregistré pour # fichiers}}",
+    "skippedToast": "{count, plural, one {# fichier suit son procès-verbal ou son export et n’a pas été modifié} other {# fichiers suivent leur procès-verbal ou leur export et n’ont pas été modifiés}}",
+    "saveFailed": "Le niveau n’a pas pu être enregistré.",
+    "context": {
+      "protocol": "Fait partie d’un procès-verbal : le niveau du procès-verbal s’applique.",
+      "export": "Export d’un document : le niveau découle de son contenu."
+    },
+    "albumAction": "Modifier le niveau",
+    "albumTitle": "Niveau de l’album",
+    "albumDescription": "Le niveau détermine qui voit l’album. Les images ajoutées à l’album reçoivent au moins ce niveau (niveau par défaut de l’album).",
+    "albumApplyToItems": "Relever aussi les images déjà présentes dans l’album",
+    "albumStandardHint": "Les nouvelles images de cet album reçoivent au moins ce niveau.",
+    "albumSavedToast": "Niveau de l’album enregistré",
+    "albumSavedItemsToast": "{count, plural, one {Niveau enregistré, # image relevée} other {Niveau enregistré, # images relevées}}",
+    "assignmentAction": "Modifier le niveau",
+    "assignmentTitle": "Niveau de la remise",
+    "assignmentDescription": "Les fichiers remis reçoivent ce niveau. « Confidentiel » n’est pas accessible par les liens de remise ni par les liens personnels : la remise se fait alors uniquement en étant connecté.",
+    "assignmentSavedToast": "Niveau de la remise enregistré",
+    "apiErrors": {
+      "classification_level_invalid": "Ce niveau ne peut pas être choisi ici.",
+      "classification_reason_required": "Merci d’indiquer une justification.",
+      "classification_above_clearance": "Tu ne peux pas choisir ce niveau : tu ne pourrais ensuite plus voir le contenu toi-même.",
+      "classification_mfa_required": "Pour abaisser le niveau, tu dois être connecté avec le deuxième facteur.",
+      "classification_follows_context": "Ce fichier fait partie d’un procès-verbal ou d’un export et en a le niveau."
+    }
   }
 }

@@ -129,6 +129,30 @@ def token_active(token: str) -> bool:
         ) is not None
 
 
+def assignment_shareable(assignment: SubmissionAssignment) -> bool:
+    """Persönlicher Link (Kanal share): Auftrag höchstens «intern»."""
+    from app.services import content_access
+
+    return content_access.Clearance.share(assignment.tenant_id).can_see_object(assignment)
+
+
+def shareable_file_ids(db: Session, tenant_id: int, public_ids: list) -> set:
+    """Dateien eines persönlichen Links, die höchstens «intern» sind - die Datei selbst und jeder
+    Zusammenhang (K5, wie share_link_service)."""
+    from sqlalchemy import select
+
+    from app.models import StoredFile
+    from app.services import content_access
+
+    if not public_ids:
+        return set()
+    # Dieselbe harte Grenze wie geteilte Links: Datei und jeder Kontext (Protokoll, Auftrag) bis «intern»
+    return set(db.scalars(select(StoredFile.public_id).where(
+        StoredFile.tenant_id == tenant_id, StoredFile.public_id.in_(list(public_ids)),
+        content_access.stored_file_within(content_access.INTERNAL),
+    )))
+
+
 def resolve(db: Session, token: str, *, touch: bool = True) -> Access | None:
     """Gültiger Zugang oder None - ohne zu verraten, woran es scheitert.
 
@@ -158,6 +182,9 @@ def _resolve_bound(db: Session, row: SubmissionAccessToken, now: datetime, *, to
     assignment = db.get(SubmissionAssignment, row.assignment_id)
     # «Nur intern» (0980): kein persönlicher Link - eingereicht wird angemeldet aus der Pendenz
     if assignment is None or assignment.tenant_id != row.tenant_id or assignment.owner_access == "off" or assignment.access_mode == "internal":
+        return None
+    # Klassifizierung (K5, Kanal share): vertrauliche Aufträge nie über einen Link ohne Anmeldung
+    if not assignment_shareable(assignment):
         return None
     access = feature_access(db, row.tenant_id)
     if access not in ("full", "read_only"):

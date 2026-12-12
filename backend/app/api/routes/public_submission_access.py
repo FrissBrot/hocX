@@ -104,6 +104,8 @@ def _resolve_or_404(db: Session, token: str) -> access_service.Access:
 def _view(db: Session, access: access_service.Access) -> AccessViewRead:
     element = access.element
     rules = submission_upload_rules.load_rules(db, access.assignment, element.element_ref)
+    # Klassifizierung (K5): vertraulich eingestufte Dateien zeigt der Link nicht
+    shareable = access_service.shareable_file_ids(db, access.assignment.tenant_id, [file.id for file in element.files])
     return AccessViewRead(
         tenant_name=access.tenant_name,
         person_name=access.person.first_name or access.person.display_name,
@@ -114,7 +116,10 @@ def _view(db: Session, access: access_service.Access) -> AccessViewRead:
         window_end=element.window_end.isoformat() if element.window_end else None,
         status=element.status,
         submitted_at=element.submitted_at.isoformat() if element.submitted_at else None,
-        files=[AccessFileRead(id=file.id, name=file.original_name, size=file.file_size_bytes, scan_status=file.scan_status) for file in element.files],
+        files=[
+            AccessFileRead(id=file.id, name=file.original_name, size=file.file_size_bytes, scan_status=file.scan_status)
+            for file in element.files if file.id in shareable
+        ],
         can_withdraw=access_service.can_withdraw(access),
         can_upload=access_service.can_upload(access),
         allowed_file_types=[str(item) for item in (access.assignment.allowed_file_types or [])],
@@ -153,6 +158,8 @@ def download_submission_file(body: DownloadBody, request: Request, db: Session =
     access = _resolve_or_404(db, body.token)
     # Nur Dateien DIESES Elements, und nur geprüfte
     file = next((item for item in access.element.files if item.id == body.file_id), None)
+    if file is not None and not access_service.shareable_file_ids(db, access.assignment.tenant_id, [file.id]):
+        file = None  # Klassifizierung (K5): wie nicht vorhanden
     stored = db.query(StoredFile).filter(StoredFile.public_id == body.file_id, StoredFile.tenant_id == access.assignment.tenant_id).first() if file else None
     if file is None or stored is None or stored.scan_status != "clean":
         raise HTTPException(status_code=404, detail={"code": "file_unavailable", "message": "Datei nicht verfügbar"})

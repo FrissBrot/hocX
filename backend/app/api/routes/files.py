@@ -13,6 +13,14 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.schemas.base import MAX_QUERY_OFFSET, reject_nul_characters
 from app.models.entities import AppUser, CycleConfig, Event, GalleryUploadJob, PhotoAlbum, PhotoAlbumItem, PhotoAlbumTenantShare, SubmissionAssignment
 from app.schemas.files import VideoPrepareRead
+from app.schemas.files import (
+    AlbumClassificationChange,
+    AlbumClassificationResult,
+    ClassificationChange,
+    FileBulkClassificationResult,
+    FileBulkClassificationUpdate,
+    FileClassificationRead,
+)
 from app.schemas.files import PhotoAlbumCreate, PhotoAlbumItemBestUpdate, PhotoAlbumItemsRemoveResult, PhotoAlbumRead, PhotoAlbumItemsUpdate, PhotoAlbumUpdate
 from sqlalchemy.orm import Session
 
@@ -110,7 +118,7 @@ from app.services import live_clip_service, video_service
 from app.services.video_container import patch_chunks
 from app.models.video_entities import VideoAsset
 from app.services.media_kind import gallery_media_sql, is_gallery_media_mime, is_gallery_video_name, is_video_mime
-from app.services import context_visibility_service
+from app.services import content_access, context_visibility_service, file_classification
 from app.services.apple_media import pair_live_clips, MAX_LIVE_CLIP_BYTES
 from app.core.http_cache import REVALIDATE, content_etag, not_modified, revalidated_file_response
 from app.core.storage import MAIN, ObjectNotFound, _content_disposition, get_object_store, object_response, read_bytes_or_404, write_object_to_zip
@@ -282,7 +290,7 @@ def list_files(
         # Unscoped view: is_best/albums aren't tied to one album, so they're filled in
         # separately here rather than by list_tenant_files itself (see
         # FileService.attach_album_context).
-        service.attach_album_context(db, user.current_tenant_id, items)
+        service.attach_album_context(db, user.current_tenant_id, items, max_level=file_classification.app_cap(user))
     return items
 
 
@@ -2412,7 +2420,8 @@ def _get_album(db: Session, user: CurrentUser, album_id: uuid.UUID):
     # Lesen; schreibende Album-Routen prüfen photos.manage zusätzlich selbst
     require_permission(user, P.PHOTOS_READ)
     album = photo_album_share_service.get_accessible_album(db, album_id, user.current_tenant_id)
-    if album is None:
+    # Klassifizierung (K5): Album über der Clearance wie unbekannt
+    if album is None or not file_classification.album_allows(user, album):
         raise HTTPException(status_code=404, detail="Album nicht gefunden")
     return album
 
@@ -2423,7 +2432,8 @@ def list_albums(db: Session = Depends(get_db), user: CurrentUser = Depends(get_c
     if user.current_tenant_id is None:
         raise HTTPException(status_code=400, detail="No active tenant")
     entries = photo_album_service.list_albums_with_stats(
-        db, service, user.current_tenant_id, readable_assignment_ids=context_visibility_service.readable_assignment_ids(db, user)
+        db, service, user.current_tenant_id, readable_assignment_ids=context_visibility_service.readable_assignment_ids(db, user),
+        max_level=file_classification.app_cap(user),
     )
     own_album_ids = [entry.album.id for entry in entries if entry.album.tenant_id == user.current_tenant_id]
     foreign_entries = [entry for entry in entries if entry.album.tenant_id != user.current_tenant_id]
@@ -2490,6 +2500,7 @@ def list_albums(db: Session = Depends(get_db), user: CurrentUser = Depends(get_c
                 my_share=my_share,
                 is_shared=not is_owner or entry.album.id in shared_ids,
                 shared_by_link=entry.album.id in linked_ids,
+                classification=content_access.effective_level(entry.album.classification, entry.album.classification_min),
                 pending_share_count=entry.pending_share_count,
             )
         )
@@ -2506,7 +2517,8 @@ def list_album_pending_releases(db: Session = Depends(get_db), user: CurrentUser
     return [
         AlbumPendingReleaseRead(album_id=row.album_id, album_name=row.album_name, album_kind=row.album_kind, pending_count=row.pending_count)
         for row in photo_album_share_service.list_pending_releases(
-            db, user.current_tenant_id, readable_assignment_ids=context_visibility_service.readable_assignment_ids(db, user)
+            db, user.current_tenant_id, readable_assignment_ids=context_visibility_service.readable_assignment_ids(db, user),
+            max_level=file_classification.app_cap(user),
         )
     ]
 
@@ -2519,7 +2531,8 @@ def release_album_items(
     denn nur er sieht die vorgemerkten Fotos."""
     require_permission(user, P.PHOTOS_MANAGE)
     album = db.scalar(select(PhotoAlbum).where(PhotoAlbum.id == album_id, PhotoAlbum.tenant_id == user.current_tenant_id))
-    if album is None:
+    # Klassifizierung (K5): Album über der Clearance wie unbekannt
+    if album is None or not file_classification.album_allows(user, album):
         raise HTTPException(status_code=404, detail="Album nicht gefunden")
     released = photo_album_share_service.release_pending(db, album.id, payload.file_ids)
     return AlbumReleaseResult(released=released)
@@ -2586,7 +2599,8 @@ def create_album_share(
     if user.current_tenant_id is None:
         raise HTTPException(status_code=400, detail="No active tenant")
     album = db.scalar(select(PhotoAlbum).where(PhotoAlbum.id == album_id, PhotoAlbum.tenant_id == user.current_tenant_id))
-    if album is None:
+    # Klassifizierung (K5): Album über der Clearance wie unbekannt
+    if album is None or not file_classification.album_allows(user, album):
         raise HTTPException(status_code=404, detail="Album nicht gefunden")
     # Einladungen gehen an beliebige Mandanten-IDs - begrenzen gegen Spam (Security-Audit SEC-014).
     enforce_rate_limit(f"album-share-invite:{user.current_tenant_id}", limit=ALBUM_INVITES_PER_HOUR, period_seconds=3600)
@@ -2619,7 +2633,8 @@ def update_album_share(
     if user.current_tenant_id is None:
         raise HTTPException(status_code=400, detail="No active tenant")
     album = db.scalar(select(PhotoAlbum).where(PhotoAlbum.id == album_id, PhotoAlbum.tenant_id == user.current_tenant_id))
-    if album is None:
+    # Klassifizierung (K5): Album über der Clearance wie unbekannt
+    if album is None or not file_classification.album_allows(user, album):
         raise HTTPException(status_code=404, detail="Album nicht gefunden")
     shared_tenant = public_id_service.get_by_public_id(db, Tenant, tenant_public_id)
     if shared_tenant is None:
@@ -2729,7 +2744,8 @@ def _get_own_album(db: Session, user: CurrentUser, album_id: uuid.UUID) -> Photo
     if user.current_tenant_id is None:
         raise HTTPException(status_code=400, detail="No active tenant")
     album = db.scalar(select(PhotoAlbum).where(PhotoAlbum.id == album_id, PhotoAlbum.tenant_id == user.current_tenant_id))
-    if album is None:
+    # Klassifizierung (K5): Album über der Clearance wie unbekannt
+    if album is None or not file_classification.album_allows(user, album):
         raise HTTPException(status_code=404, detail="Album nicht gefunden")
     return album
 
@@ -2746,7 +2762,10 @@ def rename_album(
         raise HTTPException(status_code=422, detail=str(exc)) from None
     db.commit()
     db.refresh(album)
-    return PhotoAlbumRead(id=album.id, name=album.name, kind=album.kind)
+    return PhotoAlbumRead(
+        id=album.id, name=album.name, kind=album.kind,
+        classification=content_access.effective_level(album.classification, album.classification_min),
+    )
 
 
 @router.delete("/files/albums/{album_id}", status_code=204)
@@ -3273,3 +3292,122 @@ def bulk_link_time_marker(payload: FileBulkTimeMarkerLink, db: Session = Depends
     db.commit()
     done = set(updated)
     return FileBulkEventLinkResult(updated_ids=updated, not_found_ids=[file_id for file_id in ids if file_id not in done])
+
+
+# ── Klassifizierung (1.16, K5) ──────────────────────────────────────────────────────────────
+
+
+def _classification_files(db: Session, user: CurrentUser, public_ids: list[uuid.UUID]) -> list[StoredFile]:
+    """Eigene, lesbare Dateien (nur Rollenrechte, wie beim Schreiben von Tags) mit passendem
+    Bearbeiten-Recht je Art; nicht lesbare wie unbekannte -> 404."""
+    _ensure_files_in_scope(db, user, public_ids)
+    readable = _readable_own_ids(db, user, public_ids, write=True)
+    if readable != set(public_ids):
+        raise HTTPException(status_code=404, detail="Datei nicht gefunden")
+    files = list(db.scalars(
+        select(StoredFile).where(StoredFile.tenant_id == user.current_tenant_id, StoredFile.public_id.in_(public_ids))
+        .order_by(StoredFile.id).with_for_update().execution_options(populate_existing=True)
+    ))
+    # Nach dem Sperren erneut: eine gleichzeitige Hochstufung über die eigene Clearance hinaus
+    # macht die Datei unsichtbar (404), statt sie wieder senken zu lassen
+    if (
+        len(files) != len(public_ids) or any(stored.deleted_at is not None for stored in files)
+        or not all(file_classification.file_allows(db, user, stored.id) for stored in files)
+    ):
+        raise HTTPException(status_code=404, detail="Datei nicht gefunden")
+    for stored in files:
+        if not file_classification.may_manage_file(user, stored):
+            raise HTTPException(status_code=403, detail="Keine Berechtigung, die Stufe dieser Datei zu ändern")
+    return files
+
+
+def _change_file_levels(db: Session, user: CurrentUser, files: list[StoredFile], payload: ClassificationChange):
+    if file_classification.lowering_any(files, payload.classification):
+        file_classification.require_lowering_confirmed(user, "file.classification_lower")
+    try:
+        result = file_classification.change_files(db, user, files, payload.classification, reason=payload.reason)
+    except file_classification.ClassificationChangeError as exc:
+        raise exc.http() from exc
+    if result.updated:
+        audit.log(
+            db, action="file.classification_lowered" if result.lowered else "file.classification_raised", actor=user,
+            entity_type="stored_file", entity_id=result.updated[0].id if len(result.updated) == 1 else None,
+            details={
+                "to": payload.classification, "count": len(result.updated),
+                "file_ids": [str(stored.public_id) for stored in result.updated[:200]],
+                **({"reason": (payload.reason or "").strip()} if result.lowered else {}),
+            },
+            commit=False,
+        )
+    db.commit()
+    return result
+
+
+@router.put("/stored-files/{stored_file_id}/classification", response_model=FileClassificationRead)
+def put_stored_file_classification(
+    stored_file_id: uuid.UUID, payload: ClassificationChange, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
+):
+    """Stufe einer Datei oder eines Bildes (K5). Hochstufen mit dem Bearbeiten-Recht der Art,
+    Herabstufen zusätzlich mit MFA-Sitzung, Step-up und Begründung. Dateien mit Protokollbezug und
+    Exporte folgen ihrem Zusammenhang (409)."""
+    require_any_permission(user, P.FILES_MANAGE, P.PHOTOS_MANAGE)
+    if user.current_tenant_id is None:
+        raise HTTPException(status_code=404, detail="Datei nicht gefunden")
+    files = _classification_files(db, user, [stored_file_id])
+    result = _change_file_levels(db, user, files, payload)
+    if result.skipped_context:
+        raise HTTPException(status_code=409, detail={"code": "classification_follows_context", "message": "classification_follows_context"})
+    info = file_classification.levels_for(db, [files[0].id]).get(files[0].id)
+    return FileClassificationRead(
+        id=files[0].public_id, classification=info.level if info else int(files[0].classification), classification_context=info.context if info else None,
+    )
+
+
+@router.post("/files/bulk-classification", response_model=FileBulkClassificationResult)
+def bulk_file_classification(
+    payload: FileBulkClassificationUpdate, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
+):
+    """Mehrfachauswahl «Stufe ändern» in Ablage und Galerie (K5): dieselben Regeln wie einzeln.
+    Dateien, die ihrem Zusammenhang folgen, bleiben unverändert (skipped_ids)."""
+    require_any_permission(user, P.FILES_MANAGE, P.PHOTOS_MANAGE)
+    if user.current_tenant_id is None:
+        raise HTTPException(status_code=400, detail="No active tenant")
+    ids = list(dict.fromkeys(payload.file_ids))
+    files = _classification_files(db, user, ids)
+    result = _change_file_levels(db, user, files, payload)
+    return FileBulkClassificationResult(
+        updated_ids=[stored.public_id for stored in result.updated], skipped_ids=result.skipped_context, unchanged_ids=result.unchanged,
+    )
+
+
+@router.put("/files/albums/{album_id}/classification", response_model=AlbumClassificationResult)
+def put_album_classification(
+    album_id: uuid.UUID, payload: AlbumClassificationChange, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
+):
+    """Stufe eines eigenen Albums = Album-Standard für neue Bilder (K5). Nur der Besitzer
+    (photos.manage). Herabstufen wie bei Dateien mit MFA-Sitzung, Step-up und Begründung."""
+    album = _get_own_album(db, user, album_id)
+    if not file_classification.album_allows(user, album):
+        raise HTTPException(status_code=404, detail="Album nicht gefunden")
+    album = db.scalar(select(PhotoAlbum).where(PhotoAlbum.id == album.id).with_for_update().execution_options(populate_existing=True))
+    lowering = payload.classification < int(album.classification)
+    if lowering:
+        file_classification.require_lowering_confirmed(user, "album.classification_lower")
+    try:
+        before, after, raised = file_classification.change_album(
+            db, user, album, payload.classification, reason=payload.reason, apply_to_items=payload.apply_to_items,
+        )
+    except file_classification.ClassificationChangeError as exc:
+        raise exc.http() from exc
+    if before != after or raised:
+        audit.log(
+            db, action="album.classification_lowered" if lowering else "album.classification_raised", actor=user,
+            entity_type="photo_album", entity_id=None,
+            details={"album_id": str(album.id), "from": before, "to": after, "raised_items": raised,
+                     **({"reason": (payload.reason or "").strip()} if lowering else {})},
+            commit=False,
+        )
+    db.commit()
+    return AlbumClassificationResult(
+        classification=content_access.effective_level(album.classification, album.classification_min), raised_items=raised,
+    )

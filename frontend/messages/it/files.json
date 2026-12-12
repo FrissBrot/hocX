@@ -381,7 +381,8 @@
     "label": "Selezione",
     "selectedCount": "{count, plural, one {# file selezionato} other {# file selezionati}}",
     "keywords": "Modifica parole chiave",
-    "clear": "Annulla selezione"
+    "clear": "Annulla selezione",
+    "classification": "Modifica livello"
   },
   "add": {
     "photosButton": "Aggiungi foto",
@@ -437,5 +438,51 @@
     "trashTitle": "Cestino",
     "trashDescriptionPhotos": "Foto e video eliminati. Vengono eliminati definitivamente dopo 30 giorni.",
     "trashDescriptionFiles": "File eliminati. Vengono eliminati definitivamente dopo 30 giorni."
+  },
+  "classification": {
+    "title": "Modifica livello",
+    "bulkTitle": "{count, plural, one {Modifica il livello di # file} other {Modifica il livello di # file}}",
+    "fileDescription": "Il livello vale nell’archivio, nella galleria, negli album e nelle consegne – in elenco, anteprima e download.",
+    "change": "Modifica livello",
+    "currentLabel": "Livello attuale",
+    "levelLabel": "Livello",
+    "levelHelp": {
+      "public": "Pubblico: può essere mostrato anche al di fuori dell’organizzazione.",
+      "internal": "Interno: visibile a tutte le persone autorizzate a vedere file o foto. I link condivisi e le organizzazioni partner mostrano al massimo «Interno».",
+      "confidential": "Confidenziale: visibile solo alle persone il cui ruolo vede «Confidenziale» e che hanno effettuato l’accesso con il secondo fattore. Mai tramite link condivisi, link di consegna, organizzazioni partner o Claude.",
+      "strictly_confidential": "Strettamente confidenziale: solo nella cassaforte."
+    },
+    "rulesHelp": "Chi gestisce file o foto può alzare il livello. Abbassarlo richiede una motivazione e la conferma con il secondo fattore.",
+    "cancel": "Annulla",
+    "save": "Salva",
+    "lowerTitle": "Abbassa livello",
+    "lowerDescription": "In seguito più persone vedono i contenuti. La motivazione viene salvata con il tuo nome.",
+    "lowerConfirm": "Abbassa livello",
+    "stepUpDescription": "Conferma l’abbassamento del livello con il tuo secondo fattore.",
+    "savedToast": "{count, plural, one {Livello salvato per # file} other {Livello salvato per # file}}",
+    "skippedToast": "{count, plural, one {# file segue il suo verbale o export e non è stato modificato} other {# file seguono il loro verbale o export e non sono stati modificati}}",
+    "saveFailed": "Non è stato possibile salvare il livello.",
+    "context": {
+      "protocol": "Appartiene a un verbale: vale il livello del verbale.",
+      "export": "Export di un documento: il livello deriva dal contenuto."
+    },
+    "albumAction": "Modifica livello",
+    "albumTitle": "Livello dell’album",
+    "albumDescription": "Il livello determina chi vede l’album. Le immagini aggiunte all’album ricevono almeno questo livello (livello predefinito dell’album).",
+    "albumApplyToItems": "Alzare anche le immagini già presenti nell’album",
+    "albumStandardHint": "Le nuove immagini di questo album ricevono almeno questo livello.",
+    "albumSavedToast": "Livello dell’album salvato",
+    "albumSavedItemsToast": "{count, plural, one {Livello salvato, # immagine alzata} other {Livello salvato, # immagini alzate}}",
+    "assignmentAction": "Modifica livello",
+    "assignmentTitle": "Livello della consegna",
+    "assignmentDescription": "I file consegnati ricevono questo livello. «Confidenziale» non è raggiungibile tramite link di consegna né link personali: la consegna è allora possibile solo con accesso.",
+    "assignmentSavedToast": "Livello della consegna salvato",
+    "apiErrors": {
+      "classification_level_invalid": "Questo livello non può essere scelto qui.",
+      "classification_reason_required": "Indica una motivazione.",
+      "classification_above_clearance": "Non puoi scegliere questo livello: in seguito non potresti più vedere tu stesso i contenuti.",
+      "classification_mfa_required": "Per abbassare il livello devi aver effettuato l’accesso con il secondo fattore.",
+      "classification_follows_context": "Questo file appartiene a un verbale o a un export e ne ha il livello."
+    }
   }
 }

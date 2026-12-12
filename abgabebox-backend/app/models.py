@@ -80,6 +80,10 @@ submission_assignment_table = Table(
     Column("keep_open_after_end", Boolean),
     # Migration 0182: nach dem Zurückziehen nur noch über den persönlichen Link (Haupt-Backend)
     Column("owner_resubmit_only_personal", Boolean),
+    # Klassifizierung (Haupt-Backend 1.16, K5): wirksam = GREATEST(classification, classification_min);
+    # die Abgabebox zeigt nur Aufträge bis «intern» (repository.SHAREABLE_LEVEL, RLS-Policy 1110)
+    Column("classification", SmallInteger),
+    Column("classification_min", SmallInteger),
 )
 
 # cycle_config/event_cycle: nur fuer den Zyklus-Filter der Termin-Abgaben. Spalten-SELECT

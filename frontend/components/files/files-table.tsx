@@ -8,6 +8,7 @@ import { SOURCE_BADGE_VARIANT, SOURCE_KEY } from "./file-detail-modal";
 import { ActionIcon } from "@/components/ui/action-icons";
 import { ActionMenu, type ActionMenuItem } from "@/components/ui/action-menu";
 import { fileDisplay } from "@/lib/files/display";
+import { ClassificationBadge } from "@/components/ui/classification-badge";
 import { Badge } from "@/components/ui/badge";
 import { DataTable } from "@/components/ui/data-table";
 import { browserApiBaseUrl } from "@/lib/api/client";
@@ -83,6 +84,8 @@ export function FilesTable({
                       <Badge variant="neutral">{item.document.current_version_label ?? t("document.versionNumber", { number: item.document.current_version_number ?? 1 })}</Badge>
                     ) : null}
                     {item.shared_by_link ? <Badge variant="info">{t("table.sharedBadge")}</Badge> : null}
+                    {/* Klassifizierung (K5): nur abweichend vom Standard «intern» */}
+                    {item.classification !== undefined && item.classification !== 1 ? <ClassificationBadge level={item.classification} /> : null}
                   </span>
                   {item.document?.status === "processing" ? (
                     <span className="files-table-processing" role="status">

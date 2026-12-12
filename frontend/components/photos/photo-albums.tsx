@@ -10,6 +10,8 @@ import { PhotosView } from "./photos-view";
 import type { ViewerPermissions } from "./photo-viewer";
 import { ActionMenu, ActionMenuItem } from "@/components/ui/action-menu";
 import { Badge } from "@/components/ui/badge";
+import { ClassificationBadge } from "@/components/ui/classification-badge";
+import { AlbumClassificationDialog } from "@/components/classification/album-classification-dialog";
 import { HelpPopover } from "@/components/ui/help-popover";
 import { Modal, ModalSaveForm } from "@/components/ui/modal";
 import { ShareLinkModal } from "@/components/ui/share-link-modal";
@@ -117,6 +119,9 @@ export function PhotoAlbums({
   const [revision, setRevision] = useState(0);
   const [pendingOnly, setPendingOnly] = useState(false);
   const [releasing, setReleasing] = useState(false);
+  // Stufe des Albums = Album-Standard (1.16, K5)
+  const [classifying, setClassifying] = useState(false);
+  const tClass = useTranslations("files.classification");
 
   useEffect(() => {
     browserApiFetch<Album[]>("/api/files/albums")
@@ -250,6 +255,10 @@ export function PhotoAlbums({
     const manageItems: ActionMenuItem[] = isOwner && canManage
       ? [
           { label: t("renameAction"), onClick: () => { setRenameValue(active.name); setRenaming(true); } },
+          // Alben eines Abgabe-Auftrags folgen dessen Stufe (Einstellung am Auftrag)
+          ...(active.kind === "submission" || active.kind === "submission_element"
+            ? []
+            : [{ label: tClass("albumAction"), onClick: () => setClassifying(true) }]),
           ...(active.kind === "manual" ? [{ label: t("deleteAction"), onClick: () => void deleteAlbum(active), danger: true }] : []),
         ]
       : [];
@@ -263,6 +272,9 @@ export function PhotoAlbums({
               {albumKindLabel(t)[active.kind]}{active.kind !== "manual" ? t("autoManagedSuffix") : ""}
               {active.owner_tenant_name ? t("sharedBySuffix", { name: active.owner_tenant_name }) : ""}
             </p>
+            {active.classification !== undefined && active.classification !== 1 ? (
+              <p className="muted"><ClassificationBadge level={active.classification} /> {tClass("albumStandardHint")}</p>
+            ) : null}
             {active.shared_with.length > 0 && (
               <p className="muted">
                 {t("sharedWithPrefix")}{active.shared_with.map((share) => `${share.tenant_name ?? t("unknownTenant", { id: `${share.tenant_public_id.slice(0, 8)}…` })} (${share.status === "accepted" ? t("statusActive") : share.status === "pending" ? t("statusPending") : t("statusDeclined")})`).join(", ")}
@@ -327,6 +339,19 @@ export function PhotoAlbums({
           <AlbumPhotoPicker album={active} onClose={() => setPicking(false)} onAdded={() => setRevision((value) => value + 1)} />
         )}
         <ShareLinkModal open={sharingLink} onClose={() => setSharingLink(false)} albumId={active.id} defaultName={active.name} />
+        {classifying && (
+          <AlbumClassificationDialog
+            open
+            albumId={active.id}
+            current={active.classification ?? 1}
+            onClose={() => setClassifying(false)}
+            onDone={(level) => {
+              setActive({ ...active, classification: level });
+              setAlbums((current) => current.map((album) => (album.id === active.id ? { ...album, classification: level } : album)));
+              setRevision((value) => value + 1);
+            }}
+          />
+        )}
         {renaming && (
           <Modal open title={t("renameModalTitle")} onClose={() => { if (!busy) setRenaming(false); }}>
             <ModalSaveForm className="grid" onSubmit={renameAlbum}>
@@ -393,6 +418,9 @@ export function PhotoAlbums({
                   <Badge variant="info" className="album-card-badge">{t("sharedByBadge", { name: album.owner_tenant_name })}</Badge>
                 ) : album.shared_by_link || album.shared_with.some((share) => share.status === "accepted") ? (
                   <Badge variant="neutral" className="album-card-badge">{t("sharedBadge")}</Badge>
+                ) : null}
+                {album.classification !== undefined && album.classification !== 1 ? (
+                  <ClassificationBadge level={album.classification} className="album-card-badge" />
                 ) : null}
                 {album.pending_share_count > 0 && (
                   <Badge variant="warning" dot className="album-card-badge">

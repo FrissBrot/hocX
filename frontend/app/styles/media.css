@@ -358,6 +358,29 @@
   font-weight: 600;
 }
 
+/* Klassifizierung (1.16, K5): Stufe unten rechts, nur abweichend von «intern»; über «Noch nicht
+   freigegeben», wenn beides gilt. Text statt nur Farbe (Badge-Regel). */
+.photo-tile-badge-classification {
+  left: auto;
+  right: 8px;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.photo-tile-badge-classification-confidential {
+  background: var(--warning-bg);
+  color: var(--warning-fg);
+}
+
+.photo-tile-badge-classification-public {
+  background: var(--success-bg);
+  color: var(--success-fg);
+}
+
+.photo-tile:has(.photo-tile-badge-pending) .photo-tile-badge-classification {
+  bottom: 36px;
+}
+
 /* Virenprüfung (Audit Dateien/Fotos): «Wird geprüft» bzw. «Gesperrt» statt kaputtem Vorschaubild. */
 .photo-tile-badge-scan {
   top: var(--space-2);

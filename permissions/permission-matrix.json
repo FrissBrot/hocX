@@ -1384,6 +1384,13 @@
         "writer"
       ]
     },
+    "PUT /api/files/albums/{album_id}/classification": {
+      "handler": "files.put_album_classification",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "POST /api/files/albums/{album_id}/items": {
       "handler": "files.add_album_items",
       "allowed": [
@@ -1471,6 +1478,13 @@
     },
     "POST /api/files/bulk-capture-date/preview": {
       "handler": "files.preview_bulk_capture_date",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/files/bulk-classification": {
+      "handler": "files.bulk_file_classification",
       "allowed": [
         "admin",
         "writer"
@@ -3317,6 +3331,13 @@
         "writer"
       ]
     },
+    "PUT /api/stored-files/{stored_file_id}/classification": {
+      "handler": "files.put_stored_file_classification",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "GET /api/stored-files/{stored_file_id}/content": {
       "handler": "files.get_stored_file_content",
       "allowed": [
@@ -3485,6 +3506,13 @@
     },
     "PATCH /api/submission-assignments/{assignment_id}": {
       "handler": "submission_assignments.patch_assignment",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "PUT /api/submission-assignments/{assignment_id}/classification": {
+      "handler": "submission_assignments.put_assignment_classification",
       "allowed": [
         "admin",
         "writer"

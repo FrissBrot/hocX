@@ -156,6 +156,11 @@ def trash_files(
         if stored_file is None or file_id in hidden_ids or not may_manage(user, stored_file.mime_type):
             errors.append(NOT_FOUND)
             continue
+        from app.services import file_classification
+
+        if not file_classification.file_allows(db, user, stored_file.id):
+            errors.append(NOT_FOUND)  # Klassifizierung (K5): über der Clearance wie unbekannt
+            continue
         if not _is_gallery_main(db, stored_file.id) or _other_owner(db, stored_file.id):
             # Ohne Namen: die Datei kann zu einem Protokoll o. Ä. gehören, das das Konto nicht liest.
             errors.append(NOT_DELETABLE_HERE)
@@ -205,7 +210,11 @@ def _trash_query(db: Session, user: CurrentUser):
     readable = context_visibility_service.readable_assignment_ids(db, user)
     if readable is not None:
         query = query.where(context_visibility_service.abgabe_scope_clause(StoredFile.id, readable))
-    return query
+    # Klassifizierung (K5): Dateien über der Clearance fehlen auch im Papierkorb (Name, Vorschau,
+    # Wiederherstellen, endgültig löschen)
+    from app.services import content_access, file_classification
+
+    return query.where(content_access.stored_file_app_clause(StoredFile.id, file_classification.app_cap(user)))
 
 
 def _visible_to(user: CurrentUser, stored_file: StoredFile) -> bool:

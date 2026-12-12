@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 982 (Plattform-Admin: 247)
-- Mandanten-Routen mit Rechteprüfung: 604
+- Routen gesamt: 986 (Plattform-Admin: 247)
+- Mandanten-Routen mit Rechteprüfung: 608
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 130
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 1
 - Routen, die Dateiinhalt ausliefern: 39
@@ -441,6 +441,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/files/albums` | photos.manage |
 | `DELETE /api/files/albums/{album_id}` | photos.manage |
 | `PATCH /api/files/albums/{album_id}` | photos.manage |
+| `PUT /api/files/albums/{album_id}/classification` | photos.manage |
 | `POST /api/files/albums/{album_id}/items` | photos.manage, photos.read |
 | `POST /api/files/albums/{album_id}/items/remove` | photos.manage, photos.read |
 | `PATCH /api/files/albums/{album_id}/items/{file_id}/best` | photos.manage, photos.read |
@@ -454,6 +455,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/files/bulk-assign-target` | photos.manage · je nach Fall: submissions.manage |
 | `POST /api/files/bulk-capture-date` | photos.manage |
 | `POST /api/files/bulk-capture-date/preview` | photos.manage |
+| `POST /api/files/bulk-classification` | files.manage oder photos.manage |
 | `POST /api/files/bulk-delete` | photos.manage |
 | `POST /api/files/bulk-event-link` | photos.manage |
 | `POST /api/files/bulk-keywords` | files.manage oder photos.manage · je nach Fall: <P.FILES_MANAGE if write else P.FILES_READ>, <P.PHOTOS_MANAGE if write else P.PHOTOS_READ> |
@@ -748,6 +750,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/stored-files/{file_id}/time-markers` | photos.read |
 | `PATCH /api/stored-files/{stored_file_id}/capture-correction` | photos.manage |
 | `PATCH /api/stored-files/{stored_file_id}/capture-date` | photos.manage |
+| `PUT /api/stored-files/{stored_file_id}/classification` | files.manage oder photos.manage |
 | `GET /api/stored-files/{stored_file_id}/content` | meetings.read |
 | `GET /api/stored-files/{stored_file_id}/display` | meetings.read |
 | `GET /api/stored-files/{stored_file_id}/download` | meetings.read |
@@ -768,6 +771,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/submission-assignments/summaries` | submissions.read |
 | `DELETE /api/submission-assignments/{assignment_id}` | submissions.manage |
 | `PATCH /api/submission-assignments/{assignment_id}` | submissions.manage |
+| `PUT /api/submission-assignments/{assignment_id}/classification` | submissions.manage |
 | `POST /api/submission-assignments/{assignment_id}/delete` | submissions.manage |
 | `GET /api/submission-assignments/{assignment_id}/deletion-preview` | submissions.manage |
 | `GET /api/submission-assignments/{assignment_id}/download-zip` | submissions.read |
