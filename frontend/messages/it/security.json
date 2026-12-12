@@ -94,7 +94,12 @@
     "cooldownNotice": "È stato aggiunto un ulteriore secondo fattore. Fino al {until} non puoi rimuovere altri fattori né modificare l'e-mail di accesso, e confermi le azioni sensibili solo con i fattori precedenti. Se non sei stato tu, usa il link «Non sono stato io» nell'e-mail.",
     "passkeyLocked": "Bloccata",
     "passkeySynced": "Sincronizzata",
-    "passkeyDeviceBound": "Solo su questo dispositivo"
+    "passkeyDeviceBound": "Solo su questo dispositivo",
+    "secondPasskeyTitle": "Aggiungi una seconda passkey",
+    "secondPasskeyText": "Aggiungi una seconda passkey – su un altro dispositivo o una chiave di sicurezza. Se perdi un dispositivo, potrai comunque accedere.",
+    "supportResetPending": "Il supporto hocX reimposterà le tue passkey il {date}. Se non l'hai richiesto, annullalo.",
+    "supportResetCancel": "Annulla reimpostazione",
+    "supportResetCancelled": "Reimpostazione prevista annullata"
   },
   "mfaAdminModal": {
     "loadFailed": "Impossibile caricare i dati MFA",
@@ -113,7 +118,20 @@
     "noFactors": "Nessun fattore MFA presente.",
     "setUpAt": "Configurato: {date}",
     "lastUsedAt": "Ultimo utilizzo: {date}",
-    "delete": "Elimina"
+    "delete": "Elimina",
+    "resetLinkSent": "Link di configurazione inviato",
+    "actionFailed": "Non ha funzionato",
+    "supportResetCancelled": "Reimpostazione prevista annullata",
+    "supportResetConfirm": "Pianificare la reimpostazione delle passkey? Verrà eseguita tra 24 ore; l'organizzazione viene informata e può annullarla.",
+    "supportResetSchedule": "Pianifica reimpostazione",
+    "supportResetScheduled": "Reimpostazione pianificata",
+    "supportResetPending": "Il supporto hocX reimposterà le passkey di questo account il {date}.",
+    "supportResetCancel": "Annulla reimpostazione",
+    "resetPending": "Le passkey sono state reimpostate. La persona ne configura una nuova con il link nella sua e-mail e la sua password.",
+    "resetLinkResend": "Invia di nuovo il link di configurazione",
+    "supportResetIntro": "Per questo account è obbligatoria una passkey. Il supporto reimposta solo dopo una verifica dell'identità tramite un canale di richiamata registrato, con un periodo di attesa di 24 ore.",
+    "supportResetReason": "Motivo",
+    "supportResetNote": "Nota di verifica (come è stata confermata l'identità?)"
   },
   "passwordChange": {
     "title": "Cambia password",
@@ -192,7 +210,7 @@
     "hitobito_managed": "Questi dati sono gestiti in {source} e si possono modificare solo lì.",
     "no_suggestion": "Non c’è nessuna proposta per l’indirizzo di accesso.",
     "passkey_policy_own_passkey_missing": "Configura prima una passkey per il tuo account (Profilo › Sicurezza).",
-    "passkey_last_required": "La tua organizzazione richiede una passkey – non puoi rimuovere l'ultima.",
+    "passkey_last_required": "Per il tuo account è obbligatoria una passkey – non puoi rimuovere l'ultima.",
     "passkey_required": "La tua organizzazione richiede la tua passkey per questo.",
     "action_confirmation_required": "Questa azione non è stata confermata.",
     "reset_cooldown": "Dopo il ripristino della password, questa azione è temporaneamente bloccata.",
@@ -205,7 +223,14 @@
     "left_before_joined": "La data di uscita non può precedere la data di entrata.",
     "password_without_login": "Una password esiste solo insieme a un accesso. Attiva prima l’accesso.",
     "roles_ambiguous": "Indica ruoli oppure un ruolo standard, non entrambi.",
-    "passkey_locked": "La tua passkey è stata bloccata per sicurezza. Un admin della tua organizzazione può reimpostare il tuo accesso."
+    "passkey_locked": "La tua passkey è stata bloccata per sicurezza. Un admin della tua organizzazione può reimpostare il tuo accesso.",
+    "passkey_reset_link_required": "Le tue passkey sono state reimpostate. Apri prima il link «Configura una nuova passkey» dell'e-mail inviata al tuo indirizzo di accesso.",
+    "passkey_reset_link_invalid": "Il link di configurazione non è valido o è scaduto. Chiedi a un admin della tua organizzazione di inviarlo di nuovo.",
+    "mfa_reset_email_change_pending": "Per questo account è in corso una modifica dell'indirizzo di accesso. L'accesso può essere reimpostato solo dopo.",
+    "mfa_reset_second_admin_available": "Questa organizzazione ha un'altra persona con diritti di admin. È lei a reimpostare l'accesso.",
+    "support_reset_required": "Per questo account è obbligatoria una passkey. Pianifica la reimpostazione con motivo e nota di verifica.",
+    "passkey_reset_not_pending": "Per questo account non è in sospeso alcuna nuova configurazione.",
+    "support_reset_reason_required": "Motivo e nota di verifica sono obbligatori."
   },
   "grace": {
     "title": "Il secondo fattore diventa obbligatorio",

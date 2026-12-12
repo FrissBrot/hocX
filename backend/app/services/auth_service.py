@@ -41,6 +41,7 @@ from app.schemas.mfa import (
     MfaPendingLoginRead,
     MfaSkipRequest,
     MfaTicketRequest,
+    PasskeySetupStartRequest,
     PasskeyAssertionStartRead,
     PasskeyAssertionVerifyRequest,
     PasskeyRegistrationComplete,
@@ -444,7 +445,7 @@ class AuthService:
     def start_login_passkey_setup(
         self,
         db: Session,
-        payload: MfaTicketRequest,
+        payload: PasskeySetupStartRequest,
         *,
         request_host: str | None,
         request_origin: str,
@@ -454,6 +455,7 @@ class AuthService:
             payload.ticket,
             request_host=request_host,
             request_origin=request_origin,
+            reset_token=payload.reset_token,
         )
 
     def complete_login_passkey_setup(

@@ -53,15 +53,21 @@ from app.models import AccountToken, AppUser, Tenant
 from app.notifications import publish
 from app.services.audit_service import AuditService
 
-PURPOSES = ("password_reset", "invite", "email_change", "login_confirm")
+# passkey_reset (1.15, Notweg der Passkey-Pflicht, services/passkey_reset_service.py): nach dem
+# Zurücksetzen der Passkeys richtet die Person den neuen nur mit diesem Link UND dem Passwort ein
+PURPOSES = ("password_reset", "invite", "email_change", "login_confirm", "passkey_reset")
 TOKEN_TTL = {
     "password_reset": timedelta(minutes=60), "invite": timedelta(days=7),
     "email_change": timedelta(hours=24), "login_confirm": timedelta(days=7),
+    "passkey_reset": timedelta(hours=24),
 }
 KIND_BY_PURPOSE = {
     "password_reset": "account.password_reset", "invite": "account.invite",
     "email_change": "account.email_change", "login_confirm": "account.login_confirm",
+    "passkey_reset": "account.passkey_reset",
 }
+# Einrichtungslink nach dem Zurücksetzen der Passkeys: Token im Fragment der Anmeldeseite
+PASSKEY_RESET_PATH = "/login"
 # Zwecke, deren Konto (noch) keinen Login hat: der Link schaltet ihn erst frei
 WITHOUT_LOGIN = frozenset({"invite", "login_confirm"})
 SET_PASSWORD_PATH = "/auth/set-password"
@@ -379,6 +385,15 @@ def _login_state_matches(row: AccountToken, user: AppUser) -> bool:
 
 
 def preview(db: Session, token: str) -> dict | None:
+    """Vorschau der Link-Seiten (Passwort setzen, Adresse bestätigen); Einrichtungslinks der
+    Passkey-Pflicht (``passkey_reset``) haben keine Vorschau."""
+    found = _valid_token(db, token)
+    if found is not None and found[0].purpose == "passkey_reset":
+        return None
+    return _preview(db, token)
+
+
+def _preview(db: Session, token: str) -> dict | None:
     found = _valid_token(db, token)
     if found is None:
         return None
@@ -725,6 +740,8 @@ def link_items_for(db: Session, notifications: list, recipient_id: int, *, base_
         row.sent_to = _link_target(row, user)
         if row.purpose in ("email_change", "login_confirm"):
             link = f"{base_url}{CONFIRM_EMAIL_PATH}#token={token}"
+        elif row.purpose == "passkey_reset":
+            link = f"{base_url}{PASSKEY_RESET_PATH}#passkey-reset={token}"
         else:
             # kind=invite (nicht geheim) lässt die Seite bei einem abgelaufenen Link den richtigen
             # Ausweg zeigen: eine neue Einladung beim Verein statt «Passwort vergessen».
@@ -847,6 +864,13 @@ def security_items_for(db: Session, notifications: list, recipient_id: int, base
             "source": notification.payload.get("source") if notification.payload.get("source") == "hitobito" else None,
             "source_name": str(notification.payload.get("source_name") or "") if notification.payload.get("source") == "hitobito" else "",
         }
+        if notification.kind == "security.passkey_reset_notice":
+            # Passkey-Pflicht (1.15): Variante und Namen (Person, Handelnde) aus dem payload
+            items[notification.id].update({
+                "source": str(notification.payload.get("variant") or "reset"),
+                "person": str(notification.payload.get("person") or ""),
+                "actor": str(notification.payload.get("actor") or ""),
+            })
     return items
 
 

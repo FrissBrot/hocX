@@ -94,7 +94,8 @@ def execute(db, access_token: str, name: str, arguments: dict | None) -> ToolCal
         return _error("Unbekanntes Werkzeug.", "denied", "unknown_tool")
     try:
         if principal.blocked_reason is not None:
-            raise policy.ToolDenied(principal.blocked_reason, "Der Claude-Zugriff ist für diese Verbindung gerade gesperrt.")
+            raise policy.ToolDenied(principal.blocked_reason, policy.PASSKEY_SETUP_DUE_MESSAGE if principal.blocked_reason == policy.PASSKEY_SETUP_DUE
+                                    else "Der Claude-Zugriff ist für diese Verbindung gerade gesperrt.")
         if spec.area is not None:
             denial = principal.area_denial(spec.area)
             if denial is not None:

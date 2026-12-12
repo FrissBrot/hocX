@@ -121,7 +121,7 @@
     "featureReadOnly": "Diese Funktion ist nur noch lesend verfügbar, weil sie nicht mehr im Abo eurer Organisation ist.",
     "actionConfirmationRequired": "Diese Aktion wurde nicht bestätigt. Bitte bestätige sie mit deinem zweiten Faktor bzw. Passwort.",
     "resetCooldown": "Nach dem Zurücksetzen deines Passworts ist diese Aktion vorübergehend gesperrt. Das schützt dein Konto, falls jemand Zugriff auf dein Postfach hat.",
-    "passkeyRequired": "Deine Organisation verlangt die Anmeldung mit Passkey. Bitte melde dich neu an.",
+    "passkeyRequired": "Für dein Konto gilt die Passkey-Pflicht. Bitte melde dich neu an.",
     "deviceBindingRequired": "Deine Sitzung wurde aus Sicherheitsgründen beendet. Bitte melde dich neu an.",
     "factorCooldown": "Ein neuer zweiter Faktor ist noch in der Schutzfrist. Diese Aktion ist danach wieder möglich."
   },

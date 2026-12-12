@@ -33,8 +33,8 @@ const STATUS_BADGE: Record<NotificationLogEntry["status"], "success" | "info" | 
 // allen Sprachen ergänzen, sonst steht im Protokoll ihr Rohcode.
 const KINDS = [
   "todo.assigned", "todo.due_soon", "todo.overdue", "todo.submission_done", "fine.upcoming", "fine.issued", "submission.withdrawn",
-  "account.invite", "account.password_reset", "account.email_change", "account.login_confirm",
-  "security.password_changed", "security.mfa_added", "security.mfa_removed", "security.email_change_requested", "security.email_changed",
+  "account.invite", "account.password_reset", "account.email_change", "account.login_confirm", "account.passkey_reset",
+  "security.password_changed", "security.mfa_added", "security.mfa_removed", "security.passkey_reset_notice", "security.email_change_requested", "security.email_changed",
   "security.login_new_device", "security.mfa_not_completed", "security.login_suspicious", "security.failed_attempts",
   "security.login_after_lockout", "security.password_breached", "security.incident_notice",
   "export.ready", "export.failed", "cloud_import.needs_reauth", "cloud_import.done", "cloud_import.failed", "integration.paused",

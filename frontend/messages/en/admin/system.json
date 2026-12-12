@@ -196,9 +196,9 @@
         "problem": "Admin passkey locked (counter went backwards, possible clone)"
       },
       "admin_without_passkey": {
-        "title": "Admin accounts without passkey",
-        "detail": "{count, number} active admin accounts without a passkey for more than {hours, number} hours · setup deadline expired for {expired, number}",
-        "problem": "Active admin account without passkey"
+        "title": "Platform admin accounts without passkey",
+        "detail": "{count, number} active platform admin accounts without a passkey for more than {hours, number} hours · setup deadline expired for {expired, number} · {tenants, number} organisations without an admin with a passkey",
+        "problem": "Active platform admin account without passkey"
       },
       "auth_protection": {
         "title": "Sign-in protection",

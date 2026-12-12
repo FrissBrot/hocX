@@ -70,6 +70,7 @@ ALLOWED = {
     "users.start_my_passkey_registration": "eigene MFA",
     "users.complete_my_passkey_registration": "eigene MFA",
     "users.delete_my_mfa_factor": "eigene MFA",
+    "users.cancel_my_support_reset": "eigene MFA: geplante Rücksetzung durch den hocX-Support abbrechen (schwächt nichts)",
     "users.change_my_password": "eigenes Passwort",
     "users.get_my_notification_preferences": "eigene E-Mail-Benachrichtigungen",
     "users.put_my_notification_preferences": "eigene E-Mail-Benachrichtigungen",

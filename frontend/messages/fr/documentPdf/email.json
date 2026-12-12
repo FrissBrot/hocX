@@ -52,7 +52,12 @@
       "loginConfirmIntro": "Un accès à hocX a été créé pour toi chez {tenant}. Confirme ton adresse e-mail, puis connecte-toi avec le mot de passe reçu de ton organisation.",
       "loginConfirmIntroByAdmin": "L’administration de {tenant} a créé pour toi un accès à hocX. Confirme ton adresse e-mail, puis connecte-toi avec le mot de passe reçu de ton organisation.",
       "loginConfirmAction": "Confirmer l’accès",
-      "loginConfirmIgnore": "Tu ne t’y attendais pas ? Ignore simplement cet e-mail. Sans confirmation, aucun accès n’est créé."
+      "loginConfirmIgnore": "Tu ne t’y attendais pas ? Ignore simplement cet e-mail. Sans confirmation, aucun accès n’est créé.",
+      "passkeyResetSubject": "hocX : configurer une nouvelle clé d'accès",
+      "passkeyResetIntro": "Les clés d'accès de ton compte chez {tenant} ont été réinitialisées. Ce lien te permet d'en configurer une nouvelle – avec ton mot de passe.",
+      "passkeyResetAction": "Configurer une nouvelle clé d'accès",
+      "passkeyResetValidity": "Le lien est valable {hours} heures et ne fonctionne qu'une fois.",
+      "passkeyResetIgnore": "Tu ne t'y attendais pas ? Contacte immédiatement l'administration de {tenant}."
     },
     "export": {
       "subjectReady": "{tenant} : export de données prêt",
