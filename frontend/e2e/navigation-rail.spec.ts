@@ -7,6 +7,7 @@ test.describe("Navigation: Symbolschiene", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/todos");
     const toggle = page.locator(".mobile-nav-toggle");
+    await expect(toggle).toBeVisible();
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
     await expect(page.locator("html")).toHaveAttribute("data-nav-rail", "0");
 
@@ -42,7 +43,11 @@ test.describe("Navigation: Symbolschiene", () => {
       const narrow = width < 1280;
       await expect(page.locator("html")).toHaveAttribute("data-nav-rail", narrow ? "1" : "0");
       if (!narrow) return;
+      // /todos streamt hinter einem Ladegerüst (loading.tsx, ohne Shell): erst messen, wenn die Seite
+      // mit der Shell steht - vorher liegt .shell-main im versteckten Streaming-Block (boundingBox null)
+      await expect(page.locator(".shell-main")).toBeVisible();
       const mainBefore = await page.locator(".shell-main").boundingBox();
+      expect(mainBefore).not.toBeNull();
       await toggle.click();
       await expect(sidebar).toHaveClass(/sidebar-open/);
       await expect(toggle).toHaveAttribute("aria-expanded", "true");
