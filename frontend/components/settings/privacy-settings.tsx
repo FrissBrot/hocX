@@ -22,6 +22,8 @@ import { isExportActive, TenantDataExportPanel, type TenantDataExport } from "./
 export type PrivacySettingsState = {
   statistics_per_person_public: boolean;
   privacy_notice_url: string | null;
+  /** Anwesenheit pro Termin (1.16, Q6): Eingeladene sehen Zu-/Absagen der anderen */
+  attendance_list_visible_to_invited?: boolean;
 };
 
 export type PrivacyTab = "contract" | "visibility" | "retention" | "export";
@@ -307,6 +309,15 @@ export function PrivacySettings({ initialState, fileVisibility, dpa, dpaReview =
                   label={t("statisticsPerPersonPublic")}
                   help={statsPublic ? t("statisticsOn") : t("statisticsOff")}
                   onChange={(checked) => void save({ statistics_per_person_public: checked })}
+                />
+              </PrivacyCard>
+              <PrivacyCard id="privacy-attendance" title={t("attendanceTitle")}>
+                <Switch
+                  checked={state.attendance_list_visible_to_invited ?? true}
+                  disabled={busy}
+                  label={t("attendanceVisible")}
+                  help={(state.attendance_list_visible_to_invited ?? true) ? t("attendanceVisibleOn") : t("attendanceVisibleOff")}
+                  onChange={(checked) => void save({ attendance_list_visible_to_invited: checked })}
                 />
               </PrivacyCard>
               <PrivacyCard title={t("statisticsWhoTitle")} description={t("statisticsWhoHint")}>

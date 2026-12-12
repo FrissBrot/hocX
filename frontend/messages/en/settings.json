@@ -75,6 +75,10 @@
         "integration_events": {
           "label": "Events from the member database",
           "hint": "When new events or camps from MiData, jubla.db or cevi.db wait for a decision. Only in hocX, only for people who may manage external sources."
+        },
+        "events": {
+          "label": "Events and attendance",
+          "hint": "When an event you responded to is moved and – as a leader – when someone declines (collected). Only in hocX, never with the reason."
         }
       },
       "securityNote": "Security notices (password or second factor changed, suspicious sign-ins, many failed attempts) and password reset links are always sent by email. Members without a login receive no notifications in hocX. Anything already listed as a task on the overview does not appear again.",

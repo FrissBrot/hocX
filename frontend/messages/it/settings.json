@@ -75,6 +75,10 @@
         "integration_events": {
           "label": "Eventi dalla banca dati dei membri",
           "hint": "Quando nuovi eventi o campi da MiData, jubla.db o cevi.db attendono una decisione. Solo in hocX, solo per chi gestisce le fonti esterne."
+        },
+        "events": {
+          "label": "Appuntamenti e presenze",
+          "hint": "Quando un appuntamento a cui hai risposto viene spostato e – per la direzione – quando qualcuno disdice (raggruppato). Solo in hocX, mai con il motivo."
         }
       },
       "securityNote": "Gli avvisi di sicurezza (password o secondo fattore modificati, accessi sospetti, molti tentativi falliti) e i link per reimpostare la password ti vengono sempre inviati via e-mail. I membri senza accesso non ricevono notifiche in hocX. Ciò che è già un’attività nella panoramica non compare una seconda volta.",

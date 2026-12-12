@@ -77,7 +77,7 @@ describe("buildNav", () => {
   it("ordnet die Seitenleiste nach Tätigkeiten, ohne Einstellungen (Design «hocX Einstellungen»)", () => {
     const admin = buildNav(adminSession());
     expect(admin.map((group) => group.titleKey)).toEqual([null, "groups.sessions", "groups.tasks", "groups.cash", "groups.storage"]);
-    expect(hrefsOf(admin, null)).toEqual(["/", "/my-tasks"]);
+    expect(hrefsOf(admin, null)).toEqual(["/", "/my-tasks", "/my-events"]);
     expect(hrefsOf(admin, "groups.sessions")).toEqual(["/protocols", "/events", "/agenda"]);
     expect(hrefsOf(admin, "groups.tasks")).toEqual(["/todos", "/submission-assignments"]);
     expect(hrefsOf(admin, "groups.cash")).toEqual(["/finances", "/fines"]);

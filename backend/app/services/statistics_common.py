@@ -153,7 +153,16 @@ def fetch_attendance_blocks(
         )
         .order_by(Protocol.protocol_date)
     ).all()
-    return [(r.protocol_date, r.configuration_snapshot_json) for r in rows]
+    blocks = [(r.protocol_date, r.configuration_snapshot_json) for r in rows]
+    if template_ids is None:
+        # Seit 1.16 zählen auch abgeschlossene Termine ohne Protokoll (Training, Lager, Anlass);
+        # Termine mit Protokoll zählen weiter über den Block-Schnappschuss (event_attendance_service)
+        from app.services.event_attendance_service import statistics_rows
+
+        extra = statistics_rows(db, tenant_id, bounds)
+        if extra:
+            blocks = sorted(blocks + extra, key=lambda item: item[0])
+    return blocks
 
 
 @dataclass

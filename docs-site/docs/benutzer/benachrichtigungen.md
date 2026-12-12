@@ -22,6 +22,7 @@ Verbindungen und Sicherheit gruppiert; jeder speichert sofort («Automatisch ges
 | **Abgabe eingegangen** | Wenn eine Einreichung in der [Abgabebox](abgabebox.md) deine Abgabe-Aufgabe erledigt. |
 | **Bussen** | 3 Tage bevor eine Aufgabe fällig wird, für die bei Verspätung eine [Busse](bussen.md) anfällt: «Busse droht», mit den Beträgen, die je nach Verspätung fällig würden. Diese Mail ersetzt für die Aufgabe die normale Erinnerung. Ausserdem eine Mail, wenn dir Bussen verrechnet werden: Anwesenheitsbussen mit dem Abschluss des Protokolls, Bussen für zu spät erledigte Aufgaben nach dem Erledigen – mit dem Total deiner offenen Bussen. |
 | **Änderungen an Abgaben** | Nur für Personen, die Abgaben verwalten: wenn eine verantwortliche Person ihre Abgabe über den [persönlichen Link](abgabebox.md#persoenlicher-link) zurückzieht. Mehrere innert weniger Minuten kommen in einer Mail. Ist die Abgabe bis zum Versand schon wiederhergestellt, kommt keine Mail. |
+| **Termine und Anwesenheit** | Nur in hocX (Glocke), keine E-Mail: wenn ein Termin verschoben wird, zu dem du dich gemeldet hast (bitte neu zu- oder absagen), und – als Leitung des Termins – wenn sich jemand abmeldet (gesammelt). Nie mit dem Abmeldegrund. |
 | **Datenexport fertig** | Nur wenn du einen Gesamtexport bestellst: sobald er bereitliegt oder fehlgeschlagen ist. |
 
 Alle Einstellungen sind zu Beginn eingeschaltet. Bevor eine E-Mail hinausgeht, prüft hocX noch

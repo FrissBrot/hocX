@@ -14,7 +14,10 @@ import { useYearOverview } from "@/components/statistics/use-statistics-overview
 import { ActionIcon } from "@/components/ui/action-icons";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/contexts/toast-context";
+import { RsvpControls } from "@/components/attendance/rsvp-controls";
 import { browserApiFetch } from "@/lib/api/client";
+import { apiErrorMessage } from "@/lib/api/error-message";
+import type { MyEventItem } from "@/lib/attendance/api";
 import { markInboxSubjectSeen, notifyInboxChanged } from "@/lib/inbox/inbox-store";
 import { useEventFieldConfig } from "@/lib/hooks/use-event-field-config";
 import { formatDate, toIntlLocale } from "@/lib/utils/format";
@@ -46,6 +49,35 @@ function initials(name: string): string {
 }
 
 // ── Nächste Sitzung ──
+
+/** «Ich komme» / «Ich komme nicht» für die eigene Person (1.16, Konzept 6.5); die Namens-Chips
+ * zum stellvertretenden Entschuldigen bleiben für Berechtigte. */
+function SessionOwnRsvp({ session }: { session: NextSessionInfo }) {
+  const tAttendance = useTranslations("events.attendance");
+  const showToast = useToast();
+  const [rsvp, setRsvp] = useState(session.my_rsvp ?? null);
+  const [late, setLate] = useState(Boolean(session.my_rsvp_late));
+  if (!session.invited || !session.event_id) return null;
+  return (
+    <div className="dash-session-rsvp">
+      <RsvpControls
+        rsvp={rsvp}
+        rsvpLate={late}
+        canRespond={Boolean(session.can_respond)}
+        onSubmit={async (payload) => {
+          try {
+            const updated = await browserApiFetch<MyEventItem>(`/api/my/events/${session.event_id}/rsvp`, { method: "POST", body: JSON.stringify(payload) });
+            setRsvp(updated.rsvp);
+            setLate(updated.rsvp_late);
+          } catch (error) {
+            showToast(apiErrorMessage(error, tAttendance, "apiErrors", tAttendance("saveFailed")), "error");
+            throw error;
+          }
+        }}
+      />
+    </div>
+  );
+}
 
 function ExcuseChips({
   session,
@@ -121,13 +153,14 @@ function SessionSlotsBody({ sessions }: { sessions: NextSessionInfo[] }) {
             {slotMeta(slot)}
             {countdown ? <span className="dash-countdown">{countdown}</span> : null}
           </span>
-          {own ? (
+          {own && !first.invited ? (
             <span className="dash-session-meta" data-testid="session-own-status">
               {own.status === "excused" ? t("sessionSlotOwnExcused") : t("sessionSlotOwnExpected")}
             </span>
           ) : null}
         </div>
       </div>
+      <SessionOwnRsvp session={first} />
       {others.length > 0 ? (
         <ul className="dash-list" aria-label={t("moreSessions")}>
           {others.map((session, index) => (
@@ -180,6 +213,7 @@ export function SessionWidgetBody({ widget }: { widget: DashboardWidget }) {
           {t("openProtocolButton")}
         </button>
       </div>
+      <SessionOwnRsvp session={first} />
       {canExcuse ? <ExcuseChips session={first} busy={busy} onToggle={(s, e) => void toggleExcused(s, e)} /> : null}
       {others.length > 0 ? (
         <ul className="dash-list" aria-label={t("moreSessions")}>

@@ -103,6 +103,12 @@ async def log_cleanup_loop() -> None:
         retention_service.cleanup(db)
         erasure_journal.purge(db, retention_days=erasure_journal.retention_days(db))
         metrics_rollup_service.cleanup_samples(db)
+        # Notizen zu Abmeldegründen 90 Tage nach dem Termin löschen (1.16, Q7; Kategorie bleibt)
+        from app.services import event_attendance_service
+        from app.services.event_service import swiss_today
+
+        event_attendance_service.purge_expired_notes(db, today=swiss_today())
+        db.commit()
 
     await run_advisory_locked_loop(
         name="log_cleanup",

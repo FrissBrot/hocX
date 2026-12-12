@@ -38,8 +38,9 @@ def test_writer_and_kassier_keep_their_rights():
 
 def test_migration_seeds_exactly_the_generated_standard_roles():
     migration = _migration()
+    later = {"writer": {"attendance.manage"}}  # 1110 (Anwesenheit pro Termin)
     for role in ("writer", "kassier", "reader"):
-        assert set(migration.SYSTEM_ROLES[role]) == {key.value for key in SYSTEM_ROLE_PERMISSIONS[role]}, role
+        assert set(migration.SYSTEM_ROLES[role]) == {key.value for key in SYSTEM_ROLE_PERMISSIONS[role]} - later.get(role, set()), role
     assert "admin" not in migration.SYSTEM_ROLES  # admin hat keine Zeilen = alle Rechte
     assert set(migration.REMOVED_FROM_READER) == NO_LONGER_FOR_READERS
 

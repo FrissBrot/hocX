@@ -46,6 +46,15 @@
       ]
     },
     {
+      "key": "attendance.manage",
+      "area": "meetings",
+      "feature": null,
+      "requires_mfa": false,
+      "implies": [
+        "meetings.read"
+      ]
+    },
+    {
       "key": "todos.complete_own",
       "area": "meetings",
       "feature": null,
@@ -320,7 +329,8 @@
         "reports.personal",
         "files.read",
         "photos.read",
-        "submissions.read"
+        "submissions.read",
+        "attendance.manage"
       ]
     },
     {
@@ -346,7 +356,8 @@
         "sharing.public",
         "submissions.read",
         "submissions.review",
-        "submissions.manage"
+        "submissions.manage",
+        "attendance.manage"
       ],
       "max_classification": 1
     },

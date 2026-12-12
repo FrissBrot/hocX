@@ -42,6 +42,7 @@ from app.core.security import hash_password
 from app.models import (
     Circle,
     CircleMember,
+    EventAttendance,
     AppUser,
     ProtocolTodoAssignee,
     ProtocolTodoFile,
@@ -155,7 +156,7 @@ from app.services.tenant_transfer_common import (
     replace_public_ids,
 )
 
-SUPPORTED_FORMAT_VERSIONS = {2, 3, 4, 5, 6, 7, 8, 9, 10, 11}  # 11: Kreise/Lesekreise; 10: Listen-Spalten (list_column, values_json; ältere über den v1-Adapter); 9: Rollen je Mandant (RBAC); 8: Baustein-Bibliothek (ältere Archive: is_library = TRUE); 7: Document Studio; 6: Dokumentenregister; 5: Dokument-Engine (Hausstile statt Dokumentvorlagen)  # 2: separate user_tenant_role table; 3: role on app_user
+SUPPORTED_FORMAT_VERSIONS = {2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12}  # 12: Anwesenheit pro Termin; 11: Kreise/Lesekreise; 10: Listen-Spalten (list_column, values_json; ältere über den v1-Adapter); 9: Rollen je Mandant (RBAC); 8: Baustein-Bibliothek (ältere Archive: is_library = TRUE); 7: Document Studio; 6: Dokumentenregister; 5: Dokument-Engine (Hausstile statt Dokumentvorlagen)  # 2: separate user_tenant_role table; 3: role on app_user
 
 # Zip-bomb guard, same idea as file_service.py's MAX_ZIP_ENTRIES/MAX_ZIP_TOTAL_BYTES for the
 # word-import ZIP upload, just scaled up: a full-tenant export can legitimately contain many
@@ -1358,12 +1359,30 @@ class TenantImportService:
                 "spezial1_ids": remap_ids(data.get("spezial1_ids")),
                 "spezial2_ids": remap_ids(data.get("spezial2_ids")),
                 "spezial3_ids": remap_ids(data.get("spezial3_ids")),
+                # Anwesenheit (1.16, Format 12): Kreis im neuen Mandanten, ohne Gegenstück die Vorgabe
+                "invitation_circle_id": getattr(self, "_circle_map", {}).get(data["invitation_circle_id"]) if data.get("invitation_circle_id") else None,
+                "attendance_closed_by": None,
             })
             self.db.add(new_row)
             self.db.flush()
             id_map[row["id"]] = new_row.id
         self.db.commit()
+        self._import_event_attendance(new_tenant_id, id_map, participant_map)
         return id_map
+
+    def _import_event_attendance(self, new_tenant_id: int, event_map: dict[int, int], participant_map: dict[int, int]) -> None:
+        """Format 12+: Zeilen der Anwesenheit pro Termin (ohne Abmeldegründe, die exportiert hocX nicht)."""
+        for row in self._t("event_attendance"):
+            event_id = event_map.get(row.get("event_id"))
+            if event_id is None:
+                continue
+            data = self._resolve_row("event_attendance", row)
+            self.db.add(self._build(EventAttendance, data, {
+                "tenant_id": new_tenant_id, "event_id": event_id,
+                "participant_id": participant_map.get(data["participant_id"]) if data.get("participant_id") else None,
+                "rsvp_by": None, "status_by": None,
+            }))
+        self.db.commit()
 
     def _import_event_cycles(self, event_map: dict[int, int], cycle_config_map: dict[int, int]) -> None:
         for row in self._t("event_cycle"):
@@ -1462,6 +1481,8 @@ class TenantImportService:
                 "fine_account_id": finance_account_map.get(data["fine_account_id"]) if data.get("fine_account_id") else None,
                 # Standard-Lesekreis (1.15); ohne Gegenstück kein Standard (betrifft nur neue Protokolle)
                 "default_reading_circle_id": self._circle_map.get(data["default_reading_circle_id"]) if data.get("default_reading_circle_id") else None,
+                "default_invitation_circle_id": self._circle_map.get(data["default_invitation_circle_id"])
+                if data.get("default_invitation_circle_id") else None,
             })
             self.db.add(new_row)
             self.db.flush()

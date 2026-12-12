@@ -235,6 +235,19 @@ def _hitobito_events_subject(db: Session, tenant_id: int, subject_id: int | None
     return Subject("hitobito_events", ref, _short(connection.display_name), {"new": int(count), "source": source})
 
 
+def _event_subject(db: Session, tenant_id: int, subject_id: int | None, payload: dict) -> Subject | None:
+    """Anwesenheit pro Termin (1.16): ein Eintrag je Termin, nur Titel und Datum (nie ein Grund)."""
+    from app.models import Event
+
+    event = db.get(Event, subject_id) if subject_id else None
+    if event is None or event.tenant_id != tenant_id:
+        return None
+    params: dict[str, Any] = {"due": event.event_date.isoformat()}
+    if isinstance(payload.get("late"), bool):
+        params["late"] = "yes" if payload["late"] else "no"
+    return Subject("event", str(event.public_id), _short(event.title), params)
+
+
 _RESOLVERS = {
     "todo.assigned": _todo_subject,
     "todo.due_soon": _todo_subject,
@@ -255,6 +268,8 @@ _RESOLVERS = {
     "platform.nonprofit_expiring": _nonprofit_subject,
     "storage.threshold": _storage_subject,
     "hitobito.events_new": _hitobito_events_subject,
+    "event.rescheduled": _event_subject,
+    "event.declined": _event_subject,
 }
 for _kind in KINDS:
     if _kind.startswith("security."):

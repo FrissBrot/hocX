@@ -24,8 +24,9 @@ REVISION = "0940_todos_read_all"
 
 # Die Standardrolle «Präsident» (1020_classification_foundation, 1.15) entsteht erst nach 0940 und
 # bekommt «Alle Pendenzen sehen» bewusst mit; 0940 selbst gibt keiner bestehenden Rolle eine Zeile.
+# Ebenso «Anwesenheit erfassen» (1110_event_attendance, 1.16) für Schreiber und Präsident.
 _NOT_PRESIDENT = (
-    "role_id NOT IN (SELECT id FROM tenant_role WHERE system_key = 'president')"
+    "role_id NOT IN (SELECT id FROM tenant_role WHERE system_key = 'president') AND permission_key <> 'attendance.manage'"
 )
 
 

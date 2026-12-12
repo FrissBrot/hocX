@@ -1,0 +1,40 @@
+{
+  "version": "1.16.0",
+  "draft": true,
+  "title": {
+    "de": "Anwesenheit pro Termin",
+    "en": "Attendance per event",
+    "fr": "Présences par rendez-vous",
+    "it": "Presenze per appuntamento"
+  },
+  "items": [
+    {
+      "title": {
+        "de": "Anwesenheit pro Termin",
+        "en": "Attendance per event",
+        "fr": "Présences par rendez-vous",
+        "it": "Presenze per appuntamento"
+      },
+      "text": {
+        "de": "Die Anwesenheit gehört jetzt zum Termin – auch bei Trainings, Lagern und Anlässen ohne Protokoll. Sie legen fest, wer eingeladen ist (Kreis aus Rollen und Personen), bis wann man sich abmelden kann, und erfassen die Anwesenheit direkt am Termin oder wie bisher im Protokoll. Abgeschlossene Termine zählen in der Statistik.",
+        "en": "Attendance now belongs to the event – also for trainings, camps and events without minutes. You decide who is invited (a circle of roles and people) and until when people can decline, and record attendance right at the event or, as before, in the minutes. Closed events count in the statistics.",
+        "fr": "Les présences appartiennent désormais au rendez-vous – aussi pour les entraînements, camps et événements sans procès-verbal. Vous définissez qui est invité (cercle de rôles et de personnes) et jusqu’à quand on peut s’excuser, et saisissez les présences directement au rendez-vous ou, comme avant, dans le procès-verbal. Les rendez-vous clôturés comptent dans les statistiques.",
+        "it": "Le presenze appartengono ora all’appuntamento – anche per allenamenti, campi e manifestazioni senza verbale. Stabilite chi è invitato (cerchia di ruoli e persone) e fino a quando ci si può disdire, e registrate le presenze direttamente all’appuntamento o, come prima, nel verbale. Gli appuntamenti chiusi contano nelle statistiche."
+      }
+    },
+    {
+      "title": {
+        "de": "Selbst an- und abmelden",
+        "en": "Respond yourself",
+        "fr": "Répondre soi-même",
+        "it": "Rispondere da soli"
+      },
+      "text": {
+        "de": "Unter «Meine Termine» und in der Übersicht melden sich Mitglieder mit «Ich komme» oder «Ich komme nicht» an oder ab. Eine fristgerechte Abmeldung ist im Protokoll schon als entschuldigt vermerkt. Den Grund sehen nur die Person und wer die Anwesenheit erfasst.",
+        "en": "Under “My events” and on the overview, members respond with “I'm coming” or “I'm not coming”. A timely decline already shows as excused in the minutes. Only the person and those who record attendance see the reason.",
+        "fr": "Sous « Mes rendez-vous » et sur l’aperçu, les membres répondent avec « Je viens » ou « Je ne viens pas ». Une excuse dans les délais apparaît déjà comme excusée dans le procès-verbal. Seuls la personne et ceux qui saisissent les présences voient le motif.",
+        "it": "In «I miei appuntamenti» e nella panoramica i soci rispondono con «Vengo» o «Non vengo». Una disdetta nei termini risulta già giustificata nel verbale. Il motivo lo vedono solo la persona e chi registra le presenze."
+      }
+    }
+  ]
+}

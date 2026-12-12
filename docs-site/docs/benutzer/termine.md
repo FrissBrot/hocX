@@ -39,7 +39,8 @@ oder die Seite, während noch etwas offen ist, sendet hocX es vorher ab.
 - **Absagen** (Häkchen «Termin abgesagt» oder Menü der Terminzeile): Der Termin bleibt mit
   allem, was daran hängt, erhalten und wird durchgestrichen angezeigt. Das ist der richtige
   Weg, wenn ein Anlass einfach nicht stattfindet.
-- **Löschen** entfernt den Termin endgültig und aus allen Protokollen. Dabei werden auch alle
+- **Löschen** entfernt den Termin endgültig und aus allen Protokollen. Ein Termin, zu dem ein
+  Protokoll gehört, lässt sich erst löschen, wenn das Protokoll gelöscht ist. Dabei werden auch alle
   **Abgabe-Einreichungen zu diesem Termin samt ihren Dateien unwiderruflich gelöscht**. Die
   Rückfrage nennt die Anzahl der betroffenen Einreichungen und Dateien.
 
@@ -137,6 +138,67 @@ und Teilnehmer zu, dazu drei frei verwendbare Personenfelder («Spezial 1–3»)
 Wofür die Spezialfelder stehen, legt ihr selbst fest: Unter **Einstellungen › Termine**
 ([Einstellungen](einstellungen.md#termine)) lassen sie sich umbenennen (z. B. «Küche», «Material»)
 oder ausblenden.
+
+## Anwesenheit am Termin {#anwesenheit}
+
+Seit 1.16 gehört die Anwesenheit zum **Termin**: Je eingeladene Person gibt es eine Zeile mit
+ihrer **Rückmeldung** (offen · zugesagt · abgemeldet) und der festgestellten **Anwesenheit**
+(anwesend · verspätet · entschuldigt · unentschuldigt). Ein Protokoll am Termin zeigt und
+bearbeitet dieselben Zeilen; so funktioniert die Anwesenheit auch bei Trainings, Lagern und
+Anlässen ohne Protokoll.
+
+Im Termin öffnet der Reiter **Anwesenheit**:
+
+- **Anwesenheit erfassen** schaltet die Liste für diesen Termin ein. Die Vorgabe kommt bei
+  Sitzungen aus der Sitzungsvorlage (siehe [Vorlagen](vorlagen.md#anwesenheit)), sonst aus dem
+  Tag. «Als Vorgabe für den Tag «…» speichern» übernimmt die Einstellungen des Termins für neue
+  Termine mit diesem Tag (Recht «Vorlagen verwalten»).
+- **Eingeladen** wählt einen [Kreis](rollen.md#lesekreise) aus Rollen und Personen – derselbe
+  Kreis wie beim Lesen von Protokollen, aber getrennt zugeordnet: Wer eingeladen ist, darf
+  deshalb noch kein Protokoll lesen. Bei Sitzungen kommen die Teilnehmenden der Sitzungsvorlage
+  dazu. Die Liste wird nachgeführt, solange der Termin offen ist (Eintritt, Austritt,
+  Rollenwechsel). Wer herausfällt, nachdem er sich gemeldet hat, bleibt mit dem Vermerk «nicht
+  mehr eingeladen» stehen.
+- **Abmelden bis** legt die Frist fest («Bis zum Beginn», 12 Stunden vorher …).
+- Die Zahlen zeigen vor dem Termin `12 zugesagt · 3 abgemeldet · 5 offen`, nach dem Abschluss
+  `15/20 anwesend`. Dieselben Zahlen stehen in der Terminliste neben dem Termin, dazu deine
+  eigene Rückmeldung.
+- Im Menü einer Zeile lässt sich **stellvertretend zusagen** oder **abmelden** (Vermerk
+  «erfasst von der Leitung»); **Gast hinzufügen** nimmt eine weitere Person auf.
+- **Ohne Protokoll** setzt du die Anwesenheit direkt in der Liste, **Übrige auf anwesend** setzt
+  alle noch offenen Personen. **Anwesenheit abschliessen** sperrt die Liste; erst dann zählt
+  der Termin in der [Statistik](statistik.md#herkunft). **Wieder öffnen** hebt das auf.
+- **Mit Protokoll** wird die Anwesenheit im Anwesenheitsblock erfasst; der Abschluss des
+  Protokolls schliesst auch die Anwesenheit des Termins ab.
+
+### Abmelden und Gründe {#abmelden}
+
+Unter **Meine Termine** (Seitenleiste) stehen alle Termine, zu denen du eingeladen bist, mit
+**Ich komme** und **Ich komme nicht**; dieselben Knöpfe zeigt die Übersicht bei der nächsten
+Sitzung. Beim Abmelden wählst du einen **Grund** (Ohne Angabe, Beruf/Schule, Ferien,
+Krankheit/Unfall, Anderes) und kannst eine Notiz schreiben – bitte ohne Details zur Gesundheit.
+
+- **In der Frist abgemeldet:** die Anwesenheit ist als «entschuldigt» vorbelegt. Die
+  Protokollführung kann es ändern.
+- **Nach der Frist:** Vermerk «verspätet abgemeldet», die Anwesenheit bleibt offen; die Leitung
+  entscheidet. Eine Busse entsteht dabei nie automatisch.
+- Ändern ist bis zum Beginn des Termins möglich.
+- Den **Grund** sehen nur du und Konten mit «Anwesenheit erfassen» – nie im Protokoll, im
+  PDF, in der Statistik, im Kalender, in Mitteilungen oder über die Claude-Verbindung. Die Notiz
+  wird 90 Tage nach dem Termin automatisch gelöscht; die Kategorie bleibt.
+- Ob Eingeladene sehen, wer sonst zu- oder abgesagt hat, stellt die Organisation unter
+  Einstellungen › Datenschutz › Sichtbarkeit ein (Standard: ja, ohne Grund).
+- Wird ein Termin **verschoben**, setzt hocX die Rückmeldungen zurück und meldet es den
+  Betroffenen in hocX (Glocke). Die Leitung des Termins bekommt neue Abmeldungen gesammelt.
+
+!!! info "Wer darf was?"
+    Sich selbst an- oder abmelden darf jede eingeladene Person mit Login. Anwesenheit erfassen und
+    stellvertretend melden dürfen Konten mit «Anwesenheit erfassen» (Standardrollen Schreiber,
+    Präsident, Admin) und die am Termin eingetragene **Leitung** für ihren Termin; Abmeldegründe
+    sehen nur Konten mit «Anwesenheit erfassen». Die Liste anderer folgt bei Sitzungen der
+    Leseregel des Protokolls (Lesekreis, Stufe, Entwürfe). Im Protokoll bleibt das Erfassen an
+    «Sitzungen bearbeiten» gebunden. In einer Matrix-Spalte wirkt die eingebettete Anwesenheit nur
+    auf Termine, deren Anwesenheit eingeschaltet ist.
 
 ## Ferien & Feiertage {#ferien-feiertage}
 

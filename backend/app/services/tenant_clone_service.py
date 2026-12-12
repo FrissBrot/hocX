@@ -17,6 +17,7 @@ from app.models import (
     TenantRole,
     Circle,
     CircleMember,
+    EventAttendance,
     AttendanceFine,
     CycleConfig,
     DocumentAsset,
@@ -664,6 +665,8 @@ class TenantCloneService:
                 "cycle_config_id": cycle_config_map.get(row.cycle_config_id) if row.cycle_config_id else None,
                 "fine_account_id": finance_account_map.get(row.fine_account_id) if row.fine_account_id else None,
                 "default_reading_circle_id": self._mapped_circle(row.default_reading_circle_id),
+                "default_invitation_circle_id": getattr(self, "_circle_map", {}).get(row.default_invitation_circle_id)
+                if row.default_invitation_circle_id else None,
             })
             db.add(new_row)
             db.flush()
@@ -807,12 +810,35 @@ class TenantCloneService:
                 "spezial1_ids": remap_ids(row.spezial1_ids),
                 "spezial2_ids": remap_ids(row.spezial2_ids),
                 "spezial3_ids": remap_ids(row.spezial3_ids),
+                # Anwesenheit (1.16): Einladungskreis im neuen Mandanten (ohne Gegenstück: Vorgabe)
+                "invitation_circle_id": getattr(self, "_circle_map", {}).get(row.invitation_circle_id) if row.invitation_circle_id else None,
+                "attendance_closed_by": participant_map.get(row.attendance_closed_by) if row.attendance_closed_by else None,
             })
             db.add(new_row)
             db.flush()
             id_map[row.id] = new_row.id
         db.commit()
+        self._clone_event_attendance(db, event_map=id_map, participant_map=participant_map)
         return id_map
+
+    def _clone_event_attendance(self, db: Session, *, event_map: dict[int, int], participant_map: dict[int, int]) -> None:
+        """Anwesenheit pro Termin (1.16): Zeilen mit Rückmeldung und Status. Abmeldegründe (Notizen
+        mit möglichen Gesundheitsangaben) werden bewusst nicht kopiert."""
+        if not event_map:
+            return
+        rows = db.scalars(select(EventAttendance).where(EventAttendance.event_id.in_(event_map.keys())).order_by(EventAttendance.id)).all()
+        for row in rows:
+            new_event_id = event_map.get(row.event_id)
+            if new_event_id is None:
+                continue
+            db.add(_copy_row(row, {
+                "tenant_id": db.scalar(select(Event.tenant_id).where(Event.id == new_event_id)),
+                "event_id": new_event_id,
+                "participant_id": participant_map.get(row.participant_id) if row.participant_id else None,
+                "rsvp_by": participant_map.get(row.rsvp_by) if row.rsvp_by else None,
+                "status_by": participant_map.get(row.status_by) if row.status_by else None,
+            }))
+        db.commit()
 
     def _clone_event_cycles(self, db: Session, *, event_map: dict[int, int], cycle_config_map: dict[int, int]) -> None:
         if not event_map:

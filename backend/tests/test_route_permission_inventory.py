@@ -46,6 +46,9 @@ ALLOWED = {
     "tenants.tenant_profile_image": "Vereinslogo: angemeldet eigener Mandant/vertraute Partner, ohne Anmeldung nur Login-Branding der App-Domain bzw. Prüfseite (tenant_logo_is_public), IP-Rate-Limit, sonst 404",
     # Eigene Daten (Ressourcenregel R4): ohne Permission, nur das eigene Konto.
     "users.get_me": "eigenes Konto",
+    "event_attendance.get_event_attendance": "Termin-Anwesenheit: meetings.read oder eingeladen (eigene Zeile, Ressourcenregel), sonst 404 wie fremd (_require_view, kein Orakel); Liste/Grund zusätzlich nach Leseregel bzw. attendance.manage (1.16)",
+    "event_attendance.list_my_events": "eigene Einladungen (nur Termine mit eigener Zeile, nur Eckdaten, 1.16)",
+    "event_attendance.set_my_rsvp": "eigene Rückmeldung: nur die eigene Zeile, nur eingeladen, nur bis Beginn (1.16)",
     "dashboard.get_dashboard": "eigene Übersicht: je Widget prüft dashboard_service dieselben Rechte wie der Fach-Endpunkt (ruft dessen Route auf); ohne Recht kein Widget",
     "dashboard.get_my_dashboard_layout": "eigenes Layout der Übersicht (nur Widget-IDs, gefiltert nach eigenen Rechten)",
     "dashboard.put_my_dashboard_layout": "eigenes Layout der Übersicht speichern (nur erlaubte Widgets/Schwerpunkte)",

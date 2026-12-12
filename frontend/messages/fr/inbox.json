@@ -69,7 +69,8 @@
     "charge": "Facture",
     "storage": "Voir le stockage",
     "notice": "Lire",
-    "hitobito_events": "Voir les événements"
+    "hitobito_events": "Voir les événements",
+    "event": "Voir le rendez-vous"
   },
   "detail": {
     "reference": "Référence : {reference}"
@@ -229,6 +230,14 @@
     "security_passkey_reset_notice": {
       "title": "Clés d'accès réinitialisées",
       "sub": "Les clés d'accès d'une personne de ton organisation ont été réinitialisées ou une réinitialisation est prévue."
+    },
+    "event_declined": {
+      "title": "Excuse : {title}",
+      "sub": "{late, select, yes {Excusé tardivement – à décider.} other {La présence est pré-remplie comme excusée.}}"
+    },
+    "event_rescheduled": {
+      "title": "Rendez-vous déplacé : {title}",
+      "sub": "Merci de répondre à nouveau."
     }
   }
 }

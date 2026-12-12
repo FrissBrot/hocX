@@ -69,7 +69,8 @@
     "charge": "Fattura",
     "storage": "Vedi spazio",
     "notice": "Leggi",
-    "hitobito_events": "Vedi eventi"
+    "hitobito_events": "Vedi eventi",
+    "event": "Vedi appuntamento"
   },
   "detail": {
     "reference": "Riferimento: {reference}"
@@ -229,6 +230,14 @@
     "security_passkey_reset_notice": {
       "title": "Passkey reimpostate",
       "sub": "Le passkey di una persona della tua organizzazione sono state reimpostate o è prevista una reimpostazione."
+    },
+    "event_declined": {
+      "title": "Disdetta: {title}",
+      "sub": "{late, select, yes {Disdetto in ritardo – da decidere.} other {La presenza è preimpostata come giustificata.}}"
+    },
+    "event_rescheduled": {
+      "title": "Appuntamento spostato: {title}",
+      "sub": "Per favore rispondi di nuovo."
     }
   }
 }

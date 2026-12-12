@@ -73,6 +73,9 @@ CATEGORIES: dict[str, Category] = {
     # Anlässe aus hitobito (1.12): neue Anlässe/Lager warten auf einen Entscheid (nur in der App,
     # an Konten mit integrations.manage; services/connections/hitobito/events.py)
     "integration_events": Category("integration_events", permission="integrations.manage"),
+    # Anwesenheit pro Termin (1.16): Termin verschoben (an Eingeladene mit Rückmeldung), neue
+    # Abmeldungen (gebündelt an die Leitung des Termins). Nie mit Abmeldegrund. Nur in hocX.
+    "events": Category("events"),
 }
 
 KINDS: dict[str, Kind] = {
@@ -171,6 +174,8 @@ KINDS: dict[str, Kind] = {
     # Speicher zu 80 % bzw. 95 % belegt (1.11): nur in der App, je Stufe und Monat einmal
     "storage.threshold": Kind("storage.threshold", "storage_alerts", "storage.threshold", mail=False),
     "hitobito.events_new": Kind("hitobito.events_new", "integration_events", "hitobito.events_new", mail=False),
+    "event.rescheduled": Kind("event.rescheduled", "events", "event.rescheduled", mail=False),
+    "event.declined": Kind("event.declined", "events", "event.declined", timedelta(minutes=30), mail=False),
 }
 
 # Kanäle je Kategorie (Einstellungen «In hocX» / «E-Mail»): verfügbar, wenn mindestens eine Art der

@@ -169,7 +169,11 @@
       "all": "Werte aller Personen"
     },
     "yes": "Ja",
-    "no": "Nein"
+    "no": "Nein",
+    "attendanceTitle": "Anwesenheit an Terminen",
+    "attendanceVisible": "Eingeladene sehen, wer zu- oder abgesagt hat",
+    "attendanceVisibleOn": "Eingeladene sehen die Zu- und Absagen der anderen (zum Beispiel für Fahrgemeinschaften). Den Abmeldegrund sehen nur die Person selbst und wer die Anwesenheit erfasst.",
+    "attendanceVisibleOff": "Nur die Leitung und wer Termine ansehen darf sieht die Liste. Eingeladene sehen nur ihre eigene Rückmeldung."
   },
   "activity": {
     "intro": "Änderungen, Anmeldungen und Zugriffe der hocX-Plattform auf Daten dieser Organisation. Ohne IP- und E-Mail-Adressen.",

@@ -75,6 +75,10 @@
         "integration_events": {
           "label": "Événements de la base de données des membres",
           "hint": "Lorsque de nouveaux événements ou camps de MiData, jubla.db ou cevi.db attendent une décision. Uniquement dans hocX, pour les personnes qui gèrent les sources externes."
+        },
+        "events": {
+          "label": "Rendez-vous et présences",
+          "hint": "Quand un rendez-vous auquel vous avez répondu est déplacé et – pour la direction – quand quelqu'un s'excuse (regroupé). Seulement dans hocX, jamais avec le motif."
         }
       },
       "securityNote": "Les avis de sécurité (mot de passe ou second facteur modifié, connexions suspectes, nombreuses tentatives échouées) et les liens de réinitialisation du mot de passe te sont toujours envoyés par e-mail. Les membres sans accès ne reçoivent pas de notifications dans hocX. Ce qui figure déjà comme tâche sur l’aperçu n’apparaît pas en plus.",

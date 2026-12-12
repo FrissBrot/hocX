@@ -344,6 +344,31 @@ def _as_slots(db: Session, user: CurrentUser, sessions: list[NextSessionRead]) -
     return result
 
 
+def _with_own_rsvp(db: Session, user: CurrentUser, sessions: list[NextSessionRead], protocols: list[NextSessionRead]) -> list[NextSessionRead]:
+    """Eigene Rückmeldung zum Termin jeder Sitzung (1.16): Widget «Nächste Sitzung» mit «Ich komme».
+    ``protocols`` sind die ungekürzten Sitzungen in derselben Reihenfolge (Termin des Protokolls)."""
+    from app.models.entities import Event
+    from app.services import event_attendance_service
+
+    for session, source in zip(sessions, protocols):
+        if source.protocol is None or source.protocol.event_id is None:
+            continue
+        event = public_id_service.get_by_public_id(db, Event, source.protocol.event_id, tenant_id=user.current_tenant_id)
+        if event is None or not event.attendance_enabled:
+            continue
+        event_attendance_service.sync_rows(db, event)
+        row = event_attendance_service.own_row(db, event, user.user_id)
+        if row is not None and not row.no_longer_invited:
+            # Termin-ID nur für die eigene Einladung (auch im neutralen Eintrag: zu-/absagen, K6)
+            session.event_id = event.public_id
+            session.invited = True
+            session.my_rsvp = row.rsvp
+            session.my_rsvp_late = row.rsvp_late
+            session.can_respond = event.attendance_closed_at is None and event_attendance_service._now() < event_attendance_service.starts_at(event)
+    db.commit()
+    return sessions
+
+
 def _sessions_for(db: Session, user: CurrentUser, sessions: list[NextSessionRead]) -> list[NextSessionRead]:
     """Kommende Sitzungen je Protokoll nach derselben Leseregel wie GET /protocols/{id}: lesbare
     voll, alle übrigen nur als neutraler Termin (Datum, Zeit, Ort, eigene An-/Abmeldung). So
@@ -367,7 +392,7 @@ def _sessions_for(db: Session, user: CurrentUser, sessions: list[NextSessionRead
             result.append(session)
         else:
             result.extend(_as_slots(db, user, [session]))
-    return result
+    return _with_own_rsvp(db, user, result, [session for session in sessions if session.protocol is not None])
 
 
 @router.get("/protocols/next-session", response_model=NextSessionRead)
@@ -418,6 +443,7 @@ def excuse_participant(
         updated = service.set_attendance_excused(
             db, protocol.id, participant_internal_id, payload.excused,
             clear_pending_fine=user.can(P.FINES_MANAGE), removed_fine_ids=removed_fine_ids, commit=False,
+            actor_id=user.user_id,
         )
         if not updated:
             db.rollback()

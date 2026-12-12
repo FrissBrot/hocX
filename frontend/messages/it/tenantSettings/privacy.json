@@ -169,7 +169,11 @@
       "all": "Valori di tutte le persone"
     },
     "yes": "Sì",
-    "no": "No"
+    "no": "No",
+    "attendanceTitle": "Presenze agli appuntamenti",
+    "attendanceVisible": "Gli invitati vedono chi viene e chi no",
+    "attendanceVisibleOn": "Gli invitati vedono le risposte degli altri (ad esempio per condividere i viaggi). Il motivo lo vedono solo la persona stessa e chi registra le presenze.",
+    "attendanceVisibleOff": "Solo la direzione e chi può vedere gli appuntamenti vede la lista. Gli invitati vedono solo la propria risposta."
   },
   "activity": {
     "intro": "Modifiche, accessi e consultazioni della piattaforma hocX sui dati di questa organizzazione. Senza indirizzi IP né e-mail.",

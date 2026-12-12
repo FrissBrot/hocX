@@ -35,6 +35,7 @@ from app.core.permissions import P
 from app.core.security import CurrentUser, build_current_user
 from app.core.tenant_scope import bind_tenant_scope
 from app.models.entities import AppUser, CalendarFeed, Event, Protocol
+from app.repositories.event_repository import visible_event_condition
 from app.schemas.protocol import TodoListItem
 from app.services import erasure_journal
 from app.services.access_service import AccessService
@@ -447,7 +448,6 @@ def event_entries(
     window_end = today + timedelta(days=WINDOW_FUTURE_DAYS)
     # Gleiche Sichtbarkeit wie EventRepository.list: automatisch erzeugte Sitzungs-Platzhalter erst,
     # wenn tatsaechlich ein Protokoll daran haengt.
-    has_protocol = exists().where(Protocol.event_id == Event.id)
     events = db.scalars(
         select(Event)
         .where(
@@ -455,7 +455,7 @@ def event_entries(
             # Harte Grenze (1.15, K4): Abos ohne Anmeldung zeigen höchstens «intern» (Kanal feed);
             # vertrauliche Termine fehlen (als neutraler Block erst mit K6)
             feed_clearance(user).allows(Event),
-            or_(Event.is_session_marker.is_(False), has_protocol),
+            visible_event_condition(),
             Event.event_date <= window_end,
             or_(Event.event_date >= window_start, Event.event_end_date >= window_start),
             # Info-Termine «Ferien & Feiertage» nur, wenn das Abo sie ausdrücklich einschliesst

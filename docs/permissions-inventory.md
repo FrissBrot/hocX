@@ -6,14 +6,22 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 982 (Plattform-Admin: 247)
-- Mandanten-Routen mit Rechteprüfung: 604
-- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 130
-- Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 1
+- Routen gesamt: 998 (Plattform-Admin: 247)
+- Mandanten-Routen mit Rechteprüfung: 609
+- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 133
+- Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 9
 - Routen, die Dateiinhalt ausliefern: 39
 
 ## Lücken (Routen ohne Prüfung und ohne Begründung)
 
+- `POST /api/events/{event_id}/attendance/close` (event_attendance.close_attendance)
+- `POST /api/events/{event_id}/attendance/guests` (event_attendance.add_guest)
+- `DELETE /api/events/{event_id}/attendance/guests/{participant_id}` (event_attendance.remove_guest)
+- `POST /api/events/{event_id}/attendance/mark-present` (event_attendance.mark_open_present)
+- `POST /api/events/{event_id}/attendance/reopen` (event_attendance.reopen_attendance)
+- `PUT /api/events/{event_id}/attendance/settings` (event_attendance.put_attendance_settings)
+- `POST /api/events/{event_id}/attendance/{participant_id}/rsvp` (event_attendance.set_rsvp_on_behalf)
+- `POST /api/events/{event_id}/attendance/{participant_id}/status` (event_attendance.set_attendance_status)
 - `POST /api/protocol-todos/{todo_id}/submission-upload` (todos.upload_todo_submission)
 
 ## Befunde Phase 0 (18.11.2026)
@@ -127,6 +135,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/cloud-import/oauth/{provider_key}/callback` | OAuth-Callback ohne Sitzung: einmaliger state (Person/Mandant), PKCE, Rate-Limit; Verbindung erst mit Sitzung über finish (files.import) |
 | `POST /api/cloud-import/oauth/{provider_key}/callback` | OAuth-Callback ohne Sitzung: einmaliger state (Person/Mandant), PKCE, Rate-Limit; Verbindung erst mit Sitzung über finish (files.import) |
 | `GET /api/dashboard` | eigene Übersicht: je Widget prüft dashboard_service dieselben Rechte wie der Fach-Endpunkt (ruft dessen Route auf); ohne Recht kein Widget |
+| `GET /api/events/{event_id}/attendance` | Termin-Anwesenheit: meetings.read oder eingeladen (eigene Zeile, Ressourcenregel), sonst 404 wie fremd (_require_view, kein Orakel); Liste/Grund zusätzlich nach Leseregel bzw. attendance.manage (1.16) |
 | `GET /api/fines` | eigene Bussen; alle nur mit reports.personal (im Rumpf) |
 | `GET /api/fines/open-summary` | Summe der eigenen Bussen; alle nur mit reports.personal (im Rumpf, wie list_fines) |
 | `GET /api/inbox` | eigene Benachrichtigungen in der App |
@@ -134,6 +143,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/inbox/read-all` | eigene Benachrichtigungen alle gelesen |
 | `POST /api/inbox/seen` | eigene Benachrichtigungen zu einem geöffneten Subjekt gelesen |
 | `GET /api/inbox/summary` | eigene Benachrichtigungen in der App (Zähler) |
+| `GET /api/my/events` | eigene Einladungen (nur Termine mit eigener Zeile, nur Eckdaten, 1.16) |
+| `POST /api/my/events/{event_id}/rsvp` | eigene Rückmeldung: nur die eigene Zeile, nur eingeladen, nur bis Beginn (1.16) |
 | `GET /api/public/caldav-profile` | nur 303 auf die öffentliche Seite /connections/apple-profile, liefert keine Daten |
 | `POST /api/public/caldav-profile` | Apple-Profil: Einmal-Ticket im POST-Body (10 min, einmalig) + Rate-Limit; Person frisch aufgelöst (meetings.read in caldav.connections._resolve_user) |
 | `GET /api/public/caldav-profile/d/{download_id}/hocx-pendenzen.mobileconfig` | Apple-Profil-Download nach dem POST: zufälliges Einmal-Handle (TTL 120 s, max. 3 Abrufe, Redis verschlüsselt) aus eingelöstem Ticket + Rate-Limit |
@@ -227,6 +238,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `DELETE /api/agenda-items/{item_id}` | meetings.edit |
 | `PATCH /api/agenda-items/{item_id}` | meetings.edit |
 | `POST /api/agenda-items/{item_id}/postpone` | meetings.edit |
+| `GET /api/attendance/circles` | attendance.manage oder templates.edit oder templates.manage |
+| `GET /api/attendance/people` | attendance.manage oder meetings.read |
 | `POST /api/auth-security/accounts/{user_id}/revoke-sessions` | access.manage |
 | `GET /api/auth-security/activity` | security.read |
 | `POST /api/auth/account-link/complete` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
@@ -423,6 +436,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `PUT /api/event-field-config` | settings.manage |
 | `GET /api/events` | meetings.read |
 | `POST /api/events` | meetings.edit |
+| `GET /api/events/attendance-summary` | meetings.read |
 | `POST /api/events/import-csv` | meetings.edit |
 | `POST /api/events/import-csv/preview` | meetings.edit |
 | `GET /api/events/import-format` | meetings.edit |
@@ -431,6 +445,15 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/events/rename-tag` | meetings.edit |
 | `DELETE /api/events/{event_id}` | meetings.edit |
 | `PATCH /api/events/{event_id}` | meetings.edit |
+| `GET /api/events/{event_id}/attendance` | Termin-Anwesenheit: meetings.read oder eingeladen (eigene Zeile, Ressourcenregel), sonst 404 wie fremd (_require_view, kein Orakel); Liste/Grund zusätzlich nach Leseregel bzw. attendance.manage (1.16) |
+| `POST /api/events/{event_id}/attendance/close` | je nach Fall: attendance.manage |
+| `POST /api/events/{event_id}/attendance/guests` | je nach Fall: attendance.manage |
+| `DELETE /api/events/{event_id}/attendance/guests/{participant_id}` | je nach Fall: attendance.manage |
+| `POST /api/events/{event_id}/attendance/mark-present` | je nach Fall: attendance.manage |
+| `POST /api/events/{event_id}/attendance/reopen` | je nach Fall: attendance.manage |
+| `PUT /api/events/{event_id}/attendance/settings` | je nach Fall: attendance.manage |
+| `POST /api/events/{event_id}/attendance/{participant_id}/rsvp` | je nach Fall: attendance.manage |
+| `POST /api/events/{event_id}/attendance/{participant_id}/status` | je nach Fall: attendance.manage |
 | `GET /api/events/{event_id}/delete-impact` | meetings.edit |
 | `POST /api/events/{event_id}/hitobito/relink` | integrations.manage, participants.manage · je nach Fall: meetings.edit |
 | `POST /api/events/{event_id}/hitobito/unlink` | integrations.manage, participants.manage · je nach Fall: meetings.edit |
@@ -575,6 +598,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/lists/{list_definition_id}/import/preview` | meetings.edit |
 | `GET /api/media-settings` | settings.manage |
 | `PATCH /api/media-settings` | settings.manage |
+| `GET /api/my/events` | eigene Einladungen (nur Termine mit eigener Zeile, nur Eckdaten, 1.16) |
+| `POST /api/my/events/{event_id}/rsvp` | eigene Rückmeldung: nur die eigene Zeile, nur eingeladen, nur bis Beginn (1.16) |
 | `GET /api/nonprofit` | settings.manage |
 | `DELETE /api/nonprofit/application` | settings.manage |
 | `POST /api/nonprofit/application` | settings.manage |
@@ -825,6 +850,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `DELETE /api/templates/{template_id}` | templates.manage |
 | `GET /api/templates/{template_id}` | meetings.read |
 | `PATCH /api/templates/{template_id}` | templates.manage |
+| `GET /api/templates/{template_id}/attendance-defaults` | attendance.manage oder templates.edit |
+| `PUT /api/templates/{template_id}/attendance-defaults` | templates.edit |
 | `POST /api/templates/{template_id}/duplicate` | templates.manage |
 | `GET /api/templates/{template_id}/elements` | meetings.read |
 | `POST /api/templates/{template_id}/elements` | templates.edit |

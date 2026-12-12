@@ -75,6 +75,10 @@
         "integration_events": {
           "label": "Anlässe aus der Mitgliederdatenbank",
           "hint": "Wenn neue Anlässe oder Lager aus MiData, jubla.db oder cevi.db auf einen Entscheid warten. Nur in hocX, nur für Personen, die externe Quellen verwalten dürfen."
+        },
+        "events": {
+          "label": "Termine und Anwesenheit",
+          "hint": "Wenn ein Termin verschoben wird, zu dem du dich gemeldet hast, und – als Leitung – wenn sich jemand abmeldet (gesammelt). Nur in hocX, nie mit dem Grund."
         }
       },
       "securityNote": "Sicherheitshinweise (Passwort oder zweiter Faktor geändert, verdächtige Anmeldungen, viele Fehlversuche) und Links zum Zurücksetzen des Passworts bekommst du immer per E-Mail. Mitglieder ohne Login bekommen keine Benachrichtigungen in hocX. Was schon als Aufgabe auf der Übersicht steht, erscheint nicht zusätzlich.",

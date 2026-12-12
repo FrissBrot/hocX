@@ -84,6 +84,8 @@ export function buildNav(session: NavSession | null): NavGroup[] {
       links: [
         { href: "/", labelKey: "dashboard", icon: "dashboard", match: ["/statistics"], exact: true },
         { href: "/my-tasks", labelKey: "myTasks", icon: "todos" },
+        // «Meine Termine» (1.16): eigene Einladungen mit Zu-/Absage, ohne eigenes Recht
+        { href: "/my-events", labelKey: "myEvents", icon: "events" },
       ],
     },
     {

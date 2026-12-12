@@ -5,6 +5,7 @@ import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 
 import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
 import { useLocale, useTranslations } from "next-intl";
+import { useSearchParams } from "next/navigation";
 
 import { CalendarLinkHint } from "@/components/connections/calendar-link-hint";
 import { EventImportDialog } from "@/components/events/event-import-dialog";
@@ -21,6 +22,7 @@ import { computePopoverPosition, Popover, usePopoverDismiss } from "@/components
 import { SearchInput } from "@/components/ui/search-input";
 import { Switch } from "@/components/ui/switch";
 import { isHolidayEvent } from "@/lib/events/categories";
+import { countsKey, type AttendanceSummaryItem } from "@/lib/attendance/api";
 import { browserApiFetch } from "@/lib/api/client";
 import { useToast } from "@/contexts/toast-context";
 import type { EventPageParams } from "@/lib/documents/event-export-filter";
@@ -121,6 +123,32 @@ export function EventManager({
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [todayIso, setTodayIso] = useState("0000-01-01");
   const [detailEvent, setDetailEvent] = useState<EventSummary | null>(null);
+  // Anwesenheit pro Termin (1.16): Zahlen je Termin ohne Namen und die eigene Rückmeldung
+  const [attendanceSummary, setAttendanceSummary] = useState<Map<string, AttendanceSummaryItem>>(new Map());
+  const attendanceIds = useMemo(
+    () => events.filter((item) => item.attendance_enabled).map((item) => item.id).slice(0, 500),
+    [events],
+  );
+  useEffect(() => {
+    if (attendanceIds.length === 0) return;
+    const params = new URLSearchParams();
+    for (const id of attendanceIds) params.append("ids", id);
+    let cancelled = false;
+    browserApiFetch<AttendanceSummaryItem[]>(`/api/events/attendance-summary?${params.toString()}`)
+      .then((items) => { if (!cancelled) setAttendanceSummary(new Map(items.map((item) => [item.event_id, item]))); })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [attendanceIds]);
+  // Link aus einer Benachrichtigung (?event=<id>) öffnet den Termin
+  const searchParams = useSearchParams();
+  const linkedEventId = searchParams?.get("event") ?? null;
+  useEffect(() => {
+    if (!linkedEventId) return;
+    const linked = events.find((item) => item.id === linkedEventId);
+    if (linked) setDetailEvent(linked);
+    // nur beim Öffnen über den Link
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [linkedEventId]);
   const { tagConfig, updateTagColor, toggleTagImportant, renameTag } = useTagConfig();
   const eventFields = useEventFieldConfig();
   const [cycleConfigs, setCycleConfigs] = useState<CycleConfigSummary[]>([]);
@@ -610,6 +638,20 @@ export function EventManager({
                     );
                   })
               : null}
+            {attendanceSummary.get(item.id) ? (() => {
+              const summary = attendanceSummary.get(item.id)!;
+              const counts = countsKey(summary.counts, summary.closed);
+              return (
+                <span className="event-list-count num" title={t("attendance.tab")}>
+                  {t(`attendance.counts.${counts.key}`, counts.values)}
+                  {summary.invited ? (
+                    <Badge variant={summary.my_rsvp === "accepted" ? "success" : summary.my_rsvp === "declined" ? "warning" : "neutral"}>
+                      {summary.my_rsvp === "accepted" ? t("attendance.rsvpAccepted") : summary.my_rsvp === "declined" ? t("attendance.rsvpDeclined") : t("attendance.rsvpOpen")}
+                    </Badge>
+                  ) : null}
+                </span>
+              );
+            })() : null}
             {rowFields.has("participant_count") && participantCount > 0 ? (
               <span className="event-list-count num" title={t("columns.participantCount")}>
                 <EventIcon name="users" width={15} height={15} />

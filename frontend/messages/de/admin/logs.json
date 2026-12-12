@@ -433,7 +433,9 @@
       "hitobito_events_new": "Neue Anlässe aus der externen Quelle",
       "storage_threshold": "Speicher: Schwelle erreicht",
       "account_passkey_reset": "Passkey neu einrichten",
-      "security_passkey_reset_notice": "Sicherheit: Passkeys einer Person zurückgesetzt"
+      "security_passkey_reset_notice": "Sicherheit: Passkeys einer Person zurückgesetzt",
+      "event_declined": "Termin: Abmeldung",
+      "event_rescheduled": "Termin verschoben"
     },
     "reasons": {
       "recipient_missing": "Empfänger gelöscht",

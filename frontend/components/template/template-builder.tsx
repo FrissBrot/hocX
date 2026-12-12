@@ -43,6 +43,8 @@ import {
 import { Select } from "@/components/ui/select";
 import { apiErrorMessage } from "@/lib/api/error-message";
 import { ReadingCircleManageLink, ReadingCircleSelect, useReadingCircles } from "@/components/reading-circles/reading-circle-select";
+import { TemplateAttendanceDefaultsFields } from "@/components/attendance/template-attendance-defaults";
+import type { CircleRef, TemplateAttendanceDefaults } from "@/lib/attendance/api";
 
 type TemplateBuilderProps = {
   initialTemplates: TemplateSummary[];
@@ -584,6 +586,22 @@ export function TemplateEditor({
   // Standard-Lesekreis (1.15, K2): eigener Endpunkt, gespeichert mit «Vorlage speichern»
   const [readingCircleId, setReadingCircleId] = useState<string | null>(initialTemplate.default_reading_circle_id ?? null);
   const { circles: readingCircles } = useReadingCircles(canManage && showSettingsModal);
+  // Anwesenheit pro Termin (1.16): Vorgaben der Vorlage, geladen beim Öffnen der Einstellungen
+  const tAttendance = useTranslations("templates.attendanceDefaults");
+  const [attendanceDefaults, setAttendanceDefaults] = useState<TemplateAttendanceDefaults | null>(null);
+  const [attendanceLoaded, setAttendanceLoaded] = useState<TemplateAttendanceDefaults | null>(null);
+  const [invitationCircles, setInvitationCircles] = useState<CircleRef[] | null>(null);
+  useEffect(() => {
+    if (!showSettingsModal) return;
+    let cancelled = false;
+    browserApiFetch<TemplateAttendanceDefaults>(`/api/templates/${template.id}/attendance-defaults`)
+      .then((loaded) => { if (!cancelled) { setAttendanceDefaults(loaded); setAttendanceLoaded(loaded); } })
+      .catch(() => { if (!cancelled) setAttendanceDefaults(null); });
+    browserApiFetch<CircleRef[]>("/api/attendance/circles")
+      .then((loaded) => { if (!cancelled) setInvitationCircles(loaded); })
+      .catch(() => { if (!cancelled) setInvitationCircles([]); });
+    return () => { cancelled = true; };
+  }, [showSettingsModal, template.id]);
   // Klassifizierung (1.15, K3): Standardstufe neuer Protokolle und Ausnahme für Bussen/Personaldaten
   const tClassification = useTranslations("protocols.classification");
   const tLevel = useTranslations("common.classification");
@@ -1116,6 +1134,13 @@ export function TemplateEditor({
           body: JSON.stringify({ circle_id: readingCircleId }),
         });
       }
+      if (attendanceDefaults && JSON.stringify(attendanceDefaults) !== JSON.stringify(attendanceLoaded)) {
+        try {
+          await browserApiFetch(`/api/templates/${template.id}/attendance-defaults`, { method: "PUT", body: JSON.stringify(attendanceDefaults) });
+        } catch {
+          showToast(tAttendance("saveFailed"), "error");
+        }
+      }
       setTemplate(updated);
       showToast(t("templateSavedToast"), "success");
       setShowSettingsModal(false);
@@ -1345,6 +1370,9 @@ export function TemplateEditor({
               <span className="field-help">{tReadingCircle("templateHelp")}</span>
               {canManageReadingCircles ? <ReadingCircleManageLink /> : null}
             </div>
+          ) : null}
+          {attendanceDefaults ? (
+            <TemplateAttendanceDefaultsFields value={attendanceDefaults} circles={invitationCircles} onChange={setAttendanceDefaults} />
           ) : null}
           {canManage ? (
             <label className="field-stack">

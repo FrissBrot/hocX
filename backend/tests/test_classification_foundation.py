@@ -64,8 +64,11 @@ def test_catalog_levels_channels_and_role_levels():
 def test_migration_matches_generated_catalog():
     migration = _migration()
     assert migration.SYSTEM_ROLE_MAX == SYSTEM_ROLE_MAX_CLASSIFICATION
+    # Spätere Migrationen ergänzen Standardrollen (1110: attendance.manage); die aktuelle Seed-Funktion
+    # prüft test_event_attendance_migration_matches_generated_catalog
+    later = {"writer": {"attendance.manage"}, "president": {"attendance.manage"}}
     for role, keys in migration.SYSTEM_ROLES.items():
-        assert set(keys) == {key.value for key in SYSTEM_ROLE_PERMISSIONS[role]}, role
+        assert set(keys) == {key.value for key in SYSTEM_ROLE_PERMISSIONS[role]} - later.get(role, set()), role
     assert set(migration.CLASSIFIED_TABLES) == {
         "protocol", "template", "stored_file", "document_export", "event", "photo_album", "submission_assignment",
     }
@@ -423,3 +426,13 @@ def test_conflicts_come_before_the_confirmation_when_removing_a_confidential_rol
     assert confirm_exc.value.status_code == 403
     assert confirm_exc.value.detail["code"] == "action_confirmation_required"
     assert {row.role_id for row in db.scalars(select(UserRole).where(UserRole.user_id == kassier.id))} == {_role(db, tenant.id, "kassier").id}
+
+
+def test_event_attendance_migration_matches_generated_catalog():
+    """Seed-Funktion der Standardrollen nach 1110 (Anwesenheit pro Termin) = Katalog."""
+    spec = importlib.util.spec_from_file_location("migration_1110", BACKEND_ROOT / "alembic/versions/1110_event_attendance.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    assert module.SYSTEM_ROLE_MAX == SYSTEM_ROLE_MAX_CLASSIFICATION
+    for role, keys in module.SYSTEM_ROLES.items():
+        assert set(keys) == {key.value for key in SYSTEM_ROLE_PERMISSIONS[role]}, role

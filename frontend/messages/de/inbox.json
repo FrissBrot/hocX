@@ -69,7 +69,8 @@
     "charge": "Rechnung",
     "storage": "Speicher ansehen",
     "notice": "Lesen",
-    "hitobito_events": "Anlässe ansehen"
+    "hitobito_events": "Anlässe ansehen",
+    "event": "Termin ansehen"
   },
   "detail": {
     "reference": "Referenz: {reference}"
@@ -229,6 +230,14 @@
     "security_passkey_reset_notice": {
       "title": "Passkeys zurückgesetzt",
       "sub": "Die Passkeys einer Person deiner Organisation wurden zurückgesetzt oder eine Rücksetzung ist geplant."
+    },
+    "event_declined": {
+      "title": "Abmeldung: {title}",
+      "sub": "{late, select, yes {Verspätet abgemeldet – bitte entscheiden.} other {Die Anwesenheit ist als entschuldigt vorbelegt.}}"
+    },
+    "event_rescheduled": {
+      "title": "Termin verschoben: {title}",
+      "sub": "Bitte gib deine Rückmeldung erneut ab."
     }
   }
 }

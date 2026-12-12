@@ -262,6 +262,12 @@
         "label": "Gestire le cerchie di lettura",
         "description": "Creare, modificare e archiviare cerchie di ruoli e persone. Una cerchia di lettura stabilisce chi può leggere un verbale concluso."
       }
+    },
+    "attendance": {
+      "manage": {
+        "label": "Registrare le presenze",
+        "description": "Registrare e chiudere le presenze agli appuntamenti, rispondere per conto di altre persone e vedere i motivi di assenza."
+      }
     }
   },
   "permissionsHelp": "Un ruolo raggruppa autorizzazioni; un account riceve tutte le autorizzazioni dei suoi ruoli. «MFA»: chi la possiede accede con un secondo fattore. «Modulo non prenotato»: vale solo con quel modulo dell'abbonamento. In grigio: non la possiedi tu stesso oppure deriva da un'altra autorizzazione.",

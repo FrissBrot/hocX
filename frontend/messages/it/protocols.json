@@ -694,7 +694,9 @@
     "fineAmount": "{amount, number}",
     "fineTitle": "La multa viene creata automaticamente",
     "helpTopic": "Registrare le presenze",
-    "help": "Un clic su una persona passa allo stato successivo, una pressione lunga apre la selezione. Con Tab raggiungi una persona e con 1–4 imposti lo stato. «Segna gli altri presenti» imposta tutte le persone ancora aperte. Se è prevista una multa per ritardo o assenza, viene creata automaticamente."
+    "help": "Un clic su una persona passa allo stato successivo, una pressione lunga apre la selezione. Con Tab raggiungi una persona e con 1–4 imposti lo stato. «Segna gli altri presenti» imposta tutte le persone ancora aperte. Se è prevista una multa per ritardo o assenza, viene creata automaticamente.",
+    "rsvpDeclinedLate": "Disdetto in ritardo",
+    "rsvpDeclinedOn": "Disdetto il {date}"
   },
   "matrixBoard": {
     "title": "Matrice",

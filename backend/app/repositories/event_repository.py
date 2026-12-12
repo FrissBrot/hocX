@@ -10,18 +10,22 @@ from app.services import public_id_service
 from app.core.sql_like import LIKE_ESCAPE, contains_pattern
 
 
+def visible_event_condition():
+    """Sitzungs-Platzhalter aus «Nächste Sitzung» (is_session_marker) sind seit 1.16 (Q10) sofort
+    sichtbar, damit Eingeladene sich abmelden können; vergangene ohne Protokoll bleiben ausgeblendet.
+    Eine Regel für Terminliste, Kalender-Abo, Dokumente und Übersicht."""
+    has_protocol = exists().where(Protocol.event_id == Event.id)
+    return or_(Event.is_session_marker.is_(False), has_protocol, Event.event_date >= func.current_date())
+
+
 class EventRepository:
     def list(self, db: Session, *, tenant_id: int, skip: int = 0, limit: int = 100) -> list[Event]:
-        # is_session_marker events are auto-generated "next session" placeholders from a
-        # protocol's session-date block - they shouldn't clutter the Termine overview.
-        # Once a Protocol actually gets held against one (event_id points at it), it's a
-        # real session and belongs in the list like any other event.
-        has_protocol = exists().where(Protocol.event_id == Event.id)
+        # Sitzungs-Platzhalter: siehe visible_event_condition
         statement = (
             select(Event)
             .where(
                 Event.tenant_id == tenant_id,
-                or_(Event.is_session_marker.is_(False), has_protocol),
+                visible_event_condition(),
             )
             .order_by(Event.event_date.desc(), Event.event_end_date.desc(), Event.id.desc())
             .offset(skip)

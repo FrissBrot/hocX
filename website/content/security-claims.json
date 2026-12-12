@@ -2497,6 +2497,40 @@
       ]
     },
     {
+      "id": "MT-D-ABSENCE-REASONS",
+      "section": "mandanten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Abmeldegründe von Terminen (zum Beispiel Krankheit) liegen getrennt von der Anwesenheit. Sie sehen nur die Person selbst und wer die Anwesenheit des Termins erfasst; sie erscheinen nie im Protokoll, im PDF, in der Statistik, im Kalender, in Mitteilungen oder über die Claude-Verbindung, und die Notiz wird nach einer Frist automatisch gelöscht",
+        "en": "Reasons for declining an event (for example illness) are stored separately from attendance. Only the person and whoever records the event's attendance can see them; they never appear in minutes, PDFs, statistics, calendars, notifications or via the Claude connection, and the note is deleted automatically after a set period",
+        "fr": "Les motifs d’excuse pour un rendez-vous (par exemple une maladie) sont stockés séparément des présences. Seuls la personne et ceux qui saisissent les présences du rendez-vous les voient ; ils n’apparaissent jamais dans le procès-verbal, le PDF, les statistiques, le calendrier, les notifications ou via la connexion Claude, et la note est supprimée automatiquement après un délai",
+        "it": "I motivi di disdetta di un appuntamento (ad esempio una malattia) sono salvati separatamente dalle presenze. Li vedono solo la persona e chi registra le presenze dell’appuntamento; non compaiono mai nel verbale, nel PDF, nelle statistiche, nel calendario, nelle notifiche o tramite la connessione Claude, e la nota viene cancellata automaticamente dopo un termine"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/models/entities.py",
+          "symbol": "class EventAttendanceReason"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_event_attendance.py",
+          "test": "test_decline_in_deadline_prefills_excused_and_hides_reason_from_others"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_event_attendance.py",
+          "test": "test_reason_never_leaves_attendance_views"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_event_attendance.py",
+          "test": "test_settings_and_purge"
+        }
+      ]
+    },
+    {
       "id": "MT-D-PROTOCOL-CLASSIFICATION",
       "section": "mandanten",
       "slot": "detail",

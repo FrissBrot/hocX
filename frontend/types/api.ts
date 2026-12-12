@@ -2140,6 +2140,11 @@ export type EventSummary = {
   /** Aus einer externen Quelle verwaltet (OpenHolidays bzw. hitobito-Anlass); managed false = von Hand
    * geändert bzw. Verknüpfung aufgehoben. Nur hitobito: gesperrte Felder, Zustand, Zahlen. */
   integration_source?: EventIntegrationSource | null;
+  /** Anwesenheit pro Termin (1.16): Schalter, Einladungskreis (null = Vorgabe), Frist, abgeschlossen. */
+  attendance_enabled?: boolean;
+  invitation_circle_id?: string | null;
+  rsvp_deadline_hours?: number | null;
+  attendance_closed_at?: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -2374,6 +2379,12 @@ export type NextSessionInfo = {
   /** Ohne Protokoll-Daten: höchstens die eigene An-/Abmeldung */
   entries: NextSessionAttendanceEntry[];
   slot?: NextSessionSlot | null;
+  /** Anwesenheit pro Termin (1.16): eigene Rückmeldung zum Termin der Sitzung */
+  event_id?: string | null;
+  invited?: boolean;
+  my_rsvp?: "accepted" | "declined" | null;
+  my_rsvp_late?: boolean;
+  can_respond?: boolean;
 };
 
 export type ElementDefinitionBlock = {
