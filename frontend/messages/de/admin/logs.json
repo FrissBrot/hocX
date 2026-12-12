@@ -431,6 +431,7 @@
       "platform_nonprofit_lapsed": "Nonprofit: nur lesen",
       "platform_nonprofit_expiring": "Nonprofit: bestätigen",
       "hitobito_events_new": "Neue Anlässe aus der externen Quelle",
+      "circle_members_changed": "Lesekreis über eine Liste geändert",
       "storage_threshold": "Speicher: Schwelle erreicht",
       "account_passkey_reset": "Passkey neu einrichten",
       "security_passkey_reset_notice": "Sicherheit: Passkeys einer Person zurückgesetzt"

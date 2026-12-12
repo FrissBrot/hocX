@@ -546,6 +546,15 @@ async def claude_access_cleanup_loop() -> None:
     )
 
 
+async def circle_source_sync_loop() -> None:
+    """Kreise aus Listen (1.16, L1, services/circle_source_service.py): täglicher Abgleich aller
+    Quellen je Mandant. Idempotent; korrigiert nur Abweichungen (ausgetretene Personen, Wege ausserhalb
+    der Listen-Routen, abgebrochene Abgleiche) und zählt sie für /admin/jobs."""
+    from app.services import circle_source_service
+
+    await run_advisory_locked_loop(name="circle_source_sync", interval_seconds=24 * 60 * 60, task=circle_source_service.run_job)
+
+
 async def nonprofit_lifecycle_loop() -> None:
     """hocX Nonprofit (services/nonprofit_lifecycle_service.py): täglich Nur-Lesen nach Entzug und
     Ende der bezahlten Periode, Erinnerung 30 Tage vor Ablauf der Zulassung, Ablaufmeldung an die
@@ -684,6 +693,7 @@ JOB_WORKER_LOOPS: tuple[LoopFactory, ...] = (
     notification_dispatch_loop,
     todo_reminders_loop,
     inbox_maintenance_loop,
+    circle_source_sync_loop,
     tenant_deletion_purge_loop,
     file_trash_purge_loop,
     orphaned_file_cleanup_loop,

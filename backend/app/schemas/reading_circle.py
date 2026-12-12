@@ -2,9 +2,12 @@
 from __future__ import annotations
 
 import uuid
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
+
+from app.schemas.circle_source import CircleSourceRead
 
 MemberKind = Literal["role", "user"]
 
@@ -24,6 +27,10 @@ class CircleMemberRead(BaseModel):
     system_key: str | None = None
     # Mitglied ohne «Sitzungen ansehen» (meetings.read): liest erst mit diesem Recht (Entscheid F4)
     lacks_read: bool = False
+    # 1.16 (L1): aus der Quelle des Kreises (Liste) - in der Verwaltung nicht einzeln änderbar
+    from_source: bool = False
+    # Person ohne Login: geführt (Anwesenheit, Pendenzen), beim Lesen ohne Wirkung (Entscheid 6)
+    lacks_login: bool = False
 
 
 class CircleRead(BaseModel):
@@ -35,6 +42,14 @@ class CircleRead(BaseModel):
     # Verwendung: Protokolle mit diesem Lesekreis, Vorlagen mit ihm als Standard
     protocol_count: int = 0
     template_count: int = 0
+    # 1.16 (L1): Quelle der Mitglieder (Liste) bzw. None = nur von Hand
+    source: CircleSourceRead | None = None
+    # Gruppenliste: Eintrag, aus dem der Kreis stammt (fehlt er, ist der Kreis archiviert)
+    source_entry_id: uuid.UUID | None = None
+    # Eingefrorene Kopie beim Abschluss (Paket L2): nicht wählbar
+    frozen: bool = False
+    frozen_at: datetime | None = None
+    frozen_from_id: uuid.UUID | None = None
 
 
 def _clean_name(value: str) -> str:

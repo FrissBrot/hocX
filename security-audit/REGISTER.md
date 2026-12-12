@@ -183,6 +183,15 @@ Plattform-Admin, Lieferkette, Server-Härtung …). Umsetzung 1.12.1 und 1.13.0 
 | K4-O1 | P3 | Stufenprüfung für weitere Freigabewege folgt, sobald dort Stufen setzbar sind | geplant (1.16) | – |
 | P4-O1 | P3 | Zusätzliche Bestätigung für weitere Finanzaktionen | geplant (1.16) | – |
 
+## Review-Funde 1.16
+
+| ID | Prio | Feststellung (kurz) | Status | Beleg |
+|---|---|---|---|---|
+| L1-R1 | P2 | Kreise aus Listen: Umbenennen eines Gruppen-Kreises auf den Namen eines anderen Kreises bzw. über Termintitel oder Position ohne Listen-Schutz | umgesetzt (1.16) | `backend/app/services/circle_source_service.py` (`_check_actor`: `circle_name_collision`; Bezeichnung nur Text, stabiler Ersatzname), `backend/tests/test_circle_sources.py` (`test_group_list_creates_renames_and_archives_circles`, `test_set_without_label_gets_stable_name_and_event_label_is_refused`) |
+| L1-R2 | P2 | Aufräumen «Listen ganz löschen» scheiterte an gebundenen Listen | umgesetzt (1.16) | `backend/app/services/tenant_cleanup_service.py` (`release_all_for_cleanup`), `backend/tests/test_circle_sources.py` (`test_cleanup_of_lists_releases_bindings`) |
+| L1-R3 | P3 | Schutzprüfung verriet über die Anzahl, wer von Hand Mitglied eines Listen-Kreises ist | umgesetzt (1.16) | `backend/app/services/circle_source_service.py` (`_diffs(for_guard=True)`), `backend/tests/test_circle_sources.py` (`test_guard_does_not_reveal_manual_members_and_errors_carry_no_counts`) |
+| L1-O1 | P3 | Zusätzliche Begrenzung von Änderungen an Lesekreisen über Listen | geplant (1.17) | – |
+
 ## Frühere Audits
 
 Die IDs älterer Audits und Reviews (`SEC-…`, `SEC-AUTH-…`, `PRIV-…`, `CONC-…`, `MAIN-…`, `FAR-…`,

@@ -2121,6 +2121,13 @@
         "admin"
       ]
     },
+    "GET /api/list-circle-bindings": {
+      "handler": "lists.list_circle_bindings",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "GET /api/list-entries": {
       "handler": "lists.list_all_entries",
       "allowed": [
@@ -3110,6 +3117,36 @@
         "admin"
       ]
     },
+    "GET /api/reading-circle-sources": {
+      "handler": "reading_circles.list_circle_sources",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/reading-circle-sources": {
+      "handler": "reading_circles.create_circle_set",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/reading-circle-sources/preview": {
+      "handler": "reading_circles.preview_circle_source",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "DELETE /api/reading-circle-sources/{source_id}": {
+      "handler": "reading_circles.delete_circle_source",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/reading-circle-sources/{source_id}/sync": {
+      "handler": "reading_circles.sync_circle_source",
+      "allowed": [
+        "admin"
+      ]
+    },
     "GET /api/reading-circles": {
       "handler": "reading_circles.list_reading_circles",
       "allowed": [
@@ -3141,8 +3178,26 @@
         "admin"
       ]
     },
+    "GET /api/reading-circles/{circle_id}/history": {
+      "handler": "reading_circles.reading_circle_history",
+      "allowed": [
+        "admin"
+      ]
+    },
     "PUT /api/reading-circles/{circle_id}/members": {
       "handler": "reading_circles.replace_reading_circle_members",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "DELETE /api/reading-circles/{circle_id}/source": {
+      "handler": "reading_circles.unbind_reading_circle_source",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "PUT /api/reading-circles/{circle_id}/source": {
+      "handler": "reading_circles.bind_reading_circle_source",
       "allowed": [
         "admin"
       ]

@@ -186,6 +186,7 @@ class TenantCloneService:
         # copied, even though the (now entry-less) list shell itself was still cloned a
         # moment later - just never wired back into anything pointing at it.
         list_definition_map = self._clone_list_definitions(db, source.id, new_tenant.id)
+        self._clone_circle_sources(db, source.id, new_tenant.id, list_definition_map=list_definition_map, list_entry_map={})
         element_definition_map = self._clone_element_definitions(
             db, source.id, new_tenant.id,
             participant_map={}, event_map={}, list_definition_map=list_definition_map, list_entry_map={},
@@ -253,6 +254,7 @@ class TenantCloneService:
         list_entry_map = self._clone_list_entries(
             db, list_definition_map=list_definition_map, participant_map=participant_map, event_map=event_map
         )
+        self._clone_circle_sources(db, source.id, new_tenant.id, list_definition_map=list_definition_map, list_entry_map=list_entry_map)
         finance_account_map = self._clone_finance_accounts(db, source.id, new_tenant.id)
         self._clone_fine_tariff(db, source.id, new_tenant.id, finance_account_map)
         # Abgabe-Element references ("event-<public_id>"/"entry-<public_id>" in
@@ -750,8 +752,16 @@ class TenantCloneService:
             if key is not None
         }
         circle_map: dict[int, int] = {}
+        # Quelle, Eintrag und eingefrorener Stand (1.16, L1) erst nach den Listen (_clone_circle_sources)
+        later = {"source_id": None, "source_entry_id": None, "frozen_from_id": None, "frozen_at": None, "member_hash": None}
+        self._circle_rows = [
+            {"id": row.id, "source_id": row.source_id, "source_entry_id": row.source_entry_id, "frozen_from_id": row.frozen_from_id,
+             "frozen_at": row.frozen_at, "member_hash": row.member_hash}
+            for row in circles
+        ]
+        self._derived_circle_members: list[tuple[int, int, int]] = []
         for row in circles:
-            new_row = _copy_row(row, {"tenant_id": new_tenant_id})
+            new_row = _copy_row(row, {"tenant_id": new_tenant_id, **later})
             db.add(new_row)
             db.flush()
             circle_map[row.id] = new_row.id
@@ -762,8 +772,26 @@ class TenantCloneService:
             if role_id is None and user_id is None:
                 continue
             db.add(CircleMember(tenant_id=new_tenant_id, circle_id=circle_map[member.circle_id], kind=member.kind, role_id=role_id, user_id=user_id))
+            if member.source_id is not None and user_id is not None:
+                self._derived_circle_members.append((member.source_id, circle_map[member.circle_id], user_id))
         db.commit()
         return circle_map
+
+    def _clone_circle_sources(
+        self, db: Session, source_tenant_id: int, new_tenant_id: int, *, list_definition_map: dict[int, int], list_entry_map: dict[int, int],
+    ) -> None:
+        """Kreise aus Listen (1.16, L1): Quellen über die geklonten Listen (Spalten-Keys bleiben gleich)
+        und Mitglieder am Ziel neu rechnen."""
+        from app.services import circle_source_service
+
+        if not getattr(self, "_circle_rows", None):
+            return
+        circle_source_service.restore_sources(
+            db, new_tenant_id, circle_source_service.export_rows(db, source_tenant_id), list_map=list_definition_map,
+            entry_map=list_entry_map, circle_rows=self._circle_rows, circle_map=getattr(self, "_circle_map", {}),
+            derived_members=getattr(self, "_derived_circle_members", []),
+        )
+        db.commit()
 
     def _mapped_circle(self, circle_id: int | None) -> int | None:
         """Kreis im neuen Mandanten. Ein Lesekreis ohne Gegenstück darf nie zu «kein Kreis» (= weiter
