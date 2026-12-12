@@ -480,5 +480,16 @@
     "saveAsTagDefault": "Enregistrer comme valeur par défaut de l'étiquette « {tag} »",
     "tagDefaultSaved": "Valeur par défaut de « {tag} » enregistrée",
     "tagDefaultFailed": "Impossible d'enregistrer la valeur par défaut (droit « Gérer les modèles » requis)."
+  },
+  "classification": {
+    "change": "Modifier le niveau",
+    "title": "Niveau de l'événement",
+    "description": "Qui voit l'événement – dans hocX, dans l'abonnement au calendrier et dans les notifications.",
+    "stepUpDescription": "Confirme la baisse du niveau de l'événement avec ton deuxième facteur.",
+    "rulesHelp": "Toutes les personnes qui modifient les événements peuvent relever le niveau. L'abaisser demande une justification et la confirmation avec le deuxième facteur.",
+    "levelHelp": {
+      "internal": "Interne : visible par toutes les personnes autorisées à voir les événements, aussi dans l'abonnement au calendrier et les notifications.",
+      "confidential": "Confidentiel : visible uniquement par les personnes dont le rôle voit « Confidentiel » et qui se sont connectées avec le deuxième facteur. Dans l'abonnement au calendrier seulement comme bloc « Confidentiel – ouvrir dans hocX » sans titre ni lieu, dans les notifications sans contenu, jamais via Claude ni via les liens de remise."
+    }
   }
 }

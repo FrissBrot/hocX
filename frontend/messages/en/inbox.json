@@ -241,11 +241,11 @@
       "sub": "Added: {added} · Removed: {removed}"
     },
     "event_declined": {
-      "title": "Declined: {title}",
+      "title": "Declined: {confidential, select, yes {confidential event} other {{title}}}",
       "sub": "{late, select, yes {Declined late – please decide.} other {Attendance is pre-set to excused.}}"
     },
     "event_rescheduled": {
-      "title": "Event moved: {title}",
+      "title": "Event moved: {confidential, select, yes {confidential event} other {{title}}}",
       "sub": "Please respond again."
     }
   }

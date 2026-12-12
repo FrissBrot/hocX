@@ -1,0 +1,294 @@
+"""Klassifizierung von Terminen (hocX 1.16, Paket K6).
+
+- Eine Regel (``event_visibility.EventReadScope``) für Terminliste, Einzelabruf, Anwesenheit,
+  «Meine Termine», Widgets, Finanzen-Auswahl, Fälligkeitstermine.
+- Kalender-Abo und CalDAV (Kanal feed, F2 = C): vertraulich als neutraler Block ohne Titel,
+  Beschreibung und Ort; Personen ohne Clearance sehen ihn gar nicht.
+- Mails/Postfach (Kanal mail): vertraulich nur neutral mit Link.
+- Stufe ändern: Hochstufen mit meetings.edit bis zur eigenen Clearance, Herabstufen mit MFA,
+  Step-up und Begründung; auditiert.
+- Datenbank: RESTRICTIVE-Policy für hocx_connector und hocx_abgabebox (Migration 1220).
+- Inventar: jede Stelle, die Termine lädt, nutzt den Scope oder steht begründet in der Ausnahmeliste.
+"""
+from __future__ import annotations
+
+import dataclasses
+import re
+from datetime import date, time, timedelta
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+from fastapi import HTTPException
+from sqlalchemy import select, text
+from sqlalchemy.exc import DBAPIError
+
+from app.api.routes import event_attendance as attendance_routes
+from app.api.routes import events as event_routes
+from app.models import Event
+from app.notifications import events as event_notifications
+from app.notifications import inbox
+from app.notifications.render import render_event
+from app.schemas.event import EventUpdate
+from app.schemas.files import ClassificationChange
+from app.services import calendar_feed_service, event_visibility
+from app.services.event_visibility import EventReadScope, event_feed_scope, event_read_scope
+from tests.factories import make_app_user, make_current_user, make_event, make_tenant
+
+CONFIDENTIAL = 2
+APP_ROOT = Path(__file__).resolve().parents[1] / "app"
+
+
+def _org(db):
+    tenant = make_tenant(db, "Termine K6")
+    today = date.today()
+    internal = make_event(db, tenant.id, "Sommerlager", event_date=today + timedelta(days=5), event_category_id=2)
+    secret = make_event(db, tenant.id, "Personalgespräch Leitung", event_date=today + timedelta(days=6), event_category_id=2)
+    secret.classification = CONFIDENTIAL
+    secret.location = "Büro Präsidium"
+    secret.description = "Kündigung besprechen"
+    secret.start_time = time(18, 0)
+    db.flush()
+    return tenant, internal, secret
+
+
+# ── Eine Regel ───────────────────────────────────────────────────────────────
+
+
+def test_scope_follows_the_app_clearance(db):
+    tenant, internal, secret = _org(db)
+    writer = make_current_user(tenant.id, "writer")
+    admin = make_current_user(tenant.id, "admin")
+    no_mfa = dataclasses.replace(make_current_user(tenant.id, "admin"), mfa_verified=False)
+    assert event_read_scope(writer).can_read(internal) and not event_read_scope(writer).can_read(secret)
+    assert event_read_scope(admin).can_read(secret)
+    # Rolle bis «vertraulich», Sitzung ohne MFA-Nachweis: höchstens «intern»
+    assert not event_read_scope(no_mfa).can_read(secret)
+    ids = set(db.scalars(select(Event.id).where(event_read_scope(writer).clause())))
+    assert internal.id in ids and secret.id not in ids
+    # Fremder Mandant: nie
+    other = make_tenant(db, "Fremd K6")
+    assert not event_read_scope(make_current_user(other.id, "admin")).can_read(internal)
+    assert event_visibility.visible_event_ids(db, event_read_scope(writer), [internal.id, secret.id]) == {internal.id}
+
+
+def test_minimum_level_counts_like_the_chosen_level(db):
+    tenant, internal, _secret = _org(db)
+    internal.classification_min = CONFIDENTIAL
+    db.flush()
+    assert not event_read_scope(make_current_user(tenant.id, "writer")).can_read(internal)
+
+
+def test_event_list_and_single_routes_hide_confidential_events(db):
+    tenant, internal, secret = _org(db)
+    writer = make_current_user(tenant.id, "writer")
+    titles = {row.title for row in event_routes.list_events(skip=0, limit=100, db=db, user=writer)}
+    assert internal.title in titles and secret.title not in titles
+    for call in (
+        lambda: event_routes.patch_event(secret.public_id, EventUpdate(title="x"), db=db, user=writer),
+        lambda: event_routes.event_delete_impact(secret.public_id, db=db, user=writer),
+        lambda: event_routes.delete_event(secret.public_id, db=db, user=writer),
+        lambda: attendance_routes.get_event_attendance(secret.public_id, db=db, user=writer),
+    ):
+        with pytest.raises(HTTPException) as exc_info:
+            call()
+        assert exc_info.value.status_code == 404
+    admin = make_current_user(tenant.id, "admin")
+    rows = {row.title: row for row in event_routes.list_events(skip=0, limit=100, db=db, user=admin)}
+    assert rows[secret.title].classification == CONFIDENTIAL
+
+
+def test_my_events_hide_confidential_invitations_without_clearance(db):
+    tenant, internal, secret = _org(db)
+    anna = make_app_user(db, "anna-k6@example.com", first_name="Anna", last_name="K", tenant_id=tenant.id, role_code="reader")
+    for event in (internal, secret):
+        event.attendance_enabled = True
+        event.participant_ids = [anna.id]
+    db.flush()
+    reader = make_current_user(tenant.id, "reader", user_id=anna.id)
+    shown = {item.title for item in attendance_routes.list_my_events(db=db, user=reader)}
+    assert secret.title not in shown
+    summary = attendance_routes.attendance_summary(ids=[internal.public_id, secret.public_id], db=db, user=reader)
+    assert secret.public_id not in {item.event_id for item in summary}
+
+
+# ── Stufe ändern ─────────────────────────────────────────────────────────────
+
+
+def test_raise_and_lower_with_rules_and_audit(db):
+    tenant, internal, _secret = _org(db)
+    writer = make_current_user(tenant.id, "writer")
+    with pytest.raises(HTTPException) as exc_info:
+        event_routes.put_event_classification(internal.public_id, ClassificationChange(classification=CONFIDENTIAL), db=db, user=writer)
+    assert exc_info.value.status_code == 403  # über der eigenen Clearance
+    admin = make_current_user(tenant.id, "admin")
+    result = event_routes.put_event_classification(internal.public_id, ClassificationChange(classification=CONFIDENTIAL), db=db, user=admin)
+    assert result.classification == CONFIDENTIAL
+    with pytest.raises(HTTPException) as exc_info:
+        event_routes.put_event_classification(internal.public_id, ClassificationChange(classification=1), db=db, user=admin)
+    assert exc_info.value.status_code == 422  # Herabstufen ohne Begründung
+    event_routes.put_event_classification(internal.public_id, ClassificationChange(classification=1, reason="Falsch eingestuft"), db=db, user=admin)
+    actions = [row.action for row in db.execute(text(
+        "SELECT action FROM audit_log WHERE entity_type = 'event' AND entity_id = :id ORDER BY id"), {"id": internal.id})]
+    assert "event.classification_raised" in actions and "event.classification_lowered" in actions
+
+
+# ── Kalender-Abo / CalDAV ────────────────────────────────────────────────────
+
+
+def test_feed_shows_confidential_events_only_as_neutral_block(db):
+    tenant, internal, secret = _org(db)
+    admin = make_current_user(tenant.id, "admin")
+    entries = calendar_feed_service.event_entries(db, admin, filter_tags=[], include_holidays=False, hide_details=False, today=date.today())
+    by_uid = {entry.uid: entry for entry in entries}
+    neutral = by_uid[f"event-{secret.public_id}@hocx"]
+    assert neutral.summary == calendar_feed_service.confidential_summary(admin)
+    assert neutral.description is None and neutral.location is None and neutral.start_time == time(18, 0)
+    rendered = "".join(" ".join(calendar_feed_service.vevent_lines(entry)) for entry in entries)
+    for secret_text in (secret.title, secret.location, secret.description):
+        assert secret_text not in rendered
+    assert internal.title in rendered
+    # Ohne Clearance (Rolle bis «intern") fehlt der Termin ganz
+    writer = make_current_user(tenant.id, "writer")
+    uids = {entry.uid for entry in calendar_feed_service.event_entries(
+        db, writer, filter_tags=[], include_holidays=False, hide_details=False, today=date.today())}
+    assert f"event-{secret.public_id}@hocx" not in uids
+
+
+def test_feed_scope_ignores_missing_session_mfa_but_never_shows_details(db):
+    tenant, _internal, secret = _org(db)
+    # Abo: keine Sitzung, kein MFA-Nachweis
+    admin = dataclasses.replace(make_current_user(tenant.id, "admin", max_classification=CONFIDENTIAL), mfa_verified=False)
+    scope = event_feed_scope(admin)
+    assert scope.can_read(secret) and scope.redacted(secret)
+
+
+def test_caldav_events_are_neutral_too(db):
+    from app.services.caldav import connections
+
+    tenant, _internal, secret = _org(db)
+    admin = make_current_user(tenant.id, "admin")
+    entries = connections.visible_events(db, admin, filter_tags=(), include_holidays=False)
+    neutral = next(entry for entry in entries if entry.uid == f"event-{secret.public_id}@hocx")
+    assert secret.title not in neutral.summary and neutral.location is None and neutral.description is None
+
+
+# ── Mail und Postfach ────────────────────────────────────────────────────────
+
+
+def test_attendance_mails_and_inbox_hide_confidential_content(db):
+    tenant, internal, secret = _org(db)
+    notification = SimpleNamespace(id=1, subject_id=secret.id, tenant_id=tenant.id, kind="event.declined", payload={})
+    secret.leadership_ids = [7]
+    db.flush()
+    # event.declined braucht eine gültige Abmeldung - die neutrale Form prüfen wir direkt
+    assert event_notifications._event_data(secret) == {"event_id": str(secret.public_id), "confidential": True}
+    assert event_notifications._event_data(internal)["title"] == internal.title
+    rendered = render_event(
+        lang="de", group="event.rescheduled", items=[{"event_id": str(secret.public_id), "confidential": True}],
+        recipient_name="Anna", tenant_name="Org", base_url="https://hocx.example", can_login=True,
+    )
+    body = f"{rendered.subject} {rendered.html} {rendered.text}"
+    assert secret.title not in body and "Büro" not in body and "/my-events" in body
+    subject = inbox._event_subject(db, tenant.id, secret.id, {"late": True})
+    assert subject.title == "" and subject.params == {"confidential": "yes", "late": "yes"}
+    assert notification.kind == "event.declined"
+
+
+# ── Datenbank: Connector und Abgabebox ───────────────────────────────────────
+
+
+@pytest.mark.owner_setup(reason="wechselt per SET SESSION AUTHORIZATION auf die Laufzeitrolle hocx_connector")
+def test_connector_role_never_sees_confidential_events(db):
+    tenant, internal, secret = _org(db)
+    db.flush()
+    connection = db.connection()
+    connection.execute(text("SAVEPOINT k6_probe"))
+    try:
+        connection.execute(text("SET LOCAL SESSION AUTHORIZATION hocx_connector"))
+        connection.execute(text("SELECT set_config('app.tenant_id', :tenant, true)"), {"tenant": str(tenant.id)})
+        seen = set(connection.execute(
+            text("SELECT id FROM public.event WHERE id IN (:a, :b)"), {"a": internal.id, "b": secret.id},
+        ).scalars())
+    except DBAPIError as exc:  # pragma: no cover - Fehlerdiagnose
+        raise AssertionError(str(exc.orig)) from exc
+    finally:
+        connection.execute(text("ROLLBACK TO SAVEPOINT k6_probe"))
+    assert seen == {internal.id}
+
+
+@pytest.mark.parametrize("role", ["hocx_connector", "hocx_abgabebox"])
+def test_restrictive_policy_on_event_per_runtime_role(db, role):
+    row = db.execute(text(
+        "SELECT cmd, qual FROM pg_policies WHERE schemaname = 'public' AND tablename = 'event' "
+        "AND permissive = 'RESTRICTIVE' AND :role = ANY(roles)"
+    ), {"role": role}).first()
+    assert row is not None and row.cmd == "SELECT"
+    assert "classification" in row.qual and "<= 1" in row.qual
+
+
+# ── Inventar: jede Stelle, die Termine lädt ──────────────────────────────────
+
+_LOADS_EVENTS = re.compile(
+    r"select\(\s*Event\b(?!Category|Attendance|Cycle)|\bget\(\s*Event\s*,|get_by_public_id\(\s*db\s*,\s*Event\s*,"
+    r"|resolve_internal_ids\(\s*db\s*,\s*Event\s*,|join\(\s*Event\s*,|query\(\s*Event\s*\)|select_from\(\s*Event\s*\)"
+)
+_USES_RULE = re.compile(
+    r"event_read_scope|event_feed_scope|EventReadScope|label_shown_everywhere|mail_shows_details"
+    r"|effective_level_expr\(Event\)|clearance\.allows\(Event\)"
+)
+# Stellen ohne Ausgabe an eine Person bzw. mit eigener Regel - mit Begründung (neue Stelle = roter Test)
+REVIEWED_WITHOUT_SCOPE = {
+    "api/routes/files.py": "bulk-event-link: Schreibweg (photos.manage), gibt keinen Termininhalt zurück",
+    "api/routes/hitobito_events.py": "Abgleich hitobito (integrations.manage + participants.manage), verwaltet Termine aus der Quelle",
+    "api/routes/word_import.py": "Word-Import ordnet Termine zu (meetings.edit), Ausgabe nur IDs/Zuordnung des Imports",
+    "documents/bindings.py": "Termin des Protokolls selbst - folgt der Stufe/Leseregel des Protokolls (K3)",
+    "documents/providers/protocol.py": "Wiederholungsquelle eines Protokollblocks; Terminlisten über providers/events.tenant_events (≤ intern)",
+    "notifications/todos.py": "nur Element-Bezug einer Abgabe (EXISTS), kein Termininhalt",
+    "repositories/list_repository.py": "Listenwerte mit Terminbezug (meetings.edit), Bezeichnung über die Liste",
+    "repositories/submission_repository.py": "Abgabe-Elemente: Bezeichnung über submission_service (label_shown_everywhere)",
+    "services/block_field_sync.py": "Systemabgleich von Blockfeldern, keine Ausgabe",
+    "services/connections/hitobito/events.py": "Synchronisation (System), keine Ausgabe an Personen",
+    "services/connections/holidays/sync.py": "Synchronisation Feiertage (System)",
+    "services/element_definition_service.py": "Elementdefinition (Bearbeitende), Termin nur als Bezug",
+    "services/import_matching.py": "Import-Zuordnung (meetings.edit), Treffervergleich",
+    "services/list_import_service.py": "Listenimport (meetings.edit), Zuordnung",
+    "services/photo_album_service.py": "automatische Alben je Abgabe: Bezeichnung über submission_service",
+    "services/photo_event_link_service.py": "Systemzuordnung Foto↔Termin; Bezeichnung in Listen über file_repository (≤ intern)",
+    "services/protocol_element_service.py": "Protokollblock aus Termin (meetings.edit), folgt dem Protokoll",
+    "services/protocol_service.py": "Termin eines Protokolls/Zyklus; folgt dem Protokoll (K3)",
+    "services/task_package_service.py": "Aufgabenpakete: nur Datum/ID für Fälligkeiten (System)",
+    "services/tenant_cleanup_service.py": "Mandant löschen (System)",
+    "services/tenant_clone_service.py": "Mandant kopieren inkl. Stufe (System)",
+    "services/tenant_export_service.py": "Vereinsexport (data.export + Bestätigung, verschlüsselt) - enthält alles",
+    "services/todo_collective_service.py": "Sammelpendenz: Fälligkeitsdatum des Termins, kein Termininhalt",
+    "services/video_ingest.py": "Systemzuordnung Video↔Termin",
+    "services/word_import_service.py": "Word-Import (meetings.edit), Zuordnung",
+}
+
+
+def _files_loading_events() -> dict[str, bool]:
+    result = {}
+    for path in sorted(APP_ROOT.rglob("*.py")):
+        source = path.read_text(encoding="utf-8")
+        if _LOADS_EVENTS.search(source):
+            result[path.relative_to(APP_ROOT).as_posix()] = bool(_USES_RULE.search(source))
+    return result
+
+
+def test_every_place_that_loads_events_uses_the_rule_or_is_reviewed():
+    files = _files_loading_events()
+    unguarded = sorted(name for name, guarded in files.items() if not guarded and name not in REVIEWED_WITHOUT_SCOPE)
+    assert unguarded == [], f"Termine ohne EventReadScope geladen (Scope nutzen oder begründet eintragen): {unguarded}"
+
+
+def test_review_list_has_no_stale_entries():
+    files = _files_loading_events()
+    stale = sorted(name for name in REVIEWED_WITHOUT_SCOPE if name not in files or files[name])
+    assert stale == [], f"Eintrag nicht mehr nötig: {stale}"
+
+
+def test_whole_tenant_scope_is_only_for_system_paths():
+    scope = EventReadScope.whole_tenant(5)
+    assert scope.channel == "system" and scope.max_level == 2
+    assert not EventReadScope(tenant_id=None, max_level=2, detail_level=2).can_read(SimpleNamespace(tenant_id=None))

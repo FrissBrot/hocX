@@ -3503,7 +3503,25 @@
    "part": 0
   },
   {
-   "id": "termine#tags#4",
+   "id": "termine#stufe#4",
+   "page": "benutzer/termine/",
+   "anchor": "stufe",
+   "page_title": "Termine",
+   "heading": "Stufe eines Termins",
+   "text": "Jeder Termin hat eine Stufe: Intern (Standard) oder Vertraulich. Abweichend vom Standard\nsteht die Stufe in der Terminliste neben dem Titel; im geöffneten Termin steht sie immer im Kopf.\n- Vertraulich sehen nur Personen, deren Rolle «Vertraulich» sieht und die mit dem zweiten\n Faktor angemeldet sind – in der Terminliste, im Kalender, unter «Meine Termine», in der\n Übersicht, bei der Anwesenheit und in Auswahllisten (z. B. Buchung zu einem Termin). Für alle\n anderen gibt es den Termin nicht; das gilt auch für Eingeladene.\n- Ändern: im Termin ⋯ › Stufe ändern. Hochstufen darf, wer Termine bearbeiten darf,\n höchstens bis zur eigenen Stufe. Stufe senken braucht eine Begründung und die Bestätigung\n mit dem zweiten Faktor; die Änderung wird protokolliert.\n- Kalender-Abo und CalDAV zeigen einen vertraulichen Termin nur als Block «Vertraulich – in\n hocX öffnen» mit Zeit, ohne Titel, Beschreibung und Ort (siehe\n Verbindungen und Kalender-Abo).\n- Mitteilungen zur Anwesenheit (Termin verschoben, Abmeldungen) nennen bei vertraulichen\n Terminen keinen Titel, kein Datum und keinen Namen, nur «Vertraulicher Termin» mit dem Link in\n hocX.\n- Über die Claude-Verbindung und Abgabe-Links sind vertraul",
+   "part": 0
+  },
+  {
+   "id": "termine#stufe#5",
+   "page": "benutzer/termine/",
+   "anchor": "stufe",
+   "page_title": "Termine",
+   "heading": "Stufe eines Termins",
+   "text": "iche Termine nie sichtbar. In\n Dokumenten (Terminliste, Kalender, Jahresprogramm) fehlen sie; Abgaben und Fotos zu einem\n vertraulichen Termin erscheinen ohne dessen Titel.\n- Bestehende Termine bleiben «Intern».",
+   "part": 1
+  },
+  {
+   "id": "termine#tags#6",
    "page": "benutzer/termine/",
    "anchor": "tags",
    "page_title": "Termine",
@@ -3512,7 +3530,7 @@
    "part": 0
   },
   {
-   "id": "termine#zyklen#5",
+   "id": "termine#zyklen#7",
    "page": "benutzer/termine/",
    "anchor": "zyklen",
    "page_title": "Termine",
@@ -3521,7 +3539,7 @@
    "part": 0
   },
   {
-   "id": "termine#csv-import#6",
+   "id": "termine#csv-import#8",
    "page": "benutzer/termine/",
    "anchor": "csv-import",
    "page_title": "Termine",
@@ -3530,7 +3548,7 @@
    "part": 0
   },
   {
-   "id": "termine#csv-import#7",
+   "id": "termine#csv-import#9",
    "page": "benutzer/termine/",
    "anchor": "csv-import",
    "page_title": "Termine",
@@ -3539,7 +3557,7 @@
    "part": 1
   },
   {
-   "id": "termine#csv-import#8",
+   "id": "termine#csv-import#10",
    "page": "benutzer/termine/",
    "anchor": "csv-import",
    "page_title": "Termine",
@@ -3548,7 +3566,7 @@
    "part": 2
   },
   {
-   "id": "termine#ansicht#9",
+   "id": "termine#ansicht#11",
    "page": "benutzer/termine/",
    "anchor": "ansicht",
    "page_title": "Termine",
@@ -3557,7 +3575,7 @@
    "part": 0
   },
   {
-   "id": "termine#rollen-und-zusatzfelder#10",
+   "id": "termine#rollen-und-zusatzfelder#12",
    "page": "benutzer/termine/",
    "anchor": "rollen-und-zusatzfelder",
    "page_title": "Termine",
@@ -3566,7 +3584,7 @@
    "part": 0
   },
   {
-   "id": "termine#anwesenheit#11",
+   "id": "termine#anwesenheit#13",
    "page": "benutzer/termine/",
    "anchor": "anwesenheit",
    "page_title": "Termine",
@@ -3575,7 +3593,7 @@
    "part": 0
   },
   {
-   "id": "termine#anwesenheit#12",
+   "id": "termine#anwesenheit#14",
    "page": "benutzer/termine/",
    "anchor": "anwesenheit",
    "page_title": "Termine",
@@ -3584,7 +3602,7 @@
    "part": 1
   },
   {
-   "id": "termine#abmelden#13",
+   "id": "termine#abmelden#15",
    "page": "benutzer/termine/",
    "anchor": "abmelden",
    "page_title": "Termine",
@@ -3593,7 +3611,7 @@
    "part": 0
   },
   {
-   "id": "termine#abmelden#14",
+   "id": "termine#abmelden#16",
    "page": "benutzer/termine/",
    "anchor": "abmelden",
    "page_title": "Termine",
@@ -3602,7 +3620,7 @@
    "part": 1
   },
   {
-   "id": "termine#ferien-feiertage#15",
+   "id": "termine#ferien-feiertage#17",
    "page": "benutzer/termine/",
    "anchor": "ferien-feiertage",
    "page_title": "Termine",
@@ -3611,7 +3629,7 @@
    "part": 0
   },
   {
-   "id": "termine#mobil#16",
+   "id": "termine#mobil#18",
    "page": "benutzer/termine/",
    "anchor": "mobil",
    "page_title": "Termine",
@@ -3967,7 +3985,7 @@
    "anchor": "was-ubertragen-wird",
    "page_title": "Verbindungen und Kalender-Abo",
    "heading": "Was übertragen wird",
-   "text": "· Kalender · Inhalt · Wer · \n · Termine · Alle Termine des Mandanten als Ganztageseinträge, abgesagte als „abgesagt“ · Schreibende, Admins · \n · Todos · Todos mit Fälligkeitsdatum als Ganztageseinträge (☐ offen, ✓ erledigt) – wahlweise nur die eigenen oder alle sichtbaren · alle Rollen · \nÜbertragen werden Einträge von etwa einem halben Jahr zurück bis zwei Jahre voraus. Mit\nNur Titel und Datum übertragen bleiben Beschreibung, Ort und Namen weg.",
+   "text": "· Kalender · Inhalt · Wer · \n · Termine · Alle Termine des Mandanten als Ganztageseinträge, abgesagte als „abgesagt“ · Schreibende, Admins · \n · Todos · Todos mit Fälligkeitsdatum als Ganztageseinträge (☐ offen, ✓ erledigt) – wahlweise nur die eigenen oder alle sichtbaren · alle Rollen · \nÜbertragen werden Einträge von etwa einem halben Jahr zurück bis zwei Jahre voraus. Mit\nNur Titel und Datum übertragen bleiben Beschreibung, Ort und Namen weg.\nVertrauliche Termine erscheinen immer nur als Block «Vertraulich – in hocX öffnen» mit Zeit, ohne\nTitel, Beschreibung und Ort – im Kalender-Abo und in CalDAV, auch wenn sonst Details übertragen\nwerden. Termine über deiner eigenen Stufe fehlen ganz (siehe\nStufe eines Termins).",
    "part": 0
   },
   {

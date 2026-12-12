@@ -254,7 +254,8 @@
       "openButton": "Ouvrir les rendez-vous",
       "respondButton": "Répondre",
       "declinedSubject": "{tenant} : nouvelles excuses ({count})",
-      "rescheduledSubject": "{tenant} : rendez-vous déplacé"
+      "rescheduledSubject": "{tenant} : rendez-vous déplacé",
+      "confidentialRow": "Événement confidentiel – détails dans hocX"
     }
   }
 }

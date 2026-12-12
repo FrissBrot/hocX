@@ -106,6 +106,9 @@
     "toc": "Indice",
     "todo_table": "Compiti"
   },
+  "calendar": {
+    "confidentialSummary": "Confidenziale – apri in hocX"
+  },
   "chart": {
     "absent": "Assente",
     "amount": "Importo",
@@ -619,6 +622,7 @@
       "reportButton": "Apri rapporto"
     },
     "events": {
+      "confidentialRow": "Evento confidenziale – i dettagli sono in hocX",
       "declinedIntro": "Alcune persone hanno disdetto appuntamenti che dirigi in {tenant}. Il motivo lo vedi in hocX solo con il diritto «Registrare le presenze».",
       "declinedLate": "disdetto in ritardo",
       "declinedSubject": "{tenant}: nuove disdette ({count})",

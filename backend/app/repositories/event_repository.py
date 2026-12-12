@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.models import Event, EventCategory, Protocol
 from app.services import public_id_service
+from app.services.event_visibility import EventReadScope
 from app.core.sql_like import LIKE_ESCAPE, contains_pattern
 
 
@@ -19,12 +20,12 @@ def visible_event_condition():
 
 
 class EventRepository:
-    def list(self, db: Session, *, tenant_id: int, skip: int = 0, limit: int = 100) -> list[Event]:
-        # Sitzungs-Platzhalter: siehe visible_event_condition
+    def list(self, db: Session, *, scope: EventReadScope, skip: int = 0, limit: int = 100) -> list[Event]:
+        # Sitzungs-Platzhalter: siehe visible_event_condition; Mandant und Stufe: EventReadScope (K6)
         statement = (
             select(Event)
             .where(
-                Event.tenant_id == tenant_id,
+                scope.clause(),
                 visible_event_condition(),
             )
             .order_by(Event.event_date.desc(), Event.event_end_date.desc(), Event.id.desc())
@@ -40,12 +41,16 @@ class EventRepository:
         tenant_id: int,
         event_ids: set[int] | None = None,
         search: str = "",
+        scope: EventReadScope | None = None,
         skip: int = 0,
         limit: int = 200,
     ) -> tuple[list[Event], int]:
         """List events for a tenant, optionally restricted to a set of ids and/or a
         title/tag search. Returns (items, total) with total counted before pagination."""
         statement = select(Event).where(Event.tenant_id == tenant_id)
+        if scope is not None:
+            # Klassifizierung (K6): nur Termine, die die Person sieht
+            statement = statement.where(scope.clause())
         if event_ids is not None:
             statement = statement.where(Event.id.in_(event_ids))
         # NUL kann in keinem Textfeld stehen; ungefiltert brach die Abfrage mit DataError (500) ab.

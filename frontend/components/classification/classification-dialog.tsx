@@ -25,6 +25,9 @@ type Props = {
   current: number | null;
   /** Zusatz unter der Auswahl (z. B. «auch die Bilder im Album») */
   children?: ReactNode;
+  /** Eigene Erklärung je Stufe und Regeltext (z. B. Termine, K6); sonst die Texte der Dateien */
+  levelHelp?: (levelKey: string) => string;
+  rulesHelp?: string;
   /** Speichern; `reason` nur beim Herabstufen. Fehler mit Code zeigt der Dialog an. */
   onSubmit: (level: number, reason: string | null) => Promise<void>;
 };
@@ -34,7 +37,7 @@ type Props = {
  * Herabstufen verlangt eine Begründung (Feld erscheint im Dialog); die Bestätigung mit dem zweiten
  * Faktor zeigt der API-Client (Step-up), sobald das Backend sie verlangt.
  */
-export function ClassificationDialog({ open, onClose, title, description, current, children, onSubmit }: Props) {
+export function ClassificationDialog({ open, onClose, title, description, current, children, levelHelp, rulesHelp, onSubmit }: Props) {
   const t = useTranslations("files.classification");
   const tLevel = useTranslations("common.classification");
   const showToast = useToast();
@@ -82,7 +85,7 @@ export function ClassificationDialog({ open, onClose, title, description, curren
               <span>{tLevel(LEVEL_KEYS[value])}</span>
             </label>
           ))}
-          <span className="field-help">{t(`levelHelp.${LEVEL_KEYS[level] ?? "internal"}`)}</span>
+          <span className="field-help">{levelHelp ? levelHelp(LEVEL_KEYS[level] ?? "internal") : t(`levelHelp.${LEVEL_KEYS[level] ?? "internal"}`)}</span>
         </fieldset>
         {lowering ? (
           <label className="field-stack">
@@ -92,7 +95,7 @@ export function ClassificationDialog({ open, onClose, title, description, curren
           </label>
         ) : null}
         {children}
-        <p className="field-help">{t("rulesHelp")}</p>
+        <p className="field-help">{rulesHelp ?? t("rulesHelp")}</p>
       </div>
       <div className="modal-actions">
         <button type="button" className="button-ghost" onClick={onClose} disabled={busy}>{t("cancel")}</button>

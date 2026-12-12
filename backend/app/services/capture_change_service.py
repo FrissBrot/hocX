@@ -28,6 +28,7 @@ from sqlalchemy.orm import Session
 
 from app.models.entities import Event, GalleryImage, StoredFile
 from app.models.upload_history_entities import CaptureChangeBatch, CaptureChangeItem
+from app.services.content_access import INTERNAL as INTERNAL_LEVEL, effective_level_expr
 from app.services import image_metadata_service, photo_event_link_service
 from app.services.capture_date import auto_link_date
 
@@ -204,7 +205,9 @@ def impacts(db: Session, tenant_id: int, changes) -> dict:
     event_ids = {event_id for pair in transitions for event_id in pair if event_id is not None}
     titles = {
         row.id: (row.title, row.event_date)
-        for row in db.execute(select(Event.id, Event.title, Event.event_date).where(Event.tenant_id == tenant_id, Event.id.in_(event_ids)))
+        # K6: vertrauliche Termine ohne Titel (die Vorschau kennt die Clearance nicht)
+        for row in db.execute(select(Event.id, Event.title, Event.event_date).where(
+            Event.tenant_id == tenant_id, Event.id.in_(event_ids), effective_level_expr(Event) <= INTERNAL_LEVEL))
     } if event_ids else {}
 
     def describe(event_id):

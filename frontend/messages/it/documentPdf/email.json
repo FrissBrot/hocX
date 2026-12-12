@@ -254,7 +254,8 @@
       "openButton": "Apri gli appuntamenti",
       "respondButton": "Rispondi",
       "declinedSubject": "{tenant}: nuove disdette ({count})",
-      "rescheduledSubject": "{tenant}: appuntamento spostato"
+      "rescheduledSubject": "{tenant}: appuntamento spostato",
+      "confidentialRow": "Evento confidenziale – i dettagli sono in hocX"
     }
   }
 }

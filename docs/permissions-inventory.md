@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1030 (Plattform-Admin: 251)
-- Mandanten-Routen mit Rechteprüfung: 636
+- Routen gesamt: 1031 (Plattform-Admin: 251)
+- Mandanten-Routen mit Rechteprüfung: 637
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 134
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 9
 - Routen, die Dateiinhalt ausliefern: 42
@@ -463,6 +463,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `PUT /api/events/{event_id}/attendance/settings` | je nach Fall: attendance.manage |
 | `POST /api/events/{event_id}/attendance/{participant_id}/rsvp` | je nach Fall: attendance.manage |
 | `POST /api/events/{event_id}/attendance/{participant_id}/status` | je nach Fall: attendance.manage |
+| `PUT /api/events/{event_id}/classification` | meetings.edit |
 | `GET /api/events/{event_id}/delete-impact` | meetings.edit |
 | `POST /api/events/{event_id}/hitobito/relink` | integrations.manage, participants.manage · je nach Fall: meetings.edit |
 | `POST /api/events/{event_id}/hitobito/unlink` | integrations.manage, participants.manage · je nach Fall: meetings.edit |

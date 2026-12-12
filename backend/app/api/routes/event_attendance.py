@@ -42,6 +42,7 @@ from app.schemas.event_attendance import (
 )
 from app.services import event_attendance_service as svc
 from app.services import public_id_service
+from app.services.event_visibility import event_read_scope
 from app.services.audit_service import AuditService
 from app.services.event_service import swiss_today
 
@@ -53,7 +54,8 @@ MAX_SUMMARY_IDS = 500
 
 def _event_or_404(db: Session, user: CurrentUser, event_id: uuid.UUID) -> Event:
     event = public_id_service.get_by_public_id(db, Event, event_id, tenant_id=user.current_tenant_id)
-    if event is None:
+    # Klassifizierung (K6): über der Clearance wie unbekannt - auch für Eingeladene
+    if event is None or not event_read_scope(user).can_read(event):
         raise HTTPException(status_code=404, detail="Event not found")
     return event
 
@@ -181,7 +183,7 @@ def attendance_summary(
     internal = public_id_service.resolve_internal_ids(db, Event, ids[:MAX_SUMMARY_IDS], tenant_id=user.current_tenant_id)
     if not internal:
         return []
-    events = list(db.scalars(select(Event).where(Event.tenant_id == user.current_tenant_id, Event.id.in_(list(internal.values())))))
+    events = list(db.scalars(select(Event).where(event_read_scope(user).clause(), Event.id.in_(list(internal.values())))))
     summaries = svc.summaries(db, user.current_tenant_id, [event.id for event in events])
     mine = svc.my_rows(db, user.current_tenant_id, user.user_id, [event.id for event in events])
     return [

@@ -254,7 +254,8 @@
       "openButton": "Termine öffnen",
       "respondButton": "Zu- oder absagen",
       "declinedSubject": "{tenant}: neue Abmeldungen ({count})",
-      "rescheduledSubject": "{tenant}: Termin verschoben"
+      "rescheduledSubject": "{tenant}: Termin verschoben",
+      "confidentialRow": "Vertraulicher Termin – Details siehst du in hocX"
     }
   }
 }

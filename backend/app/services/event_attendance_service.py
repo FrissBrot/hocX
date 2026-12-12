@@ -61,6 +61,7 @@ from app.models import (
     UserRole,
 )
 from app.repositories.participant_repository import participant_eligible_on
+from app.services.event_visibility import event_read_scope
 
 TZ = ZoneInfo("Europe/Zurich")
 STATUSES = ("present", "late", "excused", "absent")
@@ -686,7 +687,8 @@ def my_upcoming(db: Session, user: CurrentUser, *, today: date, limit: int = 50)
     nicht angelegte Einladung erscheint virtuell (Zeile entsteht beim Zu-/Absagen bzw. im Job)."""
     upcoming = list(db.scalars(
         select(Event).where(
-            Event.tenant_id == user.current_tenant_id, Event.attendance_enabled.is_(True), Event.attendance_closed_at.is_(None),
+            # Mandant und Stufe: EventReadScope (K6) - vertrauliche Termine nur mit Clearance
+            event_read_scope(user).clause(), Event.attendance_enabled.is_(True), Event.attendance_closed_at.is_(None),
             Event.is_cancelled.is_(False), or_(Event.event_end_date >= today, Event.event_date >= today),
             Event.event_date <= today + timedelta(days=MY_EVENTS_DAYS),
         ).order_by(Event.event_date, Event.start_time.nulls_first(), Event.id).limit(200)

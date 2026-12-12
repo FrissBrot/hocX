@@ -2891,6 +2891,12 @@
         "meetings.read"
       ]
     },
+    "PUT /api/events/{event_id}/classification": {
+      "handler": "events.put_event_classification",
+      "requires": [
+        "meetings.edit"
+      ]
+    },
     "GET /api/events/{event_id}/delete-impact": {
       "handler": "events.event_delete_impact",
       "requires": [

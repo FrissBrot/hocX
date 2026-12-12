@@ -990,6 +990,8 @@ def render_event(
     declined = group == "event.declined"
     intro = text(lang, "email.events.declinedIntro" if declined else "email.events.rescheduledIntro", tenant=tenant_name)
     rows = [
+        # Vertraulicher Termin (K6): nur ein neutraler Hinweis, Details nur über den Link in hocX
+        Row(title=text(lang, "email.events.confidentialRow"), sub="") if item.get("confidential") else
         Row(title=f"{item.get('name')} – {item.get('title')}" if declined else str(item.get("title") or ""),
             sub=(text(lang, "email.events.declinedLate") + " · " if declined and item.get("late") else "") + _event_when(item))
         for item in items
@@ -1000,7 +1002,7 @@ def render_event(
         _greeting(greeting, intro),
         _rows(rows),
     ]
-    plain = [greeting, "", intro, "", *[f"- {row.title} ({row.sub})" for row in rows], ""]
+    plain = [greeting, "", intro, "", *[f"- {row.title} ({row.sub})" if row.sub else f"- {row.title}" for row in rows], ""]
     path = "/events" if declined else "/my-events"
     if base_url and can_login:
         button = text(lang, "email.events.openButton" if declined else "email.events.respondButton")

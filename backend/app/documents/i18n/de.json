@@ -106,6 +106,9 @@
     "toc": "Inhaltsverzeichnis",
     "todo_table": "Pendenzen"
   },
+  "calendar": {
+    "confidentialSummary": "Vertraulich – in hocX öffnen"
+  },
   "chart": {
     "absent": "Unentschuldigt",
     "amount": "Betrag",
@@ -619,6 +622,7 @@
       "reportButton": "Bericht öffnen"
     },
     "events": {
+      "confidentialRow": "Vertraulicher Termin – Details siehst du in hocX",
       "declinedIntro": "Für Termine, die du in {tenant} leitest, haben sich Personen abgemeldet. Den Grund siehst du in hocX nur mit dem Recht «Anwesenheit erfassen».",
       "declinedLate": "verspätet abgemeldet",
       "declinedSubject": "{tenant}: neue Abmeldungen ({count})",

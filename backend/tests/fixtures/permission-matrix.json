@@ -1372,6 +1372,13 @@
         "writer"
       ]
     },
+    "PUT /api/events/{event_id}/classification": {
+      "handler": "events.put_event_classification",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "GET /api/events/{event_id}/delete-impact": {
       "handler": "events.event_delete_impact",
       "allowed": [

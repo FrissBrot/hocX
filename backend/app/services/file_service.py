@@ -54,6 +54,7 @@ from app.schemas.files import (
     UploadPrecheckResult,
 )
 from app.schemas.protocol import ProtocolImageRead
+from app.services.event_visibility import label_shown_everywhere
 from app.services import document_service, public_id_service
 from app.services.stored_file_location import abgabebox_stored_file_ids
 from app.services.apple_media import (
@@ -775,7 +776,8 @@ class FileService:
             event_id, entry_id, manual_id, assignment_id, source_type = uploads.get(row.upload_id, (None, None, None, None, None))
             event = events.get(event_id) if event_id is not None else None
             if event is not None and event.tenant_id == row.tenant_id:
-                item.element_label = event.title or None
+                # Klassifizierung (K6): vertraulicher Termin ohne Titel
+                item.element_label = (event.title or None) if label_shown_everywhere(event) else None
                 item.element_date = event.event_date
                 continue
             entry = entries.get(entry_id) if entry_id is not None else None
@@ -2116,7 +2118,7 @@ class FileService:
                     exif_taken_at=stored_file.exif_taken_at,
                     estimated_taken_on=stored_file.estimated_taken_on,
                     capture_corrected_at=stored_file.capture_corrected_at,
-                    context_label=linked_event.title if linked_event is not None else None,
+                    context_label=linked_event.title if label_shown_everywhere(linked_event) else None,  # K6
                     # Clip erst nach der Umwandlung im media-worker abspielbar (1.10, live_clip_service)
                     live_video_url=None,
                 )

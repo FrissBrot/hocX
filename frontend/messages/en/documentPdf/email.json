@@ -254,7 +254,8 @@
       "openButton": "Open events",
       "respondButton": "Respond",
       "declinedSubject": "{tenant}: new declines ({count})",
-      "rescheduledSubject": "{tenant}: event moved"
+      "rescheduledSubject": "{tenant}: event moved",
+      "confidentialRow": "Confidential event – see the details in hocX"
     }
   }
 }

@@ -13,9 +13,10 @@ import { EventIcon } from "@/components/events/event-icons";
 import { useConfirmEventDelete } from "@/components/events/use-confirm-event-delete";
 import { todayIso as localTodayIso } from "@/components/mobile/mobile-utils";
 import { DocsLink, HelpPopover } from "@/components/ui/help-popover";
-import { effectiveEndDate, fallbackTagColor, isoToUtcDate } from "@/components/events/event-utils";
+import { effectiveEndDate, eventLevel, fallbackTagColor, isoToUtcDate } from "@/components/events/event-utils";
 import { ActionMenu } from "@/components/ui/action-menu";
 import { Badge } from "@/components/ui/badge";
+import { ClassificationBadge } from "@/components/ui/classification-badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FilterTabs } from "@/components/ui/filter-tabs";
 import { computePopoverPosition, Popover, usePopoverDismiss } from "@/components/ui/popover";
@@ -605,6 +606,8 @@ export function EventManager({
                 </span>
               ) : null}
               {item.is_cancelled ? <Badge variant="danger">{t("columns.cancelled")}</Badge> : null}
+              {/* Klassifizierung (K6): Marke nur abweichend vom Standard «intern» */}
+              {eventLevel(item) !== 1 ? <ClassificationBadge level={eventLevel(item)} /> : null}
               {item.integration_source?.provider === "hitobito" && item.integration_source.managed ? <Badge variant="info">{t("hitobito.listBadge", { source: eventSourceName(item.integration_source) })}</Badge> : null}
               {isHolidayEvent(item) ? <Badge variant="info">{t("holidays.label")}</Badge> : null}
               {item.event_end_date && item.event_end_date !== item.event_date ? (
@@ -1044,6 +1047,10 @@ export function EventManager({
             // Derselbe Dialog arbeitet mit dem neuen Termin weiter (Autosave).
             setCreateDate(null);
             setDetailEvent(saved);
+          }}
+          onClassificationChanged={(saved) => {
+            setEvents((current) => current.map((event) => (event.id === saved.id ? saved : event)));
+            setDetailEvent((current) => (current && current.id === saved.id ? { ...current, classification: saved.classification, classification_min: saved.classification_min } : current));
           }}
           onUpdate={(patch) => {
             if (!detailEvent) return true;
