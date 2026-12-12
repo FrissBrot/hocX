@@ -432,6 +432,7 @@
       "platform_nonprofit_lapsed": "Nonprofit : lecture seule",
       "platform_nonprofit_expiring": "Nonprofit : confirmer",
       "hitobito_events_new": "Nouveaux événements de la source externe",
+      "circle_members_changed": "Cercle de lecture modifié via une liste",
       "storage_threshold": "Stockage : seuil atteint",
       "account_passkey_reset": "Reconfigurer la clé d'accès",
       "security_passkey_reset_notice": "Sécurité : clés d'accès d'une personne réinitialisées"

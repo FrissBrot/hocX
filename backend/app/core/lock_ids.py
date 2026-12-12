@@ -172,6 +172,9 @@ BACKGROUND_LOCK_IDS: dict[str, int] = {
     # Rücksetzung durch den hocX-Support nach der Wartefrist (1.15, Migration 1090,
     # services/passkey_reset_service.py): 202601090 nach der Migrationsnummer.
     "mfa_support_reset": 202601090,
+    # Kreise aus Listen (1.16, Migration 1160, services/circle_source_service.py): täglicher Abgleich
+    # aller Quellen. 202601160 nach der Migrationsnummer.
+    "circle_source_sync": 202601160,
 }
 
 # Lock-IDs anderer Dienste auf derselben Datenbank - Advisory Locks gelten datenbankweit, nicht

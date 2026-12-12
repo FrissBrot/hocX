@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 986 (Plattform-Admin: 247)
-- Mandanten-Routen mit Rechteprüfung: 608
+- Routen gesamt: 995 (Plattform-Admin: 247)
+- Mandanten-Routen mit Rechteprüfung: 617
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 130
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 1
 - Routen, die Dateiinhalt ausliefern: 39
@@ -557,6 +557,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `PATCH /api/integrations/sources/{source_id}` | integrations.manage |
 | `GET /api/legal-notices` | settings.manage |
 | `POST /api/legal-notices/subprocessors/ack` | settings.manage |
+| `GET /api/list-circle-bindings` | meetings.edit |
 | `GET /api/list-entries` | meetings.edit |
 | `DELETE /api/list-entries/{list_entry_id}` | meetings.edit |
 | `PATCH /api/list-entries/{list_entry_id}` | meetings.edit |
@@ -571,7 +572,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/lists/{list_definition_id}/columns/{column_id}/usages` | meetings.edit |
 | `GET /api/lists/{list_definition_id}/entries` | meetings.edit |
 | `POST /api/lists/{list_definition_id}/entries` | meetings.edit |
-| `POST /api/lists/{list_definition_id}/import` | meetings.edit · je nach Fall: participants.manage |
+| `POST /api/lists/{list_definition_id}/import` | meetings.edit · je nach Fall: participants.manage, reading_circles.manage |
 | `GET /api/lists/{list_definition_id}/import-format` | meetings.edit |
 | `GET /api/lists/{list_definition_id}/import-template` | meetings.edit |
 | `POST /api/lists/{list_definition_id}/import/preview` | meetings.edit |
@@ -713,12 +714,20 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/public/submission-access/view` | persönlicher Abgabe-Link: Token im Body + Rate-Limit (submission_access_service) |
 | `POST /api/public/submission-access/withdraw` | persönlicher Abgabe-Link: Token im Body + Rate-Limit (submission_access_service) |
 | `GET /api/public/subprocessors` | öffentlicher Preis-/Kundenkatalog der Website |
+| `GET /api/reading-circle-sources` | reading_circles.manage |
+| `POST /api/reading-circle-sources` | reading_circles.manage |
+| `POST /api/reading-circle-sources/preview` | reading_circles.manage |
+| `DELETE /api/reading-circle-sources/{source_id}` | reading_circles.manage |
+| `POST /api/reading-circle-sources/{source_id}/sync` | reading_circles.manage |
 | `GET /api/reading-circles` | meetings.edit oder reading_circles.manage oder templates.manage |
 | `POST /api/reading-circles` | reading_circles.manage |
 | `GET /api/reading-circles/member-options` | reading_circles.manage |
 | `DELETE /api/reading-circles/{circle_id}` | reading_circles.manage |
 | `PATCH /api/reading-circles/{circle_id}` | reading_circles.manage |
+| `GET /api/reading-circles/{circle_id}/history` | reading_circles.manage |
 | `PUT /api/reading-circles/{circle_id}/members` | reading_circles.manage |
+| `DELETE /api/reading-circles/{circle_id}/source` | reading_circles.manage |
+| `PUT /api/reading-circles/{circle_id}/source` | reading_circles.manage |
 | `GET /api/retention/policy` | settings.manage |
 | `PUT /api/retention/policy` | settings.manage |
 | `GET /api/retention/proposals` | settings.manage |

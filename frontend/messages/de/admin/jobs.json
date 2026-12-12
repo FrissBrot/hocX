@@ -395,6 +395,10 @@
       "mfa_support_reset": {
         "title": "Passkey-Rücksetzung durch den Support",
         "description": "Führt geplante Rücksetzungen von Passkeys durch den hocX-Support nach der Wartefrist von 24 Stunden aus (nur ohne Abbruch durch die Organisation)."
+      },
+      "circle_source_sync": {
+        "title": "Abgleich der Kreise aus Listen",
+        "description": "Rechnet täglich alle Lesekreise neu, deren Mitglieder aus einer Liste stammen, und korrigiert Abweichungen (z. B. ausgetretene Personen). Jede Listenänderung gleicht schon beim Speichern ab."
       }
     },
     "kpis": {
