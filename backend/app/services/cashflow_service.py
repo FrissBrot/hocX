@@ -612,6 +612,8 @@ def overview(db: Session, year: int | None = None, *, today: date | None = None)
     run_rate = CashflowRunRate()
     pricing = PricingContext.load(db)
     for tenant in db.scalars(select(Tenant)).all():
+        if tenant.contract_ends_on is not None and tenant.contract_ends_on < today:
+            continue  # Vertrag beendet: keine laufende Einnahme mehr
         amount, _ = compute_tenant_charge(db, tenant, pricing)
         if amount:
             run_rate.income_rp += round(amount / _cycle_months(tenant.billing_cycle))
