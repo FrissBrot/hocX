@@ -395,6 +395,10 @@
       "mfa_support_reset": {
         "title": "Passkey-Rücksetzung durch den Support",
         "description": "Führt geplante Rücksetzungen von Passkeys durch den hocX-Support nach der Wartefrist von 24 Stunden aus (nur ohne Abbruch durch die Organisation)."
+      },
+      "assistant_cleanup": {
+        "title": "KI-Assistent aufräumen",
+        "description": "Täglich: löscht die Zählzeilen des KI-Assistenten (ohne Fragen und Antworten) nach 90 Tagen."
       }
     },
     "kpis": {

@@ -395,6 +395,10 @@
       "mfa_support_reset": {
         "title": "Reimpostazione delle passkey da parte del supporto",
         "description": "Esegue le reimpostazioni delle passkey previste dal supporto hocX dopo il periodo di attesa di 24 ore (solo se l'organizzazione non le ha annullate)."
+      },
+      "assistant_cleanup": {
+        "title": "Pulizia assistente IA",
+        "description": "Ogni giorno: elimina le righe di conteggio dell'assistente IA (senza domande né risposte) dopo 90 giorni."
       }
     },
     "kpis": {

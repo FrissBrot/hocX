@@ -497,6 +497,22 @@ run_preflight() {
       return 1
     fi
   fi
+  # KI-Assistent (1.16): nur bekannte europäische Anbieter; Anbieter, https-Endpunkt und Schlüssel
+  # gemeinsam oder gar nicht (ohne Schlüssel bleibt der Assistent aus)
+  if [ -n "${ASSISTANT_PROVIDER:-}${ASSISTANT_BASE_URL:-}${ASSISTANT_API_KEY:-}" ]; then
+    if [ "${ASSISTANT_PROVIDER:-}" != "infomaniak" ]; then
+      echo "ASSISTANT_PROVIDER muss «infomaniak» sein (nur europäische Anbieter) oder leer." >&2
+      return 1
+    fi
+    if ! [[ "${ASSISTANT_BASE_URL:-}" =~ ^https://api\.infomaniak\.com/ ]]; then
+      echo "ASSISTANT_BASE_URL muss https://api.infomaniak.com/... sein." >&2
+      return 1
+    fi
+    if [ -z "${ASSISTANT_API_KEY:-}" ]; then
+      echo "ASSISTANT_PROVIDER ist gesetzt, ASSISTANT_API_KEY fehlt." >&2
+      return 1
+    fi
+  fi
   # Google (Drive + Fotos): Client-ID nur mit Secret; API-Key und App-ID (Picker, nur Google Drive)
   # gemeinsam oder gar nicht. Ablaufdatum optional (Google-Secrets laufen standardmaessig nicht ab).
   if [ -n "${CLOUD_IMPORT_GOOGLE_CLIENT_ID:-}" ] && [ -z "${CLOUD_IMPORT_GOOGLE_CLIENT_SECRET:-}" ]; then
@@ -808,6 +824,8 @@ write_secret_files() {
   write_secret_file "$secrets_dir" cloud_import_ms_client_secret "${CLOUD_IMPORT_MS_CLIENT_SECRET:-}"
   # Client-Secret des Google-Cloud-Projekts (leer = Google Drive/Fotos nicht angeboten)
   write_secret_file "$secrets_dir" cloud_import_google_client_secret "${CLOUD_IMPORT_GOOGLE_CLIENT_SECRET:-}"
+  # Schlüssel des KI-Anbieters (leer = Assistent aus), nur für den Dienst backend
+  write_secret_file "$secrets_dir" assistant_api_key "${ASSISTANT_API_KEY:-}"
   # App-Secret der Dropbox-App (leer = Dropbox nicht angeboten)
   write_secret_file "$secrets_dir" cloud_import_dropbox_app_secret "${CLOUD_IMPORT_DROPBOX_APP_SECRET:-}"
   write_secret_file "$secrets_dir" garage_rpc_secret "$GARAGE_RPC_SECRET"

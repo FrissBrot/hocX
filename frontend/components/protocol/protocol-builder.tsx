@@ -442,7 +442,7 @@ export function ProtocolBuilder({ initialProtocols, templates, readOnly = false,
           <p className="muted">{t("description")}</p>
         </div>
         {!readOnly && !hasNoProtocols ? (
-          <button type="button" className={showCreateForm ? "button-ghost" : "button-primary"} onClick={() => setShowCreateForm((c) => !c)}>
+          <button type="button" className={showCreateForm ? "button-ghost" : "button-primary"} data-help-id="protocols.create" onClick={() => setShowCreateForm((c) => !c)}>
             {showCreateForm ? t("cancel") : t("newProtocol")}
           </button>
         ) : null}

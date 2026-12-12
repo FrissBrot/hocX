@@ -21,7 +21,8 @@ const REMOTE_DEBOUNCE_MS = 200;
 const MIN_REMOTE_LENGTH = 2;
 const RECENT_KEY = "hocx-search-recent";
 const RECENT_LIMIT = 6;
-const GROUP_ORDER: SearchGroup[] = ["list", "recent", "pages", "settings", "roles", "elements", "lists", "people", "files"];
+const GROUP_ORDER: SearchGroup[] = ["list", "recent", "pages", "settings", "roles", "elements", "lists", "people", "files", "assistant"];
+const ASSISTANT_ENTRY_ID = "assistant:ask";
 
 export type GlobalSearchAction = "profile" | "theme-light" | "theme-dark" | "theme-auto";
 
@@ -65,6 +66,7 @@ export function GlobalSearch({
   listInput,
   onAction,
   pendingKeys,
+  onAskAssistant,
 }: {
   open: boolean;
   onClose: () => void;
@@ -74,7 +76,10 @@ export function GlobalSearch({
   onAction: (action: GlobalSearchAction) => void;
   /** Zeichen, die vor dem Montieren getippt wurden (app-shell.tsx) */
   pendingKeys?: MutableRefObject<{ text: string; consumed: boolean }>;
+  /** KI-Assistent verfügbar: unaufdringlicher letzter Eintrag «Assistent fragen: …» (nie automatisch) */
+  onAskAssistant?: (text: string) => void;
 }) {
+  const tAssistant = useTranslations("assistant.search");
   const t = useTranslations("search");
   const tNav = useTranslations("nav");
   const router = useRouter();
@@ -239,11 +244,18 @@ export function GlobalSearch({
         href: `${file.is_image || file.is_video ? "/photos" : "/files"}?open=${file.id}`,
       });
     }
+    if (onAskAssistant && trimmed.length >= 3) {
+      result.push({ id: ASSISTANT_ENTRY_ID, group: "assistant", label: tAssistant("ask", { text: trimmed }), sublabel: tAssistant("askSublabel"), icon: "spark" });
+    }
     return result.sort((a, b) => GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group));
-  }, [trimmed, recent, listInput, staticEntries, remote, t, roles, tNav]);
+  }, [trimmed, recent, listInput, staticEntries, remote, t, roles, tNav, onAskAssistant, tAssistant]);
 
   function select(entry: SearchEntry) {
     onClose();
+    if (entry.id === ASSISTANT_ENTRY_ID) {
+      onAskAssistant?.(trimmed);
+      return;
+    }
     if (entry.action) {
       onAction(entry.action);
       return;

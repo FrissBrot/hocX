@@ -18,6 +18,7 @@ class F(StrEnum):
     FINES = "fines"
     TODO_FINES = "todo_fines"
     CLAUDE_ACCESS = "claude_access"
+    ASSISTANT = "assistant"
 
 
 @dataclass(frozen=True)
@@ -43,4 +44,5 @@ FEATURES: dict[F, FeatureDef] = {
     F.FINES: FeatureDef(module="finance", downgrade="read_only", read_permissions=frozenset({"finances.read"}), requires=("finance", )),
     F.TODO_FINES: FeatureDef(module="finance", downgrade="read_only", read_permissions=frozenset({"finances.read"}), requires=("finance", "fines", )),
     F.CLAUDE_ACCESS: FeatureDef(module="administration", downgrade="blocked", read_permissions=frozenset(), requires=()),
+    F.ASSISTANT: FeatureDef(module="administration", downgrade="blocked", read_permissions=frozenset(), requires=()),
 }

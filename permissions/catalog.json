@@ -295,6 +295,13 @@
       "requires_mfa": true,
       "requires_passkey": true,
       "implies": []
+    },
+    {
+      "key": "assistant.use",
+      "area": "administration",
+      "feature": "assistant",
+      "requires_mfa": false,
+      "implies": []
     }
   ],
   "system_roles": [
@@ -320,7 +327,8 @@
         "reports.personal",
         "files.read",
         "photos.read",
-        "submissions.read"
+        "submissions.read",
+        "assistant.use"
       ]
     },
     {
@@ -346,7 +354,8 @@
         "sharing.public",
         "submissions.read",
         "submissions.review",
-        "submissions.manage"
+        "submissions.manage",
+        "assistant.use"
       ],
       "max_classification": 1
     },
@@ -361,7 +370,8 @@
         "finances.manage",
         "fines.manage",
         "reports.personal",
-        "submissions.read"
+        "submissions.read",
+        "assistant.use"
       ],
       "max_classification": 2
     },
@@ -370,7 +380,8 @@
       "all_permissions": false,
       "permissions": [
         "meetings.read",
-        "todos.complete_own"
+        "todos.complete_own",
+        "assistant.use"
       ],
       "max_classification": 1
     }

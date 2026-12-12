@@ -20,7 +20,8 @@
     "files": "Dateien",
     "roles": "Rollen",
     "elements": "Elemente und Blöcke",
-    "lists": "Listen"
+    "lists": "Listen",
+    "assistant": "Assistent"
   },
   "keywords": {
     "dashboard": "Start Übersicht Home Cockpit Dashboard Startseite Hauptseite",

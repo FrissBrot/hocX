@@ -183,6 +183,12 @@ Plattform-Admin, Lieferkette, Server-Härtung …). Umsetzung 1.12.1 und 1.13.0 
 | K4-O1 | P3 | Stufenprüfung für weitere Freigabewege folgt, sobald dort Stufen setzbar sind | geplant (1.16) | – |
 | P4-O1 | P3 | Zusätzliche Bestätigung für weitere Finanzaktionen | geplant (1.16) | – |
 
+## KI-Assistent 1.16
+
+| ID | Prio | Feststellung (kurz) | Status | Beleg |
+|---|---|---|---|---|
+| AI-01 | P2 | Externer KI-Anbieter für den Assistenten erst nach schriftlicher Bestätigung von Verarbeitungsort und Unterauftragsbearbeitern; bis dahin bleibt der Assistent ausgeschaltet | geplant (1.17) | – |
+
 ## Frühere Audits
 
 Die IDs älterer Audits und Reviews (`SEC-…`, `SEC-AUTH-…`, `PRIV-…`, `CONC-…`, `MAIN-…`, `FAR-…`,

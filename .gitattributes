@@ -18,6 +18,9 @@ backend/app/core/recovery_kit_generated.py linguist-generated=true merge=regen
 frontend/lib/dashboard-catalog.generated.ts linguist-generated=true merge=regen
 frontend/lib/element-types/registry.generated.ts linguist-generated=true merge=regen
 frontend/lib/features.generated.ts linguist-generated=true merge=regen
+frontend/lib/help/help-map.generated.ts linguist-generated=true merge=regen
+backend/app/assistant/help_map.generated.json linguist-generated=true merge=regen
+backend/app/assistant/help_docs.generated.json linguist-generated=true merge=regen
 frontend/lib/permissions.generated.ts linguist-generated=true merge=regen
 frontend/lib/website/*.generated.json linguist-generated=true merge=regen
 permissions/route-map.json linguist-generated=true merge=regen

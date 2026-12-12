@@ -35,6 +35,8 @@ def _load_file_secrets() -> None:
         "DATA_ENCRYPTION_KEY", "DATA_ENCRYPTION_KEY_PREVIOUS", "CAMERA_SERIAL_KEY", "ADMIN_AUTH_SECRET_PREVIOUS",
         # Signierte Client-Adresse aus dem SSR des Frontends (1.13, app/core/client_ip.py)
         "CLIENT_IP_SIGNING_SECRET",
+        # KI-Assistent (1.16, app/assistant): Schlüssel des europäischen Anbieters, nur im Backend
+        "ASSISTANT_API_KEY",
     ):
         file_variable = f"{variable}_FILE"
         if variable not in os.environ and (path := os.environ.get(file_variable)):
@@ -744,6 +746,23 @@ class Settings(BaseSettings):
     # Takt des Aufräumjobs claude_access_cleanup (Minuten)
     claude_access_cleanup_interval_minutes: int = 60
 
+    # ── KI-Assistent (1.16, A1 Hilfe; app/assistant) ───────────────────────────────────────────
+    # Nur europäische Anbieter (Plan 2026-12-10, Entscheide 10.12.): heute nur «infomaniak».
+    # Leer = Assistent nicht eingerichtet (aus). Anbieter, Endpunkt und Schlüssel kommen nur aus
+    # der Server-Konfiguration, nie aus der Konsole (sonst liesse sich der Schlüssel über einen
+    # umgebogenen Endpunkt abziehen). Der Endpunkt muss https sein und auf einen Host des
+    # Anbieters zeigen (app/assistant/provider.py, PROVIDER_HOSTS).
+    assistant_provider: str = ""
+    # OpenAI-kompatible Basis, z. B. https://api.infomaniak.com/2/ai/<product_id>/openai/v1
+    assistant_base_url: str = ""
+    # Secret (ASSISTANT_API_KEY[_FILE]); nur der Prozess «backend» behält ihn (apply_process_kind)
+    assistant_api_key: str = ""
+    # Zeitlimits der Anfragen an den Anbieter (Verbindung, Lesen) in Sekunden
+    assistant_connect_timeout_seconds: float = 5.0
+    assistant_read_timeout_seconds: float = 45.0
+    # Gemeinsame Obergrenze aller Mandanten (Infomaniak: 50 LLM-Anfragen/Min. je Produkt)
+    assistant_global_requests_per_minute: int = 40
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
     # True, wenn DATA_ENCRYPTION_KEY aus ADMIN_AUTH_SECRET abgeleitet wurde (_resolve_data_keys)
     _data_key_derived: bool = PrivateAttr(default=False)
@@ -806,6 +825,9 @@ class Settings(BaseSettings):
         if self.is_secretless_process:
             self.admin_auth_secret = secrets.token_hex(32)
             self.admin_auth_secret_previous = ""
+        if self.normalized_process_kind != "backend":
+            # Least Privilege: den Schlüssel des KI-Anbieters braucht nur das Backend
+            self.assistant_api_key = ""
         if not self.uses_data_keys:
             # Least Privilege: auch wenn die Umgebung sie enthält (Quellcode-Instanz mit env_file)
             self.data_encryption_key = ""
@@ -961,6 +983,12 @@ class Settings(BaseSettings):
         if self.claude_connector_consent_url.strip():
             return self.claude_connector_consent_url.strip()
         return f"https://{self.traefik_domain}/claude-connect" if self.traefik_domain else ""
+
+    @property
+    def assistant_configured(self) -> bool:
+        """Anbieter, Endpunkt und Schlüssel gesetzt (ob der Endpunkt zulässig ist, prüft
+        app/assistant/provider.py bei jedem Aufruf)."""
+        return bool(self.assistant_provider.strip() and self.assistant_base_url.strip() and self.assistant_api_key.strip())
 
     @property
     def claude_allowed_client_id_set(self) -> frozenset[str]:

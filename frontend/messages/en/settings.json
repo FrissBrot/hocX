@@ -190,6 +190,9 @@
       },
       "setup": {
         "description": "Steps to get started: what is done, what is still open, and your team."
+      },
+      "assistant": {
+        "description": "Turn the AI assistant on or off for the organisation."
       }
     }
   },
