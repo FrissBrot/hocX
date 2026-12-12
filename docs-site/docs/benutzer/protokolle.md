@@ -371,6 +371,10 @@ liest das PDF des abgeschlossenen Protokolls auch mit dessen Bildern und Listen,
 Rechte zu brauchen. Für vertrauliche Protokolle gilt zusätzlich die
 [Klassifizierung](#klassifizierung).
 
+Kommt der Lesekreis aus einer Liste ([Lesekreise aus Listen](rollen.md#lesekreise-aus-listen)),
+zeigt der Kopf des Editors «Lesekreis: … · aus Liste», und in der Auswahl steht der Zusatz
+«(aus Liste)». Wer die Liste bearbeitet, ändert damit, wer das Protokoll lesen darf.
+
 ## Häufige Fragen {#faq}
 
 **Warum kann ich das PDF nicht erstellen?**

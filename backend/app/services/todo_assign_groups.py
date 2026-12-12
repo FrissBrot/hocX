@@ -129,5 +129,6 @@ def list_groups(db: Session, user: CurrentUser) -> list[TodoAssignGroup]:
     for circle in circles:
         ids = public_ids(by_circle.get(circle.id, []))
         if ids:
-            groups.append(TodoAssignGroup(kind="circle", id=circle.public_id, name=circle.name, participant_ids=ids))
+            groups.append(TodoAssignGroup(kind="circle", id=circle.public_id, name=circle.name, participant_ids=ids,
+                                          from_list=circle.source_id is not None))
     return groups

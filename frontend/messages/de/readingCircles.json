@@ -23,7 +23,10 @@
     "edit": "Bearbeiten",
     "archive": "Archivieren",
     "unarchive": "Wiederherstellen",
-    "delete": "Löschen"
+    "delete": "Löschen",
+    "history": "Verlauf",
+    "sync": "Jetzt abgleichen",
+    "releaseSet": "Gruppenliste lösen"
   },
   "form": {
     "createTitle": "Neuer Lesekreis",
@@ -58,6 +61,114 @@
   "apiErrors": {
     "circle_name_taken": "Ein Lesekreis mit diesem Namen besteht bereits.",
     "circle_member_unknown": "Eine gewählte Rolle oder Person gibt es nicht mehr.",
-    "circle_in_use": "Der Lesekreis wird noch verwendet und lässt sich nur archivieren."
+    "circle_in_use": "Der Lesekreis wird noch verwendet und lässt sich nur archivieren.",
+    "circle_name_from_list": "Der Name kommt aus der Gruppenliste; dort umbenennen.",
+    "circle_frozen": "Eingefrorene Lesekreise lassen sich hier nicht ändern.",
+    "circle_archived": "Archivierte Lesekreise lassen sich nicht binden.",
+    "circle_source_is_set": "Der Lesekreis gehört zu einer Gruppenliste; die Bindung wird dort gelöst.",
+    "circle_source_list_not_found": "Die Liste gibt es nicht mehr.",
+    "circle_source_not_found": "Die Quelle gibt es nicht mehr.",
+    "circle_source_column_unknown": "Die Spalte gehört nicht zu dieser Liste.",
+    "circle_source_column_type": "Diese Spalte passt nicht (Personenspalte bzw. Textspalte nötig).",
+    "circle_name_collision": "Ein anderer Lesekreis heisst schon so wie ein Eintrag der Liste."
+  },
+  "source": {
+    "title": "Mitglieder aus Liste",
+    "enable": "Personen aus einer Liste übernehmen",
+    "enableHelp": "Zusätzlich zu Rollen und Personen: alle Personen einer Personenspalte, auf Wunsch nur aus bestimmten Einträgen. Änderungen an der Liste wirken sofort.",
+    "listsUnavailable": "Listen sieht nur, wer «Sitzungen bearbeiten» hat.",
+    "list": "Liste",
+    "listPlaceholder": "Liste wählen",
+    "personColumn": "Personenspalte",
+    "personColumnPlaceholder": "Spalte wählen",
+    "noPersonColumns": "Diese Liste hat keine Personenspalte.",
+    "filterColumn": "Nur Einträge mit",
+    "noFilter": "Alle Einträge",
+    "filterValue": "Wert",
+    "filterHelp": "Nur Einträge, deren Spalte genau diesen Wert hat (Gross-/Kleinschreibung egal).",
+    "previewLoading": "Vorschau wird berechnet …",
+    "previewFailed": "Vorschau nicht möglich.",
+    "previewPeople": "ergibt heute {count, plural, one {# Person} other {# Personen}}",
+    "previewLacksRead": "{count} ohne Leserecht",
+    "previewLacksLogin": "{count} ohne Login",
+    "editorsWarning": "{count, plural, one {# Person kann} other {# Personen können}} diese Liste bearbeiten und damit ändern, wer Protokolle mit diesem Lesekreis liest.",
+    "derivedTitle": "Personen aus der Liste",
+    "derivedLabel": "Personen aus der Liste",
+    "noDerived": "Die Liste ergibt zurzeit keine Personen.",
+    "noLogin": "ohne Login",
+    "noRead": "ohne Leserecht",
+    "lastSynced": "Zuletzt abgeglichen am {date}",
+    "missing": "Quelle fehlt – die letzten Mitglieder bleiben",
+    "keepMembers": "Personen aus der Liste als von Hand gewählte Mitglieder behalten",
+    "setInfo": "Dieser Lesekreis gehört zur Gruppenliste «{list}». Name und Personen kommen aus dem Eintrag; ändern in der Liste.",
+    "fromList": "aus Liste «{list}»",
+    "fromSet": "aus Gruppenliste «{list}»",
+    "stepUp": "Lesekreis an eine Liste binden",
+    "synced": "Abgeglichen: {added} dazu, {removed} weg",
+    "nameFromList": "Der Name kommt aus der Gruppenliste; dort umbenennen."
+  },
+  "set": {
+    "open": "Kreise aus Gruppenliste",
+    "title": "Kreise aus Gruppenliste",
+    "description": "Jeder Eintrag der Liste ergibt einen eigenen Lesekreis: Name aus der Bezeichnungsspalte, Personen aus der Personenspalte. Neue Einträge ergeben neue Lesekreise, gelöschte werden archiviert.",
+    "groupListOption": "{name} (Gruppenliste)",
+    "labelColumn": "Bezeichnungsspalte",
+    "labelColumnPlaceholder": "Spalte wählen",
+    "columns": {
+      "circle": "Lesekreis",
+      "people": "Personen",
+      "status": "Status"
+    },
+    "empty": "Die Liste hat keine Einträge.",
+    "existing": "besteht",
+    "new": "neu",
+    "submit": "{count, plural, one {# Lesekreis anlegen} other {# Lesekreise anlegen}}",
+    "created": "{count, plural, one {# Lesekreis aus der Gruppenliste} other {# Lesekreise aus der Gruppenliste}}",
+    "stepUp": "Lesekreise aus einer Gruppenliste anlegen",
+    "releaseConfirm": "Gruppenliste «{list}» lösen? Alle Lesekreise daraus bleiben bestehen, ihre Personen werden zu von Hand gewählten Mitgliedern.",
+    "released": "Gruppenliste gelöst"
+  },
+  "history": {
+    "title": "Verlauf von «{name}»",
+    "description": "Bindungen, Abgleiche aus der Liste und Änderungen von Hand, neueste zuerst.",
+    "columns": {
+      "when": "Wann",
+      "what": "Was",
+      "who": "Wer",
+      "change": "Änderung"
+    },
+    "empty": "Noch keine Einträge.",
+    "system": "hocX",
+    "unknownPerson": "unbekannte Person",
+    "added": "+ {names}",
+    "removed": "− {names}",
+    "counts": "+{added} / −{removed}",
+    "actions": {
+      "created": "Angelegt",
+      "updated": "Geändert",
+      "members_replaced": "Mitglieder von Hand geändert",
+      "deleted": "Gelöscht",
+      "source_bound": "An Liste gebunden",
+      "source_released": "Bindung gelöst",
+      "members_synced": "Aus Liste abgeglichen",
+      "other": "Änderung"
+    },
+    "flags": {
+      "created": "neu angelegt",
+      "renamed": "umbenannt",
+      "archived": "archiviert",
+      "changed": "Bindung geändert"
+    },
+    "reasons": {
+      "entry_created": "Eintrag hinzugefügt",
+      "entry_updated": "Eintrag geändert",
+      "entry_deleted": "Eintrag gelöscht",
+      "list_imported": "Liste importiert",
+      "bound": "Bindung",
+      "manual": "Abgleich von Hand",
+      "nightly": "Täglicher Abgleich",
+      "members_replaced": "Mitglieder von Hand geändert",
+      "import": "Import der Organisation"
+    }
   }
 }
