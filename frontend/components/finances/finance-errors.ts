@@ -12,6 +12,8 @@ const CONFLICT_CODES = new Set([
   "already_refunded", "not_collected", "no_transaction",
   // 1.15 (E12): Buchung wurde seit dem Laden von jemand anderem geändert
   "stale_version",
+  // 1.16: Beleg an abgeschlossener/stornierter Buchung löschen
+  "transaction_frozen",
 ]);
 /** Ungültige Eingaben mit Code (422): Kategorie unbekannt/archiviert, Begründung fehlt. */
 const INVALID_CODES = new Set(["category_not_found", "category_archived", "reason_required", "name_required"]);

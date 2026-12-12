@@ -254,6 +254,7 @@
       "protocol": "Protokoll",
       "read_at": "Gelesen am",
       "reason": "Grund",
+      "receipts": "Belege",
       "rejected": "Abgelehnt",
       "resolved_at": "Erledigt am",
       "revoke_reason": "Widerrufsgrund",
@@ -354,6 +355,7 @@
         "lists": "Listen",
         "photos": "Fotos",
         "protocols": "Protokolle",
+        "receipts": "Belege",
         "submissions": "Abgaben"
       },
       "missingFiles": "Nicht enthalten, weil im Speicher nicht gefunden: {count} Datei(en).",
@@ -375,7 +377,7 @@
         "uploadItems": "Upload-Einträge",
         "uploads": "Upload-Verlauf"
       },
-      "withFiles": "Fotos, Abgaben und Dokumente liegen als Originaldateien in den Ordnern Fotos, Abgaben und Dokumente.",
+      "withFiles": "Fotos, Abgaben, Dokumente und Belege liegen als Originaldateien in den Ordnern Fotos, Abgaben, Dokumente und Belege.",
       "withoutFiles": "Dieser Export enthält keine Fotos, Abgaben und Dokumente (nur Tabellen und Protokoll-PDFs).",
       "yes": "ja"
     },

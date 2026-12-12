@@ -1864,6 +1864,16 @@
         "kassier"
       ]
     },
+    "POST /api/finance/events/{event_id}/receipts-export": {
+      "handler": "finance_receipts.export_event_receipts",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ],
+      "serves_files": true
+    },
     "GET /api/finance/events/{event_id}/settlement": {
       "handler": "finance.get_event_settlement",
       "allowed": [
@@ -1911,6 +1921,33 @@
         "kassier"
       ]
     },
+    "DELETE /api/finance/receipts/{receipt_id}": {
+      "handler": "finance_receipts.delete_receipt",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/receipts/{receipt_id}/content": {
+      "handler": "finance_receipts.get_receipt_content",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ],
+      "serves_files": true
+    },
+    "GET /api/finance/receipts/{receipt_id}/thumbnail": {
+      "handler": "finance_receipts.get_receipt_thumbnail",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ],
+      "serves_files": true
+    },
     "DELETE /api/finance/transactions/{tx_id}": {
       "handler": "finance.delete_transaction",
       "allowed": [
@@ -1920,6 +1957,22 @@
     },
     "PATCH /api/finance/transactions/{tx_id}": {
       "handler": "finance.update_transaction",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/transactions/{tx_id}/receipts": {
+      "handler": "finance_receipts.list_receipts",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/transactions/{tx_id}/receipts": {
+      "handler": "finance_receipts.upload_receipts",
       "allowed": [
         "admin",
         "kassier"

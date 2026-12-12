@@ -235,10 +235,34 @@
         "it": "Conti, registrazioni e chiusura annuale."
       },
       "keywords": {
-        "de": "finanzen konto buchung kasse",
-        "en": "finance account booking",
-        "fr": "finances compte écriture",
-        "it": "finanze conto registrazione"
+        "de": "finanzen konto buchung kasse belege quittung",
+        "en": "finance account booking receipts",
+        "fr": "finances compte écriture justificatifs",
+        "it": "finanze conto registrazione giustificativi"
+      }
+    },
+    {
+      "id": "finances.from_receipt",
+      "kind": "action",
+      "route": "/finances",
+      "title_key": "finances.receipts.fromReceipt",
+      "permission": "finances.manage",
+      "feature": "finance",
+      "docs": {
+        "page": "benutzer/finanzen/",
+        "anchor": "belege"
+      },
+      "hint": {
+        "de": "Beleg (PDF oder Foto) wählen und daraus eine Buchung erfassen, mit Termin-Auswahl.",
+        "en": "Choose a receipt (PDF or photo) and record a transaction from it, with event selection.",
+        "fr": "Choisir un justificatif (PDF ou photo) et en saisir une écriture, avec choix de l'événement.",
+        "it": "Scegliere un giustificativo (PDF o foto) e registrarne una transazione, con scelta dell'evento."
+      },
+      "keywords": {
+        "de": "beleg quittung belege hochladen foto",
+        "en": "receipt upload photo",
+        "fr": "justificatif reçu photo",
+        "it": "giustificativo ricevuta foto"
       }
     },
     {

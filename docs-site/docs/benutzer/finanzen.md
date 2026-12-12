@@ -83,6 +83,46 @@ Passwort).
 Sehen und exportieren darf die Abrechnung, wer die Kasse sehen darf und den Termin sieht. Am
 Smartphone ist sie nur lesend; die Kasse zeigt dort den Termin bei jeder Buchung.
 
+## Belege {#belege}
+
+An jede Buchung kannst du **Belege** hängen: eine oder mehrere Dateien, zum Beispiel die Quittung
+als PDF oder als Foto (JPEG, PNG, WebP, GIF oder HEIC vom Smartphone, je höchstens 20 MB). hocX
+liest die Belege nicht aus (keine Texterkennung); Betrag und Text erfasst du selbst.
+
+- **Beleg zuerst:** **Aus Beleg erfassen** neben **Buchung hinzufügen** öffnet die Dateiauswahl.
+  Danach öffnet sich eine neue Buchung (vorbelegt als Ausgabe, mit dem Dateinamen als
+  Beschreibung); Betrag, Datum, Kategorie und **Termin** ergänzt du wie gewohnt. Die Belege werden
+  beim **Hinzufügen** hochgeladen.
+- **Beim Erfassen oder Bearbeiten:** Unter «Belege» wählst du mit **Beleg hinzufügen** Dateien
+  aus; am Smartphone oder Tablet fotografierst du die Quittung direkt mit **Foto aufnehmen**. An
+  einer neuen Buchung werden die Belege beim Speichern hochgeladen, an einer bestehenden sofort.
+- **In der Liste:** Das Belegsymbol in der Zeile zeigt die Anzahl Belege und öffnet sie. Ein Klick
+  auf den Dateinamen öffnet die Vorschau, das Pfeilsymbol lädt die Datei herunter, der Papierkorb
+  löscht sie (mit Rückfrage, endgültig).
+
+Jede Datei durchläuft dieselbe Prüfung wie alle Uploads (Dateityp anhand des Inhalts,
+Grösse, Virenprüfung, Speicherplatz der Organisation). Solange die Virenprüfung läuft, steht beim
+Beleg «Virenprüfung läuft» und er lässt sich noch nicht öffnen. Aus Fotos entfernt hocX die
+Standortdaten.
+
+**Abrechnung je Termin:** Die Spalte «Belege» zeigt die Belege jeder Buchung. **Belege als ZIP**
+lädt alle Belege des Termins in einer ZIP-Datei herunter, dazu ein Verzeichnis `belege.csv`
+(Datum, Konto, Text, Betrag, Datei). Die ZIP-Datei ist mit einem Passwort verschlüsselt, das du
+beim Herunterladen festlegst (mindestens 12 Zeichen); öffnen lässt sie sich mit 7-Zip, Keka oder
+WinRAR.
+
+**Gesperrte Buchungen:** An einer Buchung in einem abgeschlossenen Geschäftsjahr, einem
+[Storno](#storno), einer stornierten Buchung oder einer Buchung eines abgeschlossenen Protokolls
+kannst du Belege ergänzen, aber nicht löschen.
+
+!!! info "Wer Belege sieht"
+    Belege sieht, wer die Kasse sehen darf («Kassenbuch ansehen»); hochladen und löschen braucht
+    «Finanzen verwalten». Belege erscheinen nicht unter **Dateien** oder **Fotos**, nicht in
+    Freigabelinks und nicht in der Claude-Verbindung. Jeder Beleg ist «intern»; wer nur
+    öffentliche Inhalte sieht, sieht ihn nicht. Wird eine Buchung gelöscht, löscht hocX auch ihre
+    Belege. Im Datenexport der Organisation stehen die Belege im Ordner «Belege» (mit Dateien) und
+    in der Kassenliste als Dateinamen.
+
 ## Laufender und provisorischer Saldo {#provisorischer-saldo}
 
 - **Saldo**: Summe aller Buchungen des Kontos. In der Liste zeigt jede Zeile den Saldo nach

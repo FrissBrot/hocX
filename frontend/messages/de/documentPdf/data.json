@@ -317,7 +317,8 @@
       "open_decisions": "Offene Entscheidungen",
       "rsvp": "Rückmeldung",
       "rsvp_at": "Rückmeldung am",
-      "note": "Notiz"
+      "note": "Notiz",
+      "receipts": "Belege"
     },
     "file": {
       "workbook": "Auskunft",
@@ -360,7 +361,8 @@
         "photos": "Fotos",
         "gallery": "Galerie",
         "submissions": "Abgaben",
-        "documents": "Dokumente"
+        "documents": "Dokumente",
+        "receipts": "Belege"
       },
       "attendance": {
         "present": "anwesend",
@@ -377,7 +379,7 @@
         "collected": "kassiert",
         "deleted": "gelöscht"
       },
-      "withFiles": "Fotos, Abgaben und Dokumente liegen als Originaldateien in den Ordnern Fotos, Abgaben und Dokumente.",
+      "withFiles": "Fotos, Abgaben, Dokumente und Belege liegen als Originaldateien in den Ordnern Fotos, Abgaben, Dokumente und Belege.",
       "withoutFiles": "Dieser Export enthält keine Fotos, Abgaben und Dokumente (nur Tabellen und Protokoll-PDFs).",
       "protocolsWithoutPdf": "Abgeschlossene Protokolle ohne gespeichertes PDF (in hocX öffnen und als PDF exportieren):",
       "missingFiles": "Nicht enthalten, weil im Speicher nicht gefunden: {count} Datei(en)."

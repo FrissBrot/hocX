@@ -2,6 +2,7 @@
 
 import type { Route } from "next";
 import Link from "next/link";
+import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { DocumentExportButton } from "@/components/documents/export-dialog";
@@ -11,24 +12,41 @@ import { HelpPopover } from "@/components/ui/help-popover";
 import { formatDate, formatMoney } from "@/lib/utils/format";
 import { categoryLabel } from "./ledger-labels";
 import { eventOptionLabel } from "./booking-event-select";
-import type { EventSettlement, LedgerCategory } from "@/types/api";
+import { ReceiptCountButton, ReceiptsDialog, ReceiptsExportButton } from "./receipts";
+import type { EventSettlement, FinanceTransaction, LedgerCategory } from "@/types/api";
 
 type Props = {
   settlement: EventSettlement;
   categories: LedgerCategory[];
+  /** finances.manage mit vollem Feature: Belege im Dialog hochladen/löschen (1.16). */
+  canWrite?: boolean;
 };
 
 /**
  * Abrechnung je Termin (1.16): Einnahmen, Ausgaben und Saldo je Währung, darunter je Konto die
- * Buchungen (Belege) mit Kategorie. Nur lesend (auch am Smartphone); Export über das Document
+ * Buchungen mit Kategorie und Belegen (1.16, Spalte «Belege», ZIP-Export verschlüsselt). Nur lesend (auch am Smartphone); Export über das Document
  * Studio (Dokumenttyp «Buchungen» mit Termin), CSV/Excel standardmässig verschlüsselt.
  */
-export function EventSettlementView({ settlement, categories }: Props) {
+export function EventSettlementView({ settlement: initial, categories, canWrite = false }: Props) {
   const t = useTranslations("finances");
   const locale = useLocale();
   const categoryById = new Map(categories.map((category) => [category.id, category]));
   const money = (amount: number, currency: string) => formatMoney(amount, currency, locale, { currencyFirst: true });
+  // Belege (1.16): Anzahl je Buchung wird nach Upload/Löschen im Dialog nachgeführt
+  const [settlement, setSettlement] = useState(initial);
+  const [receiptTx, setReceiptTx] = useState<FinanceTransaction | null>(null);
   const { event } = settlement;
+  const receiptTotal = settlement.accounts.reduce((sum, account) => sum + account.transactions.reduce((inner, tx) => inner + (tx.receipt_count ?? 0), 0), 0);
+
+  function setReceiptCount(transactionId: string, count: number) {
+    setSettlement((current) => ({
+      ...current,
+      accounts: current.accounts.map((account) => ({
+        ...account,
+        transactions: account.transactions.map((tx) => (tx.id === transactionId ? { ...tx, receipt_count: count } : tx)),
+      })),
+    }));
+  }
 
   return (
     <div className="grid kasse finance-settlement">
@@ -51,6 +69,7 @@ export function EventSettlementView({ settlement, categories }: Props) {
             label={t("exportButton")}
             context={{ documentType: "transactions", params: { event_id: event.id } }}
           />
+          <ReceiptsExportButton eventId={event.id} eventTitle={event.title} disabled={receiptTotal === 0} />
         </div>
       </div>
 
@@ -84,6 +103,7 @@ export function EventSettlementView({ settlement, categories }: Props) {
                   t("colDescription"),
                   t("categories.fieldLabel"),
                   { key: "amount", label: t("colAmount"), numeric: true },
+                  t("receipts.columnLabel"),
                 ]}
               >
                 {account.transactions.map((tx) => (
@@ -97,6 +117,11 @@ export function EventSettlementView({ settlement, categories }: Props) {
                     <td className={`num num-end ${tx.amount < 0 ? "finance-amount-neg" : "finance-amount-pos"}`}>
                       {tx.amount > 0 ? "+" : ""}{money(tx.amount, account.currency_label)}
                     </td>
+                    <td className="finance-settlement-receipts">
+                      {canWrite || (tx.receipt_count ?? 0) > 0 ? (
+                        <ReceiptCountButton count={tx.receipt_count ?? 0} description={tx.description} onClick={() => setReceiptTx(tx)} />
+                      ) : null}
+                    </td>
                   </tr>
                 ))}
               </DataTable>
@@ -104,6 +129,15 @@ export function EventSettlementView({ settlement, categories }: Props) {
           ))}
         </>
       )}
+      {receiptTx ? (
+        <ReceiptsDialog
+          transactionId={receiptTx.id}
+          description={receiptTx.description}
+          canWrite={canWrite}
+          onClose={() => setReceiptTx(null)}
+          onCountChange={(count) => setReceiptCount(receiptTx.id, count)}
+        />
+      ) : null}
     </div>
   );
 }

@@ -136,6 +136,8 @@ class FinanceTransactionRead(BaseModel):
     event_id: uuid.UUID | None = None
     event_title: str | None = None
     event_date: date | None = None
+    # Belege (1.16): Anzahl der für die Person sichtbaren Belege (finance_receipt_service)
+    receipt_count: int = 0
 
 
 class FinancePeriodSummary(BaseModel):
@@ -192,6 +194,40 @@ class EventSettlementTotal(BaseModel):
     income: FinanceDecimal
     expenses: FinanceDecimal
     net: FinanceDecimal
+
+
+class FinanceReceiptRead(BaseModel):
+    """Beleg einer Buchung (1.16). Inhalt nur über /finance/receipts/{id}/content|thumbnail."""
+    id: uuid.UUID
+    transaction_id: uuid.UUID
+    file_name: str
+    mime_type: str | None
+    size_bytes: int | None
+    # pending (Virenprüfung läuft), clean, infected, error - nur «clean» ist abrufbar
+    scan_status: str
+    is_image: bool
+    # Klassifizierung (K5): wirksame Stufe, Standard 1 «intern»
+    classification: int
+    created_at: datetime
+    created_by_name: str | None = None
+    # false an eingefrorenen Buchungen (Geschäftsjahr abgeschlossen, Storno, Protokoll abgeschlossen)
+    deletable: bool = True
+
+
+class FinanceReceiptRejected(BaseModel):
+    name: str
+    code: str | None = None
+    params: dict = Field(default_factory=dict)
+
+
+class FinanceReceiptUploadResult(BaseModel):
+    created: list[FinanceReceiptRead]
+    rejected: list[FinanceReceiptRejected]
+
+
+class EventSettlementReceiptsExport(BaseModel):
+    """Belege der Abrechnung je Termin als AES-ZIP (SECURITY-RULES 4.4): Passwort im Body."""
+    password: str = Field(min_length=12, max_length=200)
 
 
 class EventSettlement(BaseModel):

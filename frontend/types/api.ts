@@ -2823,6 +2823,31 @@ export type FinanceTransaction = {
   event_id?: string | null;
   event_title?: string | null;
   event_date?: string | null;
+  /** Anzahl der für die Person sichtbaren Belege (1.16). */
+  receipt_count?: number;
+};
+
+/** Beleg einer Buchung (GET /api/finance/transactions/{id}/receipts, 1.16). */
+export type FinanceReceipt = {
+  id: string;
+  transaction_id: string;
+  file_name: string;
+  mime_type: string | null;
+  size_bytes: number | null;
+  /** pending (Virenprüfung läuft), clean, infected, error - nur «clean» ist abrufbar */
+  scan_status: string;
+  is_image: boolean;
+  /** Klassifizierung (K5): 1 intern, 2 vertraulich */
+  classification: number;
+  created_at: string;
+  created_by_name: string | null;
+  /** false an abgeschlossenen/stornierten Buchungen (nur ergänzen) */
+  deletable: boolean;
+};
+
+export type FinanceReceiptUploadResult = {
+  created: FinanceReceipt[];
+  rejected: { name: string; code: string | null; params: Record<string, string | number> }[];
 };
 
 /** Termin in der Auswahl an der Buchung (GET /api/finance/event-options, 1.16). */

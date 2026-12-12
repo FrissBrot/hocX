@@ -4,7 +4,11 @@ import { FinancesView } from "./finances-view";
 import type { FinanceAccount, FinanceTransaction } from "@/types/api";
 
 const fetchMock = vi.fn();
-vi.mock("@/lib/api/client", () => ({ browserApiFetch: (...args: unknown[]) => fetchMock(...args) }));
+vi.mock("@/lib/api/client", () => ({
+  browserApiBaseUrl: "",
+  LONG_RUNNING_TIMEOUT_MS: 1000,
+  browserApiFetch: (...args: unknown[]) => fetchMock(...args),
+}));
 vi.mock("@/contexts/confirm-context", () => ({ useConfirm: () => vi.fn() }));
 const toastMock = vi.fn();
 vi.mock("@/contexts/toast-context", () => ({ useToast: () => toastMock }));
@@ -177,5 +181,35 @@ describe("Termin an der Buchung (1.16)", () => {
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/finance/transactions/tx-2", expect.objectContaining({ method: "PATCH" })));
     const call = fetchMock.mock.calls.find(([, options]) => options?.method === "PATCH");
     expect(JSON.parse(call![1].body)).not.toHaveProperty("event_id");
+  });
+});
+
+describe("Belege (1.16)", () => {
+  it("erfasst eine Buchung aus einem Beleg und lädt ihn nach dem Speichern hoch", async () => {
+    fetchMock.mockImplementation((url: string, options?: { method?: string }) => {
+      if (url === "/api/finance/accounts") return Promise.resolve([account]);
+      if (options?.method === "POST" && url.endsWith("/receipts")) return Promise.resolve({ created: [], rejected: [] });
+      if (options?.method === "POST") return Promise.resolve({ ...expense, id: "tx-new" });
+      return Promise.resolve([]);
+    });
+    const { container } = render(<FinancesView initialAccounts={[account]} canWrite />);
+    fireEvent.click(screen.getByRole("button", { name: /Vereinskasse/ }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(screen.getByRole("button", { name: "Aus Beleg erfassen" })).toBeInTheDocument();
+    const picker = container.querySelector<HTMLInputElement>(".finance-main-actions input[type=file]")!;
+    fireEvent.change(picker, { target: { files: [new File(["%PDF"], "Migros_Einkauf.pdf", { type: "application/pdf" })] } });
+    expect(screen.getByRole("textbox", { name: "Beschreibung" })).toHaveValue("Migros Einkauf");
+    expect(screen.getByRole("tab", { name: "Ausgabe" })).toHaveAttribute("aria-selected", "true");
+    // Belegablage lädt beim Öffnen nach (import())
+    expect(await screen.findByText("Migros_Einkauf.pdf")).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("textbox", { name: "Betrag (CHF)" }), { target: { value: "12.40" } });
+    fireEvent.click(screen.getByRole("button", { name: "Hinzufügen" }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/finance/transactions/tx-new/receipts", expect.objectContaining({ method: "POST" })));
+  });
+
+  it("zeigt die Anzahl Belege in der Zeile", async () => {
+    await openForm([{ ...expense, receipt_count: 2 }]);
+    fireEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
+    expect(await screen.findByRole("button", { name: "2 Belege zu «Raummiete»" })).toBeInTheDocument();
   });
 });

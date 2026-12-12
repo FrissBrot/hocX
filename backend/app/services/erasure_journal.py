@@ -424,7 +424,7 @@ def _erase_stored_file(db: Session, entry: ErasureEntry, target) -> None:
     from sqlalchemy import delete, update
 
     from app.core.storage import ABGABEBOX
-    from app.models import DocumentExport, GalleryImage, ProtocolImage, ProtocolTodoFile, StoredFile, SubmissionUploadFile, WordImportDocument
+    from app.models import DocumentExport, FinanceReceipt, GalleryImage, ProtocolImage, ProtocolTodoFile, StoredFile, SubmissionUploadFile, WordImportDocument
     from app.services import deletion_service
     from app.services.file_eraser import FileEraser
     from app.services.file_service import FileService
@@ -434,7 +434,7 @@ def _erase_stored_file(db: Session, entry: ErasureEntry, target) -> None:
         (ProtocolImage, ProtocolImage.stored_file_id), (GalleryImage, GalleryImage.stored_file_id),
         (GalleryImage, GalleryImage.live_video_stored_file_id), (WordImportDocument, WordImportDocument.stored_file_id),
         (SubmissionUploadFile, SubmissionUploadFile.stored_file_id), (ProtocolTodoFile, ProtocolTodoFile.stored_file_id),
-        (DocumentExport, DocumentExport.stored_file_id),
+        (DocumentExport, DocumentExport.stored_file_id), (FinanceReceipt, FinanceReceipt.stored_file_id),
     )
     newer = sorted({
         model.__tablename__ for model, column in references
@@ -452,6 +452,7 @@ def _erase_stored_file(db: Session, entry: ErasureEntry, target) -> None:
     db.execute(delete(ProtocolImage).where(ProtocolImage.stored_file_id == file_id))
     db.execute(delete(WordImportDocument).where(WordImportDocument.stored_file_id == file_id))
     db.execute(delete(ProtocolTodoFile).where(ProtocolTodoFile.stored_file_id == file_id))
+    db.execute(delete(FinanceReceipt).where(FinanceReceipt.stored_file_id == file_id))
     # Wie beim Original (ON DELETE SET NULL): der Export-Datensatz bleibt als Nachweis ohne Datei.
     db.execute(update(DocumentExport).where(DocumentExport.stored_file_id == file_id).values(stored_file_id=None))
     db.flush()

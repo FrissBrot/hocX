@@ -46,7 +46,7 @@ Bestand (automatisch, kein Bereinigungs-Knopf):
    Statistik und Dokumente lesen weiter den Schnappschuss - die Zahlen bleiben gleich.
 
 Revision ID: 1200_event_attendance
-Revises: 1180_abgabebox_classification
+Revises: 1190_finance_receipt
 Create Date: 2026-12-12
 """
 
@@ -61,7 +61,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision = "1200_event_attendance"
-down_revision = "1180_abgabebox_classification"
+down_revision = "1190_finance_receipt"
 branch_labels = None
 depends_on = None
 

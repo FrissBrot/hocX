@@ -83,6 +83,20 @@
         "fr": "Sous « Mes rendez-vous » et sur l’aperçu, les membres répondent avec « Je viens » ou « Je ne viens pas ». Une excuse dans les délais apparaît déjà comme excusée dans le procès-verbal. Seuls la personne et ceux qui saisissent les présences voient le motif.",
         "it": "In «I miei appuntamenti» e nella panoramica i soci rispondono con «Vengo» o «Non vengo». Una disdetta nei termini risulta già giustificata nel verbale. Il motivo lo vedono solo la persona e chi registra le presenze."
       }
+    },
+    {
+      "title": {
+        "de": "Belege an Buchungen",
+        "en": "Receipts on transactions",
+        "fr": "Justificatifs sur les écritures",
+        "it": "Giustificativi sulle registrazioni"
+      },
+      "text": {
+        "de": "Quittungen als PDF oder Foto hängen direkt an der Buchung – am Smartphone fotografiert, beim Erfassen oder nachträglich. Die Abrechnung je Termin zeigt alle Belege und lädt sie als passwortgeschützte ZIP-Datei herunter. Belege sieht nur, wer die Kasse sehen darf.",
+        "en": "Receipts as PDF or photo are attached directly to the transaction – photographed on your phone, while recording or later. The settlement per event shows all receipts and downloads them as a password-protected ZIP file. Only people who may see the cash book see receipts.",
+        "fr": "Les justificatifs en PDF ou en photo sont joints directement à l’écriture – photographiés au smartphone, à la saisie ou plus tard. Le décompte par événement affiche tous les justificatifs et les télécharge dans un fichier ZIP protégé par mot de passe. Seules les personnes autorisées à voir la caisse les voient.",
+        "it": "I giustificativi in PDF o foto si allegano direttamente alla registrazione – fotografati con lo smartphone, durante la registrazione o in seguito. Il conteggio per evento mostra tutti i giustificativi e li scarica in un file ZIP protetto da password. Li vede solo chi può vedere la cassa."
+      }
     }
   ]
 }

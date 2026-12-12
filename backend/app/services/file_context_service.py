@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-CONTEXTS = ("protokoll", "abgabe", "album", "ablage")
+CONTEXTS = ("protokoll", "abgabe", "album", "ablage", "finanzen")
 
 
 @dataclass

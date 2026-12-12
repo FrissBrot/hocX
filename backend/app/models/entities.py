@@ -2393,6 +2393,30 @@ class FinanceTransaction(Base, TimestampMixin):
     lock_version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"), default=1)
 
 
+class FinanceReceipt(Base, TimestampMixin):
+    """Beleg einer Buchung (1.16, Migration 1190): Verknüpfung Buchung ↔ Datei (``stored_file`` aus
+    der gemeinsamen Upload-Pipeline, Kontext «finanzen»). Eine Datei hängt an höchstens einer
+    Buchung. Regeln (Lesen, Hochladen, Löschen, gesperrte Buchungen): services/finance_receipt_service.py.
+    Später (Finanzplan F1) erweitert, nicht ersetzt."""
+
+    __tablename__ = "finance_receipt"
+    __table_args__ = (
+        UniqueConstraint("stored_file_id", name="uq_finance_receipt_stored_file"),
+        Index("idx_finance_receipt_transaction", "transaction_id", "created_at"),
+        Index("idx_finance_receipt_tenant", "tenant_id"),
+        Index("idx_finance_receipt_created_by", "created_by", postgresql_where=text("created_by IS NOT NULL")),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    public_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), nullable=False, unique=True, server_default=text("uuidv7()")
+    )
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    transaction_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("finance_transaction.id", ondelete="CASCADE"), nullable=False)
+    stored_file_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("stored_file.id", ondelete="CASCADE"), nullable=False)
+    created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+
+
 class LedgerAccount(Base, TimestampMixin, UpdatedAtMixin):
     """Konto des Hauptbuchs (0860). Geldkonten (Kasse/Bank) sind Aktivkonten mit
     ``finance_account_id``, Kategorien Ertrags-/Aufwandkonten (``clearing`` = Umbuchung zwischen

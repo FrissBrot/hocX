@@ -359,6 +359,11 @@ def reopen_fine(
     # Wiedereröffnen storniert die Kassenbuchung: braucht zusätzlich das Finanz-Modul
     require_feature(user, F.FINANCE)
     internal_id = _resolve_fine_id(db, fine_id, user)
+    from app.models import AttendanceFine
+    from app.services import finance_receipt_service
+
+    # Belege der Einzugsbuchung (1.16): die Buchung fällt beim Wiedereröffnen weg, die Dateien danach
+    receipt_file_ids = finance_receipt_service.file_ids_for_collected_fine(db, AttendanceFine, internal_id)
     try:
         result = repo.reopen_fine(db, internal_id, user.current_tenant_id)
     except FinanceConflictError as exc:
@@ -371,6 +376,8 @@ def reopen_fine(
             status_code=404,
             detail="Fine not found, not collected, or already finalized in its protocol",
         )
+    # Nur Dateien ohne verbleibende Verknüpfung (erase_if_unreferenced)
+    finance_receipt_service.erase_files(db, receipt_file_ids)
     audit.log(db, action="fine.reopened", actor=user, entity_type="attendance_fine", entity_id=internal_id)
     return result
 

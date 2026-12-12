@@ -254,6 +254,7 @@
       "protocol": "Verbale",
       "read_at": "Letta il",
       "reason": "Motivo",
+      "receipts": "Giustificativi",
       "rejected": "Rifiutati",
       "resolved_at": "Risolta il",
       "revoke_reason": "Motivo della revoca",
@@ -354,6 +355,7 @@
         "lists": "Liste",
         "photos": "Foto",
         "protocols": "Verbali",
+        "receipts": "Giustificativi",
         "submissions": "Consegne"
       },
       "missingFiles": "Non inclusi perché non trovati nell’archivio: {count} file.",
@@ -375,7 +377,7 @@
         "uploadItems": "Voci di caricamento",
         "uploads": "Cronologia caricamenti"
       },
-      "withFiles": "Foto, consegne e documenti sono inclusi come file originali nelle cartelle Foto, Consegne e Documenti.",
+      "withFiles": "Foto, consegne, documenti e giustificativi sono inclusi come file originali nelle cartelle Foto, Consegne, Documenti e Giustificativi.",
       "withoutFiles": "Questo export non contiene foto, consegne o documenti (solo tabelle e PDF dei verbali).",
       "yes": "sì"
     },

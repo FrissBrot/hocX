@@ -2252,7 +2252,34 @@
    "part": 0
   },
   {
-   "id": "finanzen#provisorischer-saldo#6",
+   "id": "finanzen#belege#6",
+   "page": "benutzer/finanzen/",
+   "anchor": "belege",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Belege",
+   "text": "An jede Buchung kannst du Belege hängen: eine oder mehrere Dateien, zum Beispiel die Quittung\nals PDF oder als Foto (JPEG, PNG, WebP, GIF oder HEIC vom Smartphone, je höchstens 20 MB). hocX\nliest die Belege nicht aus (keine Texterkennung); Betrag und Text erfasst du selbst.\n- Beleg zuerst: Aus Beleg erfassen neben Buchung hinzufügen öffnet die Dateiauswahl.\n Danach öffnet sich eine neue Buchung (vorbelegt als Ausgabe, mit dem Dateinamen als\n Beschreibung); Betrag, Datum, Kategorie und Termin ergänzt du wie gewohnt. Die Belege werden\n beim Hinzufügen hochgeladen.\n- Beim Erfassen oder Bearbeiten: Unter «Belege» wählst du mit Beleg hinzufügen Dateien\n aus; am Smartphone oder Tablet fotografierst du die Quittung direkt mit Foto aufnehmen. An\n einer neuen Buchung werden die Belege beim Speichern hochgeladen, an einer bestehenden sofort.\n- In der Liste: Das Belegsymbol in der Zeile zeigt die Anzahl Belege und öffnet sie. Ein Klick\n auf den Dateinamen öffnet die Vorschau, das Pfeilsymbol lädt die Datei herunter, der Papierkorb\n löscht sie (mit Rückfrage, endgültig).\nJede Datei durchläuft dieselbe Prüfung wie alle Uploads (Dateityp anhand des Inhalts,\nGrösse, Virenprüfung, Speicherplatz de",
+   "part": 0
+  },
+  {
+   "id": "finanzen#belege#7",
+   "page": "benutzer/finanzen/",
+   "anchor": "belege",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Belege",
+   "text": "r Organisation). Solange die Virenprüfung läuft, steht beim\nBeleg «Virenprüfung läuft» und er lässt sich noch nicht öffnen. Aus Fotos entfernt hocX die\nStandortdaten.\nAbrechnung je Termin: Die Spalte «Belege» zeigt die Belege jeder Buchung. Belege als ZIP\nlädt alle Belege des Termins in einer ZIP-Datei herunter, dazu ein Verzeichnis belege.csv\n(Datum, Konto, Text, Betrag, Datei). Die ZIP-Datei ist mit einem Passwort verschlüsselt, das du\nbeim Herunterladen festlegst (mindestens 12 Zeichen); öffnen lässt sie sich mit 7-Zip, Keka oder\nWinRAR.\nGesperrte Buchungen: An einer Buchung in einem abgeschlossenen Geschäftsjahr, einem\nStorno, einer stornierten Buchung oder einer Buchung eines abgeschlossenen Protokolls\nkannst du Belege ergänzen, aber nicht löschen.\n Belege sieht, wer die Kasse sehen darf («Kassenbuch ansehen»); hochladen und löschen braucht\n «Finanzen verwalten». Belege erscheinen nicht unter Dateien oder Fotos, nicht in\n Freigabelinks und nicht in der Claude-Verbindung. Jeder Beleg ist «intern»; wer nur\n öffentliche Inhalte sieht, sieht ihn nicht. Wird eine Buchung gelöscht, löscht hocX auch ihre\n Belege. Im Datenexport der Organisation stehen die Belege im Ordner «Belege» (m",
+   "part": 1
+  },
+  {
+   "id": "finanzen#belege#8",
+   "page": "benutzer/finanzen/",
+   "anchor": "belege",
+   "page_title": "Finanzen & Bussen",
+   "heading": "Belege",
+   "text": "it Dateien) und\n in der Kassenliste als Dateinamen.",
+   "part": 2
+  },
+  {
+   "id": "finanzen#provisorischer-saldo#9",
    "page": "benutzer/finanzen/",
    "anchor": "provisorischer-saldo",
    "page_title": "Finanzen & Bussen",
@@ -2261,7 +2288,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#jahresabschluss#7",
+   "id": "finanzen#jahresabschluss#10",
    "page": "benutzer/finanzen/",
    "anchor": "jahresabschluss",
    "page_title": "Finanzen & Bussen",
@@ -2270,7 +2297,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#kategorien#8",
+   "id": "finanzen#kategorien#11",
    "page": "benutzer/finanzen/",
    "anchor": "kategorien",
    "page_title": "Finanzen & Bussen",
@@ -2279,7 +2306,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#geschaeftsjahr#9",
+   "id": "finanzen#geschaeftsjahr#12",
    "page": "benutzer/finanzen/",
    "anchor": "geschaeftsjahr",
    "page_title": "Finanzen & Bussen",
@@ -2288,7 +2315,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#geschaeftsjahr#10",
+   "id": "finanzen#geschaeftsjahr#13",
    "page": "benutzer/finanzen/",
    "anchor": "geschaeftsjahr",
    "page_title": "Finanzen & Bussen",
@@ -2297,7 +2324,7 @@
    "part": 1
   },
   {
-   "id": "finanzen#storno#11",
+   "id": "finanzen#storno#14",
    "page": "benutzer/finanzen/",
    "anchor": "storno",
    "page_title": "Finanzen & Bussen",
@@ -2306,7 +2333,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#buchungen-korrigieren#12",
+   "id": "finanzen#buchungen-korrigieren#15",
    "page": "benutzer/finanzen/",
    "anchor": "buchungen-korrigieren",
    "page_title": "Finanzen & Bussen",
@@ -2315,7 +2342,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#bussen-einkassieren#13",
+   "id": "finanzen#bussen-einkassieren#16",
    "page": "benutzer/finanzen/",
    "anchor": "bussen-einkassieren",
    "page_title": "Finanzen & Bussen",
@@ -2324,7 +2351,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#bussen-zurueckerstatten#14",
+   "id": "finanzen#bussen-zurueckerstatten#17",
    "page": "benutzer/finanzen/",
    "anchor": "bussen-zurueckerstatten",
    "page_title": "Finanzen & Bussen",
@@ -2333,7 +2360,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#bussen-schalter#15",
+   "id": "finanzen#bussen-schalter#18",
    "page": "benutzer/finanzen/",
    "anchor": "bussen-schalter",
    "page_title": "Finanzen & Bussen",
@@ -2342,7 +2369,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#bussentarif#16",
+   "id": "finanzen#bussentarif#19",
    "page": "benutzer/finanzen/",
    "anchor": "bussentarif",
    "page_title": "Finanzen & Bussen",
@@ -2351,7 +2378,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#pendenzen-bussen#17",
+   "id": "finanzen#pendenzen-bussen#20",
    "page": "benutzer/finanzen/",
    "anchor": "pendenzen-bussen",
    "page_title": "Finanzen & Bussen",
@@ -2360,7 +2387,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#nur-lesen#18",
+   "id": "finanzen#nur-lesen#21",
    "page": "benutzer/finanzen/",
    "anchor": "nur-lesen",
    "page_title": "Finanzen & Bussen",
@@ -2369,7 +2396,7 @@
    "part": 0
   },
   {
-   "id": "finanzen#faq#19",
+   "id": "finanzen#faq#22",
    "page": "benutzer/finanzen/",
    "anchor": "faq",
    "page_title": "Finanzen & Bussen",

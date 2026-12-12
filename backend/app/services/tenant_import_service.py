@@ -46,6 +46,7 @@ from app.models import (
     AppUser,
     ProtocolTodoAssignee,
     ProtocolTodoFile,
+    FinanceReceipt,
     AgendaItem,
     TaskPackage,
     TaskPackageCycle,
@@ -536,7 +537,8 @@ class TenantImportService:
         self._import_protocol_images(protocol_element_block_map, stored_file_map)
         document_template_maps = self._import_document_templates(new_tenant.id, template_map, document_style_map)
         self._import_document_exports(new_tenant.id, protocol_map, stored_file_map, document_template_maps, document_style_map)
-        finance_transaction_map = self._import_finance_transactions(finance_account_map, protocol_map, new_tenant.id)
+        finance_transaction_map = self._import_finance_transactions(finance_account_map, protocol_map, new_tenant.id, event_map=event_map)
+        self._import_finance_receipts(new_tenant.id, finance_transaction_map, stored_file_map)
         self._import_attendance_fines(protocol_map, participant_map, finance_account_map, finance_transaction_map)
         task_package_item_map = self._import_task_packages(
             new_tenant.id, cycle_config_map=cycle_config_map, participant_map=participant_map,
@@ -2064,8 +2066,22 @@ class TenantImportService:
             self.db.add(self._build(ProtocolImage, row, {"protocol_element_block_id": new_block_id, "stored_file_id": new_stored_file_id}))
         self.db.commit()
 
+    def _import_finance_receipts(self, new_tenant_id: int, finance_transaction_map: dict[int, int], stored_file_map: dict[int, int]) -> None:
+        """Belege an Buchungen (1.16): nur, wenn Buchung und Datei übernommen wurden; wer hochgeladen
+        hat, bleibt leer (Konten des Archivs sind hier andere)."""
+        for row in self._t("finance_receipt"):
+            transaction_id = finance_transaction_map.get(row.get("transaction_id"))
+            stored_file_id = stored_file_map.get(row.get("stored_file_id"))
+            if transaction_id is None or stored_file_id is None:
+                continue
+            self.db.add(self._build(FinanceReceipt, row, {
+                "tenant_id": new_tenant_id, "transaction_id": transaction_id, "stored_file_id": stored_file_id, "created_by": None,
+            }))
+        self.db.commit()
+
     def _import_finance_transactions(
-        self, finance_account_map: dict[int, int], protocol_map: dict[int, int], new_tenant_id: int
+        self, finance_account_map: dict[int, int], protocol_map: dict[int, int], new_tenant_id: int,
+        *, event_map: dict[int, int] | None = None,
     ) -> dict[int, int]:
         category_map = self._import_ledger_categories(new_tenant_id)
         self._ledger_category_map = category_map
@@ -2082,6 +2098,9 @@ class TenantImportService:
                 "category_id": category_map.get(row["category_id"]) if row.get("category_id") else None,
                 "reversal_of_id": reversal_of,
                 "reversal_reason": row.get("reversal_reason") if reversal_of else None,
+                # Termin (1.16): ID des Archivs umschlüsseln, nie roh übernehmen (sonst Verweis auf einen
+                # beliebigen Termin dieser Installation); ohne übernommenen Termin ohne Verknüpfung
+                "event_id": (event_map or {}).get(row["event_id"]) if row.get("event_id") else None,
             })
             self.db.add(new_row)
             self.db.flush()

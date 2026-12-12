@@ -12,6 +12,7 @@ export const HELP_TARGETS = {
   "todos.create": { kind: "action", route: "/todos" },
   "submissions": { kind: "page", route: "/submission-assignments" },
   "finances": { kind: "page", route: "/finances" },
+  "finances.from_receipt": { kind: "action", route: "/finances" },
   "fines": { kind: "page", route: "/fines" },
   "participants": { kind: "page", route: "/participants" },
   "files": { kind: "page", route: "/files" },
