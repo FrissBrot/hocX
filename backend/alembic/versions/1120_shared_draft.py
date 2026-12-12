@@ -1,14 +1,14 @@
 """Kennzeichen geteilter Entwurf an der Entwurfs-Revision
 
-Revision ID: 1110_shared_draft
-Revises: 1100_protocol_classification
+Revision ID: 1120_shared_draft
+Revises: 1110_todo_own_due
 Create Date: 2026-12-12
 """
 
 from alembic import op
 
-revision = "1110_shared_draft"
-down_revision = "1100_protocol_classification"
+revision = "1120_shared_draft"
+down_revision = "1110_todo_own_due"
 branch_labels = None
 depends_on = None
 

@@ -1,4 +1,4 @@
-"""Deploy-naher Migrationstest für 1110_shared_draft.
+"""Deploy-naher Migrationstest für 1120_shared_draft.
 
 Bildet den Deploy ab (backend/tests/migration_deploy.py): Stand des letzten Release-Tags (1010_log_chain_verify_batches),
 Daten in ALLEN von der Migration berührten Tabellen, dann ``alembic upgrade head`` in einer
@@ -15,19 +15,19 @@ pytestmark = pytest.mark.serial
 
 # Stand des letzten Release-Tags v1.14.0 (beim Anlegen ermittelt; bei Rebase auf neueren Release anpassen)
 BASE_REVISION = "1010_log_chain_verify_batches"
-REVISION = "1110_shared_draft"
+REVISION = "1120_shared_draft"
 
 
 def _seed(engine) -> dict:
     """Vorlage mit Entwurf (von A angelegt, von B zuletzt geändert), Entwurf einer Einzelperson und
     veröffentlichter Revision - die Migration ergänzt eine Spalte an document_template_revision."""
     with engine.begin() as conn:
-        tenant = conn.execute(text("INSERT INTO tenant (name) VALUES ('Migration Org 1110') RETURNING id")).scalar_one()
+        tenant = conn.execute(text("INSERT INTO tenant (name) VALUES ('Migration Org 1120') RETURNING id")).scalar_one()
         users = [
             conn.execute(text(
                 "INSERT INTO app_user (tenant_id, first_name, last_name, display_name, email, password_hash) "
                 "VALUES (:t, :f, 'Muster', :f, :e, 'x') RETURNING id"
-            ), {"t": tenant, "f": n, "e": f"{n.lower()}-1110@example.com"}).scalar_one()
+            ), {"t": tenant, "f": n, "e": f"{n.lower()}-1120@example.com"}).scalar_one()
             for n in ("Anna", "Ben")
         ]
         revisions = {}
@@ -59,7 +59,7 @@ def _assert_upgraded(engine, ids: dict) -> None:
 
 
 def test_deploy_upgrade_from_last_release_downgrade_and_upgrade_again():
-    with deploy_db("m1110") as (url, engine):
+    with deploy_db("m1120") as (url, engine):
         head = version(engine)
         ids = deploy_upgrade(url, engine, BASE_REVISION, _seed)
         _assert_upgraded(engine, ids)
