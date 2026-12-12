@@ -616,6 +616,15 @@
       "reauthSubject": "{tenant}: file import is waiting for you to sign in",
       "reportButton": "Open report"
     },
+    "events": {
+      "declinedIntro": "People declined events you lead in {tenant}. You only see the reason in hocX with the “Record attendance” permission.",
+      "declinedLate": "declined late",
+      "declinedSubject": "{tenant}: new declines ({count})",
+      "openButton": "Open events",
+      "rescheduledIntro": "An event in {tenant} you responded to has been moved. Your response was reset – please respond again.",
+      "rescheduledSubject": "{tenant}: event moved",
+      "respondButton": "Respond"
+    },
     "export": {
       "failed": "The data export could not be created. Please request it again in hocX under Organization › Privacy.",
       "openButton": "Open export",
@@ -695,6 +704,7 @@
       "account": "Account",
       "claude": "Claude access",
       "cloudImport": "File import",
+      "events": "Events",
       "export": "Data export",
       "fineIssued": "New fine",
       "fineUpcoming": "Fine ahead",
@@ -934,6 +944,8 @@
       "cloudImportReauth": "Sign in again to continue the import",
       "dpaPublished": "New version of the data processing agreement",
       "emailChanged": "Your login email was changed",
+      "eventsDeclined": "New declines",
+      "eventsRescheduled": "Event moved",
       "exportFailed": "Export failed",
       "exportReady": "Your export is ready",
       "incidentClosed": "Security incident closed",

@@ -78,7 +78,7 @@
         },
         "events": {
           "label": "Events and attendance",
-          "hint": "When an event you responded to is moved and – as a leader – when someone declines (collected). Only in hocX, never with the reason."
+          "hint": "When an event you responded to is moved and – as a leader – when someone declines (collected). Never with the reason."
         }
       },
       "securityNote": "Security notices (password or second factor changed, suspicious sign-ins, many failed attempts) and password reset links are always sent by email. Members without a login receive no notifications in hocX. Anything already listed as a task on the overview does not appear again.",

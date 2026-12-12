@@ -90,7 +90,8 @@
       "claude": "Accesso Claude",
       "integration": "Fonti esterne",
       "setup": "Configurazione",
-      "nonprofit": "Nonprofit"
+      "nonprofit": "Nonprofit",
+      "events": "Appuntamenti"
     },
     "title": {
       "todosNew": "Nuove attività per te",
@@ -117,7 +118,9 @@
       "setupReminder": "Completa la configurazione",
       "setupDesktopLink": "Continuare la configurazione al computer",
       "incidentClosed": "Incidente di sicurezza chiuso",
-      "adminActionAlert": "Azione sensibile sulla piattaforma"
+      "adminActionAlert": "Azione sensibile sulla piattaforma",
+      "eventsDeclined": "Nuove disdette",
+      "eventsRescheduled": "Appuntamento spostato"
     },
     "weekday": {
       "0": "lunedì",
@@ -243,6 +246,15 @@
       "hint": "Hai già pagato? Allora considera questo messaggio come nullo.",
       "button": "Vedi abbonamento e fatture",
       "mandatory": "I promemoria di pagamento all'amministrazione vengono sempre inviati e non possono essere disattivati."
+    },
+    "events": {
+      "declinedIntro": "Alcune persone hanno disdetto appuntamenti che dirigi in {tenant}. Il motivo lo vedi in hocX solo con il diritto «Registrare le presenze».",
+      "rescheduledIntro": "Un appuntamento di {tenant} a cui hai risposto è stato spostato. La tua risposta è stata reimpostata – per favore rispondi di nuovo.",
+      "declinedLate": "disdetto in ritardo",
+      "openButton": "Apri gli appuntamenti",
+      "respondButton": "Rispondi",
+      "declinedSubject": "{tenant}: nuove disdette ({count})",
+      "rescheduledSubject": "{tenant}: appuntamento spostato"
     }
   }
 }

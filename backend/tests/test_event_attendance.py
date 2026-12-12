@@ -380,3 +380,28 @@ def test_job_and_write_paths_create_rows(db):
     # Einstellungen ändern (Schreibpfad) ebenso
     routes.put_attendance_settings(event.public_id, AttendanceSettingsUpdate(invitation_circle_id=None), db=db, user=_user(beat, "writer"))
     assert _row_count(db, event) == 0
+
+
+def test_mail_items_and_render_never_carry_the_reason(db):
+    """Entscheid b: Mitteilungen auch per Mail (Einstellung der Person); nie mit dem Grund."""
+    from app.notifications import events as event_mails
+    from app.notifications.render import render
+
+    tenant, circle, event, anna, beat, carla = _org(db)
+    event.leadership_ids = [beat.id]
+    db.flush()
+    routes.set_my_rsvp(event.public_id, RsvpUpdate(rsvp="declined", reason_category="health", reason_note="Grippe-Notiz"),
+                       db=db, user=_user(anna, "reader"))
+    declined = db.scalars(select(Notification).where(Notification.kind == "event.declined", Notification.recipient_id == beat.id)).all()
+    assert declined and declined[0].status == "pending"  # Mail-Art, Versand über dispatch
+    items = event_mails.items_for(db, declined, beat.id)
+    assert list(items.values())[0]["name"] == "Anna Muster"
+    mail = render(group="event.declined", lang="de", items=list(items.values()), recipient_name="Beat", tenant_name="Org",
+                  base_url="https://example.org", can_login=True)
+    assert "Grippe" not in mail.html and "Krankheit" not in mail.html and "Anna Muster" in mail.html
+    # Termin verschoben: Anna bekommt eine Mail, solange sie nicht neu geantwortet hat
+    EventService().update_event(db, event.id, EventUpdate(event_date=_future(30)))
+    moved = db.scalars(select(Notification).where(Notification.kind == "event.rescheduled", Notification.recipient_id == anna.id)).all()
+    assert event_mails.items_for(db, moved, anna.id)
+    routes.set_my_rsvp(event.public_id, RsvpUpdate(rsvp="accepted"), db=db, user=_user(anna, "reader"))
+    assert event_mails.items_for(db, moved, anna.id) == {}

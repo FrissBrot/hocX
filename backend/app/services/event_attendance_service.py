@@ -504,7 +504,7 @@ def _notify_leaders_of_decline(db: Session, event: Event, row: EventAttendance) 
         return
     publish(
         db, kind="event.declined", tenant_id=event.tenant_id, recipient_ids=leaders, subject_id=event.id,
-        payload={"event_id": str(event.public_id), "late": bool(row.rsvp_late)},
+        payload={"event_id": str(event.public_id), "late": bool(row.rsvp_late), "attendance_id": row.id},
         dedupe=f"{event.id}:{row.id}:{int(_now().timestamp())}",
     )
 

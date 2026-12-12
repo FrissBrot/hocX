@@ -616,6 +616,15 @@
       "reauthSubject": "{tenant}: l’importazione di file attende il tuo accesso",
       "reportButton": "Apri rapporto"
     },
+    "events": {
+      "declinedIntro": "Alcune persone hanno disdetto appuntamenti che dirigi in {tenant}. Il motivo lo vedi in hocX solo con il diritto «Registrare le presenze».",
+      "declinedLate": "disdetto in ritardo",
+      "declinedSubject": "{tenant}: nuove disdette ({count})",
+      "openButton": "Apri gli appuntamenti",
+      "rescheduledIntro": "Un appuntamento di {tenant} a cui hai risposto è stato spostato. La tua risposta è stata reimpostata – per favore rispondi di nuovo.",
+      "rescheduledSubject": "{tenant}: appuntamento spostato",
+      "respondButton": "Rispondi"
+    },
     "export": {
       "failed": "Non è stato possibile creare l’esportazione dati. Richiedila di nuovo in hocX in Organizzazione › Protezione dei dati.",
       "openButton": "Apri esportazione",
@@ -695,6 +704,7 @@
       "account": "Account",
       "claude": "Accesso Claude",
       "cloudImport": "Importazione di file",
+      "events": "Appuntamenti",
       "export": "Esportazione dati",
       "fineIssued": "Nuova multa",
       "fineUpcoming": "Multa in arrivo",
@@ -934,6 +944,8 @@
       "cloudImportReauth": "Accedi di nuovo per continuare l’importazione",
       "dpaPublished": "Nuova versione del contratto di trattamento dei dati",
       "emailChanged": "L'e-mail di accesso è stata modificata",
+      "eventsDeclined": "Nuove disdette",
+      "eventsRescheduled": "Appuntamento spostato",
       "exportFailed": "Esportazione non riuscita",
       "exportReady": "La tua esportazione è pronta",
       "incidentClosed": "Incidente di sicurezza chiuso",

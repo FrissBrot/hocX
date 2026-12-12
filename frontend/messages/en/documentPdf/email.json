@@ -90,7 +90,8 @@
       "claude": "Claude access",
       "integration": "External sources",
       "setup": "Setup",
-      "nonprofit": "Nonprofit"
+      "nonprofit": "Nonprofit",
+      "events": "Events"
     },
     "title": {
       "todosNew": "New to-dos for you",
@@ -117,7 +118,9 @@
       "setupReminder": "Finish your setup",
       "setupDesktopLink": "Continue setup on your computer",
       "incidentClosed": "Security incident closed",
-      "adminActionAlert": "Sensitive platform action"
+      "adminActionAlert": "Sensitive platform action",
+      "eventsDeclined": "New declines",
+      "eventsRescheduled": "Event moved"
     },
     "weekday": {
       "0": "Monday",
@@ -243,6 +246,15 @@
       "hint": "Already paid? Then please disregard this message.",
       "button": "View subscription and invoices",
       "mandatory": "Payment reminders to administrators are always sent and cannot be turned off."
+    },
+    "events": {
+      "declinedIntro": "People declined events you lead in {tenant}. You only see the reason in hocX with the “Record attendance” permission.",
+      "rescheduledIntro": "An event in {tenant} you responded to has been moved. Your response was reset – please respond again.",
+      "declinedLate": "declined late",
+      "openButton": "Open events",
+      "respondButton": "Respond",
+      "declinedSubject": "{tenant}: new declines ({count})",
+      "rescheduledSubject": "{tenant}: event moved"
     }
   }
 }

@@ -196,7 +196,8 @@ Krankheit/Unfall, Anderes) und kannst eine Notiz schreiben – bitte ohne Detail
 - Ob Eingeladene sehen, wer sonst zu- oder abgesagt hat, stellt die Organisation unter
   Einstellungen › Datenschutz › Sichtbarkeit ein (Standard: ja, ohne Grund).
 - Wird ein Termin **verschoben**, setzt hocX die Rückmeldungen zurück und meldet es den
-  Betroffenen in hocX (Glocke). Die Leitung des Termins bekommt neue Abmeldungen gesammelt.
+  Betroffenen in hocX und per E-Mail (je nach [Benachrichtigungen](benachrichtigungen.md)). Die
+  Leitung des Termins bekommt neue Abmeldungen gesammelt.
 
 !!! info "Wer darf was?"
     Sich selbst an- oder abmelden darf jede eingeladene Person mit Login. Anwesenheit erfassen und

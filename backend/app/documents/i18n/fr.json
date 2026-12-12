@@ -616,6 +616,15 @@
       "reauthSubject": "{tenant} : l’import de fichiers attend ta connexion",
       "reportButton": "Ouvrir le rapport"
     },
+    "events": {
+      "declinedIntro": "Des personnes se sont excusées pour des rendez-vous que vous dirigez dans {tenant}. Vous ne voyez le motif dans hocX qu’avec le droit « Saisir les présences ».",
+      "declinedLate": "excusé tardivement",
+      "declinedSubject": "{tenant} : nouvelles excuses ({count})",
+      "openButton": "Ouvrir les rendez-vous",
+      "rescheduledIntro": "Un rendez-vous de {tenant} auquel vous avez répondu a été déplacé. Votre réponse a été réinitialisée – merci de répondre à nouveau.",
+      "rescheduledSubject": "{tenant} : rendez-vous déplacé",
+      "respondButton": "Répondre"
+    },
     "export": {
       "failed": "L’export de données n’a pas pu être créé. Merci de le redemander dans hocX sous Organisation › Protection des données.",
       "openButton": "Ouvrir l’export",
@@ -695,6 +704,7 @@
       "account": "Compte",
       "claude": "Accès Claude",
       "cloudImport": "Import de fichiers",
+      "events": "Rendez-vous",
       "export": "Export de données",
       "fineIssued": "Nouvelle amende",
       "fineUpcoming": "Amende en vue",
@@ -934,6 +944,8 @@
       "cloudImportReauth": "Reconnecte-toi pour poursuivre l’import",
       "dpaPublished": "Nouvelle version du contrat de sous-traitance",
       "emailChanged": "Ton e-mail de connexion a été modifié",
+      "eventsDeclined": "Nouvelles excuses",
+      "eventsRescheduled": "Rendez-vous déplacé",
       "exportFailed": "L'export a échoué",
       "exportReady": "Ton export est prêt",
       "incidentClosed": "Incident de sécurité clôturé",
