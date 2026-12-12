@@ -23,7 +23,10 @@
     "edit": "Edit",
     "archive": "Archive",
     "unarchive": "Restore",
-    "delete": "Delete"
+    "delete": "Delete",
+    "history": "History",
+    "sync": "Sync now",
+    "releaseSet": "Release group list"
   },
   "form": {
     "createTitle": "New reading circle",
@@ -58,6 +61,114 @@
   "apiErrors": {
     "circle_name_taken": "A reading circle with this name already exists.",
     "circle_member_unknown": "A chosen role or person no longer exists.",
-    "circle_in_use": "The reading circle is still in use and can only be archived."
+    "circle_in_use": "The reading circle is still in use and can only be archived.",
+    "circle_name_from_list": "The name comes from the group list; rename it there.",
+    "circle_frozen": "Frozen reading circles cannot be changed here.",
+    "circle_archived": "Archived reading circles cannot be bound.",
+    "circle_source_is_set": "The reading circle belongs to a group list; release the binding there.",
+    "circle_source_list_not_found": "The list no longer exists.",
+    "circle_source_not_found": "The source no longer exists.",
+    "circle_source_column_unknown": "The column does not belong to this list.",
+    "circle_source_column_type": "This column does not fit (person column or text column required).",
+    "circle_name_collision": "Another reading circle already has the name of a list entry."
+  },
+  "source": {
+    "title": "Members from list",
+    "enable": "Take people from a list",
+    "enableHelp": "In addition to roles and people: everyone in a person column, optionally only from certain entries. Changes to the list take effect immediately.",
+    "listsUnavailable": "Only people with «Edit meetings» can see lists.",
+    "list": "List",
+    "listPlaceholder": "Choose list",
+    "personColumn": "Person column",
+    "personColumnPlaceholder": "Choose column",
+    "noPersonColumns": "This list has no person column.",
+    "filterColumn": "Only entries with",
+    "noFilter": "All entries",
+    "filterValue": "Value",
+    "filterHelp": "Only entries whose column has exactly this value (case does not matter).",
+    "previewLoading": "Calculating preview …",
+    "previewFailed": "Preview not possible.",
+    "previewPeople": "currently gives {count, plural, one {# person} other {# people}}",
+    "previewLacksRead": "{count} without read access",
+    "previewLacksLogin": "{count} without login",
+    "editorsWarning": "{count, plural, one {# person can} other {# people can}} edit this list and thereby change who reads protocols with this reading circle.",
+    "derivedTitle": "People from the list",
+    "derivedLabel": "People from the list",
+    "noDerived": "The list currently gives no people.",
+    "noLogin": "no login",
+    "noRead": "no read access",
+    "lastSynced": "Last synced on {date}",
+    "missing": "Source missing – the last members remain",
+    "keepMembers": "Keep people from the list as manually chosen members",
+    "setInfo": "This reading circle belongs to the group list «{list}». Name and people come from the entry; change them in the list.",
+    "fromList": "from list «{list}»",
+    "fromSet": "from group list «{list}»",
+    "stepUp": "Bind a reading circle to a list",
+    "synced": "Synced: {added} added, {removed} removed",
+    "nameFromList": "The name comes from the group list; rename it there."
+  },
+  "set": {
+    "open": "Circles from group list",
+    "title": "Circles from group list",
+    "description": "Each entry of the list becomes its own reading circle: name from the label column, people from the person column. New entries create new reading circles, deleted ones are archived.",
+    "groupListOption": "{name} (group list)",
+    "labelColumn": "Label column",
+    "labelColumnPlaceholder": "Choose column",
+    "columns": {
+      "circle": "Reading circle",
+      "people": "People",
+      "status": "Status"
+    },
+    "empty": "The list has no entries.",
+    "existing": "exists",
+    "new": "new",
+    "submit": "{count, plural, one {Create # reading circle} other {Create # reading circles}}",
+    "created": "{count, plural, one {# reading circle from the group list} other {# reading circles from the group list}}",
+    "stepUp": "Create reading circles from a group list",
+    "releaseConfirm": "Release group list «{list}»? All its reading circles remain; their people become manually chosen members.",
+    "released": "Group list released"
+  },
+  "history": {
+    "title": "History of «{name}»",
+    "description": "Bindings, syncs from the list and manual changes, newest first.",
+    "columns": {
+      "when": "When",
+      "what": "What",
+      "who": "Who",
+      "change": "Change"
+    },
+    "empty": "No entries yet.",
+    "system": "hocX",
+    "unknownPerson": "unknown person",
+    "added": "+ {names}",
+    "removed": "− {names}",
+    "counts": "+{added} / −{removed}",
+    "actions": {
+      "created": "Created",
+      "updated": "Changed",
+      "members_replaced": "Members changed manually",
+      "deleted": "Deleted",
+      "source_bound": "Bound to list",
+      "source_released": "Binding released",
+      "members_synced": "Synced from list",
+      "other": "Change"
+    },
+    "flags": {
+      "created": "newly created",
+      "renamed": "renamed",
+      "archived": "archived",
+      "changed": "binding changed"
+    },
+    "reasons": {
+      "entry_created": "Entry added",
+      "entry_updated": "Entry changed",
+      "entry_deleted": "Entry deleted",
+      "list_imported": "List imported",
+      "bound": "Binding",
+      "manual": "Manual sync",
+      "nightly": "Daily sync",
+      "members_replaced": "Members changed manually",
+      "import": "Organisation import"
+    }
   }
 }

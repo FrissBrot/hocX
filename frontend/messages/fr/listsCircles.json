@@ -1,0 +1,15 @@
+{
+  "badge": "Pilote des cercles de lecture : {names}",
+  "badgeMore": "Pilote des cercles de lecture : {names} +{count}",
+  "manageLink": "Gérer les cercles de lecture",
+  "notice": "Cette liste pilote des cercles de lecture : les modifications changent qui peut lire les procès-verbaux. L'enregistrement exige une connexion avec un second facteur ; les colonnes de personnes dont des cercles tirent leurs membres ne peuvent pas être supprimées.",
+  "stepUp": "Modifier une liste qui pilote des cercles de lecture",
+  "apiErrors": {
+    "list_bound_mfa_required": "Cette liste pilote des cercles de lecture : modification seulement dans une session avec second facteur.",
+    "list_bound_to_circle": "Cette liste détermine des membres de cercles de lecture. Détacher d'abord la liaison dans la gestion des cercles.",
+    "list_column_bound_to_circle": "Cette colonne détermine des membres d'un cercle de lecture. Détacher d'abord la liaison dans la gestion des cercles.",
+    "circle_self_enrollment": "Cette modification vous ajouterait vous-même à un cercle de lecture. Seules les personnes qui gèrent les cercles le peuvent.",
+    "circle_mass_change": "Cette modification donnerait accès à un cercle de lecture à beaucoup de personnes à la fois. Seules les personnes qui gèrent les cercles le peuvent.",
+    "circle_name_collision": "Un autre cercle de lecture porte déjà ce nom. Choisir un autre nom ou demander à la gestion des cercles."
+  }
+}

@@ -130,6 +130,24 @@ Gruppen in der [Statistik](statistik.md#gruppen). Ihre Einträge (Text in einer 
 gelten dann als Gruppennamen; gezählt werden Termine, deren Tag einem Eintrag entspricht. Der Name
 der Liste spielt keine Rolle mehr.
 
+## Listen, die Lesekreise steuern {#lesekreise}
+
+Eine Liste kann bestimmen, wer Protokolle lesen darf: Unter **Zugriff → Lesekreise** lässt sich ein
+Lesekreis an eine Personenspalte binden (**Mitglieder aus Liste**), oder **Kreise aus Gruppenliste**
+macht aus jedem Eintrag einen eigenen Lesekreis (Details: [Lesekreise aus Listen](rollen.md#lesekreise-aus-listen)).
+
+Eine solche Liste trägt oben das Kennzeichen **Steuert Lesekreise: …** mit den Namen der Lesekreise;
+wer «Lesekreise verwalten» hat, sieht daneben den Link **Lesekreise verwalten**. Beim Bearbeiten der
+Liste erinnert ein Hinweis daran, dass Änderungen ändern, wer Protokolle lesen darf.
+
+- Einträge einer solchen Liste ändern, Spalten anpassen oder importieren geht nur in einer Sitzung
+  mit zweitem Faktor; ist die letzte Bestätigung zu lange her, fragt hocX erneut nach (**Liste
+  ändern, die Lesekreise steuert**).
+- Eine Änderung, die dich selbst in einen Lesekreis brächte oder vielen Personen auf einmal Zugang
+  gäbe, lehnt hocX ab, ausser du hast «Lesekreise verwalten».
+- Die Liste und die Spalten, aus denen Lesekreise ihre Mitglieder beziehen, lassen sich nicht
+  löschen. Zuerst die Bindung in der Lesekreis-Verwaltung lösen.
+
 ## Löschen {#loeschen}
 
 Eine Liste lässt sich nur löschen, solange kein Baustein und kein Protokoll mehr auf sie

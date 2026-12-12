@@ -9,7 +9,8 @@
     "fromGroup": "du groupe {names}",
     "fromGroups": "des groupes {names}",
     "groupName": "« {name} »",
-    "groupOption": "Groupe « {name} » · {count, plural, one {# personne} other {# personnes}}"
+    "groupOption": "Groupe « {name} » · {count, plural, one {# personne} other {# personnes}}",
+    "groupOptionFromList": "Groupe « {name} » de la liste · {count, plural, one {# personne} other {# personnes}}"
   },
   "mode": {
     "noteIndividual": "Cela crée une tâche collective avec {count, plural, one {# tâche individuelle} other {# tâches individuelles}}. Chaque personne ne voit que la sienne et « x sur {count} ».",

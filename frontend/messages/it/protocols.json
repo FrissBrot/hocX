@@ -805,8 +805,13 @@
     "saveFailed": "Non è stato possibile salvare la cerchia di lettura.",
     "loadFailed": "Non è stato possibile caricare le cerchie di lettura.",
     "apiErrors": {
-      "circle_archived": "Le cerchie di lettura archiviate non possono più essere scelte."
-    }
+      "circle_archived": "Le cerchie di lettura archiviate non possono più essere scelte.",
+      "circle_frozen": "Questo stato della cerchia di lettura è congelato e non si può scegliere qui."
+    },
+    "fromListOption": "{name} (dalla lista)",
+    "chipFromList": "Cerchia di lettura: {name} · dalla lista",
+    "chipFrozen": "Cerchia di lettura: {name} · stato al {date}",
+    "chipFrozenOnly": "Cerchia di lettura · stato al {date}"
   },
   "classification": {
     "open": "Classificazione: {level} – dettagli",

@@ -63,6 +63,14 @@ describe("Neue Pendenz", () => {
     expect(screen.queryByRole("button", { name: "Nico Bär entfernen" })).toBeNull();
   });
 
+  it("Kreis aus einer Liste ist in der Gruppenwahl als «aus Liste» beschriftet (1.16)", async () => {
+    api.mockImplementation((url: string, init?: { method?: string }) =>
+      url === "/api/todo-assign-groups" ? Promise.resolve([{ ...leitung, from_list: true }]) : routes(url, init));
+    mount();
+    fireEvent.click(screen.getByRole("button", { name: "Zugewiesen an" }));
+    expect(await screen.findByRole("option", { name: "Gruppe «Leitung» aus Liste · 2 Personen" })).toBeTruthy();
+  });
+
   it("Busse und Einsammeln nur mit Recht", () => {
     mount();
     expect(screen.queryByTestId("todo-create-fine")).toBeNull();

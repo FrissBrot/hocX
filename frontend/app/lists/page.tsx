@@ -7,6 +7,7 @@ import { AppShell } from "@/components/ui/app-shell";
 import { backendFetchAllPagesWithSession, backendFetchWithSession, requireSession } from "@/lib/api/server";
 import {
   EventSummary,
+  ListCircleBinding,
   ParticipantSummary,
   StructuredListDefinition,
   StructuredListEntry,
@@ -23,13 +24,15 @@ export default async function ListsPage({ searchParams }: { searchParams: Promis
   }
 
   // Einträge aller Listen in einem Aufruf (Audit 07, C6: vorher ein Request je Liste).
-  const [lists, entriesByList, participants, events] = await Promise.all([
+  const [lists, entriesByList, participants, events, circleBindings] = await Promise.all([
     backendFetchWithSession<StructuredListDefinition[]>("/api/lists"),
     backendFetchWithSession<Record<string, StructuredListEntry[]>>("/api/list-entries"),
     backendFetchWithSession<ParticipantSummary[]>("/api/participants?include_former=true&limit=2000"),
     // Alle Seiten: GET /api/events liefert pro Aufruf nur die neusten Termine, ältere fehlten sonst
     // in der Terminauswahl der Listen.
     backendFetchAllPagesWithSession<EventSummary>("/api/events"),
+    // Kreise aus Listen (1.16): Kennzeichen «steuert Lesekreise» und MFA-Hinweis
+    backendFetchWithSession<ListCircleBinding[]>("/api/list-circle-bindings"),
   ]);
 
   const initialEntriesByList = Object.fromEntries((lists ?? []).map((definition) => [definition.id, entriesByList?.[definition.id] ?? []]));
@@ -48,6 +51,8 @@ export default async function ListsPage({ searchParams }: { searchParams: Promis
               availableEvents={events ?? []}
               autoOpenId={open ?? null}
               canEditHistory={can(session, "history.edit")}
+              circleBindings={circleBindings ?? []}
+              canManageCircles={can(session, "reading_circles.manage")}
             />
           </section>
           </>
