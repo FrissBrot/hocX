@@ -345,7 +345,7 @@ class ListService:
         return self._entry_read(db, created, definition=definition)
 
     def update_entry(self, db: Session, list_entry_id: int, payload: ListEntryUpdate, *, actor=None) -> ListEntryRead | None:
-        entry = self.repository.get_entry(db, list_entry_id)
+        entry = self.repository.get_entry_for_update(db, list_entry_id)
         if entry is None:
             return None
         definition = self.repository.get_definition(db, entry.list_definition_id)
