@@ -138,8 +138,12 @@ def transactions_table(account: FinanceAccount, transactions: list[FinanceTransa
 def provide_transactions(ctx: BuildContext, spec: BlockSpec, params: FinanceTransactionsParams):
     from app.documents.strings import strings_for
 
+    event_id = _event_filter(ctx, params)
     if params.account_id is None:
         accounts = list(ctx.db.scalars(select(FinanceAccount).where(FinanceAccount.tenant_id == ctx.tenant_id).order_by(FinanceAccount.name.asc())))
+        if event_id is not None:
+            # Abrechnung je Termin: nur Konten mit Buchungen dieses Termins
+            accounts = [account for account in accounts if any(tx.event_id == event_id for tx in account_transactions(ctx, account))]
         if not accounts:
             # Ohne Konto: ein leerer Block (Leertext statt nichts, falls nicht ausgeblendet)
             return [FinanceTransactionsBlock(**spec_fields(spec), table=TableData(columns=[col("date", "col.date")]))]
@@ -147,12 +151,31 @@ def provide_transactions(ctx: BuildContext, spec: BlockSpec, params: FinanceTran
     return [_transactions_block(ctx, spec, params, ctx.require_entity(FinanceAccount, params.account_id))]
 
 
+def _event_filter(ctx: BuildContext, params: FinanceTransactionsParams) -> int | None:
+    """Termin der Abrechnung (1.16): im eigenen Mandanten und für die exportierende Person
+    sichtbar (finance_event_service.visible_events), sonst wie unbekannt."""
+    if params.event_id is None:
+        return None
+    from app.documents.context import DocumentNotFoundError
+    from app.models import Event
+    from app.services.finance_event_service import visible_event
+
+    event = ctx.require_entity(Event, params.event_id)
+    if ctx.user is not None and visible_event(ctx.db, ctx.user, event.public_id) is None:
+        raise DocumentNotFoundError("Event")
+    return event.id
+
+
 def _transactions_block(ctx: BuildContext, spec: BlockSpec, params: FinanceTransactionsParams, account: FinanceAccount):
     from app.documents.context import relative_range
     from app.documents.strings import strings_for
 
     date_from, date_to = relative_range(ctx.today, params.relative) or (params.date_from, params.date_to)
+    event_id = _event_filter(ctx, params)
     everything = account_transactions(ctx, account)
+    if event_id is not None:
+        # Abrechnung je Termin: Saldo-Spalte = laufende Summe des Termins (Anfangssaldo 0)
+        everything = [tx for tx in everything if tx.event_id == event_id]
     transactions = [
         tx for tx in everything
         if (date_from is None or tx.transaction_date >= date_from) and (date_to is None or tx.transaction_date <= date_to)

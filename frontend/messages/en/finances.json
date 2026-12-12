@@ -715,5 +715,29 @@
   "currencyLocked": "Account has bookings, currency fixed",
   "currencyForeignHint": "Foreign currency account: reported separately in the annual report, not in the totals in {currency}. hocX does not convert. Fines never use a foreign currency account.",
   "statusRefunded": "Refunded",
-  "refundReasonLabel": "Refund reason"
+  "refundReasonLabel": "Refund reason",
+  "events": {
+    "fieldLabel": "Event",
+    "none": "No event",
+    "help": "Assigns the transaction to an event, for example a camp. All transactions of an event appear in its settlement.",
+    "helpTopic": "Event of a transaction",
+    "hidden": "Event not visible",
+    "searchPlaceholder": "Search events …",
+    "noMatches": "No event found",
+    "cancelledOption": "{label} (cancelled)",
+    "cancelled": "Cancelled",
+    "filterLabel": "Event",
+    "filterAll": "All events",
+    "openSettlement": "Open settlement",
+    "net": "Balance",
+    "noTransactions": "No transactions for this event in this account.",
+    "backToKasse": "Back to cash book",
+    "settlementTitle": "Settlement: {event}",
+    "settlementHelpTopic": "Settlement per event",
+    "settlementHelp": "All transactions assigned to this event, with income, expenses and balance per account. Accounts in other currencies are not converted.",
+    "settlementEmptyTitle": "No transactions yet",
+    "settlementEmptyDescription": "Assign transactions to this event in the cash book and they will appear here.",
+    "totalsLabel": "Totals",
+    "currency": "Currency"
+  }
 }

@@ -155,3 +155,27 @@ describe("Storno nach dem Abschluss (1.13)", () => {
     expect(JSON.parse(call![1].body)).toMatchObject({ amount: -12.5, category_id: "cat-material" });
   });
 });
+
+describe("Termin an der Buchung (1.16)", () => {
+  const camp = { ...expense, id: "tx-2", description: "Lagerhaus", event_id: "ev-1", event_title: "Sommerlager", event_date: "2026-07-08" };
+  const hidden = { ...expense, id: "tx-3", description: "Geheim", event_id: "ev-2", event_title: null, event_date: null };
+
+  it("zeigt den Termin als Link zur Abrechnung, einen nicht sichtbaren nur als Hinweis", async () => {
+    fetchMock.mockImplementation((url: string) => Promise.resolve(url === "/api/finance/accounts" ? [account] : url.includes("/transactions") ? [camp, hidden] : null));
+    render(<FinancesView initialAccounts={[account]} currency="CHF" canWrite />);
+    const link = await screen.findByRole("link", { name: /Sommerlager/ });
+    expect(link).toHaveAttribute("href", "/finances/events/ev-1");
+    expect(screen.getByText("Termin nicht sichtbar")).toBeInTheDocument();
+  });
+
+  it("sendet den Termin beim Bearbeiten nur, wenn er geändert wurde", async () => {
+    await openForm([camp]);
+    fireEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
+    await screen.findByText("Lagerhaus");
+    fireEvent.click(screen.getAllByRole("button", { name: "Bearbeiten" }).at(-1)!);
+    fireEvent.click(screen.getByRole("button", { name: "Aktualisieren" }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/finance/transactions/tx-2", expect.objectContaining({ method: "PATCH" })));
+    const call = fetchMock.mock.calls.find(([, options]) => options?.method === "PATCH");
+    expect(JSON.parse(call![1].body)).not.toHaveProperty("event_id");
+  });
+});

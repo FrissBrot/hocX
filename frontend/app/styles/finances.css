@@ -761,3 +761,23 @@
 @media (max-width: 640px) {
   .finance-year-actions { flex-wrap: wrap; justify-content: flex-start; }
 }
+
+/* ── Termin an der Buchung und Abrechnung je Termin (1.16) ─────────────────── */
+.finance-tx-field-event { max-width: 420px; }
+.finance-tx-event { display: block; font-size: var(--text-xs); color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+a.finance-tx-event:hover,
+a.finance-tx-event:focus-visible { color: var(--accent); }
+.finance-period-event { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-width: 0; }
+.finance-period-event .field-label { margin: 0; }
+.finance-period-event-link { font-size: var(--text-sm); }
+.finance-settlement-back { margin: 0 0 var(--space-1); font-size: var(--text-sm); }
+.finance-settlement-totals { display: grid; gap: var(--space-3); }
+.finance-settlement-count { margin: 0; font-size: var(--text-sm); }
+.finance-settlement-account { display: grid; gap: var(--space-3); }
+.finance-settlement-account-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2); font-weight: 600; font-variant-numeric: tabular-nums; }
+.finance-settlement-account-head .finance-section-title { margin: 0; }
+
+@media (max-width: 640px) {
+  .finance-period-event { width: 100%; }
+  .finance-period-event .mini-menu { flex: 1 1 100%; }
+}

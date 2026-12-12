@@ -3221,6 +3221,18 @@
         "finances.manage"
       ]
     },
+    "GET /api/finance/event-options": {
+      "handler": "finance.list_event_options",
+      "requires": [
+        "finances.read"
+      ]
+    },
+    "GET /api/finance/events/{event_id}/settlement": {
+      "handler": "finance.get_event_settlement",
+      "requires": [
+        "finances.read"
+      ]
+    },
     "GET /api/finance/fiscal-years": {
       "handler": "finance_ledger.list_fiscal_years",
       "requires": [

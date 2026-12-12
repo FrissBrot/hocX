@@ -34,6 +34,13 @@ Auswahlfelder (Datum, Tag, Häkchen, Personen, Zyklen) sofort. Oben im Formular 
 gerade gespeichert wird («Speichert…») oder alles gespeichert ist. Schliesst du den Dialog
 oder die Seite, während noch etwas offen ist, sendet hocX es vorher ab.
 
+## Abrechnung {#abrechnung}
+
+Wer die Kasse sehen darf, findet im Termin-Dialog den Knopf **Abrechnung**. Er öffnet die
+Einnahmen, Ausgaben und Buchungen, die in der Kasse diesem Termin zugeordnet sind – siehe
+[Abrechnung je Termin](finanzen.md#abrechnung-je-termin). Beim Löschen eines Termins bleiben
+seine Buchungen erhalten, nur ohne Termin.
+
 ## Absagen und Löschen {#absagen-und-loeschen}
 
 - **Absagen** (Häkchen «Termin abgesagt» oder Menü der Terminzeile): Der Termin bleibt mit
