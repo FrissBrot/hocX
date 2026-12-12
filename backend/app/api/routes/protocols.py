@@ -344,6 +344,32 @@ def _as_slots(db: Session, user: CurrentUser, sessions: list[NextSessionRead]) -
     return result
 
 
+def _sessions_for(db: Session, user: CurrentUser, sessions: list[NextSessionRead]) -> list[NextSessionRead]:
+    """Kommende Sitzungen je Protokoll nach derselben Leseregel wie GET /protocols/{id}: lesbare
+    voll, alle übrigen nur als neutraler Termin (Datum, Zeit, Ort, eigene An-/Abmeldung). So
+    erscheint eine Sitzung mit Lesekreis ausserhalb des Kreises bzw. über der eigenen Stufe ohne
+    Titel, Nummer und Anwesenheit anderer (K2-Rest, K3; Entscheid «vertrauliche Termine als
+    neutraler Block»)."""
+    visible = access_service.protocol_visibility(db, user)
+    public_ids = [session.protocol.id for session in sessions if session.protocol is not None]
+    rows = {
+        row.public_id: row
+        for row in db.scalars(
+            select(Protocol).where(Protocol.public_id.in_(public_ids), Protocol.tenant_id == user.current_tenant_id)
+        )
+    } if public_ids else {}
+    result: list[NextSessionRead] = []
+    for session in sessions:
+        if session.protocol is None:
+            continue
+        row = rows.get(session.protocol.id)
+        if row is not None and visible(row):
+            result.append(session)
+        else:
+            result.extend(_as_slots(db, user, [session]))
+    return result
+
+
 @router.get("/protocols/next-session", response_model=NextSessionRead)
 def get_next_session(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     require_permission(user, P.MEETINGS_READ)
@@ -351,23 +377,21 @@ def get_next_session(db: Session = Depends(get_db), user: CurrentUser = Depends(
         # Wie upcoming-sessions: eingeschränkte Leser nur zugewiesene Protokolle (S-3).
         protocol_ids = access_service.repository.list_protocol_ids(db, user_id=user.user_id, tenant_id=user.current_tenant_id)
         sessions = service.get_upcoming_sessions_attendance(db, user.current_tenant_id, protocol_ids=protocol_ids)
+        sessions = _sessions_for(db, user, sessions[:1])
         return sessions[0] if sessions else NextSessionRead()
     next_session = service.get_next_session_attendance(db, user.current_tenant_id)
-    if access_service.sees_all_protocols(user):
-        return next_session
-    slots = _as_slots(db, user, [next_session])
-    return slots[0] if slots else NextSessionRead()
+    sessions = _sessions_for(db, user, [next_session])
+    return sessions[0] if sessions else NextSessionRead()
 
 
 @router.get("/protocols/upcoming-sessions", response_model=list[NextSessionRead])
 def get_upcoming_sessions(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     require_permission(user, P.MEETINGS_READ)
     if access_service._is_restricted_reader(db, user):
-        # Zugeordnete Protokolle darf ein eingeschränkter Leser in jedem Status lesen.
+        # Zugeordnete Protokolle; ein Protokoll mit Lesekreis bzw. höherer Stufe nur als Termin
         protocol_ids = access_service.repository.list_protocol_ids(db, user_id=user.user_id, tenant_id=user.current_tenant_id)
-        return service.get_upcoming_sessions_attendance(db, user.current_tenant_id, protocol_ids=protocol_ids)
-    sessions = service.get_upcoming_sessions_attendance(db, user.current_tenant_id)
-    return sessions if access_service.sees_all_protocols(user) else _as_slots(db, user, sessions)
+        return _sessions_for(db, user, service.get_upcoming_sessions_attendance(db, user.current_tenant_id, protocol_ids=protocol_ids))
+    return _sessions_for(db, user, service.get_upcoming_sessions_attendance(db, user.current_tenant_id))
 
 
 @router.post("/protocols/{protocol_id}/attendance/{participant_id}/excuse", response_model=dict[str, str | int])
@@ -787,7 +811,7 @@ def create_quick_todo(
 ):
     """Create a session todo, auto-creating the Sitzungsnotizen element+block if needed."""
     require_permission(user, P.MEETINGS_EDIT)
-    existing = _get_protocol_or_404(db, protocol_id, user)
+    existing = _get_writable_protocol_or_404(db, protocol_id, user)
     # Same freeze guard as todos.py's create_todo/patch_todo/delete_todo - a frozen
     # (abgeschlossen) protocol must not gain new blocks/todos after the fact.
     # Zeile vorher sperren und frisch lesen (wie patch_protocol): ein gleichzeitiger Abschluss wird
@@ -885,7 +909,7 @@ def preview_protocol_deletion(
 ):
     """Welche Bilder mit dem Protokoll verschwinden würden (Lösch-Dialog, Datenschutz-Audit PRIV-004)."""
     require_permission(user, P.MEETINGS_EDIT)
-    existing = _get_protocol_or_404(db, protocol_id, user)
+    existing = _get_writable_protocol_or_404(db, protocol_id, user)
     return deletion_service.preview_read(deletion_service.protocol_preview(db, existing))
 
 

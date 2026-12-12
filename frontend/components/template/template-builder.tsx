@@ -41,6 +41,7 @@ import {
   TemplateSummary,
 } from "@/types/api";
 import { Select } from "@/components/ui/select";
+import { apiErrorMessage } from "@/lib/api/error-message";
 import { ReadingCircleManageLink, ReadingCircleSelect, useReadingCircles } from "@/components/reading-circles/reading-circle-select";
 
 type TemplateBuilderProps = {
@@ -583,6 +584,11 @@ export function TemplateEditor({
   // Standard-Lesekreis (1.15, K2): eigener Endpunkt, gespeichert mit «Vorlage speichern»
   const [readingCircleId, setReadingCircleId] = useState<string | null>(initialTemplate.default_reading_circle_id ?? null);
   const { circles: readingCircles } = useReadingCircles(canManage && showSettingsModal);
+  // Klassifizierung (1.15, K3): Standardstufe neuer Protokolle und Ausnahme für Bussen/Personaldaten
+  const tClassification = useTranslations("protocols.classification");
+  const tLevel = useTranslations("common.classification");
+  const [templateLevel, setTemplateLevel] = useState<number>(initialTemplate.classification ?? 1);
+  const [sensitiveInternal, setSensitiveInternal] = useState<boolean>(Boolean(initialTemplate.sensitive_content_internal));
   const [showFineTariffModal, setShowFineTariffModal] = useState(false);
   // Bussen ausgeschaltet (1.15): kein Bussentarif-Knopf, keine Bussenliste in Bausteinen
   const finesOn = useFinesEnabled();
@@ -1093,6 +1099,17 @@ export function TemplateEditor({
           cycle_config_id: templateMeta.cycle_config_id ? templateMeta.cycle_config_id : null,
         })
       });
+      const classificationChanges: Record<string, number | boolean> = {};
+      if (canManage && templateLevel !== (template.classification ?? 1)) classificationChanges.classification = templateLevel;
+      if (canManage && sensitiveInternal !== Boolean(template.sensitive_content_internal)) classificationChanges.sensitive_content_internal = sensitiveInternal;
+      if (Object.keys(classificationChanges).length > 0) {
+        // Eigener Aufruf: tiefer setzen bzw. Ausnahme einschalten verlangt Bestätigung (Step-up)
+        updated = await browserApiFetch<TemplateSummary>(`/api/templates/${template.id}`, {
+          method: "PATCH",
+          body: JSON.stringify(classificationChanges),
+          stepUpDescription: tClassification("templateStepUp"),
+        });
+      }
       if (canManage && readingCircleId !== (template.default_reading_circle_id ?? null)) {
         updated = await browserApiFetch<TemplateSummary>(`/api/templates/${template.id}/reading-circle`, {
           method: "PUT",
@@ -1104,7 +1121,7 @@ export function TemplateEditor({
       setShowSettingsModal(false);
       router.refresh();
     } catch (error) {
-      showToast(error instanceof Error ? error.message : t("templateSaveFailed"), "error");
+      showToast(apiErrorMessage(error, tClassification, "apiErrors", error instanceof Error ? error.message : t("templateSaveFailed")), "error");
     }
   }
 
@@ -1328,6 +1345,25 @@ export function TemplateEditor({
               <span className="field-help">{tReadingCircle("templateHelp")}</span>
               {canManageReadingCircles ? <ReadingCircleManageLink /> : null}
             </div>
+          ) : null}
+          {canManage ? (
+            <label className="field-stack">
+              <span className="field-label">{tClassification("templateLabel")}</span>
+              <Select value={String(templateLevel)} onChange={(event) => setTemplateLevel(Number(event.target.value))}>
+                <option value="1">{tLevel("internal")}</option>
+                <option value="2">{tLevel("confidential")}</option>
+              </Select>
+              <span className="field-help">{tClassification("templateHelp")}</span>
+            </label>
+          ) : null}
+          {canManage ? (
+            <label className="checkbox-row">
+              <input type="checkbox" checked={sensitiveInternal} onChange={(event) => setSensitiveInternal(event.target.checked)} />
+              <span>
+                {tClassification("templateException")}
+                <span className="field-help">{tClassification("templateExceptionHelp")}</span>
+              </span>
+            </label>
           ) : null}
           <label className="checkbox-row">
             <input

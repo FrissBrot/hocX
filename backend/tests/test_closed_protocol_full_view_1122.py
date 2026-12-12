@@ -121,7 +121,11 @@ def test_personal_pdf_and_contact_data_stay_protected_after_close(db, org):
         with pytest.raises(HTTPException) as exc:
             AccessService().ensure_can_read_stored_file(db, org["reader"], stored.id)
         assert exc.value.status_code == 404
-    with_contacts = make_current_user(org["tenant"].id, user_id=org["me"].id, permissions=READER | {"participants.read", "participants.contacts"})
+    # Kontaktdaten aller sind «vertraulich» (K3): das Recht allein genügt nicht, die Clearance muss reichen
+    internal = make_current_user(org["tenant"].id, user_id=org["me"].id, permissions=READER | {"participants.read", "participants.contacts"}, max_classification=1)
+    with pytest.raises(HTTPException):
+        AccessService().ensure_can_read_stored_file(db, internal, contacts.id)
+    with_contacts = make_current_user(org["tenant"].id, user_id=org["me"].id, permissions=READER | {"participants.read", "participants.contacts"}, max_classification=2)
     AccessService().ensure_can_read_stored_file(db, with_contacts, contacts.id)
 
 
@@ -137,7 +141,7 @@ def test_only_the_final_pdf_without_tenant_wide_data_is_shared(db, org):
             AccessService().ensure_can_read_stored_file(db, org["reader"], stored.id)
     exports = document_routes.list_document_exports(protocol_id=org["closed"].public_id, document_type=None, limit=20, offset=0, db=db, user=org["reader"])
     assert exports == []
-    full_rights = make_current_user(org["tenant"].id, user_id=org["me"].id, permissions=READER | {"finances.read", "participants.manage", "files.read"})
+    full_rights = make_current_user(org["tenant"].id, user_id=org["me"].id, permissions=READER | {"finances.read", "participants.manage", "files.read"}, max_classification=2)
     for stored in (members, finances, images):
         AccessService().ensure_can_read_stored_file(db, full_rights, stored.id)
 

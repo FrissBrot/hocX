@@ -94,6 +94,7 @@ import { useCompleteEvents } from "@/lib/protocol/use-complete-events";
 import { hasOnlyFineBlocks, isFineBlock } from "@/lib/protocol/fine-blocks";
 import { useFinesEnabled } from "@/lib/fines";
 import { ProtocolReadingCircle } from "@/components/reading-circles/reading-circle-select";
+import { ProtocolClassification } from "@/components/classification/protocol-classification";
 
 type ProtocolEditorProps = {
   protocol: ProtocolSummary;
@@ -2786,6 +2787,17 @@ export function ProtocolEditor({
     )),
     [forceReadOnly, protocol.id, protocol.reading_circle_id, canManageReadingCircles],
   );
+  // Klassifizierung (1.15, K3): Badge für alle Leser, Auswahl nur für Bearbeitende im offenen Protokoll
+  const classificationControl = useMemo(
+    () => (
+      <ProtocolClassification
+        protocolId={protocol.id}
+        initialLevel={Math.max(protocol.classification ?? 1, protocol.classification_min ?? 0)}
+        editable={!forceReadOnly}
+      />
+    ),
+    [forceReadOnly, protocol.id, protocol.classification, protocol.classification_min],
+  );
   const headerHandlers = useStableCallbacks({
     transitionStatus,
     setTrackChangesEnabled: (enabled: boolean) => void setTrackChangesEnabled(enabled),
@@ -2850,6 +2862,7 @@ export function ProtocolEditor({
         onShowSaveError={headerHandlers.showSaveError}
         outlineToggle={outlineToggle}
         readingCircle={readingCircleControl}
+        classification={classificationControl}
       />
 
       <StatusTransitionDialog

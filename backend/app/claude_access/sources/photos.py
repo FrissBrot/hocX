@@ -68,8 +68,8 @@ def protocol_scope_for_user(db: Session, user) -> ProtocolReadScope:
     tenant_id = user.current_tenant_id
     if scope is None:
         # Nur mit meetings.read_drafts - die Rechtekürzung lässt es nie durch. Fail closed: nur
-        # abgeschlossene Protokolle ohne Lesekreis.
-        return ProtocolReadScope(tenant_id=tenant_id, mode="final")
+        # abgeschlossene Protokolle ohne Lesekreis, höchstens «intern» (Obergrenze des Connectors, K3/K4).
+        return ProtocolReadScope(tenant_id=tenant_id, mode="final", max_level=1)
     # Dieselbe Regel wie die App inkl. Lesekreisen (K2), verschärft auf abgeschlossene
     return scope.only_final()
 

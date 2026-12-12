@@ -44,6 +44,8 @@ class TemplateUpdate(BaseModel):
     # Klassifizierung (1.15): Protokolle dieser Vorlage dürfen trotz Bussen / Personal- /
     # Gesundheitsdaten «intern» bleiben - nur, wenn die Organisation das erlaubt (sonst 409)
     sensitive_content_internal: bool | None = None
+    # Klassifizierung (1.15, K3): Standardstufe neuer Protokolle (1 intern, 2 vertraulich)
+    classification: int | None = Field(default=None, ge=1, le=2)
 
 
 class TemplateDuplicateRequest(BaseModel):
@@ -70,6 +72,7 @@ class TemplateRead(PublicIdModel, TemplateBase):
     updated_at: datetime
     # Klassifizierung (1.15, siehe TemplateUpdate)
     sensitive_content_internal: bool = False
+    classification: int = 1
 
 
 class TemplateParticipantRead(BaseModel):

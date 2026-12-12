@@ -68,11 +68,13 @@ def test_member_list_export_is_not_shared_with_roles_without_personal_data(db, c
     export = _export(db, tenant, users["admin"], "members")
     # Protokollführung: Kontaktrecht, aber keine Rollenverwaltung - die Standard-Mitgliederliste
     # enthält die Spalte «Rolle» (Review 9b725771: Marke «roles» wie sees_roles beim Erzeugen)
-    for name in ("kassier", "files", "minutes"):
+    # Klassifizierung (1.15, K3): die Mitgliederliste ist «vertraulich» - Schreiber (bis intern)
+    # verliert den Zugriff trotz gleicher Datenrechte (Entscheid «Schreiber bleibt intern»)
+    for name in ("kassier", "files", "minutes", "writer"):
         assert not _can_download(db, users[name], export), name
         assert export.public_id not in _listed(db, users[name]), name
-    # Gleiche Datenrechte: der gemeinsame Verlauf bleibt
-    for name in ("admin", "writer"):
+    # Gleiche Datenrechte und Clearance: der gemeinsame Verlauf bleibt
+    for name in ("admin",):
         assert _can_download(db, users[name], export), name
         assert export.public_id in _listed(db, users[name]), name
     assert (export.options_json or {}).get("access") == ["contacts", "roles", "writer"]
@@ -81,10 +83,11 @@ def test_member_list_export_is_not_shared_with_roles_without_personal_data(db, c
 def test_finance_export_is_not_shared_with_roles_without_finance_permission(db, club):
     tenant, users = club
     export = _export(db, tenant, users["admin"], "finance")
-    for name in ("files", "minutes"):
+    # Kassenbericht ist «vertraulich» (K3): Schreiber (bis intern) nicht mehr
+    for name in ("files", "minutes", "writer"):
         assert not _can_download(db, users[name], export), name
         assert export.public_id not in _listed(db, users[name]), name
-    for name in ("admin", "kassier", "writer"):
+    for name in ("admin", "kassier"):
         assert _can_download(db, users[name], export), name
         assert export.public_id in _listed(db, users[name]), name
     assert "finance" in (export.options_json or {}).get("access")

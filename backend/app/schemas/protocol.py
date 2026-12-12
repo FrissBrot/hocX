@@ -123,6 +123,10 @@ class ProtocolRead(PublicIdModel):
     template_id: uuid.UUID
     # Lesekreis (1.15, K2): NULL = bisherige Leseregel; ändern über PUT /protocols/{id}/reading-circle
     reading_circle_id: uuid.UUID | None = None
+    # Klassifizierung (1.15, K3): gewählte Stufe und Mindeststufe aus dem Inhalt (0 öffentlich,
+    # 1 intern, 2 vertraulich); wirksam ist das Maximum. Ändern: PUT /protocols/{id}/classification
+    classification: int = 1
+    classification_min: int = 0
     template_version: int
     # Aktuelle Version der Vorlage (Migration 0214): höher als template_version heisst, die
     # Vorlage wurde seit dem Erstellen bzw. letzten Abgleich geändert (Hinweis im Editor).

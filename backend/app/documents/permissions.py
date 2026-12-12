@@ -142,13 +142,21 @@ def is_legacy_variant(options: dict | None, *, protocol_related: bool) -> bool:
 CLOSED_PROTOCOL_GUARDED_TAGS = frozenset({"contacts", "roles", "files", "photos", "todos", "people_all", "fines_all", "drafts", "lists"})
 
 
-def may_read_final_protocol_pdf(user: CurrentUser, options: dict | None) -> bool:
+# Lesekreis ersetzt das Leserecht im PDF (K3, Entscheid «wer im Lesekreis ist, sieht das ganze
+# Protokoll inkl. PDF»): Mitglieder des Kreises lesen das finale PDF auch ohne die Rechte für die
+# Inhalte, die zum Protokoll selbst gehören (Bilder, Ablage-Dateien und Listen des Protokolls).
+# Was nicht zum Protokoll gehört (Kontaktdaten, Rollen, Pendenzen ohne Protokoll, Daten über alle
+# Personen, Entwürfe, mandantenweite Finanz-/Personendaten), bleibt an die eigenen Rechte gebunden.
+CIRCLE_RELEASED_TAGS = frozenset({"files", "photos", "lists"})
+
+
+def may_read_final_protocol_pdf(user: CurrentUser, options: dict | None, *, circle_member: bool | None = None) -> bool:
     """Das (eine) PDF eines abgeschlossenen, für ``user`` lesbaren Protokolls.
 
-    Lesekreise (K2): «lesbar» prüft der Aufrufer (AccessService.closed_protocol_export ->
-    can_read_protocol) - ein Protokoll mit Lesekreis ist dort nur für Mitglieder lesbar. Schnittstelle
-    für K3 (Lesekreis ersetzt das Leserecht im PDF): AccessService.reading_circle_membership liefert,
-    ob ein Kreis gilt und die Person Mitglied ist; diese Funktion bleibt bis dahin unverändert."""
+    «Lesbar» prüft der Aufrufer (AccessService.closed_protocol_export -> can_read_protocol): Lesekreis
+    (K2) und Stufe (K3) sind dort schon enthalten. ``circle_member`` (AccessService.
+    reading_circle_membership): True = das Protokoll hat einen Lesekreis und die Person ist Mitglied -
+    dann ersetzt der Kreis das Leserecht für die Inhalte des Protokolls (CIRCLE_RELEASED_TAGS)."""
     options = options or {}
     if is_legacy_variant(options, protocol_related=True):
         return False
@@ -158,7 +166,40 @@ def may_read_final_protocol_pdf(user: CurrentUser, options: dict | None) -> bool
     lacking = set(lacking_export_access(user))
     if options.get("tenant_wide") and ({"writer", "finance"} & tags & lacking):
         return False
-    return not (tags & CLOSED_PROTOCOL_GUARDED_TAGS & lacking)
+    guarded = CLOSED_PROTOCOL_GUARDED_TAGS - CIRCLE_RELEASED_TAGS if circle_member else CLOSED_PROTOCOL_GUARDED_TAGS
+    return not (tags & guarded & lacking)
+
+
+# Klassifizierung eines Dokuments (K3): Datenmarken, deren Inhalt «vertraulich» ist (wie Migration
+# 1020 für den Bestand). Mit Protokollbezug zählen nur Daten ausserhalb des Protokolls - die Inhalte
+# des Protokolls bringt dessen eigene Stufe mit (Mindeststufe aus dem Inhalt).
+CONFIDENTIAL_EXPORT_TAGS = frozenset({"finance", "fines_all", "contacts", "roles", "people_all"})
+CONFIDENTIAL_PROTOCOL_EXPORT_TAGS = frozenset({"fines_all", "contacts", "roles", "people_all"})
+
+
+def document_level(tags: set[str] | frozenset[str], *, protocol_level: int | None, tenant_wide: bool = False) -> int:
+    """Mindeststufe eines Dokuments: max(Stufe des Protokolls, Stufe der Datenmarken). Ohne
+    Protokoll und ohne vertrauliche Marken 0 (gewählte Standardstufe «intern» gilt)."""
+    from app.services.content_access import CONFIDENTIAL, PUBLIC
+
+    if protocol_level is None:
+        marks = CONFIDENTIAL if set(tags) & CONFIDENTIAL_EXPORT_TAGS else PUBLIC
+        return marks
+    # Mandantenweite Finanzdaten wie ohne Protokoll «vertraulich»; Personendaten («writer») sind es
+    # auch ohne Protokoll nicht (nur Kontaktdaten, Rollen, Daten über alle Personen)
+    confidential = set(tags) & CONFIDENTIAL_PROTOCOL_EXPORT_TAGS or (tenant_wide and "finance" in tags)
+    return max(protocol_level, CONFIDENTIAL if confidential else PUBLIC)
+
+
+def level_missing(user: CurrentUser, level: int) -> str | None:
+    """Fehlt die Clearance für ein Dokument dieser Stufe? «classification_mfa»: die Rolle reicht,
+    die Sitzung hat aber keinen MFA-Nachweis; «classification»: die Rolle reicht nicht."""
+    from app.services.content_access import clearance_for
+
+    clearance = clearance_for(user, "app")
+    if level <= clearance.max_level:
+        return None
+    return "classification_mfa" if clearance.mfa_missing and level <= clearance.role_level else "classification"
 
 
 def may_read_draft_protocol_pdf(user: CurrentUser, options: dict | None) -> bool:
@@ -202,6 +243,10 @@ MISSING_ACCESS_PERMISSIONS: dict[str, tuple[str, ...]] = {
 }
 
 
+# Stufe statt Recht (K3): eigene Anzeigenamen in der «alles oder nichts»-Meldung
+LEVEL_MISSING_TEXTS = {"classification": "missingAccess.classification", "classification_mfa": "missingAccess.classificationMfa"}
+
+
 def missing_access_detail(language: str, missing: list, *, pdf: bool) -> dict:
     """403-Antwort für fehlende Datenrechte (1.14, «alles oder nichts»): je Recht die Berechtigungen
     aus dem Katalog (eine genügt), ihr Anzeigename und wofür sie gebraucht werden, dazu die fertige
@@ -219,7 +264,10 @@ def missing_access_detail(language: str, missing: list, *, pdf: bool) -> dict:
     separator = text(language, "missingAccess.or")
     for tag, blocks in grouped.items():
         keys = MISSING_ACCESS_PERMISSIONS.get(tag, ())
-        labels = [text(language, f"missingAccess.permission.{key.replace('.', '_')}") for key in keys] or [text(language, "missingAccess.unknownPermission")]
+        if tag in LEVEL_MISSING_TEXTS:
+            labels = [text(language, LEVEL_MISSING_TEXTS[tag])]
+        else:
+            labels = [text(language, f"missingAccess.permission.{key.replace('.', '_')}") for key in keys] or [text(language, "missingAccess.unknownPermission")]
         permission = separator.join(labels)
         items.append({"tag": tag, "permissions": list(keys), "labels": labels, "for": blocks})
         parts.append(text(language, "missingAccess.item", permission=permission, **{"for": ", ".join(blocks)}) if blocks else permission)
@@ -228,6 +276,8 @@ def missing_access_detail(language: str, missing: list, *, pdf: bool) -> dict:
     message = text(language, f"missingAccess.message{kind}{count}", items="; ".join(parts))
     if "draft_edit" in grouped:
         message = f"{message} {text(language, 'missingAccess.draftHint')}"
+    if grouped.keys() & LEVEL_MISSING_TEXTS.keys():
+        message = f"{message} {text(language, 'missingAccess.classificationHint')}"
     return {"code": "documentAccessMissing", "message": message, "missing": items}
 
 
