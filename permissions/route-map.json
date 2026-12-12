@@ -4333,6 +4333,21 @@
         "reports.personal"
       ]
     },
+    "PUT /api/protocol-todos/{todo_id}/own-due": {
+      "handler": "todos.set_todo_own_due",
+      "requires": [
+        "meetings.edit"
+      ],
+      "branches": [
+        "fines.manage"
+      ]
+    },
+    "POST /api/protocol-todos/{todo_id}/remind": {
+      "handler": "todos.remind_todo",
+      "requires": [
+        "meetings.edit"
+      ]
+    },
     "POST /api/protocol-todos/{todo_id}/stop-submission": {
       "handler": "todos.stop_submission_from_todo",
       "requires": [

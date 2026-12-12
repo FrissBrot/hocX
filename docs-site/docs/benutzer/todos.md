@@ -146,8 +146,24 @@ Pendenz im eingeschränkten Dialog und ändert dort Status und **eigene Notizen*
 Fälligkeit, Personen und Dateien bleiben dem Bearbeitungsrecht vorbehalten. Der eingeschränkte
 Dialog öffnet sich auch aus Board und Kalender; auf dem Smartphone hat der Dialog ein Notizfeld.
 
+**Erinnern.** Wer Pendenzen bearbeiten darf, erinnert offene Personen von Hand: in der
+Sammelpendenz über das Aktionen-Menü einer Person mit **Erinnern** oder alle auf einmal mit **Alle
+Offenen erinnern**, bei einer gewöhnlichen Pendenz im Pendenz-Dialog mit **Erinnern**. Die Person
+bekommt eine kurze Nachricht mit festem Text, ohne eigene Notiz und ohne Betrag. Es gelten ihre
+[Benachrichtigungs-Einstellungen](benachrichtigungen.md#kategorien) («Erinnerungen an Aufgaben»). Je
+Pendenz und Person geht höchstens eine Erinnerung pro Tag (24 Stunden) hinaus, je Organisation
+höchstens 200 pro Tag; sonst nennt hocX, ab wann es wieder möglich ist. Erledigte Personen, die eigene
+Person und Pendenzen aus einem Protokoll-Entwurf werden nicht erinnert. In der Personentabelle steht
+danach z. B. «erinnert 12.12.2026 · Anna Muster».
+
+**Frist je Person.** In einer Sammelpendenz ohne Abgabe gibst du einer offenen Person über das
+Aktionen-Menü mit **Frist ändern** eine **Eigene Frist** (nur ein Datum). Die Tabelle zeigt sie mit
+«eigene Frist». Ändert sich später die gemeinsame Frist, bleibt die eigene bestehen; **Gemeinsame
+Frist verwenden** setzt die Person zurück. Die eigene Frist ändert nur jemand anderes (oder wer Finanzen verwaltet). Busse und Erinnerungen richten sich nach der Frist der
+Person. Eine Bussen-Aktion je Person gibt es nicht; die Busse legst du weiterhin für alle fest.
+
 **Übernahme ins nächste Protokoll.** Offene Pendenzen, die ins nächste Protokoll übernommen werden,
-behalten bei einer Sammelpendenz alle Personen samt Status. Beim Anlegen eines Protokolls aus der
+behalten bei einer Sammelpendenz alle Personen samt Status und eigener Frist. Beim Anlegen eines Protokolls aus der
 Vorlage übernimmt hocX nur Pendenzen, die du sehen darfst; sonst steht am Block ein neutraler Hinweis.
 
 **Als Abgabe einsammeln.** Eine Sammelpendenz lässt sich **Als Abgabe einsammeln**: ein Abgabefeld

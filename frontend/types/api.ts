@@ -2545,6 +2545,21 @@ export type TodoCollectiveMember = {
   fine_running?: boolean | null;
   /** Betrag der laufenden Busse in CHF; nur mit Kassen-/Berichtsrecht (finances.read, reports.personal), sonst null */
   fine_running_amount?: number | null;
+  /** 1.16 T1: eigene Frist der Person statt der gemeinsamen */
+  due_is_own?: boolean;
+  /** 1.16 T1: zuletzt von Hand erinnert (ISO) und von wem (Name) */
+  last_reminded_at?: string | null;
+  last_reminded_by?: string | null;
+};
+
+/** POST /api/protocol-todos/{id}/remind (1.16 T1) */
+export type TodoReminderResult = {
+  reminded: number;
+  too_soon: number;
+  limited: number;
+  retry_at: string | null;
+  /** Sammelpendenz nach dem Erinnern (bei Personen einer Sammelpendenz), sonst null */
+  todo: TodoListItem | null;
 };
 
 // Notizen und verknüpfte Dateien eines Todos - nur im Todo-Popup (GET/PUT

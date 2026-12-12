@@ -963,6 +963,7 @@
       "sectionDueSoon": "In scadenza tra 3 giorni",
       "sectionNew": "Nuovi compiti",
       "sectionOverdue": "Scaduti da ieri",
+      "sectionReminderManual": "Promemoria: da completare",
       "sectionSubmissionDone": "Consegne completate",
       "subjectNew": "{tenant}: nuovi compiti per te",
       "subjectReminder": "{tenant}: promemoria dei tuoi compiti",

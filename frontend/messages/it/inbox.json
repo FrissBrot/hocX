@@ -89,6 +89,10 @@
       "title": "Scaduto: {title}",
       "sub": "Era in scadenza il {due}."
     },
+    "todo_reminder_manual": {
+      "title": "Promemoria: {title}",
+      "sub": "Per favore completa questo compito."
+    },
     "todo_submission_done": {
       "title": "{count, plural, one {Nuova consegna per {title}} other {# nuove consegne per {title}}}",
       "sub": "L’attività è quindi completata."

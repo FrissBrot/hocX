@@ -33,7 +33,8 @@
     "opensOn": "si apre il {date}",
     "overdueSince": "in ritardo da {count, plural, one {# giorno} other {# giorni}}",
     "today": "scade oggi",
-    "inDays": "{count, plural, one {tra # giorno} other {tra # giorni}}"
+    "inDays": "{count, plural, one {tra # giorno} other {tra # giorni}}",
+    "own": "scadenza propria"
   },
   "fine": {
     "lineLabel": "Multa:",
@@ -52,11 +53,44 @@
   },
   "action": {
     "openTodo": "Apri compito",
-    "openField": "Apri campo di consegna"
+    "openField": "Apri campo di consegna",
+    "remind": "Ricorda",
+    "changeDue": "Modifica scadenza"
   },
   "actionsFor": "Azioni per {name}",
   "submissionRunningNamed": "Consegna «{title}» in corso",
   "dueLabel": "Scadenza",
   "dueEach": "Per persona · scadenza del campo di consegna",
-  "dueEachHint": "Ogni persona ha la scadenza del proprio campo di consegna. Le persone aggiunte in seguito riprendono le impostazioni del compito collettivo."
+  "dueEachHint": "Ogni persona ha la scadenza del proprio campo di consegna. Le persone aggiunte in seguito riprendono le impostazioni del compito collettivo.",
+  "remind": {
+    "all": "Ricorda a tutte le persone aperte",
+    "sent": "{count, plural, one {# persona avvisata} other {# persone avvisate}}",
+    "sentPartly": "{count, plural, one {# persona avvisata} other {# persone avvisate}} · {skipped, plural, one {# persona già avvisata oggi o oltre il limite} other {# persone già avvisate oggi o oltre il limite}}",
+    "tooSoon": "Già avvisata. Di nuovo possibile dal {date}.",
+    "limit": "La tua organizzazione ha già inviato oggi il numero massimo di promemoria. Di nuovo possibile dal {date}.",
+    "nobody": "Nessuno da avvisare: nessuna persona aperta.",
+    "notReleased": "I compiti di un verbale in bozza si possono ricordare solo dopo la chiusura.",
+    "failed": "Il promemoria non ha potuto essere inviato.",
+    "confirmAll": "Ricordare {count, plural, one {alla persona aperta} other {a tutte le # persone aperte}}? Ricevono un breve messaggio con testo fisso.",
+    "hint": "Breve messaggio con testo fisso, al massimo una volta al giorno per persona. Valgono le impostazioni di notifica della persona."
+  },
+  "lastReminded": "avvisata il {date} · {name}",
+  "lastRemindedNoName": "avvisata il {date}",
+  "ownDue": {
+    "title": "Scadenza per {name}",
+    "label": "Scadenza propria",
+    "help": "Vale solo per questa persona. Multe e promemoria si basano su di essa. Se la scadenza comune cambia, questa resta.",
+    "save": "Salva",
+    "reset": "Usa la scadenza comune",
+    "failed": "Non è stato possibile salvare la scadenza.",
+    "errors": {
+      "todo_own_due_closed": "Il compito di questa persona è già chiuso.",
+      "todo_collective_submission_parent": "La scadenza di questa persona viene dalla consegna.",
+      "todo_fine_running": "Solo chi gestisce le finanze può modificare la tua multa in corso.",
+      "todo_own_due_not_member": "Una scadenza propria esiste solo per una persona di un compito collettivo.",
+      "todo_pending_delete": "Questo compito è contrassegnato per l’eliminazione.",
+      "todo_own_due_self": "La tua scadenza la modifica un’altra persona.",
+      "todo_own_due_invalid": "Questa scadenza è troppo lontana."
+    }
+  }
 }

@@ -89,6 +89,10 @@
       "title": "En retard : {title}",
       "sub": "Était échue le {due}."
     },
+    "todo_reminder_manual": {
+      "title": "Rappel : {title}",
+      "sub": "Merci d’effectuer cette tâche."
+    },
     "todo_submission_done": {
       "title": "{count, plural, one {Nouvelle remise pour {title}} other {# nouvelles remises pour {title}}}",
       "sub": "La tâche est ainsi terminée."
