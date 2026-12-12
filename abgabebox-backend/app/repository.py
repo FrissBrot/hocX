@@ -108,7 +108,7 @@ def get_tenant_storage_quota_bytes(db: Session, *, tenant_id: int) -> int | None
 
 # Klassifizierung (K5): höchste Stufe, die ein Abgabebox-Link zeigt («intern», Kanal share im
 # Katalog permissions/catalog.json). Vertrauliche Aufträge sind über den Link nicht erreichbar; die
-# Datenbank-Policy abgabebox_classification (Haupt-Backend, Migration 1110) erzwingt dasselbe.
+# Datenbank-Policy abgabebox_classification (Haupt-Backend, Migration 1120) erzwingt dasselbe.
 SHAREABLE_LEVEL = 1
 
 
