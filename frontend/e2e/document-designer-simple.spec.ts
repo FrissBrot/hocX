@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 
 // Dokument-Designer, Modus «Einfach» (Designer direkt gestalten D1/D5, 1.15): Reiter Design, Inhalt und
 // Seite links, Vorschau als Arbeitsfläche, Ebenen und «PDF herunterladen» in der Werkzeugleiste. Ein
-// Klick in die Vorschau öffnet den Reiter «Inhalt» mit dem passenden Baustein; Abschnitte lassen sich
+// Klick in die Vorschau öffnet die Kontextleiste am Element (D2), «Mehr» den Reiter «Inhalt»; Abschnitte lassen sich
 // per Tastatur (Alt+Pfeil) verschieben. Legt Screenshots ab (Light/Dark, 1440 px; Hinweis bei 390 px).
 
 test("Einfach-Modus: Reiter, Stil, Baustein per Klick in der Vorschau, Kopfzeile «Logo mittig»", async ({ page }) => {
@@ -32,10 +32,33 @@ test("Einfach-Modus: Reiter, Stil, Baustein per Klick in der Vorschau, Kopfzeile
       await page.screenshot({ path: `test-results/designer-simple-${theme}-1440.png` });
 
       await panel.getByRole("radio", { name: "Siegel" }).click();
-      await page.locator(".studio-preview-hit").last().click();
+      // D2: Klick auf ein Element öffnet die Kontextleiste daran (Fokus in der Leiste)
+      const body = page.locator('.studio-preview-hit:not([data-hit^="master:"]):not([data-hit^="source:"]):not([aria-label="Titelseite"])').last();
+      await body.click();
+      const bar = page.getByRole("toolbar", { name: /^Optionen für/ });
+      await expect(bar).toBeVisible();
+      await expect(bar.locator("button:focus")).toHaveCount(1);
+      await expect(panel.getByRole("tab", { name: "Design" })).toHaveAttribute("aria-selected", "true");
+      await page.screenshot({ path: `test-results/designer-simple-bar-${theme}-1440.png` });
+      // Escape schliesst, der Fokus kehrt zum Element zurück; Enter öffnet wieder
+      await page.keyboard.press("Escape");
+      await expect(bar).toHaveCount(0);
+      await expect(body).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(bar).toBeVisible();
+      await bar.getByRole("button", { name: "Mehr" }).click();
       await expect(panel.getByRole("tab", { name: "Inhalt" })).toHaveAttribute("aria-selected", "true");
       await expect(panel.locator(".studio-simple-block-open")).toHaveCount(1);
       await page.screenshot({ path: `test-results/designer-simple-content-${theme}-1440.png` });
+      // Logo und Kopfzeile haben eigene Klickflächen (Positionsmarken master:*)
+      for (const [mark, name] of [["master:logo", "Logo"], ["master:header", "Kopfzeile"]] as const) {
+        const target = page.locator(`[data-hit="${mark}"]`).first();
+        if ((await target.count()) === 0) continue;
+        await target.click();
+        await expect(page.getByRole("toolbar", { name: `Optionen für «${name}»` })).toBeVisible();
+        await page.screenshot({ path: `test-results/designer-simple-bar-${mark.slice(7)}-${theme}-1440.png` });
+        await page.keyboard.press("Escape");
+      }
 
       // Baustein-Kachel fügt nach dem gewählten Abschnitt ein; Abschnitt mit Alt+Pfeil verschieben
       const blocks = await panel.locator(".studio-simple-block").count();

@@ -229,6 +229,21 @@
         },
         "style": {
           "label": "Présentation"
+        },
+        "open_only": {
+          "label": "Tâches ouvertes uniquement",
+          "help": "Les tâches terminées sont omises",
+          "short": "Ouvertes seulement"
+        },
+        "columns": {
+          "label": "Colonnes",
+          "option": {
+            "status": "Statut",
+            "assignee": "Responsable",
+            "due": "Échéance",
+            "protocol": "Procès-verbal",
+            "tags": "Tags"
+          }
         }
       },
       "attendance": {
@@ -287,11 +302,29 @@
       "title": {
         "text": {
           "label": "Titre"
+        },
+        "align": {
+          "label": "Alignement"
+        },
+        "size": {
+          "label": "Taille"
+        },
+        "color": {
+          "label": "Couleur"
         }
       },
       "subtitle": {
         "text": {
           "label": "Sous-titre"
+        },
+        "align": {
+          "label": "Alignement"
+        },
+        "size": {
+          "label": "Taille"
+        },
+        "color": {
+          "label": "Couleur"
         }
       },
       "heading": {

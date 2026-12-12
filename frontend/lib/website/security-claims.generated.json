@@ -5,9 +5,9 @@
   "repository_url": "https://github.com/FrissBrot/hocX",
   "report_url": "https://github.com/FrissBrot/hocX/security/advisories/new",
   "register": {
-    "umgesetzt": 50,
+    "umgesetzt": 52,
     "teilweise": 16,
-    "geplant": 10,
+    "geplant": 8,
     "akzeptiert": 8,
     "offen": 18,
     "total": 102
@@ -1527,10 +1527,10 @@
         "it": "Azione delicata"
       },
       "outcome": {
-        "de": "Erneut bestätigen: Passkey, App-Code oder Passwort",
-        "en": "Confirm again: passkey, app code or password",
-        "fr": "Confirmer à nouveau : passkey, code d’application ou mot de passe",
-        "it": "Confermare di nuovo: passkey, codice app o password"
+        "de": "Erneut bestätigen: Passkey, App-Code oder Passwort (Verwaltung: nur Passkey)",
+        "en": "Confirm again: passkey, app code or password (administration: passkey only)",
+        "fr": "Confirmer à nouveau : passkey, code d’application ou mot de passe (administration : passkey uniquement)",
+        "it": "Confermare di nuovo: passkey, codice app o password (amministrazione: solo passkey)"
       },
       "text": {
         "de": "Rollen, Exporte, Sicherheitseinstellungen",
@@ -1643,31 +1643,76 @@
         "it": "Passkey obbligatoria"
       },
       "text": {
-        "de": "Organisationen können für alle oder einzelne Rollen Passkeys verlangen. Bestehende Konten richten den Passkey innerhalb einer kurzen Übergangsfrist ein; danach melden sie sich nur noch mit Passkey an und bestätigen nur noch damit.",
-        "en": "Organisations can require passkeys for everyone or for specific roles. Existing accounts set up the passkey within a short transition period; after that they sign in and confirm with a passkey only.",
-        "fr": "Les organisations peuvent exiger des passkeys pour tous ou pour certains rôles. Les comptes existants configurent la passkey dans un court délai de transition ; ensuite, ils se connectent et confirment uniquement avec la passkey.",
-        "it": "Le organizzazioni possono richiedere passkey per tutti o per singoli ruoli. Gli account esistenti configurano la passkey entro un breve periodo di transizione; poi accedono e confermano solo con la passkey."
+        "de": "Wer eine Organisation verwalten darf (Rechte mit MFA-Pflicht) oder eine Rolle mit MFA-Pflicht hat, meldet sich nur mit Passkey an und bestätigt nur damit – fest, ohne Übergangsfrist. Fehlt der Passkey, wird er nach dem bisherigen Faktor eingerichtet, bevor es weitergeht. Zusätzlich können Organisationen Passkeys für alle oder einzelne Rollen verlangen.",
+        "en": "Anyone who may administer an organisation (permissions requiring MFA) or holds a role requiring MFA signs in and confirms with a passkey only – fixed, without a transition period. If the passkey is missing, it is set up after the current factor before continuing. Organisations can also require passkeys for everyone or for specific roles.",
+        "fr": "Toute personne pouvant administrer une organisation (droits exigeant la MFA) ou ayant un rôle exigeant la MFA se connecte et confirme uniquement avec une passkey – de manière fixe, sans délai de transition. S’il manque la passkey, elle est configurée après le facteur actuel avant de continuer. Les organisations peuvent en outre exiger des passkeys pour tous ou certains rôles.",
+        "it": "Chi può amministrare un’organizzazione (diritti con MFA obbligatoria) o ha un ruolo con MFA obbligatoria accede e conferma solo con una passkey – in modo fisso, senza periodo di transizione. Se manca la passkey, viene configurata dopo il fattore attuale prima di continuare. Le organizzazioni possono inoltre richiedere passkey per tutti o per singoli ruoli."
       },
       "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/core/passkey_policy.py",
+          "label": "def rule_requires_passkey"
+        },
         {
           "type": "code",
           "path": "backend/app/core/passkey_policy.py",
           "label": "def passkey_only"
         },
         {
-          "type": "code",
-          "path": "backend/app/core/passkey_policy.py",
-          "label": "def passkey_grace_until"
+          "type": "test",
+          "path": "backend/tests/test_passkey_admin_rule.py",
+          "label": "test_admin_is_passkey_only_without_any_tenant_switch"
         },
         {
           "type": "test",
-          "path": "backend/tests/test_passkey_policy.py",
-          "label": "test_existing_totp_account_has_grace_then_must_set_up_a_passkey"
+          "path": "backend/tests/test_passkey_admin_rule.py",
+          "label": "test_existing_admin_with_totp_has_no_grace_and_sets_up_a_passkey_after_the_factor"
         },
         {
           "type": "test",
           "path": "backend/tests/test_passkey_policy.py",
           "label": "test_role_policy_applies_only_to_holders_of_the_role"
+        }
+      ]
+    },
+    {
+      "id": "ACC-C-RESET",
+      "section": "konten",
+      "slot": "card",
+      "status": "vorhanden",
+      "title": {
+        "de": "Passkey verloren",
+        "en": "Lost passkey",
+        "fr": "Passkey perdue",
+        "it": "Passkey persa"
+      },
+      "text": {
+        "de": "Zurücksetzen kann nur eine zweite Person mit Admin-Rechten oder – ohne sie – der hocX-Support nach einer Identitätsprüfung und 24 Stunden Wartefrist, die die Organisation abbrechen kann. Der neue Passkey entsteht nur mit einem Einmal-Link an die hinterlegte Adresse und dem Passwort; alle anderen Admins werden informiert, heikle Aktionen sind danach vorübergehend gesperrt.",
+        "en": "Only a second person with admin permissions or – without one – hocX support can reset, after an identity check and a 24-hour waiting period the organisation can cancel. The new passkey is only created with a one-time link to the stored address plus the password; all other admins are informed, and sensitive actions are temporarily blocked afterwards.",
+        "fr": "Seule une deuxième personne avec des droits d’admin ou – à défaut – le support hocX peut réinitialiser, après une vérification de l’identité et un délai d’attente de 24 heures que l’organisation peut annuler. La nouvelle passkey n’est créée qu’avec un lien unique envoyé à l’adresse enregistrée et le mot de passe ; tous les autres admins sont informés et les actions sensibles sont ensuite temporairement bloquées.",
+        "it": "Può reimpostare solo una seconda persona con diritti di admin o – in sua assenza – il supporto hocX, dopo una verifica dell’identità e un periodo di attesa di 24 ore che l’organizzazione può annullare. La nuova passkey nasce solo con un link monouso all’indirizzo registrato e la password; tutti gli altri admin vengono informati e le azioni delicate sono poi temporaneamente bloccate."
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/services/passkey_reset_service.py",
+          "label": "def require_link"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/services/passkey_reset_service.py",
+          "label": "def schedule_support_reset"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_passkey_reset_paths.py",
+          "label": "test_admin_reset_mails_a_link_and_the_new_passkey_needs_it"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_passkey_reset_paths.py",
+          "label": "test_support_reset_waits_and_any_admin_can_cancel"
         }
       ]
     },
@@ -1778,10 +1823,10 @@
         "it": "Nuovo fattore con periodo di attesa"
       },
       "text": {
-        "de": "Kommt zu einem bestehenden Faktor ein weiterer hinzu, kann das Konto vorübergehend keine anderen Faktoren entfernen und die Login-Adresse nicht ändern; der neue Faktor gilt so lange nicht als Bestätigung.",
-        "en": "If another factor is added to an existing one, the account temporarily cannot remove other factors or change the login address; meanwhile the new factor does not count as confirmation.",
-        "fr": "Si un facteur supplémentaire s’ajoute à un facteur existant, le compte ne peut temporairement ni retirer d’autres facteurs ni changer l’adresse de connexion ; entre-temps, le nouveau facteur ne vaut pas confirmation.",
-        "it": "Se a un fattore esistente se ne aggiunge un altro, l’account non può temporaneamente rimuovere altri fattori né cambiare l’indirizzo di accesso; nel frattempo il nuovo fattore non vale come conferma."
+        "de": "Kommt zu einem bestehenden Faktor ein weiterer hinzu, kann das Konto vorübergehend keine anderen Faktoren entfernen und die Login-Adresse nicht ändern; der neue Faktor gilt so lange nicht als Bestätigung. Ausgenommen ist nur ein zweiter Passkey direkt nach der Ersteinrichtung, in der Sitzung dieser Anmeldung.",
+        "en": "If another factor is added to an existing one, the account temporarily cannot remove other factors or change the login address; meanwhile the new factor does not count as confirmation. The only exception is a second passkey added right after the first setup, in the session of that sign-in.",
+        "fr": "Si un facteur supplémentaire s’ajoute à un facteur existant, le compte ne peut temporairement ni retirer d’autres facteurs ni changer l’adresse de connexion ; entre-temps, le nouveau facteur ne vaut pas confirmation. Seule exception : une deuxième passkey ajoutée juste après la première configuration, dans la session de cette connexion.",
+        "it": "Se a un fattore esistente se ne aggiunge un altro, l’account non può temporaneamente rimuovere altri fattori né cambiare l’indirizzo di accesso; nel frattempo il nuovo fattore non vale come conferma. Unica eccezione: una seconda passkey aggiunta subito dopo la prima configurazione, nella sessione di quell’accesso."
       },
       "evidence": [
         {
@@ -1798,6 +1843,11 @@
           "type": "test",
           "path": "backend/tests/test_factor_veto.py",
           "label": "test_cooled_factor_cannot_confirm_while_an_older_one_exists"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_passkey_admin_rule.py",
+          "label": "test_second_passkey_skips_cooldown_only_in_the_session_after_the_first"
         }
       ]
     },
@@ -2013,10 +2063,10 @@
       "slot": "detail",
       "status": "vorhanden",
       "text": {
-        "de": "Kalender-Abo (CalDAV) mit eigenem App-Passwort je Gerät, nur als Hash gespeichert und jederzeit widerrufbar",
-        "en": "Calendar subscription (CalDAV) with its own app password per device, stored only as a hash and revocable at any time",
-        "fr": "Abonnement calendrier (CalDAV) avec mot de passe d’application propre à chaque appareil, enregistré uniquement sous forme de hachage et révocable à tout moment",
-        "it": "Abbonamento al calendario (CalDAV) con una password app per dispositivo, salvata solo come hash e revocabile in ogni momento"
+        "de": "Kalender-Abo (CalDAV) mit eigenem App-Passwort je Gerät, nur als Hash gespeichert und jederzeit widerrufbar; ohne fälligen zweiten Faktor bzw. Passkey liefern Abo und CalDAV nichts",
+        "en": "Calendar subscription (CalDAV) with its own app password per device, stored only as a hash and revocable at any time; while a required second factor or passkey is overdue, subscription and CalDAV return nothing",
+        "fr": "Abonnement calendrier (CalDAV) avec mot de passe d’application propre à chaque appareil, enregistré uniquement sous forme de hachage et révocable à tout moment ; tant qu’un second facteur ou une passkey obligatoire manque, abonnement et CalDAV ne livrent rien",
+        "it": "Abbonamento al calendario (CalDAV) con una password app per dispositivo, salvata solo come hash e revocabile in ogni momento; finché manca un secondo fattore o una passkey obbligatori, abbonamento e CalDAV non restituiscono nulla"
       },
       "evidence": [
         {
@@ -2028,6 +2078,11 @@
           "type": "test",
           "path": "backend/tests/test_caldav.py",
           "label": "test_password_is_only_stored_as_hash"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_passkey_channels.py",
+          "label": "test_feed_and_caldav_return_nothing_while_passkey_setup_is_due"
         }
       ]
     },
@@ -2061,16 +2116,35 @@
       "slot": "limit",
       "status": "grenze",
       "text": {
-        "de": "Phishing-resistent ist die Anmeldung mit Passkey. Passwort und App-Code schützen deutlich besser als ein Passwort allein, aber nicht gleich stark; mit der Passkey-Pflicht kann Ihre Organisation den Passkey verlangen.",
-        "en": "Signing in with a passkey is phishing-resistant. Password plus app code protects far better than a password alone, but not as strongly; with the passkey requirement your organisation can insist on passkeys.",
-        "fr": "La connexion par passkey résiste à l’hameçonnage. Mot de passe et code d’application protègent bien mieux qu’un mot de passe seul, mais pas autant ; avec la passkey obligatoire, votre organisation peut l’exiger.",
-        "it": "L’accesso con passkey resiste al phishing. Password e codice app proteggono molto meglio di una sola password, ma non altrettanto; con la passkey obbligatoria la vostra organizzazione può richiederla."
+        "de": "Phishing-resistent ist die Anmeldung mit Passkey; für Konten mit Verwaltungsrechten ist sie Pflicht. Passwort und App-Code schützen deutlich besser als ein Passwort allein, aber nicht gleich stark; für weitere Rollen kann Ihre Organisation den Passkey verlangen.",
+        "en": "Signing in with a passkey is phishing-resistant; it is mandatory for accounts with administrative permissions. Password plus app code protects far better than a password alone, but not as strongly; your organisation can require passkeys for further roles.",
+        "fr": "La connexion par passkey résiste à l’hameçonnage ; elle est obligatoire pour les comptes avec droits d’administration. Mot de passe et code d’application protègent bien mieux qu’un mot de passe seul, mais pas autant ; votre organisation peut exiger la passkey pour d’autres rôles.",
+        "it": "L’accesso con passkey resiste al phishing; è obbligatorio per gli account con diritti di amministrazione. Password e codice app proteggono molto meglio di una sola password, ma non altrettanto; la vostra organizzazione può richiederla per altri ruoli."
       },
       "evidence": [
         {
           "type": "code",
           "path": "backend/app/core/passkey_policy.py",
           "label": "phishing-resistente"
+        }
+      ]
+    },
+    {
+      "id": "ACC-LIM-RESET",
+      "section": "konten",
+      "slot": "limit",
+      "status": "grenze",
+      "text": {
+        "de": "Geht jeder Passkey verloren, stützt sich die Wiederherstellung auf den Zugang zum E-Mail-Postfach, das Passwort und eine Prüfung durch Menschen. Synchronisierte Passkeys sind so sicher wie das Konto beim Anbieter, der sie synchronisiert.",
+        "en": "If every passkey is lost, recovery relies on access to the mailbox, the password and a check by people. Synced passkeys are as secure as the account with the provider that syncs them.",
+        "fr": "Si toutes les passkeys sont perdues, la récupération repose sur l’accès à la boîte e-mail, le mot de passe et une vérification humaine. Les passkeys synchronisées sont aussi sûres que le compte chez le fournisseur qui les synchronise.",
+        "it": "Se si perdono tutte le passkey, il ripristino si basa sull’accesso alla casella e-mail, sulla password e su una verifica da parte di persone. Le passkey sincronizzate sono sicure quanto l’account presso il fornitore che le sincronizza."
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/services/passkey_reset_service.py",
+          "label": "Keine Wiederherstellungscodes"
         }
       ]
     },
@@ -2471,6 +2545,50 @@
           "type": "test",
           "path": "backend/tests/test_protocol_classification.py",
           "label": "test_raise_lower_and_guards"
+        }
+      ]
+    },
+    {
+      "id": "MT-D-CLASSIFICATION-EXITS",
+      "section": "mandanten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Vertrauliche Inhalte verlassen hocX nicht über Wege ohne Anmeldung: Freigabe-Links, Kalender-Abos und die Claude-Verbindung zeigen höchstens die Stufe «intern» – geprüft beim Anlegen und bei jedem Abruf. Vorschauen im Browser werden ebenfalls bei jedem Abruf neu geprüft",
+        "en": "Confidential content does not leave hocX through channels without login: share links, calendar subscriptions and the Claude connection show at most the level «internal» – checked on creation and on every request. Previews in the browser are also checked again on every request",
+        "fr": "Les contenus confidentiels ne quittent pas hocX par des voies sans connexion : les liens de partage, les abonnements de calendrier et la connexion Claude affichent au plus le niveau « interne » – vérifié à la création et à chaque accès. Les aperçus dans le navigateur sont eux aussi revérifiés à chaque accès",
+        "it": "I contenuti confidenziali non lasciano hocX attraverso canali senza accesso: link di condivisione, abbonamenti al calendario e la connessione Claude mostrano al massimo il livello «interno» – verificato alla creazione e a ogni richiesta. Anche le anteprime nel browser vengono verificate di nuovo a ogni richiesta"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/services/share_link_service.py",
+          "label": "def ensure_shareable_files"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/claude_access/policy.py",
+          "label": "def classification_allowed"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_classification_hard_limits.py",
+          "label": "test_internal_files_stay_shareable_and_upgraded_files_disappear_on_delivery"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_classification_hard_limits.py",
+          "label": "test_calendar_feed_never_shows_confidential_events"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_claude_access_classification.py",
+          "label": "test_confidential_protocol_never_reaches_claude"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_public_exit_classification.py",
+          "label": "test_every_exit_declares_a_cap_of_at_most_internal"
         }
       ]
     },
@@ -4099,10 +4217,10 @@
         "it": "Cosa protegge il mio account dal phishing?"
       },
       "text": {
-        "de": "Am besten ein Passkey: Er funktioniert nur auf der echten hocX-Adresse. Ihre Organisation kann Passkeys für alle oder einzelne Rollen verlangen. Mit Passwort und App-Code sind Sie gut geschützt, aber nicht gleich stark.",
-        "en": "Ideally a passkey: it only works on the genuine hocX address. Your organisation can require passkeys for everyone or for specific roles. Password plus app code protects you well, but not as strongly.",
-        "fr": "Idéalement une passkey : elle ne fonctionne que sur la véritable adresse hocX. Votre organisation peut exiger des passkeys pour tous ou certains rôles. Avec mot de passe et code d’application, vous êtes bien protégé, mais pas autant.",
-        "it": "Idealmente una passkey: funziona solo sul vero indirizzo hocX. La vostra organizzazione può richiedere passkey per tutti o per singoli ruoli. Con password e codice app siete ben protetti, ma non altrettanto."
+        "de": "Am besten ein Passkey: Er funktioniert nur auf der echten hocX-Adresse. Wer eine Organisation verwaltet, meldet sich immer mit Passkey an; für weitere Rollen kann Ihre Organisation ihn verlangen. Mit Passwort und App-Code sind Sie gut geschützt, aber nicht gleich stark.",
+        "en": "Ideally a passkey: it only works on the genuine hocX address. Anyone who administers an organisation always signs in with a passkey; your organisation can require it for further roles. Password plus app code protects you well, but not as strongly.",
+        "fr": "Idéalement une passkey : elle ne fonctionne que sur la véritable adresse hocX. Les personnes qui administrent une organisation se connectent toujours avec une passkey ; votre organisation peut l’exiger pour d’autres rôles. Avec mot de passe et code d’application, vous êtes bien protégé, mais pas autant.",
+        "it": "Idealmente una passkey: funziona solo sul vero indirizzo hocX. Chi amministra un’organizzazione accede sempre con una passkey; la vostra organizzazione può richiederla per altri ruoli. Con password e codice app siete ben protetti, ma non altrettanto."
       },
       "evidence": [
         {
@@ -4114,6 +4232,11 @@
           "type": "test",
           "path": "backend/tests/test_passkey_policy.py",
           "label": "test_role_policy_applies_only_to_holders_of_the_role"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_passkey_admin_rule.py",
+          "label": "test_admin_is_passkey_only_without_any_tenant_switch"
         }
       ]
     },

@@ -531,6 +531,11 @@ SECURITY_KEYS = {
     ("security.email_change_requested", True): "email.security.label.emailChangeRequestedByAdmin",
     # Datenhoheit hitobito (1.12): neue Login-Adresse aus dem Mitglieder-Abgleich
     ("security.email_change_requested", "hitobito"): "email.security.label.emailChangeRequestedHitobito",
+    # Passkey-Pflicht (1.15): Hinweis an die anderen Admins (Variante im payload, account.security_items_for)
+    ("security.passkey_reset_notice", "reset"): "email.security.label.passkeyResetByAdmin",
+    ("security.passkey_reset_notice", "support_scheduled"): "email.security.label.passkeySupportScheduled",
+    ("security.passkey_reset_notice", "support_cancelled"): "email.security.label.passkeySupportCancelled",
+    ("security.passkey_reset_notice", "support_done"): "email.security.label.passkeySupportDone",
 }
 
 
@@ -681,6 +686,29 @@ def render_account(
             brand=brand, label=via, card=_card("".join(html_parts)),
             footer=_footer(lang, tenant_name, base_url=base_url, can_login=can_login, settings=False), plain=plain,
         )
+    if group == "account.passkey_reset":
+        # Notweg der Passkey-Pflicht (1.15): Einrichtungslink nach dem Zurücksetzen der Passkeys
+        item = items[-1]
+        intro = text(lang, "email.account.passkeyResetIntro", tenant=tenant_name)
+        validity = text(lang, "email.account.passkeyResetValidity", hours=item["valid_hours"])
+        action = text(lang, "email.account.passkeyResetAction")
+        ignore = text(lang, "email.account.passkeyResetIgnore", tenant=tenant_name)
+        fallback = text(lang, "email.account.linkFallback", url=item["link"])
+        html_parts = [
+            _kicker(text(lang, "email.kicker.security"), RED),
+            _title(action),
+            _greeting(greeting, intro),
+            _button(action, item["link"]),
+            _p(escape(validity), size=13, color=MUTED, margin="10px 0 16px"),
+            _box(escape(ignore), background=RED_SOFT, color=RED_DARK, weight=600),
+            f'<p style="margin:0;font-family:{SANS};font-size:12px;line-height:1.5;color:{SUBTLE};word-break:break-all">{escape(fallback)}</p>',
+        ]
+        plain = [greeting, "", intro, "", f"{action}: {item['link']}", "", validity, "", ignore, ""]
+        return _finish(
+            subject=text(lang, "email.account.passkeyResetSubject", tenant=tenant_name),
+            brand=brand, label=via, card=_card("".join(html_parts)),
+            footer=_footer(lang, tenant_name, base_url=base_url, can_login=can_login, settings=False), plain=plain,
+        )
     if group in ("account.email_change", "account.login_confirm"):
         # Bestätigung einer Login-Adresse (1.10): nur Link + Gültigkeit, kein Hinweis darauf, ob
         # die Adresse schon anderswo verwendet wird (das zeigt erst die Seite nach dem Klick).
@@ -722,7 +750,8 @@ def render_account(
         else:
             # {source}: Name der Datenbank (MiData, jubla.db, cevi.db bzw. Verbindungsname), nie «hitobito»
             rows = [Row(title=text(lang, SECURITY_KEYS[(item["kind"], item.get("source") or item["by_admin"])],
-                                   source=item.get("source_name") or text(lang, "email.security.sourceFallback")),
+                                   source=item.get("source_name") or text(lang, "email.security.sourceFallback"),
+                                   person=item.get("person") or "", actor=item.get("actor") or ""),
                         right=_local_time(item["at"]), marker="none") for item in items]
             intro = text(lang, "email.security.intro", tenant=tenant_name)
             subject = text(lang, "email.security.subject", tenant=tenant_name)

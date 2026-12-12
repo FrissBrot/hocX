@@ -1,4 +1,4 @@
-"""Deploy-naher Migrationstest für 1080_protocol_classification.
+"""Deploy-naher Migrationstest für 1100_protocol_classification.
 
 Bildet den Deploy ab (backend/tests/migration_deploy.py): Stand des letzten Release-Tags (1010_log_chain_verify_batches),
 Daten in ALLEN von der Migration berührten Tabellen, dann ``alembic upgrade head`` in einer
@@ -15,14 +15,14 @@ pytestmark = pytest.mark.serial
 
 # Stand des letzten Release-Tags v1.14.0 (beim Anlegen ermittelt; bei Rebase auf neueren Release anpassen)
 BASE_REVISION = "1010_log_chain_verify_batches"
-REVISION = "1080_protocol_classification"
+REVISION = "1100_protocol_classification"
 
 
 def _seed(engine) -> dict:
     """Abgeschlossenes Protokoll mit Ein-/Austritten (Personaldaten), eines ohne heiklen Inhalt und
     einen Entwurf - die Migration fügt Spalten an protocol und hält die Inhaltsstufe fest."""
     with engine.begin() as conn:
-        tenant = conn.execute(text("INSERT INTO tenant (name) VALUES ('Migration Org 1080') RETURNING id")).scalar_one()
+        tenant = conn.execute(text("INSERT INTO tenant (name) VALUES ('Migration Org 1100') RETURNING id")).scalar_one()
         template = conn.execute(text("INSERT INTO template (tenant_id, name) VALUES (:t, 'Vorstand') RETURNING id"), {"t": tenant}).scalar_one()
         protocols = {}
         for key, number, status in (("personal", "M-1", "abgeschlossen"), ("plain", "M-2", "abgeschlossen"), ("draft", "M-3", "geplant")):
@@ -66,7 +66,7 @@ def _assert_upgraded(engine, ids: dict) -> None:
 
 
 def test_deploy_upgrade_from_last_release_downgrade_and_upgrade_again():
-    with deploy_db("m1080") as (url, engine):
+    with deploy_db("m1100") as (url, engine):
         head = version(engine)
         ids = deploy_upgrade(url, engine, BASE_REVISION, _seed)
         _assert_upgraded(engine, ids)

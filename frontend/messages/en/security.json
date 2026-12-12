@@ -91,7 +91,15 @@
     "totpDoneText": "From your next login you can also use a code from the app. You will receive a security email.",
     "makeDefault": "Make sign-in default: {method}",
     "cooldownTitle": "New factor: 24-hour protection period",
-    "cooldownNotice": "Another second factor was added. Until {until} you can't remove other factors or change your login email, and you confirm sensitive actions only with your previous factors. If this wasn't you, use the “This wasn't me” link in the email."
+    "cooldownNotice": "Another second factor was added. Until {until} you can't remove other factors or change your login email, and you confirm sensitive actions only with your previous factors. If this wasn't you, use the “This wasn't me” link in the email.",
+    "passkeyLocked": "Locked",
+    "passkeySynced": "Synced",
+    "passkeyDeviceBound": "This device only",
+    "secondPasskeyTitle": "Add a second passkey",
+    "secondPasskeyText": "Add a second passkey – on another device or a security key. If you lose a device, you can still get in with it.",
+    "supportResetPending": "hocX support will reset your passkeys on {date}. If you didn't request this, cancel it.",
+    "supportResetCancel": "Cancel reset",
+    "supportResetCancelled": "Planned reset cancelled"
   },
   "mfaAdminModal": {
     "loadFailed": "MFA data could not be loaded",
@@ -110,7 +118,20 @@
     "noFactors": "No MFA factors present.",
     "setUpAt": "Set up: {date}",
     "lastUsedAt": "Last used: {date}",
-    "delete": "Delete"
+    "delete": "Delete",
+    "resetLinkSent": "Setup link sent",
+    "actionFailed": "That didn't work",
+    "supportResetCancelled": "Planned reset cancelled",
+    "supportResetConfirm": "Plan a reset of the passkeys? It runs in 24 hours; the organisation is informed and can cancel it.",
+    "supportResetSchedule": "Plan reset",
+    "supportResetScheduled": "Reset planned",
+    "supportResetPending": "hocX support will reset the passkeys of this account on {date}.",
+    "supportResetCancel": "Cancel reset",
+    "resetPending": "The passkeys were reset. The person sets up a new one with the link in their email and their password.",
+    "resetLinkResend": "Send setup link again",
+    "supportResetIntro": "A passkey is required for this account. Support only resets after verifying the identity through a stored callback channel, with a 24-hour waiting period.",
+    "supportResetReason": "Reason",
+    "supportResetNote": "Verification note (how was the identity confirmed?)"
   },
   "passwordChange": {
     "title": "Change password",
@@ -189,7 +210,7 @@
     "hitobito_managed": "These details are managed in {source} and can only be changed there.",
     "no_suggestion": "There is no suggestion for the login email.",
     "passkey_policy_own_passkey_missing": "Set up a passkey for your own account first (Profile › Security).",
-    "passkey_last_required": "Your organisation requires a passkey – you can't remove the last one.",
+    "passkey_last_required": "A passkey is required for your account – you can't remove the last one.",
     "passkey_required": "Your organisation requires your passkey for this.",
     "action_confirmation_required": "This action was not confirmed.",
     "reset_cooldown": "After resetting your password, this action is temporarily locked.",
@@ -201,7 +222,15 @@
     "login_credentials_required": "An account needs an email address and a password to log in.",
     "left_before_joined": "The exit date must not be before the entry date.",
     "password_without_login": "A password only exists together with a login. Turn on the login first.",
-    "roles_ambiguous": "Please specify either roles or a standard role, not both."
+    "roles_ambiguous": "Please specify either roles or a standard role, not both.",
+    "passkey_locked": "Your passkey was locked as a precaution. An admin of your organisation can reset your access.",
+    "passkey_reset_link_required": "Your passkeys were reset. First open the “Set up a new passkey” link from the email to your sign-in address.",
+    "passkey_reset_link_invalid": "The setup link is invalid or has expired. Ask an admin of your organisation to send it again.",
+    "mfa_reset_email_change_pending": "A change of the sign-in address is pending for this account. Access can only be reset afterwards.",
+    "mfa_reset_second_admin_available": "This organisation has another person with admin permissions. They reset the access.",
+    "support_reset_required": "A passkey is required for this account. Plan the reset with a reason and verification note.",
+    "passkey_reset_not_pending": "No new setup is pending for this account.",
+    "support_reset_reason_required": "Reason and verification note are required."
   },
   "grace": {
     "title": "Second factor becomes mandatory",

@@ -2,7 +2,7 @@
 // compiler.py) und setzt Seiten, Seitenvorlagen (Kopf, Fuss, Hintergrund), Titelseite und die
 // Inhaltssegmente. Gestaltung kommt ausschliesslich aus den Daten (Brand-Profil, Vorlage).
 
-#import "theme.typ": make-ctx
+#import "theme.typ": box-mark, make-ctx, node-mark
 #import "layout.typ": render-marked, render-node, render-nodes, verify-block
 #import "lib/core.typ": restriction-note
 
@@ -42,11 +42,15 @@
   // «Logo mittig» (Studio, 1.15): Logo zentriert über der Zeile der Seitenvorlage
   let center-logo = if slot == "header" { brand.at("header_logo_center", default: none) } else { none }
   if not hidden and not off and (node != none or center-logo != none) {
+    // Positionsmarken der Kopf-/Fusszeile und ihres Logos (Designer D2, nur Vorschau)
+    node-mark(ctx, "master:" + slot, "start")
     if center-logo != none {
-      align(center, image("/" + center-logo, height: 9mm, fit: "contain"))
+      let scale = brand.at("header_logo_scale", default: 1)
+      align(center, box-mark(ctx, "master:logo", image("/" + center-logo, height: 9mm * scale, fit: "contain")))
       if node != none { v(1mm, weak: true) }
     }
     if node != none { render-node(ctx, node) }
+    node-mark(ctx, "master:" + slot, "end")
   }
 }
 

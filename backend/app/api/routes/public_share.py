@@ -35,6 +35,7 @@ from app.schemas.files import PublicShareFile, PublicShareRead
 from app.services import photo_album_share_service, share_link_service, video_service
 from app.services.video_container import patch_chunks
 from app.services.upload_pipeline import safe_entry_name
+from app.core.http_cache import REVALIDATE, not_modified, revalidated_file_response
 from app.core.storage import ABGABEBOX, MAIN, get_object_store, object_response, read_bytes_or_404, safe_suffix, write_object_to_zip
 from app.services.file_service import FileService
 from app.services.stored_file_location import abgabebox_stored_file_ids, namespace_for_stored_file
@@ -216,6 +217,16 @@ def _public_file_response(
             filename=stored_file.original_name if attachment else None, attachment=attachment, headers=headers,
             not_found_detail="File missing on filesystem",
         )
+    # Prüfung je Abruf (R-17) ohne erneutes Bereinigen: ETag aus der Speicherfassung und der Policy des
+    # Links; Link und Datei sind hier schon geprüft (resolve_active, link_contains_file)
+    namespace = namespace_for_stored_file(db, stored_file)
+    info = get_object_store().head(namespace, stored_file.storage_path)
+    etag = f'"{info.etag}-pub{int(policy.capture_date)}{int(policy.camera)}{int(policy.location)}"' if info is not None and info.etag else None
+    unchanged = not_modified(request, etag, headers)
+    if unchanged is not None:
+        return unchanged
+    if etag is not None:
+        headers = {**headers, "ETag": etag}
     disposition = {"filename": stored_file.original_name, "content_disposition_type": "attachment"} if attachment else {}
     # Gefilterte Kopie auf der Platte statt Response(bytes), damit FileResponse weiterhin
     # Content-Disposition (inkl. Umlaut-Dateinamen) und Range-Requests uebernimmt.
@@ -492,7 +503,7 @@ def get_public_share_thumbnail(token: str, file_id: uuid.UUID, request: Request,
     link = _resolve_link_or_404(db, token)
     stored_file = _resolve_file_or_404(db, link, file_id)
     if is_video_mime(stored_file.mime_type):
-        return _video_still(db, stored_file, "thumbnail")
+        return _video_still(db, stored_file, "thumbnail", request)
     if not (stored_file.mime_type or "").startswith("image/"):
         # Dokumente: erste Seite aus der Dokument-Pipeline (selbst erzeugtes PNG), sonst 404.
         preview, _page_count = _document_previews(db, [stored_file]).get(stored_file.id, (None, None))
@@ -500,27 +511,26 @@ def get_public_share_thumbnail(token: str, file_id: uuid.UUID, request: Request,
             raise HTTPException(status_code=404, detail="Keine Vorschau verfügbar")
         return release_for_stream(db, object_response(
             request, namespace_for_stored_file(db, preview), preview.storage_path, media_type="image/png",
-            headers={**NO_INDEX_HEADERS, "X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=3600"},
+            headers={**NO_INDEX_HEADERS, "X-Content-Type-Options": "nosniff", "Cache-Control": REVALIDATE},
             not_found_detail="Keine Vorschau verfügbar",
         ))
     thumbnail_path = service.ensure_thumbnail(db, stored_file, settings.storage_root)
     if thumbnail_path is None:
         raise HTTPException(status_code=404, detail="Keine Vorschau verfügbar")
-    return release_for_stream(db, FileResponse(
-        path=thumbnail_path,
-        media_type="image/jpeg",
-        headers={**NO_INDEX_HEADERS, "X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=604800, immutable"},
+    # Prüfung je Abruf (R-17, K4): widerrufene Links und hochgestufte Dateien wirken sofort, auch im
+    # Browser-Cache; unverändert antwortet der Server mit 304 ohne Inhalt
+    return release_for_stream(db, revalidated_file_response(
+        request, thumbnail_path, media_type="image/jpeg", headers={**NO_INDEX_HEADERS, "X-Content-Type-Options": "nosniff"},
     ))
 
 
-def _video_still(db: Session, stored_file: StoredFile, kind: str):
+def _video_still(db: Session, stored_file: StoredFile, kind: str, request: Request | None = None):
     """Standbild eines Videos aus dem Cache des media-workers (ohne Metadaten), nie im Request erzeugt."""
     path = video_service.cached_still(stored_file, kind)
     if path is None:
         raise HTTPException(status_code=404, detail="Keine Vorschau verfügbar")
-    return release_for_stream(db, FileResponse(
-        path=path, media_type="image/jpeg",
-        headers={**NO_INDEX_HEADERS, "X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=3600"},
+    return release_for_stream(db, revalidated_file_response(
+        request, path, media_type="image/jpeg", headers={**NO_INDEX_HEADERS, "X-Content-Type-Options": "nosniff"},
     ))
 
 
@@ -532,7 +542,7 @@ def get_public_share_poster(token: str, file_id: uuid.UUID, request: Request, db
     stored_file = _resolve_file_or_404(db, link, file_id)
     if not is_video_mime(stored_file.mime_type):
         raise HTTPException(status_code=404, detail="Keine Vorschau verfügbar")
-    return _video_still(db, stored_file, "poster")
+    return _video_still(db, stored_file, "poster", request)
 
 
 @router.get("/public/share/{token}/files/{file_id}/view")
@@ -555,7 +565,7 @@ def view_public_share_file(token: str, file_id: uuid.UUID, request: Request, db:
     if stored_file.mime_type not in _INLINE_IMAGE_TYPES:
         raise HTTPException(status_code=404, detail="Keine Ansicht verfügbar")
     return release_for_stream(db, _public_file_response(
-        request, db, link, stored_file, attachment=False, headers={**NO_INDEX_HEADERS, "X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=3600"}
+        request, db, link, stored_file, attachment=False, headers={**NO_INDEX_HEADERS, "X-Content-Type-Options": "nosniff", "Cache-Control": REVALIDATE}
     ))
 
 

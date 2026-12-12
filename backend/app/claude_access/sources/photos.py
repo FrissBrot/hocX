@@ -68,8 +68,8 @@ def protocol_scope_for_user(db: Session, user) -> ProtocolReadScope:
     tenant_id = user.current_tenant_id
     if scope is None:
         # Nur mit meetings.read_drafts - die Rechtekürzung lässt es nie durch. Fail closed: nur
-        # abgeschlossene Protokolle ohne Lesekreis.
-        return ProtocolReadScope(tenant_id=tenant_id, mode="final")
+        # abgeschlossene Protokolle ohne Lesekreis, höchstens «intern» (Obergrenze des Connectors, K3/K4).
+        return ProtocolReadScope(tenant_id=tenant_id, mode="final", max_level=1)
     # Dieselbe Regel wie die App inkl. Lesekreisen (K2), verschärft auf abgeschlossene
     return scope.only_final()
 
@@ -91,7 +91,7 @@ def _connector_scope(db: Session, principal: Principal) -> ConnectorPhotoScope |
         # «alle» gibt alle eigenen Fotos frei; sonst nur die gewählten Alben/Fotos (ODER)
         album_ids=() if photos.all_photos else tuple(photos.album_ids), file_ids=() if photos.all_photos else tuple(photos.file_ids),
         submission_assignment_ids=assignment_ids, unrestricted=bool(photos.all_photos),
-        exclude_cloud_imports=photos.exclude_cloud_imports,
+        exclude_cloud_imports=photos.exclude_cloud_imports, max_level=principal.clearance.max_level,
     )
 
 
@@ -154,7 +154,8 @@ def albums(db: Session, principal: Principal) -> list[tuple[PhotoAlbum, int]]:
     photos = principal.config.photos
     if photos is None or not photos.has_release():
         return []
-    statement = select(PhotoAlbum).where(PhotoAlbum.tenant_id == principal.tenant_id).order_by(PhotoAlbum.name)
+    # Harte Grenze K4: Alben höchstens «intern» (der Name geht hinaus)
+    statement = select(PhotoAlbum).where(PhotoAlbum.tenant_id == principal.tenant_id, principal.clearance.allows(PhotoAlbum)).order_by(PhotoAlbum.name)
     if photos.album_ids and not photos.all_photos:
         statement = statement.where(PhotoAlbum.id.in_(photos.album_ids))
     result = []
@@ -329,6 +330,8 @@ def attach_albums(db: Session, principal: Principal, items: list) -> None:
         return
     _file_service().attach_album_context(db, principal.tenant_id, items)
     album_ids = {album.id for item in items for album in (item.albums or [])}
-    own = set(db.scalars(select(PhotoAlbum.id).where(PhotoAlbum.id.in_(album_ids), PhotoAlbum.tenant_id == principal.tenant_id))) if album_ids else set()
+    own = set(db.scalars(select(PhotoAlbum.id).where(
+        PhotoAlbum.id.in_(album_ids), PhotoAlbum.tenant_id == principal.tenant_id, principal.clearance.allows(PhotoAlbum),  # K4
+    ))) if album_ids else set()
     for item in items:
         item.albums = [album for album in (item.albums or []) if album.id in own]

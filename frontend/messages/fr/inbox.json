@@ -225,6 +225,10 @@
     "platform_nonprofit_expiring": {
       "title": "Confirmer l’admission Nonprofit",
       "sub": "Valable jusqu’au {due} – confirmer brièvement dans l’onglet Nonprofit."
+    },
+    "security_passkey_reset_notice": {
+      "title": "Clés d'accès réinitialisées",
+      "sub": "Les clés d'accès d'une personne de ton organisation ont été réinitialisées ou une réinitialisation est prévue."
     }
   }
 }

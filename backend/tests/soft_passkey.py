@@ -16,6 +16,8 @@ from app.core.base64url import b64url_encode
 
 FLAG_UP = 0x01
 FLAG_UV = 0x04
+FLAG_BE = 0x08
+FLAG_BS = 0x10
 FLAG_AT = 0x40
 
 
@@ -50,6 +52,13 @@ class SoftPasskey:
         self.credential_id = secrets.token_bytes(16)
         self.sign_count = 0
         self.user_verified = True
+        # Synchronisierter Passkey (iCloud, Google, Passwortmanager): BE/BS gesetzt (B-04)
+        self.backup_eligible = False
+        self.backup_state = False
+        # Zusätzliche Felder in clientDataJSON (z. B. crossOrigin/topOrigin für Tests)
+        self.client_data_extra: dict[str, Any] = {}
+        # Zähler fest auf 0 (wie synchronisierte Passkeys) statt hochzählen
+        self.counter_fixed: int | None = None
 
     @property
     def credential_id_b64(self) -> str:
@@ -60,11 +69,12 @@ class SoftPasskey:
         return cbor({1: 2, 3: -7, -1: 1, -2: numbers.x.to_bytes(32, "big"), -3: numbers.y.to_bytes(32, "big")})
 
     def _flags(self, extra: int = 0) -> int:
-        return FLAG_UP | (FLAG_UV if self.user_verified else 0) | extra
+        backup = (FLAG_BE if self.backup_eligible else 0) | (FLAG_BS if self.backup_state else 0)
+        return FLAG_UP | (FLAG_UV if self.user_verified else 0) | backup | extra
 
-    @staticmethod
-    def _client_data(kind: str, challenge: str, origin: str) -> bytes:
-        return json.dumps({"type": kind, "challenge": challenge, "origin": origin, "crossOrigin": False}).encode("utf-8")
+    def _client_data(self, kind: str, challenge: str, origin: str) -> bytes:
+        data = {"type": kind, "challenge": challenge, "origin": origin, "crossOrigin": False, **self.client_data_extra}
+        return json.dumps(data).encode("utf-8")
 
     def create(self, public_key: dict[str, Any], *, origin: str, rp_id: str | None = None) -> dict[str, Any]:
         rp_id = rp_id or public_key["rp"]["id"]
@@ -92,7 +102,7 @@ class SoftPasskey:
 
     def get(self, public_key: dict[str, Any], *, origin: str, rp_id: str | None = None) -> dict[str, Any]:
         rp_id = rp_id or public_key["rpId"]
-        self.sign_count += 1
+        self.sign_count = self.counter_fixed if self.counter_fixed is not None else self.sign_count + 1
         auth_data = hashlib.sha256(rp_id.encode()).digest() + bytes([self._flags()]) + struct.pack(">I", self.sign_count)
         client_data = self._client_data("webauthn.get", public_key["challenge"], origin)
         signature = self.private_key.sign(auth_data + hashlib.sha256(client_data).digest(), ec.ECDSA(hashes.SHA256()))

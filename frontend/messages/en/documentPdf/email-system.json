@@ -24,7 +24,11 @@
         "emailChangedByAdmin": "Login email changed by your organization's administration",
         "emailChangeRequested": "New login email requested, valid only after confirmation",
         "emailChangeRequestedByAdmin": "New login email requested by the administrators of your organisation, valid only after confirmation",
-        "emailChangeRequestedHitobito": "Your login email is being changed: a new email was entered in {source}. It only applies once confirmed via the link sent to the new address. If this was not you, inform the administrators of your organisation immediately. You can cancel it in hocX under “My account”."
+        "emailChangeRequestedHitobito": "Your login email is being changed: a new email was entered in {source}. It only applies once confirmed via the link sent to the new address. If this was not you, inform the administrators of your organisation immediately. You can cancel it in hocX under “My account”.",
+        "passkeyResetByAdmin": "{actor} reset the passkeys of {person}. If this wasn't agreed, deactivate the access under Accounts.",
+        "passkeySupportScheduled": "hocX support will reset the passkeys of {person} in 24 hours. If this wasn't agreed, cancel it under Access › Security.",
+        "passkeySupportCancelled": "The planned reset of the passkeys of {person} by hocX support was cancelled.",
+        "passkeySupportDone": "hocX support reset the passkeys of {person}."
       },
       "sourceFallback": "your member database",
       "vetoAction": "This wasn't me – cancel the change",

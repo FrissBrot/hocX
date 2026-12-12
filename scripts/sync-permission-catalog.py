@@ -30,7 +30,7 @@ FEATURES = tuple(entry["code"] for entry in json.loads((ROOT / "permissions/feat
 SYSTEM_ROLE_KEYS = ("admin", "president", "writer", "kassier", "reader")
 # Klassifizierung (1.15, K1): feste Stufen; 3 (streng vertraulich) ist dem Vault vorbehalten.
 CLASSIFICATION_LEVELS = ("public", "internal", "confidential", "strictly_confidential")
-CLASSIFICATION_CHANNELS = ("app", "public", "connector", "mail", "feed", "system")
+CLASSIFICATION_CHANNELS = ("app", "public", "connector", "mail", "feed", "share", "system")
 # Reichweiten (Plan «Berechtigungen», Phase 4): "all" ist immer die erste und der Standard (in der
 # Datenbank NULL), "assigned" = nur zugewiesene Objekte (resource_assignment).
 SCOPES = ("all", "assigned")
@@ -63,6 +63,8 @@ def load_source() -> dict:
         # Reichweite implizieren (sonst wäre z. B. review(assigned) => x(alle) eine Ausweitung).
         if entry["key"] in scoped and any(implied not in scoped for implied in entry["implies"]):
             raise SystemExit(f"permissions/catalog.json: {entry['key']} hat eine Reichweite und impliziert ein Recht ohne Reichweite")
+        if entry.get("requires_passkey") and not entry["requires_mfa"]:
+            raise SystemExit(f"permissions/catalog.json: {entry['key']} verlangt Passkey ohne requires_mfa")
     _check_acyclic(data["permissions"])
     role_keys = [role["key"] for role in data["system_roles"]]
     if tuple(role_keys) != SYSTEM_ROLE_KEYS:
@@ -96,6 +98,12 @@ def _check_classification(data: dict) -> None:
         raise SystemExit("permissions/catalog.json: Kanal app hat keine feste Obergrenze (Rollen-Höchststufe)")
     if channels["public"] != 0:
         raise SystemExit("permissions/catalog.json: öffentlich zeigt nur Stufe 0")
+    internal = CLASSIFICATION_LEVELS.index("internal")
+    for name in ("share", "connector"):
+        # Harte Grenze (1.15, K4): «vertraulich» ist nie per Link teilbar und geht nie an Claude
+        # (Opt-in der Organisation erst 1.16, dann als eigener Schalter, nicht über diese Obergrenze)
+        if not isinstance(channels[name], int) or channels[name] > internal:
+            raise SystemExit(f"permissions/catalog.json: Kanal {name} höchstens «intern»")
     for name, cap in channels.items():
         if name != "app" and not (isinstance(cap, int) and 0 <= cap <= stored):
             raise SystemExit(f"permissions/catalog.json: ungültige Obergrenze für Kanal {name}")
@@ -132,8 +140,9 @@ def _enum_name(key: str) -> str:
 def render_py(data: dict) -> str:
     members = "\n".join(f'    {_enum_name(entry["key"])} = "{entry["key"]}"' for entry in data["permissions"])
     defs = "\n".join(
-        "    P.{name}: PermissionDef(area={area}, feature={feature}, requires_mfa={mfa}, implies=({implies}){scopes}),".format(
+        "    P.{name}: PermissionDef(area={area}, feature={feature}, requires_mfa={mfa}, implies=({implies}){scopes}{passkey}),".format(
             name=_enum_name(entry["key"]),
+            passkey=", requires_passkey=True" if entry.get("requires_passkey") else "",
             scopes=", scopes=({})".format("".join(f"{json.dumps(scope)}, " for scope in entry["scopes"]).rstrip(" ")) if entry.get("scopes") else "",
             area=json.dumps(entry["area"]),
             feature=json.dumps(entry["feature"]) if entry["feature"] else "None",
@@ -176,6 +185,8 @@ class PermissionDef:
     implies: tuple[P, ...]
     # Mögliche Reichweiten ("all" zuerst = Standard); leer = Recht ohne Reichweite (immer alle).
     scopes: tuple[str, ...] = ()
+    # Passkey-Pflicht (1.15, app/core/passkey_policy.py): Anmeldung nur mit Passkey
+    requires_passkey: bool = False
 
 
 AREAS: tuple[str, ...] = ({areas},)

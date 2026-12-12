@@ -94,8 +94,8 @@ def test_check_is_wired_into_collect_checks_source():
 
 
 def test_alert_texts_for_ntfy():
-    assert system_alert_service._CHECK_TITLES_DE[KEY] == "Admin-Konten ohne Passkey"
-    assert system_alert_service._CHECK_PROBLEM_TITLES_DE[KEY] == "Aktives Admin-Konto ohne Passkey"
+    assert system_alert_service._CHECK_TITLES_DE[KEY] == "Plattform-Admin-Konten ohne Passkey"
+    assert system_alert_service._CHECK_PROBLEM_TITLES_DE[KEY] == "Aktives Plattform-Admin-Konto ohne Passkey"
     message = system_alert_service._check_message(HealthCheckRead(key=KEY, status="warning", params={"count": 2, "hours": 24}))
     assert "2 " in message and "24 Stunden" in message and "Passkey" in message
 

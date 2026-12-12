@@ -18,6 +18,7 @@ import {
 import { AdminUserRemovalModal, type RemovalTarget } from "@/components/admin/admin-user-removal-modal";
 import { AdminUserCreateModal } from "@/components/admin/admin-user-create-modal";
 import { MfaAdminModal } from "@/components/security/mfa-admin-modal";
+import { MfaSupportResetForm } from "@/components/admin/mfa-support-reset-form";
 import { Badge } from "@/components/ui/badge";
 import { DataTable } from "@/components/ui/data-table";
 import { DateInput } from "@/components/ui/date-input";
@@ -546,7 +547,9 @@ export function AdminTenantSettingsModal({ open, onClose, tenant, onSaved, embed
       title={mfaModalUser ? t("tenantModal.mfaTitle", { name: mfaModalUser.display_name }) : t("tenantModal.mfaTitleFallback")}
       loadPath={mfaModalUser ? `/api/admin/users/${mfaModalUser.user_id}/mfa` : null}
       deletePathBase={mfaModalUser ? `/api/admin/users/${mfaModalUser.user_id}/mfa/factors` : null}
-    />
+    >
+      <MfaSupportResetForm accountBase={mfaModalUser ? `/api/admin/users/${mfaModalUser.user_id}/mfa` : null} />
+    </MfaAdminModal>
     </>
   );
 

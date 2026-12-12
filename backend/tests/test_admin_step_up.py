@@ -133,6 +133,8 @@ STEP_UP = {
     ("POST", "/api/admin/users/{user_id}/remove-login"): "user-manage",
     ("POST", "/api/admin/users/{user_id}/erase"): "user-manage",
     ("DELETE", "/api/admin/users/{user_id}/mfa/factors/{factor_id}"): "user-mfa-reset",
+    # Passkey-Pflicht (1.15): Rücksetzung durch den Support planen (Grund, Prüfvermerk, 24 h Wartefrist)
+    ("POST", "/api/admin/users/{user_id}/mfa/support-reset"): "user-mfa-reset",
     # Anmeldeschutz: Sperre aufheben hilft einer gestohlenen Session, sperren trifft Verfügbarkeit
     ("POST", "/api/admin/auth-security/blocks"): "security-block",
     ("DELETE", "/api/admin/auth-security/blocks/{subject}"): "security-block",

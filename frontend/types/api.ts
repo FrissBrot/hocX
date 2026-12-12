@@ -196,6 +196,11 @@ export type MfaFactor = {
   last_used_at: string | null;
   /** Neuer Faktor in der Abkühlzeit (1.13): bis dann keine anderen Faktoren entfernen, keine Login-Adresse ändern */
   cooldown_until?: string | null;
+  /** Passkey (1.15): synchronisierbar (BE) bzw. gerade synchronisiert (BS); null = unbekannt */
+  backup_eligible?: boolean | null;
+  backup_state?: boolean | null;
+  /** Gesperrt, weil der Zähler zurücklief (möglicher Klon) */
+  locked?: boolean;
 };
 
 export type UserMfaOverview = {
@@ -205,6 +210,12 @@ export type UserMfaOverview = {
   preferred_factor_type: MfaFactorType | null;
   preferred_factor_label: string | null;
   factors: MfaFactor[];
+  /** Passkey-Pflicht für das Konto (1.15): Hinweis auf einen zweiten Passkey */
+  passkey_required?: boolean;
+  /** Notweg (1.15): Passkeys zurückgesetzt, Neueinrichtung über den Einrichtungslink steht an */
+  passkey_reset_pending?: boolean;
+  /** Rücksetzung durch den hocX-Support geplant (ISO-Zeitpunkt), abbrechbar */
+  support_reset_due_at?: string | null;
 };
 
 export type TotpEnrollmentStart = {
@@ -255,6 +266,10 @@ export type TenantMfaPolicy = {
   passkey_role_ids?: string[];
   passkey_logins_total?: number;
   passkey_logins_without?: number;
+  /** Konten mit access.manage (1.15): bei 1 Hinweis «zweite Person als Admin» */
+  capable_admins?: number;
+  /** Laufende Passkey-Rücksetzungen (Notweg 1.15) */
+  passkey_resets?: { user_id: string; display_name: string; link_pending: boolean; support_reset_due_at: string | null }[];
 };
 
 export type TenantSubscriptionFeature = {
@@ -684,6 +699,8 @@ export type FileOverviewItem = {
   live_video_url: string | null;
   // Virenprüfung: "pending" (wird geprüft), "clean", "error" (gesperrt). Fehlt bei älteren Antworten.
   scan_status?: string;
+  // Markierung «Geteilt» (1.15): ein aktiver geteilter Link zeigt diese Datei gerade.
+  shared_by_link?: boolean;
   // Logisches Dokument (PDF-Ansicht, Status, Versionen) - fehlt/null bei Bildern, ZIPs usw.
   document?: DocumentSummary | null;
   // Every album this file belongs to (only populated on the unscoped GET /files listing).
@@ -729,6 +746,8 @@ export type PhotoAlbum = {
   my_share: AlbumMyShare | null;
   // Gerade geteilt (Mandant eingeladen/angenommen oder aktiver Album-Link); Partner-Alben immer.
   is_shared: boolean;
+  // Markierung «Geteilt» (1.15): aktiver geteilter Link der eigenen Organisation auf das Album.
+  shared_by_link?: boolean;
   // Nur für den Besitzer: automatisch einsortierte Fotos, die noch freigegeben werden müssen.
   pending_share_count: number;
 };

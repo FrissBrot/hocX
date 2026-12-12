@@ -33,7 +33,24 @@ export function setPath(node: TemplateNode, path: string, value: unknown): Templ
 /** Schalter-Einstellung: aktueller Wert mit Standard. */
 export function toggleValue(node: TemplateNode, setting: Extract<SimpleSetting, { kind: "toggle" }>): boolean {
   const value = getPath(node, setting.path);
+  if (setting.on !== undefined) return value === undefined ? setting.default : value === setting.on;
   return typeof value === "boolean" ? value : setting.default;
+}
+
+/** Schalter setzen: mit on/off deren Werte, sonst true/false. */
+export function setToggle(node: TemplateNode, setting: Extract<SimpleSetting, { kind: "toggle" }>, on: boolean): TemplateNode {
+  return setPath(node, setting.path, setting.on !== undefined ? (on ? setting.on : setting.off) : on);
+}
+
+/** Grössenstufe (Kontextleiste D2): Faktor auf die Grösse des Erscheinungsbilds in pt, gerundet. */
+export function sizeFor(base: number, factor: number | null): number | null {
+  return factor === null ? null : Math.round(base * factor);
+}
+
+/** Gewählte Grössenstufe; eine eigene Grösse (Modus «Erweitert») passt zu keiner. */
+export function sizeChoice(node: TemplateNode, setting: Extract<SimpleSetting, { kind: "size" }>, base: number): string {
+  const value = getPath(node, setting.path);
+  return Object.entries(setting.options).find(([, factor]) => (factor === null ? value === undefined || value === null : value === sizeFor(base, factor)))?.[0] ?? "";
 }
 
 function sameCondition(left: unknown, right: unknown): boolean {

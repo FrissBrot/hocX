@@ -85,12 +85,13 @@ export function FilesGrid({
                 {display.name}
               </span>
             </button>
-            {statusBadge || (document && document.version_count > 1) ? (
+            {statusBadge || (document && document.version_count > 1) || item.shared_by_link ? (
               <span className="files-tile-badges">
                 {statusBadge ? <Badge variant={DOCUMENT_BADGE_VARIANT[statusBadge]}>{t(`document.statusLabel.${statusBadge}`)}</Badge> : null}
                 {document && document.version_count > 1 ? (
                   <Badge variant="neutral">{document.current_version_label ?? t("document.versionNumber", { number: document.current_version_number ?? 1 })}</Badge>
                 ) : null}
+                {item.shared_by_link ? <Badge variant="info">{t("table.sharedBadge")}</Badge> : null}
               </span>
             ) : null}
             <span className="files-tile-meta">

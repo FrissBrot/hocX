@@ -2,7 +2,9 @@
 
 Mit dem Claude-Zugriff gibst du deinem **persönlichen Claude** (claude.ai oder die Claude-App)
 ausgewählte Daten der Organisation zum **Lesen** frei. Claude kann in hocX nichts ändern, nichts löschen
-und sieht nie Finanzen, Bussen oder Entwürfe. Die Funktion ist ein eigenes Abo-Feature und
+und sieht nie Finanzen, Bussen oder Entwürfe. Vertrauliche Inhalte (Protokolle, Dateien, Fotos,
+Termine und Abgaben mit der Stufe «vertraulich») gibt hocX nie an Claude weiter – auch nicht, wenn
+deine Rolle sie sehen darf; sie erscheinen in keiner Liste. Die Funktion ist ein eigenes Abo-Feature und
 standardmässig überall ausgeschaltet.
 
 !!! warning "Daten gehen an Anthropic (USA)"

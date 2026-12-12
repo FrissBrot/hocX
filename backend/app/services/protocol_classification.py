@@ -34,7 +34,7 @@ from app.services import content_access
 from app.services.protocol_read_scope import FINAL_PROTOCOL_STATUS
 
 # Elementtypen, deren Inhalt «vertraulich» verlangt, und der Grund dafür. Dieselbe Liste steht in
-# der SQL-Funktion hocx_protocol_content_reasons (Migration 1080; Test vergleicht beides).
+# der SQL-Funktion hocx_protocol_content_reasons (Migration 1100; Test vergleicht beides).
 CONTENT_ELEMENT_TYPES: dict[str, str] = {"fine_list": "fines", "entry_exit": "personnel"}
 REASONS: tuple[str, ...] = ("fines", "personnel")
 # Stufen, die K3 am Protokoll wählen lässt (öffentlich erst mit «veröffentlichen», K4/K9)

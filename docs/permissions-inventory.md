@@ -6,9 +6,9 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 975 (Plattform-Admin: 246)
-- Mandanten-Routen mit Rechteprüfung: 599
-- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 129
+- Routen gesamt: 979 (Plattform-Admin: 247)
+- Mandanten-Routen mit Rechteprüfung: 601
+- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 130
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 1
 - Routen, die Dateiinhalt ausliefern: 39
 
@@ -191,6 +191,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/users/me/mfa/passkeys/complete` | eigene MFA |
 | `POST /api/users/me/mfa/passkeys/start` | eigene MFA |
 | `PATCH /api/users/me/mfa/preferred-method` | eigene MFA |
+| `POST /api/users/me/mfa/support-reset/cancel` | eigene MFA: geplante Rücksetzung durch den hocX-Support abbrechen (schwächt nichts) |
 | `POST /api/users/me/mfa/totp/complete` | eigene MFA |
 | `POST /api/users/me/mfa/totp/start` | eigene MFA |
 | `GET /api/users/me/notification-preferences` | eigene E-Mail-Benachrichtigungen |
@@ -913,6 +914,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/users/me/mfa/passkeys/complete` | eigene MFA |
 | `POST /api/users/me/mfa/passkeys/start` | eigene MFA |
 | `PATCH /api/users/me/mfa/preferred-method` | eigene MFA |
+| `POST /api/users/me/mfa/support-reset/cancel` | eigene MFA: geplante Rücksetzung durch den hocX-Support abbrechen (schwächt nichts) |
 | `POST /api/users/me/mfa/totp/complete` | eigene MFA |
 | `POST /api/users/me/mfa/totp/start` | eigene MFA |
 | `GET /api/users/me/notification-preferences` | eigene E-Mail-Benachrichtigungen |
@@ -936,5 +938,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/users/{user_id}/access-preview` | access.manage |
 | `GET /api/users/{user_id}/mfa` | access.manage |
 | `DELETE /api/users/{user_id}/mfa/factors/{factor_id}` | access.manage |
+| `POST /api/users/{user_id}/mfa/passkey-reset-link` | access.manage |
+| `POST /api/users/{user_id}/mfa/support-reset/cancel` | access.manage |
 | `PUT /api/users/{user_id}/roles` | access.manage |
 | `WEBSOCKET /api/ws/protocols/{protocol_id}` | WebSocket: can_read_protocol beim Verbinden und alle 30 s, Schreiben nur mit meetings.edit (_can_edit) |

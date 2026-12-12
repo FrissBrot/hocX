@@ -2,7 +2,15 @@
 der URL, siehe frontend's /share/[token] Seite), analog zu submission_link_service.py. Ein
 Link zeigt entweder auf eine feste Dateiauswahl (share_link_file) oder "live" auf ein ganzes
 Album (album_id gesetzt - zeigt immer den aktuellen Album-Inhalt, auch neu hinzugefuegte
-Fotos)."""
+Fotos).
+
+Klassifizierung (1.15, K4 - harte Grenze): ein geteilter Link zeigt höchstens «intern»
+(Kanal ``share``, ``content_access.Clearance.share``). «Vertraulich» ist nie per Link teilbar -
+geprüft beim Anlegen (``ensure_shareable_files``/``ensure_shareable_album``) **und** bei jeder
+Auslieferung (``file_ids_for_link``, ``link_contains_file``, ``resolve_active``, Zählung in der
+Übersicht). Wird eine Datei nach dem Anlegen hochgestuft, verschwindet sie aus dem Link, ohne dass
+jemand den Link anpassen muss; ein hochgestuftes Album macht den Link wertlos (wie unbekannt).
+Bestehende Links mit internen Inhalten laufen unverändert weiter (Entscheid 10.12.2026)."""
 
 from __future__ import annotations
 
@@ -17,6 +25,7 @@ from sqlalchemy.orm import Session
 from app.core.trash_scope import not_trashed_public_id
 from app.models.entities import AppUser, PhotoAlbum, PhotoAlbumItem, ShareLink, ShareLinkFile, StoredFile
 from app.services import photo_album_share_service
+from app.services.content_access import Clearance, effective_level, stored_file_within
 from app.services.photo_metadata_privacy import MetadataPolicy
 
 # 24 Bytes = 192 Bit Entropie, als URL-safe Base64 (32 Zeichen) - nicht erratbar. Gleiches Mass
@@ -30,6 +39,55 @@ def generate_token() -> str:
 
 class ShareLinkError(Exception):
     """Raised for create() preconditions - the route turns this into a 422."""
+
+
+NOT_SHAREABLE_MESSAGE = "Vertrauliche Inhalte können nicht per Link geteilt werden."
+
+
+class NotShareable(ShareLinkError):
+    """Inhalt über der Obergrenze geteilter Links («vertraulich», K4) - Route: 422."""
+
+    def __init__(self) -> None:
+        super().__init__(NOT_SHAREABLE_MESSAGE)
+
+
+def share_clearance(tenant_id: int) -> Clearance:
+    """Obergrenze geteilter Links des Mandanten (Kanal ``share``: bis «intern»)."""
+    return Clearance.share(tenant_id)
+
+
+def _shareable_file(link_tenant_id: int):
+    """SQL-Bedingung: Datei **und jeder Kontext** (Protokoll eines Bildes/Exports, Auftrag einer
+    Abgabe-Datei) liegen höchstens auf der Stufe geteilter Links (``content_access.stored_file_within``).
+    Ohne Mandant, weil Album-Links auch Fotos von Partnern zeigen (deren Mandant prüfen die übrigen
+    Bedingungen; Kontexte eines Partners sieht die an den Link-Mandanten gebundene Sitzung nicht)."""
+    return stored_file_within(share_clearance(link_tenant_id).max_level)
+
+
+def ensure_shareable_files(db: Session, tenant_id: int, file_ids: list[uuid.UUID]) -> None:
+    """Beim Anlegen: keine der Dateien liegt über der Obergrenze (sonst ``NotShareable``)."""
+    if not file_ids:
+        return
+    too_high = db.scalar(
+        select(StoredFile.id).where(
+            StoredFile.tenant_id == tenant_id, StoredFile.public_id.in_(list(file_ids)), ~_shareable_file(tenant_id),
+        ).limit(1)
+    )
+    if too_high is not None:
+        raise NotShareable()
+
+
+def album_shareable(album: PhotoAlbum | None, link_tenant_id: int) -> bool:
+    """Album selbst höchstens auf der Stufe geteilter Links (Fotos darin prüft die Auslieferung)."""
+    if album is None:
+        return False
+    level = effective_level(album.classification, album.classification_min)
+    return share_clearance(link_tenant_id).max_level >= level >= 0
+
+
+def ensure_shareable_album(album: PhotoAlbum, link_tenant_id: int) -> None:
+    if not album_shareable(album, link_tenant_id):
+        raise NotShareable()
 
 
 DEFAULT_METADATA_POLICY = MetadataPolicy(location=False, capture_date=True, camera=False)
@@ -55,6 +113,7 @@ def create_for_files(
 ) -> ShareLink:
     if not file_ids or len(file_ids) > 200:
         raise ShareLinkError("Bitte 1 bis 200 Dateien auswählen.")
+    ensure_shareable_files(db, tenant_id, file_ids)
     link = ShareLink(
         tenant_id=tenant_id, name=name, token=generate_token(), expires_at=expires_at, created_by=created_by, **_metadata_columns(metadata)
     )
@@ -76,6 +135,7 @@ def create_for_album(
     created_by: int | None,
     metadata: MetadataPolicy = DEFAULT_METADATA_POLICY,
 ) -> ShareLink:
+    ensure_shareable_album(album, tenant_id)
     photo_album_share_service.release_stale_pending(db, album.id)
     link = ShareLink(
         tenant_id=tenant_id,
@@ -125,6 +185,9 @@ def resolve_active(db: Session, token: str) -> ShareLink | None:
         album = db.get(PhotoAlbum, link.album_id)
         if album is None or not photo_album_share_service.may_create_public_link(db, album, link.tenant_id):
             return None
+        # K4: hochgestuftes Album («vertraulich») - Link wie unbekannt (kein Orakel)
+        if not album_shareable(album, link.tenant_id):
+            return None
     return link
 
 
@@ -146,11 +209,13 @@ def _album_link_items(db: Session, album_id: uuid.UUID, link_tenant_id: int):
     statement = select(PhotoAlbumItem.file_id).where(PhotoAlbumItem.album_id == album_id, PhotoAlbumItem.share_pending.is_(False))
     # Nur Fotos von Besitzer und angenommenen Partnern: Einträge eines Mandanten, dessen
     # Freigabe endete (Altbestand vor photo_album_share_service.revoke), bleiben draussen.
+    # K4: nur Fotos höchstens auf der Stufe geteilter Links (bei jeder Auslieferung geprüft)
     statement = statement.where(
         select(StoredFile.id)
         .where(
             StoredFile.public_id == PhotoAlbumItem.file_id,
             StoredFile.tenant_id.in_(photo_album_share_service.accessible_tenant_ids_for_album(db, album_id)),
+            _shareable_file(link_tenant_id),
         )
         .exists()
     )
@@ -168,12 +233,20 @@ def file_ids_for_link(db: Session, link: ShareLink) -> list[uuid.UUID]:
     if link.album_id is not None:
         return list(db.scalars(_album_link_items(db, link.album_id, link.tenant_id)))
     # Papierkorb: der Eintrag bleibt (Wiederherstellen bringt die Freigabe zurück), die Datei
-    # erscheint aber nicht mehr im Link.
+    # erscheint aber nicht mehr im Link. Ebenso hochgestufte Dateien (K4, Stufe je Auslieferung).
     return list(
         db.scalars(
-            select(ShareLinkFile.file_id).where(ShareLinkFile.share_link_id == link.id, not_trashed_public_id(ShareLinkFile.file_id))
+            select(ShareLinkFile.file_id).where(
+                ShareLinkFile.share_link_id == link.id, not_trashed_public_id(ShareLinkFile.file_id),
+                ShareLinkFile.file_id.in_(_shareable_public_ids(link)),
+            )
         )
     )
+
+
+def _shareable_public_ids(link: ShareLink):
+    """public_ids der Dateien des Link-Mandanten, die ein Datei-Link zeigen darf (Stufe, K4)."""
+    return select(StoredFile.public_id).where(StoredFile.tenant_id == link.tenant_id, _shareable_file(link.tenant_id))
 
 
 def link_contains_file(db: Session, link: ShareLink, file_id: uuid.UUID) -> bool:
@@ -191,9 +264,13 @@ def link_contains_file(db: Session, link: ShareLink, file_id: uuid.UUID) -> bool
         )
         if in_album is None:
             return False
-        file_tenant_id = db.scalar(select(StoredFile.tenant_id).where(StoredFile.public_id == file_id))
-        if file_tenant_id not in photo_album_share_service.accessible_tenant_ids_for_album(db, link.album_id):
+        file_row = db.execute(
+            select(StoredFile.tenant_id, _shareable_file(link.tenant_id).label("shareable")).where(StoredFile.public_id == file_id)
+        ).first()
+        if file_row is None or file_row.tenant_id not in photo_album_share_service.accessible_tenant_ids_for_album(db, link.album_id):
             return False  # Freigabe des Mandanten beendet, siehe file_ids_for_link
+        if not file_row.shareable:
+            return False  # K4: über der Stufe geteilter Links, siehe _album_link_items
         hidden_tenant_ids = photo_album_share_service.tenants_hidden_from_public_links(db, link.album_id, link.tenant_id)
         if hidden_tenant_ids:
             hidden = db.scalar(
@@ -205,7 +282,8 @@ def link_contains_file(db: Session, link: ShareLink, file_id: uuid.UUID) -> bool
     return (
         db.scalar(
             select(ShareLinkFile.file_id).where(
-                ShareLinkFile.share_link_id == link.id, ShareLinkFile.file_id == file_id, not_trashed_public_id(ShareLinkFile.file_id)
+                ShareLinkFile.share_link_id == link.id, ShareLinkFile.file_id == file_id, not_trashed_public_id(ShareLinkFile.file_id),
+                ShareLinkFile.file_id.in_(_shareable_public_ids(link)),
             )
         )
         is not None
@@ -251,7 +329,11 @@ def list_for_tenant(db: Session, tenant_id: int) -> list[ShareLinkOverviewRow]:
             select(ShareLinkFile.share_link_id, func.count())
             .join(ShareLink, ShareLink.id == ShareLinkFile.share_link_id)
             .join(StoredFile, and_(StoredFile.public_id == ShareLinkFile.file_id, StoredFile.tenant_id == ShareLink.tenant_id))
-            .where(ShareLinkFile.share_link_id.in_(file_link_ids), StoredFile.scan_status == "clean")
+            .where(
+                ShareLinkFile.share_link_id.in_(file_link_ids), StoredFile.scan_status == "clean",
+                # K4: hochgestufte Dateien zeigt der Link nicht mehr, also zählen sie auch nicht
+                _shareable_file(tenant_id),
+            )
             .group_by(ShareLinkFile.share_link_id)
         ).all()
         file_counts_by_link = dict(rows)
@@ -329,3 +411,44 @@ def may_see(user_can, kinds: set[str]) -> bool:
     from app.core.permissions import P
 
     return ("photos" not in kinds or user_can(P.PHOTOS_READ)) and ("files" not in kinds or user_can(P.FILES_READ))
+
+
+def _active_link_clause():
+    now = datetime.now(UTC)
+    return ShareLink.revoked_at.is_(None) & or_(ShareLink.expires_at.is_(None), ShareLink.expires_at > now)
+
+
+def shared_file_ids(db: Session, tenant_id: int, file_ids: list[uuid.UUID]) -> set[uuid.UUID]:
+    """Markierung «Geteilt» (Entscheid 10.12.2026): welche dieser Dateien ein aktiver geteilter Link
+    des Mandanten gerade zeigt - als Datei im Link oder über ein verlinktes Album. Eine Abfrage für
+    die ganze Seite; hochgestufte Dateien zählen nicht (der Link zeigt sie nicht mehr)."""
+    if not file_ids:
+        return set()
+    unique = list(dict.fromkeys(file_ids))
+    shareable = select(StoredFile.public_id).where(StoredFile.tenant_id == tenant_id, StoredFile.public_id.in_(unique), _shareable_file(tenant_id))
+    direct = (
+        select(ShareLinkFile.file_id)
+        .join(ShareLink, ShareLink.id == ShareLinkFile.share_link_id)
+        .where(ShareLink.tenant_id == tenant_id, _active_link_clause(), ShareLinkFile.file_id.in_(shareable))
+    )
+    # Album-Links: eigene und - auf eigene Alben - auch die von Partnern (MAIN-SEC-003, wie list_for_tenant)
+    via_album = (
+        select(PhotoAlbumItem.file_id)
+        .join(ShareLink, ShareLink.album_id == PhotoAlbumItem.album_id)
+        .where(_own_or_on_own_album(tenant_id), _active_link_clause(), PhotoAlbumItem.share_pending.is_(False),
+               PhotoAlbumItem.file_id.in_(shareable))
+    )
+    return set(db.scalars(direct.union(via_album)))
+
+
+def albums_with_active_link(db: Session, tenant_id: int, album_ids: list[uuid.UUID]) -> set[uuid.UUID]:
+    """Alben, für die der Mandant gerade einen aktiven geteilten Link hat (Markierung «Geteilt»)."""
+    if not album_ids:
+        return set()
+    return set(db.scalars(
+        select(ShareLink.album_id).where(_own_or_on_own_album(tenant_id), ShareLink.album_id.in_(list(album_ids)), _active_link_clause())
+    ))
+
+
+def _own_or_on_own_album(tenant_id: int):
+    return or_(ShareLink.tenant_id == tenant_id, ShareLink.album_id.in_(select(PhotoAlbum.id).where(PhotoAlbum.tenant_id == tenant_id)))

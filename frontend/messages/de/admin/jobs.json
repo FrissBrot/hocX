@@ -391,6 +391,10 @@
       "mail_domain_check": {
         "title": "Mail-Domain prüfen",
         "description": "Fragt täglich die öffentlichen DNS-Einträge der Absender-Domain ab (SPF, DKIM, DMARC, CAA, MTA-STS, TLS-RPT) und meldet Abweichungen unter System. Kein Postfach, keine Zugangsdaten."
+      },
+      "mfa_support_reset": {
+        "title": "Passkey-Rücksetzung durch den Support",
+        "description": "Führt geplante Rücksetzungen von Passkeys durch den hocX-Support nach der Wartefrist von 24 Stunden aus (nur ohne Abbruch durch die Organisation)."
       }
     },
     "kpis": {

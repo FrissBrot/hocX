@@ -52,7 +52,12 @@
       "loginConfirmIntro": "A hocX login was set up for you at {tenant}. Confirm your email address, then sign in with the password you received from your organisation.",
       "loginConfirmIntroByAdmin": "The administrators of {tenant} set up a hocX login for you. Confirm your email address, then sign in with the password you received from your organisation.",
       "loginConfirmAction": "Confirm login",
-      "loginConfirmIgnore": "Not expecting this? Just ignore this email. No login is created without your confirmation."
+      "loginConfirmIgnore": "Not expecting this? Just ignore this email. No login is created without your confirmation.",
+      "passkeyResetSubject": "hocX: Set up a new passkey",
+      "passkeyResetIntro": "The passkeys of your account at {tenant} were reset. Use this link to set up a new one – together with your password.",
+      "passkeyResetAction": "Set up a new passkey",
+      "passkeyResetValidity": "The link is valid for {hours} hours and works only once.",
+      "passkeyResetIgnore": "Didn't expect this? Contact the administration of {tenant} right away."
     },
     "export": {
       "subjectReady": "{tenant}: Data export ready",

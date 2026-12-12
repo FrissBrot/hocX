@@ -18,7 +18,7 @@ from sqlalchemy import case, func, select, update
 from sqlalchemy.orm import Session
 
 from app.documents import assets as asset_service
-from app.documents.brand import BUILTIN_FONTS, FALLBACK_FONTS, BrandTokens, effective_contact, footer_contact_lines, parse_tokens, preset_tokens, resolve_appearance
+from app.documents.brand import BUILTIN_FONTS, FALLBACK_FONTS, HEADER_LOGO_SCALE, BrandTokens, effective_contact, footer_contact_lines, parse_tokens, preset_tokens, resolve_appearance
 from app.documents.context import AssetCollector
 from app.documents.hashing import json_hash
 from app.documents.locking import lock_row
@@ -465,6 +465,8 @@ def resolve_brand(db: Session, tenant_id: int, revision: DocumentBrandRevision |
         "footer_visible": hf.footer_visible,
         # Pfad des mittigen Kopfzeilen-Logos (BrandHeaderFooter.header_logo_position) oder None
         "header_logo_center": paths["logo"] if hf.header_show_logo and hf.header_logo_position == "center" else None,
+        # Logogrösse (Designer D2): Faktor auf die Höhe der Logos in Kopf-/Fusszeile (layout.typ, main.typ)
+        "header_logo_scale": HEADER_LOGO_SCALE[hf.header_logo_size],
         # Briefpapier (main.typ): Bildpfade im Compile-Root, Satzspiegel in mm
         "stationery": {
             "first": paths["letterhead"],

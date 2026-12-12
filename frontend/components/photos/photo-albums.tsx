@@ -391,7 +391,7 @@ export function PhotoAlbums({
                 </span>
                 {album.owner_tenant_name ? (
                   <Badge variant="info" className="album-card-badge">{t("sharedByBadge", { name: album.owner_tenant_name })}</Badge>
-                ) : album.shared_with.some((share) => share.status === "accepted") ? (
+                ) : album.shared_by_link || album.shared_with.some((share) => share.status === "accepted") ? (
                   <Badge variant="neutral" className="album-card-badge">{t("sharedBadge")}</Badge>
                 ) : null}
                 {album.pending_share_count > 0 && (

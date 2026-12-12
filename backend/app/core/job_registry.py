@@ -138,6 +138,8 @@ JOB_DEFINITIONS: tuple[JobDefinition, ...] = (
     _loop("auth_security_maintenance", "cleanup", 60),
     # Neue Login-Adresse eines Kontos ohne zweiten Faktor nach der Haltefrist wirksam machen (1.13)
     _loop("email_change_apply", "maintenance", 5),
+    # Passkey-Pflicht (1.15): geplante Rücksetzung durch den hocX-Support nach 24 h ausführen
+    _loop("mfa_support_reset", "maintenance", 5),
     # Anmeldung am zweiten Faktor abgebrochen: abgelaufene Login-Tickets als neutrales Ereignis erfassen
     _loop("auth_mfa_abandoned", "maintenance", 1),
     # Vorfälle des Anmeldeschutzes nach 365 Tagen ohne Aktivität löschen (täglich)

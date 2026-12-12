@@ -114,7 +114,8 @@ def test_owner_gets_cacheable_display_and_foreign_tenant_gets_404(db):
     response = files_routes.get_stored_file_display(photo.public_id, w=2048, db=db, user=_user(db, tenant.id))
     assert response.status_code == 200
     assert response.media_type == cache.DISPLAY_MEDIA_TYPE
-    assert "immutable" in response.headers["cache-control"] and "no-store" not in response.headers["cache-control"]
+    # R-17 (1.15): Browser darf behalten, muss aber je Abruf nachfragen (ETag, 304 nach der Rechteprüfung)
+    assert response.headers["cache-control"] == "private, no-cache" and response.headers["etag"]
     assert _decode(response.body).size[0] == 2048
     _assert_no_metadata(response.body)
     assert len(list((cache.cache_root()).glob("*.webp")) + list(cache.cache_root().glob("*.jpg"))) == 1

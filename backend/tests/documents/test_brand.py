@@ -193,3 +193,26 @@ def test_template_can_center_the_header_logo(monkeypatch):
     assert brand_service.resolve_brand(_NoDb(), 1, None, tokens=off).typst["header_logo_center"] is None
     with pytest.raises(ValidationError):
         BrandOverrides(header_logo_position="right")
+
+
+def test_template_can_size_the_header_logo():
+    """Logogrösse (Designer D2, 1.15): Übersteuerung der Vorlage, als Faktor an Typst."""
+    from app.documents import brand_service
+    from app.documents.brand import HEADER_LOGO_SCALE, apply_overrides
+    from app.documents.layout import BrandOverrides
+
+    class _NoDb:
+        def get(self, *args, **kwargs):
+            return None
+
+        def scalars(self, *args, **kwargs):
+            return []
+
+    tokens = BrandTokens.model_validate({})
+    assert tokens.layout.header_footer.header_logo_size == "medium"
+    assert brand_service.resolve_brand(_NoDb(), 1, None, tokens=tokens).typst["header_logo_scale"] == 1
+    for size, scale in HEADER_LOGO_SCALE.items():
+        sized = apply_overrides(tokens, BrandOverrides(header_logo_size=size))
+        assert brand_service.resolve_brand(_NoDb(), 1, None, tokens=sized).typst["header_logo_scale"] == scale
+    with pytest.raises(ValidationError):
+        BrandOverrides(header_logo_size="huge")

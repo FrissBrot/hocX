@@ -18,15 +18,15 @@ aus dem Inhalt) gibt es seit 1020. Neu:
 Backfill: ``classification_content`` für alle Protokolle aus der Funktion (nur Spalten des
 Protokolls, ohne Sichtänderung, weil ``classification_min`` unverändert bleibt).
 
-Revision ID: 1080_protocol_classification
-Revises: 1070_reading_circles
+Revision ID: 1100_protocol_classification
+Revises: 1090_passkey_reset_paths
 Create Date: 2026-12-11
 """
 
 from alembic import op
 
-revision = "1080_protocol_classification"
-down_revision = "1070_reading_circles"
+revision = "1100_protocol_classification"
+down_revision = "1090_passkey_reset_paths"
 branch_labels = None
 depends_on = None
 

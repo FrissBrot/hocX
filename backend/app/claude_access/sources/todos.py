@@ -74,6 +74,8 @@ def _query(db: Session, principal: Principal, args: ListArgs | None = None):
         AccessService().todo_read_scope(db, principal.user).clause(),
         # ... und aus Protokollen zusätzlich nur abgeschlossene (über Claude nie Entwürfe)
         or_(ProtocolTodo.protocol_element_block_id.is_(None), scope.readable(Protocol.id)),
+        # Harte Grenze K4: Pendenzen erben die Stufe ihres Protokolls - höchstens «intern»
+        or_(ProtocolTodo.protocol_element_block_id.is_(None), principal.clearance.allows(Protocol)),
         # Sammelpendenz: je Person eine Zeile (Kind), die Eltern-Pendenz ohne Person entfällt
         counts_as_work(ProtocolTodo),
     )

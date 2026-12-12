@@ -5,10 +5,10 @@ import path from "node:path";
 import { expect, request, test, type APIRequestContext, type BrowserContext } from "@playwright/test";
 import { CONNECTIONS_PATH, startByKeyboard } from "./connections-page";
 
-import { authFiles, platformAdminSpecPasskeyFile, tenantTotpFile } from "./auth";
+import { authFiles, platformAdminSpecPasskeyFile } from "./auth";
 import { SoftPasskey, STEP_UP_WINDOW_MS, stepUpHeaders } from "./soft-passkey";
 import { confirmedRequest, confirmStepUpDialog, confirmTenantStepUp, withTenantStepUp } from "./step-up";
-import { freshTotpCode, markTotpCounterUsed } from "./totp";
+import { answerPasskeyInPage } from "./tenant-passkey";
 import { uniquePng } from "./unique-fixture";
 
 // Claude-Zugriff 1.8/1.10 (MCP-Connector, nur lesend) mit Schein-OAuth-Client (Plan Paket 14):
@@ -469,7 +469,6 @@ test.describe("Claude-Zugriff", () => {
     const admin = (users.items as Json[]).find((item) => item.email === ADMIN_EMAIL)!;
     const allow = await withTenantStepUp(tenant, ADMIN_EMAIL, () => tenant.put(`/api/claude-access/tenant/users/${admin.id}`, { data: { state: "allowed" } }));
     expect(allow.ok(), await allow.text()).toBeTruthy();
-    const secret = (JSON.parse(await fs.readFile(tenantTotpFile, "utf-8")) as Record<string, string>)[ADMIN_EMAIL];
 
     const combos = [["light", 1440], ["dark", 1440], ["light", 390], ["dark", 390]] as const;
     for (const [scheme, width] of combos) {
@@ -522,7 +521,8 @@ test.describe("Claude-Zugriff", () => {
       // Faktor-Dialog liegt über dem Editor; Escape bricht ab
       const stepUp = page.getByRole("dialog", { name: "Identität bestätigen" });
       await expect(stepUp).toBeVisible();
-      await expect(stepUp.getByRole("textbox", { name: /Code aus der Authenticator-App/ })).toBeFocused();
+      // Passkey-Pflicht für Admins (1.15): der Dialog bietet nur den Passkey
+      await expect(stepUp.getByRole("button", { name: "Bestätigen" })).toBeVisible();
       await page.keyboard.press("Escape");
       await expect(stepUp).toHaveCount(0);
       // Nicht gespeichert: bleibende Meldung im Editor, Fokus auf «Bestätigen und speichern»
@@ -535,22 +535,14 @@ test.describe("Claude-Zugriff", () => {
       expect((await server()).config.files.exclude_cloud_imports).toBe(true);
 
       if (full) {
-        // Erneut: Dialog, TOTP per Tastatur, dann echt gespeichert. Genau ein Versuch mit einem Code
-        // aus einem unverbrauchten Fenster: confirmTenantStepUp oben hat das aktuelle verbraucht, ein
-        // Code daraus würde abgelehnt und als Fehlversuch gezählt (Anti-Replay, Grenze mfa_locked).
-        // Ein «Nochmal mit dem nächsten Fenster» gibt es deshalb nicht.
-        const { code, counter } = await freshTotpCode(secret);
+        // Erneut: Dialog, Passkey (Software-Passkey beantwortet navigator.credentials.get), dann echt
+        // gespeichert. Admins bestätigen seit 1.15 nur mit Passkey.
+        await answerPasskeyInPage(page, ADMIN_EMAIL);
         await page.keyboard.press("Enter");
         await expect(stepUp).toBeVisible();
-        const codeField = stepUp.getByRole("textbox", { name: /Code aus der Authenticator-App/ });
-        await expect(codeField).toBeFocused();
-        await expect(codeField).toHaveValue("");
-        await page.keyboard.type(code);
-        await expect(codeField).toHaveValue(code);
         const confirmed = page.waitForResponse((response) => response.url().endsWith("/api/auth/step-up") && response.request().method() === "POST");
-        await page.keyboard.press("Enter");
+        await stepUp.getByRole("button", { name: "Bestätigen" }).click();
         const confirmResponse = await confirmed;
-        await markTotpCounterUsed(secret, counter);
         expect(confirmResponse.ok(), await confirmResponse.text()).toBeTruthy();
         await expect(stepUp).toHaveCount(0);
         await expect(editor).toHaveCount(0);

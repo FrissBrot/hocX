@@ -229,6 +229,21 @@
         },
         "style": {
           "label": "Darstellung"
+        },
+        "open_only": {
+          "label": "Nur offene Pendenzen",
+          "help": "Erledigte fallen weg",
+          "short": "Nur offene"
+        },
+        "columns": {
+          "label": "Spalten",
+          "option": {
+            "status": "Status",
+            "assignee": "Zuständig",
+            "due": "Fällig",
+            "protocol": "Protokoll",
+            "tags": "Tags"
+          }
         }
       },
       "attendance": {
@@ -287,11 +302,29 @@
       "title": {
         "text": {
           "label": "Titel"
+        },
+        "align": {
+          "label": "Ausrichtung"
+        },
+        "size": {
+          "label": "Grösse"
+        },
+        "color": {
+          "label": "Farbe"
         }
       },
       "subtitle": {
         "text": {
           "label": "Untertitel"
+        },
+        "align": {
+          "label": "Ausrichtung"
+        },
+        "size": {
+          "label": "Grösse"
+        },
+        "color": {
+          "label": "Farbe"
         }
       },
       "heading": {

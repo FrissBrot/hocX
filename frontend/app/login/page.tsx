@@ -97,6 +97,14 @@ export default function LoginPage() {
       // Gerätegebundene Sitzung (DBSC, 1.14): Kurzzeit-Cookie fehlte, Sitzung beendet
       setNotice({ tone: "info", text: t("mfa.deviceBindingRedirect") });
     }
+    // Link «Neuen Passkey einrichten» aus der Mail nach dem Zurücksetzen (#passkey-reset=…):
+    // Fragment sofort aus Adresszeile und Verlauf entfernen
+    const resetToken = new URLSearchParams(window.location.hash.slice(1)).get("passkey-reset");
+    if (resetToken) {
+      passkeyResetTokenRef.current = resetToken;
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+      setNotice({ tone: "info", text: t("mfa.passkeyResetLink") });
+    }
   }, [t]);
 
   useEffect(() => {
@@ -110,6 +118,11 @@ export default function LoginPage() {
   // Nach dem automatischen Passkey-Versuch den (während der Abfrage deaktivierten) Knopf wieder fokussieren
   const passkeyButtonRef = useRef<HTMLButtonElement | null>(null);
   const [refocusPasskeyButton, setRefocusPasskeyButton] = useState(false);
+  // Passkey-Einrichtung im Login gescheitert (1.15): Hinweis auf Handy/Sicherheitsschlüssel statt Sackgasse
+  const [passkeySetupFailed, setPasskeySetupFailed] = useState(false);
+  // Einrichtungslink nach dem Zurücksetzen der Passkeys (1.15, Notweg): Token aus dem URL-Fragment,
+  // nur im Speicher dieser Seite und nur im Request-Body (SECURITY-RULES 3.2)
+  const passkeyResetTokenRef = useRef<string | null>(null);
   // Während voller Wartung ist die Anmeldung serverseitig gesperrt (503) - hier nur sichtbar machen.
   const { status: maintenance } = useMaintenanceStatus();
   const maintenanceActive = maintenance?.active === true;
@@ -262,6 +275,7 @@ export default function LoginPage() {
   }
 
   function resetMfaFlow() {
+    setPasskeySetupFailed(false);
     setPendingMfa(null);
     setTotpSetup(null);
     setTotpCode("");
@@ -273,7 +287,7 @@ export default function LoginPage() {
     clearMessages();
   }
 
-  function finishLogin(session: LoginResponse) {
+  function finishLogin(session: LoginResponse, target: `/${string}` = "/") {
     // Zustimmung «Claude verbinden» wartet (zentrale Domain, vor der Domain-Bridge): dorthin zurück.
     // Das Ziel baut consent-return.ts aus fester Route und geprüfter ID (kein offener Redirect).
     const consentTarget = takeConsentReturn();
@@ -286,7 +300,7 @@ export default function LoginPage() {
     }
     // Volles Laden statt router.replace: «Zurück» darf keine Seite eines vorher angemeldeten
     // Kontos aus dem Router-Cache zeigen (Nachtlauf 2026-12-03, E2E session-switch-history)
-    reloadForSession("/");
+    reloadForSession(target);
   }
 
   async function submitLocal(event: FormEvent<HTMLFormElement>) {
@@ -484,16 +498,25 @@ export default function LoginPage() {
     );
     try {
       if (pendingMfa.status === "setup_required") {
+        const resetToken = passkeyResetTokenRef.current;
         const start = await browserApiFetch<PasskeyRegistrationStart>("/api/auth/mfa/passkeys/setup/start", {
           method: "POST",
-          body: JSON.stringify({ ticket: pendingMfa.ticket }),
+          body: JSON.stringify({ ticket: pendingMfa.ticket, ...(resetToken ? { reset_token: resetToken } : {}) }),
         });
-        const credential = await createPasskeyCredential(start.public_key);
+        let credential: Awaited<ReturnType<typeof createPasskeyCredential>>;
+        try {
+          credential = await createPasskeyCredential(start.public_key);
+        } catch (caught) {
+          setPasskeySetupFailed(true);
+          throw caught;
+        }
         const session = await browserApiFetch<LoginResponse>("/api/auth/mfa/passkeys/setup/complete", {
           method: "POST",
           body: JSON.stringify({ flow_token: start.flow_token, label: null, credential }),
         });
-        finishLogin(session);
+        passkeyResetTokenRef.current = null;
+        // Passkey-Pflicht (1.15): danach ins Profil, dort steht der Schritt «Zweiten Passkey hinzufügen»
+        finishLogin(session, pendingMfa.passkey_required ? "/profile/security" : "/");
         return;
       }
 
@@ -770,7 +793,10 @@ export default function LoginPage() {
             <SigninIcon name="shieldCheck" tone="success" />
             <SigninHeading id={TITLE_ID} title={ts("setup.title")} lead={passkeyOnly ? ts("setup.leadPasskey") : lead} />
             {messages()}
-            {passkeyOnly && !passkeyPossible ? <p className="signin-note">{ts("setup.passkeyElsewhere")}</p> : null}
+            {passkeyOnly && !passkeyPossible ? (
+              <p className="signin-note">{canUsePasskeys ? ts("setup.passkeyElsewhere") : ts("setup.deviceUnsupported")}</p>
+            ) : null}
+            {passkeyOnly && passkeyPossible && passkeySetupFailed ? <p className="signin-note">{ts("setup.deviceHelp")}</p> : null}
             <SigninRadioCards
               name="signin-setup-method"
               label={ts("setup.methodLabel")}

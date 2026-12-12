@@ -483,6 +483,10 @@ class Participant(Base, TimestampMixin, UpdatedAtMixin):
     passkey_grace_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Nach «Passwort vergessen» ohne zweiten Faktor: sensible Aktionen bis dann gesperrt (0801)
     sensitive_locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Rücksetzung durch den hocX-Support mit Wartefrist (1090, services/passkey_reset_service.py)
+    mfa_support_reset_due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    mfa_support_reset_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("platform_admin.id", ondelete="SET NULL"))
+    mfa_support_reset_reason: Mapped[str | None] = mapped_column(Text)
     tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
     first_name: Mapped[str | None] = mapped_column(Text)
     last_name: Mapped[str | None] = mapped_column(Text)
@@ -570,7 +574,12 @@ class UserMfaFactor(Base, TimestampMixin, UpdatedAtMixin):
         JSONB, nullable=False, server_default=text("'[]'::jsonb"), default=list
     )
     last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    # Gesperrt, weil der Zähler zurücklief (0205, admin_mfa_service, Systemcheck admin_passkeys)
+    # Backup-Flags (1080, B-04): BE = synchronisierbar (fest je Schlüssel), BS = gerade synchronisiert;
+    # NULL = unbekannt (Faktor von vor 1.15, die nächste Anmeldung füllt sie)
+    webauthn_backup_eligible: Mapped[bool | None] = mapped_column(Boolean)
+    webauthn_backup_state: Mapped[bool | None] = mapped_column(Boolean)
+    # Gesperrt, weil der Zähler zurücklief (0205 Plattform-Admins, ab 1.15 auch Organisationskonten;
+    # admin_mfa_service/mfa_service, Systemcheck admin_passkeys)
     locked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # 0802 (1.13, TM-14): «Das war ich nicht» im Hinweis «Neuer Faktor» (nur Hash) und 24 h Abkühlung
     # für einen Faktor aus neuer Sitzung/unbekanntem Gerät eines Kontos, das schon einen Faktor hatte
@@ -1633,7 +1642,7 @@ class Protocol(Base, TimestampMixin, UpdatedAtMixin, ClassificationMixin):
     # «Entwürfe ansehen» allein massgebend, nur abgeschlossene Protokolle
     # (services/protocol_read_scope.py). Fremdschlüssel über (tenant_id, reading_circle_id).
     reading_circle_id: Mapped[int | None] = mapped_column(BigInteger)
-    # Klassifizierung (1.15, K3, Migration 1080): Stufe, die der Inhalt verlangt (ohne Ausnahme der
+    # Klassifizierung (1.15, K3, Migration 1100): Stufe, die der Inhalt verlangt (ohne Ausnahme der
     # Organisation/Vorlage), festgehalten beim Abschluss; classification_auto = Mindeststufe aus dem
     # Inhalt beim Abschluss anwenden (Bestand false). services/protocol_classification.py.
     classification_content: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("0"), default=0)
@@ -3304,7 +3313,7 @@ class AccountToken(Base):
 
     __tablename__ = "account_token"
     __table_args__ = (
-        CheckConstraint("purpose IN ('password_reset', 'invite', 'email_change', 'login_confirm')", name="ck_account_token_purpose"),
+        CheckConstraint("purpose IN ('password_reset', 'invite', 'email_change', 'login_confirm', 'passkey_reset')", name="ck_account_token_purpose"),
         CheckConstraint("(purpose = 'email_change') = (new_email IS NOT NULL AND new_email <> '')", name="ck_account_token_new_email"),
         UniqueConstraint("token_hash", name="uq_account_token_hash"),
         UniqueConstraint("veto_token_hash", name="uq_account_token_veto_hash"),

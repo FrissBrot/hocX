@@ -132,8 +132,9 @@ def test_obligation_comes_from_the_single_policy_function(db, club):
 
 
 def test_mandatory_mfa_blocks_skip_and_session_until_factor_confirmed(db, club, no_ip_limit):
-    ben = club["ben"]
-    assign_roles(db, ben, "admin")
+    # MFA-Pflicht der Organisation (Admins richten seit 1.15 nur einen Passkey ein, nie TOTP)
+    club["tenant"].require_mfa = True
+    db.flush()
     client = _client(db)
     response = client.post("/api/auth/account-link/complete", json={"token": _invite_token(db, club), "password": _strong_password()})
     body = response.json()

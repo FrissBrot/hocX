@@ -31,9 +31,9 @@ Massnahmen. Sie sind mit 1.9.1 umgesetzt (Zweige `fix/sec-1.9.1-*`, zusammengef�
 
 | Status | Anzahl |
 |---|---|
-| umgesetzt | 50 |
+| umgesetzt | 52 |
 | teilweise | 16 |
-| geplant | 10 |
+| geplant | 8 |
 | akzeptiert | 8 |
 | offen | 18 |
 | **Summe** | **102** |
@@ -76,8 +76,8 @@ prüft die Zahlen in der CI (die Sicherheitsseite der Website zeigt sie).
 | A-07 | P3 | Statische Regel für Datenbankabfragen prüft den Altbestand nicht vollständig | – | offen | nicht im Versionsplan | – |
 | A-08 | P3 | RLS-Testmodus nur wöchentlich, 8 Dateien | M9 | umgesetzt (1.12.1) | – | CI-Job `backend-rls` in `ci.yml` (Teilmenge `RLS_PR_TESTS` je PR), ganze Suite weiter wöchentlich (`rbac-audit.yml`, CHANGELOG [1.9.1]) |
 | A-10 | P3 | Mandanten-API und Plattform-Admin teilen eine DB-Rolle | M18 (Teil), getrennte Rollen (langfristig) | teilweise (1.9.1) – Rest: getrennte DB-Rolle für den Plattform-Admin (langfristig) | Rest: 1.16 (verschoben im Release 1.14; volle Trennung ist ein grösserer Umbau) | CHANGELOG [1.9.1] (M18) |
-| B-03 | P3 | Passkey-Prüfung für Organisationskonten an den Admin-Pfad angleichen | M19 | geplant (1.15) | 1.15 | – |
-| B-04 | P3 | Passkey-Prüfung um weitere Prüfpunkte ergänzen | M19 | geplant (1.15) | 1.15 | – |
+| B-03 | P3 | Passkey-Prüfung für Organisationskonten an den Admin-Pfad angleichen | M19 | umgesetzt (1.15) | 1.15 | `app/services/mfa_service.py` (`_take_flow`, `check_passkey_assertion`), `app/services/step_up_service.py`; Test `backend/tests/test_webauthn_hardening.py` |
+| B-04 | P3 | Passkey-Prüfung um weitere Prüfpunkte ergänzen | M19 | umgesetzt (1.15) | 1.15 | `app/core/webauthn.py` (`_verify_flags`, `_verify_client_data`, Zählerregel), Migration `1080_passkey_backup_flags`; Test `backend/tests/test_webauthn_hardening.py` |
 | B-05 | P3 | Admin-Sitzungen nicht einzeln widerrufbar | – (langfristig) | geplant (Backlog, ohne Termin) | Versionsplan «Langfristig» | – |
 | B-06 | P3 | Anzeige der Sicherheitseinstellungen weicht ab | Q8 | umgesetzt (1.8.0, 1.9.1) | – | Anzeige: b15337fd (auf `main`, 1.8.0); getrennte Step-up-Vorgangsdauer 2 min: CHANGELOG [1.9.1] |
 | B-07 | P3 | «Letzter Owner» ohne Sperre; kein Break-Glass für Rolle/Aktivierung | M11 | umgesetzt (1.9.1) | – | CHANGELOG [1.9.1]: Sperre bei der Prüfung, `admin_cli set-role`, `activate`, `deactivate` |
@@ -139,7 +139,7 @@ Plattform-Admin, Lieferkette, Server-Härtung …). Umsetzung 1.12.1 und 1.13.0 
 
 | ID | Prio | Feststellung (kurz) | Massnahme | Status | Version / Plan | Beleg |
 |---|---|---|---|---|---|---|
-| TM-01 | P1 | Kein phishing-resistenter Faktor erzwingbar | Passkey-Pflicht je Organisation und Rolle | umgesetzt (1.13.0) | – | `app/core/passkey_policy.py`, `tests/test_passkey_policy.py`, RUNBOOK 42 |
+| TM-01 | P1 | Kein phishing-resistenter Faktor erzwingbar | Passkey-Pflicht je Organisation und Rolle; ab 1.15 fest für Verwaltungsrechte | umgesetzt (1.13.0, 1.15) | – | `app/core/passkey_policy.py` (`rule_requires_passkey`), `tests/test_passkey_policy.py`, `tests/test_passkey_admin_rule.py`; Notweg `app/services/passkey_reset_service.py`, `tests/test_passkey_reset_paths.py`; RUNBOOK 42, 50 |
 | TM-02 | P1 | Frische (abgephishte) Sitzung erfüllt den Step-up automatisch | Faktor-Bestätigung im Vorgang, an die Anfrage gebunden | umgesetzt (1.13.0) | – | `app/auth_security/action_confirm.py`, `tests/test_action_confirm.py` |
 | TM-03 | P1 | Kontoübernahme über das Postfach weiter erschweren | Veto-Link, Haltefrist, Sperrfrist nach Reset | akzeptiert (Betreiberentscheid 2026-12-10 für 1.14: Kontowiederherstellung per E-Mail ist branchenüblich, Konten mit zweitem Faktor bzw. Passkey bleiben durch diesen geschützt; mit der Passkey-Pflicht in 1.15 sind alle Konten mit Rechten abgedeckt) – umgesetzt in 1.13.0: Veto-Link, Haltefrist, Sperrfrist nach Reset; Rest 1.15: Benachrichtigung und Wartefrist nach einem Reset | 1.13.0, Rest 1.15 | `tests/test_email_change_hold.py`, Migration `0801`, RUNBOOK 42 |
 | TM-04 | P1 | Schutzeinträge der Mail-Domain (DNS) unvollständig | DNS-Einträge setzen | akzeptiert (Betreiberentscheid 2026-12-10 für 1.14: Grundschutz der Mail-Domain gesetzt und geprüft; Verschärfung schrittweise nach Auswertung der Berichte im Betrieb; seit 1.15 tägliche Prüfung der Einträge im Systemmonitor mit Alarm) | 1.14 (Betrieb), 1.15 (Überwachung) | RUNBOOK 40, `backend/app/services/mail_domain_check.py` |
@@ -176,6 +176,8 @@ Plattform-Admin, Lieferkette, Server-Härtung …). Umsetzung 1.12.1 und 1.13.0 
 | K2-R1 | P3 | Offene Pendenzen eines Vorgängerprotokolls wurden auch in ein Folgeprotokoll mit anderem Lesekreis bzw. tieferer Klassifizierung übernommen | umgesetzt (1.15) | `backend/app/services/protocol_service.py` (`_carry_over_filter`: nur gleicher Lesekreis und Stufe nicht höher als die des neuen Protokolls), `backend/tests/test_protocol_classification.py` (`test_carry_over_needs_same_circle_and_level`) |
 | K2-R2 | P3 | Kommende Sitzungen mit Lesekreis zeigten zugeordneten Personen ausserhalb des Kreises Titel und Anwesenheit | umgesetzt (1.15) | `backend/app/api/routes/protocols.py` (`_sessions_for`: nicht lesbare Sitzungen nur als neutraler Termin), `backend/tests/test_protocol_classification.py` (`test_upcoming_sessions_neutral_outside_level`) |
 | K2-R3 | P3 | Offene Anliegen einer Sitzungsvorlage mit Lesekreis waren für zugeordnete Personen ausserhalb des Kreises sichtbar | umgesetzt (1.15) | `backend/app/services/access_service.py` (`_open_agenda_template_allows`), `backend/tests/test_protocol_classification.py` (`test_open_agenda_items_of_circle_template_hidden_outside`) |
+| R-14 | P3 | Freigabe-Links prüften die Stufe ihrer Inhalte nur beim Anlegen | umgesetzt (1.15) | `backend/app/services/share_link_service.py` (`ensure_shareable_files`, `file_ids_for_link`, `link_contains_file`, `resolve_active`: Kanal `share` bis «intern», je Abruf), `backend/tests/test_classification_hard_limits.py`, Inventar `backend/tests/test_public_exit_classification.py`, `changelog.d/klassifizierung-harte-grenzen.md` |
+| R-17 | P3 | Vorschauen und Datei-Inhalte bis zu sieben Tage ungeprüft im Browser-Cache | umgesetzt (1.15) | `backend/app/core/http_cache.py` (`private, no-cache` mit ETag, 304 erst nach der Rechteprüfung), `backend/tests/test_public_exit_classification.py` (`test_file_routes_no_longer_cache_previews_for_days`), `changelog.d/klassifizierung-harte-grenzen.md` |
 
 ## Frühere Audits
 

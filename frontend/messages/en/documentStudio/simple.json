@@ -229,6 +229,21 @@
         },
         "style": {
           "label": "Appearance"
+        },
+        "open_only": {
+          "label": "Open tasks only",
+          "help": "Completed tasks are left out",
+          "short": "Open only"
+        },
+        "columns": {
+          "label": "Columns",
+          "option": {
+            "status": "Status",
+            "assignee": "Assignee",
+            "due": "Due",
+            "protocol": "Minutes",
+            "tags": "Tags"
+          }
         }
       },
       "attendance": {
@@ -287,11 +302,29 @@
       "title": {
         "text": {
           "label": "Title"
+        },
+        "align": {
+          "label": "Alignment"
+        },
+        "size": {
+          "label": "Size"
+        },
+        "color": {
+          "label": "Colour"
         }
       },
       "subtitle": {
         "text": {
           "label": "Subtitle"
+        },
+        "align": {
+          "label": "Alignment"
+        },
+        "size": {
+          "label": "Size"
+        },
+        "color": {
+          "label": "Colour"
         }
       },
       "heading": {
