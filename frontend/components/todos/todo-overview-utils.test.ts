@@ -3,12 +3,14 @@ import { describe, expect, it } from "vitest";
 import type { TodoListItem } from "@/types/api";
 import { canToggleTodo } from "@/lib/todo-permissions";
 import {
+  collectiveDeviation,
   collectiveDigestChildren,
   dueInfo,
   memberDueLabel,
   dueShortLabel,
   dueSubLabel,
   groupTodos,
+  isSubmissionCollective,
   reassignedIds,
   todoAssignees,
   todoSourceLabel,
@@ -102,9 +104,19 @@ describe("Sammelpendenz aus einer Abgabe (1.15)", () => {
     const info = dueInfo(parent, TODAY);
     expect(info).toMatchObject({ kind: "submission", group: "submission", tone: "overdue" });
     expect(dueSubLabel(info, t)).toBe("v2.collectiveNextDue:date=15.11.,overdue=2");
-    // Eingesammelte Sammelpendenz aus dem Protokoll (eigenes Datum): massgebend sind die Personen
+    // Eingesammelte Sammelpendenz mit gemeinsamer Frist (Entscheid 12.12.2026): nach Datum, massgebend
+    // ist die früheste offene Frist der Personen
     const collected = todo({ completion_mode: "individual", collective_with_submission: true, resolved_due_date: "2026-12-30", collective_next_due: "2026-11-20", collective_overdue: 0 });
-    expect(dueInfo(collected, TODAY)).toMatchObject({ group: "submission", tone: "soon" });
+    expect(isSubmissionCollective(collected)).toBe(false);
+    expect(dueInfo(collected, TODAY)).toMatchObject({ kind: "date", date: "2026-11-20", group: "soon", tone: "soon" });
+    // Eine Person überfällig: Ton überfällig
+    expect(dueInfo({ ...collected, collective_next_due: "2026-11-10", collective_overdue: 1 }, TODAY)).toMatchObject({ group: "overdue", tone: "overdue" });
+    // Eingesammelt ohne Datum bzw. eine offene Person ohne Frist: bleibt «Schliesst mit Abgabe»
+    expect(dueInfo({ ...collected, resolved_due_date: null }, TODAY)).toMatchObject({ group: "submission" });
+    const withoutDue = { ...collected, collective_members: [{ todo_id: "m", participant_id: "p1", name: "Rahel Brunner", todo_status_code: "open", completed_at: null, due: null }] };
+    expect(dueInfo(withoutDue, TODAY)).toMatchObject({ group: "submission" });
+    // Termin-/Listen-Abgabe (Eltern-Pendenz gehört selbst zur Abgabe): immer «Schliesst mit Abgabe»
+    expect(dueInfo({ ...collected, submission_assignment_id: "s9" }, TODAY)).toMatchObject({ group: "submission" });
     // Ohne offene Person: bisheriger Text
     expect(dueSubLabel(dueInfo(todo({ completion_mode: "individual", submission_assignment_id: "s1" }), TODAY), t)).toBe("v2.closesAutomatically");
   });
@@ -120,8 +132,22 @@ describe("Sammelpendenz aus einer Abgabe (1.15)", () => {
 
   it("Frist je Person", () => {
     expect(memberDueLabel("2026-11-15", TODAY, t)).toEqual({ label: "v2.overdueSinceDays:count=3", tone: "overdue" });
-    expect(memberDueLabel("2026-11-20", TODAY, t)).toEqual({ label: "v2.memberDue:date=20.11.2026", tone: "soon" });
+    expect(memberDueLabel("2026-11-20", TODAY, t)).toEqual({ label: "v2.memberDueSoon:date=20.11.2026,count=2", tone: "soon" });
+    expect(memberDueLabel("2027-01-20", TODAY, t)).toEqual({ label: "v2.memberDue:date=20.01.2027", tone: "normal" });
     expect(memberDueLabel(null, TODAY, t)).toBeNull();
+  });
+
+  it("abweichende Frist in der Eltern-Zeile («Rahel bis 28.02.»)", () => {
+    const member = (id: string, name: string, due: string | null, code = "open") => ({ todo_id: id, participant_id: id, name, todo_status_code: code, completed_at: null, due });
+    const parent = todo({
+      completion_mode: "individual", collective_with_submission: true, resolved_due_date: "2027-01-31", collective_next_due: "2027-01-31",
+      collective_members: [member("a", "Lea Huber", "2027-01-31"), member("b", "Rahel Brunner", "2027-02-28"), member("c", "Nico Bär", "2027-03-15", "done")],
+    });
+    const info = dueInfo(parent, TODAY);
+    expect(info).toMatchObject({ kind: "date", date: "2027-01-31", group: "later" });
+    expect(collectiveDeviation(parent, info.date)).toEqual({ name: "Rahel", date: "2027-02-28", more: 0 });
+    expect(collectiveDeviation(parent, "2027-02-28")).toEqual({ name: "Lea", date: "2027-01-31", more: 0 });
+    expect(collectiveDeviation(todo({ completion_mode: "individual", collective_members: [member("a", "Lea Huber", "2027-01-31")] }), "2027-01-31")).toBeNull();
   });
 });
 
