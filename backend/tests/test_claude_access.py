@@ -1074,6 +1074,13 @@ def test_limit_release_is_exact_and_never_negative(db, club):
 
 def test_limits_and_access_log(db, club, monkeypatch):
     monkeypatch.setattr(settings, "claude_limit_calls_per_minute", 2)
+    # Festes Minutenfenster: läuft der Test über eine Minutengrenze, zählt sonst ein neues Fenster (flaky in der CI).
+    from types import SimpleNamespace
+
+    from app.claude_access import limits as claude_limits
+
+    fixed_now = (int(claude_limits.time.time()) // 60) * 60 + 30
+    monkeypatch.setattr(claude_limits, "time", SimpleNamespace(time=lambda: fixed_now))
     row, access, _ = _connection(db, club["anna"], {"protocols": {}})
     assert not _call(db, access, "protocols_list").is_error
     assert not _call(db, access, "protocols_list").is_error
