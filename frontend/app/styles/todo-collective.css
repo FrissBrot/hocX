@@ -18,6 +18,7 @@
 
 .todo-coll-table .todo-coll-person { display: inline-flex; align-items: center; gap: var(--space-2); }
 .todo-coll-row-closed .todo-coll-person { color: var(--muted); }
+.todo-coll-person-text,
 .todo-coll-occasion,
 .todo-coll-due { display: inline-flex; flex-direction: column; gap: 2px; }
 .todo-coll-due-sub { font-size: var(--text-xs); }

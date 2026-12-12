@@ -69,7 +69,7 @@ describe("AdminEmailLog", () => {
     // Arten wie KINDS in backend/app/notifications/catalog.py: eine neue Art braucht
     // admin.emailLog.kinds.<art> (Punkt als Unterstrich) in allen Sprachen und einen Eintrag im Filter.
     const catalog = [
-      "todo.assigned", "todo.due_soon", "todo.overdue", "todo.submission_done", "account.password_reset", "account.invite",
+      "todo.assigned", "todo.due_soon", "todo.overdue", "todo.reminder_manual", "todo.submission_done", "account.password_reset", "account.invite",
       "account.email_change", "account.login_confirm", "account.passkey_reset", "security.password_changed", "security.mfa_added",
       "security.mfa_removed", "security.passkey_reset_notice",
       "security.email_change_requested", "security.login_new_device", "security.mfa_not_completed", "security.login_suspicious",

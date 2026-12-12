@@ -39,6 +39,7 @@ AUTO_ALBUM_LOCK_NAMESPACE = 909100040  # Auto-Alben je Mandant (photo_album_serv
 # Geschäftsjahre je Mandant anlegen/abschliessen (fiscal_year_service); die SQL-Funktion
 # hocx_fiscal_year_closed (Migration 0860) nimmt dieselbe Sperre geteilt, der Wert steht dort als Literal.
 FISCAL_YEAR_LOCK_NAMESPACE = 909100074
+TODO_REMINDER_LOCK_NAMESPACE = 909100075  # Tagesgrenze manueller Erinnerungen je Mandant (todo_reminder_service, 1.16)
 
 LOCK_NAMESPACES: dict[str, int] = {
     "upload": UPLOAD_LOCK_NAMESPACE,
@@ -55,6 +56,7 @@ LOCK_NAMESPACES: dict[str, int] = {
     "caps": CAPS_LOCK_NAMESPACE,
     "auto_album": AUTO_ALBUM_LOCK_NAMESPACE,
     "fiscal_year": FISCAL_YEAR_LOCK_NAMESPACE,
+    "todo_reminder": TODO_REMINDER_LOCK_NAMESPACE,
 }
 
 # --- Ein-Schlüssel-Locks ---

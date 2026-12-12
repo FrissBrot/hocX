@@ -32,7 +32,7 @@ const STATUS_BADGE: Record<NotificationLogEntry["status"], "success" | "info" | 
 // fachlicher Reihenfolge. Die Beschriftung kommt aus emailLog.kinds - eine neue Art hier und in
 // allen Sprachen ergänzen, sonst steht im Protokoll ihr Rohcode.
 const KINDS = [
-  "todo.assigned", "todo.due_soon", "todo.overdue", "todo.submission_done", "fine.upcoming", "fine.issued", "submission.withdrawn",
+  "todo.assigned", "todo.due_soon", "todo.overdue", "todo.reminder_manual", "todo.submission_done", "fine.upcoming", "fine.issued", "submission.withdrawn",
   "account.invite", "account.password_reset", "account.email_change", "account.login_confirm", "account.passkey_reset",
   "security.password_changed", "security.mfa_added", "security.mfa_removed", "security.passkey_reset_notice", "security.email_change_requested", "security.email_changed",
   "security.login_new_device", "security.mfa_not_completed", "security.login_suspicious", "security.failed_attempts",

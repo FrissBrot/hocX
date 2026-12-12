@@ -390,6 +390,7 @@
       "todo_assigned": "New tasks",
       "todo_due_soon": "Reminder: due soon",
       "todo_overdue": "Reminder: overdue",
+      "todo_reminder_manual": "Reminder: sent manually",
       "todo_submission_done": "Submission received",
       "account_password_reset": "Password reset",
       "account_invite": "Invitation",
