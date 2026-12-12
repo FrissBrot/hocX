@@ -119,10 +119,12 @@ def _submission_links(db: Session, tenant_id: int) -> list[PublicLink]:
 register(Provider(
     kind="submission_link", token_columns=("submission_link.token",), public_routes=(), collect=_submission_links,
     services=("abgabebox-backend: /api/public/{link_token}/…",),
-    channel="share", max_classification=INTERNAL, classification_guards=(),
-    classification_note=(
-        "Zeigt Titel/Beschreibung offener Aufträge und nimmt Dateien an, gibt aber keine Dateien heraus. Die Stufe eines "
-        "Auftrags ist bis K5 (1.16) fest «intern» (keine Route setzt sie); mit K5 kommt die Prüfung in der Abgabebox."
+    # Zeigt Titel/Beschreibung offener Aufträge und nimmt Dateien an (gibt keine heraus). Vertrauliche
+    # Aufträge (K5) fehlen: Filter in der Abgabebox und RESTRICTIVE-Policy für hocx_abgabebox (Migration 1180)
+    channel="share", max_classification=INTERNAL,
+    classification_guards=(
+        "abgabebox-backend/app/repository.py:_shareable", "abgabebox-backend/app/repository.py:list_active_assignments",
+        "abgabebox-backend/app/repository.py:get_assignment_by_slug", "abgabebox-backend/app/repository.py:_assignment_reachable",
     ),
 ))
 
@@ -221,10 +223,12 @@ register(Provider(
     kind="album_partner", token_columns=(), public_routes=(), collect=_album_partners,
     # Partner-Organisation: weder «intern» noch «öffentlich» - bis «intern», nie «vertraulich» (Plan K, Risiko 8);
     # öffentliche Links des Partners auf das Album prüft share_link (oben)
-    channel="share", max_classification=INTERNAL, classification_guards=(),
-    classification_note=(
-        "Partner sehen das Album angemeldet in ihrer eigenen App. Stufe von Alben und Fotos ist bis K5 (1.16) fest "
-        "«intern» (keine Route setzt sie); mit K5 kommt die Prüfung in photo_album_share_service."
+    # Partner sehen das Album angemeldet in ihrer eigenen App: Album und Fotos höchstens «intern» (K5)
+    channel="share", max_classification=INTERNAL,
+    classification_guards=(
+        "app.services.photo_album_share_service:get_accessible_album", "app.services.photo_album_share_service:accessible_album_ids_for_tenant",
+        "app.services.photo_album_share_service:invite", "app.services.file_classification:file_allows",
+        "app.services.file_classification:foreign_file_clause",
     ),
 ))
 
@@ -261,10 +265,10 @@ def _submission_access(db: Session, tenant_id: int) -> list[PublicLink]:
 register(Provider(
     kind="submission_access", token_columns=("submission_access_token.token_hash",),
     public_routes=("/api/public/submission-access/",), collect=_submission_access,
-    channel="share", max_classification=INTERNAL, classification_guards=(),
-    classification_note=(
-        "Persönlicher Link der verantwortlichen Person auf einen Auftrag und dessen Abgaben. Die Stufe eines Auftrags ist "
-        "bis K5 (1.16) fest «intern» (keine Route setzt sie); mit K5 kommt die Prüfung hier."
+    # Persönlicher Link auf einen Auftrag und dessen Abgaben: Auftrag und Dateien höchstens «intern» (K5)
+    channel="share", max_classification=INTERNAL,
+    classification_guards=(
+        "app.services.submission_access_service:assignment_shareable", "app.services.submission_access_service:shareable_file_ids",
     ),
 ))
 

@@ -819,7 +819,8 @@
     },
     "reason": {
       "fines": "multe",
-      "personnel": "entrate e uscite"
+      "personnel": "entrate e uscite",
+      "images": "immagini confidenziali"
     },
     "projectedMinimum": "Contiene {reasons}: alla chiusura il verbale diventa almeno «{level}».",
     "exceptionActive": "Contiene {reasons} ma resta «Interno»: l'organizzazione e questo modello di seduta lo consentono.",

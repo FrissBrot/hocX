@@ -245,7 +245,16 @@
    "part": 1
   },
   {
-   "id": "abgabebox#abgeschlossen#27",
+   "id": "abgabebox#stufe#27",
+   "page": "benutzer/abgabebox/",
+   "anchor": "stufe",
+   "page_title": "Abgabebox",
+   "heading": "Stufe der Abgabe",
+   "text": "Im Aktionsmenü der Detailseite legt Stufe ändern die Stufe der Abgabe fest: Intern\n(Standard) oder Vertraulich. Die eingereichten Dateien und die Alben der Abgabe erhalten diese\nStufe.\n- Eine vertrauliche Abgabe sehen nur Personen, deren Rolle «Vertraulich» sieht und die mit dem\n zweiten Faktor angemeldet sind.\n- Über Abgabe-Links und persönliche Links ist eine vertrauliche Abgabe nicht erreichbar: eingereicht\n wird dann nur angemeldet. Persönliche Links zeigen vertrauliche Dateien nicht.\n- Hochstufen darf, wer Abgaben verwaltet. Stufe senken braucht eine Begründung und die\n Bestätigung mit dem zweiten Faktor; die Änderung wird protokolliert.",
+   "part": 0
+  },
+  {
+   "id": "abgabebox#abgeschlossen#28",
    "page": "benutzer/abgabebox/",
    "anchor": "abgeschlossen",
    "page_title": "Abgabebox",
@@ -254,7 +263,7 @@
    "part": 0
   },
   {
-   "id": "abgabebox#schliessen#28",
+   "id": "abgabebox#schliessen#29",
    "page": "benutzer/abgabebox/",
    "anchor": "schliessen",
    "page_title": "Abgabebox",
@@ -263,7 +272,7 @@
    "part": 0
   },
   {
-   "id": "abgabebox#virenscan#29",
+   "id": "abgabebox#virenscan#30",
    "page": "benutzer/abgabebox/",
    "anchor": "virenscan",
    "page_title": "Abgabebox",
@@ -272,7 +281,7 @@
    "part": 0
   },
   {
-   "id": "abgabebox#herunterladen#30",
+   "id": "abgabebox#herunterladen#31",
    "page": "benutzer/abgabebox/",
    "anchor": "herunterladen",
    "page_title": "Abgabebox",
@@ -281,7 +290,7 @@
    "part": 0
   },
   {
-   "id": "abgabebox#ablage#31",
+   "id": "abgabebox#ablage#32",
    "page": "benutzer/abgabebox/",
    "anchor": "ablage",
    "page_title": "Abgabebox",
@@ -290,7 +299,7 @@
    "part": 0
   },
   {
-   "id": "abgabebox#grenzen#32",
+   "id": "abgabebox#grenzen#33",
    "page": "benutzer/abgabebox/",
    "anchor": "grenzen",
    "page_title": "Abgabebox",
@@ -299,7 +308,7 @@
    "part": 0
   },
   {
-   "id": "abgabebox#grenzen#33",
+   "id": "abgabebox#grenzen#34",
    "page": "benutzer/abgabebox/",
    "anchor": "grenzen",
    "page_title": "Abgabebox",
@@ -308,7 +317,7 @@
    "part": 1
   },
   {
-   "id": "abgabebox#grenzen#34",
+   "id": "abgabebox#grenzen#35",
    "page": "benutzer/abgabebox/",
    "anchor": "grenzen",
    "page_title": "Abgabebox",
@@ -1100,7 +1109,16 @@
    "part": 1
   },
   {
-   "id": "dateien#gut-zu-wissen#8",
+   "id": "dateien#stufe#8",
+   "page": "benutzer/dateien/",
+   "anchor": "stufe",
+   "page_title": "Dateien und Dokumente",
+   "heading": "Stufe von Dateien",
+   "text": "Jede Datei hat eine Stufe: Intern (Standard) oder Vertraulich. Abweichend vom Standard\nsteht die Stufe neben dem Dateinamen; in der Dokumentdetailansicht steht sie immer im Kopf.\n- Vertraulich sehen nur Personen, deren Rolle «Vertraulich» sieht und die mit dem zweiten\n Faktor angemeldet sind – in der Liste, in der Vorschau, beim Herunterladen und in der Suche.\n- Ändern: in der Dokumentdetailansicht auf die Stufe klicken oder Dateien auswählen und\n Stufe ändern wählen. Hochstufen darf, wer die Ablage verwalten darf. Stufe senken braucht\n eine Begründung und die Bestätigung mit dem zweiten Faktor; die Änderung wird protokolliert.\n- Alle Fassungen eines Dokuments (Original, PDF-Ansicht, Vorschaubild) haben dieselbe Stufe.\n- Protokollexporte und Dateien eines Protokolls haben die Stufe des Protokolls bzw. ihres Inhalts\n und lassen sich hier nicht ändern.\n- Eingereichte Dateien einer Abgabe haben mindestens die Stufe der Abgabe (siehe\n Abgabebox).",
+   "part": 0
+  },
+  {
+   "id": "dateien#gut-zu-wissen#9",
    "page": "benutzer/dateien/",
    "anchor": "gut-zu-wissen",
    "page_title": "Dateien und Dokumente",
@@ -2504,7 +2522,25 @@
    "part": 1
   },
   {
-   "id": "fotos#foto-analyse#16",
+   "id": "fotos#stufe#16",
+   "page": "benutzer/fotos/",
+   "anchor": "stufe",
+   "page_title": "Fotos und Alben",
+   "heading": "Stufe von Fotos und Alben",
+   "text": "Jedes Foto und Video hat eine Stufe: Intern (Standard) oder Vertraulich. Abweichend vom\nStandard zeigt die Kachel die Stufe unten rechts.\n- Vertraulich sehen nur Personen, deren Rolle «Vertraulich» sieht und die mit dem zweiten\n Faktor angemeldet sind – in der Galerie, in Alben, in der Vorschau, beim Herunterladen und in der\n Suche. Für alle anderen gibt es das Foto nicht.\n- Ändern: Fotos auswählen und in der Auswahlleiste Stufe wählen. Hochstufen darf, wer Fotos\n verwalten darf. Stufe senken braucht eine Begründung und die Bestätigung mit dem zweiten\n Faktor; die Änderung wird protokolliert.\n- Fotos, die zu einem Protokoll gehören, haben die Stufe des Protokolls und werden beim Ändern\n übersprungen. Enthält ein Protokoll ein vertrauliches Foto, wird das Protokoll beim Abschliessen\n ebenfalls vertraulich.\n- Album: Im Album über das Aktionsmenü Stufe ändern. Die Stufe bestimmt, wer das Album\n sieht, und ist der Album-Standard: Fotos, die neu ins Album kommen, erhalten mindestens diese\n Stufe. Mit Bilder, die schon im Album sind, ebenfalls hochstufen gilt das auch für die\n vorhandenen Fotos. Alben einer Abgabe haben die Stufe der Abgabe.\n- Vertrauliches verlässt die Organisation nich",
+   "part": 0
+  },
+  {
+   "id": "fotos#stufe#17",
+   "page": "benutzer/fotos/",
+   "anchor": "stufe",
+   "page_title": "Fotos und Alben",
+   "heading": "Stufe von Fotos und Alben",
+   "text": "t: Partner-Organisationen sehen ein vertrauliches\n Album oder Foto nicht, ein vertrauliches Album lässt sich nicht mit einer anderen Organisation\n teilen, und Freigabe-Links sowie der Claude-Zugriff zeigen höchstens «Intern».",
+   "part": 1
+  },
+  {
+   "id": "fotos#foto-analyse#18",
    "page": "benutzer/fotos/",
    "anchor": "foto-analyse",
    "page_title": "Fotos und Alben",

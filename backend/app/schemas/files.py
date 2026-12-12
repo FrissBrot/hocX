@@ -98,6 +98,11 @@ class FileOverviewItem(BaseModel):
     scan_status: str = "clean"
     # Markierung «Geteilt» (1.15, K4): ein aktiver geteilter Link zeigt diese Datei gerade
     shared_by_link: bool = False
+    # Klassifizierung (1.16, K5): wirksame Stufe (0 öffentlich, 1 intern, 2 vertraulich) - eigene
+    # Stufe und die des Abgabe-Auftrags. classification_context: None = änderbar, "protocol"/"export"
+    # = folgt dem Protokoll bzw. Export (file_classification.context_of)
+    classification: int = 1
+    classification_context: str | None = None
     # The photo's logical date for the Fotos page's date-group headers - protocol/word-
     # import date, else the central capture-date priority (capture_date.py): real EXIF date,
     # estimated date, upload date.
@@ -636,6 +641,8 @@ class PhotoAlbumRead(BaseModel):
     is_shared: bool = False
     # Markierung «Geteilt» (1.15, K4): aktiver geteilter Link des eigenen Mandanten auf das Album
     shared_by_link: bool = False
+    # Klassifizierung (1.16, K5): wirksame Stufe des Albums = Album-Standard für neue Bilder
+    classification: int = 1
     # Nur fuer den Besitzer: automatisch einsortierte, noch nicht freigegebene Fotos.
     pending_share_count: int = 0
 
@@ -815,6 +822,40 @@ class FileKeywordsSummaryRequest(BaseModel):
 class FileKeywordCount(BaseModel):
     keyword: str
     count: int
+
+
+class ClassificationChange(BaseModel):
+    """Stufe ändern (K5): 1 intern, 2 vertraulich. Herabstufen verlangt eine Begründung."""
+
+    classification: int = Field(ge=0, le=3)
+    reason: str | None = Field(default=None, max_length=1000)
+
+
+class FileClassificationRead(BaseModel):
+    id: uuid.UUID
+    classification: int
+    classification_context: str | None = None
+
+
+class FileBulkClassificationUpdate(ClassificationChange):
+    file_ids: list[uuid.UUID] = Field(min_length=1, max_length=500)
+
+
+class FileBulkClassificationResult(BaseModel):
+    updated_ids: list[uuid.UUID]
+    # Folgen dem Protokoll bzw. Export - eigene Stufe nicht änderbar
+    skipped_ids: list[uuid.UUID]
+    unchanged_ids: list[uuid.UUID]
+
+
+class AlbumClassificationChange(ClassificationChange):
+    # Beim Hochstufen auch die Bilder im Album mindestens auf die neue Stufe heben
+    apply_to_items: bool = False
+
+
+class AlbumClassificationResult(BaseModel):
+    classification: int
+    raised_items: int
 
 
 class FileBulkTagsUpdate(BaseModel):

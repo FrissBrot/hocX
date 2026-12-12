@@ -381,7 +381,8 @@
     "label": "Auswahl",
     "selectedCount": "{count, plural, one {# Datei ausgewählt} other {# Dateien ausgewählt}}",
     "keywords": "Keywords bearbeiten",
-    "clear": "Auswahl aufheben"
+    "clear": "Auswahl aufheben",
+    "classification": "Stufe ändern"
   },
   "add": {
     "photosButton": "Fotos hinzufügen",
@@ -437,5 +438,51 @@
     "trashTitle": "Papierkorb",
     "trashDescriptionPhotos": "Gelöschte Fotos und Videos. Nach 30 Tagen werden sie endgültig gelöscht.",
     "trashDescriptionFiles": "Gelöschte Dateien. Nach 30 Tagen werden sie endgültig gelöscht."
+  },
+  "classification": {
+    "title": "Stufe ändern",
+    "bulkTitle": "{count, plural, one {Stufe für # Datei ändern} other {Stufe für # Dateien ändern}}",
+    "fileDescription": "Die Stufe gilt in der Ablage, der Galerie, in Alben und Abgaben – in Liste, Vorschau und Download.",
+    "change": "Stufe ändern",
+    "currentLabel": "Aktuelle Stufe",
+    "levelLabel": "Stufe",
+    "levelHelp": {
+      "public": "Öffentlich: darf auch ausserhalb der Organisation gezeigt werden.",
+      "internal": "Intern: sehen alle, die Dateien bzw. Fotos ansehen dürfen. Geteilte Links und Partner-Organisationen zeigen höchstens «Intern».",
+      "confidential": "Vertraulich: sehen nur Personen, deren Rolle «Vertraulich» sieht und die mit dem zweiten Faktor angemeldet sind. Nie über geteilte Links, Abgabe-Links, Partner-Organisationen oder Claude.",
+      "strictly_confidential": "Streng vertraulich: nur im Tresor."
+    },
+    "rulesHelp": "Hochstufen dürfen alle, die Dateien bzw. Fotos verwalten. Herabstufen braucht eine Begründung und die Bestätigung mit dem zweiten Faktor.",
+    "reasonLabel": "Begründung",
+    "cancel": "Abbrechen",
+    "save": "Speichern",
+    "lowerDescription": "Danach sehen mehr Personen die Inhalte. Die Begründung wird mit deinem Namen gespeichert.",
+    "lowerConfirm": "Stufe senken",
+    "stepUpDescription": "Bestätige das Senken der Stufe mit deinem zweiten Faktor.",
+    "savedToast": "{count, plural, one {Stufe für # Datei gespeichert} other {Stufe für # Dateien gespeichert}}",
+    "skippedToast": "{count, plural, one {# Datei folgt dem Protokoll oder Export und wurde nicht geändert} other {# Dateien folgen dem Protokoll oder Export und wurden nicht geändert}}",
+    "saveFailed": "Die Stufe konnte nicht gespeichert werden.",
+    "context": {
+      "protocol": "Gehört zu einem Protokoll: es gilt die Stufe des Protokolls.",
+      "export": "Export eines Dokuments: die Stufe ergibt sich aus dem Inhalt."
+    },
+    "albumAction": "Stufe ändern",
+    "albumTitle": "Stufe des Albums",
+    "albumDescription": "Die Stufe bestimmt, wer das Album sieht. Bilder, die neu ins Album kommen, erhalten mindestens diese Stufe (Album-Standard).",
+    "albumApplyToItems": "Bilder, die schon im Album sind, ebenfalls hochstufen",
+    "albumStandardHint": "Neue Bilder in diesem Album erhalten mindestens diese Stufe.",
+    "albumSavedToast": "Stufe des Albums gespeichert",
+    "albumSavedItemsToast": "{count, plural, one {Stufe gespeichert, # Bild hochgestuft} other {Stufe gespeichert, # Bilder hochgestuft}}",
+    "assignmentAction": "Stufe ändern",
+    "assignmentTitle": "Stufe der Abgabe",
+    "assignmentDescription": "Die eingereichten Dateien erhalten diese Stufe. «Vertraulich» ist über Abgabe-Links und persönliche Links nicht erreichbar: Einreichen geht dann nur angemeldet.",
+    "assignmentSavedToast": "Stufe der Abgabe gespeichert",
+    "apiErrors": {
+      "classification_level_invalid": "Diese Stufe ist hier nicht wählbar.",
+      "classification_reason_required": "Bitte eine Begründung angeben.",
+      "classification_above_clearance": "Diese Stufe kannst du nicht wählen: danach dürftest du die Inhalte selbst nicht mehr sehen.",
+      "classification_mfa_required": "Zum Senken der Stufe musst du mit dem zweiten Faktor angemeldet sein.",
+      "classification_follows_context": "Diese Datei gehört zu einem Protokoll oder Export und hat deren Stufe."
+    }
   }
 }

@@ -2,10 +2,10 @@
   "version": "1.16.0",
   "draft": true,
   "title": {
-    "de": "KI-Assistent für die Bedienung und bessere Antworten über Claude",
-    "en": "AI assistant for using hocX and better answers via Claude",
-    "fr": "Assistant IA pour utiliser hocX et de meilleures réponses via Claude",
-    "it": "Assistente IA per usare hocX e risposte migliori tramite Claude"
+    "de": "KI-Assistent, bessere Antworten über Claude und Vertraulichkeitsstufen für Dateien und Fotos",
+    "en": "AI assistant, better answers via Claude and confidentiality levels for files and photos",
+    "fr": "Assistant IA, meilleures réponses via Claude et niveaux de confidentialité pour fichiers et photos",
+    "it": "Assistente IA, risposte migliori tramite Claude e livelli di riservatezza per file e foto"
   },
   "items": [
     {
@@ -41,6 +41,20 @@
       "features": [
         "claude_access"
       ]
+    },
+    {
+      "title": {
+        "de": "Stufe für Dateien, Fotos, Alben und Abgaben",
+        "en": "Levels for files, photos, albums and submissions",
+        "fr": "Niveaux pour fichiers, photos, albums et remises",
+        "it": "Livelli per file, foto, album e consegne"
+      },
+      "text": {
+        "de": "Dateien und Fotos sind «intern» oder «vertraulich» – einzeln oder für eine ganze Auswahl. Vertrauliches sehen nur berechtigte Personen mit zweitem Faktor, in Liste, Vorschau, Download und Suche. Alben geben ihre Stufe an neue Fotos weiter, Abgaben an die eingereichten Dateien. Vertrauliches erscheint nie in Links, bei Partner-Organisationen oder in der Claude-Verbindung.",
+        "en": "Files and photos are \"internal\" or \"confidential\" – one at a time or for a whole selection. Only authorised people signed in with a second factor see confidential items, in lists, previews, downloads and search. Albums pass their level on to new photos, submissions to the submitted files. Confidential items never appear in links, at partner organisations or in the Claude connection.",
+        "fr": "Fichiers et photos sont « internes » ou « confidentiels », un à un ou par sélection. Seules les personnes autorisées avec un second facteur voient le confidentiel (liste, aperçu, téléchargement, recherche). Les albums transmettent leur niveau aux nouvelles photos, les remises aux fichiers remis. Le confidentiel n’apparaît jamais dans des liens, chez des partenaires ni via Claude.",
+        "it": "File e foto sono «interni» o «riservati» – singolarmente o per un’intera selezione. Solo le persone autorizzate con secondo fattore vedono il riservato, in elenco, anteprima, download e ricerca. Gli album trasmettono il livello alle nuove foto, le consegne ai file consegnati. Il riservato non appare mai nei link, presso organizzazioni partner o nel collegamento Claude."
+      }
     }
   ]
 }

@@ -173,7 +173,8 @@
       "groupCycle": "Cycle · {name}",
       "groupElement": "Dépôt · {assignment} – {element}",
       "groupEvent": "Rendez-vous · {name} ({date})"
-    }
+    },
+    "classificationAction": "Niveau"
   },
   "dateGroups": {
     "groupCount": "· {count, plural, one {# photo} other {# photos}}",

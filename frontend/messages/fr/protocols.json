@@ -819,7 +819,8 @@
     },
     "reason": {
       "fines": "des amendes",
-      "personnel": "des entrées et sorties"
+      "personnel": "des entrées et sorties",
+      "images": "images confidentielles"
     },
     "projectedMinimum": "Contient {reasons} : à la clôture, le procès-verbal devient au moins « {level} ».",
     "exceptionActive": "Contient {reasons}, mais reste « Interne » : l'organisation et ce modèle de séance l'autorisent.",

@@ -819,7 +819,8 @@
     },
     "reason": {
       "fines": "Bussen",
-      "personnel": "Ein- und Austritte"
+      "personnel": "Ein- und Austritte",
+      "images": "vertrauliche Bilder"
     },
     "projectedMinimum": "Enthält {reasons}: beim Abschliessen wird das Protokoll mindestens «{level}».",
     "exceptionActive": "Enthält {reasons}, bleibt aber «Intern»: die Organisation und diese Sitzungsvorlage erlauben das.",

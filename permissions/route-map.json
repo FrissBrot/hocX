@@ -2858,6 +2858,12 @@
         "photos.manage"
       ]
     },
+    "PUT /api/files/albums/{album_id}/classification": {
+      "handler": "files.put_album_classification",
+      "requires": [
+        "photos.manage"
+      ]
+    },
     "POST /api/files/albums/{album_id}/items": {
       "handler": "files.add_album_items",
       "requires": [
@@ -2955,6 +2961,15 @@
       ],
       "branches": [
         "files.manage"
+      ]
+    },
+    "POST /api/files/bulk-classification": {
+      "handler": "files.bulk_file_classification",
+      "requires_any": [
+        [
+          "files.manage",
+          "photos.manage"
+        ]
       ]
     },
     "POST /api/files/bulk-delete": {
@@ -5186,6 +5201,15 @@
         "photos.manage"
       ]
     },
+    "PUT /api/stored-files/{stored_file_id}/classification": {
+      "handler": "files.put_stored_file_classification",
+      "requires_any": [
+        [
+          "files.manage",
+          "photos.manage"
+        ]
+      ]
+    },
     "GET /api/stored-files/{stored_file_id}/content": {
       "handler": "files.get_stored_file_content",
       "requires": [
@@ -5362,6 +5386,12 @@
     },
     "PATCH /api/submission-assignments/{assignment_id}": {
       "handler": "submission_assignments.patch_assignment",
+      "requires": [
+        "submissions.manage"
+      ]
+    },
+    "PUT /api/submission-assignments/{assignment_id}/classification": {
+      "handler": "submission_assignments.put_assignment_classification",
       "requires": [
         "submissions.manage"
       ]
