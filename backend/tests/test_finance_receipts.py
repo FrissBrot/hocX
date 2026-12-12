@@ -266,3 +266,18 @@ def test_export_import_roundtrip_keeps_receipts_and_remaps_event(db, monkeypatch
     assert stored.original_name == "quittung.pdf" and stored.context_type == "finanzen"
     imported_tx = db.get(FinanceTransaction, receipt.transaction_id)
     assert db.get(Event, imported_tx.event_id).tenant_id == new_tenant.id
+
+
+def test_general_file_routes_refuse_finance_files_even_without_link(db):
+    """Verknüpfung weg (z. B. Busse wiedereröffnet, Buchung per Kaskade gelöscht), Datei noch da:
+    der Kontext «finanzen» sperrt die allgemeinen Dateiwege weiter (Security-Review 1.16)."""
+    tenant, _account, _camp, kassier, tx = _setup(db, "Beleg ohne Verknüpfung")
+    _upload(db, kassier, tx.id, (PDF, "quittung.pdf"))
+    receipt = db.scalar(select(FinanceReceipt).join(StoredFile, StoredFile.id == FinanceReceipt.stored_file_id).where(StoredFile.tenant_id == tenant.id))
+    stored_id = receipt.stored_file_id
+    db.delete(receipt)
+    db.flush()
+    admin = make_current_user(tenant.id, role="admin", user_id=kassier.user_id)
+    with pytest.raises(HTTPException) as exc:
+        AccessService().ensure_can_read_stored_file(db, admin, stored_id)
+    assert exc.value.status_code == 404

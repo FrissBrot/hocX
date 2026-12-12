@@ -196,7 +196,8 @@ def export_event_receipts(
 
     require_permission(user, P.FINANCES_READ)
     event = finance_event_service.visible_event(db, user, event_id)
-    if event is None:
+    # Mandant ausdrücklich (nicht nur über RLS): der Titel landet im Dateinamen
+    if event is None or event.tenant_id != user.current_tenant_id:
         raise HTTPException(status_code=404, detail="Event not found")
     try:
         password = validate_password(payload.password)
@@ -249,6 +250,6 @@ def export_event_receipts(
 def _csv(value: str) -> str:
     """Feld für das Verzeichnis (Semikolon, Excel): Anführungszeichen verdoppeln, Formeln entschärfen."""
     text = str(value or "")
-    if text[:1] in ("=", "+", "-", "@") and not text.lstrip("-").replace(".", "", 1).isdigit():
+    if text[:1] in ("=", "+", "-", "@", "\t", "\r") and not text.lstrip("-").replace(".", "", 1).isdigit():
         text = "'" + text
     return '"' + text.replace('"', '""') + '"'

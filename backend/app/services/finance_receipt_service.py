@@ -109,6 +109,11 @@ def is_receipt_file(db: Session, stored_file_id: int) -> bool:
     return db.scalar(select(FinanceReceipt.id).where(FinanceReceipt.stored_file_id == stored_file_id).limit(1)) is not None
 
 
+def has_finance_context(db: Session, stored_file_id: int) -> bool:
+    """Kontext «finanzen» (1170): bleibt an der Datei, auch wenn die Verknüpfung schon weg ist."""
+    return db.scalar(select(StoredFile.context_type).where(StoredFile.id == stored_file_id)) == "finanzen"
+
+
 # ── Lesen ────────────────────────────────────────────────────────────────────────────────
 
 

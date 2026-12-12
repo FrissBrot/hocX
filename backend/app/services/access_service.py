@@ -309,9 +309,11 @@ class AccessService:
         Einbetten in Dokumente, Live-Clip/ZIP): dort zählen nur Rollenrechte."""
         from app.services import finance_receipt_service
 
-        if finance_receipt_service.is_receipt_file(db, stored_file_id):
+        if finance_receipt_service.is_receipt_file(db, stored_file_id) or finance_receipt_service.has_finance_context(db, stored_file_id):
             # Belege an Buchungen (1.16): nur über die Kasse (finances.read, eigene Routen), nie über
-            # die allgemeinen Dateiwege, Links, Alben oder Kontext-Freigaben - 404 wie unbekannt
+            # die allgemeinen Dateiwege, Links, Alben oder Kontext-Freigaben - 404 wie unbekannt. Auch
+            # nach dem Löschen der Verknüpfung (Kontext «finanzen» bleibt, bis FileEraser bzw.
+            # Aufräumjob die Datei entfernen) und bei einer unter RLS unsichtbaren Verknüpfung
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Stored file not found")
         if not self.export_file_allows(db, user, stored_file_id):
             # Vor Rollen- und Kontext-Freigaben: ein Protokoll-PDF aus der Entwurfszeit ohne

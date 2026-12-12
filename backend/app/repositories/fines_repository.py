@@ -548,6 +548,7 @@ class FinesRepository:
         if tracking_protocol is not None and tracking_protocol.status == "abgeschlossen":
             return None
 
+        receipt_file_ids: list[int] = []
         if fine.collected_transaction_id:
             tx = db.get(FinanceTransaction, fine.collected_transaction_id)
             if tx is not None:
@@ -557,6 +558,10 @@ class FinesRepository:
 
                 if fiscal_year_service.closed_year_for(db, tenant_id, tx.transaction_date) is not None:
                     raise FinanceConflictError("Die Buchung liegt in einem abgeschlossenen Geschäftsjahr.", code=LOCK_FISCAL_YEAR)
+                # Belege (1.16): Verknüpfung fällt per Kaskade, die Dateien nach dem Commit
+                from app.services import finance_receipt_service
+
+                receipt_file_ids = finance_receipt_service.file_ids_for_transaction(db, tx.id)
                 db.delete(tx)
 
         fine.status = "pending"
@@ -565,6 +570,10 @@ class FinesRepository:
         fine.collected_by_user_id = None
         fine.closed_in_protocol_id = None
         db.commit()
+        if receipt_file_ids:
+            from app.services import finance_receipt_service
+
+            finance_receipt_service.erase_files(db, receipt_file_ids)
         return self._get_read(db, fine_id)
 
     def _get_read(self, db: Session, fine_id: int) -> AttendanceFineRead:
