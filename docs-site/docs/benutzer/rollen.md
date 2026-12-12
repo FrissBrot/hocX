@@ -233,6 +233,9 @@ Regeln:
   Personen weiterhin nur denen, die Lesekreise verwalten.
 - Export, Import und Kopie einer Organisation nehmen die Bindungen mit und rechnen die Mitglieder am
   Ziel neu. Fehlt die Liste, behält der Lesekreis seine letzten Mitglieder.
+- Beim Abschluss eines Protokolls hält hocX fest, wer aus der Liste dazugehört; spätere
+  Listenänderungen wirken nicht mehr auf dieses Protokoll
+  (siehe [Stand beim Abschluss](protokolle.md#lesekreis-stand)).
 
 ## Schutzregeln {#schutzregeln}
 

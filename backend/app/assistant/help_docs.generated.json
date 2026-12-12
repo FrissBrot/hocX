@@ -3206,7 +3206,25 @@
    "part": 0
   },
   {
-   "id": "protokolle#faq#26",
+   "id": "protokolle#lesekreis-stand#26",
+   "page": "benutzer/protokolle/",
+   "anchor": "lesekreis-stand",
+   "page_title": "Protokolle",
+   "heading": "Lesekreis aus einer Liste: Stand beim Abschluss",
+   "text": "Kommen die Personen eines Lesekreises aus einer Liste, hält\nhocX beim Abschluss des Protokolls fest, wer zu diesem Zeitpunkt aus der Liste dazugehört\n(«Stand vom …»). Spätere Änderungen an der Liste ändern nichts mehr an diesem Protokoll: Wer erst\nspäter in die Gruppe kommt, liest es nicht; wer die Gruppe verlässt, liest es weiter.\n- Rollen und von Hand gewählte Personen des Lesekreises gelten weiter lebend: Wer neu eine Rolle\n des Lesekreises bekommt oder von Hand hinzugefügt wird, liest auch die abgeschlossenen Protokolle.\n- Schliessen mehrere Protokolle mit demselben Stand ab, teilen sie sich diesen Stand.\n- Wiedereröffnen setzt das Protokoll zurück auf den Lesekreis selbst; beim erneuten Abschliessen\n gilt der dann aktuelle Stand der Liste.\n- Wer «Lesekreise verwalten» hat, kann eine Person einem Stand nachträglich zulassen oder sie daraus\n entfernen. Das gilt für alle Protokolle mit diesem Stand und wird protokolliert (Verlauf des\n Lesekreises). Die Bedienung dafür folgt mit dem nächsten Teil von 1.16.\n- Lesekreise ohne Liste verhalten sich wie bisher; ein festgehaltener Stand lässt sich nicht als\n Lesekreis für ein anderes Protokoll wählen.\n- Übernehmen aus dem letzten Protok",
+   "part": 0
+  },
+  {
+   "id": "protokolle#lesekreis-stand#27",
+   "page": "benutzer/protokolle/",
+   "anchor": "lesekreis-stand",
+   "page_title": "Protokolle",
+   "heading": "Lesekreis aus einer Liste: Stand beim Abschluss",
+   "text": "oll (Inhalte, offene Pendenzen, Bussen im PDF) behandelt den\n festgehaltenen Stand wie den Lesekreis, aus dem er stammt.",
+   "part": 1
+  },
+  {
+   "id": "protokolle#faq#28",
    "page": "benutzer/protokolle/",
    "anchor": "faq",
    "page_title": "Protokolle",
@@ -3373,7 +3391,7 @@
    "anchor": "lesekreise-aus-listen",
    "page_title": "Rollen & Berechtigungen",
    "heading": "Lesekreise aus Listen",
-   "text": "alle gebundenen Lesekreise mit ihren Listen ab und korrigiert\n Abweichungen.\n- Beim Zuweisen einer neuen Pendenz sehen alle mit «Sitzungen bearbeiten» die Lesekreise aus Listen\n samt den Personen aus der Liste (die sie in der Liste ohnehin sehen). Übrige Lesekreise zeigen ihre\n Personen weiterhin nur denen, die Lesekreise verwalten.\n- Export, Import und Kopie einer Organisation nehmen die Bindungen mit und rechnen die Mitglieder am\n Ziel neu. Fehlt die Liste, behält der Lesekreis seine letzten Mitglieder.",
+   "text": "alle gebundenen Lesekreise mit ihren Listen ab und korrigiert\n Abweichungen.\n- Beim Zuweisen einer neuen Pendenz sehen alle mit «Sitzungen bearbeiten» die Lesekreise aus Listen\n samt den Personen aus der Liste (die sie in der Liste ohnehin sehen). Übrige Lesekreise zeigen ihre\n Personen weiterhin nur denen, die Lesekreise verwalten.\n- Export, Import und Kopie einer Organisation nehmen die Bindungen mit und rechnen die Mitglieder am\n Ziel neu. Fehlt die Liste, behält der Lesekreis seine letzten Mitglieder.\n- Beim Abschluss eines Protokolls hält hocX fest, wer aus der Liste dazugehört; spätere\n Listenänderungen wirken nicht mehr auf dieses Protokoll\n (siehe Stand beim Abschluss).",
    "part": 2
   },
   {

@@ -769,7 +769,10 @@ class TenantCloneService:
         ]
         self._derived_circle_members: list[tuple[int, int, int]] = []
         for row in circles:
-            new_row = _copy_row(row, {"tenant_id": new_tenant_id, **later})
+            # Eingefrorener Stand (L2) gleich als solcher (Name des Ursprungs, Ursprung kommt vorher)
+            frozen = {"frozen_from_id": circle_map[row.frozen_from_id], "frozen_at": row.frozen_at} \
+                if row.frozen_from_id in circle_map and row.frozen_at is not None else {}
+            new_row = _copy_row(row, {"tenant_id": new_tenant_id, **later, **frozen})
             db.add(new_row)
             db.flush()
             circle_map[row.id] = new_row.id
@@ -779,7 +782,8 @@ class TenantCloneService:
             user_id = participant_map.get(member.user_id) if member.user_id is not None else None
             if role_id is None and user_id is None:
                 continue
-            db.add(CircleMember(tenant_id=new_tenant_id, circle_id=circle_map[member.circle_id], kind=member.kind, role_id=role_id, user_id=user_id))
+            db.add(CircleMember(tenant_id=new_tenant_id, circle_id=circle_map[member.circle_id], kind=member.kind, role_id=role_id, user_id=user_id,
+                                frozen=bool(member.frozen) and user_id is not None))
             if member.source_id is not None and user_id is not None:
                 self._derived_circle_members.append((member.source_id, circle_map[member.circle_id], user_id))
         db.commit()
@@ -799,6 +803,10 @@ class TenantCloneService:
             entry_map=list_entry_map, circle_rows=self._circle_rows, circle_map=getattr(self, "_circle_map", {}),
             derived_members=getattr(self, "_derived_circle_members", []),
         )
+        # Hash der festen Personen über die neuen IDs (Wiederverwendung gleicher Stände, L2)
+        from app.services import circle_freeze
+
+        circle_freeze.rehash_tenant(db, new_tenant_id)
         db.commit()
 
     def _mapped_circle(self, circle_id: int | None) -> int | None:

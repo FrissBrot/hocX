@@ -415,7 +415,10 @@ def _unique_name(db: Session, tenant_id: int, base: str, *, excluding_id: int | 
     base = base.strip()[:NAME_MAX] or "Kreis"
     candidate, number = base, 1
     while True:
-        statement = select(Circle.id).where(Circle.tenant_id == tenant_id, func.lower(func.btrim(Circle.name)) == candidate.strip().lower())
+        # Eingefrorene Kopien (L2) tragen den Namen ihres Ursprungs und zählen nicht (uq_circle_tenant_name, 1210)
+        statement = select(Circle.id).where(
+            Circle.tenant_id == tenant_id, Circle.frozen_from_id.is_(None), func.lower(func.btrim(Circle.name)) == candidate.strip().lower()
+        )
         if excluding_id is not None:
             statement = statement.where(Circle.id != excluding_id)
         if db.scalar(statement.limit(1)) is None:
@@ -582,6 +585,26 @@ def archive_entry_circles(db: Session, actor: CurrentUser | None, entry: ListEnt
     db.flush()
 
 
+def desired_users(db: Session, circle: Circle) -> set[int]:
+    """Personen, die die Quelle dem Kreis heute gibt - ohne den Vorrang von Hand gesetzter Einträge
+    (Paket L2: wer beim Abschluss aus der Liste kommt, gehört fest zum eingefrorenen Stand, auch wenn
+    er zusätzlich von Hand eingetragen ist). Ohne Quelle oder ohne Liste: leer."""
+    if circle.source_id is None:
+        return set()
+    source = db.scalar(select(CircleSource).where(CircleSource.id == circle.source_id, CircleSource.tenant_id == circle.tenant_id))
+    if source is None or source.list_definition_id is None:
+        return set()
+    definition = db.scalar(
+        select(ListDefinition).where(ListDefinition.id == source.list_definition_id, ListDefinition.tenant_id == source.tenant_id)
+    )
+    if definition is None:
+        return set()
+    for plan in _plans(db, source, definition, _entries(db, definition.id)):
+        if plan.circle is not None and plan.circle.id == circle.id:
+            return set(plan.desired)
+    return set()
+
+
 def sync_circle(db: Session, circle: Circle, *, actor: CurrentUser | None, reason: str) -> None:
     """Nach dem Ersetzen der von Hand gesetzten Mitglieder: abgeleitete Zeilen der Quelle neu (ohne Commit)."""
     if circle.source_id is None:
@@ -661,6 +684,12 @@ def _release(db: Session, actor: CurrentUser | None, source: CircleSource, *, ke
     db.flush()
     db.delete(source)  # abgeleitete Zeilen fallen per Fremdschlüssel (ON DELETE CASCADE) weg
     db.flush()
+    if keep_members:
+        # Behaltene Personen sind jetzt von Hand gesetzt - lebend auch in eingefrorenen Ständen (L2)
+        from app.services import circle_freeze
+
+        for circle in circles:
+            circle_freeze.mirror_live_members(db, circle)
 
 
 def unbind(db: Session, actor: CurrentUser, circle: Circle, *, keep_members: bool) -> Circle:
