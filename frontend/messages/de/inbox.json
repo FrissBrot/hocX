@@ -89,6 +89,10 @@
       "title": "Überfällig: {title}",
       "sub": "War am {due} fällig."
     },
+    "todo_reminder_manual": {
+      "title": "Erinnerung: {title}",
+      "sub": "Bitte erledige diese Pendenz."
+    },
     "todo_submission_done": {
       "title": "{count, plural, one {Neue Abgabe zu {title}} other {# neue Abgaben zu {title}}}",
       "sub": "Die Pendenz ist damit erledigt."

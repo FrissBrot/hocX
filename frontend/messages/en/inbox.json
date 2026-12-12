@@ -89,6 +89,10 @@
       "title": "Overdue: {title}",
       "sub": "Was due on {due}."
     },
+    "todo_reminder_manual": {
+      "title": "Reminder: {title}",
+      "sub": "Please complete this task."
+    },
     "todo_submission_done": {
       "title": "{count, plural, one {New submission for {title}} other {# new submissions for {title}}}",
       "sub": "The task is now done."

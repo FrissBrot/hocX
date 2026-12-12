@@ -15,6 +15,7 @@
       "sectionNew": "New tasks",
       "sectionDueSoon": "Due in 3 days",
       "sectionOverdue": "Overdue since yesterday",
+      "sectionReminderManual": "Reminder: please complete",
       "due": "due {date}",
       "openLink": "View all tasks: {url}",
       "openButton": "View tasks",
