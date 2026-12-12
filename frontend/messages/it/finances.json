@@ -715,5 +715,29 @@
   "currencyLocked": "Il conto ha registrazioni, valuta fissa",
   "currencyForeignHint": "Conto in valuta estera: esposto separatamente nel rendiconto annuale, fuori dai totali in {currency}. hocX non converte. Le multe non usano mai un conto in valuta estera.",
   "statusRefunded": "Rimborsata",
-  "refundReasonLabel": "Motivo del rimborso"
+  "refundReasonLabel": "Motivo del rimborso",
+  "events": {
+    "fieldLabel": "Appuntamento",
+    "none": "Senza appuntamento",
+    "help": "Assegna la registrazione a un appuntamento, ad esempio un campo. Tutte le registrazioni di un appuntamento compaiono nel suo rendiconto.",
+    "helpTopic": "Appuntamento della registrazione",
+    "hidden": "Appuntamento non visibile",
+    "searchPlaceholder": "Cerca appuntamento …",
+    "noMatches": "Nessun appuntamento trovato",
+    "cancelledOption": "{label} (annullato)",
+    "cancelled": "Annullato",
+    "filterLabel": "Appuntamento",
+    "filterAll": "Tutti gli appuntamenti",
+    "openSettlement": "Apri rendiconto",
+    "net": "Saldo",
+    "noTransactions": "Nessuna registrazione per questo appuntamento su questo conto.",
+    "backToKasse": "Torna alla cassa",
+    "settlementTitle": "Rendiconto: {event}",
+    "settlementHelpTopic": "Rendiconto per appuntamento",
+    "settlementHelp": "Tutte le registrazioni assegnate a questo appuntamento, con entrate, uscite e saldo per conto. I conti in altre valute non vengono convertiti.",
+    "settlementEmptyTitle": "Ancora nessuna registrazione",
+    "settlementEmptyDescription": "Assegna registrazioni a questo appuntamento nella cassa e compariranno qui.",
+    "totalsLabel": "Totali",
+    "currency": "Valuta"
+  }
 }

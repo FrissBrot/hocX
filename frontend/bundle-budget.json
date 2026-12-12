@@ -416,6 +416,11 @@
       "css_gzip_kb": 45,
       "css_raw_kb": 277
     },
+    "/finances/events/[eventId]": {
+      "js_gzip_kb": 303,
+      "css_gzip_kb": 45,
+      "css_raw_kb": 279
+    },
     "/finances/years": {
       "js_gzip_kb": 294,
       "css_gzip_kb": 45,

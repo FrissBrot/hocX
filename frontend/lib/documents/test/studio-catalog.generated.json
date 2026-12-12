@@ -3082,6 +3082,20 @@
        "default": null,
        "title": "Date To"
       },
+      "event_id": {
+       "anyOf": [
+        {
+         "format": "uuid",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null,
+       "title": "Event Id",
+       "x-source": "events"
+      },
       "last_n": {
        "anyOf": [
         {

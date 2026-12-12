@@ -17,16 +17,20 @@ from app.core.security import CurrentUser, get_current_user, require_feature, re
 from app.models.entities import FinanceAccount, FiscalYear, Protocol, ProtocolElement, ProtocolElementBlock
 from app.repositories.finance_repository import FinanceAccountGoneError, FinanceConflictError, FinanceRepository
 from app.schemas.finance import (
+    EventSettlement,
+    EventSettlementAccount,
+    EventSettlementTotal,
     FinanceAccountCreate,
     FinanceAccountRead,
     FinanceAccountUpdate,
+    FinanceEventOption,
     FinancePeriodSummary,
     FinanceTransactionCreate,
     FinanceTransactionRead,
     FinanceTransactionReverse,
     FinanceTransactionUpdate,
 )
-from app.services import ledger_service, public_id_service
+from app.services import finance_event_service, ledger_service, public_id_service
 from app.services.access_service import AccessService
 from app.services.event_service import swiss_today
 from app.services.audit_service import AuditService
@@ -50,6 +54,26 @@ def _category_id(db: Session, user: CurrentUser, public_id: uuid.UUID | None, *,
         return ledger_service.resolve_category_id(db, user.current_tenant_id, public_id, current_id=current_id)
     except ledger_service.LedgerError as exc:
         raise HTTPException(status_code=422, detail={"code": exc.code, "message": str(exc)}) from exc
+
+
+def _event_id(db: Session, user: CurrentUser, public_id: uuid.UUID | None, *, current_id: int | None = None) -> int | None:
+    """Termin einer Buchung (1.16) auflösen: nur sichtbare Termine des eigenen Mandanten (Recht
+    meetings.read und Stufe, finance_event_service.visible_events). Fremd, unbekannt oder nicht
+    sichtbar = dieselbe 404 (SECURITY-RULES 1.6). Der bisherige Termin bleibt erlaubt."""
+    found, internal_id = finance_event_service.resolve_event_for_booking(db, user, public_id, current_id=current_id)
+    if not found:
+        raise HTTPException(status_code=404, detail="Event not found")
+    return internal_id
+
+
+def _filter_event_id(db: Session, user: CurrentUser, public_id: uuid.UUID | None) -> int | None:
+    """Filter «Termin» der Kasse: nur ein sichtbarer Termin (sonst 404 wie unbekannt)."""
+    if public_id is None:
+        return None
+    event = finance_event_service.visible_event(db, user, public_id)
+    if event is None:
+        raise HTTPException(status_code=404, detail="Event not found")
+    return event.id
 
 
 def _fiscal_period(db: Session, user: CurrentUser, fiscal_year_id: uuid.UUID | None) -> tuple[date, date] | None:
@@ -233,6 +257,7 @@ def list_transactions(
     limit: int = Query(default=50, ge=1, le=200),
     year: Annotated[int | None, Query(ge=1900, le=2999)] = None,
     fiscal_year_id: uuid.UUID | None = None,
+    event_id: uuid.UUID | None = None,
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
@@ -241,7 +266,12 @@ def list_transactions(
     if internal_id is None:
         raise HTTPException(status_code=404, detail="Account not found")
     # Namen gebüsster Personen nur mit reports.personal (Fachentscheid 2026-11-25)
-    items = repo.list_transactions(db, internal_id, skip=skip, limit=limit, year=year, period=_fiscal_period(db, user, fiscal_year_id))
+    items = repo.list_transactions(
+        db, internal_id, skip=skip, limit=limit, year=year, period=_fiscal_period(db, user, fiscal_year_id),
+        event_id=_filter_event_id(db, user, event_id),
+    )
+    # Termin-Titel nur für Termine, die die Person sieht (1.16)
+    items = finance_event_service.label_transactions(db, user, items)
     # Aufgabe einer Pendenzen-Busse (ältere Buchungen) nur, wenn die Pendenz sichtbar ist (1.14)
     items = hide_fine_context(mask_hidden_fine_tasks(db, items, user), user)
     if not hides_fine_names(user):
@@ -254,16 +284,20 @@ def get_period_summary(
     account_id: uuid.UUID,
     year: Annotated[int | None, Query(ge=1900, le=2999)] = None,
     fiscal_year_id: uuid.UUID | None = None,
+    event_id: uuid.UUID | None = None,
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
     """Jahressicht: Einnahmen, Ausgaben, Anfangs-/Endsaldo und Jahre mit Buchungen (Kalender- und
-    Geschäftsjahre); mit ``fiscal_year_id`` für ein Geschäftsjahr."""
+    Geschäftsjahre); mit ``fiscal_year_id`` für ein Geschäftsjahr, mit ``event_id`` (1.16) nur
+    über die Buchungen dieses Termins."""
     require_permission(user, P.FINANCES_READ)
     internal_id = public_id_service.resolve_internal_id(db, FinanceAccount, account_id, tenant_id=user.current_tenant_id)
     if internal_id is None:
         raise HTTPException(status_code=404, detail="Account not found")
-    return repo.period_summary(db, internal_id, year, period=_fiscal_period(db, user, fiscal_year_id))
+    return repo.period_summary(
+        db, internal_id, year, period=_fiscal_period(db, user, fiscal_year_id), event_id=_filter_event_id(db, user, event_id)
+    )
 
 
 @router.get("/finance/accounts/{account_id}/balance", response_model=dict[str, float])
@@ -301,8 +335,9 @@ def create_transaction(
         if protocol_internal_id is None or not AccessService().can_read_protocol(db, user, protocol_internal_id):
             raise HTTPException(status_code=404, detail="Protocol not found")
     category_id = _category_id(db, user, payload.category_id)
+    event_internal_id = _event_id(db, user, payload.event_id)
     try:
-        created = repo.create_transaction(db, internal_id, user.current_tenant_id, payload, category_id=category_id)
+        created = repo.create_transaction(db, internal_id, user.current_tenant_id, payload, category_id=category_id, event_id=event_internal_id)
     except FinanceAccountGoneError as exc:
         # Gleichzeitig gelöscht: dieselbe 404 wie bei einer unbekannten ID.
         db.rollback()
@@ -321,9 +356,10 @@ def create_transaction(
         details={
             "account_id": str(account_id), "amount": float(created.amount), "amount_rappen": created.amount_rappen,
             "description": created.description, "category_id": str(created.category_id) if created.category_id else None,
+            "event_id": str(created.event_id) if created.event_id else None,
         },
     )
-    return created
+    return finance_event_service.label_transactions(db, user, [created])[0]
 
 
 @router.patch("/finance/transactions/{tx_id}", response_model=FinanceTransactionRead)
@@ -340,8 +376,11 @@ def update_transaction(
     category_id = (
         _category_id(db, user, payload.category_id, current_id=existing.category_id) if "category_id" in payload.model_fields_set else None
     )
+    event_internal_id = (
+        _event_id(db, user, payload.event_id, current_id=existing.event_id) if "event_id" in payload.model_fields_set else None
+    )
     try:
-        result = repo.update_transaction(db, existing.id, user.current_tenant_id, payload, category_id=category_id)
+        result = repo.update_transaction(db, existing.id, user.current_tenant_id, payload, category_id=category_id, event_id=event_internal_id)
     except FinanceConflictError as exc:
         raise _conflict(exc) from exc
     except SQLAlchemyError as exc:
@@ -354,9 +393,10 @@ def update_transaction(
         details={
             "amount": float(result.amount), "amount_rappen": result.amount_rappen, "description": result.description,
             "fields": sorted(payload.model_fields_set),
+            **({"event_id": str(result.event_id) if result.event_id else None} if "event_id" in payload.model_fields_set else {}),
         },
     )
-    return result
+    return finance_event_service.label_transactions(db, user, [result])[0]
 
 
 @router.delete("/finance/transactions/{tx_id}", response_model=dict[str, str])
@@ -405,4 +445,70 @@ def reverse_transaction(
         db, action="finance_transaction.reversed", actor=user, entity_type="finance_transaction", entity_id=existing.id,
         details={"reversal_id": str(created.id), "amount_rappen": created.amount_rappen, "reason": payload.reason},
     )
-    return created
+    return finance_event_service.label_transactions(db, user, [created])[0]
+
+
+# ── Termine (1.16) ───────────────────────────────────────────────────────────
+
+def _event_option(label: finance_event_service.EventLabel) -> FinanceEventOption:
+    return FinanceEventOption(
+        id=label.public_id, title=label.title, event_date=label.event_date,
+        event_end_date=label.event_end_date, is_cancelled=label.is_cancelled,
+    )
+
+
+@router.get("/finance/event-options", response_model=list[FinanceEventOption])
+def list_event_options(
+    q: Annotated[str | None, Query(max_length=200)] = None,
+    limit: int = Query(default=finance_event_service.EVENT_OPTION_LIMIT, ge=1, le=100),
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Termin-Auswahl an der Buchung und im Filter der Kasse: nur Termine, die die Person sieht
+    (meetings.read und Stufe). Lesend, auch im Nur-Lesen-Abo (Filter)."""
+    require_permission(user, P.FINANCES_READ)
+    return [_event_option(label) for label in finance_event_service.event_options(db, user, q, limit=limit)]
+
+
+@router.get("/finance/events/{event_id}/settlement", response_model=EventSettlement)
+def get_event_settlement(
+    event_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Abrechnung je Termin (1.16): Einnahmen, Ausgaben, Saldo und Buchungen je Konto, Summen je
+    Währung. Rechte wie die Kasse (finances.read); der Termin muss sichtbar sein (sonst 404)."""
+    require_permission(user, P.FINANCES_READ)
+    event = finance_event_service.visible_event(db, user, event_id)
+    if event is None:
+        raise HTTPException(status_code=404, detail="Event not found")
+    accounts: list[EventSettlementAccount] = []
+    totals: dict[str, list] = {}
+    count = 0
+    for entry in finance_event_service.settlement_for_events(db, user.current_tenant_id, [event.id]):
+        items = repo.list_transactions(db, entry.account.id, skip=0, limit=None, only_ids=set(entry.transaction_ids))
+        # Laufender Kontosaldo gehört nicht in die Abrechnung; Masken wie in der Buchungsliste
+        items = [item.model_copy(update={"running_balance": None}) for item in items]
+        items = hide_fine_context(mask_hidden_fine_tasks(db, items, user), user)
+        if hides_fine_names(user):
+            items = mask_transaction_reads(items, user, repo.fine_names_by_public_id(db, entry.account.id, [item.id for item in items]))
+        items = finance_event_service.label_transactions(db, user, items)
+        # älteste zuerst, wie ein Kassenbuch
+        items.reverse()
+        count += len(items)
+        accounts.append(EventSettlementAccount(
+            account_id=entry.account.public_id, account_name=entry.account.name, currency_label=entry.account.currency_label,
+            income=entry.income, expenses=entry.expenses, net=entry.income + entry.expenses, transactions=items,
+        ))
+        bucket = totals.setdefault(entry.account.currency_label, [0, 0])
+        bucket[0] += entry.income
+        bucket[1] += entry.expenses
+    return EventSettlement(
+        event=_event_option(finance_event_service.event_labels(db, user, {event.id})[event.id]),
+        accounts=accounts,
+        totals=[
+            EventSettlementTotal(currency_label=currency, income=income, expenses=expenses, net=income + expenses)
+            for currency, (income, expenses) in totals.items()
+        ],
+        transaction_count=count,
+    )

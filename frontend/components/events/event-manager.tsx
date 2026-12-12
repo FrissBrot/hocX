@@ -92,6 +92,8 @@ type Props = {
   canManageActivities?: boolean;
   /** participants.read: Personen im Termin auswählen (sonst nur Namen der Eingetragenen, A-5) */
   canPickPeople?: boolean;
+  /** finances.read mit Feature «finance»: Knopf «Abrechnung» im Termin-Dialog (1.16) */
+  canSeeSettlement?: boolean;
 };
 
 export function EventManager({
@@ -104,6 +106,7 @@ export function EventManager({
   canSeeActivities = false,
   canManageActivities = false,
   canPickPeople = true,
+  canSeeSettlement = false,
 }: Props) {
   const t = useTranslations("events");
   const eventSourceName = useEventSourceName();
@@ -1035,6 +1038,7 @@ export function EventManager({
           canSeeActivities={canSeeActivities}
           canPickPeople={canPickPeople}
           canManageActivities={canManageActivities}
+          canSeeSettlement={canSeeSettlement}
           onCreated={(saved) => {
             setEvents((current) => [saved, ...current]);
             // Derselbe Dialog arbeitet mit dem neuen Termin weiter (Autosave).

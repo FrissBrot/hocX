@@ -2810,6 +2810,36 @@ export type FinanceTransaction = {
   fiscal_year_closed?: boolean;
   /** Versionsprüfung beim Ändern (1.15, E12): mit PATCH zurücksenden. */
   lock_version?: number;
+  /** Termin der Buchung (1.16). Titel/Datum nur, wenn die Person den Termin sieht. */
+  event_id?: string | null;
+  event_title?: string | null;
+  event_date?: string | null;
+};
+
+/** Termin in der Auswahl an der Buchung (GET /api/finance/event-options, 1.16). */
+export type FinanceEventOption = {
+  id: string;
+  title: string;
+  event_date: string;
+  event_end_date: string | null;
+  is_cancelled: boolean;
+};
+
+/** Abrechnung je Termin (GET /api/finance/events/{id}/settlement, 1.16). */
+export type EventSettlement = {
+  event: FinanceEventOption;
+  accounts: {
+    account_id: string;
+    account_name: string;
+    currency_label: string;
+    income: number;
+    expenses: number;
+    net: number;
+    transactions: FinanceTransaction[];
+  }[];
+  /** Summen je Währung (keine Umrechnung) */
+  totals: { currency_label: string; income: number; expenses: number; net: number }[];
+  transaction_count: number;
 };
 
 /** Kategorie = Ertrags-/Aufwandkonto des Hauptbuchs (GET /api/finance/categories, 1.13). Ohne

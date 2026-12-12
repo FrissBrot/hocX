@@ -316,7 +316,8 @@
     "timeFrom": "dalle {start}",
     "timeUntil": "fino alle {end}",
     "dateWithTime": "{date} · {time}",
-    "peopleNoPermission": "Per scegliere persone serve il permesso «Vedere i membri»."
+    "peopleNoPermission": "Per scegliere persone serve il permesso «Vedere i membri».",
+    "settlement": "Rendiconto"
   },
   "holidays": {
     "label": "Festività e vacanze",
