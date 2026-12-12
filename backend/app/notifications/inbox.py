@@ -50,7 +50,7 @@ OPEN_TODO_STATUS = ("open", "in_progress")
 # Subjekttypen, die ``POST /api/inbox/seen`` annimmt (Detailansichten im Frontend)
 SEEN_SUBJECT_TYPES = frozenset({
     "todo", "fine", "submission_assignment", "export", "import_job", "integration", "account", "claude_connection",
-    "dpa", "charge", "storage", "notice", "hitobito_events",
+    "dpa", "charge", "storage", "notice", "hitobito_events", "circle",
 })
 
 
@@ -235,6 +235,15 @@ def _hitobito_events_subject(db: Session, tenant_id: int, subject_id: int | None
     return Subject("hitobito_events", ref, _short(connection.display_name), {"new": int(count), "source": source})
 
 
+def _circle_subject(db: Session, tenant_id: int, subject_id: int | None, payload: dict) -> Subject | None:
+    """Lesekreis aus einer Liste geändert (1.16, L1): ein Eintrag je Kreis, Zahlen ohne Namen."""
+    from app.models import Circle
+
+    circle = db.get(Circle, subject_id) if subject_id else None
+    if circle is None or circle.tenant_id != tenant_id:
+        return None
+    params = {key: int(payload[key]) for key in ("added", "removed", "renamed") if isinstance(payload.get(key), int)}
+    return Subject("circle", str(circle.public_id), _short(circle.name), params)
 def _event_subject(db: Session, tenant_id: int, subject_id: int | None, payload: dict) -> Subject | None:
     """Anwesenheit pro Termin (1.16): ein Eintrag je Termin, nur Titel und Datum (nie ein Grund)."""
     from app.models import Event
@@ -271,6 +280,7 @@ _RESOLVERS = {
     "hitobito.events_new": _hitobito_events_subject,
     "event.rescheduled": _event_subject,
     "event.declined": _event_subject,
+    "circle.members_changed": _circle_subject,
 }
 for _kind in KINDS:
     if _kind.startswith("security."):

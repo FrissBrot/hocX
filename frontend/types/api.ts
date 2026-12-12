@@ -3978,7 +3978,7 @@ export type EmailSettingsWrite = {
   email_link_base_url: string | null;
 };
 
-export type NotificationCategory = "todo_new" | "todo_reminders" | "todo_submissions" | "fines" | "submission_changes" | "exports" | "security_logins" | "imports" | "integrations" | "platform_announcements" | "claude_access" | "setup_reminders" | "account" | "platform_notices" | "storage_alerts";
+export type NotificationCategory = "todo_new" | "todo_reminders" | "todo_submissions" | "fines" | "submission_changes" | "exports" | "security_logins" | "imports" | "integrations" | "platform_announcements" | "claude_access" | "setup_reminders" | "account" | "platform_notices" | "storage_alerts" | "circle_changes";
 
 export type NotificationPreference = {
   /** Katalog-Schlüssel (backend/app/notifications/catalog.py), auch Kategorien anderer Pakete */

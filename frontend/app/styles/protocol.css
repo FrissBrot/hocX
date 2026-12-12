@@ -2764,12 +2764,15 @@ button.protocol-save-state-error { min-height: 0; width: auto; padding: 2px var(
 /* Erfassungszeile unter der Transaktionsliste im Protokoll */
 .finance-proto-add {
   display: grid;
-  grid-template-columns: 150px 1fr 130px 120px auto;
+  grid-template-columns: 150px 1fr 130px 120px minmax(160px, 220px) auto;
   gap: var(--space-2);
   align-items: center;
   padding: var(--space-2) var(--space-3);
   border-top: 1px solid var(--border);
 }
+
+/* Termin der Buchung (1.16), vorbelegt mit dem Termin des Protokolls */
+.finance-proto-add-event { min-width: 0; }
 
 .finance-proto-add-amount {
   text-align: right;
@@ -2783,6 +2786,8 @@ button.protocol-save-state-error { min-height: 0; width: auto; padding: 2px var(
   .finance-proto-add {
     grid-template-columns: 1fr 1fr;
   }
+
+  .finance-proto-add-event { grid-column: 1 / -1; }
 }
 
 /* ── Fine list block (protocol editor) ──────────────────────────── */

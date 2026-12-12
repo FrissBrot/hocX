@@ -107,7 +107,7 @@ class Tenant(Base, TimestampMixin):
     # Bussen und Anwesenheit je Person in der Statistik für alle Mitglieder sichtbar (0138). Standard
     # aus: Leser sehen dort nur ihre eigene Zeile, wie in der Bussenliste (Datenschutz-Audit PRIV-001).
     statistics_per_person_public: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("FALSE"), default=False)
-    # Anwesenheit pro Termin (1.16, Q6, Migration 1180): Eingeladene sehen Zu-/Absagen der anderen
+    # Anwesenheit pro Termin (1.16, Q6, Migration 1200): Eingeladene sehen Zu-/Absagen der anderen
     # (nie den Grund). Aus: nur Leitung/Protokollführung sieht die Liste.
     attendance_list_visible_to_invited: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("TRUE"), default=True)
     # Eine Währung für alle Konten und Bussen des Vereins (Migration 0180, routes/finance_settings.py)
@@ -708,7 +708,7 @@ class Event(Base, TimestampMixin, UpdatedAtMixin, ClassificationMixin):
     spezial_count2: Mapped[int | None] = mapped_column(Integer)
     spezial_count3: Mapped[int | None] = mapped_column(Integer)
     program: Mapped[str | None] = mapped_column(Text)
-    # Anwesenheit pro Termin (1.16, Migration 1180, services/event_attendance_service.py):
+    # Anwesenheit pro Termin (1.16, Migration 1200, services/event_attendance_service.py):
     # Schalter «Anwesenheit erfassen», Einladungskreis (NULL = Vorgabe von Vorlage bzw. Tag),
     # Abmeldefrist (Stunden vor Beginn, NULL = Vorgabe, 0 = bis Beginn), «Anwesenheit abgeschlossen».
     attendance_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
@@ -733,7 +733,7 @@ class Event(Base, TimestampMixin, UpdatedAtMixin, ClassificationMixin):
 
 
 class EventAttendance(Base):
-    """Eine Zeile je Person und Termin (1.16, Migration 1180): Rückmeldung der Person (offen/
+    """Eine Zeile je Person und Termin (1.16, Migration 1200): Rückmeldung der Person (offen/
     zugesagt/abgemeldet) und festgestellte Anwesenheit getrennt. ``participant_id`` wird beim Löschen
     der Person NULL, der Namens-Schnappschuss bleibt. Logik: services/event_attendance_service.py."""
 
@@ -1554,7 +1554,7 @@ class Template(Base, TimestampMixin, UpdatedAtMixin, ClassificationMixin):
     # über (tenant_id, default_reading_circle_id) auf circle). Ein neues Protokoll übernimmt ihn per
     # Trigger trg_protocol_default_reading_circle.
     default_reading_circle_id: Mapped[int | None] = mapped_column(BigInteger)
-    # Anwesenheit pro Termin (1.16, Migration 1180): Vorgaben für Termine der Protokolle dieser
+    # Anwesenheit pro Termin (1.16, Migration 1200): Vorgaben für Termine der Protokolle dieser
     # Vorlage - «Anwesenheit erfassen» (zusätzlich zum Anwesenheitsblock), Einladungskreis
     # (Fremdschlüssel über tenant_id auf circle) und Abmeldefrist in Stunden vor Beginn.
     attendance_enabled_default: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("FALSE"), default=False)
@@ -1713,7 +1713,7 @@ class Protocol(Base, TimestampMixin, UpdatedAtMixin, ClassificationMixin):
     protocol_number: Mapped[str] = mapped_column(Text, nullable=False)
     title: Mapped[str | None] = mapped_column(Text)
     protocol_date: Mapped[date] = mapped_column(Date, nullable=False)
-    # Pflicht seit 1.16 (Q4, Migration 1180): Fremdschlüssel über (tenant_id, event_id), höchstens ein
+    # Pflicht seit 1.16 (Q4, Migration 1200): Fremdschlüssel über (tenant_id, event_id), höchstens ein
     # Protokoll je Vorlage und Termin. Ohne Angabe legt trg_protocol_ensure_event einen Termin an.
     event_id: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default=FetchedValue())
     status: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'geplant'"))
@@ -2106,7 +2106,7 @@ class ProtocolTodo(Base, TimestampMixin, UpdatedAtMixin):
     # Pendenz für alle (bisheriges Verhalten, auch jede Kind-Pendenz).
     parent_id: Mapped[int | None] = mapped_column(BigInteger)
     completion_mode: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'shared'"), default="shared")
-    # 1.16 T1 (Migration 1180): Kind einer Sammelpendenz mit eigener Frist (nur ein Datum, von
+    # 1.16 T1 (Migration 1200): Kind einer Sammelpendenz mit eigener Frist (nur ein Datum, von
     # Bearbeitenden gesetzt). Das Verteilen der gemeinsamen Frist überspringt es (todo_collective_service).
     due_is_own: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
 
@@ -3863,3 +3863,48 @@ class RetentionProposal(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     decided_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+
+
+# ── Kreise aus Listen (1.16, Paket L1, Migration 1160) ─────────────────────────────────────────
+# Eigener Block (parallele Pakete hängen ihre Klassen ebenfalls nur an): die neuen Spalten von
+# ``circle`` und ``circle_member`` werden hier nachträglich gemappt, die Klassen oben bleiben
+# unverändert. Regeln und Abgleich: services/circle_source_service.py.
+
+
+class CircleSource(Base, TimestampMixin, UpdatedAtMixin):
+    """Quelle der Mitglieder eines Kreises: Personenspalte einer Liste (``list_column``, ein Kreis,
+    optional gefiltert) oder Gruppenliste (``list_entries``, je Eintrag ein Kreis). Die Mitglieder
+    stehen materialisiert in ``circle_member`` (``source_id``). ``list_definition_id`` NULL = Quelle
+    fehlt (Import ohne die Liste): der Kreis behält die letzten Mitglieder."""
+
+    __tablename__ = "circle_source"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "id", name="uq_circle_source_tenant_id"),
+        ForeignKeyConstraint(["tenant_id", "list_definition_id"], ["list_definition.tenant_id", "list_definition.id"], name="fk_circle_source_list"),
+        CheckConstraint("kind IN ('list_column', 'list_entries')", name="ck_circle_source_kind"),
+        Index("idx_circle_source_tenant", "tenant_id"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    public_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), nullable=False, unique=True, server_default=text("uuidv7()")
+    )
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    kind: Mapped[str] = mapped_column(Text, nullable=False)
+    list_definition_id: Mapped[int | None] = mapped_column(BigInteger)
+    person_column_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("list_column.id"))
+    label_column_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("list_column.id"))
+    filter_column_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("list_column.id"))
+    filter_value: Mapped[str | None] = mapped_column(Text)
+    created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    last_synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+# circle: Quelle (NULL = von Hand), Eintrag der Gruppenliste, eingefrorene Kopie (Paket L2)
+Circle.source_id = mapped_column("source_id", BigInteger)
+Circle.source_entry_id = mapped_column("source_entry_id", BigInteger, ForeignKey("list_entry.id", ondelete="SET NULL"))
+Circle.frozen_from_id = mapped_column("frozen_from_id", BigInteger)
+Circle.frozen_at = mapped_column("frozen_at", DateTime(timezone=True))
+Circle.member_hash = mapped_column("member_hash", Text)
+# circle_member: abgeleitete Zeile aus einer Quelle (NULL = von Hand gesetzt)
+CircleMember.source_id = mapped_column("source_id", BigInteger)

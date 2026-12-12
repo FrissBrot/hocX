@@ -461,12 +461,17 @@ def _event_option(label: finance_event_service.EventLabel) -> FinanceEventOption
 def list_event_options(
     q: Annotated[str | None, Query(max_length=200)] = None,
     limit: int = Query(default=finance_event_service.EVENT_OPTION_LIMIT, ge=1, le=100),
+    event_id: uuid.UUID | None = None,
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
     """Termin-Auswahl an der Buchung und im Filter der Kasse: nur Termine, die die Person sieht
-    (meetings.read und Stufe). Lesend, auch im Nur-Lesen-Abo (Filter)."""
+    (meetings.read und Stufe). Lesend, auch im Nur-Lesen-Abo (Filter). Mit ``event_id`` genau
+    dieser Termin (Vorbelegung im Protokoll) - leer, wenn unbekannt oder nicht sichtbar."""
     require_permission(user, P.FINANCES_READ)
+    if event_id is not None:
+        event = finance_event_service.visible_event(db, user, event_id)
+        return [] if event is None else [_event_option(finance_event_service.event_labels(db, user, {event.id})[event.id])]
     return [_event_option(label) for label in finance_event_service.event_options(db, user, q, limit=limit)]
 
 

@@ -76,6 +76,10 @@
           "label": "Eventi dalla banca dati dei membri",
           "hint": "Quando nuovi eventi o campi da MiData, jubla.db o cevi.db attendono una decisione. Solo in hocX, solo per chi gestisce le fonti esterne."
         },
+        "circle_changes": {
+          "label": "Cerchie di lettura da liste",
+          "hint": "Quando i membri di una cerchia di lettura cambiano tramite una lista. Solo in hocX, solo per le persone autorizzate a gestire le cerchie di lettura."
+        },
         "events": {
           "label": "Appuntamenti e presenze",
           "hint": "Quando un appuntamento a cui hai risposto viene spostato e – per la direzione – quando qualcuno disdice (raggruppato). Mai con il motivo."

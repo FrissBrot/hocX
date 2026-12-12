@@ -31,6 +31,7 @@ export function EventPicker({
   onChange,
   nullLabel,
   labelledBy,
+  ariaLabel,
   id,
 }: {
   value: string | null;
@@ -39,6 +40,8 @@ export function EventPicker({
   onChange: (option: FinanceEventOption | null) => void;
   nullLabel: string;
   labelledBy?: string;
+  /** Zugänglicher Name ohne sichtbare Beschriftung (kompakte Zeile im Protokoll) */
+  ariaLabel?: string;
   id?: string;
 }) {
   const t = useTranslations("finances");
@@ -71,7 +74,27 @@ export function EventPicker({
       placeholder={nullLabel}
       searchPlaceholder={t("events.searchPlaceholder")}
       emptyLabel={t("events.noMatches")}
-      triggerProps={{ ...(labelledBy ? { "aria-labelledby": labelledBy } : {}), ...(id ? { id } : {}) }}
+      triggerProps={{ ...(labelledBy ? { "aria-labelledby": labelledBy } : {}), ...(ariaLabel ? { "aria-label": ariaLabel } : {}), ...(id ? { id } : {}) }}
     />
   );
+}
+
+/**
+ * Vorbelegung mit einem bekannten Termin (z. B. dem Termin eines Protokolls): lädt die Beschriftung
+ * über /api/finance/event-options?event_id=…; nicht sichtbar oder unbekannt = keine Vorbelegung.
+ */
+export function usePresetEvent(eventId: string | null | undefined): FinanceEventOption | null {
+  const [preset, setPreset] = useState<FinanceEventOption | null>(null);
+  useEffect(() => {
+    if (!eventId) {
+      setPreset(null);
+      return;
+    }
+    const controller = new AbortController();
+    browserApiFetch<FinanceEventOption[]>(`/api/finance/event-options?event_id=${encodeURIComponent(eventId)}`, { signal: controller.signal })
+      .then((options) => setPreset(options?.[0] ?? null))
+      .catch(() => setPreset(null));
+    return () => controller.abort();
+  }, [eventId]);
+  return preset;
 }

@@ -70,6 +70,7 @@
     "storage": "View storage",
     "notice": "Read",
     "hitobito_events": "View events",
+    "circle": "View circle",
     "event": "View event"
   },
   "detail": {
@@ -234,6 +235,10 @@
     "security_passkey_reset_notice": {
       "title": "Passkeys reset",
       "sub": "The passkeys of a person in your organisation were reset or a reset is planned."
+    },
+    "circle_members_changed": {
+      "title": "Reading circle «{title}» changed via a list",
+      "sub": "Added: {added} · Removed: {removed}"
     },
     "event_declined": {
       "title": "Declined: {title}",

@@ -14,6 +14,10 @@ Regeln:
   aber nicht mehr neu wählbar.
 - Jede Änderung wird auditiert (``circle.*``, ``protocol.reading_circle_changed``,
   ``template.reading_circle_changed``).
+- 1.16 (L1): Mitglieder können zusätzlich aus einer Liste stammen (``services/circle_source_service.py``);
+  hier werden nur die von Hand gesetzten ersetzt, abgeleitete Zeilen pflegt der Abgleich. Ein von
+  Hand gesetzter Eintrag hat Vorrang. Kreise einer Gruppenliste heissen wie ihr Eintrag (Umbenennen
+  dort) und lassen sich nur archivieren. Eingefrorene Kreise (L2) sind nicht neu wählbar.
 """
 from __future__ import annotations
 
@@ -28,7 +32,8 @@ from sqlalchemy.orm import Session
 
 from app.core.permissions import P
 from app.core.security import CurrentUser
-from app.models import Circle, CircleMember, Participant, Protocol, Template, TenantRole
+from app.models import Circle, CircleMember, ListEntry, Participant, Protocol, Template, TenantRole
+from app.models.entities import CircleSource
 from app.schemas.reading_circle import CircleMemberRead, CircleMemberRef, CircleRead
 from app.services import role_service
 from app.services.audit_service import AuditService
@@ -55,6 +60,11 @@ def resolve_assignable(db: Session, tenant_id: int, circle_id: uuid.UUID | None,
     if circle_id is None:
         return None
     circle = get_circle(db, tenant_id, circle_id)
+    if circle.frozen_from_id is not None and circle.id != current:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={"code": "circle_frozen", "message": "Eingefrorene Kreise lassen sich nicht neu zuordnen."},
+        )
     if circle.archived_at is not None and circle.id != current:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
@@ -78,7 +88,16 @@ def _resolve_members(db: Session, tenant_id: int, refs: Iterable[CircleMemberRef
 
 
 def _replace_members(db: Session, circle: Circle, role_ids: list[int], user_ids: list[int]) -> None:
-    db.query(CircleMember).filter(CircleMember.circle_id == circle.id, CircleMember.tenant_id == circle.tenant_id).delete(synchronize_session=False)
+    """Ersetzt die von Hand gesetzten Mitglieder. Abgeleitete Zeilen (Quelle) bleiben, ausser für
+    Personen, die jetzt von Hand gesetzt sind (Vorrang); fehlende ergänzt danach der Abgleich."""
+    db.query(CircleMember).filter(
+        CircleMember.circle_id == circle.id, CircleMember.tenant_id == circle.tenant_id, CircleMember.source_id.is_(None)
+    ).delete(synchronize_session=False)
+    if user_ids:
+        db.query(CircleMember).filter(
+            CircleMember.circle_id == circle.id, CircleMember.tenant_id == circle.tenant_id, CircleMember.source_id.is_not(None),
+            CircleMember.user_id.in_(user_ids),
+        ).delete(synchronize_session=False)
     for role_id in role_ids:
         db.add(CircleMember(tenant_id=circle.tenant_id, circle_id=circle.id, kind="role", role_id=role_id))
     for user_id in user_ids:
@@ -100,8 +119,10 @@ def _ensure_unique_name(db: Session, tenant_id: int, name: str, *, excluding_id:
         raise _conflict_name()
 
 
-def list_circles(db: Session, tenant_id: int, *, include_archived: bool = True) -> list[CircleRead]:
+def list_circles(db: Session, tenant_id: int, *, include_archived: bool = True, include_frozen: bool = False) -> list[CircleRead]:
     statement = select(Circle).where(Circle.tenant_id == tenant_id)
+    if not include_frozen:
+        statement = statement.where(Circle.frozen_from_id.is_(None))
     if not include_archived:
         statement = statement.where(Circle.archived_at.is_(None))
     circles = list(db.scalars(statement.order_by(func.lower(Circle.name), Circle.id)))
@@ -132,6 +153,15 @@ def _reads(db: Session, tenant_id: int, circles: list[Circle]) -> list[CircleRea
         .where(Template.tenant_id == tenant_id, Template.default_reading_circle_id.in_(ids))
         .group_by(Template.default_reading_circle_id)
     ).all())
+    from app.services import circle_source_service
+
+    sources = circle_source_service.sources_by_id(db, tenant_id, {circle.source_id for circle in circles})
+    entry_ids = {circle.source_entry_id for circle in circles if circle.source_entry_id is not None}
+    entry_public = dict(db.execute(select(ListEntry.id, ListEntry.public_id).where(ListEntry.id.in_(entry_ids))).all()) if entry_ids else {}
+    frozen_ids = {circle.frozen_from_id for circle in circles if circle.frozen_from_id is not None}
+    frozen_public = dict(db.execute(
+        select(Circle.id, Circle.public_id).where(Circle.tenant_id == tenant_id, Circle.id.in_(frozen_ids))
+    ).all()) if frozen_ids else {}
     by_circle: dict[int, list[CircleMemberRead]] = {circle_id: [] for circle_id in ids}
     for member in members:
         if member.kind == "role" and member.role_id in roles:
@@ -145,11 +175,16 @@ def _reads(db: Session, tenant_id: int, circles: list[Circle]) -> list[CircleRea
             perms = frozenset().union(*(user_role_perms.get(r.id, frozenset()) for r in user_roles.get(person.id, [])))
             by_circle[member.circle_id].append(CircleMemberRead(
                 kind="user", id=person.public_id, label=person.display_name, lacks_read=not (_READ_PERMISSIONS & perms),
+                from_source=member.source_id is not None, lacks_login=not person.login_enabled,
             ))
     return [
         CircleRead(
             id=circle.public_id, name=circle.name, description=circle.description, archived=circle.archived_at is not None,
             members=by_circle[circle.id], protocol_count=int(protocol_counts.get(circle.id, 0)), template_count=int(template_counts.get(circle.id, 0)),
+            source=sources.get(circle.source_id) if circle.source_id is not None else None,
+            source_entry_id=entry_public.get(circle.source_entry_id) if circle.source_entry_id is not None else None,
+            frozen=circle.frozen_from_id is not None, frozen_at=circle.frozen_at,
+            frozen_from_id=frozen_public.get(circle.frozen_from_id) if circle.frozen_from_id is not None else None,
         )
         for circle in circles
     ]
@@ -191,6 +226,12 @@ def update_circle(db: Session, actor: CurrentUser, circle: Circle, *, fields: se
                   archived: bool | None) -> Circle:
     changes: dict[str, object] = {}
     if "name" in fields and name is not None and name != circle.name:
+        if circle.source_entry_id is not None:
+            # Kreis einer Gruppenliste: der Name kommt aus dem Eintrag (der Abgleich setzte ihn zurück)
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={"code": "circle_name_from_list", "message": "Der Name kommt aus der Gruppenliste; dort umbenennen."},
+            )
         _ensure_unique_name(db, circle.tenant_id, name, excluding_id=circle.id)
         circle.name = name
         changes["name"] = True
@@ -216,6 +257,7 @@ def update_circle(db: Session, actor: CurrentUser, circle: Circle, *, fields: se
 
 
 def replace_members(db: Session, actor: CurrentUser, circle: Circle, members: list[CircleMemberRef]) -> Circle:
+    _ensure_not_frozen(circle)
     role_ids, user_ids = _resolve_members(db, circle.tenant_id, members)
     _replace_members(db, circle, role_ids, user_ids)
     circle.updated_at = datetime.now(UTC)
@@ -227,9 +269,21 @@ def replace_members(db: Session, actor: CurrentUser, circle: Circle, members: li
         db, event_attendance_service.open_events_for_circle(db, circle.tenant_id, circle.id, today=swiss_today()),
     )
     audit.log(db, action="circle.members_replaced", actor=actor, entity_type="circle", entity_id=circle.id,
-              details={"roles": len(role_ids), "people": len(user_ids)})
+              details={"roles": len(role_ids), "people": len(user_ids)}, commit=False)
+    from app.services import circle_source_service
+
+    circle_source_service.sync_circle(db, circle, actor=actor, reason="members_replaced")
     db.commit()
     return circle
+
+
+def _ensure_not_frozen(circle: Circle) -> None:
+    if circle.frozen_from_id is not None:
+        # Eingefrorene Stände ändert nur Paket L2 («nachträglich zulassen/entfernen», auditiert)
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={"code": "circle_frozen", "message": "Eingefrorene Kreise lassen sich hier nicht ändern."},
+        )
 
 
 def delete_circle(db: Session, actor: CurrentUser, circle: Circle) -> None:
@@ -237,13 +291,29 @@ def delete_circle(db: Session, actor: CurrentUser, circle: Circle) -> None:
     in_use = int(in_use or 0) + int(db.scalar(
         select(func.count()).select_from(Template).where(Template.tenant_id == circle.tenant_id, Template.default_reading_circle_id == circle.id)
     ) or 0)
+    in_use += int(db.scalar(
+        select(func.count()).select_from(Circle).where(Circle.tenant_id == circle.tenant_id, Circle.frozen_from_id == circle.id)
+    ) or 0)
     if in_use:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail={"code": "circle_in_use", "message": "Der Kreis wird verwendet und kann nur archiviert werden."},
         )
-    audit.log(db, action="circle.deleted", actor=actor, entity_type="circle", entity_id=circle.id)
+    source = None
+    if circle.source_id is not None:
+        source = db.scalar(select(CircleSource).where(CircleSource.id == circle.source_id, CircleSource.tenant_id == circle.tenant_id))
+        if source is not None and source.kind != "list_column":
+            # Kreis einer Gruppenliste: entstünde beim nächsten Abgleich neu - archivieren oder Satz lösen
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={"code": "circle_from_set", "message": "Kreise einer Gruppenliste lassen sich nur archivieren."},
+            )
+    audit.log(db, action="circle.deleted", actor=actor, entity_type="circle", entity_id=circle.id, commit=False)
     db.delete(circle)
+    db.flush()
+    if source is not None:
+        # Personenspalte gehört nur zu diesem Kreis: Quelle mit entfernen
+        db.delete(source)
     db.commit()
 
 

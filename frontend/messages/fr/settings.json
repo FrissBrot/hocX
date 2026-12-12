@@ -76,6 +76,10 @@
           "label": "Événements de la base de données des membres",
           "hint": "Lorsque de nouveaux événements ou camps de MiData, jubla.db ou cevi.db attendent une décision. Uniquement dans hocX, pour les personnes qui gèrent les sources externes."
         },
+        "circle_changes": {
+          "label": "Cercles de lecture issus de listes",
+          "hint": "Lorsque les membres d'un cercle de lecture changent via une liste. Uniquement dans hocX, uniquement pour les personnes autorisées à gérer les cercles de lecture."
+        },
         "events": {
           "label": "Rendez-vous et présences",
           "hint": "Quand un rendez-vous auquel vous avez répondu est déplacé et – pour la direction – quand quelqu'un s'excuse (regroupé). Jamais avec le motif."

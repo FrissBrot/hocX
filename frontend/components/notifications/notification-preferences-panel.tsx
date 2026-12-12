@@ -29,6 +29,7 @@ const GROUP_OF: Record<string, GroupKey> = {
   integration_events: "connections",
   security_logins: "security",
   account: "security",
+  circle_changes: "security",
   claude_access: "org",
   platform_notices: "org",
   platform_announcements: "org",

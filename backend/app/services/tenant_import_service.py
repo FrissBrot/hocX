@@ -156,7 +156,7 @@ from app.services.tenant_transfer_common import (
     replace_public_ids,
 )
 
-SUPPORTED_FORMAT_VERSIONS = {2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12}  # 12: Anwesenheit pro Termin; 11: Kreise/Lesekreise; 10: Listen-Spalten (list_column, values_json; ältere über den v1-Adapter); 9: Rollen je Mandant (RBAC); 8: Baustein-Bibliothek (ältere Archive: is_library = TRUE); 7: Document Studio; 6: Dokumentenregister; 5: Dokument-Engine (Hausstile statt Dokumentvorlagen)  # 2: separate user_tenant_role table; 3: role on app_user
+SUPPORTED_FORMAT_VERSIONS = {2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13}  # 13: Anwesenheit pro Termin; 12: Kreise aus Listen (circle_source); 11: Kreise/Lesekreise; 10: Listen-Spalten (list_column, values_json; ältere über den v1-Adapter); 9: Rollen je Mandant (RBAC); 8: Baustein-Bibliothek (ältere Archive: is_library = TRUE); 7: Document Studio; 6: Dokumentenregister; 5: Dokument-Engine (Hausstile statt Dokumentvorlagen)  # 2: separate user_tenant_role table; 3: role on app_user
 
 # Zip-bomb guard, same idea as file_service.py's MAX_ZIP_ENTRIES/MAX_ZIP_TOTAL_BYTES for the
 # word-import ZIP upload, just scaled up: a full-tenant export can legitimately contain many
@@ -472,6 +472,7 @@ class TenantImportService:
         self._import_event_cycles(event_map, cycle_config_map)
         list_definition_map = self._import_list_definitions(new_tenant.id)
         list_entry_map = self._import_list_entries(list_definition_map, participant_map, event_map)
+        self._import_circle_sources(new_tenant.id, list_definition_map, list_entry_map)
         finance_account_map = self._import_simple(FinanceAccount, self._t("finance_account"), "finance_account", {"tenant_id": new_tenant.id})
         self._align_finance_currency(new_tenant)
         self._import_fine_tariff(new_tenant.id, finance_account_map)
@@ -665,8 +666,11 @@ class TenantImportService:
         Personen (participant_map); was sich nicht abbilden lässt, fällt mit Warnung weg - der Kreis
         wird enger, nie weiter."""
         circle_map: dict[int, int] = {}
+        # Quelle, Eintrag und eingefrorener Stand (1.16, L1) erst nach den Listen (_import_circle_sources)
+        later = {"source_id": None, "source_entry_id": None, "frozen_from_id": None, "frozen_at": None, "member_hash": None}
+        self._derived_circle_members: list[tuple[int, int, int]] = []
         for row in self._t("circle"):
-            circle = self._build(Circle, self._resolve_row("circle", row), {"tenant_id": new_tenant_id, "created_by": None})
+            circle = self._build(Circle, self._resolve_row("circle", row), {"tenant_id": new_tenant_id, "created_by": None, **later})
             self.db.add(circle)
             self.db.flush()
             circle_map[row["id"]] = circle.id
@@ -680,8 +684,25 @@ class TenantImportService:
                 self.warnings.append(f"Kreis-Mitglied {row.get('id')}: Rolle oder Person fehlt im Export, übersprungen.")
                 continue
             self.db.add(CircleMember(tenant_id=new_tenant_id, circle_id=circle_id, kind=kind, role_id=role_id, user_id=user_id))
+            if row.get("source_id") is not None and user_id is not None:
+                self._derived_circle_members.append((row["source_id"], circle_id, user_id))
         self.db.commit()
         return circle_map
+
+    def _import_circle_sources(self, new_tenant_id: int, list_definition_map: dict[int, int], list_entry_map: dict[int, int]) -> None:
+        """Kreise aus Listen (Format 12+): Quellen über die importierten Listen und Spalten-Keys
+        wiederherstellen, Mitglieder am Ziel neu rechnen. Fehlt die Liste, behält der Kreis die
+        letzten Mitglieder (Quelle fehlt) - er wird nie weiter."""
+        from app.services import circle_source_service
+
+        if not self._t("circle"):
+            return
+        circle_source_service.restore_sources(
+            self.db, new_tenant_id, self._t("circle_source"), list_map=list_definition_map, entry_map=list_entry_map,
+            circle_rows=self._t("circle"), circle_map=getattr(self, "_circle_map", {}),
+            derived_members=getattr(self, "_derived_circle_members", []), warnings=self.warnings,
+        )
+        self.db.commit()
 
     def _imported_reading_circle(self, new_tenant_id: int, old_id: int | None) -> int | None:
         """Lesekreis eines importierten Protokolls. Fehlt der Kreis im Archiv, wird er nie zu «kein

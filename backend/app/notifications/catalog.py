@@ -76,6 +76,9 @@ CATEGORIES: dict[str, Category] = {
     # Anwesenheit pro Termin (1.16): Termin verschoben (an Eingeladene mit Rückmeldung), neue
     # Abmeldungen (gebündelt an die Leitung des Termins). Nie mit Abmeldegrund. App und E-Mail.
     "events": Category("events"),
+    # Kreise aus Listen (1.16, L1): Mitglieder eines Lesekreises haben sich über eine Liste geändert
+    # (nur in der App, an Konten mit reading_circles.manage; services/circle_source_service.py)
+    "circle_changes": Category("circle_changes", permission="reading_circles.manage"),
 }
 
 KINDS: dict[str, Kind] = {
@@ -179,6 +182,8 @@ KINDS: dict[str, Kind] = {
     "hitobito.events_new": Kind("hitobito.events_new", "integration_events", "hitobito.events_new", mail=False),
     "event.rescheduled": Kind("event.rescheduled", "events", "event.rescheduled"),
     "event.declined": Kind("event.declined", "events", "event.declined", timedelta(minutes=30)),
+    # Lesekreis aus einer Liste: Personen hinzugekommen/weggefallen - je Kreis ein Eintrag (gebündelt)
+    "circle.members_changed": Kind("circle.members_changed", "circle_changes", "circle.members_changed", mail=False),
 }
 
 # Kanäle je Kategorie (Einstellungen «In hocX» / «E-Mail»): verfügbar, wenn mindestens eine Art der

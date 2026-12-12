@@ -64,7 +64,7 @@ def test_catalog_levels_channels_and_role_levels():
 def test_migration_matches_generated_catalog():
     migration = _migration()
     assert migration.SYSTEM_ROLE_MAX == SYSTEM_ROLE_MAX_CLASSIFICATION
-    # Spätere Migrationen ergänzen Standardrollen (1180: attendance.manage); die aktuelle Seed-Funktion
+    # Spätere Migrationen ergänzen Standardrollen (1200: attendance.manage); die aktuelle Seed-Funktion
     # prüft test_event_attendance_migration_matches_generated_catalog
     later = {"writer": {"attendance.manage"}, "president": {"attendance.manage"}}
     for role, keys in migration.SYSTEM_ROLES.items():
@@ -429,8 +429,8 @@ def test_conflicts_come_before_the_confirmation_when_removing_a_confidential_rol
 
 
 def test_event_attendance_migration_matches_generated_catalog():
-    """Seed-Funktion der Standardrollen nach 1180 (Anwesenheit pro Termin) = Katalog."""
-    spec = importlib.util.spec_from_file_location("migration_1180", BACKEND_ROOT / "alembic/versions/1180_event_attendance.py")
+    """Seed-Funktion der Standardrollen nach 1200 (Anwesenheit pro Termin) = Katalog."""
+    spec = importlib.util.spec_from_file_location("migration_1200", BACKEND_ROOT / "alembic/versions/1200_event_attendance.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     assert module.SYSTEM_ROLE_MAX == SYSTEM_ROLE_MAX_CLASSIFICATION

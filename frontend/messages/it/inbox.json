@@ -70,6 +70,7 @@
     "storage": "Vedi spazio",
     "notice": "Leggi",
     "hitobito_events": "Vedi eventi",
+    "circle": "Vedi cerchia",
     "event": "Vedi appuntamento"
   },
   "detail": {
@@ -234,6 +235,10 @@
     "security_passkey_reset_notice": {
       "title": "Passkey reimpostate",
       "sub": "Le passkey di una persona della tua organizzazione sono state reimpostate o è prevista una reimpostazione."
+    },
+    "circle_members_changed": {
+      "title": "Cerchia di lettura «{title}» modificata tramite una lista",
+      "sub": "Aggiunte: {added} · Rimosse: {removed}"
     },
     "event_declined": {
       "title": "Disdetta: {title}",

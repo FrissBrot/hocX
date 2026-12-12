@@ -45,8 +45,8 @@ Bestand (automatisch, kein Bereinigungs-Knopf):
 4. Abgeschlossene Protokolle: Schnappschuss bleibt unverändert; ihr Termin ist «abgeschlossen».
    Statistik und Dokumente lesen weiter den Schnappschuss - die Zahlen bleiben gleich.
 
-Revision ID: 1180_event_attendance
-Revises: 1150_finance_tx_event
+Revision ID: 1200_event_attendance
+Revises: 1160_circle_sources
 Create Date: 2026-12-12
 """
 
@@ -60,8 +60,8 @@ from datetime import date, timedelta
 import sqlalchemy as sa
 from alembic import op
 
-revision = "1180_event_attendance"
-down_revision = "1150_finance_tx_event"
+revision = "1200_event_attendance"
+down_revision = "1160_circle_sources"
 branch_labels = None
 depends_on = None
 

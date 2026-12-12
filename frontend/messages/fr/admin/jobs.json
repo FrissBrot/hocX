@@ -396,6 +396,10 @@
         "title": "Réinitialisation des clés d'accès par le support",
         "description": "Exécute les réinitialisations de clés d'accès prévues par le support hocX après le délai d'attente de 24 heures (seulement sans annulation par l'organisation)."
       },
+      "circle_source_sync": {
+        "title": "Synchronisation des cercles issus de listes",
+        "description": "Recalcule chaque jour tous les cercles de lecture dont les membres proviennent d'une liste et corrige les écarts (p. ex. personnes sorties). Chaque modification de liste est déjà synchronisée à l'enregistrement."
+      },
       "event_attendance_sync": {
         "title": "Mettre à jour les présences des rendez-vous",
         "description": "Toutes les 15 minutes : met à jour les listes des rendez-vous ouverts avec présences (cercles, rôles, entrées et sorties, valeurs par défaut). Les vues en lecture affichent déjà les nouveaux invités."

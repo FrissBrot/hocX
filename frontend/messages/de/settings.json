@@ -76,6 +76,10 @@
           "label": "Anlässe aus der Mitgliederdatenbank",
           "hint": "Wenn neue Anlässe oder Lager aus MiData, jubla.db oder cevi.db auf einen Entscheid warten. Nur in hocX, nur für Personen, die externe Quellen verwalten dürfen."
         },
+        "circle_changes": {
+          "label": "Lesekreise aus Listen",
+          "hint": "Wenn sich die Mitglieder eines Lesekreises über eine Liste ändern. Nur in hocX, nur für Personen, die Lesekreise verwalten dürfen."
+        },
         "events": {
           "label": "Termine und Anwesenheit",
           "hint": "Wenn ein Termin verschoben wird, zu dem du dich gemeldet hast, und – als Leitung – wenn sich jemand abmeldet (gesammelt). Nie mit dem Grund."

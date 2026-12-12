@@ -70,6 +70,7 @@
     "storage": "Voir le stockage",
     "notice": "Lire",
     "hitobito_events": "Voir les événements",
+    "circle": "Voir le cercle",
     "event": "Voir le rendez-vous"
   },
   "detail": {
@@ -234,6 +235,10 @@
     "security_passkey_reset_notice": {
       "title": "Clés d'accès réinitialisées",
       "sub": "Les clés d'accès d'une personne de ton organisation ont été réinitialisées ou une réinitialisation est prévue."
+    },
+    "circle_members_changed": {
+      "title": "Cercle de lecture «{title}» modifié via une liste",
+      "sub": "Ajoutées : {added} · Retirées : {removed}"
     },
     "event_declined": {
       "title": "Excuse : {title}",

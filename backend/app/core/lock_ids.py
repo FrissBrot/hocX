@@ -147,9 +147,9 @@ BACKGROUND_LOCK_IDS: dict[str, int] = {
     "hitobito_sync": 202600520,
     # Anlässe und Lager aus hitobito (1.12, Migration 0650_hitobito_events, services/connections/hitobito/events.py).
     "hitobito_events_sync": 202600650,
-    # Anwesenheit pro Termin (1.16, Migration 1180_event_attendance, services/event_attendance_service.py):
-    # Listen offener Termine nachführen. 202601180 nach der Migrationsnummer.
-    "event_attendance_sync": 202601180,
+    # Anwesenheit pro Termin (1.16, Migration 1200_event_attendance, services/event_attendance_service.py):
+    # Listen offener Termine nachführen. 202601200 nach der Migrationsnummer.
+    "event_attendance_sync": 202601200,
     # Tägliche Speichermessung je Mandant und Kategorie (1.11, Migration 0530,
     # services/storage_usage_history_service.py). 202600530 nach der Migrationsnummer.
     "storage_usage_sample": 202600530,
@@ -175,6 +175,9 @@ BACKGROUND_LOCK_IDS: dict[str, int] = {
     # Rücksetzung durch den hocX-Support nach der Wartefrist (1.15, Migration 1090,
     # services/passkey_reset_service.py): 202601090 nach der Migrationsnummer.
     "mfa_support_reset": 202601090,
+    # Kreise aus Listen (1.16, Migration 1160, services/circle_source_service.py): täglicher Abgleich
+    # aller Quellen. 202601160 nach der Migrationsnummer.
+    "circle_source_sync": 202601160,
 }
 
 # Lock-IDs anderer Dienste auf derselben Datenbank - Advisory Locks gelten datenbankweit, nicht

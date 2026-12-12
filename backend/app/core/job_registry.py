@@ -152,6 +152,9 @@ JOB_DEFINITIONS: tuple[JobDefinition, ...] = (
     # Benachrichtigungen in der App: nach 90 Tagen löschen, offene Einträge zu erledigten/gelöschten
     # Subjekten als erledigt markieren (stündlich, app/notifications/inbox.py)
     _loop("inbox_maintenance", "cleanup", 60, service="job-worker"),
+    # Kreise aus Listen (1.16, L1): alle Quellen täglich neu rechnen; Abweichungen (Soll: keine -
+    # jede Listenänderung gleicht schon beim Speichern ab) werden korrigiert, auditiert und gezählt.
+    _loop("circle_source_sync", "maintenance", 24 * 60, service="job-worker", manual=True),
     # Zur Löschung vorgemerkte Organisationen nach Ablauf der Frist endgültig löschen (stündlich,
     # 1.13, services/tenant_deletion_service.py). Grosse Löschläufe: job-worker.
     _loop("tenant_deletion_purge", "cleanup", 60, service="job-worker"),
