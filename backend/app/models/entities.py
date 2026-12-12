@@ -1156,6 +1156,9 @@ class DocumentTemplateRevision(Base):
     updated_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     published_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    # 1.16 (T2): Entwurf, den mehr als eine Person geändert hat. Bleibt gesetzt, auch wenn die anlegende
+    # Person wieder zuletzt speichert; sonst würden fremde Änderungen als «eigene» mitveröffentlicht.
+    shared_draft: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
 
 
 class DocumentComponent(Base, TimestampMixin, UpdatedAtMixin):
@@ -2278,6 +2281,7 @@ class FinanceTransaction(Base, TimestampMixin):
     __tablename__ = "finance_transaction"
     __table_args__ = (
         Index("idx_finance_transaction_account", "account_id", "transaction_date"),
+        Index("idx_finance_transaction_event", "event_id", "transaction_date", postgresql_where=text("event_id IS NOT NULL")),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
@@ -2289,6 +2293,9 @@ class FinanceTransaction(Base, TimestampMixin):
     description: Mapped[str] = mapped_column(Text, nullable=False)
     transaction_date: Mapped[date] = mapped_column(Date, nullable=False)
     protocol_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("protocol.id", ondelete="SET NULL"))
+    # Termin der Buchung (1.16, Migration 1150): Abrechnung je Termin, Filter in der Kasse. Reine
+    # Verknüpfung ausserhalb des Hauptbuchs; später zählt die Buchung über den Termin zum Projekt.
+    event_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("event.id", ondelete="SET NULL"))
     # Hauptbuch 1.13 (0860): Kategorie = Gegenkonto (Ertrag/Aufwand/Umbuchung). Ohne Kategorie bucht
     # der Trigger auf «Übrige Einnahmen/Ausgaben».
     category_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("ledger_account.id"))

@@ -277,7 +277,7 @@ export function ProtocolDesignPanel({ protocolId, onClose }: Props) {
                 {scope === "session" && shared
                   ? panel.design.template_origin === "system"
                     ? t("systemDesign", { design: designName, name: sessionName })
-                    : !panel.can_apply && panel.draft !== "foreign"
+                    : !panel.can_apply && panel.draft !== "foreign" && panel.draft !== "shared"
                       ? t("sharedNoRight", { design: designName, name: sessionName })
                       : t("appliesCopy", { design: designName, name: sessionName })
                   : shared
@@ -290,6 +290,7 @@ export function ProtocolDesignPanel({ protocolId, onClose }: Props) {
 
           {panel.draft === "own" && scope === "design" ? <StatusBanner tone="info" message={t("draftOwn")} /> : null}
           {panel.draft === "foreign" ? <StatusBanner tone="warning" message={t("draftForeign", { name: sessionName })} /> : null}
+          {panel.draft === "shared" ? <StatusBanner tone="warning" message={t("draftShared", { name: sessionName })} /> : null}
           {error ? <StatusBanner tone="error" message={error} /> : null}
           {notice ? <StatusBanner tone="success" message={notice} /> : null}
         </div>

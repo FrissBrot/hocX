@@ -85,6 +85,8 @@ class FinanceTransactionCreate(BaseModel):
     protocol_id: uuid.UUID | None = None
     # Kategorie (1.13, Hauptbuch-Gegenkonto); ohne: «Übrige Einnahmen/Ausgaben»
     category_id: uuid.UUID | None = None
+    # Termin (1.16): nur ein Termin, den die Person sieht (sonst 404 wie unbekannt)
+    event_id: uuid.UUID | None = None
 
 
 class FinanceTransactionUpdate(BaseModel):
@@ -93,6 +95,8 @@ class FinanceTransactionUpdate(BaseModel):
     transaction_date: TransactionDate | None = None
     # Gesendet null = Kategorie entfernen (Repository wertet model_fields_set aus)
     category_id: uuid.UUID | None = None
+    # Termin (1.16): gesendet null = Verknüpfung lösen; nicht gesendet = unverändert
+    event_id: uuid.UUID | None = None
     # Stand, von dem die Oberfläche ausging (Entscheid E12): weicht er ab, hat inzwischen jemand
     # anderes die Buchung geändert -> 409 «stale_version». Ohne Angabe wie bisher.
     lock_version: int | None = Field(default=None, ge=1)
@@ -127,6 +131,11 @@ class FinanceTransactionRead(BaseModel):
     fiscal_year_closed: bool = False
     # Versionsprüfung beim Ändern (E12, FinanceTransactionUpdate.lock_version)
     lock_version: int = 1
+    # Termin (1.16): ID immer; Titel/Datum nur, wenn die Person den Termin sieht
+    # (finance_event_service.label_transactions), sonst null («Termin nicht sichtbar»)
+    event_id: uuid.UUID | None = None
+    event_title: str | None = None
+    event_date: date | None = None
 
 
 class FinancePeriodSummary(BaseModel):
@@ -153,6 +162,44 @@ class FiscalYearOption(BaseModel):
 
 
 FinancePeriodSummary.model_rebuild()
+
+
+# ── Termine (1.16) ─────────────────────────────────────────────────────────────
+
+class FinanceEventOption(BaseModel):
+    """Eintrag der Termin-Auswahl an der Buchung (nur sichtbare Termine)."""
+    id: uuid.UUID
+    title: str
+    event_date: date
+    event_end_date: date | None
+    is_cancelled: bool
+
+
+class EventSettlementAccount(BaseModel):
+    """Abrechnung je Konto: Einnahmen, Ausgaben (negativ), Saldo und die Buchungen (Belege)."""
+    account_id: uuid.UUID
+    account_name: str
+    currency_label: str
+    income: FinanceDecimal
+    expenses: FinanceDecimal
+    net: FinanceDecimal
+    transactions: list[FinanceTransactionRead]
+
+
+class EventSettlementTotal(BaseModel):
+    """Summe je Währung (Konten in anderen Währungen werden nicht umgerechnet)."""
+    currency_label: str
+    income: FinanceDecimal
+    expenses: FinanceDecimal
+    net: FinanceDecimal
+
+
+class EventSettlement(BaseModel):
+    """Abrechnung eines Termins (1.16)."""
+    event: FinanceEventOption
+    accounts: list[EventSettlementAccount]
+    totals: list[EventSettlementTotal]
+    transaction_count: int
 
 
 # ── Hauptbuch, Kategorien, Geschäftsjahre (1.13) ───────────────────────────────

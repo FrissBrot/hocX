@@ -227,7 +227,7 @@ export type ProtocolDesign = {
   session_template: SessionTemplateRef;
   design: SessionDesign;
   /** Offener Entwurf im Designer: eigener wird mitveröffentlicht, fremder sperrt «So übernehmen». */
-  draft: "none" | "own" | "foreign";
+  draft: "none" | "own" | "shared" | "foreign";
   can_apply: boolean;
   can_customize: boolean;
   content: TemplateContent;
