@@ -5,6 +5,31 @@ Pendenzen (Aufgaben), die aus einem Protokoll heraus entstehen, lassen sich zent
 Terminen auch «pro Pendenz» wiederholen. Daneben entstehen Pendenzen automatisch aus
 [Aufgabenpaketen](aufgabenpakete.md) und aus der [Abgabebox](#abgabe-pendenzen).
 
+## Neue Pendenz erstellen {#neue-pendenz}
+
+Mit **+ Pendenz** öffnet sich der Dialog «Neue Pendenz»:
+
+- **Zugewiesen an**: Gewählte Personen stehen als Chips mit × im Feld. Über «Person oder Gruppe …»
+  wählst du weitere Personen oder eine **Gruppe**: eine Rolle (mit dem Recht «Teilnehmende verwalten»
+  oder «Benutzer & Rollen verwalten») oder einen Lesekreis (mit dem Recht «Lesekreise verwalten»).
+  Eine Gruppe fügt ihre heutigen Mitglieder einmalig als einzelne Personen ein, z. B. «8 Personen ·
+  aus Gruppe «Leitung»». Spätere Änderungen an der Rolle oder am Kreis ändern die Pendenz nicht.
+- Bei mehreren Personen wählst du **Jede Person einzeln** oder **Gemeinsam eine Pendenz**
+  (siehe [Sammelpendenz](#sammelpendenz)).
+- **Fällig** bzw. **Fällig für alle**: Datum eingeben oder die Schnellwahl **Nächste Sitzung**,
+  **In 2 Wochen** oder **Ende** des nächsten Monats (z. B. «Ende Januar») nutzen.
+- **Als Abgabe einsammeln** (mit dem Recht «Abgaben verwalten», für eine Person oder «Jede Person
+  einzeln»): Jede Person bekommt ein Abgabefeld und lädt die Datei in ihrer Pendenz hoch; die
+  Pendenz erledigt sich mit der Datei. Mit **Auch über einen Link, ohne Anmeldung** wird zusätzlich
+  ein Link angeboten. Tastenkürzel Alt+A (Mac ⌥A).
+- **Busse** (nur mit dem Recht «Bussen verwalten» und eingeschalteten Pendenzen-Bussen): Der Schalter
+  «Busse bei verpasster Frist» ist an – die Busse richtet sich automatisch nach den Bussen-Regeln der
+  Organisation. Ausgeschaltet bekommt die Pendenz keine Busse.
+- **Weitere Angaben** (eingeklappt): Status, Dateien und die Zuordnung zu einem Protokoll.
+
+Strg+Enter (Mac ⌘↩) erstellt die Pendenz aus jedem Feld. Kann die Abgabe oder die Busse nach dem
+Erstellen nicht eingerichtet werden, bleibt die Pendenz bestehen und eine Meldung nennt, was fehlt.
+
 ## Status und Abhaken {#status}
 
 Jede Pendenz hat einen Status:

@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 972 (Plattform-Admin: 246)
-- Mandanten-Routen mit Rechteprüfung: 596
+- Routen gesamt: 973 (Plattform-Admin: 246)
+- Mandanten-Routen mit Rechteprüfung: 597
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 129
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 1
 - Routen, die Dateiinhalt ausliefern: 39
@@ -850,6 +850,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `DELETE /api/time-markers/{marker_id}` | time_markers.manage |
 | `GET /api/time-markers/{marker_id}` | photos.read |
 | `PATCH /api/time-markers/{marker_id}` | time_markers.manage |
+| `GET /api/todo-assign-groups` | meetings.edit, participants.read |
 | `GET /api/todo-fines` | eigene Pendenzen-Bussen; alle nur mit reports.personal (im Rumpf) · Feature todo_fines (lesen) |
 | `GET /api/todo-fines/filter-options` | fines.manage · Feature todo_fines |
 | `GET /api/todo-fines/rules` | finances.read · Feature todo_fines (lesen) |

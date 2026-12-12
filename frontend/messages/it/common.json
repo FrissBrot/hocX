@@ -381,6 +381,8 @@
       "protocol_openTodo": "Aprire o chiudere l’attività rapida (due scorciatoie equivalenti)",
       "protocol_openNotes": "Aprire o chiudere le note della seduta",
       "protocol_quickTodoCollect": "Attività rapida: attivare o disattivare «Raccogli come consegna»",
+      "todos_createSubmit": "Crea la nuova attività (anche nei campi)",
+      "todos_createCollect": "Nuova attività: attiva o disattiva «Raccogli come consegna»",
       "protocol_attendanceStatus": "Presenza: presente, in ritardo, giustificato, assente",
       "designer_save": "Salvare il modello",
       "designer_undo": "Annulla",

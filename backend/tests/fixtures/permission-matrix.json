@@ -4000,6 +4000,13 @@
         "writer"
       ]
     },
+    "GET /api/todo-assign-groups": {
+      "handler": "todo_assign_groups.list_todo_assign_groups",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "GET /api/todo-fines/filter-options": {
       "handler": "todo_fines.get_filter_options",
       "allowed": [

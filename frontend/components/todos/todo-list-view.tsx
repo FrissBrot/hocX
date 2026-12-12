@@ -638,6 +638,8 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
         participantsHidden={!can(session, "participants.read")}
         canUploadFiles={can(session, "files.manage")}
         canUploadImages={can(session, "photos.manage")}
+        canCollectSubmission={can(session, "submissions.manage")}
+        canSetFine={finesEnabled && can(session, "fines.manage")}
         todoBlocks={todoBlocks}
         tagSuggestions={allTagSuggestions}
         onClose={() => setShowCreate(false)}

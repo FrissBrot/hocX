@@ -381,6 +381,8 @@
       "protocol_openTodo": "Open or close quick to-do (two equivalent shortcuts)",
       "protocol_openNotes": "Open or close session notes",
       "protocol_quickTodoCollect": "Quick to-do: turn «Collect as submission» on or off",
+      "todos_createSubmit": "Create the new task (also in fields)",
+      "todos_createCollect": "New task: switch “Collect as submission” on or off",
       "protocol_attendanceStatus": "Set attendance: present, late, excused, absent",
       "designer_save": "Save template",
       "designer_undo": "Undo",

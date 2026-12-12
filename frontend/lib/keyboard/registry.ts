@@ -101,6 +101,9 @@ export const SHORTCUTS = [
   { id: "protocol.openStatus", keys: ["Mod+Alt+S"], scope: "page", group: "protocol", inInputs: true },
   // Schnelle Pendenz (session-panel.tsx): Abgabe ein-/ausschalten, auch im Titelfeld
   { id: "protocol.quickTodoCollect", keys: ["Alt+A"], scope: "component", group: "protocol", inInputs: true },
+  // Dialog «Neue Pendenz» (todo-create-modal.tsx): erstellen und Abgabe umschalten, auch im Titelfeld
+  { id: "todos.createSubmit", keys: ["Mod+Enter"], scope: "component", group: "dialogs", inInputs: true },
+  { id: "todos.createCollect", keys: ["Alt+A"], scope: "component", group: "dialogs", inInputs: true },
   { id: "protocol.attendanceStatus", keys: ["1", "2", "3", "4"], displayKeys: ["1", "2", "3", "4"], scope: "component", group: "protocol" },
 
   // ── Document Studio (Designer) ───────────────────────────────────────────

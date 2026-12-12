@@ -381,6 +381,8 @@
       "protocol_openTodo": "Schnelle Pendenz öffnen oder schliessen (zwei gleichwertige Kürzel)",
       "protocol_openNotes": "Sitzungsnotizen öffnen oder schliessen",
       "protocol_quickTodoCollect": "Schnelle Pendenz: «Als Abgabe einsammeln» ein- oder ausschalten",
+      "todos_createSubmit": "Neue Pendenz erstellen (auch in Feldern)",
+      "todos_createCollect": "Neue Pendenz: «Als Abgabe einsammeln» ein- oder ausschalten",
       "protocol_attendanceStatus": "Anwesenheit setzen: anwesend, verspätet, entschuldigt, abwesend",
       "designer_save": "Vorlage speichern",
       "designer_undo": "Rückgängig",

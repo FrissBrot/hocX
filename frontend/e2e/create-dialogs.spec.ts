@@ -14,9 +14,15 @@ test("Pendenz erstellen: gleicher Aufbau wie Bearbeiten, Pendenz erscheint in de
   await expect(dialog.getByText("Neue Pendenz")).toBeVisible();
   await expect(dialog.locator(".todo-edit-sidebar")).toBeVisible();
   await dialog.getByRole("textbox", { name: "Aufgabe" }).fill(task);
+  // Status, Dateien und Protokoll liegen unter «Weitere Angaben» (1.15, E8)
+  await dialog.getByRole("button", { name: /Weitere Angaben/ }).click();
   await dialog.getByRole("button", { name: "In Arbeit" }).click();
+  await dialog.getByRole("button", { name: "In 2 Wochen" }).click();
+  await expect(dialog.getByRole("button", { name: "In 2 Wochen" })).toHaveAttribute("aria-pressed", "true");
   await page.screenshot({ path: testInfo.outputPath("pendenz-erstellen.png") });
-  await dialog.getByRole("button", { name: "Pendenz erstellen" }).click();
+  await expect(dialog.getByRole("button", { name: "Pendenz erstellen" })).toBeVisible();
+  // Strg/⌘+Enter erstellt aus jedem Feld (Registry todos.createSubmit)
+  await dialog.getByRole("textbox", { name: "Aufgabe" }).press("ControlOrMeta+Enter");
   await expect(dialog).toBeHidden();
   await expect(page.getByText(task)).toBeVisible();
 });

@@ -5766,6 +5766,13 @@
         "time_markers.manage"
       ]
     },
+    "GET /api/todo-assign-groups": {
+      "handler": "todo_assign_groups.list_todo_assign_groups",
+      "requires": [
+        "meetings.edit",
+        "participants.read"
+      ]
+    },
     "GET /api/todo-fines": {
       "handler": "todo_fines.list_todo_fines",
       "features": [
