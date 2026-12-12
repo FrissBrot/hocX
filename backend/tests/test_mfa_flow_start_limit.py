@@ -78,7 +78,10 @@ def test_self_passkey_registration_start_is_limited_per_account(db, monkeypatch)
 def test_login_setup_flow_start_is_limited_per_ticket(db):
     """Security-Review 1.5.2: auch nach dem Passwortschritt (Login-Ticket) entstehen Vorgänge nur
     begrenzt - und die Grenze hängt am Ticket, nicht am Konto (kein Sperren der Inhaberin)."""
-    user = make_app_user(db, email="flow-login@example.com", tenant_id=make_tenant(db).id, role_code="admin")
+    # MFA-Pflicht der Organisation statt Adminrechten (Admins richten seit 1.15 nur Passkeys ein)
+    tenant = make_tenant(db)
+    tenant.require_mfa = True
+    user = make_app_user(db, email="flow-login@example.com", tenant_id=tenant.id, role_code="writer")
     service = MfaService()
     pending = service.prepare_login(db, user=user, current_user=build_current_user(db, user), request_host="app.example.com")
     assert pending is not None and pending.status == "setup_required"

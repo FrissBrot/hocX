@@ -24,7 +24,11 @@
         "emailChangedByAdmin": "E-mail di accesso modificata dall'amministrazione della tua organizzazione",
         "emailChangeRequested": "Nuova e-mail di accesso richiesta, valida solo dopo la conferma",
         "emailChangeRequestedByAdmin": "Nuova e-mail di accesso richiesta dall’amministrazione della tua organizzazione, valida solo dopo la conferma",
-        "emailChangeRequestedHitobito": "La tua e-mail di accesso sta per essere modificata: in {source} è stata inserita una nuova e-mail. Vale solo dopo la conferma tramite il link inviato al nuovo indirizzo. Se non sei stato tu, informa subito l’amministrazione della tua organizzazione. Puoi annullarla in hocX in «Il mio account»."
+        "emailChangeRequestedHitobito": "La tua e-mail di accesso sta per essere modificata: in {source} è stata inserita una nuova e-mail. Vale solo dopo la conferma tramite il link inviato al nuovo indirizzo. Se non sei stato tu, informa subito l’amministrazione della tua organizzazione. Puoi annullarla in hocX in «Il mio account».",
+        "passkeyResetByAdmin": "{actor} ha reimpostato le passkey di {person}. Se non era concordato, disattiva l'accesso in Account.",
+        "passkeySupportScheduled": "Il supporto hocX reimposterà le passkey di {person} tra 24 ore. Se non era concordato, annullalo in Accesso › Sicurezza.",
+        "passkeySupportCancelled": "La reimpostazione prevista delle passkey di {person} da parte del supporto hocX è stata annullata.",
+        "passkeySupportDone": "Il supporto hocX ha reimpostato le passkey di {person}."
       },
       "sourceFallback": "banca dati dei membri",
       "vetoAction": "Non sono stato io – annulla la modifica",

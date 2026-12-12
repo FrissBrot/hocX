@@ -196,9 +196,9 @@
         "problem": "Clé d’accès admin bloquée (compteur en recul, clone possible)"
       },
       "admin_without_passkey": {
-        "title": "Comptes admin sans clé d’accès",
-        "detail": "{count, number} comptes admin actifs sans passkey depuis plus de {hours, number} heures · délai de configuration expiré pour {expired, number}",
-        "problem": "Compte admin actif sans clé d’accès"
+        "title": "Comptes admin de la plateforme sans clé d’accès",
+        "detail": "{count, number} comptes admin de la plateforme actifs sans passkey depuis plus de {hours, number} heures · délai de configuration expiré pour {expired, number} · {tenants, number} organisations sans admin avec clé d’accès",
+        "problem": "Compte admin de la plateforme actif sans clé d’accès"
       },
       "auth_protection": {
         "title": "Protection des connexions",

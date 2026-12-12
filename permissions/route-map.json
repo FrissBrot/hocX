@@ -1327,6 +1327,12 @@
       "admin_level": "W",
       "step_up": "user-mfa-reset"
     },
+    "POST /api/admin/users/{user_id}/mfa/support-reset": {
+      "handler": "admin.schedule_user_support_reset",
+      "platform": true,
+      "admin_level": "W",
+      "step_up": "user-mfa-reset"
+    },
     "POST /api/admin/users/{user_id}/password-reset": {
       "handler": "admin.send_user_password_reset",
       "platform": true,
@@ -6213,6 +6219,10 @@
       "handler": "users.patch_my_preferred_mfa_method",
       "note": "eigene MFA"
     },
+    "POST /api/users/me/mfa/support-reset/cancel": {
+      "handler": "users.cancel_my_support_reset",
+      "note": "eigene MFA: geplante Rücksetzung durch den hocX-Support abbrechen (schwächt nichts)"
+    },
     "POST /api/users/me/mfa/totp/complete": {
       "handler": "users.complete_my_totp_enrollment",
       "note": "eigene MFA"
@@ -6323,6 +6333,18 @@
     },
     "DELETE /api/users/{user_id}/mfa/factors/{factor_id}": {
       "handler": "users.delete_user_mfa_factor",
+      "requires": [
+        "access.manage"
+      ]
+    },
+    "POST /api/users/{user_id}/mfa/passkey-reset-link": {
+      "handler": "users.resend_user_passkey_reset_link",
+      "requires": [
+        "access.manage"
+      ]
+    },
+    "POST /api/users/{user_id}/mfa/support-reset/cancel": {
+      "handler": "users.cancel_user_support_reset",
       "requires": [
         "access.manage"
       ]

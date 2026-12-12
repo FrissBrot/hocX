@@ -94,7 +94,12 @@
     "cooldownNotice": "Ein weiterer zweiter Faktor wurde hinzugefügt. Bis {until} kannst du keine anderen Faktoren entfernen und keine Login-E-Mail ändern, und sensible Aktionen bestätigst du nur mit deinen bisherigen Faktoren. Warst du das nicht, nutze den Link «Das war ich nicht» in der E-Mail.",
     "passkeyLocked": "Gesperrt",
     "passkeySynced": "Synchronisiert",
-    "passkeyDeviceBound": "Nur auf diesem Gerät"
+    "passkeyDeviceBound": "Nur auf diesem Gerät",
+    "secondPasskeyTitle": "Zweiten Passkey hinzufügen",
+    "secondPasskeyText": "Füge einen zweiten Passkey hinzu – auf einem anderen Gerät oder einem Sicherheitsschlüssel. Geht ein Gerät verloren, kommst du damit weiter hinein.",
+    "supportResetPending": "Der hocX-Support setzt deine Passkeys am {date} zurück. Hast du das nicht angefragt, brich es ab.",
+    "supportResetCancel": "Rücksetzung abbrechen",
+    "supportResetCancelled": "Geplante Rücksetzung abgebrochen"
   },
   "mfaAdminModal": {
     "loadFailed": "MFA-Daten konnten nicht geladen werden",
@@ -113,7 +118,20 @@
     "noFactors": "Keine MFA-Faktoren vorhanden.",
     "setUpAt": "Eingerichtet: {date}",
     "lastUsedAt": "Zuletzt verwendet: {date}",
-    "delete": "Löschen"
+    "delete": "Löschen",
+    "resetLinkSent": "Einrichtungslink gesendet",
+    "actionFailed": "Das hat nicht geklappt",
+    "supportResetCancelled": "Geplante Rücksetzung abgebrochen",
+    "supportResetConfirm": "Rücksetzung der Passkeys planen? Sie wird in 24 Stunden ausgeführt; die Organisation wird informiert und kann abbrechen.",
+    "supportResetSchedule": "Rücksetzung planen",
+    "supportResetScheduled": "Rücksetzung geplant",
+    "supportResetPending": "Der hocX-Support setzt die Passkeys dieses Kontos am {date} zurück.",
+    "supportResetCancel": "Rücksetzung abbrechen",
+    "resetPending": "Die Passkeys wurden zurückgesetzt. Die Person richtet einen neuen über den Link in ihrer E-Mail und ihr Passwort ein.",
+    "resetLinkResend": "Einrichtungslink neu senden",
+    "supportResetIntro": "Für dieses Konto gilt die Passkey-Pflicht. Der Support setzt nur nach einer Identitätsprüfung über einen hinterlegten Rückkanal zurück, mit 24 Stunden Wartefrist.",
+    "supportResetReason": "Grund",
+    "supportResetNote": "Prüfvermerk (wie wurde die Identität bestätigt?)"
   },
   "passwordChange": {
     "title": "Passwort ändern",
@@ -192,7 +210,7 @@
     "hitobito_managed": "Diese Angaben werden über {source} verwaltet und lassen sich nur dort ändern.",
     "no_suggestion": "Es gibt keinen Vorschlag für die Login-Adresse.",
     "passkey_policy_own_passkey_missing": "Richte zuerst für dein eigenes Konto einen Passkey ein (Profil › Sicherheit).",
-    "passkey_last_required": "Deine Organisation verlangt einen Passkey – den letzten kannst du nicht entfernen.",
+    "passkey_last_required": "Für dein Konto ist ein Passkey Pflicht – den letzten kannst du nicht entfernen.",
     "passkey_required": "Deine Organisation verlangt dafür deinen Passkey.",
     "action_confirmation_required": "Diese Aktion wurde nicht bestätigt.",
     "reset_cooldown": "Nach dem Zurücksetzen deines Passworts ist diese Aktion vorübergehend gesperrt.",
@@ -205,7 +223,14 @@
     "left_before_joined": "Das Austrittsdatum darf nicht vor dem Eintrittsdatum liegen.",
     "password_without_login": "Ein Passwort gibt es nur zusammen mit einem Login. Schalte zuerst den Login ein.",
     "roles_ambiguous": "Bitte entweder Rollen oder eine Standardrolle angeben, nicht beides.",
-    "passkey_locked": "Dein Passkey wurde zur Sicherheit gesperrt. Ein Admin deiner Organisation kann deinen Zugang zurücksetzen."
+    "passkey_locked": "Dein Passkey wurde zur Sicherheit gesperrt. Ein Admin deiner Organisation kann deinen Zugang zurücksetzen.",
+    "passkey_reset_link_required": "Deine Passkeys wurden zurückgesetzt. Öffne zuerst den Link «Neuen Passkey einrichten» aus der E-Mail an deine Login-Adresse.",
+    "passkey_reset_link_invalid": "Der Link zum Einrichten ist ungültig oder abgelaufen. Bitte einen Admin deiner Organisation, ihn neu zu senden.",
+    "mfa_reset_email_change_pending": "Für dieses Konto läuft eine Änderung der Login-Adresse. Der Zugang kann erst danach zurückgesetzt werden.",
+    "mfa_reset_second_admin_available": "Diese Organisation hat eine weitere Person mit Admin-Rechten. Sie setzt den Zugang zurück.",
+    "support_reset_required": "Für dieses Konto gilt die Passkey-Pflicht. Plane die Rücksetzung mit Grund und Prüfvermerk.",
+    "passkey_reset_not_pending": "Für dieses Konto steht keine Neueinrichtung an.",
+    "support_reset_reason_required": "Grund und Prüfvermerk sind Pflicht."
   },
   "grace": {
     "title": "Zweiter Faktor wird Pflicht",

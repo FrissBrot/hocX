@@ -52,7 +52,12 @@
       "loginConfirmIntro": "Presso {tenant} è stato creato per te un accesso a hocX. Conferma il tuo indirizzo e-mail, poi accedi con la password ricevuta dalla tua organizzazione.",
       "loginConfirmIntroByAdmin": "L’amministrazione di {tenant} ha creato per te un accesso a hocX. Conferma il tuo indirizzo e-mail, poi accedi con la password ricevuta dalla tua organizzazione.",
       "loginConfirmAction": "Conferma l’accesso",
-      "loginConfirmIgnore": "Non te lo aspettavi? Ignora semplicemente questa e-mail. Senza conferma non viene creato alcun accesso."
+      "loginConfirmIgnore": "Non te lo aspettavi? Ignora semplicemente questa e-mail. Senza conferma non viene creato alcun accesso.",
+      "passkeyResetSubject": "hocX: configura una nuova passkey",
+      "passkeyResetIntro": "Le passkey del tuo account presso {tenant} sono state reimpostate. Con questo link ne configuri una nuova – insieme alla tua password.",
+      "passkeyResetAction": "Configura una nuova passkey",
+      "passkeyResetValidity": "Il link è valido {hours} ore e funziona una sola volta.",
+      "passkeyResetIgnore": "Non te lo aspettavi? Contatta subito l'amministrazione di {tenant}."
     },
     "export": {
       "subjectReady": "{tenant}: esportazione dati pronta",

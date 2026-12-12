@@ -78,7 +78,7 @@ def list_log(
 # Einmal-Links (Zurücksetzen, Einladung) und der Hinweis an die alte Adresse nicht: ein erneuter
 # Versand stellt einen neuen, gültigen Link aus - dafür gibt es den eigenen Weg mit Passkey
 # (Benutzer › «Zurücksetzungslink senden», Step-up «user-credentials»).
-NOT_RETRYABLE_GROUPS = frozenset({"account.password_reset", "account.invite", "account.email_changed"})
+NOT_RETRYABLE_GROUPS = frozenset({"account.password_reset", "account.invite", "account.email_changed", "account.passkey_reset"})
 
 
 def can_retry(notification: Notification) -> bool:

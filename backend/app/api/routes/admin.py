@@ -80,6 +80,7 @@ from app.schemas.mfa import (
     PasskeyAssertionStartRead,
     PasskeyRegistrationComplete,
     PasskeyRegistrationStartRead,
+    SupportResetRequest,
     UserMfaRead,
 )
 from app.schemas.catalog_config import CatalogImportPreview, CatalogImportRequest
@@ -1779,6 +1780,39 @@ def delete_user_mfa_factor(
     admin_action_alert.alert(db, "user_mfa_reset", actor=current_admin,
                              tenant_id=db.scalar(select(AppUser.tenant_id).where(AppUser.id == internal_user_id)))
     return result
+
+
+@router.post("/users/{user_id}/mfa/support-reset", dependencies=[Depends(require_step_up("user-mfa-reset"))], response_model=UserMfaRead)
+def schedule_user_support_reset(
+    user_id: uuid.UUID,
+    payload: SupportResetRequest,
+    db: Session = Depends(get_db),
+    current_admin: CurrentAdmin = Depends(require_admin_write),
+):
+    """Passkey-Pflicht (1.15, Notweg): Rücksetzung durch den hocX-Support nur mit Grund und
+    Prüfvermerk (Identität über einen bei hocX hinterlegten Rückkanal bestätigt, RUNBOOK), nur ohne
+    weitere Person mit Rechteverwaltung, ausgeführt erst nach 24 h (Job mfa_support_reset). Die
+    Organisation wird informiert und kann abbrechen."""
+    from app.services import passkey_reset_service
+
+    internal_user_id = _resolve_user_id(db, user_id)
+    target = db.scalar(select(AppUser).where(AppUser.id == internal_user_id).with_for_update())
+    if target is None:
+        raise HTTPException(status_code=404, detail="User not found")
+    tenant_id = target.tenant_id
+    due = passkey_reset_service.schedule_support_reset(
+        db, target, admin_id=current_admin.admin_id, admin_name="hocX-Support",
+        reason=payload.reason, note=payload.verification_note,
+    )
+    audit.log(
+        db, action="admin.user_mfa_support_reset_scheduled", actor_email=current_admin.email, tenant_id=tenant_id,
+        entity_type="app_user", entity_id=internal_user_id,
+        details={"due_at": due.isoformat(), "reason": payload.reason.strip(), "verification_note": payload.verification_note.strip()},
+        commit=False,
+    )
+    db.commit()
+    admin_action_alert.alert(db, "user_mfa_reset", actor=current_admin, tenant_id=tenant_id)
+    return mfa_service.get_platform_admin_user_overview(db, internal_user_id)
 
 
 # ── Passkeys (Selbstverwaltung des angemeldeten Admins) ───────────────────────────────────
