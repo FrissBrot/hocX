@@ -346,6 +346,11 @@ services:
       # Claude-Zugriff (1.8): Connector-URL für die Einstellungsseiten und den Systemcheck
       CLAUDE_CONNECTOR_DOMAIN: ${CLAUDE_CONNECTOR_DOMAIN:-}
       CLAUDE_CONNECTOR_CONSENT_URL: ${CLAUDE_CONNECTOR_CONSENT_URL:-}
+      # KI-Assistent (1.16): Anbieter und Endpunkt; Schlüssel nur als Secret-Datei, nur im Backend
+      ASSISTANT_PROVIDER: ${ASSISTANT_PROVIDER:-}
+      ASSISTANT_BASE_URL: ${ASSISTANT_BASE_URL:-}
+      ASSISTANT_GLOBAL_REQUESTS_PER_MINUTE: ${ASSISTANT_GLOBAL_REQUESTS_PER_MINUTE:-40}
+      ASSISTANT_API_KEY_FILE: /run/secrets/assistant_api_key
       DOCKER_API_URL: http://docker-socket-proxy:2375
       # X-Forwarded-For nur von Traefik auswerten, nicht von jedem Container im Netz (M16/E-03,
       # app/core/client_ip.py). Leer setzen (TRUSTED_PROXY_HOSTS=) = alte Netzbereich-Regel.
@@ -546,6 +551,7 @@ services:
       - connections_secret_key_previous
       - cloud_import_ms_client_secret
       - cloud_import_google_client_secret
+      - assistant_api_key
       - cloud_import_dropbox_app_secret
       - local_s3_secret_key
       - local_s3_abgabebox_secret_key
@@ -2008,6 +2014,8 @@ secrets:
     file: ${HOCX_SECRETS_DIR:-./.secrets}/cloud_import_ms_client_secret
   cloud_import_google_client_secret:
     file: ${HOCX_SECRETS_DIR:-./.secrets}/cloud_import_google_client_secret
+  assistant_api_key:
+    file: ${HOCX_SECRETS_DIR:-./.secrets}/assistant_api_key
   cloud_import_dropbox_app_secret:
     file: ${HOCX_SECRETS_DIR:-./.secrets}/cloud_import_dropbox_app_secret
   garage_rpc_secret:

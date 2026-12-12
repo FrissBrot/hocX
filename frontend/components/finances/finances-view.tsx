@@ -593,7 +593,7 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
                         if (files.length > 0) startCreateTx(files);
                       }}
                     />
-                    <button type="button" className="button-secondary" disabled={showTxForm} onClick={() => receiptInputRef.current?.click()}>
+                    <button type="button" className="button-secondary" data-help-id="finances.from_receipt" disabled={showTxForm} onClick={() => receiptInputRef.current?.click()}>
                       {t("receipts.fromReceipt")}
                     </button>
                   </>

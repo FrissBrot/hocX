@@ -22,15 +22,15 @@ erweitert (z. B. Belegnummer, OCR-Felder), nicht ersetzt.
 
 Bestand: keine Daten; der Kontext bestehender Dateien ändert sich nicht.
 
-Revision ID: 1170_finance_receipt
-Revises: 1160_abgabebox_classification
+Revision ID: 1190_finance_receipt
+Revises: 1180_abgabebox_classification
 Create Date: 2026-12-12
 """
 
 from alembic import op
 
-revision = "1170_finance_receipt"
-down_revision = "1160_abgabebox_classification"
+revision = "1190_finance_receipt"
+down_revision = "1180_abgabebox_classification"
 branch_labels = None
 depends_on = None
 

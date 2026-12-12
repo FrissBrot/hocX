@@ -395,6 +395,14 @@
       "mfa_support_reset": {
         "title": "Réinitialisation des clés d'accès par le support",
         "description": "Exécute les réinitialisations de clés d'accès prévues par le support hocX après le délai d'attente de 24 heures (seulement sans annulation par l'organisation)."
+      },
+      "circle_source_sync": {
+        "title": "Synchronisation des cercles issus de listes",
+        "description": "Recalcule chaque jour tous les cercles de lecture dont les membres proviennent d'une liste et corrige les écarts (p. ex. personnes sorties). Chaque modification de liste est déjà synchronisée à l'enregistrement."
+      },
+      "assistant_cleanup": {
+        "title": "Nettoyer l'assistant IA",
+        "description": "Quotidien : supprime les lignes de comptage de l'assistant IA (sans questions ni réponses) après 90 jours."
       }
     },
     "kpis": {

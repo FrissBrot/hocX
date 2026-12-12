@@ -1,4 +1,4 @@
-"""Belegablage an Buchungen (1.16, Migration 1170).
+"""Belegablage an Buchungen (1.16, Migration 1190).
 
 Prüft: Upload über die gemeinsame Pipeline (PDF/Bild, Magic-Bytes, Virenbefund, Kontext
 «finanzen»), Rechte (finances.read sieht, finances.manage lädt hoch/löscht), Mandantentrennung

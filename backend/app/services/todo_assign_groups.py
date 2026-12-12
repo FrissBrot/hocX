@@ -9,7 +9,9 @@ Sichtbarkeit (nie mehr als anderswo):
   (``participants.manage`` oder ``access.manage``, wie ``routes/participants.py::_overview_reads``).
 - Kreise mit Personen nur, wer Kreise verwaltet (``reading_circles.manage``) - in
   ``GET /reading-circles`` sehen alle anderen nur Namen ohne Mitglieder (K2).
-- Archivierte Kreise sind nicht wählbar und fehlen hier.
+- Kreise mit Quelle aus einer Liste (1.16, L1, Entscheid 7) zusätzlich für alle, die die Liste ohnehin
+  sehen (``meetings.edit``): ihre Personen stehen dort schon. Übrige Kreise bleiben beim Kreis-Recht.
+- Archivierte und eingefrorene Kreise (L2) sind nicht wählbar und fehlen hier.
 - Alles nur im eigenen Mandanten (Filter auf ``tenant_id`` an jeder Tabelle, zusätzlich RLS);
   geliefert werden nur auswählbare Personen (aktiv, nicht ausgetreten).
 """
@@ -37,6 +39,11 @@ def may_see_roles(user: CurrentUser) -> bool:
 
 def may_see_circles(user: CurrentUser) -> bool:
     return user.can(P.READING_CIRCLES_MANAGE)
+
+
+def may_see_list_circles(user: CurrentUser) -> bool:
+    """Kreise aus Listen: wer die Listen sieht (meetings.edit), kennt deren Personen schon."""
+    return user.can(P.MEETINGS_EDIT)
 
 
 def _selectable_people(db: Session, tenant_id: int, ids: Iterable[int]) -> dict[int, object]:
@@ -73,7 +80,8 @@ def _role_members(db: Session, tenant_id: int, role_ids: Iterable[int]) -> dict[
 def list_groups(db: Session, user: CurrentUser) -> list[TodoAssignGroup]:
     tenant_id = user.current_tenant_id
     show_roles, show_circles = may_see_roles(user), may_see_circles(user)
-    if not show_roles and not show_circles:
+    show_list_circles = show_circles or may_see_list_circles(user)
+    if not show_roles and not show_list_circles:
         return []
 
     roles: list[TenantRole] = []
@@ -83,14 +91,18 @@ def list_groups(db: Session, user: CurrentUser) -> list[TodoAssignGroup]:
 
     circles: list[Circle] = []
     circle_members: list[CircleMember] = []
-    if show_circles:
-        circles = list(db.scalars(
-            select(Circle).where(Circle.tenant_id == tenant_id, Circle.archived_at.is_(None)).order_by(Circle.name, Circle.id)
-        ))
+    if show_list_circles:
+        statement = select(Circle).where(Circle.tenant_id == tenant_id, Circle.archived_at.is_(None), Circle.frozen_from_id.is_(None))
+        if not show_circles:
+            # Nur Kreise mit Quelle - und davon nur die abgeleiteten Personen (unten)
+            statement = statement.where(Circle.source_id.is_not(None))
+        circles = list(db.scalars(statement.order_by(Circle.name, Circle.id)))
         if circles:
-            circle_members = list(db.scalars(
-                select(CircleMember).where(CircleMember.tenant_id == tenant_id, CircleMember.circle_id.in_([c.id for c in circles]))
-            ))
+            member_statement = select(CircleMember).where(CircleMember.tenant_id == tenant_id, CircleMember.circle_id.in_([c.id for c in circles]))
+            if not show_circles:
+                # Von Hand gesetzte Mitglieder und Rollen eines Kreises sieht weiter nur das Kreis-Recht
+                member_statement = member_statement.where(CircleMember.source_id.is_not(None))
+            circle_members = list(db.scalars(member_statement))
 
     # Personen der Rollen (auch der Rollen, die nur als Kreis-Mitglied vorkommen)
     role_ids = {role.id for role in roles} | {m.role_id for m in circle_members if m.role_id is not None}

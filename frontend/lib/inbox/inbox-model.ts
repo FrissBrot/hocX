@@ -19,7 +19,7 @@ export const GROUP_CATEGORIES: Record<InboxGroup, string[]> = {
   submissions: ["submission_changes"],
   background: ["exports", "imports"],
   connections: ["integrations", "integration_events"],
-  security: ["security_logins", "account"],
+  security: ["security_logins", "account", "circle_changes"],
   // Für Vereins-Admins (Kategorien mit settings.manage)
   org: ["platform_notices", "platform_announcements", "claude_access", "storage_alerts"],
 };
@@ -80,6 +80,8 @@ export function inboxHref(item: InboxItem): string | null {
       return `/files/import?job=${ref}`;
     case "integration":
       return "/tenant-settings/external-sources";
+    case "circle":
+      return `/users/reading-circles?circle=${ref}`;
     case "hitobito_events":
       return `/tenant-settings/external-sources?hitobito_events=${ref}`;
     case "account":

@@ -149,6 +149,9 @@ JOB_DEFINITIONS: tuple[JobDefinition, ...] = (
     # Benachrichtigungen in der App: nach 90 Tagen löschen, offene Einträge zu erledigten/gelöschten
     # Subjekten als erledigt markieren (stündlich, app/notifications/inbox.py)
     _loop("inbox_maintenance", "cleanup", 60, service="job-worker"),
+    # Kreise aus Listen (1.16, L1): alle Quellen täglich neu rechnen; Abweichungen (Soll: keine -
+    # jede Listenänderung gleicht schon beim Speichern ab) werden korrigiert, auditiert und gezählt.
+    _loop("circle_source_sync", "maintenance", 24 * 60, service="job-worker", manual=True),
     # Zur Löschung vorgemerkte Organisationen nach Ablauf der Frist endgültig löschen (stündlich,
     # 1.13, services/tenant_deletion_service.py). Grosse Löschläufe: job-worker.
     _loop("tenant_deletion_purge", "cleanup", 60, service="job-worker"),
@@ -162,6 +165,8 @@ JOB_DEFINITIONS: tuple[JobDefinition, ...] = (
     # Claude-Zugriff: abgelaufene Verbindungen beenden, Tokens, Protokoll (90 T) und beendete
     # Verbindungen (90 T nach Ende) löschen (app/claude_access/cleanup.py)
     _loop("claude_access_cleanup", "cleanup", settings.claude_access_cleanup_interval_minutes),
+    # KI-Assistent (1.16): Zählzeilen ohne Inhalt nach 90 Tagen löschen (app/assistant/cleanup.py)
+    _loop("assistant_cleanup", "cleanup", 24 * 60),
     # Ansichtsstufe der Galerie (1.12): Obergrenze und Einträge gelöschter Dateien. Im Backend, weil
     # dort das Cache-Volume liegt; nur Cache-Dateien, darum auch von Hand auslösbar.
     _loop("photo_display_cache_cleanup", "cleanup", 30, manual=True),

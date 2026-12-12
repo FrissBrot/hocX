@@ -34,6 +34,7 @@ export type NavIconKey =
   | "shield"
   | "link"
   | "spark"
+  | "assistant"
   | "history"
   | "lock"
   | "import";
@@ -284,6 +285,13 @@ const ICONS: Record<NavIconKey, (props: IconProps) => React.ReactElement> = {
     <Icon {...props}>
       <path d="M11 4l1.8 4.9 4.9 1.8-4.9 1.8L11 17.4l-1.8-4.9-4.9-1.8 4.9-1.8z" />
       <path d="M18 15.5v4M16 17.5h4" />
+    </Icon>
+  ),
+  // KI-Assistent (1.16): Sprechblase mit Fragezeichen
+  assistant: (props) => (
+    <Icon {...props}>
+      <path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-7l-4 3.5V16H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" />
+      <path d="M10 9.2a2 2 0 1 1 2.6 1.9c-.4.1-.6.5-.6.9v.3M12 13.8v.2" />
     </Icon>
   ),
   history: (props) => (

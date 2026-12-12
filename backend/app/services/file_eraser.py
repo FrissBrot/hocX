@@ -55,7 +55,7 @@ _REFERENCES = (
     # Galerie-Video (0337): Abspielkopie und Hover-Vorschau gehören zum Original
     VideoAsset.playback_stored_file_id,
     VideoAsset.preview_stored_file_id,
-    # Beleg einer Buchung (1.16, 1170)
+    # Beleg einer Buchung (1.16, 1190)
     FinanceReceipt.stored_file_id,
 )
 

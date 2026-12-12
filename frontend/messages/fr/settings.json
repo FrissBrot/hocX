@@ -75,6 +75,10 @@
         "integration_events": {
           "label": "Événements de la base de données des membres",
           "hint": "Lorsque de nouveaux événements ou camps de MiData, jubla.db ou cevi.db attendent une décision. Uniquement dans hocX, pour les personnes qui gèrent les sources externes."
+        },
+        "circle_changes": {
+          "label": "Cercles de lecture issus de listes",
+          "hint": "Lorsque les membres d'un cercle de lecture changent via une liste. Uniquement dans hocX, uniquement pour les personnes autorisées à gérer les cercles de lecture."
         }
       },
       "securityNote": "Les avis de sécurité (mot de passe ou second facteur modifié, connexions suspectes, nombreuses tentatives échouées) et les liens de réinitialisation du mot de passe te sont toujours envoyés par e-mail. Les membres sans accès ne reçoivent pas de notifications dans hocX. Ce qui figure déjà comme tâche sur l’aperçu n’apparaît pas en plus.",
@@ -190,6 +194,9 @@
       },
       "setup": {
         "description": "Étapes pour bien démarrer : ce qui est fait, ce qui reste ouvert, et ton équipe."
+      },
+      "assistant": {
+        "description": "Activer ou désactiver l'assistant IA pour l'organisation."
       }
     }
   },

@@ -1,4 +1,4 @@
-"""Belegablage an Buchungen (hocX 1.16, Migration 1170) - einfach, ohne OCR.
+"""Belegablage an Buchungen (hocX 1.16, Migration 1190) - einfach, ohne OCR.
 
 Regeln an einer Stelle:
 
@@ -8,7 +8,7 @@ Regeln an einer Stelle:
   Bilder im Parser-Dienst. Angenommen werden PDF und Bilder (JPEG, PNG, WebP, GIF; HEIC/HEIF vom
   Smartphone wird im Parser-Dienst in JPEG umgewandelt). Standortdaten werden aus Bildern entfernt
   (ein Beleg braucht keinen Standort).
-- **Kontext** der Datei ist «finanzen» (``stored_file.context_type``, Trigger aus 1170): Belege
+- **Kontext** der Datei ist «finanzen» (``stored_file.context_type``, Trigger aus 1190): Belege
   erscheinen nie in Ablage, Fotos, Suche oder Kontext-Freigaben. Die allgemeinen Dateiwege
   (``/stored-files/...``) lehnen sie ab (``AccessService.ensure_can_read_stored_file``); gelesen
   wird nur über die Kasse.
@@ -110,7 +110,7 @@ def is_receipt_file(db: Session, stored_file_id: int) -> bool:
 
 
 def has_finance_context(db: Session, stored_file_id: int) -> bool:
-    """Kontext «finanzen» (1170): bleibt an der Datei, auch wenn die Verknüpfung schon weg ist."""
+    """Kontext «finanzen» (1190): bleibt an der Datei, auch wenn die Verknüpfung schon weg ist."""
     return db.scalar(select(StoredFile.context_type).where(StoredFile.id == stored_file_id)) == "finanzen"
 
 
