@@ -967,6 +967,7 @@
       "sectionDueSoon": "Échéance dans 3 jours",
       "sectionNew": "Nouvelles tâches",
       "sectionOverdue": "En retard depuis hier",
+      "sectionReminderManual": "Rappel : à effectuer",
       "sectionSubmissionDone": "Remises terminées",
       "subjectNew": "{tenant} : nouvelles tâches pour toi",
       "subjectReminder": "{tenant} : rappel de tes tâches",

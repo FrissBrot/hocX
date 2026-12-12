@@ -967,6 +967,7 @@
       "sectionDueSoon": "In 3 Tagen fällig",
       "sectionNew": "Neue Aufgaben",
       "sectionOverdue": "Seit gestern überfällig",
+      "sectionReminderManual": "Erinnerung: bitte erledigen",
       "sectionSubmissionDone": "Erledigte Abgaben",
       "subjectNew": "{tenant}: Neue Aufgaben für dich",
       "subjectReminder": "{tenant}: Erinnerung an deine Aufgaben",
