@@ -51,8 +51,9 @@ def test_migration_matches_the_catalog_file_when_available():
         return
     catalog = {role["key"]: role for role in json.loads(path.read_text(encoding="utf-8"))["system_roles"]}
     migration = _migration()
+    later = {"writer": {"attendance.manage"}, "president": {"attendance.manage"}}  # 1120 (Anwesenheit pro Termin)
     for role, keys in migration.SYSTEM_ROLES.items():
-        assert set(keys) == set(catalog[role]["permissions"]), role
+        assert set(keys) == set(catalog[role]["permissions"]) - later.get(role, set()), role
 
 
 def test_migration_touches_only_the_seed_function():
