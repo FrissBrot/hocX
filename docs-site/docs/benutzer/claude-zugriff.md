@@ -95,6 +95,24 @@ Du bekommst eine E-Mail, wenn in deinem Konto eine Verbindung angelegt oder erwe
 die Verwaltung sie widerruft (oder hocX sie aus Sicherheitsgründen beendet) und 7 Tage vor dem
 Ablauf. Deine Verbindungen und dein Zugriffsprotokoll sind auch im Export deiner Daten enthalten.
 
+## Sichtbarkeit, Zahlen und Quellen {#sichtbarkeit}
+
+Seit 1.16 hat Claude zusätzlich:
+
+| Werkzeug | Wofür | Was Claude bekommt |
+|---|---|---|
+| `hocx_whoami` | «Warum sieht Claude das nicht?» | Je Bereich, ob er lesbar ist, und sonst den Grund: nicht in der Verbindung gewählt, von der Organisation nicht erlaubt, Leserecht fehlt deiner Rolle (mit Name des Rechts) oder in der Verbindung nichts ausgewählt. Dazu deine Leserechte über Claude, die Namensmaskierung je Bereich und die Obergrenze «intern». Keine Inhalte und keine Namen. |
+| `todo_stats` | Fragen wie «Wie viele Pendenzen sind überfällig?» | Von hocX gerechnete Zahlen: gesamt, offen, in Arbeit, erledigt, abgebrochen, überfällig, ohne Fälligkeit, fällig in 7 und 30 Tagen, erledigt in den letzten 30 Tagen, wahlweise offene je Fälligkeitstag (bis 60 Tage). Gezählt wird genau, was die Pendenzenliste für Claude zeigen würde – mit denselben Filtern der Verbindung, ohne Entwürfe und ohne Vertrauliches. Keine Bussen. |
+
+Die Terminliste lässt sich zusätzlich nach Kategorie filtern, abgesagte Termine ausblenden und –
+nur ohne Namensmaskierung – nach einem Text im Titel durchsuchen (mit Maskierung wird die Suche wie
+der Tag-Filter ignoriert, damit die Treffer keine Namen verraten).
+
+Pendenzen, Termine und Protokolle tragen eine **Quelle** (Titel, Datum, Pfad in hocX), damit Claude
+angeben kann, woher eine Aussage stammt. Der Pfad ist relativ, z. B. `/protocols/…` für ein
+Protokoll, `/todos?todo=…` öffnet die Pendenz, `/events` die Terminliste; Titel sind wie die übrigen
+Angaben maskiert.
+
 ## Originale {#originale}
 
 Erlauben Organisation und Verbindung Originale, hat Claude zwei zusätzliche Werkzeuge:
