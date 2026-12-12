@@ -12,6 +12,12 @@ from app.schemas.mfa import MfaPendingLoginRead
 from app.schemas.role import RoleRef
 from app.schemas.user import EMAIL_MAX_LENGTH, SystemRoleKey, UserBase, UserRead, UserUpdate
 
+# Spaltenbereiche des Katalogs: INTEGER-Zähler, Preise in Rappen (Jahrespreis = 10 x Monat, bleibt
+# im INTEGER), Speicher in BIGINT (Summe mit Paketen x Menge bleibt darunter).
+MAX_COUNT = 1_000_000_000
+MAX_PRICE_RP = 100_000_000
+MAX_STORAGE_BYTES = 2**50
+
 
 class AdminLoginRequest(BaseModel):
     # Längen wie LoginRequest (SEC-AUTH-002)
@@ -224,11 +230,11 @@ class AdminPlanWrite(BaseModel):
     # Full-Replace, auch fuers Anlegen (PUT /api/admin/plans/{code}, Code kommt aus dem Pfad,
     # nicht aus dem Body - analog zu AdminTenantSubscriptionUpdate).
     name: str
-    price_monthly_rp: int | None = Field(default=None, ge=0)
-    price_yearly_rp: int | None = Field(default=None, ge=0)
-    included_user_limit: int | None = Field(default=None, ge=0)
-    included_storage_bytes: int | None = Field(default=None, ge=0)
-    sort_order: int = 0
+    price_monthly_rp: int | None = Field(default=None, ge=0, le=MAX_PRICE_RP)
+    price_yearly_rp: int | None = Field(default=None, ge=0, le=MAX_PRICE_RP)
+    included_user_limit: int | None = Field(default=None, ge=0, le=MAX_COUNT)
+    included_storage_bytes: int | None = Field(default=None, ge=0, le=MAX_STORAGE_BYTES)
+    sort_order: int = Field(default=0, ge=-MAX_COUNT, le=MAX_COUNT)
     feature_codes: list[str] = []
     description: str | None = None
     is_bookable: bool = True
@@ -249,7 +255,7 @@ class AdminStoragePackageRead(BaseModel):
     bytes: int
     price_monthly_rp: int | None = None
     price_yearly_rp: int | None = None
-    sort_order: int = 0
+    sort_order: int = Field(default=0, ge=-MAX_COUNT, le=MAX_COUNT)
     is_bookable: bool = True
     # Anzahl Mandanten, denen das Paket zugewiesen ist.
     tenant_count: int = 0
@@ -258,17 +264,17 @@ class AdminStoragePackageRead(BaseModel):
 class AdminStoragePackageWrite(BaseModel):
     # Full-Replace wie bei AdminPlanWrite - der Code (PK) kommt aus dem Pfad.
     name: str
-    bytes: int = Field(ge=0)
-    price_monthly_rp: int | None = Field(default=None, ge=0)
-    price_yearly_rp: int | None = Field(default=None, ge=0)
-    sort_order: int = 0
+    bytes: int = Field(ge=0, le=MAX_STORAGE_BYTES)
+    price_monthly_rp: int | None = Field(default=None, ge=0, le=MAX_PRICE_RP)
+    price_yearly_rp: int | None = Field(default=None, ge=0, le=MAX_PRICE_RP)
+    sort_order: int = Field(default=0, ge=-MAX_COUNT, le=MAX_COUNT)
     # False = kann nicht mehr neu zugebucht werden, bestehende Zuweisungen bleiben.
     is_bookable: bool = True
 
 
 class AdminTenantStoragePackageItem(BaseModel):
     package_code: str
-    quantity: int = Field(ge=1, default=1)
+    quantity: int = Field(ge=1, le=1000, default=1)
 
 
 class AdminTenantStoragePackagesUpdate(BaseModel):
@@ -280,7 +286,7 @@ class AdminTenantStoragePackagesUpdate(BaseModel):
 class AdminTenantSubscriptionUpdate(BaseModel):
     plan_code: str | None = None
     billing_cycle: Literal["monthly", "yearly"] = "monthly"
-    user_limit_override: int | None = None
+    user_limit_override: int | None = Field(default=None, ge=0, le=MAX_COUNT)
     # Prozent mit bis zu 4 Nachkommastellen (0161); das Adminportal rechnet einen eingegebenen
     # Preis in Prozent um.
     discount_percent: Decimal = Field(default=Decimal(0), ge=0, le=100, max_digits=7, decimal_places=4)
