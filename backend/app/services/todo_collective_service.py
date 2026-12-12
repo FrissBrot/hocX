@@ -26,12 +26,14 @@ umgewandelt wird nur auf Wunsch (``make_collective``).
 from __future__ import annotations
 
 from datetime import date, datetime, timezone
+from decimal import Decimal
 
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
 from app.models import Event, Participant, ProtocolTodo, ProtocolTodoAssignee, TodoFine, TodoStatus
 from app.notifications import todos as todo_notifications
+from app.services import todo_fine_service
 
 INDIVIDUAL = "individual"
 SHARED = "shared"
@@ -346,11 +348,90 @@ def _notify(db: Session, created: list[ProtocolTodo], actor_user_id: int | None)
         todo_notifications.on_assignees_added(db, child, [child.assigned_participant_id], actor_user_id=actor_user_id)
 
 
+# db.info-Schlüssel: die Anfrage darf laufende Bussen-Beträge je Person zeigen (Entscheid 9, 12.12.2026).
+# Ohne diesen Schlüssel (Standard, auch Kalender-Feed u. Ä.) trägt ein Eintrag nur das Flag ``fine_running``.
+FINE_AMOUNTS_KEY = "todo_collective_fine_amounts"
+
+
+def allow_fine_amounts(db: Session, user) -> bool:
+    """Beträge der laufenden Bussen nur mit Kassen- oder Berichtsrecht (finances.read bzw. reports.personal);
+    die Routen rufen das vor dem Laden der Liste auf. Liefert den gesetzten Wert."""
+    from app.core.permissions import P
+
+    allowed = bool(user.can(P.FINANCES_READ) or user.can(P.REPORTS_PERSONAL))
+    db.info[FINE_AMOUNTS_KEY] = allowed
+    return allowed
+
+
+def _occasions(db: Session, assignments: dict[int, int]) -> dict[int, dict[str, dict]]:
+    """Anlass je Abgabefeld (element_ref) für Termin- und Listen-Abgaben: Bezeichnung (Termin bzw.
+    Listeneintrag), Anlass-Datum (Termindatum) und «öffnet am» (Beginn des Zeitfensters). Nur Abgaben des
+    Mandanten der Pendenz; bei einer von Hand eingesammelten Sammelpendenz heisst das Feld wie die Person -
+    dort gibt es keinen Anlass, nur das Fenster."""
+    from app.models import SubmissionAssignment
+    from app.services.submission_service import SubmissionService, local_today, raw_element_ref
+
+    today = local_today()
+    result: dict[int, dict[str, dict]] = {}
+    service = SubmissionService()
+    for assignment_id, tenant_id in assignments.items():
+        assignment = db.get(SubmissionAssignment, assignment_id)
+        if assignment is None or assignment.tenant_id != tenant_id:
+            continue
+        with_occasion = assignment.source_type in ("events", "list")
+        by_ref: dict[str, dict] = {}
+        for raw in service._resolve_raw_elements(db, assignment):
+            start = raw.get("window_start")
+            by_ref[raw_element_ref(raw)] = {
+                "occasion_title": raw.get("label") if with_occasion else None,
+                "occasion_date": raw.get("sort_date") if assignment.source_type == "events" else None,
+                "opens_on": start if start is not None and start > today else None,
+            }
+        result[assignment_id] = by_ref
+    return result
+
+
+def _running_fines(db: Session, children: dict[int, int]) -> dict[int, Decimal]:
+    """Laufende (noch nicht eingefrorene) Busse je Kind-Pendenz, in einem Durchgang je Mandant. Leer bei
+    ausgeschaltetem Bussen-Schalter bzw. ohne gebuchtes Modul (``module_active``): dann gibt es keine Spur."""
+    by_tenant: dict[int, list[int]] = {}
+    for child_id, tenant_id in children.items():
+        by_tenant.setdefault(tenant_id, []).append(child_id)
+    result: dict[int, Decimal] = {}
+    for tenant_id, ids in by_tenant.items():
+        if not todo_fine_service.module_active(db, tenant_id):
+            continue
+        facts_list = [
+            todo_fine_service._facts_from_row(row)
+            for row in db.execute(todo_fine_service._facts_query(tenant_id).where(ProtocolTodo.id.in_(ids)))
+        ]
+        facts_list = [facts for facts in facts_list if facts.status_code in todo_fine_service.OPEN_STATUS_CODES]
+        if not facts_list:
+            continue
+        ctx = todo_fine_service.TenantFineContext(db, tenant_id)
+        ctx.people([pid for facts in facts_list for pid in facts.assignee_ids])
+        stored = todo_fine_service.stored_participants(db, [facts.id for facts in facts_list])
+        for facts in facts_list:
+            evaluation = todo_fine_service.evaluate(ctx, facts)
+            if evaluation.state != "ok":
+                continue
+            amount = todo_fine_service.money(sum(
+                (line.amount for line in evaluation.lines if line.participant_id not in stored.get(facts.id, set())), Decimal("0"),
+            ))
+            if amount > 0:
+                result[facts.id] = amount
+    return result
+
+
 def members_for(db: Session, parent_ids: list[int]) -> dict[int, list]:
     """Personen je Eltern-Pendenz (für collective_members): Kind-ID, Person, Status, erledigt am und
     Frist (festes Datum bzw. Termin des Kinds; ``None`` bei «nächste/letzte Sitzung» - die gilt wie
-    bei der Eltern-Pendenz, siehe ``resolve_member_due``). ``submission`` (intern, nicht in der
-    Antwort): das Kind gehört zu einem Abgabefeld."""
+    bei der Eltern-Pendenz, siehe ``resolve_member_due``). ``_submission`` (intern, nicht in der
+    Antwort): das Kind gehört zu einem Abgabefeld.
+
+    1.15 Paket B, je Person zusätzlich: ``occasion_title``/``occasion_date`` (Termin bzw. Listeneintrag
+    des Abgabefelds), ``opens_on`` (Zeitfenster noch nicht offen), ``fine_running`` (laufende Busse,
+    nur bei aktivem Bussen-Schalter) und ``fine_running_amount`` (nur mit ``allow_fine_amounts``)."""
     result: dict[int, list] = {pid: [] for pid in parent_ids}
     if not parent_ids:
         return result
@@ -358,21 +439,36 @@ def members_for(db: Session, parent_ids: list[int]) -> dict[int, list]:
         select(
             ProtocolTodo.parent_id, ProtocolTodo.public_id, ProtocolTodo.completed_at, TodoStatus.code, Participant.public_id,
             Participant.display_name, ProtocolTodo.due_date, Event.event_date, ProtocolTodo.due_marker,
-            ProtocolTodo.submission_assignment_id,
+            ProtocolTodo.submission_assignment_id, ProtocolTodo.element_ref, ProtocolTodo.id, ProtocolTodo.tenant_id,
         )
         .join(TodoStatus, TodoStatus.id == ProtocolTodo.todo_status_id)
-        .outerjoin(Participant, Participant.id == ProtocolTodo.assigned_participant_id)
+        .outerjoin(Participant, (Participant.id == ProtocolTodo.assigned_participant_id) & (Participant.tenant_id == ProtocolTodo.tenant_id))
         # Termin als Frist nur im Mandanten der Pendenz (Defense in depth zum FK)
         .outerjoin(Event, (Event.id == ProtocolTodo.due_event_id) & (Event.tenant_id == ProtocolTodo.tenant_id))
         .where(ProtocolTodo.parent_id.in_(parent_ids), ProtocolTodo.pending_delete.is_(False))
         .order_by(ProtocolTodo.parent_id, ProtocolTodo.id)
     ).all()
-    for parent_id, todo_public_id, completed_at, code, participant_public_id, name, due_date, event_date, marker, assignment_id in rows:
+    occasions = _occasions(db, {row[9]: row[12] for row in rows if row[9] is not None})
+    running = _running_fines(db, {row[11]: row[12] for row in rows})
+    with_amounts = bool(db.info.get(FINE_AMOUNTS_KEY))
+    fines_on = {tenant_id for tenant_id in {row[12] for row in rows} if todo_fine_service.module_active(db, tenant_id)}
+    for (
+        parent_id, todo_public_id, completed_at, code, participant_public_id, name, due_date, event_date, marker,
+        assignment_id, element_ref, child_id, tenant_id,
+    ) in rows:
+        occasion = occasions.get(assignment_id, {}).get(element_ref or "", {}) if assignment_id is not None else {}
+        amount = running.get(child_id)
         result[parent_id].append({
             "todo_id": todo_public_id, "participant_id": participant_public_id, "name": name,
             "todo_status_code": code, "completed_at": completed_at,
             "due": due_date or event_date, "_session_due": due_date is None and event_date is None and marker is not None,
             "_submission": assignment_id is not None,
+            "occasion_title": occasion.get("occasion_title"),
+            "occasion_date": occasion.get("occasion_date"),
+            "opens_on": occasion.get("opens_on"),
+            # Schalter aus: keine Bussen-Spur (None statt False)
+            "fine_running": (amount is not None) if tenant_id in fines_on else None,
+            "fine_running_amount": amount if with_amounts and amount is not None else None,
         })
     return result
 

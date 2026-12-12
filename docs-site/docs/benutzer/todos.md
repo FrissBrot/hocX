@@ -130,6 +130,12 @@ gilt auch auf dem Smartphone. Aufgeklappt zeigt jede Person ihre Frist («Frist 
 überfällig». Einzeln sieht diese Zeilen nur, wer die Sammelpendenz sieht; wer nur seine eigene
 Pendenz trägt, sieht wie bisher nur diese.
 
+**Anlass, «öffnet am» und laufende Busse je Person.** Bei einer Termin- oder Listen-Abgabe kennt jede
+Person zusätzlich ihren Anlass (Termin mit Datum bzw. Listeneintrag) und, solange ihr Abgabefeld noch
+nicht offen ist, das Datum «öffnet am». Läuft für eine Person eine Busse, ist das vermerkt («Busse
+läuft»); der Betrag erscheint nur mit Kassen- oder Berichtsrecht. Ist der Bussen-Schalter der
+Organisation aus, gibt es keinen Hinweis auf Bussen.
+
 **Die eigene Pendenz einer Sammelpendenz.** Öffnest du deine eigene Pendenz, steht oben
 «Teil der Sammelpendenz» mit dem Fortschritt, z. B. «3 von 8 erledigt», und dem Hinweis «Wer sonst
 dabei ist, siehst du nicht – nur die Zahl.». Rechts steht **Deine Frist** mit «in … Tagen» bzw.

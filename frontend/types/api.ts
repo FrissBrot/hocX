@@ -2528,6 +2528,16 @@ export type TodoCollectiveMember = {
   completed_at: string | null;
   /** Frist der Person (bei einer Abgabe die ihres Abgabefelds, 1.15) */
   due?: string | null;
+  /** Termin-/Listen-Abgabe (1.15): Termin bzw. Listeneintrag des Abgabefelds */
+  occasion_title?: string | null;
+  /** Termin-/Listen-Abgabe: Datum des Termins (ISO), bei Listeneinträgen null */
+  occasion_date?: string | null;
+  /** Zeitfenster des Abgabefelds noch nicht offen: «öffnet am» (ISO), sonst null */
+  opens_on?: string | null;
+  /** Laufende Busse der Person; null = Bussen-Schalter aus bzw. Modul nicht gebucht (keine Bussen-Spur) */
+  fine_running?: boolean | null;
+  /** Betrag der laufenden Busse in CHF; nur mit Kassen-/Berichtsrecht (finances.read, reports.personal), sonst null */
+  fine_running_amount?: number | null;
 };
 
 // Notizen und verknüpfte Dateien eines Todos - nur im Todo-Popup (GET/PUT

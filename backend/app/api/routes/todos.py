@@ -42,7 +42,15 @@ from app.services import todo_collective_service, todo_fine_service, todo_status
 from app.core.sql_like import LIKE_ESCAPE, contains_pattern
 from app.services.event_categories import HOLIDAY_CATEGORY_ID
 
-router = APIRouter()
+
+
+def fine_amounts_for_request(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)) -> None:
+    """Beträge laufender Bussen je Person der Sammelpendenz nur mit Kassen-/Berichtsrecht (1.15, Entscheid 9);
+    gilt für jede Antwort dieses Routers, ohne Recht bleibt nur das Flag «Busse läuft»."""
+    todo_collective_service.allow_fine_amounts(db, user)
+
+
+router = APIRouter(dependencies=[Depends(fine_amounts_for_request)])
 _file_service = FileService()
 service = ProtocolTodoService()
 access_service = AccessService()
