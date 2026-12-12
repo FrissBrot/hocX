@@ -253,6 +253,7 @@
       "protocol": "Procès-verbal",
       "read_at": "Lue le",
       "reason": "Motif",
+      "receipts": "Justificatifs",
       "rejected": "Refusés",
       "resolved_at": "Réglée le",
       "revoke_reason": "Motif de révocation",
@@ -350,6 +351,7 @@
         "lists": "Listes",
         "photos": "Photos",
         "protocols": "Procès-verbaux",
+        "receipts": "Justificatifs",
         "submissions": "Dépôts"
       },
       "missingFiles": "Non inclus car introuvables dans le stockage : {count} fichier(s).",
@@ -371,7 +373,7 @@
         "uploadItems": "Entrées de téléversement",
         "uploads": "Historique des téléversements"
       },
-      "withFiles": "Les photos, dépôts et documents figurent comme fichiers originaux dans les dossiers Photos, Dépôts et Documents.",
+      "withFiles": "Les photos, dépôts, documents et justificatifs figurent comme fichiers originaux dans les dossiers Photos, Dépôts, Documents et Justificatifs.",
       "withoutFiles": "Cet export ne contient ni photos, ni dépôts, ni documents (uniquement les tableaux et les PDF des procès-verbaux).",
       "yes": "oui"
     },

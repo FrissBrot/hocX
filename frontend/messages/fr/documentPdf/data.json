@@ -313,7 +313,8 @@
       "connection": "Connexion",
       "roles": "Rôles dans la source",
       "applied_values": "Dernières valeurs reprises",
-      "open_decisions": "Décisions en attente"
+      "open_decisions": "Décisions en attente",
+      "receipts": "Justificatifs"
     },
     "file": {
       "workbook": "Rapport de données",
@@ -356,7 +357,8 @@
         "photos": "Photos",
         "gallery": "Galerie",
         "submissions": "Dépôts",
-        "documents": "Documents"
+        "documents": "Documents",
+        "receipts": "Justificatifs"
       },
       "attendance": {
         "present": "présent",
@@ -373,7 +375,7 @@
         "collected": "encaissée",
         "deleted": "supprimée"
       },
-      "withFiles": "Les photos, dépôts et documents figurent comme fichiers originaux dans les dossiers Photos, Dépôts et Documents.",
+      "withFiles": "Les photos, dépôts, documents et justificatifs figurent comme fichiers originaux dans les dossiers Photos, Dépôts, Documents et Justificatifs.",
       "withoutFiles": "Cet export ne contient ni photos, ni dépôts, ni documents (uniquement les tableaux et les PDF des procès-verbaux).",
       "protocolsWithoutPdf": "Procès-verbaux clôturés sans PDF enregistré (à ouvrir dans hocX et exporter en PDF) :",
       "missingFiles": "Non inclus car introuvables dans le stockage : {count} fichier(s)."

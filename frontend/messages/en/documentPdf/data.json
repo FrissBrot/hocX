@@ -313,7 +313,8 @@
       "connection": "Connection",
       "roles": "Roles in the source",
       "applied_values": "Last applied values",
-      "open_decisions": "Open decisions"
+      "open_decisions": "Open decisions",
+      "receipts": "Receipts"
     },
     "file": {
       "workbook": "Data report",
@@ -356,7 +357,8 @@
         "photos": "Photos",
         "gallery": "Gallery",
         "submissions": "Submissions",
-        "documents": "Documents"
+        "documents": "Documents",
+        "receipts": "Receipts"
       },
       "attendance": {
         "present": "present",
@@ -373,7 +375,7 @@
         "collected": "collected",
         "deleted": "deleted"
       },
-      "withFiles": "Photos, submissions and documents are included as original files in the folders Photos, Submissions and Documents.",
+      "withFiles": "Photos, submissions, documents and receipts are included as original files in the folders Photos, Submissions, Documents and Receipts.",
       "withoutFiles": "This export contains no photos, submissions or documents (tables and minutes PDFs only).",
       "protocolsWithoutPdf": "Closed minutes without a stored PDF (open them in hocX and export as PDF):",
       "missingFiles": "Not included because they were not found in storage: {count} file(s)."

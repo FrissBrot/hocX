@@ -30,7 +30,7 @@ from app.schemas.finance import (
     FinanceTransactionReverse,
     FinanceTransactionUpdate,
 )
-from app.services import finance_event_service, ledger_service, public_id_service
+from app.services import finance_event_service, finance_receipt_service, ledger_service, public_id_service
 from app.services.access_service import AccessService
 from app.services.event_service import swiss_today
 from app.services.audit_service import AuditService
@@ -270,8 +270,8 @@ def list_transactions(
         db, internal_id, skip=skip, limit=limit, year=year, period=_fiscal_period(db, user, fiscal_year_id),
         event_id=_filter_event_id(db, user, event_id),
     )
-    # Termin-Titel nur für Termine, die die Person sieht (1.16)
-    items = finance_event_service.label_transactions(db, user, items)
+    # Termin-Titel nur für Termine, die die Person sieht (1.16), Anzahl sichtbarer Belege (1.16)
+    items = finance_receipt_service.label_transactions(db, user, finance_event_service.label_transactions(db, user, items))
     # Aufgabe einer Pendenzen-Busse (ältere Buchungen) nur, wenn die Pendenz sichtbar ist (1.14)
     items = hide_fine_context(mask_hidden_fine_tasks(db, items, user), user)
     if not hides_fine_names(user):
@@ -396,7 +396,7 @@ def update_transaction(
             **({"event_id": str(result.event_id) if result.event_id else None} if "event_id" in payload.model_fields_set else {}),
         },
     )
-    return finance_event_service.label_transactions(db, user, [result])[0]
+    return finance_receipt_service.label_transactions(db, user, finance_event_service.label_transactions(db, user, [result]))[0]
 
 
 @router.delete("/finance/transactions/{tx_id}", response_model=dict[str, str])
@@ -409,12 +409,15 @@ def delete_transaction(
     existing = repo._get_transaction_scoped_by_public_id(db, tx_id, user.current_tenant_id)
     if existing is None:
         raise HTTPException(status_code=404, detail="Transaction not found")
+    # Belege (1.16): Verknüpfung fällt per Kaskade, die Dateien danach mit dem FileEraser
+    receipt_file_ids = finance_receipt_service.file_ids_for_transaction(db, existing.id)
     try:
         deleted = repo.delete_transaction(db, existing.id, user.current_tenant_id)
     except FinanceConflictError as exc:
         raise _conflict(exc) from exc
     if not deleted:
         raise HTTPException(status_code=404, detail="Transaction not found")
+    finance_receipt_service.erase_files(db, receipt_file_ids)
     audit.log(db, action="finance_transaction.deleted", actor=user, entity_type="finance_transaction", entity_id=existing.id)
     return {"message": "Transaction deleted"}
 
@@ -487,27 +490,14 @@ def get_event_settlement(
     event = finance_event_service.visible_event(db, user, event_id)
     if event is None:
         raise HTTPException(status_code=404, detail="Event not found")
-    accounts: list[EventSettlementAccount] = []
+    accounts = settlement_accounts(db, user, event)
     totals: dict[str, list] = {}
     count = 0
-    for entry in finance_event_service.settlement_for_events(db, user.current_tenant_id, [event.id]):
-        items = repo.list_transactions(db, entry.account.id, skip=0, limit=None, only_ids=set(entry.transaction_ids))
-        # Laufender Kontosaldo gehört nicht in die Abrechnung; Masken wie in der Buchungsliste
-        items = [item.model_copy(update={"running_balance": None}) for item in items]
-        items = hide_fine_context(mask_hidden_fine_tasks(db, items, user), user)
-        if hides_fine_names(user):
-            items = mask_transaction_reads(items, user, repo.fine_names_by_public_id(db, entry.account.id, [item.id for item in items]))
-        items = finance_event_service.label_transactions(db, user, items)
-        # älteste zuerst, wie ein Kassenbuch
-        items.reverse()
-        count += len(items)
-        accounts.append(EventSettlementAccount(
-            account_id=entry.account.public_id, account_name=entry.account.name, currency_label=entry.account.currency_label,
-            income=entry.income, expenses=entry.expenses, net=entry.income + entry.expenses, transactions=items,
-        ))
-        bucket = totals.setdefault(entry.account.currency_label, [0, 0])
-        bucket[0] += entry.income
-        bucket[1] += entry.expenses
+    for account in accounts:
+        count += len(account.transactions)
+        bucket = totals.setdefault(account.currency_label, [0, 0])
+        bucket[0] += account.income
+        bucket[1] += account.expenses
     return EventSettlement(
         event=_event_option(finance_event_service.event_labels(db, user, {event.id})[event.id]),
         accounts=accounts,
@@ -517,3 +507,24 @@ def get_event_settlement(
         ],
         transaction_count=count,
     )
+
+
+def settlement_accounts(db: Session, user: CurrentUser, event) -> list[EventSettlementAccount]:
+    """Konten der Abrechnung je Termin samt Buchungen (masked wie die Buchungsliste, älteste
+    zuerst, mit Anzahl Belege) - auch für den Belege-Export (finance_receipts.py)."""
+    accounts: list[EventSettlementAccount] = []
+    for entry in finance_event_service.settlement_for_events(db, user.current_tenant_id, [event.id]):
+        items = repo.list_transactions(db, entry.account.id, skip=0, limit=None, only_ids=set(entry.transaction_ids))
+        # Laufender Kontosaldo gehört nicht in die Abrechnung; Masken wie in der Buchungsliste
+        items = [item.model_copy(update={"running_balance": None}) for item in items]
+        items = hide_fine_context(mask_hidden_fine_tasks(db, items, user), user)
+        if hides_fine_names(user):
+            items = mask_transaction_reads(items, user, repo.fine_names_by_public_id(db, entry.account.id, [item.id for item in items]))
+        items = finance_receipt_service.label_transactions(db, user, finance_event_service.label_transactions(db, user, items))
+        # älteste zuerst, wie ein Kassenbuch
+        items.reverse()
+        accounts.append(EventSettlementAccount(
+            account_id=entry.account.public_id, account_name=entry.account.name, currency_label=entry.account.currency_label,
+            income=entry.income, expenses=entry.expenses, net=entry.income + entry.expenses, transactions=items,
+        ))
+    return accounts

@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { AttendanceFineListItem, FinanceAccount, FinanceTransaction } from "@/types/api";
 
 const { apiFetch } = vi.hoisted(() => ({ apiFetch: vi.fn() }));
-vi.mock("@/lib/api/client", () => ({ browserApiFetch: apiFetch }));
+vi.mock("@/lib/api/client", () => ({ browserApiFetch: apiFetch, browserApiBaseUrl: "", LONG_RUNNING_TIMEOUT_MS: 1000 }));
 vi.mock("@/components/mobile/mobile-shell", () => ({ useOpenMore: () => vi.fn() }));
 vi.mock("@/contexts/confirm-context", () => ({ useConfirm: () => vi.fn() }));
 vi.mock("@/contexts/toast-context", () => ({ useToast: () => vi.fn() }));
@@ -124,5 +124,23 @@ describe("MobileFinances", () => {
     await vi.waitFor(() => expect(apiFetch).toHaveBeenCalledWith("/api/finance/transactions/t1", expect.objectContaining({ method: "PATCH" })));
     const call = apiFetch.mock.calls.find(([, options]) => options?.method === "PATCH");
     expect(JSON.parse(call![1].body)).not.toHaveProperty("event_id");
+  });
+
+  it("fotografiert Belege zu einer neuen Buchung und lädt sie nach dem Speichern hoch (1.16)", async () => {
+    apiFetch.mockImplementation((path: string, options?: { method?: string }) => {
+      if (options?.method === "POST" && path.endsWith("/receipts")) return Promise.resolve({ created: [], rejected: [] });
+      if (options?.method === "POST") return Promise.resolve({ ...tx("t-new", "Einkauf"), id: "t-new" });
+      return Promise.resolve([]);
+    });
+    const { baseElement } = render(<MobileFinances initialAccounts={[account("a", "Kasse A")]} canWrite />);
+    fireEvent.click(await screen.findByRole("button", { name: "Transaktion" }));
+    expect(await screen.findByRole("button", { name: /Foto aufnehmen/ })).toBeInTheDocument();
+    const camera = baseElement.querySelector<HTMLInputElement>("input[type=file][capture=environment]")!;
+    fireEvent.change(camera, { target: { files: [new File(["jpeg"], "quittung.jpg", { type: "image/jpeg" })] } });
+    expect(screen.getByText("quittung.jpg")).toBeInTheDocument();
+    fireEvent.change(screen.getByPlaceholderText("0.00"), { target: { value: "12" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Beschreibung" }), { target: { value: "Einkauf" } });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Hinzufügen" })); });
+    await vi.waitFor(() => expect(apiFetch).toHaveBeenCalledWith("/api/finance/transactions/t-new/receipts", expect.objectContaining({ method: "POST" })));
   });
 });

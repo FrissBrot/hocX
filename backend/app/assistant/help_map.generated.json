@@ -330,14 +330,50 @@
     "it": "Conti, registrazioni e chiusura annuale."
    },
    "keywords": {
-    "de": "finanzen konto buchung kasse",
-    "en": "finance account booking",
-    "fr": "finances compte écriture",
-    "it": "finanze conto registrazione"
+    "de": "finanzen konto buchung kasse belege quittung",
+    "en": "finance account booking receipts",
+    "fr": "finances compte écriture justificatifs",
+    "it": "finanze conto registrazione giustificativi"
    },
    "docs": {
     "page": "benutzer/finanzen/",
     "anchor": null,
+    "title": "Finanzen & Bussen"
+   }
+  },
+  {
+   "id": "finances.from_receipt",
+   "kind": "action",
+   "route": "/finances",
+   "permission": "finances.manage",
+   "feature": "finance",
+   "permission_label": {
+    "de": "Finanzen verwalten",
+    "en": "Manage finances",
+    "fr": "Gérer les finances",
+    "it": "Gestire le finanze"
+   },
+   "title": {
+    "de": "Aus Beleg erfassen",
+    "en": "Record from receipt",
+    "fr": "Saisir depuis un justificatif",
+    "it": "Registra da giustificativo"
+   },
+   "hint": {
+    "de": "Beleg (PDF oder Foto) wählen und daraus eine Buchung erfassen, mit Termin-Auswahl.",
+    "en": "Choose a receipt (PDF or photo) and record a transaction from it, with event selection.",
+    "fr": "Choisir un justificatif (PDF ou photo) et en saisir une écriture, avec choix de l'événement.",
+    "it": "Scegliere un giustificativo (PDF o foto) e registrarne una transazione, con scelta dell'evento."
+   },
+   "keywords": {
+    "de": "beleg quittung belege hochladen foto",
+    "en": "receipt upload photo",
+    "fr": "justificatif reçu photo",
+    "it": "giustificativo ricevuta foto"
+   },
+   "docs": {
+    "page": "benutzer/finanzen/",
+    "anchor": "belege",
     "title": "Finanzen & Bussen"
    }
   },

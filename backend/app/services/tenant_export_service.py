@@ -51,6 +51,7 @@ from app.models import (
     UserRole,
     ProtocolTodoAssignee,
     ProtocolTodoFile,
+    FinanceReceipt,
     AgendaItem,
     TaskPackage,
     TaskPackageCycle,
@@ -562,6 +563,11 @@ class TenantExportService:
             if tables["finance_account"]
             else [],
             "finance_transaction",
+        )
+        # Belege an Buchungen (1.16): Verknüpfung Buchung ↔ Datei (die Dateien selbst stehen in stored_file)
+        tables["finance_receipt"] = self._rows(
+            db.scalars(select(FinanceReceipt).where(FinanceReceipt.tenant_id == tenant_id).order_by(FinanceReceipt.id)).all(),
+            "finance_receipt",
         )
         # Hauptbuch 1.13: Kategorien und Geschäftsjahre. Buchungen/Zeilen des Hauptbuchs entstehen
         # beim Import per Trigger neu aus den einfachen Buchungen (keine zweite Quelle).

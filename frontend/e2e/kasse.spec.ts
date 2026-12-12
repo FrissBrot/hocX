@@ -113,7 +113,7 @@ test.describe("Kasse", () => {
     await page.getByRole("button", { name: "+ Buchung" }).click();
     await page.getByRole("textbox", { name: /Betrag/ }).fill("15.50");
     await page.getByRole("textbox", { name: "Beschreibung" }).fill(txDescription);
-    await page.getByRole("button", { name: "Hinzufügen" }).click();
+    await page.getByRole("button", { name: "Hinzufügen", exact: true }).click();
     await expect(page.locator(".finance-tx-row", { hasText: txDescription })).toBeVisible();
     await expect(page.locator(".finance-tx-row", { hasText: txDescription })).toContainText("15.50");
     await screenshots(page, testInfo, "kasse-konten");

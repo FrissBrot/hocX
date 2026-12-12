@@ -47,6 +47,7 @@ from app.models import (
     ProtocolTodo,
     ProtocolTodoAssignee,
     ProtocolTodoFile,
+    FinanceReceipt,
     AgendaItem,
     StoredFile,
     SubmissionAssignment,
@@ -320,7 +321,11 @@ class TenantCloneService:
         self._clone_protocol_images(db, protocol_element_block_map=protocol_element_block_map, stored_file_map=stored_file_map)
         finance_transaction_map = self._clone_finance_transactions(
             db, finance_account_map=finance_account_map, protocol_map=protocol_map,
-            source_tenant_id=source.id, new_tenant_id=new_tenant.id,
+            source_tenant_id=source.id, new_tenant_id=new_tenant.id, event_map=event_map,
+        )
+        self._clone_finance_receipts(
+            db, source_tenant_id=source.id, new_tenant_id=new_tenant.id,
+            finance_transaction_map=finance_transaction_map, stored_file_map=stored_file_map,
         )
         self._clone_attendance_fines(
             db,
@@ -1242,9 +1247,22 @@ class TenantCloneService:
             db.add(_copy_row(row, {"protocol_element_block_id": new_block_id, "stored_file_id": new_stored_file_id}))
         db.commit()
 
+    def _clone_finance_receipts(
+        self, db: Session, *, source_tenant_id: int, new_tenant_id: int,
+        finance_transaction_map: dict[int, int], stored_file_map: dict[int, int],
+    ) -> None:
+        """Belege an Buchungen (1.16): Verknüpfung auf die kopierte Buchung und Datei."""
+        for row in db.scalars(select(FinanceReceipt).where(FinanceReceipt.tenant_id == source_tenant_id)).all():
+            transaction_id = finance_transaction_map.get(row.transaction_id)
+            stored_file_id = stored_file_map.get(row.stored_file_id)
+            if transaction_id is None or stored_file_id is None:
+                continue
+            db.add(FinanceReceipt(tenant_id=new_tenant_id, transaction_id=transaction_id, stored_file_id=stored_file_id, created_by=None))
+        db.commit()
+
     def _clone_finance_transactions(
         self, db: Session, *, finance_account_map: dict[int, int], protocol_map: dict[int, int],
-        source_tenant_id: int, new_tenant_id: int,
+        source_tenant_id: int, new_tenant_id: int, event_map: dict[int, int] | None = None,
     ) -> dict[int, int]:
         if not finance_account_map:
             return {}
@@ -1266,6 +1284,8 @@ class TenantCloneService:
                 "category_id": category_map.get(row.category_id) if row.category_id else None,
                 "reversal_of_id": id_map.get(row.reversal_of_id) if row.reversal_of_id else None,
                 "reversal_reason": row.reversal_reason if row.reversal_of_id and id_map.get(row.reversal_of_id) else None,
+                # Termin (1.16): auf den kopierten Termin umschlüsseln, nie die ID der Quelle behalten
+                "event_id": (event_map or {}).get(row.event_id) if row.event_id else None,
             })
             db.add(new_row)
             db.flush()
