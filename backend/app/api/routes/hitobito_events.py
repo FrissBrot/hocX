@@ -18,6 +18,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
+from app.services.event_visibility import label_shown_everywhere
 from app.core.db import get_db
 from app.core.permissions import P
 from app.core.rate_limit import enforce_rate_limit
@@ -181,7 +182,8 @@ def _read(db: Session, connection, link, *, with_suggestions: bool = False) -> E
         stats=snap.get("stats") or {"roles": {}, "participations": 0, "guests": 0},
         field_map=field_map, role_map=role_map, from_rule=from_rule, auto_apply=bool(rule and rule.auto_apply),
         event=EventRef(
-            id=event.public_id, title=event.title, event_date=event.event_date.isoformat(),
+            # K6: Titel eines vertraulichen Termins nicht in der Abgleichsansicht
+            id=event.public_id, title=event.title if label_shown_everywhere(event) else "—", event_date=event.event_date.isoformat(),
             event_end_date=event.event_end_date.isoformat() if event.event_end_date else None,
         ) if event is not None else None,
         unlinked_people=hitobito_events.unlinked_people(snap.get("stats") or {}, role_map),

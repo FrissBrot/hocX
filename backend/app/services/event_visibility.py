@@ -123,3 +123,25 @@ def label_shown_everywhere(event: Any) -> bool:
         return False
     level = content_access.effective_level(getattr(event, "classification", None), getattr(event, "classification_min", None))
     return level <= content_access.INTERNAL
+
+
+def event_level_cap_for_protocol(db: Session, protocol_id: int | None) -> int:
+    """Höchste Terminstufe, die in ein Protokoll übernommen werden darf (Blöcke «pro Termin», Block
+    aus Termin, Feldabgleich): die Stufe des Protokolls, mindestens «intern». So gelangt kein
+    vertraulicher Termin in ein internes Protokoll (K6, Security-Review P1)."""
+    from app.models.entities import Protocol
+
+    level = None
+    if protocol_id is not None:
+        level = db.scalar(select(content_access.effective_level_expr(Protocol)).where(Protocol.id == protocol_id))
+    return max(content_access.INTERNAL, int(level) if level is not None else content_access.INTERNAL)
+
+
+def shown_title_expr(event_table: Any):
+    """SQL: Titel eines (Alias-)Termins nur bis «intern», sonst NULL - für Bezeichnungen an anderen
+    Objekten (Fälligkeit einer Pendenz «zum Termin …», nächste Sitzung), die Listen, PDFs, Kalender
+    und Connector ohne Clearance der Person ausgeben (K6)."""
+    from sqlalchemy import case, func
+
+    level = func.greatest(event_table.c.classification, event_table.c.classification_min)
+    return case((level <= content_access.INTERNAL, event_table.c.title), else_=None)

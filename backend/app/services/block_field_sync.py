@@ -4,6 +4,7 @@ from collections.abc import Callable
 
 from sqlalchemy.orm import Session
 
+from app.services.event_visibility import label_shown_everywhere
 from app.models import Event
 
 SYNC_TARGET_FIELDS: dict[str, tuple[str, ...]] = {
@@ -51,6 +52,10 @@ def apply_text_sync(
         return
     row = db.get(Event, repeat_source_id)
     if row is None or row.tenant_id != tenant_id:
+        return
+    # K6 (Security-Review P1): repeat_source_id ist per Block-PATCH frei setzbar - einen
+    # vertraulichen Termin nie über einen Protokollblock ändern (die Person sieht ihn evtl. nicht)
+    if not label_shown_everywhere(row):
         return
     setattr(row, sync_target_field, content)
     db.add(row)

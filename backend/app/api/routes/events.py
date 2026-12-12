@@ -24,7 +24,7 @@ from app.services.event_service import EventHasProtocolError, EventService, Mana
 from app.services.field_conflicts import raise_on_conflict
 from app.services.submission_service import SubmissionService
 from app.services import event_sources
-from app.services.event_visibility import event_read_scope
+from app.services.event_visibility import event_read_scope, mail_shows_details
 from app.services import file_classification
 from app.schemas.files import ClassificationChange
 from app.services.audit_service import AuditService
@@ -444,6 +444,21 @@ def put_event_classification(
         raise exc.http() from exc
     if before != payload.classification:
         current.classification = payload.classification
+        if not mail_shows_details(current):
+            # Gespeicherte Kopien im Postfach (Titel/Datum) neutralisieren - wie neue Einträge (K6)
+            from sqlalchemy import cast, literal
+            from sqlalchemy.dialects.postgresql import JSONB
+
+            from app.models import InboxItem
+
+            db.execute(
+                update(InboxItem)
+                .where(InboxItem.tenant_id == current.tenant_id, InboxItem.subject_type == "event",
+                       InboxItem.subject_ref == str(current.public_id))
+                # «late» bleibt (Zusatztext), Datum und Titel fallen weg
+                .values(title="", params=InboxItem.params.op("-")(literal("due")).op("||")(cast(literal('{"confidential": "yes"}'), JSONB)))
+                .execution_options(synchronize_session=False)
+            )
         db.add(current)
         audit.log(
             db, action="event.classification_lowered" if lowering else "event.classification_raised", actor=user,
@@ -488,7 +503,7 @@ def rename_tag(
     new_tag = payload.new_tag.strip()
     if len(new_tag) > MAX_TAG_LENGTH:
         raise HTTPException(status_code=400, detail="Tag is too long")
-    event_count = db.scalar(select(func.count()).select_from(Event).where(Event.tenant_id == tenant_id, Event.tag == old_tag)) or 0
+    event_count = db.scalar(select(func.count()).select_from(Event).where(event_read_scope(user).clause(), Event.tag == old_tag)) or 0
     assignment_count = (
         db.scalar(
             select(func.count())
@@ -499,7 +514,7 @@ def rename_tag(
     )
     # Zusammenführen: der neue Tag ist bereits an anderen Terminen vergeben.
     target_count = (
-        db.scalar(select(func.count()).select_from(Event).where(Event.tenant_id == tenant_id, Event.tag == new_tag))
+        db.scalar(select(func.count()).select_from(Event).where(event_read_scope(user).clause(), Event.tag == new_tag))
         if new_tag and new_tag != old_tag
         else 0
     ) or 0
@@ -514,7 +529,8 @@ def rename_tag(
         return {"updated": 0, "events": int(event_count), "submission_assignments": 0, "target_events": 0}
     result = db.execute(
         update(Event)
-        .where(Event.tenant_id == tenant_id, Event.tag == old_tag)
+        # K6: nur Termine, die die Person sieht (Zählung und Änderung ohne Orakel)
+        .where(event_read_scope(user).clause(), Event.tag == old_tag)
         .values(tag=new_tag or None, lock_version=Event.lock_version + 1)
     )
     # Abgaben mit dem alten Tag als Filter ziehen mit, sonst verlieren sie alle Termine. Ein

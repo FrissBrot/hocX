@@ -11,6 +11,7 @@ from sqlalchemy import case, func, literal_column, select
 from sqlalchemy.dialects.postgresql import aggregate_order_by
 from sqlalchemy.orm import Session, aliased
 
+from app.services.event_visibility import shown_title_expr as _shown_title
 from app.models import (
     Event,
     Participant,
@@ -108,7 +109,9 @@ def _todo_query():
             ProtocolTodo,
             TodoStatus.code.label("todo_status_code"),
             func.coalesce(assignee_names, Participant.display_name, collective_names).label("assigned_participant_name"),
-            due_event.c.title.label("due_event_title"),
+            # K6: Titel eines vertraulichen Termins nicht an der Pendenz (Datum bleibt Fälligkeit)
+            _shown_title(due_event)
+            .label("due_event_title"),
             case(
                 (ProtocolTodo.due_date.is_not(None), ProtocolTodo.due_date),
                 (ProtocolTodo.due_event_id.is_not(None), due_event.c.event_date),
@@ -117,7 +120,7 @@ def _todo_query():
                 else_=None,
             ).label("resolved_due_date"),
             case(
-                (ProtocolTodo.due_event_id.is_not(None), due_event.c.title),
+                (ProtocolTodo.due_event_id.is_not(None), _shown_title(due_event)),  # K6
                 (ProtocolTodo.due_marker == "next_session", "nächste Sitzung"),
                 (ProtocolTodo.due_marker == "last_session", "letzte Sitzung"),
                 else_=None,

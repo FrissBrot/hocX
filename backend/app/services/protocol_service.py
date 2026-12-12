@@ -30,6 +30,8 @@ from app.models import (
     TemplateParticipant,
     TodoStatus,
 )
+from app.services.content_access import effective_level_expr
+from app.services.event_visibility import event_level_cap_for_protocol, label_shown_everywhere
 from app.services.access_service import AccessService
 from app.core.lock_ids import PROTOCOL_NUMBERING_LOCK_NAMESPACE
 
@@ -1181,7 +1183,13 @@ class ProtocolService:
         protocol_ref = SimpleNamespace(tenant_id=tenant_id, template_id=template_id, protocol_date=protocol_date)
         cycle_event_ids = resolve_cycle_event_ids(db, event_filter, protocol_ref)
         catchup_filter = {**event_filter, "range": {"mode": "all"}}
-        statement = select(Event).where(Event.tenant_id == tenant_id).order_by(Event.event_date.asc(), Event.id.asc())
+        # K6: nur Termine bis zur Stufe des Protokolls (mindestens «intern») - ein vertraulicher
+        # Termin käme sonst mit Titel/Beschreibung in ein internes Protokoll (PDF, Links, Connector)
+        statement = (
+            select(Event)
+            .where(Event.tenant_id == tenant_id, effective_level_expr(Event) <= event_level_cap_for_protocol(db, current_protocol_id))
+            .order_by(Event.event_date.asc(), Event.id.asc())
+        )
         recently_listed_ids = (
             self._recently_listed_event_ids(
                 db,
@@ -2672,7 +2680,7 @@ class ProtocolService:
                     **(protocol_block.configuration_snapshot_json or {}),
                     "selected_date": upcoming.event_date.isoformat() if upcoming else None,
                     "selected_time": upcoming.start_time.strftime("%H:%M") if upcoming and upcoming.start_time else None,
-                    "session_label": next_event.title if next_event else "Nächste Sitzung",
+                    "session_label": next_event.title if label_shown_everywhere(next_event) else "Nächste Sitzung",  # K6
                     "session_tag": next_event.tag if next_event else "next_session",
                 }
                 db.add(protocol_block)

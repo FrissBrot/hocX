@@ -232,38 +232,31 @@ def test_restrictive_policy_on_event_per_runtime_role(db, role):
 _LOADS_EVENTS = re.compile(
     r"select\(\s*Event\b(?!Category|Attendance|Cycle)|\bget\(\s*Event\s*,|get_by_public_id\(\s*db\s*,\s*Event\s*,"
     r"|resolve_internal_ids\(\s*db\s*,\s*Event\s*,|join\(\s*Event\s*,|query\(\s*Event\s*\)|select_from\(\s*Event\s*\)"
+    r"|\bEvent\.__table__|aliased\(\s*Event\s*\)"
 )
 _USES_RULE = re.compile(
     r"event_read_scope|event_feed_scope|EventReadScope|label_shown_everywhere|mail_shows_details"
-    r"|effective_level_expr\(Event\)|clearance\.allows\(Event\)"
+    r"|effective_level_expr\(Event\)|clearance\.allows\(Event\)|shown_title_expr|event_level_cap_for_protocol"
 )
 # Stellen ohne Ausgabe an eine Person bzw. mit eigener Regel - mit Begründung (neue Stelle = roter Test)
 REVIEWED_WITHOUT_SCOPE = {
-    "api/routes/files.py": "bulk-event-link: Schreibweg (photos.manage), gibt keinen Termininhalt zurück",
-    "api/routes/hitobito_events.py": "Abgleich hitobito (integrations.manage + participants.manage), verwaltet Termine aus der Quelle",
     "api/routes/word_import.py": "Word-Import ordnet Termine zu (meetings.edit), Ausgabe nur IDs/Zuordnung des Imports",
     "documents/bindings.py": "Termin des Protokolls selbst - folgt der Stufe/Leseregel des Protokolls (K3)",
-    "documents/providers/protocol.py": "Wiederholungsquelle eines Protokollblocks; Terminlisten über providers/events.tenant_events (≤ intern)",
     "notifications/todos.py": "nur Element-Bezug einer Abgabe (EXISTS), kein Termininhalt",
     "repositories/list_repository.py": "Listenwerte mit Terminbezug (meetings.edit), Bezeichnung über die Liste",
     "repositories/submission_repository.py": "Abgabe-Elemente: Bezeichnung über submission_service (label_shown_everywhere)",
-    "services/block_field_sync.py": "Systemabgleich von Blockfeldern, keine Ausgabe",
-    "services/connections/hitobito/events.py": "Synchronisation (System), keine Ausgabe an Personen",
     "services/connections/holidays/sync.py": "Synchronisation Feiertage (System)",
     "services/element_definition_service.py": "Elementdefinition (Bearbeitende), Termin nur als Bezug",
-    "services/import_matching.py": "Import-Zuordnung (meetings.edit), Treffervergleich",
     "services/list_import_service.py": "Listenimport (meetings.edit), Zuordnung",
     "services/photo_album_service.py": "automatische Alben je Abgabe: Bezeichnung über submission_service",
     "services/photo_event_link_service.py": "Systemzuordnung Foto↔Termin; Bezeichnung in Listen über file_repository (≤ intern)",
     "services/protocol_element_service.py": "Protokollblock aus Termin (meetings.edit), folgt dem Protokoll",
-    "services/protocol_service.py": "Termin eines Protokolls/Zyklus; folgt dem Protokoll (K3)",
     "services/task_package_service.py": "Aufgabenpakete: nur Datum/ID für Fälligkeiten (System)",
     "services/tenant_cleanup_service.py": "Mandant löschen (System)",
     "services/tenant_clone_service.py": "Mandant kopieren inkl. Stufe (System)",
     "services/tenant_export_service.py": "Vereinsexport (data.export + Bestätigung, verschlüsselt) - enthält alles",
     "services/todo_collective_service.py": "Sammelpendenz: Fälligkeitsdatum des Termins, kein Termininhalt",
     "services/video_ingest.py": "Systemzuordnung Video↔Termin",
-    "services/word_import_service.py": "Word-Import (meetings.edit), Zuordnung",
 }
 
 
@@ -292,3 +285,77 @@ def test_whole_tenant_scope_is_only_for_system_paths():
     scope = EventReadScope.whole_tenant(5)
     assert scope.channel == "system" and scope.max_level == 2
     assert not EventReadScope(tenant_id=None, max_level=2, detail_level=2).can_read(SimpleNamespace(tenant_id=None))
+
+
+# ── Security-Review K6: Bezeichnungen an anderen Objekten ────────────────────
+
+
+def test_photo_search_text_drops_confidential_event_titles(db):
+    from app.models import GalleryImage, StoredFile
+
+    tenant, internal, _secret = _org(db)
+    internal.title = "Zeltlager Bergsee"
+    db.flush()
+    stored = StoredFile(tenant_id=tenant.id, original_name="foto.png", mime_type="image/png", storage_path="uploads/k6.png", tags=[],
+                        scan_status="clean")
+    db.add(stored)
+    db.flush()
+    db.add(GalleryImage(tenant_id=tenant.id, stored_file_id=stored.id, event_id=internal.id))
+    db.flush()
+
+    def ctx() -> str:
+        return db.scalar(text("SELECT lower(haystack) FROM photo_search_doc WHERE stored_file_id = :id"), {"id": stored.id}) or ""
+
+    assert "bergsee" in ctx()
+    internal.classification = CONFIDENTIAL  # Trigger auf event frischt die Fotos auf (1220)
+    db.flush()
+    assert "bergsee" not in ctx()
+
+
+def test_rename_tag_counts_and_changes_only_visible_events(db):
+    tenant, internal, secret = _org(db)
+    internal.tag = "lager"
+    secret.tag = "lager"
+    db.flush()
+    writer = make_current_user(tenant.id, "writer")
+    result = event_routes.rename_tag(event_routes.RenameTagPayload(old_tag="lager", new_tag="camp", dry_run=True), db=db, user=writer)
+    assert result["events"] == 1
+    event_routes.rename_tag(event_routes.RenameTagPayload(old_tag="lager", new_tag="camp"), db=db, user=writer)
+    db.refresh(secret)
+    assert secret.tag == "lager"
+
+
+def test_shown_title_hides_confidential_titles_on_todo_due_labels(db):
+    tenant, internal, secret = _org(db)
+    table = Event.__table__
+    rows = dict(db.execute(select(table.c.id, event_visibility.shown_title_expr(table)).where(table.c.id.in_([internal.id, secret.id]))).all())
+    assert rows == {internal.id: internal.title, secret.id: None}
+
+
+def test_block_field_sync_never_writes_a_confidential_event(db):
+    from app.services import block_field_sync
+
+    tenant, _internal, secret = _org(db)
+    block_field_sync.apply_text_sync(
+        db, tenant_id=tenant.id, repeat_source_type="event", repeat_source_id=secret.id, sync_target_field="description", content="überschrieben",
+    )
+    db.refresh(secret)
+    assert secret.description == "Kündigung besprechen"
+
+
+def test_raising_an_event_neutralizes_stored_inbox_copies(db):
+    from app.models import InboxItem
+
+    tenant, internal, _secret = _org(db)
+    user = make_app_user(db, "inbox-k6@example.com", first_name="I", last_name="K", tenant_id=tenant.id, role_code="admin")
+    db.add(InboxItem(
+        tenant_id=tenant.id, user_id=user.id, category="events", kind="event.declined", subject_type="event",
+        subject_ref=str(internal.public_id), bundle_key=f"event.declined:event:{internal.public_id}", title=internal.title,
+        params={"due": "2026-12-20", "late": "yes"}, event_count=1,
+    ))
+    db.flush()
+    admin = make_current_user(tenant.id, "admin")
+    event_routes.put_event_classification(internal.public_id, ClassificationChange(classification=CONFIDENTIAL), db=db, user=admin)
+    row = db.scalar(select(InboxItem).where(InboxItem.subject_ref == str(internal.public_id)))
+    db.refresh(row)
+    assert row.title == "" and row.params == {"late": "yes", "confidential": "yes"}

@@ -99,6 +99,7 @@ from app.schemas.files import (
     UploadPrecheckResponse,
 )
 from app.schemas.protocol import ProtocolImageCaptionUpdate, ProtocolImageRead
+from app.services.event_visibility import event_read_scope
 from app.services import share_link_service, tenant_trust_service
 from app.services import upload_precheck_service
 from app.services.capture_date import effective_capture_date
@@ -493,7 +494,9 @@ def _resolve_upload_target(
     target = _UploadTarget()
 
     if event_id is not None:
-        target.event_id = public_id_service.resolve_internal_id(db, Event, event_id, tenant_id=user.current_tenant_id)
+        linked = public_id_service.get_by_public_id(db, Event, event_id, tenant_id=user.current_tenant_id)
+        # K6: Termin über der eigenen Stufe wie unbekannt
+        target.event_id = linked.id if linked is not None and event_read_scope(user).can_read(linked) else None
         if target.event_id is None:
             raise HTTPException(status_code=404, detail="Termin nicht gefunden")
     elif submission_assignment_id is not None:
@@ -3099,7 +3102,7 @@ def bulk_link_event(payload: FileBulkEventLink, db: Session = Depends(get_db), u
     event = None
     if payload.event_id is not None:
         event = public_id_service.get_by_public_id(db, Event, payload.event_id, tenant_id=user.current_tenant_id)
-        if event is None:
+        if event is None or not event_read_scope(user).can_read(event):  # K6: wie unbekannt
             raise HTTPException(status_code=404, detail="Termin nicht gefunden")
     ids = list(dict.fromkeys(payload.file_ids))
     hidden = _files_outside_scope(db, user, ids)
