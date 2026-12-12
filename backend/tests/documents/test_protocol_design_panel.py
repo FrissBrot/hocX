@@ -155,6 +155,30 @@ def test_foreign_draft_blocks_own_draft_is_published(db, world):
     assert applied.draft == "none" and len(applied.content["body"]) == 1
 
 
+def test_draft_changed_by_someone_else_stays_shared_when_the_creator_saves_again(db, world):
+    shared = _shared_design(db, world)
+    changed = {**CONTENT, "body": CONTENT["body"][:1]}
+    # A legt den Entwurf an, B ändert ihn, danach speichert A wieder
+    studio.save_document_template_draft(shared.id, studio.DraftSave(content=CONTENT), db=db, user=world["admin"])
+    assert _get(db, world, "admin").draft == "own"
+    studio.save_document_template_draft(shared.id, studio.DraftSave(content=changed), db=db, user=world["writer2"])
+    studio.save_document_template_draft(shared.id, studio.DraftSave(content=CONTENT), db=db, user=world["admin"])
+
+    as_admin = _get(db, world, "admin")
+    assert as_admin.draft == "shared" and as_admin.can_apply is False
+    # Der Entwurf wird nicht als «eigener» mitveröffentlicht
+    assert len(as_admin.content["body"]) == 3
+    with pytest.raises(HTTPException) as excinfo:
+        _apply(db, world, as_admin, scope="design", user="admin")
+    assert excinfo.value.status_code == 409 and excinfo.value.detail["code"] == "foreignDraft"
+    assert _get(db, world, "writer2").draft == "foreign"
+
+    # Nach dem Verwerfen ist wieder alles frei, ein neuer Entwurf ist wieder «eigen»
+    studio.discard_document_template_draft(shared.id, db=db, user=world["admin"])
+    studio.save_document_template_draft(shared.id, studio.DraftSave(content=changed), db=db, user=world["admin"])
+    assert _get(db, world, "admin").draft == "own"
+
+
 def test_stale_panel_and_unknown_sections_conflict(db, world):
     panel = _get(db, world)
     _apply(db, world, panel, scope="session", copy_name="Eigen")
