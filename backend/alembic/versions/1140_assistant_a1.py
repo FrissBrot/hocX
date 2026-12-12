@@ -22,7 +22,7 @@ design-assistent-2026-12-10/PRUEFUNG.md (v2: Admin-Konsole).
 Alle Mandantentabellen: tenant_id NOT NULL, FK ON DELETE CASCADE, RLS-Policy (SECURITY-RULES §2.1).
 
 Revision ID: 1140_assistant_a1
-Revises: 1110_todo_own_due
+Revises: 1120_shared_draft
 Create Date: 2026-12-12
 """
 
@@ -31,7 +31,7 @@ from __future__ import annotations
 from alembic import op
 
 revision = "1140_assistant_a1"
-down_revision = "1110_todo_own_due"
+down_revision = "1120_shared_draft"
 branch_labels = None
 depends_on = None
 
