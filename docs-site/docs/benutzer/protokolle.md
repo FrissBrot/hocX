@@ -258,6 +258,41 @@ Was im Editor Inhalt hat, aber nicht ins PDF kommt, ist mit **Nicht im PDF** mar
 Grund: Punkt oder Baustein in der Vorlage vom Export ausgenommen, Sitzungsnotizen, ein
 Inhaltsfilter der PDF-Vorlage oder Bilder, die noch nicht geprüft sind.
 
+## Klassifizierung {#klassifizierung}
+
+Im Kopf des Protokolls steht seine Stufe: **Intern** oder **Vertraulich**. Ein Klick darauf öffnet
+den Dialog **Klassifizierung** mit Erklärung und – für Personen mit «Sitzungen bearbeiten» im offenen
+Protokoll – der Auswahl **Stufe**.
+
+- Neue Protokolle übernehmen die Stufe der Sitzungsvorlage (Vorlage › Einstellungen,
+  **Klassifizierung neuer Protokolle**).
+- **Hochstufen** darf, wer das Protokoll bearbeitet – aber nur auf eine Stufe, die man selbst
+  danach noch lesen darf.
+- **Stufe senken** verlangt eine Begründung und die Bestätigung mit dem zweiten Faktor; die
+  Begründung wird mit dem Namen gespeichert.
+- **Mindeststufe aus dem Inhalt:** Enthält ein Protokoll Bussen (Bussenliste, Anwesenheits- oder
+  Pendenzenbussen, nur mit eingeschaltetem Bussen-System) oder Ein- und Austritte, wird es beim
+  Abschliessen mindestens «Vertraulich». Bis dahin zeigt der Dialog, was beim Abschluss gilt.
+  Ausnahme: Die Organisation erlaubt unter Zugriff › Sicherheit, dass solche Protokolle «Intern»
+  bleiben dürfen, und die Sitzungsvorlage schaltet **Protokolle dürfen trotz Bussen oder Ein- und
+  Austritten «Intern» bleiben** ein.
+- Ein abgeschlossenes Protokoll behält seine Stufe, denn sie steht im PDF. Zum Ändern das Protokoll
+  wieder öffnen (zurückstufen) und erneut abschliessen.
+- Protokolle aus der Zeit vor der Klassifizierung bleiben «Intern», auch wenn sie Bussen enthalten.
+
+**Wer liest ein vertrauliches Protokoll?** Personen, deren Rolle «Vertraulich» sieht (Standard:
+Administration, Präsidium, Kasse) und die mit dem zweiten Faktor angemeldet sind. Hat das Protokoll
+einen [Lesekreis](rollen.md#lesekreise), lesen es zusätzlich die Mitglieder des Kreises mit
+«Sitzungen bearbeiten» (Protokollführung), wenn sie mit dem zweiten Faktor angemeldet sind. Alle
+anderen sehen das Protokoll nicht, auch nicht in Listen, Pendenzen, Suche oder Statistik; eine
+kommende Sitzung erscheint ihnen nur als Termin. Das PDF eines vertraulichen Protokolls trägt auf
+jeder Seite den Vermerk «Vertraulich». Ein Dokument mit vertraulichen Daten (z. B. Kassenbuch,
+Mitgliederliste) entsteht nur für Personen, die «Vertraulich» sehen; sonst nennt die Meldung, was
+fehlt.
+
+Unter Zugriff › Sicherheit zeigt **Klassifizierungs-Abweichungen** alle abgeschlossenen Protokolle,
+deren Inhalt eine höhere Stufe verlangt, als sie tragen.
+
 ## Historische Ansicht {#historisch}
 
 Bausteine mit Listen oder Finanzdaten zeigen in Protokollen vergangener Zyklen den damals
@@ -284,7 +319,10 @@ Personen, die nur bestimmten Vorlagen zugeordnet sind, sehen nur deren Protokoll
 Rechte: [Rollen](rollen.md).
 
 Hat ein Protokoll einen [Lesekreis](rollen.md#lesekreise), lesen es nur dessen Mitglieder, und erst
-wenn es abgeschlossen ist. Wer «Entwürfe ansehen» hat, sieht es weiterhin.
+wenn es abgeschlossen ist. Wer «Entwürfe ansehen» hat, sieht es weiterhin. Ein Mitglied des Kreises
+liest das PDF des abgeschlossenen Protokolls auch mit dessen Bildern und Listen, ohne dafür eigene
+Rechte zu brauchen. Für vertrauliche Protokolle gilt zusätzlich die
+[Klassifizierung](#klassifizierung).
 
 ## Häufige Fragen {#faq}
 

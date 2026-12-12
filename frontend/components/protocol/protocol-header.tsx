@@ -76,6 +76,8 @@ type Props = {
   outlineToggle?: ReactNode;
   /** Lesekreis (1.15, K2): nur mit meetings.edit, sonst null */
   readingCircle?: ReactNode;
+  /** Klassifizierung (1.15, K3): Badge der Stufe, für Bearbeitende mit Auswahl */
+  classification?: ReactNode;
 };
 
 export const ProtocolHeader = memo(function ProtocolHeader({
@@ -106,6 +108,7 @@ export const ProtocolHeader = memo(function ProtocolHeader({
   onShowSaveError,
   outlineToggle,
   readingCircle,
+  classification,
 }: Props) {
   const t = useTranslations("protocols.editor");
   const tHelp = useTranslations("common.help");
@@ -183,6 +186,7 @@ export const ProtocolHeader = memo(function ProtocolHeader({
             {t("header.templateVersion", { version: templateVersion })}
           </span>
         ) : null}
+        {classification}
         {readingCircle}
         {templateChangeVisible ? (
           <span className="protocol-header-notice">

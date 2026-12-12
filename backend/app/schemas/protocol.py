@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_vali
 from app.models.entities import AppUser, Circle, Event, Template, Tenant
 from app.schemas.base import PublicIdModel, reject_null
 from app.schemas.event import EVENT_TAG_MAX_LENGTH, EventRead, check_event_date_range
+from app.schemas.fines import FinanceDecimal
 
 # Mirrors the DB's ck_protocol_status CHECK constraint (models/entities.py) and
 # ProtocolService._STATUS_ORDER - the full, ordered protocol lifecycle.
@@ -122,6 +123,10 @@ class ProtocolRead(PublicIdModel):
     template_id: uuid.UUID
     # Lesekreis (1.15, K2): NULL = bisherige Leseregel; ändern über PUT /protocols/{id}/reading-circle
     reading_circle_id: uuid.UUID | None = None
+    # Klassifizierung (1.15, K3): gewählte Stufe und Mindeststufe aus dem Inhalt (0 öffentlich,
+    # 1 intern, 2 vertraulich); wirksam ist das Maximum. Ändern: PUT /protocols/{id}/classification
+    classification: int = 1
+    classification_min: int = 0
     template_version: int
     # Aktuelle Version der Vorlage (Migration 0214): höher als template_version heisst, die
     # Vorlage wurde seit dem Erstellen bzw. letzten Abgleich geändert (Hinweis im Editor).
@@ -502,6 +507,15 @@ class TodoCollectiveMember(BaseModel):
     completed_at: datetime | None = None
     # Frist der Person (bei einer Abgabe die ihres Abgabefelds, 1.15)
     due: date | None = None
+    # 1.15 Paket B (Termin-/Listen-Abgaben): Anlass des Abgabefelds - Termin bzw. Listeneintrag und Termindatum
+    occasion_title: str | None = None
+    occasion_date: date | None = None
+    # Zeitfenster des Abgabefelds noch nicht offen: «öffnet am» (sonst None)
+    opens_on: date | None = None
+    # Laufende Busse der Person. None = Bussen-Schalter aus bzw. Modul nicht gebucht (keine Bussen-Spur);
+    # der Betrag nur mit Kassen-/Berichtsrecht (finances.read, reports.personal), sonst None
+    fine_running: bool | None = None
+    fine_running_amount: FinanceDecimal | None = None
 
 
 class ProtocolTodoRead(BaseModel):

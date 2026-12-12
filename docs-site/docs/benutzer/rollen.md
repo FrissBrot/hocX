@@ -63,7 +63,8 @@ Präsident und Kassier «bis vertraulich», Schreiber, Leser und eigene Rollen �
 - **Beim Update** ist alles «intern». Gespeicherte Exporte ohne Protokollbezug, die schon bisher nur
   mit besonderen Rechten lesbar waren (Kassenbuch, Bussenlisten, Mitglieder- und Adresslisten), sind
   automatisch «vertraulich».
-- **Protokolle mit Bussen, Personal- oder Gesundheitsdaten** werden künftig automatisch «vertraulich».
+- **Protokolle mit Bussen oder Ein- und Austritten** werden beim Abschliessen automatisch «vertraulich»
+  (siehe [Protokolle › Klassifizierung](protokolle.md#klassifizierung)).
   Die Organisation kann einmal erlauben, dass solche Protokolle trotzdem «intern» bleiben dürfen; danach
   stellt man das je Sitzungsvorlage ein. Beides dürfen nur Konten, die selbst «vertraulich» sehen,
   mit Bestätigung im Vorgang. Wird die Erlaubnis der Organisation wieder ausgeschaltet, gilt die
@@ -71,10 +72,11 @@ Präsident und Kassier «bis vertraulich», Schreiber, Leser und eigene Rollen �
   vertraulich.
 
 !!! note "Noch im Aufbau"
-    Version 1.15 legt die Grundlage: Stufen, Höchststufen der Rollen und die MFA-Pflicht. Die Stufe
-    wird erst dann an einem Protokoll, einer Datei oder einem Termin angezeigt und wählbar, wenn alle
-    Wege, auf denen dieser Inhalt hocX verlassen kann (Ansicht, PDF, Links, Kalender, Mails, Claude),
-    sie auch beachten.
+    Seit 1.15 tragen **Protokolle** ihre Stufe sichtbar und wählbar (siehe
+    [Protokolle › Klassifizierung](protokolle.md#klassifizierung)); Exporte mit vertraulichen Daten
+    entstehen nur für Konten, die «vertraulich» sehen. Dateien und Termine zeigen ihre Stufe erst,
+    wenn alle Wege, auf denen sie hocX verlassen können (Links, Kalender, Mails, Claude), sie auch
+    beachten.
 
 ## Berechtigungen {#berechtigungen}
 

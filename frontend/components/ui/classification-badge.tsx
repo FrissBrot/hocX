@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
-import { CLASSIFICATION_LEVELS, type ClassificationLevelKey } from "@/lib/permissions.generated";
+import type { ClassificationLevelKey } from "@/lib/permissions.generated";
 
 /**
  * Klassifizierungsstufe eines Objekts (hocX 1.15) als Badge mit Text - nie nur über Farbe.
@@ -12,6 +12,11 @@ import { CLASSIFICATION_LEVELS, type ClassificationLevelKey } from "@/lib/permis
  * Stufe bereits prüfen (Pakete K3-K5). `level` ist die wirksame Stufe (Maximum aus gewählter Stufe
  * und Mindeststufe aus dem Inhalt, wie backend/app/services/content_access.py::effective_level).
  */
+// Stufen in Reihenfolge wie CLASSIFICATION_LEVELS (lib/permissions.generated.ts; der Test vergleicht
+// beides). Bewusst nicht importiert: sonst trüge der gemeinsame Rechte-Baustein die Liste in jede
+// Route (Bundle-Budget).
+export const LEVEL_KEYS: readonly ClassificationLevelKey[] = ["public", "internal", "confidential", "strictly_confidential"];
+
 const VARIANTS: Record<ClassificationLevelKey, BadgeVariant> = {
   public: "success",
   internal: "neutral",
@@ -21,7 +26,7 @@ const VARIANTS: Record<ClassificationLevelKey, BadgeVariant> = {
 
 export function classificationKey(level: number): ClassificationLevelKey | null {
   if (!Number.isInteger(level)) return null;
-  return CLASSIFICATION_LEVELS[level] ?? null;
+  return LEVEL_KEYS[level] ?? null;
 }
 
 export function ClassificationBadge({ level, className }: { level: number; className?: string }) {

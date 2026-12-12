@@ -1977,6 +1977,10 @@ export type TemplateSummary = {
   name: string;
   /** Standard-Lesekreis für neue Protokolle (1.15, K2); null = bisherige Regel */
   default_reading_circle_id?: string | null;
+  /** Klassifizierung (1.15, K3): Standardstufe neuer Protokolle (1 intern, 2 vertraulich) */
+  classification?: number;
+  /** Protokolle dürfen trotz Bussen/Personaldaten «intern» bleiben (nur mit Erlaubnis der Organisation) */
+  sensitive_content_internal?: boolean;
   description?: string | null;
   next_event_id?: string | null;
   last_event_id?: string | null;
@@ -2322,6 +2326,9 @@ export type ProtocolSummary = {
   tenant_id?: string;
   /** Lesekreis (1.15, K2): nur Mitglieder lesen, und erst abgeschlossen; null = bisherige Regel */
   reading_circle_id?: string | null;
+  /** Klassifizierung (1.15, K3): gewählte Stufe und Mindeststufe aus dem Inhalt; wirksam = Maximum */
+  classification?: number;
+  classification_min?: number;
   template_id?: string;
   template_version?: number;
   /** Aktuelle Version der Vorlage; höher als template_version = Vorlage seither geändert. */
@@ -2528,6 +2535,16 @@ export type TodoCollectiveMember = {
   completed_at: string | null;
   /** Frist der Person (bei einer Abgabe die ihres Abgabefelds, 1.15) */
   due?: string | null;
+  /** Termin-/Listen-Abgabe (1.15): Termin bzw. Listeneintrag des Abgabefelds */
+  occasion_title?: string | null;
+  /** Termin-/Listen-Abgabe: Datum des Termins (ISO), bei Listeneinträgen null */
+  occasion_date?: string | null;
+  /** Zeitfenster des Abgabefelds noch nicht offen: «öffnet am» (ISO), sonst null */
+  opens_on?: string | null;
+  /** Laufende Busse der Person; null = Bussen-Schalter aus bzw. Modul nicht gebucht (keine Bussen-Spur) */
+  fine_running?: boolean | null;
+  /** Betrag der laufenden Busse in CHF; nur mit Kassen-/Berichtsrecht (finances.read, reports.personal), sonst null */
+  fine_running_amount?: number | null;
 };
 
 // Notizen und verknüpfte Dateien eines Todos - nur im Todo-Popup (GET/PUT
@@ -4257,3 +4274,35 @@ export type SetupTeam = { people: SetupTeamMember[]; pending_invites: number };
 /** POST /api/setup/team/remind */
 export type SetupRemindResult = { person_id: string; result: "sent" | "too_soon" | "not_eligible" };
 export type SetupRemindResponse = { results: SetupRemindResult[] };
+
+/** Stufe eines Protokolls (GET/PUT /api/protocols/{id}/classification, 1.15 K3). */
+export type ProtocolClassification = {
+  classification: number;
+  classification_min: number;
+  level: number;
+  reasons: ("fines" | "personnel")[];
+  projected_minimum: number | null;
+  exception_active: boolean;
+  final: boolean;
+  can_raise: boolean;
+  can_lower: boolean;
+};
+
+/** Übersicht «Klassifizierungs-Abweichungen» (GET /api/classification/deviations, 1.15 K3). */
+export type ClassificationDeviation = {
+  protocol_id: string;
+  protocol_number: string;
+  title: string | null;
+  protocol_date: string;
+  level: number;
+  content_level: number;
+  cause: "exception" | "legacy" | "lowered";
+};
+
+/** Organisationseinstellung der Klassifizierung (GET/PUT /api/classification/policy). */
+export type ClassificationPolicy = {
+  levels: string[];
+  default_level: number;
+  max_stored_level: number;
+  sensitive_internal_allowed: boolean;
+};

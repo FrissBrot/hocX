@@ -131,6 +131,9 @@
     "groups_sessions": "Sessions per group",
     "todos": "To-dos by status"
   },
+  "classificationMark": {
+    "confidential": "Confidential"
+  },
   "col": {
     "account": "Account",
     "amount": "Amount",
@@ -1184,6 +1187,9 @@
     "type": "Document type"
   },
   "missingAccess": {
+    "classification": "Clearance for confidential content (highest level of your role)",
+    "classificationHint": "This document is confidential: it is only created for people whose role sees «Confidential» and who signed in with a second factor.",
+    "classificationMfa": "Sign-in with a second factor",
     "draftFor": "draft of the minutes",
     "draftHint": "Only people who may edit an open set of minutes can create its PDF. Once it is closed, the final PDF is available to all readers.",
     "item": "{permission} ({for})",

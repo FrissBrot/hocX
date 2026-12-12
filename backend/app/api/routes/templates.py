@@ -31,7 +31,7 @@ from app.schemas.template import (
 from app.schemas.fines import TemplateFineTariffRead, TemplateFineTariffUpdate
 from app.services import fine_account_guard
 from app.auth_security.action_confirm import ActionConfirmation, action_confirmation
-from app.auth_security.step_up import ADMIN, require_recent_auth
+from app.auth_security.step_up import ADMIN, MFA, require_recent_auth
 from app.services import content_access, fine_tariff_service, public_id_service, role_service
 from app.services.audit_service import AuditService
 from app.services.element_definition_service import ElementDefinitionService, FineListPermissionError
@@ -181,6 +181,22 @@ def patch_template(
         role_service.ensure_clearance(user, content_access.CONFIDENTIAL)
         require_recent_auth(user, kind=ADMIN, action="template.classification_exception")
         confirmation.require(user)
+    level_before = int(existing.classification)
+    level_after = payload.classification if "classification" in payload.model_fields_set else None
+    if "classification" in payload.model_fields_set and level_after is None:
+        raise HTTPException(status_code=400, detail="classification must be 1 or 2")
+    if level_after is not None and level_after != level_before:
+        # Standardstufe neuer Protokolle (K3): nur wer beide Stufen selbst sieht; tiefer setzen ist
+        # ein Herabstufen künftiger Protokolle - frische Bestätigung wie bei der Ausnahme
+        role_service.ensure_clearance(user, max(level_before, level_after))
+        if level_after < level_before:
+            # wie beim Herabstufen eines Protokolls: Sitzung mit MFA-Nachweis und frische Bestätigung
+            if not user.mfa_verified:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail={"code": "classification_mfa_required", "message": "Herabstufen nur mit zweitem Faktor"},
+                )
+            require_recent_auth(user, kind=MFA, action="template.classification_lower")
     try:
         template = service.update_template(db, existing.id, payload)
     except ValueError as exc:
@@ -193,6 +209,9 @@ def patch_template(
     if exception_after is not None and exception_after != exception_before:
         audit.log(db, action="template.classification_exception_updated", actor=user, entity_type="template", entity_id=template.id,
                   details={"sensitive_content_internal": exception_after})
+    if level_after is not None and level_after != level_before:
+        audit.log(db, action="template.classification_updated", actor=user, entity_type="template", entity_id=template.id,
+                  details={"from": level_before, "to": level_after})
     return template
 
 

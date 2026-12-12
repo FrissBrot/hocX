@@ -804,5 +804,48 @@
     "apiErrors": {
       "circle_archived": "Archived reading circles cannot be chosen again."
     }
+  },
+  "classification": {
+    "open": "Classification: {level} – details",
+    "modalTitle": "Classification",
+    "loading": "Loading …",
+    "loadFailed": "The classification could not be loaded.",
+    "levelHelp": {
+      "public": "Public: may also be shown outside the organisation.",
+      "internal": "Internal: everyone who may read the protocol reads it.",
+      "confidential": "Confidential: only people whose role sees «Confidential» and who signed in with a second factor – in a reading circle also the circle's minute takers (with a second factor).",
+      "strictly_confidential": "Strictly confidential: vault only."
+    },
+    "reason": {
+      "fines": "fines",
+      "personnel": "joins and departures"
+    },
+    "projectedMinimum": "Contains {reasons}: when closed, the protocol becomes at least «{level}».",
+    "exceptionActive": "Contains {reasons} but stays «Internal»: the organisation and this meeting template allow it.",
+    "legacyHint": "Contains {reasons}. The protocol predates classification and stays «Internal» until someone raises it.",
+    "minimumHint": "Minimum level from the content: «{level}». Lower only via the organisation's exception.",
+    "label": "Level",
+    "chooseHelp": "Everyone who edits the protocol may raise the level. Lowering needs a reason and confirmation with the second factor.",
+    "finalHint": "A closed protocol keeps its level (it is printed on the PDF). Reopen the protocol to change it.",
+    "lowerTitle": "Lower the level",
+    "lowerDescription": "More people will then read the protocol. The reason is stored with your name.",
+    "lowerConfirm": "Lower the level",
+    "stepUpDescription": "Confirm lowering the level with your second factor.",
+    "saved": "Classification saved",
+    "saveFailed": "The classification could not be saved.",
+    "apiErrors": {
+      "classification_level_invalid": "This level cannot be chosen for protocols.",
+      "classification_protocol_final": "The protocol is closed. Reopen it first to change it.",
+      "classification_reason_required": "Please give a reason.",
+      "classification_above_clearance": "You cannot choose this level: you would no longer be able to read the protocol yourself.",
+      "classification_mfa_required": "To lower the level you need to be signed in with a second factor.",
+      "classification_exception_not_allowed": "The organisation does not allow this exception (Access › Security).",
+      "classification_not_held": "You cannot assign this level because your role does not see it."
+    },
+    "templateLabel": "Classification of new protocols",
+    "templateHelp": "New protocols of this template start with this level. Fines or joins and departures make a protocol «Confidential» when it is closed anyway.",
+    "templateException": "Protocols may stay «Internal» despite fines or joins and departures",
+    "templateExceptionHelp": "Only possible if the organisation allows it under Access › Security.",
+    "templateStepUp": "Confirm the classification change with your second factor."
   }
 }
