@@ -648,12 +648,9 @@ def collect(db: Session, fine_id: int, tenant_id: int, actor_user_id: int) -> To
 
 
 def reopen(db: Session, fine_id: int, tenant_id: int) -> TodoFine | None:
-    from app.services import finance_receipt_service
-
     fine = _locked(db, fine_id, tenant_id)
     if fine is None or fine.status != "collected":
         return None
-    receipt_file_ids: list[int] = []
     if fine.collected_transaction_id:
         tx = db.get(FinanceTransaction, fine.collected_transaction_id)
         if tx is not None:
@@ -662,15 +659,12 @@ def reopen(db: Session, fine_id: int, tenant_id: int) -> TodoFine | None:
 
             if fiscal_year_service.closed_year_for(db, tenant_id, tx.transaction_date) is not None:
                 raise TodoFineError("fiscal_year_closed", "Die Buchung liegt in einem abgeschlossenen Geschäftsjahr")
-            # Belege (1.16): Verknüpfung fällt per Kaskade, die Dateien nach dem Commit
-            receipt_file_ids = finance_receipt_service.file_ids_for_transaction(db, tx.id)
             db.delete(tx)
     fine.status = "pending"
     fine.collected_at = None
     fine.collected_transaction_id = None
     fine.collected_by_user_id = None
     db.commit()
-    finance_receipt_service.erase_files(db, receipt_file_ids)
     return fine
 
 

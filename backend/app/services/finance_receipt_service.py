@@ -309,8 +309,18 @@ def erase_files(db: Session, stored_file_ids: list[int]) -> None:
     eraser.after_commit(db)
 
 
-def file_ids_for_transaction(db: Session, transaction_id: int) -> list[int]:
+def file_ids_for_transaction(db: Session, transaction_id: int | None) -> list[int]:
+    if transaction_id is None:
+        return []
     return list(db.scalars(select(FinanceReceipt.stored_file_id).where(FinanceReceipt.transaction_id == transaction_id)))
+
+
+def file_ids_for_collected_fine(db: Session, model, fine_id: int) -> list[int]:
+    """Belege der Einzugsbuchung einer Busse (AttendanceFine/TodoFine). Die Routen «Wiedereröffnen»
+    holen sie vorher und rufen danach ``erase_files`` - die Buchung fällt dort weg, die Verknüpfung
+    per Kaskade. Bewusst in den Routen statt im Service/Repository: so erreichen die Worker diesen
+    Löschweg nicht (Import-Graph, tests/test_process_kind_secrets.py)."""
+    return file_ids_for_transaction(db, db.scalar(select(model.collected_transaction_id).where(model.id == fine_id)))
 
 
 # ── Darstellung ──────────────────────────────────────────────────────────────────────────
