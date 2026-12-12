@@ -26,7 +26,7 @@ import type { ParticipantSummary, TodoCollectiveMember, TodoDetails, TodoListIte
 import { useTodoSubmission } from "./todo-submission-collect";
 import { useCreateSubmissionFromTodo } from "./use-create-submission-from-todo";
 import { CLOSED, collectiveCounts, collectiveStatusCode } from "./todo-collective-parts";
-import { CollectiveFineSummary, CollectiveKpis, CollectiveMembersTable, matchesFilter, memberCounts, useCollectiveFine, type MemberFilter } from "./todo-collective-members";
+import { CollectiveFineSummary, CollectiveKpis, CollectiveMembersTable, CollectiveOwnDueModal, matchesFilter, memberCounts, memberIsOpen, useCollectiveFine, useTodoReminder, type MemberFilter } from "./todo-collective-members";
 import "@/app/styles/todo-collective.css";
 
 export { collectiveCounts, collectiveStatusCode } from "./todo-collective-parts";
@@ -90,6 +90,9 @@ export function TodoCollectiveModal({ todo, canEdit, participants, participantsH
   const [fineSwitch, setFineSwitch] = useState<boolean | null>(null);
   const [filter, setFilter] = useState<MemberFilter>("all");
   const [busy, setBusy] = useState(false);
+  // «Frist ändern» je Person (1.16 T1): Person, deren Frist gerade bearbeitet wird
+  const [ownDueMember, setOwnDueMember] = useState<TodoCollectiveMember | null>(null);
+  const remindTodo = useTodoReminder();
   const editable = canEdit && !busy;
   // Sammelpendenz einer Termin-/Listen-Abgabe: Aufgabe, Fälligkeit und Personen kommen aus der Abgabe
   const submissionParent = !!todo.submission_assignment_id;
@@ -121,7 +124,8 @@ export function TodoCollectiveModal({ todo, canEdit, participants, participantsH
   const emptyText = members.length === 0 ? tc("noMembers") : visibleMembers.length === 0 ? tc("noneMatching") : null;
 
   // Aktionen je Person (Entscheid 3): «Pendenz öffnen», «Entfernen» nur bei manuellen Sammelpendenzen,
-  // bei Abgaben «Abgabefeld öffnen». Keine Bussen-Aktion.
+  // bei Abgaben «Abgabefeld öffnen». Keine Bussen-Aktion. 1.16 T1: «Erinnern» für offene Personen und
+  // «Frist ändern» (eigene Frist, nur manuelle Sammelpendenzen ohne Abgabe).
   const actionsFor = useCallback((member: TodoCollectiveMember): ActionMenuItem[] => {
     const name = member.name ?? "?";
     const items: ActionMenuItem[] = [];
@@ -134,6 +138,12 @@ export function TodoCollectiveModal({ todo, canEdit, participants, participantsH
         },
       });
     }
+    if (canEdit && memberIsOpen(member)) {
+      items.push({ label: tcol("action.remind"), disabled: busy, onClick: () => void remindOne(member) });
+      if (!submissionParent && !submission) {
+        items.push({ label: tcol("action.changeDue"), disabled: busy, onClick: () => setOwnDueMember(member) });
+      }
+    }
     if (assignmentId && (canReadSubmission || canCollectSubmission)) {
       items.push({ label: tcol("action.openField"), onClick: () => router.push(`/submission-assignments?assignment=${encodeURIComponent(assignmentId)}` as Route) });
     }
@@ -143,7 +153,7 @@ export function TodoCollectiveModal({ todo, canEdit, participants, participantsH
     return items;
     // removePerson nutzt den aktuellen Stand über members (Neuaufbau je Render ist gewollt)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [canEdit, assignmentId, canReadSubmission, canCollectSubmission, membersRemovable, onOpenMember, members]);
+  }, [canEdit, assignmentId, canReadSubmission, canCollectSubmission, membersRemovable, onOpenMember, members, busy, submissionParent, submission]);
 
   useEffect(() => {
     let cancelled = false;
@@ -190,6 +200,24 @@ export function TodoCollectiveModal({ todo, canEdit, participants, participantsH
       }, member.todo_id);
     } catch (error) {
       showToast(errorMessage(error, t, tc("removeFailed")), "error");
+    } finally { setBusy(false); }
+  }
+
+  async function remindOne(member: TodoCollectiveMember) {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const result = await remindTodo(member.todo_id);
+      if (result?.todo) apply(result.todo);
+    } finally { setBusy(false); }
+  }
+
+  async function remindAllOpen() {
+    if (!await confirm({ message: tcol("remind.confirmAll", { count: openCount }), confirmLabel: tcol("remind.all") })) return;
+    setBusy(true);
+    try {
+      const result = await remindTodo(todo.id);
+      if (result?.todo) apply(result.todo);
     } finally { setBusy(false); }
   }
 
@@ -368,6 +396,10 @@ export function TodoCollectiveModal({ todo, canEdit, participants, participantsH
         {showFine && finesTracked && !fineSwitchChanged && (fineOn || !fineEvaluation) ? <TodoFineSection todoId={todo.id} assigneeCount={members.length} onDraftChange={canEdit ? setFineDraft : undefined} /> : null}
         {fineSwitchChanged ? <small className="field-help">{t("appliedOnSaveHint")}</small> : null}
         <p className="field-help">{tc("forAllHint", { count: members.length })}</p>
+        {editable && openCount > 0 ? <div className="field-stack">
+          <button type="button" className="button-secondary todo-collective-close" onClick={() => void remindAllOpen()}>{tcol("remind.all")}</button>
+          <small className="field-help">{tcol("remind.hint")}</small>
+        </div> : null}
         {editable && !submissionParent && openCount > 0 ? <button type="button" className="button-secondary todo-collective-close" onClick={() => void closeOpen()}>{tc("closeOpen")}</button> : null}
       </aside>
     </div>
@@ -378,5 +410,10 @@ export function TodoCollectiveModal({ todo, canEdit, participants, participantsH
         {canEdit && <button type="button" className="button-primary" disabled={busy || !task.trim()} onClick={() => void save()}>{busy ? t("savingEllipsis") : t("saveButton")}</button>}
       </div>
     </footer>
+    {ownDueMember ? <CollectiveOwnDueModal
+      member={ownDueMember}
+      onClose={() => setOwnDueMember(null)}
+      onSaved={(updated) => { setOwnDueMember(null); apply(updated); }}
+    /> : null}
   </Modal>;
 }

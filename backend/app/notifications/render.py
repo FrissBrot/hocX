@@ -46,13 +46,14 @@ SERIF = "Georgia,'Times New Roman',serif"
 SECTION_ORDER = {
     "todo.new": ("todo.assigned",),
     # Überfällig zuerst: dringender
-    "todo.reminder": ("todo.overdue", "todo.due_soon"),
+    "todo.reminder": ("todo.reminder_manual", "todo.overdue", "todo.due_soon"),
     "todo.done": ("todo.submission_done",),
 }
 SECTION_KEYS = {
     "todo.assigned": "email.todo.sectionNew",
     "todo.due_soon": "email.todo.sectionDueSoon",
     "todo.overdue": "email.todo.sectionOverdue",
+    "todo.reminder_manual": "email.todo.sectionReminderManual",
     "todo.submission_done": "email.todo.sectionSubmissionDone",
 }
 SUBJECT_KEYS = {"todo.new": "email.todo.subjectNew", "todo.reminder": "email.todo.subjectReminder", "todo.done": "email.todo.subjectSubmissionDone"}

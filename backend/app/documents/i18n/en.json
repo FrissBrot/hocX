@@ -963,6 +963,7 @@
       "sectionDueSoon": "Due in 3 days",
       "sectionNew": "New tasks",
       "sectionOverdue": "Overdue since yesterday",
+      "sectionReminderManual": "Reminder: please complete",
       "sectionSubmissionDone": "Completed submissions",
       "subjectNew": "{tenant}: New tasks for you",
       "subjectReminder": "{tenant}: Reminder about your tasks",

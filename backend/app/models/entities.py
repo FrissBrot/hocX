@@ -2019,6 +2019,9 @@ class ProtocolTodo(Base, TimestampMixin, UpdatedAtMixin):
     # Pendenz für alle (bisheriges Verhalten, auch jede Kind-Pendenz).
     parent_id: Mapped[int | None] = mapped_column(BigInteger)
     completion_mode: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'shared'"), default="shared")
+    # 1.16 T1 (Migration 1110): Kind einer Sammelpendenz mit eigener Frist (nur ein Datum, von
+    # Bearbeitenden gesetzt). Das Verteilen der gemeinsamen Frist überspringt es (todo_collective_service).
+    due_is_own: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
 
 
 class ProtocolTodoAssignee(Base):

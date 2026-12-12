@@ -80,6 +80,9 @@ KINDS: dict[str, Kind] = {
     "todo.assigned": Kind("todo.assigned", "todo_new", "todo.new", timedelta(minutes=10)),
     "todo.due_soon": Kind("todo.due_soon", "todo_reminders", "todo.reminder"),
     "todo.overdue": Kind("todo.overdue", "todo_reminders", "todo.reminder"),
+    # Von Hand erinnert (1.16, services/todo_reminder_service.py): fester Text, je Pendenz und Person
+    # höchstens einmal in 24 h; gleiche Kategorie und Mail wie die automatischen Erinnerungen
+    "todo.reminder_manual": Kind("todo.reminder_manual", "todo_reminders", "todo.reminder"),
     # Abgabe eingegangen, die Abgabe-Aufgabe ist damit erledigt. Kurz warten: mehrere Dateien oder
     # Elemente nacheinander landen in einer Mail.
     "todo.submission_done": Kind("todo.submission_done", "todo_submissions", "todo.done", timedelta(minutes=2)),
