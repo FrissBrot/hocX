@@ -161,7 +161,8 @@ def _event_filter(ctx: BuildContext, params: FinanceTransactionsParams) -> int |
     from app.services.finance_event_service import visible_event
 
     event = ctx.require_entity(Event, params.event_id)
-    if ctx.user is not None and visible_event(ctx.db, ctx.user, event.public_id) is None:
+    # Ohne Person (Hintergrund-Aufbau) keine Abrechnung je Termin: fail-closed
+    if ctx.user is None or visible_event(ctx.db, ctx.user, event.public_id) is None:
         raise DocumentNotFoundError("Event")
     return event.id
 

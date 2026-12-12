@@ -10,7 +10,7 @@ Zukunft (Projekt-Konzept 2026-12-11): Buchungen zählen über den Termin zum Pro
 (``event.project_id``); deshalb hier kein eigenes Projektfeld.
 
 Revision ID: 1150_finance_tx_event
-Revises: 1110_todo_own_due
+Revises: 1120_shared_draft
 Create Date: 2026-12-12
 """
 
@@ -18,7 +18,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision = "1150_finance_tx_event"
-down_revision = "1110_todo_own_due"
+down_revision = "1120_shared_draft"
 branch_labels = None
 depends_on = None
 
