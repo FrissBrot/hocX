@@ -168,6 +168,8 @@ JOB_DEFINITIONS: tuple[JobDefinition, ...] = (
     # Claude-Zugriff: abgelaufene Verbindungen beenden, Tokens, Protokoll (90 T) und beendete
     # Verbindungen (90 T nach Ende) löschen (app/claude_access/cleanup.py)
     _loop("claude_access_cleanup", "cleanup", settings.claude_access_cleanup_interval_minutes),
+    # KI-Assistent (1.16): Zählzeilen ohne Inhalt nach 90 Tagen löschen (app/assistant/cleanup.py)
+    _loop("assistant_cleanup", "cleanup", 24 * 60),
     # Ansichtsstufe der Galerie (1.12): Obergrenze und Einträge gelöschter Dateien. Im Backend, weil
     # dort das Cache-Volume liegt; nur Cache-Dateien, darum auch von Hand auslösbar.
     _loop("photo_display_cache_cleanup", "cleanup", 30, manual=True),

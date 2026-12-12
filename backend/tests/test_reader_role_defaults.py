@@ -14,6 +14,8 @@ from tests.factories import LEGACY_READER_PERMISSIONS, make_current_user, system
 BACKEND_ROOT = Path(__file__).resolve().parents[1]
 CATALOG_CANDIDATES = (BACKEND_ROOT.parent / "permissions/catalog.json", Path("/repo/permissions/catalog.json"))
 NO_LONGER_FOR_READERS = {"finances.read", "submissions.read"}
+# Später allen Standardrollen gegeben (1170_assistant_a1, Entscheid 10.12.: «Assistent nutzen» für alle)
+LATER_FOR_ALL = {"assistant.use"}
 
 
 def _migration():
@@ -25,7 +27,7 @@ def _migration():
 
 def test_reader_of_new_tenants_reads_neither_ledger_nor_submissions():
     reader = {key.value for key in SYSTEM_ROLE_PERMISSIONS["reader"]}
-    assert reader == {"meetings.read", "todos.complete_own"}
+    assert reader == {"meetings.read", "todos.complete_own"} | LATER_FOR_ALL
     assert not reader & NO_LONGER_FOR_READERS
     # auch nicht über Implikationen
     assert not {key.value for key in expand(SYSTEM_ROLE_PERMISSIONS["reader"])} & NO_LONGER_FOR_READERS
@@ -40,7 +42,7 @@ def test_migration_seeds_exactly_the_generated_standard_roles():
     migration = _migration()
     later = {"writer": {"attendance.manage"}}  # 1200 (Anwesenheit pro Termin)
     for role in ("writer", "kassier", "reader"):
-        assert set(migration.SYSTEM_ROLES[role]) == {key.value for key in SYSTEM_ROLE_PERMISSIONS[role]} - later.get(role, set()), role
+        assert set(migration.SYSTEM_ROLES[role]) == {key.value for key in SYSTEM_ROLE_PERMISSIONS[role]} - LATER_FOR_ALL - later.get(role, set()), role
     assert "admin" not in migration.SYSTEM_ROLES  # admin hat keine Zeilen = alle Rechte
     assert set(migration.REMOVED_FROM_READER) == NO_LONGER_FOR_READERS
 
@@ -53,7 +55,7 @@ def test_migration_matches_the_catalog_file_when_available():
     migration = _migration()
     later = {"writer": {"attendance.manage"}, "president": {"attendance.manage"}}  # 1200 (Anwesenheit pro Termin)
     for role, keys in migration.SYSTEM_ROLES.items():
-        assert set(keys) == set(catalog[role]["permissions"]) - later.get(role, set()), role
+        assert set(keys) == set(catalog[role]["permissions"]) - LATER_FOR_ALL - later.get(role, set()), role
 
 
 def test_migration_touches_only_the_seed_function():

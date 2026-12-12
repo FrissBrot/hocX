@@ -470,7 +470,9 @@
       "file_get_text": "Read file",
       "submissions_list": "List submissions",
       "submission_get": "View submission",
-      "submission_file_get": "Load submission file"
+      "submission_file_get": "Load submission file",
+      "hocx_whoami": "Explain visibility",
+      "todo_stats": "Count todos"
     },
     "loadMore": "Load older",
     "outcomeWithReason": "{outcome}: {reason}",

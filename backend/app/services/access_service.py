@@ -69,6 +69,10 @@ def protocol_overview_clause(union_query, scope: ProtocolReadScope):
         and_(
             protocol_file_clause(union_query.c.id, scope),
             protocol_context_clause(union_query.c.source, union_query.c.ref_id, scope),
+            # Klassifizierung (K5): eigene Stufe der Datei/ihres Auftrags bis zur Clearance des
+            # Scopes (dieselbe Regel wie die Einzelprüfung file_classification.file_allows);
+            # Partner-Dateien begrenzt StoredFileRepository._overview_query auf «intern»
+            content_access.stored_file_app_clause(union_query.c.id, scope.max_level),
         ),
     )
 
@@ -125,9 +129,11 @@ class AccessService:
     def protocol_read_scope(self, db: Session, user: CurrentUser) -> ProtocolReadScope | None:
         """can_read_protocol als Filter für SQL-Listen (Dateiübersicht, Suche, Zahlen): ``None`` =
         alle Protokolle des eigenen Mandanten lesbar, sonst ein ProtocolReadScope."""
-        if not user.can(P.MEETINGS_READ) or user.current_tenant_id is None:
-            return ProtocolReadScope(tenant_id=user.current_tenant_id, mode="none")
         max_level, circle_level = self.protocol_levels(user)
+        if not user.can(P.MEETINGS_READ) or user.current_tenant_id is None:
+            # Stufe auch ohne Protokoll-Leserecht: die Dateiübersicht begrenzt damit die eigene
+            # Stufe der Dateien (K5, protocol_overview_clause)
+            return ProtocolReadScope(tenant_id=user.current_tenant_id, mode="none", max_level=max_level)
         if self.sees_all_protocols(user) and max_level >= content_access.MAX_STORED_LEVEL:
             return None
         # Lesekreise (K2): Kreise, in denen das Konto direkt oder über eine Rolle steht - eine
@@ -306,6 +312,12 @@ class AccessService:
             # Bearbeitungsrecht, eine Fassung aus der Zeit vor 1.14 bzw. ein fremder Export mit
             # Mitglieder-/Finanzdaten/Bildern ausserhalb der eigenen Rechte (404 wie unbekannt,
             # kein Existenz-Orakel)
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Stored file not found")
+        from app.services import file_classification
+
+        if not file_classification.file_allows(db, user, stored_file_id):
+            # Klassifizierung (K5): eigene Stufe der Datei bzw. ihres Abgabe-Auftrags über der
+            # Clearance - vor Rollen- und Kontext-Freigaben, 404 wie unbekannt
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Stored file not found")
         try:
             self._ensure_role_can_read_stored_file(db, user, stored_file_id)
@@ -513,7 +525,11 @@ class AccessService:
             .where(
                 StoredFile.id == stored_file_id,
                 PhotoAlbumItem.share_pending.is_(False),
-                or_(PhotoAlbum.tenant_id == tenant_id, PhotoAlbumItem.album_id.in_(accepted)),
+                or_(
+                    PhotoAlbum.tenant_id == tenant_id,
+                    # Partner-Album höchstens «intern» (K5, photo_album_share_service.partner_level_ok)
+                    and_(PhotoAlbumItem.album_id.in_(accepted), content_access.effective_level_expr(PhotoAlbum) <= content_access.INTERNAL),
+                ),
             )
             .limit(1)
         )

@@ -575,6 +575,13 @@ async def circle_source_sync_loop() -> None:
     await run_advisory_locked_loop(name="circle_source_sync", interval_seconds=24 * 60 * 60, task=circle_source_service.run_job)
 
 
+async def assistant_cleanup_loop() -> None:
+    """KI-Assistent (1.16): Zeilen ohne Inhalt (assistant_question) nach 90 Tagen löschen."""
+    from app.assistant import cleanup
+
+    await run_advisory_locked_loop(name="assistant_cleanup", interval_seconds=24 * 60 * 60, task=cleanup.run)
+
+
 async def nonprofit_lifecycle_loop() -> None:
     """hocX Nonprofit (services/nonprofit_lifecycle_service.py): täglich Nur-Lesen nach Entzug und
     Ende der bezahlten Periode, Erinnerung 30 Tage vor Ablauf der Zulassung, Ablaufmeldung an die
@@ -689,6 +696,7 @@ BACKEND_LOOPS: tuple[LoopFactory, ...] = (
     nonprofit_lifecycle_loop,
     protocol_change_log_cleanup_loop,
     claude_access_cleanup_loop,
+    assistant_cleanup_loop,
     photo_display_cache_cleanup_loop,
 )
 

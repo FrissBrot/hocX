@@ -400,6 +400,10 @@
         "title": "Abgleich der Kreise aus Listen",
         "description": "Rechnet täglich alle Lesekreise neu, deren Mitglieder aus einer Liste stammen, und korrigiert Abweichungen (z. B. ausgetretene Personen). Jede Listenänderung gleicht schon beim Speichern ab."
       },
+      "assistant_cleanup": {
+        "title": "KI-Assistent aufräumen",
+        "description": "Täglich: löscht die Zählzeilen des KI-Assistenten (ohne Fragen und Antworten) nach 90 Tagen."
+      },
       "event_attendance_sync": {
         "title": "Anwesenheit an Terminen nachführen",
         "description": "Alle 15 Minuten: führt die Listen offener Termine mit Anwesenheit nach (Kreise, Rollen, Ein- und Austritte, Vorgaben). Lesende Ansichten zeigen neu Eingeladene bis dahin schon an."

@@ -1,8 +1,8 @@
 """Werkzeug-Registry des Claude-Zugriffs (Plan 4.3).
 
 Jedes Werkzeug wird über ``@tool(...)`` registriert, mit Bereich und Berechtigung; ohne beides
-schlägt die Registrierung fehl (Ausnahme: ``hocx_overview`` mit ``overview=True``, das nur die
-eigene Verbindung beschreibt). Beschreibungen sind statisch im Code, nie aus Mandantendaten.
+schlägt die Registrierung fehl (Ausnahme: ``hocx_overview`` und ``hocx_whoami`` mit ``overview=True``,
+die nur die eigene Verbindung beschreiben). Beschreibungen sind statisch im Code, nie aus Mandantendaten.
 Werkzeugmodule importieren weder ``app.models`` noch ``app.repositories`` noch ``sqlalchemy``
 (AST-Test ``tests/test_claude_access_tools_inventory.py``); Daten kommen aus ``sources/``, die
 Ausgabe geht immer als ``policy.Output`` zurück und durch ``policy.emit``.

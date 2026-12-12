@@ -198,6 +198,9 @@
       },
       "setup": {
         "description": "Passi per iniziare: cosa è fatto, cosa è ancora aperto e il tuo team."
+      },
+      "assistant": {
+        "description": "Attivare o disattivare l'assistente IA per l'organizzazione."
       }
     }
   },

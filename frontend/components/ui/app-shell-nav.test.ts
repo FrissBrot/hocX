@@ -106,7 +106,7 @@ describe("buildNav", () => {
     ]);
     expect(hrefsOf(settings, "groups.appearance")).toEqual(["/documents", "/documents/brand", "/tenant-settings/domains"]);
     expect(hrefsOf(settings, "groups.organisation")).toEqual([
-      "/tenant-settings", "/tenant-settings/abo", "/tenant-settings/privacy", "/tenant-settings/links", "/tenant-settings/claude", "/shared-links",
+      "/tenant-settings", "/tenant-settings/abo", "/tenant-settings/privacy", "/tenant-settings/links", "/tenant-settings/claude", "/tenant-settings/assistant", "/shared-links",
       "/tenant-settings/activity", "/tenant-settings/security", "/tools/import",
     ]);
   });

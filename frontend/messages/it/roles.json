@@ -263,6 +263,12 @@
         "description": "Creare, modificare e archiviare cerchie di ruoli e persone. Una cerchia di lettura stabilisce chi può leggere un verbale concluso."
       }
     },
+    "assistant": {
+      "use": {
+        "label": "Usare l'assistente",
+        "description": "Può porre domande all'assistente IA (aiuto all'uso di hocX) se l'organizzazione lo ha attivato."
+      }
+    },
     "attendance": {
       "manage": {
         "label": "Registrare le presenze",

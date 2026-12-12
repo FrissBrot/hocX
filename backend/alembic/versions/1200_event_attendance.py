@@ -46,7 +46,7 @@ Bestand (automatisch, kein Bereinigungs-Knopf):
    Statistik und Dokumente lesen weiter den Schnappschuss - die Zahlen bleiben gleich.
 
 Revision ID: 1200_event_attendance
-Revises: 1160_circle_sources
+Revises: 1180_abgabebox_classification
 Create Date: 2026-12-12
 """
 
@@ -61,14 +61,14 @@ import sqlalchemy as sa
 from alembic import op
 
 revision = "1200_event_attendance"
-down_revision = "1160_circle_sources"
+down_revision = "1180_abgabebox_classification"
 branch_labels = None
 depends_on = None
 
 SCOPE = "(SELECT public.hocx_rls_tenant())"
 BASE = f"({SCOPE} IS NULL OR tenant_id = {SCOPE})"
 
-# Standardrollen wie permissions/catalog.json (system_roles); Stand 1020 plus attendance.manage.
+# Standardrollen wie permissions/catalog.json (system_roles); Stand 1020 plus assistant.use (1170) plus attendance.manage.
 SYSTEM_ROLE_MAX: dict[str, int] = {"admin": 2, "president": 2, "writer": 1, "kassier": 2, "reader": 1}
 PREVIOUS_SYSTEM_ROLES: dict[str, tuple[str, ...]] = {
     "president": (
@@ -88,6 +88,8 @@ PREVIOUS_SYSTEM_ROLES: dict[str, tuple[str, ...]] = {
     ),
     "reader": ("meetings.read", "todos.complete_own"),
 }
+# 1170_assistant_a1 gab allen Standardrollen ausser admin «Assistent nutzen» (Stand der Seed-Funktion davor)
+PREVIOUS_SYSTEM_ROLES = {role: (*keys, "assistant.use") for role, keys in PREVIOUS_SYSTEM_ROLES.items()}
 NEW_PERMISSION = "attendance.manage"
 SYSTEM_ROLES = {
     key: (*value, NEW_PERMISSION) if key in ("president", "writer") else value

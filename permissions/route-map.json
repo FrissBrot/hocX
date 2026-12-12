@@ -39,6 +39,28 @@
       "platform": true,
       "admin_level": "A"
     },
+    "GET /api/admin/assistant": {
+      "handler": "admin_assistant.get_assistant",
+      "platform": true,
+      "admin_level": "O"
+    },
+    "PUT /api/admin/assistant": {
+      "handler": "admin_assistant.put_assistant",
+      "platform": true,
+      "admin_level": "O",
+      "step_up": "platform-settings"
+    },
+    "PUT /api/admin/assistant/pilot": {
+      "handler": "admin_assistant.put_assistant_pilot",
+      "platform": true,
+      "admin_level": "O",
+      "step_up": "platform-settings"
+    },
+    "POST /api/admin/assistant/test": {
+      "handler": "admin_assistant.post_assistant_test",
+      "platform": true,
+      "admin_level": "O"
+    },
     "GET /api/admin/audit-log": {
       "handler": "admin.list_audit_log",
       "platform": true,
@@ -1391,6 +1413,40 @@
       "handler": "agenda_items.postpone_agenda_item",
       "requires": [
         "meetings.edit"
+      ]
+    },
+    "POST /api/assistant/ask": {
+      "handler": "assistant.ask_assistant",
+      "requires": [
+        "assistant.use"
+      ]
+    },
+    "POST /api/assistant/feedback": {
+      "handler": "assistant.post_assistant_feedback",
+      "requires": [
+        "assistant.use"
+      ]
+    },
+    "GET /api/assistant/status": {
+      "handler": "assistant.get_assistant_status",
+      "branches": [
+        "assistant.use"
+      ],
+      "note": "eigener Zustand des KI-Assistenten (verfügbar ja/nein, keine Daten); Fragen prüfen assistant.use"
+    },
+    "GET /api/assistant/tenant": {
+      "handler": "assistant.get_assistant_tenant",
+      "requires": [
+        "settings.manage"
+      ]
+    },
+    "PUT /api/assistant/tenant": {
+      "handler": "assistant.put_assistant_tenant",
+      "requires": [
+        "settings.manage"
+      ],
+      "features": [
+        "assistant"
       ]
     },
     "GET /api/attendance/circles": {
@@ -2915,6 +2971,12 @@
         "photos.manage"
       ]
     },
+    "PUT /api/files/albums/{album_id}/classification": {
+      "handler": "files.put_album_classification",
+      "requires": [
+        "photos.manage"
+      ]
+    },
     "POST /api/files/albums/{album_id}/items": {
       "handler": "files.add_album_items",
       "requires": [
@@ -3012,6 +3074,15 @@
       ],
       "branches": [
         "files.manage"
+      ]
+    },
+    "POST /api/files/bulk-classification": {
+      "handler": "files.bulk_file_classification",
+      "requires_any": [
+        [
+          "files.manage",
+          "photos.manage"
+        ]
       ]
     },
     "POST /api/files/bulk-delete": {
@@ -5251,6 +5322,15 @@
         "photos.manage"
       ]
     },
+    "PUT /api/stored-files/{stored_file_id}/classification": {
+      "handler": "files.put_stored_file_classification",
+      "requires_any": [
+        [
+          "files.manage",
+          "photos.manage"
+        ]
+      ]
+    },
     "GET /api/stored-files/{stored_file_id}/content": {
       "handler": "files.get_stored_file_content",
       "requires": [
@@ -5427,6 +5507,12 @@
     },
     "PATCH /api/submission-assignments/{assignment_id}": {
       "handler": "submission_assignments.patch_assignment",
+      "requires": [
+        "submissions.manage"
+      ]
+    },
+    "PUT /api/submission-assignments/{assignment_id}/classification": {
+      "handler": "submission_assignments.put_assignment_classification",
       "requires": [
         "submissions.manage"
       ]

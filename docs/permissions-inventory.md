@@ -6,9 +6,9 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1011 (Plattform-Admin: 247)
-- Mandanten-Routen mit Rechteprüfung: 622
-- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 133
+- Routen gesamt: 1024 (Plattform-Admin: 251)
+- Mandanten-Routen mit Rechteprüfung: 630
+- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 134
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 9
 - Routen, die Dateiinhalt ausliefern: 39
 
@@ -91,6 +91,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/admin/auth/mfa/passkey/start` | Plattform-Anmeldung: eigenes Sicherheitsmodell (core/admin_security.py, Rate-Limit) |
 | `POST /api/admin/auth/mfa/passkey/verify` | Plattform-Anmeldung: eigenes Sicherheitsmodell (core/admin_security.py, Rate-Limit) |
 | `GET /api/admin/auth/session` | Plattform-Anmeldung: eigenes Sicherheitsmodell (core/admin_security.py, Rate-Limit) |
+| `GET /api/assistant/status` | eigener Zustand des KI-Assistenten (verfügbar ja/nein, keine Daten); Fragen prüfen assistant.use |
 | `POST /api/auth/account-link/complete` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/account-link/confirm` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/account-link/preview` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
@@ -238,6 +239,11 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `DELETE /api/agenda-items/{item_id}` | meetings.edit |
 | `PATCH /api/agenda-items/{item_id}` | meetings.edit |
 | `POST /api/agenda-items/{item_id}/postpone` | meetings.edit |
+| `POST /api/assistant/ask` | assistant.use |
+| `POST /api/assistant/feedback` | assistant.use |
+| `GET /api/assistant/status` | eigener Zustand des KI-Assistenten (verfügbar ja/nein, keine Daten); Fragen prüfen assistant.use |
+| `GET /api/assistant/tenant` | settings.manage |
+| `PUT /api/assistant/tenant` | settings.manage · Feature assistant |
 | `GET /api/attendance/circles` | attendance.manage oder templates.edit oder templates.manage |
 | `GET /api/attendance/people` | attendance.manage oder meetings.read |
 | `POST /api/auth-security/accounts/{user_id}/revoke-sessions` | access.manage |
@@ -464,6 +470,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/files/albums` | photos.manage |
 | `DELETE /api/files/albums/{album_id}` | photos.manage |
 | `PATCH /api/files/albums/{album_id}` | photos.manage |
+| `PUT /api/files/albums/{album_id}/classification` | photos.manage |
 | `POST /api/files/albums/{album_id}/items` | photos.manage, photos.read |
 | `POST /api/files/albums/{album_id}/items/remove` | photos.manage, photos.read |
 | `PATCH /api/files/albums/{album_id}/items/{file_id}/best` | photos.manage, photos.read |
@@ -477,6 +484,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/files/bulk-assign-target` | photos.manage · je nach Fall: submissions.manage |
 | `POST /api/files/bulk-capture-date` | photos.manage |
 | `POST /api/files/bulk-capture-date/preview` | photos.manage |
+| `POST /api/files/bulk-classification` | files.manage oder photos.manage |
 | `POST /api/files/bulk-delete` | photos.manage |
 | `POST /api/files/bulk-event-link` | photos.manage |
 | `POST /api/files/bulk-keywords` | files.manage oder photos.manage · je nach Fall: <P.FILES_MANAGE if write else P.FILES_READ>, <P.PHOTOS_MANAGE if write else P.PHOTOS_READ> |
@@ -786,6 +794,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/stored-files/{file_id}/time-markers` | photos.read |
 | `PATCH /api/stored-files/{stored_file_id}/capture-correction` | photos.manage |
 | `PATCH /api/stored-files/{stored_file_id}/capture-date` | photos.manage |
+| `PUT /api/stored-files/{stored_file_id}/classification` | files.manage oder photos.manage |
 | `GET /api/stored-files/{stored_file_id}/content` | meetings.read |
 | `GET /api/stored-files/{stored_file_id}/display` | meetings.read |
 | `GET /api/stored-files/{stored_file_id}/download` | meetings.read |
@@ -806,6 +815,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/submission-assignments/summaries` | submissions.read |
 | `DELETE /api/submission-assignments/{assignment_id}` | submissions.manage |
 | `PATCH /api/submission-assignments/{assignment_id}` | submissions.manage |
+| `PUT /api/submission-assignments/{assignment_id}/classification` | submissions.manage |
 | `POST /api/submission-assignments/{assignment_id}/delete` | submissions.manage |
 | `GET /api/submission-assignments/{assignment_id}/deletion-preview` | submissions.manage |
 | `GET /api/submission-assignments/{assignment_id}/download-zip` | submissions.read |

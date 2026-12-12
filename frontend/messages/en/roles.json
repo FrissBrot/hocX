@@ -263,6 +263,12 @@
         "description": "Create, edit and archive circles of roles and people. A reading circle determines who may read a completed protocol."
       }
     },
+    "assistant": {
+      "use": {
+        "label": "Use assistant",
+        "description": "May ask the AI assistant (help with using hocX) if the organisation has turned it on."
+      }
+    },
     "attendance": {
       "manage": {
         "label": "Record attendance",

@@ -1,0 +1,213 @@
+"""Wissen des Assistenten A1: Doku-Suche, Hilfe-Landkarte, Berechtigungserklärung.
+
+Alles hier ist Produktwissen (eigene Benutzerdoku und eigenes Register, im Build ausgeliefert),
+keine Organisationsdaten. Die einzige Ausnahme sind die Namen der Admins in der
+Berechtigungs-Karte: die füllt hocX selbst in die Antwort an den Browser (``helpers``), sie gehen nie
+an das Modell (PRUEFUNG Abweichung 9, Entscheid 10.12.).
+
+- ``docs_search``: lokale Volltextsuche (BM25 über Wortstämme) über die deutschen
+  Benutzerseiten (help_docs.generated.json). Embeddings bei Infomaniak sind entschieden, aber in
+  A1 bewusst noch nicht verdrahtet (keine zusätzliche Übertragung); die Frage wird vom
+  Einordnungsschritt in deutsche Suchbegriffe übersetzt.
+- ``ui_locate``: filtert zuerst nach Rechten und Features der Person (wie die Navigation), dann
+  Suche in Titel, Kurztext und Suchbegriffen. Gesperrte Treffer kommen getrennt mit Grund.
+- ``explain_access``: warum ein Ziel fehlt (Recht oder Abo-Funktion), nur Schlüssel.
+"""
+from __future__ import annotations
+
+import json
+import math
+import re
+import unicodedata
+from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.core.permissions import P
+from app.core.security import CurrentUser
+
+_HERE = Path(__file__).resolve().parent
+_STOP = frozenset(
+    "der die das und oder ein eine einen einem einer eines ist sind wie wo was wer wann warum kann ich du man mit "
+    "von zu im in am an auf für fur bei aus den dem des nicht nur auch noch als so es sie er wir ihr mein meine "
+    "the a an and or is are how where what who when why can i you to of in on for with my".split()
+)
+LOCALES = ("de", "en", "fr", "it")
+
+
+def _fold(text: str) -> str:
+    text = text.lower().replace("ß", "ss")
+    text = unicodedata.normalize("NFKD", text)
+    return "".join(char for char in text if not unicodedata.combining(char))
+
+
+def stems(text: str) -> list[str]:
+    """Kleingeschrieben, ohne Akzente, ohne Füllwörter, auf 6 Zeichen gekürzt (grober Stamm:
+    «Pendenzen»/«Pendenz», «erstellen»/«erstellt»)."""
+    words = re.findall(r"[a-z0-9]+", _fold(text))
+    return [word[:6] for word in words if len(word) > 1 and word not in _STOP]
+
+
+@dataclass(frozen=True)
+class DocHit:
+    id: str
+    page: str
+    anchor: str | None
+    page_title: str
+    heading: str
+    text: str
+    score: float
+
+
+@dataclass(frozen=True)
+class _DocIndex:
+    sections: tuple[dict, ...]
+    terms: tuple[dict[str, int], ...]
+    lengths: tuple[int, ...]
+    df: dict[str, int]
+    avg_len: float
+
+
+@lru_cache(maxsize=1)
+def _doc_index() -> _DocIndex:
+    data = json.loads((_HERE / "help_docs.generated.json").read_text(encoding="utf-8"))
+    sections = tuple(data["sections"])
+    terms: list[dict[str, int]] = []
+    df: dict[str, int] = {}
+    for section in sections:
+        counts: dict[str, int] = {}
+        # Überschrift und Seitentitel zählen doppelt (kurze, treffende Wörter)
+        for stem in stems(section["text"]) + 2 * stems(f"{section['heading']} {section['page_title']}"):
+            counts[stem] = counts.get(stem, 0) + 1
+        terms.append(counts)
+        for stem in counts:
+            df[stem] = df.get(stem, 0) + 1
+    lengths = tuple(sum(counts.values()) for counts in terms)
+    return _DocIndex(sections, tuple(terms), lengths, df, (sum(lengths) / len(lengths)) if lengths else 1.0)
+
+
+def docs_search(query: str, *, limit: int = 5) -> list[DocHit]:
+    index = _doc_index()
+    query_stems = list(dict.fromkeys(stems(query)))
+    if not query_stems or not index.sections:
+        return []
+    total = len(index.sections)
+    k1, b = 1.4, 0.75
+    scored: list[tuple[float, int]] = []
+    for position, counts in enumerate(index.terms):
+        score = 0.0
+        for stem in query_stems:
+            tf = counts.get(stem, 0)
+            if not tf:
+                continue
+            idf = math.log(1 + (total - index.df[stem] + 0.5) / (index.df[stem] + 0.5))
+            score += idf * tf * (k1 + 1) / (tf + k1 * (1 - b + b * index.lengths[position] / index.avg_len))
+        if score > 0:
+            scored.append((score, position))
+    scored.sort(key=lambda item: (-item[0], item[1]))
+    hits: list[DocHit] = []
+    for score, position in scored[:limit]:
+        section = index.sections[position]
+        hits.append(DocHit(id=f"d{position}", page=section["page"], anchor=section.get("anchor"), page_title=section["page_title"],
+                           heading=section["heading"], text=section["text"], score=round(score, 3)))
+    return hits
+
+
+# ── Hilfe-Landkarte ─────────────────────────────────────────────────────────
+
+
+@lru_cache(maxsize=1)
+def help_entries() -> dict[str, dict]:
+    data = json.loads((_HERE / "help_map.generated.json").read_text(encoding="utf-8"))
+    return {entry["id"]: entry for entry in data["entries"]}
+
+
+def denial(user: CurrentUser, entry: dict) -> str | None:
+    """Warum ``entry`` für die Person nicht erreichbar ist (None = erreichbar). Dieselben Regeln
+    wie die Navigation: Abo-Funktion, dann Recht. Nie Rollen."""
+    feature = entry.get("feature")
+    if feature and not user.has_feature(feature, write=False):
+        return "feature_not_booked"
+    permission = entry.get("permission")
+    if permission and not user.can(P(permission)):
+        return "permission_missing"
+    return None
+
+
+def _locale(locale: str) -> str:
+    return locale if locale in LOCALES else "de"
+
+
+def target(entry: dict, locale: str) -> dict:
+    """Ziel für den Browser (Titel und Kurztext in der Sprache der Person)."""
+    lang = _locale(locale)
+    return {
+        "id": entry["id"], "kind": entry["kind"], "route": entry["route"], "title": entry["title"].get(lang) or entry["title"]["de"],
+        "hint": entry["hint"].get(lang) or entry["hint"]["de"],
+        "docs": {"page": entry["docs"]["page"], "anchor": entry["docs"].get("anchor"), "title": entry["docs"].get("title")},
+    }
+
+
+@dataclass(frozen=True)
+class Located:
+    allowed: list[dict]
+    # (Eintrag, Grund) für Treffer, die die Person nicht erreicht (Berechtigungs-Karte)
+    blocked: list[tuple[dict, str]]
+
+
+def ui_locate(user: CurrentUser, query: str, locale: str, *, limit: int = 5) -> Located:
+    lang = _locale(locale)
+    query_stems = set(stems(query))
+    if not query_stems:
+        return Located([], [])
+    scored: list[tuple[float, str]] = []
+    for entry_id, entry in help_entries().items():
+        words = f"{entry['title'].get(lang, '')} {entry['keywords'].get(lang, '')} {entry['keywords'].get('de', '')} {entry['title'].get('de', '')}"
+        hint = f"{entry['hint'].get(lang, '')}"
+        score = 2 * len(query_stems & set(stems(words))) + len(query_stems & set(stems(hint)))
+        if score:
+            # Aktionen leicht bevorzugen («Wie lege ich … an» trifft den Knopf, nicht nur die Seite)
+            scored.append((score + (0.5 if entry["kind"] == "action" else 0), entry_id))
+    scored.sort(key=lambda item: (-item[0], item[1]))
+    allowed: list[dict] = []
+    blocked: list[tuple[dict, str]] = []
+    for _, entry_id in scored:
+        entry = help_entries()[entry_id]
+        reason = denial(user, entry)
+        if reason is None and len(allowed) < limit:
+            allowed.append(entry)
+        elif reason is not None and len(blocked) < 3:
+            blocked.append((entry, reason))
+    return Located(allowed, blocked)
+
+
+def explain_access(user: CurrentUser, entry: dict) -> dict | None:
+    """Erklärung für die Berechtigungs-Karte (nur Schlüssel; None = erreichbar)."""
+    reason = denial(user, entry)
+    if reason is None:
+        return None
+    return {"reason": reason, "permission": entry.get("permission") if reason == "permission_missing" else None,
+            "feature": entry.get("feature") if reason == "feature_not_booked" else None}
+
+
+def helpers(db: Session, user: CurrentUser, *, limit: int = 3) -> list[str]:
+    """Namen der Admins der eigenen Organisation (aktiv, mit Login) für «Wer helfen kann».
+    Geht nur an den Browser, nie an das Modell."""
+    from app.models import AppUser, TenantRole, UserRole
+
+    rows = db.execute(
+        select(AppUser.display_name)
+        .join(UserRole, (UserRole.user_id == AppUser.id) & (UserRole.tenant_id == AppUser.tenant_id))
+        .join(TenantRole, TenantRole.id == UserRole.role_id)
+        .where(
+            AppUser.tenant_id == user.current_tenant_id, TenantRole.tenant_id == user.current_tenant_id,
+            TenantRole.system_key == "admin",  # rbac-ok: nur Anzeige der Ansprechpersonen (Admins), keine Rechteprüfung
+            AppUser.is_active.is_(True), AppUser.login_enabled.is_(True), AppUser.left_at.is_(None), AppUser.id != user.user_id,
+        )
+        .order_by(AppUser.display_name)
+        .limit(limit)
+    ).scalars().all()
+    return [name for name in rows if name]

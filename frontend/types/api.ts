@@ -336,6 +336,9 @@ export type SubmissionAccessMode = "internal" | "link";
 export type SubmissionAssignment = {
   id: string;
   tenant_id: string;
+  // Klassifizierung (1.16, K5): gewählte Stufe und Mindeststufe; Abgabe-Dateien erben die wirksame
+  classification?: number;
+  classification_min?: number;
   title: string;
   description: string | null;
   public_slug: string;
@@ -701,6 +704,10 @@ export type FileOverviewItem = {
   scan_status?: string;
   // Markierung «Geteilt» (1.15): ein aktiver geteilter Link zeigt diese Datei gerade.
   shared_by_link?: boolean;
+  // Klassifizierung (1.16, K5): wirksame Stufe (0 öffentlich, 1 intern, 2 vertraulich);
+  // classification_context: "protocol"/"export" = folgt dem Protokoll bzw. Export (nicht änderbar)
+  classification?: number;
+  classification_context?: "protocol" | "export" | null;
   // Logisches Dokument (PDF-Ansicht, Status, Versionen) - fehlt/null bei Bildern, ZIPs usw.
   document?: DocumentSummary | null;
   // Every album this file belongs to (only populated on the unscoped GET /files listing).
@@ -748,6 +755,8 @@ export type PhotoAlbum = {
   is_shared: boolean;
   // Markierung «Geteilt» (1.15): aktiver geteilter Link der eigenen Organisation auf das Album.
   shared_by_link?: boolean;
+  // Klassifizierung (1.16, K5): Stufe des Albums = Album-Standard für neue Bilder
+  classification?: number;
   // Nur für den Besitzer: automatisch einsortierte Fotos, die noch freigegeben werden müssen.
   pending_share_count: number;
 };

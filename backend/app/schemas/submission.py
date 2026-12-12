@@ -218,6 +218,9 @@ class SubmissionAssignmentRead(PublicIdModel, SubmissionAssignmentBase):
     # Namen der Quelle (1.12.2, A-10): Liste bzw. Zyklus, auch ohne Leserecht auf Listen/Zyklen
     list_name: str | None = None
     cycle_config_name: str | None = None
+    # Klassifizierung (1.16, K5): gewählte Stufe und Mindeststufe; Abgabe-Dateien erben die wirksame
+    classification: int = 1
+    classification_min: int = 0
     created_at: datetime
     updated_at: datetime
 

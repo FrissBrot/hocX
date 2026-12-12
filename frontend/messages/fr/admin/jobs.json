@@ -400,6 +400,10 @@
         "title": "Synchronisation des cercles issus de listes",
         "description": "Recalcule chaque jour tous les cercles de lecture dont les membres proviennent d'une liste et corrige les écarts (p. ex. personnes sorties). Chaque modification de liste est déjà synchronisée à l'enregistrement."
       },
+      "assistant_cleanup": {
+        "title": "Nettoyer l'assistant IA",
+        "description": "Quotidien : supprime les lignes de comptage de l'assistant IA (sans questions ni réponses) après 90 jours."
+      },
       "event_attendance_sync": {
         "title": "Mettre à jour les présences des rendez-vous",
         "description": "Toutes les 15 minutes : met à jour les listes des rendez-vous ouverts avec présences (cercles, rôles, entrées et sorties, valeurs par défaut). Les vues en lecture affichent déjà les nouveaux invités."

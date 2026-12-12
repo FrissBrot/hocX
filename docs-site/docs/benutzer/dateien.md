@@ -69,6 +69,22 @@ Löschungen nach Datenschutzrecht, das Löschen einer ganzen Organisation, Aufbe
 das Löschen von Protokollen oder Abgaben samt Dateien gehen nicht über den Papierkorb: sie
 löschen sofort und schliessen Dateien im Papierkorb mit ein.
 
+## Stufe von Dateien {#stufe}
+
+Jede Datei hat eine Stufe: **Intern** (Standard) oder **Vertraulich**. Abweichend vom Standard
+steht die Stufe neben dem Dateinamen; in der Dokumentdetailansicht steht sie immer im Kopf.
+
+- **Vertraulich** sehen nur Personen, deren Rolle «Vertraulich» sieht und die mit dem zweiten
+  Faktor angemeldet sind – in der Liste, in der Vorschau, beim Herunterladen und in der Suche.
+- **Ändern:** in der Dokumentdetailansicht auf die Stufe klicken oder Dateien auswählen und
+  **Stufe ändern** wählen. Hochstufen darf, wer die Ablage verwalten darf. **Stufe senken** braucht
+  eine Begründung und die Bestätigung mit dem zweiten Faktor; die Änderung wird protokolliert.
+- Alle Fassungen eines Dokuments (Original, PDF-Ansicht, Vorschaubild) haben dieselbe Stufe.
+- Protokollexporte und Dateien eines Protokolls haben die Stufe des Protokolls bzw. ihres Inhalts
+  und lassen sich hier nicht ändern.
+- Eingereichte Dateien einer Abgabe haben mindestens die Stufe der Abgabe (siehe
+  [Abgabebox](abgabebox.md#stufe)).
+
 ## Gut zu wissen
 
 - Bilder gehören in den Bereich **Fotos** (siehe [Fotos und Alben](fotos.md)); ZIP-Archive bleiben normale Dateien ohne

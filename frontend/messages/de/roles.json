@@ -263,6 +263,12 @@
         "description": "Kreise aus Rollen und Personen anlegen, ändern und archivieren. Ein Lesekreis bestimmt, wer ein abgeschlossenes Protokoll lesen darf."
       }
     },
+    "assistant": {
+      "use": {
+        "label": "Assistent nutzen",
+        "description": "Darf den KI-Assistenten (Hilfe zur Bedienung von hocX) fragen, sofern die Organisation ihn eingeschaltet hat."
+      }
+    },
     "attendance": {
       "manage": {
         "label": "Anwesenheit erfassen",

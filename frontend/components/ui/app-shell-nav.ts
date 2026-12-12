@@ -221,6 +221,8 @@ export function buildSettingsNav(session: NavSession | null): SettingsGroup[] {
         // auch ohne Feature da (Design «Claude-Zugriff», Zustand «Nicht im Abo»): die Seite zeigt dann
         // den Hinweis mit Link auf «Abo & Nutzung» im Einstellungsrahmen statt ohne Navigation.
         ...(managesSettings ? [{ href: "/tenant-settings/claude", labelKey: "claudeAccess", icon: "spark" as const }] : []),
+        // KI-Assistent (1.16, A1 Hilfe): Opt-in der Organisation, Seite zeigt ohne Feature den Hinweis
+        ...(managesSettings ? [{ href: "/tenant-settings/assistant", labelKey: "assistant", icon: "assistant" as const }] : []),
         ...(can(session, "sharing.public") ? [{ href: "/shared-links", labelKey: "sharedLinks", icon: "share" as const }] : []),
         // Aktivitätsprotokoll ist ein eigenes Recht (activity.read, Plan «Berechtigungen» Phase 3)
         ...(can(session, "activity.read") ? [{ href: "/tenant-settings/activity", labelKey: "activity", icon: "history" as const }] : []),

@@ -263,6 +263,12 @@
         "description": "Créer, modifier et archiver des cercles composés de rôles et de personnes. Un cercle de lecture détermine qui peut lire un procès-verbal clôturé."
       }
     },
+    "assistant": {
+      "use": {
+        "label": "Utiliser l'assistant",
+        "description": "Peut poser des questions à l'assistant IA (aide à l'utilisation de hocX) si l'organisation l'a activé."
+      }
+    },
     "attendance": {
       "manage": {
         "label": "Saisir les présences",

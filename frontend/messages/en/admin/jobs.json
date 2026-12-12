@@ -400,6 +400,10 @@
         "title": "Sync of circles from lists",
         "description": "Recalculates every reading circle whose members come from a list once a day and corrects deviations (e.g. people who left). Every list change is already synced when it is saved."
       },
+      "assistant_cleanup": {
+        "title": "Clean up AI assistant",
+        "description": "Daily: deletes the AI assistant's counting rows (without questions or answers) after 90 days."
+      },
       "event_attendance_sync": {
         "title": "Update event attendance lists",
         "description": "Every 15 minutes: updates the lists of open events with attendance (circles, roles, joins and leaves, defaults). Read-only views already show new invitees until then."

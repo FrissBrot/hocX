@@ -20,6 +20,8 @@
 // Sitzungsablauf, Einstellungen/Profil), gemeinsame Bausteine (Dialoge, Toasts, Fehlertexte),
 // Login/Auth, Wartungs- und Ueberlast-Seiten.
 export const GLOBAL_NAMESPACES = [
+  // KI-Assistent (1.16): Knopf und Schublade in der Kopfzeile jeder Seite, Suche «Assistent fragen»
+  "assistant",
   "auth",
   "common",
   // Benachrichtigungen (1.11): Glocke in der Kopfzeile jeder Seite

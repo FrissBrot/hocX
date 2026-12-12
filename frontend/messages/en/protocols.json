@@ -821,7 +821,8 @@
     },
     "reason": {
       "fines": "fines",
-      "personnel": "joins and departures"
+      "personnel": "joins and departures",
+      "images": "confidential images"
     },
     "projectedMinimum": "Contains {reasons}: when closed, the protocol becomes at least «{level}».",
     "exceptionActive": "Contains {reasons} but stays «Internal»: the organisation and this meeting template allow it.",
