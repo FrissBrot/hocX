@@ -7,7 +7,6 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { MobileIcon } from "@/components/mobile/mobile-icons";
 import { dateParts, isTodoDone } from "@/components/mobile/mobile-utils";
-import { Modal } from "@/components/ui/modal";
 import { browserApiFetch } from "@/lib/api/client";
 import { connectionsHref } from "@/lib/calendar-feeds";
 import { toIntlLocale } from "@/lib/utils/format";
@@ -18,13 +17,14 @@ import { addDaysIso, dueInfo, firstName, todoAssignees } from "@/components/todo
 /** Höchstens so viele Einträge je Tag, der Rest als «+N». */
 const MAX_PER_DAY = 3;
 
+// Kalender als dritte Ansicht der Pendenzen-Seite (Entscheid 12.12.2026, 1.15; vorher ein Dialog).
+// Lädt erst, wenn jemand «Kalender» wählt (schlichtes import() in todo-list-view.tsx).
+
 type Props = {
-  open: boolean;
-  onClose: () => void;
   todos: TodoListItem[];
   today: string;
   nameById: Map<string, string>;
-  /** Pendenz öffnen (schliesst den Kalender vorher, kein Modal im Modal); ohne Recht nicht gesetzt. */
+  /** Pendenz öffnen; ohne Recht nicht gesetzt. */
   onOpenTodo?: (todo: TodoListItem) => void;
   /** Nur diese Pendenzen sind anklickbar (ohne: alle, sobald onOpenTodo gesetzt ist) */
   canOpenTodo?: (todo: TodoListItem) => boolean;
@@ -54,7 +54,7 @@ function gridDays(first: string): string[] {
   return Array.from({ length: total }, (_, index) => addDaysIso(start, index));
 }
 
-export function TodoCalendarModal({ open, onClose, todos, today, nameById, onOpenTodo, canOpenTodo }: Props) {
+export function TodoCalendarView({ todos, today, nameById, onOpenTodo, canOpenTodo }: Props) {
   const t = useTranslations("todos");
   const locale = useLocale();
   const [month, setMonth] = useState(() => monthStart(today));
@@ -63,7 +63,7 @@ export function TodoCalendarModal({ open, onClose, todos, today, nameById, onOpe
   const [events, setEvents] = useState<EventSummary[] | null>(null);
 
   useEffect(() => {
-    if (!open || !showEvents || events !== null) return;
+    if (!showEvents || events !== null) return;
     let cancelled = false;
     // Best effort: ohne Termine bleibt der Kalender mit den Pendenzen benutzbar
     browserApiFetch<EventSummary[]>("/api/events?limit=500")
@@ -76,7 +76,7 @@ export function TodoCalendarModal({ open, onClose, todos, today, nameById, onOpe
     return () => {
       cancelled = true;
     };
-  }, [open, showEvents, events]);
+  }, [showEvents, events]);
 
   const weekdays = useMemo(() => {
     const format = new Intl.DateTimeFormat(toIntlLocale(locale), { weekday: "short", timeZone: "UTC" });
@@ -134,18 +134,13 @@ export function TodoCalendarModal({ open, onClose, todos, today, nameById, onOpe
     .map((todo) => ({ todo, info: dueInfo(todo, today) }))
     .filter(({ info }) => (info.kind === "session" && !info.date) || info.kind === "submission");
 
-  const openAny = onOpenTodo
-    ? (todo: TodoListItem) => {
-        onClose();
-        onOpenTodo(todo);
-      }
-    : undefined;
+  const openAny = onOpenTodo;
   // Eingeschränkter Dialog (Status + eigene Notizen) nur für Pendenzen, die die Person öffnen darf
   const openFor = (todo: TodoListItem) => (openAny && (!canOpenTodo || canOpenTodo(todo)) ? openAny : undefined);
 
   const header = (
     <div className="todo-calendar-head">
-      <h2 className="todo-calendar-month">{dateParts.monthYear(month, locale)}</h2>
+      <h2 className="todo-calendar-month" aria-live="polite">{dateParts.monthYear(month, locale)}</h2>
       <div className="todo-calendar-nav">
         <button type="button" className="button-secondary button-icon" aria-label={t("v2.calendarPrev")} onClick={() => setMonth((cur) => shiftMonth(cur, -1))}>
           <MobileIcon name="chevronLeft" size={16} />
@@ -169,7 +164,11 @@ export function TodoCalendarModal({ open, onClose, todos, today, nameById, onOpe
   );
 
   return (
-    <Modal open={open} onClose={onClose} title={t("v2.calendarTitle")} size="fullscreen" header={header} headerActions={toggles} className="todo-calendar-modal">
+    <section className="todo-calendar-view" aria-label={t("v2.calendarTitle")}>
+      <div className="todo-calendar-toolbar">
+        {header}
+        {toggles}
+      </div>
       <div className="todo-calendar">
         <div className="todo-calendar-grid" role="grid" aria-label={dateParts.monthYear(month, locale)}>
           <div className="todo-calendar-row todo-calendar-weekdays" role="row">
@@ -243,7 +242,7 @@ export function TodoCalendarModal({ open, onClose, todos, today, nameById, onOpe
           </div>
         </aside>
       </div>
-    </Modal>
+    </section>
   );
 }
 

@@ -1,7 +1,7 @@
 import { test, expect, APIRequestContext, Page } from "@playwright/test";
 
 // Pendenzen v2: Liste nach Fälligkeit, Board je Person (Neuzuweisen per Menü und per Ziehen),
-// Kalender-Dialog. Screenshots Light/Dark, 1440 und 390 px (390 zeigt die Mobile-Ansicht).
+// Kalender als Ansicht. Screenshots Light/Dark, 1440 und 390 px (390 zeigt die Mobile-Ansicht).
 
 function isoDay(offset: number): string {
   return new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
@@ -86,20 +86,27 @@ test("Pendenzen v2: Liste, Board und Kalender", async ({ request, page }) => {
     await expect(unassignedColumn).toBeVisible();
     await page.screenshot({ path: "test-results/todos-v2-board-dark-1440.png" });
 
-    // Kalender-Dialog
+    // Kalender als dritte Ansicht (1.15): lädt erst bei Wahl, Tastatur über den Umschalter
     for (const theme of ["dark", "light"]) {
       if (theme === "light") await setTheme(page, "light");
-      await page.getByRole("button", { name: "Kalender" }).click();
-      const dialog = page.getByRole("dialog", { name: "Pendenzen-Kalender" });
-      await expect(dialog).toBeVisible();
-      await expect(dialog.locator(".todo-calendar-day-today")).toContainText(`V2 heute ${suffix}`);
-      await expect(dialog.locator(".todo-calendar-side")).toContainText(`V2 überfällig ${suffix}`);
-      await expect(dialog.getByRole("link", { name: /In Apple oder Google Kalender abonnieren/ })).toBeVisible();
+      await page.getByPlaceholder("Pendenzen durchsuchen").fill(`${suffix}`);
+      await page.getByRole("tab", { name: "Kalender" }).click();
+      const calendar = page.getByRole("region", { name: "Pendenzen-Kalender" });
+      await expect(calendar).toBeVisible();
+      await expect(calendar.locator(".todo-calendar-day-today")).toContainText(`V2 heute ${suffix}`);
+      await expect(calendar.locator(".todo-calendar-side")).toContainText(`V2 überfällig ${suffix}`);
+      await expect(calendar.getByRole("link", { name: /In Apple oder Google Kalender abonnieren/ })).toBeVisible();
       await page.screenshot({ path: `test-results/todos-v2-calendar-${theme}-1440.png` });
-      await dialog.getByRole("button", { name: "Termine", exact: true }).click();
-      await expect(dialog.getByRole("button", { name: "Termine", exact: true })).toHaveAttribute("aria-pressed", "false");
-      await page.keyboard.press("Escape");
-      await expect(dialog).toBeHidden();
+      await calendar.getByRole("button", { name: "Termine", exact: true }).click();
+      await expect(calendar.getByRole("button", { name: "Termine", exact: true })).toHaveAttribute("aria-pressed", "false");
+      // Zurück zur Liste per Tastatur (Pfeil nach links im Umschalter)
+      await page.getByRole("tab", { name: "Kalender" }).focus();
+      await page.keyboard.press("ArrowLeft");
+      await page.keyboard.press("ArrowLeft");
+      await expect(page.getByRole("tab", { name: "Liste" })).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(calendar).toBeHidden();
+      await expect(table.locator(".todo-v2-group-overdue")).toBeVisible();
     }
 
     // 390 px: Mobile-Ansicht der Pendenzen bleibt bestehen
