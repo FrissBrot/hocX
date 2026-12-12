@@ -91,7 +91,10 @@
     "totpDoneText": "Dès votre prochaine connexion, vous pourrez aussi utiliser un code de l'application. Vous recevrez un e-mail de sécurité.",
     "makeDefault": "Par défaut à la connexion : {method}",
     "cooldownTitle": "Nouveau facteur : délai de protection de 24 heures",
-    "cooldownNotice": "Un second facteur supplémentaire a été ajouté. Jusqu'au {until}, tu ne peux ni supprimer d'autres facteurs ni modifier l'e-mail de connexion, et tu confirmes les actions sensibles uniquement avec tes facteurs précédents. Si ce n'était pas toi, utilise le lien « Ce n'était pas moi » de l'e-mail."
+    "cooldownNotice": "Un second facteur supplémentaire a été ajouté. Jusqu'au {until}, tu ne peux ni supprimer d'autres facteurs ni modifier l'e-mail de connexion, et tu confirmes les actions sensibles uniquement avec tes facteurs précédents. Si ce n'était pas toi, utilise le lien « Ce n'était pas moi » de l'e-mail.",
+    "passkeyLocked": "Bloquée",
+    "passkeySynced": "Synchronisée",
+    "passkeyDeviceBound": "Sur cet appareil uniquement"
   },
   "mfaAdminModal": {
     "loadFailed": "Les données MFA n'ont pas pu être chargées",
@@ -201,7 +204,8 @@
     "login_credentials_required": "Pour se connecter, le compte a besoin d’une adresse e-mail et d’un mot de passe.",
     "left_before_joined": "La date de sortie ne peut pas précéder la date d’entrée.",
     "password_without_login": "Un mot de passe n’existe qu’avec une connexion. Activez d’abord la connexion.",
-    "roles_ambiguous": "Indiquez soit des rôles, soit un rôle standard, mais pas les deux."
+    "roles_ambiguous": "Indiquez soit des rôles, soit un rôle standard, mais pas les deux.",
+    "passkey_locked": "Votre passkey a été bloquée par précaution. Un admin de votre organisation peut réinitialiser votre accès."
   },
   "grace": {
     "title": "Le second facteur devient obligatoire",

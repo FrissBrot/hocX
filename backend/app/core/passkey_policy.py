@@ -57,7 +57,10 @@ def has_passkey(db: Session, user_id: int) -> bool:
     from app.models import UserMfaFactor
 
     return db.scalar(
-        select(UserMfaFactor.id).where(UserMfaFactor.user_id == user_id, UserMfaFactor.factor_type == "webauthn").limit(1)
+        # Gesperrte Passkeys (Zähler lief zurück, B-03) zählen nicht
+        select(UserMfaFactor.id).where(
+            UserMfaFactor.user_id == user_id, UserMfaFactor.factor_type == "webauthn", UserMfaFactor.locked_at.is_(None),
+        ).limit(1)
     ) is not None
 
 

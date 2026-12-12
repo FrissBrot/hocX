@@ -5,9 +5,9 @@
   "repository_url": "https://github.com/FrissBrot/hocX",
   "report_url": "https://github.com/FrissBrot/hocX/security/advisories/new",
   "register": {
-    "umgesetzt": 50,
+    "umgesetzt": 52,
     "teilweise": 16,
-    "geplant": 10,
+    "geplant": 8,
     "akzeptiert": 8,
     "offen": 18,
     "total": 102

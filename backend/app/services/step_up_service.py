@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from fastapi import HTTPException, Response, status
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.auth_security import action_confirm
@@ -20,7 +21,7 @@ from app.core.rate_limit import consume_attempt, release_attempt
 from app.core.secret_crypto import decrypt_secret
 from app.core.security import CurrentUser, issue_session_cookie, verify_password
 from app.core.totp import verify_totp_code
-from app.core.webauthn import WebauthnError, build_assertion_options, generate_challenge, verify_assertion
+from app.core.webauthn import build_assertion_options, generate_challenge
 from app.models import AppUser, AuthSession, UserMfaFactor
 from app.schemas.step_up import StepUpOptionsRead, StepUpRead, StepUpRequest
 from app.schemas.mfa import PasskeyAssertionStartRead
@@ -50,7 +51,8 @@ class StepUpService:
         """Faktoren, die bestätigen dürfen: ein neuer Faktor in der Abkühlzeit (1.13, TM-14) nicht,
         solange ein älterer da ist - sonst diente ein abgefangen hinzugefügter Faktor sofort als
         Bestätigung für Export, Claude-Verbindung, Passwort oder Sicherheitsregeln."""
-        all_factors = self.mfa._list_factors(db, user_id)
+        # Gesperrte Passkeys (Zähler lief zurück, B-03) bestätigen nie
+        all_factors = [factor for factor in self.mfa._list_factors(db, user_id) if factor.locked_at is None]
         if passkey_policy.passkey_only(db, user_id):
             # Passkey-Pflicht: nur Passkeys bestätigen. Ältere TOTP-Faktoren zählen hier nicht als
             # «älterer Faktor» - sonst sperrte die Abkühlung des ersten Passkeys (Pflicht-Konto mit
@@ -134,7 +136,8 @@ class StepUpService:
         raise self._fail(user, "totp", "totp_invalid", "Der TOTP-Code ist nicht gültig")
 
     def _verify_passkey(self, db: Session, user: CurrentUser, flow_token: str, credential: dict[str, Any]) -> None:
-        flow = self.mfa._load_flow(flow_token, expected_kind="step_up_passkey")
+        # Vorgang einmalig verbrauchen (B-03): eine Challenge gilt für genau einen Versuch
+        flow = self.mfa._take_flow(flow_token, expected_kind="step_up_passkey")
         if int(flow["user_id"]) != user.user_id:
             raise self._fail(user, "passkey", "mfa_flow_invalid", "Ungültiger Vorgang")
         attempt = consume_factor_attempt(user.user_id, kind="passkey")
@@ -143,19 +146,20 @@ class StepUpService:
         if isinstance(credential_id, str) and credential_id:
             factor = next((item for item in self._factors(db, user.user_id, factor_type="webauthn")
                            if item.webauthn_credential_id == credential_id and item.webauthn_rp_id == str(flow["rp_id"])), None)
+        if factor is not None:
+            # Zeilensperre wie im Login: gleichzeitige Prüfungen überschreiben den Zähler nicht gegenseitig
+            factor = db.scalar(
+                select(UserMfaFactor).where(UserMfaFactor.id == factor.id, UserMfaFactor.locked_at.is_(None))
+                .with_for_update().execution_options(populate_existing=True)
+            )
         if factor is None or not factor.webauthn_public_key_pem:
             raise self._fail(user, "passkey", "passkey_unknown", "Unbekannte Passkey-Anmeldung")
         try:
-            result = verify_assertion(
-                credential, expected_challenge=str(flow["challenge"]), expected_origin=str(flow["origin"]), expected_rp_id=str(flow["rp_id"]),
-                public_key_pem=factor.webauthn_public_key_pem, stored_sign_count=factor.webauthn_sign_count or 0, expected_credential_id=credential_id,
-            )
-        except WebauthnError as exc:
-            raise self._fail(user, "passkey", "passkey_invalid", str(exc)) from exc
-        factor.webauthn_sign_count = result.sign_count
-        factor.last_used_at = datetime.now(UTC)
+            self.mfa.check_passkey_assertion(db, factor, flow, credential, context="step_up")
+        except HTTPException as exc:
+            # Keine Prüfdetails an den Client (B-03)
+            raise self._fail(user, "passkey", "passkey_invalid", "Der Passkey konnte nicht geprüft werden") from exc
         db.commit()
-        self.mfa._delete_flow(flow_token)
         refund_factor_attempt(attempt)
 
     def _verify_password(self, db: Session, user: CurrentUser, password: str) -> None:

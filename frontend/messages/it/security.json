@@ -91,7 +91,10 @@
     "totpDoneText": "Dal prossimo accesso potrai usare anche un codice dell'app. Riceverai un'e-mail di sicurezza.",
     "makeDefault": "Predefinito per l'accesso: {method}",
     "cooldownTitle": "Nuovo fattore: periodo di protezione di 24 ore",
-    "cooldownNotice": "È stato aggiunto un ulteriore secondo fattore. Fino al {until} non puoi rimuovere altri fattori né modificare l'e-mail di accesso, e confermi le azioni sensibili solo con i fattori precedenti. Se non sei stato tu, usa il link «Non sono stato io» nell'e-mail."
+    "cooldownNotice": "È stato aggiunto un ulteriore secondo fattore. Fino al {until} non puoi rimuovere altri fattori né modificare l'e-mail di accesso, e confermi le azioni sensibili solo con i fattori precedenti. Se non sei stato tu, usa il link «Non sono stato io» nell'e-mail.",
+    "passkeyLocked": "Bloccata",
+    "passkeySynced": "Sincronizzata",
+    "passkeyDeviceBound": "Solo su questo dispositivo"
   },
   "mfaAdminModal": {
     "loadFailed": "Impossibile caricare i dati MFA",
@@ -201,7 +204,8 @@
     "login_credentials_required": "Per accedere l’account ha bisogno di un indirizzo e-mail e di una password.",
     "left_before_joined": "La data di uscita non può precedere la data di entrata.",
     "password_without_login": "Una password esiste solo insieme a un accesso. Attiva prima l’accesso.",
-    "roles_ambiguous": "Indica ruoli oppure un ruolo standard, non entrambi."
+    "roles_ambiguous": "Indica ruoli oppure un ruolo standard, non entrambi.",
+    "passkey_locked": "La tua passkey è stata bloccata per sicurezza. Un admin della tua organizzazione può reimpostare il tuo accesso."
   },
   "grace": {
     "title": "Il secondo fattore diventa obbligatorio",

@@ -570,7 +570,12 @@ class UserMfaFactor(Base, TimestampMixin, UpdatedAtMixin):
         JSONB, nullable=False, server_default=text("'[]'::jsonb"), default=list
     )
     last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    # Gesperrt, weil der Zähler zurücklief (0205, admin_mfa_service, Systemcheck admin_passkeys)
+    # Backup-Flags (1080, B-04): BE = synchronisierbar (fest je Schlüssel), BS = gerade synchronisiert;
+    # NULL = unbekannt (Faktor von vor 1.15, die nächste Anmeldung füllt sie)
+    webauthn_backup_eligible: Mapped[bool | None] = mapped_column(Boolean)
+    webauthn_backup_state: Mapped[bool | None] = mapped_column(Boolean)
+    # Gesperrt, weil der Zähler zurücklief (0205 Plattform-Admins, ab 1.15 auch Organisationskonten;
+    # admin_mfa_service/mfa_service, Systemcheck admin_passkeys)
     locked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # 0802 (1.13, TM-14): «Das war ich nicht» im Hinweis «Neuer Faktor» (nur Hash) und 24 h Abkühlung
     # für einen Faktor aus neuer Sitzung/unbekanntem Gerät eines Kontos, das schon einen Faktor hatte

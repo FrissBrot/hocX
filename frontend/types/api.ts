@@ -196,6 +196,11 @@ export type MfaFactor = {
   last_used_at: string | null;
   /** Neuer Faktor in der Abkühlzeit (1.13): bis dann keine anderen Faktoren entfernen, keine Login-Adresse ändern */
   cooldown_until?: string | null;
+  /** Passkey (1.15): synchronisierbar (BE) bzw. gerade synchronisiert (BS); null = unbekannt */
+  backup_eligible?: boolean | null;
+  backup_state?: boolean | null;
+  /** Gesperrt, weil der Zähler zurücklief (möglicher Klon) */
+  locked?: boolean;
 };
 
 export type UserMfaOverview = {
