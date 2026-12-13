@@ -279,6 +279,9 @@ class ProtocolElementBlockRead(BaseModel):
     display_snapshot_json: dict | None = None
     tracked_dirty: bool = False
     tracked_baseline_content: str | None = None
+    # Blöcke im Editor (1.16, Migration 1320): Herkunft und ob ein Vorlagen-Block hier angepasst ist
+    origin: Literal["template", "protocol"] = "template"
+    config_customized: bool = False
 
 
 class ProtocolElementRead(BaseModel):
@@ -325,6 +328,37 @@ class ProtocolElementOrderRead(BaseModel):
     elements: list[ProtocolElementOrderEntry]
 
 
+class ProtocolElementBlockCreate(BaseModel):
+    """Block nur in diesem Protokoll anlegen (1.16). Erlaubte Typen prüft der Service (422)."""
+    element_type: str = Field(max_length=40)
+    title: str | None = Field(default=None, max_length=1000)
+    after_block_id: uuid.UUID | None = None
+
+
+class ProtocolElementBlockOrderUpdate(BaseModel):
+    """Vollständige neue Reihenfolge der Blöcke eines Traktandums plus die erwartete (409 bei Abweichung)."""
+    block_ids: list[uuid.UUID] = Field(min_length=1, max_length=500)
+    expected_block_ids: list[uuid.UUID] = Field(max_length=500)
+
+
+class ProtocolElementBlockOrderRead(BaseModel):
+    block_ids: list[uuid.UUID]
+
+
+class ProtocolElementBlockSettingsUpdate(BaseModel):
+    """Einstellungen eines Blocks im Editor (Whitelist; welche je Typ gelten, prüft der Service).
+    Ungesetzte Felder bleiben unverändert."""
+    model_config = ConfigDict(extra="forbid")
+
+    block_title: str | None = Field(default=None, max_length=1000)
+    export_visible: bool | None = None
+    title_as_subtitle: bool | None = None
+    todo_due_tag_filter: str | None = Field(default=None, max_length=500)
+    event_filter: dict | None = None
+    event_display: dict[str, bool] | None = None
+    expected_config_version: int | None = None
+
+
 class TemplateChangeOrderEntry(BaseModel):
     element_id: uuid.UUID
     template_element_id: uuid.UUID
@@ -334,8 +368,13 @@ class TemplateChangeOrderEntry(BaseModel):
 class TemplateChangeRead(BaseModel):
     """Eine Traktanden-Abweichung gegenüber der Vorlage; welche Felder gesetzt sind, hängt von kind ab."""
     key: str
-    kind: Literal["added", "renamed", "visibility", "order"]
+    kind: Literal["added", "renamed", "visibility", "order", "block_added", "block_config"]
     element_id: uuid.UUID | None = None
+    # Blöcke (1.16): block_added / block_config
+    block_id: uuid.UUID | None = None
+    block_type: str | None = None
+    block_title: str | None = None
+    changed_fields: list[str] | None = None
     template_element_id: uuid.UUID | None = None
     title: str | None = None
     after_template_element_id: uuid.UUID | None = None

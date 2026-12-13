@@ -1778,6 +1778,7 @@ class ProtocolElementBlock(Base, TimestampMixin):
         Index("idx_protocol_element_block_element_definition", "element_definition_id"),
         Index("idx_protocol_element_block_render_type", "render_type_id"),
         Index("idx_protocol_element_block_template_element_block", "template_element_block_id"),
+        CheckConstraint("origin IN ('template', 'protocol')", name="ck_protocol_element_block_origin"),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
@@ -1804,6 +1805,12 @@ class ProtocolElementBlock(Base, TimestampMixin):
     # Zählt jede Änderung von configuration_snapshot_json (Trigger, Migration 0149) - optimistische
     # Sperre des Konfigurations-PATCH. FetchedValue: nach jedem UPDATE neu laden.
     config_version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"), server_onupdate=FetchedValue())
+    # Herkunft (1320): template (aus der Vorlage) | protocol (im Editor angelegt, löschbar, der Abgleich behält ihn)
+    origin: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'template'"), default="template")
+    # Vorlagen-Block in diesem Protokoll angepasst (Titel, im PDF, Einstellungen): der Abgleich überschreibt ihn nicht
+    config_customized: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("FALSE"), default=False)
+    # Stand der Vorlage beim ersten Anpassen: {"block_title", "export_visible", "config"} für «zurücksetzen»
+    template_config_snapshot: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
 
 
 Index("idx_protocol_element_block_render", ProtocolElementBlock.protocol_element_id, text("COALESCE(render_order, sort_index)"))

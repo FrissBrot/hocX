@@ -125,6 +125,20 @@
         "fr": "Si une notification concerne un contenu confidentiel, l’e-mail ne contient qu’une indication neutre et le lien vers hocX – sans titre, nom, montant ni date. Les notifications dans hocX ne mentionnent pas non plus de titres confidentiels, et la recherche de photos ne trouve rien grâce à eux.",
         "it": "Se una notifica riguarda un contenuto confidenziale, l’e-mail contiene solo un’indicazione neutra e il link a hocX – senza titolo, nome, importo o data. Nemmeno le notifiche in hocX indicano titoli confidenziali, e la ricerca di foto non trova nulla tramite essi."
       }
+    },
+    {
+      "title": {
+        "de": "Blöcke direkt im Protokoll",
+        "en": "Blocks right in the protocol",
+        "fr": "Blocs directement dans le procès-verbal",
+        "it": "Blocchi direttamente nel verbale"
+      },
+      "text": {
+        "de": "Im Protokoll-Editor lassen sich jetzt Blöcke hinzufügen (Text, Pendenzen, Bild, Terminliste), verschieben, aus dem PDF nehmen und einstellen – nur für dieses Protokoll. Blöcke aus der Vorlage lassen sich anpassen und wieder zurücksetzen; beim Abschliessen übernehmen Sie neue und angepasste Blöcke auf Wunsch in die Vorlage.",
+        "en": "In the protocol editor you can now add blocks (text, to-dos, image, event list), move them, leave them out of the PDF and adjust them – for this protocol only. Blocks from the template can be adjusted and reset; when finishing, you can add new and adjusted blocks to the template if you wish.",
+        "fr": "Dans l'éditeur de procès-verbal, vous pouvez désormais ajouter des blocs (texte, tâches, image, liste d'événements), les déplacer, les retirer du PDF et les régler – pour ce procès-verbal uniquement. Les blocs du modèle peuvent être adaptés puis rétablis ; à la clôture, vous reprenez si vous le souhaitez les blocs nouveaux et adaptés dans le modèle.",
+        "it": "Nell'editor del verbale ora si possono aggiungere blocchi (testo, attività, immagine, elenco eventi), spostarli, escluderli dal PDF e impostarli – solo per questo verbale. I blocchi del modello si possono adattare e ripristinare; alla chiusura potete riprendere nel modello i blocchi nuovi e adattati."
+      }
     }
   ]
 }

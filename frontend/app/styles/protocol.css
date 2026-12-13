@@ -3608,3 +3608,11 @@ button.protocol-inline-title:hover { text-decoration: underline dotted var(--mut
 /* Sammelpendenz (1.14): statt der Personenwahl Fortschritt und Namen (Personen im Pendenzen-Dialog) */
 .todo-inline-collective { flex: none; width: 170px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-sm); color: var(--muted); }
 
+/* Blöcke im Editor (1.16): Kopf-Aktionen, «Block hinzufügen», Einstellungen */
+.protocol-block-head-actions { display: flex; align-items: center; gap: var(--space-1); }
+.protocol-block-origin { margin-left: var(--space-2); }
+.protocol-add-block { margin-top: var(--space-1); }
+.protocol-add-block-menu { width: min(360px, calc(100vw - var(--space-6))); }
+.protocol-add-block-item { display: grid; gap: 2px; text-align: left; }
+.protocol-add-block-note { margin: var(--space-2) var(--space-3) 0; }
+.protocol-block-settings-group { display: grid; gap: var(--space-2); min-width: 0; margin: 0; padding: 0; border: 0; }

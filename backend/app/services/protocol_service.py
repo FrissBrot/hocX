@@ -1380,6 +1380,9 @@ class ProtocolService:
         payloads: dict[tuple[int, str, int | None], dict] = {}
         for row in rows:
             block = row.ProtocolElementBlock
+            if block.origin == "protocol":
+                # Im Editor angelegt (1.16): gehört zu keinem Baustein-Block der Vorlage
+                continue
             block_config = block.configuration_snapshot_json or {}
             source_sort_index = int(block_config.get("source_sort_index") or block.sort_index)
             repeat_source_type = str(block_config.get("repeat_source_type") or "") or None
@@ -1509,6 +1512,8 @@ class ProtocolService:
             )
         todos: list[ProtocolTodo] = []
         for todo, block in db.execute(query).all():
+            if block.origin == "protocol":
+                continue  # im Editor angelegt (1.16): kein Baustein-Block der Vorlage
             block_config = block.configuration_snapshot_json or {}
             source_sort_index = int(block_config.get("source_sort_index") or block.sort_index)
             row_repeat_source_type = str(block_config.get("repeat_source_type") or "") or None
@@ -2108,6 +2113,10 @@ class ProtocolService:
         for block in old_blocks:
             if block.id in matched_ids:
                 continue
+            if block.origin == "protocol":
+                # Im Editor angelegt (1.16): nie löschen, Platz unten (_restore_block_order)
+                summary["kept_blocks"] += 1
+                continue
             if self._block_has_content(db, block, type_codes.get(block.element_type_id)):
                 block.sort_index = next_block_sort_index
                 block.render_order = next_block_sort_index
@@ -2118,10 +2127,28 @@ class ProtocolService:
                 summary["removed_blocks"] += 1
             db.flush()
 
+        self._restore_block_order(db, old.id, old_blocks)
         db.delete(fresh)
         db.flush()
         old.sort_index = target_sort_index
         db.flush()
+
+    def _restore_block_order(self, db: Session, element_id: int, old_blocks: list[ProtocolElementBlock]) -> None:
+        """Blöcke aus dem Editor (1.16) bleiben nach dem Abgleich hinter ihrem bisherigen Vorgänger."""
+        from app.services.protocol_block_service import resequence_blocks
+
+        local = [block for block in old_blocks if block.origin == "protocol"]
+        if not local:
+            return
+        current = self._element_blocks(db, element_id)
+        local_ids = {block.id for block in local}
+        result = [block for block in current if block.id not in local_ids]
+        for index, block in enumerate(old_blocks):
+            if block.id not in local_ids:
+                continue
+            anchor = next((entry for entry in reversed(old_blocks[:index]) if entry in result), None)
+            _insert_after(result, block, anchor)
+        resequence_blocks(db, result)
 
     def _merge_synced_block(
         self,
@@ -2131,8 +2158,12 @@ class ProtocolService:
         fresh: ProtocolElementBlock,
         type_codes: dict[int, str],
     ) -> None:
+        from app.services.protocol_block_service import ProtocolBlockService, template_state
+
         code = type_codes.get(fresh.element_type_id)
         old_config = dict(old.configuration_snapshot_json or {})
+        # Im Protokoll angepasster Vorlagen-Block (1.16): Titel, im PDF und Einstellungen bleiben
+        customized_state = template_state(old) if old.config_customized else None
         for attr in (
             "element_definition_id",
             "render_type_id",
@@ -2151,6 +2182,8 @@ class ProtocolService:
         old.configuration_snapshot_json = _sync_merge_block_config(
             old_config, dict(fresh.configuration_snapshot_json or {}), code
         )
+        if customized_state is not None:
+            ProtocolBlockService().keep_customization(old, customized_state)
 
         if code in ("text", "static_text"):
             # Unveränderte Vorgabetexte (und nicht bearbeitbare feste Texte) folgen der

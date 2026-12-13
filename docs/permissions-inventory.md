@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1036 (Plattform-Admin: 251)
-- Mandanten-Routen mit Rechteprüfung: 642
+- Routen gesamt: 1040 (Plattform-Admin: 251)
+- Mandanten-Routen mit Rechteprüfung: 646
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 134
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 9
 - Routen, die Dateiinhalt ausliefern: 42
@@ -668,12 +668,16 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/protocol-element-blocks/{protocol_element_block_id}/list-snapshot/sync` | meetings.edit |
 | `POST /api/protocol-element-blocks/{protocol_element_block_id}/list-snapshot/undo` | meetings.edit |
 | `PATCH /api/protocol-element-blocks/{protocol_element_block_id}/matrix-cells` | meetings.edit |
+| `POST /api/protocol-element-blocks/{protocol_element_block_id}/reset-to-template` | meetings.edit |
 | `POST /api/protocol-element-blocks/{protocol_element_block_id}/rows/{row_id}/accept-tracked-change` | meetings.edit |
+| `PATCH /api/protocol-element-blocks/{protocol_element_block_id}/settings` | meetings.edit |
 | `PUT /api/protocol-element-blocks/{protocol_element_block_id}/text` | meetings.edit |
 | `POST /api/protocol-element-blocks/{protocol_element_block_id}/text/accept-tracked-changes` | meetings.edit |
 | `GET /api/protocol-element-blocks/{protocol_element_block_id}/todos` | meetings.read |
 | `POST /api/protocol-element-blocks/{protocol_element_block_id}/todos` | meetings.edit |
 | `PATCH /api/protocol-elements/{protocol_element_id}` | meetings.edit |
+| `PUT /api/protocol-elements/{protocol_element_id}/block-order` | meetings.edit |
+| `POST /api/protocol-elements/{protocol_element_id}/blocks` | meetings.edit |
 | `POST /api/protocol-elements/{protocol_element_id}/blocks/from-event` | meetings.edit |
 | `DELETE /api/protocol-images/{image_id}` | meetings.edit |
 | `PATCH /api/protocol-images/{image_id}` | meetings.edit |

@@ -97,3 +97,42 @@ gesperrt (409), höchstens 500 Zeichen. Broadcast der Bildliste unter `block-<id
 `protocol_accordion_enabled`/`protocol_wheel_enabled` sind aus Session und `CurrentUser`
 entfernt. `PATCH /api/users/me` akzeptiert sie in 1.6 noch und ignoriert sie; in 1.7 entfernen
 (`UserSelfUpdate`). Gespeicherte Werte in `external_identity_json` bleiben unbeachtet liegen.
+
+## Blöcke im Protokoll (1.16, Migration 1320)
+
+Spalten an `protocol_element_block` (keine neue Tabelle, RLS über die Elternkette):
+
+- `origin`: `template` | `protocol` (im Editor angelegt). Bestand: `template`; Textblöcke
+  `agenda_custom_block` in Traktanden ohne Vorlagenbezug: `protocol`.
+- `config_customized`, `template_config_snapshot`: Vorlagen-Block in diesem Protokoll angepasst; der
+  Snapshot (Titel, `export_visible`, Einstellungs-Schlüssel) ist der Stand der Vorlage für «zurücksetzen».
+
+Dienst `services/protocol_block_service.py` (Whitelist `SETTINGS_KEYS` je Typ, erlaubte Typen
+`EDITOR_BLOCK_TYPES` = text, todo, image, event_list). Routen (`meetings.edit`, offenes Protokoll,
+eigener Mandant, Blocksperre wie beim Block-PATCH):
+
+| Route | Zweck |
+|---|---|
+| `POST /api/protocol-elements/{id}/blocks` | Block anlegen (`element_type`, `title`, `after_block_id`), Rate-Limit wie Traktandum |
+| `PUT /api/protocol-elements/{id}/block-order` | atomar sortieren, 409 `order_conflict` mit `block_ids` |
+| `PATCH /api/protocol-element-blocks/{id}/settings` | einstellen; 422 `setting_not_allowed`/`invalid_setting`, 409 `config_conflict` |
+| `POST /api/protocol-element-blocks/{id}/reset-to-template` | Vorlagenstand wiederherstellen (409 `not_customized`) |
+| `DELETE /api/protocol-element-blocks/{id}` | nur `origin = protocol` (und Termin-Blöcke «Pro Termin»), sonst 409 `template_block` |
+
+Live: `structure_changed` mit `reason` `block_added`, `block_deleted`, `block_order`, `block_settings`
+(Editor lädt die Elemente neu). Der Titel-PATCH (Titel am Ort) markiert Vorlagen-Blöcke ebenfalls
+als angepasst.
+
+Abgleich (`ProtocolService._merge_synced_element`): Blöcke mit `origin = protocol` bleiben hinter
+ihrem bisherigen Vorgänger; angepasste Blöcke behalten Titel, `export_visible` und Einstellungen,
+der Snapshot folgt der Vorlage. Vorprotokoll-Übernahmen (`_previous_block_payloads`, offene
+Pendenzen) ignorieren Blöcke aus dem Protokoll.
+
+Abweichungen: `block_added` (Block aus dem Protokoll in einem Vorlagen-Traktandum) und
+`block_config` (`changed_fields`: title, export_visible, settings). Übernahme: Baustein nur für diese
+Vorlage (Kopie bei Bibliothek/mehrfacher Nutzung), neuer Baustein-Block am Ende bzw. Titel und
+Einstellungen in den Baustein-Block, `export_visible`/`title_as_subtitle` als `block_overrides` des
+Vorlagen-Traktandums. Ein neues Traktandum nimmt alle seine Blöcke mit.
+
+PDF (`documents/providers/protocol.py`, `_apply_block_title_rule`): Blocktitel nur, wenn gesetzt,
+`title_as_subtitle` nicht aus und ungleich dem Traktandentitel (ohne Gross/klein, Leerzeichen).

@@ -95,6 +95,26 @@ import { hasOnlyFineBlocks, isFineBlock } from "@/lib/protocol/fine-blocks";
 import { useFinesEnabled } from "@/lib/fines";
 import { ProtocolReadingCircle } from "@/components/protocol/protocol-reading-circle";
 import { ProtocolClassification } from "@/components/classification/protocol-classification";
+import type { EditorBlockType } from "@/components/protocol/protocol-block-actions";
+import type { BlockSettingsPatch } from "@/components/protocol/protocol-block-settings";
+
+/** Nach Einstellen/Zurücksetzen nur Titel, Ausgabe, Konfiguration und Herkunft übernehmen: die
+ * Einzelantwort der API trägt keine Typcodes und keine Inhalte (Text, Anzeige, Pendenz). */
+function mergeBlockSettings(block: ProtocolElement["blocks"][number], updated: ProtocolElement["blocks"][number]): ProtocolElement["blocks"][number] {
+  return {
+    ...block,
+    title_snapshot: updated.title_snapshot,
+    display_title_snapshot: updated.display_title_snapshot,
+    block_title_snapshot: updated.block_title_snapshot,
+    export_visible_snapshot: updated.export_visible_snapshot,
+    configuration_snapshot_json: updated.configuration_snapshot_json,
+    config_version: updated.config_version,
+    origin: updated.origin,
+    config_customized: updated.config_customized,
+  };
+}
+
+type BlockSettingsComponent = typeof import("@/components/protocol/protocol-block-settings").ProtocolBlockSettings;
 
 type ProtocolEditorProps = {
   protocol: ProtocolSummary;
@@ -588,6 +608,9 @@ export function ProtocolEditor({
   // Editing mode derived from status and role
   const forceEditable = !forceReadOnly && (protocolStatus === "geplant" || protocolStatus === "durchgeführt");
   const isReadOnly = forceReadOnly || protocolStatus === "abgeschlossen";
+  // Blöcke einstellen (1.16): nachgeladener Dialog und der Block, der gerade eingestellt wird
+  const [BlockSettings, setBlockSettings] = useState<BlockSettingsComponent | null>(null);
+  const [settingsBlockId, setSettingsBlockId] = useState<string | null>(null);
   // Hinweis «Vorlage wurde geändert»: bestehenden Abgleich (Rückfrage mit Vorschau) auslösen,
   // danach neu laden - Blöcke wurden ersetzt/ergänzt (wie beim Abgleich durch andere).
   const runTemplateSync = useTemplateSync();
@@ -1391,6 +1414,99 @@ export function ProtocolEditor({
       showToast(err instanceof Error ? err.message : t("blockRenameFailed"), "error");
       return false;
     }
+  }
+
+  // ── Blöcke im Editor (1.16): anlegen, löschen, sortieren, einstellen ─────────────────────────
+  // Nur in diesem Protokoll; der Server verteilt structure_changed an andere Editoren.
+  async function addBlock(elementId: string, type: EditorBlockType) {
+    try {
+      const created = await browserApiFetch<ProtocolElement["blocks"][number]>(`/api/protocol-elements/${elementId}/blocks`, {
+        method: "POST",
+        body: JSON.stringify({ element_type: type }),
+      });
+      await reloadElementsFromServer();
+      // Text und Pendenzen gleich zum Schreiben öffnen, die übrigen einstellen
+      if (type === "text" || type === "todo") activateBlock(created.id);
+      else await openBlockSettings(created.id);
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : t("blocks.addFailed"), "error");
+    }
+  }
+
+  async function deleteBlock(blockId: string, title: string) {
+    const ok = await confirm({
+      title: t("blocks.deleteTitle", { title }),
+      message: t("blocks.deleteMessage"),
+      tone: "danger",
+      confirmLabel: t("blocks.deleteAction"),
+    });
+    if (!ok) return;
+    try {
+      await browserApiFetch(`/api/protocol-element-blocks/${blockId}`, { method: "DELETE" });
+      setElements((current) => current.map((element) => ({ ...element, blocks: element.blocks.filter((block) => block.id !== blockId) })));
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : t("blocks.deleteFailed"), "error");
+    }
+  }
+
+  async function moveBlock(elementId: string, blockId: string, delta: -1 | 1) {
+    const element = elementsRef.current.find((entry) => entry.id === elementId);
+    if (!element) return;
+    const expected = element.blocks.map((block) => block.id);
+    const index = expected.indexOf(blockId);
+    const target = index + delta;
+    if (index < 0 || target < 0 || target >= expected.length) return;
+    const next = [...expected];
+    [next[index], next[target]] = [next[target], next[index]];
+    const byId = new Map(element.blocks.map((block) => [block.id, block]));
+    setElements((current) => current.map((entry) => (entry.id === elementId ? { ...entry, blocks: next.map((id) => byId.get(id)!) } : entry)));
+    try {
+      await browserApiFetch(`/api/protocol-elements/${elementId}/block-order`, {
+        method: "PUT",
+        body: JSON.stringify({ block_ids: next, expected_block_ids: expected }),
+      });
+    } catch (err: unknown) {
+      await reloadElementsFromServer();
+      showToast(err instanceof Error ? err.message : t("orderSaveFailed"), "error");
+    }
+  }
+
+  async function saveBlockSettings(blockId: string, patch: BlockSettingsPatch): Promise<boolean> {
+    try {
+      const updated = await browserApiFetch<ProtocolElement["blocks"][number]>(`/api/protocol-element-blocks/${blockId}/settings`, {
+        method: "PATCH",
+        body: JSON.stringify(patch),
+      });
+      updateBlockInState(blockId, (block) => mergeBlockSettings(block, updated));
+      return true;
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : t("blocks.settingsFailed"), "error");
+      return false;
+    }
+  }
+
+  async function resetBlockToTemplate(blockId: string) {
+    const ok = await confirm({ title: t("blocks.resetTitle"), message: t("blocks.resetMessage"), confirmLabel: t("blocks.resetAction") });
+    if (!ok) return;
+    try {
+      const updated = await browserApiFetch<ProtocolElement["blocks"][number]>(`/api/protocol-element-blocks/${blockId}/reset-to-template`, { method: "POST" });
+      updateBlockInState(blockId, (block) => mergeBlockSettings(block, updated));
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : t("blocks.settingsFailed"), "error");
+    }
+  }
+
+  function toggleBlockPdf(blockId: string, exportVisible: boolean) {
+    void saveBlockSettings(blockId, { export_visible: exportVisible });
+  }
+
+  // Einstellungsdialog erst beim Öffnen nachladen (Budget der Protokollseite); hält die Blocksperre
+  async function openBlockSettings(blockId: string) {
+    if (!BlockSettings) {
+      const loaded = await import("@/components/protocol/protocol-block-settings");
+      setBlockSettings(() => loaded.ProtocolBlockSettings);
+    }
+    setSettingsBlockId(blockId);
   }
 
   async function setElementVisible(elementId: string, visible: boolean) {
@@ -2702,6 +2818,11 @@ export function ProtocolEditor({
     activateBlock,
     renameElement,
     renameBlock,
+    addBlock,
+    deleteBlock,
+    moveBlock,
+    openBlockSettings,
+    toggleBlockPdf,
     setElementVisible,
     updateImageCaption,
     saveBlockConfiguration,
@@ -2849,6 +2970,15 @@ export function ProtocolEditor({
     [outlineOpen, t]
   );
 
+  // Während der Block eingestellt wird, hält dieser Tab die Blocksperre (andere sehen «… stellt ein»)
+  const settingsBlock = settingsBlockId ? elements.flatMap((element) => element.blocks).find((block) => block.id === settingsBlockId) ?? null : null;
+  useEffect(() => {
+    if (!settingsBlockId) return;
+    const key = `block-${settingsBlockId}`;
+    editorFieldLocks.lockField(key);
+    return () => editorFieldLocks.unlockField(key);
+  }, [settingsBlockId, editorFieldLocks]);
+
   return (
     <ParticipantDateContext.Provider value={protocol.protocol_date ?? null}>
     <ParticipantDirectoryContext.Provider value={directoryWithSnapshotNames}>
@@ -2968,6 +3098,11 @@ export function ProtocolEditor({
                   canToggleElementHidden={showHiddenElements}
                   onRenameElement={elementHandlers.renameElement}
                   onRenameBlock={elementHandlers.renameBlock}
+                  onAddBlock={isReadOnly ? undefined : elementHandlers.addBlock}
+                  onDeleteBlock={elementHandlers.deleteBlock}
+                  onMoveBlock={elementHandlers.moveBlock}
+                  onOpenBlockSettings={isReadOnly ? undefined : elementHandlers.openBlockSettings}
+                  onToggleBlockPdf={elementHandlers.toggleBlockPdf}
                   onToggleElementVisible={elementHandlers.setElementVisible}
                   updateImageCaption={elementHandlers.updateImageCaption}
                   todosByBlock={todosByBlock}
@@ -3135,6 +3270,16 @@ export function ProtocolEditor({
       />
       {reasonDialog}
     </div>
+    {BlockSettings && settingsBlock ? (
+      <BlockSettings
+        key={settingsBlock.id}
+        block={settingsBlock}
+        templateHref={protocol.template_id ? `/templates/${protocol.template_id}` : null}
+        onClose={() => setSettingsBlockId(null)}
+        onSave={(patch) => saveBlockSettings(settingsBlock.id, patch)}
+        onReset={() => resetBlockToTemplate(settingsBlock.id)}
+      />
+    ) : null}
     </ParticipantDirectoryContext.Provider>
     </ParticipantDateContext.Provider>
   );

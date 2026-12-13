@@ -3103,7 +3103,7 @@
    "anchor": "traktanden",
    "page_title": "Protokolle",
    "heading": "Traktanden im Protokoll anpassen",
-   "text": "Im Editor lassen sich Traktanden direkt im Protokoll anpassen, solange es nicht abgeschlossen ist\n(Recht «Sitzungen bearbeiten»):\n- Hinzufügen: unter der Gliederung Traktandum hinzufügen… eintippen und Enter drücken. Der\n neue Punkt steht am Ende (vor den Sitzungsnotizen), hat einen leeren Textblock und gehört nur zu\n diesem Protokoll.\n- Umbenennen und (im Vorbereitungsmodus) Ausblenden/Einblenden über das Menü «⋮» am Titel\n eines Punkts. Ausgeblendete Traktanden zeigt der Editor nur im Vorbereitungsmodus; im PDF\n erscheinen sie nicht.\n- Umsortieren: in der Gliederung ziehen oder den Punkt wählen und Alt+Pfeil drücken. Die ganze\n Reihenfolge wird auf einmal gespeichert. Hat inzwischen jemand anderes umsortiert oder ein\n Traktandum hinzugefügt, übernimmt der Editor dessen Stand.\nDie Vorlage ändert sich dadurch nie. Das nächste Protokoll entsteht wieder aus der Vorlage,\nein nur hier hinzugefügtes Traktandum erscheint dort also nicht. Beim Protokoll abschliessen\nlistet ein Dialog alle Abweichungen auf; wer Vorlagen bearbeiten darf, kann einzelne davon in die\nVorlage übernehmen (neues Traktandum mit leerem Textblock, neuer Titel, Sichtbarkeit, Reihenfolge).\nEin Titel eines Bausteins, d",
+   "text": "Im Editor lassen sich Traktanden direkt im Protokoll anpassen, solange es nicht abgeschlossen ist\n(Recht «Sitzungen bearbeiten»):\n- Hinzufügen: unter der Gliederung Traktandum hinzufügen… eintippen und Enter drücken. Der\n neue Punkt steht am Ende (vor den Sitzungsnotizen), hat einen leeren Textblock ohne eigenen Titel\n und gehört nur zu diesem Protokoll. Weitere Blöcke: siehe Blöcke im Protokoll.\n- Titel direkt ändern: ein Klick auf den Titel eines Traktandums oder eines Blocks (z. B. «Lokal»\n in einem Textblock) macht ihn zum Eingabefeld. Mit der Tastatur: Titel mit Tab ansteuern, dann\n Enter oder F2. Enter oder Verlassen des Felds speichert, Esc bricht ab. Ein leerer\n Titel wird nicht gespeichert, der bisherige bleibt. Die Gliederung zeigt den neuen Traktandumtitel\n sofort, andere offene Editoren ebenfalls. Bearbeitet gerade jemand anderes den Block, ist sein\n Titel gesperrt; in abgeschlossenen Protokollen und ohne «Sitzungen bearbeiten» bleibt der Titel\n reiner Text.\n- Umbenennen und (im Vorbereitungsmodus) Ausblenden/Einblenden auch über das Menü «⋮» am Titel\n eines Punkts. Ausgeblendete Traktanden zeigt der Editor nur im Vorbereitungsmodus; im PDF\n erscheinen sie nicht.\n- Umso",
    "part": 0
   },
   {
@@ -3112,11 +3112,38 @@
    "anchor": "traktanden",
    "page_title": "Protokolle",
    "heading": "Traktanden im Protokoll anpassen",
-   "text": "er auch in anderen Vorlagen oder in der Bibliothek steckt, wird dabei\nnur für diese Vorlage geändert. Die Übernahme ist auch nach dem Abschliessen noch möglich.\nAndere, die das Protokoll gleichzeitig offen haben, sehen die Änderungen sofort.",
+   "text": "rtieren: in der Gliederung ziehen oder den Punkt wählen und Alt+Pfeil drücken. Die ganze\n Reihenfolge wird auf einmal gespeichert. Hat inzwischen jemand anderes umsortiert oder ein\n Traktandum hinzugefügt, übernimmt der Editor dessen Stand.\nDie Vorlage ändert sich dadurch nie. Das nächste Protokoll entsteht wieder aus der Vorlage,\nein nur hier hinzugefügtes Traktandum erscheint dort also nicht. Beim Protokoll abschliessen\nlistet ein Dialog alle Abweichungen auf; wer Vorlagen bearbeiten darf, kann einzelne davon in die\nVorlage übernehmen (neues Traktandum mit leerem Textblock, neuer Titel, Sichtbarkeit, Reihenfolge).\nEin Titel eines Bausteins, der auch in anderen Vorlagen oder in der Bibliothek steckt, wird dabei\nnur für diese Vorlage geändert. Die Übernahme ist auch nach dem Abschliessen noch möglich.\nAndere, die das Protokoll gleichzeitig offen haben, sehen die Änderungen sofort.",
    "part": 1
   },
   {
-   "id": "protokolle#vorlage-neu-laden#14",
+   "id": "protokolle#bloecke#14",
+   "page": "benutzer/protokolle/",
+   "anchor": "bloecke",
+   "page_title": "Protokolle",
+   "heading": "Blöcke im Protokoll",
+   "text": "Auch die Blöcke eines Traktandums lassen sich direkt im Editor anpassen, solange das Protokoll nicht\nabgeschlossen ist (Recht «Sitzungen bearbeiten»). Alles gilt nur in diesem Protokoll.\n- Block hinzufügen: am Ende jedes Traktandums Block hinzufügen wählen. Das Menü hat eine\n Suche und zwei Gruppen: «Inhalt» (Text, Pendenzen, Bild) und «Aus hocX»\n (Terminliste). Der neue Block trägt die Kennzeichnung «nur in diesem Protokoll». Text und\n Pendenzen öffnen sich gleich zum Schreiben, Bild und Terminliste mit den Einstellungen. Anwesenheit,\n Sitzungsdatum, Tabelle, Formular, Finanzen, Bussen, Diagramm sowie Ein- und Austritte entstehen nur\n in der Vorlage («Vorlage öffnen»).\n- Block-Aktionen: das Menü «⋮» rechts am Block bietet Einstellungen, Titel ändern (bzw.\n Titel hinzufügen), Nach oben, Nach unten, Im PDF ausblenden / Im PDF ausgeben\n und Block löschen. Löschen gibt es nur für Blöcke, die im Protokoll entstanden sind; die\n Rückfrage «Block «…» löschen?» warnt, dass der Inhalt verloren geht. Blöcke aus der Vorlage lassen\n sich stattdessen aus dem PDF nehmen.\n- Einstellungen: speichern sofort («Wird automatisch gespeichert»). Für alle Blöcke: Titel\n (leer lassen: ohne Überschrift), I",
+   "part": 0
+  },
+  {
+   "id": "protokolle#bloecke#15",
+   "page": "benutzer/protokolle/",
+   "anchor": "bloecke",
+   "page_title": "Protokolle",
+   "heading": "Blöcke im Protokoll",
+   "text": "m PDF ausgeben und Titel im PDF als Untertitel. Dazu bei\n Pendenzen Fälligkeit: nur Termine mit Tag, bei der Terminliste Zeitraum, Tag enthält,\n Höchstens, Sortierung, Ferien und Feiertage zeigen und die Spalten. Bilder lädt,\n sortiert und beschriftet man direkt im Block.\n- Blöcke aus der Vorlage: dieselben Einstellungen mit dem Hinweis «Aus der Vorlage. Änderungen\n hier gelten nur für dieses Protokoll.». Ein angepasster Block trägt «aus der Vorlage · angepasst»;\n Auf Vorlage zurücksetzen stellt Titel, Ausgabe und Einstellungen der Vorlage wieder her\n (Inhalte bleiben). «Elemente aus Vorlage neu laden» überschreibt angepasste Blöcke nicht und lässt\n Blöcke aus dem Protokoll stehen. Für Typen, die nur die Vorlage einstellt, zeigen die\n Einstellungen nur In der Vorlage ändern und die Ausgabe im PDF.\n- In die Vorlage übernehmen: beim Protokoll abschliessen stehen neue Blöcke («Neu: Block …»)\n und angepasste Blöcke («Angepasst: …») in der Liste der Änderungen; wer Vorlagen bearbeiten darf,\n übernimmt sie einzeln. Übernommen werden nur Titel und Einstellungen, nie Inhalte.\nEin Blocktitel, der gleich lautet wie das Traktandum, erscheint weder im Editor noch im PDF doppelt.\nStellt gerade ",
+   "part": 1
+  },
+  {
+   "id": "protokolle#bloecke#16",
+   "page": "benutzer/protokolle/",
+   "anchor": "bloecke",
+   "page_title": "Protokolle",
+   "heading": "Blöcke im Protokoll",
+   "text": "jemand anderes einen Block ein, ist er für die anderen gesperrt; alle offenen Editoren\nsehen neue, gelöschte und verschobene Blöcke sofort.",
+   "part": 2
+  },
+  {
+   "id": "protokolle#vorlage-neu-laden#17",
    "page": "benutzer/protokolle/",
    "anchor": "vorlage-neu-laden",
    "page_title": "Protokolle",
@@ -3125,7 +3152,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#mehrbenutzer#15",
+   "id": "protokolle#mehrbenutzer#18",
    "page": "benutzer/protokolle/",
    "anchor": "mehrbenutzer",
    "page_title": "Protokolle",
@@ -3134,7 +3161,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#mehrbenutzer#16",
+   "id": "protokolle#mehrbenutzer#19",
    "page": "benutzer/protokolle/",
    "anchor": "mehrbenutzer",
    "page_title": "Protokolle",
@@ -3143,7 +3170,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#mehrbenutzer#17",
+   "id": "protokolle#mehrbenutzer#20",
    "page": "benutzer/protokolle/",
    "anchor": "mehrbenutzer",
    "page_title": "Protokolle",
@@ -3152,7 +3179,7 @@
    "part": 2
   },
   {
-   "id": "protokolle#pdf#18",
+   "id": "protokolle#pdf#21",
    "page": "benutzer/protokolle/",
    "anchor": "pdf",
    "page_title": "Protokolle",
@@ -3161,7 +3188,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#design#19",
+   "id": "protokolle#design#22",
    "page": "benutzer/protokolle/",
    "anchor": "design",
    "page_title": "Protokolle",
@@ -3170,7 +3197,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#design#20",
+   "id": "protokolle#design#23",
    "page": "benutzer/protokolle/",
    "anchor": "design",
    "page_title": "Protokolle",
@@ -3179,7 +3206,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#klassifizierung#21",
+   "id": "protokolle#klassifizierung#24",
    "page": "benutzer/protokolle/",
    "anchor": "klassifizierung",
    "page_title": "Protokolle",
@@ -3188,7 +3215,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#klassifizierung#22",
+   "id": "protokolle#klassifizierung#25",
    "page": "benutzer/protokolle/",
    "anchor": "klassifizierung",
    "page_title": "Protokolle",
@@ -3197,7 +3224,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#historisch#23",
+   "id": "protokolle#historisch#26",
    "page": "benutzer/protokolle/",
    "anchor": "historisch",
    "page_title": "Protokolle",
@@ -3206,7 +3233,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#loeschen#24",
+   "id": "protokolle#loeschen#27",
    "page": "benutzer/protokolle/",
    "anchor": "loeschen",
    "page_title": "Protokolle",
@@ -3215,16 +3242,25 @@
    "part": 0
   },
   {
-   "id": "protokolle#rechte#25",
+   "id": "protokolle#rechte#28",
    "page": "benutzer/protokolle/",
    "anchor": "rechte",
    "page_title": "Protokolle",
    "heading": "Wer darf was?",
-   "text": "· Aktion · Benötigtes Recht · \n · Abgeschlossene Protokolle lesen · Sitzungen ansehen · \n · Entwürfe (geplant bis durchgeführt) sehen · Entwürfe ansehen · \n · Erstellen, bearbeiten, Status wechseln, zurückstufen, löschen · Sitzungen bearbeiten · \n · Design ändern (Gestaltung allein dieser Sitzungsvorlage oder eigene Kopie) · Vorlagen gestalten (mit Dokument-Designer im Abo) · \n · Design ändern für eine geteilte oder Standard-Gestaltung · zusätzlich Einstellungen verwalten · \nPersonen, die nur bestimmten Vorlagen zugeordnet sind, sehen nur deren Protokolle. Rollen und\nRechte: Rollen.\nHat ein Protokoll einen Lesekreis, lesen es nur dessen Mitglieder, und erst\nwenn es abgeschlossen ist. Wer «Entwürfe ansehen» hat, sieht es weiterhin. Ein Mitglied des Kreises\nliest das PDF des abgeschlossenen Protokolls auch mit dessen Bildern und Listen, ohne dafür eigene\nRechte zu brauchen. Für vertrauliche Protokolle gilt zusätzlich die\nKlassifizierung.\nKommt der Lesekreis aus einer Liste (Lesekreise aus Listen),\nzeigt der Kopf des Editors «Lesekreis: … · aus Liste», und in der Auswahl steht der Zusatz\n«(aus Liste)». Wer die Liste bearbeitet, ändert damit, wer das Protokoll lesen darf.",
+   "text": "· Aktion · Benötigtes Recht · \n · Abgeschlossene Protokolle lesen · Sitzungen ansehen · \n · Entwürfe (geplant bis durchgeführt) sehen · Entwürfe ansehen · \n · Erstellen, bearbeiten, Status wechseln, zurückstufen, löschen · Sitzungen bearbeiten · \n · Design ändern (Gestaltung allein dieser Sitzungsvorlage oder eigene Kopie) · Vorlagen gestalten (mit Dokument-Designer im Abo) · \n · Design ändern für eine geteilte oder Standard-Gestaltung · zusätzlich Einstellungen verwalten · \nPersonen, die nur bestimmten Vorlagen zugeordnet sind, sehen nur deren Protokolle. Rollen und\nRechte: Rollen.\nHat ein Protokoll einen Lesekreis, lesen es nur dessen Mitglieder, und erst\nwenn es abgeschlossen ist. Wer «Entwürfe ansehen» hat, sieht es weiterhin. Ein Mitglied des Kreises\nliest das PDF des abgeschlossenen Protokolls auch mit dessen Bildern und Listen, ohne dafür eigene\nRechte zu brauchen. Für vertrauliche Protokolle gilt zusätzlich die\nKlassifizierung.\nLesekreis wählen: Im Kopf des Editors steht der Lesekreis als Chip neben der Klassifizierung\n(Gruppe «Zugriff»), z. B. «Vorstand» oder «Kein Lesekreis». Ein Klick (oder Enter) öffnet die\nAuswahl direkt darunter: «Kein Lesekreis» (bisherige Regel: all",
    "part": 0
   },
   {
-   "id": "protokolle#lesekreis-stand#26",
+   "id": "protokolle#rechte#29",
+   "page": "benutzer/protokolle/",
+   "anchor": "rechte",
+   "page_title": "Protokolle",
+   "heading": "Wer darf was?",
+   "text": "e mit «Sitzungen ansehen») und alle\nLesekreise mit Beschreibung und Anzahl Rollen und Personen. Archivierte Lesekreise stehen in der\nListe, lassen sich aber nicht neu wählen. Unter der Liste stehen die Mitglieder des gewählten\nKreises; fehlt einer Person das Recht «Sitzungen ansehen», steht der Hinweis «… liest erst mit dem\nRecht «Sitzungen ansehen»». Jede Wahl speichert sofort («Lesekreis gespeichert»), Esc oder ein Klick\ndaneben schliesst die Auswahl. Mit «Lesekreise verwalten» geht es zur Verwaltung (nur mit diesem\nRecht). Den Chip sehen nur Personen mit «Sitzungen bearbeiten».\nKommt der Lesekreis aus einer Liste (Lesekreise aus Listen),\nsteht im Chip und in der Auswahl der Zusatz «aus Liste», bei abgeschlossenen Protokollen «Stand vom\n…». Wer die Liste bearbeitet, ändert damit, wer das Protokoll lesen darf.",
+   "part": 1
+  },
+  {
+   "id": "protokolle#lesekreis-stand#30",
    "page": "benutzer/protokolle/",
    "anchor": "lesekreis-stand",
    "page_title": "Protokolle",
@@ -3233,7 +3269,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#lesekreis-stand#27",
+   "id": "protokolle#lesekreis-stand#31",
    "page": "benutzer/protokolle/",
    "anchor": "lesekreis-stand",
    "page_title": "Protokolle",
@@ -3242,7 +3278,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#faq#28",
+   "id": "protokolle#faq#32",
    "page": "benutzer/protokolle/",
    "anchor": "faq",
    "page_title": "Protokolle",

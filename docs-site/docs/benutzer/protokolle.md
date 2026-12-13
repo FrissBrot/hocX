@@ -181,8 +181,8 @@ Im Editor lassen sich Traktanden direkt im Protokoll anpassen, solange es nicht 
 (Recht «Sitzungen bearbeiten»):
 
 - **Hinzufügen:** unter der Gliederung **Traktandum hinzufügen…** eintippen und Enter drücken. Der
-  neue Punkt steht am Ende (vor den Sitzungsnotizen), hat einen leeren Textblock und gehört nur zu
-  diesem Protokoll.
+  neue Punkt steht am Ende (vor den Sitzungsnotizen), hat einen leeren Textblock ohne eigenen Titel
+  und gehört nur zu diesem Protokoll. Weitere Blöcke: siehe [Blöcke im Protokoll](#bloecke).
 - **Titel direkt ändern:** ein Klick auf den Titel eines Traktandums oder eines Blocks (z. B. «Lokal»
   in einem Textblock) macht ihn zum Eingabefeld. Mit der Tastatur: Titel mit Tab ansteuern, dann
   **Enter** oder **F2**. **Enter** oder Verlassen des Felds speichert, **Esc** bricht ab. Ein leerer
@@ -205,6 +205,41 @@ Ein Titel eines Bausteins, der auch in anderen Vorlagen oder in der Bibliothek s
 nur für diese Vorlage geändert. Die Übernahme ist auch nach dem Abschliessen noch möglich.
 
 Andere, die das Protokoll gleichzeitig offen haben, sehen die Änderungen sofort.
+
+## Blöcke im Protokoll {#bloecke}
+
+Auch die Blöcke eines Traktandums lassen sich direkt im Editor anpassen, solange das Protokoll nicht
+abgeschlossen ist (Recht «Sitzungen bearbeiten»). Alles gilt nur in diesem Protokoll.
+
+- **Block hinzufügen:** am Ende jedes Traktandums **Block hinzufügen** wählen. Das Menü hat eine
+  Suche und zwei Gruppen: «Inhalt» (**Text**, **Pendenzen**, **Bild**) und «Aus hocX»
+  (**Terminliste**). Der neue Block trägt die Kennzeichnung «nur in diesem Protokoll». Text und
+  Pendenzen öffnen sich gleich zum Schreiben, Bild und Terminliste mit den Einstellungen. Anwesenheit,
+  Sitzungsdatum, Tabelle, Formular, Finanzen, Bussen, Diagramm sowie Ein- und Austritte entstehen nur
+  in der Vorlage («Vorlage öffnen»).
+- **Block-Aktionen:** das Menü «⋮» rechts am Block bietet **Einstellungen**, **Titel ändern** (bzw.
+  **Titel hinzufügen**), **Nach oben**, **Nach unten**, **Im PDF ausblenden** / **Im PDF ausgeben**
+  und **Block löschen**. Löschen gibt es nur für Blöcke, die im Protokoll entstanden sind; die
+  Rückfrage «Block «…» löschen?» warnt, dass der Inhalt verloren geht. Blöcke aus der Vorlage lassen
+  sich stattdessen aus dem PDF nehmen.
+- **Einstellungen:** speichern sofort («Wird automatisch gespeichert»). Für alle Blöcke: **Titel**
+  (leer lassen: ohne Überschrift), **Im PDF ausgeben** und **Titel im PDF als Untertitel**. Dazu bei
+  Pendenzen **Fälligkeit: nur Termine mit Tag**, bei der Terminliste **Zeitraum**, **Tag enthält**,
+  **Höchstens**, **Sortierung**, **Ferien und Feiertage zeigen** und die **Spalten**. Bilder lädt,
+  sortiert und beschriftet man direkt im Block.
+- **Blöcke aus der Vorlage:** dieselben Einstellungen mit dem Hinweis «Aus der Vorlage. Änderungen
+  hier gelten nur für dieses Protokoll.». Ein angepasster Block trägt «aus der Vorlage · angepasst»;
+  **Auf Vorlage zurücksetzen** stellt Titel, Ausgabe und Einstellungen der Vorlage wieder her
+  (Inhalte bleiben). «Elemente aus Vorlage neu laden» überschreibt angepasste Blöcke nicht und lässt
+  Blöcke aus dem Protokoll stehen. Für Typen, die nur die Vorlage einstellt, zeigen die
+  Einstellungen nur **In der Vorlage ändern** und die Ausgabe im PDF.
+- **In die Vorlage übernehmen:** beim **Protokoll abschliessen** stehen neue Blöcke («Neu: Block …»)
+  und angepasste Blöcke («Angepasst: …») in der Liste der Änderungen; wer Vorlagen bearbeiten darf,
+  übernimmt sie einzeln. Übernommen werden nur Titel und Einstellungen, nie Inhalte.
+
+Ein Blocktitel, der gleich lautet wie das Traktandum, erscheint weder im Editor noch im PDF doppelt.
+Stellt gerade jemand anderes einen Block ein, ist er für die anderen gesperrt; alle offenen Editoren
+sehen neue, gelöschte und verschobene Blöcke sofort.
 
 ## Elemente aus der Vorlage neu laden {#vorlage-neu-laden}
 

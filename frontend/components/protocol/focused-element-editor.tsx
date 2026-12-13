@@ -15,7 +15,7 @@ import { useToast } from "@/contexts/toast-context";
 import { Badge } from "@/components/ui/badge";
 import { ActionIcon } from "@/components/ui/action-icons";
 import { TodoAssigneeMenu } from "@/components/todos/todo-assignee-menu";
-import { ActionMenu } from "@/components/ui/action-menu";
+import { ActionMenu, type ActionMenuItem } from "@/components/ui/action-menu";
 import { canCollectAsSubmission } from "@/components/todos/use-create-submission-from-todo";
 import { StructuredListTable, TrackedEntryInfo } from "@/components/lists/structured-list-table";
 import { TODO_DUE_PRESETS, todoDuePresetDate } from "@/lib/utils/todo-due";
@@ -41,6 +41,7 @@ import { EventBlockPickerModal } from "@/components/protocol/planning/event-bloc
 import { TrackedWordDiff } from "@/components/protocol/tracked-word-diff";
 import { ProtocolTextBlock } from "@/components/protocol/protocol-text-block";
 import { ProtocolInlineTitle } from "@/components/protocol/protocol-inline-title";
+import { AddBlockMenu, BlockOriginBadge, type EditorBlockType } from "@/components/protocol/protocol-block-actions";
 import { ProtocolSectionTitle } from "@/components/protocol/protocol-section-title";
 import type { TextDraftStore } from "@/components/protocol/text-drafts";
 import { fetchCycleEvents } from "@/lib/api/cycle-events";
@@ -169,6 +170,11 @@ function FocusedElementEditorImpl({
   canToggleElementHidden = false,
   onRenameElement,
   onRenameBlock,
+  onAddBlock,
+  onDeleteBlock,
+  onMoveBlock,
+  onOpenBlockSettings,
+  onToggleBlockPdf,
   onToggleElementVisible,
   updateImageCaption,
   todosByBlock,
@@ -278,6 +284,12 @@ function FocusedElementEditorImpl({
   onRenameElement: (elementId: string, title: string) => Promise<boolean>;
   /** Blocktitel am Ort ändern (nur in diesem Protokoll, API PATCH protocol-element-blocks); fehlt: nicht bearbeitbar */
   onRenameBlock?: (blockId: string, title: string) => Promise<boolean>;
+  /** Blöcke im Editor (1.16): anlegen, löschen (nur Herkunft Protokoll), sortieren, einstellen, im PDF */
+  onAddBlock?: (elementId: string, type: EditorBlockType) => void;
+  onDeleteBlock?: (blockId: string, title: string) => void;
+  onMoveBlock?: (elementId: string, blockId: string, delta: -1 | 1) => void;
+  onOpenBlockSettings?: (blockId: string) => void;
+  onToggleBlockPdf?: (blockId: string, exportVisible: boolean) => void;
   onToggleElementVisible: (elementId: string, visible: boolean) => void;
   /** Bildunterschrift nachträglich ändern (API PATCH protocol-images) */
   updateImageCaption: (blockId: string, imageId: string, caption: string) => Promise<void>;
@@ -1947,6 +1959,22 @@ function FocusedElementEditorImpl({
           // Textblock mit DB-Speicherziel: schreibt jede Änderung in das Feld des Termins
           const syncsToEvent = isAutoEventBlock && Boolean(String(blockConfig.sync_target_field ?? ""));
           const canEditBlockTitle = Boolean(onRenameBlock) && !isReadOnly && !blockLockHolder && element.origin !== "session";
+          // Blöcke einstellen (1.16): nicht in den Sitzungsnotizen und nicht in Termin-Karten «Pro Termin»
+          const canManageBlock = Boolean(onOpenBlockSettings) && !isReadOnly && element.origin !== "session" && !isAutoEventBlock && elementType !== "session_notes";
+          // Wie im PDF: Blocktitel gleich dem Traktandentitel erscheint nicht doppelt
+          const shownBlockTitle = blockTitle && normalizeTitle(blockTitle) !== normalizeTitle(element.section_name_snapshot) ? blockTitle : null;
+          const blockLabel = shownBlockTitle || (elementTypeLabel[elementType] ?? elementType);
+          const blockMenuItems: ActionMenuItem[] = canManageBlock ? [
+            { label: t("editor.blocks.menu.settings"), onClick: () => onOpenBlockSettings?.(block.id) },
+            ...(canEditBlockTitle ? [{ label: shownBlockTitle ? t("editor.blocks.menu.rename") : t("editor.blocks.menu.addTitle"), onClick: () => { setEditingBlockTitleId(block.id); collab.lockField(blockFieldKey); } }] : []),
+            ...(blockIndex > 0 ? [{ label: t("editor.blocks.menu.up"), onClick: () => onMoveBlock?.(element.id, block.id, -1) }] : []),
+            ...(blockIndex < element.blocks.length - 1 ? [{ label: t("editor.blocks.menu.down"), onClick: () => onMoveBlock?.(element.id, block.id, 1) }] : []),
+            {
+              label: block.export_visible_snapshot ? t("editor.blocks.menu.pdfOff") : t("editor.blocks.menu.pdfOn"),
+              onClick: () => onToggleBlockPdf?.(block.id, !block.export_visible_snapshot),
+            },
+            ...(block.origin === "protocol" ? [{ label: t("editor.blocks.menu.delete"), onClick: () => onDeleteBlock?.(block.id, blockLabel), danger: true, separatorBefore: true }] : []),
+          ] : [];
           return (
             <section
               className={`card editor-block-card${isBlockActive ? " editor-block-card-active" : ""}${elementType === "event_list" ? " editor-block-card-event-list" : ""}${isHidden ? " editor-block-card-hidden" : ""}${blockLockHolder ? " editor-block-card-locked" : ""}${isAutoEventBlock ? " editor-block-card-in-series" : ""}${matrixPlanningManageable ? " editor-block-card-auto-generated" : ""}`}
@@ -2000,13 +2028,13 @@ function FocusedElementEditorImpl({
                       ) : null}
                     </div>
                   ) : (
-                    <div className="eyebrow">{elementTypeLabel[elementType] ?? elementType}{isHidden ? <>{` · ${t("hiddenSuffix")}`}<HelpPopover topic={t("hiddenBlockHelpTopic")} docs={{ page: "vorlagen", anchor: "bausteine" }}>{t("hiddenBlockHelp", { pdf: block.export_visible_snapshot ? "yes" : "no" })}</HelpPopover></> : null}<PdfOmittedHint entry={pdfBlockCoverage[block.id]} /></div>
+                    <div className="eyebrow">{elementTypeLabel[elementType] ?? elementType}{isHidden ? <>{` · ${t("hiddenSuffix")}`}<HelpPopover topic={t("hiddenBlockHelpTopic")} docs={{ page: "vorlagen", anchor: "bausteine" }}>{t("hiddenBlockHelp", { pdf: block.export_visible_snapshot ? "yes" : "no" })}</HelpPopover></> : null}<PdfOmittedHint entry={pdfBlockCoverage[block.id]} />{block.export_visible_snapshot ? null : ` · ${t("editor.blocks.notInPdf")}`} <BlockOriginBadge origin={block.origin} customized={block.config_customized} /></div>
                   )}
-                  {blockTitle && !isAutoEventBlock ? (
+                  {(shownBlockTitle || (canEditBlockTitle && editingBlockTitleId === block.id)) && !isAutoEventBlock ? (
                     // Titel am Ort ändern (1.16): wie Traktandum-Titel nur mit Bearbeitungsrecht und offenem
                     // Protokoll, nicht während jemand anderes den Block sperrt; gilt nur in diesem Protokoll
                     <ProtocolInlineTitle
-                      title={blockTitle}
+                      title={shownBlockTitle ?? ""}
                       canEdit={canEditBlockTitle}
                       editing={canEditBlockTitle && editingBlockTitleId === block.id}
                       onEditingChange={(next) => {
@@ -2018,10 +2046,10 @@ function FocusedElementEditorImpl({
                       onSave={(next) => onRenameBlock ? onRenameBlock(block.id, next) : Promise.resolve(false)}
                       inputClassName="protocol-doc-block-title-input"
                       inputLabel={t("editor.section.blockTitleLabel")}
-                      triggerLabel={t("editor.section.editTitle", { title: blockTitle })}
+                      triggerLabel={t("editor.section.editTitle", { title: shownBlockTitle ?? "" })}
                       wrap={(content) => <h3>{content}</h3>}
                     >
-                      {blockTitle}
+                      {shownBlockTitle}
                     </ProtocolInlineTitle>
                   ) : null}
                   {block.description_snapshot ? <p className="muted">{block.description_snapshot}</p> : null}
@@ -2037,6 +2065,7 @@ function FocusedElementEditorImpl({
                     />
                   ) : null}
                 </div>
+                <div className="protocol-block-head-actions">
                 {canActivate ? (
                   isBlockActive ? (
                     <button type="button" className="button-secondary editor-block-done" onClick={() => onActivateBlock(null)}>
@@ -2054,6 +2083,10 @@ function FocusedElementEditorImpl({
                     </button>
                   )
                 ) : null}
+                {blockMenuItems.length ? (
+                  <ActionMenu items={blockMenuItems} ariaLabel={t("editor.blocks.menu.label", { block: blockLabel })} />
+                ) : null}
+                </div>
               </div>
 
               {(elementType === "text" || elementType === "static_text") && (
@@ -4396,6 +4429,13 @@ function FocusedElementEditorImpl({
         })}
         {/* The "Termine auswählen" trigger lives in the top-right notch of the red border
             itself (see isFirstInAutoGroup above), not as a separate row. */}
+        {onAddBlock && !isReadOnly && element.origin !== "session" ? (
+          <AddBlockMenu
+            elementTitle={element.section_name_snapshot}
+            templateHref={protocol.template_id ? `/templates/${protocol.template_id}` : null}
+            onAdd={(type) => onAddBlock(element.id, type)}
+          />
+        ) : null}
       </div>
       {/* Anliegen dieses Punkts inline im selben Abschnitt (zählt für den aktiven Punkt mit) */}
       {agendaSlot}
@@ -4674,6 +4714,11 @@ function FocusedElementEditorImpl({
 }
 
 type FocusedElementEditorProps = Parameters<typeof FocusedElementEditorImpl>[0];
+
+/** Titelvergleich wie im PDF (protocol.py _norm_title): ohne Gross/klein und Mehrfach-Leerzeichen. */
+function normalizeTitle(value: string | null | undefined): string {
+  return String(value ?? "").split(/\s+/).filter(Boolean).join(" ").toLowerCase();
+}
 
 /** Browser kann Textfelder per CSS an den Inhalt anpassen (Chromium; sonst JS-Fallback). */
 const FIELD_SIZING_SUPPORTED = typeof CSS !== "undefined" && CSS.supports?.("field-sizing", "content") === true;
