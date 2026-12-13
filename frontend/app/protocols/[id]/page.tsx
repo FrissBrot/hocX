@@ -216,6 +216,7 @@ export default async function ProtocolDetailPage({ params }: { params: Promise<{
               canReadFinances={canReadFinances}
               closedBalances={closedBalances}
               canReadLists={can(session, "meetings.edit")}
+              canEditEvents={can(session, "meetings.edit")}
               canManageFines={can(session, "fines.manage")}
               todoFines={{
                 visible: can(session, "finances.read") && todoFinesEnabled(session),

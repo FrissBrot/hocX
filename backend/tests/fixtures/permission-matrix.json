@@ -2786,8 +2786,22 @@
         "writer"
       ]
     },
+    "POST /api/protocol-element-blocks/{protocol_element_block_id}/reset-to-template": {
+      "handler": "protocol_elements.reset_protocol_element_block_to_template",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "POST /api/protocol-element-blocks/{protocol_element_block_id}/rows/{row_id}/accept-tracked-change": {
       "handler": "protocol_elements.accept_tracked_row",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "PATCH /api/protocol-element-blocks/{protocol_element_block_id}/settings": {
+      "handler": "protocol_elements.patch_protocol_element_block_settings",
       "allowed": [
         "admin",
         "writer"
@@ -2831,8 +2845,29 @@
         "writer"
       ]
     },
+    "PUT /api/protocol-elements/{protocol_element_id}/block-order": {
+      "handler": "protocol_elements.put_protocol_element_block_order",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/protocol-elements/{protocol_element_id}/blocks": {
+      "handler": "protocol_elements.create_protocol_element_block",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "POST /api/protocol-elements/{protocol_element_id}/blocks/from-event": {
       "handler": "protocol_elements.create_protocol_element_block_from_event",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "GET /api/protocol-elements/{protocol_element_id}/linkable-events": {
+      "handler": "protocol_elements.list_linkable_events",
       "allowed": [
         "admin",
         "writer"

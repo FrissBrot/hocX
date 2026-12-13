@@ -512,6 +512,22 @@ def _definition_block_id(definition: Any, source_sort_index: Any) -> Any:
     return None
 
 
+def _norm_title(value: Any) -> str:
+    return " ".join(str(value or "").split()).casefold()
+
+
+def _apply_block_title_rule(mapped: Any, block: ProtocolElementBlock, section_titles: tuple[Any, ...]) -> Any:
+    """Blocktitel als Unterüberschrift nur, wenn er gesetzt ist, «Titel im PDF als Untertitel»
+    nicht aus ist und er nicht gleich dem Traktandentitel ist (ohne Gross/klein, Leerzeichen) -
+    1.16, Fehler «doppelter Titel»."""
+    if mapped is None or not getattr(mapped, "title", None):
+        return mapped
+    config = block.configuration_snapshot_json or {}
+    if config.get("title_as_subtitle") is False or _norm_title(mapped.title) in {_norm_title(t) for t in section_titles if t}:
+        mapped.title = None
+    return mapped
+
+
 def _with_source(mapped: Any, template_element: Any, block_id: Any) -> Any:
     """Herkunft des Bausteins in der Sitzungsvorlage: Schlüssel seiner Darstellung im Designer
     (DataBlockNode.block_appearance, vom Compiler angewendet)."""
@@ -562,6 +578,9 @@ def element_blocks(ctx: BuildContext, protocol: Protocol | None, *, element_ref:
                 continue
             source = (block.configuration_snapshot_json or {}).get("source_sort_index")
             mapped = _with_source(map_block(ctx, protocol, block), template_element, _definition_block_id(definition, source))
+            mapped = _apply_block_title_rule(
+                mapped, block, (section_title, element.element_title_snapshot, element.section_name_snapshot)
+            )
             if mapped is not None:
                 mapped.origin = str(block.public_id)
                 children.append(mapped)

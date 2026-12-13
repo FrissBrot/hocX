@@ -104,6 +104,9 @@ export const SHORTCUTS = [
   { id: "protocol.openStatus", keys: ["Mod+Alt+S"], scope: "page", group: "protocol", inInputs: true },
   // Schnelle Pendenz (session-panel.tsx): Abgabe ein-/ausschalten, auch im Titelfeld
   { id: "protocol.quickTodoCollect", keys: ["Alt+A"], scope: "component", group: "protocol", inInputs: true },
+  // Blöcke im Editor (1.16, Teil 2): «/» im leeren Textblock öffnet «Block einfügen» (Handler im
+  // Block selbst, nur Dokumentation für die Hilfe)
+  { id: "protocol.insertBlock", keys: ["/"], scope: "component", group: "protocol", inInputs: true, kind: "standard" },
   // Dialog «Neue Pendenz» (todo-create-modal.tsx): erstellen, auch im Titelfeld. Alt+A (Abgabe
   // umschalten) nutzt dort protocol.quickTodoCollect - gleiche Bedeutung, ein Eintrag in der Hilfe.
   { id: "todos.create", keys: ["Mod+Enter"], scope: "component", group: "dialogs", inInputs: true },
