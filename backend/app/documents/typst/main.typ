@@ -55,7 +55,8 @@
 }
 
 // Klassifizierung (K3): Vermerk «Vertraulich» auf jeder Seite oben rechts, unabhängig von der
-// Vorlage (service.prepare setzt flags.classification nur ab «vertraulich»). Im Vordergrund der
+// Vorlage (service.prepare setzt flags.classification ab «vertraulich» und - K9-Zusatz - «Öffentlich»
+// für veröffentlichte Protokolle auf Stufe 0). Im Vordergrund der
 // Seite und mit festen Farben (schwarz auf weiss): weder Kopfzeile, Farbbänder, Hintergrund noch
 // Farben aus Vorlage oder Erscheinungsbild («Design ändern», D4) können ihn verdecken.
 #let classification-mark = doc.flags.at("classification", default: none)

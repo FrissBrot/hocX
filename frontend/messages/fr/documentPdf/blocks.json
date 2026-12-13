@@ -417,6 +417,7 @@
     "open": "Ouvert"
   },
   "classificationMark": {
-    "confidential": "Confidentiel"
+    "confidential": "Confidentiel",
+    "public": "Public"
   }
 }

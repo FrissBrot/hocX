@@ -46,7 +46,8 @@ PUBLIC, INTERNAL, CONFIDENTIAL = 0, 1, 2
 
 
 def _writer(db, tenant_id: int, **changes):
-    account = make_app_user(db, f"pub-{uuid.uuid4().hex[:8]}@example.com", tenant_id=tenant_id)
+    # Rolle in der DB mit sharing.public: Hinweise der Kategorie «Veröffentlichen» erreichen das Konto
+    account = make_app_user(db, f"pub-{uuid.uuid4().hex[:8]}@example.com", tenant_id=tenant_id, role_code="admin")
     user = make_current_user(tenant_id, "writer", user_id=account.id)
     # Veröffentlichen verlangt eine Sitzung mit MFA-Nachweis
     return dataclasses.replace(user, mfa_verified=True, **changes)
@@ -193,10 +194,14 @@ def test_protocol_publication_and_final_protocols_keep_their_level(db):
     assert Clearance.public(tenant.id).can_see_object(protocol)
     assert protocol.id in set(db.scalars(select(Protocol.id).where(public_clause(Protocol, tenant.id))))
     classification_routes.withdraw_protocol(protocol.public_id, db=db, user=writer)
+    # Abgeschlossen mit Inhaltsstufe über «öffentlich» (beim Abschluss festgehalten): nie
     final = make_protocol(db, tenant.id, template.id, protocol_number="P-2", status="abgeschlossen")
-    with pytest.raises(HTTPException) as locked:
+    final.classification_content = CONFIDENTIAL
+    db.flush()
+    with pytest.raises(HTTPException) as blocked:
         classification_routes.publish_protocol(final.public_id, PublicationRequest(reason="Jahresbericht"), db=db, user=writer)
-    assert locked.value.detail["code"] == "classification_protocol_final"
+    assert blocked.value.detail["code"] == "publication_blocked_by_content"
+    assert db.scalar(select(Protocol.published_at).where(Protocol.id == final.id)) is None
 
 
 def test_file_in_an_internal_protocol_cannot_be_published(db, _isolated_storage_root):
@@ -308,3 +313,218 @@ def test_export_file_follows_the_current_level_of_its_protocol(db, _isolated_sto
     protocol.classification = INTERNAL
     db.flush()
     assert db.scalar(select(StoredFile.id).where(StoredFile.id == stored.id, within)) is None
+
+
+# ── K9-Zusatz: abgeschlossene Protokolle, Prüfung beim Abschluss ───────────────────
+
+
+def _closed_protocol(db, name: str):
+    from datetime import date
+
+    from app.schemas.protocol import ProtocolUpdate
+    from app.services.protocol_service import ProtocolService
+
+    tenant = make_tenant(db, name)
+    template = make_template(db, tenant.id)
+    protocol = make_protocol(db, tenant.id, template.id, protocol_number="Z-1", protocol_date=date(2026, 3, 1), status="durchgeführt")
+    protocol.title = "Sitzung"
+    db.flush()
+    ProtocolService().update_protocol(db, protocol.id, ProtocolUpdate(status="abgeschlossen"))
+    db.refresh(protocol)
+    return tenant, protocol
+
+
+def test_publishing_a_closed_protocol_needs_the_same_rights_and_queues_a_new_pdf(db, monkeypatch):
+    from app.services import document_render_jobs
+
+    queued: list[int] = []
+    monkeypatch.setattr(document_render_jobs, "enqueue_protocol_pdf", lambda db, protocol, after_change=False: queued.append((protocol.id, after_change)))
+    tenant, protocol = _closed_protocol(db, "Abgeschlossen K9Z")
+    writer = _writer(db, tenant.id)
+    # Rechte wie in K9: sharing.public, Begründung beim Senken, MFA, Step-up
+    no_sharing = dataclasses.replace(writer, permissions=writer.permissions - {P.SHARING_PUBLIC})
+    with pytest.raises(HTTPException) as denied:
+        classification_routes.publish_protocol(protocol.public_id, PublicationRequest(reason="Website"), db=db, user=no_sharing)
+    assert denied.value.status_code == 403
+    no_edit = dataclasses.replace(writer, permissions=writer.permissions - {P.MEETINGS_EDIT})
+    with pytest.raises(HTTPException) as no_edit_denied:
+        classification_routes.publish_protocol(protocol.public_id, PublicationRequest(reason="Website"), db=db, user=no_edit)
+    assert no_edit_denied.value.status_code == 403
+    with pytest.raises(HTTPException) as no_reason:
+        classification_routes.publish_protocol(protocol.public_id, PublicationRequest(), db=db, user=writer)
+    assert no_reason.value.status_code == 422
+    without_mfa = dataclasses.replace(writer, mfa_verified=False)
+    with pytest.raises(HTTPException) as no_mfa:
+        classification_routes.publish_protocol(protocol.public_id, PublicationRequest(reason="Website"), db=db, user=without_mfa)
+    assert no_mfa.value.detail["code"] == "classification_mfa_required"
+    stale = dataclasses.replace(writer, auth_time=datetime.now(UTC) - timedelta(days=1))
+    with pytest.raises(HTTPException) as step_up:
+        classification_routes.publish_protocol(protocol.public_id, PublicationRequest(reason="Website"), db=db, user=stale)
+    assert step_up.value.detail["code"] == "step_up_required"
+    assert queued == []
+
+    result = classification_routes.publish_protocol(protocol.public_id, PublicationRequest(reason="Jahresbericht"), db=db, user=writer)
+    assert result.published and result.classification == PUBLIC
+    assert queued == [(protocol.id, True)]
+    assert Clearance.public(tenant.id).can_see_object(protocol)
+    assert "protocol.published" in _actions(db, "protocol")
+    # Zurückziehen: Stufe bleibt «öffentlich», kein neues PDF nötig (der Vermerk nennt die Stufe)
+    withdrawn = classification_routes.withdraw_protocol(protocol.public_id, db=db, user=writer)
+    assert not withdrawn.published and withdrawn.classification == PUBLIC
+    assert queued == [(protocol.id, True)]
+    # Fremde Organisation: 404, nichts veröffentlicht
+    with pytest.raises(HTTPException) as foreign:
+        classification_routes.publish_protocol(
+            protocol.public_id, PublicationRequest(reason="Website"), db=db, user=_writer(db, make_tenant(db, "Fremd K9Z").id))
+    assert foreign.value.status_code == 404
+
+
+def test_closed_protocol_with_a_non_public_image_cannot_be_published(db, monkeypatch, _isolated_storage_root):
+    from app.models import Protocol
+    from app.services import document_render_jobs
+
+    monkeypatch.setattr(document_render_jobs, "enqueue_protocol_pdf", lambda db, protocol, after_change=False: None)
+    tenant, protocol = _closed_protocol(db, "Bild K9Z")
+    image = _make_file(db, tenant.id, "intern.png")
+    block = make_protocol_element_block(db, make_protocol_element(db, protocol.id).id, {}, element_type_code="image")
+    db.add(ProtocolImage(protocol_element_block_id=block.id, stored_file_id=image.id))
+    db.flush()
+    with pytest.raises(HTTPException) as blocked:
+        classification_routes.publish_protocol(protocol.public_id, PublicationRequest(reason="Website"), db=db, user=_writer(db, tenant.id))
+    assert blocked.value.detail["code"] == "publication_blocked_by_content"
+    assert db.scalar(select(Protocol.published_at).where(Protocol.id == protocol.id)) is None
+
+
+def test_closed_protocol_gets_a_new_public_pdf_and_the_old_one_stays_verifiable(db, monkeypatch, _isolated_storage_root):
+    import asyncio
+    from pathlib import Path
+
+    from app.documents import service as document_service
+    from app.models import DocumentExport, DocumentRegistry
+    from app.services import document_render_jobs
+
+    from app.core.config import settings
+
+    monkeypatch.setattr(document_render_jobs, "enqueue_protocol_pdf", lambda db, protocol, after_change=False: None)
+    monkeypatch.setattr(settings, "export_root", str(Path(settings.storage_root) / "exports"))
+    tenant, protocol = _closed_protocol(db, "Fassung K9Z")
+    request = document_service.DocumentRequest(protocol_id=protocol.public_id, document_type="protocol")
+    first = asyncio.run(document_service.render(db, None, tenant.id, request)).export
+    assert not (first.options_json or {}).get("public_mark")
+    # Ohne Veröffentlichung: immer dasselbe finale PDF
+    assert asyncio.run(document_service.render(db, None, tenant.id, request)).export.id == first.id
+
+    classification_routes.publish_protocol(protocol.public_id, PublicationRequest(reason="Jahresbericht"), db=db, user=_writer(db, tenant.id))
+    prepared = document_service.prepare(db, None, tenant.id, request)
+    assert prepared.public_mark
+    assert prepared.compiled.data["flags"]["classification"] == "Öffentlich"
+    second = asyncio.run(document_service.render(db, None, tenant.id, request)).export
+    assert second.id != first.id and second.options_json.get("public_mark") is True
+    assert (second.version_major, second.version_minor) == (1, (first.version_minor or 0) + 1)
+    # Danach bleibt es bei der neuen Fassung
+    assert asyncio.run(document_service.render(db, None, tenant.id, request)).export.id == second.id
+    # Die alte Fassung: Export, Register (mit Titel und Hash) und Datei als Version im Verlauf
+    db.refresh(first)
+    old_entry = db.scalar(select(DocumentRegistry).where(DocumentRegistry.public_id == first.public_id))
+    assert old_entry is not None and old_entry.title is not None and old_entry.sha256
+    assert first.stored_file_id is not None
+    assert db.scalar(select(StoredFile.id).where(StoredFile.id == first.stored_file_id)) is not None
+    assert db.scalar(select(DocumentExport.id).where(DocumentExport.id == first.id)) == first.id
+
+
+def _actor_notice(db, user_id: int):
+    from app.models import InboxItem
+
+    return db.scalar(select(InboxItem).where(InboxItem.user_id == user_id, InboxItem.kind == "protocol.unpublished"))
+
+
+def test_closing_withdraws_a_publication_when_the_content_is_not_public(db):
+    """Bestand vor 1.15 (keine automatische Mindeststufe): beim Abschluss den Inhalt neu prüfen."""
+    from datetime import date
+
+    from app.models import Protocol
+    from app.schemas.protocol import ProtocolUpdate
+    from app.services.protocol_service import ProtocolService
+
+    tenant = make_tenant(db, "Bestand K9Z")
+    template = make_template(db, tenant.id)
+    protocol = make_protocol(db, tenant.id, template.id, protocol_number="B-1", protocol_date=date(2026, 3, 1), status="vorbereitet")
+    protocol.title = "Geheime Sitzung"
+    protocol.classification_auto = False
+    db.flush()
+    writer = _writer(db, tenant.id)
+    classification_routes.publish_protocol(protocol.public_id, PublicationRequest(reason="Website"), db=db, user=writer)
+    db.refresh(protocol)
+    assert protocol.published_at is not None
+    # Später kommen Personaldaten (Ein-/Austritte) dazu
+    element = make_protocol_element(db, protocol.id)
+    make_protocol_element_block(db, element.id, {}, element_type_code="entry_exit")
+    db.flush()
+
+    ProtocolService().update_protocol(db, protocol.id, ProtocolUpdate(status="abgeschlossen"), actor_user_id=writer.user_id)
+    db.refresh(protocol)
+    assert protocol.published_at is None and protocol.published_by is None
+    assert not Clearance.public(tenant.id).can_see_object(protocol)
+    assert protocol.id not in set(db.scalars(select(Protocol.id).where(public_clause(Protocol, tenant.id))))
+    row = db.execute(text(
+        "SELECT details_json FROM audit_log WHERE action = 'protocol.unpublished' AND entity_id = :id"), {"id": protocol.id}).one()
+    assert row.details_json["reason"] == "content_min_level" and row.details_json["automatic"] is True
+    # Hinweis an die Person, die veröffentlicht hat: Inhalt «vertraulich» -> ohne Titel (K7)
+    notice = _actor_notice(db, writer.user_id)
+    assert notice is not None and notice.title == "" and notice.params.get("confidential") == "yes"
+    assert notice.subject_type == "protocol" and notice.subject_ref == str(protocol.public_id)
+
+
+def test_status_steps_towards_closing_check_every_protocol(db):
+    """Eine Regel für alle Protokolle: auch Zwischenschritte (vorbereitet -> durchgeführt) prüfen,
+    sauberer Inhalt bleibt veröffentlicht."""
+    from datetime import date
+
+    from app.schemas.protocol import ProtocolUpdate
+    from app.services.protocol_service import ProtocolService
+
+    tenant = make_tenant(db, "Schritte K9Z")
+    template = make_template(db, tenant.id)
+    clean = make_protocol(db, tenant.id, template.id, protocol_number="S-1", protocol_date=date(2026, 3, 1), status="vorbereitet")
+    risky = make_protocol(db, tenant.id, template.id, protocol_number="S-2", protocol_date=date(2026, 3, 2), status="vorbereitet")
+    writer = _writer(db, tenant.id)
+    for protocol in (clean, risky):
+        classification_routes.publish_protocol(protocol.public_id, PublicationRequest(reason="Website"), db=db, user=writer)
+    element = make_protocol_element(db, risky.id)
+    make_protocol_element_block(db, element.id, {}, element_type_code="entry_exit")
+    db.flush()
+    service = ProtocolService()
+    for protocol in (clean, risky):
+        service.update_protocol(db, protocol.id, ProtocolUpdate(status="durchgeführt"), actor_user_id=writer.user_id)
+        db.refresh(protocol)
+    assert clean.published_at is not None
+    assert risky.published_at is None
+    service.update_protocol(db, clean.id, ProtocolUpdate(status="abgeschlossen"), actor_user_id=writer.user_id)
+    db.refresh(clean)
+    assert clean.published_at is not None and Clearance.public(tenant.id).can_see_object(clean)
+    assert _actor_notice(db, writer.user_id).subject_ref == str(risky.public_id)
+
+
+def test_withdrawal_notice_is_app_only_for_people_with_sharing_public():
+    """Die Kategorie «Veröffentlichen» verlangt sharing.public; nur in hocX (keine Mail)."""
+    from app.notifications.catalog import CATEGORIES, KINDS
+
+    assert KINDS["protocol.unpublished"].category == "publication" and not KINDS["protocol.unpublished"].mail
+    assert CATEGORIES["publication"].permission == "sharing.public"
+
+
+def test_new_version_after_publishing_does_not_reuse_a_running_job(db):
+    from app.models.document_entities import DocumentRenderJob
+    from app.services import document_render_jobs
+
+    tenant, protocol = _closed_protocol(db, "Auftrag K9Z")
+    request_json = {"protocol_id": str(protocol.public_id), "document_type": "protocol"}
+    db.query(DocumentRenderJob).filter(DocumentRenderJob.protocol_id == protocol.id).delete()
+    running = DocumentRenderJob(tenant_id=tenant.id, requested_by=None, protocol_id=protocol.id, request_json=request_json, status="running")
+    db.add(running)
+    db.flush()
+    document_render_jobs.enqueue_protocol_pdf(db, protocol=protocol)
+    assert db.query(DocumentRenderJob).filter(DocumentRenderJob.protocol_id == protocol.id).count() == 1
+    document_render_jobs.enqueue_protocol_pdf(db, protocol=protocol, after_change=True)
+    jobs = db.query(DocumentRenderJob).filter(DocumentRenderJob.protocol_id == protocol.id).all()
+    assert len(jobs) == 2 and {job.status for job in jobs} == {"running", "queued"}

@@ -256,6 +256,11 @@
       "title": "Appuntamento spostato: {confidential, select, yes {evento confidenziale} other {{title}}}",
       "sub": "Per favore rispondi di nuovo."
     },
+    "protocol_unpublished": {
+      "title": "Pubblicazione ritirata: «{title}»",
+      "confidential": "Pubblicazione di un verbale ritirata",
+      "sub": "Il contenuto richiede un livello superiore a «pubblico» (p. es. multe, dati del personale, immagini)."
+    },
     "confidential": {
       "title": "Nuova notifica (confidenziale)",
       "sub": "Contenuto confidenziale – aprilo per vedere i dettagli."

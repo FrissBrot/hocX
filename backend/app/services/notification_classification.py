@@ -56,7 +56,7 @@ NEUTRAL_PARAMS: dict[str, str] = {"confidential": "yes"}
 KEEP_PARAMS: dict[str, tuple[str, ...]] = {"event": ("late",)}
 
 # Subjekttypen mit Stufe (Postfach: ``inbox_item.subject_type``; Mail: interne Auflösung)
-INBOX_SUBJECT_TYPES = frozenset({"todo", "fine", "submission_assignment", "event"})
+INBOX_SUBJECT_TYPES = frozenset({"todo", "fine", "submission_assignment", "event", "protocol"})
 
 # Postfach-Subjekte ohne klassifizierten Inhalt (Rest: neutral, fail-closed)
 INBOX_UNCLASSIFIED_SUBJECT_TYPES = frozenset({
@@ -196,6 +196,22 @@ def _own_levels(model_name: str):
 assignment_levels = _own_levels("SubmissionAssignment")
 event_levels = _own_levels("Event")
 
+
+def protocol_levels(db: Session, tenant_id: int, keys: Iterable[Any], *, column: str = "id") -> dict[str, int]:
+    """Protokoll (K9-Zusatz): wirksame Stufe und die beim Abschluss festgehaltene Inhaltsstufe
+    (ohne Ausnahme der Organisation) - die Mitteilung handelt vom Inhalt."""
+    from app.models import Protocol
+
+    key_column, values = _keys_for(Protocol, column, keys)
+    if not values:
+        return {}
+    rows = db.execute(
+        select(key_column, func.greatest(effective_level_expr(Protocol), Protocol.classification_content))
+        .where(key_column.in_(values), Protocol.tenant_id == tenant_id)
+    ).all()
+    return _normalize(rows)
+
+
 # Interne Objektarten → Auflösung der Stufe
 LEVELS = {
     "todo": todo_levels,
@@ -203,6 +219,7 @@ LEVELS = {
     "todo_fine": todo_fine_levels,
     "submission_assignment": assignment_levels,
     "event": event_levels,
+    "protocol": protocol_levels,
 }
 
 
@@ -237,6 +254,10 @@ def _subjects_event(notification) -> list[tuple[str, str, Any]]:
     return [("event", "id", notification.subject_id)]
 
 
+def _subjects_protocol(notification) -> list[tuple[str, str, Any]]:
+    return [("protocol", "id", notification.subject_id)]
+
+
 # Art → Objekte, deren Stufe die Mitteilung trägt (Mail und Postfach)
 KIND_SUBJECTS = {
     "todo.assigned": _subjects_todo,
@@ -249,6 +270,7 @@ KIND_SUBJECTS = {
     "submission.withdrawn": _subjects_withdrawn,
     "event.rescheduled": _subjects_event,
     "event.declined": _subjects_event,
+    "protocol.unpublished": _subjects_protocol,
 }
 
 
@@ -429,6 +451,8 @@ def neutralize_protocol(db: Session, protocol_id: int) -> int:
         fines += list(db.scalars(select(TodoFine.public_id).where(TodoFine.protocol_todo_id.in_(todo_ids), TodoFine.tenant_id == protocol.tenant_id)))
     count = neutralize_inbox(db, tenant_id=protocol.tenant_id, subject_type="todo", refs=[row.public_id for row in todos])
     count += neutralize_inbox(db, tenant_id=protocol.tenant_id, subject_type="fine", refs=fines)
+    # Hinweise zum Protokoll selbst (K9-Zusatz: Veröffentlichung zurückgezogen)
+    count += neutralize_inbox(db, tenant_id=protocol.tenant_id, subject_type="protocol", refs=[protocol.public_id])
     return count
 
 

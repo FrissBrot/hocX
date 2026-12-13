@@ -437,7 +437,8 @@
       "account_passkey_reset": "Passkey neu einrichten",
       "security_passkey_reset_notice": "Sicherheit: Passkeys einer Person zurückgesetzt",
       "event_declined": "Termin: Abmeldung",
-      "event_rescheduled": "Termin verschoben"
+      "event_rescheduled": "Termin verschoben",
+      "protocol_unpublished": "Protokoll: Veröffentlichung zurückgezogen"
     },
     "reasons": {
       "recipient_missing": "Empfänger gelöscht",

@@ -256,6 +256,11 @@
       "title": "Rendez-vous déplacé : {confidential, select, yes {événement confidentiel} other {{title}}}",
       "sub": "Merci de répondre à nouveau."
     },
+    "protocol_unpublished": {
+      "title": "Publication retirée : « {title} »",
+      "confidential": "Publication d’un procès-verbal retirée",
+      "sub": "Le contenu exige un niveau supérieur à « public » (p. ex. amendes, données du personnel, images)."
+    },
     "confidential": {
       "title": "Nouvelle notification (confidentiel)",
       "sub": "Contenu confidentiel – ouvre-le pour voir les détails."

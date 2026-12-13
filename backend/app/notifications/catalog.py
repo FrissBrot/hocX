@@ -79,6 +79,9 @@ CATEGORIES: dict[str, Category] = {
     # Kreise aus Listen (1.16, L1): Mitglieder eines Lesekreises haben sich über eine Liste geändert
     # (nur in der App, an Konten mit reading_circles.manage; services/circle_source_service.py)
     "circle_changes": Category("circle_changes", permission="reading_circles.manage"),
+    # Veröffentlichen (1.16, K9-Zusatz): Veröffentlichung eines Protokolls beim Statuswechsel wegen
+    # seines Inhalts zurückgezogen (nur in der App, an die Person, die veröffentlicht hat)
+    "publication": Category("publication", permission="sharing.public"),
 }
 
 KINDS: dict[str, Kind] = {
@@ -184,6 +187,8 @@ KINDS: dict[str, Kind] = {
     "event.declined": Kind("event.declined", "events", "event.declined", timedelta(minutes=30)),
     # Lesekreis aus einer Liste: Personen hinzugekommen/weggefallen - je Kreis ein Eintrag (gebündelt)
     "circle.members_changed": Kind("circle.members_changed", "circle_changes", "circle.members_changed", mail=False),
+    # Protokoll nicht mehr veröffentlicht (Inhalt über «öffentlich», services/publication.py)
+    "protocol.unpublished": Kind("protocol.unpublished", "publication", "protocol.unpublished", mail=False),
 }
 
 # Kanäle je Kategorie (Einstellungen «In hocX» / «E-Mail»): verfügbar, wenn mindestens eine Art der
