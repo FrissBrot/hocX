@@ -53,8 +53,12 @@ def test_rollback_of_a_delete_keeps_the_object_and_its_registration(db):
 
     assert _raw(key) == b"inhalt"
     assert _registry(db, key).status == "active"
-    assert store.purge_deleted(db) == 0
+    # Nicht «== 0»: purge_deleted arbeitet über alle Tombstones der Datenbank, und parallele
+    # xdist-Worker desselben Shards können eigene, bereits committete Löschungen hinterlassen
+    # (je nach Datei-Zuteilung). Massgebend ist, dass DIESES Objekt bleibt.
+    store.purge_deleted(db)
     assert _present(key)
+    assert _registry(db, key).status == "active"
 
 
 def test_purge_removes_a_deleted_object_and_acknowledges_the_tombstone(db):
