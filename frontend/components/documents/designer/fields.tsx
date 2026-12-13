@@ -33,10 +33,10 @@ export function Field({ label, help, children }: { label: string; help?: string;
   );
 }
 
-export function CheckField({ label, checked, onChange, help }: { label: string; checked: boolean; onChange: (value: boolean) => void; help?: string }) {
+export function CheckField({ label, checked, onChange, help, disabled = false }: { label: string; checked: boolean; onChange: (value: boolean) => void; help?: string; disabled?: boolean }) {
   return (
     <label className="studio-inline-check">
-      <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} />
+      <input type="checkbox" checked={checked} disabled={disabled} onChange={(event) => onChange(event.target.checked)} />
       <span>
         {label}
         {help && <span className="field-help studio-check-help">{help}</span>}

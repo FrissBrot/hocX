@@ -425,9 +425,29 @@ Export-Dialog pro Dokument änderbar). Datumsangaben erscheinen immer als `TT.MM
   Prüfvermerk mit Prüfadresse, kurzer Dokument-ID und QR-Code steht am Ende des Dokuments, je nach
   Vorlage auch in der Fusszeile. Wer die Datei erhält, kann damit prüfen, ob sie unverändert aus
   hocX stammt, siehe [Echtheit prüfen](echtheit.md). Welche Angaben der Prüfvermerk zeigt, legt
-  das Corporate Design fest (Abschnitt «Echtheitsprüfung»).
+  das Corporate Design fest (Abschnitt «Echtheitsprüfung»); eine einzelne Vorlage kann davon
+  abweichen (siehe [Prüfvermerk einer Vorlage](#pruefvermerk)).
 - Der **Export-Verlauf** zeigt jedes erzeugte PDF mit Vorlage, Dokument-ID und Prüfsumme der
   Gestaltung.
+
+### Prüfvermerk einer Vorlage {#pruefvermerk}
+
+Enthält eine Vorlage keinen eigenen Baustein «Prüfvermerk», ergänzt hocX ihn automatisch am Ende
+der letzten Seite (Dokument › Erweitert › **Prüfvermerk am Dokumentende**). Im Designer klickst du
+ihn auf der Arbeitsfläche an (oder wählst ihn mit Tab und Enter); rechts erscheinen seine Optionen:
+
+- **Link anzeigen**, **ID anzeigen**, **QR-Code anzeigen**.
+
+Dieselben Optionen stehen eingerückt unter «Prüfvermerk am Dokumentende», solange der Vermerk
+eingeschaltet ist. Sie gelten nur für diese Vorlage. Solange du nichts änderst, steht dort «Wie im
+Erscheinungsbild» und es gilt das Corporate Design; nach einer Änderung steht «Für diese Vorlage
+angepasst», und der Knopf **Wie im Erscheinungsbild** setzt die Vorlage wieder zurück.
+
+Ohne QR-Code steht der Text bündig links, ohne leere Box. Link oder QR-Code bleibt immer an: ist nur
+noch eines davon eingeschaltet, lässt es sich nicht ausschalten («Link oder QR-Code bleibt an,
+sonst lässt sich die Echtheit nicht prüfen.»). Die Optionen ändern nur die Darstellung;
+Echtheitsprüfung, Dokument-ID und Prüfsumme bleiben gleich. Dieselbe Regel gilt für den Baustein
+«Prüfvermerk», den du selbst platzierst.
 
 ## Häufige Fragen {#faq}
 

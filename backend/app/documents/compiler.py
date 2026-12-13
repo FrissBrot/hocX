@@ -29,7 +29,7 @@ from sqlalchemy.orm import Session
 from app.documents import assets as asset_service
 from app.documents import bindings as binding_registry
 from app.documents.bindings import BindingDef, BindingEnvironment, BindingResolver, UnknownBindingError, format_value
-from app.documents.brand import BrandTokens, resolve_appearance, resolve_color
+from app.documents.brand import BrandTokens, BrandVerify, resolve_appearance, resolve_color
 from app.documents.brand_service import ResolvedBrand
 from app.documents.catalog import CATALOG, NEEDS_PROTOCOL, BlockSpec, fines_only, validate_spec
 from app.documents.conditions import ConditionError, condition_paths, evaluate
@@ -46,6 +46,7 @@ from app.documents.layout import (
     TemplateContent,
     TextContent,
     TextStyle,
+    VerifyAutoOptions,
     all_node_lists,
     iter_nodes,
     WatermarkNode,
@@ -154,6 +155,24 @@ def compile_length(value: str | None) -> dict[str, Any] | None:
         return {"k": "auto"}
     number, unit = float(match.group(1)), match.group(2)
     return {"k": {"mm": "mm", "%": "pct", "fr": "fr"}[unit], "v": number}
+
+
+def _auto_verify_options(brand: BrandVerify, template: VerifyAutoOptions | None) -> dict[str, bool]:
+    """Darstellung des automatischen Prüfvermerks: Vorlage vor Erscheinungsbild, je Feld.
+
+    Setzt die Vorlage etwas, bleibt immer Link oder QR-Code sichtbar (sonst wäre der Vermerk nicht
+    prüfbar); fehlt beides nach dem Zusammenführen, erscheint der Link. Ohne Vorlagen-Einstellung
+    gilt das Erscheinungsbild unverändert.
+    """
+    result = brand.model_dump()
+    if template is None:
+        return result
+    for key, value in template.model_dump().items():
+        if value is not None:
+            result[key] = value
+    if not result["show_url"] and not result["show_qr"]:
+        result["show_url"] = True
+    return result
 
 
 def _spacing(value: Spacing | None) -> list[float] | None:
@@ -873,7 +892,7 @@ class LayoutCompiler:
 
         settings = content.settings
         numbering = settings.heading_numbering if settings.heading_numbering is not None else self.tokens.layout.heading_numbering
-        verify = self.tokens.verify
+        verify = _auto_verify_options(self.tokens.verify, settings.verify_auto)
         data = {
             "meta": self.input.meta.model_dump(mode="json"),
             "strings": self.strings,
@@ -902,9 +921,7 @@ class LayoutCompiler:
             "segments": segments,
             "verify": {
                 "auto": settings.auto_verify_note and not self._has_verify_note,
-                "show_url": verify.show_url,
-                "show_id": verify.show_id,
-                "show_qr": verify.show_qr,
+                **verify,
             },
         }
         files = {**self.input.brand.files, **self.template_assets.files, **self.ctx.assets.files}

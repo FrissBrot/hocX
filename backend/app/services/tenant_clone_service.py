@@ -67,6 +67,7 @@ from app.models import (
     Tenant,
 )
 from app.models.entities import submission_assignment_link_table
+from app.models.entities import PublicationMixin
 from app.services import ledger_service, todo_fine_transfer
 from app.services import submission_link_service
 from app.core.storage import ABGABEBOX, MAIN, ObjectNotFound, get_object_store, new_object_key, safe_suffix, validate_key
@@ -112,6 +113,10 @@ def _copy_row(source: Any, overrides: dict[str, Any] | None = None) -> Any:
         for column in mapper.columns
         if column.key not in _ALWAYS_EXCLUDE and column.computed is None
     }
+    if issubclass(model, PublicationMixin):
+        # Veröffentlichen ist ein bewusster Schritt (K9): ein Klon ist nie veröffentlicht
+        values["published_at"] = None
+        values["published_by"] = None
     if overrides:
         values.update(overrides)
     return model(**values)

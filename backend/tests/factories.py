@@ -99,7 +99,7 @@ def make_protocol(
     protocol_number: str = "P-1",
     protocol_date: date = date(2026, 1, 1),
     status: str = "geplant",
-    track_changes_enabled: bool = True,
+    track_changes_enabled: bool = False,
 ) -> Protocol:
     protocol = Protocol(
         tenant_id=tenant_id,

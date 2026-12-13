@@ -1408,6 +1408,20 @@
         "admin"
       ]
     },
+    "DELETE /api/events/{event_id}/publication": {
+      "handler": "events.withdraw_event",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/events/{event_id}/publication": {
+      "handler": "events.publish_event",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "GET /api/files": {
       "handler": "files.list_files",
       "allowed": [
@@ -1491,6 +1505,20 @@
     },
     "PATCH /api/files/albums/{album_id}/my-share": {
       "handler": "files.update_my_album_share",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "DELETE /api/files/albums/{album_id}/publication": {
+      "handler": "files.withdraw_album",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/files/albums/{album_id}/publication": {
+      "handler": "files.publish_album",
       "allowed": [
         "admin",
         "writer"
@@ -3232,6 +3260,20 @@
         "reader"
       ]
     },
+    "DELETE /api/protocols/{protocol_id}/publication": {
+      "handler": "classification.withdraw_protocol",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/protocols/{protocol_id}/publication": {
+      "handler": "classification.publish_protocol",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "POST /api/protocols/{protocol_id}/quick-todos": {
       "handler": "protocols.create_quick_todo",
       "allowed": [
@@ -3701,6 +3743,20 @@
         "reader"
       ]
     },
+    "DELETE /api/stored-files/{stored_file_id}/publication": {
+      "handler": "files.withdraw_stored_file",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/stored-files/{stored_file_id}/publication": {
+      "handler": "files.publish_stored_file",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "PATCH /api/stored-files/{stored_file_id}/tags": {
       "handler": "files.update_stored_file_tags",
       "allowed": []
@@ -3847,6 +3903,20 @@
         "president",
         "writer",
         "kassier"
+      ]
+    },
+    "DELETE /api/submission-assignments/{assignment_id}/publication": {
+      "handler": "submission_assignments.withdraw_assignment",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/submission-assignments/{assignment_id}/publication": {
+      "handler": "submission_assignments.publish_assignment",
+      "allowed": [
+        "admin",
+        "writer"
       ]
     },
     "POST /api/submission-assignments/{assignment_id}/rescan-pending": {

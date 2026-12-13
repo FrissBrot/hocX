@@ -13,6 +13,7 @@ import { AssetPicker } from "@/components/documents/asset-picker";
 import type { DocumentSection } from "@/components/documents/designer/right-panel";
 import { modeAllows, useDesigner } from "@/components/documents/designer/designer-context";
 import { HeaderFooterSettings } from "@/components/documents/designer/header-footer-settings";
+import { AutoVerifyOptions } from "@/components/documents/designer/verify-options";
 import { CheckField, ColorField, ConditionEditor, Field, NumberField, SpacingField } from "@/components/documents/designer/fields";
 import { locales } from "@/i18n/locale-config.generated";
 import { bindingLabel } from "@/components/documents/studio-labels";
@@ -272,6 +273,11 @@ export function DocumentPanel({ brandId, brandMode, onBrandChange, onBrandModeCh
             </Select>
           </Field>
           <CheckField label={t("document.autoVerify")} help={t("document.autoVerifyHelp")} checked={settings.auto_verify_note} onChange={(auto_verify_note) => setSettings({ auto_verify_note }, "autoVerify")} />
+          {settings.auto_verify_note && (
+            <div className="studio-check-indent">
+              <AutoVerifyOptions />
+            </div>
+          )}
           {modeAllows(mode, "advanced") && (
             <>
               <CheckField label={t("document.justify")} checked={settings.justify} onChange={(justify) => setSettings({ justify }, "justify")} />

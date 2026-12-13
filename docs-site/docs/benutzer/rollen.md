@@ -49,7 +49,7 @@ Stufen:
 
 | Stufe | Bedeutung |
 |---|---|
-| Öffentlich | Darf auch ausserhalb von hocX gezeigt werden (z. B. auf einer Webseite) |
+| Öffentlich | Darf ausserhalb von hocX gezeigt werden – aber nur, wenn der Inhalt zusätzlich **veröffentlicht** ist (siehe [Veröffentlichen](#veroeffentlichen)) |
 | Intern | Standard: für die Mitglieder mit dem passenden Recht, wie bisher |
 | Vertraulich | Nur für Rollen mit Höchststufe «vertraulich» und nur mit zweitem Faktor |
 
@@ -111,6 +111,31 @@ frische Bestätigung, eine Begründung ist nicht nötig.
 Wurde etwas auf «Vertraulich» gestellt, sind Titel und Inhalt in bisherigen Einträgen der Glocke
 neutral. Beim Senken werden diese Einträge **nicht** wiederhergestellt; neue Mitteilungen zeigen
 wieder den vollen Inhalt.
+
+### Veröffentlichen {#veroeffentlichen}
+
+Die Stufe «öffentlich» allein macht nichts sichtbar. Ausserhalb von hocX – künftig etwa über
+**hocX CMS** auf der Webseite der Organisation – erscheint ein Inhalt erst, wenn er zusätzlich
+**veröffentlicht** ist. Das ist ein bewusster Schritt mit eigenen Regeln (ab 1.16 für Protokolle,
+Termine, Dateien und Fotos, Alben und Abgaben vorbereitet):
+
+- **Recht:** das Bearbeiten-Recht für die Art und das Recht **Öffentlich teilen**.
+- **Bestätigung:** eine Anmeldung mit zweitem Faktor und eine frische Bestätigung. War der Inhalt
+  bisher «intern», ist Veröffentlichen ein Senken der Stufe und braucht zusätzlich eine Begründung.
+- **Nicht möglich** ist es, wenn der Inhalt selbst eine höhere Stufe verlangt (z. B. ein Protokoll
+  mit Bussen), bei abgeschlossenen Protokollen, die nicht schon «öffentlich» sind, und bei Dateien,
+  die in einem nicht öffentlichen Protokoll, Export oder Abgabe-Auftrag stehen. Ein Protokoll mit
+  Bildern lässt sich nur veröffentlichen, wenn auch die Bilder «öffentlich» sind.
+- **Protokolle** erscheinen ausserhalb von hocX erst, wenn sie abgeschlossen sind. Ergibt der
+  Inhalt beim Abschliessen eine höhere Stufe, wird die Veröffentlichung zurückgezogen.
+- **Zurückziehen** geht jederzeit mit dem Bearbeiten-Recht; die Stufe bleibt «öffentlich». Wer die
+  Stufe wieder anhebt, zieht die Veröffentlichung automatisch zurück – auch ein späteres Senken
+  veröffentlicht nie von selbst wieder.
+- Veröffentlichen und Zurückziehen stehen im Audit-Protokoll. Beim Update ist nichts veröffentlicht;
+  Importe und Kopien einer Organisation übernehmen keine Veröffentlichung.
+
+Eine Schaltfläche dafür und die Anzeige auf der Webseite folgen mit hocX CMS; bis dahin zeigt hocX
+nichts Veröffentlichtes ausserhalb der App.
 
 !!! note "Noch im Aufbau"
     Seit 1.15 tragen **Protokolle** ihre Stufe sichtbar und wählbar (siehe
