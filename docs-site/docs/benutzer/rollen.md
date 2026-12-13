@@ -358,11 +358,37 @@ Ein Klick auf eine Person öffnet ihre Personenseite.
 - **Passkey-Pflicht** (Zugriff → Sicherheit, 1.13): für alle Logins oder für gewählte Rollen nur noch
   Anmeldung und Bestätigung mit Passkey. Einschalten geht erst, wenn du selbst einen Passkey hast;
   bestehende Konten haben 3 Tage Zeit (siehe [Passkey-Pflicht](konto.md#passkey-pflicht)).
-- **Vier-Augen-Prinzip** (Zugriff → Sicherheit): Wer ein Protokoll angelegt oder darin Inhalt
+  Seit 1.16 wählst du den Umfang unter **Passkey verlangen für**: **Nur Admins**, **Bestimmte Rollen**
+  oder **Alle Logins**.
+- **Vier-Augen-Prinzip** (Zugriff → Sicherheit, Karte **Protokolle**): Wer ein Protokoll angelegt oder darin Inhalt
   geschrieben hat, kann es nicht selbst abschliessen; das macht eine andere Person mit «Protokolle
   freigeben». Bei einem automatisch angelegten Folgeprotokoll zählt nur, wer darin selbst schreibt.
   Vorab eingereichte Anliegen zählen nicht als Schreiben im Protokoll.
 - Rechteänderungen wirken sofort, auch in bereits geöffneten Sitzungen.
+
+## Seite Sicherheit {#sicherheit}
+
+**Zugriff** → **Sicherheit** (Recht «Benutzer & Rollen verwalten») zeigt die Regeln für die Logins
+deiner Organisation auf einer Seite:
+
+- **Stand oben:** drei Kacheln – **Zweiter Faktor** (Nur für Admins oder Pflicht für alle, wie viele
+  Logins ihn eingerichtet haben), **Passkey** (Umfang und wie viele betroffene Logins einen haben) und
+  **Admins** (Anzahl Personen mit Admin-Rechten; bei einer einzigen steht «Zweite Person empfohlen»,
+  sonst «Notfallzugang gesichert»).
+- **Karte Anmeldung**, je weiter unten, desto strenger; höhere Stufen gelten zusätzlich:
+  1. **Passkey bei Administrationsrechten** – immer Pflicht, nicht abschaltbar.
+  2. **Zweiter Faktor für alle Logins** – Schalter; vor dem Einschalten fragt hocX nach und nennt,
+     wie viele Logins abgemeldet werden und wie viele schon einen haben.
+  3. **Passkey-Pflicht** – Auswahl **Nur Admins**, **Bestimmte Rollen** oder **Alle Logins**.
+     Bei **Bestimmte Rollen** wählst du die Rollen darunter; gespeichert wird mit der ersten Rolle.
+  Hat nur eine Person Admin-Rechte, steht oben ein Hinweis mit **Zweite Person bestimmen** (führt zu
+  **Wer hat Zugriff**). Laufende Passkey-Rücksetzungen stehen mit **Rücksetzung abbrechen** bzw.
+  **Link neu senden** ebenfalls in dieser Karte.
+- **Karte Protokolle** (Recht «Einstellungen»): **Vier-Augen-Prinzip**, die Ausnahme **Bussen und
+  Ein- und Austritte dürfen «Intern» bleiben** (Bestätigung mit zweitem Faktor) und die einklappbare
+  Liste **Abweichungen** mit ihrer Anzahl; sie ist offen, wenn es Abweichungen gibt.
+
+Jede Änderung verlangt wie bisher eine frische Bestätigung und steht im Protokoll.
 
 ## Mandantenübergreifender Zugriff {#mandantenuebergreifend}
 

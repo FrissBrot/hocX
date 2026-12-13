@@ -1,22 +1,16 @@
 "use client";
 
-import { ReactNode, useId, useRef, useState, useSyncExternalStore } from "react";
+import { ReactNode, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 
-import { DocsPage, docsUrl } from "@/lib/docs";
+import { DocsPage } from "@/lib/docs";
+import { useDocsUrl } from "./docs-link";
 import { usePopoverDismiss, usePopoverFocus, usePopoverPosition } from "./popover";
 
-const noSubscribe = () => () => {};
-
-/**
- * Doku-Adresse erst nach der Hydration: die Doku-Domain steht nur im Browser
- * (`window.__HOCX_CONFIG__`), der Server rendert deshalb ohne Link. Über den Server-Snapshot
- * stimmt das erste Client-Rendering mit dem Server-HTML überein (sonst Hydration-Fehler).
- */
-export function useDocsUrl(page: DocsPage | undefined, anchor?: string): string | null {
-  return useSyncExternalStore(noSubscribe, () => (page ? docsUrl(page, anchor) : null), () => null);
-}
+// DocsLink/useDocsUrl liegen in docs-link.tsx (eigenes Modul: Seiten ohne HelpPopover laden dessen
+// Code nicht mit); Re-Export für bestehende Importe.
+export { DocsLink, useDocsUrl } from "./docs-link";
 
 type HelpPopoverProps = {
   /** Wofür die Hilfe ist, für Screenreader («Hilfe zu …»). */
@@ -83,16 +77,5 @@ export function HelpPopover({ topic, children, docs }: HelpPopoverProps) {
           )
         : null}
     </>
-  );
-}
-
-/** Link in die Benutzer-Doku (neuer Tab); ohne konfigurierte Doku-Domain nichts. */
-export function DocsLink({ page, anchor, children }: { page: DocsPage; anchor?: string; children: ReactNode }) {
-  const href = useDocsUrl(page, anchor);
-  if (!href) return null;
-  return (
-    <a className="docs-link" href={href} target="_blank" rel="noopener noreferrer">
-      {children}
-    </a>
   );
 }
