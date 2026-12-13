@@ -445,20 +445,10 @@ def put_event_classification(
     if before != payload.classification:
         current.classification = payload.classification
         if not mail_shows_details(current):
-            # Gespeicherte Kopien im Postfach (Titel/Datum) neutralisieren - wie neue Einträge (K6)
-            from sqlalchemy import cast, literal
-            from sqlalchemy.dialects.postgresql import JSONB
+            # Gespeicherte Kopien im Postfach (Titel/Datum) neutralisieren - zentrale Regel (K6/K7)
+            from app.services import notification_classification
 
-            from app.models import InboxItem
-
-            db.execute(
-                update(InboxItem)
-                .where(InboxItem.tenant_id == current.tenant_id, InboxItem.subject_type == "event",
-                       InboxItem.subject_ref == str(current.public_id))
-                # «late» bleibt (Zusatztext), Datum und Titel fallen weg
-                .values(title="", params=InboxItem.params.op("-")(literal("due")).op("||")(cast(literal('{"confidential": "yes"}'), JSONB)))
-                .execution_options(synchronize_session=False)
-            )
+            notification_classification.neutralize_inbox(db, tenant_id=current.tenant_id, subject_type="event", refs=[current.public_id])
         db.add(current)
         audit.log(
             db, action="event.classification_lowered" if lowering else "event.classification_raised", actor=user,

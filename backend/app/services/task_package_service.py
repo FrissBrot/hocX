@@ -697,9 +697,10 @@ def next_due(db: Session, package_ids: Iterable[int], *, today: date | None = No
     return {row[0]: (row[1], row[2]) for row in rows}
 
 
-def event_tag_summary(db: Session, *, tenant_id: int, today: date | None = None) -> list[dict[str, Any]]:
+def event_tag_summary(db: Session, *, tenant_id: int, today: date | None = None, scope=None) -> list[dict[str, Any]]:
     """Termin-Tags des Mandanten mit Anzahl Termine und nächstem Termin (ohne abgesagte und
-    Ferien/Feiertage) - für die Tag-Auswahl und den Hinweis «Termin-Tag fehlt»."""
+    Ferien/Feiertage) - für die Tag-Auswahl und den Hinweis «Termin-Tag fehlt». ``scope``
+    (``EventReadScope`` der Person): nur sichtbare Termine zählen (K7)."""
     today = today or _swiss_today()
     rows = db.execute(
         select(
@@ -713,6 +714,7 @@ def event_tag_summary(db: Session, *, tenant_id: int, today: date | None = None)
             Event.tag != "",
             Event.is_cancelled.is_(False),
             Event.event_category_id != HOLIDAY_CATEGORY_ID,
+            *((scope.clause(),) if scope is not None else ()),
         )
         .group_by(Event.tag)
         .order_by(Event.tag)

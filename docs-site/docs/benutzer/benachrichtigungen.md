@@ -29,6 +29,20 @@ Alle Einstellungen sind zu Beginn eingeschaltet. Bevor eine E-Mail hinausgeht, p
 einmal, ob sie noch stimmt: Ist die Aufgabe inzwischen erledigt oder bist du nicht mehr
 verantwortlich, kommt keine Mail.
 
+## Vertrauliche Inhalte {#vertraulich}
+
+Betrifft eine Mitteilung etwas «Vertrauliches» – eine Aufgabe oder Busse aus einem vertraulichen
+Protokoll, eine vertrauliche Abgabe oder einen vertraulichen Termin –, steht in der E-Mail kein
+Inhalt: kein Titel, kein Name, kein Betrag und kein Datum. Die Mail heisst dann «Neue Mitteilung»
+und enthält nur den Hinweis, dass es eine Neuigkeit zu einem vertraulichen Inhalt gibt, und den
+Knopf **In hocX öffnen**. Den Inhalt siehst du nach der Anmeldung in hocX – sofern deine Rolle
+«Vertraulich» sieht und du mit dem zweiten Faktor angemeldet bist. Kommen mehrere Mitteilungen in
+einer Mail zusammen und ist eine davon vertraulich, ist die ganze Mail so gekürzt.
+
+Auch in der Glocke (**Benachrichtigungen** in hocX) stehen zu vertraulichen Inhalten nur kurze
+Einträge wie «Neue Pendenz (vertraulich)» ohne Titel. Wird etwas nachträglich auf «Vertraulich»
+gestellt, verschwinden Titel und Inhalt auch aus den bisherigen Einträgen.
+
 ## Pflichtmitteilungen {#pflicht}
 
 Einige E-Mails kannst du nicht abschalten, weil sie dein Konto schützen:

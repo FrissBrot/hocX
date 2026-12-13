@@ -621,6 +621,11 @@
       "reauthSubject": "{tenant} : l’import de fichiers attend ta connexion",
       "reportButton": "Ouvrir le rapport"
     },
+    "confidential": {
+      "button": "Ouvrir dans hocX",
+      "intro": "Il y a du nouveau pour toi dans {tenant} concernant un contenu confidentiel. Pour des raisons de protection des données, il ne figure pas dans cet e-mail – tu le vois après t’être connecté·e à hocX.",
+      "subject": "{tenant} : nouvelle notification dans hocX"
+    },
     "events": {
       "confidentialRow": "Événement confidentiel – détails dans hocX",
       "declinedIntro": "Des personnes se sont excusées pour des rendez-vous que vous dirigez dans {tenant}. Vous ne voyez le motif dans hocX qu’avec le droit « Saisir les présences ».",
@@ -710,6 +715,7 @@
       "account": "Compte",
       "claude": "Accès Claude",
       "cloudImport": "Import de fichiers",
+      "confidential": "Confidentiel",
       "events": "Rendez-vous",
       "export": "Export de données",
       "fineIssued": "Nouvelle amende",
@@ -948,6 +954,7 @@
       "cloudImportDone": "Import de fichiers terminé",
       "cloudImportFailed": "Import de fichiers interrompu",
       "cloudImportReauth": "Reconnecte-toi pour poursuivre l’import",
+      "confidential": "Nouvelle notification",
       "dpaPublished": "Nouvelle version du contrat de sous-traitance",
       "emailChanged": "Ton e-mail de connexion a été modifié",
       "eventsDeclined": "Nouvelles excuses",

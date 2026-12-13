@@ -192,10 +192,20 @@ def collect(
     """, params)]
 
     # Benachrichtigungen in der App (1.11, Migration 0540, 90 Tage aufbewahrt)
-    data["inbox"] = [dict(row) for row in _rows(db, """
-        SELECT i.kind, i.title, i.created_at, i.read_at, i.resolved_at
-        FROM inbox_item i WHERE i.tenant_id = :tenant_id AND i.user_id = :pid ORDER BY i.created_at, i.id
-    """, params)]
+    # Titel wie in der App nach der Stufe des Objekts (K7, classification.mask_for_read): die Auskunft
+    # verlässt hocX als Datei, vertrauliche Titel gehören nicht hinein
+    from app.models import InboxItem
+    from app.services import notification_classification as classification
+
+    inbox_rows = list(db.scalars(
+        select(InboxItem).where(InboxItem.tenant_id == params["tenant_id"], InboxItem.user_id == params["pid"])
+        .order_by(InboxItem.created_at, InboxItem.id)
+    ))
+    shown = classification.mask_for_read(db, inbox_rows)
+    data["inbox"] = [
+        {"kind": row.kind, "title": shown[row.id][0], "created_at": row.created_at, "read_at": row.read_at, "resolved_at": row.resolved_at}
+        for row in inbox_rows
+    ]
 
     # Alle Pendenzen der Person, bewusst ohne Sichtbarkeitsregel (todo_visibility) - Entscheid
     # Querreview 1.14 (10.12.2026): Auskunft über die eigenen Daten (DSG/DSGVO) umfasst jede Pendenz,

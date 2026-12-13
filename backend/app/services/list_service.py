@@ -142,17 +142,30 @@ class ListService:
         )
 
     def _normalize_values(
-        self, db: Session, definition: ListDefinition, raw: dict[str, Any] | None, *, current: dict[str, Any] | None = None
+        self, db: Session, definition: ListDefinition, raw: dict[str, Any] | None, *, current: dict[str, Any] | None = None,
+        actor=None,
     ) -> dict[str, Any]:
         """Werte aus der API (öffentliche IDs) je Spalte prüfen und intern speichern. Unbekannte
-        Spalten-Keys sind ein Fehler; ``current`` wird mit den genannten Spalten überschrieben."""
+        Spalten-Keys sind ein Fehler; ``current`` wird mit den genannten Spalten überschrieben.
+        ``actor``: ein neu gewählter Termin muss für die Person sichtbar sein (Stufe, K6-O1/K7) -
+        sonst «Event not found» wie ein unbekannter; ein unveränderter Wert bleibt erlaubt."""
         by_key = {column.key: column for column in definition.columns}
         result = dict(current or {})
+        scope = None
         for key, value in (raw or {}).items():
             column = by_key.get(str(key))
             if column is None:
                 raise ValueError("Unknown list column")
             normalized = self._normalize_value(db, definition.tenant_id, column.value_type, value)
+            if (
+                actor is not None and column.value_type == "event" and normalized.get("event_id") is not None
+                and normalized != (current or {}).get(column.key)
+            ):
+                from app.services import event_visibility
+
+                scope = scope or event_visibility.event_read_scope(actor)
+                if event_visibility.get_readable(db, scope, normalized["event_id"]) is None:
+                    raise ValueError("Event not found")
             if normalized:
                 result[column.key] = normalized
             else:
@@ -333,7 +346,7 @@ class ListService:
         definition = self.repository.get_definition(db, list_definition_id)
         if definition is None:
             raise ValueError("Liste nicht gefunden")
-        values_json = self._normalize_values(db, definition, payload.values)
+        values_json = self._normalize_values(db, definition, payload.values, actor=actor)
         circle_source_service.guard_list_change(db, actor, definition, new_values=values_json)
         entity = ListEntry(
             list_definition_id=list_definition_id,
@@ -355,7 +368,7 @@ class ListService:
         if "values" in values:
             raw = values.pop("values")
             if raw is not None:
-                values["values_json"] = self._normalize_values(db, definition, raw, current=entry.values_json)
+                values["values_json"] = self._normalize_values(db, definition, raw, current=entry.values_json, actor=actor)
         if not values:
             return self._entry_read(db, entry, definition=definition)
         if "values_json" in values:

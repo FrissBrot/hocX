@@ -18,7 +18,7 @@ from decimal import Decimal
 from typing import Iterable
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core import fines_switch
@@ -100,17 +100,29 @@ def on_todo_fines_frozen(db: Session, fines: Iterable[TodoFine]) -> int:
 
 
 def open_total(db: Session, tenant_id: int, participant_id: int) -> Decimal:
-    """Summe aller offenen Bussen der Person im Verein (Anwesenheit und Pendenzen)."""
-    attendance = db.scalar(
-        select(func.coalesce(func.sum(AttendanceFine.amount), 0))
+    """Summe der offenen Bussen der Person im Verein (Anwesenheit und Pendenzen) - ohne Bussen zu
+    vertraulichen Protokollen/Pendenzen: deren Betrag liesse sich sonst als Differenz ablesen
+    (K7, Kanal mail bis «intern»)."""
+    from app.services import notification_classification as classification
+
+    attendance = dict(db.execute(
+        select(AttendanceFine.id, AttendanceFine.amount)
         .join(Protocol, Protocol.id == AttendanceFine.protocol_id)
         .where(Protocol.tenant_id == tenant_id, AttendanceFine.participant_id == participant_id, AttendanceFine.status == "pending")
-    ) or 0
-    todo = db.scalar(
-        select(func.coalesce(func.sum(TodoFine.amount), 0))
+    ).all())
+    todo = dict(db.execute(
+        select(TodoFine.id, TodoFine.amount)
         .where(TodoFine.tenant_id == tenant_id, TodoFine.participant_id == participant_id, TodoFine.status == "pending")
-    ) or 0
-    return Decimal(str(attendance)) + Decimal(str(todo))
+    ).all())
+    total = Decimal("0")
+    for amounts, levels in (
+        (attendance, classification.attendance_fine_levels(db, tenant_id, attendance)),
+        (todo, classification.todo_fine_levels(db, tenant_id, todo)),
+    ):
+        for fine_id, amount in amounts.items():
+            if classification.shows_details(levels.get(str(fine_id), classification.content_access.CONFIDENTIAL)):
+                total += Decimal(str(amount or 0))
+    return total
 
 
 def _local_date(value: datetime | None) -> date:
