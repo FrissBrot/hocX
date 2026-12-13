@@ -91,7 +91,8 @@
       "integration": "External sources",
       "setup": "Setup",
       "nonprofit": "Nonprofit",
-      "events": "Events"
+      "events": "Events",
+      "confidential": "Confidential"
     },
     "title": {
       "todosNew": "New to-dos for you",
@@ -120,7 +121,8 @@
       "incidentClosed": "Security incident closed",
       "adminActionAlert": "Sensitive platform action",
       "eventsDeclined": "New declines",
-      "eventsRescheduled": "Event moved"
+      "eventsRescheduled": "Event moved",
+      "confidential": "New notification"
     },
     "weekday": {
       "0": "Monday",
@@ -256,6 +258,11 @@
       "declinedSubject": "{tenant}: new declines ({count})",
       "rescheduledSubject": "{tenant}: event moved",
       "confidentialRow": "Confidential event – see the details in hocX"
+    },
+    "confidential": {
+      "subject": "{tenant}: new notification in hocX",
+      "intro": "There is news for you in {tenant} about confidential content. For privacy reasons it is not included in this email – you can see it after signing in to hocX.",
+      "button": "Open in hocX"
     }
   }
 }

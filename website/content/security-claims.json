@@ -2802,6 +2802,55 @@
       ]
     },
     {
+      "id": "MT-D-NOTIFY-CLASSIFICATION",
+      "section": "mandanten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "E-Mails sind ein Kanal ohne zweiten Faktor: betrifft eine Mitteilung etwas Vertrauliches (Aufgabe, Busse, Abgabe, Termin), enthält sie nur einen neutralen Hinweis und den Link in hocX – ohne Titel, Namen, Betrag oder Datum. Dieselbe Regel gilt für die Benachrichtigungen in hocX: beim Anlegen, beim Anzeigen und nach dem Hochstufen ohne Titel und Inhalt. Jede Mitteilungsart ist mit ihrer Stufe erfasst; eine neue Art ohne Eintrag lässt die Prüfung scheitern. Die Fotosuche findet nichts über Titel vertraulicher Protokolle, Abgaben, Alben und Termine",
+        "en": "E-mail is a channel without a second factor: if a notification concerns something confidential (task, fine, submission, event), it contains only a neutral note and the link to hocX – no title, name, amount or date. The same rule applies to notifications inside hocX: when created, when displayed and after a level is raised, without title and content. Every kind of notification is registered with its level; a new kind without an entry fails the check. The photo search finds nothing by titles of confidential minutes, submissions, albums and events",
+        "fr": "L’e-mail est un canal sans second facteur : si une notification concerne un contenu confidentiel (tâche, amende, remise, événement), elle ne contient qu’une indication neutre et le lien vers hocX – sans titre, nom, montant ni date. Même règle pour les notifications dans hocX : à la création, à l’affichage et après un relèvement, sans titre ni contenu. Chaque type de notification est répertorié avec son niveau ; un nouveau type sans entrée fait échouer la vérification. La recherche de photos ne trouve rien via des titres confidentiels",
+        "it": "L’e-mail è un canale senza secondo fattore: se una notifica riguarda un contenuto confidenziale (compito, multa, consegna, evento), contiene solo un’indicazione neutra e il link a hocX – senza titolo, nome, importo o data. Stessa regola per le notifiche in hocX: alla creazione, alla visualizzazione e dopo un innalzamento, senza titolo né contenuto. Ogni tipo di notifica è registrato con il suo livello; un nuovo tipo senza voce fa fallire il controllo. La ricerca di foto non trova nulla tramite titoli confidenziali"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/services/notification_classification.py",
+          "symbol": "def notification_levels"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/services/notification_classification.py",
+          "symbol": "def mask_for_read"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_notification_classification.py",
+          "test": "test_every_kind_carries_a_level_or_says_why_not"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_notification_classification.py",
+          "test": "test_confidential_todo_mail_has_only_a_neutral_text_and_the_link"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_notification_classification.py",
+          "test": "test_reading_masks_old_copies_without_writing"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_notification_classification.py",
+          "test": "test_raising_the_protocol_neutralizes_stored_copies"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_notification_classification.py",
+          "test": "test_photo_search_text_drops_confidential_protocol_titles"
+        }
+      ]
+    },
+    {
       "id": "MT-D-NOCONTEXT",
       "section": "mandanten",
       "slot": "detail",

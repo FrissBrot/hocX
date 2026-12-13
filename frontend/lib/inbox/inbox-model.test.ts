@@ -6,7 +6,7 @@ import { IntlMessageFormat } from "intl-messageformat";
 
 import de from "@/messages/de/inbox.json";
 
-import { dayBucket, groupOfCategory, inboxBadge, inboxHref, inboxTitle, kindKey } from "./inbox-model";
+import { dayBucket, groupOfCategory, inboxBadge, inboxHref, inboxSubtitle, inboxTitle, kindKey } from "./inbox-model";
 import { nextDelay, POLL_BASE_MS, POLL_ERROR_MAX_MS, POLL_MAX_MS } from "./inbox-store";
 
 function item(overrides: Partial<InboxItem>): InboxItem {
@@ -52,6 +52,22 @@ describe("inbox-model", () => {
     const moved = item({ kind: "event.rescheduled", subject_type: "event", title: "", params: { confidential: "yes" } });
     expect(inboxTitle(moved, t)).toBe("Termin verschoben: vertraulicher Termin");
     expect(inboxTitle(item({ kind: "event.rescheduled", subject_type: "event", title: "Sommerlager", params: {} }), t)).toBe("Termin verschoben: Sommerlager");
+  });
+
+  it("zeigt Einträge zu vertraulichen Objekten neutral (K7)", () => {
+    const messages = de.kinds as Record<string, Record<string, string>>;
+    const t = Object.assign(
+      (key: string, values?: Record<string, string | number>) => {
+        const [, kind, field] = key.split(".");
+        return String(new IntlMessageFormat(messages[kind][field], "de").format(values));
+      },
+      { has: (key: string) => Boolean(messages[key.split(".")[1]]?.[key.split(".")[2]]) },
+    );
+    const neutral = { title: "", params: { confidential: "yes" } };
+    expect(inboxTitle(item({ kind: "todo.due_soon", ...neutral }), t)).toBe(messages.todo_due_soon.confidential);
+    expect(inboxTitle(item({ kind: "fine.issued", subject_type: "fine", ...neutral }), t)).toBe(messages.fine_issued.confidential);
+    expect(inboxTitle(item({ kind: "neu.art", ...neutral }), t)).toBe(messages.confidential.title);
+    expect(inboxSubtitle(item({ kind: "todo.due_soon", ...neutral }), t, (iso) => iso)).toBe(messages.confidential.sub);
   });
 
   it("gruppiert nach Tag", () => {

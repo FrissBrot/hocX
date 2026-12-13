@@ -29,10 +29,12 @@ def _tenant(user: CurrentUser) -> int:
     return user.current_tenant_id
 
 
-def _read(item: InboxItem) -> InboxItemRead:
+def _read(item: InboxItem, shown: dict[int, tuple[str, dict]]) -> InboxItemRead:
+    # Titel/Parameter nach der Stufe des Objekts (K7): über «intern» nur neutral
+    title, params = shown.get(item.id, ("", {"confidential": "yes"}))
     return InboxItemRead(
         id=str(item.public_id), category=item.category, kind=item.kind, subject_type=item.subject_type, subject_ref=item.subject_ref,
-        title=item.title, params=item.params or {}, count=item.event_count, created_at=item.created_at, updated_at=item.updated_at,
+        title=title, params=params, count=item.event_count, created_at=item.created_at, updated_at=item.updated_at,
         read=item.read_at is not None or item.resolved_at is not None, resolved=item.resolved_at is not None,
     )
 
@@ -59,8 +61,9 @@ def list_inbox(
     _tenant(user)
     items = inbox.list_items(db, user, unread_only=unread, categories=category, limit=limit + 1, before=before)
     by_category = inbox.unread_by_category(db, user)
+    shown = inbox.presented(db, items[:limit])
     return InboxListRead(
-        items=[_read(item) for item in items[:limit]], unread=sum(by_category.values()), unread_by_category=by_category,
+        items=[_read(item, shown) for item in items[:limit]], unread=sum(by_category.values()), unread_by_category=by_category,
         has_more=len(items) > limit,
     )
 
@@ -77,7 +80,7 @@ def set_inbox_item_read(
     inbox.set_read(db, item, payload.read)
     db.commit()
     db.refresh(item)
-    return _read(item)
+    return _read(item, inbox.presented(db, [item]))
 
 
 @router.post("/inbox/read-all", response_model=InboxSummaryRead)

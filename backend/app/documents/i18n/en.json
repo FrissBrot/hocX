@@ -621,6 +621,11 @@
       "reauthSubject": "{tenant}: file import is waiting for you to sign in",
       "reportButton": "Open report"
     },
+    "confidential": {
+      "button": "Open in hocX",
+      "intro": "There is news for you in {tenant} about confidential content. For privacy reasons it is not included in this email – you can see it after signing in to hocX.",
+      "subject": "{tenant}: new notification in hocX"
+    },
     "events": {
       "confidentialRow": "Confidential event – see the details in hocX",
       "declinedIntro": "People declined events you lead in {tenant}. You only see the reason in hocX with the “Record attendance” permission.",
@@ -710,6 +715,7 @@
       "account": "Account",
       "claude": "Claude access",
       "cloudImport": "File import",
+      "confidential": "Confidential",
       "events": "Events",
       "export": "Data export",
       "fineIssued": "New fine",
@@ -948,6 +954,7 @@
       "cloudImportDone": "File import finished",
       "cloudImportFailed": "File import interrupted",
       "cloudImportReauth": "Sign in again to continue the import",
+      "confidential": "New notification",
       "dpaPublished": "New version of the data processing agreement",
       "emailChanged": "Your login email was changed",
       "eventsDeclined": "New declines",

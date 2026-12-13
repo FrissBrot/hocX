@@ -115,6 +115,9 @@ event_table = Table(
     Column("event_end_date", Date),
     Column("tag", Text),
     Column("title", Text),
+    # Klassifizierung (Haupt-Backend 1.16, K6/K7): vertrauliche Termine erscheinen nie als Element
+    Column("classification", SmallInteger),
+    Column("classification_min", SmallInteger),
 )
 
 list_definition_table = Table(
