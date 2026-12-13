@@ -3103,11 +3103,20 @@
    "anchor": "sitzung",
    "page_title": "Protokolle",
    "heading": "Anwesenheit, Todos und Anliegen",
-   "text": "- Anwesenheit: Ein Klick auf eine Person schaltet zum nächsten Status, langes Drücken öffnet\n die Auswahl. Mit Tab zur Person springen und mit den Tasten 1–4 den Status direkt setzen.\n «Übrige auf anwesend» setzt alle noch offenen Personen. Ist für unentschuldigtes Fehlen eine\n Busse hinterlegt, entsteht sie automatisch (siehe Todos und\n Finanzen). Die Liste gehört seit 1.16 zum Termin des Protokolls\n (Anwesenheit am Termin): Wer sich vorab abgemeldet hat, steht beim\n Öffnen schon als «entschuldigt» da, mit dem Vermerk «Abgemeldet am …» bzw. «Verspätet\n abgemeldet». Mehrere Anwesenheitsblöcke zeigen dieselbe Liste; eine eingebettete Anwesenheit\n in einer Matrix-Spalte mit genau einem Termin gehört zu diesem Termin.\n- Todos: In Todo-Bausteinen (abhaken geht direkt, alles andere nach Bearbeiten) oder über\n die Schublade Pendenz – mit Punkt («Zu Punkt»), Verantwortlichen, Fälligkeit, Busse und\n optional Abgabe. Offene Todos werden beim Abschliessen gemeldet.\n- Anliegen: Über die Schublade Anliegen erfasst, erscheinen sie direkt unter dem gewählten\n Traktandum. Details: Anliegen.",
+   "text": "- Anwesenheit: Ein Klick auf eine Person schaltet zum nächsten Status, langes Drücken öffnet\n die Auswahl. Mit Tab zur Person springen und mit den Tasten 1–4 den Status direkt setzen.\n «Übrige auf anwesend» setzt alle noch offenen Personen. Ist für unentschuldigtes Fehlen eine\n Busse hinterlegt, entsteht sie automatisch (siehe Todos und\n Finanzen). Die Liste gehört seit 1.16 zum Termin des Protokolls\n (Anwesenheit am Termin): Wer sich vorab abgemeldet hat, steht beim\n Öffnen schon als «entschuldigt» da, mit dem Vermerk «Abgemeldet am …» bzw. «Verspätet\n abgemeldet». Mehrere Anwesenheitsblöcke zeigen dieselbe Liste; eine eingebettete Anwesenheit\n in einer Matrix-Spalte mit genau einem Termin gehört zu diesem Termin.\n- Todos: In Todo-Bausteinen (abhaken geht direkt, alles andere nach Bearbeiten) oder über\n die Schublade Pendenz – mit Punkt («Zu Punkt»), Verantwortlichen, Fälligkeit, Busse und\n optional Abgabe. Offene Todos werden beim Abschliessen gemeldet.\n- So sieht ein Pendenzen-Block aus (seit 1.16): oben «X offen · Y erledigt», darunter je\n Pendenz ein Kreis zum Abhaken, die Aufgabe und zwei Chips – Person und Fälligkeit. Nach\n Bearbeiten wird die Aufgabe per Klick zum Textfeld;",
    "part": 0
   },
   {
-   "id": "protokolle#tastatur#11",
+   "id": "protokolle#sitzung#11",
+   "page": "benutzer/protokolle/",
+   "anchor": "sitzung",
+   "page_title": "Protokolle",
+   "heading": "Anwesenheit, Todos und Anliegen",
+   "text": " ein Klick auf die Person oder die\n Fälligkeit öffnet die Auswahl (das freie Datum steht im Fälligkeitsmenü). Überfällige Fälligkeiten\n sind rot, bald fällige gelb; erledigte zeigen «Erledigt TT.MM.». Das Papierkorb-Symbol\n (Pendenz löschen) und das ⋯-Menü (z. B. «Als Abgabe einsammeln») erscheinen beim Darüberfahren\n oder wenn du mit Tab in die Zeile kommst. Pendenz hinzufügen öffnet die Eingabezeile; Enter\n oder Hinzufügen legt an, die Zeile bleibt für die nächste offen. Sieht eine Person ihre\n Pendenzen erst nach dem Abschluss, steht das einmal unter der Liste (Uhr-Symbol), nicht in jeder\n Zeile.\n- Anliegen: Über die Schublade Anliegen erfasst, erscheinen sie direkt unter dem gewählten\n Traktandum. Details: Anliegen.",
+   "part": 1
+  },
+  {
+   "id": "protokolle#tastatur#12",
    "page": "benutzer/protokolle/",
    "anchor": "tastatur",
    "page_title": "Protokolle",
@@ -3116,7 +3125,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#traktanden#12",
+   "id": "protokolle#traktanden#13",
    "page": "benutzer/protokolle/",
    "anchor": "traktanden",
    "page_title": "Protokolle",
@@ -3125,7 +3134,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#traktanden#13",
+   "id": "protokolle#traktanden#14",
    "page": "benutzer/protokolle/",
    "anchor": "traktanden",
    "page_title": "Protokolle",
@@ -3134,7 +3143,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#vorlage-neu-laden#14",
+   "id": "protokolle#vorlage-neu-laden#15",
    "page": "benutzer/protokolle/",
    "anchor": "vorlage-neu-laden",
    "page_title": "Protokolle",
@@ -3143,7 +3152,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#mehrbenutzer#15",
+   "id": "protokolle#mehrbenutzer#16",
    "page": "benutzer/protokolle/",
    "anchor": "mehrbenutzer",
    "page_title": "Protokolle",
@@ -3152,7 +3161,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#mehrbenutzer#16",
+   "id": "protokolle#mehrbenutzer#17",
    "page": "benutzer/protokolle/",
    "anchor": "mehrbenutzer",
    "page_title": "Protokolle",
@@ -3161,7 +3170,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#mehrbenutzer#17",
+   "id": "protokolle#mehrbenutzer#18",
    "page": "benutzer/protokolle/",
    "anchor": "mehrbenutzer",
    "page_title": "Protokolle",
@@ -3170,7 +3179,7 @@
    "part": 2
   },
   {
-   "id": "protokolle#pdf#18",
+   "id": "protokolle#pdf#19",
    "page": "benutzer/protokolle/",
    "anchor": "pdf",
    "page_title": "Protokolle",
@@ -3179,7 +3188,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#design#19",
+   "id": "protokolle#design#20",
    "page": "benutzer/protokolle/",
    "anchor": "design",
    "page_title": "Protokolle",
@@ -3188,7 +3197,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#design#20",
+   "id": "protokolle#design#21",
    "page": "benutzer/protokolle/",
    "anchor": "design",
    "page_title": "Protokolle",
@@ -3197,7 +3206,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#klassifizierung#21",
+   "id": "protokolle#klassifizierung#22",
    "page": "benutzer/protokolle/",
    "anchor": "klassifizierung",
    "page_title": "Protokolle",
@@ -3206,7 +3215,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#klassifizierung#22",
+   "id": "protokolle#klassifizierung#23",
    "page": "benutzer/protokolle/",
    "anchor": "klassifizierung",
    "page_title": "Protokolle",
@@ -3215,7 +3224,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#historisch#23",
+   "id": "protokolle#historisch#24",
    "page": "benutzer/protokolle/",
    "anchor": "historisch",
    "page_title": "Protokolle",
@@ -3224,7 +3233,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#loeschen#24",
+   "id": "protokolle#loeschen#25",
    "page": "benutzer/protokolle/",
    "anchor": "loeschen",
    "page_title": "Protokolle",
@@ -3233,7 +3242,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#rechte#25",
+   "id": "protokolle#rechte#26",
    "page": "benutzer/protokolle/",
    "anchor": "rechte",
    "page_title": "Protokolle",
@@ -3242,7 +3251,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#rechte#26",
+   "id": "protokolle#rechte#27",
    "page": "benutzer/protokolle/",
    "anchor": "rechte",
    "page_title": "Protokolle",
@@ -3251,7 +3260,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#lesekreis-stand#27",
+   "id": "protokolle#lesekreis-stand#28",
    "page": "benutzer/protokolle/",
    "anchor": "lesekreis-stand",
    "page_title": "Protokolle",
@@ -3260,7 +3269,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#lesekreis-stand#28",
+   "id": "protokolle#lesekreis-stand#29",
    "page": "benutzer/protokolle/",
    "anchor": "lesekreis-stand",
    "page_title": "Protokolle",
@@ -3269,7 +3278,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#faq#29",
+   "id": "protokolle#faq#30",
    "page": "benutzer/protokolle/",
    "anchor": "faq",
    "page_title": "Protokolle",
@@ -3814,7 +3823,7 @@
    "anchor": "sichtbarkeit",
    "page_title": "Pendenzen",
    "heading": "Wer sieht welche Pendenzen?",
-   "text": "itzungen ansehen» zeigt «Meine Aufgaben» nur die eigenen Pendenzen ohne Protokoll\n(auch aus Abgaben), mit einem Hinweis, dass Pendenzen aus Protokollen dieses Recht brauchen.\nWeist du eine Pendenz jemandem zu, der sie mit seinen Rollen nicht sehen kann (oder erst nach dem\nAbschluss des Protokolls), erscheint im Dialog eine Warnung. Speichern geht trotzdem. Wer Rollen\nverwalten darf, sieht das fehlende Recht und einen Link zu den Rollen und zur Person; alle anderen\ninformieren am besten eine Person mit Rollenverwaltung. Dasselbe gilt für Verantwortliche von\nAbgabe-Elementen ohne das Recht «Abgaben ansehen».",
+   "text": "itzungen ansehen» zeigt «Meine Aufgaben» nur die eigenen Pendenzen ohne Protokoll\n(auch aus Abgaben), mit einem Hinweis, dass Pendenzen aus Protokollen dieses Recht brauchen.\nWeist du eine Pendenz jemandem zu, der sie mit seinen Rollen nicht sehen kann (oder erst nach dem\nAbschluss des Protokolls), erscheint im Dialog eine Warnung. Speichern geht trotzdem. Wer Rollen\nverwalten darf, sieht das fehlende Recht und einen Link zu den Rollen und zur Person; alle anderen\ninformieren am besten eine Person mit Rollenverwaltung. Dasselbe gilt für Verantwortliche von\nAbgabe-Elementen ohne das Recht «Abgaben ansehen».\nIm Pendenzen-Block eines Protokoll-Entwurfs steht statt einer Warnung je Zeile einmal unter der\nListe ein Satz wie «Lea Huber sieht 2 Pendenzen, sobald das Protokoll abgeschlossen ist.» Ein kleines\nUhr-Symbol im Personen-Chip markiert die Person; sein Tooltip sagt zusätzlich: «Dann steht sie auch\nunter «Meine Aufgaben».» Wie der Block sonst aussieht, steht unter\nProtokolle.",
    "part": 1
   },
   {
@@ -4129,20 +4138,56 @@
    "anchor": "vorlagen",
    "page_title": "Zyklen & Vorlagen",
    "heading": "Vorlagen",
-   "text": "Eine Vorlage (Templates) definiert den Aufbau eines Protokolltyps:\n- Elemente entsprechen Traktanden/Abschnitten.\n- Jedes Element enthält Blöcke: Text, Tabelle (form), Matrix, Terminliste\n (eventlist), Bilder, Todos, Anzeige-Inhalte.\n- Elemente/Blöcke können sich pro Termin oder pro Todo wiederholen\n (repeatsource).\n- Tabellenzeilen können optional fest mit einer Zeile aus einer zentralen Stammliste\n verknüpft werden (\"Zeile aus Liste\", siehe Listen) – Änderungen an der Liste spiegeln sich dann live\n im Protokoll, solange es nicht abgeschlossen ist.\nÄnderungen an einer Vorlage wirken sich nur auf künftig daraus erstellte Protokolle\naus, nie rückwirkend auf bestehende (siehe Snapshot-Prinzip).\nUnter Einstellungen legt Standard-Lesekreis fest, welchen Lesekreis\nneu erstellte Protokolle dieser Vorlage übernehmen.",
+   "text": "Eine Vorlage (Templates) definiert den Aufbau eines Protokolltyps:\n- Elemente entsprechen Traktanden/Abschnitten.\n- Jedes Element enthält Blöcke: Text, Tabelle (form), Matrix, Terminliste\n (eventlist), Bilder, Todos, Anzeige-Inhalte.\n- Elemente/Blöcke können sich pro Termin oder pro Todo wiederholen\n (repeatsource).\n- Tabellenzeilen können optional fest mit einer Zeile aus einer zentralen Stammliste\n verknüpft werden (\"Zeile aus Liste\", siehe Listen) – Änderungen an der Liste spiegeln sich dann live\n im Protokoll, solange es nicht abgeschlossen ist.\nÄnderungen an einer Vorlage wirken sich nur auf künftig daraus erstellte Protokolle\naus, nie rückwirkend auf bestehende (siehe Snapshot-Prinzip).",
    "part": 0
   },
   {
-   "id": "vorlagen#anwesenheit#2",
+   "id": "vorlagen#einstellungen#2",
+   "page": "benutzer/vorlagen/",
+   "anchor": "einstellungen",
+   "page_title": "Zyklen & Vorlagen",
+   "heading": "Vorlagen-Einstellungen",
+   "text": "Der Knopf Einstellungen im Kopf einer Vorlage öffnet die Vorlagen-Einstellungen (nur mit\ndem Recht, Vorlagen zu verwalten). Links stehen die Bereiche, jeweils mit einer kurzen\nZusammenfassung; auf dem Smartphone stehen sie als Reiter oben. Mit den Pfeiltasten wechselst du\nzwischen den Bereichen.\n- Allgemein: Name der Vorlage, Beschreibung und Jahreszyklus (erscheint nur bei\n mehr als einem Zyklus; ohne Zyklus gilt das Kalenderjahr).\n- Nummer & Titel: die Muster für Protokollnummer und Titel, siehe\n Nummer und Titel.\n- Zugriff: Standard-Lesekreis (welchen Lesekreis neu erstellte\n Protokolle übernehmen), Klassifizierung neuer Protokolle («Intern» oder «Vertraulich») und\n Trotzdem «Intern» lassen. Erlaubt die Organisation diese Ausnahme nicht (Zugriff ›\n Sicherheit), ist der Schalter gesperrt. Tiefer einstufen oder die Ausnahme einschalten\n bestätigst du beim Speichern mit dem zweiten Faktor; das wird zuerst gespeichert, bricht man\n die Bestätigung ab, bleibt alles unverändert.\n- Pendenzen & Ablauf: Fälligkeit von Pendenzen (nur Termine mit diesem Tag stehen zur\n Auswahl) und Nächstes Protokoll automatisch erstellen.\n- Anwesenheit: siehe Anwesenheit an den Terminen.\nGeänderte Bereiche",
+   "part": 0
+  },
+  {
+   "id": "vorlagen#einstellungen#3",
+   "page": "benutzer/vorlagen/",
+   "anchor": "einstellungen",
+   "page_title": "Zyklen & Vorlagen",
+   "heading": "Vorlagen-Einstellungen",
+   "text": " bekommen einen Punkt, unten steht «Alles gespeichert» oder wie viele Bereiche\ngeändert sind. Speichern speichert alle Bereiche zusammen. Schliesst du den Dialog mit\nÄnderungen (Abbrechen, ✕ oder Klick daneben), fragt hocX Änderungen verwerfen?; mit Weiter\nbearbeiten bleibt der Entwurf erhalten.",
+   "part": 1
+  },
+  {
+   "id": "vorlagen#muster#4",
+   "page": "benutzer/vorlagen/",
+   "anchor": "muster",
+   "page_title": "Zyklen & Vorlagen",
+   "heading": "Nummer und Titel",
+   "text": "Neue Protokolle bekommen ihre Nummer und – wenn das Titelfeld beim Erstellen leer bleibt – ihren\nTitel nach den Mustern der Vorlage. Ist die Protokollnummer leer, gibst du die Nummer beim\nErstellen selbst ein; ist der Titel leer, gilt das Sitzungsdatum.\nNeue Vorlagen (neu angelegt, aus einem Startpunkt oder als Kopie einer Vorlage ohne Muster)\nzählen pro Zyklus:\n- Nummer [cycleyyyystart]/[ncycle], z. B. «2026/3»\n- Titel {vorlage} {ncycle} – {date:DD.MM.YYYY}, z. B. «Vorstandssitzung 3 – 12.12.2026»\nOhne Zyklus zählt hocX im Kalenderjahr (im Januar beginnt also «2027/1»). Bestehende Vorlagen\nbehalten ihre Muster. Ist ein Feld leer, zeigt der Dialog den Vorschlag und was er ergäbe; mit\nÜbernehmen setzt du ihn ein. Kopien und Importe übernehmen die Muster der Quelle.\nDer Kasten Nächstes Protokoll und die Zeile «ergibt: …» unter jedem Feld zeigen live, was die\nMuster für ein Protokoll mit heutigem Datum ergeben. Die Chips unter den Feldern fügen einen\nPlatzhalter an der Cursorposition ein; Alle Platzhalter ansehen zeigt die Liste mit\nBeispielwerten.\n · Platzhalter · Bedeutung · \n · [vorlage] · Name der Vorlage (folgt Umbenennungen) · \n · [n] · Alle Protokolle dieser Vorlage · \n · [nyea",
+   "part": 0
+  },
+  {
+   "id": "vorlagen#muster#5",
+   "page": "benutzer/vorlagen/",
+   "anchor": "muster",
+   "page_title": "Zyklen & Vorlagen",
+   "heading": "Nummer und Titel",
+   "text": "r] · Im Kalenderjahr · \n · [nmonth] · Im Monat · \n · [ncycle] · Im Zyklus, über alle Vorlagen des Zyklus · \n · [ncycleall] · Im Zyklus, über alle Vorlagen · \n · [cycleyyyystart] · Startjahr des Zyklus · \n · [cycleyyyyend] · Endjahr des Zyklus · \n · [date:DD.MM.YYYY] · Sitzungsdatum · \n · [date:DD.MM.YY] · Sitzungsdatum, Jahr zweistellig · \n · [date:DD.MM] · Tag und Monat · \n · [date:YYYY-MM-DD] · Sitzungsdatum (JJJJ-MM-TT) · \n · [yyyy], [yy] · Jahr, Jahr zweistellig · \n · [mm], [m] · Monat zweistellig, Monat · \n · [dd], [d] · Tag zweistellig, Tag · \nEckige und geschweifte Klammern funktionieren beide, die Schreibweise ist egal\n({date:dd.mm.yyyy} wirkt wie [date:DD.MM.YYYY]). Ein unbekannter Platzhalter wird sofort\nrot markiert («Unbekannter Platzhalter {datum}. Meinst du {date:DD.MM.YYYY}?»); Ersetzen\nübernimmt den Vorschlag. Ein Muster mit unbekanntem Platzhalter lässt sich nicht speichern; ältere,\nbereits gespeicherte Muster bleiben, wie sie sind.",
+   "part": 1
+  },
+  {
+   "id": "vorlagen#anwesenheit#6",
    "page": "benutzer/vorlagen/",
    "anchor": "anwesenheit",
    "page_title": "Zyklen & Vorlagen",
    "heading": "Anwesenheit an den Terminen",
-   "text": "Ebenfalls unter Einstellungen: Anwesenheit erfassen, auch ohne Anwesenheitsblock,\nEingeladen (zusätzlich zu den Teilnehmenden) und Abmelden bis. Sie gelten als Vorgabe\nfür die Termine der Protokolle dieser Vorlage und lassen sich am Termin ändern (siehe\nAnwesenheit am Termin). Mit einem Anwesenheitsblock in der Vorlage\nwird die Anwesenheit immer erfasst.",
+   "text": "Unter Einstellungen, Bereich Anwesenheit: Anwesenheit erfassen, auch ohne Anwesenheitsblock,\nEingeladen (zusätzlich zu den Teilnehmenden) und Abmelden bis. Sie gelten als Vorgabe\nfür die Termine der Protokolle dieser Vorlage und lassen sich am Termin ändern (siehe\nAnwesenheit am Termin). Mit einem Anwesenheitsblock in der Vorlage\nwird die Anwesenheit immer erfasst.",
    "part": 0
   },
   {
-   "id": "vorlagen#bausteine#3",
+   "id": "vorlagen#bausteine#7",
    "page": "benutzer/vorlagen/",
    "anchor": "bausteine",
    "page_title": "Zyklen & Vorlagen",
@@ -4151,7 +4196,7 @@
    "part": 0
   },
   {
-   "id": "vorlagen#bussenliste#4",
+   "id": "vorlagen#bussenliste#8",
    "page": "benutzer/vorlagen/",
    "anchor": "bussenliste",
    "page_title": "Zyklen & Vorlagen",
@@ -4160,7 +4205,7 @@
    "part": 0
   },
   {
-   "id": "vorlagen#bussentarif#5",
+   "id": "vorlagen#bussentarif#9",
    "page": "benutzer/vorlagen/",
    "anchor": "bussentarif",
    "page_title": "Zyklen & Vorlagen",
@@ -4169,7 +4214,7 @@
    "part": 0
   },
   {
-   "id": "vorlagen#anliegen#6",
+   "id": "vorlagen#anliegen#10",
    "page": "benutzer/vorlagen/",
    "anchor": "anliegen",
    "page_title": "Zyklen & Vorlagen",
@@ -4178,7 +4223,7 @@
    "part": 0
   },
   {
-   "id": "vorlagen#design#7",
+   "id": "vorlagen#design#11",
    "page": "benutzer/vorlagen/",
    "anchor": "design",
    "page_title": "Zyklen & Vorlagen",
@@ -4187,7 +4232,7 @@
    "part": 0
   },
   {
-   "id": "vorlagen#teilnehmende#8",
+   "id": "vorlagen#teilnehmende#12",
    "page": "benutzer/vorlagen/",
    "anchor": "teilnehmende",
    "page_title": "Zyklen & Vorlagen",
@@ -4196,7 +4241,7 @@
    "part": 0
   },
   {
-   "id": "vorlagen#teilnehmende#9",
+   "id": "vorlagen#teilnehmende#13",
    "page": "benutzer/vorlagen/",
    "anchor": "teilnehmende",
    "page_title": "Zyklen & Vorlagen",

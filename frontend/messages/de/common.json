@@ -522,6 +522,7 @@
     "blockNote": "<b>{name}</b> sieht {count, plural, one {# Pendenz} other {# Pendenzen}}, sobald das Protokoll abgeschlossen ist.",
     "blockNoteMany": "<b>{names}</b> sehen ihre Pendenzen, sobald das Protokoll abgeschlossen ist.",
     "markTitle": "Sichtbar, sobald das Protokoll abgeschlossen ist",
+    "markTitleFor": "{name} sieht diese Pendenz, sobald das Protokoll abgeschlossen ist. Dann steht sie auch unter «Meine Aufgaben».",
     "howTo": "Gib der Person eine Rolle mit dem Recht «{permission}».",
     "rolesLink": "Rollen öffnen",
     "personLink": "{name} öffnen",

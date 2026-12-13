@@ -159,6 +159,7 @@
     "patternTokensHelp": "Jetons : '{n}' = tous les procès-verbaux, '{n_year}' = cette année, '{n_month}' = ce mois, '{n_cycle}' = dans le cycle propre. Jetons de date : '{date}', '{date:DD.MM.YYYY}', '{dd}', '{mm}', '{yyyy}'.",
     "pdfLayoutLabel": "Modèle PDF",
     "positionAbbr": "Pos.",
+    "patternDefaultHelp": "Laisser vide : les nouveaux modèles comptent par cycle, p. ex. numéro « 2026/3 » et titre « Séance du comité 3 – 12.12.2026 ». Tu peux le modifier plus tard dans les paramètres du modèle.",
     "protocolNumberPatternHelp": "Exemples : Séance [n], Séance [mm].[n_month], A[yy]-[n_cycle]. Les crochets et les accolades fonctionnent tous les deux.",
     "protocolNumberPatternLabel": "Motif du numéro de procès-verbal",
     "protocolNumberPatternPlaceholder": "p. ex. Séance '{n}'",

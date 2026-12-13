@@ -159,6 +159,7 @@
     "patternTokensHelp": "Tokens: '{n}' = all protocols, '{n_year}' = this year, '{n_month}' = this month, '{n_cycle}' = within the own cycle. Date tokens: '{date}', '{date:DD.MM.YYYY}', '{dd}', '{mm}', '{yyyy}'.",
     "pdfLayoutLabel": "PDF template",
     "positionAbbr": "Pos.",
+    "patternDefaultHelp": "Leave empty: new templates count per cycle, e.g. number «2026/3» and title «Board meeting 3 – 12.12.2026». You can change this later in the template settings.",
     "protocolNumberPatternHelp": "Examples: Session [n], Session [mm].[n_month], Y[yy]-[n_cycle]. Square and curly brackets both work.",
     "protocolNumberPatternLabel": "Protocol number pattern",
     "protocolNumberPatternPlaceholder": "e.g. Session '{n}'",

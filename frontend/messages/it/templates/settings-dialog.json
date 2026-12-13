@@ -1,0 +1,137 @@
+{
+  "settingsDialog": {
+    "eyebrow": "Modello",
+    "title": "Impostazioni del modello",
+    "description": "Impostazioni valide per ogni nuovo verbale di questo modello.",
+    "sectionsLabel": "Sezioni",
+    "changed": "Modificato",
+    "sections": {
+      "general": {
+        "label": "Generale",
+        "summary": "Nome, descrizione, ciclo",
+        "summaryCycle": "Ciclo: {cycle}",
+        "intro": "Così il modello appare nell'elenco e alla creazione di un verbale."
+      },
+      "numbering": {
+        "label": "Numero e titolo",
+        "summary": "N. {number}",
+        "summaryManual": "Numero inserito a mano",
+        "intro": "I nuovi verbali ricevono il numero e – se il campo titolo resta vuoto – il titolo secondo questi schemi."
+      },
+      "access": {
+        "label": "Accesso",
+        "summary": "{level} · {circle}",
+        "noCircle": "nessuna cerchia di lettura",
+        "circleSet": "con cerchia di lettura",
+        "intro": "Vale per i nuovi verbali di questo modello. I verbali esistenti non cambiano."
+      },
+      "flow": {
+        "label": "Attività e svolgimento",
+        "summary": "{tag} · {mode}",
+        "auto": "automatico",
+        "manual": "manuale",
+        "intro": "Cosa succede automaticamente attorno a un verbale di questo modello."
+      },
+      "attendance": {
+        "label": "Presenza",
+        "summaryOn": "registrata",
+        "summaryOff": "solo con blocco",
+        "intro": "Invito e presenza agli eventi di questo modello."
+      }
+    },
+    "nameLabel": "Nome del modello",
+    "nameRequired": "Dai un nome al modello.",
+    "descriptionLabel": "Descrizione",
+    "descriptionHelp": "Facoltativo. Aiuta a scegliere il modello giusto.",
+    "cycleLabel": "Ciclo annuale",
+    "noCycle": "Nessun ciclo (anno civile)",
+    "cycleHelp": "Determina come conta [n_cycle] e quale anno mostra [cycle_yyyy_start]. Senza ciclo vale l'anno civile.",
+    "cycleManage": "Gestire i cicli",
+    "preview": {
+      "label": "Prossimo verbale",
+      "number": "Numero",
+      "title": "Titolo se il campo resta vuoto",
+      "numberManual": "a mano",
+      "date": "Esempio per un verbale del {date}",
+      "failed": "Anteprima non possibile. Controlla gli schemi."
+    },
+    "numberLabel": "Numero del verbale",
+    "numberHelp": "Vuoto: inserisci tu il numero alla creazione.",
+    "titleLabel": "Titolo",
+    "titleHelp": "Usato se alla creazione il campo titolo resta vuoto. Vuoto: la data della riunione.",
+    "result": "risulta:",
+    "suggestion": "Proposta:",
+    "apply": "Applica",
+    "applyNumber": "Applica la proposta per il numero",
+    "applyTitle": "Applica la proposta per il titolo",
+    "chipsNumber": "Segnaposto per il numero",
+    "chipsTitle": "Segnaposto per il titolo",
+    "insertToken": "Inserisci segnaposto {token}: {meaning}",
+    "showAll": "Mostra tutti i segnaposto",
+    "hideAll": "Nascondi segnaposto",
+    "table": {
+      "token": "Segnaposto",
+      "meaning": "Significato",
+      "example": "Esempio"
+    },
+    "bracketsNote": "Funzionano sia le parentesi quadre sia quelle graffe.",
+    "tokens": {
+      "vorlage": "Nome del modello (segue le rinomine)",
+      "n": "Tutti i verbali di questo modello",
+      "nYear": "Nell'anno civile",
+      "nMonth": "Nel mese",
+      "nCycle": "Nel ciclo, su tutti i modelli del ciclo",
+      "nCycleAll": "Nel ciclo, su tutti i modelli",
+      "cycleStart": "Anno di inizio del ciclo",
+      "cycleEnd": "Anno di fine del ciclo",
+      "dateLong": "Data della riunione",
+      "dateShort": "Data della riunione, anno a due cifre",
+      "dateDayMonth": "Giorno e mese",
+      "dateIso": "Data della riunione (AAAA-MM-GG)",
+      "yyyy": "Anno",
+      "yy": "Anno a due cifre",
+      "mm": "Mese a due cifre",
+      "m": "Mese",
+      "dd": "Giorno a due cifre",
+      "d": "Giorno"
+    },
+    "readingCircleHelp": "Solo i membri della cerchia di lettura leggono i verbali conclusi. I verbali esistenti non cambiano.",
+    "classification": {
+      "internalHint": "Leggibile da tutti coloro che possono leggere il verbale.",
+      "confidentialHint": "Solo ruoli con «Confidenziale», collegati con un secondo fattore.",
+      "contentNote": "Multe o entrate e uscite rendono comunque un verbale «Confidenziale» alla chiusura.",
+      "exceptionLabel": "Lasciare comunque «Interno»",
+      "exceptionHelp": "I verbali con multe o entrate e uscite restano «Interni».",
+      "exceptionLocked": "La tua organizzazione non lo consente.",
+      "exceptionLockedLink": "Accesso › Sicurezza",
+      "stepUpNote": "Abbassare il livello o attivare questa eccezione si conferma con il secondo fattore al salvataggio."
+    },
+    "todoTagLabel": "Scadenza delle attività",
+    "allEvents": "Tutti gli eventi",
+    "todoTagHelp": "Come scadenza di un'attività si possono scegliere solo eventi con questo tag.",
+    "autoCreateLabel": "Creare automaticamente il prossimo verbale",
+    "autoCreateHelp": "Appena un verbale viene poi impostato su «Concluso», il successivo viene creato da questo modello.",
+    "footer": {
+      "saved": "Tutto salvato",
+      "changed": "{count, plural, one {# sezione modificata} other {# sezioni modificate}}",
+      "cancel": "Annulla",
+      "save": "Salva",
+      "saving": "Salvataggio …"
+    },
+    "discard": {
+      "title": "Scartare le modifiche?",
+      "message": "Hai modificato {sections}. Senza salvare le modifiche vanno perse.",
+      "confirm": "Scarta",
+      "keepEditing": "Continua a modificare"
+    },
+    "errors": {
+      "saveFailed": "Non salvato: {message}",
+      "partial": "La classificazione è salvata, il resto no: {message}",
+      "unknown": "Non è stato possibile salvare il modello."
+    },
+    "unknown": "Segnaposto sconosciuto {token}. Apparirebbe così nel verbale.",
+    "unknownWithSuggestion": "Segnaposto sconosciuto {token}. Intendevi {suggestion}?",
+    "replaceToken": "Sostituisci",
+    "replaceTokenLabel": "Sostituisci {token} con {suggestion}"
+  }
+}
