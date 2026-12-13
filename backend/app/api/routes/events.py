@@ -25,7 +25,8 @@ from app.services.field_conflicts import raise_on_conflict
 from app.services.submission_service import SubmissionService
 from app.services import event_sources
 from app.services.event_visibility import event_read_scope, mail_shows_details
-from app.services import classification_change, file_classification
+from app.services import classification_change, file_classification, publication
+from app.schemas.classification import PublicationRead, PublicationRequest
 from app.schemas.files import ClassificationChange
 from app.services.audit_service import AuditService
 from app.services import photo_event_link_service
@@ -461,6 +462,40 @@ def put_event_classification(
     EventRead.prime_public_ids(db, [current])
     event_sources.prime(db, [current])
     return current
+
+
+def _locked_event(db: Session, user: CurrentUser, event_id: uuid.UUID) -> Event:
+    current = _readable_event_or_404(db, user, event_id)
+    current = db.scalar(select(Event).where(Event.id == current.id).with_for_update().execution_options(populate_existing=True))
+    if current is None:
+        raise HTTPException(status_code=404, detail="Event not found")
+    return current
+
+
+@router.post("/events/{event_id}/publication", response_model=PublicationRead)
+def publish_event(
+    event_id: uuid.UUID, payload: PublicationRequest, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
+):
+    """Termin veröffentlichen (K9, Schnittstelle für ein späteres hocX CMS): meetings.edit und
+    sharing.public; Regeln in ``services/publication.py``."""
+    require_permission(user, P.MEETINGS_EDIT)
+    require_permission(user, P.SHARING_PUBLIC)
+    current = _locked_event(db, user, event_id)
+    publication.publish(db, user, "event", [current], reason=payload.reason)
+    db.commit()
+    db.refresh(current)
+    return PublicationRead(**publication.state(current).__dict__)
+
+
+@router.delete("/events/{event_id}/publication", response_model=PublicationRead)
+def withdraw_event(event_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Veröffentlichung zurückziehen (K9): leert ``published_at``; die Stufe bleibt."""
+    require_permission(user, P.MEETINGS_EDIT)
+    current = _locked_event(db, user, event_id)
+    publication.withdraw(db, user, "event", [current])
+    db.commit()
+    db.refresh(current)
+    return PublicationRead(**publication.state(current).__dict__)
 
 
 MAX_TAG_LENGTH = EVENT_TAG_MAX_LENGTH

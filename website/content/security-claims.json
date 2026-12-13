@@ -2924,6 +2924,45 @@
       ]
     },
     {
+      "id": "MT-D-CLASSIFICATION-PUBLISH",
+      "section": "mandanten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Die Stufe «öffentlich» allein gibt nichts frei: Ausserhalb von hocX darf ein Inhalt nur erscheinen, wenn er zusätzlich bewusst veröffentlicht ist. Veröffentlichen braucht das Bearbeiten-Recht, das Recht für öffentliche Freigaben und eine frische Bestätigung mit dem zweiten Faktor und wird protokolliert. Wer die Stufe anhebt, zieht die Veröffentlichung zurück – durchgesetzt in der Datenbank",
+        "en": "The level “public” alone releases nothing: content may only appear outside hocX if it has also been deliberately published. Publishing requires the edit permission, the permission for public sharing and a fresh confirmation with the second factor, and is logged. Raising the level withdraws the publication – enforced in the database",
+        "fr": "Le niveau « public » seul ne libère rien : un contenu ne peut apparaître hors de hocX que s’il a en plus été publié délibérément. Publier exige le droit de modification, le droit de partage public et une confirmation récente par le second facteur, et est journalisé. Relever le niveau retire la publication – appliqué dans la base de données",
+        "it": "Il livello «pubblico» da solo non rilascia nulla: un contenuto può apparire fuori da hocX solo se è stato anche pubblicato deliberatamente. Pubblicare richiede il permesso di modifica, il permesso di condivisione pubblica e una conferma recente con il secondo fattore, e viene registrato. Alzare il livello ritira la pubblicazione – applicato nel database"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/services/publication.py",
+          "symbol": "def publish"
+        },
+        {
+          "type": "code",
+          "path": "backend/alembic/versions/1250_classification_publish.py",
+          "symbol": "hocx_publication_guard"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_classification_publication.py",
+          "test": "test_public_channel_needs_level_zero_and_publication"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_classification_publication.py",
+          "test": "test_raising_the_level_always_withdraws"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_classification_publication.py",
+          "test": "test_a_public_channel_exit_must_check_publication"
+        }
+      ]
+    },
+    {
       "id": "MT-D-NOCONTEXT",
       "section": "mandanten",
       "slot": "detail",

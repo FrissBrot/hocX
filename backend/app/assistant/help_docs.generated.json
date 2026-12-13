@@ -3310,7 +3310,7 @@
    "anchor": "klassifizierung",
    "page_title": "Rollen & Berechtigungen",
    "heading": "Klassifizierung und Höchststufe",
-   "text": "hocX führt ab Version 1.15 schrittweise eine Klassifizierung von Inhalten ein. Es gibt drei\nStufen:\n · Stufe · Bedeutung · \n · Öffentlich · Darf auch ausserhalb von hocX gezeigt werden (z. B. auf einer Webseite) · \n · Intern · Standard: für die Mitglieder mit dem passenden Recht, wie bisher · \n · Vertraulich · Nur für Rollen mit Höchststufe «vertraulich» und nur mit zweitem Faktor · \nJede Rolle hat eine Höchststufe: Sie legt fest, bis zu welcher Stufe Konten mit dieser Rolle\nInhalte sehen dürfen. Hat ein Konto mehrere Rollen, gilt die höchste. Standardmässig sind Admin,\nPräsident und Kassier «bis vertraulich», Schreiber, Leser und eigene Rollen «bis intern».\n- Zweiter Faktor: Eine Rolle «bis vertraulich» verlangt MFA wie der Schalter «MFA für diese\n Rolle verlangen». Bestehende Konten haben 3 Tage Zeit zum Einrichten; bis dahin sehen sie höchstens\n «intern». Beim Update auf 1.15 betrifft das Konten mit der Rolle Kassier (Admin hatte MFA schon).\n- Beim Update ist alles «intern». Gespeicherte Exporte ohne Protokollbezug, die schon bisher nur\n mit besonderen Rechten lesbar waren (Kassenbuch, Bussenlisten, Mitglieder- und Adresslisten), sind\n automatisch «vertraulich».\n- Protokolle mit",
+   "text": "hocX führt ab Version 1.15 schrittweise eine Klassifizierung von Inhalten ein. Es gibt drei\nStufen:\n · Stufe · Bedeutung · \n · Öffentlich · Darf ausserhalb von hocX gezeigt werden – aber nur, wenn der Inhalt zusätzlich veröffentlicht ist (siehe Veröffentlichen) · \n · Intern · Standard: für die Mitglieder mit dem passenden Recht, wie bisher · \n · Vertraulich · Nur für Rollen mit Höchststufe «vertraulich» und nur mit zweitem Faktor · \nJede Rolle hat eine Höchststufe: Sie legt fest, bis zu welcher Stufe Konten mit dieser Rolle\nInhalte sehen dürfen. Hat ein Konto mehrere Rollen, gilt die höchste. Standardmässig sind Admin,\nPräsident und Kassier «bis vertraulich», Schreiber, Leser und eigene Rollen «bis intern».\n- Zweiter Faktor: Eine Rolle «bis vertraulich» verlangt MFA wie der Schalter «MFA für diese\n Rolle verlangen». Bestehende Konten haben 3 Tage Zeit zum Einrichten; bis dahin sehen sie höchstens\n «intern». Beim Update auf 1.15 betrifft das Konten mit der Rolle Kassier (Admin hatte MFA schon).\n- Beim Update ist alles «intern». Gespeicherte Exporte ohne Protokollbezug, die schon bisher nur\n mit besonderen Rechten lesbar waren (Kassenbuch, Bussenlisten, Mitglieder- und Adresslisten),",
    "part": 0
   },
   {
@@ -3319,7 +3319,7 @@
    "anchor": "klassifizierung",
    "page_title": "Rollen & Berechtigungen",
    "heading": "Klassifizierung und Höchststufe",
-   "text": " Bussen oder Ein- und Austritten werden beim Abschliessen automatisch «vertraulich»\n (siehe Protokolle › Klassifizierung).\n Die Organisation kann einmal erlauben, dass solche Protokolle trotzdem «intern» bleiben dürfen; danach\n stellt man das je Sitzungsvorlage ein. Beides dürfen nur Konten, die selbst «vertraulich» sehen,\n mit Bestätigung im Vorgang. Wird die Erlaubnis der Organisation wieder ausgeschaltet, gilt die\n Ausnahme in keiner Vorlage mehr. Was streng vertrauliche Daten enthält, bleibt immer streng\n vertraulich.",
+   "text": " sind\n automatisch «vertraulich».\n- Protokolle mit Bussen oder Ein- und Austritten werden beim Abschliessen automatisch «vertraulich»\n (siehe Protokolle › Klassifizierung).\n Die Organisation kann einmal erlauben, dass solche Protokolle trotzdem «intern» bleiben dürfen; danach\n stellt man das je Sitzungsvorlage ein. Beides dürfen nur Konten, die selbst «vertraulich» sehen,\n mit Bestätigung im Vorgang. Wird die Erlaubnis der Organisation wieder ausgeschaltet, gilt die\n Ausnahme in keiner Vorlage mehr. Was streng vertrauliche Daten enthält, bleibt immer streng\n vertraulich.",
    "part": 1
   },
   {
@@ -3346,25 +3346,25 @@
    "anchor": "stufe-senken",
    "page_title": "Rollen & Berechtigungen",
    "heading": "Stufe senken",
-   "text": "Für Protokolle, Dateien, Alben, Abgaben und Termine gilt beim Senken dieselbe Regel: das\nBearbeiten-Recht für die Art, eine Begründung, eine Anmeldung mit zweitem Faktor und eine\nfrische Bestätigung. Jede Änderung der Stufe steht mit Begründung im Audit-Protokoll. Die\nStandardstufe einer Sitzungsvorlage ist eine Einstellung für künftige Protokolle: dort genügt die\nfrische Bestätigung, eine Begründung ist nicht nötig.\nWurde etwas auf «Vertraulich» gestellt, sind Titel und Inhalt in bisherigen Einträgen der Glocke\nneutral. Beim Senken werden diese Einträge nicht wiederhergestellt; neue Mitteilungen zeigen\nwieder den vollen Inhalt.\n Seit 1.15 tragen Protokolle ihre Stufe sichtbar und wählbar (siehe\n Protokolle › Klassifizierung); Exporte mit vertraulichen Daten\n entstehen nur für Konten, die «vertraulich» sehen. Dateien und Termine zeigen ihre Stufe erst,\n wenn alle Wege, auf denen sie hocX verlassen können (Links, Kalender, Mails, Claude), sie auch\n beachten.",
+   "text": "Für Protokolle, Dateien, Alben, Abgaben und Termine gilt beim Senken dieselbe Regel: das\nBearbeiten-Recht für die Art, eine Begründung, eine Anmeldung mit zweitem Faktor und eine\nfrische Bestätigung. Jede Änderung der Stufe steht mit Begründung im Audit-Protokoll. Die\nStandardstufe einer Sitzungsvorlage ist eine Einstellung für künftige Protokolle: dort genügt die\nfrische Bestätigung, eine Begründung ist nicht nötig.\nWurde etwas auf «Vertraulich» gestellt, sind Titel und Inhalt in bisherigen Einträgen der Glocke\nneutral. Beim Senken werden diese Einträge nicht wiederhergestellt; neue Mitteilungen zeigen\nwieder den vollen Inhalt.",
    "part": 0
   },
   {
-   "id": "rollen#berechtigungen#8",
+   "id": "rollen#veroeffentlichen#8",
    "page": "benutzer/rollen/",
-   "anchor": "berechtigungen",
+   "anchor": "veroeffentlichen",
    "page_title": "Rollen & Berechtigungen",
-   "heading": "Berechtigungen",
-   "text": "· Bereich · Berechtigung · Erlaubt · \n · Sitzungen & Protokolle · Sitzungen ansehen · Termine, abgeschlossene Protokolle vollständig (auch Bussen, Finanzblöcke und das Protokoll-PDF; nur E-Mail-Adressen und Rollen von Mitgliedern nicht), Traktanden, Aufgaben, PDF-Export · \n · · Entwürfe ansehen · Auch nicht abgeschlossene Protokolle · \n · · Sitzungen bearbeiten · Termine, Protokolle, Traktanden, Aufgaben, Listen, Word-Import · \n · · Protokolle freigeben · Protokolle abschliessen (mit Vier-Augen-Prinzip nicht die eigenen) · \n · · Alle Pendenzen sehen · Pendenzen ohne Protokoll (frei erstellt, aus Aufgabenpaketen oder Abgaben) auch dann, wenn man sie weder trägt noch erstellt hat. Nach dem Update auf 1.14 hat es nur die Standardrolle Admin; ohne dieses Recht siehst du nur Pendenzen, die du trägst oder erstellt hast (siehe Pendenzen) · \n · · Anwesenheit erfassen · Anwesenheit an Terminen erfassen und abschliessen, Personen stellvertretend an- oder abmelden, Abmeldegründe sehen (Standard: Schreiber, Präsident, Admin; die Leitung eines Termins darf es für ihren Termin auch ohne dieses Recht) · \n · · Eigene Pendenzen erledigen · Status der eigenen Pendenzen setzen; ohne dieses Recht ist ",
+   "heading": "Veröffentlichen",
+   "text": "Die Stufe «öffentlich» allein macht nichts sichtbar. Ausserhalb von hocX – künftig etwa über\nhocX CMS auf der Webseite der Organisation – erscheint ein Inhalt erst, wenn er zusätzlich\nveröffentlicht ist. Das ist ein bewusster Schritt mit eigenen Regeln (ab 1.16 für Protokolle,\nTermine, Dateien und Fotos, Alben und Abgaben vorbereitet):\n- Recht: das Bearbeiten-Recht für die Art und das Recht Öffentlich teilen.\n- Bestätigung: eine Anmeldung mit zweitem Faktor und eine frische Bestätigung. War der Inhalt\n bisher «intern», ist Veröffentlichen ein Senken der Stufe und braucht zusätzlich eine Begründung.\n- Nicht möglich ist es, wenn der Inhalt selbst eine höhere Stufe verlangt (z. B. ein Protokoll\n mit Bussen), bei abgeschlossenen Protokollen, die nicht schon «öffentlich» sind, und bei Dateien,\n die in einem nicht öffentlichen Protokoll, Export oder Abgabe-Auftrag stehen. Ein Protokoll mit\n Bildern lässt sich nur veröffentlichen, wenn auch die Bilder «öffentlich» sind.\n- Protokolle erscheinen ausserhalb von hocX erst, wenn sie abgeschlossen sind. Ergibt der\n Inhalt beim Abschliessen eine höhere Stufe, wird die Veröffentlichung zurückgezogen.\n- Zurückziehen geht jederzeit mit dem Bearbeit",
    "part": 0
   },
   {
-   "id": "rollen#berechtigungen#9",
+   "id": "rollen#veroeffentlichen#9",
    "page": "benutzer/rollen/",
-   "anchor": "berechtigungen",
+   "anchor": "veroeffentlichen",
    "page_title": "Rollen & Berechtigungen",
-   "heading": "Berechtigungen",
-   "text": "ein Konto rein lesend · \n · Vorlagen · Vorlagen gestalten · Bausteine, Bibliothek und Gestaltung bestehender Vorlagen und Dokumente · \n · · Vorlagen verwalten · Sitzungsvorlagen anlegen/löschen, Zyklen, Aufgabenpakete, Tags · \n · Teilnehmende · Personen ansehen · Mitgliederliste und Personenseiten, ohne Kontaktdaten · \n · · Kontaktdaten sehen · E-Mail-Adressen der Personen · \n · · Personendaten exportieren · Datenauskunft für andere Personen (nur mit MFA) · \n · · Teilnehmende verwalten · Teilnehmende und Kontaktdaten, Zuordnung zu Vorlagen · \n · Finanzen · Kassenbuch ansehen · Konten und Buchungen · \n · · Finanzen verwalten · Buchungen und Konten erfassen und ändern · \n · · Bussen verwalten · Bussen und Bussen-Regeln erfassen und ändern · \n · Auswertungen · Personenbezogene Daten aller · Bussen und Anwesenheit aller Personen (sonst nur die eigenen) · \n · Dateien & Fotos · Dateien ansehen · Dokumente in der Ablage · \n · · Fotos ansehen / verwalten · Galerie und Alben ansehen bzw. Fotos hochladen, ordnen, Alben pflegen · \n · · Dateien verwalten · Dokumente hochladen, ändern, löschen · \n · · Öffentlich teilen · Freigabelinks ohne Anmeldung für Dateien, Fotos und Abgaben · \n · Abgabebo",
+   "heading": "Veröffentlichen",
+   "text": "en-Recht; die Stufe bleibt «öffentlich». Wer die\n Stufe wieder anhebt, zieht die Veröffentlichung automatisch zurück – auch ein späteres Senken\n veröffentlicht nie von selbst wieder.\n- Veröffentlichen und Zurückziehen stehen im Audit-Protokoll. Beim Update ist nichts veröffentlicht;\n Importe und Kopien einer Organisation übernehmen keine Veröffentlichung.\nEine Schaltfläche dafür und die Anzeige auf der Webseite folgen mit hocX CMS; bis dahin zeigt hocX\nnichts Veröffentlichtes ausserhalb der App.\n Seit 1.15 tragen Protokolle ihre Stufe sichtbar und wählbar (siehe\n Protokolle › Klassifizierung); Exporte mit vertraulichen Daten\n entstehen nur für Konten, die «vertraulich» sehen. Dateien und Termine zeigen ihre Stufe erst,\n wenn alle Wege, auf denen sie hocX verlassen können (Links, Kalender, Mails, Claude), sie auch\n beachten.",
    "part": 1
   },
   {
@@ -3373,11 +3373,29 @@
    "anchor": "berechtigungen",
    "page_title": "Rollen & Berechtigungen",
    "heading": "Berechtigungen",
+   "text": "· Bereich · Berechtigung · Erlaubt · \n · Sitzungen & Protokolle · Sitzungen ansehen · Termine, abgeschlossene Protokolle vollständig (auch Bussen, Finanzblöcke und das Protokoll-PDF; nur E-Mail-Adressen und Rollen von Mitgliedern nicht), Traktanden, Aufgaben, PDF-Export · \n · · Entwürfe ansehen · Auch nicht abgeschlossene Protokolle · \n · · Sitzungen bearbeiten · Termine, Protokolle, Traktanden, Aufgaben, Listen, Word-Import · \n · · Protokolle freigeben · Protokolle abschliessen (mit Vier-Augen-Prinzip nicht die eigenen) · \n · · Alle Pendenzen sehen · Pendenzen ohne Protokoll (frei erstellt, aus Aufgabenpaketen oder Abgaben) auch dann, wenn man sie weder trägt noch erstellt hat. Nach dem Update auf 1.14 hat es nur die Standardrolle Admin; ohne dieses Recht siehst du nur Pendenzen, die du trägst oder erstellt hast (siehe Pendenzen) · \n · · Anwesenheit erfassen · Anwesenheit an Terminen erfassen und abschliessen, Personen stellvertretend an- oder abmelden, Abmeldegründe sehen (Standard: Schreiber, Präsident, Admin; die Leitung eines Termins darf es für ihren Termin auch ohne dieses Recht) · \n · · Eigene Pendenzen erledigen · Status der eigenen Pendenzen setzen; ohne dieses Recht ist ",
+   "part": 0
+  },
+  {
+   "id": "rollen#berechtigungen#11",
+   "page": "benutzer/rollen/",
+   "anchor": "berechtigungen",
+   "page_title": "Rollen & Berechtigungen",
+   "heading": "Berechtigungen",
+   "text": "ein Konto rein lesend · \n · Vorlagen · Vorlagen gestalten · Bausteine, Bibliothek und Gestaltung bestehender Vorlagen und Dokumente · \n · · Vorlagen verwalten · Sitzungsvorlagen anlegen/löschen, Zyklen, Aufgabenpakete, Tags · \n · Teilnehmende · Personen ansehen · Mitgliederliste und Personenseiten, ohne Kontaktdaten · \n · · Kontaktdaten sehen · E-Mail-Adressen der Personen · \n · · Personendaten exportieren · Datenauskunft für andere Personen (nur mit MFA) · \n · · Teilnehmende verwalten · Teilnehmende und Kontaktdaten, Zuordnung zu Vorlagen · \n · Finanzen · Kassenbuch ansehen · Konten und Buchungen · \n · · Finanzen verwalten · Buchungen und Konten erfassen und ändern · \n · · Bussen verwalten · Bussen und Bussen-Regeln erfassen und ändern · \n · Auswertungen · Personenbezogene Daten aller · Bussen und Anwesenheit aller Personen (sonst nur die eigenen) · \n · Dateien & Fotos · Dateien ansehen · Dokumente in der Ablage · \n · · Fotos ansehen / verwalten · Galerie und Alben ansehen bzw. Fotos hochladen, ordnen, Alben pflegen · \n · · Dateien verwalten · Dokumente hochladen, ändern, löschen · \n · · Öffentlich teilen · Freigabelinks ohne Anmeldung für Dateien, Fotos und Abgaben · \n · Abgabebo",
+   "part": 1
+  },
+  {
+   "id": "rollen#berechtigungen#12",
+   "page": "benutzer/rollen/",
+   "anchor": "berechtigungen",
+   "page_title": "Rollen & Berechtigungen",
+   "heading": "Berechtigungen",
    "text": "x · Abgaben ansehen / verwalten · Abgaben lesen bzw. Aufträge und Upload-Links verwalten · \n · · Abgaben prüfen · Elemente einer Abgabe schliessen und wieder öffnen · \n · Administration · Einstellungen verwalten · Profil der Organisation, Datenschutz, Aufbewahrung, Erscheinungsbild · \n · · Verlauf ansehen · Verlauf der Organisation (Änderungen, Anmeldungen, Plattformzugriffe) · \n · · Benutzer & Rollen verwalten · Logins, Rollen, Rollenzuweisungen, MFA anderer zurücksetzen · \n · · Datenexporte · Gesamtexport der Organisation, Datenauskunft für andere Personen · \n · · Abgeschlossene Daten ändern · Historische Listen früherer Zyklen bearbeiten, abgeschlossene Geschäftsjahre und abgeschlossene Protokolle wiedereröffnen – immer mit Begründung, protokolliert (Standard: nur Admin) · \nIm Rollen-Dialog bedeutet das Abzeichen MFA, dass sich mit dieser Berechtigung nur mit zweitem\nFaktor anmelden lässt; Modul nicht gebucht heisst, dass sie erst mit dem Abo-Modul wirkt.\nAusgegraute Berechtigungen hast du selbst nicht oder sie ergeben sich aus einer anderen: Wer z. B.\n«Sitzungen bearbeiten» ankreuzt, bekommt «Entwürfe ansehen» und «Sitzungen ansehen» automatisch\n(angehakt, gestrichelt umrandet,",
    "part": 2
   },
   {
-   "id": "rollen#berechtigungen#11",
+   "id": "rollen#berechtigungen#13",
    "page": "benutzer/rollen/",
    "anchor": "berechtigungen",
    "page_title": "Rollen & Berechtigungen",
@@ -3386,7 +3404,7 @@
    "part": 3
   },
   {
-   "id": "rollen#vorlagen#12",
+   "id": "rollen#vorlagen#14",
    "page": "benutzer/rollen/",
    "anchor": "vorlagen",
    "page_title": "Rollen & Berechtigungen",
@@ -3395,7 +3413,7 @@
    "part": 0
   },
   {
-   "id": "rollen#vorlagen#13",
+   "id": "rollen#vorlagen#15",
    "page": "benutzer/rollen/",
    "anchor": "vorlagen",
    "page_title": "Rollen & Berechtigungen",
@@ -3404,7 +3422,7 @@
    "part": 1
   },
   {
-   "id": "rollen#ansehen-als#14",
+   "id": "rollen#ansehen-als#16",
    "page": "benutzer/rollen/",
    "anchor": "ansehen-als",
    "page_title": "Rollen & Berechtigungen",
@@ -3413,7 +3431,7 @@
    "part": 0
   },
   {
-   "id": "rollen#ansehen-als#15",
+   "id": "rollen#ansehen-als#17",
    "page": "benutzer/rollen/",
    "anchor": "ansehen-als",
    "page_title": "Rollen & Berechtigungen",
@@ -3422,7 +3440,7 @@
    "part": 1
   },
   {
-   "id": "rollen#lesekreise#16",
+   "id": "rollen#lesekreise#18",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise",
    "page_title": "Rollen & Berechtigungen",
@@ -3431,7 +3449,7 @@
    "part": 0
   },
   {
-   "id": "rollen#lesekreise#17",
+   "id": "rollen#lesekreise#19",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise",
    "page_title": "Rollen & Berechtigungen",
@@ -3440,7 +3458,7 @@
    "part": 1
   },
   {
-   "id": "rollen#lesekreise-aus-listen#18",
+   "id": "rollen#lesekreise-aus-listen#20",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise-aus-listen",
    "page_title": "Rollen & Berechtigungen",
@@ -3449,7 +3467,7 @@
    "part": 0
   },
   {
-   "id": "rollen#lesekreise-aus-listen#19",
+   "id": "rollen#lesekreise-aus-listen#21",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise-aus-listen",
    "page_title": "Rollen & Berechtigungen",
@@ -3458,7 +3476,7 @@
    "part": 1
   },
   {
-   "id": "rollen#lesekreise-aus-listen#20",
+   "id": "rollen#lesekreise-aus-listen#22",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise-aus-listen",
    "page_title": "Rollen & Berechtigungen",
@@ -3467,7 +3485,7 @@
    "part": 2
   },
   {
-   "id": "rollen#lesekreise-aus-listen#21",
+   "id": "rollen#lesekreise-aus-listen#23",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise-aus-listen",
    "page_title": "Rollen & Berechtigungen",
@@ -3476,7 +3494,7 @@
    "part": 3
   },
   {
-   "id": "rollen#schutzregeln#22",
+   "id": "rollen#schutzregeln#24",
    "page": "benutzer/rollen/",
    "anchor": "schutzregeln",
    "page_title": "Rollen & Berechtigungen",
@@ -3485,7 +3503,7 @@
    "part": 0
   },
   {
-   "id": "rollen#schutzregeln#23",
+   "id": "rollen#schutzregeln#25",
    "page": "benutzer/rollen/",
    "anchor": "schutzregeln",
    "page_title": "Rollen & Berechtigungen",
@@ -3494,7 +3512,7 @@
    "part": 1
   },
   {
-   "id": "rollen#mandantenuebergreifend#24",
+   "id": "rollen#mandantenuebergreifend#26",
    "page": "benutzer/rollen/",
    "anchor": "mandantenuebergreifend",
    "page_title": "Rollen & Berechtigungen",
@@ -3503,7 +3521,7 @@
    "part": 0
   },
   {
-   "id": "rollen#faq#25",
+   "id": "rollen#faq#27",
    "page": "benutzer/rollen/",
    "anchor": "faq",
    "page_title": "Rollen & Berechtigungen",
