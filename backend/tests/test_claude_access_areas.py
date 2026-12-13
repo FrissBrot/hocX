@@ -4,6 +4,7 @@ Orakel), REST-Prüfungen, Mails, Tageslimit-Alarm, Personenexport."""
 from __future__ import annotations
 
 import json
+import re
 import uuid
 from datetime import UTC, date, datetime, timedelta
 
@@ -516,7 +517,9 @@ def test_masking_hides_contact_details_in_files_and_submissions(db, areas):
     # Offsets gelten im maskierten Text: kein Teilstück einer Adresse an einer Schnittstelle
     for offset in range(8, 40):
         got = _call(db, masked, "file_get_text", {"file_id": str(document.public_id), "offset": offset})
-        assert "beispiel" not in got.text and "6238" not in got.text
+        # Die Umrahmung trägt ein Zufallszeichen; dessen Hex-Ziffern können zufällig «6238» ergeben
+        body = re.sub(r"\[[0-9a-f]{12}\]", "", got.text)
+        assert "beispiel" not in body and "6238" not in body
     # Ohne Maskierung bleibt der Text unverändert
     _r2, plain, _ = _connection(db, areas["admin"], {"files": {"mask_names": False}})
     assert "anna.muster@beispiel.ch" in _call(db, plain, "file_get_text", {"file_id": str(document.public_id)}).text
