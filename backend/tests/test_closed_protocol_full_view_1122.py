@@ -254,7 +254,8 @@ def test_assignment_visibility_for_todos(db, org):
 
     admin = make_current_user(org["tenant"].id, role="admin")
     rows = _check(db, admin, "todo", ids, protocol_id=org["draft"].public_id)
-    assert rows[reader.public_id].missing_permission == "meetings.read_drafts"
+    # Entwurf, später lesbar: kein fehlendes Recht, nur der Grund «draft_later»
+    assert rows[reader.public_id].reason == "draft_later" and rows[reader.public_id].missing_permission is None
     assert rows[nobody.public_id].missing_permission == "meetings.read"
 
     # Pendenz ohne Protokoll: «Meine Aufgaben» genügt (todos.complete_own)
@@ -316,3 +317,55 @@ def test_build_of_closed_protocol_shows_its_finance_and_fines_blocks(db, org):
     prepared = document_service.prepare(db, drafts, org["tenant"].id, DocumentRequest(protocol_id=org["draft"].public_id, document_type="protocol"), defer_missing=True)
     assert prepared.full_view is False and prepared.draft_without_edit
     assert {"finance", "fines_all"} <= {entry.tag for entry in prepared.missing}
+
+
+# ── Grund-Codes der Zuweisungs-Hinweise (1.16) ──────────────────────────────────────────────
+
+def _reasons(db, org, ids, protocol, admin=True):
+    actor = make_current_user(org["tenant"].id, role="admin" if admin else "writer")
+    return _check(db, actor, "todo", ids, protocol_id=protocol.public_id)
+
+
+def test_assignment_reason_draft_readable_later_and_after_publication(db, org):
+    reader = make_participant(db, org["tenant"].id, "Rita Leserin")
+    ids = [reader.public_id]
+    # Entwurf: die Person liest das veröffentlichte Protokoll -> kein Warngrund, nur «später»
+    row = _reasons(db, org, ids, org["draft"])[reader.public_id]
+    assert (row.can_see, row.reason, row.visible_after_close) == (False, "draft_later", True)
+    # Auch ohne access.manage wird dieser Hinweis gezeigt
+    assert _reasons(db, org, ids, org["draft"], admin=False)[reader.public_id].reason == "draft_later"
+    # Bereits veröffentlicht: sie sieht es
+    assert _reasons(db, org, ids, org["closed"])[reader.public_id].can_see is True
+
+
+def test_assignment_reason_reading_circle(db, org):
+    from app.models import Circle
+
+    reader = make_participant(db, org["tenant"].id, "Rita Leserin")
+    circle = Circle(tenant_id=org["tenant"].id, name="Vorstand")
+    db.add(circle)
+    db.flush()
+    for protocol in (org["draft"], org["closed"]):
+        protocol.reading_circle_id = circle.id
+    db.flush()
+    for protocol in (org["draft"], org["closed"]):
+        row = _reasons(db, org, [reader.public_id], protocol)[reader.public_id]
+        assert (row.can_see, row.reason, row.circle_name) == (False, "not_in_circle", "Vorstand")
+    # Ohne Rollenverwaltung kein Grund und kein Kreisname (keine Rechte-Auskunft über andere)
+    plain = _reasons(db, org, [reader.public_id], org["closed"], admin=False)[reader.public_id]
+    assert (plain.reason, plain.circle_name, plain.missing_permission) == (None, None, None)
+
+
+def test_assignment_reason_missing_right_and_level(db, org):
+    nobody = make_participant(db, org["tenant"].id, "Nora Ohnerecht")
+    assign_roles(db, nobody)
+    row = _reasons(db, org, [nobody.public_id], org["draft"])[nobody.public_id]
+    assert (row.can_see, row.reason, row.missing_permission, row.visible_after_close) == (False, "missing_read", "meetings.read", False)
+
+    reader = make_participant(db, org["tenant"].id, "Rita Leserin")
+    org["draft"].classification = 2
+    org["closed"].classification = 2
+    db.flush()
+    for protocol in (org["draft"], org["closed"]):
+        row = _reasons(db, org, [reader.public_id], protocol)[reader.public_id]
+        assert (row.can_see, row.reason) == (False, "level")
