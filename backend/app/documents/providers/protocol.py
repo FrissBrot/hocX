@@ -68,6 +68,8 @@ from app.documents.providers import todos as todo_provider
 from app.documents.providers.common import PROTOCOL_STATUS_CODES, spec_fields, text_cell
 from app.documents.richtext import markdown_to_rich, plain_to_rich
 from app.documents.strings import text as pdf_text
+from app.services.content_access import effective_level
+from app.services.event_visibility import event_level_cap_for_protocol
 from app.models import Event, FinanceAccount, ListDefinition, Participant, Protocol, ProtocolElementBlock, StoredFile, Tenant
 from app.schemas.event_field_config import EventFieldConfig
 from app.services.element_config import parse_session_time
@@ -156,7 +158,12 @@ def _linked_event(ctx: BuildContext, config: dict) -> Event | None:
     if config.get("repeat_source_type") != "event" or not str(config.get("repeat_source_id") or "").isdigit():
         return None
     event = ctx.db.get(Event, int(config["repeat_source_id"]))
-    return event if event is not None and event.tenant_id == ctx.tenant_id else None
+    if event is None or event.tenant_id != ctx.tenant_id:
+        return None
+    # K6 (Security-Review P1): repeat_source_id ist per Block-PATCH frei setzbar - Felder eines
+    # Termins nur bis zur Stufe des Protokolls (mindestens «intern»)
+    cap = event_level_cap_for_protocol(ctx.db, getattr(ctx.protocol, "id", None))
+    return event if effective_level(event.classification, event.classification_min) <= cap else None
 
 
 EVENT_TIME_FIELDS = ("start_time", "end_time", "spezial_time1", "spezial_time2")

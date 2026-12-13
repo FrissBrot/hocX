@@ -32,6 +32,7 @@ from app.schemas.protocol import (
     TodoSubmissionStatus,
     TodoSubmissionUploadResult,
 )
+from app.services.event_visibility import event_read_scope
 from app.services import collab_events, public_id_service
 from app.services.access_service import AccessService
 from app.services.field_conflicts import raise_on_conflict
@@ -397,7 +398,7 @@ def get_todo_due_events(
                 next_event_public_id = public_id_service.resolve_public_id(db, Event, row.next_event_id)
 
     stmt = select(Event).where(
-        Event.tenant_id == user.current_tenant_id,
+        event_read_scope(user).clause(),  # Mandant und Stufe (K6)
         Event.event_date >= today,
         # Info-Termine «Ferien & Feiertage» sind keine Fälligkeitstermine (services/event_categories.py)
         Event.event_category_id != HOLIDAY_CATEGORY_ID,

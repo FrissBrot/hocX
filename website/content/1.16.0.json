@@ -58,6 +58,20 @@
     },
     {
       "title": {
+        "de": "Vertrauliche Termine",
+        "en": "Confidential events",
+        "fr": "Rendez-vous confidentiels",
+        "it": "Appuntamenti confidenziali"
+      },
+      "text": {
+        "de": "Termine sind «intern» oder «vertraulich». Vertrauliche Termine sehen nur berechtigte Personen mit zweitem Faktor. Im Kalender-Abo erscheinen sie nur als Block «Vertraulich – in hocX öffnen», Mitteilungen per E-Mail nennen keinen Inhalt.",
+        "en": "Events are «internal» or «confidential». Confidential events are only seen by authorised people with a second factor. In calendar subscriptions they appear only as a block «Confidential – open in hocX», e-mail notifications name no content.",
+        "fr": "Les rendez-vous sont « internes » ou « confidentiels ». Les rendez-vous confidentiels ne sont vus que par les personnes autorisées avec un deuxième facteur. Dans l'abonnement au calendrier, ils n'apparaissent que comme bloc « Confidentiel – ouvrir dans hocX », les notifications par e-mail ne citent aucun contenu.",
+        "it": "Gli appuntamenti sono «interni» o «confidenziali». Quelli confidenziali li vedono solo persone autorizzate con secondo fattore. Nell'abbonamento al calendario compaiono solo come blocco «Confidenziale – apri in hocX», le notifiche via e-mail non citano alcun contenuto."
+      }
+    },
+    {
+      "title": {
         "de": "Anwesenheit pro Termin",
         "en": "Attendance per event",
         "fr": "Présences par rendez-vous",

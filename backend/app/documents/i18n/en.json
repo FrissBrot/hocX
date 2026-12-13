@@ -106,6 +106,9 @@
     "toc": "Table of contents",
     "todo_table": "To-dos"
   },
+  "calendar": {
+    "confidentialSummary": "Confidential – open in hocX"
+  },
   "chart": {
     "absent": "Absent",
     "amount": "Amount",
@@ -619,6 +622,7 @@
       "reportButton": "Open report"
     },
     "events": {
+      "confidentialRow": "Confidential event – see the details in hocX",
       "declinedIntro": "People declined events you lead in {tenant}. You only see the reason in hocX with the “Record attendance” permission.",
       "declinedLate": "declined late",
       "declinedSubject": "{tenant}: new declines ({count})",

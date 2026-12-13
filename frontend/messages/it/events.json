@@ -480,5 +480,16 @@
     "saveAsTagDefault": "Salva come predefinito per il tag «{tag}»",
     "tagDefaultSaved": "Predefinito per «{tag}» salvato",
     "tagDefaultFailed": "Impossibile salvare il predefinito (serve il diritto «Gestire i modelli»)."
+  },
+  "classification": {
+    "change": "Cambia livello",
+    "title": "Livello dell'evento",
+    "description": "Chi vede l'evento – in hocX, nell'abbonamento al calendario e nelle notifiche.",
+    "stepUpDescription": "Conferma l'abbassamento del livello dell'evento con il secondo fattore.",
+    "rulesHelp": "Chi può modificare gli eventi può alzare il livello. Abbassarlo richiede una motivazione e la conferma con il secondo fattore.",
+    "levelHelp": {
+      "internal": "Interno: visibile a chi può vedere gli eventi, anche nell'abbonamento al calendario e nelle notifiche.",
+      "confidential": "Confidenziale: visibile solo a persone il cui ruolo vede «Confidenziale» e che hanno effettuato l'accesso con il secondo fattore. Nell'abbonamento al calendario solo come blocco «Confidenziale – apri in hocX» senza titolo e luogo, nelle notifiche senza contenuto, mai tramite Claude o i link di consegna."
+    }
   }
 }

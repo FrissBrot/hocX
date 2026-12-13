@@ -19,6 +19,7 @@ from typing import Iterable
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.services.content_access import INTERNAL as INTERNAL_LEVEL, effective_level_expr
 from app.core.text_fold import fold_text
 from app.models import Event, Participant
 
@@ -303,7 +304,9 @@ class EventResolver:
 
     def __init__(self, db: Session, tenant_id: int) -> None:
         rows = db.execute(
-            select(Event.id, Event.title, Event.event_date, Event.event_end_date).where(Event.tenant_id == tenant_id)
+            # K6: Importe ordnen nur Termine bis «intern» zu - Treffer nennen sonst Titel vertraulicher Termine
+            select(Event.id, Event.title, Event.event_date, Event.event_end_date).where(
+                Event.tenant_id == tenant_id, effective_level_expr(Event) <= INTERNAL_LEVEL)
         ).all()
         self._cache: dict[str, Match] = {}
         self._by_day: dict[date, list[int]] = {}

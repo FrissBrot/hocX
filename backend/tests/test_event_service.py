@@ -13,6 +13,7 @@ import pytest
 from app.models.entities import EventCycle
 from app.schemas.event import CycleAssignment, EventCreate, EventUpdate
 from app.services.event_service import EventService
+from app.services.event_visibility import EventReadScope
 from tests.factories import make_cycle_config, make_event, make_protocol, make_template, make_tenant
 
 
@@ -136,7 +137,7 @@ def test_list_events_is_scoped_to_tenant(db):
     make_event(db, tenant_b.id, title="B-Event")
 
     service = EventService()
-    events_a = service.list_events(db, tenant_id=tenant_a.id)
+    events_a = service.list_events(db, scope=EventReadScope.whole_tenant(tenant_a.id))
 
     assert all(e.tenant_id == tenant_a.id for e in events_a)
     assert not any(e.title == "B-Event" for e in events_a)
@@ -171,7 +172,7 @@ def test_import_csv_raises_on_invalid_row_and_creates_nothing(db):
     with pytest.raises(ValueError):
         service.import_csv(db, csv_text, tenant_id=tenant.id)
 
-    events_after = service.list_events(db, tenant_id=tenant.id)
+    events_after = service.list_events(db, scope=EventReadScope.whole_tenant(tenant.id))
     assert events_after == []
 
 
@@ -184,7 +185,7 @@ def test_preview_csv_reports_error_count_without_creating_events(db):
 
     assert preview["valid_count"] == 1
     assert preview["error_count"] == 1
-    assert service.list_events(db, tenant_id=tenant.id) == []
+    assert service.list_events(db, scope=EventReadScope.whole_tenant(tenant.id)) == []
 
 
 def test_preview_csv_empty_input_returns_empty_result(db):

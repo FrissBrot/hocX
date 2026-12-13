@@ -241,11 +241,11 @@
       "sub": "Neu: {added} · Entfernt: {removed}"
     },
     "event_declined": {
-      "title": "Abmeldung: {title}",
+      "title": "Abmeldung: {confidential, select, yes {vertraulicher Termin} other {{title}}}",
       "sub": "{late, select, yes {Verspätet abgemeldet – bitte entscheiden.} other {Die Anwesenheit ist als entschuldigt vorbelegt.}}"
     },
     "event_rescheduled": {
-      "title": "Termin verschoben: {title}",
+      "title": "Termin verschoben: {confidential, select, yes {vertraulicher Termin} other {{title}}}",
       "sub": "Bitte gib deine Rückmeldung erneut ab."
     }
   }

@@ -251,6 +251,14 @@ def _event_subject(db: Session, tenant_id: int, subject_id: int | None, payload:
     event = db.get(Event, subject_id) if subject_id else None
     if event is None or event.tenant_id != tenant_id:
         return None
+    from app.services.event_labels import mail_shows_details
+
+    if not mail_shows_details(event):
+        # Vertraulicher Termin (K6): keine Kopie von Titel/Datum im Postfach, nur der Verweis
+        neutral: dict[str, Any] = {"confidential": "yes"}
+        if isinstance(payload.get("late"), bool):
+            neutral["late"] = "yes" if payload["late"] else "no"
+        return Subject("event", str(event.public_id), "", neutral)
     params: dict[str, Any] = {"due": event.event_date.isoformat()}
     if isinstance(payload.get("late"), bool):
         params["late"] = "yes" if payload["late"] else "no"

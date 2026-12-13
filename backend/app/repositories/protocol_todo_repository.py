@@ -4,6 +4,7 @@ from sqlalchemy import case, func, literal_column, or_, select, true
 from sqlalchemy.dialects.postgresql import aggregate_order_by
 from sqlalchemy.orm import Session, aliased
 
+from app.services.event_labels import shown_title_expr as _shown_title
 from app.models import (
     AppUser,
     ElementType,
@@ -122,7 +123,9 @@ class ProtocolTodoRepository:
                 assignee_name_list.label("assignee_names"),
                 TaskPackage.public_id.label("task_package_public_id"),
                 TaskPackage.name.label("task_package_name"),
-                due_event.c.title.label("due_event_title"),
+                # K6: Titel eines vertraulichen Termins nicht an der Pendenz (Datum bleibt Fälligkeit)
+                _shown_title(due_event)
+                .label("due_event_title"),
                 due_event.c.event_date.label("due_event_date"),
                 case(
                     (ProtocolTodo.due_date.is_not(None), ProtocolTodo.due_date),
@@ -132,12 +135,12 @@ class ProtocolTodoRepository:
                     else_=None,
                 ).label("resolved_due_date"),
                 case(
-                    (ProtocolTodo.due_event_id.is_not(None), due_event.c.title),
+                    (ProtocolTodo.due_event_id.is_not(None), _shown_title(due_event)),  # K6
                     (ProtocolTodo.due_marker == "next_session", "nächste Sitzung"),
                     (ProtocolTodo.due_marker == "last_session", "letzte Sitzung"),
                     else_=None,
                 ).label("resolved_due_label"),
-                case((ProtocolTodo.due_marker == "next_session", next_event.c.title), else_=None).label("due_session_title"),
+                case((ProtocolTodo.due_marker == "next_session", _shown_title(next_event)), else_=None).label("due_session_title"),
                 SubmissionAssignment.title.label("submission_title"),
                 Protocol.id.label("protocol_id"),
                 Protocol.protocol_number.label("protocol_number"),

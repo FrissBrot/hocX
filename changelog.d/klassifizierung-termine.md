@@ -1,0 +1,4 @@
+---
+rubrik: Neu
+---
+- **Stufe für Termine.** Jeder Termin ist «Intern» oder «Vertraulich» (im Termin unter **⋯** › **Stufe ändern**). Vertrauliche Termine sehen nur Personen, deren Rolle «Vertraulich» sieht und die mit dem zweiten Faktor angemeldet sind – in Terminliste, Kalender, «Meine Termine», Übersicht, Anwesenheit und Auswahllisten. Im Kalender-Abo und in CalDAV erscheinen sie als Block «Vertraulich – in hocX öffnen» ohne Titel, Beschreibung und Ort; Mitteilungen zur Anwesenheit per E-Mail und im Postfach nennen keinen Inhalt, nur den Link. Über Claude und Abgabe-Links sind vertrauliche Termine nie sichtbar, in Dokumenten (Terminlisten, Jahresprogramm) fehlen sie. Hochstufen darf, wer Termine bearbeitet; senken geht nur mit Begründung und zweitem Faktor und wird protokolliert. Bestehende Termine bleiben «Intern».

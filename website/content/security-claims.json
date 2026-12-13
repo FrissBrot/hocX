@@ -2743,6 +2743,65 @@
       ]
     },
     {
+      "id": "MT-D-EVENT-CLASSIFICATION",
+      "section": "mandanten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Termine tragen eine Stufe (intern oder vertraulich). Vertrauliche Termine sehen nur Personen, deren Rolle «vertraulich» sieht und deren Sitzung mit dem zweiten Faktor bestätigt ist – in Terminliste, Kalender, Übersicht und Anwesenheit nach einer Regel. Kalender-Abo und CalDAV zeigen sie nur als neutralen Block ohne Titel und Ort, E-Mails nur mit Link; die Claude-Verbindung und Abgabe-Links nie (auch in der Datenbank). Herabstufen verlangt Begründung und erneute Bestätigung und wird protokolliert",
+        "en": "Events carry a level (internal or confidential). Confidential events are only seen by people whose role sees «confidential» and whose session is confirmed with a second factor – in the event list, calendar, overview and attendance by one rule. Calendar subscriptions and CalDAV show them only as a neutral block without title and location, e-mails only with a link; the Claude connection and submission links never (also enforced in the database). Lowering the level requires a reason and a fresh confirmation and is logged",
+        "fr": "Les événements portent un niveau (interne ou confidentiel). Les événements confidentiels ne sont vus que par les personnes dont le rôle voit « confidentiel » et dont la session est confirmée par un second facteur – liste, calendrier, vue d’ensemble et présences suivent une règle. Abonnements de calendrier et CalDAV ne les montrent que comme bloc neutre sans titre ni lieu, les e-mails seulement avec un lien ; la connexion Claude et les liens de remise jamais (aussi dans la base de données). L’abaissement exige justification et nouvelle confirmation, journalisées",
+        "it": "Gli eventi hanno un livello (interno o confidenziale). Gli eventi confidenziali li vedono solo persone il cui ruolo vede «confidenziale» e la cui sessione è confermata con un secondo fattore – in elenco, calendario, panoramica e presenze con una regola. Abbonamenti al calendario e CalDAV li mostrano solo come blocco neutro senza titolo e luogo, le e-mail solo con un link; la connessione Claude e i link di consegna mai (anche nella banca dati). Abbassare il livello richiede motivazione e nuova conferma, registrate"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/services/event_visibility.py",
+          "symbol": "class EventReadScope"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_event_classification.py",
+          "test": "test_event_list_and_single_routes_hide_confidential_events"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_event_classification.py",
+          "test": "test_raise_and_lower_with_rules_and_audit"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_event_classification.py",
+          "test": "test_every_place_that_loads_events_uses_the_rule_or_is_reviewed"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/services/event_visibility.py",
+          "symbol": "def event_feed_scope"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_event_classification.py",
+          "test": "test_feed_shows_confidential_events_only_as_neutral_block"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_event_classification.py",
+          "test": "test_attendance_mails_and_inbox_hide_confidential_content"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_event_classification.py",
+          "test": "test_connector_role_never_sees_confidential_events"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_event_classification.py",
+          "test": "test_restrictive_policy_on_event_per_runtime_role"
+        }
+      ]
+    },
+    {
       "id": "MT-D-NOCONTEXT",
       "section": "mandanten",
       "slot": "detail",

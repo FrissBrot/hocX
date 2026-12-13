@@ -241,11 +241,11 @@
       "sub": "Ajoutées : {added} · Retirées : {removed}"
     },
     "event_declined": {
-      "title": "Excuse : {title}",
+      "title": "Excuse : {confidential, select, yes {événement confidentiel} other {{title}}}",
       "sub": "{late, select, yes {Excusé tardivement – à décider.} other {La présence est pré-remplie comme excusée.}}"
     },
     "event_rescheduled": {
-      "title": "Rendez-vous déplacé : {title}",
+      "title": "Rendez-vous déplacé : {confidential, select, yes {événement confidentiel} other {{title}}}",
       "sub": "Merci de répondre à nouveau."
     }
   }

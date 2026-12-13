@@ -106,6 +106,9 @@
     "toc": "Table des matières",
     "todo_table": "Tâches"
   },
+  "calendar": {
+    "confidentialSummary": "Confidentiel – ouvrir dans hocX"
+  },
   "chart": {
     "absent": "Absent",
     "amount": "Montant",
@@ -619,6 +622,7 @@
       "reportButton": "Ouvrir le rapport"
     },
     "events": {
+      "confidentialRow": "Événement confidentiel – détails dans hocX",
       "declinedIntro": "Des personnes se sont excusées pour des rendez-vous que vous dirigez dans {tenant}. Vous ne voyez le motif dans hocX qu’avec le droit « Saisir les présences ».",
       "declinedLate": "excusé tardivement",
       "declinedSubject": "{tenant} : nouvelles excuses ({count})",

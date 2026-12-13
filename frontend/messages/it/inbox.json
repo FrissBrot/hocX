@@ -241,11 +241,11 @@
       "sub": "Aggiunte: {added} · Rimosse: {removed}"
     },
     "event_declined": {
-      "title": "Disdetta: {title}",
+      "title": "Disdetta: {confidential, select, yes {evento confidenziale} other {{title}}}",
       "sub": "{late, select, yes {Disdetto in ritardo – da decidere.} other {La presenza è preimpostata come giustificata.}}"
     },
     "event_rescheduled": {
-      "title": "Appuntamento spostato: {title}",
+      "title": "Appuntamento spostato: {confidential, select, yes {evento confidenziale} other {{title}}}",
       "sub": "Per favore rispondi di nuovo."
     }
   }

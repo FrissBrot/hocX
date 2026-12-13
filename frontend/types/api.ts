@@ -2220,6 +2220,9 @@ export type EventSummary = {
   invitation_circle_id?: string | null;
   rsvp_deadline_hours?: number | null;
   attendance_closed_at?: string | null;
+  // Klassifizierung (1.16, K6): gewählte Stufe und Mindeststufe; wirksam ist das Maximum
+  classification?: number;
+  classification_min?: number;
   created_at: string;
   updated_at: string;
 };

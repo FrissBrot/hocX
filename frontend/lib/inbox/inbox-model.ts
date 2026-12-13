@@ -36,7 +36,8 @@ export function kindKey(kind: string): string {
 function values(item: InboxItem): Record<string, string | number> {
   // source: Name der Datenbank (Anlässe aus MiData …); ältere Einträge ohne source fallen auf den Titel
   // (Name der Verbindung) zurück, sonst wirft next-intl FORMATTING_ERROR
-  return { source: item.title, ...item.params, title: item.title, count: item.count };
+  // confidential: vertraulicher Termin ohne Titel (K6); ältere Einträge haben das Feld nicht
+  return { source: item.title, confidential: "no", ...item.params, title: item.title, count: item.count };
 }
 
 export function inboxTitle(item: InboxItem, t: TFunc): string {

@@ -471,7 +471,9 @@ def members(db: Session, connection: CalDavConnection, user: CurrentUser, *, lin
 
 def visible_events(db: Session, user: CurrentUser, *, filter_tags, include_holidays: bool, now: datetime | None = None):
     """Termine wie im Kalender-Abo (gleiche Abfrage, gleiches Zeitfenster), mit Details: das Gerät
-    meldet sich mit eigenem Passwort an, anders als eine Abo-URL, die man weitergeben kann."""
+    meldet sich mit eigenem Passwort an, anders als eine Abo-URL, die man weitergeben kann.
+    Vertrauliche Termine gibt ``event_entries`` trotzdem nur als neutralen Block aus (K6, Kanal
+    feed: App-Passwort ohne MFA, höchstens «intern» mit Inhalt)."""
     today = calendar_feed_service.local_today(now)
     entries = calendar_feed_service.event_entries(
         db, user, filter_tags=filter_tags, include_holidays=include_holidays, hide_details=False, today=today,
