@@ -3,6 +3,8 @@ import { getTranslations } from "next-intl/server";
 
 import { AccessSecurity } from "@/components/users/access-security";
 import { AppShell } from "@/components/ui/app-shell";
+import { Badge } from "@/components/ui/badge";
+import { DocsLink } from "@/components/ui/docs-link";
 import { RouteTabs } from "@/components/ui/route-tabs";
 import { userAreaTabs } from "@/components/ui/section-tabs";
 import { backendFetchWithSession, requireSession } from "@/lib/api/server";
@@ -15,6 +17,7 @@ export default async function AccessSecurityPage() {
     redirect("/");
   }
   const t = await getTranslations("nav");
+  const tUsers = await getTranslations("users");
   const [policy, roles] = await Promise.all([
     backendFetchWithSession<TenantMfaPolicy>("/api/users/mfa-policy"),
     backendFetchWithSession<RoleRead[]>("/api/roles"),
@@ -35,6 +38,27 @@ export default async function AccessSecurityPage() {
         roles={roles ?? []}
         initialFourEyes={protocolPolicy ? protocolPolicy.four_eyes_protocols : null}
         classificationPolicy={classificationPolicy}
+        header={(
+          <div className="page-header">
+            <div>
+              <h1 className="page-title">{tUsers("security.title")}</h1>
+              <p className="muted">{tUsers("security.description")}</p>
+              <DocsLink page="konto" anchor="mfa">{tUsers("security.docs")}</DocsLink>
+            </div>
+          </div>
+        )}
+        fixedTier={(
+          <li className="acsec-tier acsec-tier-fixed">
+            <span className="acsec-tier-num" aria-hidden="true">1</span>
+            <div className="acsec-tier-body">
+              <div className="acsec-tier-head">
+                <strong>{tUsers("security.adminTitle")}</strong>
+                <Badge variant="info">{tUsers("security.alwaysRequired")}</Badge>
+              </div>
+              <p className="field-help">{tUsers("security.adminHelp")}</p>
+            </div>
+          </li>
+        )}
       />
     </AppShell>
   );

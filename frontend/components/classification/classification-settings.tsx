@@ -27,16 +27,11 @@ export function ClassificationSettings({ initialPolicy }: { initialPolicy: Class
   const [busy, setBusy] = useState(false);
   const [deviations, setDeviations] = useState<ClassificationDeviation[] | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
-  const [open, setOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     browserApiFetch<ClassificationDeviation[]>("/api/classification/deviations")
-      .then((rows) => {
-        if (cancelled) return;
-        setDeviations(rows ?? []);
-        if ((rows ?? []).length > 0) setOpen(true);
-      })
+      .then((rows) => { if (!cancelled) setDeviations(rows ?? []); })
       .catch(() => { if (!cancelled) { setDeviations([]); setLoadFailed(true); } });
     return () => { cancelled = true; };
   }, []);
@@ -66,21 +61,18 @@ export function ClassificationSettings({ initialPolicy }: { initialPolicy: Class
   return (
     <>
       <Switch
-        className="access-security-row"
+        className="acsec-row"
         checked={allowed}
         disabled={busy}
         onChange={(next) => void toggle(next)}
         label={t("exceptionTitle")}
         help={t("exceptionHelp")}
       />
-      <p className="field-help access-security-row-note">{t("intro")}</p>
-      <details
-        className="access-security-deviations"
-        open={open}
-        onToggle={(event) => setOpen((event.currentTarget as HTMLDetailsElement).open)}
-      >
-        <summary className="access-security-deviations-summary">
-          <span className="access-security-deviations-title">{t("deviationsTitle")}</span>
+      <p className="field-help acsec-row-note">{t("intro")}</p>
+      {/* Offen nur, wenn es Abweichungen gibt; danach klappt die Person selbst (nativ, Enter/Leertaste) */}
+      <details className="acsec-deviations" open={count > 0}>
+        <summary className="acsec-deviations-summary">
+          <span className="acsec-deviations-title">{t("deviationsTitle")}</span>
           {deviations !== null ? <Badge variant={count > 0 ? "warning" : "neutral"}>{count}</Badge> : null}
           <span className="field-help">{t("deviationsHelp")}</span>
         </summary>

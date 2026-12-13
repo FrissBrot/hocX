@@ -1,56 +1,56 @@
 /* Zugriff › Sicherheit (Design 1.16 «eine Seite, zwei Karten»): Stand-Kacheln, Stufen der Anmeldung,
    Karte «Protokolle». Nur für /users/security geladen (app/users/security/layout.tsx). */
 
-.access-security-page {
+.acsec-page {
   max-width: 980px;
 }
 
 /* Stand oben: drei StatTile aus TenantMfaPolicy */
-.access-security-tiles {
+.acsec-tiles {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-3);
 }
-.access-security-tiles .stat-tile-value {
+.acsec-tiles .stat-tile-value {
   font-size: var(--text-lg);
 }
-.access-security-tiles .badge {
+.acsec-tiles .badge {
   align-self: flex-start;
 }
 
-.access-security-card-head {
+.acsec-card-head {
   display: grid;
   gap: 2px;
 }
-.access-security-card-head .section-title {
+.acsec-card-head .section-title {
   margin: 0;
 }
-.access-security-card-head p {
+.acsec-card-head p {
   margin: 0;
   font-size: var(--text-sm);
 }
 
 /* Hinweis «nur eine Person hat Admin-Rechte» mit Knopf zu «Wer hat Zugriff» */
-.access-security-alert {
+.acsec-alert {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
 }
-.access-security-alert .status-banner {
+.acsec-alert .status-banner {
   flex: 1 1 320px;
   margin: 0;
 }
 
 /* Laufende Passkey-Rücksetzungen */
-.access-security-resets {
+.acsec-resets {
   display: grid;
   gap: var(--space-2);
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
 }
-.access-security-resets-title {
+.acsec-resets-title {
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -58,13 +58,13 @@
   font-size: var(--text-sm);
   font-weight: 600;
 }
-.access-security-reset-list {
+.acsec-reset-list {
   display: grid;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.access-security-reset {
+.acsec-reset {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -72,31 +72,31 @@
   padding: var(--space-3) 0;
   border-top: 1px solid var(--border);
 }
-.access-security-reset-main {
+.acsec-reset-main {
   display: grid;
   flex: 1 1 200px;
   min-width: 0;
 }
 
 /* Stufen 1–3: je weiter unten, desto strenger */
-.access-security-tiers {
+.acsec-tiers {
   display: grid;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.access-security-tier {
+.acsec-tier {
   display: grid;
   grid-template-columns: 28px minmax(0, 1fr);
   gap: var(--space-3);
   padding: var(--space-4) 0;
   border-top: 1px solid var(--border);
 }
-.access-security-tier:first-child {
+.acsec-tier:first-child {
   padding-top: var(--space-1);
   border-top: 0;
 }
-.access-security-tier-num {
+.acsec-tier-num {
   display: grid;
   place-items: center;
   width: 28px;
@@ -107,75 +107,75 @@
   font-size: var(--text-sm);
   font-weight: 700;
 }
-.access-security-tier-fixed .access-security-tier-num {
+.acsec-tier-fixed .acsec-tier-num {
   background: var(--neutral-bg);
   color: var(--neutral-fg);
 }
-.access-security-tier-body {
+.acsec-tier-body {
   display: grid;
   gap: var(--space-2);
   min-width: 0;
 }
-.access-security-tier-head {
+.acsec-tier-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
 }
-.access-security-tier-title {
+.acsec-tier-title {
   margin: 0;
   font-size: var(--text-base);
   font-weight: 600;
 }
-.access-security-tier-body .field-help,
-.access-security-tier-body .status-banner {
+.acsec-tier-body .field-help,
+.acsec-tier-body .status-banner {
   margin: 0;
 }
 
 /* Anteil Logins mit zweitem Faktor (solange er nicht für alle Pflicht ist) */
-.access-security-meter {
+.acsec-meter {
   display: grid;
   gap: var(--space-2);
   padding: var(--space-3);
   border-radius: var(--radius-sm);
   background: var(--bg);
 }
-.access-security-meter-text {
+.acsec-meter-text {
   display: flex;
   justify-content: space-between;
   gap: var(--space-3);
   font-size: var(--text-sm);
 }
-.access-security-meter-text > span:first-child {
+.acsec-meter-text > span:first-child {
   color: var(--muted);
 }
-.access-security-meter-bar {
+.acsec-meter-bar {
   width: 100%;
   height: 6px;
   accent-color: var(--success);
 }
 
 /* Karte «Protokolle»: Schalterzeilen mit Trennlinie, Abweichungen einklappbar */
-.access-security-rows {
+.acsec-rows {
   display: grid;
 }
-.access-security-row {
+.acsec-row {
   padding: var(--space-4) 0;
   border-top: 1px solid var(--border);
 }
-.access-security-row:first-child {
+.acsec-row:first-child {
   padding-top: 0;
   border-top: 0;
 }
-.access-security-row-note {
+.acsec-row-note {
   margin: 0 0 var(--space-3);
 }
-.access-security-deviations {
+.acsec-deviations {
   padding-top: var(--space-4);
   border-top: 1px solid var(--border);
 }
-.access-security-deviations-summary {
+.acsec-deviations-summary {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -184,13 +184,13 @@
   border-radius: var(--radius-sm);
   cursor: pointer;
 }
-.access-security-deviations-summary {
+.acsec-deviations-summary {
   list-style: none;
 }
-.access-security-deviations-summary::-webkit-details-marker {
+.acsec-deviations-summary::-webkit-details-marker {
   display: none;
 }
-.access-security-deviations-summary::before {
+.acsec-deviations-summary::before {
   content: "";
   width: 8px;
   height: 8px;
@@ -200,28 +200,28 @@
   transform: rotate(-45deg);
   transition: transform var(--dur-fast) var(--ease-out);
 }
-.access-security-deviations[open] > .access-security-deviations-summary::before {
+.acsec-deviations[open] > .acsec-deviations-summary::before {
   transform: rotate(45deg);
 }
-.access-security-deviations-summary:focus-visible {
+.acsec-deviations-summary:focus-visible {
   outline: 2px solid var(--focus-ring-color);
   outline-offset: 2px;
 }
-.access-security-deviations-title {
+.acsec-deviations-title {
   font-weight: 600;
 }
-.access-security-deviations-summary .field-help {
+.acsec-deviations-summary .field-help {
   flex-basis: 100%;
 }
 
 @media (max-width: 640px) {
-  .access-security-tiles {
+  .acsec-tiles {
     grid-template-columns: minmax(0, 1fr);
   }
-  .access-security-tier {
+  .acsec-tier {
     grid-template-columns: minmax(0, 1fr);
   }
-  .access-security-tier-num {
+  .acsec-tier-num {
     display: none;
   }
 }

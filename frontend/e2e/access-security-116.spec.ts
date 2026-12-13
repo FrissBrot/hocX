@@ -19,8 +19,8 @@ for (const width of [1440, 390]) {
     await expect(page.getByText("Abweichungen", { exact: true })).toBeVisible();
 
     // Tastatur: Abweichungen per Enter auf- und zuklappen
-    const summary = page.locator("summary.access-security-deviations-summary");
-    const details = page.locator("details.access-security-deviations");
+    const summary = page.locator("summary.acsec-deviations-summary");
+    const details = page.locator("details.acsec-deviations");
     const wasOpen = await details.evaluate((element) => (element as HTMLDetailsElement).open);
     await summary.focus();
     await page.keyboard.press("Enter");
