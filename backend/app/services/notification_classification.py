@@ -148,19 +148,22 @@ def attendance_fine_levels(db: Session, tenant_id: int, keys: Iterable[Any], *, 
 
 
 def todo_fine_levels(db: Session, tenant_id: int, keys: Iterable[Any], *, column: str = "id") -> dict[str, int]:
-    """Pendenzen-Busse: Stufe ihrer Pendenz (gelöschte Pendenz: vertraulich, fail-closed)."""
+    """Pendenzen-Busse: eigene Stufe (``todo_fine.classification``, Migration 1240 - beim Erzeugen
+    und beim Löschen der Pendenz festgehalten) und die aktuelle ihrer Pendenz, das Maximum. Ohne
+    Pendenz gilt die eigene Stufe (K8; vorher fail-closed «vertraulich»)."""
     from app.models import TodoFine
 
     key_column, values = _keys_for(TodoFine, column, keys)
     if not values:
         return {}
-    pairs = db.execute(
-        select(key_column, TodoFine.protocol_todo_id).where(key_column.in_(values), TodoFine.tenant_id == tenant_id)
+    rows = db.execute(
+        select(key_column, TodoFine.protocol_todo_id, TodoFine.classification).where(key_column.in_(values), TodoFine.tenant_id == tenant_id)
     ).all()
-    levels = todo_levels(db, tenant_id, [todo_id for _, todo_id in pairs if todo_id is not None])
-    # Pendenz gelöscht: ihre Stufe ist nicht mehr bekannt, der Text steht aber noch in der Busse
-    # (task_snapshot) - fail-closed wie vertraulich (Security-Review K7)
-    return {str(key): levels.get(str(todo_id), content_access.CONFIDENTIAL) for key, todo_id in pairs}
+    levels = todo_levels(db, tenant_id, [todo_id for _, todo_id, _ in rows if todo_id is not None])
+    return {
+        str(key): max(int(own), levels.get(str(todo_id), int(own))) if todo_id is not None else int(own)
+        for key, todo_id, own in rows
+    }
 
 
 def _own_levels(model_name: str):

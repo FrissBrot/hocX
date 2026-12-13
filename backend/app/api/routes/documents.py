@@ -40,7 +40,7 @@ from app.documents.template_service import TemplateStateError
 from app.models import DocumentExport, DocumentTemplate, DocumentTemplateRevision, Protocol, StoredFile, Tenant
 from app.services.content_access import INTERNAL as INTERNAL_LEVEL, effective_level_expr
 from app.services.event_visibility import event_read_scope
-from app.services import content_access, document_render_jobs, public_id_service
+from app.services import content_access, document_render_jobs, protected_download, public_id_service
 from app.services.access_service import AccessService
 from app.services.audit_service import AuditService
 from app.services.tenant_locale import tenant_document_language
@@ -127,6 +127,8 @@ class DocumentExportRead(BaseModel):
     generated_file_id: uuid.UUID | None
     content_url: str | None
     created_at: datetime
+    # Klassifizierung (K8): wirksame Stufe; ab «vertraulich» Download nur verschlüsselt
+    classification: int = 1
 
 
 def export_read(db: Session, export: DocumentExport) -> DocumentExportRead:
@@ -151,6 +153,10 @@ def export_read(db: Session, export: DocumentExport) -> DocumentExportRead:
         generated_file_id=stored.public_id if stored else None,
         content_url=f"/api/stored-files/{stored.public_id}/content" if stored else None,
         created_at=export.created_at,
+        classification=max(
+            content_access.effective_level(export.classification, export.classification_min),
+            protected_download.download_level(db, stored.id) if stored else 0,
+        ),
     )
 
 
@@ -369,6 +375,13 @@ async def preview_document_pdf(body: DocumentRequest, db: Session = Depends(get_
         raise render_error(user, exc) from exc
     except (DocumentPermissionError, DocumentNotFoundError, ValueError) as exc:
         raise http_error(user, exc) from exc
+    if real_data and protected_download.requires_encryption(result.level):
+        # Klassifizierung K8: vertrauliche Inhalte nie als unverschlüsseltes Vorschau-PDF - das
+        # erzeugte PDF steht im Exportverlauf zum verschlüsselten Download bereit
+        raise HTTPException(
+            status_code=409,
+            detail={"code": "export_encryption_required", "message": text(_lang(user), "apiError.previewPdfConfidential")},
+        )
     if real_data:
 
         def record() -> None:
@@ -513,6 +526,13 @@ def export_document_format(body: FormatExportRequest, db: Session = Depends(get_
     finally:
         if savepoint.is_active:
             savepoint.rollback()
+    if protected_download.requires_encryption(int(prepared.level or 0)) and not (body.format in ENCRYPTED_FORMATS and body.encrypt and body.password):
+        # Klassifizierung K8: vertrauliche Dokumente verlassen hocX nur verschlüsselt - kein
+        # Abwählen, kein ICS/Text (Ausnahme SECURITY-RULES 4.4 gilt nur bis «intern»)
+        raise HTTPException(
+            status_code=409,
+            detail={"code": "export_encryption_required", "message": text(_lang(user), "apiError.exportEncryptionRequired")},
+        )
     media_type, extension = _FORMAT_TYPES[body.format]
     filename = f"{document_service._filename(prepared.meta.title, None)[:-4]}.{extension}"
     encrypted = body.format in ENCRYPTED_FORMATS and body.encrypt
@@ -533,6 +553,7 @@ def export_document_format(body: FormatExportRequest, db: Session = Depends(get_
         db, action=f"document.export_{body.format}", actor=user,
         details={
             "document_type": prepared.document_type, "encrypted": encrypted, "encryption": body.encryption if encrypted else None,
+            "level": int(prepared.level or 0),
         },
     )
     return Response(content=content, media_type=media_type, headers={"Content-Disposition": f'attachment; filename="{filename}"'})

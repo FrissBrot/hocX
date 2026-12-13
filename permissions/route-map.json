@@ -2649,6 +2649,12 @@
       ],
       "serves_files": true
     },
+    "POST /api/documents/{document_id}/versions/{version_id}/files/{role}/protected-download": {
+      "handler": "managed_documents.protected_download_document_file",
+      "requires": [
+        "meetings.read"
+      ]
+    },
     "GET /api/documents/{document_id}/versions/{version_id}/text": {
       "handler": "managed_documents.get_document_text",
       "requires": [
@@ -3476,6 +3482,12 @@
         "finances.read"
       ],
       "serves_files": true
+    },
+    "POST /api/finance/receipts/{receipt_id}/protected-download": {
+      "handler": "finance_receipts.protected_download_receipt",
+      "requires": [
+        "finances.read"
+      ]
     },
     "GET /api/finance/receipts/{receipt_id}/thumbnail": {
       "handler": "finance_receipts.get_receipt_thumbnail",
@@ -5523,6 +5535,16 @@
       ],
       "serves_files": true
     },
+    "POST /api/stored-files/{stored_file_id}/protected-download": {
+      "handler": "files.protected_download_stored_file",
+      "requires": [
+        "meetings.read"
+      ],
+      "branches": [
+        "files.manage",
+        "meetings.edit"
+      ]
+    },
     "PATCH /api/stored-files/{stored_file_id}/tags": {
       "handler": "files.update_stored_file_tags",
       "requires": [
@@ -5646,6 +5668,12 @@
         "submissions.manage"
       ]
     },
+    "POST /api/submission-assignments/{assignment_id}/protected-download": {
+      "handler": "submission_assignments.protected_download_assignment_zip",
+      "requires": [
+        "submissions.read"
+      ]
+    },
     "POST /api/submission-assignments/{assignment_id}/rescan-pending": {
       "handler": "submission_assignments.rescan_pending",
       "requires": [
@@ -5724,6 +5752,12 @@
     },
     "GET /api/submission-uploads/{upload_id}/files/{file_id}/metadata": {
       "handler": "submission_assignments.get_submission_file_metadata",
+      "requires": [
+        "submissions.read"
+      ]
+    },
+    "POST /api/submission-uploads/{upload_id}/files/{file_id}/protected-download": {
+      "handler": "submission_assignments.protected_download_submission_file",
       "requires": [
         "submissions.read"
       ]

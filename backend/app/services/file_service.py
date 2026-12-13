@@ -2565,6 +2565,8 @@ class FileService:
             (staging / "download", False),
             (staging / "documents", False),
             (staging / "submission-access", False),
+            # Verschlüsselte Downloads (K8): Klartextkopie und verschlüsseltes ZIP nach Abbruch
+            (staging / "protected-download", False),
             (staging / "live", True),
         ):
             if not directory.exists():

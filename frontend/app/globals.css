@@ -12889,3 +12889,18 @@ html .submission-link-input { flex: 1; min-width: 160px; }
   .modal-shell.assistant-drawer { border-radius: 0; margin: 0; width: 100vw; }
   .assistant-trigger .global-search-kbd { display: none; }
 }
+
+/* Klassifizierung K8: Download mit Passwort (/protected-download) */
+.protected-download-panel {
+  max-width: 36rem;
+}
+
+.protected-download-name {
+  overflow-wrap: anywhere;
+}
+
+.studio-export-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

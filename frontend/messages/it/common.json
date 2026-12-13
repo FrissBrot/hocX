@@ -559,5 +559,28 @@
     "confidential": "Confidenziale",
     "strictly_confidential": "Strettamente confidenziale",
     "label": "Classificazione: {level}"
+  },
+  "protectedDownload": {
+    "title": "Scaricare un file confidenziale",
+    "description": "I contenuti confidenziali lasciano hocX solo cifrati. Imposta una password: ti servirà per aprire il file.",
+    "file": "File: {name}",
+    "method": "Formato",
+    "methodPdf": "PDF con password",
+    "methodZip": "ZIP con password",
+    "methodPdfHelp": "Si apre in qualsiasi programma PDF dopo aver inserito la password. La verifica di autenticità non riconosce questa copia.",
+    "methodZipHelp": "Contiene il PDF invariato: dopo l'estrazione è verificabile con la verifica di autenticità. Aprire ad es. con 7-Zip (Windows), Keka (macOS) o WinRAR.",
+    "zipHint": "Il file arriva come ZIP protetto da password (AES-256). Aprire ad es. con 7-Zip (Windows), Keka (macOS) o WinRAR.",
+    "password": "Password",
+    "passwordHelp": "Almeno {min} caratteri. Non viene salvata: senza password il file non si può più aprire.",
+    "repeat": "Ripeti password",
+    "mismatch": "Le password non coincidono.",
+    "download": "Scarica cifrato",
+    "working": "Cifratura …",
+    "done": "File scaricato.",
+    "doneHint": "Il file cifrato è stato scaricato. Condividi la password solo con persone autorizzate a vedere il contenuto.",
+    "failed": "Download non riuscito.",
+    "back": "Indietro",
+    "invalidTarget": "Questo link non è valido. Riapri il file in hocX.",
+    "exportButton": "Scarica cifrato"
   }
 }

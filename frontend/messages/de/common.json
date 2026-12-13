@@ -559,5 +559,28 @@
     "confidential": "Vertraulich",
     "strictly_confidential": "Streng vertraulich",
     "label": "Klassifizierung: {level}"
+  },
+  "protectedDownload": {
+    "title": "Vertrauliche Datei herunterladen",
+    "description": "Vertrauliche Inhalte verlassen hocX nur verschlüsselt. Lege ein Passwort fest – du brauchst es zum Öffnen der Datei.",
+    "file": "Datei: {name}",
+    "method": "Format",
+    "methodPdf": "PDF mit Passwort",
+    "methodZip": "ZIP mit Passwort",
+    "methodPdfHelp": "Öffnet sich in jedem PDF-Programm nach Eingabe des Passworts. Die Echtheitsprüfung erkennt diese Kopie nicht.",
+    "methodZipHelp": "Enthält das unveränderte PDF – nach dem Entpacken über die Echtheitsprüfung prüfbar. Öffnen z. B. mit 7-Zip (Windows), Keka (macOS) oder WinRAR.",
+    "zipHint": "Die Datei kommt als ZIP mit Passwort (AES-256). Öffnen z. B. mit 7-Zip (Windows), Keka (macOS) oder WinRAR.",
+    "password": "Passwort",
+    "passwordHelp": "Mindestens {min} Zeichen. Wird nicht gespeichert – ohne Passwort lässt sich die Datei nicht mehr öffnen.",
+    "repeat": "Passwort wiederholen",
+    "mismatch": "Die Passwörter stimmen nicht überein.",
+    "download": "Verschlüsselt herunterladen",
+    "working": "Wird verschlüsselt …",
+    "done": "Datei heruntergeladen.",
+    "doneHint": "Die verschlüsselte Datei wurde heruntergeladen. Gib das Passwort nur an Personen weiter, die den Inhalt sehen dürfen.",
+    "failed": "Download fehlgeschlagen.",
+    "back": "Zurück",
+    "invalidTarget": "Dieser Link ist ungültig. Öffne die Datei erneut in hocX.",
+    "exportButton": "Verschlüsselt herunterladen"
   }
 }
