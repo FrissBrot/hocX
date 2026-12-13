@@ -19,14 +19,14 @@ Bestand: nichts ist veröffentlicht (alle Spalten NULL). RLS: die Tabellen haben
 Spaltenrechte der Rollen mit Spaltenliste (Abgabebox, Foto-Worker) bekommen die neuen Spalten nicht.
 
 Revision ID: 1250_classification_publish
-Revises: 1240_classification_protection
+Revises: 1300_track_changes_default_off
 Create Date: 2026-12-13
 """
 
 from alembic import op
 
 revision = "1250_classification_publish"
-down_revision = "1240_classification_protection"
+down_revision = "1300_track_changes_default_off"
 branch_labels = None
 depends_on = None
 

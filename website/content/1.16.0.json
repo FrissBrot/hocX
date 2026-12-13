@@ -139,6 +139,20 @@
         "fr": "Les fichiers, photos, justificatifs, remises et PDF confidentiels restent consultables dans hocX, mais ne s'enregistrent qu'avec un mot de passe choisi au téléchargement – en PDF ou ZIP protégé. hocX n'enregistre pas le mot de passe. Abaisser un niveau exige partout une justification et une confirmation récente par le second facteur.",
         "it": "File, foto, giustificativi, consegne e PDF confidenziali restano visibili in hocX, ma si salvano solo con una password scelta al download – come PDF o ZIP protetto. hocX non salva la password. Abbassare un livello richiede sempre una motivazione e una conferma recente con il secondo fattore."
       }
+    },
+    {
+      "title": {
+        "de": "Veröffentlichen vorbereitet",
+        "en": "Publishing prepared",
+        "fr": "Publication préparée",
+        "it": "Pubblicazione predisposta"
+      },
+      "text": {
+        "de": "Die Stufe «öffentlich» macht einen Inhalt erst sichtbar, wenn er zusätzlich bewusst veröffentlicht ist. Veröffentlichen braucht das Recht «Öffentlich teilen» und eine frische Bestätigung mit dem zweiten Faktor; wer die Stufe wieder anhebt, zieht die Veröffentlichung automatisch zurück. Das ist die Grundlage für hocX CMS – beim Update ist nichts veröffentlicht.",
+        "en": "The «public» level only makes content visible once it has also been deliberately published. Publishing requires the «Share publicly» permission and a fresh confirmation with the second factor; raising the level again withdraws the publication automatically. This lays the groundwork for hocX CMS – nothing is published by the update.",
+        "fr": "Le niveau «public» ne rend un contenu visible que s’il a en plus été publié délibérément. Publier exige le droit «Partager publiquement» et une confirmation récente par le second facteur ; relever le niveau retire automatiquement la publication. C’est la base de hocX CMS – rien n’est publié lors de la mise à jour.",
+        "it": "Il livello «pubblico» rende visibile un contenuto solo se è stato anche pubblicato consapevolmente. Pubblicare richiede il diritto «Condividere pubblicamente» e una conferma recente con il secondo fattore; chi rialza il livello ritira automaticamente la pubblicazione. È la base per hocX CMS – con l’aggiornamento non viene pubblicato nulla."
+      }
     }
   ]
 }
