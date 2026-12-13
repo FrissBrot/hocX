@@ -122,7 +122,9 @@ test("Einrichtung: Logos, Fusszeile und Briefpapier → Katalog im eigenen CI/CD
     await page.screenshot({ path: "test-results/cicd-setup-filled-light-1440.png", fullPage: true });
 
     // Speichern («Speichern und weiter»)
-    const saved = page.waitForResponse((response) => /\/api\/document-brands\/[^/]+$/.test(response.url()) && response.request().method() === "PATCH");
+    // Mit Frist: Bleibt das Speichern aus (Schritt wurde neu montiert, ungespeicherte Wahl weg), scheitert der
+    // Versuch nach 30 s statt nach 240 s und der Retry beginnt früh.
+    const saved = page.waitForResponse((response) => /\/api\/document-brands\/[^/]+$/.test(response.url()) && response.request().method() === "PATCH", { timeout: 30_000 });
     await page.locator("#setup-step-form button[type=submit]").click();
     expect((await saved).ok()).toBe(true);
     const brand = await defaultBrand(page.request);
