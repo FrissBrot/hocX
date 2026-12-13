@@ -159,6 +159,16 @@ bestehende Markierungen bleiben sichtbar. Beim Abschliessen verschwinden alle Ma
 - **Todos:** In Todo-Bausteinen (abhaken geht direkt, alles andere nach **Bearbeiten**) oder über
   die Schublade **Pendenz** – mit Punkt («Zu Punkt»), Verantwortlichen, Fälligkeit, Busse und
   optional Abgabe. Offene Todos werden beim Abschliessen gemeldet.
+- **So sieht ein Pendenzen-Block aus** (seit 1.16): oben «X offen · Y erledigt», darunter je
+  Pendenz ein Kreis zum Abhaken, die Aufgabe und zwei Chips – Person und Fälligkeit. Nach
+  **Bearbeiten** wird die Aufgabe per Klick zum Textfeld; ein Klick auf die Person oder die
+  Fälligkeit öffnet die Auswahl (das freie Datum steht im Fälligkeitsmenü). Überfällige Fälligkeiten
+  sind rot, bald fällige gelb; erledigte zeigen «Erledigt TT.MM.». Das Papierkorb-Symbol
+  (**Pendenz löschen**) und das ⋯-Menü (z. B. «Als Abgabe einsammeln») erscheinen beim Darüberfahren
+  oder wenn du mit Tab in die Zeile kommst. **Pendenz hinzufügen** öffnet die Eingabezeile; Enter
+  oder **Hinzufügen** legt an, die Zeile bleibt für die nächste offen. Sieht eine Person ihre
+  Pendenzen erst nach dem Abschluss, steht das einmal unter der Liste (Uhr-Symbol), nicht in jeder
+  Zeile.
 - **Anliegen:** Über die Schublade **Anliegen** erfasst, erscheinen sie direkt unter dem gewählten
   Traktandum. Details: [Anliegen](anliegen.md).
 

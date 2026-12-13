@@ -329,6 +329,12 @@ def create_protocol_from_template(
     user: CurrentUser = Depends(get_current_user),
 ):
     require_permission(user, P.MEETINGS_EDIT)
+    if payload.protocol_number and db.scalar(
+        select(Protocol.id).where(Protocol.tenant_id == user.current_tenant_id, Protocol.protocol_number == payload.protocol_number)
+    ) is not None:
+        # Kollision einer eigenen Eingabe: Hinweis statt UNIQUE-Fehler im Fehlerprotokoll.
+        # Der Dienst versucht eine ausdrücklich gesetzte Nummer bewusst nicht neu (Test H4).
+        raise HTTPException(status_code=400, detail="Protocol number already exists")
     try:
         protocol_id = service.create_from_template(db, payload, tenant_id=user.current_tenant_id, created_by=user.user_id, actor=user)
     except ValueError as exc:

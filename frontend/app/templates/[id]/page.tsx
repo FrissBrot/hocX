@@ -37,7 +37,7 @@ export default async function TemplateDetailPage({ params }: { params: Promise<{
   return (
     <AppShell initialSession={session}>
       <ResponsiveView
-        mobile={<MobileTemplateDetail initialTemplate={template} elements={elements ?? []} participants={participants ?? []} initialAssigned={selectedParticipants ?? []} cycleConfigs={cycleConfigs ?? []} />}
+        mobile={<MobileTemplateDetail initialTemplate={template} elements={elements ?? []} participants={participants ?? []} initialAssigned={selectedParticipants ?? []} cycleConfigs={cycleConfigs ?? []} eventTags={knownEventTags} canManage={canManage} canManageReadingCircles={can(session, "reading_circles.manage")} canOpenSecuritySettings={can(session, "access.manage")} />}
         desktop={
           <>
           <section className="panel session-studio-panel">
@@ -54,6 +54,7 @@ export default async function TemplateDetailPage({ params }: { params: Promise<{
               financeAccounts={financeAccounts}
               canConfigureFines={can(session, "finances.read")}
               canManageReadingCircles={can(session, "reading_circles.manage")}
+              canOpenSecuritySettings={can(session, "access.manage")}
             />
           </section>
           </>

@@ -522,6 +522,7 @@
     "blockNote": "<b>{name}</b> will see {count, plural, one {# task} other {# tasks}} once the minutes are finalised.",
     "blockNoteMany": "<b>{names}</b> will see their tasks once the minutes are finalised.",
     "markTitle": "Visible once the minutes are finalised",
+    "markTitleFor": "{name} will see this task once the minutes are finalised. It will then also appear under “My tasks”.",
     "howTo": "Give the person a role with the “{permission}” permission.",
     "rolesLink": "Open roles",
     "personLink": "Open {name}",

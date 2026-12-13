@@ -159,6 +159,7 @@
     "patternTokensHelp": "Tokens: '{n}' = alle Protokolle, '{n_year}' = in diesem Jahr, '{n_month}' = in diesem Monat, '{n_cycle}' = im eigenen Zyklus. Datums-Tokens: '{date}', '{date:DD.MM.YYYY}', '{dd}', '{mm}', '{yyyy}'.",
     "pdfLayoutLabel": "PDF-Vorlage",
     "positionAbbr": "Pos.",
+    "patternDefaultHelp": "Leer lassen: Neue Vorlagen zählen pro Zyklus, z. B. Nummer «2026/3» und Titel «Vorstandssitzung 3 – 12.12.2026». Ändern kannst du das später in den Vorlagen-Einstellungen.",
     "protocolNumberPatternHelp": "Beispiele: Sitzung [n], Sitzung [mm].[n_month], J[yy]-[n_year], V[n_cycle]. Eckige und geschweifte Klammern funktionieren beide.",
     "protocolNumberPatternLabel": "Protokollnummer-Muster",
     "protocolNumberPatternPlaceholder": "z. B. Sitzung '{n}'",
