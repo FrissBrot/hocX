@@ -731,6 +731,8 @@ class PreviewPdf:
     document_type: str
     protocol_id: uuid.UUID | None
     template_id: uuid.UUID | None
+    # Klassifizierung (K8): Mindeststufe des Inhalts - ab «vertraulich» lehnt die Route den Download ab
+    level: int = 0
 
 
 async def preview_pdf(db: Session, user: CurrentUser | None, tenant_id: int, request: DocumentRequest, *, real_data: bool = True) -> PreviewPdf:
@@ -762,6 +764,7 @@ async def preview_pdf(db: Session, user: CurrentUser | None, tenant_id: int, req
         document_type=prepared.document_type,
         protocol_id=prepared.protocol.public_id if prepared.protocol is not None else None,
         template_id=template_public_id,
+        level=int(prepared.level or 0),
     )
 
 
@@ -1373,6 +1376,8 @@ def _finalize_render(
                 # Seitenvergleich der Prüfseite, falls die Datei später verändert wird
                 page_fingerprints=page_fingerprints.compute(str(export_public_id), pdf),
                 created_by=user.user_id if user else None,
+                # Klassifizierung (K8): ab «vertraulich» bestätigt die Prüfseite nur «echt»
+                classification=int(prepared.level or 0),
             )
         )
         db.flush()

@@ -1,0 +1,137 @@
+{
+  "settingsDialog": {
+    "eyebrow": "Template",
+    "title": "Template settings",
+    "description": "Settings that apply to every new protocol from this template.",
+    "sectionsLabel": "Sections",
+    "changed": "Changed",
+    "sections": {
+      "general": {
+        "label": "General",
+        "summary": "Name, description, cycle",
+        "summaryCycle": "Cycle: {cycle}",
+        "intro": "How the template appears in the list and when creating a protocol."
+      },
+      "numbering": {
+        "label": "Number & title",
+        "summary": "No. {number}",
+        "summaryManual": "Number entered by hand",
+        "intro": "New protocols get their number and – if the title field stays empty – their title from these patterns."
+      },
+      "access": {
+        "label": "Access",
+        "summary": "{level} · {circle}",
+        "noCircle": "no reading circle",
+        "circleSet": "with reading circle",
+        "intro": "Applies to new protocols from this template. Existing protocols do not change."
+      },
+      "flow": {
+        "label": "Todos & workflow",
+        "summary": "{tag} · {mode}",
+        "auto": "automatic",
+        "manual": "manual",
+        "intro": "What happens automatically around a protocol from this template."
+      },
+      "attendance": {
+        "label": "Attendance",
+        "summaryOn": "recorded",
+        "summaryOff": "only with block",
+        "intro": "Invitation and attendance at the events of this template."
+      }
+    },
+    "nameLabel": "Template name",
+    "nameRequired": "Give the template a name.",
+    "descriptionLabel": "Description",
+    "descriptionHelp": "Optional. Helps to pick the right template.",
+    "cycleLabel": "Annual cycle",
+    "noCycle": "No cycle (calendar year)",
+    "cycleHelp": "Determines how [n_cycle] counts and which year [cycle_yyyy_start] shows. Without a cycle the calendar year applies.",
+    "cycleManage": "Manage cycles",
+    "preview": {
+      "label": "Next protocol",
+      "number": "Number",
+      "title": "Title if the field stays empty",
+      "numberManual": "by hand",
+      "date": "Example for a protocol dated {date}",
+      "failed": "Preview not possible. Check the patterns."
+    },
+    "numberLabel": "Protocol number",
+    "numberHelp": "Empty: you enter the number yourself when creating.",
+    "titleLabel": "Title",
+    "titleHelp": "Used when the title field stays empty on creation. Empty: the meeting date.",
+    "result": "gives:",
+    "suggestion": "Suggestion:",
+    "apply": "Apply",
+    "applyNumber": "Apply suggestion for the protocol number",
+    "applyTitle": "Apply suggestion for the title",
+    "chipsNumber": "Placeholders for the protocol number",
+    "chipsTitle": "Placeholders for the title",
+    "insertToken": "Insert placeholder {token}: {meaning}",
+    "showAll": "Show all placeholders",
+    "hideAll": "Hide placeholders",
+    "table": {
+      "token": "Placeholder",
+      "meaning": "Meaning",
+      "example": "Example"
+    },
+    "bracketsNote": "Square and curly brackets both work.",
+    "tokens": {
+      "vorlage": "Template name (follows renaming)",
+      "n": "All protocols of this template",
+      "nYear": "In the calendar year",
+      "nMonth": "In the month",
+      "nCycle": "In the cycle, across all templates of the cycle",
+      "nCycleAll": "In the cycle, across all templates",
+      "cycleStart": "Start year of the cycle",
+      "cycleEnd": "End year of the cycle",
+      "dateLong": "Meeting date",
+      "dateShort": "Meeting date, two-digit year",
+      "dateDayMonth": "Day and month",
+      "dateIso": "Meeting date (YYYY-MM-DD)",
+      "yyyy": "Year",
+      "yy": "Two-digit year",
+      "mm": "Two-digit month",
+      "m": "Month",
+      "dd": "Two-digit day",
+      "d": "Day"
+    },
+    "readingCircleHelp": "Only members of the reading circle read completed protocols. Existing protocols do not change.",
+    "classification": {
+      "internalHint": "Everyone allowed to read the protocol can read it.",
+      "confidentialHint": "Only roles with «Confidential», signed in with a second factor.",
+      "contentNote": "Fines or joining and leaving make a protocol «Confidential» on completion anyway.",
+      "exceptionLabel": "Keep «Internal» anyway",
+      "exceptionHelp": "Protocols with fines or joining and leaving stay «Internal».",
+      "exceptionLocked": "Your organisation does not allow this.",
+      "exceptionLockedLink": "Access › Security",
+      "stepUpNote": "Lowering the level or turning on this exception is confirmed with your second factor when saving."
+    },
+    "todoTagLabel": "Todo due dates",
+    "allEvents": "All events",
+    "todoTagHelp": "Only events with this tag can be chosen as the due date of a todo.",
+    "autoCreateLabel": "Create next protocol automatically",
+    "autoCreateHelp": "As soon as a protocol is later set to «Completed», the next one is created from this template.",
+    "footer": {
+      "saved": "Everything saved",
+      "changed": "{count, plural, one {# section changed} other {# sections changed}}",
+      "cancel": "Cancel",
+      "save": "Save",
+      "saving": "Saving …"
+    },
+    "discard": {
+      "title": "Discard changes?",
+      "message": "You changed {sections}. Without saving, the changes are lost.",
+      "confirm": "Discard",
+      "keepEditing": "Keep editing"
+    },
+    "errors": {
+      "saveFailed": "Not saved: {message}",
+      "partial": "The classification is saved, the rest is not: {message}",
+      "unknown": "The template could not be saved."
+    },
+    "unknown": "Unknown placeholder {token}. It would appear as is in the protocol.",
+    "unknownWithSuggestion": "Unknown placeholder {token}. Did you mean {suggestion}?",
+    "replaceToken": "Replace",
+    "replaceTokenLabel": "Replace {token} with {suggestion}"
+  }
+}

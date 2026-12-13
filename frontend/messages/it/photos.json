@@ -174,7 +174,8 @@
       "groupElement": "Consegna · {assignment} – {element}",
       "groupEvent": "Appuntamento · {name} ({date})"
     },
-    "classificationAction": "Livello"
+    "classificationAction": "Livello",
+    "downloadSkippedConfidential": "{count, plural, one {# foto confidenziale è stata saltata} other {# foto confidenziali sono state saltate}} – aprire singolarmente e scaricare cifrato."
   },
   "dateGroups": {
     "groupCount": "· {count, plural, one {# foto} other {# foto}}",

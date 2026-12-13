@@ -522,6 +522,7 @@
     "blockNote": "<b>{name}</b> will see {count, plural, one {# task} other {# tasks}} once the minutes are finalised.",
     "blockNoteMany": "<b>{names}</b> will see their tasks once the minutes are finalised.",
     "markTitle": "Visible once the minutes are finalised",
+    "markTitleFor": "{name} will see this task once the minutes are finalised. It will then also appear under “My tasks”.",
     "howTo": "Give the person a role with the “{permission}” permission.",
     "rolesLink": "Open roles",
     "personLink": "Open {name}",
@@ -567,5 +568,28 @@
     "confidential": "Confidential",
     "strictly_confidential": "Strictly confidential",
     "label": "Classification: {level}"
+  },
+  "protectedDownload": {
+    "title": "Download confidential file",
+    "description": "Confidential content only leaves hocX encrypted. Set a password – you need it to open the file.",
+    "file": "File: {name}",
+    "method": "Format",
+    "methodPdf": "PDF with password",
+    "methodZip": "ZIP with password",
+    "methodPdfHelp": "Opens in any PDF app once the password is entered. The authenticity check does not recognise this copy.",
+    "methodZipHelp": "Contains the unchanged PDF – can be checked with the authenticity check after unpacking. Open e.g. with 7-Zip (Windows), Keka (macOS) or WinRAR.",
+    "zipHint": "The file comes as a password-protected ZIP (AES-256). Open e.g. with 7-Zip (Windows), Keka (macOS) or WinRAR.",
+    "password": "Password",
+    "passwordHelp": "At least {min} characters. Not stored – without the password the file can no longer be opened.",
+    "repeat": "Repeat password",
+    "mismatch": "The passwords do not match.",
+    "download": "Download encrypted",
+    "working": "Encrypting …",
+    "done": "File downloaded.",
+    "doneHint": "The encrypted file was downloaded. Only share the password with people who may see the content.",
+    "failed": "Download failed.",
+    "back": "Back",
+    "invalidTarget": "This link is invalid. Open the file again in hocX.",
+    "exportButton": "Download encrypted"
   }
 }

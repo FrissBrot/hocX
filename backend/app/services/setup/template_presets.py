@@ -20,6 +20,7 @@ from app.core.element_types import element_type_id_for_code
 from app.documents.strings import text
 from app.models import CycleConfig, ElementDefinition, Template, TemplateElement
 from app.services.element_definition_service import ElementDefinitionService
+from app.services.template_patterns import DEFAULT_PROTOCOL_NUMBER_PATTERN, DEFAULT_TITLE_PATTERN
 from app.services.tenant_locale import default_language_for
 
 
@@ -93,6 +94,8 @@ def create_from_preset(
         tenant_id=tenant_id,
         name=(name or "").strip() or preset_name(preset, language),
         cycle_config_id=cycle_config_id,
+        protocol_number_pattern=DEFAULT_PROTOCOL_NUMBER_PATTERN,
+        title_pattern=DEFAULT_TITLE_PATTERN,
         created_by=created_by,
         status="active",
         version=1,
