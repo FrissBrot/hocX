@@ -123,12 +123,20 @@ Termine, Dateien und Fotos, Alben und Abgaben vorbereitet):
 - **Bestätigung:** eine Anmeldung mit zweitem Faktor und eine frische Bestätigung. War der Inhalt
   bisher «intern», ist Veröffentlichen ein Senken der Stufe und braucht zusätzlich eine Begründung.
 - **Nicht möglich** ist es, wenn der Inhalt selbst eine höhere Stufe verlangt (z. B. ein Protokoll
-  mit Bussen), bei abgeschlossenen Protokollen, die nicht schon «öffentlich» sind, und bei Dateien,
-  die in einem nicht öffentlichen Protokoll, Export oder Abgabe-Auftrag stehen. Ein Protokoll mit
-  Bildern lässt sich nur veröffentlichen, wenn auch die Bilder «öffentlich» sind.
-- **Protokolle** erscheinen ausserhalb von hocX erst, wenn sie abgeschlossen sind. Ergibt der
-  Inhalt beim Abschliessen eine höhere Stufe, wird die Veröffentlichung zurückgezogen.
-- **Zurückziehen** geht jederzeit mit dem Bearbeiten-Recht; die Stufe bleibt «öffentlich». Wer die
+  mit Bussen oder Personaldaten), und bei Dateien, die in einem nicht öffentlichen Protokoll, Export
+  oder Abgabe-Auftrag stehen. Ein Protokoll mit Bildern lässt sich nur veröffentlichen, wenn auch die
+  Bilder «öffentlich» sind.
+- **Abgeschlossene Protokolle** lassen sich mit denselben Regeln veröffentlichen. hocX erstellt dabei
+  eine **neue PDF-Fassung mit dem Vermerk «Öffentlich»** (z. B. v1.1). Die bisherige Fassung bleibt im
+  Verlauf der Versionen und auf der Prüfseite echt; dort steht, dass es eine neuere Fassung gibt.
+- **Protokolle** erscheinen ausserhalb von hocX erst, wenn sie abgeschlossen sind. Bei **jedem
+  Statuswechsel Richtung Abschluss** prüft hocX den Inhalt eines veröffentlichten Protokolls neu
+  (Bussen, Personaldaten, Bilder) – für alle Protokolle, auch solche aus der Zeit vor 1.15. Verlangt
+  er mehr als «öffentlich», zieht hocX die Veröffentlichung zurück, vermerkt das im Audit-Protokoll
+  und meldet es der Person, die veröffentlicht hat, in der Glocke (bei vertraulichem Inhalt ohne
+  Titel). In den Benachrichtigungen heisst die Kategorie **Veröffentlichen**.
+- **Zurückziehen** geht jederzeit mit dem Bearbeiten-Recht; die Stufe bleibt «öffentlich» – auch der
+  Vermerk im PDF stimmt damit weiter, eine neue Fassung entsteht nicht. Wer die
   Stufe wieder anhebt, zieht die Veröffentlichung automatisch zurück – auch ein späteres Senken
   veröffentlicht nie von selbst wieder.
 - Veröffentlichen und Zurückziehen stehen im Audit-Protokoll. Beim Update ist nichts veröffentlicht;

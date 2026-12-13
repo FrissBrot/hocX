@@ -137,7 +137,8 @@
     "todos": "Compiti per stato"
   },
   "classificationMark": {
-    "confidential": "Confidenziale"
+    "confidential": "Confidenziale",
+    "public": "Pubblico"
   },
   "col": {
     "account": "Conto",

@@ -195,6 +195,20 @@
         "fr": "Un rendez-vous peut être lié directement à un point de l’ordre du jour : date, lieu et responsables figurent dans le procès-verbal et s’y modifient – la modification s’applique aussitôt au rendez-vous du calendrier. Vous pouvez aussi afficher une liste, avec les colonnes, groupes et filtres de votre choix. Insérez des blocs avec «+» entre deux blocs ou la touche «/» et triez-les en les glissant.",
         "it": "Un appuntamento si può collegare direttamente a un punto all’ordine del giorno: data, luogo e responsabili compaiono nel verbale e si modificano lì – la modifica vale subito per l’appuntamento nel calendario. Si può anche mostrare una lista, con colonne, gruppi e filtro a scelta. Inserite blocchi con «+» tra due blocchi o con il tasto «/» e ordinateli trascinandoli."
       }
+    },
+    {
+      "title": {
+        "de": "Neue Liste aus einer Datei",
+        "en": "New list from a file",
+        "fr": "Nouvelle liste depuis un fichier",
+        "it": "Nuova lista da un file"
+      },
+      "text": {
+        "de": "Aus einer CSV- oder Excel-Datei lässt sich direkt eine neue Liste anlegen: Die Spalten kommen aus der Kopfzeile, hocX schlägt passende Spaltentypen vor und erkennt Personen und Termine. In der Vorschau passen Sie Namen und Typen an und lassen Spalten weg; scheitert der Import, entsteht keine halbe Liste.",
+        "en": "You can now create a new list directly from a CSV or Excel file: the columns come from the header row, hocX suggests suitable column types and recognises people and events. In the preview you adjust names and types and leave out columns; if the import fails, no half-finished list is left behind.",
+        "fr": "Une nouvelle liste peut désormais être créée directement depuis un fichier CSV ou Excel : les colonnes proviennent de la ligne d'en-tête, hocX propose des types de colonnes adaptés et reconnaît les personnes et les rendez-vous. Dans l'aperçu, vous ajustez noms et types et laissez de côté des colonnes ; si l'importation échoue, aucune liste incomplète n'est créée.",
+        "it": "Ora si può creare una nuova lista direttamente da un file CSV o Excel: le colonne provengono dalla riga d'intestazione, hocX propone tipi di colonna adatti e riconosce persone e appuntamenti. Nell'anteprima si adattano nomi e tipi e si tralasciano colonne; se l'importazione non riesce, non resta nessuna lista a metà."
+      }
     }
   ]
 }

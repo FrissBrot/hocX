@@ -60,7 +60,7 @@ from app.documents.strings import normalize_language, strings_for
 from app.documents import page_fingerprints
 from app.documents.xmp import DocumentXmp, add_document_xmp
 from app.services import verify_domain_service
-from app.services.content_access import CONFIDENTIAL, PUBLIC, effective_level
+from app.services.content_access import CONFIDENTIAL, INTERNAL, PUBLIC, effective_level
 from app.services.tenant_locale import tenant_document_language
 from app.models import (
     DocumentBrandRevision,
@@ -167,6 +167,10 @@ class PreparedDocument:
     # Person die Clearance dafür fehlt - «classification» bzw. «classification_mfa» (ensure_complete)
     level: int = 0
     level_gap: str | None = None
+    # Vermerk «Öffentlich» (K9-Zusatz): Protokoll und Dokument auf Stufe 0 - nur veröffentlichte
+    # Protokolle erreichen sie. Ein abgeschlossenes Protokoll bekommt damit eine neue Fassung
+    # (_reuse_closed_export verwendet nur PDFs mit demselben Vermerk wieder).
+    public_mark: bool = False
 
 
 def closed_protocol_full_view(db: Session, user: CurrentUser | None, protocol: Protocol | None, document_type: str | None) -> bool:
@@ -315,9 +319,10 @@ def canonical_protocol_hash(ctx: BuildContext, protocol: Protocol, strings: dict
     meta = _protocol_meta(protocol, "protocol", strings, tenant_name, ctx.language)
     digest = content_hash(meta, blocks, probe.assets.files)
     # Klassifizierung (K3): der Vermerk «Vertraulich» gehört zum Stand - eine andere Stufe ergibt
-    # ein neues PDF. Bis «intern» bleibt der Hash wie bisher (bestehende Versionen gültig).
+    # ein neues PDF. «Öffentlich» (K9-Zusatz, nur nach dem Veröffentlichen) ebenso. Bei «intern»
+    # bleibt der Hash wie bisher (bestehende Versionen gültig).
     level = effective_level(protocol.classification, protocol.classification_min)
-    if level >= CONFIDENTIAL:
+    if level != INTERNAL:
         digest = hashlib.sha256(f"{digest}|classification:{level}".encode()).hexdigest()
     return digest
 
@@ -582,6 +587,10 @@ def prepare(
     level_gap = level_missing(user, marks_level) if user is not None else None
     if level >= CONFIDENTIAL:
         compiled.data.setdefault("flags", {})["classification"] = strings.get("classificationMark.confidential", "")
+    # K9-Zusatz: veröffentlichtes Protokoll (Stufe 0) trägt den Vermerk «Öffentlich»
+    public_mark = protocol_level == PUBLIC and level == PUBLIC
+    if public_mark:
+        compiled.data.setdefault("flags", {})["classification"] = strings.get("classificationMark.public", "")
     # Ohne Version (PDF-Abdeckung) braucht niemand den Inhalts-Hash
     digest = protocol_hash or ("" if skip_version else content_hash(meta, compiled.blocks, ctx.assets.files))
     design = design_hash(content_json(content), brand.tokens.model_dump(mode="json"), {**brand.asset_checksums, **compiled.template_asset_checksums})
@@ -608,6 +617,7 @@ def prepare(
         draft_without_edit=_draft_without_edit(db, user, protocol, document_type),
         level=level,
         level_gap=level_gap,
+        public_mark=public_mark,
     )
     if not preview and not defer_missing:
         ensure_complete(prepared)
@@ -1243,6 +1253,10 @@ def _reuse_closed_export(
             continue
         if explicit_options and (export.options_json or {}).get("options") != wanted_options:
             continue
+        # K9-Zusatz: nach dem Veröffentlichen gilt nur ein PDF mit Vermerk «Öffentlich»; das
+        # frühere bleibt als Fassung im Verlauf und auf der Prüfseite (als ersetzt) prüfbar
+        if bool((export.options_json or {}).get("public_mark")) != prepared.public_mark:
+            continue
         if not _reusable_for(db, export, user):
             continue
         stored = db.get(StoredFile, export.stored_file_id)
@@ -1350,6 +1364,8 @@ def _finalize_render(
                 "access_version": EXPORT_ACCESS_VERSION,
                 # Mandanten-ID im XMP nur mit freigegebener Anzeige (TYPST-011): Wechsel ergibt ein neues PDF
                 "identity": bool(tenant is not None and tenant.verify_show_identity),
+                # Vermerk «Öffentlich» (K9-Zusatz): _reuse_closed_export unterscheidet danach
+                **({"public_mark": True} if prepared.public_mark else {}),
             },
             language=prepared.language,
             stored_file_id=stored.id,

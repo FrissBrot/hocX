@@ -137,7 +137,8 @@
     "todos": "Pendenzen nach Status"
   },
   "classificationMark": {
-    "confidential": "Vertraulich"
+    "confidential": "Vertraulich",
+    "public": "Öffentlich"
   },
   "col": {
     "account": "Konto",

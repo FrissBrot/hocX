@@ -256,6 +256,11 @@
       "title": "Event moved: {confidential, select, yes {confidential event} other {{title}}}",
       "sub": "Please respond again."
     },
+    "protocol_unpublished": {
+      "title": "Publication withdrawn: “{title}”",
+      "confidential": "Publication of a protocol withdrawn",
+      "sub": "The content requires a higher level than “public” (e.g. fines, personnel data, images)."
+    },
     "confidential": {
       "title": "New notification (confidential)",
       "sub": "Confidential content – open it to see the details."

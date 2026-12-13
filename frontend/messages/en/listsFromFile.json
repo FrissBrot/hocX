@@ -1,0 +1,28 @@
+{
+  "title": "New list from file",
+  "description": "Creates a new list from a CSV or Excel file: the columns come from the header row, and hocX suggests a type for each column.",
+  "name": "List name",
+  "columns": {
+    "title": "Columns",
+    "help": "Name, type and «Include» can be changed for each column. hocX only suggests people if every value matches exactly one person, and events only in the format «DD.MM.YYYY – Title». Numbers, dates and yes/no stay text.",
+    "include": "Include",
+    "source": "Column in the file",
+    "name": "Name",
+    "type": "Type",
+    "includeFor": "Include column «{column}»",
+    "nameFor": "Name of column «{column}»",
+    "typeFor": "Type of column «{column}»",
+    "skipped": "Not included",
+    "count": "{count} of at most {max} columns included",
+    "tooMany": "A list has at most {max} columns. Please deselect columns.",
+    "none": "Include at least one column.",
+    "blankName": "Every included column needs a name."
+  },
+  "create": "{count, plural, one {Create list with # entry} other {Create list with # entries}}",
+  "creating": "Creating list…",
+  "toasts": {
+    "done": "List «{name}» created: {created} entries, {people} people created",
+    "failed": "The list could not be created",
+    "previewFailed": "Preview could not be created"
+  }
+}

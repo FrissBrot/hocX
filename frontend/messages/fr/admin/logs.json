@@ -437,7 +437,8 @@
       "account_passkey_reset": "Reconfigurer la clé d'accès",
       "security_passkey_reset_notice": "Sécurité : clés d'accès d'une personne réinitialisées",
       "event_declined": "Rendez-vous : excuse",
-      "event_rescheduled": "Rendez-vous déplacé"
+      "event_rescheduled": "Rendez-vous déplacé",
+      "protocol_unpublished": "Procès-verbal : publication retirée"
     },
     "reasons": {
       "recipient_missing": "destinataire supprimé",

@@ -46,15 +46,19 @@ def _model():
     return DocumentRenderJob
 
 
-def enqueue(db: Session, *, tenant_id: int, user_id: int | None, request_json: dict[str, Any], protocol_id: int | None):
+def enqueue(
+    db: Session, *, tenant_id: int, user_id: int | None, request_json: dict[str, Any], protocol_id: int | None,
+    reuse: tuple[str, ...] = ("queued", "running"),
+):
     """Neuen Auftrag anlegen. Ein gleicher offener Auftrag desselben Nutzers (Doppelklick, zwei
-    Tabs) wird wiederverwendet statt ein zweites PDF zu erzeugen."""
+    Tabs) wird wiederverwendet statt ein zweites PDF zu erzeugen. ``reuse=("queued",)``: nur ein
+    noch wartender Auftrag zählt (ein laufender rendert womöglich den Stand vor der Änderung)."""
     job_model = _model()
     existing = db.scalars(
         select(job_model).where(
             job_model.tenant_id == tenant_id,
             job_model.requested_by.is_(None) if user_id is None else job_model.requested_by == user_id,
-            job_model.status.in_(("queued", "running")),
+            job_model.status.in_(reuse),
             job_model.request_json == request_json,
         )
     ).first()
@@ -81,14 +85,17 @@ def record_reused(db: Session, *, tenant_id: int, user_id: int | None, request_j
     return job
 
 
-def enqueue_protocol_pdf(db: Session, *, protocol) -> None:
-    """Auto-PDF nach dem Abschliessen (vorher BackgroundTask im Request-Prozess)."""
+def enqueue_protocol_pdf(db: Session, *, protocol, after_change: bool = False) -> None:
+    """Auto-PDF nach dem Abschliessen (vorher BackgroundTask im Request-Prozess). ``after_change``:
+    neue Fassung nach einer Änderung am abgeschlossenen Protokoll (Veröffentlichen, K9-Zusatz) -
+    ein schon laufender Auftrag rendert den alten Stand und wird nicht wiederverwendet."""
     enqueue(
         db,
         tenant_id=protocol.tenant_id,
         user_id=None,
         request_json={"protocol_id": str(protocol.public_id), "document_type": "protocol"},
         protocol_id=protocol.id,
+        reuse=("queued",) if after_change else ("queued", "running"),
     )
 
 

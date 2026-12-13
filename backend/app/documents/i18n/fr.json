@@ -137,7 +137,8 @@
     "todos": "Tâches par statut"
   },
   "classificationMark": {
-    "confidential": "Confidentiel"
+    "confidential": "Confidentiel",
+    "public": "Public"
   },
   "col": {
     "account": "Compte",

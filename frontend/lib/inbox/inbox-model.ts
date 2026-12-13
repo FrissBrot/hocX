@@ -19,7 +19,7 @@ export const GROUP_CATEGORIES: Record<InboxGroup, string[]> = {
   submissions: ["submission_changes"],
   background: ["exports", "imports"],
   connections: ["integrations", "integration_events"],
-  security: ["security_logins", "account", "circle_changes"],
+  security: ["security_logins", "account", "circle_changes", "publication"],
   // Für Vereins-Admins (Kategorien mit settings.manage)
   org: ["platform_notices", "platform_announcements", "claude_access", "storage_alerts"],
 };
@@ -96,6 +96,9 @@ export function inboxHref(item: InboxItem): string | null {
       return item.kind === "event.declined" ? `/events?event=${ref}` : "/my-events";
     case "circle":
       return `/users/reading-circles?circle=${ref}`;
+    case "protocol":
+      // Veröffentlichung zurückgezogen (1.16, K9-Zusatz)
+      return `/protocols/${ref}`;
     case "hitobito_events":
       return `/tenant-settings/external-sources?hitobito_events=${ref}`;
     case "account":

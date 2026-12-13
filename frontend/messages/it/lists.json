@@ -11,6 +11,8 @@
   "pageDescriptionEmpty": "Liste liberamente definibili per materiale, incarichi o iscrizioni.",
   "pageDescription": "Incarichi, gruppi, sponsor – utilizzabili nei verbali e nelle consegne.",
   "newList": "+ Nuova lista",
+  "newListEmpty": "Lista vuota",
+  "newListFromFile": "Da file (CSV/Excel)",
   "emptyState": {
     "title": "Nessuna lista ancora presente",
     "description": "Le liste sono tabelle liberamente definibili – ad es. prestito materiale, assegnazione incarichi o iscrizioni.",
@@ -294,7 +296,11 @@
       "list_import_too_many_people": "Troppe nuove persone in un file (al massimo {max}).",
       "list_import_nothing_mapped": "Nessuna colonna del file è associata a una colonna della lista.",
       "list_import_options_invalid": "Le opzioni di importazione non sono valide. Riapri la finestra di dialogo.",
-      "list_import_too_many_values": "Troppi valori di persone o eventi in un file (al massimo {max})."
+      "list_import_too_many_values": "Troppi valori di persone o eventi in un file (al massimo {max}).",
+      "list_import_spec_invalid": "Le colonne non corrispondono al file. Scegliere di nuovo il file.",
+      "list_import_no_columns": "Riprendere almeno una colonna.",
+      "list_import_too_many_columns": "Una lista ha al massimo {max} colonne.",
+      "list_import_name_missing": "Dare un nome alla lista."
     }
   }
 }
