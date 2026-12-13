@@ -4,7 +4,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { ActionIcon } from "@/components/ui/action-icons";
+import { ClassificationDialog } from "@/components/classification/classification-dialog";
 import { Badge } from "@/components/ui/badge";
+import { ClassificationBadge } from "@/components/ui/classification-badge";
 import { LoadState } from "@/components/ui/load-state";
 import { Modal } from "@/components/ui/modal";
 import { useConfirm } from "@/contexts/confirm-context";
@@ -132,6 +134,7 @@ export function ReceiptList({ transactionId, canWrite, onCountChange }: ListProp
   const [receipts, setReceipts] = useState<FinanceReceipt[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [classifying, setClassifying] = useState<FinanceReceipt | null>(null);
   const countRef = useRef(onCountChange);
   countRef.current = onCountChange;
 
@@ -175,6 +178,17 @@ export function ReceiptList({ transactionId, canWrite, onCountChange }: ListProp
     await load();
   }
 
+  async function classify(receipt: FinanceReceipt, level: number, reason: string | null) {
+    // Stufe wie bei Dateien (K5): Herabstufen mit Begründung und zweitem Faktor (Step-up im API-Client)
+    const updated = await browserApiFetch<FinanceReceipt>(`/api/finance/receipts/${receipt.id}/classification`, {
+      method: "PUT",
+      body: JSON.stringify({ classification: level, reason }),
+      stepUpDescription: t("receipts.classifyStepUp"),
+    });
+    setReceipts((current) => (current ?? []).map((item) => (item.id === receipt.id ? updated : item)));
+    showToast(t("receipts.classified"), "success");
+  }
+
   if (receipts === null) {
     return <LoadState failed={failed} onRetry={() => void load()} />;
   }
@@ -207,7 +221,19 @@ export function ReceiptList({ transactionId, canWrite, onCountChange }: ListProp
                   {formatFileSize(receipt.size_bytes, locale)} · {formatDate(receipt.created_at)}
                   {receipt.created_by_name ? ` · ${receipt.created_by_name}` : ""}
                 </span>
-                {receipt.classification >= 2 ? <Badge variant="warning">{t("receipts.confidential")}</Badge> : null}
+                {canWrite ? (
+                  <button
+                    type="button"
+                    className="classification-trigger"
+                    onClick={() => setClassifying(receipt)}
+                    aria-label={t("receipts.classifyNamed", { name: receipt.file_name })}
+                    title={t("receipts.classify")}
+                  >
+                    <ClassificationBadge level={receipt.classification} />
+                  </button>
+                ) : receipt.classification !== 1 ? (
+                  <ClassificationBadge level={receipt.classification} />
+                ) : null}
                 {receipt.scan_status === "pending" ? <Badge variant="info">{t("receipts.scanPending")}</Badge> : null}
                 {receipt.scan_status === "infected" || receipt.scan_status === "error" ? <Badge variant="danger">{t("receipts.scanBlocked")}</Badge> : null}
                 <span className="finance-receipt-actions">
@@ -239,6 +265,17 @@ export function ReceiptList({ transactionId, canWrite, onCountChange }: ListProp
         </ul>
       )}
       {frozen && canWrite ? <p className="field-help">{t("receipts.frozenHint")}</p> : null}
+      {canWrite && receipts.length > 0 ? <p className="field-help">{t("receipts.classifyHelp")}</p> : null}
+      {classifying ? (
+        <ClassificationDialog
+          open
+          title={t("receipts.classifyTitle")}
+          description={classifying.file_name}
+          current={classifying.classification}
+          onClose={() => setClassifying(null)}
+          onSubmit={(level, reason) => classify(classifying, level, reason)}
+        />
+      ) : null}
       {canWrite ? (
         <>
           <ReceiptAddButtons disabled={busy} onFiles={(files) => void add(files)} />
