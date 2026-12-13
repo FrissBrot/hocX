@@ -11,6 +11,9 @@ export type AssignmentVisibility = {
   can_see: boolean;
   visible_after_close: boolean;
   missing_permission: string | null;
+  /** Grund-Code vom Backend (gleiche Leseregel wie sonst); Gründe ausser draft_later nur mit Rollenverwaltung */
+  reason?: "draft_later" | "not_in_circle" | "missing_read" | "level" | "not_assigned" | null;
+  circle_name?: string | null;
 };
 
 export type AssignmentVisibilityScope =

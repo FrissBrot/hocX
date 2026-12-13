@@ -87,3 +87,25 @@ Wie das PDF eines Protokolls aussieht (Titelseite, Kopf- und Fusszeile, Darstell
 legt eine Dokumentvorlage im [Document Studio](dokumente.md#vorlagen) fest. Dort lässt sie sich im
 [Visual Designer](dokumente.md#designer) in den Modi «Einfach», «Erweitert» oder «Experte»
 anpassen.
+
+## Teilnehmende einer Vorlage {#teilnehmende}
+
+Über **Teilnehmende** in der Vorlage öffnet sich der Dialog **Teilnehmende wählen**. Wer hier
+ausgewählt ist, steht in Protokollen dieser Vorlage zur Auswahl.
+
+- **Suche:** «Name oder E-Mail suchen» findet Personen über Vor- und Nachname, Anzeigename oder
+  E-Mail. Findet die Suche niemanden, steht «Niemand gefunden» mit dem Knopf «Suche zurücksetzen».
+- **Filter:** «Alle», «Ausgewählt» und «Nicht ausgewählt», jeweils mit Anzahl.
+- **Auswählen:** Haken in der Zeile. «Alle sichtbaren auswählen» und «Alle sichtbaren abwählen»
+  wirken nur auf die Personen, die Suche und Filter gerade zeigen; ausgewählt werden dabei nur
+  aktive Personen.
+- **Anwesenheit:** Bei ausgewählten Personen schaltet der Knopf rechts zwischen «Anwesenheit» und
+  «Ohne Anwesenheit». «Ohne Anwesenheit» heisst: die Person ist in Protokollen auswählbar, erscheint
+  aber nicht in der Anwesenheitskontrolle.
+- **Speichern:** Änderungen gelten erst mit «Speichern». Der Fuss zeigt, wie viele Personen
+  ausgewählt sind, wie viele davon ohne Anwesenheit und wie viele Änderungen noch offen sind. Wer mit
+  offenen Änderungen schliesst oder «Abbrechen» wählt, wird gefragt: «Änderungen verwerfen?» –
+  «Weiter bearbeiten» kehrt zurück, «Verwerfen» behält die bisherige Auswahl.
+
+Alles geht auch mit der Tastatur: Tab wechselt zwischen Suche, Filter, Massenaktionen und Zeilen,
+die Pfeiltasten wählen den Filter, die Leertaste setzt den Haken, Enter schaltet die Anwesenheit um.
