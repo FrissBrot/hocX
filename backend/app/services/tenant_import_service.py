@@ -198,6 +198,16 @@ def validated_column_row(row: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _imported_max_classification(raw: Any) -> int | None:
+    """Höchststufe einer Rolle aus dem Archiv: fehlt sie (ältere Exporte), gilt der Standard der
+    Rolle (None); ein ungültiger Wert weist den Import ab."""
+    if raw is None:
+        return None
+    if isinstance(raw, bool) or not isinstance(raw, int) or not 0 <= raw <= 2:
+        raise ValueError(f"Ungültige Höchststufe der Klassifizierung in tenant_role: {raw!r}")
+    return raw
+
+
 def _sniffed_import_mime(path: Path, name: str) -> str:
     """MIME-Typ einer importierten Datei aus ihrem Inhalt (wie die Upload-Wege: Bild, Video,
     Dokument nach Endung + Signatur); Unbekanntes als application/octet-stream - die Datei bleibt
@@ -671,11 +681,23 @@ class TenantImportService:
         # Quelle, Eintrag und eingefrorener Stand (1.16, L1) erst nach den Listen (_import_circle_sources)
         later = {"source_id": None, "source_entry_id": None, "frozen_from_id": None, "frozen_at": None, "member_hash": None}
         self._derived_circle_members: list[tuple[int, int, int]] = []
+        frozen_circles: set[int] = set()
         for row in self._t("circle"):
-            circle = self._build(Circle, self._resolve_row("circle", row), {"tenant_id": new_tenant_id, "created_by": None, **later})
+            frozen = {}
+            if row.get("frozen_from_id") in circle_map and row.get("frozen_at"):
+                # Eingefrorener Stand (L2) gleich als solcher: er trägt den Namen seines Ursprungs, den
+                # der eindeutige Namensindex nur bei eingefrorenen Kreisen zulässt (Ursprung kommt vorher)
+                frozen = {"frozen_from_id": circle_map[row["frozen_from_id"]], "frozen_at": self._frozen_at(row["frozen_at"])}
+            elif row.get("frozen_from_id") is not None:
+                # Ursprung fehlt im Archiv: als gewöhnlicher Kreis mit eindeutigem Namen (behält die Personen)
+                frozen = {"name": f"{str(row.get('name') or 'Kreis').strip()[:100]} ({row.get('id')})"}
+                self.warnings.append(f"Kreis {row.get('id')}: Ursprung des eingefrorenen Stands fehlt im Export, als eigener Kreis übernommen.")
+            circle = self._build(Circle, self._resolve_row("circle", row), {"tenant_id": new_tenant_id, "created_by": None, **later, **frozen})
             self.db.add(circle)
             self.db.flush()
             circle_map[row["id"]] = circle.id
+            if "frozen_from_id" in frozen:
+                frozen_circles.add(circle.id)
         role_map = getattr(self, "_role_map", {})
         for row in self._t("circle_member"):
             circle_id = circle_map.get(row.get("circle_id"))
@@ -685,11 +707,19 @@ class TenantImportService:
             if circle_id is None or (role_id is None and user_id is None):
                 self.warnings.append(f"Kreis-Mitglied {row.get('id')}: Rolle oder Person fehlt im Export, übersprungen.")
                 continue
-            self.db.add(CircleMember(tenant_id=new_tenant_id, circle_id=circle_id, kind=kind, role_id=role_id, user_id=user_id))
+            self.db.add(CircleMember(tenant_id=new_tenant_id, circle_id=circle_id, kind=kind, role_id=role_id, user_id=user_id,
+                                     frozen=bool(row.get("frozen")) and kind == "user" and row.get("source_id") is None
+                                     and circle_id in frozen_circles))
             if row.get("source_id") is not None and user_id is not None:
                 self._derived_circle_members.append((row["source_id"], circle_id, user_id))
         self.db.commit()
         return circle_map
+
+    @staticmethod
+    def _frozen_at(value):
+        from datetime import datetime
+
+        return datetime.fromisoformat(value) if isinstance(value, str) else value
 
     def _import_circle_sources(self, new_tenant_id: int, list_definition_map: dict[int, int], list_entry_map: dict[int, int]) -> None:
         """Kreise aus Listen (Format 12+): Quellen über die importierten Listen und Spalten-Keys
@@ -704,6 +734,10 @@ class TenantImportService:
             circle_rows=self._t("circle"), circle_map=getattr(self, "_circle_map", {}),
             derived_members=getattr(self, "_derived_circle_members", []), warnings=self.warnings,
         )
+        # Hash der festen Personen über die neuen IDs (Wiederverwendung gleicher Stände, L2)
+        from app.services import circle_freeze
+
+        circle_freeze.rehash_tenant(self.db, new_tenant_id)
         self.db.commit()
 
     def _imported_reading_circle(self, new_tenant_id: int, old_id: int | None) -> int | None:
@@ -751,7 +785,7 @@ class TenantImportService:
                 require_mfa=bool(row.get("require_mfa")),
                 scopes=row.get("permission_scopes") or {},
                 # Höchststufe der Klassifizierung (1.15); ältere Exporte ohne Angabe: Standard der Rolle
-                max_classification=row.get("max_classification") if isinstance(row.get("max_classification"), int) else None,
+                max_classification=_imported_max_classification(row.get("max_classification")),
             )
             self._role_map[row["id"]] = role.id
         self.db.commit()
@@ -1310,10 +1344,16 @@ class TenantImportService:
             if new_protocol_id is None or row.get("export_format") != "pdf":
                 continue
             old_file_id = row.get("generated_file_id")
+            # Altarchiv ohne Stufe: das PDF erbt die Stufe seines Protokolls (nie herabstufen)
+            protocol_level = self.db.execute(
+                select(Protocol.classification, Protocol.classification_min).where(Protocol.id == new_protocol_id)
+            ).one_or_none()
             self.db.add(DocumentExport(
                 tenant_id=new_tenant_id,
                 protocol_id=new_protocol_id,
                 document_type="protocol",
+                classification=protocol_level.classification if protocol_level else 1,
+                classification_min=protocol_level.classification_min if protocol_level else 0,
                 stored_file_id=stored_file_map.get(old_file_id) if old_file_id else None,
             ))
         self.db.commit()

@@ -805,8 +805,13 @@
     "saveFailed": "The reading circle could not be saved.",
     "loadFailed": "Reading circles could not be loaded.",
     "apiErrors": {
-      "circle_archived": "Archived reading circles cannot be chosen again."
-    }
+      "circle_archived": "Archived reading circles cannot be chosen again.",
+      "circle_frozen": "This state of the reading circle is frozen and cannot be chosen here."
+    },
+    "fromListOption": "{name} (from list)",
+    "chipFromList": "Reading circle: {name} · from list",
+    "chipFrozen": "Reading circle: {name} · as of {date}",
+    "chipFrozenOnly": "Reading circle · as of {date}"
   },
   "classification": {
     "open": "Classification: {level} – details",

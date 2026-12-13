@@ -21,3 +21,5 @@ class TodoAssignGroup(BaseModel):
     system_key: str | None = None
     # public_ids der Personen (wie GET /participants), nur auswählbare des eigenen Mandanten
     participant_ids: list[uuid.UUID] = []
+    # 1.16 (L3): Kreis mit Quelle aus einer Liste - die Gruppenwahl beschriftet ihn «aus Liste»
+    from_list: bool = False

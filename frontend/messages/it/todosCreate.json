@@ -9,7 +9,8 @@
     "fromGroup": "dal gruppo {names}",
     "fromGroups": "dai gruppi {names}",
     "groupName": "«{name}»",
-    "groupOption": "Gruppo «{name}» · {count, plural, one {# persona} other {# persone}}"
+    "groupOption": "Gruppo «{name}» · {count, plural, one {# persona} other {# persone}}",
+    "groupOptionFromList": "Gruppo «{name}» dalla lista · {count, plural, one {# persona} other {# persone}}"
   },
   "mode": {
     "noteIndividual": "Si crea un compito collettivo con {count, plural, one {# attività individuale} other {# attività individuali}}. Ogni persona vede solo la propria e «x di {count}».",

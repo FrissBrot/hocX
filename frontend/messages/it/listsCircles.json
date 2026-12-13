@@ -1,0 +1,15 @@
+{
+  "badge": "Gestisce cerchie di lettura: {names}",
+  "badgeMore": "Gestisce cerchie di lettura: {names} +{count}",
+  "manageLink": "Gestire le cerchie di lettura",
+  "notice": "Questa lista gestisce cerchie di lettura: le modifiche cambiano chi può leggere i verbali. Il salvataggio richiede un accesso con secondo fattore; le colonne di persone da cui le cerchie prendono i membri non si possono eliminare.",
+  "stepUp": "Modificare una lista che gestisce cerchie di lettura",
+  "apiErrors": {
+    "list_bound_mfa_required": "Questa lista gestisce cerchie di lettura: modifiche solo in una sessione con secondo fattore.",
+    "list_bound_to_circle": "Questa lista determina membri di cerchie di lettura. Prima sciogliere il collegamento nella gestione delle cerchie.",
+    "list_column_bound_to_circle": "Questa colonna determina membri di una cerchia di lettura. Prima sciogliere il collegamento nella gestione delle cerchie.",
+    "circle_self_enrollment": "Questa modifica aggiungerebbe te stesso a una cerchia di lettura. Può farlo solo chi gestisce le cerchie.",
+    "circle_mass_change": "Questa modifica darebbe accesso a una cerchia di lettura a molte persone in una volta. Può farlo solo chi gestisce le cerchie.",
+    "circle_name_collision": "Un'altra cerchia di lettura ha già questo nome. Scegliere un altro nome o chiedere alla gestione delle cerchie."
+  }
+}

@@ -666,6 +666,78 @@
    }
   },
   {
+   "id": "reading_circles",
+   "kind": "setting",
+   "route": "/users/reading-circles",
+   "permission": "reading_circles.manage",
+   "feature": null,
+   "permission_label": {
+    "de": "Lesekreise verwalten",
+    "en": "Manage reading circles",
+    "fr": "Gérer les cercles de lecture",
+    "it": "Gestire le cerchie di lettura"
+   },
+   "title": {
+    "de": "Lesekreise",
+    "en": "Reading circles",
+    "fr": "Cercles de lecture",
+    "it": "Cerchie di lettura"
+   },
+   "hint": {
+    "de": "Lesekreise bestimmen, wer abgeschlossene Protokolle lesen darf – aus Rollen, Personen oder einer Liste.",
+    "en": "Reading circles decide who may read completed protocols – from roles, people or a list.",
+    "fr": "Les cercles de lecture déterminent qui peut lire les procès-verbaux clôturés – à partir de rôles, de personnes ou d'une liste.",
+    "it": "Le cerchie di lettura stabiliscono chi può leggere i verbali conclusi – da ruoli, persone o una lista."
+   },
+   "keywords": {
+    "de": "lesekreis leserecht kreis protokoll lesen gruppe liste mitglieder",
+    "en": "reading circle read access circle protocol group list members",
+    "fr": "cercle de lecture droit de lecture groupe liste membres",
+    "it": "cerchia di lettura diritto di lettura gruppo lista membri"
+   },
+   "docs": {
+    "page": "benutzer/rollen/",
+    "anchor": "lesekreise",
+    "title": "Rollen & Berechtigungen"
+   }
+  },
+  {
+   "id": "reading_circles.from_list",
+   "kind": "action",
+   "route": "/users/reading-circles",
+   "permission": "reading_circles.manage",
+   "feature": null,
+   "permission_label": {
+    "de": "Lesekreise verwalten",
+    "en": "Manage reading circles",
+    "fr": "Gérer les cercles de lecture",
+    "it": "Gestire le cerchie di lettura"
+   },
+   "title": {
+    "de": "Kreise aus Gruppenliste",
+    "en": "Circles from group list",
+    "fr": "Cercles depuis une liste de groupes",
+    "it": "Cerchie da lista di gruppi"
+   },
+   "hint": {
+    "de": "Je Eintrag einer Gruppenliste einen Lesekreis anlegen, der der Liste folgt.",
+    "en": "Create one reading circle per entry of a group list that follows the list.",
+    "fr": "Créer un cercle de lecture par entrée d'une liste de groupes, qui suit la liste.",
+    "it": "Creare una cerchia di lettura per ogni voce di una lista di gruppi, che segue la lista."
+   },
+   "keywords": {
+    "de": "lesekreise aus liste gruppenliste gruppen automatisch kreise",
+    "en": "reading circles from list group list groups automatic",
+    "fr": "cercles depuis liste de groupes automatique",
+    "it": "cerchie da lista di gruppi automatico"
+   },
+   "docs": {
+    "page": "benutzer/rollen/",
+    "anchor": "lesekreise-aus-listen",
+    "title": "Rollen & Berechtigungen"
+   }
+  },
+  {
    "id": "tenant_profile",
    "kind": "setting",
    "route": "/tenant-settings",

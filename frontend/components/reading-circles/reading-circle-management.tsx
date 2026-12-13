@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 
 import { ActionMenu } from "@/components/ui/action-menu";
 import { Badge } from "@/components/ui/badge";
+import { LockedField } from "@/components/ui/locked-field";
 import { DataTable } from "@/components/ui/data-table";
 import { Modal, ModalSaveForm } from "@/components/ui/modal";
 import { SearchableMultiSelect } from "@/components/ui/searchable-select";
@@ -14,7 +15,18 @@ import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
 import { apiErrorCode, apiErrorMessage } from "@/lib/api/error-message";
 import { roleName } from "@/lib/permissions";
-import type { CircleMember, CircleMemberOptions, CircleRead } from "@/types/api";
+import type { CircleMember, CircleMemberOptions, CircleRead, CircleSourceSyncResult, StructuredListDefinition } from "@/types/api";
+
+import { ReadingCircleHistory } from "./reading-circle-history";
+import {
+  applySourceDraft,
+  CircleSetDialog,
+  draftComplete,
+  draftFromCircle,
+  ReadingCircleSourceSection,
+  sourceLabel,
+  type SourceDraft,
+} from "./reading-circle-source";
 
 export type CirclePerson = { id: string; display_name: string };
 
@@ -23,6 +35,8 @@ type Props = {
   /** null: Rollenliste nicht verfügbar (ohne access.manage) - gespeicherte Rollen bleiben erhalten */
   roles: CircleMemberOptions["roles"] | null;
   people: CirclePerson[];
+  /** Listen für «Mitglieder aus Liste» (1.16); null = ohne «Sitzungen bearbeiten» nicht verfügbar */
+  lists?: StructuredListDefinition[] | null;
 };
 
 type CircleForm = {
@@ -33,12 +47,15 @@ type CircleForm = {
   personIds: string[];
   /** Gespeicherte Mitglieder (Namen für Rollen/Personen ausserhalb der Auswahllisten, Hinweis lacks_read) */
   members: CircleMember[];
+  /** Gespeicherter Stand (null = neu) und Bindung an eine Liste (1.16, L3) */
+  circle: CircleRead | null;
+  source: SourceDraft;
 };
 
 const MEMBER_PREVIEW = 4;
 
 function emptyForm(): CircleForm {
-  return { id: null, name: "", description: "", roleIds: [], personIds: [], members: [] };
+  return { id: null, name: "", description: "", roleIds: [], personIds: [], members: [], circle: null, source: draftFromCircle(null) };
 }
 
 function formFromCircle(circle: CircleRead): CircleForm {
@@ -47,14 +64,17 @@ function formFromCircle(circle: CircleRead): CircleForm {
     name: circle.name,
     description: circle.description ?? "",
     roleIds: circle.members.filter((member) => member.kind === "role").map((member) => member.id),
-    personIds: circle.members.filter((member) => member.kind === "user").map((member) => member.id),
+    // Personen aus der Liste sind nicht von Hand gewählt (sonst würden sie beim Speichern zu Handeinträgen)
+    personIds: circle.members.filter((member) => member.kind === "user" && !member.from_source).map((member) => member.id),
     members: circle.members,
+    circle,
+    source: draftFromCircle(circle),
   };
 }
 
 /** Zugriff › Lesekreise (1.15, K2): Kreise aus Rollen und Personen anlegen, ändern, archivieren,
  * löschen. Ein Lesekreis an einem Protokoll lässt nur seine Mitglieder lesen, und erst abgeschlossen. */
-export function ReadingCircleManagement({ initialCircles, roles, people }: Props) {
+export function ReadingCircleManagement({ initialCircles, roles, people, lists = null }: Props) {
   const t = useTranslations("readingCircles");
   const tNav = useTranslations("nav");
   const showToast = useToast();
@@ -63,6 +83,8 @@ export function ReadingCircleManagement({ initialCircles, roles, people }: Props
   const [showArchived, setShowArchived] = useState(false);
   const [form, setForm] = useState<CircleForm | null>(null);
   const [busy, setBusy] = useState(false);
+  const [setOpen, setSetOpen] = useState(false);
+  const [historyCircle, setHistoryCircle] = useState<CircleRead | null>(null);
 
   const memberLabel = (member: Pick<CircleMember, "label" | "system_key">) =>
     member.label ?? roleName({ name: null, system_key: member.system_key }, tNav);
@@ -81,7 +103,7 @@ export function ReadingCircleManagement({ initialCircles, roles, people }: Props
   const personOptions = useMemo(() => {
     const options = people.map((person) => ({ id: person.id, label: person.display_name }));
     for (const member of form?.members ?? []) {
-      if (member.kind === "user" && !options.some((option) => option.id === member.id)) {
+      if (member.kind === "user" && !member.from_source && !options.some((option) => option.id === member.id)) {
         options.push({ id: member.id, label: member.label ?? "" });
       }
     }
@@ -114,7 +136,9 @@ export function ReadingCircleManagement({ initialCircles, roles, people }: Props
       if (form.id) {
         await browserApiFetch<CircleRead>(`/api/reading-circles/${form.id}`, {
           method: "PATCH",
-          body: JSON.stringify({ name: form.name.trim(), description: form.description.trim() || null }),
+          body: JSON.stringify(form.circle?.source_entry_id
+            ? { description: form.description.trim() || null }
+            : { name: form.name.trim(), description: form.description.trim() || null }),
         });
         saved = await browserApiFetch<CircleRead>(`/api/reading-circles/${form.id}/members`, {
           method: "PUT",
@@ -126,7 +150,8 @@ export function ReadingCircleManagement({ initialCircles, roles, people }: Props
           body: JSON.stringify({ name: form.name.trim(), description: form.description.trim() || null, members }),
         });
       }
-      replace(saved);
+      const bound = await applySourceDraft(saved.id, form.circle, form.source, t("source.stepUp"));
+      replace(bound ?? saved);
       showToast(form.id ? t("toasts.saved") : t("toasts.created"), "success");
       setForm(null);
     } catch (error) {
@@ -148,6 +173,43 @@ export function ReadingCircleManagement({ initialCircles, roles, people }: Props
       });
       replace(saved);
       showToast(archived ? t("toasts.archived") : t("toasts.unarchived"), "success");
+    } catch (error) {
+      showToast(apiErrorMessage(error, t, "apiErrors", t("toasts.saveFailed")), "error");
+    }
+  }
+
+  async function reload() {
+    try {
+      setCircles(await browserApiFetch<CircleRead[]>("/api/reading-circles?include_archived=true"));
+    } catch {
+      // Liste bleibt wie sie ist; die nächste Aktion lädt neu
+    }
+  }
+
+  async function sync(circle: CircleRead) {
+    if (!circle.source) return;
+    try {
+      const result = await browserApiFetch<CircleSourceSyncResult>(`/api/reading-circle-sources/${circle.source.id}/sync`, {
+        method: "POST",
+        stepUpDescription: t("source.stepUp"),
+      });
+      showToast(t("source.synced", { added: result.added, removed: result.removed }), "success");
+      await reload();
+    } catch (error) {
+      showToast(apiErrorMessage(error, t, "apiErrors", t("toasts.saveFailed")), "error");
+    }
+  }
+
+  async function releaseSet(circle: CircleRead) {
+    const source = circle.source;
+    if (!source) return;
+    const ok = await confirm({ message: t("set.releaseConfirm", { list: source.list_name ?? "" }), confirmLabel: t("actions.releaseSet") });
+    if (!ok) return;
+    try {
+      // Kreise und Personen bleiben (als von Hand gewählt) - nichts fällt still weg
+      await browserApiFetch(`/api/reading-circle-sources/${source.id}?keep_members=true`, { method: "DELETE", stepUpDescription: t("source.stepUp") });
+      showToast(t("set.released"), "success");
+      await reload();
     } catch (error) {
       showToast(apiErrorMessage(error, t, "apiErrors", t("toasts.saveFailed")), "error");
     }
@@ -178,9 +240,16 @@ export function ReadingCircleManagement({ initialCircles, roles, people }: Props
           <h1 className="page-title">{t("pageTitle")}</h1>
           <p className="muted">{t("pageHint")}</p>
         </div>
-        <button type="button" className="button-primary" onClick={() => setForm(emptyForm())}>
-          {t("newCircle")}
-        </button>
+        <div className="u-flex u-wrap u-gap-2">
+          {lists !== null ? (
+            <button type="button" className="button-secondary" data-help-id="reading_circles.from_list" onClick={() => setSetOpen(true)}>
+              {t("set.open")}
+            </button>
+          ) : null}
+          <button type="button" className="button-primary" onClick={() => setForm(emptyForm())}>
+            {t("newCircle")}
+          </button>
+        </div>
       </div>
 
       <label className="checkbox-row">
@@ -204,6 +273,9 @@ export function ReadingCircleManagement({ initialCircles, roles, people }: Props
                     <strong>{circle.name}</strong>
                   </button>
                   {circle.archived ? <Badge variant="neutral">{t("badges.archived")}</Badge> : null}
+                  {circle.source ? (
+                    <Badge variant={circle.source.missing ? "warning" : "info"}>{sourceLabel(circle.source, t)}</Badge>
+                  ) : null}
                 </span>
                 {circle.description ? <span className="field-help">{circle.description}</span> : null}
               </td>
@@ -226,6 +298,9 @@ export function ReadingCircleManagement({ initialCircles, roles, people }: Props
                   ariaLabel={t("actions.menu", { name: circle.name })}
                   items={[
                     { label: t("actions.edit"), onClick: () => setForm(formFromCircle(circle)) },
+                    { label: t("actions.history"), onClick: () => setHistoryCircle(circle) },
+                    ...(circle.source && !circle.source.missing ? [{ label: t("actions.sync"), onClick: () => void sync(circle) }] : []),
+                    ...(circle.source?.kind === "list_entries" ? [{ label: t("actions.releaseSet"), onClick: () => void releaseSet(circle) }] : []),
                     circle.archived
                       ? { label: t("actions.unarchive"), onClick: () => void setArchived(circle, false) }
                       : { label: t("actions.archive"), onClick: () => void setArchived(circle, true) },
@@ -247,16 +322,23 @@ export function ReadingCircleManagement({ initialCircles, roles, people }: Props
       >
         {form ? (
           <ModalSaveForm className="grid" onSubmit={save}>
-            <label className="field-stack">
-              <span className="field-label">{t("form.name")}</span>
-              <input
-                value={form.name}
-                maxLength={120}
-                required
-                autoFocus
-                onChange={(event) => setForm((current) => (current ? { ...current, name: event.target.value } : current))}
-              />
-            </label>
+            {form.circle?.source_entry_id ? (
+              <>
+                <LockedField label={t("form.name")} value={form.name} reasonId="reading-circle-name-locked" />
+                <span className="field-help" id="reading-circle-name-locked">{t("source.nameFromList")}</span>
+              </>
+            ) : (
+              <label className="field-stack">
+                <span className="field-label">{t("form.name")}</span>
+                <input
+                  value={form.name}
+                  maxLength={120}
+                  required
+                  autoFocus
+                  onChange={(event) => setForm((current) => (current ? { ...current, name: event.target.value } : current))}
+                />
+              </label>
+            )}
             <label className="field-stack">
               <span className="field-label">{t("form.descriptionLabel")}</span>
               <textarea
@@ -293,6 +375,13 @@ export function ReadingCircleManagement({ initialCircles, roles, people }: Props
               />
               <span className="field-help">{t("form.peopleHelp")}</span>
             </div>
+            <ReadingCircleSourceSection
+              circle={form.circle}
+              draft={form.source}
+              lists={lists}
+              disabled={busy}
+              onChange={(source) => setForm((current) => (current ? { ...current, source } : current))}
+            />
             {lacksRead.length > 0 ? (
               <StatusBanner tone="info" message={t("form.lacksRead", { names: lacksRead.map(memberLabel).join(", ") })} />
             ) : null}
@@ -300,13 +389,16 @@ export function ReadingCircleManagement({ initialCircles, roles, people }: Props
               <button type="button" className="button-ghost" onClick={() => setForm(null)}>
                 {t("form.cancel")}
               </button>
-              <button data-modal-save type="submit" className="button-primary" disabled={busy || !form.name.trim()}>
+              <button data-modal-save type="submit" className="button-primary" disabled={busy || !form.name.trim() || !draftComplete(form.source)}>
                 {form.id ? t("form.save") : t("form.create")}
               </button>
             </div>
           </ModalSaveForm>
         ) : null}
       </Modal>
+
+      {lists !== null ? <CircleSetDialog open={setOpen} onClose={() => setSetOpen(false)} lists={lists} onCreated={() => void reload()} /> : null}
+      <ReadingCircleHistory circle={historyCircle} people={people} onClose={() => setHistoryCircle(null)} />
     </div>
   );
 }

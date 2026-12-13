@@ -1,0 +1,15 @@
+{
+  "badge": "Steuert Lesekreise: {names}",
+  "badgeMore": "Steuert Lesekreise: {names} +{count}",
+  "manageLink": "Lesekreise verwalten",
+  "notice": "Diese Liste steuert Lesekreise: Änderungen ändern, wer Protokolle lesen darf. Speichern verlangt eine Anmeldung mit zweitem Faktor; Personenspalten, aus denen Lesekreise ihre Mitglieder beziehen, lassen sich nicht löschen.",
+  "stepUp": "Liste ändern, die Lesekreise steuert",
+  "apiErrors": {
+    "list_bound_mfa_required": "Diese Liste steuert Lesekreise: Ändern nur in einer Sitzung mit zweitem Faktor.",
+    "list_bound_to_circle": "Diese Liste bestimmt Mitglieder von Lesekreisen. Zuerst die Bindung in der Lesekreis-Verwaltung lösen.",
+    "list_column_bound_to_circle": "Diese Spalte bestimmt Mitglieder eines Lesekreises. Zuerst die Bindung in der Lesekreis-Verwaltung lösen.",
+    "circle_self_enrollment": "Diese Änderung brächte dich selbst in einen Lesekreis. Das darf nur, wer Lesekreise verwaltet.",
+    "circle_mass_change": "Diese Änderung gäbe vielen Personen auf einmal Zugang zu einem Lesekreis. Das darf nur, wer Lesekreise verwaltet.",
+    "circle_name_collision": "Ein anderer Lesekreis heisst schon so. Einen anderen Namen wählen oder die Lesekreis-Verwaltung fragen."
+  }
+}

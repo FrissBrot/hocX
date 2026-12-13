@@ -31,6 +31,9 @@ class CircleMemberRead(BaseModel):
     from_source: bool = False
     # Person ohne Login: geführt (Anwesenheit, Pendenzen), beim Lesen ohne Wirkung (Entscheid 6)
     lacks_login: bool = False
+    # 1.16 (L2): Person gehört fest zum eingefrorenen Stand (beim Abschluss aus der Liste oder
+    # nachträglich zugelassen); übrige Mitglieder eines Stands sind lebend aus dem Ursprungskreis
+    frozen: bool = False
 
 
 class CircleRead(BaseModel):
@@ -104,3 +107,35 @@ class ReadingCircleAssignment(BaseModel):
     """Lesekreis eines Protokolls bzw. Standard einer Vorlage; None = bisherige Regel."""
 
     circle_id: uuid.UUID | None = None
+
+
+class FrozenMemberAdmit(BaseModel):
+    """Person nachträglich zu einem eingefrorenen Stand zulassen (1.16, L2)."""
+
+    person_id: uuid.UUID
+
+
+class FrozenStateProtocol(BaseModel):
+    id: uuid.UUID
+    protocol_number: str
+
+
+class FrozenStateRead(BaseModel):
+    """Eingefrorener Stand eines Kreises mit den Protokollen, die ihn tragen (1.16, L2)."""
+
+    circle: CircleRead
+    protocols: list[FrozenStateProtocol] = []
+
+
+class ProtocolReadingCircleRead(BaseModel):
+    """Lesekreis eines Protokolls für die Anzeige im Protokoll-Kopf (1.16, L2/L3): bei einem
+    eingefrorenen Stand «<Ursprung> · Stand vom <frozen_at>». ``circle`` None = bisherige Regel.
+    Mitglieder nur für Kreis-Verwaltende."""
+
+    circle: CircleRead | None = None
+    frozen: bool = False
+    frozen_at: datetime | None = None
+    # Ursprungskreis (wählbar, heutiger Name); bei nicht eingefrorenem Kreis = circle
+    origin_id: uuid.UUID | None = None
+    origin_name: str | None = None
+    origin_archived: bool = False

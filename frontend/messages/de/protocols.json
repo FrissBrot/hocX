@@ -805,8 +805,13 @@
     "saveFailed": "Lesekreis konnte nicht gespeichert werden.",
     "loadFailed": "Lesekreise konnten nicht geladen werden.",
     "apiErrors": {
-      "circle_archived": "Archivierte Lesekreise lassen sich nicht neu wählen."
-    }
+      "circle_archived": "Archivierte Lesekreise lassen sich nicht neu wählen.",
+      "circle_frozen": "Dieser Stand des Lesekreises ist eingefroren und lässt sich hier nicht wählen."
+    },
+    "fromListOption": "{name} (aus Liste)",
+    "chipFromList": "Lesekreis: {name} · aus Liste",
+    "chipFrozen": "Lesekreis: {name} · Stand vom {date}",
+    "chipFrozenOnly": "Lesekreis · Stand vom {date}"
   },
   "classification": {
     "open": "Klassifizierung: {level} – Details",

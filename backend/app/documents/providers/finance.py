@@ -280,6 +280,7 @@ def protocol_fines(ctx: BuildContext, protocol: Protocol, config: dict | None = 
     ``only_participant_id``: nur die Bussen dieser Person (Komponente «Bussen» ohne reports.personal)."""
     from sqlalchemy import and_, or_
 
+    from app.services import circle_freeze
     from app.services.protocol_period_service import protocol_period
 
     config = config or {}
@@ -305,7 +306,9 @@ def protocol_fines(ctx: BuildContext, protocol: Protocol, config: dict | None = 
             # Lesekreise (K2): das PDF lesen alle Leser dieses Protokolls - Bussen aus einem Protokoll
             # mit anderem Lesekreis gehören nicht hinein
             (Protocol.reading_circle_id.is_(None) if protocol.reading_circle_id is None
-             else or_(Protocol.reading_circle_id.is_(None), Protocol.reading_circle_id == protocol.reading_circle_id)),
+             else or_(Protocol.reading_circle_id.is_(None),
+                      # gleicher Kreis inkl. seiner eingefrorenen Stände (1.16, L2)
+                      Protocol.reading_circle_id.in_(sorted(circle_freeze.fines_circle_ids(ctx.db, protocol.tenant_id, protocol.reading_circle_id))))),
         )
         .order_by(Protocol.protocol_date.asc(), AttendanceFine.created_at.asc())
     ))
