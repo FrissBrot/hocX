@@ -576,16 +576,16 @@
     "it": "Modelli di riunione"
    },
    "hint": {
-    "de": "Sitzungsvorlagen und Elemente für Protokolle.",
-    "en": "Meeting templates and elements for protocols.",
-    "fr": "Modèles de séance et éléments pour les procès-verbaux.",
-    "it": "Modelli di riunione ed elementi per i verbali."
+    "de": "Sitzungsvorlagen und Elemente für Protokolle; in den Vorlagen-Einstellungen Muster für Protokollnummer und Titel.",
+    "en": "Meeting templates and elements for protocols; patterns for protocol number and title in the template settings.",
+    "fr": "Modèles de séance et éléments pour les procès-verbaux ; modèles de numéro et de titre dans les paramètres du modèle.",
+    "it": "Modelli di riunione ed elementi per i verbali; schemi per numero e titolo nelle impostazioni del modello."
    },
    "keywords": {
-    "de": "vorlage sitzungsvorlage element",
-    "en": "template meeting template",
-    "fr": "modèle de séance",
-    "it": "modello di riunione"
+    "de": "vorlage sitzungsvorlage element protokollnummer nummer titel muster platzhalter",
+    "en": "template meeting template protocol number title pattern placeholder",
+    "fr": "modèle de séance numéro titre espace réservé",
+    "it": "modello di riunione numero titolo segnaposto"
    },
    "docs": {
     "page": "benutzer/vorlagen/",
