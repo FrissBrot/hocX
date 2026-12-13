@@ -56,6 +56,29 @@ describe("Belege an Buchungen (1.16)", () => {
     expect(screen.getByRole("button", { name: /Beleg hinzufügen/ })).toBeInTheDocument();
   });
 
+  it("zeigt die Stufe am Beleg und ändert sie über den Stufen-Dialog", async () => {
+    fetchMock.mockImplementation((url: string, init?: { method?: string }) => {
+      if (init?.method === "PUT") return Promise.resolve({ ...receipt, classification: 2 });
+      return Promise.resolve([receipt]);
+    });
+    render(<ReceiptList transactionId="tx-1" canWrite />);
+    const trigger = await screen.findByRole("button", { name: "Stufe von quittung.pdf ändern" });
+    await act(async () => { fireEvent.click(trigger); });
+    await act(async () => { fireEvent.click(screen.getByRole("radio", { name: /vertraulich/i })); });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: /speichern/i })); });
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(
+      "/api/finance/receipts/r-1/classification", expect.objectContaining({ method: "PUT", body: JSON.stringify({ classification: 2, reason: null }) }),
+    ));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Stufe von quittung.pdf ändern" })).toHaveTextContent(/vertraulich/i));
+  });
+
+  it("ohne Schreibrecht nur ein Badge für nicht-interne Belege, ohne Auslöser", async () => {
+    fetchMock.mockResolvedValue([{ ...receipt, classification: 2 }]);
+    render(<ReceiptList transactionId="tx-1" canWrite={false} />);
+    expect(await screen.findByText(/vertraulich/i)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Stufe von/ })).not.toBeInTheDocument();
+  });
+
   it("lädt jede Datei einzeln hoch und sammelt Ablehnungen", async () => {
     fetchMock
       .mockResolvedValueOnce({ created: [receipt], rejected: [] })
