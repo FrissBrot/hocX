@@ -1,0 +1,105 @@
+{
+  "assistant": {
+    "title": "Assistente",
+    "intro": "Gestione e operatività dell'assistente IA delle organizzazioni. Solo numeri, costi e codici di errore, mai domande o risposte.",
+    "loadFailed": "Impossibile caricare l'assistente.",
+    "tabs": {
+      "overview": "Panoramica",
+      "config": "Configurazione",
+      "stats": "Statistiche"
+    },
+    "provider": {
+      "title": "Fornitore (configurazione server)",
+      "name": "Fornitore",
+      "host": "Endpoint",
+      "key": "Chiave API",
+      "keySet": "Impostata · valore mai mostrato",
+      "keyMissing": "Non impostata",
+      "none": "Non configurato",
+      "readonly": "Fornitore, endpoint e chiave si modificano solo nella configurazione del server.",
+      "test": "Verifica connessione",
+      "testOk": "Raggiungibile ({ms, number} ms)",
+      "testFailed": "Non raggiungibile: {code} ({ms, number} ms)"
+    },
+    "status": {
+      "ok": "Pronto",
+      "paused": "In pausa",
+      "off": "Disattivato",
+      "notConfigured": "Non configurato"
+    },
+    "kpi": {
+      "label": "Indicatori dell'assistente",
+      "status": "Stato",
+      "tenantsEnabled": "Organizzazioni attivate",
+      "questionsToday": "Domande oggi",
+      "questionsMonth": "Domande questo mese",
+      "creditsMonth": "Crediti questo mese",
+      "p95": "Tempo di risposta p95 (24 h)",
+      "errors": "Errori (24 h)",
+      "ms": "{value, number} ms"
+    },
+    "config": {
+      "availability": "Disponibilità",
+      "availabilityHelp": "Le organizzazioni attivano comunque l'assistente da sole.",
+      "availabilityOptions": {
+        "none": "Nessuno",
+        "pilot": "Solo organizzazioni pilota",
+        "all": "Tutte"
+      },
+      "paused": "Interruttore di emergenza: mettere in pausa l'assistente",
+      "userPerMinute": "Domande per persona e minuto",
+      "maxChars": "Caratteri per domanda (quelle più lunghe vengono rifiutate)",
+      "globalPerMinute": "Limite comune a tutte le organizzazioni: {value, number} richieste al minuto (configurazione server)",
+      "models": "Modelli per livello",
+      "modelsHelp": "Solo modelli stabili del fornitore. Pesi in crediti per 1000 token.",
+      "stage": "Livello",
+      "stages": {
+        "R": "R · Classificazione",
+        "S": "S · Aiuto"
+      },
+      "model": "Modello",
+      "fallback": "Riserva",
+      "maxTokens": "Token max.",
+      "weightIn": "Peso input",
+      "weightOut": "Peso output",
+      "save": "Salva",
+      "saved": "Salvato (registrato nel log di audit).",
+      "saveFailed": "Salvataggio non riuscito.",
+      "pilotTitle": "Organizzazioni pilota",
+      "pilotAdd": "Aggiungi organizzazione",
+      "pilotRemove": "Rimuovi",
+      "pilotEmpty": "Ancora nessuna organizzazione pilota."
+    },
+    "stats": {
+      "daily": "Domande al giorno (30 giorni)",
+      "day": "Giorno",
+      "questions": "Domande",
+      "answered": "Risposte",
+      "noSource": "Senza fonte adatta",
+      "errors": "Errori",
+      "outcomes": "Esito (30 giorni)",
+      "outcome": {
+        "answered": "Risposta",
+        "no_source": "Senza fonte adatta",
+        "refused": "Fuori tema",
+        "greeting": "Saluto o ringraziamento",
+        "data_later": "Domanda sui dati (in seguito)",
+        "error": "Errore"
+      },
+      "areas": "Area della pagina alla domanda (tutte le organizzazioni)",
+      "area": "Area",
+      "feedback": "Riscontri (senza contenuto): {up, number} utili · {down, number} non utili",
+      "errorCodes": "Codici di errore (30 giorni)",
+      "code": "Codice",
+      "count": "Numero",
+      "tenants": "Organizzazioni (30 giorni)",
+      "tenant": "Organizzazione",
+      "enabled": "Attivato",
+      "pilot": "Pilota",
+      "credits": "Crediti",
+      "yes": "Sì",
+      "no": "No",
+      "empty": "Ancora nessuna domanda."
+    }
+  }
+}

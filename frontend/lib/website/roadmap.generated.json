@@ -12,7 +12,26 @@
     "konto"
   ],
   "columns": {
-    "now": [],
+    "now": [
+      {
+        "id": "anwesenheit-pro-termin",
+        "area": "sitzungen",
+        "icon": "users",
+        "title": {
+          "de": "Anwesenheit pro Termin",
+          "en": "Attendance per event",
+          "fr": "Présences par rendez-vous",
+          "it": "Presenze per appuntamento"
+        },
+        "text": {
+          "de": "Mitglieder melden sich in hocX für Termine an oder ab; die Anwesenheit gilt auch für Trainings und Anlässe ohne Protokoll.",
+          "en": "Members respond to events in hocX; attendance also works for trainings and events without minutes.",
+          "fr": "Les membres répondent aux rendez-vous dans hocX ; les présences valent aussi pour les entraînements et événements sans procès-verbal.",
+          "it": "I soci rispondono agli appuntamenti in hocX; le presenze valgono anche per allenamenti e manifestazioni senza verbale."
+        },
+        "progress": "development"
+      }
+    ],
     "next": [
       {
         "id": "versand-einladung-protokoll",

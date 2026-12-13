@@ -1,0 +1,105 @@
+{
+  "assistant": {
+    "title": "Assistent",
+    "intro": "Verwaltung und Betrieb des KI-Assistenten der Organisationen. Nur Zahlen, Kosten und Fehlercodes, nie Fragen oder Antworten.",
+    "loadFailed": "Der Assistent konnte nicht geladen werden.",
+    "tabs": {
+      "overview": "Übersicht",
+      "config": "Konfiguration",
+      "stats": "Statistiken"
+    },
+    "provider": {
+      "title": "Anbieter (Server-Konfiguration)",
+      "name": "Anbieter",
+      "host": "Endpunkt",
+      "key": "API-Schlüssel",
+      "keySet": "Gesetzt · Wert wird nie angezeigt",
+      "keyMissing": "Nicht gesetzt",
+      "none": "Nicht eingerichtet",
+      "readonly": "Anbieter, Endpunkt und Schlüssel lassen sich nur in der Server-Konfiguration ändern.",
+      "test": "Verbindung testen",
+      "testOk": "Erreichbar ({ms, number} ms)",
+      "testFailed": "Nicht erreichbar: {code} ({ms, number} ms)"
+    },
+    "status": {
+      "ok": "Bereit",
+      "paused": "Pausiert",
+      "off": "Aus",
+      "notConfigured": "Nicht eingerichtet"
+    },
+    "kpi": {
+      "label": "Kennzahlen des Assistenten",
+      "status": "Status",
+      "tenantsEnabled": "Eingeschaltete Organisationen",
+      "questionsToday": "Fragen heute",
+      "questionsMonth": "Fragen diesen Monat",
+      "creditsMonth": "Credits diesen Monat",
+      "p95": "Antwortzeit p95 (24 h)",
+      "errors": "Fehler (24 h)",
+      "ms": "{value, number} ms"
+    },
+    "config": {
+      "availability": "Verfügbarkeit",
+      "availabilityHelp": "Organisationen schalten den Assistenten trotzdem selbst ein.",
+      "availabilityOptions": {
+        "none": "Niemand",
+        "pilot": "Nur Pilot-Organisationen",
+        "all": "Alle"
+      },
+      "paused": "Notschalter: Assistent pausieren",
+      "userPerMinute": "Fragen je Person und Minute",
+      "maxChars": "Zeichen je Frage (längere werden abgelehnt)",
+      "globalPerMinute": "Gemeinsame Grenze aller Organisationen: {value, number} Anfragen je Minute (Server-Konfiguration)",
+      "models": "Modelle je Stufe",
+      "modelsHelp": "Nur stabile Modelle des Anbieters. Gewichte in Credits je 1000 Tokens.",
+      "stage": "Stufe",
+      "stages": {
+        "R": "R · Einordnung",
+        "S": "S · Hilfe"
+      },
+      "model": "Modell",
+      "fallback": "Rückfall",
+      "maxTokens": "Max. Tokens",
+      "weightIn": "Gewicht Eingabe",
+      "weightOut": "Gewicht Ausgabe",
+      "save": "Speichern",
+      "saved": "Gespeichert (im Audit-Log festgehalten).",
+      "saveFailed": "Speichern fehlgeschlagen.",
+      "pilotTitle": "Pilot-Organisationen",
+      "pilotAdd": "Organisation hinzufügen",
+      "pilotRemove": "Entfernen",
+      "pilotEmpty": "Noch keine Pilot-Organisation."
+    },
+    "stats": {
+      "daily": "Fragen pro Tag (30 Tage)",
+      "day": "Tag",
+      "questions": "Fragen",
+      "answered": "Beantwortet",
+      "noSource": "Ohne passende Quelle",
+      "errors": "Fehler",
+      "outcomes": "Ergebnis (30 Tage)",
+      "outcome": {
+        "answered": "Beantwortet",
+        "no_source": "Ohne passende Quelle",
+        "refused": "Ausserhalb des Themas",
+        "greeting": "Gruss oder Dank",
+        "data_later": "Datenfrage (kommt später)",
+        "error": "Fehler"
+      },
+      "areas": "Bereich der Seite beim Fragen (alle Organisationen)",
+      "area": "Bereich",
+      "feedback": "Rückmeldungen (ohne Inhalt): {up, number} hilfreich · {down, number} nicht hilfreich",
+      "errorCodes": "Fehlercodes (30 Tage)",
+      "code": "Code",
+      "count": "Anzahl",
+      "tenants": "Organisationen (30 Tage)",
+      "tenant": "Organisation",
+      "enabled": "Eingeschaltet",
+      "pilot": "Pilot",
+      "credits": "Credits",
+      "yes": "Ja",
+      "no": "Nein",
+      "empty": "Noch keine Fragen."
+    }
+  }
+}

@@ -6,6 +6,7 @@ import type { Route } from "next";
 import Link from "next/link";
 
 import { EventActivitiesTab, useEventActivities } from "@/components/events/event-activities-tab";
+import { EventAttendanceTab, useEventAttendance } from "@/components/events/event-attendance-tab";
 import { EventIcon } from "@/components/events/event-icons";
 import { fallbackTagColor } from "@/components/events/event-utils";
 import { EventUpdateHandler, useEventAutosave } from "@/components/events/use-event-autosave";
@@ -44,7 +45,7 @@ export const EVENT_PARTICIPANT_COUNT_MAX = 2_147_483_647;
 type TFunc = (key: string, values?: Record<string, string | number | Date>) => string;
 type TextField = "title" | "description" | "program" | "location" | "spezial_text1" | "spezial_text2" | "spezial_text3";
 type TimeField = "start_time" | "end_time" | "spezial_time1" | "spezial_time2";
-type TabId = "overview" | "participants" | "extra" | "activities";
+type TabId = "overview" | "participants" | "extra" | "activities" | "attendance";
 
 const SPECIAL_ROLE_FIELDS: readonly EventRoleField[] = ["spezial1_ids", "spezial2_ids", "spezial3_ids"];
 
@@ -185,6 +186,8 @@ export type EventDialogProps = {
   canManageActivities?: boolean;
   /** participants.read: Personen auswählen. Ohne Recht nur die Namen der Eingetragenen (A-5). */
   canPickPeople?: boolean;
+  /** finances.read mit Feature «finance»: Knopf «Abrechnung» (1.16, Abrechnung je Termin) */
+  canSeeSettlement?: boolean;
 };
 
 const NOOP_UPDATE: EventUpdateHandler = () => true;
@@ -217,6 +220,7 @@ export function EventDialog({
   canSeeActivities = false,
   canManageActivities = false,
   canPickPeople = true,
+  canSeeSettlement = false,
 }: EventDialogProps) {
   const t = useTranslations("events");
   const locale = useLocale();
@@ -447,7 +451,12 @@ export function EventDialog({
     </div>
   );
 
-  const headerActions = readOnly ? null : (
+  // Abrechnung je Termin (1.16): auch in der Leseansicht, nur mit Kassenrecht
+  const settlementLink = !creating && canSeeSettlement && event ? (
+    <Link href={`/finances/events/${encodeURIComponent(event.id)}` as Route} className="button-secondary">{t("dialog.settlement")}</Link>
+  ) : null;
+
+  const headerActions = readOnly ? (settlementLink ? <div className="event-dialog-actions">{settlementLink}</div> : null) : (
     <div className="event-dialog-actions">
       <span
         className={`event-dialog-status${saveState ? ` event-dialog-status-${saveState}` : ""}`}
@@ -461,6 +470,7 @@ export function EventDialog({
           {t("form.create")}
         </button>
       ) : null}
+      {settlementLink}
       <ActionMenu ariaLabel={t("dialog.moreActions")} items={menuItems} />
     </div>
   );
@@ -834,6 +844,8 @@ export function EventDialog({
   useEffect(() => {
     if (activeTab === "activities" && !showActivities && activities !== null) setActiveTab("overview");
   }, [activeTab, showActivities, activities]);
+  // Reiter «Anwesenheit» (1.16): für bestehende Termine; Rechte und Sicht prüft das Backend
+  const attendance = useEventAttendance(creating ? null : current.id, open);
 
   return (
     <Modal
@@ -858,6 +870,14 @@ export function EventDialog({
           { id: "extra", label: t("detailForm.extraFieldsTab"), content: extra },
           ...(showActivities && activities
             ? [{ id: "activities", label: t("activities.tab"), count: activities.length, content: <EventActivitiesTab items={activities} canManage={canManageActivities} /> }]
+            : []),
+          ...(!creating && attendance.data && (attendance.data.attendance_enabled || attendance.data.can_manage)
+            ? [{
+              id: "attendance",
+              label: t("attendance.tab"),
+              count: attendance.data.attendance_enabled ? attendance.data.counts.invited : undefined,
+              content: <EventAttendanceTab eventId={current.id} tag={current.tag} data={attendance.data} setData={attendance.setData} reload={attendance.reload} />,
+            }]
             : []),
         ]}
       />

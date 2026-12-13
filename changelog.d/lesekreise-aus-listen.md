@@ -1,0 +1,4 @@
+---
+rubrik: Neu
+---
+- **Lesekreise aus Listen.** Ein Lesekreis kann seine Personen aus einer Personenspalte einer Liste übernehmen (auf Wunsch nur Einträge mit einem bestimmten Wert), oder eine Gruppenliste ergibt je Eintrag einen eigenen Lesekreis, der mit dem Eintrag entsteht, sich umbenennt und archiviert wird. Änderungen an der Liste wirken sofort, werden protokolliert und den Personen gemeldet, die Lesekreise verwalten; einmal täglich gleicht hocX alle gebundenen Lesekreise ab. Gebundene Listen bearbeitet nur, wer mit dem zweiten Faktor angemeldet ist; niemand kann sich ohne «Lesekreise verwalten» selbst eintragen oder viele Personen auf einmal hinzufügen, und eine gebundene Liste lässt sich nicht löschen. Personen ohne Login werden geführt und markiert, lesen damit aber nichts. Export, Import und Kopie einer Organisation nehmen die Bindungen mit. Die Bedienung in der Lesekreis-Verwaltung folgt mit dem nächsten Teil von 1.16.

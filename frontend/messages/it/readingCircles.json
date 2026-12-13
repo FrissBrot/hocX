@@ -23,7 +23,10 @@
     "edit": "Modifica",
     "archive": "Archivia",
     "unarchive": "Ripristina",
-    "delete": "Elimina"
+    "delete": "Elimina",
+    "history": "Cronologia",
+    "sync": "Sincronizza ora",
+    "releaseSet": "Sciogli lista di gruppi"
   },
   "form": {
     "createTitle": "Nuova cerchia di lettura",
@@ -58,6 +61,114 @@
   "apiErrors": {
     "circle_name_taken": "Esiste già una cerchia di lettura con questo nome.",
     "circle_member_unknown": "Un ruolo o una persona scelti non esistono più.",
-    "circle_in_use": "La cerchia di lettura è ancora in uso e può solo essere archiviata."
+    "circle_in_use": "La cerchia di lettura è ancora in uso e può solo essere archiviata.",
+    "circle_name_from_list": "Il nome viene dalla lista di gruppi; rinominarla lì.",
+    "circle_frozen": "Le cerchie di lettura congelate non si possono modificare qui.",
+    "circle_archived": "Le cerchie di lettura archiviate non si possono collegare.",
+    "circle_source_is_set": "La cerchia di lettura appartiene a una lista di gruppi; sciogliere il collegamento lì.",
+    "circle_source_list_not_found": "La lista non esiste più.",
+    "circle_source_not_found": "La fonte non esiste più.",
+    "circle_source_column_unknown": "La colonna non appartiene a questa lista.",
+    "circle_source_column_type": "Questa colonna non va bene (serve una colonna di persone o di testo).",
+    "circle_name_collision": "Un'altra cerchia di lettura ha già il nome di una voce della lista."
+  },
+  "source": {
+    "title": "Membri da una lista",
+    "enable": "Riprendere persone da una lista",
+    "enableHelp": "Oltre a ruoli e persone: tutte le persone di una colonna di persone, se si vuole solo da certe voci. Le modifiche alla lista hanno effetto subito.",
+    "listsUnavailable": "Le liste le vede solo chi ha «Modificare le sedute».",
+    "list": "Lista",
+    "listPlaceholder": "Scegli lista",
+    "personColumn": "Colonna di persone",
+    "personColumnPlaceholder": "Scegli colonna",
+    "noPersonColumns": "Questa lista non ha una colonna di persone.",
+    "filterColumn": "Solo voci con",
+    "noFilter": "Tutte le voci",
+    "filterValue": "Valore",
+    "filterHelp": "Solo voci la cui colonna ha esattamente questo valore (maiuscole indifferenti).",
+    "previewLoading": "Calcolo dell'anteprima …",
+    "previewFailed": "Anteprima non possibile.",
+    "previewPeople": "oggi dà {count, plural, one {# persona} other {# persone}}",
+    "previewLacksRead": "{count} senza diritto di lettura",
+    "previewLacksLogin": "{count} senza login",
+    "editorsWarning": "{count, plural, one {# persona può} other {# persone possono}} modificare questa lista e così cambiare chi legge i verbali con questa cerchia di lettura.",
+    "derivedTitle": "Persone dalla lista",
+    "derivedLabel": "Persone dalla lista",
+    "noDerived": "Al momento la lista non dà nessuna persona.",
+    "noLogin": "senza login",
+    "noRead": "senza diritto di lettura",
+    "lastSynced": "Ultima sincronizzazione il {date}",
+    "missing": "Fonte mancante – restano gli ultimi membri",
+    "keepMembers": "Mantenere le persone della lista come membri scelti a mano",
+    "setInfo": "Questa cerchia di lettura appartiene alla lista di gruppi «{list}». Nome e persone vengono dalla voce; modificarli nella lista.",
+    "fromList": "dalla lista «{list}»",
+    "fromSet": "dalla lista di gruppi «{list}»",
+    "stepUp": "Collegare una cerchia di lettura a una lista",
+    "synced": "Sincronizzato: {added} aggiunte, {removed} tolte",
+    "nameFromList": "Il nome viene dalla lista di gruppi; rinominarla lì."
+  },
+  "set": {
+    "open": "Cerchie da lista di gruppi",
+    "title": "Cerchie da lista di gruppi",
+    "description": "Ogni voce della lista diventa una propria cerchia di lettura: nome dalla colonna di denominazione, persone dalla colonna di persone. Nuove voci creano nuove cerchie, quelle eliminate vengono archiviate.",
+    "groupListOption": "{name} (lista di gruppi)",
+    "labelColumn": "Colonna di denominazione",
+    "labelColumnPlaceholder": "Scegli colonna",
+    "columns": {
+      "circle": "Cerchia di lettura",
+      "people": "Persone",
+      "status": "Stato"
+    },
+    "empty": "La lista non ha voci.",
+    "existing": "esiste",
+    "new": "nuova",
+    "submit": "{count, plural, one {Crea # cerchia di lettura} other {Crea # cerchie di lettura}}",
+    "created": "{count, plural, one {# cerchia di lettura dalla lista di gruppi} other {# cerchie di lettura dalla lista di gruppi}}",
+    "stepUp": "Creare cerchie di lettura da una lista di gruppi",
+    "releaseConfirm": "Sciogliere la lista di gruppi «{list}»? Tutte le sue cerchie di lettura restano; le loro persone diventano membri scelti a mano.",
+    "released": "Lista di gruppi sciolta"
+  },
+  "history": {
+    "title": "Cronologia di «{name}»",
+    "description": "Collegamenti, sincronizzazioni dalla lista e modifiche a mano, le più recenti prima.",
+    "columns": {
+      "when": "Quando",
+      "what": "Cosa",
+      "who": "Chi",
+      "change": "Modifica"
+    },
+    "empty": "Ancora nessuna voce.",
+    "system": "hocX",
+    "unknownPerson": "persona sconosciuta",
+    "added": "+ {names}",
+    "removed": "− {names}",
+    "counts": "+{added} / −{removed}",
+    "actions": {
+      "created": "Creata",
+      "updated": "Modificata",
+      "members_replaced": "Membri modificati a mano",
+      "deleted": "Eliminata",
+      "source_bound": "Collegata a una lista",
+      "source_released": "Collegamento sciolto",
+      "members_synced": "Sincronizzata dalla lista",
+      "other": "Modifica"
+    },
+    "flags": {
+      "created": "appena creata",
+      "renamed": "rinominata",
+      "archived": "archiviata",
+      "changed": "collegamento modificato"
+    },
+    "reasons": {
+      "entry_created": "Voce aggiunta",
+      "entry_updated": "Voce modificata",
+      "entry_deleted": "Voce eliminata",
+      "list_imported": "Lista importata",
+      "bound": "Collegamento",
+      "manual": "Sincronizzazione manuale",
+      "nightly": "Sincronizzazione giornaliera",
+      "members_replaced": "Membri modificati a mano",
+      "import": "Importazione dell'organizzazione"
+    }
   }
 }

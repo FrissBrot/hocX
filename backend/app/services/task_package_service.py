@@ -395,15 +395,20 @@ def sync_package_cycle(db: Session, package: TaskPackage, package_cycle: TaskPac
     return created, updated
 
 
+def _lock_package(db: Session, package: TaskPackage) -> None:
+    """Paketsperre bis zum Ende der Transaktion (Abgleich, Löschen und Zyklus lösen schliessen sich aus)."""
+    db.execute(
+        text("SELECT pg_advisory_xact_lock(:ns, :package_id)"),
+        {"ns": TASK_PACKAGE_SYNC_LOCK_NAMESPACE, "package_id": package.id},
+    )
+
+
 def sync_package(db: Session, package: TaskPackage, *, today: date | None = None, commit: bool = True) -> tuple[int, int]:
     # Zwei gleichzeitige Abgleiche desselben Pakets (z. B. zwei Terminänderungen mit demselben
     # Tag) legten sonst beide dieselbe Instanz an: der zweite scheiterte am Unique-Index
     # uq_protocol_todo_package_occurrence und rollte seinen ganzen Abgleich zurück. Mit dem
     # Lock wartet er und sieht danach (READ COMMITTED) die Instanzen des ersten.
-    db.execute(
-        text("SELECT pg_advisory_xact_lock(:ns, :package_id)"),
-        {"ns": TASK_PACKAGE_SYNC_LOCK_NAMESPACE, "package_id": package.id},
-    )
+    _lock_package(db, package)
     created = updated = 0
     for package_cycle in _package_cycles(db, package.id):
         c, u = sync_package_cycle(db, package, package_cycle, today=today)
@@ -593,6 +598,8 @@ def removal_impact(db: Session, package: TaskPackage, *, cycle_config_id: int | 
 
 
 def delete_package(db: Session, package: TaskPackage, *, mode: str, today: date | None = None) -> tuple[int, int]:
+    # Läuft gleichzeitig ein Abgleich, bliebe dessen frische Instanz sonst als normale Pendenz übrig
+    _lock_package(db, package)
     deleted, kept = remove_todos(db, package, mode=mode, today=today)
     db.flush()
     # Behaltene Instanzen werden zu normalen Todos (FK ON DELETE SET NULL).
@@ -602,6 +609,7 @@ def delete_package(db: Session, package: TaskPackage, *, mode: str, today: date 
 
 
 def unassign_cycle(db: Session, package: TaskPackage, package_cycle: TaskPackageCycle, *, mode: str, today: date | None = None) -> tuple[int, int]:
+    _lock_package(db, package)
     deleted, kept = remove_todos(db, package, mode=mode, cycle_config_id=package_cycle.cycle_config_id, today=today)
     # Behaltene Instanzen dieses Zyklus vom Paket lösen, sonst würden sie bei einer erneuten
     # Zuweisung wieder vom Paket überschrieben.

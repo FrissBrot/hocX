@@ -17,6 +17,7 @@ from app.models import (
     TenantRole,
     Circle,
     CircleMember,
+    EventAttendance,
     AttendanceFine,
     CycleConfig,
     DocumentAsset,
@@ -47,6 +48,7 @@ from app.models import (
     ProtocolTodo,
     ProtocolTodoAssignee,
     ProtocolTodoFile,
+    FinanceReceipt,
     AgendaItem,
     StoredFile,
     SubmissionAssignment,
@@ -186,6 +188,7 @@ class TenantCloneService:
         # copied, even though the (now entry-less) list shell itself was still cloned a
         # moment later - just never wired back into anything pointing at it.
         list_definition_map = self._clone_list_definitions(db, source.id, new_tenant.id)
+        self._clone_circle_sources(db, source.id, new_tenant.id, list_definition_map=list_definition_map, list_entry_map={})
         element_definition_map = self._clone_element_definitions(
             db, source.id, new_tenant.id,
             participant_map={}, event_map={}, list_definition_map=list_definition_map, list_entry_map={},
@@ -253,6 +256,7 @@ class TenantCloneService:
         list_entry_map = self._clone_list_entries(
             db, list_definition_map=list_definition_map, participant_map=participant_map, event_map=event_map
         )
+        self._clone_circle_sources(db, source.id, new_tenant.id, list_definition_map=list_definition_map, list_entry_map=list_entry_map)
         finance_account_map = self._clone_finance_accounts(db, source.id, new_tenant.id)
         self._clone_fine_tariff(db, source.id, new_tenant.id, finance_account_map)
         # Abgabe-Element references ("event-<public_id>"/"entry-<public_id>" in
@@ -318,7 +322,11 @@ class TenantCloneService:
         self._clone_protocol_images(db, protocol_element_block_map=protocol_element_block_map, stored_file_map=stored_file_map)
         finance_transaction_map = self._clone_finance_transactions(
             db, finance_account_map=finance_account_map, protocol_map=protocol_map,
-            source_tenant_id=source.id, new_tenant_id=new_tenant.id,
+            source_tenant_id=source.id, new_tenant_id=new_tenant.id, event_map=event_map,
+        )
+        self._clone_finance_receipts(
+            db, source_tenant_id=source.id, new_tenant_id=new_tenant.id,
+            finance_transaction_map=finance_transaction_map, stored_file_map=stored_file_map,
         )
         self._clone_attendance_fines(
             db,
@@ -410,6 +418,8 @@ class TenantCloneService:
             finance_currency=source.finance_currency,
             # Bussen-Schalter der Organisation mitnehmen (1.15, core/fines_switch.py)
             fines_enabled=source.fines_enabled,
+            # Klassifizierung (1.15): Organisations-Schalter für sensible Inhalte auf «intern» bleibt gleich
+            classification_sensitive_internal_allowed=source.classification_sensitive_internal_allowed,
             # Kopie eines eingerichteten Vereins: Sprache mitnehmen, kein Assistent
             default_language=source.default_language,
             setup_mode="card",
@@ -664,6 +674,8 @@ class TenantCloneService:
                 "cycle_config_id": cycle_config_map.get(row.cycle_config_id) if row.cycle_config_id else None,
                 "fine_account_id": finance_account_map.get(row.fine_account_id) if row.fine_account_id else None,
                 "default_reading_circle_id": self._mapped_circle(row.default_reading_circle_id),
+                "default_invitation_circle_id": getattr(self, "_circle_map", {}).get(row.default_invitation_circle_id)
+                if row.default_invitation_circle_id else None,
             })
             db.add(new_row)
             db.flush()
@@ -750,8 +762,19 @@ class TenantCloneService:
             if key is not None
         }
         circle_map: dict[int, int] = {}
+        # Quelle, Eintrag und eingefrorener Stand (1.16, L1) erst nach den Listen (_clone_circle_sources)
+        later = {"source_id": None, "source_entry_id": None, "frozen_from_id": None, "frozen_at": None, "member_hash": None}
+        self._circle_rows = [
+            {"id": row.id, "source_id": row.source_id, "source_entry_id": row.source_entry_id, "frozen_from_id": row.frozen_from_id,
+             "frozen_at": row.frozen_at, "member_hash": row.member_hash}
+            for row in circles
+        ]
+        self._derived_circle_members: list[tuple[int, int, int]] = []
         for row in circles:
-            new_row = _copy_row(row, {"tenant_id": new_tenant_id})
+            # Eingefrorener Stand (L2) gleich als solcher (Name des Ursprungs, Ursprung kommt vorher)
+            frozen = {"frozen_from_id": circle_map[row.frozen_from_id], "frozen_at": row.frozen_at} \
+                if row.frozen_from_id in circle_map and row.frozen_at is not None else {}
+            new_row = _copy_row(row, {"tenant_id": new_tenant_id, **later, **frozen})
             db.add(new_row)
             db.flush()
             circle_map[row.id] = new_row.id
@@ -761,9 +784,32 @@ class TenantCloneService:
             user_id = participant_map.get(member.user_id) if member.user_id is not None else None
             if role_id is None and user_id is None:
                 continue
-            db.add(CircleMember(tenant_id=new_tenant_id, circle_id=circle_map[member.circle_id], kind=member.kind, role_id=role_id, user_id=user_id))
+            db.add(CircleMember(tenant_id=new_tenant_id, circle_id=circle_map[member.circle_id], kind=member.kind, role_id=role_id, user_id=user_id,
+                                frozen=bool(member.frozen) and user_id is not None))
+            if member.source_id is not None and user_id is not None:
+                self._derived_circle_members.append((member.source_id, circle_map[member.circle_id], user_id))
         db.commit()
         return circle_map
+
+    def _clone_circle_sources(
+        self, db: Session, source_tenant_id: int, new_tenant_id: int, *, list_definition_map: dict[int, int], list_entry_map: dict[int, int],
+    ) -> None:
+        """Kreise aus Listen (1.16, L1): Quellen über die geklonten Listen (Spalten-Keys bleiben gleich)
+        und Mitglieder am Ziel neu rechnen."""
+        from app.services import circle_source_service
+
+        if not getattr(self, "_circle_rows", None):
+            return
+        circle_source_service.restore_sources(
+            db, new_tenant_id, circle_source_service.export_rows(db, source_tenant_id), list_map=list_definition_map,
+            entry_map=list_entry_map, circle_rows=self._circle_rows, circle_map=getattr(self, "_circle_map", {}),
+            derived_members=getattr(self, "_derived_circle_members", []),
+        )
+        # Hash der festen Personen über die neuen IDs (Wiederverwendung gleicher Stände, L2)
+        from app.services import circle_freeze
+
+        circle_freeze.rehash_tenant(db, new_tenant_id)
+        db.commit()
 
     def _mapped_circle(self, circle_id: int | None) -> int | None:
         """Kreis im neuen Mandanten. Ein Lesekreis ohne Gegenstück darf nie zu «kein Kreis» (= weiter
@@ -807,12 +853,35 @@ class TenantCloneService:
                 "spezial1_ids": remap_ids(row.spezial1_ids),
                 "spezial2_ids": remap_ids(row.spezial2_ids),
                 "spezial3_ids": remap_ids(row.spezial3_ids),
+                # Anwesenheit (1.16): Einladungskreis im neuen Mandanten (ohne Gegenstück: Vorgabe)
+                "invitation_circle_id": getattr(self, "_circle_map", {}).get(row.invitation_circle_id) if row.invitation_circle_id else None,
+                "attendance_closed_by": participant_map.get(row.attendance_closed_by) if row.attendance_closed_by else None,
             })
             db.add(new_row)
             db.flush()
             id_map[row.id] = new_row.id
         db.commit()
+        self._clone_event_attendance(db, event_map=id_map, participant_map=participant_map)
         return id_map
+
+    def _clone_event_attendance(self, db: Session, *, event_map: dict[int, int], participant_map: dict[int, int]) -> None:
+        """Anwesenheit pro Termin (1.16): Zeilen mit Rückmeldung und Status. Abmeldegründe (Notizen
+        mit möglichen Gesundheitsangaben) werden bewusst nicht kopiert."""
+        if not event_map:
+            return
+        rows = db.scalars(select(EventAttendance).where(EventAttendance.event_id.in_(event_map.keys())).order_by(EventAttendance.id)).all()
+        for row in rows:
+            new_event_id = event_map.get(row.event_id)
+            if new_event_id is None:
+                continue
+            db.add(_copy_row(row, {
+                "tenant_id": db.scalar(select(Event.tenant_id).where(Event.id == new_event_id)),
+                "event_id": new_event_id,
+                "participant_id": participant_map.get(row.participant_id) if row.participant_id else None,
+                "rsvp_by": participant_map.get(row.rsvp_by) if row.rsvp_by else None,
+                "status_by": participant_map.get(row.status_by) if row.status_by else None,
+            }))
+        db.commit()
 
     def _clone_event_cycles(self, db: Session, *, event_map: dict[int, int], cycle_config_map: dict[int, int]) -> None:
         if not event_map:
@@ -1214,9 +1283,22 @@ class TenantCloneService:
             db.add(_copy_row(row, {"protocol_element_block_id": new_block_id, "stored_file_id": new_stored_file_id}))
         db.commit()
 
+    def _clone_finance_receipts(
+        self, db: Session, *, source_tenant_id: int, new_tenant_id: int,
+        finance_transaction_map: dict[int, int], stored_file_map: dict[int, int],
+    ) -> None:
+        """Belege an Buchungen (1.16): Verknüpfung auf die kopierte Buchung und Datei."""
+        for row in db.scalars(select(FinanceReceipt).where(FinanceReceipt.tenant_id == source_tenant_id)).all():
+            transaction_id = finance_transaction_map.get(row.transaction_id)
+            stored_file_id = stored_file_map.get(row.stored_file_id)
+            if transaction_id is None or stored_file_id is None:
+                continue
+            db.add(FinanceReceipt(tenant_id=new_tenant_id, transaction_id=transaction_id, stored_file_id=stored_file_id, created_by=None))
+        db.commit()
+
     def _clone_finance_transactions(
         self, db: Session, *, finance_account_map: dict[int, int], protocol_map: dict[int, int],
-        source_tenant_id: int, new_tenant_id: int,
+        source_tenant_id: int, new_tenant_id: int, event_map: dict[int, int] | None = None,
     ) -> dict[int, int]:
         if not finance_account_map:
             return {}
@@ -1238,6 +1320,8 @@ class TenantCloneService:
                 "category_id": category_map.get(row.category_id) if row.category_id else None,
                 "reversal_of_id": id_map.get(row.reversal_of_id) if row.reversal_of_id else None,
                 "reversal_reason": row.reversal_reason if row.reversal_of_id and id_map.get(row.reversal_of_id) else None,
+                # Termin (1.16): auf den kopierten Termin umschlüsseln, nie die ID der Quelle behalten
+                "event_id": (event_map or {}).get(row.event_id) if row.event_id else None,
             })
             db.add(new_row)
             db.flush()

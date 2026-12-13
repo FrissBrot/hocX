@@ -94,6 +94,10 @@ export type CircleMember = {
   system_key: RoleRef["system_key"];
   /** Ohne «Sitzungen ansehen» (meetings.read): liest erst mit diesem Recht */
   lacks_read: boolean;
+  /** 1.16 (L1): aus der Quelle des Kreises (Liste), in der Verwaltung nicht einzeln änderbar */
+  from_source?: boolean;
+  /** 1.16 (L1): Person ohne Login - geführt, beim Lesen ohne Wirkung */
+  lacks_login?: boolean;
 };
 
 /** Kreis / Lesekreis (1.15, K2) */
@@ -111,6 +115,68 @@ export type CircleRead = {
   members: CircleMember[];
   protocol_count: number;
   template_count: number;
+  /** 1.16 (L1): Quelle der Mitglieder (Liste); null = nur von Hand. Ohne Kreis-Recht nur Art und Listenname. */
+  source?: CircleSourceRead | null;
+  /** Gruppenliste: Eintrag, aus dem der Kreis stammt */
+  source_entry_id?: string | null;
+  /** Eingefrorene Kopie beim Abschluss (Paket L2): nicht wählbar */
+  frozen?: boolean;
+  frozen_at?: string | null;
+  frozen_from_id?: string | null;
+};
+
+/** Kreise aus Listen (1.16, L1, backend schemas/circle_source.py). Spalten über ihren Key. */
+export type CircleSourceKind = "list_column" | "list_entries";
+
+export type CircleSourceCircleRef = { id: string; name: string; archived: boolean; entry_id: string | null };
+
+export type CircleSourceRead = {
+  id: string;
+  kind: CircleSourceKind;
+  /** null = Quelle fehlt (Import ohne die Liste): die Kreise behalten die letzten Mitglieder */
+  list_id: string | null;
+  list_name: string | null;
+  person_column: string | null;
+  label_column: string | null;
+  filter_column: string | null;
+  filter_value: string | null;
+  missing: boolean;
+  last_synced_at: string | null;
+  circles: CircleSourceCircleRef[];
+};
+
+export type CircleSourcePerson = { id: string; display_name: string; lacks_read: boolean; lacks_login: boolean };
+
+export type CircleSourcePreview = {
+  circles: { name: string; entry_id: string | null; existing_circle_id: string | null; people: CircleSourcePerson[] }[];
+  people_count: number;
+  lacks_read_count: number;
+  lacks_login_count: number;
+  /** «N Personen können diese Liste bearbeiten» */
+  list_editor_count: number;
+};
+
+export type CircleSourceSyncResult = { circles: number; added: number; removed: number; created: number; archived: number };
+
+/** Eintrag im Reiter «Verlauf» eines Kreises (aus dem Audit-Log) */
+export type CircleHistoryEntry = {
+  at: string;
+  action: string;
+  actor_name: string | null;
+  /** Personen als public_id */
+  added: string[];
+  removed: string[];
+  reason: string | null;
+  details: Record<string, unknown>;
+};
+
+/** Kennzeichen an einer Liste (GET /api/list-circle-bindings): steuert diese Kreise */
+export type ListCircleBinding = {
+  list_id: string;
+  circles: CircleSourceCircleRef[];
+  /** Spalten-Keys, die eine Quelle benutzt (Löschen/Typwechsel gesperrt) */
+  columns: string[];
+  requires_mfa: boolean;
 };
 
 /** Vorschau-Endpunkt der Benutzerverwaltung - «Ansehen als …» (Plan «Berechtigungen», Phase 7), nur lesend */
@@ -336,6 +402,9 @@ export type SubmissionAccessMode = "internal" | "link";
 export type SubmissionAssignment = {
   id: string;
   tenant_id: string;
+  // Klassifizierung (1.16, K5): gewählte Stufe und Mindeststufe; Abgabe-Dateien erben die wirksame
+  classification?: number;
+  classification_min?: number;
   title: string;
   description: string | null;
   public_slug: string;
@@ -701,6 +770,10 @@ export type FileOverviewItem = {
   scan_status?: string;
   // Markierung «Geteilt» (1.15): ein aktiver geteilter Link zeigt diese Datei gerade.
   shared_by_link?: boolean;
+  // Klassifizierung (1.16, K5): wirksame Stufe (0 öffentlich, 1 intern, 2 vertraulich);
+  // classification_context: "protocol"/"export" = folgt dem Protokoll bzw. Export (nicht änderbar)
+  classification?: number;
+  classification_context?: "protocol" | "export" | null;
   // Logisches Dokument (PDF-Ansicht, Status, Versionen) - fehlt/null bei Bildern, ZIPs usw.
   document?: DocumentSummary | null;
   // Every album this file belongs to (only populated on the unscoped GET /files listing).
@@ -748,6 +821,8 @@ export type PhotoAlbum = {
   is_shared: boolean;
   // Markierung «Geteilt» (1.15): aktiver geteilter Link der eigenen Organisation auf das Album.
   shared_by_link?: boolean;
+  // Klassifizierung (1.16, K5): Stufe des Albums = Album-Standard für neue Bilder
+  classification?: number;
   // Nur für den Besitzer: automatisch einsortierte Fotos, die noch freigegeben werden müssen.
   pending_share_count: number;
 };
@@ -2140,6 +2215,11 @@ export type EventSummary = {
   /** Aus einer externen Quelle verwaltet (OpenHolidays bzw. hitobito-Anlass); managed false = von Hand
    * geändert bzw. Verknüpfung aufgehoben. Nur hitobito: gesperrte Felder, Zustand, Zahlen. */
   integration_source?: EventIntegrationSource | null;
+  /** Anwesenheit pro Termin (1.16): Schalter, Einladungskreis (null = Vorgabe), Frist, abgeschlossen. */
+  attendance_enabled?: boolean;
+  invitation_circle_id?: string | null;
+  rsvp_deadline_hours?: number | null;
+  attendance_closed_at?: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -2326,6 +2406,10 @@ export type ProtocolSummary = {
   tenant_id?: string;
   /** Lesekreis (1.15, K2): nur Mitglieder lesen, und erst abgeschlossen; null = bisherige Regel */
   reading_circle_id?: string | null;
+  /** 1.16 (L2): Stand der eingefrorenen Listen-Mitglieder beim Abschluss (nur wenn das Backend es liefert) */
+  reading_circle_frozen_at?: string | null;
+  /** 1.16 (L2): Name des Lesekreises (auch eines eingefrorenen Stands; nur wer Kreise zur Auswahl sieht) */
+  reading_circle_name?: string | null;
   /** Klassifizierung (1.15, K3): gewählte Stufe und Mindeststufe aus dem Inhalt; wirksam = Maximum */
   classification?: number;
   classification_min?: number;
@@ -2374,6 +2458,12 @@ export type NextSessionInfo = {
   /** Ohne Protokoll-Daten: höchstens die eigene An-/Abmeldung */
   entries: NextSessionAttendanceEntry[];
   slot?: NextSessionSlot | null;
+  /** Anwesenheit pro Termin (1.16): eigene Rückmeldung zum Termin der Sitzung */
+  event_id?: string | null;
+  invited?: boolean;
+  my_rsvp?: "accepted" | "declined" | null;
+  my_rsvp_late?: boolean;
+  can_respond?: boolean;
 };
 
 export type ElementDefinitionBlock = {
@@ -2545,6 +2635,21 @@ export type TodoCollectiveMember = {
   fine_running?: boolean | null;
   /** Betrag der laufenden Busse in CHF; nur mit Kassen-/Berichtsrecht (finances.read, reports.personal), sonst null */
   fine_running_amount?: number | null;
+  /** 1.16 T1: eigene Frist der Person statt der gemeinsamen */
+  due_is_own?: boolean;
+  /** 1.16 T1: zuletzt von Hand erinnert (ISO) und von wem (Name) */
+  last_reminded_at?: string | null;
+  last_reminded_by?: string | null;
+};
+
+/** POST /api/protocol-todos/{id}/remind (1.16 T1) */
+export type TodoReminderResult = {
+  reminded: number;
+  too_soon: number;
+  limited: number;
+  retry_at: string | null;
+  /** Sammelpendenz nach dem Erinnern (bei Personen einer Sammelpendenz), sonst null */
+  todo: TodoListItem | null;
 };
 
 // Notizen und verknüpfte Dateien eines Todos - nur im Todo-Popup (GET/PUT
@@ -2784,6 +2889,61 @@ export type FinanceTransaction = {
   fiscal_year_closed?: boolean;
   /** Versionsprüfung beim Ändern (1.15, E12): mit PATCH zurücksenden. */
   lock_version?: number;
+  /** Termin der Buchung (1.16). Titel/Datum nur, wenn die Person den Termin sieht. */
+  event_id?: string | null;
+  event_title?: string | null;
+  event_date?: string | null;
+  /** Anzahl der für die Person sichtbaren Belege (1.16). */
+  receipt_count?: number;
+};
+
+/** Beleg einer Buchung (GET /api/finance/transactions/{id}/receipts, 1.16). */
+export type FinanceReceipt = {
+  id: string;
+  transaction_id: string;
+  file_name: string;
+  mime_type: string | null;
+  size_bytes: number | null;
+  /** pending (Virenprüfung läuft), clean, infected, error - nur «clean» ist abrufbar */
+  scan_status: string;
+  is_image: boolean;
+  /** Klassifizierung (K5): 1 intern, 2 vertraulich */
+  classification: number;
+  created_at: string;
+  created_by_name: string | null;
+  /** false an abgeschlossenen/stornierten Buchungen (nur ergänzen) */
+  deletable: boolean;
+};
+
+export type FinanceReceiptUploadResult = {
+  created: FinanceReceipt[];
+  rejected: { name: string; code: string | null; params: Record<string, string | number> }[];
+};
+
+/** Termin in der Auswahl an der Buchung (GET /api/finance/event-options, 1.16). */
+export type FinanceEventOption = {
+  id: string;
+  title: string;
+  event_date: string;
+  event_end_date: string | null;
+  is_cancelled: boolean;
+};
+
+/** Abrechnung je Termin (GET /api/finance/events/{id}/settlement, 1.16). */
+export type EventSettlement = {
+  event: FinanceEventOption;
+  accounts: {
+    account_id: string;
+    account_name: string;
+    currency_label: string;
+    income: number;
+    expenses: number;
+    net: number;
+    transactions: FinanceTransaction[];
+  }[];
+  /** Summen je Währung (keine Umrechnung) */
+  totals: { currency_label: string; income: number; expenses: number; net: number }[];
+  transaction_count: number;
 };
 
 /** Kategorie = Ertrags-/Aufwandkonto des Hauptbuchs (GET /api/finance/categories, 1.13). Ohne
@@ -3922,7 +4082,7 @@ export type EmailSettingsWrite = {
   email_link_base_url: string | null;
 };
 
-export type NotificationCategory = "todo_new" | "todo_reminders" | "todo_submissions" | "fines" | "submission_changes" | "exports" | "security_logins" | "imports" | "integrations" | "platform_announcements" | "claude_access" | "setup_reminders" | "account" | "platform_notices" | "storage_alerts";
+export type NotificationCategory = "todo_new" | "todo_reminders" | "todo_submissions" | "fines" | "submission_changes" | "exports" | "security_logins" | "imports" | "integrations" | "platform_announcements" | "claude_access" | "setup_reminders" | "account" | "platform_notices" | "storage_alerts" | "circle_changes";
 
 export type NotificationPreference = {
   /** Katalog-Schlüssel (backend/app/notifications/catalog.py), auch Kategorien anderer Pakete */

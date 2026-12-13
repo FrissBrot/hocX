@@ -104,7 +104,9 @@ def _rows(db: Session, statement: str, params: dict[str, Any]) -> list:
     return list(db.execute(sql(statement), params).mappings().all())
 
 
-def collect(db: Session, person: AppUser, *, mentions: MentionAccess | None = None) -> dict[str, list[dict[str, Any]]]:
+def collect(
+    db: Session, person: AppUser, *, mentions: MentionAccess | None = None, absence_reasons: bool = False,
+) -> dict[str, list[dict[str, Any]]]:
     """Alle Daten der Person, gegliedert nach Bereich. Werte sind JSON-fähig oder date/datetime.
     Erwähnungen nur mit ``mentions`` (wer die Auskunft auslöst, siehe MentionAccess)."""
     pid, tenant_id = person.id, person.tenant_id
@@ -141,6 +143,18 @@ def collect(db: Session, person: AppUser, *, mentions: MentionAccess | None = No
                 title = row["title"] if _content_readable(mentions, row["protocol_id"], row["protocol_status"]) else None
                 data["attendance"].append({"protocol": row["protocol_number"], "title": title, "date": row["protocol_date"],
                                            "status": entry.get("status")})
+    # Anwesenheit pro Termin (1.16): eigene Rückmeldungen und Status. Den Abmeldegrund (mögliche
+    # Gesundheitsangaben) nur in der Selbstauskunft bzw. für wer die Anwesenheit erfasst
+    # (absence_reasons), nie in einer formellen Auskunft durch Dritte ohne dieses Recht.
+    data["event_attendance"] = [dict(row) for row in _rows(db, """
+        SELECT ev.event_date AS date, ev.title, a.rsvp, a.rsvp_at, a.status,
+               CASE WHEN :reasons THEN r.category END AS category, CASE WHEN :reasons THEN r.note END AS note
+        FROM event_attendance a
+        JOIN event ev ON ev.id = a.event_id AND ev.tenant_id = a.tenant_id
+        LEFT JOIN event_attendance_reason r ON r.attendance_id = a.id AND r.tenant_id = a.tenant_id
+        WHERE a.tenant_id = :tenant_id AND a.participant_id = :pid
+        ORDER BY ev.event_date, ev.id
+    """, {**params, "reasons": absence_reasons})]
     data["membership_changes"] = []
     for row in _rows(db, """
         SELECT p.protocol_number, p.protocol_date, b.configuration_snapshot_json AS config
@@ -624,6 +638,7 @@ def _mentions(db: Session, person: AppUser, access: MentionAccess) -> list[dict[
 _SECTIONS: dict[str, list[str]] = {
     "person": ["first_name", "last_name", "display_name", "email", "role", "login_enabled", "is_active", "joined_at", "left_at", "preferred_language", "created_at", "fine_tariff"],
     "attendance": ["protocol", "title", "date", "status"],
+    "event_attendance": ["date", "title", "rsvp", "rsvp_at", "status", "category", "note"],
     "membership_changes": ["protocol", "type", "date"],
     "fines": ["protocol", "date", "type", "amount", "currency", "status", "collected_at", "delete_comment"],
     "todo_fines": ["task", "due_date", "completed_on", "days_late", "rule", "tariff", "amount", "currency", "status", "collected_at", "delete_comment"],
@@ -732,7 +747,8 @@ def respond(db: Session, person: AppUser, *, password: str, actor, self_export: 
     else:
         require_permission(actor, P.PARTICIPANTS_EXPORT)
         access = FORMAL_REQUEST
-    data = collect(db, person, mentions=access)
+    reasons = self_export or person.id == actor.user_id or actor.can(P.ATTENDANCE_MANAGE)
+    data = collect(db, person, mentions=access, absence_reasons=reasons)
     try:
         archive, filename = _write_archive(db, person, data, password=password, language=actor.preferred_language)
     except ValueError as exc:

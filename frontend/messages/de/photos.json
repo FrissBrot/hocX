@@ -173,7 +173,8 @@
       "groupCycle": "Zyklus · {name}",
       "groupElement": "Abgabe · {assignment} – {element}",
       "groupEvent": "Termin · {name} ({date})"
-    }
+    },
+    "classificationAction": "Stufe"
   },
   "dateGroups": {
     "groupCount": "· {count, plural, one {# Foto} other {# Fotos}}",

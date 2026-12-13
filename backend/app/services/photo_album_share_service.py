@@ -30,8 +30,19 @@ from sqlalchemy.orm import Session
 
 from app.core.trash_scope import not_trashed_public_id
 from app.models.entities import PhotoAlbum, PhotoAlbumItem, PhotoAlbumTenantShare, ShareLink, StoredFile, Tenant
-from app.services import tenant_trust_service
+from app.services import content_access, tenant_trust_service
 from app.services.tenant_service import build_tenant_profile_image_url
+
+
+def partner_level_ok(album: PhotoAlbum) -> bool:
+    """Klassifizierung (K5): Partner-Organisationen sehen ein Album höchstens bis «intern» (Kanal
+    share, wie geteilte Links) - ein vertrauliches Album bleibt im eigenen Mandanten."""
+    return content_access.effective_level(album.classification, album.classification_min) <= content_access.INTERNAL
+
+
+def partner_level_clause():
+    """SQL-Form von ``partner_level_ok`` auf PhotoAlbum."""
+    return content_access.effective_level_expr(PhotoAlbum) <= content_access.INTERNAL
 
 
 class AlbumShareError(Exception):
@@ -58,6 +69,9 @@ def get_accessible_album(db: Session, album_id: uuid.UUID, tenant_id: int) -> Ph
     single access check every album/album-item/share-link route should go through."""
     album = db.get(PhotoAlbum, album_id)
     if album is None or tenant_id not in accessible_tenant_ids_for_album(db, album_id):
+        return None
+    if album.tenant_id != tenant_id and not partner_level_ok(album):
+        # Hochgestuftes Album: für Partner wie unbekannt (K5)
         return None
     return album
 
@@ -87,9 +101,13 @@ def accessible_album_ids_for_tenant(db: Session, tenant_id: int) -> list[uuid.UU
     the counterpart list_albums_with_stats unions with the tenant's own albums."""
     return list(
         db.scalars(
-            select(PhotoAlbumTenantShare.album_id).where(
+            select(PhotoAlbumTenantShare.album_id)
+            .join(PhotoAlbum, PhotoAlbum.id == PhotoAlbumTenantShare.album_id)
+            .where(
                 PhotoAlbumTenantShare.tenant_id == tenant_id,
                 PhotoAlbumTenantShare.status == "accepted",
+                # Klassifizierung (K5): vertrauliche Alben sieht der Partner nicht
+                partner_level_clause(),
             )
         )
     )
@@ -162,7 +180,7 @@ class PendingReleaseRow:
 
 
 def list_pending_releases(
-    db: Session, tenant_id: int, *, readable_assignment_ids: set[int] | None = None
+    db: Session, tenant_id: int, *, readable_assignment_ids: set[int] | None = None, max_level: int | None = None,
 ) -> list[PendingReleaseRow]:
     """Eigene, aktuell geteilte Alben mit noch nicht freigegebenen Fotos - fuer den Hinweis
     auf der Fotos-Seite. Mit Reichweite «nur zugewiesene» (Phase 4/5) fehlen automatische Alben
@@ -176,6 +194,9 @@ def list_pending_releases(
             not_trashed_public_id(PhotoAlbumItem.file_id),  # Papierkorb-Fotos gibt man nicht frei
         )
     )
+    if max_level is not None:
+        # Klassifizierung (K5): Alben über der Clearance nicht nennen
+        query = query.where(content_access.effective_level_expr(PhotoAlbum) <= max_level)
     if readable_assignment_ids is not None:
         from app.services.context_visibility_service import abgabe_scope_clause
 
@@ -272,6 +293,9 @@ def invite(
     zur manuellen Freigabe nur vorgemerkt (share_pending, siehe release_pending)."""
     if target_tenant_id == album.tenant_id:
         raise AlbumShareError("Dieser Mandant besitzt das Album bereits.")
+    if not partner_level_ok(album):
+        # Klassifizierung (K5): «vertraulich» verlässt die eigene Organisation nicht
+        raise AlbumShareError("Vertrauliche Alben lassen sich nicht mit anderen Organisationen teilen.")
     existing = db.get(PhotoAlbumTenantShare, {"album_id": album.id, "tenant_id": target_tenant_id})
     if existing is not None:
         raise AlbumShareError("Für diesen Mandanten besteht bereits eine Freigabe oder Anfrage.")

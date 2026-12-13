@@ -274,7 +274,9 @@ def test_preferences_default_on_and_scoped_to_own_account(db, club):
     other_tenant = make_tenant(db, "Anderer Verein")
     result = notification_preferences.read(db, club["anna"].id, club["tenant"].id)
     # «account» (1.11): Mail fest, nur der Kanal «In hocX» ist wählbar
-    assert {p.category: p.enabled for p in result.preferences} == {"todo_new": True, "todo_reminders": True, "todo_submissions": True, "fines": True, "exports": True, "security_logins": True, "setup_reminders": True, "account": True}
+    assert {p.category: p.enabled for p in result.preferences} == {"todo_new": True, "todo_reminders": True, "todo_submissions": True, "fines": True, "exports": True, "security_logins": True, "setup_reminders": True, "account": True,
+        # Termine und Anwesenheit (1.16): wie die übrigen Kategorien standardmässig an
+        "events": True}
     assert [p.category for p in result.preferences if p.mail_locked] == ["account"]
     notification_preferences.write(
         db, club["anna"].id, club["tenant"].id,
@@ -282,7 +284,7 @@ def test_preferences_default_on_and_scoped_to_own_account(db, club):
     )
     assert {p.category: p.enabled for p in notification_preferences.read(db, club["anna"].id, club["tenant"].id).preferences}["todo_reminders"] is False
     # Unter einem anderen Mandanten gibt es diese Einstellung nicht
-    assert all(p.enabled for p in notification_preferences.read(db, club["anna"].id, other_tenant.id).preferences)
+    assert all(p.enabled for p in notification_preferences.read(db, club["anna"].id, other_tenant.id).preferences )
 
 
 def test_email_settings_keep_password_secret_and_validate(db, sent):

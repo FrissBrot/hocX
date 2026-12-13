@@ -20,7 +20,7 @@ from app.schemas.participant import ParticipantNameRead
 from app.services.block_config_shape import bigint_digits
 from app.services import public_id_service, tabular_import
 from app.services.tabular_import import TabularImportError
-from app.services.event_service import EventService, ManagedFieldsError, StaleEventVersionError
+from app.services.event_service import EventHasProtocolError, EventService, ManagedFieldsError, StaleEventVersionError
 from app.services.field_conflicts import raise_on_conflict
 from app.services.submission_service import SubmissionService
 from app.services import event_sources
@@ -395,6 +395,11 @@ def delete_event(
     deleted_internal_id = current.id
     try:
         deleted = service.delete_event(db, current.id)
+    except EventHasProtocolError:
+        # Kuratiert (1.16, Q4): Termin trägt ein Protokoll - erst das Protokoll löschen
+        raise HTTPException(
+            status_code=409, detail={"code": "event_has_protocol", "message": "Der Termin gehört zu einem Protokoll."},
+        ) from None
     except SQLAlchemyError as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail="Event could not be deleted") from exc

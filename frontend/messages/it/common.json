@@ -234,7 +234,8 @@
     "document_designer": "Designer di documenti",
     "fines": "Multe",
     "todo_fines": "Multe per compiti",
-    "claude_access": "Accesso Claude"
+    "claude_access": "Accesso Claude",
+    "assistant": "Assistente IA"
   },
   "featureDescriptions": {
     "finance": "Cassa e multe",
@@ -247,7 +248,8 @@
     "document_designer": "Progettare modelli e blocchi di documenti propri nel Document Studio",
     "fines": "Multe per presenze e attività con tariffe, elenco multe e incasso",
     "todo_fines": "Multe per attività completate in ritardo, secondo regole e tariffe",
-    "claude_access": "I membri possono collegare dati selezionati dell'organizzazione, in sola lettura, al proprio Claude"
+    "claude_access": "I membri possono collegare dati selezionati dell'organizzazione, in sola lettura, al proprio Claude",
+    "assistant": "Aiuto all'uso di hocX, fornito da un fornitore di IA europeo. Non vede alcun contenuto dell'organizzazione."
   },
   "featureNotice": {
     "readOnly": "«{name}» non fa più parte del suo abbonamento. I dati esistenti restano visibili, le modifiche sono bloccate.",
@@ -400,7 +402,8 @@
       "protocol_nextBlock": "Modificare il blocco successivo (anche nei campi)",
       "protocol_previousBlock": "Modificare il blocco precedente",
       "protocol_openAgenda": "Aprire o chiudere la nuova richiesta",
-      "protocol_openStatus": "Aprire o chiudere stato e collaborazione"
+      "protocol_openStatus": "Aprire o chiudere stato e collaborazione",
+      "global_assistant": "Aprire o chiudere l'assistente"
     }
   },
   "numberStepper": {

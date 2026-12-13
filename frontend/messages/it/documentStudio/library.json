@@ -308,6 +308,7 @@
     "due_until": "Scadenza fino al",
     "element_id": "Elemento (vuoto = tutti)",
     "event_filter": "Filtro appuntamenti",
+    "event_id": "Appuntamento (rendiconto)",
     "fields": "Campi firma",
     "file_id": "Immagine",
     "file_ids": "Immagini (vuoto = dal verbale)",

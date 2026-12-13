@@ -18,6 +18,7 @@ from app.models import (
     ProtocolImage,
     ProtocolTodo,
     ProtocolTodoFile,
+    FinanceReceipt,
     StoredFile,
     SubmissionAssignment,
     SubmissionUpload,
@@ -135,6 +136,11 @@ class TenantCleanupService:
                 tenant,
             )
             db.execute(delete(SubmissionAssignment).where(SubmissionAssignment.list_definition_id.in_(list_definition_ids)))
+            # Kreise aus Listen (1.16, L1): Bindungen lösen, Kreise behalten ihre Personen (von Hand) -
+            # die Fremdschlüssel der Quellen sperren das Löschen der Listen sonst
+            from app.services import circle_source_service
+
+            circle_source_service.release_all_for_cleanup(db, tenant_id)
             result = db.execute(delete(ListDefinition).where(ListDefinition.tenant_id == tenant_id))
             counts.lists_full = result.rowcount or 0
 
@@ -295,6 +301,8 @@ class TenantCleanupService:
                 ).exists(),
                 ~select(ProtocolTodoFile.stored_file_id).where(ProtocolTodoFile.stored_file_id == StoredFile.id).exists(),
                 ~select(DocumentExport.id).where(DocumentExport.stored_file_id == StoredFile.id).exists(),
+                # Belege an Buchungen (1.16) gehören zur Buchung
+                ~select(FinanceReceipt.id).where(FinanceReceipt.stored_file_id == StoredFile.id).exists(),
                 # Abspielkopie und Vorschau eines Galerie-Videos (0337) gehören zum Original
                 ~StoredFile.id.in_(video_companion_ids_sql()),
             )

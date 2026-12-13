@@ -322,7 +322,9 @@ def _not_bare_session_marker():
     und der ICS-Feed (EventRepository.list; 1.12.2, B-9)."""
     from app.models import Protocol
 
-    return or_(Event.is_session_marker.is_(False), exists().where(Protocol.event_id == Event.id))
+    from app.repositories.event_repository import visible_event_condition
+
+    return visible_event_condition()
 
 
 def _agenda(db: Session, user: CurrentUser) -> dict[str, Any]:

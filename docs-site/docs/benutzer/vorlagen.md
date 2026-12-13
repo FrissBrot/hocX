@@ -37,6 +37,14 @@ aus, nie rückwirkend auf bestehende (siehe [Snapshot-Prinzip](erste-schritte.md
 Unter **Einstellungen** legt **Standard-Lesekreis** fest, welchen [Lesekreis](rollen.md#lesekreise)
 neu erstellte Protokolle dieser Vorlage übernehmen.
 
+### Anwesenheit an den Terminen {#anwesenheit}
+
+Ebenfalls unter **Einstellungen**: **Anwesenheit erfassen, auch ohne Anwesenheitsblock**,
+**Eingeladen (zusätzlich zu den Teilnehmenden)** und **Abmelden bis**. Sie gelten als Vorgabe
+für die Termine der Protokolle dieser Vorlage und lassen sich am Termin ändern (siehe
+[Anwesenheit am Termin](termine.md#anwesenheit)). Mit einem Anwesenheitsblock in der Vorlage
+wird die Anwesenheit immer erfasst.
+
 ## Bausteinbibliothek {#bausteine}
 
 Unter *Bausteine* liegen wiederverwendbare Elemente mit ihren Blöcken. Ein Baustein lässt sich in

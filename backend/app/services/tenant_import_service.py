@@ -42,9 +42,11 @@ from app.core.security import hash_password
 from app.models import (
     Circle,
     CircleMember,
+    EventAttendance,
     AppUser,
     ProtocolTodoAssignee,
     ProtocolTodoFile,
+    FinanceReceipt,
     AgendaItem,
     TaskPackage,
     TaskPackageCycle,
@@ -155,7 +157,7 @@ from app.services.tenant_transfer_common import (
     replace_public_ids,
 )
 
-SUPPORTED_FORMAT_VERSIONS = {2, 3, 4, 5, 6, 7, 8, 9, 10, 11}  # 11: Kreise/Lesekreise; 10: Listen-Spalten (list_column, values_json; ältere über den v1-Adapter); 9: Rollen je Mandant (RBAC); 8: Baustein-Bibliothek (ältere Archive: is_library = TRUE); 7: Document Studio; 6: Dokumentenregister; 5: Dokument-Engine (Hausstile statt Dokumentvorlagen)  # 2: separate user_tenant_role table; 3: role on app_user
+SUPPORTED_FORMAT_VERSIONS = {2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13}  # 13: Anwesenheit pro Termin; 12: Kreise aus Listen (circle_source); 11: Kreise/Lesekreise; 10: Listen-Spalten (list_column, values_json; ältere über den v1-Adapter); 9: Rollen je Mandant (RBAC); 8: Baustein-Bibliothek (ältere Archive: is_library = TRUE); 7: Document Studio; 6: Dokumentenregister; 5: Dokument-Engine (Hausstile statt Dokumentvorlagen)  # 2: separate user_tenant_role table; 3: role on app_user
 
 # Zip-bomb guard, same idea as file_service.py's MAX_ZIP_ENTRIES/MAX_ZIP_TOTAL_BYTES for the
 # word-import ZIP upload, just scaled up: a full-tenant export can legitimately contain many
@@ -194,6 +196,16 @@ def validated_column_row(row: dict[str, Any]) -> dict[str, Any]:
         "sort_index": int(row.get("sort_index") or 0),
         "legacy_key": legacy_key,
     }
+
+
+def _imported_max_classification(raw: Any) -> int | None:
+    """Höchststufe einer Rolle aus dem Archiv: fehlt sie (ältere Exporte), gilt der Standard der
+    Rolle (None); ein ungültiger Wert weist den Import ab."""
+    if raw is None:
+        return None
+    if isinstance(raw, bool) or not isinstance(raw, int) or not 0 <= raw <= 2:
+        raise ValueError(f"Ungültige Höchststufe der Klassifizierung in tenant_role: {raw!r}")
+    return raw
 
 
 def _sniffed_import_mime(path: Path, name: str) -> str:
@@ -471,6 +483,7 @@ class TenantImportService:
         self._import_event_cycles(event_map, cycle_config_map)
         list_definition_map = self._import_list_definitions(new_tenant.id)
         list_entry_map = self._import_list_entries(list_definition_map, participant_map, event_map)
+        self._import_circle_sources(new_tenant.id, list_definition_map, list_entry_map)
         finance_account_map = self._import_simple(FinanceAccount, self._t("finance_account"), "finance_account", {"tenant_id": new_tenant.id})
         self._align_finance_currency(new_tenant)
         self._import_fine_tariff(new_tenant.id, finance_account_map)
@@ -534,7 +547,8 @@ class TenantImportService:
         self._import_protocol_images(protocol_element_block_map, stored_file_map)
         document_template_maps = self._import_document_templates(new_tenant.id, template_map, document_style_map)
         self._import_document_exports(new_tenant.id, protocol_map, stored_file_map, document_template_maps, document_style_map)
-        finance_transaction_map = self._import_finance_transactions(finance_account_map, protocol_map, new_tenant.id)
+        finance_transaction_map = self._import_finance_transactions(finance_account_map, protocol_map, new_tenant.id, event_map=event_map)
+        self._import_finance_receipts(new_tenant.id, finance_transaction_map, stored_file_map)
         self._import_attendance_fines(protocol_map, participant_map, finance_account_map, finance_transaction_map)
         task_package_item_map = self._import_task_packages(
             new_tenant.id, cycle_config_map=cycle_config_map, participant_map=participant_map,
@@ -664,11 +678,26 @@ class TenantImportService:
         Personen (participant_map); was sich nicht abbilden lässt, fällt mit Warnung weg - der Kreis
         wird enger, nie weiter."""
         circle_map: dict[int, int] = {}
+        # Quelle, Eintrag und eingefrorener Stand (1.16, L1) erst nach den Listen (_import_circle_sources)
+        later = {"source_id": None, "source_entry_id": None, "frozen_from_id": None, "frozen_at": None, "member_hash": None}
+        self._derived_circle_members: list[tuple[int, int, int]] = []
+        frozen_circles: set[int] = set()
         for row in self._t("circle"):
-            circle = self._build(Circle, self._resolve_row("circle", row), {"tenant_id": new_tenant_id, "created_by": None})
+            frozen = {}
+            if row.get("frozen_from_id") in circle_map and row.get("frozen_at"):
+                # Eingefrorener Stand (L2) gleich als solcher: er trägt den Namen seines Ursprungs, den
+                # der eindeutige Namensindex nur bei eingefrorenen Kreisen zulässt (Ursprung kommt vorher)
+                frozen = {"frozen_from_id": circle_map[row["frozen_from_id"]], "frozen_at": self._frozen_at(row["frozen_at"])}
+            elif row.get("frozen_from_id") is not None:
+                # Ursprung fehlt im Archiv: als gewöhnlicher Kreis mit eindeutigem Namen (behält die Personen)
+                frozen = {"name": f"{str(row.get('name') or 'Kreis').strip()[:100]} ({row.get('id')})"}
+                self.warnings.append(f"Kreis {row.get('id')}: Ursprung des eingefrorenen Stands fehlt im Export, als eigener Kreis übernommen.")
+            circle = self._build(Circle, self._resolve_row("circle", row), {"tenant_id": new_tenant_id, "created_by": None, **later, **frozen})
             self.db.add(circle)
             self.db.flush()
             circle_map[row["id"]] = circle.id
+            if "frozen_from_id" in frozen:
+                frozen_circles.add(circle.id)
         role_map = getattr(self, "_role_map", {})
         for row in self._t("circle_member"):
             circle_id = circle_map.get(row.get("circle_id"))
@@ -678,9 +707,38 @@ class TenantImportService:
             if circle_id is None or (role_id is None and user_id is None):
                 self.warnings.append(f"Kreis-Mitglied {row.get('id')}: Rolle oder Person fehlt im Export, übersprungen.")
                 continue
-            self.db.add(CircleMember(tenant_id=new_tenant_id, circle_id=circle_id, kind=kind, role_id=role_id, user_id=user_id))
+            self.db.add(CircleMember(tenant_id=new_tenant_id, circle_id=circle_id, kind=kind, role_id=role_id, user_id=user_id,
+                                     frozen=bool(row.get("frozen")) and kind == "user" and row.get("source_id") is None
+                                     and circle_id in frozen_circles))
+            if row.get("source_id") is not None and user_id is not None:
+                self._derived_circle_members.append((row["source_id"], circle_id, user_id))
         self.db.commit()
         return circle_map
+
+    @staticmethod
+    def _frozen_at(value):
+        from datetime import datetime
+
+        return datetime.fromisoformat(value) if isinstance(value, str) else value
+
+    def _import_circle_sources(self, new_tenant_id: int, list_definition_map: dict[int, int], list_entry_map: dict[int, int]) -> None:
+        """Kreise aus Listen (Format 12+): Quellen über die importierten Listen und Spalten-Keys
+        wiederherstellen, Mitglieder am Ziel neu rechnen. Fehlt die Liste, behält der Kreis die
+        letzten Mitglieder (Quelle fehlt) - er wird nie weiter."""
+        from app.services import circle_source_service
+
+        if not self._t("circle"):
+            return
+        circle_source_service.restore_sources(
+            self.db, new_tenant_id, self._t("circle_source"), list_map=list_definition_map, entry_map=list_entry_map,
+            circle_rows=self._t("circle"), circle_map=getattr(self, "_circle_map", {}),
+            derived_members=getattr(self, "_derived_circle_members", []), warnings=self.warnings,
+        )
+        # Hash der festen Personen über die neuen IDs (Wiederverwendung gleicher Stände, L2)
+        from app.services import circle_freeze
+
+        circle_freeze.rehash_tenant(self.db, new_tenant_id)
+        self.db.commit()
 
     def _imported_reading_circle(self, new_tenant_id: int, old_id: int | None) -> int | None:
         """Lesekreis eines importierten Protokolls. Fehlt der Kreis im Archiv, wird er nie zu «kein
@@ -727,7 +785,7 @@ class TenantImportService:
                 require_mfa=bool(row.get("require_mfa")),
                 scopes=row.get("permission_scopes") or {},
                 # Höchststufe der Klassifizierung (1.15); ältere Exporte ohne Angabe: Standard der Rolle
-                max_classification=row.get("max_classification") if isinstance(row.get("max_classification"), int) else None,
+                max_classification=_imported_max_classification(row.get("max_classification")),
             )
             self._role_map[row["id"]] = role.id
         self.db.commit()
@@ -1286,10 +1344,16 @@ class TenantImportService:
             if new_protocol_id is None or row.get("export_format") != "pdf":
                 continue
             old_file_id = row.get("generated_file_id")
+            # Altarchiv ohne Stufe: das PDF erbt die Stufe seines Protokolls (nie herabstufen)
+            protocol_level = self.db.execute(
+                select(Protocol.classification, Protocol.classification_min).where(Protocol.id == new_protocol_id)
+            ).one_or_none()
             self.db.add(DocumentExport(
                 tenant_id=new_tenant_id,
                 protocol_id=new_protocol_id,
                 document_type="protocol",
+                classification=protocol_level.classification if protocol_level else 1,
+                classification_min=protocol_level.classification_min if protocol_level else 0,
                 stored_file_id=stored_file_map.get(old_file_id) if old_file_id else None,
             ))
         self.db.commit()
@@ -1358,12 +1422,30 @@ class TenantImportService:
                 "spezial1_ids": remap_ids(data.get("spezial1_ids")),
                 "spezial2_ids": remap_ids(data.get("spezial2_ids")),
                 "spezial3_ids": remap_ids(data.get("spezial3_ids")),
+                # Anwesenheit (1.16, Format 12): Kreis im neuen Mandanten, ohne Gegenstück die Vorgabe
+                "invitation_circle_id": getattr(self, "_circle_map", {}).get(data["invitation_circle_id"]) if data.get("invitation_circle_id") else None,
+                "attendance_closed_by": None,
             })
             self.db.add(new_row)
             self.db.flush()
             id_map[row["id"]] = new_row.id
         self.db.commit()
+        self._import_event_attendance(new_tenant_id, id_map, participant_map)
         return id_map
+
+    def _import_event_attendance(self, new_tenant_id: int, event_map: dict[int, int], participant_map: dict[int, int]) -> None:
+        """Format 12+: Zeilen der Anwesenheit pro Termin (ohne Abmeldegründe, die exportiert hocX nicht)."""
+        for row in self._t("event_attendance"):
+            event_id = event_map.get(row.get("event_id"))
+            if event_id is None:
+                continue
+            data = self._resolve_row("event_attendance", row)
+            self.db.add(self._build(EventAttendance, data, {
+                "tenant_id": new_tenant_id, "event_id": event_id,
+                "participant_id": participant_map.get(data["participant_id"]) if data.get("participant_id") else None,
+                "rsvp_by": None, "status_by": None,
+            }))
+        self.db.commit()
 
     def _import_event_cycles(self, event_map: dict[int, int], cycle_config_map: dict[int, int]) -> None:
         for row in self._t("event_cycle"):
@@ -1462,6 +1544,8 @@ class TenantImportService:
                 "fine_account_id": finance_account_map.get(data["fine_account_id"]) if data.get("fine_account_id") else None,
                 # Standard-Lesekreis (1.15); ohne Gegenstück kein Standard (betrifft nur neue Protokolle)
                 "default_reading_circle_id": self._circle_map.get(data["default_reading_circle_id"]) if data.get("default_reading_circle_id") else None,
+                "default_invitation_circle_id": self._circle_map.get(data["default_invitation_circle_id"])
+                if data.get("default_invitation_circle_id") else None,
             })
             self.db.add(new_row)
             self.db.flush()
@@ -2022,8 +2106,22 @@ class TenantImportService:
             self.db.add(self._build(ProtocolImage, row, {"protocol_element_block_id": new_block_id, "stored_file_id": new_stored_file_id}))
         self.db.commit()
 
+    def _import_finance_receipts(self, new_tenant_id: int, finance_transaction_map: dict[int, int], stored_file_map: dict[int, int]) -> None:
+        """Belege an Buchungen (1.16): nur, wenn Buchung und Datei übernommen wurden; wer hochgeladen
+        hat, bleibt leer (Konten des Archivs sind hier andere)."""
+        for row in self._t("finance_receipt"):
+            transaction_id = finance_transaction_map.get(row.get("transaction_id"))
+            stored_file_id = stored_file_map.get(row.get("stored_file_id"))
+            if transaction_id is None or stored_file_id is None:
+                continue
+            self.db.add(self._build(FinanceReceipt, row, {
+                "tenant_id": new_tenant_id, "transaction_id": transaction_id, "stored_file_id": stored_file_id, "created_by": None,
+            }))
+        self.db.commit()
+
     def _import_finance_transactions(
-        self, finance_account_map: dict[int, int], protocol_map: dict[int, int], new_tenant_id: int
+        self, finance_account_map: dict[int, int], protocol_map: dict[int, int], new_tenant_id: int,
+        *, event_map: dict[int, int] | None = None,
     ) -> dict[int, int]:
         category_map = self._import_ledger_categories(new_tenant_id)
         self._ledger_category_map = category_map
@@ -2040,6 +2138,9 @@ class TenantImportService:
                 "category_id": category_map.get(row["category_id"]) if row.get("category_id") else None,
                 "reversal_of_id": reversal_of,
                 "reversal_reason": row.get("reversal_reason") if reversal_of else None,
+                # Termin (1.16): ID des Archivs umschlüsseln, nie roh übernehmen (sonst Verweis auf einen
+                # beliebigen Termin dieser Installation); ohne übernommenen Termin ohne Verknüpfung
+                "event_id": (event_map or {}).get(row["event_id"]) if row.get("event_id") else None,
             })
             self.db.add(new_row)
             self.db.flush()

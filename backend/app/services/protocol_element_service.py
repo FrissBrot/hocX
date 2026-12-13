@@ -209,7 +209,9 @@ class ProtocolElementService:
         self.block_repository.delete(db, protocol_element_block)
         return True
 
-    def update_protocol_element_block(self, db: Session, protocol_element_block_id: int, payload: ProtocolElementBlockUpdate):
+    def update_protocol_element_block(
+        self, db: Session, protocol_element_block_id: int, payload: ProtocolElementBlockUpdate, *, actor_id: int | None = None,
+    ):
         values = payload.model_dump(exclude_unset=True)
         expected_version = values.pop("expected_config_version", None)
         protocol_element_block = self.block_repository.get(db, protocol_element_block_id)
@@ -224,12 +226,32 @@ class ProtocolElementService:
             protocol_element_block = lock_row(db, protocol_element_block)
             if expected_version is not None and expected_version != protocol_element_block.config_version:
                 raise BlockConfigConflict(protocol_element_block)
+        previous_config = dict(protocol_element_block.configuration_snapshot_json or {})
         updated = self.block_repository.update(db, protocol_element_block, values)
+        if "configuration_snapshot_json" in values:
+            self._sync_event_attendance(db, updated, previous_config, actor_id)
         self._sync_session_date_marker(db, updated)
         return updated
 
+    def _has_attendance_block(self, db: Session, protocol_id: int) -> bool:
+        from app.services import event_attendance_service
+
+        return event_attendance_service.protocol_has_attendance_block(db, protocol_id)
+
+    def _sync_event_attendance(self, db: Session, block: ProtocolElementBlock, previous_config: dict, actor_id: int | None) -> None:
+        """Geänderte Status eines Anwesenheitsblocks bzw. einer Matrix-Spalte mit Termin in die Zeilen
+        des Termins schreiben (1.16, event_attendance_service.on_block_saved)."""
+        from app.services import event_attendance_service
+
+        element = db.get(ProtocolElement, block.protocol_element_id)
+        protocol = db.get(Protocol, element.protocol_id) if element is not None else None
+        if protocol is None or protocol.status == "abgeschlossen":
+            return
+        event_attendance_service.on_block_saved(db, protocol, block, previous_config, actor_id)
+        db.commit()
+
     def set_attendance_status(
-        self, db: Session, block_id: int, participant_id: int, participant_name: str, status: str
+        self, db: Session, block_id: int, participant_id: int, participant_name: str, status: str, *, actor_id: int | None = None,
     ) -> ProtocolElementBlock | None:
         """Atomic, single-participant upsert into one attendance block's attendance_entries -
         reads the block fresh *under a row lock* and writes back only this participant's entry,
@@ -244,9 +266,16 @@ class ProtocolElementService:
         entries = [
             entry for entry in config.get("attendance_entries", []) if entry.get("participant_id") != participant_id
         ]
-        entries.append({"participant_id": participant_id, "participant_name": participant_name, "status": status})
+        previous_entry = next(
+            (entry for entry in config.get("attendance_entries", []) if entry.get("participant_id") == participant_id), {}
+        )
+        previous_config = dict(config)
+        # Rückmeldungs-Vermerke (abgemeldet am …) bleiben am Eintrag
+        entries.append({**previous_entry, "participant_id": participant_id, "participant_name": participant_name, "status": status})
         config["attendance_entries"] = entries
-        return self.block_repository.update(db, block, {"configuration_snapshot_json": config})
+        updated = self.block_repository.update(db, block, {"configuration_snapshot_json": config})
+        self._sync_event_attendance(db, updated, previous_config, actor_id)
+        return updated
 
     def _sync_session_date_marker(self, db: Session, block: ProtocolElementBlock) -> None:
         config = block.configuration_snapshot_json or {}
@@ -303,6 +332,21 @@ class ProtocolElementService:
             # sonst würde die Sitzung dieses Protokolls (samt Pendenzen «bis nächste Sitzung»)
             # auf das neue Datum verschoben.
             next_event = None
+        if next_event is not None and not next_event.is_session_marker and next_event.event_date != parsed_date:
+            # Übernommener, normaler Termin wird nie verschoben: anderes Datum = anderer Termin
+            next_event = None
+        if next_event is None:
+            # Kein Doppel (1.16, Q10): ein Termin mit dem Tag der Sitzung am gewählten Datum, an dem
+            # noch kein Protokoll dieser Vorlage hängt, wird die nächste Sitzung.
+            next_event = db.scalar(
+                select(Event).where(
+                    Event.tenant_id == protocol.tenant_id, Event.event_date == parsed_date, Event.tag == tag,
+                    Event.is_cancelled.is_(False), Event.id != protocol.event_id,
+                    ~select(Protocol.id).where(Protocol.event_id == Event.id, Protocol.template_id == template.id).exists(),
+                ).order_by(Event.id).limit(1)
+            )
+            if next_event is not None:
+                template.next_event_id = next_event.id
         if next_event is None:
             category_id = db.scalar(select(EventCategory.id).where(EventCategory.code == "group_session"))
             if category_id is None:
@@ -322,16 +366,28 @@ class ProtocolElementService:
                 title=title,
                 description="Generated from session date block",
                 is_session_marker=True,
+                # Sofort sichtbar mit Einladungskreis der Vorlage (1.16, Q10); Stufe wie das Protokoll
+                attendance_enabled=bool(template.attendance_enabled_default) or self._has_attendance_block(db, protocol.id),
+                classification=protocol.classification,
             )
             db.add(next_event)
             db.flush()
             template.next_event_id = next_event.id
-        else:
+            from app.services.event_service import EventService
+
+            EventService()._apply_default_cycle_assignments(db, next_event.id, parsed_date, tenant_id=protocol.tenant_id)
+        elif next_event.is_session_marker:
+            previous_date, previous_start = next_event.event_date, next_event.start_time
             next_event.event_date = parsed_date
             next_event.start_time = parsed_time
             next_event.tag = tag
             next_event.title = title
             db.add(next_event)
+            db.flush()
+            # Verschoben: Rückmeldungen zurücksetzen und Betroffene benachrichtigen (Q7)
+            from app.services import event_attendance_service
+
+            event_attendance_service.on_event_rescheduled(db, next_event, previous_date, previous_start)
 
         if protocol.event_id:
             template.last_event_id = protocol.event_id

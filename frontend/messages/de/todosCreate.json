@@ -9,7 +9,8 @@
     "fromGroup": "aus Gruppe {names}",
     "fromGroups": "aus Gruppen {names}",
     "groupName": "«{name}»",
-    "groupOption": "Gruppe «{name}» · {count, plural, one {# Person} other {# Personen}}"
+    "groupOption": "Gruppe «{name}» · {count, plural, one {# Person} other {# Personen}}",
+    "groupOptionFromList": "Gruppe «{name}» aus Liste · {count, plural, one {# Person} other {# Personen}}"
   },
   "mode": {
     "noteIndividual": "Es entsteht eine Sammelpendenz mit {count, plural, one {# einzelnen Pendenz} other {# einzelnen Pendenzen}}. Jede Person sieht nur ihre eigene und «x von {count}».",

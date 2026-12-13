@@ -73,6 +73,12 @@ CATEGORIES: dict[str, Category] = {
     # Anlässe aus hitobito (1.12): neue Anlässe/Lager warten auf einen Entscheid (nur in der App,
     # an Konten mit integrations.manage; services/connections/hitobito/events.py)
     "integration_events": Category("integration_events", permission="integrations.manage"),
+    # Anwesenheit pro Termin (1.16): Termin verschoben (an Eingeladene mit Rückmeldung), neue
+    # Abmeldungen (gebündelt an die Leitung des Termins). Nie mit Abmeldegrund. App und E-Mail.
+    "events": Category("events"),
+    # Kreise aus Listen (1.16, L1): Mitglieder eines Lesekreises haben sich über eine Liste geändert
+    # (nur in der App, an Konten mit reading_circles.manage; services/circle_source_service.py)
+    "circle_changes": Category("circle_changes", permission="reading_circles.manage"),
 }
 
 KINDS: dict[str, Kind] = {
@@ -80,6 +86,9 @@ KINDS: dict[str, Kind] = {
     "todo.assigned": Kind("todo.assigned", "todo_new", "todo.new", timedelta(minutes=10)),
     "todo.due_soon": Kind("todo.due_soon", "todo_reminders", "todo.reminder"),
     "todo.overdue": Kind("todo.overdue", "todo_reminders", "todo.reminder"),
+    # Von Hand erinnert (1.16, services/todo_reminder_service.py): fester Text, je Pendenz und Person
+    # höchstens einmal in 24 h; gleiche Kategorie und Mail wie die automatischen Erinnerungen
+    "todo.reminder_manual": Kind("todo.reminder_manual", "todo_reminders", "todo.reminder"),
     # Abgabe eingegangen, die Abgabe-Aufgabe ist damit erledigt. Kurz warten: mehrere Dateien oder
     # Elemente nacheinander landen in einer Mail.
     "todo.submission_done": Kind("todo.submission_done", "todo_submissions", "todo.done", timedelta(minutes=2)),
@@ -171,6 +180,10 @@ KINDS: dict[str, Kind] = {
     # Speicher zu 80 % bzw. 95 % belegt (1.11): nur in der App, je Stufe und Monat einmal
     "storage.threshold": Kind("storage.threshold", "storage_alerts", "storage.threshold", mail=False),
     "hitobito.events_new": Kind("hitobito.events_new", "integration_events", "hitobito.events_new", mail=False),
+    "event.rescheduled": Kind("event.rescheduled", "events", "event.rescheduled"),
+    "event.declined": Kind("event.declined", "events", "event.declined", timedelta(minutes=30)),
+    # Lesekreis aus einer Liste: Personen hinzugekommen/weggefallen - je Kreis ein Eintrag (gebündelt)
+    "circle.members_changed": Kind("circle.members_changed", "circle_changes", "circle.members_changed", mail=False),
 }
 
 # Kanäle je Kategorie (Einstellungen «In hocX» / «E-Mail»): verfügbar, wenn mindestens eine Art der

@@ -694,7 +694,9 @@
     "fineAmount": "{amount, number}",
     "fineTitle": "La multa viene creata automaticamente",
     "helpTopic": "Registrare le presenze",
-    "help": "Un clic su una persona passa allo stato successivo, una pressione lunga apre la selezione. Con Tab raggiungi una persona e con 1–4 imposti lo stato. «Segna gli altri presenti» imposta tutte le persone ancora aperte. Se è prevista una multa per ritardo o assenza, viene creata automaticamente."
+    "help": "Un clic su una persona passa allo stato successivo, una pressione lunga apre la selezione. Con Tab raggiungi una persona e con 1–4 imposti lo stato. «Segna gli altri presenti» imposta tutte le persone ancora aperte. Se è prevista una multa per ritardo o assenza, viene creata automaticamente.",
+    "rsvpDeclinedLate": "Disdetto in ritardo",
+    "rsvpDeclinedOn": "Disdetto il {date}"
   },
   "matrixBoard": {
     "title": "Matrice",
@@ -803,8 +805,13 @@
     "saveFailed": "Non è stato possibile salvare la cerchia di lettura.",
     "loadFailed": "Non è stato possibile caricare le cerchie di lettura.",
     "apiErrors": {
-      "circle_archived": "Le cerchie di lettura archiviate non possono più essere scelte."
-    }
+      "circle_archived": "Le cerchie di lettura archiviate non possono più essere scelte.",
+      "circle_frozen": "Questo stato della cerchia di lettura è congelato e non si può scegliere qui."
+    },
+    "fromListOption": "{name} (dalla lista)",
+    "chipFromList": "Cerchia di lettura: {name} · dalla lista",
+    "chipFrozen": "Cerchia di lettura: {name} · stato al {date}",
+    "chipFrozenOnly": "Cerchia di lettura · stato al {date}"
   },
   "classification": {
     "open": "Classificazione: {level} – dettagli",
@@ -819,7 +826,8 @@
     },
     "reason": {
       "fines": "multe",
-      "personnel": "entrate e uscite"
+      "personnel": "entrate e uscite",
+      "images": "immagini confidenziali"
     },
     "projectedMinimum": "Contiene {reasons}: alla chiusura il verbale diventa almeno «{level}».",
     "exceptionActive": "Contiene {reasons} ma resta «Interno»: l'organizzazione e questo modello di seduta lo consentono.",

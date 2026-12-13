@@ -39,6 +39,7 @@ AUTO_ALBUM_LOCK_NAMESPACE = 909100040  # Auto-Alben je Mandant (photo_album_serv
 # Geschäftsjahre je Mandant anlegen/abschliessen (fiscal_year_service); die SQL-Funktion
 # hocx_fiscal_year_closed (Migration 0860) nimmt dieselbe Sperre geteilt, der Wert steht dort als Literal.
 FISCAL_YEAR_LOCK_NAMESPACE = 909100074
+TODO_REMINDER_LOCK_NAMESPACE = 909100075  # Tagesgrenze manueller Erinnerungen je Mandant (todo_reminder_service, 1.16)
 
 LOCK_NAMESPACES: dict[str, int] = {
     "upload": UPLOAD_LOCK_NAMESPACE,
@@ -55,6 +56,7 @@ LOCK_NAMESPACES: dict[str, int] = {
     "caps": CAPS_LOCK_NAMESPACE,
     "auto_album": AUTO_ALBUM_LOCK_NAMESPACE,
     "fiscal_year": FISCAL_YEAR_LOCK_NAMESPACE,
+    "todo_reminder": TODO_REMINDER_LOCK_NAMESPACE,
 }
 
 # --- Ein-Schlüssel-Locks ---
@@ -145,6 +147,9 @@ BACKGROUND_LOCK_IDS: dict[str, int] = {
     "hitobito_sync": 202600520,
     # Anlässe und Lager aus hitobito (1.12, Migration 0650_hitobito_events, services/connections/hitobito/events.py).
     "hitobito_events_sync": 202600650,
+    # Anwesenheit pro Termin (1.16, Migration 1200_event_attendance, services/event_attendance_service.py):
+    # Listen offener Termine nachführen. 202601200 nach der Migrationsnummer.
+    "event_attendance_sync": 202601200,
     # Tägliche Speichermessung je Mandant und Kategorie (1.11, Migration 0530,
     # services/storage_usage_history_service.py). 202600530 nach der Migrationsnummer.
     "storage_usage_sample": 202600530,
@@ -170,6 +175,12 @@ BACKGROUND_LOCK_IDS: dict[str, int] = {
     # Rücksetzung durch den hocX-Support nach der Wartefrist (1.15, Migration 1090,
     # services/passkey_reset_service.py): 202601090 nach der Migrationsnummer.
     "mfa_support_reset": 202601090,
+    # Kreise aus Listen (1.16, Migration 1160, services/circle_source_service.py): täglicher Abgleich
+    # aller Quellen. 202601160 nach der Migrationsnummer.
+    "circle_source_sync": 202601160,
+    # KI-Assistent (1.16, Migration 1170, app/assistant/cleanup.py): Fragen ohne Inhalt nach 90 Tagen
+    # löschen. 202601170 nach der Migrationsnummer.
+    "assistant_cleanup": 202601170,
 }
 
 # Lock-IDs anderer Dienste auf derselben Datenbank - Advisory Locks gelten datenbankweit, nicht

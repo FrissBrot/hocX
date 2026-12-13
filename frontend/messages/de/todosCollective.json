@@ -33,7 +33,8 @@
     "opensOn": "öffnet {date}",
     "overdueSince": "seit {count, plural, one {# Tag} other {# Tagen}} überfällig",
     "today": "heute fällig",
-    "inDays": "{count, plural, one {in # Tag} other {in # Tagen}}"
+    "inDays": "{count, plural, one {in # Tag} other {in # Tagen}}",
+    "own": "eigene Frist"
   },
   "fine": {
     "lineLabel": "Busse:",
@@ -52,11 +53,44 @@
   },
   "action": {
     "openTodo": "Pendenz öffnen",
-    "openField": "Abgabefeld öffnen"
+    "openField": "Abgabefeld öffnen",
+    "remind": "Erinnern",
+    "changeDue": "Frist ändern"
   },
   "actionsFor": "Aktionen für {name}",
   "submissionRunningNamed": "Abgabe «{title}» läuft",
   "dueLabel": "Fällig",
   "dueEach": "Je Person · Frist des Abgabefelds",
-  "dueEachHint": "Jede Person hat die Frist ihres Abgabefelds. Später dazukommende Personen übernehmen die Einstellungen der Sammelpendenz."
+  "dueEachHint": "Jede Person hat die Frist ihres Abgabefelds. Später dazukommende Personen übernehmen die Einstellungen der Sammelpendenz.",
+  "remind": {
+    "all": "Alle Offenen erinnern",
+    "sent": "{count, plural, one {# Person erinnert} other {# Personen erinnert}}",
+    "sentPartly": "{count, plural, one {# Person erinnert} other {# Personen erinnert}} · {skipped, plural, one {# Person} other {# Personen}} heute schon erinnert oder über der Tagesgrenze",
+    "tooSoon": "Schon erinnert. Wieder möglich ab {date}.",
+    "limit": "Deine Organisation hat heute schon so viele Erinnerungen verschickt, wie erlaubt sind. Wieder möglich ab {date}.",
+    "nobody": "Niemand zu erinnern: keine offene Person.",
+    "notReleased": "Pendenzen aus einem Protokoll-Entwurf lassen sich erst nach dem Abschluss erinnern.",
+    "failed": "Die Erinnerung konnte nicht verschickt werden.",
+    "confirmAll": "{count, plural, one {Die offene Person} other {Alle # offenen Personen}} erinnern? Sie bekommen eine kurze Nachricht mit festem Text.",
+    "hint": "Kurze Nachricht mit festem Text, je Person höchstens einmal pro Tag. Es gelten die Benachrichtigungs-Einstellungen der Person."
+  },
+  "lastReminded": "erinnert {date} · {name}",
+  "lastRemindedNoName": "erinnert {date}",
+  "ownDue": {
+    "title": "Frist für {name}",
+    "label": "Eigene Frist",
+    "help": "Gilt nur für diese Person. Busse und Erinnerungen richten sich danach. Ändert sich die gemeinsame Frist, bleibt diese Frist bestehen.",
+    "save": "Speichern",
+    "reset": "Gemeinsame Frist verwenden",
+    "failed": "Die Frist konnte nicht gespeichert werden.",
+    "errors": {
+      "todo_own_due_closed": "Die Pendenz dieser Person ist schon abgeschlossen.",
+      "todo_collective_submission_parent": "Die Frist dieser Person kommt aus der Abgabe.",
+      "todo_fine_running": "Deine laufende Busse kann nur ändern, wer Finanzen verwaltet.",
+      "todo_own_due_not_member": "Eine eigene Frist gibt es nur für eine Person einer Sammelpendenz.",
+      "todo_pending_delete": "Diese Pendenz ist zum Löschen markiert.",
+      "todo_own_due_self": "Deine eigene Frist ändert jemand anderes.",
+      "todo_own_due_invalid": "Diese Frist liegt zu weit weg."
+    }
+  }
 }

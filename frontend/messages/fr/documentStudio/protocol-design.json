@@ -19,6 +19,7 @@
     "sharedNoRight": "«{design}» est aussi utilisé par d'autres modèles de séance. Seules les personnes autorisées à gérer les paramètres peuvent le modifier pour tous – ta modification est donc enregistrée comme copie propre pour «{name}».",
     "draftOwn": "Ton brouillon ouvert dans le designer figure déjà dans l'aperçu et sera publié en même temps.",
     "draftForeign": "Une autre personne a un brouillon ouvert dans le designer. L'application pour tous sera possible une fois qu'il y aura été publié ou supprimé – l'application uniquement pour «{name}» est possible maintenant.",
+    "draftShared": "Une autre personne a entre-temps aussi modifié ton brouillon dans le designer. Pour que ses modifications ne soient pas publiées à son insu, l'application pour tous sera possible une fois le brouillon publié ou supprimé là-bas – l'application uniquement pour «{name}» est possible maintenant.",
     "openDesigner": "Ouvrir dans le designer",
     "apply": "Appliquer",
     "applying": "Application …",

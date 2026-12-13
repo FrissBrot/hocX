@@ -39,6 +39,28 @@
       "platform": true,
       "admin_level": "A"
     },
+    "GET /api/admin/assistant": {
+      "handler": "admin_assistant.get_assistant",
+      "platform": true,
+      "admin_level": "O"
+    },
+    "PUT /api/admin/assistant": {
+      "handler": "admin_assistant.put_assistant",
+      "platform": true,
+      "admin_level": "O",
+      "step_up": "platform-settings"
+    },
+    "PUT /api/admin/assistant/pilot": {
+      "handler": "admin_assistant.put_assistant_pilot",
+      "platform": true,
+      "admin_level": "O",
+      "step_up": "platform-settings"
+    },
+    "POST /api/admin/assistant/test": {
+      "handler": "admin_assistant.post_assistant_test",
+      "platform": true,
+      "admin_level": "O"
+    },
     "GET /api/admin/audit-log": {
       "handler": "admin.list_audit_log",
       "platform": true,
@@ -1393,6 +1415,59 @@
         "meetings.edit"
       ]
     },
+    "POST /api/assistant/ask": {
+      "handler": "assistant.ask_assistant",
+      "requires": [
+        "assistant.use"
+      ]
+    },
+    "POST /api/assistant/feedback": {
+      "handler": "assistant.post_assistant_feedback",
+      "requires": [
+        "assistant.use"
+      ]
+    },
+    "GET /api/assistant/status": {
+      "handler": "assistant.get_assistant_status",
+      "branches": [
+        "assistant.use"
+      ],
+      "note": "eigener Zustand des KI-Assistenten (verfügbar ja/nein, keine Daten); Fragen prüfen assistant.use"
+    },
+    "GET /api/assistant/tenant": {
+      "handler": "assistant.get_assistant_tenant",
+      "requires": [
+        "settings.manage"
+      ]
+    },
+    "PUT /api/assistant/tenant": {
+      "handler": "assistant.put_assistant_tenant",
+      "requires": [
+        "settings.manage"
+      ],
+      "features": [
+        "assistant"
+      ]
+    },
+    "GET /api/attendance/circles": {
+      "handler": "event_attendance.list_invitation_circles",
+      "requires_any": [
+        [
+          "attendance.manage",
+          "templates.edit",
+          "templates.manage"
+        ]
+      ]
+    },
+    "GET /api/attendance/people": {
+      "handler": "event_attendance.list_guest_options",
+      "requires_any": [
+        [
+          "attendance.manage",
+          "meetings.read"
+        ]
+      ]
+    },
     "POST /api/auth-security/accounts/{user_id}/revoke-sessions": {
       "handler": "auth_security.revoke_account_sessions",
       "requires": [
@@ -2659,6 +2734,12 @@
         "meetings.edit"
       ]
     },
+    "GET /api/events/attendance-summary": {
+      "handler": "event_attendance.attendance_summary",
+      "requires": [
+        "meetings.read"
+      ]
+    },
     "POST /api/events/import-csv": {
       "handler": "events.import_events_csv",
       "requires": [
@@ -2720,6 +2801,94 @@
       "handler": "events.patch_event",
       "requires": [
         "meetings.edit"
+      ]
+    },
+    "GET /api/events/{event_id}/attendance": {
+      "handler": "event_attendance.get_event_attendance",
+      "branches": [
+        "attendance.manage",
+        "meetings.read"
+      ],
+      "note": "Termin-Anwesenheit: meetings.read oder eingeladen (eigene Zeile, Ressourcenregel), sonst 404 wie fremd (_require_view, kein Orakel); Liste/Grund zusätzlich nach Leseregel bzw. attendance.manage (1.16)"
+    },
+    "POST /api/events/{event_id}/attendance/close": {
+      "handler": "event_attendance.close_attendance",
+      "requires_if": [
+        "attendance.manage"
+      ],
+      "branches": [
+        "attendance.manage",
+        "meetings.read"
+      ]
+    },
+    "POST /api/events/{event_id}/attendance/guests": {
+      "handler": "event_attendance.add_guest",
+      "requires_if": [
+        "attendance.manage"
+      ],
+      "branches": [
+        "attendance.manage",
+        "meetings.read"
+      ]
+    },
+    "DELETE /api/events/{event_id}/attendance/guests/{participant_id}": {
+      "handler": "event_attendance.remove_guest",
+      "requires_if": [
+        "attendance.manage"
+      ],
+      "branches": [
+        "attendance.manage",
+        "meetings.read"
+      ]
+    },
+    "POST /api/events/{event_id}/attendance/mark-present": {
+      "handler": "event_attendance.mark_open_present",
+      "requires_if": [
+        "attendance.manage"
+      ],
+      "branches": [
+        "attendance.manage",
+        "meetings.read"
+      ]
+    },
+    "POST /api/events/{event_id}/attendance/reopen": {
+      "handler": "event_attendance.reopen_attendance",
+      "requires_if": [
+        "attendance.manage"
+      ],
+      "branches": [
+        "attendance.manage",
+        "meetings.read"
+      ]
+    },
+    "PUT /api/events/{event_id}/attendance/settings": {
+      "handler": "event_attendance.put_attendance_settings",
+      "requires_if": [
+        "attendance.manage"
+      ],
+      "branches": [
+        "attendance.manage",
+        "meetings.read"
+      ]
+    },
+    "POST /api/events/{event_id}/attendance/{participant_id}/rsvp": {
+      "handler": "event_attendance.set_rsvp_on_behalf",
+      "requires_if": [
+        "attendance.manage"
+      ],
+      "branches": [
+        "attendance.manage",
+        "meetings.read"
+      ]
+    },
+    "POST /api/events/{event_id}/attendance/{participant_id}/status": {
+      "handler": "event_attendance.set_attendance_status",
+      "requires_if": [
+        "attendance.manage"
+      ],
+      "branches": [
+        "attendance.manage",
+        "meetings.read"
       ]
     },
     "GET /api/events/{event_id}/delete-impact": {
@@ -2798,6 +2967,12 @@
     },
     "PATCH /api/files/albums/{album_id}": {
       "handler": "files.rename_album",
+      "requires": [
+        "photos.manage"
+      ]
+    },
+    "PUT /api/files/albums/{album_id}/classification": {
+      "handler": "files.put_album_classification",
       "requires": [
         "photos.manage"
       ]
@@ -2899,6 +3074,15 @@
       ],
       "branches": [
         "files.manage"
+      ]
+    },
+    "POST /api/files/bulk-classification": {
+      "handler": "files.bulk_file_classification",
+      "requires_any": [
+        [
+          "files.manage",
+          "photos.manage"
+        ]
       ]
     },
     "POST /api/files/bulk-delete": {
@@ -3221,6 +3405,25 @@
         "finances.manage"
       ]
     },
+    "GET /api/finance/event-options": {
+      "handler": "finance.list_event_options",
+      "requires": [
+        "finances.read"
+      ]
+    },
+    "POST /api/finance/events/{event_id}/receipts-export": {
+      "handler": "finance_receipts.export_event_receipts",
+      "requires": [
+        "finances.read"
+      ],
+      "serves_files": true
+    },
+    "GET /api/finance/events/{event_id}/settlement": {
+      "handler": "finance.get_event_settlement",
+      "requires": [
+        "finances.read"
+      ]
+    },
     "GET /api/finance/fiscal-years": {
       "handler": "finance_ledger.list_fiscal_years",
       "requires": [
@@ -3255,6 +3458,32 @@
         "finances.read"
       ]
     },
+    "DELETE /api/finance/receipts/{receipt_id}": {
+      "handler": "finance_receipts.delete_receipt",
+      "requires": [
+        "finances.manage"
+      ]
+    },
+    "PUT /api/finance/receipts/{receipt_id}/classification": {
+      "handler": "finance_receipts.put_receipt_classification",
+      "requires": [
+        "finances.manage"
+      ]
+    },
+    "GET /api/finance/receipts/{receipt_id}/content": {
+      "handler": "finance_receipts.get_receipt_content",
+      "requires": [
+        "finances.read"
+      ],
+      "serves_files": true
+    },
+    "GET /api/finance/receipts/{receipt_id}/thumbnail": {
+      "handler": "finance_receipts.get_receipt_thumbnail",
+      "requires": [
+        "finances.read"
+      ],
+      "serves_files": true
+    },
     "DELETE /api/finance/transactions/{tx_id}": {
       "handler": "finance.delete_transaction",
       "requires": [
@@ -3263,6 +3492,18 @@
     },
     "PATCH /api/finance/transactions/{tx_id}": {
       "handler": "finance.update_transaction",
+      "requires": [
+        "finances.manage"
+      ]
+    },
+    "GET /api/finance/transactions/{tx_id}/receipts": {
+      "handler": "finance_receipts.list_receipts",
+      "requires": [
+        "finances.read"
+      ]
+    },
+    "POST /api/finance/transactions/{tx_id}/receipts": {
+      "handler": "finance_receipts.upload_receipts",
       "requires": [
         "finances.manage"
       ]
@@ -3685,6 +3926,12 @@
         "settings.manage"
       ]
     },
+    "GET /api/list-circle-bindings": {
+      "handler": "lists.list_circle_bindings",
+      "requires": [
+        "meetings.edit"
+      ]
+    },
     "GET /api/list-entries": {
       "handler": "lists.list_all_entries",
       "requires": [
@@ -3775,7 +4022,8 @@
         "meetings.edit"
       ],
       "requires_if": [
-        "participants.manage"
+        "participants.manage",
+        "reading_circles.manage"
       ],
       "branches": [
         "participants.contacts",
@@ -3823,6 +4071,14 @@
       "requires": [
         "settings.manage"
       ]
+    },
+    "GET /api/my/events": {
+      "handler": "event_attendance.list_my_events",
+      "note": "eigene Einladungen (nur Termine mit eigener Zeile, nur Eckdaten, 1.16)"
+    },
+    "POST /api/my/events/{event_id}/rsvp": {
+      "handler": "event_attendance.set_my_rsvp",
+      "note": "eigene Rückmeldung: nur die eigene Zeile, nur eingeladen, nur bis Beginn (1.16)"
     },
     "GET /api/nonprofit": {
       "handler": "nonprofit.get_nonprofit_status",
@@ -4333,6 +4589,21 @@
         "reports.personal"
       ]
     },
+    "PUT /api/protocol-todos/{todo_id}/own-due": {
+      "handler": "todos.set_todo_own_due",
+      "requires": [
+        "meetings.edit"
+      ],
+      "branches": [
+        "fines.manage"
+      ]
+    },
+    "POST /api/protocol-todos/{todo_id}/remind": {
+      "handler": "todos.remind_todo",
+      "requires": [
+        "meetings.edit"
+      ]
+    },
     "POST /api/protocol-todos/{todo_id}/stop-submission": {
       "handler": "todos.stop_submission_from_todo",
       "requires": [
@@ -4383,6 +4654,11 @@
       "handler": "protocols.list_protocols",
       "requires": [
         "meetings.read"
+      ],
+      "branches": [
+        "meetings.edit",
+        "reading_circles.manage",
+        "templates.manage"
       ]
     },
     "POST /api/protocols/from-template": {
@@ -4434,6 +4710,11 @@
       "handler": "protocols.get_protocol",
       "requires": [
         "meetings.read"
+      ],
+      "branches": [
+        "meetings.edit",
+        "reading_circles.manage",
+        "templates.manage"
       ]
     },
     "PATCH /api/protocols/{protocol_id}": {
@@ -4607,6 +4888,19 @@
         "meetings.edit"
       ]
     },
+    "GET /api/protocols/{protocol_id}/reading-circle": {
+      "handler": "reading_circles.get_protocol_reading_circle",
+      "requires_any": [
+        [
+          "meetings.edit",
+          "reading_circles.manage",
+          "templates.manage"
+        ]
+      ],
+      "branches": [
+        "reading_circles.manage"
+      ]
+    },
     "PUT /api/protocols/{protocol_id}/reading-circle": {
       "handler": "reading_circles.set_protocol_reading_circle",
       "requires": [
@@ -4771,6 +5065,36 @@
       "handler": "public_catalog.list_public_subprocessors",
       "note": "öffentlicher Preis-/Kundenkatalog der Website"
     },
+    "GET /api/reading-circle-sources": {
+      "handler": "reading_circles.list_circle_sources",
+      "requires": [
+        "reading_circles.manage"
+      ]
+    },
+    "POST /api/reading-circle-sources": {
+      "handler": "reading_circles.create_circle_set",
+      "requires": [
+        "reading_circles.manage"
+      ]
+    },
+    "POST /api/reading-circle-sources/preview": {
+      "handler": "reading_circles.preview_circle_source",
+      "requires": [
+        "reading_circles.manage"
+      ]
+    },
+    "DELETE /api/reading-circle-sources/{source_id}": {
+      "handler": "reading_circles.delete_circle_source",
+      "requires": [
+        "reading_circles.manage"
+      ]
+    },
+    "POST /api/reading-circle-sources/{source_id}/sync": {
+      "handler": "reading_circles.sync_circle_source",
+      "requires": [
+        "reading_circles.manage"
+      ]
+    },
     "GET /api/reading-circles": {
       "handler": "reading_circles.list_reading_circles",
       "requires_any": [
@@ -4808,8 +5132,44 @@
         "reading_circles.manage"
       ]
     },
+    "POST /api/reading-circles/{circle_id}/frozen-members": {
+      "handler": "reading_circles.admit_frozen_member",
+      "requires": [
+        "reading_circles.manage"
+      ]
+    },
+    "DELETE /api/reading-circles/{circle_id}/frozen-members/{person_id}": {
+      "handler": "reading_circles.remove_frozen_member",
+      "requires": [
+        "reading_circles.manage"
+      ]
+    },
+    "GET /api/reading-circles/{circle_id}/frozen-states": {
+      "handler": "reading_circles.list_frozen_states",
+      "requires": [
+        "reading_circles.manage"
+      ]
+    },
+    "GET /api/reading-circles/{circle_id}/history": {
+      "handler": "reading_circles.reading_circle_history",
+      "requires": [
+        "reading_circles.manage"
+      ]
+    },
     "PUT /api/reading-circles/{circle_id}/members": {
       "handler": "reading_circles.replace_reading_circle_members",
+      "requires": [
+        "reading_circles.manage"
+      ]
+    },
+    "DELETE /api/reading-circles/{circle_id}/source": {
+      "handler": "reading_circles.unbind_reading_circle_source",
+      "requires": [
+        "reading_circles.manage"
+      ]
+    },
+    "PUT /api/reading-circles/{circle_id}/source": {
+      "handler": "reading_circles.bind_reading_circle_source",
       "requires": [
         "reading_circles.manage"
       ]
@@ -5048,6 +5408,15 @@
         "photos.manage"
       ]
     },
+    "PUT /api/stored-files/{stored_file_id}/classification": {
+      "handler": "files.put_stored_file_classification",
+      "requires_any": [
+        [
+          "files.manage",
+          "photos.manage"
+        ]
+      ]
+    },
     "GET /api/stored-files/{stored_file_id}/content": {
       "handler": "files.get_stored_file_content",
       "requires": [
@@ -5224,6 +5593,12 @@
     },
     "PATCH /api/submission-assignments/{assignment_id}": {
       "handler": "submission_assignments.patch_assignment",
+      "requires": [
+        "submissions.manage"
+      ]
+    },
+    "PUT /api/submission-assignments/{assignment_id}/classification": {
+      "handler": "submission_assignments.put_assignment_classification",
       "requires": [
         "submissions.manage"
       ]
@@ -5632,6 +6007,21 @@
       "handler": "templates.patch_template",
       "requires": [
         "templates.manage"
+      ]
+    },
+    "GET /api/templates/{template_id}/attendance-defaults": {
+      "handler": "event_attendance.get_template_attendance_defaults",
+      "requires_any": [
+        [
+          "attendance.manage",
+          "templates.edit"
+        ]
+      ]
+    },
+    "PUT /api/templates/{template_id}/attendance-defaults": {
+      "handler": "event_attendance.put_template_attendance_defaults",
+      "requires": [
+        "templates.edit"
       ]
     },
     "POST /api/templates/{template_id}/duplicate": {

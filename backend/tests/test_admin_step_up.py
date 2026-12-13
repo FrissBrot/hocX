@@ -156,6 +156,8 @@ STEP_UP = {
     ("POST", "/api/admin/tenants/import/authorize"): "tenant-import",
     # Claude-Zugriff (1.8): globaler Notschalter, nur owner
     ("PUT", "/api/admin/claude-access"): "platform-settings",
+    ("PUT", "/api/admin/assistant"): "platform-settings",
+    ("PUT", "/api/admin/assistant/pilot"): "platform-settings",
     ("PUT", "/api/admin/notifications"): "platform-settings",
     ("PUT", "/api/admin/notifications/email"): "platform-settings",
     ("POST", "/api/admin/notifications/status-token"): "platform-settings",
@@ -265,6 +267,7 @@ EXEMPT = {
     ("POST", "/api/admin/storage/profiles"): "legt nur ein Profil an; Umschalten braucht storage-destructive",
     ("PATCH", "/api/admin/storage/profiles/{profile_id}"): "aktive Profile sind gesperrt (409); Umschalten braucht storage-destructive",
     ("POST", "/api/admin/storage/profiles/{profile_id}/test"): "Verbindungstest",
+    ("POST", "/api/admin/assistant/test"): "Verbindungstest des KI-Anbieters mit fester Anfrage, nur Owner, Rate-Limit, Ergebnis ohne Antworttext",
     ("POST", "/api/admin/storage/local-s3/request"): _OPERATIONAL,
     ("POST", "/api/admin/storage/migrations/{migration_id}/start"): "kopiert nur; Umschalten braucht storage-destructive",
     ("POST", "/api/admin/storage/migrations/{migration_id}/pause"): _OPERATIONAL,

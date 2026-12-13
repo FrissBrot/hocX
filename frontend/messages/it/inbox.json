@@ -69,7 +69,9 @@
     "charge": "Fattura",
     "storage": "Vedi spazio",
     "notice": "Leggi",
-    "hitobito_events": "Vedi eventi"
+    "hitobito_events": "Vedi eventi",
+    "circle": "Vedi cerchia",
+    "event": "Vedi appuntamento"
   },
   "detail": {
     "reference": "Riferimento: {reference}"
@@ -88,6 +90,10 @@
     "todo_overdue": {
       "title": "Scaduto: {title}",
       "sub": "Era in scadenza il {due}."
+    },
+    "todo_reminder_manual": {
+      "title": "Promemoria: {title}",
+      "sub": "Per favore completa questo compito."
     },
     "todo_submission_done": {
       "title": "{count, plural, one {Nuova consegna per {title}} other {# nuove consegne per {title}}}",
@@ -229,6 +235,18 @@
     "security_passkey_reset_notice": {
       "title": "Passkey reimpostate",
       "sub": "Le passkey di una persona della tua organizzazione sono state reimpostate o è prevista una reimpostazione."
+    },
+    "circle_members_changed": {
+      "title": "Cerchia di lettura «{title}» modificata tramite una lista",
+      "sub": "Aggiunte: {added} · Rimosse: {removed}"
+    },
+    "event_declined": {
+      "title": "Disdetta: {title}",
+      "sub": "{late, select, yes {Disdetto in ritardo – da decidere.} other {La presenza è preimpostata come giustificata.}}"
+    },
+    "event_rescheduled": {
+      "title": "Appuntamento spostato: {title}",
+      "sub": "Per favore rispondi di nuovo."
     }
   }
 }

@@ -29,6 +29,7 @@ from app.core.objstore_client import new_object_key
 from app.core.storage import ABGABEBOX, MAIN, get_object_store
 from app.models.entities import (
     DocumentExport,
+    FinanceReceipt,
     GalleryImage,
     PhotoAlbum,
     PhotoAlbumItem,
@@ -54,6 +55,8 @@ _REFERENCES = (
     # Galerie-Video (0337): Abspielkopie und Hover-Vorschau gehören zum Original
     VideoAsset.playback_stored_file_id,
     VideoAsset.preview_stored_file_id,
+    # Beleg einer Buchung (1.16, 1190)
+    FinanceReceipt.stored_file_id,
 )
 
 

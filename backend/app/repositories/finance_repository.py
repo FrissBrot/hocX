@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.models.entities import (
     AttendanceFine,
+    Event,
     FinanceAccount,
     FinanceTransaction,
     FiscalYear,
@@ -228,13 +229,18 @@ class FinanceRepository:
         return float(db.scalar(statement) or 0)
 
     def period_summary(
-        self, db: Session, account_id: int, year: int | None = None, *, period: tuple[date, date] | None = None
+        self, db: Session, account_id: int, year: int | None = None, *, period: tuple[date, date] | None = None,
+        event_id: int | None = None,
     ) -> dict:
         """Jahressicht eines Kontos: Einnahmen, Ausgaben, Saldo am Anfang/Ende des Zeitraums, die
         Kalenderjahre mit Buchungen und (1.13) die Geschäftsjahre mit Buchungen dieses Kontos (für
         die Auswahl). ``period`` (Geschäftsjahr) geht vor ``year``; ohne beides die ganze Historie."""
         amount = FinanceTransaction.amount
         conditions = [FinanceTransaction.account_id == account_id]
+        # Filter «Termin» (1.16): Summen und Saldi nur über die Buchungen dieses Termins
+        if event_id is not None:
+            conditions.append(FinanceTransaction.event_id == event_id)
+        base = list(conditions)
         opening = Decimal(0)
         if period is None and year is not None:
             period = (date(year, 1, 1), date(year, 12, 31))
@@ -242,7 +248,7 @@ class FinanceRepository:
             start, end = period
             conditions += [FinanceTransaction.transaction_date >= start, FinanceTransaction.transaction_date <= end]
             opening = Decimal(db.scalar(
-                select(func.coalesce(func.sum(amount), 0)).where(FinanceTransaction.account_id == account_id, FinanceTransaction.transaction_date < start)
+                select(func.coalesce(func.sum(amount), 0)).where(*base, FinanceTransaction.transaction_date < start)
             ) or 0)
         row = db.execute(
             select(
@@ -319,10 +325,11 @@ class FinanceRepository:
 
     def list_transactions(
         self, db: Session, account_id: int, skip: int = 0, limit: int | None = 50, *, year: int | None = None,
-        period: tuple[date, date] | None = None, only_ids: set[int] | None = None,
+        period: tuple[date, date] | None = None, only_ids: set[int] | None = None, event_id: int | None = None,
     ) -> list[FinanceTransactionRead]:
         """Buchungen eines Kontos, neueste zuerst. ``only_ids``: genau diese Buchungen (Protokoll-
-        Finanzblock), ohne Seitenlimit - sonst fehlten bei vielen Buchungen die älteren (F-362)."""
+        Finanzblock), ohne Seitenlimit - sonst fehlten bei vielen Buchungen die älteren (F-362).
+        ``event_id`` (intern, 1.16): nur Buchungen dieses Termins (Filter «Termin» der Kasse)."""
         # Running balance must reflect the account's full chronological history, not just
         # the current page, so it's computed as a window function over all of the account's
         # transactions before the outer query applies the newest-first pagination (and the
@@ -343,6 +350,8 @@ class FinanceRepository:
             period = (date(year, 1, 1), date(year, 12, 31))
         if period is not None:
             statement = statement.where(FinanceTransaction.transaction_date >= period[0], FinanceTransaction.transaction_date <= period[1])
+        if event_id is not None:
+            statement = statement.where(FinanceTransaction.event_id == event_id)
         if only_ids is not None:
             # als ein Array-Parameter: auch zehntausende IDs bleiben ein gebundener Wert
             statement = statement.where(FinanceTransaction.id == any_(bindparam("only_ids", sorted(only_ids), type_=ARRAY(BigInteger))))
@@ -355,6 +364,9 @@ class FinanceRepository:
         protocol_public_ids = public_id_service.resolve_public_ids(
             db, Protocol, list({row.FinanceTransaction.protocol_id for row in rows if row.FinanceTransaction.protocol_id is not None})
         )
+        event_public_ids = public_id_service.resolve_public_ids(
+            db, Event, list({row.FinanceTransaction.event_id for row in rows if row.FinanceTransaction.event_id is not None})
+        )
         locks = self._lock_reasons(db, [row.FinanceTransaction for row in rows])
         links = self._links(db, [row.FinanceTransaction for row in rows])
         return [
@@ -364,6 +376,7 @@ class FinanceRepository:
                 running_balance=row.running_balance,
                 account_public_ids=account_public_ids,
                 protocol_public_ids=protocol_public_ids,
+                event_public_ids=event_public_ids,
                 lock=locks.get(row.FinanceTransaction.id),
                 links=links.get(row.FinanceTransaction.id),
             )
@@ -480,9 +493,11 @@ class FinanceRepository:
         )
 
     def create_transaction(
-        self, db: Session, account_id: int, tenant_id: int, payload: FinanceTransactionCreate, *, category_id: int | None = None
+        self, db: Session, account_id: int, tenant_id: int, payload: FinanceTransactionCreate, *, category_id: int | None = None,
+        event_id: int | None = None,
     ) -> FinanceTransactionRead | None:
-        """Returns None if protocol_id is set but doesn't belong to tenant_id - the caller
+        """``event_id``: intern, von der Route aufgelöst (sichtbarer Termin des Mandanten).
+        Returns None if protocol_id is set but doesn't belong to tenant_id - the caller
         (route) turns that into a 404, matching FinesRepository.create_fine's convention.
         Raises FinanceAccountGoneError, wenn das Konto inzwischen gelöscht wurde."""
         # FOR KEY SHARE (dieselbe Sperre wie die Fremdschlüssel-Prüfung beim INSERT): wartet auf ein
@@ -521,6 +536,7 @@ class FinanceRepository:
             transaction_date=payload.transaction_date,
             protocol_id=protocol_id,
             category_id=category_id,
+            event_id=event_id,
         )
         db.add(tx)
         db.commit()
@@ -528,10 +544,11 @@ class FinanceRepository:
         return self._tx_read(db, tx)
 
     def update_transaction(
-        self, db: Session, tx_id: int, tenant_id: int, payload: FinanceTransactionUpdate, *, category_id: int | None = None
+        self, db: Session, tx_id: int, tenant_id: int, payload: FinanceTransactionUpdate, *, category_id: int | None = None,
+        event_id: int | None = None,
     ) -> FinanceTransactionRead | None:
-        """``category_id`` (intern, von der Route aufgelöst) zählt nur, wenn ``payload.category_id``
-        gesendet wurde (null = entfernen)."""
+        """``category_id`` bzw. ``event_id`` (intern, von der Route aufgelöst) zählen nur, wenn
+        ``payload.category_id`` bzw. ``payload.event_id`` gesendet wurde (null = entfernen)."""
         tx = self._get_transaction_scoped(db, tx_id, tenant_id, for_update=True)
         if tx is None:
             return None
@@ -552,6 +569,8 @@ class FinanceRepository:
             tx.transaction_date = payload.transaction_date
         if "category_id" in payload.model_fields_set:
             tx.category_id = category_id
+        if "event_id" in payload.model_fields_set:
+            tx.event_id = event_id
         tx.lock_version = (tx.lock_version or 1) + 1
         db.commit()
         db.refresh(tx)
@@ -584,6 +603,8 @@ class FinanceRepository:
             description=tx.description,
             transaction_date=on,
             category_id=tx.category_id,
+            # Storno zählt zum selben Termin: die Abrechnung des Termins gleicht sich aus
+            event_id=tx.event_id,
             reversal_of_id=tx.id,
             reversal_reason=reason,
         )
@@ -665,6 +686,7 @@ class FinanceRepository:
         *,
         account_public_ids: dict[int, uuid.UUID] | None = None,
         protocol_public_ids: dict[int, uuid.UUID] | None = None,
+        event_public_ids: dict[int, uuid.UUID] | None = None,
         lock: tuple[str, str | None] | None = None,
         links: dict[str, uuid.UUID | None] | None = None,
     ) -> FinanceTransactionRead:
@@ -674,6 +696,9 @@ class FinanceRepository:
         protocol_public_id = None
         if tx.protocol_id is not None:
             protocol_public_id = (protocol_public_ids or {}).get(tx.protocol_id) or public_id_service.resolve_public_id(db, Protocol, tx.protocol_id)
+        event_public_id = None
+        if tx.event_id is not None:
+            event_public_id = (event_public_ids or {}).get(tx.event_id) or public_id_service.resolve_public_id(db, Event, tx.event_id)
         return FinanceTransactionRead(
             id=tx.public_id,
             account_id=account_public_id,
@@ -692,4 +717,5 @@ class FinanceRepository:
             reversal_reason=tx.reversal_reason,
             fiscal_year_closed=bool(lock and lock[0] == LOCK_FISCAL_YEAR),
             lock_version=tx.lock_version or 1,
+            event_id=event_public_id,
         )

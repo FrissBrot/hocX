@@ -26,6 +26,8 @@ audit = AuditService()
 
 class PrivacySettingsRead(BaseModel):
     statistics_per_person_public: bool
+    # Anwesenheit pro Termin (1.16, Q6): Eingeladene sehen Zu-/Absagen der anderen (nie den Grund)
+    attendance_list_visible_to_invited: bool = True
     privacy_notice_url: str | None = None
 
 
@@ -33,6 +35,7 @@ class PrivacySettingsWrite(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     statistics_per_person_public: bool | None = None
+    attendance_list_visible_to_invited: bool | None = None
     # "" entfernt den Link
     privacy_notice_url: str | None = Field(default=None, max_length=500)
 
@@ -56,7 +59,10 @@ def _tenant(db: Session, user: CurrentUser) -> Tenant:
 
 
 def _read(tenant: Tenant) -> PrivacySettingsRead:
-    return PrivacySettingsRead(statistics_per_person_public=tenant.statistics_per_person_public, privacy_notice_url=tenant.privacy_notice_url)
+    return PrivacySettingsRead(
+        statistics_per_person_public=tenant.statistics_per_person_public, privacy_notice_url=tenant.privacy_notice_url,
+        attendance_list_visible_to_invited=tenant.attendance_list_visible_to_invited,
+    )
 
 
 @router.get("/privacy-settings", response_model=PrivacySettingsRead)
@@ -72,6 +78,8 @@ def update_privacy_settings(body: PrivacySettingsWrite, db: Session = Depends(ge
     changes = body.model_dump(exclude_none=True)
     if "statistics_per_person_public" in changes:
         tenant.statistics_per_person_public = changes["statistics_per_person_public"]
+    if "attendance_list_visible_to_invited" in changes:
+        tenant.attendance_list_visible_to_invited = changes["attendance_list_visible_to_invited"]
     if "privacy_notice_url" in changes:
         tenant.privacy_notice_url = changes["privacy_notice_url"] or None
     audit.log(db, action="privacy_settings.updated", actor=user, entity_type="tenant", entity_id=tenant.id, details=changes)

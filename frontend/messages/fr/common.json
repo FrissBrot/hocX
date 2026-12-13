@@ -234,7 +234,8 @@
     "document_designer": "Concepteur de documents",
     "fines": "Amendes",
     "todo_fines": "Amendes pour tâches",
-    "claude_access": "Accès Claude"
+    "claude_access": "Accès Claude",
+    "assistant": "Assistant IA"
   },
   "featureDescriptions": {
     "finance": "Caisse et amendes",
@@ -247,7 +248,8 @@
     "document_designer": "Concevoir vos propres modèles et blocs de documents dans le Document Studio",
     "fines": "Amendes pour présences et tâches avec tarifs, liste des amendes et encaissement",
     "todo_fines": "Amendes pour les tâches terminées en retard, selon des règles et des tarifs",
-    "claude_access": "Les membres peuvent relier certaines données de l'organisation, en lecture seule, à leur propre Claude"
+    "claude_access": "Les membres peuvent relier certaines données de l'organisation, en lecture seule, à leur propre Claude",
+    "assistant": "Aide à l'utilisation de hocX, fournie par un prestataire d'IA européen. Ne voit aucun contenu de l'organisation."
   },
   "featureNotice": {
     "readOnly": "« {name} » ne fait plus partie de votre abonnement. Les données existantes restent visibles, les modifications sont bloquées.",
@@ -400,7 +402,8 @@
       "protocol_nextBlock": "Modifier le bloc suivant (aussi dans les champs)",
       "protocol_previousBlock": "Modifier le bloc précédent",
       "protocol_openAgenda": "Ouvrir ou fermer la saisie d’une demande",
-      "protocol_openStatus": "Ouvrir ou fermer statut et collaboration"
+      "protocol_openStatus": "Ouvrir ou fermer statut et collaboration",
+      "global_assistant": "Ouvrir ou fermer l'assistant"
     }
   },
   "numberStepper": {

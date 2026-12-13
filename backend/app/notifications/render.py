@@ -46,13 +46,14 @@ SERIF = "Georgia,'Times New Roman',serif"
 SECTION_ORDER = {
     "todo.new": ("todo.assigned",),
     # Überfällig zuerst: dringender
-    "todo.reminder": ("todo.overdue", "todo.due_soon"),
+    "todo.reminder": ("todo.reminder_manual", "todo.overdue", "todo.due_soon"),
     "todo.done": ("todo.submission_done",),
 }
 SECTION_KEYS = {
     "todo.assigned": "email.todo.sectionNew",
     "todo.due_soon": "email.todo.sectionDueSoon",
     "todo.overdue": "email.todo.sectionOverdue",
+    "todo.reminder_manual": "email.todo.sectionReminderManual",
     "todo.submission_done": "email.todo.sectionSubmissionDone",
 }
 SUBJECT_KEYS = {"todo.new": "email.todo.subjectNew", "todo.reminder": "email.todo.subjectReminder", "todo.done": "email.todo.subjectSubmissionDone"}
@@ -971,6 +972,47 @@ def render_integration(
     )
 
 
+# ── Anwesenheit pro Termin (1.16): Termin verschoben, Abmeldungen an die Leitung ────────
+
+
+def _event_when(item: dict) -> str:
+    day = date.fromisoformat(item["date"]).strftime("%d.%m.%Y") if item.get("date") else ""
+    return " · ".join(part for part in (day, item.get("start_time") or "", item.get("location") or "") if part)
+
+
+def render_event(
+    *, lang: str, group: str, items: list[dict], recipient_name: str, tenant_name: str, base_url: str | None, can_login: bool,
+    brand: Brand | None = None, **_,
+) -> Rendered:
+    """Nie mit dem Abmeldegrund (Konzept 4.2)."""
+    brand = brand or Brand(tenant_name)
+    greeting = text(lang, "email.greeting", name=recipient_name)
+    declined = group == "event.declined"
+    intro = text(lang, "email.events.declinedIntro" if declined else "email.events.rescheduledIntro", tenant=tenant_name)
+    rows = [
+        Row(title=f"{item.get('name')} – {item.get('title')}" if declined else str(item.get("title") or ""),
+            sub=(text(lang, "email.events.declinedLate") + " · " if declined and item.get("late") else "") + _event_when(item))
+        for item in items
+    ]
+    html_parts = [
+        _kicker(text(lang, "email.kicker.events")),
+        _title(text(lang, "email.title.eventsDeclined" if declined else "email.title.eventsRescheduled")),
+        _greeting(greeting, intro),
+        _rows(rows),
+    ]
+    plain = [greeting, "", intro, "", *[f"- {row.title} ({row.sub})" for row in rows], ""]
+    path = "/events" if declined else "/my-events"
+    if base_url and can_login:
+        button = text(lang, "email.events.openButton" if declined else "email.events.respondButton")
+        html_parts.append(_button(button, f"{base_url}{path}"))
+        plain += [f"{button}: {base_url}{path}", ""]
+    subject_key = "email.events.declinedSubject" if declined else "email.events.rescheduledSubject"
+    return _finish(
+        subject=text(lang, subject_key, tenant=tenant_name, count=len(items)), brand=brand, label=_via(lang),
+        card=_card("".join(html_parts)), footer=_footer(lang, tenant_name, base_url=base_url, can_login=can_login), plain=plain,
+    )
+
+
 # ── Mitteilung des Betreibers: Liste der Unterauftragsbearbeiter geändert ────────
 
 
@@ -1431,6 +1473,8 @@ FINE_RENDERERS = {
     "fine.upcoming": render_fine_upcoming, "fine.issued": render_fine_issued, "submission.withdrawn": render_submission_withdrawn,
     "cloud_import": render_cloud_import, "security.incident_notice": render_incident_notice,
     "integration": render_integration,
+    "event.rescheduled": lambda **kwargs: render_event(group="event.rescheduled", **kwargs),
+    "event.declined": lambda **kwargs: render_event(group="event.declined", **kwargs),
     "platform.subprocessors": render_subprocessors_changed,
     "platform.dpa": render_dpa_published, "platform.privacy_breach": render_privacy_breach,
     "platform.announcement": render_announcement,

@@ -1,0 +1,15 @@
+{
+  "attendanceDefaults": {
+    "title": "Anwesenheit an den Terminen",
+    "enabled": "Anwesenheit erfassen, auch ohne Anwesenheitsblock",
+    "enabledHelp": "Mit einem Anwesenheitsblock in der Vorlage wird die Anwesenheit immer erfasst.",
+    "circleLabel": "Eingeladen (zusätzlich zu den Teilnehmenden)",
+    "circleNone": "Nur die Teilnehmenden der Vorlage",
+    "circleHelp": "Wer eingeladen ist, kann sich in «Meine Termine» an- oder abmelden.",
+    "deadlineLabel": "Abmelden bis",
+    "deadlineNone": "Keine Frist",
+    "deadlineStart": "Bis zum Beginn",
+    "deadlineHours": "{count, plural, one {# Stunde vorher} other {# Stunden vorher}}",
+    "saveFailed": "Die Vorgaben zur Anwesenheit konnten nicht gespeichert werden."
+  }
+}

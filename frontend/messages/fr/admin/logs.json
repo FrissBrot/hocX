@@ -390,6 +390,7 @@
       "todo_assigned": "Nouvelles tâches",
       "todo_due_soon": "Rappel : bientôt dû",
       "todo_overdue": "Rappel : en retard",
+      "todo_reminder_manual": "Rappel : envoyé manuellement",
       "todo_submission_done": "Remise reçue",
       "account_password_reset": "Réinitialisation du mot de passe",
       "account_invite": "Invitation",
@@ -431,9 +432,12 @@
       "platform_nonprofit_lapsed": "Nonprofit : lecture seule",
       "platform_nonprofit_expiring": "Nonprofit : confirmer",
       "hitobito_events_new": "Nouveaux événements de la source externe",
+      "circle_members_changed": "Cercle de lecture modifié via une liste",
       "storage_threshold": "Stockage : seuil atteint",
       "account_passkey_reset": "Reconfigurer la clé d'accès",
-      "security_passkey_reset_notice": "Sécurité : clés d'accès d'une personne réinitialisées"
+      "security_passkey_reset_notice": "Sécurité : clés d'accès d'une personne réinitialisées",
+      "event_declined": "Rendez-vous : excuse",
+      "event_rescheduled": "Rendez-vous déplacé"
     },
     "reasons": {
       "recipient_missing": "destinataire supprimé",

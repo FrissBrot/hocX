@@ -2538,7 +2538,7 @@ export function ProtocolEditor({
   // Kontostand (auch «am Protokolldatum») werden sofort nachgeführt
   async function addFinanceTransaction(
     accountId: string,
-    values: { transaction_date: string; description: string; amount: number }
+    values: { transaction_date: string; description: string; amount: number; event_id: string | null }
   ): Promise<boolean> {
     try {
       const created = await browserApiFetch<FinanceTransaction>(`/api/finance/accounts/${accountId}/transactions`, {
@@ -2786,7 +2786,7 @@ export function ProtocolEditor({
   // Lesekreis (1.15, K2): ändern dürfen nur Bearbeitende (meetings.edit); Lesende sehen nichts Neues
   const readingCircleControl = useMemo(
     () => (forceReadOnly ? null : (
-      <ProtocolReadingCircle protocolId={protocol.id} initialCircleId={protocol.reading_circle_id ?? null} canManageCircles={canManageReadingCircles} />
+      <ProtocolReadingCircle protocolId={protocol.id} initialCircleId={protocol.reading_circle_id ?? null} canManageCircles={canManageReadingCircles} frozenAt={protocol.reading_circle_frozen_at ?? null} circleName={protocol.reading_circle_name ?? null} />
     )),
     [forceReadOnly, protocol.id, protocol.reading_circle_id, canManageReadingCircles],
   );

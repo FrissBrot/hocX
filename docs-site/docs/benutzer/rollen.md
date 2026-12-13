@@ -87,6 +87,7 @@ Präsident und Kassier «bis vertraulich», Schreiber, Leser und eigene Rollen �
 | | Sitzungen bearbeiten | Termine, Protokolle, Traktanden, Aufgaben, Listen, Word-Import |
 | | Protokolle freigeben | Protokolle abschliessen (mit Vier-Augen-Prinzip nicht die eigenen) |
 | | Alle Pendenzen sehen | Pendenzen ohne Protokoll (frei erstellt, aus Aufgabenpaketen oder Abgaben) auch dann, wenn man sie weder trägt noch erstellt hat. Nach dem Update auf 1.14 hat es nur die Standardrolle Admin; ohne dieses Recht siehst du nur Pendenzen, die du trägst oder erstellt hast (siehe [Pendenzen](todos.md#sichtbarkeit)) |
+| | Anwesenheit erfassen | Anwesenheit an Terminen erfassen und abschliessen, Personen stellvertretend an- oder abmelden, Abmeldegründe sehen (Standard: Schreiber, Präsident, Admin; die Leitung eines Termins darf es für ihren Termin auch ohne dieses Recht) |
 | | Eigene Pendenzen erledigen | Status der eigenen Pendenzen setzen; ohne dieses Recht ist ein Konto rein lesend |
 | Vorlagen | Vorlagen gestalten | Bausteine, Bibliothek und Gestaltung bestehender Vorlagen und Dokumente |
 | | Vorlagen verwalten | Sitzungsvorlagen anlegen/löschen, Zyklen, Aufgabenpakete, Tags |
@@ -189,6 +190,76 @@ sieht weiterhin alles. Protokolle ohne Lesekreis folgen der bisherigen Regel (si
   speichert sofort. «Kein Lesekreis (bisherige Regel)» hebt die Einschränkung auf. Bei einem
   abgeschlossenen Protokoll kann den Lesekreis nur entfernen oder austauschen, wer zusätzlich
   «Lesekreise verwalten» hat.
+
+### Lesekreise aus Listen {#lesekreise-aus-listen}
+
+Gruppen werden oft in einer Liste gepflegt (z. B. «Gruppen» mit den Spalten Name und Mitglieder).
+Ein Lesekreis kann seine Personen direkt aus einer solchen Liste übernehmen, zusätzlich zu Rollen
+und von Hand gewählten Personen:
+
+- **Ein Lesekreis aus einer Personenspalte:** alle Personen dieser Spalte, auf Wunsch nur aus
+  Einträgen, deren Textspalte einen bestimmten Wert hat (z. B. Bereich = «Technik»; Gross- und
+  Kleinschreibung spielen keine Rolle).
+- **Je Eintrag einer Gruppenliste ein Lesekreis:** jeder Eintrag ergibt einen eigenen Lesekreis,
+  benannt nach der gewählten Bezeichnungsspalte, mit den Personen des Eintrags. Neue Einträge ergeben
+  neue Lesekreise, ein umbenannter Eintrag benennt seinen Lesekreis um. Wird ein Eintrag gelöscht,
+  wird sein Lesekreis archiviert; er behält die letzten Mitglieder. Solche Lesekreise heissen immer
+  wie ihr Eintrag und lassen sich nur archivieren, nicht löschen.
+
+**Bedienen** (unter **Zugriff → Lesekreise**, Listen wählen kann nur, wer auch «Sitzungen bearbeiten»
+hat):
+
+- Im Dialog eines Lesekreises schaltet **Personen aus einer Liste übernehmen** den Abschnitt
+  **Mitglieder aus Liste** ein: **Liste**, **Personenspalte** und optional **Nur Einträge mit**
+  (eine Textspalte) samt **Wert**. Darunter zeigt hocX, was die Bindung heute ergibt («ergibt heute
+  7 Personen · 2 ohne Leserecht · 1 ohne Login») und wie viele Personen die Liste bearbeiten und
+  damit den Lesekreis verändern können. **Speichern** bindet die Liste.
+- Die Personen aus der Liste stehen im Dialog unter **Personen aus der Liste**, markiert mit
+  «ohne Login» bzw. «ohne Leserecht»; einzeln ändern lassen sie sich nur in der Liste.
+- Schalter wieder aus und **Speichern** löst die Bindung. **Personen aus der Liste als von Hand
+  gewählte Mitglieder behalten** (vorgewählt) entscheidet, ob die Personen bleiben.
+- **Kreise aus Gruppenliste** (neben **Neuer Lesekreis**): Liste, **Bezeichnungsspalte** und
+  **Personenspalte** wählen; die Vorschau zeigt je Eintrag den künftigen Lesekreis mit seinen
+  Personen («neu» bzw. «besteht»). Die Spalten sind mit den Rollen der Liste vorbelegt.
+- In der Übersicht trägt ein solcher Lesekreis das Kennzeichen «aus Liste «…»» bzw. «aus
+  Gruppenliste «…»». Im Aktionsmenü: **Verlauf** (Bindungen, Abgleiche mit Anlass, wer die Liste
+  geändert hat, wer dazukam und wer wegfiel), **Jetzt abgleichen** und bei Gruppenlisten
+  **Gruppenliste lösen** (die Lesekreise bleiben, ihre Personen werden zu von Hand gewählten
+  Mitgliedern).
+- In der Liste selbst zeigt das Kennzeichen **Steuert Lesekreise: …**, welche Lesekreise sie
+  bestimmt (siehe [Listen](listen.md#lesekreise)). Beim Zuweisen einer neuen Pendenz heisst ein
+  solcher Lesekreis «Gruppe «…» aus Liste».
+
+Regeln:
+
+- Eine Liste an einen Lesekreis binden oder die Bindung lösen kann nur, wer «Lesekreise verwalten»
+  hat. Beim Lösen bleiben die Personen auf Wunsch als von Hand gewählte Mitglieder, sonst fallen sie
+  weg.
+- Änderungen an der Liste wirken **sofort** auf den Lesekreis. Jede Änderung der Mitglieder wird
+  protokolliert (wer die Liste geändert hat, wer dazukam, wer wegfiel) und allen gemeldet, die
+  Lesekreise verwalten (Benachrichtigung «Lesekreise aus Listen», nur in hocX).
+- Eine gebundene Liste bearbeitet weiterhin, wer «Sitzungen bearbeiten» hat – aber nur in einer
+  Sitzung, die mit dem zweiten Faktor bestätigt ist; hocX fragt bei Bedarf erneut nach.
+- Niemand ohne «Lesekreise verwalten» kann sich über eine Liste **selbst** in einen Lesekreis
+  eintragen, und eine einzelne Änderung darf nur wenigen Personen auf einmal Zugang geben. Grössere
+  Änderungen und der Import aus einer Datei in eine gebundene Liste sind Sache der Verwaltenden.
+- Eine gebundene Liste lässt sich nicht löschen; die Spalten, aus denen die Mitglieder kommen,
+  lassen sich weder löschen noch im Typ ändern. Zuerst die Bindung lösen.
+- Von Hand gewählte Personen gehen vor: Steht eine Person sowohl von Hand als auch aus der Liste im
+  Lesekreis, gilt der Eintrag von Hand.
+- Personen **ohne Login** oder ohne «Sitzungen ansehen» werden als Mitglied geführt und markiert. Sie
+  zählen für Pendenzen, lesen damit aber keine Protokolle. Ausgetretene und deaktivierte Personen
+  fallen weg.
+- Einmal täglich gleicht hocX alle gebundenen Lesekreise mit ihren Listen ab und korrigiert
+  Abweichungen.
+- Beim Zuweisen einer neuen Pendenz sehen alle mit «Sitzungen bearbeiten» die Lesekreise aus Listen
+  samt den Personen aus der Liste (die sie in der Liste ohnehin sehen). Übrige Lesekreise zeigen ihre
+  Personen weiterhin nur denen, die Lesekreise verwalten.
+- Export, Import und Kopie einer Organisation nehmen die Bindungen mit und rechnen die Mitglieder am
+  Ziel neu. Fehlt die Liste, behält der Lesekreis seine letzten Mitglieder.
+- Beim Abschluss eines Protokolls hält hocX fest, wer aus der Liste dazugehört; spätere
+  Listenänderungen wirken nicht mehr auf dieses Protokoll
+  (siehe [Stand beim Abschluss](protokolle.md#lesekreis-stand)).
 
 ## Schutzregeln {#schutzregeln}
 

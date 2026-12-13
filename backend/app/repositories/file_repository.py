@@ -31,7 +31,7 @@ from app.models import (
 )
 # Not re-exported from app.models (the package __init__) like the others above - imported
 # straight from .entities instead, same convention photo_album_service.py already uses.
-from app.models.entities import PhotoAlbum, PhotoAlbumItem
+from app.models.entities import FinanceReceipt, PhotoAlbum, PhotoAlbumItem
 from app.models.document_entities import Document, DocumentFile, DocumentVersion
 from app.services import live_clip_service, public_id_service
 from app.services.capture_date import date_source_sql, effective_capture_date_sql
@@ -92,6 +92,9 @@ class StoredFileRepository:
                             select(GalleryImage.live_video_stored_file_id).where(GalleryImage.live_video_stored_file_id.is_not(None))
                         ),
                         StoredFile.id.in_(select(WordImportDocument.stored_file_id)),
+                        # Belege an Buchungen (1.16): ohne Nachprüfung blieben sie bei einem
+                        # ClamAV-Ausfall für immer gesperrt
+                        StoredFile.id.in_(select(FinanceReceipt.stored_file_id)),
                     ),
                 )
             ).scalars()
@@ -476,6 +479,12 @@ class StoredFileRepository:
             )
         if file_ids is not None:
             query = query.where(union_query.c.public_id.in_(file_ids))
+        if viewer_tenant_id is not None:
+            # Klassifizierung (K5): Fotos einer Partner-Organisation (geteiltes Album) höchstens
+            # «intern» (Kanal share) - wie die Einzelprüfung file_classification.file_allows
+            from app.services.file_classification import foreign_file_clause
+
+            query = query.where(or_(union_query.c.tenant_id == viewer_tenant_id, foreign_file_clause(union_query.c.id)))
         if near is not None:
             # Foto-Standorte (0260): nur Fotos im Umkreis (services/photo_places.near_subquery)
             query = query.join(near, near.c.stored_file_id == union_query.c.id)

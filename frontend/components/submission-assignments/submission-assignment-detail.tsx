@@ -6,6 +6,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { ActionIcon } from "@/components/ui/action-icons";
 import { ActionMenu } from "@/components/ui/action-menu";
 import { Badge, BadgeVariant } from "@/components/ui/badge";
+import { ClassificationBadge } from "@/components/ui/classification-badge";
+import { ClassificationDialog } from "@/components/classification/classification-dialog";
 import { DataTable } from "@/components/ui/data-table";
 import { FilterTabs } from "@/components/ui/filter-tabs";
 import { Modal } from "@/components/ui/modal";
@@ -210,6 +212,11 @@ export function SubmissionAssignmentDetail({
   const showToast = useToast();
   const confirm = useConfirm();
   const eventFields = useEventFieldConfig();
+  // Klassifizierung (1.16, K5): Stufe des Auftrags, Abgabe-Dateien erben sie
+  const tClass = useTranslations("files.classification");
+  const [classification, setClassification] = useState(assignment.classification ?? 1);
+  const classificationLevel = Math.max(classification, assignment.classification_min ?? 0);
+  const [classifying, setClassifying] = useState(false);
   const [elements, setElements] = useState<SubmissionElementStatusEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -428,6 +435,7 @@ export function SubmissionAssignmentDetail({
     ? [
         { label: t("detail.downloadZip"), onClick: () => void downloadZip(), disabled: zipLoading || fileCount === 0 },
         { label: t("manageLinksAction"), onClick: onManageLinks },
+        { label: tClass("assignmentAction"), onClick: () => setClassifying(true) },
         { label: t("delete"), onClick: onDelete, danger: true, separatorBefore: true },
       ]
     : [{ label: t("detail.downloadZip"), onClick: () => void downloadZip(), disabled: zipLoading || fileCount === 0 }];
@@ -626,8 +634,9 @@ export function SubmissionAssignmentDetail({
             <h1 id="subm-detail-title" className="subm-detail-title">{assignment.title}</h1>
             <p className="subm-detail-sentence">{sentence}.</p>
             {assignment.description ? <p className="muted subm-detail-description">{assignment.description}</p> : null}
-            {isInternal || assignment.completed_at ? (
+            {isInternal || assignment.completed_at || classificationLevel !== 1 ? (
               <div className="u-flex u-wrap u-gap-2 u-mt-1">
+                {classificationLevel !== 1 ? <ClassificationBadge level={classificationLevel} /> : null}
                 {isInternal ? <Badge variant="neutral">{t("accessMode.internalBadge")}</Badge> : null}
                 {assignment.completed_at ? <Badge variant="success">{t("completedBadge")}</Badge> : null}
               </div>
@@ -799,6 +808,24 @@ export function SubmissionAssignmentDetail({
           </div>
         ) : null}
       </Modal>
+      {classifying ? (
+        <ClassificationDialog
+          open
+          onClose={() => setClassifying(false)}
+          title={tClass("assignmentTitle")}
+          description={tClass("assignmentDescription")}
+          current={classification}
+          onSubmit={async (level, reason) => {
+            const saved = await browserApiFetch<SubmissionAssignment>(`/api/submission-assignments/${assignment.id}/classification`, {
+              method: "PUT",
+              body: JSON.stringify({ classification: level, reason }),
+              stepUpDescription: tClass("stepUpDescription"),
+            });
+            setClassification(saved?.classification ?? level);
+            showToast(tClass("assignmentSavedToast"), "success");
+          }}
+        />
+      ) : null}
     </div>
   );
 }

@@ -6,11 +6,14 @@ import { useLocale, useTranslations } from "next-intl";
 import { ActionMenu, type ActionMenuItem } from "@/components/ui/action-menu";
 import { Badge } from "@/components/ui/badge";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
+import { DateInput } from "@/components/ui/date-input";
+import { Modal } from "@/components/ui/modal";
 import { StatTile } from "@/components/ui/stat-tile";
 import { Switch } from "@/components/ui/switch";
-import { browserApiFetch } from "@/lib/api/client";
-import { formatDate, formatMoney } from "@/lib/utils/format";
-import type { TodoCollectiveMember, TodoFineEvaluation, TodoFineListItem } from "@/types/api";
+import { useToast } from "@/contexts/toast-context";
+import { ApiError, browserApiFetch } from "@/lib/api/client";
+import { formatDate, formatDateTime, formatMoney } from "@/lib/utils/format";
+import type { TodoCollectiveMember, TodoFineEvaluation, TodoFineListItem, TodoListItem, TodoReminderResult } from "@/types/api";
 import { CLOSED, TodoCollectiveProgress } from "./todo-collective-parts";
 import { TodoAvatar } from "./todo-overview-parts";
 
@@ -194,6 +197,98 @@ export function CollectiveFineSummary({ evaluation, members, switchOn, onSwitch,
 
 type Translate = ReturnType<typeof useTranslations>;
 
+/** Offene Person (Status offen/in Arbeit): «Erinnern» und «Frist ändern» nur für sie. */
+export function memberIsOpen(member: TodoCollectiveMember): boolean {
+  return !CLOSED.has(member.todo_status_code ?? "open");
+}
+
+function apiCode(error: unknown): { code?: string; retryAt?: string } {
+  if (!(error instanceof ApiError)) return {};
+  const detail = error.detail as { code?: unknown; retry_at?: unknown } | undefined;
+  return {
+    code: typeof detail?.code === "string" ? detail.code : undefined,
+    retryAt: typeof detail?.retry_at === "string" ? detail.retry_at : undefined,
+  };
+}
+
+/**
+ * «Erinnern» (1.16 T1, Entscheid 8): POST /api/protocol-todos/{id}/remind mit festem Text. An der
+ * Pendenz einer Person erinnert es diese Person, an der Sammelpendenz alle Offenen, an einer
+ * gewöhnlichen Pendenz ihre Verantwortlichen. Meldet das Ergebnis als Toast und liefert die Antwort.
+ */
+export function useTodoReminder() {
+  const t = useTranslations("todosCollective");
+  const locale = useLocale();
+  const showToast = useToast();
+  return async (todoId: string): Promise<TodoReminderResult | null> => {
+    try {
+      const result = await browserApiFetch<TodoReminderResult>(`/api/protocol-todos/${todoId}/remind`, { method: "POST" });
+      const skipped = result.too_soon + result.limited;
+      showToast(skipped > 0
+        ? t("remind.sentPartly", { count: result.reminded, skipped })
+        : t("remind.sent", { count: result.reminded }), "success");
+      return result;
+    } catch (error) {
+      const { code, retryAt } = apiCode(error);
+      const at = retryAt ? formatDateTime(retryAt, locale) : "";
+      if (code === "todo_reminder_too_soon") showToast(t("remind.tooSoon", { date: at }), "info");
+      else if (code === "todo_reminder_limit") showToast(t("remind.limit", { date: at }), "error");
+      else if (code === "todo_reminder_nobody") showToast(t("remind.nobody"), "info");
+      else if (code === "todo_reminder_not_released") showToast(t("remind.notReleased"), "info");
+      else showToast(t("remind.failed"), "error");
+      return null;
+    }
+  };
+}
+
+/**
+ * «Frist ändern» je Person (1.16 T1, Entscheid 9): nur ein Datum, PUT /api/protocol-todos/{id}/own-due.
+ * «Gemeinsame Frist verwenden» setzt die Person zurück (due_date null). Antwort: die Sammelpendenz.
+ */
+export function CollectiveOwnDueModal({ member, onClose, onSaved }: {
+  member: TodoCollectiveMember;
+  onClose: () => void;
+  onSaved: (todo: TodoListItem) => void;
+}) {
+  const t = useTranslations("todosCollective");
+  const tCommon = useTranslations("common");
+  const showToast = useToast();
+  const [date, setDate] = useState<string | null>(member.due ? member.due.slice(0, 10) : null);
+  const [busy, setBusy] = useState(false);
+  const name = member.name ?? "?";
+
+  async function submit(dueDate: string | null) {
+    setBusy(true);
+    try {
+      const updated = await browserApiFetch<TodoListItem>(`/api/protocol-todos/${member.todo_id}/own-due`, {
+        method: "PUT",
+        body: JSON.stringify({ due_date: dueDate }),
+      });
+      onSaved(updated);
+    } catch (error) {
+      const { code } = apiCode(error);
+      showToast(code && t.has(`ownDue.errors.${code}`) ? t(`ownDue.errors.${code}`) : t("ownDue.failed"), "error");
+    } finally { setBusy(false); }
+  }
+
+  return <Modal
+    open
+    title={t("ownDue.title", { name })}
+    onClose={() => { if (!busy) onClose(); }}
+    footer={<div className="modal-actions">
+      <button type="button" className="button-ghost" disabled={busy} onClick={onClose}>{tCommon("cancel")}</button>
+      {member.due_is_own ? <button type="button" className="button-secondary" disabled={busy} onClick={() => void submit(null)}>{t("ownDue.reset")}</button> : null}
+      <button type="button" className="button-primary" disabled={busy || !date} onClick={() => void submit(date)}>{t("ownDue.save")}</button>
+    </div>}
+  >
+    <label className="field-stack">
+      <span className="field-label">{t("ownDue.label")}</span>
+      <DateInput value={date ?? ""} onChange={(value) => setDate(value || null)} aria-label={t("ownDue.label")} />
+    </label>
+    <small className="field-help">{t("ownDue.help")}</small>
+  </Modal>;
+}
+
 function statusBadge(state: MemberState, t: Translate) {
   if (state === "done") return <Badge variant="success">{t("status.done")}</Badge>;
   if (state === "cancelled") return <Badge variant="neutral">{t("status.cancelled")}</Badge>;
@@ -229,6 +324,7 @@ function DueCell({ member, state, today, fallbackLabel, submission, t }: {
   return <span className="todo-coll-due">
     <strong className="num">{formatDate(member.due)}</strong>
     <span className={`todo-coll-due-sub ${tone}`}>{sub}</span>
+    {member.due_is_own ? <span className="todo-coll-due-sub muted">{t("due.own")}</span> : null}
   </span>;
 }
 
@@ -271,7 +367,13 @@ export function CollectiveMembersTable({ members, today, fallbackDueLabel, submi
         const items = anyActions ? actionsFor(member) : [];
         return (
           <tr key={member.todo_id} className={state === "done" || state === "cancelled" ? "todo-coll-row-closed" : undefined}>
-            <td><span className="todo-coll-person"><TodoAvatar person={member.participant_id ? { id: member.participant_id, name } : null} size="sm" />{name}</span></td>
+            <td><span className="todo-coll-person"><TodoAvatar person={member.participant_id ? { id: member.participant_id, name } : null} size="sm" />
+              <span className="todo-coll-person-text">{name}
+                {member.last_reminded_at ? <span className="todo-coll-due-sub muted">{member.last_reminded_by
+                  ? t("lastReminded", { date: formatDate(member.last_reminded_at), name: member.last_reminded_by })
+                  : t("lastRemindedNoName", { date: formatDate(member.last_reminded_at) })}</span> : null}
+              </span>
+            </span></td>
             {withOccasion ? <td>
               {member.occasion_title ? <span className="todo-coll-occasion">
                 <span>{member.occasion_title}</span>

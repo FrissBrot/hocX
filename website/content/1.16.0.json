@@ -1,0 +1,102 @@
+{
+  "version": "1.16.0",
+  "draft": true,
+  "title": {
+    "de": "KI-Assistent, bessere Antworten über Claude und Vertraulichkeitsstufen für Dateien und Fotos, Anwesenheit pro Termin",
+    "en": "AI assistant, better answers via Claude and confidentiality levels for files and photos, attendance per event",
+    "fr": "Assistant IA, meilleures réponses via Claude, confidentialité des fichiers et photos, présences par rendez-vous",
+    "it": "Assistente IA, risposte migliori tramite Claude e livelli di riservatezza per file e foto, presenze per appuntamento"
+  },
+  "items": [
+    {
+      "title": {
+        "de": "KI-Assistent für die Bedienung (optional)",
+        "en": "AI assistant for using hocX (optional)",
+        "fr": "Assistant IA pour l'utilisation (optionnel)",
+        "it": "Assistente IA per l'uso (opzionale)"
+      },
+      "text": {
+        "de": "Der Assistent beantwortet Fragen zur Bedienung von hocX, zeigt den Weg zur passenden Seite und erklärt, warum etwas fehlt. Er kennt nur die hocX-Hilfe, keine Inhalte Ihrer Organisation, und speichert weder Fragen noch Antworten. Er ist standardmässig aus; Ihre Organisation schaltet ihn selbst ein, sobald er verfügbar ist.",
+        "en": "The assistant answers questions about using hocX, shows the way to the right page and explains why something is missing. It only knows the hocX help, none of your organisation's content, and stores neither questions nor answers. It is off by default; your organisation turns it on itself once it is available.",
+        "fr": "L'assistant répond aux questions sur l'utilisation de hocX, montre le chemin vers la bonne page et explique pourquoi quelque chose manque. Il ne connaît que l'aide de hocX, aucun contenu de votre organisation, et n'enregistre ni questions ni réponses. Il est désactivé par défaut ; votre organisation l'active elle-même dès qu'il est disponible.",
+        "it": "L'assistente risponde a domande sull'uso di hocX, indica la pagina giusta e spiega perché manca qualcosa. Conosce solo l'aiuto di hocX, nessun contenuto della vostra organizzazione, e non salva né domande né risposte. È disattivato per impostazione predefinita; la vostra organizzazione lo attiva da sé appena disponibile."
+      },
+      "features": [
+        "assistant"
+      ]
+    },
+    {
+      "title": {
+        "de": "Bessere Antworten über den Claude-Zugang",
+        "en": "Better answers via the Claude connection",
+        "fr": "De meilleures réponses via l'accès Claude",
+        "it": "Risposte migliori tramite l'accesso Claude"
+      },
+      "text": {
+        "de": "Claude kann jetzt erklären, was eine Verbindung sieht und warum etwas fehlt, Zahlen zu den Pendenzen von hocX rechnen lassen, Termine genauer filtern und nennt zu Pendenzen, Terminen und Protokollen die Quelle in hocX.",
+        "en": "Claude can now explain what a connection sees and why something is missing, have hocX calculate figures about tasks, filter events more precisely and names the source in hocX for tasks, events and minutes.",
+        "fr": "Claude peut désormais expliquer ce qu'une connexion voit et pourquoi quelque chose manque, faire calculer par hocX des chiffres sur les tâches, filtrer plus finement les rendez-vous et indique la source dans hocX pour les tâches, rendez-vous et procès-verbaux.",
+        "it": "Claude ora può spiegare cosa vede un collegamento e perché manca qualcosa, far calcolare a hocX cifre sulle attività, filtrare meglio gli appuntamenti e indica la fonte in hocX per attività, appuntamenti e verbali."
+      },
+      "features": [
+        "claude_access"
+      ]
+    },
+    {
+      "title": {
+        "de": "Stufe für Dateien, Fotos, Alben und Abgaben",
+        "en": "Levels for files, photos, albums and submissions",
+        "fr": "Niveaux pour fichiers, photos, albums et remises",
+        "it": "Livelli per file, foto, album e consegne"
+      },
+      "text": {
+        "de": "Dateien und Fotos sind «intern» oder «vertraulich» – einzeln oder für eine ganze Auswahl. Vertrauliches sehen nur berechtigte Personen mit zweitem Faktor, in Liste, Vorschau, Download und Suche. Alben geben ihre Stufe an neue Fotos weiter, Abgaben an die eingereichten Dateien. Vertrauliches erscheint nie in Links, bei Partner-Organisationen oder in der Claude-Verbindung.",
+        "en": "Files and photos are \"internal\" or \"confidential\" – one at a time or for a whole selection. Only authorised people signed in with a second factor see confidential items, in lists, previews, downloads and search. Albums pass their level on to new photos, submissions to the submitted files. Confidential items never appear in links, at partner organisations or in the Claude connection.",
+        "fr": "Fichiers et photos sont « internes » ou « confidentiels », un à un ou par sélection. Seules les personnes autorisées avec un second facteur voient le confidentiel (liste, aperçu, téléchargement, recherche). Les albums transmettent leur niveau aux nouvelles photos, les remises aux fichiers remis. Le confidentiel n’apparaît jamais dans des liens, chez des partenaires ni via Claude.",
+        "it": "File e foto sono «interni» o «riservati» – singolarmente o per un’intera selezione. Solo le persone autorizzate con secondo fattore vedono il riservato, in elenco, anteprima, download e ricerca. Gli album trasmettono il livello alle nuove foto, le consegne ai file consegnati. Il riservato non appare mai nei link, presso organizzazioni partner o nel collegamento Claude."
+      }
+    },
+    {
+      "title": {
+        "de": "Anwesenheit pro Termin",
+        "en": "Attendance per event",
+        "fr": "Présences par rendez-vous",
+        "it": "Presenze per appuntamento"
+      },
+      "text": {
+        "de": "Die Anwesenheit gehört jetzt zum Termin – auch bei Trainings, Lagern und Anlässen ohne Protokoll. Sie legen fest, wer eingeladen ist (Kreis aus Rollen und Personen), bis wann man sich abmelden kann, und erfassen die Anwesenheit direkt am Termin oder wie bisher im Protokoll. Abgeschlossene Termine zählen in der Statistik.",
+        "en": "Attendance now belongs to the event – also for trainings, camps and events without minutes. You decide who is invited (a circle of roles and people) and until when people can decline, and record attendance right at the event or, as before, in the minutes. Closed events count in the statistics.",
+        "fr": "Les présences appartiennent désormais au rendez-vous – aussi pour les entraînements, camps et événements sans procès-verbal. Vous définissez qui est invité (cercle de rôles et de personnes) et jusqu’à quand on peut s’excuser, et saisissez les présences directement au rendez-vous ou, comme avant, dans le procès-verbal. Les rendez-vous clôturés comptent dans les statistiques.",
+        "it": "Le presenze appartengono ora all’appuntamento – anche per allenamenti, campi e manifestazioni senza verbale. Stabilite chi è invitato (cerchia di ruoli e persone) e fino a quando ci si può disdire, e registrate le presenze direttamente all’appuntamento o, come prima, nel verbale. Gli appuntamenti chiusi contano nelle statistiche."
+      }
+    },
+    {
+      "title": {
+        "de": "Selbst an- und abmelden",
+        "en": "Respond yourself",
+        "fr": "Répondre soi-même",
+        "it": "Rispondere da soli"
+      },
+      "text": {
+        "de": "Unter «Meine Termine» und in der Übersicht melden sich Mitglieder mit «Ich komme» oder «Ich komme nicht» an oder ab. Eine fristgerechte Abmeldung ist im Protokoll schon als entschuldigt vermerkt. Den Grund sehen nur die Person und wer die Anwesenheit erfasst.",
+        "en": "Under “My events” and on the overview, members respond with “I'm coming” or “I'm not coming”. A timely decline already shows as excused in the minutes. Only the person and those who record attendance see the reason.",
+        "fr": "Sous « Mes rendez-vous » et sur l’aperçu, les membres répondent avec « Je viens » ou « Je ne viens pas ». Une excuse dans les délais apparaît déjà comme excusée dans le procès-verbal. Seuls la personne et ceux qui saisissent les présences voient le motif.",
+        "it": "In «I miei appuntamenti» e nella panoramica i soci rispondono con «Vengo» o «Non vengo». Una disdetta nei termini risulta già giustificata nel verbale. Il motivo lo vedono solo la persona e chi registra le presenze."
+      }
+    },
+    {
+      "title": {
+        "de": "Belege an Buchungen",
+        "en": "Receipts on transactions",
+        "fr": "Justificatifs sur les écritures",
+        "it": "Giustificativi sulle registrazioni"
+      },
+      "text": {
+        "de": "Quittungen als PDF oder Foto hängen direkt an der Buchung – am Smartphone fotografiert, beim Erfassen oder nachträglich. Die Abrechnung je Termin zeigt alle Belege und lädt sie als passwortgeschützte ZIP-Datei herunter. Belege sieht nur, wer die Kasse sehen darf.",
+        "en": "Receipts as PDF or photo are attached directly to the transaction – photographed on your phone, while recording or later. The settlement per event shows all receipts and downloads them as a password-protected ZIP file. Only people who may see the cash book see receipts.",
+        "fr": "Les justificatifs en PDF ou en photo sont joints directement à l’écriture – photographiés au smartphone, à la saisie ou plus tard. Le décompte par événement affiche tous les justificatifs et les télécharge dans un fichier ZIP protégé par mot de passe. Seules les personnes autorisées à voir la caisse les voient.",
+        "it": "I giustificativi in PDF o foto si allegano direttamente alla registrazione – fotografati con lo smartphone, durante la registrazione o in seguito. Il conteggio per evento mostra tutti i giustificativi e li scarica in un file ZIP protetto da password. Li vede solo chi può vedere la cassa."
+      }
+    }
+  ]
+}

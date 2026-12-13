@@ -69,7 +69,9 @@
     "charge": "Facture",
     "storage": "Voir le stockage",
     "notice": "Lire",
-    "hitobito_events": "Voir les événements"
+    "hitobito_events": "Voir les événements",
+    "circle": "Voir le cercle",
+    "event": "Voir le rendez-vous"
   },
   "detail": {
     "reference": "Référence : {reference}"
@@ -88,6 +90,10 @@
     "todo_overdue": {
       "title": "En retard : {title}",
       "sub": "Était échue le {due}."
+    },
+    "todo_reminder_manual": {
+      "title": "Rappel : {title}",
+      "sub": "Merci d’effectuer cette tâche."
     },
     "todo_submission_done": {
       "title": "{count, plural, one {Nouvelle remise pour {title}} other {# nouvelles remises pour {title}}}",
@@ -229,6 +235,18 @@
     "security_passkey_reset_notice": {
       "title": "Clés d'accès réinitialisées",
       "sub": "Les clés d'accès d'une personne de ton organisation ont été réinitialisées ou une réinitialisation est prévue."
+    },
+    "circle_members_changed": {
+      "title": "Cercle de lecture «{title}» modifié via une liste",
+      "sub": "Ajoutées : {added} · Retirées : {removed}"
+    },
+    "event_declined": {
+      "title": "Excuse : {title}",
+      "sub": "{late, select, yes {Excusé tardivement – à décider.} other {La présence est pré-remplie comme excusée.}}"
+    },
+    "event_rescheduled": {
+      "title": "Rendez-vous déplacé : {title}",
+      "sub": "Merci de répondre à nouveau."
     }
   }
 }

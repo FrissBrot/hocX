@@ -68,6 +68,9 @@ export const SHORTCUTS = [
   { id: "global.listSearch", keys: ["Mod+F"], overridesBrowser: true, scope: "global", group: "global", inInputs: true, whenOverlayOpen: true },
   { id: "global.quickSearch", keys: ["/"], scope: "global", group: "global", whenOverlayOpen: true },
   { id: "global.help", keys: ["?"], scope: "global", group: "global" },
+  // KI-Assistent (1.16): eigenes freies Kürzel (Strg/⌘+J steht auf der Sperrliste, Entscheid 10.12.).
+  // Strg/⌘+Alt+X ist in Chrome, Firefox und Safari nicht belegt; mit Alt über event.code erkannt.
+  { id: "global.assistant", keys: ["Mod+Alt+X"], scope: "global", group: "global", inInputs: true },
   // Im Suchfenster (global-search.tsx): Strg+F übernimmt den getippten Begriff in die Listensuche
   // der Seite. Das Suchfenster behandelt die Taste selbst, daher hier nur zur Anzeige.
   // Plattform-Admin (admin-shell.tsx): Sidebar kompakt/breit. «[» statt Mod+B (Browser: Lesezeichen)

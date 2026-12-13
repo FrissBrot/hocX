@@ -77,6 +77,23 @@ def minimum_for(db: Session, protocol: Protocol, reasons: list[str]) -> int:
     )
 
 
+def image_level(db: Session, protocol_id: int) -> int:
+    """Höchste eigene Stufe der Bilder im Protokoll (K5). Ein vertrauliches Bild wird über ein
+    internes Protokoll nicht herabgestuft: beim Abschluss hebt es die Mindeststufe (keine Ausnahme
+    der Organisation/Vorlage - die gilt nur für Bussen und Personaldaten)."""
+    from app.models.entities import ProtocolElement, ProtocolElementBlock, ProtocolImage, StoredFile
+
+    level = db.scalar(
+        select(func.max(content_access.effective_level_expr(StoredFile)))
+        .select_from(ProtocolImage)
+        .join(StoredFile, StoredFile.id == ProtocolImage.stored_file_id)
+        .join(ProtocolElementBlock, ProtocolElementBlock.id == ProtocolImage.protocol_element_block_id)
+        .join(ProtocolElement, ProtocolElement.id == ProtocolElementBlock.protocol_element_id)
+        .where(ProtocolElement.protocol_id == protocol_id)
+    )
+    return min(int(level or 0), content_access.MAX_STORED_LEVEL)
+
+
 def apply_at_close(db: Session, protocol: Protocol) -> None:
     """Beim Abschliessen (in der Transaktion des Statuswechsels): Inhaltsstufe festhalten und - für
     Protokolle ab 1.15 - die Mindeststufe aus dem Inhalt setzen. Senkt eine frühere Mindeststufe nie
@@ -86,6 +103,10 @@ def apply_at_close(db: Session, protocol: Protocol) -> None:
     protocol.classification_content = content_level(reasons)
     if protocol.classification_auto:
         protocol.classification_min = max(int(protocol.classification_min or 0), minimum_for(db, protocol, reasons))
+    images = image_level(db, protocol.id)
+    if images > content_access.INTERNAL:
+        # Vertrauliche Bilder (K5) gelten auch für Protokolle aus der Zeit vor 1.15
+        protocol.classification_min = max(int(protocol.classification_min or 0), images)
     db.add(protocol)
 
 
@@ -107,6 +128,12 @@ def info(db: Session, user: CurrentUser, protocol: Protocol) -> ClassificationIn
     reasons = content_reasons(db, protocol.id)
     tenant_allows, template_allows = _exception_flags(db, protocol)
     projected = minimum_for(db, protocol, reasons) if protocol.classification_auto else None
+    images = image_level(db, protocol.id)
+    exception_active = bool(reasons and tenant_allows and template_allows)
+    if images > content_access.INTERNAL:
+        # Grund «images» (K5) nur für die Anzeige; die Ausnahme der Organisation betrifft ihn nicht
+        reasons = [*reasons, "images"]
+        projected = max(projected or 0, images)
     level = content_access.effective_level(protocol.classification, protocol.classification_min)
     final = protocol.status == FINAL_PROTOCOL_STATUS
     edits = user.can(P.MEETINGS_EDIT) and not final
@@ -116,7 +143,7 @@ def info(db: Session, user: CurrentUser, protocol: Protocol) -> ClassificationIn
         level=level,
         reasons=reasons,
         projected_minimum=projected,
-        exception_active=bool(reasons and tenant_allows and template_allows),
+        exception_active=exception_active,
         final=final,
         can_raise=edits and level < content_access.CONFIDENTIAL,
         can_lower=edits and int(protocol.classification) > max(content_access.INTERNAL, int(protocol.classification_min)),

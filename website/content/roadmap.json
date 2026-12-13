@@ -65,6 +65,27 @@
       }
     },
     {
+      "id": "anwesenheit-pro-termin",
+      "column": "now",
+      "area": "sitzungen",
+      "icon": "users",
+      "target_version": "1.16",
+      "progress": "development",
+      "published": false,
+      "title": {
+        "de": "Anwesenheit pro Termin",
+        "en": "Attendance per event",
+        "fr": "Présences par rendez-vous",
+        "it": "Presenze per appuntamento"
+      },
+      "text": {
+        "de": "Mitglieder melden sich in hocX für Termine an oder ab; die Anwesenheit gilt auch für Trainings und Anlässe ohne Protokoll.",
+        "en": "Members respond to events in hocX; attendance also works for trainings and events without minutes.",
+        "fr": "Les membres répondent aux rendez-vous dans hocX ; les présences valent aussi pour les entraînements et événements sans procès-verbal.",
+        "it": "I soci rispondono agli appuntamenti in hocX; le presenze valgono anche per allenamenti e manifestazioni senza verbale."
+      }
+    },
+    {
       "id": "versand-einladung-protokoll",
       "column": "next",
       "area": "sitzungen",

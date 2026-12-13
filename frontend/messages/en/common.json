@@ -234,7 +234,8 @@
     "document_designer": "Document designer",
     "fines": "Fines",
     "todo_fines": "Task fines",
-    "claude_access": "Claude access"
+    "claude_access": "Claude access",
+    "assistant": "AI assistant"
   },
   "featureDescriptions": {
     "finance": "Cash book and fines",
@@ -247,7 +248,8 @@
     "document_designer": "Design your own document templates and building blocks in the Document Studio",
     "fines": "Fines for attendance and tasks with rates, fine list and collection",
     "todo_fines": "Fines for tasks completed late, based on rules and rates",
-    "claude_access": "Members can connect selected organisation data, read-only, to their own Claude"
+    "claude_access": "Members can connect selected organisation data, read-only, to their own Claude",
+    "assistant": "Help with using hocX, answered by a European AI provider. Does not see any content of the organisation."
   },
   "featureNotice": {
     "readOnly": "“{name}” is no longer part of your plan. Existing data stays visible, changes are locked.",
@@ -400,7 +402,8 @@
       "protocol_nextBlock": "Edit the next block (also in fields)",
       "protocol_previousBlock": "Edit the previous block",
       "protocol_openAgenda": "Open or close new agenda request",
-      "protocol_openStatus": "Open or close status & collaboration"
+      "protocol_openStatus": "Open or close status & collaboration",
+      "global_assistant": "Open or close the assistant"
     }
   },
   "numberStepper": {

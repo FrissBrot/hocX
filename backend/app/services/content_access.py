@@ -215,6 +215,38 @@ def tenant_allows_sensitive_internal(db: Session, tenant_id: int) -> bool:
     return bool(tenant is not None and tenant.classification_sensitive_internal_allowed)
 
 
+def stored_file_app_clause(file_id_column, max_level: int | None):
+    """SQL-Bedingung für Dateilisten in der App (K5, Kanal app): die **eigene** Stufe der Datei und
+    die Stufe ihres Abgabe-Auftrags liegen höchstens auf ``max_level`` (``None`` bzw. ab der höchsten
+    speicherbaren Stufe: keine Grenze).
+
+    Dateien eines Dokument-Exports sind ausgenommen: ihre Mindeststufe enthält die Stufe des
+    Protokolls, und die Leseprüfung dafür ist ``AccessService.export_file_allows`` (Protokoll inkl.
+    Lesekreis, Datenmarken). Den Protokollbezug von Bildern prüft ``ProtocolReadScope``.
+    Einzelprüfung mit derselben Regel: ``file_classification.file_allows``."""
+    from sqlalchemy import and_, exists, or_, select, true
+    from sqlalchemy.orm import aliased
+
+    from app.models import DocumentExport, StoredFile, SubmissionAssignment
+    from app.services.context_visibility_service import abgabe_links
+
+    if max_level is None or max_level >= MAX_STORED_LEVEL:
+        return true()
+    if max_level < 0:
+        return false()
+    # Alias: die Bedingung steht auch in Abfragen, die selbst über stored_file laufen
+    file = aliased(StoredFile)
+    own = exists(select(file.id).where(file.id == file_id_column, effective_level_expr(file) <= max_level))
+    export = exists(select(DocumentExport.id).where(DocumentExport.stored_file_id == file_id_column))
+    links = abgabe_links()
+    in_high_assignment = exists(
+        select(links.c.stored_file_id)
+        .join(SubmissionAssignment, SubmissionAssignment.id == links.c.assignment_id)
+        .where(links.c.stored_file_id == file_id_column, effective_level_expr(SubmissionAssignment) > max_level)
+    )
+    return and_(or_(own, export), ~in_high_assignment)
+
+
 def stored_file_within(max_level: int):
     """SQL-Bedingung auf ``StoredFile`` für Ausgänge ausserhalb der App (geteilte Links, Claude):
     die Datei selbst **und jeder Kontext**, in dem sie steht, liegen höchstens auf ``max_level`` -

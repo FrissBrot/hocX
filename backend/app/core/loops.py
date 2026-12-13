@@ -103,6 +103,12 @@ async def log_cleanup_loop() -> None:
         retention_service.cleanup(db)
         erasure_journal.purge(db, retention_days=erasure_journal.retention_days(db))
         metrics_rollup_service.cleanup_samples(db)
+        # Notizen zu Abmeldegründen 90 Tage nach dem Termin löschen (1.16, Q7; Kategorie bleibt)
+        from app.services import event_attendance_service
+        from app.services.event_service import swiss_today
+
+        event_attendance_service.purge_expired_notes(db, today=swiss_today())
+        db.commit()
 
     await run_advisory_locked_loop(
         name="log_cleanup",
@@ -534,6 +540,20 @@ async def protocol_change_log_cleanup_loop() -> None:
     )
 
 
+async def event_attendance_sync_loop() -> None:
+    """Anwesenheit pro Termin (1.16): Listen offener Termine mit Anwesenheit nachführen (Eintritt,
+    Austritt, Rollen, Kreise, Vorgaben). Lesende Routen schreiben nie; sie zeigen fehlende
+    Eingeladene bis dahin virtuell."""
+    from app.services import event_attendance_service
+    from app.services.event_service import swiss_today
+
+    await run_advisory_locked_loop(
+        name="event_attendance_sync",
+        interval_seconds=15 * 60,
+        task=lambda db: event_attendance_service.sync_open_events(db, today=swiss_today()),
+    )
+
+
 async def claude_access_cleanup_loop() -> None:
     """Claude-Zugriff (1.8): abgelaufene Verbindungen beenden, abgelaufene Tokens, Zugriffsprotokoll
     nach 90 Tagen und beendete Verbindungen 90 Tage nach dem Ende löschen."""
@@ -544,6 +564,22 @@ async def claude_access_cleanup_loop() -> None:
         interval_seconds=settings.claude_access_cleanup_interval_minutes * 60,
         task=cleanup.run,
     )
+
+
+async def circle_source_sync_loop() -> None:
+    """Kreise aus Listen (1.16, L1, services/circle_source_service.py): täglicher Abgleich aller
+    Quellen je Mandant. Idempotent; korrigiert nur Abweichungen (ausgetretene Personen, Wege ausserhalb
+    der Listen-Routen, abgebrochene Abgleiche) und zählt sie für /admin/jobs."""
+    from app.services import circle_source_service
+
+    await run_advisory_locked_loop(name="circle_source_sync", interval_seconds=24 * 60 * 60, task=circle_source_service.run_job)
+
+
+async def assistant_cleanup_loop() -> None:
+    """KI-Assistent (1.16): Zeilen ohne Inhalt (assistant_question) nach 90 Tagen löschen."""
+    from app.assistant import cleanup
+
+    await run_advisory_locked_loop(name="assistant_cleanup", interval_seconds=24 * 60 * 60, task=cleanup.run)
 
 
 async def nonprofit_lifecycle_loop() -> None:
@@ -660,6 +696,7 @@ BACKEND_LOOPS: tuple[LoopFactory, ...] = (
     nonprofit_lifecycle_loop,
     protocol_change_log_cleanup_loop,
     claude_access_cleanup_loop,
+    assistant_cleanup_loop,
     photo_display_cache_cleanup_loop,
 )
 
@@ -677,6 +714,7 @@ JOB_WORKER_LOOPS: tuple[LoopFactory, ...] = (
     gallery_upload_ingest_loop,
     cloud_import_loop,
     connection_sync_loop,
+    event_attendance_sync_loop,
     holiday_sync_loop,
     hitobito_sync_loop,
     hitobito_events_sync_loop,
@@ -684,6 +722,7 @@ JOB_WORKER_LOOPS: tuple[LoopFactory, ...] = (
     notification_dispatch_loop,
     todo_reminders_loop,
     inbox_maintenance_loop,
+    circle_source_sync_loop,
     tenant_deletion_purge_loop,
     file_trash_purge_loop,
     orphaned_file_cleanup_loop,

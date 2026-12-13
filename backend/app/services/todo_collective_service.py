@@ -20,6 +20,12 @@ die Bussen-Einstellung (``_new_child`` bzw. ``inherit_fine_settings`` im Abgleic
 Busse jedes Kinds richtet sich nach seiner eigenen Frist. Statistik zählt die Kinder (die Arbeit
 jeder Person), nie die Eltern-Pendenz (``counts_as_work``) - keine Doppelzählung.
 
+Eigene Frist je Person (1.16, Migration 1110, Entscheid 9 vom 12.12.2026): ``set_own_due`` gibt einem
+Kind einer manuellen Sammelpendenz ein eigenes Datum (``due_is_own``); ``propagate`` verteilt die
+gemeinsame Frist dann nicht mehr in dieses Kind. Busse und Erinnerungen lesen die Frist des Kinds
+(resolved_due_date) und folgen ihr ohne Sonderfall. Abgabe-Sammelpendenzen bleiben gesperrt (Frist
+aus dem Abgabefeld).
+
 Bestehende gemeinsame Pendenzen (Mehrfachzuweisung über protocol_todo_assignee) bleiben «shared»;
 umgewandelt wird nur auf Wunsch (``make_collective``).
 """
@@ -44,6 +50,8 @@ PROPAGATED_FIELDS = (
 )
 # Was eine Kind-Pendenz selbst ändern darf (alles andere kommt von der Eltern-Pendenz)
 CHILD_EDITABLE_FIELDS = frozenset({"todo_status_id", "completed_at", "closed_in_protocol_id"})
+# Frist-Felder: ein Kind mit eigener Frist (due_is_own) übernimmt sie nicht von der Eltern-Pendenz
+DUE_FIELDS = ("due_date", "due_event_id", "due_marker")
 _CLOSED_CODES = ("done", "cancelled")
 _OPEN_CODES = ("open", "in_progress")
 # Bussen-Einstellung, die eine Kind-Pendenz von der Eltern-Pendenz erbt (Standard: automatisch)
@@ -199,6 +207,8 @@ def make_collective(db: Session, todo: ProtocolTodo, participant_ids: list[int] 
     """Gemeinsame Pendenz -> Sammelpendenz. Ohne ``participant_ids`` die heutigen Verantwortlichen.
     Der heutige Status gilt für alle Kinder; Notizen, Dateien und Herkunft bleiben bei der Eltern-
     Pendenz. Alle Prüfungen laufen vor dem ersten Schreiben."""
+    # Zeile sperren und frisch lesen: zwei gleichzeitige Umwandlungen legen sonst je einen Satz Kinder an
+    db.refresh(todo, with_for_update=True)
     ensure_convertible(db, todo)
     people = list(dict.fromkeys(participant_ids if participant_ids is not None else current_assignees(db, todo)))
     if not people:
@@ -225,6 +235,8 @@ def add_members(
 ) -> list[ProtocolTodo]:
     """Personen hinzufügen: je Person eine neue, offene Kind-Pendenz (schon vorhandene übersprungen).
     Eine abgeschlossene Sammelpendenz wird dadurch wieder offen (Trigger)."""
+    # Eltern-Pendenz sperren: zwei gleichzeitige Aufrufe mit derselben Person legen sonst zwei Kinder an
+    db.refresh(parent, with_for_update=True)
     if not is_parent(parent):
         raise CollectiveError("todo_not_collective", "Diese Pendenz ist keine Sammelpendenz.")
     if parent.pending_delete:
@@ -259,10 +271,13 @@ def copy_members(db: Session, source: ProtocolTodo, target: ProtocolTodo) -> lis
         child for child in children(db, source.id)
         if not child.pending_delete and child.assigned_participant_id is not None
     ]
-    created = [
-        _new_child(target, child.assigned_participant_id, status_id=child.todo_status_id, completed_at=child.completed_at)
-        for child in members
-    ]
+    created = []
+    for child in members:
+        copy = _new_child(target, child.assigned_participant_id, status_id=child.todo_status_id, completed_at=child.completed_at)
+        if child.due_is_own:
+            # Eigene Frist der Person (1.16) bleibt bei der Übernahme erhalten
+            copy.due_date, copy.due_event_id, copy.due_marker, copy.due_is_own = child.due_date, None, None, True
+        created.append(copy)
     db.add_all(created)
     db.flush()
     return created
@@ -285,7 +300,54 @@ def propagate(db: Session, parent_id: int, changes: dict) -> None:
         return
     if "tags" in values:
         values["tags"] = list(values["tags"] or [])
-    db.execute(update(ProtocolTodo).where(ProtocolTodo.parent_id == parent_id).values(**values).execution_options(synchronize_session=False))
+    # Frist nur in Kinder ohne eigene Frist (1.16); alle übrigen Felder in alle Kinder
+    due = {field: values.pop(field) for field in DUE_FIELDS if field in values}
+    if values:
+        db.execute(update(ProtocolTodo).where(ProtocolTodo.parent_id == parent_id).values(**values).execution_options(synchronize_session=False))
+    if due:
+        db.execute(
+            update(ProtocolTodo).where(ProtocolTodo.parent_id == parent_id, ProtocolTodo.due_is_own.is_(False))
+            .values(**due).execution_options(synchronize_session=False)
+        )
+
+
+def ensure_own_due_allowed(db: Session, child: ProtocolTodo) -> ProtocolTodo:
+    """Eigene Frist nur für eine offene Person einer manuellen Sammelpendenz (Entscheid 9: nur
+    Datum, nur Bearbeitende - das Recht prüft die Route). Liefert die Eltern-Pendenz."""
+    if not is_child(child):
+        raise CollectiveError("todo_own_due_not_member", "Eine eigene Frist gibt es nur für eine Person einer Sammelpendenz.")
+    parent = db.get(ProtocolTodo, child.parent_id)
+    if parent is None or parent.tenant_id != child.tenant_id:
+        raise CollectiveError("todo_own_due_not_member", "Eine eigene Frist gibt es nur für eine Person einer Sammelpendenz.")
+    if is_submission_parent(parent) or child.submission_assignment_id is not None:
+        # Frist kommt vom Abgabefeld (SubmissionService.sync_submission_todos)
+        raise CollectiveError("todo_collective_submission_parent", "Die Frist dieser Person kommt aus der Abgabe.")
+    if child.pending_delete or parent.pending_delete:
+        raise CollectiveError("todo_pending_delete", "Diese Pendenz ist zum Löschen markiert.")
+    if db.scalar(select(TodoStatus.code).where(TodoStatus.id == child.todo_status_id)) not in _OPEN_CODES:
+        raise CollectiveError("todo_own_due_closed", "Die Pendenz dieser Person ist schon abgeschlossen.")
+    return parent
+
+
+# Plausible eigene Frist: höchstens so weit vor bzw. nach heute
+OWN_DUE_MAX_DAYS = 3660
+
+
+def set_own_due(db: Session, child: ProtocolTodo, due_date: date | None) -> ProtocolTodo:
+    """Eigene Frist setzen (``due_date``) oder zurück auf die gemeinsame Frist (``None``). Ohne
+    Commit; Prüfungen in ``ensure_own_due_allowed`` (vorher aufrufen). Liefert die Eltern-Pendenz."""
+    parent = ensure_own_due_allowed(db, child)
+    if due_date is not None and abs((due_date - date.today()).days) > OWN_DUE_MAX_DAYS:
+        raise CollectiveError("todo_own_due_invalid", "Diese Frist liegt zu weit weg.")
+    if due_date is None:
+        child.due_date, child.due_event_id, child.due_marker = parent.due_date, parent.due_event_id, parent.due_marker
+        child.due_is_own = False
+    else:
+        child.due_date, child.due_event_id, child.due_marker = due_date, None, None
+        child.due_is_own = True
+    db.add(child)
+    db.flush()
+    return parent
 
 
 def ensure_update_allowed(db: Session, todo: ProtocolTodo, values: dict, *, resolve_participant) -> None:
@@ -440,6 +502,7 @@ def members_for(db: Session, parent_ids: list[int]) -> dict[int, list]:
             ProtocolTodo.parent_id, ProtocolTodo.public_id, ProtocolTodo.completed_at, TodoStatus.code, Participant.public_id,
             Participant.display_name, ProtocolTodo.due_date, Event.event_date, ProtocolTodo.due_marker,
             ProtocolTodo.submission_assignment_id, ProtocolTodo.element_ref, ProtocolTodo.id, ProtocolTodo.tenant_id,
+            ProtocolTodo.due_is_own,
         )
         .join(TodoStatus, TodoStatus.id == ProtocolTodo.todo_status_id)
         .outerjoin(Participant, (Participant.id == ProtocolTodo.assigned_participant_id) & (Participant.tenant_id == ProtocolTodo.tenant_id))
@@ -452,10 +515,14 @@ def members_for(db: Session, parent_ids: list[int]) -> dict[int, list]:
     running = _running_fines(db, {row[11]: row[12] for row in rows})
     with_amounts = bool(db.info.get(FINE_AMOUNTS_KEY))
     fines_on = {tenant_id for tenant_id in {row[12] for row in rows} if todo_fine_service.module_active(db, tenant_id)}
+    from app.services import todo_reminder_service
+
+    reminded = todo_reminder_service.last_reminders(db, {row[11]: row[12] for row in rows})
     for (
         parent_id, todo_public_id, completed_at, code, participant_public_id, name, due_date, event_date, marker,
-        assignment_id, element_ref, child_id, tenant_id,
+        assignment_id, element_ref, child_id, tenant_id, due_is_own,
     ) in rows:
+        last_reminded = reminded.get(child_id)
         occasion = occasions.get(assignment_id, {}).get(element_ref or "", {}) if assignment_id is not None else {}
         amount = running.get(child_id)
         result[parent_id].append({
@@ -469,6 +536,10 @@ def members_for(db: Session, parent_ids: list[int]) -> dict[int, list]:
             # Schalter aus: keine Bussen-Spur (None statt False)
             "fine_running": (amount is not None) if tenant_id in fines_on else None,
             "fine_running_amount": amount if with_amounts and amount is not None else None,
+            # 1.16 T1: eigene Frist der Person, zuletzt von Hand erinnert (wann, von wem)
+            "due_is_own": bool(due_is_own),
+            "last_reminded_at": last_reminded[0] if last_reminded else None,
+            "last_reminded_by": last_reminded[1] if last_reminded else None,
         })
     return result
 

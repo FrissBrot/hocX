@@ -23,6 +23,15 @@ Abgeschlossene Protokolle werden nie umnummeriert.
 
 Ältere Protokolle aus Word-Dateien übernimmt der [Word-Import](word-import.md).
 
+!!! note "Jedes Protokoll gehört zu einem Termin"
+    Seit 1.16 gehört jedes Protokoll zu genau einem [Termin](termine.md); höchstens ein Protokoll
+    je Sitzungsvorlage und Termin. Wählst du beim Erstellen keinen Termin, legt hocX einen
+    Sitzungstermin an (bzw. nimmt die «nächste Sitzung» der Vorlage am selben Datum). Verschiebst
+    du das Datum des Protokolls, wandert ein Termin mit, der nur zu diesem Protokoll gehört. Der
+    Block «Nächste Sitzung» legt sofort einen sichtbaren Termin an, damit sich die Eingeladenen
+    abmelden können; gibt es am Datum schon einen Termin mit dem Tag der Sitzung, verwendet
+    hocX diesen.
+
 ## Status und Arbeitsmodi {#status}
 
 Ein Protokoll durchläuft vier Status. Der Knopf oben rechts im Editor führt jeweils zum nächsten:
@@ -138,7 +147,11 @@ bestehende Markierungen bleiben sichtbar. Beim Abschliessen verschwinden alle Ma
   die Auswahl. Mit Tab zur Person springen und mit den Tasten **1–4** den Status direkt setzen.
   «Übrige auf anwesend» setzt alle noch offenen Personen. Ist für unentschuldigtes Fehlen eine
   Busse hinterlegt, entsteht sie automatisch (siehe [Todos](todos.md) und
-  [Finanzen](finanzen.md)).
+  [Finanzen](finanzen.md)). Die Liste gehört seit 1.16 zum **Termin** des Protokolls
+  ([Anwesenheit am Termin](termine.md#anwesenheit)): Wer sich vorab abgemeldet hat, steht beim
+  Öffnen schon als «entschuldigt» da, mit dem Vermerk «Abgemeldet am …» bzw. «Verspätet
+  abgemeldet». Mehrere Anwesenheitsblöcke zeigen dieselbe Liste; eine eingebettete Anwesenheit
+  in einer Matrix-Spalte mit genau einem Termin gehört zu diesem Termin.
 - **Todos:** In Todo-Bausteinen (abhaken geht direkt, alles andere nach **Bearbeiten**) oder über
   die Schublade **Pendenz** – mit Punkt («Zu Punkt»), Verantwortlichen, Fälligkeit, Busse und
   optional Abgabe. Offene Todos werden beim Abschliessen gemeldet.
@@ -357,6 +370,32 @@ wenn es abgeschlossen ist. Wer «Entwürfe ansehen» hat, sieht es weiterhin. Ei
 liest das PDF des abgeschlossenen Protokolls auch mit dessen Bildern und Listen, ohne dafür eigene
 Rechte zu brauchen. Für vertrauliche Protokolle gilt zusätzlich die
 [Klassifizierung](#klassifizierung).
+
+Kommt der Lesekreis aus einer Liste ([Lesekreise aus Listen](rollen.md#lesekreise-aus-listen)),
+zeigt der Kopf des Editors «Lesekreis: … · aus Liste», und in der Auswahl steht der Zusatz
+«(aus Liste)». Wer die Liste bearbeitet, ändert damit, wer das Protokoll lesen darf.
+
+### Lesekreis aus einer Liste: Stand beim Abschluss {#lesekreis-stand}
+
+Kommen die Personen eines Lesekreises aus einer [Liste](rollen.md#lesekreise-aus-listen), hält
+hocX beim **Abschluss** des Protokolls fest, wer zu diesem Zeitpunkt aus der Liste dazugehört
+(«Stand vom …»). Spätere Änderungen an der Liste ändern nichts mehr an diesem Protokoll: Wer erst
+später in die Gruppe kommt, liest es nicht; wer die Gruppe verlässt, liest es weiter.
+
+- **Rollen und von Hand gewählte Personen** des Lesekreises gelten weiter lebend: Wer neu eine Rolle
+  des Lesekreises bekommt oder von Hand hinzugefügt wird, liest auch die abgeschlossenen Protokolle.
+  Das gilt auch, wenn die Liste vom Lesekreis gelöst wird und die Personen dabei als von Hand
+  gewählte Mitglieder bleiben.
+- Schliessen mehrere Protokolle mit demselben Stand ab, teilen sie sich diesen Stand.
+- **Wiedereröffnen** setzt das Protokoll zurück auf den Lesekreis selbst; beim erneuten Abschliessen
+  gilt der dann aktuelle Stand der Liste.
+- Wer «Lesekreise verwalten» hat, kann eine Person einem Stand nachträglich zulassen oder sie daraus
+  entfernen. Das gilt für alle Protokolle mit diesem Stand und wird protokolliert (Verlauf des
+  Lesekreises). Die Bedienung dafür folgt in einem späteren Schritt.
+- Lesekreise ohne Liste verhalten sich wie bisher; ein festgehaltener Stand lässt sich nicht als
+  Lesekreis für ein anderes Protokoll wählen.
+- Übernehmen aus dem letzten Protokoll (Inhalte, offene Pendenzen, Bussen im PDF) behandelt den
+  festgehaltenen Stand wie den Lesekreis, aus dem er stammt.
 
 ## Häufige Fragen {#faq}
 

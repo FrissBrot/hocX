@@ -1077,7 +1077,7 @@ class ProtocolDesignRead(BaseModel):
     session_template: SessionTemplateRef
     design: SessionDesignRead
     # Offener Entwurf im Designer: keiner, eigener (wird mitveröffentlicht) oder fremder (sperrt)
-    draft: Literal["none", "own", "foreign"]
+    draft: Literal["none", "own", "shared", "foreign"]
     # «So übernehmen» auf die geltende Gestaltung (allein dieser Sitzungsvorlage bzw. mit settings.manage)
     can_apply: bool
     # «Nur für diese Sitzungsvorlage» (Kopie), solange die Gestaltung nicht schon allein ihr gehört
@@ -1125,7 +1125,7 @@ def _protocol_design_read(db: Session, user: CurrentUser, protocol: Protocol, se
         session_template=SessionTemplateRef(id=session_template.public_id, name=session_template.name),
         design=_session_design_read(user, state),
         draft=draft,
-        can_apply=state.tenant_design and (state.owned or user.can(P.SETTINGS_MANAGE)) and draft != "foreign",
+        can_apply=state.tenant_design and (state.owned or user.can(P.SETTINGS_MANAGE)) and draft not in ("foreign", "shared"),
         can_customize=not owned_here,
         content=content.model_dump(mode="json"),
         sections=[ProtocolDesignSection(**item) for item in session_design.sections(content)],

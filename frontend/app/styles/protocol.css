@@ -904,6 +904,13 @@ button.protocol-save-state-error { min-height: 0; width: auto; padding: 2px var(
   color: var(--attendance-fg);
 }
 
+/* Vermerk aus der Rückmeldung des Termins (1.16) */
+.attendance-card-note {
+  display: block;
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+
 .attendance-card.attendance-status-present .attendance-card-status {
   color: var(--muted);
 }
@@ -2757,12 +2764,15 @@ button.protocol-save-state-error { min-height: 0; width: auto; padding: 2px var(
 /* Erfassungszeile unter der Transaktionsliste im Protokoll */
 .finance-proto-add {
   display: grid;
-  grid-template-columns: 150px 1fr 130px 120px auto;
+  grid-template-columns: 150px 1fr 130px 120px minmax(160px, 220px) auto;
   gap: var(--space-2);
   align-items: center;
   padding: var(--space-2) var(--space-3);
   border-top: 1px solid var(--border);
 }
+
+/* Termin der Buchung (1.16), vorbelegt mit dem Termin des Protokolls */
+.finance-proto-add-event { min-width: 0; }
 
 .finance-proto-add-amount {
   text-align: right;
@@ -2776,6 +2786,8 @@ button.protocol-save-state-error { min-height: 0; width: auto; padding: 2px var(
   .finance-proto-add {
     grid-template-columns: 1fr 1fr;
   }
+
+  .finance-proto-add-event { grid-column: 1 / -1; }
 }
 
 /* ── Fine list block (protocol editor) ──────────────────────────── */
@@ -3587,25 +3599,3 @@ button.protocol-save-state-error { min-height: 0; width: auto; padding: 2px var(
 /* Sammelpendenz (1.14): statt der Personenwahl Fortschritt und Namen (Personen im Pendenzen-Dialog) */
 .todo-inline-collective { flex: none; width: 170px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-sm); color: var(--muted); }
 
-/* Klassifizierung im Protokollkopf (1.15, K3): Badge als Knopf, Details im Dialog */
-.classification-trigger {
-  display: inline-flex;
-  align-items: center;
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
-  border-radius: var(--radius-sm);
-}
-
-.classification-trigger:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
-}
-
-.classification-current {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin: 0;
-}

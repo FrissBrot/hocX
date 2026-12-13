@@ -694,7 +694,9 @@
     "fineAmount": "{amount, number}",
     "fineTitle": "Busse wird automatisch erstellt",
     "helpTopic": "Anwesenheit erfassen",
-    "help": "Ein Klick auf eine Person schaltet zum nächsten Status, langes Drücken öffnet die Auswahl. Mit Tab zur Person springen und mit 1–4 den Status setzen. «Übrige auf anwesend» setzt alle noch offenen Personen. Ist eine Busse für Verspätung oder Fehlen hinterlegt, entsteht sie automatisch."
+    "help": "Ein Klick auf eine Person schaltet zum nächsten Status, langes Drücken öffnet die Auswahl. Mit Tab zur Person springen und mit 1–4 den Status setzen. «Übrige auf anwesend» setzt alle noch offenen Personen. Ist eine Busse für Verspätung oder Fehlen hinterlegt, entsteht sie automatisch.",
+    "rsvpDeclinedLate": "Verspätet abgemeldet",
+    "rsvpDeclinedOn": "Abgemeldet am {date}"
   },
   "matrixBoard": {
     "title": "Matrix",
@@ -803,8 +805,13 @@
     "saveFailed": "Lesekreis konnte nicht gespeichert werden.",
     "loadFailed": "Lesekreise konnten nicht geladen werden.",
     "apiErrors": {
-      "circle_archived": "Archivierte Lesekreise lassen sich nicht neu wählen."
-    }
+      "circle_archived": "Archivierte Lesekreise lassen sich nicht neu wählen.",
+      "circle_frozen": "Dieser Stand des Lesekreises ist eingefroren und lässt sich hier nicht wählen."
+    },
+    "fromListOption": "{name} (aus Liste)",
+    "chipFromList": "Lesekreis: {name} · aus Liste",
+    "chipFrozen": "Lesekreis: {name} · Stand vom {date}",
+    "chipFrozenOnly": "Lesekreis · Stand vom {date}"
   },
   "classification": {
     "open": "Klassifizierung: {level} – Details",
@@ -819,7 +826,8 @@
     },
     "reason": {
       "fines": "Bussen",
-      "personnel": "Ein- und Austritte"
+      "personnel": "Ein- und Austritte",
+      "images": "vertrauliche Bilder"
     },
     "projectedMinimum": "Enthält {reasons}: beim Abschliessen wird das Protokoll mindestens «{level}».",
     "exceptionActive": "Enthält {reasons}, bleibt aber «Intern»: die Organisation und diese Sitzungsvorlage erlauben das.",

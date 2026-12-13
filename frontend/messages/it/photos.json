@@ -173,7 +173,8 @@
       "groupCycle": "Ciclo · {name}",
       "groupElement": "Consegna · {assignment} – {element}",
       "groupEvent": "Appuntamento · {name} ({date})"
-    }
+    },
+    "classificationAction": "Livello"
   },
   "dateGroups": {
     "groupCount": "· {count, plural, one {# foto} other {# foto}}",

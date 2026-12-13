@@ -225,10 +225,11 @@ def readable_assignment_ids(db: Session, user: CurrentUser) -> set[int] | None:
     ``None`` = alle (submissions.read für alle, submissions.manage oder gar kein submissions.read -
     dann gilt wie bisher nur files.read/photos.read). Wer submissions.read nur für zugewiesene
     Aufträge hat, sieht Dateien anderer Aufträge auch in Galerie, Ablage und Suche nicht."""
-    if user.sees_all(P.SUBMISSIONS_READ):
-        return None
     from app.services import submission_reviewer_service
 
+    if user.sees_all(P.SUBMISSIONS_READ):
+        # Klassifizierung (K5): auch mit Reichweite «alle» fehlen Aufträge über der Clearance
+        return submission_reviewer_service.visible_assignment_ids(db, user)
     return submission_reviewer_service.visible_assignment_ids(db, user) or set()
 
 
@@ -348,6 +349,11 @@ def visible_files_query(db: Session, user: CurrentUser, *, module: str = "abgabe
     base = select(StoredFile.id).where(StoredFile.tenant_id == tenant_id, StoredFile.scan_status == "clean")
     if only_images:
         base = base.where(gallery_media_sql(StoredFile.mime_type))
+    # Klassifizierung (K5): eigene Stufe und Stufe des Auftrags bis zur Clearance - dieselbe Regel
+    # wie die Einzelprüfung (file_classification.file_allows)
+    from app.services import content_access, file_classification
+
+    base = base.where(content_access.stored_file_app_clause(StoredFile.id, file_classification.app_cap(user)))
     # Regel «nur Fotos und Videos» (Code images, Entscheid 1.8)
     image = gallery_media_sql(StoredFile.mime_type)
     rules = module_rules(db, tenant_id)
@@ -360,7 +366,11 @@ def visible_files_query(db: Session, user: CurrentUser, *, module: str = "abgabe
     if module != "abgabe":
         return base.where(false())
 
-    assignment_ids = list(db.scalars(select(SubmissionAssignment.id).where(SubmissionAssignment.tenant_id == tenant_id)))
+    hidden = file_classification.assignment_ids_above(db, tenant_id, file_classification.app_cap(user))
+    assignment_ids = [
+        assignment_id for assignment_id in db.scalars(select(SubmissionAssignment.id).where(SubmissionAssignment.tenant_id == tenant_id))
+        if assignment_id not in hidden
+    ]
     overrides = assignment_overrides(db, tenant_id, assignment_ids)
     all_any: list[int] = []
     all_images: list[int] = []

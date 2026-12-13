@@ -45,7 +45,8 @@ from app.schemas.list_definition import (
     ListEntryUpdate,
 )
 from app.schemas.list_import import ListImportFormat, ListImportOptions, ListImportPreview, ListImportResult
-from app.services import public_id_service, tabular_import
+from app.schemas.circle_source import ListCircleBinding
+from app.services import circle_source_service, public_id_service, tabular_import
 from app.services.audit_service import AuditService
 from app.services.list_import_service import ImportScope, ListImportService
 from app.services.tabular_import import TabularImportError
@@ -150,6 +151,14 @@ def _sync_after_entry_change(db: Session, *, tenant_id: int, list_definition_id:
         record_system_error(db, exc=exc, tenant_id=tenant_id)
 
 
+@router.get("/list-circle-bindings", response_model=list[ListCircleBinding])
+def list_circle_bindings(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Kennzeichen an den Listen (1.16, L1): welche Lesekreise eine Liste steuert, welche Spalten
+    dafür gesperrt sind und dass Ändern einen MFA-Nachweis verlangt. Nur Namen der Kreise."""
+    require_permission(user, P.MEETINGS_EDIT)
+    return circle_source_service.list_bindings(db, user.current_tenant_id)
+
+
 @router.get("/lists", response_model=list[ListDefinitionRead])
 def list_definitions(
     db: Session = Depends(get_db),
@@ -199,6 +208,7 @@ def patch_definition(
 ):
     require_permission(user, P.MEETINGS_EDIT)
     current = _get_definition_or_404(db, list_definition_id, user)
+    circle_source_service.require_bound_list_proof(db, user, current)
     try:
         updated = service.update_definition(db, current.id, payload)
     except (SQLAlchemyError, ValueError) as exc:
@@ -220,6 +230,8 @@ def _get_column_or_404(definition: ListDefinition, column_id: str) -> ListColumn
 
 
 def _column_change(db: Session, user: CurrentUser, definition: ListDefinition, action):
+    # An Kreise gebundene Liste (1.16, L1): Schreiben nur mit MFA-Nachweis
+    circle_source_service.require_bound_list_proof(db, user, definition)
     try:
         result = action()
     except ValueError as exc:
@@ -365,6 +377,8 @@ def delete_definition(
     # mehr geändert werden. Das Verknüpfen in einem Baustein sperrt die Liste ebenfalls
     # (list_service.lock_linked_list_definitions): wer zuerst sperrt, gewinnt.
     db.execute(select(ListDefinition.id).where(ListDefinition.id == current.id).with_for_update())
+    # Steuert die Liste Lesekreise: 409, nie stilles «kein Kreis» (1.16, L1)
+    circle_source_service.ensure_list_unbound(db, current)
     usages = _list_definition_usages(db, current.id, user.current_tenant_id)
     if usages:
         raise HTTPException(
@@ -416,8 +430,9 @@ def create_entry(
 ):
     require_permission(user, P.MEETINGS_EDIT)
     definition = _get_definition_or_404(db, list_definition_id, user)
+    circle_source_service.require_bound_list_proof(db, user, definition)
     try:
-        created = service.create_entry(db, definition.id, payload)
+        created = service.create_entry(db, definition.id, payload, actor=user)
     except (SQLAlchemyError, ValueError) as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail=str(exc) if isinstance(exc, ValueError) else "Eintrag konnte nicht erstellt werden") from exc
@@ -434,8 +449,9 @@ def patch_entry(
 ):
     require_permission(user, P.MEETINGS_EDIT)
     current = _get_entry_or_404(db, list_entry_id, user)
+    circle_source_service.require_bound_list_proof(db, user, service.get_definition(db, current.list_definition_id))
     try:
-        updated = service.update_entry(db, current.id, payload)
+        updated = service.update_entry(db, current.id, payload, actor=user)
     except (SQLAlchemyError, ValueError) as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail=str(exc) if isinstance(exc, ValueError) else "Eintrag konnte nicht gespeichert werden") from exc
@@ -461,8 +477,9 @@ def delete_entry(
         # Dateien fallen mit weg - das verlangt submissions.manage (bewusst ohne Feature-Prüfung,
         # damit Einträge nach einem Abgabebox-Downgrade löschbar bleiben)
         raise permission_denied()
+    circle_source_service.require_bound_list_proof(db, user, service.get_definition(db, list_definition_id))
     try:
-        deleted = service.delete_entry(db, current.id)
+        deleted = service.delete_entry(db, current.id, actor=user)
     except SQLAlchemyError as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail="Eintrag konnte nicht gelöscht werden") from exc
@@ -586,6 +603,10 @@ async def _import_list_impl(  # loop-ok: nur über run_coroutine_in_thread (core
 
             setup_service.ensure_dpa_accepted(db, user.current_tenant_id)
         definition = _get_definition_or_404(db, list_definition_id, user)
+        if circle_source_service.is_list_bound(db, definition.tenant_id, definition.id):
+            # Massenimport auf eine Liste, die Lesekreise steuert: nur wer Kreise verwaltet (Entscheid 5)
+            require_permission(user, P.READING_CIRCLES_MANAGE)
+            circle_source_service.require_bound_list_proof(db, user, definition)
         result = import_service.run_import(db, definition, table, scope=_import_scope(user), column_map=mapping, options=parsed_options)
     except (SQLAlchemyError, ValueError) as exc:
         raise _import_http_error(db, exc) from exc
@@ -597,6 +618,7 @@ async def _import_list_impl(  # loop-ok: nur über run_coroutine_in_thread (core
             "people_created": result.people_created, "open": result.open_count, "mode": "update" if parsed_options.key_column else "append",
         },
     )
+    circle_source_service.after_list_change(db, user, definition, reason="list_imported")
     _sync_after_entry_change(db, tenant_id=user.current_tenant_id, list_definition_id=definition.id)
     return result
 

@@ -2522,3 +2522,8 @@
 
 /* Speicher-Übersicht (1.11, components/admin/admin-storage-usage.tsx) */
 .admin-storage-usage-fields { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); align-items: start; }
+
+/* Konsole › Assistent (1.16): Angaben zum Anbieter aus der Server-Konfiguration */
+.admin-assistant-facts { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-1) var(--space-4); margin: 0; }
+.admin-assistant-facts dt { color: var(--muted); }
+.admin-assistant-facts dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }

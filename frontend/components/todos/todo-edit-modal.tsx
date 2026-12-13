@@ -28,6 +28,9 @@ import { useInboxSubjectSeen } from "@/lib/inbox/inbox-store";
 import { useAssignmentVisibility } from "@/lib/participants/assignment-visibility";
 import { AssignmentVisibilityWarning } from "@/components/ui/assignment-visibility-warning";
 import { TodoCollectiveModeChoice, TodoCollectiveProgress } from "./todo-collective-parts";
+import { useTodoReminder } from "./todo-collective-members";
+
+const CLOSED_CODES = new Set(["done", "cancelled"]);
 import { TodoOwnFineHint, TodoOwnOnlyCount } from "./todo-own-parts";
 import { dueInfo, dueSubLabel } from "./todo-overview-utils";
 import { todayIso } from "@/components/mobile/mobile-utils";
@@ -64,8 +67,12 @@ export function TodoEditModal({ todo, canEdit, ownOnly = false, participants, pa
   useInboxSubjectSeen("todo", todo.id);
   const tCommon = useTranslations("common");
   const tOwn = useTranslations("todosOwn");
+  const tcol = useTranslations("todosCollective");
+  // «Erinnern» (1.16 T1): Verantwortliche bzw. bei der Pendenz einer Person dieser Sammelpendenz die Person
+  const remindTodo = useTodoReminder();
   const [draft, setDraft] = useState(todo);
   const assignedIds = draft.assigned_participant_ids?.length ? draft.assigned_participant_ids : draft.assigned_participant_id ? [draft.assigned_participant_id] : [];
+  const canRemind = canEdit && !todo.pending_delete && assignedIds.length > 0 && !CLOSED_CODES.has(todo.todo_status_code ?? "");
   const assignedLabel = assignedIds.map((id) => participants.find((person) => person.id === id)?.display_name).filter(Boolean).join(", ") || draft.assigned_participant_name || t("nobodyLabel");
   // Warnung, wenn eine zugewiesene Person die Pendenz mit ihren Rollen nicht sieht (1.12.2)
   const assigneeVisibility = useAssignmentVisibility({ kind: "todo", protocolId: todo.protocol_id }, assignedIds, canEdit);
@@ -366,6 +373,10 @@ export function TodoEditModal({ todo, canEdit, ownOnly = false, participants, pa
           {!duePatch && dueHint && overdueDays <= 0 && !['done', 'cancelled'].includes(draft.todo_status_code || '') ? <small className="muted">{dueHint}</small> : null}
           {!duePatch && overdueDays > 0 && !['done', 'cancelled'].includes(draft.todo_status_code || '') && <small className="todo-edit-overdue">{t("overdueSince", { count: overdueDays })}</small>} {/* i18n-ok: JS-Ausdruck, kein UI-Text */}
         </div>
+        {canRemind ? <div className="field-stack">
+          <button type="button" className="button-secondary" disabled={busy} onClick={() => { setBusy(true); void remindTodo(todo.id).finally(() => setBusy(false)); }}>{tcol("action.remind")}</button>
+          <small className="field-help">{tcol("remind.hint")}</small>
+        </div> : null}
         {ownFine ? <TodoOwnFineHint todo={draft} /> : null}
         {showFine && !isChild && <TodoFineSection todoId={todo.id} assigneeCount={assignedIds.length} onDraftChange={canEdit ? setFineDraft : undefined} />}
       </aside>

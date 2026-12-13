@@ -163,6 +163,25 @@ def _export_view_clause(db: Session, user: CurrentUser | None) -> list:
     return [or_(closed_protocol_export_clause(db, user), draft_protocol_export_clause(db, user))]
 
 
+def _reading_circle_infos(db: Session, protocols: list, user: CurrentUser | None) -> dict[int, tuple[str | None, object]]:
+    """Lesekreis je Protokoll für den Kopf (1.16, L2/L3): Name und «Stand vom» (``frozen_at`` des
+    eingefrorenen Stands). Eingefrorene Stände fehlen in der Kreisliste - der Name kommt deshalb
+    mit dem Protokoll. Den Namen sieht nur, wer Kreise zur Auswahl sieht (wie GET /reading-circles)."""
+    from app.models import Circle
+
+    ids = {p.reading_circle_id for p in protocols if p.reading_circle_id is not None}
+    if not ids:
+        return {}
+    tenant_ids = {p.tenant_id for p in protocols}
+    may_see_name = user is not None and (
+        user.can(P.READING_CIRCLES_MANAGE) or user.can(P.TEMPLATES_MANAGE) or user.can(P.MEETINGS_EDIT)
+    )
+    rows = db.execute(
+        select(Circle.id, Circle.name, Circle.frozen_at).where(Circle.id.in_(sorted(ids)), Circle.tenant_id.in_(sorted(tenant_ids)))
+    ).all()
+    return {row.id: (row.name if may_see_name else None, row.frozen_at) for row in rows}
+
+
 def _build_protocol_reads(db: Session, protocols: list, user: CurrentUser | None = None) -> list[ProtocolRead]:
     """Converts raw Protocol ORM rows to ProtocolRead, bulk-attaching the latest PDF url
     and Word-Import source link. Side-loaded data is looked up by the ORM rows' *internal*
@@ -201,6 +220,7 @@ def _build_protocol_reads(db: Session, protocols: list, user: CurrentUser | None
     import_by_protocol = {row.protocol_id: (row.original_filename, row.stored_file_public_id) for row in import_rows}
 
     cycle_by_template, template_versions = _template_infos(db, {p.template_id for p in protocols})
+    circle_infos = _reading_circle_infos(db, protocols, user)
     ProtocolRead.prime_public_ids(db, protocols)
     # Aktueller Zyklus nach Schweizer Datum (sonst zwischen 00:00 und 02:00 der falsche).
     today = todo_fine_service.today()
@@ -210,6 +230,8 @@ def _build_protocol_reads(db: Session, protocols: list, user: CurrentUser | None
         r = ProtocolRead.model_validate(p)
         r.cycle = _protocol_list_cycle(p.protocol_date, cycle_by_template.get(p.template_id), today=today)
         r.template_latest_version = template_versions.get(p.template_id)
+        if p.reading_circle_id in circle_infos:
+            r.reading_circle_name, r.reading_circle_frozen_at = circle_infos[p.reading_circle_id]
         if p.id in pdf_by_protocol:
             r.latest_pdf_url = f"/api/stored-files/{pdf_by_protocol[p.id]}/content"
         if p.id in import_by_protocol:
@@ -344,6 +366,30 @@ def _as_slots(db: Session, user: CurrentUser, sessions: list[NextSessionRead]) -
     return result
 
 
+def _with_own_rsvp(db: Session, user: CurrentUser, sessions: list[NextSessionRead], protocols: list[NextSessionRead]) -> list[NextSessionRead]:
+    """Eigene Rückmeldung zum Termin jeder Sitzung (1.16): Widget «Nächste Sitzung» mit «Ich komme».
+    ``protocols`` sind die ungekürzten Sitzungen in derselben Reihenfolge (Termin des Protokolls)."""
+    from app.models.entities import Event
+    from app.services import event_attendance_service
+
+    for session, source in zip(sessions, protocols):
+        if source.protocol is None or source.protocol.event_id is None:
+            continue
+        event = public_id_service.get_by_public_id(db, Event, source.protocol.event_id, tenant_id=user.current_tenant_id)
+        if event is None or not event.attendance_enabled:
+            continue
+        # Nur lesen (SECURITY-RULES 3.1): eigene Einladung gespeichert oder virtuell
+        row = event_attendance_service.own_view(db, event, user.user_id)
+        if row is not None and not row.no_longer_invited:
+            # Termin-ID nur für die eigene Einladung (auch im neutralen Eintrag: zu-/absagen, K6)
+            session.event_id = event.public_id
+            session.invited = True
+            session.my_rsvp = row.rsvp
+            session.my_rsvp_late = row.rsvp_late
+            session.can_respond = event.attendance_closed_at is None and event_attendance_service._now() < event_attendance_service.starts_at(event)
+    return sessions
+
+
 def _sessions_for(db: Session, user: CurrentUser, sessions: list[NextSessionRead]) -> list[NextSessionRead]:
     """Kommende Sitzungen je Protokoll nach derselben Leseregel wie GET /protocols/{id}: lesbare
     voll, alle übrigen nur als neutraler Termin (Datum, Zeit, Ort, eigene An-/Abmeldung). So
@@ -367,7 +413,7 @@ def _sessions_for(db: Session, user: CurrentUser, sessions: list[NextSessionRead
             result.append(session)
         else:
             result.extend(_as_slots(db, user, [session]))
-    return result
+    return _with_own_rsvp(db, user, result, [session for session in sessions if session.protocol is not None])
 
 
 @router.get("/protocols/next-session", response_model=NextSessionRead)
@@ -418,6 +464,7 @@ def excuse_participant(
         updated = service.set_attendance_excused(
             db, protocol.id, participant_internal_id, payload.excused,
             clear_pending_fine=user.can(P.FINES_MANAGE), removed_fine_ids=removed_fine_ids, commit=False,
+            actor_id=user.user_id,
         )
         if not updated:
             db.rollback()

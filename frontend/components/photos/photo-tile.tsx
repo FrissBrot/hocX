@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { PhotoActionIcon } from "./photo-action-icon";
+import { classificationKey } from "@/components/ui/classification-badge";
 import { LivePhotoClip } from "@/components/photos/live-photo-clip";
 import { browserApiBaseUrl } from "@/lib/api/client";
 import { useImageRetry } from "@/lib/hooks/use-image-retry";
@@ -30,6 +31,8 @@ export function PhotoTile({
   square?: boolean;
 }) {
   const t = useTranslations("photos.tile");
+  const tLevel = useTranslations("common.classification");
+  const levelKey = item.classification !== undefined ? classificationKey(item.classification) : null;
   // Videos (1.8): Poster statt Bild, Play-Symbol, Dauer und Verarbeitungszustand; keine Foto-Badges.
   const video = isVideoItem(item);
   const videoState = video ? videoDisplayState(item) : null;
@@ -181,6 +184,10 @@ export function PhotoTile({
       </button>
       {item.is_best && !video && <span className="photo-tile-badge photo-tile-badge-best" aria-label={t("bestBadge")} title={t("bestBadge")}><PhotoActionIcon name="star" /></span>}
       {item.share_pending && <span className="photo-tile-badge photo-tile-badge-pending">{t("pendingBadge")}</span>}
+      {/* Klassifizierung (1.16, K5): Marke nur abweichend vom Standard «intern» */}
+      {levelKey && levelKey !== "internal" ? (
+        <span className={`photo-tile-badge photo-tile-badge-classification photo-tile-badge-classification-${levelKey}`}>{tLevel(levelKey)}</span>
+      ) : null}
     </div>
   );
 }

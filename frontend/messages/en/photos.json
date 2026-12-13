@@ -173,7 +173,8 @@
       "groupCycle": "Cycle · {name}",
       "groupElement": "Submission · {assignment} – {element}",
       "groupEvent": "Event · {name} ({date})"
-    }
+    },
+    "classificationAction": "Level"
   },
   "dateGroups": {
     "groupCount": "· {count, plural, one {# photo} other {# photos}}",

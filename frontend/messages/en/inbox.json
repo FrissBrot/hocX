@@ -69,7 +69,9 @@
     "charge": "Invoice",
     "storage": "View storage",
     "notice": "Read",
-    "hitobito_events": "View events"
+    "hitobito_events": "View events",
+    "circle": "View circle",
+    "event": "View event"
   },
   "detail": {
     "reference": "Reference: {reference}"
@@ -88,6 +90,10 @@
     "todo_overdue": {
       "title": "Overdue: {title}",
       "sub": "Was due on {due}."
+    },
+    "todo_reminder_manual": {
+      "title": "Reminder: {title}",
+      "sub": "Please complete this task."
     },
     "todo_submission_done": {
       "title": "{count, plural, one {New submission for {title}} other {# new submissions for {title}}}",
@@ -229,6 +235,18 @@
     "security_passkey_reset_notice": {
       "title": "Passkeys reset",
       "sub": "The passkeys of a person in your organisation were reset or a reset is planned."
+    },
+    "circle_members_changed": {
+      "title": "Reading circle «{title}» changed via a list",
+      "sub": "Added: {added} · Removed: {removed}"
+    },
+    "event_declined": {
+      "title": "Declined: {title}",
+      "sub": "{late, select, yes {Declined late – please decide.} other {Attendance is pre-set to excused.}}"
+    },
+    "event_rescheduled": {
+      "title": "Event moved: {title}",
+      "sub": "Please respond again."
     }
   }
 }

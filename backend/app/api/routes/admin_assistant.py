@@ -1,0 +1,133 @@
+"""Plattform-Konsole › Betrieb › Assistent (hocX 1.16, PRUEFUNG v2 k1-k3, Entscheide 10.12.).
+
+Nur Verwaltung, kein Assistent in der Konsole. Alle Seiten nur für ``owner`` (Entscheid 15a, wie
+Claude-Zugriff). Angezeigt werden nur Zahlen, Kosten und Fehlercodes, nie Fragen oder Antworten.
+Anbieter, Endpunkt und Schlüssel stehen nur in der Server-Konfiguration: die Konsole zeigt
+Anbieter, Host und «Schlüssel gesetzt ja/nein», nie den Wert, und kann sie nicht ändern.
+"""
+from __future__ import annotations
+
+import time
+import uuid
+from datetime import UTC, datetime, timedelta
+from typing import Literal
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.assistant import metrics, provider, settings_service
+from app.assistant.provider import ChatRequest, ProviderError
+from app.auth_security import admin_action_alert
+from app.core.admin_security import CurrentAdmin, get_current_admin, require_admin_owner
+from app.core.admin_step_up import require_step_up
+from app.core.config import settings
+from app.core.db import get_db
+from app.core.rate_limit import enforce_rate_limit
+from app.models import Tenant
+from app.services.audit_service import AuditService
+
+router = APIRouter(dependencies=[Depends(get_current_admin)])
+audit = AuditService()
+
+
+class PlatformUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    availability: Literal["none", "pilot", "all"]
+    paused: bool
+    user_per_minute: int = Field(ge=1, le=60)
+    max_question_chars: int = Field(ge=200, le=4000)
+    models: settings_service.ModelTable
+
+
+class PilotUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    tenant_id: uuid.UUID
+    pilot: bool
+
+
+def _read(db: Session) -> dict:
+    platform = settings_service.platform(db)
+    now = datetime.now(UTC)
+    month_ago = now - timedelta(days=30)
+    return {
+        "provider": {
+            "name": provider.provider_label(),
+            "host": provider.endpoint_host(),
+            "key_set": bool(settings.assistant_api_key.strip()),
+            "configured": provider.configured(),
+        },
+        "availability": platform.availability,
+        "paused": platform.paused,
+        "user_per_minute": platform.user_per_minute,
+        "max_question_chars": platform.max_question_chars,
+        "global_per_minute": settings.assistant_global_requests_per_minute,
+        "models": platform.models.model_dump(),
+        "updated_at": platform.updated_at,
+        "metrics": metrics.overview(db, now=now),
+        "outcomes_30d": metrics.outcomes(db, since=month_ago),
+        "areas_30d": metrics.areas(db, since=month_ago),
+        "feedback_30d": metrics.feedback(db, since=month_ago),
+        "errors_30d": metrics.errors(db, since=month_ago),
+        "daily": metrics.daily(db, since=(now - timedelta(days=29)).date()),
+        "tenants": metrics.tenants(db, since=month_ago),
+    }
+
+
+@router.get("/assistant")
+def get_assistant(db: Session = Depends(get_db), admin: CurrentAdmin = Depends(require_admin_owner)):
+    return _read(db)
+
+
+@router.put("/assistant", dependencies=[Depends(require_step_up("platform-settings"))])
+def put_assistant(payload: PlatformUpdate, db: Session = Depends(get_db), admin: CurrentAdmin = Depends(require_admin_owner)):
+    settings_service.update_platform(
+        db, admin_id=admin.admin_id, availability=payload.availability, paused=payload.paused,
+        user_per_minute=payload.user_per_minute, max_question_chars=payload.max_question_chars, models=payload.models,
+    )
+    audit.log(db, action="assistant.platform_updated", actor_email=admin.email, entity_type="assistant_platform",
+              details={"availability": payload.availability, "paused": payload.paused, "user_per_minute": payload.user_per_minute,
+                       "max_question_chars": payload.max_question_chars,
+                       "models": {stage: {"model": row.model, "fallback": row.fallback} for stage, row in
+                                  (("R", payload.models.R), ("S", payload.models.S))}})
+    db.commit()
+    admin_action_alert.alert(db, "security_settings_changed", actor=admin, area="assistant")
+    return _read(db)
+
+
+@router.put("/assistant/pilot", dependencies=[Depends(require_step_up("platform-settings"))])
+def put_assistant_pilot(payload: PilotUpdate, db: Session = Depends(get_db), admin: CurrentAdmin = Depends(require_admin_owner)):
+    tenant_id = db.scalar(select(Tenant.id).where(Tenant.public_id == payload.tenant_id))
+    if tenant_id is None:
+        raise HTTPException(status_code=404, detail={"code": "not_found", "message": "Nicht gefunden.", "params": {}})
+    settings_service.set_tenant_pilot(db, tenant_id, payload.pilot)
+    audit.log(db, action="assistant.pilot_updated", actor_email=admin.email, tenant_id=tenant_id, entity_type="assistant_tenant",
+              details={"pilot": payload.pilot})
+    db.commit()
+    return _read(db)
+
+
+@router.post("/assistant/test")
+def post_assistant_test(db: Session = Depends(get_db), admin: CurrentAdmin = Depends(require_admin_owner)):
+    """Verbindungstest mit fester Anfrage. Ergebnis nur erreichbar ja/nein, Dauer, Fehlercode -
+    nie Antworttext, Kopfzeilen oder Schlüssel."""
+    enforce_rate_limit(f"assistant_test:{admin.admin_id}", limit=5, period_seconds=600)
+    stage = settings_service.platform(db).models.R
+    started = time.monotonic()
+    code = None
+    try:
+        provider.get_provider().complete(ChatRequest(
+            model=stage.model, system="Antworte nur mit JSON nach Schema.", user="Verbindungstest", max_tokens=20,
+            schema={"type": "object", "additionalProperties": False, "required": ["ok"], "properties": {"ok": {"type": "boolean"}}},
+            schema_name="test",
+        ))
+    except ProviderError as exc:
+        code = exc.code
+    duration = int((time.monotonic() - started) * 1000)
+    audit.log(db, action="assistant.connection_test", actor_email=admin.email, entity_type="assistant_platform",
+              details={"ok": code is None, "code": code, "duration_ms": duration})
+    db.commit()
+    return {"ok": code is None, "code": code, "duration_ms": duration}

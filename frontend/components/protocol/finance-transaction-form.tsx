@@ -2,22 +2,31 @@
 
 // Zeile zum Erfassen einer Transaktion direkt im Protokoll-Block «Transaktionen». Die
 // Transaktion wird mit dem Protokoll verknüpft (protocol_id), Datum vorbelegt mit dem
-// Protokolldatum.
-import { FormEvent, useState } from "react";
+// Protokolldatum, Termin (1.16) vorbelegt mit dem Termin des Protokolls.
+import { FormEvent, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { DateInput } from "@/components/ui/date-input";
 import { Select } from "@/components/ui/select";
+import { EventPicker, usePresetEvent } from "@/components/finances/booking-event-select";
+import type { FinanceEventOption } from "@/types/api";
 import { MAX_AMOUNT, parseAmountInput } from "@/lib/utils/amount";
 
 type Props = {
   defaultDate: string;
   currency: string;
-  onAdd: (values: { transaction_date: string; description: string; amount: number }) => Promise<boolean>;
+  /** Termin des Protokolls (event_id) als Vorbelegung; null = ohne Termin */
+  defaultEventId?: string | null;
+  onAdd: (values: { transaction_date: string; description: string; amount: number; event_id: string | null }) => Promise<boolean>;
 };
 
-export function FinanceTransactionForm({ defaultDate, currency, onAdd }: Props) {
+export function FinanceTransactionForm({ defaultDate, currency, defaultEventId = null, onAdd }: Props) {
   const t = useTranslations("protocols");
+  const tFinances = useTranslations("finances");
+  const preset = usePresetEvent(defaultEventId);
+  const [bookingEvent, setBookingEvent] = useState<FinanceEventOption | null>(null);
+  // Vorbelegung übernehmen, sobald der Termin des Protokolls geladen ist (nur sichtbare Termine)
+  useEffect(() => setBookingEvent(preset), [preset]);
   const [date, setDate] = useState(defaultDate);
   const [description, setDescription] = useState("");
   const [direction, setDirection] = useState<"in" | "out">("in");
@@ -31,7 +40,7 @@ export function FinanceTransactionForm({ defaultDate, currency, onAdd }: Props) 
     event.preventDefault();
     if (!valid || saving || value === null) return;
     setSaving(true);
-    const ok = await onAdd({ transaction_date: date, description: description.trim(), amount: direction === "out" ? -value : value });
+    const ok = await onAdd({ transaction_date: date, description: description.trim(), amount: direction === "out" ? -value : value, event_id: bookingEvent?.id ?? null });
     setSaving(false);
     if (ok) {
       setDescription("");
@@ -57,6 +66,9 @@ export function FinanceTransactionForm({ defaultDate, currency, onAdd }: Props) 
         placeholder={currency}
         aria-label={t("amountLabel")}
       />
+      <div className="finance-proto-add-event">
+        <EventPicker value={bookingEvent?.id ?? null} selected={bookingEvent} onChange={setBookingEvent} nullLabel={tFinances("events.none")} ariaLabel={tFinances("events.fieldLabel")} />
+      </div>
       <button type="submit" className="button-secondary" disabled={!valid || saving}>
         {t("transactionAdd")}
       </button>

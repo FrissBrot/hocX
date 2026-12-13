@@ -50,11 +50,15 @@ import { InstallAppPrompt } from "@/components/ui/install-app-prompt";
 import { MfaGraceBanner, ResetCooldownBanner } from "@/components/ui/mfa-grace-banner";
 import { PasswordBreachedBanner } from "@/components/ui/password-breached-banner";
 import { findListSearchInput } from "@/lib/search/list-search";
-import { useGlobalSearchShortcuts, useShortcutLabel } from "@/lib/search/shortcuts";
+import { useGlobalSearchShortcuts, useIsApple, useShortcutLabel } from "@/lib/search/shortcuts";
 import { MAIN_CONTENT_ID } from "@/lib/a11y/focus";
 import { useFocusRescue } from "@/lib/a11y/use-focus-rescue";
 import { usePopupEscape } from "@/lib/hooks/use-popup-escape";
 import { useShortcut } from "@/lib/keyboard/use-shortcut";
+import { ariaKeyShortcuts, formatCombo, getShortcut, type KeyNameTranslator } from "@/lib/keyboard/registry";
+import type { AssistantTarget } from "@/lib/assistant/api";
+import { loadAssistantStatus, pageArea, type AssistantStatus } from "@/lib/assistant/status";
+import { requestSpotlight, useSpotlightRequest } from "@/lib/assistant/spotlight-store";
 import { SkipLink } from "@/components/ui/skip-link";
 import { INBOX_HREF, InboxBell } from "@/components/notifications/inbox-bell";
 import type { GlobalSearchAction } from "@/components/search/global-search";
@@ -75,6 +79,10 @@ function groupRailIcon(group: { titleKey: string | null; links: NavLink[] }): Na
 const GlobalSearch = dynamic(() => import("@/components/search/global-search").then((m) => m.GlobalSearch), {
   ssr: false,
 });
+
+// KI-Assistent (1.16, A1 Hilfe): Schublade und Spotlight erst bei Bedarf laden.
+const AssistantPanel = dynamic(() => import("@/components/assistant/assistant-panel").then((m) => m.AssistantPanel), { ssr: false });
+const HelpSpotlight = dynamic(() => import("@/components/assistant/help-spotlight").then((m) => m.HelpSpotlight), { ssr: false });
 
 // Shortcut-Hilfe («?»): erst beim Oeffnen laden.
 const ShortcutHelp = dynamic(() => import("@/components/ui/shortcut-help").then((m) => m.ShortcutHelp), { ssr: false });
@@ -198,6 +206,40 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
     else openSearch();
   }, [openSearch]);
   useGlobalSearchShortcuts(toggleSearch, session?.authenticated !== false);
+
+  // KI-Assistent: Zustand einmal je Minute (Modulcache), nur mit Recht «Assistent nutzen»
+  const tAssistant = useTranslations("assistant");
+  const tKeys = useTranslations("common.keys");
+  const apple = useIsApple();
+  const [assistantStatus, setAssistantStatus] = useState<AssistantStatus | null>(null);
+  const [assistantOpen, setAssistantOpen] = useState(false);
+  const [assistantQuestion, setAssistantQuestion] = useState<string | undefined>(undefined);
+  const canUseAssistant = Boolean(session?.authenticated) && can(session, "assistant.use");
+  useEffect(() => {
+    if (!canUseAssistant) {
+      setAssistantStatus(null);
+      return;
+    }
+    let active = true;
+    loadAssistantStatus().then((value) => { if (active) setAssistantStatus(value); }).catch(() => { if (active) setAssistantStatus(null); });
+    return () => { active = false; };
+  }, [canUseAssistant]);
+  const assistantAvailable = Boolean(assistantStatus?.available);
+  const openAssistant = useCallback((question?: string) => {
+    setAssistantQuestion(question);
+    setAssistantOpen(true);
+  }, []);
+  useShortcut("global.assistant", () => {
+    if (assistantOpen) setAssistantOpen(false);
+    else openAssistant();
+  }, { enabled: assistantAvailable });
+  const assistantCombo = formatCombo(getShortcut("global.assistant").keys[0], apple, tKeys as unknown as KeyNameTranslator);
+  const spotlight = useSpotlightRequest();
+  function navigateFromAssistant(target: AssistantTarget) {
+    setAssistantOpen(false);
+    requestSpotlight(target.kind === "action" ? { id: target.id, title: target.title, hint: target.hint } : null);
+    router.push(target.route as Route);
+  }
   // «?» öffnet die Shortcut-Hilfe (lib/keyboard/registry.ts), verlorener Fokus landet im Inhalt
   const [shortcutHelpOpen, setShortcutHelpOpen] = useState(false);
   useShortcut("global.help", () => setShortcutHelpOpen(true), { enabled: session?.authenticated !== false });
@@ -465,7 +507,15 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
   }, [pathname, session, router]);
 
   const globalSearch = searchOpen ? (
-    <GlobalSearch open onClose={() => setSearchOpen(false)} session={session} listInput={searchListInput} onAction={runSearchAction} pendingKeys={pendingSearchKeys} />
+    <GlobalSearch
+      open
+      onClose={() => setSearchOpen(false)}
+      session={session}
+      listInput={searchListInput}
+      onAction={runSearchAction}
+      pendingKeys={pendingSearchKeys}
+      onAskAssistant={assistantAvailable ? (text) => openAssistant(text) : undefined}
+    />
   ) : null;
 
   const shortcutHelp = shortcutHelpOpen ? <ShortcutHelp open onClose={() => setShortcutHelpOpen(false)} /> : null;
@@ -694,6 +744,19 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
                 <span className="topbar-related-label">{t("related.backToArea", { area: t(related.groupTitleKey) })}</span>
               </Link>
             )}
+            {assistantAvailable ? (
+              <button
+                type="button"
+                className="button-ghost assistant-trigger"
+                data-help-id="shell.assistant"
+                onClick={() => openAssistant()}
+                aria-keyshortcuts={ariaKeyShortcuts("global.assistant")}
+                aria-label={tAssistant("buttonAria", { shortcut: assistantCombo })}
+              >
+                <span>{tAssistant("button")}</span>
+                <kbd className="global-search-kbd">{assistantCombo}</kbd>
+              </button>
+            ) : null}
             <button type="button" className="global-search-trigger" onClick={openSearch} aria-keyshortcuts="Control+K Meta+K">
               <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                 <circle cx="7" cy="7" r="5.25" stroke="currentColor" strokeWidth="1.5" />
@@ -823,6 +886,17 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
 
       {globalSearch}
       {shortcutHelp}
+      {assistantOpen && assistantStatus ? (
+        <AssistantPanel
+          onClose={() => setAssistantOpen(false)}
+          pageLabel={activeCrumb.label}
+          area={pageArea(pathname)}
+          maxChars={assistantStatus.max_question_chars}
+          initialQuestion={assistantQuestion}
+          onNavigate={navigateFromAssistant}
+        />
+      ) : null}
+      {spotlight ? <HelpSpotlight key={spotlight.id} request={spotlight} /> : null}
     </div>
     </FinesProvider>
     </MobileShellProviders>

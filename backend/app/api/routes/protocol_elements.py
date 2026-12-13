@@ -503,7 +503,7 @@ def patch_protocol_element_block(
         )
     _note_block_change(db, protocol.id, existing, "config", user)
     try:
-        protocol_element_block = service.update_protocol_element_block(db, existing.id, payload)
+        protocol_element_block = service.update_protocol_element_block(db, existing.id, payload, actor_id=user.user_id)
     except BlockConfigConflict as exc:
         # Erwartet (jemand anderes hat gespeichert): aktuellen Stand mitliefern, der Client lädt
         # ihn und weist darauf hin (Concurrency-Audit CONC-005).
@@ -592,7 +592,9 @@ def set_matrix_cells(
     config = list_columns.normalize_config_column_keys(db, config, tenant_id=protocol.tenant_id)
     _note_block_change(db, protocol.id, block, "matrix_cells", user)
     try:
-        updated = service.update_protocol_element_block(db, block.id, ProtocolElementBlockUpdate(configuration_snapshot_json=config))
+        updated = service.update_protocol_element_block(
+            db, block.id, ProtocolElementBlockUpdate(configuration_snapshot_json=config), actor_id=user.user_id,
+        )
     except SQLAlchemyError as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail="Matrix cells could not be saved") from exc
@@ -622,7 +624,7 @@ def set_block_attendance_status(
     _note_block_change(db, protocol.id, block, "attendance", user)
     try:
         updated = service.set_attendance_status(
-            db, block.id, participant_internal_id, participant.display_name, payload.status
+            db, block.id, participant_internal_id, participant.display_name, payload.status, actor_id=user.user_id,
         )
     except SQLAlchemyError as exc:
         db.rollback()

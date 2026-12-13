@@ -67,6 +67,16 @@ Rechte nur über den Katalog `permissions/catalog.json` (`require_permission`, n
 `job_registry.py` (Lock-ID in `BACKGROUND_LOCK_IDS`, Register `backend/app/core/lock_ids.py`) + Übersetzungen. **Details: `docs/rules/backend-errors-jobs.md`**
 (vor Arbeit an Routen, Services, Jobs oder Monitoring lesen).
 
+## KI-Assistent und Connector (verbindlich, seit 1.16)
+
+Jede neue Funktion wird auf den Assistenten geprüft: (1) Lese-Werkzeug des Claude-Connectors neu oder
+erweitern (`backend/app/claude_access/tools`, nie über «intern», nur lesend), (2) neue Seite oder neuer
+Hauptknopf = Eintrag in der Hilfe-Landkarte `help/map.json` (Aktion mit `data-help-id="<id>"` im
+Frontend, Kurztext in allen Sprachen) und Benutzerdoku, danach `python3 scripts/sync-help-map.py`
+(CI `--check`), (3) Rechte/Features im Eintrag wie in der Navigation, (4) Zahlen rechnet hocX, nie das
+Modell. Im Produkt nur europäische KI-Anbieter (`app/assistant/provider.py`), Fragen/Antworten nie
+speichern oder loggen.
+
 ## Öffentliche Website (verbindlich)
 
 - Preise, Abos, Pakete, Funktionsvergleich und Kundenliste kommen live aus der DB (`routes/public_catalog.py`); nie Zahlen, Preise oder Paketlisten fest in `website.json` oder Komponenten schreiben. Vereine erscheinen nur mit dem Adminportal-Schalter `show_on_website`, sonst nur in der gerundeten Anzahl.

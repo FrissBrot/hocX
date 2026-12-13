@@ -28,6 +28,7 @@ from app.documents.model import (
 from app.documents.providers.common import col, safe_color, spec_fields, split_tag_text, tags_cell, text_cell
 from app.documents.richtext import markdown_to_rich
 from app.models import Event, Participant, Protocol, Tenant
+from app.repositories.event_repository import visible_event_condition
 from app.services.event_filter import apply_export_filter, default_event_filter, filter_events, normalize_event_filter, split_tags
 
 EVENT_COLUMN_ORDER = [
@@ -39,13 +40,12 @@ COUNT_COLUMNS = ("spezial_count1", "spezial_count2", "spezial_count3")
 
 def tenant_events(ctx: BuildContext) -> list[Event]:
     """Alle Termine des Mandanten, einmal je Aufbau geladen (jede Terminliste filtert daraus)."""
-    has_protocol = exists().where(Protocol.event_id == Event.id)
     events = ctx.memo(
         ("tenant_events", ctx.tenant_id),
         lambda: list(
             ctx.db.scalars(
                 select(Event)
-                .where(Event.tenant_id == ctx.tenant_id, or_(Event.is_session_marker.is_(False), has_protocol))
+                .where(Event.tenant_id == ctx.tenant_id, visible_event_condition())
                 .order_by(Event.event_date.asc(), Event.id.asc())
             )
         ),

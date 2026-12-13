@@ -390,6 +390,7 @@
       "todo_assigned": "Neue Aufgaben",
       "todo_due_soon": "Erinnerung: bald fällig",
       "todo_overdue": "Erinnerung: überfällig",
+      "todo_reminder_manual": "Erinnerung: von Hand",
       "todo_submission_done": "Abgabe eingegangen",
       "account_password_reset": "Passwort zurücksetzen",
       "account_invite": "Einladung",
@@ -431,9 +432,12 @@
       "platform_nonprofit_lapsed": "Nonprofit: nur lesen",
       "platform_nonprofit_expiring": "Nonprofit: bestätigen",
       "hitobito_events_new": "Neue Anlässe aus der externen Quelle",
+      "circle_members_changed": "Lesekreis über eine Liste geändert",
       "storage_threshold": "Speicher: Schwelle erreicht",
       "account_passkey_reset": "Passkey neu einrichten",
-      "security_passkey_reset_notice": "Sicherheit: Passkeys einer Person zurückgesetzt"
+      "security_passkey_reset_notice": "Sicherheit: Passkeys einer Person zurückgesetzt",
+      "event_declined": "Termin: Abmeldung",
+      "event_rescheduled": "Termin verschoben"
     },
     "reasons": {
       "recipient_missing": "Empfänger gelöscht",

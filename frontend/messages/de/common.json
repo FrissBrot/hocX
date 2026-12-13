@@ -234,7 +234,8 @@
     "document_designer": "Dokument-Designer",
     "fines": "Bussen",
     "todo_fines": "Pendenzen-Bussen",
-    "claude_access": "Claude-Zugriff"
+    "claude_access": "Claude-Zugriff",
+    "assistant": "KI-Assistent"
   },
   "featureDescriptions": {
     "finance": "Kassenbuch und Bussen",
@@ -247,7 +248,8 @@
     "document_designer": "Eigene Dokumentvorlagen und Bausteine im Document Studio gestalten",
     "fines": "Bussen für Anwesenheit und Pendenzen mit Tarifen, Bussenliste und Einkassieren",
     "todo_fines": "Bussen für zu spät erledigte Pendenzen nach Regeln und Tarifen",
-    "claude_access": "Mitglieder können ausgewählte Daten der Organisation nur lesend mit ihrem eigenen Claude verbinden"
+    "claude_access": "Mitglieder können ausgewählte Daten der Organisation nur lesend mit ihrem eigenen Claude verbinden",
+    "assistant": "Hilfe zur Bedienung von hocX, beantwortet von einem europäischen KI-Anbieter. Sieht keine Inhalte der Organisation."
   },
   "featureNotice": {
     "readOnly": "«{name}» ist nicht mehr in Ihrem Abo. Bestehende Daten bleiben sichtbar, Änderungen sind gesperrt.",
@@ -400,7 +402,8 @@
       "protocol_nextBlock": "Nächsten Block bearbeiten (auch in Feldern)",
       "protocol_previousBlock": "Vorherigen Block bearbeiten",
       "protocol_openAgenda": "Anliegen erfassen öffnen oder schliessen",
-      "protocol_openStatus": "Status & Zusammenarbeit öffnen oder schliessen"
+      "protocol_openStatus": "Status & Zusammenarbeit öffnen oder schliessen",
+      "global_assistant": "Assistent öffnen oder schliessen"
     }
   },
   "numberStepper": {

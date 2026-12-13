@@ -694,7 +694,9 @@
     "fineAmount": "{amount, number}",
     "fineTitle": "L'amende est créée automatiquement",
     "helpTopic": "Saisir les présences",
-    "help": "Un clic sur une personne passe au statut suivant, un appui long ouvre la sélection. Avec Tab, atteins une personne et règle le statut avec 1–4. « Marquer les autres présents » règle toutes les personnes encore ouvertes. Si une amende pour retard ou absence est définie, elle est créée automatiquement."
+    "help": "Un clic sur une personne passe au statut suivant, un appui long ouvre la sélection. Avec Tab, atteins une personne et règle le statut avec 1–4. « Marquer les autres présents » règle toutes les personnes encore ouvertes. Si une amende pour retard ou absence est définie, elle est créée automatiquement.",
+    "rsvpDeclinedLate": "Excusé tardivement",
+    "rsvpDeclinedOn": "Excusé le {date}"
   },
   "matrixBoard": {
     "title": "Matrice",
@@ -803,8 +805,13 @@
     "saveFailed": "Le cercle de lecture n'a pas pu être enregistré.",
     "loadFailed": "Les cercles de lecture n'ont pas pu être chargés.",
     "apiErrors": {
-      "circle_archived": "Un cercle de lecture archivé ne peut plus être choisi."
-    }
+      "circle_archived": "Un cercle de lecture archivé ne peut plus être choisi.",
+      "circle_frozen": "Cet état du cercle de lecture est figé et ne peut pas être choisi ici."
+    },
+    "fromListOption": "{name} (de la liste)",
+    "chipFromList": "Cercle de lecture : {name} · de la liste",
+    "chipFrozen": "Cercle de lecture : {name} · état au {date}",
+    "chipFrozenOnly": "Cercle de lecture · état au {date}"
   },
   "classification": {
     "open": "Classification : {level} – détails",
@@ -819,7 +826,8 @@
     },
     "reason": {
       "fines": "des amendes",
-      "personnel": "des entrées et sorties"
+      "personnel": "des entrées et sorties",
+      "images": "images confidentielles"
     },
     "projectedMinimum": "Contient {reasons} : à la clôture, le procès-verbal devient au moins « {level} ».",
     "exceptionActive": "Contient {reasons}, mais reste « Interne » : l'organisation et ce modèle de séance l'autorisent.",
