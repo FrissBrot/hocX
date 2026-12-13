@@ -132,6 +132,10 @@ Solange ein Protokoll abgeschlossen ist, lassen sich weder Titel, Datum noch Sit
 - **Sitzungsnotizen** (Schublade **Notizen**) sind interne Notizen zum Hock. Im abgeschlossenen
   Protokoll lassen sie sich nur noch lesen. Sie werden ebenfalls
   automatisch gespeichert und erscheinen nie im PDF.
+  Ist beim Öffnen der Notizen (**Strg+Alt+N** oder Knopf **Notizen** im Dock) Text im Protokoll
+  markiert, hängt hocX ihn als neue Zeile ans Ende der Notizen an – Zeilenumbrüche werden zu
+  Leerzeichen, Bestehendes bleibt stehen. Dieselbe Markierung wird nur einmal übernommen, auch wenn
+  du die Notizen mehrmals öffnest. Ohne Markierung öffnen sich die Notizen wie bisher.
 
 ## Änderungen nachverfolgen {#nachverfolgen}
 

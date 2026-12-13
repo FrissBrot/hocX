@@ -3067,11 +3067,20 @@
    "anchor": "speichern",
    "page_title": "Protokolle",
    "heading": "Schreiben, Speichern und Entwürfe",
-   "text": "- Texte werden beim Tippen automatisch gespeichert (kurz nach der letzten Eingabe). Der\n Speicherstatus im Kopf zeigt «Speichert …», «Gespeichert», «Offline» mit der Zahl wartender\n Änderungen oder «Nicht gespeichert – zum Block»; ein Klick darauf springt zum betroffenen Block.\n- Zusätzlich hält der Browser jeden noch nicht bestätigten Text als lokalen Entwurf fest.\n Stürzt der Browser ab oder bricht die Verbindung ab, stellt der Editor den Entwurf beim\n nächsten Öffnen wieder her.\n- Ohne Verbindung arbeitet der Editor weiter; die Änderungen werden gespeichert, sobald die\n Verbindung zurück ist.\n- Bearbeitungskonflikt: Hat jemand anderes dieselbe Stelle inzwischen gespeichert, meldet\n der Editor einen Konflikt und lädt die aktuelle Fassung. Die eigene Eingabe bleibt als lokaler\n Entwurf erhalten. Beim nächsten Öffnen wird ein solcher Entwurf nicht stillschweigend\n übernommen: Eine Meldung bietet Meinen Entwurf übernehmen an – nur dann ersetzt er die\n fremde Fassung.\n- Sitzungsnotizen (Schublade Notizen) sind interne Notizen zum Hock. Im abgeschlossenen\n Protokoll lassen sie sich nur noch lesen. Sie werden ebenfalls\n automatisch gespeichert und erscheinen nie im PDF.",
+   "text": "- Texte werden beim Tippen automatisch gespeichert (kurz nach der letzten Eingabe). Der\n Speicherstatus im Kopf zeigt «Speichert …», «Gespeichert», «Offline» mit der Zahl wartender\n Änderungen oder «Nicht gespeichert – zum Block»; ein Klick darauf springt zum betroffenen Block.\n- Zusätzlich hält der Browser jeden noch nicht bestätigten Text als lokalen Entwurf fest.\n Stürzt der Browser ab oder bricht die Verbindung ab, stellt der Editor den Entwurf beim\n nächsten Öffnen wieder her.\n- Ohne Verbindung arbeitet der Editor weiter; die Änderungen werden gespeichert, sobald die\n Verbindung zurück ist.\n- Bearbeitungskonflikt: Hat jemand anderes dieselbe Stelle inzwischen gespeichert, meldet\n der Editor einen Konflikt und lädt die aktuelle Fassung. Die eigene Eingabe bleibt als lokaler\n Entwurf erhalten. Beim nächsten Öffnen wird ein solcher Entwurf nicht stillschweigend\n übernommen: Eine Meldung bietet Meinen Entwurf übernehmen an – nur dann ersetzt er die\n fremde Fassung.\n- Sitzungsnotizen (Schublade Notizen) sind interne Notizen zum Hock. Im abgeschlossenen\n Protokoll lassen sie sich nur noch lesen. Sie werden ebenfalls\n automatisch gespeichert und erscheinen nie im PDF.\n Ist beim Öffne",
    "part": 0
   },
   {
-   "id": "protokolle#nachverfolgen#9",
+   "id": "protokolle#speichern#9",
+   "page": "benutzer/protokolle/",
+   "anchor": "speichern",
+   "page_title": "Protokolle",
+   "heading": "Schreiben, Speichern und Entwürfe",
+   "text": "n der Notizen (Strg+Alt+N oder Knopf Notizen im Dock) Text im Protokoll\n markiert, hängt hocX ihn als neue Zeile ans Ende der Notizen an – Zeilenumbrüche werden zu\n Leerzeichen, Bestehendes bleibt stehen. Dieselbe Markierung wird nur einmal übernommen, auch wenn\n du die Notizen mehrmals öffnest. Ohne Markierung öffnen sich die Notizen wie bisher.",
+   "part": 1
+  },
+  {
+   "id": "protokolle#nachverfolgen#10",
    "page": "benutzer/protokolle/",
    "anchor": "nachverfolgen",
    "page_title": "Protokolle",
@@ -3080,7 +3089,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#sitzung#10",
+   "id": "protokolle#sitzung#11",
    "page": "benutzer/protokolle/",
    "anchor": "sitzung",
    "page_title": "Protokolle",
@@ -3089,7 +3098,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#tastatur#11",
+   "id": "protokolle#tastatur#12",
    "page": "benutzer/protokolle/",
    "anchor": "tastatur",
    "page_title": "Protokolle",
@@ -3098,7 +3107,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#traktanden#12",
+   "id": "protokolle#traktanden#13",
    "page": "benutzer/protokolle/",
    "anchor": "traktanden",
    "page_title": "Protokolle",
@@ -3107,7 +3116,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#traktanden#13",
+   "id": "protokolle#traktanden#14",
    "page": "benutzer/protokolle/",
    "anchor": "traktanden",
    "page_title": "Protokolle",
@@ -3116,7 +3125,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#vorlage-neu-laden#14",
+   "id": "protokolle#vorlage-neu-laden#15",
    "page": "benutzer/protokolle/",
    "anchor": "vorlage-neu-laden",
    "page_title": "Protokolle",
@@ -3125,7 +3134,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#mehrbenutzer#15",
+   "id": "protokolle#mehrbenutzer#16",
    "page": "benutzer/protokolle/",
    "anchor": "mehrbenutzer",
    "page_title": "Protokolle",
@@ -3134,7 +3143,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#mehrbenutzer#16",
+   "id": "protokolle#mehrbenutzer#17",
    "page": "benutzer/protokolle/",
    "anchor": "mehrbenutzer",
    "page_title": "Protokolle",
@@ -3143,7 +3152,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#mehrbenutzer#17",
+   "id": "protokolle#mehrbenutzer#18",
    "page": "benutzer/protokolle/",
    "anchor": "mehrbenutzer",
    "page_title": "Protokolle",
@@ -3152,7 +3161,7 @@
    "part": 2
   },
   {
-   "id": "protokolle#pdf#18",
+   "id": "protokolle#pdf#19",
    "page": "benutzer/protokolle/",
    "anchor": "pdf",
    "page_title": "Protokolle",
@@ -3161,7 +3170,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#design#19",
+   "id": "protokolle#design#20",
    "page": "benutzer/protokolle/",
    "anchor": "design",
    "page_title": "Protokolle",
@@ -3170,7 +3179,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#design#20",
+   "id": "protokolle#design#21",
    "page": "benutzer/protokolle/",
    "anchor": "design",
    "page_title": "Protokolle",
@@ -3179,7 +3188,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#klassifizierung#21",
+   "id": "protokolle#klassifizierung#22",
    "page": "benutzer/protokolle/",
    "anchor": "klassifizierung",
    "page_title": "Protokolle",
@@ -3188,7 +3197,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#klassifizierung#22",
+   "id": "protokolle#klassifizierung#23",
    "page": "benutzer/protokolle/",
    "anchor": "klassifizierung",
    "page_title": "Protokolle",
@@ -3197,7 +3206,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#historisch#23",
+   "id": "protokolle#historisch#24",
    "page": "benutzer/protokolle/",
    "anchor": "historisch",
    "page_title": "Protokolle",
@@ -3206,7 +3215,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#loeschen#24",
+   "id": "protokolle#loeschen#25",
    "page": "benutzer/protokolle/",
    "anchor": "loeschen",
    "page_title": "Protokolle",
@@ -3215,7 +3224,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#rechte#25",
+   "id": "protokolle#rechte#26",
    "page": "benutzer/protokolle/",
    "anchor": "rechte",
    "page_title": "Protokolle",
@@ -3224,7 +3233,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#rechte#26",
+   "id": "protokolle#rechte#27",
    "page": "benutzer/protokolle/",
    "anchor": "rechte",
    "page_title": "Protokolle",
@@ -3233,7 +3242,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#lesekreis-stand#27",
+   "id": "protokolle#lesekreis-stand#28",
    "page": "benutzer/protokolle/",
    "anchor": "lesekreis-stand",
    "page_title": "Protokolle",
@@ -3242,7 +3251,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#lesekreis-stand#28",
+   "id": "protokolle#lesekreis-stand#29",
    "page": "benutzer/protokolle/",
    "anchor": "lesekreis-stand",
    "page_title": "Protokolle",
@@ -3251,7 +3260,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#faq#29",
+   "id": "protokolle#faq#30",
    "page": "benutzer/protokolle/",
    "anchor": "faq",
    "page_title": "Protokolle",

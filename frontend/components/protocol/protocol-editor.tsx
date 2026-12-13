@@ -994,6 +994,8 @@ export function ProtocolEditor({
     }
     if (isReadOnly && (id === "todo" || id === "agenda")) return;
     if (id === "todo") sessionPanelRef.current?.prefillTodoFromSelection();
+    // Markierter Text wird eine neue Zeile der Notizen (1.16, Strg+Alt+N bzw. Knopf «Notizen»)
+    if (id === "notes") sessionPanelRef.current?.appendSelectionToNotes();
     setDrawer(id);
     if (id === "agenda" || id === "status") {
       window.setTimeout(() => {
