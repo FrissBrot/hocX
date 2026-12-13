@@ -36,7 +36,7 @@ test("Document Studio: automatischer Prüfvermerk ohne QR-Code per Tastatur", as
     // Autosave: die Einstellung steht im Entwurf der Vorlage
     await expect
       .poll(async () => (await (await page.request.get(`/api/document-templates/${template.id}`)).json()).content?.settings?.verify_auto ?? null, { timeout: 20_000 })
-      .toEqual({ show_qr: false });
+      .toEqual({ show_url: null, show_id: null, show_qr: false });
   } finally {
     await page.request.delete(`/api/document-templates/${template.id}`);
   }
