@@ -254,10 +254,15 @@ def org_examples(db: Session, tenant_id: int, *, people_allowed: bool) -> dict[s
     from sqlalchemy import func
 
     from app.models import Event
+    from app.services import content_access
 
     def most_common(column) -> str | None:
         return db.scalar(
-            select(column).where(Event.tenant_id == tenant_id, column.is_not(None), column != "")
+            # Nur Termine bis «intern» (K7): Beispielwerte erscheinen ohne Prüfung der Person
+            select(column).where(
+                Event.tenant_id == tenant_id, column.is_not(None), column != "",
+                content_access.effective_level_expr(Event) <= content_access.INTERNAL,
+            )
             .group_by(column).order_by(func.count().desc(), column.asc()).limit(1)
         )
 

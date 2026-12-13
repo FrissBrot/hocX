@@ -17,6 +17,8 @@ an (``add``). Hier stehen
   erledigt, gelöscht, Busse storniert), gilt der Eintrag als erledigt statt ungelesen. Was die
   Routen nicht direkt melden (Abgabebox-Trigger, Löschung per CASCADE), holt der Job
   ``inbox_maintenance`` nach (``sweep``), der auch nach 90 Tagen löscht.
+- **Klassifizierung** (1.16, K7, ``classification.py``): zu Objekten ab «vertraulich» weder Titel
+  noch Inhalt - beim Anlegen, beim Lesen (Maske ohne Schreiben) und nach dem Hochstufen.
 - Mitglieder ohne Login, inaktive/ausgetretene Konten und Konten anderer Mandanten bekommen nichts;
   Kategorien mit Berechtigung nur mit diesem Recht (beim Anlegen und beim Anzeigen geprüft).
 """
@@ -359,6 +361,10 @@ def _write(db: Session, *, kind: str, category: str, tenant_id: int, ids: list[i
     subject = resolve(db, kind, tenant_id, subject_id, payload) if recipients else None
     if subject is None:
         return 0
+    # Klassifizierung (K7): zu Objekten ab «vertraulich» keine Kopie von Titel/Inhalt
+    from app.services import notification_classification as classification
+
+    subject = classification.neutral_subject(db, tenant_id, subject)
     bundle = f"{BUNDLE_OVERRIDES.get(kind, kind)}:{subject.type}:{subject.ref}"
     now = _now()
     for recipient_id in recipients:
@@ -509,6 +515,15 @@ def list_items(db: Session, user, *, unread_only: bool, categories: list[str] | 
         if anchor is not None:
             query = query.where(or_(InboxItem.updated_at < anchor.updated_at, and_(InboxItem.updated_at == anchor.updated_at, InboxItem.id < anchor.id)))
     return list(db.scalars(query.order_by(InboxItem.updated_at.desc(), InboxItem.id.desc()).limit(limit)).all())
+
+
+def presented(db: Session, items: list[InboxItem]) -> dict[int, tuple[str, dict]]:
+    """Titel und Parameter je Eintrag für die Antwort: Stufe des Objekts beim Lesen geprüft
+    (K7, ``classification.mask_for_read``) - eine ältere Kopie mit Inhalt geht nie hinaus. Ohne
+    Schreiben (GET)."""
+    from app.services import notification_classification as classification
+
+    return classification.mask_for_read(db, items)
 
 
 def get_item(db: Session, user, public_id: uuid.UUID) -> InboxItem | None:

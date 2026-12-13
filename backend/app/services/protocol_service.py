@@ -33,6 +33,7 @@ from app.models import (
     TodoStatus,
 )
 from app.services.content_access import effective_level_expr
+from app.services import event_visibility
 from app.services.event_visibility import event_level_cap_for_protocol, label_shown_everywhere
 from app.services.access_service import AccessService
 from app.core.lock_ids import PROTOCOL_NUMBERING_LOCK_NAMESPACE
@@ -1718,6 +1719,9 @@ class ProtocolService:
             # event_id is client-supplied - without this check a writer could link a
             # freshly created protocol to another tenant's Event.
             event_id = public_id_service.resolve_internal_id(db, Event, payload.event_id, tenant_id=tenant_id)
+            if event_id is not None and actor is not None and not event_visibility.event_read_scope(actor).can_read(db.get(Event, event_id)):
+                # Termin über der eigenen Stufe (K6-O1, K7): wie unbekannt, kein Existenz-Orakel
+                event_id = None
             if event_id is None:
                 raise ValueError("Event does not belong to current tenant")
             if db.scalar(select(Protocol.id).where(Protocol.event_id == event_id, Protocol.template_id == template.id).limit(1)) is not None:

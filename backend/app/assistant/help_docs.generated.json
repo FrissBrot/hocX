@@ -578,7 +578,16 @@
    "part": 1
   },
   {
-   "id": "benachrichtigungen#pflicht#3",
+   "id": "benachrichtigungen#vertraulich#3",
+   "page": "benutzer/benachrichtigungen/",
+   "anchor": "vertraulich",
+   "page_title": "Benachrichtigungen",
+   "heading": "Vertrauliche Inhalte",
+   "text": "Betrifft eine Mitteilung etwas «Vertrauliches» – eine Aufgabe oder Busse aus einem vertraulichen\nProtokoll, eine vertrauliche Abgabe oder einen vertraulichen Termin –, steht in der E-Mail kein\nInhalt: kein Titel, kein Name, kein Betrag und kein Datum. Die Mail heisst dann «Neue Mitteilung»\nund enthält nur den Hinweis, dass es eine Neuigkeit zu einem vertraulichen Inhalt gibt, und den\nKnopf In hocX öffnen. Den Inhalt siehst du nach der Anmeldung in hocX – sofern deine Rolle\n«Vertraulich» sieht und du mit dem zweiten Faktor angemeldet bist. Kommen mehrere Mitteilungen in\neiner Mail zusammen und ist eine davon vertraulich, ist die ganze Mail so gekürzt.\nAuch in der Glocke (Benachrichtigungen in hocX) stehen zu vertraulichen Inhalten nur kurze\nEinträge wie «Neue Pendenz (vertraulich)» ohne Titel. Wird etwas nachträglich auf «Vertraulich»\ngestellt, verschwinden Titel und Inhalt auch aus den bisherigen Einträgen.",
+   "part": 0
+  },
+  {
+   "id": "benachrichtigungen#pflicht#4",
    "page": "benutzer/benachrichtigungen/",
    "anchor": "pflicht",
    "page_title": "Benachrichtigungen",
@@ -587,7 +596,7 @@
    "part": 0
   },
   {
-   "id": "benachrichtigungen#absender#4",
+   "id": "benachrichtigungen#absender#5",
    "page": "benutzer/benachrichtigungen/",
    "anchor": "absender",
    "page_title": "Benachrichtigungen",
@@ -596,7 +605,7 @@
    "part": 0
   },
   {
-   "id": "benachrichtigungen#ohne-login#5",
+   "id": "benachrichtigungen#ohne-login#6",
    "page": "benutzer/benachrichtigungen/",
    "anchor": "ohne-login",
    "page_title": "Benachrichtigungen",
@@ -605,7 +614,7 @@
    "part": 0
   },
   {
-   "id": "benachrichtigungen#abmelden#6",
+   "id": "benachrichtigungen#abmelden#7",
    "page": "benutzer/benachrichtigungen/",
    "anchor": "abmelden",
    "page_title": "Benachrichtigungen",

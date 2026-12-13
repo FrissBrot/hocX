@@ -91,7 +91,8 @@
       "integration": "Externe Quellen",
       "setup": "Einrichtung",
       "nonprofit": "Nonprofit",
-      "events": "Termine"
+      "events": "Termine",
+      "confidential": "Vertraulich"
     },
     "title": {
       "todosNew": "Neue Aufgaben für dich",
@@ -120,7 +121,8 @@
       "incidentClosed": "Sicherheitsvorfall abgeschlossen",
       "adminActionAlert": "Sensible Plattform-Aktion",
       "eventsDeclined": "Neue Abmeldungen",
-      "eventsRescheduled": "Termin verschoben"
+      "eventsRescheduled": "Termin verschoben",
+      "confidential": "Neue Mitteilung"
     },
     "weekday": {
       "0": "Montag",
@@ -256,6 +258,11 @@
       "declinedSubject": "{tenant}: neue Abmeldungen ({count})",
       "rescheduledSubject": "{tenant}: Termin verschoben",
       "confidentialRow": "Vertraulicher Termin – Details siehst du in hocX"
+    },
+    "confidential": {
+      "subject": "{tenant}: neue Mitteilung in hocX",
+      "intro": "In {tenant} gibt es eine Neuigkeit für dich zu einem vertraulichen Inhalt. Aus Datenschutzgründen steht er nicht in dieser E-Mail – du siehst ihn nach der Anmeldung in hocX.",
+      "button": "In hocX öffnen"
     }
   }
 }

@@ -40,14 +40,24 @@ function values(item: InboxItem): Record<string, string | number> {
   return { source: item.title, confidential: "no", ...item.params, title: item.title, count: item.count };
 }
 
+/** Eintrag zu einem vertraulichen Objekt (K7): der Server liefert weder Titel noch Inhalt
+ * (`params.confidential = "yes"`). Termine (K6) wählen den Text selbst per ICU-Auswahl. */
+function isNeutral(item: InboxItem): boolean {
+  return item.params?.confidential === "yes" && !item.kind.startsWith("event.");
+}
+
 export function inboxTitle(item: InboxItem, t: TFunc): string {
   const key = `kinds.${kindKey(item.kind)}.title`;
   if (item.kind === "platform.announcement" && item.title) return item.title;
+  if (isNeutral(item)) {
+    const neutral = `kinds.${kindKey(item.kind)}.confidential`;
+    return t.has(neutral) ? t(neutral, values(item)) : t("kinds.confidential.title");
+  }
   return t.has(key) ? t(key, values(item)) : item.title || t("kinds.fallback.title");
 }
 
 export function inboxSubtitle(item: InboxItem, t: TFunc, formatDay: (iso: string) => string): string {
-  const key = `kinds.${kindKey(item.kind)}.sub`;
+  const key = isNeutral(item) ? "kinds.confidential.sub" : `kinds.${kindKey(item.kind)}.sub`;
   if (!t.has(key)) return "";
   const params = values(item);
   if (typeof params.due === "string") params.due = formatDay(params.due);

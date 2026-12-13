@@ -357,6 +357,11 @@ def change_assignment(db: Session, user: CurrentUser, assignment: SubmissionAssi
         .values(classification=level)
         .execution_options(synchronize_session=False)
     )
+    from app.services import notification_classification
+
+    if not notification_classification.shows_details(content_access.effective_level(level, assignment.classification_min)):
+        # Gespeicherte Postfach-Kopien (Titel) zum Auftrag und seinen Abgabe-Pendenzen neutral (K7)
+        notification_classification.neutralize_assignment(db, assignment)
     return before, level
 
 

@@ -114,6 +114,20 @@
     },
     {
       "title": {
+        "de": "Vertrauliches nie per E-Mail",
+        "en": "Nothing confidential by email",
+        "fr": "Rien de confidentiel par e-mail",
+        "it": "Niente di confidenziale via e-mail"
+      },
+      "text": {
+        "de": "Betrifft eine Mitteilung etwas Vertrauliches, enthält die E-Mail nur einen neutralen Hinweis und den Link in hocX – ohne Titel, Namen, Betrag oder Datum. Auch die Benachrichtigungen in hocX nennen keine vertraulichen Titel, und die Fotosuche findet nichts über sie.",
+        "en": "If a notification concerns something confidential, the email contains only a neutral note and the link to hocX – no title, name, amount or date. Notifications in hocX do not name confidential titles either, and the photo search does not find anything by them.",
+        "fr": "Si une notification concerne un contenu confidentiel, l’e-mail ne contient qu’une indication neutre et le lien vers hocX – sans titre, nom, montant ni date. Les notifications dans hocX ne mentionnent pas non plus de titres confidentiels, et la recherche de photos ne trouve rien grâce à eux.",
+        "it": "Se una notifica riguarda un contenuto confidenziale, l’e-mail contiene solo un’indicazione neutra e il link a hocX – senza titolo, nome, importo o data. Nemmeno le notifiche in hocX indicano titoli confidenziali, e la ricerca di foto non trova nulla tramite essi."
+      }
+    },
+    {
+      "title": {
         "de": "Vorlagen-Einstellungen mit Vorschau der Protokollnummer",
         "en": "Template settings with a preview of the protocol number",
         "fr": "Paramètres du modèle avec aperçu du numéro de procès-verbal",
