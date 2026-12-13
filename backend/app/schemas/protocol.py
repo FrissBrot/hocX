@@ -89,6 +89,8 @@ class ProtocolUpdate(BaseModel):
     session_notes: str | None = None
     expected_session_notes: str | None = None
     track_changes_enabled: bool | None = None
+    # NOT-NULL-Spalten: Weglassen ja, ausdrückliches null nein (sonst IntegrityError im Fehlerprotokoll)
+    _reject_null = field_validator("protocol_date", "track_changes_enabled")(reject_null)
 
     @field_validator("protocol_date")
     @classmethod
