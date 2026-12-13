@@ -44,9 +44,17 @@ from app.schemas.list_definition import (
     ListEntryRead,
     ListEntryUpdate,
 )
-from app.schemas.list_import import ListImportFormat, ListImportOptions, ListImportPreview, ListImportResult
+from app.schemas.list_import import (
+    ListFromFilePreview,
+    ListFromFileResult,
+    ListFromFileSpec,
+    ListImportFormat,
+    ListImportOptions,
+    ListImportPreview,
+    ListImportResult,
+)
 from app.schemas.circle_source import ListCircleBinding
-from app.services import circle_source_service, public_id_service, tabular_import
+from app.services import circle_source_service, list_from_file_service, public_id_service, tabular_import
 from app.services.audit_service import AuditService
 from app.services.list_import_service import ImportScope, ListImportService
 from app.services.tabular_import import TabularImportError
@@ -530,6 +538,14 @@ async def _read_list_import(db: Session, user: CurrentUser, file: UploadFile) ->
     return tabular_import.parse_tabular(raw_bytes, file.filename, fallback_encoding="cp1252")
 
 
+def _require_people_creation(db: Session, user: CurrentUser) -> None:
+    """Neue Personen anlegen = Personen verwalten; wie der Mitglieder-Import erst nach AVV."""
+    require_permission(user, P.PARTICIPANTS_MANAGE)
+    from app.services.setup import service as setup_service
+
+    setup_service.ensure_dpa_accepted(db, user.current_tenant_id)
+
+
 def _import_http_error(db: Session, exc: Exception) -> HTTPException:
     db.rollback()
     if isinstance(exc, CsvTooManyRows):
@@ -597,11 +613,7 @@ async def _import_list_impl(  # loop-ok: nur über run_coroutine_in_thread (core
         mapping = tabular_import.parse_column_map(column_map)
         parsed_options = _import_options(options)
         if parsed_options.create_missing_people:
-            # Neue Personen anlegen = Personen verwalten; wie der Mitglieder-Import erst nach AVV
-            require_permission(user, P.PARTICIPANTS_MANAGE)
-            from app.services.setup import service as setup_service
-
-            setup_service.ensure_dpa_accepted(db, user.current_tenant_id)
+            _require_people_creation(db, user)
         definition = _get_definition_or_404(db, list_definition_id, user)
         if circle_source_service.is_list_bound(db, definition.tenant_id, definition.id):
             # Massenimport auf eine Liste, die Lesekreise steuert: nur wer Kreise verwaltet (Entscheid 5)
@@ -621,6 +633,79 @@ async def _import_list_impl(  # loop-ok: nur über run_coroutine_in_thread (core
     circle_source_service.after_list_change(db, user, definition, reason="list_imported")
     _sync_after_entry_change(db, tenant_id=user.current_tenant_id, list_definition_id=definition.id)
     return result
+
+
+# ── Neue Liste aus Datei (1.16) ────────────────────────────────────────────────────────────
+
+
+def _from_file_spec(raw: str) -> ListFromFileSpec:
+    if not raw:
+        return ListFromFileSpec()
+    if len(raw) > 2_000_000:
+        raise TabularImportError("list_import_spec_invalid", "spec ist zu lang")
+    try:
+        return ListFromFileSpec.model_validate(json.loads(raw))
+    except (json.JSONDecodeError, RecursionError, ValidationError) as exc:
+        raise TabularImportError("list_import_spec_invalid", "spec ist ungültig") from exc
+
+
+@router.post("/lists/from-file/preview", response_model=ListFromFilePreview)
+async def preview_list_from_file(
+    file: UploadFile = File(...),
+    spec: str = Form(default=""),
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Vorschau «Neue Liste aus Datei»: Spalten aus der Kopfzeile, Typ-Vorschlag je Spalte (ohne
+    ``spec.columns``) und Auflösung je Zelle wie beim Import. Schreibt nichts; die Datei wird nicht
+    gespeichert."""
+    return await run_coroutine_in_thread(_preview_list_from_file_impl, file=file, spec=spec, db=db, user=user)
+
+
+async def _preview_list_from_file_impl(file: UploadFile, spec: str, db: Session, user: CurrentUser) -> ListFromFilePreview:  # loop-ok: nur über run_coroutine_in_thread (core/offload.py)
+    require_permission(user, P.MEETINGS_EDIT)
+    try:
+        table = await _read_list_import(db, user, file)  # zuerst: Rate-Limit vor dem Parsen der Angaben
+        return list_from_file_service.preview(db, table, _from_file_spec(spec), scope=_import_scope(user))
+    except (SQLAlchemyError, ValueError) as exc:
+        raise _import_http_error(db, exc) from exc
+
+
+@router.post("/lists/from-file", response_model=ListFromFileResult, status_code=status.HTTP_201_CREATED)
+async def create_list_from_file(
+    file: UploadFile = File(...),
+    spec: str = Form(default=""),
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Neue Liste aus CSV oder XLSX anlegen und füllen, in einer Transaktion: scheitert der Import,
+    entsteht keine Liste. ``spec``: Name, Spalten (Dateispalte, Name, Typ, übernehmen), Auswahl je
+    Zelle und «Personen anlegen» aus der Vorschau."""
+    return await run_coroutine_in_thread(_create_list_from_file_impl, file=file, spec=spec, db=db, user=user)
+
+
+async def _create_list_from_file_impl(file: UploadFile, spec: str, db: Session, user: CurrentUser) -> ListFromFileResult:  # loop-ok: nur über run_coroutine_in_thread (core/offload.py)
+    # Wie «Liste anlegen» und «Importieren»: meetings.edit
+    require_permission(user, P.MEETINGS_EDIT)
+    try:
+        table = await _read_list_import(db, user, file)
+        parsed = _from_file_spec(spec)
+        if parsed.create_missing_people:
+            _require_people_creation(db, user)
+        definition, result = list_from_file_service.create(db, table, parsed, scope=_import_scope(user))
+    except (SQLAlchemyError, ValueError) as exc:
+        raise _import_http_error(db, exc) from exc
+    # Ohne Inhalte und ohne Spaltennamen: nur Format und Zahlen (wie list.imported)
+    audit.log(
+        db, action="list.created_from_file", actor=user, entity_type="list_definition", entity_id=definition.id,
+        details={
+            "format": table.format, "rows": len(table.rows), "columns": len(definition.columns), "created": result.created,
+            "people_created": result.people_created, "open": result.open_count,
+        },
+    )
+    return ListFromFileResult(
+        list_id=definition.public_id, created=result.created, people_created=result.people_created, open_count=result.open_count
+    )
 
 
 @router.get("/lists/{list_definition_id}/import-format", response_model=ListImportFormat)

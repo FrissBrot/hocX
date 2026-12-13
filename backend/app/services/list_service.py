@@ -178,7 +178,9 @@ class ListService:
     def get_definition(self, db: Session, list_definition_id: int) -> ListDefinition | None:
         return self.repository.get_definition(db, list_definition_id)
 
-    def create_definition(self, db: Session, payload: ListDefinitionCreate, *, tenant_id: int) -> ListDefinitionRead:
+    @staticmethod
+    def new_definition(payload: ListDefinitionCreate, *, tenant_id: int) -> ListDefinition:
+        """Neue Liste mit Startspalten, noch nicht gespeichert (Anlegen und «Neue Liste aus Datei»)."""
         entity = ListDefinition(
             tenant_id=tenant_id,
             name=payload.name,
@@ -192,13 +194,23 @@ class ListService:
             ListColumn(title=column.title.strip(), value_type=column.value_type, sort_index=(index + 1) * 10)
             for index, column in enumerate(starts[: list_columns.MAX_COLUMNS])
         ]
-        created = self.repository.create_definition(db, entity)
-        label = next((c for c in created.columns if c.value_type in list_columns.LABEL_TYPES), None)
-        responsible = next((c for c in created.columns if c.value_type in list_columns.PARTICIPANT_TYPES), None)
-        if label is not None or responsible is not None:
-            created = self.repository.update_definition(
-                db, created, {"label_column_id": label.id if label else None, "responsible_column_id": responsible.id if responsible else None}
-            )
+        return entity
+
+    @staticmethod
+    def default_roles(definition: ListDefinition) -> dict[str, int | None]:
+        """Rollen einer neuen Liste (nach dem Flush, braucht Spalten-IDs): erste Text-/Termin-Spalte
+        benennt, erste Personen-Spalte ist verantwortlich. Leer, wenn keine passt."""
+        label = next((c for c in definition.columns if c.value_type in list_columns.LABEL_TYPES), None)
+        responsible = next((c for c in definition.columns if c.value_type in list_columns.PARTICIPANT_TYPES), None)
+        if label is None and responsible is None:
+            return {}
+        return {"label_column_id": label.id if label else None, "responsible_column_id": responsible.id if responsible else None}
+
+    def create_definition(self, db: Session, payload: ListDefinitionCreate, *, tenant_id: int) -> ListDefinitionRead:
+        created = self.repository.create_definition(db, self.new_definition(payload, tenant_id=tenant_id))
+        roles = self.default_roles(created)
+        if roles:
+            created = self.repository.update_definition(db, created, roles)
         return self._definition_read(created)
 
     def update_definition(

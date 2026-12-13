@@ -11,6 +11,8 @@
   "pageDescriptionEmpty": "Freely definable lists for materials, roles or registrations.",
   "pageDescription": "Roles, groups, sponsors – available in minutes and submissions.",
   "newList": "+ New list",
+  "newListEmpty": "Empty list",
+  "newListFromFile": "From file (CSV/Excel)",
   "emptyState": {
     "title": "No list yet",
     "description": "Lists are freely definable tables – e.g. equipment loans, role assignments or registrations.",
@@ -294,7 +296,11 @@
       "list_import_too_many_people": "Too many new people in one file (at most {max}).",
       "list_import_nothing_mapped": "No column of the file is mapped to a column of the list.",
       "list_import_options_invalid": "The import options are invalid. Please reopen the dialog.",
-      "list_import_too_many_values": "Too many person or event values in one file (at most {max})."
+      "list_import_too_many_values": "Too many person or event values in one file (at most {max}).",
+      "list_import_spec_invalid": "The columns do not match the file. Please choose the file again.",
+      "list_import_no_columns": "Include at least one column.",
+      "list_import_too_many_columns": "A list has at most {max} columns.",
+      "list_import_name_missing": "Give the list a name."
     }
   }
 }

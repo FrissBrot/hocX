@@ -2797,11 +2797,29 @@
    "anchor": "anlegen",
    "page_title": "Listen",
    "heading": "Liste anlegen",
-   "text": "Neue Liste öffnet den Dialog: links Name, optional eine Beschreibung und die Spalten, rechts\neine Vorschau, wie die Liste in einem Tabellenblock aussieht, und die Einstellungen.\n- Spalten: Titel eintippen und rechts daneben den Datentyp wählen. Das Menü zeigt zu jedem\n Typ ein Symbol und eine kurze Erklärung. Über ⋯ lässt sich eine Spalte nach oben oder unten\n verschieben oder entfernen; mit der Tastatur geht das auch mit Alt+Pfeil im Titelfeld.\n- Einstellungen: Aktiv legt eine Liste still, ohne sie zu löschen.\n Quelle der Gruppenstatistik siehe unten.\n- Erweitert: Rollen der Spalten (eingeklappt): welche Spalte einen Eintrag benennt\n (Bezeichnung) und welche die zuständigen Personen enthält (Verantwortliche). Standard ist\n Automatisch: hocX nimmt die erste passende Spalte. Ändern muss man das nur, wenn hocX die\n falsche Spalte nimmt.",
+   "text": "+ Neue Liste → Leere Liste öffnet den Dialog (gibt es noch keine Liste, steht der Knopf\n+ Neue Liste direkt auf der Seite): links Name, optional eine Beschreibung und die Spalten, rechts\neine Vorschau, wie die Liste in einem Tabellenblock aussieht, und die Einstellungen.\n- Spalten: Titel eintippen und rechts daneben den Datentyp wählen. Das Menü zeigt zu jedem\n Typ ein Symbol und eine kurze Erklärung. Über ⋯ lässt sich eine Spalte nach oben oder unten\n verschieben oder entfernen; mit der Tastatur geht das auch mit Alt+Pfeil im Titelfeld.\n- Einstellungen: Aktiv legt eine Liste still, ohne sie zu löschen.\n Quelle der Gruppenstatistik siehe unten.\n- Erweitert: Rollen der Spalten (eingeklappt): welche Spalte einen Eintrag benennt\n (Bezeichnung) und welche die zuständigen Personen enthält (Verantwortliche). Standard ist\n Automatisch: hocX nimmt die erste passende Spalte. Ändern muss man das nur, wenn hocX die\n falsche Spalte nimmt.",
    "part": 0
   },
   {
-   "id": "listen#datentypen#2",
+   "id": "listen#aus-datei#2",
+   "page": "benutzer/listen/",
+   "anchor": "aus-datei",
+   "page_title": "Listen",
+   "heading": "Liste aus Datei anlegen",
+   "text": "+ Neue Liste → Aus Datei (CSV/Excel) (ohne Listen direkt auf der Seite) legt aus einer\nCSV-Datei (UTF-8 oder «CSV (Trennzeichen-getrennt)» aus Excel) oder einer Excel-Datei (.xlsx,\nhöchstens 5 MB, höchstens 2000 Zeilen) eine neue Liste an. Die erste Zeile enthält die\nSpaltennamen. Das Recht dazu ist dasselbe wie für Leere Liste.\n1. Datei wählen. Jede Spalte der Datei erscheint unter Spalten mit einem Vorschlag:\n - Ein Teilnehmer bzw. Mehrere Teilnehmer, wenn jeder Wert der Spalte genau einer Person\n entspricht (gesucht wie beim Import; nur mit dem Recht, Personen zu sehen). Ist\n auch nur ein Wert mehrdeutig oder unbekannt, schlägt hocX Freier Text vor.\n - Ein Termin, wenn jeder Wert im Format «TT.MM.JJJJ – Titel» genau einem Termin entspricht.\n - sonst Freier Text. Zahlen, Daten und Ja/Nein bleiben Text, wie sie in der Datei stehen\n (Listen kennen dafür keinen eigenen Typ).\n2. Je Spalte lassen sich Name und Typ ändern und mit Übernehmen Spalten weglassen.\n Eine Liste hat höchstens 20 Spalten; leere Spalten und Spalten über 20 sind zuerst abgewählt.\n3. Name der Liste – vorgeschlagen aus dem Dateinamen.\n4. Die Vorschau zeigt jede Zeile wie beim Import: mehrdeutige oder nicht gefunden",
+   "part": 0
+  },
+  {
+   "id": "listen#aus-datei#3",
+   "page": "benutzer/listen/",
+   "anchor": "aus-datei",
+   "page_title": "Listen",
+   "heading": "Liste aus Datei anlegen",
+   "text": "e Personen\n und Termine lassen sich wählen, und mit dem Recht, Personen zu verwalten, gibt es Nicht\n gefundene Personen anlegen.\n5. Liste mit … Einträgen anlegen legt die Liste an und füllt sie in einem Schritt. Scheitert\n dabei etwas, entsteht keine Liste – die Datei kann korrigiert und erneut gewählt werden.\nDie Rollen Bezeichnung und Verantwortliche setzt hocX wie beim Anlegen automatisch; beides\nlässt sich danach unter Bearbeiten ändern.",
+   "part": 1
+  },
+  {
+   "id": "listen#datentypen#4",
    "page": "benutzer/listen/",
    "anchor": "datentypen",
    "page_title": "Listen",
@@ -2810,7 +2828,7 @@
    "part": 0
   },
   {
-   "id": "listen#verknuepfen#3",
+   "id": "listen#verknuepfen#5",
    "page": "benutzer/listen/",
    "anchor": "verknuepfen",
    "page_title": "Listen",
@@ -2819,7 +2837,7 @@
    "part": 0
   },
   {
-   "id": "listen#darstellung#4",
+   "id": "listen#darstellung#6",
    "page": "benutzer/listen/",
    "anchor": "darstellung",
    "page_title": "Listen",
@@ -2828,7 +2846,7 @@
    "part": 0
   },
   {
-   "id": "listen#abgaben#5",
+   "id": "listen#abgaben#7",
    "page": "benutzer/listen/",
    "anchor": "abgaben",
    "page_title": "Listen",
@@ -2837,7 +2855,7 @@
    "part": 0
   },
   {
-   "id": "listen#historisch#6",
+   "id": "listen#historisch#8",
    "page": "benutzer/listen/",
    "anchor": "historisch",
    "page_title": "Listen",
@@ -2846,7 +2864,7 @@
    "part": 0
   },
   {
-   "id": "listen#export#7",
+   "id": "listen#export#9",
    "page": "benutzer/listen/",
    "anchor": "export",
    "page_title": "Listen",
@@ -2855,7 +2873,7 @@
    "part": 0
   },
   {
-   "id": "listen#import#8",
+   "id": "listen#import#10",
    "page": "benutzer/listen/",
    "anchor": "import",
    "page_title": "Listen",
@@ -2864,7 +2882,7 @@
    "part": 0
   },
   {
-   "id": "listen#import#9",
+   "id": "listen#import#11",
    "page": "benutzer/listen/",
    "anchor": "import",
    "page_title": "Listen",
@@ -2873,7 +2891,7 @@
    "part": 1
   },
   {
-   "id": "listen#import#10",
+   "id": "listen#import#12",
    "page": "benutzer/listen/",
    "anchor": "import",
    "page_title": "Listen",
@@ -2882,7 +2900,7 @@
    "part": 2
   },
   {
-   "id": "listen#gruppen-statistik#11",
+   "id": "listen#gruppen-statistik#13",
    "page": "benutzer/listen/",
    "anchor": "gruppen-statistik",
    "page_title": "Listen",
@@ -2891,7 +2909,7 @@
    "part": 0
   },
   {
-   "id": "listen#lesekreise#12",
+   "id": "listen#lesekreise#14",
    "page": "benutzer/listen/",
    "anchor": "lesekreise",
    "page_title": "Listen",
@@ -2900,7 +2918,7 @@
    "part": 0
   },
   {
-   "id": "listen#loeschen#13",
+   "id": "listen#loeschen#15",
    "page": "benutzer/listen/",
    "anchor": "loeschen",
    "page_title": "Listen",

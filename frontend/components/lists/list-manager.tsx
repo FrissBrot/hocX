@@ -66,6 +66,9 @@ type ListDefinitionFormState = {
 
 
 
+// «Neue Liste aus Datei» (1.16) erst beim Öffnen nachladen (Budget der Listen-Seite)
+type FromFileDialogComponent = typeof import("@/components/lists/list-from-file-dialog").ListFromFileDialog;
+
 type ListUsage = { kind: "element" | "protocol"; name: string; number?: string };
 
 /** 409 beim Löschen: Fundstellen nennen statt nur «noch verknüpft» (Audit 07, U4). */
@@ -151,6 +154,8 @@ export function ListManager({
 
   const [exportOpen, setExportOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [FromFileDialog, setFromFileDialog] = useState<FromFileDialogComponent | null>(null);
+  const [fromFileOpen, setFromFileOpen] = useState(false);
 
   const selectedList = useMemo(
     () => lists.find((definition) => definition.id === selectedListId) ?? null,
@@ -195,6 +200,15 @@ export function ListManager({
     setForm(initialFormState(t));
     setAdvancedOpen(false);
     setModalOpen(true);
+  }
+
+  // Knopf beim Nachladen nicht sperren: er behält so den Fokus, den der Dialog nach dem Schliessen zurückgibt
+  async function openFromFile() {
+    if (!FromFileDialog) {
+      const loaded = await import("@/components/lists/list-from-file-dialog");
+      setFromFileDialog(() => loaded.ListFromFileDialog);
+    }
+    setFromFileOpen(true);
   }
 
   function openEdit(definition: StructuredListDefinition) {
@@ -476,16 +490,33 @@ export function ListManager({
           <h1 className="page-title">{t("pageTitle")}</h1>
           <p className="muted">{lists.length === 0 ? t("pageDescriptionEmpty") : t("pageDescription")}</p>
         </div>
-        {lists.length > 0 ? <button type="button" className="button-primary" onClick={openCreate}>{t("newList")}</button> : null}
+        {lists.length > 0 ? (
+          <span data-help-id="lists.from_file">
+            <ActionMenu
+              ariaLabel={t("newList")}
+              icon={<>{t("newList")} ▾</>}
+              triggerClassName="button-primary"
+              items={[
+                { label: t("newListEmpty"), onClick: openCreate },
+                { label: t("newListFromFile"), onClick: () => void openFromFile() },
+              ]}
+            />
+          </span>
+        ) : null}
       </div>
       {lists.length === 0 ? (
         <EmptyState
           title={t("emptyState.title")}
           description={t("emptyState.description")}
           actions={
-            <button type="button" className="button-primary" onClick={openCreate}>
-              {t("newList")}
-            </button>
+            <>
+              <button type="button" className="button-primary" onClick={openCreate}>
+                {t("newList")}
+              </button>
+              <button type="button" className="button-secondary" data-help-id="lists.from_file" onClick={() => void openFromFile()}>
+                {t("newListFromFile")}
+              </button>
+            </>
           }
           hint={t("emptyState.hint")}
         />
@@ -646,6 +677,19 @@ export function ListManager({
           }}
         />
       )}
+
+      {FromFileDialog && fromFileOpen ? (
+        <FromFileDialog
+          open={fromFileOpen}
+          onClose={() => setFromFileOpen(false)}
+          availableParticipants={availableParticipants}
+          availableEvents={availableEvents}
+          onCreated={(result) => {
+            // Neue Liste samt Einträgen (und ggf. neuen Personen) vom Server: Seite mit der Liste neu laden
+            window.location.assign(`/lists?open=${encodeURIComponent(result.list_id)}`);
+          }}
+        />
+      ) : null}
 
       <Modal
         open={modalOpen}

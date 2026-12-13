@@ -49,7 +49,11 @@ test("Stammlisten: Vorschau, Zuordnung, Suche und Unbesetzt-Filter", async ({ pa
           // Dialog schliesst (CI). Öffnen/Auswählen/Screenshot daher als Ganzes wiederholen
           // und nur abbrechen, wenn er danach noch offen ist.
           await expect(async () => {
-            if (!(await dialog.isVisible())) await page.getByRole("button", { name: "+ Neue Liste", exact: true }).click();
+            // Seit 1.16 (Liste aus Datei) ist «+ Neue Liste» ein Menü: «Leere Liste» öffnet den Dialog
+            if (!(await dialog.isVisible())) {
+              await page.getByRole("button", { name: "+ Neue Liste", exact: true }).click();
+              await page.getByRole("menuitem", { name: "Leere Liste", exact: true }).click({ timeout: 5_000 });
+            }
             await expect(dialog).toBeVisible({ timeout: 5_000 });
             // Spalten: Zeile je Spalte mit Titel und Datentyp; dritte Spalte hinzufügen und als Termin wählen
             if ((await dialog.getByRole("button", { name: /^Datentyp von Spalte/ }).count()) < 3) await dialog.getByRole("button", { name: "Spalte hinzufügen" }).click({ timeout: 5_000 });

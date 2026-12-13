@@ -4006,6 +4006,31 @@
         "meetings.edit"
       ]
     },
+    "POST /api/lists/from-file": {
+      "handler": "lists.create_list_from_file",
+      "requires": [
+        "meetings.edit"
+      ],
+      "requires_if": [
+        "participants.manage"
+      ],
+      "branches": [
+        "participants.contacts",
+        "participants.manage",
+        "participants.read"
+      ]
+    },
+    "POST /api/lists/from-file/preview": {
+      "handler": "lists.preview_list_from_file",
+      "requires": [
+        "meetings.edit"
+      ],
+      "branches": [
+        "participants.contacts",
+        "participants.manage",
+        "participants.read"
+      ]
+    },
     "DELETE /api/lists/{list_definition_id}": {
       "handler": "lists.delete_definition",
       "requires": [
