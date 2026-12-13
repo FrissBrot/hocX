@@ -2,6 +2,7 @@ import { test, expect, type APIRequestContext } from "@playwright/test";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { authFiles } from "./auth";
+import { clearPhotoSelection } from "./photos-page";
 import { uniquePng } from "./unique-fixture";
 
 // Upload-Verlauf (Migration 0250, 1.6): Upload über den Dialog mit einem Duplikat -> Toast
@@ -114,7 +115,8 @@ test("Upload-Verlauf: Vorgang bearbeiten, Zeit verschieben und rückgängig mach
     expect(shifted.upload_job.id).toBe(jobId);
 
     // Foto-Ansicht zeigt die neue Zeit und den Link zum Upload
-    if (await bar.count()) await page.locator(".photo-bulk-clear").click();
+    // Nach «Anwenden» leert das Neuladen die Auswahl u. U. selbst: nicht blind auf den Knopf warten
+    await clearPhotoSelection(page);
     await page.locator(".photo-tile", { has: page.getByRole("checkbox", { name: `a-${stamp}.png auswählen` }) }).locator(".photo-tile-preview").click();
     const viewer = page.getByRole("dialog", { name: `a-${stamp}.png` });
     await expect(viewer.getByText(/08:45/).first()).toBeVisible();
