@@ -1,3 +1,4 @@
+import re
 import uuid
 from datetime import date, timedelta
 from types import SimpleNamespace
@@ -8,6 +9,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, aliased
 
 from app.core.cycle_utils import reset_boundary
+from app.services.template_patterns import TOKEN_RE, canonical_placeholder
 from app.models import (
     AttendanceFine,
     ElementDefinition,
@@ -473,6 +475,7 @@ class ProtocolService:
         reset_month: int,
         reset_day: int,
         exclude_protocol_id: int | None = None,
+        cycle_config_override: tuple[int | None] | None = None,
     ) -> dict[str, int]:
         """Counts are rank-based, not creation-order-based: a protocol's number reflects how
         many protocols in its scope already have a protocol_date on or before its own date, so
@@ -483,13 +486,19 @@ class ProtocolService:
         n/n_year/n_month zählen pro Vorlage. n_cycle zählt über alle Vorlagen, die derselben
         CycleConfig zugeordnet sind (ein Zyklus ist eine gemeinsame Folge, z. B. zählen Hock
         und Arbeitsweekend im selben Scharjahr durch); eine Vorlage ohne Zyklus behält ein
-        n_cycle pro Vorlage (Kalenderjahr)."""
+        n_cycle pro Vorlage (Kalenderjahr).
+
+        ``cycle_config_override`` (nur Vorschau im Vorlagen-Dialog): ``(id,)`` rechnet mit diesem
+        statt dem gespeicherten Zyklus der Vorlage, ``(None,)`` ohne Zyklus."""
         cycle_start, cycle_end = self._cycle_bounds(protocol_date, reset_month=reset_month, reset_day=reset_day)
         base_filters = [Protocol.tenant_id == tenant_id, Protocol.template_id == template_id]
         if exclude_protocol_id is not None:
             base_filters.append(Protocol.id != exclude_protocol_id)
-        template = db.get(Template, template_id)
-        cycle_config_id = template.cycle_config_id if template is not None else None
+        if cycle_config_override is not None:
+            cycle_config_id = cycle_config_override[0]
+        else:
+            template = db.get(Template, template_id)
+            cycle_config_id = template.cycle_config_id if template is not None else None
         # Single query with conditional aggregation for per-template counts.
         row = db.execute(
             select(
@@ -524,7 +533,9 @@ class ProtocolService:
                 db.scalar(
                     select(func.count(Protocol.id))
                     .join(Template, Template.id == Protocol.template_id)
-                    .where(*cycle_all_filters, Template.cycle_config_id == cycle_config_id)
+                    # die Vorlage selbst zählt immer mit (bei der Vorschau mit ungespeichertem
+                    # Zyklus gehört sie in der DB noch nicht dazu; sonst ist es dieselbe Menge)
+                    .where(*cycle_all_filters, or_(Template.cycle_config_id == cycle_config_id, Protocol.template_id == template_id))
                 )
                 or 0
             )
@@ -690,7 +701,8 @@ class ProtocolService:
             number_blocked = False
             if sibling_template.protocol_number_pattern:
                 candidate = self._format_pattern(
-                    sibling_template.protocol_number_pattern, counts=counts, protocol_date=sibling.protocol_date
+                    sibling_template.protocol_number_pattern, counts=counts, protocol_date=sibling.protocol_date,
+                    template_name=sibling_template.name,
                 )
                 if candidate and candidate != sibling.protocol_number:
                     collision = db.scalar(
@@ -704,7 +716,8 @@ class ProtocolService:
                         sibling.protocol_number = candidate
             if sibling_template.title_pattern and not number_blocked:
                 candidate_title = self._format_pattern(
-                    sibling_template.title_pattern, counts=counts, protocol_date=sibling.protocol_date
+                    sibling_template.title_pattern, counts=counts, protocol_date=sibling.protocol_date,
+                    template_name=sibling_template.name,
                 )
                 if candidate_title:
                     sibling.title = candidate_title
@@ -714,59 +727,45 @@ class ProtocolService:
             # with a sibling whose number was already reassigned earlier in this same loop.
             db.flush()
 
-    def _format_pattern(self, pattern: str | None, *, counts: dict[str, int], protocol_date: date) -> str | None:
+    def _format_pattern(
+        self, pattern: str | None, *, counts: dict[str, int], protocol_date: date, template_name: str | None = None
+    ) -> str | None:
+        """Setzt die Platzhalter ein, in eckigen oder geschweiften Klammern und ohne Rücksicht auf
+        Gross-/Kleinschreibung (``{date:dd.mm.yyyy}`` = ``[DATE:DD.MM.YYYY]``). {vorlage} ist der
+        aktuelle Vorlagenname (erst hier eingesetzt, folgt also Umbenennungen)."""
         if not pattern:
             return None
-        rendered = pattern
-        square_bracket_tokens = [
-            "n",
-            "n_year",
-            "n_month",
-            "n_cycle",
-            "n_cycle_all",
-            "date",
-            "dd.mm.yyyy",
-            "dd.mm.yy",
-            "date:DD.MM.YYYY",
-            "date:DD.MM.YY",
-            "date:YYYY-MM-DD",
-            "date:DD.MM",
-            "yyyy",
-            "yy",
-            "mm",
-            "m",
-            "dd",
-            "d",
-            "cycle_yyyy_start",
-            "cycle_yyyy_end",
-        ]
-        for token in square_bracket_tokens:
-            rendered = rendered.replace(f"[{token}]", f"{{{token}}}")
-        replacements = {
-            "{n}": str(counts["n"]),
-            "{n_year}": str(counts["n_year"]),
-            "{n_month}": str(counts["n_month"]),
-            "{n_cycle}": str(counts["n_cycle"]),
-            "{n_cycle_all}": str(counts["n_cycle_all"]),
-            "{date}": protocol_date.strftime("%d.%m.%Y"),
-            "{dd.mm.yyyy}": protocol_date.strftime("%d.%m.%Y"),
-            "{dd.mm.yy}": protocol_date.strftime("%d.%m.%y"),
-            "{date:DD.MM.YYYY}": protocol_date.strftime("%d.%m.%Y"),
-            "{date:DD.MM.YY}": protocol_date.strftime("%d.%m.%y"),
-            "{date:YYYY-MM-DD}": protocol_date.strftime("%Y-%m-%d"),
-            "{date:DD.MM}": protocol_date.strftime("%d.%m"),
-            "{yyyy}": protocol_date.strftime("%Y"),
-            "{yy}": protocol_date.strftime("%y"),
-            "{mm}": protocol_date.strftime("%m"),
-            "{m}": str(protocol_date.month),
-            "{dd}": protocol_date.strftime("%d"),
-            "{d}": str(protocol_date.day),
-            "{cycle_yyyy_start}": str(counts["cycle_year_start"]),
-            "{cycle_yyyy_end}": str(counts["cycle_year_end"]),
+        values = {
+            "n": str(counts["n"]),
+            "n_year": str(counts["n_year"]),
+            "n_month": str(counts["n_month"]),
+            "n_cycle": str(counts["n_cycle"]),
+            "n_cycle_all": str(counts["n_cycle_all"]),
+            "date": protocol_date.strftime("%d.%m.%Y"),
+            "dd.mm.yyyy": protocol_date.strftime("%d.%m.%Y"),
+            "dd.mm.yy": protocol_date.strftime("%d.%m.%y"),
+            "date:DD.MM.YYYY": protocol_date.strftime("%d.%m.%Y"),
+            "date:DD.MM.YY": protocol_date.strftime("%d.%m.%y"),
+            "date:YYYY-MM-DD": protocol_date.strftime("%Y-%m-%d"),
+            "date:DD.MM": protocol_date.strftime("%d.%m"),
+            "yyyy": protocol_date.strftime("%Y"),
+            "yy": protocol_date.strftime("%y"),
+            "mm": protocol_date.strftime("%m"),
+            "m": str(protocol_date.month),
+            "dd": protocol_date.strftime("%d"),
+            "d": str(protocol_date.day),
+            "cycle_yyyy_start": str(counts["cycle_year_start"]),
+            "cycle_yyyy_end": str(counts["cycle_year_end"]),
+            "vorlage": template_name or "",
         }
-        for token, value in replacements.items():
-            rendered = rendered.replace(token, value)
-        return rendered
+
+        def replace(match: re.Match[str]) -> str:
+            # Ein Durchgang: eingesetzte Werte (z. B. ein Vorlagenname «{n}») werden nicht erneut
+            # aufgelöst; Unbekanntes bleibt wörtlich stehen (gespeicherte Altwerte)
+            token = canonical_placeholder(match.group(1) if match.group(1) is not None else match.group(2))
+            return values[token] if token is not None else match.group(0)
+
+        return TOKEN_RE.sub(replace, pattern)
 
     def _pick_available_number(self, db: Session, *, tenant_id: int, template: Template,
                                counts: dict[str, int], protocol_date: date) -> str | None:
@@ -775,7 +774,8 @@ class ProtocolService:
         for bump in range(100 if has_counter else 1):
             bumped = {**counts, **{key: counts[key] + bump
                        for key in ("n", "n_year", "n_month", "n_cycle", "n_cycle_all")}}
-            candidate = self._format_pattern(template.protocol_number_pattern, counts=bumped, protocol_date=protocol_date)
+            candidate = self._format_pattern(template.protocol_number_pattern, counts=bumped, protocol_date=protocol_date,
+                                             template_name=template.name)
             if not candidate:
                 break
             if not db.scalar(select(Protocol.id).where(
@@ -804,7 +804,8 @@ class ProtocolService:
             return {
                 "protocol_number": self._pick_available_number(db, tenant_id=tenant_id, template=template,
                                                                counts=counts, protocol_date=protocol_date),
-                "title": self._format_pattern(template.title_pattern, counts=counts, protocol_date=protocol_date),
+                "title": self._format_pattern(template.title_pattern, counts=counts, protocol_date=protocol_date,
+                                              template_name=template.name),
             }
         finally:
             savepoint.rollback()
@@ -848,8 +849,44 @@ class ProtocolService:
             counts = self._add_virtual_dates(
                 counts, extra_dates=extra_dates, target_date=protocol_date, reset_month=reset_month, reset_day=reset_day
             )
-        rendered = self._format_pattern(template.title_pattern, counts=counts, protocol_date=protocol_date)
+        rendered = self._format_pattern(template.title_pattern, counts=counts, protocol_date=protocol_date,
+                                        template_name=template.name)
         return rendered or fallback or protocol_date.strftime("%d.%m.%Y")
+
+    def preview_patterns(
+        self,
+        db: Session,
+        *,
+        tenant_id: int,
+        template: Template | None,
+        template_name: str | None,
+        patterns: dict[str, str | None],
+        protocol_date: date,
+        cycle_config_id: int | None = None,
+    ) -> dict[str, str | None]:
+        """Rein lesende Vorschau für den Vorlagen-Dialog: was ergeben diese (noch ungespeicherten)
+        Muster für ein Protokoll am ``protocol_date``? Die Zähler kommen aus den bestehenden
+        Protokollen der Vorlage (ohne Vorlage, also bei einer neuen, zählt alles ab 1; n_cycle zählt
+        dann über die Vorlagen des Zyklus). ``cycle_config_id`` ist der im Dialog gewählte Zyklus
+        (bereits mandantengeprüft, None = kein Zyklus = Kalenderjahr). Nichts wird geschrieben, es
+        gibt keine Sperre, keinen Savepoint und keine Kollisionsprüfung der Nummer.
+
+        ``patterns``: Schlüssel -> Muster; die Antwort hat dieselben Schlüssel (None bei leerem Muster)."""
+        from app.models import CycleConfig
+
+        cfg = db.get(CycleConfig, cycle_config_id) if cycle_config_id else None
+        if cfg is not None and cfg.tenant_id != tenant_id:
+            cfg = None
+        reset_month, reset_day = (cfg.reset_month, cfg.reset_day) if cfg else (12, 31)
+        counts = self._sequence_counts(
+            db, tenant_id=tenant_id, template_id=template.id if template is not None else 0,
+            protocol_date=protocol_date, reset_month=reset_month, reset_day=reset_day,
+            cycle_config_override=(cfg.id if cfg is not None else None,),
+        )
+        return {
+            key: self._format_pattern(pattern, counts=counts, protocol_date=protocol_date, template_name=template_name)
+            for key, pattern in patterns.items()
+        }
 
     def _template_element_responsible_label(self, db: Session, configuration_json: dict | None, tenant_id: int | None) -> str:
         """Verantwortliche aus der Vorlage; mit einer Tabellenzeile verknüpfte Zuweisungen lesen den
@@ -1760,6 +1797,7 @@ class ProtocolService:
                 template.title_pattern,
                 counts=counts,
                 protocol_date=payload.protocol_date,
+                template_name=template.name,
             )
             if not protocol_number:
                 raise ValueError("Protocol number is required or must be derivable from the template pattern")
@@ -3114,7 +3152,8 @@ class ProtocolService:
             reset_month=reset_month, reset_day=reset_day, exclude_protocol_id=protocol.id,
         )
         if template.protocol_number_pattern:
-            candidate = self._format_pattern(template.protocol_number_pattern, counts=counts, protocol_date=protocol.protocol_date)
+            candidate = self._format_pattern(template.protocol_number_pattern, counts=counts, protocol_date=protocol.protocol_date,
+                                             template_name=template.name)
             if candidate and candidate != protocol.protocol_number:
                 collision = db.scalar(
                     select(Protocol.id).where(
@@ -3128,7 +3167,8 @@ class ProtocolService:
                 if not collision:
                     protocol.protocol_number = candidate
         if template.title_pattern:
-            candidate_title = self._format_pattern(template.title_pattern, counts=counts, protocol_date=protocol.protocol_date)
+            candidate_title = self._format_pattern(template.title_pattern, counts=counts, protocol_date=protocol.protocol_date,
+                                                   template_name=template.name)
             if candidate_title:
                 protocol.title = candidate_title
         db.add(protocol)
