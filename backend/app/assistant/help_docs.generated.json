@@ -3112,7 +3112,7 @@
    "anchor": "traktanden",
    "page_title": "Protokolle",
    "heading": "Traktanden im Protokoll anpassen",
-   "text": "Im Editor lassen sich Traktanden direkt im Protokoll anpassen, solange es nicht abgeschlossen ist\n(Recht «Sitzungen bearbeiten»):\n- Hinzufügen: unter der Gliederung Traktandum hinzufügen… eintippen und Enter drücken. Der\n neue Punkt steht am Ende (vor den Sitzungsnotizen), hat einen leeren Textblock und gehört nur zu\n diesem Protokoll.\n- Umbenennen und (im Vorbereitungsmodus) Ausblenden/Einblenden über das Menü «⋮» am Titel\n eines Punkts. Ausgeblendete Traktanden zeigt der Editor nur im Vorbereitungsmodus; im PDF\n erscheinen sie nicht.\n- Umsortieren: in der Gliederung ziehen oder den Punkt wählen und Alt+Pfeil drücken. Die ganze\n Reihenfolge wird auf einmal gespeichert. Hat inzwischen jemand anderes umsortiert oder ein\n Traktandum hinzugefügt, übernimmt der Editor dessen Stand.\nDie Vorlage ändert sich dadurch nie. Das nächste Protokoll entsteht wieder aus der Vorlage,\nein nur hier hinzugefügtes Traktandum erscheint dort also nicht. Beim Protokoll abschliessen\nlistet ein Dialog alle Abweichungen auf; wer Vorlagen bearbeiten darf, kann einzelne davon in die\nVorlage übernehmen (neues Traktandum mit leerem Textblock, neuer Titel, Sichtbarkeit, Reihenfolge).\nEin Titel eines Bausteins, d",
+   "text": "Im Editor lassen sich Traktanden direkt im Protokoll anpassen, solange es nicht abgeschlossen ist\n(Recht «Sitzungen bearbeiten»):\n- Hinzufügen: unter der Gliederung Traktandum hinzufügen… eintippen und Enter drücken. Der\n neue Punkt steht am Ende (vor den Sitzungsnotizen), hat einen leeren Textblock und gehört nur zu\n diesem Protokoll.\n- Titel direkt ändern: ein Klick auf den Titel eines Traktandums oder eines Blocks (z. B. «Lokal»\n in einem Textblock) macht ihn zum Eingabefeld. Mit der Tastatur: Titel mit Tab ansteuern, dann\n Enter oder F2. Enter oder Verlassen des Felds speichert, Esc bricht ab. Ein leerer\n Titel wird nicht gespeichert, der bisherige bleibt. Die Gliederung zeigt den neuen Traktandumtitel\n sofort, andere offene Editoren ebenfalls. Bearbeitet gerade jemand anderes den Block, ist sein\n Titel gesperrt; in abgeschlossenen Protokollen und ohne «Sitzungen bearbeiten» bleibt der Titel\n reiner Text.\n- Umbenennen und (im Vorbereitungsmodus) Ausblenden/Einblenden auch über das Menü «⋮» am Titel\n eines Punkts. Ausgeblendete Traktanden zeigt der Editor nur im Vorbereitungsmodus; im PDF\n erscheinen sie nicht.\n- Umsortieren: in der Gliederung ziehen oder den Punkt wählen und Al",
    "part": 0
   },
   {
@@ -3121,7 +3121,7 @@
    "anchor": "traktanden",
    "page_title": "Protokolle",
    "heading": "Traktanden im Protokoll anpassen",
-   "text": "er auch in anderen Vorlagen oder in der Bibliothek steckt, wird dabei\nnur für diese Vorlage geändert. Die Übernahme ist auch nach dem Abschliessen noch möglich.\nAndere, die das Protokoll gleichzeitig offen haben, sehen die Änderungen sofort.",
+   "text": "t+Pfeil drücken. Die ganze\n Reihenfolge wird auf einmal gespeichert. Hat inzwischen jemand anderes umsortiert oder ein\n Traktandum hinzugefügt, übernimmt der Editor dessen Stand.\nDie Vorlage ändert sich dadurch nie. Das nächste Protokoll entsteht wieder aus der Vorlage,\nein nur hier hinzugefügtes Traktandum erscheint dort also nicht. Beim Protokoll abschliessen\nlistet ein Dialog alle Abweichungen auf; wer Vorlagen bearbeiten darf, kann einzelne davon in die\nVorlage übernehmen (neues Traktandum mit leerem Textblock, neuer Titel, Sichtbarkeit, Reihenfolge).\nEin Titel eines Bausteins, der auch in anderen Vorlagen oder in der Bibliothek steckt, wird dabei\nnur für diese Vorlage geändert. Die Übernahme ist auch nach dem Abschliessen noch möglich.\nAndere, die das Protokoll gleichzeitig offen haben, sehen die Änderungen sofort.",
    "part": 1
   },
   {
@@ -3229,11 +3229,20 @@
    "anchor": "rechte",
    "page_title": "Protokolle",
    "heading": "Wer darf was?",
-   "text": "· Aktion · Benötigtes Recht · \n · Abgeschlossene Protokolle lesen · Sitzungen ansehen · \n · Entwürfe (geplant bis durchgeführt) sehen · Entwürfe ansehen · \n · Erstellen, bearbeiten, Status wechseln, zurückstufen, löschen · Sitzungen bearbeiten · \n · Design ändern (Gestaltung allein dieser Sitzungsvorlage oder eigene Kopie) · Vorlagen gestalten (mit Dokument-Designer im Abo) · \n · Design ändern für eine geteilte oder Standard-Gestaltung · zusätzlich Einstellungen verwalten · \nPersonen, die nur bestimmten Vorlagen zugeordnet sind, sehen nur deren Protokolle. Rollen und\nRechte: Rollen.\nHat ein Protokoll einen Lesekreis, lesen es nur dessen Mitglieder, und erst\nwenn es abgeschlossen ist. Wer «Entwürfe ansehen» hat, sieht es weiterhin. Ein Mitglied des Kreises\nliest das PDF des abgeschlossenen Protokolls auch mit dessen Bildern und Listen, ohne dafür eigene\nRechte zu brauchen. Für vertrauliche Protokolle gilt zusätzlich die\nKlassifizierung.\nKommt der Lesekreis aus einer Liste (Lesekreise aus Listen),\nzeigt der Kopf des Editors «Lesekreis: … · aus Liste», und in der Auswahl steht der Zusatz\n«(aus Liste)». Wer die Liste bearbeitet, ändert damit, wer das Protokoll lesen darf.",
+   "text": "· Aktion · Benötigtes Recht · \n · Abgeschlossene Protokolle lesen · Sitzungen ansehen · \n · Entwürfe (geplant bis durchgeführt) sehen · Entwürfe ansehen · \n · Erstellen, bearbeiten, Status wechseln, zurückstufen, löschen · Sitzungen bearbeiten · \n · Design ändern (Gestaltung allein dieser Sitzungsvorlage oder eigene Kopie) · Vorlagen gestalten (mit Dokument-Designer im Abo) · \n · Design ändern für eine geteilte oder Standard-Gestaltung · zusätzlich Einstellungen verwalten · \nPersonen, die nur bestimmten Vorlagen zugeordnet sind, sehen nur deren Protokolle. Rollen und\nRechte: Rollen.\nHat ein Protokoll einen Lesekreis, lesen es nur dessen Mitglieder, und erst\nwenn es abgeschlossen ist. Wer «Entwürfe ansehen» hat, sieht es weiterhin. Ein Mitglied des Kreises\nliest das PDF des abgeschlossenen Protokolls auch mit dessen Bildern und Listen, ohne dafür eigene\nRechte zu brauchen. Für vertrauliche Protokolle gilt zusätzlich die\nKlassifizierung.\nLesekreis wählen: Im Kopf des Editors steht der Lesekreis als Chip neben der Klassifizierung\n(Gruppe «Zugriff»), z. B. «Vorstand» oder «Kein Lesekreis». Ein Klick (oder Enter) öffnet die\nAuswahl direkt darunter: «Kein Lesekreis» (bisherige Regel: all",
    "part": 0
   },
   {
-   "id": "protokolle#lesekreis-stand#26",
+   "id": "protokolle#rechte#26",
+   "page": "benutzer/protokolle/",
+   "anchor": "rechte",
+   "page_title": "Protokolle",
+   "heading": "Wer darf was?",
+   "text": "e mit «Sitzungen ansehen») und alle\nLesekreise mit Beschreibung und Anzahl Rollen und Personen. Archivierte Lesekreise stehen in der\nListe, lassen sich aber nicht neu wählen. Unter der Liste stehen die Mitglieder des gewählten\nKreises; fehlt einer Person das Recht «Sitzungen ansehen», steht der Hinweis «… liest erst mit dem\nRecht «Sitzungen ansehen»». Jede Wahl speichert sofort («Lesekreis gespeichert»), Esc oder ein Klick\ndaneben schliesst die Auswahl. Mit «Lesekreise verwalten» geht es zur Verwaltung (nur mit diesem\nRecht). Den Chip sehen nur Personen mit «Sitzungen bearbeiten».\nKommt der Lesekreis aus einer Liste (Lesekreise aus Listen),\nsteht im Chip und in der Auswahl der Zusatz «aus Liste», bei abgeschlossenen Protokollen «Stand vom\n…». Wer die Liste bearbeitet, ändert damit, wer das Protokoll lesen darf.",
+   "part": 1
+  },
+  {
+   "id": "protokolle#lesekreis-stand#27",
    "page": "benutzer/protokolle/",
    "anchor": "lesekreis-stand",
    "page_title": "Protokolle",
@@ -3242,7 +3251,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#lesekreis-stand#27",
+   "id": "protokolle#lesekreis-stand#28",
    "page": "benutzer/protokolle/",
    "anchor": "lesekreis-stand",
    "page_title": "Protokolle",
@@ -3251,7 +3260,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#faq#28",
+   "id": "protokolle#faq#29",
    "page": "benutzer/protokolle/",
    "anchor": "faq",
    "page_title": "Protokolle",
@@ -4140,6 +4149,24 @@
    "heading": "Sitzungs-Design",
    "text": "Wie das PDF eines Protokolls aussieht (Titelseite, Kopf- und Fusszeile, Darstellung der Blöcke),\nlegt eine Dokumentvorlage im Document Studio fest. Dort lässt sie sich im\nVisual Designer in den Modi «Einfach», «Erweitert» oder «Experte»\nanpassen.",
    "part": 0
+  },
+  {
+   "id": "vorlagen#teilnehmende#8",
+   "page": "benutzer/vorlagen/",
+   "anchor": "teilnehmende",
+   "page_title": "Zyklen & Vorlagen",
+   "heading": "Teilnehmende einer Vorlage",
+   "text": "Über Teilnehmende in der Vorlage öffnet sich der Dialog Teilnehmende wählen. Wer hier\nausgewählt ist, steht in Protokollen dieser Vorlage zur Auswahl.\n- Suche: «Name oder E-Mail suchen» findet Personen über Vor- und Nachname, Anzeigename oder\n E-Mail. Findet die Suche niemanden, steht «Niemand gefunden» mit dem Knopf «Suche zurücksetzen».\n- Filter: «Alle», «Ausgewählt» und «Nicht ausgewählt», jeweils mit Anzahl.\n- Auswählen: Haken in der Zeile. «Alle sichtbaren auswählen» und «Alle sichtbaren abwählen»\n wirken nur auf die Personen, die Suche und Filter gerade zeigen; ausgewählt werden dabei nur\n aktive Personen.\n- Anwesenheit: Bei ausgewählten Personen schaltet der Knopf rechts zwischen «Anwesenheit» und\n «Ohne Anwesenheit». «Ohne Anwesenheit» heisst: die Person ist in Protokollen auswählbar, erscheint\n aber nicht in der Anwesenheitskontrolle.\n- Speichern: Änderungen gelten erst mit «Speichern». Der Fuss zeigt, wie viele Personen\n ausgewählt sind, wie viele davon ohne Anwesenheit und wie viele Änderungen noch offen sind. Wer mit\n offenen Änderungen schliesst oder «Abbrechen» wählt, wird gefragt: «Änderungen verwerfen?» –\n «Weiter bearbeiten» kehrt zurück, «Verwerfen» behält die bis",
+   "part": 0
+  },
+  {
+   "id": "vorlagen#teilnehmende#9",
+   "page": "benutzer/vorlagen/",
+   "anchor": "teilnehmende",
+   "page_title": "Zyklen & Vorlagen",
+   "heading": "Teilnehmende einer Vorlage",
+   "text": "herige Auswahl.\nAlles geht auch mit der Tastatur: Tab wechselt zwischen Suche, Filter, Massenaktionen und Zeilen,\ndie Pfeiltasten wählen den Filter, die Leertaste setzt den Haken, Enter schaltet die Anwesenheit um.",
+   "part": 1
   },
   {
    "id": "word-import##0",
