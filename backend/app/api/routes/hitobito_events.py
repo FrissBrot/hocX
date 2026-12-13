@@ -18,7 +18,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
-from app.services.event_visibility import label_shown_everywhere
+from app.services.event_labels import label_shown_everywhere
 from app.core.db import get_db
 from app.core.permissions import P
 from app.core.rate_limit import enforce_rate_limit

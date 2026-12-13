@@ -11,7 +11,7 @@ from sqlalchemy import case, func, literal_column, select
 from sqlalchemy.dialects.postgresql import aggregate_order_by
 from sqlalchemy.orm import Session, aliased
 
-from app.services.event_visibility import shown_title_expr as _shown_title
+from app.services.event_labels import shown_title_expr as _shown_title
 from app.models import (
     Event,
     Participant,

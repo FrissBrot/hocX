@@ -251,7 +251,7 @@ def _event_subject(db: Session, tenant_id: int, subject_id: int | None, payload:
     event = db.get(Event, subject_id) if subject_id else None
     if event is None or event.tenant_id != tenant_id:
         return None
-    from app.services.event_visibility import mail_shows_details
+    from app.services.event_labels import mail_shows_details
 
     if not mail_shows_details(event):
         # Vertraulicher Termin (K6): keine Kopie von Titel/Datum im Postfach, nur der Verweis

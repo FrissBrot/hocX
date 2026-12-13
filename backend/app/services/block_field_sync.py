@@ -4,7 +4,7 @@ from collections.abc import Callable
 
 from sqlalchemy.orm import Session
 
-from app.services.event_visibility import label_shown_everywhere
+from app.services.event_labels import label_shown_everywhere
 from app.models import Event
 
 SYNC_TARGET_FIELDS: dict[str, tuple[str, ...]] = {
