@@ -40,7 +40,7 @@ describe("AddBlockMenu", () => {
     const search = await screen.findByRole("textbox", { name: "Blocktyp suchen" });
     expect(screen.getByRole("menuitem", { name: /Pendenzen/ })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Vorlage öffnen" })).toHaveAttribute("href", "/templates/t-1");
-    fireEvent.change(search, { target: { value: "termin" } });
+    fireEvent.change(search, { target: { value: "terminliste" } });
     expect(screen.queryByRole("menuitem", { name: /Pendenzen/ })).not.toBeInTheDocument();
     fireEvent.keyDown(search, { key: "Enter" });
     expect(onAdd).toHaveBeenCalledWith("event_list");

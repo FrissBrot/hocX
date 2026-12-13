@@ -6,7 +6,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from redis.exceptions import RedisError
 
 from app.core.db import get_db
@@ -15,7 +15,7 @@ from app.core.redis_client import get_redis_sync
 from app.core.permissions import P
 from app.core.rate_limit import enforce_rate_limit
 from app.core.security import CurrentUser, get_current_user, require_permission
-from app.models import ElementDefinition, Event, Participant, Protocol, ProtocolElement, ProtocolElementBlock, TemplateElement, TemplateElementBlock
+from app.models import ElementDefinition, Event, ListDefinition, Participant, Protocol, ProtocolElement, ProtocolElementBlock, TemplateElement, TemplateElementBlock
 from app.schemas.protocol import (
     AttendanceStatusUpdate,
     MatrixCellsUpdate,
@@ -59,7 +59,17 @@ from app.services.protocol_element_service import BlockConfigConflict
 from app.services.protocol_element_service import ProtocolElementService
 from app.services.protocol_agenda_service import AgendaError, OrderConflict, ProtocolAgendaService, ordered_elements
 from app.services.protocol_service import ProtocolService
-from app.services.protocol_block_service import EVENT_DISPLAY_KEYS, BlockError, BlockOrderConflict, ProtocolBlockService
+from app.services.protocol_block_service import (
+    EVENT_DISPLAY_KEYS,
+    LIST_SETTING_KEYS,
+    BlockError,
+    BlockOrderConflict,
+    ProtocolBlockService,
+    clean_event_fields,
+    linkable_events,
+)
+from app.schemas.event import EventRead
+from app.core.swiss_date import swiss_today
 from app.services.element_config import EventFilterConfig
 from app.services.responsible_label_service import resolve_display_section_title
 
@@ -488,6 +498,28 @@ def _ensure_todo_link_allowed(db: Session, user: CurrentUser, protocol: Protocol
         raise HTTPException(status_code=400, detail={"code": "invalid_block_config", "message": "Linked todo is not available"})
 
 
+def _ensure_event_link_allowed(db: Session, user: CurrentUser, protocol: Protocol, stored: dict | None, new: dict) -> None:
+    """Termin eines Blocks (repeat_source_type «event», «Pro Termin» und «Termin verknüpfen») per
+    PATCH ändern: nur auf einen Termin des Mandanten, den die Person sieht und der höchstens die Stufe
+    des Protokolls hat (K6, Teil 2 von «Blöcke im Editor»). Unverändert: keine erneute Prüfung."""
+    stored = stored or {}
+    if str(new.get("repeat_source_type") or "") != "event":
+        return
+    if (str(new.get("repeat_source_type") or ""), str(new.get("repeat_source_id") or "")) == (
+        str(stored.get("repeat_source_type") or ""), str(stored.get("repeat_source_id") or "")
+    ):
+        return
+    raw_id = new.get("repeat_source_id")
+    if raw_id is None:
+        return
+    # Nur Werte im BIGINT-Bereich nachschlagen (sonst DataError/500 statt derselben 400)
+    event_id = int(raw_id) if str(raw_id).isascii() and str(raw_id).isdigit() and len(str(raw_id)) <= 18 else None
+    event = db.get(Event, event_id) if event_id is not None else None
+    scope = event_read_scope(user)
+    if event is None or not scope.can_read(event) or scope.level_of(event) > event_level_cap_for_protocol(db, protocol.id):
+        raise HTTPException(status_code=400, detail={"code": "invalid_block_config", "message": "Linked event is not available"})
+
+
 @router.patch("/protocol-element-blocks/{protocol_element_block_id}", response_model=ProtocolElementBlockRead)
 def patch_protocol_element_block(
     protocol_element_block_id: uuid.UUID,
@@ -505,6 +537,7 @@ def patch_protocol_element_block(
             # Erwartet (Eingabe in falscher Form): 400 ohne Fehlerprotokoll, nichts gespeichert
             raise HTTPException(status_code=400, detail={"code": "invalid_block_config", "message": str(exc)}) from exc
         _ensure_todo_link_allowed(db, user, protocol, existing.configuration_snapshot_json, payload.configuration_snapshot_json)
+        _ensure_event_link_allowed(db, user, protocol, existing.configuration_snapshot_json, payload.configuration_snapshot_json)
         payload.configuration_snapshot_json = normalize_attendance_entries(
             db, payload.configuration_snapshot_json, protocol.tenant_id, stored_config=existing.configuration_snapshot_json
         )
@@ -916,11 +949,43 @@ def put_protocol_text(
 # Wie beim Traktandum: grosszügig für normales Arbeiten, begrenzt nur Skripte/Schleifen
 BLOCK_ADD_LIMIT_PER_MINUTE = 60
 BLOCK_ORDER_LIMIT_PER_MINUTE = 120
+# Einstellungen speichern automatisch (jedes Feld einzeln), zurücksetzen ist selten (Teil 2, Low-Fund)
+BLOCK_SETTINGS_LIMIT_PER_MINUTE = 180
+BLOCK_RESET_LIMIT_PER_MINUTE = 30
+LINKABLE_EVENTS_LIMIT = 50
+LINKABLE_EVENTS_LIMIT_PER_MINUTE = 120
+
+
+def _linkable_event_or_400(db: Session, user: CurrentUser, protocol: Protocol, event_id: uuid.UUID) -> Event:
+    """Termin für «Termin verknüpfen»: Mandant (gescopter Lookup), sichtbar für die Person
+    (EventReadScope) und höchstens die Stufe des Protokolls (K6). Fremd, unbekannt, unsichtbar und
+    zu hoch eingestuft ergeben dieselbe Antwort (kein Existenz-Orakel)."""
+    event = public_id_service.get_by_public_id(db, Event, event_id, tenant_id=user.current_tenant_id)
+    scope = event_read_scope(user)
+    if event is None or not scope.can_read(event) or scope.level_of(event) > event_level_cap_for_protocol(db, protocol.id):
+        raise HTTPException(status_code=400, detail={"code": "event_not_available", "message": "Event is not available"})
+    return event
+
+
+def _linkable_list_or_400(db: Session, user: CurrentUser, list_id: uuid.UUID) -> ListDefinition:
+    """Liste für «Liste anzeigen»: nur aus dem eigenen Mandanten (Leserecht auf Listen = meetings.edit
+    wie GET /lists, prüft die Route vorher). Fremd und unbekannt ergeben dieselbe Antwort."""
+    from app.services.list_service import lock_linked_list_definitions
+
+    definition = public_id_service.get_by_public_id(db, ListDefinition, list_id, tenant_id=user.current_tenant_id)
+    # Gegen gleichzeitiges Löschen der Liste sperren (wie beim Verknüpfen im Baustein, Audit 07 C10)
+    if definition is None or definition.id not in lock_linked_list_definitions(db, [definition.id], tenant_id=user.current_tenant_id):
+        raise HTTPException(status_code=400, detail={"code": "list_not_available", "message": "List is not available"})
+    return definition
+
+
+def _list_snapshot(db: Session, definition: ListDefinition) -> dict | None:
+    return list_snapshot_service.compute_whole_list_snapshot(db, definition.id, definition.tenant_id)
 
 
 def _block_error(exc: BlockError) -> HTTPException:
     """Erwartete Ablehnungen: Eingabe 422, unbekannter Vorgänger 404 (wie fremde IDs), sonst 409."""
-    if exc.code in {"block_type_not_allowed", "title_too_long", "duplicate_ids", "setting_not_allowed", "invalid_setting"}:
+    if exc.code in {"block_type_not_allowed", "title_too_long", "duplicate_ids", "setting_not_allowed", "invalid_setting", "event_required", "list_required"}:
         status_code = 422
     elif exc.code == "anchor_not_found":
         status_code = 404
@@ -972,9 +1037,30 @@ def create_protocol_element_block(
         if anchor is None or anchor.protocol_element_id != element.id:
             raise HTTPException(status_code=404, detail="Protocol element block not found")
         after_internal_id = anchor.id
+    extra_config: dict = {}
+    title = payload.title
     try:
+        if payload.element_type == "event_link":
+            # «Termin verknüpfen» (Teil 2): fester Termin, Felder schreiben über PATCH /events in den Termin
+            if payload.event_id is None:
+                raise BlockError("event_required", "Bitte einen Termin wählen")
+            event = _linkable_event_or_400(db, user, protocol, payload.event_id)
+            extra_config["repeat_source_id"] = event.id
+            if payload.event_fields is not None:
+                extra_config["event_fields"] = clean_event_fields([field.model_dump() for field in payload.event_fields])
+            title = event.title if title is None else title
+        elif payload.element_type == "list":
+            # «Liste anzeigen» (Teil 2): Liste des Mandanten samt Momentaufnahme wie beim Anlegen aus der Vorlage
+            if payload.list_id is None:
+                raise BlockError("list_required", "Bitte eine Liste wählen")
+            definition = _linkable_list_or_400(db, user, payload.list_id)
+            extra_config.update({"linked_list_id": definition.id, "list_snapshot": _list_snapshot(db, definition)})
+            title = definition.name if title is None else title
+        elif payload.event_id is not None or payload.event_fields is not None or payload.list_id is not None:
+            raise BlockError("setting_not_allowed", "Termin und Liste gehören zu «Termin verknüpfen» bzw. «Liste anzeigen»")
         block = block_service.create_block(
-            db, protocol, element, code=payload.element_type, title=payload.title, after_block_id=after_internal_id,
+            db, protocol, element, code=payload.element_type, title=title, after_block_id=after_internal_id,
+            extra_config=extra_config, editable=payload.editable,
         )
         collab_events.note_change(db, protocol.id, "block_added", actor_user_id=user.user_id, element_id=element.id, block_id=block.id)
         db.commit()
@@ -1025,12 +1111,76 @@ def put_protocol_element_block_order(
     return result
 
 
-def _settings_values(payload: ProtocolElementBlockSettingsUpdate) -> dict:
-    """Einstellungen aus dem Body in die Konfigurationsform bringen (Terminfilter streng geprüft)."""
+# «Liste anzeigen»: Body-Schlüssel (list_display) -> Konfiguration, mit erlaubten Werten
+_LIST_DISPLAY_FIELDS = {
+    "display": "linked_list_display", "visible_columns": "linked_list_visible_columns", "group_by": "linked_list_group_by",
+    "sort_by": "linked_list_sort_by", "sort_direction": "linked_list_sort_direction",
+    "filter_column": "linked_list_filter_column", "filter_text": "linked_list_filter_text",
+    "highlight_empty": "linked_list_highlight_empty",
+}
+assert set(_LIST_DISPLAY_FIELDS.values()) == set(LIST_SETTING_KEYS)
+
+
+def _list_display_values(raw: dict) -> dict:
+    """Anzeige eines Listen-Blocks streng prüfen (Typen, Längen); Spalten-Keys prüft danach
+    list_columns.normalize_config_column_keys gegen die Liste."""
+    if set(raw) - set(_LIST_DISPLAY_FIELDS):
+        raise BlockError("setting_not_allowed", "Unbekannte Listen-Einstellung")
     values: dict = {}
-    for key in ("block_title", "export_visible", "title_as_subtitle", "todo_due_tag_filter"):
+    for key, value in raw.items():
+        target = _LIST_DISPLAY_FIELDS[key]
+        if key == "display":
+            ok = value in (None, "table", "assignment")
+        elif key == "sort_direction":
+            ok = value in (None, "asc", "desc")
+        elif key == "highlight_empty":
+            ok = isinstance(value, bool)
+        elif key == "visible_columns":
+            ok = value is None or (isinstance(value, list) and len(value) <= 20 and all(isinstance(item, str) and len(item) <= 64 for item in value))
+        elif key == "filter_text":
+            ok = value is None or (isinstance(value, str) and len(value) <= 200)
+        else:
+            ok = value is None or (isinstance(value, str) and len(value) <= 64)
+        if not ok:
+            raise BlockError("invalid_setting", "Ungültige Listen-Einstellung")
+        values[target] = value if value != "" else None
+    return values
+
+
+def _settings_values(
+    db: Session, user: CurrentUser, protocol: Protocol, block: ProtocolElementBlock, payload: ProtocolElementBlockSettingsUpdate,
+) -> dict:
+    """Einstellungen aus dem Body in die Konfigurationsform bringen (Terminfilter streng geprüft;
+    Termin, Liste und Person nur aus dem eigenen Mandanten, Termin zusätzlich sichtbar und K6)."""
+    values: dict = {}
+    for key in ("block_title", "export_visible", "title_as_subtitle", "todo_due_tag_filter", "editable"):
         if key in payload.model_fields_set and getattr(payload, key) is not None:
             values[key] = getattr(payload, key)
+    if "todo_default_participant_id" in payload.model_fields_set:
+        person = payload.todo_default_participant_id
+        if person in (None, ""):
+            values["todo_default_participant_id"] = None
+        else:
+            participant = public_id_service.get_by_public_id(db, Participant, person, tenant_id=user.current_tenant_id)
+            if participant is None:
+                raise BlockError("invalid_setting", "Person nicht gefunden")
+            values["todo_default_participant_id"] = str(participant.public_id)
+    if payload.event_id is not None:
+        values["repeat_source_id"] = _linkable_event_or_400(db, user, protocol, payload.event_id).id
+    if payload.event_fields is not None:
+        values["event_fields"] = clean_event_fields([field.model_dump() for field in payload.event_fields])
+    list_id = block.configuration_snapshot_json.get("linked_list_id") if block.configuration_snapshot_json else None
+    if payload.list_id is not None:
+        definition = _linkable_list_or_400(db, user, payload.list_id)
+        list_id = definition.id
+        # Neue Liste: neue Momentaufnahme, Anzeige der alten Liste passt nicht mehr
+        values.update({"linked_list_id": definition.id, "list_snapshot": _list_snapshot(db, definition)})
+        values.update({key: None for key in LIST_SETTING_KEYS})
+        values["linked_list_highlight_empty"] = False
+    if payload.list_display is not None:
+        display = _list_display_values(payload.list_display)
+        normalized = list_columns.normalize_config_column_keys(db, {"linked_list_id": list_id, **display}, tenant_id=protocol.tenant_id) or {}
+        values.update({key: normalized.get(key) for key in display})
     if payload.event_filter is not None:
         tags = payload.event_filter.get("tags") or []
         texts = [payload.event_filter.get("title"), payload.event_filter.get("description"), *(tags if isinstance(tags, list) else [])]
@@ -1061,10 +1211,11 @@ def patch_protocol_element_block_settings(
     """Block einstellen (Seitenpanel/Dialog «Einstellungen»): Whitelist je Typ, gilt nur für dieses
     Protokoll. Vorlagen-Blöcke gelten danach als angepasst."""
     require_permission(user, P.MEETINGS_EDIT)
+    enforce_rate_limit(f"protocol-block-settings:{user.user_id}", limit=BLOCK_SETTINGS_LIMIT_PER_MINUTE, period_seconds=60)
     existing, protocol = _block_and_protocol_or_404(db, user, protocol_element_block_id)
     _ensure_block_not_locked_by_other(protocol.id, existing.public_id, user)
     try:
-        values = _settings_values(payload)
+        values = _settings_values(db, user, protocol, existing, payload)
         block = _lock_row(db, existing)
         if payload.expected_config_version is not None and payload.expected_config_version != block.config_version:
             current = _block_to_read(db, block)
@@ -1102,6 +1253,7 @@ def reset_protocol_element_block_to_template(
 ):
     """«Auf Vorlage zurücksetzen»: Titel, im PDF und Einstellungen wie in der Vorlage; Inhalte bleiben."""
     require_permission(user, P.MEETINGS_EDIT)
+    enforce_rate_limit(f"protocol-block-reset:{user.user_id}", limit=BLOCK_RESET_LIMIT_PER_MINUTE, period_seconds=60)
     existing, protocol = _block_and_protocol_or_404(db, user, protocol_element_block_id)
     _ensure_block_not_locked_by_other(protocol.id, existing.public_id, user)
     try:
@@ -1118,3 +1270,25 @@ def reset_protocol_element_block_to_template(
     element = db.get(ProtocolElement, block.protocol_element_id)
     _publish_block_structure(db, protocol.id, "block_settings", element, user, block.public_id)
     return _block_to_read(db, block)
+
+
+@router.get("/protocol-elements/{protocol_element_id}/linkable-events", response_model=list[EventRead])
+def list_linkable_events(
+    protocol_element_id: uuid.UUID,
+    search: str = Query("", max_length=100),
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Auswahl «Termin verknüpfen» (Schritt 1): nur lesend. Termine, die die Person sieht und die
+    höchstens die Stufe des Protokolls haben (K6) - ohne Suche die nächsten ab Sitzungsdatum."""
+    require_permission(user, P.MEETINGS_EDIT)
+    enforce_rate_limit(f"protocol-linkable-events:{user.user_id}", limit=LINKABLE_EVENTS_LIMIT_PER_MINUTE, period_seconds=60)
+    element, protocol = _writable_element_or_404(db, user, protocol_element_id)
+    today = swiss_today()
+    start = min(today, protocol.protocol_date) if protocol.protocol_date else today
+    rows = linkable_events(
+        db, event_read_scope(user), event_level_cap_for_protocol(db, protocol.id),
+        search=search, start=start, limit=LINKABLE_EVENTS_LIMIT,
+    )
+    EventRead.prime_public_ids(db, rows)
+    return rows

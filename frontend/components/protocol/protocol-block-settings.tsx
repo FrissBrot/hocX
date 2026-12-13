@@ -1,14 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import { KeywordInput } from "@/components/ui/keyword-input";
 import { Modal } from "@/components/ui/modal";
+import { ReorderButtons } from "@/components/ui/reorder-buttons";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Select } from "@/components/ui/select";
 import { StatusBanner } from "@/components/ui/status-banner";
-import { EDITOR_BLOCK_TYPES } from "@/components/protocol/protocol-block-actions";
-import type { ProtocolElement } from "@/types/api";
+import { useEventFieldConfig } from "@/lib/hooks/use-event-field-config";
+import { blockKind, type EventLinkField, isEditorBlockType } from "@/lib/protocol/block-kind";
+import { eventLinkFields } from "@/lib/protocol/event-link-fields";
+import { formatShortWeekdayDate } from "@/lib/utils/format";
+import type { EventSummary, ParticipantSummary, ProtocolElement, StructuredListDefinition } from "@/types/api";
 
 // Einstellungen eines Blocks im Protokoll-Editor (1.16). Wird erst beim Öffnen nachgeladen
 // (import() im Editor, Budget der Protokollseite). Jede Änderung speichert sofort (API PATCH
@@ -23,6 +28,12 @@ export type BlockSettingsPatch = {
   todo_due_tag_filter?: string;
   event_filter?: Record<string, unknown>;
   event_display?: Record<string, boolean>;
+  todo_default_participant_id?: string;
+  event_id?: string;
+  event_fields?: EventLinkField[];
+  editable?: boolean;
+  list_id?: string;
+  list_display?: Record<string, unknown>;
 };
 
 type Props = {
@@ -31,6 +42,11 @@ type Props = {
   onClose: () => void;
   onSave: (patch: BlockSettingsPatch) => Promise<boolean>;
   onReset: () => Promise<void>;
+  /** Teil 2: Personen (Standard-Person), Listen, verknüpfter Termin und «Termin wechseln» */
+  participants?: ParticipantSummary[];
+  lists?: StructuredListDefinition[];
+  linkedEvent?: EventSummary;
+  onChangeEvent?: () => void;
 };
 
 const EVENT_COLUMNS = [
@@ -48,6 +64,7 @@ const EVENT_COLUMNS = [
 /** Typbezeichnung wie im Blockkopf (protocols.blockType*). */
 function blockTypeLabel(t: (key: string) => string, code: string): string {
   const labels: Record<string, string> = {
+    event_link: t("editor.blocks.type.event_link"), list: t("editor.blocks.type.list"),
     text: t("blockTypeText"), static_text: t("blockTypeText"), todo: t("blockTypeTodo"), image: t("blockTypeImage"),
     event_list: t("eventsLabel"), form: t("blockTypeForm"), attendance: t("blockTypeAttendance"), matrix: t("blockTypeMatrix"),
     session_date: t("blockTypeSessionDate"), finance_balance: t("blockTypeFinanceBalance"),
@@ -61,12 +78,17 @@ function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 }
 
-export function ProtocolBlockSettings({ block, templateHref, onClose, onSave, onReset }: Props) {
+export function ProtocolBlockSettings({
+  block, templateHref, onClose, onSave, onReset, participants = [], lists = [], linkedEvent, onChangeEvent,
+}: Props) {
   const t = useTranslations("protocols.editor.blocks");
   const tTypes = useTranslations("protocols");
-  const code = block.element_type_code ?? "";
+  const tFields = useTranslations("templates.elementEditor");
+  const locale = useLocale();
+  const fieldConfig = useEventFieldConfig();
+  const code = blockKind(block);
   const config = asRecord(block.configuration_snapshot_json);
-  const editable = (EDITOR_BLOCK_TYPES as readonly string[]).includes(code);
+  const editable = isEditorBlockType(code);
   const fromTemplate = block.origin !== "protocol";
   const [title, setTitle] = useState(block.block_title_snapshot ?? block.title_snapshot ?? "");
   const [dueTag, setDueTag] = useState(String(config.todo_due_tag_filter ?? ""));
@@ -153,6 +175,44 @@ export function ProtocolBlockSettings({ block, templateHref, onClose, onSave, on
             />
             <span className="field-help">{t("settings.dueTagHelp")}</span>
           </label>
+        ) : null}
+
+        {code === "todo" ? (
+          <label className="field-stack">
+            <span className="field-label">{t("settings.defaultPerson")}</span>
+            <SearchableSelect
+              options={participants}
+              getId={(participant) => participant.id}
+              getLabel={(participant) => participant.display_name}
+              value={typeof config.todo_default_participant_id === "string" ? config.todo_default_participant_id : null}
+              onChange={(participant) => void save({ todo_default_participant_id: participant?.id ?? "" })}
+              nullLabel={t("settings.defaultPersonNone")}
+            />
+            <span className="field-help">{t("settings.defaultPersonHelp")}</span>
+          </label>
+        ) : null}
+
+        {code === "event_link" ? (
+          <EventLinkSettings
+            fields={eventLinkFields(config.event_fields)}
+            fieldLabel={(field) => fieldConfig.label(field, tFields(`eventField.${field}`))}
+            isHidden={fieldConfig.hidden}
+            eventLabel={linkedEvent ? [linkedEvent.title, formatShortWeekdayDate(linkedEvent.event_date, locale), linkedEvent.location].filter(Boolean).join(" · ") : t("eventLink.unavailable")}
+            canChange={block.origin === "protocol" && Boolean(onChangeEvent)}
+            onChangeEvent={onChangeEvent}
+            editable={block.is_editable_snapshot}
+            onSave={save}
+          />
+        ) : null}
+
+        {code === "list" ? (
+          <ListSettings
+            config={config}
+            listId={(() => { const raw = String(config.linked_list_id ?? ""); return block.public_reference_ids?.lists?.[raw] ?? raw; })()}
+            lists={lists}
+            canChange={block.origin === "protocol"}
+            onSave={save}
+          />
         ) : null}
 
         {code === "event_list" ? (
@@ -253,5 +313,220 @@ export function ProtocolBlockSettings({ block, templateHref, onClose, onSave, on
         </p>
       </div>
     </Modal>
+  );
+}
+
+/** Termin verknüpfen: Termin, Felder (Auswahl, Reihenfolge, eigene Beschriftung), bearbeitbar. */
+function EventLinkSettings({
+  fields, fieldLabel, isHidden, eventLabel, canChange, onChangeEvent, editable, onSave,
+}: {
+  fields: EventLinkField[];
+  fieldLabel: (field: string) => string;
+  isHidden: (field: string) => boolean;
+  eventLabel: string;
+  canChange: boolean;
+  onChangeEvent?: () => void;
+  editable: boolean;
+  onSave: (patch: BlockSettingsPatch) => Promise<void>;
+}) {
+  const t = useTranslations("protocols.editor.blocks");
+  const [draft, setDraft] = useState(fields);
+  const shown = draft.filter((entry) => !isHidden(entry.field));
+
+  function commit(next: EventLinkField[]) {
+    setDraft(next);
+    void onSave({ event_fields: next.filter((entry) => entry.enabled) });
+  }
+
+  function move(from: number, to: number) {
+    const source = shown[from];
+    const target = shown[to];
+    if (!source || !target) return;
+    const next = [...draft];
+    const a = next.indexOf(source);
+    const b = next.indexOf(target);
+    [next[a], next[b]] = [next[b], next[a]];
+    commit(next);
+  }
+
+  return (
+    <>
+      <div className="field-stack">
+        <span className="field-label">{t("eventLink.event")}</span>
+        <div className="protocol-link-chosen">
+          <span className="protocol-link-text"><strong>{eventLabel}</strong></span>
+          {canChange ? <button type="button" className="button-secondary" onClick={onChangeEvent}>{t("eventLink.change")}</button> : null}
+        </div>
+      </div>
+      <fieldset className="protocol-block-settings-group">
+        <legend className="field-label">{t("eventLink.fields")}</legend>
+        <span className="field-help">{t("eventLink.fieldsHelp")}</span>
+        <ul className="protocol-link-field-list">
+          {shown.map((entry, index) => (
+            <li key={entry.field} className="protocol-link-field-row">
+              <label className="checkbox-row">
+                <input
+                  type="checkbox"
+                  checked={entry.enabled}
+                  onChange={(e) => commit(draft.map((item) => (item.field === entry.field ? { ...item, enabled: e.target.checked } : item)))}
+                />
+                <span>{fieldLabel(entry.field)}</span>
+              </label>
+              {entry.enabled ? (
+                <input
+                  className="protocol-link-field-label"
+                  aria-label={t("eventLink.ownLabel", { field: fieldLabel(entry.field) })}
+                  placeholder={t("eventLink.ownLabelPlaceholder")}
+                  maxLength={80}
+                  value={entry.label}
+                  onChange={(e) => setDraft(draft.map((item) => (item.field === entry.field ? { ...item, label: e.target.value } : item)))}
+                  onBlur={() => commit(draft)}
+                />
+              ) : null}
+              <ReorderButtons itemKey={`event-field:${entry.field}`} name={fieldLabel(entry.field)} index={index} count={shown.length} onMove={move} />
+            </li>
+          ))}
+        </ul>
+      </fieldset>
+      <fieldset className="protocol-block-settings-group">
+        <legend className="field-label">{t("eventLink.editing")}</legend>
+        <label className="checkbox-row">
+          <input type="checkbox" checked={editable} onChange={(e) => void onSave({ editable: e.target.checked })} />
+          <span>{t("eventLink.editable")}</span>
+        </label>
+        <span className="field-help">{t("eventLink.editableHelp")}</span>
+      </fieldset>
+    </>
+  );
+}
+
+/** Liste anzeigen: Liste, Darstellung, Spalten, Gruppieren, Sortieren, Filter, Leere hervorheben. */
+function ListSettings({
+  config, listId, lists, canChange, onSave,
+}: {
+  config: Record<string, unknown>;
+  /** Öffentliche ID der Liste (Konfiguration speichert die interne) */
+  listId: string;
+  lists: StructuredListDefinition[];
+  canChange: boolean;
+  onSave: (patch: BlockSettingsPatch) => Promise<void>;
+}) {
+  const t = useTranslations("protocols.editor.blocks");
+  const snapshot = asRecord(config.list_snapshot);
+  const definition = lists.find((list) => list.id === listId);
+  const columns = (Array.isArray(snapshot.columns) ? snapshot.columns : definition?.columns ?? []) as { id: string; title: string }[];
+  const visible = Array.isArray(config.linked_list_visible_columns) ? (config.linked_list_visible_columns as string[]) : null;
+  const ordered = visible
+    ? [...visible.map((id) => columns.find((column) => column.id === id)).filter((column): column is { id: string; title: string } => Boolean(column)), ...columns.filter((column) => !visible.includes(column.id))]
+    : columns;
+  const isShown = (id: string) => !visible || visible.includes(id);
+  const [filterText, setFilterText] = useState(String(config.linked_list_filter_text ?? ""));
+  const display = (patch: Record<string, unknown>) => void onSave({ list_display: patch });
+
+  function setVisible(next: string[]) {
+    display({ visible_columns: next.length === columns.length && next.every((id, index) => id === columns[index]?.id) ? null : next });
+  }
+
+  function move(from: number, to: number) {
+    const next = [...ordered];
+    [next[from], next[to]] = [next[to], next[from]];
+    setVisible(next.map((column) => column.id).filter(isShown));
+  }
+
+  return (
+    <>
+      <label className="field-stack">
+        <span className="field-label">{t("list.list")}</span>
+        <SearchableSelect
+          options={lists}
+          getId={(list) => list.id}
+          getLabel={(list) => list.name}
+          value={definition ? definition.id : null}
+          placeholder={String(snapshot.name ?? "") || t("list.choose")}
+          disabled={!canChange}
+          onChange={(list) => { if (list && list.id !== listId) void onSave({ list_id: list.id }); }}
+        />
+        {!canChange ? <span className="field-help">{t("list.fromTemplate")}</span> : null}
+      </label>
+      <label className="field-stack">
+        <span className="field-label">{t("list.display")}</span>
+        <Select value={String(config.linked_list_display ?? "")} onChange={(e) => display({ display: e.target.value || null })}>
+          <option value="">{t("list.displayAuto")}</option>
+          <option value="table">{t("list.displayTable")}</option>
+          <option value="assignment">{t("list.displayAssignment")}</option>
+        </Select>
+        <span className="field-help">{t("list.displayHelp")}</span>
+      </label>
+      <fieldset className="protocol-block-settings-group">
+        <legend className="field-label">{t("list.columns")}</legend>
+        <ul className="protocol-link-field-list">
+          {ordered.map((column, index) => (
+            <li key={column.id} className="protocol-link-field-row">
+              <label className="checkbox-row">
+                <input
+                  type="checkbox"
+                  checked={isShown(column.id)}
+                  onChange={(e) => setVisible(ordered.map((item) => item.id).filter((id) => (id === column.id ? e.target.checked : isShown(id))))}
+                />
+                <span>{column.title}</span>
+              </label>
+              <ReorderButtons itemKey={`list-column:${column.id}`} name={column.title} index={index} count={ordered.length} onMove={move} />
+            </li>
+          ))}
+        </ul>
+      </fieldset>
+      <fieldset className="protocol-block-settings-group">
+        <legend className="field-label">{t("list.order")}</legend>
+        <div className="two-col">
+          <label className="field-stack">
+            <span className="field-label">{t("list.groupBy")}</span>
+            <Select value={String(config.linked_list_group_by ?? "")} onChange={(e) => display({ group_by: e.target.value || null })}>
+              <option value="">{t("list.none")}</option>
+              {columns.map((column) => <option key={column.id} value={column.id}>{column.title}</option>)}
+            </Select>
+          </label>
+          <label className="field-stack">
+            <span className="field-label">{t("list.sortBy")}</span>
+            <Select value={String(config.linked_list_sort_by ?? "")} onChange={(e) => display({ sort_by: e.target.value || null })}>
+              <option value="">{t("list.none")}</option>
+              {columns.map((column) => <option key={column.id} value={column.id}>{column.title}</option>)}
+            </Select>
+          </label>
+        </div>
+        {config.linked_list_sort_by ? (
+          <label className="field-stack">
+            <span className="field-label">{t("list.sortDirection")}</span>
+            <Select value={String(config.linked_list_sort_direction ?? "asc")} onChange={(e) => display({ sort_direction: e.target.value })}>
+              <option value="asc">{t("list.sortAsc")}</option>
+              <option value="desc">{t("list.sortDesc")}</option>
+            </Select>
+          </label>
+        ) : null}
+        <div className="two-col">
+          <label className="field-stack">
+            <span className="field-label">{t("list.filterColumn")}</span>
+            <Select value={String(config.linked_list_filter_column ?? "")} onChange={(e) => display({ filter_column: e.target.value || null })}>
+              <option value="">{t("list.none")}</option>
+              {columns.map((column) => <option key={column.id} value={column.id}>{column.title}</option>)}
+            </Select>
+          </label>
+          <label className="field-stack">
+            <span className="field-label">{t("list.filterText")}</span>
+            <input
+              value={filterText}
+              maxLength={200}
+              disabled={!config.linked_list_filter_column}
+              onChange={(e) => setFilterText(e.target.value)}
+              onBlur={() => { if (filterText !== String(config.linked_list_filter_text ?? "")) display({ filter_text: filterText || null }); }}
+            />
+          </label>
+        </div>
+        <label className="checkbox-row">
+          <input type="checkbox" checked={config.linked_list_highlight_empty === true} onChange={(e) => display({ highlight_empty: e.target.checked })} />
+          <span>{t("list.highlightEmpty")}</span>
+        </label>
+        <span className="field-help">{t("list.entriesLive")}</span>
+      </fieldset>
+    </>
   );
 }

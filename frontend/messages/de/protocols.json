@@ -291,7 +291,8 @@
       "peopleHere": "Gerade hier: {people}",
       "addLabel": "Traktandum hinzufügen",
       "addPlaceholder": "Traktandum hinzufügen…",
-      "addHint": "Enter fügt hinzu · nur in diesem Protokoll"
+      "addHint": "Enter fügt hinzu · nur in diesem Protokoll",
+      "onlyHere": "nur hier"
     },
     "saveState": {
       "saving": "Speichert …",
@@ -366,13 +367,17 @@
         "todo": "Pendenzen",
         "image": "Bild",
         "event_list": "Terminliste",
-        "other": "Block"
+        "other": "Block",
+        "event_link": "Termin verknüpfen",
+        "list": "Liste anzeigen"
       },
       "typeHint": {
         "text": "Absätze, Aufzählungen, Fett, Links",
         "todo": "Aufgaben mit Person und Fälligkeit",
         "image": "Foto oder Grafik mit Bildunterschrift",
-        "event_list": "Termine nach Zeitraum und Tag"
+        "event_list": "Termine nach Zeitraum und Tag",
+        "event_link": "Datum, Ort, Verantwortliche eines Termins – direkt bearbeitbar",
+        "list": "Eine Liste aus «Listen», mit Spaltenwahl"
       },
       "named": "{type} «{title}»",
       "menu": {
@@ -384,7 +389,8 @@
         "down": "Nach unten",
         "pdfOff": "Im PDF ausblenden",
         "pdfOn": "Im PDF ausgeben",
-        "delete": "Block löschen"
+        "delete": "Block löschen",
+        "unlink": "Verknüpfung lösen"
       },
       "addFailed": "Block konnte nicht hinzugefügt werden",
       "deleteTitle": "Block «{title}» löschen?",
@@ -442,7 +448,82 @@
         "autosave": "Wird automatisch gespeichert",
         "saving": "Wird gespeichert …",
         "saved": "Gespeichert",
-        "failed": "Nicht gespeichert"
+        "failed": "Nicht gespeichert",
+        "defaultPerson": "Standardmässig zuweisen an",
+        "defaultPersonNone": "Niemand",
+        "defaultPersonHelp": "Neue Pendenzen in diesem Block bekommen diese Person, solange keine andere gewählt ist."
+      },
+      "insertAria": "Block einfügen in «{title}»",
+      "grip": "«{block}» verschieben",
+      "thisBlock": "diesen Block",
+      "unlinkTitle": "Verknüpfung mit dem Termin lösen?",
+      "unlinkMessage": "Die Terminfelder verschwinden aus diesem Traktandum. Der Termin «{title}» bleibt im Kalender unverändert.",
+      "unlinkAction": "Verknüpfung lösen",
+      "eventLink": {
+        "calendar": "Kalender",
+        "calendarTag": "Kalender · Tag «{tag}»",
+        "openCalendar": "Im Kalender öffnen",
+        "unavailable": "Termin nicht verfügbar (gelöscht oder für dich nicht sichtbar).",
+        "writesEvent": "Änderungen an diesen Feldern gelten direkt für den Termin im Kalender.",
+        "readOnly": "Nur lesend: Zum Ändern braucht es das Recht, Termine zu bearbeiten, und die Einstellung «Felder im Protokoll bearbeitbar».",
+        "event": "Termin",
+        "change": "Wechseln",
+        "fields": "Felder",
+        "fieldsHelp": "Reihenfolge mit den Pfeilen · eigene Beschriftung optional",
+        "ownLabel": "Eigene Beschriftung für «{field}»",
+        "ownLabelPlaceholder": "Eigene Beschriftung",
+        "editing": "Bearbeiten",
+        "editable": "Felder im Protokoll bearbeitbar",
+        "editableHelp": "Änderungen gelten direkt für den Termin. Ohne Recht auf Termine nur lesend."
+      },
+      "list": {
+        "list": "Liste",
+        "choose": "Liste wählen",
+        "fromTemplate": "Aus der Vorlage: Die Liste wird in der Vorlage gewechselt.",
+        "display": "Darstellung",
+        "displayAuto": "Automatisch",
+        "displayTable": "Tabelle",
+        "displayAssignment": "Zuordnung",
+        "displayHelp": "Zuordnung: Personen mit ihren Einträgen – nur bei Listen mit Personen-Spalte.",
+        "columns": "Spalten",
+        "order": "Ordnen und filtern",
+        "groupBy": "Gruppieren nach",
+        "sortBy": "Sortieren nach",
+        "sortDirection": "Richtung",
+        "sortAsc": "Aufsteigend",
+        "sortDesc": "Absteigend",
+        "none": "Keine",
+        "filterColumn": "Filter: Spalte",
+        "filterText": "enthält",
+        "highlightEmpty": "Leere Felder hervorheben",
+        "entriesLive": "Einträge ändern sich in der Liste selbst – für alle Protokolle und unter «Listen»."
+      },
+      "link": {
+        "eventTitle": "Termin verknüpfen",
+        "stepEvent": "Schritt 1 von 2 · Termin wählen",
+        "stepFields": "Schritt 2 von 2 · Felder wählen",
+        "stepPickOnly": "Anderen Termin wählen",
+        "search": "Termin suchen",
+        "matching": "Passend zum Traktandum",
+        "matchesTitle": "passt zum Titel",
+        "upcoming": "Nächste Termine",
+        "results": "Treffer",
+        "noMatch": "Keine Treffer",
+        "noEvents": "Keine kommenden Termine",
+        "newEventHint": "Termin fehlt?",
+        "openCalendar": "Im Kalender anlegen",
+        "back": "Zurück",
+        "link": "Verknüpfen",
+        "change": "Ändern",
+        "fieldsLegend": "Diese Felder im Protokoll zeigen",
+        "writesEvent": "Was hier geändert wird, ändert den Termin. Im PDF stehen die Werte beim Abschliessen.",
+        "listTitle": "Liste anzeigen",
+        "listQuestion": "Welche Liste soll im Protokoll stehen?",
+        "searchLists": "Liste suchen",
+        "noLists": "Noch keine Listen.",
+        "listMeta": "{columns, plural, one {# Spalte} other {# Spalten}}",
+        "listWithPeople": "mit Personen",
+        "newList": "Neue Liste unter «Listen» anlegen"
       }
     },
     "elementVisibilityFailed": "Sichtbarkeit konnte nicht geändert werden",

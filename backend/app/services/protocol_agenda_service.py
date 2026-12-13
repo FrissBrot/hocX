@@ -20,7 +20,7 @@ import uuid
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.element_types import element_type_code, element_type_id_for_code, render_type_id
+from app.core.element_types import element_type_id_for_code, render_type_id
 from app.documents.locking import lock_row
 from app.models import (
     ElementDefinition,
@@ -34,8 +34,11 @@ from app.models import (
 )
 from app.services.element_definition_service import ElementDefinitionService
 from app.services.protocol_block_service import (
-    EDITOR_BLOCK_TYPES,
+    ADOPTABLE_BLOCK_TYPES,
+    LINK_KEYS,
+    NOT_FOR_TEMPLATE,
     ProtocolBlockService,
+    block_kind,
     element_blocks,
     settings_keys,
     template_state,
@@ -409,7 +412,7 @@ class ProtocolAgendaService:
     def _block_changes(self, db: Session, element: ProtocolElement, template_element: TemplateElement) -> list[dict]:
         changes: list[dict] = []
         for block in element_blocks(db, element.id):
-            code = element_type_code(block.element_type_id)
+            code = block_kind(block)
             base = {
                 "element_id": element.public_id,
                 "template_element_id": template_element.public_id,
@@ -418,7 +421,7 @@ class ProtocolAgendaService:
                 "block_type": code,
                 "block_title": (block.block_title_snapshot or block.title_snapshot or "").strip() or None,
             }
-            if block.origin == "protocol" and code in EDITOR_BLOCK_TYPES:
+            if block.origin == "protocol" and code in ADOPTABLE_BLOCK_TYPES:
                 changes.append({"key": f"block_added:{block.public_id}", "kind": "block_added", **base})
             elif block.origin == "template" and block.config_customized and block.template_config_snapshot:
                 before = block.template_config_snapshot
@@ -461,7 +464,7 @@ class ProtocolAgendaService:
             next_id = max([int(entry.get("id") or 0) for entry in definition_blocks]
                           + [int(entry.get("sort_index") or 0) for entry in definition_blocks] + [0]) + 10
             new_block = ElementDefinitionService()._normalize_blocks(
-                db, [ProtocolBlockService.definition_block(block, block_id=next_id)], tenant_id=template.tenant_id
+                db, [ProtocolBlockService.definition_block(block, block_id=next_id, db=db)], tenant_id=template.tenant_id
             )[0]
             definition_blocks.append(new_block)
             config = dict(block.configuration_snapshot_json or {})
@@ -476,13 +479,13 @@ class ProtocolAgendaService:
             target = next((entry for entry in definition_blocks if entry.get("sort_index") == source), None)
             if target is None:
                 raise ChangesOutdated(self.template_changes(db, db.get(Protocol, db.get(ProtocolElement, block.protocol_element_id).protocol_id)))
-            code = element_type_code(block.element_type_id)
+            code = block_kind(block)
             config = block.configuration_snapshot_json or {}
             target["title"] = block.title_snapshot or ""
             target["block_title"] = block.block_title_snapshot or None
             target_config = dict(target.get("configuration_json") or {})
             for key in settings_keys(code):
-                if key == "title_as_subtitle":
+                if key in NOT_FOR_TEMPLATE or key in LINK_KEYS:
                     continue
                 if key in config:
                     target_config[key] = config[key]
@@ -517,11 +520,11 @@ class ProtocolAgendaService:
         # 1.16: alle im Editor angelegten Blöcke des Traktandums werden Baustein-Blöcke
         local_blocks = [
             block for block in element_blocks(db, element.id)
-            if block.origin == "protocol" and element_type_code(block.element_type_id) in EDITOR_BLOCK_TYPES
+            if block.origin == "protocol" and block_kind(block) in ADOPTABLE_BLOCK_TYPES
         ]
         if local_blocks:
             blocks = definition_service._normalize_blocks(db, [
-                ProtocolBlockService.definition_block(block, block_id=(index + 1) * _ADDED_BLOCK_SORT_INDEX)
+                ProtocolBlockService.definition_block(block, block_id=(index + 1) * _ADDED_BLOCK_SORT_INDEX, db=db)
                 for index, block in enumerate(local_blocks)
             ], tenant_id=template.tenant_id)
             return self._finish_template_element(db, template, element, title, blocks, sort_index=sort_index, local_blocks=local_blocks)

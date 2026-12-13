@@ -328,11 +328,27 @@ class ProtocolElementOrderRead(BaseModel):
     elements: list[ProtocolElementOrderEntry]
 
 
+class EventLinkField(BaseModel):
+    """Ein Feld eines verknüpften Termins (Auswahl, Reihenfolge, eigene Beschriftung)."""
+    model_config = ConfigDict(extra="forbid")
+
+    field: str = Field(max_length=40)
+    label: str = Field(default="", max_length=200)
+    enabled: bool = True
+
+
 class ProtocolElementBlockCreate(BaseModel):
-    """Block nur in diesem Protokoll anlegen (1.16). Erlaubte Typen prüft der Service (422)."""
+    """Block nur in diesem Protokoll anlegen (1.16). Erlaubte Typen prüft der Service (422).
+    «Termin verknüpfen» (event_link) braucht event_id, «Liste anzeigen» (list) list_id."""
+    model_config = ConfigDict(extra="forbid")
+
     element_type: str = Field(max_length=40)
     title: str | None = Field(default=None, max_length=1000)
     after_block_id: uuid.UUID | None = None
+    event_id: uuid.UUID | None = None
+    event_fields: list[EventLinkField] | None = Field(default=None, max_length=40)
+    editable: bool = True
+    list_id: uuid.UUID | None = None
 
 
 class ProtocolElementBlockOrderUpdate(BaseModel):
@@ -356,6 +372,15 @@ class ProtocolElementBlockSettingsUpdate(BaseModel):
     todo_due_tag_filter: str | None = Field(default=None, max_length=500)
     event_filter: dict | None = None
     event_display: dict[str, bool] | None = None
+    # Pendenzen (Teil 2): Standard-Person neuer Pendenzen; leerer Text = niemand
+    todo_default_participant_id: uuid.UUID | Literal[""] | None = None
+    # Termin verknüpfen (Teil 2): Termin wechseln, Felder, im Protokoll bearbeitbar
+    event_id: uuid.UUID | None = None
+    event_fields: list[EventLinkField] | None = Field(default=None, max_length=40)
+    editable: bool | None = None
+    # Liste anzeigen (Teil 2): Liste wechseln und Anzeige
+    list_id: uuid.UUID | None = None
+    list_display: dict | None = None
     expected_config_version: int | None = None
 
 

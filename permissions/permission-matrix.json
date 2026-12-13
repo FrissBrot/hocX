@@ -2819,6 +2819,13 @@
         "writer"
       ]
     },
+    "GET /api/protocol-elements/{protocol_element_id}/linkable-events": {
+      "handler": "protocol_elements.list_linkable_events",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "DELETE /api/protocol-images/{image_id}": {
       "handler": "files.delete_image",
       "allowed": [

@@ -291,7 +291,8 @@
       "peopleHere": "Ici en ce moment : {people}",
       "addLabel": "Ajouter un point",
       "addPlaceholder": "Ajouter un point…",
-      "addHint": "Entrée ajoute · uniquement dans ce procès-verbal"
+      "addHint": "Entrée ajoute · uniquement dans ce procès-verbal",
+      "onlyHere": "seulement ici"
     },
     "saveState": {
       "saving": "Enregistrement …",
@@ -366,13 +367,17 @@
         "todo": "Tâches",
         "image": "Image",
         "event_list": "Liste d’événements",
-        "other": "Bloc"
+        "other": "Bloc",
+        "event_link": "Lier un rendez-vous",
+        "list": "Afficher une liste"
       },
       "typeHint": {
         "text": "Paragraphes, listes, gras, liens",
         "todo": "Tâches avec personne et échéance",
         "image": "Photo ou graphique avec légende",
-        "event_list": "Événements par période et tag"
+        "event_list": "Événements par période et tag",
+        "event_link": "Date, lieu et responsables d’un rendez-vous – modifiables directement",
+        "list": "Une liste de «Listes», avec choix des colonnes"
       },
       "named": "{type} « {title} »",
       "menu": {
@@ -384,7 +389,8 @@
         "down": "Descendre",
         "pdfOff": "Masquer dans le PDF",
         "pdfOn": "Afficher dans le PDF",
-        "delete": "Supprimer le bloc"
+        "delete": "Supprimer le bloc",
+        "unlink": "Supprimer le lien"
       },
       "addFailed": "Le bloc n’a pas pu être ajouté",
       "deleteTitle": "Supprimer le bloc « {title} » ?",
@@ -442,7 +448,82 @@
         "autosave": "Enregistré automatiquement",
         "saving": "Enregistrement …",
         "saved": "Enregistré",
-        "failed": "Non enregistré"
+        "failed": "Non enregistré",
+        "defaultPerson": "Attribuer par défaut à",
+        "defaultPersonNone": "Personne",
+        "defaultPersonHelp": "Les nouvelles tâches de ce bloc reçoivent cette personne, sauf si une autre est choisie."
+      },
+      "insertAria": "Insérer un bloc dans «{title}»",
+      "grip": "Déplacer «{block}»",
+      "thisBlock": "ce bloc",
+      "unlinkTitle": "Supprimer le lien avec le rendez-vous ?",
+      "unlinkMessage": "Les champs du rendez-vous disparaissent de ce point. Le rendez-vous «{title}» reste inchangé dans le calendrier.",
+      "unlinkAction": "Supprimer le lien",
+      "eventLink": {
+        "calendar": "Calendrier",
+        "calendarTag": "Calendrier · tag «{tag}»",
+        "openCalendar": "Ouvrir dans le calendrier",
+        "unavailable": "Rendez-vous indisponible (supprimé ou non visible pour toi).",
+        "writesEvent": "Les modifications de ces champs s’appliquent directement au rendez-vous du calendrier.",
+        "readOnly": "Lecture seule : il faut le droit de modifier les rendez-vous et le réglage «Champs modifiables dans le procès-verbal».",
+        "event": "Rendez-vous",
+        "change": "Changer",
+        "fields": "Champs",
+        "fieldsHelp": "Ordre avec les flèches · libellé propre facultatif",
+        "ownLabel": "Libellé propre pour «{field}»",
+        "ownLabelPlaceholder": "Libellé propre",
+        "editing": "Modification",
+        "editable": "Champs modifiables dans le procès-verbal",
+        "editableHelp": "Les modifications s’appliquent directement au rendez-vous. Lecture seule sans droit sur les rendez-vous."
+      },
+      "list": {
+        "list": "Liste",
+        "choose": "Choisir une liste",
+        "fromTemplate": "Du modèle : la liste se change dans le modèle.",
+        "display": "Affichage",
+        "displayAuto": "Automatique",
+        "displayTable": "Tableau",
+        "displayAssignment": "Attribution",
+        "displayHelp": "Attribution : les personnes avec leurs entrées – seulement pour les listes avec une colonne de personnes.",
+        "columns": "Colonnes",
+        "order": "Trier et filtrer",
+        "groupBy": "Grouper par",
+        "sortBy": "Trier par",
+        "sortDirection": "Sens",
+        "sortAsc": "Croissant",
+        "sortDesc": "Décroissant",
+        "none": "Aucun",
+        "filterColumn": "Filtre : colonne",
+        "filterText": "contient",
+        "highlightEmpty": "Mettre en évidence les champs vides",
+        "entriesLive": "Les entrées changent dans la liste elle-même – pour tous les procès-verbaux et sous «Listes»."
+      },
+      "link": {
+        "eventTitle": "Lier un rendez-vous",
+        "stepEvent": "Étape 1 sur 2 · choisir le rendez-vous",
+        "stepFields": "Étape 2 sur 2 · choisir les champs",
+        "stepPickOnly": "Choisir un autre rendez-vous",
+        "search": "Rechercher un rendez-vous",
+        "matching": "Correspond au point",
+        "matchesTitle": "correspond au titre",
+        "upcoming": "Prochains rendez-vous",
+        "results": "Résultats",
+        "noMatch": "Aucun résultat",
+        "noEvents": "Aucun rendez-vous à venir",
+        "newEventHint": "Rendez-vous manquant ?",
+        "openCalendar": "Le créer dans le calendrier",
+        "back": "Retour",
+        "link": "Lier",
+        "change": "Changer",
+        "fieldsLegend": "Afficher ces champs dans le procès-verbal",
+        "writesEvent": "Ce qui est modifié ici modifie le rendez-vous. Le PDF contient les valeurs au moment de la clôture.",
+        "listTitle": "Afficher une liste",
+        "listQuestion": "Quelle liste doit figurer dans le procès-verbal ?",
+        "searchLists": "Rechercher une liste",
+        "noLists": "Pas encore de listes.",
+        "listMeta": "{columns, plural, one {# colonne} other {# colonnes}}",
+        "listWithPeople": "avec personnes",
+        "newList": "Créer une nouvelle liste sous «Listes»"
       }
     },
     "elementVisibilityFailed": "La visibilité n’a pas pu être modifiée",

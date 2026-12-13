@@ -8,6 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, aliased
 
 from app.core.cycle_utils import reset_boundary
+from app.core.element_types import element_type_id_for_code
 from app.models import (
     AttendanceFine,
     ElementDefinition,
@@ -1831,6 +1832,7 @@ class ProtocolService:
             )
             if created_element is not None:
                 sort_index += 10
+        self._carry_over_protocol_todo_blocks(db, protocol=protocol, template=template, todo_visible=todo_visible)
 
         if creator_is_writer:
             collab_events.record_writer(db, protocol.id, created_by)
@@ -1845,6 +1847,93 @@ class ProtocolService:
         )
         db.commit()
         return int(protocol.id)
+
+    def _carry_over_protocol_todo_blocks(self, db: Session, *, protocol: Protocol, template: Template, todo_visible) -> None:
+        """Offene Pendenzen aus Blöcken, die im letzten Protokoll im Editor entstanden sind (Blöcke im
+        Editor, Teil 2), ins neue Protokoll übernehmen - wie bei Pendenzen-Blöcken der Vorlage: Kopie
+        mit Person, Status, Fälligkeit (Sammelpendenzen samt Personen), nur sichtbare Pendenzen
+        (``todo_visible``: anlegende Person, Lesekreis, Stufe), sonst der neutrale Hinweis am Block.
+
+        Der Block entsteht wieder als Block «nur in diesem Protokoll» im selben Traktandum der Vorlage;
+        stammt das Traktandum selbst aus dem Protokoll (oder fehlt es in der Vorlage), entsteht es mit
+        demselben Titel neu. Blöcke, die beim Abschliessen in die Vorlage übernommen wurden, sind
+        Vorlagen-Blöcke und laufen über den normalen Weg (_open_todos_for_template_block)."""
+        from app.services.protocol_agenda_service import ProtocolAgendaService, element_title
+        from app.services.protocol_block_service import ProtocolBlockService
+
+        latest_protocol_id = self._latest_previous_protocol_id(
+            db, tenant_id=protocol.tenant_id, template_id=template.id, protocol_date=protocol.protocol_date,
+            current_protocol_id=protocol.id,
+        )
+        todo_type_id = element_type_id_for_code("todo")
+        if latest_protocol_id is None or todo_type_id is None:
+            return
+        closed_status_ids = list(db.scalars(select(TodoStatus.id).where(TodoStatus.code.in_(["done", "cancelled"]))))
+        sources = db.execute(
+            select(ProtocolElementBlock, ProtocolElement)
+            .join(ProtocolElement, ProtocolElement.id == ProtocolElementBlock.protocol_element_id)
+            .where(
+                ProtocolElement.protocol_id == latest_protocol_id,
+                ProtocolElement.origin != "session",
+                ProtocolElementBlock.origin == "protocol",
+                ProtocolElementBlock.element_type_id == todo_type_id,
+            )
+            .order_by(ProtocolElement.sort_index.asc(), ProtocolElementBlock.sort_index.asc(), ProtocolElementBlock.id.asc())
+        ).all()
+        if not sources:
+            return
+        block_service = ProtocolBlockService()
+        new_elements = list(db.scalars(select(ProtocolElement).where(ProtocolElement.protocol_id == protocol.id)))
+        by_template_element = {element.template_element_id: element for element in new_elements if element.template_element_id is not None}
+        recreated: dict[int, ProtocolElement] = {}
+        for source_block, source_element in sources:
+            query = select(ProtocolTodo).where(
+                ProtocolTodo.protocol_element_block_id == source_block.id,
+                ProtocolTodo.parent_id.is_(None),  # Kinder einer Sammelpendenz kommen mit der Eltern-Pendenz
+            )
+            if closed_status_ids:
+                query = query.where(ProtocolTodo.todo_status_id.not_in(closed_status_ids))
+            open_todos = list(db.scalars(query.order_by(ProtocolTodo.sort_index.asc(), ProtocolTodo.id.asc())))
+            visible = [todo for todo in open_todos if todo_visible is None or todo_visible(todo.id)]
+            if not visible:
+                continue
+            target = by_template_element.get(source_element.template_element_id) if source_element.template_element_id else None
+            if target is None:
+                target = recreated.get(source_element.id)
+            if target is None:
+                target = ProtocolAgendaService().add_element(db, protocol, title=element_title(source_element), after_element_id=None)
+                recreated[source_element.id] = target
+            source_config = source_block.configuration_snapshot_json or {}
+            new_block = block_service.create_block(
+                db, protocol, target, code="todo", title=source_block.block_title_snapshot or source_block.title_snapshot,
+                after_block_id=None,
+                extra_config={
+                    key: source_config[key]
+                    for key in ("title_as_subtitle", "todo_due_tag_filter", "todo_default_participant_id")
+                    if key in source_config
+                } | ({"predecessor_todos_hidden": True} if len(visible) < len(open_todos) else {}),
+            )
+            new_block.export_visible_snapshot = source_block.export_visible_snapshot
+            db.add(new_block)
+            for index, open_todo in enumerate(visible):
+                copied = ProtocolTodo(
+                    protocol_element_block_id=new_block.id,
+                    sort_index=index * 10,
+                    task=open_todo.task,
+                    assigned_user_id=open_todo.assigned_user_id,
+                    assigned_participant_id=open_todo.assigned_participant_id,
+                    todo_status_id=open_todo.todo_status_id,
+                    due_date=open_todo.due_date,
+                    due_event_id=open_todo.due_event_id,
+                    due_marker=open_todo.due_marker,
+                    completed_at=open_todo.completed_at,
+                    reference_link=open_todo.reference_link,
+                    created_by=open_todo.created_by,
+                )
+                db.add(copied)
+                if todo_collective_service.is_parent(open_todo):
+                    todo_collective_service.copy_members(db, open_todo, copied)
+        db.flush()
 
     def _bind_new_protocol_event(self, db: Session, protocol: Protocol, *, created_event: bool) -> None:
         """Termin des neuen Protokolls (1.16, Q4): ohne gewählten Termin hat trg_protocol_ensure_event

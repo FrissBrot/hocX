@@ -70,11 +70,11 @@ test.describe("Blöcke im Protokoll-Editor (1.16)", () => {
     await page.getByRole("menuitem", { name: "Nach oben" }).click();
     await expect.poll(async () => (await elementsOf(request, protocol.id))[1].blocks.map((block) => block.element_type_code).join(",")).toBe("todo,text");
 
-    // Hinzufügen per Tastatur: Suche «termin», Enter legt die Terminliste an und öffnet die Einstellungen
+    // Hinzufügen per Tastatur: Suche «terminliste», Enter legt die Terminliste an und öffnet die Einstellungen
     const addButton = varia.getByRole("button", { name: "Block hinzufügen in «Varia»" });
     await addButton.focus();
     await page.keyboard.press("Enter");
-    await page.keyboard.type("termin");
+    await page.keyboard.type("terminliste");
     await page.keyboard.press("Enter");
     const dialog = page.getByRole("dialog", { name: /Einstellungen · Termine/ });
     await expect(dialog).toBeVisible({ timeout: 15_000 });
