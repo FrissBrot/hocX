@@ -144,6 +144,8 @@ class ProtocolElementService:
                     tracked_baseline_content=row.tracked_baseline_content,
                     display_compiled_text=row.display_compiled_text,
                     display_snapshot_json=row.display_snapshot_json or {},
+                    origin=block.origin,
+                    config_customized=block.config_customized,
                 )
             )
 

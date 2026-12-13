@@ -10,7 +10,9 @@ export type TemplateChange =
   | { key: string; kind: "added"; element_id: string; title: string; after_title: string | null }
   | { key: string; kind: "renamed"; element_id: string; old_title: string; new_title: string }
   | { key: string; kind: "visibility"; element_id: string; title: string; old_visible: boolean; new_visible: boolean }
-  | { key: string; kind: "order"; old_order: { element_id: string; title: string }[]; new_order: { element_id: string; title: string }[] };
+  | { key: string; kind: "order"; old_order: { element_id: string; title: string }[]; new_order: { element_id: string; title: string }[] }
+  // Blöcke (1.16): im Protokoll angelegt bzw. Vorlagen-Block angepasst
+  | { key: string; kind: "block_added" | "block_config"; element_id: string; title: string; block_id: string; block_type: string; block_title: string | null; changed_fields?: string[] | null };
 
 export type TemplateChanges = {
   template_id: string;
@@ -28,6 +30,15 @@ type Props = {
 
 export function TemplateChangesReview({ data, selected, onToggle }: Props) {
   const t = useTranslations("protocols.editor.templateChanges");
+  const tBlocks = useTranslations("protocols.editor.blocks");
+
+  function blockName(type: string, title: string | null): string {
+    const labels: Record<string, string> = {
+      text: tBlocks("type.text"), todo: tBlocks("type.todo"), image: tBlocks("type.image"), event_list: tBlocks("type.event_list"),
+    };
+    const label = labels[type] ?? tBlocks("type.other");
+    return title ? tBlocks("named", { type: label, title }) : label;
+  }
 
   function describe(change: TemplateChange): string {
     switch (change.kind) {
@@ -39,6 +50,10 @@ export function TemplateChangesReview({ data, selected, onToggle }: Props) {
         return change.new_visible ? t("shown", { title: change.title }) : t("hidden", { title: change.title });
       case "order":
         return t("order", { order: change.new_order.map((entry) => entry.title).join(" → ") });
+      case "block_added":
+        return t("blockAdded", { block: blockName(change.block_type, change.block_title), title: change.title });
+      case "block_config":
+        return t("blockConfig", { block: blockName(change.block_type, change.block_title), title: change.title });
     }
   }
 

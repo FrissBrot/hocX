@@ -3,8 +3,10 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
+import { Badge } from "@/components/ui/badge";
 import { ClassificationBadge } from "@/components/ui/classification-badge";
 import { DataTable } from "@/components/ui/data-table";
+import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
 import { apiErrorMessage } from "@/lib/api/error-message";
@@ -12,7 +14,7 @@ import { formatDate } from "@/lib/utils/format";
 import type { ClassificationDeviation, ClassificationPolicy } from "@/types/api";
 
 /**
- * Klassifizierung der Organisation (1.15, K3), Zugriff › Sicherheit (settings.manage):
+ * Klassifizierung der Organisation (1.15, K3), Zugriff › Sicherheit, Karte «Protokolle» (settings.manage):
  * - Ausnahme «Protokolle dürfen trotz Bussen oder Ein- und Austritten intern bleiben» (global;
  *   wirksam erst je Sitzungsvorlage). Einschalten verlangt Bestätigung (Step-up im API-Client).
  * - Übersicht «Klassifizierungs-Abweichungen»: abgeschlossene Protokolle, deren Inhalt eine höhere
@@ -52,41 +54,50 @@ export function ClassificationSettings({ initialPolicy }: { initialPolicy: Class
     }
   }
 
+  const count = deviations?.length ?? 0;
+
+  // Zeile in der Karte «Protokolle» (Zugriff › Sicherheit, Design 1.16): Ausnahme als Schalter,
+  // Abweichungen einklappbar mit Anzahl, standardmässig offen nur, wenn es welche gibt
   return (
-    <section className="grid" aria-labelledby="access-security-classification">
-      <h2 id="access-security-classification" className="section-title">{t("title")}</h2>
-      <p className="field-help">{t("intro")}</p>
-      <label className="profile-toggle">
-        <span className="profile-toggle-text">
-          <span>{t("exceptionTitle")}</span>
-          <span className="field-help">{t("exceptionHelp")}</span>
-        </span>
-        <input type="checkbox" role="switch" checked={allowed} disabled={busy} onChange={(event) => void toggle(event.target.checked)} />
-        <span className="album-picker-switch-track" aria-hidden="true" />
-      </label>
-      <h3 className="section-title">{t("deviationsTitle")}</h3>
-      <p className="field-help">{t("deviationsHelp")}</p>
-      {loadFailed ? <p className="field-help">{t("deviationsLoadFailed")}</p> : null}
-      {deviations !== null ? (
-        <DataTable
-          columns={[t("columns.protocol"), t("columns.date"), t("columns.level"), t("columns.content"), t("columns.cause")]}
-          emptyMessage={t("deviationsEmpty")}
-        >
-          {deviations.map((row) => (
-            <tr key={row.protocol_id}>
-              <td>
-                <a className="table-row-link" href={`/protocols/${row.protocol_id}`}>
-                  {row.title ? t("protocolLabel", { number: row.protocol_number, title: row.title }) : row.protocol_number}
-                </a>
-              </td>
-              <td>{formatDate(row.protocol_date)}</td>
-              <td><ClassificationBadge level={row.level} /></td>
-              <td><ClassificationBadge level={row.content_level} /></td>
-              <td>{t(`cause.${row.cause}`)}</td>
-            </tr>
-          ))}
-        </DataTable>
-      ) : null}
-    </section>
+    <>
+      <Switch
+        className="acsec-row"
+        checked={allowed}
+        disabled={busy}
+        onChange={(next) => void toggle(next)}
+        label={t("exceptionTitle")}
+        help={t("exceptionHelp")}
+      />
+      <p className="field-help acsec-row-note">{t("intro")}</p>
+      {/* Offen nur, wenn es Abweichungen gibt; danach klappt die Person selbst (nativ, Enter/Leertaste) */}
+      <details className="acsec-deviations" open={count > 0}>
+        <summary className="acsec-deviations-summary">
+          <span className="acsec-deviations-title">{t("deviationsTitle")}</span>
+          {deviations !== null ? <Badge variant={count > 0 ? "warning" : "neutral"}>{count}</Badge> : null}
+          <span className="field-help">{t("deviationsHelp")}</span>
+        </summary>
+        {loadFailed ? <p className="field-help">{t("deviationsLoadFailed")}</p> : null}
+        {deviations !== null ? (
+          <DataTable
+            columns={[t("columns.protocol"), t("columns.date"), t("columns.level"), t("columns.content"), t("columns.cause")]}
+            emptyMessage={t("deviationsEmpty")}
+          >
+            {deviations.map((row) => (
+              <tr key={row.protocol_id}>
+                <td>
+                  <a className="table-row-link" href={`/protocols/${row.protocol_id}`}>
+                    {row.title ? t("protocolLabel", { number: row.protocol_number, title: row.title }) : row.protocol_number}
+                  </a>
+                </td>
+                <td className="num">{formatDate(row.protocol_date)}</td>
+                <td><ClassificationBadge level={row.level} /></td>
+                <td><ClassificationBadge level={row.content_level} /></td>
+                <td>{t(`cause.${row.cause}`)}</td>
+              </tr>
+            ))}
+          </DataTable>
+        ) : null}
+      </details>
+    </>
   );
 }

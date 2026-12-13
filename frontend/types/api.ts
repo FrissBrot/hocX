@@ -2790,6 +2790,9 @@ export type ProtocolElementBlock = {
   display_snapshot_json: Record<string, unknown> | null;
   tracked_dirty?: boolean;
   tracked_baseline_content?: string | null;
+  /** Blöcke im Editor (1.16): Herkunft und ob ein Vorlagen-Block hier angepasst ist */
+  origin?: "template" | "protocol";
+  config_customized?: boolean;
 };
 
 export type ProtocolElement = {
