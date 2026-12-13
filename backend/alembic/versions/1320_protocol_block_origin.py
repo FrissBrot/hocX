@@ -23,7 +23,7 @@ Traktandentitel ist - nur in nicht abgeschlossenen Protokollen (abgeschlossene P
 und bleiben wie sie sind; der PDF-Aufbau blendet den doppelten Titel ohnehin aus).
 
 Revision ID: 1320_protocol_block_origin
-Revises: 1240_classification_protection
+Revises: 1250_classification_publish
 Create Date: 2026-12-13
 """
 
@@ -32,7 +32,7 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 revision = "1320_protocol_block_origin"
-down_revision = "1240_classification_protection"
+down_revision = "1250_classification_publish"
 branch_labels = None
 depends_on = None
 

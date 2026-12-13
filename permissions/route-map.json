@@ -2929,6 +2929,19 @@
         "meetings.edit"
       ]
     },
+    "DELETE /api/events/{event_id}/publication": {
+      "handler": "events.withdraw_event",
+      "requires": [
+        "meetings.edit"
+      ]
+    },
+    "POST /api/events/{event_id}/publication": {
+      "handler": "events.publish_event",
+      "requires": [
+        "meetings.edit",
+        "sharing.public"
+      ]
+    },
     "GET /api/files": {
       "handler": "files.list_files",
       "requires_any": [
@@ -3014,6 +3027,19 @@
       "handler": "files.update_my_album_share",
       "requires": [
         "photos.manage"
+      ]
+    },
+    "DELETE /api/files/albums/{album_id}/publication": {
+      "handler": "files.withdraw_album",
+      "requires": [
+        "photos.manage"
+      ]
+    },
+    "POST /api/files/albums/{album_id}/publication": {
+      "handler": "files.publish_album",
+      "requires": [
+        "photos.manage",
+        "sharing.public"
       ]
     },
     "POST /api/files/albums/{album_id}/release": {
@@ -4930,6 +4956,19 @@
         "meetings.read"
       ]
     },
+    "DELETE /api/protocols/{protocol_id}/publication": {
+      "handler": "classification.withdraw_protocol",
+      "requires": [
+        "meetings.edit"
+      ]
+    },
+    "POST /api/protocols/{protocol_id}/publication": {
+      "handler": "classification.publish_protocol",
+      "requires": [
+        "meetings.edit",
+        "sharing.public"
+      ]
+    },
     "POST /api/protocols/{protocol_id}/quick-todos": {
       "handler": "protocols.create_quick_todo",
       "requires": [
@@ -5581,6 +5620,27 @@
         "meetings.edit"
       ]
     },
+    "DELETE /api/stored-files/{stored_file_id}/publication": {
+      "handler": "files.withdraw_stored_file",
+      "requires_any": [
+        [
+          "files.manage",
+          "photos.manage"
+        ]
+      ]
+    },
+    "POST /api/stored-files/{stored_file_id}/publication": {
+      "handler": "files.publish_stored_file",
+      "requires": [
+        "sharing.public"
+      ],
+      "requires_any": [
+        [
+          "files.manage",
+          "photos.manage"
+        ]
+      ]
+    },
     "PATCH /api/stored-files/{stored_file_id}/tags": {
       "handler": "files.update_stored_file_tags",
       "requires": [
@@ -5708,6 +5768,19 @@
       "handler": "submission_assignments.protected_download_assignment_zip",
       "requires": [
         "submissions.read"
+      ]
+    },
+    "DELETE /api/submission-assignments/{assignment_id}/publication": {
+      "handler": "submission_assignments.withdraw_assignment",
+      "requires": [
+        "submissions.manage"
+      ]
+    },
+    "POST /api/submission-assignments/{assignment_id}/publication": {
+      "handler": "submission_assignments.publish_assignment",
+      "requires": [
+        "sharing.public",
+        "submissions.manage"
       ]
     },
     "POST /api/submission-assignments/{assignment_id}/rescan-pending": {
