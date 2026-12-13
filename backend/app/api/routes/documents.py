@@ -23,7 +23,6 @@ from starlette.concurrency import run_in_threadpool
 from app.schemas.base import MAX_QUERY_OFFSET
 from app.core.config import settings
 from app.core.db import get_db
-from app.core.locale_config_generated import SUPPORTED_LOCALES
 from app.core.rate_limit import enforce_rate_limit
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_any_permission, require_permission
@@ -712,13 +711,19 @@ def get_document_settings(db: Session = Depends(get_db), user: CurrentUser = Dep
 
 @router.patch("/document-settings", response_model=DocumentSettings)
 def update_document_settings(body: DocumentSettings, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Seit 1.16 gilt für Dokumente die Sprache der Organisation (Einstellungen › Organisation).
+    Hier lässt sich nur noch eine ältere, abweichende Dokumentsprache zurücksetzen (``language: null``,
+    Migration 1350); eine neue Dokumentsprache wird nicht mehr gesetzt."""
     require_permission(user, P.SETTINGS_MANAGE)
-    tenant = db.get(Tenant, user.current_tenant_id)
-    if body.language is not None and body.language not in SUPPORTED_LOCALES:
+    if body.language is not None:
         raise HTTPException(status_code=422, detail=text(_lang(user), "apiError.invalidBlock", detail="language"))
-    tenant.document_language = body.language
+    tenant = db.get(Tenant, user.current_tenant_id)
+    previous = tenant.document_language
+    if previous is None:
+        return DocumentSettings(language=tenant_document_language(tenant))
+    tenant.document_language = None
     db.commit()
-    audit.log(db, action="document_settings.update", actor=user, details={"language": body.language})
+    audit.log(db, action="document_settings.update", actor=user, details={"language": None, "previous": previous})
     return DocumentSettings(language=tenant_document_language(tenant))
 
 

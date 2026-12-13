@@ -234,6 +234,7 @@ class TenantService:
             finance_currency=tenant.finance_currency,
             identity_verified=tenant.identity_verified_at is not None,
             default_language=tenant.default_language,
+            document_language=tenant.document_language,
         )
 
     def list_tenants(self, db: Session, actor: CurrentUser) -> list[TenantRead]:
@@ -427,9 +428,14 @@ class TenantService:
             raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail={"code": exc.code, "message": exc.code}) from exc
         if language == tenant.default_language:
             return
-        before = {"default_language": tenant.default_language}
+        before = {"default_language": tenant.default_language, "document_language": tenant.document_language}
         tenant.default_language = language
-        AuditService().log(db, action="tenant.locale_region_changed", actor=actor, tenant_id=tenant.id, details={"before": before, "after": {"default_language": language}}, commit=False)
+        # Eine ältere Dokumentsprache (Ausnahme, Migration 1350), die jetzt der Sprache der
+        # Organisation entspricht, ist keine Ausnahme mehr
+        if tenant.document_language is not None and tenant.document_language == tenant_locale.tenant_default_language(tenant):
+            tenant.document_language = None
+        after = {"default_language": language, "document_language": tenant.document_language}
+        AuditService().log(db, action="tenant.locale_region_changed", actor=actor, tenant_id=tenant.id, details={"before": before, "after": after}, commit=False)
 
     def require_manageable(self, tenant_id: int, actor: CurrentUser) -> None:
         """Öffentliche Variante für Routen, die vor dem Service z. B. ein Rate-Limit zählen."""

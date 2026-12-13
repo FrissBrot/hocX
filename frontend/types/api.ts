@@ -320,6 +320,8 @@ export type TenantSummary = {
   require_mfa?: boolean;
   /** Sprache der Organisation (null = Standard aus i18n/locales.json), Einrichtung 1.11 */
   default_language?: string | null;
+  /** Ältere, abweichende Dokumentsprache (Ausnahme seit 1.16, nur zurücksetzbar) */
+  document_language?: string | null;
 };
 
 /** GET/PUT /api/users/mfa-policy */
