@@ -766,7 +766,6 @@
     "frozenHint": "This transaction is closed or reversed: receipts can be added but not deleted.",
     "scanPending": "Virus scan running",
     "scanBlocked": "Blocked",
-    "confidential": "Confidential",
     "uploadFailed": "The receipt could not be uploaded.",
     "deleteFailed": "The receipt could not be deleted.",
     "savedWithoutReceipts": "The transaction was saved, but the receipts could not be uploaded. Please try again on the transaction.",
@@ -790,6 +789,12 @@
     "passwordMismatch": "The passwords do not match.",
     "passwordHelp": "At least {min} characters. Keep the password separate from the file.",
     "exportRun": "Download",
-    "exportFailed": "Exporting the receipts failed."
+    "exportFailed": "Exporting the receipts failed.",
+    "classify": "Change level",
+    "classifyNamed": "Change level of {name}",
+    "classifyTitle": "Receipt level",
+    "classifyStepUp": "Lower the level of a receipt",
+    "classified": "Receipt level changed.",
+    "classifyHelp": "Receipts are \"internal\" unless you set them to \"confidential\". Only people with the matching level (and a verified second factor) can see and download confidential receipts; they are also left out of the ZIP file otherwise."
   }
 }

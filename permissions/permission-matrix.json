@@ -1928,6 +1928,13 @@
         "kassier"
       ]
     },
+    "PUT /api/finance/receipts/{receipt_id}/classification": {
+      "handler": "finance_receipts.put_receipt_classification",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
     "GET /api/finance/receipts/{receipt_id}/content": {
       "handler": "finance_receipts.get_receipt_content",
       "allowed": [

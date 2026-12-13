@@ -766,7 +766,6 @@
     "frozenHint": "Cette écriture est clôturée ou extournée : on peut ajouter des justificatifs, mais pas les supprimer.",
     "scanPending": "Analyse antivirus en cours",
     "scanBlocked": "Bloqué",
-    "confidential": "Confidentiel",
     "uploadFailed": "Le justificatif n’a pas pu être téléversé.",
     "deleteFailed": "Le justificatif n’a pas pu être supprimé.",
     "savedWithoutReceipts": "L’écriture est enregistrée, mais les justificatifs n’ont pas pu être téléversés. Réessaie depuis l’écriture.",
@@ -790,6 +789,12 @@
     "passwordMismatch": "Les mots de passe ne correspondent pas.",
     "passwordHelp": "Au moins {min} caractères. Conserve le mot de passe séparément du fichier.",
     "exportRun": "Télécharger",
-    "exportFailed": "L’export des justificatifs a échoué."
+    "exportFailed": "L’export des justificatifs a échoué.",
+    "classify": "Modifier le niveau",
+    "classifyNamed": "Modifier le niveau de {name}",
+    "classifyTitle": "Niveau du justificatif",
+    "classifyStepUp": "Abaisser le niveau d'un justificatif",
+    "classified": "Niveau du justificatif modifié.",
+    "classifyHelp": "Les justificatifs sont «internes» tant que vous ne les passez pas en «confidentiel». Seules les personnes ayant le niveau requis (et un second facteur confirmé) voient et téléchargent les justificatifs confidentiels; ils sont sinon absents du fichier ZIP."
   }
 }

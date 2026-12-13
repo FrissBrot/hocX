@@ -766,7 +766,6 @@
     "frozenHint": "Die Buchung ist abgeschlossen oder storniert: Belege lassen sich ergänzen, aber nicht löschen.",
     "scanPending": "Virenprüfung läuft",
     "scanBlocked": "Gesperrt",
-    "confidential": "Vertraulich",
     "uploadFailed": "Der Beleg konnte nicht hochgeladen werden.",
     "deleteFailed": "Der Beleg konnte nicht gelöscht werden.",
     "savedWithoutReceipts": "Die Buchung ist gespeichert, die Belege konnten aber nicht hochgeladen werden. Bitte an der Buchung erneut versuchen.",
@@ -790,6 +789,12 @@
     "passwordMismatch": "Die Passwörter stimmen nicht überein.",
     "passwordHelp": "Mindestens {min} Zeichen. Bewahre das Passwort getrennt von der Datei auf.",
     "exportRun": "Herunterladen",
-    "exportFailed": "Der Export der Belege ist fehlgeschlagen."
+    "exportFailed": "Der Export der Belege ist fehlgeschlagen.",
+    "classify": "Stufe ändern",
+    "classifyNamed": "Stufe von {name} ändern",
+    "classifyTitle": "Stufe des Belegs",
+    "classifyStepUp": "Die Stufe eines Belegs senken",
+    "classified": "Stufe des Belegs geändert.",
+    "classifyHelp": "Belege sind «intern», solange du sie nicht auf «vertraulich» setzt. Vertrauliche Belege sehen und laden nur Personen mit entsprechender Stufe (und bestätigtem zweitem Faktor); sie fehlen sonst auch in der ZIP-Datei."
   }
 }
