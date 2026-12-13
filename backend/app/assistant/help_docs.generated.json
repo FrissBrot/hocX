@@ -4151,6 +4151,24 @@
    "part": 0
   },
   {
+   "id": "vorlagen#teilnehmende#8",
+   "page": "benutzer/vorlagen/",
+   "anchor": "teilnehmende",
+   "page_title": "Zyklen & Vorlagen",
+   "heading": "Teilnehmende einer Vorlage",
+   "text": "Über Teilnehmende in der Vorlage öffnet sich der Dialog Teilnehmende wählen. Wer hier\nausgewählt ist, steht in Protokollen dieser Vorlage zur Auswahl.\n- Suche: «Name oder E-Mail suchen» findet Personen über Vor- und Nachname, Anzeigename oder\n E-Mail. Findet die Suche niemanden, steht «Niemand gefunden» mit dem Knopf «Suche zurücksetzen».\n- Filter: «Alle», «Ausgewählt» und «Nicht ausgewählt», jeweils mit Anzahl.\n- Auswählen: Haken in der Zeile. «Alle sichtbaren auswählen» und «Alle sichtbaren abwählen»\n wirken nur auf die Personen, die Suche und Filter gerade zeigen; ausgewählt werden dabei nur\n aktive Personen.\n- Anwesenheit: Bei ausgewählten Personen schaltet der Knopf rechts zwischen «Anwesenheit» und\n «Ohne Anwesenheit». «Ohne Anwesenheit» heisst: die Person ist in Protokollen auswählbar, erscheint\n aber nicht in der Anwesenheitskontrolle.\n- Speichern: Änderungen gelten erst mit «Speichern». Der Fuss zeigt, wie viele Personen\n ausgewählt sind, wie viele davon ohne Anwesenheit und wie viele Änderungen noch offen sind. Wer mit\n offenen Änderungen schliesst oder «Abbrechen» wählt, wird gefragt: «Änderungen verwerfen?» –\n «Weiter bearbeiten» kehrt zurück, «Verwerfen» behält die bis",
+   "part": 0
+  },
+  {
+   "id": "vorlagen#teilnehmende#9",
+   "page": "benutzer/vorlagen/",
+   "anchor": "teilnehmende",
+   "page_title": "Zyklen & Vorlagen",
+   "heading": "Teilnehmende einer Vorlage",
+   "text": "herige Auswahl.\nAlles geht auch mit der Tastatur: Tab wechselt zwischen Suche, Filter, Massenaktionen und Zeilen,\ndie Pfeiltasten wählen den Filter, die Leertaste setzt den Haken, Enter schaltet die Anwesenheit um.",
+   "part": 1
+  },
+  {
    "id": "word-import##0",
    "page": "benutzer/word-import/",
    "anchor": null,
