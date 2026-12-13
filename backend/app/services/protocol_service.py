@@ -1740,11 +1740,6 @@ class ProtocolService:
         # re-queried number a few times. An explicit payload.protocol_number is a deliberate
         # user choice rather than an auto-pick, so it is never retried - a collision there is a
         # real conflict and should fail immediately, same as before.
-        if payload.protocol_number and db.scalar(
-            select(Protocol.id).where(Protocol.tenant_id == tenant_id, Protocol.protocol_number == payload.protocol_number)
-        ) is not None:
-            # Kollision einer eigenen Eingabe: Hinweis statt UNIQUE-Fehler im Fehlerprotokoll
-            raise ValueError("Protocol number already exists")
         max_attempts = 1 if payload.protocol_number else 5
         protocol: Protocol | None = None
         for attempt in range(max_attempts):
