@@ -1,0 +1,174 @@
+/* Dialog «Teilnehmende wählen» der Sitzungsvorlage (1.16, components/template/template-participants-modal.tsx).
+   Feste Höhe: Filterwechsel und Suche lassen Kopf, Werkzeugleiste und Fuss stehen, nur die Liste scrollt. */
+
+.tpl-participants-modal {
+  height: min(780px, calc(100dvh - 2 * clamp(16px, 2.5vw, 28px))); /* design-ok: an die max-height der Modal-Shell gekoppelt */
+}
+
+.tpl-participants-modal .modal-content {
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 0;
+  overflow: hidden;
+  padding-right: 0;
+}
+
+.tpl-participants-top {
+  display: grid;
+  gap: var(--space-3);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.tpl-participants-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.tpl-participants-search {
+  flex: 1 1 220px;
+  width: auto;
+  min-width: 0;
+}
+
+.tpl-participants-bulk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.tpl-participants-bulk > .muted {
+  margin-right: auto;
+}
+
+.tpl-participants-legend {
+  margin: 0;
+  font-size: var(--text-xs);
+}
+
+.tpl-participants-body {
+  min-height: 0;
+  overflow-y: auto;
+  padding-top: var(--space-2);
+}
+
+.tpl-participants-list {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tpl-participant-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-md);
+}
+
+.tpl-participant-row:hover {
+  background: var(--bg);
+}
+
+.tpl-participant-row-on {
+  background: color-mix(in srgb, var(--accent-soft) 55%, transparent);
+}
+
+.tpl-participant-row-on:hover {
+  background: var(--accent-soft);
+}
+
+.tpl-participant-pick {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-1) 0;
+  cursor: pointer;
+}
+
+.tpl-participant-avatar {
+  width: 28px;
+  height: 28px;
+  font-size: var(--text-xs);
+}
+
+.tpl-participant-name {
+  display: grid;
+  min-width: 0;
+}
+
+.tpl-participant-name strong {
+  font-size: var(--text-sm);
+}
+
+.tpl-participant-name small {
+  overflow: hidden;
+  font-size: var(--text-xs);
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tpl-participant-name mark {
+  border-radius: var(--radius-xs);
+  background: color-mix(in srgb, var(--warning) 30%, transparent);
+  color: inherit;
+}
+
+.tpl-participant-nomail {
+  font-style: italic;
+}
+
+/* Kompakter Umschalter in der Zeile (button-pill), aus = gestrichelt und gedämpft */
+.tpl-participant-attendance {
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+.tpl-participant-attendance.button-pill-active {
+  color: var(--success-fg);
+}
+
+.tpl-participant-attendance:not(.button-pill-active) {
+  border-style: dashed;
+}
+
+.tpl-participants-empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-5);
+  text-align: center;
+}
+
+.tpl-participants-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+@media (max-width: 640px) {
+  .tpl-participants-tools > .filter-tabs {
+    width: 100%;
+  }
+
+  .tpl-participants-tools .filter-tabs-option {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .tpl-participant-attendance {
+    min-height: var(--touch-target);
+  }
+}
