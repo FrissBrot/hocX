@@ -1,7 +1,7 @@
 """Dokumentsprache in die Sprache der Organisation zusammenführen
 
 Revision ID: 1350_document_language_merge
-Revises: 1230_classified_search
+Revises: 1320_protocol_block_origin
 Create Date: 2026-12-13
 """
 
@@ -12,7 +12,7 @@ from alembic import op
 DEFAULT_LOCALE = "de"
 
 revision = "1350_document_language_merge"
-down_revision = "1230_classified_search"
+down_revision = "1320_protocol_block_origin"
 branch_labels = None
 depends_on = None
 
