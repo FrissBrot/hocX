@@ -620,6 +620,8 @@ def fetch_group_tagged_cycles(db: Session, tenant_id: int, bounds: tuple[date, d
               AND (CAST(:date_end AS date) IS NULL OR e.event_date <= :date_end)
               AND e.tag IN ({_GROUP_TAGS_SUBQUERY})
               AND e.event_category_id <> :holiday_category
+              -- Abgesagte Termine sind keine durchgeführten Sitzungen
+              AND e.is_cancelled IS NOT TRUE
             ORDER BY ec.cycle_config_id, ec.cycle_year
         """),
         {
@@ -651,6 +653,8 @@ def fetch_group_session_rows(db: Session, tenant_id: int, bounds: tuple[date, da
               AND e.tag IN ({_GROUP_TAGS_SUBQUERY})
               -- Info-Termine «Ferien & Feiertage» zählen nie in der Statistik (services/event_categories.py)
               AND e.event_category_id <> :holiday_category
+              -- Abgesagte Termine sind keine durchgeführten Sitzungen
+              AND e.is_cancelled IS NOT TRUE
             GROUP BY e.tag, ec.cycle_config_id, ec.cycle_year
             ORDER BY e.tag, ec.cycle_year
         """),
