@@ -95,6 +95,10 @@ import { hasOnlyFineBlocks, isFineBlock } from "@/lib/protocol/fine-blocks";
 import { useFinesEnabled } from "@/lib/fines";
 import { ProtocolReadingCircle } from "@/components/protocol/protocol-reading-circle";
 import { ProtocolClassification } from "@/components/classification/protocol-classification";
+import type { EditorBlockType } from "@/components/protocol/protocol-block-actions";
+import type { BlockLinkRequest, BlockOpsContext } from "@/components/protocol/protocol-block-ops";
+
+type BlockDialogsComponent = typeof import("@/components/protocol/protocol-block-dialogs").ProtocolBlockDialogs;
 
 type ProtocolEditorProps = {
   protocol: ProtocolSummary;
@@ -121,6 +125,8 @@ type ProtocolEditorProps = {
   canReadFinances?: boolean;
   /** meetings.edit: Listen geladen; sonst zeigen Listenblöcke den eingefrorenen Stand (A-4) */
   canReadLists?: boolean;
+  /** Recht auf Termine (meetings.edit): Felder verknüpfter Termine im Protokoll ändern */
+  canEditEvents?: boolean;
   /** Abgeschlossenes Protokoll ohne finances.read: Stände am Protokolldatum vom Server (1.12.2) */
   closedBalances?: Record<string, number>;
   /** Anwesenheitsbussen beim Setzen der Anwesenheit anlegen/entfernen (fines.manage) */
@@ -173,6 +179,7 @@ export function ProtocolEditor({
   canViewFines: canViewFinesProp = true,
   canReadFinances = true,
   canReadLists = true,
+  canEditEvents = false,
   closedBalances,
   canManageFinances = false,
   canManageFines = false,
@@ -588,6 +595,10 @@ export function ProtocolEditor({
   // Editing mode derived from status and role
   const forceEditable = !forceReadOnly && (protocolStatus === "geplant" || protocolStatus === "durchgeführt");
   const isReadOnly = forceReadOnly || protocolStatus === "abgeschlossen";
+  // Blöcke einstellen/verknüpfen (1.16): nachgeladene Dialoge, der Block bzw. die offene Auswahl
+  const [BlockDialogs, setBlockDialogs] = useState<BlockDialogsComponent | null>(null);
+  const [settingsBlockId, setSettingsBlockId] = useState<string | null>(null);
+  const [linkRequest, setLinkRequest] = useState<BlockLinkRequest | null>(null);
   // Hinweis «Vorlage wurde geändert»: bestehenden Abgleich (Rückfrage mit Vorschau) auslösen,
   // danach neu laden - Blöcke wurden ersetzt/ergänzt (wie beim Abgleich durch andere).
   const runTemplateSync = useTemplateSync();
@@ -1394,6 +1405,48 @@ export function ProtocolEditor({
       return false;
     }
   }
+
+  // ── Blöcke im Editor (1.16): anlegen, löschen, sortieren, einstellen ─────────────────────────
+  // Nur in diesem Protokoll; der Server verteilt structure_changed an andere Editoren. Die Abläufe
+  // stehen in protocol-block-ops.ts und laden erst bei der ersten Aktion (Budget der Protokollseite).
+  async function loadBlockDialogs() {
+    if (BlockDialogs) return;
+    const loaded = await import("@/components/protocol/protocol-block-dialogs");
+    setBlockDialogs(() => loaded.ProtocolBlockDialogs);
+  }
+  async function openLinkDialog(request: BlockLinkRequest) {
+    await loadBlockDialogs();
+    setLinkRequest(request);
+  }
+
+  function blockOpsContext(): BlockOpsContext {
+    return {
+      elementsRef, setElements, reloadElementsFromServer, updateBlockInState, showToast, confirm,
+      t: t as BlockOpsContext["t"], activateBlock, openBlockSettings, openLinkDialog, setEvents, setSettingsBlockId,
+    };
+  }
+  // Abläufe aus protocol-block-ops.ts, geladen bei der ersten Aktion
+  type BlockOps = typeof import("@/components/protocol/protocol-block-ops");
+  type OpName = "addBlock" | "linkEvent" | "reorderBlock" | "deleteBlock" | "moveBlock" | "saveBlockSettings";
+  const blockOp = <K extends OpName>(name: K) =>
+    async (...args: Parameters<BlockOps[K]> extends [BlockOpsContext, ...infer Rest] ? Rest : never) =>
+      ((await import("@/components/protocol/protocol-block-ops"))[name] as (...all: unknown[]) => unknown)(blockOpsContext(), ...args);
+  const addBlock = blockOp("addBlock");
+  const reorderBlock = blockOp("reorderBlock");
+  const deleteBlock = blockOp("deleteBlock");
+  const moveBlock = blockOp("moveBlock");
+  const saveBlockSettings = blockOp("saveBlockSettings");
+
+  function toggleBlockPdf(blockId: string, exportVisible: boolean) {
+    void saveBlockSettings(blockId, { export_visible: exportVisible });
+  }
+
+  // Einstellungsdialog erst beim Öffnen nachladen (Budget der Protokollseite); hält die Blocksperre
+  async function openBlockSettings(blockId: string) {
+    await loadBlockDialogs();
+    setSettingsBlockId(blockId);
+  }
+
 
   async function setElementVisible(elementId: string, visible: boolean) {
     setElements((current) => current.map((element) => (element.id === elementId ? { ...element, is_visible_snapshot: visible } : element)));
@@ -2675,12 +2728,13 @@ export function ProtocolEditor({
       }),
       element.is_visible_snapshot ? "" : "1",
       presenceInitialsByElement[element.id] ?? "",
+      element.origin === "protocol" ? "1" : "",
     ].join("\u0001"))
     .join("\u0002");
   const outlineItems = useMemo<OutlineItem[]>(
     () => (outlineKey ? outlineKey.split("\u0002").map((entry) => {
-      const [id, title, summary, hidden, people] = entry.split("\u0001");
-      return { id, title, summary, hidden: hidden === "1", people: people || undefined };
+      const [id, title, summary, hidden, people, onlyHere] = entry.split("\u0001");
+      return { id, title, summary, hidden: hidden === "1", people: people || undefined, onlyHere: onlyHere === "1" };
     }) : []),
     [outlineKey]
   );
@@ -2704,6 +2758,12 @@ export function ProtocolEditor({
     activateBlock,
     renameElement,
     renameBlock,
+    addBlock,
+    deleteBlock,
+    moveBlock,
+    reorderBlock,
+    openBlockSettings,
+    toggleBlockPdf,
     setElementVisible,
     updateImageCaption,
     saveBlockConfiguration,
@@ -2851,6 +2911,14 @@ export function ProtocolEditor({
     [outlineOpen, t]
   );
 
+  // Während der Block eingestellt wird, hält dieser Tab die Blocksperre (andere sehen «… stellt ein»)
+  useEffect(() => {
+    if (!settingsBlockId) return;
+    const key = `block-${settingsBlockId}`;
+    editorFieldLocks.lockField(key);
+    return () => editorFieldLocks.unlockField(key);
+  }, [settingsBlockId, editorFieldLocks]);
+
   return (
     <ParticipantDateContext.Provider value={protocol.protocol_date ?? null}>
     <ParticipantDirectoryContext.Provider value={directoryWithSnapshotNames}>
@@ -2970,6 +3038,13 @@ export function ProtocolEditor({
                   canToggleElementHidden={showHiddenElements}
                   onRenameElement={elementHandlers.renameElement}
                   onRenameBlock={elementHandlers.renameBlock}
+                  onAddBlock={isReadOnly ? undefined : elementHandlers.addBlock}
+                  onDeleteBlock={elementHandlers.deleteBlock}
+                  onMoveBlock={elementHandlers.moveBlock}
+                  onReorderBlock={isReadOnly ? undefined : elementHandlers.reorderBlock}
+                  canEditEvents={canEditEvents}
+                  onOpenBlockSettings={isReadOnly ? undefined : elementHandlers.openBlockSettings}
+                  onToggleBlockPdf={elementHandlers.toggleBlockPdf}
                   onToggleElementVisible={elementHandlers.setElementVisible}
                   updateImageCaption={elementHandlers.updateImageCaption}
                   todosByBlock={todosByBlock}
@@ -3137,6 +3212,19 @@ export function ProtocolEditor({
       />
       {reasonDialog}
     </div>
+    {BlockDialogs && (settingsBlockId || linkRequest) ? (
+      <BlockDialogs
+        ctx={blockOpsContext()}
+        elements={elements}
+        events={events}
+        lists={lists}
+        participants={availableParticipants}
+        templateHref={protocol.template_id ? `/templates/${protocol.template_id}` : null}
+        settingsBlockId={settingsBlockId}
+        linkRequest={linkRequest}
+        onCloseLink={() => setLinkRequest(null)}
+      />
+    ) : null}
     </ParticipantDirectoryContext.Provider>
     </ParticipantDateContext.Provider>
   );

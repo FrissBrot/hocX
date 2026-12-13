@@ -403,7 +403,8 @@
       "protocol_previousBlock": "Modifier le bloc précédent",
       "protocol_openAgenda": "Ouvrir ou fermer la saisie d’une demande",
       "protocol_openStatus": "Ouvrir ou fermer statut et collaboration",
-      "global_assistant": "Ouvrir ou fermer l'assistant"
+      "global_assistant": "Ouvrir ou fermer l'assistant",
+      "protocol_insertBlock": "Dans un texte vide : insérer un bloc"
     }
   },
   "numberStepper": {

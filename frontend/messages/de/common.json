@@ -403,7 +403,8 @@
       "protocol_previousBlock": "Vorherigen Block bearbeiten",
       "protocol_openAgenda": "Anliegen erfassen öffnen oder schliessen",
       "protocol_openStatus": "Status & Zusammenarbeit öffnen oder schliessen",
-      "global_assistant": "Assistent öffnen oder schliessen"
+      "global_assistant": "Assistent öffnen oder schliessen",
+      "protocol_insertBlock": "Im leeren Text: Block einfügen"
     }
   },
   "numberStepper": {

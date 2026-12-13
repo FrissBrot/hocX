@@ -3604,3 +3604,36 @@ button.protocol-inline-title:hover { text-decoration: underline dotted var(--mut
 /* Sammelpendenz (1.14): statt der Personenwahl Fortschritt und Namen (Personen im Pendenzen-Dialog) */
 .todo-inline-collective { flex: none; width: 170px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-sm); color: var(--muted); }
 
+/* Blöcke im Editor (1.16): Kopf-Aktionen, «Block hinzufügen», Einstellungen */
+.protocol-block-head-actions { display: flex; align-items: center; gap: var(--space-1); }
+.protocol-block-origin { margin-left: var(--space-2); }
+.protocol-add-block { margin-top: var(--space-1); }
+.protocol-add-block-menu { width: min(360px, calc(100vw - var(--space-6))); }
+.protocol-add-block-item { display: grid; gap: 2px; text-align: left; }
+.protocol-add-block-note { margin: var(--space-2) var(--space-3) 0; }
+.protocol-block-settings-group { display: grid; gap: var(--space-2); min-width: 0; margin: 0; padding: 0; border: 0; }
+/* Blöcke im Editor, Teil 2: «+» zwischen Blöcken, Griff, Auswahl Termin/Liste, verknüpfter Termin */
+.protocol-add-block-key { margin-left: var(--space-1); padding: 0 var(--space-1); border: 1px solid var(--border); border-radius: var(--radius-xs); color: var(--muted); font-size: var(--text-xs); }
+.protocol-add-block-between { display: flex; justify-content: center; height: 0; margin: 0; position: relative; z-index: 1; }
+.protocol-add-block-plus { opacity: 0; transform: translateY(-50%); transition: opacity var(--dur-fast) var(--ease-out); }
+.protocol-add-block-between:hover .protocol-add-block-plus, .protocol-add-block-plus:focus-visible, .protocol-add-block-plus[aria-expanded="true"] { opacity: 1; }
+.protocol-block-grip { cursor: grab; letter-spacing: -2px; }
+.editor-block-card-drop { outline: 2px dashed var(--accent); outline-offset: 2px; }
+.protocol-link-list { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.protocol-link-option { display: flex; align-items: center; gap: var(--space-3); width: 100%; padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--panel-solid); color: var(--text); text-align: left; }
+.protocol-link-option:hover { border-color: var(--accent); background: var(--accent-soft); }
+.protocol-link-date { display: grid; min-width: 40px; text-align: center; font-size: var(--text-xs); color: var(--muted); }
+.protocol-link-date strong { font-size: var(--text-lg); color: var(--text); }
+.protocol-link-text { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.protocol-link-hint { font-size: var(--text-xs); color: var(--success-fg); }
+.protocol-link-group { display: grid; gap: var(--space-2); }
+.protocol-event-link-head { display: flex; justify-content: space-between; gap: var(--space-3); margin: 0; }
+.protocol-link-chosen { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--panel); }
+.protocol-link-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: var(--space-1) var(--space-3); }
+.protocol-link-field-list { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.protocol-link-field-row { display: flex; align-items: center; gap: var(--space-2); }
+.protocol-link-field-row .checkbox-row { flex: 1; min-width: 0; }
+.protocol-link-field-label { width: 160px; }
+.protocol-outline-title-row { display: flex; align-items: center; gap: var(--space-1); min-width: 0; }
+.protocol-outline-only-here { flex: none; padding: 0 var(--space-1); border-radius: var(--radius-pill); background: var(--info-bg); color: var(--info-fg); font-size: var(--text-xs); }
+@media (max-width: 900px) { .protocol-add-block-plus { opacity: 1; } .protocol-link-field-label { width: 120px; } }

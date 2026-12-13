@@ -15,7 +15,7 @@ import { useToast } from "@/contexts/toast-context";
 import { Badge } from "@/components/ui/badge";
 import { ActionIcon } from "@/components/ui/action-icons";
 import { TodoAssigneeMenu } from "@/components/todos/todo-assignee-menu";
-import { ActionMenu } from "@/components/ui/action-menu";
+import { ActionMenu, type ActionMenuItem } from "@/components/ui/action-menu";
 import { canCollectAsSubmission } from "@/components/todos/use-create-submission-from-todo";
 import { StructuredListTable, TrackedEntryInfo } from "@/components/lists/structured-list-table";
 import { TODO_DUE_PRESETS, todoDuePresetDate } from "@/lib/utils/todo-due";
@@ -41,6 +41,9 @@ import { EventBlockPickerModal } from "@/components/protocol/planning/event-bloc
 import { TrackedWordDiff } from "@/components/protocol/tracked-word-diff";
 import { ProtocolTextBlock } from "@/components/protocol/protocol-text-block";
 import { ProtocolInlineTitle } from "@/components/protocol/protocol-inline-title";
+import { AddBlockMenu, BlockOriginBadge, type EditorBlockType } from "@/components/protocol/protocol-block-actions";
+import { blockKind } from "@/lib/protocol/block-kind";
+import { reorderKeyDown } from "@/lib/a11y/reorder";
 import { ProtocolSectionTitle } from "@/components/protocol/protocol-section-title";
 import type { TextDraftStore } from "@/components/protocol/text-drafts";
 import { fetchCycleEvents } from "@/lib/api/cycle-events";
@@ -170,6 +173,13 @@ function FocusedElementEditorImpl({
   canToggleElementHidden = false,
   onRenameElement,
   onRenameBlock,
+  onAddBlock,
+  onDeleteBlock,
+  onMoveBlock,
+  onReorderBlock,
+  canEditEvents = false,
+  onOpenBlockSettings,
+  onToggleBlockPdf,
   onToggleElementVisible,
   updateImageCaption,
   todosByBlock,
@@ -279,6 +289,16 @@ function FocusedElementEditorImpl({
   onRenameElement: (elementId: string, title: string) => Promise<boolean>;
   /** Blocktitel am Ort ändern (nur in diesem Protokoll, API PATCH protocol-element-blocks); fehlt: nicht bearbeitbar */
   onRenameBlock?: (blockId: string, title: string) => Promise<boolean>;
+  /** Blöcke im Editor (1.16): anlegen, löschen (nur Herkunft Protokoll), sortieren, einstellen, im PDF */
+  onAddBlock?: (elementId: string, type: EditorBlockType, afterBlockId?: string) => void;
+  onDeleteBlock?: (blockId: string, title: string, mode?: "delete" | "unlink") => void;
+  onMoveBlock?: (elementId: string, blockId: string, delta: -1 | 1) => void;
+  /** Ziehen am Griff (Teil 2): Block vor den Ziel-Block bzw. dahinter (nach unten gezogen) */
+  onReorderBlock?: (elementId: string, sourceBlockId: string, targetBlockId: string) => void;
+  /** Recht auf Termine (meetings.edit): Felder eines verknüpften Termins ändern */
+  canEditEvents?: boolean;
+  onOpenBlockSettings?: (blockId: string) => void;
+  onToggleBlockPdf?: (blockId: string, exportVisible: boolean) => void;
   onToggleElementVisible: (elementId: string, visible: boolean) => void;
   /** Bildunterschrift nachträglich ändern (API PATCH protocol-images) */
   updateImageCaption: (blockId: string, imageId: string, caption: string) => Promise<void>;
@@ -415,6 +435,12 @@ function FocusedElementEditorImpl({
   const didMountRef = useRef(false);
   // Block, dessen Titel gerade am Ort bearbeitet wird (1.16)
   const [editingBlockTitleId, setEditingBlockTitleId] = useState<string | null>(null);
+  // Blöcke im Editor, Teil 2: Ziehen am Griff und Taste «/» (Menü nach diesem Block)
+  const [draggedBlockId, setDraggedBlockId] = useState<string | null>(null);
+  const [blockDropTarget, setBlockDropTarget] = useState<string | null>(null);
+  const [slashMenuAfter, setSlashMenuAfter] = useState<string | null>(null);
+  const canAddBlocks = Boolean(onAddBlock) && !isReadOnly && element.origin !== "session";
+  const templateHref = protocol.template_id ? `/templates/${protocol.template_id}` : null;
   // Neueste Bussen auch für eine gerade wartende Anwesenheitsänderung derselben Person (siehe
   // runAttendanceChangeSerialized): wird beim Anlegen/Löschen sofort nachgeführt.
   const protocolFinesRef = useRef(protocolFines);
@@ -1771,7 +1797,8 @@ function FocusedElementEditorImpl({
   // Blöcke rendern unverändert über ``renderBlock``.
   function isAutoEventBlock(block: ProtocolElement["blocks"][number]) {
     const config = asObject(block.configuration_snapshot_json);
-    return config.repeat_source_type === "event" && config.repeat_source_id != null;
+    // «Termin verknüpfen» (1.16, Teil 2) ist ein eigener Block, keine Termin-Karte «Pro Termin»
+    return config.repeat_source_type === "event" && config.repeat_source_id != null && !(config.event_link === true && block.origin === "protocol");
   }
   function renderBlocksWithSeries(renderBlock: (block: ProtocolElement["blocks"][number], blockIndex: number) => ReactNode): ReactNode[] {
     const out: ReactNode[] = [];
@@ -1864,7 +1891,22 @@ function FocusedElementEditorImpl({
       >
         <PdfOmittedHint entry={pdfElementCoverage} />
       </ProtocolSectionTitle>
-      <div className="element-block-stack">
+      <div
+        className="element-block-stack"
+        // Ziehen am Griff (Teil 2): Ziel ist der Block unter dem Zeiger (ein Handler für alle Blöcke)
+        onDragOver={draggedBlockId ? (event) => {
+          const target = (event.target as HTMLElement).closest<HTMLElement>("[data-block-id]")?.dataset.blockId;
+          if (!target || target === draggedBlockId) return;
+          event.preventDefault();
+          setBlockDropTarget(target);
+        } : undefined}
+        onDrop={draggedBlockId ? (event) => {
+          event.preventDefault();
+          if (blockDropTarget && blockDropTarget !== draggedBlockId) onReorderBlock?.(element.id, draggedBlockId, blockDropTarget);
+          setDraggedBlockId(null);
+          setBlockDropTarget(null);
+        } : undefined}
+      >
         {element.blocks.length === 0 && element.show_when_empty && (
           isPlanningMode ? (
             <div className="editor-block-empty-placeholder-auto">
@@ -1890,8 +1932,11 @@ function FocusedElementEditorImpl({
             finance_transactions: t("blockTypeFinanceTransactions"), fine_list: t("blockTypeFineList"),
             chart: t("blockTypeChart"), entry_exit: t("blockTypeEntryExit"),
             session_notes: t("blockTypeSessionNotes"),
+            event_link: t("editor.blocks.type.event_link"), list: t("editor.blocks.type.list"),
           };
           const blockConfig = asObject(block.configuration_snapshot_json);
+          // Art für den Editor (Teil 2): Formular-Blöcke «Termin verknüpfen» bzw. «Liste anzeigen»
+          const kind = blockKind(block);
           // Matrix blocks lock per-cell instead (see cellFieldKey below), so the whole-block
           // lock is skipped there to avoid one cell's edit blocking every other cell.
           const blockFieldKey = `block-${block.id}`;
@@ -1938,7 +1983,8 @@ function FocusedElementEditorImpl({
                 .filter((e) => !todoDueTagFilters.length || todoDueTagFilters.some((f) => (e.tag ?? "").toLowerCase().includes(f)))
                 .sort((a, b) => a.event_date.localeCompare(b.event_date))
             : [];
-          const isAutoEventBlock = blockConfig.repeat_source_type === "event" && blockConfig.repeat_source_id != null;
+          const isEventLink = kind === "event_link" && blockConfig.repeat_source_id != null;
+          const isAutoEventBlock = !isEventLink && blockConfig.repeat_source_type === "event" && blockConfig.repeat_source_id != null;
           const isHidden = !block.is_visible_snapshot;
           // L4: Text, Aufzählung und Pendenzen zeigen ausserhalb des aktiven Blocks nur die statische
           // Darstellung; erst «Bearbeiten» (oder Strg+Enter) hängt den Editor ein.
@@ -1948,9 +1994,32 @@ function FocusedElementEditorImpl({
           // Textblock mit DB-Speicherziel: schreibt jede Änderung in das Feld des Termins
           const syncsToEvent = isAutoEventBlock && Boolean(String(blockConfig.sync_target_field ?? ""));
           const canEditBlockTitle = Boolean(onRenameBlock) && !isReadOnly && !blockLockHolder && element.origin !== "session";
+          // Blöcke einstellen (1.16): nicht in den Sitzungsnotizen und nicht in Termin-Karten «Pro Termin»
+          const canManageBlock = Boolean(onOpenBlockSettings) && !isReadOnly && element.origin !== "session" && !isAutoEventBlock && elementType !== "session_notes";
+          // Wie im PDF: Blocktitel gleich dem Traktandentitel erscheint nicht doppelt
+          const shownBlockTitle = blockTitle && normalizeTitle(blockTitle) !== normalizeTitle(element.section_name_snapshot) ? blockTitle : null;
+          const typeLabel = elementTypeLabel[kind] ?? kind;
+          const blockLabel = shownBlockTitle || typeLabel;
+          const blockMenuItems: ActionMenuItem[] = canManageBlock ? [
+            { label: t("editor.blocks.menu.settings"), onClick: () => onOpenBlockSettings?.(block.id) },
+            ...(canEditBlockTitle ? [{ label: shownBlockTitle ? t("editor.blocks.menu.rename") : t("editor.blocks.menu.addTitle"), onClick: () => { setEditingBlockTitleId(block.id); collab.lockField(blockFieldKey); } }] : []),
+            ...(blockIndex > 0 ? [{ label: t("editor.blocks.menu.up"), onClick: () => onMoveBlock?.(element.id, block.id, -1) }] : []),
+            ...(blockIndex < element.blocks.length - 1 ? [{ label: t("editor.blocks.menu.down"), onClick: () => onMoveBlock?.(element.id, block.id, 1) }] : []),
+            {
+              label: block.export_visible_snapshot ? t("editor.blocks.menu.pdfOff") : t("editor.blocks.menu.pdfOn"),
+              onClick: () => onToggleBlockPdf?.(block.id, !block.export_visible_snapshot),
+            },
+            // Verknüpfter Termin: «Verknüpfung lösen» (der Termin bleibt im Kalender) statt löschen
+            ...(block.origin === "protocol" ? [{
+              label: isEventLink ? t("editor.blocks.menu.unlink") : t("editor.blocks.menu.delete"),
+              onClick: () => onDeleteBlock?.(block.id, blockLabel, isEventLink ? "unlink" : "delete"),
+              danger: true, separatorBefore: true,
+            }] : []),
+          ] : [];
           return (
+            <Fragment key={block.id}>
             <section
-              className={`card editor-block-card${isBlockActive ? " editor-block-card-active" : ""}${elementType === "event_list" ? " editor-block-card-event-list" : ""}${isHidden ? " editor-block-card-hidden" : ""}${blockLockHolder ? " editor-block-card-locked" : ""}${isAutoEventBlock ? " editor-block-card-in-series" : ""}${matrixPlanningManageable ? " editor-block-card-auto-generated" : ""}`}
+              className={`card editor-block-card${blockDropTarget === block.id ? " editor-block-card-drop" : ""}${isBlockActive ? " editor-block-card-active" : ""}${elementType === "event_list" ? " editor-block-card-event-list" : ""}${isHidden ? " editor-block-card-hidden" : ""}${blockLockHolder ? " editor-block-card-locked" : ""}${isAutoEventBlock ? " editor-block-card-in-series" : ""}${matrixPlanningManageable ? " editor-block-card-auto-generated" : ""}`}
               key={block.id}
               data-block-id={block.id}
               data-block-type={elementType}
@@ -1964,6 +2033,14 @@ function FocusedElementEditorImpl({
               // capture: vor dem Editor (Tiptap nimmt Escape sonst selbst); offene Auswahllisten
               // im Block (aria-expanded) behalten ihr Escape
               onKeyDownCapture={isBlockActive ? (event) => {
+                // Taste «/» im leeren Text: Block danach einfügen (Design «Block einfügen»)
+                const target = event.target as HTMLElement;
+                if (event.key === "/" && canAddBlocks && elementType === "text" && target.isContentEditable && !target.textContent?.trim()) {
+                  event.preventDefault();
+                  onActivateBlock(null);
+                  setSlashMenuAfter(block.id);
+                  return;
+                }
                 if (event.key !== "Escape" || event.defaultPrevented) return;
                 // Escape im Titelfeld bricht nur das Umbenennen ab
                 if ((event.target as HTMLElement).closest("[data-inline-title]")) return;
@@ -2001,13 +2078,13 @@ function FocusedElementEditorImpl({
                       ) : null}
                     </div>
                   ) : (
-                    <div className="eyebrow">{elementTypeLabel[elementType] ?? elementType}{isHidden ? <>{` · ${t("hiddenSuffix")}`}<HelpPopover topic={t("hiddenBlockHelpTopic")} docs={{ page: "vorlagen", anchor: "bausteine" }}>{t("hiddenBlockHelp", { pdf: block.export_visible_snapshot ? "yes" : "no" })}</HelpPopover></> : null}<PdfOmittedHint entry={pdfBlockCoverage[block.id]} /></div>
+                    <div className="eyebrow">{typeLabel}{isHidden ? <>{` · ${t("hiddenSuffix")}`}<HelpPopover topic={t("hiddenBlockHelpTopic")} docs={{ page: "vorlagen", anchor: "bausteine" }}>{t("hiddenBlockHelp", { pdf: block.export_visible_snapshot ? "yes" : "no" })}</HelpPopover></> : null}<PdfOmittedHint entry={pdfBlockCoverage[block.id]} />{block.export_visible_snapshot ? null : ` · ${t("editor.blocks.notInPdf")}`} <BlockOriginBadge origin={block.origin} customized={block.config_customized} /></div>
                   )}
-                  {blockTitle && !isAutoEventBlock ? (
+                  {(shownBlockTitle || (canEditBlockTitle && editingBlockTitleId === block.id)) && !isAutoEventBlock ? (
                     // Titel am Ort ändern (1.16): wie Traktandum-Titel nur mit Bearbeitungsrecht und offenem
                     // Protokoll, nicht während jemand anderes den Block sperrt; gilt nur in diesem Protokoll
                     <ProtocolInlineTitle
-                      title={blockTitle}
+                      title={shownBlockTitle ?? ""}
                       canEdit={canEditBlockTitle}
                       editing={canEditBlockTitle && editingBlockTitleId === block.id}
                       onEditingChange={(next) => {
@@ -2019,10 +2096,10 @@ function FocusedElementEditorImpl({
                       onSave={(next) => onRenameBlock ? onRenameBlock(block.id, next) : Promise.resolve(false)}
                       inputClassName="protocol-doc-block-title-input"
                       inputLabel={t("editor.section.blockTitleLabel")}
-                      triggerLabel={t("editor.section.editTitle", { title: blockTitle })}
+                      triggerLabel={t("editor.section.editTitle", { title: shownBlockTitle ?? "" })}
                       wrap={(content) => <h3>{content}</h3>}
                     >
-                      {blockTitle}
+                      {shownBlockTitle}
                     </ProtocolInlineTitle>
                   ) : null}
                   {block.description_snapshot ? <p className="muted">{block.description_snapshot}</p> : null}
@@ -2038,6 +2115,7 @@ function FocusedElementEditorImpl({
                     />
                   ) : null}
                 </div>
+                <div className="protocol-block-head-actions">
                 {canActivate ? (
                   isBlockActive ? (
                     <button type="button" className="button-secondary editor-block-done" onClick={() => onActivateBlock(null)}>
@@ -2055,6 +2133,38 @@ function FocusedElementEditorImpl({
                     </button>
                   )
                 ) : null}
+                {blockMenuItems.length && element.blocks.length > 1 && onReorderBlock ? (
+                  // Ziehen am Griff (1.16, Teil 2); Tastatur: Alt+Pfeil auf dem Griff, sonst «Nach oben/unten» im Menü
+                  <button
+                    type="button"
+                    className="button-icon-soft button-icon-soft-sm protocol-block-grip"
+                    draggable
+                    aria-label={t("editor.blocks.grip", { block: blockLabel })}
+                    aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
+                    data-reorder-key={`reorder:block:${block.id}`}
+                    onDragStart={(event) => {
+                      event.dataTransfer.effectAllowed = "move";
+                      event.dataTransfer.setData("text/plain", block.id);
+                      setDraggedBlockId(block.id);
+                    }}
+                    onDragEnd={() => { setDraggedBlockId(null); setBlockDropTarget(null); }}
+                    onKeyDown={(event) =>
+                      reorderKeyDown(event, {
+                        index: blockIndex,
+                        count: element.blocks.length,
+                        focusKey: `reorder:block:${block.id}`,
+                        // Fokus bleibt danach auf dem Griff (focusKey)
+                        move: (from, to) => onMoveBlock?.(element.id, block.id, to > from ? 1 : -1),
+                      })
+                    }
+                  >
+                    <span aria-hidden="true">⋮⋮</span>
+                  </button>
+                ) : null}
+                {blockMenuItems.length ? (
+                  <ActionMenu items={blockMenuItems} ariaLabel={t("editor.blocks.menu.label", { block: blockLabel })} />
+                ) : null}
+                </div>
               </div>
 
               {(elementType === "text" || elementType === "static_text") && (
@@ -2647,11 +2757,11 @@ function FocusedElementEditorImpl({
                       </div>
                     );
                   }
-                  const linkedEventId = isAutoEventBlock ? blockEventPublicId(block) : undefined;
+                  const linkedEventId = isAutoEventBlock || isEventLink ? blockEventPublicId(block) : undefined;
                   const linkedEvent = linkedEventId ? availableEvents.find((e) => e.id === linkedEventId) : undefined;
                   // Ausgeblendete Spezialfelder fehlen; ohne eigenes Label im Block gilt der
                   // Name aus den Mandant-Einstellungen (Alias), sonst der Standardname
-                  const configuredEventFields = isAutoEventBlock
+                  const configuredEventFields = isAutoEventBlock || isEventLink
                     ? configuredSourceFields(
                         blockConfig.event_fields,
                         (field) => eventFieldConfig.label(field, tTemplates(`eventField.${field}`)),
@@ -2660,6 +2770,11 @@ function FocusedElementEditorImpl({
                     : [];
                   // «Pro Pendenz»: Felder der Pendenz zuoberst, nur lesend (bearbeitet wird die Pendenz)
                   const linkedTodo = blockConfig.repeat_source_type === "todo" ? block.linked_todo ?? null : null;
+                  // Verknüpfter Termin: ändern nur mit dem Recht auf Termine und wenn im Block eingeschaltet
+                  // (Schalter «Felder im Protokoll bearbeitbar» gilt auch im geplanten Protokoll)
+                  const eventFieldsEditable = isEventLink
+                    ? !isReadOnly && !blockLockHolder && block.is_editable_snapshot && canEditEvents
+                    : blockEditable;
                   const configuredTodoFields = linkedTodo
                     ? configuredSourceFields(blockConfig.todo_fields, (field) => tTemplates(`todoField.${field}`))
                     : [];
@@ -2698,6 +2813,15 @@ function FocusedElementEditorImpl({
                           })}
                         </div>
                       )}
+                      {isEventLink && linkedEvent ? (
+                        // «Termin verknüpfen» (Teil 2): Kalender-Hinweis (der Termin-Titel steht als Blocktitel);
+                        // Felder schreiben über PATCH /events (normaler Schreibweg samt Verschiebung, Mitteilungen).
+                        // Termin unsichtbar oder gelöscht: keine Felder (K6)
+                        <p className="protocol-event-link-head muted">
+                          {linkedEvent.tag ? t("editor.blocks.eventLink.calendarTag", { tag: linkedEvent.tag }) : t("editor.blocks.eventLink.calendar")}
+                          <a href={`/events?event=${linkedEvent.id}`}>{t("editor.blocks.eventLink.openCalendar")}</a>
+                        </p>
+                      ) : null}
                       {linkedEvent && configuredEventFields.length > 0 && (
                         <div className="form-block-list">
                           {configuredEventFields.map((ef) => {
@@ -2729,7 +2853,7 @@ function FocusedElementEditorImpl({
                                     type="button"
                                     data-form-input
                                     className="button-ghost form-participant-picker-button"
-                                    disabled={!blockEditable}
+                                    disabled={!eventFieldsEditable}
                                     onClick={() => {
                                       pickerTriggerRef.current = document.activeElement as HTMLElement;
                                       setMultiParticipantSearch("");
@@ -2749,7 +2873,7 @@ function FocusedElementEditorImpl({
                                 ) : EVENT_TIME_FIELDS.has(ef.field) ? (
                                   <TimeInput
                                     data-form-input
-                                    disabled={!blockEditable}
+                                    disabled={!eventFieldsEditable}
                                     value={formatTimeValue((linkedEvent as unknown as Record<string, unknown>)[ef.field] as string | null)}
                                     onChange={(value) => void updateEventFromBlock(block.id, linkedEvent.id, { [ef.field]: value || null } as Partial<EventSummary>)}
                                   />
@@ -2765,7 +2889,7 @@ function FocusedElementEditorImpl({
                                     }}
                                   >
                                     <RichTextEditor
-                                      readOnly={!blockEditable}
+                                      readOnly={!eventFieldsEditable}
                                       value={eventFieldDrafts[draftKey] ?? String((linkedEvent as unknown as Record<string, unknown>)[ef.field] ?? "")}
                                       onChange={(markdown) => setEventFieldDrafts((d) => ({ ...d, [draftKey]: markdown }))}
                                     />
@@ -2774,7 +2898,7 @@ function FocusedElementEditorImpl({
                                   <input
                                     data-form-input
                                     type={isDateField ? "date" : isNumberField ? "number" : "text"}
-                                    disabled={!blockEditable}
+                                    disabled={!eventFieldsEditable}
                                     value={eventFieldDrafts[draftKey] ?? String((linkedEvent as unknown as Record<string, unknown>)[ef.field] ?? "")}
                                     onChange={(e) => setEventFieldDrafts((d) => ({ ...d, [draftKey]: e.target.value }))}
                                     onBlur={(e) => {
@@ -2793,6 +2917,9 @@ function FocusedElementEditorImpl({
                           })}
                         </div>
                       )}
+                      {isEventLink && linkedEvent ? (
+                        <p className="field-help">{t(eventFieldsEditable ? "editor.blocks.eventLink.writesEvent" : "editor.blocks.eventLink.readOnly")}</p>
+                      ) : null}
                       {(() => {
                         // Block-level (not per-row) stale check: this block's "Daten
                         // aktualisieren" refreshes every list_entry row it owns in one call
@@ -4384,10 +4511,31 @@ function FocusedElementEditorImpl({
                 </div>
               )}
             </section>
+            {/* «+» zwischen Blöcken (1.16, Teil 2); nach dem letzten Block gilt «Block hinzufügen» */}
+            {canAddBlocks && blockIndex < element.blocks.length - 1 ? (
+              <AddBlockMenu
+                between
+                elementTitle={element.section_name_snapshot}
+                templateHref={templateHref}
+                open={slashMenuAfter === block.id ? true : undefined}
+                onOpenChange={(open) => { if (!open && slashMenuAfter === block.id) setSlashMenuAfter(null); }}
+                onAdd={(type) => onAddBlock?.(element.id, type, block.id)}
+              />
+            ) : null}
+            </Fragment>
           );
         })}
         {/* The "Termine auswählen" trigger lives in the top-right notch of the red border
             itself (see isFirstInAutoGroup above), not as a separate row. */}
+        {canAddBlocks ? (
+          <AddBlockMenu
+            elementTitle={element.section_name_snapshot}
+            templateHref={templateHref}
+            open={slashMenuAfter && slashMenuAfter === element.blocks[element.blocks.length - 1]?.id ? true : undefined}
+            onOpenChange={(open) => { if (!open) setSlashMenuAfter(null); }}
+            onAdd={(type) => onAddBlock?.(element.id, type)}
+          />
+        ) : null}
       </div>
       {/* Anliegen dieses Punkts inline im selben Abschnitt (zählt für den aktiven Punkt mit) */}
       {agendaSlot}
@@ -4409,10 +4557,10 @@ function FocusedElementEditorImpl({
       />
     </section>
     {isPlanningMode && (() => {
-      const referenceBlock = element.blocks.find((b) => asObject(b.configuration_snapshot_json).repeat_source_type === "event");
+      const referenceBlock = element.blocks.find((b) => isAutoEventBlock(b));
       const referenceConfig = referenceBlock ? asObject(referenceBlock.configuration_snapshot_json) : {};
       const repeatFilter = normalizeEventFilter(referenceConfig.repeat_event_filter);
-      const eventBlocks = element.blocks.filter((b) => asObject(b.configuration_snapshot_json).repeat_source_type === "event");
+      const eventBlocks = element.blocks.filter((b) => isAutoEventBlock(b));
       const blocksByEvent = new Map<string, typeof eventBlocks>();
       for (const b of eventBlocks) {
         const key = blockEventPublicId(b) ?? `block-${b.id}`;
@@ -4666,6 +4814,11 @@ function FocusedElementEditorImpl({
 }
 
 type FocusedElementEditorProps = Parameters<typeof FocusedElementEditorImpl>[0];
+
+/** Titelvergleich wie im PDF (protocol.py _norm_title): ohne Gross/klein und Mehrfach-Leerzeichen. */
+function normalizeTitle(value: string | null | undefined): string {
+  return String(value ?? "").split(/\s+/).filter(Boolean).join(" ").toLowerCase();
+}
 
 /** Browser kann Textfelder per CSS an den Inhalt anpassen (Chromium; sonst JS-Fallback). */
 const FIELD_SIZING_SUPPORTED = typeof CSS !== "undefined" && CSS.supports?.("field-sizing", "content") === true;

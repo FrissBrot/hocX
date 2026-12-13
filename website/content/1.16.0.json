@@ -170,6 +170,34 @@
     },
     {
       "title": {
+        "de": "Blöcke direkt im Protokoll",
+        "en": "Blocks right in the protocol",
+        "fr": "Blocs directement dans le procès-verbal",
+        "it": "Blocchi direttamente nel verbale"
+      },
+      "text": {
+        "de": "Im Protokoll-Editor lassen sich jetzt Blöcke hinzufügen (Text, Pendenzen, Bild, Terminliste), verschieben, aus dem PDF nehmen und einstellen – nur für dieses Protokoll. Blöcke aus der Vorlage lassen sich anpassen und wieder zurücksetzen; beim Abschliessen übernehmen Sie neue und angepasste Blöcke auf Wunsch in die Vorlage.",
+        "en": "In the protocol editor you can now add blocks (text, to-dos, image, event list), move them, leave them out of the PDF and adjust them – for this protocol only. Blocks from the template can be adjusted and reset; when finishing, you can add new and adjusted blocks to the template if you wish.",
+        "fr": "Dans l'éditeur de procès-verbal, vous pouvez désormais ajouter des blocs (texte, tâches, image, liste d'événements), les déplacer, les retirer du PDF et les régler – pour ce procès-verbal uniquement. Les blocs du modèle peuvent être adaptés puis rétablis ; à la clôture, vous reprenez si vous le souhaitez les blocs nouveaux et adaptés dans le modèle.",
+        "it": "Nell'editor del verbale ora si possono aggiungere blocchi (testo, attività, immagine, elenco eventi), spostarli, escluderli dal PDF e impostarli – solo per questo verbale. I blocchi del modello si possono adattare e ripristinare; alla chiusura potete riprendere nel modello i blocchi nuovi e adattati."
+      }
+    },
+    {
+      "title": {
+        "de": "Termine und Listen im Protokoll",
+        "en": "Events and lists in the protocol",
+        "fr": "Rendez-vous et listes dans le procès-verbal",
+        "it": "Appuntamenti e liste nel verbale"
+      },
+      "text": {
+        "de": "Ein Termin lässt sich direkt mit einem Traktandum verknüpfen: Datum, Ort und Verantwortliche stehen im Protokoll und lassen sich dort bearbeiten – die Änderung gilt gleich für den Termin im Kalender. Ebenso lässt sich eine Liste anzeigen, mit Spalten, Gruppen und Filter nach Wahl. Blöcke fügen Sie mit «+» zwischen zwei Blöcken oder der Taste «/» ein und ordnen sie per Ziehen.",
+        "en": "An event can be linked directly to an agenda item: date, place and people appear in the protocol and can be edited there – the change applies to the event in the calendar right away. You can also show a list, with the columns, groups and filter you choose. Insert blocks with «+» between two blocks or the «/» key and reorder them by dragging.",
+        "fr": "Un rendez-vous peut être lié directement à un point de l’ordre du jour : date, lieu et responsables figurent dans le procès-verbal et s’y modifient – la modification s’applique aussitôt au rendez-vous du calendrier. Vous pouvez aussi afficher une liste, avec les colonnes, groupes et filtres de votre choix. Insérez des blocs avec «+» entre deux blocs ou la touche «/» et triez-les en les glissant.",
+        "it": "Un appuntamento si può collegare direttamente a un punto all’ordine del giorno: data, luogo e responsabili compaiono nel verbale e si modificano lì – la modifica vale subito per l’appuntamento nel calendario. Si può anche mostrare una lista, con colonne, gruppi e filtro a scelta. Inserite blocchi con «+» tra due blocchi o con il tasto «/» e ordinateli trascinandoli."
+      }
+    },
+    {
+      "title": {
         "de": "Neue Liste aus einer Datei",
         "en": "New list from a file",
         "fr": "Nouvelle liste depuis un fichier",

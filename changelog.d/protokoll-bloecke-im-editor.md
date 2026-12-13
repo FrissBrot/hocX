@@ -1,0 +1,4 @@
+---
+rubrik: Neu
+---
+- **Blöcke direkt im Protokoll hinzufügen, sortieren und einstellen.** Am Ende jedes Traktandums steht «Block hinzufügen» (Text, Pendenzen, Bild, Terminliste; mit Suche). Das Menü «⋮» am Block bietet «Einstellungen», «Titel ändern», «Nach oben»/«Nach unten», «Im PDF ausblenden» und – nur bei Blöcken, die im Protokoll entstanden sind – «Block löschen». Die Einstellungen (Titel, Ausgabe im PDF, Titel als Untertitel, bei Pendenzen die Fälligkeit nach Tag, bei der Terminliste Zeitraum, Tags, Anzahl, Sortierung und Spalten) speichern sofort und gelten nur in diesem Protokoll. Blöcke aus der Vorlage lassen sich ebenso anpassen und mit «Auf Vorlage zurücksetzen» wiederherstellen; Typen, die nur die Vorlage kennt, zeigen «In der Vorlage ändern». Kennzeichnung «nur in diesem Protokoll» bzw. «aus der Vorlage · angepasst». Beim Abschliessen lassen sich neue und angepasste Blöcke in die Vorlage übernehmen. Andere offene Editoren sehen die Änderungen sofort.

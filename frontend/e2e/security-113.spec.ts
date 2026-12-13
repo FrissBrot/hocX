@@ -60,7 +60,15 @@ test("Passkey-Pflicht: für Admins fest, Einstellung für weitere Rollen", async
   await expect(page.getByRole("heading", { name: "Passkey-Pflicht" })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText("Passkey bei Administrationsrechten")).toBeVisible();
   await expect(page.getByText(/meldet sich immer mit Passkey an/)).toBeVisible();
+  // 1.16: Umfang als Auswahl «Nur Admins / Bestimmte Rollen / Alle Logins» (Radio-Gruppe, Pfeiltasten).
+  // «Bestimmte Rollen» ohne gespeicherte Rolle zeigt nur die Auswahl, gespeichert wird nichts.
+  const scope = page.getByRole("radiogroup", { name: "Passkey verlangen für" });
+  await expect(scope.getByRole("radio", { name: "Nur Admins" })).toHaveAttribute("aria-checked", "true");
+  await scope.getByRole("radio", { name: "Nur Admins" }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(scope.getByRole("radio", { name: "Bestimmte Rollen" })).toHaveAttribute("aria-checked", "true");
   await expect(page.getByText("Passkey für diese Rollen verlangen")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Stand der Anmeldung" })).toBeVisible();
   await shoot(page, testInfo, "passkey-einstellung");
 });
 
