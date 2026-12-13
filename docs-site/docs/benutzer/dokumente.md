@@ -408,9 +408,10 @@ Rechts zeigt eine Vorschau sofort, wie eine Vorlage mit den ungespeicherten Wert
 **Versionen** wiederherstellen. Neue Profile starten von einem Ausgangspunkt (Klassisch Blau,
 Graphit, Wald, Bordeaux, Kompakt).
 
-Ebenfalls hier: die **Dokumentsprache der Organisation**, der Standard für alle Exporte (im
-Export-Dialog pro Dokument änderbar). Datumsangaben erscheinen immer als `TT.MM.JJJJ`, Beträge mit
-`'` als Tausendertrennzeichen.
+Die Sprache der Dokumente ist die **Sprache der Organisation** (Einstellungen › Organisation ›
+Profil, siehe [Einstellungen](einstellungen.md)). Beim Export gilt: deine Wahl im Export-Dialog, sonst
+die feste Sprache der Vorlage, sonst die Sprache der Organisation. Datumsangaben erscheinen immer
+als `TT.MM.JJJJ`, Beträge mit `'` als Tausendertrennzeichen.
 
 ## Bilder, Schriften und Komponenten
 

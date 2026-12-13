@@ -350,7 +350,8 @@ def _resolve_explicit_template(db: Session, tenant_id: int, request: DocumentReq
 
 def document_language(template_language: str | None, requested: str | None, tenant: Tenant | None) -> str:
     """Sprache eines Dokuments (1.16): ausdrückliche Wahl im Export-Dialog, sonst die feste Sprache
-    der Vorlage (der Dialog zeigt sie als Vorbelegung), sonst die Dokument- bzw. Organisationssprache."""
+    der Vorlage (der Dialog zeigt sie als Vorbelegung), sonst die Sprache der Organisation
+    (seit 1.16 die einzige Quelle, tenant_locale)."""
     return normalize_language(requested or template_language or tenant_document_language(tenant))
 
 

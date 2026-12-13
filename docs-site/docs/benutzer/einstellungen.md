@@ -22,7 +22,11 @@ nicht gespeichert ist.
   Namensänderung macht der Support (Link **Support kontaktieren** unter dem Feld); die
   Verifizierung bleibt dabei bestehen.
 - **Sprache der Organisation**: gilt für neue Personen, für Mails an Personen, die hocX noch nie
-  geöffnet haben, und für Dokumente. Jede Person kann ihre eigene Sprache wählen.
+  geöffnet haben, und für Dokumente (im Export-Dialog pro Dokument änderbar). Jede Person kann ihre
+  eigene Sprache wählen. Hatte die Organisation früher im Corporate Design eine andere
+  Dokumentsprache eingestellt, steht darunter «Ausnahme: Dokumente in …»; **Zurücksetzen** hebt sie
+  auf, danach folgen Dokumente wieder der Sprache der Organisation. Eine neue Ausnahme lässt sich
+  nicht mehr anlegen.
 - **Organisations-ID**: technische Kennung zum Kopieren, z. B. für eine Album-Freigabe. Die erste
   Freigabe an eine andere Organisation läuft über diese ID; danach findet ihr euch gegenseitig
   über den Namen (die Suche verzeiht Tippfehler, Umlaute und Abkürzungen wie «JW»).

@@ -15,8 +15,6 @@ const api = vi.hoisted(() => ({
     updateBrand: vi.fn(),
     createBrand: vi.fn(),
     archiveBrand: vi.fn(),
-    documentSettings: vi.fn(),
-    updateDocumentSettings: vi.fn(),
   },
 }));
 const { toast, confirm } = vi.hoisted(() => ({ toast: vi.fn(), confirm: vi.fn() }));
@@ -53,7 +51,6 @@ describe("BrandStudio", () => {
     api.studioApi.assets.mockResolvedValue([]);
     api.studioApi.catalog.mockResolvedValue(studio.catalog);
     api.previewDocument.mockResolvedValue({ pages: ["data:image/png;base64,AAA"], page_count: 1, diagnostics: [] });
-    api.studioApi.documentSettings.mockResolvedValue({ language: "de" });
   });
 
   it("previews unsaved changes and saves them with the lock version", async () => {
@@ -165,15 +162,5 @@ describe("BrandStudio", () => {
     await advance(800);
     await waitFor(() => expect(api.previewDocument.mock.calls.at(-1)![0]).toMatchObject({ document_type: "invitation", data_mode: "sample" }));
     expect(api.previewDocument.mock.calls.at(-1)![0].template_id).toBeUndefined();
-  });
-
-  it("saves the document language of the organisation", async () => {
-    api.studioApi.updateDocumentSettings.mockResolvedValue({ language: "fr" });
-    render(<BrandStudio capabilities={capabilities} />);
-    const select = await screen.findByLabelText(/^Dokumentsprache der Organisation/);
-    await waitFor(() => expect(select).toHaveValue("de"));
-    fireEvent.change(select, { target: { value: "fr" } });
-    await waitFor(() => expect(api.studioApi.updateDocumentSettings).toHaveBeenCalledWith("fr"));
-    expect(toast).toHaveBeenCalledWith("Dokumentsprache gespeichert.", "success");
   });
 });

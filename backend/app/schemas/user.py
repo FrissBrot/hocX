@@ -61,6 +61,9 @@ class TenantRead(BaseModel):
     identity_verified: bool = False
     # Sprache der Organisation (NULL = Standard), Einrichtung 1.11
     default_language: str | None = None
+    # Ältere, abweichende Dokumentsprache (Ausnahme seit 1.16, Migration 1350); NULL = wie die
+    # Sprache der Organisation. Nur noch zurücksetzbar (PATCH /api/document-settings).
+    document_language: str | None = None
 
 
 class TenantLookupRead(BaseModel):

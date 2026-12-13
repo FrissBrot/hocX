@@ -8,7 +8,10 @@ Eine Stelle für die Rückfälle, damit sie überall gleich gelten:
 - ``mail_language``: Mails an Personen, die hocX noch nie geöffnet haben (Einladung, Personen ohne
   Login), gehen in der Vereinssprache - ausser die Person hat ausdrücklich eine andere als die
   Standardsprache erhalten. Wer sich einmal angemeldet hat, bekommt immer seine eigene Sprache.
-- ``tenant_document_language``: Dokumentsprache, sonst Vereinssprache, sonst Standard.
+- ``tenant_document_language``: Sprache für Dokumente = Sprache der Organisation. Seit 1.16 gibt es
+  keine eigene Dokumentsprache mehr; nur eine ältere, abweichende (``tenant.document_language``,
+  Migration 1350) gilt als Ausnahme weiter, bis sie in den Einstellungen zurückgesetzt wird.
+  Reihenfolge beim Export: Wahl im Export-Dialog, sonst feste Sprache der Vorlage, sonst diese.
 
 Der Kanton der Organisation (``region_code``) ist seit 1.12 entfernt (Migration 0620); Feiertags-
 und Schulferienquellen speichern ihre Regionen selbst.

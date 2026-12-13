@@ -107,6 +107,7 @@ export function MobileTenantGeneral({ initialTenant, supportEmail }: { initialTe
         <TenantLanguageField
           language={tenantForm.defaultLanguage}
           onLanguageChange={(value) => setTenantForm((current) => ({ ...current, defaultLanguage: value }))}
+          documentLanguage={initialTenant.document_language ?? null}
         />
       </MobileCard>
 
