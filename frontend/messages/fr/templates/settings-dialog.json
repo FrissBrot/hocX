@@ -1,0 +1,137 @@
+{
+  "settingsDialog": {
+    "eyebrow": "Modèle",
+    "title": "Paramètres du modèle",
+    "description": "Paramètres valables pour chaque nouveau procès-verbal de ce modèle.",
+    "sectionsLabel": "Sections",
+    "changed": "Modifié",
+    "sections": {
+      "general": {
+        "label": "Général",
+        "summary": "Nom, description, cycle",
+        "summaryCycle": "Cycle : {cycle}",
+        "intro": "Ainsi le modèle apparaît dans la liste et lors de la création d'un procès-verbal."
+      },
+      "numbering": {
+        "label": "Numéro et titre",
+        "summary": "N° {number}",
+        "summaryManual": "Numéro saisi à la main",
+        "intro": "Les nouveaux procès-verbaux reçoivent leur numéro et – si le champ titre reste vide – leur titre selon ces modèles."
+      },
+      "access": {
+        "label": "Accès",
+        "summary": "{level} · {circle}",
+        "noCircle": "aucun cercle de lecture",
+        "circleSet": "avec cercle de lecture",
+        "intro": "S'applique aux nouveaux procès-verbaux de ce modèle. Les procès-verbaux existants ne changent pas."
+      },
+      "flow": {
+        "label": "Tâches et déroulement",
+        "summary": "{tag} · {mode}",
+        "auto": "automatique",
+        "manual": "manuel",
+        "intro": "Ce qui se passe automatiquement autour d'un procès-verbal de ce modèle."
+      },
+      "attendance": {
+        "label": "Présence",
+        "summaryOn": "saisie",
+        "summaryOff": "seulement avec bloc",
+        "intro": "Invitation et présence aux événements de ce modèle."
+      }
+    },
+    "nameLabel": "Nom du modèle",
+    "nameRequired": "Donne un nom au modèle.",
+    "descriptionLabel": "Description",
+    "descriptionHelp": "Facultatif. Aide à choisir le bon modèle.",
+    "cycleLabel": "Cycle annuel",
+    "noCycle": "Aucun cycle (année civile)",
+    "cycleHelp": "Détermine comment [n_cycle] compte et quelle année [cycle_yyyy_start] affiche. Sans cycle, l'année civile s'applique.",
+    "cycleManage": "Gérer les cycles",
+    "preview": {
+      "label": "Prochain procès-verbal",
+      "number": "Numéro",
+      "title": "Titre si le champ reste vide",
+      "numberManual": "à la main",
+      "date": "Exemple pour un procès-verbal du {date}",
+      "failed": "Aperçu impossible. Vérifie les modèles."
+    },
+    "numberLabel": "Numéro du procès-verbal",
+    "numberHelp": "Vide : tu saisis le numéro toi-même lors de la création.",
+    "titleLabel": "Titre",
+    "titleHelp": "Utilisé si le champ titre reste vide lors de la création. Vide : la date de la séance.",
+    "result": "donne :",
+    "suggestion": "Proposition :",
+    "apply": "Reprendre",
+    "applyNumber": "Reprendre la proposition pour le numéro",
+    "applyTitle": "Reprendre la proposition pour le titre",
+    "chipsNumber": "Espaces réservés pour le numéro",
+    "chipsTitle": "Espaces réservés pour le titre",
+    "insertToken": "Insérer l'espace réservé {token} : {meaning}",
+    "showAll": "Voir tous les espaces réservés",
+    "hideAll": "Masquer les espaces réservés",
+    "table": {
+      "token": "Espace réservé",
+      "meaning": "Signification",
+      "example": "Exemple"
+    },
+    "bracketsNote": "Les crochets et les accolades fonctionnent tous les deux.",
+    "tokens": {
+      "vorlage": "Nom du modèle (suit les renommages)",
+      "n": "Tous les procès-verbaux de ce modèle",
+      "nYear": "Dans l'année civile",
+      "nMonth": "Dans le mois",
+      "nCycle": "Dans le cycle, sur tous les modèles du cycle",
+      "nCycleAll": "Dans le cycle, sur tous les modèles",
+      "cycleStart": "Année de début du cycle",
+      "cycleEnd": "Année de fin du cycle",
+      "dateLong": "Date de la séance",
+      "dateShort": "Date de la séance, année à deux chiffres",
+      "dateDayMonth": "Jour et mois",
+      "dateIso": "Date de la séance (AAAA-MM-JJ)",
+      "yyyy": "Année",
+      "yy": "Année à deux chiffres",
+      "mm": "Mois à deux chiffres",
+      "m": "Mois",
+      "dd": "Jour à deux chiffres",
+      "d": "Jour"
+    },
+    "readingCircleHelp": "Seuls les membres du cercle de lecture lisent les procès-verbaux terminés. Les procès-verbaux existants ne changent pas.",
+    "classification": {
+      "internalHint": "Lisible par toutes les personnes autorisées à lire le procès-verbal.",
+      "confidentialHint": "Seulement les rôles avec « Confidentiel », connectés avec un deuxième facteur.",
+      "contentNote": "Les amendes ou les entrées et sorties rendent de toute façon un procès-verbal « Confidentiel » à la clôture.",
+      "exceptionLabel": "Laisser « Interne » quand même",
+      "exceptionHelp": "Les procès-verbaux avec amendes ou entrées et sorties restent « Internes ».",
+      "exceptionLocked": "Ton organisation ne le permet pas.",
+      "exceptionLockedLink": "Accès › Sécurité",
+      "stepUpNote": "Abaisser le niveau ou activer cette exception se confirme avec le deuxième facteur lors de l'enregistrement."
+    },
+    "todoTagLabel": "Échéance des tâches",
+    "allEvents": "Tous les événements",
+    "todoTagHelp": "Seuls les événements avec ce tag sont proposés comme échéance d'une tâche.",
+    "autoCreateLabel": "Créer automatiquement le prochain procès-verbal",
+    "autoCreateHelp": "Dès qu'un procès-verbal est plus tard mis sur « Terminé », le suivant est créé à partir de ce modèle.",
+    "footer": {
+      "saved": "Tout est enregistré",
+      "changed": "{count, plural, one {# section modifiée} other {# sections modifiées}}",
+      "cancel": "Annuler",
+      "save": "Enregistrer",
+      "saving": "Enregistrement …"
+    },
+    "discard": {
+      "title": "Abandonner les modifications ?",
+      "message": "Tu as modifié {sections}. Sans enregistrer, les modifications sont perdues.",
+      "confirm": "Abandonner",
+      "keepEditing": "Continuer"
+    },
+    "errors": {
+      "saveFailed": "Non enregistré : {message}",
+      "partial": "La classification est enregistrée, le reste non : {message}",
+      "unknown": "Le modèle n'a pas pu être enregistré."
+    },
+    "unknown": "Espace réservé inconnu {token}. Il apparaîtrait tel quel dans le procès-verbal.",
+    "unknownWithSuggestion": "Espace réservé inconnu {token}. Voulais-tu dire {suggestion} ?",
+    "replaceToken": "Remplacer",
+    "replaceTokenLabel": "Remplacer {token} par {suggestion}"
+  }
+}

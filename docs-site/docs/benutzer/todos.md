@@ -110,6 +110,12 @@ verwalten darf, sieht das fehlende Recht und einen Link zu den Rollen und zur Pe
 informieren am besten eine Person mit Rollenverwaltung. Dasselbe gilt für Verantwortliche von
 Abgabe-Elementen ohne das Recht «Abgaben ansehen».
 
+Im Pendenzen-Block eines Protokoll-Entwurfs steht statt einer Warnung je Zeile einmal unter der
+Liste ein Satz wie «Lea Huber sieht 2 Pendenzen, sobald das Protokoll abgeschlossen ist.» Ein kleines
+Uhr-Symbol im Personen-Chip markiert die Person; sein Tooltip sagt zusätzlich: «Dann steht sie auch
+unter «Meine Aufgaben».» Wie der Block sonst aussieht, steht unter
+[Protokolle](protokolle.md#sitzung).
+
 ## Sammelpendenz: jede Person erledigt einzeln {#sammelpendenz}
 
 Weist du eine Pendenz mehreren Personen zu, wählst du:
