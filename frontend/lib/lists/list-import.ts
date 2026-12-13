@@ -56,3 +56,24 @@ export function choiceKey(rowIndex: number, columnId: string, tokenIndex: number
 export function willCreatePerson(valueType: StructuredListValueType, token: ListImportToken, createMissing: boolean): boolean {
   return createMissing && token.status === "notFound" && valueType !== "event" && !token.text.includes("@");
 }
+
+// ── Neue Liste aus Datei (1.16): /api/lists/from-file(/preview) ──
+
+export type ListFromFileColumn = {
+  /** Spaltenkopf der Datei */
+  source: string;
+  title: string;
+  value_type: StructuredListValueType;
+  include: boolean;
+  /** Spalten-ID in der Vorschau (Zellen und Auswahl-Schlüssel) */
+  key: string;
+};
+
+export type ListFromFilePreview = { columns: ListFromFileColumn[]; max_columns: number; preview: ListImportPreview };
+
+export type ListFromFileResult = { list_id: string; created: number; people_created: number; open_count: number };
+
+/** Vorschlag für den Listennamen aus dem Dateinamen (ohne Endung, «_»/«-» als Leerzeichen). */
+export function listNameFromFile(filename: string): string {
+  return filename.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 200);
+}

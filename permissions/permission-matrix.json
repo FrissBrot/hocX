@@ -2322,6 +2322,20 @@
         "writer"
       ]
     },
+    "POST /api/lists/from-file": {
+      "handler": "lists.create_list_from_file",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/lists/from-file/preview": {
+      "handler": "lists.preview_list_from_file",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "DELETE /api/lists/{list_definition_id}": {
       "handler": "lists.delete_definition",
       "allowed": [

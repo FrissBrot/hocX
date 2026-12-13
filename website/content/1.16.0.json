@@ -111,6 +111,20 @@
         "fr": "Les justificatifs en PDF ou en photo sont joints directement à l’écriture – photographiés au smartphone, à la saisie ou plus tard. Le décompte par événement affiche tous les justificatifs et les télécharge dans un fichier ZIP protégé par mot de passe. Seules les personnes autorisées à voir la caisse les voient.",
         "it": "I giustificativi in PDF o foto si allegano direttamente alla registrazione – fotografati con lo smartphone, durante la registrazione o in seguito. Il conteggio per evento mostra tutti i giustificativi e li scarica in un file ZIP protetto da password. Li vede solo chi può vedere la cassa."
       }
+    },
+    {
+      "title": {
+        "de": "Neue Liste aus einer Datei",
+        "en": "New list from a file",
+        "fr": "Nouvelle liste depuis un fichier",
+        "it": "Nuova lista da un file"
+      },
+      "text": {
+        "de": "Aus einer CSV- oder Excel-Datei lässt sich direkt eine neue Liste anlegen: Die Spalten kommen aus der Kopfzeile, hocX schlägt passende Spaltentypen vor und erkennt Personen und Termine. In der Vorschau passen Sie Namen und Typen an und lassen Spalten weg; scheitert der Import, entsteht keine halbe Liste.",
+        "en": "You can now create a new list directly from a CSV or Excel file: the columns come from the header row, hocX suggests suitable column types and recognises people and events. In the preview you adjust names and types and leave out columns; if the import fails, no half-finished list is left behind.",
+        "fr": "Une nouvelle liste peut désormais être créée directement depuis un fichier CSV ou Excel : les colonnes proviennent de la ligne d'en-tête, hocX propose des types de colonnes adaptés et reconnaît les personnes et les rendez-vous. Dans l'aperçu, vous ajustez noms et types et laissez de côté des colonnes ; si l'importation échoue, aucune liste incomplète n'est créée.",
+        "it": "Ora si può creare una nuova lista direttamente da un file CSV o Excel: le colonne provengono dalla riga d'intestazione, hocX propone tipi di colonna adatti e riconosce persone e appuntamenti. Nell'anteprima si adattano nomi e tipi e si tralasciano colonne; se l'importazione non riesce, non resta nessuna lista a metà."
+      }
     }
   ]
 }

@@ -1,0 +1,28 @@
+{
+  "title": "Nouvelle liste depuis un fichier",
+  "description": "Crée une nouvelle liste à partir d'un fichier CSV ou Excel : les colonnes proviennent de la ligne d'en-tête, hocX propose un type pour chaque colonne.",
+  "name": "Nom de la liste",
+  "columns": {
+    "title": "Colonnes",
+    "help": "Le nom, le type et « Reprendre » se modifient pour chaque colonne. hocX ne propose des personnes que si chaque valeur correspond à exactement une personne, et des rendez-vous seulement au format « JJ.MM.AAAA – Titre ». Les nombres, dates et oui/non restent du texte.",
+    "include": "Reprendre",
+    "source": "Colonne du fichier",
+    "name": "Nom",
+    "type": "Type",
+    "includeFor": "Reprendre la colonne « {column} »",
+    "nameFor": "Nom de la colonne « {column} »",
+    "typeFor": "Type de la colonne « {column} »",
+    "skipped": "Non reprise",
+    "count": "{count} colonnes reprises sur {max} au maximum",
+    "tooMany": "Une liste a au plus {max} colonnes. Veuillez désélectionner des colonnes.",
+    "none": "Reprenez au moins une colonne.",
+    "blankName": "Chaque colonne reprise doit avoir un nom."
+  },
+  "create": "{count, plural, one {Créer la liste avec # entrée} other {Créer la liste avec # entrées}}",
+  "creating": "Création de la liste…",
+  "toasts": {
+    "done": "Liste « {name} » créée : {created} entrées, {people} personnes créées",
+    "failed": "La liste n'a pas pu être créée",
+    "previewFailed": "L'aperçu n'a pas pu être créé"
+  }
+}

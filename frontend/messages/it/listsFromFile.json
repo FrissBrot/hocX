@@ -1,0 +1,28 @@
+{
+  "title": "Nuova lista da file",
+  "description": "Crea una nuova lista da un file CSV o Excel: le colonne provengono dalla riga d'intestazione, hocX propone un tipo per ogni colonna.",
+  "name": "Nome della lista",
+  "columns": {
+    "title": "Colonne",
+    "help": "Nome, tipo e «Riprendere» si possono modificare per ogni colonna. hocX propone persone solo se ogni valore corrisponde esattamente a una persona, e appuntamenti solo nel formato «GG.MM.AAAA – Titolo». Numeri, date e sì/no restano testo.",
+    "include": "Riprendere",
+    "source": "Colonna nel file",
+    "name": "Nome",
+    "type": "Tipo",
+    "includeFor": "Riprendere la colonna «{column}»",
+    "nameFor": "Nome della colonna «{column}»",
+    "typeFor": "Tipo della colonna «{column}»",
+    "skipped": "Non ripresa",
+    "count": "{count} colonne riprese su al massimo {max}",
+    "tooMany": "Una lista ha al massimo {max} colonne. Deselezionare delle colonne.",
+    "none": "Riprendere almeno una colonna.",
+    "blankName": "Ogni colonna ripresa ha bisogno di un nome."
+  },
+  "create": "{count, plural, one {Creare la lista con # voce} other {Creare la lista con # voci}}",
+  "creating": "Creazione della lista…",
+  "toasts": {
+    "done": "Lista «{name}» creata: {created} voci, {people} persone create",
+    "failed": "Impossibile creare la lista",
+    "previewFailed": "Impossibile creare l'anteprima"
+  }
+}
