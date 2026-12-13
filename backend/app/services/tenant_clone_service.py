@@ -418,6 +418,8 @@ class TenantCloneService:
             finance_currency=source.finance_currency,
             # Bussen-Schalter der Organisation mitnehmen (1.15, core/fines_switch.py)
             fines_enabled=source.fines_enabled,
+            # Klassifizierung (1.15): Organisations-Schalter für sensible Inhalte auf «intern» bleibt gleich
+            classification_sensitive_internal_allowed=source.classification_sensitive_internal_allowed,
             # Kopie eines eingerichteten Vereins: Sprache mitnehmen, kein Assistent
             default_language=source.default_language,
             setup_mode="card",

@@ -198,6 +198,16 @@ def validated_column_row(row: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _imported_max_classification(raw: Any) -> int | None:
+    """Höchststufe einer Rolle aus dem Archiv: fehlt sie (ältere Exporte), gilt der Standard der
+    Rolle (None); ein ungültiger Wert weist den Import ab."""
+    if raw is None:
+        return None
+    if isinstance(raw, bool) or not isinstance(raw, int) or not 0 <= raw <= 2:
+        raise ValueError(f"Ungültige Höchststufe der Klassifizierung in tenant_role: {raw!r}")
+    return raw
+
+
 def _sniffed_import_mime(path: Path, name: str) -> str:
     """MIME-Typ einer importierten Datei aus ihrem Inhalt (wie die Upload-Wege: Bild, Video,
     Dokument nach Endung + Signatur); Unbekanntes als application/octet-stream - die Datei bleibt
@@ -751,7 +761,7 @@ class TenantImportService:
                 require_mfa=bool(row.get("require_mfa")),
                 scopes=row.get("permission_scopes") or {},
                 # Höchststufe der Klassifizierung (1.15); ältere Exporte ohne Angabe: Standard der Rolle
-                max_classification=row.get("max_classification") if isinstance(row.get("max_classification"), int) else None,
+                max_classification=_imported_max_classification(row.get("max_classification")),
             )
             self._role_map[row["id"]] = role.id
         self.db.commit()
@@ -1310,10 +1320,16 @@ class TenantImportService:
             if new_protocol_id is None or row.get("export_format") != "pdf":
                 continue
             old_file_id = row.get("generated_file_id")
+            # Altarchiv ohne Stufe: das PDF erbt die Stufe seines Protokolls (nie herabstufen)
+            protocol_level = self.db.execute(
+                select(Protocol.classification, Protocol.classification_min).where(Protocol.id == new_protocol_id)
+            ).one_or_none()
             self.db.add(DocumentExport(
                 tenant_id=new_tenant_id,
                 protocol_id=new_protocol_id,
                 document_type="protocol",
+                classification=protocol_level.classification if protocol_level else 1,
+                classification_min=protocol_level.classification_min if protocol_level else 0,
                 stored_file_id=stored_file_map.get(old_file_id) if old_file_id else None,
             ))
         self.db.commit()
