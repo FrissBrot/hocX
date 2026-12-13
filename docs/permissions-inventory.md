@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1030 (Plattform-Admin: 251)
-- Mandanten-Routen mit Rechteprüfung: 636
+- Routen gesamt: 1034 (Plattform-Admin: 251)
+- Mandanten-Routen mit Rechteprüfung: 640
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 134
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 9
 - Routen, die Dateiinhalt ausliefern: 42
@@ -725,6 +725,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/protocols/{protocol_id}/pending-todos` | meetings.read |
 | `GET /api/protocols/{protocol_id}/period` | meetings.read |
 | `POST /api/protocols/{protocol_id}/quick-todos` | meetings.edit |
+| `GET /api/protocols/{protocol_id}/reading-circle` | meetings.edit oder reading_circles.manage oder templates.manage |
 | `PUT /api/protocols/{protocol_id}/reading-circle` | meetings.edit · je nach Fall: reading_circles.manage |
 | `POST /api/protocols/{protocol_id}/revert-status` | meetings.edit · je nach Fall: history.edit, meetings.approve |
 | `GET /api/protocols/{protocol_id}/scroll-position` | meetings.read |
@@ -766,6 +767,9 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/reading-circles/member-options` | reading_circles.manage |
 | `DELETE /api/reading-circles/{circle_id}` | reading_circles.manage |
 | `PATCH /api/reading-circles/{circle_id}` | reading_circles.manage |
+| `POST /api/reading-circles/{circle_id}/frozen-members` | reading_circles.manage |
+| `DELETE /api/reading-circles/{circle_id}/frozen-members/{person_id}` | reading_circles.manage |
+| `GET /api/reading-circles/{circle_id}/frozen-states` | reading_circles.manage |
 | `GET /api/reading-circles/{circle_id}/history` | reading_circles.manage |
 | `PUT /api/reading-circles/{circle_id}/members` | reading_circles.manage |
 | `DELETE /api/reading-circles/{circle_id}/source` | reading_circles.manage |

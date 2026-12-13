@@ -163,6 +163,25 @@ def _export_view_clause(db: Session, user: CurrentUser | None) -> list:
     return [or_(closed_protocol_export_clause(db, user), draft_protocol_export_clause(db, user))]
 
 
+def _reading_circle_infos(db: Session, protocols: list, user: CurrentUser | None) -> dict[int, tuple[str | None, object]]:
+    """Lesekreis je Protokoll für den Kopf (1.16, L2/L3): Name und «Stand vom» (``frozen_at`` des
+    eingefrorenen Stands). Eingefrorene Stände fehlen in der Kreisliste - der Name kommt deshalb
+    mit dem Protokoll. Den Namen sieht nur, wer Kreise zur Auswahl sieht (wie GET /reading-circles)."""
+    from app.models import Circle
+
+    ids = {p.reading_circle_id for p in protocols if p.reading_circle_id is not None}
+    if not ids:
+        return {}
+    tenant_ids = {p.tenant_id for p in protocols}
+    may_see_name = user is not None and (
+        user.can(P.READING_CIRCLES_MANAGE) or user.can(P.TEMPLATES_MANAGE) or user.can(P.MEETINGS_EDIT)
+    )
+    rows = db.execute(
+        select(Circle.id, Circle.name, Circle.frozen_at).where(Circle.id.in_(sorted(ids)), Circle.tenant_id.in_(sorted(tenant_ids)))
+    ).all()
+    return {row.id: (row.name if may_see_name else None, row.frozen_at) for row in rows}
+
+
 def _build_protocol_reads(db: Session, protocols: list, user: CurrentUser | None = None) -> list[ProtocolRead]:
     """Converts raw Protocol ORM rows to ProtocolRead, bulk-attaching the latest PDF url
     and Word-Import source link. Side-loaded data is looked up by the ORM rows' *internal*
@@ -201,6 +220,7 @@ def _build_protocol_reads(db: Session, protocols: list, user: CurrentUser | None
     import_by_protocol = {row.protocol_id: (row.original_filename, row.stored_file_public_id) for row in import_rows}
 
     cycle_by_template, template_versions = _template_infos(db, {p.template_id for p in protocols})
+    circle_infos = _reading_circle_infos(db, protocols, user)
     ProtocolRead.prime_public_ids(db, protocols)
     # Aktueller Zyklus nach Schweizer Datum (sonst zwischen 00:00 und 02:00 der falsche).
     today = todo_fine_service.today()
@@ -210,6 +230,8 @@ def _build_protocol_reads(db: Session, protocols: list, user: CurrentUser | None
         r = ProtocolRead.model_validate(p)
         r.cycle = _protocol_list_cycle(p.protocol_date, cycle_by_template.get(p.template_id), today=today)
         r.template_latest_version = template_versions.get(p.template_id)
+        if p.reading_circle_id in circle_infos:
+            r.reading_circle_name, r.reading_circle_frozen_at = circle_infos[p.reading_circle_id]
         if p.id in pdf_by_protocol:
             r.latest_pdf_url = f"/api/stored-files/{pdf_by_protocol[p.id]}/content"
         if p.id in import_by_protocol:

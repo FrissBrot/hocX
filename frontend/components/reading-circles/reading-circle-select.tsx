@@ -73,11 +73,13 @@ type ProtocolProps = {
   canManageCircles: boolean;
   /** 1.16 (L2): Stand der eingefrorenen Listen-Mitglieder beim Abschluss; nur anzeigen, wenn geliefert */
   frozenAt?: string | null;
+  /** 1.16 (L2): Name des Lesekreises aus dem Protokoll - eingefrorene Stände fehlen in der Kreisliste */
+  circleName?: string | null;
 };
 
 /** Lesekreis eines Protokolls im Kopf des Editors (meetings.edit): zeigt den aktuellen Kreis, ein
  * Klick öffnet die Auswahl; jede Wahl speichert sofort (reines Auswahl-Popup, DESIGN.md 8). */
-export function ProtocolReadingCircle({ protocolId, initialCircleId, canManageCircles, frozenAt = null }: ProtocolProps) {
+export function ProtocolReadingCircle({ protocolId, initialCircleId, canManageCircles, frozenAt = null, circleName = null }: ProtocolProps) {
   const t = useTranslations("protocols.readingCircle");
   const showToast = useToast();
   const { circles } = useReadingCircles(true);
@@ -93,7 +95,8 @@ export function ProtocolReadingCircle({ protocolId, initialCircleId, canManageCi
     : current && frozen ? t("chipFrozen", { name: current.name, date: frozen })
       : current?.source ? t("chipFromList", { name: current.name })
         : current ? t("chip", { name: current.name })
-          : circleId && frozen ? t("chipFrozenOnly", { date: frozen }) : t("chipNone");
+          : circleId && frozen && circleName ? t("chipFrozen", { name: circleName, date: frozen })
+            : circleId && frozen ? t("chipFrozenOnly", { date: frozen }) : t("chipNone");
 
   async function change(next: string | null) {
     if (next === circleId) return;

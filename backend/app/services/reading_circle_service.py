@@ -17,7 +17,8 @@ Regeln:
 - 1.16 (L1): Mitglieder können zusätzlich aus einer Liste stammen (``services/circle_source_service.py``);
   hier werden nur die von Hand gesetzten ersetzt, abgeleitete Zeilen pflegt der Abgleich. Ein von
   Hand gesetzter Eintrag hat Vorrang. Kreise einer Gruppenliste heissen wie ihr Eintrag (Umbenennen
-  dort) und lassen sich nur archivieren. Eingefrorene Kreise (L2) sind nicht neu wählbar.
+  dort) und lassen sich nur archivieren. Eingefrorene Kreise (L2, ``services/circle_freeze.py``) sind
+  nicht neu wählbar, tragen den Namen ihres Ursprungs und zählen bei der Namensprüfung nicht.
 """
 from __future__ import annotations
 
@@ -112,7 +113,9 @@ def _conflict_name() -> HTTPException:
 def _ensure_unique_name(db: Session, tenant_id: int, name: str, *, excluding_id: int | None = None) -> None:
     """Vorabprüfung (wie uq_circle_tenant_name: ohne Gross-/Kleinschreibung); die Datenbank fängt
     gleichzeitige Anlagen zusätzlich ab."""
-    statement = select(Circle.id).where(Circle.tenant_id == tenant_id, func.lower(func.btrim(Circle.name)) == name.strip().lower())
+    statement = select(Circle.id).where(
+        Circle.tenant_id == tenant_id, Circle.frozen_from_id.is_(None), func.lower(func.btrim(Circle.name)) == name.strip().lower()
+    )
     if excluding_id is not None:
         statement = statement.where(Circle.id != excluding_id)
     if db.scalar(statement.limit(1)) is not None:
@@ -175,7 +178,7 @@ def _reads(db: Session, tenant_id: int, circles: list[Circle]) -> list[CircleRea
             perms = frozenset().union(*(user_role_perms.get(r.id, frozenset()) for r in user_roles.get(person.id, [])))
             by_circle[member.circle_id].append(CircleMemberRead(
                 kind="user", id=person.public_id, label=person.display_name, lacks_read=not (_READ_PERMISSIONS & perms),
-                from_source=member.source_id is not None, lacks_login=not person.login_enabled,
+                from_source=member.source_id is not None, lacks_login=not person.login_enabled, frozen=bool(member.frozen),
             ))
     return [
         CircleRead(
@@ -273,6 +276,10 @@ def replace_members(db: Session, actor: CurrentUser, circle: Circle, members: li
     from app.services import circle_source_service
 
     circle_source_service.sync_circle(db, circle, actor=actor, reason="members_replaced")
+    # Rollen und von Hand gesetzte Personen bleiben in eingefrorenen Ständen lebend (1.16, L2)
+    from app.services import circle_freeze
+
+    circle_freeze.mirror_live_members(db, circle)
     db.commit()
     return circle
 
@@ -318,6 +325,11 @@ def delete_circle(db: Session, actor: CurrentUser, circle: Circle) -> None:
 
 
 def set_protocol_circle(db: Session, actor: CurrentUser, protocol: Protocol, circle_id: uuid.UUID | None) -> Protocol:
+    from app.services import circle_freeze
+
+    if circle_freeze.is_origin_of(db, protocol.tenant_id, protocol.reading_circle_id, circle_id):
+        # Eingefrorener Stand: den Ursprung erneut wählen ändert nichts (kein Neu-Einfrieren auf heute)
+        return protocol
     new_id = resolve_assignable(db, protocol.tenant_id, circle_id, current=protocol.reading_circle_id)
     if new_id == protocol.reading_circle_id:
         return protocol
@@ -325,7 +337,9 @@ def set_protocol_circle(db: Session, actor: CurrentUser, protocol: Protocol, cir
     protocol.reading_circle_id = new_id
     db.flush()
     audit.log(db, action="protocol.reading_circle_changed", actor=actor, entity_type="protocol", entity_id=protocol.id,
-              details={"from_circle": previous, "to_circle": new_id, "status": protocol.status})
+              details={"from_circle": previous, "to_circle": new_id, "status": protocol.status}, commit=False)
+    # Abgeschlossenes Protokoll: Kreis mit Liste sofort einfrieren, alten Stand ggf. entfernen (1.16, L2)
+    circle_freeze.after_assignment(db, actor, protocol, previous)
     db.commit()
     return protocol
 

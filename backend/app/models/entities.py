@@ -3932,3 +3932,10 @@ Circle.frozen_at = mapped_column("frozen_at", DateTime(timezone=True))
 Circle.member_hash = mapped_column("member_hash", Text)
 # circle_member: abgeleitete Zeile aus einer Quelle (NULL = von Hand gesetzt)
 CircleMember.source_id = mapped_column("source_id", BigInteger)
+
+
+# ── Kreis beim Abschluss einfrieren (1.16, Paket L2, Migration 1210) ───────────────────────────
+# circle_member.frozen: Person gehört fest zum eingefrorenen Stand einer Kopie (beim Abschluss aus der
+# Liste oder nachträglich zugelassen); übrige Zeilen der Kopie spiegeln den Ursprungskreis.
+# Regeln: services/circle_freeze.py.
+CircleMember.frozen = mapped_column("frozen", Boolean, nullable=False, server_default=text("FALSE"), default=False)

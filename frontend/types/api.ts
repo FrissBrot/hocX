@@ -2408,6 +2408,8 @@ export type ProtocolSummary = {
   reading_circle_id?: string | null;
   /** 1.16 (L2): Stand der eingefrorenen Listen-Mitglieder beim Abschluss (nur wenn das Backend es liefert) */
   reading_circle_frozen_at?: string | null;
+  /** 1.16 (L2): Name des Lesekreises (auch eines eingefrorenen Stands; nur wer Kreise zur Auswahl sieht) */
+  reading_circle_name?: string | null;
   /** Klassifizierung (1.15, K3): gewählte Stufe und Mindeststufe aus dem Inhalt; wirksam = Maximum */
   classification?: number;
   classification_min?: number;

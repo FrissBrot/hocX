@@ -3206,6 +3206,13 @@
         "writer"
       ]
     },
+    "GET /api/protocols/{protocol_id}/reading-circle": {
+      "handler": "reading_circles.get_protocol_reading_circle",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "PUT /api/protocols/{protocol_id}/reading-circle": {
       "handler": "reading_circles.set_protocol_reading_circle",
       "allowed": [
@@ -3333,6 +3340,24 @@
     },
     "PATCH /api/reading-circles/{circle_id}": {
       "handler": "reading_circles.update_reading_circle",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/reading-circles/{circle_id}/frozen-members": {
+      "handler": "reading_circles.admit_frozen_member",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "DELETE /api/reading-circles/{circle_id}/frozen-members/{person_id}": {
+      "handler": "reading_circles.remove_frozen_member",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "GET /api/reading-circles/{circle_id}/frozen-states": {
+      "handler": "reading_circles.list_frozen_states",
       "allowed": [
         "admin"
       ]

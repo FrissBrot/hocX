@@ -4648,6 +4648,11 @@
       "handler": "protocols.list_protocols",
       "requires": [
         "meetings.read"
+      ],
+      "branches": [
+        "meetings.edit",
+        "reading_circles.manage",
+        "templates.manage"
       ]
     },
     "POST /api/protocols/from-template": {
@@ -4699,6 +4704,11 @@
       "handler": "protocols.get_protocol",
       "requires": [
         "meetings.read"
+      ],
+      "branches": [
+        "meetings.edit",
+        "reading_circles.manage",
+        "templates.manage"
       ]
     },
     "PATCH /api/protocols/{protocol_id}": {
@@ -4870,6 +4880,19 @@
       "handler": "protocols.create_quick_todo",
       "requires": [
         "meetings.edit"
+      ]
+    },
+    "GET /api/protocols/{protocol_id}/reading-circle": {
+      "handler": "reading_circles.get_protocol_reading_circle",
+      "requires_any": [
+        [
+          "meetings.edit",
+          "reading_circles.manage",
+          "templates.manage"
+        ]
+      ],
+      "branches": [
+        "reading_circles.manage"
       ]
     },
     "PUT /api/protocols/{protocol_id}/reading-circle": {
@@ -5099,6 +5122,24 @@
     },
     "PATCH /api/reading-circles/{circle_id}": {
       "handler": "reading_circles.update_reading_circle",
+      "requires": [
+        "reading_circles.manage"
+      ]
+    },
+    "POST /api/reading-circles/{circle_id}/frozen-members": {
+      "handler": "reading_circles.admit_frozen_member",
+      "requires": [
+        "reading_circles.manage"
+      ]
+    },
+    "DELETE /api/reading-circles/{circle_id}/frozen-members/{person_id}": {
+      "handler": "reading_circles.remove_frozen_member",
+      "requires": [
+        "reading_circles.manage"
+      ]
+    },
+    "GET /api/reading-circles/{circle_id}/frozen-states": {
+      "handler": "reading_circles.list_frozen_states",
       "requires": [
         "reading_circles.manage"
       ]
