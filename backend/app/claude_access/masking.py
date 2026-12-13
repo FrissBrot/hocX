@@ -17,6 +17,7 @@ Mitgliederliste und Namen in Bildern bleiben stehen; Kontaktangaben in ungewöhn
 from __future__ import annotations
 
 import re
+import unicodedata
 from dataclasses import dataclass, field
 
 # Kürzere Namensteile werden nicht einzeln ersetzt (zu viele Fehltreffer: «Li», «Al» …)
@@ -53,6 +54,20 @@ def _phone_intl(match: re.Match[str]) -> str:
     return PHONE_PLACEHOLDER if 8 <= digits <= 15 else match.group(0)
 
 
+def _nfc(value: str) -> str:
+    return unicodedata.normalize("NFC", value)
+
+
+GENERIC_LABEL = "Person"
+
+
+def _add_variant(variants: dict[str, int], value: str, person_id: int) -> None:
+    """Schlüssel klein (lower) und gefaltet (casefold): «Strauß» trifft so «Strauß» und «STRAUSS»
+    (re.IGNORECASE setzt «ß» nicht mit «ss» gleich)."""
+    for key in (value.lower(), value.casefold()):
+        variants.setdefault(key, person_id)
+
+
 def mask_contacts(text: str) -> str:
     """Ersetzt E-Mail-Adressen, IBAN, AHV-Nummern und Telefonnummern durch Platzhalter."""
     if not text:
@@ -70,6 +85,10 @@ class Masker:
     _keys: dict[str, int] = field(default_factory=dict)
     _labels: dict[int, str] = field(default_factory=dict)
     _pattern: re.Pattern[str] | None = None
+    # Platzhalter ohne Nummer («Person»), z. B. zum Abgleichen eines Filters mit dem maskierten Titel
+    _unnumbered: bool = False
+    # Treffer ohne direkten Schlüssel (siehe _person_for): Ergebnis je Schreibweise merken
+    _fallback: dict[str, int | None] = field(default_factory=dict)
 
     @classmethod
     def from_people(cls, people: list[tuple[int, str | None, str | None, str | None]]) -> "Masker":
@@ -77,13 +96,14 @@ class Masker:
         masker = cls()
         variants: dict[str, int] = {}
         for person_id, first, last, display in people:
-            first, last, display = (first or "").strip(), (last or "").strip(), (display or "").strip()
+            # NFC: «ü» als ein Zeichen oder als «u» plus Trema (macOS, Zwischenablage) ist derselbe Name
+            first, last, display = (_nfc(first or "")).strip(), (_nfc(last or "")).strip(), (_nfc(display or "")).strip()
             for value in (display, f"{first} {last}".strip(), f"{last} {first}".strip(), f"{last}, {first}".strip(", ")):
                 if len(value) >= MIN_PART_LENGTH:
-                    variants.setdefault(value.lower(), person_id)
+                    _add_variant(variants, value, person_id)
             for part in (first, last):
                 if len(part) >= MIN_PART_LENGTH:
-                    variants.setdefault(part.lower(), person_id)
+                    _add_variant(variants, part, person_id)
         masker._keys = variants
         if variants:
             alternatives = sorted(variants, key=len, reverse=True)
@@ -91,16 +111,35 @@ class Masker:
             masker._pattern = re.compile(r"(?<![^\W_])(" + "|".join(re.escape(name) for name in alternatives) + r")(?![^\W_])", re.IGNORECASE)
         return masker
 
-    def label(self, person_id: int) -> str:
+    def label(self, person_id: int | None) -> str:
+        if person_id is None or self._unnumbered:
+            return GENERIC_LABEL
         if person_id not in self._labels:
             self._labels[person_id] = f"Person {len(self._labels) + 1}"
         return self._labels[person_id]
+
+    def mask_unnumbered(self, text: str | None) -> str:
+        """Wie ``mask``, aber mit Platzhalter ohne Nummer («Person»); verändert die Nummerierung dieser
+        Antwort nicht (zum Abgleichen eines Filters mit dem maskierten Titel)."""
+        return Masker(_keys=self._keys, _pattern=self._pattern, _unnumbered=True).mask(text)
+
+    def _person_for(self, found: str) -> int | None:
+        """Schlüssel zu einem Treffer des Musters. re.IGNORECASE und casefold/lower decken sich nicht
+        bei jedem Zeichen (z. B. «ı»); dann über das Muster je Schlüssel suchen, nie werfen."""
+        for key in (found.casefold(), found.lower()):
+            if key in self._keys:
+                return self._keys[key]
+        if found not in self._fallback:
+            self._fallback[found] = next(
+                (person_id for key, person_id in self._keys.items() if re.fullmatch(re.escape(key), found, re.IGNORECASE)), None
+            )
+        return self._fallback[found]
 
     def mask(self, text: str | None) -> str:
         """Kontaktangaben und bekannte Namen ersetzen (Kontaktangaben zuerst, siehe oben)."""
         if not text:
             return ""
-        text = mask_contacts(text)
+        text = mask_contacts(unicodedata.normalize("NFC", text))
         if self._pattern is None:
             return text
-        return self._pattern.sub(lambda match: self.label(self._keys[match.group(0).lower()]), text)
+        return self._pattern.sub(lambda match: self.label(self._person_for(match.group(0))), text)

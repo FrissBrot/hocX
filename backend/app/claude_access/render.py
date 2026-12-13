@@ -15,6 +15,7 @@ Die Namensmaskierung läuft danach über den ganzen Text (``masking.Masker``).
 """
 from __future__ import annotations
 
+import re
 import uuid
 from typing import Any
 
@@ -186,13 +187,20 @@ class Renderer:
 
 def render_protocol(elements: list[m.ProtocolElementBlock], *, header: list[str], language: str,
                     image_refs: dict[str, list[tuple[uuid.UUID, str]]], visible_photo_ids: set[uuid.UUID],
-                    section: str | None = None) -> tuple[str, list[uuid.UUID]]:
+                    section: str | None = None, title_view=None) -> tuple[str, list[uuid.UUID]]:
     """Markdown und die referenzierten Foto-IDs. ``section``: nur Traktanden, deren Titel den
-    Text enthält (Gross/klein egal)."""
+    Text enthält (Gross/klein egal). ``title_view``: so sieht der Empfänger den Titel (maskiert); der
+    Filter vergleicht mit dieser Ansicht, damit Filter und Ausgabe denselben Titel verwenden."""
     renderer = Renderer(strings=strings_for(language), image_refs=image_refs, visible_photo_ids=visible_photo_ids)
     lines = list(header) + [""]
+    if section and title_view is not None:
+        # Platzhalter im Filter ohne Nummer wie in title_view («Person 2» -> «Person»)
+        section = re.sub(r"\bPerson \d+\b", "Person", section, flags=re.IGNORECASE)
     for element in elements:
-        if section and section.lower() not in (element.title or "").lower():
+        shown = element.title or ""
+        if title_view is not None:
+            shown = title_view(shown)
+        if section and section.lower() not in shown.lower():
             continue
         lines.extend(renderer.element(element))
         lines.append("")
