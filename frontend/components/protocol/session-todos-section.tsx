@@ -13,7 +13,7 @@ import { TODO_STATUS, TodoMenuOption, TodoMenuSearchList, TodoMiniMenu, TrackedT
 import { TodoTaskInput } from "@/components/protocol/todo-task-input";
 import { TodoAssigneeAvatar, TodoDueToneHint, protocolTodoDue, todoDueBadgeLabel, todoDueTriggerClass } from "@/components/protocol/protocol-todo-display";
 import { localDateToday } from "@/lib/utils/participant-membership";
-import { AssignmentVisibilityWarning } from "@/components/ui/assignment-visibility-warning";
+import { AssignmentLaterMark, AssignmentVisibilityBlockNote, AssignmentVisibilityWarning } from "@/components/ui/assignment-visibility-warning";
 import { useAssignmentVisibility } from "@/lib/participants/assignment-visibility";
 
 type DueDraft =
@@ -61,6 +61,15 @@ export function SessionTodosSection({
   const showToast = useToast();
   // Warnung, wenn eine zugewiesene Person die Pendenz mit ihren Rollen nicht sieht (1.12.2)
   const assigneeVisibility = useAssignmentVisibility({ kind: "todo", protocolId: protocol.id }, todos.map((todo) => todo.assigned_participant_id), !isReadOnly);
+  // Personen mit Pendenzen, die sie erst nach dem Abschluss sehen: je Person einmal mit Anzahl (ein Hinweis je Block)
+  const laterPeople = Object.values(
+    todos.reduce<Record<string, { id: string; name: string; count: number }>>((acc, todo) => {
+      const id = todo.assigned_participant_id ? String(todo.assigned_participant_id) : "";
+      if (!id || (todo.closed_in_protocol_id ?? null) !== null) return acc;
+      acc[id] = { id, name: todo.assigned_participant_name ?? "", count: (acc[id]?.count ?? 0) + 1 };
+      return acc;
+    }, {})
+  );
   if (todos.length === 0 && pendingTodos.length === 0) return null;
   if (!sectionTag) return null;
 
@@ -197,7 +206,12 @@ export function SessionTodosSection({
                   <div className="todo-inline-meta">
                     <TodoAssigneeMenu
                       label={todo.assigned_participant_name ?? t("noAssignee")}
-                      leading={<TodoAssigneeAvatar name={todo.assigned_participant_name} />}
+                      leading={
+                        <>
+                          <TodoAssigneeAvatar name={todo.assigned_participant_name} />
+                          {todo.assigned_participant_id && assigneeVisibility[String(todo.assigned_participant_id)]?.reason === "draft_later" && !assigneeVisibility[String(todo.assigned_participant_id)].can_see ? <AssignmentLaterMark /> : null}
+                        </>
+                      }
                       participants={participants}
                       activeId={todo.assigned_participant_id}
                       onChange={(option) => void onUpdate(todo.protocol_element_block_id, todo.id, { assigned_participant_id: option.id })}
@@ -250,6 +264,7 @@ export function SessionTodosSection({
                 {!isReadOnly && !isLocked && todo.assigned_participant_id ? (
                   <AssignmentVisibilityWarning
                     compact
+                    hideLater
                     people={[{ id: String(todo.assigned_participant_id), name: todo.assigned_participant_name ?? "" }]}
                     visibility={assigneeVisibility}
                     kind="todo"
@@ -274,6 +289,7 @@ export function SessionTodosSection({
           );
         })}
       </div>
+      {!isReadOnly ? <AssignmentVisibilityBlockNote people={laterPeople} visibility={assigneeVisibility} /> : null}
     </section>
   );
 }
