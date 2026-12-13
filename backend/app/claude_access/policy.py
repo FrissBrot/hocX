@@ -71,7 +71,15 @@ class Principal:
     @property
     def clearance(self):
         """Höchste Stufe, die diese Verbindung je ausgibt (Kanal connector: «intern», nie über der
-        Rolle). Vertrauliches geht nie über den Connector; ein Opt-in kommt frühestens 1.16."""
+        Rolle). Vertrauliches geht nie über den Connector.
+
+        Opt-in «vertraulich» (Plan F10, K8 1.16: nur vorbereitet, NICHT geöffnet): solange die harte
+        Grenze aus K4 gilt (Katalog ``classification.channels.connector`` = 1, Test
+        ``test_connector_cap_stays_internal``), bleibt es aus. Öffnen hiesse: Schalter der Organisation
+        UND je Verbindung (Step-up, Hinweis auf Verarbeitung ausserhalb der EU), nur hier über eine
+        eigene Obergrenze statt des Katalogwerts, dazu die RESTRICTIVE-Policies der Rolle
+        ``hocx_connector`` (Migrationen 1220, 1240) anpassen und die Sicherheitsseite nachführen -
+        Finanzen und Personendaten bleiben auch dann ausgeschlossen (Allowlist)."""
         from app.services.content_access import clearance_for
 
         return clearance_for(self.user, "connector")

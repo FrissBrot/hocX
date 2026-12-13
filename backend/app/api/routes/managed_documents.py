@@ -11,6 +11,7 @@ import uuid
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from starlette.concurrency import run_in_threadpool
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -22,11 +23,13 @@ from app.core.storage import object_response
 from app.models import StoredFile
 from app.models.document_entities import DocumentExtraction, DocumentFile
 from app.schemas.documents import DocumentDetail, DocumentReprocessResult, DocumentText
-from app.services import document_read_service, document_service
+from app.services import document_read_service, document_service, protected_download
+from app.services.audit_service import AuditService
 from app.services.documents.content import to_markdown
 from app.services.stored_file_location import namespace_for_stored_file
 
 router = APIRouter()
+audit = AuditService()
 
 
 def _ensure_clean(stored_file: StoredFile) -> None:
@@ -55,6 +58,35 @@ def get_document_file(
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
+    return _document_file(document_id, version_id, role, request, download, db, user, protected=False)
+
+
+@router.post("/documents/{document_id}/versions/{version_id}/files/{role}/protected-download")
+async def protected_download_document_file(
+    document_id: uuid.UUID,
+    version_id: uuid.UUID,
+    role: Literal["pdf", "original", "preview"],
+    payload: protected_download.ProtectedDownloadRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Datei eines Ablage-Dokuments mit Passwort (K8), Prüfungen wie GET .../files/{role}."""
+    password = protected_download.validated_password(payload)
+    await run_in_threadpool(protected_download.enforce_limit, user.user_id)
+    plain = await run_in_threadpool(_document_file, document_id, version_id, role, request, True, db, user, protected=True)
+    await run_in_threadpool(db.commit)  # Verbindung nicht während des Verschlüsselns halten
+    response, method = await protected_download.protect_response(
+        plain, password=password, method=payload.method, fallback_name="dokument", work_dir=protected_download.work_dir(),
+    )
+    await run_in_threadpool(
+        audit.log, db, action="document.download_protected", actor=user,
+        details={"document_id": str(document_id), "version_id": str(version_id), "role": role, "method": method},
+    )
+    return response
+
+
+def _document_file(document_id, version_id, role, request, download: bool, db: Session, user: CurrentUser, *, protected: bool):
     require_permission(user, P.MEETINGS_READ)
     document = document_read_service.get_document_for_user(db, user, document_id)
     version = document_read_service.get_version(db, document, version_id)
@@ -76,14 +108,22 @@ def get_document_file(
     # Download, nie MIME-Sniffing.
     mime = (stored_file.mime_type or "").lower()
     is_pdf = mime == "application/pdf" or (role == "preview" and mime == "image/png")
+    attachment = download or not is_pdf
+    level = protected_download.download_level(db, stored_file.id)
+    if attachment and not protected:
+        # Klassifizierung K8: Speichern vertraulicher Dokumente nur verschlüsselt
+        protected_download.gate(
+            request, level, filename=stored_file.original_name,
+            protected_path=f"/api/documents/{document_id}/versions/{version_id}/files/{role}/protected-download",
+        )
     return release_for_stream(db, object_response(
         request,
         namespace_for_stored_file(db, stored_file),
         stored_file.storage_path,
         media_type=stored_file.mime_type or "application/octet-stream",
         filename=stored_file.original_name,
-        attachment=download or not is_pdf,
-        headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=3600"},
+        attachment=attachment,
+        headers={"X-Content-Type-Options": "nosniff", "Cache-Control": protected_download.cache_headers(level, "private, max-age=3600")},
         not_found_detail="Datei fehlt im Speicher",
     ))
 

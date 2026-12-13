@@ -41,7 +41,8 @@ einer Mail zusammen und ist eine davon vertraulich, ist die ganze Mail so gekür
 
 Auch in der Glocke (**Benachrichtigungen** in hocX) stehen zu vertraulichen Inhalten nur kurze
 Einträge wie «Neue Pendenz (vertraulich)» ohne Titel. Wird etwas nachträglich auf «Vertraulich»
-gestellt, verschwinden Titel und Inhalt auch aus den bisherigen Einträgen.
+gestellt, verschwinden Titel und Inhalt auch aus den bisherigen Einträgen. Wird die Stufe später
+wieder gesenkt, bleiben diese Einträge neutral; neue Mitteilungen zeigen wieder den vollen Inhalt.
 
 ## Pflichtmitteilungen {#pflicht}
 

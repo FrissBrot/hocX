@@ -1,5 +1,6 @@
 "use client";
 
+import { redirectIfEncryptionRequired } from "@/lib/protected-download";
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -156,6 +157,8 @@ async function downloadBlob(url: string, filename: string) {
   const { browserApiBaseUrl } = await import("@/lib/api/client");
   const absoluteUrl = url.startsWith("http") ? url : `${browserApiBaseUrl}${url}`;
   const res = await fetch(absoluteUrl, { credentials: "include" });
+  // Klassifizierung K8: vertraulich -> Passwort-Seite statt Fehler
+  if (!res.ok && (await redirectIfEncryptionRequired(res))) return;
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const blob = await res.blob();
   const blobUrl = URL.createObjectURL(blob);
@@ -397,7 +400,8 @@ export function SubmissionAssignmentDetail({
 
   async function downloadFile(file: SubmissionFile) {
     try {
-      await downloadBlob(file.content_url, file.original_name);
+      // download=true: Speichern (vertraulich -> Passwort-Seite, K8)
+      await downloadBlob(`${file.content_url}?download=true`, file.original_name);
     } catch (error) {
       showToast(error instanceof Error ? error.message : t("downloadFailed"), "error");
     }

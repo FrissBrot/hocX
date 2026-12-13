@@ -1,5 +1,6 @@
 "use client";
 
+import { redirectIfEncryptionRequired } from "@/lib/protected-download";
 import { responsibleNameList } from "@/lib/submissions/responsible-names";
 import { useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
@@ -71,6 +72,8 @@ function elementState(element: SubmissionElementStatusEntry): "submitted" | "qua
 
 async function download(path: string, filename: string) {
   const response = await fetch(path.startsWith("http") ? path : `${browserApiBaseUrl}${path}`, { credentials: "include" });
+  // Klassifizierung K8: vertraulich -> Passwort-Seite statt Fehler
+  if (!response.ok && (await redirectIfEncryptionRequired(response))) return;
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   const url = URL.createObjectURL(await response.blob());
   const anchor = document.createElement("a");
@@ -534,7 +537,7 @@ export function MobileSubmissions({
                     }
                     trailing={
                       file.scan_status === "clean" ? (
-                        <button type="button" className="mobile-icon-button" aria-label={t("downloadFileTitle")} onClick={() => void download(file.content_url, file.original_name).catch(() => showToast(t("downloadFailed"), "error"))}>
+                        <button type="button" className="mobile-icon-button" aria-label={t("downloadFileTitle")} onClick={() => void download(`${file.content_url}?download=true`, file.original_name).catch(() => showToast(t("downloadFailed"), "error"))}>
                           <MobileIcon name="chevronDown" />
                         </button>
                       ) : undefined

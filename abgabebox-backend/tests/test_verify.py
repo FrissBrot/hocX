@@ -56,6 +56,18 @@ def test_original_is_found_with_released_fields(registry):
     assert "document_id_matches" not in body
 
 
+def test_confidential_document_is_confirmed_without_details(registry):
+    """K8: die Datenbankfunktion liefert bei vertraulichen Dokumenten nur Zuordnung und Aussteller;
+    die Antwort trägt den Hinweis «confidential» und keine Angaben (Migration 1240)."""
+    registry[SHA] = _row(
+        title=None, status_code=None, version_label=None, created_at=None, is_superseded=None, latest_version_label=None,
+        confidential=True,
+    )
+    body = client.post("/api/public/verify", json={"sha256": SHA}).json()
+    assert body["found"] is True and body["confidential"] is True
+    assert not {"title", "status_code", "version_label", "created_at"} & set(body)
+
+
 def test_one_changed_byte_is_not_found(registry):
     changed = bytearray(ORIGINAL)
     changed[-1] ^= 0x01
