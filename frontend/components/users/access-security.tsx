@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { DocsLink } from "@/components/ui/help-popover";
 import { SearchableMultiSelect } from "@/components/ui/searchable-select";
 import { StatusBanner } from "@/components/ui/status-banner";
+import { WhoMissingLink } from "@/components/users/who-missing-link";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
@@ -163,6 +164,7 @@ export function AccessSecurity({ initialPolicy, roles = [], initialFourEyes = nu
           ) : (
             <span className="field-help">{t("security.allHaveMfa", { total: policy.logins_total })}</span>
           )}
+          <WhoMissingLink kind="mfa" count={policy.mfa_missing_user_ids?.length ?? 0} />
         </>
       ) : (
         <StatusBanner tone="error" message={t("security.loadFailed")} />
@@ -241,6 +243,7 @@ export function AccessSecurity({ initialPolicy, roles = [], initialFourEyes = nu
               })}
             />
           ) : null}
+          <WhoMissingLink kind="passkey" count={policy.passkey_missing_user_ids?.length ?? 0} />
         </section>
       ) : null}
       {fourEyes !== null ? (

@@ -3458,12 +3458,12 @@
    "part": 3
   },
   {
-   "id": "rollen#schutzregeln#22",
+   "id": "rollen#wer-fehlt#22",
    "page": "benutzer/rollen/",
-   "anchor": "schutzregeln",
+   "anchor": "wer-fehlt",
    "page_title": "Rollen & Berechtigungen",
-   "heading": "Schutzregeln",
-   "text": "- Man kann nur Rollen vergeben, ändern oder anlegen, deren Berechtigungen man selbst hat, und nur\n Konten verwalten, die nicht mehr Rechte haben als man selbst. Dasselbe gilt für die\n Höchststufe: Wer selbst nur «intern» sieht, macht keine Rolle «vertraulich».\n- Eine Rolle von «vertraulich» herabsetzen hebt die damit verbundene MFA-Pflicht auf und verlangt\n darum eine Bestätigung im Vorgang.\n- Eine Organisation behält immer mindestens ein aktives Konto mit «Benutzer & Rollen verwalten».\n- Die eigene Benutzerverwaltung kann man sich nicht selbst entziehen; das macht ein anderer\n Administrator.\n- Wer eine Administrationsberechtigung hat, muss sich mit MFA anmelden – ohne Frist.\n- Eine Rolle kann zusätzlich «MFA für diese Rolle verlangen». Bestehende Konten haben dann 3 Tage\n Zeit zum Einrichten (siehe Zweiter Faktor), neue richten ihn beim ersten Login ein.\n- Passkey-Pflicht (Zugriff → Sicherheit, 1.13): für alle Logins oder für gewählte Rollen nur noch\n Anmeldung und Bestätigung mit Passkey. Einschalten geht erst, wenn du selbst einen Passkey hast;\n bestehende Konten haben 3 Tage Zeit (siehe Passkey-Pflicht).\n- Vier-Augen-Prinzip (Zugriff → Sicherheit): Wer ein Protokoll angelegt od",
+   "heading": "Wer fehlt?",
+   "text": "Zugriff → Wer hat Zugriff (Recht «Benutzer & Rollen verwalten») zeigt alle Logins. Zwei\nFilter zeigen, wer eine Pflicht noch nicht erfüllt:\n- Ohne zweiten Faktor – aktive Logins, für die ein zweiter Faktor Pflicht ist (Organisation,\n Rolle oder Administrationsrechte) und die noch keinen eingerichtet haben. Wer den zweiten Faktor\n freiwillig weglässt, erscheint hier nicht.\n- Ohne Passkey – aktive Logins unter der Passkey-Pflicht (Administrationsrechte, gewählte Rollen\n oder alle Logins) ohne nutzbaren Passkey.\nDie Liste zeigt nur, ob jemand einen Faktor bzw. Passkey hat, keine Einzelheiten dazu. Auf der Seite\nSicherheit führt der Link Wer fehlt? bei der jeweiligen Stufe direkt zum passenden Filter.\nEin Klick auf eine Person öffnet ihre Personenseite.",
    "part": 0
   },
   {
@@ -3472,11 +3472,20 @@
    "anchor": "schutzregeln",
    "page_title": "Rollen & Berechtigungen",
    "heading": "Schutzregeln",
+   "text": "- Man kann nur Rollen vergeben, ändern oder anlegen, deren Berechtigungen man selbst hat, und nur\n Konten verwalten, die nicht mehr Rechte haben als man selbst. Dasselbe gilt für die\n Höchststufe: Wer selbst nur «intern» sieht, macht keine Rolle «vertraulich».\n- Eine Rolle von «vertraulich» herabsetzen hebt die damit verbundene MFA-Pflicht auf und verlangt\n darum eine Bestätigung im Vorgang.\n- Eine Organisation behält immer mindestens ein aktives Konto mit «Benutzer & Rollen verwalten».\n- Die eigene Benutzerverwaltung kann man sich nicht selbst entziehen; das macht ein anderer\n Administrator.\n- Wer eine Administrationsberechtigung hat, muss sich mit MFA anmelden – ohne Frist.\n- Eine Rolle kann zusätzlich «MFA für diese Rolle verlangen». Bestehende Konten haben dann 3 Tage\n Zeit zum Einrichten (siehe Zweiter Faktor), neue richten ihn beim ersten Login ein.\n- Passkey-Pflicht (Zugriff → Sicherheit, 1.13): für alle Logins oder für gewählte Rollen nur noch\n Anmeldung und Bestätigung mit Passkey. Einschalten geht erst, wenn du selbst einen Passkey hast;\n bestehende Konten haben 3 Tage Zeit (siehe Passkey-Pflicht).\n- Vier-Augen-Prinzip (Zugriff → Sicherheit): Wer ein Protokoll angelegt od",
+   "part": 0
+  },
+  {
+   "id": "rollen#schutzregeln#24",
+   "page": "benutzer/rollen/",
+   "anchor": "schutzregeln",
+   "page_title": "Rollen & Berechtigungen",
+   "heading": "Schutzregeln",
    "text": "er darin Inhalt\n geschrieben hat, kann es nicht selbst abschliessen; das macht eine andere Person mit «Protokolle\n freigeben». Bei einem automatisch angelegten Folgeprotokoll zählt nur, wer darin selbst schreibt.\n Vorab eingereichte Anliegen zählen nicht als Schreiben im Protokoll.\n- Rechteänderungen wirken sofort, auch in bereits geöffneten Sitzungen.",
    "part": 1
   },
   {
-   "id": "rollen#mandantenuebergreifend#24",
+   "id": "rollen#mandantenuebergreifend#25",
    "page": "benutzer/rollen/",
    "anchor": "mandantenuebergreifend",
    "page_title": "Rollen & Berechtigungen",
@@ -3485,7 +3494,7 @@
    "part": 0
   },
   {
-   "id": "rollen#faq#25",
+   "id": "rollen#faq#26",
    "page": "benutzer/rollen/",
    "anchor": "faq",
    "page_title": "Rollen & Berechtigungen",

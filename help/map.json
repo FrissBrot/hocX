@@ -482,6 +482,30 @@
       }
     },
     {
+      "id": "access_who_missing",
+      "kind": "action",
+      "route": "/users",
+      "title_key": "users.access.filterMfaMissing",
+      "permission": "access.manage",
+      "feature": null,
+      "docs": {
+        "page": "benutzer/rollen/",
+        "anchor": "wer-fehlt"
+      },
+      "hint": {
+        "de": "Wer fehlt? Logins, die den zweiten Faktor oder Passkey ihrer Pflicht noch nicht eingerichtet haben.",
+        "en": "Who is missing? Logins that have not yet set up the second factor or passkey they are required to have.",
+        "fr": "Qui manque ? Les connexions qui n'ont pas encore configuré le deuxième facteur ou la clé d'accès exigés.",
+        "it": "Chi manca? Accessi che non hanno ancora configurato il secondo fattore o la passkey richiesti."
+      },
+      "keywords": {
+        "de": "wer fehlt ohne zweiten faktor ohne passkey mfa fehlt pflicht nicht erfüllt",
+        "en": "who is missing without second factor without passkey mfa missing requirement",
+        "fr": "qui manque sans deuxième facteur sans clé d'accès mfa manquant obligation",
+        "it": "chi manca senza secondo fattore senza passkey mfa mancante obbligo"
+      }
+    },
+    {
       "id": "reading_circles.from_list",
       "kind": "action",
       "route": "/users/reading-circles",

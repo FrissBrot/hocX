@@ -336,6 +336,9 @@ export type TenantMfaPolicy = {
   capable_admins?: number;
   /** Laufende Passkey-Rücksetzungen (Notweg 1.15) */
   passkey_resets?: { user_id: string; display_name: string; link_pending: boolean; support_reset_due_at: string | null }[];
+  /** «Wer fehlt?» (1.16): Logins unter der Pflicht ohne zweiten Faktor bzw. ohne Passkey */
+  mfa_missing_user_ids?: string[];
+  passkey_missing_user_ids?: string[];
 };
 
 export type TenantSubscriptionFeature = {

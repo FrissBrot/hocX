@@ -150,7 +150,9 @@
     "title": "Qui a accès",
     "description": "Vue d'ensemble des connexions et invitations. Vous modifiez la connexion et les rôles d'une personne sur sa page sous « Membres ».",
     "filterAll": "Tous",
-    "filterMfaMissing": "MFA manquante",
+    "filterMfaMissing": "Sans deuxième facteur",
+    "filterPasskeyMissing": "Sans clé d'accès",
+    "whoMissing": "Qui manque ? ({count})",
     "empty": "Personne dans cette sélection.",
     "columns": {
       "person": "Personne",

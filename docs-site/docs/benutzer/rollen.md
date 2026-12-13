@@ -302,6 +302,21 @@ Regeln:
   Listenänderungen wirken nicht mehr auf dieses Protokoll
   (siehe [Stand beim Abschluss](protokolle.md#lesekreis-stand)).
 
+## Wer fehlt? {#wer-fehlt}
+
+**Zugriff** → **Wer hat Zugriff** (Recht «Benutzer & Rollen verwalten») zeigt alle Logins. Zwei
+Filter zeigen, wer eine Pflicht noch nicht erfüllt:
+
+- **Ohne zweiten Faktor** – aktive Logins, für die ein zweiter Faktor Pflicht ist (Organisation,
+  Rolle oder Administrationsrechte) und die noch keinen eingerichtet haben. Wer den zweiten Faktor
+  freiwillig weglässt, erscheint hier nicht.
+- **Ohne Passkey** – aktive Logins unter der Passkey-Pflicht (Administrationsrechte, gewählte Rollen
+  oder alle Logins) ohne nutzbaren Passkey.
+
+Die Liste zeigt nur, ob jemand einen Faktor bzw. Passkey hat, keine Einzelheiten dazu. Auf der Seite
+**Sicherheit** führt der Link **Wer fehlt?** bei der jeweiligen Stufe direkt zum passenden Filter.
+Ein Klick auf eine Person öffnet ihre Personenseite.
+
 ## Schutzregeln {#schutzregeln}
 
 - Man kann nur Rollen vergeben, ändern oder anlegen, deren Berechtigungen man selbst hat, und nur

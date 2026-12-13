@@ -150,7 +150,9 @@
     "title": "Wer hat Zugriff",
     "description": "Übersicht aller Logins und Einladungen. Logins und Rollen einer Person änderst du auf ihrer Personenseite unter «Mitglieder».",
     "filterAll": "Alle",
-    "filterMfaMissing": "MFA fehlt",
+    "filterMfaMissing": "Ohne zweiten Faktor",
+    "filterPasskeyMissing": "Ohne Passkey",
+    "whoMissing": "Wer fehlt? ({count})",
     "empty": "Niemand in dieser Auswahl.",
     "columns": {
       "person": "Person",
