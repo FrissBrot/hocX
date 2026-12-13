@@ -21,6 +21,7 @@ export const HELP_TARGETS = {
   "templates": { kind: "setting", route: "/templates" },
   "task_packages": { kind: "setting", route: "/task-packages" },
   "users": { kind: "setting", route: "/users" },
+  "access_security": { kind: "setting", route: "/users/security" },
   "reading_circles": { kind: "setting", route: "/users/reading-circles" },
   "reading_circles.from_list": { kind: "action", route: "/users/reading-circles" },
   "tenant_profile": { kind: "setting", route: "/tenant-settings" },

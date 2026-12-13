@@ -1,0 +1,227 @@
+/* Zugriff › Sicherheit (Design 1.16 «eine Seite, zwei Karten»): Stand-Kacheln, Stufen der Anmeldung,
+   Karte «Protokolle». Nur für /users/security geladen (app/users/security/layout.tsx). */
+
+.access-security-page {
+  max-width: 980px;
+}
+
+/* Stand oben: drei StatTile aus TenantMfaPolicy */
+.access-security-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+.access-security-tiles .stat-tile-value {
+  font-size: var(--text-lg);
+}
+.access-security-tiles .badge {
+  align-self: flex-start;
+}
+
+.access-security-card-head {
+  display: grid;
+  gap: 2px;
+}
+.access-security-card-head .section-title {
+  margin: 0;
+}
+.access-security-card-head p {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+/* Hinweis «nur eine Person hat Admin-Rechte» mit Knopf zu «Wer hat Zugriff» */
+.access-security-alert {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.access-security-alert .status-banner {
+  flex: 1 1 320px;
+  margin: 0;
+}
+
+/* Laufende Passkey-Rücksetzungen */
+.access-security-resets {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.access-security-resets-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.access-security-reset-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.access-security-reset {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--border);
+}
+.access-security-reset-main {
+  display: grid;
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+/* Stufen 1–3: je weiter unten, desto strenger */
+.access-security-tiers {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.access-security-tier {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: var(--space-4) 0;
+  border-top: 1px solid var(--border);
+}
+.access-security-tier:first-child {
+  padding-top: var(--space-1);
+  border-top: 0;
+}
+.access-security-tier-num {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+.access-security-tier-fixed .access-security-tier-num {
+  background: var(--neutral-bg);
+  color: var(--neutral-fg);
+}
+.access-security-tier-body {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.access-security-tier-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.access-security-tier-title {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+.access-security-tier-body .field-help,
+.access-security-tier-body .status-banner {
+  margin: 0;
+}
+
+/* Anteil Logins mit zweitem Faktor (solange er nicht für alle Pflicht ist) */
+.access-security-meter {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+}
+.access-security-meter-text {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+}
+.access-security-meter-text > span:first-child {
+  color: var(--muted);
+}
+.access-security-meter-bar {
+  width: 100%;
+  height: 6px;
+  accent-color: var(--success);
+}
+
+/* Karte «Protokolle»: Schalterzeilen mit Trennlinie, Abweichungen einklappbar */
+.access-security-rows {
+  display: grid;
+}
+.access-security-row {
+  padding: var(--space-4) 0;
+  border-top: 1px solid var(--border);
+}
+.access-security-row:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.access-security-row-note {
+  margin: 0 0 var(--space-3);
+}
+.access-security-deviations {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+.access-security-deviations-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.access-security-deviations-summary {
+  list-style: none;
+}
+.access-security-deviations-summary::-webkit-details-marker {
+  display: none;
+}
+.access-security-deviations-summary::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  margin-right: var(--space-1);
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: rotate(-45deg);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.access-security-deviations[open] > .access-security-deviations-summary::before {
+  transform: rotate(45deg);
+}
+.access-security-deviations-summary:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+.access-security-deviations-title {
+  font-weight: 600;
+}
+.access-security-deviations-summary .field-help {
+  flex-basis: 100%;
+}
+
+@media (max-width: 640px) {
+  .access-security-tiles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .access-security-tier {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .access-security-tier-num {
+    display: none;
+  }
+}
