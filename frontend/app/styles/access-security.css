@@ -1,0 +1,227 @@
+/* Zugriff › Sicherheit (Design 1.16 «eine Seite, zwei Karten»): Stand-Kacheln, Stufen der Anmeldung,
+   Karte «Protokolle». Nur für /users/security geladen (app/users/security/layout.tsx). */
+
+.acsec-page {
+  max-width: 980px;
+}
+
+/* Stand oben: drei StatTile aus TenantMfaPolicy */
+.acsec-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+.acsec-tiles .stat-tile-value {
+  font-size: var(--text-lg);
+}
+.acsec-tiles .badge {
+  align-self: flex-start;
+}
+
+.acsec-card-head {
+  display: grid;
+  gap: 2px;
+}
+.acsec-card-head .section-title {
+  margin: 0;
+}
+.acsec-card-head p {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+/* Hinweis «nur eine Person hat Admin-Rechte» mit Knopf zu «Wer hat Zugriff» */
+.acsec-alert {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.acsec-alert .status-banner {
+  flex: 1 1 320px;
+  margin: 0;
+}
+
+/* Laufende Passkey-Rücksetzungen */
+.acsec-resets {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.acsec-resets-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.acsec-reset-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.acsec-reset {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--border);
+}
+.acsec-reset-main {
+  display: grid;
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+/* Stufen 1–3: je weiter unten, desto strenger */
+.acsec-tiers {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.acsec-tier {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: var(--space-4) 0;
+  border-top: 1px solid var(--border);
+}
+.acsec-tier:first-child {
+  padding-top: var(--space-1);
+  border-top: 0;
+}
+.acsec-tier-num {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+.acsec-tier-fixed .acsec-tier-num {
+  background: var(--neutral-bg);
+  color: var(--neutral-fg);
+}
+.acsec-tier-body {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.acsec-tier-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.acsec-tier-title {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+.acsec-tier-body .field-help,
+.acsec-tier-body .status-banner {
+  margin: 0;
+}
+
+/* Anteil Logins mit zweitem Faktor (solange er nicht für alle Pflicht ist) */
+.acsec-meter {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+}
+.acsec-meter-text {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+}
+.acsec-meter-text > span:first-child {
+  color: var(--muted);
+}
+.acsec-meter-bar {
+  width: 100%;
+  height: 6px;
+  accent-color: var(--success);
+}
+
+/* Karte «Protokolle»: Schalterzeilen mit Trennlinie, Abweichungen einklappbar */
+.acsec-rows {
+  display: grid;
+}
+.acsec-row {
+  padding: var(--space-4) 0;
+  border-top: 1px solid var(--border);
+}
+.acsec-row:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.acsec-row-note {
+  margin: 0 0 var(--space-3);
+}
+.acsec-deviations {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+.acsec-deviations-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.acsec-deviations-summary {
+  list-style: none;
+}
+.acsec-deviations-summary::-webkit-details-marker {
+  display: none;
+}
+.acsec-deviations-summary::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  margin-right: var(--space-1);
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: rotate(-45deg);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.acsec-deviations[open] > .acsec-deviations-summary::before {
+  transform: rotate(45deg);
+}
+.acsec-deviations-summary:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+.acsec-deviations-title {
+  font-weight: 600;
+}
+.acsec-deviations-summary .field-help {
+  flex-basis: 100%;
+}
+
+@media (max-width: 640px) {
+  .acsec-tiles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .acsec-tier {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .acsec-tier-num {
+    display: none;
+  }
+}
