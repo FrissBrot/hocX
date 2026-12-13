@@ -51,3 +51,52 @@ def test_attendance_broadcast_uses_public_ids_and_config_version(db, monkeypatch
     assert message["patch"]["config_version"] == read.config_version
     entries = message["patch"]["configuration_snapshot_json"]["attendance_entries"]
     assert entries[0]["participant_id"] == str(participant.public_id)  # keine interne ID
+
+
+def test_block_title_patch_broadcasts_new_title(db, monkeypatch):
+    """1.16 Titel am Ort ändern: der neue Blocktitel geht mit dem field_update an offene Editoren
+    und gilt nur in diesem Protokoll (Momentaufnahme)."""
+    fake = _FakeRedis()
+    monkeypatch.setattr("app.core.redis_client.get_redis_sync", lambda: fake)
+    monkeypatch.setattr(protocol_elements, "_ensure_block_not_locked_by_other", lambda *args: None)
+    tenant = make_tenant(db)
+    template = make_template(db, tenant.id)
+    protocol = make_protocol(db, tenant.id, template.id, status="geplant")
+    element = make_protocol_element(db, protocol.id)
+    block = make_protocol_element_block(db, element.id, configuration_snapshot_json={}, element_type_code="text")
+    user = make_current_user(tenant.id)
+
+    from app.schemas.protocol import ProtocolElementBlockUpdate
+
+    read = protocol_elements.patch_protocol_element_block(
+        block.public_id, ProtocolElementBlockUpdate(block_title_snapshot="Lokal neu"), db=db, user=user
+    )
+    assert read.block_title_snapshot == "Lokal neu"
+    _channel, message = fake.published[-1]
+    assert message["field_key"] == f"block-{block.public_id}"
+    assert message["patch"]["block_title_snapshot"] == "Lokal neu"
+
+
+def test_block_title_patch_rejected_on_finalized_protocol(db, monkeypatch):
+    """Abgeschlossene Protokolle: kein Umbenennen (409 wie alle Blockänderungen), nichts verteilt."""
+    import pytest
+    from fastapi import HTTPException
+
+    from app.schemas.protocol import ProtocolElementBlockUpdate
+
+    fake = _FakeRedis()
+    monkeypatch.setattr("app.core.redis_client.get_redis_sync", lambda: fake)
+    monkeypatch.setattr(protocol_elements, "_ensure_block_not_locked_by_other", lambda *args: None)
+    tenant = make_tenant(db)
+    template = make_template(db, tenant.id)
+    protocol = make_protocol(db, tenant.id, template.id, status="abgeschlossen")
+    element = make_protocol_element(db, protocol.id)
+    block = make_protocol_element_block(db, element.id, configuration_snapshot_json={}, element_type_code="text")
+    user = make_current_user(tenant.id)
+
+    with pytest.raises(HTTPException) as exc:
+        protocol_elements.patch_protocol_element_block(
+            block.public_id, ProtocolElementBlockUpdate(block_title_snapshot="Neu"), db=db, user=user
+        )
+    assert exc.value.status_code == 409
+    assert fake.published == []
