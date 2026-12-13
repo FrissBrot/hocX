@@ -1692,10 +1692,57 @@
   opacity: 0.5;
 }
 
+/* Automatischer Prüfvermerk: anklickbar (wählt ihn, Optionen rechts), sonst wie ein Element */
 .studio-auto-verify {
+  position: relative;
+  display: block;
   flex: none;
+  width: 100%;
   margin-top: 1.2em;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
   opacity: 0.7;
+  outline: 1px dashed transparent;
+  outline-offset: 1px;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.studio-auto-verify:hover {
+  opacity: 1;
+  outline-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.studio-auto-verify:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+}
+
+.studio-auto-verify-selected,
+.studio-auto-verify-selected:hover {
+  opacity: 1;
+  outline: 2px solid var(--accent);
+}
+
+/* Optionen des Prüfvermerks: Herkunft (Erscheinungsbild oder Vorlage) und Zurücksetzen */
+.studio-verify-options {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.studio-verify-source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Unteroptionen unter einer Checkbox (nur sichtbar, wenn sie an ist) */
+.studio-check-indent {
+  padding-left: var(--space-5);
 }
 
 /* Seitenverankerte Ebenen (Typst: place relativ zur Seitenecke) */

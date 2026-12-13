@@ -14,6 +14,7 @@ import { AssetPicker } from "@/components/documents/asset-picker";
 import { ComponentParamForm } from "@/components/documents/designer/component-params";
 import { diagnosticsFor, modeAllows, useDesigner, useSelectedNode } from "@/components/documents/designer/designer-context";
 import { BindingSelect, BorderField, CheckField, ColorField, ConditionEditor, Field, LengthField, NumberField, SpacingField, TextContentEditor, TextStyleFields } from "@/components/documents/designer/fields";
+import { VerifyOptionsFields } from "@/components/documents/designer/verify-options";
 import { StudioIcon } from "@/components/documents/designer/studio-icons";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { useConfirm } from "@/contexts/confirm-context";
@@ -322,13 +323,7 @@ export function PropertiesPanel() {
           </>
         );
       case "verify":
-        return (
-          <>
-            <CheckField label={t("props.verifyUrl")} checked={node.show_url !== false} onChange={(show_url) => change({ show_url })} />
-            <CheckField label={t("props.verifyId")} checked={node.show_id !== false} onChange={(show_id) => change({ show_id })} />
-            <CheckField label={t("props.verifyQr")} checked={node.show_qr === true} onChange={(show_qr) => change({ show_qr })} />
-          </>
-        );
+        return <VerifyOptionsFields value={{ show_url: node.show_url !== false, show_id: node.show_id !== false, show_qr: node.show_qr === true }} onChange={(patch) => change(patch)} />;
       case "watermark":
         return (
           <>
