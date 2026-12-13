@@ -583,7 +583,7 @@
    "anchor": "vertraulich",
    "page_title": "Benachrichtigungen",
    "heading": "Vertrauliche Inhalte",
-   "text": "Betrifft eine Mitteilung etwas «Vertrauliches» – eine Aufgabe oder Busse aus einem vertraulichen\nProtokoll, eine vertrauliche Abgabe oder einen vertraulichen Termin –, steht in der E-Mail kein\nInhalt: kein Titel, kein Name, kein Betrag und kein Datum. Die Mail heisst dann «Neue Mitteilung»\nund enthält nur den Hinweis, dass es eine Neuigkeit zu einem vertraulichen Inhalt gibt, und den\nKnopf In hocX öffnen. Den Inhalt siehst du nach der Anmeldung in hocX – sofern deine Rolle\n«Vertraulich» sieht und du mit dem zweiten Faktor angemeldet bist. Kommen mehrere Mitteilungen in\neiner Mail zusammen und ist eine davon vertraulich, ist die ganze Mail so gekürzt.\nAuch in der Glocke (Benachrichtigungen in hocX) stehen zu vertraulichen Inhalten nur kurze\nEinträge wie «Neue Pendenz (vertraulich)» ohne Titel. Wird etwas nachträglich auf «Vertraulich»\ngestellt, verschwinden Titel und Inhalt auch aus den bisherigen Einträgen.",
+   "text": "Betrifft eine Mitteilung etwas «Vertrauliches» – eine Aufgabe oder Busse aus einem vertraulichen\nProtokoll, eine vertrauliche Abgabe oder einen vertraulichen Termin –, steht in der E-Mail kein\nInhalt: kein Titel, kein Name, kein Betrag und kein Datum. Die Mail heisst dann «Neue Mitteilung»\nund enthält nur den Hinweis, dass es eine Neuigkeit zu einem vertraulichen Inhalt gibt, und den\nKnopf In hocX öffnen. Den Inhalt siehst du nach der Anmeldung in hocX – sofern deine Rolle\n«Vertraulich» sieht und du mit dem zweiten Faktor angemeldet bist. Kommen mehrere Mitteilungen in\neiner Mail zusammen und ist eine davon vertraulich, ist die ganze Mail so gekürzt.\nAuch in der Glocke (Benachrichtigungen in hocX) stehen zu vertraulichen Inhalten nur kurze\nEinträge wie «Neue Pendenz (vertraulich)» ohne Titel. Wird etwas nachträglich auf «Vertraulich»\ngestellt, verschwinden Titel und Inhalt auch aus den bisherigen Einträgen. Wird die Stufe später\nwieder gesenkt, bleiben diese Einträge neutral; neue Mitteilungen zeigen wieder den vollen Inhalt.",
    "part": 0
   },
   {
@@ -1456,7 +1456,7 @@
    "anchor": "echtheit-eines-dokuments-prufen",
    "page_title": "Echtheit prüfen",
    "heading": "Echtheit eines Dokuments prüfen",
-   "text": "1. Den QR-Code auf der letzten Seite scannen oder die Adresse aus der Fusszeile öffnen\n (…/verify).\n2. Die PDF-Datei auf der Prüfseite ablegen oder auswählen.\n3. Das Ergebnis erscheint sofort.\nDie Datei wird nicht hochgeladen. Der Browser berechnet den Fingerabdruck selbst und schickt\nnur diesen zur Prüfung. Ist die Datei kein Original, schickt er zusätzlich die Dokument-ID und je\nSeite einen Fingerabdruck des Texts (siehe unten), nie den Text selbst. hocX speichert weder\nFingerabdrücke noch IP-Adresse der Prüfung.\n · Ergebnis · Bedeutung · \n · Original · Die Datei ist eine unveränderte Kopie eines Dokuments aus hocX. Angezeigt werden Dokumenttyp, Titel, Status (z. B. Entwurf, Abgeschlossen), Version, Dokument-ID und Erstellungsdatum. · \n · Neuere Version vorhanden · Nur bei Protokollen: Es gibt eine neuere Version (z. B. v1.3). Der Inhalt wird nicht gezeigt. · \n · Gehört zu einem anderen Dokument · Die Datei ist echt, passt aber nicht zum gescannten QR-Code. · \n · Neu gespeichert – Text unverändert · Kein Original, aber die Datei gehört zu einem hocX-Dokument, und der Text aller Seiten stimmt überein. Typisch nach «Drucken als PDF» oder Speichern auf dem Handy. · \n · Verändert · D",
+   "text": "1. Den QR-Code auf der letzten Seite scannen oder die Adresse aus der Fusszeile öffnen\n (…/verify).\n2. Die PDF-Datei auf der Prüfseite ablegen oder auswählen.\n3. Das Ergebnis erscheint sofort.\nDie Datei wird nicht hochgeladen. Der Browser berechnet den Fingerabdruck selbst und schickt\nnur diesen zur Prüfung. Ist die Datei kein Original, schickt er zusätzlich die Dokument-ID und je\nSeite einen Fingerabdruck des Texts (siehe unten), nie den Text selbst. hocX speichert weder\nFingerabdrücke noch IP-Adresse der Prüfung.\n · Ergebnis · Bedeutung · \n · Original · Die Datei ist eine unveränderte Kopie eines Dokuments aus hocX. Angezeigt werden Dokumenttyp, Titel, Status (z. B. Entwurf, Abgeschlossen), Version, Dokument-ID und Erstellungsdatum. Bei vertraulichen Dokumenten bestätigt die Prüfung nur die Echtheit: Titel, Status, Version und Datum erscheinen nicht. · \n · Neuere Version vorhanden · Nur bei Protokollen: Es gibt eine neuere Version (z. B. v1.3). Der Inhalt wird nicht gezeigt. · \n · Gehört zu einem anderen Dokument · Die Datei ist echt, passt aber nicht zum gescannten QR-Code. · \n · Neu gespeichert – Text unverändert · Kein Original, aber die Datei gehört zu einem hocX-Dokument, un",
    "part": 0
   },
   {
@@ -1465,7 +1465,7 @@
    "anchor": "echtheit-eines-dokuments-prufen",
    "page_title": "Echtheit prüfen",
    "heading": "Echtheit eines Dokuments prüfen",
-   "text": "ie Datei gehört zu einem hocX-Dokument, aber die genannten Seiten (oder die Seitenzahl) weichen vom Original ab. · \n · Nicht gefunden · Die Datei stammt nicht aus hocX oder enthält keine lesbare Dokument-ID. · \n Erneutes Speichern, «Drucken als PDF», Komprimieren oder das Ausfüllen von Formularfeldern\n verändert die Datei, auch wenn der Inhalt gleich aussieht. Die Prüfseite ordnet solche Dateien\n über die Dokument-ID zu und vergleicht Seite für Seite den Text. Gleicher Text bestätigt die\n Echtheit aber nicht: Das Aussehen kann trotzdem verändert sein. Als Original gilt nur die\n unveränderte Datei.",
+   "text": "d der Text aller Seiten stimmt überein. Typisch nach «Drucken als PDF» oder Speichern auf dem Handy. · \n · Verändert · Die Datei gehört zu einem hocX-Dokument, aber die genannten Seiten (oder die Seitenzahl) weichen vom Original ab. · \n · Nicht gefunden · Die Datei stammt nicht aus hocX oder enthält keine lesbare Dokument-ID. · \n Erneutes Speichern, «Drucken als PDF», Komprimieren oder das Ausfüllen von Formularfeldern\n verändert die Datei, auch wenn der Inhalt gleich aussieht. Die Prüfseite ordnet solche Dateien\n über die Dokument-ID zu und vergleicht Seite für Seite den Text. Gleicher Text bestätigt die\n Echtheit aber nicht: Das Aussehen kann trotzdem verändert sein. Als Original gilt nur die\n unveränderte Datei.",
    "part": 1
   },
   {
@@ -3094,11 +3094,20 @@
    "anchor": "sitzung",
    "page_title": "Protokolle",
    "heading": "Anwesenheit, Todos und Anliegen",
-   "text": "- Anwesenheit: Ein Klick auf eine Person schaltet zum nächsten Status, langes Drücken öffnet\n die Auswahl. Mit Tab zur Person springen und mit den Tasten 1–4 den Status direkt setzen.\n «Übrige auf anwesend» setzt alle noch offenen Personen. Ist für unentschuldigtes Fehlen eine\n Busse hinterlegt, entsteht sie automatisch (siehe Todos und\n Finanzen). Die Liste gehört seit 1.16 zum Termin des Protokolls\n (Anwesenheit am Termin): Wer sich vorab abgemeldet hat, steht beim\n Öffnen schon als «entschuldigt» da, mit dem Vermerk «Abgemeldet am …» bzw. «Verspätet\n abgemeldet». Mehrere Anwesenheitsblöcke zeigen dieselbe Liste; eine eingebettete Anwesenheit\n in einer Matrix-Spalte mit genau einem Termin gehört zu diesem Termin.\n- Todos: In Todo-Bausteinen (abhaken geht direkt, alles andere nach Bearbeiten) oder über\n die Schublade Pendenz – mit Punkt («Zu Punkt»), Verantwortlichen, Fälligkeit, Busse und\n optional Abgabe. Offene Todos werden beim Abschliessen gemeldet.\n- Anliegen: Über die Schublade Anliegen erfasst, erscheinen sie direkt unter dem gewählten\n Traktandum. Details: Anliegen.",
+   "text": "- Anwesenheit: Ein Klick auf eine Person schaltet zum nächsten Status, langes Drücken öffnet\n die Auswahl. Mit Tab zur Person springen und mit den Tasten 1–4 den Status direkt setzen.\n «Übrige auf anwesend» setzt alle noch offenen Personen. Ist für unentschuldigtes Fehlen eine\n Busse hinterlegt, entsteht sie automatisch (siehe Todos und\n Finanzen). Die Liste gehört seit 1.16 zum Termin des Protokolls\n (Anwesenheit am Termin): Wer sich vorab abgemeldet hat, steht beim\n Öffnen schon als «entschuldigt» da, mit dem Vermerk «Abgemeldet am …» bzw. «Verspätet\n abgemeldet». Mehrere Anwesenheitsblöcke zeigen dieselbe Liste; eine eingebettete Anwesenheit\n in einer Matrix-Spalte mit genau einem Termin gehört zu diesem Termin.\n- Todos: In Todo-Bausteinen (abhaken geht direkt, alles andere nach Bearbeiten) oder über\n die Schublade Pendenz – mit Punkt («Zu Punkt»), Verantwortlichen, Fälligkeit, Busse und\n optional Abgabe. Offene Todos werden beim Abschliessen gemeldet.\n- So sieht ein Pendenzen-Block aus (seit 1.16): oben «X offen · Y erledigt», darunter je\n Pendenz ein Kreis zum Abhaken, die Aufgabe und zwei Chips – Person und Fälligkeit. Nach\n Bearbeiten wird die Aufgabe per Klick zum Textfeld;",
    "part": 0
   },
   {
-   "id": "protokolle#tastatur#11",
+   "id": "protokolle#sitzung#11",
+   "page": "benutzer/protokolle/",
+   "anchor": "sitzung",
+   "page_title": "Protokolle",
+   "heading": "Anwesenheit, Todos und Anliegen",
+   "text": " ein Klick auf die Person oder die\n Fälligkeit öffnet die Auswahl (das freie Datum steht im Fälligkeitsmenü). Überfällige Fälligkeiten\n sind rot, bald fällige gelb; erledigte zeigen «Erledigt TT.MM.». Das Papierkorb-Symbol\n (Pendenz löschen) und das ⋯-Menü (z. B. «Als Abgabe einsammeln») erscheinen beim Darüberfahren\n oder wenn du mit Tab in die Zeile kommst. Pendenz hinzufügen öffnet die Eingabezeile; Enter\n oder Hinzufügen legt an, die Zeile bleibt für die nächste offen. Sieht eine Person ihre\n Pendenzen erst nach dem Abschluss, steht das einmal unter der Liste (Uhr-Symbol), nicht in jeder\n Zeile.\n- Anliegen: Über die Schublade Anliegen erfasst, erscheinen sie direkt unter dem gewählten\n Traktandum. Details: Anliegen.",
+   "part": 1
+  },
+  {
+   "id": "protokolle#tastatur#12",
    "page": "benutzer/protokolle/",
    "anchor": "tastatur",
    "page_title": "Protokolle",
@@ -3107,7 +3116,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#traktanden#12",
+   "id": "protokolle#traktanden#13",
    "page": "benutzer/protokolle/",
    "anchor": "traktanden",
    "page_title": "Protokolle",
@@ -3116,7 +3125,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#traktanden#13",
+   "id": "protokolle#traktanden#14",
    "page": "benutzer/protokolle/",
    "anchor": "traktanden",
    "page_title": "Protokolle",
@@ -3125,7 +3134,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#vorlage-neu-laden#14",
+   "id": "protokolle#vorlage-neu-laden#15",
    "page": "benutzer/protokolle/",
    "anchor": "vorlage-neu-laden",
    "page_title": "Protokolle",
@@ -3134,7 +3143,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#mehrbenutzer#15",
+   "id": "protokolle#mehrbenutzer#16",
    "page": "benutzer/protokolle/",
    "anchor": "mehrbenutzer",
    "page_title": "Protokolle",
@@ -3143,7 +3152,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#mehrbenutzer#16",
+   "id": "protokolle#mehrbenutzer#17",
    "page": "benutzer/protokolle/",
    "anchor": "mehrbenutzer",
    "page_title": "Protokolle",
@@ -3152,7 +3161,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#mehrbenutzer#17",
+   "id": "protokolle#mehrbenutzer#18",
    "page": "benutzer/protokolle/",
    "anchor": "mehrbenutzer",
    "page_title": "Protokolle",
@@ -3161,7 +3170,7 @@
    "part": 2
   },
   {
-   "id": "protokolle#pdf#18",
+   "id": "protokolle#pdf#19",
    "page": "benutzer/protokolle/",
    "anchor": "pdf",
    "page_title": "Protokolle",
@@ -3170,7 +3179,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#design#19",
+   "id": "protokolle#design#20",
    "page": "benutzer/protokolle/",
    "anchor": "design",
    "page_title": "Protokolle",
@@ -3179,7 +3188,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#design#20",
+   "id": "protokolle#design#21",
    "page": "benutzer/protokolle/",
    "anchor": "design",
    "page_title": "Protokolle",
@@ -3188,7 +3197,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#klassifizierung#21",
+   "id": "protokolle#klassifizierung#22",
    "page": "benutzer/protokolle/",
    "anchor": "klassifizierung",
    "page_title": "Protokolle",
@@ -3197,7 +3206,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#klassifizierung#22",
+   "id": "protokolle#klassifizierung#23",
    "page": "benutzer/protokolle/",
    "anchor": "klassifizierung",
    "page_title": "Protokolle",
@@ -3206,7 +3215,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#historisch#23",
+   "id": "protokolle#historisch#24",
    "page": "benutzer/protokolle/",
    "anchor": "historisch",
    "page_title": "Protokolle",
@@ -3215,7 +3224,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#loeschen#24",
+   "id": "protokolle#loeschen#25",
    "page": "benutzer/protokolle/",
    "anchor": "loeschen",
    "page_title": "Protokolle",
@@ -3224,7 +3233,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#rechte#25",
+   "id": "protokolle#rechte#26",
    "page": "benutzer/protokolle/",
    "anchor": "rechte",
    "page_title": "Protokolle",
@@ -3233,7 +3242,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#rechte#26",
+   "id": "protokolle#rechte#27",
    "page": "benutzer/protokolle/",
    "anchor": "rechte",
    "page_title": "Protokolle",
@@ -3242,7 +3251,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#lesekreis-stand#27",
+   "id": "protokolle#lesekreis-stand#28",
    "page": "benutzer/protokolle/",
    "anchor": "lesekreis-stand",
    "page_title": "Protokolle",
@@ -3251,7 +3260,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#lesekreis-stand#28",
+   "id": "protokolle#lesekreis-stand#29",
    "page": "benutzer/protokolle/",
    "anchor": "lesekreis-stand",
    "page_title": "Protokolle",
@@ -3260,7 +3269,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#faq#29",
+   "id": "protokolle#faq#30",
    "page": "benutzer/protokolle/",
    "anchor": "faq",
    "page_title": "Protokolle",
@@ -3310,11 +3319,38 @@
    "anchor": "klassifizierung",
    "page_title": "Rollen & Berechtigungen",
    "heading": "Klassifizierung und Höchststufe",
-   "text": " Bussen oder Ein- und Austritten werden beim Abschliessen automatisch «vertraulich»\n (siehe Protokolle › Klassifizierung).\n Die Organisation kann einmal erlauben, dass solche Protokolle trotzdem «intern» bleiben dürfen; danach\n stellt man das je Sitzungsvorlage ein. Beides dürfen nur Konten, die selbst «vertraulich» sehen,\n mit Bestätigung im Vorgang. Wird die Erlaubnis der Organisation wieder ausgeschaltet, gilt die\n Ausnahme in keiner Vorlage mehr. Was streng vertrauliche Daten enthält, bleibt immer streng\n vertraulich.\n Seit 1.15 tragen Protokolle ihre Stufe sichtbar und wählbar (siehe\n Protokolle › Klassifizierung); Exporte mit vertraulichen Daten\n entstehen nur für Konten, die «vertraulich» sehen. Dateien und Termine zeigen ihre Stufe erst,\n wenn alle Wege, auf denen sie hocX verlassen können (Links, Kalender, Mails, Claude), sie auch\n beachten.",
+   "text": " Bussen oder Ein- und Austritten werden beim Abschliessen automatisch «vertraulich»\n (siehe Protokolle › Klassifizierung).\n Die Organisation kann einmal erlauben, dass solche Protokolle trotzdem «intern» bleiben dürfen; danach\n stellt man das je Sitzungsvorlage ein. Beides dürfen nur Konten, die selbst «vertraulich» sehen,\n mit Bestätigung im Vorgang. Wird die Erlaubnis der Organisation wieder ausgeschaltet, gilt die\n Ausnahme in keiner Vorlage mehr. Was streng vertrauliche Daten enthält, bleibt immer streng\n vertraulich.",
    "part": 1
   },
   {
-   "id": "rollen#berechtigungen#5",
+   "id": "rollen#verschluesselt-herunterladen#5",
+   "page": "benutzer/rollen/",
+   "anchor": "verschluesselt-herunterladen",
+   "page_title": "Rollen & Berechtigungen",
+   "heading": "Vertrauliches herunterladen",
+   "text": "Vertrauliche Dateien, Fotos, Belege, Abgaben und Protokoll-PDFs lassen sich in hocX ansehen, aber\nnur verschlüsselt herunterladen. Statt des Downloads öffnet hocX die Seite Vertrauliche Datei\nherunterladen: Du legst ein Passwort fest (mindestens 12 Zeichen, zweimal eingeben) und wählst\nbei PDFs das Format:\n- PDF mit Passwort – öffnet sich in jedem PDF-Programm nach Eingabe des Passworts. Die\n Echtheitsprüfung erkennt diese Kopie nicht (sie ist eine neue Datei).\n- ZIP mit Passwort – enthält das unveränderte PDF; nach dem Entpacken lässt es sich über die\n Echtheitsprüfung prüfen. Öffnen z. B. mit 7-Zip (Windows), Keka (macOS) oder WinRAR.\nAlle anderen Dateien und «Alle Dateien als ZIP» kommen als ZIP mit Passwort (AES-256). Mit\nVerschlüsselt herunterladen schliesst du ab. hocX speichert das Passwort nicht – ohne Passwort\nlässt sich die Datei nicht mehr öffnen. Gib es nur an Personen weiter, die den Inhalt sehen dürfen.\n- Mehrfachauswahl in Fotos: vertrauliche Fotos werden beim Herunterladen übersprungen; öffne sie\n einzeln.\n- Exporte im Document Studio: CSV und Excel vertraulicher Dokumente (z. B. die Abrechnung je\n Termin) entstehen nur mit Passwort; das Abwählen der Verschlüsselung",
+   "part": 0
+  },
+  {
+   "id": "rollen#verschluesselt-herunterladen#6",
+   "page": "benutzer/rollen/",
+   "anchor": "verschluesselt-herunterladen",
+   "page_title": "Rollen & Berechtigungen",
+   "heading": "Vertrauliches herunterladen",
+   "text": ", ICS und Text sind dann\n nicht möglich. Im Exportverlauf steht bei vertraulichen PDFs zusätzlich Verschlüsselt\n herunterladen.\n- Belege als ZIP waren schon immer verschlüsselt.\n- Ansehen bleibt möglich: PDFs und Bilder öffnen sich für berechtigte Personen weiterhin im\n Browser. Was du dort über die Speichern-Funktion des Browsers sicherst, ist nicht verschlüsselt –\n nutze dafür die Knöpfe zum Herunterladen in hocX. Die Vorschau im Document Studio bietet bei\n vertraulichen Inhalten kein PDF zum Herunterladen an; erzeuge das PDF und lade es im Exportverlauf\n verschlüsselt herunter.",
+   "part": 1
+  },
+  {
+   "id": "rollen#stufe-senken#7",
+   "page": "benutzer/rollen/",
+   "anchor": "stufe-senken",
+   "page_title": "Rollen & Berechtigungen",
+   "heading": "Stufe senken",
+   "text": "Für Protokolle, Dateien, Alben, Abgaben und Termine gilt beim Senken dieselbe Regel: das\nBearbeiten-Recht für die Art, eine Begründung, eine Anmeldung mit zweitem Faktor und eine\nfrische Bestätigung. Jede Änderung der Stufe steht mit Begründung im Audit-Protokoll. Die\nStandardstufe einer Sitzungsvorlage ist eine Einstellung für künftige Protokolle: dort genügt die\nfrische Bestätigung, eine Begründung ist nicht nötig.\nWurde etwas auf «Vertraulich» gestellt, sind Titel und Inhalt in bisherigen Einträgen der Glocke\nneutral. Beim Senken werden diese Einträge nicht wiederhergestellt; neue Mitteilungen zeigen\nwieder den vollen Inhalt.\n Seit 1.15 tragen Protokolle ihre Stufe sichtbar und wählbar (siehe\n Protokolle › Klassifizierung); Exporte mit vertraulichen Daten\n entstehen nur für Konten, die «vertraulich» sehen. Dateien und Termine zeigen ihre Stufe erst,\n wenn alle Wege, auf denen sie hocX verlassen können (Links, Kalender, Mails, Claude), sie auch\n beachten.",
+   "part": 0
+  },
+  {
+   "id": "rollen#berechtigungen#8",
    "page": "benutzer/rollen/",
    "anchor": "berechtigungen",
    "page_title": "Rollen & Berechtigungen",
@@ -3323,7 +3359,7 @@
    "part": 0
   },
   {
-   "id": "rollen#berechtigungen#6",
+   "id": "rollen#berechtigungen#9",
    "page": "benutzer/rollen/",
    "anchor": "berechtigungen",
    "page_title": "Rollen & Berechtigungen",
@@ -3332,7 +3368,7 @@
    "part": 1
   },
   {
-   "id": "rollen#berechtigungen#7",
+   "id": "rollen#berechtigungen#10",
    "page": "benutzer/rollen/",
    "anchor": "berechtigungen",
    "page_title": "Rollen & Berechtigungen",
@@ -3341,7 +3377,7 @@
    "part": 2
   },
   {
-   "id": "rollen#berechtigungen#8",
+   "id": "rollen#berechtigungen#11",
    "page": "benutzer/rollen/",
    "anchor": "berechtigungen",
    "page_title": "Rollen & Berechtigungen",
@@ -3350,7 +3386,7 @@
    "part": 3
   },
   {
-   "id": "rollen#vorlagen#9",
+   "id": "rollen#vorlagen#12",
    "page": "benutzer/rollen/",
    "anchor": "vorlagen",
    "page_title": "Rollen & Berechtigungen",
@@ -3359,7 +3395,7 @@
    "part": 0
   },
   {
-   "id": "rollen#vorlagen#10",
+   "id": "rollen#vorlagen#13",
    "page": "benutzer/rollen/",
    "anchor": "vorlagen",
    "page_title": "Rollen & Berechtigungen",
@@ -3368,7 +3404,7 @@
    "part": 1
   },
   {
-   "id": "rollen#ansehen-als#11",
+   "id": "rollen#ansehen-als#14",
    "page": "benutzer/rollen/",
    "anchor": "ansehen-als",
    "page_title": "Rollen & Berechtigungen",
@@ -3377,7 +3413,7 @@
    "part": 0
   },
   {
-   "id": "rollen#ansehen-als#12",
+   "id": "rollen#ansehen-als#15",
    "page": "benutzer/rollen/",
    "anchor": "ansehen-als",
    "page_title": "Rollen & Berechtigungen",
@@ -3386,7 +3422,7 @@
    "part": 1
   },
   {
-   "id": "rollen#lesekreise#13",
+   "id": "rollen#lesekreise#16",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise",
    "page_title": "Rollen & Berechtigungen",
@@ -3395,7 +3431,7 @@
    "part": 0
   },
   {
-   "id": "rollen#lesekreise#14",
+   "id": "rollen#lesekreise#17",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise",
    "page_title": "Rollen & Berechtigungen",
@@ -3404,7 +3440,7 @@
    "part": 1
   },
   {
-   "id": "rollen#lesekreise-aus-listen#15",
+   "id": "rollen#lesekreise-aus-listen#18",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise-aus-listen",
    "page_title": "Rollen & Berechtigungen",
@@ -3413,7 +3449,7 @@
    "part": 0
   },
   {
-   "id": "rollen#lesekreise-aus-listen#16",
+   "id": "rollen#lesekreise-aus-listen#19",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise-aus-listen",
    "page_title": "Rollen & Berechtigungen",
@@ -3422,7 +3458,7 @@
    "part": 1
   },
   {
-   "id": "rollen#lesekreise-aus-listen#17",
+   "id": "rollen#lesekreise-aus-listen#20",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise-aus-listen",
    "page_title": "Rollen & Berechtigungen",
@@ -3431,7 +3467,7 @@
    "part": 2
   },
   {
-   "id": "rollen#lesekreise-aus-listen#18",
+   "id": "rollen#lesekreise-aus-listen#21",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise-aus-listen",
    "page_title": "Rollen & Berechtigungen",
@@ -3440,7 +3476,7 @@
    "part": 3
   },
   {
-   "id": "rollen#schutzregeln#19",
+   "id": "rollen#schutzregeln#22",
    "page": "benutzer/rollen/",
    "anchor": "schutzregeln",
    "page_title": "Rollen & Berechtigungen",
@@ -3449,7 +3485,7 @@
    "part": 0
   },
   {
-   "id": "rollen#schutzregeln#20",
+   "id": "rollen#schutzregeln#23",
    "page": "benutzer/rollen/",
    "anchor": "schutzregeln",
    "page_title": "Rollen & Berechtigungen",
@@ -3458,7 +3494,7 @@
    "part": 1
   },
   {
-   "id": "rollen#mandantenuebergreifend#21",
+   "id": "rollen#mandantenuebergreifend#24",
    "page": "benutzer/rollen/",
    "anchor": "mandantenuebergreifend",
    "page_title": "Rollen & Berechtigungen",
@@ -3467,7 +3503,7 @@
    "part": 0
   },
   {
-   "id": "rollen#faq#22",
+   "id": "rollen#faq#25",
    "page": "benutzer/rollen/",
    "anchor": "faq",
    "page_title": "Rollen & Berechtigungen",
@@ -3778,7 +3814,7 @@
    "anchor": "sichtbarkeit",
    "page_title": "Pendenzen",
    "heading": "Wer sieht welche Pendenzen?",
-   "text": "itzungen ansehen» zeigt «Meine Aufgaben» nur die eigenen Pendenzen ohne Protokoll\n(auch aus Abgaben), mit einem Hinweis, dass Pendenzen aus Protokollen dieses Recht brauchen.\nWeist du eine Pendenz jemandem zu, der sie mit seinen Rollen nicht sehen kann (oder erst nach dem\nAbschluss des Protokolls), erscheint im Dialog eine Warnung. Speichern geht trotzdem. Wer Rollen\nverwalten darf, sieht das fehlende Recht und einen Link zu den Rollen und zur Person; alle anderen\ninformieren am besten eine Person mit Rollenverwaltung. Dasselbe gilt für Verantwortliche von\nAbgabe-Elementen ohne das Recht «Abgaben ansehen».",
+   "text": "itzungen ansehen» zeigt «Meine Aufgaben» nur die eigenen Pendenzen ohne Protokoll\n(auch aus Abgaben), mit einem Hinweis, dass Pendenzen aus Protokollen dieses Recht brauchen.\nWeist du eine Pendenz jemandem zu, der sie mit seinen Rollen nicht sehen kann (oder erst nach dem\nAbschluss des Protokolls), erscheint im Dialog eine Warnung. Speichern geht trotzdem. Wer Rollen\nverwalten darf, sieht das fehlende Recht und einen Link zu den Rollen und zur Person; alle anderen\ninformieren am besten eine Person mit Rollenverwaltung. Dasselbe gilt für Verantwortliche von\nAbgabe-Elementen ohne das Recht «Abgaben ansehen».\nIm Pendenzen-Block eines Protokoll-Entwurfs steht statt einer Warnung je Zeile einmal unter der\nListe ein Satz wie «Lea Huber sieht 2 Pendenzen, sobald das Protokoll abgeschlossen ist.» Ein kleines\nUhr-Symbol im Personen-Chip markiert die Person; sein Tooltip sagt zusätzlich: «Dann steht sie auch\nunter «Meine Aufgaben».» Wie der Block sonst aussieht, steht unter\nProtokolle.",
    "part": 1
   },
   {
@@ -4093,20 +4129,56 @@
    "anchor": "vorlagen",
    "page_title": "Zyklen & Vorlagen",
    "heading": "Vorlagen",
-   "text": "Eine Vorlage (Templates) definiert den Aufbau eines Protokolltyps:\n- Elemente entsprechen Traktanden/Abschnitten.\n- Jedes Element enthält Blöcke: Text, Tabelle (form), Matrix, Terminliste\n (eventlist), Bilder, Todos, Anzeige-Inhalte.\n- Elemente/Blöcke können sich pro Termin oder pro Todo wiederholen\n (repeatsource).\n- Tabellenzeilen können optional fest mit einer Zeile aus einer zentralen Stammliste\n verknüpft werden (\"Zeile aus Liste\", siehe Listen) – Änderungen an der Liste spiegeln sich dann live\n im Protokoll, solange es nicht abgeschlossen ist.\nÄnderungen an einer Vorlage wirken sich nur auf künftig daraus erstellte Protokolle\naus, nie rückwirkend auf bestehende (siehe Snapshot-Prinzip).\nUnter Einstellungen legt Standard-Lesekreis fest, welchen Lesekreis\nneu erstellte Protokolle dieser Vorlage übernehmen.",
+   "text": "Eine Vorlage (Templates) definiert den Aufbau eines Protokolltyps:\n- Elemente entsprechen Traktanden/Abschnitten.\n- Jedes Element enthält Blöcke: Text, Tabelle (form), Matrix, Terminliste\n (eventlist), Bilder, Todos, Anzeige-Inhalte.\n- Elemente/Blöcke können sich pro Termin oder pro Todo wiederholen\n (repeatsource).\n- Tabellenzeilen können optional fest mit einer Zeile aus einer zentralen Stammliste\n verknüpft werden (\"Zeile aus Liste\", siehe Listen) – Änderungen an der Liste spiegeln sich dann live\n im Protokoll, solange es nicht abgeschlossen ist.\nÄnderungen an einer Vorlage wirken sich nur auf künftig daraus erstellte Protokolle\naus, nie rückwirkend auf bestehende (siehe Snapshot-Prinzip).",
    "part": 0
   },
   {
-   "id": "vorlagen#anwesenheit#2",
+   "id": "vorlagen#einstellungen#2",
+   "page": "benutzer/vorlagen/",
+   "anchor": "einstellungen",
+   "page_title": "Zyklen & Vorlagen",
+   "heading": "Vorlagen-Einstellungen",
+   "text": "Der Knopf Einstellungen im Kopf einer Vorlage öffnet die Vorlagen-Einstellungen (nur mit\ndem Recht, Vorlagen zu verwalten). Links stehen die Bereiche, jeweils mit einer kurzen\nZusammenfassung; auf dem Smartphone stehen sie als Reiter oben. Mit den Pfeiltasten wechselst du\nzwischen den Bereichen.\n- Allgemein: Name der Vorlage, Beschreibung und Jahreszyklus (erscheint nur bei\n mehr als einem Zyklus; ohne Zyklus gilt das Kalenderjahr).\n- Nummer & Titel: die Muster für Protokollnummer und Titel, siehe\n Nummer und Titel.\n- Zugriff: Standard-Lesekreis (welchen Lesekreis neu erstellte\n Protokolle übernehmen), Klassifizierung neuer Protokolle («Intern» oder «Vertraulich») und\n Trotzdem «Intern» lassen. Erlaubt die Organisation diese Ausnahme nicht (Zugriff ›\n Sicherheit), ist der Schalter gesperrt. Tiefer einstufen oder die Ausnahme einschalten\n bestätigst du beim Speichern mit dem zweiten Faktor; das wird zuerst gespeichert, bricht man\n die Bestätigung ab, bleibt alles unverändert.\n- Pendenzen & Ablauf: Fälligkeit von Pendenzen (nur Termine mit diesem Tag stehen zur\n Auswahl) und Nächstes Protokoll automatisch erstellen.\n- Anwesenheit: siehe Anwesenheit an den Terminen.\nGeänderte Bereiche",
+   "part": 0
+  },
+  {
+   "id": "vorlagen#einstellungen#3",
+   "page": "benutzer/vorlagen/",
+   "anchor": "einstellungen",
+   "page_title": "Zyklen & Vorlagen",
+   "heading": "Vorlagen-Einstellungen",
+   "text": " bekommen einen Punkt, unten steht «Alles gespeichert» oder wie viele Bereiche\ngeändert sind. Speichern speichert alle Bereiche zusammen. Schliesst du den Dialog mit\nÄnderungen (Abbrechen, ✕ oder Klick daneben), fragt hocX Änderungen verwerfen?; mit Weiter\nbearbeiten bleibt der Entwurf erhalten.",
+   "part": 1
+  },
+  {
+   "id": "vorlagen#muster#4",
+   "page": "benutzer/vorlagen/",
+   "anchor": "muster",
+   "page_title": "Zyklen & Vorlagen",
+   "heading": "Nummer und Titel",
+   "text": "Neue Protokolle bekommen ihre Nummer und – wenn das Titelfeld beim Erstellen leer bleibt – ihren\nTitel nach den Mustern der Vorlage. Ist die Protokollnummer leer, gibst du die Nummer beim\nErstellen selbst ein; ist der Titel leer, gilt das Sitzungsdatum.\nNeue Vorlagen (neu angelegt, aus einem Startpunkt oder als Kopie einer Vorlage ohne Muster)\nzählen pro Zyklus:\n- Nummer [cycleyyyystart]/[ncycle], z. B. «2026/3»\n- Titel {vorlage} {ncycle} – {date:DD.MM.YYYY}, z. B. «Vorstandssitzung 3 – 12.12.2026»\nOhne Zyklus zählt hocX im Kalenderjahr (im Januar beginnt also «2027/1»). Bestehende Vorlagen\nbehalten ihre Muster. Ist ein Feld leer, zeigt der Dialog den Vorschlag und was er ergäbe; mit\nÜbernehmen setzt du ihn ein. Kopien und Importe übernehmen die Muster der Quelle.\nDer Kasten Nächstes Protokoll und die Zeile «ergibt: …» unter jedem Feld zeigen live, was die\nMuster für ein Protokoll mit heutigem Datum ergeben. Die Chips unter den Feldern fügen einen\nPlatzhalter an der Cursorposition ein; Alle Platzhalter ansehen zeigt die Liste mit\nBeispielwerten.\n · Platzhalter · Bedeutung · \n · [vorlage] · Name der Vorlage (folgt Umbenennungen) · \n · [n] · Alle Protokolle dieser Vorlage · \n · [nyea",
+   "part": 0
+  },
+  {
+   "id": "vorlagen#muster#5",
+   "page": "benutzer/vorlagen/",
+   "anchor": "muster",
+   "page_title": "Zyklen & Vorlagen",
+   "heading": "Nummer und Titel",
+   "text": "r] · Im Kalenderjahr · \n · [nmonth] · Im Monat · \n · [ncycle] · Im Zyklus, über alle Vorlagen des Zyklus · \n · [ncycleall] · Im Zyklus, über alle Vorlagen · \n · [cycleyyyystart] · Startjahr des Zyklus · \n · [cycleyyyyend] · Endjahr des Zyklus · \n · [date:DD.MM.YYYY] · Sitzungsdatum · \n · [date:DD.MM.YY] · Sitzungsdatum, Jahr zweistellig · \n · [date:DD.MM] · Tag und Monat · \n · [date:YYYY-MM-DD] · Sitzungsdatum (JJJJ-MM-TT) · \n · [yyyy], [yy] · Jahr, Jahr zweistellig · \n · [mm], [m] · Monat zweistellig, Monat · \n · [dd], [d] · Tag zweistellig, Tag · \nEckige und geschweifte Klammern funktionieren beide, die Schreibweise ist egal\n({date:dd.mm.yyyy} wirkt wie [date:DD.MM.YYYY]). Ein unbekannter Platzhalter wird sofort\nrot markiert («Unbekannter Platzhalter {datum}. Meinst du {date:DD.MM.YYYY}?»); Ersetzen\nübernimmt den Vorschlag. Ein Muster mit unbekanntem Platzhalter lässt sich nicht speichern; ältere,\nbereits gespeicherte Muster bleiben, wie sie sind.",
+   "part": 1
+  },
+  {
+   "id": "vorlagen#anwesenheit#6",
    "page": "benutzer/vorlagen/",
    "anchor": "anwesenheit",
    "page_title": "Zyklen & Vorlagen",
    "heading": "Anwesenheit an den Terminen",
-   "text": "Ebenfalls unter Einstellungen: Anwesenheit erfassen, auch ohne Anwesenheitsblock,\nEingeladen (zusätzlich zu den Teilnehmenden) und Abmelden bis. Sie gelten als Vorgabe\nfür die Termine der Protokolle dieser Vorlage und lassen sich am Termin ändern (siehe\nAnwesenheit am Termin). Mit einem Anwesenheitsblock in der Vorlage\nwird die Anwesenheit immer erfasst.",
+   "text": "Unter Einstellungen, Bereich Anwesenheit: Anwesenheit erfassen, auch ohne Anwesenheitsblock,\nEingeladen (zusätzlich zu den Teilnehmenden) und Abmelden bis. Sie gelten als Vorgabe\nfür die Termine der Protokolle dieser Vorlage und lassen sich am Termin ändern (siehe\nAnwesenheit am Termin). Mit einem Anwesenheitsblock in der Vorlage\nwird die Anwesenheit immer erfasst.",
    "part": 0
   },
   {
-   "id": "vorlagen#bausteine#3",
+   "id": "vorlagen#bausteine#7",
    "page": "benutzer/vorlagen/",
    "anchor": "bausteine",
    "page_title": "Zyklen & Vorlagen",
@@ -4115,7 +4187,7 @@
    "part": 0
   },
   {
-   "id": "vorlagen#bussenliste#4",
+   "id": "vorlagen#bussenliste#8",
    "page": "benutzer/vorlagen/",
    "anchor": "bussenliste",
    "page_title": "Zyklen & Vorlagen",
@@ -4124,7 +4196,7 @@
    "part": 0
   },
   {
-   "id": "vorlagen#bussentarif#5",
+   "id": "vorlagen#bussentarif#9",
    "page": "benutzer/vorlagen/",
    "anchor": "bussentarif",
    "page_title": "Zyklen & Vorlagen",
@@ -4133,7 +4205,7 @@
    "part": 0
   },
   {
-   "id": "vorlagen#anliegen#6",
+   "id": "vorlagen#anliegen#10",
    "page": "benutzer/vorlagen/",
    "anchor": "anliegen",
    "page_title": "Zyklen & Vorlagen",
@@ -4142,7 +4214,7 @@
    "part": 0
   },
   {
-   "id": "vorlagen#design#7",
+   "id": "vorlagen#design#11",
    "page": "benutzer/vorlagen/",
    "anchor": "design",
    "page_title": "Zyklen & Vorlagen",
@@ -4151,7 +4223,7 @@
    "part": 0
   },
   {
-   "id": "vorlagen#teilnehmende#8",
+   "id": "vorlagen#teilnehmende#12",
    "page": "benutzer/vorlagen/",
    "anchor": "teilnehmende",
    "page_title": "Zyklen & Vorlagen",
@@ -4160,7 +4232,7 @@
    "part": 0
   },
   {
-   "id": "vorlagen#teilnehmende#9",
+   "id": "vorlagen#teilnehmende#13",
    "page": "benutzer/vorlagen/",
    "anchor": "teilnehmende",
    "page_title": "Zyklen & Vorlagen",
