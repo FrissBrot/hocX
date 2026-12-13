@@ -196,6 +196,16 @@ describe("Schnelle Pendenz", () => {
     expect((screen.getByRole("textbox", { name: "Kategorie / Tag" }) as HTMLInputElement).value).toBe("Varia");
   });
 
+  it("offers «Nächste Sitzung» first when typing «näch» (same option as in the to-do block)", () => {
+    setup();
+    const due = screen.getByRole("combobox", { name: "Fällig" });
+    fireEvent.focus(due);
+    fireEvent.change(due, { target: { value: "näch" } });
+    const labels = screen.getAllByRole("option").map((option) => option.querySelector(".session-panel-option-name")?.textContent);
+    expect(labels[0]).toBe("Nächste Sitzung");
+    expect(labels.some((label) => /nächste Woche/i.test(label ?? ""))).toBe(true);
+  });
+
   it("offers smart dates in the due field and saves the picked date", async () => {
     // Festes Datum (Mittwoch, Monatsmitte): an den letzten Tagen eines Monats fällt «Ende Monat» auf
     // «Morgen»/«Übermorgen» und erscheint nicht eigens - der Test schlug dann fehl (z. B. 28.11.).
@@ -207,7 +217,7 @@ describe("Schnelle Pendenz", () => {
     const labels = screen.getAllByRole("option").map((option) => option.querySelector(".session-panel-option-name")?.textContent);
     expect(labels.slice(0, 3)).toEqual(["Morgen", "Übermorgen", expect.any(String)]);
     expect(labels).toContain("Ende Monat");
-    expect(labels.slice(-2)).toEqual(["Nächster Hock", "Kein Enddatum"]);
+    expect(labels.slice(-2)).toEqual(["Nächste Sitzung", "Kein Enddatum"]);
     // Tippen filtert wie im Fälligkeitsmenü, auch ohne Umlaut
     fireEvent.change(due, { target: { value: "uberm" } });
     const typed = screen.getAllByRole("option").map((option) => option.querySelector(".session-panel-option-name")?.textContent);

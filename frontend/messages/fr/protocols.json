@@ -549,7 +549,6 @@
     "draftConflict": "Le brouillon local des notes de séance n'a pas été repris, car quelqu'un d'autre a modifié les notes entre-temps. La version actuelle est affichée.",
     "draftConflictApply": "Reprendre mon brouillon",
     "duePlaceholder": "Échéance…",
-    "nextSession": "Prochaine rencontre",
     "noDueDate": "Pas d'échéance",
     "notesPlaceholder": "Notes pour la séance…",
     "notesTitle": "Notes de séance",
