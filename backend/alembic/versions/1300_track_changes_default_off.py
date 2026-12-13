@@ -4,14 +4,14 @@
 Protokolle behalten ihren Wert; es werden keine Daten verändert.
 
 Revision ID: 1300_track_changes_default_off
-Revises: 1230_classified_search
+Revises: 1240_classification_protection
 Create Date: 2026-12-13
 """
 
 from alembic import op
 
 revision = "1300_track_changes_default_off"
-down_revision = "1230_classified_search"
+down_revision = "1240_classification_protection"
 branch_labels = None
 depends_on = None
 

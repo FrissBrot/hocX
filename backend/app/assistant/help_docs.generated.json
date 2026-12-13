@@ -3076,7 +3076,7 @@
    "anchor": "nachverfolgen",
    "page_title": "Protokolle",
    "heading": "Änderungen nachverfolgen",
-   "text": "Im Status geplant lässt sich «Änderungen nachverfolgen» einschalten. Geänderte Texte und\nEinträge gegenüber dem letzten abgeschlossenen Protokoll derselben Vorlage werden dann rot\nmarkiert, damit in der Sitzung sichtbar ist, was neu ist. Eine Markierung lässt sich pro Text\nmit Ausblenden annehmen. Ab dem Sitzungsmodus werden keine neuen Änderungen mehr markiert,\nbestehende Markierungen bleiben sichtbar. Beim Abschliessen verschwinden alle Markierungen.",
+   "text": "Der Schalter Nachverfolgen ist bei neuen Protokollen standardmässig aus; bei Bedarf schaltest du ihn im Protokoll-Kopf ein. Bereits bestehende Protokolle behalten ihre Einstellung. Im Status geplant lässt sich «Änderungen nachverfolgen» einschalten. Geänderte Texte und\nEinträge gegenüber dem letzten abgeschlossenen Protokoll derselben Vorlage werden dann rot\nmarkiert, damit in der Sitzung sichtbar ist, was neu ist. Eine Markierung lässt sich pro Text\nmit Ausblenden annehmen. Ab dem Sitzungsmodus werden keine neuen Änderungen mehr markiert,\nbestehende Markierungen bleiben sichtbar. Beim Abschliessen verschwinden alle Markierungen.",
    "part": 0
   },
   {
