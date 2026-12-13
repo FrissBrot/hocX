@@ -117,6 +117,7 @@ export const ProtocolHeader = memo(function ProtocolHeader({
 }: Props) {
   const t = useTranslations("protocols.editor");
   const tHelp = useTranslations("common.help");
+  const tCircle = useTranslations("protocols.readingCircle");
   const shortcut = useShortcutLabel();
   const modifier = useModifierLabel();
   const [exportOpen, setExportOpen] = useState(false);
@@ -209,8 +210,13 @@ export const ProtocolHeader = memo(function ProtocolHeader({
             {t("header.templateVersion", { version: templateVersion })}
           </span>
         ) : null}
-        {classification}
-        {readingCircle}
+        {classification || readingCircle ? (
+          // Zugriff (1.16): Klassifizierung und Lesekreis als Gruppe, abgesetzt von den Meta-Chips
+          <span className="protocol-header-access" role="group" aria-label={tCircle("accessGroup")}>
+            {classification}
+            {readingCircle}
+          </span>
+        ) : null}
         {templateChangeVisible ? (
           <span className="protocol-header-notice">
             <Badge variant="warning" dot>{t("templateChangedHint")}</Badge>
