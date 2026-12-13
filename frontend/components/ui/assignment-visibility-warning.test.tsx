@@ -90,6 +90,9 @@ describe("Warnung beim Zuweisen (Nutzerentscheid 1.12.2)", () => {
     expect(container.innerHTML).toBe("");
     rerender(<AssignmentLaterMark />);
     expect(screen.getByRole("img", { name: "Sichtbar, sobald das Protokoll abgeschlossen ist" })).toBeTruthy();
+    // Design «Pendenzen im Protokoll»: mit Namen sagt der Tooltip auch, wo die Pendenz dann steht
+    rerender(<AssignmentLaterMark name="Lea Huber" />);
+    expect(screen.getByRole("img", { name: "Lea Huber sieht diese Pendenz, sobald das Protokoll abgeschlossen ist. Dann steht sie auch unter «Meine Aufgaben»." })).toBeTruthy();
   });
 
   it("zeigt mit hideLater im Block keine Zeile je Pendenz", () => {

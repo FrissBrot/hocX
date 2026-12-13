@@ -522,6 +522,7 @@
     "blockNote": "<b>{name}</b> verra {count, plural, one {# tâche} other {# tâches}} une fois le procès-verbal clôturé.",
     "blockNoteMany": "<b>{names}</b> verront leurs tâches une fois le procès-verbal clôturé.",
     "markTitle": "Visible une fois le procès-verbal clôturé",
+    "markTitleFor": "{name} verra cette tâche une fois le procès-verbal clôturé. Elle apparaîtra alors aussi sous « Mes tâches ».",
     "howTo": "Donne à la personne un rôle avec le droit « {permission} ».",
     "rolesLink": "Ouvrir les rôles",
     "personLink": "Ouvrir {name}",
