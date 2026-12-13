@@ -20,6 +20,7 @@ import {
   MobileSwitch,
 } from "@/components/mobile/mobile-ui";
 import { Modal } from "@/components/ui/modal";
+import { TemplateSettingsModal } from "@/components/template/template-settings-modal";
 import { SearchInput } from "@/components/ui/search-input";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
@@ -334,12 +335,21 @@ export function MobileTemplateDetail({
   participants,
   initialAssigned,
   cycleConfigs,
+  eventTags = [],
+  canManage = false,
+  canManageReadingCircles = false,
+  canOpenSecuritySettings = false,
 }: {
   initialTemplate: TemplateSummary;
   elements: TemplateElement[];
   participants: ParticipantSummary[];
   initialAssigned: ParticipantSummary[];
   cycleConfigs: CycleConfigSummary[];
+  eventTags?: string[];
+  /** Einstellungen ändern nur Admins (templates.manage), wie am Computer */
+  canManage?: boolean;
+  canManageReadingCircles?: boolean;
+  canOpenSecuritySettings?: boolean;
 }) {
   const t = useTranslations("templates.builder");
   const tMobile = useTranslations("mobile");
@@ -375,10 +385,10 @@ export function MobileTemplateDetail({
       <MobileSubHeader title={template.name} subtitle={`v${template.version}`} backLabel={t("pageTitle")} onBack={() => router.push("/templates" as Route)} />
       <div className="mobile-section">
         <MobileGroupCard label={t("settingsTitle")}>
-          <MobileListRow label={t("protocolNumberPatternLabel")} value={template.protocol_number_pattern || "—"} onClick={() => setSettingsOpen(true)} />
-          <MobileListRow label={t("titlePatternLabel")} value={template.title_pattern || "—"} onClick={() => setSettingsOpen(true)} />
-          <MobileListRow label={t("cycleLabel")} value={cycle?.name ?? t("noCycle")} onClick={() => setSettingsOpen(true)} />
-          <MobileListRow label={t("autoCreateNextProtocolLabel")} trailing={<MobileSwitch checked={!!template.auto_create_next_protocol} />} onClick={() => setSettingsOpen(true)} chevron={false} />
+          <MobileListRow label={t("protocolNumberPatternLabel")} value={template.protocol_number_pattern || "—"} onClick={canManage ? () => setSettingsOpen(true) : undefined} />
+          <MobileListRow label={t("titlePatternLabel")} value={template.title_pattern || "—"} onClick={canManage ? () => setSettingsOpen(true) : undefined} />
+          <MobileListRow label={t("cycleLabel")} value={cycle?.name ?? t("noCycle")} onClick={canManage ? () => setSettingsOpen(true) : undefined} />
+          <MobileListRow label={t("autoCreateNextProtocolLabel")} trailing={<MobileSwitch checked={!!template.auto_create_next_protocol} />} onClick={canManage ? () => setSettingsOpen(true) : undefined} chevron={false} />
         </MobileGroupCard>
         <MobileGroupCard label={t("chooseParticipantsTitle")}>
           <MobileListRow
@@ -396,14 +406,19 @@ export function MobileTemplateDetail({
         <MobileDesktopHint text={tMobile("templates.elementsHint")} email={session?.user?.email} />
       </div>
 
-      {settingsOpen ? (
-        <TemplateSettingsSheet
+      {settingsOpen && canManage ? (
+        // Derselbe Dialog wie am Computer (1.16): Bereiche als Reiter oben
+        <TemplateSettingsModal
           template={template}
-          cycleConfigs={cycleConfigs}
+          availableCycleConfigs={cycleConfigs}
+          eventTags={eventTags}
+          canManageReadingCircles={canManageReadingCircles}
+          canOpenSecuritySettings={canOpenSecuritySettings}
           onClose={() => setSettingsOpen(false)}
           onSaved={(saved) => {
             setTemplate(saved);
             setSettingsOpen(false);
+            showToast(t("saveTemplate"), "success");
           }}
         />
       ) : null}
