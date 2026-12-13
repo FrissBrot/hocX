@@ -458,6 +458,30 @@
       }
     },
     {
+      "id": "access_security",
+      "kind": "setting",
+      "route": "/users/security",
+      "title_key": "nav.accessSecurity",
+      "permission": "access.manage",
+      "feature": null,
+      "docs": {
+        "page": "benutzer/rollen/",
+        "anchor": "sicherheit"
+      },
+      "hint": {
+        "de": "Regeln für die Logins: zweiter Faktor, Passkey-Pflicht, Vier-Augen-Prinzip und Klassifizierung.",
+        "en": "Sign-in rules: second factor, passkey requirement, four-eyes principle and classification.",
+        "fr": "Règles de connexion : second facteur, clé d'accès obligatoire, principe des quatre yeux et classification.",
+        "it": "Regole di accesso: secondo fattore, passkey obbligatoria, principio dei quattro occhi e classificazione."
+      },
+      "keywords": {
+        "de": "sicherheit mfa zweiter faktor passkey pflicht vier augen klassifizierung admin",
+        "en": "security mfa second factor passkey requirement four eyes classification admin",
+        "fr": "sécurité mfa second facteur clé d'accès quatre yeux classification",
+        "it": "sicurezza mfa secondo fattore passkey quattro occhi classificazione"
+      }
+    },
+    {
       "id": "reading_circles",
       "kind": "setting",
       "route": "/users/reading-circles",
