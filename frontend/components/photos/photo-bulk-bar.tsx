@@ -54,7 +54,7 @@ export function PhotoBulkBar({
   // Albumansicht: Auswahl aus dem Album nehmen (die Fotos bleiben erhalten).
   onRemoveFromAlbum?: () => void;
   onSelectAll?: () => void;
-  selectedItems?: { id: string; original_name: string; content_url: string; is_video?: boolean; media_kind?: "image" | "video" | null }[];
+  selectedItems?: { id: string; original_name: string; content_url: string; is_video?: boolean; media_kind?: "image" | "video" | null; classification?: number }[];
   // Upload-Verlauf: alle beschreibbaren Fotos des Vorgangs wählen (auch nicht geladene)
   onSelectAllInJob?: () => void;
   jobSelectableCount?: number | null;
@@ -259,8 +259,11 @@ export function PhotoBulkBar({
   async function downloadSelected() {
     if (busy) return;
     setBusy(true);
+    // Klassifizierung K8: vertrauliche Fotos nur einzeln und verschlüsselt (Passwort-Seite)
+    const confidential = selectedItems.filter((item) => (item.classification ?? 1) >= 2).length;
     try {
       for (const item of selectedItems) {
+        if ((item.classification ?? 1) >= 2) continue;
         if (isVideoItem(item)) {
           // Videos (bis 1 GiB) nie als Blob in den Speicher laden: direkt den Download auslösen.
           const link = document.createElement("a");
@@ -284,6 +287,7 @@ export function PhotoBulkBar({
         link.remove();
         setTimeout(() => URL.revokeObjectURL(url), 60000);
       }
+      if (confidential > 0) showToast(t("downloadSkippedConfidential", { count: confidential }), "info");
     } catch {
       showToast(t("downloadError"), "error");
     } finally {

@@ -18,7 +18,7 @@ Fingerabdrücke noch IP-Adresse der Prüfung.
 
 | Ergebnis | Bedeutung |
 |---|---|
-| **Original** | Die Datei ist eine unveränderte Kopie eines Dokuments aus hocX. Angezeigt werden Dokumenttyp, Titel, Status (z. B. Entwurf, Abgeschlossen), Version, Dokument-ID und Erstellungsdatum. |
+| **Original** | Die Datei ist eine unveränderte Kopie eines Dokuments aus hocX. Angezeigt werden Dokumenttyp, Titel, Status (z. B. Entwurf, Abgeschlossen), Version, Dokument-ID und Erstellungsdatum. Bei **vertraulichen** Dokumenten bestätigt die Prüfung nur die Echtheit: Titel, Status, Version und Datum erscheinen nicht. |
 | **Neuere Version vorhanden** | Nur bei Protokollen: Es gibt eine neuere Version (z. B. v1.3). Der Inhalt wird nicht gezeigt. |
 | **Gehört zu einem anderen Dokument** | Die Datei ist echt, passt aber nicht zum gescannten QR-Code. |
 | **Neu gespeichert – Text unverändert** | Kein Original, aber die Datei gehört zu einem hocX-Dokument, und der Text aller Seiten stimmt überein. Typisch nach «Drucken als PDF» oder Speichern auf dem Handy. |

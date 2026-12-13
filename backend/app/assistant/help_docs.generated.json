@@ -583,7 +583,7 @@
    "anchor": "vertraulich",
    "page_title": "Benachrichtigungen",
    "heading": "Vertrauliche Inhalte",
-   "text": "Betrifft eine Mitteilung etwas «Vertrauliches» – eine Aufgabe oder Busse aus einem vertraulichen\nProtokoll, eine vertrauliche Abgabe oder einen vertraulichen Termin –, steht in der E-Mail kein\nInhalt: kein Titel, kein Name, kein Betrag und kein Datum. Die Mail heisst dann «Neue Mitteilung»\nund enthält nur den Hinweis, dass es eine Neuigkeit zu einem vertraulichen Inhalt gibt, und den\nKnopf In hocX öffnen. Den Inhalt siehst du nach der Anmeldung in hocX – sofern deine Rolle\n«Vertraulich» sieht und du mit dem zweiten Faktor angemeldet bist. Kommen mehrere Mitteilungen in\neiner Mail zusammen und ist eine davon vertraulich, ist die ganze Mail so gekürzt.\nAuch in der Glocke (Benachrichtigungen in hocX) stehen zu vertraulichen Inhalten nur kurze\nEinträge wie «Neue Pendenz (vertraulich)» ohne Titel. Wird etwas nachträglich auf «Vertraulich»\ngestellt, verschwinden Titel und Inhalt auch aus den bisherigen Einträgen.",
+   "text": "Betrifft eine Mitteilung etwas «Vertrauliches» – eine Aufgabe oder Busse aus einem vertraulichen\nProtokoll, eine vertrauliche Abgabe oder einen vertraulichen Termin –, steht in der E-Mail kein\nInhalt: kein Titel, kein Name, kein Betrag und kein Datum. Die Mail heisst dann «Neue Mitteilung»\nund enthält nur den Hinweis, dass es eine Neuigkeit zu einem vertraulichen Inhalt gibt, und den\nKnopf In hocX öffnen. Den Inhalt siehst du nach der Anmeldung in hocX – sofern deine Rolle\n«Vertraulich» sieht und du mit dem zweiten Faktor angemeldet bist. Kommen mehrere Mitteilungen in\neiner Mail zusammen und ist eine davon vertraulich, ist die ganze Mail so gekürzt.\nAuch in der Glocke (Benachrichtigungen in hocX) stehen zu vertraulichen Inhalten nur kurze\nEinträge wie «Neue Pendenz (vertraulich)» ohne Titel. Wird etwas nachträglich auf «Vertraulich»\ngestellt, verschwinden Titel und Inhalt auch aus den bisherigen Einträgen. Wird die Stufe später\nwieder gesenkt, bleiben diese Einträge neutral; neue Mitteilungen zeigen wieder den vollen Inhalt.",
    "part": 0
   },
   {
@@ -1447,7 +1447,7 @@
    "anchor": "echtheit-eines-dokuments-prufen",
    "page_title": "Echtheit prüfen",
    "heading": "Echtheit eines Dokuments prüfen",
-   "text": "1. Den QR-Code auf der letzten Seite scannen oder die Adresse aus der Fusszeile öffnen\n (…/verify).\n2. Die PDF-Datei auf der Prüfseite ablegen oder auswählen.\n3. Das Ergebnis erscheint sofort.\nDie Datei wird nicht hochgeladen. Der Browser berechnet den Fingerabdruck selbst und schickt\nnur diesen zur Prüfung. Ist die Datei kein Original, schickt er zusätzlich die Dokument-ID und je\nSeite einen Fingerabdruck des Texts (siehe unten), nie den Text selbst. hocX speichert weder\nFingerabdrücke noch IP-Adresse der Prüfung.\n · Ergebnis · Bedeutung · \n · Original · Die Datei ist eine unveränderte Kopie eines Dokuments aus hocX. Angezeigt werden Dokumenttyp, Titel, Status (z. B. Entwurf, Abgeschlossen), Version, Dokument-ID und Erstellungsdatum. · \n · Neuere Version vorhanden · Nur bei Protokollen: Es gibt eine neuere Version (z. B. v1.3). Der Inhalt wird nicht gezeigt. · \n · Gehört zu einem anderen Dokument · Die Datei ist echt, passt aber nicht zum gescannten QR-Code. · \n · Neu gespeichert – Text unverändert · Kein Original, aber die Datei gehört zu einem hocX-Dokument, und der Text aller Seiten stimmt überein. Typisch nach «Drucken als PDF» oder Speichern auf dem Handy. · \n · Verändert · D",
+   "text": "1. Den QR-Code auf der letzten Seite scannen oder die Adresse aus der Fusszeile öffnen\n (…/verify).\n2. Die PDF-Datei auf der Prüfseite ablegen oder auswählen.\n3. Das Ergebnis erscheint sofort.\nDie Datei wird nicht hochgeladen. Der Browser berechnet den Fingerabdruck selbst und schickt\nnur diesen zur Prüfung. Ist die Datei kein Original, schickt er zusätzlich die Dokument-ID und je\nSeite einen Fingerabdruck des Texts (siehe unten), nie den Text selbst. hocX speichert weder\nFingerabdrücke noch IP-Adresse der Prüfung.\n · Ergebnis · Bedeutung · \n · Original · Die Datei ist eine unveränderte Kopie eines Dokuments aus hocX. Angezeigt werden Dokumenttyp, Titel, Status (z. B. Entwurf, Abgeschlossen), Version, Dokument-ID und Erstellungsdatum. Bei vertraulichen Dokumenten bestätigt die Prüfung nur die Echtheit: Titel, Status, Version und Datum erscheinen nicht. · \n · Neuere Version vorhanden · Nur bei Protokollen: Es gibt eine neuere Version (z. B. v1.3). Der Inhalt wird nicht gezeigt. · \n · Gehört zu einem anderen Dokument · Die Datei ist echt, passt aber nicht zum gescannten QR-Code. · \n · Neu gespeichert – Text unverändert · Kein Original, aber die Datei gehört zu einem hocX-Dokument, un",
    "part": 0
   },
   {
@@ -1456,7 +1456,7 @@
    "anchor": "echtheit-eines-dokuments-prufen",
    "page_title": "Echtheit prüfen",
    "heading": "Echtheit eines Dokuments prüfen",
-   "text": "ie Datei gehört zu einem hocX-Dokument, aber die genannten Seiten (oder die Seitenzahl) weichen vom Original ab. · \n · Nicht gefunden · Die Datei stammt nicht aus hocX oder enthält keine lesbare Dokument-ID. · \n Erneutes Speichern, «Drucken als PDF», Komprimieren oder das Ausfüllen von Formularfeldern\n verändert die Datei, auch wenn der Inhalt gleich aussieht. Die Prüfseite ordnet solche Dateien\n über die Dokument-ID zu und vergleicht Seite für Seite den Text. Gleicher Text bestätigt die\n Echtheit aber nicht: Das Aussehen kann trotzdem verändert sein. Als Original gilt nur die\n unveränderte Datei.",
+   "text": "d der Text aller Seiten stimmt überein. Typisch nach «Drucken als PDF» oder Speichern auf dem Handy. · \n · Verändert · Die Datei gehört zu einem hocX-Dokument, aber die genannten Seiten (oder die Seitenzahl) weichen vom Original ab. · \n · Nicht gefunden · Die Datei stammt nicht aus hocX oder enthält keine lesbare Dokument-ID. · \n Erneutes Speichern, «Drucken als PDF», Komprimieren oder das Ausfüllen von Formularfeldern\n verändert die Datei, auch wenn der Inhalt gleich aussieht. Die Prüfseite ordnet solche Dateien\n über die Dokument-ID zu und vergleicht Seite für Seite den Text. Gleicher Text bestätigt die\n Echtheit aber nicht: Das Aussehen kann trotzdem verändert sein. Als Original gilt nur die\n unveränderte Datei.",
    "part": 1
   },
   {
@@ -3319,11 +3319,38 @@
    "anchor": "klassifizierung",
    "page_title": "Rollen & Berechtigungen",
    "heading": "Klassifizierung und Höchststufe",
-   "text": " Bussen oder Ein- und Austritten werden beim Abschliessen automatisch «vertraulich»\n (siehe Protokolle › Klassifizierung).\n Die Organisation kann einmal erlauben, dass solche Protokolle trotzdem «intern» bleiben dürfen; danach\n stellt man das je Sitzungsvorlage ein. Beides dürfen nur Konten, die selbst «vertraulich» sehen,\n mit Bestätigung im Vorgang. Wird die Erlaubnis der Organisation wieder ausgeschaltet, gilt die\n Ausnahme in keiner Vorlage mehr. Was streng vertrauliche Daten enthält, bleibt immer streng\n vertraulich.\n Seit 1.15 tragen Protokolle ihre Stufe sichtbar und wählbar (siehe\n Protokolle › Klassifizierung); Exporte mit vertraulichen Daten\n entstehen nur für Konten, die «vertraulich» sehen. Dateien und Termine zeigen ihre Stufe erst,\n wenn alle Wege, auf denen sie hocX verlassen können (Links, Kalender, Mails, Claude), sie auch\n beachten.",
+   "text": " Bussen oder Ein- und Austritten werden beim Abschliessen automatisch «vertraulich»\n (siehe Protokolle › Klassifizierung).\n Die Organisation kann einmal erlauben, dass solche Protokolle trotzdem «intern» bleiben dürfen; danach\n stellt man das je Sitzungsvorlage ein. Beides dürfen nur Konten, die selbst «vertraulich» sehen,\n mit Bestätigung im Vorgang. Wird die Erlaubnis der Organisation wieder ausgeschaltet, gilt die\n Ausnahme in keiner Vorlage mehr. Was streng vertrauliche Daten enthält, bleibt immer streng\n vertraulich.",
    "part": 1
   },
   {
-   "id": "rollen#berechtigungen#5",
+   "id": "rollen#verschluesselt-herunterladen#5",
+   "page": "benutzer/rollen/",
+   "anchor": "verschluesselt-herunterladen",
+   "page_title": "Rollen & Berechtigungen",
+   "heading": "Vertrauliches herunterladen",
+   "text": "Vertrauliche Dateien, Fotos, Belege, Abgaben und Protokoll-PDFs lassen sich in hocX ansehen, aber\nnur verschlüsselt herunterladen. Statt des Downloads öffnet hocX die Seite Vertrauliche Datei\nherunterladen: Du legst ein Passwort fest (mindestens 12 Zeichen, zweimal eingeben) und wählst\nbei PDFs das Format:\n- PDF mit Passwort – öffnet sich in jedem PDF-Programm nach Eingabe des Passworts. Die\n Echtheitsprüfung erkennt diese Kopie nicht (sie ist eine neue Datei).\n- ZIP mit Passwort – enthält das unveränderte PDF; nach dem Entpacken lässt es sich über die\n Echtheitsprüfung prüfen. Öffnen z. B. mit 7-Zip (Windows), Keka (macOS) oder WinRAR.\nAlle anderen Dateien und «Alle Dateien als ZIP» kommen als ZIP mit Passwort (AES-256). Mit\nVerschlüsselt herunterladen schliesst du ab. hocX speichert das Passwort nicht – ohne Passwort\nlässt sich die Datei nicht mehr öffnen. Gib es nur an Personen weiter, die den Inhalt sehen dürfen.\n- Mehrfachauswahl in Fotos: vertrauliche Fotos werden beim Herunterladen übersprungen; öffne sie\n einzeln.\n- Exporte im Document Studio: CSV und Excel vertraulicher Dokumente (z. B. die Abrechnung je\n Termin) entstehen nur mit Passwort; das Abwählen der Verschlüsselung",
+   "part": 0
+  },
+  {
+   "id": "rollen#verschluesselt-herunterladen#6",
+   "page": "benutzer/rollen/",
+   "anchor": "verschluesselt-herunterladen",
+   "page_title": "Rollen & Berechtigungen",
+   "heading": "Vertrauliches herunterladen",
+   "text": ", ICS und Text sind dann\n nicht möglich. Im Exportverlauf steht bei vertraulichen PDFs zusätzlich Verschlüsselt\n herunterladen.\n- Belege als ZIP waren schon immer verschlüsselt.\n- Ansehen bleibt möglich: PDFs und Bilder öffnen sich für berechtigte Personen weiterhin im\n Browser. Was du dort über die Speichern-Funktion des Browsers sicherst, ist nicht verschlüsselt –\n nutze dafür die Knöpfe zum Herunterladen in hocX. Die Vorschau im Document Studio bietet bei\n vertraulichen Inhalten kein PDF zum Herunterladen an; erzeuge das PDF und lade es im Exportverlauf\n verschlüsselt herunter.",
+   "part": 1
+  },
+  {
+   "id": "rollen#stufe-senken#7",
+   "page": "benutzer/rollen/",
+   "anchor": "stufe-senken",
+   "page_title": "Rollen & Berechtigungen",
+   "heading": "Stufe senken",
+   "text": "Für Protokolle, Dateien, Alben, Abgaben und Termine gilt beim Senken dieselbe Regel: das\nBearbeiten-Recht für die Art, eine Begründung, eine Anmeldung mit zweitem Faktor und eine\nfrische Bestätigung. Jede Änderung der Stufe steht mit Begründung im Audit-Protokoll. Die\nStandardstufe einer Sitzungsvorlage ist eine Einstellung für künftige Protokolle: dort genügt die\nfrische Bestätigung, eine Begründung ist nicht nötig.\nWurde etwas auf «Vertraulich» gestellt, sind Titel und Inhalt in bisherigen Einträgen der Glocke\nneutral. Beim Senken werden diese Einträge nicht wiederhergestellt; neue Mitteilungen zeigen\nwieder den vollen Inhalt.\n Seit 1.15 tragen Protokolle ihre Stufe sichtbar und wählbar (siehe\n Protokolle › Klassifizierung); Exporte mit vertraulichen Daten\n entstehen nur für Konten, die «vertraulich» sehen. Dateien und Termine zeigen ihre Stufe erst,\n wenn alle Wege, auf denen sie hocX verlassen können (Links, Kalender, Mails, Claude), sie auch\n beachten.",
+   "part": 0
+  },
+  {
+   "id": "rollen#berechtigungen#8",
    "page": "benutzer/rollen/",
    "anchor": "berechtigungen",
    "page_title": "Rollen & Berechtigungen",
@@ -3332,7 +3359,7 @@
    "part": 0
   },
   {
-   "id": "rollen#berechtigungen#6",
+   "id": "rollen#berechtigungen#9",
    "page": "benutzer/rollen/",
    "anchor": "berechtigungen",
    "page_title": "Rollen & Berechtigungen",
@@ -3341,7 +3368,7 @@
    "part": 1
   },
   {
-   "id": "rollen#berechtigungen#7",
+   "id": "rollen#berechtigungen#10",
    "page": "benutzer/rollen/",
    "anchor": "berechtigungen",
    "page_title": "Rollen & Berechtigungen",
@@ -3350,7 +3377,7 @@
    "part": 2
   },
   {
-   "id": "rollen#berechtigungen#8",
+   "id": "rollen#berechtigungen#11",
    "page": "benutzer/rollen/",
    "anchor": "berechtigungen",
    "page_title": "Rollen & Berechtigungen",
@@ -3359,7 +3386,7 @@
    "part": 3
   },
   {
-   "id": "rollen#vorlagen#9",
+   "id": "rollen#vorlagen#12",
    "page": "benutzer/rollen/",
    "anchor": "vorlagen",
    "page_title": "Rollen & Berechtigungen",
@@ -3368,7 +3395,7 @@
    "part": 0
   },
   {
-   "id": "rollen#vorlagen#10",
+   "id": "rollen#vorlagen#13",
    "page": "benutzer/rollen/",
    "anchor": "vorlagen",
    "page_title": "Rollen & Berechtigungen",
@@ -3377,7 +3404,7 @@
    "part": 1
   },
   {
-   "id": "rollen#ansehen-als#11",
+   "id": "rollen#ansehen-als#14",
    "page": "benutzer/rollen/",
    "anchor": "ansehen-als",
    "page_title": "Rollen & Berechtigungen",
@@ -3386,7 +3413,7 @@
    "part": 0
   },
   {
-   "id": "rollen#ansehen-als#12",
+   "id": "rollen#ansehen-als#15",
    "page": "benutzer/rollen/",
    "anchor": "ansehen-als",
    "page_title": "Rollen & Berechtigungen",
@@ -3395,7 +3422,7 @@
    "part": 1
   },
   {
-   "id": "rollen#lesekreise#13",
+   "id": "rollen#lesekreise#16",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise",
    "page_title": "Rollen & Berechtigungen",
@@ -3404,7 +3431,7 @@
    "part": 0
   },
   {
-   "id": "rollen#lesekreise#14",
+   "id": "rollen#lesekreise#17",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise",
    "page_title": "Rollen & Berechtigungen",
@@ -3413,7 +3440,7 @@
    "part": 1
   },
   {
-   "id": "rollen#lesekreise-aus-listen#15",
+   "id": "rollen#lesekreise-aus-listen#18",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise-aus-listen",
    "page_title": "Rollen & Berechtigungen",
@@ -3422,7 +3449,7 @@
    "part": 0
   },
   {
-   "id": "rollen#lesekreise-aus-listen#16",
+   "id": "rollen#lesekreise-aus-listen#19",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise-aus-listen",
    "page_title": "Rollen & Berechtigungen",
@@ -3431,7 +3458,7 @@
    "part": 1
   },
   {
-   "id": "rollen#lesekreise-aus-listen#17",
+   "id": "rollen#lesekreise-aus-listen#20",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise-aus-listen",
    "page_title": "Rollen & Berechtigungen",
@@ -3440,7 +3467,7 @@
    "part": 2
   },
   {
-   "id": "rollen#lesekreise-aus-listen#18",
+   "id": "rollen#lesekreise-aus-listen#21",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise-aus-listen",
    "page_title": "Rollen & Berechtigungen",
@@ -3449,7 +3476,7 @@
    "part": 3
   },
   {
-   "id": "rollen#schutzregeln#19",
+   "id": "rollen#schutzregeln#22",
    "page": "benutzer/rollen/",
    "anchor": "schutzregeln",
    "page_title": "Rollen & Berechtigungen",
@@ -3458,7 +3485,7 @@
    "part": 0
   },
   {
-   "id": "rollen#schutzregeln#20",
+   "id": "rollen#schutzregeln#23",
    "page": "benutzer/rollen/",
    "anchor": "schutzregeln",
    "page_title": "Rollen & Berechtigungen",
@@ -3467,7 +3494,7 @@
    "part": 1
   },
   {
-   "id": "rollen#mandantenuebergreifend#21",
+   "id": "rollen#mandantenuebergreifend#24",
    "page": "benutzer/rollen/",
    "anchor": "mandantenuebergreifend",
    "page_title": "Rollen & Berechtigungen",
@@ -3476,7 +3503,7 @@
    "part": 0
   },
   {
-   "id": "rollen#faq#22",
+   "id": "rollen#faq#25",
    "page": "benutzer/rollen/",
    "anchor": "faq",
    "page_title": "Rollen & Berechtigungen",

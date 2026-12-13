@@ -119,7 +119,7 @@ from app.services import live_clip_service, video_service
 from app.services.video_container import patch_chunks
 from app.models.video_entities import VideoAsset
 from app.services.media_kind import gallery_media_sql, is_gallery_media_mime, is_gallery_video_name, is_video_mime
-from app.services import content_access, context_visibility_service, file_classification
+from app.services import classification_change, content_access, context_visibility_service, file_classification, protected_download
 from app.services.apple_media import pair_live_clips, MAX_LIVE_CLIP_BYTES
 from app.core.http_cache import REVALIDATE, content_etag, not_modified, revalidated_file_response
 from app.core.storage import MAIN, ObjectNotFound, _content_disposition, get_object_store, object_response, read_bytes_or_404, write_object_to_zip
@@ -1589,6 +1589,13 @@ def get_stored_file_content(
     # Feste Liste statt «image/*» (Security-Audit 2026-11-28, C-04): ein importierter MIME-Wert wie
     # image/svg+xml (Skript-fähig) geht als Download raus, nie inline.
     is_inline_safe = stored_file.mime_type in INLINE_SAFE_MIME_TYPES
+    # Klassifizierung K8: Ansehen vertraulicher Dateien ja (ohne Browser-Cache), Speichern als
+    # Anhang (nicht inline darstellbare Typen) nur verschlüsselt
+    level = protected_download.download_level(db, stored_file.id)
+    if not is_inline_safe:
+        protected_download.gate(
+            request, level, protected_path=f"/api/stored-files/{stored_file.public_id}/protected-download", filename=stored_file.original_name,
+        )
     # Partner-Mandant ohne Standortfreigabe (IMGMETA-007): Standort aus dem Bild entfernen. Clips
     # (video/*) enthalten seit 1.10 keine Metadaten mehr (media-worker, oben geprüft).
     is_media = (stored_file.mime_type or "").startswith("image/")
@@ -1613,7 +1620,8 @@ def get_stored_file_content(
         # from the Fotos viewer/lightbox within the same session. Einzige Ausnahme sind die
         # EXIF-Datumsfelder (korrigiertes Aufnahmedatum, Migration 0203): die Anzeige ist davon
         # nicht betroffen, Downloads laufen über eigene Endpunkte bzw. die Exportkopie.
-        headers={"X-Content-Type-Options": "nosniff", "Cache-Control": REVALIDATE},
+        # Vertraulich (K8): nie im Browser-Cache.
+        headers={"X-Content-Type-Options": "nosniff", "Cache-Control": protected_download.cache_headers(level, REVALIDATE)},
     ))
 
 
@@ -2261,6 +2269,54 @@ def download_stored_file(
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
+    """Unverschlüsselter Download. Vertrauliche Dateien nur verschlüsselt (K8): 409 bzw. 303 auf
+    die Passwort-Seite, Weg dafür POST /stored-files/{id}/protected-download."""
+    return _download_stored_file(stored_file_id, request, part, db, user, protected=False)
+
+
+class StoredFileProtectedDownload(protected_download.ProtectedDownloadRequest):
+    part: Literal["image", "video", "both", "original", "playback"] = "image"
+
+
+@router.post("/stored-files/{stored_file_id}/protected-download")
+async def protected_download_stored_file(
+    stored_file_id: uuid.UUID,
+    payload: StoredFileProtectedDownload,
+    request: Request,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Download mit Passwort (K8): PDF mit Passwort oder ZIP mit Passwort (AES-256). Dieselben
+    Leseprüfungen und dieselbe Fassung wie GET .../download; Passwort nur im Body, nie gespeichert."""
+    password = protected_download.validated_password(payload)
+    await run_in_threadpool(protected_download.enforce_limit, user.user_id)
+    plain = await run_in_threadpool(_download_stored_file, stored_file_id, request, payload.part, db, user, protected=True)
+    await run_in_threadpool(db.commit)  # Verbindung nicht während des Verschlüsselns halten
+    response, method = await protected_download.protect_response(
+        plain, password=password, method=payload.method, fallback_name="datei", work_dir=protected_download.work_dir(),
+        unpack_zip=payload.part == "both",
+    )
+    await run_in_threadpool(_audit_protected, db, user, stored_file_id, method)
+    return response
+
+
+def _audit_protected(db: Session, user: CurrentUser, stored_file_id: uuid.UUID, method: str) -> None:
+    stored_file = public_id_service.get_by_public_id(db, StoredFile, stored_file_id)  # nosemgrep: public-id-lookup-without-tenant -- nur für das Audit, Leseprüfung lief eben
+    audit.log(
+        db, action="file.download_protected", actor=user, entity_type="stored_file", entity_id=stored_file.id if stored_file else None,
+        details={"file_id": str(stored_file_id), "method": method},
+    )
+
+
+def _download_stored_file(
+    stored_file_id: uuid.UUID,
+    request: Request | None,
+    part: str,
+    db: Session,
+    user: CurrentUser,
+    *,
+    protected: bool,
+):
     """Explicit download (Content-Disposition: attachment) of a gallery photo. For a Live Photo
     the caller picks what to get: `image` (the still, default), `video` (the clip as MP4) or `both`
     (a ZIP with IMG_1234.jpg + IMG_1234.mp4 - same names, so it can be uploaded again as a Live
@@ -2276,6 +2332,12 @@ def download_stored_file(
         raise HTTPException(422, "Virenprüfung fehlgeschlagen – Datei ist gesperrt")
     if stored_file.scan_status == "pending":
         raise HTTPException(status_code=425, detail="Datei wird noch auf Schadsoftware geprüft, bitte in Kürze erneut versuchen")
+    if not protected:
+        # Klassifizierung K8: vertraulich nur verschlüsselt - erst nach der Leseprüfung (kein Orakel)
+        protected_download.gate(
+            request, protected_download.download_level(db, stored_file.id),
+            protected_path=f"/api/stored-files/{stored_file.public_id}/protected-download?part={part}", filename=stored_file.original_name,
+        )
 
     video_asset = video_service.asset_for(db, stored_file.id) if is_video_mime(stored_file.mime_type) else None
     if video_asset is None and is_video_mime(stored_file.mime_type) and video_service.is_gallery_video(db, stored_file.id):
@@ -3326,20 +3388,19 @@ def _classification_files(db: Session, user: CurrentUser, public_ids: list[uuid.
 
 def _change_file_levels(db: Session, user: CurrentUser, files: list[StoredFile], payload: ClassificationChange):
     if file_classification.lowering_any(files, payload.classification):
-        file_classification.require_lowering_confirmed(user, "file.classification_lower")
+        classification_change.ensure_lowering_allowed(user, action="file.classification_lower", reason=payload.reason)
     try:
         result = file_classification.change_files(db, user, files, payload.classification, reason=payload.reason)
     except file_classification.ClassificationChangeError as exc:
         raise exc.http() from exc
     if result.updated:
         audit.log(
-            db, action="file.classification_lowered" if result.lowered else "file.classification_raised", actor=user,
+            db, action=classification_change.audit_action("file", result.lowered), actor=user,
             entity_type="stored_file", entity_id=result.updated[0].id if len(result.updated) == 1 else None,
-            details={
-                "to": payload.classification, "count": len(result.updated),
-                "file_ids": [str(stored.public_id) for stored in result.updated[:200]],
-                **({"reason": (payload.reason or "").strip()} if result.lowered else {}),
-            },
+            details=classification_change.audit_details(
+                None, payload.classification, lowering=result.lowered, reason=payload.reason,
+                count=len(result.updated), file_ids=[str(stored.public_id) for stored in result.updated[:200]],
+            ),
             commit=False,
         )
     db.commit()
@@ -3395,7 +3456,7 @@ def put_album_classification(
     album = db.scalar(select(PhotoAlbum).where(PhotoAlbum.id == album.id).with_for_update().execution_options(populate_existing=True))
     lowering = payload.classification < int(album.classification)
     if lowering:
-        file_classification.require_lowering_confirmed(user, "album.classification_lower")
+        classification_change.ensure_lowering_allowed(user, action="album.classification_lower", reason=payload.reason)
     try:
         before, after, raised = file_classification.change_album(
             db, user, album, payload.classification, reason=payload.reason, apply_to_items=payload.apply_to_items,
@@ -3404,10 +3465,11 @@ def put_album_classification(
         raise exc.http() from exc
     if before != after or raised:
         audit.log(
-            db, action="album.classification_lowered" if lowering else "album.classification_raised", actor=user,
+            db, action=classification_change.audit_action("album", lowering), actor=user,
             entity_type="photo_album", entity_id=None,
-            details={"album_id": str(album.id), "from": before, "to": after, "raised_items": raised,
-                     **({"reason": (payload.reason or "").strip()} if lowering else {})},
+            details=classification_change.audit_details(
+                before, after, lowering=lowering, reason=payload.reason, album_id=str(album.id), raised_items=raised,
+            ),
             commit=False,
         )
     db.commit()

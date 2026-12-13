@@ -128,6 +128,20 @@
     },
     {
       "title": {
+        "de": "Vertrauliches nur verschlüsselt herunterladen",
+        "en": "Confidential content only downloads encrypted",
+        "fr": "Contenus confidentiels téléchargés uniquement chiffrés",
+        "it": "Contenuti confidenziali scaricati solo cifrati"
+      },
+      "text": {
+        "de": "Vertrauliche Dateien, Fotos, Belege, Abgaben und PDFs lassen sich weiterhin in hocX ansehen, speichern aber nur mit einem Passwort, das Sie beim Herunterladen festlegen – als PDF oder ZIP mit Passwort. hocX speichert das Passwort nicht. Wer eine Stufe senkt, braucht überall eine Begründung und eine frische Bestätigung mit dem zweiten Faktor.",
+        "en": "Confidential files, photos, receipts, submissions and PDFs can still be viewed in hocX, but only saved with a password you set when downloading – as a password-protected PDF or ZIP. hocX does not store the password. Lowering a level always requires a reason and a fresh confirmation with the second factor.",
+        "fr": "Les fichiers, photos, justificatifs, remises et PDF confidentiels restent consultables dans hocX, mais ne s'enregistrent qu'avec un mot de passe choisi au téléchargement – en PDF ou ZIP protégé. hocX n'enregistre pas le mot de passe. Abaisser un niveau exige partout une justification et une confirmation récente par le second facteur.",
+        "it": "File, foto, giustificativi, consegne e PDF confidenziali restano visibili in hocX, ma si salvano solo con una password scelta al download – come PDF o ZIP protetto. hocX non salva la password. Abbassare un livello richiede sempre una motivazione e una conferma recente con il secondo fattore."
+      }
+    },
+    {
+      "title": {
         "de": "Neue Liste aus einer Datei",
         "en": "New list from a file",
         "fr": "Nouvelle liste depuis un fichier",
