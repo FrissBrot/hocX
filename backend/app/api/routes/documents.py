@@ -38,6 +38,8 @@ from app.documents.service import DocumentRequest
 from app.documents.strings import normalize_language, text
 from app.documents.template_service import TemplateStateError
 from app.models import DocumentExport, DocumentTemplate, DocumentTemplateRevision, Protocol, StoredFile, Tenant
+from app.services.content_access import INTERNAL as INTERNAL_LEVEL, effective_level_expr
+from app.services.event_visibility import event_read_scope
 from app.services import content_access, document_render_jobs, public_id_service
 from app.services.access_service import AccessService
 from app.services.audit_service import AuditService
@@ -816,7 +818,10 @@ def list_source_options(
 
         return [SourceOption(id=column.key, label=column.title) for column in list_columns.columns_of(definition)]
     if source == "events":
-        rows = db.scalars(select(Event).where(Event.tenant_id == tenant_id, Event.is_session_marker.is_(False)).order_by(Event.event_date.desc()).limit(500))
+        # K6: Dokumente enthalten nur Termine bis «intern» (providers/events.tenant_events)
+        rows = db.scalars(select(Event).where(
+            event_read_scope(user).clause(), effective_level_expr(Event) <= INTERNAL_LEVEL, Event.is_session_marker.is_(False),
+        ).order_by(Event.event_date.desc()).limit(500))
         return [SourceOption(id=row.public_id, label=row.title, detail=format_date(row.event_date)) for row in rows]
     require_permission(user, P.FINANCES_READ)
     rows = db.scalars(select(FinanceAccount).where(FinanceAccount.tenant_id == tenant_id).order_by(FinanceAccount.name))

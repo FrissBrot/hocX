@@ -91,7 +91,8 @@
       "integration": "Sources externes",
       "setup": "Configuration",
       "nonprofit": "Nonprofit",
-      "events": "Rendez-vous"
+      "events": "Rendez-vous",
+      "confidential": "Confidentiel"
     },
     "title": {
       "todosNew": "Nouvelles tâches pour toi",
@@ -120,7 +121,8 @@
       "incidentClosed": "Incident de sécurité clôturé",
       "adminActionAlert": "Action sensible sur la plateforme",
       "eventsDeclined": "Nouvelles excuses",
-      "eventsRescheduled": "Rendez-vous déplacé"
+      "eventsRescheduled": "Rendez-vous déplacé",
+      "confidential": "Nouvelle notification"
     },
     "weekday": {
       "0": "lundi",
@@ -254,7 +256,13 @@
       "openButton": "Ouvrir les rendez-vous",
       "respondButton": "Répondre",
       "declinedSubject": "{tenant} : nouvelles excuses ({count})",
-      "rescheduledSubject": "{tenant} : rendez-vous déplacé"
+      "rescheduledSubject": "{tenant} : rendez-vous déplacé",
+      "confidentialRow": "Événement confidentiel – détails dans hocX"
+    },
+    "confidential": {
+      "subject": "{tenant} : nouvelle notification dans hocX",
+      "intro": "Il y a du nouveau pour toi dans {tenant} concernant un contenu confidentiel. Pour des raisons de protection des données, il ne figure pas dans cet e-mail – tu le vois après t’être connecté·e à hocX.",
+      "button": "Ouvrir dans hocX"
     }
   }
 }

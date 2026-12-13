@@ -58,6 +58,20 @@
     },
     {
       "title": {
+        "de": "Vertrauliche Termine",
+        "en": "Confidential events",
+        "fr": "Rendez-vous confidentiels",
+        "it": "Appuntamenti confidenziali"
+      },
+      "text": {
+        "de": "Termine sind «intern» oder «vertraulich». Vertrauliche Termine sehen nur berechtigte Personen mit zweitem Faktor. Im Kalender-Abo erscheinen sie nur als Block «Vertraulich – in hocX öffnen», Mitteilungen per E-Mail nennen keinen Inhalt.",
+        "en": "Events are «internal» or «confidential». Confidential events are only seen by authorised people with a second factor. In calendar subscriptions they appear only as a block «Confidential – open in hocX», e-mail notifications name no content.",
+        "fr": "Les rendez-vous sont « internes » ou « confidentiels ». Les rendez-vous confidentiels ne sont vus que par les personnes autorisées avec un deuxième facteur. Dans l'abonnement au calendrier, ils n'apparaissent que comme bloc « Confidentiel – ouvrir dans hocX », les notifications par e-mail ne citent aucun contenu.",
+        "it": "Gli appuntamenti sono «interni» o «confidenziali». Quelli confidenziali li vedono solo persone autorizzate con secondo fattore. Nell'abbonamento al calendario compaiono solo come blocco «Confidenziale – apri in hocX», le notifiche via e-mail non citano alcun contenuto."
+      }
+    },
+    {
+      "title": {
         "de": "Anwesenheit pro Termin",
         "en": "Attendance per event",
         "fr": "Présences par rendez-vous",
@@ -96,6 +110,20 @@
         "en": "Receipts as PDF or photo are attached directly to the transaction – photographed on your phone, while recording or later. The settlement per event shows all receipts and downloads them as a password-protected ZIP file. Only people who may see the cash book see receipts.",
         "fr": "Les justificatifs en PDF ou en photo sont joints directement à l’écriture – photographiés au smartphone, à la saisie ou plus tard. Le décompte par événement affiche tous les justificatifs et les télécharge dans un fichier ZIP protégé par mot de passe. Seules les personnes autorisées à voir la caisse les voient.",
         "it": "I giustificativi in PDF o foto si allegano direttamente alla registrazione – fotografati con lo smartphone, durante la registrazione o in seguito. Il conteggio per evento mostra tutti i giustificativi e li scarica in un file ZIP protetto da password. Li vede solo chi può vedere la cassa."
+      }
+    },
+    {
+      "title": {
+        "de": "Vertrauliches nie per E-Mail",
+        "en": "Nothing confidential by email",
+        "fr": "Rien de confidentiel par e-mail",
+        "it": "Niente di confidenziale via e-mail"
+      },
+      "text": {
+        "de": "Betrifft eine Mitteilung etwas Vertrauliches, enthält die E-Mail nur einen neutralen Hinweis und den Link in hocX – ohne Titel, Namen, Betrag oder Datum. Auch die Benachrichtigungen in hocX nennen keine vertraulichen Titel, und die Fotosuche findet nichts über sie.",
+        "en": "If a notification concerns something confidential, the email contains only a neutral note and the link to hocX – no title, name, amount or date. Notifications in hocX do not name confidential titles either, and the photo search does not find anything by them.",
+        "fr": "Si une notification concerne un contenu confidentiel, l’e-mail ne contient qu’une indication neutre et le lien vers hocX – sans titre, nom, montant ni date. Les notifications dans hocX ne mentionnent pas non plus de titres confidentiels, et la recherche de photos ne trouve rien grâce à eux.",
+        "it": "Se una notifica riguarda un contenuto confidenziale, l’e-mail contiene solo un’indicazione neutra e il link a hocX – senza titolo, nome, importo o data. Nemmeno le notifiche in hocX indicano titoli confidenziali, e la ricerca di foto non trova nulla tramite essi."
       }
     }
   ]

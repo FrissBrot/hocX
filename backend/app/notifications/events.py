@@ -5,15 +5,23 @@ Einstellung der Person, Entscheid b des Nutzers):
 - ``event.declined``: neue Abmeldungen, gesammelt (Wartezeit der Art) an die Leitung des Termins.
 
 Nie mit dem Abmeldegrund. Vor dem Versand wird neu geprüft: Termin vorhanden und im Mandanten,
-Empfänger noch eingeladen bzw. noch Leitung, Abmeldung noch gültig."""
+Empfänger noch eingeladen bzw. noch Leitung, Abmeldung noch gültig.
+
+Klassifizierung (1.16, K6): Mail ist Kanal ``mail`` (Inhalte höchstens «intern»). Bei einem
+vertraulichen Termin enthält der Eintrag weder Titel noch Datum, Ort oder den Namen der Person -
+nur den Hinweis «Vertraulicher Termin» mit Link in hocX (``event_visibility.mail_shows_details``,
+geprüft beim Versand, also mit der Stufe von dann)."""
 from __future__ import annotations
 
 from sqlalchemy.orm import Session
 
 from app.models import Event, EventAttendance
+from app.services.event_labels import mail_shows_details
 
 
 def _event_data(event: Event) -> dict:
+    if not mail_shows_details(event):
+        return {"event_id": str(event.public_id), "confidential": True}
     return {
         "event_id": str(event.public_id), "title": event.title, "date": event.event_date.isoformat(),
         "start_time": event.start_time.strftime("%H:%M") if event.start_time else "", "location": event.location or "",
@@ -42,5 +50,9 @@ def items_for(db: Session, notifications: list, recipient_id: int, **_) -> dict[
             row = db.get(EventAttendance, attendance_id) if isinstance(attendance_id, int) else None
             if row is None or row.event_id != event.id or row.rsvp != "declined":
                 continue
-            items[notification.id] = {**_event_data(event), "name": row.participant_name_snapshot, "late": bool(row.rsvp_late)}
+            data = _event_data(event)
+            if data.get("confidential"):
+                items[notification.id] = data  # ohne Namen und ohne «verspätet» (K6)
+                continue
+            items[notification.id] = {**data, "name": row.participant_name_snapshot, "late": bool(row.rsvp_late)}
     return items

@@ -28,6 +28,7 @@ from app.schemas.submission import (
     SubmissionUploadLogEntry,
 )
 from app.notifications import todos as todo_notifications
+from app.services.event_labels import label_shown_everywhere
 from app.services import list_columns, public_id_service, submission_link_service, todo_collective_service, todo_fine_service
 from app.services.task_package_service import set_todo_assignees, todo_assignee_ids
 from app.core.storage import ABGABEBOX, ObjectNotFound, get_object_store, storage_work_dir, validate_key
@@ -292,7 +293,8 @@ def _value_label(
         return ", ".join(names) if names else "—"
     if value_type == "event":
         event = events_by_id.get(int(value_json.get("event_id") or 0))
-        return event.title if event else "—"
+        # Klassifizierung (K6): vertraulicher Termin ohne Titel
+        return event.title if event and label_shown_everywhere(event) else "—"
     return "—"
 
 
@@ -768,7 +770,8 @@ class SubmissionService:
                     "event_public_id": event.public_id,
                     "list_entry_id": None,
                     "list_entry_public_id": None,
-                    "label": event.title,
+                    # Klassifizierung (K6): vertrauliche Termine ohne Titel (Abgaben kennen keine Clearance)
+                    "label": event.title if label_shown_everywhere(event) else "—",
                     "sort_date": event.event_date,
                     # None (kein Offset gesetzt) = kein Zeitfenster auf dieser Seite - die
                     # Abgabe bleibt offen, bis sie manuell geschlossen wird.

@@ -23,6 +23,11 @@ Mit dem Kalender-Abo lassen sich die eigenen Termine und Pendenzen als Kalender 
 Übertragen werden Einträge von etwa einem halben Jahr zurück bis zwei Jahre voraus. Mit
 *Nur Titel und Datum übertragen* bleiben Beschreibung, Ort und Namen weg.
 
+Vertrauliche Termine erscheinen immer nur als Block «Vertraulich – in hocX öffnen» mit Zeit, ohne
+Titel, Beschreibung und Ort – im Kalender-Abo und in CalDAV, auch wenn sonst Details übertragen
+werden. Termine über deiner eigenen Stufe fehlen ganz (siehe
+[Stufe eines Termins](termine.md#stufe)).
+
 ## Tag-Filter {#tags}
 
 Mit *Nur mit diesen Tags* kommt nur, was **mindestens einen** der gewählten Tags trägt (Termine:

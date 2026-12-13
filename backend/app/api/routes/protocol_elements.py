@@ -32,6 +32,7 @@ from app.schemas.protocol import (
     ProtocolTextRead,
     ProtocolTextUpdate,
 )
+from app.services.event_visibility import event_level_cap_for_protocol, event_read_scope
 from app.services import list_columns, list_snapshot_service, public_id_service
 from app.services.snapshot_reference_ids import (
     normalize_attendance_entries,
@@ -117,7 +118,12 @@ def _broadcast_block_update(db: Session, protocol_id: int, read: ProtocolElement
     collab_events.publish(db, protocol_id, {
         "type": "field_update",
         "field_key": f"block-{read.id}",
-        "patch": {"configuration_snapshot_json": read.configuration_snapshot_json, "config_version": read.config_version},
+        # Mit Blocktitel (1.16: Titel am Ort ändern), damit offene Editoren ihn sofort zeigen
+        "patch": {
+            "configuration_snapshot_json": read.configuration_snapshot_json,
+            "config_version": read.config_version,
+            "block_title_snapshot": read.block_title_snapshot,
+        },
         "user_id": str(user.user_public_id) if user is not None else None,
         "display_name": user.display_name if user is not None else None,
     })
@@ -736,9 +742,14 @@ def create_protocol_element_block_from_event(
     # reichen (z. B. geteilte Inhalte) - Sicherheitsregel 1.2, ProtocolElement hat kein tenant_id
     if protocol.tenant_id != user.current_tenant_id:
         raise HTTPException(status_code=404, detail="Protocol element not found")
-    event_internal_id = public_id_service.resolve_internal_id(db, Event, payload.event_id, tenant_id=user.current_tenant_id)
-    if event_internal_id is None:
+    event = public_id_service.get_by_public_id(db, Event, payload.event_id, tenant_id=user.current_tenant_id)
+    # K6: nur sichtbare Termine bis zur Stufe des Protokolls - sonst wie fremd
+    if (
+        event is None or not event_read_scope(user).can_read(event)
+        or event_read_scope(user).level_of(event) > event_level_cap_for_protocol(db, protocol.id)
+    ):
         raise HTTPException(status_code=400, detail="Event does not belong to current tenant")
+    event_internal_id = event.id
     collab_events.note_change(db, protocol.id, "block_added", actor_user_id=user.user_id, element_id=element.id)
     try:
         # Alle Blöcke, die das Element pro Termin vorsieht (nicht nur den ersten)

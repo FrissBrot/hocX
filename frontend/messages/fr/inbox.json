@@ -81,35 +81,43 @@
       "title": "Nouvelle notification"
     },
     "todo_assigned": {
-      "title": "Nouvelle tâche : {title}"
+      "title": "Nouvelle tâche : {title}",
+      "confidential": "Nouvelle tâche (confidentiel)"
     },
     "todo_due_soon": {
       "title": "Bientôt échue : {title}",
-      "sub": "Échéance le {due}."
+      "sub": "Échéance le {due}.",
+      "confidential": "Tâche bientôt échue (confidentiel)"
     },
     "todo_overdue": {
       "title": "En retard : {title}",
-      "sub": "Était échue le {due}."
+      "sub": "Était échue le {due}.",
+      "confidential": "Tâche en retard (confidentiel)"
     },
     "todo_reminder_manual": {
       "title": "Rappel : {title}",
-      "sub": "Merci d’effectuer cette tâche."
+      "sub": "Merci d’effectuer cette tâche.",
+      "confidential": "Rappel d’une tâche (confidentiel)"
     },
     "todo_submission_done": {
       "title": "{count, plural, one {Nouvelle remise pour {title}} other {# nouvelles remises pour {title}}}",
-      "sub": "La tâche est ainsi terminée."
+      "sub": "La tâche est ainsi terminée.",
+      "confidential": "Nouvelle remise pour une tâche (confidentiel)"
     },
     "fine_upcoming": {
       "title": "Amende imminente : {title}",
-      "sub": "Échéance le {due}. Ensuite, une amende s’applique."
+      "sub": "Échéance le {due}. Ensuite, une amende s’applique.",
+      "confidential": "Amende imminente (confidentiel)"
     },
     "fine_issued": {
       "title": "Nouvelle amende : {currency} {amount}",
-      "sub": "{title}"
+      "sub": "{title}",
+      "confidential": "Nouvelle amende (confidentiel)"
     },
     "submission_withdrawn": {
       "title": "{count, plural, one {Remise retirée : {title}} other {# remises retirées : {title}}}",
-      "sub": "Retirée via le lien personnel."
+      "sub": "Retirée via le lien personnel.",
+      "confidential": "Remise retirée (confidentiel)"
     },
     "export_ready": {
       "title": "L’export des données est prêt",
@@ -241,12 +249,16 @@
       "sub": "Ajoutées : {added} · Retirées : {removed}"
     },
     "event_declined": {
-      "title": "Excuse : {title}",
+      "title": "Excuse : {confidential, select, yes {événement confidentiel} other {{title}}}",
       "sub": "{late, select, yes {Excusé tardivement – à décider.} other {La présence est pré-remplie comme excusée.}}"
     },
     "event_rescheduled": {
-      "title": "Rendez-vous déplacé : {title}",
+      "title": "Rendez-vous déplacé : {confidential, select, yes {événement confidentiel} other {{title}}}",
       "sub": "Merci de répondre à nouveau."
+    },
+    "confidential": {
+      "title": "Nouvelle notification (confidentiel)",
+      "sub": "Contenu confidentiel – ouvre-le pour voir les détails."
     }
   }
 }

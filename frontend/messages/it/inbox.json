@@ -81,35 +81,43 @@
       "title": "Nuova notifica"
     },
     "todo_assigned": {
-      "title": "Nuova attività: {title}"
+      "title": "Nuova attività: {title}",
+      "confidential": "Nuovo compito (confidenziale)"
     },
     "todo_due_soon": {
       "title": "In scadenza: {title}",
-      "sub": "Scade il {due}."
+      "sub": "Scade il {due}.",
+      "confidential": "Compito in scadenza (confidenziale)"
     },
     "todo_overdue": {
       "title": "Scaduto: {title}",
-      "sub": "Era in scadenza il {due}."
+      "sub": "Era in scadenza il {due}.",
+      "confidential": "Compito scaduto (confidenziale)"
     },
     "todo_reminder_manual": {
       "title": "Promemoria: {title}",
-      "sub": "Per favore completa questo compito."
+      "sub": "Per favore completa questo compito.",
+      "confidential": "Promemoria per un compito (confidenziale)"
     },
     "todo_submission_done": {
       "title": "{count, plural, one {Nuova consegna per {title}} other {# nuove consegne per {title}}}",
-      "sub": "L’attività è quindi completata."
+      "sub": "L’attività è quindi completata.",
+      "confidential": "Nuova consegna per un compito (confidenziale)"
     },
     "fine_upcoming": {
       "title": "Multa imminente: {title}",
-      "sub": "Scade il {due}. Poi si applica una multa."
+      "sub": "Scade il {due}. Poi si applica una multa.",
+      "confidential": "Multa in arrivo (confidenziale)"
     },
     "fine_issued": {
       "title": "Nuova multa: {currency} {amount}",
-      "sub": "{title}"
+      "sub": "{title}",
+      "confidential": "Nuova multa (confidenziale)"
     },
     "submission_withdrawn": {
       "title": "{count, plural, one {Consegna ritirata: {title}} other {# consegne ritirate: {title}}}",
-      "sub": "Ritirata tramite il link personale."
+      "sub": "Ritirata tramite il link personale.",
+      "confidential": "Consegna ritirata (confidenziale)"
     },
     "export_ready": {
       "title": "L’esportazione dei dati è pronta",
@@ -241,12 +249,16 @@
       "sub": "Aggiunte: {added} · Rimosse: {removed}"
     },
     "event_declined": {
-      "title": "Disdetta: {title}",
+      "title": "Disdetta: {confidential, select, yes {evento confidenziale} other {{title}}}",
       "sub": "{late, select, yes {Disdetto in ritardo – da decidere.} other {La presenza è preimpostata come giustificata.}}"
     },
     "event_rescheduled": {
-      "title": "Appuntamento spostato: {title}",
+      "title": "Appuntamento spostato: {confidential, select, yes {evento confidenziale} other {{title}}}",
       "sub": "Per favore rispondi di nuovo."
+    },
+    "confidential": {
+      "title": "Nuova notifica (confidenziale)",
+      "sub": "Contenuto confidenziale – aprilo per vedere i dettagli."
     }
   }
 }

@@ -106,6 +106,9 @@
     "toc": "Indice",
     "todo_table": "Compiti"
   },
+  "calendar": {
+    "confidentialSummary": "Confidenziale – apri in hocX"
+  },
   "chart": {
     "absent": "Assente",
     "amount": "Importo",
@@ -618,7 +621,13 @@
       "reauthSubject": "{tenant}: l’importazione di file attende il tuo accesso",
       "reportButton": "Apri rapporto"
     },
+    "confidential": {
+      "button": "Apri in hocX",
+      "intro": "In {tenant} c’è una novità per te riguardante un contenuto confidenziale. Per motivi di protezione dei dati non è riportato in questa e-mail – lo vedi dopo aver effettuato l’accesso a hocX.",
+      "subject": "{tenant}: nuova notifica in hocX"
+    },
     "events": {
+      "confidentialRow": "Evento confidenziale – i dettagli sono in hocX",
       "declinedIntro": "Alcune persone hanno disdetto appuntamenti che dirigi in {tenant}. Il motivo lo vedi in hocX solo con il diritto «Registrare le presenze».",
       "declinedLate": "disdetto in ritardo",
       "declinedSubject": "{tenant}: nuove disdette ({count})",
@@ -706,6 +715,7 @@
       "account": "Account",
       "claude": "Accesso Claude",
       "cloudImport": "Importazione di file",
+      "confidential": "Confidenziale",
       "events": "Appuntamenti",
       "export": "Esportazione dati",
       "fineIssued": "Nuova multa",
@@ -944,6 +954,7 @@
       "cloudImportDone": "Importazione di file completata",
       "cloudImportFailed": "Importazione di file interrotta",
       "cloudImportReauth": "Accedi di nuovo per continuare l’importazione",
+      "confidential": "Nuova notifica",
       "dpaPublished": "Nuova versione del contratto di trattamento dei dati",
       "emailChanged": "L'e-mail di accesso è stata modificata",
       "eventsDeclined": "Nuove disdette",

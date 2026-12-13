@@ -29,6 +29,7 @@ from app.documents.providers.common import col, safe_color, spec_fields, split_t
 from app.documents.richtext import markdown_to_rich
 from app.models import Event, Participant, Protocol, Tenant
 from app.repositories.event_repository import visible_event_condition
+from app.services.content_access import INTERNAL, effective_level_expr
 from app.services.event_filter import apply_export_filter, default_event_filter, filter_events, normalize_event_filter, split_tags
 
 EVENT_COLUMN_ORDER = [
@@ -39,13 +40,17 @@ COUNT_COLUMNS = ("spezial_count1", "spezial_count2", "spezial_count3")
 
 
 def tenant_events(ctx: BuildContext) -> list[Event]:
-    """Alle Termine des Mandanten, einmal je Aufbau geladen (jede Terminliste filtert daraus)."""
+    """Alle Termine des Mandanten, einmal je Aufbau geladen (jede Terminliste filtert daraus).
+
+    Klassifizierung (K6): nur Termine bis «intern». Ein Dokument (PDF, Tabelle, ICS, Markdown)
+    wird gespeichert und von anderen gelesen, seine Stufe kennt keine Termine - vertrauliche
+    Termine kommen darum in keine Terminliste eines Dokuments (wie im Kalender-Abo ohne Inhalt)."""
     events = ctx.memo(
         ("tenant_events", ctx.tenant_id),
         lambda: list(
             ctx.db.scalars(
                 select(Event)
-                .where(Event.tenant_id == ctx.tenant_id, visible_event_condition())
+                .where(Event.tenant_id == ctx.tenant_id, visible_event_condition(), effective_level_expr(Event) <= INTERNAL)
                 .order_by(Event.event_date.asc(), Event.id.asc())
             )
         ),

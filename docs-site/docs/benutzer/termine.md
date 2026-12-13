@@ -51,6 +51,29 @@ seine Buchungen erhalten, nur ohne Termin.
   **Abgabe-Einreichungen zu diesem Termin samt ihren Dateien unwiderruflich gelöscht**. Die
   Rückfrage nennt die Anzahl der betroffenen Einreichungen und Dateien.
 
+## Stufe eines Termins {#stufe}
+
+Jeder Termin hat eine Stufe: **Intern** (Standard) oder **Vertraulich**. Abweichend vom Standard
+steht die Stufe in der Terminliste neben dem Titel; im geöffneten Termin steht sie immer im Kopf.
+
+- **Vertraulich** sehen nur Personen, deren Rolle «Vertraulich» sieht und die mit dem zweiten
+  Faktor angemeldet sind – in der Terminliste, im Kalender, unter «Meine Termine», in der
+  Übersicht, bei der Anwesenheit und in Auswahllisten (z. B. Buchung zu einem Termin). Für alle
+  anderen gibt es den Termin nicht; das gilt auch für Eingeladene.
+- **Ändern:** im Termin **⋯** › **Stufe ändern**. Hochstufen darf, wer Termine bearbeiten darf,
+  höchstens bis zur eigenen Stufe. **Stufe senken** braucht eine Begründung und die Bestätigung
+  mit dem zweiten Faktor; die Änderung wird protokolliert.
+- **Kalender-Abo und CalDAV** zeigen einen vertraulichen Termin nur als Block «Vertraulich – in
+  hocX öffnen» mit Zeit, ohne Titel, Beschreibung und Ort (siehe
+  [Verbindungen und Kalender-Abo](verknuepfungen.md)).
+- **Mitteilungen** zur Anwesenheit (Termin verschoben, Abmeldungen) nennen bei vertraulichen
+  Terminen keinen Titel, kein Datum und keinen Namen, nur «Vertraulicher Termin» mit dem Link in
+  hocX.
+- Über die **Claude-Verbindung** und **Abgabe-Links** sind vertrauliche Termine nie sichtbar. In
+  **Dokumenten** (Terminliste, Kalender, Jahresprogramm) fehlen sie; Abgaben und Fotos zu einem
+  vertraulichen Termin erscheinen ohne dessen Titel.
+- Bestehende Termine bleiben «Intern».
+
 ## Tags {#tags}
 
 Ein Tag ordnet einen Termin einer Art zu (z. B. «Sitzung», «Training», «Lager»). Jeder Termin

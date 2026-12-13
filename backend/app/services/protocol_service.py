@@ -30,6 +30,9 @@ from app.models import (
     TemplateParticipant,
     TodoStatus,
 )
+from app.services.content_access import effective_level_expr
+from app.services import event_visibility
+from app.services.event_visibility import event_level_cap_for_protocol, label_shown_everywhere
 from app.services.access_service import AccessService
 from app.core.lock_ids import PROTOCOL_NUMBERING_LOCK_NAMESPACE
 
@@ -1181,7 +1184,13 @@ class ProtocolService:
         protocol_ref = SimpleNamespace(tenant_id=tenant_id, template_id=template_id, protocol_date=protocol_date)
         cycle_event_ids = resolve_cycle_event_ids(db, event_filter, protocol_ref)
         catchup_filter = {**event_filter, "range": {"mode": "all"}}
-        statement = select(Event).where(Event.tenant_id == tenant_id).order_by(Event.event_date.asc(), Event.id.asc())
+        # K6: nur Termine bis zur Stufe des Protokolls (mindestens «intern») - ein vertraulicher
+        # Termin käme sonst mit Titel/Beschreibung in ein internes Protokoll (PDF, Links, Connector)
+        statement = (
+            select(Event)
+            .where(Event.tenant_id == tenant_id, effective_level_expr(Event) <= event_level_cap_for_protocol(db, current_protocol_id))
+            .order_by(Event.event_date.asc(), Event.id.asc())
+        )
         recently_listed_ids = (
             self._recently_listed_event_ids(
                 db,
@@ -1673,6 +1682,9 @@ class ProtocolService:
             # event_id is client-supplied - without this check a writer could link a
             # freshly created protocol to another tenant's Event.
             event_id = public_id_service.resolve_internal_id(db, Event, payload.event_id, tenant_id=tenant_id)
+            if event_id is not None and actor is not None and not event_visibility.event_read_scope(actor).can_read(db.get(Event, event_id)):
+                # Termin über der eigenen Stufe (K6-O1, K7): wie unbekannt, kein Existenz-Orakel
+                event_id = None
             if event_id is None:
                 raise ValueError("Event does not belong to current tenant")
             if db.scalar(select(Protocol.id).where(Protocol.event_id == event_id, Protocol.template_id == template.id).limit(1)) is not None:
@@ -2677,7 +2689,7 @@ class ProtocolService:
                     **(protocol_block.configuration_snapshot_json or {}),
                     "selected_date": upcoming.event_date.isoformat() if upcoming else None,
                     "selected_time": upcoming.start_time.strftime("%H:%M") if upcoming and upcoming.start_time else None,
-                    "session_label": next_event.title if next_event else "Nächste Sitzung",
+                    "session_label": next_event.title if label_shown_everywhere(next_event) else "Nächste Sitzung",  # K6
                     "session_tag": next_event.tag if next_event else "next_session",
                 }
                 db.add(protocol_block)
@@ -2989,7 +3001,17 @@ class ProtocolService:
             db.rollback()
             raise
         if crossed_into_abgeschlossen:
-            self._maybe_auto_create_next_protocol(db, updated)
+            tenant_id = updated.tenant_id
+            try:
+                self._maybe_auto_create_next_protocol(db, updated)
+            except Exception as exc:  # noqa: BLE001 - Nachlauf nach dem festgeschriebenen Abschluss
+                # Der Abschluss steht schon (commit oben): ein Folgeprotokoll, das sich nicht anlegen lässt
+                # (keine Nummer ableitbar, Kollision ...), darf ihn nicht als Fehler melden - sonst fehlen
+                # Audit, PDF-Auftrag und Live-Meldung des Abschlusses. Der Fehler geht ins Fehlerprotokoll.
+                db.rollback()
+                from app.core.error_log import record_system_error
+
+                record_system_error(db, exc=exc, tenant_id=tenant_id, actor_user_id=notify_actor_id)
         return self.repository.get(db, protocol_id) or updated
 
     def update_protocol(self, db: Session, protocol_id: int, payload: ProtocolUpdate, *, actor_user_id: int | None = None, notify_todos: bool = False):
