@@ -230,9 +230,10 @@
       "middle": "Milieu",
       "top": "Haut"
     },
-    "verifyId": "Afficher l’ID du document",
+    "verifyId": "Afficher l’ID",
+    "verifyNeedsLinkOrQr": "Le lien ou le code QR reste activé, sinon l’authenticité ne peut pas être vérifiée.",
     "verifyQr": "Afficher le code QR",
-    "verifyUrl": "Afficher l’adresse de vérification",
+    "verifyUrl": "Afficher le lien",
     "watermarkAlways": "Toujours",
     "watermarkColor": "Couleur",
     "watermarkDraft": "Brouillons seulement",

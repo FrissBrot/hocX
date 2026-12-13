@@ -79,6 +79,16 @@
     "template": "Vorlage",
     "title": "Standardvorlagen und Zuweisungen"
   },
+  "autoVerify": {
+    "title": "Prüfvermerk am Dokumentende",
+    "subtitle": "Automatisch · gilt für diese Vorlage",
+    "help": "Wird automatisch ergänzt, wenn die Vorlage keinen eigenen Prüfvermerk enthält. Diese Optionen gelten nur für diese Vorlage; Echtheitsprüfung, ID und Prüfsumme bleiben gleich.",
+    "options": "Optionen des Prüfvermerks",
+    "fromBrand": "Wie im Erscheinungsbild",
+    "customized": "Für diese Vorlage angepasst",
+    "reset": "Wie im Erscheinungsbild",
+    "canvasLabel": "Prüfvermerk am Dokumentende – Optionen anzeigen"
+  },
   "category": {
     "all": "Alle",
     "events": "Termine",

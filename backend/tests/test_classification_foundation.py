@@ -166,8 +166,10 @@ def _user(tenant_id: int, level: int, *, mfa: bool = True):
 def test_clearance_per_channel(channel, role_level, mfa, expected):
     clearance = clearance_for(_user(7, role_level, mfa=mfa), channel)
     assert clearance.max_level == expected
-    assert clearance.can_see(expected, tenant_id=7)
-    assert not clearance.can_see(expected + 1, tenant_id=7)
+    # Kanal public: nur Veröffentlichtes (K9) - andere Kanäle kennen «veröffentlicht» nicht
+    assert clearance.can_see(expected, tenant_id=7, published=True)
+    assert clearance.can_see(expected, tenant_id=7) is (channel != "public")
+    assert not clearance.can_see(expected + 1, tenant_id=7, published=True)
 
 
 def test_clearance_reports_missing_mfa_only_in_the_app():

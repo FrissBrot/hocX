@@ -240,6 +240,11 @@ def _companions(db: Session, stored_file_ids: list[int]) -> set[int]:
     return result - set(stored_file_ids)
 
 
+def companions(db: Session, stored_file_ids: list[int]) -> set[int]:
+    """Begleitdateien mit derselben Stufe (öffentlich für ``publication``)."""
+    return _companions(db, stored_file_ids)
+
+
 @dataclass
 class FileChangeResult:
     updated: list[StoredFile] = field(default_factory=list)

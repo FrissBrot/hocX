@@ -39,9 +39,11 @@ from app.schemas.classification import (
     ClassificationPolicyRead,
     ClassificationPolicyUpdate,
     ProtocolClassificationRead,
+    PublicationRead,
+    PublicationRequest,
     ProtocolClassificationUpdate,
 )
-from app.services import classification_change, content_access, protocol_classification, public_id_service, role_service
+from app.services import classification_change, content_access, protocol_classification, public_id_service, publication, role_service
 from app.services.access_service import AccessService
 from app.services.audit_service import AuditService
 
@@ -155,6 +157,38 @@ def put_protocol_classification(
     db.commit()
     db.refresh(protocol)
     return _info(db, user, protocol)
+
+
+def _locked_protocol(db: Session, user: CurrentUser, protocol_id: uuid.UUID) -> Protocol:
+    protocol = _readable_protocol(db, user, protocol_id)
+    db.execute(select(Protocol).where(Protocol.id == protocol.id).with_for_update().execution_options(populate_existing=True))
+    return protocol
+
+
+@router.post("/protocols/{protocol_id}/publication", response_model=PublicationRead)
+def publish_protocol(
+    protocol_id: uuid.UUID, payload: PublicationRequest, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
+):
+    """Protokoll veröffentlichen (K9): Stufe «öffentlich» + ``published_at`` - die Schnittstelle für
+    ein späteres hocX CMS. meetings.edit und sharing.public; Regeln in ``services/publication.py``."""
+    require_permission(user, P.MEETINGS_EDIT)
+    require_permission(user, P.SHARING_PUBLIC)
+    protocol = _locked_protocol(db, user, protocol_id)
+    publication.publish(db, user, "protocol", [protocol], reason=payload.reason)
+    db.commit()
+    db.refresh(protocol)
+    return PublicationRead(**publication.state(protocol).__dict__)
+
+
+@router.delete("/protocols/{protocol_id}/publication", response_model=PublicationRead)
+def withdraw_protocol(protocol_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Veröffentlichung zurückziehen (K9): leert ``published_at``; die Stufe bleibt."""
+    require_permission(user, P.MEETINGS_EDIT)
+    protocol = _locked_protocol(db, user, protocol_id)
+    publication.withdraw(db, user, "protocol", [protocol])
+    db.commit()
+    db.refresh(protocol)
+    return PublicationRead(**publication.state(protocol).__dict__)
 
 
 @router.get("/classification/deviations", response_model=list[ClassificationDeviationRead])
