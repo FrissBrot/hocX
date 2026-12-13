@@ -3085,11 +3085,20 @@
    "anchor": "sitzung",
    "page_title": "Protokolle",
    "heading": "Anwesenheit, Todos und Anliegen",
-   "text": "- Anwesenheit: Ein Klick auf eine Person schaltet zum nächsten Status, langes Drücken öffnet\n die Auswahl. Mit Tab zur Person springen und mit den Tasten 1–4 den Status direkt setzen.\n «Übrige auf anwesend» setzt alle noch offenen Personen. Ist für unentschuldigtes Fehlen eine\n Busse hinterlegt, entsteht sie automatisch (siehe Todos und\n Finanzen). Die Liste gehört seit 1.16 zum Termin des Protokolls\n (Anwesenheit am Termin): Wer sich vorab abgemeldet hat, steht beim\n Öffnen schon als «entschuldigt» da, mit dem Vermerk «Abgemeldet am …» bzw. «Verspätet\n abgemeldet». Mehrere Anwesenheitsblöcke zeigen dieselbe Liste; eine eingebettete Anwesenheit\n in einer Matrix-Spalte mit genau einem Termin gehört zu diesem Termin.\n- Todos: In Todo-Bausteinen (abhaken geht direkt, alles andere nach Bearbeiten) oder über\n die Schublade Pendenz – mit Punkt («Zu Punkt»), Verantwortlichen, Fälligkeit, Busse und\n optional Abgabe. Offene Todos werden beim Abschliessen gemeldet.\n- Anliegen: Über die Schublade Anliegen erfasst, erscheinen sie direkt unter dem gewählten\n Traktandum. Details: Anliegen.",
+   "text": "- Anwesenheit: Ein Klick auf eine Person schaltet zum nächsten Status, langes Drücken öffnet\n die Auswahl. Mit Tab zur Person springen und mit den Tasten 1–4 den Status direkt setzen.\n «Übrige auf anwesend» setzt alle noch offenen Personen. Ist für unentschuldigtes Fehlen eine\n Busse hinterlegt, entsteht sie automatisch (siehe Todos und\n Finanzen). Die Liste gehört seit 1.16 zum Termin des Protokolls\n (Anwesenheit am Termin): Wer sich vorab abgemeldet hat, steht beim\n Öffnen schon als «entschuldigt» da, mit dem Vermerk «Abgemeldet am …» bzw. «Verspätet\n abgemeldet». Mehrere Anwesenheitsblöcke zeigen dieselbe Liste; eine eingebettete Anwesenheit\n in einer Matrix-Spalte mit genau einem Termin gehört zu diesem Termin.\n- Todos: In Todo-Bausteinen (abhaken geht direkt, alles andere nach Bearbeiten) oder über\n die Schublade Pendenz – mit Punkt («Zu Punkt»), Verantwortlichen, Fälligkeit, Busse und\n optional Abgabe. Offene Todos werden beim Abschliessen gemeldet.\n- So sieht ein Pendenzen-Block aus (seit 1.16): oben «X offen · Y erledigt», darunter je\n Pendenz ein Kreis zum Abhaken, die Aufgabe und zwei Chips – Person und Fälligkeit. Nach\n Bearbeiten wird die Aufgabe per Klick zum Textfeld;",
    "part": 0
   },
   {
-   "id": "protokolle#tastatur#11",
+   "id": "protokolle#sitzung#11",
+   "page": "benutzer/protokolle/",
+   "anchor": "sitzung",
+   "page_title": "Protokolle",
+   "heading": "Anwesenheit, Todos und Anliegen",
+   "text": " ein Klick auf die Person oder die\n Fälligkeit öffnet die Auswahl (das freie Datum steht im Fälligkeitsmenü). Überfällige Fälligkeiten\n sind rot, bald fällige gelb; erledigte zeigen «Erledigt TT.MM.». Das Papierkorb-Symbol\n (Pendenz löschen) und das ⋯-Menü (z. B. «Als Abgabe einsammeln») erscheinen beim Darüberfahren\n oder wenn du mit Tab in die Zeile kommst. Pendenz hinzufügen öffnet die Eingabezeile; Enter\n oder Hinzufügen legt an, die Zeile bleibt für die nächste offen. Sieht eine Person ihre\n Pendenzen erst nach dem Abschluss, steht das einmal unter der Liste (Uhr-Symbol), nicht in jeder\n Zeile.\n- Anliegen: Über die Schublade Anliegen erfasst, erscheinen sie direkt unter dem gewählten\n Traktandum. Details: Anliegen.",
+   "part": 1
+  },
+  {
+   "id": "protokolle#tastatur#12",
    "page": "benutzer/protokolle/",
    "anchor": "tastatur",
    "page_title": "Protokolle",
@@ -3098,7 +3107,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#traktanden#12",
+   "id": "protokolle#traktanden#13",
    "page": "benutzer/protokolle/",
    "anchor": "traktanden",
    "page_title": "Protokolle",
@@ -3107,7 +3116,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#traktanden#13",
+   "id": "protokolle#traktanden#14",
    "page": "benutzer/protokolle/",
    "anchor": "traktanden",
    "page_title": "Protokolle",
@@ -3116,7 +3125,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#vorlage-neu-laden#14",
+   "id": "protokolle#vorlage-neu-laden#15",
    "page": "benutzer/protokolle/",
    "anchor": "vorlage-neu-laden",
    "page_title": "Protokolle",
@@ -3125,7 +3134,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#mehrbenutzer#15",
+   "id": "protokolle#mehrbenutzer#16",
    "page": "benutzer/protokolle/",
    "anchor": "mehrbenutzer",
    "page_title": "Protokolle",
@@ -3134,7 +3143,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#mehrbenutzer#16",
+   "id": "protokolle#mehrbenutzer#17",
    "page": "benutzer/protokolle/",
    "anchor": "mehrbenutzer",
    "page_title": "Protokolle",
@@ -3143,7 +3152,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#mehrbenutzer#17",
+   "id": "protokolle#mehrbenutzer#18",
    "page": "benutzer/protokolle/",
    "anchor": "mehrbenutzer",
    "page_title": "Protokolle",
@@ -3152,7 +3161,7 @@
    "part": 2
   },
   {
-   "id": "protokolle#pdf#18",
+   "id": "protokolle#pdf#19",
    "page": "benutzer/protokolle/",
    "anchor": "pdf",
    "page_title": "Protokolle",
@@ -3161,7 +3170,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#design#19",
+   "id": "protokolle#design#20",
    "page": "benutzer/protokolle/",
    "anchor": "design",
    "page_title": "Protokolle",
@@ -3170,7 +3179,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#design#20",
+   "id": "protokolle#design#21",
    "page": "benutzer/protokolle/",
    "anchor": "design",
    "page_title": "Protokolle",
@@ -3179,7 +3188,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#klassifizierung#21",
+   "id": "protokolle#klassifizierung#22",
    "page": "benutzer/protokolle/",
    "anchor": "klassifizierung",
    "page_title": "Protokolle",
@@ -3188,7 +3197,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#klassifizierung#22",
+   "id": "protokolle#klassifizierung#23",
    "page": "benutzer/protokolle/",
    "anchor": "klassifizierung",
    "page_title": "Protokolle",
@@ -3197,7 +3206,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#historisch#23",
+   "id": "protokolle#historisch#24",
    "page": "benutzer/protokolle/",
    "anchor": "historisch",
    "page_title": "Protokolle",
@@ -3206,7 +3215,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#loeschen#24",
+   "id": "protokolle#loeschen#25",
    "page": "benutzer/protokolle/",
    "anchor": "loeschen",
    "page_title": "Protokolle",
@@ -3215,7 +3224,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#rechte#25",
+   "id": "protokolle#rechte#26",
    "page": "benutzer/protokolle/",
    "anchor": "rechte",
    "page_title": "Protokolle",
@@ -3224,7 +3233,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#rechte#26",
+   "id": "protokolle#rechte#27",
    "page": "benutzer/protokolle/",
    "anchor": "rechte",
    "page_title": "Protokolle",
@@ -3233,7 +3242,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#lesekreis-stand#27",
+   "id": "protokolle#lesekreis-stand#28",
    "page": "benutzer/protokolle/",
    "anchor": "lesekreis-stand",
    "page_title": "Protokolle",
@@ -3242,7 +3251,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#lesekreis-stand#28",
+   "id": "protokolle#lesekreis-stand#29",
    "page": "benutzer/protokolle/",
    "anchor": "lesekreis-stand",
    "page_title": "Protokolle",
@@ -3251,7 +3260,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#faq#29",
+   "id": "protokolle#faq#30",
    "page": "benutzer/protokolle/",
    "anchor": "faq",
    "page_title": "Protokolle",
@@ -3796,7 +3805,7 @@
    "anchor": "sichtbarkeit",
    "page_title": "Pendenzen",
    "heading": "Wer sieht welche Pendenzen?",
-   "text": "itzungen ansehen» zeigt «Meine Aufgaben» nur die eigenen Pendenzen ohne Protokoll\n(auch aus Abgaben), mit einem Hinweis, dass Pendenzen aus Protokollen dieses Recht brauchen.\nWeist du eine Pendenz jemandem zu, der sie mit seinen Rollen nicht sehen kann (oder erst nach dem\nAbschluss des Protokolls), erscheint im Dialog eine Warnung. Speichern geht trotzdem. Wer Rollen\nverwalten darf, sieht das fehlende Recht und einen Link zu den Rollen und zur Person; alle anderen\ninformieren am besten eine Person mit Rollenverwaltung. Dasselbe gilt für Verantwortliche von\nAbgabe-Elementen ohne das Recht «Abgaben ansehen».",
+   "text": "itzungen ansehen» zeigt «Meine Aufgaben» nur die eigenen Pendenzen ohne Protokoll\n(auch aus Abgaben), mit einem Hinweis, dass Pendenzen aus Protokollen dieses Recht brauchen.\nWeist du eine Pendenz jemandem zu, der sie mit seinen Rollen nicht sehen kann (oder erst nach dem\nAbschluss des Protokolls), erscheint im Dialog eine Warnung. Speichern geht trotzdem. Wer Rollen\nverwalten darf, sieht das fehlende Recht und einen Link zu den Rollen und zur Person; alle anderen\ninformieren am besten eine Person mit Rollenverwaltung. Dasselbe gilt für Verantwortliche von\nAbgabe-Elementen ohne das Recht «Abgaben ansehen».\nIm Pendenzen-Block eines Protokoll-Entwurfs steht statt einer Warnung je Zeile einmal unter der\nListe ein Satz wie «Lea Huber sieht 2 Pendenzen, sobald das Protokoll abgeschlossen ist.» Ein kleines\nUhr-Symbol im Personen-Chip markiert die Person; sein Tooltip sagt zusätzlich: «Dann steht sie auch\nunter «Meine Aufgaben».» Wie der Block sonst aussieht, steht unter\nProtokolle.",
    "part": 1
   },
   {
