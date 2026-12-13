@@ -109,7 +109,18 @@ Standortdaten.
 lädt alle Belege des Termins in einer ZIP-Datei herunter, dazu ein Verzeichnis `belege.csv`
 (Datum, Konto, Text, Betrag, Datei). Die ZIP-Datei ist mit einem Passwort verschlüsselt, das du
 beim Herunterladen festlegst (mindestens 12 Zeichen); öffnen lässt sie sich mit 7-Zip, Keka oder
-WinRAR.
+WinRAR. Vertrauliche Belege (siehe «Stufe eines Belegs») stehen nur in der ZIP-Datei, wenn du
+sie selbst sehen darfst.
+
+**Stufe eines Belegs:** Jeder Beleg ist zuerst «intern», wie die Buchung. Mit «Finanzen
+verwalten» klickst du in der Belegliste auf das Stufen-Zeichen eines Belegs und wählst
+**vertraulich**, zum Beispiel für eine Quittung mit Personendaten. Vertrauliche Belege zeigt hocX in
+der Liste mit einem Zeichen; Vorschau, Download, Belegzähler und ZIP-Export zeigen sie nur
+Personen, deren Rolle die Stufe «vertraulich» erlaubt und die mit zweitem Faktor angemeldet sind.
+Alle anderen sehen den Beleg nicht, auch nicht als Zahl. Hochstufen darfst du höchstens bis zur
+eigenen Stufe; **herabstufen** geht nur mit zweitem Faktor, erneuter Bestätigung und einer
+Begründung. Jede Änderung steht im Protokoll der Organisation. Auch an gesperrten Buchungen lässt
+sich die Stufe ändern.
 
 **Gesperrte Buchungen:** An einer Buchung in einem abgeschlossenen Geschäftsjahr, einem
 [Storno](#storno), einer stornierten Buchung oder einer Buchung eines abgeschlossenen Protokolls
@@ -118,8 +129,8 @@ kannst du Belege ergänzen, aber nicht löschen.
 !!! info "Wer Belege sieht"
     Belege sieht, wer die Kasse sehen darf («Kassenbuch ansehen»); hochladen und löschen braucht
     «Finanzen verwalten». Belege erscheinen nicht unter **Dateien** oder **Fotos**, nicht in
-    Freigabelinks und nicht in der Claude-Verbindung. Jeder Beleg ist «intern»; wer nur
-    öffentliche Inhalte sieht, sieht ihn nicht. Wird eine Buchung gelöscht, löscht hocX auch ihre
+    Freigabelinks und nicht in der Claude-Verbindung. Jeder Beleg ist zunächst «intern» und
+    lässt sich auf «vertraulich» setzen; die Claude-Verbindung sieht Belege nie. Wird eine Buchung gelöscht, löscht hocX auch ihre
     Belege. Im Datenexport der Organisation stehen die Belege im Ordner «Belege» (mit Dateien) und
     in der Kassenliste als Dateinamen.
 

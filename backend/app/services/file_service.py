@@ -54,7 +54,7 @@ from app.schemas.files import (
     UploadPrecheckResult,
 )
 from app.schemas.protocol import ProtocolImageRead
-from app.services.event_visibility import label_shown_everywhere
+from app.services.event_labels import label_shown_everywhere
 from app.services import document_service, public_id_service
 from app.services.stored_file_location import abgabebox_stored_file_ids
 from app.services.apple_media import (

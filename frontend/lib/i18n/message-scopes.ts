@@ -96,7 +96,7 @@ export const AREA_NAMESPACES = {
   documents: ["documentPdf", "documentStudio", "files", "photos", "protocols", "sharedLinks", "templates", "uploads"],
   elements: ["documentStudio", "files", "photos", "protocols", "sharedLinks", "submissionAssignments", "templates", "uploads"],
   // importFormat: «Beispiel anzeigen» im Tabellen-Import (components/import/import-format-example.tsx)
-  events: ["connections", "documentStudio", "events", "importFormat"],
+  events: ["connections", "documentStudio", "events", "files", "importFormat"],
   // Termine › Aktivitäten (app/events/activities, 1.12): Liste aus dem Fotobereich
   eventActivities: ["connections", "documentStudio", "events", "files", "photos", "sharedLinks", "uploads"],
   files: ["files", "sharedLinks", "uploads"],
@@ -104,7 +104,7 @@ export const AREA_NAMESPACES = {
   fileUploads: ["files", "photos", "protocols", "sharedLinks", "uploads"],
   // Datei-Import (app/files/import): Wizard, Regeln, Bericht.
   fileImport: ["fileImport", "files", "sharedLinks"],
-  finances: ["documentStudio", "finances"],
+  finances: ["documentStudio", "files", "finances"],
   // importFormat: «Beispiel anzeigen» im Listen-Import (components/import/import-format-example.tsx)
   lists: ["documentStudio", "importFormat", "lists", "listsCircles", "protocols"],
   participants: ["files", "participants", "roles", "sharedLinks", "users"],
@@ -115,6 +115,7 @@ export const AREA_NAMESPACES = {
     "agenda",
     "documentStudio",
     "events",
+    "files",
     "finances",
     "lists",
     "protocols",

@@ -120,7 +120,7 @@ def open_total(db: Session, tenant_id: int, participant_id: int) -> Decimal:
         (todo, classification.todo_fine_levels(db, tenant_id, todo)),
     ):
         for fine_id, amount in amounts.items():
-            if classification.shows_details(levels.get(str(fine_id), classification.content_access.CONFIDENTIAL)):
+            if classification.shows_details(levels.get(str(fine_id), classification.CONFIDENTIAL)):
                 total += Decimal(str(amount or 0))
     return total
 
