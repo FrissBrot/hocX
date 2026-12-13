@@ -523,6 +523,7 @@
     "blockNote": "<b>{name}</b> vedrà {count, plural, one {# compito} other {# compiti}} quando il verbale sarà concluso.",
     "blockNoteMany": "<b>{names}</b> vedranno i propri compiti quando il verbale sarà concluso.",
     "markTitle": "Visibile quando il verbale sarà concluso",
+    "markTitleFor": "{name} vedrà questo compito quando il verbale sarà concluso. Apparirà allora anche in «I miei compiti».",
     "howTo": "Assegna alla persona un ruolo con il permesso «{permission}».",
     "rolesLink": "Apri i ruoli",
     "personLink": "Apri {name}",

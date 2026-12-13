@@ -159,6 +159,7 @@
     "patternTokensHelp": "Token: '{n}' = tutti i verbali, '{n_year}' = quest'anno, '{n_month}' = questo mese, '{n_cycle}' = nel proprio ciclo. Token di data: '{date}', '{date:DD.MM.YYYY}', '{dd}', '{mm}', '{yyyy}'.",
     "pdfLayoutLabel": "Modello PDF",
     "positionAbbr": "Pos.",
+    "patternDefaultHelp": "Lasciare vuoto: i nuovi modelli contano per ciclo, ad es. numero «2026/3» e titolo «Riunione di comitato 3 – 12.12.2026». Puoi modificarlo più tardi nelle impostazioni del modello.",
     "protocolNumberPatternHelp": "Esempi: Sessione [n], Sessione [mm].[n_month], A[yy]-[n_cycle]. Funzionano sia le parentesi quadre che quelle graffe.",
     "protocolNumberPatternLabel": "Modello numero verbale",
     "protocolNumberPatternPlaceholder": "p.es. Sessione '{n}'",

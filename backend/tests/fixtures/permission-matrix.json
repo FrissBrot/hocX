@@ -4205,6 +4205,12 @@
         "admin"
       ]
     },
+    "GET /api/templates/pattern-preview": {
+      "handler": "templates.preview_template_patterns",
+      "allowed": [
+        "admin"
+      ]
+    },
     "POST /api/templates/presets/{preset}": {
       "handler": "templates.create_template_from_preset",
       "allowed": [
