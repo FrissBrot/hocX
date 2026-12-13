@@ -13,7 +13,7 @@ import { clearDraft, queueMutation, readDraft, removeMutation, saveDraft } from 
 import { useToast } from "@/contexts/toast-context";
 import { formatDate, formatDateRange } from "@/lib/utils/format";
 import { avatarTone, participantInitials } from "@/lib/utils/avatar";
-import { normalizeSearchText } from "@/lib/utils/smart-dates";
+import { matchesSmartQuery, normalizeSearchText } from "@/lib/utils/smart-dates";
 import { useIsApple } from "@/lib/search/shortcuts";
 import { useCreateSubmissionFromTodo } from "@/components/todos/use-create-submission-from-todo";
 import { useDefaultSmartDates, useSmartDateSuggestions } from "@/components/todos/use-smart-date-suggestions";
@@ -69,6 +69,8 @@ export const SessionPanel = memo(forwardRef<SessionPanelHandle, SessionPanelProp
     const isParticipantSelectable = useParticipantSelectable();
     const t = useTranslations("protocols.sessionPanel");
     const tKeys = useTranslations("common.keys");
+    // «Nächste Sitzung»: dieselbe Beschriftung wie im Fälligkeitsmenü der Pendenzen im Protokoll
+    const tTodoDue = useTranslations("protocols.todos");
     const apple = useIsApple();
     const showToast = useToast();
     const [notes, setNotes] = useState(protocol.session_notes ?? "");
@@ -211,14 +213,13 @@ export const SessionPanel = memo(forwardRef<SessionPanelHandle, SessionPanelProp
     useEffect(() => { setAssigneeHighlighted(0); }, [assigneeSearch]);
 
     // Fälligkeit: smarte Daten wie im Fälligkeitsmenü der Pendenzen (todo-due-menu) - ohne Eingabe
-    // die häufigsten, beim Tippen passend zum Text -, dann «Nächster Hock», Termine, «Kein Enddatum».
+    // die häufigsten, beim Tippen passend zum Text -, dann «Nächste Sitzung», Termine, «Kein Enddatum».
     const dueQuery = dueConfirmed ? "" : dueSearch.trim();
     const typedDates = useSmartDateSuggestions(dueQuery);
     const defaultDates = useDefaultSmartDates();
     type DueOption = { key: string; label: string; sub?: string; draft: DueDraft };
     const filteredDueOptions: DueOption[] = useMemo(() => {
-      const wanted = normalizeSearchText(dueQuery);
-      const matches = (text: string) => !wanted || normalizeSearchText(text).includes(wanted);
+      const matches = (text: string) => !dueQuery || matchesSmartQuery(text, dueQuery);
       const dates = (dueQuery ? typedDates : defaultDates).map((suggestion) => ({
         key: `date:${suggestion.kind}:${suggestion.weekday ?? ""}:${suggestion.date}`,
         label: suggestion.label,
@@ -229,8 +230,8 @@ export const SessionPanel = memo(forwardRef<SessionPanelHandle, SessionPanelProp
           label: suggestion.kind === "exactDate" ? suggestion.label : `${suggestion.label} (${formatDate(suggestion.date)})`,
         },
       }));
+      const nextSession: DueOption = { key: "next", label: tTodoDue("nextSession"), draft: { type: "next_session" } };
       const rest: DueOption[] = [
-        { key: "next", label: t("nextSession"), draft: { type: "next_session" } },
         ...dueEvents.map((ev) => ({
           key: `ev:${ev.id}`,
           label: ev.title,
@@ -239,13 +240,15 @@ export const SessionPanel = memo(forwardRef<SessionPanelHandle, SessionPanelProp
         })),
         { key: "none", label: t("noDueDate"), draft: { type: "none" } },
       ];
-      return [...dates, ...rest.filter((option) => matches(option.label))];
-    }, [dueQuery, typedDates, defaultDates, dueEvents, t]);
+      // Beim Tippen steht «Nächste Sitzung» zuoberst, damit «näch…» sie vor den Datumsvorschlägen findet
+      const next = matches(nextSession.label) ? [nextSession] : [];
+      return dueQuery ? [...next, ...dates, ...rest.filter((option) => matches(option.label))] : [...dates, ...next, ...rest];
+    }, [dueQuery, typedDates, defaultDates, dueEvents, t, tTodoDue]);
 
     useEffect(() => { setDueHighlighted(0); }, [dueSearch]);
 
     function dueDraftLabel(draft: DueDraft): string {
-      if (draft.type === "next_session") return t("nextSession");
+      if (draft.type === "next_session") return tTodoDue("nextSession");
       if (draft.type === "event") return draft.eventTitle;
       if (draft.type === "date") return draft.label;
       return "";
