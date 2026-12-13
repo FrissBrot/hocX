@@ -1263,10 +1263,12 @@ export function ProtocolEditor({
         container.scrollTo({ top: container.scrollTop + cardRect.top - viewRect.top - 80, behavior: prefersReducedMotion() ? "auto" : "smooth" });
       }
       // Textblöcke fokussieren sich selbst, sobald der Editor geladen ist (autoFocus)
+      // Erstes Feld im Block, nicht der Titel-Knopf (1.16, Titel am Ort): sonst landen Strg+Enter/Escape
+      // auf dem Titel und öffnen das Umbenennen statt den Block zu wechseln bzw. zu verlassen
       if (card.dataset.blockType === "text" || card.dataset.blockType === "static_text") return;
       window.setTimeout(() => {
         const field = card.querySelector<HTMLElement>(
-          '[data-form-input], textarea:not([readonly]), input:not([readonly]):not([type="file"]):not([type="checkbox"]), button:not([disabled]):not([data-block-activate])'
+          '[data-form-input], textarea:not([readonly]), input:not([readonly]):not([type="file"]):not([type="checkbox"]), button:not([disabled]):not([data-block-activate]):not(.protocol-inline-title)'
         );
         field?.focus({ preventScroll: true });
       }, 60);

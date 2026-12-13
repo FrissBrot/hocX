@@ -19,6 +19,10 @@ Ausgang keine klassifizierten Inhalte oder ist deren Stufe noch nicht änderbar,
 leer und ``classification_note`` sagt warum. ``tests/test_public_exit_classification.py`` prüft das
 Inventar: jeder Anbieter erfasst, jede Obergrenze höchstens «intern» und gleich der Kanal-Obergrenze
 aus dem Katalog, jeder Prüfpunkt importierbar.
+
+**Kanal ``public`` (hocX CMS, 1.16 K9):** ein Anbieter, der Inhalte im Kanal ``public`` ausliefert,
+muss einen Prüfpunkt aus ``content_access.PUBLIC_CHANNEL_GUARDS`` nennen (Stufe 0 UND
+veröffentlicht); sonst scheitert die Registrierung.
 """
 from __future__ import annotations
 
@@ -68,6 +72,9 @@ class Provider:
     classification_note: str = field(default="", kw_only=True)
     # Dienste ausserhalb des Haupt-Backends, die das Token ebenfalls annehmen (nur Doku)
     services: tuple[str, ...] = ()
+    # Kanal public (K9): False nur für Wege ohne Inhalte der Organisation (Konto-Links); jeder andere
+    # Anbieter im Kanal public muss einen Prüfpunkt «veröffentlicht» nennen
+    serves_content: bool = field(default=True, kw_only=True)
 
 
 PROVIDERS: dict[str, Provider] = {}
@@ -76,6 +83,13 @@ PROVIDERS: dict[str, Provider] = {}
 def register(provider: Provider) -> Provider:
     if provider.kind in PROVIDERS:
         raise ValueError(f"Link-Art doppelt registriert: {provider.kind}")
+    if provider.channel == "public" and (provider.serves_content or provider.classification_guards):
+        # Kanal public (hocX CMS, K9): nur veröffentlichte Inhalte der Stufe 0 - die Stufe allein
+        # genügt nie, ein Prüfpunkt muss published_at prüfen
+        from app.services.content_access import PUBLIC_CHANNEL_GUARDS
+
+        if not set(provider.classification_guards) & set(PUBLIC_CHANNEL_GUARDS):
+            raise ValueError(f"{provider.kind}: Kanal public ohne Prüfpunkt für «veröffentlicht»")
     PROVIDERS[provider.kind] = provider
     return provider
 

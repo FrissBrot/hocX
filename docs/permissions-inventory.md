@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1042 (Plattform-Admin: 251)
-- Mandanten-Routen mit Rechteprüfung: 648
+- Routen gesamt: 1052 (Plattform-Admin: 251)
+- Mandanten-Routen mit Rechteprüfung: 658
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 134
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 9
 - Routen, die Dateiinhalt ausliefern: 42
@@ -468,6 +468,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/events/{event_id}/delete-impact` | meetings.edit |
 | `POST /api/events/{event_id}/hitobito/relink` | integrations.manage, participants.manage · je nach Fall: meetings.edit |
 | `POST /api/events/{event_id}/hitobito/unlink` | integrations.manage, participants.manage · je nach Fall: meetings.edit |
+| `DELETE /api/events/{event_id}/publication` | meetings.edit |
+| `POST /api/events/{event_id}/publication` | meetings.edit, sharing.public |
 | `GET /api/files` | files.read oder photos.read · je nach Fall: photos.read |
 | `GET /api/files/album-pending-releases` | photos.read |
 | `GET /api/files/album-share-requests` | photos.read |
@@ -480,6 +482,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/files/albums/{album_id}/items/remove` | photos.manage, photos.read |
 | `PATCH /api/files/albums/{album_id}/items/{file_id}/best` | photos.manage, photos.read |
 | `PATCH /api/files/albums/{album_id}/my-share` | photos.manage |
+| `DELETE /api/files/albums/{album_id}/publication` | photos.manage |
+| `POST /api/files/albums/{album_id}/publication` | photos.manage, sharing.public |
 | `POST /api/files/albums/{album_id}/release` | photos.manage |
 | `POST /api/files/albums/{album_id}/respond` | photos.manage · Feature photo_sharing |
 | `POST /api/files/albums/{album_id}/shares` | photos.manage · Feature photo_sharing |
@@ -728,6 +732,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/protocols/{protocol_id}/pending-fines` | meetings.read · je nach Fall: reports.personal · Feature finance (lesen), fines (lesen) |
 | `GET /api/protocols/{protocol_id}/pending-todos` | meetings.read |
 | `GET /api/protocols/{protocol_id}/period` | meetings.read |
+| `DELETE /api/protocols/{protocol_id}/publication` | meetings.edit |
+| `POST /api/protocols/{protocol_id}/publication` | meetings.edit, sharing.public |
 | `POST /api/protocols/{protocol_id}/quick-todos` | meetings.edit |
 | `GET /api/protocols/{protocol_id}/reading-circle` | meetings.edit oder reading_circles.manage oder templates.manage |
 | `PUT /api/protocols/{protocol_id}/reading-circle` | meetings.edit · je nach Fall: reading_circles.manage |
@@ -823,6 +829,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/stored-files/{stored_file_id}/poster` | meetings.read |
 | `GET /api/stored-files/{stored_file_id}/preview` | meetings.read |
 | `POST /api/stored-files/{stored_file_id}/protected-download` | meetings.read |
+| `DELETE /api/stored-files/{stored_file_id}/publication` | files.manage oder photos.manage |
+| `POST /api/stored-files/{stored_file_id}/publication` | sharing.public + files.manage oder photos.manage |
 | `PATCH /api/stored-files/{stored_file_id}/tags` | <P.PHOTOS_MANAGE if is_gallery_media_mime(stored_file.mime_type) else P.FILES_MANAGE> + files.manage oder photos.manage |
 | `GET /api/stored-files/{stored_file_id}/thumbnail` | meetings.read |
 | `POST /api/stored-files/{stored_file_id}/video/prepare` | meetings.read |
@@ -842,6 +850,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/submission-assignments/{assignment_id}/elements/{element_ref}/reopen` | submissions.review |
 | `POST /api/submission-assignments/{assignment_id}/elements/{element_ref}/restore-withdrawn` | submissions.manage |
 | `POST /api/submission-assignments/{assignment_id}/protected-download` | submissions.read |
+| `DELETE /api/submission-assignments/{assignment_id}/publication` | submissions.manage |
+| `POST /api/submission-assignments/{assignment_id}/publication` | sharing.public, submissions.manage |
 | `POST /api/submission-assignments/{assignment_id}/rescan-pending` | submissions.manage |
 | `GET /api/submission-assignments/{assignment_id}/summary` | submissions.read |
 | `GET /api/submission-assignments/{assignment_id}/upload-log` | submissions.read |

@@ -334,3 +334,23 @@ def test_clear_on_vorbereitet_to_durchgefuehrt(db):
     refreshed_list_block = db.get(ProtocolElementBlock, list_block.id)
     entries = refreshed_list_block.configuration_snapshot_json["list_snapshot"]["entries"]
     assert all("_tracked" not in e and "_tracked_before" not in e for e in entries)
+
+
+# ---- Standard (1.16): Nachverfolgen ist bei neuen Protokollen aus ----
+
+def test_new_protocol_starts_with_track_changes_off_and_toggle_works_as_before(db):
+    tenant = make_tenant(db)
+    template = make_template(db, tenant.id)
+    protocol = make_protocol(db, tenant.id, template.id, status="geplant")
+    db.refresh(protocol)
+    assert protocol.track_changes_enabled is False
+    block = _block(db, protocol)
+    user = make_current_user(tenant.id)
+
+    plain = protocol_elements.put_protocol_text(block.public_id, ProtocolTextUpdate(content="v1"), db=db, user=user)
+    assert plain.tracked_dirty is False
+
+    protocol_service.update_protocol(db, protocol.id, ProtocolUpdate(track_changes_enabled=True))
+    assert protocol.track_changes_enabled is True
+    marked = protocol_elements.put_protocol_text(block.public_id, ProtocolTextUpdate(content="v2"), db=db, user=user)
+    assert marked.tracked_dirty is True
