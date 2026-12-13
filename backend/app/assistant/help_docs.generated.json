@@ -3121,7 +3121,7 @@
    "anchor": "traktanden",
    "page_title": "Protokolle",
    "heading": "Traktanden im Protokoll anpassen",
-   "text": "Im Editor lassen sich Traktanden direkt im Protokoll anpassen, solange es nicht abgeschlossen ist\n(Recht «Sitzungen bearbeiten»):\n- Hinzufügen: unter der Gliederung Traktandum hinzufügen… eintippen und Enter drücken. Der\n neue Punkt steht am Ende (vor den Sitzungsnotizen), hat einen leeren Textblock und gehört nur zu\n diesem Protokoll.\n- Titel direkt ändern: ein Klick auf den Titel eines Traktandums oder eines Blocks (z. B. «Lokal»\n in einem Textblock) macht ihn zum Eingabefeld. Mit der Tastatur: Titel mit Tab ansteuern, dann\n Enter oder F2. Enter oder Verlassen des Felds speichert, Esc bricht ab. Ein leerer\n Titel wird nicht gespeichert, der bisherige bleibt. Die Gliederung zeigt den neuen Traktandumtitel\n sofort, andere offene Editoren ebenfalls. Bearbeitet gerade jemand anderes den Block, ist sein\n Titel gesperrt; in abgeschlossenen Protokollen und ohne «Sitzungen bearbeiten» bleibt der Titel\n reiner Text.\n- Umbenennen und (im Vorbereitungsmodus) Ausblenden/Einblenden auch über das Menü «⋮» am Titel\n eines Punkts. Ausgeblendete Traktanden zeigt der Editor nur im Vorbereitungsmodus; im PDF\n erscheinen sie nicht.\n- Umsortieren: in der Gliederung ziehen oder den Punkt wählen und Al",
+   "text": "Im Editor lassen sich Traktanden direkt im Protokoll anpassen, solange es nicht abgeschlossen ist\n(Recht «Sitzungen bearbeiten»):\n- Hinzufügen: unter der Gliederung Traktandum hinzufügen… eintippen und Enter drücken. Der\n neue Punkt steht am Ende (vor den Sitzungsnotizen), hat einen leeren Textblock ohne eigenen Titel\n und gehört nur zu diesem Protokoll. Weitere Blöcke: siehe Blöcke im Protokoll.\n- Titel direkt ändern: ein Klick auf den Titel eines Traktandums oder eines Blocks (z. B. «Lokal»\n in einem Textblock) macht ihn zum Eingabefeld. Mit der Tastatur: Titel mit Tab ansteuern, dann\n Enter oder F2. Enter oder Verlassen des Felds speichert, Esc bricht ab. Ein leerer\n Titel wird nicht gespeichert, der bisherige bleibt. Die Gliederung zeigt den neuen Traktandumtitel\n sofort, andere offene Editoren ebenfalls. Bearbeitet gerade jemand anderes den Block, ist sein\n Titel gesperrt; in abgeschlossenen Protokollen und ohne «Sitzungen bearbeiten» bleibt der Titel\n reiner Text.\n- Umbenennen und (im Vorbereitungsmodus) Ausblenden/Einblenden auch über das Menü «⋮» am Titel\n eines Punkts. Ausgeblendete Traktanden zeigt der Editor nur im Vorbereitungsmodus; im PDF\n erscheinen sie nicht.\n- Umso",
    "part": 0
   },
   {
@@ -3130,11 +3130,56 @@
    "anchor": "traktanden",
    "page_title": "Protokolle",
    "heading": "Traktanden im Protokoll anpassen",
-   "text": "t+Pfeil drücken. Die ganze\n Reihenfolge wird auf einmal gespeichert. Hat inzwischen jemand anderes umsortiert oder ein\n Traktandum hinzugefügt, übernimmt der Editor dessen Stand.\nDie Vorlage ändert sich dadurch nie. Das nächste Protokoll entsteht wieder aus der Vorlage,\nein nur hier hinzugefügtes Traktandum erscheint dort also nicht. Beim Protokoll abschliessen\nlistet ein Dialog alle Abweichungen auf; wer Vorlagen bearbeiten darf, kann einzelne davon in die\nVorlage übernehmen (neues Traktandum mit leerem Textblock, neuer Titel, Sichtbarkeit, Reihenfolge).\nEin Titel eines Bausteins, der auch in anderen Vorlagen oder in der Bibliothek steckt, wird dabei\nnur für diese Vorlage geändert. Die Übernahme ist auch nach dem Abschliessen noch möglich.\nAndere, die das Protokoll gleichzeitig offen haben, sehen die Änderungen sofort.",
+   "text": "rtieren: in der Gliederung ziehen oder den Punkt wählen und Alt+Pfeil drücken. Die ganze\n Reihenfolge wird auf einmal gespeichert. Hat inzwischen jemand anderes umsortiert oder ein\n Traktandum hinzugefügt, übernimmt der Editor dessen Stand.\nDie Vorlage ändert sich dadurch nie. Das nächste Protokoll entsteht wieder aus der Vorlage,\nein nur hier hinzugefügtes Traktandum erscheint dort also nicht. Beim Protokoll abschliessen\nlistet ein Dialog alle Abweichungen auf; wer Vorlagen bearbeiten darf, kann einzelne davon in die\nVorlage übernehmen (neues Traktandum mit leerem Textblock, neuer Titel, Sichtbarkeit, Reihenfolge).\nEin Titel eines Bausteins, der auch in anderen Vorlagen oder in der Bibliothek steckt, wird dabei\nnur für diese Vorlage geändert. Die Übernahme ist auch nach dem Abschliessen noch möglich.\nAndere, die das Protokoll gleichzeitig offen haben, sehen die Änderungen sofort.",
    "part": 1
   },
   {
-   "id": "protokolle#vorlage-neu-laden#15",
+   "id": "protokolle#bloecke#15",
+   "page": "benutzer/protokolle/",
+   "anchor": "bloecke",
+   "page_title": "Protokolle",
+   "heading": "Blöcke im Protokoll",
+   "text": "Auch die Blöcke eines Traktandums lassen sich direkt im Editor anpassen, solange das Protokoll nicht\nabgeschlossen ist (Recht «Sitzungen bearbeiten»). Alles gilt nur in diesem Protokoll.\n- Block hinzufügen: am Ende jedes Traktandums Block hinzufügen wählen, zwischen zwei Blöcken\n das + (erscheint beim Darüberfahren oder mit Tab), oder im leeren Text die Taste / drücken.\n Das Menü hat eine Suche und zwei Gruppen: «Inhalt» (Text, Pendenzen, Bild) und «Aus\n hocX» (Termin verknüpfen, Terminliste, Liste anzeigen). Der neue Block trägt die Kennzeichnung «nur in diesem Protokoll». Text und\n Pendenzen öffnen sich gleich zum Schreiben, Bild und Terminliste mit den Einstellungen. Anwesenheit,\n Sitzungsdatum, Tabelle, Formular, Finanzen, Bussen, Diagramm sowie Ein- und Austritte entstehen nur\n in der Vorlage («Vorlage öffnen»).\n- Termin verknüpfen: zuerst den Termin wählen («Passend zum Traktandum» zuerst, dann «Nächste\n Termine», mit Suche), dann die Felder («Diese Felder im Protokoll zeigen», z. B. Datum, Beginn und\n Ende, Standort, Leitungsteam) und Verknüpfen. Der Block zeigt den Termin mit Im Kalender\n öffnen. Die Felder lassen sich direkt bearbeiten: «Änderungen an diesen Feldern gelten",
+   "part": 0
+  },
+  {
+   "id": "protokolle#bloecke#16",
+   "page": "benutzer/protokolle/",
+   "anchor": "bloecke",
+   "page_title": "Protokolle",
+   "heading": "Blöcke im Protokoll",
+   "text": " direkt für\n den Termin im Kalender.» – auch Verschiebungen samt Benachrichtigungen laufen wie im Kalender. Wer\n Termine nicht bearbeiten darf, sieht die Felder nur lesend. Zur Auswahl stehen nur Termine, die\n man selbst sieht und die nicht höher eingestuft sind als das Protokoll. In den Einstellungen:\n Termin Wechseln, Felder ein- und ausschalten, sortieren und eigen beschriften, Felder im\n Protokoll bearbeitbar. Verknüpfung lösen im Menü entfernt den Block; der Termin bleibt im\n Kalender. Beim Abschliessen wird ein verknüpfter Termin nicht in die Vorlage übernommen.\n- Liste anzeigen: eine Liste aus «Listen» wählen («Neue Liste unter «Listen» anlegen», falls sie\n fehlt). In den Einstellungen: Liste, Darstellung (Automatisch, Tabelle, Zuordnung),\n Spalten (ein-/ausschalten, sortieren), Gruppieren nach, Sortieren nach, Filter:\n Spalte mit «enthält» und Leere Felder hervorheben. Einträge ändern sich in der Liste selbst –\n für alle Protokolle und unter «Listen».\n- Sortieren: am Griff ⋮⋮ ziehen; mit der Tastatur den Griff ansteuern und Alt+Pfeil\n hoch/runter drücken, oder im Menü «Nach oben»/«Nach unten».\n- Block-Aktionen: das Menü «⋮» rechts am Block bietet Einstellungen, Titel ändern",
+   "part": 1
+  },
+  {
+   "id": "protokolle#bloecke#17",
+   "page": "benutzer/protokolle/",
+   "anchor": "bloecke",
+   "page_title": "Protokolle",
+   "heading": "Blöcke im Protokoll",
+   "text": " (bzw.\n Titel hinzufügen), Nach oben, Nach unten, Im PDF ausblenden / Im PDF ausgeben\n und Block löschen. Löschen gibt es nur für Blöcke, die im Protokoll entstanden sind; die\n Rückfrage «Block «…» löschen?» warnt, dass der Inhalt verloren geht. Blöcke aus der Vorlage lassen\n sich stattdessen aus dem PDF nehmen.\n- Einstellungen: speichern sofort («Wird automatisch gespeichert»). Für alle Blöcke: Titel\n (leer lassen: ohne Überschrift), Im PDF ausgeben und Titel im PDF als Untertitel. Dazu bei\n Pendenzen Fälligkeit: nur Termine mit Tag und Standardmässig zuweisen an (neue Pendenzen\n im Block bekommen diese Person, solange keine andere gewählt ist), bei der Terminliste Zeitraum, Tag enthält,\n Höchstens, Sortierung, Ferien und Feiertage zeigen und die Spalten. Bilder lädt,\n sortiert und beschriftet man direkt im Block.\n- Blöcke aus der Vorlage: dieselben Einstellungen mit dem Hinweis «Aus der Vorlage. Änderungen\n hier gelten nur für dieses Protokoll.». Ein angepasster Block trägt «aus der Vorlage · angepasst»;\n Auf Vorlage zurücksetzen stellt Titel, Ausgabe und Einstellungen der Vorlage wieder her\n (Inhalte bleiben). «Elemente aus Vorlage neu laden» überschreibt angepasste Blöcke nicht",
+   "part": 2
+  },
+  {
+   "id": "protokolle#bloecke#18",
+   "page": "benutzer/protokolle/",
+   "anchor": "bloecke",
+   "page_title": "Protokolle",
+   "heading": "Blöcke im Protokoll",
+   "text": " und lässt\n Blöcke aus dem Protokoll stehen. Für Typen, die nur die Vorlage einstellt, zeigen die\n Einstellungen nur In der Vorlage ändern und die Ausgabe im PDF.\n- In die Vorlage übernehmen: beim Protokoll abschliessen stehen neue Blöcke («Neu: Block …»)\n und angepasste Blöcke («Angepasst: …») in der Liste der Änderungen; wer Vorlagen bearbeiten darf,\n übernimmt sie einzeln. Übernommen werden nur Titel und Einstellungen, nie Inhalte.\nOffene Pendenzen aus Pendenzen-Blöcken, die im Protokoll entstanden sind, gehen wie bei Blöcken der\nVorlage ins nächste Protokoll mit: in dasselbe Traktandum bzw. – wenn das Traktandum selbst nur im\nProtokoll entstanden ist – in ein gleichnamiges Traktandum «nur in diesem Protokoll». In der\nGliederung tragen solche Traktanden «nur hier». Auf dem Smartphone gibt es je Traktandum Block\nhinzufügen (Text, Pendenzen, Bild, Terminliste) und je Block das Menü mit «Nach oben», «Nach\nunten», «Im PDF ausblenden» und «Block löschen»; Termin und Liste verknüpft man am Computer.\nEin Blocktitel, der gleich lautet wie das Traktandum, erscheint weder im Editor noch im PDF doppelt.\nStellt gerade jemand anderes einen Block ein, ist er für die anderen gesperrt; alle off",
+   "part": 3
+  },
+  {
+   "id": "protokolle#bloecke#19",
+   "page": "benutzer/protokolle/",
+   "anchor": "bloecke",
+   "page_title": "Protokolle",
+   "heading": "Blöcke im Protokoll",
+   "text": "enen Editoren\nsehen neue, gelöschte und verschobene Blöcke sofort.",
+   "part": 4
+  },
+  {
+   "id": "protokolle#vorlage-neu-laden#20",
    "page": "benutzer/protokolle/",
    "anchor": "vorlage-neu-laden",
    "page_title": "Protokolle",
@@ -3143,7 +3188,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#mehrbenutzer#16",
+   "id": "protokolle#mehrbenutzer#21",
    "page": "benutzer/protokolle/",
    "anchor": "mehrbenutzer",
    "page_title": "Protokolle",
@@ -3152,7 +3197,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#mehrbenutzer#17",
+   "id": "protokolle#mehrbenutzer#22",
    "page": "benutzer/protokolle/",
    "anchor": "mehrbenutzer",
    "page_title": "Protokolle",
@@ -3161,7 +3206,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#mehrbenutzer#18",
+   "id": "protokolle#mehrbenutzer#23",
    "page": "benutzer/protokolle/",
    "anchor": "mehrbenutzer",
    "page_title": "Protokolle",
@@ -3170,7 +3215,7 @@
    "part": 2
   },
   {
-   "id": "protokolle#pdf#19",
+   "id": "protokolle#pdf#24",
    "page": "benutzer/protokolle/",
    "anchor": "pdf",
    "page_title": "Protokolle",
@@ -3179,7 +3224,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#design#20",
+   "id": "protokolle#design#25",
    "page": "benutzer/protokolle/",
    "anchor": "design",
    "page_title": "Protokolle",
@@ -3188,7 +3233,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#design#21",
+   "id": "protokolle#design#26",
    "page": "benutzer/protokolle/",
    "anchor": "design",
    "page_title": "Protokolle",
@@ -3197,7 +3242,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#klassifizierung#22",
+   "id": "protokolle#klassifizierung#27",
    "page": "benutzer/protokolle/",
    "anchor": "klassifizierung",
    "page_title": "Protokolle",
@@ -3206,7 +3251,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#klassifizierung#23",
+   "id": "protokolle#klassifizierung#28",
    "page": "benutzer/protokolle/",
    "anchor": "klassifizierung",
    "page_title": "Protokolle",
@@ -3215,7 +3260,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#historisch#24",
+   "id": "protokolle#historisch#29",
    "page": "benutzer/protokolle/",
    "anchor": "historisch",
    "page_title": "Protokolle",
@@ -3224,7 +3269,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#loeschen#25",
+   "id": "protokolle#loeschen#30",
    "page": "benutzer/protokolle/",
    "anchor": "loeschen",
    "page_title": "Protokolle",
@@ -3233,7 +3278,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#rechte#26",
+   "id": "protokolle#rechte#31",
    "page": "benutzer/protokolle/",
    "anchor": "rechte",
    "page_title": "Protokolle",
@@ -3242,7 +3287,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#rechte#27",
+   "id": "protokolle#rechte#32",
    "page": "benutzer/protokolle/",
    "anchor": "rechte",
    "page_title": "Protokolle",
@@ -3251,7 +3296,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#lesekreis-stand#28",
+   "id": "protokolle#lesekreis-stand#33",
    "page": "benutzer/protokolle/",
    "anchor": "lesekreis-stand",
    "page_title": "Protokolle",
@@ -3260,7 +3305,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#lesekreis-stand#29",
+   "id": "protokolle#lesekreis-stand#34",
    "page": "benutzer/protokolle/",
    "anchor": "lesekreis-stand",
    "page_title": "Protokolle",
@@ -3269,7 +3314,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#faq#30",
+   "id": "protokolle#faq#35",
    "page": "benutzer/protokolle/",
    "anchor": "faq",
    "page_title": "Protokolle",
@@ -3499,7 +3544,7 @@
    "anchor": "schutzregeln",
    "page_title": "Rollen & Berechtigungen",
    "heading": "Schutzregeln",
-   "text": "- Man kann nur Rollen vergeben, ändern oder anlegen, deren Berechtigungen man selbst hat, und nur\n Konten verwalten, die nicht mehr Rechte haben als man selbst. Dasselbe gilt für die\n Höchststufe: Wer selbst nur «intern» sieht, macht keine Rolle «vertraulich».\n- Eine Rolle von «vertraulich» herabsetzen hebt die damit verbundene MFA-Pflicht auf und verlangt\n darum eine Bestätigung im Vorgang.\n- Eine Organisation behält immer mindestens ein aktives Konto mit «Benutzer & Rollen verwalten».\n- Die eigene Benutzerverwaltung kann man sich nicht selbst entziehen; das macht ein anderer\n Administrator.\n- Wer eine Administrationsberechtigung hat, muss sich mit MFA anmelden – ohne Frist.\n- Eine Rolle kann zusätzlich «MFA für diese Rolle verlangen». Bestehende Konten haben dann 3 Tage\n Zeit zum Einrichten (siehe Zweiter Faktor), neue richten ihn beim ersten Login ein.\n- Passkey-Pflicht (Zugriff → Sicherheit, 1.13): für alle Logins oder für gewählte Rollen nur noch\n Anmeldung und Bestätigung mit Passkey. Einschalten geht erst, wenn du selbst einen Passkey hast;\n bestehende Konten haben 3 Tage Zeit (siehe Passkey-Pflicht).\n- Vier-Augen-Prinzip (Zugriff → Sicherheit): Wer ein Protokoll angelegt od",
+   "text": "- Man kann nur Rollen vergeben, ändern oder anlegen, deren Berechtigungen man selbst hat, und nur\n Konten verwalten, die nicht mehr Rechte haben als man selbst. Dasselbe gilt für die\n Höchststufe: Wer selbst nur «intern» sieht, macht keine Rolle «vertraulich».\n- Eine Rolle von «vertraulich» herabsetzen hebt die damit verbundene MFA-Pflicht auf und verlangt\n darum eine Bestätigung im Vorgang.\n- Eine Organisation behält immer mindestens ein aktives Konto mit «Benutzer & Rollen verwalten».\n- Die eigene Benutzerverwaltung kann man sich nicht selbst entziehen; das macht ein anderer\n Administrator.\n- Wer eine Administrationsberechtigung hat, muss sich mit MFA anmelden – ohne Frist.\n- Eine Rolle kann zusätzlich «MFA für diese Rolle verlangen». Bestehende Konten haben dann 3 Tage\n Zeit zum Einrichten (siehe Zweiter Faktor), neue richten ihn beim ersten Login ein.\n- Passkey-Pflicht (Zugriff → Sicherheit, 1.13): für alle Logins oder für gewählte Rollen nur noch\n Anmeldung und Bestätigung mit Passkey. Einschalten geht erst, wenn du selbst einen Passkey hast;\n bestehende Konten haben 3 Tage Zeit (siehe Passkey-Pflicht).\n Seit 1.16 wählst du den Umfang unter Passkey verlangen für: Nur Admins, B",
    "part": 0
   },
   {
@@ -3508,11 +3553,29 @@
    "anchor": "schutzregeln",
    "page_title": "Rollen & Berechtigungen",
    "heading": "Schutzregeln",
-   "text": "er darin Inhalt\n geschrieben hat, kann es nicht selbst abschliessen; das macht eine andere Person mit «Protokolle\n freigeben». Bei einem automatisch angelegten Folgeprotokoll zählt nur, wer darin selbst schreibt.\n Vorab eingereichte Anliegen zählen nicht als Schreiben im Protokoll.\n- Rechteänderungen wirken sofort, auch in bereits geöffneten Sitzungen.",
+   "text": "estimmte Rollen\n oder Alle Logins.\n- Vier-Augen-Prinzip (Zugriff → Sicherheit, Karte Protokolle): Wer ein Protokoll angelegt oder darin Inhalt\n geschrieben hat, kann es nicht selbst abschliessen; das macht eine andere Person mit «Protokolle\n freigeben». Bei einem automatisch angelegten Folgeprotokoll zählt nur, wer darin selbst schreibt.\n Vorab eingereichte Anliegen zählen nicht als Schreiben im Protokoll.\n- Rechteänderungen wirken sofort, auch in bereits geöffneten Sitzungen.",
    "part": 1
   },
   {
-   "id": "rollen#mandantenuebergreifend#26",
+   "id": "rollen#sicherheit#26",
+   "page": "benutzer/rollen/",
+   "anchor": "sicherheit",
+   "page_title": "Rollen & Berechtigungen",
+   "heading": "Seite Sicherheit",
+   "text": "Zugriff → Sicherheit (Recht «Benutzer & Rollen verwalten») zeigt die Regeln für die Logins\ndeiner Organisation auf einer Seite:\n- Stand oben: drei Kacheln – Zweiter Faktor (Nur für Admins oder Pflicht für alle, wie viele\n Logins ihn eingerichtet haben), Passkey (Umfang und wie viele betroffene Logins einen haben) und\n Admins (Anzahl Personen mit Admin-Rechten; bei einer einzigen steht «Zweite Person empfohlen»,\n sonst «Notfallzugang gesichert»).\n- Karte Anmeldung, je weiter unten, desto strenger; höhere Stufen gelten zusätzlich:\n 1. Passkey bei Administrationsrechten – immer Pflicht, nicht abschaltbar.\n 2. Zweiter Faktor für alle Logins – Schalter; vor dem Einschalten fragt hocX nach und nennt,\n wie viele Logins abgemeldet werden und wie viele schon einen haben.\n 3. Passkey-Pflicht – Auswahl Nur Admins, Bestimmte Rollen oder Alle Logins.\n Bei Bestimmte Rollen wählst du die Rollen darunter; gespeichert wird mit der ersten Rolle.\n Hat nur eine Person Admin-Rechte, steht oben ein Hinweis mit Zweite Person bestimmen (führt zu\n Wer hat Zugriff). Laufende Passkey-Rücksetzungen stehen mit Rücksetzung abbrechen bzw.\n Link neu senden ebenfalls in dieser Karte.\n- Karte Protokolle (Recht «Ein",
+   "part": 0
+  },
+  {
+   "id": "rollen#sicherheit#27",
+   "page": "benutzer/rollen/",
+   "anchor": "sicherheit",
+   "page_title": "Rollen & Berechtigungen",
+   "heading": "Seite Sicherheit",
+   "text": "stellungen»): Vier-Augen-Prinzip, die Ausnahme Bussen und\n Ein- und Austritte dürfen «Intern» bleiben (Bestätigung mit zweitem Faktor) und die einklappbare\n Liste Abweichungen mit ihrer Anzahl; sie ist offen, wenn es Abweichungen gibt.\nJede Änderung verlangt wie bisher eine frische Bestätigung und steht im Protokoll.",
+   "part": 1
+  },
+  {
+   "id": "rollen#mandantenuebergreifend#28",
    "page": "benutzer/rollen/",
    "anchor": "mandantenuebergreifend",
    "page_title": "Rollen & Berechtigungen",
@@ -3521,7 +3584,7 @@
    "part": 0
   },
   {
-   "id": "rollen#faq#27",
+   "id": "rollen#faq#29",
    "page": "benutzer/rollen/",
    "anchor": "faq",
    "page_title": "Rollen & Berechtigungen",
