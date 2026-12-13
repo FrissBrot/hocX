@@ -894,5 +894,53 @@ describe("TemplateDesigner", () => {
       expect(screen.queryByRole("combobox", { name: "Bearbeitungsmodus" })).not.toBeInTheDocument();
     });
   });
+  describe("automatic verification note", () => {
+    function withoutOwnNote() {
+      const content = contentFixture();
+      content.body = content.body.filter((node: { type: string }) => node.type !== "verify_note");
+      api.studioApi.getTemplate.mockResolvedValue(detail({ content }));
+    }
+
+    it("selects the note on the canvas and turns off the QR code for this template", async () => {
+      withoutOwnNote();
+      await renderDesigner();
+      const note = screen.getByRole("button", { name: "Prüfvermerk am Dokumentende – Optionen anzeigen" });
+      expect(within(note).getByText("QR")).toBeInTheDocument();
+      fireEvent.click(note);
+      expect(note).toHaveAttribute("aria-pressed", "true");
+      const options = screen.getByRole("group", { name: "Optionen des Prüfvermerks" });
+      expect(within(options).getByText("Wie im Erscheinungsbild")).toBeInTheDocument();
+      fireEvent.click(within(options).getByRole("checkbox", { name: /^QR-Code anzeigen/ }));
+      // Ohne QR-Code bleibt nur der Text, bündig links ohne leere Box
+      expect(within(note).queryByText("QR")).not.toBeInTheDocument();
+      // Link oder QR-Code muss an bleiben: der Link lässt sich jetzt nicht mehr ausschalten
+      expect(within(options).getByRole("checkbox", { name: /^Link anzeigen/ })).toBeDisabled();
+      expect(within(options).getByText("Für diese Vorlage angepasst")).toBeInTheDocument();
+      // Entfernen per Tastatur löscht nichts: der automatische Vermerk ist kein Element
+      fireEvent.keyDown(window, { key: "Delete" });
+      await advance(1300);
+      await waitFor(() => expect(api.studioApi.saveDraft).toHaveBeenCalled());
+      const saved = api.studioApi.saveDraft.mock.calls.at(-1)![1].content;
+      expect(saved.settings.verify_auto).toEqual({ show_qr: false });
+      expect(saved.body).toHaveLength(contentFixture().body.length - 1);
+
+      fireEvent.click(within(options).getByRole("button", { name: "Wie im Erscheinungsbild" }));
+      expect(within(note).getByText("QR")).toBeInTheDocument();
+      await advance(1300);
+      await waitFor(() => expect(api.studioApi.saveDraft.mock.calls.at(-1)![1].content.settings.verify_auto).toBeNull());
+    });
+
+    it("shows the same options indented under the document setting, only while it is on", async () => {
+      withoutOwnNote();
+      await renderDesigner();
+      const autoVerify = screen.getByRole("checkbox", { name: /^Prüfvermerk am Dokumentende/ });
+      expect(screen.getByRole("group", { name: "Optionen des Prüfvermerks" })).toBeInTheDocument();
+      fireEvent.click(within(screen.getByRole("group", { name: "Optionen des Prüfvermerks" })).getByRole("checkbox", { name: /^ID anzeigen/ }));
+      expect(screen.getByRole("button", { name: "Prüfvermerk am Dokumentende – Optionen anzeigen" })).not.toHaveTextContent("VORSCHAU");
+      fireEvent.click(autoVerify);
+      expect(screen.queryByRole("group", { name: "Optionen des Prüfvermerks" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Prüfvermerk am Dokumentende – Optionen anzeigen" })).not.toBeInTheDocument();
+    });
+  });
 });
 

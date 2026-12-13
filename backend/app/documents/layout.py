@@ -21,7 +21,7 @@ import json
 import uuid
 from typing import Annotated, Any, Iterator, Literal, Union, get_args
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, SerializerFunctionWrapHandler, field_validator, model_serializer, model_validator
 
 from app.documents.builtin_fonts import BuiltinFontKey
 from app.documents.appearance import AppearanceBase, ElementAppearance, validate_appearance_elements, validate_block_overrides
@@ -632,6 +632,25 @@ class BrandOverrides(_Strict):
         return not any(value is not None for value in self.model_dump().values())
 
 
+class VerifyAutoOptions(_Strict):
+    """Darstellung des automatischen Prüfvermerks nur für diese Vorlage.
+
+    Je Feld: None = wie im Erscheinungsbild (BrandVerify), gesetzt = fest für diese Vorlage.
+    Ändert nur die Darstellung; Prüfadresse, ID und Hash bleiben gleich.
+    """
+
+    show_url: bool | None = None
+    show_id: bool | None = None
+    show_qr: bool | None = None
+
+    @model_validator(mode="after")
+    def _link_or_qr(self) -> "VerifyAutoOptions":
+        # Ohne Link und ohne QR-Code liesse sich die Echtheit nicht mehr prüfen
+        if self.show_url is False and self.show_qr is False:
+            raise ValueError("Prüfvermerk braucht Link oder QR-Code")
+        return self
+
+
 class TemplateSettings(_Strict):
     # Seitenvorlage der ersten Inhaltsseite (abweichende erste Seite); None = default_master
     first_page_master: NodeId | None = None
@@ -644,7 +663,24 @@ class TemplateSettings(_Strict):
     language: str | None = Field(None, max_length=10)
     # Prüfvermerk automatisch am Dokumentende, falls die Vorlage keinen eigenen enthält
     auto_verify_note: bool = True
+    # Darstellung des automatischen Prüfvermerks (None = ganz wie im Erscheinungsbild)
+    verify_auto: VerifyAutoOptions | None = None
     brand_overrides: BrandOverrides = Field(default_factory=BrandOverrides)
+
+    @field_validator("verify_auto")
+    @classmethod
+    def _empty_verify_auto(cls, value: VerifyAutoOptions | None) -> VerifyAutoOptions | None:
+        # Nichts gesetzt = ganz wie im Erscheinungsbild
+        return None if value is None or not value.model_dump(exclude_none=True) else value
+
+    @model_serializer(mode="wrap")
+    def _omit_unset_verify_auto(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        # Ohne Vorlagen-Einstellung fehlt der Schlüssel ganz: gespeicherte Inhalte und der
+        # design_hash bestehender Vorlagen bleiben so unverändert (keine neuen Exporte nötig).
+        data = handler(self)
+        if self.verify_auto is None:
+            data.pop("verify_auto", None)
+        return data
 
 
 class TemplateContent(_Strict):

@@ -230,9 +230,10 @@
       "middle": "Mitte",
       "top": "Oben"
     },
-    "verifyId": "Dokument-ID anzeigen",
+    "verifyId": "ID anzeigen",
+    "verifyNeedsLinkOrQr": "Link oder QR-Code bleibt an, sonst lässt sich die Echtheit nicht prüfen.",
     "verifyQr": "QR-Code anzeigen",
-    "verifyUrl": "Prüfadresse anzeigen",
+    "verifyUrl": "Link anzeigen",
     "watermarkAlways": "Immer",
     "watermarkColor": "Farbe",
     "watermarkDraft": "Nur bei Entwürfen",
