@@ -187,6 +187,7 @@ register(Provider(
     public_routes=("/api/auth/account-link/", "/api/auth/email-change/veto"), collect=_account_links,
     channel="public", max_classification=PUBLIC, classification_guards=(),
     classification_note="Zeigt keine Inhalte der Organisation: setzt nur ein Passwort bzw. bestätigt eine Adresse; danach gilt die Anmeldung (Kanal app).",
+    serves_content=False,
 ))
 
 

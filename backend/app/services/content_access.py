@@ -169,6 +169,8 @@ class Clearance:
         if tenant_id is None:
             return False  # ohne Mandant keine Sicht (fail-closed, wie die SQL-Regel)
         level = effective_level(getattr(obj, "classification", None), getattr(obj, "classification_min", None))
+        if self.channel == "public" and not _public_status_ok(obj):
+            return False
         return self.can_see(level, tenant_id=tenant_id, published=getattr(obj, "published_at", None) is not None)
 
     def allows(self, model: Any):
@@ -183,7 +185,28 @@ class Clearance:
             if published_at is None:
                 return false()
             condition = condition & published_at.is_not(None)
+            status_clause = _public_status_clause(model)
+            if status_clause is not None:
+                condition = condition & status_clause
         return condition
+
+
+def _public_status_clause(model: Any):
+    """Kanal public: Protokolle erst abgeschlossen (offene haben noch keine Mindeststufe aus dem
+    Inhalt; der Abschluss setzt sie, der Trigger zieht dann zurück)."""
+    from app.models import Protocol
+    from app.services.protocol_classification import FINAL_PROTOCOL_STATUS
+
+    if model is Protocol:
+        return Protocol.status == FINAL_PROTOCOL_STATUS
+    return None
+
+
+def _public_status_ok(obj: Any) -> bool:
+    from app.models import Protocol
+    from app.services.protocol_classification import FINAL_PROTOCOL_STATUS
+
+    return not isinstance(obj, Protocol) or obj.status == FINAL_PROTOCOL_STATUS
 
 
 def _cap(channel: str, fallback: int) -> int:
@@ -268,10 +291,11 @@ def stored_file_within(max_level: int, *, include_own: bool = True):
     Protokollbilder und -exporte erben die Stufe ihres Protokolls, Abgabe-Dateien die ihres Auftrags.
     Strenger als die App-Regel «lesbar, wenn ein Kontext es erlaubt» (Plan 2.4): eine harte Grenze
     fragt, ob die Datei in *irgendeinem* Zusammenhang darüber liegt (K4, Security-Review)."""
-    from sqlalchemy import and_, select
+    from sqlalchemy import and_, or_, select
+    from sqlalchemy.orm import aliased
 
     from app.models import (
-        Document, DocumentFile, DocumentVersion, Protocol, ProtocolElement, ProtocolElementBlock, ProtocolImage, StoredFile,
+        Document, DocumentExport, DocumentFile, DocumentVersion, Protocol, ProtocolElement, ProtocolElementBlock, ProtocolImage, StoredFile,
         SubmissionAssignment, SubmissionUpload, SubmissionUploadFile,
     )
 
@@ -294,6 +318,18 @@ def stored_file_within(max_level: int, *, include_own: bool = True):
         .where(DocumentFile.stored_file_id == StoredFile.id, too_high_protocol)
         .exists()
     )
+    # Export-Datei (K9-Review): Stufe des Exports und die aktuelle seines Protokolls - ein später
+    # hochgestuftes Protokoll nimmt seine Exporte mit
+    export_protocol = aliased(Protocol)
+    in_export = (
+        select(DocumentExport.id)
+        .outerjoin(export_protocol, export_protocol.id == DocumentExport.protocol_id)
+        .where(
+            DocumentExport.stored_file_id == StoredFile.id,
+            or_(effective_level_expr(DocumentExport) > max_level, effective_level_expr(export_protocol) > max_level),
+        )
+        .exists()
+    )
     in_assignment = (
         select(SubmissionUploadFile.id)
         .join(SubmissionUpload, SubmissionUpload.id == SubmissionUploadFile.upload_id)
@@ -301,7 +337,7 @@ def stored_file_within(max_level: int, *, include_own: bool = True):
         .where(SubmissionUploadFile.stored_file_id == StoredFile.id, effective_level_expr(SubmissionAssignment) > max_level)
         .exists()
     )
-    contexts = and_(~in_protocol_image, ~in_protocol_export, ~in_assignment)
+    contexts = and_(~in_protocol_image, ~in_protocol_export, ~in_export, ~in_assignment)
     if not include_own:
         # Nur die Zusammenhänge (Vorprüfung vor dem Veröffentlichen, K9)
         return contexts

@@ -3478,7 +3478,11 @@ def withdraw_stored_file(stored_file_id: uuid.UUID, db: Session = Depends(get_db
 
 def _locked_own_album(db: Session, user: CurrentUser, album_id: uuid.UUID) -> PhotoAlbum:
     album = _get_own_album(db, user, album_id)
-    return db.scalar(select(PhotoAlbum).where(PhotoAlbum.id == album.id).with_for_update().execution_options(populate_existing=True))
+    album = db.scalar(select(PhotoAlbum).where(PhotoAlbum.id == album.id).with_for_update().execution_options(populate_existing=True))
+    # Nach dem Sperren erneut: gelöscht oder inzwischen über der Clearance -> wie unbekannt
+    if album is None or not file_classification.album_allows(user, album):
+        raise HTTPException(status_code=404, detail="Album nicht gefunden")
+    return album
 
 
 @router.post("/files/albums/{album_id}/publication", response_model=PublicationRead)
@@ -3488,8 +3492,9 @@ def publish_album(
     """Eigenes Album veröffentlichen (K9): photos.manage und sharing.public. Das Album ist damit
     «öffentlich» (Standard für neue Bilder); öffentlich gezeigt werden später nur Bilder, die selbst
     veröffentlicht sind."""
-    album = _locked_own_album(db, user, album_id)
+    require_permission(user, P.PHOTOS_MANAGE)
     require_permission(user, P.SHARING_PUBLIC)
+    album = _locked_own_album(db, user, album_id)
     publication.publish(db, user, "album", [album], reason=payload.reason)
     db.commit()
     db.refresh(album)

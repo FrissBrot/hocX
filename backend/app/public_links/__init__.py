@@ -72,6 +72,9 @@ class Provider:
     classification_note: str = field(default="", kw_only=True)
     # Dienste ausserhalb des Haupt-Backends, die das Token ebenfalls annehmen (nur Doku)
     services: tuple[str, ...] = ()
+    # Kanal public (K9): False nur für Wege ohne Inhalte der Organisation (Konto-Links); jeder andere
+    # Anbieter im Kanal public muss einen Prüfpunkt «veröffentlicht» nennen
+    serves_content: bool = field(default=True, kw_only=True)
 
 
 PROVIDERS: dict[str, Provider] = {}
@@ -80,7 +83,7 @@ PROVIDERS: dict[str, Provider] = {}
 def register(provider: Provider) -> Provider:
     if provider.kind in PROVIDERS:
         raise ValueError(f"Link-Art doppelt registriert: {provider.kind}")
-    if provider.channel == "public" and provider.classification_guards:
+    if provider.channel == "public" and (provider.serves_content or provider.classification_guards):
         # Kanal public (hocX CMS, K9): nur veröffentlichte Inhalte der Stufe 0 - die Stufe allein
         # genügt nie, ein Prüfpunkt muss published_at prüfen
         from app.services.content_access import PUBLIC_CHANNEL_GUARDS

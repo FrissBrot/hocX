@@ -124,7 +124,10 @@ Termine, Dateien und Fotos, Alben und Abgaben vorbereitet):
   bisher «intern», ist Veröffentlichen ein Senken der Stufe und braucht zusätzlich eine Begründung.
 - **Nicht möglich** ist es, wenn der Inhalt selbst eine höhere Stufe verlangt (z. B. ein Protokoll
   mit Bussen), bei abgeschlossenen Protokollen, die nicht schon «öffentlich» sind, und bei Dateien,
-  die in einem nicht öffentlichen Protokoll, Export oder Abgabe-Auftrag stehen.
+  die in einem nicht öffentlichen Protokoll, Export oder Abgabe-Auftrag stehen. Ein Protokoll mit
+  Bildern lässt sich nur veröffentlichen, wenn auch die Bilder «öffentlich» sind.
+- **Protokolle** erscheinen ausserhalb von hocX erst, wenn sie abgeschlossen sind. Ergibt der
+  Inhalt beim Abschliessen eine höhere Stufe, wird die Veröffentlichung zurückgezogen.
 - **Zurückziehen** geht jederzeit mit dem Bearbeiten-Recht; die Stufe bleibt «öffentlich». Wer die
   Stufe wieder anhebt, zieht die Veröffentlichung automatisch zurück – auch ein späteres Senken
   veröffentlicht nie von selbst wieder.

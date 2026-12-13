@@ -1053,9 +1053,12 @@ def put_assignment_classification(
 
 def _locked_assignment(db: Session, user: CurrentUser, assignment_id: uuid.UUID) -> SubmissionAssignment:
     assignment = _get_readable_assignment_or_404(db, assignment_id, user)
-    return db.scalar(
+    locked = db.scalar(
         select(SubmissionAssignment).where(SubmissionAssignment.id == assignment.id).with_for_update().execution_options(populate_existing=True)
     )
+    if locked is None:
+        raise HTTPException(status_code=404, detail="Abgabe nicht gefunden")
+    return locked
 
 
 @router.post("/submission-assignments/{assignment_id}/publication", response_model=PublicationRead)

@@ -21,9 +21,13 @@ eine Einstellung) und Dokument-Export (veröffentlicht wird seine Datei).
    Begründung, Sitzung mit MFA-Nachweis, Step-up). Schon «öffentlich»: Sitzung mit MFA-Nachweis und
    Step-up (Plan F7: Veröffentlichen ist eine Step-up-Aktion).
 3. **Inhalt:** eine Mindeststufe aus dem Inhalt über «öffentlich» verhindert es (409
-   ``publication_blocked_by_content``); ein abgeschlossenes Protokoll behält seine Stufe (Vermerk im
-   PDF, 409 ``classification_protocol_final``); eine Datei mit nicht öffentlichem Zusammenhang
-   (Protokoll, Export, Abgabe-Auftrag) ebenso (409 ``publication_follows_context``).
+   ``publication_blocked_by_content``) - bei offenen Protokollen auch der Inhalt selbst (Bussen,
+   Personaldaten, nicht öffentliche Bilder); ein abgeschlossenes Protokoll behält seine Stufe
+   (Vermerk im PDF, 409 ``classification_protocol_final``); eine Datei mit nicht öffentlichem
+   Zusammenhang (Protokoll, Export, Abgabe-Auftrag) und ein Abgabe-Album eines nicht öffentlichen
+   Auftrags ebenso (409 ``publication_follows_context``). Der Kanal ``public`` zeigt Protokolle
+   ohnehin erst abgeschlossen; beim Abschluss setzt die Mindeststufe aus dem Inhalt, und der
+   Trigger zieht zurück, wenn sie über «öffentlich» liegt.
 4. **Audit** ``<art>.published`` mit vorheriger Stufe (und Begründung beim Senken).
 
 **Zurückziehen** (``withdraw``): Bearbeiten-Recht der Art genügt (weniger Sichtbarkeit), leert
@@ -95,14 +99,28 @@ def _ensure_step_up(user: CurrentUser, *, kind: str, lowering: bool, reason: str
     return None
 
 
-def _ensure_publishable(obj: Any) -> None:
-    from app.models import Protocol
-    from app.services.protocol_classification import FINAL_PROTOCOL_STATUS
+def _ensure_publishable(db: Session, obj: Any) -> None:
+    from app.models.entities import PhotoAlbum, Protocol, SubmissionAssignment
+    from app.services import protocol_classification
 
     if int(obj.classification_min) > content_access.PUBLIC:
         raise _conflict("publication_blocked_by_content")
-    if isinstance(obj, Protocol) and obj.status == FINAL_PROTOCOL_STATUS and int(obj.classification) != content_access.PUBLIC:
-        raise _conflict("classification_protocol_final")
+    if isinstance(obj, Protocol):
+        if obj.status == protocol_classification.FINAL_PROTOCOL_STATUS and int(obj.classification) != content_access.PUBLIC:
+            raise _conflict("classification_protocol_final")
+        # Offene Protokolle haben noch keine Mindeststufe (die setzt erst der Abschluss): den Inhalt
+        # jetzt prüfen - Bussen/Personaldaten ohne Ausnahme der Organisation (öffentlich ist nie
+        # eine Ausnahme), jedes Bild muss selbst «öffentlich» sein
+        reasons = protocol_classification.content_reasons(db, obj.id)
+        if protocol_classification.content_level(reasons) > content_access.PUBLIC:
+            raise _conflict("publication_blocked_by_content")
+        if protocol_classification.image_level(db, obj.id) > content_access.PUBLIC:
+            raise _conflict("publication_blocked_by_content")
+    if isinstance(obj, PhotoAlbum) and obj.submission_assignment_id is not None:
+        # Automatisches Abgabe-Album: folgt der Stufe seines Auftrags
+        assignment = db.get(SubmissionAssignment, obj.submission_assignment_id)
+        if assignment is None or content_access.effective_level(assignment.classification, assignment.classification_min) > content_access.PUBLIC:
+            raise _conflict("publication_follows_context")
 
 
 def _file_targets(db: Session, files: list[Any]) -> list[Any]:
@@ -144,7 +162,7 @@ def publish(db: Session, user: CurrentUser, kind: str, objects: list[Any], *, re
     if kind == "file":
         objects = _file_targets(db, objects)
     for obj in objects:
-        _ensure_publishable(obj)
+        _ensure_publishable(db, obj)
     if kind == "file":
         # Vor jeder Änderung: jeder Zusammenhang (Protokoll, Export, Abgabe-Auftrag) öffentlich
         _ensure_files_public_in_every_context(db, objects)

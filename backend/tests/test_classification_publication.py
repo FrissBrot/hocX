@@ -177,12 +177,21 @@ def test_content_minimum_blocks_publication(db):
 
 
 def test_protocol_publication_and_final_protocols_keep_their_level(db):
+    from app.models import Protocol
+
     tenant = make_tenant(db, "Protokoll K9")
     template = make_template(db, tenant.id)
     protocol = make_protocol(db, tenant.id, template.id)
     writer = _writer(db, tenant.id)
     result = classification_routes.publish_protocol(protocol.public_id, PublicationRequest(reason="Jahresbericht"), db=db, user=writer)
     assert result.published
+    # Offen: der Kanal public zeigt es noch nicht (Mindeststufe kommt erst mit dem Abschluss)
+    assert not Clearance.public(tenant.id).can_see_object(protocol)
+    assert protocol.id not in set(db.scalars(select(Protocol.id).where(public_clause(Protocol, tenant.id))))
+    protocol.status = "abgeschlossen"
+    db.flush()
+    assert Clearance.public(tenant.id).can_see_object(protocol)
+    assert protocol.id in set(db.scalars(select(Protocol.id).where(public_clause(Protocol, tenant.id))))
     classification_routes.withdraw_protocol(protocol.public_id, db=db, user=writer)
     final = make_protocol(db, tenant.id, template.id, protocol_number="P-2", status="abgeschlossen")
     with pytest.raises(HTTPException) as locked:
@@ -272,12 +281,30 @@ def test_no_other_code_writes_published_columns():
 
 
 def test_a_public_channel_exit_must_check_publication():
-    with pytest.raises(ValueError):
-        register(Provider(
-            kind=f"cms-test-{uuid.uuid4().hex[:6]}", token_columns=(), public_routes=(), collect=lambda db, tenant_id: [],
-            channel="public", max_classification=PUBLIC,
-            classification_guards=("app.services.content_access:effective_level",),
-        ))
+    for guards in (("app.services.content_access:effective_level",), ()):
+        with pytest.raises(ValueError):
+            register(Provider(
+                kind=f"cms-test-{uuid.uuid4().hex[:6]}", token_columns=(), public_routes=(), collect=lambda db, tenant_id: [],
+                channel="public", max_classification=PUBLIC, classification_guards=guards, classification_note="x" * 40,
+            ))
     for guard in content_access.PUBLIC_CHANNEL_GUARDS:
         module, _, name = guard.partition(":")
         assert callable(getattr(__import__(module, fromlist=[name]), name))
+
+
+def test_export_file_follows_the_current_level_of_its_protocol(db, _isolated_storage_root):
+    from app.models.entities import DocumentExport
+
+    tenant = make_tenant(db, "Export K9")
+    protocol = make_protocol(db, tenant.id, make_template(db, tenant.id).id)
+    protocol.classification = PUBLIC
+    stored = _make_file(db, tenant.id, "protokoll.pdf")
+    stored.classification = PUBLIC
+    db.flush()
+    db.add(DocumentExport(tenant_id=tenant.id, document_type="protocol", protocol_id=protocol.id, stored_file_id=stored.id, classification=PUBLIC))
+    db.flush()
+    within = content_access.stored_file_within(PUBLIC, include_own=False)
+    assert db.scalar(select(StoredFile.id).where(StoredFile.id == stored.id, within)) == stored.id
+    protocol.classification = INTERNAL
+    db.flush()
+    assert db.scalar(select(StoredFile.id).where(StoredFile.id == stored.id, within)) is None
