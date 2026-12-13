@@ -5990,6 +5990,12 @@
         "templates.manage"
       ]
     },
+    "GET /api/templates/pattern-preview": {
+      "handler": "templates.preview_template_patterns",
+      "requires": [
+        "templates.manage"
+      ]
+    },
     "POST /api/templates/presets/{preset}": {
       "handler": "templates.create_template_from_preset",
       "requires": [
