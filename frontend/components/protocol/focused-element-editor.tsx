@@ -40,6 +40,7 @@ import { EventSeriesEntry, EventSeriesGroup } from "@/components/protocol/planni
 import { EventBlockPickerModal } from "@/components/protocol/planning/event-block-picker-modal";
 import { TrackedWordDiff } from "@/components/protocol/tracked-word-diff";
 import { ProtocolTextBlock } from "@/components/protocol/protocol-text-block";
+import { ProtocolInlineTitle } from "@/components/protocol/protocol-inline-title";
 import { ProtocolSectionTitle } from "@/components/protocol/protocol-section-title";
 import type { TextDraftStore } from "@/components/protocol/text-drafts";
 import { fetchCycleEvents } from "@/lib/api/cycle-events";
@@ -122,12 +123,13 @@ import { ChartBlockRenderer } from "@/components/protocol/chart-block-renderer";
 import { SessionTodosSection } from "@/components/protocol/session-todos-section";
 import { PdfOmittedHint } from "@/components/protocol/pdf-omitted-hint";
 import { HelpPopover } from "@/components/ui/help-popover";
-import { TodoAssigneeAvatar, TodoDueToneHint, TodoProgress, protocolTodoDue, todoDueBadgeLabel, todoDueTriggerClass } from "@/components/protocol/protocol-todo-display";
+import { TodoAssigneeAvatar, TodoDeleteButton, TodoDueChip, TodoDueLeading, TodoProgress, TodoToggleMark, isLaterAssignee, protocolTodoDue, todoDoneLabel, todoDueBadgeLabel, todoDueTriggerClass, todoLaterPeople } from "@/components/protocol/protocol-todo-display";
+import { TodoAddRow } from "@/components/protocol/todo-add-row";
 import { localDateToday } from "@/lib/utils/participant-membership";
 import { EventDateTile, EventListToolbar, EventLocation, EventSessionSeparator, EventTagLine, eventTagColor, eventTimeline } from "@/components/protocol/protocol-event-list-display";
 import type { PdfCoverageEntry } from "@/components/protocol/use-pdf-coverage";
 import { localIsoDate } from "@/lib/documents/todo-export-filter";
-import { AssignmentVisibilityWarning } from "@/components/ui/assignment-visibility-warning";
+import { AssignmentLaterMark, AssignmentVisibilityBlockNote, AssignmentVisibilityWarning } from "@/components/ui/assignment-visibility-warning";
 import { useAssignmentVisibility } from "@/lib/participants/assignment-visibility";
 
 /** Terminfelder im Tabellenblock: Uhrzeiten über TimeInput, Texte als Markdown (wie im Terminformular). */
@@ -167,6 +169,7 @@ function FocusedElementEditorImpl({
   canRenameElement = false,
   canToggleElementHidden = false,
   onRenameElement,
+  onRenameBlock,
   onToggleElementVisible,
   updateImageCaption,
   todosByBlock,
@@ -274,6 +277,8 @@ function FocusedElementEditorImpl({
   canRenameElement?: boolean;
   canToggleElementHidden?: boolean;
   onRenameElement: (elementId: string, title: string) => Promise<boolean>;
+  /** Blocktitel am Ort ändern (nur in diesem Protokoll, API PATCH protocol-element-blocks); fehlt: nicht bearbeitbar */
+  onRenameBlock?: (blockId: string, title: string) => Promise<boolean>;
   onToggleElementVisible: (elementId: string, visible: boolean) => void;
   /** Bildunterschrift nachträglich ändern (API PATCH protocol-images) */
   updateImageCaption: (blockId: string, imageId: string, caption: string) => Promise<void>;
@@ -408,6 +413,8 @@ function FocusedElementEditorImpl({
   const showToast = useToast();
   const sectionRef = useRef<HTMLElement | null>(null);
   const didMountRef = useRef(false);
+  // Block, dessen Titel gerade am Ort bearbeitet wird (1.16)
+  const [editingBlockTitleId, setEditingBlockTitleId] = useState<string | null>(null);
   // Neueste Bussen auch für eine gerade wartende Anwesenheitsänderung derselben Person (siehe
   // runAttendanceChangeSerialized): wird beim Anlegen/Löschen sofort nachgeführt.
   const protocolFinesRef = useRef(protocolFines);
@@ -1940,6 +1947,7 @@ function FocusedElementEditorImpl({
           const canActivate = hasStaticView && blockEditable;
           // Textblock mit DB-Speicherziel: schreibt jede Änderung in das Feld des Termins
           const syncsToEvent = isAutoEventBlock && Boolean(String(blockConfig.sync_target_field ?? ""));
+          const canEditBlockTitle = Boolean(onRenameBlock) && !isReadOnly && !blockLockHolder && element.origin !== "session";
           return (
             <section
               className={`card editor-block-card${isBlockActive ? " editor-block-card-active" : ""}${elementType === "event_list" ? " editor-block-card-event-list" : ""}${isHidden ? " editor-block-card-hidden" : ""}${blockLockHolder ? " editor-block-card-locked" : ""}${isAutoEventBlock ? " editor-block-card-in-series" : ""}${matrixPlanningManageable ? " editor-block-card-auto-generated" : ""}`}
@@ -1957,6 +1965,8 @@ function FocusedElementEditorImpl({
               // im Block (aria-expanded) behalten ihr Escape
               onKeyDownCapture={isBlockActive ? (event) => {
                 if (event.key !== "Escape" || event.defaultPrevented) return;
+                // Escape im Titelfeld bricht nur das Umbenennen ab
+                if ((event.target as HTMLElement).closest("[data-inline-title]")) return;
                 if ((event.target as HTMLElement).closest('[aria-expanded="true"]')) return;
                 event.preventDefault();
                 onActivateBlock(null);
@@ -1993,7 +2003,28 @@ function FocusedElementEditorImpl({
                   ) : (
                     <div className="eyebrow">{elementTypeLabel[elementType] ?? elementType}{isHidden ? <>{` · ${t("hiddenSuffix")}`}<HelpPopover topic={t("hiddenBlockHelpTopic")} docs={{ page: "vorlagen", anchor: "bausteine" }}>{t("hiddenBlockHelp", { pdf: block.export_visible_snapshot ? "yes" : "no" })}</HelpPopover></> : null}<PdfOmittedHint entry={pdfBlockCoverage[block.id]} /></div>
                   )}
-                  {blockTitle && !isAutoEventBlock ? <h3>{blockTitle}</h3> : null}
+                  {blockTitle && !isAutoEventBlock ? (
+                    // Titel am Ort ändern (1.16): wie Traktandum-Titel nur mit Bearbeitungsrecht und offenem
+                    // Protokoll, nicht während jemand anderes den Block sperrt; gilt nur in diesem Protokoll
+                    <ProtocolInlineTitle
+                      title={blockTitle}
+                      canEdit={canEditBlockTitle}
+                      editing={canEditBlockTitle && editingBlockTitleId === block.id}
+                      onEditingChange={(next) => {
+                        setEditingBlockTitleId(next ? block.id : null);
+                        // Statische Blöcke sperren sonst erst aktiv: während des Umbenennens selbst sperren
+                        if (next) collab.lockField(blockFieldKey);
+                        else if (!isBlockActive) collab.unlockField(blockFieldKey);
+                      }}
+                      onSave={(next) => onRenameBlock ? onRenameBlock(block.id, next) : Promise.resolve(false)}
+                      inputClassName="protocol-doc-block-title-input"
+                      inputLabel={t("editor.section.blockTitleLabel")}
+                      triggerLabel={t("editor.section.editTitle", { title: blockTitle })}
+                      wrap={(content) => <h3>{content}</h3>}
+                    >
+                      {blockTitle}
+                    </ProtocolInlineTitle>
+                  ) : null}
                   {block.description_snapshot ? <p className="muted">{block.description_snapshot}</p> : null}
                   {blockChanges ? <BlockLastChanged store={blockChanges} blockId={block.id} /> : null}
                   {blockLockHolder ? (
@@ -2081,25 +2112,22 @@ function FocusedElementEditorImpl({
                                     }).then(bumpStatsCharts)
                                   }
                                 >
-                                  {isDone ? "✓" : "○"}
+                                  <TodoToggleMark done={isDone} />
                                 </button>
                                 <span className="protocol-todo-static-main">
                                   <span className={`protocol-todo-static-task${isPendingDelete ? " tracked-strike" : isTracked ? " tracked-underline" : ""}`}>{todo.task}</span>
-                                  {(todo.tags ?? []).length || todo.submission_assignment_id ? (
-                                    <span className="protocol-todo-static-tags">
-                                      {(todo.tags ?? []).map((tag) => `#${tag}`).join(" ")}
-                                      {todo.submission_assignment_id ? <Badge variant="info">{t("sessionPanel.collect.badge")}</Badge> : null}
+                                  {/* Design «Pendenzen im Protokoll»: Person und Fälligkeit als gleich hohe Chips unter der Aufgabe */}
+                                  <span className="todo-chips">
+                                    <span className="todo-chip">
+                                      <TodoAssigneeAvatar name={todo.assigned_participant_name} />
+                                      {todo.assigned_participant_name ?? t("nobody")}
                                     </span>
-                                  ) : null}
-                                </span>
-                                <span className="protocol-todo-static-meta">
-                                  <span className="protocol-todo-static-person">
-                                    <TodoAssigneeAvatar name={todo.assigned_participant_name} />
-                                    {todo.assigned_participant_name ?? t("nobody")}
-                                  </span>
-                                  <span className={todoDueTriggerClass(due.tone)}>
-                                    <TodoDueToneHint tone={due.tone} />
-                                    {todoDueBadgeLabel(due, dueMenuLabel(todo), tTables)}
+                                    <TodoDueChip
+                                      tone={due.tone}
+                                      label={(isDone ? todoDoneLabel(todo.completed_at, tTables) : null) ?? todoDueBadgeLabel(due, dueMenuLabel(todo), tTables)}
+                                    />
+                                    {(todo.tags ?? []).length ? <span className="protocol-todo-static-tags">{(todo.tags ?? []).map((tag) => `#${tag}`).join(" ")}</span> : null}
+                                    {todo.submission_assignment_id ? <Badge variant="info">{t("sessionPanel.collect.badge")}</Badge> : null}
                                   </span>
                                 </span>
                               </li>
@@ -2141,18 +2169,7 @@ function FocusedElementEditorImpl({
                       ))}
                     </div>
                   )}
-                  <div className="todo-list todo-list-table">
-                    {visibleTodos.length ? (
-                      // Spaltenköpfe nur optisch: die Zeilen bleiben Karten mit eigenen Bedienelementen
-                      <div className="todo-table-head" aria-hidden="true">
-                        <span />
-                        <span>{tTables("todoColumnTask")}</span>
-                        <span className="todo-table-head-meta">
-                          <span>{tTables("todoColumnAssignee")}</span>
-                          <span>{tTables("todoColumnDue")}</span>
-                        </span>
-                      </div>
-                    ) : null}
+                  <div className="todo-list todo-rows">
                     {visibleTodos.map((todo) => {
                       const isDone = todo.todo_status_code === "done";
                       const isPendingDelete = trackChangesActive && !!todo.pending_delete;
@@ -2178,7 +2195,7 @@ function FocusedElementEditorImpl({
                             }
                             aria-label={isDone ? t("reopenTodo") : t("markTodoDone")}
                           >
-                            {isDone ? "✓" : "○"}
+                            <TodoToggleMark done={isDone} />
                           </button>
                           <div className="todo-main todo-main-compact">
                             {trackedBeforeTask && (
@@ -2205,7 +2222,7 @@ function FocusedElementEditorImpl({
                                 onAccept={() => void acceptTodoTrackedChange(block.id, todo.id)}
                               />
                             )}
-                          </div>
+                          {/* Design «Pendenzen im Protokoll»: Person und Fälligkeit als Chips unter der Aufgabe */}
                           {todoEditable && (
                           <div className="todo-inline-meta">
                             {collectiveParent ? (
@@ -2215,7 +2232,12 @@ function FocusedElementEditorImpl({
                               </span>
                             ) : <TodoAssigneeMenu
                               label={todo.assigned_participant_name ?? t("nobody")}
-                              leading={<TodoAssigneeAvatar name={todo.assigned_participant_name} />}
+                              leading={
+                                <>
+                                  <TodoAssigneeAvatar name={todo.assigned_participant_name} />
+                                  {isLaterAssignee(assigneeVisibility, todo.assigned_participant_id) ? <AssignmentLaterMark name={todo.assigned_participant_name} /> : null}
+                                </>
+                              }
                               participants={availableParticipants}
                               isOptionSelectable={(option) => isParticipantSelectable(availableParticipants.find((p) => p.id === option.id) ?? {})}
                               activeId={todo.assigned_participant_id}
@@ -2231,13 +2253,17 @@ function FocusedElementEditorImpl({
                                 void updateTodo(block.id, todo.id, { assigned_participant_id: option.id });
                               }}
                             />}
+                            {isDone && todoDoneLabel(todo.completed_at, tTables) ? (
+                              // Erledigt: «Erledigt 08.12.» statt der Fälligkeit (wieder öffnen über den Kreis)
+                              <TodoDueChip tone={dueTone} label={todoDoneLabel(todo.completed_at, tTables) ?? ""} />
+                            ) : (
                             <TodoMiniMenu
                               label={todoDueBadgeLabel(due, dueMenuLabel(todo), tTables)}
                               title={dueMenuLabel(todo)}
                               compact
                               align="end"
                               triggerClassName={todoDueTriggerClass(dueTone)}
-                              leading={<TodoDueToneHint tone={dueTone} />}
+                              leading={<TodoDueLeading tone={dueTone} />}
                             >
                               {(closeMenu) => (
                               <>
@@ -2317,12 +2343,14 @@ function FocusedElementEditorImpl({
                               </>
                               )}
                             </TodoMiniMenu>
+                            )}
                             {/* Freies Datum nur noch im Fälligkeitsmenü (User-Entscheid), die Zeile bleibt kompakt */}
                           </div>
                           )}
                           {todoEditable && todo.assigned_participant_id ? (
                             <AssignmentVisibilityWarning
                               compact
+                              hideLater
                               people={[{ id: String(todo.assigned_participant_id), name: todo.assigned_participant_name ?? "" }]}
                               visibility={assigneeVisibility}
                               kind="todo"
@@ -2336,45 +2364,39 @@ function FocusedElementEditorImpl({
                               {todo.submission_assignment_id ? <Badge variant="info">{t("sessionPanel.collect.badge")}</Badge> : null}
                             </div>
                           )}
-                          {todoEditable && collectTodoAsSubmission && canCollectAsSubmission(todo) && (
-                            <ActionMenu
-                              ariaLabel={t("todoActions")}
-                              items={[{ label: tTodos("toSubmission.button"), onClick: () => void collectTodoAsSubmission(block.id, todo.id) }]}
-                            />
-                          )}
+                          </div>
+                          {/* Löschen ruhiger: Papierkorb-Symbol, sichtbar bei Hover und Tastatur-Fokus; ⋯-Menü bleibt */}
                           {todoEditable && (
-                            <button
-                              type="button"
-                              className="button-secondary button-danger todo-delete"
-                              onClick={() => deleteTodo(block.id, todo.id)}
-                            >
-                              {t("delete")}
-                            </button>
+                            <span className="todo-row-actions">
+                              {collectTodoAsSubmission && canCollectAsSubmission(todo) && (
+                                <ActionMenu
+                                  ariaLabel={t("todoActions")}
+                                  items={[{ label: tTodos("toSubmission.button"), onClick: () => void collectTodoAsSubmission(block.id, todo.id) }]}
+                                />
+                              )}
+                              <TodoDeleteButton onDelete={() => void deleteTodo(block.id, todo.id)} />
+                            </span>
                           )}
                         </article>
                       );
                     })}
                   </div>
                   {blockEditable && (
-                    <div className="todo-create todo-create-inline">
-                      <input
-                        value={newTodoTask[block.id] ?? ""}
-                        onChange={(event) => setNewTodoTask((current) => ({ ...current, [block.id]: event.target.value }))}
-                        onKeyDown={(e) => { if (e.key === "Enter") void addTodo(block.id); }}
-                        placeholder={tTables("todoNewPlaceholder")}
-                        aria-label={tTables("todoNewPlaceholder")}
-                      />
+                    <TodoAddRow
+                      value={newTodoTask[block.id] ?? ""}
+                      onChange={(value) => setNewTodoTask((current) => ({ ...current, [block.id]: value }))}
+                      onAdd={() => void addTodo(block.id)}
+                      startOpen={blockTodos.length === 0}
+                    >
                       <TagInput
                         value={newTodoTags[block.id] ?? ""}
                         onChange={(v) => setNewTodoTags((c) => ({ ...c, [block.id]: v }))}
                         suggestions={allBlockTags}
                         placeholder={t("tagsPlaceholder")}
                       />
-                      <button type="button" className="button-primary" onClick={() => addTodo(block.id)}>
-                        {tTables("todoAdd")}
-                      </button>
-                    </div>
+                    </TodoAddRow>
                   )}
+                  {blockEditable ? <AssignmentVisibilityBlockNote people={todoLaterPeople(blockTodos)} visibility={assigneeVisibility} /> : null}
                 </div>
                 );
               })()}

@@ -93,7 +93,7 @@ import { localIsoDate } from "@/lib/documents/todo-export-filter";
 import { useCompleteEvents } from "@/lib/protocol/use-complete-events";
 import { hasOnlyFineBlocks, isFineBlock } from "@/lib/protocol/fine-blocks";
 import { useFinesEnabled } from "@/lib/fines";
-import { ProtocolReadingCircle } from "@/components/reading-circles/reading-circle-select";
+import { ProtocolReadingCircle } from "@/components/protocol/protocol-reading-circle";
 import { ProtocolClassification } from "@/components/classification/protocol-classification";
 
 type ProtocolEditorProps = {
@@ -1261,10 +1261,12 @@ export function ProtocolEditor({
         container.scrollTo({ top: container.scrollTop + cardRect.top - viewRect.top - 80, behavior: prefersReducedMotion() ? "auto" : "smooth" });
       }
       // Textblöcke fokussieren sich selbst, sobald der Editor geladen ist (autoFocus)
+      // Erstes Feld im Block, nicht der Titel-Knopf (1.16, Titel am Ort): sonst landen Strg+Enter/Escape
+      // auf dem Titel und öffnen das Umbenennen statt den Block zu wechseln bzw. zu verlassen
       if (card.dataset.blockType === "text" || card.dataset.blockType === "static_text") return;
       window.setTimeout(() => {
         const field = card.querySelector<HTMLElement>(
-          '[data-form-input], textarea:not([readonly]), input:not([readonly]):not([type="file"]):not([type="checkbox"]), button:not([disabled]):not([data-block-activate])'
+          '[data-form-input], textarea:not([readonly]), input:not([readonly]):not([type="file"]):not([type="checkbox"]), button:not([disabled]):not([data-block-activate]):not(.protocol-inline-title)'
         );
         field?.focus({ preventScroll: true });
       }, 60);
@@ -1372,6 +1374,23 @@ export function ProtocolEditor({
       return true;
     } catch (err: unknown) {
       showToast(err instanceof Error ? err.message : t("elementRenameFailed"), "error");
+      return false;
+    }
+  }
+
+  // Blocktitel am Ort ändern (1.16): nur in diesem Protokoll (Momentaufnahme block_title_snapshot),
+  // die Vorlage bleibt. Konflikte verhindert die Blocksperre (Server: _ensure_block_not_locked_by_other),
+  // andere offene Editoren übernehmen den Titel über das field_update des Servers.
+  async function renameBlock(blockId: string, title: string): Promise<boolean> {
+    try {
+      const updated = await browserApiFetch<ProtocolElement["blocks"][number]>(`/api/protocol-element-blocks/${blockId}`, {
+        method: "PATCH",
+        body: JSON.stringify({ block_title_snapshot: title }),
+      });
+      updateBlockInState(blockId, (block) => ({ ...block, block_title_snapshot: updated.block_title_snapshot }));
+      return true;
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : t("blockRenameFailed"), "error");
       return false;
     }
   }
@@ -2684,6 +2703,7 @@ export function ProtocolEditor({
   const elementHandlers = useStableCallbacks({
     activateBlock,
     renameElement,
+    renameBlock,
     setElementVisible,
     updateImageCaption,
     saveBlockConfiguration,
@@ -2949,6 +2969,7 @@ export function ProtocolEditor({
                   canRenameElement={!isReadOnly}
                   canToggleElementHidden={showHiddenElements}
                   onRenameElement={elementHandlers.renameElement}
+                  onRenameBlock={elementHandlers.renameBlock}
                   onToggleElementVisible={elementHandlers.setElementVisible}
                   updateImageCaption={elementHandlers.updateImageCaption}
                   todosByBlock={todosByBlock}

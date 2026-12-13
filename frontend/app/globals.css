@@ -12904,3 +12904,25 @@ html .submission-link-input { flex: 1; min-width: 160px; }
   flex-wrap: wrap;
   gap: var(--space-2);
 }
+
+/* Entwurf: die Person sieht die Pendenz nach der Veröffentlichung - stille Zeile, keine Warnung */
+.assignment-visibility-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: var(--leading-normal);
+}
+/* Design «Pendenzen im Protokoll»: graue Zeile mit Uhr-Symbol unter der Liste (ein Hinweis je Block) */
+p.assignment-visibility-note {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  margin: var(--space-3) var(--space-2) 0;
+  padding-top: var(--space-3);
+  border-top: 1px dashed var(--border);
+}
+p.assignment-visibility-note-inline { margin: var(--space-1) 0 0; padding-top: 0; border-top: 0; }
+.assignment-visibility-note > .ic { flex: none; margin-top: 2px; }
+.assignment-visibility-note b { font-weight: 600; color: var(--text); }
+.assignment-visibility-note > span { flex: 1; }
+.assignment-later-mark { display: inline-flex; color: var(--muted); }

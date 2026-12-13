@@ -32,12 +32,23 @@ from sqlalchemy import cast, func, literal, or_, select, update
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Session
 
-from app.core.permissions_generated import CLASSIFICATION_CHANNEL_CAPS
-from app.services import content_access
+from app.core.permissions_generated import CLASSIFICATION_CHANNEL_CAPS, CLASSIFICATION_LEVELS
+
+# Bewusst ohne ``content_access`` (Muster ``event_labels``, K6): ``notifications/fines`` lädt dieses
+# Modul, und der storage-worker erreicht fines über ``todo_fine_service`` - ``content_access`` zöge
+# ``context_visibility_service`` und damit ``secret_crypto`` in seinen Import-Graphen
+# (``tests/test_process_kind_secrets.py``). Stufen kommen direkt aus dem generierten Katalog.
+INTERNAL = CLASSIFICATION_LEVELS.index("internal")
+CONFIDENTIAL = CLASSIFICATION_LEVELS.index("confidential")
+
+
+def effective_level_expr(model: Any):
+    """Wirksame Stufe (wie ``content_access.effective_level_expr``)."""
+    return func.greatest(model.classification, model.classification_min)
 
 # Höchste Stufe, deren Inhalt in Mail und Postfach stehen darf («intern»)
 MAIL_CAP: int = (
-    content_access.INTERNAL if CLASSIFICATION_CHANNEL_CAPS.get("mail") is None else int(CLASSIFICATION_CHANNEL_CAPS["mail"])
+    INTERNAL if CLASSIFICATION_CHANNEL_CAPS.get("mail") is None else int(CLASSIFICATION_CHANNEL_CAPS["mail"])
 )
 # Markierung eines neutralen Postfach-Eintrags (Frontend: ICU-Auswahl ``confidential``)
 NEUTRAL_PARAMS: dict[str, str] = {"confidential": "yes"}
@@ -116,9 +127,9 @@ def todo_levels(db: Session, tenant_id: int, keys: Iterable[Any], *, column: str
     if not values:
         return {}
     level = func.greatest(
-        literal(content_access.INTERNAL),
-        content_access.effective_level_expr(Protocol),
-        content_access.effective_level_expr(SubmissionAssignment),
+        literal(INTERNAL),
+        effective_level_expr(Protocol),
+        effective_level_expr(SubmissionAssignment),
     )
     rows = db.execute(
         select(key_column, level)
@@ -140,7 +151,7 @@ def attendance_fine_levels(db: Session, tenant_id: int, keys: Iterable[Any], *, 
     if not values:
         return {}
     rows = db.execute(
-        select(key_column, content_access.effective_level_expr(Protocol))
+        select(key_column, effective_level_expr(Protocol))
         .join(Protocol, Protocol.id == AttendanceFine.protocol_id)
         .where(key_column.in_(values), Protocol.tenant_id == tenant_id)
     ).all()
@@ -175,7 +186,7 @@ def _own_levels(model_name: str):
         if not values:
             return {}
         rows = db.execute(
-            select(key_column, content_access.effective_level_expr(model)).where(key_column.in_(values), model.tenant_id == tenant_id)
+            select(key_column, effective_level_expr(model)).where(key_column.in_(values), model.tenant_id == tenant_id)
         ).all()
         return _normalize(rows)
 
@@ -285,14 +296,14 @@ def notification_levels(db: Session, notifications: Iterable[Any]) -> dict[int, 
     resolved: dict[tuple[int, str, str], dict[str, int]] = {
         group: LEVELS[group[1]](db, group[0], keys, column=group[2]) for group, keys in wanted.items()
     }
-    result: dict[int, int] = {notification_id: content_access.CONFIDENTIAL for notification_id in unknown}
+    result: dict[int, int] = {notification_id: CONFIDENTIAL for notification_id in unknown}
     for notification_id, entries in plan.items():
         levels = [resolved[(tenant_id, subject_type, column)].get(_key(column, key)) for tenant_id, subject_type, column, key in entries]
         if not levels:
             continue
         # Objekt nicht (mehr) auflösbar (gelöscht, fremder Mandant): fail-closed - die Mitteilung
         # kann gespeicherte Bezeichnungen tragen (Security-Review K7)
-        result[notification_id] = max(content_access.CONFIDENTIAL if level is None else level for level in levels)
+        result[notification_id] = max(CONFIDENTIAL if level is None else level for level in levels)
     return result
 
 
@@ -381,11 +392,11 @@ def mask_for_read(db: Session, items: list) -> dict[int, tuple[str, dict]]:
         params = dict(item.params or {})
         if item.subject_type in INBOX_SUBJECT_TYPES:
             # Objekt nicht mehr auflösbar: fail-closed (gespeicherte Kopie kann Inhalt tragen)
-            level = levels.get((item.tenant_id, item.subject_type, item.subject_ref), content_access.CONFIDENTIAL)
+            level = levels.get((item.tenant_id, item.subject_type, item.subject_ref), CONFIDENTIAL)
         elif item.subject_type in INBOX_UNCLASSIFIED_SUBJECT_TYPES:
             level = None
         else:
-            level = content_access.CONFIDENTIAL  # neuer Subjekttyp ohne Inventar
+            level = CONFIDENTIAL  # neuer Subjekttyp ohne Inventar
         if not shows_details(level):
             result[item.id] = ("", neutral_params(item.subject_type, params))
         else:

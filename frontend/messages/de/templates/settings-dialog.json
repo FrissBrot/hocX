@@ -1,0 +1,137 @@
+{
+  "settingsDialog": {
+    "eyebrow": "Vorlage",
+    "title": "Vorlagen-Einstellungen",
+    "description": "Einstellungen, die für jedes neue Protokoll dieser Vorlage gelten.",
+    "sectionsLabel": "Bereiche",
+    "changed": "Geändert",
+    "sections": {
+      "general": {
+        "label": "Allgemein",
+        "summary": "Name, Beschreibung, Zyklus",
+        "summaryCycle": "Zyklus: {cycle}",
+        "intro": "So erscheint die Vorlage in der Liste und beim Erstellen eines Protokolls."
+      },
+      "numbering": {
+        "label": "Nummer & Titel",
+        "summary": "Nr. {number}",
+        "summaryManual": "Nummer von Hand",
+        "intro": "Neue Protokolle bekommen ihre Nummer und – wenn das Titelfeld leer bleibt – ihren Titel nach diesen Mustern."
+      },
+      "access": {
+        "label": "Zugriff",
+        "summary": "{level} · {circle}",
+        "noCircle": "kein Lesekreis",
+        "circleSet": "mit Lesekreis",
+        "intro": "Gilt für neue Protokolle dieser Vorlage. Bestehende Protokolle ändern sich nicht."
+      },
+      "flow": {
+        "label": "Pendenzen & Ablauf",
+        "summary": "{tag} · {mode}",
+        "auto": "automatisch",
+        "manual": "manuell",
+        "intro": "Was rund um ein Protokoll dieser Vorlage automatisch passiert."
+      },
+      "attendance": {
+        "label": "Anwesenheit",
+        "summaryOn": "wird erfasst",
+        "summaryOff": "nur mit Block",
+        "intro": "Einladung und Anwesenheit an den Terminen dieser Vorlage."
+      }
+    },
+    "nameLabel": "Name der Vorlage",
+    "nameRequired": "Gib der Vorlage einen Namen.",
+    "descriptionLabel": "Beschreibung",
+    "descriptionHelp": "Optional. Hilft beim Auswählen der richtigen Vorlage.",
+    "cycleLabel": "Jahreszyklus",
+    "noCycle": "Kein Zyklus (Kalenderjahr)",
+    "cycleHelp": "Bestimmt, wie [n_cycle] zählt und welches Jahr [cycle_yyyy_start] zeigt. Ohne Zyklus gilt das Kalenderjahr.",
+    "cycleManage": "Zyklen verwalten",
+    "preview": {
+      "label": "Nächstes Protokoll",
+      "number": "Nummer",
+      "title": "Titel, wenn das Feld leer bleibt",
+      "numberManual": "von Hand",
+      "date": "Beispiel für ein Protokoll vom {date}",
+      "failed": "Vorschau nicht möglich. Prüfe die Muster."
+    },
+    "numberLabel": "Protokollnummer",
+    "numberHelp": "Leer: Die Nummer gibst du beim Erstellen selbst ein.",
+    "titleLabel": "Titel",
+    "titleHelp": "Gilt, wenn beim Erstellen das Titelfeld leer bleibt. Leer: das Sitzungsdatum.",
+    "result": "ergibt:",
+    "suggestion": "Vorschlag:",
+    "apply": "Übernehmen",
+    "applyNumber": "Vorschlag für die Protokollnummer übernehmen",
+    "applyTitle": "Vorschlag für den Titel übernehmen",
+    "chipsNumber": "Platzhalter für die Protokollnummer",
+    "chipsTitle": "Platzhalter für den Titel",
+    "insertToken": "Platzhalter {token} einfügen: {meaning}",
+    "showAll": "Alle Platzhalter ansehen",
+    "hideAll": "Platzhalter ausblenden",
+    "table": {
+      "token": "Platzhalter",
+      "meaning": "Bedeutung",
+      "example": "Beispiel"
+    },
+    "bracketsNote": "Eckige und geschweifte Klammern funktionieren beide.",
+    "tokens": {
+      "vorlage": "Name der Vorlage (folgt Umbenennungen)",
+      "n": "Alle Protokolle dieser Vorlage",
+      "nYear": "Im Kalenderjahr",
+      "nMonth": "Im Monat",
+      "nCycle": "Im Zyklus, über alle Vorlagen des Zyklus",
+      "nCycleAll": "Im Zyklus, über alle Vorlagen",
+      "cycleStart": "Startjahr des Zyklus",
+      "cycleEnd": "Endjahr des Zyklus",
+      "dateLong": "Sitzungsdatum",
+      "dateShort": "Sitzungsdatum, Jahr zweistellig",
+      "dateDayMonth": "Tag und Monat",
+      "dateIso": "Sitzungsdatum (JJJJ-MM-TT)",
+      "yyyy": "Jahr",
+      "yy": "Jahr zweistellig",
+      "mm": "Monat zweistellig",
+      "m": "Monat",
+      "dd": "Tag zweistellig",
+      "d": "Tag"
+    },
+    "readingCircleHelp": "Nur Mitglieder des Lesekreises lesen abgeschlossene Protokolle. Bestehende Protokolle ändern sich nicht.",
+    "classification": {
+      "internalHint": "Lesen alle, die das Protokoll lesen dürfen.",
+      "confidentialHint": "Nur Rollen mit «Vertraulich», angemeldet mit zweitem Faktor.",
+      "contentNote": "Bussen oder Ein- und Austritte machen ein Protokoll beim Abschliessen ohnehin «Vertraulich».",
+      "exceptionLabel": "Trotzdem «Intern» lassen",
+      "exceptionHelp": "Protokolle mit Bussen oder Ein- und Austritten bleiben «Intern».",
+      "exceptionLocked": "Deine Organisation erlaubt das nicht.",
+      "exceptionLockedLink": "Zugriff › Sicherheit",
+      "stepUpNote": "Tiefer einstufen oder diese Ausnahme einschalten bestätigst du beim Speichern mit dem zweiten Faktor."
+    },
+    "todoTagLabel": "Fälligkeit von Pendenzen",
+    "allEvents": "Alle Termine",
+    "todoTagHelp": "Bei der Fälligkeit einer Pendenz stehen nur Termine mit diesem Tag zur Auswahl.",
+    "autoCreateLabel": "Nächstes Protokoll automatisch erstellen",
+    "autoCreateHelp": "Sobald ein Protokoll später auf «Abgeschlossen» gesetzt wird, entsteht das nächste aus dieser Vorlage.",
+    "footer": {
+      "saved": "Alles gespeichert",
+      "changed": "{count, plural, one {# Bereich geändert} other {# Bereiche geändert}}",
+      "cancel": "Abbrechen",
+      "save": "Speichern",
+      "saving": "Wird gespeichert …"
+    },
+    "discard": {
+      "title": "Änderungen verwerfen?",
+      "message": "Du hast {sections} geändert. Ohne Speichern gehen die Änderungen verloren.",
+      "confirm": "Verwerfen",
+      "keepEditing": "Weiter bearbeiten"
+    },
+    "errors": {
+      "saveFailed": "Nicht gespeichert: {message}",
+      "partial": "Die Klassifizierung ist gespeichert, der Rest nicht: {message}",
+      "unknown": "Die Vorlage konnte nicht gespeichert werden."
+    },
+    "unknown": "Unbekannter Platzhalter {token}. Er stünde so im Protokoll.",
+    "unknownWithSuggestion": "Unbekannter Platzhalter {token}. Meinst du {suggestion}?",
+    "replaceToken": "Ersetzen",
+    "replaceTokenLabel": "{token} durch {suggestion} ersetzen"
+  }
+}

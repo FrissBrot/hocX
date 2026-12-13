@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1050 (Plattform-Admin: 251)
-- Mandanten-Routen mit Rechteprüfung: 656
+- Routen gesamt: 1052 (Plattform-Admin: 251)
+- Mandanten-Routen mit Rechteprüfung: 658
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 134
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 9
 - Routen, die Dateiinhalt ausliefern: 42
@@ -544,6 +544,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/finance/fiscal-years/{fiscal_year_id}/reopen` | finances.manage, history.edit |
 | `GET /api/finance/ledger/balances` | finances.read |
 | `DELETE /api/finance/receipts/{receipt_id}` | finances.manage |
+| `PUT /api/finance/receipts/{receipt_id}/classification` | finances.manage |
 | `GET /api/finance/receipts/{receipt_id}/content` | finances.read |
 | `POST /api/finance/receipts/{receipt_id}/protected-download` | finances.read |
 | `GET /api/finance/receipts/{receipt_id}/thumbnail` | finances.read |
@@ -898,6 +899,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/template-elements/{template_element_id}/detach` | templates.edit |
 | `GET /api/templates` | meetings.read |
 | `POST /api/templates` | templates.manage |
+| `GET /api/templates/pattern-preview` | templates.manage |
 | `POST /api/templates/presets/{preset}` | templates.edit, templates.manage |
 | `DELETE /api/templates/{template_id}` | templates.manage |
 | `GET /api/templates/{template_id}` | meetings.read |

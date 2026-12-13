@@ -28,7 +28,7 @@ from app.schemas.submission import (
     SubmissionUploadLogEntry,
 )
 from app.notifications import todos as todo_notifications
-from app.services.event_visibility import label_shown_everywhere
+from app.services.event_labels import label_shown_everywhere
 from app.services import list_columns, public_id_service, submission_link_service, todo_collective_service, todo_fine_service
 from app.services.task_package_service import set_todo_assignees, todo_assignee_ids
 from app.core.storage import ABGABEBOX, ObjectNotFound, get_object_store, storage_work_dir, validate_key

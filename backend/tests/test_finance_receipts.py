@@ -11,6 +11,7 @@ import asyncio
 import io
 import secrets
 import uuid
+from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 
@@ -25,6 +26,7 @@ from app import scanner
 from app.api.routes import finance as finance_routes
 from app.api.routes import finance_receipts as receipt_routes
 from app.models import FinanceReceipt, StoredFile
+from app.schemas.files import ClassificationChange
 from app.schemas.finance import EventSettlementReceiptsExport, FinanceTransactionCreate, FinanceTransactionReverse
 from app.services.access_service import AccessService
 from tests.factories import make_app_user, make_current_user, make_event, make_finance_account, make_tenant
@@ -281,3 +283,124 @@ def test_general_file_routes_refuse_finance_files_even_without_link(db):
     with pytest.raises(HTTPException) as exc:
         AccessService().ensure_can_read_stored_file(db, admin, stored_id)
     assert exc.value.status_code == 404
+
+
+# ── Stufe am Beleg (1.16): wählbar, an allen Ausgängen durchgesetzt ─────────────────────────
+
+
+def _levels(tenant, kassier):
+    """Kassier mit Clearance «vertraulich» (MFA-Sitzung) und derselbe Kassier nur «intern»."""
+    confidential = make_current_user(tenant.id, role="kassier", user_id=kassier.user_id, max_classification=2)
+    confidential = replace(confidential, mfa_verified=True)
+    internal = make_current_user(tenant.id, role="kassier", user_id=kassier.user_id, max_classification=1)
+    return confidential, internal
+
+
+def test_receipt_default_is_internal_and_can_be_raised_and_lowered(db):
+    tenant, _account, _camp, kassier, tx = _setup(db, "Beleg Stufe wählen")
+    confidential, _internal = _levels(tenant, kassier)
+    receipt = _upload(db, confidential, tx.id, (PDF, "quittung.pdf")).created[0]
+    assert receipt.classification == 1
+    raised = receipt_routes.put_receipt_classification(receipt.id, ClassificationChange(classification=2), db, confidential)
+    assert raised.classification == 2
+    stored = db.scalar(select(StoredFile).join(FinanceReceipt, FinanceReceipt.stored_file_id == StoredFile.id))
+    assert stored.classification == 2
+    with pytest.raises(HTTPException) as exc:  # Herabstufen ohne Begründung
+        receipt_routes.put_receipt_classification(receipt.id, ClassificationChange(classification=1), db, confidential)
+    assert exc.value.status_code == 422
+    with pytest.raises(HTTPException) as exc:  # Herabstufen ohne MFA-Sitzung
+        receipt_routes.put_receipt_classification(
+            receipt.id, ClassificationChange(classification=1, reason="Versehen"), db, replace(confidential, mfa_verified=False),
+        )
+    assert exc.value.status_code in (403, 404)
+    lowered = receipt_routes.put_receipt_classification(receipt.id, ClassificationChange(classification=1, reason="Versehen"), db, confidential)
+    assert lowered.classification == 1
+
+
+def test_receipt_classification_needs_manage_right_and_clearance(db):
+    tenant, _account, _camp, kassier, tx = _setup(db, "Beleg Stufe Recht")
+    confidential, internal = _levels(tenant, kassier)
+    receipt = _upload(db, confidential, tx.id, (PDF, "quittung.pdf")).created[0]
+    reader = make_current_user(tenant.id, role="reader", user_id=kassier.user_id)
+    with pytest.raises(HTTPException) as exc:
+        receipt_routes.put_receipt_classification(receipt.id, ClassificationChange(classification=2), db, reader)
+    assert exc.value.status_code == 403
+    with pytest.raises(HTTPException) as exc:  # höher als die eigene Clearance
+        receipt_routes.put_receipt_classification(receipt.id, ClassificationChange(classification=2), db, internal)
+    assert exc.value.status_code == 403
+    with pytest.raises(HTTPException) as exc:  # öffentlich/streng vertraulich nicht wählbar
+        receipt_routes.put_receipt_classification(receipt.id, ClassificationChange(classification=3), db, confidential)
+    assert exc.value.status_code in (403, 422)
+    foreign_tenant = make_tenant(db, "Fremd Stufe")
+    foreign = make_current_user(foreign_tenant.id, role="kassier", user_id=kassier.user_id, max_classification=2)
+    with pytest.raises(HTTPException) as exc:
+        receipt_routes.put_receipt_classification(receipt.id, ClassificationChange(classification=2), db, foreign)
+    assert exc.value.status_code == 404
+
+
+def test_confidential_receipt_is_enforced_at_every_exit(db):
+    tenant, account, camp, kassier, tx = _setup(db, "Beleg Ausgänge")
+    confidential, internal = _levels(tenant, kassier)
+    _upload(db, confidential, tx.id, (PDF, "intern.pdf"))
+    secret = _upload(db, confidential, tx.id, (PDF + b"geheim", "geheim.pdf")).created[0]
+    receipt_routes.put_receipt_classification(secret.id, ClassificationChange(classification=2), db, confidential)
+
+    # Liste, Zähler, Vorschau, Vorschaubild, Download, Löschen, Stufenwechsel: für «intern» 404 bzw. ausgeblendet
+    assert [item.file_name for item in receipt_routes.list_receipts(tx.id, db=db, user=internal)] == ["intern.pdf"]
+    assert finance_routes.list_transactions(account.public_id, skip=0, limit=50, db=db, user=internal)[0].receipt_count == 1
+    assert finance_routes.list_transactions(account.public_id, skip=0, limit=50, db=db, user=confidential)[0].receipt_count == 2
+    for call in (
+        lambda: receipt_routes.get_receipt_content(secret.id, db=db, user=internal),
+        lambda: receipt_routes.get_receipt_content(secret.id, download=True, db=db, user=internal),
+        lambda: receipt_routes.get_receipt_thumbnail(secret.id, db=db, user=internal),
+        lambda: receipt_routes.delete_receipt(secret.id, db=db, user=internal),
+        lambda: receipt_routes.put_receipt_classification(secret.id, ClassificationChange(classification=1, reason="Test"), db, internal),
+    ):
+        with pytest.raises(HTTPException) as exc:
+            call()
+        assert exc.value.status_code == 404
+    # Ohne MFA-Nachweis der Sitzung gilt ab «vertraulich» höchstens «intern» (wie K5)
+    no_mfa = replace(confidential, mfa_verified=False)
+    assert [item.file_name for item in receipt_routes.list_receipts(tx.id, db=db, user=no_mfa)] == ["intern.pdf"]
+    with pytest.raises(HTTPException) as exc:
+        receipt_routes.get_receipt_content(secret.id, db=db, user=no_mfa)
+    assert exc.value.status_code == 404
+    assert receipt_routes.get_receipt_content(secret.id, db=db, user=confidential).status_code == 200
+
+
+def _zip_names(response) -> tuple[list[str], str]:
+    with pyzipper.AESZipFile(response.path) as archive:
+        archive.setpassword(PASSWORD.encode())
+        return archive.namelist(), archive.read("belege.csv").decode("utf-8-sig")
+
+
+def test_receipts_zip_contains_confidential_only_with_clearance(db):
+    tenant, _account, camp, kassier, tx = _setup(db, "Beleg ZIP Stufe")
+    confidential, internal = _levels(tenant, kassier)
+    _upload(db, confidential, tx.id, (PDF, "intern.pdf"))
+    secret = _upload(db, confidential, tx.id, (PDF + b"geheim", "geheim.pdf")).created[0]
+    receipt_routes.put_receipt_classification(secret.id, ClassificationChange(classification=2), db, confidential)
+    payload = EventSettlementReceiptsExport(password=PASSWORD)
+
+    names, index = _zip_names(receipt_routes.export_event_receipts(camp.public_id, payload, db=db, user=internal))
+    assert any(name.endswith("intern.pdf") for name in names)
+    assert not any("geheim" in name for name in names) and "geheim" not in index
+    names, _index = _zip_names(receipt_routes.export_event_receipts(camp.public_id, payload, db=db, user=replace(confidential, mfa_verified=False)))
+    assert not any("geheim" in name for name in names)
+    names, index = _zip_names(receipt_routes.export_event_receipts(camp.public_id, payload, db=db, user=confidential))
+    assert any(name.endswith("geheim.pdf") for name in names) and "geheim.pdf" in index
+
+
+def test_connector_and_share_channels_never_reach_confidential_receipts(db):
+    from app.services import content_access
+
+    tenant, _account, _camp, kassier, tx = _setup(db, "Beleg Connector")
+    confidential, _internal = _levels(tenant, kassier)
+    receipt = _upload(db, confidential, tx.id, (PDF, "quittung.pdf")).created[0]
+    receipt_routes.put_receipt_classification(receipt.id, ClassificationChange(classification=2), db, confidential)
+    stored = db.scalar(select(StoredFile).join(FinanceReceipt, FinanceReceipt.stored_file_id == StoredFile.id))
+    # Dieselbe zentrale Regel: Connector und Links höchstens «intern»; Belege haben ausserdem keine
+    # Connector-/Link-Wege (Kontext «finanzen»)
+    for channel in ("connector", "share", "mail", "feed"):
+        assert content_access.clearance_for(confidential, channel).max_level <= content_access.INTERNAL
+    assert not content_access.clearance_for(confidential, "connector").can_see_object(stored)
