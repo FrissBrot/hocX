@@ -209,8 +209,9 @@ def _is_variant(db: Session, user: CurrentUser | None, request: DocumentRequest,
     options = request.options
     if prepared.title_overridden or options.subtitle or options.watermark != "auto":
         return True
+    # Abweichende Sprache = anders als ohne Wahl im Dialog (feste Sprache der Vorlage, sonst Organisation)
     tenant = db.get(Tenant, protocol.tenant_id)
-    if request.language and normalize_language(request.language) != normalize_language(tenant_document_language(tenant)):
+    if request.language and normalize_language(request.language) != document_language(prepared.content.settings.language, None, tenant):
         return True
     if request.template_id is not None:
         standard = template_service.resolve_template(db, protocol.tenant_id, "protocol", protocol_template_id=protocol.template_id)
@@ -347,6 +348,12 @@ def _resolve_explicit_template(db: Session, tenant_id: int, request: DocumentReq
     return template
 
 
+def document_language(template_language: str | None, requested: str | None, tenant: Tenant | None) -> str:
+    """Sprache eines Dokuments (1.16): ausdrückliche Wahl im Export-Dialog, sonst die feste Sprache
+    der Vorlage (der Dialog zeigt sie als Vorbelegung), sonst die Dokument- bzw. Organisationssprache."""
+    return normalize_language(requested or template_language or tenant_document_language(tenant))
+
+
 def prepare(
     db: Session,
     user: CurrentUser | None,
@@ -448,7 +455,7 @@ def prepare(
     else:
         content = template_service.revision_content(revision)
 
-    language = normalize_language(content.settings.language or request.language or tenant_document_language(tenant))
+    language = document_language(content.settings.language, request.language, tenant)
     strings = strings_for(language)
     # Volle Sicht nur für den echten Export des Protokolls (keine Vorschau ungespeicherter oder
     # gewählter Revisionen, keine Beispieldaten, keine Sitzungsvorlagen-Vorschau)

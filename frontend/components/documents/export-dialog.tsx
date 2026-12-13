@@ -566,7 +566,9 @@ export function DocumentExportDialog({ open, onClose, context, onExported }: Pro
                   <label className="field-stack">
                     <span className="field-label">{t("export.language")}</span>
                     <Select value={language} onChange={(event) => setLanguage(event.target.value)}>
-                      <option value="">{t("export.languageDefault")}</option>
+                      {/* Ohne Wahl gilt die feste Sprache der Vorlage (Vorbelegung), sonst die der
+                          Organisation; eine ausdrückliche Wahl gilt vor beiden (1.16) */}
+                      <option value="">{selected?.language ? t("export.languageTemplate", { language: t(`language.${selected.language}`) }) : t("export.languageDefault")}</option>
                       {locales.map((code) => (
                         <option key={code} value={code}>
                           {t(`language.${code}`)}

@@ -199,6 +199,8 @@ export type DocumentTemplateInfo = {
   last_export_at?: string | null;
   // Nicht verwendet, lässt sich beim Aufräumen archivieren
   cleanup_candidate?: boolean;
+  // Feste Sprache der veröffentlichten Fassung (Vorbelegung im Export-Dialog)
+  language?: string | null;
 };
 
 export type SessionTemplateRef = { id: string; name: string };

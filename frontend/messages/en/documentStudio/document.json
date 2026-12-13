@@ -190,7 +190,7 @@
     "landscape": "Landscape",
     "language": "Language",
     "languageExport": "Export language",
-    "languageHelp": "Fixed language for this template, otherwise the export language.",
+    "languageHelp": "Fixed language for this template. It is preselected in the export dialog and can be changed there.",
     "logo": "Logo",
     "logoFromBrand": "Logo from profile",
     "margins": "Page margins",
