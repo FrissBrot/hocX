@@ -42,7 +42,7 @@ from app.models import (
     SubmissionUpload,
     TodoStatus,
 )
-from app.notifications import publish
+from app.notifications import deferred, publish
 from app.notifications.catalog import DUE_SOON_DAYS
 
 TZ = ZoneInfo("Europe/Zurich")
@@ -296,6 +296,11 @@ def items_for(db: Session, notifications: list, recipient_id: int, *, base_url: 
         if row is None:
             continue
         todo: ProtocolTodo = row[0]
+        # Wieder geöffnetes Protokoll (Mail wartet auf das Bündelungsfenster): die Aufgabe ist
+        # wieder ein Entwurf - zurückstellen, bis das Protokoll erneut abgeschlossen ist
+        if not released(db, todo):
+            items[notification.id] = deferred()
+            continue
         assignees = list(row.assignee_ids or []) or ([todo.assigned_participant_id] if todo.assigned_participant_id else [])
         if notification.kind == "todo.submission_done":
             # Noch erledigt, Person noch verantwortlich, und derselbe Abschluss (nicht wieder geöffnet)

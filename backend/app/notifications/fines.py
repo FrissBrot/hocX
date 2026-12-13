@@ -23,7 +23,7 @@ from sqlalchemy.orm import Session
 
 from app.core import fines_switch
 from app.models import AttendanceFine, Notification, Protocol, ProtocolTodo, Tenant, TodoFine
-from app.notifications import publish
+from app.notifications import deferred, is_deferred, publish
 
 TZ = ZoneInfo("Europe/Zurich")
 # Staffel: höchstens so viele Stufen, gesucht über so viele Tage nach der Fälligkeit
@@ -155,6 +155,12 @@ def issued_items_for(db: Session, notifications: list[Notification], recipient_i
             fine = todo_fines.get(notification.subject_id)
             if fine is None or fine.status != "pending" or fine.participant_id != recipient_id:
                 continue
+            # Protokoll inzwischen wieder geöffnet (Mail wartet auf das Bündelungsfenster): der
+            # Aufgabentext ist wieder Entwurf - zurückstellen bis zum erneuten Abschluss
+            todo = db.get(ProtocolTodo, fine.protocol_todo_id) if fine.protocol_todo_id else None
+            if todo is not None and not _todo_released(db, todo):
+                items[notification.id] = deferred()
+                continue
             items[notification.id] = {
                 "ref": str(fine.public_id), "type": "todo", "task": fine.task_snapshot or "", "due": fine.due_date, "rule_name": fine.rule_name_snapshot,
                 "tariff_name": fine.tariff_name_snapshot, "amount": Decimal(str(fine.amount)), "currency": currency,
@@ -163,7 +169,8 @@ def issued_items_for(db: Session, notifications: list[Notification], recipient_i
     if items:
         total = open_total(db, tenant_id, recipient_id)
         for item in items.values():
-            item["open_total"] = total
+            if not is_deferred(item):
+                item["open_total"] = total
     return items
 
 
@@ -253,6 +260,9 @@ def upcoming_items_for(db: Session, notifications: list[Notification], recipient
         if todo.tenant_id != notification.tenant_id or todo.pending_delete or due is None or due.isoformat() != notification.payload.get("due"):
             continue
         if due < today:
+            continue
+        if not _todo_released(db, todo):  # Protokoll wieder geöffnet: Aufgabentext ist wieder Entwurf
+            items[notification.id] = deferred()
             continue
         steps, facts, evaluation = calculator.steps(todo, recipient_id)
         if not steps or facts is None or recipient_id not in facts.assignee_ids:
