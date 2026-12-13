@@ -29,6 +29,7 @@ import { Tabs } from "@/components/ui/tabs";
 import { SessionDesign, studioApi } from "@/lib/documents/api";
 import { participantInitials } from "@/lib/utils/avatar";
 import { useTagConfig } from "@/lib/hooks/use-tag-config";
+import { TemplateParticipantsModal } from "@/components/template/template-participants-modal";
 import { EligibleResponsibleList, eligibleResponsibleList, listParticipantIds, listTextValue } from "@/lib/utils/responsible-lists";
 import {
   CycleConfigSummary,
@@ -569,7 +570,6 @@ export function TemplateEditor({
   const [template, setTemplate] = useState(initialTemplate);
   const [elements, setElements] = useState(initialElements);
   const [showParticipantModal, setShowParticipantModal] = useState(false);
-  const [participantPickerSearch, setParticipantPickerSearch] = useState("");
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showFineTariffModal, setShowFineTariffModal] = useState(false);
   // Bussen ausgeschaltet (1.15): kein Bussentarif-Knopf, keine Bussenliste in Bausteinen
@@ -617,39 +617,10 @@ export function TemplateEditor({
     () => new Map(availableParticipants.map((participant) => [participant.id, participant])),
     [availableParticipants]
   );
-  const allParticipantIds = useMemo(
-    () => availableParticipants.filter((participant) => participant.is_active && isParticipantSelectable(participant)).map((participant) => participant.id),
-    [availableParticipants, isParticipantSelectable]
-  );
-  const participantAssignmentsById = useMemo(
-    () => new Map(participantAssignments.map((assignment) => [assignment.participant_id, assignment])),
-    [participantAssignments]
-  );
   const assignedParticipantIds = useMemo(
     () => participantAssignments.map((assignment) => assignment.participant_id),
     [participantAssignments]
   );
-  const excludedAttendanceCount = useMemo(
-    () => participantAssignments.filter((assignment) => assignment.exclude_from_attendance).length,
-    [participantAssignments]
-  );
-  const filteredPickerParticipants = useMemo(() => {
-    const query = participantPickerSearch.trim().toLowerCase();
-    if (!query) {
-      return availableParticipants.filter(isParticipantSelectable);
-    }
-    return availableParticipants.filter(isParticipantSelectable).filter((participant) => {
-      const haystack = [
-        participant.display_name,
-        participant.first_name ?? "",
-        participant.last_name ?? "",
-        participant.email ?? "",
-      ]
-        .join(" ")
-        .toLowerCase();
-      return haystack.includes(query);
-    });
-  }, [availableParticipants, participantPickerSearch, isParticipantSelectable]);
   const eligibleResponsibleLists = useMemo(
     () =>
       availableLists
@@ -1063,27 +1034,6 @@ export function TemplateEditor({
       (assignment) => assignment.participant_id === participantId
     );
   }
-  async function saveTemplateParticipants(closeAfter = false) {
-    try {
-      await browserApiFetch(`/api/templates/${template.id}/participants`, {
-        method: "PUT",
-        body: JSON.stringify({
-          participants: participantAssignments.map((assignment) => ({
-            participant_id: assignment.participant_id,
-            exclude_from_attendance: assignment.exclude_from_attendance,
-          })),
-        }),
-      });
-      showToast(t("participantAssignmentsSavedToast"), "success");
-      router.refresh();
-      if (closeAfter) {
-        setShowParticipantModal(false);
-      }
-    } catch (error) {
-      showToast(error instanceof Error ? error.message : t("participantAssignmentsSaveFailed"), "error");
-    }
-  }
-
   async function persistTemplateOrder(nextOrdered: TemplateElement[], successMessage: string) {
     const seq = ++templateOrderSeqRef.current;
     const previousElements = elements;
@@ -1233,94 +1183,18 @@ export function TemplateEditor({
         />
       ) : null}
 
-      <Modal
+      <TemplateParticipantsModal
         open={showParticipantModal}
+        templateId={template.id}
+        availableParticipants={availableParticipants}
+        assignments={participantAssignments}
         onClose={() => setShowParticipantModal(false)}
-        title={t("chooseParticipantsTitle")}
-        description={t("chooseParticipantsDescription")}
-        size="fullscreen"
-      >
-        <div className="grid">
-          <label className="field-stack">
-            <span className="field-label">{t("searchLabel")}</span>
-            <SearchInput value={participantPickerSearch} onChange={setParticipantPickerSearch} placeholder={t("searchParticipantsPlaceholder")} autoFocus />
-          </label>
-          <div className="status-row">
-            <span className="pill">{t("participantPickerSelected", { count: assignedParticipantIds.length })}</span>
-            <span className="pill">{t("participantPickerWithoutAttendance", { count: excludedAttendanceCount })}</span>
-            <span className="pill">{t("participantPickerVisible", { count: filteredPickerParticipants.length })}</span>
-          </div>
-          <div className="table-toolbar-actions">
-            <button
-              type="button"
-              className="button-ghost button-secondary"
-              onClick={() =>
-                setParticipantAssignments((current) => {
-                  const currentAssignmentsById = new Map(current.map((assignment) => [assignment.participant_id, assignment]));
-                  return allParticipantIds.map((participantId) => ({
-                    participant_id: participantId,
-                    exclude_from_attendance: currentAssignmentsById.get(participantId)?.exclude_from_attendance ?? false,
-                  }));
-                })
-              }
-            >
-              Alle auswählen
-            </button>
-          </div>
-          <div className="selection-list">
-            {filteredPickerParticipants.map((participant) => {
-              const assignment = participantAssignmentsById.get(participant.id);
-              const checked = Boolean(assignment);
-              return (
-                <label key={participant.id} className={`selection-card selection-card-checkbox${checked ? " selection-card-active" : ""}`}>
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    onChange={(event) =>
-                      setParticipantAssignments((current) =>
-                        event.target.checked
-                          ? current.some((entry) => entry.participant_id === participant.id)
-                            ? current
-                            : [...current, { participant_id: participant.id, exclude_from_attendance: false }]
-                          : current.filter((entry) => entry.participant_id !== participant.id)
-                      )
-                    }
-                  />
-                  <div>
-                    <strong>{participant.display_name}</strong>
-                    <div className="muted">
-                      {[participant.first_name, participant.last_name].filter(Boolean).join(" ") || participant.email || t("participantFallback")}
-                    </div>
-                    {checked ? (
-                      <span className="checkbox-row" onClick={(event) => event.stopPropagation()}>
-                        <input
-                          type="checkbox"
-                          checked={assignment?.exclude_from_attendance ?? false}
-                          onChange={(event) =>
-                            setParticipantAssignments((current) =>
-                              current.map((entry) =>
-                                entry.participant_id === participant.id
-                                  ? { ...entry, exclude_from_attendance: event.target.checked }
-                                  : entry
-                              )
-                            )
-                          }
-                        />
-                        <span>{t("removeFromAttendance")}</span>
-                      </span>
-                    ) : null}
-                  </div>
-                </label>
-              );
-            })}
-          </div>
-          <div className="table-toolbar-actions table-actions-end">
-            <button type="button" className="button-secondary" onClick={() => void saveTemplateParticipants(true)}>
-              Auswahl speichern
-            </button>
-          </div>
-        </div>
-      </Modal>
+        onSaved={(saved) => {
+          setParticipantAssignments(saved);
+          setShowParticipantModal(false);
+          router.refresh();
+        }}
+      />
 
       <Modal
         open={showAutoAssignModal}

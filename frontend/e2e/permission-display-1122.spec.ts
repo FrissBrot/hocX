@@ -198,7 +198,7 @@ test("Leser, Kassier und Writer sehen Namen und ehrliche Hinweise statt falscher
     const writerTodoPage = await writerTodoContext.newPage();
     await writerTodoPage.goto(`/todos?todo=${protocolTodo.id}`);
     const warning = writerTodoPage.getByRole("dialog").getByTestId("assignment-visibility-warning");
-    await expect(warning).toContainText(/kann diese Pendenz mit ihren Rechten nicht sehen|cannot see this task with their permissions/); // Konto «writer» ggf. auf Englisch
+    await expect(warning).toContainText(/kann diese Pendenz mit den aktuellen Rechten nicht sehen|cannot see this task with the current permissions/); // Konto «writer» ggf. auf Englisch
     await expect(warning).toContainText(/Bitte eine Person mit Rollenverwaltung informieren|Please let someone who manages roles know/);
     for (const theme of ["light", "dark"] as const) {
       await writerTodoPage.evaluate((value) => document.documentElement.setAttribute("data-theme", value), theme);

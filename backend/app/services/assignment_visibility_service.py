@@ -11,13 +11,14 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass
+from types import SimpleNamespace
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.permissions import P
 from app.core.security import CurrentUser, build_current_user
-from app.models.entities import AppUser
+from app.models.entities import AppUser, Circle
 from app.services import public_id_service, submission_reviewer_service
 from app.services.access_service import FINAL_PROTOCOL_STATUS, AccessService
 
@@ -29,6 +30,24 @@ class Visibility:
     can_see: bool
     visible_after_close: bool = False
     missing_permission: str | None = None
+    # Grund-Code (nur Pendenz mit Protokoll): ``draft_later`` (Entwurf, die Person liest das
+    # veröffentlichte Protokoll), ``not_in_circle`` (+ ``circle_name``), ``missing_read``, ``level``,
+    # ``not_assigned``. Die Gründe ausser ``draft_later`` nennt nur, wer Rollen verwalten darf.
+    reason: str | None = None
+    circle_name: str | None = None
+
+
+def _protocol_reason(db: Session, person: CurrentUser, scope, row) -> tuple[str, str | None]:
+    """Warum ``person`` das Protokoll ``row`` auch nach der Veröffentlichung nicht lesen darf -
+    gerechnet mit derselben ProtocolReadScope-Regel, nie mit einer zweiten Logik."""
+    if scope is None or scope.is_empty or not person.can(P.MEETINGS_READ):
+        return "missing_read", None
+    if scope.mode != "drafts" and row.reading_circle_id is not None and row.reading_circle_id not in scope.circle_ids:
+        name = db.scalar(select(Circle.name).where(Circle.id == row.reading_circle_id, Circle.tenant_id == row.tenant_id))
+        return "not_in_circle", name
+    if scope.allows(SimpleNamespace(**{**row._asdict(), "status": FINAL_PROTOCOL_STATUS, "classification": 0, "classification_min": 0})):
+        return "level", None
+    return "not_assigned", None
 
 
 def _todo_visibility(db: Session, person: CurrentUser, protocol_id: int | None, protocol_status: str | None) -> Visibility:
@@ -37,17 +56,20 @@ def _todo_visibility(db: Session, person: CurrentUser, protocol_id: int | None, 
         if person.can(P.MEETINGS_READ) or person.can(P.TODOS_COMPLETE_OWN):
             return Visibility(can_see=True)
         return Visibility(can_see=False, missing_permission=P.TODOS_COMPLETE_OWN.value)
-    if not person.can(P.MEETINGS_READ):
-        return Visibility(can_see=False, missing_permission=P.MEETINGS_READ.value)
-    if access_service.can_read_protocol(db, person, protocol_id):
+    row = access_service.repository.tenant_and_status_for_protocol(db, protocol_id=protocol_id)
+    scope = access_service.protocol_read_scope(db, person)
+    if row is not None and person.can(P.MEETINGS_READ) and (scope is None or scope.allows(row)):
         return Visibility(can_see=True)
-    if access_service.is_restricted_reader(db, person):
-        # Eingeschränkter Leser: nur Protokolle der zugeordneten Vorlagen, auch nach dem Abschluss nicht
-        return Visibility(can_see=False, missing_permission=P.MEETINGS_READ_DRAFTS.value)
-    # Ohne «Entwürfe ansehen»: erst nach dem Abschluss sichtbar (Entscheid B-5)
-    return Visibility(
-        can_see=False, visible_after_close=protocol_status != FINAL_PROTOCOL_STATUS, missing_permission=P.MEETINGS_READ_DRAFTS.value,
-    )
+    if row is not None and row.status != FINAL_PROTOCOL_STATUS and scope is not None and person.can(P.MEETINGS_READ) and scope.allows(
+        SimpleNamespace(**{**row._asdict(), "status": FINAL_PROTOCOL_STATUS})
+    ):
+        # Entwurf: sichtbar, sobald das Protokoll veröffentlicht ist (Lesekreis, Leserecht, Stufe)
+        return Visibility(can_see=False, visible_after_close=True, reason="draft_later")
+    reason, circle_name = _protocol_reason(db, person, scope, row) if row is not None else ("missing_read", None)
+    permission = {
+        "missing_read": P.MEETINGS_READ.value, "not_assigned": P.MEETINGS_READ_DRAFTS.value,
+    }.get(reason)
+    return Visibility(can_see=False, missing_permission=permission, reason=reason, circle_name=circle_name)
 
 
 def _submission_visibility(db: Session, person: CurrentUser, assignment_id: int | None) -> Visibility:
@@ -92,5 +114,8 @@ def visibility_for(
             visibility = _todo_visibility(db, person, protocol_id, protocol_status)
         if not shows_details:
             visibility.missing_permission = None
+            visibility.circle_name = None
+            if visibility.reason != "draft_later":
+                visibility.reason = None
         result[public_id] = visibility
     return result
