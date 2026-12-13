@@ -37,7 +37,8 @@ from app.schemas.submission import (
     SubmissionUploadLogEntry,
 )
 from app.schemas.deletion import DeletionPreview, DeletionRequest, DeletionResultRead
-from app.services import classification_change, content_access, deletion_service, file_classification, protected_download, public_id_service
+from app.services import classification_change, content_access, deletion_service, file_classification, protected_download, public_id_service, publication
+from app.schemas.classification import PublicationRead, PublicationRequest
 from app.services import context_visibility_service as visibility
 from app.services import submission_reviewer_service as reviewers
 from app.services.audit_service import AuditService
@@ -1048,3 +1049,36 @@ def put_assignment_classification(
     db.commit()
     db.refresh(assignment)
     return _reads_with_reviewers(db, user, [assignment])[0]
+
+
+def _locked_assignment(db: Session, user: CurrentUser, assignment_id: uuid.UUID) -> SubmissionAssignment:
+    assignment = _get_readable_assignment_or_404(db, assignment_id, user)
+    return db.scalar(
+        select(SubmissionAssignment).where(SubmissionAssignment.id == assignment.id).with_for_update().execution_options(populate_existing=True)
+    )
+
+
+@router.post("/submission-assignments/{assignment_id}/publication", response_model=PublicationRead)
+def publish_assignment(
+    assignment_id: uuid.UUID, payload: PublicationRequest, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
+):
+    """Abgabe-Auftrag veröffentlichen (K9, Schnittstelle für ein späteres hocX CMS): submissions.manage
+    und sharing.public; Regeln in ``services/publication.py``."""
+    require_permission(user, P.SUBMISSIONS_MANAGE)
+    require_permission(user, P.SHARING_PUBLIC)
+    assignment = _locked_assignment(db, user, assignment_id)
+    publication.publish(db, user, "submission_assignment", [assignment], reason=payload.reason)
+    db.commit()
+    db.refresh(assignment)
+    return PublicationRead(**publication.state(assignment).__dict__)
+
+
+@router.delete("/submission-assignments/{assignment_id}/publication", response_model=PublicationRead)
+def withdraw_assignment(assignment_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Veröffentlichung zurückziehen (K9): leert ``published_at``; die Stufe bleibt."""
+    require_permission(user, P.SUBMISSIONS_MANAGE)
+    assignment = _locked_assignment(db, user, assignment_id)
+    publication.withdraw(db, user, "submission_assignment", [assignment])
+    db.commit()
+    db.refresh(assignment)
+    return PublicationRead(**publication.state(assignment).__dict__)

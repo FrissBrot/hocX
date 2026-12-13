@@ -14,7 +14,12 @@ document_export, event, photo_album, submission_assignment) trägt ``classificat
   (``CurrentUser.mfa_verified``); sonst - etwa in der Frist zum Einrichten des Faktors - höchstens
   «intern». Rollen mit Höchststufe ab «vertraulich» verlangen ohnehin MFA (``core/mfa_policy.py``).
 - ``connector``, ``mail``, ``feed``: feste Obergrenze aus dem Katalog (intern), nie über der Rolle.
-- ``public``: nur «öffentlich», ohne Person (Website/CMS; es gibt noch keinen solchen Ausgang).
+- ``public``: nur «öffentlich» UND veröffentlicht (``published_at`` gesetzt, K9), ohne Person
+  (Website/hocX CMS; es gibt noch keinen solchen Ausgang). Die Stufe allein genügt nie: ``can_see``
+  verlangt ``published=True``, ``can_see_object``/``allows`` prüfen ``published_at`` selbst; Arten
+  ohne Veröffentlichung (Vorlage, Export) zeigt der Kanal nie. Dateien zusätzlich nur, wenn jeder
+  Zusammenhang öffentlich ist (``public_stored_file_clause``). Veröffentlichen/Zurückziehen:
+  ``services/publication.py``.
 - ``share``: geteilte Links ohne Anmeldung (Freigabelinks für Dateien und Alben), ohne Person: bis
   «intern» - «vertraulich» ist nie per Link teilbar (Entscheid 10.12.2026, K4).
 - ``system``: Hintergrundjobs ohne Person, bis «vertraulich»; nie für Anfragen einer Person.
@@ -144,10 +149,13 @@ class Clearance:
         Anfragen einer Person."""
         return cls(tenant_id=tenant_id, user_id=None, channel="system", max_level=_cap("system", MAX_STORED_LEVEL))
 
-    def can_see(self, level: int | None, *, tenant_id: int | None = None) -> bool:
+    def can_see(self, level: int | None, *, tenant_id: int | None = None, published: bool = False) -> bool:
         """Einzelne Stufe (``level`` bereits wirksam). ``tenant_id``: Mandant des Objekts -
-        fremde Mandanten sieht keine Clearance."""
+        fremde Mandanten sieht keine Clearance. ``published``: Objekt ist veröffentlicht - im Kanal
+        ``public`` Pflicht (K9), sonst ohne Bedeutung."""
         if self.tenant_id is None or level is None:
+            return False
+        if self.channel == "public" and not published:
             return False
         if tenant_id is not None and tenant_id != self.tenant_id:
             return False
@@ -161,14 +169,21 @@ class Clearance:
         if tenant_id is None:
             return False  # ohne Mandant keine Sicht (fail-closed, wie die SQL-Regel)
         level = effective_level(getattr(obj, "classification", None), getattr(obj, "classification_min", None))
-        return self.can_see(level, tenant_id=tenant_id)
+        return self.can_see(level, tenant_id=tenant_id, published=getattr(obj, "published_at", None) is not None)
 
     def allows(self, model: Any):
         """SQL-Bedingung für Listen/Zählungen: Objekt im Mandanten und wirksame Stufe <= max_level.
         Dieselbe Regel wie ``can_see_object``."""
         if self.tenant_id is None or self.max_level < 0:
             return false()
-        return (model.tenant_id == self.tenant_id) & (effective_level_expr(model) <= self.max_level)
+        condition = (model.tenant_id == self.tenant_id) & (effective_level_expr(model) <= self.max_level)
+        if self.channel == "public":
+            # Öffentlich nur, was bewusst veröffentlicht ist (K9); Arten ohne published_at nie
+            published_at = getattr(model, "published_at", None)
+            if published_at is None:
+                return false()
+            condition = condition & published_at.is_not(None)
+        return condition
 
 
 def _cap(channel: str, fallback: int) -> int:
@@ -247,7 +262,7 @@ def stored_file_app_clause(file_id_column, max_level: int | None):
     return and_(or_(own, export), ~in_high_assignment)
 
 
-def stored_file_within(max_level: int):
+def stored_file_within(max_level: int, *, include_own: bool = True):
     """SQL-Bedingung auf ``StoredFile`` für Ausgänge ausserhalb der App (geteilte Links, Claude):
     die Datei selbst **und jeder Kontext**, in dem sie steht, liegen höchstens auf ``max_level`` -
     Protokollbilder und -exporte erben die Stufe ihres Protokolls, Abgabe-Dateien die ihres Auftrags.
@@ -286,4 +301,32 @@ def stored_file_within(max_level: int):
         .where(SubmissionUploadFile.stored_file_id == StoredFile.id, effective_level_expr(SubmissionAssignment) > max_level)
         .exists()
     )
-    return and_(effective_level_expr(StoredFile) <= max_level, ~in_protocol_image, ~in_protocol_export, ~in_assignment)
+    contexts = and_(~in_protocol_image, ~in_protocol_export, ~in_assignment)
+    if not include_own:
+        # Nur die Zusammenhänge (Vorprüfung vor dem Veröffentlichen, K9)
+        return contexts
+    return and_(effective_level_expr(StoredFile) <= max_level, contexts)
+
+
+def public_clause(model: Any, tenant_id: int):
+    """SQL-Bedingung für den Kanal ``public`` (hocX CMS, K9) auf einer Inhaltsart mit
+    ``PublicationMixin``: Mandant, wirksame Stufe 0 und veröffentlicht. Für Dateien
+    ``public_stored_file_clause`` (prüft zusätzlich jeden Zusammenhang)."""
+    return Clearance.public(tenant_id).allows(model)
+
+
+# Prüfpunkte, von denen ein Ausgang im Kanal ``public`` mindestens einen nennen muss
+# (``public_links.register``): öffentlich heisst Stufe 0 UND veröffentlicht
+PUBLIC_CHANNEL_GUARDS = (
+    "app.services.content_access:public_clause",
+    "app.services.content_access:public_stored_file_clause",
+)
+
+def public_stored_file_clause(tenant_id: int):
+    """SQL-Bedingung auf ``StoredFile`` für den Kanal ``public`` (hocX CMS, K9): Datei des Mandanten,
+    veröffentlicht, wirksame Stufe 0 und **jeder** Zusammenhang (Protokoll, Export, Abgabe-Auftrag)
+    ebenfalls «öffentlich» (``stored_file_within``) - dieselbe harte Grenze wie für geteilte Links.
+    Gelöschte Dateien blendet der Papierkorb-Hook aus."""
+    from app.models import StoredFile
+
+    return Clearance.public(tenant_id).allows(StoredFile) & stored_file_within(PUBLIC)

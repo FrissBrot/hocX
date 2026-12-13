@@ -56,6 +56,17 @@ class ClassificationMixin:
     classification_min: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("0"), default=0)
 
 
+class PublicationMixin:
+    """Veröffentlichen (hocX 1.16, K9, Migration 1250): ``published_at``/``published_by`` sind der
+    bewusste Schritt «veröffentlichen» und die Schnittstelle für ein späteres hocX CMS (Kanal
+    ``public``: wirksame Stufe 0 UND veröffentlicht, ``content_access.Clearance``). Nur über
+    ``services/publication.py`` setzen. Der Trigger ``hocx_publication_guard`` leert beide Spalten,
+    sobald die wirksame Stufe über «öffentlich» liegt (Hochstufen zieht immer zurück)."""
+
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    published_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+
+
 class Tenant(Base, TimestampMixin):
     __tablename__ = "tenant"
     __table_args__ = (Index("idx_tenant_last_word_import_template", "last_word_import_template_id"),)
@@ -659,7 +670,7 @@ class EventCategory(Base):
     description: Mapped[str | None] = mapped_column(Text)
 
 
-class Event(Base, TimestampMixin, UpdatedAtMixin, ClassificationMixin):
+class Event(Base, TimestampMixin, UpdatedAtMixin, ClassificationMixin, PublicationMixin):
     __tablename__ = "event"
     __table_args__ = (
         Index("idx_event_tenant_date", "tenant_id", "event_date"),
@@ -1693,7 +1704,7 @@ class TemplateElementBlock(Base, TimestampMixin):
 Index("idx_template_element_block_render", TemplateElementBlock.template_element_id, text("COALESCE(render_order, sort_index)"))
 
 
-class Protocol(Base, TimestampMixin, UpdatedAtMixin, ClassificationMixin):
+class Protocol(Base, TimestampMixin, UpdatedAtMixin, ClassificationMixin, PublicationMixin):
     __tablename__ = "protocol"
     __table_args__ = (
         UniqueConstraint("tenant_id", "protocol_number", name="uq_protocol_tenant_number"),
@@ -1813,7 +1824,7 @@ class ProtocolElementBlock(Base, TimestampMixin):
 Index("idx_protocol_element_block_render", ProtocolElementBlock.protocol_element_id, text("COALESCE(render_order, sort_index)"))
 
 
-class StoredFile(Base, TimestampMixin, ClassificationMixin):
+class StoredFile(Base, TimestampMixin, ClassificationMixin, PublicationMixin):
     __tablename__ = "stored_file"
     __table_args__ = (
         Index("idx_stored_file_tenant_checksum", "tenant_id", "checksum_sha256"),
@@ -2787,7 +2798,7 @@ class TodoFine(Base, TimestampMixin, UpdatedAtMixin):
     refund_transaction_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("finance_transaction.id", ondelete="SET NULL"))
 
 
-class SubmissionAssignment(Base, TimestampMixin, UpdatedAtMixin, ClassificationMixin):
+class SubmissionAssignment(Base, TimestampMixin, UpdatedAtMixin, ClassificationMixin, PublicationMixin):
     """Konfiguration einer Abgabe (Upload-Box), gekoppelt an Termine (per Tag-Filter + Offset), eine Liste (+ Stichtag)
     oder manuell (weder Termine noch Liste: genau ein Element, optional mit Stichtag)."""
 
@@ -3491,7 +3502,7 @@ class NotificationPreference(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
 
 
-class PhotoAlbum(Base, TimestampMixin, ClassificationMixin):
+class PhotoAlbum(Base, TimestampMixin, ClassificationMixin, PublicationMixin):
     """`kind` distinguishes an admin-created album ("manual") from the three auto-generated
     kinds this table also holds (see photo_album_service.py): one per Zyklus+Periode
     ("cycle"), one per Abgabe ("submission"), one per Abgabe-Element ("submission_element").
