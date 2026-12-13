@@ -135,7 +135,7 @@ Solange ein Protokoll abgeschlossen ist, lassen sich weder Titel, Datum noch Sit
 
 ## Änderungen nachverfolgen {#nachverfolgen}
 
-Im Status **geplant** lässt sich «Änderungen nachverfolgen» einschalten. Geänderte Texte und
+Der Schalter **Nachverfolgen** ist bei neuen Protokollen standardmässig aus; bei Bedarf schaltest du ihn im Protokoll-Kopf ein. Bereits bestehende Protokolle behalten ihre Einstellung. Im Status **geplant** lässt sich «Änderungen nachverfolgen» einschalten. Geänderte Texte und
 Einträge gegenüber dem letzten abgeschlossenen Protokoll derselben Vorlage werden dann rot
 markiert, damit in der Sitzung sichtbar ist, was neu ist. Eine Markierung lässt sich pro Text
 mit **Ausblenden** annehmen. Ab dem Sitzungsmodus werden keine neuen Änderungen mehr markiert,
