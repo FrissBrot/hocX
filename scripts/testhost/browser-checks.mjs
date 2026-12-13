@@ -54,6 +54,10 @@ async function login(base, prefix, who) {
   const response = await ctx.post(`${prefix}/login`, { data: { email, password } });
   if (!response.ok()) return { skip: `Login ${who} schlug fehl: HTTP ${response.status()}` };
   const body = await response.json();
+  // Passkey-Pflicht ohne laufende Frist (1.15 für Admins): der API-Weg reicht nicht, die Anmeldung
+  // läuft über die Oberfläche mit virtuellem Passkey (passkeyLogin, TH-26/TH-27). TOTP wird hier
+  // noch nicht verbraucht.
+  if (!prefix.startsWith("/api/admin") && body.mfa?.passkey_required && !body.mfa.passkey_grace_until) return { needsPasskey: true };
   if (body.mfa?.status === "setup_required") return { skip: `${who}: MFA nicht eingerichtet, das Skript richtet sie nicht ein` };
   // Plattform-Admins melden sich nur mit Passkey an (Migration 0205) - nicht automatisierbar ohne
   // hinterlegten Schlüssel; Crawl TH-20d deshalb SKIP (Lücke im Bericht nennen).
@@ -68,6 +72,165 @@ async function login(base, prefix, who) {
   const { cookies } = await ctx.storageState();
   await ctx.dispose();
   return { cookies };
+}
+
+// --- Passkey-Anmeldung mit virtuellem Authenticator (TH-26/TH-27) -----------------------------
+// Admins brauchen seit 1.15 einen Passkey. Das Skript meldet sich über die echte Anmeldeseite an
+// (Passwort, TOTP, Ersteinrichtung) und nutzt einen virtuellen CTAP2-Authenticator (CDP WebAuthn).
+// Der Passkey lebt sonst nur im Browser-Kontext. Darum wird die Credential nach jeder Anmeldung
+// (Zähler!) in $TH_PASSKEY_DIR/<KONTO>.json abgelegt: auf dem Test-Host im Ergebnisverzeichnis,
+// Rechte 600, nie im Repository, Inhalt nie in Logs oder results.jsonl. Der letzte Passkey eines
+// Pflicht-Kontos lässt sich nicht entfernen, ein zusätzlicher Passkey bräuchte eine Anmeldung mit
+// dem ersten: Wiederverwenden ist die einzige robuste Variante.
+const PASSKEY_DIR = env.TH_PASSKEY_DIR || path.join(OUT, "passkeys");
+const passkeyFile = (who) => path.join(PASSKEY_DIR, `${who}.json`);
+// Für Meldungen: der Pfad im Container ist für den Menschen wertlos
+const passkeyLabel = (who) => `passkeys/${who}.json im Ergebnisordner des Hosts`;
+const AUTHENTICATOR = { protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true };
+
+function loadPasskeys(who, base) {
+  try {
+    const stored = JSON.parse(fs.readFileSync(passkeyFile(who), "utf8"));
+    return stored.base === base && Array.isArray(stored.credentials) ? stored.credentials : [];
+  } catch {
+    return [];
+  }
+}
+function savePasskeys(who, base, credentials) {
+  fs.mkdirSync(PASSKEY_DIR, { recursive: true, mode: 0o700 });
+  const target = passkeyFile(who);
+  const temp = `${target}.tmp`;
+  fs.writeFileSync(temp, JSON.stringify({ base, credentials }), { mode: 0o600 });
+  fs.renameSync(temp, target);
+}
+
+const errorCode = async (response) => {
+  const body = await response.json().catch(() => null);
+  const detail = body?.detail;
+  return `HTTP ${response.status()}${detail?.code ? ` ${detail.code}` : ""}`;
+};
+
+// Gibt { cookies, setup, assertion } zurück oder { fail: Ursache, setup, assertion }. Alles läuft über die
+// Oberfläche; entscheidend ist, was der Server nach jedem Schritt meldet.
+async function passkeyLogin(browser, who, { allowSetup }) {
+  const email = env[`TH_${who}_EMAIL`];
+  const password = env[`TH_${who}_PASSWORD`];
+  const totpSecret = env[`TH_${who}_TOTP`];
+  const result = { setup: null, assertion: null };
+  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, ignoreHTTPSErrors: true, reducedMotion: "reduce" });
+  try {
+    const page = await context.newPage();
+    const cdp = await context.newCDPSession(page);
+    await cdp.send("WebAuthn.enable", { enableUI: false });
+    const { authenticatorId } = await cdp.send("WebAuthn.addVirtualAuthenticator", { options: AUTHENTICATOR });
+    const stored = loadPasskeys(who, BASE);
+    for (const credential of stored) await cdp.send("WebAuthn.addCredential", { authenticatorId, credential });
+    const apiErrors = [];
+    page.on("response", async (response) => {
+      if (response.url().includes("/api/auth/") && response.status() >= 400) apiErrors.push(`${new URL(response.url()).pathname.replace("/api/auth", "")} ${await errorCode(response)}`);
+    });
+    const waitApi = (suffix, timeout = 20000) =>
+      page.waitForResponse((response) => response.request().method() === "POST" && new URL(response.url()).pathname === `/api/auth${suffix}`, { timeout });
+    // Nach Erfolg lädt die Seite sofort weiter und verwirft den Antwort-Body: dann entscheidet die
+    // Sitzungsabfrage, ob die Anmeldung gilt.
+    const mfaOf = async (response) => {
+      if (!response.ok()) return null;
+      const parsed = await response.json().catch(() => null);
+      if (parsed) return parsed;
+      const session = await context.request.get(`${BASE}/api/auth/session`).then((r) => r.json()).catch(() => ({}));
+      return { authenticated: session.authenticated === true };
+    };
+
+    await parkMouse(page);
+    await page.goto(`${BASE}/login`, { waitUntil: "load", timeout: 60000 });
+    await page.locator("#signin-email").fill(email);
+    await page.locator("#signin-password").fill(password);
+    const loginResponse = waitApi("/login");
+    await page.locator("button.signin-primary").click();
+    let response = await loginResponse;
+    let body = await mfaOf(response);
+    if (!body) return { ...result, fail: `Passwort-Anmeldung abgelehnt (${await errorCode(response)})` };
+
+    for (let step = 0; step < 4 && !body.authenticated; step++) {
+      const mfa = body.mfa;
+      if (!mfa) return { ...result, fail: "Anmeldung ohne Sitzung und ohne MFA-Schritt" };
+      if (mfa.status === "setup_required") {
+        if (!allowSetup) return { ...result, fail: "Server verlangt Ersteinrichtung, obwohl ein Passkey gespeichert war" };
+        if (!mfa.can_add_passkey) return { ...result, setup: "Passkey-Einrichtung hier nicht möglich (can_add_passkey=false: falscher Host oder Browser ohne WebAuthn)", fail: "Passkey-Einrichtung nicht möglich" };
+        const complete = waitApi("/mfa/passkeys/setup/complete");
+        await page.locator("button.signin-primary").click();
+        response = await complete.catch(() => null);
+        if (!response) return { ...result, setup: `Einrichtung ohne Serverantwort (Browser-Passkey-Dialog? ${apiErrors.join("; ") || "keine Fehlerantwort"})`, fail: "Passkey-Einrichtung nicht möglich" };
+        body = await mfaOf(response);
+        if (!body) return { ...result, setup: `Server lehnt Einrichtung ab (${await errorCode(response)})`, fail: "Passkey-Einrichtung abgelehnt" };
+        result.setup = "ok";
+      } else if (mfa.status === "verification_required" && mfa.available_methods?.some((method) => method.factor_type === "webauthn")) {
+        // Die Seite startet die Abfrage selbst; klemmt sie, genügt ein Klick.
+        const verify = waitApi("/mfa/passkeys/assertion/verify", 15000);
+        response = await verify.catch(async () => {
+          await page.locator("button.signin-primary").click({ timeout: 3000 }).catch(() => {});
+          return waitApi("/mfa/passkeys/assertion/verify", 15000).catch(() => null);
+        });
+        if (!response) return { ...result, assertion: `Passkey-Abfrage ohne Serverantwort (${apiErrors.join("; ") || "keine Fehlerantwort"})`, fail: "Passkey-Anmeldung nicht möglich" };
+        body = await mfaOf(response);
+        if (!body) return { ...result, assertion: `Server lehnt Passkey ab (${await errorCode(response)})`, fail: "Passkey-Anmeldung abgelehnt" };
+        result.assertion = "ok";
+      } else if (mfa.status === "verification_required") {
+        if (!totpSecret) return { ...result, fail: `TH_${who}_TOTP fehlt, die Anmeldung braucht TOTP` };
+        await page.locator(".signin-code-input").fill(totp(totpSecret));
+        const verify = waitApi("/mfa/totp/verify");
+        await page.locator("button.signin-primary").click();
+        response = await verify.catch(() => null);
+        body = response ? await mfaOf(response) : null;
+        if (!body) return { ...result, fail: `TOTP abgelehnt (${response ? await errorCode(response) : "keine Antwort"}), evtl. gleiches 30-s-Fenster wie zuvor` };
+      } else {
+        return { ...result, fail: `Unerwarteter MFA-Schritt: ${mfa.status}` };
+      }
+    }
+    if (!body.authenticated) return { ...result, fail: "Nach vier Schritten keine Sitzung" };
+    // Zähler und neue Credential sichern, bevor der Kontext verschwindet
+    const { credentials } = await cdp.send("WebAuthn.getCredentials", { authenticatorId });
+    if (credentials.length) savePasskeys(who, BASE, credentials);
+    result.cookies = await context.cookies();
+    result.saved = credentials.length;
+    return result;
+  } finally {
+    await context.close().catch(() => {});
+  }
+}
+
+// TH-26 (Ersteinrichtung) und TH-27 (Wiederanmeldung in frischem Kontext) für ein Konto. Gibt Cookies
+// für den Crawl zurück, sonst { fail }.
+async function resolvePasskeyAccount(browser, who, suffix) {
+  const ids = { setup: `TH-26${suffix}`, relogin: `TH-27${suffix}` };
+  const known = loadPasskeys(who, BASE).length > 0;
+  // allowSetup auch mit gespeichertem Schlüssel: kennt der Server ihn nicht mehr (Konto
+  // zurückgesetzt), fragt die Anmeldung wieder nach TOTP und Einrichtung.
+  const first = await passkeyLogin(browser, who, { allowSetup: true });
+  if (first.fail) {
+    if (first.setup === "ok") first.setup = null;
+    if (first.setup) {
+      report(ids.setup, "FAIL", `Passkey-Ersteinrichtung scheitert: ${first.setup}`);
+      report(ids.relogin, "SKIP", "ohne eingerichteten Passkey nicht prüfbar");
+    } else if (first.assertion) {
+      report(ids.setup, known ? "INFO" : "FAIL", known ? "Passkey war schon eingerichtet, Ersteinrichtung nicht wiederholt" : "Ersteinrichtung nicht möglich: Konto hat schon einen Passkey, das Skript kennt ihn nicht");
+      report(ids.relogin, "FAIL", `Anmeldung mit Passkey scheitert: ${first.assertion}. ${known ? `Gespeicherter Passkey passt nicht zum Konto (Konto zurückgesetzt?): Datei ${passkeyLabel(who)} löschen` : `Kein Passkey in ${passkeyLabel(who)}`}; die MFA des Testkontos muss zurückgesetzt werden (Plattform-Admin), dann richtet der nächste Lauf neu ein`);
+    } else {
+      report(ids.setup, "FAIL", `Passkey-Ersteinrichtung nicht erreicht: ${first.fail}`);
+      report(ids.relogin, "SKIP", "ohne eingerichteten Passkey nicht prüfbar");
+    }
+    return { fail: first.fail };
+  }
+  if (first.setup === "ok") report(ids.setup, "PASS", "Passkey über die Oberfläche eingerichtet (virtueller Authenticator), Credential gespeichert");
+  else report(ids.setup, "INFO", "Passkey war schon eingerichtet und gespeichert, Ersteinrichtung nicht wiederholt");
+  // Wiederanmeldung: frischer Kontext, nur die gespeicherte Credential
+  const again = await passkeyLogin(browser, who, { allowSetup: false });
+  if (again.fail || again.assertion !== "ok") {
+    report(ids.relogin, "FAIL", `Wiederanmeldung mit Passkey scheitert: ${again.assertion ?? again.fail}`);
+    return { fail: again.fail ?? "Wiederanmeldung" };
+  }
+  report(ids.relogin, "PASS", "Abmelden und Anmelden mit Passkey (Passwort + Passkey) erfolgreich");
+  return { cookies: again.cookies };
 }
 
 const apiFor = (base, cookies) =>
@@ -300,8 +463,13 @@ async function pickProtocol(api) {
 
 // --- Ablauf -----------------------------------------------------------------------------------
 const browser = await chromium.launch();
-const user = await login(BASE, "/api/auth", "WRITER");
-const tenantAdmin = await login(BASE, "/api/auth", "TENANT_ADMIN");
+const withPasskey = async (result, who, suffix) => {
+  if (!result.needsPasskey) return result;
+  const resolved = await resolvePasskeyAccount(browser, who, suffix);
+  return resolved.fail ? { fail: `${who}: ${resolved.fail} (siehe TH-26${suffix}/TH-27${suffix})` } : resolved;
+};
+const user = await withPasskey(await login(BASE, "/api/auth", "WRITER"), "WRITER", "w");
+const tenantAdmin = await withPasskey(await login(BASE, "/api/auth", "TENANT_ADMIN"), "TENANT_ADMIN", "");
 const platformAdmin = ADMIN_BASE ? await login(ADMIN_BASE, "/api/admin/auth", "PLATFORM_ADMIN") : { skip: "TH_ADMIN_BASE nicht gesetzt" };
 
 // Ohne Anmeldung
@@ -322,12 +490,14 @@ const mobile = { width: 390, height: 844 };
 
 if (!wanted("TH-20b")) {
   // ausgelassen
-} else if (user.skip) report("TH-20b", "SKIP", user.skip);
+} else if (user.fail) report("TH-20b", "FAIL", `Schreibkonto nicht angemeldet: ${user.fail}`);
+else if (user.skip) report("TH-20b", "SKIP", user.skip);
 else reportCrawl("TH-20b", "Schreibkonto Desktop", await crawl(browser, { label: "writer", base: BASE, cookies: user.cookies, starts: crawlStarts, viewport: desktop, clicks: MAX_CLICKS }));
 
 if (!wanted("TH-20c")) {
   // ausgelassen
-} else if (tenantAdmin.skip) report("TH-20c", "SKIP", tenantAdmin.skip);
+} else if (tenantAdmin.fail) report("TH-20c", "FAIL", `Mandanten-Admin nicht angemeldet: ${tenantAdmin.fail}`);
+else if (tenantAdmin.skip) report("TH-20c", "SKIP", tenantAdmin.skip);
 else reportCrawl("TH-20c", "Mandanten-Admin Desktop", await crawl(browser, { label: "tenantadmin", base: BASE, cookies: tenantAdmin.cookies, starts: adminStarts, viewport: desktop, clicks: MAX_CLICKS }));
 
 if (!wanted("TH-20d")) {
