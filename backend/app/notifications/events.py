@@ -16,7 +16,7 @@ from __future__ import annotations
 from sqlalchemy.orm import Session
 
 from app.models import Event, EventAttendance
-from app.services.event_visibility import mail_shows_details
+from app.services.event_labels import mail_shows_details
 
 
 def _event_data(event: Event) -> dict:

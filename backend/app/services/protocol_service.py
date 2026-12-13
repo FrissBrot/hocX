@@ -3001,7 +3001,17 @@ class ProtocolService:
             db.rollback()
             raise
         if crossed_into_abgeschlossen:
-            self._maybe_auto_create_next_protocol(db, updated)
+            tenant_id = updated.tenant_id
+            try:
+                self._maybe_auto_create_next_protocol(db, updated)
+            except Exception as exc:  # noqa: BLE001 - Nachlauf nach dem festgeschriebenen Abschluss
+                # Der Abschluss steht schon (commit oben): ein Folgeprotokoll, das sich nicht anlegen lässt
+                # (keine Nummer ableitbar, Kollision ...), darf ihn nicht als Fehler melden - sonst fehlen
+                # Audit, PDF-Auftrag und Live-Meldung des Abschlusses. Der Fehler geht ins Fehlerprotokoll.
+                db.rollback()
+                from app.core.error_log import record_system_error
+
+                record_system_error(db, exc=exc, tenant_id=tenant_id, actor_user_id=notify_actor_id)
         return self.repository.get(db, protocol_id) or updated
 
     def update_protocol(self, db: Session, protocol_id: int, payload: ProtocolUpdate, *, actor_user_id: int | None = None, notify_todos: bool = False):

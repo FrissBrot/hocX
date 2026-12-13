@@ -24,6 +24,7 @@ from sqlalchemy import text
 from app.api.routes import classification as classification_routes
 from app.api.routes import events as event_routes
 from app.api.routes import files as files_routes
+from app.api.routes import finance_receipts as finance_receipt_routes
 from app.api.routes import submission_assignments as submission_routes
 from app.models.entities import DocumentRegistry, ProtocolTodo, TodoFine
 from app.services import classification_change, notification_classification, protected_download
@@ -186,6 +187,7 @@ LOWERING_ROUTES = [
     (submission_routes.put_assignment_classification, "submission_assignment.classification_lower"),
     (files_routes._change_file_levels, "file.classification_lower"),
     (files_routes.put_album_classification, "album.classification_lower"),
+    (finance_receipt_routes.put_receipt_classification, "finance_receipt.classification_lower"),
 ]
 
 

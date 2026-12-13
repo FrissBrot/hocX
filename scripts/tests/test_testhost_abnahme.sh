@@ -22,7 +22,7 @@ case "\$*" in
   "ps --filter"*) echo hocx-test-backend-1 ;;
   "inspect backend-id --format {{.Config.Image}}") echo "\$FAKE_IMAGE" ;;
   "inspect hocx-test-backend-1 "*) echo "healthy 0 false" ;;
-  run*) printf '%s\n' "\$TH_BASE" > "$TEST_DIR/th_base" ;;
+  run*) printf '%s\n' "\$TH_BASE" > "$TEST_DIR/th_base"; printf '%s\n' "\$*" > "$TEST_DIR/run_args" ;;
   *) ;;
 esac
 exit 0
@@ -66,6 +66,12 @@ mv "$TEST_DIR/manifest.bak" "$TEST_DIR/host/.releases/test-20261109-abc1234-r52.
 TH_OUT="$TEST_DIR/out-browser" "$REPO_DIR/scripts/testhost/abnahme.sh" browser > /dev/null 2>&1 || true
 test "$(cat "$TEST_DIR/th_base")" = "https://app.test.example"
 
+# Passkeys der Testkonten (TH-26/TH-27): Ordner neben den Läufen, nur für den Benutzer, im
+# Container eingebunden, nie im Repository.
+test "$(stat -c %a "$TEST_DIR/passkeys")" = 700
+grep -q -- "-v $TEST_DIR/passkeys:/passkeys" "$TEST_DIR/run_args"
+grep -q -- '-e TH_PASSKEY_DIR=/passkeys' "$TEST_DIR/run_args"
+
 # Prod-Host: Abbruch, bevor irgendetwas läuft.
 printf 'prod\n' > "$TEST_DIR/prod-marker"
 if HOCX_HOST_MARKER_FILE="$TEST_DIR/prod-marker" TH_OUT="$TEST_DIR/out-prod" \
@@ -84,5 +90,26 @@ if grep -nE 'position: \{ x: [0-9], ' "$CHECKS"; then
 fi
 test "$(grep -c 'await parkMouse(page);' "$CHECKS")" -ge 3
 grep -q 'button.editor-block-edit' "$CHECKS"
+
+# Passkey-Pflicht für Admins (1.15, Abnahme r120): virtueller Authenticator über CDP, Ersteinrichtung
+# (TH-26) und Wiederanmeldung (TH-27) als eigene Prüfpunkte, Credential nur mit Rechten 600 im
+# Passkey-Ordner des Hosts und nirgends in Berichten oder Logs.
+grep -q 'WebAuthn.enable' "$CHECKS"
+grep -q 'WebAuthn.addVirtualAuthenticator' "$CHECKS"
+grep -q 'protocol: "ctap2"' "$CHECKS"
+grep -q 'automaticPresenceSimulation: true' "$CHECKS"
+grep -q 'WebAuthn.getCredentials' "$CHECKS"
+grep -q 'report(ids.setup, "PASS"' "$CHECKS"
+grep -q 'report(ids.relogin, "PASS"' "$CHECKS"
+grep -q 'report(ids.setup, "FAIL"' "$CHECKS"
+grep -q 'mode: 0o600' "$CHECKS"
+grep -q 'mode: 0o700' "$CHECKS"
+# Kein stilles Überspringen, wenn die Anmeldung scheitert, und keine Credential in Meldungen
+grep -q 'report("TH-20c", "FAIL"' "$CHECKS"
+if grep -nE 'report\(.*(credentials|privateKey)|console\.(log|error)\(.*(credentials|privateKey)' "$CHECKS"; then
+  echo "browser-checks.mjs gibt Credential-Daten aus" >&2
+  exit 1
+fi
+node --check "$CHECKS"
 
 echo "testhost abnahme tests: ok"

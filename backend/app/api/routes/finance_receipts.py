@@ -11,6 +11,7 @@ import uuid
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile, status
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 from starlette.background import BackgroundTask
 from fastapi.responses import FileResponse
@@ -22,14 +23,16 @@ from app.core.offload import run_coroutine_in_thread
 from starlette.concurrency import run_in_threadpool
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_permission
+from app.models.entities import FinanceTransaction, StoredFile
 from app.core.storage import MAIN, get_object_store, object_response
+from app.schemas.files import ClassificationChange
 from app.schemas.finance import (
     EventSettlementReceiptsExport,
     FinanceReceiptRead,
     FinanceReceiptRejected,
     FinanceReceiptUploadResult,
 )
-from app.services import finance_event_service, finance_receipt_service as receipts, protected_download
+from app.services import classification_change, file_classification, finance_event_service, finance_receipt_service as receipts, protected_download
 from app.services.audit_service import AuditService
 from app.services.upload_pipeline import MAX_UPLOAD_BYTES, _CONTROL_CHARS, stage_upload_to_disk
 
@@ -142,6 +145,49 @@ def delete_receipt(receipt_id: uuid.UUID, db: Session = Depends(get_db), user: C
     )
 
 
+@router.put("/finance/receipts/{receipt_id}/classification", response_model=FinanceReceiptRead)
+def put_receipt_classification(
+    receipt_id: uuid.UUID, payload: ClassificationChange, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
+):
+    """Stufe eines Belegs ändern («intern» Standard, «vertraulich», K5-Regeln): Hochstufen mit
+    ``finances.manage`` und höchstens bis zur eigenen Clearance, Herabstufen zusätzlich nur mit
+    MFA-Sitzung, Step-up und Begründung. Auch an eingefrorenen Buchungen (die Stufe ist keine
+    Buchungsänderung). Auditiert."""
+    require_permission(user, P.FINANCES_MANAGE)
+    receipt, _stored = _receipt_or_404(db, user, receipt_id)
+    # Zeile sperren und danach erneut prüfen: eine gleichzeitige Hochstufung über die eigene
+    # Clearance hinaus macht den Beleg unsichtbar (404), statt ihn wieder senken zu lassen
+    locked = db.scalar(
+        select(StoredFile).where(StoredFile.id == receipt.stored_file_id, StoredFile.tenant_id == user.current_tenant_id)
+        .with_for_update().execution_options(populate_existing=True)
+    )
+    if locked is None or not file_classification.file_allows(db, user, locked.id):
+        raise HTTPException(status_code=404, detail=NOT_FOUND)
+    if file_classification.lowering_any([locked], payload.classification):
+        classification_change.ensure_lowering_allowed(user, action="finance_receipt.classification_lower", reason=payload.reason)
+    try:
+        result = file_classification.change_files(db, user, [locked], payload.classification, reason=payload.reason)
+    except file_classification.ClassificationChangeError as exc:
+        raise exc.http() from exc
+    if result.updated:
+        audit.log(
+            db, action=classification_change.audit_action("finance_receipt", result.lowered),
+            actor=user, entity_type="finance_transaction", entity_id=receipt.transaction_id,
+            details=classification_change.audit_details(
+                None, payload.classification, lowering=result.lowered, reason=payload.reason, receipt_id=str(receipt.public_id),
+            ),
+            commit=False,
+        )
+    db.commit()
+    transaction = db.get(FinanceTransaction, receipt.transaction_id)
+    rows = receipts.list_for_transactions(db, user, [transaction.id]).get(transaction.id, [])
+    row = next((item for item in rows if item.receipt.id == receipt.id), None)
+    if row is None:
+        # Hochgestuft über die eigene Anzeige hinaus ist ausgeschlossen (Clearance geprüft)
+        raise HTTPException(status_code=404, detail=NOT_FOUND)
+    return receipts.read_model(row, transaction_public_id=transaction.public_id, frozen=receipts.is_frozen(db, transaction))
+
+
 @router.get("/finance/receipts/{receipt_id}/content")
 def get_receipt_content(
     receipt_id: uuid.UUID,
@@ -241,10 +287,6 @@ def export_event_receipts(
         raise HTTPException(status_code=422, detail={"code": "password_too_short", "message": str(exc)}) from exc
     accounts = settlement_accounts(db, user, event)
     by_public = {tx.id: (account, tx) for account in accounts for tx in account.transactions}
-    from sqlalchemy import select
-
-    from app.models.entities import FinanceTransaction
-
     internal = dict(db.execute(
         select(FinanceTransaction.id, FinanceTransaction.public_id).where(FinanceTransaction.public_id.in_(list(by_public)))
     ).all()) if by_public else {}

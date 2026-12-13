@@ -32,9 +32,9 @@ from typing import Any
 from sqlalchemy import false, select
 from sqlalchemy.orm import Session
 
-from app.core.permissions_generated import CLASSIFICATION_CHANNEL_CAPS
 from app.models.entities import Event
 from app.services import content_access
+from app.services.event_labels import label_shown_everywhere, mail_shows_details, shown_title_expr  # noqa: F401 - Teil dieser Regel
 
 
 @dataclass(frozen=True)
@@ -94,13 +94,6 @@ def event_feed_scope(user: Any) -> EventReadScope:
     )
 
 
-def mail_shows_details(event: Any) -> bool:
-    """Mail und Postfach (Kanal mail): Titel, Datum und Ort nur bis zur Obergrenze «intern»; ein
-    vertraulicher Termin erscheint nur neutral mit Link (``notifications/events.py``, ``inbox.py``)."""
-    level = content_access.effective_level(getattr(event, "classification", None), getattr(event, "classification_min", None))
-    cap = CLASSIFICATION_CHANNEL_CAPS.get("mail")
-    return level <= (content_access.INTERNAL if cap is None else cap)
-
 
 def get_readable(db: Session, scope: EventReadScope, event_id: int) -> Event | None:
     """Termin per interner ID nur, wenn der Scope ihn zeigt (sonst None wie unbekannt)."""
@@ -115,15 +108,6 @@ def visible_event_ids(db: Session, scope: EventReadScope, event_ids) -> set[int]
     return set(db.scalars(select(Event.id).where(Event.id.in_(ids), scope.clause())))
 
 
-def label_shown_everywhere(event: Any) -> bool:
-    """Darf der Titel des Termins als Bezeichnung an *anderen* Objekten erscheinen (Fotogruppe,
-    Abgabe-Element, Upload-Ergebnis), deren Liste die Clearance der Person nicht kennt? Nur bis
-    «intern»; ein vertraulicher Termin bleibt dort unbenannt (K6)."""
-    if event is None:
-        return False
-    level = content_access.effective_level(getattr(event, "classification", None), getattr(event, "classification_min", None))
-    return level <= content_access.INTERNAL
-
 
 def event_level_cap_for_protocol(db: Session, protocol_id: int | None) -> int:
     """Höchste Terminstufe, die in ein Protokoll übernommen werden darf (Blöcke «pro Termin», Block
@@ -136,12 +120,3 @@ def event_level_cap_for_protocol(db: Session, protocol_id: int | None) -> int:
         level = db.scalar(select(content_access.effective_level_expr(Protocol)).where(Protocol.id == protocol_id))
     return max(content_access.INTERNAL, int(level) if level is not None else content_access.INTERNAL)
 
-
-def shown_title_expr(event_table: Any):
-    """SQL: Titel eines (Alias-)Termins nur bis «intern», sonst NULL - für Bezeichnungen an anderen
-    Objekten (Fälligkeit einer Pendenz «zum Termin …», nächste Sitzung), die Listen, PDFs, Kalender
-    und Connector ohne Clearance der Person ausgeben (K6)."""
-    from sqlalchemy import case, func
-
-    level = func.greatest(event_table.c.classification, event_table.c.classification_min)
-    return case((level <= content_access.INTERNAL, event_table.c.title), else_=None)
