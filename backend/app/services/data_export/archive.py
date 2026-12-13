@@ -63,6 +63,15 @@ class EncryptedZip:
         self._zip.write(source, name)
         return name
 
+    def add_stream(self, name: str, source) -> str:
+        """Eintrag aus einem lesbaren Datenstrom (z. B. Mitglied eines anderen ZIP), ohne ihn ganz
+        in den Speicher zu laden."""
+        name = self._unique(name)
+        with self._zip.open(name, "w", force_zip64=True) as target:
+            while chunk := source.read(1024 * 1024):
+                target.write(chunk)
+        return name
+
     def close(self) -> Path:
         self._zip.close()
         return self.path

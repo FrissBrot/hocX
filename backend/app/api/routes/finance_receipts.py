@@ -20,6 +20,7 @@ from app.core.config import settings
 from app.core.db import get_db, release_for_stream
 from app.core.http_cache import REVALIDATE, revalidated_file_response
 from app.core.offload import run_coroutine_in_thread
+from starlette.concurrency import run_in_threadpool
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_permission
 from app.models.entities import FinanceTransaction, StoredFile
@@ -31,7 +32,7 @@ from app.schemas.finance import (
     FinanceReceiptRejected,
     FinanceReceiptUploadResult,
 )
-from app.services import file_classification, finance_event_service, finance_receipt_service as receipts
+from app.services import classification_change, file_classification, finance_event_service, finance_receipt_service as receipts, protected_download
 from app.services.audit_service import AuditService
 from app.services.upload_pipeline import MAX_UPLOAD_BYTES, _CONTROL_CHARS, stage_upload_to_disk
 
@@ -163,19 +164,18 @@ def put_receipt_classification(
     if locked is None or not file_classification.file_allows(db, user, locked.id):
         raise HTTPException(status_code=404, detail=NOT_FOUND)
     if file_classification.lowering_any([locked], payload.classification):
-        file_classification.require_lowering_confirmed(user, "finance_receipt.classification_lower")
+        classification_change.ensure_lowering_allowed(user, action="finance_receipt.classification_lower", reason=payload.reason)
     try:
         result = file_classification.change_files(db, user, [locked], payload.classification, reason=payload.reason)
     except file_classification.ClassificationChangeError as exc:
         raise exc.http() from exc
     if result.updated:
         audit.log(
-            db, action="finance_receipt.classification_lowered" if result.lowered else "finance_receipt.classification_raised",
+            db, action=classification_change.audit_action("finance_receipt", result.lowered),
             actor=user, entity_type="finance_transaction", entity_id=receipt.transaction_id,
-            details={
-                "receipt_id": str(receipt.public_id), "to": payload.classification,
-                **({"reason": (payload.reason or "").strip()} if result.lowered else {}),
-            },
+            details=classification_change.audit_details(
+                None, payload.classification, lowering=result.lowered, reason=payload.reason, receipt_id=str(receipt.public_id),
+            ),
             commit=False,
         )
     db.commit()
@@ -197,15 +197,50 @@ def get_receipt_content(
     user: CurrentUser = Depends(get_current_user),
 ):
     """Vorschau (PDF/Bild inline, nosniff) bzw. Download (``download=true``) eines Belegs."""
+    return _receipt_content(receipt_id, download, request, db, user, protected=False)
+
+
+@router.post("/finance/receipts/{receipt_id}/protected-download")
+async def protected_download_receipt(
+    receipt_id: uuid.UUID,
+    payload: protected_download.ProtectedDownloadRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Beleg mit Passwort (K8): Pflicht ab «vertraulich», Prüfungen wie GET .../content."""
+    password = protected_download.validated_password(payload)
+    await run_in_threadpool(protected_download.enforce_limit, user.user_id)
+    plain = await run_in_threadpool(_receipt_content, receipt_id, True, request, db, user, protected=True)
+    await run_in_threadpool(db.commit)  # Verbindung nicht während des Verschlüsselns halten
+    response, method = await protected_download.protect_response(
+        plain, password=password, method=payload.method, fallback_name="beleg", work_dir=protected_download.work_dir(),
+    )
+    await run_in_threadpool(
+        audit.log, db, action="finance_receipt.download_protected", actor=user,
+        details={"receipt_id": str(receipt_id), "method": method},
+    )
+    return response
+
+
+def _receipt_content(receipt_id: uuid.UUID, download: bool, request, db: Session, user: CurrentUser, *, protected: bool):
     require_permission(user, P.FINANCES_READ)
     _receipt, stored_file = _receipt_or_404(db, user, receipt_id)
     _ensure_clean(stored_file)
     inline_ok = stored_file.mime_type in receipts.RECEIPT_IMAGE_MIMES | {"application/pdf"}
+    attachment = download or not inline_ok
+    level = protected_download.download_level(db, stored_file.id)
+    if attachment and not protected:
+        # Klassifizierung K8: vertrauliche Belege nur verschlüsselt speichern
+        protected_download.gate(
+            request, level, protected_path=f"/api/finance/receipts/{receipt_id}/protected-download", filename=stored_file.original_name,
+        )
     return release_for_stream(db, object_response(
         request, MAIN, stored_file.storage_path, media_type=stored_file.mime_type, filename=stored_file.original_name,
-        attachment=download or not inline_ok, not_found_detail=NOT_FOUND,
-        # Prüfung je Abruf (R-17): ein entzogenes Recht oder eine höhere Stufe wirkt sofort
-        headers={"X-Content-Type-Options": "nosniff", "Cache-Control": REVALIDATE},
+        attachment=attachment, not_found_detail=NOT_FOUND,
+        # Prüfung je Abruf (R-17): ein entzogenes Recht oder eine höhere Stufe wirkt sofort;
+        # vertraulich (K8) nie im Browser-Cache
+        headers={"X-Content-Type-Options": "nosniff", "Cache-Control": protected_download.cache_headers(level, REVALIDATE)},
     ))
 
 

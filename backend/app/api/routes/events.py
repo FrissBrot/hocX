@@ -25,7 +25,7 @@ from app.services.field_conflicts import raise_on_conflict
 from app.services.submission_service import SubmissionService
 from app.services import event_sources
 from app.services.event_visibility import event_read_scope, mail_shows_details
-from app.services import file_classification
+from app.services import classification_change, file_classification
 from app.schemas.files import ClassificationChange
 from app.services.audit_service import AuditService
 from app.services import photo_event_link_service
@@ -437,7 +437,7 @@ def put_event_classification(
     before = int(current.classification)
     lowering = payload.classification < before
     if lowering:
-        file_classification.require_lowering_confirmed(user, "event.classification_lower")
+        classification_change.ensure_lowering_allowed(user, action="event.classification_lower", reason=payload.reason)
     try:
         file_classification.ensure_may_change(user, payload.classification, lowering=lowering, reason=payload.reason)
     except file_classification.ClassificationChangeError as exc:
@@ -451,9 +451,9 @@ def put_event_classification(
             notification_classification.neutralize_inbox(db, tenant_id=current.tenant_id, subject_type="event", refs=[current.public_id])
         db.add(current)
         audit.log(
-            db, action="event.classification_lowered" if lowering else "event.classification_raised", actor=user,
+            db, action=classification_change.audit_action("event", lowering), actor=user,
             entity_type="event", entity_id=current.id,
-            details={"from": before, "to": payload.classification, **({"reason": (payload.reason or "").strip()} if lowering else {})},
+            details=classification_change.audit_details(before, payload.classification, lowering=lowering, reason=payload.reason),
             commit=False,
         )
     db.commit()

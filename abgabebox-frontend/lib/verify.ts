@@ -21,6 +21,8 @@ export type VerifyResponse = {
   title_overridden?: boolean;
   // Prüf-Domain des ausstellenden Mandanten (z. B. verify.verein.ch)
   verify_domain?: string;
+  // Vertrauliches Dokument (K8): nur «echt», ohne Titel, Status, Version und Datum
+  confidential?: boolean;
   // Veränderte Datei, über die Dokument-ID zugeordnet (found=false): Seitenzahl des Originals und
   // abweichende Seiten (ab 1). Beide fehlen bei PDFs ohne gespeicherte Fingerabdrücke.
   modified?: boolean;

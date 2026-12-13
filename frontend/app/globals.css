@@ -12890,6 +12890,21 @@ html .submission-link-input { flex: 1; min-width: 160px; }
   .assistant-trigger .global-search-kbd { display: none; }
 }
 
+/* Klassifizierung K8: Download mit Passwort (/protected-download) */
+.protected-download-panel {
+  max-width: 36rem;
+}
+
+.protected-download-name {
+  overflow-wrap: anywhere;
+}
+
+.studio-export-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
 /* Entwurf: die Person sieht die Pendenz nach der Veröffentlichung - stille Zeile, keine Warnung */
 .assignment-visibility-note {
   margin: 0;

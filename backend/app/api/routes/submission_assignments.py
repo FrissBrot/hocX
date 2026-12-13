@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.responses import FileResponse
+from starlette.concurrency import run_in_threadpool
 from starlette.background import BackgroundTask
 
 from app.core.config import settings
@@ -36,7 +37,7 @@ from app.schemas.submission import (
     SubmissionUploadLogEntry,
 )
 from app.schemas.deletion import DeletionPreview, DeletionRequest, DeletionResultRead
-from app.services import deletion_service, file_classification, public_id_service
+from app.services import classification_change, content_access, deletion_service, file_classification, protected_download, public_id_service
 from app.services import context_visibility_service as visibility
 from app.services import submission_reviewer_service as reviewers
 from app.services.audit_service import AuditService
@@ -578,6 +579,39 @@ def get_submission_file_content(
     request: Request = None,  # type: ignore[assignment]  # None nur bei direktem Aufruf in Tests
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
+    download: bool = False,
+):
+    """Ansehen (PDF inline, Video abspielbar) bzw. Speichern (``download=true``, sonst Anhang).
+    Speichern vertraulicher Abgabe-Dateien nur verschlüsselt (K8)."""
+    return _submission_file_content(upload_id, file_id, request, db, user, protected=False, force_attachment=download)
+
+
+@router.post("/submission-uploads/{upload_id}/files/{file_id}/protected-download")
+async def protected_download_submission_file(
+    upload_id: uuid.UUID,
+    file_id: uuid.UUID,
+    payload: protected_download.ProtectedDownloadRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Abgabe-Datei mit Passwort (K8), Prüfungen wie GET .../content."""
+    password = protected_download.validated_password(payload)
+    await run_in_threadpool(protected_download.enforce_limit, user.user_id)
+    plain = await run_in_threadpool(_submission_file_content, upload_id, file_id, request, db, user, protected=True, force_attachment=True)
+    await run_in_threadpool(db.commit)  # Verbindung nicht während des Verschlüsselns halten
+    response, method = await protected_download.protect_response(
+        plain, password=password, method=payload.method, fallback_name="abgabe", work_dir=protected_download.work_dir(),
+    )
+    await run_in_threadpool(
+        audit.log, db, action="submission_file.download_protected", actor=user,
+        details={"upload_id": str(upload_id), "file_id": str(file_id), "method": method},
+    )
+    return response
+
+
+def _submission_file_content(
+    upload_id: uuid.UUID, file_id: uuid.UUID, request, db: Session, user: CurrentUser, *, protected: bool, force_attachment: bool = False,
 ):
     require_permission(user, P.SUBMISSIONS_READ)
     # Nur Einreichungen von Abgaben des eigenen Mandanten.
@@ -603,16 +637,24 @@ def get_submission_file_content(
         raise HTTPException(status_code=423, detail="Datei wird noch auf Viren geprüft")
     if stored_file.scan_status == "infected":
         raise HTTPException(status_code=403, detail="Datei wurde als Schadware eingestuft und gesperrt")
+    mime = stored_file.mime_type or "application/octet-stream"
+    level = max(protected_download.download_level(db, stored_file.id), content_access.effective_level(assignment.classification, assignment.classification_min))
+    saving = force_attachment or (not is_video_mime(stored_file.mime_type) and mime.lower() != "application/pdf")
+    if not protected and saving:
+        # Klassifizierung K8: Speichern (Anhang) vertraulicher Abgabe-Dateien nur verschlüsselt
+        protected_download.gate(
+            request, level, filename=stored_file.original_name,
+            protected_path=f"/api/submission-uploads/{upload_id}/files/{file_id}/protected-download",
+        )
     if is_video_mime(stored_file.mime_type):
         return _submission_video_response(request, db, user, stored_file)
-    mime = stored_file.mime_type or "application/octet-stream"
     # SECURITY: only ever trust the stored mime_type, never the filename - abgabebox uploads now
     # derive mime_type server-side from verified file content (see _EXTENSION_MIME_MAP in
     # abgabebox-backend/app/routes/public.py), so this is safe to rely on. Everything that isn't
     # a verified PDF is forced to "attachment" + nosniff so a browser never renders it inline,
     # regardless of what mime_type ends up being.
     is_pdf = mime.lower() == "application/pdf"
-    disposition = "inline" if is_pdf else "attachment"
+    disposition = "inline" if is_pdf and not force_attachment else "attachment"
     return release_for_stream(db, object_response(
         request,
         ABGABEBOX,
@@ -620,7 +662,7 @@ def get_submission_file_content(
         media_type=mime,
         filename=stored_file.original_name,
         attachment=disposition == "attachment",
-        headers={"X-Content-Type-Options": "nosniff"},
+        headers={"X-Content-Type-Options": "nosniff", **({"Cache-Control": "private, no-store"} if protected_download.requires_encryption(level) else {})},
         not_found_detail="Datei fehlt im Dateisystem",
     ))
 
@@ -832,9 +874,39 @@ def _unique_arcname(name: str, used: set[str]) -> str:
 @router.get("/submission-assignments/{assignment_id}/download-zip")
 def download_all_files_zip(
     assignment_id: uuid.UUID,
+    request: Request = None,  # type: ignore[assignment]  # None nur bei direktem Aufruf in Tests
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
+    """Alle Dateien als ZIP. Vertrauliche Aufträge bzw. Dateien nur verschlüsselt (K8): POST
+    .../protected-download."""
+    return _assignment_zip(assignment_id, request, db, user, protected=False)
+
+
+@router.post("/submission-assignments/{assignment_id}/protected-download")
+async def protected_download_assignment_zip(
+    assignment_id: uuid.UUID,
+    payload: protected_download.ProtectedDownloadRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Alle Dateien eines Auftrags als ZIP mit Passwort (AES-256, K8)."""
+    password = protected_download.validated_password(payload)
+    await run_in_threadpool(protected_download.enforce_limit, user.user_id)
+    plain = await run_in_threadpool(_assignment_zip, assignment_id, request, db, user, protected=True)
+    await run_in_threadpool(db.commit)  # Verbindung nicht während des Verschlüsselns halten
+    response, method = await protected_download.protect_response(
+        plain, password=password, method="zip", fallback_name="abgaben.zip", work_dir=protected_download.work_dir(), unpack_zip=True,
+    )
+    await run_in_threadpool(
+        audit.log, db, action="submission_assignment.download_protected", actor=user,
+        details={"assignment_id": str(assignment_id), "method": method},
+    )
+    return response
+
+
+def _assignment_zip(assignment_id: uuid.UUID, request, db: Session, user: CurrentUser, *, protected: bool):
     require_permission(user, P.SUBMISSIONS_READ)
     assignment = _get_readable_assignment_or_404(db, assignment_id, user)
 
@@ -849,6 +921,17 @@ def download_all_files_zip(
         )
     } if file_ids else {}
     box_file_ids = abgabebox_stored_file_ids(db, [row.id for row in stored_files.values()])
+    if not protected:
+        # Klassifizierung K8: vertraulicher Auftrag oder eine vertrauliche Datei darin -> nur verschlüsselt
+        level = content_access.effective_level(assignment.classification, assignment.classification_min)
+        for row in stored_files.values():
+            if protected_download.requires_encryption(level):
+                break
+            level = max(level, protected_download.download_level(db, row.id))
+        protected_download.gate(
+            request, level, filename=f"{assignment.title or 'abgaben'}.zip",
+            protected_path=f"/api/submission-assignments/{assignment.public_id}/protected-download",
+        )
 
     # Auf der Platte statt im Speicher (Concurrency-Audit CONC-009): eine grosse Abgabe (viele
     # Fotos) lag vorher vollständig als BytesIO im Backend-Prozess.
@@ -950,16 +1033,16 @@ def put_assignment_classification(
     )
     lowering = payload.classification < int(assignment.classification)
     if lowering:
-        file_classification.require_lowering_confirmed(user, "submission_assignment.classification_lower")
+        classification_change.ensure_lowering_allowed(user, action="submission_assignment.classification_lower", reason=payload.reason)
     try:
         before, after = file_classification.change_assignment(db, user, assignment, payload.classification, reason=payload.reason)
     except file_classification.ClassificationChangeError as exc:
         raise exc.http() from exc
     if before != after:
         audit.log(
-            db, action="submission_assignment.classification_lowered" if lowering else "submission_assignment.classification_raised",
+            db, action=classification_change.audit_action("submission_assignment", lowering),
             actor=user, entity_type="submission_assignment", entity_id=assignment.id,
-            details={"title": assignment.title, "from": before, "to": after, **({"reason": (payload.reason or "").strip()} if lowering else {})},
+            details=classification_change.audit_details(before, after, lowering=lowering, reason=payload.reason, title=assignment.title),
             commit=False,
         )
     db.commit()

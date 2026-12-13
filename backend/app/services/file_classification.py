@@ -37,7 +37,7 @@ import uuid
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 
-from fastapi import HTTPException, status
+from fastapi import HTTPException
 from sqlalchemy import exists, func, select, update
 from sqlalchemy.orm import Session
 
@@ -197,18 +197,6 @@ def ensure_may_change(user: CurrentUser, level: int, *, lowering: bool, reason: 
         raise ClassificationChangeError("classification_above_clearance", 403)
     if lowering and len((reason or "").strip()) < MIN_REASON_LENGTH:
         raise ClassificationChangeError("classification_reason_required", 422)
-
-
-def require_lowering_confirmed(user: CurrentUser, action: str) -> None:
-    """Herabstufen: Sitzung mit MFA-Nachweis und frische Bestätigung mit dem zweiten Faktor."""
-    from app.auth_security.step_up import MFA, require_recent_auth
-
-    if not user.mfa_verified:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail={"code": "classification_mfa_required", "message": "Herabstufen nur mit zweitem Faktor"},
-        )
-    require_recent_auth(user, kind=MFA, action=action)
 
 
 def _document_groups(db: Session, stored_file_ids: list[int]) -> dict[int, set[int]]:

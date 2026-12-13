@@ -234,7 +234,9 @@
     "fontTooLarge": "Font files may be at most 8 MB.",
     "fontLicense": "Please confirm that your organisation may use this font.",
     "invalidPdf": "The PDF could not be read or the page is missing.",
-    "nonprofitRenewalNeedsDecision": "A renewal request needs a decision: renew or revoke."
+    "nonprofitRenewalNeedsDecision": "A renewal request needs a decision: renew or revoke.",
+    "exportEncryptionRequired": "Confidential documents can only be exported encrypted (Excel or ZIP with password).",
+    "previewPdfConfidential": "Confidential content is not available as a preview PDF. Create the PDF and download it encrypted from the export history."
   },
   "metadata": {
     "title": "Document details",
