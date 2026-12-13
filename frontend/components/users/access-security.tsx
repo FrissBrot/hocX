@@ -90,11 +90,22 @@ export function AccessSecurity({ initialPolicy, roles = [], initialFourEyes = nu
 
   // Passkey-Pflicht (1.13, Bedrohungsmodell TM-01): für alle Logins und/oder gewählte Rollen. Jede
   // Änderung verlangt eine frische Anmeldung (Step-up-Dialog über browserApiFetch) und wird auditiert.
-  async function savePasskeyPolicy(requirePasskey: boolean, roleIds: string[]): Promise<boolean> {
+  async function savePasskeyPolicy(requirePasskey: boolean, roleIds: string[], confirmLoosening = false): Promise<boolean> {
     if (!policy || busy) return false;
     const tightening = (requirePasskey && !policy.require_passkey)
       || roleIds.some((id) => !(policy.passkey_role_ids ?? []).includes(id));
-    if (tightening) {
+    // Lockern über die Auswahl (Pfeiltasten wählen sofort) und Wegfall von «alle Logins» nur nach
+    // Rückfrage; Entfernen einzelner Rollen in der Rollenauswahl bleibt ohne Rückfrage wie bisher
+    const dropsAll = policy.require_passkey && !requirePasskey;
+    const dropsRoles = (policy.passkey_role_ids ?? []).some((id) => !roleIds.includes(id));
+    if (dropsAll || (confirmLoosening && dropsRoles)) {
+      const ok = await confirm({
+        title: t("security.passkeyLoosenTitle"),
+        message: t("security.passkeyLoosenMessage"),
+        confirmLabel: t("security.passkeyLoosenConfirm"),
+      });
+      if (!ok) return false;
+    } else if (tightening) {
       const ok = await confirm({
         title: t(requirePasskey && !policy.require_passkey ? "security.passkeyConfirmAllTitle" : "security.passkeyConfirmTitle"),
         message: t("security.passkeyConfirmMessage"),
@@ -126,7 +137,7 @@ export function AccessSecurity({ initialPolicy, roles = [], initialFourEyes = nu
     if (next === "roles") {
       // Mit gespeicherten Rollen: «alle» ausschalten, Rollen bleiben. Ohne: erst Rolle wählen.
       if (current === "all" && roleIds.length > 0) {
-        if (await savePasskeyPolicy(false, roleIds)) setScopeOverride(null);
+        if (await savePasskeyPolicy(false, roleIds, true)) setScopeOverride(null);
       } else {
         setScopeOverride("roles");
       }
@@ -135,7 +146,7 @@ export function AccessSecurity({ initialPolicy, roles = [], initialFourEyes = nu
     setScopeOverride(null);
     if (next === current) return;
     if (next === "all") await savePasskeyPolicy(true, roleIds);
-    else await savePasskeyPolicy(false, []);
+    else await savePasskeyPolicy(false, [], true);
   }
 
   async function toggle(next: boolean) {

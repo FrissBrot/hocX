@@ -168,7 +168,10 @@
     "passkeyAdminsHelp": "Only the fixed rule above applies: administration rights and roles with their own passkey requirement.",
     "passkeyConfirmAllTitle": "Require a passkey for all logins?",
     "protocolsTitle": "Protocols",
-    "protocolsIntro": "Who may close protocols and how confidential they are."
+    "protocolsIntro": "Who may close protocols and how confidential they are.",
+    "passkeyLoosenTitle": "Relax the passkey requirement?",
+    "passkeyLoosenMessage": "Logins that are no longer affected are no longer bound by the passkey requirement: they sign in with their previous second factor again.",
+    "passkeyLoosenConfirm": "Relax"
   },
   "access": {
     "title": "Who has access",

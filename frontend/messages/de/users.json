@@ -168,7 +168,10 @@
     "passkeyAdminsHelp": "Nur die feste Regel oben gilt: Administrationsrechte und Rollen mit eigener Passkey-Pflicht.",
     "passkeyConfirmAllTitle": "Passkey für alle Logins verlangen?",
     "protocolsTitle": "Protokolle",
-    "protocolsIntro": "Wer abschliessen darf und wie vertraulich Protokolle sind."
+    "protocolsIntro": "Wer abschliessen darf und wie vertraulich Protokolle sind.",
+    "passkeyLoosenTitle": "Passkey-Pflicht lockern?",
+    "passkeyLoosenMessage": "Für Logins, die danach nicht mehr betroffen sind, gilt die Passkey-Pflicht nicht mehr: Sie melden sich wieder mit ihrem bisherigen zweiten Faktor an.",
+    "passkeyLoosenConfirm": "Lockern"
   },
   "access": {
     "title": "Wer hat Zugriff",

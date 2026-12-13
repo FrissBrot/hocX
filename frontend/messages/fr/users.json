@@ -168,7 +168,10 @@
     "passkeyAdminsHelp": "Seule la règle fixe ci-dessus s’applique : droits d’administration et rôles avec leur propre clé d’accès obligatoire.",
     "passkeyConfirmAllTitle": "Exiger une clé d’accès pour toutes les connexions ?",
     "protocolsTitle": "Procès-verbaux",
-    "protocolsIntro": "Qui peut clôturer et à quel point les procès-verbaux sont confidentiels."
+    "protocolsIntro": "Qui peut clôturer et à quel point les procès-verbaux sont confidentiels.",
+    "passkeyLoosenTitle": "Assouplir la clé d’accès obligatoire ?",
+    "passkeyLoosenMessage": "Les connexions qui ne sont plus concernées ne sont plus soumises à la clé d’accès obligatoire : elles se connectent à nouveau avec leur second facteur habituel.",
+    "passkeyLoosenConfirm": "Assouplir"
   },
   "access": {
     "title": "Qui a accès",

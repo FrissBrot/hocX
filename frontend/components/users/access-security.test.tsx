@@ -86,8 +86,19 @@ it("«Nur Admins» nach gespeicherten Rollen setzt die Rollen zurück", async ()
   await waitFor(() => expect(browserApiFetchMock).toHaveBeenCalledWith("/api/users/passkey-policy", expect.objectContaining({
     body: JSON.stringify({ require_passkey: false, role_ids: [] }),
   })));
-  // Lockern braucht keine Rückfrage (Step-up macht der API-Client wie bisher)
-  expect(confirmMock).not.toHaveBeenCalled();
+  // Lockern über die Auswahl nur nach Rückfrage (Pfeiltasten wählen sofort)
+  expect(confirmMock).toHaveBeenCalledWith(expect.objectContaining({ title: "Passkey-Pflicht lockern?" }));
+});
+
+it("Lockern von «Alle Logins» per Pfeiltaste: abgelehnte Rückfrage speichert nichts", async () => {
+  confirmMock.mockResolvedValueOnce(false);
+  render(<AccessSecurity initialPolicy={{ ...POLICY, require_passkey: true }} roles={ROLES} />);
+  const all = screen.getByRole("radio", { name: "Alle Logins" });
+  all.focus();
+  fireEvent.keyDown(all, { key: "ArrowRight" });
+  await waitFor(() => expect(confirmMock).toHaveBeenCalledWith(expect.objectContaining({ title: "Passkey-Pflicht lockern?" })));
+  expect(browserApiFetchMock).not.toHaveBeenCalled();
+  expect(screen.getByRole("radio", { name: "Alle Logins" })).toHaveAttribute("aria-checked", "true");
 });
 
 it("zweiter Faktor für alle: Rückfrage nennt, wer schon einen hat", async () => {

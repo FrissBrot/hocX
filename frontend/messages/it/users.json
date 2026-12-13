@@ -168,7 +168,10 @@
     "passkeyAdminsHelp": "Vale solo la regola fissa sopra: diritti di amministrazione e ruoli con passkey obbligatoria propria.",
     "passkeyConfirmAllTitle": "Richiedere la passkey per tutti gli accessi?",
     "protocolsTitle": "Verbali",
-    "protocolsIntro": "Chi può chiudere i verbali e quanto sono riservati."
+    "protocolsIntro": "Chi può chiudere i verbali e quanto sono riservati.",
+    "passkeyLoosenTitle": "Allentare la passkey obbligatoria?",
+    "passkeyLoosenMessage": "Gli accessi non più interessati non sono più vincolati alla passkey obbligatoria: accedono di nuovo con il loro secondo fattore abituale.",
+    "passkeyLoosenConfirm": "Allenta"
   },
   "access": {
     "title": "Chi ha accesso",
