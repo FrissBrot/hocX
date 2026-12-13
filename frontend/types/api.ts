@@ -94,6 +94,10 @@ export type CircleMember = {
   system_key: RoleRef["system_key"];
   /** Ohne «Sitzungen ansehen» (meetings.read): liest erst mit diesem Recht */
   lacks_read: boolean;
+  /** 1.16 (L1): aus der Quelle des Kreises (Liste), in der Verwaltung nicht einzeln änderbar */
+  from_source?: boolean;
+  /** 1.16 (L1): Person ohne Login - geführt, beim Lesen ohne Wirkung */
+  lacks_login?: boolean;
 };
 
 /** Kreis / Lesekreis (1.15, K2) */
@@ -111,6 +115,68 @@ export type CircleRead = {
   members: CircleMember[];
   protocol_count: number;
   template_count: number;
+  /** 1.16 (L1): Quelle der Mitglieder (Liste); null = nur von Hand. Ohne Kreis-Recht nur Art und Listenname. */
+  source?: CircleSourceRead | null;
+  /** Gruppenliste: Eintrag, aus dem der Kreis stammt */
+  source_entry_id?: string | null;
+  /** Eingefrorene Kopie beim Abschluss (Paket L2): nicht wählbar */
+  frozen?: boolean;
+  frozen_at?: string | null;
+  frozen_from_id?: string | null;
+};
+
+/** Kreise aus Listen (1.16, L1, backend schemas/circle_source.py). Spalten über ihren Key. */
+export type CircleSourceKind = "list_column" | "list_entries";
+
+export type CircleSourceCircleRef = { id: string; name: string; archived: boolean; entry_id: string | null };
+
+export type CircleSourceRead = {
+  id: string;
+  kind: CircleSourceKind;
+  /** null = Quelle fehlt (Import ohne die Liste): die Kreise behalten die letzten Mitglieder */
+  list_id: string | null;
+  list_name: string | null;
+  person_column: string | null;
+  label_column: string | null;
+  filter_column: string | null;
+  filter_value: string | null;
+  missing: boolean;
+  last_synced_at: string | null;
+  circles: CircleSourceCircleRef[];
+};
+
+export type CircleSourcePerson = { id: string; display_name: string; lacks_read: boolean; lacks_login: boolean };
+
+export type CircleSourcePreview = {
+  circles: { name: string; entry_id: string | null; existing_circle_id: string | null; people: CircleSourcePerson[] }[];
+  people_count: number;
+  lacks_read_count: number;
+  lacks_login_count: number;
+  /** «N Personen können diese Liste bearbeiten» */
+  list_editor_count: number;
+};
+
+export type CircleSourceSyncResult = { circles: number; added: number; removed: number; created: number; archived: number };
+
+/** Eintrag im Reiter «Verlauf» eines Kreises (aus dem Audit-Log) */
+export type CircleHistoryEntry = {
+  at: string;
+  action: string;
+  actor_name: string | null;
+  /** Personen als public_id */
+  added: string[];
+  removed: string[];
+  reason: string | null;
+  details: Record<string, unknown>;
+};
+
+/** Kennzeichen an einer Liste (GET /api/list-circle-bindings): steuert diese Kreise */
+export type ListCircleBinding = {
+  list_id: string;
+  circles: CircleSourceCircleRef[];
+  /** Spalten-Keys, die eine Quelle benutzt (Löschen/Typwechsel gesperrt) */
+  columns: string[];
+  requires_mfa: boolean;
 };
 
 /** Vorschau-Endpunkt der Benutzerverwaltung - «Ansehen als …» (Plan «Berechtigungen», Phase 7), nur lesend */
@@ -2343,6 +2409,10 @@ export type ProtocolSummary = {
   tenant_id?: string;
   /** Lesekreis (1.15, K2): nur Mitglieder lesen, und erst abgeschlossen; null = bisherige Regel */
   reading_circle_id?: string | null;
+  /** 1.16 (L2): Stand der eingefrorenen Listen-Mitglieder beim Abschluss (nur wenn das Backend es liefert) */
+  reading_circle_frozen_at?: string | null;
+  /** 1.16 (L2): Name des Lesekreises (auch eines eingefrorenen Stands; nur wer Kreise zur Auswahl sieht) */
+  reading_circle_name?: string | null;
   /** Klassifizierung (1.15, K3): gewählte Stufe und Mindeststufe aus dem Inhalt; wirksam = Maximum */
   classification?: number;
   classification_min?: number;

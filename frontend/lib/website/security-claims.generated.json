@@ -2590,10 +2590,10 @@
       "slot": "detail",
       "status": "vorhanden",
       "text": {
-        "de": "Lesekreise können ihre Mitglieder aus einer Liste übernehmen. Die Bindung legt nur an, wer Lesekreise verwaltet. Wer eine solche Liste bearbeitet, braucht eine mit dem zweiten Faktor bestätigte Sitzung, kann sich nicht selbst in einen Kreis eintragen und keine grossen Gruppen auf einmal hinzufügen. Jede Änderung der Mitglieder wird protokolliert und den Verwaltenden gemeldet; eine gebundene Liste lässt sich nicht löschen",
-        "en": "Reading circles can take their members from a list. Only people who manage reading circles can set up the link. Anyone editing such a list needs a session confirmed with a second factor, cannot add themselves to a circle and cannot add large groups at once. Every change of members is logged and reported to the managers; a linked list cannot be deleted",
-        "fr": "Les cercles de lecture peuvent reprendre leurs membres d’une liste. Seules les personnes qui gèrent les cercles de lecture peuvent créer ce lien. Quiconque modifie une telle liste a besoin d’une session confirmée par un second facteur, ne peut pas s’ajouter lui-même à un cercle ni ajouter de grands groupes d’un coup. Chaque changement de membres est journalisé et signalé aux gestionnaires ; une liste liée ne peut pas être supprimée",
-        "it": "Le cerchie di lettura possono riprendere i loro membri da una lista. Solo chi gestisce le cerchie di lettura può creare il collegamento. Chi modifica una tale lista ha bisogno di una sessione confermata con un secondo fattore, non può aggiungersi da solo a una cerchia né aggiungere grandi gruppi in una volta. Ogni modifica dei membri viene registrata e segnalata a chi gestisce; una lista collegata non si può eliminare"
+        "de": "Lesekreise können ihre Mitglieder aus einer Liste übernehmen. Die Bindung legt nur an, wer Lesekreise verwaltet. Wer eine solche Liste bearbeitet, braucht eine mit dem zweiten Faktor bestätigte Sitzung, kann sich nicht selbst in einen Kreis eintragen und keine grossen Gruppen auf einmal hinzufügen. Jede Änderung der Mitglieder wird protokolliert und den Verwaltenden gemeldet; eine gebundene Liste lässt sich nicht löschen; beim Abschluss eines Protokolls hält hocX fest, wer aus der Liste dazugehört, spätere Listenänderungen öffnen abgeschlossene Protokolle nicht für neue Personen",
+        "en": "Reading circles can take their members from a list. Only people who manage reading circles can set up the link. Anyone editing such a list needs a session confirmed with a second factor, cannot add themselves to a circle and cannot add large groups at once. Every change of members is logged and reported to the managers; a linked list cannot be deleted; when minutes are completed, hocX records who belongs to the circle via the list, and later list changes do not open completed minutes to new people",
+        "fr": "Les cercles de lecture peuvent reprendre leurs membres d’une liste. Seules les personnes qui gèrent les cercles de lecture peuvent créer ce lien. Quiconque modifie une telle liste a besoin d’une session confirmée par un second facteur, ne peut pas s’ajouter lui-même à un cercle ni ajouter de grands groupes d’un coup. Chaque changement de membres est journalisé et signalé aux gestionnaires ; une liste liée ne peut pas être supprimée ; à la clôture, hocX fige les membres issus de la liste pour ce procès-verbal",
+        "it": "Le cerchie di lettura possono riprendere i loro membri da una lista. Solo chi gestisce le cerchie di lettura può creare il collegamento. Chi modifica una tale lista ha bisogno di una sessione confermata con un secondo fattore, non può aggiungersi da solo a una cerchia né aggiungere grandi gruppi in una volta. Ogni modifica dei membri viene registrata e segnalata a chi gestisce; una lista collegata non si può eliminare; alla conclusione di un verbale hocX fissa chi fa parte della cerchia tramite la lista, e le modifiche successive della lista non aprono i verbali conclusi a nuove persone"
       },
       "evidence": [
         {
@@ -2620,6 +2620,16 @@
           "type": "test",
           "path": "backend/tests/test_circle_sources.py",
           "label": "test_foreign_list_circle_and_source_are_not_found"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/services/circle_freeze.py",
+          "label": "def freeze_protocol"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_circle_freeze.py",
+          "label": "test_close_freezes_list_members_and_later_list_changes_do_not_reach_back"
         }
       ]
     },

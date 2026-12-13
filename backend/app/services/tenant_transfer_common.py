@@ -183,6 +183,17 @@ explicitly. A call site can still legitimately set the real, freshly-computed sc
 file bytes through ClamAV) - `overrides` is applied after this loop and wins."""
 
 
+# Spalten der Klassifizierung (1.15): Stufe 0..2, vom Modell ClassificationMixin bzw. protocol
+CLASSIFICATION_COLUMNS = ("classification", "classification_min", "classification_content")
+
+
+def _check_classification(model: type, column: Any, raw: Any) -> None:
+    """Ein ungültiger Stufenwert im Archiv weist den Import ab: nie still herabstufen (Standard
+    «intern») und nie einen Wert ausserhalb 0..2 in die Datenbank schreiben."""
+    if raw is None or isinstance(raw, bool) or not isinstance(raw, int) or not 0 <= raw <= 2:
+        raise ValueError(f"Ungültige Klassifizierungsstufe in {model.__tablename__}.{column.key}: {raw!r}")
+
+
 def build_row(model: type, data: dict[str, Any], overrides: dict[str, Any] | None = None) -> Any:
     """Builds a new, unattached ORM instance from an exported row dict.
 
@@ -204,6 +215,9 @@ def build_row(model: type, data: dict[str, Any], overrides: dict[str, Any] | Non
             values[column.key] = FORCED_SECURE_DEFAULTS[column.key]
             continue
         if column.key in data:
+            if column.key in CLASSIFICATION_COLUMNS:
+                # fehlt der Wert (ältere Exporte), gilt der Standard der Spalte
+                _check_classification(model, column, data[column.key])
             values[column.key] = coerce_value(column, data[column.key])
     if overrides:
         values.update(overrides)

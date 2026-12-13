@@ -13,6 +13,10 @@ Wirkung auf das Lesen: ``services/protocol_read_scope.py``; Daten und Regeln:
 
 Kreise aus Listen (1.16, Paket L1, ``services/circle_source_service.py``): Binden, Lösen, Kreis-Sätze
 aus Gruppenlisten, Vorschau, Abgleich und Verlauf nur mit ``reading_circles.manage`` (MFA-pflichtig).
+
+Eingefrorene Stände (1.16, Paket L2, ``services/circle_freeze.py``): Stände eines Kreises ansehen und
+Personen nachträglich zulassen/entfernen nur mit ``reading_circles.manage``; den Lesekreis eines
+Protokolls samt «Stand vom» sieht, wer Kreise zur Auswahl sieht und das Protokoll lesen darf.
 """
 from __future__ import annotations
 
@@ -42,10 +46,14 @@ from app.schemas.reading_circle import (
     CircleMembersUpdate,
     CircleRead,
     CircleUpdate,
+    FrozenMemberAdmit,
+    FrozenStateProtocol,
+    FrozenStateRead,
+    ProtocolReadingCircleRead,
     ReadingCircleAssignment,
 )
 from app.schemas.template import TemplateRead
-from app.services import circle_source_service, public_id_service, reading_circle_service
+from app.services import circle_freeze, circle_source_service, public_id_service, reading_circle_service
 from app.services.access_service import FINAL_PROTOCOL_STATUS, AccessService
 
 router = APIRouter()
@@ -127,7 +135,7 @@ def set_protocol_reading_circle(protocol_id: uuid.UUID, payload: ReadingCircleAs
     access_service.ensure_can_read_protocol(db, user, protocol.id)
     if protocol.status == FINAL_PROTOCOL_STATUS and protocol.reading_circle_id is not None:
         current = db.scalar(select(Circle.public_id).where(Circle.id == protocol.reading_circle_id, Circle.tenant_id == protocol.tenant_id))
-        if payload.circle_id != current:
+        if payload.circle_id != current and not circle_freeze.is_origin_of(db, protocol.tenant_id, protocol.reading_circle_id, payload.circle_id):
             # Den Kreis eines abgeschlossenen Protokolls entfernen oder tauschen kann den Leserkreis
             # erweitern: nur wer Kreise verwaltet (MFA), nicht jede Protokollführung
             require_permission(user, P.READING_CIRCLES_MANAGE)
@@ -227,3 +235,75 @@ def reading_circle_history(circle_id: uuid.UUID, db: Session = Depends(get_db), 
     require_permission(user, P.READING_CIRCLES_MANAGE)
     circle = reading_circle_service.get_circle(db, user.current_tenant_id, circle_id)
     return circle_source_service.history(db, circle)
+
+
+# ── Eingefrorene Stände (1.16, Paket L2) ──────────────────────────────────────────────────────
+
+
+def _without_members(circle: CircleRead) -> CircleRead:
+    return circle.model_copy(update={
+        "members": [],
+        "source": circle.source.model_copy(update={"circles": [], "person_column": None, "label_column": None,
+                                                   "filter_column": None, "filter_value": None}) if circle.source else None,
+    })
+
+
+@router.get("/protocols/{protocol_id}/reading-circle", response_model=ProtocolReadingCircleRead)
+def get_protocol_reading_circle(protocol_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Lesekreis eines Protokolls für den Protokoll-Kopf: bei einem abgeschlossenen Protokoll mit
+    Liste der eingefrorene Stand («Stand vom …») und sein Ursprungskreis. Nur lesend; Mitglieder
+    nur für Kreis-Verwaltende (wie die Kreisliste)."""
+    require_any_permission(user, P.READING_CIRCLES_MANAGE, P.TEMPLATES_MANAGE, P.MEETINGS_EDIT)
+    protocol = public_id_service.get_by_public_id(db, Protocol, protocol_id, tenant_id=user.current_tenant_id)
+    if protocol is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Protocol not found")
+    access_service.ensure_can_read_protocol(db, user, protocol.id)
+    circle = db.scalar(select(Circle).where(Circle.id == protocol.reading_circle_id, Circle.tenant_id == protocol.tenant_id)) \
+        if protocol.reading_circle_id is not None else None
+    if circle is None:
+        return ProtocolReadingCircleRead()
+    read = reading_circle_service.read_circle(db, circle)
+    if not user.can(P.READING_CIRCLES_MANAGE):
+        read = _without_members(read)
+    origin = circle_freeze.origin_of(db, circle) or circle
+    return ProtocolReadingCircleRead(
+        circle=read, frozen=circle.frozen_from_id is not None, frozen_at=circle.frozen_at,
+        origin_id=origin.public_id, origin_name=origin.name, origin_archived=origin.archived_at is not None,
+    )
+
+
+@router.get("/reading-circles/{circle_id}/frozen-states", response_model=list[FrozenStateRead])
+def list_frozen_states(circle_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Eingefrorene Stände eines Kreises (neueste zuerst) mit ihren Protokollen."""
+    require_permission(user, P.READING_CIRCLES_MANAGE)
+    circle = reading_circle_service.get_circle(db, user.current_tenant_id, circle_id)
+    return [_state(db, state) for state in circle_freeze.frozen_states(db, circle)]
+
+
+def _state(db: Session, state: Circle) -> FrozenStateRead:
+    return FrozenStateRead(
+        circle=reading_circle_service.read_circle(db, state),
+        protocols=[FrozenStateProtocol(id=pid, protocol_number=number) for pid, number in circle_freeze.protocol_numbers(db, state)],
+    )
+
+
+@router.post("/reading-circles/{circle_id}/frozen-members", response_model=FrozenStateRead)
+def admit_frozen_member(circle_id: uuid.UUID, payload: FrozenMemberAdmit, db: Session = Depends(get_db),
+                        user: CurrentUser = Depends(get_current_user)):
+    """Person nachträglich zu einem eingefrorenen Stand zulassen - gilt für alle Protokolle mit
+    diesem Stand (die Antwort nennt sie); auditiert."""
+    require_permission(user, P.READING_CIRCLES_MANAGE)
+    circle = reading_circle_service.get_circle(db, user.current_tenant_id, circle_id)
+    circle = circle_freeze.admit_member(db, user, circle, payload.person_id)
+    return _state(db, circle)
+
+
+@router.delete("/reading-circles/{circle_id}/frozen-members/{person_id}", response_model=FrozenStateRead)
+def remove_frozen_member(circle_id: uuid.UUID, person_id: uuid.UUID, db: Session = Depends(get_db),
+                         user: CurrentUser = Depends(get_current_user)):
+    """Feste Person aus einem eingefrorenen Stand entfernen (auditiert). Von Hand im Ursprung
+    eingetragene Personen: 409 ``circle_member_live`` (dort entfernen)."""
+    require_permission(user, P.READING_CIRCLES_MANAGE)
+    circle = reading_circle_service.get_circle(db, user.current_tenant_id, circle_id)
+    circle = circle_freeze.remove_member(db, user, circle, person_id)
+    return _state(db, circle)

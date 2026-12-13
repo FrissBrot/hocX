@@ -805,8 +805,13 @@
     "saveFailed": "Le cercle de lecture n'a pas pu être enregistré.",
     "loadFailed": "Les cercles de lecture n'ont pas pu être chargés.",
     "apiErrors": {
-      "circle_archived": "Un cercle de lecture archivé ne peut plus être choisi."
-    }
+      "circle_archived": "Un cercle de lecture archivé ne peut plus être choisi.",
+      "circle_frozen": "Cet état du cercle de lecture est figé et ne peut pas être choisi ici."
+    },
+    "fromListOption": "{name} (de la liste)",
+    "chipFromList": "Cercle de lecture : {name} · de la liste",
+    "chipFrozen": "Cercle de lecture : {name} · état au {date}",
+    "chipFrozenOnly": "Cercle de lecture · état au {date}"
   },
   "classification": {
     "open": "Classification : {level} – détails",

@@ -1364,7 +1364,10 @@ class ProtocolService:
             return False
         source_level = max(int(source.classification), int(source.classification_min))
         target_level = max(int(target.classification), int(target.classification_min))
-        return source.reading_circle_id == target.reading_circle_id and source_level <= target_level
+        # Eingefrorener Stand (1.16, L2) zählt wie sein Ursprungskreis
+        from app.services import circle_freeze
+
+        return circle_freeze.same_lineage(db, target.tenant_id, source.reading_circle_id, target.reading_circle_id) and source_level <= target_level
 
     def _previous_block_payloads(self, db: Session, *, protocol_element_id: int) -> dict[tuple[int, str, int | None], dict]:
         rows = db.execute(
@@ -1630,6 +1633,8 @@ class ProtocolService:
         waren. Sonst bleibt am Block der neutrale Hinweis (predecessor_todos_hidden)."""
         db.flush()
         db.refresh(protocol, attribute_names=["reading_circle_id"])
+        from app.services import circle_freeze  # gleicher Kreis inkl. eingefrorener Stände (1.16, L2)
+
         new_level = int(protocol.classification)
         by_protocol: dict[int | None, bool] = {}
 
@@ -1643,7 +1648,7 @@ class ProtocolService:
                 by_protocol[source_id] = bool(
                     row is not None
                     and row.tenant_id == protocol.tenant_id
-                    and row.reading_circle_id == protocol.reading_circle_id
+                    and circle_freeze.same_lineage(db, protocol.tenant_id, row.reading_circle_id, protocol.reading_circle_id)
                     and max(int(row.classification), int(row.classification_min)) <= new_level
                 )
             return by_protocol[source_id] and bool(base(todo_id))
@@ -2982,6 +2987,10 @@ class ProtocolService:
             from app.services import event_attendance_service
 
             event_attendance_service.on_protocol_status(db, updated, previous_status, updated.status)
+            # Lesekreis mit Liste beim Abschluss einfrieren bzw. beim Wiedereröffnen freigeben (1.16, L2)
+            from app.services import circle_freeze
+
+            circle_freeze.on_protocol_status(db, updated, previous_status, updated.status, actor_user_id=notify_actor_id)
         try:
             db.commit()
         except Exception:

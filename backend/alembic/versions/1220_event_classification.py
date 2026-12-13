@@ -19,7 +19,7 @@ Stufenwechsel auf. Keine Datenänderung (Bestand bleibt «intern», Spalten-Defa
 vor dieser Version keine vertraulichen Termine im Suchtext).
 
 Revision ID: 1220_event_classification
-Revises: 1200_event_attendance
+Revises: 1210_circle_freeze
 Create Date: 2026-12-13
 """
 
@@ -29,7 +29,7 @@ from pathlib import Path
 from alembic import op
 
 revision = "1220_event_classification"
-down_revision = "1200_event_attendance"
+down_revision = "1210_circle_freeze"
 branch_labels = None
 depends_on = None
 
