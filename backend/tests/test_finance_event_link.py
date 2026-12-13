@@ -203,11 +203,24 @@ def test_document_export_of_the_settlement_contains_only_event_bookings(db):
     admin = make_current_user(tenant.id, role="admin")
     _create(db, kassier, account, "-33.30", event=camp, description="Lagerhaus")
     _create(db, kassier, account, "-44.40", description="Anderes")
-    body = document_routes.FormatExportRequest(
+    plain = document_routes.FormatExportRequest(
         document_type="transactions", format="csv", encrypt=False, params={"event_id": str(camp.public_id)},
     )
+    # Abrechnung = mandantenweite Finanzdaten = «vertraulich»: nur verschlüsselt (K8)
+    with pytest.raises(HTTPException) as unencrypted:
+        document_routes.export_document_format(body=plain, db=db, user=admin)
+    assert unencrypted.value.status_code == 409 and unencrypted.value.detail["code"] == "export_encryption_required"
+    import io
+    import uuid as _uuid
+
+    import pyzipper
+
+    password = "k8-" + _uuid.uuid4().hex
+    body = plain.model_copy(update={"encrypt": True, "encryption": "zip", "password": password})
     response = document_routes.export_document_format(body=body, db=db, user=admin)
-    content = response.body.decode("utf-8-sig")
+    with pyzipper.AESZipFile(io.BytesIO(response.body)) as archive:
+        archive.setpassword(password.encode())
+        content = archive.read(archive.namelist()[0]).decode("utf-8-sig")
     assert "Lagerhaus" in content
     assert "Anderes" not in content
 

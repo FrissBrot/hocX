@@ -728,7 +728,6 @@
     "draftConflict": "La bozza locale delle note della seduta non è stata ripresa perché nel frattempo qualcun altro ha modificato le note. Viene mostrata la versione attuale.",
     "draftConflictApply": "Usa la mia bozza",
     "duePlaceholder": "Scadenza…",
-    "nextSession": "Prossimo incontro",
     "noDueDate": "Nessuna scadenza",
     "notesPlaceholder": "Note per la seduta…",
     "notesTitle": "Note della seduta",

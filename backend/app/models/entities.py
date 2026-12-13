@@ -1373,6 +1373,10 @@ class DocumentRegistry(Base):
     title_overridden: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
     # Je Seite ein gesalzener Fingerabdruck des Texts (documents/page_fingerprints.py, Prüfseite)
     page_fingerprints: Mapped[list[str] | None] = mapped_column(ARRAY(Text))
+    # Klassifizierung beim Erzeugen (Migration 1240, K8): ab «vertraulich» zeigt die Prüfseite nur
+    # «echt», ohne Titel, Status, Version und Datum; die View nimmt zusätzlich die aktuelle Stufe
+    # von Export und Protokoll (Maximum)
+    classification: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("1"), default=1)
 
 
 class IdentityVerificationRequest(Base):
@@ -2766,6 +2770,9 @@ class TodoFine(Base, TimestampMixin, UpdatedAtMixin):
     participant_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
     participant_name_snapshot: Mapped[str] = mapped_column(Text, nullable=False)
     task_snapshot: Mapped[str] = mapped_column(Text, nullable=False)
+    # Eigene Stufe der Busse (Migration 1240, K8): Stufe der Pendenz beim Erzeugen, beim Löschen der
+    # Pendenz deren letzte Stufe (Trigger) - die Busse behält sie, auch ohne Pendenz
+    classification: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("1"), default=1)
     rule_name_snapshot: Mapped[str | None] = mapped_column(Text)
     tariff_name_snapshot: Mapped[str | None] = mapped_column(Text)
     due_date: Mapped[date] = mapped_column(Date, nullable=False)
