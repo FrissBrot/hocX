@@ -90,6 +90,8 @@ class VerifyResult(BaseModel):
     # Prüf-Domain des ausstellenden Mandanten (z. B. verify.verein.ch): die Prüfseite leitet
     # dorthin weiter. Nur gesetzt, wenn der Mandant Name und Logo freigegeben hat (View 0126).
     verify_domain: str | None = None
+    # Vertrauliches Dokument (Migration 1240, K8): nur «echt», ohne Titel, Status, Version und Datum
+    confidential: bool | None = None
     # Veränderte Datei (found=false), über die Dokument-ID zugeordnet (Migration 0185). Dann sind
     # die Angaben oben gesetzt (Titel nur mit freigegebener Anzeige), dazu der Seitenvergleich:
     # page_count = Seiten des Originals, changed_pages = abweichende Seiten (ab 1). Beide fehlen

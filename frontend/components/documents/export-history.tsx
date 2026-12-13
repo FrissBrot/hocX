@@ -10,6 +10,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { DataTable } from "@/components/ui/data-table";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { browserApiBaseUrl } from "@/lib/api/client";
+import { protectedDownloadHref } from "@/lib/protected-download";
 import { apiErrorMessage, DocumentExport, DocumentTypeInfo, listExports, studioApi } from "@/lib/documents/api";
 import { formatDateTime } from "@/lib/utils/format";
 import { Select } from "@/components/ui/select";
@@ -18,6 +19,7 @@ const PAGE_SIZE = 25;
 
 export function ExportHistory() {
   const t = useTranslations("documentStudio");
+  const tProtected = useTranslations("common.protectedDownload");
   const locale = useLocale();
   const [rows, setRows] = useState<DocumentExport[] | null>(null);
   const [types, setTypes] = useState<DocumentTypeInfo[]>([]);
@@ -98,9 +100,20 @@ export function ExportHistory() {
             </td>
             <td>
               {row.content_url ? (
-                <a className="button-secondary" href={`${browserApiBaseUrl}${row.content_url}`} target="_blank" rel="noopener noreferrer">
-                  {t("exports.open")}
-                </a>
+                <span className="studio-export-actions">
+                  <a className="button-secondary" href={`${browserApiBaseUrl}${row.content_url}`} target="_blank" rel="noopener noreferrer">
+                    {t("exports.open")}
+                  </a>
+                  {/* Klassifizierung K8: vertrauliche PDFs nur verschlüsselt speichern */}
+                  {(row.classification ?? 1) >= 2 && row.generated_file_id ? (
+                    <a
+                      className="button-secondary button-ghost"
+                      href={protectedDownloadHref(`/api/stored-files/${row.generated_file_id}/protected-download`, `${row.title ?? row.short_id}.pdf`)}
+                    >
+                      {tProtected("exportButton")}
+                    </a>
+                  ) : null}
+                </span>
               ) : (
                 <span className="muted">{t("exports.fileExpired")}</span>
               )}

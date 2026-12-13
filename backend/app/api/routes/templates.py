@@ -1,4 +1,5 @@
 import uuid
+from datetime import date
 from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
@@ -37,6 +38,8 @@ from app.services.audit_service import AuditService
 from app.services.element_definition_service import ElementDefinitionService, FineListPermissionError
 from app.services.access_service import AccessService
 from app.services.template_element_service import TemplateElementService
+from app.services.protocol_service import ProtocolService
+from app.services.template_patterns import DEFAULT_PROTOCOL_NUMBER_PATTERN, DEFAULT_TITLE_PATTERN, PLACEHOLDERS, unknown_placeholders
 from app.services.template_service import TemplateService
 from app.services.setup import template_presets
 from app.schemas.base import reject_nul_characters
@@ -72,6 +75,23 @@ def _get_element_definition_or_404(db: Session, element_definition_id: uuid.UUID
     return definition
 
 
+def _reject_unknown_placeholders(values: dict[str, str | None], stored: Template | None = None) -> None:
+    """422, wenn ein neu gesetztes Muster einen Platzhalter enthält, den hocX nicht kennt (sonst
+    stünde er wörtlich in Nummer oder Titel). Unverändert gespeicherte Altwerte bleiben erlaubt,
+    damit Speichern anderer Felder nicht an einem alten Muster scheitert (keine Migration)."""
+    for field, value in values.items():
+        if stored is not None and value == getattr(stored, field):
+            continue
+        unknown = unknown_placeholders(value)
+        if unknown:
+            raise HTTPException(
+                status_code=422,
+                detail={"code": "unknown_placeholder", "field": field, "token": unknown[0]["token"],
+                        "suggestion": unknown[0]["suggestion"],
+                        "message": f"Unbekannter Platzhalter {unknown[0]['token']}"},
+            )
+
+
 @router.get("/templates", response_model=list[TemplateRead])
 def list_templates(
     q: str | None = Query(default=None),
@@ -97,6 +117,7 @@ def create_template(
     user: CurrentUser = Depends(get_current_user),
 ):
     require_permission(user, P.TEMPLATES_MANAGE)
+    _reject_unknown_placeholders({"protocol_number_pattern": payload.protocol_number_pattern, "title_pattern": payload.title_pattern})
     try:
         return service.create_template(db, payload, tenant_id=user.current_tenant_id, created_by=user.user_id)
     except ValueError as exc:
@@ -147,6 +168,82 @@ def create_template_from_preset(
     return template
 
 
+class TemplatePatternPreview(BaseModel):
+    """Vorschau im Vorlagen-Dialog (1.16). ``protocol_number``/``title``: was die übergebenen
+    Muster für das nächste Protokoll ergeben (None bei leerem Muster). ``suggested_*``: das
+    Standardmuster «Pro Zyklus» für neue Vorlagen und was es hier ergäbe (Knopf «Übernehmen»).
+    ``sensitive_internal_allowed``: erlaubt die Organisation die Ausnahme «trotzdem intern»?
+    (Der Dialog sperrt sonst den Schalter, statt erst beim Speichern zu scheitern.)"""
+
+    protocol_date: date
+    protocol_number: str | None = None
+    title: str | None = None
+    suggested_protocol_number_pattern: str
+    suggested_title_pattern: str
+    suggested_protocol_number: str | None = None
+    suggested_title: str | None = None
+    sensitive_internal_allowed: bool
+    # Beispielwert je Platzhalter (Schlüssel ohne Klammern, z. B. "n_cycle": "3")
+    placeholders: dict[str, str] = Field(default_factory=dict)
+    # Unbekannte Platzhalter je Feld mit Vorschlag (der Dialog markiert das Feld sofort)
+    unknown_protocol_number_placeholders: list[dict[str, str | None]] = Field(default_factory=list)
+    unknown_title_placeholders: list[dict[str, str | None]] = Field(default_factory=list)
+
+
+@router.get("/templates/pattern-preview", response_model=TemplatePatternPreview)
+def preview_template_patterns(
+    template_id: uuid.UUID | None = None,
+    name: str | None = Query(default=None, max_length=200),
+    cycle_config_id: uuid.UUID | None = None,
+    protocol_number_pattern: str | None = Query(default=None, max_length=500),
+    title_pattern: str | None = Query(default=None, max_length=500),
+    protocol_date: date | None = None,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Vorschau der Muster im Vorlagen-Dialog, nur lesend (GET, kein Schreiben, keine Sperre).
+
+    Die Zähler kommen aus den Protokollen der Vorlage ``template_id`` (ohne: neue Vorlage, alles
+    ab 1). Die übrigen Parameter sind die noch ungespeicherten Werte im Dialog: ``name`` für
+    ``{vorlage}`` (Standard: gespeicherter Name), ``cycle_config_id`` für den Zyklus (fehlt er,
+    rechnet die Vorschau ohne Zyklus, also im Kalenderjahr). Alles ist auf den Mandanten des
+    Aufrufers beschränkt; fremde Vorlagen und Zyklen antworten mit 404."""
+    require_permission(user, P.TEMPLATES_MANAGE)
+    template = _get_template_or_404(db, template_id, user) if template_id is not None else None
+    cycle_id = None
+    if cycle_config_id is not None:
+        cycle_id = public_id_service.resolve_internal_id(db, CycleConfig, cycle_config_id, tenant_id=user.current_tenant_id)
+        if cycle_id is None:
+            raise HTTPException(status_code=404, detail="Cycle config not found")
+    day = protocol_date or date.today()
+    rendered = ProtocolService().preview_patterns(
+        db,
+        tenant_id=user.current_tenant_id,
+        template=template,
+        template_name=(name if name is not None else (template.name if template else "")),
+        patterns={
+            "protocol_number": protocol_number_pattern,
+            "title": title_pattern,
+            "suggested_protocol_number": DEFAULT_PROTOCOL_NUMBER_PATTERN,
+            "suggested_title": DEFAULT_TITLE_PATTERN,
+            **{f"placeholder:{token}": f"[{token}]" for token in PLACEHOLDERS},
+        },
+        protocol_date=day,
+        cycle_config_id=cycle_id,
+    )
+    placeholders = {key.removeprefix("placeholder:"): rendered.pop(key) or "" for key in list(rendered) if key.startswith("placeholder:")}
+    return TemplatePatternPreview(
+        protocol_date=day,
+        placeholders=placeholders,
+        unknown_protocol_number_placeholders=unknown_placeholders(protocol_number_pattern),
+        unknown_title_placeholders=unknown_placeholders(title_pattern),
+        suggested_protocol_number_pattern=DEFAULT_PROTOCOL_NUMBER_PATTERN,
+        suggested_title_pattern=DEFAULT_TITLE_PATTERN,
+        sensitive_internal_allowed=content_access.tenant_allows_sensitive_internal(db, user.current_tenant_id),
+        **rendered,
+    )
+
+
 @router.get("/templates/{template_id}", response_model=TemplateRead)
 def get_template(template_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     require_permission(user, P.MEETINGS_READ)
@@ -164,6 +261,10 @@ def patch_template(
 ):
     require_permission(user, P.TEMPLATES_MANAGE)
     existing = _get_template_or_404(db, template_id, user)
+    _reject_unknown_placeholders(
+        {field: getattr(payload, field) for field in ("protocol_number_pattern", "title_pattern") if field in payload.model_fields_set},
+        stored=existing,
+    )
     exception_before = bool(existing.sensitive_content_internal)
     exception_after = payload.sensitive_content_internal if "sensitive_content_internal" in payload.model_fields_set else None
     if exception_after is None and "sensitive_content_internal" in payload.model_fields_set:

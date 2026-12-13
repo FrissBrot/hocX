@@ -18,6 +18,7 @@ import { browserApiFetch } from "@/lib/api/client";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { TemplateFineTariffModal } from "@/components/template/template-fine-tariff-modal";
+import { TemplateSettingsModal } from "@/components/template/template-settings-modal";
 import { useFinesEnabled } from "@/lib/fines";
 import { SessionDesignView } from "@/components/template/session-design-view";
 import { templateDisplayName } from "@/components/documents/studio-labels";
@@ -42,10 +43,6 @@ import {
   TemplateSummary,
 } from "@/types/api";
 import { Select } from "@/components/ui/select";
-import { apiErrorMessage } from "@/lib/api/error-message";
-import { ReadingCircleManageLink, ReadingCircleSelect, useReadingCircles } from "@/components/reading-circles/reading-circle-select";
-import { TemplateAttendanceDefaultsFields } from "@/components/attendance/template-attendance-defaults";
-import type { CircleRef, TemplateAttendanceDefaults } from "@/lib/attendance/api";
 
 type TemplateBuilderProps = {
   initialTemplates: TemplateSummary[];
@@ -70,6 +67,8 @@ type TemplateEditorProps = {
   canManage?: boolean;
   /** Link «Lesekreise verwalten» beim Standard-Lesekreis (reading_circles.manage, 1.15) */
   canManageReadingCircles?: boolean;
+  /** Link «Zugriff › Sicherheit» im Vorlagen-Dialog (Seite verlangt access.manage) */
+  canOpenSecuritySettings?: boolean;
   knownEventTags?: string[];
 };
 
@@ -456,6 +455,7 @@ export function TemplateBuilder({ initialTemplates, availableCycleConfigs, canMa
               <span className="field-help">{t("titlePatternHelp")}</span>
             </label>
           </div>
+          <p className="field-help">{t("patternDefaultHelp")}</p>
           {showsCycleField(availableCycleConfigs, form.cycle_config_id, { isNew: true }) ? (
           <label className="field-stack">
               <span className="field-label">{t("cycleLabel")}</span>
@@ -556,6 +556,7 @@ export function TemplateEditor({
   canConfigureFines = true,
   canManage = true,
   canManageReadingCircles = false,
+  canOpenSecuritySettings = false,
   knownEventTags = [],
 }: TemplateEditorProps) {
   const router = useRouter();
@@ -563,50 +564,13 @@ export function TemplateEditor({
   const t = useTranslations("templates.editor");
   const tStudio = useTranslations("templates.studio");
   const tDocuments = useTranslations("documentStudio");
-  const tReadingCircle = useTranslations("protocols.readingCircle");
   const showToast = useToast();
   const { tagConfig } = useTagConfig();
   const [view, setView] = useState<StudioView>("editor");
   const [template, setTemplate] = useState(initialTemplate);
   const [elements, setElements] = useState(initialElements);
-  const [templateMeta, setTemplateMeta] = useState({
-    name: initialTemplate.name,
-    description: initialTemplate.description ?? "",
-    status: initialTemplate.status,
-    next_event_id: initialTemplate.next_event_id ? String(initialTemplate.next_event_id) : "",
-    last_event_id: initialTemplate.last_event_id ? String(initialTemplate.last_event_id) : "",
-    todo_due_event_tag: initialTemplate.todo_due_event_tag ?? "",
-    protocol_number_pattern: initialTemplate.protocol_number_pattern ?? "",
-    title_pattern: initialTemplate.title_pattern ?? "",
-    auto_create_next_protocol: Boolean(initialTemplate.auto_create_next_protocol),
-    cycle_config_id: initialTemplate.cycle_config_id ? String(initialTemplate.cycle_config_id) : "",
-  });
   const [showParticipantModal, setShowParticipantModal] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
-  // Standard-Lesekreis (1.15, K2): eigener Endpunkt, gespeichert mit «Vorlage speichern»
-  const [readingCircleId, setReadingCircleId] = useState<string | null>(initialTemplate.default_reading_circle_id ?? null);
-  const { circles: readingCircles } = useReadingCircles(canManage && showSettingsModal);
-  // Anwesenheit pro Termin (1.16): Vorgaben der Vorlage, geladen beim Öffnen der Einstellungen
-  const tAttendance = useTranslations("templates.attendanceDefaults");
-  const [attendanceDefaults, setAttendanceDefaults] = useState<TemplateAttendanceDefaults | null>(null);
-  const [attendanceLoaded, setAttendanceLoaded] = useState<TemplateAttendanceDefaults | null>(null);
-  const [invitationCircles, setInvitationCircles] = useState<CircleRef[] | null>(null);
-  useEffect(() => {
-    if (!showSettingsModal) return;
-    let cancelled = false;
-    browserApiFetch<TemplateAttendanceDefaults>(`/api/templates/${template.id}/attendance-defaults`)
-      .then((loaded) => { if (!cancelled) { setAttendanceDefaults(loaded); setAttendanceLoaded(loaded); } })
-      .catch(() => { if (!cancelled) setAttendanceDefaults(null); });
-    browserApiFetch<CircleRef[]>("/api/attendance/circles")
-      .then((loaded) => { if (!cancelled) setInvitationCircles(loaded); })
-      .catch(() => { if (!cancelled) setInvitationCircles([]); });
-    return () => { cancelled = true; };
-  }, [showSettingsModal, template.id]);
-  // Klassifizierung (1.15, K3): Standardstufe neuer Protokolle und Ausnahme für Bussen/Personaldaten
-  const tClassification = useTranslations("protocols.classification");
-  const tLevel = useTranslations("common.classification");
-  const [templateLevel, setTemplateLevel] = useState<number>(initialTemplate.classification ?? 1);
-  const [sensitiveInternal, setSensitiveInternal] = useState<boolean>(Boolean(initialTemplate.sensitive_content_internal));
   const [showFineTariffModal, setShowFineTariffModal] = useState(false);
   // Bussen ausgeschaltet (1.15): kein Bussentarif-Knopf, keine Bussenliste in Bausteinen
   const finesOn = useFinesEnabled();
@@ -1070,57 +1034,6 @@ export function TemplateEditor({
       (assignment) => assignment.participant_id === participantId
     );
   }
-  async function saveTemplate(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    try {
-      let updated = await browserApiFetch<TemplateSummary>(`/api/templates/${template.id}`, {
-        method: "PATCH",
-        body: JSON.stringify({
-          name: templateMeta.name,
-          description: templateMeta.description || null,
-          status: templateMeta.status,
-          next_event_id: templateMeta.next_event_id ? templateMeta.next_event_id : null,
-          last_event_id: templateMeta.last_event_id ? templateMeta.last_event_id : null,
-          todo_due_event_tag: templateMeta.todo_due_event_tag || null,
-          protocol_number_pattern: templateMeta.protocol_number_pattern || null,
-          title_pattern: templateMeta.title_pattern || null,
-          auto_create_next_protocol: templateMeta.auto_create_next_protocol,
-          cycle_config_id: templateMeta.cycle_config_id ? templateMeta.cycle_config_id : null,
-        })
-      });
-      const classificationChanges: Record<string, number | boolean> = {};
-      if (canManage && templateLevel !== (template.classification ?? 1)) classificationChanges.classification = templateLevel;
-      if (canManage && sensitiveInternal !== Boolean(template.sensitive_content_internal)) classificationChanges.sensitive_content_internal = sensitiveInternal;
-      if (Object.keys(classificationChanges).length > 0) {
-        // Eigener Aufruf: tiefer setzen bzw. Ausnahme einschalten verlangt Bestätigung (Step-up)
-        updated = await browserApiFetch<TemplateSummary>(`/api/templates/${template.id}`, {
-          method: "PATCH",
-          body: JSON.stringify(classificationChanges),
-          stepUpDescription: tClassification("templateStepUp"),
-        });
-      }
-      if (canManage && readingCircleId !== (template.default_reading_circle_id ?? null)) {
-        updated = await browserApiFetch<TemplateSummary>(`/api/templates/${template.id}/reading-circle`, {
-          method: "PUT",
-          body: JSON.stringify({ circle_id: readingCircleId }),
-        });
-      }
-      if (attendanceDefaults && JSON.stringify(attendanceDefaults) !== JSON.stringify(attendanceLoaded)) {
-        try {
-          await browserApiFetch(`/api/templates/${template.id}/attendance-defaults`, { method: "PUT", body: JSON.stringify(attendanceDefaults) });
-        } catch {
-          showToast(tAttendance("saveFailed"), "error");
-        }
-      }
-      setTemplate(updated);
-      showToast(t("templateSavedToast"), "success");
-      setShowSettingsModal(false);
-      router.refresh();
-    } catch (error) {
-      showToast(apiErrorMessage(error, tClassification, "apiErrors", error instanceof Error ? error.message : t("templateSaveFailed")), "error");
-    }
-  }
-
   async function persistTemplateOrder(nextOrdered: TemplateElement[], successMessage: string) {
     const seq = ++templateOrderSeqRef.current;
     const previousElements = elements;
@@ -1186,9 +1099,9 @@ export function TemplateEditor({
         <div className="session-studio-header-text">
           <div className="session-studio-title-row">
             <h1 className="page-title">{template.name}</h1>
-            {templateMeta.protocol_number_pattern ? (
+            {template.protocol_number_pattern ? (
               <span className="session-studio-pattern" title={tStudio("numberPattern")}>
-                {templateMeta.protocol_number_pattern}
+                {template.protocol_number_pattern}
               </span>
             ) : null}
           </div>
@@ -1253,114 +1166,22 @@ export function TemplateEditor({
         />
       ) : null}
 
-      <Modal
-        open={showSettingsModal}
-        onClose={() => setShowSettingsModal(false)}
-        title={t("settingsTitle")}
-        description={t("settingsDescription")}
-        size="wide"
-      >
-        <ModalSaveForm className="grid" onSubmit={saveTemplate}>
-          <label className="field-stack">
-            <span className="field-label">{t("nameLabel")}</span>
-            <input value={templateMeta.name} onChange={(event) => setTemplateMeta((current) => ({ ...current, name: event.target.value }))} />
-          </label>
-          <label className="field-stack">
-            <span className="field-label">{t("descriptionLabel")}</span>
-            <textarea rows={4} value={templateMeta.description} onChange={(event) => setTemplateMeta((current) => ({ ...current, description: event.target.value }))} />
-          </label>
-          <div className="two-col">
-            <label className="field-stack">
-              <span className="field-label">{t("protocolNumberPatternLabel")}</span>
-              <input value={templateMeta.protocol_number_pattern} onChange={(event) => setTemplateMeta((current) => ({ ...current, protocol_number_pattern: event.target.value }))} placeholder={t("protocolNumberPatternPlaceholder")} />
-              <span className="field-help">{t("protocolNumberPatternHelp")}</span>
-            </label>
-            <label className="field-stack">
-              <span className="field-label">{t("titlePatternLabel")}</span>
-              <input value={templateMeta.title_pattern} onChange={(event) => setTemplateMeta((current) => ({ ...current, title_pattern: event.target.value }))} placeholder={t("titlePatternPlaceholder")} />
-              <span className="field-help">{t("titlePatternHelp")}</span>
-            </label>
-          </div>
-          {showsCycleField(availableCycleConfigs, templateMeta.cycle_config_id, { isNew: false }) ? (
-          <label className="field-stack">
-              <span className="field-label">{t("cycleLabel")}</span>
-              <SearchableSelect
-                options={availableCycleConfigs}
-                getId={(cc) => cc.id}
-                getLabel={(cc) => cc.name}
-                value={templateMeta.cycle_config_id || null}
-                onChange={(cc) => setTemplateMeta((current) => ({ ...current, cycle_config_id: cc ? String(cc.id) : "" }))}
-                nullLabel={t("noCycle")}
-              />
-              <span className="field-help">{t("cycleHelp")}</span>
-            </label>
-          ) : null}
-          <label className="field-stack">
-            <span className="field-label">{t("todoEventTagLabel")}</span>
-            <SearchableSelect
-              options={Array.from(new Set(availableEvents.map((e) => e.tag).filter((tag): tag is string => Boolean(tag)))).sort()}
-              getId={(tag) => tag}
-              getLabel={(tag) => tag}
-              value={templateMeta.todo_due_event_tag || null}
-              onChange={(tag) => setTemplateMeta((current) => ({ ...current, todo_due_event_tag: tag ?? "" }))}
-              nullLabel={t("allEvents")}
-            />
-            <span className="field-help">{t("todoEventTagHelp")}</span>
-          </label>
-          {canManage ? (
-            <div className="field-stack">
-              <span className="field-label" id="template-reading-circle-label">{tReadingCircle("templateLabel")}</span>
-              <ReadingCircleSelect
-                circles={readingCircles ?? []}
-                value={readingCircleId}
-                onChange={setReadingCircleId}
-                disabled={readingCircles === null}
-                labelledBy="template-reading-circle-label"
-              />
-              <span className="field-help">{tReadingCircle("templateHelp")}</span>
-              {canManageReadingCircles ? <ReadingCircleManageLink /> : null}
-            </div>
-          ) : null}
-          {attendanceDefaults ? (
-            <TemplateAttendanceDefaultsFields value={attendanceDefaults} circles={invitationCircles} onChange={setAttendanceDefaults} />
-          ) : null}
-          {canManage ? (
-            <label className="field-stack">
-              <span className="field-label">{tClassification("templateLabel")}</span>
-              <Select value={String(templateLevel)} onChange={(event) => setTemplateLevel(Number(event.target.value))}>
-                <option value="1">{tLevel("internal")}</option>
-                <option value="2">{tLevel("confidential")}</option>
-              </Select>
-              <span className="field-help">{tClassification("templateHelp")}</span>
-            </label>
-          ) : null}
-          {canManage ? (
-            <label className="checkbox-row">
-              <input type="checkbox" checked={sensitiveInternal} onChange={(event) => setSensitiveInternal(event.target.checked)} />
-              <span>
-                {tClassification("templateException")}
-                <span className="field-help">{tClassification("templateExceptionHelp")}</span>
-              </span>
-            </label>
-          ) : null}
-          <label className="checkbox-row">
-            <input
-              type="checkbox"
-              checked={templateMeta.auto_create_next_protocol}
-              onChange={(event) =>
-                setTemplateMeta((current) => ({ ...current, auto_create_next_protocol: event.target.checked }))
-              }
-            />
-            <span>{t("autoCreateNextProtocolLabel")}</span>
-          </label>
-          <div className="info-note">
-            {t("patternTokensInfo")}
-          </div>
-          <div className="table-toolbar-actions">
-            <button data-modal-save type="submit" className="button-secondary">{t("saveTemplate")}</button>
-          </div>
-        </ModalSaveForm>
-      </Modal>
+      {showSettingsModal ? (
+        <TemplateSettingsModal
+          template={template}
+          availableCycleConfigs={availableCycleConfigs}
+          eventTags={knownEventTags}
+          canManageReadingCircles={canManageReadingCircles}
+          canOpenSecuritySettings={canOpenSecuritySettings}
+          onClose={() => setShowSettingsModal(false)}
+          onSaved={(updated) => {
+            setTemplate(updated);
+            showToast(t("templateSavedToast"), "success");
+            setShowSettingsModal(false);
+            router.refresh();
+          }}
+        />
+      ) : null}
 
       <TemplateParticipantsModal
         open={showParticipantModal}

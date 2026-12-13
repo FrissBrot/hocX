@@ -115,10 +115,12 @@ function ClockIcon() {
 }
 
 /** Kleines Uhr-Symbol im Personen-Chip (Entwurf): sichtbar, sobald das Protokoll abgeschlossen ist. */
-export function AssignmentLaterMark() {
+export function AssignmentLaterMark({ name }: { name?: string | null } = {}) {
   const t = useTranslations("common.assignmentVisibility");
+  // Mit Namen (Pendenzen im Protokoll): «… sieht diese Pendenz, sobald … Dann steht sie auch unter «Meine Aufgaben».»
+  const title = name ? t("markTitleFor", { name }) : t("markTitle");
   return (
-    <span className="assignment-later-mark" title={t("markTitle")} aria-label={t("markTitle")} role="img" data-testid="assignment-later-mark">
+    <span className="assignment-later-mark" title={title} aria-label={title} role="img" data-testid="assignment-later-mark">
       <ClockIcon />
     </span>
   );
