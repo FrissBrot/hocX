@@ -67,7 +67,8 @@ class ProtocolCreateFromTemplate(BaseModel):
     # UUIDs as received from the client - the router resolves these to internal ids
     # (see app.services.public_id_service) before calling into ProtocolService.
     template_id: uuid.UUID
-    protocol_number: str | None = None
+    # Grenze: Die Nummer steht im UNIQUE-Index (tenant_id, protocol_number); ab ~2700 Byte scheitert er
+    protocol_number: str | None = Field(default=None, max_length=200)
     protocol_date: date
     title: str | None = None
     event_id: uuid.UUID | None = None

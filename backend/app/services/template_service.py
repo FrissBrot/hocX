@@ -11,6 +11,7 @@ from app.repositories.template_repository import TemplateRepository
 from app.schemas.participant import TemplateParticipantAssignmentRead
 from app.services import public_id_service
 from app.services.access_service import AccessService
+from app.services.template_patterns import number_pattern_or_default, title_pattern_or_default
 from app.schemas.template import TemplateCreate, TemplateUpdate
 
 
@@ -86,8 +87,8 @@ class TemplateService:
             last_event_id=refs["last_event_id"],
             name=payload.name,
             description=payload.description,
-            protocol_number_pattern=payload.protocol_number_pattern,
-            title_pattern=payload.title_pattern,
+            protocol_number_pattern=number_pattern_or_default(payload.protocol_number_pattern),
+            title_pattern=title_pattern_or_default(payload.title_pattern),
             auto_create_next_protocol=payload.auto_create_next_protocol,
             cycle_config_id=refs["cycle_config_id"],
             version=payload.version,
@@ -138,8 +139,9 @@ class TemplateService:
             todo_due_event_tag=source.todo_due_event_tag,
             name=new_name,
             description=source.description,
-            protocol_number_pattern=source.protocol_number_pattern,
-            title_pattern=source.title_pattern,
+            # Leere Felder der Quelle: die Kopie ist eine neue Vorlage und bekommt den Standard
+            protocol_number_pattern=number_pattern_or_default(source.protocol_number_pattern),
+            title_pattern=title_pattern_or_default(source.title_pattern),
             auto_create_next_protocol=source.auto_create_next_protocol,
             cycle_config_id=source.cycle_config_id,
             version=1,

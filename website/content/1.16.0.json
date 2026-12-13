@@ -139,6 +139,20 @@
         "fr": "Les fichiers, photos, justificatifs, remises et PDF confidentiels restent consultables dans hocX, mais ne s'enregistrent qu'avec un mot de passe choisi au téléchargement – en PDF ou ZIP protégé. hocX n'enregistre pas le mot de passe. Abaisser un niveau exige partout une justification et une confirmation récente par le second facteur.",
         "it": "File, foto, giustificativi, consegne e PDF confidenziali restano visibili in hocX, ma si salvano solo con una password scelta al download – come PDF o ZIP protetto. hocX non salva la password. Abbassare un livello richiede sempre una motivazione e una conferma recente con il secondo fattore."
       }
+    },
+    {
+      "title": {
+        "de": "Vorlagen-Einstellungen mit Vorschau der Protokollnummer",
+        "en": "Template settings with a preview of the protocol number",
+        "fr": "Paramètres du modèle avec aperçu du numéro de procès-verbal",
+        "it": "Impostazioni del modello con anteprima del numero di verbale"
+      },
+      "text": {
+        "de": "Die Einstellungen einer Sitzungsvorlage sind neu in Bereiche gegliedert. Unter «Nummer & Titel» sehen Sie live Nummer und Titel des nächsten Protokolls. Neue Vorlagen zählen pro Jahr, z. B. «2026/3» und «Vorstandssitzung 3 – 12.12.2026». Platzhalter gelten in Gross- und Kleinschreibung, unbekannte werden sofort markiert.",
+        "en": "The settings of a meeting template are now organised into sections. Under «Number & title» you see the next protocol's number and title live. New templates count per year, e.g. «2026/3» and «Board meeting 3 – 12.12.2026». Placeholders work in upper or lower case, unknown ones are marked right away.",
+        "fr": "Les paramètres d'un modèle de séance sont organisés en sections. Sous « Numéro et titre », vous voyez en direct le numéro et le titre du prochain procès-verbal. Les nouveaux modèles comptent par année, p. ex. « 2026/3 ». Les espaces réservés valent en majuscules et minuscules, les inconnus sont signalés aussitôt.",
+        "it": "Le impostazioni di un modello di riunione sono suddivise in sezioni. In «Numero e titolo» vede in tempo reale numero e titolo del prossimo verbale. I nuovi modelli contano per anno, ad es. «2026/3». I segnaposto valgono in maiuscolo e minuscolo, quelli sconosciuti vengono segnalati subito."
+      }
     }
   ]
 }

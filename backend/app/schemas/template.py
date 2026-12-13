@@ -19,8 +19,9 @@ class TemplateBase(BaseModel):
     next_event_id: uuid.UUID | None = None
     last_event_id: uuid.UUID | None = None
     todo_due_event_tag: str | None = None
-    protocol_number_pattern: str | None = None
-    title_pattern: str | None = None
+    # Muster: höchstens 500 Zeichen (wie die Vorschau; begrenzt die Platzhalterprüfung)
+    protocol_number_pattern: str | None = Field(default=None, max_length=500)
+    title_pattern: str | None = Field(default=None, max_length=500)
     auto_create_next_protocol: bool = False
     cycle_config_id: uuid.UUID | None = None
 
@@ -37,8 +38,8 @@ class TemplateUpdate(BaseModel):
     next_event_id: uuid.UUID | None = None
     last_event_id: uuid.UUID | None = None
     todo_due_event_tag: str | None = None
-    protocol_number_pattern: str | None = None
-    title_pattern: str | None = None
+    protocol_number_pattern: str | None = Field(default=None, max_length=500)
+    title_pattern: str | None = Field(default=None, max_length=500)
     auto_create_next_protocol: bool | None = None
     cycle_config_id: uuid.UUID | None = None
     # Klassifizierung (1.15): Protokolle dieser Vorlage dürfen trotz Bussen / Personal- /
@@ -64,6 +65,9 @@ class TemplateRead(PublicIdModel, TemplateBase):
 
     id: uuid.UUID
     tenant_id: uuid.UUID
+    # Lesen ohne Längengrenze: ältere gespeicherte Muster dürfen länger sein
+    protocol_number_pattern: str | None = None
+    title_pattern: str | None = None
     cycle_config: CycleConfigRead | None = None
     # Standard-Lesekreis neuer Protokolle (1.15, K2); setzen über PUT /templates/{id}/reading-circle
     default_reading_circle_id: uuid.UUID | None = None

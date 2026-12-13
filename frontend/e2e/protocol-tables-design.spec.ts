@@ -137,26 +137,55 @@ test("Termine, Listen, Pendenzen und Kopf im neuen Design", async ({ request, pa
   await listBlock.getByRole("button", { name: "Suche leeren" }).click();
 
   // Pendenzen: Fortschritt, Zähler an Tags, Fälligkeitsfarben, erledigte durchgestrichen an Ort
-  const todoProgress = page.getByRole("progressbar", { name: "1 von 4 erledigt" });
+  // Design «Pendenzen im Protokoll» (1.16): nur der Satz «X offen · Y erledigt», kein Balken
+  const todoProgress = page.locator(".todo-progress", { hasText: "3 offen · 1 erledigt" });
   await todoProgress.scrollIntoViewIfNeeded();
-  await expect(page.getByText("3 offen · 1 erledigt")).toBeVisible();
+  await expect(todoProgress).toBeVisible();
+  await expect(page.getByRole("progressbar")).toHaveCount(0);
   // Editor 1a: statisch, bis der Block aktiviert ist (erledigte durchgestrichen, Fälligkeit farbig)
   const todoCard = page.locator('.editor-block-card[data-block-type="todo"]').first();
   await expect(todoCard.locator(".protocol-todo-static-done")).toHaveCount(1);
   await expect(todoCard.locator(".protocol-todo-static .todo-due-trigger-overdue")).toHaveCount(1);
+  // Erledigte: «Erledigt TT.MM.» statt der Fälligkeit; Person und Fälligkeit als Chips
+  await expect(todoCard.locator(".protocol-todo-static-done .todo-chip").last()).toContainText(/^Erledigt \d\d\.\d\d\.$/);
+  for (const theme of ["light", "dark"] as const) {
+    await page.evaluate((value) => document.documentElement.setAttribute("data-theme", value), theme);
+    await todoCard.screenshot({ path: `test-results/protocol-tables-todos-static-${theme}-1440.png` });
+  }
+  await page.evaluate(() => document.documentElement.setAttribute("data-theme", "light"));
   await todoCard.getByRole("button", { name: /bearbeiten$/ }).click();
   await expect(todoCard).toHaveClass(/editor-block-card-active/);
-  await expect(page.locator(".todo-progress-count")).toHaveText("25 %");
   await expect(page.locator(".tag-filter-chip", { hasText: "Halle" }).locator(".tag-filter-chip-count")).toHaveText("2");
-  const cards = todoProgress.locator("xpath=ancestor::div[contains(concat(' ', normalize-space(@class), ' '), ' grid ')][1]").locator("article.todo-card");
+  const cards = todoCard.locator(".todo-rows > article.todo-card");
   await expect(cards.nth(2)).toHaveClass(/todo-card-strike/);
   await expect(cards.nth(0).locator(".todo-due-trigger-overdue")).toBeVisible();
   await expect(cards.nth(1).locator(".todo-due-trigger-soon")).toBeVisible();
   await expect(cards.nth(0).locator(".todo-due-trigger")).toContainText("Überfällig ·");
   await expect(cards.nth(1).locator(".todo-due-trigger")).toContainText(/In \d+ Tagen/);
   await expect(cards.nth(3).locator(".todo-due-trigger-overdue, .todo-due-trigger-soon")).toHaveCount(0);
+  // Keine Spaltenköpfe mehr; Löschen als Papierkorb, sichtbar erst bei Hover bzw. Tastatur-Fokus
+  await expect(todoCard.locator(".todo-table-head")).toHaveCount(0);
+  await expect(cards.locator(".todo-delete")).toHaveCount(0);
+  const trash = cards.nth(0).getByRole("button", { name: "Pendenz löschen" });
+  const rowActions = cards.nth(0).locator(".todo-row-actions");
+  // Maus weg von der Zeile (nicht an den linken Rand: dort klappt die Navigation auf)
+  await page.mouse.move(1400, 980);
+  await expect(rowActions).toHaveCSS("opacity", "0");
+  await trash.focus();
+  await expect(rowActions).toHaveCSS("opacity", "1");
+  await expect(cards.nth(2).locator(".todo-chip")).toContainText(/^Erledigt \d\d\.\d\d\.$/);
+  // Neue Pendenz: ruhiger Knopf öffnet die Eingabezeile (Tastatur: Enter legt an)
+  await todoCard.getByRole("button", { name: "Pendenz hinzufügen" }).click();
+  const newTodo = todoCard.getByRole("textbox", { name: "Neue Pendenz" });
+  await expect(newTodo).toBeFocused();
+  await newTodo.fill("Lokal reservieren");
+  await shot(page, "todos-add");
+  await page.keyboard.press("Enter");
+  await expect(cards).toHaveCount(5);
+  await expect(newTodo).toHaveValue("");
+  await cards.nth(1).hover();
   await shot(page, "todos");
-  const todoBlockLocator = todoProgress.locator("xpath=ancestor::div[contains(concat(' ', normalize-space(@class), ' '), ' grid ')][1]");
+  const todoBlockLocator = todoCard;
   for (const theme of ["light", "dark"] as const) {
     await page.evaluate((value) => document.documentElement.setAttribute("data-theme", value), theme);
     await todoBlockLocator.screenshot({ path: `test-results/protocol-tables-todos-only-${theme}-1440.png` });
