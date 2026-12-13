@@ -2670,7 +2670,7 @@ class TodoFineRule(Base, TimestampMixin, UpdatedAtMixin):
     tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
     name: Mapped[str] = mapped_column(Text, nullable=False)
     sort_index: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"), default=0)
-    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"), default=True)
     applies_from: Mapped[date] = mapped_column(Date, nullable=False, server_default=text("CURRENT_DATE"))
     interval_days: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"), default=1)
     split_mode: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'each'"), default="each")
@@ -3487,7 +3487,7 @@ class NotificationPreference(Base):
     category: Mapped[str] = mapped_column(Text, nullable=False)
     enabled: Mapped[bool] = mapped_column(Boolean, nullable=False)
     # Kanal «In hocX» (Migration 0540); ``enabled`` ist der Kanal E-Mail
-    app_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
+    app_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"), default=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
 
 
@@ -3562,12 +3562,12 @@ class PhotoAlbumTenantShare(Base, TimestampMixin):
     # Standort (GPS) der Fotos dieses Albums mit dem Partner teilen - Standard an (Partner
     # vertrauen sich), vom Besitzer abschaltbar. Aus: Originale und Downloads ohne Standort
     # (siehe photo_album_share_service.location_shared_with, files.py).
-    share_location: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
+    share_location: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"), default=True)
     # Öffentliche Links (Migration 0130, Security-Audit SEC-002) - jede Seite schützt ihre Fotos:
     # vom Besitzer gesetzt: der Partner darf dieses Album öffentlich verlinken.
-    partner_public_links: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
+    partner_public_links: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"), default=True)
     # vom Partner gesetzt: seine Fotos in diesem Album dürfen in öffentlichen Links erscheinen.
-    partner_photos_public: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
+    partner_photos_public: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"), default=True)
 
 
 class TenantTrust(Base, TimestampMixin):
@@ -3606,7 +3606,7 @@ class ShareLink(Base, TimestampMixin):
     # Welche Foto-Metadaten oeffentlich mitgehen (siehe photo_metadata_privacy.py) - Standort und
     # Kamera/Geraet standardmaessig nicht, das Aufnahmedatum schon.
     share_location: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
-    share_capture_date: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
+    share_capture_date: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"), default=True)
     share_camera: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
 
 
@@ -3650,7 +3650,7 @@ class CalendarFeed(Base, TimestampMixin, UpdatedAtMixin):
     token_created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
     todo_scope: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'mine'"), default="mine")
     include_completed: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
-    hide_details: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
+    hide_details: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"), default=True)
     # Tag-Filter (0350): ein Eintrag erscheint, wenn er mindestens einen dieser Tags trägt; leer = alles.
     filter_tags: Mapped[list[str]] = mapped_column(JSONB, nullable=False, server_default=text("'[]'::jsonb"), default=list)
     # Info-Termine «Ferien & Feiertage» mitliefern (Migration 0360_openholidays)
@@ -3778,7 +3778,7 @@ class GalleryUploadJob(Base, TimestampMixin):
     staged_paths: Mapped[list[str]] = mapped_column(JSONB, nullable=False)
     original_filenames: Mapped[list[str]] = mapped_column(JSONB, nullable=False)
     # «GPS-Daten des Bildes mitsenden» (0147, Datenschutz-Audit Paket 9.3)
-    include_gps: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
+    include_gps: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"), default=True)
     tags: Mapped[list[str]] = mapped_column(JSONB, nullable=False, server_default=text("'[]'::jsonb"))
     # At most one of these three targets is ever set - mirrors upload_gallery_images' own
     # mutual-exclusion check.
