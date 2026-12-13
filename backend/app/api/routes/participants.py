@@ -804,19 +804,32 @@ def _skip_reason(exc: HTTPException) -> str:
 
 
 @router.post("/participants/bulk-invite", response_model=ParticipantBulkResult)
-def bulk_invite_participants(payload: ParticipantBulkInvite, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+def bulk_invite_participants(
+    payload: ParticipantBulkInvite,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+    confirmation: ActionConfirmation = Depends(action_confirmation("tenant.security_policy")),
+):
     """Mehrere Personen per E-Mail einladen (Mitgliederliste › Mehrfachauswahl). Personen mit
     Login, ohne E-Mail, inaktive und ausgetretene werden übersprungen; optional erhalten alle
     Eingeladenen eine Rolle (über role_service, mit dessen Schutzregeln)."""
     require_permission(user, P.PARTICIPANTS_MANAGE)
     require_permission(user, P.ACCESS_MANAGE)
     setup_service.ensure_dpa_accepted(db, user.current_tenant_id)  # Einrichtung 1.11, Entscheid E2
+    invite_roles = role_service.resolve_roles(db, user.current_tenant_id, [payload.role_id]) if payload.role_id is not None else None
     if payload.role_id is not None:
-        role_service.resolve_roles(db, user.current_tenant_id, [payload.role_id])
         # Rollenwechsel verlangt eine frische Bestätigung (update_user): vor der Schleife fragen,
         # sonst stünde die erste Rolle schon fest, bevor der Abbruch kommt (Review 1.5.2, N3).
         require_recent_auth(user, kind=ADMIN, action="user.update_access")
     participants, skipped = _bulk_participants(db, user, payload.participant_ids)
+    if invite_roles is not None and any(
+        not participant.login_enabled and participant.is_active and not participant.has_left and (participant.email or "").strip()
+        and role_service.removes_security_role(db, participant.id, invite_roles)
+        for participant in participants
+    ):
+        # Die Rolle ersetzt die bisherigen Rollen: wie bei PATCH /participants die Bestätigung im
+        # Vorgang, wenn dabei eine Rolle mit MFA-/Passkey-Pflicht wegfällt (einmal für die Anfrage).
+        confirmation.require(user)
     done: list[uuid.UUID] = []
     for participant in participants:
         public_id = participant.public_id  # vor einem möglichen rollback lesen (Objekt danach abgelaufen)
@@ -854,7 +867,12 @@ def bulk_invite_participants(payload: ParticipantBulkInvite, db: Session = Depen
 
 
 @router.post("/participants/bulk-roles", response_model=ParticipantBulkResult)
-def bulk_participant_roles(payload: ParticipantBulkRoles, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+def bulk_participant_roles(
+    payload: ParticipantBulkRoles,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+    confirmation: ActionConfirmation = Depends(action_confirmation("tenant.security_policy")),
+):
     """Rollen für mehrere Personen hinzufügen oder entfernen. Jede Änderung läuft einzeln über
     UserService/role_service (keine Rechteausweitung, letzter Admin, kein Selbstentzug); was eine
     Schutzregel verletzt oder keine Rolle übrig liesse, wird übersprungen."""
@@ -863,11 +881,26 @@ def bulk_participant_roles(payload: ParticipantBulkRoles, db: Session = Depends(
     requested = [role.public_id for role in role_service.resolve_roles(db, user.current_tenant_id, payload.role_ids)]
     participants, skipped = _bulk_participants(db, user, payload.participant_ids)
     current = role_service.roles_by_user(db, [participant.id for participant in participants])
+
+    def target_ids(participant) -> tuple[list[uuid.UUID], list[uuid.UUID]]:
+        before = [role.public_id for role in current.get(participant.id, [])]
+        after = list(dict.fromkeys(before + requested)) if payload.mode == "add" else [rid for rid in before if rid not in requested]
+        return before, after
+
+    if payload.mode == "remove":
+        # Wie PATCH /participants und PUT /users/{id}/roles (role_service.removes_security_role):
+        # Rolle mit MFA-/Passkey-Pflicht entziehen verlangt die Bestätigung im Vorgang (1.13, TM-02),
+        # einmal für die Anfrage und nur für Personen, deren Rollen sich tatsächlich ändern.
+        for participant in participants:
+            before, after = target_ids(participant)
+            kept = [role for role in current.get(participant.id, []) if role.public_id in after]
+            if after and set(after) != set(before) and role_service.removes_security_role(db, participant.id, kept):
+                confirmation.require(user)
+                break
     done: list[uuid.UUID] = []
     for participant in participants:
         public_id = participant.public_id  # vor einem möglichen rollback lesen (Objekt danach abgelaufen)
-        before = [role.public_id for role in current.get(participant.id, [])]
-        after = list(dict.fromkeys(before + requested)) if payload.mode == "add" else [rid for rid in before if rid not in requested]
+        before, after = target_ids(participant)
         if set(after) == set(before):
             done.append(public_id)
             continue
