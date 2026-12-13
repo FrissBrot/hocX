@@ -1420,11 +1420,20 @@
    "anchor": "versionen-und-echtheit",
    "page_title": "Dokumente & Document Studio",
    "heading": "Versionen und Echtheit",
-   "text": "- Protokoll-PDFs tragen eine Version: v0.x vor dem Abschluss, v1.x danach. Die Version\n steigt nur, wenn sich der Inhalt geändert hat. Eine andere Vorlage, ein anderes Corporate\n Design oder eine andere Sprache erzeugt keine neue Version.\n- Jedes PDF ist ein PDF/A-Dokument (Langzeitarchiv) und wird bei hocX registriert. Der\n Prüfvermerk mit Prüfadresse, kurzer Dokument-ID und QR-Code steht am Ende des Dokuments, je nach\n Vorlage auch in der Fusszeile. Wer die Datei erhält, kann damit prüfen, ob sie unverändert aus\n hocX stammt, siehe Echtheit prüfen. Welche Angaben der Prüfvermerk zeigt, legt\n das Corporate Design fest (Abschnitt «Echtheitsprüfung»).\n- Der Export-Verlauf zeigt jedes erzeugte PDF mit Vorlage, Dokument-ID und Prüfsumme der\n Gestaltung.",
+   "text": "- Protokoll-PDFs tragen eine Version: v0.x vor dem Abschluss, v1.x danach. Die Version\n steigt nur, wenn sich der Inhalt geändert hat. Eine andere Vorlage, ein anderes Corporate\n Design oder eine andere Sprache erzeugt keine neue Version.\n- Jedes PDF ist ein PDF/A-Dokument (Langzeitarchiv) und wird bei hocX registriert. Der\n Prüfvermerk mit Prüfadresse, kurzer Dokument-ID und QR-Code steht am Ende des Dokuments, je nach\n Vorlage auch in der Fusszeile. Wer die Datei erhält, kann damit prüfen, ob sie unverändert aus\n hocX stammt, siehe Echtheit prüfen. Welche Angaben der Prüfvermerk zeigt, legt\n das Corporate Design fest (Abschnitt «Echtheitsprüfung»); eine einzelne Vorlage kann davon\n abweichen (siehe Prüfvermerk einer Vorlage).\n- Der Export-Verlauf zeigt jedes erzeugte PDF mit Vorlage, Dokument-ID und Prüfsumme der\n Gestaltung.",
    "part": 0
   },
   {
-   "id": "dokumente#faq#32",
+   "id": "dokumente#pruefvermerk#32",
+   "page": "benutzer/dokumente/",
+   "anchor": "pruefvermerk",
+   "page_title": "Dokumente & Document Studio",
+   "heading": "Prüfvermerk einer Vorlage",
+   "text": "Enthält eine Vorlage keinen eigenen Baustein «Prüfvermerk», ergänzt hocX ihn automatisch am Ende\nder letzten Seite (Dokument › Erweitert › Prüfvermerk am Dokumentende). Im Designer klickst du\nihn auf der Arbeitsfläche an (oder wählst ihn mit Tab und Enter); rechts erscheinen seine Optionen:\n- Link anzeigen, ID anzeigen, QR-Code anzeigen.\nDieselben Optionen stehen eingerückt unter «Prüfvermerk am Dokumentende», solange der Vermerk\neingeschaltet ist. Sie gelten nur für diese Vorlage. Solange du nichts änderst, steht dort «Wie im\nErscheinungsbild» und es gilt das Corporate Design; nach einer Änderung steht «Für diese Vorlage\nangepasst», und der Knopf Wie im Erscheinungsbild setzt die Vorlage wieder zurück.\nOhne QR-Code steht der Text bündig links, ohne leere Box. Link oder QR-Code bleibt immer an: ist nur\nnoch eines davon eingeschaltet, lässt es sich nicht ausschalten («Link oder QR-Code bleibt an,\nsonst lässt sich die Echtheit nicht prüfen.»). Die Optionen ändern nur die Darstellung;\nEchtheitsprüfung, Dokument-ID und Prüfsumme bleiben gleich. Dieselbe Regel gilt für den Baustein\n«Prüfvermerk», den du selbst platzierst.",
+   "part": 0
+  },
+  {
+   "id": "dokumente#faq#33",
    "page": "benutzer/dokumente/",
    "anchor": "faq",
    "page_title": "Dokumente & Document Studio",
@@ -2275,7 +2284,7 @@
    "anchor": "belege",
    "page_title": "Finanzen & Bussen",
    "heading": "Belege",
-   "text": "r Organisation). Solange die Virenprüfung läuft, steht beim\nBeleg «Virenprüfung läuft» und er lässt sich noch nicht öffnen. Aus Fotos entfernt hocX die\nStandortdaten.\nAbrechnung je Termin: Die Spalte «Belege» zeigt die Belege jeder Buchung. Belege als ZIP\nlädt alle Belege des Termins in einer ZIP-Datei herunter, dazu ein Verzeichnis belege.csv\n(Datum, Konto, Text, Betrag, Datei). Die ZIP-Datei ist mit einem Passwort verschlüsselt, das du\nbeim Herunterladen festlegst (mindestens 12 Zeichen); öffnen lässt sie sich mit 7-Zip, Keka oder\nWinRAR.\nGesperrte Buchungen: An einer Buchung in einem abgeschlossenen Geschäftsjahr, einem\nStorno, einer stornierten Buchung oder einer Buchung eines abgeschlossenen Protokolls\nkannst du Belege ergänzen, aber nicht löschen.\n Belege sieht, wer die Kasse sehen darf («Kassenbuch ansehen»); hochladen und löschen braucht\n «Finanzen verwalten». Belege erscheinen nicht unter Dateien oder Fotos, nicht in\n Freigabelinks und nicht in der Claude-Verbindung. Jeder Beleg ist «intern»; wer nur\n öffentliche Inhalte sieht, sieht ihn nicht. Wird eine Buchung gelöscht, löscht hocX auch ihre\n Belege. Im Datenexport der Organisation stehen die Belege im Ordner «Belege» (m",
+   "text": "r Organisation). Solange die Virenprüfung läuft, steht beim\nBeleg «Virenprüfung läuft» und er lässt sich noch nicht öffnen. Aus Fotos entfernt hocX die\nStandortdaten.\nAbrechnung je Termin: Die Spalte «Belege» zeigt die Belege jeder Buchung. Belege als ZIP\nlädt alle Belege des Termins in einer ZIP-Datei herunter, dazu ein Verzeichnis belege.csv\n(Datum, Konto, Text, Betrag, Datei). Die ZIP-Datei ist mit einem Passwort verschlüsselt, das du\nbeim Herunterladen festlegst (mindestens 12 Zeichen); öffnen lässt sie sich mit 7-Zip, Keka oder\nWinRAR. Vertrauliche Belege (siehe «Stufe eines Belegs») stehen nur in der ZIP-Datei, wenn du\nsie selbst sehen darfst.\nStufe eines Belegs: Jeder Beleg ist zuerst «intern», wie die Buchung. Mit «Finanzen\nverwalten» klickst du in der Belegliste auf das Stufen-Zeichen eines Belegs und wählst\nvertraulich, zum Beispiel für eine Quittung mit Personendaten. Vertrauliche Belege zeigt hocX in\nder Liste mit einem Zeichen; Vorschau, Download, Belegzähler und ZIP-Export zeigen sie nur\nPersonen, deren Rolle die Stufe «vertraulich» erlaubt und die mit zweitem Faktor angemeldet sind.\nAlle anderen sehen den Beleg nicht, auch nicht als Zahl. Hochstufen darfst du höchste",
    "part": 1
   },
   {
@@ -2284,7 +2293,7 @@
    "anchor": "belege",
    "page_title": "Finanzen & Bussen",
    "heading": "Belege",
-   "text": "it Dateien) und\n in der Kassenliste als Dateinamen.",
+   "text": "ns bis zur\neigenen Stufe; herabstufen geht nur mit zweitem Faktor, erneuter Bestätigung und einer\nBegründung. Jede Änderung steht im Protokoll der Organisation. Auch an gesperrten Buchungen lässt\nsich die Stufe ändern.\nGesperrte Buchungen: An einer Buchung in einem abgeschlossenen Geschäftsjahr, einem\nStorno, einer stornierten Buchung oder einer Buchung eines abgeschlossenen Protokolls\nkannst du Belege ergänzen, aber nicht löschen.\n Belege sieht, wer die Kasse sehen darf («Kassenbuch ansehen»); hochladen und löschen braucht\n «Finanzen verwalten». Belege erscheinen nicht unter Dateien oder Fotos, nicht in\n Freigabelinks und nicht in der Claude-Verbindung. Jeder Beleg ist zunächst «intern» und\n lässt sich auf «vertraulich» setzen; die Claude-Verbindung sieht Belege nie. Wird eine Buchung gelöscht, löscht hocX auch ihre\n Belege. Im Datenexport der Organisation stehen die Belege im Ordner «Belege» (mit Dateien) und\n in der Kassenliste als Dateinamen.",
    "part": 2
   },
   {
@@ -3076,7 +3085,7 @@
    "anchor": "nachverfolgen",
    "page_title": "Protokolle",
    "heading": "Änderungen nachverfolgen",
-   "text": "Im Status geplant lässt sich «Änderungen nachverfolgen» einschalten. Geänderte Texte und\nEinträge gegenüber dem letzten abgeschlossenen Protokoll derselben Vorlage werden dann rot\nmarkiert, damit in der Sitzung sichtbar ist, was neu ist. Eine Markierung lässt sich pro Text\nmit Ausblenden annehmen. Ab dem Sitzungsmodus werden keine neuen Änderungen mehr markiert,\nbestehende Markierungen bleiben sichtbar. Beim Abschliessen verschwinden alle Markierungen.",
+   "text": "Der Schalter Nachverfolgen ist bei neuen Protokollen standardmässig aus; bei Bedarf schaltest du ihn im Protokoll-Kopf ein. Bereits bestehende Protokolle behalten ihre Einstellung. Im Status geplant lässt sich «Änderungen nachverfolgen» einschalten. Geänderte Texte und\nEinträge gegenüber dem letzten abgeschlossenen Protokoll derselben Vorlage werden dann rot\nmarkiert, damit in der Sitzung sichtbar ist, was neu ist. Eine Markierung lässt sich pro Text\nmit Ausblenden annehmen. Ab dem Sitzungsmodus werden keine neuen Änderungen mehr markiert,\nbestehende Markierungen bleiben sichtbar. Beim Abschliessen verschwinden alle Markierungen.",
    "part": 0
   },
   {
@@ -3085,11 +3094,20 @@
    "anchor": "sitzung",
    "page_title": "Protokolle",
    "heading": "Anwesenheit, Todos und Anliegen",
-   "text": "- Anwesenheit: Ein Klick auf eine Person schaltet zum nächsten Status, langes Drücken öffnet\n die Auswahl. Mit Tab zur Person springen und mit den Tasten 1–4 den Status direkt setzen.\n «Übrige auf anwesend» setzt alle noch offenen Personen. Ist für unentschuldigtes Fehlen eine\n Busse hinterlegt, entsteht sie automatisch (siehe Todos und\n Finanzen). Die Liste gehört seit 1.16 zum Termin des Protokolls\n (Anwesenheit am Termin): Wer sich vorab abgemeldet hat, steht beim\n Öffnen schon als «entschuldigt» da, mit dem Vermerk «Abgemeldet am …» bzw. «Verspätet\n abgemeldet». Mehrere Anwesenheitsblöcke zeigen dieselbe Liste; eine eingebettete Anwesenheit\n in einer Matrix-Spalte mit genau einem Termin gehört zu diesem Termin.\n- Todos: In Todo-Bausteinen (abhaken geht direkt, alles andere nach Bearbeiten) oder über\n die Schublade Pendenz – mit Punkt («Zu Punkt»), Verantwortlichen, Fälligkeit, Busse und\n optional Abgabe. Offene Todos werden beim Abschliessen gemeldet.\n- Anliegen: Über die Schublade Anliegen erfasst, erscheinen sie direkt unter dem gewählten\n Traktandum. Details: Anliegen.",
+   "text": "- Anwesenheit: Ein Klick auf eine Person schaltet zum nächsten Status, langes Drücken öffnet\n die Auswahl. Mit Tab zur Person springen und mit den Tasten 1–4 den Status direkt setzen.\n «Übrige auf anwesend» setzt alle noch offenen Personen. Ist für unentschuldigtes Fehlen eine\n Busse hinterlegt, entsteht sie automatisch (siehe Todos und\n Finanzen). Die Liste gehört seit 1.16 zum Termin des Protokolls\n (Anwesenheit am Termin): Wer sich vorab abgemeldet hat, steht beim\n Öffnen schon als «entschuldigt» da, mit dem Vermerk «Abgemeldet am …» bzw. «Verspätet\n abgemeldet». Mehrere Anwesenheitsblöcke zeigen dieselbe Liste; eine eingebettete Anwesenheit\n in einer Matrix-Spalte mit genau einem Termin gehört zu diesem Termin.\n- Todos: In Todo-Bausteinen (abhaken geht direkt, alles andere nach Bearbeiten) oder über\n die Schublade Pendenz – mit Punkt («Zu Punkt»), Verantwortlichen, Fälligkeit, Busse und\n optional Abgabe. Offene Todos werden beim Abschliessen gemeldet.\n- So sieht ein Pendenzen-Block aus (seit 1.16): oben «X offen · Y erledigt», darunter je\n Pendenz ein Kreis zum Abhaken, die Aufgabe und zwei Chips – Person und Fälligkeit. Nach\n Bearbeiten wird die Aufgabe per Klick zum Textfeld;",
    "part": 0
   },
   {
-   "id": "protokolle#tastatur#11",
+   "id": "protokolle#sitzung#11",
+   "page": "benutzer/protokolle/",
+   "anchor": "sitzung",
+   "page_title": "Protokolle",
+   "heading": "Anwesenheit, Todos und Anliegen",
+   "text": " ein Klick auf die Person oder die\n Fälligkeit öffnet die Auswahl (das freie Datum steht im Fälligkeitsmenü). Überfällige Fälligkeiten\n sind rot, bald fällige gelb; erledigte zeigen «Erledigt TT.MM.». Das Papierkorb-Symbol\n (Pendenz löschen) und das ⋯-Menü (z. B. «Als Abgabe einsammeln») erscheinen beim Darüberfahren\n oder wenn du mit Tab in die Zeile kommst. Pendenz hinzufügen öffnet die Eingabezeile; Enter\n oder Hinzufügen legt an, die Zeile bleibt für die nächste offen. Sieht eine Person ihre\n Pendenzen erst nach dem Abschluss, steht das einmal unter der Liste (Uhr-Symbol), nicht in jeder\n Zeile.\n- Anliegen: Über die Schublade Anliegen erfasst, erscheinen sie direkt unter dem gewählten\n Traktandum. Details: Anliegen.",
+   "part": 1
+  },
+  {
+   "id": "protokolle#tastatur#12",
    "page": "benutzer/protokolle/",
    "anchor": "tastatur",
    "page_title": "Protokolle",
@@ -3098,25 +3116,25 @@
    "part": 0
   },
   {
-   "id": "protokolle#traktanden#12",
-   "page": "benutzer/protokolle/",
-   "anchor": "traktanden",
-   "page_title": "Protokolle",
-   "heading": "Traktanden im Protokoll anpassen",
-   "text": "Im Editor lassen sich Traktanden direkt im Protokoll anpassen, solange es nicht abgeschlossen ist\n(Recht «Sitzungen bearbeiten»):\n- Hinzufügen: unter der Gliederung Traktandum hinzufügen… eintippen und Enter drücken. Der\n neue Punkt steht am Ende (vor den Sitzungsnotizen), hat einen leeren Textblock und gehört nur zu\n diesem Protokoll.\n- Umbenennen und (im Vorbereitungsmodus) Ausblenden/Einblenden über das Menü «⋮» am Titel\n eines Punkts. Ausgeblendete Traktanden zeigt der Editor nur im Vorbereitungsmodus; im PDF\n erscheinen sie nicht.\n- Umsortieren: in der Gliederung ziehen oder den Punkt wählen und Alt+Pfeil drücken. Die ganze\n Reihenfolge wird auf einmal gespeichert. Hat inzwischen jemand anderes umsortiert oder ein\n Traktandum hinzugefügt, übernimmt der Editor dessen Stand.\nDie Vorlage ändert sich dadurch nie. Das nächste Protokoll entsteht wieder aus der Vorlage,\nein nur hier hinzugefügtes Traktandum erscheint dort also nicht. Beim Protokoll abschliessen\nlistet ein Dialog alle Abweichungen auf; wer Vorlagen bearbeiten darf, kann einzelne davon in die\nVorlage übernehmen (neues Traktandum mit leerem Textblock, neuer Titel, Sichtbarkeit, Reihenfolge).\nEin Titel eines Bausteins, d",
-   "part": 0
-  },
-  {
    "id": "protokolle#traktanden#13",
    "page": "benutzer/protokolle/",
    "anchor": "traktanden",
    "page_title": "Protokolle",
    "heading": "Traktanden im Protokoll anpassen",
-   "text": "er auch in anderen Vorlagen oder in der Bibliothek steckt, wird dabei\nnur für diese Vorlage geändert. Die Übernahme ist auch nach dem Abschliessen noch möglich.\nAndere, die das Protokoll gleichzeitig offen haben, sehen die Änderungen sofort.",
+   "text": "Im Editor lassen sich Traktanden direkt im Protokoll anpassen, solange es nicht abgeschlossen ist\n(Recht «Sitzungen bearbeiten»):\n- Hinzufügen: unter der Gliederung Traktandum hinzufügen… eintippen und Enter drücken. Der\n neue Punkt steht am Ende (vor den Sitzungsnotizen), hat einen leeren Textblock und gehört nur zu\n diesem Protokoll.\n- Titel direkt ändern: ein Klick auf den Titel eines Traktandums oder eines Blocks (z. B. «Lokal»\n in einem Textblock) macht ihn zum Eingabefeld. Mit der Tastatur: Titel mit Tab ansteuern, dann\n Enter oder F2. Enter oder Verlassen des Felds speichert, Esc bricht ab. Ein leerer\n Titel wird nicht gespeichert, der bisherige bleibt. Die Gliederung zeigt den neuen Traktandumtitel\n sofort, andere offene Editoren ebenfalls. Bearbeitet gerade jemand anderes den Block, ist sein\n Titel gesperrt; in abgeschlossenen Protokollen und ohne «Sitzungen bearbeiten» bleibt der Titel\n reiner Text.\n- Umbenennen und (im Vorbereitungsmodus) Ausblenden/Einblenden auch über das Menü «⋮» am Titel\n eines Punkts. Ausgeblendete Traktanden zeigt der Editor nur im Vorbereitungsmodus; im PDF\n erscheinen sie nicht.\n- Umsortieren: in der Gliederung ziehen oder den Punkt wählen und Al",
+   "part": 0
+  },
+  {
+   "id": "protokolle#traktanden#14",
+   "page": "benutzer/protokolle/",
+   "anchor": "traktanden",
+   "page_title": "Protokolle",
+   "heading": "Traktanden im Protokoll anpassen",
+   "text": "t+Pfeil drücken. Die ganze\n Reihenfolge wird auf einmal gespeichert. Hat inzwischen jemand anderes umsortiert oder ein\n Traktandum hinzugefügt, übernimmt der Editor dessen Stand.\nDie Vorlage ändert sich dadurch nie. Das nächste Protokoll entsteht wieder aus der Vorlage,\nein nur hier hinzugefügtes Traktandum erscheint dort also nicht. Beim Protokoll abschliessen\nlistet ein Dialog alle Abweichungen auf; wer Vorlagen bearbeiten darf, kann einzelne davon in die\nVorlage übernehmen (neues Traktandum mit leerem Textblock, neuer Titel, Sichtbarkeit, Reihenfolge).\nEin Titel eines Bausteins, der auch in anderen Vorlagen oder in der Bibliothek steckt, wird dabei\nnur für diese Vorlage geändert. Die Übernahme ist auch nach dem Abschliessen noch möglich.\nAndere, die das Protokoll gleichzeitig offen haben, sehen die Änderungen sofort.",
    "part": 1
   },
   {
-   "id": "protokolle#vorlage-neu-laden#14",
+   "id": "protokolle#vorlage-neu-laden#15",
    "page": "benutzer/protokolle/",
    "anchor": "vorlage-neu-laden",
    "page_title": "Protokolle",
@@ -3125,7 +3143,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#mehrbenutzer#15",
+   "id": "protokolle#mehrbenutzer#16",
    "page": "benutzer/protokolle/",
    "anchor": "mehrbenutzer",
    "page_title": "Protokolle",
@@ -3134,7 +3152,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#mehrbenutzer#16",
+   "id": "protokolle#mehrbenutzer#17",
    "page": "benutzer/protokolle/",
    "anchor": "mehrbenutzer",
    "page_title": "Protokolle",
@@ -3143,7 +3161,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#mehrbenutzer#17",
+   "id": "protokolle#mehrbenutzer#18",
    "page": "benutzer/protokolle/",
    "anchor": "mehrbenutzer",
    "page_title": "Protokolle",
@@ -3152,7 +3170,7 @@
    "part": 2
   },
   {
-   "id": "protokolle#pdf#18",
+   "id": "protokolle#pdf#19",
    "page": "benutzer/protokolle/",
    "anchor": "pdf",
    "page_title": "Protokolle",
@@ -3161,7 +3179,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#design#19",
+   "id": "protokolle#design#20",
    "page": "benutzer/protokolle/",
    "anchor": "design",
    "page_title": "Protokolle",
@@ -3170,7 +3188,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#design#20",
+   "id": "protokolle#design#21",
    "page": "benutzer/protokolle/",
    "anchor": "design",
    "page_title": "Protokolle",
@@ -3179,7 +3197,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#klassifizierung#21",
+   "id": "protokolle#klassifizierung#22",
    "page": "benutzer/protokolle/",
    "anchor": "klassifizierung",
    "page_title": "Protokolle",
@@ -3188,7 +3206,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#klassifizierung#22",
+   "id": "protokolle#klassifizierung#23",
    "page": "benutzer/protokolle/",
    "anchor": "klassifizierung",
    "page_title": "Protokolle",
@@ -3197,7 +3215,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#historisch#23",
+   "id": "protokolle#historisch#24",
    "page": "benutzer/protokolle/",
    "anchor": "historisch",
    "page_title": "Protokolle",
@@ -3206,7 +3224,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#loeschen#24",
+   "id": "protokolle#loeschen#25",
    "page": "benutzer/protokolle/",
    "anchor": "loeschen",
    "page_title": "Protokolle",
@@ -3215,16 +3233,25 @@
    "part": 0
   },
   {
-   "id": "protokolle#rechte#25",
+   "id": "protokolle#rechte#26",
    "page": "benutzer/protokolle/",
    "anchor": "rechte",
    "page_title": "Protokolle",
    "heading": "Wer darf was?",
-   "text": "· Aktion · Benötigtes Recht · \n · Abgeschlossene Protokolle lesen · Sitzungen ansehen · \n · Entwürfe (geplant bis durchgeführt) sehen · Entwürfe ansehen · \n · Erstellen, bearbeiten, Status wechseln, zurückstufen, löschen · Sitzungen bearbeiten · \n · Design ändern (Gestaltung allein dieser Sitzungsvorlage oder eigene Kopie) · Vorlagen gestalten (mit Dokument-Designer im Abo) · \n · Design ändern für eine geteilte oder Standard-Gestaltung · zusätzlich Einstellungen verwalten · \nPersonen, die nur bestimmten Vorlagen zugeordnet sind, sehen nur deren Protokolle. Rollen und\nRechte: Rollen.\nHat ein Protokoll einen Lesekreis, lesen es nur dessen Mitglieder, und erst\nwenn es abgeschlossen ist. Wer «Entwürfe ansehen» hat, sieht es weiterhin. Ein Mitglied des Kreises\nliest das PDF des abgeschlossenen Protokolls auch mit dessen Bildern und Listen, ohne dafür eigene\nRechte zu brauchen. Für vertrauliche Protokolle gilt zusätzlich die\nKlassifizierung.\nKommt der Lesekreis aus einer Liste (Lesekreise aus Listen),\nzeigt der Kopf des Editors «Lesekreis: … · aus Liste», und in der Auswahl steht der Zusatz\n«(aus Liste)». Wer die Liste bearbeitet, ändert damit, wer das Protokoll lesen darf.",
+   "text": "· Aktion · Benötigtes Recht · \n · Abgeschlossene Protokolle lesen · Sitzungen ansehen · \n · Entwürfe (geplant bis durchgeführt) sehen · Entwürfe ansehen · \n · Erstellen, bearbeiten, Status wechseln, zurückstufen, löschen · Sitzungen bearbeiten · \n · Design ändern (Gestaltung allein dieser Sitzungsvorlage oder eigene Kopie) · Vorlagen gestalten (mit Dokument-Designer im Abo) · \n · Design ändern für eine geteilte oder Standard-Gestaltung · zusätzlich Einstellungen verwalten · \nPersonen, die nur bestimmten Vorlagen zugeordnet sind, sehen nur deren Protokolle. Rollen und\nRechte: Rollen.\nHat ein Protokoll einen Lesekreis, lesen es nur dessen Mitglieder, und erst\nwenn es abgeschlossen ist. Wer «Entwürfe ansehen» hat, sieht es weiterhin. Ein Mitglied des Kreises\nliest das PDF des abgeschlossenen Protokolls auch mit dessen Bildern und Listen, ohne dafür eigene\nRechte zu brauchen. Für vertrauliche Protokolle gilt zusätzlich die\nKlassifizierung.\nLesekreis wählen: Im Kopf des Editors steht der Lesekreis als Chip neben der Klassifizierung\n(Gruppe «Zugriff»), z. B. «Vorstand» oder «Kein Lesekreis». Ein Klick (oder Enter) öffnet die\nAuswahl direkt darunter: «Kein Lesekreis» (bisherige Regel: all",
    "part": 0
   },
   {
-   "id": "protokolle#lesekreis-stand#26",
+   "id": "protokolle#rechte#27",
+   "page": "benutzer/protokolle/",
+   "anchor": "rechte",
+   "page_title": "Protokolle",
+   "heading": "Wer darf was?",
+   "text": "e mit «Sitzungen ansehen») und alle\nLesekreise mit Beschreibung und Anzahl Rollen und Personen. Archivierte Lesekreise stehen in der\nListe, lassen sich aber nicht neu wählen. Unter der Liste stehen die Mitglieder des gewählten\nKreises; fehlt einer Person das Recht «Sitzungen ansehen», steht der Hinweis «… liest erst mit dem\nRecht «Sitzungen ansehen»». Jede Wahl speichert sofort («Lesekreis gespeichert»), Esc oder ein Klick\ndaneben schliesst die Auswahl. Mit «Lesekreise verwalten» geht es zur Verwaltung (nur mit diesem\nRecht). Den Chip sehen nur Personen mit «Sitzungen bearbeiten».\nKommt der Lesekreis aus einer Liste (Lesekreise aus Listen),\nsteht im Chip und in der Auswahl der Zusatz «aus Liste», bei abgeschlossenen Protokollen «Stand vom\n…». Wer die Liste bearbeitet, ändert damit, wer das Protokoll lesen darf.",
+   "part": 1
+  },
+  {
+   "id": "protokolle#lesekreis-stand#28",
    "page": "benutzer/protokolle/",
    "anchor": "lesekreis-stand",
    "page_title": "Protokolle",
@@ -3233,7 +3260,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#lesekreis-stand#27",
+   "id": "protokolle#lesekreis-stand#29",
    "page": "benutzer/protokolle/",
    "anchor": "lesekreis-stand",
    "page_title": "Protokolle",
@@ -3242,7 +3269,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#faq#28",
+   "id": "protokolle#faq#30",
    "page": "benutzer/protokolle/",
    "anchor": "faq",
    "page_title": "Protokolle",
@@ -3814,7 +3841,7 @@
    "anchor": "sichtbarkeit",
    "page_title": "Pendenzen",
    "heading": "Wer sieht welche Pendenzen?",
-   "text": "itzungen ansehen» zeigt «Meine Aufgaben» nur die eigenen Pendenzen ohne Protokoll\n(auch aus Abgaben), mit einem Hinweis, dass Pendenzen aus Protokollen dieses Recht brauchen.\nWeist du eine Pendenz jemandem zu, der sie mit seinen Rollen nicht sehen kann (oder erst nach dem\nAbschluss des Protokolls), erscheint im Dialog eine Warnung. Speichern geht trotzdem. Wer Rollen\nverwalten darf, sieht das fehlende Recht und einen Link zu den Rollen und zur Person; alle anderen\ninformieren am besten eine Person mit Rollenverwaltung. Dasselbe gilt für Verantwortliche von\nAbgabe-Elementen ohne das Recht «Abgaben ansehen».",
+   "text": "itzungen ansehen» zeigt «Meine Aufgaben» nur die eigenen Pendenzen ohne Protokoll\n(auch aus Abgaben), mit einem Hinweis, dass Pendenzen aus Protokollen dieses Recht brauchen.\nWeist du eine Pendenz jemandem zu, der sie mit seinen Rollen nicht sehen kann (oder erst nach dem\nAbschluss des Protokolls), erscheint im Dialog eine Warnung. Speichern geht trotzdem. Wer Rollen\nverwalten darf, sieht das fehlende Recht und einen Link zu den Rollen und zur Person; alle anderen\ninformieren am besten eine Person mit Rollenverwaltung. Dasselbe gilt für Verantwortliche von\nAbgabe-Elementen ohne das Recht «Abgaben ansehen».\nIm Pendenzen-Block eines Protokoll-Entwurfs steht statt einer Warnung je Zeile einmal unter der\nListe ein Satz wie «Lea Huber sieht 2 Pendenzen, sobald das Protokoll abgeschlossen ist.» Ein kleines\nUhr-Symbol im Personen-Chip markiert die Person; sein Tooltip sagt zusätzlich: «Dann steht sie auch\nunter «Meine Aufgaben».» Wie der Block sonst aussieht, steht unter\nProtokolle.",
    "part": 1
   },
   {
@@ -4129,20 +4156,56 @@
    "anchor": "vorlagen",
    "page_title": "Zyklen & Vorlagen",
    "heading": "Vorlagen",
-   "text": "Eine Vorlage (Templates) definiert den Aufbau eines Protokolltyps:\n- Elemente entsprechen Traktanden/Abschnitten.\n- Jedes Element enthält Blöcke: Text, Tabelle (form), Matrix, Terminliste\n (eventlist), Bilder, Todos, Anzeige-Inhalte.\n- Elemente/Blöcke können sich pro Termin oder pro Todo wiederholen\n (repeatsource).\n- Tabellenzeilen können optional fest mit einer Zeile aus einer zentralen Stammliste\n verknüpft werden (\"Zeile aus Liste\", siehe Listen) – Änderungen an der Liste spiegeln sich dann live\n im Protokoll, solange es nicht abgeschlossen ist.\nÄnderungen an einer Vorlage wirken sich nur auf künftig daraus erstellte Protokolle\naus, nie rückwirkend auf bestehende (siehe Snapshot-Prinzip).\nUnter Einstellungen legt Standard-Lesekreis fest, welchen Lesekreis\nneu erstellte Protokolle dieser Vorlage übernehmen.",
+   "text": "Eine Vorlage (Templates) definiert den Aufbau eines Protokolltyps:\n- Elemente entsprechen Traktanden/Abschnitten.\n- Jedes Element enthält Blöcke: Text, Tabelle (form), Matrix, Terminliste\n (eventlist), Bilder, Todos, Anzeige-Inhalte.\n- Elemente/Blöcke können sich pro Termin oder pro Todo wiederholen\n (repeatsource).\n- Tabellenzeilen können optional fest mit einer Zeile aus einer zentralen Stammliste\n verknüpft werden (\"Zeile aus Liste\", siehe Listen) – Änderungen an der Liste spiegeln sich dann live\n im Protokoll, solange es nicht abgeschlossen ist.\nÄnderungen an einer Vorlage wirken sich nur auf künftig daraus erstellte Protokolle\naus, nie rückwirkend auf bestehende (siehe Snapshot-Prinzip).",
    "part": 0
   },
   {
-   "id": "vorlagen#anwesenheit#2",
+   "id": "vorlagen#einstellungen#2",
+   "page": "benutzer/vorlagen/",
+   "anchor": "einstellungen",
+   "page_title": "Zyklen & Vorlagen",
+   "heading": "Vorlagen-Einstellungen",
+   "text": "Der Knopf Einstellungen im Kopf einer Vorlage öffnet die Vorlagen-Einstellungen (nur mit\ndem Recht, Vorlagen zu verwalten). Links stehen die Bereiche, jeweils mit einer kurzen\nZusammenfassung; auf dem Smartphone stehen sie als Reiter oben. Mit den Pfeiltasten wechselst du\nzwischen den Bereichen.\n- Allgemein: Name der Vorlage, Beschreibung und Jahreszyklus (erscheint nur bei\n mehr als einem Zyklus; ohne Zyklus gilt das Kalenderjahr).\n- Nummer & Titel: die Muster für Protokollnummer und Titel, siehe\n Nummer und Titel.\n- Zugriff: Standard-Lesekreis (welchen Lesekreis neu erstellte\n Protokolle übernehmen), Klassifizierung neuer Protokolle («Intern» oder «Vertraulich») und\n Trotzdem «Intern» lassen. Erlaubt die Organisation diese Ausnahme nicht (Zugriff ›\n Sicherheit), ist der Schalter gesperrt. Tiefer einstufen oder die Ausnahme einschalten\n bestätigst du beim Speichern mit dem zweiten Faktor; das wird zuerst gespeichert, bricht man\n die Bestätigung ab, bleibt alles unverändert.\n- Pendenzen & Ablauf: Fälligkeit von Pendenzen (nur Termine mit diesem Tag stehen zur\n Auswahl) und Nächstes Protokoll automatisch erstellen.\n- Anwesenheit: siehe Anwesenheit an den Terminen.\nGeänderte Bereiche",
+   "part": 0
+  },
+  {
+   "id": "vorlagen#einstellungen#3",
+   "page": "benutzer/vorlagen/",
+   "anchor": "einstellungen",
+   "page_title": "Zyklen & Vorlagen",
+   "heading": "Vorlagen-Einstellungen",
+   "text": " bekommen einen Punkt, unten steht «Alles gespeichert» oder wie viele Bereiche\ngeändert sind. Speichern speichert alle Bereiche zusammen. Schliesst du den Dialog mit\nÄnderungen (Abbrechen, ✕ oder Klick daneben), fragt hocX Änderungen verwerfen?; mit Weiter\nbearbeiten bleibt der Entwurf erhalten.",
+   "part": 1
+  },
+  {
+   "id": "vorlagen#muster#4",
+   "page": "benutzer/vorlagen/",
+   "anchor": "muster",
+   "page_title": "Zyklen & Vorlagen",
+   "heading": "Nummer und Titel",
+   "text": "Neue Protokolle bekommen ihre Nummer und – wenn das Titelfeld beim Erstellen leer bleibt – ihren\nTitel nach den Mustern der Vorlage. Ist die Protokollnummer leer, gibst du die Nummer beim\nErstellen selbst ein; ist der Titel leer, gilt das Sitzungsdatum.\nNeue Vorlagen (neu angelegt, aus einem Startpunkt oder als Kopie einer Vorlage ohne Muster)\nzählen pro Zyklus:\n- Nummer [cycleyyyystart]/[ncycle], z. B. «2026/3»\n- Titel {vorlage} {ncycle} – {date:DD.MM.YYYY}, z. B. «Vorstandssitzung 3 – 12.12.2026»\nOhne Zyklus zählt hocX im Kalenderjahr (im Januar beginnt also «2027/1»). Bestehende Vorlagen\nbehalten ihre Muster. Ist ein Feld leer, zeigt der Dialog den Vorschlag und was er ergäbe; mit\nÜbernehmen setzt du ihn ein. Kopien und Importe übernehmen die Muster der Quelle.\nDer Kasten Nächstes Protokoll und die Zeile «ergibt: …» unter jedem Feld zeigen live, was die\nMuster für ein Protokoll mit heutigem Datum ergeben. Die Chips unter den Feldern fügen einen\nPlatzhalter an der Cursorposition ein; Alle Platzhalter ansehen zeigt die Liste mit\nBeispielwerten.\n · Platzhalter · Bedeutung · \n · [vorlage] · Name der Vorlage (folgt Umbenennungen) · \n · [n] · Alle Protokolle dieser Vorlage · \n · [nyea",
+   "part": 0
+  },
+  {
+   "id": "vorlagen#muster#5",
+   "page": "benutzer/vorlagen/",
+   "anchor": "muster",
+   "page_title": "Zyklen & Vorlagen",
+   "heading": "Nummer und Titel",
+   "text": "r] · Im Kalenderjahr · \n · [nmonth] · Im Monat · \n · [ncycle] · Im Zyklus, über alle Vorlagen des Zyklus · \n · [ncycleall] · Im Zyklus, über alle Vorlagen · \n · [cycleyyyystart] · Startjahr des Zyklus · \n · [cycleyyyyend] · Endjahr des Zyklus · \n · [date:DD.MM.YYYY] · Sitzungsdatum · \n · [date:DD.MM.YY] · Sitzungsdatum, Jahr zweistellig · \n · [date:DD.MM] · Tag und Monat · \n · [date:YYYY-MM-DD] · Sitzungsdatum (JJJJ-MM-TT) · \n · [yyyy], [yy] · Jahr, Jahr zweistellig · \n · [mm], [m] · Monat zweistellig, Monat · \n · [dd], [d] · Tag zweistellig, Tag · \nEckige und geschweifte Klammern funktionieren beide, die Schreibweise ist egal\n({date:dd.mm.yyyy} wirkt wie [date:DD.MM.YYYY]). Ein unbekannter Platzhalter wird sofort\nrot markiert («Unbekannter Platzhalter {datum}. Meinst du {date:DD.MM.YYYY}?»); Ersetzen\nübernimmt den Vorschlag. Ein Muster mit unbekanntem Platzhalter lässt sich nicht speichern; ältere,\nbereits gespeicherte Muster bleiben, wie sie sind.",
+   "part": 1
+  },
+  {
+   "id": "vorlagen#anwesenheit#6",
    "page": "benutzer/vorlagen/",
    "anchor": "anwesenheit",
    "page_title": "Zyklen & Vorlagen",
    "heading": "Anwesenheit an den Terminen",
-   "text": "Ebenfalls unter Einstellungen: Anwesenheit erfassen, auch ohne Anwesenheitsblock,\nEingeladen (zusätzlich zu den Teilnehmenden) und Abmelden bis. Sie gelten als Vorgabe\nfür die Termine der Protokolle dieser Vorlage und lassen sich am Termin ändern (siehe\nAnwesenheit am Termin). Mit einem Anwesenheitsblock in der Vorlage\nwird die Anwesenheit immer erfasst.",
+   "text": "Unter Einstellungen, Bereich Anwesenheit: Anwesenheit erfassen, auch ohne Anwesenheitsblock,\nEingeladen (zusätzlich zu den Teilnehmenden) und Abmelden bis. Sie gelten als Vorgabe\nfür die Termine der Protokolle dieser Vorlage und lassen sich am Termin ändern (siehe\nAnwesenheit am Termin). Mit einem Anwesenheitsblock in der Vorlage\nwird die Anwesenheit immer erfasst.",
    "part": 0
   },
   {
-   "id": "vorlagen#bausteine#3",
+   "id": "vorlagen#bausteine#7",
    "page": "benutzer/vorlagen/",
    "anchor": "bausteine",
    "page_title": "Zyklen & Vorlagen",
@@ -4151,7 +4214,7 @@
    "part": 0
   },
   {
-   "id": "vorlagen#bussenliste#4",
+   "id": "vorlagen#bussenliste#8",
    "page": "benutzer/vorlagen/",
    "anchor": "bussenliste",
    "page_title": "Zyklen & Vorlagen",
@@ -4160,7 +4223,7 @@
    "part": 0
   },
   {
-   "id": "vorlagen#bussentarif#5",
+   "id": "vorlagen#bussentarif#9",
    "page": "benutzer/vorlagen/",
    "anchor": "bussentarif",
    "page_title": "Zyklen & Vorlagen",
@@ -4169,7 +4232,7 @@
    "part": 0
   },
   {
-   "id": "vorlagen#anliegen#6",
+   "id": "vorlagen#anliegen#10",
    "page": "benutzer/vorlagen/",
    "anchor": "anliegen",
    "page_title": "Zyklen & Vorlagen",
@@ -4178,13 +4241,31 @@
    "part": 0
   },
   {
-   "id": "vorlagen#design#7",
+   "id": "vorlagen#design#11",
    "page": "benutzer/vorlagen/",
    "anchor": "design",
    "page_title": "Zyklen & Vorlagen",
    "heading": "Sitzungs-Design",
    "text": "Wie das PDF eines Protokolls aussieht (Titelseite, Kopf- und Fusszeile, Darstellung der Blöcke),\nlegt eine Dokumentvorlage im Document Studio fest. Dort lässt sie sich im\nVisual Designer in den Modi «Einfach», «Erweitert» oder «Experte»\nanpassen.",
    "part": 0
+  },
+  {
+   "id": "vorlagen#teilnehmende#12",
+   "page": "benutzer/vorlagen/",
+   "anchor": "teilnehmende",
+   "page_title": "Zyklen & Vorlagen",
+   "heading": "Teilnehmende einer Vorlage",
+   "text": "Über Teilnehmende in der Vorlage öffnet sich der Dialog Teilnehmende wählen. Wer hier\nausgewählt ist, steht in Protokollen dieser Vorlage zur Auswahl.\n- Suche: «Name oder E-Mail suchen» findet Personen über Vor- und Nachname, Anzeigename oder\n E-Mail. Findet die Suche niemanden, steht «Niemand gefunden» mit dem Knopf «Suche zurücksetzen».\n- Filter: «Alle», «Ausgewählt» und «Nicht ausgewählt», jeweils mit Anzahl.\n- Auswählen: Haken in der Zeile. «Alle sichtbaren auswählen» und «Alle sichtbaren abwählen»\n wirken nur auf die Personen, die Suche und Filter gerade zeigen; ausgewählt werden dabei nur\n aktive Personen.\n- Anwesenheit: Bei ausgewählten Personen schaltet der Knopf rechts zwischen «Anwesenheit» und\n «Ohne Anwesenheit». «Ohne Anwesenheit» heisst: die Person ist in Protokollen auswählbar, erscheint\n aber nicht in der Anwesenheitskontrolle.\n- Speichern: Änderungen gelten erst mit «Speichern». Der Fuss zeigt, wie viele Personen\n ausgewählt sind, wie viele davon ohne Anwesenheit und wie viele Änderungen noch offen sind. Wer mit\n offenen Änderungen schliesst oder «Abbrechen» wählt, wird gefragt: «Änderungen verwerfen?» –\n «Weiter bearbeiten» kehrt zurück, «Verwerfen» behält die bis",
+   "part": 0
+  },
+  {
+   "id": "vorlagen#teilnehmende#13",
+   "page": "benutzer/vorlagen/",
+   "anchor": "teilnehmende",
+   "page_title": "Zyklen & Vorlagen",
+   "heading": "Teilnehmende einer Vorlage",
+   "text": "herige Auswahl.\nAlles geht auch mit der Tastatur: Tab wechselt zwischen Suche, Filter, Massenaktionen und Zeilen,\ndie Pfeiltasten wählen den Filter, die Leertaste setzt den Haken, Enter schaltet die Anwesenheit um.",
+   "part": 1
   },
   {
    "id": "word-import##0",

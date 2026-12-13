@@ -206,10 +206,11 @@ def protocol_levels(db: Session, tenant_id: int, keys: Iterable[Any], *, column:
     if not values:
         return {}
     rows = db.execute(
-        select(key_column, func.greatest(content_access.effective_level_expr(Protocol), Protocol.classification_content))
+        select(key_column, func.greatest(effective_level_expr(Protocol), Protocol.classification_content))
         .where(key_column.in_(values), Protocol.tenant_id == tenant_id)
     ).all()
     return _normalize(rows)
+
 
 # Interne Objektarten → Auflösung der Stufe
 LEVELS = {
