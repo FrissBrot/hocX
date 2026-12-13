@@ -1402,7 +1402,7 @@
    "anchor": "corporate-design",
    "page_title": "Dokumente & Document Studio",
    "heading": "Corporate Design (Brand Studio)",
-   "text": " Bordeaux, Kompakt).\nEbenfalls hier: die Dokumentsprache der Organisation, der Standard für alle Exporte (im\nExport-Dialog pro Dokument änderbar). Datumsangaben erscheinen immer als TT.MM.JJJJ, Beträge mit\n' als Tausendertrennzeichen.",
+   "text": " Bordeaux, Kompakt).\nDie Sprache der Dokumente ist die Sprache der Organisation (Einstellungen › Organisation ›\nProfil, siehe Einstellungen). Beim Export gilt: feste Sprache der Vorlage, sonst\ndie Sprache aus dem Export-Dialog, sonst die Sprache der Organisation. Datumsangaben erscheinen immer\nals TT.MM.JJJJ, Beträge mit ' als Tausendertrennzeichen.",
    "part": 3
   },
   {
@@ -1627,7 +1627,7 @@
    "anchor": "stammdaten",
    "page_title": "Einstellungen und Domains",
    "heading": "Profil",
-   "text": "Unter Organisation › Profil stehen Name, Profilbild (Logo), die Sprache der Organisation, die\nOrganisations-ID und die Kontakt- und Rechnungsangaben. Neben Speichern steht «Ungespeicherte Änderungen», solange etwas noch\nnicht gespeichert ist.\n- Logo: erscheint in der App und auf Dokumenten (Hauptlogo und Signet, solange das\n Erscheinungsbild kein eigenes Bild hat). Es liegt automatisch auch in Document Studio › Bilder und\n Schriften (Kategorie Logos); ein neues Logo ersetzt dort die Datei, statt eine zweite anzulegen.\n- Name: erscheint in der App, in E-Mails und auf PDFs. Ist eure Organisation durch hocX\n verifiziert, ist der Name gesperrt: das Feld zeigt «Von hocX\n verifiziert» und lässt sich nicht mehr ändern, auch nicht im Einrichtungs-Assistenten. Eine\n Namensänderung macht der Support (Link Support kontaktieren unter dem Feld); die\n Verifizierung bleibt dabei bestehen.\n- Sprache der Organisation: gilt für neue Personen, für Mails an Personen, die hocX noch nie\n geöffnet haben, und für Dokumente. Jede Person kann ihre eigene Sprache wählen.\n- Organisations-ID: technische Kennung zum Kopieren, z. B. für eine Album-Freigabe. Die erste\n Freigabe an eine andere Organisation läuft ü",
+   "text": "Unter Organisation › Profil stehen Name, Profilbild (Logo), die Sprache der Organisation, die\nOrganisations-ID und die Kontakt- und Rechnungsangaben. Neben Speichern steht «Ungespeicherte Änderungen», solange etwas noch\nnicht gespeichert ist.\n- Logo: erscheint in der App und auf Dokumenten (Hauptlogo und Signet, solange das\n Erscheinungsbild kein eigenes Bild hat). Es liegt automatisch auch in Document Studio › Bilder und\n Schriften (Kategorie Logos); ein neues Logo ersetzt dort die Datei, statt eine zweite anzulegen.\n- Name: erscheint in der App, in E-Mails und auf PDFs. Ist eure Organisation durch hocX\n verifiziert, ist der Name gesperrt: das Feld zeigt «Von hocX\n verifiziert» und lässt sich nicht mehr ändern, auch nicht im Einrichtungs-Assistenten. Eine\n Namensänderung macht der Support (Link Support kontaktieren unter dem Feld); die\n Verifizierung bleibt dabei bestehen.\n- Sprache der Organisation: gilt für neue Personen, für Mails an Personen, die hocX noch nie\n geöffnet haben, und für Dokumente (im Export-Dialog pro Dokument änderbar). Jede Person kann ihre\n eigene Sprache wählen. Hatte die Organisation früher im Corporate Design eine andere\n Dokumentsprache eingestellt, steht",
    "part": 0
   },
   {
@@ -1636,7 +1636,7 @@
    "anchor": "stammdaten",
    "page_title": "Einstellungen und Domains",
    "heading": "Profil",
-   "text": "ber diese ID; danach findet ihr euch gegenseitig\n über den Namen (die Suche verzeiht Tippfehler, Umlaute und Abkürzungen wie «JW»).",
+   "text": " darunter «Ausnahme: Dokumente in …»; Zurücksetzen hebt sie\n auf, danach folgen Dokumente wieder der Sprache der Organisation. Eine neue Ausnahme lässt sich\n nicht mehr anlegen.\n- Organisations-ID: technische Kennung zum Kopieren, z. B. für eine Album-Freigabe. Die erste\n Freigabe an eine andere Organisation läuft über diese ID; danach findet ihr euch gegenseitig\n über den Namen (die Suche verzeiht Tippfehler, Umlaute und Abkürzungen wie «JW»).",
    "part": 1
   },
   {
@@ -2176,7 +2176,7 @@
    "anchor": "einrichten",
    "page_title": "Feiertage und Schulferien",
    "heading": "Einrichten",
-   "text": "e voraus, auch über\n Jahresgrenzen hinweg. Die Einstellung lässt sich später im Detail der Verbindung («>» in der\n Liste) ändern.\n7. Die Vorschau zeigt je Jahr, wie viele Termine und Tage dazukommen, und die nächsten Einträge.\nNamen erscheinen in der Dokumentsprache der Organisation (sonst Deutsch bzw. Englisch). Gilt ein\nFeiertag nur für einen Teil der gewählten Kantone, steht der Kanton in Klammern, z. B.\n«Fronleichnam (LU)»; gleiche Tage mehrerer Kantone werden zu einem Termin zusammengefasst.\nHalbe Feiertage (z. B. 1. Mai ab 12 Uhr) werden ganztägig mit Hinweis angelegt, Schulferien als\nmehrtägige Termine.",
+   "text": "e voraus, auch über\n Jahresgrenzen hinweg. Die Einstellung lässt sich später im Detail der Verbindung («>» in der\n Liste) ändern.\n7. Die Vorschau zeigt je Jahr, wie viele Termine und Tage dazukommen, und die nächsten Einträge.\nNamen erscheinen in der Sprache der Organisation (sonst Deutsch bzw. Englisch). Gilt ein\nFeiertag nur für einen Teil der gewählten Kantone, steht der Kanton in Klammern, z. B.\n«Fronleichnam (LU)»; gleiche Tage mehrerer Kantone werden zu einem Termin zusammengefasst.\nHalbe Feiertage (z. B. 1. Mai ab 12 Uhr) werden ganztägig mit Hinweis angelegt, Schulferien als\nmehrtägige Termine.",
    "part": 1
   },
   {

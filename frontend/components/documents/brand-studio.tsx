@@ -20,7 +20,6 @@ import { Modal } from "@/components/ui/modal";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
-import { locales } from "@/i18n/locale-config.generated";
 import { ApiError } from "@/lib/api/client";
 import { apiErrorMessage, AppearanceCatalog, Brand, BrandRevision, Capabilities, DocumentAsset, previewDocument, studioApi } from "@/lib/documents/api";
 import { baseVariant, DEFAULT_APPEARANCE_BASE } from "@/lib/documents/appearance";
@@ -96,8 +95,6 @@ export function BrandStudio({ capabilities }: Props) {
   const [appearanceCatalog, setAppearanceCatalog] = useState<AppearanceCatalog | null>(null);
   const [showArchived, setShowArchived] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
-  const [documentLanguage, setDocumentLanguage] = useState<string | null>(null);
-  const [documentLanguageFailed, setDocumentLanguageFailed] = useState(false);
   const canEdit = capabilities.manage_brand;
   const selected = brands?.find((item) => item.id === selectedId) ?? null;
 
@@ -118,7 +115,6 @@ export function BrandStudio({ capabilities }: Props) {
   useEffect(() => load(false), [showArchived]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     void studioApi.assets().then(setAssets);
-    void studioApi.documentSettings().then((settings) => setDocumentLanguage(settings?.language ?? null)).catch(() => setDocumentLanguageFailed(true));
     void studioApi.catalog().then((catalog) => {
       setPresets(catalog.brand_presets);
       setAppearanceCatalog(catalog.appearance ?? null);
@@ -219,18 +215,6 @@ export function BrandStudio({ capabilities }: Props) {
       load(reselect);
     } catch (reason) {
       toast(apiErrorMessage(reason, t("common.actionFailed")), "error");
-    }
-  }
-
-  async function saveDocumentLanguage(language: string) {
-    const previous = documentLanguage;
-    setDocumentLanguage(language);
-    try {
-      await studioApi.updateDocumentSettings(language);
-      toast(t("brand.documentLanguageSaved"), "success");
-    } catch (reason) {
-      setDocumentLanguage(previous);
-      toast(apiErrorMessage(reason, t("brand.saveFailed")), "error");
     }
   }
 
@@ -367,19 +351,6 @@ export function BrandStudio({ capabilities }: Props) {
           <label className="studio-inline-check">
             <input type="checkbox" checked={showArchived} onChange={(event) => setShowArchived(event.target.checked)} />
             <span>{t("brand.showArchived")}</span>
-          </label>
-          <label className="field-stack studio-brand-language">
-            <span className="field-label">{t("brand.documentLanguage")}</span>
-            <Select value={documentLanguage ?? ""} disabled={!canEdit || documentLanguage === null} onChange={(event) => void saveDocumentLanguage(event.target.value)}>
-              {locales.map((code) => (
-                <option key={code} value={code}>
-                  {t(`language.${code}`)}
-                </option>
-              ))}
-            </Select>
-            <span className={documentLanguageFailed ? "field-error" : "field-help"} role={documentLanguageFailed ? "alert" : undefined}>
-              {documentLanguageFailed ? t("brand.documentLanguageLoadFailed") : t("brand.documentLanguageHelp")}
-            </span>
           </label>
         </aside>
 

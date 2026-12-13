@@ -347,6 +347,12 @@ def _resolve_explicit_template(db: Session, tenant_id: int, request: DocumentReq
     return template
 
 
+def document_language(template_language: str | None, requested: str | None, tenant: Tenant | None) -> str:
+    """Sprache eines Dokuments: feste Sprache der Vorlage, sonst Sprache aus dem Export-Dialog,
+    sonst die Sprache der Organisation (seit 1.16 die einzige Quelle, tenant_locale)."""
+    return normalize_language(template_language or requested or tenant_document_language(tenant))
+
+
 def prepare(
     db: Session,
     user: CurrentUser | None,
@@ -448,7 +454,7 @@ def prepare(
     else:
         content = template_service.revision_content(revision)
 
-    language = normalize_language(content.settings.language or request.language or tenant_document_language(tenant))
+    language = document_language(content.settings.language, request.language, tenant)
     strings = strings_for(language)
     # Volle Sicht nur für den echten Export des Protokolls (keine Vorschau ungespeicherter oder
     # gewählter Revisionen, keine Beispieldaten, keine Sitzungsvorlagen-Vorschau)

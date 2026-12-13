@@ -347,10 +347,14 @@
   "localeRegion": {
     "languageLabel": "Organisation language",
     "languageDefault": "Default",
-    "languageHelp": "Language for invitations and emails to people who have never opened hocX, and for new documents. Everyone can choose their own language.",
+    "languageHelp": "Language for invitations and emails to people who have never opened hocX, and for documents (can be changed per document in the export dialog). Everyone can choose their own language.",
     "errors": {
       "unsupported_language": "This language is not supported."
-    }
+    },
+    "documentException": "Exception: documents in {language}.",
+    "documentExceptionResetAction": "Reset",
+    "documentExceptionReset": "Documents follow the organisation's language again.",
+    "documentExceptionResetFailed": "The exception could not be reset."
   },
   "storageTab": {
     "detailsLink": "Details →",
