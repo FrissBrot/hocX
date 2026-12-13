@@ -30,6 +30,7 @@ const GROUP_OF: Record<string, GroupKey> = {
   security_logins: "security",
   account: "security",
   circle_changes: "security",
+  publication: "security",
   claude_access: "org",
   platform_notices: "org",
   platform_announcements: "org",

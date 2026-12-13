@@ -68,7 +68,7 @@ def test_inbox_subjects_of_classified_kinds_are_checked_on_read(db):
     """Jede klassifizierte Art legt im Postfach ein Subjekt an, dessen Stufe beim Lesen geprüft wird."""
     resolvers = {
         "todo": inbox._todo_subject, "fine": inbox._fine_subject, "submission_assignment": inbox._assignment_subject,
-        "event": inbox._event_subject,
+        "event": inbox._event_subject, "protocol": inbox._protocol_subject,
     }
     for kind in classification.KIND_SUBJECTS:
         if KINDS[kind].inbox:

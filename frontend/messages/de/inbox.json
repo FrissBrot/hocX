@@ -256,6 +256,11 @@
       "title": "Termin verschoben: {confidential, select, yes {vertraulicher Termin} other {{title}}}",
       "sub": "Bitte gib deine Rückmeldung erneut ab."
     },
+    "protocol_unpublished": {
+      "title": "Veröffentlichung zurückgezogen: «{title}»",
+      "confidential": "Veröffentlichung eines Protokolls zurückgezogen",
+      "sub": "Der Inhalt verlangt eine höhere Stufe als «öffentlich» (z. B. Bussen, Personaldaten, Bilder)."
+    },
     "confidential": {
       "title": "Neue Mitteilung (vertraulich)",
       "sub": "Vertraulicher Inhalt – Details siehst du beim Öffnen."

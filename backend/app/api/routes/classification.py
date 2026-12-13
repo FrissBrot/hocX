@@ -170,11 +170,18 @@ def publish_protocol(
     protocol_id: uuid.UUID, payload: PublicationRequest, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
 ):
     """Protokoll veröffentlichen (K9): Stufe «öffentlich» + ``published_at`` - die Schnittstelle für
-    ein späteres hocX CMS. meetings.edit und sharing.public; Regeln in ``services/publication.py``."""
+    ein späteres hocX CMS. meetings.edit und sharing.public; Regeln in ``services/publication.py``.
+    Abgeschlossene Protokolle bekommen eine neue PDF-Fassung mit Vermerk «Öffentlich» (K9-Zusatz)."""
     require_permission(user, P.MEETINGS_EDIT)
     require_permission(user, P.SHARING_PUBLIC)
     protocol = _locked_protocol(db, user, protocol_id)
-    publication.publish(db, user, "protocol", [protocol], reason=payload.reason)
+    changed = publication.publish(db, user, "protocol", [protocol], reason=payload.reason)
+    if changed and protocol.status == protocol_classification.FINAL_PROTOCOL_STATUS:
+        # Abgeschlossen (K9-Zusatz): neue PDF-Fassung mit Vermerk «Öffentlich» als Auftrag für den
+        # job-worker; enqueue committet Veröffentlichung und Auftrag gemeinsam
+        from app.services import document_render_jobs
+
+        document_render_jobs.enqueue_protocol_pdf(db, protocol=protocol, after_change=True)
     db.commit()
     db.refresh(protocol)
     return PublicationRead(**publication.state(protocol).__dict__)

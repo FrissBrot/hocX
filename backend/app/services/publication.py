@@ -21,20 +21,32 @@ eine Einstellung) und Dokument-Export (veröffentlicht wird seine Datei).
    Begründung, Sitzung mit MFA-Nachweis, Step-up). Schon «öffentlich»: Sitzung mit MFA-Nachweis und
    Step-up (Plan F7: Veröffentlichen ist eine Step-up-Aktion).
 3. **Inhalt:** eine Mindeststufe aus dem Inhalt über «öffentlich» verhindert es (409
-   ``publication_blocked_by_content``) - bei offenen Protokollen auch der Inhalt selbst (Bussen,
-   Personaldaten, nicht öffentliche Bilder); ein abgeschlossenes Protokoll behält seine Stufe
-   (Vermerk im PDF, 409 ``classification_protocol_final``); eine Datei mit nicht öffentlichem
+   ``publication_blocked_by_content``) - bei Protokollen auch der Inhalt selbst (Bussen,
+   Personaldaten, nicht öffentliche Bilder) und die beim Abschluss festgehaltene Inhaltsstufe; eine
+   Datei mit nicht öffentlichem
    Zusammenhang (Protokoll, Export, Abgabe-Auftrag) und ein Abgabe-Album eines nicht öffentlichen
    Auftrags ebenso (409 ``publication_follows_context``). Der Kanal ``public`` zeigt Protokolle
    ohnehin erst abgeschlossen; beim Abschluss setzt die Mindeststufe aus dem Inhalt, und der
    Trigger zieht zurück, wenn sie über «öffentlich» liegt.
 4. **Audit** ``<art>.published`` mit vorheriger Stufe (und Begründung beim Senken).
+5. **Abgeschlossenes Protokoll** (K9-Zusatz, Entscheid 1): die Route legt in derselben Transaktion
+   den Auftrag für eine neue PDF-Fassung mit Vermerk «Öffentlich» an (``documents.service``:
+   ``public_mark``, neue Endfassung v1.n). Die bisherige Fassung bleibt im Verlauf (Version des
+   Dokuments im Dateien-Tab) und auf der Prüfseite echt (als ersetzt); nichts wird überschrieben.
 
 **Zurückziehen** (``withdraw``): Bearbeiten-Recht der Art genügt (weniger Sichtbarkeit), leert
 ``published_at``/``published_by``, Audit ``<art>.unpublished``. Die Stufe bleibt «öffentlich»; ein
 erneutes Veröffentlichen ist wieder ein bewusster Schritt. Hochstufen zieht immer zurück (Trigger
 ``hocx_publication_guard``, auch über die Mindeststufe aus dem Inhalt) - ohne eigenen Audit-Eintrag,
 das Hochstufen selbst steht im Audit.
+
+**Prüfung bei jedem Statuswechsel Richtung Abschluss** (K9-Zusatz, Entscheid 2,
+``withdraw_for_content``): ein veröffentlichtes Protokoll wird vor dem Statuswechsel neu geprüft -
+Bussen, Personaldaten (ohne Ausnahme der Organisation) und Bilder, dieselben Kriterien wie die
+Mindeststufe aus dem Inhalt. Liegt der Inhalt über «öffentlich», wird zurückgezogen: Audit
+``protocol.unpublished`` mit Grund ``content_min_level`` und ein Hinweis in der Glocke an die Person,
+die veröffentlicht hat (``protocol.unpublished``, nur in hocX, ab Inhaltsstufe über «intern» ohne
+Titel - K7). Gilt für alle Protokolle, auch für den Bestand vor 1.15 ohne automatische Mindeststufe.
 
 Ein Ereignis «zurückgezogen» für das CMS kommt mit der geplanten Outbox (1.20).
 """
@@ -106,21 +118,63 @@ def _ensure_publishable(db: Session, obj: Any) -> None:
     if int(obj.classification_min) > content_access.PUBLIC:
         raise _conflict("publication_blocked_by_content")
     if isinstance(obj, Protocol):
-        if obj.status == protocol_classification.FINAL_PROTOCOL_STATUS and int(obj.classification) != content_access.PUBLIC:
-            raise _conflict("classification_protocol_final")
-        # Offene Protokolle haben noch keine Mindeststufe (die setzt erst der Abschluss): den Inhalt
-        # jetzt prüfen - Bussen/Personaldaten ohne Ausnahme der Organisation (öffentlich ist nie
-        # eine Ausnahme), jedes Bild muss selbst «öffentlich» sein
-        reasons = protocol_classification.content_reasons(db, obj.id)
-        if protocol_classification.content_level(reasons) > content_access.PUBLIC:
+        # Abgeschlossen (K9-Zusatz): die beim Abschluss festgehaltene Inhaltsstufe zählt mit
+        if obj.status == protocol_classification.FINAL_PROTOCOL_STATUS and int(obj.classification_content or 0) > content_access.PUBLIC:
             raise _conflict("publication_blocked_by_content")
-        if protocol_classification.image_level(db, obj.id) > content_access.PUBLIC:
+        # Offene Protokolle haben noch keine Mindeststufe (die setzt erst der Abschluss), Bestand vor
+        # 1.15 auch abgeschlossen nicht: den Inhalt jetzt prüfen - Bussen/Personaldaten ohne Ausnahme
+        # der Organisation (öffentlich ist nie eine Ausnahme), jedes Bild muss selbst «öffentlich» sein
+        if protocol_content_level(db, obj) > content_access.PUBLIC:
             raise _conflict("publication_blocked_by_content")
     if isinstance(obj, PhotoAlbum) and obj.submission_assignment_id is not None:
         # Automatisches Abgabe-Album: folgt der Stufe seines Auftrags
         assignment = db.get(SubmissionAssignment, obj.submission_assignment_id)
         if assignment is None or content_access.effective_level(assignment.classification, assignment.classification_min) > content_access.PUBLIC:
             raise _conflict("publication_follows_context")
+
+
+def protocol_content_level(db: Session, protocol: Any) -> int:
+    """Stufe, die der Inhalt eines Protokolls für «öffentlich» verlangt: Bussen und Personaldaten
+    (ohne Ausnahme der Organisation/Vorlage), Bilder (eigene Stufe) und die Mindeststufe."""
+    from app.services import protocol_classification
+
+    reasons = protocol_classification.content_reasons(db, protocol.id)
+    return max(
+        protocol_classification.content_level(reasons),
+        protocol_classification.image_level(db, protocol.id),
+        int(protocol.classification_min or 0),
+    )
+
+
+def withdraw_for_content(db: Session, protocol: Any, *, actor_user_id: int | None) -> bool:
+    """Statuswechsel Richtung Abschluss (K9-Zusatz, Entscheid 2): veröffentlichtes Protokoll neu
+    prüfen und bei Inhalt über «öffentlich» zurückziehen - mit Audit (Grund ``content_min_level``)
+    und Hinweis an die Person, die veröffentlicht hat. In der Transaktion des Statuswechsels, vor
+    ``apply_at_close`` (sonst zöge der Trigger still zurück). Liefert True, wenn zurückgezogen."""
+    if protocol.published_at is None:
+        return False
+    level = protocol_content_level(db, protocol)
+    if level <= content_access.PUBLIC:
+        return False
+    publisher = protocol.published_by
+    protocol.published_at = None
+    protocol.published_by = None
+    db.add(protocol)
+    db.flush()
+    audit.log(
+        db, action="protocol.unpublished", tenant_id=protocol.tenant_id, actor_user_id=actor_user_id,
+        entity_type=KINDS["protocol"], entity_id=protocol.id,
+        details={"reason": "content_min_level", "level": level, "automatic": True, **_audit_ref(protocol)}, commit=False,
+    )
+    if publisher is not None:
+        from app.notifications import publish as notify
+
+        # Stufe des Inhalts im Hinweis: ab «vertraulich» ohne Titel (K7, inbox._protocol_subject)
+        notify(
+            db, kind="protocol.unpublished", tenant_id=protocol.tenant_id, recipient_ids=[publisher],
+            subject_id=protocol.id, payload={"reason": "content_min_level", "level": level},
+        )
+    return True
 
 
 def _file_targets(db: Session, files: list[Any]) -> list[Any]:

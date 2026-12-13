@@ -267,6 +267,25 @@ def _event_subject(db: Session, tenant_id: int, subject_id: int | None, payload:
     return Subject("event", str(event.public_id), _short(event.title), params)
 
 
+def _protocol_subject(db: Session, tenant_id: int, subject_id: int | None, payload: dict) -> Subject | None:
+    """Veröffentlichung eines Protokolls zurückgezogen (1.16, K9-Zusatz): Titel des Protokolls, ab
+    Inhaltsstufe über «intern» neutral (K7: ``neutral_subject`` mit der Stufe des Protokolls inkl.
+    Inhaltsstufe, hier zusätzlich die beim Zurückziehen festgestellte Stufe)."""
+    from app.models.entities import Protocol
+    from app.services import notification_classification
+
+    protocol = db.get(Protocol, subject_id) if subject_id else None
+    if protocol is None or protocol.tenant_id != tenant_id:
+        return None
+    level = payload.get("level") if isinstance(payload.get("level"), int) else 2
+    # Aktuelle Stufe des Protokolls (inkl. Inhaltsstufe) zählt ebenso - das Höhere gilt
+    current = notification_classification.protocol_levels(db, tenant_id, [protocol.id]).get(str(protocol.id))
+    level = max(level, 2 if current is None else current)
+    if not notification_classification.shows_details(level):
+        return Subject("protocol", str(protocol.public_id), "", dict(notification_classification.NEUTRAL_PARAMS))
+    return Subject("protocol", str(protocol.public_id), _short(protocol.title or protocol.protocol_number or ""), {})
+
+
 _RESOLVERS = {
     "todo.assigned": _todo_subject,
     "todo.due_soon": _todo_subject,
@@ -291,6 +310,7 @@ _RESOLVERS = {
     "event.rescheduled": _event_subject,
     "event.declined": _event_subject,
     "circle.members_changed": _circle_subject,
+    "protocol.unpublished": _protocol_subject,
 }
 for _kind in KINDS:
     if _kind.startswith("security."):

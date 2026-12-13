@@ -137,7 +137,8 @@
     "todos": "To-dos by status"
   },
   "classificationMark": {
-    "confidential": "Confidential"
+    "confidential": "Confidential",
+    "public": "Public"
   },
   "col": {
     "account": "Account",

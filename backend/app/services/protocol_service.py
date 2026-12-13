@@ -2942,6 +2942,12 @@ class ProtocolService:
         new_idx = self._STATUS_ORDER.index(updated.status)
         crossed_into_abgeschlossen = False
         if new_idx > prev_idx:
+            # Veröffentlichung (K9-Zusatz): bei jedem Schritt Richtung Abschluss den Inhalt neu prüfen
+            # und bei Inhalt über «öffentlich» mit Audit und Hinweis zurückziehen - vor apply_at_close,
+            # dessen Mindeststufe sonst still über den Trigger zurückzöge. Gilt für alle Protokolle.
+            from app.services import publication
+
+            publication.withdraw_for_content(db, updated, actor_user_id=notify_actor_id)
             for idx in range(prev_idx, new_idx):
                 stage_from, stage_to = self._STATUS_ORDER[idx], self._STATUS_ORDER[idx + 1]
                 if stage_from == "vorbereitet" and stage_to == "durchgeführt":
