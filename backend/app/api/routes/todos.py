@@ -131,6 +131,27 @@ def create_standalone_todo(
     return service._row_to_list_item(db, row)
 
 
+_ASSIGNMENT_FIELDS = {"assigned_participant_id", "assigned_user_id", "assigned_participant_ids"}
+
+
+def _apply_default_assignee(db: Session, user: CurrentUser, payload: ProtocolTodoCreate, block: ProtocolElementBlock) -> None:
+    """Standard-Person des Pendenzen-Blocks (Blöcke im Editor, Teil 2): gilt nur, wenn die neue
+    Pendenz ohne Zuweisung kommt. Person nur aus dem Mandanten und nur, wenn sie für den Block
+    wählbar ist - sonst bleibt die Pendenz wie bisher ohne Person (kein Fehler beim Anlegen)."""
+    if _ASSIGNMENT_FIELDS & payload.model_fields_set:
+        return
+    raw = (block.configuration_snapshot_json or {}).get("todo_default_participant_id")
+    if not raw:
+        return
+    try:
+        public_id = uuid.UUID(str(raw))
+    except ValueError:
+        return
+    internal_id = public_id_service.resolve_internal_id(db, Participant, public_id, tenant_id=user.current_tenant_id)
+    if internal_id is not None and service.repository.participant_allowed_for_block(db, block.id, internal_id):
+        payload.assigned_participant_id = public_id
+
+
 def _creation_people(db: Session, user: CurrentUser, payload: ProtocolTodoCreate, *, block_id: int | None) -> list[int] | None:
     """Mehrere Verantwortliche beim Erstellen (assigned_participant_ids): vor dem Anlegen auflösen und
     prüfen wie beim Zuweisen, damit bei einer unzulässigen Person keine halbe Pendenz entsteht.
@@ -354,6 +375,7 @@ def create_todo(
     access_service.ensure_can_read_protocol(db, user, protocol_id, detail="Protocol element block not found")
     protocol = _get_protocol_or_404(db, protocol_id)
     track_changes_active = bool(protocol.status == "geplant" and protocol.track_changes_enabled)
+    _apply_default_assignee(db, user, payload, block)
     people = _creation_people(db, user, payload, block_id=block.id)
     _note_todos_change(db, protocol_id, block.id, user)
     try:

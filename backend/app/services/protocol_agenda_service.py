@@ -33,6 +33,16 @@ from app.models import (
     TemplateElementBlock,
 )
 from app.services.element_definition_service import ElementDefinitionService
+from app.services.protocol_block_service import (
+    ADOPTABLE_BLOCK_TYPES,
+    LINK_KEYS,
+    NOT_FOR_TEMPLATE,
+    ProtocolBlockService,
+    block_kind,
+    element_blocks,
+    settings_keys,
+    template_state,
+)
 from app.services.protocol_service import ProtocolService, resequence_protocol_elements
 
 TITLE_MAX_LENGTH = 200
@@ -131,7 +141,8 @@ class ProtocolAgendaService:
             element_definition_id=None,
             element_type_id=text_type_id,
             render_type_id=render_type_id(text_type_id),
-            title_snapshot=title,
+            # Ohne Blocktitel (1.16, Fehler «doppelter Titel»): der Titel steht schon am Traktandum
+            title_snapshot="",
             display_title_snapshot=None,
             block_title_snapshot=None,
             is_editable_snapshot=True,
@@ -142,6 +153,7 @@ class ProtocolAgendaService:
             is_visible_snapshot=True,
             export_visible_snapshot=True,
             configuration_snapshot_json={"agenda_custom_block": True, "title_as_subtitle": False, "default_content": ""},
+            origin="protocol",
         )
         db.add(block)
         db.flush()
@@ -240,6 +252,7 @@ class ProtocolAgendaService:
             if row is None:
                 continue
             template_element, definition = row
+            changes.extend(self._block_changes(db, element, template_element))
             if template_element.id not in seen_template_elements:
                 seen_template_elements.add(template_element.id)
                 linked.append(element)
@@ -338,6 +351,15 @@ class ProtocolAgendaService:
                 template_element.is_visible = change["new_visible"]
                 element.visibility_customized = False
                 db.add_all([template_element, element])
+            elif change["kind"] in ("block_added", "block_config"):
+                template_element = template_element_by_public_id[change["template_element_id"]]
+                element = element_by_public_id[change["element_id"]]
+                block = db.scalar(select(ProtocolElementBlock).where(
+                    ProtocolElementBlock.public_id == change["block_id"], ProtocolElementBlock.protocol_element_id == element.id,
+                ))
+                if block is None:
+                    raise ChangesOutdated(current)
+                self._apply_block_change(db, template, change, template_element, definitions, lock_row(db, block))
         db.flush()
 
         template_order = [template_element for template_element, _ in rows]
@@ -385,6 +407,107 @@ class ProtocolAgendaService:
             db.flush()
         return selected_keys, self.template_changes(db, protocol)
 
+    # ── Blöcke (1.16): neu im Protokoll und angepasste Vorlagen-Blöcke ────────────────────────────
+
+    def _block_changes(self, db: Session, element: ProtocolElement, template_element: TemplateElement) -> list[dict]:
+        changes: list[dict] = []
+        for block in element_blocks(db, element.id):
+            code = block_kind(block)
+            base = {
+                "element_id": element.public_id,
+                "template_element_id": template_element.public_id,
+                "title": element_title(element),
+                "block_id": block.public_id,
+                "block_type": code,
+                "block_title": (block.block_title_snapshot or block.title_snapshot or "").strip() or None,
+            }
+            if block.origin == "protocol" and code in ADOPTABLE_BLOCK_TYPES:
+                changes.append({"key": f"block_added:{block.public_id}", "kind": "block_added", **base})
+            elif block.origin == "template" and block.config_customized and block.template_config_snapshot:
+                before = block.template_config_snapshot
+                now = template_state(block)
+                fields = []
+                if (before.get("block_title_snapshot"), before.get("title_snapshot")) != (now["block_title_snapshot"], now["title_snapshot"]):
+                    fields.append("title")
+                if bool(before.get("export_visible", True)) != bool(now["export_visible"]):
+                    fields.append("export_visible")
+                if (before.get("config") or {}) != now["config"]:
+                    fields.append("settings")
+                if fields:
+                    changes.append({"key": f"block_config:{block.public_id}", "kind": "block_config", "changed_fields": fields, **base})
+        return changes
+
+    def _own_definition(self, db: Session, template_element: TemplateElement, definitions: dict[int, ElementDefinition]) -> ElementDefinition:
+        """Baustein nur für diese Vorlage ändern (wie «Umbenennen»): Bibliothek und andere Vorlagen
+        behalten den bisherigen Stand."""
+        definition = definitions[template_element.id]
+        definition_service = ElementDefinitionService()
+        usage = definition_service.usage_counts(db, [definition.id]).get(definition.id, 0)
+        legacy_usage = db.scalar(
+            select(TemplateElementBlock.id).where(TemplateElementBlock.element_definition_id == definition.id).limit(1)
+        )
+        if definition.is_library or usage > 1 or legacy_usage is not None:
+            definition = definition_service.copy_element_definition(db, definition, is_library=False)
+            template_element.element_definition_id = definition.id
+            db.add(template_element)
+            db.flush()
+        definitions[template_element.id] = definition
+        return definition
+
+    def _apply_block_change(
+        self, db: Session, template: Template, change: dict, template_element: TemplateElement,
+        definitions: dict[int, ElementDefinition], block: ProtocolElementBlock,
+    ) -> None:
+        definition = self._own_definition(db, template_element, definitions)
+        definition_blocks = [dict(entry) for entry in (definition.configuration_json or {}).get("blocks", [])]
+        if change["kind"] == "block_added":
+            next_id = max([int(entry.get("id") or 0) for entry in definition_blocks]
+                          + [int(entry.get("sort_index") or 0) for entry in definition_blocks] + [0]) + 10
+            new_block = ElementDefinitionService()._normalize_blocks(
+                db, [ProtocolBlockService.definition_block(block, block_id=next_id, db=db)], tenant_id=template.tenant_id
+            )[0]
+            definition_blocks.append(new_block)
+            config = dict(block.configuration_snapshot_json or {})
+            config["source_sort_index"] = next_id
+            block.configuration_snapshot_json = config
+            block.element_definition_id = definition.id
+            block.origin = "template"
+            block.config_customized = False
+            block.template_config_snapshot = None
+        else:
+            source = (block.configuration_snapshot_json or {}).get("source_sort_index", block.sort_index)
+            target = next((entry for entry in definition_blocks if entry.get("sort_index") == source), None)
+            if target is None:
+                raise ChangesOutdated(self.template_changes(db, db.get(Protocol, db.get(ProtocolElement, block.protocol_element_id).protocol_id)))
+            code = block_kind(block)
+            config = block.configuration_snapshot_json or {}
+            target["title"] = block.title_snapshot or ""
+            target["block_title"] = block.block_title_snapshot or None
+            target_config = dict(target.get("configuration_json") or {})
+            for key in settings_keys(code):
+                if key in NOT_FOR_TEMPLATE or key in LINK_KEYS:
+                    continue
+                if key in config:
+                    target_config[key] = config[key]
+            target["configuration_json"] = target_config
+            target = ElementDefinitionService()._normalize_blocks(db, [target], tenant_id=template.tenant_id)[0]
+            definition_blocks = [target if entry.get("sort_index") == source else entry for entry in definition_blocks]
+            # Verhalten (im PDF, Titel als Untertitel) als Einstellung dieser Vorlage je Block
+            element_config = dict(template_element.configuration_json or {})
+            overrides = dict(element_config.get("block_overrides") or {})
+            override = dict(overrides.get(str(target.get("id"))) or {})
+            override["export_visible"] = bool(block.export_visible_snapshot)
+            override["title_as_subtitle"] = config.get("title_as_subtitle", True) is not False
+            overrides[str(target.get("id"))] = override
+            element_config["block_overrides"] = overrides
+            template_element.configuration_json = element_config
+            db.add(template_element)
+            block.config_customized = False
+            block.template_config_snapshot = None
+        definition.configuration_json = {**(definition.configuration_json or {}), "blocks": definition_blocks}
+        db.add_all([definition, block])
+        db.flush()
+
     def _create_template_element(
         self, db: Session, template: Template, element: ProtocolElement, *, sort_index: int
     ) -> TemplateElement:
@@ -394,9 +517,21 @@ class ProtocolAgendaService:
         title = element_title(element)
         text_type_id = element_type_id_for_code("text")
         definition_service = ElementDefinitionService()
+        # 1.16: alle im Editor angelegten Blöcke des Traktandums werden Baustein-Blöcke
+        local_blocks = [
+            block for block in element_blocks(db, element.id)
+            if block.origin == "protocol" and block_kind(block) in ADOPTABLE_BLOCK_TYPES
+        ]
+        if local_blocks:
+            blocks = definition_service._normalize_blocks(db, [
+                ProtocolBlockService.definition_block(block, block_id=(index + 1) * _ADDED_BLOCK_SORT_INDEX, db=db)
+                for index, block in enumerate(local_blocks)
+            ], tenant_id=template.tenant_id)
+            return self._finish_template_element(db, template, element, title, blocks, sort_index=sort_index, local_blocks=local_blocks)
         blocks = definition_service._normalize_blocks(db, [{
             "id": _ADDED_BLOCK_SORT_INDEX,
-            "title": title,
+            # Ohne Blocktitel (Fehler «doppelter Titel»): der Titel steht am Traktandum
+            "title": "",
             "description": None,
             "block_title": None,
             "default_content": "",
@@ -412,6 +547,12 @@ class ProtocolAgendaService:
             "render_order": _ADDED_BLOCK_SORT_INDEX,
             "configuration_json": {},
         }], tenant_id=template.tenant_id)
+        return self._finish_template_element(db, template, element, title, blocks, sort_index=sort_index, local_blocks=[])
+
+    def _finish_template_element(
+        self, db: Session, template: Template, element: ProtocolElement, title: str, blocks: list[dict], *,
+        sort_index: int, local_blocks: list[ProtocolElementBlock],
+    ) -> TemplateElement:
         definition = ElementDefinition(
             tenant_id=template.tenant_id,
             element_type_id=1,
@@ -445,6 +586,16 @@ class ProtocolAgendaService:
         element.template_title_snapshot = None
         element.visibility_customized = False
         db.add(element)
+        if local_blocks:
+            for definition_block, block in zip(blocks, local_blocks):
+                config = dict(block.configuration_snapshot_json or {})
+                config["source_sort_index"] = definition_block["sort_index"]
+                block.configuration_snapshot_json = config
+                block.element_definition_id = definition.id
+                block.origin = "template"
+                db.add(block)
+            db.flush()
+            return template_element
         custom_block = db.scalar(
             select(ProtocolElementBlock)
             .where(
@@ -460,6 +611,7 @@ class ProtocolAgendaService:
             config["source_sort_index"] = _ADDED_BLOCK_SORT_INDEX
             custom_block.configuration_snapshot_json = config
             custom_block.element_definition_id = definition.id
+            custom_block.origin = "template"
             db.add(custom_block)
         db.flush()
         return template_element
