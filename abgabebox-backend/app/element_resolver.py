@@ -283,7 +283,7 @@ def _resolve_open_elements(db: Session, assignment: dict) -> list[dict]:
         elif value_type == "event" and value_json.get("event_id"):
             event_ids.add(int(value_json["event_id"]))
     participants_by_id = repository.get_participants(db, participant_ids=list(participant_ids))
-    events_by_id = repository.get_events(db, event_ids=list(event_ids))
+    events_by_id = repository.get_events(db, tenant_id=definition["tenant_id"], event_ids=list(event_ids))
 
     for entry in entries:
         if latest_status.get((None, entry["id"], None)) == "closed":
