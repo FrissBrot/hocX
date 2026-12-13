@@ -72,6 +72,8 @@ class _Suggester:
         self._scope = scope
         self._people: import_matching.PersonResolver | None = None
         self._events: import_matching.EventResolver | None = None
+        # Personen-Werte über alle Spalten der Datei zusammen (wie MAX_TOKENS_PER_FILE beim Import)
+        self._tokens = 0
 
     def people(self) -> import_matching.PersonResolver:
         if self._people is None:
@@ -96,9 +98,11 @@ class _Suggester:
             return "participant"
         tokens: list[str] = []
         for value in values:
-            tokens.extend(import_matching.split_tokens(value))
-            if len(tokens) > import_matching.MAX_TOKENS_PER_FILE:
+            parts = import_matching.split_tokens(value)
+            self._tokens += len(parts)
+            if self._tokens > import_matching.MAX_TOKENS_PER_FILE:
                 return "text"
+            tokens.extend(parts)
         return "participants" if _all_ok(tokens, people.match) else "text"
 
 
