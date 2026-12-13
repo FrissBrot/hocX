@@ -93,7 +93,7 @@ import { localIsoDate } from "@/lib/documents/todo-export-filter";
 import { useCompleteEvents } from "@/lib/protocol/use-complete-events";
 import { hasOnlyFineBlocks, isFineBlock } from "@/lib/protocol/fine-blocks";
 import { useFinesEnabled } from "@/lib/fines";
-import { ProtocolReadingCircle } from "@/components/reading-circles/reading-circle-select";
+import { ProtocolReadingCircle } from "@/components/protocol/protocol-reading-circle";
 import { ProtocolClassification } from "@/components/classification/protocol-classification";
 
 type ProtocolEditorProps = {
@@ -1372,6 +1372,23 @@ export function ProtocolEditor({
       return true;
     } catch (err: unknown) {
       showToast(err instanceof Error ? err.message : t("elementRenameFailed"), "error");
+      return false;
+    }
+  }
+
+  // Blocktitel am Ort ändern (1.16): nur in diesem Protokoll (Momentaufnahme block_title_snapshot),
+  // die Vorlage bleibt. Konflikte verhindert die Blocksperre (Server: _ensure_block_not_locked_by_other),
+  // andere offene Editoren übernehmen den Titel über das field_update des Servers.
+  async function renameBlock(blockId: string, title: string): Promise<boolean> {
+    try {
+      const updated = await browserApiFetch<ProtocolElement["blocks"][number]>(`/api/protocol-element-blocks/${blockId}`, {
+        method: "PATCH",
+        body: JSON.stringify({ block_title_snapshot: title }),
+      });
+      updateBlockInState(blockId, (block) => ({ ...block, block_title_snapshot: updated.block_title_snapshot }));
+      return true;
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : t("blockRenameFailed"), "error");
       return false;
     }
   }
@@ -2684,6 +2701,7 @@ export function ProtocolEditor({
   const elementHandlers = useStableCallbacks({
     activateBlock,
     renameElement,
+    renameBlock,
     setElementVisible,
     updateImageCaption,
     saveBlockConfiguration,
@@ -2949,6 +2967,7 @@ export function ProtocolEditor({
                   canRenameElement={!isReadOnly}
                   canToggleElementHidden={showHiddenElements}
                   onRenameElement={elementHandlers.renameElement}
+                  onRenameBlock={elementHandlers.renameBlock}
                   onToggleElementVisible={elementHandlers.setElementVisible}
                   updateImageCaption={elementHandlers.updateImageCaption}
                   todosByBlock={todosByBlock}

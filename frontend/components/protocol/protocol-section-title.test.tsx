@@ -44,6 +44,16 @@ describe("ProtocolSectionTitle", () => {
     expect(props.onRename).toHaveBeenCalledTimes(1);
   });
 
+  it("öffnet das Feld per Klick auf den Titel und speichert beim Verlassen (1.16)", async () => {
+    const props = setup();
+    fireEvent.click(screen.getByRole("button", { name: "Titel «Kasse» bearbeiten" }));
+    const field = screen.getByRole("textbox", { name: "Titel des Traktandums" });
+    fireEvent.change(field, { target: { value: "Kasse neu" } });
+    fireEvent.blur(field);
+    expect(props.onRename).toHaveBeenCalledWith("e-1", "Kasse neu");
+    await waitFor(() => expect(screen.queryByRole("textbox")).toBeNull());
+  });
+
   it("blendet ein bzw. aus und zeigt die Hinweise", () => {
     const props = setup({ hidden: true, templateTitle: "Finanzen" });
     expect(screen.getByText("Ausgeblendet")).toBeInTheDocument();
@@ -53,8 +63,10 @@ describe("ProtocolSectionTitle", () => {
     expect(props.onToggleHidden).toHaveBeenCalledWith("e-1", true);
   });
 
-  it("hat ohne Recht kein Menü", () => {
+  it("hat ohne Recht kein Menü und keinen Bearbeiten-Hinweis", () => {
     setup({ canRename: false, canToggleHidden: false });
     expect(screen.queryByRole("button", { name: /Aktionen/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /bearbeiten/ })).toBeNull();
+    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("Kasse");
   });
 });
