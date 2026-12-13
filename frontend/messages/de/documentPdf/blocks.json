@@ -234,7 +234,9 @@
     "fontTooLarge": "Schriftdateien dürfen höchstens 8 MB gross sein.",
     "fontLicense": "Bitte bestätigt, dass eure Organisation die Schrift verwenden darf.",
     "invalidPdf": "Das PDF konnte nicht gelesen werden oder die Seite fehlt.",
-    "nonprofitRenewalNeedsDecision": "Ein Antrag auf Verlängerung braucht eine Entscheidung: verlängern oder entziehen."
+    "nonprofitRenewalNeedsDecision": "Ein Antrag auf Verlängerung braucht eine Entscheidung: verlängern oder entziehen.",
+    "exportEncryptionRequired": "Vertrauliche Dokumente lassen sich nur verschlüsselt exportieren (Excel oder ZIP mit Passwort).",
+    "previewPdfConfidential": "Vertrauliche Inhalte gibt es nicht als Vorschau-PDF. Erzeuge das PDF und lade es im Exportverlauf verschlüsselt herunter."
   },
   "metadata": {
     "title": "Angaben zum Dokument",

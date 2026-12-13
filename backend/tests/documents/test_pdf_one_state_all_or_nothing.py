@@ -142,8 +142,15 @@ def test_table_exports_follow_the_same_rule(db, club):
     assert caught.value.status_code == 403
     assert caught.value.detail["code"] == "documentAccessMissing"
     assert caught.value.detail["message"].startswith("Für diesen Export fehlt dir:")
-    # Mit allen Rechten: normaler Export, ohne Zusatz im Dateinamen
-    response = document_routes.export_document_format(body=body, db=db, user=users["admin"])
+    # Mit allen Rechten: Mitgliederliste ist «vertraulich» (K8) - unverschlüsselt abgelehnt ...
+    with pytest.raises(HTTPException) as plain:
+        document_routes.export_document_format(body=body, db=db, user=users["admin"])
+    assert plain.value.status_code == 409 and plain.value.detail["code"] == "export_encryption_required"
+    # ... mit Passwort normaler Export, ohne Zusatz im Dateinamen
+    import uuid
+
+    encrypted = body.model_copy(update={"encrypt": True, "password": "k8-" + uuid.uuid4().hex})
+    response = document_routes.export_document_format(body=encrypted, db=db, user=users["admin"])
     assert response.status_code == 200
     assert "eingeschraenkt" not in response.headers["content-disposition"]
 

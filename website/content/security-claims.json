@@ -2655,10 +2655,10 @@
       "slot": "detail",
       "status": "vorhanden",
       "text": {
-        "de": "Vertrauliche Inhalte verlassen hocX nicht über Wege ohne Anmeldung: Freigabe-Links, Abgabe-Links und persönliche Abgabe-Links, Kalender-Abos, mit Partner-Organisationen geteilte Alben und die Claude-Verbindung zeigen höchstens die Stufe «intern» – geprüft beim Anlegen und bei jedem Abruf, für Abgabe-Links zusätzlich in der Datenbank. Vorschauen im Browser werden ebenfalls bei jedem Abruf neu geprüft",
-        "en": "Confidential content does not leave hocX through channels without login: share links, submission links and personal submission links, calendar subscriptions, albums shared with partner organisations and the Claude connection show at most the level «internal» – checked on creation and on every request, for submission links also in the database. Previews in the browser are also checked again on every request",
-        "fr": "Les contenus confidentiels ne quittent pas hocX par des voies sans connexion : les liens de partage, les liens de remise et liens personnels de remise, les abonnements de calendrier, les albums partagés avec des organisations partenaires et la connexion Claude affichent au plus le niveau « interne » – vérifié à la création et à chaque accès, pour les liens de remise aussi dans la base de données. Les aperçus dans le navigateur sont eux aussi revérifiés à chaque accès",
-        "it": "I contenuti confidenziali non lasciano hocX attraverso canali senza accesso: link di condivisione, link di consegna e link personali di consegna, abbonamenti al calendario, album condivisi con organizzazioni partner e la connessione Claude mostrano al massimo il livello «interno» – verificato alla creazione e a ogni richiesta, per i link di consegna anche nella banca dati. Anche le anteprime nel browser vengono verificate di nuovo a ogni richiesta"
+        "de": "Vertrauliche Inhalte verlassen hocX nicht über Wege ohne Anmeldung: Freigabe-Links, Abgabe-Links und persönliche Abgabe-Links, Kalender-Abos, mit Partner-Organisationen geteilte Alben und die Claude-Verbindung zeigen höchstens die Stufe «intern» – geprüft beim Anlegen und bei jedem Abruf, für Abgabe-Links zusätzlich in der Datenbank. Vorschauen im Browser werden ebenfalls bei jedem Abruf neu geprüft. Für die Claude-Verbindung hält zusätzlich die Datenbank die Grenze bei Dateien",
+        "en": "Confidential content does not leave hocX through channels without login: share links, submission links and personal submission links, calendar subscriptions, albums shared with partner organisations and the Claude connection show at most the level «internal» – checked on creation and on every request, for submission links also in the database. Previews in the browser are also checked again on every request. For the Claude connection the database additionally enforces the limit for files",
+        "fr": "Les contenus confidentiels ne quittent pas hocX par des voies sans connexion : les liens de partage, les liens de remise et liens personnels de remise, les abonnements de calendrier, les albums partagés avec des organisations partenaires et la connexion Claude affichent au plus le niveau « interne » – vérifié à la création et à chaque accès, pour les liens de remise aussi dans la base de données. Les aperçus dans le navigateur sont eux aussi revérifiés à chaque accès. Pour la connexion Claude, la base de données applique en plus la limite aux fichiers",
+        "it": "I contenuti confidenziali non lasciano hocX attraverso canali senza accesso: link di condivisione, link di consegna e link personali di consegna, abbonamenti al calendario, album condivisi con organizzazioni partner e la connessione Claude mostrano al massimo il livello «interno» – verificato alla creazione e a ogni richiesta, per i link di consegna anche nella banca dati. Anche le anteprime nel browser vengono verificate di nuovo a ogni richiesta. Per la connessione Claude la banca dati applica inoltre il limite ai file"
       },
       "evidence": [
         {
@@ -2700,6 +2700,11 @@
           "type": "test",
           "path": "backend/tests/test_file_classification.py",
           "test": "test_abgabebox_role_never_sees_a_confidential_assignment"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_connector_db_role.py",
+          "test": "test_connector_role_never_reads_a_confidential_file"
         }
       ]
     },
@@ -2847,6 +2852,74 @@
           "type": "test",
           "path": "backend/tests/test_notification_classification.py",
           "test": "test_photo_search_text_drops_confidential_protocol_titles"
+        }
+      ]
+    },
+    {
+      "id": "MT-D-CONFIDENTIAL-DOWNLOAD",
+      "section": "mandanten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Vertrauliche Dateien, PDFs und ZIP-Archive lassen sich über hocX nur verschlüsselt speichern: als PDF oder ZIP mit einem Passwort, das die Person beim Herunterladen festlegt (AES-256, etablierte Bibliotheken). hocX speichert und protokolliert das Passwort nicht. Ansehen im Browser bleibt für berechtigte Personen möglich. Die öffentliche Echtheitsprüfung bestätigt bei vertraulichen Dokumenten nur die Echtheit, ohne Titel, Status, Version oder Datum",
+        "en": "Confidential files, PDFs and ZIP archives can only be saved from hocX encrypted: as a PDF or ZIP with a password the person sets when downloading (AES-256, established libraries). hocX neither stores nor logs the password. Viewing in the browser remains possible for authorised people. The public authenticity check confirms only authenticity for confidential documents, without title, status, version or date",
+        "fr": "Les fichiers, PDF et archives ZIP confidentiels ne s’enregistrent depuis hocX que chiffrés : en PDF ou ZIP avec un mot de passe choisi au téléchargement (AES-256, bibliothèques éprouvées). hocX n’enregistre ni ne journalise le mot de passe. La consultation dans le navigateur reste possible pour les personnes autorisées. La vérification d’authenticité publique ne confirme que l’authenticité des documents confidentiels, sans titre, statut, version ni date",
+        "it": "File, PDF e archivi ZIP confidenziali si salvano da hocX solo cifrati: come PDF o ZIP con una password scelta al download (AES-256, librerie consolidate). hocX non salva né registra la password. La visualizzazione nel browser resta possibile per le persone autorizzate. La verifica di autenticità pubblica conferma per i documenti confidenziali solo l’autenticità, senza titolo, stato, versione o data"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/services/protected_download.py",
+          "symbol": "def gate"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_classification_protection.py",
+          "test": "test_confidential_file_is_not_served_plain"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_classification_protection.py",
+          "test": "test_pdf_with_password_opens_only_with_the_password"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_classification_protection.py",
+          "test": "test_password_is_never_echoed"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_classification_protection.py",
+          "test": "test_verify_confirms_only_authenticity_for_confidential_documents"
+        }
+      ]
+    },
+    {
+      "id": "MT-D-CLASSIFICATION-LOWERING",
+      "section": "mandanten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Eine Stufe senken – bei Protokollen, Dateien, Alben, Abgaben und Terminen nach derselben Regel – braucht das Bearbeiten-Recht, eine Begründung und eine frische Bestätigung mit dem zweiten Faktor. Jede Änderung der Stufe wird mit Begründung protokolliert",
+        "en": "Lowering a level – for minutes, files, albums, submissions and events under the same rule – requires the edit permission, a reason and a fresh confirmation with the second factor. Every change of level is logged with its reason",
+        "fr": "Abaisser un niveau – pour procès-verbaux, fichiers, albums, remises et événements selon la même règle – exige le droit de modification, une justification et une confirmation récente par le second facteur. Chaque changement de niveau est journalisé avec sa justification",
+        "it": "Abbassare un livello – per verbali, file, album, consegne ed eventi con la stessa regola – richiede il permesso di modifica, una motivazione e una conferma recente con il secondo fattore. Ogni cambio di livello viene registrato con la motivazione"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/services/classification_change.py",
+          "symbol": "def ensure_lowering_allowed"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_classification_protection.py",
+          "test": "test_every_lowering_route_uses_the_one_rule"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_classification_protection.py",
+          "test": "test_lowering_checks_reason_before_mfa_and_step_up"
         }
       ]
     },

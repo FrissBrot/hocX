@@ -1,5 +1,6 @@
 "use client";
 
+import { protectedDownloadHref } from "@/lib/protected-download";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -240,7 +241,9 @@ export function ReceiptList({ transactionId, canWrite, onCountChange }: ListProp
                   {ready ? (
                     <a
                       className="button-icon-soft-sm"
-                      href={receiptContentUrl(receipt, true)}
+                      href={receipt.classification >= 2
+                        ? protectedDownloadHref(`/api/finance/receipts/${receipt.id}/protected-download`, receipt.file_name)
+                        : receiptContentUrl(receipt, true)}
                       aria-label={t("receipts.downloadNamed", { name: receipt.file_name })}
                       title={t("receipts.download")}
                     >
