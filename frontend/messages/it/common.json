@@ -511,8 +511,8 @@
     "partFailed": "{count} non riusciti"
   },
   "assignmentVisibility": {
-    "cannotSeeTodo": "{name} non può vedere questo compito con i propri permessi.",
-    "cannotSeeSubmission": "{name} non può vedere questa consegna con i propri permessi.",
+    "cannotSeeTodo": "{name} non può vedere questo compito con i permessi attuali.",
+    "cannotSeeSubmission": "{name} non può vedere questa consegna con i permessi attuali.",
     "draftLater": "{name} vedrà questo compito quando il verbale sarà concluso.",
     "reasonNotInCircle": "{name} non può vedere questo compito: non fa parte del cerchio di lettura «{circle}».",
     "reasonMissingRead": "{name} non può vedere questo compito: manca il permesso «{permission}».",

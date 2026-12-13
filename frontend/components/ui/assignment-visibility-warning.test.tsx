@@ -24,7 +24,7 @@ describe("Warnung beim Zuweisen (Nutzerentscheid 1.12.2)", () => {
     );
     expect(screen.queryByText(/Anna/)).toBeNull();
     expect(screen.getByText("Ben sieht diese Pendenz, sobald das Protokoll abgeschlossen ist.")).toBeTruthy();
-    expect(screen.getByText("Cleo kann diese Pendenz mit ihren Rechten nicht sehen.")).toBeTruthy();
+    expect(screen.getByText("Cleo kann diese Pendenz mit den aktuellen Rechten nicht sehen.")).toBeTruthy();
     expect(screen.getAllByText(/Bitte eine Person mit Rollenverwaltung informieren/)).toHaveLength(1);
     expect(screen.queryByRole("link")).toBeNull();
   });
@@ -37,7 +37,7 @@ describe("Warnung beim Zuweisen (Nutzerentscheid 1.12.2)", () => {
         visibility={{ c: { participant_id: "c", can_see: false, visible_after_close: false, missing_permission: "submissions.read" } }}
       />
     );
-    expect(screen.getByText("Cleo kann diese Abgabe mit ihren Rechten nicht sehen.")).toBeTruthy();
+    expect(screen.getByText("Cleo kann diese Abgabe mit den aktuellen Rechten nicht sehen.")).toBeTruthy();
     expect(screen.getByText(/«Abgaben ansehen»/)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Rollen öffnen" }).getAttribute("href")).toBe("/users/roles");
     expect(screen.getByRole("link", { name: "Cleo öffnen" }).getAttribute("href")).toBe("/participants/c");

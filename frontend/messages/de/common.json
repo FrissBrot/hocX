@@ -511,8 +511,8 @@
     "partFailed": "{count} fehlgeschlagen"
   },
   "assignmentVisibility": {
-    "cannotSeeTodo": "{name} kann diese Pendenz mit ihren Rechten nicht sehen.",
-    "cannotSeeSubmission": "{name} kann diese Abgabe mit ihren Rechten nicht sehen.",
+    "cannotSeeTodo": "{name} kann diese Pendenz mit den aktuellen Rechten nicht sehen.",
+    "cannotSeeSubmission": "{name} kann diese Abgabe mit den aktuellen Rechten nicht sehen.",
     "draftLater": "{name} sieht diese Pendenz, sobald das Protokoll abgeschlossen ist.",
     "reasonNotInCircle": "{name} kann diese Pendenz nicht sehen: nicht im Lesekreis «{circle}».",
     "reasonMissingRead": "{name} kann diese Pendenz nicht sehen: fehlendes Recht «{permission}».",

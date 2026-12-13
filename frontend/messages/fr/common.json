@@ -511,8 +511,8 @@
     "partFailed": "{count} en échec"
   },
   "assignmentVisibility": {
-    "cannotSeeTodo": "{name} ne peut pas voir cette tâche avec ses droits.",
-    "cannotSeeSubmission": "{name} ne peut pas voir ce dépôt avec ses droits.",
+    "cannotSeeTodo": "{name} ne peut pas voir cette tâche avec les droits actuels.",
+    "cannotSeeSubmission": "{name} ne peut pas voir ce dépôt avec les droits actuels.",
     "draftLater": "{name} verra cette tâche une fois le procès-verbal clôturé.",
     "reasonNotInCircle": "{name} ne peut pas voir cette tâche : pas dans le cercle de lecture « {circle} ».",
     "reasonMissingRead": "{name} ne peut pas voir cette tâche : droit « {permission} » manquant.",

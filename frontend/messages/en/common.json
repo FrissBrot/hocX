@@ -511,8 +511,8 @@
     "partFailed": "{count} failed"
   },
   "assignmentVisibility": {
-    "cannotSeeTodo": "{name} cannot see this task with their permissions.",
-    "cannotSeeSubmission": "{name} cannot see this submission with their permissions.",
+    "cannotSeeTodo": "{name} cannot see this task with the current permissions.",
+    "cannotSeeSubmission": "{name} cannot see this submission with the current permissions.",
     "draftLater": "{name} will see this task once the minutes are finalised.",
     "reasonNotInCircle": "{name} cannot see this task: not in the reading circle “{circle}”.",
     "reasonMissingRead": "{name} cannot see this task: missing permission “{permission}”.",
