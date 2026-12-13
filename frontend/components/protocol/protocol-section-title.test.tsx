@@ -46,7 +46,7 @@ describe("ProtocolSectionTitle", () => {
 
   it("öffnet das Feld per Klick auf den Titel und speichert beim Verlassen (1.16)", async () => {
     const props = setup();
-    fireEvent.click(screen.getByRole("button", { name: "Titel «Kasse» bearbeiten" }));
+    fireEvent.click(screen.getByRole("button", { name: "Titel «Kasse» ändern" }));
     const field = screen.getByRole("textbox", { name: "Titel des Traktandums" });
     fireEvent.change(field, { target: { value: "Kasse neu" } });
     fireEvent.blur(field);
@@ -66,7 +66,7 @@ describe("ProtocolSectionTitle", () => {
   it("hat ohne Recht kein Menü und keinen Bearbeiten-Hinweis", () => {
     setup({ canRename: false, canToggleHidden: false });
     expect(screen.queryByRole("button", { name: /Aktionen/ })).toBeNull();
-    expect(screen.queryByRole("button", { name: /bearbeiten/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /ändern/ })).toBeNull();
     expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("Kasse");
   });
 });

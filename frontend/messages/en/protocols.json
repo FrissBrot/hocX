@@ -357,7 +357,7 @@
       "menu": "Actions for “{title}”",
       "rename": "Rename",
       "renameLabel": "Title of the agenda item",
-      "editTitle": "Edit title “{title}”",
+      "editTitle": "Change title “{title}”",
       "blockTitleLabel": "Title of the block",
       "show": "Show",
       "hide": "Hide",

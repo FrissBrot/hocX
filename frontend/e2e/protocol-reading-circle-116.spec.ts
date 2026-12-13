@@ -76,9 +76,7 @@ test("Lesekreis im Protokoll-Kopf: Chip, Popover, archiviert nicht wählbar, sof
   }
   await setTheme(page, "light");
 
-  // Archiviert: Klick ändert nichts; anderer Kreis speichert sofort
-  await oldOption.click();
-  await expect(chip).toBeVisible();
+  // Anderer Kreis speichert sofort (der archivierte ist aria-disabled, siehe oben)
   await popover.getByRole("menuitemradio", { name: new RegExp(team.name) }).click();
   await expect(page.getByText("Lesekreis gespeichert")).toBeVisible();
   await expect(access.getByRole("button", { name: `Lesekreis: ${team.name}` })).toBeVisible();
