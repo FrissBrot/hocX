@@ -40,6 +40,7 @@ import { EventSeriesEntry, EventSeriesGroup } from "@/components/protocol/planni
 import { EventBlockPickerModal } from "@/components/protocol/planning/event-block-picker-modal";
 import { TrackedWordDiff } from "@/components/protocol/tracked-word-diff";
 import { ProtocolTextBlock } from "@/components/protocol/protocol-text-block";
+import { ProtocolInlineTitle } from "@/components/protocol/protocol-inline-title";
 import { ProtocolSectionTitle } from "@/components/protocol/protocol-section-title";
 import type { TextDraftStore } from "@/components/protocol/text-drafts";
 import { fetchCycleEvents } from "@/lib/api/cycle-events";
@@ -167,6 +168,7 @@ function FocusedElementEditorImpl({
   canRenameElement = false,
   canToggleElementHidden = false,
   onRenameElement,
+  onRenameBlock,
   onToggleElementVisible,
   updateImageCaption,
   todosByBlock,
@@ -274,6 +276,8 @@ function FocusedElementEditorImpl({
   canRenameElement?: boolean;
   canToggleElementHidden?: boolean;
   onRenameElement: (elementId: string, title: string) => Promise<boolean>;
+  /** Blocktitel am Ort ändern (nur in diesem Protokoll, API PATCH protocol-element-blocks); fehlt: nicht bearbeitbar */
+  onRenameBlock?: (blockId: string, title: string) => Promise<boolean>;
   onToggleElementVisible: (elementId: string, visible: boolean) => void;
   /** Bildunterschrift nachträglich ändern (API PATCH protocol-images) */
   updateImageCaption: (blockId: string, imageId: string, caption: string) => Promise<void>;
@@ -408,6 +412,8 @@ function FocusedElementEditorImpl({
   const showToast = useToast();
   const sectionRef = useRef<HTMLElement | null>(null);
   const didMountRef = useRef(false);
+  // Block, dessen Titel gerade am Ort bearbeitet wird (1.16)
+  const [editingBlockTitleId, setEditingBlockTitleId] = useState<string | null>(null);
   // Neueste Bussen auch für eine gerade wartende Anwesenheitsänderung derselben Person (siehe
   // runAttendanceChangeSerialized): wird beim Anlegen/Löschen sofort nachgeführt.
   const protocolFinesRef = useRef(protocolFines);
@@ -1940,6 +1946,7 @@ function FocusedElementEditorImpl({
           const canActivate = hasStaticView && blockEditable;
           // Textblock mit DB-Speicherziel: schreibt jede Änderung in das Feld des Termins
           const syncsToEvent = isAutoEventBlock && Boolean(String(blockConfig.sync_target_field ?? ""));
+          const canEditBlockTitle = Boolean(onRenameBlock) && !isReadOnly && !blockLockHolder && element.origin !== "session";
           return (
             <section
               className={`card editor-block-card${isBlockActive ? " editor-block-card-active" : ""}${elementType === "event_list" ? " editor-block-card-event-list" : ""}${isHidden ? " editor-block-card-hidden" : ""}${blockLockHolder ? " editor-block-card-locked" : ""}${isAutoEventBlock ? " editor-block-card-in-series" : ""}${matrixPlanningManageable ? " editor-block-card-auto-generated" : ""}`}
@@ -1957,6 +1964,8 @@ function FocusedElementEditorImpl({
               // im Block (aria-expanded) behalten ihr Escape
               onKeyDownCapture={isBlockActive ? (event) => {
                 if (event.key !== "Escape" || event.defaultPrevented) return;
+                // Escape im Titelfeld bricht nur das Umbenennen ab
+                if ((event.target as HTMLElement).closest("[data-inline-title]")) return;
                 if ((event.target as HTMLElement).closest('[aria-expanded="true"]')) return;
                 event.preventDefault();
                 onActivateBlock(null);
@@ -1993,7 +2002,28 @@ function FocusedElementEditorImpl({
                   ) : (
                     <div className="eyebrow">{elementTypeLabel[elementType] ?? elementType}{isHidden ? <>{` · ${t("hiddenSuffix")}`}<HelpPopover topic={t("hiddenBlockHelpTopic")} docs={{ page: "vorlagen", anchor: "bausteine" }}>{t("hiddenBlockHelp", { pdf: block.export_visible_snapshot ? "yes" : "no" })}</HelpPopover></> : null}<PdfOmittedHint entry={pdfBlockCoverage[block.id]} /></div>
                   )}
-                  {blockTitle && !isAutoEventBlock ? <h3>{blockTitle}</h3> : null}
+                  {blockTitle && !isAutoEventBlock ? (
+                    // Titel am Ort ändern (1.16): wie Traktandum-Titel nur mit Bearbeitungsrecht und offenem
+                    // Protokoll, nicht während jemand anderes den Block sperrt; gilt nur in diesem Protokoll
+                    <ProtocolInlineTitle
+                      title={blockTitle}
+                      canEdit={canEditBlockTitle}
+                      editing={canEditBlockTitle && editingBlockTitleId === block.id}
+                      onEditingChange={(next) => {
+                        setEditingBlockTitleId(next ? block.id : null);
+                        // Statische Blöcke sperren sonst erst aktiv: während des Umbenennens selbst sperren
+                        if (next) collab.lockField(blockFieldKey);
+                        else if (!isBlockActive) collab.unlockField(blockFieldKey);
+                      }}
+                      onSave={(next) => onRenameBlock ? onRenameBlock(block.id, next) : Promise.resolve(false)}
+                      inputClassName="protocol-doc-block-title-input"
+                      inputLabel={t("editor.section.blockTitleLabel")}
+                      triggerLabel={t("editor.section.editTitle", { title: blockTitle })}
+                      wrap={(content) => <h3>{content}</h3>}
+                    >
+                      {blockTitle}
+                    </ProtocolInlineTitle>
+                  ) : null}
                   {block.description_snapshot ? <p className="muted">{block.description_snapshot}</p> : null}
                   {blockChanges ? <BlockLastChanged store={blockChanges} blockId={block.id} /> : null}
                   {blockLockHolder ? (

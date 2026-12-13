@@ -246,4 +246,71 @@ test.describe("Protokoll-Editor 1a", () => {
     const changes = await (await request.get(`/api/protocols/${protocol.id}/template-changes`)).json();
     expect(changes.changes.map((change: { kind: string }) => change.kind)).toEqual(["added"]);
   });
+
+  test("Titel am Ort bearbeiten: Klick, Enter, F2, Escape; abgeschlossen ohne Hinweis (1.16)", async ({ request, page }) => {
+    test.setTimeout(120_000);
+    const { protocol, elements } = await threePointProtocol(request, "Titel");
+    await openProtocol(page, protocol.id);
+    const varia = page.locator(`#protocol-element-${elements[2].id}`);
+
+    // Traktandum: Klick auf den Titel, Enter speichert, die Gliederung folgt sofort
+    await varia.getByRole("button", { name: "Titel «Varia» ändern" }).click();
+    const sectionField = page.getByRole("textbox", { name: "Titel des Traktandums" });
+    await expect(sectionField).toBeFocused();
+    await sectionField.fill("Verschiedenes");
+    await sectionField.press("Enter");
+    await expect(varia.getByRole("heading", { level: 2 })).toContainText("Verschiedenes");
+    await expect(page.locator(".protocol-outline-title", { hasText: "Verschiedenes" })).toBeVisible();
+    await expect(varia.getByRole("button", { name: "Titel «Verschiedenes» ändern" })).toBeFocused();
+
+    // Blocktitel: Klick öffnet das Feld (aktiviert den Block nicht), Escape bricht ab
+    const notiz = varia.getByRole("button", { name: "Titel «Notiz» ändern" });
+    await notiz.click();
+    const blockField = page.getByRole("textbox", { name: "Titel des Blocks" });
+    await blockField.fill("Verworfen");
+    await blockField.press("Escape");
+    await expect(blockField).toHaveCount(0);
+    await expect(varia.getByRole("heading", { level: 3, name: /Notiz/ })).toBeVisible();
+    await expect(page.locator(".editor-block-card-active")).toHaveCount(0);
+
+    // Tastatur: Fokus auf dem Titel, Enter bzw. F2 öffnet; Verlassen speichert
+    await notiz.focus();
+    await page.keyboard.press("F2");
+    await expect(blockField).toBeFocused();
+    await blockField.fill("Lokal");
+    await blockField.press("Tab");
+    await expect(varia.getByRole("button", { name: "Titel «Lokal» ändern" })).toBeVisible();
+    await page.screenshot({ path: `${SHOTS}/titel-inline-light-1440.png` });
+    await varia.getByRole("button", { name: "Titel «Lokal» ändern" }).focus();
+    await page.keyboard.press("Enter");
+    await blockField.fill("Probelokal");
+    await blockField.press("Enter");
+    await expect(varia.getByRole("button", { name: "Titel «Probelokal» ändern" })).toBeVisible();
+    // Gespeichert, nur in diesem Protokoll
+    const saved = (await (await request.get(`/api/protocols/${protocol.id}/elements`)).json()) as { id: string; section_name_snapshot: string; blocks: { block_title_snapshot: string | null }[] }[];
+    expect(saved[2].section_name_snapshot).toBe("Verschiedenes");
+    expect(saved[2].blocks.map((block) => block.block_title_snapshot)).toContain("Probelokal");
+
+    // Leerer Titel speichert nichts
+    await varia.getByRole("button", { name: "Titel «Probelokal» ändern" }).click();
+    await blockField.fill("   ");
+    await blockField.press("Enter");
+    await expect(varia.getByRole("button", { name: "Titel «Probelokal» ändern" })).toBeVisible();
+
+    // Dunkel (unter 901 px zeigt die Seite den Mobile-Editor ohne diese Titel)
+    await setTheme(page, "dark");
+    await varia.getByRole("button", { name: "Titel «Probelokal» ändern" }).click();
+    await page.screenshot({ path: `${SHOTS}/titel-inline-dark-1440.png` });
+    await blockField.press("Escape");
+    await setTheme(page, "light");
+
+    // Abgeschlossen: Titel nur Text, kein Bearbeiten-Hinweis
+    for (const status of ["vorbereitet", "durchgeführt", "abgeschlossen"]) {
+      const response = await request.patch(`/api/protocols/${protocol.id}`, { data: { status } });
+      expect(response.ok(), await response.text()).toBeTruthy();
+    }
+    await openProtocol(page, protocol.id);
+    await expect(page.getByRole("heading", { level: 2, name: /Verschiedenes/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Titel «.*» ändern$/ })).toHaveCount(0);
+  });
 });

@@ -118,7 +118,12 @@ def _broadcast_block_update(db: Session, protocol_id: int, read: ProtocolElement
     collab_events.publish(db, protocol_id, {
         "type": "field_update",
         "field_key": f"block-{read.id}",
-        "patch": {"configuration_snapshot_json": read.configuration_snapshot_json, "config_version": read.config_version},
+        # Mit Blocktitel (1.16: Titel am Ort ändern), damit offene Editoren ihn sofort zeigen
+        "patch": {
+            "configuration_snapshot_json": read.configuration_snapshot_json,
+            "config_version": read.config_version,
+            "block_title_snapshot": read.block_title_snapshot,
+        },
         "user_id": str(user.user_public_id) if user is not None else None,
         "display_name": user.display_name if user is not None else None,
     })

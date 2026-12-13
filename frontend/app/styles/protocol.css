@@ -45,6 +45,11 @@ html .u-justify-self-start { justify-self: start; }
 .protocol-header-chip { display: inline-flex; align-items: center; min-height: 26px; padding: 0 var(--space-3); border-radius: var(--radius-pill); background: var(--neutral-bg); color: var(--text); font-size: var(--text-xs); font-weight: 600; white-space: nowrap; }
 .protocol-header-chip-muted { color: var(--muted); font-weight: 400; }
 .protocol-header-number { font-family: var(--font-mono); }
+/* Zugriff (1.16): Klassifizierung und Lesekreis als Gruppe; Lesekreis als Chip mit Popover */
+.protocol-header-access { display: inline-flex; align-items: center; gap: var(--space-2); padding-inline: var(--space-3); border-inline: 1px solid var(--border); }
+button.protocol-reading-circle-chip { width: auto; min-height: 26px; gap: var(--space-1); border: 0; --button-bg: var(--neutral-bg); --button-hover-bg: var(--accent-soft); color: var(--text); letter-spacing: normal; }
+.protocol-reading-circle-popover { width: min(400px, calc(100vw - var(--space-6))); }
+.protocol-reading-circle-name { display: block; }
 .protocol-header-notice, .protocol-header-track { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .protocol-header-switch { align-items: center; gap: var(--space-2); font-size: var(--text-xs); font-weight: 600; }
 .protocol-header-switch .switch-track { width: 32px; height: 18px; }
@@ -120,6 +125,10 @@ button.protocol-save-state-error { min-height: 0; width: auto; padding: 2px var(
 /* Punkt-Kopf: Menü (Umbenennen, Aus-/Einblenden), ausgeblendete Punkte gedämpft */
 .protocol-doc-section-menu { margin-left: auto; }
 .protocol-doc-section-title-input { flex: 1; min-width: 200px; font: 700 var(--text-2xl)/var(--leading-snug) var(--protocol-serif); }
+/* Titel am Ort bearbeiten (1.16, ProtocolInlineTitle): Knopf in Titeloptik, Feld in Titelschrift */
+button.protocol-inline-title { display: inline; width: auto; min-height: 0; padding: 0; border: 0; border-radius: var(--radius-xs); background: none; color: inherit; font: inherit; letter-spacing: inherit; text-align: left; cursor: text; }
+button.protocol-inline-title:hover { text-decoration: underline dotted var(--muted); text-underline-offset: 0.2em; }
+.protocol-doc-block-title-input { width: 100%; margin-top: var(--space-2); font-weight: 700; }
 .protocol-doc-section-hidden > :not(.protocol-doc-section-head) { opacity: 0.55; }
 .image-caption-field input { min-height: var(--control-height-compact); font-size: var(--text-sm); }
 .image-caption { margin: 0; font-size: var(--text-sm); }
