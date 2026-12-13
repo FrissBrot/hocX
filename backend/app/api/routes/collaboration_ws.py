@@ -890,15 +890,20 @@ async def protocol_collaboration(websocket: WebSocket, protocol_id: uuid.UUID) -
 
         bucket = TokenBucket()
         while True:
-            raw = await websocket.receive_text()
+            message = await websocket.receive()
+            if message["type"] == "websocket.disconnect":
+                break
             runtime_metrics.count("collab_ws_messages_in")
+            # Binär-Frames kennt das Protokoll nicht: receive_text() würde KeyError('text') werfen und als
+            # Serverfehler im Fehlerprotokoll landen. Sie zählen für das Limit, werden sonst ignoriert.
+            raw = message.get("text")
             if not bucket.take():
                 # Härtung (P2-1): Schleife/Skript statt Bedienung - Verbindung schliessen (1008)
                 runtime_metrics.count("collab_ws_rate_limited")
                 await websocket.close(code=1008)
                 break
             try:
-                payload = json.loads(raw)
+                payload = json.loads(raw)  # raw None (Binär-Frame) -> TypeError
             except (TypeError, ValueError):
                 continue
             msg_type = payload.get("type") if isinstance(payload, dict) else None
