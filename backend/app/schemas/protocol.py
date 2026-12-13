@@ -381,6 +381,10 @@ class ProtocolElementUpdate(BaseModel):
     is_required_snapshot: bool | None = None
     is_visible_snapshot: bool | None = None
     export_visible_snapshot: bool | None = None
+    # NOT-NULL-Spalten: Weglassen ja, ausdrückliches null nein (sonst 400 plus Fehlerprotokoll bzw. stilles Ignorieren)
+    _reject_null = field_validator(
+        "sort_index", "section_name_snapshot", "is_required_snapshot", "is_visible_snapshot", "export_visible_snapshot",
+    )(reject_null)
     # Collaboration 1.7: Titel, von dem der Client beim Umbenennen ausging ({"section_name_snapshot": …},
     # der gespeicherte oder der angezeigte Titel). Abweichung -> 409 version_conflict.
     expected: dict[str, Any] | None = Field(default=None, max_length=10)
@@ -425,6 +429,9 @@ class ProtocolElementBlockUpdate(BaseModel):
     is_visible_snapshot: bool | None = None
     export_visible_snapshot: bool | None = None
     configuration_snapshot_json: dict | None = None
+    _reject_null = field_validator(
+        "sort_index", "is_required_snapshot", "is_visible_snapshot", "export_visible_snapshot", "configuration_snapshot_json",
+    )(reject_null)
     # Stand, von dem der Client ausging (ProtocolElementBlockRead.config_version). Weicht er ab,
     # antwortet die API 409 config_conflict mit dem aktuellen Stand. Fehlt er (ältere Clients),
     # wird wie bisher ohne Prüfung geschrieben.
