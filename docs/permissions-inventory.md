@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1036 (Plattform-Admin: 251)
-- Mandanten-Routen mit Rechteprüfung: 642
+- Routen gesamt: 1041 (Plattform-Admin: 251)
+- Mandanten-Routen mit Rechteprüfung: 647
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 134
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 9
 - Routen, die Dateiinhalt ausliefern: 42
@@ -432,6 +432,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/documents/{document_id}` | meetings.read |
 | `POST /api/documents/{document_id}/reprocess` | meetings.edit |
 | `GET /api/documents/{document_id}/versions/{version_id}/files/{role}` | meetings.read |
+| `POST /api/documents/{document_id}/versions/{version_id}/files/{role}/protected-download` | meetings.read |
 | `GET /api/documents/{document_id}/versions/{version_id}/text` | meetings.read |
 | `GET /api/dpa` | settings.manage |
 | `POST /api/dpa/accept` | settings.manage |
@@ -541,6 +542,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `DELETE /api/finance/receipts/{receipt_id}` | finances.manage |
 | `PUT /api/finance/receipts/{receipt_id}/classification` | finances.manage |
 | `GET /api/finance/receipts/{receipt_id}/content` | finances.read |
+| `POST /api/finance/receipts/{receipt_id}/protected-download` | finances.read |
 | `GET /api/finance/receipts/{receipt_id}/thumbnail` | finances.read |
 | `DELETE /api/finance/transactions/{tx_id}` | finances.manage |
 | `PATCH /api/finance/transactions/{tx_id}` | finances.manage |
@@ -820,6 +822,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/stored-files/{stored_file_id}/playback` | meetings.read |
 | `GET /api/stored-files/{stored_file_id}/poster` | meetings.read |
 | `GET /api/stored-files/{stored_file_id}/preview` | meetings.read |
+| `POST /api/stored-files/{stored_file_id}/protected-download` | meetings.read |
 | `PATCH /api/stored-files/{stored_file_id}/tags` | <P.PHOTOS_MANAGE if is_gallery_media_mime(stored_file.mime_type) else P.FILES_MANAGE> + files.manage oder photos.manage |
 | `GET /api/stored-files/{stored_file_id}/thumbnail` | meetings.read |
 | `POST /api/stored-files/{stored_file_id}/video/prepare` | meetings.read |
@@ -838,6 +841,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/submission-assignments/{assignment_id}/elements/{element_ref}/close` | submissions.review |
 | `POST /api/submission-assignments/{assignment_id}/elements/{element_ref}/reopen` | submissions.review |
 | `POST /api/submission-assignments/{assignment_id}/elements/{element_ref}/restore-withdrawn` | submissions.manage |
+| `POST /api/submission-assignments/{assignment_id}/protected-download` | submissions.read |
 | `POST /api/submission-assignments/{assignment_id}/rescan-pending` | submissions.manage |
 | `GET /api/submission-assignments/{assignment_id}/summary` | submissions.read |
 | `GET /api/submission-assignments/{assignment_id}/upload-log` | submissions.read |
@@ -850,6 +854,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `DELETE /api/submission-uploads/{upload_id}/files/{file_id}` | submissions.manage |
 | `GET /api/submission-uploads/{upload_id}/files/{file_id}/content` | submissions.read |
 | `GET /api/submission-uploads/{upload_id}/files/{file_id}/metadata` | submissions.read |
+| `POST /api/submission-uploads/{upload_id}/files/{file_id}/protected-download` | submissions.read |
 | `PATCH /api/submission-uploads/{upload_id}/files/{file_id}/tags` | submissions.manage |
 | `GET /api/submission-uploads/{upload_id}/files/{file_id}/thumbnail` | submissions.read |
 | `GET /api/system-status/summary` | Status-Token (kein Benutzer) |

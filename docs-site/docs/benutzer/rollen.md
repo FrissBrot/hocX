@@ -71,6 +71,47 @@ Präsident und Kassier «bis vertraulich», Schreiber, Leser und eigene Rollen �
   Ausnahme in keiner Vorlage mehr. Was streng vertrauliche Daten enthält, bleibt immer streng
   vertraulich.
 
+### Vertrauliches herunterladen {#verschluesselt-herunterladen}
+
+Vertrauliche Dateien, Fotos, Belege, Abgaben und Protokoll-PDFs lassen sich in hocX ansehen, aber
+nur **verschlüsselt** herunterladen. Statt des Downloads öffnet hocX die Seite **Vertrauliche Datei
+herunterladen**: Du legst ein Passwort fest (mindestens 12 Zeichen, zweimal eingeben) und wählst
+bei PDFs das Format:
+
+- **PDF mit Passwort** – öffnet sich in jedem PDF-Programm nach Eingabe des Passworts. Die
+  Echtheitsprüfung erkennt diese Kopie nicht (sie ist eine neue Datei).
+- **ZIP mit Passwort** – enthält das unveränderte PDF; nach dem Entpacken lässt es sich über die
+  [Echtheitsprüfung](echtheit.md) prüfen. Öffnen z. B. mit 7-Zip (Windows), Keka (macOS) oder WinRAR.
+
+Alle anderen Dateien und «Alle Dateien als ZIP» kommen als ZIP mit Passwort (AES-256). Mit
+**Verschlüsselt herunterladen** schliesst du ab. hocX speichert das Passwort nicht – ohne Passwort
+lässt sich die Datei nicht mehr öffnen. Gib es nur an Personen weiter, die den Inhalt sehen dürfen.
+
+- **Mehrfachauswahl in Fotos:** vertrauliche Fotos werden beim Herunterladen übersprungen; öffne sie
+  einzeln.
+- **Exporte im Document Studio:** CSV und Excel vertraulicher Dokumente (z. B. die Abrechnung je
+  Termin) entstehen nur mit Passwort; das Abwählen der Verschlüsselung, ICS und Text sind dann
+  nicht möglich. Im Exportverlauf steht bei vertraulichen PDFs zusätzlich **Verschlüsselt
+  herunterladen**.
+- **Belege als ZIP** waren schon immer verschlüsselt.
+- **Ansehen bleibt möglich:** PDFs und Bilder öffnen sich für berechtigte Personen weiterhin im
+  Browser. Was du dort über die Speichern-Funktion des Browsers sicherst, ist nicht verschlüsselt –
+  nutze dafür die Knöpfe zum Herunterladen in hocX. Die Vorschau im Document Studio bietet bei
+  vertraulichen Inhalten kein PDF zum Herunterladen an; erzeuge das PDF und lade es im Exportverlauf
+  verschlüsselt herunter.
+
+### Stufe senken {#stufe-senken}
+
+Für Protokolle, Dateien, Alben, Abgaben und Termine gilt beim **Senken** dieselbe Regel: das
+Bearbeiten-Recht für die Art, eine **Begründung**, eine Anmeldung mit zweitem Faktor und eine
+frische Bestätigung. Jede Änderung der Stufe steht mit Begründung im Audit-Protokoll. Die
+Standardstufe einer Sitzungsvorlage ist eine Einstellung für künftige Protokolle: dort genügt die
+frische Bestätigung, eine Begründung ist nicht nötig.
+
+Wurde etwas auf «Vertraulich» gestellt, sind Titel und Inhalt in bisherigen Einträgen der Glocke
+neutral. Beim Senken werden diese Einträge **nicht** wiederhergestellt; neue Mitteilungen zeigen
+wieder den vollen Inhalt.
+
 !!! note "Noch im Aufbau"
     Seit 1.15 tragen **Protokolle** ihre Stufe sichtbar und wählbar (siehe
     [Protokolle › Klassifizierung](protokolle.md#klassifizierung)); Exporte mit vertraulichen Daten

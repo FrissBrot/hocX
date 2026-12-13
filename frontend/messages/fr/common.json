@@ -567,5 +567,28 @@
     "confidential": "Confidentiel",
     "strictly_confidential": "Strictement confidentiel",
     "label": "Classification : {level}"
+  },
+  "protectedDownload": {
+    "title": "Télécharger un fichier confidentiel",
+    "description": "Les contenus confidentiels ne quittent hocX que chiffrés. Définis un mot de passe – il te faudra pour ouvrir le fichier.",
+    "file": "Fichier : {name}",
+    "method": "Format",
+    "methodPdf": "PDF avec mot de passe",
+    "methodZip": "ZIP avec mot de passe",
+    "methodPdfHelp": "S'ouvre dans tout lecteur PDF après saisie du mot de passe. La vérification d'authenticité ne reconnaît pas cette copie.",
+    "methodZipHelp": "Contient le PDF inchangé – vérifiable par la vérification d'authenticité après extraction. Ouvrir p. ex. avec 7-Zip (Windows), Keka (macOS) ou WinRAR.",
+    "zipHint": "Le fichier est livré en ZIP protégé par mot de passe (AES-256). Ouvrir p. ex. avec 7-Zip (Windows), Keka (macOS) ou WinRAR.",
+    "password": "Mot de passe",
+    "passwordHelp": "Au moins {min} caractères. Non enregistré – sans mot de passe, le fichier ne peut plus être ouvert.",
+    "repeat": "Répéter le mot de passe",
+    "mismatch": "Les mots de passe ne correspondent pas.",
+    "download": "Télécharger chiffré",
+    "working": "Chiffrement …",
+    "done": "Fichier téléchargé.",
+    "doneHint": "Le fichier chiffré a été téléchargé. Ne transmets le mot de passe qu'aux personnes autorisées à voir le contenu.",
+    "failed": "Échec du téléchargement.",
+    "back": "Retour",
+    "invalidTarget": "Ce lien n'est pas valide. Rouvre le fichier dans hocX.",
+    "exportButton": "Télécharger chiffré"
   }
 }

@@ -193,7 +193,7 @@ def test_fine_of_a_deleted_todo_and_open_total_fail_closed(db, club):
     account = make_finance_account(db, club.tenant.id)
     orphan = TodoFine(tenant_id=club.tenant.id, protocol_todo_id=None, participant_id=club.anna.id, participant_name_snapshot="Anna A",
                       task_snapshot="Geheime Pendenz", due_date=datetime.now(TZ).date(), completed_on=datetime.now(TZ).date(),
-                      days_late=1, amount=7)
+                      days_late=1, amount=7, classification=CONFIDENTIAL)  # Bestand ohne Pendenz: Backfill 1240 «vertraulich»
     db.add(orphan)
     visible = make_fine(db, club.protocol.id, account.id, amount=5)
     visible.participant_id = club.anna.id

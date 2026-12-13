@@ -176,6 +176,8 @@
     "checkAnother": "Verifica un altro file",
     "originalTitle": "Originale",
     "originalText": "Questo file è una copia non modificata di un documento creato con hocX il {date}.",
+    "originalTextConfidential": "Questo file è una copia non modificata di un documento creato con hocX.",
+    "confidentialNotice": "Documento confidenziale: la verifica conferma solo l'autenticità. Titolo, stato, versione e data non vengono mostrati.",
     "fields": {
       "documentType": "Tipo di documento",
       "title": "Titolo",

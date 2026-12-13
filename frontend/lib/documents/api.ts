@@ -380,6 +380,8 @@ export type DocumentExport = {
   generated_file_id: string | null;
   content_url: string | null;
   created_at: string;
+  // Klassifizierung (K8): ab 2 «vertraulich» - Download nur verschlüsselt
+  classification?: number;
 };
 
 export type PreviewResult = {
