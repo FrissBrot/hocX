@@ -2797,11 +2797,29 @@
    "anchor": "anlegen",
    "page_title": "Listen",
    "heading": "Liste anlegen",
-   "text": "Neue Liste öffnet den Dialog: links Name, optional eine Beschreibung und die Spalten, rechts\neine Vorschau, wie die Liste in einem Tabellenblock aussieht, und die Einstellungen.\n- Spalten: Titel eintippen und rechts daneben den Datentyp wählen. Das Menü zeigt zu jedem\n Typ ein Symbol und eine kurze Erklärung. Über ⋯ lässt sich eine Spalte nach oben oder unten\n verschieben oder entfernen; mit der Tastatur geht das auch mit Alt+Pfeil im Titelfeld.\n- Einstellungen: Aktiv legt eine Liste still, ohne sie zu löschen.\n Quelle der Gruppenstatistik siehe unten.\n- Erweitert: Rollen der Spalten (eingeklappt): welche Spalte einen Eintrag benennt\n (Bezeichnung) und welche die zuständigen Personen enthält (Verantwortliche). Standard ist\n Automatisch: hocX nimmt die erste passende Spalte. Ändern muss man das nur, wenn hocX die\n falsche Spalte nimmt.",
+   "text": "+ Neue Liste → Leere Liste öffnet den Dialog (gibt es noch keine Liste, steht der Knopf\n+ Neue Liste direkt auf der Seite): links Name, optional eine Beschreibung und die Spalten, rechts\neine Vorschau, wie die Liste in einem Tabellenblock aussieht, und die Einstellungen.\n- Spalten: Titel eintippen und rechts daneben den Datentyp wählen. Das Menü zeigt zu jedem\n Typ ein Symbol und eine kurze Erklärung. Über ⋯ lässt sich eine Spalte nach oben oder unten\n verschieben oder entfernen; mit der Tastatur geht das auch mit Alt+Pfeil im Titelfeld.\n- Einstellungen: Aktiv legt eine Liste still, ohne sie zu löschen.\n Quelle der Gruppenstatistik siehe unten.\n- Erweitert: Rollen der Spalten (eingeklappt): welche Spalte einen Eintrag benennt\n (Bezeichnung) und welche die zuständigen Personen enthält (Verantwortliche). Standard ist\n Automatisch: hocX nimmt die erste passende Spalte. Ändern muss man das nur, wenn hocX die\n falsche Spalte nimmt.",
    "part": 0
   },
   {
-   "id": "listen#datentypen#2",
+   "id": "listen#aus-datei#2",
+   "page": "benutzer/listen/",
+   "anchor": "aus-datei",
+   "page_title": "Listen",
+   "heading": "Liste aus Datei anlegen",
+   "text": "+ Neue Liste → Aus Datei (CSV/Excel) (ohne Listen direkt auf der Seite) legt aus einer\nCSV-Datei (UTF-8 oder «CSV (Trennzeichen-getrennt)» aus Excel) oder einer Excel-Datei (.xlsx,\nhöchstens 5 MB, höchstens 2000 Zeilen) eine neue Liste an. Die erste Zeile enthält die\nSpaltennamen. Das Recht dazu ist dasselbe wie für Leere Liste.\n1. Datei wählen. Jede Spalte der Datei erscheint unter Spalten mit einem Vorschlag:\n - Ein Teilnehmer bzw. Mehrere Teilnehmer, wenn jeder Wert der Spalte genau einer Person\n entspricht (gesucht wie beim Import; nur mit dem Recht, Personen zu sehen). Ist\n auch nur ein Wert mehrdeutig oder unbekannt, schlägt hocX Freier Text vor.\n - Ein Termin, wenn jeder Wert im Format «TT.MM.JJJJ – Titel» genau einem Termin entspricht.\n - sonst Freier Text. Zahlen, Daten und Ja/Nein bleiben Text, wie sie in der Datei stehen\n (Listen kennen dafür keinen eigenen Typ).\n2. Je Spalte lassen sich Name und Typ ändern und mit Übernehmen Spalten weglassen.\n Eine Liste hat höchstens 20 Spalten; leere Spalten und Spalten über 20 sind zuerst abgewählt.\n3. Name der Liste – vorgeschlagen aus dem Dateinamen.\n4. Die Vorschau zeigt jede Zeile wie beim Import: mehrdeutige oder nicht gefunden",
+   "part": 0
+  },
+  {
+   "id": "listen#aus-datei#3",
+   "page": "benutzer/listen/",
+   "anchor": "aus-datei",
+   "page_title": "Listen",
+   "heading": "Liste aus Datei anlegen",
+   "text": "e Personen\n und Termine lassen sich wählen, und mit dem Recht, Personen zu verwalten, gibt es Nicht\n gefundene Personen anlegen.\n5. Liste mit … Einträgen anlegen legt die Liste an und füllt sie in einem Schritt. Scheitert\n dabei etwas, entsteht keine Liste – die Datei kann korrigiert und erneut gewählt werden.\nDie Rollen Bezeichnung und Verantwortliche setzt hocX wie beim Anlegen automatisch; beides\nlässt sich danach unter Bearbeiten ändern.",
+   "part": 1
+  },
+  {
+   "id": "listen#datentypen#4",
    "page": "benutzer/listen/",
    "anchor": "datentypen",
    "page_title": "Listen",
@@ -2810,7 +2828,7 @@
    "part": 0
   },
   {
-   "id": "listen#verknuepfen#3",
+   "id": "listen#verknuepfen#5",
    "page": "benutzer/listen/",
    "anchor": "verknuepfen",
    "page_title": "Listen",
@@ -2819,7 +2837,7 @@
    "part": 0
   },
   {
-   "id": "listen#darstellung#4",
+   "id": "listen#darstellung#6",
    "page": "benutzer/listen/",
    "anchor": "darstellung",
    "page_title": "Listen",
@@ -2828,7 +2846,7 @@
    "part": 0
   },
   {
-   "id": "listen#abgaben#5",
+   "id": "listen#abgaben#7",
    "page": "benutzer/listen/",
    "anchor": "abgaben",
    "page_title": "Listen",
@@ -2837,7 +2855,7 @@
    "part": 0
   },
   {
-   "id": "listen#historisch#6",
+   "id": "listen#historisch#8",
    "page": "benutzer/listen/",
    "anchor": "historisch",
    "page_title": "Listen",
@@ -2846,7 +2864,7 @@
    "part": 0
   },
   {
-   "id": "listen#export#7",
+   "id": "listen#export#9",
    "page": "benutzer/listen/",
    "anchor": "export",
    "page_title": "Listen",
@@ -2855,7 +2873,7 @@
    "part": 0
   },
   {
-   "id": "listen#import#8",
+   "id": "listen#import#10",
    "page": "benutzer/listen/",
    "anchor": "import",
    "page_title": "Listen",
@@ -2864,7 +2882,7 @@
    "part": 0
   },
   {
-   "id": "listen#import#9",
+   "id": "listen#import#11",
    "page": "benutzer/listen/",
    "anchor": "import",
    "page_title": "Listen",
@@ -2873,7 +2891,7 @@
    "part": 1
   },
   {
-   "id": "listen#import#10",
+   "id": "listen#import#12",
    "page": "benutzer/listen/",
    "anchor": "import",
    "page_title": "Listen",
@@ -2882,7 +2900,7 @@
    "part": 2
   },
   {
-   "id": "listen#gruppen-statistik#11",
+   "id": "listen#gruppen-statistik#13",
    "page": "benutzer/listen/",
    "anchor": "gruppen-statistik",
    "page_title": "Listen",
@@ -2891,7 +2909,7 @@
    "part": 0
   },
   {
-   "id": "listen#lesekreise#12",
+   "id": "listen#lesekreise#14",
    "page": "benutzer/listen/",
    "anchor": "lesekreise",
    "page_title": "Listen",
@@ -2900,7 +2918,7 @@
    "part": 0
   },
   {
-   "id": "listen#loeschen#13",
+   "id": "listen#loeschen#15",
    "page": "benutzer/listen/",
    "anchor": "loeschen",
    "page_title": "Listen",
@@ -3409,7 +3427,7 @@
    "anchor": "veroeffentlichen",
    "page_title": "Rollen & Berechtigungen",
    "heading": "Veröffentlichen",
-   "text": "Die Stufe «öffentlich» allein macht nichts sichtbar. Ausserhalb von hocX – künftig etwa über\nhocX CMS auf der Webseite der Organisation – erscheint ein Inhalt erst, wenn er zusätzlich\nveröffentlicht ist. Das ist ein bewusster Schritt mit eigenen Regeln (ab 1.16 für Protokolle,\nTermine, Dateien und Fotos, Alben und Abgaben vorbereitet):\n- Recht: das Bearbeiten-Recht für die Art und das Recht Öffentlich teilen.\n- Bestätigung: eine Anmeldung mit zweitem Faktor und eine frische Bestätigung. War der Inhalt\n bisher «intern», ist Veröffentlichen ein Senken der Stufe und braucht zusätzlich eine Begründung.\n- Nicht möglich ist es, wenn der Inhalt selbst eine höhere Stufe verlangt (z. B. ein Protokoll\n mit Bussen), bei abgeschlossenen Protokollen, die nicht schon «öffentlich» sind, und bei Dateien,\n die in einem nicht öffentlichen Protokoll, Export oder Abgabe-Auftrag stehen. Ein Protokoll mit\n Bildern lässt sich nur veröffentlichen, wenn auch die Bilder «öffentlich» sind.\n- Protokolle erscheinen ausserhalb von hocX erst, wenn sie abgeschlossen sind. Ergibt der\n Inhalt beim Abschliessen eine höhere Stufe, wird die Veröffentlichung zurückgezogen.\n- Zurückziehen geht jederzeit mit dem Bearbeit",
+   "text": "Die Stufe «öffentlich» allein macht nichts sichtbar. Ausserhalb von hocX – künftig etwa über\nhocX CMS auf der Webseite der Organisation – erscheint ein Inhalt erst, wenn er zusätzlich\nveröffentlicht ist. Das ist ein bewusster Schritt mit eigenen Regeln (ab 1.16 für Protokolle,\nTermine, Dateien und Fotos, Alben und Abgaben vorbereitet):\n- Recht: das Bearbeiten-Recht für die Art und das Recht Öffentlich teilen.\n- Bestätigung: eine Anmeldung mit zweitem Faktor und eine frische Bestätigung. War der Inhalt\n bisher «intern», ist Veröffentlichen ein Senken der Stufe und braucht zusätzlich eine Begründung.\n- Nicht möglich ist es, wenn der Inhalt selbst eine höhere Stufe verlangt (z. B. ein Protokoll\n mit Bussen oder Personaldaten), und bei Dateien, die in einem nicht öffentlichen Protokoll, Export\n oder Abgabe-Auftrag stehen. Ein Protokoll mit Bildern lässt sich nur veröffentlichen, wenn auch die\n Bilder «öffentlich» sind.\n- Abgeschlossene Protokolle lassen sich mit denselben Regeln veröffentlichen. hocX erstellt dabei\n eine neue PDF-Fassung mit dem Vermerk «Öffentlich» (z. B. v1.1). Die bisherige Fassung bleibt im\n Verlauf der Versionen und auf der Prüfseite echt; dort steht, dass es eine",
    "part": 0
   },
   {
@@ -3418,11 +3436,20 @@
    "anchor": "veroeffentlichen",
    "page_title": "Rollen & Berechtigungen",
    "heading": "Veröffentlichen",
-   "text": "en-Recht; die Stufe bleibt «öffentlich». Wer die\n Stufe wieder anhebt, zieht die Veröffentlichung automatisch zurück – auch ein späteres Senken\n veröffentlicht nie von selbst wieder.\n- Veröffentlichen und Zurückziehen stehen im Audit-Protokoll. Beim Update ist nichts veröffentlicht;\n Importe und Kopien einer Organisation übernehmen keine Veröffentlichung.\nEine Schaltfläche dafür und die Anzeige auf der Webseite folgen mit hocX CMS; bis dahin zeigt hocX\nnichts Veröffentlichtes ausserhalb der App.\n Seit 1.15 tragen Protokolle ihre Stufe sichtbar und wählbar (siehe\n Protokolle › Klassifizierung); Exporte mit vertraulichen Daten\n entstehen nur für Konten, die «vertraulich» sehen. Dateien und Termine zeigen ihre Stufe erst,\n wenn alle Wege, auf denen sie hocX verlassen können (Links, Kalender, Mails, Claude), sie auch\n beachten.",
+   "text": " neuere Fassung gibt.\n- Protokolle erscheinen ausserhalb von hocX erst, wenn sie abgeschlossen sind. Bei jedem\n Statuswechsel Richtung Abschluss prüft hocX den Inhalt eines veröffentlichten Protokolls neu\n (Bussen, Personaldaten, Bilder) – für alle Protokolle, auch solche aus der Zeit vor 1.15. Verlangt\n er mehr als «öffentlich», zieht hocX die Veröffentlichung zurück, vermerkt das im Audit-Protokoll\n und meldet es der Person, die veröffentlicht hat, in der Glocke (bei vertraulichem Inhalt ohne\n Titel). In den Benachrichtigungen heisst die Kategorie Veröffentlichen.\n- Zurückziehen geht jederzeit mit dem Bearbeiten-Recht; die Stufe bleibt «öffentlich» – auch der\n Vermerk im PDF stimmt damit weiter, eine neue Fassung entsteht nicht. Wer die\n Stufe wieder anhebt, zieht die Veröffentlichung automatisch zurück – auch ein späteres Senken\n veröffentlicht nie von selbst wieder.\n- Veröffentlichen und Zurückziehen stehen im Audit-Protokoll. Beim Update ist nichts veröffentlicht;\n Importe und Kopien einer Organisation übernehmen keine Veröffentlichung.\nEine Schaltfläche dafür und die Anzeige auf der Webseite folgen mit hocX CMS; bis dahin zeigt hocX\nnichts Veröffentlichtes ausserhalb der App.",
    "part": 1
   },
   {
-   "id": "rollen#berechtigungen#10",
+   "id": "rollen#veroeffentlichen#10",
+   "page": "benutzer/rollen/",
+   "anchor": "veroeffentlichen",
+   "page_title": "Rollen & Berechtigungen",
+   "heading": "Veröffentlichen",
+   "text": "\n Seit 1.15 tragen Protokolle ihre Stufe sichtbar und wählbar (siehe\n Protokolle › Klassifizierung); Exporte mit vertraulichen Daten\n entstehen nur für Konten, die «vertraulich» sehen. Dateien und Termine zeigen ihre Stufe erst,\n wenn alle Wege, auf denen sie hocX verlassen können (Links, Kalender, Mails, Claude), sie auch\n beachten.",
+   "part": 2
+  },
+  {
+   "id": "rollen#berechtigungen#11",
    "page": "benutzer/rollen/",
    "anchor": "berechtigungen",
    "page_title": "Rollen & Berechtigungen",
@@ -3431,7 +3458,7 @@
    "part": 0
   },
   {
-   "id": "rollen#berechtigungen#11",
+   "id": "rollen#berechtigungen#12",
    "page": "benutzer/rollen/",
    "anchor": "berechtigungen",
    "page_title": "Rollen & Berechtigungen",
@@ -3440,7 +3467,7 @@
    "part": 1
   },
   {
-   "id": "rollen#berechtigungen#12",
+   "id": "rollen#berechtigungen#13",
    "page": "benutzer/rollen/",
    "anchor": "berechtigungen",
    "page_title": "Rollen & Berechtigungen",
@@ -3449,7 +3476,7 @@
    "part": 2
   },
   {
-   "id": "rollen#berechtigungen#13",
+   "id": "rollen#berechtigungen#14",
    "page": "benutzer/rollen/",
    "anchor": "berechtigungen",
    "page_title": "Rollen & Berechtigungen",
@@ -3458,7 +3485,7 @@
    "part": 3
   },
   {
-   "id": "rollen#vorlagen#14",
+   "id": "rollen#vorlagen#15",
    "page": "benutzer/rollen/",
    "anchor": "vorlagen",
    "page_title": "Rollen & Berechtigungen",
@@ -3467,7 +3494,7 @@
    "part": 0
   },
   {
-   "id": "rollen#vorlagen#15",
+   "id": "rollen#vorlagen#16",
    "page": "benutzer/rollen/",
    "anchor": "vorlagen",
    "page_title": "Rollen & Berechtigungen",
@@ -3476,7 +3503,7 @@
    "part": 1
   },
   {
-   "id": "rollen#ansehen-als#16",
+   "id": "rollen#ansehen-als#17",
    "page": "benutzer/rollen/",
    "anchor": "ansehen-als",
    "page_title": "Rollen & Berechtigungen",
@@ -3485,7 +3512,7 @@
    "part": 0
   },
   {
-   "id": "rollen#ansehen-als#17",
+   "id": "rollen#ansehen-als#18",
    "page": "benutzer/rollen/",
    "anchor": "ansehen-als",
    "page_title": "Rollen & Berechtigungen",
@@ -3494,7 +3521,7 @@
    "part": 1
   },
   {
-   "id": "rollen#lesekreise#18",
+   "id": "rollen#lesekreise#19",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise",
    "page_title": "Rollen & Berechtigungen",
@@ -3503,7 +3530,7 @@
    "part": 0
   },
   {
-   "id": "rollen#lesekreise#19",
+   "id": "rollen#lesekreise#20",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise",
    "page_title": "Rollen & Berechtigungen",
@@ -3512,7 +3539,7 @@
    "part": 1
   },
   {
-   "id": "rollen#lesekreise-aus-listen#20",
+   "id": "rollen#lesekreise-aus-listen#21",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise-aus-listen",
    "page_title": "Rollen & Berechtigungen",
@@ -3521,7 +3548,7 @@
    "part": 0
   },
   {
-   "id": "rollen#lesekreise-aus-listen#21",
+   "id": "rollen#lesekreise-aus-listen#22",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise-aus-listen",
    "page_title": "Rollen & Berechtigungen",
@@ -3530,7 +3557,7 @@
    "part": 1
   },
   {
-   "id": "rollen#lesekreise-aus-listen#22",
+   "id": "rollen#lesekreise-aus-listen#23",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise-aus-listen",
    "page_title": "Rollen & Berechtigungen",
@@ -3539,7 +3566,7 @@
    "part": 2
   },
   {
-   "id": "rollen#lesekreise-aus-listen#23",
+   "id": "rollen#lesekreise-aus-listen#24",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise-aus-listen",
    "page_title": "Rollen & Berechtigungen",
@@ -3548,7 +3575,7 @@
    "part": 3
   },
   {
-   "id": "rollen#wer-fehlt#24",
+   "id": "rollen#wer-fehlt#25",
    "page": "benutzer/rollen/",
    "anchor": "wer-fehlt",
    "page_title": "Rollen & Berechtigungen",
@@ -3557,7 +3584,7 @@
    "part": 0
   },
   {
-   "id": "rollen#schutzregeln#25",
+   "id": "rollen#schutzregeln#26",
    "page": "benutzer/rollen/",
    "anchor": "schutzregeln",
    "page_title": "Rollen & Berechtigungen",
@@ -3566,7 +3593,7 @@
    "part": 0
   },
   {
-   "id": "rollen#schutzregeln#26",
+   "id": "rollen#schutzregeln#27",
    "page": "benutzer/rollen/",
    "anchor": "schutzregeln",
    "page_title": "Rollen & Berechtigungen",
@@ -3575,7 +3602,7 @@
    "part": 1
   },
   {
-   "id": "rollen#sicherheit#27",
+   "id": "rollen#sicherheit#28",
    "page": "benutzer/rollen/",
    "anchor": "sicherheit",
    "page_title": "Rollen & Berechtigungen",
@@ -3584,7 +3611,7 @@
    "part": 0
   },
   {
-   "id": "rollen#sicherheit#28",
+   "id": "rollen#sicherheit#29",
    "page": "benutzer/rollen/",
    "anchor": "sicherheit",
    "page_title": "Rollen & Berechtigungen",
@@ -3593,7 +3620,7 @@
    "part": 1
   },
   {
-   "id": "rollen#mandantenuebergreifend#29",
+   "id": "rollen#mandantenuebergreifend#30",
    "page": "benutzer/rollen/",
    "anchor": "mandantenuebergreifend",
    "page_title": "Rollen & Berechtigungen",
@@ -3602,7 +3629,7 @@
    "part": 0
   },
   {
-   "id": "rollen#faq#30",
+   "id": "rollen#faq#31",
    "page": "benutzer/rollen/",
    "anchor": "faq",
    "page_title": "Rollen & Berechtigungen",

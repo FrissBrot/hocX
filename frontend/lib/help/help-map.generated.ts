@@ -18,6 +18,7 @@ export const HELP_TARGETS = {
   "files": { kind: "page", route: "/files" },
   "photos": { kind: "page", route: "/photos" },
   "lists": { kind: "page", route: "/lists" },
+  "lists.from_file": { kind: "action", route: "/lists" },
   "templates": { kind: "setting", route: "/templates" },
   "task_packages": { kind: "setting", route: "/task-packages" },
   "users": { kind: "setting", route: "/users" },

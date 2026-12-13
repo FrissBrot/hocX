@@ -558,6 +558,42 @@
    }
   },
   {
+   "id": "lists.from_file",
+   "kind": "action",
+   "route": "/lists",
+   "permission": "meetings.edit",
+   "feature": null,
+   "permission_label": {
+    "de": "Sitzungen bearbeiten",
+    "en": "Edit meetings",
+    "fr": "Modifier les séances",
+    "it": "Modificare le sedute"
+   },
+   "title": {
+    "de": "Aus Datei (CSV/Excel)",
+    "en": "From file (CSV/Excel)",
+    "fr": "Depuis un fichier (CSV/Excel)",
+    "it": "Da file (CSV/Excel)"
+   },
+   "hint": {
+    "de": "Neue Liste direkt aus einer CSV- oder Excel-Datei anlegen, Spalten aus der Kopfzeile.",
+    "en": "Create a new list directly from a CSV or Excel file, columns from the header row.",
+    "fr": "Créer une nouvelle liste directement depuis un fichier CSV ou Excel, colonnes tirées de l'en-tête.",
+    "it": "Creare una nuova lista direttamente da un file CSV o Excel, colonne dalla riga d'intestazione."
+   },
+   "keywords": {
+    "de": "liste aus datei csv excel importieren tabelle neue liste",
+    "en": "list from file csv excel import spreadsheet new list",
+    "fr": "liste depuis fichier csv excel importer tableau nouvelle liste",
+    "it": "lista da file csv excel importare tabella nuova lista"
+   },
+   "docs": {
+    "page": "benutzer/listen/",
+    "anchor": "aus-datei",
+    "title": "Listen"
+   }
+  },
+  {
    "id": "templates",
    "kind": "setting",
    "route": "/templates",
