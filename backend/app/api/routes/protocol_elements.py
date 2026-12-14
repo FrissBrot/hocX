@@ -2,7 +2,7 @@ import json
 import logging
 import uuid
 
-from sqlalchemy import text
+from sqlalchemy import select, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -200,6 +200,16 @@ def _block_and_protocol_or_404(db: Session, user: CurrentUser, protocol_element_
     _ensure_readable_protocol_or_404(db, user, protocol_id, "Protocol element block not found")
     protocol = protocol_service.get_protocol_or_404_not_frozen(db, protocol_id)
     return block, protocol
+
+
+def _ensure_protocol_still_open(db: Session, protocol_id: int) -> None:
+    """Gegen gleichzeitiges Abschliessen: Protokollzeile bis zum Commit teilen (FOR SHARE wartet auf
+    einen laufenden Abschluss und hält einen späteren auf) und den Status danach erneut prüfen.
+    _block_and_protocol_or_404 liest ihn ohne Sperre - sonst änderte eine Anfrage, die genau während
+    des Abschlusses läuft, noch das abgeschlossene Protokoll."""
+    status = db.scalar(select(Protocol.status).where(Protocol.id == protocol_id).with_for_update(read=True))
+    if status is None or status == "abgeschlossen":
+        raise HTTPException(status_code=409, detail="Protocol is already abgeschlossen")
 
 
 def _ensure_block_not_locked_by_other(protocol_id: int, block_public_id: uuid.UUID, user: CurrentUser) -> None:
@@ -565,6 +575,7 @@ def patch_protocol_element_block(
     if payload.block_title_snapshot is not None and payload.block_title_snapshot != existing.block_title_snapshot:
         # Titel am Ort (1.16): ein Vorlagen-Block gilt danach als angepasst (Abgleich behält den Titel)
         block_service.mark_customized(existing)
+    _ensure_protocol_still_open(db, protocol.id)
     _note_block_change(db, protocol.id, existing, "config", user)
     try:
         protocol_element_block = service.update_protocol_element_block(db, existing.id, payload, actor_id=user.user_id)
@@ -776,6 +787,7 @@ def delete_protocol_element_block(
     except BlockError as exc:
         raise _block_error(exc) from exc
     _ensure_block_not_locked_by_other(protocol.id, existing.public_id, user)
+    _ensure_protocol_still_open(db, protocol.id)
     undo_event: Event | None = None
     if with_created_event:
         try:
@@ -1312,6 +1324,7 @@ def patch_protocol_element_block_settings(
     enforce_rate_limit(f"protocol-block-settings:{user.user_id}", limit=BLOCK_SETTINGS_LIMIT_PER_MINUTE, period_seconds=60)
     existing, protocol = _block_and_protocol_or_404(db, user, protocol_element_block_id)
     _ensure_block_not_locked_by_other(protocol.id, existing.public_id, user)
+    _ensure_protocol_still_open(db, protocol.id)
     try:
         values = _settings_values(db, user, protocol, existing, payload)
         block = _lock_row(db, existing)
@@ -1354,6 +1367,7 @@ def reset_protocol_element_block_to_template(
     enforce_rate_limit(f"protocol-block-reset:{user.user_id}", limit=BLOCK_RESET_LIMIT_PER_MINUTE, period_seconds=60)
     existing, protocol = _block_and_protocol_or_404(db, user, protocol_element_block_id)
     _ensure_block_not_locked_by_other(protocol.id, existing.public_id, user)
+    _ensure_protocol_still_open(db, protocol.id)
     try:
         block = _lock_row(db, existing)
         block_service.reset_to_template(db, block)
