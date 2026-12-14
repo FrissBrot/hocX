@@ -99,6 +99,12 @@ describe("ProtocolDesignPanel (Designer D4)", () => {
     render(<ProtocolDesignPanel protocolId="p1" onClose={() => undefined} />);
     expect(await screen.findByRole("alert")).toHaveTextContent("offener Entwurf einer anderen Person");
   });
+
+  it("warns that someone else changed the own draft and blocks applying to the shared design", async () => {
+    api.studioApi.protocolDesign.mockResolvedValue(design({ draft: "shared", can_apply: false }));
+    render(<ProtocolDesignPanel protocolId="p1" onClose={() => undefined} />);
+    expect(await screen.findByRole("alert")).toHaveTextContent("hat inzwischen auch jemand anderes geändert");
+  });
 });
 
 describe("applyQuickChanges", () => {

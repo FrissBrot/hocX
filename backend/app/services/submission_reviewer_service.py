@@ -33,10 +33,23 @@ MAX_REVIEWERS = 100
 
 
 def visible_assignment_ids(db: Session, user: CurrentUser) -> set[int] | None:
-    """Interne IDs der Aufträge, die das Konto lesen darf; ``None`` = alle des Mandanten."""
+    """Interne IDs der Aufträge, die das Konto lesen darf; ``None`` = alle des Mandanten.
+    Klassifizierung (K5): Aufträge über der Clearance des Kontos fehlen immer."""
+    hidden = _hidden_by_level(db, user)
     if user.sees_all(P.SUBMISSIONS_READ):
-        return None
-    return _assigned_ids(db, user)
+        if not hidden:
+            return None
+        return set(db.scalars(select(SubmissionAssignment.id).where(
+            SubmissionAssignment.tenant_id == user.current_tenant_id, SubmissionAssignment.id.not_in(hidden),
+        )))
+    return _assigned_ids(db, user) - hidden
+
+
+def _hidden_by_level(db: Session, user: CurrentUser) -> set[int]:
+    """Aufträge, deren Stufe über der Clearance des Kontos liegt (meist keine)."""
+    from app.services import file_classification
+
+    return file_classification.assignment_ids_above(db, user.current_tenant_id, file_classification.app_cap(user))
 
 
 def _assigned_ids(db: Session, user: CurrentUser) -> set[int]:
@@ -66,7 +79,12 @@ def _is_reviewer(db: Session, user: CurrentUser, assignment: SubmissionAssignmen
 
 def can_read(db: Session, user: CurrentUser, assignment: SubmissionAssignment) -> bool:
     """Lesen dieses Auftrags (Mandant prüft der Aufrufer bereits beim Laden)."""
+    from app.services import file_classification
+
     if assignment.tenant_id != user.current_tenant_id:
+        return False
+    # Klassifizierung (K5): Auftrag über der Clearance ist nicht lesbar (404 wie unbekannt)
+    if not file_classification.assignment_allows(user, assignment):
         return False
     return user.sees_all(P.SUBMISSIONS_READ) or _is_reviewer(db, user, assignment)
 

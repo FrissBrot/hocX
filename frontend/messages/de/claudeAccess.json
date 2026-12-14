@@ -470,7 +470,9 @@
       "file_get_text": "Datei lesen",
       "submissions_list": "Abgaben auflisten",
       "submission_get": "Abgabe ansehen",
-      "submission_file_get": "Datei einer Abgabe laden"
+      "submission_file_get": "Datei einer Abgabe laden",
+      "hocx_whoami": "Sichtbarkeit erklären",
+      "todo_stats": "Pendenzen zählen"
     },
     "loadMore": "Ältere laden",
     "outcomeWithReason": "{outcome}: {reason}",

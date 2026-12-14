@@ -774,3 +774,92 @@ a.event-special-field-tag:hover { background: var(--accent-soft); color: var(--a
     min-height: var(--touch-target);
   }
 }
+
+/* Anwesenheit pro Termin (1.16): Reiter «Anwesenheit» im Termin-Dialog und «Meine Termine» */
+.attendance-rsvp {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+
+.attendance-rsvp-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.event-attendance-settings {
+  display: grid;
+  gap: var(--space-2);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.event-attendance-me {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.event-attendance-counts {
+  margin: 0;
+  font-weight: 600;
+}
+
+.event-attendance-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+
+.event-attendance-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.4fr) minmax(140px, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.event-attendance-rsvp {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: start;
+}
+
+.event-attendance-guest {
+  min-width: 220px;
+}
+
+.my-events-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+
+.my-events-card {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.my-events-head {
+  display: grid;
+  gap: var(--space-1);
+}
+
+@media (max-width: 640px) {
+  .event-attendance-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .event-attendance-rsvp,
+  .event-attendance-status {
+    grid-column: 1 / -1;
+  }
+
+  .attendance-rsvp-buttons > button {
+    flex: 1 1 140px;
+  }
+}

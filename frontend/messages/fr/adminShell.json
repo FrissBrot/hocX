@@ -45,7 +45,8 @@
     "claudeAccess": "Accès Claude",
     "privacyBreaches": "Violations de données",
     "storageUsage": "Aperçu du stockage",
-    "nonprofit": "Nonprofit"
+    "nonprofit": "Nonprofit",
+    "assistant": "Assistant"
   },
   "keywords": {
     "pricing": "prix plans fonctionnalités paquets de stockage changement",
@@ -61,7 +62,8 @@
     "claudeAccess": "Claude IA MCP connecteur Anthropic arrêt d'urgence",
     "privacyBreaches": "registre violation données incident notification PFPDT RGPD art. 33",
     "storageUsage": "stockage capacité vendu quota autonomie prévision coûts S3",
-    "nonprofit": "Nonprofit association demande admission"
+    "nonprofit": "Nonprofit association demande admission",
+    "assistant": "IA assistant Infomaniak modèle crédits pilote"
   },
   "actions": {
     "themeLight": "Apparence : claire",

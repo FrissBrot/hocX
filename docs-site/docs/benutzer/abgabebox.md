@@ -414,6 +414,19 @@ Der Status eines Abgabefelds:
 | **Öffnet am …** / **Noch nicht offen** | Das Zeitfenster hat noch nicht begonnen. |
 | **Überfällig** | Das Zeitfenster bzw. der Stichtag ist vorbei, ohne Einreichung. |
 
+### Stufe der Abgabe {#stufe}
+
+Im Aktionsmenü der Detailseite legt **Stufe ändern** die Stufe der Abgabe fest: **Intern**
+(Standard) oder **Vertraulich**. Die eingereichten Dateien und die Alben der Abgabe erhalten diese
+Stufe.
+
+- Eine vertrauliche Abgabe sehen nur Personen, deren Rolle «Vertraulich» sieht und die mit dem
+  zweiten Faktor angemeldet sind.
+- Über Abgabe-Links und persönliche Links ist eine vertrauliche Abgabe nicht erreichbar: eingereicht
+  wird dann nur angemeldet. Persönliche Links zeigen vertrauliche Dateien nicht.
+- Hochstufen darf, wer Abgaben verwaltet. **Stufe senken** braucht eine Begründung und die
+  Bestätigung mit dem zweiten Faktor; die Änderung wird protokolliert.
+
 ### Laufend und abgeschlossen {#abgeschlossen}
 
 Über der Liste wählst du zwischen **Laufend** und **Abgeschlossen**. Eine Abgabe ist abgeschlossen,

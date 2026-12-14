@@ -366,12 +366,22 @@ def _visible_title(db: Session, user, kind: str, ref: str) -> str | None:
             return None
     elif not ref.isdigit():
         return None
+    # Klassifizierung (K7): Bezeichnungen nur bis zur Stufe, die die Person in der App sieht
+    from app.services import content_access
+
+    level = content_access.clearance_for(user, "app").max_level
     if kind == "event" and user.can(P.MEETINGS_READ):
-        return db.execute(text("SELECT title FROM event WHERE id = :id AND tenant_id = :t"), {"id": int(ref), "t": tenant_id}).scalar()
+        return db.execute(
+            text("SELECT title FROM event WHERE id = :id AND tenant_id = :t AND GREATEST(classification, classification_min) <= :lvl"),
+            {"id": int(ref), "t": tenant_id, "lvl": level},
+        ).scalar()
     if kind == "album" and user.can(P.PHOTOS_READ):
         row = db.execute(
-            text("SELECT name, submission_assignment_id FROM photo_album WHERE id = CAST(:id AS uuid) AND tenant_id = :t"),
-            {"id": ref, "t": tenant_id},
+            text(
+                "SELECT name, submission_assignment_id FROM photo_album WHERE id = CAST(:id AS uuid) AND tenant_id = :t "
+                "AND GREATEST(classification, classification_min) <= :lvl"
+            ),
+            {"id": ref, "t": tenant_id, "lvl": level},
         ).one_or_none()
         if row is None:
             return None
@@ -383,7 +393,10 @@ def _visible_title(db: Session, user, kind: str, ref: str) -> str | None:
         readable = context_visibility_service.readable_assignment_ids(db, user)
         if readable is not None and int(ref) not in readable:
             return None
-        return db.execute(text("SELECT title FROM submission_assignment WHERE id = :id AND tenant_id = :t"), {"id": int(ref), "t": tenant_id}).scalar()
+        return db.execute(
+            text("SELECT title FROM submission_assignment WHERE id = :id AND tenant_id = :t AND GREATEST(classification, classification_min) <= :lvl"),
+            {"id": int(ref), "t": tenant_id, "lvl": level},
+        ).scalar()
     if kind == "protocol" and AccessService().can_read_protocol(db, user, int(ref)):
         row = db.execute(text("SELECT title, protocol_number FROM protocol WHERE id = :id AND tenant_id = :t"), {"id": int(ref), "t": tenant_id}).one_or_none()
         return (row[0] or row[1]) if row is not None else None

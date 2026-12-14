@@ -80,7 +80,7 @@ test.describe("Finanzen: Hauptbuch, Jahresabschluss, Storno", () => {
     await page.getByRole("textbox", { name: "Beschreibung" }).fill(`E2E Material ${suffix}`);
     await page.getByRole("button", { name: /Kategorie|Ohne Kategorie/ }).first().click();
     await page.getByRole("option", { name: "Material" }).click();
-    await page.getByRole("button", { name: "Hinzufügen" }).click();
+    await page.getByRole("button", { name: "Hinzufügen", exact: true }).click();
     await expect(page.getByText(`E2E Material ${suffix}`)).toBeVisible();
     await expect(page.locator(".finance-tx-category", { hasText: "Material" }).first()).toBeVisible();
 

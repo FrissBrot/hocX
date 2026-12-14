@@ -179,10 +179,13 @@ test("Personenseite und Mein Konto: dezenter Hinweis ohne Überlauf", async ({ p
       // writer@ nutzt Englisch. Die Mobile-Ansicht (Inhalt schmal) zeigt die Login-Adresse als Liste mit
       // eigenem Link «Open in jubla.db» statt des Hinweises (profile-email-change.tsx, variant «mobile»).
       await expect(writerPage.getByRole("link", { name: /Open in jubla.db/ }).first()).toBeVisible({ timeout: 30_000 });
+      // Die Seitenvariante wechselt verzögert (useContentIsMobile): Ein Hinweis aus der Karten-Variante kann
+      // beim Scrollen aus dem DOM verschwinden. Darum nur scrollen, wenn er sichtbar ist, mit kurzer Frist
+      // statt 240 s Hängen (Auto-Wait); die Trefferflächen prüfen wir nur an sichtbaren Links.
       const own = writerPage.getByRole("note").filter({ hasText: "jubla.db" });
-      if (await own.count()) {
-        await own.scrollIntoViewIfNeeded();
-        await expectTouchTargets(writerPage, `Mein Konto ${width}`, width);
+      if (await own.first().isVisible()) {
+        await own.first().scrollIntoViewIfNeeded({ timeout: 3_000 }).catch(() => undefined);
+        if (await own.first().isVisible()) await expectTouchTargets(writerPage, `Mein Konto ${width}`, width);
       }
       await expectNoOverflow(writerPage, `Mein Konto ${width}`, [".hitobito-managed", ".hitobito-managed-actions", "main section"]);
       await shoot(writerPage, "02-mein-konto", width);

@@ -2,6 +2,8 @@
 
 import { parseAmountInput } from "@/lib/utils/amount";
 import { useEffect, useRef, useState } from "react";
+import type { Route } from "next";
+import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { FilterTabs } from "@/components/ui/filter-tabs";
 import { DateInput } from "@/components/ui/date-input";
@@ -14,7 +16,7 @@ import { KasseHeader } from "@/components/finances/kasse-header";
 import { DocumentExportButton } from "@/components/documents/export-dialog";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { useReasonDialog } from "@/components/ui/reason-dialog";
-import { FinanceAccount, FinancePeriodSummary, FinanceTransaction, LedgerCategory } from "@/types/api";
+import { FinanceAccount, FinanceEventOption, FinancePeriodSummary, FinanceTransaction, LedgerCategory } from "@/types/api";
 import { browserApiFetch } from "@/lib/api/client";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
@@ -23,6 +25,9 @@ import { formatDate, formatMoney } from "@/lib/utils/format";
 import { financeErrorMessage, isFineTransaction, isStaleVersion, lockedReasonText } from "./finance-errors";
 import { useFinesEnabled } from "@/lib/fines";
 import { categoriesFor, categoryLabel } from "./ledger-labels";
+import { EventPicker, eventOptionLabel } from "./booking-event-select";
+// Belegablage (1.16): Zeilenknopf im Startbündel, alles Weitere erst beim Öffnen (Bundle-Budget)
+import { loadReceipts, RECEIPT_ACCEPT, ReceiptCountButton, useReceiptsModule } from "./receipts-lazy";
 
 const PAGE_SIZE = 50;
 
@@ -62,6 +67,8 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
   // Jahressicht: "" = alle Jahre. Summe/Anfangs-/Endsaldo kommen vom Backend (ganze Historie).
   const [year, setYear] = useState("");
   const [summary, setSummary] = useState<FinancePeriodSummary | null>(null);
+  // Filter «Termin» (1.16): nur Buchungen dieses Termins, Summen nur darüber
+  const [eventFilter, setEventFilter] = useState<FinanceEventOption | null>(null);
   // Schneller Kontowechsel A→B: nur die Antwort der letzten Anfrage zählt (wie mobile-finances).
   const requestRef = useRef(0);
   // Neu erfasste Buchung kurz hervorheben (Design «Kasse und Bussen v2»)
@@ -77,9 +84,16 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
   // Transaction form
   const [showTxForm, setShowTxForm] = useState(false);
   const [editingTx, setEditingTx] = useState<FinanceTransaction | null>(null);
-  const [txDraft, setTxDraft] = useState<{ amount: string; description: string; transaction_date: string; category_id: string | null }>(
-    { amount: "", description: "", transaction_date: today(), category_id: null }
+  const [txDraft, setTxDraft] = useState<{ amount: string; description: string; transaction_date: string; category_id: string | null; event_id: string | null }>(
+    { amount: "", description: "", transaction_date: today(), category_id: null, event_id: null }
   );
+  // Termin der Buchung (1.16): Beschriftung der Auswahl, auch für einen nicht sichtbaren Termin
+  const [txEvent, setTxEvent] = useState<FinanceEventOption | null>(null);
+  // Belege (1.16): vorgemerkte Dateien einer neuen Buchung, Dialog «Belege» einer Zeile
+  const [pendingReceipts, setPendingReceipts] = useState<File[]>([]);
+  const [receiptTx, setReceiptTx] = useState<FinanceTransaction | null>(null);
+  const receiptInputRef = useRef<HTMLInputElement>(null);
+  const receiptsModule = useReceiptsModule(showTxForm || receiptTx !== null);
   // Kategorien (Hauptbuch 1.13): Gegenkonto jeder Buchung, ohne Auswahl «Übrige Einnahmen/Ausgaben»
   const [categories, setCategories] = useState<LedgerCategory[]>([]);
   const { requestReason, dialog: reasonDialog } = useReasonDialog();
@@ -109,7 +123,7 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
     setShowTxForm(false);
     setEditingTx(null);
     setYear("");
-    await reloadFirstPage(account.id, "");
+    await reloadFirstPage(account.id, "", eventFilter?.id ?? null);
   }
 
   // Auswahl über der Buchungsliste: Geschäftsjahr («fy:<id>», 1.13) oder - solange es keine
@@ -121,17 +135,23 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
       : `year=${encodeURIComponent(value)}`;
   }
 
-  function yearQuery(value: string): string {
-    return value ? `&${yearParam(value)}` : "";
+  // Jahr bzw. Geschäftsjahr und Termin (1.16) als Query-Teile
+  function filterParams(forYear: string, forEvent: string | null): string[] {
+    return [...(forYear ? [yearParam(forYear)] : []), ...(forEvent ? [`event_id=${encodeURIComponent(forEvent)}`] : [])];
   }
 
-  async function reloadFirstPage(accountId: string, forYear: string = year) {
+  function yearQuery(value: string, forEvent: string | null = eventFilter?.id ?? null): string {
+    return filterParams(value, forEvent).map((part) => `&${part}`).join("");
+  }
+
+  async function reloadFirstPage(accountId: string, forYear: string = year, forEvent: string | null = eventFilter?.id ?? null) {
     const requestId = ++requestRef.current;
     setLoadingTx(true);
+    const summaryParams = filterParams(forYear, forEvent);
     try {
       const [data, period] = await Promise.all([
-        browserApiFetch<FinanceTransaction[]>(`/api/finance/accounts/${accountId}/transactions?limit=${PAGE_SIZE}${yearQuery(forYear)}`),
-        browserApiFetch<FinancePeriodSummary>(`/api/finance/accounts/${accountId}/summary${forYear ? `?${yearParam(forYear)}` : ""}`),
+        browserApiFetch<FinanceTransaction[]>(`/api/finance/accounts/${accountId}/transactions?limit=${PAGE_SIZE}${yearQuery(forYear, forEvent)}`),
+        browserApiFetch<FinancePeriodSummary>(`/api/finance/accounts/${accountId}/summary${summaryParams.length ? `?${summaryParams.join("&")}` : ""}`),
       ]);
       if (requestId !== requestRef.current) return;
       setTransactions(data ?? []);
@@ -152,6 +172,11 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
     if (!selected) return;
     setYear(value);
     await reloadFirstPage(selected.id, value);
+  }
+
+  async function changeEventFilter(option: FinanceEventOption | null) {
+    setEventFilter(option);
+    if (selected) await reloadFirstPage(selected.id, year, option?.id ?? null);
   }
 
   async function loadMoreTx() {
@@ -254,18 +279,43 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
 
   // ── Transaction CRUD ─────────────────────────────────────────────────────────
 
-  function startCreateTx() {
-    setTxDirection("income");
+  function startCreateTx(receipts: File[] = []) {
+    // Aus einem Beleg erfasst (1.16): meist eine Ausgabe, Text aus dem Dateinamen
+    setTxDirection(receipts.length > 0 ? "expense" : "income");
     setEditingTx(null);
-    setTxDraft({ amount: "", description: "", transaction_date: today(), category_id: null });
+    // Mit gesetztem Filter «Termin» gehört eine neue Buchung meist zu diesem Termin
+    const description = receipts.length > 0 ? receipts[0].name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim().slice(0, 200) : "";
+    setTxDraft({ amount: "", description, transaction_date: today(), category_id: null, event_id: eventFilter?.id ?? null });
+    setTxEvent(eventFilter);
+    setPendingReceipts(receipts);
     setShowTxForm(true);
   }
 
   function startEditTx(tx: FinanceTransaction) {
     setEditingTx(tx);
     setTxDirection(tx.amount < 0 ? "expense" : "income");
-    setTxDraft({ amount: String(Math.abs(tx.amount)), description: tx.description, transaction_date: tx.transaction_date, category_id: tx.category_id ?? null });
+    setTxDraft({ amount: String(Math.abs(tx.amount)), description: tx.description, transaction_date: tx.transaction_date, category_id: tx.category_id ?? null, event_id: tx.event_id ?? null });
+    setTxEvent(txEventOption(tx, t("events.hidden")));
+    setPendingReceipts([]);
     setShowTxForm(true);
+  }
+
+  // Belege der neuen Buchung nach dem Speichern hochladen; die Buchung bleibt auch bei Fehlern
+  async function uploadPendingReceipts(transactionId: string) {
+    if (pendingReceipts.length === 0) return;
+    try {
+      const { rejectionMessages, uploadReceipts } = await loadReceipts();
+      const result = await uploadReceipts(transactionId, pendingReceipts);
+      for (const message of rejectionMessages(result.rejected, t)) showToast(message, "error");
+    } catch (error) {
+      showToast(financeErrorMessage(error, t, "receipts.savedWithoutReceipts"), "error");
+    }
+    setPendingReceipts([]);
+  }
+
+  // Anzahl Belege einer Zeile nach Upload/Löschen im Dialog nachführen (ohne die Liste neu zu laden)
+  function setReceiptCount(transactionId: string, count: number) {
+    setTransactions((list) => list.map((item) => (item.id === transactionId ? { ...item, receipt_count: count } : item)));
   }
 
   async function saveTx() {
@@ -277,14 +327,22 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
         await browserApiFetch<FinanceTransaction>(`/api/finance/transactions/${editingTx.id}`, {
           method: "PATCH",
           // lock_version: Versionsprüfung (E12), eine inzwischen geänderte Buchung wird nicht überschrieben
-          body: JSON.stringify({ amount, description: txDraft.description, transaction_date: txDraft.transaction_date, category_id: txDraft.category_id, lock_version: editingTx.lock_version }),
+          body: JSON.stringify({
+            amount, description: txDraft.description, transaction_date: txDraft.transaction_date, category_id: txDraft.category_id,
+            // Termin nur senden, wenn geändert (ein nicht sichtbarer Termin bleibt so unberührt)
+            ...((txDraft.event_id ?? null) !== (editingTx.event_id ?? null) ? { event_id: txDraft.event_id } : {}),
+            lock_version: editingTx.lock_version,
+          }),
         });
       } else {
         const created = await browserApiFetch<FinanceTransaction>(`/api/finance/accounts/${selected.id}/transactions`, {
           method: "POST",
-          body: JSON.stringify({ amount, description: txDraft.description, transaction_date: txDraft.transaction_date, category_id: txDraft.category_id }),
+          body: JSON.stringify({ amount, description: txDraft.description, transaction_date: txDraft.transaction_date, category_id: txDraft.category_id, event_id: txDraft.event_id }),
         });
-        if (created?.id) setHighlightTxId(created.id);
+        if (created?.id) {
+          setHighlightTxId(created.id);
+          await uploadPendingReceipts(created.id);
+        }
       }
       // A single mutated transaction can shift the running balance of every transaction
       // after it, so reload the first page fresh rather than patching state locally.
@@ -523,7 +581,27 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
                     params: { account_id: selected.id, ...(selectedPeriod ? { date_from: selectedPeriod.start, date_to: selectedPeriod.end } : {}) },
                   }}
                 />
-                {canWrite && <button type="button" className="button-primary" disabled={showTxForm} onClick={startCreateTx}>{t("addTransaction")}</button>}
+                {canWrite && (
+                  <>
+                    {/* Beleg zuerst (1.16): Datei wählen bzw. fotografieren, dann die Buchung daraus erfassen */}
+                    <input
+                      ref={receiptInputRef}
+                      type="file"
+                      accept={RECEIPT_ACCEPT}
+                      multiple
+                      hidden
+                      onChange={(event) => {
+                        const files = Array.from(event.target.files ?? []);
+                        event.target.value = "";
+                        if (files.length > 0) startCreateTx(files);
+                      }}
+                    />
+                    <button type="button" className="button-secondary" data-help-id="finances.from_receipt" disabled={showTxForm} onClick={() => receiptInputRef.current?.click()}>
+                      {t("receipts.fromReceipt")}
+                    </button>
+                  </>
+                )}
+                {canWrite && <button type="button" className="button-primary" disabled={showTxForm} onClick={() => startCreateTx()}>{t("addTransaction")}</button>}
               </div>
             </div>
 
@@ -539,14 +617,32 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
                   onChange={(value) => void changeYear(value === ALL_YEARS ? "" : value)}
                 />
               </div>
+              <div className="finance-period-event">
+                <span className="field-label" id="finance-event-filter-label">{t("events.filterLabel")}</span>
+                <EventPicker
+                  value={eventFilter?.id ?? null}
+                  selected={eventFilter}
+                  onChange={(option) => void changeEventFilter(option)}
+                  nullLabel={t("events.filterAll")}
+                  labelledBy="finance-event-filter-label"
+                />
+                {eventFilter ? (
+                  <Link className="finance-period-event-link" href={`/finances/events/${eventFilter.id}` as Route}>{t("events.openSettlement")}</Link>
+                ) : null}
+              </div>
               {summary ? (
                 <dl className="finance-period-totals">
-                  {year ? (
+                  {year && !eventFilter ? (
                     <div><dt>{t("periodOpening")}</dt><dd>{formatAmount(summary.opening_balance, currency, locale)}</dd></div>
                   ) : null}
                   <div><dt>{t("periodIncome")}</dt><dd className="finance-amount-pos">{formatAmount(summary.income, currency, locale)}</dd></div>
                   <div><dt>{t("periodExpenses")}</dt><dd className="finance-amount-neg">{formatAmount(summary.expenses, currency, locale)}</dd></div>
-                  <div><dt>{t("periodClosing")}</dt><dd className={summary.closing_balance < 0 ? "finance-balance-negative" : undefined}>{formatAmount(summary.closing_balance, currency, locale)}</dd></div>
+                  {eventFilter ? (
+                    // Mit Termin: Saldo des Termins statt Kontostand am Periodenende
+                    <div><dt>{t("events.net")}</dt><dd className={summary.net < 0 ? "finance-balance-negative" : undefined}>{formatAmount(summary.net, currency, locale)}</dd></div>
+                  ) : (
+                    <div><dt>{t("periodClosing")}</dt><dd className={summary.closing_balance < 0 ? "finance-balance-negative" : undefined}>{formatAmount(summary.closing_balance, currency, locale)}</dd></div>
+                  )}
                 </dl>
               ) : null}
             </div>
@@ -619,6 +715,33 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
                     />
                   </div>
                 ) : null}
+                <div className="field-stack finance-tx-field-event">
+                  <span className="field-label" id="finance-tx-event-label">
+                    {t("events.fieldLabel")}{" "}
+                    <HelpPopover topic={t("events.helpTopic")} docs={{ page: "finanzen", anchor: "termin" }}>{t("events.help")}</HelpPopover>
+                  </span>
+                  <EventPicker
+                    value={txDraft.event_id}
+                    selected={txEvent}
+                    onChange={(option) => {
+                      setTxEvent(option);
+                      setTxDraft((d) => ({ ...d, event_id: option?.id ?? null }));
+                    }}
+                    nullLabel={t("events.none")}
+                    labelledBy="finance-tx-event-label"
+                  />
+                </div>
+                {/* Belege (1.16): an einer gespeicherten Buchung direkt, an einer neuen nach dem Speichern */}
+                {!receiptsModule ? null : editingTx ? (
+                  <div className="field-stack finance-tx-field-receipts">
+                    <span className="field-label">{t("receipts.title")}</span>
+                    <receiptsModule.ReceiptList transactionId={editingTx.id} canWrite={canWrite} onCountChange={(count) => setReceiptCount(editingTx.id, count)} />
+                  </div>
+                ) : (
+                  <div className="finance-tx-field-receipts">
+                    <receiptsModule.PendingReceipts files={pendingReceipts} onChange={setPendingReceipts} disabled={savingTx} />
+                  </div>
+                )}
                 <div className="finance-tx-form-footer">
                   <p className="finance-tx-booking-note">{t.rich("bookedTo", { account: selected.name, strong: (chunks) => <strong>{chunks}</strong> })}</p>
                   <div className="finance-form-actions">
@@ -634,7 +757,7 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
             {loadingTx ? (
               <p className="muted">{tCommon("loading")}</p>
             ) : transactions.length === 0 ? (
-              <p className="muted finance-empty">{year ? t("noTransactionsYear", { year: selectedPeriod?.label ?? year }) : canWrite ? t("noTransactions") : t("noTransactionsReadOnly")}</p>
+              <p className="muted finance-empty">{eventFilter ? t("events.noTransactions") : year ? t("noTransactionsYear", { year: selectedPeriod?.label ?? year }) : canWrite ? t("noTransactions") : t("noTransactionsReadOnly")}</p>
             ) : (
               // Raster mit Tabellenrollen: Screenreader lesen Spaltenköpfe zu jedem Betrag/Saldo vor
               <div className="finance-tx-table" role="table" aria-label={t("txTableLabel", { account: selected.name })}>
@@ -664,6 +787,15 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
                         {tx.category_id && categoryById.get(tx.category_id) ? (
                           <span className="finance-tx-category">{categoryLabel(categoryById.get(tx.category_id)!, t)}</span>
                         ) : null}
+                        {tx.event_id ? (
+                          tx.event_title ? (
+                            <Link className="finance-tx-event" href={`/finances/events/${tx.event_id}` as Route} title={t("events.openSettlement")}>
+                              {eventOptionLabel({ title: tx.event_title, event_date: tx.event_date ?? "", event_end_date: null })}
+                            </Link>
+                          ) : (
+                            <span className="finance-tx-event">{t("events.hidden")}</span>
+                          )
+                        ) : null}
                         {tx.reversal_of_id ? (
                           <span className="finance-tx-reversal" title={tx.reversal_reason ?? undefined}>
                             {t("reversal.badge")}{tx.reversal_reason ? `: ${tx.reversal_reason}` : ""}
@@ -679,6 +811,9 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
                         {formatAmount(running, currency, locale)}
                       </span>
                       <span role="cell" className="finance-tx-actions">
+                        {canWrite || (tx.receipt_count ?? 0) > 0 ? (
+                          <ReceiptCountButton count={tx.receipt_count ?? 0} description={tx.description} onClick={() => setReceiptTx(tx)} />
+                        ) : null}
                         {lockedText ? (
                           // Gesperrt (Busse/abgeschlossenes Protokoll/Geschäftsjahr): Grund als Tooltip, per Klick/Tippen als Hinweis
                           <>
@@ -733,11 +868,26 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
             )}
           </>
         )}
+        {receiptTx && receiptsModule ? (
+          <receiptsModule.ReceiptsDialog
+            transactionId={receiptTx.id}
+            description={receiptTx.description}
+            canWrite={canWrite}
+            onClose={() => setReceiptTx(null)}
+            onCountChange={(count) => setReceiptCount(receiptTx.id, count)}
+          />
+        ) : null}
       </main>
     </div>
     {reasonDialog}
     </div>
   );
+}
+
+/** Auswahl-Eintrag für den Termin einer Buchung; ein nicht sichtbarer Termin nur mit Hinweistext. */
+function txEventOption(tx: FinanceTransaction, hiddenLabel: string): FinanceEventOption | null {
+  if (!tx.event_id) return null;
+  return { id: tx.event_id, title: tx.event_title ?? hiddenLabel, event_date: tx.event_title ? tx.event_date ?? "" : "", event_end_date: null, is_cancelled: false };
 }
 
 function today(): string {

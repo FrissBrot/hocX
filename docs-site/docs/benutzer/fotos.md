@@ -214,6 +214,28 @@ seinen Link nicht mehr erreichbar.
 **Markierung «Geteilt»:** Fotos und Dokumente, die ein aktiver Freigabe-Link gerade zeigt, und Alben
 mit einem aktiven Link tragen in der Ablage bzw. bei den Alben das Zeichen **Geteilt**.
 
+## Stufe von Fotos und Alben {#stufe}
+
+Jedes Foto und Video hat eine Stufe: **Intern** (Standard) oder **Vertraulich**. Abweichend vom
+Standard zeigt die Kachel die Stufe unten rechts.
+
+- **Vertraulich** sehen nur Personen, deren Rolle «Vertraulich» sieht und die mit dem zweiten
+  Faktor angemeldet sind – in der Galerie, in Alben, in der Vorschau, beim Herunterladen und in der
+  Suche. Für alle anderen gibt es das Foto nicht.
+- **Ändern:** Fotos auswählen und in der Auswahlleiste **Stufe** wählen. Hochstufen darf, wer Fotos
+  verwalten darf. **Stufe senken** braucht eine Begründung und die Bestätigung mit dem zweiten
+  Faktor; die Änderung wird protokolliert.
+- Fotos, die zu einem Protokoll gehören, haben die Stufe des Protokolls und werden beim Ändern
+  übersprungen. Enthält ein Protokoll ein vertrauliches Foto, wird das Protokoll beim Abschliessen
+  ebenfalls vertraulich.
+- **Album:** Im Album über das Aktionsmenü **Stufe ändern**. Die Stufe bestimmt, wer das Album
+  sieht, und ist der Album-Standard: Fotos, die neu ins Album kommen, erhalten mindestens diese
+  Stufe. Mit **Bilder, die schon im Album sind, ebenfalls hochstufen** gilt das auch für die
+  vorhandenen Fotos. Alben einer Abgabe haben die Stufe der Abgabe.
+- **Vertrauliches verlässt die Organisation nicht:** Partner-Organisationen sehen ein vertrauliches
+  Album oder Foto nicht, ein vertrauliches Album lässt sich nicht mit einer anderen Organisation
+  teilen, und Freigabe-Links sowie der Claude-Zugriff zeigen höchstens «Intern».
+
 ## Foto-Analyse {#foto-analyse}
 
 Nach dem Hochladen bewertet hocX im Hintergrund Schärfe, Belichtung und Gesichter. Daraus

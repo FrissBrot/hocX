@@ -316,6 +316,8 @@ class FinanceTransactionsParams(_Params):
     date_to: date | None = None
     subtotals: Literal["none", "month", "year"] = "month"
     last_n: int | None = Field(None, ge=1, le=1000)
+    # Abrechnung je Termin (1.16): nur Buchungen dieses Termins, ohne Konto alle Konten mit Buchungen
+    event_id: uuid.UUID | None = Field(None, json_schema_extra=_source("events"))
 
 
 class FinesParams(ProtocolRefParams):

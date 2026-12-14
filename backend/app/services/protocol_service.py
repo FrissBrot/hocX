@@ -1,3 +1,4 @@
+import re
 import uuid
 from datetime import date, timedelta
 from types import SimpleNamespace
@@ -8,6 +9,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, aliased
 
 from app.core.cycle_utils import reset_boundary
+from app.core.element_types import element_type_id_for_code
+from app.services.template_patterns import TOKEN_RE, canonical_placeholder
 from app.models import (
     AttendanceFine,
     ElementDefinition,
@@ -30,6 +33,9 @@ from app.models import (
     TemplateParticipant,
     TodoStatus,
 )
+from app.services.content_access import effective_level_expr
+from app.services import event_visibility
+from app.services.event_visibility import event_level_cap_for_protocol, label_shown_everywhere
 from app.services.access_service import AccessService
 from app.core.lock_ids import PROTOCOL_NUMBERING_LOCK_NAMESPACE
 
@@ -364,6 +370,7 @@ class ProtocolService:
     def set_attendance_excused(
         self, db: Session, protocol_id: int, participant_id: int, excused: bool, *,
         clear_pending_fine: bool = True, removed_fine_ids: list[int] | None = None, commit: bool = True,
+        actor_id: int | None = None,
     ) -> bool:
         """Toggles a participant between excused and unentschuldigt (absent) in every attendance
         block of this protocol. Marking someone excused also clears any pending fine for them
@@ -410,6 +417,12 @@ class ProtocolService:
                 db.add(block)
         if not found:
             return False
+        # Seit 1.16 auch in die Zeile des Termins: Rückmeldung «abgemeldet durch die Leitung» + Status
+        from app.services import event_attendance_service
+
+        protocol = self.repository.get(db, protocol_id)
+        if protocol is not None:
+            event_attendance_service.record_excused_by_leader(db, protocol, participant_id, excused, actor_id=actor_id)
 
         if excused and clear_pending_fine:
             # Alle offenen Bussen der Person (je fine_type eine: «late» und «absent» können
@@ -463,6 +476,7 @@ class ProtocolService:
         reset_month: int,
         reset_day: int,
         exclude_protocol_id: int | None = None,
+        cycle_config_override: tuple[int | None] | None = None,
     ) -> dict[str, int]:
         """Counts are rank-based, not creation-order-based: a protocol's number reflects how
         many protocols in its scope already have a protocol_date on or before its own date, so
@@ -473,13 +487,19 @@ class ProtocolService:
         n/n_year/n_month zählen pro Vorlage. n_cycle zählt über alle Vorlagen, die derselben
         CycleConfig zugeordnet sind (ein Zyklus ist eine gemeinsame Folge, z. B. zählen Hock
         und Arbeitsweekend im selben Scharjahr durch); eine Vorlage ohne Zyklus behält ein
-        n_cycle pro Vorlage (Kalenderjahr)."""
+        n_cycle pro Vorlage (Kalenderjahr).
+
+        ``cycle_config_override`` (nur Vorschau im Vorlagen-Dialog): ``(id,)`` rechnet mit diesem
+        statt dem gespeicherten Zyklus der Vorlage, ``(None,)`` ohne Zyklus."""
         cycle_start, cycle_end = self._cycle_bounds(protocol_date, reset_month=reset_month, reset_day=reset_day)
         base_filters = [Protocol.tenant_id == tenant_id, Protocol.template_id == template_id]
         if exclude_protocol_id is not None:
             base_filters.append(Protocol.id != exclude_protocol_id)
-        template = db.get(Template, template_id)
-        cycle_config_id = template.cycle_config_id if template is not None else None
+        if cycle_config_override is not None:
+            cycle_config_id = cycle_config_override[0]
+        else:
+            template = db.get(Template, template_id)
+            cycle_config_id = template.cycle_config_id if template is not None else None
         # Single query with conditional aggregation for per-template counts.
         row = db.execute(
             select(
@@ -514,7 +534,9 @@ class ProtocolService:
                 db.scalar(
                     select(func.count(Protocol.id))
                     .join(Template, Template.id == Protocol.template_id)
-                    .where(*cycle_all_filters, Template.cycle_config_id == cycle_config_id)
+                    # die Vorlage selbst zählt immer mit (bei der Vorschau mit ungespeichertem
+                    # Zyklus gehört sie in der DB noch nicht dazu; sonst ist es dieselbe Menge)
+                    .where(*cycle_all_filters, or_(Template.cycle_config_id == cycle_config_id, Protocol.template_id == template_id))
                 )
                 or 0
             )
@@ -680,7 +702,8 @@ class ProtocolService:
             number_blocked = False
             if sibling_template.protocol_number_pattern:
                 candidate = self._format_pattern(
-                    sibling_template.protocol_number_pattern, counts=counts, protocol_date=sibling.protocol_date
+                    sibling_template.protocol_number_pattern, counts=counts, protocol_date=sibling.protocol_date,
+                    template_name=sibling_template.name,
                 )
                 if candidate and candidate != sibling.protocol_number:
                     collision = db.scalar(
@@ -694,7 +717,8 @@ class ProtocolService:
                         sibling.protocol_number = candidate
             if sibling_template.title_pattern and not number_blocked:
                 candidate_title = self._format_pattern(
-                    sibling_template.title_pattern, counts=counts, protocol_date=sibling.protocol_date
+                    sibling_template.title_pattern, counts=counts, protocol_date=sibling.protocol_date,
+                    template_name=sibling_template.name,
                 )
                 if candidate_title:
                     sibling.title = candidate_title
@@ -704,59 +728,45 @@ class ProtocolService:
             # with a sibling whose number was already reassigned earlier in this same loop.
             db.flush()
 
-    def _format_pattern(self, pattern: str | None, *, counts: dict[str, int], protocol_date: date) -> str | None:
+    def _format_pattern(
+        self, pattern: str | None, *, counts: dict[str, int], protocol_date: date, template_name: str | None = None
+    ) -> str | None:
+        """Setzt die Platzhalter ein, in eckigen oder geschweiften Klammern und ohne Rücksicht auf
+        Gross-/Kleinschreibung (``{date:dd.mm.yyyy}`` = ``[DATE:DD.MM.YYYY]``). {vorlage} ist der
+        aktuelle Vorlagenname (erst hier eingesetzt, folgt also Umbenennungen)."""
         if not pattern:
             return None
-        rendered = pattern
-        square_bracket_tokens = [
-            "n",
-            "n_year",
-            "n_month",
-            "n_cycle",
-            "n_cycle_all",
-            "date",
-            "dd.mm.yyyy",
-            "dd.mm.yy",
-            "date:DD.MM.YYYY",
-            "date:DD.MM.YY",
-            "date:YYYY-MM-DD",
-            "date:DD.MM",
-            "yyyy",
-            "yy",
-            "mm",
-            "m",
-            "dd",
-            "d",
-            "cycle_yyyy_start",
-            "cycle_yyyy_end",
-        ]
-        for token in square_bracket_tokens:
-            rendered = rendered.replace(f"[{token}]", f"{{{token}}}")
-        replacements = {
-            "{n}": str(counts["n"]),
-            "{n_year}": str(counts["n_year"]),
-            "{n_month}": str(counts["n_month"]),
-            "{n_cycle}": str(counts["n_cycle"]),
-            "{n_cycle_all}": str(counts["n_cycle_all"]),
-            "{date}": protocol_date.strftime("%d.%m.%Y"),
-            "{dd.mm.yyyy}": protocol_date.strftime("%d.%m.%Y"),
-            "{dd.mm.yy}": protocol_date.strftime("%d.%m.%y"),
-            "{date:DD.MM.YYYY}": protocol_date.strftime("%d.%m.%Y"),
-            "{date:DD.MM.YY}": protocol_date.strftime("%d.%m.%y"),
-            "{date:YYYY-MM-DD}": protocol_date.strftime("%Y-%m-%d"),
-            "{date:DD.MM}": protocol_date.strftime("%d.%m"),
-            "{yyyy}": protocol_date.strftime("%Y"),
-            "{yy}": protocol_date.strftime("%y"),
-            "{mm}": protocol_date.strftime("%m"),
-            "{m}": str(protocol_date.month),
-            "{dd}": protocol_date.strftime("%d"),
-            "{d}": str(protocol_date.day),
-            "{cycle_yyyy_start}": str(counts["cycle_year_start"]),
-            "{cycle_yyyy_end}": str(counts["cycle_year_end"]),
+        values = {
+            "n": str(counts["n"]),
+            "n_year": str(counts["n_year"]),
+            "n_month": str(counts["n_month"]),
+            "n_cycle": str(counts["n_cycle"]),
+            "n_cycle_all": str(counts["n_cycle_all"]),
+            "date": protocol_date.strftime("%d.%m.%Y"),
+            "dd.mm.yyyy": protocol_date.strftime("%d.%m.%Y"),
+            "dd.mm.yy": protocol_date.strftime("%d.%m.%y"),
+            "date:DD.MM.YYYY": protocol_date.strftime("%d.%m.%Y"),
+            "date:DD.MM.YY": protocol_date.strftime("%d.%m.%y"),
+            "date:YYYY-MM-DD": protocol_date.strftime("%Y-%m-%d"),
+            "date:DD.MM": protocol_date.strftime("%d.%m"),
+            "yyyy": protocol_date.strftime("%Y"),
+            "yy": protocol_date.strftime("%y"),
+            "mm": protocol_date.strftime("%m"),
+            "m": str(protocol_date.month),
+            "dd": protocol_date.strftime("%d"),
+            "d": str(protocol_date.day),
+            "cycle_yyyy_start": str(counts["cycle_year_start"]),
+            "cycle_yyyy_end": str(counts["cycle_year_end"]),
+            "vorlage": template_name or "",
         }
-        for token, value in replacements.items():
-            rendered = rendered.replace(token, value)
-        return rendered
+
+        def replace(match: re.Match[str]) -> str:
+            # Ein Durchgang: eingesetzte Werte (z. B. ein Vorlagenname «{n}») werden nicht erneut
+            # aufgelöst; Unbekanntes bleibt wörtlich stehen (gespeicherte Altwerte)
+            token = canonical_placeholder(match.group(1) if match.group(1) is not None else match.group(2))
+            return values[token] if token is not None else match.group(0)
+
+        return TOKEN_RE.sub(replace, pattern)
 
     def _pick_available_number(self, db: Session, *, tenant_id: int, template: Template,
                                counts: dict[str, int], protocol_date: date) -> str | None:
@@ -765,7 +775,8 @@ class ProtocolService:
         for bump in range(100 if has_counter else 1):
             bumped = {**counts, **{key: counts[key] + bump
                        for key in ("n", "n_year", "n_month", "n_cycle", "n_cycle_all")}}
-            candidate = self._format_pattern(template.protocol_number_pattern, counts=bumped, protocol_date=protocol_date)
+            candidate = self._format_pattern(template.protocol_number_pattern, counts=bumped, protocol_date=protocol_date,
+                                             template_name=template.name)
             if not candidate:
                 break
             if not db.scalar(select(Protocol.id).where(
@@ -794,7 +805,8 @@ class ProtocolService:
             return {
                 "protocol_number": self._pick_available_number(db, tenant_id=tenant_id, template=template,
                                                                counts=counts, protocol_date=protocol_date),
-                "title": self._format_pattern(template.title_pattern, counts=counts, protocol_date=protocol_date),
+                "title": self._format_pattern(template.title_pattern, counts=counts, protocol_date=protocol_date,
+                                              template_name=template.name),
             }
         finally:
             savepoint.rollback()
@@ -838,8 +850,44 @@ class ProtocolService:
             counts = self._add_virtual_dates(
                 counts, extra_dates=extra_dates, target_date=protocol_date, reset_month=reset_month, reset_day=reset_day
             )
-        rendered = self._format_pattern(template.title_pattern, counts=counts, protocol_date=protocol_date)
+        rendered = self._format_pattern(template.title_pattern, counts=counts, protocol_date=protocol_date,
+                                        template_name=template.name)
         return rendered or fallback or protocol_date.strftime("%d.%m.%Y")
+
+    def preview_patterns(
+        self,
+        db: Session,
+        *,
+        tenant_id: int,
+        template: Template | None,
+        template_name: str | None,
+        patterns: dict[str, str | None],
+        protocol_date: date,
+        cycle_config_id: int | None = None,
+    ) -> dict[str, str | None]:
+        """Rein lesende Vorschau für den Vorlagen-Dialog: was ergeben diese (noch ungespeicherten)
+        Muster für ein Protokoll am ``protocol_date``? Die Zähler kommen aus den bestehenden
+        Protokollen der Vorlage (ohne Vorlage, also bei einer neuen, zählt alles ab 1; n_cycle zählt
+        dann über die Vorlagen des Zyklus). ``cycle_config_id`` ist der im Dialog gewählte Zyklus
+        (bereits mandantengeprüft, None = kein Zyklus = Kalenderjahr). Nichts wird geschrieben, es
+        gibt keine Sperre, keinen Savepoint und keine Kollisionsprüfung der Nummer.
+
+        ``patterns``: Schlüssel -> Muster; die Antwort hat dieselben Schlüssel (None bei leerem Muster)."""
+        from app.models import CycleConfig
+
+        cfg = db.get(CycleConfig, cycle_config_id) if cycle_config_id else None
+        if cfg is not None and cfg.tenant_id != tenant_id:
+            cfg = None
+        reset_month, reset_day = (cfg.reset_month, cfg.reset_day) if cfg else (12, 31)
+        counts = self._sequence_counts(
+            db, tenant_id=tenant_id, template_id=template.id if template is not None else 0,
+            protocol_date=protocol_date, reset_month=reset_month, reset_day=reset_day,
+            cycle_config_override=(cfg.id if cfg is not None else None,),
+        )
+        return {
+            key: self._format_pattern(pattern, counts=counts, protocol_date=protocol_date, template_name=template_name)
+            for key, pattern in patterns.items()
+        }
 
     def _template_element_responsible_label(self, db: Session, configuration_json: dict | None, tenant_id: int | None) -> str:
         """Verantwortliche aus der Vorlage; mit einer Tabellenzeile verknüpfte Zuweisungen lesen den
@@ -1051,7 +1099,7 @@ class ProtocolService:
         entries.sort(key=lambda entry: (str(entry["date"]), str(entry["type"]), str(entry["participant_name"])))
         return entries
 
-    def refresh_membership_blocks(self, db: Session, protocol_id: int, *, commit: bool = True) -> None:
+    def refresh_membership_blocks(self, db: Session, protocol_id: int, *, commit: bool = True, persist_attendance: bool = False) -> None:
         """Mitgliedschaftsdaten offener Protokolle nachführen; manuelle Werte erhalten.
 
         Die bei Erstellung gespeicherten Listen veralten bei späteren Datumsänderungen.
@@ -1064,34 +1112,24 @@ class ProtocolService:
             select(ProtocolElementBlock, ElementType.code)
             .join(ProtocolElement, ProtocolElement.id == ProtocolElementBlock.protocol_element_id)
             .join(ElementType, ElementType.id == ProtocolElementBlock.element_type_id)
-            .where(ProtocolElement.protocol_id == protocol_id, ElementType.code.in_(["attendance", "entry_exit"]))
+            .where(ProtocolElement.protocol_id == protocol_id, ElementType.code.in_(["attendance", "entry_exit", "matrix"]))
         ).all()
         if not rows:
             return
-        participants = list(db.scalars(
-            select(Participant)
-            .join(TemplateParticipant, TemplateParticipant.participant_id == Participant.id)
-            .where(
-                TemplateParticipant.template_id == protocol.template_id,
-                TemplateParticipant.exclude_from_attendance.is_(False),
-                Participant.tenant_id == protocol.tenant_id,
-                participant_eligible_on(protocol.protocol_date),
-            )
-            .order_by(Participant.display_name.asc(), Participant.id.asc())
-        ))
-        changed = False
+        # Anwesenheit gehört seit 1.16 zum Termin: Anwesenheitsblöcke und eingebettete Anwesenheit in
+        # Matrix-Spalten mit Termin zeigen dessen Zeilen (event_attendance_service).
+        from app.services import event_attendance_service
+
+        # persist_attendance: Schreibpfade legen die Zeilen des Termins an; Lesepfade (GET) berechnen
+        # fehlende Zeilen nur virtuell (SECURITY-RULES 3.1)
+        changed = event_attendance_service.refresh_protocol_attendance(
+            db, protocol, [(block, code) for block, code in rows if code in ("attendance", "matrix")], persist=persist_attendance,
+        )
+        changed = event_attendance_service.pop_changed(db) or changed
+        rows = [(block, code) for block, code in rows if code == "entry_exit"]
         for block, code in rows:
             config = dict(block.configuration_snapshot_json or {})
-            if code == "attendance":
-                previous = {entry.get("participant_id"): entry for entry in config.get("attendance_entries", [])}
-                excluded_ids = set(self._coerce_int_list(config.get("attendance_excluded_participant_ids")))
-                config["attendance_entries"] = [
-                    {**previous.get(participant.id, {"status": "absent"}),
-                     "participant_id": participant.id, "participant_name": participant.display_name}
-                    for participant in participants
-                    if participant.id not in excluded_ids
-                ]
-            else:
+            if code == "entry_exit":
                 previous = {
                     (entry.get("participant_id"), entry.get("type"), entry.get("date")): entry
                     for entry in config.get("entries", [])
@@ -1111,6 +1149,7 @@ class ProtocolService:
                 block.configuration_snapshot_json = config
                 db.add(block)
                 changed = True
+        # Auch nachgeführte Zeilen des Termins (neu Eingeladene) sichern
         if changed:
             if commit:
                 db.commit()
@@ -1183,7 +1222,13 @@ class ProtocolService:
         protocol_ref = SimpleNamespace(tenant_id=tenant_id, template_id=template_id, protocol_date=protocol_date)
         cycle_event_ids = resolve_cycle_event_ids(db, event_filter, protocol_ref)
         catchup_filter = {**event_filter, "range": {"mode": "all"}}
-        statement = select(Event).where(Event.tenant_id == tenant_id).order_by(Event.event_date.asc(), Event.id.asc())
+        # K6: nur Termine bis zur Stufe des Protokolls (mindestens «intern») - ein vertraulicher
+        # Termin käme sonst mit Titel/Beschreibung in ein internes Protokoll (PDF, Links, Connector)
+        statement = (
+            select(Event)
+            .where(Event.tenant_id == tenant_id, effective_level_expr(Event) <= event_level_cap_for_protocol(db, current_protocol_id))
+            .order_by(Event.event_date.asc(), Event.id.asc())
+        )
         recently_listed_ids = (
             self._recently_listed_event_ids(
                 db,
@@ -1203,9 +1248,11 @@ class ProtocolService:
             template_element_id=template_element_id,
             current_protocol_id=current_protocol_id,
         )
+        # Der Termin des Protokolls selbst (seit 1.16 hat jedes Protokoll einen) ist kein «pro Termin»-Eintrag
+        own_event_id = db.scalar(select(Protocol.event_id).where(Protocol.id == current_protocol_id))
         matching_events = []
         for event in db.scalars(statement):
-            if event.id in manually_hidden_ids:
+            if event.id in manually_hidden_ids or event.id == own_event_id:
                 continue
             event_end_date = event.event_end_date or event.event_date
             in_primary_window = event_matches_filter(
@@ -1356,7 +1403,10 @@ class ProtocolService:
             return False
         source_level = max(int(source.classification), int(source.classification_min))
         target_level = max(int(target.classification), int(target.classification_min))
-        return source.reading_circle_id == target.reading_circle_id and source_level <= target_level
+        # Eingefrorener Stand (1.16, L2) zählt wie sein Ursprungskreis
+        from app.services import circle_freeze
+
+        return circle_freeze.same_lineage(db, target.tenant_id, source.reading_circle_id, target.reading_circle_id) and source_level <= target_level
 
     def _previous_block_payloads(self, db: Session, *, protocol_element_id: int) -> dict[tuple[int, str, int | None], dict]:
         rows = db.execute(
@@ -1368,6 +1418,9 @@ class ProtocolService:
         payloads: dict[tuple[int, str, int | None], dict] = {}
         for row in rows:
             block = row.ProtocolElementBlock
+            if block.origin == "protocol":
+                # Im Editor angelegt (1.16): gehört zu keinem Baustein-Block der Vorlage
+                continue
             block_config = block.configuration_snapshot_json or {}
             source_sort_index = int(block_config.get("source_sort_index") or block.sort_index)
             repeat_source_type = str(block_config.get("repeat_source_type") or "") or None
@@ -1497,6 +1550,8 @@ class ProtocolService:
             )
         todos: list[ProtocolTodo] = []
         for todo, block in db.execute(query).all():
+            if block.origin == "protocol":
+                continue  # im Editor angelegt (1.16): kein Baustein-Block der Vorlage
             block_config = block.configuration_snapshot_json or {}
             source_sort_index = int(block_config.get("source_sort_index") or block.sort_index)
             row_repeat_source_type = str(block_config.get("repeat_source_type") or "") or None
@@ -1622,6 +1677,8 @@ class ProtocolService:
         waren. Sonst bleibt am Block der neutrale Hinweis (predecessor_todos_hidden)."""
         db.flush()
         db.refresh(protocol, attribute_names=["reading_circle_id"])
+        from app.services import circle_freeze  # gleicher Kreis inkl. eingefrorener Stände (1.16, L2)
+
         new_level = int(protocol.classification)
         by_protocol: dict[int | None, bool] = {}
 
@@ -1635,7 +1692,7 @@ class ProtocolService:
                 by_protocol[source_id] = bool(
                     row is not None
                     and row.tenant_id == protocol.tenant_id
-                    and row.reading_circle_id == protocol.reading_circle_id
+                    and circle_freeze.same_lineage(db, protocol.tenant_id, row.reading_circle_id, protocol.reading_circle_id)
                     and max(int(row.classification), int(row.classification_min)) <= new_level
                 )
             return by_protocol[source_id] and bool(base(todo_id))
@@ -1668,8 +1725,24 @@ class ProtocolService:
             # event_id is client-supplied - without this check a writer could link a
             # freshly created protocol to another tenant's Event.
             event_id = public_id_service.resolve_internal_id(db, Event, payload.event_id, tenant_id=tenant_id)
+            if event_id is not None and actor is not None and not event_visibility.event_read_scope(actor).can_read(db.get(Event, event_id)):
+                # Termin über der eigenen Stufe (K6-O1, K7): wie unbekannt, kein Existenz-Orakel
+                event_id = None
             if event_id is None:
                 raise ValueError("Event does not belong to current tenant")
+            if db.scalar(select(Protocol.id).where(Protocol.event_id == event_id, Protocol.template_id == template.id).limit(1)) is not None:
+                # Höchstens ein Protokoll je Sitzungsvorlage und Termin (1.16, Q4)
+                raise ValueError("Event already has a protocol of this template")
+        created_event = event_id is None
+        if event_id is None and template.next_event_id is not None:
+            # Kein Doppel (1.16, Konzept 3.3): die «nächste Sitzung» der Vorlage am selben Datum ist
+            # der Termin dieses Protokolls, solange noch kein Protokoll der Vorlage an ihm hängt.
+            next_event = db.get(Event, template.next_event_id)
+            if (
+                next_event is not None and next_event.tenant_id == tenant_id and next_event.event_date == payload.protocol_date
+                and db.scalar(select(Protocol.id).where(Protocol.event_id == next_event.id, Protocol.template_id == template.id).limit(1)) is None
+            ):
+                event_id = next_event.id
 
         from app.models import CycleConfig
         cycle_cfg = db.get(CycleConfig, template.cycle_config_id) if template.cycle_config_id else None
@@ -1730,6 +1803,7 @@ class ProtocolService:
                 template.title_pattern,
                 counts=counts,
                 protocol_date=payload.protocol_date,
+                template_name=template.name,
             )
             if not protocol_number:
                 raise ValueError("Protocol number is required or must be derivable from the template pattern")
@@ -1740,7 +1814,8 @@ class ProtocolService:
                 protocol_number=protocol_number,
                 title=title,
                 protocol_date=payload.protocol_date,
-                event_id=event_id,
+                # Ohne Termin legt trg_protocol_ensure_event einen an (1.16, Q4)
+                **({"event_id": event_id} if event_id is not None else {}),
                 status="geplant",
                 created_by=created_by,
                 # Klassifizierung (K3): Standardstufe der Sitzungsvorlage
@@ -1795,9 +1870,11 @@ class ProtocolService:
             )
             if created_element is not None:
                 sort_index += 10
+        self._carry_over_protocol_todo_blocks(db, protocol=protocol, template=template, todo_visible=todo_visible)
 
         if creator_is_writer:
             collab_events.record_writer(db, protocol.id, created_by)
+        self._bind_new_protocol_event(db, protocol, created_event=created_event and event_id is None)
         db.commit()
         db.refresh(protocol)
         self.access_service.add_protocol_access_for_template(
@@ -1808,6 +1885,113 @@ class ProtocolService:
         )
         db.commit()
         return int(protocol.id)
+
+    def _carry_over_protocol_todo_blocks(self, db: Session, *, protocol: Protocol, template: Template, todo_visible) -> None:
+        """Offene Pendenzen aus Blöcken, die im letzten Protokoll im Editor entstanden sind (Blöcke im
+        Editor, Teil 2), ins neue Protokoll übernehmen - wie bei Pendenzen-Blöcken der Vorlage: Kopie
+        mit Person, Status, Fälligkeit (Sammelpendenzen samt Personen), nur sichtbare Pendenzen
+        (``todo_visible``: anlegende Person, Lesekreis, Stufe), sonst der neutrale Hinweis am Block.
+
+        Der Block entsteht wieder als Block «nur in diesem Protokoll» im selben Traktandum der Vorlage;
+        stammt das Traktandum selbst aus dem Protokoll (oder fehlt es in der Vorlage), entsteht es mit
+        demselben Titel neu. Blöcke, die beim Abschliessen in die Vorlage übernommen wurden, sind
+        Vorlagen-Blöcke und laufen über den normalen Weg (_open_todos_for_template_block)."""
+        from app.services.protocol_agenda_service import ProtocolAgendaService, element_title
+        from app.services.protocol_block_service import TITLE_MAX_LENGTH, ProtocolBlockService
+
+        latest_protocol_id = self._latest_previous_protocol_id(
+            db, tenant_id=protocol.tenant_id, template_id=template.id, protocol_date=protocol.protocol_date,
+            current_protocol_id=protocol.id,
+        )
+        todo_type_id = element_type_id_for_code("todo")
+        if latest_protocol_id is None or todo_type_id is None:
+            return
+        closed_status_ids = list(db.scalars(select(TodoStatus.id).where(TodoStatus.code.in_(["done", "cancelled"]))))
+        sources = db.execute(
+            select(ProtocolElementBlock, ProtocolElement)
+            .join(ProtocolElement, ProtocolElement.id == ProtocolElementBlock.protocol_element_id)
+            .where(
+                ProtocolElement.protocol_id == latest_protocol_id,
+                ProtocolElement.origin != "session",
+                ProtocolElementBlock.origin == "protocol",
+                ProtocolElementBlock.element_type_id == todo_type_id,
+            )
+            .order_by(ProtocolElement.sort_index.asc(), ProtocolElementBlock.sort_index.asc(), ProtocolElementBlock.id.asc())
+        ).all()
+        if not sources:
+            return
+        block_service = ProtocolBlockService()
+        new_elements = list(db.scalars(select(ProtocolElement).where(ProtocolElement.protocol_id == protocol.id)))
+        by_template_element = {element.template_element_id: element for element in new_elements if element.template_element_id is not None}
+        recreated: dict[int, ProtocolElement] = {}
+        for source_block, source_element in sources:
+            query = select(ProtocolTodo).where(
+                ProtocolTodo.protocol_element_block_id == source_block.id,
+                ProtocolTodo.parent_id.is_(None),  # Kinder einer Sammelpendenz kommen mit der Eltern-Pendenz
+            )
+            if closed_status_ids:
+                query = query.where(ProtocolTodo.todo_status_id.not_in(closed_status_ids))
+            open_todos = list(db.scalars(query.order_by(ProtocolTodo.sort_index.asc(), ProtocolTodo.id.asc())))
+            visible = [todo for todo in open_todos if todo_visible is None or todo_visible(todo.id)]
+            if not visible:
+                continue
+            target = by_template_element.get(source_element.template_element_id) if source_element.template_element_id else None
+            if target is None:
+                target = recreated.get(source_element.id)
+            if target is None:
+                target = ProtocolAgendaService().add_element(db, protocol, title=element_title(source_element), after_element_id=None)
+                recreated[source_element.id] = target
+            source_config = source_block.configuration_snapshot_json or {}
+            new_block = block_service.create_block(
+                db, protocol, target, code="todo",
+                # Gekürzt: ältere bzw. per API gesetzte Titel können länger sein - sonst scheiterte jedes
+                # Folgeprotokoll der Vorlage am abgeschlossenen Vorgänger (BlockError title_too_long)
+                title=" ".join((source_block.block_title_snapshot or source_block.title_snapshot or "").split())[:TITLE_MAX_LENGTH],
+                after_block_id=None,
+                extra_config={
+                    key: source_config[key]
+                    for key in ("title_as_subtitle", "todo_due_tag_filter", "todo_default_participant_id")
+                    if key in source_config
+                } | ({"predecessor_todos_hidden": True} if len(visible) < len(open_todos) else {}),
+            )
+            new_block.export_visible_snapshot = source_block.export_visible_snapshot
+            db.add(new_block)
+            for index, open_todo in enumerate(visible):
+                copied = ProtocolTodo(
+                    protocol_element_block_id=new_block.id,
+                    sort_index=index * 10,
+                    task=open_todo.task,
+                    assigned_user_id=open_todo.assigned_user_id,
+                    assigned_participant_id=open_todo.assigned_participant_id,
+                    todo_status_id=open_todo.todo_status_id,
+                    due_date=open_todo.due_date,
+                    due_event_id=open_todo.due_event_id,
+                    due_marker=open_todo.due_marker,
+                    completed_at=open_todo.completed_at,
+                    reference_link=open_todo.reference_link,
+                    created_by=open_todo.created_by,
+                )
+                db.add(copied)
+                if todo_collective_service.is_parent(open_todo):
+                    todo_collective_service.copy_members(db, open_todo, copied)
+        db.flush()
+
+    def _bind_new_protocol_event(self, db: Session, protocol: Protocol, *, created_event: bool) -> None:
+        """Termin des neuen Protokolls (1.16, Q4): ohne gewählten Termin hat trg_protocol_ensure_event
+        einen Sitzungstermin angelegt - er bekommt die Zyklen wie jeder neue Termin. «Anwesenheit
+        erfassen» ist an, wenn das Protokoll einen Anwesenheitsblock hat oder die Vorlage es vorgibt;
+        die Liste des Blocks kommt danach aus dem Termin (refresh_membership_blocks)."""
+        from app.services import event_attendance_service
+        from app.services.event_service import EventService
+
+        protocol.event_id = db.scalar(select(Protocol.event_id).where(Protocol.id == protocol.id))
+        if created_event:
+            EventService()._apply_default_cycle_assignments(db, protocol.event_id, protocol.protocol_date, tenant_id=protocol.tenant_id)
+        event_attendance_service.enable_for_protocol(
+            db, protocol, has_attendance_block=event_attendance_service.protocol_has_attendance_block(db, protocol.id),
+        )
+        db.flush()
+        self.refresh_membership_blocks(db, protocol.id, commit=False, persist_attendance=True)
 
     def sync_with_template(self, db: Session, protocol_id: int, *, dry_run: bool = False) -> dict:
         """Elemente eines offenen Protokolls nach dem aktuellen Stand seiner Vorlage neu
@@ -1943,7 +2127,7 @@ class ProtocolService:
         self._restore_agenda_order(
             db, protocol, old_elements=[element for element in old_elements if element.id not in deleted_ids], added_ids=added_ids
         )
-        self.refresh_membership_blocks(db, protocol.id, commit=False)
+        self.refresh_membership_blocks(db, protocol.id, commit=False, persist_attendance=True)
         db.flush()
         return summary
 
@@ -2059,6 +2243,10 @@ class ProtocolService:
         for block in old_blocks:
             if block.id in matched_ids:
                 continue
+            if block.origin == "protocol":
+                # Im Editor angelegt (1.16): nie löschen, Platz unten (_restore_block_order)
+                summary["kept_blocks"] += 1
+                continue
             if self._block_has_content(db, block, type_codes.get(block.element_type_id)):
                 block.sort_index = next_block_sort_index
                 block.render_order = next_block_sort_index
@@ -2069,10 +2257,28 @@ class ProtocolService:
                 summary["removed_blocks"] += 1
             db.flush()
 
+        self._restore_block_order(db, old.id, old_blocks)
         db.delete(fresh)
         db.flush()
         old.sort_index = target_sort_index
         db.flush()
+
+    def _restore_block_order(self, db: Session, element_id: int, old_blocks: list[ProtocolElementBlock]) -> None:
+        """Blöcke aus dem Editor (1.16) bleiben nach dem Abgleich hinter ihrem bisherigen Vorgänger."""
+        from app.services.protocol_block_service import resequence_blocks
+
+        local = [block for block in old_blocks if block.origin == "protocol"]
+        if not local:
+            return
+        current = self._element_blocks(db, element_id)
+        local_ids = {block.id for block in local}
+        result = [block for block in current if block.id not in local_ids]
+        for index, block in enumerate(old_blocks):
+            if block.id not in local_ids:
+                continue
+            anchor = next((entry for entry in reversed(old_blocks[:index]) if entry in result), None)
+            _insert_after(result, block, anchor)
+        resequence_blocks(db, result)
 
     def _merge_synced_block(
         self,
@@ -2082,8 +2288,12 @@ class ProtocolService:
         fresh: ProtocolElementBlock,
         type_codes: dict[int, str],
     ) -> None:
+        from app.services.protocol_block_service import ProtocolBlockService, template_state
+
         code = type_codes.get(fresh.element_type_id)
         old_config = dict(old.configuration_snapshot_json or {})
+        # Im Protokoll angepasster Vorlagen-Block (1.16): Titel, im PDF und Einstellungen bleiben
+        customized_state = template_state(old) if old.config_customized else None
         for attr in (
             "element_definition_id",
             "render_type_id",
@@ -2102,6 +2312,8 @@ class ProtocolService:
         old.configuration_snapshot_json = _sync_merge_block_config(
             old_config, dict(fresh.configuration_snapshot_json or {}), code
         )
+        if customized_state is not None:
+            ProtocolBlockService().keep_customization(old, customized_state)
 
         if code in ("text", "static_text"):
             # Unveränderte Vorgabetexte (und nicht bearbeitbare feste Texte) folgen der
@@ -2640,7 +2852,7 @@ class ProtocolService:
                     **(protocol_block.configuration_snapshot_json or {}),
                     "selected_date": upcoming.event_date.isoformat() if upcoming else None,
                     "selected_time": upcoming.start_time.strftime("%H:%M") if upcoming and upcoming.start_time else None,
-                    "session_label": next_event.title if next_event else "Nächste Sitzung",
+                    "session_label": next_event.title if label_shown_everywhere(next_event) else "Nächste Sitzung",  # K6
                     "session_tag": next_event.tag if next_event else "next_session",
                 }
                 db.add(protocol_block)
@@ -2893,6 +3105,12 @@ class ProtocolService:
         new_idx = self._STATUS_ORDER.index(updated.status)
         crossed_into_abgeschlossen = False
         if new_idx > prev_idx:
+            # Veröffentlichung (K9-Zusatz): bei jedem Schritt Richtung Abschluss den Inhalt neu prüfen
+            # und bei Inhalt über «öffentlich» mit Audit und Hinweis zurückziehen - vor apply_at_close,
+            # dessen Mindeststufe sonst still über den Trigger zurückzöge. Gilt für alle Protokolle.
+            from app.services import publication
+
+            publication.withdraw_for_content(db, updated, actor_user_id=notify_actor_id)
             for idx in range(prev_idx, new_idx):
                 stage_from, stage_to = self._STATUS_ORDER[idx], self._STATUS_ORDER[idx + 1]
                 if stage_from == "vorbereitet" and stage_to == "durchgeführt":
@@ -2937,13 +3155,32 @@ class ProtocolService:
             # Protokoll zeigt wieder die Live-Todos, inkl. aller Änderungen seit Abschluss.
             updated.todos_snapshot_json = None
             db.add(updated)
+        if updated.status == "abgeschlossen" or previous_status == "abgeschlossen":
+            # Anwesenheit des Termins mit dem Protokoll abschliessen bzw. wieder öffnen (1.16)
+            from app.services import event_attendance_service
+
+            event_attendance_service.on_protocol_status(db, updated, previous_status, updated.status)
+            # Lesekreis mit Liste beim Abschluss einfrieren bzw. beim Wiedereröffnen freigeben (1.16, L2)
+            from app.services import circle_freeze
+
+            circle_freeze.on_protocol_status(db, updated, previous_status, updated.status, actor_user_id=notify_actor_id)
         try:
             db.commit()
         except Exception:
             db.rollback()
             raise
         if crossed_into_abgeschlossen:
-            self._maybe_auto_create_next_protocol(db, updated)
+            tenant_id = updated.tenant_id
+            try:
+                self._maybe_auto_create_next_protocol(db, updated)
+            except Exception as exc:  # noqa: BLE001 - Nachlauf nach dem festgeschriebenen Abschluss
+                # Der Abschluss steht schon (commit oben): ein Folgeprotokoll, das sich nicht anlegen lässt
+                # (keine Nummer ableitbar, Kollision ...), darf ihn nicht als Fehler melden - sonst fehlen
+                # Audit, PDF-Auftrag und Live-Meldung des Abschlusses. Der Fehler geht ins Fehlerprotokoll.
+                db.rollback()
+                from app.core.error_log import record_system_error
+
+                record_system_error(db, exc=exc, tenant_id=tenant_id, actor_user_id=notify_actor_id)
         return self.repository.get(db, protocol_id) or updated
 
     def update_protocol(self, db: Session, protocol_id: int, payload: ProtocolUpdate, *, actor_user_id: int | None = None, notify_todos: bool = False):
@@ -2964,6 +3201,14 @@ class ProtocolService:
             if resolved_event_id is None:
                 raise ValueError("Event does not belong to current tenant")
             values["event_id"] = resolved_event_id
+            if resolved_event_id != protocol.event_id and db.scalar(select(Protocol.id).where(
+                Protocol.event_id == resolved_event_id, Protocol.template_id == protocol.template_id, Protocol.id != protocol.id,
+            ).limit(1)) is not None:
+                # Höchstens ein Protokoll je Sitzungsvorlage und Termin (1.16, Q4)
+                raise ValueError("Event already has a protocol of this template")
+        elif "event_id" in values:
+            # Jedes Protokoll gehört zu einem Termin (1.16, Q4): «kein Termin» ist keine Änderung
+            values.pop("event_id")
         new_status = values.get("status")
         if new_status is not None and new_status != previous_status:
             self._validate_status_transition(previous_status, new_status)
@@ -2973,7 +3218,7 @@ class ProtocolService:
         # Vor dem Einfrieren auch ohne vorheriges Öffnen die aktuellen Mitgliedschaften sichern.
         if has_status_transition and new_status == "abgeschlossen":
             protocol.protocol_date = values.get("protocol_date", protocol.protocol_date)
-            self.refresh_membership_blocks(db, protocol_id, commit=False)
+            self.refresh_membership_blocks(db, protocol_id, commit=False, persist_attendance=True)
         updated = self.repository.update(db, protocol, values, commit=not has_status_transition)
         if has_status_transition:
             updated = self._run_status_transition_hooks(
@@ -2994,7 +3239,26 @@ class ProtocolService:
             and "protocol_number" not in values
         ):
             self._renumber_for_date_change(db, updated)
+        if new_date is not None and new_date != previous_protocol_date and "event_id" not in values:
+            self._move_event_with_protocol(db, updated, previous_protocol_date)
         return updated
+
+    def _move_event_with_protocol(self, db: Session, protocol: Protocol, previous_date: date) -> None:
+        """Datum: der Termin führt, eine Angabe statt zwei (1.16, Konzept 3.1). Ein Termin, der nur
+        dieses Protokoll trägt und noch am alten Datum steht, wandert mit (Zyklen und Rückmeldungen wie
+        beim Verschieben im Termin-Dialog). Termine mit weiteren Protokollen bleiben unverändert."""
+        event = db.get(Event, protocol.event_id)
+        if event is None or event.event_date != previous_date or event.attendance_closed_at is not None:
+            return
+        if db.scalar(select(Protocol.id).where(Protocol.event_id == event.id, Protocol.id != protocol.id).limit(1)) is not None:
+            return
+        from app.schemas.event import EventUpdate
+        from app.services.event_service import EventService
+
+        changes: dict = {"event_date": protocol.protocol_date}
+        if event.event_end_date is not None:
+            changes["event_end_date"] = event.event_end_date + (protocol.protocol_date - previous_date)
+        EventService().update_event(db, event.id, EventUpdate(**changes))
 
     def _renumber_for_date_change(self, db: Session, protocol: Protocol) -> None:
         """Re-derives protocol.protocol_number/title for their new protocol_date and cascades
@@ -3019,7 +3283,8 @@ class ProtocolService:
             reset_month=reset_month, reset_day=reset_day, exclude_protocol_id=protocol.id,
         )
         if template.protocol_number_pattern:
-            candidate = self._format_pattern(template.protocol_number_pattern, counts=counts, protocol_date=protocol.protocol_date)
+            candidate = self._format_pattern(template.protocol_number_pattern, counts=counts, protocol_date=protocol.protocol_date,
+                                             template_name=template.name)
             if candidate and candidate != protocol.protocol_number:
                 collision = db.scalar(
                     select(Protocol.id).where(
@@ -3033,7 +3298,8 @@ class ProtocolService:
                 if not collision:
                     protocol.protocol_number = candidate
         if template.title_pattern:
-            candidate_title = self._format_pattern(template.title_pattern, counts=counts, protocol_date=protocol.protocol_date)
+            candidate_title = self._format_pattern(template.title_pattern, counts=counts, protocol_date=protocol.protocol_date,
+                                                   template_name=template.name)
             if candidate_title:
                 protocol.title = candidate_title
         db.add(protocol)

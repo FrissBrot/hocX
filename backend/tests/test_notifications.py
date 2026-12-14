@@ -274,7 +274,9 @@ def test_preferences_default_on_and_scoped_to_own_account(db, club):
     other_tenant = make_tenant(db, "Anderer Verein")
     result = notification_preferences.read(db, club["anna"].id, club["tenant"].id)
     # «account» (1.11): Mail fest, nur der Kanal «In hocX» ist wählbar
-    assert {p.category: p.enabled for p in result.preferences} == {"todo_new": True, "todo_reminders": True, "todo_submissions": True, "fines": True, "exports": True, "security_logins": True, "setup_reminders": True, "account": True}
+    assert {p.category: p.enabled for p in result.preferences} == {"todo_new": True, "todo_reminders": True, "todo_submissions": True, "fines": True, "exports": True, "security_logins": True, "setup_reminders": True, "account": True,
+        # Termine und Anwesenheit (1.16): wie die übrigen Kategorien standardmässig an
+        "events": True}
     assert [p.category for p in result.preferences if p.mail_locked] == ["account"]
     notification_preferences.write(
         db, club["anna"].id, club["tenant"].id,
@@ -282,7 +284,7 @@ def test_preferences_default_on_and_scoped_to_own_account(db, club):
     )
     assert {p.category: p.enabled for p in notification_preferences.read(db, club["anna"].id, club["tenant"].id).preferences}["todo_reminders"] is False
     # Unter einem anderen Mandanten gibt es diese Einstellung nicht
-    assert all(p.enabled for p in notification_preferences.read(db, club["anna"].id, other_tenant.id).preferences)
+    assert all(p.enabled for p in notification_preferences.read(db, club["anna"].id, other_tenant.id).preferences )
 
 
 def test_email_settings_keep_password_secret_and_validate(db, sent):
@@ -373,3 +375,31 @@ def test_test_mail_language_follows_acting_person(db, club, sent):
     service.send_test_email(db, "admin@example.com", lang="it")
     service.send_test_email(db, "admin@example.com", lang="de")
     assert sent[0].subject != sent[1].subject
+
+
+def test_dispatch_defers_protocol_todo_while_protocol_is_reopened(db, club, sent):
+    """Aufgaben eines wieder geöffneten Protokolls gelten wieder als Entwurf (1.12.2, B-5). Wird das
+    Protokoll während der Bündelung (10 Minuten) wieder geöffnet, wartet die Aufgaben-Mail und geht
+    nach dem erneuten Abschluss genau einmal mit dem dann gültigen Text."""
+    protocol, todo = _protocol_todo(db, club)
+    protocols = ProtocolService()
+    for status in ("vorbereitet", "durchgeführt"):
+        protocols.update_protocol(db, protocol.id, ProtocolUpdate(status=status), notify_todos=True)
+    protocols.update_protocol(db, protocol.id, ProtocolUpdate(status="abgeschlossen"), actor_user_id=club["ben"].id, notify_todos=True)
+    assert [r.subject_id for r in _pending(db)] == [todo.id]
+    protocols.update_protocol(db, protocol.id, ProtocolUpdate(status="durchgeführt"))
+    ProtocolTodoService().update_todo(db, todo.id, ProtocolTodoUpdate(task="Geänderter Text"))
+    _enable_email(db)
+    _make_due(db)
+    dispatch.run(db)
+    assert sent == []
+    assert [r.subject_id for r in _pending(db)] == [todo.id]
+    protocols.update_protocol(db, protocol.id, ProtocolUpdate(status="abgeschlossen"), actor_user_id=club["ben"].id, notify_todos=True)
+    assert len(_pending(db)) == 1
+    _make_due(db)
+    dispatch.run(db)
+    assert len(sent) == 1
+    assert "Geänderter Text" in sent[0].text
+    _make_due(db)
+    dispatch.run(db)
+    assert len(sent) == 1

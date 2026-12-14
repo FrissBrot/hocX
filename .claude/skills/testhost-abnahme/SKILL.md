@@ -44,10 +44,12 @@ TH_TENANT_ADMIN_TOTP=...         # Base32-Secret, wenn das Konto TOTP hat
 TH_PLATFORM_ADMIN_EMAIL=...
 TH_PLATFORM_ADMIN_PASSWORD=...
 # TH_PLATFORM_ADMIN_*: Plattform-Admins melden sich seit 0205 nur mit Passkey an - TH-20d bleibt SKIP
+# Mandanten-Admin: Passwort + TOTP genügen einmalig, den Passkey richtet das Skript ein (Abschnitt 4)
 ```
 
-Das Skript richtet nie MFA ein. Fehlt ein Konto, werden nur dessen Prüfungen `SKIP`. Melde das im
-Bericht als Lücke, nicht als bestanden.
+Das Skript richtet nie TOTP ein. Fehlt ein Konto, werden nur dessen Prüfungen `SKIP`. Melde das im
+Bericht als Lücke, nicht als bestanden. Einzige Ausnahme ist der Passkey, den die Pflicht für Admins
+verlangt (seit 1.15): Den richtet das Skript selbst ein, siehe «Passkey der Testkonten» unten.
 
 ## 3. Ausführen
 
@@ -66,6 +68,7 @@ TH_WRITE=1 TH_ADMIN_BASE="https://<admin-domain>:<port>" scripts/testhost/abnahm
 | `TH_PROTOCOL_ID` | Protokoll für die Messungen; Standard ist das grösste der letzten zwölf |
 | `TH_ONLY` | nur diese Browser-Prüfungen wiederholen, z. B. `"TH-23 TH-25"` (mit Modus `browser`) |
 | `TH_OUT` | Standard `~/hocx-testhost-results/<Zeitstempel>` |
+| `TH_PASSKEY_DIR` | Ablage der virtuellen Passkeys, Standard `<Ordner von TH_OUT>/passkeys` (Rechte 700, nie im Repository) |
 
 Ergebnisse: `$TH_OUT/results.jsonl` (`id`, `status`, `summary`, `details`) und `$TH_OUT/shots/`.
 Exit 1 heisst: mindestens ein `FAIL`.
@@ -85,7 +88,9 @@ enthalten und darf nicht auf Login-Seiten enden, `dialogs` muss grösser 0 sein.
 | TH-05 | `random_page_cost`, `effective_io_concurrency`, `max_wal_size`, `pg_stat_statements.track` | Deploy hat die DB nicht neu erstellt (`docker-compose.release.yml`) |
 | TH-06 | Neustarts, OOM, Tracebacks | Tracebacks lesen (`docker logs`, `/admin/error-logs`). OOM ist ein Blocker |
 | TH-07 | Speicher der Frontends (nur Info) | Über 1,5 GB im Leerlauf dem Nutzer melden |
-| TH-20a–e | Crawler: Anon, Writer, Mandanten-Admin, Plattform-Admin, Mobil | siehe unten |
+| TH-20a–e | Crawler: Anon, Writer, Mandanten-Admin, Plattform-Admin, Mobil | siehe unten. `FAIL` mit «nicht angemeldet»: Ursache steht in TH-26/TH-27 |
+| TH-26 | Passkey-Ersteinrichtung des Mandanten-Admins über die Anmeldeseite (virtueller Passkey) | `FAIL`: Einrichtung nicht möglich oder abgelehnt, **Blocker** (Pflicht-Anmeldung kaputt). `INFO`: Passkey war schon gespeichert. Ursachen siehe «Passkey der Testkonten» |
+| TH-27 | Abmelden, mit Passwort und Passkey wieder anmelden | `FAIL`: Anmeldung mit Passkey kaputt oder gespeicherter Passkey passt nicht mehr zum Konto, siehe unten |
 | TH-21 | Alle Sprachen: keine rohen Schlüssel, kein `MISSING_MESSAGE` | Namespace fehlt in `lib/i18n/message-scopes.ts` für diese Route. Blocker |
 | TH-22 | Ladezeiten bei 4-fach gedrosselter CPU | Grenzen siehe unten |
 | TH-23 | HTML, CSS, JS, API-JSON komprimiert, Icon nicht | Traefik wurde nicht neu erstellt (`sync_traefik_static_config`) oder `compress@file` fehlt. Blocker, denn Next komprimiert nicht mehr selbst |
@@ -120,6 +125,37 @@ der Bereiche Dokumente, Vorlagen, Mandanten-Einstellungen, Admin, dazu Protokoll
 Mobilseiten. Worauf achten: Text ohne Abstand, Schaltflächen ohne Rahmen, Modals ohne Hintergrund,
 übereinanderliegende Elemente. Das fängt, was die Klassenprüfung nicht sieht, etwa eine falsche
 Kaskade. Nichts davon ist mit dem Stand vor dem Update vergleichbar, also nur klare Fehler melden.
+
+**Passkey der Testkonten (TH-26/TH-27).** Admins brauchen seit 1.15 einen Passkey, und das Testkonto
+hat anfangs nur TOTP. Findet die Anmeldung `passkey_required` ohne Frist, läuft sie in
+`browser-checks.mjs` über die echte Anmeldeseite mit einem virtuellen CTAP2-Authenticator
+(Chromium CDP `WebAuthn.*`): Passwort, TOTP (falls verlangt), Passkey-Ersteinrichtung (TH-26),
+danach in einem frischen Browser-Kontext Anmeldung mit Passwort und Passkey (TH-27), dann der Crawl
+TH-20c wie bisher. Das gilt für jedes Konto, das so angemeldet wird (Schreibkonto: `TH-26w`/`TH-27w`).
+
+- *Wohin mit dem Passkey.* Gewählt ist **Credential speichern und wiederverwenden**, nicht ein
+  zusätzlicher Passkey je Lauf: Ein Pflicht-Konto mit Passkey meldet sich nur noch mit Passkey an,
+  ein zweiter Passkey liesse sich also ohne den ersten gar nicht anlegen, und der letzte Passkey
+  ist nicht entfernbar (`passkey_last_required`). Die Credential liegt in
+  `~/hocx-testhost-results/passkeys/<TENANT_ADMIN|WRITER>.json` (Ordner 700, Datei 600; `TH_PASSKEY_DIR`
+  überschreibt), nur auf dem Test-Host, nie im Repository, nie im Log oder in `results.jsonl`.
+  Nach **jeder** Anmeldung schreibt das Skript sie neu (Signaturzähler: ein zurückgelaufener Zähler
+  sperrt den Passkey als möglichen Klon).
+- *Folgeläufe.* Der Lauf importiert die gespeicherte Credential, meldet sich damit an (TH-26 `INFO`,
+  TH-27 `PASS`). Löschst du den Ordner nicht, braucht es nichts.
+- *Aufräumen.* Das Skript entfernt den Passkey nicht: Die Pflicht erlaubt es nicht (letzter
+  Passkey), und die Credential wird für den nächsten Lauf gebraucht. Der Testmandant behält einen
+  Passkey für das Testkonto. Wird das Testkonto zurückgesetzt, `passkeys/*.json` löschen.
+- *`FAIL` mit klarer Ursache, nie `SKIP`:* «Einrichtung nicht möglich» (`can_add_passkey=false`:
+  falscher Host; oder Browser ohne WebAuthn), «Server lehnt Einrichtung ab» (HTTP-Status und Code
+  stehen in der Meldung), «Konto hat schon einen Passkey, das Skript kennt ihn nicht» (Datei fehlt
+  oder gehört zu anderem `TH_BASE`/Konto-Stand) und «TH_TENANT_ADMIN_TOTP fehlt». In den beiden
+  Passkey-Fällen muss die MFA des Testkontos zurückgesetzt werden (Faktor-Reset des Kontos in der Konsole),
+  danach richtet der nächste Lauf neu ein. Die Pflicht wird nie abgeschaltet, und das Skript ändert
+  nichts am Produkt.
+- Der virtuelle Passkey gilt nur für Mandanten-Konten (`/login`). Plattform-Admins (`TH-20d`)
+  bleiben `SKIP`: Passkey-Einrichtung gibt es nur auf der Mandanten-Domain, Gate und Admin-Domain
+  siehe Abschnitt 4a.
 
 ## 4a. Pflicht: Admin-Anmeldung und Konsolen-Seite
 

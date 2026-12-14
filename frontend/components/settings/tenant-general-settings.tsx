@@ -236,6 +236,7 @@ function EmbeddedTenantGeneral({ initialTenant, embedded, supportEmail }: Props 
           <TenantLanguageField
             language={tenantForm.defaultLanguage}
             onLanguageChange={(value) => setTenantForm((current) => ({ ...current, defaultLanguage: value }))}
+            documentLanguage={initialTenant.document_language ?? null}
           />
           <div className="field-stack">
             <span className="field-label">{t("tenantIdLabel")}</span>
@@ -387,6 +388,7 @@ function TenantProfile({ initialTenant, supportEmail }: { initialTenant: TenantS
             <TenantLanguageField
               language={tenantForm.defaultLanguage}
               onLanguageChange={(value) => setTenantForm((current) => ({ ...current, defaultLanguage: value }))}
+            documentLanguage={initialTenant.document_language ?? null}
             />
           </div>
           <SetupPreview kind="sidebar" tenant={{ ...initialTenant, name: previewName, profile_image_url: logoUrl }} step="profil" />

@@ -11,6 +11,7 @@ import { PhotoBulkAssign } from "./photo-bulk-assign";
 import { PhotoCaptureDateDialog } from "./photo-capture-date-dialog";
 import { PhotoPlaceDialog } from "./photo-place-dialog";
 import { KeywordsBulkDialog } from "@/components/files/keywords-bulk-dialog";
+import { FileClassificationDialog } from "@/components/classification/file-classification-dialog";
 import { menuButtonKeyDown, Popover } from "@/components/ui/popover";
 import { confirmAddToSharedAlbum } from "./album-share-release";
 import { SearchableSelect } from "@/components/ui/searchable-select";
@@ -53,7 +54,7 @@ export function PhotoBulkBar({
   // Albumansicht: Auswahl aus dem Album nehmen (die Fotos bleiben erhalten).
   onRemoveFromAlbum?: () => void;
   onSelectAll?: () => void;
-  selectedItems?: { id: string; original_name: string; content_url: string; is_video?: boolean; media_kind?: "image" | "video" | null }[];
+  selectedItems?: { id: string; original_name: string; content_url: string; is_video?: boolean; media_kind?: "image" | "video" | null; classification?: number }[];
   // Upload-Verlauf: alle beschreibbaren Fotos des Vorgangs wählen (auch nicht geladene)
   onSelectAllInJob?: () => void;
   jobSelectableCount?: number | null;
@@ -78,6 +79,8 @@ export function PhotoBulkBar({
   const [shareOpen, setShareOpen] = useState(false);
   const [captureDateOpen, setCaptureDateOpen] = useState(false);
   const [keywordsOpen, setKeywordsOpen] = useState(false);
+  // Stufe der Auswahl (1.16, K5)
+  const [classificationOpen, setClassificationOpen] = useState(false);
   const [placeOpen, setPlaceOpen] = useState(false);
   const tPlaces = useTranslations("photos.places");
   const onlyVideos = selectedItems.length > 0 && selectedItems.length === selectedIds.length && selectedItems.every(isVideoItem);
@@ -256,8 +259,11 @@ export function PhotoBulkBar({
   async function downloadSelected() {
     if (busy) return;
     setBusy(true);
+    // Klassifizierung K8: vertrauliche Fotos nur einzeln und verschlüsselt (Passwort-Seite)
+    const confidential = selectedItems.filter((item) => (item.classification ?? 1) >= 2).length;
     try {
       for (const item of selectedItems) {
+        if ((item.classification ?? 1) >= 2) continue;
         if (isVideoItem(item)) {
           // Videos (bis 1 GiB) nie als Blob in den Speicher laden: direkt den Download auslösen.
           const link = document.createElement("a");
@@ -281,6 +287,7 @@ export function PhotoBulkBar({
         link.remove();
         setTimeout(() => URL.revokeObjectURL(url), 60000);
       }
+      if (confidential > 0) showToast(t("downloadSkippedConfidential", { count: confidential }), "info");
     } catch {
       showToast(t("downloadError"), "error");
     } finally {
@@ -328,6 +335,7 @@ export function PhotoBulkBar({
             <button type="button" role="menuitem" className="action-menu-item" disabled={busy} onClick={() => { setBestOpen(false); void toggleBest("exclude"); }}>{t("unmarkBest")}</button>
           </Popover>
         </div>}
+        <button type="button" className="button-secondary button-ghost" onClick={() => setClassificationOpen(true)} disabled={busy}><PhotoActionIcon name="lock" />{t("classificationAction")}</button>
         <button type="button" className="button-secondary button-ghost" onClick={() => setCaptureDateOpen(true)} disabled={busy}><PhotoActionIcon name="calendar" />{tCapture("bulkAction")}</button>
         <button type="button" className="button-secondary button-ghost" onClick={() => setPlaceOpen(true)} disabled={busy}><PhotoActionIcon name="place" />{tPlaces("bulkAction")}</button>
         <div ref={eventAnchorRef}>
@@ -380,6 +388,9 @@ export function PhotoBulkBar({
       )}
       {keywordsOpen && (
         <KeywordsBulkDialog open fileIds={selectedIds} onClose={() => setKeywordsOpen(false)} onDone={onDone} />
+      )}
+      {classificationOpen && (
+        <FileClassificationDialog open fileIds={selectedIds} current={null} onClose={() => setClassificationOpen(false)} onDone={() => onDone()} />
       )}
       <ShareLinkModal
         open={shareOpen}

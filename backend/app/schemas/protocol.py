@@ -67,7 +67,8 @@ class ProtocolCreateFromTemplate(BaseModel):
     # UUIDs as received from the client - the router resolves these to internal ids
     # (see app.services.public_id_service) before calling into ProtocolService.
     template_id: uuid.UUID
-    protocol_number: str | None = None
+    # Grenze: Die Nummer steht im UNIQUE-Index (tenant_id, protocol_number); ab ~2700 Byte scheitert er
+    protocol_number: str | None = Field(default=None, max_length=200)
     protocol_date: date
     title: str | None = None
     event_id: uuid.UUID | None = None
@@ -89,6 +90,8 @@ class ProtocolUpdate(BaseModel):
     session_notes: str | None = None
     expected_session_notes: str | None = None
     track_changes_enabled: bool | None = None
+    # NOT-NULL-Spalten: Weglassen ja, ausdrückliches null nein (sonst IntegrityError im Fehlerprotokoll)
+    _reject_null = field_validator("protocol_date", "track_changes_enabled")(reject_null)
 
     @field_validator("protocol_date")
     @classmethod
@@ -123,6 +126,11 @@ class ProtocolRead(PublicIdModel):
     template_id: uuid.UUID
     # Lesekreis (1.15, K2): NULL = bisherige Leseregel; ändern über PUT /protocols/{id}/reading-circle
     reading_circle_id: uuid.UUID | None = None
+    # 1.16 (L2/L3): Name des Lesekreises (auch eines eingefrorenen Stands, der in der Kreisliste fehlt;
+    # nur für Personen, die Kreise zur Auswahl sehen) und «Stand vom» (frozen_at des Stands, sonst None).
+    # Nur in GET /protocols und GET /protocols/{id} gefüllt (_build_protocol_reads).
+    reading_circle_name: str | None = None
+    reading_circle_frozen_at: datetime | None = None
     # Klassifizierung (1.15, K3): gewählte Stufe und Mindeststufe aus dem Inhalt (0 öffentlich,
     # 1 intern, 2 vertraulich); wirksam ist das Maximum. Ändern: PUT /protocols/{id}/classification
     classification: int = 1
@@ -179,6 +187,12 @@ class NextSessionRead(BaseModel):
     # Nur für Konten ohne «Entwürfe ansehen» (dann ist protocol leer und entries enthält höchstens
     # die eigene An-/Abmeldung).
     slot: NextSessionSlot | None = None
+    # Anwesenheit pro Termin (1.16): eigene Rückmeldung zum Termin der Sitzung («Ich komme» im Widget)
+    event_id: uuid.UUID | None = None
+    invited: bool = False
+    my_rsvp: str | None = None
+    my_rsvp_late: bool = False
+    can_respond: bool = False
 
 
 class ProtocolCycleInfo(BaseModel):
@@ -266,6 +280,9 @@ class ProtocolElementBlockRead(BaseModel):
     display_snapshot_json: dict | None = None
     tracked_dirty: bool = False
     tracked_baseline_content: str | None = None
+    # Blöcke im Editor (1.16, Migration 1320): Herkunft und ob ein Vorlagen-Block hier angepasst ist
+    origin: Literal["template", "protocol"] = "template"
+    config_customized: bool = False
 
 
 class ProtocolElementRead(BaseModel):
@@ -312,6 +329,62 @@ class ProtocolElementOrderRead(BaseModel):
     elements: list[ProtocolElementOrderEntry]
 
 
+class EventLinkField(BaseModel):
+    """Ein Feld eines verknüpften Termins (Auswahl, Reihenfolge, eigene Beschriftung)."""
+    model_config = ConfigDict(extra="forbid")
+
+    field: str = Field(max_length=40)
+    label: str = Field(default="", max_length=200)
+    enabled: bool = True
+
+
+class ProtocolElementBlockCreate(BaseModel):
+    """Block nur in diesem Protokoll anlegen (1.16). Erlaubte Typen prüft der Service (422).
+    «Termin verknüpfen» (event_link) braucht event_id, «Liste anzeigen» (list) list_id."""
+    model_config = ConfigDict(extra="forbid")
+
+    element_type: str = Field(max_length=40)
+    title: str | None = Field(default=None, max_length=1000)
+    after_block_id: uuid.UUID | None = None
+    event_id: uuid.UUID | None = None
+    event_fields: list[EventLinkField] | None = Field(default=None, max_length=40)
+    editable: bool = True
+    list_id: uuid.UUID | None = None
+
+
+class ProtocolElementBlockOrderUpdate(BaseModel):
+    """Vollständige neue Reihenfolge der Blöcke eines Traktandums plus die erwartete (409 bei Abweichung)."""
+    block_ids: list[uuid.UUID] = Field(min_length=1, max_length=500)
+    expected_block_ids: list[uuid.UUID] = Field(max_length=500)
+
+
+class ProtocolElementBlockOrderRead(BaseModel):
+    block_ids: list[uuid.UUID]
+
+
+class ProtocolElementBlockSettingsUpdate(BaseModel):
+    """Einstellungen eines Blocks im Editor (Whitelist; welche je Typ gelten, prüft der Service).
+    Ungesetzte Felder bleiben unverändert."""
+    model_config = ConfigDict(extra="forbid")
+
+    block_title: str | None = Field(default=None, max_length=1000)
+    export_visible: bool | None = None
+    title_as_subtitle: bool | None = None
+    todo_due_tag_filter: str | None = Field(default=None, max_length=500)
+    event_filter: dict | None = None
+    event_display: dict[str, bool] | None = None
+    # Pendenzen (Teil 2): Standard-Person neuer Pendenzen; leerer Text = niemand
+    todo_default_participant_id: uuid.UUID | Literal[""] | None = None
+    # Termin verknüpfen (Teil 2): Termin wechseln, Felder, im Protokoll bearbeitbar
+    event_id: uuid.UUID | None = None
+    event_fields: list[EventLinkField] | None = Field(default=None, max_length=40)
+    editable: bool | None = None
+    # Liste anzeigen (Teil 2): Liste wechseln und Anzeige
+    list_id: uuid.UUID | None = None
+    list_display: dict | None = None
+    expected_config_version: int | None = None
+
+
 class TemplateChangeOrderEntry(BaseModel):
     element_id: uuid.UUID
     template_element_id: uuid.UUID
@@ -321,8 +394,13 @@ class TemplateChangeOrderEntry(BaseModel):
 class TemplateChangeRead(BaseModel):
     """Eine Traktanden-Abweichung gegenüber der Vorlage; welche Felder gesetzt sind, hängt von kind ab."""
     key: str
-    kind: Literal["added", "renamed", "visibility", "order"]
+    kind: Literal["added", "renamed", "visibility", "order", "block_added", "block_config"]
     element_id: uuid.UUID | None = None
+    # Blöcke (1.16): block_added / block_config
+    block_id: uuid.UUID | None = None
+    block_type: str | None = None
+    block_title: str | None = None
+    changed_fields: list[str] | None = None
     template_element_id: uuid.UUID | None = None
     title: str | None = None
     after_template_element_id: uuid.UUID | None = None
@@ -368,6 +446,10 @@ class ProtocolElementUpdate(BaseModel):
     is_required_snapshot: bool | None = None
     is_visible_snapshot: bool | None = None
     export_visible_snapshot: bool | None = None
+    # NOT-NULL-Spalten: Weglassen ja, ausdrückliches null nein (sonst 400 plus Fehlerprotokoll bzw. stilles Ignorieren)
+    _reject_null = field_validator(
+        "sort_index", "section_name_snapshot", "is_required_snapshot", "is_visible_snapshot", "export_visible_snapshot",
+    )(reject_null)
     # Collaboration 1.7: Titel, von dem der Client beim Umbenennen ausging ({"section_name_snapshot": …},
     # der gespeicherte oder der angezeigte Titel). Abweichung -> 409 version_conflict.
     expected: dict[str, Any] | None = Field(default=None, max_length=10)
@@ -412,6 +494,9 @@ class ProtocolElementBlockUpdate(BaseModel):
     is_visible_snapshot: bool | None = None
     export_visible_snapshot: bool | None = None
     configuration_snapshot_json: dict | None = None
+    _reject_null = field_validator(
+        "sort_index", "is_required_snapshot", "is_visible_snapshot", "export_visible_snapshot", "configuration_snapshot_json",
+    )(reject_null)
     # Stand, von dem der Client ausging (ProtocolElementBlockRead.config_version). Weicht er ab,
     # antwortet die API 409 config_conflict mit dem aktuellen Stand. Fehlt er (ältere Clients),
     # wird wie bisher ohne Prüfung geschrieben.
@@ -516,6 +601,10 @@ class TodoCollectiveMember(BaseModel):
     # der Betrag nur mit Kassen-/Berichtsrecht (finances.read, reports.personal), sonst None
     fine_running: bool | None = None
     fine_running_amount: FinanceDecimal | None = None
+    # 1.16 T1: eigene Frist der Person (statt der gemeinsamen); zuletzt von Hand erinnert (wann, von wem)
+    due_is_own: bool = False
+    last_reminded_at: datetime | None = None
+    last_reminded_by: str | None = None
 
 
 class ProtocolTodoRead(BaseModel):
@@ -700,6 +789,27 @@ class TodoCollectiveMemberAdd(BaseModel):
     """POST /protocol-todos/{id}/collective/members: Person zu einer Sammelpendenz hinzufügen."""
 
     participant_ids: list[uuid.UUID] = Field(min_length=1, max_length=500)
+
+
+class TodoOwnDueUpdate(BaseModel):
+    """PUT /protocol-todos/{id}/own-due (1.16 T1): eigene Frist einer Person der Sammelpendenz.
+    Nur ein Datum; ``null`` setzt die Person zurück auf die gemeinsame Frist."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    due_date: date | None = None
+
+
+class TodoReminderResult(BaseModel):
+    """POST /protocol-todos/{id}/remind (1.16 T1): wie viele Personen erinnert wurden, wie viele in
+    den letzten 24 h schon erinnert waren (``too_soon``, ab ``retry_at`` wieder möglich) und wie viele
+    die Tagesgrenze der Organisation nicht mehr zuliess (``limited``)."""
+
+    reminded: int
+    too_soon: int = 0
+    limited: int = 0
+    retry_at: datetime | None = None
+    todo: "TodoListItem | None" = None
 
 
 class TodoDetailsUpdate(BaseModel):

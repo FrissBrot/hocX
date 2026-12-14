@@ -5,7 +5,7 @@ import uuid
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from app.models import Event, ListColumn, ListDefinition, ListEntry, Participant
+from app.models import ListColumn, ListDefinition, ListEntry, Participant
 from app.services import public_id_service
 
 # Rollenwechsel ändern, wie Blöcke einen Eintrag benennen - verlinkte Snapshots neu bewerten
@@ -41,10 +41,6 @@ class ListRepository:
     def participant_belongs_to_tenant(self, db: Session, tenant_id: int, participant_id: int) -> bool:
         participant = db.get(Participant, participant_id)
         return participant is not None and participant.tenant_id == tenant_id
-
-    def event_belongs_to_tenant(self, db: Session, tenant_id: int, event_id: int) -> bool:
-        event = db.get(Event, event_id)
-        return event is not None and event.tenant_id == tenant_id
 
     def create_definition(self, db: Session, definition: ListDefinition) -> ListDefinition:
         db.add(definition)
@@ -125,6 +121,13 @@ class ListRepository:
 
     def get_entry(self, db: Session, list_entry_id: int) -> ListEntry | None:
         return db.get(ListEntry, list_entry_id)
+
+    def get_entry_for_update(self, db: Session, list_entry_id: int) -> ListEntry | None:
+        """Eintrag mit Zeilensperre und frisch gelesenem Stand: Lesen-Ändern-Schreiben von
+        values_json darf keine gleichzeitige Änderung einer anderen Zelle überschreiben."""
+        return db.scalar(
+            select(ListEntry).where(ListEntry.id == list_entry_id).with_for_update().execution_options(populate_existing=True)
+        )
 
     def get_entry_by_public_id(self, db: Session, public_id: uuid.UUID) -> ListEntry | None:
         # No tenant_id column of its own (scoped via list_definition_id) - callers must

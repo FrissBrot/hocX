@@ -215,6 +215,11 @@ bestätigt.
 - Enthält die Vorlage keinen Prüfvermerk, setzt der Compiler ihn ans Ende des Inhalts
   (`settings.auto_verify_note`, Standard an). Die Zeile «Echtheit prüfen: abgabe…/verify · ID
   7F3A-91C2» kann zusätzlich in einer Fusszeile stehen (Systemvorlagen tun das).
+- Darstellung des automatischen Vermerks je Vorlage (1.16): `settings.verify_auto`
+  (`show_url`/`show_id`/`show_qr`, je Feld `null` = wie im Brand-Profil; `compiler._auto_verify_options`).
+  Link und QR-Code dürfen nicht beide ausdrücklich aus sein (`VerifyAutoOptions`); ergibt das
+  Zusammenführen mit dem Profil weder Link noch QR, erscheint der Link. Im Designer ist der Vermerk
+  anklickbar (Auswahl-ID `AUTO_VERIFY_ID`, kein Knoten); Prüf-URL, ID und Hash bleiben unverändert.
 - QR-Code (1.6 cm) auf `<Prüf-URL>?id=<UUID>` im Prüfvermerk am Ende des Inhalts, unten auf der
   letzten Seite (nicht umbrechbar; in der Fusszeile hätte er bei schmalen Rändern keinen Platz).
 - Der Text setzt sich nur aus eingeschalteten Teilen zusammen, Trennzeichen stehen nur zwischen

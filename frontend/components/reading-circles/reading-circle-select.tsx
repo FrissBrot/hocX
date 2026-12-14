@@ -3,11 +3,8 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
-import { Modal } from "@/components/ui/modal";
 import { SearchableSelect } from "@/components/ui/searchable-select";
-import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
-import { apiErrorMessage } from "@/lib/api/error-message";
 import type { CircleRead } from "@/types/api";
 
 /** Lesekreise des Mandanten (inkl. archivierter, damit ein gesetzter archivierter Kreis seinen
@@ -43,7 +40,9 @@ export function ReadingCircleSelect({ circles, value, onChange, disabled = false
     <SearchableSelect
       options={options}
       getId={(circle) => circle.id}
-      getLabel={(circle) => (circle.archived ? t("archivedOption", { name: circle.name }) : circle.name)}
+      getLabel={(circle) => (circle.archived
+        ? t("archivedOption", { name: circle.name })
+        : circle.source ? t("fromListOption", { name: circle.name }) : circle.name)}
       isOptionSelectable={(circle) => !circle.archived}
       value={value}
       onChange={(circle) => onChange(circle ? circle.id : null)}
@@ -61,68 +60,5 @@ export function ReadingCircleManageLink() {
     <a className="help-popover-link" href="/users/reading-circles">
       {t("manageLink")}
     </a>
-  );
-}
-
-type ProtocolProps = {
-  protocolId: string;
-  initialCircleId: string | null;
-  canManageCircles: boolean;
-};
-
-/** Lesekreis eines Protokolls im Kopf des Editors (meetings.edit): zeigt den aktuellen Kreis, ein
- * Klick öffnet die Auswahl; jede Wahl speichert sofort (reines Auswahl-Popup, DESIGN.md 8). */
-export function ProtocolReadingCircle({ protocolId, initialCircleId, canManageCircles }: ProtocolProps) {
-  const t = useTranslations("protocols.readingCircle");
-  const showToast = useToast();
-  const { circles } = useReadingCircles(true);
-  const [circleId, setCircleId] = useState(initialCircleId);
-  const [open, setOpen] = useState(false);
-  const [saving, setSaving] = useState(false);
-
-  const current = circleId ? circles?.find((circle) => circle.id === circleId) ?? null : null;
-  const chip = circles === null && circleId
-    ? t("chipLoading")
-    : current ? t("chip", { name: current.name }) : t("chipNone");
-
-  async function change(next: string | null) {
-    if (next === circleId) return;
-    setSaving(true);
-    try {
-      await browserApiFetch(`/api/protocols/${protocolId}/reading-circle`, {
-        method: "PUT",
-        body: JSON.stringify({ circle_id: next }),
-      });
-      setCircleId(next);
-      showToast(t("saved"), "success");
-    } catch (error) {
-      showToast(apiErrorMessage(error, t, "apiErrors", t("saveFailed")), "error");
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  return (
-    <>
-      <button type="button" className="button-secondary button-ghost" onClick={() => setOpen(true)}>
-        {chip}
-      </button>
-      <Modal open={open} onClose={() => setOpen(false)} title={t("modalTitle")}>
-        <div className="grid">
-          <div className="field-stack">
-            <span className="field-label" id="protocol-reading-circle-label">{t("label")}</span>
-            <ReadingCircleSelect
-              circles={circles ?? []}
-              value={circleId}
-              onChange={(next) => void change(next)}
-              disabled={saving || circles === null}
-              labelledBy="protocol-reading-circle-label"
-            />
-            <span className="field-help">{t("protocolHelp")}</span>
-          </div>
-          {canManageCircles ? <ReadingCircleManageLink /> : null}
-        </div>
-      </Modal>
-    </>
   );
 }

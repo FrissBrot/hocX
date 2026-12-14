@@ -381,7 +381,8 @@
     "label": "Selection",
     "selectedCount": "{count, plural, one {# file selected} other {# files selected}}",
     "keywords": "Edit keywords",
-    "clear": "Clear selection"
+    "clear": "Clear selection",
+    "classification": "Change level"
   },
   "add": {
     "photosButton": "Add photos",
@@ -437,5 +438,51 @@
     "trashTitle": "Trash",
     "trashDescriptionPhotos": "Deleted photos and videos. They are permanently deleted after 30 days.",
     "trashDescriptionFiles": "Deleted files. They are permanently deleted after 30 days."
+  },
+  "classification": {
+    "title": "Change level",
+    "bulkTitle": "{count, plural, one {Change level for # file} other {Change level for # files}}",
+    "fileDescription": "The level applies in the file storage, the gallery, albums and submissions – in lists, previews and downloads.",
+    "change": "Change level",
+    "currentLabel": "Current level",
+    "levelLabel": "Level",
+    "levelHelp": {
+      "public": "Public: may also be shown outside the organisation.",
+      "internal": "Internal: visible to everyone allowed to view files or photos. Shared links and partner organisations show at most «Internal».",
+      "confidential": "Confidential: visible only to people whose role sees «Confidential» and who signed in with their second factor. Never via shared links, submission links, partner organisations or Claude.",
+      "strictly_confidential": "Strictly confidential: only in the vault."
+    },
+    "rulesHelp": "Anyone who manages files or photos may raise the level. Lowering it requires a reason and confirmation with the second factor.",
+    "reasonLabel": "Reason",
+    "cancel": "Cancel",
+    "save": "Save",
+    "lowerDescription": "Afterwards more people can see the content. The reason is saved with your name.",
+    "lowerConfirm": "Lower level",
+    "stepUpDescription": "Confirm lowering the level with your second factor.",
+    "savedToast": "{count, plural, one {Level saved for # file} other {Level saved for # files}}",
+    "skippedToast": "{count, plural, one {# file follows its protocol or export and was not changed} other {# files follow their protocol or export and were not changed}}",
+    "saveFailed": "The level could not be saved.",
+    "context": {
+      "protocol": "Belongs to a protocol: the level of the protocol applies.",
+      "export": "Document export: the level follows from its content."
+    },
+    "albumAction": "Change level",
+    "albumTitle": "Album level",
+    "albumDescription": "The level determines who sees the album. Images newly added to the album get at least this level (album default).",
+    "albumApplyToItems": "Also raise images already in the album",
+    "albumStandardHint": "New images in this album get at least this level.",
+    "albumSavedToast": "Album level saved",
+    "albumSavedItemsToast": "{count, plural, one {Level saved, # image raised} other {Level saved, # images raised}}",
+    "assignmentAction": "Change level",
+    "assignmentTitle": "Submission level",
+    "assignmentDescription": "Submitted files get this level. «Confidential» cannot be reached via submission links or personal links: submitting then works only when signed in.",
+    "assignmentSavedToast": "Submission level saved",
+    "apiErrors": {
+      "classification_level_invalid": "This level cannot be chosen here.",
+      "classification_reason_required": "Please enter a reason.",
+      "classification_above_clearance": "You cannot choose this level: you would no longer be allowed to see the content yourself.",
+      "classification_mfa_required": "To lower the level you must be signed in with your second factor.",
+      "classification_follows_context": "This file belongs to a protocol or an export and has their level."
+    }
   }
 }

@@ -1,0 +1,91 @@
+{
+  "button": "Assistant",
+  "buttonAria": "Open assistant ({shortcut})",
+  "panel": {
+    "title": "Assistant",
+    "context": "Helping on: {page}",
+    "greeting": "I help you use hocX: where to find things, how something works and why you can't see something.",
+    "examplesLabel": "Example questions",
+    "examples": {
+      "0": "How do I create a todo?",
+      "1": "Where can I find the meeting templates?",
+      "2": "Why can't I see the finances?",
+      "3": "How do I close a protocol?"
+    },
+    "inputLabel": "Your question",
+    "placeholder": "Question about using hocX …",
+    "send": "Ask",
+    "sending": "Searching the help …",
+    "cancel": "Cancel",
+    "sendHint": "Enter sends, Shift+Enter adds a new line.",
+    "footer": "Does not see any content of your organisation · Answers may contain mistakes",
+    "you": "You",
+    "assistant": "Assistant",
+    "conversation": "Conversation",
+    "noHistory": "The conversation is not saved and ends when the page is reloaded.",
+    "privacyHint": "Please do not type names or content of your organisation."
+  },
+  "answer": {
+    "greeting": "You're welcome! Ask me anything about using hocX.",
+    "refused": "I can't help with that. I only answer questions about using hocX and organisation work with hocX, no legal or tax advice.",
+    "dataLater": "I'll be able to answer questions about your organisation's content soon. Until then, you can find it here:",
+    "noSource": "I can't find anything about this in the hocX help.",
+    "sources": "Sources",
+    "goTo": "Go there: {title}",
+    "suggestions": "Matching pages",
+    "feedbackLabel": "Was this helpful?",
+    "feedbackUp": "Helpful",
+    "feedbackDown": "Not helpful",
+    "feedbackThanks": "Thanks for the feedback."
+  },
+  "access": {
+    "title": "Why you can't see this",
+    "permission": "«{target}» requires the permission «{permission}», which your roles do not have.",
+    "feature": "«{target}» belongs to the feature «{feature}», which is not included in your organisation's plan.",
+    "helpers": "Who can help: {names}",
+    "noHelpers": "An admin of your organisation can change this."
+  },
+  "errors": {
+    "busy": "The assistant is busy right now. Please try again shortly.",
+    "rateLimited": "Too many questions in a short time. Please wait a moment.",
+    "tooLong": "The question is too long (at most {max, number} characters).",
+    "unavailable": "The assistant is currently not available.",
+    "provider": "The assistant is not responding right now. Please try again later.",
+    "generic": "That didn't work. Please try again."
+  },
+  "spotlight": {
+    "done": "Done",
+    "notFound": "The element is not visible on this page right now."
+  },
+  "search": {
+    "ask": "Ask the assistant: {text}",
+    "askSublabel": "Help with using hocX"
+  },
+  "settings": {
+    "navLabel": "Assistant",
+    "eyebrow": "Organisation",
+    "title": "AI assistant",
+    "intro": "The assistant helps members use hocX. It knows the hocX help, shows the way to the right page and explains missing permissions.",
+    "docsLink": "Help about the assistant",
+    "switchLabel": "Turn on the assistant for the organisation",
+    "privacyTitle": "What the assistant sees",
+    "privacy": {
+      "0": "The question, the area of the page and the language. No content of your organisation (no todos, protocols, people, files).",
+      "1": "Questions and answers are not stored. hocX only counts how many questions were asked.",
+      "2": "Answers come from a European AI provider{provider, select, none {} other { ({provider})}}, without training on your questions.",
+      "3": "Who may ask is set by the permission «Use assistant» in the roles (default: all roles)."
+    },
+    "ack": "I acknowledge that questions are sent to an external AI provider.",
+    "save": "Save",
+    "saved": "Saved.",
+    "saveFailed": "Saving failed.",
+    "loadFailed": "The assistant settings could not be loaded.",
+    "paused": "The assistant is temporarily paused by hocX.",
+    "reasons": {
+      "not_configured": "The assistant is not set up on this hocX installation.",
+      "platform_off": "The assistant is not released yet.",
+      "feature_not_booked": "The assistant is not included in your organisation's plan.",
+      "not_in_pilot": "The assistant is currently only available to selected organisations."
+    }
+  }
+}

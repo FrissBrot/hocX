@@ -173,7 +173,9 @@
       "groupCycle": "Cycle · {name}",
       "groupElement": "Dépôt · {assignment} – {element}",
       "groupEvent": "Rendez-vous · {name} ({date})"
-    }
+    },
+    "classificationAction": "Niveau",
+    "downloadSkippedConfidential": "{count, plural, one {# photo confidentielle a été ignorée} other {# photos confidentielles ont été ignorées}} – ouvrir individuellement et télécharger chiffré."
   },
   "dateGroups": {
     "groupCount": "· {count, plural, one {# photo} other {# photos}}",

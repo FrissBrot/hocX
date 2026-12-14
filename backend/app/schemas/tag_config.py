@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+import uuid
 
 from pydantic import BaseModel, Field, RootModel, field_validator
 
@@ -14,6 +15,19 @@ class TagConfigEntry(BaseModel):
 
     color: str | None = Field(default=None)
     important: bool | None = Field(default=None)
+    # Anwesenheit pro Termin (1.16, Q3): Vorgaben für neue Termine mit diesem Tag ohne Protokoll -
+    # «Anwesenheit erfassen», Einladungskreis (public_id des Kreises, "" = keiner) und Abmeldefrist
+    # in Stunden vor Beginn (-1 = keine Frist).
+    attendance: bool | None = Field(default=None)
+    invitation_circle_id: str | None = Field(default=None, max_length=36)
+    rsvp_deadline_hours: int | None = Field(default=None, ge=-1, le=8760)
+
+    @field_validator("invitation_circle_id")
+    @classmethod
+    def _validate_circle(cls, value: str | None) -> str | None:
+        if value:
+            uuid.UUID(value)
+        return value
 
     @field_validator("color")
     @classmethod

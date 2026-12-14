@@ -65,6 +65,7 @@ _ADMIN_ROUTE_MODULES = (
     ("admin_dpa", "/api/admin"),
     ("admin_subprocessors", "/api/admin"),
     ("admin_claude_access", "/api/admin"),
+    ("admin_assistant", "/api/admin"),
     ("admin_privacy_breaches", "/api/admin"),
     ("admin_storage", "/api/admin"),
     ("admin_maintenance", "/api/admin"),

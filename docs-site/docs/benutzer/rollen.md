@@ -49,7 +49,7 @@ Stufen:
 
 | Stufe | Bedeutung |
 |---|---|
-| Öffentlich | Darf auch ausserhalb von hocX gezeigt werden (z. B. auf einer Webseite) |
+| Öffentlich | Darf ausserhalb von hocX gezeigt werden – aber nur, wenn der Inhalt zusätzlich **veröffentlicht** ist (siehe [Veröffentlichen](#veroeffentlichen)) |
 | Intern | Standard: für die Mitglieder mit dem passenden Recht, wie bisher |
 | Vertraulich | Nur für Rollen mit Höchststufe «vertraulich» und nur mit zweitem Faktor |
 
@@ -71,6 +71,80 @@ Präsident und Kassier «bis vertraulich», Schreiber, Leser und eigene Rollen �
   Ausnahme in keiner Vorlage mehr. Was streng vertrauliche Daten enthält, bleibt immer streng
   vertraulich.
 
+### Vertrauliches herunterladen {#verschluesselt-herunterladen}
+
+Vertrauliche Dateien, Fotos, Belege, Abgaben und Protokoll-PDFs lassen sich in hocX ansehen, aber
+nur **verschlüsselt** herunterladen. Statt des Downloads öffnet hocX die Seite **Vertrauliche Datei
+herunterladen**: Du legst ein Passwort fest (mindestens 12 Zeichen, zweimal eingeben) und wählst
+bei PDFs das Format:
+
+- **PDF mit Passwort** – öffnet sich in jedem PDF-Programm nach Eingabe des Passworts. Die
+  Echtheitsprüfung erkennt diese Kopie nicht (sie ist eine neue Datei).
+- **ZIP mit Passwort** – enthält das unveränderte PDF; nach dem Entpacken lässt es sich über die
+  [Echtheitsprüfung](echtheit.md) prüfen. Öffnen z. B. mit 7-Zip (Windows), Keka (macOS) oder WinRAR.
+
+Alle anderen Dateien und «Alle Dateien als ZIP» kommen als ZIP mit Passwort (AES-256). Mit
+**Verschlüsselt herunterladen** schliesst du ab. hocX speichert das Passwort nicht – ohne Passwort
+lässt sich die Datei nicht mehr öffnen. Gib es nur an Personen weiter, die den Inhalt sehen dürfen.
+
+- **Mehrfachauswahl in Fotos:** vertrauliche Fotos werden beim Herunterladen übersprungen; öffne sie
+  einzeln.
+- **Exporte im Document Studio:** CSV und Excel vertraulicher Dokumente (z. B. die Abrechnung je
+  Termin) entstehen nur mit Passwort; das Abwählen der Verschlüsselung, ICS und Text sind dann
+  nicht möglich. Im Exportverlauf steht bei vertraulichen PDFs zusätzlich **Verschlüsselt
+  herunterladen**.
+- **Belege als ZIP** waren schon immer verschlüsselt.
+- **Ansehen bleibt möglich:** PDFs und Bilder öffnen sich für berechtigte Personen weiterhin im
+  Browser. Was du dort über die Speichern-Funktion des Browsers sicherst, ist nicht verschlüsselt –
+  nutze dafür die Knöpfe zum Herunterladen in hocX. Die Vorschau im Document Studio bietet bei
+  vertraulichen Inhalten kein PDF zum Herunterladen an; erzeuge das PDF und lade es im Exportverlauf
+  verschlüsselt herunter.
+
+### Stufe senken {#stufe-senken}
+
+Für Protokolle, Dateien, Alben, Abgaben und Termine gilt beim **Senken** dieselbe Regel: das
+Bearbeiten-Recht für die Art, eine **Begründung**, eine Anmeldung mit zweitem Faktor und eine
+frische Bestätigung. Jede Änderung der Stufe steht mit Begründung im Audit-Protokoll. Die
+Standardstufe einer Sitzungsvorlage ist eine Einstellung für künftige Protokolle: dort genügt die
+frische Bestätigung, eine Begründung ist nicht nötig.
+
+Wurde etwas auf «Vertraulich» gestellt, sind Titel und Inhalt in bisherigen Einträgen der Glocke
+neutral. Beim Senken werden diese Einträge **nicht** wiederhergestellt; neue Mitteilungen zeigen
+wieder den vollen Inhalt.
+
+### Veröffentlichen {#veroeffentlichen}
+
+Die Stufe «öffentlich» allein macht nichts sichtbar. Ausserhalb von hocX – künftig etwa über
+**hocX CMS** auf der Webseite der Organisation – erscheint ein Inhalt erst, wenn er zusätzlich
+**veröffentlicht** ist. Das ist ein bewusster Schritt mit eigenen Regeln (ab 1.16 für Protokolle,
+Termine, Dateien und Fotos, Alben und Abgaben vorbereitet):
+
+- **Recht:** das Bearbeiten-Recht für die Art und das Recht **Öffentlich teilen**.
+- **Bestätigung:** eine Anmeldung mit zweitem Faktor und eine frische Bestätigung. War der Inhalt
+  bisher «intern», ist Veröffentlichen ein Senken der Stufe und braucht zusätzlich eine Begründung.
+- **Nicht möglich** ist es, wenn der Inhalt selbst eine höhere Stufe verlangt (z. B. ein Protokoll
+  mit Bussen oder Personaldaten), und bei Dateien, die in einem nicht öffentlichen Protokoll, Export
+  oder Abgabe-Auftrag stehen. Ein Protokoll mit Bildern lässt sich nur veröffentlichen, wenn auch die
+  Bilder «öffentlich» sind.
+- **Abgeschlossene Protokolle** lassen sich mit denselben Regeln veröffentlichen. hocX erstellt dabei
+  eine **neue PDF-Fassung mit dem Vermerk «Öffentlich»** (z. B. v1.1). Die bisherige Fassung bleibt im
+  Verlauf der Versionen und auf der Prüfseite echt; dort steht, dass es eine neuere Fassung gibt.
+- **Protokolle** erscheinen ausserhalb von hocX erst, wenn sie abgeschlossen sind. Bei **jedem
+  Statuswechsel Richtung Abschluss** prüft hocX den Inhalt eines veröffentlichten Protokolls neu
+  (Bussen, Personaldaten, Bilder) – für alle Protokolle, auch solche aus der Zeit vor 1.15. Verlangt
+  er mehr als «öffentlich», zieht hocX die Veröffentlichung zurück, vermerkt das im Audit-Protokoll
+  und meldet es der Person, die veröffentlicht hat, in der Glocke (bei vertraulichem Inhalt ohne
+  Titel). In den Benachrichtigungen heisst die Kategorie **Veröffentlichen**.
+- **Zurückziehen** geht jederzeit mit dem Bearbeiten-Recht; die Stufe bleibt «öffentlich» – auch der
+  Vermerk im PDF stimmt damit weiter, eine neue Fassung entsteht nicht. Wer die
+  Stufe wieder anhebt, zieht die Veröffentlichung automatisch zurück – auch ein späteres Senken
+  veröffentlicht nie von selbst wieder.
+- Veröffentlichen und Zurückziehen stehen im Audit-Protokoll. Beim Update ist nichts veröffentlicht;
+  Importe und Kopien einer Organisation übernehmen keine Veröffentlichung.
+
+Eine Schaltfläche dafür und die Anzeige auf der Webseite folgen mit hocX CMS; bis dahin zeigt hocX
+nichts Veröffentlichtes ausserhalb der App.
+
 !!! note "Noch im Aufbau"
     Seit 1.15 tragen **Protokolle** ihre Stufe sichtbar und wählbar (siehe
     [Protokolle › Klassifizierung](protokolle.md#klassifizierung)); Exporte mit vertraulichen Daten
@@ -87,6 +161,7 @@ Präsident und Kassier «bis vertraulich», Schreiber, Leser und eigene Rollen �
 | | Sitzungen bearbeiten | Termine, Protokolle, Traktanden, Aufgaben, Listen, Word-Import |
 | | Protokolle freigeben | Protokolle abschliessen (mit Vier-Augen-Prinzip nicht die eigenen) |
 | | Alle Pendenzen sehen | Pendenzen ohne Protokoll (frei erstellt, aus Aufgabenpaketen oder Abgaben) auch dann, wenn man sie weder trägt noch erstellt hat. Nach dem Update auf 1.14 hat es nur die Standardrolle Admin; ohne dieses Recht siehst du nur Pendenzen, die du trägst oder erstellt hast (siehe [Pendenzen](todos.md#sichtbarkeit)) |
+| | Anwesenheit erfassen | Anwesenheit an Terminen erfassen und abschliessen, Personen stellvertretend an- oder abmelden, Abmeldegründe sehen (Standard: Schreiber, Präsident, Admin; die Leitung eines Termins darf es für ihren Termin auch ohne dieses Recht) |
 | | Eigene Pendenzen erledigen | Status der eigenen Pendenzen setzen; ohne dieses Recht ist ein Konto rein lesend |
 | Vorlagen | Vorlagen gestalten | Bausteine, Bibliothek und Gestaltung bestehender Vorlagen und Dokumente |
 | | Vorlagen verwalten | Sitzungsvorlagen anlegen/löschen, Zyklen, Aufgabenpakete, Tags |
@@ -190,6 +265,91 @@ sieht weiterhin alles. Protokolle ohne Lesekreis folgen der bisherigen Regel (si
   abgeschlossenen Protokoll kann den Lesekreis nur entfernen oder austauschen, wer zusätzlich
   «Lesekreise verwalten» hat.
 
+### Lesekreise aus Listen {#lesekreise-aus-listen}
+
+Gruppen werden oft in einer Liste gepflegt (z. B. «Gruppen» mit den Spalten Name und Mitglieder).
+Ein Lesekreis kann seine Personen direkt aus einer solchen Liste übernehmen, zusätzlich zu Rollen
+und von Hand gewählten Personen:
+
+- **Ein Lesekreis aus einer Personenspalte:** alle Personen dieser Spalte, auf Wunsch nur aus
+  Einträgen, deren Textspalte einen bestimmten Wert hat (z. B. Bereich = «Technik»; Gross- und
+  Kleinschreibung spielen keine Rolle).
+- **Je Eintrag einer Gruppenliste ein Lesekreis:** jeder Eintrag ergibt einen eigenen Lesekreis,
+  benannt nach der gewählten Bezeichnungsspalte, mit den Personen des Eintrags. Neue Einträge ergeben
+  neue Lesekreise, ein umbenannter Eintrag benennt seinen Lesekreis um. Wird ein Eintrag gelöscht,
+  wird sein Lesekreis archiviert; er behält die letzten Mitglieder. Solche Lesekreise heissen immer
+  wie ihr Eintrag und lassen sich nur archivieren, nicht löschen.
+
+**Bedienen** (unter **Zugriff → Lesekreise**, Listen wählen kann nur, wer auch «Sitzungen bearbeiten»
+hat):
+
+- Im Dialog eines Lesekreises schaltet **Personen aus einer Liste übernehmen** den Abschnitt
+  **Mitglieder aus Liste** ein: **Liste**, **Personenspalte** und optional **Nur Einträge mit**
+  (eine Textspalte) samt **Wert**. Darunter zeigt hocX, was die Bindung heute ergibt («ergibt heute
+  7 Personen · 2 ohne Leserecht · 1 ohne Login») und wie viele Personen die Liste bearbeiten und
+  damit den Lesekreis verändern können. **Speichern** bindet die Liste.
+- Die Personen aus der Liste stehen im Dialog unter **Personen aus der Liste**, markiert mit
+  «ohne Login» bzw. «ohne Leserecht»; einzeln ändern lassen sie sich nur in der Liste.
+- Schalter wieder aus und **Speichern** löst die Bindung. **Personen aus der Liste als von Hand
+  gewählte Mitglieder behalten** (vorgewählt) entscheidet, ob die Personen bleiben.
+- **Kreise aus Gruppenliste** (neben **Neuer Lesekreis**): Liste, **Bezeichnungsspalte** und
+  **Personenspalte** wählen; die Vorschau zeigt je Eintrag den künftigen Lesekreis mit seinen
+  Personen («neu» bzw. «besteht»). Die Spalten sind mit den Rollen der Liste vorbelegt.
+- In der Übersicht trägt ein solcher Lesekreis das Kennzeichen «aus Liste «…»» bzw. «aus
+  Gruppenliste «…»». Im Aktionsmenü: **Verlauf** (Bindungen, Abgleiche mit Anlass, wer die Liste
+  geändert hat, wer dazukam und wer wegfiel), **Jetzt abgleichen** und bei Gruppenlisten
+  **Gruppenliste lösen** (die Lesekreise bleiben, ihre Personen werden zu von Hand gewählten
+  Mitgliedern).
+- In der Liste selbst zeigt das Kennzeichen **Steuert Lesekreise: …**, welche Lesekreise sie
+  bestimmt (siehe [Listen](listen.md#lesekreise)). Beim Zuweisen einer neuen Pendenz heisst ein
+  solcher Lesekreis «Gruppe «…» aus Liste».
+
+Regeln:
+
+- Eine Liste an einen Lesekreis binden oder die Bindung lösen kann nur, wer «Lesekreise verwalten»
+  hat. Beim Lösen bleiben die Personen auf Wunsch als von Hand gewählte Mitglieder, sonst fallen sie
+  weg.
+- Änderungen an der Liste wirken **sofort** auf den Lesekreis. Jede Änderung der Mitglieder wird
+  protokolliert (wer die Liste geändert hat, wer dazukam, wer wegfiel) und allen gemeldet, die
+  Lesekreise verwalten (Benachrichtigung «Lesekreise aus Listen», nur in hocX).
+- Eine gebundene Liste bearbeitet weiterhin, wer «Sitzungen bearbeiten» hat – aber nur in einer
+  Sitzung, die mit dem zweiten Faktor bestätigt ist; hocX fragt bei Bedarf erneut nach.
+- Niemand ohne «Lesekreise verwalten» kann sich über eine Liste **selbst** in einen Lesekreis
+  eintragen, und eine einzelne Änderung darf nur wenigen Personen auf einmal Zugang geben. Grössere
+  Änderungen und der Import aus einer Datei in eine gebundene Liste sind Sache der Verwaltenden.
+- Eine gebundene Liste lässt sich nicht löschen; die Spalten, aus denen die Mitglieder kommen,
+  lassen sich weder löschen noch im Typ ändern. Zuerst die Bindung lösen.
+- Von Hand gewählte Personen gehen vor: Steht eine Person sowohl von Hand als auch aus der Liste im
+  Lesekreis, gilt der Eintrag von Hand.
+- Personen **ohne Login** oder ohne «Sitzungen ansehen» werden als Mitglied geführt und markiert. Sie
+  zählen für Pendenzen, lesen damit aber keine Protokolle. Ausgetretene und deaktivierte Personen
+  fallen weg.
+- Einmal täglich gleicht hocX alle gebundenen Lesekreise mit ihren Listen ab und korrigiert
+  Abweichungen.
+- Beim Zuweisen einer neuen Pendenz sehen alle mit «Sitzungen bearbeiten» die Lesekreise aus Listen
+  samt den Personen aus der Liste (die sie in der Liste ohnehin sehen). Übrige Lesekreise zeigen ihre
+  Personen weiterhin nur denen, die Lesekreise verwalten.
+- Export, Import und Kopie einer Organisation nehmen die Bindungen mit und rechnen die Mitglieder am
+  Ziel neu. Fehlt die Liste, behält der Lesekreis seine letzten Mitglieder.
+- Beim Abschluss eines Protokolls hält hocX fest, wer aus der Liste dazugehört; spätere
+  Listenänderungen wirken nicht mehr auf dieses Protokoll
+  (siehe [Stand beim Abschluss](protokolle.md#lesekreis-stand)).
+
+## Wer fehlt? {#wer-fehlt}
+
+**Zugriff** → **Wer hat Zugriff** (Recht «Benutzer & Rollen verwalten») zeigt alle Logins. Zwei
+Filter zeigen, wer eine Pflicht noch nicht erfüllt:
+
+- **Ohne zweiten Faktor** – aktive Logins, für die ein zweiter Faktor Pflicht ist (Organisation,
+  Rolle oder Administrationsrechte) und die noch keinen eingerichtet haben. Wer den zweiten Faktor
+  freiwillig weglässt, erscheint hier nicht.
+- **Ohne Passkey** – aktive Logins unter der Passkey-Pflicht (Administrationsrechte, gewählte Rollen
+  oder alle Logins) ohne nutzbaren Passkey.
+
+Die Liste zeigt nur, ob jemand einen Faktor bzw. Passkey hat, keine Einzelheiten dazu. Auf der Seite
+**Sicherheit** führt der Link **Wer fehlt?** bei der jeweiligen Stufe direkt zum passenden Filter.
+Ein Klick auf eine Person öffnet ihre Personenseite.
+
 ## Schutzregeln {#schutzregeln}
 
 - Man kann nur Rollen vergeben, ändern oder anlegen, deren Berechtigungen man selbst hat, und nur
@@ -206,11 +366,37 @@ sieht weiterhin alles. Protokolle ohne Lesekreis folgen der bisherigen Regel (si
 - **Passkey-Pflicht** (Zugriff → Sicherheit, 1.13): für alle Logins oder für gewählte Rollen nur noch
   Anmeldung und Bestätigung mit Passkey. Einschalten geht erst, wenn du selbst einen Passkey hast;
   bestehende Konten haben 3 Tage Zeit (siehe [Passkey-Pflicht](konto.md#passkey-pflicht)).
-- **Vier-Augen-Prinzip** (Zugriff → Sicherheit): Wer ein Protokoll angelegt oder darin Inhalt
+  Seit 1.16 wählst du den Umfang unter **Passkey verlangen für**: **Nur Admins**, **Bestimmte Rollen**
+  oder **Alle Logins**.
+- **Vier-Augen-Prinzip** (Zugriff → Sicherheit, Karte **Protokolle**): Wer ein Protokoll angelegt oder darin Inhalt
   geschrieben hat, kann es nicht selbst abschliessen; das macht eine andere Person mit «Protokolle
   freigeben». Bei einem automatisch angelegten Folgeprotokoll zählt nur, wer darin selbst schreibt.
   Vorab eingereichte Anliegen zählen nicht als Schreiben im Protokoll.
 - Rechteänderungen wirken sofort, auch in bereits geöffneten Sitzungen.
+
+## Seite Sicherheit {#sicherheit}
+
+**Zugriff** → **Sicherheit** (Recht «Benutzer & Rollen verwalten») zeigt die Regeln für die Logins
+deiner Organisation auf einer Seite:
+
+- **Stand oben:** drei Kacheln – **Zweiter Faktor** (Nur für Admins oder Pflicht für alle, wie viele
+  Logins ihn eingerichtet haben), **Passkey** (Umfang und wie viele betroffene Logins einen haben) und
+  **Admins** (Anzahl Personen mit Admin-Rechten; bei einer einzigen steht «Zweite Person empfohlen»,
+  sonst «Notfallzugang gesichert»).
+- **Karte Anmeldung**, je weiter unten, desto strenger; höhere Stufen gelten zusätzlich:
+  1. **Passkey bei Administrationsrechten** – immer Pflicht, nicht abschaltbar.
+  2. **Zweiter Faktor für alle Logins** – Schalter; vor dem Einschalten fragt hocX nach und nennt,
+     wie viele Logins abgemeldet werden und wie viele schon einen haben.
+  3. **Passkey-Pflicht** – Auswahl **Nur Admins**, **Bestimmte Rollen** oder **Alle Logins**.
+     Bei **Bestimmte Rollen** wählst du die Rollen darunter; gespeichert wird mit der ersten Rolle.
+  Hat nur eine Person Admin-Rechte, steht oben ein Hinweis mit **Zweite Person bestimmen** (führt zu
+  **Wer hat Zugriff**). Laufende Passkey-Rücksetzungen stehen mit **Rücksetzung abbrechen** bzw.
+  **Link neu senden** ebenfalls in dieser Karte.
+- **Karte Protokolle** (Recht «Einstellungen»): **Vier-Augen-Prinzip**, die Ausnahme **Bussen und
+  Ein- und Austritte dürfen «Intern» bleiben** (Bestätigung mit zweitem Faktor) und die einklappbare
+  Liste **Abweichungen** mit ihrer Anzahl; sie ist offen, wenn es Abweichungen gibt.
+
+Jede Änderung verlangt wie bisher eine frische Bestätigung und steht im Protokoll.
 
 ## Mandantenübergreifender Zugriff {#mandantenuebergreifend}
 

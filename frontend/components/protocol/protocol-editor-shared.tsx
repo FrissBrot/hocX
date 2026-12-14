@@ -97,12 +97,15 @@ export function attendanceParticipants(participants: ParticipantSummary[], asOf?
   return participants.filter((participant) => !participant.exclude_from_attendance && (!asOf || participantEligibleOn(participant, asOf)));
 }
 
-/** Abgeschlossene Anwesenheit stammt ausschließlich aus dem eingefrorenen Protokoll. */
+/** Abgeschlossene Anwesenheit stammt ausschließlich aus dem eingefrorenen Protokoll. Seit 1.16
+ * gehört die Liste zum Termin: das Backend schreibt sie beim Öffnen in den Block (Einladungskreis
+ * plus Teilnehmende der Vorlage) - stehen Einträge im Block, sind sie die Liste. */
 export function protocolAttendanceParticipants(
   participants: ParticipantSummary[], entries: Array<Record<string, any>>,
   protocol: Pick<ProtocolSummary, "status" | "protocol_date">,
 ): ParticipantSummary[] {
-  if (protocol.status !== "abgeschlossen") return attendanceParticipants(participants, protocol.protocol_date);
+  const fromEvent = entries.some((entry) => entry.participant_id != null);
+  if (protocol.status !== "abgeschlossen" && !fromEvent) return attendanceParticipants(participants, protocol.protocol_date);
   return entries.filter((entry) => entry.participant_id != null).map((entry) => {
     const id = String(entry.participant_id);
     const current = participants.find((participant) => participant.id === id);
@@ -165,7 +168,7 @@ export function visibleAttendanceTally(
   const entries = Array.isArray(attendanceBlock.configuration_snapshot_json.attendance_entries)
     ? (attendanceBlock.configuration_snapshot_json.attendance_entries as Array<Record<string, any>>)
     : [];
-  const roster = frozen
+  const roster = frozen || entries.some((entry) => entry.participant_id != null)
     ? protocolAttendanceParticipants(participants, entries, { status: "abgeschlossen", protocol_date: asOf })
     : asOf ? attendanceParticipants(participants, asOf) : participants;
   return tallyAttendance(roster, entries);

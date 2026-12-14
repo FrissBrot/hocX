@@ -117,6 +117,11 @@ jobs:
       - name: Feature-Katalog ist aktuell generiert
         run: python3 scripts/sync-feature-catalog.py --check
 
+      # KI-Assistent (1.16): Hilfe-Landkarte (Rechte, Features, Doku-Anker, data-help-id im Frontend)
+      # und Doku-Index sind aktuell; jede Aktion der Landkarte existiert als Element im Frontend.
+      - name: Hilfe-Landkarte ist aktuell generiert
+        run: python3 scripts/sync-help-map.py --check
+
       # i18n (siehe CLAUDE.md, Abschnitt "Internationalisierung / i18n"): alle drei Checks
       # beziehen die unterstuetzten Sprachen ausschliesslich aus i18n/locales.json - eine neu
       # registrierte Sprache wird hier automatisch erkannt, ohne dass dieser Workflow angepasst

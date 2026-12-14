@@ -1,0 +1,28 @@
+{
+  "title": "Neue Liste aus Datei",
+  "description": "Legt aus einer CSV- oder Excel-Datei eine neue Liste an: Die Spalten kommen aus der Kopfzeile, hocX schlägt je Spalte einen Typ vor.",
+  "name": "Name der Liste",
+  "columns": {
+    "title": "Spalten",
+    "help": "Name, Typ und «Übernehmen» lassen sich je Spalte ändern. Personen schlägt hocX nur vor, wenn jeder Wert genau einer Person entspricht, Termine nur im Format «TT.MM.JJJJ – Titel». Zahlen, Daten und Ja/Nein bleiben Text.",
+    "include": "Übernehmen",
+    "source": "Spalte in der Datei",
+    "name": "Name",
+    "type": "Typ",
+    "includeFor": "Spalte «{column}» übernehmen",
+    "nameFor": "Name der Spalte «{column}»",
+    "typeFor": "Typ der Spalte «{column}»",
+    "skipped": "Nicht übernommen",
+    "count": "{count} von höchstens {max} Spalten übernommen",
+    "tooMany": "Eine Liste hat höchstens {max} Spalten. Bitte Spalten abwählen.",
+    "none": "Übernimm mindestens eine Spalte.",
+    "blankName": "Jede übernommene Spalte braucht einen Namen."
+  },
+  "create": "{count, plural, one {Liste mit # Eintrag anlegen} other {Liste mit # Einträgen anlegen}}",
+  "creating": "Lege Liste an…",
+  "toasts": {
+    "done": "Liste «{name}» angelegt: {created} Einträge, {people} Personen angelegt",
+    "failed": "Liste konnte nicht angelegt werden",
+    "previewFailed": "Vorschau konnte nicht erstellt werden"
+  }
+}

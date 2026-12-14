@@ -45,7 +45,8 @@ def test_open_protocol_read_refreshes_late_membership_changes(db):
     assert set(entries) == {str(joiner.public_id), str(remaining.public_id)}
     assert entries[str(remaining.public_id)]["status"] == "excused"
     assert entries[str(remaining.public_id)]["note"] == "Erhalten"
-    assert entries[str(joiner.public_id)]["status"] == "absent"
+    # Seit 1.16 (Liste aus dem Termin): noch nicht erfasst = ohne Status («offen», zählt nach E6 b als abwesend)
+    assert entries[str(joiner.public_id)].get("status") in (None, "absent")
     assert config["custom_setting"] is True
     assert {(e["participant_id"], e["type"], e["date"]) for e in changes.configuration_snapshot_json["entries"]} == {
         (leaver.id, "leave", "2026-08-15"), (joiner.id, "join", "2026-08-15"),
@@ -84,7 +85,12 @@ def test_refresh_uses_protocol_date_instead_of_today(db):
     protocol.protocol_date = date(2026, 8, 20)
     db.flush()
     ProtocolService().refresh_membership_blocks(db, protocol.id)
-    assert {e["participant_id"] for e in attendance.configuration_snapshot_json["attendance_entries"]} == {joiner.id, remaining.id}
+    entries = {e["participant_id"]: e for e in attendance.configuration_snapshot_json["attendance_entries"]}
+    # Seit 1.16 (Zeilen am Termin): wer mit erfasstem Status ausgetreten ist, bleibt mit Vermerk
+    # «nicht mehr eingeladen» stehen statt still zu verschwinden (Konzept 2.4)
+    assert {pid for pid, e in entries.items() if not e.get("no_longer_invited")} == {joiner.id, remaining.id}
+    if leaver.id in entries:  # nur mit gespeicherter Zeile (Schreibpfad), beim Lesen fällt er weg wie bisher
+        assert entries[leaver.id]["no_longer_invited"] is True
 
 
 def test_dashboard_attendance_refreshes_memberships(db, monkeypatch):

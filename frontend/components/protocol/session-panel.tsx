@@ -13,7 +13,7 @@ import { clearDraft, queueMutation, readDraft, removeMutation, saveDraft } from 
 import { useToast } from "@/contexts/toast-context";
 import { formatDate, formatDateRange } from "@/lib/utils/format";
 import { avatarTone, participantInitials } from "@/lib/utils/avatar";
-import { normalizeSearchText } from "@/lib/utils/smart-dates";
+import { matchesSmartQuery, normalizeSearchText } from "@/lib/utils/smart-dates";
 import { useIsApple } from "@/lib/search/shortcuts";
 import { useCreateSubmissionFromTodo } from "@/components/todos/use-create-submission-from-todo";
 import { useDefaultSmartDates, useSmartDateSuggestions } from "@/components/todos/use-smart-date-suggestions";
@@ -52,6 +52,9 @@ type SessionPanelProps = {
 export type SessionPanelHandle = {
   /** Vor dem Öffnen der Pendenz: markierten Text als Titel übernehmen, solange das Feld leer ist */
   prefillTodoFromSelection: () => void;
+  /** Vor dem Öffnen der Notizen: markierten Text als neue Zeile ans Ende anhängen (1.16) - nur mit
+   * aktiver Markierung und je Markierung einmal */
+  appendSelectionToNotes: () => void;
   /** Speichert wartende Sitzungsnotizen sofort und meldet, ob alles auf dem Server ist. */
   flushPendingSaves: () => Promise<boolean>;
   /**
@@ -69,6 +72,8 @@ export const SessionPanel = memo(forwardRef<SessionPanelHandle, SessionPanelProp
     const isParticipantSelectable = useParticipantSelectable();
     const t = useTranslations("protocols.sessionPanel");
     const tKeys = useTranslations("common.keys");
+    // «Nächste Sitzung»: dieselbe Beschriftung wie im Fälligkeitsmenü der Pendenzen im Protokoll
+    const tTodoDue = useTranslations("protocols.todos");
     const apple = useIsApple();
     const showToast = useToast();
     const [notes, setNotes] = useState(protocol.session_notes ?? "");
@@ -154,6 +159,10 @@ export const SessionPanel = memo(forwardRef<SessionPanelHandle, SessionPanelProp
     const dueInputRef = useRef<HTMLInputElement | null>(null);
     const assigneeInputRef = useRef<HTMLInputElement | null>(null);
     const notesRef = useRef<HTMLTextAreaElement | null>(null);
+    // Zuletzt an die Notizen angehängte Markierung (appendSelectionToNotes)
+    const consumedSelectionRef = useRef<SelectionMark | null>(null);
+    const readOnlyRef = useRef(readOnly);
+    readOnlyRef.current = readOnly;
     const todoTaskRef = useRef(todoTask);
     todoTaskRef.current = todoTask;
 
@@ -172,6 +181,19 @@ export const SessionPanel = memo(forwardRef<SessionPanelHandle, SessionPanelProp
         if (todoTaskRef.current.trim()) return;
         const selected = selectedTextOutside(todoPanelRef.current);
         if (selected) setTodoTask(selected);
+      },
+      appendSelectionToNotes() {
+        // Markierter Text wird eine neue Zeile am Ende der Notizen; nichts wird überschrieben.
+        // Dieselbe Markierung zählt nur einmal (Notizen mehrfach öffnen hängt nichts doppelt an).
+        if (readOnlyRef.current) return;
+        const mark = selectionOutside(notesPanelRef.current);
+        if (!mark) return;
+        if (sameSelection(consumedSelectionRef.current, mark)) return;
+        consumedSelectionRef.current = mark;
+        const current = latestNotesRef.current;
+        const next = !current ? mark.text : `${current.endsWith("\n") ? current : `${current}\n`}${mark.text}`;
+        latestNotesRef.current = next;
+        handleNotesChangeRef.current(next);
       },
     }), [flushNotes]);
 
@@ -211,14 +233,13 @@ export const SessionPanel = memo(forwardRef<SessionPanelHandle, SessionPanelProp
     useEffect(() => { setAssigneeHighlighted(0); }, [assigneeSearch]);
 
     // Fälligkeit: smarte Daten wie im Fälligkeitsmenü der Pendenzen (todo-due-menu) - ohne Eingabe
-    // die häufigsten, beim Tippen passend zum Text -, dann «Nächster Hock», Termine, «Kein Enddatum».
+    // die häufigsten, beim Tippen passend zum Text -, dann «Nächste Sitzung», Termine, «Kein Enddatum».
     const dueQuery = dueConfirmed ? "" : dueSearch.trim();
     const typedDates = useSmartDateSuggestions(dueQuery);
     const defaultDates = useDefaultSmartDates();
     type DueOption = { key: string; label: string; sub?: string; draft: DueDraft };
     const filteredDueOptions: DueOption[] = useMemo(() => {
-      const wanted = normalizeSearchText(dueQuery);
-      const matches = (text: string) => !wanted || normalizeSearchText(text).includes(wanted);
+      const matches = (text: string) => !dueQuery || matchesSmartQuery(text, dueQuery);
       const dates = (dueQuery ? typedDates : defaultDates).map((suggestion) => ({
         key: `date:${suggestion.kind}:${suggestion.weekday ?? ""}:${suggestion.date}`,
         label: suggestion.label,
@@ -229,8 +250,8 @@ export const SessionPanel = memo(forwardRef<SessionPanelHandle, SessionPanelProp
           label: suggestion.kind === "exactDate" ? suggestion.label : `${suggestion.label} (${formatDate(suggestion.date)})`,
         },
       }));
+      const nextSession: DueOption = { key: "next", label: tTodoDue("nextSession"), draft: { type: "next_session" } };
       const rest: DueOption[] = [
-        { key: "next", label: t("nextSession"), draft: { type: "next_session" } },
         ...dueEvents.map((ev) => ({
           key: `ev:${ev.id}`,
           label: ev.title,
@@ -239,13 +260,15 @@ export const SessionPanel = memo(forwardRef<SessionPanelHandle, SessionPanelProp
         })),
         { key: "none", label: t("noDueDate"), draft: { type: "none" } },
       ];
-      return [...dates, ...rest.filter((option) => matches(option.label))];
-    }, [dueQuery, typedDates, defaultDates, dueEvents, t]);
+      // Beim Tippen steht «Nächste Sitzung» zuoberst, damit «näch…» sie vor den Datumsvorschlägen findet
+      const next = matches(nextSession.label) ? [nextSession] : [];
+      return dueQuery ? [...next, ...dates, ...rest.filter((option) => matches(option.label))] : [...dates, ...next, ...rest];
+    }, [dueQuery, typedDates, defaultDates, dueEvents, t, tTodoDue]);
 
     useEffect(() => { setDueHighlighted(0); }, [dueSearch]);
 
     function dueDraftLabel(draft: DueDraft): string {
-      if (draft.type === "next_session") return t("nextSession");
+      if (draft.type === "next_session") return tTodoDue("nextSession");
       if (draft.type === "event") return draft.eventTitle;
       if (draft.type === "date") return draft.label;
       return "";
@@ -315,6 +338,9 @@ export const SessionPanel = memo(forwardRef<SessionPanelHandle, SessionPanelProp
       setNotes(value);
       saveNotes(value);
     };
+    // Für appendSelectionToNotes: derselbe Speicherweg wie beim Tippen (Entwurf, Outbox, Konflikt)
+    const handleNotesChangeRef = useRef(handleNotesChange);
+    handleNotesChangeRef.current = handleNotesChange;
 
     function selectAssignee(person: ParticipantSummary) {
       setAssigneeId(person.id);
@@ -721,9 +747,18 @@ function ParticipantBadge({ person, className }: { person: ParticipantSummary; c
 
 /** Markierter Text ausserhalb des Menüs (Textfeld mit Fokus oder Seitenauswahl), eine Zeile. */
 function selectedTextOutside(panel: HTMLElement | null): string {
-  if (typeof window === "undefined") return "";
+  return selectionOutside(panel)?.text ?? "";
+}
+
+/** Markierung ausserhalb des Panels: Text (Umbrüche zu Leerzeichen) und Lage, um dieselbe
+ * Markierung wiederzuerkennen. */
+type SelectionMark = { text: string; node: Node; start: number; end: number; focus: Node | null };
+
+function selectionOutside(panel: HTMLElement | null): SelectionMark | null {
+  if (typeof window === "undefined") return null;
   const active = document.activeElement;
-  let text = "";
+  let mark: Omit<SelectionMark, "text"> | null = null;
+  let raw = "";
   if (
     (active instanceof HTMLTextAreaElement || (active instanceof HTMLInputElement && active.type === "text")) &&
     !panel?.contains(active) &&
@@ -731,11 +766,20 @@ function selectedTextOutside(panel: HTMLElement | null): string {
     active.selectionEnd !== null &&
     active.selectionEnd > active.selectionStart
   ) {
-    text = active.value.slice(active.selectionStart, active.selectionEnd);
+    raw = active.value.slice(active.selectionStart, active.selectionEnd);
+    mark = { node: active, start: active.selectionStart, end: active.selectionEnd, focus: null };
   } else {
     const selection = window.getSelection();
     const anchor = selection?.anchorNode ?? null;
-    if (selection && !selection.isCollapsed && !(anchor && panel?.contains(anchor))) text = selection.toString();
+    if (selection && anchor && !selection.isCollapsed && !panel?.contains(anchor)) {
+      raw = selection.toString();
+      mark = { node: anchor, start: selection.anchorOffset, end: selection.focusOffset, focus: selection.focusNode };
+    }
   }
-  return text.replace(/\s+/g, " ").trim().slice(0, 500);
+  const text = raw.replace(/\s+/g, " ").trim().slice(0, 500);
+  return mark && text ? { ...mark, text } : null;
+}
+
+function sameSelection(a: SelectionMark | null, b: SelectionMark): boolean {
+  return a !== null && a.node === b.node && a.focus === b.focus && a.start === b.start && a.end === b.end && a.text === b.text;
 }

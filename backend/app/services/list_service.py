@@ -20,7 +20,7 @@ from app.schemas.list_definition import (
     ListEntryRead,
     ListEntryUpdate,
 )
-from app.services import list_columns, public_id_service
+from app.services import circle_source_service, list_columns, public_id_service
 
 
 def lock_linked_list_definitions(db: Session, list_ids, *, tenant_id: int | None) -> set[int]:
@@ -142,17 +142,30 @@ class ListService:
         )
 
     def _normalize_values(
-        self, db: Session, definition: ListDefinition, raw: dict[str, Any] | None, *, current: dict[str, Any] | None = None
+        self, db: Session, definition: ListDefinition, raw: dict[str, Any] | None, *, current: dict[str, Any] | None = None,
+        actor=None,
     ) -> dict[str, Any]:
         """Werte aus der API (öffentliche IDs) je Spalte prüfen und intern speichern. Unbekannte
-        Spalten-Keys sind ein Fehler; ``current`` wird mit den genannten Spalten überschrieben."""
+        Spalten-Keys sind ein Fehler; ``current`` wird mit den genannten Spalten überschrieben.
+        ``actor``: ein neu gewählter Termin muss für die Person sichtbar sein (Stufe, K6-O1/K7) -
+        sonst «Event not found» wie ein unbekannter; ein unveränderter Wert bleibt erlaubt."""
         by_key = {column.key: column for column in definition.columns}
         result = dict(current or {})
+        scope = None
         for key, value in (raw or {}).items():
             column = by_key.get(str(key))
             if column is None:
                 raise ValueError("Unknown list column")
             normalized = self._normalize_value(db, definition.tenant_id, column.value_type, value)
+            if (
+                actor is not None and column.value_type == "event" and normalized.get("event_id") is not None
+                and normalized != (current or {}).get(column.key)
+            ):
+                from app.services import event_visibility
+
+                scope = scope or event_visibility.event_read_scope(actor)
+                if event_visibility.get_readable(db, scope, normalized["event_id"]) is None:
+                    raise ValueError("Event not found")
             if normalized:
                 result[column.key] = normalized
             else:
@@ -165,7 +178,9 @@ class ListService:
     def get_definition(self, db: Session, list_definition_id: int) -> ListDefinition | None:
         return self.repository.get_definition(db, list_definition_id)
 
-    def create_definition(self, db: Session, payload: ListDefinitionCreate, *, tenant_id: int) -> ListDefinitionRead:
+    @staticmethod
+    def new_definition(payload: ListDefinitionCreate, *, tenant_id: int) -> ListDefinition:
+        """Neue Liste mit Startspalten, noch nicht gespeichert (Anlegen und «Neue Liste aus Datei»)."""
         entity = ListDefinition(
             tenant_id=tenant_id,
             name=payload.name,
@@ -179,13 +194,23 @@ class ListService:
             ListColumn(title=column.title.strip(), value_type=column.value_type, sort_index=(index + 1) * 10)
             for index, column in enumerate(starts[: list_columns.MAX_COLUMNS])
         ]
-        created = self.repository.create_definition(db, entity)
-        label = next((c for c in created.columns if c.value_type in list_columns.LABEL_TYPES), None)
-        responsible = next((c for c in created.columns if c.value_type in list_columns.PARTICIPANT_TYPES), None)
-        if label is not None or responsible is not None:
-            created = self.repository.update_definition(
-                db, created, {"label_column_id": label.id if label else None, "responsible_column_id": responsible.id if responsible else None}
-            )
+        return entity
+
+    @staticmethod
+    def default_roles(definition: ListDefinition) -> dict[str, int | None]:
+        """Rollen einer neuen Liste (nach dem Flush, braucht Spalten-IDs): erste Text-/Termin-Spalte
+        benennt, erste Personen-Spalte ist verantwortlich. Leer, wenn keine passt."""
+        label = next((c for c in definition.columns if c.value_type in list_columns.LABEL_TYPES), None)
+        responsible = next((c for c in definition.columns if c.value_type in list_columns.PARTICIPANT_TYPES), None)
+        if label is None and responsible is None:
+            return {}
+        return {"label_column_id": label.id if label else None, "responsible_column_id": responsible.id if responsible else None}
+
+    def create_definition(self, db: Session, payload: ListDefinitionCreate, *, tenant_id: int) -> ListDefinitionRead:
+        created = self.repository.create_definition(db, self.new_definition(payload, tenant_id=tenant_id))
+        roles = self.default_roles(created)
+        if roles:
+            created = self.repository.update_definition(db, created, roles)
         return self._definition_read(created)
 
     def update_definition(
@@ -231,6 +256,8 @@ class ListService:
             values["title"] = values["title"].strip()
         type_changed = "value_type" in values and values["value_type"] != column.value_type
         if type_changed:
+            # Ein Typwechsel leert die Werte: nicht an einer Spalte, die Kreis-Mitglieder bestimmt (409)
+            circle_source_service.ensure_column_unbound(db, definition, column)
             # Rollen, deren Typ nicht mehr passt, entfallen
             if definition.label_column_id == column.id and values["value_type"] not in list_columns.LABEL_TYPES:
                 definition.label_column_id = None
@@ -242,6 +269,7 @@ class ListService:
     def delete_column(self, db: Session, definition: ListDefinition, column: ListColumn) -> ListDefinitionRead:
         if len(definition.columns) <= 1:
             raise ValueError("A list needs at least one column")
+        circle_source_service.ensure_column_unbound(db, definition, column)
         self.repository.delete_column(db, definition, column)
         return self._definition_read(definition)
 
@@ -256,6 +284,8 @@ class ListService:
         definition = self.repository.get_definition(db, list_definition_id)
         if definition is None:
             return False
+        # Gebundene Liste: nie stilles «kein Kreis» (409; zusätzlich Fremdschlüssel in der Datenbank)
+        circle_source_service.ensure_list_unbound(db, definition)
         self.repository.delete_definition(db, definition)
         return True
 
@@ -322,20 +352,25 @@ class ListService:
     def get_entry(self, db: Session, list_entry_id: int) -> ListEntry | None:
         return self.repository.get_entry(db, list_entry_id)
 
-    def create_entry(self, db: Session, list_definition_id: int, payload: ListEntryCreate) -> ListEntryRead:
+    def create_entry(self, db: Session, list_definition_id: int, payload: ListEntryCreate, *, actor=None) -> ListEntryRead:
+        """``actor``: handelnde Person - bei einer an Kreise gebundenen Liste wird die Wirkung vorher
+        geprüft (Selbsteintrag, Massenänderung) und die Kreise danach nachgeführt (1.16, L1)."""
         definition = self.repository.get_definition(db, list_definition_id)
         if definition is None:
             raise ValueError("Liste nicht gefunden")
+        values_json = self._normalize_values(db, definition, payload.values, actor=actor)
+        circle_source_service.guard_list_change(db, actor, definition, new_values=values_json)
         entity = ListEntry(
             list_definition_id=list_definition_id,
             sort_index=payload.sort_index,
-            values_json=self._normalize_values(db, definition, payload.values),
+            values_json=values_json,
         )
         created = self.repository.create_entry(db, entity)
+        circle_source_service.after_list_change(db, actor, definition, reason="entry_created")
         return self._entry_read(db, created, definition=definition)
 
-    def update_entry(self, db: Session, list_entry_id: int, payload: ListEntryUpdate) -> ListEntryRead | None:
-        entry = self.repository.get_entry(db, list_entry_id)
+    def update_entry(self, db: Session, list_entry_id: int, payload: ListEntryUpdate, *, actor=None) -> ListEntryRead | None:
+        entry = self.repository.get_entry_for_update(db, list_entry_id)
         if entry is None:
             return None
         definition = self.repository.get_definition(db, entry.list_definition_id)
@@ -345,17 +380,25 @@ class ListService:
         if "values" in values:
             raw = values.pop("values")
             if raw is not None:
-                values["values_json"] = self._normalize_values(db, definition, raw, current=entry.values_json)
+                values["values_json"] = self._normalize_values(db, definition, raw, current=entry.values_json, actor=actor)
         if not values:
             return self._entry_read(db, entry, definition=definition)
+        if "values_json" in values:
+            circle_source_service.guard_list_change(db, actor, definition, entry_id=entry.id, new_values=values["values_json"])
         updated = self.repository.update_entry(db, entry, values)
+        if "values_json" in values:
+            circle_source_service.after_list_change(db, actor, definition, reason="entry_updated")
         return self._entry_read(db, updated, definition=definition)
 
-    def delete_entry(self, db: Session, list_entry_id: int) -> bool:
+    def delete_entry(self, db: Session, list_entry_id: int, *, actor=None) -> bool:
         from app.services import deletion_service
 
-        if self.repository.get_entry(db, list_entry_id) is None:
+        current = self.repository.get_entry(db, list_entry_id)
+        if current is None:
             return False
+        definition = self.repository.get_definition(db, current.list_definition_id)
+        if definition is not None and circle_source_service.is_list_bound(db, definition.tenant_id, definition.id):
+            circle_source_service.guard_list_change(db, actor, definition, entry_id=current.id, delete=True)
         # Einreichungen zu diesem Eintrag samt Dateien löschen (sonst verwaist, PRIV-003).
         # erase_uploads_of committet: wie beim Termin (event_service.delete_event) den Eintrag
         # sperren und erst löschen, wenn unter der Sperre keine Datei mehr dranhängt - sonst fiele
@@ -375,5 +418,11 @@ class ListService:
                 break
         else:
             raise RuntimeError("Einreichungen des Listeneintrags konnten nicht vollständig gelöscht werden")
+        if definition is not None:
+            # Gruppenliste: Kreise des Eintrags archivieren - in derselben Transaktion wie das Löschen,
+            # bevor der Fremdschlüssel den Verweis leert
+            circle_source_service.archive_entry_circles(db, actor, entry, definition)
         self.repository.delete_entry(db, entry)
+        if definition is not None:
+            circle_source_service.after_list_change(db, actor, definition, reason="entry_deleted")
         return True

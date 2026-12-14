@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.responses import FileResponse
+from starlette.concurrency import run_in_threadpool
 from starlette.background import BackgroundTask
 
 from app.core.config import settings
@@ -19,7 +20,7 @@ from app.core.db import get_db, release_for_stream
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_permission
 from app.models.entities import CycleConfig, ListDefinition, SubmissionAssignment, SubmissionUpload, StoredFile
-from app.schemas.files import StoredFileMetadata, StoredFileTagsUpdate
+from app.schemas.files import ClassificationChange, StoredFileMetadata, StoredFileTagsUpdate
 from app.schemas.submission import (
     SubmissionAssignmentCreate,
     SubmissionAssignmentRead,
@@ -36,7 +37,8 @@ from app.schemas.submission import (
     SubmissionUploadLogEntry,
 )
 from app.schemas.deletion import DeletionPreview, DeletionRequest, DeletionResultRead
-from app.services import deletion_service, public_id_service
+from app.services import classification_change, content_access, deletion_service, file_classification, protected_download, public_id_service, publication
+from app.schemas.classification import PublicationRead, PublicationRequest
 from app.services import context_visibility_service as visibility
 from app.services import submission_reviewer_service as reviewers
 from app.services.audit_service import AuditService
@@ -58,9 +60,34 @@ audit = AuditService()
 
 def _get_assignment_or_404(db: Session, assignment_id: uuid.UUID, user: CurrentUser) -> SubmissionAssignment:
     assignment = public_id_service.get_by_public_id(db, SubmissionAssignment, assignment_id, tenant_id=user.current_tenant_id)
-    if assignment is None:
+    # Klassifizierung (K5): Auftrag über der Clearance wie unbekannt - auch für Verwaltende
+    if assignment is None or not file_classification.assignment_allows(user, assignment):
         raise HTTPException(status_code=404, detail="Abgabe nicht gefunden")
     return assignment
+
+
+def _ensure_file_level(db: Session, user: CurrentUser, stored_file: StoredFile) -> None:
+    """Klassifizierung (K5): eigene Stufe der Datei bis zur Clearance (die Stufe des Auftrags prüft
+    reviewers.can_read) - sonst 404 wie unbekannt."""
+    if not file_classification.file_allows(db, user, stored_file.id):
+        raise HTTPException(status_code=404, detail="Datei nicht gefunden")
+
+
+def _visible_elements(db: Session, user: CurrentUser, elements: list) -> list:
+    """Dateien über der Clearance aus den Abgabefeldern entfernen (Namen, Zählung, ZIP)."""
+    from app.services import content_access
+
+    ids = [file.id for element in elements if element is not None for file in element.files]
+    if not ids:
+        return elements
+    visible = set(db.scalars(select(StoredFile.public_id).where(
+        StoredFile.public_id.in_(ids), StoredFile.tenant_id == user.current_tenant_id,
+        content_access.stored_file_app_clause(StoredFile.id, file_classification.app_cap(user)),
+    )))
+    for element in elements:
+        if element is not None:
+            element.files = [file for file in element.files if file.id in visible]
+    return elements
 
 
 def _get_readable_assignment_or_404(db: Session, assignment_id: uuid.UUID, user: CurrentUser) -> SubmissionAssignment:
@@ -401,7 +428,10 @@ def delete_assignment(
 def _get_own_upload_or_404(db: Session, upload_id: uuid.UUID, user: CurrentUser) -> SubmissionUpload:
     upload = public_id_service.get_by_public_id(db, SubmissionUpload, upload_id)  # nosemgrep: public-id-lookup-without-tenant -- Mandant wird direkt danach über die Abgabe geprüft
     assignment = service.get_assignment(db, upload.assignment_id) if upload is not None else None
-    if upload is None or assignment is None or assignment.tenant_id != user.current_tenant_id:
+    if (
+        upload is None or assignment is None or assignment.tenant_id != user.current_tenant_id
+        or not file_classification.assignment_allows(user, assignment)  # K5: wie unbekannt
+    ):
         raise HTTPException(status_code=404, detail="Einreichung nicht gefunden")
     return upload
 
@@ -474,7 +504,7 @@ def list_elements(
 ):
     require_permission(user, P.SUBMISSIONS_READ)
     assignment = _get_readable_assignment_or_404(db, assignment_id, user)
-    return service.get_assignment_elements(db, assignment)
+    return _visible_elements(db, user, service.get_assignment_elements(db, assignment))
 
 
 @router.post("/submission-assignments/{assignment_id}/elements/{element_ref}/reopen", response_model=SubmissionElementRead)
@@ -488,7 +518,7 @@ def reopen_element(
     assignment = _get_assignment_or_404(db, assignment_id, user)
     reviewers.ensure_can_review(db, user, assignment)  # Reichweite von submissions.review (Phase 4)
     try:
-        return service.reopen_element(db, assignment, element_ref)
+        return _visible_elements(db, user, [service.reopen_element(db, assignment, element_ref)])[0]
     except (SQLAlchemyError, ValueError) as exc:
         db.rollback()
         detail = str(exc) if isinstance(exc, ValueError) else "Element konnte nicht wieder aufgeschaltet werden"
@@ -518,7 +548,7 @@ def restore_withdrawn_element(
         audit.log(db, action="submission.withdrawn_restored", actor=user, entity_type="submission_assignment", entity_id=assignment.id,
                   details={"element_ref": element_ref, "files": restored})
         db.commit()
-        return service._element_with_todo_sync(db, assignment, element_ref)
+        return _visible_elements(db, user, [service._element_with_todo_sync(db, assignment, element_ref)])[0]
     except (SQLAlchemyError, ValueError) as exc:
         db.rollback()
         detail = str(exc) if isinstance(exc, ValueError) else "Dateien konnten nicht wiederhergestellt werden"
@@ -536,7 +566,7 @@ def close_element(
     assignment = _get_assignment_or_404(db, assignment_id, user)
     reviewers.ensure_can_review(db, user, assignment)  # Reichweite von submissions.review (Phase 4)
     try:
-        return service.close_element(db, assignment, element_ref)
+        return _visible_elements(db, user, [service.close_element(db, assignment, element_ref)])[0]
     except (SQLAlchemyError, ValueError) as exc:
         db.rollback()
         detail = str(exc) if isinstance(exc, ValueError) else "Element konnte nicht geschlossen werden"
@@ -550,6 +580,39 @@ def get_submission_file_content(
     request: Request = None,  # type: ignore[assignment]  # None nur bei direktem Aufruf in Tests
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
+    download: bool = False,
+):
+    """Ansehen (PDF inline, Video abspielbar) bzw. Speichern (``download=true``, sonst Anhang).
+    Speichern vertraulicher Abgabe-Dateien nur verschlüsselt (K8)."""
+    return _submission_file_content(upload_id, file_id, request, db, user, protected=False, force_attachment=download)
+
+
+@router.post("/submission-uploads/{upload_id}/files/{file_id}/protected-download")
+async def protected_download_submission_file(
+    upload_id: uuid.UUID,
+    file_id: uuid.UUID,
+    payload: protected_download.ProtectedDownloadRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Abgabe-Datei mit Passwort (K8), Prüfungen wie GET .../content."""
+    password = protected_download.validated_password(payload)
+    await run_in_threadpool(protected_download.enforce_limit, user.user_id)
+    plain = await run_in_threadpool(_submission_file_content, upload_id, file_id, request, db, user, protected=True, force_attachment=True)
+    await run_in_threadpool(db.commit)  # Verbindung nicht während des Verschlüsselns halten
+    response, method = await protected_download.protect_response(
+        plain, password=password, method=payload.method, fallback_name="abgabe", work_dir=protected_download.work_dir(),
+    )
+    await run_in_threadpool(
+        audit.log, db, action="submission_file.download_protected", actor=user,
+        details={"upload_id": str(upload_id), "file_id": str(file_id), "method": method},
+    )
+    return response
+
+
+def _submission_file_content(
+    upload_id: uuid.UUID, file_id: uuid.UUID, request, db: Session, user: CurrentUser, *, protected: bool, force_attachment: bool = False,
 ):
     require_permission(user, P.SUBMISSIONS_READ)
     # Nur Einreichungen von Abgaben des eigenen Mandanten.
@@ -568,22 +631,31 @@ def get_submission_file_content(
     if assignment is None or assignment.tenant_id != user.current_tenant_id:
         raise HTTPException(status_code=404, detail="Datei nicht gefunden")
     reviewers.ensure_can_read(db, user, assignment, detail="Datei nicht gefunden")  # Reichweite (Phase 4), vor Scan-Status: kein Orakel
+    _ensure_file_level(db, user, stored_file)
     if stored_file.scan_status == "error":
         raise HTTPException(422, "Virenprüfung fehlgeschlagen – Datei ist gesperrt")
     if stored_file.scan_status == "pending":
         raise HTTPException(status_code=423, detail="Datei wird noch auf Viren geprüft")
     if stored_file.scan_status == "infected":
         raise HTTPException(status_code=403, detail="Datei wurde als Schadware eingestuft und gesperrt")
+    mime = stored_file.mime_type or "application/octet-stream"
+    level = max(protected_download.download_level(db, stored_file.id), content_access.effective_level(assignment.classification, assignment.classification_min))
+    saving = force_attachment or (not is_video_mime(stored_file.mime_type) and mime.lower() != "application/pdf")
+    if not protected and saving:
+        # Klassifizierung K8: Speichern (Anhang) vertraulicher Abgabe-Dateien nur verschlüsselt
+        protected_download.gate(
+            request, level, filename=stored_file.original_name,
+            protected_path=f"/api/submission-uploads/{upload_id}/files/{file_id}/protected-download",
+        )
     if is_video_mime(stored_file.mime_type):
         return _submission_video_response(request, db, user, stored_file)
-    mime = stored_file.mime_type or "application/octet-stream"
     # SECURITY: only ever trust the stored mime_type, never the filename - abgabebox uploads now
     # derive mime_type server-side from verified file content (see _EXTENSION_MIME_MAP in
     # abgabebox-backend/app/routes/public.py), so this is safe to rely on. Everything that isn't
     # a verified PDF is forced to "attachment" + nosniff so a browser never renders it inline,
     # regardless of what mime_type ends up being.
     is_pdf = mime.lower() == "application/pdf"
-    disposition = "inline" if is_pdf else "attachment"
+    disposition = "inline" if is_pdf and not force_attachment else "attachment"
     return release_for_stream(db, object_response(
         request,
         ABGABEBOX,
@@ -591,7 +663,7 @@ def get_submission_file_content(
         media_type=mime,
         filename=stored_file.original_name,
         attachment=disposition == "attachment",
-        headers={"X-Content-Type-Options": "nosniff"},
+        headers={"X-Content-Type-Options": "nosniff", **({"Cache-Control": "private, no-store"} if protected_download.requires_encryption(level) else {})},
         not_found_detail="Datei fehlt im Dateisystem",
     ))
 
@@ -639,6 +711,7 @@ def get_submission_file_thumbnail(
     if assignment is None or assignment.tenant_id != user.current_tenant_id:
         raise HTTPException(status_code=404, detail="Datei nicht gefunden")
     reviewers.ensure_can_read(db, user, assignment, detail="Datei nicht gefunden")  # Reichweite (Phase 4), vor Scan-Status: kein Orakel
+    _ensure_file_level(db, user, stored_file)
     if stored_file.scan_status == "infected":
         raise HTTPException(status_code=403, detail="Datei wurde als Schadware eingestuft und gesperrt")
     if stored_file.scan_status == "error":
@@ -677,6 +750,9 @@ def update_submission_file_tags(
     assignment = service.get_assignment(db, upload.assignment_id)
     if assignment is None or assignment.tenant_id != user.current_tenant_id:
         raise HTTPException(status_code=404, detail="Datei nicht gefunden")
+    # Klassifizierung (K5): Auftrag und Datei bis zur Clearance, sonst wie unbekannt
+    reviewers.ensure_can_read(db, user, assignment, detail="Datei nicht gefunden")
+    _ensure_file_level(db, user, stored_file)
     return file_service.update_stored_file_tags(db, stored_file, payload.tags)
 
 
@@ -699,6 +775,7 @@ def get_submission_file_metadata(
     if assignment is None or assignment.tenant_id != user.current_tenant_id:
         raise HTTPException(status_code=404, detail="Datei nicht gefunden")
     reviewers.ensure_can_read(db, user, assignment, detail="Datei nicht gefunden")  # Reichweite (Phase 4)
+    _ensure_file_level(db, user, stored_file)
     metadata = file_service.get_stored_file_metadata(db, stored_file, settings.abgabebox_storage_root, assignment.tenant_id)
     if metadata is None:
         raise HTTPException(status_code=404, detail="Keine Metadaten verfügbar")
@@ -798,13 +875,43 @@ def _unique_arcname(name: str, used: set[str]) -> str:
 @router.get("/submission-assignments/{assignment_id}/download-zip")
 def download_all_files_zip(
     assignment_id: uuid.UUID,
+    request: Request = None,  # type: ignore[assignment]  # None nur bei direktem Aufruf in Tests
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
+    """Alle Dateien als ZIP. Vertrauliche Aufträge bzw. Dateien nur verschlüsselt (K8): POST
+    .../protected-download."""
+    return _assignment_zip(assignment_id, request, db, user, protected=False)
+
+
+@router.post("/submission-assignments/{assignment_id}/protected-download")
+async def protected_download_assignment_zip(
+    assignment_id: uuid.UUID,
+    payload: protected_download.ProtectedDownloadRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Alle Dateien eines Auftrags als ZIP mit Passwort (AES-256, K8)."""
+    password = protected_download.validated_password(payload)
+    await run_in_threadpool(protected_download.enforce_limit, user.user_id)
+    plain = await run_in_threadpool(_assignment_zip, assignment_id, request, db, user, protected=True)
+    await run_in_threadpool(db.commit)  # Verbindung nicht während des Verschlüsselns halten
+    response, method = await protected_download.protect_response(
+        plain, password=password, method="zip", fallback_name="abgaben.zip", work_dir=protected_download.work_dir(), unpack_zip=True,
+    )
+    await run_in_threadpool(
+        audit.log, db, action="submission_assignment.download_protected", actor=user,
+        details={"assignment_id": str(assignment_id), "method": method},
+    )
+    return response
+
+
+def _assignment_zip(assignment_id: uuid.UUID, request, db: Session, user: CurrentUser, *, protected: bool):
     require_permission(user, P.SUBMISSIONS_READ)
     assignment = _get_readable_assignment_or_404(db, assignment_id, user)
 
-    elements = service.get_assignment_elements(db, assignment)
+    elements = _visible_elements(db, user, service.get_assignment_elements(db, assignment))  # K5: ohne Dateien über der Clearance
     # Alle Dateien aller Einreichungen eines Elements, auch nach dem Schliessen und auch die in der
     # App verknüpften (vorher nur die der jüngsten Zeile, nach dem Schliessen also nichts).
     file_ids = [file.id for element in elements for file in element.files if file.scan_status == "clean"]
@@ -815,6 +922,17 @@ def download_all_files_zip(
         )
     } if file_ids else {}
     box_file_ids = abgabebox_stored_file_ids(db, [row.id for row in stored_files.values()])
+    if not protected:
+        # Klassifizierung K8: vertraulicher Auftrag oder eine vertrauliche Datei darin -> nur verschlüsselt
+        level = content_access.effective_level(assignment.classification, assignment.classification_min)
+        for row in stored_files.values():
+            if protected_download.requires_encryption(level):
+                break
+            level = max(level, protected_download.download_level(db, row.id))
+        protected_download.gate(
+            request, level, filename=f"{assignment.title or 'abgaben'}.zip",
+            protected_path=f"/api/submission-assignments/{assignment.public_id}/protected-download",
+        )
 
     # Auf der Platte statt im Speicher (Concurrency-Audit CONC-009): eine grosse Abgabe (viele
     # Fotos) lag vorher vollständig als BytesIO im Backend-Prozess.
@@ -900,3 +1018,70 @@ def download_all_files_zip(
         headers={"Content-Disposition": f'attachment; filename="{slug}.zip"'},
         background=BackgroundTask(zip_path.unlink, missing_ok=True),
     ))
+
+
+@router.put("/submission-assignments/{assignment_id}/classification", response_model=SubmissionAssignmentRead)
+def put_assignment_classification(
+    assignment_id: uuid.UUID, payload: ClassificationChange, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
+):
+    """Stufe eines Abgabe-Auftrags (K5): Abgabe-Dateien und die automatischen Alben erben sie.
+    «Vertraulich» ist über Abgabebox-Link und persönliche Links nicht erreichbar. Herabstufen mit
+    MFA-Sitzung, Step-up und Begründung (wie Dateien und Protokolle)."""
+    require_permission(user, P.SUBMISSIONS_MANAGE)
+    assignment = _get_readable_assignment_or_404(db, assignment_id, user)
+    assignment = db.scalar(
+        select(SubmissionAssignment).where(SubmissionAssignment.id == assignment.id).with_for_update().execution_options(populate_existing=True)
+    )
+    lowering = payload.classification < int(assignment.classification)
+    if lowering:
+        classification_change.ensure_lowering_allowed(user, action="submission_assignment.classification_lower", reason=payload.reason)
+    try:
+        before, after = file_classification.change_assignment(db, user, assignment, payload.classification, reason=payload.reason)
+    except file_classification.ClassificationChangeError as exc:
+        raise exc.http() from exc
+    if before != after:
+        audit.log(
+            db, action=classification_change.audit_action("submission_assignment", lowering),
+            actor=user, entity_type="submission_assignment", entity_id=assignment.id,
+            details=classification_change.audit_details(before, after, lowering=lowering, reason=payload.reason, title=assignment.title),
+            commit=False,
+        )
+    db.commit()
+    db.refresh(assignment)
+    return _reads_with_reviewers(db, user, [assignment])[0]
+
+
+def _locked_assignment(db: Session, user: CurrentUser, assignment_id: uuid.UUID) -> SubmissionAssignment:
+    assignment = _get_readable_assignment_or_404(db, assignment_id, user)
+    locked = db.scalar(
+        select(SubmissionAssignment).where(SubmissionAssignment.id == assignment.id).with_for_update().execution_options(populate_existing=True)
+    )
+    if locked is None:
+        raise HTTPException(status_code=404, detail="Abgabe nicht gefunden")
+    return locked
+
+
+@router.post("/submission-assignments/{assignment_id}/publication", response_model=PublicationRead)
+def publish_assignment(
+    assignment_id: uuid.UUID, payload: PublicationRequest, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
+):
+    """Abgabe-Auftrag veröffentlichen (K9, Schnittstelle für ein späteres hocX CMS): submissions.manage
+    und sharing.public; Regeln in ``services/publication.py``."""
+    require_permission(user, P.SUBMISSIONS_MANAGE)
+    require_permission(user, P.SHARING_PUBLIC)
+    assignment = _locked_assignment(db, user, assignment_id)
+    publication.publish(db, user, "submission_assignment", [assignment], reason=payload.reason)
+    db.commit()
+    db.refresh(assignment)
+    return PublicationRead(**publication.state(assignment).__dict__)
+
+
+@router.delete("/submission-assignments/{assignment_id}/publication", response_model=PublicationRead)
+def withdraw_assignment(assignment_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Veröffentlichung zurückziehen (K9): leert ``published_at``; die Stufe bleibt."""
+    require_permission(user, P.SUBMISSIONS_MANAGE)
+    assignment = _locked_assignment(db, user, assignment_id)
+    publication.withdraw(db, user, "submission_assignment", [assignment])
+    db.commit()
+    db.refresh(assignment)
+    return PublicationRead(**publication.state(assignment).__dict__)

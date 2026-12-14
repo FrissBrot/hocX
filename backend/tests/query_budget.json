@@ -11,8 +11,8 @@
       "per_item": 0.0
     },
     "list_protocols": {
-      "1": 6,
-      "20": 6,
+      "1": 7,
+      "20": 7,
       "per_item": 0.0
     },
     "list_templates": {
@@ -46,8 +46,8 @@
       "per_item": 0.0
     },
     "protocol_detail": {
-      "1": 8,
-      "20": 8,
+      "1": 9,
+      "20": 9,
       "per_item": 0.0
     },
     "protocol_elements": {

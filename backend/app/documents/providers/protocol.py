@@ -68,6 +68,8 @@ from app.documents.providers import todos as todo_provider
 from app.documents.providers.common import PROTOCOL_STATUS_CODES, spec_fields, text_cell
 from app.documents.richtext import markdown_to_rich, plain_to_rich
 from app.documents.strings import text as pdf_text
+from app.services.content_access import effective_level
+from app.services.event_visibility import event_level_cap_for_protocol
 from app.models import Event, FinanceAccount, ListDefinition, Participant, Protocol, ProtocolElementBlock, StoredFile, Tenant
 from app.schemas.event_field_config import EventFieldConfig
 from app.services.element_config import parse_session_time
@@ -156,7 +158,12 @@ def _linked_event(ctx: BuildContext, config: dict) -> Event | None:
     if config.get("repeat_source_type") != "event" or not str(config.get("repeat_source_id") or "").isdigit():
         return None
     event = ctx.db.get(Event, int(config["repeat_source_id"]))
-    return event if event is not None and event.tenant_id == ctx.tenant_id else None
+    if event is None or event.tenant_id != ctx.tenant_id:
+        return None
+    # K6 (Security-Review P1): repeat_source_id ist per Block-PATCH frei setzbar - Felder eines
+    # Termins nur bis zur Stufe des Protokolls (mindestens «intern»)
+    cap = event_level_cap_for_protocol(ctx.db, getattr(ctx.protocol, "id", None))
+    return event if effective_level(event.classification, event.classification_min) <= cap else None
 
 
 EVENT_TIME_FIELDS = ("start_time", "end_time", "spezial_time1", "spezial_time2")
@@ -505,6 +512,22 @@ def _definition_block_id(definition: Any, source_sort_index: Any) -> Any:
     return None
 
 
+def _norm_title(value: Any) -> str:
+    return " ".join(str(value or "").split()).casefold()
+
+
+def _apply_block_title_rule(mapped: Any, block: ProtocolElementBlock, section_titles: tuple[Any, ...]) -> Any:
+    """Blocktitel als Unterüberschrift nur, wenn er gesetzt ist, «Titel im PDF als Untertitel»
+    nicht aus ist und er nicht gleich dem Traktandentitel ist (ohne Gross/klein, Leerzeichen) -
+    1.16, Fehler «doppelter Titel»."""
+    if mapped is None or not getattr(mapped, "title", None):
+        return mapped
+    config = block.configuration_snapshot_json or {}
+    if config.get("title_as_subtitle") is False or _norm_title(mapped.title) in {_norm_title(t) for t in section_titles if t}:
+        mapped.title = None
+    return mapped
+
+
 def _with_source(mapped: Any, template_element: Any, block_id: Any) -> Any:
     """Herkunft des Bausteins in der Sitzungsvorlage: Schlüssel seiner Darstellung im Designer
     (DataBlockNode.block_appearance, vom Compiler angewendet)."""
@@ -555,6 +578,9 @@ def element_blocks(ctx: BuildContext, protocol: Protocol | None, *, element_ref:
                 continue
             source = (block.configuration_snapshot_json or {}).get("source_sort_index")
             mapped = _with_source(map_block(ctx, protocol, block), template_element, _definition_block_id(definition, source))
+            mapped = _apply_block_title_rule(
+                mapped, block, (section_title, element.element_title_snapshot, element.section_name_snapshot)
+            )
             if mapped is not None:
                 mapped.origin = str(block.public_id)
                 children.append(mapped)

@@ -45,7 +45,8 @@
     "claudeAccess": "Accesso Claude",
     "privacyBreaches": "Violazioni dei dati",
     "storageUsage": "Panoramica spazio",
-    "nonprofit": "Nonprofit"
+    "nonprofit": "Nonprofit",
+    "assistant": "Assistente"
   },
   "keywords": {
     "pricing": "prezzi piani funzionalità pacchetti di archiviazione cambio",
@@ -61,7 +62,8 @@
     "claudeAccess": "Claude IA MCP connettore Anthropic interruttore di emergenza",
     "privacyBreaches": "registro violazione dati incidente notifica IFPDT RGPD art. 33",
     "storageUsage": "spazio capacità venduto contingente autonomia previsione costi S3",
-    "nonprofit": "Nonprofit associazione richiesta ammissione"
+    "nonprofit": "Nonprofit associazione richiesta ammissione",
+    "assistant": "IA assistente Infomaniak modello crediti pilota"
   },
   "actions": {
     "themeLight": "Aspetto: chiaro",

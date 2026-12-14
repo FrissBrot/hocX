@@ -12,6 +12,7 @@
     {"code": "document_designer", "module": "documents", "downgrade": "read_only", "read_permissions": [], "requires": []},
     {"code": "fines", "module": "finance", "downgrade": "read_only", "read_permissions": ["finances.read"], "requires": ["finance"]},
     {"code": "todo_fines", "module": "finance", "downgrade": "read_only", "read_permissions": ["finances.read"], "requires": ["finance", "fines"]},
-    {"code": "claude_access", "module": "administration", "downgrade": "blocked", "read_permissions": [], "requires": []}
+    {"code": "claude_access", "module": "administration", "downgrade": "blocked", "read_permissions": [], "requires": []},
+    {"code": "assistant", "module": "administration", "downgrade": "blocked", "read_permissions": [], "requires": []}
   ]
 }

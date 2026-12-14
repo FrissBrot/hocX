@@ -18,12 +18,12 @@ from decimal import Decimal
 from typing import Iterable
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core import fines_switch
 from app.models import AttendanceFine, Notification, Protocol, ProtocolTodo, Tenant, TodoFine
-from app.notifications import publish
+from app.notifications import deferred, is_deferred, publish
 
 TZ = ZoneInfo("Europe/Zurich")
 # Staffel: höchstens so viele Stufen, gesucht über so viele Tage nach der Fälligkeit
@@ -100,17 +100,29 @@ def on_todo_fines_frozen(db: Session, fines: Iterable[TodoFine]) -> int:
 
 
 def open_total(db: Session, tenant_id: int, participant_id: int) -> Decimal:
-    """Summe aller offenen Bussen der Person im Verein (Anwesenheit und Pendenzen)."""
-    attendance = db.scalar(
-        select(func.coalesce(func.sum(AttendanceFine.amount), 0))
+    """Summe der offenen Bussen der Person im Verein (Anwesenheit und Pendenzen) - ohne Bussen zu
+    vertraulichen Protokollen/Pendenzen: deren Betrag liesse sich sonst als Differenz ablesen
+    (K7, Kanal mail bis «intern»)."""
+    from app.services import notification_classification as classification
+
+    attendance = dict(db.execute(
+        select(AttendanceFine.id, AttendanceFine.amount)
         .join(Protocol, Protocol.id == AttendanceFine.protocol_id)
         .where(Protocol.tenant_id == tenant_id, AttendanceFine.participant_id == participant_id, AttendanceFine.status == "pending")
-    ) or 0
-    todo = db.scalar(
-        select(func.coalesce(func.sum(TodoFine.amount), 0))
+    ).all())
+    todo = dict(db.execute(
+        select(TodoFine.id, TodoFine.amount)
         .where(TodoFine.tenant_id == tenant_id, TodoFine.participant_id == participant_id, TodoFine.status == "pending")
-    ) or 0
-    return Decimal(str(attendance)) + Decimal(str(todo))
+    ).all())
+    total = Decimal("0")
+    for amounts, levels in (
+        (attendance, classification.attendance_fine_levels(db, tenant_id, attendance)),
+        (todo, classification.todo_fine_levels(db, tenant_id, todo)),
+    ):
+        for fine_id, amount in amounts.items():
+            if classification.shows_details(levels.get(str(fine_id), classification.CONFIDENTIAL)):
+                total += Decimal(str(amount or 0))
+    return total
 
 
 def _local_date(value: datetime | None) -> date:
@@ -155,6 +167,12 @@ def issued_items_for(db: Session, notifications: list[Notification], recipient_i
             fine = todo_fines.get(notification.subject_id)
             if fine is None or fine.status != "pending" or fine.participant_id != recipient_id:
                 continue
+            # Protokoll inzwischen wieder geöffnet (Mail wartet auf das Bündelungsfenster): der
+            # Aufgabentext ist wieder Entwurf - zurückstellen bis zum erneuten Abschluss
+            todo = db.get(ProtocolTodo, fine.protocol_todo_id) if fine.protocol_todo_id else None
+            if todo is not None and not _todo_released(db, todo):
+                items[notification.id] = deferred()
+                continue
             items[notification.id] = {
                 "ref": str(fine.public_id), "type": "todo", "task": fine.task_snapshot or "", "due": fine.due_date, "rule_name": fine.rule_name_snapshot,
                 "tariff_name": fine.tariff_name_snapshot, "amount": Decimal(str(fine.amount)), "currency": currency,
@@ -163,7 +181,8 @@ def issued_items_for(db: Session, notifications: list[Notification], recipient_i
     if items:
         total = open_total(db, tenant_id, recipient_id)
         for item in items.values():
-            item["open_total"] = total
+            if not is_deferred(item):
+                item["open_total"] = total
     return items
 
 
@@ -253,6 +272,9 @@ def upcoming_items_for(db: Session, notifications: list[Notification], recipient
         if todo.tenant_id != notification.tenant_id or todo.pending_delete or due is None or due.isoformat() != notification.payload.get("due"):
             continue
         if due < today:
+            continue
+        if not _todo_released(db, todo):  # Protokoll wieder geöffnet: Aufgabentext ist wieder Entwurf
+            items[notification.id] = deferred()
             continue
         steps, facts, evaluation = calculator.steps(todo, recipient_id)
         if not steps or facts is None or recipient_id not in facts.assignee_ids:

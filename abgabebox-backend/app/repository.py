@@ -106,6 +106,26 @@ def get_tenant_storage_quota_bytes(db: Session, *, tenant_id: int) -> int | None
     return db.scalar(text("SELECT public.abgabebox_storage_quota()"))
 
 
+# Klassifizierung (K5): höchste Stufe, die ein Abgabebox-Link zeigt («intern», Kanal share im
+# Katalog permissions/catalog.json). Vertrauliche Aufträge sind über den Link nicht erreichbar; die
+# Datenbank-Policy abgabebox_classification (Haupt-Backend, Migration 1180) erzwingt dasselbe.
+SHAREABLE_LEVEL = 1
+
+
+def _shareable():
+    return func.greatest(
+        func.coalesce(submission_assignment_table.c.classification, 1), func.coalesce(submission_assignment_table.c.classification_min, 0)
+    ) <= SHAREABLE_LEVEL
+
+
+def _event_shareable():
+    """Termine bis «intern» (K7): ein vertraulicher Termin erscheint weder als Element noch als
+    Bezeichnung eines Listeneintrags. Die RESTRICTIVE-Policy ``event_classification_abgabebox``
+    (Haupt-Backend, Migration 1220) erzwingt dasselbe in der Datenbank; hier die zweite Sperre."""
+    # Ohne Wert fail-closed (im Haupt-Backend NOT NULL)
+    return func.greatest(func.coalesce(event_table.c.classification, 2), func.coalesce(event_table.c.classification_min, 2)) <= SHAREABLE_LEVEL
+
+
 def _linked_to(link_id: int):
     return submission_assignment_table.c.id.in_(
         select(submission_assignment_link_table.c.assignment_id).where(submission_assignment_link_table.c.link_id == link_id)
@@ -118,6 +138,7 @@ def list_active_assignments(db: Session, *, tenant_id: int, link_id: int) -> lis
             submission_assignment_table.c.tenant_id == tenant_id,
             submission_assignment_table.c.is_active.is_(True),
             _linked_to(link_id),
+            _shareable(),
         )
         # Wie SubmissionRepository.list_assignments im Hauptbackend (Titel, dann id)
         .order_by(submission_assignment_table.c.title.asc(), submission_assignment_table.c.id.asc())
@@ -132,6 +153,7 @@ def get_assignment_by_slug(db: Session, *, tenant_id: int, link_id: int, public_
             submission_assignment_table.c.public_slug == public_slug,
             submission_assignment_table.c.is_active.is_(True),
             _linked_to(link_id),
+            _shareable(),
         )
     ).mappings().first()
     return dict(row) if row else None
@@ -150,7 +172,7 @@ def list_events_by_tag(
     cycle_config_id: int | None = None,
     cycle_years: set[int] | None = None,
 ) -> list[dict]:
-    statement = select(event_table).where(event_table.c.tenant_id == tenant_id, event_table.c.tag == tag)
+    statement = select(event_table).where(event_table.c.tenant_id == tenant_id, event_table.c.tag == tag, _event_shareable())
     if cycle_config_id is not None:
         statement = statement.where(
             event_table.c.id.in_(
@@ -220,10 +242,12 @@ def get_participants(db: Session, *, participant_ids: list[int]) -> dict[int, di
     return {row["id"]: dict(row) for row in rows}
 
 
-def get_events(db: Session, *, event_ids: list[int]) -> dict[int, dict]:
+def get_events(db: Session, *, tenant_id: int, event_ids: list[int]) -> dict[int, dict]:
     if not event_ids:
         return {}
-    rows = db.execute(select(event_table).where(event_table.c.id.in_(event_ids))).mappings()
+    rows = db.execute(
+        select(event_table).where(event_table.c.tenant_id == tenant_id, event_table.c.id.in_(event_ids), _event_shareable())
+    ).mappings()
     return {row["id"]: dict(row) for row in rows}
 
 
@@ -445,6 +469,7 @@ def _assignment_reachable(db: Session, *, assignment_id: int, link_id: int) -> b
             submission_assignment_table.c.id == assignment_id,
             submission_assignment_table.c.is_active.is_(True),
             _linked_to(link_id),
+            _shareable(),
         )
     ).first()
     return row is not None

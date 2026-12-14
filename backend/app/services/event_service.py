@@ -16,9 +16,10 @@ from app.models.entities import CycleConfig, EventCycle, SubmissionUpload, Submi
 from app.repositories.event_repository import EventRepository
 from app.schemas.event import EVENT_DATE_MAX, EVENT_DATE_MIN, EVENT_PARTICIPANT_COUNT_MAX, EVENT_TAG_MAX_LENGTH, CycleAssignment, EventCreate, EventUpdate
 from app.schemas.protocol import ProtocolCycleInfo
-from app.services import public_id_service
+from app.services import event_attendance_service, public_id_service
 from app.services.event_cycle_service import list_cycle_event_ids, lock_cycle_assignments, resolve_protocol_cycle
 from app.services.event_categories import HOLIDAY_CATEGORY_ID, is_holiday
+from app.services.event_visibility import EventReadScope
 from app.services import event_table_format as table_format
 from app.services import import_matching
 from app.services.tabular_import import MAX_CELL_CHARS, TabularData
@@ -60,12 +61,16 @@ class StaleEventVersionError(ValueError):
         self.current_lock_version = current_lock_version
 
 
+class EventHasProtocolError(ValueError):
+    """Termin trägt ein Protokoll und lässt sich deshalb nicht löschen (1.16, Q4)."""
+
+
 class EventService:
     def __init__(self, repository: EventRepository | None = None) -> None:
         self.repository = repository or EventRepository()
 
-    def list_events(self, db: Session, *, tenant_id: int, skip: int = 0, limit: int = 100) -> list[Event]:
-        return self.repository.list(db, tenant_id=tenant_id, skip=skip, limit=limit)
+    def list_events(self, db: Session, *, scope: EventReadScope, skip: int = 0, limit: int = 100) -> list[Event]:
+        return self.repository.list(db, scope=scope, skip=skip, limit=limit)
 
     def list_for_protocol_cycle(
         self,
@@ -78,6 +83,7 @@ class EventService:
         limit: int = 200,
         cycle_config_public_id: uuid.UUID | None = None,
         cycle_offset: int = 0,
+        read_scope: EventReadScope | None = None,
     ) -> tuple[list[Event], int, ProtocolCycleInfo | None]:
         """Event pool for the planning-mode "Terminübersicht"/candidate popups.
 
@@ -121,7 +127,7 @@ class EventService:
                     label=format_cycle_name(cycle_cfg.name_pattern, cycle_year),
                 )
         items, total = self.repository.list_filtered(
-            db, tenant_id=protocol.tenant_id, event_ids=event_ids, search=search, skip=skip, limit=limit
+            db, tenant_id=protocol.tenant_id, event_ids=event_ids, search=search, skip=skip, limit=limit, scope=read_scope,
         )
         return items, total, cycle_info
 
@@ -227,6 +233,8 @@ class EventService:
         )
         try:
             lock_cycle_assignments(db, tenant_id, exclusive=False)
+            # Anwesenheit pro Termin (1.16): Vorgabe «Anwesenheit erfassen» des Tags
+            event_attendance_service.apply_creation_defaults(db, event)
             created = self.repository.create(db, event, commit=False)
             if payload.cycle_assignments is None:
                 # Ohne explizite Angabe gehört ein Termin standardmässig zu dem Zyklus, in den
@@ -291,6 +299,7 @@ class EventService:
             and self._current_cycle_keys(db, event.id) == self._default_cycle_keys(db, previous_date, tenant_id=event.tenant_id)
         )
         was_cancelled = bool(event.is_cancelled)
+        previous_start = event.start_time
         try:
             if values:
                 values["lock_version"] = (event.lock_version or 1) + 1
@@ -308,6 +317,10 @@ class EventService:
             elif follows_default_cycles:
                 db.query(EventCycle).filter(EventCycle.event_id == event.id).delete(synchronize_session=False)
                 self._apply_default_cycle_assignments(db, event.id, next_start, tenant_id=event.tenant_id)
+            # Verschoben: Rückmeldungen zurücksetzen und Betroffene benachrichtigen (1.16, Q7)
+            event_attendance_service.on_event_rescheduled(db, event, previous_date, previous_start)
+            # Schreibpfad: Liste nach Datum (Ein-/Austritt) bzw. Tag-Vorgabe nachführen
+            event_attendance_service.sync_events(db, [event])
         except Exception:
             db.rollback()
             raise
@@ -408,6 +421,9 @@ class EventService:
         existing = self.repository.get(db, event_id)
         if existing is None:
             return False
+        if db.scalar(select(Protocol.id).where(Protocol.event_id == event_id).limit(1)) is not None:
+            # Jedes Protokoll gehört zu einem Termin (1.16, Q4): erst das Protokoll löschen
+            raise EventHasProtocolError()
         tenant_id = existing.tenant_id
         # erase_uploads_of committet. Eine Einreichung, die danach, aber vor dem Löschen des
         # Termins eintrifft, fiele per Kaskade weg und liesse ihre Datei verwaist zurück. Daher

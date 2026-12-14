@@ -308,6 +308,7 @@
     "due_until": "Due until",
     "element_id": "Section (empty = all)",
     "event_filter": "Event filter",
+    "event_id": "Event (settlement)",
     "fields": "Signature fields",
     "file_id": "Image",
     "file_ids": "Images (empty = from protocol)",

@@ -14,12 +14,12 @@ export const INBOX_GROUPS = ["todos", "fines", "submissions", "background", "con
 export type InboxGroup = (typeof INBOX_GROUPS)[number];
 
 export const GROUP_CATEGORIES: Record<InboxGroup, string[]> = {
-  todos: ["todo_new", "todo_reminders", "todo_submissions", "setup_reminders"],
+  todos: ["todo_new", "todo_reminders", "todo_submissions", "setup_reminders", "events"],
   fines: ["fines"],
   submissions: ["submission_changes"],
   background: ["exports", "imports"],
   connections: ["integrations", "integration_events"],
-  security: ["security_logins", "account"],
+  security: ["security_logins", "account", "circle_changes", "publication"],
   // Für Vereins-Admins (Kategorien mit settings.manage)
   org: ["platform_notices", "platform_announcements", "claude_access", "storage_alerts"],
 };
@@ -36,17 +36,28 @@ export function kindKey(kind: string): string {
 function values(item: InboxItem): Record<string, string | number> {
   // source: Name der Datenbank (Anlässe aus MiData …); ältere Einträge ohne source fallen auf den Titel
   // (Name der Verbindung) zurück, sonst wirft next-intl FORMATTING_ERROR
-  return { source: item.title, ...item.params, title: item.title, count: item.count };
+  // confidential: vertraulicher Termin ohne Titel (K6); ältere Einträge haben das Feld nicht
+  return { source: item.title, confidential: "no", ...item.params, title: item.title, count: item.count };
+}
+
+/** Eintrag zu einem vertraulichen Objekt (K7): der Server liefert weder Titel noch Inhalt
+ * (`params.confidential = "yes"`). Termine (K6) wählen den Text selbst per ICU-Auswahl. */
+function isNeutral(item: InboxItem): boolean {
+  return item.params?.confidential === "yes" && !item.kind.startsWith("event.");
 }
 
 export function inboxTitle(item: InboxItem, t: TFunc): string {
   const key = `kinds.${kindKey(item.kind)}.title`;
   if (item.kind === "platform.announcement" && item.title) return item.title;
+  if (isNeutral(item)) {
+    const neutral = `kinds.${kindKey(item.kind)}.confidential`;
+    return t.has(neutral) ? t(neutral, values(item)) : t("kinds.confidential.title");
+  }
   return t.has(key) ? t(key, values(item)) : item.title || t("kinds.fallback.title");
 }
 
 export function inboxSubtitle(item: InboxItem, t: TFunc, formatDay: (iso: string) => string): string {
-  const key = `kinds.${kindKey(item.kind)}.sub`;
+  const key = isNeutral(item) ? "kinds.confidential.sub" : `kinds.${kindKey(item.kind)}.sub`;
   if (!t.has(key)) return "";
   const params = values(item);
   if (typeof params.due === "string") params.due = formatDay(params.due);
@@ -80,6 +91,14 @@ export function inboxHref(item: InboxItem): string | null {
       return `/files/import?job=${ref}`;
     case "integration":
       return "/tenant-settings/external-sources";
+    case "event":
+      // Anwesenheit pro Termin (1.16): verschoben -> eigene Rückmeldung, Abmeldungen -> Termin
+      return item.kind === "event.declined" ? `/events?event=${ref}` : "/my-events";
+    case "circle":
+      return `/users/reading-circles?circle=${ref}`;
+    case "protocol":
+      // Veröffentlichung zurückgezogen (1.16, K9-Zusatz)
+      return `/protocols/${ref}`;
     case "hitobito_events":
       return `/tenant-settings/external-sources?hitobito_events=${ref}`;
     case "account":

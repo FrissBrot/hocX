@@ -403,7 +403,7 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
             context={{ documentType: "todos", params: { status: statusFilter, ...(tagFilter ? { tag: tagFilter } : {}) } }}
           />
           {canEdit && !showEmptyState && (
-            <button type="button" className="button-primary" onClick={() => setShowCreate(true)}>
+            <button type="button" className="button-primary" data-help-id="todos.create" onClick={() => setShowCreate(true)}>
               {t("addTodoButton")}
             </button>
           )}

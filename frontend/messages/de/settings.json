@@ -75,6 +75,18 @@
         "integration_events": {
           "label": "Anlässe aus der Mitgliederdatenbank",
           "hint": "Wenn neue Anlässe oder Lager aus MiData, jubla.db oder cevi.db auf einen Entscheid warten. Nur in hocX, nur für Personen, die externe Quellen verwalten dürfen."
+        },
+        "circle_changes": {
+          "label": "Lesekreise aus Listen",
+          "hint": "Wenn sich die Mitglieder eines Lesekreises über eine Liste ändern. Nur in hocX, nur für Personen, die Lesekreise verwalten dürfen."
+        },
+        "events": {
+          "label": "Termine und Anwesenheit",
+          "hint": "Wenn ein Termin verschoben wird, zu dem du dich gemeldet hast, und – als Leitung – wenn sich jemand abmeldet (gesammelt). Nie mit dem Grund."
+        },
+        "publication": {
+          "label": "Veröffentlichen",
+          "hint": "Wenn hocX eine Veröffentlichung von dir zurückzieht, weil der Inhalt eines Protokolls nicht mehr öffentlich sein darf. Nur in hocX."
         }
       },
       "securityNote": "Sicherheitshinweise (Passwort oder zweiter Faktor geändert, verdächtige Anmeldungen, viele Fehlversuche) und Links zum Zurücksetzen des Passworts bekommst du immer per E-Mail. Mitglieder ohne Login bekommen keine Benachrichtigungen in hocX. Was schon als Aufgabe auf der Übersicht steht, erscheint nicht zusätzlich.",
@@ -190,6 +202,9 @@
       },
       "setup": {
         "description": "Schritte für den Start: was erledigt ist, was noch offen ist, und dein Team."
+      },
+      "assistant": {
+        "description": "Den KI-Assistenten für die Organisation ein- oder ausschalten."
       }
     }
   },

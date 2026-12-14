@@ -308,6 +308,7 @@
     "due_until": "Échéance jusqu’au",
     "element_id": "Élément (vide = tous)",
     "event_filter": "Filtre des rendez-vous",
+    "event_id": "Rendez-vous (décompte)",
     "fields": "Champs de signature",
     "file_id": "Image",
     "file_ids": "Images (vide = du procès-verbal)",

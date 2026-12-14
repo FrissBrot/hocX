@@ -173,7 +173,9 @@
       "groupCycle": "Cycle · {name}",
       "groupElement": "Submission · {assignment} – {element}",
       "groupEvent": "Event · {name} ({date})"
-    }
+    },
+    "classificationAction": "Level",
+    "downloadSkippedConfidential": "{count, plural, one {# confidential photo was skipped} other {# confidential photos were skipped}} – open individually and download encrypted."
   },
   "dateGroups": {
     "groupCount": "· {count, plural, one {# photo} other {# photos}}",

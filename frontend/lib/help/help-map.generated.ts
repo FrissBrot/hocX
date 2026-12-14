@@ -1,0 +1,41 @@
+// Generiert von scripts/sync-help-map.py aus help/map.json - nicht von Hand ändern.
+// Ziele des KI-Assistenten (Navigation «Hierhin», Spotlight über data-help-id).
+
+export const HELP_TARGETS = {
+  "dashboard": { kind: "page", route: "/" },
+  "my_tasks": { kind: "page", route: "/my-tasks" },
+  "protocols": { kind: "page", route: "/protocols" },
+  "protocols.create": { kind: "action", route: "/protocols" },
+  "events": { kind: "page", route: "/events" },
+  "agenda": { kind: "page", route: "/agenda" },
+  "todos": { kind: "page", route: "/todos" },
+  "todos.create": { kind: "action", route: "/todos" },
+  "submissions": { kind: "page", route: "/submission-assignments" },
+  "finances": { kind: "page", route: "/finances" },
+  "finances.from_receipt": { kind: "action", route: "/finances" },
+  "fines": { kind: "page", route: "/fines" },
+  "participants": { kind: "page", route: "/participants" },
+  "files": { kind: "page", route: "/files" },
+  "photos": { kind: "page", route: "/photos" },
+  "lists": { kind: "page", route: "/lists" },
+  "lists.from_file": { kind: "action", route: "/lists" },
+  "templates": { kind: "setting", route: "/templates" },
+  "task_packages": { kind: "setting", route: "/task-packages" },
+  "users": { kind: "setting", route: "/users" },
+  "access_security": { kind: "setting", route: "/users/security" },
+  "reading_circles": { kind: "setting", route: "/users/reading-circles" },
+  "access_who_missing": { kind: "action", route: "/users" },
+  "reading_circles.from_list": { kind: "action", route: "/users/reading-circles" },
+  "tenant_profile": { kind: "setting", route: "/tenant-settings" },
+  "subscription": { kind: "setting", route: "/tenant-settings/abo" },
+  "privacy": { kind: "setting", route: "/tenant-settings/privacy" },
+  "assistant_settings": { kind: "setting", route: "/tenant-settings/assistant" },
+  "security": { kind: "setting", route: "/tenant-settings/security" },
+  "profile": { kind: "page", route: "/profile" },
+} as const;
+
+export type HelpId = keyof typeof HELP_TARGETS;
+
+export function isHelpId(value: unknown): value is HelpId {
+  return typeof value === "string" && Object.prototype.hasOwnProperty.call(HELP_TARGETS, value);
+}

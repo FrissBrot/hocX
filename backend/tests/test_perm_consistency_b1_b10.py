@@ -214,7 +214,9 @@ def test_b6_draft_protocol_event_not_attached_to_photo(db, club):
     db.flush()
     _row, access, _ = _connection(db, club["anna"], {"photos": {"sources": ["protocol_image"]}})
     items = {item["dateiname"]: item for item in _payload(_call(db, access, "photos_search", {}))["fotos"]}
-    assert items["b6.jpg"]["termin"] is None
+    # Seit 1.16 hat jedes Protokoll einen Termin: das lesbare, abgeschlossene darf seinen zeigen,
+    # der Termin des Entwurfs nie
+    assert items["b6.jpg"]["termin"] is None or items["b6.jpg"]["termin"]["titel"] != "Geheimsitzung Vorstand"
     assert _payload(_call(db, access, "photos_search", {"event": "Geheimsitzung"}))["fotos"] == []
     assert _payload(_call(db, access, "photos_search", {"event_id": str(secret.public_id)}))["fotos"] == []
     # Termin am abgeschlossenen Protokoll: weiterhin verknüpft

@@ -28,6 +28,7 @@ export function MobileEvents({
   participants: initialParticipants,
   canEdit = true,
   canPickPeople = true,
+  canSeeSettlement = false,
 }: {
   initialEvents: EventSummary[];
   participants: ParticipantSummary[];
@@ -35,6 +36,8 @@ export function MobileEvents({
   canEdit?: boolean;
   /** participants.read: Personen auswählen; sonst nur die Namen der Eingetragenen (A-5) */
   canPickPeople?: boolean;
+  /** finances.read mit Feature «finance»: Knopf «Abrechnung» im Termin-Dialog (1.16) */
+  canSeeSettlement?: boolean;
 }) {
   const t = useTranslations("mobile");
   const locale = useLocale();
@@ -190,6 +193,7 @@ export function MobileEvents({
           allowEndDate
           availableParticipants={participants}
           canPickPeople={canPickPeople}
+          canSeeSettlement={canSeeSettlement}
           knownEventTags={tags}
           tagConfig={tagConfig}
           onTagColorChange={updateTagColor}

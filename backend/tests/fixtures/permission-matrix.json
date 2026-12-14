@@ -76,6 +76,56 @@
         "writer"
       ]
     },
+    "POST /api/assistant/ask": {
+      "handler": "assistant.ask_assistant",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
+    "POST /api/assistant/feedback": {
+      "handler": "assistant.post_assistant_feedback",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
+    "GET /api/assistant/tenant": {
+      "handler": "assistant.get_assistant_tenant",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "PUT /api/assistant/tenant": {
+      "handler": "assistant.put_assistant_tenant",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "GET /api/attendance/circles": {
+      "handler": "event_attendance.list_invitation_circles",
+      "allowed": [
+        "admin",
+        "president",
+        "writer"
+      ]
+    },
+    "GET /api/attendance/people": {
+      "handler": "event_attendance.list_guest_options",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
     "POST /api/auth-security/accounts/{user_id}/revoke-sessions": {
       "handler": "auth_security.revoke_account_sessions",
       "allowed": [
@@ -1149,6 +1199,16 @@
       ],
       "serves_files": true
     },
+    "POST /api/documents/{document_id}/versions/{version_id}/files/{role}/protected-download": {
+      "handler": "managed_documents.protected_download_document_file",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
     "GET /api/documents/{document_id}/versions/{version_id}/text": {
       "handler": "managed_documents.get_document_text",
       "allowed": [
@@ -1252,6 +1312,16 @@
         "writer"
       ]
     },
+    "GET /api/events/attendance-summary": {
+      "handler": "event_attendance.attendance_summary",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
     "POST /api/events/import-csv": {
       "handler": "events.import_events_csv",
       "allowed": [
@@ -1312,6 +1382,13 @@
         "writer"
       ]
     },
+    "PUT /api/events/{event_id}/classification": {
+      "handler": "events.put_event_classification",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "GET /api/events/{event_id}/delete-impact": {
       "handler": "events.event_delete_impact",
       "allowed": [
@@ -1329,6 +1406,20 @@
       "handler": "hitobito_events.unlink_hitobito_event",
       "allowed": [
         "admin"
+      ]
+    },
+    "DELETE /api/events/{event_id}/publication": {
+      "handler": "events.withdraw_event",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/events/{event_id}/publication": {
+      "handler": "events.publish_event",
+      "allowed": [
+        "admin",
+        "writer"
       ]
     },
     "GET /api/files": {
@@ -1384,6 +1475,13 @@
         "writer"
       ]
     },
+    "PUT /api/files/albums/{album_id}/classification": {
+      "handler": "files.put_album_classification",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "POST /api/files/albums/{album_id}/items": {
       "handler": "files.add_album_items",
       "allowed": [
@@ -1407,6 +1505,20 @@
     },
     "PATCH /api/files/albums/{album_id}/my-share": {
       "handler": "files.update_my_album_share",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "DELETE /api/files/albums/{album_id}/publication": {
+      "handler": "files.withdraw_album",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/files/albums/{album_id}/publication": {
+      "handler": "files.publish_album",
       "allowed": [
         "admin",
         "writer"
@@ -1471,6 +1583,13 @@
     },
     "POST /api/files/bulk-capture-date/preview": {
       "handler": "files.preview_bulk_capture_date",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/files/bulk-classification": {
+      "handler": "files.bulk_file_classification",
       "allowed": [
         "admin",
         "writer"
@@ -1781,6 +1900,34 @@
         "kassier"
       ]
     },
+    "GET /api/finance/event-options": {
+      "handler": "finance.list_event_options",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/events/{event_id}/receipts-export": {
+      "handler": "finance_receipts.export_event_receipts",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ],
+      "serves_files": true
+    },
+    "GET /api/finance/events/{event_id}/settlement": {
+      "handler": "finance.get_event_settlement",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
     "GET /api/finance/fiscal-years": {
       "handler": "finance_ledger.list_fiscal_years",
       "allowed": [
@@ -1819,6 +1966,49 @@
         "kassier"
       ]
     },
+    "DELETE /api/finance/receipts/{receipt_id}": {
+      "handler": "finance_receipts.delete_receipt",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "PUT /api/finance/receipts/{receipt_id}/classification": {
+      "handler": "finance_receipts.put_receipt_classification",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/receipts/{receipt_id}/content": {
+      "handler": "finance_receipts.get_receipt_content",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ],
+      "serves_files": true
+    },
+    "POST /api/finance/receipts/{receipt_id}/protected-download": {
+      "handler": "finance_receipts.protected_download_receipt",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/receipts/{receipt_id}/thumbnail": {
+      "handler": "finance_receipts.get_receipt_thumbnail",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ],
+      "serves_files": true
+    },
     "DELETE /api/finance/transactions/{tx_id}": {
       "handler": "finance.delete_transaction",
       "allowed": [
@@ -1828,6 +2018,22 @@
     },
     "PATCH /api/finance/transactions/{tx_id}": {
       "handler": "finance.update_transaction",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/transactions/{tx_id}/receipts": {
+      "handler": "finance_receipts.list_receipts",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/transactions/{tx_id}/receipts": {
+      "handler": "finance_receipts.upload_receipts",
       "allowed": [
         "admin",
         "kassier"
@@ -2121,6 +2327,13 @@
         "admin"
       ]
     },
+    "GET /api/list-circle-bindings": {
+      "handler": "lists.list_circle_bindings",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "GET /api/list-entries": {
       "handler": "lists.list_all_entries",
       "allowed": [
@@ -2151,6 +2364,20 @@
     },
     "POST /api/lists": {
       "handler": "lists.create_definition",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/lists/from-file": {
+      "handler": "lists.create_list_from_file",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/lists/from-file/preview": {
+      "handler": "lists.preview_list_from_file",
       "allowed": [
         "admin",
         "writer"
@@ -2573,8 +2800,22 @@
         "writer"
       ]
     },
+    "POST /api/protocol-element-blocks/{protocol_element_block_id}/reset-to-template": {
+      "handler": "protocol_elements.reset_protocol_element_block_to_template",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "POST /api/protocol-element-blocks/{protocol_element_block_id}/rows/{row_id}/accept-tracked-change": {
       "handler": "protocol_elements.accept_tracked_row",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "PATCH /api/protocol-element-blocks/{protocol_element_block_id}/settings": {
+      "handler": "protocol_elements.patch_protocol_element_block_settings",
       "allowed": [
         "admin",
         "writer"
@@ -2618,8 +2859,29 @@
         "writer"
       ]
     },
+    "PUT /api/protocol-elements/{protocol_element_id}/block-order": {
+      "handler": "protocol_elements.put_protocol_element_block_order",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/protocol-elements/{protocol_element_id}/blocks": {
+      "handler": "protocol_elements.create_protocol_element_block",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "POST /api/protocol-elements/{protocol_element_id}/blocks/from-event": {
       "handler": "protocol_elements.create_protocol_element_block_from_event",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "GET /api/protocol-elements/{protocol_element_id}/linkable-events": {
+      "handler": "protocol_elements.list_linkable_events",
       "allowed": [
         "admin",
         "writer"
@@ -2743,6 +3005,20 @@
       "allowed": [
         "admin",
         "kassier"
+      ]
+    },
+    "PUT /api/protocol-todos/{todo_id}/own-due": {
+      "handler": "todos.set_todo_own_due",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/protocol-todos/{todo_id}/remind": {
+      "handler": "todos.remind_todo",
+      "allowed": [
+        "admin",
+        "writer"
       ]
     },
     "POST /api/protocol-todos/{todo_id}/stop-submission": {
@@ -3033,8 +3309,29 @@
         "reader"
       ]
     },
+    "DELETE /api/protocols/{protocol_id}/publication": {
+      "handler": "classification.withdraw_protocol",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/protocols/{protocol_id}/publication": {
+      "handler": "classification.publish_protocol",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "POST /api/protocols/{protocol_id}/quick-todos": {
       "handler": "protocols.create_quick_todo",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "GET /api/protocols/{protocol_id}/reading-circle": {
+      "handler": "reading_circles.get_protocol_reading_circle",
       "allowed": [
         "admin",
         "writer"
@@ -3110,6 +3407,36 @@
         "admin"
       ]
     },
+    "GET /api/reading-circle-sources": {
+      "handler": "reading_circles.list_circle_sources",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/reading-circle-sources": {
+      "handler": "reading_circles.create_circle_set",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/reading-circle-sources/preview": {
+      "handler": "reading_circles.preview_circle_source",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "DELETE /api/reading-circle-sources/{source_id}": {
+      "handler": "reading_circles.delete_circle_source",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/reading-circle-sources/{source_id}/sync": {
+      "handler": "reading_circles.sync_circle_source",
+      "allowed": [
+        "admin"
+      ]
+    },
     "GET /api/reading-circles": {
       "handler": "reading_circles.list_reading_circles",
       "allowed": [
@@ -3141,8 +3468,44 @@
         "admin"
       ]
     },
+    "POST /api/reading-circles/{circle_id}/frozen-members": {
+      "handler": "reading_circles.admit_frozen_member",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "DELETE /api/reading-circles/{circle_id}/frozen-members/{person_id}": {
+      "handler": "reading_circles.remove_frozen_member",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "GET /api/reading-circles/{circle_id}/frozen-states": {
+      "handler": "reading_circles.list_frozen_states",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "GET /api/reading-circles/{circle_id}/history": {
+      "handler": "reading_circles.reading_circle_history",
+      "allowed": [
+        "admin"
+      ]
+    },
     "PUT /api/reading-circles/{circle_id}/members": {
       "handler": "reading_circles.replace_reading_circle_members",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "DELETE /api/reading-circles/{circle_id}/source": {
+      "handler": "reading_circles.unbind_reading_circle_source",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "PUT /api/reading-circles/{circle_id}/source": {
+      "handler": "reading_circles.bind_reading_circle_source",
       "allowed": [
         "admin"
       ]
@@ -3317,6 +3680,13 @@
         "writer"
       ]
     },
+    "PUT /api/stored-files/{stored_file_id}/classification": {
+      "handler": "files.put_stored_file_classification",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "GET /api/stored-files/{stored_file_id}/content": {
       "handler": "files.get_stored_file_content",
       "allowed": [
@@ -3412,6 +3782,30 @@
       ],
       "serves_files": true
     },
+    "POST /api/stored-files/{stored_file_id}/protected-download": {
+      "handler": "files.protected_download_stored_file",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
+    "DELETE /api/stored-files/{stored_file_id}/publication": {
+      "handler": "files.withdraw_stored_file",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/stored-files/{stored_file_id}/publication": {
+      "handler": "files.publish_stored_file",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "PATCH /api/stored-files/{stored_file_id}/tags": {
       "handler": "files.update_stored_file_tags",
       "allowed": []
@@ -3490,6 +3884,13 @@
         "writer"
       ]
     },
+    "PUT /api/submission-assignments/{assignment_id}/classification": {
+      "handler": "submission_assignments.put_assignment_classification",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "POST /api/submission-assignments/{assignment_id}/delete": {
       "handler": "submission_assignments.delete_assignment_with_selection",
       "allowed": [
@@ -3539,6 +3940,29 @@
     },
     "POST /api/submission-assignments/{assignment_id}/elements/{element_ref}/restore-withdrawn": {
       "handler": "submission_assignments.restore_withdrawn_element",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/submission-assignments/{assignment_id}/protected-download": {
+      "handler": "submission_assignments.protected_download_assignment_zip",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "DELETE /api/submission-assignments/{assignment_id}/publication": {
+      "handler": "submission_assignments.withdraw_assignment",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/submission-assignments/{assignment_id}/publication": {
+      "handler": "submission_assignments.publish_assignment",
       "allowed": [
         "admin",
         "writer"
@@ -3630,6 +4054,15 @@
     },
     "GET /api/submission-uploads/{upload_id}/files/{file_id}/metadata": {
       "handler": "submission_assignments.get_submission_file_metadata",
+      "allowed": [
+        "admin",
+        "president",
+        "writer",
+        "kassier"
+      ]
+    },
+    "POST /api/submission-uploads/{upload_id}/files/{file_id}/protected-download": {
+      "handler": "submission_assignments.protected_download_submission_file",
       "allowed": [
         "admin",
         "president",
@@ -3856,6 +4289,12 @@
         "admin"
       ]
     },
+    "GET /api/templates/pattern-preview": {
+      "handler": "templates.preview_template_patterns",
+      "allowed": [
+        "admin"
+      ]
+    },
     "POST /api/templates/presets/{preset}": {
       "handler": "templates.create_template_from_preset",
       "allowed": [
@@ -3882,6 +4321,21 @@
       "handler": "templates.patch_template",
       "allowed": [
         "admin"
+      ]
+    },
+    "GET /api/templates/{template_id}/attendance-defaults": {
+      "handler": "event_attendance.get_template_attendance_defaults",
+      "allowed": [
+        "admin",
+        "president",
+        "writer"
+      ]
+    },
+    "PUT /api/templates/{template_id}/attendance-defaults": {
+      "handler": "event_attendance.put_template_attendance_defaults",
+      "allowed": [
+        "admin",
+        "writer"
       ]
     },
     "POST /api/templates/{template_id}/duplicate": {

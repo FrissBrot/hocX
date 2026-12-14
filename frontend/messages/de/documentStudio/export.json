@@ -21,6 +21,7 @@
     },
     "language": "Sprache des Dokuments",
     "languageDefault": "Standardsprache der Organisation",
+    "languageTemplate": "{language} (Sprache der Vorlage)",
     "loadFailed": "Die Exportoptionen konnten nicht geladen werden.",
     "noTemplates": "Für dieses Dokument ist keine veröffentlichte Vorlage verfügbar.",
     "openInStudio": "Im Document Studio öffnen ↗",

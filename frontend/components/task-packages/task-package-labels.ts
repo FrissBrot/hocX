@@ -136,7 +136,8 @@ export function entryLabel(
 }
 
 export function previewDate(value: string | null): string {
-  return formatDate(value) ?? "—";
+  // formatDate liefert bei fehlendem Datum "" (nie null): ohne Datum bleibt die Zelle sonst leer
+  return value ? formatDate(value) : "—";
 }
 
 /** Zweite Zeile «Verantwortlich»: Herkunft je Eintrag (Ämtliliste mit Besetzung oder feste Person). */

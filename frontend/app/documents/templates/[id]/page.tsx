@@ -1,5 +1,5 @@
 import { TemplateDesigner } from "@/components/documents/designer/designer";
-import { MobileDesktopOnly } from "@/components/mobile/areas/mobile-misc";
+import { MobileDesktopOnly } from "@/components/mobile/areas/mobile-desktop-only";
 import { ResponsiveView } from "@/components/mobile/responsive-view";
 import { AppShell } from "@/components/ui/app-shell";
 import { requireSession } from "@/lib/api/server";

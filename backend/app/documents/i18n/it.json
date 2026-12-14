@@ -16,6 +16,7 @@
     "componentInUse": "Il componente è ancora usato in alcuni modelli.",
     "conflict": "Il modello è stato modificato nel frattempo da un’altra persona.",
     "defaultBrand": "Il profilo brand predefinito non può essere archiviato o eliminato.",
+    "exportEncryptionRequired": "I documenti confidenziali possono essere esportati solo cifrati (Excel o ZIP con password).",
     "fontLicense": "Confermate che la vostra organizzazione può usare questo carattere.",
     "fontTooLarge": "I file dei caratteri possono pesare al massimo 8 MB.",
     "infected": "Il file è stato rifiutato dall’antivirus.",
@@ -41,6 +42,7 @@
     "notFound": "L’elemento richiesto non è stato trovato.",
     "permission": "Non hai l’autorizzazione per questo contenuto.",
     "previewOnly": "Queste indicazioni sono consentite solo nell’anteprima.",
+    "previewPdfConfidential": "I contenuti confidenziali non sono disponibili come PDF di anteprima. Crea il PDF e scaricalo cifrato dalla cronologia delle esportazioni.",
     "protocolRequired": "Questo tipo di documento richiede un verbale.",
     "quotaExceeded": "La quota di archiviazione dell’organizzazione è esaurita - il file non è stato salvato.",
     "scanFailed": "Impossibile controllare il file. Riprova più tardi.",
@@ -106,6 +108,9 @@
     "toc": "Indice",
     "todo_table": "Compiti"
   },
+  "calendar": {
+    "confidentialSummary": "Confidenziale – apri in hocX"
+  },
   "chart": {
     "absent": "Assente",
     "amount": "Importo",
@@ -132,7 +137,8 @@
     "todos": "Compiti per stato"
   },
   "classificationMark": {
-    "confidential": "Confidenziale"
+    "confidential": "Confidenziale",
+    "public": "Pubblico"
   },
   "col": {
     "account": "Conto",
@@ -239,6 +245,7 @@
       "mode": "Tipo",
       "month": "Mese",
       "name": "Nome",
+      "note": "Nota",
       "notes": "Note",
       "object_count": "Numero di oggetti",
       "open_decisions": "Decisioni in sospeso",
@@ -253,12 +260,15 @@
       "protocol": "Verbale",
       "read_at": "Letta il",
       "reason": "Motivo",
+      "receipts": "Giustificativi",
       "rejected": "Rifiutati",
       "resolved_at": "Risolta il",
       "revoke_reason": "Motivo della revoca",
       "revoked_at": "Revocato il",
       "role": "Ruolo",
       "roles": "Ruoli nella fonte",
+      "rsvp": "Risposta",
+      "rsvp_at": "Risposta il",
       "rule": "Regola",
       "sent_at": "Inviato il",
       "size_bytes": "Dimensione (byte)",
@@ -295,6 +305,7 @@
       "claude_access_log": "Registro accessi Claude",
       "claude_connections": "Connessioni Claude",
       "dpa_acceptances": "Contratto trattamento dati",
+      "event_attendance": "Presenze agli appuntamenti",
       "events": "Appuntamenti",
       "external_links": "Fonti esterne (MiData, jubla.db, cevi.db)",
       "files": "File caricati",
@@ -350,6 +361,7 @@
         "lists": "Liste",
         "photos": "Foto",
         "protocols": "Verbali",
+        "receipts": "Giustificativi",
         "submissions": "Consegne"
       },
       "missingFiles": "Non inclusi perché non trovati nell’archivio: {count} file.",
@@ -371,7 +383,7 @@
         "uploadItems": "Voci di caricamento",
         "uploads": "Cronologia caricamenti"
       },
-      "withFiles": "Foto, consegne e documenti sono inclusi come file originali nelle cartelle Foto, Consegne e Documenti.",
+      "withFiles": "Foto, consegne, documenti e giustificativi sono inclusi come file originali nelle cartelle Foto, Consegne, Documenti e Giustificativi.",
       "withoutFiles": "Questo export non contiene foto, consegne o documenti (solo tabelle e PDF dei verbali).",
       "yes": "sì"
     },
@@ -612,6 +624,21 @@
       "reauthSubject": "{tenant}: l’importazione di file attende il tuo accesso",
       "reportButton": "Apri rapporto"
     },
+    "confidential": {
+      "button": "Apri in hocX",
+      "intro": "In {tenant} c’è una novità per te riguardante un contenuto confidenziale. Per motivi di protezione dei dati non è riportato in questa e-mail – lo vedi dopo aver effettuato l’accesso a hocX.",
+      "subject": "{tenant}: nuova notifica in hocX"
+    },
+    "events": {
+      "confidentialRow": "Evento confidenziale – i dettagli sono in hocX",
+      "declinedIntro": "Alcune persone hanno disdetto appuntamenti che dirigi in {tenant}. Il motivo lo vedi in hocX solo con il diritto «Registrare le presenze».",
+      "declinedLate": "disdetto in ritardo",
+      "declinedSubject": "{tenant}: nuove disdette ({count})",
+      "openButton": "Apri gli appuntamenti",
+      "rescheduledIntro": "Un appuntamento di {tenant} a cui hai risposto è stato spostato. La tua risposta è stata reimpostata – per favore rispondi di nuovo.",
+      "rescheduledSubject": "{tenant}: appuntamento spostato",
+      "respondButton": "Rispondi"
+    },
     "export": {
       "failed": "Non è stato possibile creare l’esportazione dati. Richiedila di nuovo in hocX in Organizzazione › Protezione dei dati.",
       "openButton": "Apri esportazione",
@@ -691,6 +718,8 @@
       "account": "Account",
       "claude": "Accesso Claude",
       "cloudImport": "Importazione di file",
+      "confidential": "Confidenziale",
+      "events": "Appuntamenti",
       "export": "Esportazione dati",
       "fineIssued": "Nuova multa",
       "fineUpcoming": "Multa in arrivo",
@@ -928,8 +957,11 @@
       "cloudImportDone": "Importazione di file completata",
       "cloudImportFailed": "Importazione di file interrotta",
       "cloudImportReauth": "Accedi di nuovo per continuare l’importazione",
+      "confidential": "Nuova notifica",
       "dpaPublished": "Nuova versione del contratto di trattamento dei dati",
       "emailChanged": "L'e-mail di accesso è stata modificata",
+      "eventsDeclined": "Nuove disdette",
+      "eventsRescheduled": "Appuntamento spostato",
       "exportFailed": "Esportazione non riuscita",
       "exportReady": "La tua esportazione è pronta",
       "incidentClosed": "Incidente di sicurezza chiuso",
@@ -963,6 +995,7 @@
       "sectionDueSoon": "In scadenza tra 3 giorni",
       "sectionNew": "Nuovi compiti",
       "sectionOverdue": "Scaduti da ieri",
+      "sectionReminderManual": "Promemoria: da completare",
       "sectionSubmissionDone": "Consegne completate",
       "subjectNew": "{tenant}: nuovi compiti per te",
       "subjectReminder": "{tenant}: promemoria dei tuoi compiti",

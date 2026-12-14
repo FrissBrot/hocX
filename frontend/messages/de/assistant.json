@@ -1,0 +1,91 @@
+{
+  "button": "Assistent",
+  "buttonAria": "Assistent öffnen ({shortcut})",
+  "panel": {
+    "title": "Assistent",
+    "context": "Hilft auf: {page}",
+    "greeting": "Ich helfe dir bei der Bedienung von hocX: wo du etwas findest, wie etwas geht und warum du etwas nicht siehst.",
+    "examplesLabel": "Beispielfragen",
+    "examples": {
+      "0": "Wie lege ich eine Pendenz an?",
+      "1": "Wo finde ich die Sitzungsvorlagen?",
+      "2": "Warum sehe ich die Finanzen nicht?",
+      "3": "Wie schliesse ich ein Protokoll ab?"
+    },
+    "inputLabel": "Deine Frage",
+    "placeholder": "Frage zur Bedienung von hocX …",
+    "send": "Fragen",
+    "sending": "Sucht in der Hilfe …",
+    "cancel": "Abbrechen",
+    "sendHint": "Enter sendet, Umschalt+Enter macht eine neue Zeile.",
+    "footer": "Sieht keine Inhalte eurer Organisation · Antworten können Fehler enthalten",
+    "you": "Du",
+    "assistant": "Assistent",
+    "conversation": "Unterhaltung",
+    "noHistory": "Die Unterhaltung wird nicht gespeichert und endet beim Neuladen der Seite.",
+    "privacyHint": "Bitte keine Namen oder Inhalte eurer Organisation eintippen."
+  },
+  "answer": {
+    "greeting": "Gern geschehen! Frag mich jederzeit zur Bedienung von hocX.",
+    "refused": "Dabei kann ich nicht helfen. Ich beantworte nur Fragen zur Bedienung von hocX und zur Arbeit eurer Organisation mit hocX, keine Rechts- oder Steuerberatung.",
+    "dataLater": "Fragen zu den Inhalten eurer Organisation kann ich bald beantworten. Bis dahin findest du sie hier:",
+    "noSource": "Dazu finde ich in der hocX-Hilfe nichts.",
+    "sources": "Quellen",
+    "goTo": "Hierhin: {title}",
+    "suggestions": "Passende Seiten",
+    "feedbackLabel": "War das hilfreich?",
+    "feedbackUp": "Hilfreich",
+    "feedbackDown": "Nicht hilfreich",
+    "feedbackThanks": "Danke für die Rückmeldung."
+  },
+  "access": {
+    "title": "Darum siehst du das nicht",
+    "permission": "«{target}» braucht das Recht «{permission}», das deine Rollen nicht haben.",
+    "feature": "«{target}» gehört zur Funktion «{feature}», die im Abo eurer Organisation nicht enthalten ist.",
+    "helpers": "Wer helfen kann: {names}",
+    "noHelpers": "Ein Admin eurer Organisation kann das ändern."
+  },
+  "errors": {
+    "busy": "Der Assistent ist gerade ausgelastet. Bitte versuche es gleich nochmals.",
+    "rateLimited": "Zu viele Fragen in kurzer Zeit. Bitte warte einen Moment.",
+    "tooLong": "Die Frage ist zu lang (höchstens {max, number} Zeichen).",
+    "unavailable": "Der Assistent ist gerade nicht verfügbar.",
+    "provider": "Der Assistent antwortet gerade nicht. Bitte versuche es später nochmals.",
+    "generic": "Das hat nicht geklappt. Bitte versuche es nochmals."
+  },
+  "spotlight": {
+    "done": "Fertig",
+    "notFound": "Das Element ist auf dieser Seite gerade nicht sichtbar."
+  },
+  "search": {
+    "ask": "Assistent fragen: {text}",
+    "askSublabel": "Hilfe zur Bedienung von hocX"
+  },
+  "settings": {
+    "navLabel": "Assistent",
+    "eyebrow": "Organisation",
+    "title": "KI-Assistent",
+    "intro": "Der Assistent hilft Mitgliedern bei der Bedienung von hocX. Er kennt die hocX-Hilfe, zeigt den Weg zur richtigen Seite und erklärt fehlende Rechte.",
+    "docsLink": "Hilfe zum Assistenten",
+    "switchLabel": "Assistent für die Organisation einschalten",
+    "privacyTitle": "Was der Assistent sieht",
+    "privacy": {
+      "0": "Die Frage, den Bereich der Seite und die Sprache. Keine Inhalte eurer Organisation (keine Pendenzen, Protokolle, Personen, Dateien).",
+      "1": "Fragen und Antworten werden nicht gespeichert. hocX zählt nur, wie viele Fragen gestellt wurden.",
+      "2": "Beantwortet wird von einem europäischen KI-Anbieter{provider, select, none {} other { ({provider})}}, ohne Training mit euren Fragen.",
+      "3": "Wer fragen darf, legt das Recht «Assistent nutzen» in den Rollen fest (Standard: alle Rollen)."
+    },
+    "ack": "Ich habe zur Kenntnis genommen, dass Fragen an einen externen KI-Anbieter gehen.",
+    "save": "Speichern",
+    "saved": "Gespeichert.",
+    "saveFailed": "Speichern fehlgeschlagen.",
+    "loadFailed": "Die Einstellungen des Assistenten konnten nicht geladen werden.",
+    "paused": "Der Assistent ist von hocX vorübergehend pausiert.",
+    "reasons": {
+      "not_configured": "Der Assistent ist auf dieser hocX-Installation nicht eingerichtet.",
+      "platform_off": "Der Assistent ist noch nicht freigegeben.",
+      "feature_not_booked": "Der Assistent ist im Abo eurer Organisation nicht enthalten.",
+      "not_in_pilot": "Der Assistent steht zurzeit nur ausgewählten Organisationen zur Verfügung."
+    }
+  }
+}

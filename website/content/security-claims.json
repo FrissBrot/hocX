@@ -1,7 +1,7 @@
 {
   "_hinweis": "Aussagen der öffentlichen Sicherheitsseite (/security) mit Belegen. Quelle für die Seite; geprüft von scripts/check-security-claims.py (CI), das daraus frontend/lib/website/security-claims.generated.json erzeugt. Status: vorhanden (Beleg code/test Pflicht), geplant (planned_version + Register/Runbook), betrieb (Betriebsangabe, Beleg runbook/config/register), grenze (ehrliche Einschränkung). Bei Änderungen an Auth, MFA, Krypto, Backups, RLS oder Hosting im selben Change nachführen (CLAUDE.md, SECURITY-RULES 6). Keine genauen Schwellen, Limits oder internen Hosts nennen.",
-  "version": "1.15.0",
-  "reviewed_at": "2026-12-12",
+  "version": "1.16.0",
+  "reviewed_at": "2026-12-14",
   "repository_url": "https://github.com/FrissBrot/hocX",
   "report_url": "https://github.com/FrissBrot/hocX/security/advisories/new",
   "repository": [
@@ -2165,6 +2165,37 @@
       ]
     },
     {
+      "id": "MT-PLANNED-ASSISTANT",
+      "section": "mandanten",
+      "slot": "planned",
+      "status": "geplant",
+      "planned_version": "1.17",
+      "title": {
+        "de": "KI-Assistent für die Bedienung, ohne Ihre Daten",
+        "en": "AI assistant for using hocX, without your data",
+        "fr": "Assistant IA pour l’utilisation, sans vos données",
+        "it": "Assistente IA per l’uso, senza i vostri dati"
+      },
+      "text": {
+        "de": "Ein Assistent für die Bedienung von hocX ist vorbereitet, aber ausgeschaltet. Er soll nur einen europäischen Anbieter nutzen, keine Inhalte Ihrer Organisation sehen und weder Fragen noch Antworten speichern. Eingeschaltet wird er erst nach schriftlicher Bestätigung des Anbieters, und auch dann nur, wenn Ihre Organisation ihn selbst einschaltet.",
+        "en": "An assistant for using hocX is prepared but switched off. It is to use a European provider only, see none of your organisation’s content and store neither questions nor answers. It will only be switched on after written confirmation from the provider, and even then only if your organisation turns it on itself.",
+        "fr": "Un assistant pour l’utilisation de hocX est préparé mais désactivé. Il doit utiliser uniquement un prestataire européen, ne voir aucun contenu de votre organisation et n’enregistrer ni questions ni réponses. Il ne sera activé qu’après confirmation écrite du prestataire, et seulement si votre organisation l’active elle-même.",
+        "it": "Un assistente per l’uso di hocX è pronto ma disattivato. Dovrà usare solo un fornitore europeo, non vedere alcun contenuto della vostra organizzazione e non salvare né domande né risposte. Sarà attivato solo dopo una conferma scritta del fornitore, e anche allora solo se la vostra organizzazione lo attiva da sé."
+      },
+      "evidence": [
+        {
+          "type": "register",
+          "path": "security-audit/REGISTER.md",
+          "symbol": "AI-01"
+        },
+        {
+          "type": "runbook",
+          "path": "docs-site/docs/benutzer/assistent.md",
+          "symbol": "standardmässig aus"
+        }
+      ]
+    },
+    {
       "id": "MT-LEAD",
       "section": "mandanten",
       "slot": "lead",
@@ -2497,6 +2528,94 @@
       ]
     },
     {
+      "id": "MT-D-ABSENCE-REASONS",
+      "section": "mandanten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Abmeldegründe von Terminen (zum Beispiel Krankheit) liegen getrennt von der Anwesenheit. Sie sehen nur die Person selbst und wer die Anwesenheit des Termins erfasst; sie erscheinen nie im Protokoll, im PDF, in der Statistik, im Kalender, in Mitteilungen oder über die Claude-Verbindung, und die Notiz wird nach einer Frist automatisch gelöscht",
+        "en": "Reasons for declining an event (for example illness) are stored separately from attendance. Only the person and whoever records the event's attendance can see them; they never appear in minutes, PDFs, statistics, calendars, notifications or via the Claude connection, and the note is deleted automatically after a set period",
+        "fr": "Les motifs d’excuse pour un rendez-vous (par exemple une maladie) sont stockés séparément des présences. Seuls la personne et ceux qui saisissent les présences du rendez-vous les voient ; ils n’apparaissent jamais dans le procès-verbal, le PDF, les statistiques, le calendrier, les notifications ou via la connexion Claude, et la note est supprimée automatiquement après un délai",
+        "it": "I motivi di disdetta di un appuntamento (ad esempio una malattia) sono salvati separatamente dalle presenze. Li vedono solo la persona e chi registra le presenze dell’appuntamento; non compaiono mai nel verbale, nel PDF, nelle statistiche, nel calendario, nelle notifiche o tramite la connessione Claude, e la nota viene cancellata automaticamente dopo un termine"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/models/entities.py",
+          "symbol": "class EventAttendanceReason"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_event_attendance.py",
+          "test": "test_decline_in_deadline_prefills_excused_and_hides_reason_from_others"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_event_attendance.py",
+          "test": "test_reason_never_leaves_attendance_views"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_event_attendance.py",
+          "test": "test_mail_items_and_render_never_carry_the_reason"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_event_attendance.py",
+          "test": "test_settings_and_purge"
+        }
+      ]
+    },
+    {
+      "id": "MT-D-READING-CIRCLE-SOURCES",
+      "section": "mandanten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Lesekreise können ihre Mitglieder aus einer Liste übernehmen. Die Bindung legt nur an, wer Lesekreise verwaltet. Wer eine solche Liste bearbeitet, braucht eine mit dem zweiten Faktor bestätigte Sitzung, kann sich nicht selbst in einen Kreis eintragen und keine grossen Gruppen auf einmal hinzufügen. Jede Änderung der Mitglieder wird protokolliert und den Verwaltenden gemeldet; eine gebundene Liste lässt sich nicht löschen; beim Abschluss eines Protokolls hält hocX fest, wer aus der Liste dazugehört, spätere Listenänderungen öffnen abgeschlossene Protokolle nicht für neue Personen",
+        "en": "Reading circles can take their members from a list. Only people who manage reading circles can set up the link. Anyone editing such a list needs a session confirmed with a second factor, cannot add themselves to a circle and cannot add large groups at once. Every change of members is logged and reported to the managers; a linked list cannot be deleted; when minutes are completed, hocX records who belongs to the circle via the list, and later list changes do not open completed minutes to new people",
+        "fr": "Les cercles de lecture peuvent reprendre leurs membres d’une liste. Seules les personnes qui gèrent les cercles de lecture peuvent créer ce lien. Quiconque modifie une telle liste a besoin d’une session confirmée par un second facteur, ne peut pas s’ajouter lui-même à un cercle ni ajouter de grands groupes d’un coup. Chaque changement de membres est journalisé et signalé aux gestionnaires ; une liste liée ne peut pas être supprimée ; à la clôture, hocX fige les membres issus de la liste pour ce procès-verbal",
+        "it": "Le cerchie di lettura possono riprendere i loro membri da una lista. Solo chi gestisce le cerchie di lettura può creare il collegamento. Chi modifica una tale lista ha bisogno di una sessione confermata con un secondo fattore, non può aggiungersi da solo a una cerchia né aggiungere grandi gruppi in una volta. Ogni modifica dei membri viene registrata e segnalata a chi gestisce; una lista collegata non si può eliminare; alla conclusione di un verbale hocX fissa chi fa parte della cerchia tramite la lista, e le modifiche successive della lista non aprono i verbali conclusi a nuove persone"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/services/circle_source_service.py",
+          "symbol": "def guard_list_change"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/services/circle_source_service.py",
+          "symbol": "def require_bound_list_proof"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_circle_sources.py",
+          "test": "test_self_enrollment_is_blocked_without_circle_right"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_circle_sources.py",
+          "test": "test_bound_list_needs_mfa_proof_unbound_does_not"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_circle_sources.py",
+          "test": "test_foreign_list_circle_and_source_are_not_found"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/services/circle_freeze.py",
+          "symbol": "def freeze_protocol"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_circle_freeze.py",
+          "test": "test_close_freezes_list_members_and_later_list_changes_do_not_reach_back"
+        }
+      ]
+    },
+    {
       "id": "MT-D-PROTOCOL-CLASSIFICATION",
       "section": "mandanten",
       "slot": "detail",
@@ -2536,10 +2655,10 @@
       "slot": "detail",
       "status": "vorhanden",
       "text": {
-        "de": "Vertrauliche Inhalte verlassen hocX nicht über Wege ohne Anmeldung: Freigabe-Links, Kalender-Abos und die Claude-Verbindung zeigen höchstens die Stufe «intern» – geprüft beim Anlegen und bei jedem Abruf. Vorschauen im Browser werden ebenfalls bei jedem Abruf neu geprüft",
-        "en": "Confidential content does not leave hocX through channels without login: share links, calendar subscriptions and the Claude connection show at most the level «internal» – checked on creation and on every request. Previews in the browser are also checked again on every request",
-        "fr": "Les contenus confidentiels ne quittent pas hocX par des voies sans connexion : les liens de partage, les abonnements de calendrier et la connexion Claude affichent au plus le niveau « interne » – vérifié à la création et à chaque accès. Les aperçus dans le navigateur sont eux aussi revérifiés à chaque accès",
-        "it": "I contenuti confidenziali non lasciano hocX attraverso canali senza accesso: link di condivisione, abbonamenti al calendario e la connessione Claude mostrano al massimo il livello «interno» – verificato alla creazione e a ogni richiesta. Anche le anteprime nel browser vengono verificate di nuovo a ogni richiesta"
+        "de": "Vertrauliche Inhalte verlassen hocX nicht über Wege ohne Anmeldung: Freigabe-Links, Abgabe-Links und persönliche Abgabe-Links, Kalender-Abos, mit Partner-Organisationen geteilte Alben und die Claude-Verbindung zeigen höchstens die Stufe «intern» – geprüft beim Anlegen und bei jedem Abruf, für Abgabe-Links zusätzlich in der Datenbank. Vorschauen im Browser werden ebenfalls bei jedem Abruf neu geprüft. Für die Claude-Verbindung hält zusätzlich die Datenbank die Grenze bei Dateien",
+        "en": "Confidential content does not leave hocX through channels without login: share links, submission links and personal submission links, calendar subscriptions, albums shared with partner organisations and the Claude connection show at most the level «internal» – checked on creation and on every request, for submission links also in the database. Previews in the browser are also checked again on every request. For the Claude connection the database additionally enforces the limit for files",
+        "fr": "Les contenus confidentiels ne quittent pas hocX par des voies sans connexion : les liens de partage, les liens de remise et liens personnels de remise, les abonnements de calendrier, les albums partagés avec des organisations partenaires et la connexion Claude affichent au plus le niveau « interne » – vérifié à la création et à chaque accès, pour les liens de remise aussi dans la base de données. Les aperçus dans le navigateur sont eux aussi revérifiés à chaque accès. Pour la connexion Claude, la base de données applique en plus la limite aux fichiers",
+        "it": "I contenuti confidenziali non lasciano hocX attraverso canali senza accesso: link di condivisione, link di consegna e link personali di consegna, abbonamenti al calendario, album condivisi con organizzazioni partner e la connessione Claude mostrano al massimo il livello «interno» – verificato alla creazione e a ogni richiesta, per i link di consegna anche nella banca dati. Anche le anteprime nel browser vengono verificate di nuovo a ogni richiesta. Per la connessione Claude la banca dati applica inoltre il limite ai file"
       },
       "evidence": [
         {
@@ -2571,6 +2690,290 @@
           "type": "test",
           "path": "backend/tests/test_public_exit_classification.py",
           "test": "test_every_exit_declares_a_cap_of_at_most_internal"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_file_classification.py",
+          "test": "test_partner_never_sees_a_confidential_album_or_photo"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_file_classification.py",
+          "test": "test_abgabebox_role_never_sees_a_confidential_assignment"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_connector_db_role.py",
+          "test": "test_connector_role_never_reads_a_confidential_file"
+        }
+      ]
+    },
+    {
+      "id": "MT-D-FILE-CLASSIFICATION",
+      "section": "mandanten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Dateien, Fotos, Alben und Abgaben tragen eine Stufe (intern oder vertraulich). Vertrauliche Dateien und Fotos sehen nur Personen, deren Rolle «vertraulich» sieht und deren Sitzung mit dem zweiten Faktor bestätigt ist – in Liste, Vorschau, Download, Suche und Übersicht nach derselben Regel. Eingereichte Dateien erben die Stufe ihrer Abgabe, ein vertrauliches Foto macht sein Protokoll beim Abschliessen vertraulich. Herabstufen verlangt Begründung und erneute Bestätigung und wird protokolliert. Die Stufe ist eine Zugriffsregel, keine Verschlüsselung",
+        "en": "Files, photos, albums and submissions carry a level (internal or confidential). Confidential files and photos are only seen by people whose role sees «confidential» and whose session is confirmed with a second factor – in lists, previews, downloads, search and overviews by the same rule. Submitted files inherit the level of their submission; a confidential photo makes its minutes confidential when they are closed. Lowering the level requires a reason and a fresh confirmation and is logged. The level is an access rule, not encryption",
+        "fr": "Fichiers, photos, albums et remises portent un niveau (interne ou confidentiel). Le confidentiel n’est vu que par les personnes dont le rôle voit « confidentiel » et dont la session est confirmée par un second facteur – liste, aperçu, téléchargement, recherche et vues d’ensemble suivent la même règle. Les fichiers remis héritent du niveau de leur remise ; une photo confidentielle rend son procès-verbal confidentiel à la clôture. L’abaissement exige justification et nouvelle confirmation, journalisées. C’est une règle d’accès, pas un chiffrement",
+        "it": "File, foto, album e consegne hanno un livello (interno o confidenziale). I file e le foto confidenziali li vedono solo persone il cui ruolo vede «confidenziale» e la cui sessione è confermata con un secondo fattore – in elenco, anteprima, download, ricerca e panoramica con la stessa regola. I file consegnati ereditano il livello della loro consegna; una foto confidenziale rende confidenziale il suo verbale alla chiusura. Abbassare il livello richiede motivazione e nuova conferma, registrate. È una regola di accesso, non una cifratura"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/services/content_access.py",
+          "symbol": "def stored_file_app_clause"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/services/file_classification.py",
+          "symbol": "def file_allows"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_file_classification.py",
+          "test": "test_confidential_photo_only_for_confidential_clearance_with_mfa"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_file_classification.py",
+          "test": "test_raise_only_up_to_own_clearance_and_lower_needs_a_reason"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_file_classification.py",
+          "test": "test_abgabe_files_inherit_the_level_of_their_assignment"
+        }
+      ]
+    },
+    {
+      "id": "MT-D-EVENT-CLASSIFICATION",
+      "section": "mandanten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Termine tragen eine Stufe (intern oder vertraulich). Vertrauliche Termine sehen nur Personen, deren Rolle «vertraulich» sieht und deren Sitzung mit dem zweiten Faktor bestätigt ist – in Terminliste, Kalender, Übersicht und Anwesenheit nach einer Regel. Kalender-Abo und CalDAV zeigen sie nur als neutralen Block ohne Titel und Ort, E-Mails nur mit Link; die Claude-Verbindung und Abgabe-Links nie (auch in der Datenbank). Herabstufen verlangt Begründung und erneute Bestätigung und wird protokolliert",
+        "en": "Events carry a level (internal or confidential). Confidential events are only seen by people whose role sees «confidential» and whose session is confirmed with a second factor – in the event list, calendar, overview and attendance by one rule. Calendar subscriptions and CalDAV show them only as a neutral block without title and location, e-mails only with a link; the Claude connection and submission links never (also enforced in the database). Lowering the level requires a reason and a fresh confirmation and is logged",
+        "fr": "Les événements portent un niveau (interne ou confidentiel). Les événements confidentiels ne sont vus que par les personnes dont le rôle voit « confidentiel » et dont la session est confirmée par un second facteur – liste, calendrier, vue d’ensemble et présences suivent une règle. Abonnements de calendrier et CalDAV ne les montrent que comme bloc neutre sans titre ni lieu, les e-mails seulement avec un lien ; la connexion Claude et les liens de remise jamais (aussi dans la base de données). L’abaissement exige justification et nouvelle confirmation, journalisées",
+        "it": "Gli eventi hanno un livello (interno o confidenziale). Gli eventi confidenziali li vedono solo persone il cui ruolo vede «confidenziale» e la cui sessione è confermata con un secondo fattore – in elenco, calendario, panoramica e presenze con una regola. Abbonamenti al calendario e CalDAV li mostrano solo come blocco neutro senza titolo e luogo, le e-mail solo con un link; la connessione Claude e i link di consegna mai (anche nella banca dati). Abbassare il livello richiede motivazione e nuova conferma, registrate"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/services/event_visibility.py",
+          "symbol": "class EventReadScope"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_event_classification.py",
+          "test": "test_event_list_and_single_routes_hide_confidential_events"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_event_classification.py",
+          "test": "test_raise_and_lower_with_rules_and_audit"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_event_classification.py",
+          "test": "test_every_place_that_loads_events_uses_the_rule_or_is_reviewed"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/services/event_visibility.py",
+          "symbol": "def event_feed_scope"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_event_classification.py",
+          "test": "test_feed_shows_confidential_events_only_as_neutral_block"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_event_classification.py",
+          "test": "test_attendance_mails_and_inbox_hide_confidential_content"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_event_classification.py",
+          "test": "test_connector_role_never_sees_confidential_events"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_event_classification.py",
+          "test": "test_restrictive_policy_on_event_per_runtime_role"
+        }
+      ]
+    },
+    {
+      "id": "MT-D-NOTIFY-CLASSIFICATION",
+      "section": "mandanten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "E-Mails sind ein Kanal ohne zweiten Faktor: betrifft eine Mitteilung etwas Vertrauliches (Aufgabe, Busse, Abgabe, Termin), enthält sie nur einen neutralen Hinweis und den Link in hocX – ohne Titel, Namen, Betrag oder Datum. Dieselbe Regel gilt für die Benachrichtigungen in hocX: beim Anlegen, beim Anzeigen und nach dem Hochstufen ohne Titel und Inhalt. Jede Mitteilungsart ist mit ihrer Stufe erfasst; eine neue Art ohne Eintrag lässt die Prüfung scheitern. Die Fotosuche findet nichts über Titel vertraulicher Protokolle, Abgaben, Alben und Termine",
+        "en": "E-mail is a channel without a second factor: if a notification concerns something confidential (task, fine, submission, event), it contains only a neutral note and the link to hocX – no title, name, amount or date. The same rule applies to notifications inside hocX: when created, when displayed and after a level is raised, without title and content. Every kind of notification is registered with its level; a new kind without an entry fails the check. The photo search finds nothing by titles of confidential minutes, submissions, albums and events",
+        "fr": "L’e-mail est un canal sans second facteur : si une notification concerne un contenu confidentiel (tâche, amende, remise, événement), elle ne contient qu’une indication neutre et le lien vers hocX – sans titre, nom, montant ni date. Même règle pour les notifications dans hocX : à la création, à l’affichage et après un relèvement, sans titre ni contenu. Chaque type de notification est répertorié avec son niveau ; un nouveau type sans entrée fait échouer la vérification. La recherche de photos ne trouve rien via des titres confidentiels",
+        "it": "L’e-mail è un canale senza secondo fattore: se una notifica riguarda un contenuto confidenziale (compito, multa, consegna, evento), contiene solo un’indicazione neutra e il link a hocX – senza titolo, nome, importo o data. Stessa regola per le notifiche in hocX: alla creazione, alla visualizzazione e dopo un innalzamento, senza titolo né contenuto. Ogni tipo di notifica è registrato con il suo livello; un nuovo tipo senza voce fa fallire il controllo. La ricerca di foto non trova nulla tramite titoli confidenziali"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/services/notification_classification.py",
+          "symbol": "def notification_levels"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/services/notification_classification.py",
+          "symbol": "def mask_for_read"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_notification_classification.py",
+          "test": "test_every_kind_carries_a_level_or_says_why_not"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_notification_classification.py",
+          "test": "test_confidential_todo_mail_has_only_a_neutral_text_and_the_link"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_notification_classification.py",
+          "test": "test_reading_masks_old_copies_without_writing"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_notification_classification.py",
+          "test": "test_raising_the_protocol_neutralizes_stored_copies"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_notification_classification.py",
+          "test": "test_photo_search_text_drops_confidential_protocol_titles"
+        }
+      ]
+    },
+    {
+      "id": "MT-D-CONFIDENTIAL-DOWNLOAD",
+      "section": "mandanten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Vertrauliche Dateien, PDFs und ZIP-Archive lassen sich über hocX nur verschlüsselt speichern: als PDF oder ZIP mit einem Passwort, das die Person beim Herunterladen festlegt (AES-256, etablierte Bibliotheken). hocX speichert und protokolliert das Passwort nicht. Ansehen im Browser bleibt für berechtigte Personen möglich. Die öffentliche Echtheitsprüfung bestätigt bei vertraulichen Dokumenten nur die Echtheit, ohne Titel, Status, Version oder Datum",
+        "en": "Confidential files, PDFs and ZIP archives can only be saved from hocX encrypted: as a PDF or ZIP with a password the person sets when downloading (AES-256, established libraries). hocX neither stores nor logs the password. Viewing in the browser remains possible for authorised people. The public authenticity check confirms only authenticity for confidential documents, without title, status, version or date",
+        "fr": "Les fichiers, PDF et archives ZIP confidentiels ne s’enregistrent depuis hocX que chiffrés : en PDF ou ZIP avec un mot de passe choisi au téléchargement (AES-256, bibliothèques éprouvées). hocX n’enregistre ni ne journalise le mot de passe. La consultation dans le navigateur reste possible pour les personnes autorisées. La vérification d’authenticité publique ne confirme que l’authenticité des documents confidentiels, sans titre, statut, version ni date",
+        "it": "File, PDF e archivi ZIP confidenziali si salvano da hocX solo cifrati: come PDF o ZIP con una password scelta al download (AES-256, librerie consolidate). hocX non salva né registra la password. La visualizzazione nel browser resta possibile per le persone autorizzate. La verifica di autenticità pubblica conferma per i documenti confidenziali solo l’autenticità, senza titolo, stato, versione o data"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/services/protected_download.py",
+          "symbol": "def gate"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_classification_protection.py",
+          "test": "test_confidential_file_is_not_served_plain"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_classification_protection.py",
+          "test": "test_pdf_with_password_opens_only_with_the_password"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_classification_protection.py",
+          "test": "test_password_is_never_echoed"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_classification_protection.py",
+          "test": "test_verify_confirms_only_authenticity_for_confidential_documents"
+        }
+      ]
+    },
+    {
+      "id": "MT-D-CLASSIFICATION-LOWERING",
+      "section": "mandanten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Eine Stufe senken – bei Protokollen, Dateien, Alben, Abgaben und Terminen nach derselben Regel – braucht das Bearbeiten-Recht, eine Begründung und eine frische Bestätigung mit dem zweiten Faktor. Jede Änderung der Stufe wird mit Begründung protokolliert",
+        "en": "Lowering a level – for minutes, files, albums, submissions and events under the same rule – requires the edit permission, a reason and a fresh confirmation with the second factor. Every change of level is logged with its reason",
+        "fr": "Abaisser un niveau – pour procès-verbaux, fichiers, albums, remises et événements selon la même règle – exige le droit de modification, une justification et une confirmation récente par le second facteur. Chaque changement de niveau est journalisé avec sa justification",
+        "it": "Abbassare un livello – per verbali, file, album, consegne ed eventi con la stessa regola – richiede il permesso di modifica, una motivazione e una conferma recente con il secondo fattore. Ogni cambio di livello viene registrato con la motivazione"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/services/classification_change.py",
+          "symbol": "def ensure_lowering_allowed"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_classification_protection.py",
+          "test": "test_every_lowering_route_uses_the_one_rule"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_classification_protection.py",
+          "test": "test_lowering_checks_reason_before_mfa_and_step_up"
+        }
+      ]
+    },
+    {
+      "id": "MT-D-CLASSIFICATION-PUBLISH",
+      "section": "mandanten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Die Stufe «öffentlich» allein gibt nichts frei: Ausserhalb von hocX erscheint ein Inhalt nur, wenn er zusätzlich bewusst veröffentlicht ist – mit Bearbeiten-Recht, Recht für öffentliche Freigaben, frischer Bestätigung mit dem zweiten Faktor und Audit. Höhere Stufe zieht zurück (in der Datenbank durchgesetzt); beim Abschluss prüft hocX den Inhalt veröffentlichter Protokolle neu, zieht bei Bedarf zurück und meldet es. Abgeschlossene Protokolle erhalten ein neues PDF mit Vermerk «Öffentlich», das alte bleibt prüfbar",
+        "en": "The level “public” alone releases nothing: content only appears outside hocX if it has also been deliberately published – with the edit permission, the permission for public sharing, a fresh second-factor confirmation and an audit entry. A higher level withdraws it (enforced in the database); on closing, hocX re-checks published protocols and withdraws and reports if needed. Closed protocols get a new PDF marked “Public”; the old one stays verifiable",
+        "fr": "Le niveau « public » seul ne libère rien : un contenu n’apparaît hors de hocX que s’il a en plus été publié délibérément – avec le droit de modification, le droit de partage public, une confirmation récente par le second facteur et une entrée d’audit. Un niveau plus élevé le retire (appliqué dans la base de données) ; à la clôture, hocX revérifie les procès-verbaux publiés, retire et signale si nécessaire. Un procès-verbal clôturé reçoit un nouveau PDF « Public » ; l’ancien reste vérifiable",
+        "it": "Il livello «pubblico» da solo non rilascia nulla: un contenuto appare fuori da hocX solo se è stato anche pubblicato deliberatamente – con il permesso di modifica, il permesso di condivisione pubblica, una conferma recente con il secondo fattore e una voce di audit. Un livello più alto lo ritira (applicato nel database); alla chiusura hocX ricontrolla i verbali pubblicati, ritira e segnala se necessario. I verbali chiusi ricevono un nuovo PDF «Pubblico»; il precedente resta verificabile"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/services/publication.py",
+          "symbol": "def publish"
+        },
+        {
+          "type": "code",
+          "path": "backend/alembic/versions/1250_classification_publish.py",
+          "symbol": "hocx_publication_guard"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_classification_publication.py",
+          "test": "test_public_channel_needs_level_zero_and_publication"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_classification_publication.py",
+          "test": "test_raising_the_level_always_withdraws"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_classification_publication.py",
+          "test": "test_a_public_channel_exit_must_check_publication"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/services/publication.py",
+          "symbol": "def withdraw_for_content"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_classification_publication.py",
+          "test": "test_closing_withdraws_a_publication_when_the_content_is_not_public"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_classification_publication.py",
+          "test": "test_closed_protocol_gets_a_new_public_pdf_and_the_old_one_stays_verifiable"
         }
       ]
     },
@@ -3583,7 +3986,7 @@
       "section": "daten",
       "slot": "planned",
       "status": "geplant",
-      "planned_version": "1.16",
+      "planned_version": "1.17",
       "title": {
         "de": "Unveränderliche Sicherungen und Umzug zwischen Zielen",
         "en": "Immutable backups and moving between targets",

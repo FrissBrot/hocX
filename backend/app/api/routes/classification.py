@@ -28,7 +28,7 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.auth_security.action_confirm import ActionConfirmation, action_confirmation
-from app.auth_security.step_up import ADMIN, MFA, require_recent_auth
+from app.auth_security.step_up import ADMIN, require_recent_auth
 from app.core.db import get_db
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_permission
@@ -39,9 +39,11 @@ from app.schemas.classification import (
     ClassificationPolicyRead,
     ClassificationPolicyUpdate,
     ProtocolClassificationRead,
+    PublicationRead,
+    PublicationRequest,
     ProtocolClassificationUpdate,
 )
-from app.services import content_access, protocol_classification, public_id_service, role_service
+from app.services import classification_change, content_access, protocol_classification, public_id_service, publication, role_service
 from app.services.access_service import AccessService
 from app.services.audit_service import AuditService
 
@@ -135,14 +137,8 @@ def put_protocol_classification(
     protocol = _readable_protocol(db, user, protocol_id)
     lowering = payload.classification < int(protocol.classification)
     if lowering:
-        # Herabstufen (Entscheid: Step-up für Herabstufen): nur in einer Sitzung mit MFA-Nachweis
-        # und mit frischer Bestätigung durch den zweiten Faktor
-        if not user.mfa_verified:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail={"code": "classification_mfa_required", "message": "Herabstufen nur mit zweitem Faktor"},
-            )
-        require_recent_auth(user, kind=MFA, action="protocol.classification_lower")
+        # Herabstufen: Begründung, Sitzung mit MFA-Nachweis, Step-up - eine Regel für alle Arten (K8)
+        classification_change.ensure_lowering_allowed(user, action="protocol.classification_lower", reason=payload.reason)
     # Zeile sperren bis zum Commit: ein gleichzeitiger Abschluss ändert sonst die Stufe eines
     # gerade abgeschlossenen Protokolls (Vermerk im PDF stimmte nicht mehr)
     db.execute(select(Protocol).where(Protocol.id == protocol.id).with_for_update().execution_options(populate_existing=True))
@@ -153,14 +149,53 @@ def put_protocol_classification(
         raise HTTPException(status_code=exc.status, detail={"code": exc.code, "message": exc.code}) from exc
     if before != after:
         audit.log(
-            db, action="protocol.classification_lowered" if lowering else "protocol.classification_raised", actor=user,
+            db, action=classification_change.audit_action("protocol", lowering), actor=user,
             entity_type="protocol", entity_id=protocol.id,
-            details={"from": before, "to": after, **({"reason": (payload.reason or "").strip()} if lowering else {})},
+            details=classification_change.audit_details(before, after, lowering=lowering, reason=payload.reason),
             commit=False,
         )
     db.commit()
     db.refresh(protocol)
     return _info(db, user, protocol)
+
+
+def _locked_protocol(db: Session, user: CurrentUser, protocol_id: uuid.UUID) -> Protocol:
+    protocol = _readable_protocol(db, user, protocol_id)
+    db.execute(select(Protocol).where(Protocol.id == protocol.id).with_for_update().execution_options(populate_existing=True))
+    return protocol
+
+
+@router.post("/protocols/{protocol_id}/publication", response_model=PublicationRead)
+def publish_protocol(
+    protocol_id: uuid.UUID, payload: PublicationRequest, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
+):
+    """Protokoll veröffentlichen (K9): Stufe «öffentlich» + ``published_at`` - die Schnittstelle für
+    ein späteres hocX CMS. meetings.edit und sharing.public; Regeln in ``services/publication.py``.
+    Abgeschlossene Protokolle bekommen eine neue PDF-Fassung mit Vermerk «Öffentlich» (K9-Zusatz)."""
+    require_permission(user, P.MEETINGS_EDIT)
+    require_permission(user, P.SHARING_PUBLIC)
+    protocol = _locked_protocol(db, user, protocol_id)
+    changed = publication.publish(db, user, "protocol", [protocol], reason=payload.reason)
+    if changed and protocol.status == protocol_classification.FINAL_PROTOCOL_STATUS:
+        # Abgeschlossen (K9-Zusatz): neue PDF-Fassung mit Vermerk «Öffentlich» als Auftrag für den
+        # job-worker; enqueue committet Veröffentlichung und Auftrag gemeinsam
+        from app.services import document_render_jobs
+
+        document_render_jobs.enqueue_protocol_pdf(db, protocol=protocol, after_change=True)
+    db.commit()
+    db.refresh(protocol)
+    return PublicationRead(**publication.state(protocol).__dict__)
+
+
+@router.delete("/protocols/{protocol_id}/publication", response_model=PublicationRead)
+def withdraw_protocol(protocol_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Veröffentlichung zurückziehen (K9): leert ``published_at``; die Stufe bleibt."""
+    require_permission(user, P.MEETINGS_EDIT)
+    protocol = _locked_protocol(db, user, protocol_id)
+    publication.withdraw(db, user, "protocol", [protocol])
+    db.commit()
+    db.refresh(protocol)
+    return PublicationRead(**publication.state(protocol).__dict__)
 
 
 @router.get("/classification/deviations", response_model=list[ClassificationDeviationRead])

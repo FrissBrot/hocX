@@ -1,6 +1,6 @@
 import { SVGProps } from "react";
 
-export type ActionIconKey = "edit" | "delete" | "close" | "add" | "copy" | "upload" | "download" | "link" | "hide" | "postpone" | "lock" | "list" | "grid" | "history" | "chevronDown" | "chevronRight" | "device" | "folder" | "reverse" | "protocol" | "task" | "calendar" | "check" | "eyedropper" | "image";
+export type ActionIconKey = "edit" | "delete" | "close" | "add" | "copy" | "upload" | "download" | "link" | "hide" | "postpone" | "lock" | "list" | "grid" | "history" | "chevronDown" | "chevronRight" | "device" | "folder" | "reverse" | "protocol" | "task" | "calendar" | "check" | "eyedropper" | "image" | "receipt";
 
 type IconProps = Omit<SVGProps<SVGSVGElement>, "viewBox" | "fill">;
 
@@ -110,6 +110,13 @@ const ICONS: Record<ActionIconKey, (props: IconProps) => React.ReactElement> = {
   add: (props) => (
     <Icon {...props}>
       <path d="M12 5v14M5 12h14" />
+    </Icon>
+  ),
+  // Beleg an einer Buchung (1.16): Quittung mit gezacktem Rand
+  receipt: (props) => (
+    <Icon {...props}>
+      <path d="M6 3.5h12v17l-2-1.3-2 1.3-2-1.3-2 1.3-2-1.3-2 1.3z" />
+      <path d="M9 8h6M9 11.5h6M9 15h3.5" />
     </Icon>
   ),
   upload: (props) => (

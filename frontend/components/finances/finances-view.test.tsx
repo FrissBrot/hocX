@@ -4,7 +4,11 @@ import { FinancesView } from "./finances-view";
 import type { FinanceAccount, FinanceTransaction } from "@/types/api";
 
 const fetchMock = vi.fn();
-vi.mock("@/lib/api/client", () => ({ browserApiFetch: (...args: unknown[]) => fetchMock(...args) }));
+vi.mock("@/lib/api/client", () => ({
+  browserApiBaseUrl: "",
+  LONG_RUNNING_TIMEOUT_MS: 1000,
+  browserApiFetch: (...args: unknown[]) => fetchMock(...args),
+}));
 vi.mock("@/contexts/confirm-context", () => ({ useConfirm: () => vi.fn() }));
 const toastMock = vi.fn();
 vi.mock("@/contexts/toast-context", () => ({ useToast: () => toastMock }));
@@ -153,5 +157,59 @@ describe("Storno nach dem Abschluss (1.13)", () => {
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(`/api/finance/accounts/${account.id}/transactions`, expect.objectContaining({ method: "POST" })));
     const call = fetchMock.mock.calls.find(([, options]) => options?.method === "POST");
     expect(JSON.parse(call![1].body)).toMatchObject({ amount: -12.5, category_id: "cat-material" });
+  });
+});
+
+describe("Termin an der Buchung (1.16)", () => {
+  const camp = { ...expense, id: "tx-2", description: "Lagerhaus", event_id: "ev-1", event_title: "Sommerlager", event_date: "2026-07-08" };
+  const hidden = { ...expense, id: "tx-3", description: "Geheim", event_id: "ev-2", event_title: null, event_date: null };
+
+  it("zeigt den Termin als Link zur Abrechnung, einen nicht sichtbaren nur als Hinweis", async () => {
+    fetchMock.mockImplementation((url: string) => Promise.resolve(url === "/api/finance/accounts" ? [account] : url.includes("/transactions") ? [camp, hidden] : null));
+    render(<FinancesView initialAccounts={[account]} currency="CHF" canWrite />);
+    const link = await screen.findByRole("link", { name: /Sommerlager/ });
+    expect(link).toHaveAttribute("href", "/finances/events/ev-1");
+    expect(screen.getByText("Termin nicht sichtbar")).toBeInTheDocument();
+  });
+
+  it("sendet den Termin beim Bearbeiten nur, wenn er geändert wurde", async () => {
+    await openForm([camp]);
+    fireEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
+    await screen.findByText("Lagerhaus");
+    fireEvent.click(screen.getAllByRole("button", { name: "Bearbeiten" }).at(-1)!);
+    fireEvent.click(screen.getByRole("button", { name: "Aktualisieren" }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/finance/transactions/tx-2", expect.objectContaining({ method: "PATCH" })));
+    const call = fetchMock.mock.calls.find(([, options]) => options?.method === "PATCH");
+    expect(JSON.parse(call![1].body)).not.toHaveProperty("event_id");
+  });
+});
+
+describe("Belege (1.16)", () => {
+  it("erfasst eine Buchung aus einem Beleg und lädt ihn nach dem Speichern hoch", async () => {
+    fetchMock.mockImplementation((url: string, options?: { method?: string }) => {
+      if (url === "/api/finance/accounts") return Promise.resolve([account]);
+      if (options?.method === "POST" && url.endsWith("/receipts")) return Promise.resolve({ created: [], rejected: [] });
+      if (options?.method === "POST") return Promise.resolve({ ...expense, id: "tx-new" });
+      return Promise.resolve([]);
+    });
+    const { container } = render(<FinancesView initialAccounts={[account]} canWrite />);
+    fireEvent.click(screen.getByRole("button", { name: /Vereinskasse/ }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(screen.getByRole("button", { name: "Aus Beleg erfassen" })).toBeInTheDocument();
+    const picker = container.querySelector<HTMLInputElement>(".finance-main-actions input[type=file]")!;
+    fireEvent.change(picker, { target: { files: [new File(["%PDF"], "Migros_Einkauf.pdf", { type: "application/pdf" })] } });
+    expect(screen.getByRole("textbox", { name: "Beschreibung" })).toHaveValue("Migros Einkauf");
+    expect(screen.getByRole("tab", { name: "Ausgabe" })).toHaveAttribute("aria-selected", "true");
+    // Belegablage lädt beim Öffnen nach (import())
+    expect(await screen.findByText("Migros_Einkauf.pdf")).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("textbox", { name: "Betrag (CHF)" }), { target: { value: "12.40" } });
+    fireEvent.click(screen.getByRole("button", { name: "Hinzufügen" }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/finance/transactions/tx-new/receipts", expect.objectContaining({ method: "POST" })));
+  });
+
+  it("zeigt die Anzahl Belege in der Zeile", async () => {
+    await openForm([{ ...expense, receipt_count: 2 }]);
+    fireEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
+    expect(await screen.findByRole("button", { name: "2 Belege zu «Raummiete»" })).toBeInTheDocument();
   });
 });

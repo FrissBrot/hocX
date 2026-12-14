@@ -234,7 +234,8 @@
     "document_designer": "Dokument-Designer",
     "fines": "Bussen",
     "todo_fines": "Pendenzen-Bussen",
-    "claude_access": "Claude-Zugriff"
+    "claude_access": "Claude-Zugriff",
+    "assistant": "KI-Assistent"
   },
   "featureDescriptions": {
     "finance": "Kassenbuch und Bussen",
@@ -247,7 +248,8 @@
     "document_designer": "Eigene Dokumentvorlagen und Bausteine im Document Studio gestalten",
     "fines": "Bussen für Anwesenheit und Pendenzen mit Tarifen, Bussenliste und Einkassieren",
     "todo_fines": "Bussen für zu spät erledigte Pendenzen nach Regeln und Tarifen",
-    "claude_access": "Mitglieder können ausgewählte Daten der Organisation nur lesend mit ihrem eigenen Claude verbinden"
+    "claude_access": "Mitglieder können ausgewählte Daten der Organisation nur lesend mit ihrem eigenen Claude verbinden",
+    "assistant": "Hilfe zur Bedienung von hocX, beantwortet von einem europäischen KI-Anbieter. Sieht keine Inhalte der Organisation."
   },
   "featureNotice": {
     "readOnly": "«{name}» ist nicht mehr in Ihrem Abo. Bestehende Daten bleiben sichtbar, Änderungen sind gesperrt.",
@@ -400,7 +402,9 @@
       "protocol_nextBlock": "Nächsten Block bearbeiten (auch in Feldern)",
       "protocol_previousBlock": "Vorherigen Block bearbeiten",
       "protocol_openAgenda": "Anliegen erfassen öffnen oder schliessen",
-      "protocol_openStatus": "Status & Zusammenarbeit öffnen oder schliessen"
+      "protocol_openStatus": "Status & Zusammenarbeit öffnen oder schliessen",
+      "global_assistant": "Assistent öffnen oder schliessen",
+      "protocol_insertBlock": "Im leeren Text: Block einfügen"
     }
   },
   "numberStepper": {
@@ -508,9 +512,18 @@
     "partFailed": "{count} fehlgeschlagen"
   },
   "assignmentVisibility": {
-    "cannotSeeTodo": "{name} kann diese Pendenz mit ihren Rechten nicht sehen.",
-    "cannotSeeSubmission": "{name} kann diese Abgabe mit ihren Rechten nicht sehen.",
-    "afterClose": "{name} sieht diese Pendenz erst, wenn das Protokoll abgeschlossen ist.",
+    "cannotSeeTodo": "{name} kann diese Pendenz mit den aktuellen Rechten nicht sehen.",
+    "cannotSeeSubmission": "{name} kann diese Abgabe mit den aktuellen Rechten nicht sehen.",
+    "draftLater": "{name} sieht diese Pendenz, sobald das Protokoll abgeschlossen ist.",
+    "reasonNotInCircle": "{name} kann diese Pendenz nicht sehen: nicht im Lesekreis «{circle}».",
+    "reasonMissingRead": "{name} kann diese Pendenz nicht sehen: fehlendes Recht «{permission}».",
+    "reasonLevel": "{name} kann diese Pendenz nicht sehen: Stufe des Protokolls über der Höchststufe der Rolle.",
+    "reasonNotAssigned": "{name} kann diese Pendenz nicht sehen: Protokoll nicht zugeordnet.",
+    "circleLink": "Lesekreis öffnen",
+    "blockNote": "<b>{name}</b> sieht {count, plural, one {# Pendenz} other {# Pendenzen}}, sobald das Protokoll abgeschlossen ist.",
+    "blockNoteMany": "<b>{names}</b> sehen ihre Pendenzen, sobald das Protokoll abgeschlossen ist.",
+    "markTitle": "Sichtbar, sobald das Protokoll abgeschlossen ist",
+    "markTitleFor": "{name} sieht diese Pendenz, sobald das Protokoll abgeschlossen ist. Dann steht sie auch unter «Meine Aufgaben».",
     "howTo": "Gib der Person eine Rolle mit dem Recht «{permission}».",
     "rolesLink": "Rollen öffnen",
     "personLink": "{name} öffnen",
@@ -556,5 +569,28 @@
     "confidential": "Vertraulich",
     "strictly_confidential": "Streng vertraulich",
     "label": "Klassifizierung: {level}"
+  },
+  "protectedDownload": {
+    "title": "Vertrauliche Datei herunterladen",
+    "description": "Vertrauliche Inhalte verlassen hocX nur verschlüsselt. Lege ein Passwort fest – du brauchst es zum Öffnen der Datei.",
+    "file": "Datei: {name}",
+    "method": "Format",
+    "methodPdf": "PDF mit Passwort",
+    "methodZip": "ZIP mit Passwort",
+    "methodPdfHelp": "Öffnet sich in jedem PDF-Programm nach Eingabe des Passworts. Die Echtheitsprüfung erkennt diese Kopie nicht.",
+    "methodZipHelp": "Enthält das unveränderte PDF – nach dem Entpacken über die Echtheitsprüfung prüfbar. Öffnen z. B. mit 7-Zip (Windows), Keka (macOS) oder WinRAR.",
+    "zipHint": "Die Datei kommt als ZIP mit Passwort (AES-256). Öffnen z. B. mit 7-Zip (Windows), Keka (macOS) oder WinRAR.",
+    "password": "Passwort",
+    "passwordHelp": "Mindestens {min} Zeichen. Wird nicht gespeichert – ohne Passwort lässt sich die Datei nicht mehr öffnen.",
+    "repeat": "Passwort wiederholen",
+    "mismatch": "Die Passwörter stimmen nicht überein.",
+    "download": "Verschlüsselt herunterladen",
+    "working": "Wird verschlüsselt …",
+    "done": "Datei heruntergeladen.",
+    "doneHint": "Die verschlüsselte Datei wurde heruntergeladen. Gib das Passwort nur an Personen weiter, die den Inhalt sehen dürfen.",
+    "failed": "Download fehlgeschlagen.",
+    "back": "Zurück",
+    "invalidTarget": "Dieser Link ist ungültig. Öffne die Datei erneut in hocX.",
+    "exportButton": "Verschlüsselt herunterladen"
   }
 }

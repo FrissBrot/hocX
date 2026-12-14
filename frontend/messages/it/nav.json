@@ -78,6 +78,7 @@
     "backToArea": "Torna a {area}"
   },
   "myTasks": "I miei compiti",
+  "myEvents": "I miei appuntamenti",
   "calendar": "Calendario",
   "sessionTemplates": "Modelli di riunione",
   "memberList": "Elenco membri",
@@ -107,5 +108,6 @@
   "financeYears": "Esercizi",
   "navCollapse": "Comprimi la navigazione",
   "navExpand": "Espandi la navigazione",
-  "readingCircles": "Cerchie di lettura"
+  "readingCircles": "Cerchie di lettura",
+  "assistant": "Assistente"
 }

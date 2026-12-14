@@ -15,6 +15,7 @@
       "sectionNew": "Neue Aufgaben",
       "sectionDueSoon": "In 3 Tagen fällig",
       "sectionOverdue": "Seit gestern überfällig",
+      "sectionReminderManual": "Erinnerung: bitte erledigen",
       "due": "fällig {date}",
       "openLink": "Alle Aufgaben ansehen: {url}",
       "openButton": "Aufgaben ansehen",
@@ -89,7 +90,9 @@
       "claude": "Claude-Zugriff",
       "integration": "Externe Quellen",
       "setup": "Einrichtung",
-      "nonprofit": "Nonprofit"
+      "nonprofit": "Nonprofit",
+      "events": "Termine",
+      "confidential": "Vertraulich"
     },
     "title": {
       "todosNew": "Neue Aufgaben für dich",
@@ -116,7 +119,10 @@
       "setupReminder": "Einrichtung abschliessen",
       "setupDesktopLink": "Einrichtung am Computer fortsetzen",
       "incidentClosed": "Sicherheitsvorfall abgeschlossen",
-      "adminActionAlert": "Sensible Plattform-Aktion"
+      "adminActionAlert": "Sensible Plattform-Aktion",
+      "eventsDeclined": "Neue Abmeldungen",
+      "eventsRescheduled": "Termin verschoben",
+      "confidential": "Neue Mitteilung"
     },
     "weekday": {
       "0": "Montag",
@@ -242,6 +248,21 @@
       "hint": "Hast du bereits bezahlt? Dann betrachte diese Nachricht als gegenstandslos.",
       "button": "Abo und Rechnungen ansehen",
       "mandatory": "Zahlungserinnerungen an die Verwaltung bekommst du immer, sie lassen sich nicht abschalten."
+    },
+    "events": {
+      "declinedIntro": "Für Termine, die du in {tenant} leitest, haben sich Personen abgemeldet. Den Grund siehst du in hocX nur mit dem Recht «Anwesenheit erfassen».",
+      "rescheduledIntro": "Ein Termin in {tenant}, zu dem du dich gemeldet hast, wurde verschoben. Deine Rückmeldung wurde zurückgesetzt – bitte melde dich neu an oder ab.",
+      "declinedLate": "verspätet abgemeldet",
+      "openButton": "Termine öffnen",
+      "respondButton": "Zu- oder absagen",
+      "declinedSubject": "{tenant}: neue Abmeldungen ({count})",
+      "rescheduledSubject": "{tenant}: Termin verschoben",
+      "confidentialRow": "Vertraulicher Termin – Details siehst du in hocX"
+    },
+    "confidential": {
+      "subject": "{tenant}: neue Mitteilung in hocX",
+      "intro": "In {tenant} gibt es eine Neuigkeit für dich zu einem vertraulichen Inhalt. Aus Datenschutzgründen steht er nicht in dieser E-Mail – du siehst ihn nach der Anmeldung in hocX.",
+      "button": "In hocX öffnen"
     }
   }
 }

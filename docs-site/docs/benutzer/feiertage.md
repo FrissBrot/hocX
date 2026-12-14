@@ -27,7 +27,7 @@ verwalten», standardmässig nur Organisations-Admins).
    Liste) ändern.
 7. Die **Vorschau** zeigt je Jahr, wie viele Termine und Tage dazukommen, und die nächsten Einträge.
 
-Namen erscheinen in der Dokumentsprache der Organisation (sonst Deutsch bzw. Englisch). Gilt ein
+Namen erscheinen in der Sprache der Organisation (sonst Deutsch bzw. Englisch). Gilt ein
 Feiertag nur für einen Teil der gewählten Kantone, steht der Kanton in Klammern, z. B.
 «Fronleichnam (LU)»; gleiche Tage mehrerer Kantone werden zu einem Termin zusammengefasst.
 Halbe Feiertage (z. B. 1. Mai ab 12 Uhr) werden ganztägig mit Hinweis angelegt, Schulferien als

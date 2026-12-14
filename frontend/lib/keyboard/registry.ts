@@ -68,6 +68,9 @@ export const SHORTCUTS = [
   { id: "global.listSearch", keys: ["Mod+F"], overridesBrowser: true, scope: "global", group: "global", inInputs: true, whenOverlayOpen: true },
   { id: "global.quickSearch", keys: ["/"], scope: "global", group: "global", whenOverlayOpen: true },
   { id: "global.help", keys: ["?"], scope: "global", group: "global" },
+  // KI-Assistent (1.16): eigenes freies Kürzel (Strg/⌘+J steht auf der Sperrliste, Entscheid 10.12.).
+  // Strg/⌘+Alt+X ist in Chrome, Firefox und Safari nicht belegt; mit Alt über event.code erkannt.
+  { id: "global.assistant", keys: ["Mod+Alt+X"], scope: "global", group: "global", inInputs: true },
   // Im Suchfenster (global-search.tsx): Strg+F übernimmt den getippten Begriff in die Listensuche
   // der Seite. Das Suchfenster behandelt die Taste selbst, daher hier nur zur Anzeige.
   // Plattform-Admin (admin-shell.tsx): Sidebar kompakt/breit. «[» statt Mod+B (Browser: Lesezeichen)
@@ -101,6 +104,9 @@ export const SHORTCUTS = [
   { id: "protocol.openStatus", keys: ["Mod+Alt+S"], scope: "page", group: "protocol", inInputs: true },
   // Schnelle Pendenz (session-panel.tsx): Abgabe ein-/ausschalten, auch im Titelfeld
   { id: "protocol.quickTodoCollect", keys: ["Alt+A"], scope: "component", group: "protocol", inInputs: true },
+  // Blöcke im Editor (1.16, Teil 2): «/» im leeren Textblock öffnet «Block einfügen» (Handler im
+  // Block selbst, nur Dokumentation für die Hilfe)
+  { id: "protocol.insertBlock", keys: ["/"], scope: "component", group: "protocol", inInputs: true, kind: "standard" },
   // Dialog «Neue Pendenz» (todo-create-modal.tsx): erstellen, auch im Titelfeld. Alt+A (Abgabe
   // umschalten) nutzt dort protocol.quickTodoCollect - gleiche Bedeutung, ein Eintrag in der Hilfe.
   { id: "todos.create", keys: ["Mod+Enter"], scope: "component", group: "dialogs", inInputs: true },

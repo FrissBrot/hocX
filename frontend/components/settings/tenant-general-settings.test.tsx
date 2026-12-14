@@ -72,6 +72,24 @@ describe("TenantGeneralSettings", () => {
     expect(form.has("region_code")).toBe(false);
   });
 
+  it("zeigt eine ältere abweichende Dokumentsprache als Ausnahme und setzt sie zurück (1.16)", async () => {
+    apiFetch.mockImplementation((url: string, init?: RequestInit) =>
+      url === "/api/document-settings" && init?.method === "PATCH" ? Promise.resolve({ language: "de" }) : route(url, init)
+    );
+    render(<TenantGeneralSettings initialTenant={{ ...TENANT, document_language: "fr" }} />);
+    expect(screen.getByText("Ausnahme: Dokumente in Français.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Zurücksetzen" }));
+    await waitFor(() => expect(screen.queryByText("Ausnahme: Dokumente in Français.")).not.toBeInTheDocument());
+    const call = apiFetch.mock.calls.find(([url]) => url === "/api/document-settings");
+    expect(JSON.parse(call![1].body as string)).toEqual({ language: null });
+    expect(toast).toHaveBeenCalledWith("Dokumente folgen wieder der Sprache der Organisation.", "success");
+  });
+
+  it("zeigt ohne Ausnahme keinen Hinweis zur Dokumentsprache", () => {
+    render(<TenantGeneralSettings initialTenant={TENANT} />);
+    expect(screen.queryByText(/^Ausnahme: Dokumente in/)).not.toBeInTheDocument();
+  });
+
   it("zeigt Logo, Angaben, Vorschau und Kennung als eigene Blöcke", () => {
     render(<TenantGeneralSettings initialTenant={TENANT} />);
     expect(screen.getByRole("heading", { name: "Kennung & Echtheit" })).toBeInTheDocument();

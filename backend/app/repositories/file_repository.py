@@ -31,13 +31,14 @@ from app.models import (
 )
 # Not re-exported from app.models (the package __init__) like the others above - imported
 # straight from .entities instead, same convention photo_album_service.py already uses.
-from app.models.entities import PhotoAlbum, PhotoAlbumItem
+from app.models.entities import FinanceReceipt, PhotoAlbum, PhotoAlbumItem
 from app.models.document_entities import Document, DocumentFile, DocumentVersion
 from app.services import live_clip_service, public_id_service
 from app.services.capture_date import date_source_sql, effective_capture_date_sql
 from app.core.sql_like import LIKE_ESCAPE, contains_pattern
 from app.services.photo_search import SearchPlan, build_search_plan, search_scores_subquery
 from app.repositories.connector_scope import CONNECTOR_MAX_LEVEL, ConnectorPhotoScope
+from app.services.content_access import INTERNAL as INTERNAL_LEVEL, effective_level_expr
 
 # Cap for the "list every tag/origin-tag currently in use" suggestion query - this app is
 # per-tenant scout/school data (hundreds to low thousands of files), not enterprise scale,
@@ -92,6 +93,9 @@ class StoredFileRepository:
                             select(GalleryImage.live_video_stored_file_id).where(GalleryImage.live_video_stored_file_id.is_not(None))
                         ),
                         StoredFile.id.in_(select(WordImportDocument.stored_file_id)),
+                        # Belege an Buchungen (1.16): ohne Nachprüfung blieben sie bei einem
+                        # ClamAV-Ausfall für immer gesperrt
+                        StoredFile.id.in_(select(FinanceReceipt.stored_file_id)),
                     ),
                 )
             ).scalars()
@@ -362,7 +366,10 @@ class StoredFileRepository:
             )
             # Outer joins: most gallery uploads have no Termin/Zyklus/Abgabe at all, and those
             # must still be listed (group_date/context_label just fall back to created_at/None).
-            .outerjoin(Event, Event.id == GalleryImage.event_id)
+            # Klassifizierung (K6): Titel/Datum eines vertraulichen Termins erscheinen nie als
+            # Gruppen-/Suchbezeichnung der Fotos (die Liste kennt die Clearance nicht; auch der
+            # Connector liest sie) - solche Fotos gruppieren nach ihrem eigenen Datum
+            .outerjoin(Event, and_(Event.id == GalleryImage.event_id, effective_level_expr(Event) <= INTERNAL_LEVEL))
             .outerjoin(CycleConfig, CycleConfig.id == GalleryImage.cycle_config_id)
             .outerjoin(SubmissionAssignment, SubmissionAssignment.id == GalleryImage.submission_assignment_id)
             .where(*tenant_filter)
@@ -476,6 +483,12 @@ class StoredFileRepository:
             )
         if file_ids is not None:
             query = query.where(union_query.c.public_id.in_(file_ids))
+        if viewer_tenant_id is not None:
+            # Klassifizierung (K5): Fotos einer Partner-Organisation (geteiltes Album) höchstens
+            # «intern» (Kanal share) - wie die Einzelprüfung file_classification.file_allows
+            from app.services.file_classification import foreign_file_clause
+
+            query = query.where(or_(union_query.c.tenant_id == viewer_tenant_id, foreign_file_clause(union_query.c.id)))
         if near is not None:
             # Foto-Standorte (0260): nur Fotos im Umkreis (services/photo_places.near_subquery)
             query = query.join(near, near.c.stored_file_id == union_query.c.id)

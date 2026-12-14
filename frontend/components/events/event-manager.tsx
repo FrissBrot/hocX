@@ -5,6 +5,7 @@ import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 
 import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
 import { useLocale, useTranslations } from "next-intl";
+import { useSearchParams } from "next/navigation";
 
 import { CalendarLinkHint } from "@/components/connections/calendar-link-hint";
 import { EventImportDialog } from "@/components/events/event-import-dialog";
@@ -12,15 +13,17 @@ import { EventIcon } from "@/components/events/event-icons";
 import { useConfirmEventDelete } from "@/components/events/use-confirm-event-delete";
 import { todayIso as localTodayIso } from "@/components/mobile/mobile-utils";
 import { DocsLink, HelpPopover } from "@/components/ui/help-popover";
-import { effectiveEndDate, fallbackTagColor, isoToUtcDate } from "@/components/events/event-utils";
+import { effectiveEndDate, eventLevel, fallbackTagColor, isoToUtcDate } from "@/components/events/event-utils";
 import { ActionMenu } from "@/components/ui/action-menu";
 import { Badge } from "@/components/ui/badge";
+import { ClassificationBadge } from "@/components/ui/classification-badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FilterTabs } from "@/components/ui/filter-tabs";
 import { computePopoverPosition, Popover, usePopoverDismiss } from "@/components/ui/popover";
 import { SearchInput } from "@/components/ui/search-input";
 import { Switch } from "@/components/ui/switch";
 import { isHolidayEvent } from "@/lib/events/categories";
+import { countsKey, type AttendanceSummaryItem } from "@/lib/attendance/api";
 import { browserApiFetch } from "@/lib/api/client";
 import { useToast } from "@/contexts/toast-context";
 import type { EventPageParams } from "@/lib/documents/event-export-filter";
@@ -90,6 +93,8 @@ type Props = {
   canManageActivities?: boolean;
   /** participants.read: Personen im Termin auswählen (sonst nur Namen der Eingetragenen, A-5) */
   canPickPeople?: boolean;
+  /** finances.read mit Feature «finance»: Knopf «Abrechnung» im Termin-Dialog (1.16) */
+  canSeeSettlement?: boolean;
 };
 
 export function EventManager({
@@ -102,6 +107,7 @@ export function EventManager({
   canSeeActivities = false,
   canManageActivities = false,
   canPickPeople = true,
+  canSeeSettlement = false,
 }: Props) {
   const t = useTranslations("events");
   const eventSourceName = useEventSourceName();
@@ -121,6 +127,32 @@ export function EventManager({
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [todayIso, setTodayIso] = useState("0000-01-01");
   const [detailEvent, setDetailEvent] = useState<EventSummary | null>(null);
+  // Anwesenheit pro Termin (1.16): Zahlen je Termin ohne Namen und die eigene Rückmeldung
+  const [attendanceSummary, setAttendanceSummary] = useState<Map<string, AttendanceSummaryItem>>(new Map());
+  const attendanceIds = useMemo(
+    () => events.filter((item) => item.attendance_enabled).map((item) => item.id).slice(0, 500),
+    [events],
+  );
+  useEffect(() => {
+    if (attendanceIds.length === 0) return;
+    const params = new URLSearchParams();
+    for (const id of attendanceIds) params.append("ids", id);
+    let cancelled = false;
+    browserApiFetch<AttendanceSummaryItem[]>(`/api/events/attendance-summary?${params.toString()}`)
+      .then((items) => { if (!cancelled) setAttendanceSummary(new Map(items.map((item) => [item.event_id, item]))); })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [attendanceIds]);
+  // Link aus einer Benachrichtigung (?event=<id>) öffnet den Termin
+  const searchParams = useSearchParams();
+  const linkedEventId = searchParams?.get("event") ?? null;
+  useEffect(() => {
+    if (!linkedEventId) return;
+    const linked = events.find((item) => item.id === linkedEventId);
+    if (linked) setDetailEvent(linked);
+    // nur beim Öffnen über den Link
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [linkedEventId]);
   const { tagConfig, updateTagColor, toggleTagImportant, renameTag } = useTagConfig();
   const eventFields = useEventFieldConfig();
   const [cycleConfigs, setCycleConfigs] = useState<CycleConfigSummary[]>([]);
@@ -574,6 +606,8 @@ export function EventManager({
                 </span>
               ) : null}
               {item.is_cancelled ? <Badge variant="danger">{t("columns.cancelled")}</Badge> : null}
+              {/* Klassifizierung (K6): Marke nur abweichend vom Standard «intern» */}
+              {eventLevel(item) !== 1 ? <ClassificationBadge level={eventLevel(item)} /> : null}
               {item.integration_source?.provider === "hitobito" && item.integration_source.managed ? <Badge variant="info">{t("hitobito.listBadge", { source: eventSourceName(item.integration_source) })}</Badge> : null}
               {isHolidayEvent(item) ? <Badge variant="info">{t("holidays.label")}</Badge> : null}
               {item.event_end_date && item.event_end_date !== item.event_date ? (
@@ -610,6 +644,20 @@ export function EventManager({
                     );
                   })
               : null}
+            {attendanceSummary.get(item.id) ? (() => {
+              const summary = attendanceSummary.get(item.id)!;
+              const counts = countsKey(summary.counts, summary.closed);
+              return (
+                <span className="event-list-count num" title={t("attendance.tab")}>
+                  {t(`attendance.counts.${counts.key}`, counts.values)}
+                  {summary.invited ? (
+                    <Badge variant={summary.my_rsvp === "accepted" ? "success" : summary.my_rsvp === "declined" ? "warning" : "neutral"}>
+                      {summary.my_rsvp === "accepted" ? t("attendance.rsvpAccepted") : summary.my_rsvp === "declined" ? t("attendance.rsvpDeclined") : t("attendance.rsvpOpen")}
+                    </Badge>
+                  ) : null}
+                </span>
+              );
+            })() : null}
             {rowFields.has("participant_count") && participantCount > 0 ? (
               <span className="event-list-count num" title={t("columns.participantCount")}>
                 <EventIcon name="users" width={15} height={15} />
@@ -993,11 +1041,16 @@ export function EventManager({
           canSeeActivities={canSeeActivities}
           canPickPeople={canPickPeople}
           canManageActivities={canManageActivities}
+          canSeeSettlement={canSeeSettlement}
           onCreated={(saved) => {
             setEvents((current) => [saved, ...current]);
             // Derselbe Dialog arbeitet mit dem neuen Termin weiter (Autosave).
             setCreateDate(null);
             setDetailEvent(saved);
+          }}
+          onClassificationChanged={(saved) => {
+            setEvents((current) => current.map((event) => (event.id === saved.id ? saved : event)));
+            setDetailEvent((current) => (current && current.id === saved.id ? { ...current, classification: saved.classification, classification_min: saved.classification_min } : current));
           }}
           onUpdate={(patch) => {
             if (!detailEvent) return true;

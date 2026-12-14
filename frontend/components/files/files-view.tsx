@@ -18,6 +18,7 @@ import { FilesGrid } from "./files-grid";
 import { FilesTable } from "./files-table";
 import { AblageAddButton } from "./ablage-add-button";
 import { KeywordsBulkDialog } from "./keywords-bulk-dialog";
+import { FileClassificationDialog } from "@/components/classification/file-classification-dialog";
 import { ActionIcon } from "@/components/ui/action-icons";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FileDropOverlay } from "@/components/ui/file-drop-overlay";
@@ -125,6 +126,8 @@ export function FilesView({
   // Mehrfachauswahl (Keywords bearbeiten), nur mit files.manage
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const [keywordsOpen, setKeywordsOpen] = useState(false);
+  // Stufe der Auswahl ändern (1.16, K5)
+  const [classificationOpen, setClassificationOpen] = useState(false);
   const [items, setItems] = useState<FileOverviewItem[]>(initialItems);
   const [hasMore, setHasMore] = useState(initialItems.length === PAGE_SIZE);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
@@ -430,6 +433,9 @@ export function FilesView({
           <button type="button" className="button-secondary" onClick={() => setKeywordsOpen(true)}>
             {t("bulk.keywords")}
           </button>
+          <button type="button" className="button-secondary" onClick={() => setClassificationOpen(true)}>
+            {t("bulk.classification")}
+          </button>
           <button type="button" className="button-ghost" onClick={() => setSelected(new Set())}>
             {t("bulk.clear")}
           </button>
@@ -471,6 +477,20 @@ export function FilesView({
           fileIds={Array.from(selected)}
           onClose={() => setKeywordsOpen(false)}
           onDone={() => setSelected(new Set())}
+        />
+      )}
+
+      {classificationOpen && (
+        <FileClassificationDialog
+          open
+          fileIds={Array.from(selected)}
+          current={null}
+          onClose={() => setClassificationOpen(false)}
+          onDone={(level, updatedIds) => {
+            const changed = new Set(updatedIds);
+            setItems((current) => current.map((entry) => (changed.has(entry.id) ? { ...entry, classification: level } : entry)));
+            setSelected(new Set());
+          }}
         />
       )}
 

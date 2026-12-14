@@ -4,7 +4,7 @@
 import { ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
 
-import { MobileDesktopOnly } from "@/components/mobile/areas/mobile-misc";
+import { MobileDesktopOnly } from "@/components/mobile/areas/mobile-desktop-only";
 import { ResponsiveView } from "@/components/mobile/responsive-view";
 import { AppShell } from "@/components/ui/app-shell";
 import { RouteTabs } from "@/components/ui/route-tabs";

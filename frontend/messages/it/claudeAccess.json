@@ -470,7 +470,9 @@
       "file_get_text": "Leggere un file",
       "submissions_list": "Elencare consegne",
       "submission_get": "Vedere una consegna",
-      "submission_file_get": "Caricare un file di consegna"
+      "submission_file_get": "Caricare un file di consegna",
+      "hocx_whoami": "Spiegare la visibilità",
+      "todo_stats": "Contare le attività"
     },
     "loadMore": "Carica i più vecchi",
     "outcomeWithReason": "{outcome}: {reason}",

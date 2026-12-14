@@ -1,0 +1,15 @@
+{
+  "badge": "Controls reading circles: {names}",
+  "badgeMore": "Controls reading circles: {names} +{count}",
+  "manageLink": "Manage reading circles",
+  "notice": "This list controls reading circles: changes affect who may read protocols. Saving requires a sign-in with a second factor; person columns that reading circles take their members from cannot be deleted.",
+  "stepUp": "Change a list that controls reading circles",
+  "apiErrors": {
+    "list_bound_mfa_required": "This list controls reading circles: changes only in a session with a second factor.",
+    "list_bound_to_circle": "This list determines members of reading circles. Release the binding in reading circle management first.",
+    "list_column_bound_to_circle": "This column determines members of a reading circle. Release the binding in reading circle management first.",
+    "circle_self_enrollment": "This change would add you yourself to a reading circle. Only people who manage reading circles may do that.",
+    "circle_mass_change": "This change would give many people access to a reading circle at once. Only people who manage reading circles may do that.",
+    "circle_name_collision": "Another reading circle already has this name. Choose another name or ask reading circle management."
+  }
+}

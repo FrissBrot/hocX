@@ -1,0 +1,140 @@
+"""Anwesenheit pro Termin (1.16) - API-Formen. Abmeldegründe erscheinen nur für die Person selbst und
+für wer die Anwesenheit des Termins erfasst (services/event_attendance_service.py)."""
+from __future__ import annotations
+
+import uuid
+from datetime import date, datetime, time
+from typing import Literal
+
+from pydantic import BaseModel, Field, field_validator
+
+from app.schemas.base import reject_nul_characters
+
+Rsvp = Literal["accepted", "declined"]
+Status = Literal["present", "late", "excused", "absent"]
+ReasonCategory = Literal["none", "work", "holiday", "health", "other"]
+
+
+class AttendanceCounts(BaseModel):
+    invited: int = 0
+    accepted: int = 0
+    declined: int = 0
+    open: int = 0
+    present: int = 0
+    late: int = 0
+    excused: int = 0
+    absent: int = 0
+
+
+class AttendanceReason(BaseModel):
+    category: ReasonCategory
+    note: str | None = None
+
+
+class AttendanceRow(BaseModel):
+    participant_id: uuid.UUID | None
+    name: str
+    expected: Literal["expected", "optional", "guest"]
+    rsvp: Rsvp | None = None
+    rsvp_at: datetime | None = None
+    rsvp_late: bool = False
+    # «erfasst von …»: Kanal der Rückmeldung (app = die Person selbst, leitung = stellvertretend)
+    rsvp_channel: Literal["app", "link", "leitung"] | None = None
+    status: Status | None = None
+    no_longer_invited: bool = False
+    reason: AttendanceReason | None = None
+
+
+class AttendanceCircleRef(BaseModel):
+    id: uuid.UUID
+    name: str
+
+
+class AttendanceProtocolRef(BaseModel):
+    id: uuid.UUID
+    title: str | None
+    status: str
+
+
+class EventAttendanceRead(BaseModel):
+    event_id: uuid.UUID
+    title: str
+    event_date: date
+    event_end_date: date | None = None
+    start_time: time | None = None
+    location: str | None = None
+    attendance_enabled: bool
+    closed: bool
+    # Einstellungen am Termin (NULL = Vorgabe) und wirksame Werte
+    invitation_circle: AttendanceCircleRef | None = None
+    effective_circle: AttendanceCircleRef | None = None
+    default_source: Literal["template", "tag"] | None = None
+    default_label: str | None = None
+    rsvp_deadline_hours: int | None = None
+    effective_deadline_hours: int | None = None
+    deadline_at: datetime | None = None
+    can_manage: bool = False
+    # Liste «wer kommt / wer fehlt» sichtbar (Leitung, Leser des Termins bzw. Eingeladene nach Q6)
+    list_visible: bool = False
+    counts: AttendanceCounts
+    rows: list[AttendanceRow] = []
+    me: AttendanceRow | None = None
+    protocols: list[AttendanceProtocolRef] = []
+
+
+class AttendanceSummaryItem(BaseModel):
+    event_id: uuid.UUID
+    attendance_enabled: bool
+    closed: bool
+    counts: AttendanceCounts
+    my_rsvp: Rsvp | None = None
+    my_status: Status | None = None
+    invited: bool = False
+
+
+class AttendanceSettingsUpdate(BaseModel):
+    attendance_enabled: bool | None = None
+    # NULL = Vorgabe von Sitzungsvorlage bzw. Tag (Feld weglassen = unverändert)
+    invitation_circle_id: uuid.UUID | None = None
+    rsvp_deadline_hours: int | None = Field(default=None, ge=0, le=8760)
+
+
+class RsvpUpdate(BaseModel):
+    rsvp: Rsvp | None
+    reason_category: ReasonCategory | None = None
+    reason_note: str | None = Field(default=None, max_length=500)
+
+    @field_validator("reason_note")
+    @classmethod
+    def _no_nul(cls, value: str | None) -> str | None:
+        return reject_nul_characters(value)
+
+
+class StatusUpdate(BaseModel):
+    status: Status | None
+
+
+class GuestCreate(BaseModel):
+    participant_id: uuid.UUID
+
+
+class MyEventItem(BaseModel):
+    event_id: uuid.UUID
+    title: str
+    event_date: date
+    event_end_date: date | None = None
+    start_time: time | None = None
+    end_time: time | None = None
+    location: str | None = None
+    rsvp: Rsvp | None = None
+    rsvp_late: bool = False
+    status: Status | None = None
+    reason: AttendanceReason | None = None
+    deadline_at: datetime | None = None
+    can_respond: bool = True
+
+
+class TemplateAttendanceDefaults(BaseModel):
+    attendance_enabled_default: bool = False
+    default_invitation_circle_id: uuid.UUID | None = None
+    rsvp_deadline_hours: int | None = Field(default=None, ge=0, le=8760)

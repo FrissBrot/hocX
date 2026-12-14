@@ -18,15 +18,31 @@ Verbindungen und Sicherheit gruppiert; jeder speichert sofort («Automatisch ges
 | Einstellung | Wann kommt eine E-Mail? |
 |---|---|
 | **Neue Aufgaben** | Eine Sammelmail, wenn du neue Aufgaben bekommst. Aufgaben aus einem Protokoll kommen erst, wenn das Protokoll abgeschlossen ist – dann alle offenen auf einmal. Aufgaben ohne Protokoll werden etwa 10 Minuten gesammelt, damit mehrere Änderungen in einer Mail landen. |
-| **Erinnerungen an Aufgaben** | Je Aufgabe einmal 3 Tage vor der Fälligkeit und einmal am Tag nach der Fälligkeit, falls sie dann noch offen ist. Erinnerungen gehen ab 07:00 Uhr hinaus. Für Aufgaben aus einem Protokoll gibt es Erinnerungen, «Abgabe eingegangen» und Bussen-Mails erst, wenn das Protokoll abgeschlossen ist. Wird ein Protokoll wieder geöffnet und erneut abgeschlossen, kommt keine zweite Mail. |
+| **Erinnerungen an Aufgaben** | Je Aufgabe einmal 3 Tage vor der Fälligkeit und einmal am Tag nach der Fälligkeit, falls sie dann noch offen ist. Erinnerungen gehen ab 07:00 Uhr hinaus. Für Aufgaben aus einem Protokoll gibt es Erinnerungen, «Abgabe eingegangen» und Bussen-Mails erst, wenn das Protokoll abgeschlossen ist. Wird ein Protokoll wieder geöffnet und erneut abgeschlossen, kommt keine zweite Mail. Dazu kommen Erinnerungen, die jemand mit Bearbeitungsrecht von Hand auslöst ([Erinnern](todos.md#sammelpendenz)): fester Text, je Aufgabe höchstens einmal pro Tag. |
 | **Abgabe eingegangen** | Wenn eine Einreichung in der [Abgabebox](abgabebox.md) deine Abgabe-Aufgabe erledigt. |
 | **Bussen** | 3 Tage bevor eine Aufgabe fällig wird, für die bei Verspätung eine [Busse](bussen.md) anfällt: «Busse droht», mit den Beträgen, die je nach Verspätung fällig würden. Diese Mail ersetzt für die Aufgabe die normale Erinnerung. Ausserdem eine Mail, wenn dir Bussen verrechnet werden: Anwesenheitsbussen mit dem Abschluss des Protokolls, Bussen für zu spät erledigte Aufgaben nach dem Erledigen – mit dem Total deiner offenen Bussen. |
 | **Änderungen an Abgaben** | Nur für Personen, die Abgaben verwalten: wenn eine verantwortliche Person ihre Abgabe über den [persönlichen Link](abgabebox.md#persoenlicher-link) zurückzieht. Mehrere innert weniger Minuten kommen in einer Mail. Ist die Abgabe bis zum Versand schon wiederhergestellt, kommt keine Mail. |
+| **Termine und Anwesenheit** | Wenn ein Termin verschoben wird, zu dem du dich gemeldet hast (bitte neu zu- oder absagen), und – als Leitung des Termins – wenn sich jemand abmeldet (etwa 30 Minuten gesammelt). In hocX und per E-Mail, je nach Einstellung. Nie mit dem Abmeldegrund. |
 | **Datenexport fertig** | Nur wenn du einen Gesamtexport bestellst: sobald er bereitliegt oder fehlgeschlagen ist. |
 
 Alle Einstellungen sind zu Beginn eingeschaltet. Bevor eine E-Mail hinausgeht, prüft hocX noch
 einmal, ob sie noch stimmt: Ist die Aufgabe inzwischen erledigt oder bist du nicht mehr
 verantwortlich, kommt keine Mail.
+
+## Vertrauliche Inhalte {#vertraulich}
+
+Betrifft eine Mitteilung etwas «Vertrauliches» – eine Aufgabe oder Busse aus einem vertraulichen
+Protokoll, eine vertrauliche Abgabe oder einen vertraulichen Termin –, steht in der E-Mail kein
+Inhalt: kein Titel, kein Name, kein Betrag und kein Datum. Die Mail heisst dann «Neue Mitteilung»
+und enthält nur den Hinweis, dass es eine Neuigkeit zu einem vertraulichen Inhalt gibt, und den
+Knopf **In hocX öffnen**. Den Inhalt siehst du nach der Anmeldung in hocX – sofern deine Rolle
+«Vertraulich» sieht und du mit dem zweiten Faktor angemeldet bist. Kommen mehrere Mitteilungen in
+einer Mail zusammen und ist eine davon vertraulich, ist die ganze Mail so gekürzt.
+
+Auch in der Glocke (**Benachrichtigungen** in hocX) stehen zu vertraulichen Inhalten nur kurze
+Einträge wie «Neue Pendenz (vertraulich)» ohne Titel. Wird etwas nachträglich auf «Vertraulich»
+gestellt, verschwinden Titel und Inhalt auch aus den bisherigen Einträgen. Wird die Stufe später
+wieder gesenkt, bleiben diese Einträge neutral; neue Mitteilungen zeigen wieder den vollen Inhalt.
 
 ## Pflichtmitteilungen {#pflicht}
 

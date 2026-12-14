@@ -21,6 +21,8 @@ import {
 import { FileTypeIcon } from "./file-type-icon";
 import { ActionIcon } from "@/components/ui/action-icons";
 import { Badge, BadgeVariant } from "@/components/ui/badge";
+import { ClassificationBadge } from "@/components/ui/classification-badge";
+import { FileClassificationDialog } from "@/components/classification/file-classification-dialog";
 import { Modal } from "@/components/ui/modal";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { TagInput } from "@/components/ui/tag-input";
@@ -32,6 +34,7 @@ import { usePopupEscape } from "@/lib/hooks/use-popup-escape";
 import { useShortcut } from "@/lib/keyboard/use-shortcut";
 import { fileDisplay, fileExtension } from "@/lib/files/display";
 import { browserApiBaseUrl, browserApiFetch } from "@/lib/api/client";
+import { protectedDownloadHref, protectedTargetFor } from "@/lib/protected-download";
 import { formatDate, formatDateTime, formatFileSize } from "@/lib/utils/format";
 import { FileOverviewItem, FileOverviewSource, FileTrashActionResult, StoredFileMetadata } from "@/types/api";
 
@@ -132,6 +135,10 @@ export function FileDetailModal({
   const { schedule, flush, saving, saveError } = useDeferredPopupSave();
   const [previewFailed, setPreviewFailed] = useState(false);
   const [tab, setTab] = useState("details");
+  // Klassifizierung (1.16, K5): Stufe der Datei, änderbar für Verwaltende ohne Protokoll-/Exportbezug
+  const [level, setLevel] = useState(item.classification ?? 1);
+  const [classificationOpen, setClassificationOpen] = useState(false);
+  useEffect(() => setLevel(item.classification ?? 1), [item.id, item.classification]);
   // Im Verlauf gewählte Version (null = aktuelle).
   const [versionId, setVersionId] = useState<string | null>(null);
   const [showMime, setShowMime] = useState(false);
@@ -242,10 +249,17 @@ export function FileDetailModal({
   const pdf = version?.pdf ?? null;
   const original = version?.original ?? null;
   const openUrl = pdf ? `${browserApiBaseUrl}${pdf.url}` : original ? `${browserApiBaseUrl}${original.url}` : fileUrl;
-  const downloadHref = pdf
+  const originalName = original?.name ?? item.original_name;
+  // Klassifizierung K8: vertrauliche Dateien nur verschlüsselt (Passwort-Seite statt Direkt-Download)
+  const confidential = level >= 2;
+  const plainHref = pdf
     ? `${browserApiBaseUrl}${pdf.download_url}`
     : original ? `${browserApiBaseUrl}${original.download_url}` : fileUrl;
-  const originalName = original?.name ?? item.original_name;
+  const downloadPath = pdf ? pdf.download_url : original ? original.download_url : `/api/stored-files/${item.id}/content`;
+  const downloadHref = confidential ? protectedDownloadHref(protectedTargetFor(downloadPath), pdf?.name ?? originalName) : plainHref;
+  const originalDownloadHref = original
+    ? confidential ? protectedDownloadHref(protectedTargetFor(original.download_url), original.name) : `${browserApiBaseUrl}${original.download_url}`
+    : null;
   const originalExt = fileExtension(originalName).toUpperCase();
   const originalMime = original?.mime_type ?? item.mime_type;
   const originalSize = original?.size_bytes ?? item.file_size_bytes;
@@ -280,6 +294,21 @@ export function FileDetailModal({
             </Badge>
           ) : null}
           {item.shared_by_link ? <Badge variant="info">{t("table.sharedBadge")}</Badge> : null}
+          {canManage && !trashed && !item.classification_context ? (
+            <button
+              type="button"
+              className="classification-trigger"
+              onClick={() => setClassificationOpen(true)}
+              aria-label={t("classification.change")}
+              title={t("classification.change")}
+            >
+              <ClassificationBadge level={level} />
+            </button>
+          ) : (
+            <span title={item.classification_context ? t(`classification.context.${item.classification_context}`) : undefined}>
+              <ClassificationBadge level={level} />
+            </span>
+          )}
           {uploader ? (
             <span className="file-detail-person">
               {t("detail.uploadedByPrefix")}
@@ -331,7 +360,7 @@ export function FileDetailModal({
             {pdf ? <a href={openUrl} target="_blank" rel="noreferrer" className="button-secondary">{t("detail.openNewTab")}</a> : null}
             {/* Export einer anderen Sicht: kein Download, der nur mit 404 endete (1.12.2) */}
             {viewRestricted ? null : (
-              <a href={downloadHref} download className="button-primary">
+              <a href={downloadHref} download={confidential ? undefined : true} className="button-primary">
                 {pdf ? t("document.downloadPdf") : t("detail.downloadOriginalShort")}
               </a>
             )}
@@ -425,7 +454,7 @@ export function FileDetailModal({
           ) : null}
         </dl>
         {pdf && original && originalMime !== "application/pdf" ? (
-          <a href={`${browserApiBaseUrl}${original.download_url}`} download className="button-secondary button-ghost file-detail-download-original">
+          <a href={originalDownloadHref ?? undefined} download={confidential ? undefined : true} className="button-secondary button-ghost file-detail-download-original">
             <ActionIcon name="download" /> {t("menu.downloadOriginal", { ext: originalExt })}
           </a>
         ) : null}
@@ -513,6 +542,15 @@ export function FileDetailModal({
           </div>
         ) : null}
       </div>
+      {classificationOpen ? (
+        <FileClassificationDialog
+          open
+          fileIds={[item.id]}
+          current={level}
+          onClose={() => setClassificationOpen(false)}
+          onDone={(next, updated) => { if (updated.includes(item.id)) setLevel(next); }}
+        />
+      ) : null}
     </Modal>
   );
 }

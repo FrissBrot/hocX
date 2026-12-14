@@ -173,7 +173,9 @@
       "groupCycle": "Zyklus · {name}",
       "groupElement": "Abgabe · {assignment} – {element}",
       "groupEvent": "Termin · {name} ({date})"
-    }
+    },
+    "classificationAction": "Stufe",
+    "downloadSkippedConfidential": "{count, plural, one {# vertrauliches Foto wurde übersprungen} other {# vertrauliche Fotos wurden übersprungen}} – einzeln öffnen und verschlüsselt herunterladen."
   },
   "dateGroups": {
     "groupCount": "· {count, plural, one {# Foto} other {# Fotos}}",

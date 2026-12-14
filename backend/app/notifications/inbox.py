@@ -17,6 +17,8 @@ an (``add``). Hier stehen
   erledigt, gelöscht, Busse storniert), gilt der Eintrag als erledigt statt ungelesen. Was die
   Routen nicht direkt melden (Abgabebox-Trigger, Löschung per CASCADE), holt der Job
   ``inbox_maintenance`` nach (``sweep``), der auch nach 90 Tagen löscht.
+- **Klassifizierung** (1.16, K7, ``classification.py``): zu Objekten ab «vertraulich» weder Titel
+  noch Inhalt - beim Anlegen, beim Lesen (Maske ohne Schreiben) und nach dem Hochstufen.
 - Mitglieder ohne Login, inaktive/ausgetretene Konten und Konten anderer Mandanten bekommen nichts;
   Kategorien mit Berechtigung nur mit diesem Recht (beim Anlegen und beim Anzeigen geprüft).
 """
@@ -50,7 +52,7 @@ OPEN_TODO_STATUS = ("open", "in_progress")
 # Subjekttypen, die ``POST /api/inbox/seen`` annimmt (Detailansichten im Frontend)
 SEEN_SUBJECT_TYPES = frozenset({
     "todo", "fine", "submission_assignment", "export", "import_job", "integration", "account", "claude_connection",
-    "dpa", "charge", "storage", "notice", "hitobito_events",
+    "dpa", "charge", "storage", "notice", "hitobito_events", "circle",
 })
 
 
@@ -235,10 +237,60 @@ def _hitobito_events_subject(db: Session, tenant_id: int, subject_id: int | None
     return Subject("hitobito_events", ref, _short(connection.display_name), {"new": int(count), "source": source})
 
 
+def _circle_subject(db: Session, tenant_id: int, subject_id: int | None, payload: dict) -> Subject | None:
+    """Lesekreis aus einer Liste geändert (1.16, L1): ein Eintrag je Kreis, Zahlen ohne Namen."""
+    from app.models import Circle
+
+    circle = db.get(Circle, subject_id) if subject_id else None
+    if circle is None or circle.tenant_id != tenant_id:
+        return None
+    params = {key: int(payload[key]) for key in ("added", "removed", "renamed") if isinstance(payload.get(key), int)}
+    return Subject("circle", str(circle.public_id), _short(circle.name), params)
+def _event_subject(db: Session, tenant_id: int, subject_id: int | None, payload: dict) -> Subject | None:
+    """Anwesenheit pro Termin (1.16): ein Eintrag je Termin, nur Titel und Datum (nie ein Grund)."""
+    from app.models import Event
+
+    event = db.get(Event, subject_id) if subject_id else None
+    if event is None or event.tenant_id != tenant_id:
+        return None
+    from app.services.event_labels import mail_shows_details
+
+    if not mail_shows_details(event):
+        # Vertraulicher Termin (K6): keine Kopie von Titel/Datum im Postfach, nur der Verweis
+        neutral: dict[str, Any] = {"confidential": "yes"}
+        if isinstance(payload.get("late"), bool):
+            neutral["late"] = "yes" if payload["late"] else "no"
+        return Subject("event", str(event.public_id), "", neutral)
+    params: dict[str, Any] = {"due": event.event_date.isoformat()}
+    if isinstance(payload.get("late"), bool):
+        params["late"] = "yes" if payload["late"] else "no"
+    return Subject("event", str(event.public_id), _short(event.title), params)
+
+
+def _protocol_subject(db: Session, tenant_id: int, subject_id: int | None, payload: dict) -> Subject | None:
+    """Veröffentlichung eines Protokolls zurückgezogen (1.16, K9-Zusatz): Titel des Protokolls, ab
+    Inhaltsstufe über «intern» neutral (K7: ``neutral_subject`` mit der Stufe des Protokolls inkl.
+    Inhaltsstufe, hier zusätzlich die beim Zurückziehen festgestellte Stufe)."""
+    from app.models.entities import Protocol
+    from app.services import notification_classification
+
+    protocol = db.get(Protocol, subject_id) if subject_id else None
+    if protocol is None or protocol.tenant_id != tenant_id:
+        return None
+    level = payload.get("level") if isinstance(payload.get("level"), int) else 2
+    # Aktuelle Stufe des Protokolls (inkl. Inhaltsstufe) zählt ebenso - das Höhere gilt
+    current = notification_classification.protocol_levels(db, tenant_id, [protocol.id]).get(str(protocol.id))
+    level = max(level, 2 if current is None else current)
+    if not notification_classification.shows_details(level):
+        return Subject("protocol", str(protocol.public_id), "", dict(notification_classification.NEUTRAL_PARAMS))
+    return Subject("protocol", str(protocol.public_id), _short(protocol.title or protocol.protocol_number or ""), {})
+
+
 _RESOLVERS = {
     "todo.assigned": _todo_subject,
     "todo.due_soon": _todo_subject,
     "todo.overdue": _todo_subject,
+    "todo.reminder_manual": _todo_subject,
     "todo.submission_done": _todo_subject,
     "fine.upcoming": _todo_subject,
     "fine.issued": _fine_subject,
@@ -255,6 +307,10 @@ _RESOLVERS = {
     "platform.nonprofit_expiring": _nonprofit_subject,
     "storage.threshold": _storage_subject,
     "hitobito.events_new": _hitobito_events_subject,
+    "event.rescheduled": _event_subject,
+    "event.declined": _event_subject,
+    "circle.members_changed": _circle_subject,
+    "protocol.unpublished": _protocol_subject,
 }
 for _kind in KINDS:
     if _kind.startswith("security."):
@@ -325,6 +381,10 @@ def _write(db: Session, *, kind: str, category: str, tenant_id: int, ids: list[i
     subject = resolve(db, kind, tenant_id, subject_id, payload) if recipients else None
     if subject is None:
         return 0
+    # Klassifizierung (K7): zu Objekten ab «vertraulich» keine Kopie von Titel/Inhalt
+    from app.services import notification_classification as classification
+
+    subject = classification.neutral_subject(db, tenant_id, subject)
     bundle = f"{BUNDLE_OVERRIDES.get(kind, kind)}:{subject.type}:{subject.ref}"
     now = _now()
     for recipient_id in recipients:
@@ -386,7 +446,7 @@ def resolve_subject(
 
 
 # Arten, die eine offene Pendenz voraussetzen (erledigt/abgebrochen → gegenstandslos)
-TODO_OPEN_KINDS = ("todo.assigned", "todo.due_soon", "todo.overdue", "fine.upcoming")
+TODO_OPEN_KINDS = ("todo.assigned", "todo.due_soon", "todo.overdue", "todo.reminder_manual", "fine.upcoming")
 
 
 def on_todo_closed(db: Session, todo, *, actor_user_id: int | None) -> int:
@@ -475,6 +535,15 @@ def list_items(db: Session, user, *, unread_only: bool, categories: list[str] | 
         if anchor is not None:
             query = query.where(or_(InboxItem.updated_at < anchor.updated_at, and_(InboxItem.updated_at == anchor.updated_at, InboxItem.id < anchor.id)))
     return list(db.scalars(query.order_by(InboxItem.updated_at.desc(), InboxItem.id.desc()).limit(limit)).all())
+
+
+def presented(db: Session, items: list[InboxItem]) -> dict[int, tuple[str, dict]]:
+    """Titel und Parameter je Eintrag für die Antwort: Stufe des Objekts beim Lesen geprüft
+    (K7, ``classification.mask_for_read``) - eine ältere Kopie mit Inhalt geht nie hinaus. Ohne
+    Schreiben (GET)."""
+    from app.services import notification_classification as classification
+
+    return classification.mask_for_read(db, items)
 
 
 def get_item(db: Session, user, public_id: uuid.UUID) -> InboxItem | None:
