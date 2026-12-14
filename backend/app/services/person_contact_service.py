@@ -31,7 +31,7 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 from fastapi import HTTPException, status
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, text
 from sqlalchemy.orm import Session
 
 from app.core.permissions import P
@@ -49,6 +49,9 @@ SOURCES: tuple[str, ...] = ("self", "manual", "import", "hitobito", "retention")
 DEFAULT_COUNTRY = "CH"
 MAX_LENGTH = {NICKNAME: 60, "address_extra": 200, "street": 200, "zip": 20, "town": 100}
 HISTORY_LIMIT = 500
+# Lese-Audit fremder Kontaktdaten: höchstens ein Eintrag je Betrachter/Person in diesem Fenster
+VIEW_AUDIT_INTERVAL_MINUTES = 10
+VIEW_AUDIT_ACTION = "participant.contact_viewed"
 _PURGE_BATCH = 5000
 _E164 = re.compile(r"^\+[1-9]\d{6,14}$")
 _PHONE_CHARS = re.compile(r"[\s/.\-–()]")
@@ -238,6 +241,42 @@ def actor_names(db: Session, tenant_id: int, ids: set[int]) -> dict[int, str]:
         row.id: row.display_name
         for row in db.execute(select(AppUser.id, AppUser.display_name).where(AppUser.tenant_id == tenant_id, AppUser.id.in_(ids)))
     }
+
+
+# ── Lese-Audit (1.17-Nachtrag) ───────────────────────────────────────────
+
+
+def audit_view(db: Session, *, viewer: CurrentUser, user_id: int, view: str) -> bool:
+    """Ansehen fremder Kontaktdaten protokollieren: wer (actor), wessen Daten (entity_id), wann.
+    Keine Werte, nur ``view`` («contact» oder «history»). Eigene Daten erzeugen keinen Eintrag.
+
+    Bewusste Ausnahme von SECURITY-RULES 3.1 (GET schreibt nicht): der Eintrag ist ein
+    append-only-Nachweis im Audit-Log, keine fachliche Zustandsänderung - Muster wie
+    ``activity.viewed`` (routes/activity.py). Gegen Fluten höchstens ein Eintrag je Betrachter und
+    Person in ``VIEW_AUDIT_INTERVAL_MINUTES`` (Kontakt und Verlauf zusammen).
+
+    Committet (AuditService) - danach ist die Mandantenbindung der Sitzung weg; darum erst
+    aufrufen, wenn die Antwort fertig gelesen ist. Gibt zurück, ob ein Eintrag geschrieben wurde."""
+    if user_id == viewer.user_id:
+        return False
+    recent = db.scalar(
+        text(
+            "SELECT 1 FROM audit_log WHERE actor_user_id = :viewer AND tenant_id = :tenant_id AND action = :action"
+            " AND entity_type = 'participant' AND entity_id = :user_id"
+            " AND created_at > now() - make_interval(mins => :minutes) LIMIT 1"
+        ),
+        {
+            "viewer": viewer.user_id, "tenant_id": viewer.current_tenant_id, "action": VIEW_AUDIT_ACTION,
+            "user_id": user_id, "minutes": VIEW_AUDIT_INTERVAL_MINUTES,
+        },
+    )
+    if recent is not None:
+        return False
+    AuditService().log(
+        db, action=VIEW_AUDIT_ACTION, actor=viewer, tenant_id=viewer.current_tenant_id, entity_type="participant",
+        entity_id=user_id, details={"view": view},
+    )
+    return True
 
 
 # ── Schreiben ────────────────────────────────────────────────────────────

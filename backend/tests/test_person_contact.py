@@ -3,7 +3,9 @@
 - Recht ``participants.contact_details``: MFA-pflichtig, ab Werk nur Admin, nicht in participants.manage;
   ohne MFA-Nachweis der Sitzung keine Kontaktdaten (auch in der Übergangsfrist).
 - Fremde Kontaktdaten ändern: participants.manage **und** contact_details.
-- Selbstbearbeitung nur des eigenen Kontos; GET-Wege schreiben nie.
+- Selbstbearbeitung nur des eigenen Kontos; GET-Wege schreiben keine Fachdaten.
+- Lese-Audit (1.17-Nachtrag): Ansehen fremder Kontaktdaten/Verlauf = ein Eintrag ohne Werte,
+  gedrosselt je Betrachter/Person; eigene Daten ohne Eintrag.
 - Verlauf mit alten Werten, Audit ohne Werte, «Wert samt Verlauf entfernen».
 - Aufbewahrung des Verlaufs einstellbar, ab Werk unbegrenzt (Job nur mit gesetzter Frist).
 - Fremder Mandant, RLS, keine Rechte für Connector/Abgabebox/Foto-Dienst.
@@ -198,6 +200,56 @@ def test_get_routes_never_write(db, org):
     routes.get_my_contact_history(db=db, user=org.anna_user)
     assert db.scalar(select(func.count()).select_from(PersonContact).where(PersonContact.tenant_id == org.tenant.id)) == 0
     assert db.scalar(select(func.count()).select_from(PersonContactChange).where(PersonContactChange.tenant_id == org.tenant.id)) == 0
+
+
+def _views(db, tenant_id: int) -> list[tuple]:
+    return list(db.execute(
+        text("SELECT actor_user_id, entity_type, entity_id, details_json FROM audit_log"
+             " WHERE tenant_id = :t AND action = 'participant.contact_viewed' ORDER BY id"),
+        {"t": tenant_id},
+    ).all())
+
+
+def test_viewing_foreign_contacts_is_audited_without_values_and_throttled(db, org):
+    _patch(db, org, org.beat, town="Bern", phone_mobile="0791112233")
+    assert _views(db, org.tenant.id) == []
+    routes.get_participant_contact(participant_id=org.beat.public_id, db=db, user=org.verwaltung)
+    views = _views(db, org.tenant.id)
+    assert [(row.actor_user_id, row.entity_type, row.entity_id, row.details_json) for row in views] == [
+        (org.admin.id, "participant", org.beat.id, {"view": "contact"}),
+    ]
+    assert "Bern" not in str(views) and "4179" not in str(views)
+    # Viele Aufrufe (Kontakt und Verlauf) im Fenster: kein weiterer Eintrag
+    for _ in range(3):
+        routes.get_participant_contact(participant_id=org.beat.public_id, db=db, user=org.verwaltung)
+        routes.get_participant_contact_history(participant_id=org.beat.public_id, db=db, user=org.verwaltung)
+    assert len(_views(db, org.tenant.id)) == 1
+    # Andere Person: eigener Eintrag
+    routes.get_participant_contact_history(participant_id=org.anna.public_id, db=db, user=org.verwaltung)
+    assert [(row.entity_id, row.details_json) for row in _views(db, org.tenant.id)][-1] == (org.anna.id, {"view": "history"})
+
+
+def test_viewing_own_contacts_is_not_audited(db, org):
+    routes.get_participant_contact(participant_id=org.admin.public_id, db=db, user=org.verwaltung)
+    routes.get_participant_contact_history(participant_id=org.admin.public_id, db=db, user=org.verwaltung)
+    routes.get_my_contact(db=db, user=org.anna_user)
+    routes.get_my_contact_history(db=db, user=org.anna_user)
+    assert _views(db, org.tenant.id) == []
+
+
+def test_view_audit_writes_again_after_the_window(db, org, monkeypatch):
+    monkeypatch.setattr(contacts, "VIEW_AUDIT_INTERVAL_MINUTES", 0)
+    routes.get_participant_contact(participant_id=org.beat.public_id, db=db, user=org.verwaltung)
+    routes.get_participant_contact(participant_id=org.beat.public_id, db=db, user=org.verwaltung)
+    assert len(_views(db, org.tenant.id)) == 2
+
+
+def test_refused_or_unknown_views_are_not_audited(db, org):
+    with pytest.raises(HTTPException):
+        routes.get_participant_contact(participant_id=org.beat.public_id, db=db, user=org.anna_user)
+    with pytest.raises(HTTPException):
+        routes.get_participant_contact(participant_id=org.stranger.public_id, db=db, user=org.verwaltung)
+    assert _views(db, org.tenant.id) == [] and _views(db, org.other.id) == []
 
 
 def test_erase_value_with_history(db, org):

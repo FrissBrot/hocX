@@ -54,7 +54,8 @@
     "unavailable": "L'assistant n'est pas disponible pour le moment.",
     "provider": "L'assistant ne répond pas pour le moment. Réessaie plus tard.",
     "generic": "Cela n'a pas fonctionné. Réessaie.",
-    "quotaExhausted": "Le contingent de votre organisation est épuisé et tu as atteint ta limite quotidienne de questions d'aide. Tu pourras de nouveau poser des questions demain."
+    "quotaExhausted": "Le contingent de votre organisation est épuisé et tu as atteint ta limite quotidienne de questions d'aide. Tu pourras de nouveau poser des questions demain.",
+    "costCap": "L’assistant est suspendu pour votre organisation jusqu’à la fin du mois : la limite mensuelle est atteinte."
   },
   "spotlight": {
     "done": "Terminé",
@@ -108,7 +109,8 @@
       "historyTitle": "Derniers mois",
       "month": "Mois",
       "questions": "Réponses",
-      "privacy": "Le décompte se fait par organisation, pas par personne. Le contingent repart à zéro chaque mois civil."
+      "privacy": "Le décompte se fait par organisation, pas par personne. Le contingent repart à zéro chaque mois civil.",
+      "limitReached": "La limite mensuelle de votre organisation est atteinte. L’assistant est suspendu pour vous jusqu’à la fin du mois ; les autres organisations ne sont pas concernées."
     }
   }
 }

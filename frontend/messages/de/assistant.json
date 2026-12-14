@@ -54,7 +54,8 @@
     "unavailable": "Der Assistent ist gerade nicht verfügbar.",
     "provider": "Der Assistent antwortet gerade nicht. Bitte versuche es später nochmals.",
     "generic": "Das hat nicht geklappt. Bitte versuche es nochmals.",
-    "quotaExhausted": "Das Kontingent eurer Organisation ist aufgebraucht und du hast heute dein Tageslimit für Hilfe-Fragen erreicht. Morgen geht es wieder."
+    "quotaExhausted": "Das Kontingent eurer Organisation ist aufgebraucht und du hast heute dein Tageslimit für Hilfe-Fragen erreicht. Morgen geht es wieder.",
+    "costCap": "Der Assistent pausiert für eure Organisation bis Ende Monat: die Monatsgrenze ist erreicht."
   },
   "spotlight": {
     "done": "Fertig",
@@ -108,7 +109,8 @@
       "historyTitle": "Letzte Monate",
       "month": "Monat",
       "questions": "Antworten",
-      "privacy": "Gezählt wird je Organisation, nicht je Person. Das Kontingent beginnt jeden Kalendermonat neu."
+      "privacy": "Gezählt wird je Organisation, nicht je Person. Das Kontingent beginnt jeden Kalendermonat neu.",
+      "limitReached": "Die Monatsgrenze eurer Organisation ist erreicht. Der Assistent pausiert für euch bis Ende Monat, andere Organisationen sind nicht betroffen."
     }
   }
 }

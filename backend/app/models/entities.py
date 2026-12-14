@@ -270,6 +270,8 @@ class Plan(Base):
     included_storage_bytes: Mapped[int | None] = mapped_column(BigInteger)
     # KI-Assistent B1 (1600): Gratis-Kontingent je Monat in «Fragen» (Tarif-Einheiten); NULL = keines
     included_assistant_credits: Mapped[int | None] = mapped_column(Integer)
+    # Kostendeckel des KI-Assistenten je Monat in Rappen Einkauf (1605); NULL = kein Deckel
+    assistant_cost_cap_rp: Mapped[int | None] = mapped_column(Integer)
     sort_order: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
     description: Mapped[str | None] = mapped_column(Text)
     # False = erscheint nicht bei "Neuer Mandant", kann aber einzelnen Mandanten zugewiesen
