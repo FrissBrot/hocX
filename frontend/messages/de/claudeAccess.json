@@ -69,7 +69,7 @@
     "cloudBlocked": "Cloud-Importe: blockiert",
     "cloudReleased": "Cloud-Importe: Microsoft, Dropbox, WebDAV freigegeben (Google nie)"
   },
-  "maskingLimits": "Maskiert werden nur bekannte Namen der Personen in der Organisation. Kontaktangaben (E-Mail, Telefon, IBAN, AHV-Nummer) werden ebenfalls ausgeblendet. Spitznamen, Abkürzungen, Namen Dritter und ungewöhnlich geschriebene Kontaktangaben bleiben stehen.",
+  "maskingLimits": "Maskiert werden nur bekannte Namen und erfasste Übernamen der Personen in der Organisation. Kontaktangaben (E-Mail, Telefon, IBAN, AHV-Nummer) werden ebenfalls ausgeblendet. Nicht erfasste Spitznamen, Abkürzungen, Namen Dritter und ungewöhnlich geschriebene Kontaktangaben bleiben stehen.",
   "errors": {
     "claude_unavailable": "Der Claude-Zugriff ist für dich gerade nicht möglich.",
     "claude_ack_required": "Bitte bestätige zuerst den Hinweis.",

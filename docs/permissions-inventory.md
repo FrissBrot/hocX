@@ -6,9 +6,9 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1068 (Plattform-Admin: 251)
-- Mandanten-Routen mit Rechteprüfung: 674
-- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 134
+- Routen gesamt: 1076 (Plattform-Admin: 251)
+- Mandanten-Routen mit Rechteprüfung: 678
+- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 138
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 9
 - Routen, die Dateiinhalt ausliefern: 42
 
@@ -193,6 +193,10 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/users` | UserService (access.manage) |
 | `GET /api/users/me` | eigenes Konto |
 | `PATCH /api/users/me` | eigenes Konto |
+| `GET /api/users/me/contact` | eigene Kontaktdaten (1.17): Route ohne Personen-ID, nur das angemeldete Konto |
+| `PATCH /api/users/me/contact` | eigene Kontaktdaten ändern (1.17, Selbstbearbeitung): nur das angemeldete Konto, Verlauf und Audit |
+| `POST /api/users/me/contact/erase` | eigenen Wert samt Verlauf entfernen (1.17, Löschbegehren): nur das angemeldete Konto |
+| `GET /api/users/me/contact/history` | eigener Verlauf der Kontaktdaten (1.17): nur das angemeldete Konto |
 | `GET /api/users/me/dashboard` | eigenes Layout der Übersicht (nur Widget-IDs, gefiltert nach eigenen Rechten) |
 | `PUT /api/users/me/dashboard` | eigenes Layout der Übersicht speichern (nur erlaubte Widgets/Schwerpunkte) |
 | `GET /api/users/me/devices` | eigene bekannte Geräte |
@@ -652,6 +656,10 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `DELETE /api/participants/{participant_id}` | participants.manage · je nach Fall: access.manage |
 | `GET /api/participants/{participant_id}` | participants.read |
 | `PATCH /api/participants/{participant_id}` | participants.manage · je nach Fall: access.manage |
+| `GET /api/participants/{participant_id}/contact` | participants.contact_details |
+| `PATCH /api/participants/{participant_id}/contact` | participants.contact_details, participants.manage |
+| `POST /api/participants/{participant_id}/contact/erase` | participants.contact_details, participants.manage |
+| `GET /api/participants/{participant_id}/contact/history` | participants.contact_details, participants.manage |
 | `DELETE /api/participants/{participant_id}/email-change` | access.manage, participants.manage |
 | `POST /api/participants/{participant_id}/hitobito-email/accept` | access.manage, participants.contacts, participants.manage |
 | `POST /api/participants/{participant_id}/hitobito-email/ignore` | access.manage, participants.contacts, participants.manage |
@@ -1001,6 +1009,10 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/users` | UserService (access.manage) |
 | `GET /api/users/me` | eigenes Konto |
 | `PATCH /api/users/me` | eigenes Konto |
+| `GET /api/users/me/contact` | eigene Kontaktdaten (1.17): Route ohne Personen-ID, nur das angemeldete Konto |
+| `PATCH /api/users/me/contact` | eigene Kontaktdaten ändern (1.17, Selbstbearbeitung): nur das angemeldete Konto, Verlauf und Audit |
+| `POST /api/users/me/contact/erase` | eigenen Wert samt Verlauf entfernen (1.17, Löschbegehren): nur das angemeldete Konto |
+| `GET /api/users/me/contact/history` | eigener Verlauf der Kontaktdaten (1.17): nur das angemeldete Konto |
 | `GET /api/users/me/dashboard` | eigenes Layout der Übersicht (nur Widget-IDs, gefiltert nach eigenen Rechten) |
 | `PUT /api/users/me/dashboard` | eigenes Layout der Übersicht speichern (nur erlaubte Widgets/Schwerpunkte) |
 | `GET /api/users/me/devices` | eigene bekannte Geräte |

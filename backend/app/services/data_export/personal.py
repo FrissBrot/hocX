@@ -106,6 +106,7 @@ def _rows(db: Session, statement: str, params: dict[str, Any]) -> list:
 
 def collect(
     db: Session, person: AppUser, *, mentions: MentionAccess | None = None, absence_reasons: bool = False,
+    contact_details: bool = False,
 ) -> dict[str, list[dict[str, Any]]]:
     """Alle Daten der Person, gegliedert nach Bereich. Werte sind JSON-fähig oder date/datetime.
     Erwähnungen nur mit ``mentions`` (wer die Auskunft auslöst, siehe MentionAccess)."""
@@ -118,12 +119,34 @@ def collect(
 
     data["person"] = [{
         "first_name": person.first_name, "last_name": person.last_name, "display_name": person.display_name,
-        "email": person.email, "role": role, "login_enabled": person.login_enabled, "is_active": person.is_active,
+        "email": person.email, "nickname": person.nickname, "role": role, "login_enabled": person.login_enabled, "is_active": person.is_active,
         "joined_at": person.joined_at, "left_at": person.left_at, "preferred_language": person.preferred_language,
         "created_at": person.created_at,
         "fine_tariff": db.scalar(sql("SELECT name FROM fine_tariff_group WHERE id = :gid AND tenant_id = :tenant_id"),
                                  {"gid": person.fine_tariff_group_id, "tenant_id": tenant_id}) if person.fine_tariff_group_id else None,
     }]
+
+    # Kontaktdaten und ihr Verlauf mit alten Werten (1.17): in der Selbstauskunft immer, in einer
+    # formellen Auskunft durch Dritte nur mit participants.contact_details (contact_details)
+    data["contact"] = []
+    data["contact_history"] = []
+    if contact_details:
+        data["contact"] = [dict(row) for row in _rows(db, """
+            SELECT birthdate, phone_mobile, phone_other, address_extra, street, zip, town, country, updated_at
+            FROM person_contact WHERE tenant_id = :tenant_id AND user_id = :pid
+        """, params)]
+        data["contact_history"] = [dict(row) for row in _rows(db, """
+            SELECT c.changed_at, c.field, c.old_value, c.new_value, c.source, a.display_name AS actor
+            FROM person_contact_change c LEFT JOIN app_user a ON a.id = c.actor_id AND a.tenant_id = c.tenant_id
+            WHERE c.tenant_id = :tenant_id AND c.user_id = :pid ORDER BY c.changed_at, c.id
+        """, params)]
+    else:
+        # Übername ist für alle sichtbar: sein Verlauf gehört immer in die Auskunft
+        data["contact_history"] = [dict(row) for row in _rows(db, """
+            SELECT c.changed_at, c.field, c.old_value, c.new_value, c.source, a.display_name AS actor
+            FROM person_contact_change c LEFT JOIN app_user a ON a.id = c.actor_id AND a.tenant_id = c.tenant_id
+            WHERE c.tenant_id = :tenant_id AND c.user_id = :pid AND c.field = 'nickname' ORDER BY c.changed_at, c.id
+        """, params)]
 
     # Anwesenheit: nur die eigene Zeile aus jedem Anwesenheitsblock
     data["attendance"] = []
@@ -646,7 +669,9 @@ def _mentions(db: Session, person: AppUser, access: MentionAccess) -> list[dict[
 
 # Spalten je Bereich (Schlüssel -> Übersetzung dataExport.col.<key>)
 _SECTIONS: dict[str, list[str]] = {
-    "person": ["first_name", "last_name", "display_name", "email", "role", "login_enabled", "is_active", "joined_at", "left_at", "preferred_language", "created_at", "fine_tariff"],
+    "person": ["first_name", "last_name", "display_name", "email", "nickname", "role", "login_enabled", "is_active", "joined_at", "left_at", "preferred_language", "created_at", "fine_tariff"],
+    "contact": ["birthdate", "phone_mobile", "phone_other", "address_extra", "street", "zip", "town", "country", "updated_at"],
+    "contact_history": ["changed_at", "field", "old_value", "new_value", "source", "actor"],
     "attendance": ["protocol", "title", "date", "status"],
     "event_attendance": ["date", "title", "rsvp", "rsvp_at", "status", "category", "note"],
     "membership_changes": ["protocol", "type", "date"],
@@ -758,7 +783,10 @@ def respond(db: Session, person: AppUser, *, password: str, actor, self_export: 
         require_permission(actor, P.PARTICIPANTS_EXPORT)
         access = FORMAL_REQUEST
     reasons = self_export or person.id == actor.user_id or actor.can(P.ATTENDANCE_MANAGE)
-    data = collect(db, person, mentions=access, absence_reasons=reasons)
+    from app.services.person_contact_service import can_see_contact_details
+
+    own = self_export or person.id == actor.user_id
+    data = collect(db, person, mentions=access, absence_reasons=reasons, contact_details=own or can_see_contact_details(actor))
     try:
         archive, filename = _write_archive(db, person, data, password=password, language=actor.preferred_language)
     except ValueError as exc:

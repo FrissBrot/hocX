@@ -112,6 +112,15 @@
       ]
     },
     {
+      "key": "participants.contact_details",
+      "area": "participants",
+      "feature": null,
+      "requires_mfa": true,
+      "implies": [
+        "participants.read"
+      ]
+    },
+    {
       "key": "participants.export",
       "area": "participants",
       "feature": null,

@@ -116,8 +116,11 @@ def get_protocol(db: Session, principal: Principal, protocol_id: uuid.UUID) -> t
 
 
 def masker(db: Session, tenant_id: int) -> Masker:
-    rows = db.execute(select(AppUser.id, AppUser.first_name, AppUser.last_name, AppUser.display_name).where(AppUser.tenant_id == tenant_id)).all()
-    return Masker.from_people([(row.id, row.first_name, row.last_name, row.display_name) for row in rows])
+    rows = db.execute(
+        select(AppUser.id, AppUser.first_name, AppUser.last_name, AppUser.display_name, AppUser.nickname).where(AppUser.tenant_id == tenant_id)
+    ).all()
+    # Übernamen (1.17) werden wie Namen ersetzt
+    return Masker.from_people([(row.id, row.first_name, row.last_name, row.display_name, row.nickname) for row in rows])
 
 
 def _image_refs(db: Session, ctx, protocol: Protocol) -> dict[str, list[tuple[uuid.UUID, str]]]:

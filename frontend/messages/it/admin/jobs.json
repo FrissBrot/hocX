@@ -411,6 +411,10 @@
       "publication_consistency": {
         "title": "Controllo delle pubblicazioni",
         "description": "Controlla ogni giorno tutte le pubblicazioni e ritira ciò che non può più essere «pubblico» (p. es. multe aggiunte dopo la chiusura, contesto di un file classificato più in alto). Lo segnala alla persona che ha pubblicato."
+      },
+      "contact_history_purge": {
+        "title": "Pulire lo storico dei dati di contatto",
+        "description": "Ogni giorno: elimina i vecchi valori nello storico dei dati di contatto quando il termine impostato dall’organizzazione è scaduto. Senza termine (predefinito) lo storico resta illimitato."
       }
     },
     "kpis": {

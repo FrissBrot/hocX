@@ -1,7 +1,7 @@
 // GENERATED FILE - do not edit by hand. Source of truth: permissions/catalog.json (repo root).
 // Regenerate with: python3 scripts/sync-permission-catalog.py
 
-export type PermissionKey = "meetings.read" | "meetings.read_drafts" | "meetings.edit" | "meetings.approve" | "attendance.manage" | "todos.complete_own" | "todos.read_all" | "templates.edit" | "templates.manage" | "participants.read" | "participants.contacts" | "participants.manage" | "participants.export" | "finances.read" | "finances.manage" | "fines.manage" | "reports.personal" | "files.read" | "files.manage" | "files.import" | "photos.read" | "photos.manage" | "time_markers.manage" | "sharing.public" | "submissions.read" | "submissions.review" | "submissions.manage" | "settings.manage" | "integrations.manage" | "activity.read" | "security.read" | "access.manage" | "reading_circles.manage" | "data.export" | "history.edit" | "assistant.use";
+export type PermissionKey = "meetings.read" | "meetings.read_drafts" | "meetings.edit" | "meetings.approve" | "attendance.manage" | "todos.complete_own" | "todos.read_all" | "templates.edit" | "templates.manage" | "participants.read" | "participants.contacts" | "participants.manage" | "participants.contact_details" | "participants.export" | "finances.read" | "finances.manage" | "fines.manage" | "reports.personal" | "files.read" | "files.manage" | "files.import" | "photos.read" | "photos.manage" | "time_markers.manage" | "sharing.public" | "submissions.read" | "submissions.review" | "submissions.manage" | "settings.manage" | "integrations.manage" | "activity.read" | "security.read" | "access.manage" | "reading_circles.manage" | "data.export" | "history.edit" | "assistant.use";
 export type PermissionArea = "meetings" | "templates" | "participants" | "finances" | "reports" | "files" | "submissions" | "administration";
 export type PermissionFeature = "finance" | "abgabebox" | "custom_domain" | "verify_domain" | "task_packages" | "custom_roles" | "photo_sharing" | "document_designer" | "fines" | "todo_fines" | "claude_access" | "assistant";
 export type SystemRoleKey = "admin" | "president" | "writer" | "kassier" | "reader";
@@ -32,6 +32,7 @@ export const PERMISSIONS: readonly PermissionInfo[] = [
   { key: "participants.read", area: "participants", feature: null, requiresMfa: false, implies: [], scopes: [] },
   { key: "participants.contacts", area: "participants", feature: null, requiresMfa: false, implies: ["participants.read"], scopes: [] },
   { key: "participants.manage", area: "participants", feature: null, requiresMfa: false, implies: ["participants.contacts"], scopes: [] },
+  { key: "participants.contact_details", area: "participants", feature: null, requiresMfa: true, implies: ["participants.read"], scopes: [] },
   { key: "participants.export", area: "participants", feature: null, requiresMfa: true, implies: ["participants.read"], scopes: [] },
   { key: "finances.read", area: "finances", feature: "finance", requiresMfa: false, implies: [], scopes: [] },
   { key: "finances.manage", area: "finances", feature: "finance", requiresMfa: false, implies: ["finances.read"], scopes: [] },

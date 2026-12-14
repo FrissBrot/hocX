@@ -10,7 +10,10 @@ Connector Schritt 2): E-Mail-Adressen, Telefonnummern (CH und international), IB
 werden in jedem maskierten Text durch «[E-Mail]», «[Telefon]», «[IBAN]», «[AHV-Nr.]» ersetzt - vor den
 Namen, damit eine Adresse wie «anna.muster@…» nicht halb ersetzt stehen bleibt.
 
-Grenze (muss die Oberfläche so sagen): Spitznamen, Abkürzungen, Namen von Personen ausserhalb der
+Erfasste Übernamen (``app_user.nickname``, 1.17) zählen als Name der Person und werden ebenfalls
+ersetzt («Flamme» → «Person 3»).
+
+Grenze (muss die Oberfläche so sagen): nicht erfasste Spitznamen, Abkürzungen, Namen von Personen ausserhalb der
 Mitgliederliste und Namen in Bildern bleiben stehen; Kontaktangaben in ungewöhnlicher Schreibweise
 (z. B. «anna at beispiel punkt ch», Nummern in Worten) ebenfalls.
 """
@@ -91,11 +94,15 @@ class Masker:
     _fallback: dict[str, int | None] = field(default_factory=dict)
 
     @classmethod
-    def from_people(cls, people: list[tuple[int, str | None, str | None, str | None]]) -> "Masker":
-        """``people``: (id, first_name, last_name, display_name)."""
+    def from_people(cls, people: list[tuple]) -> "Masker":
+        """``people``: (id, first_name, last_name, display_name) oder zusätzlich nickname (Übername)."""
         masker = cls()
         variants: dict[str, int] = {}
-        for person_id, first, last, display in people:
+        for person in people:
+            person_id, first, last, display = person[:4]
+            nickname = (_nfc(person[4] or "")).strip() if len(person) > 4 else ""
+            if len(nickname) >= MIN_PART_LENGTH:
+                _add_variant(variants, nickname, person_id)
             # NFC: «ü» als ein Zeichen oder als «u» plus Trema (macOS, Zwischenablage) ist derselbe Name
             first, last, display = (_nfc(first or "")).strip(), (_nfc(last or "")).strip(), (_nfc(display or "")).strip()
             for value in (display, f"{first} {last}".strip(), f"{last} {first}".strip(), f"{last}, {first}".strip(", ")):
