@@ -9,6 +9,7 @@ Service unterlaufen.
 from __future__ import annotations
 
 from datetime import date, datetime, timedelta
+from decimal import ROUND_HALF_UP, Decimal
 from zoneinfo import ZoneInfo
 
 from sqlalchemy.orm import Session
@@ -112,9 +113,48 @@ def _participant_initials(participant: dict) -> str:
     return "—"
 
 
-def _value_label(value_type: str, value_json: dict, *, participants_by_id: dict[int, dict], events_by_id: dict[int, dict]) -> str:
+# Feldtypen der Listen (Migration 1400). Bewusste Duplikation der Anzeige aus
+# backend/app/services/field_values (Code-Isolation, siehe Modul-Docstring); Format fest
+# schweizerisch wie dort. Ein neuer Typ muss hier ergänzt werden (tests/test_element_resolver_field_types.py).
+FIELD_TYPES = ("text", "participant", "participants", "event", "number", "date", "choice", "boolean")
+
+
+def _number_label(value: object, config: dict) -> str:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return "—"
+    number = Decimal(repr(value)) if isinstance(value, float) else Decimal(value)
+    if not number.is_finite():
+        return "—"
+    decimals = config.get("decimals")
+    if isinstance(decimals, int) and not isinstance(decimals, bool) and 0 <= decimals <= 4:
+        text = f"{number.quantize(Decimal(1).scaleb(-decimals), rounding=ROUND_HALF_UP):,.{decimals}f}"
+    else:
+        text = f"{number.normalize():,f}"
+    text = text.replace(",", "\u2019")
+    unit = config.get("unit")
+    return f"{text} {unit}" if isinstance(unit, str) and unit else text
+
+
+def _value_label(
+    value_type: str, value_json: dict, *, participants_by_id: dict[int, dict], events_by_id: dict[int, dict], config: dict | None = None
+) -> str:
+    config = config if isinstance(config, dict) else {}
     if value_type == "text":
         return str(value_json.get("text_value") or "—")
+    if value_type == "number":
+        return _number_label(value_json.get("number_value"), config)
+    if value_type == "date":
+        try:
+            return date.fromisoformat(str(value_json.get("date_value"))).strftime("%d.%m.%Y")
+        except ValueError:
+            return "—"
+    if value_type == "choice":
+        options = config.get("options") if isinstance(config.get("options"), list) else []
+        label = next((o.get("label") for o in options if isinstance(o, dict) and o.get("id") == value_json.get("option_id")), None)
+        return str(label) if label else "—"
+    if value_type == "boolean":
+        # Ohne Sprache der Person: Haken statt Wort, wie die Listen-Anzeige
+        return "✓" if value_json.get("bool_value") is True else "—"
     if value_type == "participant":
         participant = participants_by_id.get(int(value_json.get("participant_id") or 0))
         return _participant_initials(participant) if participant else "—"
@@ -303,6 +343,7 @@ def _resolve_open_elements(db: Session, assignment: dict) -> list[dict]:
                     label_value(entry),
                     participants_by_id=participants_by_id,
                     events_by_id=events_by_id,
+                    config=label_column.get("config_json") if label_column else None,
                 ),
                 "window_start": None,
                 "window_end": deadline.isoformat() if deadline else None,

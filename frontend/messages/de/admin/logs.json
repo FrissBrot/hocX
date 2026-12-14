@@ -432,13 +432,15 @@
       "platform_nonprofit_lapsed": "Nonprofit: nur lesen",
       "platform_nonprofit_expiring": "Nonprofit: bestätigen",
       "hitobito_events_new": "Neue Anlässe aus der externen Quelle",
-      "circle_members_changed": "Lesekreis über eine Liste geändert",
+      "circle_members_changed": "Lesekreis über eine Liste oder Matrix geändert",
+      "circle_sync_held": "Lesekreis: Abgleich aus Matrix wartet",
       "storage_threshold": "Speicher: Schwelle erreicht",
       "account_passkey_reset": "Passkey neu einrichten",
       "security_passkey_reset_notice": "Sicherheit: Passkeys einer Person zurückgesetzt",
       "event_declined": "Termin: Abmeldung",
       "event_rescheduled": "Termin verschoben",
-      "protocol_unpublished": "Protokoll: Veröffentlichung zurückgezogen"
+      "protocol_unpublished": "Protokoll: Veröffentlichung zurückgezogen",
+      "publication_withdrawn": "Veröffentlichungen zurückgezogen (Dateien, Alben)"
     },
     "reasons": {
       "recipient_missing": "Empfänger gelöscht",

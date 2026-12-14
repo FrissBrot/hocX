@@ -3,7 +3,8 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, literal, select, update
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Session
 
 from app.models import Event, ListColumn, ListDefinition, ListEntry, Participant
@@ -20,7 +21,31 @@ from app.schemas.list_definition import (
     ListEntryRead,
     ListEntryUpdate,
 )
-from app.services import circle_source_service, list_columns, public_id_service
+from app.services import circle_source_service, field_values, list_columns, public_id_service
+
+
+class RequiredMissingError(field_values.FieldValueError):
+    """Pflichtspalte(n) beim Anlegen leer oder beim Ändern geleert (Entscheid F2)."""
+
+    code = "list_required_missing"
+
+
+class OptionInUseError(field_values.FieldValueError):
+    """Option einer Auswahl-Spalte soll wegfallen, ist aber noch gewählt und der Aufruf sagt nicht,
+    was mit den Werten geschieht (``option_moves``). Antwort 409 nennt je Option die Anzahl
+    Einträge; die Oberfläche fragt dann «Werte leeren» oder «auf andere Option umhängen» (F6)."""
+
+    code = "list_option_in_use"
+
+    def __init__(self, message: str, *, options: list[dict[str, Any]] | None = None) -> None:
+        super().__init__(message)
+        self.options = list(options or [])
+
+    def detail(self) -> dict[str, Any]:
+        result = super().detail()
+        if self.options:
+            result["options"] = self.options
+        return result
 
 
 def lock_linked_list_definitions(db: Session, list_ids, *, tenant_id: int | None) -> set[int]:
@@ -58,7 +83,22 @@ class ListService:
     def __init__(self, repository: ListRepository | None = None) -> None:
         self.repository = repository or ListRepository()
 
-    def _normalize_value(self, db: Session, tenant_id: int, value_type: str, raw_value: dict[str, Any] | None) -> dict[str, Any]:
+    def _normalize_value(self, db: Session, tenant_id: int, column: ListColumn | str, raw_value: dict[str, Any] | None) -> dict[str, Any]:
+        """Wert einer Spalte prüfen und in gespeicherte Form bringen. Typen ohne Verweis (Text,
+        Zahl, Datum, Auswahl, Ja/Nein) prüft allein das Feldwerte-Modul; ein unbekannter Typ ist ein
+        Fehler (nie still Text)."""
+        field = field_values.Field(value_type=column) if isinstance(column, str) else list_columns.field_of(column)
+        value_type = field.value_type
+        if value_type in field_values.SCALAR_TYPES:
+            return field_values.normalize_scalar(field, raw_value)
+        if value_type not in field_values.REFERENCE_TYPES:
+            raise field_values.FieldValueError("Unsupported field type")
+        if raw_value is not None and not isinstance(raw_value, dict):
+            raise field_values.FieldValueError("Value must be an object")
+        normalized = self._normalize_reference(db, tenant_id, value_type, raw_value)
+        return {} if field_values.is_empty(field, normalized) else normalized
+
+    def _normalize_reference(self, db: Session, tenant_id: int, value_type: str, raw_value: dict[str, Any] | None) -> dict[str, Any]:
         # participant_id(s)/event_id arrive as public UUIDs from the API - resolve to
         # internal ids scoped to tenant_id here, which also serves as their ownership
         # validation (an id from another tenant simply fails to resolve): before the
@@ -79,6 +119,8 @@ class ListService:
             participant_ids = value.get("participant_ids")
             if not isinstance(participant_ids, list):
                 return {}
+            if len(participant_ids) > 500:
+                raise ValueError("Too many participants")
             public_ids = [_uuid_or_error(pid, "Participant not found") for pid in participant_ids if str(pid or "").strip()]
             id_map = public_id_service.resolve_internal_ids(db, Participant, public_ids, tenant_id=tenant_id)
             if len(id_map) != len(set(public_ids)):
@@ -92,8 +134,7 @@ class ListService:
             if internal_id is None:
                 raise ValueError("Event not found")
             return {"event_id": internal_id}
-        text_value = str(value.get("text_value") or "").strip()
-        return {"text_value": text_value} if text_value else {}
+        return {}  # pragma: no cover - nur Verweis-Typen kommen hierher
 
     def _denormalize_value(self, db: Session, value_type: str, stored_value: dict[str, Any] | None) -> dict[str, Any]:
         """Inverse of _normalize_value - translates the internal ids stored in
@@ -110,14 +151,53 @@ class ListService:
             return {"event_id": public_id} if public_id else {}
         return dict(value)
 
-    def _definition_read(self, definition: ListDefinition) -> ListDefinitionRead:
+    @staticmethod
+    def _stats_columns(definition: ListDefinition) -> list[ListColumn]:
+        return [
+            column for column in definition.columns
+            if column.value_type in field_values.SUMMABLE_TYPES or (column.is_required and column.value_type in field_values.REQUIRABLE_TYPES)
+        ]
+
+    def column_stats(self, db: Session, definitions: list[ListDefinition]) -> dict[int, dict[str, tuple[int, str | None]]]:
+        """Je Liste und Spalte (fehlende Pflichtwerte, Summe einer Zahlspalte) über ALLE Einträge.
+        Nur lesend; eine Abfrage für alle Listen, die Zahl- oder Pflichtspalten haben."""
+        wanted = {definition.id: self._stats_columns(definition) for definition in definitions}
+        wanted = {definition_id: columns for definition_id, columns in wanted.items() if columns}
+        result: dict[int, dict[str, tuple[int, str | None]]] = {}
+        if not wanted:
+            return result
+        values_by_list: dict[int, list[dict]] = {definition_id: [] for definition_id in wanted}
+        for definition_id, values_json in db.execute(
+            select(ListEntry.list_definition_id, ListEntry.values_json).where(ListEntry.list_definition_id.in_(wanted))
+        ).all():
+            values_by_list[definition_id].append(values_json or {})
+        for definition_id, columns in wanted.items():
+            rows = values_by_list[definition_id]
+            stats: dict[str, tuple[int, str | None]] = {}
+            for column in columns:
+                field = list_columns.field_of(column)
+                missing = sum(1 for values in rows if field_values.is_empty(field, values.get(column.key))) if field.required else 0
+                summed = field_values.total(field, (values.get(column.key) for values in rows))
+                stats[column.key] = (missing, format(summed[0], "f") if summed is not None else None)
+            result[definition_id] = stats
+        return result
+
+    def _definition_read(self, definition: ListDefinition, *, db: Session | None = None,
+                         stats: dict[str, tuple[int, str | None]] | None = None) -> ListDefinitionRead:
         columns = list_columns.columns_of(definition)
         by_id = {column.id: column for column in columns}
         role = lambda column_id: by_id[column_id].key if column_id in by_id else None  # noqa: E731
+        if stats is None and db is not None:
+            stats = self.column_stats(db, [definition]).get(definition.id, {})
+        stats = stats or {}
         return ListDefinitionRead.model_validate(definition).model_copy(
             update={
                 "columns": [
-                    ListColumnRead(id=column.key, title=column.title, value_type=column.value_type, sort_index=column.sort_index)
+                    ListColumnRead(
+                        id=column.key, title=column.title, value_type=column.value_type, sort_index=column.sort_index,
+                        config=dict(column.config_json or {}), is_required=bool(column.is_required),
+                        missing_count=stats.get(column.key, (0, None))[0], total=stats.get(column.key, (0, None))[1],
+                    )
                     for column in columns
                 ],
                 "label_column_id": role(definition.label_column_id),
@@ -132,11 +212,13 @@ class ListService:
             value = self._denormalize_value(db, column.value_type, list_columns.get_value(entry, column))
             if value:
                 values[column.key] = value
+        fields = {column.key: list_columns.field_of(column) for column in list_columns.columns_of(definition)}
         return ListEntryRead(
             id=entry.public_id,
             list_definition_id=public_id_service.resolve_public_id(db, ListDefinition, entry.list_definition_id),
             sort_index=entry.sort_index,
             values=values,
+            missing_required=field_values.missing_required(fields, entry.values_json or {}),
             created_at=entry.created_at,
             updated_at=entry.updated_at,
         )
@@ -152,11 +234,12 @@ class ListService:
         by_key = {column.key: column for column in definition.columns}
         result = dict(current or {})
         scope = None
+        cleared_required: list[str] = []
         for key, value in (raw or {}).items():
             column = by_key.get(str(key))
             if column is None:
                 raise ValueError("Unknown list column")
-            normalized = self._normalize_value(db, definition.tenant_id, column.value_type, value)
+            normalized = self._normalize_value(db, definition.tenant_id, column, value)
             if (
                 actor is not None and column.value_type == "event" and normalized.get("event_id") is not None
                 and normalized != (current or {}).get(column.key)
@@ -169,11 +252,22 @@ class ListService:
             if normalized:
                 result[column.key] = normalized
             else:
+                if current is not None and getattr(column, "is_required", False) and column.key in current:
+                    cleared_required.append(column.key)
                 result.pop(column.key, None)
+        # Pflicht (Entscheid F2): hart beim Anlegen und beim Leeren. Andere Zellen eines Eintrags
+        # bleiben änderbar, auch wenn eine Pflichtzelle aus dem Bestand noch leer ist.
+        fields = {column.key: list_columns.field_of(column) for column in definition.columns}
+        missing = field_values.missing_required(fields, result)
+        blocked = missing if current is None else [key for key in cleared_required if key in missing]
+        if blocked:
+            raise RequiredMissingError("Required list columns are empty", keys=blocked)
         return result
 
     def list_definitions(self, db: Session, *, tenant_id: int) -> list[ListDefinitionRead]:
-        return [self._definition_read(item) for item in self.repository.list_definitions(db, tenant_id=tenant_id)]
+        definitions = self.repository.list_definitions(db, tenant_id=tenant_id)
+        stats = self.column_stats(db, definitions)
+        return [self._definition_read(item, stats=stats.get(item.id, {})) for item in definitions]
 
     def get_definition(self, db: Session, list_definition_id: int) -> ListDefinition | None:
         return self.repository.get_definition(db, list_definition_id)
@@ -191,10 +285,24 @@ class ListService:
         # Mindestens eine Spalte; Rollen wie bei der Migration: erste Text-/Personen-Spalte
         starts = payload.columns or [ListColumnCreate(title="Name", value_type="text")]
         entity.columns = [
-            ListColumn(title=column.title.strip(), value_type=column.value_type, sort_index=(index + 1) * 10)
+            ListColumn(
+                title=column.title.strip(), value_type=column.value_type, sort_index=(index + 1) * 10,
+                **ListService._column_settings(column.value_type, column.config, column.is_required),
+            )
             for index, column in enumerate(starts[: list_columns.MAX_COLUMNS])
         ]
         return entity
+
+    @staticmethod
+    def _column_settings(value_type: str, config: Any, required: bool | None, *, previous: dict | None = None) -> dict[str, Any]:
+        """Geprüfte Einstellungen und Pflicht einer Spalte (Feldwerte-Modul). Ja/Nein kann keine
+        Pflicht sein (leer = Nein)."""
+        settings = {"config_json": field_values.normalize_config(value_type, config, previous=previous)}
+        if required is not None:
+            if required and value_type not in field_values.REQUIRABLE_TYPES:
+                raise field_values.FieldConfigError("This field type cannot be required")
+            settings["is_required"] = bool(required)
+        return settings
 
     @staticmethod
     def default_roles(definition: ListDefinition) -> dict[str, int | None]:
@@ -211,7 +319,7 @@ class ListService:
         roles = self.default_roles(created)
         if roles:
             created = self.repository.update_definition(db, created, roles)
-        return self._definition_read(created)
+        return self._definition_read(created, db=db)
 
     def update_definition(
         self, db: Session, list_definition_id: int, payload: ListDefinitionUpdate
@@ -233,9 +341,9 @@ class ListService:
                 raise ValueError("List column type does not fit the role")
             values[role] = column.id
         if not values:
-            return self._definition_read(definition)
+            return self._definition_read(definition, db=db)
         updated = self.repository.update_definition(db, definition, values)
-        return self._definition_read(updated)
+        return self._definition_read(updated, db=db)
 
     # ── Spalten ────────────────────────────────────────────────────────────────────────────
 
@@ -246,15 +354,40 @@ class ListService:
         if len(definition.columns) >= list_columns.MAX_COLUMNS:
             raise ValueError("Too many list columns")
         last = max((column.sort_index for column in definition.columns), default=0)
-        column = ListColumn(title=payload.title.strip(), value_type=payload.value_type, sort_index=last + 10)
+        column = ListColumn(
+            title=payload.title.strip(), value_type=payload.value_type, sort_index=last + 10,
+            **self._column_settings(payload.value_type, payload.config, payload.is_required),
+        )
         self.repository.add_column(db, definition, column)
-        return self._definition_read(definition)
+        # Neue Pflichtspalte: erlaubt, Bestand wird markiert (Antwort nennt missing_count)
+        return self._definition_read(definition, db=db)
 
     def update_column(self, db: Session, definition: ListDefinition, column: ListColumn, payload: ListColumnUpdate) -> ListDefinitionRead:
         values = payload.model_dump(exclude_unset=True, exclude_none=True)
+        values.pop("option_moves", None)
         if "title" in values:
             values["title"] = values["title"].strip()
         type_changed = "value_type" in values and values["value_type"] != column.value_type
+        new_type = values.get("value_type", column.value_type)
+        config = values.pop("config", None)
+        required = values.pop("is_required", None)
+        if type_changed or config is not None or required is not None:
+            previous = None if type_changed else dict(column.config_json or {})
+            if config is None:
+                # Typwechsel ohne Einstellungen: leer beginnen; sonst die bisherigen behalten
+                config = {} if type_changed else previous
+            if required is None and type_changed and new_type not in field_values.REQUIRABLE_TYPES:
+                required = False
+            settings = self._column_settings(new_type, config, required, previous=previous)
+            if not type_changed and new_type == field_values.CHOICE:
+                self._resolve_removed_options(
+                    db, definition, column, previous or {}, settings["config_json"], payload.option_moves or {},
+                    required=bool(settings.get("is_required", column.is_required)),
+                )
+            if settings["config_json"] != (column.config_json or {}) or type_changed:
+                values["config_json"] = settings["config_json"]
+            if "is_required" in settings and settings["is_required"] != bool(column.is_required):
+                values["is_required"] = settings["is_required"]
         if type_changed:
             # Ein Typwechsel leert die Werte: nicht an einer Spalte, die Kreis-Mitglieder bestimmt (409)
             circle_source_service.ensure_column_unbound(db, definition, column)
@@ -264,21 +397,68 @@ class ListService:
             if definition.responsible_column_id == column.id and values["value_type"] not in list_columns.PARTICIPANT_TYPES:
                 definition.responsible_column_id = None
         self.repository.update_column(db, definition, column, values, clear_values=type_changed)
-        return self._definition_read(definition)
+        return self._definition_read(definition, db=db)
+
+    def _option_usage(self, db: Session, definition: ListDefinition, column: ListColumn, option_id: str) -> int:
+        """Anzahl Einträge, in denen die Option gewählt ist (GIN-Index auf values_json)."""
+        return int(db.scalar(
+            select(func.count(ListEntry.id))
+            .where(ListEntry.list_definition_id == definition.id, ListEntry.values_json.contains({column.key: {"option_id": option_id}}))
+        ) or 0)
+
+    def _resolve_removed_options(
+        self, db: Session, definition: ListDefinition, column: ListColumn, previous: dict, current: dict,
+        moves: dict[str, str | None], *, required: bool,
+    ) -> None:
+        """Wegfallende Optionen (Entscheid F6): unbenutzte fallen still weg; benutzte brauchen einen
+        Eintrag in ``moves`` (Ziel-Option = umhängen, null = Werte leeren), sonst 409 mit Anzahl.
+        Eine Pflichtspalte lässt nur Umhängen zu. Läuft in derselben Transaktion wie die Spalte."""
+        removed = field_values.removed_option_ids(previous, current)
+        if set(moves) - removed:
+            raise field_values.FieldConfigError("Option moves must name removed options", code="list_option_move_invalid")
+        kept = {option["id"] for option in field_values.options_of(current)} - removed
+        labels = {option["id"]: option["label"] for option in field_values.options_of(previous)}
+        open_usages: list[dict[str, Any]] = []
+        planned: list[tuple[str, str | None]] = []
+        for option_id in sorted(removed):
+            count = self._option_usage(db, definition, column, option_id)
+            if not count:
+                continue
+            if option_id not in moves:
+                open_usages.append({"id": option_id, "label": labels.get(option_id, ""), "count": count})
+                continue
+            target = moves[option_id]
+            if target is None and required:
+                raise field_values.FieldConfigError("A required column can only move values", code="list_option_move_required")
+            if target is not None and target not in kept:
+                raise field_values.FieldConfigError("Target option does not exist", code="list_option_move_invalid")
+            planned.append((option_id, target))
+        if open_usages:
+            raise OptionInUseError("Option is still in use", options=open_usages)
+        for option_id, target in planned:
+            chosen = ListEntry.values_json.contains({column.key: {"option_id": option_id}})
+            replacement = (
+                ListEntry.values_json - column.key if target is None
+                else ListEntry.values_json.op("||")(literal({column.key: {"option_id": target}}, type_=JSONB))
+            )
+            db.execute(
+                update(ListEntry).where(ListEntry.list_definition_id == definition.id, chosen)
+                .values(values_json=replacement).execution_options(synchronize_session=False)
+            )
 
     def delete_column(self, db: Session, definition: ListDefinition, column: ListColumn) -> ListDefinitionRead:
         if len(definition.columns) <= 1:
             raise ValueError("A list needs at least one column")
         circle_source_service.ensure_column_unbound(db, definition, column)
         self.repository.delete_column(db, definition, column)
-        return self._definition_read(definition)
+        return self._definition_read(definition, db=db)
 
     def reorder_columns(self, db: Session, definition: ListDefinition, column_ids: list[str]) -> ListDefinitionRead:
         by_key = {column.key: column for column in definition.columns}
         if set(column_ids) != set(by_key) or len(column_ids) != len(by_key):
             raise ValueError("Column order must name every column once")
         self.repository.reorder_columns(db, definition, [by_key[column_id] for column_id in column_ids])
-        return self._definition_read(definition)
+        return self._definition_read(definition, db=db)
 
     def delete_definition(self, db: Session, list_definition_id: int) -> bool:
         definition = self.repository.get_definition(db, list_definition_id)

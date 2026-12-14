@@ -56,7 +56,7 @@ it("bindet einen Kreis an eine Personenspalte: Vorschau, Warnzeile und PUT mit S
   render(<ReadingCircleManagement initialCircles={[PLAIN]} roles={[]} people={[]} lists={[LIST]} />);
   fireEvent.click(screen.getByRole("button", { name: "Technik" }));
   const section = screen.getByTestId("circle-source-section");
-  fireEvent.click(within(section).getByRole("switch", { name: "Personen aus einer Liste übernehmen" }));
+  fireEvent.click(within(section).getByRole("switch", { name: "Personen aus einer Liste oder Matrix übernehmen" }));
   fireEvent.click(within(section).getByRole("button", { name: /^Liste/ }));
   fireEvent.click(await screen.findByRole("option", { name: "Gruppen" }));
   fireEvent.click(within(section).getByRole("button", { name: /^Personenspalte/ }));
@@ -86,7 +86,7 @@ it("zeigt Personen aus der Liste mit Kennzeichen und speichert sie nicht als Han
   expect(within(derived).getByText("Anna Muster")).toBeInTheDocument();
   expect(within(derived).getByText("ohne Login")).toBeInTheDocument();
 
-  fireEvent.click(screen.getByRole("switch", { name: "Personen aus einer Liste übernehmen" }));
+  fireEvent.click(screen.getByRole("switch", { name: "Personen aus einer Liste oder Matrix übernehmen" }));
   const keep = screen.getByRole("checkbox", { name: /als von Hand gewählte Mitglieder behalten/ });
   expect(keep).toBeChecked();
   fireEvent.click(keep);
@@ -122,12 +122,15 @@ it("legt Kreise aus einer Gruppenliste an (Vorgabe Bezeichnung und Personenspalt
   expect(showToastMock).toHaveBeenCalledWith("2 Lesekreise aus der Gruppenliste", "success");
 });
 
-it("ohne Listen-Recht: Abschnitt nur mit Hinweis, kein Knopf «Kreise aus Gruppenliste»", () => {
+it("ohne Listen-Recht: kein Knopf «Kreise aus Gruppenliste», Herkunft nur Matrix", async () => {
+  browserApiFetchMock.mockResolvedValue([]);
   render(<ReadingCircleManagement initialCircles={[PLAIN]} roles={[]} people={[]} lists={null} />);
   expect(screen.queryByRole("button", { name: "Kreise aus Gruppenliste" })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Technik" }));
-  expect(screen.getByRole("switch", { name: "Personen aus einer Liste übernehmen" })).toBeDisabled();
-  expect(screen.getByText("Listen sieht nur, wer «Sitzungen bearbeiten» hat.")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("switch", { name: "Personen aus einer Liste oder Matrix übernehmen" }));
+  expect(screen.getByRole("radio", { name: "Liste" })).toBeDisabled();
+  expect(screen.getByRole("radio", { name: "Matrix" })).toBeChecked();
+  expect(await screen.findByTestId("circle-matrix-fields")).toBeInTheDocument();
 });
 
 it("sourceAction: nichts bei unveränderter Bindung, nie für Kreise einer Gruppenliste", () => {

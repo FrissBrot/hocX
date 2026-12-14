@@ -33,7 +33,7 @@ from app.schemas.fines import TemplateFineTariffRead, TemplateFineTariffUpdate
 from app.services import fine_account_guard
 from app.auth_security.action_confirm import ActionConfirmation, action_confirmation
 from app.auth_security.step_up import ADMIN, MFA, require_recent_auth
-from app.services import content_access, fine_tariff_service, public_id_service, role_service
+from app.services import circle_source_matrix, content_access, fine_tariff_service, public_id_service, role_service
 from app.services.audit_service import AuditService
 from app.services.element_definition_service import ElementDefinitionService, FineListPermissionError
 from app.services.access_service import AccessService
@@ -343,6 +343,8 @@ def delete_template(
 ):
     require_permission(user, P.TEMPLATES_MANAGE)
     existing = _get_template_or_404(db, template_id, user)
+    # Lesekreise aus Matrizen (1.17, L4): gebundene Vorlage erst nach dem Lösen der Bindung
+    circle_source_matrix.ensure_template_unbound(db, user.current_tenant_id, existing.id)
     try:
         deleted = service.delete_template(db, existing.id)
     except SQLAlchemyError as exc:
@@ -508,6 +510,7 @@ def delete_template_element(
 ):
     require_permission(user, P.TEMPLATES_EDIT)
     internal_id = _ensure_template_element_in_tenant(db, user, template_element_id)
+    circle_source_matrix.ensure_template_element_unbound(db, user.current_tenant_id, internal_id)
     deleted = template_element_service.delete_template_element(db, internal_id)
     if not deleted:
         raise HTTPException(status_code=404, detail="Template element not found")

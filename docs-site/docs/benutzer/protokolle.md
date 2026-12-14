@@ -242,6 +242,21 @@ abgeschlossen ist (Recht «Sitzungen bearbeiten»). Alles gilt nur in diesem Pro
   Termin **Wechseln**, Felder ein- und ausschalten, sortieren und eigen beschriften, **Felder im
   Protokoll bearbeitbar**. **Verknüpfung lösen** im Menü entfernt den Block; der Termin bleibt im
   Kalender. Beim Abschliessen wird ein verknüpfter Termin nicht in die Vorlage übernommen.
+- **Neuen Termin erstellen:** fehlt der Termin, im ersten Schritt **Neuen Termin
+  erstellen** wählen («Neuer Termin – Wird im Kalender angelegt und gleich verknüpft»). Der Titel
+  ist mit dem Traktandum vorbelegt; Pflicht sind **Titel** und **Datum**, dazu optional **Tag** (aus den bestehenden Tags),
+  **Beginn**, **Ende** und **Standort**. **Stufe** ist wie das Protokoll vorgewählt (ein Termin aus
+  einem vertraulichen Protokoll wird «Vertraulich») und lässt sich auf «Intern» ändern; höher als
+  das Protokoll oder als die eigene Rolle geht nicht. Anwesenheit, Einladungskreis und Abmeldefrist
+  folgen wie im Kalender der Vorgabe des Tags und stehen nur als Hinweis im Formular; ändern lassen
+  sie sich mit **Alle Felder im Kalender bearbeiten**. Gibt es am gewählten Tag schon einen ähnlichen
+  Termin, erscheint «Gibt es schon: …» mit **Diesen verknüpfen**. Mit **Weiter** folgen die Felder,
+  angelegt wird der Termin erst mit **Erstellen und verknüpfen** – wer vorher abbricht, hinterlässt
+  keinen Termin. Danach erscheint «Termin angelegt und verknüpft» mit **Rückgängig**: das entfernt
+  Block und Termin wieder, aber nur gleich danach (bis 10 Minuten), nur für die Person, die ihn
+  angelegt hat, und nur, solange niemand den Termin geändert oder verwendet hat. Sonst bleibt der
+  Termin im Kalender («Rückgängig ist nicht mehr möglich: der Termin bleibt im Kalender.»). Der
+  Termin trägt im Kalender den Hinweis «Angelegt in Protokoll …».
 - **Liste anzeigen:** eine Liste aus «Listen» wählen («Neue Liste unter «Listen» anlegen», falls sie
   fehlt). In den Einstellungen: **Liste**, **Darstellung** (Automatisch, Tabelle, Zuordnung),
   **Spalten** (ein-/ausschalten, sortieren), **Gruppieren nach**, **Sortieren nach**, **Filter:
@@ -488,6 +503,17 @@ später in die Gruppe kommt, liest es nicht; wer die Gruppe verlässt, liest es 
   Lesekreis für ein anderes Protokoll wählen.
 - Übernehmen aus dem letzten Protokoll (Inhalte, offene Pendenzen, Bussen im PDF) behandelt den
   festgehaltenen Stand wie den Lesekreis, aus dem er stammt.
+
+### Matrix-Zeile steuert einen Lesekreis {#matrix-lesekreis}
+
+Ist eine Personen-Zeile einer Matrix an einen Lesekreis gebunden
+([Lesekreise aus Matrizen](rollen.md#lesekreise-aus-matrizen)), trägt sie im Editor das Kennzeichen
+**steuert Lesekreis …**. Zellen dieser Zeile ändern nur Personen in einer Sitzung mit zweitem Faktor;
+hocX fragt bei Bedarf nach einer erneuten Bestätigung. Sich selbst eintragen kann dort nur, wer
+«Lesekreise verwalten» hat. Wirksam wird die Einteilung beim **Abschliessen**: hocX gleicht den
+Lesekreis zuerst ab und hält dann seinen Stand fest – die neu Eingeteilten lesen also das Protokoll,
+das sie eingeteilt hat. Bei mehr als 10 Neuen oder einem Selbsteintrag wartet der Abgleich auf die
+Kreis-Verwaltenden; das Protokoll schliesst trotzdem ab.
 
 ## Häufige Fragen {#faq}
 

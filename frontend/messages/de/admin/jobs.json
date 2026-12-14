@@ -407,6 +407,10 @@
       "event_attendance_sync": {
         "title": "Anwesenheit an Terminen nachführen",
         "description": "Alle 15 Minuten: führt die Listen offener Termine mit Anwesenheit nach (Kreise, Rollen, Ein- und Austritte, Vorgaben). Lesende Ansichten zeigen neu Eingeladene bis dahin schon an."
+      },
+      "publication_consistency": {
+        "title": "Prüfung der Veröffentlichungen",
+        "description": "Prüft täglich alle Veröffentlichungen und zieht zurück, was nicht mehr «öffentlich» sein darf (z. B. Bussen nach dem Abschluss, höher gestufter Zusammenhang einer Datei). Meldet es der Person, die veröffentlicht hat."
       }
     },
     "kpis": {

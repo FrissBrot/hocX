@@ -523,7 +523,39 @@
         "noLists": "No lists yet.",
         "listMeta": "{columns, plural, one {# column} other {# columns}}",
         "listWithPeople": "with people",
-        "newList": "Create a new list under «Lists»"
+        "newList": "Create a new list under «Lists»",
+        "newEvent": {
+          "description": "Created in the calendar and linked right away",
+          "open": "Create new event",
+          "next": "Next",
+          "createAndLink": "Create and link",
+          "date": "Date",
+          "tag": "Tag",
+          "tagPlaceholder": "Choose a tag",
+          "start": "Start",
+          "end": "End",
+          "location": "Location",
+          "level": "Level",
+          "levelHint": "Same as the protocol. Only roles with this level see «confidential» events; calendar subscriptions and emails then show no title.",
+          "levelCapped": "The protocol is «{level}». Your role does not cover that, so the event becomes «internal» and appears with its title in the calendar.",
+          "attendanceOn": "Attendance: on (default of tag «{tag}»). Invitation circle and response deadline follow the default.",
+          "attendanceOff": "Attendance: off (default of tag «{tag}»).",
+          "attendanceNoTag": "Attendance: off (no default without a tag).",
+          "allFields": "Edit all fields in the calendar",
+          "duplicate": "Already exists: «{title}» on the same day.",
+          "linkExisting": "Link this one",
+          "dialogTitle": "New event",
+          "title": "Title",
+          "noTag": "No tag"
+        }
+      },
+      "newEvent": {
+        "created": "Event created and linked",
+        "undo": "Undo",
+        "undone": "Event and block removed",
+        "undoRefused": "Undo is no longer possible: the event stays in the calendar.",
+        "undoFailed": "Undo failed",
+        "createFailed": "Event could not be created"
       }
     },
     "elementVisibilityFailed": "Visibility could not be changed",
@@ -900,7 +932,14 @@
     "columnNameLabel": "Column name",
     "notePlaceholder": "Note …",
     "listChanged": "The list has changed.",
-    "listRemoved": "No longer in the list"
+    "listRemoved": "No longer in the list",
+    "circleRow": "controls reading circle {names}",
+    "circleRowHint": "Takes effect when closing. Changes only with a second factor; adding yourself only with «Manage reading circles».",
+    "circleRowStepUp": "Change a matrix row that controls a reading circle",
+    "circleRowErrors": {
+      "matrix_bound_mfa_required": "This matrix row controls a reading circle: changes only in a session with a second factor.",
+      "circle_self_enrollment": "This change would add you to a reading circle. Only people who manage reading circles may do that."
+    }
   },
   "transactionAddTitle": "Add transaction",
   "transactionDirection": "Type",

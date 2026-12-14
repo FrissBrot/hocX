@@ -391,7 +391,7 @@ def _as_int(value: Any) -> Any:
 
 
 def remap_list_value(
-    value_type: str | None, raw: dict | None, participant_map: dict[int, int], event_map: dict[int, int]
+    value_type: str | None, raw: dict | None, participant_map: dict[int, int], event_map: dict[int, int], *, config: dict | None = None
 ) -> dict:
     """Remaps participant/event ids embedded in a list_entry value.
 
@@ -401,6 +401,12 @@ def remap_list_value(
     naive id passthrough would leave the entry pointing at an unrelated row (or nothing) in
     the target tenant.
     """
+    from app.services import field_values
+
+    if value_type in field_values.SCALAR_TYPES:
+        # Text, Zahl, Datum, Auswahl, Ja/Nein: nur gültige Werte (Datei ist benutzerkontrolliert;
+        # Auswahl nur mit einer Option DIESER Spalte)
+        return field_values.sanitize_stored(field_values.Field(value_type=value_type, config=config or {}), raw)
     value = copy.deepcopy(raw or {})
     if value_type == "participant" and "participant_id" in value:
         value["participant_id"] = participant_map.get(value["participant_id"])
@@ -408,6 +414,8 @@ def remap_list_value(
         value["participant_ids"] = [participant_map[i] for i in value["participant_ids"] if i in participant_map]
     elif value_type == "event" and "event_id" in value:
         value["event_id"] = event_map.get(value["event_id"])
+    if value_type in field_values.REFERENCE_TYPES and field_values.is_empty(field_values.Field(value_type=value_type), value):
+        return {}
     return value
 
 

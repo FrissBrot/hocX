@@ -575,6 +575,15 @@ async def circle_source_sync_loop() -> None:
     await run_advisory_locked_loop(name="circle_source_sync", interval_seconds=24 * 60 * 60, task=circle_source_service.run_job)
 
 
+async def publication_consistency_loop() -> None:
+    """Veröffentlichung folgt dem Zusammenhang (1.17, K9-O1, services/publication.py): tägliche
+    Prüfung aller Veröffentlichungen je Mandant. Idempotent; zieht nur zurück, was nicht (mehr)
+    «öffentlich» sein darf, und zählt es für /admin/jobs."""
+    from app.services import publication
+
+    await run_advisory_locked_loop(name="publication_consistency", interval_seconds=24 * 60 * 60, task=publication.run_consistency_job)
+
+
 async def assistant_cleanup_loop() -> None:
     """KI-Assistent (1.16): Zeilen ohne Inhalt (assistant_question) nach 90 Tagen löschen."""
     from app.assistant import cleanup
@@ -723,6 +732,7 @@ JOB_WORKER_LOOPS: tuple[LoopFactory, ...] = (
     todo_reminders_loop,
     inbox_maintenance_loop,
     circle_source_sync_loop,
+    publication_consistency_loop,
     tenant_deletion_purge_loop,
     file_trash_purge_loop,
     orphaned_file_cleanup_loop,

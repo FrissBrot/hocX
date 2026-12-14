@@ -36,6 +36,7 @@ export function RowDesigner({
   initialRowId,
   onApply,
   onCancel,
+  circleRows = {},
 }: {
   open: boolean;
   kind: "form" | "matrix";
@@ -45,6 +46,8 @@ export function RowDesigner({
   initialRowId?: string | null;
   onApply: (next: BlockForm) => void;
   onCancel: () => void;
+  /** Lesekreise aus Matrizen (1.17, L4): Zeilen-ID → Namen der Kreise, die die Zeile steuert */
+  circleRows?: Record<string, string[]>;
 }) {
   const t = useTranslations("templates.elementEditor");
   const tTypes = useTranslations("templates");
@@ -382,6 +385,11 @@ export function RowDesigner({
                           <span className="matrix-designer-head-sub">
                             {row.locked_in_protocol ? t("row.typeLocked", { type: typeLabel(row.row_type) }) : typeLabel(row.row_type)}
                           </span>
+                          {circleRows[row.id]?.length ? (
+                            <span className="matrix-designer-head-sub" data-testid="matrix-designer-circle-row">
+                              {t("row.circleBound", { names: circleRows[row.id].join(", ") })}
+                            </span>
+                          ) : null}
                         </span>
                       </button>
                       {isMatrix

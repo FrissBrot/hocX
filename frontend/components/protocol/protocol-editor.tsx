@@ -1765,6 +1765,8 @@ export function ProtocolEditor({
         const updated = await browserApiFetch<ProtocolElement["blocks"][number]>(`/api/protocol-element-blocks/${blockId}`, {
           method: "PATCH",
           body: JSON.stringify({ configuration_snapshot_json: configurationSnapshotJson, expected_config_version: configChainVersionRef.current[blockId] ?? baseVersion }),
+          // Matrix-Zeile steuert einen Lesekreis (1.17, L4): bei Bedarf frische Bestätigung
+          stepUpDescription: tRoot("matrixBoard.circleRowStepUp"),
         });
         configVersionRef.current[blockId] = updated.config_version;
         configChainVersionRef.current[blockId] = updated.config_version;
@@ -1814,6 +1816,8 @@ export function ProtocolEditor({
             browserApiFetch<Block>(`/api/protocol-element-blocks/${blockId}/matrix-cells`, {
               method: "PATCH",
               body: JSON.stringify({ cells: [{ column_id: columnId, row_id: rowId, value: patch.cell, expected: expected.cell }] }),
+              // Zeile steuert einen Lesekreis (1.17, L4): frische Bestätigung über den Step-up-Dialog
+              stepUpDescription: tRoot("matrixBoard.circleRowStepUp"),
             }),
           ask: (conflict) =>
             askConflict({ subject: "cell", conflict, mine: { cell: value }, display: { theirs: matrixCellText(conflict.current.cell), mine: matrixCellText(value) } }),
@@ -1848,6 +1852,11 @@ export function ProtocolEditor({
           return;
         }
         setStatus(blockId, "error");
+        const code = err instanceof ApiError ? (err.detail as { code?: string } | undefined)?.code : undefined;
+        if (code === "matrix_bound_mfa_required" || code === "circle_self_enrollment") {
+          showToast(tRoot(`matrixBoard.circleRowErrors.${code}`), "error");
+          return;
+        }
         showToast(err instanceof Error ? err.message : t("changeSaveFailed"), "error");
       }
     });

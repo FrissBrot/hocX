@@ -317,7 +317,10 @@
     "timeUntil": "until {end}",
     "dateWithTime": "{date} · {time}",
     "peopleNoPermission": "Choosing people requires the “View members” permission.",
-    "settlement": "Settlement"
+    "settlement": "Settlement",
+    "originPrefix": "Created in protocol",
+    "originHidden": "Created in a protocol",
+    "originTitleDate": "{title} of {date}"
   },
   "holidays": {
     "label": "Holidays & school holidays",
