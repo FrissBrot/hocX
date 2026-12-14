@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 import uuid
+from dataclasses import dataclass
 from typing import Any
 
-from sqlalchemy import func, literal, select, update
+from fastapi import HTTPException
+from sqlalchemy import Text, bindparam, func, literal, select, update
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Session
 
@@ -46,6 +48,30 @@ class OptionInUseError(field_values.FieldValueError):
         if self.options:
             result["options"] = self.options
         return result
+
+
+@dataclass
+class _Conversion:
+    target: field_values.Field
+    converted: int
+    cleared: int
+
+
+def _yes_no(language: str) -> dict[str, str]:
+    """Ja/Nein in der Sprache der Person (Umwandlung Ja/Nein -> Text, Vorschau)."""
+    from app.documents.strings import strings_for
+
+    strings = strings_for(language)
+    return {"yes": strings.get("fieldValue.yes", "Ja"), "no": strings.get("fieldValue.no", "Nein")}
+
+
+def _column_bound(db: Session, definition: ListDefinition, column: ListColumn) -> bool:
+    """Bestimmt die Spalte Mitglieder eines Lesekreises? (Vorschau zeigt dann die Sperre.)"""
+    try:
+        circle_source_service.ensure_column_unbound(db, definition, column)
+    except HTTPException:
+        return True
+    return False
 
 
 def lock_linked_list_definitions(db: Session, list_ids, *, tenant_id: int | None) -> set[int]:
@@ -362,9 +388,12 @@ class ListService:
         # Neue Pflichtspalte: erlaubt, Bestand wird markiert (Antwort nennt missing_count)
         return self._definition_read(definition, db=db)
 
-    def update_column(self, db: Session, definition: ListDefinition, column: ListColumn, payload: ListColumnUpdate) -> ListDefinitionRead:
+    def update_column(
+        self, db: Session, definition: ListDefinition, column: ListColumn, payload: ListColumnUpdate, *, actor=None, language: str = "de",
+    ) -> ListDefinitionRead:
         values = payload.model_dump(exclude_unset=True, exclude_none=True)
         values.pop("option_moves", None)
+        convert_mode = values.pop("convert", None)
         if "title" in values:
             values["title"] = values["title"].strip()
         type_changed = "value_type" in values and values["value_type"] != column.value_type
@@ -388,16 +417,130 @@ class ListService:
                 values["config_json"] = settings["config_json"]
             if "is_required" in settings and settings["is_required"] != bool(column.is_required):
                 values["is_required"] = settings["is_required"]
+        if convert_mode and not type_changed:
+            raise field_values.FieldConfigError("Conversion needs a new field type", code="list_convert_unsupported")
         if type_changed:
-            # Ein Typwechsel leert die Werte: nicht an einer Spalte, die Kreis-Mitglieder bestimmt (409)
+            # Ein Typwechsel leert oder wandelt die Werte: nicht an einer Spalte, die Kreis-Mitglieder
+            # bestimmt (409; Entscheid L4: gesperrt statt nur gewarnt)
             circle_source_service.ensure_column_unbound(db, definition, column)
+        conversion = None
+        if type_changed and convert_mode:
+            conversion = self._convert_column(db, definition, column, new_type, config, mode=convert_mode, language=language)
+            if new_type == field_values.CHOICE:
+                values["config_json"] = dict(conversion.target.config)
+        if type_changed:
             # Rollen, deren Typ nicht mehr passt, entfallen
             if definition.label_column_id == column.id and values["value_type"] not in list_columns.LABEL_TYPES:
                 definition.label_column_id = None
             if definition.responsible_column_id == column.id and values["value_type"] not in list_columns.PARTICIPANT_TYPES:
                 definition.responsible_column_id = None
-        self.repository.update_column(db, definition, column, values, clear_values=type_changed)
+        if conversion is not None:
+            # In derselben Transaktion wie die Umwandlung (Commit im Repository); ohne Inhalte
+            from app.services.audit_service import AuditService
+
+            AuditService().log(
+                db, action="list.column_converted", actor=actor, tenant_id=definition.tenant_id,
+                entity_type="list_definition", entity_id=definition.id, commit=False,
+                details={
+                    "column": column.key, "from": column.value_type, "to": new_type, "mode": convert_mode,
+                    "converted": conversion.converted, "cleared": conversion.cleared,
+                },
+            )
+        self.repository.update_column(db, definition, column, values, clear_values=type_changed and conversion is None)
         return self._definition_read(definition, db=db)
+
+    # ── Umwandlung (1.17, L4; Entscheide F7, F9) ───────────────────────────────────────────────
+
+    @staticmethod
+    def _column_values(db: Session, definition: ListDefinition, column: ListColumn) -> list[tuple[int, Any]]:
+        """(Eintrag-ID, gespeicherter Wert) aller gefüllten Werte der Spalte, in Listenreihenfolge.
+        Liest nur den einen Schlüssel aus values_json."""
+        return [
+            (row[0], row[1]) for row in db.execute(
+                select(ListEntry.id, ListEntry.values_json[column.key])
+                .where(ListEntry.list_definition_id == definition.id, ListEntry.values_json.has_key(column.key))
+                .order_by(ListEntry.sort_index.asc(), ListEntry.id.asc())
+            )
+        ]
+
+    def conversion_preview(
+        self, db: Session, definition: ListDefinition, column: ListColumn, target_type: str, target_config: Any, *, language: str = "de",
+    ) -> dict[str, Any]:
+        """Vorschau einer Umwandlung: Zählung passt/passt nicht/leer und Beispiele. Schreibt nichts."""
+        from app.services.field_values import convert
+
+        source = list_columns.field_of(column)
+        stored = self._column_values(db, definition, column)
+        total = int(db.scalar(select(func.count(ListEntry.id)).where(ListEntry.list_definition_id == definition.id)) or 0)
+        plan = convert.plan(source, target_type, target_config, [value for _id, value in stored], **_yes_no(language))
+        fitting = failing = 0
+        examples: list[dict[str, str]] = []
+        failing_examples: list[str] = []
+        for _entry_id, value in stored:
+            text = plan.source_text(value)
+            if not text:
+                continue
+            try:
+                converted = plan.convert(value)
+            except field_values.FieldValueError:
+                failing += 1
+                if len(failing_examples) < 20 and text[:100] not in failing_examples:
+                    failing_examples.append(text[:100])
+                continue
+            fitting += 1
+            if len(examples) < 5 and all(example["text"] != text[:100] for example in examples):
+                examples.append({"text": text[:100], "result": plan.result_text(converted)[:100]})
+        filled = fitting + failing
+        return {
+            "target": target_type,
+            "total": total,
+            "filled": filled,
+            "convertible": fitting,
+            "failing": failing,
+            "empty": max(total - filled, 0),
+            "examples": examples,
+            "failing_examples": failing_examples,
+            "options": [option["label"] for option in field_values.options_of(plan.target.config)] if target_type == field_values.CHOICE else [],
+            "too_many_options": plan.too_many_options,
+            "locked": _column_bound(db, definition, column),
+        }
+
+    def _convert_column(
+        self, db: Session, definition: ListDefinition, column: ListColumn, target_type: str, target_config: Any, *, mode: str, language: str,
+    ):
+        """Werte der Spalte in den neuen Typ umrechnen, in Stapeln zu 500, in der laufenden
+        Transaktion (Liste gesperrt). ``clear_failing`` leert Unpassendes, ``strict`` bricht dann ab."""
+        from app.services.field_values import convert
+
+        db.execute(select(ListDefinition.id).where(ListDefinition.id == definition.id).with_for_update())
+        stored = self._column_values(db, definition, column)
+        plan = convert.plan(list_columns.field_of(column), target_type, target_config, [value for _id, value in stored], **_yes_no(language))
+        if plan.too_many_options:
+            raise field_values.FieldConfigError("Too many different values for a choice", code="list_convert_too_many_options")
+        patches: list[dict[str, Any]] = []
+        clears: list[dict[str, Any]] = []
+        failing = 0
+        for entry_id, value in stored:
+            try:
+                converted = plan.convert(value)
+            except field_values.FieldValueError:
+                failing += 1
+                converted = {}
+            if converted:
+                patches.append({"entry_id": entry_id, "patch": {column.key: converted}})
+            else:
+                clears.append({"entry_id": entry_id})
+        if failing and mode == "strict":
+            raise field_values.FieldValueError("Some values do not fit the new type", code="list_convert_failing")
+        table = ListEntry.__table__
+        scope = (table.c.id == bindparam("entry_id")) & (table.c.list_definition_id == definition.id)
+        set_statement = update(table).where(scope).values(values_json=table.c.values_json.op("||")(bindparam("patch", type_=JSONB)))
+        clear_statement = update(table).where(scope).values(values_json=table.c.values_json.op("-")(literal(column.key, type_=Text)))
+        for start in range(0, len(patches), 500):
+            db.execute(set_statement, patches[start:start + 500])
+        for start in range(0, len(clears), 500):
+            db.execute(clear_statement, clears[start:start + 500])
+        return _Conversion(target=plan.target, converted=len(patches), cleared=failing)
 
     def _option_usage(self, db: Session, definition: ListDefinition, column: ListColumn, option_id: str) -> int:
         """Anzahl Einträge, in denen die Option gewählt ist (GIN-Index auf values_json)."""

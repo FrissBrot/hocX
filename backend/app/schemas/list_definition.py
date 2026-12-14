@@ -61,8 +61,39 @@ class ListColumnUpdate(BaseModel):
     # Auswahl (1.17 L2): wegfallende, noch gewählte Optionen -> Ziel-Option (umhängen) oder null
     # (Werte leeren). Ohne Eintrag für eine benutzte Option antwortet die API 409 mit der Anzahl.
     option_moves: dict[Annotated[str, StringConstraints(max_length=32)], Annotated[str, StringConstraints(max_length=32)] | None] | None = Field(default=None, max_length=50)
+    # Umwandlung (1.17 L4) bei Typwechsel Text <-> Zahl/Datum/Auswahl/Ja-Nein: Werte umrechnen statt
+    # leeren. «clear_failing» leert Unpassendes (Entscheid F7), «strict» bricht dann mit 409 ab.
+    convert: Literal["clear_failing", "strict"] | None = None
 
     _title_not_blank = field_validator("title")(_strip_not_blank)
+
+
+class ListColumnConvertRequest(BaseModel):
+    """Vorschau einer Umwandlung (POST, schreibt nichts)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    value_type: ListValueType
+    config: dict[str, Any] | None = None
+
+
+class ListColumnConvertExample(BaseModel):
+    text: str
+    result: str
+
+
+class ListColumnConvertPreview(BaseModel):
+    target: str
+    total: int  # Einträge der Liste
+    filled: int  # davon mit Wert in der Spalte
+    convertible: int  # passt
+    failing: int  # passt nicht (wird beim Umwandeln geleert)
+    empty: int
+    examples: list[ListColumnConvertExample]  # bis 5 Beispiele «vorher → nachher»
+    failing_examples: list[str]  # bis 20 verschiedene unpassende Werte
+    options: list[str]  # Auswahl: Optionen aus den vorhandenen Werten
+    too_many_options: bool
+    locked: bool  # Spalte bestimmt Lesekreis-Mitglieder: Umwandlung gesperrt
 
 
 class ListColumnOrder(BaseModel):

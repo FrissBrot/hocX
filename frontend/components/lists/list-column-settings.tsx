@@ -11,7 +11,7 @@ import { ReorderButtons } from "@/components/ui/reorder-buttons";
 import { Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { reorderKeyDown } from "@/lib/a11y/reorder";
-import { isRequirable, MAX_DECIMALS, MAX_OPTION_LABEL, MAX_OPTIONS, MAX_UNIT } from "@/lib/fields/field-values";
+import { canConvert, isRequirable, MAX_DECIMALS, MAX_OPTION_LABEL, MAX_OPTIONS, MAX_UNIT } from "@/lib/fields/field-values";
 import { ColumnFormState, FormOption, newOptionKey, optionMoveOf, removedOptions, requiredOf } from "@/lib/lists/save-list";
 
 export type ListColumnSettingsProps = {
@@ -48,6 +48,9 @@ export function ListColumnSettings({ column, index, optionUsage, onChange }: Lis
   const required = requiredOf(column);
   const atLimit = options.length >= MAX_OPTIONS;
   const removedNote = !required ? null : targets.length ? "requiredOnlyMove" : "requiredNeedsTarget";
+
+  // Umwandlung Text -> Auswahl (1.17, L4): die Optionen bildet der Server aus den vorhandenen Werten
+  const optionsFromValues = Boolean(column.id && column.savedType && column.value_type === "choice" && canConvert(column.savedType, "choice"));
 
   if (column.value_type === "boolean") return null;
 
@@ -89,7 +92,9 @@ export function ListColumnSettings({ column, index, optionUsage, onChange }: Lis
         </div>
       ) : null}
 
-      {column.value_type === "choice" ? (
+      {optionsFromValues ? <span className="field-help">{t("optionsFromValues")}</span> : null}
+
+      {column.value_type === "choice" && !optionsFromValues ? (
         <div className="field-stack">
           <span className="field-label">{t("options")}</span>
           {options.length ? (

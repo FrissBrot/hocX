@@ -7,6 +7,7 @@ import { FormEvent, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { ListCircleNotice, useBoundListErrorMessage } from "@/components/lists/list-circle-badge";
+import { ListColumnConversion } from "@/components/lists/list-column-conversion";
 import { ListColumnSettings } from "@/components/lists/list-column-settings";
 import { ListColumnTypeMenu } from "@/components/lists/list-column-type-menu";
 import { ListRoleChips } from "@/components/lists/list-role-chips";
@@ -18,9 +19,10 @@ import { Switch } from "@/components/ui/switch";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { reorderKeyDown } from "@/lib/a11y/reorder";
+import { canConvert, looksLike } from "@/lib/fields/field-values";
 import { labelColumnOf, responsibleColumnOf } from "@/lib/lists/list-display";
 import { listFieldErrorMessage } from "@/lib/lists/list-errors";
-import { ColumnFormState, columnForForm, columnSettingsValid, createListDefinition, isPersonType, ListSaveRequest, MAX_COLUMNS, newLocalId, updateListDefinition } from "@/lib/lists/save-list";
+import { ColumnFormState, columnForForm, columnSettingsValid, convertsOnSave, createListDefinition, isPersonType, ListSaveRequest, MAX_COLUMNS, newLocalId, RetypeDetail, updateListDefinition } from "@/lib/lists/save-list";
 import type { ListCircleBinding, StructuredListDefinition, StructuredListEntry } from "@/types/api";
 
 type ListDefinitionFormState = {
@@ -132,13 +134,36 @@ export function ListDefinitionDialog({
         tone: "danger",
         confirmLabel: t("columns.deleteLabel"),
       }),
-      confirmRetype: (titles) => confirm({
-        message: t("columns.typeChangeConfirm", { titles: titles.join(", ") }),
-        tone: "danger",
-        confirmLabel: t("columns.typeChangeLabel"),
-      }),
+      confirmRetype: (_titles, details) => confirm(retypeConfirmation(details)),
     });
   }
+
+  /** Rückfrage vor dem Speichern (Entscheid F7): umgewandelte Spalten mit Anzahl Unpassender,
+   * geleerte Spalten wie bisher. Abbrechen lässt alles unverändert. */
+  function retypeConfirmation(details: RetypeDetail[]) {
+    const cleared = details.filter((detail) => !detail.convert).map((detail) => detail.title);
+    const converted = details.filter((detail) => detail.convert);
+    const parts = converted.map((detail) => detail.failing
+      ? t("conversion.confirmFailing", { title: detail.title, failing: detail.failing, filled: detail.filled })
+      : t("conversion.confirmAll", { title: detail.title, filled: detail.filled }));
+    if (cleared.length) parts.push(t("columns.typeChangeConfirm", { titles: cleared.join(", ") }));
+    const failing = converted.some((detail) => detail.failing > 0);
+    return {
+      title: t("conversion.confirmTitle"),
+      message: parts.join(" "),
+      tone: (failing || cleared.length ? "danger" : "default") as "danger" | "default",
+      confirmLabel: failing ? t("conversion.confirmClearLabel") : cleared.length ? t("columns.typeChangeLabel") : t("conversion.confirmLabel"),
+    };
+  }
+
+  /** Hinweis «sieht nach Zahl/Datum aus – umwandeln?» für gespeicherte Textspalten (Entscheid F9). */
+  function conversionHint(column: ColumnFormState): "number" | "date" | null {
+    if (!column.id || column.savedType !== "text" || column.value_type !== "text") return null;
+    const texts = entries.map((entry) => String(entry.values?.[column.id!]?.text_value ?? ""));
+    return looksLike(texts, column.title);
+  }
+
+  const boundColumns = new Set(binding?.columns ?? []);
 
   function updateColumn(localId: string, patch: Partial<ColumnFormState>) {
     setForm((current) => {
@@ -190,6 +215,8 @@ export function ListDefinitionDialog({
     responsible: roleText(form.responsibleColumn, autoResponsible),
   });
   const retypedCount = form.columns.filter((column) => column.savedType && column.savedType !== column.value_type).length;
+  // Umwandelbarer Typwechsel: speichern erst mit gültiger Vorschau (nicht gesperrt, nicht zu viele Optionen)
+  const conversionPending = form.columns.some((column) => column.id && column.savedType && canConvert(column.savedType, column.value_type) && !convertsOnSave(column));
 
   return (
     <Modal
@@ -204,7 +231,7 @@ export function ListDefinitionDialog({
           {retypedCount ? t("formModal.retypedNote", { count: retypedCount }) : definition ? t("formModal.appliesNow") : null}
         </span>
         <div className="modal-actions"><button type="button" className="button-ghost" onClick={onClose}>{t("formModal.cancel")}</button>
-          <button data-modal-save form="list-definition-form" type="submit" className="button-primary" disabled={!form.name.trim() || !form.columns.length || form.columns.some((column) => !column.title.trim() || !columnSettingsValid(column, (optionId) => (column.id ? optionUsage(column.id, optionId) : 0)))}>{definition ? t("formModal.save") : t("formModal.create")}</button></div>
+          <button data-modal-save form="list-definition-form" type="submit" className="button-primary" disabled={conversionPending || !form.name.trim() || !form.columns.length || form.columns.some((column) => !column.title.trim() || !columnSettingsValid(column, (optionId) => (column.id ? optionUsage(column.id, optionId) : 0)))}>{definition ? t("formModal.save") : t("formModal.create")}</button></div>
       </div>}
     >
       <ModalSaveForm id="list-definition-form" className="list-definition-form" onSubmit={saveDefinition}>
@@ -230,6 +257,8 @@ export function ListDefinitionDialog({
               <ol className="list-definition-columns">
                 {form.columns.map((column, index) => {
                   const retyped = Boolean(column.savedType && column.savedType !== column.value_type);
+                  const converts = Boolean(definition && column.id && column.savedType && canConvert(column.savedType, column.value_type));
+                  const hint = conversionHint(column);
                   return (
                     <li className="list-definition-column-item" key={column.localId}>
                       <div className="list-definition-column-row">
@@ -268,8 +297,19 @@ export function ListDefinitionDialog({
                       </div>
                       {retyped ? (
                         <div className="list-definition-column-warning" role="status">
-                          <span>{t("columns.typeChangeHint")}</span>
-                          <button type="button" className="button-ghost" onClick={() => updateColumn(column.localId, { value_type: column.savedType! })}>{t("columns.undo")}</button>
+                          <span>{converts ? t("conversion.hint") : t("columns.typeChangeHint")}</span>
+                          <button type="button" className="button-ghost" onClick={() => updateColumn(column.localId, { value_type: column.savedType!, conversion: null })}>{t("columns.undo")}</button>
+                        </div>
+                      ) : null}
+                      {retyped && converts && definition ? (
+                        <ListColumnConversion listId={definition.id} column={column} onChange={(conversion) => updateColumn(column.localId, { conversion })} />
+                      ) : null}
+                      {hint && !boundColumns.has(column.id!) ? (
+                        <div className="list-definition-column-hint" role="note">
+                          <span>{t(`conversion.looksLike.${hint}`)}</span>
+                          <button type="button" className="button-ghost" onClick={() => updateColumn(column.localId, { value_type: hint })}>
+                            {t("conversion.convertTo", { type: t(`valueTypes.${hint}`) })}
+                          </button>
                         </div>
                       ) : null}
                       <ListColumnSettings column={column} index={index} optionUsage={optionUsage} onChange={(patch) => updateColumn(column.localId, patch)} />

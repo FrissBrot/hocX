@@ -42,3 +42,47 @@ def parse_number(value: object, *, comma_decimal: bool = False) -> Decimal:
         return Decimal(text)
     except InvalidOperation as exc:  # pragma: no cover - Muster oben lässt nur Zahlen durch
         raise ValueError("not a number") from exc
+
+
+# ── Ja/Nein, Datum, Erkennung (Import «Liste aus Datei», Umwandlung; hocX 1.17, L4/L5) ─────────
+
+# Wörter für «Ja» in den vier Sprachen, zusätzlich zu den neutralen Wörtern von
+# import_matching (x, 1, true, wahr, vrai, vero, …). «Nein»-Wörter stehen dort vollständig.
+YES_WORDS: tuple[str, ...] = ("ja", "yes", "oui", "sì", "si")
+
+# Datum, wie Menschen es schreiben (TT.MM.JJJJ, T.M.JJ) oder ISO (auch Excel-Datumszellen, die
+# die Tabellen-Sandbox als «2026-07-12» bzw. «2026-07-12 00:00» liefert). Bewusst NICHT:
+# Excel-Seriennummern und «20261214» - in einer Textspalte sind das Zahlen, keine Daten.
+_DATE_TEXT = re.compile(r"^(?:\d{1,2}\.\d{1,2}\.(?:\d{2}|\d{4})|\d{4}-\d{2}-\d{2}(?:[ T]00:00(?::00)?)?)$")
+_COMMA_DECIMAL = re.compile(r"^-?(?:\d+|\d{1,3}(?:\.\d{3})+),\d+$")
+# Spaltenköpfe, unter denen Ziffern Kennungen sind (Postleitzahl, Telefon, Mitgliedernummer …):
+# nie als Zahl vorschlagen und keinen Hinweis «umwandeln?» zeigen.
+_IDENTIFIER_HEADER = re.compile(
+    r"(?:^|[^a-zà-ü])(?:plz|postleitzahl|zip|postcode|npa|cap|tel|telefon|phone|natel|handy|mobile|"
+    r"nr|nummer|no|num[ée]ro|id|iban|ahv|avs|kennung)(?:$|[^a-zà-ü])",
+    re.IGNORECASE,
+)
+
+
+def looks_like_date(text: str) -> bool:
+    return bool(_DATE_TEXT.fullmatch(text.strip()))
+
+
+def parse_date_text(text: str):
+    """Datum aus Text, nur in den Formaten von ``looks_like_date`` (Umwandlung, Erkennung)."""
+    from app.services import import_matching
+
+    cleaned = text.strip()
+    if not looks_like_date(cleaned):
+        raise ValueError("not a date")
+    return import_matching.parse_day(cleaned.split(" ")[0].split("T")[0])
+
+
+def uses_comma_decimal(texts) -> bool:
+    """Schreibt eine Spalte Dezimalzahlen mit Komma («12,50», «1.234,50»)? Dann ist ein Punkt
+    darin Tausendertrenner (PRUEFUNG 4.1, spaltenweise entschieden)."""
+    return any(_COMMA_DECIMAL.fullmatch(str(text).strip()) for text in texts)
+
+
+def is_identifier_header(header: str | None) -> bool:
+    return bool(header) and bool(_IDENTIFIER_HEADER.search(str(header)))
