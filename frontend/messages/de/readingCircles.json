@@ -105,7 +105,14 @@
     "fromSet": "aus Gruppenliste «{list}»",
     "stepUp": "Lesekreis an eine Liste binden",
     "synced": "Abgeglichen: {added} dazu, {removed} weg",
-    "nameFromList": "Der Name kommt aus der Gruppenliste; dort umbenennen."
+    "nameFromList": "Der Name kommt aus der Gruppenliste; dort umbenennen.",
+    "filterOption": "Option",
+    "filterOptionHelp": "Gebunden an die Option, nicht an ihren Text: Umbenennen ändert nichts.",
+    "filterBool": "Wert",
+    "filterChoose": "Wählen …",
+    "filterYes": "Ja",
+    "filterNo": "Nein",
+    "filterMissing": "Die gefilterte Option gibt es nicht mehr – Abgleich ruht, die letzten Mitglieder bleiben. Filter neu wählen."
   },
   "set": {
     "open": "Kreise aus Gruppenliste",

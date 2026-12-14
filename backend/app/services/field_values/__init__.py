@@ -13,6 +13,7 @@ from app.services.field_values.core import (  # noqa: F401
     MAX_TEXT_LENGTH,
     MAX_UNIT,
     NUMBER,
+    OPTION_ID_PATTERN,
     PARTICIPANT,
     PARTICIPANTS,
     REFERENCE_TYPES,

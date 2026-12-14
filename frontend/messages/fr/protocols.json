@@ -496,7 +496,13 @@
         "filterColumn": "Filtre : colonne",
         "filterText": "contient",
         "highlightEmpty": "Mettre en évidence les champs vides",
-        "entriesLive": "Les entrées changent dans la liste elle-même – pour tous les procès-verbaux et sous «Listes»."
+        "entriesLive": "Les entrées changent dans la liste elle-même – pour tous les procès-verbaux et sous «Listes».",
+        "filterOption": "Option",
+        "filterBool": "Valeur",
+        "filterAll": "Toutes",
+        "filterYes": "Oui seulement",
+        "filterNo": "Non seulement",
+        "showTotals": "Afficher le total"
       },
       "link": {
         "eventTitle": "Lier un rendez-vous",

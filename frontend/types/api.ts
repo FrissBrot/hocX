@@ -140,7 +140,12 @@ export type CircleSourceRead = {
   label_column: string | null;
   filter_column: string | null;
   filter_value: string | null;
+  /** Filter auf Auswahl-Spalte (ID der Option) bzw. Ja/Nein-Spalte (1.17, L3) */
+  filter_option_id?: string | null;
+  filter_bool?: boolean | null;
   missing: boolean;
+  /** Gefilterte Option gibt es nicht mehr: kein Abgleich, letzte Mitglieder bleiben («Quelle fehlt») */
+  filter_missing?: boolean;
   last_synced_at: string | null;
   circles: CircleSourceCircleRef[];
 };

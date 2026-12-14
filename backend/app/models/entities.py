@@ -3961,6 +3961,9 @@ class CircleSource(Base, TimestampMixin, UpdatedAtMixin):
     label_column_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("list_column.id"))
     filter_column_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("list_column.id"))
     filter_value: Mapped[str | None] = mapped_column(Text)
+    # Filter auf Auswahl-Spalte (ID der Option, nie der Text) bzw. Ja/Nein-Spalte (1.17, Migration 1440)
+    filter_option_id: Mapped[str | None] = mapped_column(Text)
+    filter_bool: Mapped[bool | None] = mapped_column(Boolean)
     created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
     last_synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 

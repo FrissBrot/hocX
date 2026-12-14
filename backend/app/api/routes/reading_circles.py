@@ -75,7 +75,8 @@ def list_reading_circles(
             circle.model_copy(update={
                 "members": [],
                 "source": circle.source.model_copy(update={"circles": [], "person_column": None, "label_column": None,
-                                                           "filter_column": None, "filter_value": None}) if circle.source else None,
+                                                           "filter_column": None, "filter_value": None,
+                                                           "filter_option_id": None, "filter_bool": None}) if circle.source else None,
             })
             for circle in circles
         ]
@@ -174,6 +175,7 @@ def preview_circle_source(payload: CircleSourcePreviewRequest, db: Session = Dep
     return circle_source_service.preview(
         db, user.current_tenant_id, kind=payload.kind, list_id=payload.list_id, person_column=payload.person_column,
         label_column=payload.label_column, filter_column=payload.filter_column, filter_value=payload.filter_value, circle=circle,
+        filter_option_id=payload.filter_option_id, filter_bool=payload.filter_bool,
     )
 
 
@@ -214,7 +216,8 @@ def bind_reading_circle_source(circle_id: uuid.UUID, payload: CircleSourceBind, 
     circle = reading_circle_service.get_circle(db, user.current_tenant_id, circle_id)
     circle = circle_source_service.bind_column(
         db, user, circle, list_id=payload.list_id, person_column=payload.person_column,
-        filter_column=payload.filter_column, filter_value=payload.filter_value,
+        filter_column=payload.filter_column, filter_value=payload.filter_value, filter_option_id=payload.filter_option_id,
+        filter_bool=payload.filter_bool,
     )
     return reading_circle_service.read_circle(db, circle)
 
@@ -244,7 +247,8 @@ def _without_members(circle: CircleRead) -> CircleRead:
     return circle.model_copy(update={
         "members": [],
         "source": circle.source.model_copy(update={"circles": [], "person_column": None, "label_column": None,
-                                                   "filter_column": None, "filter_value": None}) if circle.source else None,
+                                                   "filter_column": None, "filter_value": None,
+                                                   "filter_option_id": None, "filter_bool": None}) if circle.source else None,
     })
 
 

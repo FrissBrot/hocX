@@ -105,7 +105,14 @@
     "fromSet": "from group list «{list}»",
     "stepUp": "Bind a reading circle to a list",
     "synced": "Synced: {added} added, {removed} removed",
-    "nameFromList": "The name comes from the group list; rename it there."
+    "nameFromList": "The name comes from the group list; rename it there.",
+    "filterOption": "Option",
+    "filterOptionHelp": "Bound to the option, not its text: renaming changes nothing.",
+    "filterBool": "Value",
+    "filterChoose": "Choose …",
+    "filterYes": "Yes",
+    "filterNo": "No",
+    "filterMissing": "The filtered option no longer exists – syncing is paused, the last members stay. Choose the filter again."
   },
   "set": {
     "open": "Circles from group list",

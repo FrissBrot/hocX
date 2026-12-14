@@ -19,7 +19,8 @@ import { Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { browserApiFetch } from "@/lib/api/client";
 import { applyEventFilter } from "@/lib/element-types/event-filter";
-import { hasPersonColumn, labelColumnOf, resolveListDisplay, responsibleColumnOf } from "@/lib/lists/list-display";
+import { hasPersonColumn, labelColumnOf, listRowFilter, matchesRowFilter, resolveListDisplay, responsibleColumnOf } from "@/lib/lists/list-display";
+import { isSummable, optionsOf } from "@/lib/fields/field-values";
 import { useEventFieldConfig } from "@/lib/hooks/use-event-field-config";
 import { registerSessionCache } from "@/lib/session-caches";
 import { formatDate, formatDateRange } from "@/lib/utils/format";
@@ -719,6 +720,7 @@ function LinkedListOptions({ form, list, setConfig }: { form: BlockForm; list: S
   const [moreOpen, setMoreOpen] = useState(hasMoreOptions);
   const moreId = useId();
   const highlightKey = display === "assignment" ? "highlightOpen" : "highlightEmptyCells";
+  const filterColumn = columns.find((column) => column.id === form.config.linked_list_filter_column);
   return (
     <div className="card grid linked-list-options">
       {canAssign ? (
@@ -742,6 +744,14 @@ function LinkedListOptions({ form, list, setConfig }: { form: BlockForm; list: S
         label={t(`table.${highlightKey}`)}
         help={t(`table.${highlightKey}Help`)}
       />
+      {columns.some((column) => isSummable(column.value_type)) ? (
+        <Switch
+          checked={form.config.linked_list_show_totals === true}
+          onChange={(checked) => setConfig({ linked_list_show_totals: checked })}
+          label={t("table.showTotals")}
+          help={t("table.showTotalsHelp")}
+        />
+      ) : null}
       <div className="linked-list-more">
         <button
           type="button"
@@ -798,12 +808,37 @@ function LinkedListOptions({ form, list, setConfig }: { form: BlockForm; list: S
             <div className="two-col">
               <label className="field-stack">
                 <span className="field-label">{t("table.filterColumn")}</span>
-                <Select value={String(form.config.linked_list_filter_column ?? "")} onChange={(event) => setConfig({ linked_list_filter_column: event.target.value || null })}>
+                <Select
+                  value={String(form.config.linked_list_filter_column ?? "")}
+                  onChange={(event) => setConfig({
+                    linked_list_filter_column: event.target.value || null, linked_list_filter_text: "", linked_list_filter_option_id: null, linked_list_filter_bool: null,
+                  })}
+                >
                   <option value="">{t("table.noFilter")}</option>
                   {columnOptions}
                 </Select>
               </label>
-              {form.config.linked_list_filter_column ? (
+              {filterColumn?.value_type === "choice" ? (
+                <label className="field-stack">
+                  <span className="field-label">{t("table.filterOption")}</span>
+                  <Select value={String(form.config.linked_list_filter_option_id ?? "")} onChange={(event) => setConfig({ linked_list_filter_option_id: event.target.value || null })}>
+                    <option value="">{t("table.filterAll")}</option>
+                    {optionsOf(filterColumn).map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
+                  </Select>
+                </label>
+              ) : filterColumn?.value_type === "boolean" ? (
+                <label className="field-stack">
+                  <span className="field-label">{t("table.filterBool")}</span>
+                  <Select
+                    value={form.config.linked_list_filter_bool === true ? "yes" : form.config.linked_list_filter_bool === false ? "no" : ""}
+                    onChange={(event) => setConfig({ linked_list_filter_bool: event.target.value ? event.target.value === "yes" : null })}
+                  >
+                    <option value="">{t("table.filterAll")}</option>
+                    <option value="yes">{t("table.filterYes")}</option>
+                    <option value="no">{t("table.filterNo")}</option>
+                  </Select>
+                </label>
+              ) : form.config.linked_list_filter_column ? (
                 <label className="field-stack">
                   <span className="field-label">{t("table.filterText")}</span>
                   <input value={String(form.config.linked_list_filter_text ?? "")} onChange={(event) => setConfig({ linked_list_filter_text: event.target.value })} placeholder={t("filter.containsPlaceholder")} />
@@ -1016,9 +1051,9 @@ function LinkedListPreview({
   const shown = chosen.length ? chosen : allColumns;
   const columnIndex = (value: unknown) => shown.findIndex((column) => column.id === value);
   const filterColumn = allColumns.find((column) => column.id === form.config.linked_list_filter_column);
-  const filterText = String(form.config.linked_list_filter_text ?? "").trim().toLowerCase();
-  const visibleEntries = filterColumn && filterText
-    ? entries.filter((entry) => describe(entry.values?.[filterColumn.id], filterColumn.value_type).toLowerCase().includes(filterText))
+  const rowFilter = listRowFilter(form.config);
+  const visibleEntries = filterColumn && rowFilter
+    ? entries.filter((entry) => matchesRowFilter(rowFilter, filterColumn.value_type, entry.values?.[filterColumn.id], () => describe(entry.values?.[filterColumn.id], filterColumn.value_type)))
     : entries;
   let values = visibleEntries.map((entry) => ({ entry, cells: shown.map((column) => describe(entry.values?.[column.id], column.value_type)) }));
   const sortColumn = columnIndex(form.config.linked_list_sort_by);
