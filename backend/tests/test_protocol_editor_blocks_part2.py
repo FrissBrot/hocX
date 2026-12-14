@@ -332,3 +332,30 @@ def test_settings_and_reset_are_rate_limited(db, monkeypatch):
     element_routes.reset_protocol_element_block_to_template(block.public_id, db=db, user=admin)
     assert any(key.startswith("protocol-block-settings:") for key in seen)
     assert any(key.startswith("protocol-block-reset:") for key in seen)
+
+
+def test_long_block_title_neither_saved_nor_blocking_next_protocol(db):
+    """Bug-Bounty 1.16: Titel am Ort (generischer Block-PATCH) hatte keine Längengrenze. Ein Pendenzen-
+    Block mit Titel über 200 Zeichen und offener Pendenz liess beim nächsten Protokoll der Vorlage
+    create_block mit title_too_long scheitern - der Vorgänger ist abgeschlossen, also dauerhaft."""
+    tenant, template, protocol, admin = _setup(db)
+    begr = _elements(db, protocol.id)[0]
+    block = element_routes.create_protocol_element_block(
+        begr.public_id, ProtocolElementBlockCreate(element_type="todo", title="Kurz"), db=db, user=admin,
+    )
+    assert _code(lambda: element_routes.patch_protocol_element_block(
+        block.id, ProtocolElementBlockUpdate(block_title_snapshot="x" * 201), db=db, user=admin,
+    )) == "title_too_long"
+    # Bestand (ältere oder anders gesetzte Titel): die Übernahme kürzt statt abzubrechen
+    _block(db, block.id).block_title_snapshot = "y" * 300
+    db.flush()
+    todo_routes.create_todo(block.id, ProtocolTodoCreate(task="offen"), db=db, user=admin)
+    following = make_protocol(db, tenant.id, template.id, protocol_number="P-2", protocol_date=date(2026, 11, 1))
+    service = ProtocolService()
+    service.sync_with_template(db, following.id)
+    service._carry_over_protocol_todo_blocks(db, protocol=following, template=db.get(Template, template.id), todo_visible=None)
+    carried = [
+        b for element in _elements(db, following.id) for b in _blocks(db, element.id)
+        if b.origin == "protocol" and element_type_code(b.element_type_id) == "todo"
+    ]
+    assert [b.block_title_snapshot for b in carried] == ["y" * 200]
