@@ -112,7 +112,14 @@
     "fromSet": "dalla lista di gruppi «{list}»",
     "stepUp": "Collegare una cerchia di lettura a una lista",
     "synced": "Sincronizzato: {added} aggiunte, {removed} tolte",
-    "nameFromList": "Il nome viene dalla lista di gruppi; rinominarla lì."
+    "nameFromList": "Il nome viene dalla lista di gruppi; rinominarla lì.",
+    "filterOption": "Opzione",
+    "filterOptionHelp": "Legato all’opzione, non al suo testo: rinominarla non cambia nulla.",
+    "filterBool": "Valore",
+    "filterChoose": "Scegli …",
+    "filterYes": "Sì",
+    "filterNo": "No",
+    "filterMissing": "L’opzione filtrata non esiste più – la sincronizzazione è sospesa, gli ultimi membri restano. Scegli di nuovo il filtro."
   },
   "set": {
     "open": "Cerchie da lista di gruppi",

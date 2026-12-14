@@ -496,7 +496,13 @@
         "filterColumn": "Filtro: colonna",
         "filterText": "contiene",
         "highlightEmpty": "Evidenzia i campi vuoti",
-        "entriesLive": "Le voci cambiano nella lista stessa – per tutti i verbali e in «Liste»."
+        "entriesLive": "Le voci cambiano nella lista stessa – per tutti i verbali e in «Liste».",
+        "filterOption": "Opzione",
+        "filterBool": "Valore",
+        "filterAll": "Tutte",
+        "filterYes": "Solo sì",
+        "filterNo": "Solo no",
+        "showTotals": "Mostra totale"
       },
       "link": {
         "eventTitle": "Collega appuntamento",

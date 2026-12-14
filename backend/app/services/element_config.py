@@ -510,6 +510,12 @@ class FormConfig(BlockConfigBase):
     # Sichtbare Spalten des Listen-Blocks in dieser Reihenfolge; None = alle Spalten der Liste
     linked_list_visible_columns: list[str] | None = Field(default=None, max_length=20)
     linked_list_filter_text: str | None = None
+    # Filter auf Auswahl-Spalte (ID der Option) bzw. Ja/Nein-Spalte (1.17, L3); Text-Filter bleibt für
+    # Text, Zahl, Datum, Personen und Termin («Text enthält» auf dem angezeigten Wert)
+    linked_list_filter_option_id: str | None = Field(default=None, max_length=32)
+    linked_list_filter_bool: bool | None = None
+    # Summenzeile je Zahlspalte im Protokoll und PDF (Entscheid F4: per Schalter am Block)
+    linked_list_show_totals: bool = False
     event_fields: list[EventFieldConfig] | None = None
     # «Pro Pendenz»: Felder der Pendenz, für die der Block entsteht (gleiches Format wie event_fields)
     todo_fields: list[EventFieldConfig] | None = None

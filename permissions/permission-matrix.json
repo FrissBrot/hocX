@@ -2635,6 +2635,30 @@
         "writer"
       ]
     },
+    "GET /api/participants/{participant_id}/contact": {
+      "handler": "person_contacts.get_participant_contact",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "PATCH /api/participants/{participant_id}/contact": {
+      "handler": "person_contacts.patch_participant_contact",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/participants/{participant_id}/contact/erase": {
+      "handler": "person_contacts.erase_participant_contact_field",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "GET /api/participants/{participant_id}/contact/history": {
+      "handler": "person_contacts.get_participant_contact_history",
+      "allowed": [
+        "admin"
+      ]
+    },
     "DELETE /api/participants/{participant_id}/email-change": {
       "handler": "participants.cancel_participant_email_change",
       "allowed": [

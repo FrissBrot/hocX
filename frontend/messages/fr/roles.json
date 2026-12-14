@@ -116,15 +116,19 @@
     "participants": {
       "manage": {
         "label": "Gérer les participants",
-        "description": "Voir, créer, modifier et importer les participants avec leurs coordonnées et les attribuer aux modèles."
+        "description": "Voir, créer, modifier et importer les participants avec leurs adresses e-mail et les attribuer aux modèles. Adresse, téléphone et date de naissance seulement avec « Voir les coordonnées »."
       },
       "read": {
         "label": "Voir les membres",
         "description": "Voir la liste des membres et les fiches, sans coordonnées."
       },
       "contacts": {
-        "label": "Voir les coordonnées",
+        "label": "Voir les adresses e-mail",
         "description": "Voir les adresses e-mail des membres."
+      },
+      "contact_details": {
+        "label": "Voir les coordonnées",
+        "description": "Voir l’adresse, le téléphone et la date de naissance des membres. Exige le deuxième facteur."
       },
       "export": {
         "label": "Exporter des données personnelles",

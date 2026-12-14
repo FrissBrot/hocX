@@ -140,7 +140,12 @@ export type CircleSourceRead = {
   label_column: string | null;
   filter_column: string | null;
   filter_value: string | null;
+  /** Filter auf Auswahl-Spalte (ID der Option) bzw. Ja/Nein-Spalte (1.17, L3) */
+  filter_option_id?: string | null;
+  filter_bool?: boolean | null;
   missing: boolean;
+  /** Gefilterte Option gibt es nicht mehr: kein Abgleich, letzte Mitglieder bleiben («Quelle fehlt») */
+  filter_missing?: boolean;
   last_synced_at: string | null;
   circles: CircleSourceCircleRef[];
   /** Matrix-Quelle (1.17, L4): Vorlage, Traktandum, Block, Zeile (+ Spalte), geltender und wartender Stand */
@@ -1549,6 +1554,8 @@ export type AdminPlan = {
   price_yearly_rp: number | null;
   included_user_limit: number | null;
   included_storage_bytes: number | null;
+  /** KI-Assistent B1: Gratis-Kontingent je Monat in «Fragen» (null = keines). */
+  included_assistant_credits: number | null;
   sort_order: number;
   feature_codes: string[];
   description: string | null;
@@ -1569,6 +1576,8 @@ export type AdminPlanWrite = {
   price_yearly_rp: number | null;
   included_user_limit: number | null;
   included_storage_bytes: number | null;
+  /** KI-Assistent B1: Gratis-Kontingent je Monat in «Fragen» (null = keines). */
+  included_assistant_credits: number | null;
   sort_order: number;
   feature_codes: string[];
   description: string | null;
@@ -2202,6 +2211,8 @@ export type ParticipantSummary = {
   updated_at: string;
   /** Nur Mitgliederliste/Personenseite: Login aktiv, eingeladen oder keiner */
   login_status?: "active" | "invited" | "none";
+  /** Übername (1.17), für alle mit participants.read sichtbar */
+  nickname?: string | null;
   // Letzte erfolgreiche Anmeldung; nur mit access.manage
   last_login_at?: string | null;
   /** Neue Login-Adresse wartet auf Bestätigung per Link (1.10), nur für Verwaltende */

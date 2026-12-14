@@ -140,3 +140,47 @@ it("sourceAction: nichts bei unveränderter Bindung, nie für Kreise einer Grupp
   const setCircle = { ...BOUND, source: { ...BOUND.source!, kind: "list_entries" as const } };
   expect(sourceAction(setCircle, { ...draftFromCircle(null), enabled: false })).toBeNull();
 });
+
+// ── 1.17, Listen L3: Filter über Auswahl-Option und Ja/Nein ───────────────────────────────────
+
+const TYPED_LIST: StructuredListDefinition = {
+  ...LIST,
+  columns: [
+    ...LIST.columns,
+    { id: "c-area", title: "Bereich", value_type: "choice", sort_index: 2, config: { options: [{ id: "optTech", label: "Technik" }, { id: "optLeit", label: "Leitung" }] } },
+    { id: "c-active", title: "Aktiv", value_type: "boolean", sort_index: 3 },
+  ],
+};
+
+it("filtert über die Option (ID, nicht Text) und sendet filter_option_id", async () => {
+  routes(BOUND);
+  render(<ReadingCircleManagement initialCircles={[PLAIN]} roles={[]} people={[]} lists={[TYPED_LIST]} />);
+  fireEvent.click(screen.getByRole("button", { name: "Technik" }));
+  const section = screen.getByTestId("circle-source-section");
+  fireEvent.click(within(section).getByRole("switch", { name: "Personen aus einer Liste oder Matrix übernehmen" }));
+  fireEvent.click(within(section).getByRole("button", { name: /^Liste/ }));
+  fireEvent.click(await screen.findByRole("option", { name: "Gruppen" }));
+  fireEvent.click(within(section).getByRole("button", { name: /^Personenspalte/ }));
+  fireEvent.click(await screen.findByRole("option", { name: "Mitglieder" }));
+  fireEvent.click(within(section).getByRole("button", { name: /^Nur Einträge mit/ }));
+  fireEvent.click(await screen.findByRole("option", { name: "Bereich" }));
+  fireEvent.change(within(section).getByRole("combobox", { name: /^Option/ }), { target: { value: "optLeit" } });
+  fireEvent.click(screen.getByRole("button", { name: "Speichern" }));
+  await waitFor(() => expect(browserApiFetchMock).toHaveBeenCalledWith("/api/reading-circles/k-1/source", expect.objectContaining({
+    method: "PUT",
+    body: JSON.stringify({ list_id: "l-1", person_column: "c-people", filter_column: "c-area", filter_option_id: "optLeit" }),
+  })));
+});
+
+it("draftFromCircle liest Options- und Ja/Nein-Filter; fehlende Option wird gemeldet", () => {
+  const option = { ...BOUND, source: { ...BOUND.source!, filter_column: "c-area", filter_option_id: "optTech", filter_missing: true } };
+  expect(draftFromCircle(option)).toMatchObject({ filterKind: "choice", filterValue: "optTech" });
+  expect(sourceAction(option, draftFromCircle(option))).toBeNull();
+  const flag = { ...BOUND, source: { ...BOUND.source!, filter_column: "c-active", filter_bool: false } };
+  expect(draftFromCircle(flag)).toMatchObject({ filterKind: "boolean", filterValue: "no" });
+  expect(sourceAction(flag, { ...draftFromCircle(flag), filterValue: "yes" })).toBe("bind");
+
+  render(<ReadingCircleManagement initialCircles={[option]} roles={[]} people={[]} lists={[TYPED_LIST]} />);
+  fireEvent.click(screen.getByRole("button", { name: "Technik" }));
+  expect(screen.getByText(/Die gefilterte Option gibt es nicht mehr/)).toBeInTheDocument();
+});

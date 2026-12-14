@@ -112,6 +112,16 @@
       ]
     },
     {
+      "key": "participants.contact_details",
+      "area": "participants",
+      "feature": null,
+      "requires_mfa": true,
+      "requires_passkey": true,
+      "implies": [
+        "participants.read"
+      ]
+    },
+    {
       "key": "participants.export",
       "area": "participants",
       "feature": null,
@@ -412,6 +422,7 @@
       "app": null,
       "public": 0,
       "connector": 1,
+      "assistant": 1,
       "mail": 1,
       "feed": 1,
       "share": 1,

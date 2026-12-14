@@ -496,7 +496,13 @@
         "filterColumn": "Filter: column",
         "filterText": "contains",
         "highlightEmpty": "Highlight empty fields",
-        "entriesLive": "Entries change in the list itself – for all minutes and under «Lists»."
+        "entriesLive": "Entries change in the list itself – for all minutes and under «Lists».",
+        "filterOption": "Option",
+        "filterBool": "Value",
+        "filterAll": "All",
+        "filterYes": "Yes only",
+        "filterNo": "No only",
+        "showTotals": "Show total"
       },
       "link": {
         "eventTitle": "Link event",

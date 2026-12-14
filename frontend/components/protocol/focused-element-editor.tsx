@@ -108,7 +108,7 @@ import {
 } from "@/components/protocol/protocol-editor-shared";
 import { attendanceFineConfig, runAttendanceChangeSerialized, syncAttendanceFine } from "@/components/protocol/attendance-fines";
 import { MatrixEmbeddedBlockEditor } from "@/components/protocol/matrix-embedded-block-editor";
-import { resolveListDisplay } from "@/lib/lists/list-display";
+import { listRowFilter, resolveListDisplay } from "@/lib/lists/list-display";
 import {
   MatrixAddColumnCard,
   MatrixBoardHeader,
@@ -2703,11 +2703,8 @@ function FocusedElementEditorImpl({
                             sortDirection={linkedListSortDirection}
                             protocolView={linkedListProtocolView}
                             highlightEmptyCells={!linkedListProtocolView && linkedListHighlight}
-                            rowFilter={
-                              typeof blockConfig.linked_list_filter_column === "string" && blockConfig.linked_list_filter_column && blockConfig.linked_list_filter_text
-                                ? { column: blockConfig.linked_list_filter_column, text: String(blockConfig.linked_list_filter_text) }
-                                : null
-                            }
+                            rowFilter={listRowFilter(blockConfig)}
+                            showTotals={blockConfig.linked_list_show_totals === true}
                             entryTrackedStatusById={entryTrackedStatusById}
                             onAcceptTrackedEntry={(entryId) => void acceptTrackedListEntry(block.id, entryId)}
                             onCreateEntry={() => Promise.resolve(false)}
@@ -2751,6 +2748,7 @@ function FocusedElementEditorImpl({
                           sortDirection={linkedListSortDirection}
                           protocolView={linkedListProtocolView}
                             highlightEmptyCells={!linkedListProtocolView && linkedListHighlight}
+                          showTotals={blockConfig.linked_list_show_totals === true}
                           entryTrackedStatusById={entryTrackedStatusById}
                           onAcceptTrackedEntry={(entryId) => void acceptTrackedListEntry(block.id, entryId)}
                           onCreateEntry={(payload) => createListEntryFromBlock(block.id, linkedListId, payload)}

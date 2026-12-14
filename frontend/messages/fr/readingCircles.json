@@ -112,7 +112,14 @@
     "fromSet": "de la liste de groupes « {list} »",
     "stepUp": "Lier un cercle de lecture à une liste",
     "synced": "Synchronisé : {added} ajoutées, {removed} retirées",
-    "nameFromList": "Le nom vient de la liste de groupes ; le renommer là-bas."
+    "nameFromList": "Le nom vient de la liste de groupes ; le renommer là-bas.",
+    "filterOption": "Option",
+    "filterOptionHelp": "Lié à l’option, pas à son texte : la renommer ne change rien.",
+    "filterBool": "Valeur",
+    "filterChoose": "Choisir …",
+    "filterYes": "Oui",
+    "filterNo": "Non",
+    "filterMissing": "L’option filtrée n’existe plus – la synchronisation est suspendue, les derniers membres restent. Choisir à nouveau le filtre."
   },
   "set": {
     "open": "Cercles depuis une liste de groupes",

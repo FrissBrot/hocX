@@ -121,7 +121,11 @@
     "colTenants": "Mandants",
     "nonprofitBadge": "Nonprofit",
     "nonprofitOnly": "Uniquement pour les organisations Nonprofit admises",
-    "nonprofitOnlyHelp": "Réservable uniquement pour les mandants avec admission Nonprofit et vérification valable (aussi via les actions groupées et l’API). Le site web montre le plan séparément sous hocX Nonprofit."
+    "nonprofitOnlyHelp": "Réservable uniquement pour les mandants avec admission Nonprofit et vérification valable (aussi via les actions groupées et l’API). Le site web montre le plan séparément sous hocX Nonprofit.",
+    "assistantCredits": "Assistant (questions par mois)",
+    "assistantCreditsHelp": "Contingent gratuit de l'assistant IA par mois en «questions» (aide 1, données 5, approfondi 25). Vide = aucun : seules les questions d'aide dans la limite quotidienne.",
+    "assistantCreditsValue": "{count, plural, one {# question} other {# questions}} par mois",
+    "assistantCreditsNone": "aucun"
   },
   "catalogImport": {
     "title": "Importer la configuration",

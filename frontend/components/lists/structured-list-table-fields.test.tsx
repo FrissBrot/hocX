@@ -106,4 +106,16 @@ describe("Listentabelle mit Feldtypen", () => {
     fireEvent.click(screen.getByRole("button", { name: /Gewicht/ }));
     expect(onHeaderSort).toHaveBeenCalledWith("kg");
   });
+
+  it("Protokoll-Block (1.17, L3): Filter über die Option bzw. Ja/Nein, Summe nur der gefilterten Einträge", () => {
+    renderTable({ editable: false, masterList: false, rowFilter: { column: "gruppe", optionId: "o-wolf" } });
+    expect(bodyRows().map((row) => row.textContent)).toEqual([expect.stringContaining("Seil")]);
+    expect(document.querySelector(".structured-list-totals")).toHaveTextContent("9.0 kg");
+  });
+
+  it("Protokoll-Block (1.17, L3): Ja/Nein-Filter «Nein» zeigt Einträge ohne Haken", () => {
+    renderTable({ editable: false, masterList: false, showTotals: false, rowFilter: { column: "bezahlt", bool: false } });
+    expect(bodyRows()).toHaveLength(2);
+    expect(document.querySelector(".structured-list-totals")).toBeNull();
+  });
 });

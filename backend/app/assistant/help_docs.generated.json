@@ -434,12 +434,21 @@
    "part": 0
   },
   {
-   "id": "assistent#datenschutz#6",
+   "id": "assistent#kontingent#6",
+   "page": "benutzer/assistent/",
+   "anchor": "kontingent",
+   "page_title": "KI-Assistent",
+   "heading": "Kontingent",
+   "text": "Jede Organisation hat je Kalendermonat ein Kontingent an Fragen; wie viele, legt das Abo fest.\nEine Hilfe-Frage zählt wie 1 Frage, eine Frage zu euren Daten wie 5 Fragen, eine gründliche\nAuswertung wie 25 Fragen. Gezählt wird nur eine Antwort mit Quelle: «Dazu finde ich in der\nhocX-Hilfe nichts», Absagen, Grüsse und Fehler zählen nicht. Am Monatsanfang beginnt das\nKontingent neu, Reste werden nicht übertragen.\nUnter Einstellungen › Assistent sehen Personen mit dem Recht «Einstellungen verwalten»\nVerbrauch im laufenden Monat: «x von y Fragen diesen Monat», die Aufteilung nach Hilfe, Daten\nund Gründlich und die Letzten Monate. Gezählt wird je Organisation, nicht je Person.\nIst das Kontingent aufgebraucht (oder enthält das Abo keines):\n- Fragen zu euren Daten sind bis zum Monatswechsel pausiert. Es entstehen keine Mehrkosten.\n- Hilfe-Fragen zur Bedienung gehen weiter, aber nur bis zu einem Tageslimit je Person. Danach\n meldet der Assistent, dass es morgen wieder geht.\n- Reicht das Kontingent nicht für eine gründliche Auswertung, bleibt die Antwort auf der\n Standardstufe; der Assistent sagt das in der Antwort.",
+   "part": 0
+  },
+  {
+   "id": "assistent#datenschutz#7",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
    "heading": "Datenschutz",
-   "text": "- An den Anbieter gehen nur die Frage, der Bereich der Seite (z. B. «Pendenzen»), die Sprache und\n Auszüge aus dieser Hilfe. Keine Namen, keine Inhalte eurer Organisation, keine Kennung von\n Person oder Organisation.\n- Fragen und Antworten werden in hocX weder gespeichert noch protokolliert. hocX zählt je Frage nur\n Zeitpunkt, Bereich der Seite, Ergebnis (beantwortet, keine Quelle, abgelehnt …), Verbrauch und\n die freiwillige Bewertung. Diese Zahlen werden nach 90 Tagen gelöscht.\n- Antworten kommen ausschliesslich von einem europäischen KI-Anbieter (vorgesehen: Infomaniak,\n Schweiz), ohne Training mit euren Fragen.",
+   "text": "- An den Anbieter gehen nur die Frage, der Bereich der Seite (z. B. «Pendenzen»), die Sprache und\n Auszüge aus dieser Hilfe. Keine Namen, keine Inhalte eurer Organisation, keine Kennung von\n Person oder Organisation.\n- Fragen und Antworten werden in hocX weder gespeichert noch protokolliert. hocX zählt je Frage nur\n Zeitpunkt, Bereich der Seite, Ergebnis (beantwortet, keine Quelle, abgelehnt …), Verbrauch und\n die freiwillige Bewertung. Diese Zahlen werden nach 90 Tagen gelöscht. Für das Kontingent führt\n hocX je Organisation und Monat nur Summen (verbrauchte Fragen, Anzahl je Art) ohne Bezug zu\n Personen; sie bleiben als Beleg bestehen.\n- Antworten kommen ausschliesslich von einem europäischen KI-Anbieter (vorgesehen: Infomaniak,\n Schweiz), ohne Training mit euren Fragen.",
    "part": 0
   },
   {
@@ -2878,11 +2887,20 @@
    "anchor": "darstellung",
    "page_title": "Listen",
    "heading": "Darstellung im Protokoll",
-   "text": "Ein Tabellenblock mit einer Liste zeigt sie im Protokoll und im PDF auf eine von zwei Arten:\n- Zuordnung: pro Eintrag, wer zuständig ist, mit «x von y besetzt» und offenen Einträgen.\n Gibt es nur, wenn die Liste eine Personen-Spalte hat; die Spalten dafür kommen aus den Rollen\n der Liste.\n- Tabelle: alle Spalten nebeneinander, so wie in der Liste.\nStandard ist automatisch: Listen mit Personen-Spalte erscheinen als Zuordnung, alle anderen (z. B.\nein Inventar) als Tabelle. Bei Listen mit Personen-Spalte wählt der kleine Umschalter\nTabelle · Zuordnung im Block die andere Darstellung. Offene hervorheben (standardmässig an)\nmarkiert Einträge ohne Person bzw. leere Zellen. Sichtbare Spalten, Sortierung, Gruppierung und\nFilter stehen eingeklappt unter Weitere Anzeigeoptionen; mit einer Gruppierung zeigt der Block\nim Protokoll immer die Tabelle.",
+   "text": "Ein Tabellenblock mit einer Liste zeigt sie im Protokoll und im PDF auf eine von zwei Arten:\n- Zuordnung: pro Eintrag, wer zuständig ist, mit «x von y besetzt» und offenen Einträgen.\n Gibt es nur, wenn die Liste eine Personen-Spalte hat; die Spalten dafür kommen aus den Rollen\n der Liste.\n- Tabelle: alle Spalten nebeneinander, so wie in der Liste.\nStandard ist automatisch: Listen mit Personen-Spalte erscheinen als Zuordnung, alle anderen (z. B.\nein Inventar) als Tabelle. Bei Listen mit Personen-Spalte wählt der kleine Umschalter\nTabelle · Zuordnung im Block die andere Darstellung. Offene hervorheben (standardmässig an)\nmarkiert Einträge ohne Person bzw. leere Zellen. Sichtbare Spalten, Sortierung, Gruppierung und\nFilter stehen eingeklappt unter Weitere Anzeigeoptionen; mit einer Gruppierung zeigt der Block\nim Protokoll immer die Tabelle.\nFilter und Summen nach Datentyp:\n- Nur Zeilen zeigen, deren Spalte … filtert Text, Zahl, Datum, Personen und Termine über … diesen\n Text enthält (auf dem angezeigten Wert, z. B. «1’234»). Bei einer Auswahl-Spalte heisst das Feld\n … diese Option hat, bei einer Ja/Nein-Spalte … diesen Wert hat (Ja oder Nein). Der Filter merkt\n sich die Option selbst:",
    "part": 0
   },
   {
-   "id": "listen#abgaben#11",
+   "id": "listen#darstellung#11",
+   "page": "benutzer/listen/",
+   "anchor": "darstellung",
+   "page_title": "Listen",
+   "heading": "Darstellung im Protokoll",
+   "text": " Umbenennen ändert nichts.\n- Summe anzeigen (nur bei Listen mit Zahl-Spalten) zeigt im Protokoll und im PDF eine Summenzeile je\n Zahl-Spalte über die angezeigten Einträge.",
+   "part": 1
+  },
+  {
+   "id": "listen#abgaben#12",
    "page": "benutzer/listen/",
    "anchor": "abgaben",
    "page_title": "Listen",
@@ -2891,7 +2909,7 @@
    "part": 0
   },
   {
-   "id": "listen#historisch#12",
+   "id": "listen#historisch#13",
    "page": "benutzer/listen/",
    "anchor": "historisch",
    "page_title": "Listen",
@@ -2900,21 +2918,12 @@
    "part": 0
   },
   {
-   "id": "listen#export#13",
+   "id": "listen#export#14",
    "page": "benutzer/listen/",
    "anchor": "export",
    "page_title": "Listen",
    "heading": "Exportieren",
-   "text": "Über das Aktionsmenü der Liste → Exportieren entsteht ein Dokument mit dem Inhalt der Liste,\ngestaltet mit den Vorlagen aus dem Document Studio.",
-   "part": 0
-  },
-  {
-   "id": "listen#import#14",
-   "page": "benutzer/listen/",
-   "anchor": "import",
-   "page_title": "Listen",
-   "heading": "Importieren (CSV/Excel)",
-   "text": "Über das Aktionsmenü der Liste → Importieren (CSV/Excel) lassen sich Einträge aus einer\nCSV-Datei (UTF-8 oder «CSV (Trennzeichen-getrennt)» aus Excel) oder einer Excel-Datei (.xlsx,\nhöchstens 5 MB) übernehmen. Die erste Zeile enthält die Spaltennamen.\n1. Beispiel anzeigen zeigt das aktuelle Format dieser Liste: je Spalte Feldtyp, erlaubte Werte\n und Pflicht, dazu zwei Beispielzeilen aus den bestehenden Einträgen (oder Platzhalter).\n Beispieldatei herunterladen (Excel) bzw. (CSV) liefert eine Datei mit den Spaltennamen der\n Liste und diesen Beispielzeilen.\n2. Datei wählen: hocX ordnet die Spalten der Datei über ihre Namen den Spalten der Liste zu\n (Gross-/Kleinschreibung und Akzente egal). Unter Spalten zuordnen lässt sich jede Zuordnung\n ändern oder auf – nicht zuordnen – setzen.\n3. Die Vorschau zeigt jede Zeile so, wie sie übernommen wird:\n - Freier Text bleibt, wie er ist. Ein Datum, das Excel als Datum gespeichert hat, erscheint als\n TT.MM.JJJJ.\n - Personen werden über «Vorname Nachname», «Nachname Vorname», «Nachname, Vorname», den\n Anzeigenamen (Spitzname), den Vornamen allein oder – mit dem Recht, Kontaktdaten zu sehen – die\n E-Mail gesucht. Mehrere Personen in einer Zelle tr",
+   "text": "Über das Aktionsmenü der Liste → Exportieren entsteht ein Dokument mit dem Inhalt der Liste,\ngestaltet mit den Vorlagen aus dem Document Studio. Die Komponente «Liste» kennt\ndieselben Filter (Filter: Option, Filter: Ja/Nein) und Summe anzeigen.\nIm CSV- und Excel-Export behalten die Datentypen ihre Form: Zahlen als echte Zahl (CSV ohne\nTausendertrenner, z. B. 1234.50; Excel als Zahlzelle mit den Nachkommastellen der Spalte), Datum als\nDatum (CSV TT.MM.JJJJ, Excel als Datumszelle), Ja/Nein als «Ja»/«Nein» in der Sprache des Dokuments\nund Auswahl als Text der Option. Zellen, die Excel als Formel lesen würde, bleiben wie bisher\ngeschützt.",
    "part": 0
   },
   {
@@ -2923,11 +2932,20 @@
    "anchor": "import",
    "page_title": "Listen",
    "heading": "Importieren (CSV/Excel)",
+   "text": "Über das Aktionsmenü der Liste → Importieren (CSV/Excel) lassen sich Einträge aus einer\nCSV-Datei (UTF-8 oder «CSV (Trennzeichen-getrennt)» aus Excel) oder einer Excel-Datei (.xlsx,\nhöchstens 5 MB) übernehmen. Die erste Zeile enthält die Spaltennamen.\n1. Beispiel anzeigen zeigt das aktuelle Format dieser Liste: je Spalte Feldtyp, erlaubte Werte\n und Pflicht, dazu zwei Beispielzeilen aus den bestehenden Einträgen (oder Platzhalter).\n Beispieldatei herunterladen (Excel) bzw. (CSV) liefert eine Datei mit den Spaltennamen der\n Liste und diesen Beispielzeilen.\n2. Datei wählen: hocX ordnet die Spalten der Datei über ihre Namen den Spalten der Liste zu\n (Gross-/Kleinschreibung und Akzente egal). Unter Spalten zuordnen lässt sich jede Zuordnung\n ändern oder auf – nicht zuordnen – setzen.\n3. Die Vorschau zeigt jede Zeile so, wie sie übernommen wird:\n - Freier Text bleibt, wie er ist. Ein Datum, das Excel als Datum gespeichert hat, erscheint als\n TT.MM.JJJJ.\n - Personen werden über «Vorname Nachname», «Nachname Vorname», «Nachname, Vorname», den\n Anzeigenamen (Spitzname), den Vornamen allein oder – mit dem Recht, Kontaktdaten zu sehen – die\n E-Mail gesucht. Mehrere Personen in einer Zelle tr",
+   "part": 0
+  },
+  {
+   "id": "listen#import#16",
+   "page": "benutzer/listen/",
+   "anchor": "import",
+   "page_title": "Listen",
+   "heading": "Importieren (CSV/Excel)",
    "text": "ennt ein Komma, Semikolon oder Zeilenumbruch.\n Gibt es mehrere Treffer, steht Mehrdeutig – bitte wählen; bei Nicht gefunden lässt sich\n eine Person von Hand wählen. Personen ordnet nur zu, wer Personen sehen darf.\n - Termine werden über «TT.MM.JJJJ – Titel», nur das Datum oder nur den Titel gesucht.\n - Werte ohne Zuordnung bleiben leer; die Zusammenfassung zählt sie.\n4. Optionen:\n - Bestehende Einträge aktualisieren mit einer Schlüsselspalte (Text, eine Person oder ein\n Termin): steht der Wert schon in der Liste, ändert die Zeile diesen Eintrag, sonst wird sie\n angehängt. Leere Zellen lassen den bisherigen Wert stehen.\n - Nicht gefundene Personen anlegen (nur mit dem Recht, Personen zu verwalten): Namen ohne\n Treffer werden als Person ohne Login angelegt, E-Mail-Adressen nie.\n5. Zeilen importieren übernimmt die ganze Datei auf einmal; leere Zeilen werden übersprungen.\nExport → bearbeiten → Import: Der CSV- oder Excel-Export der Liste (Exportieren, ohne Passwort)\nhat dasselbe Format und lässt sich nach dem Bearbeiten ohne Umbenennen wieder importieren – mit\nBestehende Einträge aktualisieren ohne doppelte Einträge. Eine Excel-Datei mit Passwort muss vor\ndem Import ohne Passwort gespe",
    "part": 1
   },
   {
-   "id": "listen#import#16",
+   "id": "listen#import#17",
    "page": "benutzer/listen/",
    "anchor": "import",
    "page_title": "Listen",
@@ -2936,7 +2954,7 @@
    "part": 2
   },
   {
-   "id": "listen#gruppen-statistik#17",
+   "id": "listen#gruppen-statistik#18",
    "page": "benutzer/listen/",
    "anchor": "gruppen-statistik",
    "page_title": "Listen",
@@ -2945,7 +2963,7 @@
    "part": 0
   },
   {
-   "id": "listen#lesekreise#18",
+   "id": "listen#lesekreise#19",
    "page": "benutzer/listen/",
    "anchor": "lesekreise",
    "page_title": "Listen",
@@ -2954,7 +2972,7 @@
    "part": 0
   },
   {
-   "id": "listen#loeschen#19",
+   "id": "listen#loeschen#20",
    "page": "benutzer/listen/",
    "anchor": "loeschen",
    "page_title": "Listen",
@@ -3220,7 +3238,7 @@
    "anchor": "bloecke",
    "page_title": "Protokolle",
    "heading": "Blöcke im Protokoll",
-   "text": "inweis im Formular; ändern lassen\n sie sich mit Alle Felder im Kalender bearbeiten. Gibt es am gewählten Tag schon einen ähnlichen\n Termin, erscheint «Gibt es schon: …» mit Diesen verknüpfen. Mit Weiter folgen die Felder,\n angelegt wird der Termin erst mit Erstellen und verknüpfen – wer vorher abbricht, hinterlässt\n keinen Termin. Danach erscheint «Termin angelegt und verknüpft» mit Rückgängig: das entfernt\n Block und Termin wieder, aber nur gleich danach (bis 10 Minuten), nur für die Person, die ihn\n angelegt hat, und nur, solange niemand den Termin geändert oder verwendet hat. Sonst bleibt der\n Termin im Kalender («Rückgängig ist nicht mehr möglich: der Termin bleibt im Kalender.»). Der\n Termin trägt im Kalender den Hinweis «Angelegt in Protokoll …».\n- Liste anzeigen: eine Liste aus «Listen» wählen («Neue Liste unter «Listen» anlegen», falls sie\n fehlt). In den Einstellungen: Liste, Darstellung (Automatisch, Tabelle, Zuordnung),\n Spalten (ein-/ausschalten, sortieren), Gruppieren nach, Sortieren nach, Filter:\n Spalte mit «enthält» und Leere Felder hervorheben. Einträge ändern sich in der Liste selbst –\n für alle Protokolle und unter «Listen».\n- Sortieren: am Griff ⋮⋮ ziehen; mit d",
+   "text": "inweis im Formular; ändern lassen\n sie sich mit Alle Felder im Kalender bearbeiten. Gibt es am gewählten Tag schon einen ähnlichen\n Termin, erscheint «Gibt es schon: …» mit Diesen verknüpfen. Mit Weiter folgen die Felder,\n angelegt wird der Termin erst mit Erstellen und verknüpfen – wer vorher abbricht, hinterlässt\n keinen Termin. Danach erscheint «Termin angelegt und verknüpft» mit Rückgängig: das entfernt\n Block und Termin wieder, aber nur gleich danach (bis 10 Minuten), nur für die Person, die ihn\n angelegt hat, und nur, solange niemand den Termin geändert oder verwendet hat. Sonst bleibt der\n Termin im Kalender («Rückgängig ist nicht mehr möglich: der Termin bleibt im Kalender.»). Der\n Termin trägt im Kalender den Hinweis «Angelegt in Protokoll …».\n- Liste anzeigen: eine Liste aus «Listen» wählen («Neue Liste unter «Listen» anlegen», falls sie\n fehlt). In den Einstellungen: Liste, Darstellung (Automatisch, Tabelle, Zuordnung),\n Spalten (ein-/ausschalten, sortieren), Gruppieren nach, Sortieren nach, Filter:\n Spalte mit «enthält» (bei einer Auswahl-Spalte stattdessen Option, bei Ja/Nein Wert mit\n «Nur Ja» bzw. «Nur Nein»), Leere Felder hervorheben und – wenn die Liste Zahl-Spalte",
    "part": 2
   },
   {
@@ -3229,7 +3247,7 @@
    "anchor": "bloecke",
    "page_title": "Protokolle",
    "heading": "Blöcke im Protokoll",
-   "text": "er Tastatur den Griff ansteuern und Alt+Pfeil\n hoch/runter drücken, oder im Menü «Nach oben»/«Nach unten».\n- Block-Aktionen: das Menü «⋮» rechts am Block bietet Einstellungen, Titel ändern (bzw.\n Titel hinzufügen), Nach oben, Nach unten, Im PDF ausblenden / Im PDF ausgeben\n und Block löschen. Löschen gibt es nur für Blöcke, die im Protokoll entstanden sind; die\n Rückfrage «Block «…» löschen?» warnt, dass der Inhalt verloren geht. Blöcke aus der Vorlage lassen\n sich stattdessen aus dem PDF nehmen.\n- Einstellungen: speichern sofort («Wird automatisch gespeichert»). Für alle Blöcke: Titel\n (leer lassen: ohne Überschrift), Im PDF ausgeben und Titel im PDF als Untertitel. Dazu bei\n Pendenzen Fälligkeit: nur Termine mit Tag und Standardmässig zuweisen an (neue Pendenzen\n im Block bekommen diese Person, solange keine andere gewählt ist), bei der Terminliste Zeitraum, Tag enthält,\n Höchstens, Sortierung, Ferien und Feiertage zeigen und die Spalten. Bilder lädt,\n sortiert und beschriftet man direkt im Block.\n- Blöcke aus der Vorlage: dieselben Einstellungen mit dem Hinweis «Aus der Vorlage. Änderungen\n hier gelten nur für dieses Protokoll.». Ein angepasster Block trägt «aus der Vorlage · an",
+   "text": "n hat –\n Summe anzeigen (Summenzeile je Zahl-Spalte im Protokoll und im PDF, bei Gruppierung im PDF\n die Summe je Gruppe). Zahlen stehen rechtsbündig im Schweizer Format, Ja/Nein als Haken; Sortieren\n folgt dem Typ (Zahlen der Grösse nach, Datum chronologisch, Auswahl in der Reihenfolge der\n Optionen). Einträge ändern sich in der Liste selbst – für alle Protokolle und unter «Listen». Ein\n abgeschlossenes Protokoll zeigt die Optionstexte vom Abschluss, auch wenn sie später umbenannt\n werden.\n- Sortieren: am Griff ⋮⋮ ziehen; mit der Tastatur den Griff ansteuern und Alt+Pfeil\n hoch/runter drücken, oder im Menü «Nach oben»/«Nach unten».\n- Block-Aktionen: das Menü «⋮» rechts am Block bietet Einstellungen, Titel ändern (bzw.\n Titel hinzufügen), Nach oben, Nach unten, Im PDF ausblenden / Im PDF ausgeben\n und Block löschen. Löschen gibt es nur für Blöcke, die im Protokoll entstanden sind; die\n Rückfrage «Block «…» löschen?» warnt, dass der Inhalt verloren geht. Blöcke aus der Vorlage lassen\n sich stattdessen aus dem PDF nehmen.\n- Einstellungen: speichern sofort («Wird automatisch gespeichert»). Für alle Blöcke: Titel\n (leer lassen: ohne Überschrift), Im PDF ausgeben und Titel im PDF als Un",
    "part": 3
   },
   {
@@ -3238,7 +3256,7 @@
    "anchor": "bloecke",
    "page_title": "Protokolle",
    "heading": "Blöcke im Protokoll",
-   "text": "gepasst»;\n Auf Vorlage zurücksetzen stellt Titel, Ausgabe und Einstellungen der Vorlage wieder her\n (Inhalte bleiben). «Elemente aus Vorlage neu laden» überschreibt angepasste Blöcke nicht und lässt\n Blöcke aus dem Protokoll stehen. Für Typen, die nur die Vorlage einstellt, zeigen die\n Einstellungen nur In der Vorlage ändern und die Ausgabe im PDF.\n- In die Vorlage übernehmen: beim Protokoll abschliessen stehen neue Blöcke («Neu: Block …»)\n und angepasste Blöcke («Angepasst: …») in der Liste der Änderungen; wer Vorlagen bearbeiten darf,\n übernimmt sie einzeln. Übernommen werden nur Titel und Einstellungen, nie Inhalte.\nOffene Pendenzen aus Pendenzen-Blöcken, die im Protokoll entstanden sind, gehen wie bei Blöcken der\nVorlage ins nächste Protokoll mit: in dasselbe Traktandum bzw. – wenn das Traktandum selbst nur im\nProtokoll entstanden ist – in ein gleichnamiges Traktandum «nur in diesem Protokoll». In der\nGliederung tragen solche Traktanden «nur hier». Auf dem Smartphone gibt es je Traktandum Block\nhinzufügen (Text, Pendenzen, Bild, Terminliste) und je Block das Menü mit «Nach oben», «Nach\nunten», «Im PDF ausblenden» und «Block löschen»; Termin und Liste verknüpft man am Computer.\n",
+   "text": "tertitel. Dazu bei\n Pendenzen Fälligkeit: nur Termine mit Tag und Standardmässig zuweisen an (neue Pendenzen\n im Block bekommen diese Person, solange keine andere gewählt ist), bei der Terminliste Zeitraum, Tag enthält,\n Höchstens, Sortierung, Ferien und Feiertage zeigen und die Spalten. Bilder lädt,\n sortiert und beschriftet man direkt im Block.\n- Blöcke aus der Vorlage: dieselben Einstellungen mit dem Hinweis «Aus der Vorlage. Änderungen\n hier gelten nur für dieses Protokoll.». Ein angepasster Block trägt «aus der Vorlage · angepasst»;\n Auf Vorlage zurücksetzen stellt Titel, Ausgabe und Einstellungen der Vorlage wieder her\n (Inhalte bleiben). «Elemente aus Vorlage neu laden» überschreibt angepasste Blöcke nicht und lässt\n Blöcke aus dem Protokoll stehen. Für Typen, die nur die Vorlage einstellt, zeigen die\n Einstellungen nur In der Vorlage ändern und die Ausgabe im PDF.\n- In die Vorlage übernehmen: beim Protokoll abschliessen stehen neue Blöcke («Neu: Block …»)\n und angepasste Blöcke («Angepasst: …») in der Liste der Änderungen; wer Vorlagen bearbeiten darf,\n übernimmt sie einzeln. Übernommen werden nur Titel und Einstellungen, nie Inhalte.\nOffene Pendenzen aus Pendenzen-Blöcken,",
    "part": 4
   },
   {
@@ -3247,7 +3265,7 @@
    "anchor": "bloecke",
    "page_title": "Protokolle",
    "heading": "Blöcke im Protokoll",
-   "text": "Ein Blocktitel, der gleich lautet wie das Traktandum, erscheint weder im Editor noch im PDF doppelt.\nStellt gerade jemand anderes einen Block ein, ist er für die anderen gesperrt; alle offenen Editoren\nsehen neue, gelöschte und verschobene Blöcke sofort.",
+   "text": " die im Protokoll entstanden sind, gehen wie bei Blöcken der\nVorlage ins nächste Protokoll mit: in dasselbe Traktandum bzw. – wenn das Traktandum selbst nur im\nProtokoll entstanden ist – in ein gleichnamiges Traktandum «nur in diesem Protokoll». In der\nGliederung tragen solche Traktanden «nur hier». Auf dem Smartphone gibt es je Traktandum Block\nhinzufügen (Text, Pendenzen, Bild, Terminliste) und je Block das Menü mit «Nach oben», «Nach\nunten», «Im PDF ausblenden» und «Block löschen»; Termin und Liste verknüpft man am Computer.\nEin Blocktitel, der gleich lautet wie das Traktandum, erscheint weder im Editor noch im PDF doppelt.\nStellt gerade jemand anderes einen Block ein, ist er für die anderen gesperrt; alle offenen Editoren\nsehen neue, gelöschte und verschobene Blöcke sofort.",
    "part": 5
   },
   {
@@ -3607,7 +3625,7 @@
    "anchor": "lesekreise-aus-listen",
    "page_title": "Rollen & Berechtigungen",
    "heading": "Lesekreise aus Listen",
-   "text": "Nur Einträge mit\n (eine Textspalte) samt Wert. Darunter zeigt hocX, was die Bindung heute ergibt («ergibt heute\n 7 Personen · 2 ohne Leserecht · 1 ohne Login») und wie viele Personen die Liste bearbeiten und\n damit den Lesekreis verändern können. Speichern bindet die Liste.\n- Die Personen aus der Liste stehen im Dialog unter Personen aus der Liste, markiert mit\n «ohne Login» bzw. «ohne Leserecht»; einzeln ändern lassen sie sich nur in der Liste.\n- Schalter wieder aus und Speichern löst die Bindung. Personen aus der Liste als von Hand\n gewählte Mitglieder behalten (vorgewählt) entscheidet, ob die Personen bleiben.\n- Kreise aus Gruppenliste (neben Neuer Lesekreis): Liste, Bezeichnungsspalte und\n Personenspalte wählen; die Vorschau zeigt je Eintrag den künftigen Lesekreis mit seinen\n Personen («neu» bzw. «besteht»). Die Spalten sind mit den Rollen der Liste vorbelegt.\n- In der Übersicht trägt ein solcher Lesekreis das Kennzeichen «aus Liste «…»» bzw. «aus\n Gruppenliste «…»». Im Aktionsmenü: Verlauf (Bindungen, Abgleiche mit Anlass, wer die Liste\n geändert hat, wer dazukam und wer wegfiel), Jetzt abgleichen und bei Gruppenlisten\n Gruppenliste lösen (die Lesekreise bleiben, ihre Persone",
+   "text": "Nur Einträge mit\n samt Wert (Textspalte), Option (Auswahl-Spalte) oder Wert «Ja»/«Nein» (Ja/Nein-Spalte).\n Eine Option ist an sich selbst gebunden, nicht an ihren Text: Umbenennen ändert nichts. Darunter zeigt hocX, was die Bindung heute ergibt («ergibt heute\n 7 Personen · 2 ohne Leserecht · 1 ohne Login») und wie viele Personen die Liste bearbeiten und\n damit den Lesekreis verändern können. Speichern bindet die Liste.\n- Die Personen aus der Liste stehen im Dialog unter Personen aus der Liste, markiert mit\n «ohne Login» bzw. «ohne Leserecht»; einzeln ändern lassen sie sich nur in der Liste.\n- Schalter wieder aus und Speichern löst die Bindung. Personen aus der Liste als von Hand\n gewählte Mitglieder behalten (vorgewählt) entscheidet, ob die Personen bleiben.\n- Kreise aus Gruppenliste (neben Neuer Lesekreis): Liste, Bezeichnungsspalte und\n Personenspalte wählen; die Vorschau zeigt je Eintrag den künftigen Lesekreis mit seinen\n Personen («neu» bzw. «besteht»). Die Spalten sind mit den Rollen der Liste vorbelegt.\n- In der Übersicht trägt ein solcher Lesekreis das Kennzeichen «aus Liste «…»» bzw. «aus\n Gruppenliste «…»». Im Aktionsmenü: Verlauf (Bindungen, Abgleiche mit Anlass, wer die",
    "part": 1
   },
   {
@@ -3616,7 +3634,7 @@
    "anchor": "lesekreise-aus-listen",
    "page_title": "Rollen & Berechtigungen",
    "heading": "Lesekreise aus Listen",
-   "text": "n werden zu von Hand gewählten\n Mitgliedern).\n- In der Liste selbst zeigt das Kennzeichen Steuert Lesekreise: …, welche Lesekreise sie\n bestimmt (siehe Listen). Beim Zuweisen einer neuen Pendenz heisst ein\n solcher Lesekreis «Gruppe «…» aus Liste».\nRegeln:\n- Eine Liste an einen Lesekreis binden oder die Bindung lösen kann nur, wer «Lesekreise verwalten»\n hat. Beim Lösen bleiben die Personen auf Wunsch als von Hand gewählte Mitglieder, sonst fallen sie\n weg.\n- Änderungen an der Liste wirken sofort auf den Lesekreis. Jede Änderung der Mitglieder wird\n protokolliert (wer die Liste geändert hat, wer dazukam, wer wegfiel) und allen gemeldet, die\n Lesekreise verwalten (Benachrichtigung «Lesekreise aus Listen», nur in hocX).\n- Eine gebundene Liste bearbeitet weiterhin, wer «Sitzungen bearbeiten» hat – aber nur in einer\n Sitzung, die mit dem zweiten Faktor bestätigt ist; hocX fragt bei Bedarf erneut nach.\n- Niemand ohne «Lesekreise verwalten» kann sich über eine Liste selbst in einen Lesekreis\n eintragen, und eine einzelne Änderung darf nur wenigen Personen auf einmal Zugang geben. Grössere\n Änderungen und der Import aus einer Datei in eine gebundene Liste sind Sache der Verwaltenden.\n- Ei",
+   "text": " Liste\n geändert hat, wer dazukam und wer wegfiel), Jetzt abgleichen und bei Gruppenlisten\n Gruppenliste lösen (die Lesekreise bleiben, ihre Personen werden zu von Hand gewählten\n Mitgliedern).\n- In der Liste selbst zeigt das Kennzeichen Steuert Lesekreise: …, welche Lesekreise sie\n bestimmt (siehe Listen). Beim Zuweisen einer neuen Pendenz heisst ein\n solcher Lesekreis «Gruppe «…» aus Liste».\nRegeln:\n- Eine Liste an einen Lesekreis binden oder die Bindung lösen kann nur, wer «Lesekreise verwalten»\n hat. Beim Lösen bleiben die Personen auf Wunsch als von Hand gewählte Mitglieder, sonst fallen sie\n weg.\n- Änderungen an der Liste wirken sofort auf den Lesekreis. Jede Änderung der Mitglieder wird\n protokolliert (wer die Liste geändert hat, wer dazukam, wer wegfiel) und allen gemeldet, die\n Lesekreise verwalten (Benachrichtigung «Lesekreise aus Listen», nur in hocX).\n- Eine gebundene Liste bearbeitet weiterhin, wer «Sitzungen bearbeiten» hat – aber nur in einer\n Sitzung, die mit dem zweiten Faktor bestätigt ist; hocX fragt bei Bedarf erneut nach.\n- Niemand ohne «Lesekreise verwalten» kann sich über eine Liste selbst in einen Lesekreis\n eintragen, und eine einzelne Änderung darf nur wen",
    "part": 2
   },
   {
@@ -3625,7 +3643,7 @@
    "anchor": "lesekreise-aus-listen",
    "page_title": "Rollen & Berechtigungen",
    "heading": "Lesekreise aus Listen",
-   "text": "ne gebundene Liste lässt sich nicht löschen; die Spalten, aus denen die Mitglieder kommen,\n lassen sich weder löschen noch im Typ ändern. Zuerst die Bindung lösen.\n- Von Hand gewählte Personen gehen vor: Steht eine Person sowohl von Hand als auch aus der Liste im\n Lesekreis, gilt der Eintrag von Hand.\n- Personen ohne Login oder ohne «Sitzungen ansehen» werden als Mitglied geführt und markiert. Sie\n zählen für Pendenzen, lesen damit aber keine Protokolle. Ausgetretene und deaktivierte Personen\n fallen weg.\n- Einmal täglich gleicht hocX alle gebundenen Lesekreise mit ihren Listen ab und korrigiert\n Abweichungen.\n- Beim Zuweisen einer neuen Pendenz sehen alle mit «Sitzungen bearbeiten» die Lesekreise aus Listen\n samt den Personen aus der Liste (die sie in der Liste ohnehin sehen). Übrige Lesekreise zeigen ihre\n Personen weiterhin nur denen, die Lesekreise verwalten.\n- Export, Import und Kopie einer Organisation nehmen die Bindungen mit und rechnen die Mitglieder am\n Ziel neu. Fehlt die Liste, behält der Lesekreis seine letzten Mitglieder.\n- Beim Abschluss eines Protokolls hält hocX fest, wer aus der Liste dazugehört; spätere\n Listenänderungen wirken nicht mehr auf dieses Protokoll\n (s",
+   "text": "igen Personen auf einmal Zugang geben. Grössere\n Änderungen und der Import aus einer Datei in eine gebundene Liste sind Sache der Verwaltenden.\n- Eine gebundene Liste lässt sich nicht löschen; die Spalten, aus denen die Mitglieder kommen,\n lassen sich weder löschen noch im Typ ändern. Zuerst die Bindung lösen.\n- Fällt die gefilterte Option weg (in der Liste entfernt): Werden ihre Einträge auf eine andere\n Option umgehängt, zieht der Lesekreis mit und filtert danach diese Option. Werden die Werte\n geleert (oder war die Option unbenutzt), bleibt der Lesekreis mit seinen letzten Mitgliedern\n stehen und zeigt «Die gefilterte Option gibt es nicht mehr – Abgleich ruht, die letzten Mitglieder\n bleiben. Filter neu wählen.» – er wird nie still geleert. Beides steht im Verlauf. Wer ohne\n «Lesekreise verwalten» Optionen umhängt, unterliegt denselben Schutzregeln wie bei einer\n Eintragsänderung.\n- Von Hand gewählte Personen gehen vor: Steht eine Person sowohl von Hand als auch aus der Liste im\n Lesekreis, gilt der Eintrag von Hand.\n- Personen ohne Login oder ohne «Sitzungen ansehen» werden als Mitglied geführt und markiert. Sie\n zählen für Pendenzen, lesen damit aber keine Protokolle. Ausgetre",
    "part": 3
   },
   {
@@ -3634,7 +3652,7 @@
    "anchor": "lesekreise-aus-listen",
    "page_title": "Rollen & Berechtigungen",
    "heading": "Lesekreise aus Listen",
-   "text": "iehe Stand beim Abschluss).",
+   "text": "tene und deaktivierte Personen\n fallen weg.\n- Einmal täglich gleicht hocX alle gebundenen Lesekreise mit ihren Listen ab und korrigiert\n Abweichungen.\n- Beim Zuweisen einer neuen Pendenz sehen alle mit «Sitzungen bearbeiten» die Lesekreise aus Listen\n samt den Personen aus der Liste (die sie in der Liste ohnehin sehen). Übrige Lesekreise zeigen ihre\n Personen weiterhin nur denen, die Lesekreise verwalten.\n- Export, Import und Kopie einer Organisation nehmen die Bindungen mit und rechnen die Mitglieder am\n Ziel neu. Fehlt die Liste, behält der Lesekreis seine letzten Mitglieder.\n- Beim Abschluss eines Protokolls hält hocX fest, wer aus der Liste dazugehört; spätere\n Listenänderungen wirken nicht mehr auf dieses Protokoll\n (siehe Stand beim Abschluss).",
    "part": 4
   },
   {

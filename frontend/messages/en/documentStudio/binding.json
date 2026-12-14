@@ -250,7 +250,9 @@
     "only": "Holidays only",
     "spezial_count1": "Special number 1",
     "spezial_count2": "Special number 2",
-    "spezial_count3": "Special number 3"
+    "spezial_count3": "Special number 3",
+    "yes": "Yes only",
+    "no": "No only"
   },
   "fields": {
     "addBinding": "+ Data field",

@@ -38,7 +38,7 @@ from app.schemas.protocol import (
     ProtocolTextUpdate,
 )
 from app.services.event_visibility import event_level_cap_for_protocol, event_read_scope
-from app.services import list_columns, list_snapshot_service, public_id_service
+from app.services import field_values, list_columns, list_snapshot_service, public_id_service
 from app.services.snapshot_reference_ids import (
     normalize_attendance_entries,
     normalize_list_snapshot_refs,
@@ -1238,6 +1238,8 @@ _LIST_DISPLAY_FIELDS = {
     "sort_by": "linked_list_sort_by", "sort_direction": "linked_list_sort_direction",
     "filter_column": "linked_list_filter_column", "filter_text": "linked_list_filter_text",
     "highlight_empty": "linked_list_highlight_empty",
+    "filter_option_id": "linked_list_filter_option_id", "filter_bool": "linked_list_filter_bool",
+    "show_totals": "linked_list_show_totals",
 }
 assert set(_LIST_DISPLAY_FIELDS.values()) == set(LIST_SETTING_KEYS)
 
@@ -1254,8 +1256,12 @@ def _list_display_values(raw: dict) -> dict:
             ok = value in (None, "table", "assignment")
         elif key == "sort_direction":
             ok = value in (None, "asc", "desc")
-        elif key == "highlight_empty":
+        elif key in ("highlight_empty", "show_totals"):
             ok = isinstance(value, bool)
+        elif key == "filter_bool":
+            ok = value is None or isinstance(value, bool)
+        elif key == "filter_option_id":
+            ok = value is None or value == "" or (isinstance(value, str) and bool(field_values.OPTION_ID_PATTERN.fullmatch(value)))
         elif key == "visible_columns":
             ok = value is None or (isinstance(value, list) and len(value) <= 20 and all(isinstance(item, str) and len(item) <= 64 for item in value))
         elif key == "filter_text":
@@ -1298,6 +1304,7 @@ def _settings_values(
         values.update({"linked_list_id": definition.id, "list_snapshot": _list_snapshot(db, definition)})
         values.update({key: None for key in LIST_SETTING_KEYS})
         values["linked_list_highlight_empty"] = False
+        values["linked_list_show_totals"] = False
     if payload.list_display is not None:
         display = _list_display_values(payload.list_display)
         normalized = list_columns.normalize_config_column_keys(db, {"linked_list_id": list_id, **display}, tenant_id=protocol.tenant_id) or {}

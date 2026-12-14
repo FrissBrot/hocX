@@ -76,7 +76,11 @@ test.describe("Protokoll-Editor 1a", () => {
     // Rückwärts
     await page.keyboard.press("ControlOrMeta+Shift+Enter");
     await expect(page.locator('.editor-block-card[data-block-type="text"]').nth(1)).toHaveClass(/editor-block-card-active/);
-    // Escape verlässt den Block, Fokus auf «Bearbeiten»
+    // Escape verlässt den Block, Fokus auf «Bearbeiten». Escape wirkt nur mit Fokus im Block: der
+    // Editor des angesprungenen Blocks lädt asynchron und fokussiert sich erst dann selbst. Ohne
+    // dieses Warten ging Escape ins Leere (Fokus noch auf <body>), der Block blieb aktiv.
+    const previousText = page.locator('.editor-block-card[data-block-type="text"]').nth(1);
+    await expect(previousText.locator(".rich-text-editor-content")).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(page.locator(".editor-block-card-active")).toHaveCount(0);
     await expect(page.locator('.editor-block-card[data-block-type="text"]').nth(1).locator(".editor-block-edit")).toBeFocused();

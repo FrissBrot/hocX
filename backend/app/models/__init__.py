@@ -73,6 +73,8 @@ from app.models.entities import (
     CircleMember,
     EventAttendance,
     EventAttendanceReason,
+    PersonContact,
+    PersonContactChange,
     TenantRolePermission,
     UserRole,
     StoragePackage,
@@ -191,6 +193,8 @@ __all__ = [
     "CircleMember",
     "EventAttendance",
     "EventAttendanceReason",
+    "PersonContact",
+    "PersonContactChange",
     "TenantRolePermission",
     "UserRole",
     "StoragePackage",
@@ -386,9 +390,11 @@ from app.models.claude_access_entities import (  # noqa: E402 - Claude-Zugriff, 
 
 __all__ += ["ClaudeAccessLog", "ClaudeAccessPlatform", "ClaudeAccessTenant", "ClaudeAccessUser", "ClaudeConnection", "ClaudeConnectionToken", "ClaudeOriginalLink"]
 
-from app.models.assistant_entities import AssistantPlatform, AssistantQuestion, AssistantTenant  # noqa: E402 - KI-Assistent A1, Migration 1170
+from app.models.assistant_entities import (  # noqa: E402 - KI-Assistent A1 (1170), B1 (1600)
+    AssistantCreditHold, AssistantPlatform, AssistantPlatformMonth, AssistantQuestion, AssistantTenant, AssistantUsageMonth,
+)
 
-__all__ += ["AssistantPlatform", "AssistantQuestion", "AssistantTenant"]
+__all__ += ["AssistantCreditHold", "AssistantPlatform", "AssistantPlatformMonth", "AssistantQuestion", "AssistantTenant", "AssistantUsageMonth"]
 
 from app.models.caldav_entities import CalDavConnection, CalDavProfileTicket  # noqa: E402 - Pendenzen in Kalender-Apps, Migration 0350
 from app.models.setup_entities import SetupPerson, SetupStepState  # noqa: E402 - Einrichtungs-Assistent, Migration 0510
