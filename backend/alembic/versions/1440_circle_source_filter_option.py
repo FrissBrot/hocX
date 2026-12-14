@@ -19,14 +19,14 @@ Rückbau: Quellen mit Options- oder Ja/Nein-Filter werden zu «Quelle fehlt» (L
 leer, Kreise behalten ihre Mitglieder, nichts wird weiter), dann Spalten und CHECK zurück.
 
 Revision ID: 1440_circle_source_filter_option
-Revises: 1430_publication_context_guard
+Revises: 1420_circle_source_matrix
 Create Date: 2026-12-14
 """
 
 from alembic import op
 
 revision = "1440_circle_source_filter_option"
-down_revision = "1430_publication_context_guard"
+down_revision = "1420_circle_source_matrix"
 branch_labels = None
 depends_on = None
 

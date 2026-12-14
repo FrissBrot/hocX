@@ -2616,6 +2616,50 @@
       ]
     },
     {
+      "id": "MT-D-READING-CIRCLE-MATRIX",
+      "section": "mandanten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Lesekreise können ihre Mitglieder aus einer Personen-Zeile einer Matrix übernehmen; massgebend ist das jüngste abgeschlossene Protokoll. Die Bindung legt nur an, wer Lesekreise verwaltet. Die gebundene Zeile ändert nur, wer eine mit dem zweiten Faktor bestätigte Sitzung hat, jede Änderung wird protokolliert, und niemand trägt sich ohne Kreis-Recht selbst ein. Bringt ein Abschluss viele neue Personen oder die abschliessende Person selbst in einen Kreis, wartet der Abgleich auf die Verwaltenden",
+        "en": "Reading circles can take their members from a people row of a matrix; the latest completed minutes decide. Only people who manage reading circles can set up the link. Only someone in a session confirmed with a second factor can change the linked row, every change is logged, and nobody adds themselves without the circle right. If completing minutes would add many new people or the person completing them, the sync waits for the managers",
+        "fr": "Les cercles de lecture peuvent reprendre leurs membres d’une ligne de personnes d’une matrice ; le dernier procès-verbal clôturé fait foi. Seules les personnes qui gèrent les cercles de lecture peuvent créer ce lien. Seule une session confirmée par un second facteur peut modifier la ligne liée, chaque modification est journalisée et personne ne s’inscrit soi-même sans le droit sur les cercles. Si une clôture ajouterait beaucoup de nouvelles personnes ou la personne qui clôture, la synchronisation attend les gestionnaires",
+        "it": "Le cerchie di lettura possono riprendere i loro membri da una riga di persone di una matrice; vale l’ultimo verbale concluso. Solo chi gestisce le cerchie di lettura può creare il collegamento. La riga collegata la modifica solo chi ha una sessione confermata con un secondo fattore, ogni modifica viene registrata e nessuno si iscrive da solo senza il diritto sulle cerchie. Se una conclusione aggiungerebbe molte persone nuove o chi conclude, l’allineamento attende chi gestisce"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/services/circle_source_matrix.py",
+          "symbol": "def guard_block_change"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/services/circle_source_matrix.py",
+          "symbol": "def on_protocol_closed"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_circle_source_matrix.py",
+          "test": "test_bound_row_needs_mfa_and_is_audited_other_rows_free"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_circle_source_matrix.py",
+          "test": "test_no_self_enrollment_in_bound_row_via_cells_or_patch"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_circle_source_matrix.py",
+          "test": "test_self_enrollment_on_close_is_held_until_manager_applies"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_circle_source_matrix.py",
+          "test": "test_foreign_tenant_cannot_see_or_bind"
+        }
+      ]
+    },
+    {
       "id": "MT-D-PROTOCOL-CLASSIFICATION",
       "section": "mandanten",
       "slot": "detail",

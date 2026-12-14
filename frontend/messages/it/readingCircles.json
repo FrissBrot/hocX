@@ -70,11 +70,18 @@
     "circle_source_not_found": "La fonte non esiste più.",
     "circle_source_column_unknown": "La colonna non appartiene a questa lista.",
     "circle_source_column_type": "Questa colonna non va bene (serve una colonna di persone o di testo).",
-    "circle_name_collision": "Un'altra cerchia di lettura ha già il nome di una voce della lista."
+    "circle_name_collision": "Un'altra cerchia di lettura ha già il nome di una voce della lista.",
+    "circle_source_template_not_found": "Il modello o la trattanda non esiste più.",
+    "circle_source_matrix_unknown": "La matrice non appartiene a questa trattanda.",
+    "circle_source_matrix_row": "Questa riga non è una riga di persone della matrice.",
+    "circle_source_matrix_column": "La colonna non appartiene a questa matrice.",
+    "circle_source_nothing_pending": "Nessun allineamento in attesa.",
+    "circle_source_pending_stale": "Questo verbale non è più lo stato determinante; l'allineamento in attesa è scaduto.",
+    "circle_source_missing_in_protocol": "Nel verbale manca la riga della matrice."
   },
   "source": {
-    "title": "Membri da una lista",
-    "enable": "Riprendere persone da una lista",
+    "title": "Membri da lista o matrice",
+    "enable": "Riprendi persone da una lista o da una matrice",
     "enableHelp": "Oltre a ruoli e persone: tutte le persone di una colonna di persone, se si vuole solo da certe voci. Le modifiche alla lista hanno effetto subito.",
     "listsUnavailable": "Le liste le vede solo chi ha «Modificare le sedute».",
     "list": "Lista",
@@ -158,13 +165,16 @@
       "source_bound": "Collegata a una lista",
       "source_released": "Collegamento sciolto",
       "members_synced": "Sincronizzata dalla lista",
-      "other": "Modifica"
+      "other": "Modifica",
+      "sync_held": "Allineamento dalla matrice trattenuto",
+      "source_missing": "Riga della matrice assente nel verbale"
     },
     "flags": {
       "created": "appena creata",
       "renamed": "rinominata",
       "archived": "archiviata",
-      "changed": "collegamento modificato"
+      "changed": "collegamento modificato",
+      "restored": "ripristinata"
     },
     "reasons": {
       "entry_created": "Voce aggiunta",
@@ -175,7 +185,52 @@
       "manual": "Sincronizzazione manuale",
       "nightly": "Sincronizzazione giornaliera",
       "members_replaced": "Membri modificati a mano",
-      "import": "Importazione dell'organizzazione"
+      "import": "Importazione dell'organizzazione",
+      "protocol_closed": "Verbale chiuso",
+      "pending_applied": "Allineamento trattenuto applicato",
+      "self_enrollment": "Autoiscrizione",
+      "mass_change": "Molte persone nuove",
+      "name_collision": "Nome già in uso",
+      "no_actor": "Senza persona che agisce",
+      "unchecked_change": "Non inserito tramite la protezione delle celle"
     }
+  },
+  "matrix": {
+    "enableHelp": "Oltre a ruoli e persone: persone da una lista (effetto immediato) o da una riga di matrice di un modello di seduta (effetto alla chiusura).",
+    "originLabel": "Provenienza delle persone",
+    "originList": "Lista",
+    "originMatrix": "Matrice",
+    "template": "Modello di seduta",
+    "templatePlaceholder": "Scegli modello",
+    "row": "Riga della matrice",
+    "rowPlaceholder": "Scegli riga",
+    "noRows": "Questo modello non ha una matrice con una riga di persone.",
+    "rowHelp": "Solo righe con persone. Vale l'ultimo verbale chiuso di questo modello.",
+    "column": "Colonna",
+    "allColumns": "Tutte le colonne",
+    "noClosedProtocol": "Nessun verbale ancora chiuso – la cerchia di lettura si riempie alla prima chiusura.",
+    "missingInProtocol": "Nel verbale {number} manca questa riga – nessun allineamento, la cerchia di lettura resta.",
+    "previewPeople": "risulta {count, plural, one {# persona} other {# persone}} · stato del verbale {number} del {date}",
+    "editorsWarning": "{count, plural, one {# persona può} other {# persone possono}} modificare i verbali e quindi questa riga – solo con un secondo fattore; una chiusura con molte persone nuove o con sé stessi attende te.",
+    "closeHint": "Le modifiche alla riga hanno effetto alla chiusura di un verbale. Più di 10 nuove persone o un'autoiscrizione attendono l'applicazione da parte di chi gestisce le cerchie. Lo stesso vale per persone non inserite tramite la riga protetta (ad es. precompilazione del modello).",
+    "currentState": "Stato del verbale {number} del {date}",
+    "pending": "L'allineamento dal verbale {number} attende di essere applicato (molte persone nuove o autoiscrizione).",
+    "missingInLatest": "Nell'ultimo verbale chiuso manca la riga della matrice – restano gli ultimi membri.",
+    "pendingBadge": "Allineamento in attesa",
+    "applyPending": "Applica allineamento",
+    "setOpen": "Cerchie da matrice",
+    "setTitle": "Cerchie da matrice",
+    "setDescription": "Ogni colonna della matrice diventa una propria cerchia di lettura: nome dal titolo della colonna, persone dalla riga scelta. Vale l'ultimo verbale chiuso del modello.",
+    "setEmpty": "Nessuna colonna con identificativo fisso (dal modello o da una lista).",
+    "setSubmit": "Crea cerchie di lettura",
+    "created": "{count, plural, one {# cerchia di lettura dalla matrice} other {# cerchie di lettura dalla matrice}}",
+    "stepUp": "Collega una cerchia di lettura a una matrice",
+    "setInfo": "Questa cerchia di lettura appartiene a una matrice del modello «{template}». Nome e persone vengono dalla colonna; modificali nel verbale.",
+    "fromRow": "dalla matrice «{template}» · {row}",
+    "fromSet": "dalle colonne della matrice «{template}» · {row}",
+    "releaseConfirm": "Scollegare la matrice del modello «{template}»? Tutte le cerchie di lettura restano; le loro persone diventano membri scelti a mano.",
+    "releaseSet": "Scollega matrice",
+    "nameFromMatrix": "Il nome viene dal titolo della colonna della matrice; rinominalo lì.",
+    "derivedTitle": "Persone dalla matrice"
   }
 }

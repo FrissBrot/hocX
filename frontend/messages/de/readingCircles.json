@@ -70,11 +70,18 @@
     "circle_source_not_found": "Die Quelle gibt es nicht mehr.",
     "circle_source_column_unknown": "Die Spalte gehört nicht zu dieser Liste.",
     "circle_source_column_type": "Diese Spalte passt nicht (Personenspalte bzw. Textspalte nötig).",
-    "circle_name_collision": "Ein anderer Lesekreis heisst schon so wie ein Eintrag der Liste."
+    "circle_name_collision": "Ein anderer Lesekreis heisst schon so wie ein Eintrag der Liste.",
+    "circle_source_template_not_found": "Die Vorlage oder das Traktandum gibt es nicht mehr.",
+    "circle_source_matrix_unknown": "Die Matrix gehört nicht zu diesem Traktandum.",
+    "circle_source_matrix_row": "Diese Zeile ist keine Personen-Zeile der Matrix.",
+    "circle_source_matrix_column": "Die Spalte gehört nicht zu dieser Matrix.",
+    "circle_source_nothing_pending": "Es wartet kein Abgleich.",
+    "circle_source_pending_stale": "Das Protokoll ist nicht mehr der massgebende Stand; der wartende Abgleich ist verfallen.",
+    "circle_source_missing_in_protocol": "Im Protokoll fehlt die Matrix-Zeile."
   },
   "source": {
-    "title": "Mitglieder aus Liste",
-    "enable": "Personen aus einer Liste übernehmen",
+    "title": "Mitglieder aus Liste oder Matrix",
+    "enable": "Personen aus einer Liste oder Matrix übernehmen",
     "enableHelp": "Zusätzlich zu Rollen und Personen: alle Personen einer Personenspalte, auf Wunsch nur aus bestimmten Einträgen. Änderungen an der Liste wirken sofort.",
     "listsUnavailable": "Listen sieht nur, wer «Sitzungen bearbeiten» hat.",
     "list": "Liste",
@@ -158,13 +165,16 @@
       "source_bound": "An Liste gebunden",
       "source_released": "Bindung gelöst",
       "members_synced": "Aus Liste abgeglichen",
-      "other": "Änderung"
+      "other": "Änderung",
+      "sync_held": "Abgleich aus Matrix zurückgehalten",
+      "source_missing": "Matrix-Zeile fehlt im Protokoll"
     },
     "flags": {
       "created": "neu angelegt",
       "renamed": "umbenannt",
       "archived": "archiviert",
-      "changed": "Bindung geändert"
+      "changed": "Bindung geändert",
+      "restored": "wiederhergestellt"
     },
     "reasons": {
       "entry_created": "Eintrag hinzugefügt",
@@ -175,7 +185,52 @@
       "manual": "Abgleich von Hand",
       "nightly": "Täglicher Abgleich",
       "members_replaced": "Mitglieder von Hand geändert",
-      "import": "Import der Organisation"
+      "import": "Import der Organisation",
+      "protocol_closed": "Protokoll abgeschlossen",
+      "pending_applied": "Zurückgehaltenen Abgleich übernommen",
+      "self_enrollment": "Selbsteintrag",
+      "mass_change": "Viele neue Personen",
+      "name_collision": "Name schon vergeben",
+      "no_actor": "Ohne handelnde Person",
+      "unchecked_change": "Nicht über den Zellschutz eingetragen"
     }
+  },
+  "matrix": {
+    "enableHelp": "Zusätzlich zu Rollen und Personen: Personen aus einer Liste (wirkt sofort) oder aus einer Matrix-Zeile einer Sitzungsvorlage (wirkt beim Abschliessen).",
+    "originLabel": "Herkunft der Personen",
+    "originList": "Liste",
+    "originMatrix": "Matrix",
+    "template": "Sitzungsvorlage",
+    "templatePlaceholder": "Vorlage wählen",
+    "row": "Matrix-Zeile",
+    "rowPlaceholder": "Zeile wählen",
+    "noRows": "Diese Vorlage hat keine Matrix mit einer Personen-Zeile.",
+    "rowHelp": "Nur Zeilen mit Personen. Massgebend ist das jüngste abgeschlossene Protokoll dieser Vorlage.",
+    "column": "Spalte",
+    "allColumns": "Alle Spalten",
+    "noClosedProtocol": "Noch kein abgeschlossenes Protokoll – der Lesekreis füllt sich beim ersten Abschliessen.",
+    "missingInProtocol": "Im Protokoll {number} fehlt diese Zeile – kein Abgleich, der Lesekreis bleibt.",
+    "previewPeople": "ergibt {count, plural, one {# Person} other {# Personen}} · Stand Protokoll {number} vom {date}",
+    "editorsWarning": "{count, plural, one {# Person kann} other {# Personen können}} Protokolle bearbeiten und damit diese Zeile ändern – nur mit zweitem Faktor, Abschluss mit vielen Neuen oder mit sich selbst wartet auf dich.",
+    "closeHint": "Änderungen an der Zeile wirken beim Abschliessen eines Protokolls. Über 10 Neue oder ein Selbsteintrag warten auf die Übernahme durch Kreis-Verwaltende. Ebenso Personen, die nicht über die geschützte Zeile eingetragen wurden (z. B. Vorbelegung aus der Vorlage).",
+    "currentState": "Stand aus Protokoll {number} vom {date}",
+    "pending": "Abgleich aus Protokoll {number} wartet auf Übernahme (viele Neue oder Selbsteintrag).",
+    "missingInLatest": "Im jüngsten abgeschlossenen Protokoll fehlt die Matrix-Zeile – die letzten Mitglieder bleiben.",
+    "pendingBadge": "Abgleich wartet",
+    "applyPending": "Abgleich übernehmen",
+    "setOpen": "Kreise aus Matrix",
+    "setTitle": "Kreise aus Matrix",
+    "setDescription": "Jede Spalte der Matrix ergibt einen eigenen Lesekreis: Name aus dem Spaltentitel, Personen aus der gewählten Zeile. Massgebend ist das jüngste abgeschlossene Protokoll der Vorlage.",
+    "setEmpty": "Keine Spalten mit festen Kennungen (aus der Vorlage oder einer Liste).",
+    "setSubmit": "Lesekreise anlegen",
+    "created": "{count, plural, one {# Lesekreis aus der Matrix} other {# Lesekreise aus der Matrix}}",
+    "stepUp": "Lesekreis an eine Matrix binden",
+    "setInfo": "Dieser Lesekreis gehört zu einer Matrix der Vorlage «{template}». Name und Personen kommen aus der Spalte; ändern im Protokoll.",
+    "fromRow": "aus Matrix «{template}» · {row}",
+    "fromSet": "aus Matrix-Spalten «{template}» · {row}",
+    "releaseConfirm": "Matrix der Vorlage «{template}» lösen? Alle Lesekreise daraus bleiben bestehen, ihre Personen werden zu von Hand gewählten Mitgliedern.",
+    "releaseSet": "Matrix lösen",
+    "nameFromMatrix": "Der Name kommt aus dem Spaltentitel der Matrix; dort umbenennen.",
+    "derivedTitle": "Personen aus der Matrix"
   }
 }

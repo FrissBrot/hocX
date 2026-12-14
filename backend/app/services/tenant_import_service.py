@@ -685,7 +685,7 @@ class TenantImportService:
         wird enger, nie weiter."""
         circle_map: dict[int, int] = {}
         # Quelle, Eintrag und eingefrorener Stand (1.16, L1) erst nach den Listen (_import_circle_sources)
-        later = {"source_id": None, "source_entry_id": None, "frozen_from_id": None, "frozen_at": None, "member_hash": None}
+        later = {"source_id": None, "source_entry_id": None, "source_key": None, "frozen_from_id": None, "frozen_at": None, "member_hash": None}
         self._derived_circle_members: list[tuple[int, int, int]] = []
         frozen_circles: set[int] = set()
         for row in self._t("circle"):

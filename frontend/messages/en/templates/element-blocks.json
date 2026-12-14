@@ -237,7 +237,8 @@
       },
       "noAutoValue": "No value",
       "autoValueHelp": "Pre-filled in every automatically created column.",
-      "valueColumn": "Value from column"
+      "valueColumn": "Value from column",
+      "circleBound": "controls reading circle {names}"
     },
     "rowType": {
       "text": "Free text",

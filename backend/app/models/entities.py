@@ -3946,7 +3946,7 @@ class CircleSource(Base, TimestampMixin, UpdatedAtMixin):
     __table_args__ = (
         UniqueConstraint("tenant_id", "id", name="uq_circle_source_tenant_id"),
         ForeignKeyConstraint(["tenant_id", "list_definition_id"], ["list_definition.tenant_id", "list_definition.id"], name="fk_circle_source_list"),
-        CheckConstraint("kind IN ('list_column', 'list_entries')", name="ck_circle_source_kind"),
+        CheckConstraint("kind IN ('list_column', 'list_entries', 'matrix_row', 'matrix_columns')", name="ck_circle_source_kind"),
         Index("idx_circle_source_tenant", "tenant_id"),
     )
 
@@ -3966,6 +3966,15 @@ class CircleSource(Base, TimestampMixin, UpdatedAtMixin):
     filter_bool: Mapped[bool | None] = mapped_column(Boolean)
     created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
     last_synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Matrix-Quelle (1.17, Paket L4, Migration 1420, services/circle_source_matrix.py): Anker
+    # Traktandum der Vorlage + Block-ID der Element-Definition + Zeilen-ID (+ Spalte); NULL-Traktandum
+    # = Quelle fehlt. source_protocol_id: Stand, der gilt; pending_protocol_id: zurückgehaltener Abgleich.
+    template_element_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("template_element.id", ondelete="SET NULL"))
+    matrix_block_key: Mapped[str | None] = mapped_column(Text)
+    matrix_row_id: Mapped[str | None] = mapped_column(Text)
+    matrix_column_id: Mapped[str | None] = mapped_column(Text)
+    source_protocol_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("protocol.id", ondelete="SET NULL"))
+    pending_protocol_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("protocol.id", ondelete="SET NULL"))
 
 
 # circle: Quelle (NULL = von Hand), Eintrag der Gruppenliste, eingefrorene Kopie (Paket L2)
@@ -3974,6 +3983,8 @@ Circle.source_entry_id = mapped_column("source_entry_id", BigInteger, ForeignKey
 Circle.frozen_from_id = mapped_column("frozen_from_id", BigInteger)
 Circle.frozen_at = mapped_column("frozen_at", DateTime(timezone=True))
 Circle.member_hash = mapped_column("member_hash", Text)
+# Matrix «je Spalte ein Kreis» (1.17, L4): Spalten-ID der Matrix (Gegenstück zu source_entry_id)
+Circle.source_key = mapped_column("source_key", Text)
 # circle_member: abgeleitete Zeile aus einer Quelle (NULL = von Hand gesetzt)
 CircleMember.source_id = mapped_column("source_id", BigInteger)
 

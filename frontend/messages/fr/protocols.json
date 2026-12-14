@@ -938,7 +938,14 @@
     "columnNameLabel": "Nom de la colonne",
     "notePlaceholder": "Note …",
     "listChanged": "La liste a changé.",
-    "listRemoved": "N'est plus dans la liste"
+    "listRemoved": "N'est plus dans la liste",
+    "circleRow": "pilote le cercle de lecture {names}",
+    "circleRowHint": "Prend effet à la clôture. Modifier seulement avec un second facteur ; s'inscrire soi-même seulement avec «Gérer les cercles de lecture».",
+    "circleRowStepUp": "Modifier une ligne de matrice qui pilote un cercle de lecture",
+    "circleRowErrors": {
+      "matrix_bound_mfa_required": "Cette ligne de matrice pilote un cercle de lecture : modification seulement dans une session avec second facteur.",
+      "circle_self_enrollment": "Cette modification vous ajouterait à un cercle de lecture. Seules les personnes qui gèrent les cercles de lecture le peuvent."
+    }
   },
   "transactionAddTitle": "Saisir une transaction",
   "transactionDirection": "Type",

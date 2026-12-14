@@ -44,7 +44,7 @@ test("Lesekreis aus Liste: Filter über Auswahl-Option bindet an die Option", as
     await page.getByRole("button", { name: circleName, exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "Lesekreis bearbeiten" });
     // Tastatur: Schalter mit Leertaste (wie reading-circles-from-list.spec.ts)
-    await dialog.getByRole("switch", { name: "Personen aus einer Liste übernehmen" }).focus();
+    await dialog.getByRole("switch", { name: "Personen aus einer Liste oder Matrix übernehmen" }).focus();
     await page.keyboard.press("Space");
     await dialog.getByRole("button", { name: /^Liste/ }).click();
     await page.getByRole("option", { name: listName }).click();

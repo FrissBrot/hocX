@@ -52,6 +52,7 @@ from app.services.block_config_shape import BlockConfigShapeError, check_block_c
 from app.services.autosave_service import AutosaveService, TextConflictError
 from app.services.access_service import AccessService
 from app.services import collab_events, linked_todo, protocol_block_event, todo_collective_service, todo_fine_service
+from app.services import circle_source_matrix
 from app.services.audit_service import AuditService
 from app.services.event_service import EventService
 from app.services.submission_service import SubmissionService
@@ -572,6 +573,14 @@ def patch_protocol_element_block(
         payload.configuration_snapshot_json = protocol_block_event.keep_stored_marker(
             payload.configuration_snapshot_json, existing.configuration_snapshot_json
         )
+        if element_type_code(existing.element_type_id) == "matrix":
+            # Lesekreise aus Matrizen (1.17, L4): Anker bleibt beim Server; gebundene Zeile nur mit MFA/Step-up
+            payload.configuration_snapshot_json = circle_source_matrix.keep_anchor(
+                payload.configuration_snapshot_json, existing.configuration_snapshot_json
+            )
+            payload.configuration_snapshot_json = circle_source_matrix.guard_block_change(
+                db, user, protocol, existing, existing.configuration_snapshot_json, payload.configuration_snapshot_json
+            )
     if payload.block_title_snapshot is not None and payload.block_title_snapshot != existing.block_title_snapshot:
         # Titel am Ort (1.16): ein Vorlagen-Block gilt danach als angepasst (Abgleich behält den Titel)
         block_service.mark_customized(existing)
@@ -665,6 +674,8 @@ def set_matrix_cells(
     config = normalize_attendance_entries(db, config, protocol.tenant_id, stored_config=block.configuration_snapshot_json)
     config = normalize_list_snapshot_refs(db, config, protocol.tenant_id)
     config = list_columns.normalize_config_column_keys(db, config, tenant_id=protocol.tenant_id)
+    # Lesekreise aus Matrizen (1.17, L4): gebundene Zeile nur mit MFA/Step-up, kein Selbsteintrag, Audit
+    config = circle_source_matrix.guard_block_change(db, user, protocol, block, block.configuration_snapshot_json, config)
     _note_block_change(db, protocol.id, block, "matrix_cells", user)
     try:
         updated = service.update_protocol_element_block(

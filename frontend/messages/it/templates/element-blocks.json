@@ -237,7 +237,8 @@
       },
       "noAutoValue": "Nessun valore",
       "autoValueHelp": "Precompilato in ogni colonna creata automaticamente.",
-      "valueColumn": "Valore dalla colonna"
+      "valueColumn": "Valore dalla colonna",
+      "circleBound": "governa la cerchia di lettura {names}"
     },
     "rowType": {
       "text": "Testo libero",

@@ -187,6 +187,8 @@ KINDS: dict[str, Kind] = {
     "event.declined": Kind("event.declined", "events", "event.declined", timedelta(minutes=30)),
     # Lesekreis aus einer Liste: Personen hinzugekommen/weggefallen - je Kreis ein Eintrag (gebündelt)
     "circle.members_changed": Kind("circle.members_changed", "circle_changes", "circle.members_changed", mail=False),
+    # Lesekreis aus einer Matrix (1.17, L4): Abgleich beim Abschluss zurückgehalten, wartet auf Übernahme
+    "circle.sync_held": Kind("circle.sync_held", "circle_changes", "circle.sync_held", mail=False),
     # Protokoll nicht mehr veröffentlicht (Inhalt über «öffentlich», services/publication.py)
     "protocol.unpublished": Kind("protocol.unpublished", "publication", "protocol.unpublished", mail=False),
     # Nächtliche Prüfung (1.17, K9-O1): Dateien/Alben zurückgezogen, deren Zusammenhang nicht mehr
