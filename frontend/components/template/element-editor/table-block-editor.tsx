@@ -721,6 +721,11 @@ function LinkedListOptions({ form, list, setConfig }: { form: BlockForm; list: S
   const moreId = useId();
   const highlightKey = display === "assignment" ? "highlightOpen" : "highlightEmptyCells";
   const filterColumn = columns.find((column) => column.id === form.config.linked_list_filter_column);
+  // Auswahl: Optionen (ID), Ja/Nein: zwei Werte; sonst Text «enthält» (1.17, L3)
+  const isChoice = filterColumn?.value_type === "choice";
+  const valueChoices = isChoice
+    ? optionsOf(filterColumn).map((option) => [option.id, option.label])
+    : filterColumn?.value_type === "boolean" ? [["yes", t("table.filterYes")], ["no", t("table.filterNo")]] : null;
   return (
     <div className="card grid linked-list-options">
       {canAssign ? (
@@ -818,24 +823,15 @@ function LinkedListOptions({ form, list, setConfig }: { form: BlockForm; list: S
                   {columnOptions}
                 </Select>
               </label>
-              {filterColumn?.value_type === "choice" ? (
+              {valueChoices ? (
                 <label className="field-stack">
-                  <span className="field-label">{t("table.filterOption")}</span>
-                  <Select value={String(form.config.linked_list_filter_option_id ?? "")} onChange={(event) => setConfig({ linked_list_filter_option_id: event.target.value || null })}>
-                    <option value="">{t("table.filterAll")}</option>
-                    {optionsOf(filterColumn).map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
-                  </Select>
-                </label>
-              ) : filterColumn?.value_type === "boolean" ? (
-                <label className="field-stack">
-                  <span className="field-label">{t("table.filterBool")}</span>
+                  <span className="field-label">{t(isChoice ? "table.filterOption" : "table.filterBool")}</span>
                   <Select
-                    value={form.config.linked_list_filter_bool === true ? "yes" : form.config.linked_list_filter_bool === false ? "no" : ""}
-                    onChange={(event) => setConfig({ linked_list_filter_bool: event.target.value ? event.target.value === "yes" : null })}
+                    value={isChoice ? String(form.config.linked_list_filter_option_id ?? "") : ({ true: "yes", false: "no" } as Record<string, string>)[String(form.config.linked_list_filter_bool)] ?? ""}
+                    onChange={({ target: { value } }) => setConfig(isChoice ? { linked_list_filter_option_id: value || null } : { linked_list_filter_bool: value ? value === "yes" : null })}
                   >
                     <option value="">{t("table.filterAll")}</option>
-                    <option value="yes">{t("table.filterYes")}</option>
-                    <option value="no">{t("table.filterNo")}</option>
+                    {valueChoices.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
                   </Select>
                 </label>
               ) : form.config.linked_list_filter_column ? (
