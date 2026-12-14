@@ -121,7 +121,11 @@
     "colTenants": "Mandanten",
     "nonprofitBadge": "Nonprofit",
     "nonprofitOnly": "Nur für zugelassene Nonprofit-Organisationen",
-    "nonprofitOnlyHelp": "Buchbar nur für Mandanten mit Nonprofit-Zulassung und gültiger Verifizierung (auch über Sammelaktionen und die API). Die Website zeigt den Plan getrennt unter hocX Nonprofit."
+    "nonprofitOnlyHelp": "Buchbar nur für Mandanten mit Nonprofit-Zulassung und gültiger Verifizierung (auch über Sammelaktionen und die API). Die Website zeigt den Plan getrennt unter hocX Nonprofit.",
+    "assistantCredits": "Assistent (Fragen je Monat)",
+    "assistantCreditsHelp": "Gratis-Kontingent des KI-Assistenten je Monat in «Fragen» (Hilfe 1, Daten 5, gründlich 25). Leer = keines: dann laufen nur Hilfe-Fragen im Tageslimit.",
+    "assistantCreditsValue": "{count, plural, one {# Frage} other {# Fragen}} je Monat",
+    "assistantCreditsNone": "keines"
   },
   "catalogImport": {
     "title": "Konfiguration importieren",

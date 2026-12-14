@@ -412,6 +412,10 @@
         "title": "Contrôle des publications",
         "description": "Contrôle chaque jour toutes les publications et retire ce qui ne peut plus être « public » (p. ex. amendes ajoutées après la clôture, contexte d’un fichier classé plus haut). En informe la personne qui a publié."
       },
+      "assistant_credits": {
+        "title": "Assistant : contingent et budget",
+        "description": "Libère les réservations bloquées après 15 minutes, supprime les réservations closes après deux jours, active l'arrêt d'urgence quand le budget mensuel est atteint et le lève le mois suivant."
+      },
       "contact_history_purge": {
         "title": "Nettoyer l’historique des coordonnées",
         "description": "Chaque jour : supprime les anciennes valeurs de l’historique des coordonnées dès que le délai fixé par l’organisation est écoulé. Sans délai (par défaut), l’historique est conservé sans limite."

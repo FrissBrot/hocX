@@ -121,7 +121,11 @@
     "colTenants": "Tenants",
     "nonprofitBadge": "Nonprofit",
     "nonprofitOnly": "Only for approved nonprofit organisations",
-    "nonprofitOnlyHelp": "Bookable only for tenants with nonprofit approval and valid verification (also via bulk actions and the API). The website shows the plan separately under hocX Nonprofit."
+    "nonprofitOnlyHelp": "Bookable only for tenants with nonprofit approval and valid verification (also via bulk actions and the API). The website shows the plan separately under hocX Nonprofit.",
+    "assistantCredits": "Assistant (questions per month)",
+    "assistantCreditsHelp": "Free AI assistant allowance per month in «questions» (help 1, data 5, thorough 25). Empty = none: then only help questions within the daily limit.",
+    "assistantCreditsValue": "{count, plural, one {# question} other {# questions}} per month",
+    "assistantCreditsNone": "none"
   },
   "catalogImport": {
     "title": "Import configuration",

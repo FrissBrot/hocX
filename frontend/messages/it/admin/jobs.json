@@ -412,6 +412,10 @@
         "title": "Controllo delle pubblicazioni",
         "description": "Controlla ogni giorno tutte le pubblicazioni e ritira ciò che non può più essere «pubblico» (p. es. multe aggiunte dopo la chiusura, contesto di un file classificato più in alto). Lo segnala alla persona che ha pubblicato."
       },
+      "assistant_credits": {
+        "title": "Assistente: contingente e budget",
+        "description": "Libera le prenotazioni bloccate dopo 15 minuti, elimina quelle chiuse dopo due giorni, attiva l'arresto d'emergenza al raggiungimento del budget mensile e lo disattiva il mese successivo."
+      },
       "contact_history_purge": {
         "title": "Pulire lo storico dei dati di contatto",
         "description": "Ogni giorno: elimina i vecchi valori nello storico dei dati di contatto quando il termine impostato dall’organizzazione è scaduto. Senza termine (predefinito) lo storico resta illimitato."
