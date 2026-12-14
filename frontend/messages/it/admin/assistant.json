@@ -128,6 +128,22 @@
       "measured": "Crediti misurati",
       "cost": "Acquisto",
       "chf": "CHF {value, number}"
+    },
+    "cap": {
+      "title": "Tetto di costi per organizzazione",
+      "intro": "Limite dei costi d’acquisto di un’organizzazione al mese (misurati internamente, conta anche l’aiuto gratuito). Raggiunto il limite, l’assistente si sospende solo per questa organizzazione fino a fine mese. Valore predefinito dall’abbonamento; qui un’eccezione per organizzazione.",
+      "tenant": "Organizzazione",
+      "amount": "Tetto (CHF al mese)",
+      "amountHelp": "Vuoto = nessun tetto per questa organizzazione.",
+      "save": "Salva eccezione",
+      "cap": "Tetto",
+      "planCap": "Predefinito abbonamento",
+      "status": "Stato",
+      "reached": "raggiunto",
+      "ok": "aperto",
+      "reset": "Predefinito abbonamento",
+      "none": "nessuno",
+      "empty": "Nessuna organizzazione con un tetto proprio."
     }
   }
 }

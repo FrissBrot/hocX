@@ -21,6 +21,14 @@ PRUEFUNG ``ki-assistent-A2-B-PRUEFUNG.md`` Abschnitt 4, Entscheide 14.12.:
   Organisationen. Ist das Budget erreicht, lehnt ``budget_reached`` neue Fragen sofort ab und der
   Job setzt den Notschalter (Grund ``budget``); im neuen Monat hebt er ihn wieder auf.
 
+- **Kostendeckel je Organisation** (1605): Einkauf der Organisation im Monat (``cost_uchf``, alle
+  Stufen inkl. Gratis-Hilfe) gegen den Deckel in Rappen - Standard des Abos
+  (``plan.assistant_cost_cap_rp``), je Organisation in der Konsole abweichend
+  (``assistant_tenant.cost_cap_override``/``cost_cap_rp``). Erreicht pausiert der Assistent nur für
+  diese Organisation (``cost_cap_reached``), bis zum neuen Monat.
+- **Tageslimit Gratis-Hilfe atomar** (1605): ``take_help_slot`` zählt je Person und Tag mit einer
+  einzigen bedingten UPSERT-Anweisung - parallele Anfragen überschreiten das Limit nie.
+
 Kein Inhalt, keine Person in den Monatszahlen. ``reserve`` und ``upgrade`` schreiben sofort fest
 (eigene kurze Transaktion), damit während des Modellaufrufs keine Zeilensperre gehalten wird.
 """
@@ -35,7 +43,7 @@ from sqlalchemy import func, select, text
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
-from app.models import AssistantPlatform, AssistantPlatformMonth, AssistantQuestion, AssistantUsageMonth, Plan, Tenant
+from app.models import AssistantPlatform, AssistantPlatformMonth, AssistantTenant, AssistantUsageMonth, Plan, Tenant
 
 ZURICH = ZoneInfo("Europe/Zurich")
 STALE_MINUTES = 15
@@ -166,14 +174,64 @@ def data_allowed(db: Session, tenant_id: int, tariff: int, quota_value: int) -> 
     return tariff <= 0 or available(db, tenant_id, quota_value) >= tariff
 
 
+_HELP_SLOT = text(
+    """
+    INSERT INTO assistant_help_day AS h (tenant_id, user_id, day, count) VALUES (:tenant_id, :user_id, :day, 1)
+    ON CONFLICT (tenant_id, user_id, day) DO UPDATE SET count = h.count + 1 WHERE h.count < :limit
+    RETURNING h.count
+    """
+)
+
+
+def help_day(now: datetime | None = None) -> date:
+    return _day_start(now).date()
+
+
+def take_help_slot(db: Session, tenant_id: int, user_id: int, *, limit: int, now: datetime | None = None) -> bool:
+    """Eine Hilfe-Frage ohne Abbuchung im Tageslimit der Person belegen (Schweizer Tag). Eine einzige
+    Anweisung mit Zeilensperre: gleichzeitige Anfragen zählen nacheinander, über ``limit`` gibt es
+    keine. False = Limit erreicht. Schreibt sofort fest (vor dem Modellaufruf, wie ``reserve``)."""
+    if limit <= 0:
+        return False
+    count = db.scalar(_HELP_SLOT, {"tenant_id": tenant_id, "user_id": user_id, "day": help_day(now), "limit": limit})
+    db.commit()
+    return count is not None
+
+
 def help_used_today(db: Session, tenant_id: int, user_id: int, now: datetime | None = None) -> int:
-    """Fragen der Person heute (Schweizer Zeit), ohne Grüsse - für das Tageslimit bei leerem Kontingent."""
-    return int(db.scalar(
-        select(func.count()).select_from(AssistantQuestion).where(
-            AssistantQuestion.tenant_id == tenant_id, AssistantQuestion.user_id == user_id,
-            AssistantQuestion.at >= _day_start(now), AssistantQuestion.outcome != "greeting",
-        )
-    ) or 0)
+    """Belegte Hilfe-Fragen ohne Abbuchung der Person heute (Anzeige/Tests). Nur lesend."""
+    return int(db.scalar(text(
+        "SELECT count FROM assistant_help_day WHERE tenant_id = :tenant_id AND user_id = :user_id AND day = :day"
+    ), {"tenant_id": tenant_id, "user_id": user_id, "day": help_day(now)}) or 0)
+
+
+# ── Kostendeckel je Organisation (1605) ─────────────────────────────────────────────────────
+
+
+def cost_cap_rp(db: Session, tenant_id: int) -> int | None:
+    """Wirksamer Deckel in Rappen: Abweichung der Organisation (Konsole) oder Standard des Abos.
+    None = kein Deckel."""
+    row = db.execute(
+        select(AssistantTenant.cost_cap_override, AssistantTenant.cost_cap_rp).where(AssistantTenant.tenant_id == tenant_id)
+    ).one_or_none()
+    if row is not None and row[0]:
+        return row[1]
+    return db.scalar(
+        select(Plan.assistant_cost_cap_rp).select_from(Tenant).join(Plan, Plan.code == Tenant.plan_code).where(Tenant.id == tenant_id)
+    )
+
+
+def tenant_cost_uchf(db: Session, tenant_id: int, month: date | None = None) -> int:
+    return int(db.scalar(select(AssistantUsageMonth.cost_uchf).where(
+        AssistantUsageMonth.tenant_id == tenant_id, AssistantUsageMonth.month == (month or month_of()))) or 0)
+
+
+def cost_cap_reached(db: Session, tenant_id: int, month: date | None = None) -> bool:
+    """Einkauf der Organisation im Monat hat den Deckel erreicht? Ohne Deckel nie. Nur lesend."""
+    cap = cost_cap_rp(db, tenant_id)
+    if cap is None:
+        return False
+    return tenant_cost_uchf(db, tenant_id, month) >= cap * 10_000
 
 
 @dataclass
@@ -248,6 +306,9 @@ def tenant_usage(db: Session, tenant_id: int, now: datetime | None = None) -> di
         "questions": {"help": current.questions_help if current else 0, "data": current.questions_data if current else 0,
                       "deep": current.questions_deep if current else 0, "free": current.questions_free if current else 0},
         "history": history,
+        # Monatsgrenze der Organisation erreicht (Kostendeckel, 1605): Assistent pausiert bis Monatsende.
+        # Nur Ja/Nein - Deckel und Einkauf bleiben intern.
+        "limit_reached": cost_cap_reached(db, tenant_id, month),
     }
 
 
@@ -268,6 +329,7 @@ _RELEASE_STALE = text(
     """
 )
 _DELETE_CLOSED = text("DELETE FROM assistant_credit_hold WHERE state <> 'reserved' AND closed_at < :cutoff")
+_DELETE_HELP_DAYS = text("DELETE FROM assistant_help_day WHERE day < :cutoff")
 
 
 def run(db: Session, now: datetime | None = None) -> dict[str, int]:
@@ -280,6 +342,8 @@ def run(db: Session, now: datetime | None = None) -> dict[str, int]:
     month = month_of(now)
     released = sum(int(n) for n in db.scalars(_RELEASE_STALE, {"cutoff": now - timedelta(minutes=STALE_MINUTES)}))
     deleted = db.execute(_DELETE_CLOSED, {"cutoff": now - timedelta(days=CLOSED_RETENTION_DAYS)}).rowcount or 0
+    # Tageszähler der Gratis-Hilfe (Personenbezug): nur heute und gestern werden gebraucht
+    db.execute(_DELETE_HELP_DAYS, {"cutoff": help_day(now) - timedelta(days=CLOSED_RETENTION_DAYS)})
     paused = resumed = 0
     row = db.scalar(select(AssistantPlatform).where(AssistantPlatform.id.is_(True)).with_for_update())
     if row is not None:

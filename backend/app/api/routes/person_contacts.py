@@ -6,7 +6,9 @@
 - ``/users/me/contact``: die angemeldete Person liest und ändert nur ihre eigenen Angaben; die Routen
   nehmen keine Personen-ID entgegen.
 
-GET-Wege schreiben nie (auch keine leere Zeile). Jede Änderung: Verlauf mit altem Wert und Audit nur
+GET-Wege schreiben keine Fachdaten (auch keine leere Zeile). Einzige, bewusste Ausnahme von
+SECURITY-RULES 3.1: das Ansehen fremder Kontaktdaten und ihres Verlaufs schreibt einen Audit-Eintrag
+ohne Werte (``participant.contact_viewed``, gedrosselt, contacts.audit_view). Jede Änderung: Verlauf mit altem Wert und Audit nur
 mit Feldnamen (services/person_contact_service.py).
 """
 from __future__ import annotations
@@ -101,14 +103,21 @@ def _erase(db: Session, user: CurrentUser, user_id: int, payload: PersonContactE
 @router.get("/participants/{participant_id}/contact", response_model=PersonContactRead)
 def get_participant_contact(participant_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     _require_details(user)
-    return _read(contacts.get_contact(db, user.current_tenant_id, _participant_id(db, user, participant_id)))
+    person_id = _participant_id(db, user, participant_id)
+    result = _read(contacts.get_contact(db, user.current_tenant_id, person_id))
+    # Erst nach dem Lesen: audit_view committet (Mandantenbindung danach weg)
+    contacts.audit_view(db, viewer=user, user_id=person_id, view="contact")
+    return result
 
 
 @router.get("/participants/{participant_id}/contact/history", response_model=list[PersonContactChangeRead])
 def get_participant_contact_history(participant_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     """Verlauf mit alten Werten: wer fremde Kontaktdaten bearbeiten darf (Konzept 4.4)."""
     _require_manage_details(user)
-    return _history(db, user.current_tenant_id, _participant_id(db, user, participant_id))
+    person_id = _participant_id(db, user, participant_id)
+    result = _history(db, user.current_tenant_id, person_id)
+    contacts.audit_view(db, viewer=user, user_id=person_id, view="history")
+    return result
 
 
 @router.patch("/participants/{participant_id}/contact", response_model=PersonContactRead)

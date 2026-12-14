@@ -125,7 +125,10 @@
     "assistantCredits": "Assistant (questions per month)",
     "assistantCreditsHelp": "Free AI assistant allowance per month in «questions» (help 1, data 5, thorough 25). Empty = none: then only help questions within the daily limit.",
     "assistantCreditsValue": "{count, plural, one {# question} other {# questions}} per month",
-    "assistantCreditsNone": "none"
+    "assistantCreditsNone": "none",
+    "assistantCostCap": "Assistant: cost cap (CHF per month)",
+    "assistantCostCapHelp": "Upper limit for the internally measured purchase cost of the AI assistant per organisation and month, free help included. Once reached, the assistant pauses for that organisation only until the end of the month. Can be overridden per organisation in the console. Empty = no cap.",
+    "assistantCostCapNone": "no cap"
   },
   "catalogImport": {
     "title": "Import configuration",

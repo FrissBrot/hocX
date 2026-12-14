@@ -54,7 +54,8 @@
     "unavailable": "The assistant is currently not available.",
     "provider": "The assistant is not responding right now. Please try again later.",
     "generic": "That didn't work. Please try again.",
-    "quotaExhausted": "Your organization's allowance is used up and you have reached today's limit for help questions. You can ask again tomorrow."
+    "quotaExhausted": "Your organization's allowance is used up and you have reached today's limit for help questions. You can ask again tomorrow.",
+    "costCap": "The assistant is paused for your organisation until the end of the month: the monthly limit has been reached."
   },
   "spotlight": {
     "done": "Done",
@@ -108,7 +109,8 @@
       "historyTitle": "Recent months",
       "month": "Month",
       "questions": "Answers",
-      "privacy": "Usage is counted per organization, not per person. The allowance restarts every calendar month."
+      "privacy": "Usage is counted per organization, not per person. The allowance restarts every calendar month.",
+      "limitReached": "Your organisation's monthly limit has been reached. The assistant is paused for you until the end of the month; other organisations are not affected."
     }
   }
 }
