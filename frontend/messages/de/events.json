@@ -317,7 +317,10 @@
     "timeUntil": "bis {end}",
     "dateWithTime": "{date} · {time}",
     "peopleNoPermission": "Personen auswählen kann nur, wer das Recht «Mitglieder ansehen» hat.",
-    "settlement": "Abrechnung"
+    "settlement": "Abrechnung",
+    "originPrefix": "Angelegt in Protokoll",
+    "originHidden": "Angelegt in einem Protokoll",
+    "originTitleDate": "{title} vom {date}"
   },
   "holidays": {
     "label": "Ferien & Feiertage",

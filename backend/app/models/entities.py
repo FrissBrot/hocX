@@ -727,6 +727,10 @@ class Event(Base, TimestampMixin, UpdatedAtMixin, ClassificationMixin, Publicati
     rsvp_deadline_hours: Mapped[int | None] = mapped_column(Integer)
     attendance_closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     attendance_closed_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    # Herkunft (1.17, Migration 1410): Protokoll, in dem der Termin über «Termin verknüpfen › Neuen
+    # Termin erstellen» entstand. Nach aussen nur als has_origin_protocol; Titel und Link gibt
+    # GET /events/{id}/origin nur Personen, die das Protokoll lesen dürfen.
+    origin_protocol_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("protocol.id", ondelete="SET NULL"))
     cycle_assignments: Mapped[list[EventCycle]] = relationship(
         "EventCycle",
         primaryjoin="Event.id == EventCycle.event_id",
@@ -734,6 +738,10 @@ class Event(Base, TimestampMixin, UpdatedAtMixin, ClassificationMixin, Publicati
         lazy="selectin",
         cascade="all, delete-orphan",
     )
+
+    @property
+    def has_origin_protocol(self) -> bool:
+        return self.origin_protocol_id is not None
 
     @property
     def integration_source(self) -> dict | None:

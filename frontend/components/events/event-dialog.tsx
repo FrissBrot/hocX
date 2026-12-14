@@ -36,7 +36,7 @@ import { toggleRolePatch } from "@/lib/utils/event-patch";
 import { formatDateTileParts, formatWeekdayDate } from "@/lib/utils/format";
 import { formatTimeValue } from "@/lib/utils/time";
 import { sourceNoticeParams, useEventSourceName } from "@/lib/integrations/hitobito-source";
-import type { CycleAssignment, CycleConfigSummary, EventIntegrationSource, EventPatch, EventRoleField, EventSummary, ParticipantSummary } from "@/types/api";
+import type { CycleAssignment, CycleConfigSummary, EventIntegrationSource, EventOrigin, EventPatch, EventRoleField, EventSummary, ParticipantSummary } from "@/types/api";
 
 /** Gültiger Datumsbereich wie im Backend (`EVENT_DATE_MIN`/`EVENT_DATE_MAX`, schemas/event.py). */
 export const EVENT_DATE_MIN = "1900-01-01";
@@ -490,6 +490,7 @@ export function EventDialog({
   const overview = (
     <fieldset className="event-detail-fieldset" disabled={readOnly}>
       <EventSourceNotice source={current.integration_source ?? null} />
+      {!creating && event?.has_origin_protocol ? <EventOriginNotice eventId={event.id} /> : null}
       {!creating && source?.provider === "hitobito" ? (
         <HitobitoEventNotice
           eventId={current.id}
@@ -908,7 +909,29 @@ export function EventDialog({
 
 /** Hinweis für Termine aus einer externen Quelle (OpenHolidays): solange der Abgleich sie
  * nachführt bzw. nachdem sie von Hand geändert wurden (backend services/event_sources.py). */
-export function EventSourceNotice({ source }: { source: EventSummary["integration_source"] | null }) {
+export /** Herkunft (1.17): «Angelegt in Protokoll …» - Titel und Link nur, wenn die Person das Protokoll lesen darf. */
+function EventOriginNotice({ eventId }: { eventId: string }) {
+  const t = useTranslations("events");
+  const locale = useLocale();
+  const [origin, setOrigin] = useState<EventOrigin | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    browserApiFetch<EventOrigin>(`/api/events/${encodeURIComponent(eventId)}/origin`)
+      .then((data) => { if (!cancelled) setOrigin(data ?? null); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [eventId]);
+  if (!origin?.from_protocol) return null;
+  if (!origin.protocol_id || !origin.title) return <p className="field-help">{t("dialog.originHidden")}</p>;
+  const label = origin.protocol_date ? t("dialog.originTitleDate", { title: origin.title, date: formatWeekdayDate(origin.protocol_date, locale) }) : origin.title;
+  return (
+    <p className="field-help">
+      {t("dialog.originPrefix")} <Link href={`/protocols/${encodeURIComponent(origin.protocol_id)}` as Route}>{label}</Link>
+    </p>
+  );
+}
+
+function EventSourceNotice({ source }: { source: EventSummary["integration_source"] | null }) {
   const t = useTranslations("events");
   if (!source || source.provider !== "openholidays") return null;
   return (

@@ -523,7 +523,38 @@
         "noLists": "Pas encore de listes.",
         "listMeta": "{columns, plural, one {# colonne} other {# colonnes}}",
         "listWithPeople": "avec personnes",
-        "newList": "Créer une nouvelle liste sous «Listes»"
+        "newList": "Créer une nouvelle liste sous «Listes»",
+        "newEvent": {
+          "description": "Créé dans le calendrier et lié aussitôt",
+          "open": "Créer un nouvel événement",
+          "next": "Suivant",
+          "createAndLink": "Créer et lier",
+          "date": "Date",
+          "tag": "Tag",
+          "tagPlaceholder": "Choisir ou saisir un tag",
+          "start": "Début",
+          "end": "Fin",
+          "location": "Lieu",
+          "level": "Niveau",
+          "levelHint": "Comme le procès-verbal. Seuls les rôles de ce niveau voient les événements «confidentiels» ; l'abonnement au calendrier et les e-mails n'affichent alors pas de titre.",
+          "levelCapped": "Le procès-verbal est «{level}». Ton rôle ne le permet pas : l'événement sera «interne» et figurera avec son titre dans le calendrier.",
+          "attendanceOn": "Présences : activées (par défaut du tag «{tag}»). Le cercle d'invitation et le délai de réponse suivent la valeur par défaut.",
+          "attendanceOff": "Présences : désactivées (par défaut du tag «{tag}»).",
+          "attendanceNoTag": "Présences : désactivées (pas de valeur par défaut sans tag).",
+          "allFields": "Modifier tous les champs dans le calendrier",
+          "duplicate": "Existe déjà : «{title}» le même jour.",
+          "linkExisting": "Lier celui-ci",
+          "dialogTitle": "Nouvel événement",
+          "title": "Titre"
+        }
+      },
+      "newEvent": {
+        "created": "Événement créé et lié",
+        "undo": "Annuler",
+        "undone": "Événement et bloc supprimés",
+        "undoRefused": "Annulation impossible : l'événement reste dans le calendrier.",
+        "undoFailed": "L'annulation a échoué",
+        "createFailed": "L'événement n'a pas pu être créé"
       }
     },
     "elementVisibilityFailed": "La visibilité n’a pas pu être modifiée",

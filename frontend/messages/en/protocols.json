@@ -523,7 +523,38 @@
         "noLists": "No lists yet.",
         "listMeta": "{columns, plural, one {# column} other {# columns}}",
         "listWithPeople": "with people",
-        "newList": "Create a new list under «Lists»"
+        "newList": "Create a new list under «Lists»",
+        "newEvent": {
+          "description": "Created in the calendar and linked right away",
+          "open": "Create new event",
+          "next": "Next",
+          "createAndLink": "Create and link",
+          "date": "Date",
+          "tag": "Tag",
+          "tagPlaceholder": "Choose or enter a tag",
+          "start": "Start",
+          "end": "End",
+          "location": "Location",
+          "level": "Level",
+          "levelHint": "Same as the protocol. Only roles with this level see «confidential» events; calendar subscriptions and emails then show no title.",
+          "levelCapped": "The protocol is «{level}». Your role does not cover that, so the event becomes «internal» and appears with its title in the calendar.",
+          "attendanceOn": "Attendance: on (default of tag «{tag}»). Invitation circle and response deadline follow the default.",
+          "attendanceOff": "Attendance: off (default of tag «{tag}»).",
+          "attendanceNoTag": "Attendance: off (no default without a tag).",
+          "allFields": "Edit all fields in the calendar",
+          "duplicate": "Already exists: «{title}» on the same day.",
+          "linkExisting": "Link this one",
+          "dialogTitle": "New event",
+          "title": "Title"
+        }
+      },
+      "newEvent": {
+        "created": "Event created and linked",
+        "undo": "Undo",
+        "undone": "Event and block removed",
+        "undoRefused": "Undo is no longer possible: the event stays in the calendar.",
+        "undoFailed": "Undo failed",
+        "createFailed": "Event could not be created"
       }
     },
     "elementVisibilityFailed": "Visibility could not be changed",

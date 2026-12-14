@@ -8,7 +8,8 @@ import type { Dispatch, MutableRefObject, SetStateAction } from "react";
 import type { BlockSettingsPatch } from "@/components/protocol/protocol-block-settings";
 import type { useConfirm } from "@/contexts/confirm-context";
 import type { useToast } from "@/contexts/toast-context";
-import { browserApiFetch } from "@/lib/api/client";
+import type { NewEventDraft } from "@/components/protocol/protocol-block-new-event";
+import { ApiError, browserApiFetch } from "@/lib/api/client";
 import type { EditorBlockType, EventLinkField } from "@/lib/protocol/block-kind";
 import type { EventSummary, ProtocolElement } from "@/types/api";
 
@@ -96,6 +97,49 @@ export async function linkEvent(
     return ok;
   }
   return addBlock(ctx, request.elementId, "event_link", request.afterBlockId, { event_id: event.id, ...(fields ? { event_fields: fields } : {}) });
+}
+
+/** 1.17: Termin anlegen und im selben Aufruf verknüpfen; Toast mit «Rückgängig» (Server prüft:
+ * dieselbe Person, höchstens 10 Minuten, Termin unberührt - sonst bleibt der Termin im Kalender). */
+export async function createEventAndLink(
+  ctx: BlockOpsContext, request: Extract<BlockLinkRequest, { mode: "event" }>, draft: NewEventDraft, fields: EventLinkField[],
+): Promise<boolean> {
+  const { newEventPayload } = await import("@/components/protocol/protocol-block-new-event");
+  let created: Block & { created_event?: EventSummary | null };
+  try {
+    created = await browserApiFetch<Block & { created_event?: EventSummary | null }>(`/api/protocol-elements/${request.elementId}/blocks`, {
+      method: "POST",
+      body: JSON.stringify({
+        element_type: "event_link",
+        ...(request.afterBlockId ? { after_block_id: request.afterBlockId } : {}),
+        new_event: newEventPayload(draft),
+        event_fields: fields,
+      }),
+    });
+  } catch (err: unknown) {
+    ctx.showToast(message(err, ctx.t("blocks.newEvent.createFailed")), "error");
+    return false;
+  }
+  const event = created.created_event ?? null;
+  if (event) ctx.setEvents((current) => (current.some((entry) => entry.id === event.id) ? current : [...current, event]));
+  await ctx.reloadElementsFromServer();
+  ctx.showToast(ctx.t("blocks.newEvent.created"), "success", {
+    action: { label: ctx.t("blocks.newEvent.undo"), onClick: () => void undoCreatedEvent(ctx, created.id, event?.id ?? null) },
+  });
+  return true;
+}
+
+async function undoCreatedEvent(ctx: BlockOpsContext, blockId: string, eventId: string | null) {
+  try {
+    await browserApiFetch(`/api/protocol-element-blocks/${blockId}?with_created_event=true`, { method: "DELETE" });
+  } catch (err: unknown) {
+    const refused = err instanceof ApiError && err.status === 409;
+    ctx.showToast(refused ? ctx.t("blocks.newEvent.undoRefused") : message(err, ctx.t("blocks.newEvent.undoFailed")), "error");
+    return;
+  }
+  ctx.setElements((current) => current.map((element) => ({ ...element, blocks: element.blocks.filter((block) => block.id !== blockId) })));
+  if (eventId) ctx.setEvents((current) => current.filter((entry) => entry.id !== eventId));
+  ctx.showToast(ctx.t("blocks.newEvent.undone"), "info");
 }
 
 export async function deleteBlock(ctx: BlockOpsContext, blockId: string, title: string, mode: "delete" | "unlink" = "delete") {
