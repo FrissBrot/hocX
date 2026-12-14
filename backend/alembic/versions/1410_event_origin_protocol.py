@@ -13,7 +13,7 @@ Personen, die das Protokoll lesen dürfen; Route ``GET /events/{id}/origin``).
 - Bestand: keine Datenänderung (alle NULL), daher kein Deploy-Datentest.
 
 Revision ID: 1410_event_origin_protocol
-Revises: 1350_document_language_merge
+Revises: 1400_list_field_types
 Create Date: 2026-12-14
 """
 
@@ -21,7 +21,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision = "1410_event_origin_protocol"
-down_revision = "1350_document_language_merge"
+down_revision = "1400_list_field_types"
 branch_labels = None
 depends_on = None
 
