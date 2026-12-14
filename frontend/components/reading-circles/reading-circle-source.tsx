@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { DataTable } from "@/components/ui/data-table";
 import { Modal, ModalSaveForm } from "@/components/ui/modal";
 import { SearchableSelect } from "@/components/ui/searchable-select";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/contexts/toast-context";
@@ -14,6 +15,8 @@ import { browserApiFetch } from "@/lib/api/client";
 import { apiErrorMessage } from "@/lib/api/error-message";
 import { formatDate } from "@/lib/utils/format";
 import type { CircleMember, CircleRead, CircleSourcePreview, CircleSourceRead, StructuredListDefinition } from "@/types/api";
+
+import { type MatrixDraft, MatrixSourceFields, matrixBody, matrixDraftComplete, matrixDraftFromSource, matrixSourceLabel } from "./reading-circle-source-matrix";
 
 /**
  * Kreise aus Listen (1.16, Paket L3; Backend L1 `circle_source_service.py`):
@@ -27,6 +30,9 @@ import type { CircleMember, CircleRead, CircleSourcePreview, CircleSourceRead, S
 
 export type SourceDraft = {
   enabled: boolean;
+  /** Herkunft: Personenspalte einer Liste (1.16) oder Personen-Zeile einer Matrix (1.17, L4) */
+  origin: "list" | "matrix";
+  matrix: MatrixDraft;
   listId: string | null;
   personColumn: string | null;
   filterColumn: string | null;
@@ -40,8 +46,11 @@ const PREVIEW_DELAY_MS = 300;
 
 export function draftFromCircle(circle: CircleRead | null): SourceDraft {
   const source = circle?.source?.kind === "list_column" ? circle.source : null;
+  const matrix = circle?.source?.kind === "matrix_row" ? circle.source : null;
   return {
-    enabled: Boolean(source),
+    enabled: Boolean(source || matrix),
+    origin: matrix ? "matrix" : "list",
+    matrix: matrixDraftFromSource(matrix),
     listId: source?.list_id ?? null,
     personColumn: source?.person_column ?? null,
     filterColumn: source?.filter_column ?? null,
@@ -53,11 +62,13 @@ export function draftFromCircle(circle: CircleRead | null): SourceDraft {
 /** Bindung vollständig (Liste + Personenspalte; Filter nur mit Spalte und Wert zusammen). */
 export function draftComplete(draft: SourceDraft): boolean {
   if (!draft.enabled) return true;
+  if (draft.origin === "matrix") return matrixDraftComplete(draft.matrix);
   if (!draft.listId || !draft.personColumn) return false;
   return !draft.filterColumn || draft.filterValue.trim().length > 0;
 }
 
-function bindBody(draft: SourceDraft) {
+function bindBody(draft: SourceDraft): Record<string, unknown> {
+  if (draft.origin === "matrix") return { origin: "matrix", ...matrixBody(draft.matrix) };
   const filter = draft.filterColumn && draft.filterValue.trim() ? { filter_column: draft.filterColumn, filter_value: draft.filterValue.trim() } : {};
   return { list_id: draft.listId, person_column: draft.personColumn, ...filter };
 }
@@ -65,7 +76,7 @@ function bindBody(draft: SourceDraft) {
 /** Was beim Speichern an der Bindung zu tun ist: «bind», «unbind» oder nichts. */
 export function sourceAction(circle: CircleRead | null, draft: SourceDraft): "bind" | "unbind" | null {
   const before = draftFromCircle(circle);
-  if (circle?.source?.kind === "list_entries") return null; // Kreis-Satz: hier nicht änderbar
+  if (circle?.source?.kind === "list_entries" || circle?.source?.kind === "matrix_columns") return null; // Kreis-Satz: hier nicht änderbar
   if (!draft.enabled) return before.enabled ? "unbind" : null;
   if (!before.enabled) return "bind";
   return JSON.stringify(bindBody(before)) === JSON.stringify(bindBody(draft)) ? null : "bind";
@@ -74,6 +85,13 @@ export function sourceAction(circle: CircleRead | null, draft: SourceDraft): "bi
 /** Bindung nach dem Speichern von Name/Mitgliedern anwenden; liefert den neuen Stand oder null. */
 export async function applySourceDraft(circleId: string, circle: CircleRead | null, draft: SourceDraft, stepUpDescription: string): Promise<CircleRead | null> {
   const action = sourceAction(circle, draft);
+  if (action === "bind" && draft.origin === "matrix") {
+    return browserApiFetch<CircleRead>(`/api/reading-circles/${circleId}/matrix-source`, {
+      method: "PUT",
+      body: JSON.stringify(matrixBody(draft.matrix)),
+      stepUpDescription,
+    });
+  }
   if (action === "bind") {
     return browserApiFetch<CircleRead>(`/api/reading-circles/${circleId}/source`, {
       method: "PUT",
@@ -140,6 +158,7 @@ function listColumns(lists: StructuredListDefinition[], listId: string | null) {
 
 /** Herkunft «aus Liste «Gruppen»» bzw. «aus Gruppenliste «Gruppen»» als kurzer Text. */
 export function sourceLabel(source: CircleSourceRead, t: (key: string, values?: Record<string, string>) => string): string {
+  if (source.kind === "matrix_row" || source.kind === "matrix_columns") return matrixSourceLabel(source, t);
   if (source.missing || !source.list_name) return t("source.missing");
   return source.kind === "list_entries" ? t("source.fromSet", { list: source.list_name }) : t("source.fromList", { list: source.list_name });
 }
@@ -174,9 +193,9 @@ type SectionProps = {
 /** Abschnitt «Mitglieder aus Liste» im Kreis-Dialog. */
 export function ReadingCircleSourceSection({ circle, draft, onChange, lists, disabled = false }: SectionProps) {
   const t = useTranslations("readingCircles");
-  const setSource = circle?.source?.kind === "list_entries" ? circle.source : null;
+  const setSource = circle?.source?.kind === "list_entries" || circle?.source?.kind === "matrix_columns" ? circle.source : null;
   const { list, personColumns, textColumns } = listColumns(lists ?? [], draft.listId);
-  const request = draft.enabled && draft.listId && draft.personColumn && draftComplete(draft) && !setSource
+  const request = draft.enabled && draft.origin === "list" && draft.listId && draft.personColumn && draftComplete(draft) && !setSource
     ? { kind: "list_column", circle_id: circle?.id ?? null, ...bindBody(draft) }
     : null;
   const { preview, failed, loading } = useSourcePreview(request);
@@ -188,19 +207,47 @@ export function ReadingCircleSourceSection({ circle, draft, onChange, lists, dis
       <span className="field-label" id="circle-source-title">{t("source.title")}</span>
       {setSource ? (
         <>
-          <StatusBanner tone="info" message={t("source.setInfo", { list: setSource.list_name ?? "" })} />
+          <StatusBanner
+            tone="info"
+            message={setSource.kind === "matrix_columns"
+              ? t("matrix.setInfo", { template: setSource.template_name ?? "" })
+              : t("source.setInfo", { list: setSource.list_name ?? "" })}
+          />
           {circle ? <DerivedMembers members={circle.members} /> : null}
         </>
       ) : (
         <>
           <Switch
             checked={draft.enabled}
-            disabled={disabled || (lists === null && !draft.enabled)}
-            onChange={(enabled) => patch({ enabled })}
+            disabled={disabled}
+            onChange={(enabled) => patch({ enabled, origin: enabled && lists === null ? "matrix" : draft.origin })}
             label={t("source.enable")}
-            help={lists === null ? t("source.listsUnavailable") : t("source.enableHelp")}
+            help={t("matrix.enableHelp")}
           />
           {draft.enabled ? (
+            <SegmentedControl
+              aria-label={t("matrix.originLabel")}
+              options={[
+                { value: "list", label: t("matrix.originList"), disabled: lists === null },
+                { value: "matrix", label: t("matrix.originMatrix") },
+              ]}
+              value={draft.origin}
+              onChange={(origin) => patch({ origin })}
+            />
+          ) : null}
+          {draft.enabled && draft.origin === "matrix" ? (
+            <>
+              <MatrixSourceFields circle={circle} draft={draft.matrix} disabled={disabled} onChange={(matrix) => patch({ matrix })} />
+              {circle?.source?.kind === "matrix_row" && !circle.source.missing ? (
+                <div className="field-stack">
+                  <span className="field-label">{t("matrix.derivedTitle")}</span>
+                  <DerivedMembers members={circle.members} />
+                </div>
+              ) : null}
+            </>
+          ) : draft.enabled && lists === null ? (
+            <p className="field-help">{t("source.listsUnavailable")}</p>
+          ) : draft.enabled ? (
             <div className="grid">
               <div className="field-stack">
                 <span className="field-label" id="circle-source-list-label">{t("source.list")}</span>

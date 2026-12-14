@@ -245,8 +245,12 @@
       "sub": "The passkeys of a person in your organisation were reset or a reset is planned."
     },
     "circle_members_changed": {
-      "title": "Reading circle «{title}» changed via a list",
+      "title": "Reading circle «{title}» changed via a list or matrix",
       "sub": "Added: {added} · Removed: {removed}"
+    },
+    "circle_sync_held": {
+      "title": "Reading circle «{title}»: matrix sync waiting",
+      "sub": "Added: {added} · Removed: {removed} – apply it in circle management."
     },
     "event_declined": {
       "title": "Declined: {confidential, select, yes {confidential event} other {{title}}}",

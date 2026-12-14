@@ -245,8 +245,12 @@
       "sub": "Le passkey di una persona della tua organizzazione sono state reimpostate o è prevista una reimpostazione."
     },
     "circle_members_changed": {
-      "title": "Cerchia di lettura «{title}» modificata tramite una lista",
+      "title": "Cerchia di lettura «{title}» modificata tramite una lista o una matrice",
       "sub": "Aggiunte: {added} · Rimosse: {removed}"
+    },
+    "circle_sync_held": {
+      "title": "Cerchia di lettura «{title}»: allineamento dalla matrice in attesa",
+      "sub": "Aggiunte: {added} · Rimosse: {removed} – da applicare nella gestione delle cerchie."
     },
     "event_declined": {
       "title": "Disdetta: {confidential, select, yes {evento confidenziale} other {{title}}}",

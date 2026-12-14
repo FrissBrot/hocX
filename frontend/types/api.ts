@@ -126,9 +126,9 @@ export type CircleRead = {
 };
 
 /** Kreise aus Listen (1.16, L1, backend schemas/circle_source.py). Spalten über ihren Key. */
-export type CircleSourceKind = "list_column" | "list_entries";
+export type CircleSourceKind = "list_column" | "list_entries" | "matrix_row" | "matrix_columns";
 
-export type CircleSourceCircleRef = { id: string; name: string; archived: boolean; entry_id: string | null };
+export type CircleSourceCircleRef = { id: string; name: string; archived: boolean; entry_id: string | null; column_id?: string | null };
 
 export type CircleSourceRead = {
   id: string;
@@ -143,6 +143,59 @@ export type CircleSourceRead = {
   missing: boolean;
   last_synced_at: string | null;
   circles: CircleSourceCircleRef[];
+  /** Matrix-Quelle (1.17, L4): Vorlage, Traktandum, Block, Zeile (+ Spalte), geltender und wartender Stand */
+  template_id?: string | null;
+  template_name?: string | null;
+  template_element_id?: string | null;
+  matrix_block_key?: string | null;
+  matrix_block_title?: string | null;
+  matrix_row_id?: string | null;
+  matrix_row_label?: string | null;
+  matrix_column_id?: string | null;
+  matrix_column_title?: string | null;
+  source_protocol_id?: string | null;
+  source_protocol_number?: string | null;
+  source_protocol_date?: string | null;
+  pending_protocol_id?: string | null;
+  pending_protocol_number?: string | null;
+  missing_in_protocol?: boolean;
+};
+
+export type MatrixOptions = {
+  template_id: string;
+  template_name: string;
+  blocks: {
+    template_element_id: string;
+    section: string;
+    block_key: string;
+    block_title: string;
+    rows: { id: string; label: string }[];
+    columns: { id: string; title: string }[];
+    auto_columns: string | null;
+  }[];
+};
+
+export type MatrixPreview = {
+  circles: { name: string; column_id: string | null; existing_circle_id: string | null; people: CircleSourcePerson[] }[];
+  people_count: number;
+  lacks_read_count: number;
+  lacks_login_count: number;
+  list_editor_count: number;
+  protocol_id: string | null;
+  protocol_number: string | null;
+  protocol_date: string | null;
+  missing: boolean;
+};
+
+export type MatrixCircleBinding = {
+  block_id: string | null;
+  template_element_id: string | null;
+  block_key: string | null;
+  row_id: string;
+  column_id: string | null;
+  per_column: boolean;
+  circles: string[];
+  requires_mfa: boolean;
 };
 
 export type CircleSourcePerson = { id: string; display_name: string; lacks_read: boolean; lacks_login: boolean };

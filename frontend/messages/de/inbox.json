@@ -245,8 +245,12 @@
       "sub": "Die Passkeys einer Person deiner Organisation wurden zurückgesetzt oder eine Rücksetzung ist geplant."
     },
     "circle_members_changed": {
-      "title": "Lesekreis «{title}» über eine Liste geändert",
+      "title": "Lesekreis «{title}» über eine Liste oder Matrix geändert",
       "sub": "Neu: {added} · Entfernt: {removed}"
+    },
+    "circle_sync_held": {
+      "title": "Lesekreis «{title}»: Abgleich aus Matrix wartet",
+      "sub": "Neu: {added} · Entfernt: {removed} – in der Kreis-Verwaltung übernehmen."
     },
     "event_declined": {
       "title": "Abmeldung: {confidential, select, yes {vertraulicher Termin} other {{title}}}",

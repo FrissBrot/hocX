@@ -932,7 +932,14 @@
     "columnNameLabel": "Column name",
     "notePlaceholder": "Note …",
     "listChanged": "The list has changed.",
-    "listRemoved": "No longer in the list"
+    "listRemoved": "No longer in the list",
+    "circleRow": "controls reading circle {names}",
+    "circleRowHint": "Takes effect when closing. Changes only with a second factor; adding yourself only with «Manage reading circles».",
+    "circleRowStepUp": "Change a matrix row that controls a reading circle",
+    "circleRowErrors": {
+      "matrix_bound_mfa_required": "This matrix row controls a reading circle: changes only in a session with a second factor.",
+      "circle_self_enrollment": "This change would add you to a reading circle. Only people who manage reading circles may do that."
+    }
   },
   "transactionAddTitle": "Add transaction",
   "transactionDirection": "Type",

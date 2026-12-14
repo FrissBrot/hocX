@@ -70,11 +70,18 @@
     "circle_source_not_found": "The source no longer exists.",
     "circle_source_column_unknown": "The column does not belong to this list.",
     "circle_source_column_type": "This column does not fit (person column or text column required).",
-    "circle_name_collision": "Another reading circle already has the name of a list entry."
+    "circle_name_collision": "Another reading circle already has the name of a list entry.",
+    "circle_source_template_not_found": "The template or agenda item no longer exists.",
+    "circle_source_matrix_unknown": "The matrix does not belong to this agenda item.",
+    "circle_source_matrix_row": "This row is not a people row of the matrix.",
+    "circle_source_matrix_column": "The column does not belong to this matrix.",
+    "circle_source_nothing_pending": "No sync is waiting.",
+    "circle_source_pending_stale": "These minutes are no longer the deciding state; the waiting sync has expired.",
+    "circle_source_missing_in_protocol": "The minutes lack the matrix row."
   },
   "source": {
-    "title": "Members from list",
-    "enable": "Take people from a list",
+    "title": "Members from a list or matrix",
+    "enable": "Take people from a list or matrix",
     "enableHelp": "In addition to roles and people: everyone in a person column, optionally only from certain entries. Changes to the list take effect immediately.",
     "listsUnavailable": "Only people with «Edit meetings» can see lists.",
     "list": "List",
@@ -151,13 +158,16 @@
       "source_bound": "Bound to list",
       "source_released": "Binding released",
       "members_synced": "Synced from list",
-      "other": "Change"
+      "other": "Change",
+      "sync_held": "Sync from matrix held back",
+      "source_missing": "Matrix row missing in minutes"
     },
     "flags": {
       "created": "newly created",
       "renamed": "renamed",
       "archived": "archived",
-      "changed": "binding changed"
+      "changed": "binding changed",
+      "restored": "restored"
     },
     "reasons": {
       "entry_created": "Entry added",
@@ -168,7 +178,50 @@
       "manual": "Manual sync",
       "nightly": "Daily sync",
       "members_replaced": "Members changed manually",
-      "import": "Organisation import"
+      "import": "Organisation import",
+      "protocol_closed": "Minutes closed",
+      "pending_applied": "Held-back sync applied",
+      "self_enrollment": "Self-enrolment",
+      "mass_change": "Many new people",
+      "name_collision": "Name already taken"
     }
+  },
+  "matrix": {
+    "enableHelp": "In addition to roles and people: people from a list (takes effect immediately) or from a matrix row of a meeting template (takes effect when a minute is closed).",
+    "originLabel": "Source of the people",
+    "originList": "List",
+    "originMatrix": "Matrix",
+    "template": "Meeting template",
+    "templatePlaceholder": "Choose template",
+    "row": "Matrix row",
+    "rowPlaceholder": "Choose row",
+    "noRows": "This template has no matrix with a people row.",
+    "rowHelp": "Only rows with people. The latest closed minutes of this template decide.",
+    "column": "Column",
+    "allColumns": "All columns",
+    "noClosedProtocol": "No closed minutes yet – the reading circle fills when the first one is closed.",
+    "missingInProtocol": "Minutes {number} lack this row – no sync, the reading circle stays.",
+    "previewPeople": "results in {count, plural, one {# person} other {# people}} · as of minutes {number} from {date}",
+    "editorsWarning": "{count, plural, one {# person can} other {# people can}} edit minutes and thereby change this row – only with a second factor; a close with many new people or with oneself waits for you.",
+    "closeHint": "Changes to the row take effect when minutes are closed. More than 10 new people or adding oneself wait until circle managers apply them.",
+    "currentState": "As of minutes {number} from {date}",
+    "pending": "Sync from minutes {number} is waiting to be applied (many new people or self-enrolment).",
+    "missingInLatest": "The latest closed minutes lack the matrix row – the last members stay.",
+    "pendingBadge": "Sync waiting",
+    "applyPending": "Apply sync",
+    "setOpen": "Circles from matrix",
+    "setTitle": "Circles from matrix",
+    "setDescription": "Each matrix column becomes its own reading circle: name from the column title, people from the chosen row. The latest closed minutes of the template decide.",
+    "setEmpty": "No columns with fixed identifiers (from the template or a list).",
+    "setSubmit": "Create reading circles",
+    "created": "{count, plural, one {# reading circle from the matrix} other {# reading circles from the matrix}}",
+    "stepUp": "Bind a reading circle to a matrix",
+    "setInfo": "This reading circle belongs to a matrix of the template «{template}». Name and people come from the column; change them in the minutes.",
+    "fromRow": "from matrix «{template}» · {row}",
+    "fromSet": "from matrix columns «{template}» · {row}",
+    "releaseConfirm": "Release the matrix of template «{template}»? All reading circles from it remain; their people become manually chosen members.",
+    "releaseSet": "Release matrix",
+    "nameFromMatrix": "The name comes from the matrix column title; rename it there.",
+    "derivedTitle": "People from the matrix"
   }
 }

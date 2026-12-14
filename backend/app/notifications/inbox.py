@@ -310,6 +310,7 @@ _RESOLVERS = {
     "event.rescheduled": _event_subject,
     "event.declined": _event_subject,
     "circle.members_changed": _circle_subject,
+    "circle.sync_held": _circle_subject,
     "protocol.unpublished": _protocol_subject,
 }
 for _kind in KINDS:

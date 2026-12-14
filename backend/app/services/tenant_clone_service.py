@@ -768,10 +768,10 @@ class TenantCloneService:
         }
         circle_map: dict[int, int] = {}
         # Quelle, Eintrag und eingefrorener Stand (1.16, L1) erst nach den Listen (_clone_circle_sources)
-        later = {"source_id": None, "source_entry_id": None, "frozen_from_id": None, "frozen_at": None, "member_hash": None}
+        later = {"source_id": None, "source_entry_id": None, "source_key": None, "frozen_from_id": None, "frozen_at": None, "member_hash": None}
         self._circle_rows = [
-            {"id": row.id, "source_id": row.source_id, "source_entry_id": row.source_entry_id, "frozen_from_id": row.frozen_from_id,
-             "frozen_at": row.frozen_at, "member_hash": row.member_hash}
+            {"id": row.id, "source_id": row.source_id, "source_entry_id": row.source_entry_id, "source_key": row.source_key,
+             "frozen_from_id": row.frozen_from_id, "frozen_at": row.frozen_at, "member_hash": row.member_hash}
             for row in circles
         ]
         self._derived_circle_members: list[tuple[int, int, int]] = []

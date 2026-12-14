@@ -19,8 +19,13 @@ import type { CircleHistoryEntry, CircleRead } from "@/types/api";
 const KNOWN_ACTIONS = new Set([
   "circle.created", "circle.updated", "circle.members_replaced", "circle.deleted",
   "circle.source_bound", "circle.source_released", "circle.members_synced",
+  // Matrix-Quelle (1.17, L4): zurückgehalten, Block fehlt im Protokoll
+  "circle.sync_held", "circle.source_missing",
 ]);
-const KNOWN_REASONS = new Set(["entry_created", "entry_updated", "entry_deleted", "list_imported", "bound", "manual", "nightly", "members_replaced", "import"]);
+const KNOWN_REASONS = new Set([
+  "entry_created", "entry_updated", "entry_deleted", "list_imported", "bound", "manual", "nightly", "members_replaced", "import",
+  "protocol_closed", "pending_applied", "self_enrollment", "mass_change", "name_collision",
+]);
 
 type T = ReturnType<typeof useTranslations>;
 
@@ -31,6 +36,7 @@ export function historyActionLabel(entry: CircleHistoryEntry, t: T): string {
   if (entry.details.created === true) flags.push(t("history.flags.created"));
   if (entry.details.renamed === true) flags.push(t("history.flags.renamed"));
   if (entry.details.archived === true) flags.push(t("history.flags.archived"));
+  if (entry.details.restored === true) flags.push(t("history.flags.restored"));
   if (entry.action === "circle.source_bound" && entry.details.changed === true) flags.push(t("history.flags.changed"));
   return flags.length ? `${base} (${flags.join(", ")})` : base;
 }
