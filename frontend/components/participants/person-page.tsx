@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { FormEvent, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -11,6 +11,7 @@ import { MfaAdminModal } from "@/components/security/mfa-admin-modal";
 import { mfaState, rolesNeedMfa } from "@/components/users/access-helpers";
 import { AccessPreviewModal } from "@/components/users/access-preview-modal";
 import { PersonAccessSection } from "@/components/participants/person-access-section";
+import { PersonContactSection } from "@/components/participants/person-contact-section";
 import { RoleSidePanel } from "@/components/users/role-side-panel";
 import { ActionMenu, type ActionMenuItem } from "@/components/ui/action-menu";
 import { Badge } from "@/components/ui/badge";
@@ -41,6 +42,10 @@ export type PersonPermissions = {
   integrations?: boolean;
   // Vorlagen (Anwesenheitslisten) sehen: meetings.read; ohne Recht Hinweis statt «Noch keine Vorlagen» (A-11)
   templates?: boolean;
+  // Kontaktdaten (1.17): Adresse, Telefon, Geburtsdatum ansehen (participants.contact_details, MFA);
+  // bearbeiten zusätzlich mit participants.manage
+  contactDetails?: boolean;
+  contactEdit?: boolean;
 };
 
 type Props = {
@@ -127,6 +132,7 @@ export function PersonPage({
   const tUsers = useTranslations("users");
   const tNav = useTranslations("nav");
   const tSecurity = useTranslations("security");
+  const tContact = useTranslations("contactDetails");
   const router = useRouter();
   const showToast = useToast();
   const confirm = useConfirm();
@@ -150,6 +156,9 @@ export function PersonPage({
   // Rollen lokal führen: im Seitenpanel bearbeitete Rollen gelten sofort in Kacheln, Rechten und Vorschau
   const [roles, setRoles] = useState(initialRoles);
   const [panelRole, setPanelRole] = useState<RoleRead | null>(null);
+  // Übername beim Namen (1.17): aus der Person, nach Bearbeiten in der Kontaktkarte nachgeführt
+  const [nickname, setNickname] = useState(initialPerson.nickname ?? null);
+  const updateNickname = useCallback((value: string | null) => setNickname(value), []);
   const loginSectionRef = useRef<HTMLElement>(null);
   const loginTitleRef = useRef<HTMLHeadingElement>(null);
 
@@ -467,7 +476,10 @@ export function PersonPage({
         </span>
         <div className="person-hero-text">
           <div className="person-hero-title-row">
-            <h1 className="person-hero-title">{person.display_name}</h1>
+            <h1 className="person-hero-title">
+              {person.display_name}
+              {nickname ? <span className="person-hero-nickname" data-testid="person-nickname">{tContact("nicknameQuoted", { nickname })}</span> : null}
+            </h1>
             <Badge variant={status.variant} dot>{status.label}</Badge>
             {person.external_source ? <Badge variant="info">{t(`externalSource.${person.external_source}`, { source: hitobitoSourceName(tManaged, person.external_source, person.external_source_name) })}</Badge> : null}
           </div>
@@ -707,6 +719,10 @@ export function PersonPage({
             )}
           </div>
         </section>
+      ) : null}
+
+      {permissions.contactDetails ? (
+        <PersonContactSection personId={person.id} displayName={person.display_name} canEdit={Boolean(permissions.contactEdit)} onNicknameChange={updateNickname} />
       ) : null}
 
       <PersonAccessSection
