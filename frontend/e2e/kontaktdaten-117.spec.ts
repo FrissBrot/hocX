@@ -13,6 +13,8 @@ import { authFiles } from "./auth";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const c = loadNamespace("messages/de", "contactDetails") as any;
+// writer@hocx.local hat im Demo-Seed preferred_language "en": seine Seiten erscheinen englisch.
+const cw = loadNamespace("messages/en", "contactDetails") as any;
 const ts = loadNamespace("messages/de", "tenantSettings") as any;
 const roles = loadNamespace("messages/de", "roles") as any;
 /* eslint-enable @typescript-eslint/no-explicit-any */
@@ -61,7 +63,7 @@ for (const width of [1440, 390]) {
       await expect(dialog).toHaveCount(0);
       await expect(card.getByTestId("contact-fact-phone_mobile")).toHaveText(/\+41 79 123 45 67/);
       await expect(card.getByText("8001 Zürich")).toBeVisible();
-      await expect(page.getByTestId("person-nickname")).toHaveText("«Flamme»");
+      await expect(page.getByTestId("person-nickname")).toHaveText(cw.nicknameQuoted.replace("{nickname}", "Flamme"));
 
       // Zweite Änderung, damit der Verlauf einen alten Wert zeigt
       await card.getByRole("button", { name: c.actions.edit }).click();
@@ -115,19 +117,19 @@ for (const width of [1440, 390]) {
     const section = page.getByTestId("profile-contact-section");
     await expect(section).toBeVisible({ timeout: 30_000 });
     await page.waitForLoadState("networkidle").catch(() => undefined);
-    await section.getByRole("button", { name: c.actions.edit }).click();
-    const dialog = page.getByRole("dialog", { name: c.edit.titleOwn });
-    await dialog.getByRole("textbox", { name: c.fields.town }).fill(town);
-    await dialog.getByRole("textbox", { name: c.fields.zip }).fill("3000");
-    await dialog.getByRole("button", { name: c.edit.save }).click();
+    await section.getByRole("button", { name: cw.actions.edit }).click();
+    const dialog = page.getByRole("dialog", { name: cw.edit.titleOwn });
+    await dialog.getByRole("textbox", { name: cw.fields.town }).fill(town);
+    await dialog.getByRole("textbox", { name: cw.fields.zip }).fill("3000");
+    await dialog.getByRole("button", { name: cw.edit.save }).click();
     await expect(dialog).toHaveCount(0);
     await expect(section.getByText(`3000 ${town}`)).toBeVisible();
     await shoot(page, `05-profil`, width);
 
-    await section.getByRole("button", { name: c.actions.historyOwn }).click();
-    const history = page.getByRole("dialog", { name: c.history.titleOwn });
+    await section.getByRole("button", { name: cw.actions.historyOwn }).click();
+    const history = page.getByRole("dialog", { name: cw.history.titleOwn });
     await expect(history.getByRole("cell", { name: town }).first()).toBeVisible();
-    await expect(history.getByText(new RegExp(`\\(${c.history.source.self}\\)`)).first()).toBeVisible();
+    await expect(history.getByText(new RegExp(`\\(${cw.history.source.self}\\)`)).first()).toBeVisible();
     await shoot(page, `06-profil-verlauf`, width);
     await writer.close();
   });
