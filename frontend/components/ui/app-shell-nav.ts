@@ -165,8 +165,8 @@ export function buildSettingsNav(session: NavSession | null): SettingsGroup[] {
         ...(managesSettings
           ? [{ href: "/tenant-settings/events", labelKey: "eventSettings", icon: "events" as const, area: { titleKey: "groups.sessions", hrefs: ["/events"] } }]
           : []),
-        // Personen (1.17, P3): Funktions-Liste wählen (settings.manage, PUT /api/settings/function-list)
-        ...(managesSettings
+        // Personen (1.17, P3): Funktions-Liste wählen (settings.manage und meetings.edit, PUT /api/settings/function-list)
+        ...(managesSettings && can(session, "meetings.edit")
           ? [{ href: "/tenant-settings/people", labelKey: "peopleSettings", icon: "participants" as const }]
           : []),
         ...(managesTemplates

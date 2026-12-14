@@ -564,6 +564,12 @@ def restore_rows(db: Session, tenant_id: int, rows: list[dict[str, Any]], *, lis
     eine laufende Zeile ohne Eintrag wird beendet statt doppelt zu laufen. Ohne Commit."""
     count = 0
     running: set[tuple[int, str, int]] = set()
+    # Eintrag und Spalte müssen zur Liste der Zeile gehören (beschädigtes Archiv: Zeile entfällt)
+    new_entries = [entry_id for entry_id in entry_map.values() if entry_id is not None]
+    entry_list = dict(db.execute(select(ListEntry.id, ListEntry.list_definition_id).where(ListEntry.id.in_(new_entries))).all()) if new_entries else {}
+    keys_by_list: dict[int, set[str]] = {}
+    for list_id, key in db.execute(select(ListColumn.list_definition_id, ListColumn.key).where(ListColumn.list_definition_id.in_(list(list_map.values())))).all() if list_map else []:
+        keys_by_list.setdefault(list_id, set()).add(key)
     for row in rows:
         new_list = list_map.get(row.get("list_definition_id"))
         user_id = user_id_for(row.get("user_id"))
@@ -571,6 +577,10 @@ def restore_rows(db: Session, tenant_id: int, rows: list[dict[str, Any]], *, lis
         if new_list is None or user_id is None or not isinstance(column_key, str) or not 0 < len(column_key) <= 64:
             continue
         entry_id = entry_map.get(row.get("list_entry_id")) if row.get("list_entry_id") is not None else None
+        if entry_id is not None and entry_list.get(entry_id) != new_list:
+            continue
+        if entry_id is not None and column_key not in keys_by_list.get(new_list, set()):
+            continue
         valid_from, valid_to = _date(row.get("valid_from")), _date(row.get("valid_to"))
         if valid_from and valid_to and valid_to < valid_from:
             continue
@@ -590,6 +600,20 @@ def restore_rows(db: Session, tenant_id: int, rows: list[dict[str, Any]], *, lis
     return count
 
 
+def _clean_config(raw: Any) -> dict[str, Any]:
+    """Profil-Einstellungen aus einem Archiv nur über eine Allowlist (Spalten-Keys, Längen, Anzahl)."""
+    config: dict[str, Any] = {}
+    if not isinstance(raw, dict):
+        return config
+    columns = raw.get("person_columns")
+    if isinstance(columns, list):
+        config["person_columns"] = [key for key in columns if isinstance(key, str) and 0 < len(key) <= 64][:20]
+    since = raw.get("since_column")
+    if isinstance(since, str) and 0 < len(since) <= 64:
+        config["since_column"] = since
+    return config
+
+
 def single_system_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Import: höchstens eine Liste mit ``system_key`` (ein beschädigtes Archiv bricht sonst ab);
     unbekannte Kennzeichen fallen weg, Funktions-Liste immer im Profil und aktiv."""
@@ -603,8 +627,7 @@ def single_system_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
             row["is_active"] = True
         else:
             row["system_key"] = None
-        if not isinstance(row.get("profile_config"), dict):
-            row["profile_config"] = {}
+        row["profile_config"] = _clean_config(row.get("profile_config"))
         label = row.get("profile_label")
         row["profile_label"] = _clip(label, PROFILE_LABEL_MAX) if isinstance(label, str) else None
         row["show_in_profile"] = row.get("show_in_profile") is True

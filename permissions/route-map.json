@@ -5468,12 +5468,14 @@
     "GET /api/settings/function-list": {
       "handler": "list_profiles.get_function_list",
       "requires": [
+        "meetings.edit",
         "settings.manage"
       ]
     },
     "PUT /api/settings/function-list": {
       "handler": "list_profiles.put_function_list",
       "requires": [
+        "meetings.edit",
         "settings.manage"
       ]
     },

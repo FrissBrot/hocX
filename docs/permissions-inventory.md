@@ -822,8 +822,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/search` | files.read oder meetings.edit oder participants.read oder photos.read oder templates.edit |
 | `GET /api/search-synonyms` | settings.manage |
 | `PUT /api/search-synonyms` | settings.manage |
-| `GET /api/settings/function-list` | settings.manage |
-| `PUT /api/settings/function-list` | settings.manage |
+| `GET /api/settings/function-list` | meetings.edit, settings.manage |
+| `PUT /api/settings/function-list` | meetings.edit, settings.manage |
 | `GET /api/setup` | Einrichtung: Vereinsschritte nur mit settings.manage (Service), sonst nur eigene persönliche Schritte |
 | `POST /api/setup/card` | eigene Einrichtungskarte ein-/ausblenden |
 | `POST /api/setup/desktop-link` | Link an die eigene Login-Adresse (ohne Token, 3 pro Stunde) |

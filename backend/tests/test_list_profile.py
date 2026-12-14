@@ -244,7 +244,7 @@ def test_take_over_existing_list_keeps_circles_and_entries(db, org):
     db.commit()
     members_before = set(db.scalars(select(CircleMember.user_id).where(CircleMember.circle_id == circle.id)))
     assert members_before == {org.anna.id}
-    admin = _proof(make_current_user(org.tenant.id, user_id=org.cora.id, permissions=frozenset({P.SETTINGS_MANAGE})))
+    admin = _proof(make_current_user(org.tenant.id, user_id=org.cora.id, permissions=EDIT | {P.SETTINGS_MANAGE}))
     settings = profile_routes.put_function_list(payload=FunctionListUpdate(list_id=org.commissions.public_id), db=db, user=admin)
     assert settings.current.id == org.commissions.public_id and settings.current.entries == 1
     db.expire_all()
@@ -263,9 +263,14 @@ def test_function_list_setting_needs_settings_manage_and_own_tenant(db, org):
     with pytest.raises(HTTPException) as exc:
         profile_routes.get_function_list(db=db, user=org.editor)
     assert exc.value.status_code == 403
+    # settings.manage allein genügt nicht: die Route liest und stellt Listen um (meetings.edit)
+    settings_only = _proof(make_current_user(org.tenant.id, user_id=org.cora.id, permissions=frozenset({P.SETTINGS_MANAGE})))
+    with pytest.raises(HTTPException) as exc:
+        profile_routes.put_function_list(payload=FunctionListUpdate(list_id=org.commissions.public_id), db=db, user=settings_only)
+    assert exc.value.status_code == 403
     foreign = make_list_definition(db, org.other.id, "Fremd", second_title="P", second_type="participants")
     db.commit()
-    admin = _proof(make_current_user(org.tenant.id, user_id=org.cora.id, permissions=frozenset({P.SETTINGS_MANAGE})))
+    admin = _proof(make_current_user(org.tenant.id, user_id=org.cora.id, permissions=EDIT | {P.SETTINGS_MANAGE}))
     with pytest.raises(HTTPException) as exc:
         profile_routes.put_function_list(payload=FunctionListUpdate(list_id=foreign.public_id), db=db, user=admin)
     assert exc.value.status_code == 404
@@ -368,6 +373,38 @@ def test_export_import_and_clone(db, org):
     assert list_profile_service.function_list(db, cloned.id).name == "Funktionen"
     cloned_commissions = db.scalar(select(ListDefinition).where(ListDefinition.tenant_id == cloned.id, ListDefinition.name == "Kommissionen"))
     assert [(r.valid_from, r.valid_to) for r in _rows(db, cloned_commissions)] == [(None, None)]
+
+
+def test_function_list_takeover_of_bound_list_needs_mfa_proof(db, org):
+    circle = Circle(tenant_id=org.tenant.id, name="Gebunden")
+    db.add(circle)
+    db.flush()
+    manager = _proof(make_current_user(org.tenant.id, user_id=org.cora.id, permissions=EDIT | {P.READING_CIRCLES_MANAGE}))
+    circle_source_service.bind_column(db, manager, circle, list_id=org.commissions.public_id, person_column="k2", filter_column=None, filter_value=None)
+    db.commit()
+    without_mfa = make_current_user(org.tenant.id, user_id=org.cora.id, permissions=EDIT | {P.SETTINGS_MANAGE})
+    with pytest.raises(HTTPException) as exc:
+        profile_routes.put_function_list(payload=FunctionListUpdate(list_id=org.commissions.public_id), db=db, user=without_mfa)
+    assert exc.value.status_code in (401, 403)
+    assert db.get(ListDefinition, org.commissions.id).system_key is None
+
+
+def test_import_drops_bad_profile_config_and_foreign_journal_rows(db, org):
+    from tests.test_tenant_export_import import _export_import, _rewrite_manifest
+
+    _enable(db, org)
+    list_routes.patch_entry(list_entry_id=org.finance.public_id, payload=ListEntryUpdate(values={"k2": _people(org.beat)}), db=db, user=org.editor)
+
+    def damage(manifest):
+        for row in manifest["tables"]["list_definition"]:
+            row["profile_config"] = {"person_columns": ["x" * 500] * 50, "since_column": "y" * 5000, "evil": "z" * 9000}
+        journal = manifest["tables"]["list_assignment"]
+        journal.append({**journal[0], "column_key": "unbekannt"})
+
+    imported, _warnings = _export_import(db, org.tenant.id, new_name="Profil (Archiv)", before_import=lambda path: _rewrite_manifest(path, damage))
+    commissions = db.scalar(select(ListDefinition).where(ListDefinition.tenant_id == imported.id, ListDefinition.name == "Kommissionen"))
+    assert commissions.profile_config == {"person_columns": []}
+    assert [r.column_key for r in _rows(db, commissions)] == ["k2"]
 
 
 def test_import_keeps_only_one_function_list(db, org):

@@ -9,11 +9,11 @@ import { backendFetchWithSession, requireSession } from "@/lib/api/server";
 import { can } from "@/lib/permissions";
 import type { FunctionListSettings as Settings } from "@/types/api";
 
-// Einstellungen › Personen (1.17, P3): Funktions-Liste wählen. Ändern: settings.manage
-// (GET/PUT /api/settings/function-list).
+// Einstellungen › Personen (1.17, P3): Funktions-Liste wählen. Ändern: settings.manage und
+// meetings.edit (GET/PUT /api/settings/function-list).
 export default async function PeopleSettingsPage() {
   const session = await requireSession();
-  if (!can(session, "settings.manage")) redirect("/");
+  if (!can(session, "settings.manage") || !can(session, "meetings.edit")) redirect("/");
   const [t, tTenant, settings] = await Promise.all([
     getTranslations("nav"),
     getTranslations("tenantSettings"),

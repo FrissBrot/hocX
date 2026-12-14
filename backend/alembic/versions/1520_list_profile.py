@@ -173,14 +173,18 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     op.execute("DROP TABLE IF EXISTS public.list_assignment")
-    # Leere System-Listen ohne Kreis-Bindung entfernen; gefüllte bleiben als gewöhnliche Listen
+    # Nur die von hier angelegten, leeren System-Listen entfernen (Name aus TEXTS, genau vier Spalten,
+    # keine Einträge, keine Kreis-Bindung); eine übernommene eigene Liste bleibt als gewöhnliche Liste
+    names = ", ".join("'" + values[0].replace("'", "''") + "'" for values in TEXTS.values())
     op.execute(
-        """
+        f"""
         DELETE FROM public.list_definition d
         WHERE d.system_key IS NOT NULL
+          AND split_part(d.name, ' (', 1) IN ({names})
+          AND (SELECT count(*) FROM public.list_column c WHERE c.list_definition_id = d.id) = 4
           AND NOT EXISTS (SELECT 1 FROM public.list_entry e WHERE e.list_definition_id = d.id)
           AND NOT EXISTS (SELECT 1 FROM public.circle_source s WHERE s.list_definition_id = d.id)
-        """
+        """  # sql-ok: feste Namen aus dieser Migration
     )
     op.execute("DROP INDEX IF EXISTS public.uq_list_definition_system_key")
     op.execute(

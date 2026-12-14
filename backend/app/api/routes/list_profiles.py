@@ -5,8 +5,10 @@
   entscheidet nur ``list_profile_service.visible_lists`` (R6: in 1.17 alle «intern»). Fremde und
   unbekannte Personen ergeben dieselbe 404.
 - ``GET /users/me/assignments``: eigene Zuweisungen (ohne Personen-ID, nur das angemeldete Konto).
-- ``GET/PUT /settings/function-list``: welche Liste die Funktions-Liste ist (``settings.manage``).
-  Nur das Kennzeichen wandert; keine Kreis-Mitgliedschaft ändert sich.
+- ``GET/PUT /settings/function-list``: welche Liste die Funktions-Liste ist (``settings.manage`` und,
+  weil Listen gelesen und umgestellt werden, ``meetings.edit``; eine an Lesekreise gebundene Liste
+  zusätzlich mit MFA-Nachweis wie jede Änderung an ihr). Nur das Kennzeichen wandert; keine
+  Kreis-Mitgliedschaft ändert sich.
 
 GET-Wege schreiben nie.
 """
@@ -24,7 +26,7 @@ from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_permission
 from app.models import ListDefinition, ListEntry, Participant
 from app.schemas.list_profile import FunctionListOption, FunctionListSettings, FunctionListUpdate, ProfileAssignmentRead
-from app.services import list_profile_service, public_id_service
+from app.services import circle_source_service, list_profile_service, public_id_service
 
 router = APIRouter()
 
@@ -73,12 +75,19 @@ def _settings(db: Session, tenant_id: int) -> FunctionListSettings:
 @router.get("/settings/function-list", response_model=FunctionListSettings)
 def get_function_list(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     require_permission(user, P.SETTINGS_MANAGE)
+    require_permission(user, P.MEETINGS_EDIT)
     return _settings(db, user.current_tenant_id)
 
 
 @router.put("/settings/function-list", response_model=FunctionListSettings)
 def put_function_list(payload: FunctionListUpdate, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     require_permission(user, P.SETTINGS_MANAGE)
+    require_permission(user, P.MEETINGS_EDIT)
+    target = public_id_service.get_by_public_id(db, ListDefinition, payload.list_id, tenant_id=user.current_tenant_id)
+    if target is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail={"code": "list_not_found", "message": "Liste nicht gefunden"})
+    # Gebundene Liste: wie jede Änderung an ihr nur mit MFA-Nachweis (Rollen werden gesetzt, Löschen gesperrt)
+    circle_source_service.require_bound_list_proof(db, user, target)
     try:
         list_profile_service.set_function_list(db, user, user.current_tenant_id, payload.list_id)
     except SQLAlchemyError as exc:
