@@ -14,6 +14,10 @@ Wirkung auf das Lesen: ``services/protocol_read_scope.py``; Daten und Regeln:
 Kreise aus Listen (1.16, Paket L1, ``services/circle_source_service.py``): Binden, Lösen, Kreis-Sätze
 aus Gruppenlisten, Vorschau, Abgleich und Verlauf nur mit ``reading_circles.manage`` (MFA-pflichtig).
 
+Kreise aus Matrizen (1.17, Paket L4, ``services/circle_source_matrix.py``): Auswahl, Vorschau, Binden,
+Kreis-Sätze je Spalte und Übernehmen eines zurückgehaltenen Abgleichs nur mit ``reading_circles.manage``;
+Kennzeichen (nur Kreisnamen) an gebundenen Zeilen für Protokoll-Bearbeitende bzw. Vorlagen-Bearbeitende.
+
 Eingefrorene Stände (1.16, Paket L2, ``services/circle_freeze.py``): Stände eines Kreises ansehen und
 Personen nachträglich zulassen/entfernen nur mit ``reading_circles.manage``; den Lesekreis eines
 Protokolls samt «Stand vom» sieht, wer Kreise zur Auswahl sieht und das Protokoll lesen darf.
@@ -32,6 +36,12 @@ from app.core.security import CurrentUser, get_current_user, require_any_permiss
 from app.models import Circle, Protocol, Template
 from app.schemas.circle_source import (
     CircleHistoryEntry,
+    CircleMatrixPreviewRequest,
+    CircleMatrixSetCreate,
+    MatrixAnchor,
+    MatrixCircleBinding,
+    MatrixOptions,
+    MatrixPreview,
     CircleSetCreate,
     CircleSourceBind,
     CircleSourcePreview,
@@ -53,7 +63,7 @@ from app.schemas.reading_circle import (
     ReadingCircleAssignment,
 )
 from app.schemas.template import TemplateRead
-from app.services import circle_freeze, circle_source_service, public_id_service, reading_circle_service
+from app.services import circle_freeze, circle_source_matrix, circle_source_service, public_id_service, reading_circle_service
 from app.services.access_service import FINAL_PROTOCOL_STATUS, AccessService
 
 router = APIRouter()
@@ -227,6 +237,79 @@ def unbind_reading_circle_source(
     circle = reading_circle_service.get_circle(db, user.current_tenant_id, circle_id)
     circle = circle_source_service.unbind(db, user, circle, keep_members=keep_members)
     return reading_circle_service.read_circle(db, circle)
+
+
+# ── Kreise aus Matrizen (1.17, Paket L4) ──────────────────────────────────────────────────────
+
+
+@router.get("/reading-circle-sources/matrix-options", response_model=MatrixOptions)
+def list_matrix_options(template_id: uuid.UUID = Query(...), db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Matrix-Blöcke einer Sitzungsvorlage mit Personen-Zeilen und Spalten (nur lesen)."""
+    require_permission(user, P.READING_CIRCLES_MANAGE)
+    return MatrixOptions(**circle_source_matrix.options(db, user.current_tenant_id, template_id))
+
+
+@router.post("/reading-circle-sources/matrix-preview", response_model=MatrixPreview)
+def preview_matrix_source(payload: CircleMatrixPreviewRequest, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Was eine Matrix-Bindung heute ergäbe (Stand des jüngsten abgeschlossenen Protokolls). Schreibt nichts."""
+    require_permission(user, P.READING_CIRCLES_MANAGE)
+    circle = reading_circle_service.get_circle(db, user.current_tenant_id, payload.circle_id) if payload.circle_id else None
+    return MatrixPreview(**circle_source_matrix.preview(
+        db, user.current_tenant_id, kind=payload.kind, template_element_id=payload.template_element_id, block_key=payload.block_key,
+        row_id=payload.row_id, column_id=payload.column_id if payload.kind == circle_source_matrix.KIND_ROW else None, circle=circle,
+    ))
+
+
+@router.post("/reading-circle-sources/matrix", response_model=CircleSourceRead, status_code=status.HTTP_201_CREATED)
+def create_matrix_set(payload: CircleMatrixSetCreate, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """«Kreise aus Matrix»: je Spalte ein Kreis."""
+    require_permission(user, P.READING_CIRCLES_MANAGE)
+    source = circle_source_matrix.create_column_set(
+        db, user, template_element_id=payload.template_element_id, block_key=payload.block_key, row_id=payload.row_id,
+    )
+    return circle_source_service.read_sources(db, user.current_tenant_id, [source])[0]
+
+
+@router.put("/reading-circles/{circle_id}/matrix-source", response_model=CircleRead)
+def bind_reading_circle_matrix(circle_id: uuid.UUID, payload: MatrixAnchor, db: Session = Depends(get_db),
+                               user: CurrentUser = Depends(get_current_user)):
+    """Ein Kreis ← Personen-Zeile einer Matrix (alle Spalten oder eine); ersetzt eine bestehende Bindung."""
+    require_permission(user, P.READING_CIRCLES_MANAGE)
+    circle = reading_circle_service.get_circle(db, user.current_tenant_id, circle_id)
+    circle = circle_source_matrix.bind_row(
+        db, user, circle, template_element_id=payload.template_element_id, block_key=payload.block_key, row_id=payload.row_id,
+        column_id=payload.column_id,
+    )
+    return reading_circle_service.read_circle(db, circle)
+
+
+@router.post("/reading-circle-sources/{source_id}/apply-pending", response_model=CircleSourceSyncResult)
+def apply_pending_matrix_sync(source_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Zurückgehaltenen Abgleich (über 10 Neue oder Selbsteintrag beim Abschluss) übernehmen."""
+    require_permission(user, P.READING_CIRCLES_MANAGE)
+    source = circle_source_service.get_source(db, user.current_tenant_id, source_id)
+    return circle_source_matrix.apply_pending(db, user, source)
+
+
+@router.get("/protocols/{protocol_id}/matrix-circle-bindings", response_model=list[MatrixCircleBinding])
+def protocol_matrix_bindings(protocol_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Kennzeichen im Editor: welche Matrix-Zeile welche Lesekreise steuert (nur Namen). Nur lesend."""
+    require_permission(user, P.MEETINGS_EDIT)
+    protocol = public_id_service.get_by_public_id(db, Protocol, protocol_id, tenant_id=user.current_tenant_id)
+    if protocol is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Protocol not found")
+    access_service.ensure_can_read_protocol(db, user, protocol.id)
+    return [MatrixCircleBinding(**item) for item in circle_source_matrix.bindings_for_protocol(db, protocol)]
+
+
+@router.get("/templates/{template_id}/matrix-circle-bindings", response_model=list[MatrixCircleBinding])
+def template_matrix_bindings(template_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Kennzeichen in der Vorlage: gebundene Matrix-Zeilen (nur Kreisnamen). Nur lesend."""
+    require_any_permission(user, P.TEMPLATES_EDIT, P.TEMPLATES_MANAGE, P.READING_CIRCLES_MANAGE)
+    template = public_id_service.get_by_public_id(db, Template, template_id, tenant_id=user.current_tenant_id)
+    if template is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Template not found")
+    return [MatrixCircleBinding(**item) for item in circle_source_matrix.bindings_for_template(db, user.current_tenant_id, template)]
 
 
 @router.get("/reading-circles/{circle_id}/history", response_model=list[CircleHistoryEntry])

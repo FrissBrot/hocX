@@ -504,6 +504,17 @@ später in die Gruppe kommt, liest es nicht; wer die Gruppe verlässt, liest es 
 - Übernehmen aus dem letzten Protokoll (Inhalte, offene Pendenzen, Bussen im PDF) behandelt den
   festgehaltenen Stand wie den Lesekreis, aus dem er stammt.
 
+### Matrix-Zeile steuert einen Lesekreis {#matrix-lesekreis}
+
+Ist eine Personen-Zeile einer Matrix an einen Lesekreis gebunden
+([Lesekreise aus Matrizen](rollen.md#lesekreise-aus-matrizen)), trägt sie im Editor das Kennzeichen
+**steuert Lesekreis …**. Zellen dieser Zeile ändern nur Personen in einer Sitzung mit zweitem Faktor;
+hocX fragt bei Bedarf nach einer erneuten Bestätigung. Sich selbst eintragen kann dort nur, wer
+«Lesekreise verwalten» hat. Wirksam wird die Einteilung beim **Abschliessen**: hocX gleicht den
+Lesekreis zuerst ab und hält dann seinen Stand fest – die neu Eingeteilten lesen also das Protokoll,
+das sie eingeteilt hat. Bei mehr als 10 Neuen oder einem Selbsteintrag wartet der Abgleich auf die
+Kreis-Verwaltenden; das Protokoll schliesst trotzdem ab.
+
 ## Häufige Fragen {#faq}
 
 **Warum kann ich das PDF nicht erstellen?**

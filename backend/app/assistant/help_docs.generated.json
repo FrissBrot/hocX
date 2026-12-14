@@ -3386,7 +3386,16 @@
    "part": 1
   },
   {
-   "id": "protokolle#faq#37",
+   "id": "protokolle#matrix-lesekreis#37",
+   "page": "benutzer/protokolle/",
+   "anchor": "matrix-lesekreis",
+   "page_title": "Protokolle",
+   "heading": "Matrix-Zeile steuert einen Lesekreis",
+   "text": "Ist eine Personen-Zeile einer Matrix an einen Lesekreis gebunden\n(Lesekreise aus Matrizen), trägt sie im Editor das Kennzeichen\nsteuert Lesekreis …. Zellen dieser Zeile ändern nur Personen in einer Sitzung mit zweitem Faktor;\nhocX fragt bei Bedarf nach einer erneuten Bestätigung. Sich selbst eintragen kann dort nur, wer\n«Lesekreise verwalten» hat. Wirksam wird die Einteilung beim Abschliessen: hocX gleicht den\nLesekreis zuerst ab und hält dann seinen Stand fest – die neu Eingeteilten lesen also das Protokoll,\ndas sie eingeteilt hat. Bei mehr als 10 Neuen oder einem Selbsteintrag wartet der Abgleich auf die\nKreis-Verwaltenden; das Protokoll schliesst trotzdem ab.",
+   "part": 0
+  },
+  {
+   "id": "protokolle#faq#38",
    "page": "benutzer/protokolle/",
    "anchor": "faq",
    "page_title": "Protokolle",
@@ -3589,7 +3598,7 @@
    "anchor": "lesekreise-aus-listen",
    "page_title": "Rollen & Berechtigungen",
    "heading": "Lesekreise aus Listen",
-   "text": "Gruppen werden oft in einer Liste gepflegt (z. B. «Gruppen» mit den Spalten Name und Mitglieder).\nEin Lesekreis kann seine Personen direkt aus einer solchen Liste übernehmen, zusätzlich zu Rollen\nund von Hand gewählten Personen:\n- Ein Lesekreis aus einer Personenspalte: alle Personen dieser Spalte, auf Wunsch nur aus\n Einträgen, deren Textspalte einen bestimmten Wert hat (z. B. Bereich = «Technik»; Gross- und\n Kleinschreibung spielen keine Rolle).\n- Je Eintrag einer Gruppenliste ein Lesekreis: jeder Eintrag ergibt einen eigenen Lesekreis,\n benannt nach der gewählten Bezeichnungsspalte, mit den Personen des Eintrags. Neue Einträge ergeben\n neue Lesekreise, ein umbenannter Eintrag benennt seinen Lesekreis um. Wird ein Eintrag gelöscht,\n wird sein Lesekreis archiviert; er behält die letzten Mitglieder. Solche Lesekreise heissen immer\n wie ihr Eintrag und lassen sich nur archivieren, nicht löschen.\nBedienen (unter Zugriff → Lesekreise, Listen wählen kann nur, wer auch «Sitzungen bearbeiten»\nhat):\n- Im Dialog eines Lesekreises schaltet Personen aus einer Liste übernehmen den Abschnitt\n Mitglieder aus Liste ein: Liste, Personenspalte und optional Nur Einträge mit\n (eine Textspalte) samt ",
+   "text": "Gruppen werden oft in einer Liste gepflegt (z. B. «Gruppen» mit den Spalten Name und Mitglieder).\nEin Lesekreis kann seine Personen direkt aus einer solchen Liste übernehmen, zusätzlich zu Rollen\nund von Hand gewählten Personen:\n- Ein Lesekreis aus einer Personenspalte: alle Personen dieser Spalte, auf Wunsch nur aus\n Einträgen, deren Textspalte einen bestimmten Wert hat (z. B. Bereich = «Technik»; Gross- und\n Kleinschreibung spielen keine Rolle).\n- Je Eintrag einer Gruppenliste ein Lesekreis: jeder Eintrag ergibt einen eigenen Lesekreis,\n benannt nach der gewählten Bezeichnungsspalte, mit den Personen des Eintrags. Neue Einträge ergeben\n neue Lesekreise, ein umbenannter Eintrag benennt seinen Lesekreis um. Wird ein Eintrag gelöscht,\n wird sein Lesekreis archiviert; er behält die letzten Mitglieder. Solche Lesekreise heissen immer\n wie ihr Eintrag und lassen sich nur archivieren, nicht löschen.\nBedienen (unter Zugriff → Lesekreise, Listen wählen kann nur, wer auch «Sitzungen bearbeiten»\nhat):\n- Im Dialog eines Lesekreises schaltet Personen aus einer Liste oder Matrix übernehmen den\n Abschnitt Mitglieder aus Liste oder Matrix ein; bei Liste folgen Liste, Personenspalte und optional ",
    "part": 0
   },
   {
@@ -3598,7 +3607,7 @@
    "anchor": "lesekreise-aus-listen",
    "page_title": "Rollen & Berechtigungen",
    "heading": "Lesekreise aus Listen",
-   "text": "Wert. Darunter zeigt hocX, was die Bindung heute ergibt («ergibt heute\n 7 Personen · 2 ohne Leserecht · 1 ohne Login») und wie viele Personen die Liste bearbeiten und\n damit den Lesekreis verändern können. Speichern bindet die Liste.\n- Die Personen aus der Liste stehen im Dialog unter Personen aus der Liste, markiert mit\n «ohne Login» bzw. «ohne Leserecht»; einzeln ändern lassen sie sich nur in der Liste.\n- Schalter wieder aus und Speichern löst die Bindung. Personen aus der Liste als von Hand\n gewählte Mitglieder behalten (vorgewählt) entscheidet, ob die Personen bleiben.\n- Kreise aus Gruppenliste (neben Neuer Lesekreis): Liste, Bezeichnungsspalte und\n Personenspalte wählen; die Vorschau zeigt je Eintrag den künftigen Lesekreis mit seinen\n Personen («neu» bzw. «besteht»). Die Spalten sind mit den Rollen der Liste vorbelegt.\n- In der Übersicht trägt ein solcher Lesekreis das Kennzeichen «aus Liste «…»» bzw. «aus\n Gruppenliste «…»». Im Aktionsmenü: Verlauf (Bindungen, Abgleiche mit Anlass, wer die Liste\n geändert hat, wer dazukam und wer wegfiel), Jetzt abgleichen und bei Gruppenlisten\n Gruppenliste lösen (die Lesekreise bleiben, ihre Personen werden zu von Hand gewählten\n Mitgliede",
+   "text": "Nur Einträge mit\n (eine Textspalte) samt Wert. Darunter zeigt hocX, was die Bindung heute ergibt («ergibt heute\n 7 Personen · 2 ohne Leserecht · 1 ohne Login») und wie viele Personen die Liste bearbeiten und\n damit den Lesekreis verändern können. Speichern bindet die Liste.\n- Die Personen aus der Liste stehen im Dialog unter Personen aus der Liste, markiert mit\n «ohne Login» bzw. «ohne Leserecht»; einzeln ändern lassen sie sich nur in der Liste.\n- Schalter wieder aus und Speichern löst die Bindung. Personen aus der Liste als von Hand\n gewählte Mitglieder behalten (vorgewählt) entscheidet, ob die Personen bleiben.\n- Kreise aus Gruppenliste (neben Neuer Lesekreis): Liste, Bezeichnungsspalte und\n Personenspalte wählen; die Vorschau zeigt je Eintrag den künftigen Lesekreis mit seinen\n Personen («neu» bzw. «besteht»). Die Spalten sind mit den Rollen der Liste vorbelegt.\n- In der Übersicht trägt ein solcher Lesekreis das Kennzeichen «aus Liste «…»» bzw. «aus\n Gruppenliste «…»». Im Aktionsmenü: Verlauf (Bindungen, Abgleiche mit Anlass, wer die Liste\n geändert hat, wer dazukam und wer wegfiel), Jetzt abgleichen und bei Gruppenlisten\n Gruppenliste lösen (die Lesekreise bleiben, ihre Persone",
    "part": 1
   },
   {
@@ -3607,7 +3616,7 @@
    "anchor": "lesekreise-aus-listen",
    "page_title": "Rollen & Berechtigungen",
    "heading": "Lesekreise aus Listen",
-   "text": "rn).\n- In der Liste selbst zeigt das Kennzeichen Steuert Lesekreise: …, welche Lesekreise sie\n bestimmt (siehe Listen). Beim Zuweisen einer neuen Pendenz heisst ein\n solcher Lesekreis «Gruppe «…» aus Liste».\nRegeln:\n- Eine Liste an einen Lesekreis binden oder die Bindung lösen kann nur, wer «Lesekreise verwalten»\n hat. Beim Lösen bleiben die Personen auf Wunsch als von Hand gewählte Mitglieder, sonst fallen sie\n weg.\n- Änderungen an der Liste wirken sofort auf den Lesekreis. Jede Änderung der Mitglieder wird\n protokolliert (wer die Liste geändert hat, wer dazukam, wer wegfiel) und allen gemeldet, die\n Lesekreise verwalten (Benachrichtigung «Lesekreise aus Listen», nur in hocX).\n- Eine gebundene Liste bearbeitet weiterhin, wer «Sitzungen bearbeiten» hat – aber nur in einer\n Sitzung, die mit dem zweiten Faktor bestätigt ist; hocX fragt bei Bedarf erneut nach.\n- Niemand ohne «Lesekreise verwalten» kann sich über eine Liste selbst in einen Lesekreis\n eintragen, und eine einzelne Änderung darf nur wenigen Personen auf einmal Zugang geben. Grössere\n Änderungen und der Import aus einer Datei in eine gebundene Liste sind Sache der Verwaltenden.\n- Eine gebundene Liste lässt sich nicht lösch",
+   "text": "n werden zu von Hand gewählten\n Mitgliedern).\n- In der Liste selbst zeigt das Kennzeichen Steuert Lesekreise: …, welche Lesekreise sie\n bestimmt (siehe Listen). Beim Zuweisen einer neuen Pendenz heisst ein\n solcher Lesekreis «Gruppe «…» aus Liste».\nRegeln:\n- Eine Liste an einen Lesekreis binden oder die Bindung lösen kann nur, wer «Lesekreise verwalten»\n hat. Beim Lösen bleiben die Personen auf Wunsch als von Hand gewählte Mitglieder, sonst fallen sie\n weg.\n- Änderungen an der Liste wirken sofort auf den Lesekreis. Jede Änderung der Mitglieder wird\n protokolliert (wer die Liste geändert hat, wer dazukam, wer wegfiel) und allen gemeldet, die\n Lesekreise verwalten (Benachrichtigung «Lesekreise aus Listen», nur in hocX).\n- Eine gebundene Liste bearbeitet weiterhin, wer «Sitzungen bearbeiten» hat – aber nur in einer\n Sitzung, die mit dem zweiten Faktor bestätigt ist; hocX fragt bei Bedarf erneut nach.\n- Niemand ohne «Lesekreise verwalten» kann sich über eine Liste selbst in einen Lesekreis\n eintragen, und eine einzelne Änderung darf nur wenigen Personen auf einmal Zugang geben. Grössere\n Änderungen und der Import aus einer Datei in eine gebundene Liste sind Sache der Verwaltenden.\n- Ei",
    "part": 2
   },
   {
@@ -3616,11 +3625,56 @@
    "anchor": "lesekreise-aus-listen",
    "page_title": "Rollen & Berechtigungen",
    "heading": "Lesekreise aus Listen",
-   "text": "en; die Spalten, aus denen die Mitglieder kommen,\n lassen sich weder löschen noch im Typ ändern. Zuerst die Bindung lösen.\n- Von Hand gewählte Personen gehen vor: Steht eine Person sowohl von Hand als auch aus der Liste im\n Lesekreis, gilt der Eintrag von Hand.\n- Personen ohne Login oder ohne «Sitzungen ansehen» werden als Mitglied geführt und markiert. Sie\n zählen für Pendenzen, lesen damit aber keine Protokolle. Ausgetretene und deaktivierte Personen\n fallen weg.\n- Einmal täglich gleicht hocX alle gebundenen Lesekreise mit ihren Listen ab und korrigiert\n Abweichungen.\n- Beim Zuweisen einer neuen Pendenz sehen alle mit «Sitzungen bearbeiten» die Lesekreise aus Listen\n samt den Personen aus der Liste (die sie in der Liste ohnehin sehen). Übrige Lesekreise zeigen ihre\n Personen weiterhin nur denen, die Lesekreise verwalten.\n- Export, Import und Kopie einer Organisation nehmen die Bindungen mit und rechnen die Mitglieder am\n Ziel neu. Fehlt die Liste, behält der Lesekreis seine letzten Mitglieder.\n- Beim Abschluss eines Protokolls hält hocX fest, wer aus der Liste dazugehört; spätere\n Listenänderungen wirken nicht mehr auf dieses Protokoll\n (siehe Stand beim Abschluss).",
+   "text": "ne gebundene Liste lässt sich nicht löschen; die Spalten, aus denen die Mitglieder kommen,\n lassen sich weder löschen noch im Typ ändern. Zuerst die Bindung lösen.\n- Von Hand gewählte Personen gehen vor: Steht eine Person sowohl von Hand als auch aus der Liste im\n Lesekreis, gilt der Eintrag von Hand.\n- Personen ohne Login oder ohne «Sitzungen ansehen» werden als Mitglied geführt und markiert. Sie\n zählen für Pendenzen, lesen damit aber keine Protokolle. Ausgetretene und deaktivierte Personen\n fallen weg.\n- Einmal täglich gleicht hocX alle gebundenen Lesekreise mit ihren Listen ab und korrigiert\n Abweichungen.\n- Beim Zuweisen einer neuen Pendenz sehen alle mit «Sitzungen bearbeiten» die Lesekreise aus Listen\n samt den Personen aus der Liste (die sie in der Liste ohnehin sehen). Übrige Lesekreise zeigen ihre\n Personen weiterhin nur denen, die Lesekreise verwalten.\n- Export, Import und Kopie einer Organisation nehmen die Bindungen mit und rechnen die Mitglieder am\n Ziel neu. Fehlt die Liste, behält der Lesekreis seine letzten Mitglieder.\n- Beim Abschluss eines Protokolls hält hocX fest, wer aus der Liste dazugehört; spätere\n Listenänderungen wirken nicht mehr auf dieses Protokoll\n (s",
    "part": 3
   },
   {
-   "id": "rollen#wer-fehlt#25",
+   "id": "rollen#lesekreise-aus-listen#25",
+   "page": "benutzer/rollen/",
+   "anchor": "lesekreise-aus-listen",
+   "page_title": "Rollen & Berechtigungen",
+   "heading": "Lesekreise aus Listen",
+   "text": "iehe Stand beim Abschluss).",
+   "part": 4
+  },
+  {
+   "id": "rollen#lesekreise-aus-matrizen#26",
+   "page": "benutzer/rollen/",
+   "anchor": "lesekreise-aus-matrizen",
+   "page_title": "Rollen & Berechtigungen",
+   "heading": "Lesekreise aus Matrizen",
+   "text": "Wird die Einteilung in einer Sitzung festgelegt – etwa in einer Matrix «Leitung» mit den Gruppen als\nSpalten –, kann ein Lesekreis seine Personen aus einer Personen-Zeile einer Matrix der\nSitzungsvorlage übernehmen:\n- Ein Lesekreis aus einer Matrix-Zeile: alle Personen dieser Zeile, über alle Spalten oder nur\n aus einer gewählten Spalte.\n- Je Spalte ein Lesekreis (Kreise aus Matrix): jede Spalte der Matrix ergibt einen eigenen\n Lesekreis, benannt nach dem Spaltentitel, mit den Personen der gewählten Zeile in dieser Spalte.\n Nur Spalten aus der Vorlage oder aus einer Liste ergeben einen Lesekreis; im Protokoll frei\n angelegte Spalten zählen nur bei «ein Lesekreis aus einer Zeile» mit. Fehlt eine Spalte im\n massgebenden Protokoll, wird ihr Lesekreis archiviert (er behält die letzten Mitglieder) und\n kehrt zurück, sobald die Spalte wieder vorkommt.\nMassgebend ist das jüngste abgeschlossene Protokoll der Vorlage (nach Sitzungsdatum). Ein später\nabgeschlossenes, aber älteres Protokoll ändert nichts. Wird das massgebende Protokoll wiedereröffnet,\nbleibt der Lesekreis, wie er ist, bis wieder eines abgeschlossen wird. Fehlt die Zeile im Protokoll\n(z. B. Block ausgeblendet), gleicht hocX ni",
+   "part": 0
+  },
+  {
+   "id": "rollen#lesekreise-aus-matrizen#27",
+   "page": "benutzer/rollen/",
+   "anchor": "lesekreise-aus-matrizen",
+   "page_title": "Rollen & Berechtigungen",
+   "heading": "Lesekreise aus Matrizen",
+   "text": "cht ab und vermerkt das im Verlauf.\nBedienen (unter Zugriff → Lesekreise):\n- Im Dialog eines Lesekreises Personen aus einer Liste oder Matrix übernehmen einschalten,\n Matrix wählen, dann Sitzungsvorlage, Matrix-Zeile (Traktandum › Block › Zeile) und\n Spalte («Alle Spalten» oder eine). Die Vorschau zeigt, was das jüngste abgeschlossene\n Protokoll ergibt («ergibt 3 Personen · Stand Protokoll … vom …»). Speichern bindet die Zeile\n und übernimmt diesen Stand gleich.\n- Kreise aus Matrix (neben Kreise aus Gruppenliste): Vorlage und Zeile wählen; die Vorschau\n zeigt je Spalte den künftigen Lesekreis. Lesekreise anlegen legt sie an. Solche Lesekreise\n heissen immer wie ihre Spalte.\n- In der Übersicht steht «aus Matrix «…» · Zeile» bzw. «aus Matrix-Spalten «…» · Zeile». Wartet ein\n Abgleich, zeigt das Kennzeichen Abgleich wartet; im Aktionsmenü übernimmt Abgleich\n übernehmen ihn. Matrix lösen löst einen Kreis-Satz (die Lesekreise bleiben, ihre Personen\n werden zu von Hand gewählten Mitgliedern).\nRegeln:\n- Binden, Lösen und Übernehmen kann nur, wer «Lesekreise verwalten» hat.\n- Der Abgleich geschieht beim Abschliessen des Protokolls, und zwar bevor hocX den Stand des\n Lesekreises festhält: W",
+   "part": 1
+  },
+  {
+   "id": "rollen#lesekreise-aus-matrizen#28",
+   "page": "benutzer/rollen/",
+   "anchor": "lesekreise-aus-matrizen",
+   "page_title": "Rollen & Berechtigungen",
+   "heading": "Lesekreise aus Matrizen",
+   "text": "er in diesem Protokoll neu eingeteilt wird, liest auch dieses Protokoll.\n- Die gebundene Zeile ändert im Protokoll weiterhin, wer «Sitzungen bearbeiten» hat – aber nur in\n einer Sitzung mit zweitem Faktor; hocX fragt bei Bedarf erneut nach. Jede Änderung dieser Zeile\n wird protokolliert (wer, wer dazukam, wer wegfiel). Sich selbst eintragen kann nur, wer «Lesekreise\n verwalten» hat. Übrige Zeilen der Matrix bleiben frei.\n- Bringt ein Abschluss mehr als 10 neue Personen in Lesekreise oder die abschliessende Person selbst\n (z. B. über eine Vorbelegung der Vorlage), schliesst das Protokoll trotzdem ab – der Abgleich wartet\n aber, bis jemand mit «Lesekreise verwalten» ihn übernimmt (Benachrichtigung «Abgleich aus Matrix\n wartet»). Ebenso wartet der Abgleich, wenn Personen neu dazukämen, die nicht über die geschützte\n Zeile eingetragen wurden (z. B. Vorbelegung aus der Vorlage, Spalten aus einer Liste, Word-Import)\n – es sei denn, das Protokoll schliesst jemand mit «Lesekreise verwalten» ab. Beim Übernehmen hält\n hocX für das festlegende Protokoll den neuen Stand fest. Schliesst vorher ein jüngeres Protokoll\n ab, gilt dieses.\n- In der Vorlage lässt sich ein Traktandum mit gebundener Mat",
+   "part": 2
+  },
+  {
+   "id": "rollen#lesekreise-aus-matrizen#29",
+   "page": "benutzer/rollen/",
+   "anchor": "lesekreise-aus-matrizen",
+   "page_title": "Rollen & Berechtigungen",
+   "heading": "Lesekreise aus Matrizen",
+   "text": "rix (und die Vorlage selbst) nicht\n löschen; die gebundene Zeile lässt sich nicht entfernen und nicht in einen anderen Typ ändern.\n Zuerst die Bindung lösen.\n- Im Protokoll und im Zeilen-Designer der Vorlage trägt die gebundene Zeile das Kennzeichen\n steuert Lesekreis ….\n- Personen ohne Login oder ohne «Sitzungen ansehen» werden wie bei Listen geführt und markiert;\n Personen anderer Organisationen und unbekannte Einträge zählen nie.\n- Export, Import und Kopie einer Organisation übernehmen die Lesekreise mit ihren letzten\n Mitgliedern; die Bindung an die Matrix gilt dort als «Quelle fehlt» und wird neu gebunden.",
+   "part": 3
+  },
+  {
+   "id": "rollen#wer-fehlt#30",
    "page": "benutzer/rollen/",
    "anchor": "wer-fehlt",
    "page_title": "Rollen & Berechtigungen",
@@ -3629,7 +3683,7 @@
    "part": 0
   },
   {
-   "id": "rollen#schutzregeln#26",
+   "id": "rollen#schutzregeln#31",
    "page": "benutzer/rollen/",
    "anchor": "schutzregeln",
    "page_title": "Rollen & Berechtigungen",
@@ -3638,7 +3692,7 @@
    "part": 0
   },
   {
-   "id": "rollen#schutzregeln#27",
+   "id": "rollen#schutzregeln#32",
    "page": "benutzer/rollen/",
    "anchor": "schutzregeln",
    "page_title": "Rollen & Berechtigungen",
@@ -3647,7 +3701,7 @@
    "part": 1
   },
   {
-   "id": "rollen#sicherheit#28",
+   "id": "rollen#sicherheit#33",
    "page": "benutzer/rollen/",
    "anchor": "sicherheit",
    "page_title": "Rollen & Berechtigungen",
@@ -3656,7 +3710,7 @@
    "part": 0
   },
   {
-   "id": "rollen#sicherheit#29",
+   "id": "rollen#sicherheit#34",
    "page": "benutzer/rollen/",
    "anchor": "sicherheit",
    "page_title": "Rollen & Berechtigungen",
@@ -3665,7 +3719,7 @@
    "part": 1
   },
   {
-   "id": "rollen#mandantenuebergreifend#30",
+   "id": "rollen#mandantenuebergreifend#35",
    "page": "benutzer/rollen/",
    "anchor": "mandantenuebergreifend",
    "page_title": "Rollen & Berechtigungen",
@@ -3674,7 +3728,7 @@
    "part": 0
   },
   {
-   "id": "rollen#faq#31",
+   "id": "rollen#faq#36",
    "page": "benutzer/rollen/",
    "anchor": "faq",
    "page_title": "Rollen & Berechtigungen",

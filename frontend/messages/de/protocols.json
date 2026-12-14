@@ -932,7 +932,14 @@
     "columnNameLabel": "Spaltenname",
     "notePlaceholder": "Notiz …",
     "listChanged": "Die Liste hat sich geändert.",
-    "listRemoved": "Nicht mehr in der Liste"
+    "listRemoved": "Nicht mehr in der Liste",
+    "circleRow": "steuert Lesekreis {names}",
+    "circleRowHint": "Wirkt beim Abschliessen. Ändern nur mit zweitem Faktor; sich selbst eintragen nur mit «Lesekreise verwalten».",
+    "circleRowStepUp": "Matrix-Zeile ändern, die einen Lesekreis steuert",
+    "circleRowErrors": {
+      "matrix_bound_mfa_required": "Diese Matrix-Zeile steuert einen Lesekreis: Ändern nur in einer Sitzung mit zweitem Faktor.",
+      "circle_self_enrollment": "Diese Änderung brächte dich selbst in einen Lesekreis. Das darf nur, wer Lesekreise verwaltet."
+    }
   },
   "transactionAddTitle": "Transaktion erfassen",
   "transactionDirection": "Art",

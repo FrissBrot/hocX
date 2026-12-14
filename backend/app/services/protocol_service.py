@@ -2605,6 +2605,8 @@ class ProtocolService:
                     "value_column_heading": block_config.get("value_column_heading") or legacy_repeat_config.get("value_column_heading"),
                     "repeat_context": (repeat_context or {}).get("tokens", {}),
                     "source_sort_index": block["sort_index"],
+                    # Stabiler Anker des Definitions-Blocks (1.17, L4: Lesekreise aus Matrizen)
+                    "source_block_id": block.get("id"),
                     "repeat_source_type": repeat_source_type or None,
                     "repeat_source_id": repeat_source_id,
                     "repeat_source_label": (repeat_context or {}).get("source_label"),
@@ -3174,6 +3176,12 @@ class ProtocolService:
             from app.services import event_attendance_service
 
             event_attendance_service.on_protocol_status(db, updated, previous_status, updated.status)
+            if crossed_into_abgeschlossen:
+                # Lesekreise aus Matrizen (1.17, L4): erst abgleichen, dann einfrieren - die neu
+                # Eingeteilten lesen das Protokoll, das die Einteilung festlegt
+                from app.services import circle_source_matrix
+
+                circle_source_matrix.on_protocol_closed(db, updated, actor_user_id=notify_actor_id)
             # Lesekreis mit Liste beim Abschluss einfrieren bzw. beim Wiedereröffnen freigeben (1.16, L2)
             from app.services import circle_freeze
 
