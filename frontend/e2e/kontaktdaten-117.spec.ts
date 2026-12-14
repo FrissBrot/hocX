@@ -63,7 +63,7 @@ for (const width of [1440, 390]) {
       await expect(dialog).toHaveCount(0);
       await expect(card.getByTestId("contact-fact-phone_mobile")).toHaveText(/\+41 79 123 45 67/);
       await expect(card.getByText("8001 Zürich")).toBeVisible();
-      await expect(page.getByTestId("person-nickname")).toHaveText(cw.nicknameQuoted.replace("{nickname}", "Flamme"));
+      await expect(page.getByTestId("person-nickname")).toHaveText(c.nicknameQuoted.replace("{nickname}", "Flamme"));
 
       // Zweite Änderung, damit der Verlauf einen alten Wert zeigt
       await card.getByRole("button", { name: c.actions.edit }).click();
@@ -97,7 +97,7 @@ for (const width of [1440, 390]) {
       const calls: string[] = [];
       writerPage.on("request", (request) => { if (request.url().includes("/contact")) calls.push(request.url()); });
       await writerPage.goto(`/participants/${person.id}`);
-      await expect(writerPage.getByTestId("person-nickname")).toHaveText("«Flamme»", { timeout: 30_000 });
+      await expect(writerPage.getByTestId("person-nickname")).toHaveText(cw.nicknameQuoted.replace("{nickname}", "Flamme"), { timeout: 30_000 });
       await expect(writerPage.getByTestId("person-contact-section")).toHaveCount(0);
       expect(calls).toEqual([]);
       expect((await writer.request.get(`/api/participants/${person.id}/contact`)).status()).toBe(403);
@@ -157,10 +157,12 @@ test("Aufbewahrung: Verlauf alter Kontaktwerte, Rechte-Oberfläche mit neuem Rec
     await page.goto(`/users/roles?role=${writerRole.id}`);
     const editor = page.getByRole("dialog");
     const details = roles.permissions.participants.contact_details;
-    await expect(editor.getByText(details.label, { exact: true })).toBeVisible({ timeout: 30_000 });
+    // Das MFA-Badge steht im selben Span wie das Label → Textanfang statt exakter Text
+    const detailsLabel = editor.getByText(new RegExp(`^${details.label}`)).first();
+    await expect(detailsLabel).toBeVisible({ timeout: 30_000 });
     await expect(editor.getByText(details.description)).toBeVisible();
     await expect(editor.getByText(roles.permissions.participants.contacts.label, { exact: true })).toBeVisible();
-    await editor.getByText(details.label, { exact: true }).scrollIntoViewIfNeeded();
+    await detailsLabel.scrollIntoViewIfNeeded();
     await shoot(page, "08-rechte", 1440);
   } finally {
     await admin.request.put("/api/retention/policy", { data: before });
