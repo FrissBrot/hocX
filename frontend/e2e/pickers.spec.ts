@@ -24,9 +24,13 @@ for (const theme of ["light", "dark"]) {
 
     // Auswahlliste im Brand Studio
     await page.goto("/documents/brand");
-    const select = page.getByRole("combobox").first();
+    // Seit 1.16 (Dokumentsprache in der Organisation) ist die erste Auswahl die Titelschrift; ihr
+    // Abschnitt scrollt beim Öffnen, ein Klick schloss die Liste gleich wieder. Per Taste öffnen.
+    const select = page.getByRole("combobox", { name: "Titelschrift" });
     await expect(select).toBeVisible({ timeout: 60_000 });
-    await select.click();
+    await select.scrollIntoViewIfNeeded();
+    await select.focus();
+    await page.keyboard.press("F4");
     const list = page.getByRole("listbox");
     await expect(list).toBeVisible();
     await page.screenshot({ path: `test-results/pickers-select-${theme}-1440.png` });
