@@ -84,6 +84,23 @@ describe("Select", () => {
     expect(field()).toHaveValue("b");
   });
 
+  it("stays open after a late scroll event that did not move the field, closes when it moved", () => {
+    render(<Fixture />);
+    const select = field();
+    let top = 100;
+    const rect = () => ({ top, left: 20, bottom: top + 40, right: 220, width: 200, height: 40, x: 20, y: top, toJSON: () => ({}) }) as DOMRect;
+    vi.spyOn(select, "getBoundingClientRect").mockImplementation(rect);
+    const focus = vi.spyOn(select, "focus");
+    fireEvent.mouseDown(select);
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+    // Scroll-Ereignis des Scrollens vor dem Klick kommt erst einen Frame später an
+    fireEvent.scroll(document);
+    expect(screen.getByRole("listbox")).toBeInTheDocument();
+    top = 60;
+    fireEvent.scroll(document);
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+  });
+
   it("keeps the native picker on touch devices", () => {
     vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === "(pointer: coarse)", addEventListener: vi.fn(), removeEventListener: vi.fn() }));
     render(<Fixture />);

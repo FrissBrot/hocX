@@ -1,11 +1,10 @@
 {
   "version": "1.16.0",
-  "draft": true,
   "title": {
-    "de": "KI-Assistent, bessere Antworten über Claude und Vertraulichkeitsstufen für Dateien und Fotos, Anwesenheit pro Termin",
-    "en": "AI assistant, better answers via Claude and confidentiality levels for files and photos, attendance per event",
-    "fr": "Assistant IA, meilleures réponses via Claude, confidentialité des fichiers et photos, présences par rendez-vous",
-    "it": "Assistente IA, risposte migliori tramite Claude e livelli di riservatezza per file e foto, presenze per appuntamento"
+    "de": "Anwesenheit pro Termin, Vertraulichkeitsstufen, Blöcke im Protokoll, Lesekreise aus Listen und KI-Assistent",
+    "en": "Attendance per event, confidentiality levels, blocks in the protocol, reader groups from lists and AI assistant",
+    "fr": "Présences par rendez-vous, niveaux de confidentialité, blocs dans le PV, cercles de lecture et assistant IA",
+    "it": "Presenze per appuntamento, livelli di riservatezza, blocchi nel verbale, cerchie da liste e assistente IA"
   },
   "items": [
     {
@@ -170,6 +169,20 @@
     },
     {
       "title": {
+        "de": "Abgeschlossene Protokolle veröffentlichen",
+        "en": "Publish closed protocols",
+        "fr": "Publier des procès-verbaux clôturés",
+        "it": "Pubblicare verbali chiusi"
+      },
+      "text": {
+        "de": "Auch ein abgeschlossenes Protokoll lässt sich veröffentlichen. hocX erstellt dafür eine neue PDF-Fassung mit dem Vermerk «Öffentlich»; die bisherige Fassung bleibt im Verlauf und auf der Prüfseite echt. Enthält ein veröffentlichtes Protokoll beim Abschluss Bussen, Personendaten oder Bilder, zieht hocX die Veröffentlichung zurück und meldet es.",
+        "en": "A closed protocol can now be published as well. hocX creates a new PDF version marked «Public»; the previous version stays in the history and remains genuine on the verification page. If a published protocol contains fines, personal data or images when it is closed, hocX withdraws the publication and lets you know.",
+        "fr": "Un procès-verbal clôturé peut lui aussi être publié. hocX crée pour cela une nouvelle version PDF portant la mention «Public» ; la version précédente reste dans l'historique et authentique sur la page de vérification. Si un procès-verbal publié contient des amendes, des données personnelles ou des images lors de la clôture, hocX retire la publication et vous en informe.",
+        "it": "Anche un verbale chiuso può essere pubblicato. hocX crea una nuova versione PDF con la dicitura «Pubblico»; la versione precedente resta nella cronologia e autentica sulla pagina di verifica. Se un verbale pubblicato contiene multe, dati personali o immagini alla chiusura, hocX ritira la pubblicazione e lo segnala."
+      }
+    },
+    {
+      "title": {
         "de": "Blöcke direkt im Protokoll",
         "en": "Blocks right in the protocol",
         "fr": "Blocs directement dans le procès-verbal",
@@ -208,6 +221,146 @@
         "en": "You can now create a new list directly from a CSV or Excel file: the columns come from the header row, hocX suggests suitable column types and recognises people and events. In the preview you adjust names and types and leave out columns; if the import fails, no half-finished list is left behind.",
         "fr": "Une nouvelle liste peut désormais être créée directement depuis un fichier CSV ou Excel : les colonnes proviennent de la ligne d'en-tête, hocX propose des types de colonnes adaptés et reconnaît les personnes et les rendez-vous. Dans l'aperçu, vous ajustez noms et types et laissez de côté des colonnes ; si l'importation échoue, aucune liste incomplète n'est créée.",
         "it": "Ora si può creare una nuova lista direttamente da un file CSV o Excel: le colonne provengono dalla riga d'intestazione, hocX propone tipi di colonna adatti e riconosce persone e appuntamenti. Nell'anteprima si adattano nomi e tipi e si tralasciano colonne; se l'importazione non riesce, non resta nessuna lista a metà."
+      }
+    },
+    {
+      "title": {
+        "de": "Lesekreise aus Listen",
+        "en": "Reader groups from lists",
+        "fr": "Cercles de lecture depuis des listes",
+        "it": "Cerchie di lettura da liste"
+      },
+      "text": {
+        "de": "Ein Lesekreis übernimmt seine Personen auf Wunsch aus einer Liste – etwa alle Leitenden einer Gruppe –, und eine Gruppenliste ergibt je Eintrag einen eigenen Lesekreis. Änderungen an der Liste wirken sofort und werden protokolliert. Beim Abschluss eines Protokolls hält hocX fest, wer dazugehört; spätere Änderungen an der Liste ändern abgeschlossene Protokolle nicht mehr.",
+        "en": "A reader group can take its people from a list – for example all leaders of a group – and a group list creates one reader group per entry. Changes to the list apply immediately and are logged. When a protocol is closed, hocX records who belongs to the group; later changes to the list no longer affect closed protocols.",
+        "fr": "Un cercle de lecture peut reprendre ses personnes d'une liste – par exemple tous les responsables d'un groupe – et une liste de groupes crée un cercle par entrée. Les modifications de la liste s'appliquent immédiatement et sont journalisées. À la clôture d'un procès-verbal, hocX enregistre qui en fait partie ; les modifications ultérieures de la liste ne touchent plus les procès-verbaux clôturés.",
+        "it": "Una cerchia di lettura può prendere le sue persone da una lista – ad esempio tutti i responsabili di un gruppo – e una lista di gruppi crea una cerchia per ogni voce. Le modifiche alla lista valgono subito e vengono registrate. Alla chiusura di un verbale hocX registra chi ne fa parte; le modifiche successive alla lista non toccano più i verbali chiusi."
+      }
+    },
+    {
+      "title": {
+        "de": "Buchungen je Termin abrechnen",
+        "en": "Transactions per event",
+        "fr": "Écritures par rendez-vous",
+        "it": "Registrazioni per appuntamento"
+      },
+      "text": {
+        "de": "Eine Buchung lässt sich einem Termin zuordnen, etwa einem Lager – in der Kasse, im Protokoll und am Smartphone. Die Abrechnung je Termin zeigt Einnahmen, Ausgaben, Saldo und alle Buchungen und lässt sich als PDF, CSV oder Excel exportieren. Einzelne Belege können Sie als «vertraulich» markieren.",
+        "en": "A transaction can be assigned to an event, such as a camp – in the cash book, in the protocol and on the smartphone. The statement per event shows income, expenses, balance and all transactions and can be exported as PDF, CSV or Excel. You can mark individual receipts as «confidential».",
+        "fr": "Une écriture peut être rattachée à un rendez-vous, par exemple un camp – dans la caisse, dans le procès-verbal et sur le smartphone. Le décompte par rendez-vous affiche recettes, dépenses, solde et toutes les écritures et s'exporte en PDF, CSV ou Excel. Vous pouvez marquer certains justificatifs comme «confidentiels».",
+        "it": "Una registrazione può essere collegata a un appuntamento, ad esempio un campo – in cassa, nel verbale e sullo smartphone. Il rendiconto per appuntamento mostra entrate, uscite, saldo e tutte le registrazioni ed è esportabile in PDF, CSV o Excel. Singoli giustificativi possono essere segnati come «confidenziali»."
+      }
+    },
+    {
+      "title": {
+        "de": "Pendenzen im Protokoll im neuen Design",
+        "en": "Tasks in the protocol with a new design",
+        "fr": "Tâches du procès-verbal au nouveau design",
+        "it": "Compiti nel verbale con un nuovo design"
+      },
+      "text": {
+        "de": "Der Pendenzen-Block im Protokoll ist leichter: ein Kreis zum Abhaken, die Aufgabe als Text, darunter Person und Fälligkeit als Chips. Überfällige Pendenzen sind rot, bald fällige gelb. Wer eine Pendenz erst nach dem Abschluss sieht, steht einmal unter der Liste – eine Warnung erscheint nur noch, wenn die Person sie auch danach nicht sehen kann, mit dem richtigen Grund.",
+        "en": "The tasks block in the protocol is lighter: a circle to tick off, the task as text, with person and due date as chips below. Overdue tasks are red, tasks due soon yellow. A single note below the list says who only sees a task after closing – a warning only appears if the person cannot see it afterwards either, with the actual reason.",
+        "fr": "Le bloc des tâches du procès-verbal est plus léger : un cercle pour cocher, la tâche en texte, la personne et l'échéance en puces. Les tâches en retard sont en rouge, celles bientôt dues en jaune. Une remarque sous la liste indique qui ne voit une tâche qu'après la clôture ; un avertissement n'apparaît que si la personne ne la voit pas non plus ensuite.",
+        "it": "Il blocco dei compiti nel verbale è più leggero: un cerchio da spuntare, il compito come testo e sotto persona e scadenza come chip. I compiti scaduti sono rossi, quelli in scadenza gialli. Una sola nota sotto la lista indica chi vede un compito solo dopo la chiusura – un avviso compare solo se la persona non può vederlo nemmeno dopo, con il motivo corretto."
+      }
+    },
+    {
+      "title": {
+        "de": "Sammelpendenz: erinnern und eigene Frist",
+        "en": "Collective task: reminders and individual due dates",
+        "fr": "Tâche collective : rappels et échéance individuelle",
+        "it": "Compito collettivo: promemoria e scadenza individuale"
+      },
+      "text": {
+        "de": "Offene Personen einer Sammelpendenz erinnern Sie einzeln oder mit «Alle Offenen erinnern» – höchstens einmal pro Tag und Person, mit den Benachrichtigungs-Einstellungen der Person. Bei manuellen Sammelpendenzen bekommt eine Person auf Wunsch eine eigene Frist.",
+        "en": "You can remind the open people of a collective task individually or with «Remind everyone open» – at most once a day per person, following that person's notification settings. In manual collective tasks, a person can get their own due date.",
+        "fr": "Vous rappelez les personnes ouvertes d'une tâche collective individuellement ou avec «Rappeler toutes les personnes ouvertes» – au plus une fois par jour et par personne, selon ses paramètres de notification. Dans les tâches collectives manuelles, une personne peut recevoir sa propre échéance.",
+        "it": "Le persone aperte di un compito collettivo si possono ricordare singolarmente o con «Ricorda a tutte le persone aperte» – al massimo una volta al giorno per persona, secondo le sue impostazioni di notifica. Nei compiti collettivi manuali una persona può avere una propria scadenza."
+      }
+    },
+    {
+      "title": {
+        "de": "Titel direkt im Protokoll ändern",
+        "en": "Edit titles right in the protocol",
+        "fr": "Modifier les titres directement dans le procès-verbal",
+        "it": "Modificare i titoli direttamente nel verbale"
+      },
+      "text": {
+        "de": "Ein Klick auf den Titel eines Traktandums oder Blocks macht ihn zum Eingabefeld; Enter speichert, Esc bricht ab. Die Gliederung und andere offene Editoren zeigen den neuen Titel sofort. Der Lesekreis steht als kleiner Chip im Protokoll-Kopf und öffnet seine Auswahl direkt darunter. Markierter Text lässt sich mit einem Kürzel in die Sitzungsnotizen übernehmen.",
+        "en": "Clicking the title of an agenda item or block turns it into an input field; Enter saves, Esc cancels. The outline and other open editors show the new title immediately. The reader group appears as a small chip in the protocol header and opens its selection right below. Selected text can be added to the meeting notes with a shortcut.",
+        "fr": "Un clic sur le titre d'un point de l'ordre du jour ou d'un bloc le transforme en champ de saisie ; Entrée enregistre, Échap annule. Le plan et les autres éditeurs ouverts affichent aussitôt le nouveau titre. Le cercle de lecture apparaît comme une petite puce dans l'en-tête et ouvre sa sélection juste en dessous. Le texte sélectionné peut être repris dans les notes de séance par un raccourci.",
+        "it": "Un clic sul titolo di una trattanda o di un blocco lo trasforma in un campo di inserimento; Invio salva, Esc annulla. La struttura e gli altri editor aperti mostrano subito il nuovo titolo. La cerchia di lettura appare come piccolo chip nell'intestazione e apre la sua scelta subito sotto. Il testo selezionato si può aggiungere alle note della seduta con una scorciatoia."
+      }
+    },
+    {
+      "title": {
+        "de": "Teilnehmende einer Vorlage schneller wählen",
+        "en": "Choose a template's participants faster",
+        "fr": "Choisir plus vite les participants d'un modèle",
+        "it": "Scegliere più rapidamente i partecipanti di un modello"
+      },
+      "text": {
+        "de": "Der Dialog «Teilnehmende wählen» zeigt kompakte Zeilen, Filter «Alle», «Ausgewählt» und «Nicht ausgewählt» und eine Suche nach Name oder E-Mail. Massenaktionen wirken nur auf die sichtbare Liste, die Anwesenheit schalten Sie je Zeile. Änderungen gelten erst mit «Speichern».",
+        "en": "The «Choose participants» dialog shows compact rows, the filters «All», «Selected» and «Not selected» and a search by name or email. Bulk actions only apply to the visible list, and attendance is toggled per row. Changes take effect only when you click «Save».",
+        "fr": "La boîte de dialogue «Choisir les participants» affiche des lignes compactes, les filtres «Tous», «Sélectionnés» et «Non sélectionnés» et une recherche par nom ou e-mail. Les actions groupées ne portent que sur la liste visible, la présence se règle par ligne. Les modifications ne s'appliquent qu'avec «Enregistrer».",
+        "it": "La finestra «Scegli partecipanti» mostra righe compatte, i filtri «Tutti», «Selezionati» e «Non selezionati» e una ricerca per nome o e-mail. Le azioni di massa valgono solo per la lista visibile, la presenza si attiva per riga. Le modifiche valgono solo con «Salva»."
+      }
+    },
+    {
+      "title": {
+        "de": "Sicherheit übersichtlicher – mit «Wer fehlt?»",
+        "en": "Clearer security settings – with «Who is missing?»",
+        "fr": "Sécurité plus claire – avec «Qui manque ?»",
+        "it": "Sicurezza più chiara – con «Chi manca?»"
+      },
+      "text": {
+        "de": "Zugriff › Sicherheit zeigt oben den Stand, darunter die Karten «Anmeldung» mit den Stufen 1–3 und «Protokolle» mit dem Vier-Augen-Prinzip. Die Passkey-Pflicht gilt wahlweise für Admins, bestimmte Rollen oder alle Logins. «Wer fehlt?» führt direkt zu den Logins, die eine Pflicht noch nicht erfüllen.",
+        "en": "Access › Security shows the current status at the top, followed by the «Sign-in» card with levels 1–3 and the «Protocols» card with the four-eyes principle. The passkey requirement applies to admins only, certain roles or all logins. «Who is missing?» leads straight to the logins that do not yet meet a requirement.",
+        "fr": "Accès › Sécurité affiche l'état en haut, puis la carte «Connexion» avec les niveaux 1 à 3 et la carte «Procès-verbaux» avec le principe des quatre yeux. L'obligation de passkey s'applique au choix aux admins, à certains rôles ou à tous les logins. «Qui manque ?» mène directement aux logins qui ne remplissent pas encore une obligation.",
+        "it": "Accesso › Sicurezza mostra in alto lo stato, poi la scheda «Accesso» con i livelli 1–3 e la scheda «Verbali» con il principio dei quattro occhi. L'obbligo di passkey vale a scelta per gli admin, per determinati ruoli o per tutti i login. «Chi manca?» porta direttamente ai login che non soddisfano ancora un obbligo."
+      }
+    },
+    {
+      "title": {
+        "de": "Prüfvermerk ohne QR-Code",
+        "en": "Verification note without QR code",
+        "fr": "Mention de vérification sans code QR",
+        "it": "Nota di verifica senza codice QR"
+      },
+      "text": {
+        "de": "Im Document Studio klicken Sie den Prüfvermerk am Dokumentende direkt an und wählen, ob Link, ID und QR-Code erscheinen – je Vorlage. Ohne QR-Code steht der Text bündig links. Die Echtheitsprüfung bleibt unverändert.",
+        "en": "In the Document Studio, click the verification note at the end of the document and choose whether the link, ID and QR code appear – per template. Without a QR code, the text is left-aligned. Verification of authenticity is unchanged.",
+        "fr": "Dans le Document Studio, cliquez directement sur la mention de vérification en fin de document et choisissez si le lien, l'ID et le code QR apparaissent – par modèle. Sans code QR, le texte est aligné à gauche. La vérification d'authenticité reste inchangée.",
+        "it": "Nel Document Studio si clicca direttamente sulla nota di verifica alla fine del documento e si sceglie se mostrare link, ID e codice QR – per modello. Senza codice QR il testo è allineato a sinistra. La verifica di autenticità resta invariata."
+      }
+    },
+    {
+      "title": {
+        "de": "Eine Sprache für die Organisation",
+        "en": "One language for the organisation",
+        "fr": "Une langue pour l'organisation",
+        "it": "Una lingua per l'organizzazione"
+      },
+      "text": {
+        "de": "Dokumente folgen jetzt der Sprache der Organisation; das eigene Feld im Erscheinungsbild entfällt. Eine abweichende Dokumentsprache bleibt beim Update als sichtbare Ausnahme erhalten. Wer im Export-Dialog eine Sprache wählt, bekommt das Dokument in dieser Sprache, auch wenn die Vorlage eine feste Sprache hat.",
+        "en": "Documents now follow the organisation's language; the separate field in the corporate design is gone. A different document language set earlier is kept as a visible exception when updating. If you choose a language in the export dialog, you get the document in that language, even if the template has a fixed language.",
+        "fr": "Les documents suivent désormais la langue de l'organisation ; le champ séparé de l'identité visuelle disparaît. Une langue de document différente reste conservée lors de la mise à jour comme exception visible. Si vous choisissez une langue dans la boîte d'export, vous obtenez le document dans cette langue, même si le modèle a une langue fixe.",
+        "it": "I documenti seguono ora la lingua dell'organizzazione; il campo separato nell'immagine coordinata non c'è più. Una lingua dei documenti diversa impostata in precedenza resta come eccezione visibile con l'aggiornamento. Se si sceglie una lingua nella finestra di esportazione, si ottiene il documento in quella lingua, anche se il modello ha una lingua fissa."
+      }
+    },
+    {
+      "title": {
+        "de": "«Nachverfolgen» standardmässig aus",
+        "en": "«Track changes» off by default",
+        "fr": "«Suivre les modifications» désactivé par défaut",
+        "it": "«Traccia modifiche» disattivato di default"
+      },
+      "text": {
+        "de": "Neue Protokolle starten ohne Nachverfolgen von Änderungen; der Schalter im Protokoll-Kopf schaltet es bei Bedarf ein. Bestehende Protokolle behalten ihre Einstellung.",
+        "en": "New protocols start without tracking changes; the switch in the protocol header turns it on when needed. Existing protocols keep their setting.",
+        "fr": "Les nouveaux procès-verbaux démarrent sans suivi des modifications ; l'interrupteur de l'en-tête l'active au besoin. Les procès-verbaux existants conservent leur réglage.",
+        "it": "I nuovi verbali partono senza tracciamento delle modifiche; l'interruttore nell'intestazione lo attiva se necessario. I verbali esistenti mantengono la loro impostazione."
       }
     }
   ]

@@ -234,7 +234,9 @@ Karten: `.panel` / `.card` / `.section-card` (Innenabstand kommt aus der Klasse,
 
 Der Schliessen-Button oben rechts ist immer der Icon-Button (`✕`, `button-icon`, `aria-label="Schliessen"`) aus `Modal` selbst — nie ein Text-Button "Schliessen" nachbauen, auch nicht in `headerActions`.
 
-**Reine Auswahl-Popups** (Checkbox-/Radio-Liste zum An-/Abwählen, z. B. "Teilnehmer wählen"): jeder Klick speichert sofort (wie ein Formularfeld), kein "Auswahl übernehmen"/"Übernehmen"-Button unten. Schliessen (Icon-Button oder Escape/Backdrop) ist die einzige Aktion, die das Popup verlässt — nichts geht dabei verloren, weil schon gespeichert ist. Vorbild: `CheckboxCandidateModal`. Das gilt nicht für Formulare, die mehrere Felder gemeinsam anlegen/senden (z. B. "Termin anlegen") — die behalten `modal-actions` mit Abbrechen/Speichern, weil ein Klick dort keinen sinnvollen Einzel-Speicherpunkt hat.
+**Reine Auswahl-Popups** (kurze Checkbox-/Radio-Liste zum An-/Abwählen, z. B. Kandidaten einer Checkbox-Liste im Protokoll): jeder Klick speichert sofort (wie ein Formularfeld), kein "Auswahl übernehmen"/"Übernehmen"-Button unten. Schliessen (Icon-Button oder Escape/Backdrop) ist die einzige Aktion, die das Popup verlässt — nichts geht dabei verloren, weil schon gespeichert ist. Vorbild: `CheckboxCandidateModal`. Das gilt nicht für Formulare, die mehrere Felder gemeinsam anlegen/senden (z. B. "Termin anlegen") — die behalten `modal-actions` mit Abbrechen/Speichern, weil ein Klick dort keinen sinnvollen Einzel-Speicherpunkt hat.
+
+**Auswahl-Dialoge mit Massenaktionen** (lange Liste mit Filter, Suche, "Alle sichtbaren auswählen" und Einstellungen je Zeile, z. B. "Teilnehmende wählen" in der Vorlage): Änderungen sammeln, Fuss mit Änderungszähler, Abbrechen und Speichern; Schliessen mit ungespeicherten Änderungen fragt "Änderungen verwerfen?". Grund: Massenaktionen und Umschalter je Zeile sollen sich gemeinsam prüfen und verwerfen lassen. Vorbild: `TemplateParticipantsModal`.
 
 ## 9. Dark Mode, Fokus, Barrierefreiheit
 
