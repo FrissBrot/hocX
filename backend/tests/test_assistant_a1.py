@@ -146,7 +146,9 @@ def test_data_question_answers_later_with_pages(db, fake_provider):
     tenant, person = _ready(db)
     fake_provider.replies = {"einordnung": [json.dumps({"path": "data", "language": "de", "confidence": "high", "search_de": "Pendenzen offen"})]}
     result = service.ask(db, _user(db, person), question="Welche Pendenzen sind offen?", area="todos", locale="de")
-    assert result.kind == "data_later"
+    # Ohne Kontingent (Abo ohne Gratis-Kontingent) sind Datenfragen pausiert (B1, 1.17); mit
+    # Kontingent «kann ich bald» - siehe test_assistant_credits.py. Passende Seiten kommen in beiden Fällen.
+    assert result.kind == "data_paused" and result.suggestions
     assert len(fake_provider.requests) == 1
 
 

@@ -412,6 +412,10 @@
         "title": "Prüfung der Veröffentlichungen",
         "description": "Prüft täglich alle Veröffentlichungen und zieht zurück, was nicht mehr «öffentlich» sein darf (z. B. Bussen nach dem Abschluss, höher gestufter Zusammenhang einer Datei). Meldet es der Person, die veröffentlicht hat."
       },
+      "assistant_credits": {
+        "title": "Assistent: Kontingent und Budget",
+        "description": "Gibt hängende Reservierungen nach 15 Minuten frei, löscht abgeschlossene nach zwei Tagen, setzt bei erreichtem Monatsbudget den Notschalter und löst ihn im neuen Monat wieder."
+      },
       "contact_history_purge": {
         "title": "Verlauf der Kontaktdaten aufräumen",
         "description": "Täglich: löscht alte Werte im Verlauf der Kontaktdaten, sobald die von der Organisation eingestellte Frist abgelaufen ist. Ohne Frist (ab Werk) bleibt der Verlauf unbegrenzt."

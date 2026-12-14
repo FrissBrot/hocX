@@ -25,10 +25,11 @@ let nextKey = 1;
 
 const EXAMPLES = ["0", "1", "2", "3"] as const;
 
-function errorKey(error: unknown): "busy" | "rateLimited" | "tooLong" | "unavailable" | "provider" | "generic" {
+function errorKey(error: unknown): "busy" | "rateLimited" | "quotaExhausted" | "tooLong" | "unavailable" | "provider" | "generic" {
   if (!(error instanceof ApiError)) return "generic";
   const code = (error.detail as { code?: string } | undefined)?.code;
   if (code === "assistant_busy") return "busy";
+  if (code === "assistant_quota_exhausted") return "quotaExhausted";
   if (error.status === 429) return "rateLimited";
   if (code === "assistant_question_too_long") return "tooLong";
   if (code === "assistant_unavailable") return "unavailable";
@@ -154,12 +155,14 @@ export function AssistantPanel({
       answer.kind === "greeting" ? t("answer.greeting")
         : answer.kind === "refused" ? t("answer.refused")
           : answer.kind === "data_later" ? t("answer.dataLater")
+            : answer.kind === "data_paused" ? t("answer.dataPaused")
             : answer.kind === "no_source" ? t("answer.noSource")
               : null;
     return (
       <div className="assistant-message assistant-message-bot">
         <span className="assistant-message-role">{t("panel.assistant")}</span>
         <p className="assistant-message-text">{fixed ?? answer.text}</p>
+        {answer.notice === "deep_quota" ? <p className="muted assistant-small">{t("answer.deepQuota")}</p> : null}
         {answer.access ? accessCard(answer.access) : null}
         {answer.target ? targetButton(answer.target) : null}
         {answer.suggestions.length > 0 ? (
