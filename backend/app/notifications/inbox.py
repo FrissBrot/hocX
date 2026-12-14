@@ -286,6 +286,14 @@ def _protocol_subject(db: Session, tenant_id: int, subject_id: int | None, paylo
     return Subject("protocol", str(protocol.public_id), _short(protocol.title or protocol.protocol_number or ""), {})
 
 
+def _publication_subject(db: Session, tenant_id: int, subject_id: int | None, payload: dict) -> Subject | None:
+    """Veröffentlichungen zurückgezogen (1.17, K9-O1, nächtliche Prüfung): nur die Zahl, keine
+    Namen von Dateien oder Alben (ihr Zusammenhang kann vertraulich sein). Ein Eintrag je Person,
+    weitere Läufe zählen hoch, solange er offen ist."""
+    count = payload.get("count") if isinstance(payload.get("count"), int) else 0
+    return Subject("publication", "withdrawn", "", {"withdrawn": int(count)})
+
+
 _RESOLVERS = {
     "todo.assigned": _todo_subject,
     "todo.due_soon": _todo_subject,
@@ -311,6 +319,7 @@ _RESOLVERS = {
     "event.declined": _event_subject,
     "circle.members_changed": _circle_subject,
     "protocol.unpublished": _protocol_subject,
+    "publication.withdrawn": _publication_subject,
 }
 for _kind in KINDS:
     if _kind.startswith("security."):

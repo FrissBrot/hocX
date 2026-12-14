@@ -86,7 +86,7 @@
         },
         "publication": {
           "label": "Publishing",
-          "hint": "When hocX withdraws something you published because the content of a protocol may no longer be public. Only in hocX."
+          "hint": "When hocX withdraws something you published because the content of a protocol or the context of a file may no longer be public. Only in hocX."
         }
       },
       "securityNote": "Security notices (password or second factor changed, suspicious sign-ins, many failed attempts) and password reset links are always sent by email. Members without a login receive no notifications in hocX. Anything already listed as a task on the overview does not appear again.",
