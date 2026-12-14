@@ -3121,7 +3121,7 @@
    "anchor": "status",
    "page_title": "Protokolle",
    "heading": "Status und Arbeitsmodi",
-   "text": "Ein Protokoll durchläuft vier Status. Der Knopf oben rechts im Editor führt jeweils zum nächsten:\n · Status · Arbeitsmodus · Wofür · \n · geplant · Vorbereitungsmodus · Traktanden, Termine, Listen und Teilnehmende vorbereiten. Auf Wunsch mit Änderungsnachverfolgung. · \n · vorbereitet · Sitzungsmodus · Während des Hocks mitschreiben: Anwesenheit, Notizen, Todos, Anliegen. · \n · durchgeführt · Nachbearbeitungsmodus · Nach dem Hock ergänzen und bereinigen. · \n · abgeschlossen · – · Eingefroren und schreibgeschützt, signiertes PDF. · \nSitzung abschliessen fragt nach. Wartende Anliegen für diesen Hock werden dabei fest ins\nProtokoll übernommen.\nProtokoll abschliessen fragt ebenfalls nach, denn der Schritt hat Folgen:\n- Das Protokoll wird eingefroren. Live-Werte (z. B. «Verantwortlich»-Namen aus einer Liste,\n Mitgliedschaften, Listenzeilen) werden endgültig festgehalten.\n- Der Stand aller Todos wird als Momentaufnahme gesichert. Die Todos selbst bleiben\n bearbeitbar, das Protokoll zeigt aber die Momentaufnahme.\n- hocX erzeugt das signierte PDF (Version v1.x).\n- Die Verantwortlichen offener Todos erhalten ihre E-Mail-Benachrichtigung.\nWurden im Protokoll Traktanden hinzugefügt, umbenannt, ",
+   "text": "Ein Protokoll durchläuft vier Status. Der Knopf oben rechts im Editor führt jeweils zum nächsten:\n · Status · Arbeitsmodus · Wofür · \n · geplant · Vorbereitungsmodus · Traktanden, Termine, Listen und Teilnehmende vorbereiten. Auf Wunsch mit Änderungsnachverfolgung. · \n · vorbereitet · Sitzungsmodus · Während des Hocks mitschreiben: Anwesenheit, Notizen, Todos, Anliegen. · \n · durchgeführt · Nachbearbeitungsmodus · Nach dem Hock ergänzen und bereinigen. · \n · abgeschlossen · – · Eingefroren und schreibgeschützt, signiertes PDF. · \nSitzung abschliessen fragt nach. Wartende Anliegen für diesen Hock werden dabei fest ins\nProtokoll übernommen.\nProtokoll abschliessen fragt ebenfalls nach. Der Dialog zeigt die Folgen in drei Punkten:\n- Wird eingefroren – danach lässt sich nichts mehr bearbeiten. Live-Werte (z. B.\n «Verantwortlich»-Namen aus einer Liste, Mitgliedschaften, Listenzeilen) werden endgültig\n festgehalten, der Stand aller Todos als Momentaufnahme gesichert. Die Todos selbst bleiben\n bearbeitbar, das Protokoll zeigt aber die Momentaufnahme.\n- Signiertes PDF – hocX erstellt das PDF (Version v1.x) und legt es beim Protokoll ab.\n- E-Mails – die Verantwortlichen der offenen Pendenzen",
    "part": 0
   },
   {
@@ -3130,11 +3130,20 @@
    "anchor": "status",
    "page_title": "Protokolle",
    "heading": "Status und Arbeitsmodi",
-   "text": "ausgeblendet oder umsortiert, listet der\nDialog diese Abweichungen von der Vorlage einzeln auf (mit altem und neuem Wert). Wer Vorlagen\nbearbeiten darf, wählt aus, welche davon in die Vorlage übernommen werden; alle anderen sehen nur\nden Hinweis. Das Abschliessen selbst hängt nicht davon ab (siehe\nTraktanden im Protokoll anpassen).\nVor dem Statuswechsel speichert der Editor alle noch ausstehenden Eingaben und wartet auf die\nBestätigung des Servers. Gelingt das nicht (z. B. ohne Verbindung), bleibt der Status unverändert\nund eine Meldung erscheint. Erst nach erfolgreicher Speicherung erneut versuchen.",
+   "text": " erhalten ihre Benachrichtigung; der\n Dialog nennt die Anzahl Personen und Pendenzen (ohne offene Pendenzen: «Keine E-Mails»).\nDarunter steht klein der Weg zurück (Status zurücksetzen). Haben andere das Protokoll gerade\noffen, warnt der Dialog: Was sie noch nicht gespeichert haben, geht verloren.\nWurden im Protokoll Traktanden oder Blöcke hinzugefügt, umbenannt, ausgeblendet oder umsortiert,\nzeigt der Dialog eingeklappt Vorlage «…» anpassen? mit der Anzahl Änderungen. Wer Vorlagen\nbearbeiten darf, öffnet die Liste mit Auswählen: unter In die Vorlage «…» übernehmen stehen\ndie Änderungen nach Art gruppiert (z. B. «Neu nach «Anwesenheit»», «Umbenannt», «Blöcke»), mit\nAlle und Keine je Gruppe. Vorausgewählt ist nichts – was du wählst, gilt ab dem nächsten\nProtokoll, der Rest bleibt nur in diesem. Alle anderen sehen nur den Hinweis, dass ihnen das Recht\nfür die Vorlage fehlt. Das Abschliessen selbst hängt nicht davon ab (siehe\nTraktanden im Protokoll anpassen).\nNach Protokoll abschliessen bleibt der Dialog offen und zeigt den Fortschritt: Eingefroren,\nE-Mails und PDF erstellt. Das dauert meist wenige Sekunden; danach öffnet PDF öffnen das\nfertige PDF, Fertig schliesst den Dialog (am Com",
    "part": 1
   },
   {
-   "id": "protokolle#korrigieren#5",
+   "id": "protokolle#status#5",
+   "page": "benutzer/protokolle/",
+   "anchor": "status",
+   "page_title": "Protokolle",
+   "heading": "Status und Arbeitsmodi",
+   "text": "puter geht es danach zur Protokollliste). Kann der Dialog das PDF nicht abwarten (z. B. ohne\nExportrecht), erstellt hocX es im Hintergrund und legt es beim Protokoll ab. Auf dem Smartphone\nerscheint derselbe Dialog als Blatt.\nVor dem Statuswechsel speichert der Editor alle noch ausstehenden Eingaben und wartet auf die\nBestätigung des Servers. Gelingt das nicht (z. B. ohne Verbindung), bleibt der Status unverändert\nund eine Meldung erscheint. Erst nach erfolgreicher Speicherung erneut versuchen.",
+   "part": 2
+  },
+  {
+   "id": "protokolle#korrigieren#6",
    "page": "benutzer/protokolle/",
    "anchor": "korrigieren",
    "page_title": "Protokolle",
@@ -3143,7 +3152,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#korrigieren#6",
+   "id": "protokolle#korrigieren#7",
    "page": "benutzer/protokolle/",
    "anchor": "korrigieren",
    "page_title": "Protokolle",
@@ -3152,7 +3161,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#aufbau#7",
+   "id": "protokolle#aufbau#8",
    "page": "benutzer/protokolle/",
    "anchor": "aufbau",
    "page_title": "Protokolle",
@@ -3161,7 +3170,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#speichern#8",
+   "id": "protokolle#speichern#9",
    "page": "benutzer/protokolle/",
    "anchor": "speichern",
    "page_title": "Protokolle",
@@ -3170,7 +3179,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#speichern#9",
+   "id": "protokolle#speichern#10",
    "page": "benutzer/protokolle/",
    "anchor": "speichern",
    "page_title": "Protokolle",
@@ -3179,7 +3188,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#nachverfolgen#10",
+   "id": "protokolle#nachverfolgen#11",
    "page": "benutzer/protokolle/",
    "anchor": "nachverfolgen",
    "page_title": "Protokolle",
@@ -3188,7 +3197,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#sitzung#11",
+   "id": "protokolle#sitzung#12",
    "page": "benutzer/protokolle/",
    "anchor": "sitzung",
    "page_title": "Protokolle",
@@ -3197,7 +3206,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#sitzung#12",
+   "id": "protokolle#sitzung#13",
    "page": "benutzer/protokolle/",
    "anchor": "sitzung",
    "page_title": "Protokolle",
@@ -3206,7 +3215,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#tastatur#13",
+   "id": "protokolle#tastatur#14",
    "page": "benutzer/protokolle/",
    "anchor": "tastatur",
    "page_title": "Protokolle",
@@ -3215,7 +3224,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#traktanden#14",
+   "id": "protokolle#traktanden#15",
    "page": "benutzer/protokolle/",
    "anchor": "traktanden",
    "page_title": "Protokolle",
@@ -3224,16 +3233,16 @@
    "part": 0
   },
   {
-   "id": "protokolle#traktanden#15",
+   "id": "protokolle#traktanden#16",
    "page": "benutzer/protokolle/",
    "anchor": "traktanden",
    "page_title": "Protokolle",
    "heading": "Traktanden im Protokoll anpassen",
-   "text": "rtieren: in der Gliederung ziehen oder den Punkt wählen und Alt+Pfeil drücken. Die ganze\n Reihenfolge wird auf einmal gespeichert. Hat inzwischen jemand anderes umsortiert oder ein\n Traktandum hinzugefügt, übernimmt der Editor dessen Stand.\nDie Vorlage ändert sich dadurch nie. Das nächste Protokoll entsteht wieder aus der Vorlage,\nein nur hier hinzugefügtes Traktandum erscheint dort also nicht. Beim Protokoll abschliessen\nlistet ein Dialog alle Abweichungen auf; wer Vorlagen bearbeiten darf, kann einzelne davon in die\nVorlage übernehmen (neues Traktandum mit leerem Textblock, neuer Titel, Sichtbarkeit, Reihenfolge).\nEin Titel eines Bausteins, der auch in anderen Vorlagen oder in der Bibliothek steckt, wird dabei\nnur für diese Vorlage geändert. Die Übernahme ist auch nach dem Abschliessen noch möglich.\nAndere, die das Protokoll gleichzeitig offen haben, sehen die Änderungen sofort.",
+   "text": "rtieren: in der Gliederung ziehen oder den Punkt wählen und Alt+Pfeil drücken. Die ganze\n Reihenfolge wird auf einmal gespeichert. Hat inzwischen jemand anderes umsortiert oder ein\n Traktandum hinzugefügt, übernimmt der Editor dessen Stand.\nDie Vorlage ändert sich dadurch nie. Das nächste Protokoll entsteht wieder aus der Vorlage,\nein nur hier hinzugefügtes Traktandum erscheint dort also nicht. Beim Protokoll abschliessen\nlistet ein Dialog alle Abweichungen gruppiert auf; wer Vorlagen bearbeiten darf, kann einzelne davon in die\nVorlage übernehmen (neues Traktandum mit leerem Textblock, neuer Titel, Sichtbarkeit, Reihenfolge).\nEin Titel eines Bausteins, der auch in anderen Vorlagen oder in der Bibliothek steckt, wird dabei\nnur für diese Vorlage geändert. Die Übernahme ist auch nach dem Abschliessen noch möglich.\nAndere, die das Protokoll gleichzeitig offen haben, sehen die Änderungen sofort.",
    "part": 1
   },
   {
-   "id": "protokolle#bloecke#16",
+   "id": "protokolle#bloecke#17",
    "page": "benutzer/protokolle/",
    "anchor": "bloecke",
    "page_title": "Protokolle",
@@ -3242,7 +3251,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#bloecke#17",
+   "id": "protokolle#bloecke#18",
    "page": "benutzer/protokolle/",
    "anchor": "bloecke",
    "page_title": "Protokolle",
@@ -3251,7 +3260,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#bloecke#18",
+   "id": "protokolle#bloecke#19",
    "page": "benutzer/protokolle/",
    "anchor": "bloecke",
    "page_title": "Protokolle",
@@ -3260,7 +3269,7 @@
    "part": 2
   },
   {
-   "id": "protokolle#bloecke#19",
+   "id": "protokolle#bloecke#20",
    "page": "benutzer/protokolle/",
    "anchor": "bloecke",
    "page_title": "Protokolle",
@@ -3269,7 +3278,7 @@
    "part": 3
   },
   {
-   "id": "protokolle#bloecke#20",
+   "id": "protokolle#bloecke#21",
    "page": "benutzer/protokolle/",
    "anchor": "bloecke",
    "page_title": "Protokolle",
@@ -3278,7 +3287,7 @@
    "part": 4
   },
   {
-   "id": "protokolle#bloecke#21",
+   "id": "protokolle#bloecke#22",
    "page": "benutzer/protokolle/",
    "anchor": "bloecke",
    "page_title": "Protokolle",
@@ -3287,7 +3296,7 @@
    "part": 5
   },
   {
-   "id": "protokolle#vorlage-neu-laden#22",
+   "id": "protokolle#vorlage-neu-laden#23",
    "page": "benutzer/protokolle/",
    "anchor": "vorlage-neu-laden",
    "page_title": "Protokolle",
@@ -3296,7 +3305,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#mehrbenutzer#23",
+   "id": "protokolle#mehrbenutzer#24",
    "page": "benutzer/protokolle/",
    "anchor": "mehrbenutzer",
    "page_title": "Protokolle",
@@ -3305,7 +3314,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#mehrbenutzer#24",
+   "id": "protokolle#mehrbenutzer#25",
    "page": "benutzer/protokolle/",
    "anchor": "mehrbenutzer",
    "page_title": "Protokolle",
@@ -3314,7 +3323,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#mehrbenutzer#25",
+   "id": "protokolle#mehrbenutzer#26",
    "page": "benutzer/protokolle/",
    "anchor": "mehrbenutzer",
    "page_title": "Protokolle",
@@ -3323,7 +3332,7 @@
    "part": 2
   },
   {
-   "id": "protokolle#pdf#26",
+   "id": "protokolle#pdf#27",
    "page": "benutzer/protokolle/",
    "anchor": "pdf",
    "page_title": "Protokolle",
@@ -3332,7 +3341,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#design#27",
+   "id": "protokolle#design#28",
    "page": "benutzer/protokolle/",
    "anchor": "design",
    "page_title": "Protokolle",
@@ -3341,7 +3350,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#design#28",
+   "id": "protokolle#design#29",
    "page": "benutzer/protokolle/",
    "anchor": "design",
    "page_title": "Protokolle",
@@ -3350,7 +3359,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#klassifizierung#29",
+   "id": "protokolle#klassifizierung#30",
    "page": "benutzer/protokolle/",
    "anchor": "klassifizierung",
    "page_title": "Protokolle",
@@ -3359,7 +3368,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#klassifizierung#30",
+   "id": "protokolle#klassifizierung#31",
    "page": "benutzer/protokolle/",
    "anchor": "klassifizierung",
    "page_title": "Protokolle",
@@ -3368,7 +3377,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#historisch#31",
+   "id": "protokolle#historisch#32",
    "page": "benutzer/protokolle/",
    "anchor": "historisch",
    "page_title": "Protokolle",
@@ -3377,7 +3386,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#loeschen#32",
+   "id": "protokolle#loeschen#33",
    "page": "benutzer/protokolle/",
    "anchor": "loeschen",
    "page_title": "Protokolle",
@@ -3386,7 +3395,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#rechte#33",
+   "id": "protokolle#rechte#34",
    "page": "benutzer/protokolle/",
    "anchor": "rechte",
    "page_title": "Protokolle",
@@ -3395,7 +3404,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#rechte#34",
+   "id": "protokolle#rechte#35",
    "page": "benutzer/protokolle/",
    "anchor": "rechte",
    "page_title": "Protokolle",
@@ -3404,7 +3413,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#lesekreis-stand#35",
+   "id": "protokolle#lesekreis-stand#36",
    "page": "benutzer/protokolle/",
    "anchor": "lesekreis-stand",
    "page_title": "Protokolle",
@@ -3413,7 +3422,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#lesekreis-stand#36",
+   "id": "protokolle#lesekreis-stand#37",
    "page": "benutzer/protokolle/",
    "anchor": "lesekreis-stand",
    "page_title": "Protokolle",
@@ -3422,7 +3431,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#matrix-lesekreis#37",
+   "id": "protokolle#matrix-lesekreis#38",
    "page": "benutzer/protokolle/",
    "anchor": "matrix-lesekreis",
    "page_title": "Protokolle",
@@ -3431,7 +3440,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#faq#38",
+   "id": "protokolle#faq#39",
    "page": "benutzer/protokolle/",
    "anchor": "faq",
    "page_title": "Protokolle",

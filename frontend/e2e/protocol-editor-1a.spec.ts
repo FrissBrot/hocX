@@ -228,7 +228,8 @@ test.describe("Protokoll-Editor 1a", () => {
     await expect(page.locator(".protocol-doc-section-title", { hasText: "Verschiedenes" })).toBeVisible();
     await expect(page.locator(`#protocol-element-${elements[2].id}`).getByText("umbenannt")).toBeVisible();
 
-    // Bis «durchgeführt», dann abschliessen: Dialog listet die Abweichungen einzeln
+    // Bis «durchgeführt», dann abschliessen (Design 1.17): drei Punkte, Vorlagen-Änderungen eingeklappt
+    // und gruppiert, nichts vorausgewählt; danach Fortschritt im selben Dialog
     for (const status of ["vorbereitet", "durchgeführt"]) {
       const response = await request.patch(`/api/protocols/${protocol.id}`, { data: { status } });
       expect(response.ok(), await response.text()).toBeTruthy();
@@ -236,17 +237,37 @@ test.describe("Protokoll-Editor 1a", () => {
     await openProtocol(page, protocol.id);
     await page.getByRole("button", { name: "Protokoll abschliessen" }).click();
     const dialog = page.getByRole("dialog", { name: "Protokoll abschliessen?" });
-    await expect(dialog.getByText(/Neu: «Neue Vereinsjacken»/)).toBeVisible();
-    await expect(dialog.getByText("Umbenannt: «Varia» → «Verschiedenes»")).toBeVisible();
+    await expect(dialog.getByText("Danach lässt sich nichts mehr bearbeiten.")).toBeVisible();
+    const summary = dialog.getByRole("button", { name: /Vorlage .* anpassen\?/ });
+    await expect(summary).toHaveAttribute("aria-expanded", "false");
+    await page.screenshot({ path: `${SHOTS}/abschluss-eingeklappt-light-1440.png` });
+    // Tastatur: Aufklappen mit Enter, Fokus wandert auf «Zuklappen»
+    await summary.focus();
+    await page.keyboard.press("Enter");
+    await expect(dialog.getByRole("button", { name: "Zuklappen" })).toBeFocused();
+    await expect(dialog.getByRole("checkbox", { name: "Neue Vereinsjacken" })).not.toBeChecked();
+    const renamed = dialog.getByRole("checkbox", { name: "«Varia» → «Verschiedenes»" });
+    await expect(renamed).not.toBeChecked();
     for (const theme of ["light", "dark"] as const) {
       await setTheme(page, theme);
       await page.screenshot({ path: `${SHOTS}/vorlagen-dialog-${theme}-1440.png` });
     }
     await setTheme(page, "light");
     // Nur das Umbenennen übernehmen
-    await dialog.getByRole("checkbox", { name: /Neue Vereinsjacken/ }).uncheck();
+    await renamed.check();
+    await expect(dialog.getByText("1 Änderung in die Vorlage")).toBeVisible();
     await dialog.getByRole("button", { name: "Protokoll abschliessen" }).click();
-    await expect.poll(async () => (await (await request.get(`/api/protocols/${protocol.id}`)).json()).status, { timeout: 30_000 }).toBe("abgeschlossen");
+    const done = page.getByRole("dialog", { name: "Protokoll abgeschlossen" });
+    await expect(done.getByText("Eingefroren")).toBeVisible({ timeout: 30_000 });
+    await expect(done.getByText(/Protokoll abgeschlossen\. 1 Änderung in die Vorlage übernommen\./)).toBeVisible({ timeout: 90_000 });
+    for (const theme of ["light", "dark"] as const) {
+      await setTheme(page, theme);
+      await page.screenshot({ path: `${SHOTS}/abschluss-fertig-${theme}-1440.png` });
+    }
+    await setTheme(page, "light");
+    expect((await (await request.get(`/api/protocols/${protocol.id}`)).json()).status).toBe("abgeschlossen");
+    await done.getByRole("button", { name: "Fertig" }).click();
+    await expect(page).toHaveURL(/\/protocols$/);
     const changes = await (await request.get(`/api/protocols/${protocol.id}/template-changes`)).json();
     expect(changes.changes.map((change: { kind: string }) => change.kind)).toEqual(["added"]);
   });
