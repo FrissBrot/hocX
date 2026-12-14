@@ -475,6 +475,7 @@ class Participant(Base, TimestampMixin, UpdatedAtMixin):
             "preferred_mfa_factor_type IN ('totp', 'webauthn')",
             name="ck_app_user_preferred_mfa_factor_type",
         ),
+        CheckConstraint("nickname IS NULL OR char_length(nickname) BETWEEN 1 AND 60", name="ck_app_user_nickname"),
         UniqueConstraint("tenant_id", "id", name="uq_app_user_tenant_id"),
         Index("idx_app_user_email", "email"),
     )
@@ -506,6 +507,9 @@ class Participant(Base, TimestampMixin, UpdatedAtMixin):
     last_name: Mapped[str | None] = mapped_column(Text)
     display_name: Mapped[str] = mapped_column(Text, nullable=False)
     name: Mapped[str] = mapped_column(Text, Computed("display_name", persisted=True))
+    # Übername (1.17, Migration 1500): für alle Mitglieder sichtbar, steht beim Namen; Verlauf in
+    # person_contact_change. Nur über services/person_contact_service.py ändern.
+    nickname: Mapped[str | None] = mapped_column(Text)
     email: Mapped[str | None] = mapped_column(Text)
     password_hash: Mapped[str | None] = mapped_column(Text)
     login_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("FALSE"), default=False)
@@ -813,6 +817,67 @@ class EventAttendanceReason(Base):
     note_delete_after: Mapped[date | None] = mapped_column(Date)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
+
+
+class PersonContact(Base):
+    """Kontaktdaten einer Person (1.17, Migration 1500): 1:1 zu app_user, fällt mit der Person
+    (CASCADE). Sichtbar nur mit participants.contact_details (MFA) bzw. für die Person selbst; kein
+    Recht für Connector, Abgabebox oder Foto-Dienst. Schreiben nur über
+    services/person_contact_service.py (Verlauf und Audit)."""
+
+    __tablename__ = "person_contact"
+    __table_args__ = (
+        ForeignKeyConstraint(["tenant_id", "user_id"], ["app_user.tenant_id", "app_user.id"], ondelete="CASCADE", name="fk_person_contact_user"),
+        CheckConstraint("birthdate IS NULL OR birthdate >= DATE '1900-01-01'", name="ck_person_contact_birthdate"),
+        CheckConstraint("phone_mobile IS NULL OR phone_mobile ~ '^\\+[1-9][0-9]{6,14}$'", name="ck_person_contact_phone_mobile"),
+        CheckConstraint("phone_other IS NULL OR phone_other ~ '^\\+[1-9][0-9]{6,14}$'", name="ck_person_contact_phone_other"),
+        CheckConstraint("country IS NULL OR country ~ '^[A-Z]{2}$'", name="ck_person_contact_country"),
+        Index("idx_person_contact_tenant", "tenant_id"),
+        Index("idx_person_contact_updated_by", "updated_by", postgresql_where=text("updated_by IS NOT NULL")),
+    )
+
+    user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    tenant_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    birthdate: Mapped[date | None] = mapped_column(Date)
+    phone_mobile: Mapped[str | None] = mapped_column(Text)
+    phone_other: Mapped[str | None] = mapped_column(Text)
+    address_extra: Mapped[str | None] = mapped_column(Text)
+    street: Mapped[str | None] = mapped_column(Text)
+    zip: Mapped[str | None] = mapped_column(Text)
+    town: Mapped[str | None] = mapped_column(Text)
+    country: Mapped[str | None] = mapped_column(Text)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
+    updated_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+
+
+class PersonContactChange(Base):
+    """Verlauf der Kontaktdaten mit alten Werten (1.17, Migration 1500). Aufbewahrung je Organisation
+    (tenant_retention_policy.contact_history_months, ab Werk unbegrenzt; Job contact_history_purge)."""
+
+    __tablename__ = "person_contact_change"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["tenant_id", "user_id"], ["app_user.tenant_id", "app_user.id"], ondelete="CASCADE", name="fk_person_contact_change_user",
+        ),
+        CheckConstraint(
+            "field IN ('nickname', 'birthdate', 'phone_mobile', 'phone_other', 'address_extra', 'street', 'zip', 'town', 'country')",
+            name="ck_person_contact_change_field",
+        ),
+        CheckConstraint("source IN ('self', 'manual', 'import', 'hitobito', 'retention')", name="ck_person_contact_change_source"),
+        Index("idx_person_contact_change_user", "tenant_id", "user_id", "changed_at"),
+        Index("idx_person_contact_change_age", "tenant_id", "changed_at"),
+        Index("idx_person_contact_change_actor", "actor_id", postgresql_where=text("actor_id IS NOT NULL")),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    tenant_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    user_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    field: Mapped[str] = mapped_column(Text, nullable=False)
+    old_value: Mapped[str | None] = mapped_column(Text)
+    new_value: Mapped[str | None] = mapped_column(Text)
+    actor_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    source: Mapped[str] = mapped_column(Text, nullable=False)
+    changed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
 
 
 class CycleConfig(Base, TimestampMixin, UpdatedAtMixin):
@@ -3897,11 +3962,16 @@ class TenantRetentionPolicy(Base):
     __table_args__ = (
         CheckConstraint("submissions_months > 0", name="tenant_retention_policy_submissions_months_check"),
         CheckConstraint("unlinked_gallery_years > 0", name="tenant_retention_policy_unlinked_gallery_years_check"),
+        CheckConstraint(
+            "contact_history_months IS NULL OR contact_history_months BETWEEN 1 AND 600", name="ck_tenant_retention_contact_history",
+        ),
     )
 
     tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), primary_key=True)
     submissions_months: Mapped[int | None] = mapped_column(SmallInteger)
     unlinked_gallery_years: Mapped[int | None] = mapped_column(SmallInteger)
+    # Verlauf der Kontaktdaten (1.17, Migration 1500): Monate; NULL = unbegrenzt (ab Werk)
+    contact_history_months: Mapped[int | None] = mapped_column(SmallInteger)
     auto_apply: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
 

@@ -116,15 +116,19 @@
     "participants": {
       "manage": {
         "label": "Manage participants",
-        "description": "View, create, edit and import participants including contact details, and assign them to templates."
+        "description": "View, create, edit and import participants including email addresses, and assign them to templates. Address, phone and date of birth only together with “View contact details”."
       },
       "read": {
         "label": "View members",
         "description": "View the member list and person pages, without contact details."
       },
       "contacts": {
-        "label": "View contact details",
+        "label": "View email addresses",
         "description": "View members’ email addresses."
+      },
+      "contact_details": {
+        "label": "View contact details",
+        "description": "View members’ address, phone and date of birth. Requires the second factor."
       },
       "export": {
         "label": "Export personal data",
