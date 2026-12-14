@@ -62,6 +62,7 @@ from app.services.protocol_service import ProtocolService
 from app.services.protocol_block_service import (
     EVENT_DISPLAY_KEYS,
     LIST_SETTING_KEYS,
+    TITLE_MAX_LENGTH,
     BlockError,
     BlockOrderConflict,
     ProtocolBlockService,
@@ -550,7 +551,13 @@ def patch_protocol_element_block(
             db, payload.configuration_snapshot_json, tenant_id=protocol.tenant_id
         )
     if payload.block_title_snapshot is not None and payload.block_title_snapshot != existing.block_title_snapshot:
-        # Titel am Ort (1.16): ein Vorlagen-Block gilt danach als angepasst (Abgleich behält den Titel)
+        # Titel am Ort (1.16): dieselbe Längengrenze wie beim Anlegen und in den Einstellungen
+        if len(" ".join(payload.block_title_snapshot.split())) > TITLE_MAX_LENGTH:
+            raise HTTPException(
+                status_code=422,
+                detail={"code": "title_too_long", "message": f"Der Titel darf höchstens {TITLE_MAX_LENGTH} Zeichen lang sein"},
+            )
+        # Ein Vorlagen-Block gilt danach als angepasst (Abgleich behält den Titel)
         block_service.mark_customized(existing)
     _note_block_change(db, protocol.id, existing, "config", user)
     try:
