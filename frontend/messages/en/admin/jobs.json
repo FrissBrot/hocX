@@ -412,6 +412,10 @@
         "title": "Check of publications",
         "description": "Checks all publications once a day and withdraws whatever may no longer be “public” (e.g. fines added after closing, a file’s context raised to a higher level). Notifies the person who published it."
       },
+      "assistant_credits": {
+        "title": "Assistant: allowance and budget",
+        "description": "Releases stuck reservations after 15 minutes, deletes closed ones after two days, sets the emergency switch when the monthly budget is reached and releases it in the next month."
+      },
       "contact_history_purge": {
         "title": "Clean up contact details history",
         "description": "Daily: deletes old values in the contact details history once the period set by the organisation has expired. Without a period (default) the history is kept indefinitely."

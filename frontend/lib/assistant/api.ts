@@ -39,7 +39,7 @@ export type AssistantAccess = {
 };
 
 export type AssistantAnswer = {
-  kind: "answer" | "no_source" | "refused" | "greeting" | "data_later";
+  kind: "answer" | "no_source" | "refused" | "greeting" | "data_later" | "data_paused";
   question_id: string | null;
   language: string;
   text: string;
@@ -47,9 +47,30 @@ export type AssistantAnswer = {
   target: AssistantTarget | null;
   access: AssistantAccess | null;
   suggestions: AssistantTarget[];
+  /** B1: fester Hinweis zur Abrechnung, z. B. «Gründlicher» mangels Kontingent nicht möglich. */
+  notice?: "deep_quota" | null;
 };
 
-export type AssistantStage = { model: string; fallback: string | null; max_tokens: number; weight_in: number; weight_out: number };
+export type AssistantStage = {
+  model: string;
+  fallback: string | null;
+  max_tokens: number;
+  weight_in: number;
+  weight_out: number;
+  /** B1: abgebuchte «Fragen» je Frage dieser Stufe. */
+  tariff: number;
+  /** B1: Einkauf in CHF je 1 Mio. Tokens (nur Plattform). */
+  price_in: number;
+  price_out: number;
+};
+
+export const ASSISTANT_STAGES = ["R", "S", "M", "L"] as const;
+export type AssistantStageKey = (typeof ASSISTANT_STAGES)[number];
+
+/** B1: Monatskonto je Organisation in der Konsole (gemessene Credits und Einkauf nur hier). */
+export type AdminAssistantUsageRow = {
+  id: string; name: string; quota: number; used: number; reserved: number; measured: number; cost_chf: number; questions: number; free: number;
+};
 
 export type AdminAssistantOverview = {
   provider: { name: string | null; host: string | null; key_set: boolean; configured: boolean };
@@ -58,8 +79,13 @@ export type AdminAssistantOverview = {
   user_per_minute: number;
   max_question_chars: number;
   global_per_minute: number;
-  models: { R: AssistantStage; S: AssistantStage };
+  models: Record<AssistantStageKey, AssistantStage>;
+  models_fallback: boolean;
   updated_at: string | null;
+  paused_reason: "manual" | "budget" | null;
+  help_per_day: number;
+  budget: { month: string; budget_chf: number | null; cost_chf: number; percent: number | null; reached: boolean };
+  usage_month: AdminAssistantUsageRow[];
   metrics: {
     tenants_enabled: number; tenants_pilot: number; tenants_with_feature: number; questions_today: number; questions_month: number;
     credits_month: number; tokens_in_month: number; tokens_out_month: number; errors_24h: number; questions_24h: number;
@@ -73,7 +99,26 @@ export type AdminAssistantOverview = {
   tenants: { id: string; name: string; enabled: boolean; pilot: boolean; questions: number; credits: number }[];
 };
 
-export type AssistantTenantSettings = { enabled: boolean; offer_reason: string | null; paused: boolean; provider: string | null };
+/** B1: Verbrauch der Organisation in «Fragen» (keine Aufschlüsselung je Person). */
+export type AssistantTenantUsage = {
+  month: string;
+  quota: number;
+  used: number;
+  reserved: number;
+  remaining: number;
+  questions: { help: number; data: number; deep: number; free: number };
+  history: { month: string; used: number; questions: number }[];
+};
+
+export type AssistantTenantSettings = {
+  enabled: boolean;
+  offer_reason: string | null;
+  paused: boolean;
+  provider: string | null;
+  usage: AssistantTenantUsage;
+  tariffs: { S: number; M: number; L: number };
+  help_per_day: number;
+};
 
 export function askAssistant(question: string, area: string, locale: string, signal?: AbortSignal): Promise<AssistantAnswer> {
   return browserApiFetch<AssistantAnswer>(ASSISTANT_API.ask, { method: "POST", body: JSON.stringify({ question, area, locale }), signal });

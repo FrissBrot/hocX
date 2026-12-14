@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import re
 import secrets
 import time
@@ -31,7 +32,7 @@ from typing import Any
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.assistant import knowledge, provider, settings_service
+from app.assistant import credits, knowledge, provider, settings_service
 from app.assistant.provider import ChatRequest, ChatResult, ProviderError
 from app.core.config import settings
 from app.core.rate_limit import enforce_rate_limit, within_limit
@@ -121,7 +122,7 @@ ANSWER_SYSTEM = (
 
 @dataclass
 class AskResult:
-    kind: str  # answer | no_source | refused | greeting | data_later
+    kind: str  # answer | no_source | refused | greeting | data_later | data_paused
     question_id: uuid.UUID | None
     language: str
     text: str = ""
@@ -129,6 +130,9 @@ class AskResult:
     target: dict | None = None
     access: dict | None = None
     suggestions: list[dict] = field(default_factory=list)
+    # B1: fester Hinweis zur Abrechnung, z. B. ``deep_quota`` («Gründlicher» nicht möglich, Kontingent
+    # reicht nicht - die Antwort bleibt auf der Standardstufe)
+    notice: str | None = None
 
 
 class QuestionInvalid(Exception):
@@ -137,6 +141,14 @@ class QuestionInvalid(Exception):
     def __init__(self, code: str) -> None:
         super().__init__(code)
         self.code = code
+
+
+class QuotaExhausted(Exception):
+    """Kontingent leer und Tageslimit der Person für Hilfe-Fragen erreicht (B1)."""
+
+    def __init__(self, reason: str = "daily_limit") -> None:
+        super().__init__(reason)
+        self.reason = reason
 
 
 class AssistantUnavailable(Exception):
@@ -151,13 +163,49 @@ class _Usage:
     tokens_out: int = 0
     credits: int = 0
     model: str | None = None
+    # B1: gemessen über alle Stufen inkl. Einordnung (intern) und Einkauf in Mikrofranken
+    measured: int = 0
+    cost_uchf: int = 0
 
     def add(self, stage: settings_service.StageModel, result: ChatResult, *, counts: bool) -> None:
         self.tokens_in += result.tokens_in
         self.tokens_out += result.tokens_out
         self.model = result.model
+        value = settings_service.credits(stage, result.tokens_in, result.tokens_out)
+        self.measured += value
+        self.cost_uchf += math.ceil(round(result.tokens_in * stage.price_in + result.tokens_out * stage.price_out, 6))
         if counts:
-            self.credits += settings_service.credits(stage, result.tokens_in, result.tokens_out)
+            self.credits += value
+
+
+@dataclass
+class _Account:
+    """Reservierung einer Frage (B1). ``hold`` None + ``free`` = Kontingent leer, Hilfe ohne
+    Abbuchung im Tageslimit."""
+
+    tenant_id: int
+    quota: int
+    tariff: int
+    hold: uuid.UUID | None = None
+    free: bool = False
+    done: bool = False
+    kind: str = "help"
+
+    def close(self, db: Session, usage: _Usage, *, kind: str, charge: bool) -> None:
+        """Abrechnen (Antwort mit Quelle) oder freigeben, Monatskonto nachführen. Einmal je Frage."""
+        if self.done:
+            return
+        self.done = True
+        booked = False
+        if self.hold is not None:
+            if charge:
+                booked = credits.settle(db, self.tenant_id, self.hold, charge=self.tariff) is not None
+            else:
+                credits.release(db, self.tenant_id, self.hold)
+        counted = (self.kind if self.kind != "help" else kind) if charge else "none"
+        credits.record_usage(db, self.tenant_id, kind=counted, free=charge and not booked,
+                             measured=credits.Measured(tokens_in=usage.tokens_in, tokens_out=usage.tokens_out,
+                                                       credits=usage.measured, cost_uchf=usage.cost_uchf))
 
 
 def _busy() -> HTTPException:
@@ -236,6 +284,37 @@ def _record(db: Session, user: CurrentUser, *, area: str, path: str, outcome: st
     return row.public_id
 
 
+def escalate_deep(db: Session, account: _Account, models: settings_service.ModelTable) -> bool:
+    """«Gründlicher» automatisch (Entscheid 14.12. Frage 5, A2): vor dem Hochstufen auf Stufe L die
+    Reservierung auf deren Tarif aufstocken. False = Kontingent reicht nicht (oder Frage läuft ohne
+    Abbuchung): nicht hochstufen, die Antwort trägt ``notice="deep_quota"``. Bei Erfolg gilt der
+    Tarif von L für die Abrechnung."""
+    if account.hold is None or account.done:
+        return False
+    if not credits.upgrade(db, account.tenant_id, account.hold, stage="L", amount=models.L.tariff, quota_value=account.quota):
+        return False
+    account.tariff = models.L.tariff
+    account.kind = "deep"
+    return True
+
+
+def _open_account(db: Session, user: CurrentUser, platform: settings_service.Platform) -> _Account:
+    """Reservierung vor dem ersten Modellaufruf (Tarif Hilfe = Stufe S). Reicht das Kontingent nicht,
+    läuft die Hilfe-Frage ohne Abbuchung weiter, solange die Person ihr Tageslimit nicht erreicht hat
+    (Entscheid 14.12. Frage 9). Die Reservierung wird sofort festgeschrieben."""
+    tenant_id = user.current_tenant_id
+    quota_value = credits.quota(db, tenant_id)
+    tariff = platform.models.S.tariff
+    account = _Account(tenant_id=tenant_id, quota=quota_value, tariff=tariff)
+    if tariff > 0:
+        account.hold = credits.reserve(db, tenant_id, stage="S", amount=tariff, quota_value=quota_value)
+        if account.hold is None:
+            if credits.help_used_today(db, tenant_id, user.user_id) >= platform.help_per_day:
+                raise QuotaExhausted("daily_limit")
+            account.free = True
+    return account
+
+
 def ask(db: Session, user: CurrentUser, *, question: str, area: str, locale: str) -> AskResult:
     started = time.monotonic()
     platform = settings_service.platform(db)
@@ -252,7 +331,7 @@ def ask(db: Session, user: CurrentUser, *, question: str, area: str, locale: str
     lang = locale if locale in LANGS else "de"
     enforce_rate_limit(f"assistant_user:{user.user_id}", limit=platform.user_per_minute, period_seconds=60)
     # Eine Organisation darf höchstens einen Drittel der gemeinsamen Grenze belegen (sonst blockierten
-    # wenige Konten den Assistenten für alle). Ein Kontingent in Credits folgt mit B (1.17).
+    # wenige Konten den Assistenten für alle). Das Kontingent in «Fragen» prüft _open_account (B1).
     tenant_share = max(2, settings.assistant_global_requests_per_minute // 3)
     if not within_limit(f"assistant_tenant:{user.current_tenant_id}", limit=tenant_share, period_seconds=60):
         raise _busy()
@@ -263,6 +342,29 @@ def ask(db: Session, user: CurrentUser, *, question: str, area: str, locale: str
         question_id = _record(db, user, area=area, path="rule", outcome="greeting", usage=usage, started=started)
         return AskResult(kind="greeting", question_id=question_id, language=lang)
 
+    account = _open_account(db, user, platform)
+    try:
+        return _answer(db, user, account, usage, platform, question=question, area=area, lang=lang, started=started)
+    except ProviderError:
+        raise  # in _answer abgeschlossen und festgeschrieben
+    except Exception:
+        # Jeder andere Abbruch nach der Reservierung (u. a. _busy() bei globaler Grenze/Drosselung):
+        # Reservierung freigeben und den gemessenen Einkauf der bereits gelaufenen Aufrufe buchen,
+        # sonst blockiert der Halt das Kontingent bis zum Job und das Monatsbudget zählt zu wenig.
+        db.rollback()
+        account.done = False
+        usage.credits = 0
+        try:
+            account.close(db, usage, kind="help", charge=False)
+            db.commit()
+        except Exception:  # noqa: BLE001 - Freigabe best effort, der Job räumt nach 15 Minuten auf
+            _logger.exception("assistant: Reservierung nach Abbruch nicht freigegeben")
+            db.rollback()
+        raise
+
+
+def _answer(db: Session, user: CurrentUser, account: _Account, usage: _Usage, platform: settings_service.Platform,
+            *, question: str, area: str, lang: str, started: float) -> AskResult:
     models = platform.models
     try:
         # Schicht 1: Einordnung
@@ -274,15 +376,20 @@ def ask(db: Session, user: CurrentUser, *, question: str, area: str, locale: str
         lang = data.get("language") if data.get("language") in LANGS else lang
         search_de = str(data.get("search_de") or "")[:160]
         if path == "greeting":
+            account.close(db, usage, kind="help", charge=False)
             question_id = _record(db, user, area=area, path=path, outcome="greeting", usage=usage, started=started)
             return AskResult(kind="greeting", question_id=question_id, language=lang)
         if path == "off_topic" and data.get("confidence") == "high":
+            account.close(db, usage, kind="help", charge=False)
             question_id = _record(db, user, area=area, path=path, outcome="refused", usage=usage, started=started)
             return AskResult(kind="refused", question_id=question_id, language=lang)
         located = knowledge.ui_locate(user, f"{question} {search_de}", lang)
         if path == "data":
+            # Hilfe-Reservierung verfällt; Datenfragen pausieren bei leerem Kontingent (Tarif Stufe M)
+            account.close(db, usage, kind="data", charge=False)
+            allowed = credits.data_allowed(db, account.tenant_id, models.M.tariff, account.quota)
             question_id = _record(db, user, area=area, path=path, outcome="data_later", usage=usage, started=started)
-            return AskResult(kind="data_later", question_id=question_id, language=lang,
+            return AskResult(kind="data_later" if allowed else "data_paused", question_id=question_id, language=lang,
                              suggestions=[knowledge.target(entry, lang) for entry in located.allowed[:3]])
         if path in ("off_topic", "unclear"):
             path = "help"  # im Zweifel durchlassen; die Quellenpflicht fängt Fremdfragen ab
@@ -291,6 +398,7 @@ def ask(db: Session, user: CurrentUser, *, question: str, area: str, locale: str
         hits = knowledge.docs_search(f"{search_de} {question}", limit=5)
         blocked = located.blocked if path == "access" or not located.allowed else []
         if not hits and not located.allowed and not blocked:
+            account.close(db, usage, kind="help", charge=False)
             question_id = _record(db, user, area=area, path=path, outcome="no_source", usage=usage, started=started)
             return AskResult(kind="no_source", question_id=question_id, language=lang)
         parts = ["HILFE-AUSZÜGE:"]
@@ -314,6 +422,7 @@ def ask(db: Session, user: CurrentUser, *, question: str, area: str, locale: str
         result = _json(answer)
     except ProviderError as exc:
         usage.credits = 0
+        account.close(db, usage, kind="help", charge=False)
         _record(db, user, area=area, path="unclear", outcome="error", usage=usage, started=started, error_code=exc.code)
         db.commit()
         raise
@@ -332,9 +441,11 @@ def ask(db: Session, user: CurrentUser, *, question: str, area: str, locale: str
     if not found:
         # Quellenpflicht: ohne Beleg keine Modellantwort; nichts gefunden zählt nicht zum Kontingent
         usage.credits = 0
+        account.close(db, usage, kind="help", charge=False)
         question_id = _record(db, user, area=area, path=path, outcome="no_source", usage=usage, started=started)
         return AskResult(kind="no_source", question_id=question_id, language=lang, access=access,
                          suggestions=[knowledge.target(entry, lang) for entry in located.allowed[:3]])
+    account.close(db, usage, kind="help", charge=True)
     question_id = _record(db, user, area=area, path=path, outcome="answered", usage=usage, started=started)
     return AskResult(kind="answer", question_id=question_id, language=lang, text=text, sources=sources, target=target,
                      access=access)
