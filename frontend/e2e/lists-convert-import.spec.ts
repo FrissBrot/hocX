@@ -76,13 +76,13 @@ test("Listen: Text-Spalte mit Vorschau umwandeln, Unpassende leeren", async ({ p
 
     // Rückfrage: zuerst Abbrechen -> nichts geändert
     await dialog.getByRole("button", { name: "Speichern" }).click();
-    const confirm = page.getByRole("dialog", { name: "Spalte umwandeln" });
+    const confirm = page.getByRole("alertdialog", { name: "Spalte umwandeln" });
     await expect(confirm).toContainText("1 von 3 Werten passen nicht und werden geleert");
     await confirm.getByRole("button", { name: "Abbrechen" }).click();
     expect((await entriesOf(page, definition.id))[1].values[key.Notiz]).toEqual({ text_value: "viel" });
 
     await dialog.getByRole("button", { name: "Speichern" }).click();
-    await page.getByRole("dialog", { name: "Spalte umwandeln" }).getByRole("button", { name: "Umwandeln und Unpassende leeren" }).click();
+    await page.getByRole("alertdialog", { name: "Spalte umwandeln" }).getByRole("button", { name: "Umwandeln und Unpassende leeren" }).click();
     await expect(dialog).toBeHidden();
     const entries = await entriesOf(page, definition.id);
     expect(entries.map((entry) => Number(entry.values[key.Menge]?.number_value))).toEqual([12, 3.5, 1200]);
@@ -97,7 +97,7 @@ test("Listen: Text-Spalte mit Vorschau umwandeln, Unpassende leeren", async ({ p
     await page.getByRole("menuitemradio", { name: /Freier Text/ }).click();
     await expect(dialog.getByText("3 Werte passen")).toBeVisible();
     await dialog.getByRole("button", { name: "Speichern" }).click();
-    await page.getByRole("dialog", { name: "Spalte umwandeln" }).getByRole("button", { name: "Umwandeln", exact: true }).click();
+    await page.getByRole("alertdialog", { name: "Spalte umwandeln" }).getByRole("button", { name: "Umwandeln", exact: true }).click();
     await expect(dialog).toBeHidden();
     expect((await entriesOf(page, definition.id))[2].values[key.Menge]).toEqual({ text_value: "1’200" });
   } finally {
@@ -127,7 +127,7 @@ test("Listen: Import mit Feldtypen, Pflicht und Fehlerzeilen-Download", async ({
     await expect(dialog.getByText("1 Zeile ohne Pflichtwert wird ausgelassen")).toBeVisible();
     await expect(dialog.getByText("Keine Zahl – bleibt leer")).toBeVisible();
     await expect(dialog.getByText("Neue Option")).toBeVisible();
-    await expect(dialog.getByText("Ausgelassen")).toBeVisible();
+    await expect(dialog.getByText("Ausgelassen", { exact: true })).toBeVisible();
     await page.screenshot({ path: "test-results/lists-import-errors-light-1440.png" });
 
     const download = page.waitForEvent("download");
