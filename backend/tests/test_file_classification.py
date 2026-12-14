@@ -327,3 +327,26 @@ def test_trash_hides_files_above_the_clearance(db):
     assert trashed == [photo.public_id]
     assert photo.public_id not in {entry.stored_file.public_id for entry in file_trash_service.list_trash(db, writer)}
     assert photo.public_id in {entry.stored_file.public_id for entry in file_trash_service.list_trash(db, admin)}
+
+
+def test_pending_invitation_disappears_when_the_album_is_raised_to_confidential(db):
+    """Bug-Bounty 1.16: eine offene Einladung nannte dem Partner den Namen eines danach
+    hochgestuften Albums, und Annehmen begründete Freigabe und Trust."""
+    from app.schemas.files import AlbumShareRespond
+
+    owner, partner = make_tenant(db), make_tenant(db)
+    album = _album(db, owner.id, "Disziplinarfall Meier")
+    photo_album_share_service.invite(db, album, target_tenant_id=partner.id, invited_by=None)
+    partner_admin = make_current_user(partner.id, role="admin")
+    assert [row.album_name for row in files_routes.list_album_share_requests(db, partner_admin)] == ["Disziplinarfall Meier"]
+
+    album.classification = CONFIDENTIAL
+    db.flush()
+    assert files_routes.list_album_share_requests(db, partner_admin) == []
+    with pytest.raises(HTTPException) as refused:
+        files_routes.respond_album_share(album.id, AlbumShareRespond(accept=True), db, partner_admin)
+    assert refused.value.status_code == 404
+    assert db.get(PhotoAlbumTenantShare, {"album_id": album.id, "tenant_id": partner.id}).status == "pending"
+    # Ablehnen bleibt möglich, damit keine Einladung hängen bleibt
+    files_routes.respond_album_share(album.id, AlbumShareRespond(accept=False), db, partner_admin)
+    assert db.get(PhotoAlbumTenantShare, {"album_id": album.id, "tenant_id": partner.id}).status == "declined"
