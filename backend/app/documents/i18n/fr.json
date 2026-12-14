@@ -1129,6 +1129,10 @@
     "templateFile": "evenements-modele-import",
     "yes": "oui"
   },
+  "fieldValue": {
+    "no": "Non",
+    "yes": "Oui"
+  },
   "fineRefundTransaction": "Remboursement : {text}",
   "fineStatus": {
     "collected": "Encaissé",
@@ -1204,7 +1208,11 @@
   },
   "listImport": {
     "placeholder": {
+      "boolean": "x",
+      "choice": "Option",
+      "date": "JJ.MM.AAAA",
       "event": "JJ.MM.AAAA – Titre",
+      "number": "12.5",
       "participant": "Prénom Nom",
       "participants": "Prénom Nom; Prénom Nom",
       "text": "Texte"

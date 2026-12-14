@@ -1129,6 +1129,10 @@
     "templateFile": "events-import-template",
     "yes": "yes"
   },
+  "fieldValue": {
+    "no": "No",
+    "yes": "Yes"
+  },
   "fineRefundTransaction": "Refund: {text}",
   "fineStatus": {
     "collected": "Collected",
@@ -1204,7 +1208,11 @@
   },
   "listImport": {
     "placeholder": {
+      "boolean": "x",
+      "choice": "Option",
+      "date": "DD.MM.YYYY",
       "event": "DD.MM.YYYY – Title",
+      "number": "12.5",
       "participant": "First Last",
       "participants": "First Last; First Last",
       "text": "Text"

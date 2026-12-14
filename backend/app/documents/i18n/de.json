@@ -1129,6 +1129,10 @@
     "templateFile": "termine-importvorlage",
     "yes": "ja"
   },
+  "fieldValue": {
+    "no": "Nein",
+    "yes": "Ja"
+  },
   "fineRefundTransaction": "Rückerstattung: {text}",
   "fineStatus": {
     "collected": "Kassiert",
@@ -1204,7 +1208,11 @@
   },
   "listImport": {
     "placeholder": {
+      "boolean": "x",
+      "choice": "Option",
+      "date": "TT.MM.JJJJ",
       "event": "TT.MM.JJJJ – Titel",
+      "number": "12.5",
       "participant": "Vorname Nachname",
       "participants": "Vorname Nachname; Vorname Nachname",
       "text": "Text"
