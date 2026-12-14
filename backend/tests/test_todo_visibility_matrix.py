@@ -240,7 +240,9 @@ def test_claude_connector_uses_the_same_rule(db, org):
         config = SimpleNamespace(todos=SimpleNamespace(has_release=lambda: True, only_mine=False, only_open=False, tags_any=[]))
         from app.services.content_access import clearance_for
 
-        return SimpleNamespace(config=config, user=user, tenant_id=user.current_tenant_id, area_denial=lambda area: None,
+        # Werkzeug-Kontext (1.17, T0): Quellen lesen die Filter über filters(bereich)
+        return SimpleNamespace(config=config, filters=lambda area: getattr(config, area, None), user=user,
+                               tenant_id=user.current_tenant_id, area_denial=lambda area: None,
                                clearance=clearance_for(user, "connector"))
 
     for person in ("anna", "cleo", "emil", "admin"):
