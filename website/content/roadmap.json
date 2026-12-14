@@ -21,7 +21,8 @@
         "fr": "Colonnes nombre, date, choix et oui/non, ainsi que champs obligatoires – également reconnus lors de l’import depuis Excel.",
         "it": "Colonne numero, data, scelta e sì/no, più campi obbligatori – riconosciuti anche nell’importazione da Excel."
       },
-      "target_version": "1.17"
+      "target_version": "1.17",
+      "progress": "design"
     },
     {
       "id": "termin-im-protokoll-anlegen",
@@ -40,7 +41,8 @@
         "fr": "Les nouveaux rendez-vous se créent dans le procès-verbal, sans passer par le calendrier.",
         "it": "I nuovi appuntamenti si creano nel verbale, senza passare dal calendario."
       },
-      "target_version": "1.17"
+      "target_version": "1.17",
+      "progress": "design"
     },
     {
       "id": "lesekreise-aus-matrix",
@@ -59,7 +61,8 @@
         "fr": "Qui peut lire un procès-verbal peut aussi découler d’une matrice – par exemple la répartition des charges.",
         "it": "Chi può leggere un verbale può derivare anche da una matrice – ad esempio dalla ripartizione delle cariche."
       },
-      "target_version": "1.17"
+      "target_version": "1.17",
+      "progress": "design"
     },
     {
       "id": "versand-einladung-protokoll",
