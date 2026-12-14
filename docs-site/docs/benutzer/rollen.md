@@ -285,7 +285,8 @@ hat):
 
 - Im Dialog eines Lesekreises schaltet **Personen aus einer Liste oder Matrix übernehmen** den
   Abschnitt **Mitglieder aus Liste oder Matrix** ein; bei **Liste** folgen **Liste**, **Personenspalte** und optional **Nur Einträge mit**
-  (eine Textspalte) samt **Wert**. Darunter zeigt hocX, was die Bindung heute ergibt («ergibt heute
+  samt **Wert** (Textspalte), **Option** (Auswahl-Spalte) oder **Wert** «Ja»/«Nein» (Ja/Nein-Spalte).
+  Eine Option ist an sich selbst gebunden, nicht an ihren Text: Umbenennen ändert nichts. Darunter zeigt hocX, was die Bindung heute ergibt («ergibt heute
   7 Personen · 2 ohne Leserecht · 1 ohne Login») und wie viele Personen die Liste bearbeiten und
   damit den Lesekreis verändern können. **Speichern** bindet die Liste.
 - Die Personen aus der Liste stehen im Dialog unter **Personen aus der Liste**, markiert mit
@@ -319,6 +320,13 @@ Regeln:
   Änderungen und der Import aus einer Datei in eine gebundene Liste sind Sache der Verwaltenden.
 - Eine gebundene Liste lässt sich nicht löschen; die Spalten, aus denen die Mitglieder kommen,
   lassen sich weder löschen noch im Typ ändern. Zuerst die Bindung lösen.
+- Fällt die gefilterte Option weg (in der Liste entfernt): Werden ihre Einträge **auf eine andere
+  Option umgehängt**, zieht der Lesekreis mit und filtert danach diese Option. Werden die Werte
+  **geleert** (oder war die Option unbenutzt), bleibt der Lesekreis mit seinen letzten Mitgliedern
+  stehen und zeigt «Die gefilterte Option gibt es nicht mehr – Abgleich ruht, die letzten Mitglieder
+  bleiben. Filter neu wählen.» – er wird nie still geleert. Beides steht im **Verlauf**. Wer ohne
+  «Lesekreise verwalten» Optionen umhängt, unterliegt denselben Schutzregeln wie bei einer
+  Eintragsänderung.
 - Von Hand gewählte Personen gehen vor: Steht eine Person sowohl von Hand als auch aus der Liste im
   Lesekreis, gilt der Eintrag von Hand.
 - Personen **ohne Login** oder ohne «Sitzungen ansehen» werden als Mitglied geführt und markiert. Sie

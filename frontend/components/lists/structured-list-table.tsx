@@ -6,7 +6,7 @@ import { useParticipantNameSource } from "@/contexts/participant-directory-conte
 import { Fragment, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
-import { hasPersonColumn, labelColumnOf, responsibleColumnOf } from "@/lib/lists/list-display";
+import { hasPersonColumn, labelColumnOf, matchesRowFilter, responsibleColumnOf, type ListRowFilter } from "@/lib/lists/list-display";
 import { ListValueTypeIcon } from "@/components/lists/list-value-type-icon";
 import { Badge } from "@/components/ui/badge";
 import { useFieldEditors } from "@/components/lists/use-field-editors";
@@ -74,8 +74,8 @@ type StructuredListTableProps = {
   protocolView?: { highlightEmpty?: boolean };
   /** Darstellung «Tabelle» im Protokoll (1.13): leere Zellen der Nur-Lesen-Ansicht hervorheben. */
   highlightEmptyCells?: boolean;
-  /** Nur Zeilen zeigen, deren Wert in `column` den Text enthält (Block-Option der Vorlage). */
-  rowFilter?: { column: StructuredListColumnKey; text: string } | null;
+  /** Filter des Blocks (Vorlage/Protokoll): Text enthält, Option, Ja/Nein (lib/lists/list-display.ts). */
+  rowFilter?: ListRowFilter | null;
   heading?: ReactNode;
   headingActions?: ReactNode;
   emptyMessage?: string;
@@ -681,11 +681,11 @@ export function StructuredListTable({
     const manualCompare = (left: StructuredListEntry, right: StructuredListEntry) =>
       (left.sort_index - right.sort_index) || compareIsoDate(left.created_at, right.created_at);
 
-    const filterText = rowFilter?.text.trim().toLowerCase() ?? "";
     const filterColumn = rowFilter && knownColumn(rowFilter.column) ? rowFilter.column : "";
     return entries
       .filter((entry) => !visibleEntryIds || visibleEntryIds.includes(entry.id))
-      .filter((entry) => !filterText || !filterColumn || entrySortText(entry, filterColumn).toLowerCase().includes(filterText))
+      .filter((entry) => !rowFilter || !filterColumn
+        || matchesRowFilter(rowFilter, fieldOf(filterColumn).value_type, rowValue(entry, filterColumn), () => entrySortText(entry, filterColumn)))
       .sort((left, right) => {
       if (activeSortBy && hasTypedSort(fieldOf(activeSortBy).value_type)) {
         const compared = compareTypedEntries(left, right, activeSortBy, sortDirection);

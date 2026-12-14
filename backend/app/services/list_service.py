@@ -362,7 +362,9 @@ class ListService:
         # Neue Pflichtspalte: erlaubt, Bestand wird markiert (Antwort nennt missing_count)
         return self._definition_read(definition, db=db)
 
-    def update_column(self, db: Session, definition: ListDefinition, column: ListColumn, payload: ListColumnUpdate) -> ListDefinitionRead:
+    def update_column(
+        self, db: Session, definition: ListDefinition, column: ListColumn, payload: ListColumnUpdate, *, actor: Any = None,
+    ) -> ListDefinitionRead:
         values = payload.model_dump(exclude_unset=True, exclude_none=True)
         values.pop("option_moves", None)
         if "title" in values:
@@ -382,7 +384,7 @@ class ListService:
             if not type_changed and new_type == field_values.CHOICE:
                 self._resolve_removed_options(
                     db, definition, column, previous or {}, settings["config_json"], payload.option_moves or {},
-                    required=bool(settings.get("is_required", column.is_required)),
+                    required=bool(settings.get("is_required", column.is_required)), actor=actor,
                 )
             if settings["config_json"] != (column.config_json or {}) or type_changed:
                 values["config_json"] = settings["config_json"]
@@ -408,7 +410,7 @@ class ListService:
 
     def _resolve_removed_options(
         self, db: Session, definition: ListDefinition, column: ListColumn, previous: dict, current: dict,
-        moves: dict[str, str | None], *, required: bool,
+        moves: dict[str, str | None], *, required: bool, actor: Any = None,
     ) -> None:
         """Wegfallende Optionen (Entscheid F6): unbenutzte fallen still weg; benutzte brauchen einen
         Eintrag in ``moves`` (Ziel-Option = umhängen, null = Werte leeren), sonst 409 mit Anzahl.
@@ -445,6 +447,8 @@ class ListService:
                 update(ListEntry).where(ListEntry.list_definition_id == definition.id, chosen)
                 .values(values_json=replacement).execution_options(synchronize_session=False)
             )
+        # Lesekreise mit Filter auf eine wegfallende Option: Bindung umhängen oder «Quelle fehlt» (L3)
+        circle_source_service.options_changed(db, actor, definition, column, removed=removed, moves=moves, new_config=current)
 
     def delete_column(self, db: Session, definition: ListDefinition, column: ListColumn) -> ListDefinitionRead:
         if len(definition.columns) <= 1:

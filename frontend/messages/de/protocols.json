@@ -496,7 +496,13 @@
         "filterColumn": "Filter: Spalte",
         "filterText": "enthält",
         "highlightEmpty": "Leere Felder hervorheben",
-        "entriesLive": "Einträge ändern sich in der Liste selbst – für alle Protokolle und unter «Listen»."
+        "entriesLive": "Einträge ändern sich in der Liste selbst – für alle Protokolle und unter «Listen».",
+        "filterOption": "Option",
+        "filterBool": "Wert",
+        "filterAll": "Alle",
+        "filterYes": "Nur Ja",
+        "filterNo": "Nur Nein",
+        "showTotals": "Summe anzeigen"
       },
       "link": {
         "eventTitle": "Termin verknüpfen",

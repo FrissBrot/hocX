@@ -21,6 +21,19 @@ def _clean_filter(value: str | None) -> str | None:
     return value or None
 
 
+# ID einer Auswahl-Option (field_values.OPTION_ID_PATTERN)
+_OPTION_ID = r"^[A-Za-z0-9_-]{4,32}$"
+
+
+def _check_filter(filter_column: str | None, *values: object) -> None:
+    """Filter: Spalte und genau ein Wert (Text, Option oder Ja/Nein) - oder gar nichts."""
+    given = sum(value is not None for value in values)
+    if filter_column is None and given:
+        raise ValueError("Filterwert nur mit filter_column")
+    if filter_column is not None and given != 1:
+        raise ValueError("filter_column braucht genau einen Filterwert (filter_value, filter_option_id oder filter_bool)")
+
+
 class CircleSourceBind(BaseModel):
     """Ein Kreis ← Personenspalte einer Liste, optional nur Einträge mit «Spalte = Wert»."""
 
@@ -28,13 +41,15 @@ class CircleSourceBind(BaseModel):
     person_column: str = Field(min_length=1, max_length=64)
     filter_column: str | None = Field(default=None, max_length=64)
     filter_value: str | None = Field(default=None, max_length=200)
+    # Auswahl-Spalte: Option über ihre ID (1.17, L3); Ja/Nein-Spalte: true = «Ja», false = «Nein»
+    filter_option_id: str | None = Field(default=None, pattern=_OPTION_ID)
+    filter_bool: bool | None = None
 
     _filter = field_validator("filter_value")(_clean_filter)
 
     @model_validator(mode="after")
     def _filter_pair(self) -> "CircleSourceBind":
-        if (self.filter_column is None) != (self.filter_value is None):
-            raise ValueError("filter_column und filter_value nur zusammen")
+        _check_filter(self.filter_column, self.filter_value, self.filter_option_id, self.filter_bool)
         return self
 
 
@@ -54,6 +69,9 @@ class CircleSourcePreviewRequest(BaseModel):
     label_column: str | None = Field(default=None, max_length=64)
     filter_column: str | None = Field(default=None, max_length=64)
     filter_value: str | None = Field(default=None, max_length=200)
+    # Auswahl-Spalte: Option über ihre ID (1.17, L3); Ja/Nein-Spalte: true = «Ja», false = «Nein»
+    filter_option_id: str | None = Field(default=None, pattern=_OPTION_ID)
+    filter_bool: bool | None = None
     # Bestehenden Kreis neu binden: Vorschau zählt dessen von Hand gesetzte Personen nicht doppelt
     circle_id: uuid.UUID | None = None
 
@@ -61,8 +79,7 @@ class CircleSourcePreviewRequest(BaseModel):
 
     @model_validator(mode="after")
     def _filter_pair(self) -> "CircleSourcePreviewRequest":
-        if (self.filter_column is None) != (self.filter_value is None):
-            raise ValueError("filter_column und filter_value nur zusammen")
+        _check_filter(self.filter_column, self.filter_value, self.filter_option_id, self.filter_bool)
         return self
 
 
@@ -127,7 +144,12 @@ class CircleSourceRead(BaseModel):
     label_column: str | None = None
     filter_column: str | None = None
     filter_value: str | None = None
+    filter_option_id: str | None = None
+    filter_bool: bool | None = None
     missing: bool = False
+    # Gefilterte Option gibt es nicht mehr (gelöscht, Werte geleert): Abgleich ruht, Kreis behält
+    # seine letzten Mitglieder, bis die Bindung neu gesetzt wird (1.17, L3)
+    filter_missing: bool = False
     last_synced_at: datetime | None = None
     circles: list[CircleSourceCircleRef] = []
 

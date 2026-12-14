@@ -260,8 +260,14 @@ abgeschlossen ist (Recht «Sitzungen bearbeiten»). Alles gilt nur in diesem Pro
 - **Liste anzeigen:** eine Liste aus «Listen» wählen («Neue Liste unter «Listen» anlegen», falls sie
   fehlt). In den Einstellungen: **Liste**, **Darstellung** (Automatisch, Tabelle, Zuordnung),
   **Spalten** (ein-/ausschalten, sortieren), **Gruppieren nach**, **Sortieren nach**, **Filter:
-  Spalte** mit «enthält» und **Leere Felder hervorheben**. Einträge ändern sich in der Liste selbst –
-  für alle Protokolle und unter «Listen».
+  Spalte** mit «enthält» (bei einer Auswahl-Spalte stattdessen **Option**, bei Ja/Nein **Wert** mit
+  «Nur Ja» bzw. «Nur Nein»), **Leere Felder hervorheben** und – wenn die Liste Zahl-Spalten hat –
+  **Summe anzeigen** (Summenzeile je Zahl-Spalte im Protokoll und im PDF, bei Gruppierung im PDF
+  die Summe je Gruppe). Zahlen stehen rechtsbündig im Schweizer Format, Ja/Nein als Haken; Sortieren
+  folgt dem Typ (Zahlen der Grösse nach, Datum chronologisch, Auswahl in der Reihenfolge der
+  Optionen). Einträge ändern sich in der Liste selbst – für alle Protokolle und unter «Listen». Ein
+  abgeschlossenes Protokoll zeigt die Optionstexte vom Abschluss, auch wenn sie später umbenannt
+  werden.
 - **Sortieren:** am Griff **⋮⋮** ziehen; mit der Tastatur den Griff ansteuern und **Alt+Pfeil
   hoch/runter** drücken, oder im Menü «Nach oben»/«Nach unten».
 - **Block-Aktionen:** das Menü «⋮» rechts am Block bietet **Einstellungen**, **Titel ändern** (bzw.

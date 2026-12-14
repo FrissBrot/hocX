@@ -13,7 +13,8 @@ import { useEventFieldConfig } from "@/lib/hooks/use-event-field-config";
 import { blockKind, type EventLinkField, isEditorBlockType } from "@/lib/protocol/block-kind";
 import { eventLinkFields } from "@/lib/protocol/event-link-fields";
 import { formatShortWeekdayDate } from "@/lib/utils/format";
-import type { EventSummary, ParticipantSummary, ProtocolElement, StructuredListDefinition } from "@/types/api";
+import { optionsOf } from "@/lib/fields/field-values";
+import type { EventSummary, ListColumn, ParticipantSummary, ProtocolElement, StructuredListDefinition } from "@/types/api";
 
 // Einstellungen eines Blocks im Protokoll-Editor (1.16). Wird erst beim Öffnen nachgeladen
 // (import() im Editor, Budget der Protokollseite). Jede Änderung speichert sofort (API PATCH
@@ -414,13 +415,14 @@ function ListSettings({
   const t = useTranslations("protocols.editor.blocks");
   const snapshot = asRecord(config.list_snapshot);
   const definition = lists.find((list) => list.id === listId);
-  const columns = (Array.isArray(snapshot.columns) ? snapshot.columns : definition?.columns ?? []) as { id: string; title: string }[];
+  const columns = (Array.isArray(snapshot.columns) ? snapshot.columns : definition?.columns ?? []) as ListColumn[];
   const visible = Array.isArray(config.linked_list_visible_columns) ? (config.linked_list_visible_columns as string[]) : null;
   const ordered = visible
-    ? [...visible.map((id) => columns.find((column) => column.id === id)).filter((column): column is { id: string; title: string } => Boolean(column)), ...columns.filter((column) => !visible.includes(column.id))]
+    ? [...visible.map((id) => columns.find((column) => column.id === id)).filter((column): column is ListColumn => Boolean(column)), ...columns.filter((column) => !visible.includes(column.id))]
     : columns;
   const isShown = (id: string) => !visible || visible.includes(id);
   const [filterText, setFilterText] = useState(String(config.linked_list_filter_text ?? ""));
+  const filterColumn = columns.find((column) => column.id === config.linked_list_filter_column);
   const display = (patch: Record<string, unknown>) => void onSave({ list_display: patch });
 
   function setVisible(next: string[]) {
@@ -505,26 +507,57 @@ function ListSettings({
         <div className="two-col">
           <label className="field-stack">
             <span className="field-label">{t("list.filterColumn")}</span>
-            <Select value={String(config.linked_list_filter_column ?? "")} onChange={(e) => display({ filter_column: e.target.value || null })}>
+            <Select
+              value={String(config.linked_list_filter_column ?? "")}
+              onChange={(e) => { setFilterText(""); display({ filter_column: e.target.value || null, filter_text: null, filter_option_id: null, filter_bool: null }); }}
+            >
               <option value="">{t("list.none")}</option>
               {columns.map((column) => <option key={column.id} value={column.id}>{column.title}</option>)}
             </Select>
           </label>
-          <label className="field-stack">
-            <span className="field-label">{t("list.filterText")}</span>
-            <input
-              value={filterText}
-              maxLength={200}
-              disabled={!config.linked_list_filter_column}
-              onChange={(e) => setFilterText(e.target.value)}
-              onBlur={() => { if (filterText !== String(config.linked_list_filter_text ?? "")) display({ filter_text: filterText || null }); }}
-            />
-          </label>
+          {filterColumn?.value_type === "choice" ? (
+            <label className="field-stack">
+              <span className="field-label">{t("list.filterOption")}</span>
+              <Select value={String(config.linked_list_filter_option_id ?? "")} onChange={(e) => display({ filter_option_id: e.target.value || null })}>
+                <option value="">{t("list.filterAll")}</option>
+                {optionsOf(filterColumn).map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
+              </Select>
+            </label>
+          ) : filterColumn?.value_type === "boolean" ? (
+            <label className="field-stack">
+              <span className="field-label">{t("list.filterBool")}</span>
+              <Select
+                value={config.linked_list_filter_bool === true ? "yes" : config.linked_list_filter_bool === false ? "no" : ""}
+                onChange={(e) => display({ filter_bool: e.target.value ? e.target.value === "yes" : null })}
+              >
+                <option value="">{t("list.filterAll")}</option>
+                <option value="yes">{t("list.filterYes")}</option>
+                <option value="no">{t("list.filterNo")}</option>
+              </Select>
+            </label>
+          ) : (
+            <label className="field-stack">
+              <span className="field-label">{t("list.filterText")}</span>
+              <input
+                value={filterText}
+                maxLength={200}
+                disabled={!config.linked_list_filter_column}
+                onChange={(e) => setFilterText(e.target.value)}
+                onBlur={() => { if (filterText !== String(config.linked_list_filter_text ?? "")) display({ filter_text: filterText || null }); }}
+              />
+            </label>
+          )}
         </div>
         <label className="checkbox-row">
           <input type="checkbox" checked={config.linked_list_highlight_empty === true} onChange={(e) => display({ highlight_empty: e.target.checked })} />
           <span>{t("list.highlightEmpty")}</span>
         </label>
+        {columns.some((column) => column.value_type === "number") ? (
+          <label className="checkbox-row">
+            <input type="checkbox" checked={config.linked_list_show_totals === true} onChange={(e) => display({ show_totals: e.target.checked })} />
+            <span>{t("list.showTotals")}</span>
+          </label>
+        ) : null}
         <span className="field-help">{t("list.entriesLive")}</span>
       </fieldset>
     </>

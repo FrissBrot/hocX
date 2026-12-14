@@ -63,6 +63,7 @@ EVENT_FIELD_LABEL_MAX = 80
 LIST_SETTING_KEYS: tuple[str, ...] = (
     "linked_list_display", "linked_list_visible_columns", "linked_list_group_by", "linked_list_sort_by",
     "linked_list_sort_direction", "linked_list_filter_column", "linked_list_filter_text", "linked_list_highlight_empty",
+    "linked_list_filter_option_id", "linked_list_filter_bool", "linked_list_show_totals",
 )
 
 # Anzeige-Schalter der Terminliste (Spalten, vergangene grau, abgesagte …)

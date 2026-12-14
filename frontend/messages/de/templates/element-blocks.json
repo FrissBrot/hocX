@@ -102,7 +102,14 @@
       "highlightEmptyCells": "Offene hervorheben",
       "highlightEmptyCellsHelp": "Leere Zellen erscheinen im Protokoll und im PDF hervorgehoben.",
       "moreOptions": "Weitere Anzeigeoptionen",
-      "groupShowsTable": "Mit Gruppierung zeigt der Block im Protokoll eine Tabelle."
+      "groupShowsTable": "Mit Gruppierung zeigt der Block im Protokoll eine Tabelle.",
+      "filterOption": "… diese Option hat",
+      "filterBool": "… diesen Wert hat",
+      "filterAll": "Alle Zeilen",
+      "filterYes": "Ja",
+      "filterNo": "Nein",
+      "showTotals": "Summe anzeigen",
+      "showTotalsHelp": "Summenzeile je Zahlspalte im Protokoll und im PDF."
     },
     "eventField": {
       "title": "Titel",

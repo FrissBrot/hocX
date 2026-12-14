@@ -258,6 +258,8 @@ def _column_change(db: Session, user: CurrentUser, definition: ListDefinition, a
         db.rollback()
         raise HTTPException(status_code=400, detail="Spalte konnte nicht gespeichert werden") from exc
     _sync_after_entry_change(db, tenant_id=user.current_tenant_id, list_definition_id=definition.id)
+    # Umgehängte Auswahl-Werte wirken sofort auf gebundene Lesekreise (1.17, L3)
+    circle_source_service.after_list_change(db, user, definition, reason="column_changed")
     return result
 
 
@@ -284,7 +286,7 @@ def patch_column(
     require_permission(user, P.MEETINGS_EDIT)
     definition = _get_definition_or_404(db, list_definition_id, user)
     column = _get_column_or_404(definition, column_id)
-    return _column_change(db, user, definition, lambda: service.update_column(db, definition, column, payload))
+    return _column_change(db, user, definition, lambda: service.update_column(db, definition, column, payload, actor=user))
 
 
 @router.delete("/lists/{list_definition_id}/columns/{column_id}", response_model=ListDefinitionRead)
