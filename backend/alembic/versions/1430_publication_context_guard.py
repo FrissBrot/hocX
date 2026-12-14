@@ -30,14 +30,14 @@ Rekursion: die Trigger feuern nur auf Spalten der Stufe bzw. der Verknüpfung, d
 schreibt nur ``published_*``. Bestand: keine Datenänderung (den Bestand prüft der Job).
 
 Revision ID: 1430_publication_context_guard
-Revises: 1350_document_language_merge
+Revises: 1410_event_origin_protocol
 Create Date: 2026-12-14
 """
 
 from alembic import op
 
 revision = "1430_publication_context_guard"
-down_revision = "1350_document_language_merge"
+down_revision = "1410_event_origin_protocol"
 branch_labels = None
 depends_on = None
 
