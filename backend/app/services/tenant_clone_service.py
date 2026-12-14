@@ -861,6 +861,8 @@ class TenantCloneService:
                 # Anwesenheit (1.16): Einladungskreis im neuen Mandanten (ohne Gegenstück: Vorgabe)
                 "invitation_circle_id": getattr(self, "_circle_map", {}).get(row.invitation_circle_id) if row.invitation_circle_id else None,
                 "attendance_closed_by": participant_map.get(row.attendance_closed_by) if row.attendance_closed_by else None,
+                # Herkunft (1.17) zeigte auf ein Protokoll des Quell-Mandanten: im Klon leer
+                "origin_protocol_id": None,
             })
             db.add(new_row)
             db.flush()
@@ -930,8 +932,9 @@ class TenantCloneService:
                 continue
             definition = new_definitions.get(new_definition_id)
             types = {column.key: column.value_type for column in (definition.columns if definition else [])}
+            configs = {column.key: dict(column.config_json or {}) for column in (definition.columns if definition else [])}
             values = {
-                key: remap_list_value(types.get(key), value, participant_map, event_map)
+                key: remap_list_value(types.get(key), value, participant_map, event_map, config=configs.get(key))
                 for key, value in (row.values_json or {}).items() if key in types and isinstance(value, dict)
             }
             new_row = _copy_row(row, {

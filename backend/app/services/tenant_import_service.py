@@ -189,12 +189,18 @@ def validated_column_row(row: dict[str, Any]) -> dict[str, Any]:
     legacy_key = row.get("legacy_key")
     if legacy_key not in (None, *list_legacy_adapter.LEGACY_KEYS):
         raise ValueError("Invalid list column in import")
+    value_type = row.get("value_type") if row.get("value_type") in list_columns.VALUE_TYPES else "text"
+    # Einstellungen und Pflicht (1.17) streng über das Feldwerte-Modul: Allowlist der Schlüssel,
+    # Längen, Anzahl; Unpassendes fällt weg (ältere Exporte haben keine)
+    settings = list_columns.snapshot_settings({"value_type": value_type, "config_json": row.get("config_json"), "is_required": row.get("is_required") is True})
     return {
         "key": key,
         "title": str(row.get("title") or "")[:200],
-        "value_type": row.get("value_type") if row.get("value_type") in list_columns.VALUE_TYPES else "text",
+        "value_type": value_type,
         "sort_index": int(row.get("sort_index") or 0),
         "legacy_key": legacy_key,
+        "config_json": settings["config"],
+        "is_required": settings["required"],
     }
 
 
@@ -1425,6 +1431,8 @@ class TenantImportService:
                 # Anwesenheit (1.16, Format 12): Kreis im neuen Mandanten, ohne Gegenstück die Vorgabe
                 "invitation_circle_id": getattr(self, "_circle_map", {}).get(data["invitation_circle_id"]) if data.get("invitation_circle_id") else None,
                 "attendance_closed_by": None,
+                # Herkunft (1.17) zeigte auf ein Protokoll der Quelle: beim Import leer
+                "origin_protocol_id": None,
             })
             self.db.add(new_row)
             self.db.flush()
@@ -1488,7 +1496,7 @@ class TenantImportService:
             if row.get("id") is not None:
                 column_id_map[row["id"]] = column.id
             self._list_columns_by_old_definition.setdefault(row.get("list_definition_id"), []).append(
-                {"key": column.key, "value_type": column.value_type, "legacy_key": column.legacy_key, "id": column.id}
+                {"key": column.key, "value_type": column.value_type, "legacy_key": column.legacy_key, "id": column.id, "config_json": dict(column.config_json or {})}
             )
         for row in definition_rows:
             new_id = id_map.get(row["id"])
@@ -1514,8 +1522,9 @@ class TenantImportService:
             if new_definition_id is None:
                 continue
             types = {column["key"]: column["value_type"] for column in columns_by_definition.get(row["list_definition_id"], [])}
+            configs = {column["key"]: column.get("config_json") or {} for column in columns_by_definition.get(row["list_definition_id"], [])}
             values = {
-                key: remap_list_value(types.get(key), value, participant_map, event_map)
+                key: remap_list_value(types.get(key), value, participant_map, event_map, config=configs.get(key))
                 for key, value in (row.get("values_json") or {}).items() if key in types and isinstance(value, dict)
             }
             new_row = self._build(ListEntry, row, {

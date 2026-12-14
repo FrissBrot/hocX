@@ -110,6 +110,14 @@ class BlockOrderConflict(Exception):
         self.current = current
 
 
+def ensure_open_after_lock(protocol: Protocol) -> None:
+    """Status nach der Zeilensperre erneut prüfen: die Route prüft ihn vorher ohne Sperre. Lief ein
+    Abschluss gleichzeitig, wartet die Sperre auf ihn und sieht danach «abgeschlossen» - ohne diese
+    Prüfung entstünde der Block trotzdem im abgeschlossenen (signierten) Protokoll."""
+    if protocol.status == "abgeschlossen":
+        raise BlockError("protocol_closed", "Protocol is already abgeschlossen")
+
+
 def settings_keys(kind: str | None) -> tuple[str, ...]:
     return SETTINGS_KEYS.get(kind or "", _COMMON_SETTINGS)
 
@@ -233,7 +241,7 @@ class ProtocolBlockService:
         type_id = element_type_id_for_code(_KIND_TYPE_CODE.get(code, code))
         if type_id is None:
             raise BlockError("block_type_missing", "Blocktyp ist nicht konfiguriert")
-        lock_row(db, protocol)
+        ensure_open_after_lock(lock_row(db, protocol))
         blocks = element_blocks(db, element.id)
         if len(blocks) >= MAX_BLOCKS_PER_ELEMENT:
             raise BlockError("too_many_blocks", "Dieses Traktandum hat schon sehr viele Blöcke")
@@ -286,7 +294,7 @@ class ProtocolBlockService:
     ) -> list[ProtocolElementBlock]:
         if len(set(block_ids)) != len(block_ids):
             raise BlockError("duplicate_ids", "Ein Block kommt mehrfach vor")
-        lock_row(db, protocol)
+        ensure_open_after_lock(lock_row(db, protocol))
         blocks = element_blocks(db, element.id)
         current = [block.public_id for block in blocks]
         if list(expected_block_ids) != current or set(block_ids) != set(current):

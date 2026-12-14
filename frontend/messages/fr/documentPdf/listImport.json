@@ -4,7 +4,15 @@
       "text": "Texte",
       "participant": "Prénom Nom",
       "participants": "Prénom Nom; Prénom Nom",
-      "event": "JJ.MM.AAAA – Titre"
+      "event": "JJ.MM.AAAA – Titre",
+      "number": "12.5",
+      "date": "JJ.MM.AAAA",
+      "choice": "Option",
+      "boolean": "x"
     }
+  },
+  "fieldValue": {
+    "yes": "Oui",
+    "no": "Non"
   }
 }

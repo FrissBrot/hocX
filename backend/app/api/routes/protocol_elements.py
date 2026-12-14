@@ -2,11 +2,12 @@ import json
 import logging
 import uuid
 
-from sqlalchemy import text
+from sqlalchemy import select, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel
 from redis.exceptions import RedisError
 
 from app.core.db import get_db
@@ -50,7 +51,12 @@ from app.services.snapshot_reference_ids import (
 from app.services.block_config_shape import BlockConfigShapeError, check_block_config_shape
 from app.services.autosave_service import AutosaveService, TextConflictError
 from app.services.access_service import AccessService
-from app.services import collab_events, linked_todo, todo_collective_service, todo_fine_service
+from app.services import collab_events, linked_todo, protocol_block_event, todo_collective_service, todo_fine_service
+from app.services.audit_service import AuditService
+from app.services.event_service import EventService
+from app.services.submission_service import SubmissionService
+from app.services.task_package_service import sync_packages_after_change
+from app.services import photo_event_link_service
 from app.services.collaboration_service import cell_field_key, conflicting_cell_lock_holder_sync, conflicting_lock_holder_sync
 from app.services.field_conflicts import raise_on_conflict
 from app.documents.locking import lock_row as _lock_row
@@ -68,7 +74,7 @@ from app.services.protocol_block_service import (
     clean_event_fields,
     linkable_events,
 )
-from app.schemas.event import EventRead
+from app.schemas.event import EventCreate, EventRead
 from app.core.swiss_date import swiss_today
 from app.services.element_config import EventFilterConfig
 from app.services.responsible_label_service import resolve_display_section_title
@@ -80,6 +86,9 @@ protocol_service = ProtocolService()
 access_service = AccessService()
 agenda_service = ProtocolAgendaService()
 block_service = ProtocolBlockService()
+event_service = EventService()
+submission_service = SubmissionService()
+audit = AuditService()
 
 # Rate-Limits der Traktanden-Bearbeitung je Konto (Editor 1a): grosszügig für normales Arbeiten,
 # begrenzt nur Skripte/Schleifen (jede Anfrage nummeriert alle Traktanden neu).
@@ -191,6 +200,16 @@ def _block_and_protocol_or_404(db: Session, user: CurrentUser, protocol_element_
     _ensure_readable_protocol_or_404(db, user, protocol_id, "Protocol element block not found")
     protocol = protocol_service.get_protocol_or_404_not_frozen(db, protocol_id)
     return block, protocol
+
+
+def _ensure_protocol_still_open(db: Session, protocol_id: int) -> None:
+    """Gegen gleichzeitiges Abschliessen: Protokollzeile bis zum Commit teilen (FOR SHARE wartet auf
+    einen laufenden Abschluss und hält einen späteren auf) und den Status danach erneut prüfen.
+    _block_and_protocol_or_404 liest ihn ohne Sperre - sonst änderte eine Anfrage, die genau während
+    des Abschlusses läuft, noch das abgeschlossene Protokoll."""
+    status = db.scalar(select(Protocol.status).where(Protocol.id == protocol_id).with_for_update(read=True))
+    if status is None or status == "abgeschlossen":
+        raise HTTPException(status_code=409, detail="Protocol is already abgeschlossen")
 
 
 def _ensure_block_not_locked_by_other(protocol_id: int, block_public_id: uuid.UUID, user: CurrentUser) -> None:
@@ -549,9 +568,14 @@ def patch_protocol_element_block(
         payload.configuration_snapshot_json = list_columns.normalize_config_column_keys(
             db, payload.configuration_snapshot_json, tenant_id=protocol.tenant_id
         )
+        # Rückgängig-Marke (1.17) nur vom Server
+        payload.configuration_snapshot_json = protocol_block_event.keep_stored_marker(
+            payload.configuration_snapshot_json, existing.configuration_snapshot_json
+        )
     if payload.block_title_snapshot is not None and payload.block_title_snapshot != existing.block_title_snapshot:
         # Titel am Ort (1.16): ein Vorlagen-Block gilt danach als angepasst (Abgleich behält den Titel)
         block_service.mark_customized(existing)
+    _ensure_protocol_still_open(db, protocol.id)
     _note_block_change(db, protocol.id, existing, "config", user)
     try:
         protocol_element_block = service.update_protocol_element_block(db, existing.id, payload, actor_id=user.user_id)
@@ -748,9 +772,13 @@ def undo_block_list_snapshot(
 @router.delete("/protocol-element-blocks/{protocol_element_block_id}", status_code=204)
 def delete_protocol_element_block(
     protocol_element_block_id: uuid.UUID,
+    with_created_event: bool = False,
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
+    """Block löschen. ``with_created_event`` (1.17, «Rückgängig» im Toast nach «Neuen Termin
+    erstellen»): löscht auch den eben im Block angelegten Termin - nur dieselbe Person, höchstens
+    10 Minuten danach und nur, solange der Termin unberührt ist (sonst 409, nichts gelöscht)."""
     require_permission(user, P.MEETINGS_EDIT)
     existing, protocol = _block_and_protocol_or_404(db, user, protocol_element_block_id)
     # 1.16: löschen nur, was im Protokoll entstanden ist; Vorlagen-Blöcke lassen sich ausblenden
@@ -759,16 +787,45 @@ def delete_protocol_element_block(
     except BlockError as exc:
         raise _block_error(exc) from exc
     _ensure_block_not_locked_by_other(protocol.id, existing.public_id, user)
+    _ensure_protocol_still_open(db, protocol.id)
+    undo_event: Event | None = None
+    if with_created_event:
+        try:
+            undo_event = protocol_block_event.undo_target(db, user, existing, protocol.id)
+        except protocol_block_event.UndoRefused as exc:
+            raise HTTPException(status_code=409, detail={"code": exc.code, "message": "Der Termin bleibt im Kalender"}) from exc
     block_public_id = existing.public_id
     # Ohne Block-Verweis: der Block ist beim Commit gelöscht (FK des Verlaufs)
     collab_events.note_change(db, protocol.id, "block_deleted", actor_user_id=user.user_id, element_id=existing.protocol_element_id)
+    undo_tag = undo_event.tag if undo_event is not None else None
     try:
-        found = service.delete_protocol_element_block(db, existing.id)
+        if undo_event is not None:
+            # Block und Termin in einer Transaktion (service.delete_protocol_element_block committet)
+            from app.services import erasure_journal
+
+            undo_event_id = undo_event.id
+            db.delete(existing)
+            db.flush()
+            erasure_journal.record(db, "event", undo_event.public_id, tenant_id=undo_event.tenant_id)
+            db.delete(undo_event)
+            audit.log(
+                db, action="event.deleted", actor=user, entity_type="event", entity_id=undo_event_id,
+                details={"source": "protocol_block_undo", "protocol_id": str(protocol.public_id)}, commit=False,
+            )
+            db.commit()
+            found = True
+        else:
+            found = service.delete_protocol_element_block(db, existing.id)
     except SQLAlchemyError as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail="Protocol element block could not be deleted") from exc
     if not found:
         raise HTTPException(status_code=404, detail="Protocol element block not found")
+    if undo_event is not None:
+        # Wie DELETE /events: Abgabe-Pendenzen und Aufgaben-Pakete nachführen
+        submission_service.sync_todos_for_tenant(db, tenant_id=user.current_tenant_id)
+        if undo_tag:
+            sync_packages_after_change(db, tenant_id=user.current_tenant_id, event_tag=undo_tag)
     collab_events.publish(db, protocol.id, {
         "type": "structure_changed", "reason": "block_deleted", "block_id": str(block_public_id),
         "user_id": str(user.user_public_id), "display_name": user.display_name,
@@ -953,6 +1010,8 @@ BLOCK_ORDER_LIMIT_PER_MINUTE = 120
 BLOCK_SETTINGS_LIMIT_PER_MINUTE = 180
 BLOCK_RESET_LIMIT_PER_MINUTE = 30
 LINKABLE_EVENTS_LIMIT = 50
+# Termin im Block anlegen (1.17): zusätzlich zum Block-Limit, je Person
+NEW_EVENT_LIMIT_PER_MINUTE = 20
 LINKABLE_EVENTS_LIMIT_PER_MINUTE = 120
 
 
@@ -1039,12 +1098,21 @@ def create_protocol_element_block(
         after_internal_id = anchor.id
     extra_config: dict = {}
     title = payload.title
+    created_event: Event | None = None
     try:
         if payload.element_type == "event_link":
             # «Termin verknüpfen» (Teil 2): fester Termin, Felder schreiben über PATCH /events in den Termin
-            if payload.event_id is None:
+            if payload.event_id is not None and payload.new_event is not None:
+                raise BlockError("setting_not_allowed", "Entweder einen Termin wählen oder einen neuen anlegen")
+            if payload.new_event is not None:
+                # 1.17: Termin im selben Schritt anlegen (ohne Commit), Block verknüpft ihn
+                created_event = _create_event_for_block(db, user, protocol, payload.new_event)
+                event = created_event
+                extra_config[protocol_block_event.CREATED_EVENT_KEY] = protocol_block_event.created_event_marker(event, user)
+            elif payload.event_id is None:
                 raise BlockError("event_required", "Bitte einen Termin wählen")
-            event = _linkable_event_or_400(db, user, protocol, payload.event_id)
+            else:
+                event = _linkable_event_or_400(db, user, protocol, payload.event_id)
             extra_config["repeat_source_id"] = event.id
             if payload.event_fields is not None:
                 extra_config["event_fields"] = clean_event_fields([field.model_dump() for field in payload.event_fields])
@@ -1056,22 +1124,64 @@ def create_protocol_element_block(
             definition = _linkable_list_or_400(db, user, payload.list_id)
             extra_config.update({"linked_list_id": definition.id, "list_snapshot": _list_snapshot(db, definition)})
             title = definition.name if title is None else title
-        elif payload.event_id is not None or payload.event_fields is not None or payload.list_id is not None:
+        elif (
+            payload.event_id is not None or payload.event_fields is not None or payload.list_id is not None
+            or payload.new_event is not None
+        ):
             raise BlockError("setting_not_allowed", "Termin und Liste gehören zu «Termin verknüpfen» bzw. «Liste anzeigen»")
         block = block_service.create_block(
             db, protocol, element, code=payload.element_type, title=title, after_block_id=after_internal_id,
             extra_config=extra_config, editable=payload.editable,
         )
         collab_events.note_change(db, protocol.id, "block_added", actor_user_id=user.user_id, element_id=element.id, block_id=block.id)
+        if created_event is not None:
+            audit.log(
+                db, action="event.created", actor=user, entity_type="event", entity_id=created_event.id,
+                details={"source": "protocol_block", "protocol_id": str(protocol.public_id), "block_id": str(block.public_id)},
+                commit=False,
+            )
         db.commit()
     except BlockError as exc:
-        # Erwartet und vor jedem Schreiben geprüft; get_db beendet die Transaktion
+        # Erwartet; get_db beendet die Transaktion ohne Commit - ein schon angelegter Termin
+        # (new_event, nur geflusht) fällt mit ihr weg
         raise _block_error(exc) from exc
     except SQLAlchemyError as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail="Block could not be created") from exc
+    if created_event is not None:
+        # Wie POST /events: Abgabe-Pendenzen, Fotos und Aufgaben-Pakete nachführen (keine eigenen Mitteilungen)
+        db.refresh(created_event)
+        submission_service.sync_todos_for_event(db, created_event)
+        photo_event_link_service.sync_photos_for_event(db, created_event)
+        sync_packages_after_change(db, tenant_id=user.current_tenant_id, event_tag=created_event.tag)
     _publish_block_structure(db, protocol.id, "block_added", element, user, block.public_id)
-    return _block_to_read(db, block)
+    read = _block_to_read(db, block)
+    if created_event is not None:
+        db.refresh(created_event)
+        EventRead.prime_public_ids(db, [created_event])
+        read.created_event = EventRead.model_validate(created_event)
+    return read
+
+
+def _create_event_for_block(db: Session, user: CurrentUser, protocol: Protocol, new_event) -> Event:
+    """Neuer Termin für «Termin verknüpfen › Neuen Termin erstellen» (1.17), ohne Commit. Stufe:
+    Vorgabe des Protokolls bis zur eigenen Clearance (protocol_block_event); nicht erlaubte Stufe
+    antwortet wie ein nicht verfügbarer Termin."""
+    enforce_rate_limit(f"protocol-event-create:{user.user_id}", limit=NEW_EVENT_LIMIT_PER_MINUTE, period_seconds=60)
+    level = protocol_block_event.resolve_new_event_level(db, user, protocol.id, new_event.classification)
+    if level is None:
+        raise HTTPException(status_code=400, detail={"code": "event_level_not_allowed", "message": "Diese Stufe ist hier nicht möglich"})
+    payload = EventCreate(
+        title=new_event.title, event_date=new_event.event_date, tag=new_event.tag,
+        start_time=new_event.start_time, end_time=new_event.end_time, location=new_event.location,
+    )
+    try:
+        return event_service.create_event(
+            db, payload, tenant_id=user.current_tenant_id, commit=False, classification=level, origin_protocol_id=protocol.id,
+        )
+    except (SQLAlchemyError, ValueError) as exc:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="Event could not be created") from exc
 
 
 @router.put("/protocol-elements/{protocol_element_id}/block-order", response_model=ProtocolElementBlockOrderRead)
@@ -1214,6 +1324,7 @@ def patch_protocol_element_block_settings(
     enforce_rate_limit(f"protocol-block-settings:{user.user_id}", limit=BLOCK_SETTINGS_LIMIT_PER_MINUTE, period_seconds=60)
     existing, protocol = _block_and_protocol_or_404(db, user, protocol_element_block_id)
     _ensure_block_not_locked_by_other(protocol.id, existing.public_id, user)
+    _ensure_protocol_still_open(db, protocol.id)
     try:
         values = _settings_values(db, user, protocol, existing, payload)
         block = _lock_row(db, existing)
@@ -1256,6 +1367,7 @@ def reset_protocol_element_block_to_template(
     enforce_rate_limit(f"protocol-block-reset:{user.user_id}", limit=BLOCK_RESET_LIMIT_PER_MINUTE, period_seconds=60)
     existing, protocol = _block_and_protocol_or_404(db, user, protocol_element_block_id)
     _ensure_block_not_locked_by_other(protocol.id, existing.public_id, user)
+    _ensure_protocol_still_open(db, protocol.id)
     try:
         block = _lock_row(db, existing)
         block_service.reset_to_template(db, block)
@@ -1292,3 +1404,31 @@ def list_linkable_events(
     )
     EventRead.prime_public_ids(db, rows)
     return rows
+
+
+class NewEventDefaultsRead(BaseModel):
+    """Formular «Neuer Termin» (1.17): Vorgabe der Stufe und wählbare Stufen (nie über dem
+    Protokoll, nie über der eigenen Clearance). ``protocol_level`` zeigt das Formular nur als Hinweis,
+    wenn die eigene Clearance tiefer liegt."""
+
+    classification_default: int
+    classification_selectable: list[int]
+    protocol_level: int
+
+
+@router.get("/protocol-elements/{protocol_element_id}/new-event-defaults", response_model=NewEventDefaultsRead)
+def get_new_event_defaults(
+    protocol_element_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Vorgaben für «Neuen Termin erstellen» (1.17), nur lesend: dieselben Prüfungen wie das Anlegen
+    (meetings.edit, Protokoll offen und lesbar, eigener Mandant)."""
+    require_permission(user, P.MEETINGS_EDIT)
+    _element, protocol = _writable_element_or_404(db, user, protocol_element_id)
+    levels = protocol_block_event.new_event_levels(db, user, protocol.id)
+    return NewEventDefaultsRead(
+        classification_default=levels.default,
+        classification_selectable=list(levels.selectable),
+        protocol_level=levels.protocol_level,
+    )

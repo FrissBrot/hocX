@@ -1129,6 +1129,10 @@
     "templateFile": "eventi-modello-importazione",
     "yes": "sì"
   },
+  "fieldValue": {
+    "no": "No",
+    "yes": "Sì"
+  },
   "fineRefundTransaction": "Rimborso: {text}",
   "fineStatus": {
     "collected": "Incassata",
@@ -1204,7 +1208,11 @@
   },
   "listImport": {
     "placeholder": {
+      "boolean": "x",
+      "choice": "Opzione",
+      "date": "GG.MM.AAAA",
       "event": "GG.MM.AAAA – Titolo",
+      "number": "12.5",
       "participant": "Nome Cognome",
       "participants": "Nome Cognome; Nome Cognome",
       "text": "Testo"

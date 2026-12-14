@@ -11,9 +11,11 @@ from __future__ import annotations
 from typing import Any
 
 from app.models import ListColumn, ListDefinition, ListEntry
+from app.services import field_values
 from app.services.block_config_shape import bigint_digits
 
-VALUE_TYPES = ("text", "participant", "participants", "event")
+# Alle Spaltentypen kommen aus dem Feldwerte-Modul (1.17: Zahl, Datum, Auswahl, Ja/Nein)
+VALUE_TYPES = field_values.FIELD_TYPES
 PARTICIPANT_TYPES = ("participant", "participants")
 LABEL_TYPES = ("text", "event")
 # Grenze je Liste (Entscheid 9.5 des Plans): breite Tabellen bleiben bedienbar, PDFs lesbar
@@ -102,19 +104,13 @@ def event_id_of(value: dict[str, Any] | None) -> int | None:
     return event_id if isinstance(event_id, int) else None
 
 
-def text_of(value: dict[str, Any] | None, value_type: str, *, participant_names: dict[int, str] | None = None,
-            event_titles: dict[int, str] | None = None) -> str:
-    """Anzeigetext eines Werts; Namen und Termintitel aus vorab geladenen Zuordnungen."""
-    value = value or {}
-    if value_type == "text":
-        return str(value.get("text_value") or "").strip()
-    if value_type in PARTICIPANT_TYPES:
-        names = participant_names or {}
-        return ", ".join(names[pid] for pid in participant_ids_of(value, value_type) if pid in names)
-    if value_type == "event":
-        event_id = event_id_of(value)
-        return (event_titles or {}).get(event_id, "") if event_id is not None else ""
-    return ""
+def text_of(value: dict[str, Any] | None, column: ListColumn | dict | str, *, participant_names: dict[int, str] | None = None,
+            event_titles: dict[int, str] | None = None, yes: str = "Ja", no: str = "") -> str:
+    """Anzeigetext eines Werts über das Feldwerte-Modul; Namen und Termintitel aus vorab geladenen
+    Zuordnungen. ``column`` ist die Spalte (bzw. Snapshot-Spalte) - nur sie kennt Optionen,
+    Nachkommastellen und Einheit; ein blosser Typname reicht nur für Typen ohne Einstellungen."""
+    field = field_values.Field(value_type=column) if isinstance(column, str) else field_values.Field.of(column)
+    return field_values.display_text(field, value, participant_names=participant_names, event_titles=event_titles, yes=yes, no=no)
 
 
 def label_of(entry: ListEntry, definition: ListDefinition | None, *, participant_names: dict[int, str] | None = None,
@@ -123,7 +119,38 @@ def label_of(entry: ListEntry, definition: ListDefinition | None, *, participant
     column = label_column(definition)
     if column is None:
         return ""
-    return text_of(get_value(entry, column), column.value_type, participant_names=participant_names, event_titles=event_titles)
+    return text_of(get_value(entry, column), column, participant_names=participant_names, event_titles=event_titles)
+
+
+def field_of(column: ListColumn | dict | None) -> field_values.Field:
+    """Feld-Beschreibung einer Spalte bzw. Snapshot-Spalte (Typ, Einstellungen, Pflicht)."""
+    return field_values.Field.of(column if column is not None else {})
+
+
+def snapshot_settings(source: Any) -> dict[str, Any]:
+    """Einstellungen und Pflicht für eingefrorene Spalten (Protokoll-Snapshot v2, Backups):
+    ``{"config": {...}, "required": bool}`` - additiv, ``snapshot_version`` bleibt 2. Quelle ist
+    eine Spalte, eine Backup-Zeile (``config_json``/``is_required``) oder eine Snapshot-Spalte;
+    fremde Daten werden nachsichtig geprüft (Unpassendes fällt weg)."""
+    field = field_values.Field.of(source)
+    return {
+        "config": field_values.normalize_config(field.value_type, dict(field.config), strict=False),
+        "required": bool(field.required and field.value_type in field_values.REQUIRABLE_TYPES),
+    }
+
+
+_TYPED = (field_values.NUMBER, field_values.DATE, field_values.CHOICE, field_values.BOOLEAN)
+
+
+def sanitize_backup_value(column: Any, value: Any) -> dict[str, Any]:
+    """Wert einer Backup-/Snapshot-Zeile, die eine Person bearbeitet hat: Zahl, Datum, Auswahl und
+    Ja/Nein streng nach Typ (Unpassendes fällt weg); ältere Typen wie bisher unverändert (alte Backups
+    kennen den Typ teils nicht, Verweise löst snapshot_list_rows mandantengebunden auf)."""
+    if not isinstance(value, dict):
+        return {}
+    if field_values.Field.of(column).value_type in _TYPED:
+        return field_values.sanitize_stored(column, value)
+    return value
 
 
 def clear_column_values(values: dict[str, Any] | None, key: str) -> dict[str, Any]:

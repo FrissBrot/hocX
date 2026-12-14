@@ -34,6 +34,12 @@ Auswahlfelder (Datum, Tag, Häkchen, Personen, Zyklen) sofort. Oben im Formular 
 gerade gespeichert wird («Speichert…») oder alles gespeichert ist. Schliesst du den Dialog
 oder die Seite, während noch etwas offen ist, sendet hocX es vorher ab.
 
+Termine lassen sich auch direkt im Protokoll anlegen («Termin verknüpfen» › **Neuen Termin
+erstellen**, siehe [Protokolle](protokolle.md#bloecke)). Solche Termine zeigen im Dialog
+«Angelegt in Protokoll …» mit Link zum Protokoll – den Titel und Link sieht nur, wer das Protokoll
+lesen darf; alle anderen sehen «Angelegt in einem Protokoll». Wird das Protokoll gelöscht, bleibt
+der Termin bestehen.
+
 ## Abrechnung {#abrechnung}
 
 Wer die Kasse sehen darf, findet im Termin-Dialog den Knopf **Abrechnung**. Er öffnet die

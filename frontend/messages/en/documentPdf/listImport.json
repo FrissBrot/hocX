@@ -4,7 +4,15 @@
       "text": "Text",
       "participant": "First Last",
       "participants": "First Last; First Last",
-      "event": "DD.MM.YYYY – Title"
+      "event": "DD.MM.YYYY – Title",
+      "number": "12.5",
+      "date": "DD.MM.YYYY",
+      "choice": "Option",
+      "boolean": "x"
     }
+  },
+  "fieldValue": {
+    "yes": "Yes",
+    "no": "No"
   }
 }
