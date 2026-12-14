@@ -28,6 +28,30 @@ Unter **Vorlagen** wählst du, zu welchen Sitzungsvorlagen die Person gehört (z
 
 Ist **Speichern** ausgegraut, steht daneben, was noch fehlt.
 
+## Kontaktdaten {#kontaktdaten}
+
+Auf der Personenseite steht die Karte **Kontaktdaten** mit **Übername**, **Adresse** (Adresszusatz,
+Strasse und Nr., PLZ, Ort, Land), **Mobile**, **Weitere Nummer** und **Geburtsdatum**. Der Übername
+steht für alle Mitglieder sichtbar beim Namen («Anna Muster «Flamme»»).
+
+- Die Karte sehen nur Konten mit dem Recht **Kontaktdaten ansehen** (ab Werk nur die Rolle Admin).
+  Ohne dieses Recht fehlt sie ganz.
+- Das Recht verlangt den zweiten Faktor. Ist die Sitzung nicht damit bestätigt, steht statt der Daten
+  ein Hinweis mit **Mit zweitem Faktor bestätigen** (Code oder Passkey). Wer noch keinen Faktor hat,
+  richtet ihn über **Zweiten Faktor einrichten** unter [Mein Profil › Sicherheit](konto.md#mfa) ein.
+- **Bearbeiten** und **Verlauf** gibt es nur mit **Teilnehmende verwalten** zusätzlich. Im Dialog
+  entfernt ein leeres Feld den Wert. Telefonnummern dürfen beliebig geschrieben werden
+  (`079 123 45 67`, `+49 30 1234567`); ohne Landesvorwahl gilt die Schweiz, ohne Land ebenfalls.
+- **Verlauf** zeigt jede Änderung mit dem Wert **Vorher** und **Nachher**, wann und **Durch** wen
+  (selbst, Verwaltung, Import …).
+- **Wert samt Verlauf entfernen** (unten im Verlauf) ist für ein Löschbegehren: Feld wählen,
+  bestätigen. Das Feld wird geleert und alle früheren Werte dieses Felds werden gelöscht; das lässt
+  sich nicht rückgängig machen.
+
+Jede Person kann ihre eigenen Kontaktdaten selbst ändern, siehe [Mein Profil](konto.md#kontaktdaten).
+Wie lange alte Werte im Verlauf bleiben, legt die Organisation unter
+[Einstellungen › Aufbewahrung](einstellungen.md#aufbewahrung) fest (ab Werk unbegrenzt).
+
 ## Mitgliedschaft: Eintritt und Austritt {#mitgliedschaft}
 
 - **Eintrittsdatum**: Die Person erscheint erst ab diesem Tag in Anwesenheitslisten.

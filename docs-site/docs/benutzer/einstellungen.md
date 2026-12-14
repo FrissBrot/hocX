@@ -270,6 +270,11 @@ Abgabeschluss gelöscht werden. Alle Regeln sind aus, bis du sie einschaltest. h
 Einträge täglich vor; du bestätigst oder verwirfst sie. Ausgetretene Mitglieder brauchen keine
 Regel: sie sind ab dem Tag nach dem Austritt automatisch gesperrt, ihre Daten bleiben erhalten.
 
+**Verlauf alter Kontaktwerte begrenzen**: Ab Werk bleiben alte Adressen, Telefonnummern und
+Geburtsdaten unbegrenzt im Verlauf der [Kontaktdaten](mitglieder.md#kontaktdaten). Eingeschaltet
+gibst du eine Frist in Monaten an; hocX löscht ältere Verlaufseinträge täglich, der aktuelle Stand
+bleibt.
+
 ## Verlauf {#aktivitaet}
 
 Der Tab **Verlauf** zeigt Änderungen, Anmeldungen und Zugriffe der hocX-Plattform auf Daten eurer

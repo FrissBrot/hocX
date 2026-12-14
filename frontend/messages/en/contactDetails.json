@@ -1,0 +1,109 @@
+{
+  "title": "Contact details",
+  "emptyValue": "–",
+  "updatedAt": "Last changed on {date}",
+  "nicknameQuoted": "“{nickname}”",
+  "fields": {
+    "nickname": "Nickname",
+    "birthdate": "Date of birth",
+    "phone_mobile": "Mobile",
+    "phone_other": "Other number",
+    "address_extra": "Address line 2",
+    "street": "Street and no.",
+    "zip": "Postcode",
+    "town": "Town",
+    "country": "Country"
+  },
+  "labels": {
+    "address": "Address",
+    "phone": "Phone"
+  },
+  "person": {
+    "description": "Nickname, address, phone and date of birth. Visible only with the permission “View contact details” and in a session confirmed with the second factor.",
+    "empty": "No contact details recorded yet.",
+    "readOnly": "People who also have “Manage participants” can change them."
+  },
+  "profile": {
+    "description": "Your address, phone numbers, date of birth and nickname. You can change them yourself; your nickname is visible to all members, the rest only to people with the permission “View contact details”."
+  },
+  "mfa": {
+    "message": "Contact details are only visible in a session confirmed with the second factor. Confirm with your code or passkey.",
+    "stillMissing": "This session is not yet confirmed with the second factor. Set up a code or passkey under “My profile › Security” and confirm with it.",
+    "confirm": "Confirm with second factor",
+    "setup": "Set up second factor",
+    "stepUpDescription": "Address, phone and date of birth are specially protected. Confirm with your code or passkey."
+  },
+  "actions": {
+    "edit": "Edit",
+    "history": "History",
+    "historyOwn": "My history"
+  },
+  "edit": {
+    "titleFor": "Contact details of {name}",
+    "titleOwn": "My contact details",
+    "descriptionOther": "Empty fields remove the value. The old value stays in the history.",
+    "descriptionOwn": "Changes apply immediately. Empty fields remove the value; the old value stays in your history.",
+    "nameGroup": "Person",
+    "nicknameHelp": "Visible to all members, shown next to the name.",
+    "addressExtraHelp": "e.g. c/o, PO box or flat",
+    "countryNone": "No country",
+    "countryPlaceholder": "{country} (default)",
+    "countrySearch": "Search country",
+    "countryEmpty": "No country found.",
+    "countryHelp": "If empty, {country} applies.",
+    "phoneHelp": "Any notation, e.g. 079 123 45 67 or +49 30 1234567. Without a country code, Switzerland applies.",
+    "historyNote": "Every change is kept in the history with the old value.",
+    "cancel": "Cancel",
+    "save": "Save",
+    "savedToast": "Contact details saved.",
+    "failed": "Contact details could not be saved."
+  },
+  "history": {
+    "titleFor": "Contact details history of {name}",
+    "titleOwn": "History of my contact details",
+    "descriptionOther": "Earlier values with date, who changed them and how.",
+    "descriptionOwn": "Your earlier values with date, who changed them and how.",
+    "columns": {
+      "when": "Changed on",
+      "field": "Field",
+      "old": "Before",
+      "new": "After",
+      "by": "By"
+    },
+    "empty": "No changes yet.",
+    "emptyValue": "(empty)",
+    "byActor": "{name} ({source})",
+    "source": {
+      "self": "self",
+      "manual": "administration",
+      "import": "import",
+      "hitobito": "member database",
+      "retention": "retention"
+    },
+    "retentionNote": "How long old values are kept is set by the organisation under Settings › Privacy › Retention."
+  },
+  "erase": {
+    "title": "Remove value and history",
+    "help": "For an erasure request: clears the field and deletes all earlier values of this field. This cannot be undone.",
+    "choose": "Choose field",
+    "search": "Search field",
+    "none": "Nothing to remove.",
+    "action": "Remove value and history",
+    "confirmTitle": "Remove “{field}” and its history?",
+    "confirmMessage": "{count, plural, =0 {“{field}” will be cleared. There is nothing about it in the history.} one {“{field}” will be cleared and # earlier history entry deleted. This cannot be undone.} other {“{field}” will be cleared and # earlier history entries deleted. This cannot be undone.}}",
+    "confirmLabel": "Remove permanently",
+    "doneToast": "{count, plural, =0 {“{field}” removed.} one {“{field}” and # history entry removed.} other {“{field}” and # history entries removed.}}",
+    "failed": "Removing failed."
+  },
+  "errors": {
+    "contact_details_mfa_required": "Contact details are only visible in a session confirmed with the second factor.",
+    "contact_phone_invalid": "{field}: this phone number is invalid.",
+    "contact_country_invalid": "Unknown country.",
+    "contact_birthdate_invalid": "The date of birth must be between 1900 and today.",
+    "contact_invalid_characters": "{field}: contains characters that are not allowed.",
+    "contact_too_long": "{field}: too long.",
+    "contact_unknown_field": "Unknown field.",
+    "contact_zip_invalid": "Postcodes in Switzerland and Liechtenstein have four digits.",
+    "contact_invalid": "A value is invalid. Please check your input."
+  }
+}

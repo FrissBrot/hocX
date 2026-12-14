@@ -141,7 +141,7 @@ Vorlage als **Excel** oder **CSV** (ohne Personennamen).
   E-Mail zugeordnet. Eingetragen wird nur, wer eindeutig gefunden wird; nicht gefundene oder
   mehrdeutige Namen zeigt die Vorschau als Hinweis, der Termin wird trotzdem importiert. Personen
   ordnet nur zu, wer das Recht «Mitglieder ansehen» hat, über die E-Mail-Adresse nur mit dem
-  Recht «Kontaktdaten ansehen».
+  Recht «E-Mail-Adressen ansehen».
 - Die Vorschau zeigt jede Zeile mit Fehlern an; importiert wird erst, wenn alle Zeilen gültig
   sind.
 - Der Export ist standardmässig eine Excel-Datei mit Passwort. Für den Import die Datei zuerst
