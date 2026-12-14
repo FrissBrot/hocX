@@ -385,7 +385,10 @@ def test_closed_protocol_with_a_non_public_image_cannot_be_published(db, monkeyp
 
     monkeypatch.setattr(document_render_jobs, "enqueue_protocol_pdf", lambda db, protocol, after_change=False: None)
     tenant, protocol = _closed_protocol(db, "Bild K9Z")
-    image = _make_file(db, tenant.id, "intern.png")
+    image = _make_file(db, tenant.id, "vertraulich.png")
+    # «intern» folgt seit 1.17 dem Protokoll (wird mitveröffentlicht, test_publication_context.py);
+    # ein vertrauliches Bild verhindert das Veröffentlichen weiter
+    image.classification = CONFIDENTIAL
     block = make_protocol_element_block(db, make_protocol_element(db, protocol.id).id, {}, element_type_code="image")
     db.add(ProtocolImage(protocol_element_block_id=block.id, stored_file_id=image.id))
     db.flush()
