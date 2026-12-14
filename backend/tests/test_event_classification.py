@@ -241,7 +241,6 @@ _USES_RULE = re.compile(
 # Stellen ohne Ausgabe an eine Person bzw. mit eigener Regel - mit Begründung (neue Stelle = roter Test)
 REVIEWED_WITHOUT_SCOPE = {
     "api/routes/word_import.py": "Word-Import ordnet Termine zu (meetings.edit), Ausgabe nur IDs/Zuordnung des Imports",
-    "documents/bindings.py": "Termin des Protokolls selbst - folgt der Stufe/Leseregel des Protokolls (K3)",
     "notifications/todos.py": "nur Element-Bezug einer Abgabe (EXISTS), kein Termininhalt",
     "repositories/submission_repository.py": "Abgabe-Elemente: Bezeichnung über submission_service (label_shown_everywhere)",
     "services/connections/holidays/sync.py": "Synchronisation Feiertage (System)",
@@ -357,3 +356,55 @@ def test_raising_an_event_neutralizes_stored_inbox_copies(db):
     row = db.scalar(select(InboxItem).where(InboxItem.subject_ref == str(internal.public_id)))
     db.refresh(row)
     assert row.title == "" and row.params == {"late": "yes", "confidential": "yes"}
+
+
+def test_protocol_document_names_a_confidential_event_only_in_a_confidential_protocol(db):
+    """Bug-Bounty 1.16: Bindung protocol.event_title gab den Titel eines (später) vertraulichen
+    Termins in Dokumenten eines internen Protokolls aus - wie _linked_event bis zur Protokollstufe."""
+    from app.documents.bindings import BindingEnvironment, BindingResolver
+    from app.documents.context import BuildContext
+    from app.documents.strings import strings_for
+    from tests.factories import make_protocol, make_template
+
+    tenant, _internal, secret = _org(db)
+    template = make_template(db, tenant.id)
+    protocol = make_protocol(db, tenant.id, template.id, status="abgeschlossen")
+    protocol.event_id = secret.id
+    db.flush()
+    admin = make_current_user(tenant.id, role="admin")
+
+    def event_title() -> str | None:
+        ctx = BuildContext(db=db, tenant_id=tenant.id, language="de", user=admin, protocol=protocol)
+        return BindingResolver(ctx, BindingEnvironment(), strings=strings_for("de")).resolve("protocol.event_title")
+
+    assert event_title() in ("", None)
+    protocol.classification = CONFIDENTIAL
+    db.flush()
+    assert event_title() == "Personalgespräch Leitung"
+
+
+def test_statistics_count_attendance_of_confidential_events_only_with_clearance(db):
+    """Bug-Bounty 1.16: abgeschlossene Termine ohne Protokoll zählten in der Statistik (Anwesenheit
+    je Person und Monat) unabhängig von der Stufe - Termine über der Clearance fehlen auch in Zahlen."""
+    from datetime import UTC, datetime
+
+    from app.models.entities import EventAttendance
+    from app.services.access_service import AccessService
+    from app.services.statistics_common import fetch_attendance_blocks
+
+    tenant, _internal, secret = _org(db)
+    secret.attendance_enabled = True
+    secret.attendance_closed_at = datetime.now(UTC)
+    db.add(EventAttendance(tenant_id=tenant.id, event_id=secret.id, participant_name_snapshot="Meier", status="present"))
+    db.flush()
+    bounds = (secret.event_date - timedelta(days=1), secret.event_date + timedelta(days=1))
+    access = AccessService()
+
+    def counted(user) -> list:
+        return fetch_attendance_blocks(db, tenant.id, bounds, protocol_scope=access.protocol_read_scope(db, user))
+
+    assert counted(make_current_user(tenant.id, role="writer")) == []
+    admin = dataclasses.replace(make_current_user(tenant.id, role="admin"), mfa_verified=True)
+    assert [date_ for date_, _block in counted(admin)] == [secret.event_date]
+    # Ohne MFA-Nachweis der Sitzung höchstens «intern»
+    assert counted(dataclasses.replace(admin, mfa_verified=False)) == []
