@@ -6,16 +6,31 @@ Jahr des [Jahreszyklus](zyklen.md) gruppiert, das aktuelle zuoberst.
 
 ## Protokoll erstellen {#erstellen}
 
-In der Protokollliste **Neues Protokoll** wählen:
+In der Protokollliste **+ Neues Protokoll** wählen. Der Dialog **Neues Protokoll** führt von oben
+nach unten:
 
-1. **Vorlage** auswählen. hocX merkt sich die zuletzt gewählte Vorlage für das nächste Mal.
-   Ohne Vorlage lässt sich kein Protokoll erstellen – die Vorlage legt Traktanden, Bausteine
-   und Nummerierung fest.
-2. **Datum** setzen.
-3. **Nummer** und **Titel**: Hat die Vorlage ein Muster dafür (z. B. `{cycle_year_start}-{n}`),
-   berechnet hocX beides automatisch und zeigt es als Vorschau an. Die laufende Nummer ergibt
-   sich aus dem Rang des Datums im Zyklus. Ohne Muster werden Nummer und Titel von Hand
-   eingegeben.
+1. **Vorlage** auswählen. Bis vier Vorlagen stehen als Karten nebeneinander, bei mehr Vorlagen als
+   Liste mit **Vorlage suchen**: oben **Zuletzt verwendet**, darunter **Alle Vorlagen**. hocX merkt
+   sich die zuletzt gewählte Vorlage (Hinweis «zuletzt verwendet»). Ohne Vorlage lässt sich kein
+   Protokoll erstellen – die Vorlage legt Traktanden, Bausteine und Nummerierung fest. Pfeiltasten
+   wechseln die Vorlage.
+2. **Datum der Sitzung** setzen, von Hand oder mit der Schnellwahl **Heute** / **Morgen**. Ist in
+   der Vorlage eine nächste Sitzung eingetragen (Block «Nächste Sitzung» im letzten Protokoll) und
+   gibt es dafür noch kein Protokoll, steht dieses Datum schon im Feld, mit der Schnellwahl
+   **Nächste Sitzung** und der Herkunft («Eingetragen im Protokoll vom … unter «Nächste Sitzung».»).
+   Ein Wechsel der Vorlage setzt den Vorschlag neu, solange du das Datum nicht selbst gewählt hast.
+3. **So wird es heissen** zeigt Nummer und Titel, die hocX aus dem Muster der Vorlage berechnet
+   (z. B. `{cycle_year_start}-{n}`). Die laufende Nummer ergibt sich aus dem Rang des Datums im
+   Zyklus. Vergibt die Vorlage Nummer oder Titel nicht automatisch, erscheinen darunter die Felder
+   **Nummer** und **Titel** zum Ausfüllen. Ist eine eingetragene Nummer schon vergeben, sagt das
+   der Dialog direkt am Feld.
+4. **Protokoll erstellen** legt das Protokoll an und öffnet es.
+
+Gibt es für das gewählte Datum schon ein Protokoll derselben Vorlage, weist der Dialog darauf hin
+(«Für den … gibt es schon ein Protokoll dieser Vorlage.») und bietet **Öffnen** an; erstellen lässt
+sich erst nach einem anderen Datum. Unten links führt **Word-Dokument importieren** zum
+Word-Import. Auf dem Smartphone erscheint derselbe Dialog als Blatt von unten, die Vorlagen immer
+als Liste.
 
 Wird ein Protokoll mit einem früheren Datum nachträglich eingefügt (Rückdatierung), rücken die
 Nummern der späteren, noch offenen Protokolle derselben Vorlage automatisch nach.

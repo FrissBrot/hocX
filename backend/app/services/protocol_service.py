@@ -791,6 +791,44 @@ class ProtocolService:
                 return candidate
         return None
 
+    def create_suggestion(self, db: Session, *, tenant_id: int, template: Template, today: date,
+                          can_read_event) -> dict[str, date | None]:
+        """Datumsvorschlag für ein neues Protokoll (1.17, Dialog «Neues Protokoll»), nur lesend.
+
+        Vorschlag ist die «nächste Sitzung» der Vorlage (``template.next_event_id``, gesetzt vom Block
+        «Nächste Sitzung»), wenn der Termin zum Mandanten gehört, sichtbar und nicht abgesagt ist,
+        nicht vor heute liegt und es dafür noch kein Protokoll dieser Vorlage gibt (am Termin oder am
+        selben Datum). ``can_read_event``: Sichtbarkeit des Termins für das Konto (K6)."""
+        empty: dict[str, date | None] = {"next_session_date": None, "source_protocol_date": None}
+        if template.next_event_id is None:
+            return empty
+        event = db.get(Event, template.next_event_id)
+        if (
+            event is None or event.tenant_id != tenant_id or event.is_cancelled
+            or event.event_date is None or event.event_date < today or not can_read_event(event)
+        ):
+            return empty
+        taken = db.scalar(
+            select(Protocol.id)
+            .where(
+                Protocol.tenant_id == tenant_id,
+                Protocol.template_id == template.id,
+                or_(Protocol.event_id == event.id, Protocol.protocol_date == event.event_date),
+            )
+            .limit(1)
+        )
+        if taken is not None:
+            return empty
+        # Der Block «Nächste Sitzung» setzt den Zeiger nur aus dem jüngsten Protokoll der Vorlage
+        source = db.scalar(
+            select(func.max(Protocol.protocol_date)).where(
+                Protocol.tenant_id == tenant_id,
+                Protocol.template_id == template.id,
+                Protocol.protocol_date < event.event_date,
+            )
+        )
+        return {"next_session_date": event.event_date, "source_protocol_date": source}
+
     def preview_names(self, db: Session, *, tenant_id: int, template: Template,
                       protocol_date: date) -> dict[str, str | None]:
         """Dieselbe Nummernwahl wie beim Erstellen, ohne bleibende Änderungen.

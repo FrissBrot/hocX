@@ -3089,6 +3089,13 @@
         "reader"
       ]
     },
+    "GET /api/protocols/create-suggestion": {
+      "handler": "protocols.protocol_create_suggestion",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "POST /api/protocols/from-template": {
       "handler": "protocols.create_protocol_from_template",
       "allowed": [

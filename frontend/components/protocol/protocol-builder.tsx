@@ -1,21 +1,16 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useProtocolCreation } from "@/lib/hooks/use-protocol-creation";
 import { useRefreshOnRestore } from "@/lib/hooks/use-refresh-on-restore";
 
 import { Badge } from "@/components/ui/badge";
-import { DateInput } from "@/components/ui/date-input";
 import { FilterTabOption, FilterTabs } from "@/components/ui/filter-tabs";
 import { ActionMenu, ActionMenuItem } from "@/components/ui/action-menu";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Modal, ModalSaveForm } from "@/components/ui/modal";
 import { SearchInput } from "@/components/ui/search-input";
-import { HelpPopover } from "@/components/ui/help-popover";
-import { SearchableSelect } from "@/components/ui/searchable-select";
 import { browserApiFetch } from "@/lib/api/client";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useReasonDialog } from "@/components/ui/reason-dialog";
@@ -27,7 +22,6 @@ import { formatDate, formatDateTime, toIntlLocale } from "@/lib/utils/format";
 import { ProtocolListCycle, ProtocolSummary, TemplateSummary } from "@/types/api";
 import { protocolStatusLabel, protocolStatusVariant } from "@/components/protocol/protocol-status";
 import { ProtocolCycleGroup, groupProtocolsByCycle, visibleCycleGroupCount } from "@/components/protocol/protocol-cycle-groups";
-import { localIsoDate } from "@/lib/documents/todo-export-filter";
 import { protocolActionError, useTemplateSync } from "@/components/protocol/use-template-sync";
 
 const PAGE_SIZE = 100;
@@ -79,12 +73,7 @@ type ProtocolBuilderProps = {
   preferredTemplateId?: string | null;
 };
 
-type ProtocolFormState = {
-  template_id: string;
-  protocol_number: string;
-  protocol_date: string;
-  title: string;
-};
+type CreateDialogComponent = typeof import("@/components/protocol/protocol-create-dialog").ProtocolCreateDialog;
 
 export function ProtocolBuilder({ initialProtocols, templates, readOnly = false, canReopen = false, preferredTemplateId }: ProtocolBuilderProps) {
   const t = useTranslations("protocols.builder");
@@ -111,27 +100,22 @@ export function ProtocolBuilder({ initialProtocols, templates, readOnly = false,
   const { requestReason, dialog: reasonDialog } = useReasonDialog();
   const { requestDelete, modal: deleteModal } = useDeleteWithFiles();
   const [isLoadingMore, setIsLoadingMore] = useState(false);
-  const [availableTemplates, setAvailableTemplates] = useState(templates);
   const { busyByProtocol: pdfBusyByProtocol, openOrGeneratePdf } = usePdfExport();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [serverSearching, setServerSearching] = useState(false);
   const [showOlderCycles, setShowOlderCycles] = useState(false);
   const [showCreateForm, setShowCreateForm] = useState(false);
-  const [form, setForm] = useState<ProtocolFormState>({
-    template_id: templates.find((template) => template.id === preferredTemplateId)?.id ?? templates[0]?.id ?? "",
-    protocol_number: "",
-    protocol_date: localIsoDate(),
-    title: ""
-  });
-  const selectedTemplate = useMemo(
-    () => availableTemplates.find((template) => String(template.id) === form.template_id) ?? null,
-    [availableTemplates, form.template_id]
-  );
-  const autoProtocolNumber = !!selectedTemplate?.protocol_number_pattern?.trim();
-  const autoTitle = !!selectedTemplate?.title_pattern?.trim();
-
-  const { preview, previewMessage, rememberTemplate } = useProtocolCreation(showCreateForm, form.template_id, form.protocol_date);
+  // Dialog «Neues Protokoll» (1.17) lädt erst beim Öffnen (eigenes CSS, Bundle der Seite bleibt)
+  const [CreateDialog, setCreateDialog] = useState<CreateDialogComponent | null>(null);
+  function loadCreateDialog() {
+    if (CreateDialog) return;
+    void import("@/components/protocol/protocol-create-dialog").then((loaded) => setCreateDialog(() => loaded.ProtocolCreateDialog));
+  }
+  useEffect(() => {
+    if (showCreateForm) loadCreateDialog();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showCreateForm]);
 
   useEffect(() => {
     if (readOnly) return;
@@ -193,65 +177,17 @@ export function ProtocolBuilder({ initialProtocols, templates, readOnly = false,
   const visibleGroups = cycleGroups.slice(0, visibleGroupCount);
   const olderGroups = cycleGroups.slice(visibleGroupCount);
 
-  useEffect(() => {
-    if (!showCreateForm) {
-      return;
-    }
-    let cancelled = false;
-    async function loadTemplates() {
-      try {
-        const latestTemplates = await browserApiFetch<TemplateSummary[]>("/api/templates");
-        if (cancelled) {
-          return;
-        }
-        setAvailableTemplates(latestTemplates);
-        setForm((current) => {
-          const stillExists = latestTemplates.some((template) => String(template.id) === current.template_id);
-          return {
-            ...current,
-            template_id: stillExists ? current.template_id : latestTemplates[0] ? String(latestTemplates[0].id) : "",
-          };
-        });
-      } catch {
-        // Keep the last known list if refresh fails.
-      }
-    }
-    void loadTemplates();
-    return () => {
-      cancelled = true;
-    };
-  }, [showCreateForm]);
 
-  async function createProtocol(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    rememberTemplate(form.template_id);
-
+  async function handleCreated(protocolId: string) {
     try {
-      const created = await browserApiFetch<{ id: string }>("/api/protocols/from-template", {
-        method: "POST",
-        body: JSON.stringify({
-          template_id: form.template_id,
-          protocol_number: autoProtocolNumber ? null : form.protocol_number || null,
-          protocol_date: form.protocol_date,
-          title: autoTitle ? null : form.title || null,
-          created_by: null,
-          event_id: null
-        })
-      });
-
-      const full = await browserApiFetch<ProtocolSummary>(`/api/protocols/${created.id}`);
+      const full = await browserApiFetch<ProtocolSummary>(`/api/protocols/${protocolId}`);
       setProtocols((current) => [full, ...current]);
       showToast(t("created", { name: full.title ?? full.protocol_number }), "success");
-      setForm((current) => ({
-        ...current,
-        protocol_number: "",
-        title: ""
-      }));
-      setShowCreateForm(false);
-      router.push(`/protocols/${created.id}`);
-    } catch (error) {
-      showToast(error instanceof Error ? error.message : t("createFailed"), "error");
+    } catch {
+      // Angelegt ist es trotzdem; die Liste lädt beim Zurückkehren neu
     }
+    setShowCreateForm(false);
+    router.push(`/protocols/${protocolId}`);
   }
 
   async function deleteProtocol(protocolId: string) {
@@ -442,7 +378,7 @@ export function ProtocolBuilder({ initialProtocols, templates, readOnly = false,
           <p className="muted">{t("description")}</p>
         </div>
         {!readOnly && !hasNoProtocols ? (
-          <button type="button" className={showCreateForm ? "button-ghost" : "button-primary"} data-help-id="protocols.create" onClick={() => setShowCreateForm((c) => !c)}>
+          <button type="button" className={showCreateForm ? "button-ghost" : "button-primary"} data-help-id="protocols.create" onPointerEnter={loadCreateDialog} onFocus={loadCreateDialog} onClick={() => setShowCreateForm((c) => !c)}>
             {showCreateForm ? t("cancel") : t("newProtocol")}
           </button>
         ) : null}
@@ -457,84 +393,15 @@ export function ProtocolBuilder({ initialProtocols, templates, readOnly = false,
         </div>
       )}
 
-      <Modal
-        open={showCreateForm}
-        onClose={() => setShowCreateForm(false)}
-        title={t("createTitle")}
-        description={t("createDescription")}
-      >
-        <ModalSaveForm className="grid" onSubmit={createProtocol}>
-          <label className="field-stack">
-            <span className="field-label">
-              {t("template")}{" "}
-              <HelpPopover topic={t("template")} docs={{ page: "protokolle", anchor: "erstellen" }}>
-                {t("templateHelp")}
-              </HelpPopover>
-            </span>
-            <SearchableSelect
-              options={availableTemplates}
-              getId={(template) => String(template.id)}
-              getLabel={(template) => template.name}
-              value={form.template_id || null}
-              onChange={(template) => {
-                const id = template ? String(template.id) : "";
-                setForm((current) => ({ ...current, template_id: id }));
-                rememberTemplate(id);
-              }}
-            />
-          </label>
-          {selectedTemplate?.protocol_number_pattern || selectedTemplate?.title_pattern ? (
-            <div className="field-stack">
-              <span className="field-label">
-                {t("preview")}{" "}
-                <HelpPopover topic={t("preview")} docs={{ page: "protokolle", anchor: "erstellen" }}>
-                  {t("previewHelp")}
-                </HelpPopover>
-              </span>
-              <div className="info-note" aria-live="polite">
-                {preview ? (
-                  <>
-                    {autoProtocolNumber ? t("numberPreview", { preview: preview.protocol_number ?? "" }) : t("numberPreview", { preview: form.protocol_number || t("numberManual") })}
-                    {" · "}
-                    {autoTitle ? t("titlePreview", { preview: preview.title ?? "" }) : t("titlePreview", { preview: form.title || t("titleManual") })}
-                  </>
-                ) : previewMessage}
-              </div>
-            </div>
-          ) : null}
-          <div className="three-col">
-            {!autoProtocolNumber ? (
-              <label className="field-stack">
-                <span className="field-label">{t("number")}</span>
-                <input
-                  value={form.protocol_number}
-                  onChange={(event) => setForm((current) => ({ ...current, protocol_number: event.target.value }))}
-                  placeholder={t("numberPlaceholder")}
-                />
-              </label>
-            ) : null}
-            <label className="field-stack">
-              <span className="field-label">{t("date")}</span>
-              <DateInput value={form.protocol_date} onChange={(value) => setForm((current) => ({ ...current, protocol_date: value }))} required />
-            </label>
-            {!autoTitle ? (
-              <label className="field-stack">
-                <span className="field-label">{t("protocolTitle")}</span>
-                <input
-                  value={form.title}
-                  onChange={(event) => setForm((current) => ({ ...current, title: event.target.value }))}
-                  placeholder={t("titlePlaceholder")}
-                />
-              </label>
-            ) : null}
-          </div>
-          <div className="table-toolbar-actions">
-            <button data-modal-save type="submit" className="button-secondary" disabled={!form.template_id}>
-              {t("create")}
-            </button>
-          </div>
-        </ModalSaveForm>
-      </Modal>
+      {showCreateForm && CreateDialog ? (
+        <CreateDialog
+          templates={templates}
+          preferredTemplateId={preferredTemplateId}
+          reloadTemplates
+          onClose={() => setShowCreateForm(false)}
+          onCreated={handleCreated}
+        />
+      ) : null}
 
       {hasNoProtocols ? (
         <EmptyState
