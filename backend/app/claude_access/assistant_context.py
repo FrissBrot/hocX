@@ -16,7 +16,11 @@
 - **Limits:** eigenes Subjekt je Person (``assistant:<Mandant>:<Person>``), kleineres Budget je
   Werkzeugantwort (Plan A2 2.2: ~6'000 Zeichen, Listen höchstens 15 Zeilen).
 - **Datenbank:** die Werkzeug-Phase läuft in ``tool_db_role.tool_session`` unter der Rolle
-  ``hocx_connector`` (zweite Linie, Migration 1590).
+  ``hocx_connector`` (zweite Linie, Migration 1590); ``executor.run_tool`` lehnt Aufrufe des Kanals
+  ohne diese Bindung ab.
+- **Rückersetzung (offen für A2):** ``unmask`` ersetzt jeden vergebenen Platzhalter, auch einen, der
+  wörtlich in Daten steht, und Namen werden roh eingesetzt - A2 zeigt die Antwort als Text (escaped)
+  und vergibt Platzhalter nur für tatsächlich ausgelieferte Objekte.
 
 Paket T0 baut nur den Kontext. Wer ihn wann baut (Freigabe-Kette, zweites Opt-in, Recht
 ``assistant.data``, Bereichsauswahl der Organisation), kommt mit Paket A2.
@@ -142,10 +146,12 @@ class AssistantPrincipal:
         return {"areas": [area for area in ASSISTANT_AREAS if area in self.areas]}
 
 
-def build_assistant_principal(full_user: CurrentUser, *, areas: Iterable[str] = ASSISTANT_AREAS,
+def build_assistant_principal(full_user: CurrentUser, *, areas: Iterable[str],
                               blocked_reason: str | None = None) -> AssistantPrincipal:
     """Kontext aus der Sitzung (``full_user`` frisch aus ``build_current_user``). ``areas``: von der
-    Organisation erlaubte Bereiche; alles ausserhalb von ``ASSISTANT_AREAS`` fällt weg."""
+    Organisation erlaubte Bereiche (Pflicht, kein Standard «alle»); alles ausserhalb von
+    ``ASSISTANT_AREAS`` fällt weg. Werkzeuge laufen nur in ``tool_db_role.tool_session``
+    (``executor.run_tool`` lehnt sonst ab)."""
     user = cut_user(full_user, allowlist=ASSISTANT_READ_ALLOWLIST, channel="assistant")
     allowed = frozenset(area for area in areas if area in ASSISTANT_AREAS)
     return AssistantPrincipal(user=user, areas=allowed, language=full_user.preferred_language or "de",

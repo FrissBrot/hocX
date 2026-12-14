@@ -91,7 +91,7 @@ def test_both_principals_fulfil_the_tool_context():
     user = make_current_user(1, role="writer")
     connector = ConnectionPrincipal(connection=ClaudeConnection(tenant_id=1, user_id=1, name="x"), owner=AppUser(id=1),
                                     user=user, config=ConnectionConfig(), caps=TenantCaps(), tenant_name="")
-    assistant = build_assistant_principal(user)
+    assistant = build_assistant_principal(user, areas=ASSISTANT_AREAS)
     for principal in (connector, assistant):
         assert isinstance(principal, ToolContext)
     assert connector.channel == "connector" and assistant.channel == "assistant"
@@ -147,7 +147,7 @@ def test_assistant_cut_user_and_cap():
     from app.services.content_access import INTERNAL
 
     admin = make_current_user(1, role="admin")
-    principal = build_assistant_principal(admin)
+    principal = build_assistant_principal(admin, areas=ASSISTANT_AREAS)
     assert principal.user.permissions <= ASSISTANT_READ_ALLOWLIST
     assert P.PHOTOS_READ.value not in principal.user.permissions and P.SUBMISSIONS_READ.value not in principal.user.permissions
     assert not principal.user.mfa_verified and principal.user.session_id is None
@@ -162,7 +162,7 @@ def test_connector_opt_in_never_opens_the_assistant(monkeypatch):
     monkeypatch.setitem(content_access.CLASSIFICATION_CHANNEL_CAPS, "connector", content_access.CONFIDENTIAL)
     admin = make_current_user(1, role="admin")
     assert content_access.clearance_for(admin, "assistant").max_level == content_access.INTERNAL
-    assert build_assistant_principal(admin).clearance.max_level == content_access.INTERNAL
+    assert build_assistant_principal(admin, areas=ASSISTANT_AREAS).clearance.max_level == content_access.INTERNAL
 
 
 def test_assistant_area_denial_and_fixed_filters():
@@ -178,11 +178,11 @@ def test_assistant_area_denial_and_fixed_filters():
     assert todos.all_todos and not todos.only_open
     assert all(principal.mask_names_for(area) for area in ("protocols", "todos", "events", "files"))
     assert principal.names_forced and not principal.originals_allowed and principal.tenant_name == ""
-    blocked = build_assistant_principal(writer, blocked_reason="tenant_disabled")
+    blocked = build_assistant_principal(writer, areas=ASSISTANT_AREAS, blocked_reason="tenant_disabled")
     assert blocked.area_denial("protocols") == "tenant_disabled"
     without_files = make_current_user(1, role="reader")
     if not without_files.can(P.FILES_READ):
-        assert build_assistant_principal(without_files).area_denial("files") == "permission_missing"
+        assert build_assistant_principal(without_files, areas=ASSISTANT_AREAS).area_denial("files") == "permission_missing"
 
 
 # ── Maskierung mit Rückersetzung ─────────────────────────────────────────
@@ -213,13 +213,18 @@ def _connector_token(db, areas):  # noqa: F811
 
 
 def _assistant(db, areas):  # noqa: F811
-    return build_assistant_principal(_user(db, areas["anna"]))
+    return build_assistant_principal(_user(db, areas["anna"]), areas=ASSISTANT_AREAS)
 
 
-def _run(db, principal, name: str, args: dict):
+def _run(db, principal, name: str, args: dict, *, tool_role: bool = True):
+    """Assistent wie mit A2: Werkzeug-Phase unter der Rolle hocx_connector (zweite Linie). Die Rolle
+    gilt nur im Savepoint (SET LOCAL), danach läuft der Test wieder mit seiner eigenen Rolle."""
     bind_tenant_scope(db, principal.tenant_id)
     try:
-        return executor.run_tool(db, principal, name, args, log=lambda *a, **k: None)
+        if principal.channel != "assistant" or not tool_role:
+            return executor.run_tool(db, principal, name, args, log=lambda *a, **k: None)
+        with _tool_role(db):
+            return executor.run_tool(db, principal, name, args, log=lambda *a, **k: None)
     finally:
         bind_tenant_scope(db, None)
 
@@ -229,13 +234,15 @@ def _tool_role(db):
     from app.claude_access.tool_db_role import TOOL_ROLE_KEY, bind_tool_role, tool_role_active
 
     db.flush()
+    nested = db.begin_nested()
     bind_tool_role(db)
     assert tool_role_active(db)
     try:
         yield
     finally:
         db.info.pop(TOOL_ROLE_KEY, None)
-        db.execute(text("RESET ROLE"))
+        if nested.is_active:
+            nested.rollback()
 
 
 PARITY_CASES = [
@@ -259,12 +266,25 @@ def test_parity_lists_with_both_principals(db, areas, name, args, key):  # noqa:
     assert via_connector and via_connector == via_assistant
 
 
-@pytest.mark.owner_setup(reason="wechselt per SET ROLE auf hocx_connector (zweite Linie des Assistenten)")
-@pytest.mark.parametrize("name,args,key", PARITY_CASES)
-def test_parity_under_the_connector_role(db, areas, name, args, key):  # noqa: F811
-    expected = _ids(_run(db, _assistant(db, areas), name, args), key)
-    with _tool_role(db):
-        assert _ids(_run(db, _assistant(db, areas), name, args), key) == expected
+def test_assistant_tools_refuse_without_the_tool_role(db, areas):  # noqa: F811
+    result = _run(db, _assistant(db, areas), "todos_list", {}, tool_role=False)
+    assert result.outcome == "denied" and result.reason == "tool_role_missing"
+
+
+def test_assistant_list_length_is_capped(db, areas, monkeypatch):  # noqa: F811
+    from app.claude_access.sources import protocols as protocol_source
+
+    seen = []
+    original = protocol_source.list_protocols
+
+    def spy(db, principal, args, *, offset, limit):
+        seen.append(limit)
+        return original(db, principal, args, offset=offset, limit=limit)
+
+    monkeypatch.setattr(protocol_source, "list_protocols", spy)
+    _run(db, _assistant(db, areas), "protocols_list", {"limit": 50})
+    _call(db, _connector_token(db, areas), "protocols_list", {"limit": 50})
+    assert seen == [15, 50]
 
 
 def test_parity_todo_stats(db, areas):  # noqa: F811
@@ -318,7 +338,7 @@ def test_assistant_area_capped_and_blocked(db, areas):  # noqa: F811
     capped = build_assistant_principal(user, areas=("todos",))
     result = _run(db, capped, "protocols_list", {})
     assert result.outcome == "denied" and result.reason == "area_capped"
-    blocked = build_assistant_principal(user, blocked_reason="tenant_disabled")
+    blocked = build_assistant_principal(user, areas=ASSISTANT_AREAS, blocked_reason="tenant_disabled")
     result = _run(db, blocked, "todos_list", {})
     assert result.outcome == "denied" and result.reason == "tenant_disabled"
 

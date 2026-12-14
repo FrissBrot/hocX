@@ -16,6 +16,13 @@ Transaktion - eine Verbindung kommt nie mit der Connector-Rolle in den Pool zur�
 für die ganze App), darf aber ausdrücklich hineinwechseln. Fehlt die Mitgliedschaft oder die Rolle,
 schlägt der Wechsel fehl und die Werkzeug-Phase liefert nichts (fail closed, ``tool_session``
 prüft ``current_user``).
+
+Kopplung: Assistent und Connector teilen damit die Policies der Rolle. Wer für ein Opt-in
+«vertraulich» des Connectors (K8) die RESTRICTIVE-Policies von ``hocx_connector`` lockert, nimmt dem
+Assistenten die zweite Linie - dann vorher eine eigene Rolle für den Assistenten anlegen
+(``tests/test_migration_1590_assistant_tool_role.py`` prüft die Policies für diesen Weg).
+Rolleneinstellungen aus 0371 (``statement_timeout``) gelten nach ``SET ROLE`` nicht; die Werkzeuge
+laufen mit den Zeitgrenzen der App.
 """
 from __future__ import annotations
 

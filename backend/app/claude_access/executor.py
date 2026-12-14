@@ -67,6 +67,12 @@ _BLOCKED_MESSAGE = {
 }
 
 
+def _tool_role_bound(db) -> bool:
+    from app.claude_access.tool_db_role import TOOL_ROLE, TOOL_ROLE_KEY
+
+    return db.info.get(TOOL_ROLE_KEY) == TOOL_ROLE
+
+
 def run_tool(db, ctx: ToolContext, name: str, arguments: dict | None, *, log: LogFn) -> ToolCallResult:
     """Kern eines Werkzeugaufrufs für jeden Kanal. ``log(spec, outcome, reason=…, object_ids=…,
     object_count=…, bytes_out=…)`` protokolliert jeden Ausgang (``spec`` None = unbekannt bzw. im
@@ -91,6 +97,10 @@ def run_tool(db, ctx: ToolContext, name: str, arguments: dict | None, *, log: Lo
         log(None, "denied", reason="unknown_tool")
         return _error("Unbekanntes Werkzeug.", "denied", "unknown_tool")
     try:
+        if ctx.channel == "assistant" and not _tool_role_bound(db):
+            # Zweite Linie (Migration 1590): Werkzeuge des Assistenten nur in tool_db_role.tool_session
+            _logger.error("assistant: Werkzeug %s ohne Werkzeug-Rolle aufgerufen", name)
+            raise policy.ToolDenied("tool_role_missing", "Datenfragen sind gerade nicht verfügbar.")
         if ctx.blocked_reason is not None:
             raise policy.ToolDenied(ctx.blocked_reason, policy.PASSKEY_SETUP_DUE_MESSAGE if ctx.blocked_reason == policy.PASSKEY_SETUP_DUE
                                     else _BLOCKED_MESSAGE.get(ctx.channel, _BLOCKED_MESSAGE["connector"]))
@@ -108,6 +118,10 @@ def run_tool(db, ctx: ToolContext, name: str, arguments: dict | None, *, log: Lo
         except ValidationError as exc:
             fields = sorted({".".join(str(part) for part in error.get("loc", ())) for error in exc.errors()})[:10]
             raise policy.ToolDenied("invalid_arguments", f"Ungültige Eingabe: {', '.join(fields) or 'Parameter'}.") from None
+        limit = getattr(args, "limit", None)
+        if isinstance(limit, int) and limit > ctx.budget.list_rows:
+            # Listenlänge je Kanal (Assistent höchstens 15 Zeilen; Connector 50 = Höchstwert, unverändert)
+            args = args.model_copy(update={"limit": ctx.budget.list_rows})
         try:
             output = spec.handler(db, ctx, args)
             emitted = policy.emit(db, ctx, output)

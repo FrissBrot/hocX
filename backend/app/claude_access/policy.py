@@ -122,7 +122,9 @@ class ConnectionPrincipal:
         ``test_connector_cap_stays_internal``), bleibt es aus. Öffnen hiesse: Schalter der Organisation
         UND je Verbindung (Step-up, Hinweis auf Verarbeitung ausserhalb der EU), nur hier über eine
         eigene Obergrenze statt des Katalogwerts, dazu die RESTRICTIVE-Policies der Rolle
-        ``hocx_connector`` (Migrationen 1220, 1240) anpassen und die Sicherheitsseite nachführen -
+        ``hocx_connector`` (Migrationen 1220, 1240) anpassen und die Sicherheitsseite nachführen; der
+        KI-Assistent nutzt dieselbe Rolle als zweite Linie (``tool_db_role``, 1.17) und bräuchte dann
+        eine eigene Rolle -
         Finanzen und Personendaten bleiben auch dann ausgeschlossen (Allowlist)."""
         from app.services.content_access import clearance_for
 
