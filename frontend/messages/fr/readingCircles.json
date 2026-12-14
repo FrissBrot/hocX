@@ -183,7 +183,9 @@
       "pending_applied": "Synchronisation retenue reprise",
       "self_enrollment": "Auto-inscription",
       "mass_change": "Beaucoup de nouvelles personnes",
-      "name_collision": "Nom déjà utilisé"
+      "name_collision": "Nom déjà utilisé",
+      "no_actor": "Sans personne agissante",
+      "unchecked_change": "Pas saisi via la protection des cellules"
     }
   },
   "matrix": {
@@ -203,7 +205,7 @@
     "missingInProtocol": "Cette ligne manque dans le procès-verbal {number} – pas de synchronisation, le cercle de lecture reste.",
     "previewPeople": "donne {count, plural, one {# personne} other {# personnes}} · état du procès-verbal {number} du {date}",
     "editorsWarning": "{count, plural, one {# personne peut} other {# personnes peuvent}} modifier des procès-verbaux et donc cette ligne – seulement avec un second facteur ; une clôture avec beaucoup de nouvelles personnes ou avec soi-même vous attend.",
-    "closeHint": "Les modifications de la ligne prennent effet à la clôture d'un procès-verbal. Plus de 10 nouvelles personnes ou une auto-inscription attendent la reprise par les gestionnaires des cercles.",
+    "closeHint": "Les modifications de la ligne prennent effet à la clôture d'un procès-verbal. Plus de 10 nouvelles personnes ou une auto-inscription attendent la reprise par les gestionnaires des cercles. De même pour les personnes non saisies via la ligne protégée (p. ex. préremplissage du modèle).",
     "currentState": "État du procès-verbal {number} du {date}",
     "pending": "La synchronisation du procès-verbal {number} attend d'être reprise (beaucoup de nouvelles personnes ou auto-inscription).",
     "missingInLatest": "La ligne de matrice manque dans le dernier procès-verbal clôturé – les derniers membres restent.",

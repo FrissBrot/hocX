@@ -74,7 +74,11 @@ FINAL_STATUS = "abgeschlossen"
 PERSON_ROW_TYPES = ("participant", "participants")
 HELD_KIND = "circle.sync_held"
 # Vom Server gehaltener Anker im Block-Schnappschuss (nicht über den Block-PATCH änderbar)
-ANCHOR_KEYS = ("source_block_id", "source_sort_index")
+ANCHOR_KEYS = ("source_block_id", "source_sort_index", "circle_row_checked")
+# Vom Server geführt: Personen der gebundenen Zeile, die zuletzt über den Zell-Schutz (MFA, Step-up,
+# Audit) gingen, als "Zeile|Spalte|public_id". Was beim Abschluss darüber hinaus dazukommt (Vorbelegung
+# der Vorlage, Liste einer automatischen Matrix, Word-Import, Vorlagen-Abgleich), ist ungeprüft.
+CHECKED_KEY = "circle_row_checked"
 
 
 def _error(status_code: int, code: str, message: str, **params: Any) -> HTTPException:
@@ -307,12 +311,13 @@ def _lock(db: Session, source: CircleSource) -> None:
 def latest_closed_protocol(db: Session, tenant_id: int, template_id: int) -> Protocol | None:
     return db.scalar(
         select(Protocol).where(Protocol.tenant_id == tenant_id, Protocol.template_id == template_id, Protocol.status == FINAL_STATUS)
-        .order_by(Protocol.protocol_date.desc(), Protocol.id.desc()).limit(1)
+        .order_by(Protocol.protocol_date.desc(), Protocol.updated_at.desc(), Protocol.id.desc()).limit(1)
     )
 
 
 def apply_current(
     db: Session, source: CircleSource, *, actor: CurrentUser | None, reason: str, audit_changes: bool = True, notify: bool = True,
+    allow_create: bool = False,
 ) -> list[base._Diff]:
     """Nachrechnen aus dem geltenden Protokoll (Nachtjob, manuell, nach Mitgliederänderung). Nur
     aus einem abgeschlossenen Stand: ist er wiedereröffnet oder gelöscht, bleibt der Kreis."""
@@ -323,7 +328,12 @@ def apply_current(
     snap = snapshot(db, source, protocol)
     if snap is None:
         return []
-    return base.write_diffs(db, source, _diffs(db, source, snap), actor=actor, reason=reason, audit_changes=audit_changes, notify=notify,
+    diffs = _diffs(db, source, snap)
+    if not allow_create:
+        # Nachrechnen (Nachtjob, manuell) legt keine neuen Kreise an - neue Spalten kommen nur über
+        # Binden, Abschluss oder Übernahme (mit Schutzregeln)
+        diffs = [diff for diff in diffs if not diff.created]
+    return base.write_diffs(db, source, diffs, actor=actor, reason=reason, audit_changes=audit_changes, notify=notify,
                             protocol_public_id=str(protocol.public_id))
 
 
@@ -360,15 +370,46 @@ def _is_latest(db: Session, protocol: Protocol) -> bool:
     return later is None
 
 
-def _hold_reason(diffs: list[base._Diff], actor_user_id: int | None, is_manager: bool) -> str | None:
+def _checked_people(db: Session, source: CircleSource, protocol: Protocol) -> dict[str | None, set[int]]:
+    """Über den Zell-Schutz bestätigte Personen der gebundenen Zeile je Spalte (None = alle Spalten)."""
+    result: dict[str | None, set[int]] = {None: set()}
+    for block in _protocol_matrix_blocks(db, source, protocol):
+        for row, column, pid in parse_checked(db, source.tenant_id, block.configuration_snapshot_json):
+            if row != source.matrix_row_id:
+                continue
+            result[None].add(pid)
+            result.setdefault(column, set()).add(pid)
+    return result
+
+
+def _unchecked_added(diffs: list[base._Diff], source: CircleSource, checked: dict[str | None, set[int]]) -> bool:
+    for diff in diffs:
+        if source.kind == KIND_COLUMNS:
+            vouched = checked.get(diff.plan.key, set())
+        else:
+            vouched = checked.get(source.matrix_column_id, set()) if source.matrix_column_id else checked[None]
+        if diff.added - vouched:
+            return True
+    return False
+
+
+def _hold_reason(diffs: list[base._Diff], actor_user_id: int | None, is_manager: bool, *, unchecked: bool = False) -> str | None:
+    """Zurückhalten ohne Kreis-Recht der abschliessenden Person: Selbsteintrag, viele Neue, fremder
+    Kreisname oder Neue, die nicht über den Zell-Schutz kamen (Vorbelegung, Liste, Import). Ohne
+    handelnde Person (z. B. Word-Import) wird jede Erweiterung zurückgehalten."""
     if is_manager:
         return None
+    added = sum(len(diff.added) for diff in diffs)
+    if actor_user_id is None and added:
+        return "no_actor"
     if actor_user_id is not None and any(actor_user_id in diff.added for diff in diffs):
         return "self_enrollment"
-    if sum(len(diff.added) for diff in diffs) > base.MASS_LIMIT:
+    if added > base.MASS_LIMIT:
         return "mass_change"
     if any(diff.collides for diff in diffs):
         return "name_collision"
+    if unchecked:
+        return "unchecked_change"
     return None
 
 
@@ -422,7 +463,8 @@ def on_protocol_closed(db: Session, protocol: Protocol, *, actor_user_id: int | 
                           entity_id=circle.id, commit=False, details={"source": str(source.public_id), "protocol": str(protocol.public_id)})
             continue
         diffs = _diffs(db, source, snap)
-        reason = _hold_reason(diffs, actor_user_id, actor_user_id in managers)
+        unchecked = _unchecked_added(diffs, source, _checked_people(db, source, protocol))
+        reason = _hold_reason(diffs, actor_user_id, actor_user_id in managers, unchecked=unchecked)
         if reason is not None:
             _hold(db, source, protocol, diffs, reason, actor_user_id)
             continue
@@ -505,7 +547,7 @@ def _initial_sync(db: Session, actor: CurrentUser, source: CircleSource, templat
     source.source_protocol_id = latest.id if latest is not None else None
     db.flush()
     if latest is not None:
-        apply_current(db, source, actor=actor, reason="bound")
+        apply_current(db, source, actor=actor, reason="bound", allow_create=True)
 
 
 def bind_row(db: Session, actor: CurrentUser, circle: Circle, *, template_element_id: uuid.UUID, block_key: str, row_id: str,
@@ -713,30 +755,43 @@ def _bound_sources(db: Session, protocol: Protocol, block: ProtocolElementBlock)
     return [source for source in sources if key is not None and source.matrix_block_key == key]
 
 
+def _checked_pairs(db: Session, protocol: Protocol, pairs: set[tuple[str, str, int]]) -> list[str]:
+    public = dict(db.execute(
+        select(Participant.id, Participant.public_id).where(Participant.tenant_id == protocol.tenant_id, Participant.id.in_({p for *_, p in pairs}))
+    ).all()) if pairs else {}
+    return sorted(f"{row}|{column}|{public[pid]}" for row, column, pid in pairs if pid in public)
+
+
 def guard_block_change(db: Session, user: CurrentUser, protocol: Protocol, block: ProtocolElementBlock, old_config: dict | None,
-                       new_config: dict | None) -> None:
+                       new_config: dict) -> dict:
     """Vor dem Speichern einer Matrix: ändert sich die gebundene Zeile, braucht es MFA-Sitzung und
     frische Bestätigung; ein Selbsteintrag nur mit Kreis-Recht. Danach Audit (ohne Commit; die
-    Route committet mit der Änderung)."""
+    Route committet mit der Änderung). Liefert die zu speichernde Konfiguration mit dem vom Server
+    geführten Prüfstand (``circle_row_checked``)."""
+    stored_checked = (old_config or {}).get(CHECKED_KEY)
+    result = {key: value for key, value in new_config.items() if key != CHECKED_KEY}
+    if stored_checked is not None:
+        result[CHECKED_KEY] = stored_checked
     sources = _bound_sources(db, protocol, block)
     if not sources:
-        return
+        return result
     rows = {source.matrix_row_id for source in sources if source.matrix_row_id}
     before = _row_pairs(old_config or {}, rows)
     after = _row_pairs(new_config or {}, rows)
     if before == after:
-        return
+        return result
     resolved = _resolve(db, protocol.tenant_id, [ref for _, _, ref in before | after])
     old_pairs = {(row, column, resolved[ref]) for row, column, ref in before if ref in resolved}
     new_pairs = {(row, column, resolved[ref]) for row, column, ref in after if ref in resolved}
+    if old_pairs == new_pairs:
+        # Nur andere Schreibweise derselben Personen (interne Zahl ↔ public UUID): keine Änderung
+        return result
     from app.auth_security.step_up import ADMIN, require_recent_auth
 
     if not user.mfa_verified:
         raise _error(status.HTTP_403_FORBIDDEN, "matrix_bound_mfa_required",
                      "Diese Matrix-Zeile steuert Lesekreise: Ändern nur in einer Sitzung mit zweitem Faktor.")
     require_recent_auth(user, kind=ADMIN, action="matrix.bound_row_change")
-    if old_pairs == new_pairs:
-        return
     added = {pid for *_, pid in new_pairs - old_pairs}
     removed = {pid for *_, pid in old_pairs - new_pairs}
     if user.user_id in added and not user.can(P.READING_CIRCLES_MANAGE):
@@ -747,6 +802,21 @@ def guard_block_change(db: Session, user: CurrentUser, protocol: Protocol, block
         "added": base._public_ids(db, protocol.tenant_id, added), "removed": base._public_ids(db, protocol.tenant_id, removed),
         "added_count": len(added), "removed_count": len(removed),
     })
+    # Geprüft bleibt, was schon geprüft war und noch da ist, plus was diese Person eben (mit MFA,
+    # auditiert) hinzugefügt hat; eine ungeprüfte Vorbelegung wird durch Mitspeichern nicht geprüft
+    checked = (parse_checked(db, protocol.tenant_id, old_config) & new_pairs) | (new_pairs - old_pairs)
+    result[CHECKED_KEY] = _checked_pairs(db, protocol, checked)
+    return result
+
+
+def parse_checked(db: Session, tenant_id: int, config: dict | None) -> set[tuple[str, str, int]]:
+    """Gespeicherten Prüfstand lesen (public_ids im eigenen Mandanten)."""
+    raw = (config or {}).get(CHECKED_KEY)
+    if not isinstance(raw, list):
+        return set()
+    parts = [str(item).split("|") for item in raw if isinstance(item, str) and item.count("|") == 2]
+    resolved = _resolve(db, tenant_id, [part[2] for part in parts])
+    return {(row, column, resolved[ref]) for row, column, ref in parts if ref in resolved}
 
 
 # ── Vorlage: Löschsperre ─────────────────────────────────────────────────────────────────────

@@ -578,7 +578,7 @@ def patch_protocol_element_block(
             payload.configuration_snapshot_json = circle_source_matrix.keep_anchor(
                 payload.configuration_snapshot_json, existing.configuration_snapshot_json
             )
-            circle_source_matrix.guard_block_change(
+            payload.configuration_snapshot_json = circle_source_matrix.guard_block_change(
                 db, user, protocol, existing, existing.configuration_snapshot_json, payload.configuration_snapshot_json
             )
     if payload.block_title_snapshot is not None and payload.block_title_snapshot != existing.block_title_snapshot:
@@ -675,7 +675,7 @@ def set_matrix_cells(
     config = normalize_list_snapshot_refs(db, config, protocol.tenant_id)
     config = list_columns.normalize_config_column_keys(db, config, tenant_id=protocol.tenant_id)
     # Lesekreise aus Matrizen (1.17, L4): gebundene Zeile nur mit MFA/Step-up, kein Selbsteintrag, Audit
-    circle_source_matrix.guard_block_change(db, user, protocol, block, block.configuration_snapshot_json, config)
+    config = circle_source_matrix.guard_block_change(db, user, protocol, block, block.configuration_snapshot_json, config)
     _note_block_change(db, protocol.id, block, "matrix_cells", user)
     try:
         updated = service.update_protocol_element_block(

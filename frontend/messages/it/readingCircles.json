@@ -183,7 +183,9 @@
       "pending_applied": "Allineamento trattenuto applicato",
       "self_enrollment": "Autoiscrizione",
       "mass_change": "Molte persone nuove",
-      "name_collision": "Nome già in uso"
+      "name_collision": "Nome già in uso",
+      "no_actor": "Senza persona che agisce",
+      "unchecked_change": "Non inserito tramite la protezione delle celle"
     }
   },
   "matrix": {
@@ -203,7 +205,7 @@
     "missingInProtocol": "Nel verbale {number} manca questa riga – nessun allineamento, la cerchia di lettura resta.",
     "previewPeople": "risulta {count, plural, one {# persona} other {# persone}} · stato del verbale {number} del {date}",
     "editorsWarning": "{count, plural, one {# persona può} other {# persone possono}} modificare i verbali e quindi questa riga – solo con un secondo fattore; una chiusura con molte persone nuove o con sé stessi attende te.",
-    "closeHint": "Le modifiche alla riga hanno effetto alla chiusura di un verbale. Più di 10 nuove persone o un'autoiscrizione attendono l'applicazione da parte di chi gestisce le cerchie.",
+    "closeHint": "Le modifiche alla riga hanno effetto alla chiusura di un verbale. Più di 10 nuove persone o un'autoiscrizione attendono l'applicazione da parte di chi gestisce le cerchie. Lo stesso vale per persone non inserite tramite la riga protetta (ad es. precompilazione del modello).",
     "currentState": "Stato del verbale {number} del {date}",
     "pending": "L'allineamento dal verbale {number} attende di essere applicato (molte persone nuove o autoiscrizione).",
     "missingInLatest": "Nell'ultimo verbale chiuso manca la riga della matrice – restano gli ultimi membri.",

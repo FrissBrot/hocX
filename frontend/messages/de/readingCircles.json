@@ -183,7 +183,9 @@
       "pending_applied": "Zurückgehaltenen Abgleich übernommen",
       "self_enrollment": "Selbsteintrag",
       "mass_change": "Viele neue Personen",
-      "name_collision": "Name schon vergeben"
+      "name_collision": "Name schon vergeben",
+      "no_actor": "Ohne handelnde Person",
+      "unchecked_change": "Nicht über den Zellschutz eingetragen"
     }
   },
   "matrix": {
@@ -203,7 +205,7 @@
     "missingInProtocol": "Im Protokoll {number} fehlt diese Zeile – kein Abgleich, der Lesekreis bleibt.",
     "previewPeople": "ergibt {count, plural, one {# Person} other {# Personen}} · Stand Protokoll {number} vom {date}",
     "editorsWarning": "{count, plural, one {# Person kann} other {# Personen können}} Protokolle bearbeiten und damit diese Zeile ändern – nur mit zweitem Faktor, Abschluss mit vielen Neuen oder mit sich selbst wartet auf dich.",
-    "closeHint": "Änderungen an der Zeile wirken beim Abschliessen eines Protokolls. Über 10 Neue oder ein Selbsteintrag warten auf die Übernahme durch Kreis-Verwaltende.",
+    "closeHint": "Änderungen an der Zeile wirken beim Abschliessen eines Protokolls. Über 10 Neue oder ein Selbsteintrag warten auf die Übernahme durch Kreis-Verwaltende. Ebenso Personen, die nicht über die geschützte Zeile eingetragen wurden (z. B. Vorbelegung aus der Vorlage).",
     "currentState": "Stand aus Protokoll {number} vom {date}",
     "pending": "Abgleich aus Protokoll {number} wartet auf Übernahme (viele Neue oder Selbsteintrag).",
     "missingInLatest": "Im jüngsten abgeschlossenen Protokoll fehlt die Matrix-Zeile – die letzten Mitglieder bleiben.",

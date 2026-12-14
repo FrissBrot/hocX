@@ -382,8 +382,11 @@ Regeln:
 - Bringt ein Abschluss mehr als 10 neue Personen in Lesekreise oder die abschliessende Person selbst
   (z. B. über eine Vorbelegung der Vorlage), schliesst das Protokoll trotzdem ab – der Abgleich wartet
   aber, bis jemand mit «Lesekreise verwalten» ihn übernimmt (Benachrichtigung «Abgleich aus Matrix
-  wartet»). Beim Übernehmen hält hocX für das festlegende Protokoll den neuen Stand fest. Schliesst
-  vorher ein jüngeres Protokoll ab, gilt dieses.
+  wartet»). Ebenso wartet der Abgleich, wenn Personen neu dazukämen, die nicht über die geschützte
+  Zeile eingetragen wurden (z. B. Vorbelegung aus der Vorlage, Spalten aus einer Liste, Word-Import)
+  – es sei denn, das Protokoll schliesst jemand mit «Lesekreise verwalten» ab. Beim Übernehmen hält
+  hocX für das festlegende Protokoll den neuen Stand fest. Schliesst vorher ein jüngeres Protokoll
+  ab, gilt dieses.
 - In der Vorlage lässt sich ein Traktandum mit gebundener Matrix (und die Vorlage selbst) nicht
   löschen; die gebundene Zeile lässt sich nicht entfernen und nicht in einen anderen Typ ändern.
   Zuerst die Bindung lösen.

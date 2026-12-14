@@ -1765,6 +1765,8 @@ export function ProtocolEditor({
         const updated = await browserApiFetch<ProtocolElement["blocks"][number]>(`/api/protocol-element-blocks/${blockId}`, {
           method: "PATCH",
           body: JSON.stringify({ configuration_snapshot_json: configurationSnapshotJson, expected_config_version: configChainVersionRef.current[blockId] ?? baseVersion }),
+          // Matrix-Zeile steuert einen Lesekreis (1.17, L4): bei Bedarf frische Bestätigung
+          stepUpDescription: tRoot("matrixBoard.circleRowStepUp"),
         });
         configVersionRef.current[blockId] = updated.config_version;
         configChainVersionRef.current[blockId] = updated.config_version;

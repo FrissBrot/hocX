@@ -24,7 +24,7 @@ const KNOWN_ACTIONS = new Set([
 ]);
 const KNOWN_REASONS = new Set([
   "entry_created", "entry_updated", "entry_deleted", "list_imported", "bound", "manual", "nightly", "members_replaced", "import",
-  "protocol_closed", "pending_applied", "self_enrollment", "mass_change", "name_collision",
+  "protocol_closed", "pending_applied", "self_enrollment", "mass_change", "name_collision", "no_actor", "unchecked_change",
 ]);
 
 type T = ReturnType<typeof useTranslations>;

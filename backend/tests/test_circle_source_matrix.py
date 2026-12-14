@@ -508,3 +508,57 @@ def test_unbind_and_switch_to_list_and_export_restore_missing(db, org):
     read = routes.unbind_reading_circle_source(circle_id=org.circle.public_id, keep_members=True, db=db, user=org.users["verwalter"])
     assert read.source is None
     assert set(db.scalars(select(CircleMember.user_id).where(CircleMember.circle_id == org.circle.id))) == {p["anna"].id}
+
+
+# ── Security-Review L4: nur über den Zell-Schutz Eingetragene wirken ohne Kreis-Recht sofort ──
+
+
+def test_unchecked_prefill_is_held_checked_cell_is_applied(db, org):
+    p = org.people
+    _bind_row(db, org)
+    # Vorbelegung (Vorlage/Liste/Abgleich) ohne Zell-Schutz: Abschluss durch Nicht-Verwaltende wartet
+    m1 = _protocol(db, org, "M-1", day=1, cells={"c1": [p["anna"]]})
+    _close(db, m1.protocol, p["cora"].id)
+    assert _derived(db, org.circle.id) == set()
+    assert _audits(db, org.tenant.id, "circle.sync_held")[-1].details_json["reason"] == "unchecked_change"
+    # Über den Zell-Schutz (MFA, Audit) eingetragen: wirkt beim Abschluss sofort
+    m2 = _protocol(db, org, "M-2", day=2, cells={})
+    _cells(db, org, m2.block, org.users["cora"], "c1", [p["anna"]])
+    _close(db, m2.protocol, p["cora"].id)
+    assert _derived(db, org.circle.id) == {p["anna"].id}
+    assert _source(db, org).pending_protocol_id is None
+
+
+def test_saving_alongside_does_not_vouch_for_prefill(db, org):
+    p = org.people
+    _bind_row(db, org)
+    m1 = _protocol(db, org, "M-1", day=1, cells={"c1": [p["beat"]]})
+    _cells(db, org, m1.block, org.users["cora"], "c2", [p["anna"]])
+    _close(db, m1.protocol, p["cora"].id)
+    assert _derived(db, org.circle.id) == set()
+    assert _audits(db, org.tenant.id, "circle.sync_held")[-1].details_json["reason"] == "unchecked_change"
+
+
+def test_close_without_actor_is_held(db, org):
+    _bind_row(db, org)
+    m1 = _protocol(db, org, "M-1", day=1, cells={"c1": [org.people["anna"]]})
+    _close(db, m1.protocol, None)
+    assert _derived(db, org.circle.id) == set()
+    assert _audits(db, org.tenant.id, "circle.sync_held")[-1].details_json["reason"] == "no_actor"
+
+
+def test_checked_marker_cannot_be_forged_and_same_people_need_no_mfa(db, org):
+    p = org.people
+    _bind_row(db, org)
+    m1 = _protocol(db, org, "M-1", day=1, cells={"c1": [p["anna"]]})
+    config = json.loads(json.dumps(m1.block.configuration_snapshot_json))
+    # gleiche Person als public UUID statt interner Zahl: keine Änderung, kein MFA
+    config["columns"][0]["row_values"] = {"r1": {"participant_ids": [str(p["anna"].public_id)]}}
+    config["circle_row_checked"] = [f"r1|c1|{p['anna'].public_id}"]
+    element_routes.patch_protocol_element_block(
+        protocol_element_block_id=m1.block.public_id, payload=ProtocolElementBlockUpdate(configuration_snapshot_json=config),
+        db=db, user=org.users["cora_ohne_mfa"],
+    )
+    assert "circle_row_checked" not in db.get(ProtocolElementBlock, m1.block.id).configuration_snapshot_json
+    _close(db, m1.protocol, p["cora"].id)
+    assert _derived(db, org.circle.id) == set()

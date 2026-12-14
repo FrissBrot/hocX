@@ -183,7 +183,9 @@
       "pending_applied": "Held-back sync applied",
       "self_enrollment": "Self-enrolment",
       "mass_change": "Many new people",
-      "name_collision": "Name already taken"
+      "name_collision": "Name already taken",
+      "no_actor": "No acting person",
+      "unchecked_change": "Not entered through the cell protection"
     }
   },
   "matrix": {
@@ -203,7 +205,7 @@
     "missingInProtocol": "Minutes {number} lack this row – no sync, the reading circle stays.",
     "previewPeople": "results in {count, plural, one {# person} other {# people}} · as of minutes {number} from {date}",
     "editorsWarning": "{count, plural, one {# person can} other {# people can}} edit minutes and thereby change this row – only with a second factor; a close with many new people or with oneself waits for you.",
-    "closeHint": "Changes to the row take effect when minutes are closed. More than 10 new people or adding oneself wait until circle managers apply them.",
+    "closeHint": "Changes to the row take effect when minutes are closed. More than 10 new people or adding oneself wait until circle managers apply them. The same applies to people not entered through the protected row (e.g. template prefill).",
     "currentState": "As of minutes {number} from {date}",
     "pending": "Sync from minutes {number} is waiting to be applied (many new people or self-enrolment).",
     "missingInLatest": "The latest closed minutes lack the matrix row – the last members stay.",
