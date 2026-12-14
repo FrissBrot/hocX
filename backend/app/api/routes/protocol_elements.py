@@ -234,7 +234,7 @@ def _ensure_block_not_locked_by_other(protocol_id: int, block_public_id: uuid.UU
 def _block_to_read(db: Session, block) -> ProtocolElementBlockRead:
     element = db.get(ProtocolElement, block.protocol_element_id)
     protocol = db.get(Protocol, element.protocol_id)
-    config = linked_todo.public_config(protocol_block_event.strip_internal_config(dict(block.configuration_snapshot_json or {})))
+    config = linked_todo.public_config(dict(block.configuration_snapshot_json or {}))
     if element_type_code(block.element_type_id) == "attendance":
         config.update(attendance_fine_values(db, config, protocol.tenant_id, protocol.template_id))
     config = translate_attendance_entries(db, config, protocol.tenant_id)

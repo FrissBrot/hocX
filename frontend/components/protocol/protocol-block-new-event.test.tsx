@@ -54,7 +54,7 @@ describe("Neuer Termin im Block", () => {
     fireEvent.click(screen.getByRole("button", { name: "Erstellen und verknüpfen" }));
     await waitFor(() => expect(onCreateEvent).toHaveBeenCalled());
     const [draft, fields] = onCreateEvent.mock.calls[0];
-    expect(draft).toMatchObject({ title: "Vorstandsessen", event_date: "2027-03-20" });
+    expect(draft).toMatchObject({ title: "Vorstandsessen", event_date: "2027-03-20", classification: 2 });
     expect(fields.length).toBeGreaterThan(0);
     expect(onLinkEvent).not.toHaveBeenCalled();
     expect(onClose).toHaveBeenCalled();

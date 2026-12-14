@@ -244,7 +244,7 @@ abgeschlossen ist (Recht «Sitzungen bearbeiten»). Alles gilt nur in diesem Pro
   Kalender. Beim Abschliessen wird ein verknüpfter Termin nicht in die Vorlage übernommen.
 - **Neuen Termin erstellen:** fehlt der Termin, im ersten Schritt **Neuen Termin
   erstellen** wählen («Neuer Termin – Wird im Kalender angelegt und gleich verknüpft»). Der Titel
-  ist mit dem Traktandum vorbelegt; Pflicht sind **Titel** und **Datum**, dazu optional **Tag**,
+  ist mit dem Traktandum vorbelegt; Pflicht sind **Titel** und **Datum**, dazu optional **Tag** (aus den bestehenden Tags),
   **Beginn**, **Ende** und **Standort**. **Stufe** ist wie das Protokoll vorgewählt (ein Termin aus
   einem vertraulichen Protokoll wird «Vertraulich») und lässt sich auf «Intern» ändern; höher als
   das Protokoll oder als die eigene Rolle geht nicht. Anwesenheit, Einladungskreis und Abmeldefrist

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { type Dispatch, type SetStateAction, useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { NewEventForm, type NewEventDraft, blankNewEvent, newEventReady, useNewEventDefaults } from "@/components/protocol/protocol-block-new-event";
@@ -230,7 +230,7 @@ function EventLinkDialog({ elementId, agendaTitle, pickOnly = false, onClose, on
 function NewEventStep({ elementId, draft, setDraft, events, onClose, onBack, onNext, onPick }: {
   elementId: string;
   draft: NewEventDraft;
-  setDraft: (next: NewEventDraft) => void;
+  setDraft: Dispatch<SetStateAction<NewEventDraft | null>>;
   events: EventSummary[];
   onClose: () => void;
   onBack: () => void;
@@ -239,7 +239,13 @@ function NewEventStep({ elementId, draft, setDraft, events, onClose, onBack, onN
 }) {
   const t = useTranslations("protocols.editor.blocks.link");
   const { defaults, tagConfig } = useNewEventDefaults(elementId);
-  const ready = newEventReady(draft);
+  // Stufe immer ausdrücklich mitsenden (der Server verlangt sie, wenn die eigene Rolle unter der
+  // Stufe des Protokolls liegt - der Hinweis dazu steht im Formular)
+  useEffect(() => {
+    if (!defaults) return;
+    setDraft((current) => (current && current.classification === null ? { ...current, classification: defaults.classification_default } : current));
+  }, [defaults, setDraft]);
+  const ready = newEventReady(draft) && draft.classification !== null;
   // Doppel-Hinweis: sichtbarer Termin am selben Tag mit ähnlichem Titel (aus der geladenen Liste)
   const duplicate = draft.event_date && draft.title.trim()
     ? events.find((event) => event.event_date === draft.event_date && matchesAgendaTitle(draft.title, event))

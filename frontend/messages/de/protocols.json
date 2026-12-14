@@ -531,7 +531,7 @@
           "createAndLink": "Erstellen und verknüpfen",
           "date": "Datum",
           "tag": "Tag",
-          "tagPlaceholder": "Tag wählen oder eingeben",
+          "tagPlaceholder": "Tag wählen",
           "start": "Beginn",
           "end": "Ende",
           "location": "Standort",
@@ -545,7 +545,8 @@
           "duplicate": "Gibt es schon: «{title}» am selben Tag.",
           "linkExisting": "Diesen verknüpfen",
           "dialogTitle": "Neuer Termin",
-          "title": "Titel"
+          "title": "Titel",
+          "noTag": "Kein Tag"
         }
       },
       "newEvent": {

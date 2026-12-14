@@ -95,7 +95,7 @@ test.describe("Termin im Protokoll-Block anlegen (1.17)", () => {
 
   test("Formular auf schmalem Bildschirm", async ({ request, page }) => {
     test.setTimeout(120_000);
-    await page.setViewportSize({ width: 390, height: 844 });
+    await page.setViewportSize({ width: 1440, height: 900 });
     const { protocol, suffix } = await setup(request);
     const agenda = `Ausflug ${suffix}`;
     await post(request, `/api/protocols/${protocol.id}/elements`, { title: agenda });
@@ -104,8 +104,8 @@ test.describe("Termin im Protokoll-Block anlegen (1.17)", () => {
       .find((entry) => entry.section_name_snapshot === agenda)!;
     const defaults = await (await request.get(`/api/protocol-elements/${element.id}/new-event-defaults`)).json();
     expect(defaults).toMatchObject({ classification_default: 1 });
+    // Dialog am Computer öffnen, dann auf 390 verkleinern (Formular untereinander, Knöpfe sichtbar)
     await openProtocol(page, protocol.id);
-    await page.setViewportSize({ width: 1440, height: 900 });
     const { form } = await openNewEvent(page, agenda);
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(form.getByRole("button", { name: "Weiter" })).toBeVisible();

@@ -77,6 +77,9 @@ def test_create_links_new_event_in_one_step_with_origin_and_audit(db):
     # Marke nur intern: nie in der Antwort
     assert config["created_event"]["user_id"] == user.user_id
     assert "created_event" not in read.configuration_snapshot_json
+    # ... auch nicht in der Blockliste des Protokolls
+    listed = element_routes.list_protocol_elements(protocol.public_id, db=db, user=user)
+    assert all("created_event" not in (b.configuration_snapshot_json or {}) for el in listed for b in el.blocks)
     [details] = _audit(db, "event.created", event.id)
     assert details == {"source": "protocol_block", "protocol_id": str(protocol.public_id), "block_id": str(block.public_id)}
 
@@ -143,7 +146,9 @@ def test_level_follows_protocol_capped_by_clearance(db):
     levels = protocol_block_event.new_event_levels(db, internal_only, protocol.id)
     assert (levels.default, levels.selectable, levels.protocol_level) == (INTERNAL, (INTERNAL,), CONFIDENTIAL)
     assert protocol_block_event.resolve_new_event_level(db, internal_only, protocol.id, CONFIDENTIAL) is None
-    assert protocol_block_event.resolve_new_event_level(db, internal_only, protocol.id, None) == INTERNAL
+    # Ohne ausdrückliche Wahl nicht still «intern» (Security-Review)
+    assert protocol_block_event.resolve_new_event_level(db, internal_only, protocol.id, None) is None
+    assert protocol_block_event.resolve_new_event_level(db, internal_only, protocol.id, INTERNAL) == INTERNAL
 
     # Internes Protokoll: nie höher als das Protokoll, nie «öffentlich»
     protocol.classification = INTERNAL

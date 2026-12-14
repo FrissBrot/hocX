@@ -531,7 +531,7 @@
           "createAndLink": "Crea e collega",
           "date": "Data",
           "tag": "Tag",
-          "tagPlaceholder": "Scegli o inserisci un tag",
+          "tagPlaceholder": "Scegli un tag",
           "start": "Inizio",
           "end": "Fine",
           "location": "Luogo",
@@ -545,7 +545,8 @@
           "duplicate": "Esiste già: «{title}» lo stesso giorno.",
           "linkExisting": "Collega questo",
           "dialogTitle": "Nuovo evento",
-          "title": "Titolo"
+          "title": "Titolo",
+          "noTag": "Nessun tag"
         }
       },
       "newEvent": {

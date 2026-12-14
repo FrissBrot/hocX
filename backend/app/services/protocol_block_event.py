@@ -64,6 +64,11 @@ def resolve_new_event_level(db: Session, user: CurrentUser, protocol_id: int, re
     levels = new_event_levels(db, user, protocol_id)
     if not levels.selectable:
         return None
+    if requested is None and levels.default < levels.protocol_level:
+        # Clearance unter der Stufe des Protokolls (z. B. Lesekreis-Ausnahme): ein Titel aus einem
+        # vertraulichen Protokoll ginge sonst still «intern» in Kalender und Abo - nur mit
+        # ausdrücklich gewählter Stufe (das Formular sendet sie nach dem sichtbaren Hinweis).
+        return None
     level = levels.default if requested is None else requested
     return level if level in levels.selectable else None
 
@@ -169,9 +174,12 @@ def event_in_use(db: Session, event: Event, *, keep_block_id: int) -> bool:
             return True
     other_block = db.scalar(text(
         """
-        SELECT 1 FROM protocol_element_block
-        WHERE id <> :keep AND configuration_snapshot_json ->> 'repeat_source_id' = :event_id
+        SELECT 1 FROM protocol_element_block b
+        JOIN protocol_element e ON e.id = b.protocol_element_id
+        JOIN protocol p ON p.id = e.protocol_id
+        WHERE p.tenant_id = :tenant_id AND b.id <> :keep
+          AND b.configuration_snapshot_json ->> 'repeat_source_id' = :event_id
         LIMIT 1
         """
-    ), {"keep": keep_block_id, "event_id": str(event.id)})
+    ), {"tenant_id": event.tenant_id, "keep": keep_block_id, "event_id": str(event.id)})
     return other_block is not None

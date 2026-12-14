@@ -68,7 +68,10 @@ _TODO_SNAPSHOT_KEYS = ("repeat_context", "repeat_source_label")
 
 
 def public_config(config: dict) -> dict:
-    """Konfiguration eines Blocks für API-Antworten und Live-Meldungen (ohne Pendenzwerte)."""
+    """Konfiguration eines Blocks für API-Antworten und Live-Meldungen (ohne Pendenzwerte und ohne
+    die interne Rückgängig-Marke «created_event», 1.17)."""
+    if "created_event" in config:
+        config = {key: value for key, value in config.items() if key != "created_event"}
     if config.get("repeat_source_type") != "todo" or not any(key in config for key in _TODO_SNAPSHOT_KEYS):
         return config
     return {key: value for key, value in config.items() if key not in _TODO_SNAPSHOT_KEYS}

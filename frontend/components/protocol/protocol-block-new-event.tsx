@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 
 import { LEVEL_KEYS } from "@/components/ui/classification-badge";
 import { DateInput } from "@/components/ui/date-input";
-import { TagInput } from "@/components/ui/tag-input";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { TimeInput } from "@/components/ui/time-input";
 import { browserApiFetch } from "@/lib/api/client";
 
@@ -105,7 +105,17 @@ export function NewEventForm({ draft, onChange, defaults, tagConfig, knownTags }
         </div>
         <div className="field-stack">
           <span className="field-label">{t("tag")}</span>
-          <TagInput value={draft.tag} onChange={(value) => onChange({ tag: value })} suggestions={suggestions} multi={false} placeholder={t("tagPlaceholder")} />
+          {/* Bestehende Tags (Design «Tag»); neue Tags entstehen im Kalender */}
+          <SearchableSelect<string, string>
+            options={suggestions}
+            getId={(tag) => tag}
+            getLabel={(tag) => tag}
+            value={draft.tag || null}
+            onChange={(tag) => onChange({ tag: tag ?? "" })}
+            nullLabel={t("noTag")}
+            placeholder={t("tagPlaceholder")}
+            triggerProps={{ "aria-label": t("tag") }}
+          />
         </div>
       </div>
       <div className="three-col">

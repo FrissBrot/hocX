@@ -531,7 +531,7 @@
           "createAndLink": "Créer et lier",
           "date": "Date",
           "tag": "Tag",
-          "tagPlaceholder": "Choisir ou saisir un tag",
+          "tagPlaceholder": "Choisir un tag",
           "start": "Début",
           "end": "Fin",
           "location": "Lieu",
@@ -545,7 +545,8 @@
           "duplicate": "Existe déjà : «{title}» le même jour.",
           "linkExisting": "Lier celui-ci",
           "dialogTitle": "Nouvel événement",
-          "title": "Titre"
+          "title": "Titre",
+          "noTag": "Aucun tag"
         }
       },
       "newEvent": {
