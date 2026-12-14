@@ -54,7 +54,8 @@
     "unavailable": "L'assistente non è al momento disponibile.",
     "provider": "L'assistente non risponde al momento. Riprova più tardi.",
     "generic": "Non ha funzionato. Riprova.",
-    "quotaExhausted": "Il contingente della vostra organizzazione è esaurito e hai raggiunto il limite giornaliero di domande di aiuto. Domani potrai di nuovo chiedere."
+    "quotaExhausted": "Il contingente della vostra organizzazione è esaurito e hai raggiunto il limite giornaliero di domande di aiuto. Domani potrai di nuovo chiedere.",
+    "costCap": "L’assistente è sospeso per la vostra organizzazione fino a fine mese: il limite mensile è stato raggiunto."
   },
   "spotlight": {
     "done": "Fatto",
@@ -108,7 +109,8 @@
       "historyTitle": "Ultimi mesi",
       "month": "Mese",
       "questions": "Risposte",
-      "privacy": "Il conteggio avviene per organizzazione, non per persona. Il contingente riparte ogni mese di calendario."
+      "privacy": "Il conteggio avviene per organizzazione, non per persona. Il contingente riparte ogni mese di calendario.",
+      "limitReached": "Il limite mensile della vostra organizzazione è stato raggiunto. L’assistente è sospeso per voi fino a fine mese; le altre organizzazioni non sono interessate."
     }
   }
 }

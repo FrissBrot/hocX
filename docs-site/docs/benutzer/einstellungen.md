@@ -284,3 +284,8 @@ Organisation. IP- und E-Mail-Adressen werden dort nicht angezeigt.
 - **Spaltenfilter:** Ein Klick auf den Spaltenkopf filtert nach Zeitraum (von/bis), Vorgang, Person
   oder Ergebnis. Aktive Filter erscheinen als Chips über der Tabelle; ein Klick darauf entfernt den
   Filter, «Alle Filter entfernen» setzt alles zurück.
+
+Auch Lesezugriffe auf besonders schützenswerte Angaben stehen im Verlauf: Wer die Kontaktdaten
+(Adresse, Telefon, Geburtsdatum) oder deren Verlauf einer anderen Person öffnet, erscheint als
+Vorgang «Person · angesehen» mit Zeitpunkt, ohne die angezeigten Werte. Mehrere Aufrufe derselben
+Person innert 10 Minuten ergeben einen Eintrag; das Ansehen der eigenen Angaben wird nicht erfasst.

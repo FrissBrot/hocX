@@ -56,9 +56,30 @@ class AssistantTenant(Base):
     tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), primary_key=True)
     enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
     pilot: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
+    # Kostendeckel je Organisation (1605, nur Plattform-Konsole; Wächter-Trigger wie beim Pilot):
+    # override = true -> cost_cap_rp gilt (NULL = kein Deckel), sonst der Standard des Abos
+    cost_cap_override: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
+    cost_cap_rp: Mapped[int | None] = mapped_column(Integer)
     updated_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+
+
+class AssistantHelpDay(Base):
+    """Hilfe-Fragen ohne Abbuchung je Person und Tag (1605): atomarer Zähler für das Tageslimit.
+    Job ``assistant_credits`` löscht Zeilen nach zwei Tagen."""
+
+    __tablename__ = "assistant_help_day"
+    __table_args__ = (
+        ForeignKeyConstraint(["tenant_id", "user_id"], ["app_user.tenant_id", "app_user.id"], ondelete="CASCADE"),
+        CheckConstraint("count >= 0", name="ck_assistant_help_day_count"),
+        Index("idx_assistant_help_day_day", "day"),
+    )
+
+    tenant_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    count: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"), default=0)
 
 
 class AssistantQuestion(Base):

@@ -128,6 +128,22 @@
       "measured": "Crédits mesurés",
       "cost": "Achat",
       "chf": "CHF {value, number}"
+    },
+    "cap": {
+      "title": "Plafond de coûts par organisation",
+      "intro": "Limite des coûts d’achat d’une organisation par mois (mesurés en interne, l’aide gratuite compte aussi). Une fois atteinte, l’assistant est suspendu pour cette organisation seulement jusqu’à la fin du mois. Valeur par défaut de l’abonnement ; ici une exception par organisation.",
+      "tenant": "Organisation",
+      "amount": "Plafond (CHF par mois)",
+      "amountHelp": "Vide = aucun plafond pour cette organisation.",
+      "save": "Enregistrer l’exception",
+      "cap": "Plafond",
+      "planCap": "Défaut abonnement",
+      "status": "État",
+      "reached": "atteint",
+      "ok": "ouvert",
+      "reset": "Défaut abonnement",
+      "none": "aucun",
+      "empty": "Aucune organisation avec son propre plafond."
     }
   }
 }

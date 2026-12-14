@@ -74,6 +74,17 @@ Ist das Kontingent aufgebraucht (oder enthält das Abo keines):
 - Reicht das Kontingent nicht für eine gründliche Auswertung, bleibt die Antwort auf der
   Standardstufe; der Assistent sagt das in der Antwort.
 
+Jede gestellte Hilfe-Frage ohne Kontingent zählt zum Tageslimit, auch wenn sie mehrfach gleichzeitig
+abgeschickt wird.
+
+### Monatsgrenze {#monatsgrenze}
+
+Zusätzlich zum Kontingent hat jede Organisation eine Monatsgrenze, die hocX intern festlegt (je Abo,
+bei Bedarf für eure Organisation angepasst). Auch Hilfe-Fragen ohne Kontingent zählen dazu. Ist sie
+erreicht, pausiert der Assistent **nur für eure Organisation** bis Ende Monat; unter
+*Einstellungen › Assistent* steht dann: «Die Monatsgrenze eurer Organisation ist erreicht. Der
+Assistent pausiert für euch bis Ende Monat, andere Organisationen sind nicht betroffen.»
+
 ## Datenschutz {#datenschutz}
 
 - An den Anbieter gehen nur die Frage, der Bereich der Seite (z. B. «Pendenzen»), die Sprache und

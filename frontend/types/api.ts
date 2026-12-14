@@ -1556,6 +1556,8 @@ export type AdminPlan = {
   included_storage_bytes: number | null;
   /** KI-Assistent B1: Gratis-Kontingent je Monat in «Fragen» (null = keines). */
   included_assistant_credits: number | null;
+  /** KI-Assistent (1605): Kostendeckel je Monat in Rappen Einkauf (null = keiner). */
+  assistant_cost_cap_rp: number | null;
   sort_order: number;
   feature_codes: string[];
   description: string | null;
@@ -1578,6 +1580,8 @@ export type AdminPlanWrite = {
   included_storage_bytes: number | null;
   /** KI-Assistent B1: Gratis-Kontingent je Monat in «Fragen» (null = keines). */
   included_assistant_credits: number | null;
+  /** KI-Assistent (1605): Kostendeckel je Monat in Rappen Einkauf (null = keiner). */
+  assistant_cost_cap_rp: number | null;
   sort_order: number;
   feature_codes: string[];
   description: string | null;

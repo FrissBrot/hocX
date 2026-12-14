@@ -125,7 +125,10 @@
     "assistantCredits": "Assistant (questions par mois)",
     "assistantCreditsHelp": "Contingent gratuit de l'assistant IA par mois en «questions» (aide 1, données 5, approfondi 25). Vide = aucun : seules les questions d'aide dans la limite quotidienne.",
     "assistantCreditsValue": "{count, plural, one {# question} other {# questions}} par mois",
-    "assistantCreditsNone": "aucun"
+    "assistantCreditsNone": "aucun",
+    "assistantCostCap": "Assistant : plafond de coûts (CHF par mois)",
+    "assistantCostCapHelp": "Limite des coûts d’achat de l’assistant IA mesurés en interne, par organisation et par mois, aide gratuite comprise. Une fois atteinte, l’assistant est suspendu pour cette organisation seulement jusqu’à la fin du mois. Modifiable par organisation dans la console. Vide = aucun plafond.",
+    "assistantCostCapNone": "aucun plafond"
   },
   "catalogImport": {
     "title": "Importer la configuration",

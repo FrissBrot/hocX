@@ -87,6 +87,10 @@ derselben Zeile **begründet** markiert; eine Markierung ohne echten Grund ist e
 
 1. Zustandsändernde Endpunkte sind `POST/PUT/PATCH/DELETE`, nie `GET` (Origin-Prüfung und
    SameSite greifen nur dort).
+   Einzige Ausnahme: **Lese-Audit** - ein `GET` auf besonders schützenswerte Daten darf einen
+   append-only-Eintrag ins Audit-Log schreiben (keine Fachdaten, keine Werte, gedrosselt je
+   Betrachter), nämlich Öffnen des Verlaufs (`activity.viewed`) und Ansehen fremder Kontaktdaten
+   (`participant.contact_viewed`, `person_contact_service.audit_view`). Weitere nur mit Begründung hier.
 2. **Geheimnisse nie in URLs** (Query-Parameter landen in Logs, Verlauf und Referer): Tokens und
    Passwörter in Body oder Header, Einmal-Links per URL-Fragment (vgl. Domain-Bridge).
 3. Konten prüfen wie `get_optional_current_user`: aktiv, Login erlaubt, `session_revoke_at`, MFA.
