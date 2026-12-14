@@ -242,6 +242,12 @@ Plattform-Admin, Lieferkette, Server-Härtung …). Umsetzung 1.12.1 und 1.13.0 
 | AI-04 | P2 | Vertrauliche Inhalte an den KI-Anbieter nur mit Opt-in der Organisation und Bestätigung je Frage (signiert, an Person und Frage gebunden, kurzlebig, auditiert); vorher anonymisierte Vorschau der betroffenen Objekte | umgesetzt (1.17) | `backend/app/assistant/data_service.py` (`confirmation_token`, `verify_confirmation`, `can_confirm`), `backend/app/assistant/service.py` (`_data`, Audit `assistant.confidential_confirmed`); Tests `backend/tests/test_assistant_a2.py` (`test_confidential_offer_then_confirmed_question_with_audit`, `test_confirmation_token_is_bound_to_person_and_question`) |
 | AI-05 | P2 | Verlauf des Assistenten (gespeicherte Fragen/Antworten, Ausnahme vom Grundsatz «nie speichern»): nur mit Wahl der Organisation (Standard aus, Obergrenze der Plattform), nur der gezeigte Stand, nur für die Person selbst (Mandant UND Person in jeder Abfrage, Nachricht an Unterhaltung derselben Person gebunden), Quellen beim Öffnen erneut geprüft, Kontext für Folgefragen nur serverseitig und durch ANON, vertrauliche Paare nur mit neuer, an die Unterhaltung gebundener Bestätigung, Löschlauf im Job, nur in der Selbstauskunft | umgesetzt (1.17) | `backend/app/assistant/history.py` (`still_visible`, `context_pairs`, `purge`), `backend/alembic/versions/1630_assistant_history.py`; Tests `backend/tests/test_assistant_history.py` (`test_only_the_person_sees_and_deletes_own_history`, `test_reopened_answer_hidden_when_source_raised_or_deleted`, `test_confidential_pair_only_with_new_confirmation`, `test_retention_shortening_and_job`, `test_personal_export_only_in_self_service`) |
 
+## Nachtlauf- und Review-Funde 1.17
+
+| ID | Prio | Feststellung (kurz) | Status | Beleg |
+|---|---|---|---|---|
+| NL-2026-12-14-abgabe-verwaist | P3 | Abgabebox: Aufräumen nach gescheitertem Ablegen einer Abgabe | umgesetzt (1.17) | `abgabebox-backend/app/routes/public.py` (`_delete_moved`), `abgabebox-backend/tests/test_move_failure_cleans_moved_files.py` |
+
 ## Frühere Audits
 
 Die IDs älterer Audits und Reviews (`SEC-…`, `SEC-AUTH-…`, `PRIV-…`, `CONC-…`, `MAIN-…`, `FAR-…`,
