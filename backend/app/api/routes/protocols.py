@@ -345,9 +345,11 @@ def protocol_create_suggestion(template_id: uuid.UUID, db: Session = Depends(get
     template = public_id_service.get_by_public_id(db, Template, template_id, tenant_id=user.current_tenant_id)
     if template is None:
         raise HTTPException(status_code=404, detail="Template not found")
+    read_scope = access_service.protocol_read_scope(db, user)
     return service.create_suggestion(
         db, tenant_id=user.current_tenant_id, template=template, today=todo_fine_service.today(),
         can_read_event=event_read_scope(user).can_read,
+        visible=None if read_scope is None else read_scope.condition(Protocol),
     )
 
 

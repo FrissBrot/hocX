@@ -792,13 +792,14 @@ class ProtocolService:
         return None
 
     def create_suggestion(self, db: Session, *, tenant_id: int, template: Template, today: date,
-                          can_read_event) -> dict[str, date | None]:
+                          can_read_event, visible=None) -> dict[str, date | None]:
         """Datumsvorschlag für ein neues Protokoll (1.17, Dialog «Neues Protokoll»), nur lesend.
 
         Vorschlag ist die «nächste Sitzung» der Vorlage (``template.next_event_id``, gesetzt vom Block
         «Nächste Sitzung»), wenn der Termin zum Mandanten gehört, sichtbar und nicht abgesagt ist,
         nicht vor heute liegt und es dafür noch kein Protokoll dieser Vorlage gibt (am Termin oder am
-        selben Datum). ``can_read_event``: Sichtbarkeit des Termins für das Konto (K6)."""
+        selben Datum). ``can_read_event``: Sichtbarkeit des Termins für das Konto (K6); ``visible``:
+        Lese-Bedingung für Protokolle (Herkunftsdatum nur aus lesbaren Protokollen)."""
         empty: dict[str, date | None] = {"next_session_date": None, "source_protocol_date": None}
         if template.next_event_id is None:
             return empty
@@ -817,6 +818,8 @@ class ProtocolService:
             )
             .limit(1)
         )
+        # Bewusst ohne Lese-Scope: ein Datum, an dem es schon ein Protokoll gibt, wird nie
+        # vorgeschlagen (das Erstellen liefe sonst in den Doppel-Fall)
         if taken is not None:
             return empty
         # Der Block «Nächste Sitzung» setzt den Zeiger nur aus dem jüngsten Protokoll der Vorlage
@@ -825,6 +828,7 @@ class ProtocolService:
                 Protocol.tenant_id == tenant_id,
                 Protocol.template_id == template.id,
                 Protocol.protocol_date < event.event_date,
+                *([] if visible is None else [visible]),
             )
         )
         return {"next_session_date": event.event_date, "source_protocol_date": source}
