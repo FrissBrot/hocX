@@ -77,6 +77,8 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
   const panelRef = useRef<HTMLDivElement | null>(null);
   const typeahead = useRef<{ text: string; at: number }>({ text: "", at: 0 });
   const listId = useId();
+  // Lage des Felds beim Öffnen (Liste schliesst nur, wenn es sich danach verschiebt)
+  const anchorRect = useRef<{ top: number; left: number } | null>(null);
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<Item[]>([]);
   const [active, setActive] = useState(-1);
@@ -86,11 +88,16 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
   const close = useCallback(() => setOpen(false), []);
   usePopoverDismiss(open, close, [selectRef as RefObject<HTMLElement | null>, panelRef]);
 
-  // Liste schliessen, wenn sich die Seite unter ihr bewegt (Position wäre sonst falsch)
+  // Liste schliessen, wenn sich die Seite unter ihr bewegt (Position wäre sonst falsch). Ein Scroll,
+  // der das Feld nicht verschiebt, zählt nicht: Ein Scroll-Ereignis kommt erst im nächsten Frame an,
+  // ein Klick direkt nach dem Scrollen (Feld am Rand eines Bereichs) schloss die Liste sonst sofort.
   useEffect(() => {
     if (!open) return;
     const onScroll = (event: Event) => {
-      if (panelRef.current?.contains(event.target as Node)) return;
+      if (event.target instanceof Node && panelRef.current?.contains(event.target)) return;
+      const anchor = anchorRect.current;
+      const rect = selectRef.current?.getBoundingClientRect();
+      if (anchor && rect && Math.abs(rect.top - anchor.top) < 1 && Math.abs(rect.left - anchor.left) < 1) return;
       close();
     };
     window.addEventListener("scroll", onScroll, true);
@@ -113,7 +120,9 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
     const next = readItems(select);
     setItems(next);
     setActive(next.findIndex((item) => item.kind === "option" && item.value === select.value));
-    setStyle(computePopoverPosition(select.getBoundingClientRect(), "start", 4, { estimatedHeight: Math.min(320, next.length * OPTION_HEIGHT + 16) }));
+    const rect = select.getBoundingClientRect();
+    anchorRect.current = { top: rect.top, left: rect.left };
+    setStyle(computePopoverPosition(rect, "start", 4, { estimatedHeight: Math.min(320, next.length * OPTION_HEIGHT + 16) }));
     setOpen(true);
   }
 
@@ -157,7 +166,8 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
     onMouseDown?.(event);
     if (event.defaultPrevented || !custom || event.button !== 0 || prefersNativePicker()) return;
     event.preventDefault();
-    event.currentTarget.focus();
+    // Ohne Scroll: das Feld ist angeklickt, also sichtbar; ein Scroll würde die Liste wieder schliessen
+    event.currentTarget.focus({ preventScroll: true });
     if (open) close();
     else openList();
   }
