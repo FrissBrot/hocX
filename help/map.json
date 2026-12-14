@@ -98,6 +98,30 @@
       }
     },
     {
+      "id": "protocols.block.new_event",
+      "kind": "action",
+      "route": "/protocols",
+      "title_key": "protocols.editor.blocks.link.newEvent.open",
+      "permission": "meetings.edit",
+      "feature": null,
+      "docs": {
+        "page": "benutzer/protokolle/",
+        "anchor": "bloecke"
+      },
+      "hint": {
+        "de": "Im Protokoll-Editor über «Termin verknüpfen» einen neuen Termin anlegen und gleich verknüpfen.",
+        "en": "Create a new event from the protocol editor via «Link event» and link it right away.",
+        "fr": "Créer un nouvel événement dans l'éditeur de procès-verbal via «Lier un rendez-vous» et le lier aussitôt.",
+        "it": "Creare un nuovo evento nell'editor del verbale tramite «Collega appuntamento» e collegarlo subito."
+      },
+      "keywords": {
+        "de": "termin im protokoll anlegen neuer termin verknüpfen block",
+        "en": "create event in protocol new event link block",
+        "fr": "créer événement procès-verbal nouvel événement lier bloc",
+        "it": "creare evento verbale nuovo evento collegare blocco"
+      }
+    },
+    {
       "id": "events",
       "kind": "page",
       "route": "/events",

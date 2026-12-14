@@ -317,7 +317,10 @@
     "timeUntil": "fino alle {end}",
     "dateWithTime": "{date} · {time}",
     "peopleNoPermission": "Per scegliere persone serve il permesso «Vedere i membri».",
-    "settlement": "Rendiconto"
+    "settlement": "Rendiconto",
+    "originPrefix": "Creato nel verbale",
+    "originHidden": "Creato in un verbale",
+    "originTitleDate": "{title} del {date}"
   },
   "holidays": {
     "label": "Festività e vacanze",

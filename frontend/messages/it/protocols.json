@@ -523,7 +523,39 @@
         "noLists": "Ancora nessuna lista.",
         "listMeta": "{columns, plural, one {# colonna} other {# colonne}}",
         "listWithPeople": "con persone",
-        "newList": "Crea una nuova lista in «Liste»"
+        "newList": "Crea una nuova lista in «Liste»",
+        "newEvent": {
+          "description": "Creato nel calendario e collegato subito",
+          "open": "Crea nuovo evento",
+          "next": "Avanti",
+          "createAndLink": "Crea e collega",
+          "date": "Data",
+          "tag": "Tag",
+          "tagPlaceholder": "Scegli un tag",
+          "start": "Inizio",
+          "end": "Fine",
+          "location": "Luogo",
+          "level": "Livello",
+          "levelHint": "Come il verbale. Solo i ruoli con questo livello vedono gli eventi «confidenziali»; abbonamento al calendario ed e-mail non mostrano allora il titolo.",
+          "levelCapped": "Il verbale è «{level}». Il tuo ruolo non basta: l'evento sarà «interno» e apparirà con il titolo nel calendario.",
+          "attendanceOn": "Presenze: attive (predefinito del tag «{tag}»). Cerchia di invito e termine di risposta seguono il predefinito.",
+          "attendanceOff": "Presenze: disattive (predefinito del tag «{tag}»).",
+          "attendanceNoTag": "Presenze: disattive (senza tag nessun predefinito).",
+          "allFields": "Modifica tutti i campi nel calendario",
+          "duplicate": "Esiste già: «{title}» lo stesso giorno.",
+          "linkExisting": "Collega questo",
+          "dialogTitle": "Nuovo evento",
+          "title": "Titolo",
+          "noTag": "Nessun tag"
+        }
+      },
+      "newEvent": {
+        "created": "Evento creato e collegato",
+        "undo": "Annulla",
+        "undone": "Evento e blocco rimossi",
+        "undoRefused": "Annullamento non più possibile: l'evento resta nel calendario.",
+        "undoFailed": "Annullamento non riuscito",
+        "createFailed": "Impossibile creare l'evento"
       }
     },
     "elementVisibilityFailed": "Impossibile modificare la visibilità",

@@ -2228,8 +2228,17 @@ export type EventSummary = {
   // Klassifizierung (1.16, K6): gewählte Stufe und Mindeststufe; wirksam ist das Maximum
   classification?: number;
   classification_min?: number;
+  // Herkunft (1.17): im Protokoll-Editor angelegt; Details über GET /events/{id}/origin
+  has_origin_protocol?: boolean;
   created_at: string;
   updated_at: string;
+};
+
+export type EventOrigin = {
+  from_protocol: boolean;
+  protocol_id: string | null;
+  title: string | null;
+  protocol_date: string | null;
 };
 
 export type EventIntegrationSource = {

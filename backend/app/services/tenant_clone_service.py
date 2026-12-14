@@ -861,6 +861,8 @@ class TenantCloneService:
                 # Anwesenheit (1.16): Einladungskreis im neuen Mandanten (ohne Gegenstück: Vorgabe)
                 "invitation_circle_id": getattr(self, "_circle_map", {}).get(row.invitation_circle_id) if row.invitation_circle_id else None,
                 "attendance_closed_by": participant_map.get(row.attendance_closed_by) if row.attendance_closed_by else None,
+                # Herkunft (1.17) zeigte auf ein Protokoll des Quell-Mandanten: im Klon leer
+                "origin_protocol_id": None,
             })
             db.add(new_row)
             db.flush()
