@@ -144,7 +144,8 @@ class QuestionInvalid(Exception):
 
 
 class QuotaExhausted(Exception):
-    """Kontingent leer und Tageslimit der Person für Hilfe-Fragen erreicht (B1)."""
+    """Keine Frage möglich: Tageslimit der Gratis-Hilfe (``daily_limit``, B1) oder Kostendeckel der
+    Organisation im Monat erreicht (``cost_cap``, 1605)."""
 
     def __init__(self, reason: str = "daily_limit") -> None:
         super().__init__(reason)
@@ -301,15 +302,21 @@ def escalate_deep(db: Session, account: _Account, models: settings_service.Model
 def _open_account(db: Session, user: CurrentUser, platform: settings_service.Platform) -> _Account:
     """Reservierung vor dem ersten Modellaufruf (Tarif Hilfe = Stufe S). Reicht das Kontingent nicht,
     läuft die Hilfe-Frage ohne Abbuchung weiter, solange die Person ihr Tageslimit nicht erreicht hat
-    (Entscheid 14.12. Frage 9). Die Reservierung wird sofort festgeschrieben."""
+    (Entscheid 14.12. Frage 9). Die Reservierung wird sofort festgeschrieben.
+
+    Vorher der Kostendeckel der Organisation (1605): erreicht = keine Frage mehr in diesem Monat, nur
+    für diese Organisation (der Einkauf zählt alle Stufen, auch Gratis-Hilfe)."""
     tenant_id = user.current_tenant_id
+    if credits.cost_cap_reached(db, tenant_id):
+        raise QuotaExhausted("cost_cap")
     quota_value = credits.quota(db, tenant_id)
     tariff = platform.models.S.tariff
     account = _Account(tenant_id=tenant_id, quota=quota_value, tariff=tariff)
     if tariff > 0:
         account.hold = credits.reserve(db, tenant_id, stage="S", amount=tariff, quota_value=quota_value)
         if account.hold is None:
-            if credits.help_used_today(db, tenant_id, user.user_id) >= platform.help_per_day:
+            # Atomar je Person und Tag (1605): parallele Anfragen überschreiten das Limit nicht
+            if not credits.take_help_slot(db, tenant_id, user.user_id, limit=platform.help_per_day):
                 raise QuotaExhausted("daily_limit")
             account.free = True
     return account

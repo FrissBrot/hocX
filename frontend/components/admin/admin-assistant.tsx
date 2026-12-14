@@ -41,7 +41,13 @@ export function AdminAssistant({ initialOverview }: { initialOverview: AdminAssi
   const [helpPerDay, setHelpPerDay] = useState(initialOverview.help_per_day);
   const [busy, setBusy] = useState(false);
   const [testResult, setTestResult] = useState<{ ok: boolean; code: string | null; duration_ms: number } | null>(null);
+  // 1605: Kostendeckel je Organisation (Eingabe in CHF, gespeichert in Rappen; leer = kein Deckel)
+  const [capTenant, setCapTenant] = useState<string | null>(null);
+  const [capValue, setCapValue] = useState("");
+  const capParsed = Number(capValue.trim().replace(",", "."));
+  const capRp = capValue.trim() === "" || !Number.isFinite(capParsed) || capParsed < 0 ? null : Math.round(capParsed * 100);
   const n = (value: number) => formatInteger(value, locale);
+  const chf = (rp: number | null) => (rp === null ? t("cap.none") : t("usage.chf", { value: rp / 100 }));
   const m = overview.metrics;
 
   const statusKey = !overview.provider.configured ? "notConfigured" : overview.paused ? "paused" : overview.availability === "none" ? "off" : "ok";
@@ -76,6 +82,25 @@ export function AdminAssistant({ initialOverview }: { initialOverview: AdminAssi
         method: "PUT",
         body: JSON.stringify({ tenant_id: tenantId, pilot }),
       }));
+    } catch (error) {
+      showToast(error instanceof Error && error.message ? error.message : t("config.saveFailed"), "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function setCostCap(tenantId: string, override: boolean, capRp: number | null) {
+    setBusy(true);
+    try {
+      setOverview(await browserApiFetch<AdminAssistantOverview>(ASSISTANT_API.adminCostCap, {
+        method: "PUT",
+        body: JSON.stringify({ tenant_id: tenantId, override, cost_cap_rp: override ? capRp : null }),
+      }));
+      if (override) {
+        setCapTenant(null);
+        setCapValue("");
+      }
+      showToast(t("config.saved"), "success");
     } catch (error) {
       showToast(error instanceof Error && error.message ? error.message : t("config.saveFailed"), "error");
     } finally {
@@ -214,6 +239,45 @@ export function AdminAssistant({ initialOverview }: { initialOverview: AdminAssi
         </div>
       </section>
 
+      <section className="card section-stack" aria-labelledby="admin-assistant-cap">
+        <h2 id="admin-assistant-cap" className="section-title">{t("cap.title")}</h2>
+        <p className="muted">{t("cap.intro")}</p>
+        <div className="grid">
+          <label className="field-stack">
+            <span className="field-label">{t("cap.tenant")}</span>
+            <TenantPicker value={capTenant} onChange={(tenant) => setCapTenant(tenant ? tenant.id : null)} />
+          </label>
+          <label className="field-stack">
+            <span className="field-label">{t("cap.amount")}</span>
+            <input type="number" min={0} max={100000} step={0.01} placeholder={t("cap.none")} value={capValue} onChange={(event) => setCapValue(event.target.value)} />
+            <span className="field-help">{t("cap.amountHelp")}</span>
+          </label>
+        </div>
+        <div>
+          <button type="button" className="button-primary" disabled={busy || capTenant === null || (capValue.trim() !== "" && capRp === null)}
+            onClick={() => { if (capTenant) void setCostCap(capTenant, true, capRp); }}>
+            {t("cap.save")}
+          </button>
+        </div>
+        <DataTable
+          density="compact"
+          columns={[t("stats.tenant"), { key: "cap", label: t("cap.cap"), numeric: true }, { key: "plan", label: t("cap.planCap"), numeric: true },
+            { key: "cost", label: t("usage.cost"), numeric: true }, t("cap.status"), ""]}
+          emptyMessage={t("cap.empty")}
+        >
+          {overview.cost_caps.map((row) => (
+            <tr key={row.id}>
+              <td>{row.name}</td>
+              <td className="num num-end">{chf(row.cap_rp)}</td>
+              <td className="num num-end">{chf(row.plan_cap_rp)}</td>
+              <td className="num num-end">{t("usage.chf", { value: row.cost_chf })}</td>
+              <td><Badge variant={row.reached ? "warning" : "success"} dot>{row.reached ? t("cap.reached") : t("cap.ok")}</Badge></td>
+              <td><button type="button" className="button-secondary" disabled={busy} onClick={() => void setCostCap(row.id, false, null)}>{t("cap.reset")}</button></td>
+            </tr>
+          ))}
+        </DataTable>
+      </section>
+
       <section className="card section-stack" aria-labelledby="admin-assistant-pilot">
         <h2 id="admin-assistant-pilot" className="section-title">{t("config.pilotTitle")}</h2>
         <label className="field-stack">
@@ -268,7 +332,7 @@ export function AdminAssistant({ initialOverview }: { initialOverview: AdminAssi
         columns={[t("stats.tenant"), { key: "quota", label: t("usage.quota"), numeric: true }, { key: "used", label: t("usage.used"), numeric: true },
           { key: "pct", label: t("usage.percent"), numeric: true }, { key: "q", label: t("stats.questions"), numeric: true },
           { key: "free", label: t("usage.free"), numeric: true }, { key: "measured", label: t("usage.measured"), numeric: true },
-          { key: "cost", label: t("usage.cost"), numeric: true }]}
+          { key: "cost", label: t("usage.cost"), numeric: true }, { key: "cap", label: t("cap.cap"), numeric: true }]}
         emptyMessage={t("stats.empty")}
       >
         {overview.usage_month.map((row) => (
@@ -281,6 +345,10 @@ export function AdminAssistant({ initialOverview }: { initialOverview: AdminAssi
             <td className="num num-end">{n(row.free)}</td>
             <td className="num num-end">{n(row.measured)}</td>
             <td className="num num-end">{t("usage.chf", { value: row.cost_chf })}</td>
+            <td className="num num-end">
+              {chf(row.cap_rp)}
+              {row.cap_reached ? <> <Badge variant="warning" dot>{t("cap.reached")}</Badge></> : null}
+            </td>
           </tr>
         ))}
       </DataTable>

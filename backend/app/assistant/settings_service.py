@@ -168,6 +168,13 @@ def set_tenant_pilot(db: Session, tenant_id: int, pilot: bool) -> None:
     _upsert_tenant(db, tenant_id, {"pilot": pilot})
 
 
+def set_tenant_cost_cap(db: Session, tenant_id: int, *, override: bool, cost_cap_rp: int | None) -> None:
+    """Kostendeckel der Organisation (1605). Nur Plattform-Administration (Systemkontext; mit
+    gebundenem Mandanten hält der Wächter-Trigger die Spalten fest). ``override`` = False: Standard
+    des Abos gilt wieder (der gespeicherte Wert wird geleert)."""
+    _upsert_tenant(db, tenant_id, {"cost_cap_override": override, "cost_cap_rp": cost_cap_rp if override else None})
+
+
 def offer_reason(db: Session, user: CurrentUser, settings: Platform | None = None) -> str | None:
     """Warum die Organisation den Assistenten gerade nicht einschalten/nutzen kann (unabhängig von
     ihrem eigenen Opt-in). None = angeboten."""

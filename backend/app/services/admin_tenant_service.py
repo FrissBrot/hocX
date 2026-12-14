@@ -393,6 +393,7 @@ class AdminTenantService:
             included_user_limit=plan.included_user_limit,
             included_storage_bytes=plan.included_storage_bytes,
             included_assistant_credits=plan.included_assistant_credits,
+            assistant_cost_cap_rp=plan.assistant_cost_cap_rp,
             sort_order=plan.sort_order,
             feature_codes=feature_codes,
             description=plan.description,
@@ -579,6 +580,7 @@ class AdminTenantService:
         plan.included_user_limit = payload.included_user_limit
         plan.included_storage_bytes = payload.included_storage_bytes
         plan.included_assistant_credits = payload.included_assistant_credits
+        plan.assistant_cost_cap_rp = payload.assistant_cost_cap_rp
         plan.sort_order = payload.sort_order
         plan.description = (payload.description or "").strip() or None
         plan.is_bookable = payload.is_bookable

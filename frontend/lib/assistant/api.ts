@@ -13,6 +13,7 @@ export const ASSISTANT_API = {
   tenant: "/api/assistant/tenant",
   admin: "/api/admin/assistant",
   adminPilot: "/api/admin/assistant/pilot",
+  adminCostCap: "/api/admin/assistant/cost-cap",
   adminTest: "/api/admin/assistant/test",
 } as const;
 
@@ -70,6 +71,13 @@ export type AssistantStageKey = (typeof ASSISTANT_STAGES)[number];
 /** B1: Monatskonto je Organisation in der Konsole (gemessene Credits und Einkauf nur hier). */
 export type AdminAssistantUsageRow = {
   id: string; name: string; quota: number; used: number; reserved: number; measured: number; cost_chf: number; questions: number; free: number;
+  /** 1605: wirksamer Kostendeckel in Rappen (null = keiner) und ob erreicht. */
+  cap_rp: number | null; cap_reached: boolean;
+};
+
+/** 1605: Organisation mit eigenem Kostendeckel (Konsole). */
+export type AdminAssistantCostCap = {
+  id: string; name: string; cap_rp: number | null; plan_cap_rp: number | null; cost_chf: number; reached: boolean;
 };
 
 export type AdminAssistantOverview = {
@@ -86,6 +94,7 @@ export type AdminAssistantOverview = {
   help_per_day: number;
   budget: { month: string; budget_chf: number | null; cost_chf: number; percent: number | null; reached: boolean };
   usage_month: AdminAssistantUsageRow[];
+  cost_caps: AdminAssistantCostCap[];
   metrics: {
     tenants_enabled: number; tenants_pilot: number; tenants_with_feature: number; questions_today: number; questions_month: number;
     credits_month: number; tokens_in_month: number; tokens_out_month: number; errors_24h: number; questions_24h: number;
@@ -108,6 +117,8 @@ export type AssistantTenantUsage = {
   remaining: number;
   questions: { help: number; data: number; deep: number; free: number };
   history: { month: string; used: number; questions: number }[];
+  /** 1605: Monatsgrenze der Organisation erreicht - der Assistent pausiert bis Monatsende. */
+  limit_reached: boolean;
 };
 
 export type AssistantTenantSettings = {

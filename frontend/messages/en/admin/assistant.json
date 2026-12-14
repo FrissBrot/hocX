@@ -128,6 +128,22 @@
       "measured": "Measured credits",
       "cost": "Purchase",
       "chf": "CHF {value, number}"
+    },
+    "cap": {
+      "title": "Cost cap per organisation",
+      "intro": "Upper limit for an organisation's purchase cost per month (measured internally, free help counts too). Once reached, the assistant pauses for this organisation only until the end of the month. Default from the plan; set an exception per organisation here.",
+      "tenant": "Organisation",
+      "amount": "Cap (CHF per month)",
+      "amountHelp": "Empty = no cap for this organisation.",
+      "save": "Save exception",
+      "cap": "Cap",
+      "planCap": "Plan default",
+      "status": "Status",
+      "reached": "reached",
+      "ok": "open",
+      "reset": "Plan default",
+      "none": "none",
+      "empty": "No organisation with its own cap."
     }
   }
 }

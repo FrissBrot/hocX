@@ -125,7 +125,10 @@
     "assistantCredits": "Assistent (Fragen je Monat)",
     "assistantCreditsHelp": "Gratis-Kontingent des KI-Assistenten je Monat in «Fragen» (Hilfe 1, Daten 5, gründlich 25). Leer = keines: dann laufen nur Hilfe-Fragen im Tageslimit.",
     "assistantCreditsValue": "{count, plural, one {# Frage} other {# Fragen}} je Monat",
-    "assistantCreditsNone": "keines"
+    "assistantCreditsNone": "keines",
+    "assistantCostCap": "Assistent: Kostendeckel (CHF je Monat)",
+    "assistantCostCapHelp": "Obergrenze für den intern gemessenen Einkauf des KI-Assistenten je Organisation und Monat, Gratis-Hilfe inklusive. Erreicht = Assistent pausiert nur für diese Organisation bis Monatsende. In der Konsole je Organisation abweichend einstellbar. Leer = kein Deckel.",
+    "assistantCostCapNone": "kein Deckel"
   },
   "catalogImport": {
     "title": "Konfiguration importieren",
