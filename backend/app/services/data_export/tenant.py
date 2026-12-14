@@ -26,6 +26,7 @@ from app.core.secret_crypto import decrypt_secret, encrypt_secret
 from app.core.storage import ABGABEBOX, MAIN, InvalidObjectKey, ObjectNotFound, get_object_store, key_from_legacy_path, storage_work_dir
 from app.documents.strings import normalize_language, text
 from app.models import TenantDataExport
+from app.services import field_values
 from app.services.data_export import workbook
 from app.services.todo_fine_service import today  # Schweizer «heute», nie date.today() in UTC
 from app.services.data_export.archive import EncryptedZip, safe_name, validate_password
@@ -427,24 +428,34 @@ def _todos(db: Session, tenant_id: int, lang: str, names: dict[int, str]) -> wor
 def _lists(db: Session, tenant_id: int, lang: str, names: dict[int, str]) -> list[tuple[str, workbook.Sheet]]:
     events = {r["id"]: f"{_fmt_date(r['event_date'])} {r['title'] or ''}".strip() for r in _rows(db, "SELECT id, event_date, title FROM event WHERE tenant_id = :t", {"t": tenant_id})}
 
-    def value(kind: str, raw: Any) -> str:
+    yes, no = _t(lang, "tenant.yes"), _t(lang, "tenant.no")
+
+    def value(column: dict, raw: Any) -> Any:
         raw = raw or {}
+        kind = column["value_type"]
+        if kind in field_values.SCALAR_TYPES:
+            # Zahl/Datum als echte Excel-Zelle, Auswahl als Text der Option, Ja/Nein als Wort
+            field = field_values.Field.of(column)
+            if kind == field_values.BOOLEAN:
+                return yes if field_values.bool_of(raw) else no
+            plain = field_values.plain_value(field, raw)
+            return "" if plain is None else plain
         if kind == "participant":
             return names.get(raw.get("participant_id"), "") if raw.get("participant_id") else ""
         if kind == "participants":
             return _join(names, raw.get("participant_ids"))
         if kind == "event":
             return events.get(raw.get("event_id"), "") if raw.get("event_id") else ""
-        return str(raw.get("text_value") or "")
+        return ""
 
     result = []
     for definition in _rows(db, "SELECT id, name FROM list_definition WHERE tenant_id = :t ORDER BY name, id", {"t": tenant_id}):
         # Alle Spalten der Liste in ihrer Reihenfolge (Migration 0186)
-        columns = _rows(db, "SELECT key, title, value_type FROM list_column WHERE list_definition_id = :d ORDER BY sort_index, id", {"d": definition["id"]})
+        columns = _rows(db, "SELECT key, title, value_type, config_json FROM list_column WHERE list_definition_id = :d ORDER BY sort_index, id", {"d": definition["id"]})
         entries = _rows(db, "SELECT values_json FROM list_entry WHERE list_definition_id = :d ORDER BY sort_index, id", {"d": definition["id"]})
         headers = [column["title"] or str(index + 1) for index, column in enumerate(columns)]
         rows = [
-            [value(column["value_type"], (entry["values_json"] or {}).get(column["key"]) or {}) for column in columns]
+            [value(column, (entry["values_json"] or {}).get(column["key"]) or {}) for column in columns]
             for entry in entries
         ]
         result.append((definition["name"], workbook.Sheet(title=safe_name(definition["name"], "Liste", max_length=31), headers=headers, rows=rows)))

@@ -195,7 +195,7 @@ def _people_of(entry: _Entry, column: ListColumn) -> list[int]:
 def _matches(entry: _Entry, column: ListColumn | None, value: str | None) -> bool:
     if column is None:
         return True
-    actual = list_columns.text_of(_value(entry, column), column.value_type)
+    actual = list_columns.text_of(_value(entry, column), column)
     return actual.casefold() == (value or "").strip().casefold()
 
 
@@ -219,7 +219,7 @@ def _label(db: Session, entry: _Entry, column: ListColumn | None) -> str:
     Listen-Schutz ändern und benennte so den Kreis um)."""
     if column is None:
         return ""
-    return list_columns.text_of(_value(entry, column), column.value_type)
+    return list_columns.text_of(_value(entry, column), column)
 
 
 def _fallback_name(db: Session, entry: _Entry) -> str:

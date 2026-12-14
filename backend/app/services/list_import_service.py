@@ -42,7 +42,7 @@ from app.schemas.list_import import (
     ListImportToken,
 )
 from app.schemas.participant import ParticipantCreate
-from app.services import import_matching, list_columns, public_id_service, role_service, tabular_import
+from app.services import field_values, import_matching, list_columns, public_id_service, role_service, tabular_import
 from app.services.tabular_import import TabularData, TabularImportError
 from app.services.tenant_locale import default_language_for
 
@@ -86,6 +86,8 @@ class _Cell:
     column: object
     text: str
     tokens: list[_Token] = field(default_factory=list)
+    # Typen ohne Verweis (Text, Zahl, Datum, Auswahl, Ja/Nein): geprüfter Wert aus field_values
+    stored: dict | None = None
 
 
 @dataclass
@@ -174,8 +176,9 @@ class ListImportService:
             examples: list[str] = []
             for entry in entries:
                 value = list_columns.get_value(entry, column)
-                if column.value_type == "text":
-                    text = str(value.get("text_value") or "").strip()
+                if column.value_type in field_values.SCALAR_TYPES:
+                    # Wie der Export: Zahl/Datum/Auswahl als Text, Ja als «x» (liest der Import wieder)
+                    text = list_columns.text_of(value, column, yes="x")
                 elif column.value_type == "event":
                     text = event_labels.get(list_columns.event_id_of(value) or 0, "")
                 else:
@@ -213,8 +216,8 @@ class ListImportService:
                 text = import_matching.clean_cell(raw[position] if position < len(raw) else "")
                 if not text:
                     continue
-                if column.value_type == "text":
-                    cells.append(_Cell(column, import_matching.excel_text(text) if table.format == "xlsx" else text))
+                if column.value_type in field_values.SCALAR_TYPES:
+                    cells.append(self._scalar_cell(column, import_matching.excel_text(text) if table.format == "xlsx" and column.value_type == "text" else text))
                     continue
                 parts = import_matching.split_tokens(text) if column.value_type == "participants" else [text]
                 token_total += len(parts)
@@ -233,6 +236,19 @@ class ListImportService:
                 continue
             rows.append(_Row(row_index, table.row_number(row_index), cells))
         return rows, skipped_empty, people, events
+
+    @staticmethod
+    def _scalar_cell(column, text: str) -> _Cell:
+        """Zelle eines Typs ohne Verweis über das Feldwerte-Modul; passt der Text nicht (oder ist
+        ein Text zu lang), bleibt die Zelle leer und zählt als offen («invalid»). Erkennung,
+        neue Optionen und Fehlerzeilen-Download folgen mit dem Import-Paket (L5)."""
+        field = list_columns.field_of(column)
+        try:
+            stored = field_values.parse_text(field, text)
+        except field_values.FieldValueError:
+            return _Cell(column, text[:200], [_Token(text[:200], "invalid")], stored={})
+        tokens = [] if column.value_type == "text" else [_Token(text, "ok", None, field_values.display_text(field, stored, yes="✓"))]
+        return _Cell(column, text, tokens, stored=stored)
 
     @staticmethod
     def _token(value_type, text, chosen, people, events, scope) -> _Token:
@@ -427,8 +443,8 @@ class ListImportService:
     @staticmethod
     def _stored_value(cell: _Cell) -> dict:
         value_type = cell.column.value_type
-        if value_type == "text":
-            return {"text_value": cell.text}
+        if cell.stored is not None:
+            return dict(cell.stored)
         ids = list(dict.fromkeys(token.id for token in cell.tokens if token.status == "ok" and token.id is not None))
         if not ids:
             return {}

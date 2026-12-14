@@ -84,7 +84,11 @@ def _structure(definition: ListDefinition) -> dict[str, Any]:
         "snapshot_version": 2,
         "synced_version": definition.content_version,
         "columns": [
-            {"id": column.key, "title": column.title, "value_type": column.value_type, "sort_index": column.sort_index}
+            {
+                "id": column.key, "title": column.title, "value_type": column.value_type, "sort_index": column.sort_index,
+                # Optionen/Nachkommastellen/Einheit vom Zeitpunkt des Einfrierens (1.17, PRUEFUNG 2.3)
+                **list_columns.snapshot_settings(column),
+            }
             for column in columns
         ],
         "label_column_id": label.key if label else None,
@@ -227,7 +231,10 @@ def _compute_row_list_snapshot_from_table_snapshot(
         "snapshot_version": 2,
         "synced_version": def_row.get("content_version", 0),
         "columns": [
-            {"id": str(column["key"]), "title": column.get("title") or "", "value_type": column.get("value_type") or "text", "sort_index": column.get("sort_index") or 0}
+            {
+                "id": str(column["key"]), "title": column.get("title") or "", "value_type": column.get("value_type") or "text",
+                "sort_index": column.get("sort_index") or 0, **list_columns.snapshot_settings(column),
+            }
             for column in columns
         ],
         "label_column_id": str(label) if label else _first_key(columns, ("text", "event")),
