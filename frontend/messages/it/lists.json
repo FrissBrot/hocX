@@ -261,7 +261,7 @@
     "roleNoneAvailable": "nessuna colonna adatta",
     "noLabelColumn": "Nessuna colonna di testo o di evento.",
     "noPersonColumn": "Nessuna colonna di persone.",
-    "typeChangeMenuNote": "Un altro tipo cancella i valori attuali di questa colonna."
+    "typeChangeMenuNote": "Testo ↔ numero, data, selezione o sì/no viene convertito (con anteprima); gli altri cambi svuotano i valori esistenti."
   },
   "valueTypeHelp": {
     "text": "Testo libero, ad es. sponsor o luogo",
@@ -285,11 +285,14 @@
       "create": "{count, plural, one {# nuova voce} other {# nuove voci}}",
       "update": "{count, plural, one {# voce verrà aggiornata} other {# voci verranno aggiornate}}",
       "open": "{count, plural, one {# valore non associato resta vuoto} other {# valori non associati restano vuoti}}",
-      "skipped": "{count, plural, one {# riga vuota ignorata} other {# righe vuote ignorate}}"
+      "skipped": "{count, plural, one {# riga vuota ignorata} other {# righe vuote ignorate}}",
+      "invalid": "{count, plural, one {# cella non è adatta e resta vuota} other {# celle non sono adatte e restano vuote}}",
+      "requiredSkipped": "{count, plural, one {# riga senza valore obbligatorio viene saltata} other {# righe senza valore obbligatorio vengono saltate}}"
     },
     "row": {
       "create": "Nuova",
-      "update": "Aggiornata"
+      "update": "Aggiornata",
+      "skipped": "Saltata"
     },
     "token": {
       "ambiguous": "Ambiguo – scegli",
@@ -299,7 +302,8 @@
       "createOption": "– crea come persona –",
       "leaveEmpty": "– lascia vuoto –",
       "inactiveLabel": "{name} (inattivo)",
-      "chooseFor": "Scegli una corrispondenza per «{value}»"
+      "chooseFor": "Scegli una corrispondenza per «{value}»",
+      "newOption": "Nuova opzione"
     },
     "options": {
       "update": "Aggiorna le voci esistenti",
@@ -314,13 +318,18 @@
       "done": "Importazione completata: {created} nuove, {updated} aggiornate, {people} persone create",
       "failed": "Importazione non riuscita",
       "previewFailed": "Impossibile creare l’anteprima",
-      "templateFailed": "Impossibile creare il file di esempio"
+      "templateFailed": "Impossibile creare il file di esempio",
+      "issues": "Non importato: {skipped} righe senza valore obbligatorio, {invalid} celle non adatte. Puoi scaricare le righe con errori nell’anteprima."
     },
     "format": {
       "text": "Testo libero",
       "participant": "Una persona: «Nome Cognome», «Cognome Nome», «Cognome, Nome», nome visualizzato (soprannome), solo nome o e-mail",
       "participants": "Più persone come per una persona, separate da virgola, punto e virgola o a capo",
-      "event": "Un evento: «GG.MM.AAAA – Titolo», solo la data o solo il titolo"
+      "event": "Un evento: «GG.MM.AAAA – Titolo», solo la data o solo il titolo",
+      "number": "Numero, ad es. 12.5, 12,5 o 1’234.50 (senza zero iniziale)",
+      "date": "Data GG.MM.AAAA, AAAA-MM-GG o data Excel",
+      "choice": "Testo di un’opzione; i valori sconosciuti diventano nuove opzioni",
+      "boolean": "Ja/Nein, yes/no, oui/non, sì/no o x"
     },
     "errors": {
       "list_import_key_invalid": "Questa colonna non può fungere da chiave (solo testo, una persona o un evento).",
@@ -334,6 +343,22 @@
       "list_import_no_columns": "Riprendere almeno una colonna.",
       "list_import_too_many_columns": "Una lista ha al massimo {max} colonne.",
       "list_import_name_missing": "Dare un nome alla lista."
+    },
+    "invalid": {
+      "notNumber": "Non è un numero – resta vuoto",
+      "notDate": "Non è una data – resta vuoto",
+      "notBoolean": "Né sì né no – resta vuoto",
+      "unknownOption": "Non è un’opzione – resta vuoto",
+      "optionLimit": "Troppe opzioni – resta vuoto",
+      "tooLong": "Troppo lungo – resta vuoto",
+      "invalid": "Non adatto – resta vuoto"
+    },
+    "errorFile": {
+      "label": "Righe con errori:",
+      "csv": "CSV",
+      "xlsx": "Excel",
+      "failed": "Non è stato possibile creare le righe con errori",
+      "name": "righe-errori"
     }
   },
   "typeGroups": {
@@ -365,7 +390,8 @@
     "moveTo": "Sposta su «{label}»",
     "restore": "Annulla",
     "requiredNeedsTarget": "Campo obbligatorio: i valori possono essere spostati solo su un’altra opzione già salvata.",
-    "requiredOnlyMove": "Campo obbligatorio: i valori vengono spostati, non svuotati."
+    "requiredOnlyMove": "Campo obbligatorio: i valori vengono spostati, non svuotati.",
+    "optionsFromValues": "Le opzioni vengono create dai valori esistenti della colonna al salvataggio."
   },
   "incomplete": "{count} incomplete",
   "typeFilter": {
@@ -385,5 +411,33 @@
     "field_option_unknown": "Questa opzione non esiste più. Ricarica la pagina.",
     "field_option_duplicate": "Due opzioni hanno lo stesso nome.",
     "field_config_invalid": "Le impostazioni della colonna non sono valide."
+  },
+  "conversion": {
+    "failed": "Non è stato possibile caricare l’anteprima della conversione.",
+    "loading": "Verifica dei valori …",
+    "locked": "Questa colonna determina i membri di una cerchia di lettura. La conversione è bloccata finché il collegamento non viene rimosso nella gestione delle cerchie.",
+    "tooManyOptions": "Troppi valori diversi per una selezione (al massimo 50). Scegli un altro tipo.",
+    "title": "Converti in {type}",
+    "fits": "{count, plural, one {# valore adatto} other {# valori adatti}}",
+    "failing": "{count, plural, one {# valore non adatto} other {# valori non adatti}}",
+    "empty": "{count, plural, one {# voce vuota} other {# voci vuote}}",
+    "examples": "Esempi",
+    "becomes": "diventa",
+    "emptyResult": "vuoto",
+    "failingExamples": "Non adatto:",
+    "options": "{count, plural, one {# opzione dai valori} other {# opzioni dai valori}}: {options}",
+    "saveClears": "Al salvataggio hocX chiede: annullare oppure convertire e svuotare i valori non adatti.",
+    "saveConverts": "Al salvataggio tutti i valori vengono convertiti.",
+    "hint": "Nuovo tipo di dati: i valori esistenti vengono convertiti al salvataggio.",
+    "confirmTitle": "Converti colonna",
+    "confirmFailing": "«{title}»: {failing} valori su {filled} non sono adatti e verranno svuotati.",
+    "confirmAll": "«{title}»: tutti i {filled} valori verranno convertiti.",
+    "confirmClearLabel": "Converti e svuota i non adatti",
+    "confirmLabel": "Converti",
+    "looksLike": {
+      "number": "Questa colonna sembra contenere numeri – convertire?",
+      "date": "Questa colonna sembra contenere date – convertire?"
+    },
+    "convertTo": "Converti in {type}"
   }
 }

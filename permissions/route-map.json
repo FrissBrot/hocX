@@ -4026,6 +4026,17 @@
         "participants.read"
       ]
     },
+    "POST /api/lists/from-file/errors": {
+      "handler": "lists.download_list_from_file_errors",
+      "requires": [
+        "meetings.edit"
+      ],
+      "branches": [
+        "participants.contacts",
+        "participants.manage",
+        "participants.read"
+      ]
+    },
     "POST /api/lists/from-file/preview": {
       "handler": "lists.preview_list_from_file",
       "requires": [
@@ -4069,6 +4080,12 @@
     },
     "PATCH /api/lists/{list_definition_id}/columns/{column_id}": {
       "handler": "lists.patch_column",
+      "requires": [
+        "meetings.edit"
+      ]
+    },
+    "POST /api/lists/{list_definition_id}/columns/{column_id}/convert/preview": {
+      "handler": "lists.preview_column_conversion",
       "requires": [
         "meetings.edit"
       ]
@@ -4123,6 +4140,17 @@
         "meetings.edit"
       ],
       "serves_files": true
+    },
+    "POST /api/lists/{list_definition_id}/import/errors": {
+      "handler": "lists.download_list_import_errors",
+      "requires": [
+        "meetings.edit"
+      ],
+      "branches": [
+        "participants.contacts",
+        "participants.manage",
+        "participants.read"
+      ]
     },
     "POST /api/lists/{list_definition_id}/import/preview": {
       "handler": "lists.preview_list_import",

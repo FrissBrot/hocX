@@ -1,7 +1,6 @@
 "use client";
 
 import { DocumentExportDialog } from "@/components/documents/export-dialog";
-import { ListImportDialog } from "@/components/lists/list-import-dialog";
 import { ListCircleBadge, useBoundListErrorMessage } from "@/components/lists/list-circle-badge";
 import { useParticipantSelectable } from "@/contexts/participant-date-context";
 
@@ -51,6 +50,8 @@ type ListManagerProps = {
 type FromFileDialogComponent = typeof import("@/components/lists/list-from-file-dialog").ListFromFileDialog;
 // Dialog «Liste erstellen/bearbeiten» (1.17: mit Spalten-Einstellungen) erst beim Öffnen laden
 type DefinitionDialogComponent = typeof import("@/components/lists/list-definition-dialog").ListDefinitionDialog;
+// Import (1.15; 1.17 mit Feldtypen und Fehlerzeilen) ebenfalls erst beim Öffnen laden
+type ImportDialogComponent = typeof import("@/components/lists/list-import-dialog").ListImportDialog;
 
 type ListUsage = { kind: "element" | "protocol"; name: string; number?: string };
 
@@ -107,6 +108,7 @@ export function ListManager({
   const [exportOpen, setExportOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [FromFileDialog, setFromFileDialog] = useState<FromFileDialogComponent | null>(null);
+  const [ImportDialog, setImportDialog] = useState<ImportDialogComponent | null>(null);
   const [fromFileOpen, setFromFileOpen] = useState(false);
   const [DefinitionDialog, setDefinitionDialog] = useState<DefinitionDialogComponent | null>(null);
 
@@ -187,6 +189,14 @@ export function ListManager({
       setFromFileDialog(() => loaded.ListFromFileDialog);
     }
     setFromFileOpen(true);
+  }
+
+  async function openImport() {
+    if (!ImportDialog) {
+      const loaded = await import("@/components/lists/list-import-dialog");
+      setImportDialog(() => loaded.ListImportDialog);
+    }
+    setImportOpen(true);
   }
 
   function openEdit(definition: StructuredListDefinition) {
@@ -510,7 +520,7 @@ export function ListManager({
                   )}
                   {isLive && <span data-help-id="lists.columns"><ActionMenu items={[
                     { label: t("export"), onClick: () => setExportOpen(true) },
-                    { label: t("import.action"), onClick: () => setImportOpen(true) },
+                    { label: t("import.action"), onClick: () => void openImport() },
                     { label: t("edit"), onClick: () => openEdit(selectedList) },
                     { label: t("deleteList"), danger: true, onClick: () => void deleteDefinition(selectedList.id) },
                   ]} /></span>}
@@ -565,8 +575,8 @@ export function ListManager({
         <DocumentExportDialog open={exportOpen} onClose={() => setExportOpen(false)} context={{ documentType: "list", params: { list_id: selectedListId } }} />
       )}
 
-      {importOpen && selectedList && (
-        <ListImportDialog
+      {ImportDialog && importOpen && selectedList && (
+        <ImportDialog
           open={importOpen}
           onClose={() => setImportOpen(false)}
           definition={selectedList}

@@ -1207,6 +1207,21 @@
     "open": "Open"
   },
   "listImport": {
+    "errors": {
+      "ambiguous": "{column}: “{value}” is ambiguous",
+      "invalid": "{column}: “{value}” does not fit",
+      "notAllowed": "{column}: people may not be assigned",
+      "notBoolean": "{column}: “{value}” is neither yes nor no",
+      "notDate": "{column}: “{value}” is not a date",
+      "notFound": "{column}: “{value}” not found",
+      "notNumber": "{column}: “{value}” is not a number",
+      "optionLimit": "{column}: “{value}” – too many options",
+      "reason": "Reason",
+      "requiredMissing": "Required value missing ({columns}) – row not imported",
+      "row": "Row",
+      "tooLong": "{column}: value too long",
+      "unknownOption": "{column}: “{value}” is not an option"
+    },
     "placeholder": {
       "boolean": "x",
       "choice": "Option",

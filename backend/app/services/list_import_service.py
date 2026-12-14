@@ -19,6 +19,12 @@ Modus: anhängen; optional bestehende Einträge über eine Schlüsselspalte aktu
 Person oder Termin). Beim Aktualisieren ändern nur gefüllte Zellen den Eintrag; leere Zellen lassen
 den bisherigen Wert stehen (kein Datenverlust durch fehlende Spalten oder Zeilen).
 
+Fehlerzeilen (1.17, L5, Entscheid F8): eine Zelle, die nicht zum Typ passt, bleibt leer und wird
+gemeldet («invalid» mit Grund); fehlt einer neuen Zeile ein Pflichtwert, wird sie ausgelassen; der
+Rest wird importiert. ``error_rows`` liefert diese Zeilen für den Download (CSV/XLSX mit Grund).
+Auswahl: unbekannte Werte werden neue Optionen (bis zur Grenze), ausser ``create_missing_options``
+ist aus.
+
 Alles in einer Transaktion: entweder die ganze Datei oder nichts.
 """
 from __future__ import annotations
@@ -79,6 +85,8 @@ class _Token:
     id: int | None = None
     label: str | None = None
     candidates: tuple = ()
+    # Grund bei «invalid» (notNumber, notDate, notBoolean, unknownOption, optionLimit, tooLong)
+    reason: str | None = None
 
 
 @dataclass
@@ -88,6 +96,8 @@ class _Cell:
     tokens: list[_Token] = field(default_factory=list)
     # Typen ohne Verweis (Text, Zahl, Datum, Auswahl, Ja/Nein): geprüfter Wert aus field_values
     stored: dict | None = None
+    # Auswahl: Text einer Option, die der Import neu anlegt
+    new_option: str | None = None
 
 
 @dataclass
@@ -96,6 +106,29 @@ class _Row:
     row_number: int
     cells: list[_Cell]
     target: ListEntry | None = None
+    raw: list[str] = field(default_factory=list)
+
+
+_INVALID_REASONS = {"number": "notNumber", "date": "notDate", "boolean": "notBoolean", "choice": "unknownOption"}
+
+
+def _required_columns(definition: ListDefinition) -> list:
+    return [
+        column for column in list_columns.columns_of(definition)
+        if column.is_required and column.value_type in field_values.REQUIRABLE_TYPES
+    ]
+
+
+def _cell_resolved(cell: "_Cell") -> bool:
+    if cell.column.value_type in field_values.SCALAR_TYPES:
+        return bool(cell.stored) or cell.new_option is not None
+    return any(token.status == "ok" and token.id is not None for token in cell.tokens)
+
+
+def missing_required(definition: ListDefinition, row: "_Row") -> list[str]:
+    """Pflichtspalten ohne gültigen Wert in dieser Zeile (Keys). Nur für neue Einträge relevant."""
+    cells = {cell.column.key: cell for cell in row.cells}
+    return [column.key for column in _required_columns(definition) if column.key not in cells or not _cell_resolved(cells[column.key])]
 
 
 def _column_map(definition: ListDefinition, headers: list[str], column_map: dict[str, str] | None) -> dict[str, str]:
@@ -198,7 +231,7 @@ class ListImportService:
 
     def _analyze(
         self, db: Session, definition: ListDefinition, table: TabularData, mapping: dict[str, str], scope: ImportScope,
-        *, choices: dict[str, int] | None = None,
+        *, choices: dict[str, int] | None = None, create_missing_options: bool = True,
     ) -> tuple[list[_Row], int, "import_matching.PersonResolver | None", "import_matching.EventResolver | None"]:
         columns = [column for column in list_columns.columns_of(definition) if column.key in mapping]
         index_of = {header: position for position, header in enumerate(table.headers)}
@@ -209,6 +242,18 @@ class ListImportService:
         rows: list[_Row] = []
         skipped_empty = 0
         token_total = 0
+        # Zahl: spaltenweise, ob ein Punkt Tausendertrenner ist (Komma als Dezimalzeichen)
+        comma_decimal = {
+            column.key: field_values.uses_comma_decimal(
+                import_matching.clean_cell(raw[index_of[mapping[column.key]]] if index_of[mapping[column.key]] < len(raw) else "")
+                for raw in table.rows
+            )
+            for column in columns if column.value_type == field_values.NUMBER
+        }
+        # Auswahl: neue Optionen aus der Datei (Text je casefold), bis zur Grenze der Spalte
+        new_options: dict[str, dict[str, str]] = {
+            column.key: {} for column in columns if column.value_type == field_values.CHOICE and create_missing_options
+        }
         for row_index, raw in enumerate(table.rows):
             cells: list[_Cell] = []
             for column in columns:
@@ -217,7 +262,10 @@ class ListImportService:
                 if not text:
                     continue
                 if column.value_type in field_values.SCALAR_TYPES:
-                    cells.append(self._scalar_cell(column, import_matching.excel_text(text) if table.format == "xlsx" and column.value_type == "text" else text))
+                    cells.append(self._scalar_cell(
+                        column, import_matching.excel_text(text) if table.format == "xlsx" and column.value_type == "text" else text,
+                        comma_decimal=comma_decimal.get(column.key, False), new_options=new_options.get(column.key),
+                    ))
                     continue
                 parts = import_matching.split_tokens(text) if column.value_type == "participants" else [text]
                 token_total += len(parts)
@@ -234,19 +282,29 @@ class ListImportService:
             if not cells:
                 skipped_empty += 1
                 continue
-            rows.append(_Row(row_index, table.row_number(row_index), cells))
+            rows.append(_Row(row_index, table.row_number(row_index), cells, raw=[str(value or "") for value in raw]))
         return rows, skipped_empty, people, events
 
     @staticmethod
-    def _scalar_cell(column, text: str) -> _Cell:
+    def _scalar_cell(column, text: str, *, comma_decimal: bool = False, new_options: dict[str, str] | None = None) -> _Cell:
         """Zelle eines Typs ohne Verweis über das Feldwerte-Modul; passt der Text nicht (oder ist
-        ein Text zu lang), bleibt die Zelle leer und zählt als offen («invalid»). Erkennung,
-        neue Optionen und Fehlerzeilen-Download folgen mit dem Import-Paket (L5)."""
+        ein Text zu lang), bleibt die Zelle leer, zählt als offen und wird mit Grund gemeldet
+        («invalid»). Auswahl mit unbekanntem Text: neue Option (``new_options`` der Spalte), solange
+        die Grenze der Spalte es zulässt."""
         field = list_columns.field_of(column)
         try:
-            stored = field_values.parse_text(field, text)
-        except field_values.FieldValueError:
-            return _Cell(column, text[:200], [_Token(text[:200], "invalid")], stored={})
+            stored = field_values.parse_text(field, text, comma_decimal=comma_decimal)
+        except field_values.FieldValueError as exc:
+            reason = "tooLong" if exc.code == "field_value_too_long" else _INVALID_REASONS.get(column.value_type, "invalid")
+            if column.value_type == field_values.CHOICE and exc.code == "field_option_unknown" and new_options is not None:
+                label = text.strip()
+                folded = label.casefold()
+                fits = 0 < len(label) <= field_values.MAX_OPTION_LABEL and not field_values.core._has_control(label)
+                if fits and (folded in new_options or len(field.options()) + len(new_options) < field_values.MAX_OPTIONS):
+                    new_options.setdefault(folded, label)
+                    return _Cell(column, text, [_Token(text, "newOption", None, new_options[folded])], stored={}, new_option=new_options[folded])
+                reason = "optionLimit" if fits else "tooLong"
+            return _Cell(column, text[:200], [_Token(text[:200], "invalid", reason=reason)], stored={})
         tokens = [] if column.value_type == "text" else [_Token(text, "ok", None, field_values.display_text(field, stored, yes="✓"))]
         return _Cell(column, text, tokens, stored=stored)
 
@@ -316,7 +374,9 @@ class ListImportService:
     ) -> ListImportPreview:
         mapping = _column_map(definition, table.headers, column_map)
         key_column = self._key_column(definition, options.key_column, mapping)
-        rows, skipped_empty, _people, _events = self._analyze(db, definition, table, mapping, scope)
+        rows, skipped_empty, _people, _events = self._analyze(
+            db, definition, table, mapping, scope, create_missing_options=options.create_missing_options,
+        )
         self._assign_targets(db, definition, rows, key_column)
         participant_ids = {t.id for row in rows for cell in row.cells if cell.column.value_type != "event" for t in self._ids(cell)}
         participant_ids |= {c.id for row in rows for cell in row.cells if cell.column.value_type != "event" for t in cell.tokens for c in t.candidates}
@@ -338,10 +398,10 @@ class ListImportService:
             for cell in row.cells:
                 tokens = []
                 for token in cell.tokens:
-                    if token.status != "ok":
+                    if token.status not in ("ok", "newOption"):
                         open_count += 1
                     tokens.append(ListImportToken(
-                        text=token.text, status=token.status, id=public(cell, token.id), label=token.label,
+                        text=token.text, status=token.status, id=public(cell, token.id), label=token.label, reason=token.reason,
                         candidates=[
                             ListImportCandidate(id=public(cell, candidate.id), label=candidate.label, inactive=candidate.inactive)
                             for candidate in token.candidates if public(cell, candidate.id) is not None
@@ -352,6 +412,7 @@ class ListImportService:
             out_rows.append(ListImportRow(
                 index=row.index, row_number=row.row_number, action="update" if row.target is not None else "create",
                 cells=cells, open_count=open_count,
+                missing_required=missing_required(definition, row) if row.target is None else [],
             ))
         return ListImportPreview(
             detected_columns=table.headers,
@@ -360,6 +421,8 @@ class ListImportService:
             create_count=sum(1 for row in out_rows if row.action == "create"),
             update_count=sum(1 for row in out_rows if row.action == "update"),
             open_count=open_total,
+            invalid_count=sum(1 for row in rows for cell in row.cells for token in cell.tokens if token.status == "invalid"),
+            skip_count=sum(1 for row in out_rows if row.missing_required),
             skipped_empty=skipped_empty,
             people_allowed=scope.people_allowed,
             can_create_people=scope.can_create_people,
@@ -467,18 +530,26 @@ class ListImportService:
             raise TabularImportError("list_import_nothing_mapped", "Keine Spalte der Datei ist einer Spalte der Liste zugeordnet.")
         key_column = self._key_column(definition, options.key_column, mapping)
         choices = self._resolve_choices(db, scope, options.choices, definition)
-        rows, _skipped, people, _events = self._analyze(db, definition, table, mapping, scope, choices=choices)
+        rows, _skipped, people, _events = self._analyze(
+            db, definition, table, mapping, scope, choices=choices, create_missing_options=options.create_missing_options,
+        )
         people_created = self._create_people(db, scope, rows, people) if options.create_missing_people and people is not None else 0
         self._assign_targets(db, definition, rows, key_column)
+        options_created = self._add_new_options(definition, rows)
         next_sort = (db.scalar(select(func.max(ListEntry.sort_index)).where(ListEntry.list_definition_id == definition.id)) or 0) + 10
-        created = updated = open_count = 0
+        created = updated = open_count = skipped = invalid = 0
         for row in rows:
             values: dict[str, dict] = {}
             for cell in row.cells:
-                open_count += sum(1 for token in cell.tokens if token.status != "ok")
+                open_count += sum(1 for token in cell.tokens if token.status not in ("ok", "newOption"))
+                invalid += sum(1 for token in cell.tokens if token.status == "invalid")
                 stored = self._stored_value(cell)
                 if stored:
                     values[cell.column.key] = stored
+            if row.target is None and missing_required(definition, row):
+                # Pflichtwert fehlt: Zeile auslassen, der Rest wird importiert (Entscheid F8)
+                skipped += 1
+                continue
             if row.target is not None:
                 if values:
                     row.target.values_json = {**dict(row.target.values_json or {}), **values}
@@ -494,4 +565,80 @@ class ListImportService:
             # Verknüpfte Protokollblöcke sehen die Änderung (wie jede Einzeländerung)
             ListRepository()._bump_content_version(db, definition.id)
         db.commit()
-        return ListImportResult(created=created, updated=updated, people_created=people_created, open_count=open_count)
+        return ListImportResult(
+            created=created, updated=updated, people_created=people_created, open_count=open_count, skipped=skipped, invalid=invalid,
+            options_created=options_created,
+        )
+
+    @staticmethod
+    def _add_new_options(definition: ListDefinition, rows: list[_Row]) -> int:
+        """Neue Optionen aus der Datei an die Auswahl-Spalten anhängen (IDs vom Server) und die
+        Zellen darauf zeigen lassen. Läuft in der Import-Transaktion."""
+        wanted: dict[str, dict[str, str]] = {}
+        columns = {}
+        for row in rows:
+            for cell in row.cells:
+                if cell.new_option is not None:
+                    columns[cell.column.key] = cell.column
+                    wanted.setdefault(cell.column.key, {}).setdefault(cell.new_option.casefold(), cell.new_option)
+        ids: dict[str, dict[str, str]] = {}
+        for key, labels in wanted.items():
+            column = columns[key]
+            previous = dict(column.config_json or {})
+            existing = field_values.options_of(previous)
+            config = field_values.normalize_config(
+                field_values.CHOICE, {"options": existing + [{"label": label} for label in labels.values()]}, previous=previous, strict=False,
+            )
+            column.config_json = config
+            ids[key] = {option["label"].casefold(): option["id"] for option in field_values.options_of(config)}
+        for row in rows:
+            for cell in row.cells:
+                if cell.new_option is not None:
+                    option_id = ids.get(cell.column.key, {}).get(cell.new_option.casefold())
+                    cell.stored = {"option_id": option_id} if option_id else {}
+        return sum(len(labels) for labels in wanted.values())
+
+    # ── Fehlerzeilen zum Herunterladen (1.17, L5) ──────────────────────────────────────────────
+
+    def error_rows(
+        self, db: Session, definition: ListDefinition, table: TabularData, *, scope: ImportScope,
+        column_map: dict[str, str] | None, options: ListImportOptions, strings: dict[str, str],
+    ) -> list[list[str]]:
+        """Zeilen der Datei, die nicht vollständig importiert würden: Zeilennummer, alle Zellen der
+        Datei unverändert und der Grund (Sprache der Person). Schreibt nichts; die gewählten
+        Personen/Termine der Vorschau zählen als gelöst. Formelschutz macht der Aufrufer
+        (``documents.exports.to_csv``/``to_xlsx``)."""
+        mapping = _column_map(definition, table.headers, column_map)
+        key_column = self._key_column(definition, options.key_column, mapping)
+        choices = self._resolve_choices(db, scope, options.choices, definition)
+        rows, _skipped, _people, _events = self._analyze(
+            db, definition, table, mapping, scope, choices=choices, create_missing_options=options.create_missing_options,
+        )
+        self._assign_targets(db, definition, rows, key_column)
+        creates_people = options.create_missing_people and scope.can_create_people
+        titles = {column.key: column.title for column in list_columns.columns_of(definition)}
+
+        def text(key: str, **values: object) -> str:
+            template = strings.get(f"listImport.errors.{key}", key)
+            for name, value in values.items():
+                template = template.replace("{" + name + "}", str(value))
+            return template
+
+        result: list[list[str]] = [[strings.get("listImport.errors.row", "Row"), *table.headers, strings.get("listImport.errors.reason", "Reason")]]
+        for row in rows:
+            reasons: list[str] = []
+            for cell in row.cells:
+                for token in cell.tokens:
+                    if token.status in ("ok", "newOption"):
+                        continue
+                    if creates_people and token.status == "notFound" and cell.column.value_type in list_columns.PARTICIPANT_TYPES and "@" not in token.text:
+                        token.status, token.id = "ok", -1  # würde angelegt
+                        continue
+                    reasons.append(text(token.reason or token.status, column=titles.get(cell.column.key, ""), value=token.text[:100]))
+            missing = missing_required(definition, row) if row.target is None else []
+            if missing:
+                reasons.insert(0, text("requiredMissing", columns=", ".join(titles.get(key, "") for key in missing)))
+            if reasons:
+                width = len(table.headers)
+                result.append([str(row.row_number), *(row.raw + [""] * width)[:width], "; ".join(reasons)])
+        return result

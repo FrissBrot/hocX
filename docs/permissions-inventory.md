@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1061 (Plattform-Admin: 251)
-- Mandanten-Routen mit Rechteprüfung: 667
+- Routen gesamt: 1064 (Plattform-Admin: 251)
+- Mandanten-Routen mit Rechteprüfung: 670
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 134
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 9
 - Routen, die Dateiinhalt ausliefern: 42
@@ -613,6 +613,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/lists` | meetings.edit |
 | `POST /api/lists` | meetings.edit |
 | `POST /api/lists/from-file` | meetings.edit · je nach Fall: participants.manage |
+| `POST /api/lists/from-file/errors` | meetings.edit |
 | `POST /api/lists/from-file/preview` | meetings.edit |
 | `DELETE /api/lists/{list_definition_id}` | meetings.edit |
 | `PATCH /api/lists/{list_definition_id}` | meetings.edit |
@@ -620,12 +621,14 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `PUT /api/lists/{list_definition_id}/columns/order` | meetings.edit |
 | `DELETE /api/lists/{list_definition_id}/columns/{column_id}` | meetings.edit |
 | `PATCH /api/lists/{list_definition_id}/columns/{column_id}` | meetings.edit |
+| `POST /api/lists/{list_definition_id}/columns/{column_id}/convert/preview` | meetings.edit |
 | `GET /api/lists/{list_definition_id}/columns/{column_id}/usages` | meetings.edit |
 | `GET /api/lists/{list_definition_id}/entries` | meetings.edit |
 | `POST /api/lists/{list_definition_id}/entries` | meetings.edit |
 | `POST /api/lists/{list_definition_id}/import` | meetings.edit · je nach Fall: participants.manage, reading_circles.manage |
 | `GET /api/lists/{list_definition_id}/import-format` | meetings.edit |
 | `GET /api/lists/{list_definition_id}/import-template` | meetings.edit |
+| `POST /api/lists/{list_definition_id}/import/errors` | meetings.edit |
 | `POST /api/lists/{list_definition_id}/import/preview` | meetings.edit |
 | `GET /api/media-settings` | settings.manage |
 | `PATCH /api/media-settings` | settings.manage |

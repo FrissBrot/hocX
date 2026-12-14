@@ -1207,6 +1207,21 @@
     "open": "Ouvert"
   },
   "listImport": {
+    "errors": {
+      "ambiguous": "{column} : « {value} » est ambigu",
+      "invalid": "{column} : « {value} » ne convient pas",
+      "notAllowed": "{column} : impossible d’attribuer des personnes",
+      "notBoolean": "{column} : « {value} » n’est ni oui ni non",
+      "notDate": "{column} : « {value} » n’est pas une date",
+      "notFound": "{column} : « {value} » introuvable",
+      "notNumber": "{column} : « {value} » n’est pas un nombre",
+      "optionLimit": "{column} : « {value} » – trop d’options",
+      "reason": "Motif",
+      "requiredMissing": "Valeur obligatoire manquante ({columns}) – ligne non importée",
+      "row": "Ligne",
+      "tooLong": "{column} : valeur trop longue",
+      "unknownOption": "{column} : « {value} » n’est pas une option"
+    },
     "placeholder": {
       "boolean": "x",
       "choice": "Option",

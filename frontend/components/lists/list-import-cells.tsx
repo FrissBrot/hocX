@@ -1,12 +1,13 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { apiErrorCode, apiErrorMessage } from "@/lib/api/error-message";
-import { choiceKey, ListImportCell, ListImportPreview, ListImportToken, willCreatePerson } from "@/lib/lists/list-import";
+import { useToast } from "@/contexts/toast-context";
+import { choiceKey, downloadImportErrors, ListImportCell, ListImportPreview, ListImportRow, ListImportToken, willCreatePerson } from "@/lib/lists/list-import";
 import { formatDate } from "@/lib/utils/format";
 import type { EventSummary, ListColumn, ParticipantSummary } from "@/types/api";
 
@@ -60,6 +61,22 @@ export function useListImportCells({
 
   function tokenControl(column: ListColumn, rowIndex: number, tokenIndex: number, token: ListImportToken) {
     if (token.status === "ok") return <span>{token.label ?? token.text}</span>;
+    if (token.status === "newOption") {
+      return (
+        <span>
+          {token.label ?? token.text} <Badge variant="info">{t("import.token.newOption")}</Badge>
+        </span>
+      );
+    }
+    if (token.status === "invalid") {
+      // Passt nicht zum Typ: Zelle bleibt leer und erscheint in den Fehlerzeilen (Entscheid F8)
+      return (
+        <span>
+          <span className="list-import-invalid">{token.text}</span>{" "}
+          <Badge variant="warning">{t(`import.invalid.${token.reason ?? "invalid"}`)}</Badge>
+        </span>
+      );
+    }
     if (token.status === "notAllowed") {
       return (
         <span>
@@ -108,7 +125,7 @@ export function useListImportCells({
 
   function renderCell(rowIndex: number, column: ListColumn, cell: ListImportCell | undefined) {
     if (!cell) return <span className="muted">–</span>;
-    if (column.value_type === "text") return cell.text;
+    if (column.value_type === "text" && !cell.tokens.length) return cell.text;
     return cell.tokens.map((token, tokenIndex) => (
       <div key={tokenIndex}>{tokenControl(column, rowIndex, tokenIndex, token)}</div>
     ));
@@ -121,7 +138,7 @@ export function useListImportCells({
         const column = columnById.get(cell.column_id);
         if (!column) continue;
         cell.tokens.forEach((token, tokenIndex) => {
-          if (token.status === "ok" || choices[choiceKey(row.index, column.id, tokenIndex)]) return;
+          if (token.status === "ok" || token.status === "newOption" || token.status === "invalid" || choices[choiceKey(row.index, column.id, tokenIndex)]) return;
           if (willCreatePerson(column.value_type, token, createPeople)) return;
           open += 1;
         });
@@ -130,5 +147,51 @@ export function useListImportCells({
     return open;
   }
 
-  return { columnById, renderCell, remainingOpen };
+  /** Pflichtspalten einer neuen Zeile, die nach der Auswahl in der Vorschau noch fehlen. */
+  function rowSkipped(row: ListImportRow): boolean {
+    if (row.action !== "create" || !row.missing_required?.length) return false;
+    const cells = new Map(row.cells.map((cell) => [cell.column_id, cell]));
+    return row.missing_required.some((key) => {
+      const cell = cells.get(key);
+      const column = columnById.get(key);
+      if (!cell || !column || !cell.tokens.length) return true;
+      // Person/Termin: gilt als gefüllt, sobald ein Wert gewählt ist oder angelegt wird
+      return !cell.tokens.some((token, tokenIndex) =>
+        token.status !== "invalid" && (Boolean(choices[choiceKey(row.index, key, tokenIndex)]) || willCreatePerson(column.value_type, token, createPeople)));
+    });
+  }
+
+  function invalidCount(preview: ListImportPreview): number {
+    return preview.rows.reduce((sum, row) => sum + row.cells.reduce((inner, cell) => inner + cell.tokens.filter((token) => token.status === "invalid").length, 0), 0);
+  }
+
+  return { columnById, renderCell, remainingOpen, rowSkipped, invalidCount };
+}
+
+/** Knöpfe «Fehlerzeilen herunterladen» (CSV/Excel). `form` baut die Anfrage wie die Vorschau. */
+export function ImportErrorsDownload({ path, form, fileName }: { path: string; form: (format: "csv" | "xlsx") => FormData | null; fileName: string }) {
+  const t = useTranslations("lists");
+  const showToast = useToast();
+  const [busy, setBusy] = useState(false);
+
+  async function download(format: "csv" | "xlsx") {
+    const body = form(format);
+    if (!body) return;
+    setBusy(true);
+    try {
+      await downloadImportErrors(path, body, `${fileName}.${format}`);
+    } catch {
+      showToast(t("import.errorFile.failed"), "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <span className="list-import-error-download" role="group" aria-label={t("import.errorFile.label")}>
+      <span className="muted">{t("import.errorFile.label")}</span>
+      <button type="button" className="button-ghost" disabled={busy} onClick={() => void download("csv")}>{t("import.errorFile.csv")}</button>
+      <button type="button" className="button-ghost" disabled={busy} onClick={() => void download("xlsx")}>{t("import.errorFile.xlsx")}</button>
+    </span>
+  );
 }
