@@ -21,6 +21,8 @@ export type TodoAssignGroup = {
   name: string | null;
   system_key: string | null;
   participant_ids: string[];
+  /** 1.16: Kreis aus einer Liste (Beschriftung «aus Liste») */
+  from_list?: boolean;
 };
 
 /** Gruppen laden (nur wer Pendenzen erstellt und Personen sieht; das Backend liefert nur, was die
@@ -85,7 +87,7 @@ export function TodoCreatePeople({ participants, groups, values, onChange, isSel
   const groupOptions: Option[] = groups
     .map((group) => ({ group, count: group.participant_ids.filter(selectableId).length }))
     .filter(({ count }) => count > 0)
-    .map(({ group, count }) => ({ key: `${GROUP}${group.kind}:${group.id}`, label: t("groupOption", { name: groupLabel(group, tNav), count }), group }));
+    .map(({ group, count }) => ({ key: `${GROUP}${group.kind}:${group.id}`, label: t(group.from_list ? "groupOptionFromList" : "groupOption", { name: groupLabel(group, tNav), count }), group }));
   const personOptions: Option[] = participants.map((person) => ({ key: `${PERSON}${person.id}`, label: person.display_name, person }));
   const options = [...groupOptions, ...personOptions];
 

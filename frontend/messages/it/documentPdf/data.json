@@ -209,7 +209,8 @@
       "claude_connections": "Connessioni Claude",
       "claude_access_log": "Registro accessi Claude",
       "inbox": "Notifiche in hocX",
-      "external_links": "Fonti esterne (MiData, jubla.db, cevi.db)"
+      "external_links": "Fonti esterne (MiData, jubla.db, cevi.db)",
+      "event_attendance": "Presenze agli appuntamenti"
     },
     "col": {
       "first_name": "Nome",
@@ -313,7 +314,11 @@
       "connection": "Connessione",
       "roles": "Ruoli nella fonte",
       "applied_values": "Ultimi valori ripresi",
-      "open_decisions": "Decisioni in sospeso"
+      "open_decisions": "Decisioni in sospeso",
+      "rsvp": "Risposta",
+      "rsvp_at": "Risposta il",
+      "note": "Nota",
+      "receipts": "Giustificativi"
     },
     "file": {
       "workbook": "Rapporto dati",
@@ -356,7 +361,8 @@
         "photos": "Foto",
         "gallery": "Galleria",
         "submissions": "Consegne",
-        "documents": "Documenti"
+        "documents": "Documenti",
+        "receipts": "Giustificativi"
       },
       "attendance": {
         "present": "presente",
@@ -373,7 +379,7 @@
         "collected": "incassata",
         "deleted": "eliminata"
       },
-      "withFiles": "Foto, consegne e documenti sono inclusi come file originali nelle cartelle Foto, Consegne e Documenti.",
+      "withFiles": "Foto, consegne, documenti e giustificativi sono inclusi come file originali nelle cartelle Foto, Consegne, Documenti e Giustificativi.",
       "withoutFiles": "Questo export non contiene foto, consegne o documenti (solo tabelle e PDF dei verbali).",
       "protocolsWithoutPdf": "Verbali chiusi senza PDF salvato (aprirli in hocX ed esportarli in PDF):",
       "missingFiles": "Non inclusi perché non trovati nell’archivio: {count} file."

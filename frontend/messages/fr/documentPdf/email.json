@@ -15,6 +15,7 @@
       "sectionNew": "Nouvelles tâches",
       "sectionDueSoon": "Échéance dans 3 jours",
       "sectionOverdue": "En retard depuis hier",
+      "sectionReminderManual": "Rappel : à effectuer",
       "due": "échéance {date}",
       "openLink": "Voir toutes les tâches : {url}",
       "openButton": "Voir les tâches",
@@ -89,7 +90,9 @@
       "claude": "Accès Claude",
       "integration": "Sources externes",
       "setup": "Configuration",
-      "nonprofit": "Nonprofit"
+      "nonprofit": "Nonprofit",
+      "events": "Rendez-vous",
+      "confidential": "Confidentiel"
     },
     "title": {
       "todosNew": "Nouvelles tâches pour toi",
@@ -116,7 +119,10 @@
       "setupReminder": "Terminer la configuration",
       "setupDesktopLink": "Poursuivre la configuration sur l'ordinateur",
       "incidentClosed": "Incident de sécurité clôturé",
-      "adminActionAlert": "Action sensible sur la plateforme"
+      "adminActionAlert": "Action sensible sur la plateforme",
+      "eventsDeclined": "Nouvelles excuses",
+      "eventsRescheduled": "Rendez-vous déplacé",
+      "confidential": "Nouvelle notification"
     },
     "weekday": {
       "0": "lundi",
@@ -242,6 +248,21 @@
       "hint": "Tu as déjà payé ? Dans ce cas, ne tiens pas compte de ce message.",
       "button": "Voir l'abonnement et les factures",
       "mandatory": "Les rappels de paiement destinés à l'administration sont toujours envoyés et ne peuvent pas être désactivés."
+    },
+    "events": {
+      "declinedIntro": "Des personnes se sont excusées pour des rendez-vous que vous dirigez dans {tenant}. Vous ne voyez le motif dans hocX qu’avec le droit « Saisir les présences ».",
+      "rescheduledIntro": "Un rendez-vous de {tenant} auquel vous avez répondu a été déplacé. Votre réponse a été réinitialisée – merci de répondre à nouveau.",
+      "declinedLate": "excusé tardivement",
+      "openButton": "Ouvrir les rendez-vous",
+      "respondButton": "Répondre",
+      "declinedSubject": "{tenant} : nouvelles excuses ({count})",
+      "rescheduledSubject": "{tenant} : rendez-vous déplacé",
+      "confidentialRow": "Événement confidentiel – détails dans hocX"
+    },
+    "confidential": {
+      "subject": "{tenant} : nouvelle notification dans hocX",
+      "intro": "Il y a du nouveau pour toi dans {tenant} concernant un contenu confidentiel. Pour des raisons de protection des données, il ne figure pas dans cet e-mail – tu le vois après t’être connecté·e à hocX.",
+      "button": "Ouvrir dans hocX"
     }
   }
 }

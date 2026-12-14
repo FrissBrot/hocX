@@ -35,6 +35,11 @@ in der Statistik. Er öffnet den Export-Dialog:
    Filter der Seite (z. B. «nur offene Todos») gelten auch im Dokument.
 3. **Optionen** (falls nötig): Sprache des Dokuments, Corporate Design, eigener Titel,
    Wasserzeichen «Entwurf» (automatisch bei Entwürfen, immer oder nie).
+   - **Sprache des Dokuments:** Hat die Vorlage eine feste Sprache, ist sie vorbelegt
+     («Französisch (Sprache der Vorlage)»). Ohne feste Sprache steht hier «Standardsprache der
+     Organisation». Wählst du eine Sprache aus, gilt sie für diesen Export – auch vor der festen
+     Sprache der Vorlage. Reihenfolge: deine Wahl im Export-Dialog, sonst die feste Sprache der
+     Vorlage, sonst die Sprache der Organisation.
 4. **PDF erstellen.** Das PDF öffnet sich in einem neuen Tab. Je nach Dokument gibt es zusätzlich
    **CSV**, **Excel**, **Kalender (ICS)** oder **Text (Markdown)**. Diese Formate enthalten
    dieselben Daten, aber kein Layout.
@@ -294,7 +299,8 @@ Ohne Auswahl zeigt der rechte Bereich das Dokument: Abschnitte ein- und ausschal
 umsortieren, Corporate Design wählen und einzelne Farben, Logo oder Schriften nur für diese
 Vorlage überschreiben, Seitenformat (A4, A5, A3, Letter, Legal oder eigenes), Ausrichtung, Ränder,
 Textspalten, Titelseite, Seitenvorlagen (z. B. ein Anhang im Querformat, eine andere erste
-Seite), Nummerierung der Überschriften, feste Sprache und Prüfvermerk.
+Seite), Nummerierung der Überschriften, feste Sprache (im Export-Dialog vorbelegt und dort
+änderbar) und Prüfvermerk.
 
 Mit **Änderungen am Profil** legst du fest, ob eine aktive Vorlage spätere Änderungen am
 Corporate Design übernimmt («Mitgehen») oder den Stand beim Übernehmen behält («Beim
@@ -402,9 +408,10 @@ Rechts zeigt eine Vorschau sofort, wie eine Vorlage mit den ungespeicherten Wert
 **Versionen** wiederherstellen. Neue Profile starten von einem Ausgangspunkt (Klassisch Blau,
 Graphit, Wald, Bordeaux, Kompakt).
 
-Ebenfalls hier: die **Dokumentsprache der Organisation**, der Standard für alle Exporte (im
-Export-Dialog pro Dokument änderbar). Datumsangaben erscheinen immer als `TT.MM.JJJJ`, Beträge mit
-`'` als Tausendertrennzeichen.
+Die Sprache der Dokumente ist die **Sprache der Organisation** (Einstellungen › Organisation ›
+Profil, siehe [Einstellungen](einstellungen.md)). Beim Export gilt: deine Wahl im Export-Dialog, sonst
+die feste Sprache der Vorlage, sonst die Sprache der Organisation. Datumsangaben erscheinen immer
+als `TT.MM.JJJJ`, Beträge mit `'` als Tausendertrennzeichen.
 
 ## Bilder, Schriften und Komponenten
 
@@ -425,9 +432,29 @@ Export-Dialog pro Dokument änderbar). Datumsangaben erscheinen immer als `TT.MM
   Prüfvermerk mit Prüfadresse, kurzer Dokument-ID und QR-Code steht am Ende des Dokuments, je nach
   Vorlage auch in der Fusszeile. Wer die Datei erhält, kann damit prüfen, ob sie unverändert aus
   hocX stammt, siehe [Echtheit prüfen](echtheit.md). Welche Angaben der Prüfvermerk zeigt, legt
-  das Corporate Design fest (Abschnitt «Echtheitsprüfung»).
+  das Corporate Design fest (Abschnitt «Echtheitsprüfung»); eine einzelne Vorlage kann davon
+  abweichen (siehe [Prüfvermerk einer Vorlage](#pruefvermerk)).
 - Der **Export-Verlauf** zeigt jedes erzeugte PDF mit Vorlage, Dokument-ID und Prüfsumme der
   Gestaltung.
+
+### Prüfvermerk einer Vorlage {#pruefvermerk}
+
+Enthält eine Vorlage keinen eigenen Baustein «Prüfvermerk», ergänzt hocX ihn automatisch am Ende
+der letzten Seite (Dokument › Erweitert › **Prüfvermerk am Dokumentende**). Im Designer klickst du
+ihn auf der Arbeitsfläche an (oder wählst ihn mit Tab und Enter); rechts erscheinen seine Optionen:
+
+- **Link anzeigen**, **ID anzeigen**, **QR-Code anzeigen**.
+
+Dieselben Optionen stehen eingerückt unter «Prüfvermerk am Dokumentende», solange der Vermerk
+eingeschaltet ist. Sie gelten nur für diese Vorlage. Solange du nichts änderst, steht dort «Wie im
+Erscheinungsbild» und es gilt das Corporate Design; nach einer Änderung steht «Für diese Vorlage
+angepasst», und der Knopf **Wie im Erscheinungsbild** setzt die Vorlage wieder zurück.
+
+Ohne QR-Code steht der Text bündig links, ohne leere Box. Link oder QR-Code bleibt immer an: ist nur
+noch eines davon eingeschaltet, lässt es sich nicht ausschalten («Link oder QR-Code bleibt an,
+sonst lässt sich die Echtheit nicht prüfen.»). Die Optionen ändern nur die Darstellung;
+Echtheitsprüfung, Dokument-ID und Prüfsumme bleiben gleich. Dieselbe Regel gilt für den Baustein
+«Prüfvermerk», den du selbst platzierst.
 
 ## Häufige Fragen {#faq}
 

@@ -19,6 +19,7 @@
     "sharedNoRight": "«{design}» gilt auch für andere Sitzungsvorlagen. Ändern für alle darf nur, wer die Einstellungen verwalten darf – deine Änderung gilt deshalb als eigene Kopie für «{name}».",
     "draftOwn": "Dein offener Entwurf im Designer ist schon in der Vorschau und wird mit veröffentlicht.",
     "draftForeign": "Im Designer liegt ein offener Entwurf einer anderen Person. Für alle übernehmen geht erst, wenn er dort veröffentlicht oder verworfen ist – nur für «{name}» geht es jetzt.",
+    "draftShared": "Dein Entwurf im Designer hat inzwischen auch jemand anderes geändert. Damit diese Änderungen nicht unbemerkt mitveröffentlicht werden, geht das Übernehmen für alle erst, wenn er im Designer veröffentlicht oder verworfen ist – nur für «{name}» geht es jetzt.",
     "openDesigner": "Im Designer öffnen",
     "apply": "So übernehmen",
     "applying": "Wird übernommen …",

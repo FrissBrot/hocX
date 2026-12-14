@@ -23,7 +23,10 @@
     "edit": "Modifier",
     "archive": "Archiver",
     "unarchive": "Restaurer",
-    "delete": "Supprimer"
+    "delete": "Supprimer",
+    "history": "Historique",
+    "sync": "Synchroniser maintenant",
+    "releaseSet": "Détacher la liste de groupes"
   },
   "form": {
     "createTitle": "Nouveau cercle de lecture",
@@ -58,6 +61,114 @@
   "apiErrors": {
     "circle_name_taken": "Un cercle de lecture portant ce nom existe déjà.",
     "circle_member_unknown": "Un rôle ou une personne choisi n'existe plus.",
-    "circle_in_use": "Le cercle de lecture est encore utilisé et peut seulement être archivé."
+    "circle_in_use": "Le cercle de lecture est encore utilisé et peut seulement être archivé.",
+    "circle_name_from_list": "Le nom vient de la liste de groupes ; le renommer là-bas.",
+    "circle_frozen": "Les cercles de lecture figés ne peuvent pas être modifiés ici.",
+    "circle_archived": "Les cercles de lecture archivés ne peuvent pas être liés.",
+    "circle_source_is_set": "Le cercle de lecture appartient à une liste de groupes ; détacher la liaison là-bas.",
+    "circle_source_list_not_found": "La liste n'existe plus.",
+    "circle_source_not_found": "La source n'existe plus.",
+    "circle_source_column_unknown": "La colonne n'appartient pas à cette liste.",
+    "circle_source_column_type": "Cette colonne ne convient pas (colonne de personnes ou de texte requise).",
+    "circle_name_collision": "Un autre cercle de lecture porte déjà le nom d'une entrée de la liste."
+  },
+  "source": {
+    "title": "Membres depuis une liste",
+    "enable": "Reprendre des personnes d'une liste",
+    "enableHelp": "En plus des rôles et des personnes : toutes les personnes d'une colonne de personnes, au besoin seulement de certaines entrées. Les modifications de la liste s'appliquent immédiatement.",
+    "listsUnavailable": "Seules les personnes avec « Modifier les séances » voient les listes.",
+    "list": "Liste",
+    "listPlaceholder": "Choisir une liste",
+    "personColumn": "Colonne de personnes",
+    "personColumnPlaceholder": "Choisir une colonne",
+    "noPersonColumns": "Cette liste n'a pas de colonne de personnes.",
+    "filterColumn": "Seulement les entrées avec",
+    "noFilter": "Toutes les entrées",
+    "filterValue": "Valeur",
+    "filterHelp": "Seulement les entrées dont la colonne a exactement cette valeur (majuscules indifférentes).",
+    "previewLoading": "Calcul de l'aperçu …",
+    "previewFailed": "Aperçu impossible.",
+    "previewPeople": "donne actuellement {count, plural, one {# personne} other {# personnes}}",
+    "previewLacksRead": "{count} sans droit de lecture",
+    "previewLacksLogin": "{count} sans connexion",
+    "editorsWarning": "{count, plural, one {# personne peut} other {# personnes peuvent}} modifier cette liste et ainsi changer qui lit les procès-verbaux avec ce cercle de lecture.",
+    "derivedTitle": "Personnes de la liste",
+    "derivedLabel": "Personnes de la liste",
+    "noDerived": "La liste ne donne actuellement aucune personne.",
+    "noLogin": "sans connexion",
+    "noRead": "sans droit de lecture",
+    "lastSynced": "Dernière synchronisation le {date}",
+    "missing": "Source manquante – les derniers membres restent",
+    "keepMembers": "Garder les personnes de la liste comme membres choisis manuellement",
+    "setInfo": "Ce cercle de lecture appartient à la liste de groupes « {list} ». Le nom et les personnes viennent de l'entrée ; les modifier dans la liste.",
+    "fromList": "de la liste « {list} »",
+    "fromSet": "de la liste de groupes « {list} »",
+    "stepUp": "Lier un cercle de lecture à une liste",
+    "synced": "Synchronisé : {added} ajoutées, {removed} retirées",
+    "nameFromList": "Le nom vient de la liste de groupes ; le renommer là-bas."
+  },
+  "set": {
+    "open": "Cercles depuis une liste de groupes",
+    "title": "Cercles depuis une liste de groupes",
+    "description": "Chaque entrée de la liste devient son propre cercle de lecture : nom tiré de la colonne de désignation, personnes de la colonne de personnes. Les nouvelles entrées créent de nouveaux cercles, les entrées supprimées sont archivées.",
+    "groupListOption": "{name} (liste de groupes)",
+    "labelColumn": "Colonne de désignation",
+    "labelColumnPlaceholder": "Choisir une colonne",
+    "columns": {
+      "circle": "Cercle de lecture",
+      "people": "Personnes",
+      "status": "Statut"
+    },
+    "empty": "La liste n'a pas d'entrées.",
+    "existing": "existe",
+    "new": "nouveau",
+    "submit": "{count, plural, one {Créer # cercle de lecture} other {Créer # cercles de lecture}}",
+    "created": "{count, plural, one {# cercle de lecture depuis la liste de groupes} other {# cercles de lecture depuis la liste de groupes}}",
+    "stepUp": "Créer des cercles de lecture depuis une liste de groupes",
+    "releaseConfirm": "Détacher la liste de groupes « {list} » ? Tous ses cercles de lecture restent ; leurs personnes deviennent des membres choisis manuellement.",
+    "released": "Liste de groupes détachée"
+  },
+  "history": {
+    "title": "Historique de « {name} »",
+    "description": "Liaisons, synchronisations depuis la liste et modifications manuelles, les plus récentes d'abord.",
+    "columns": {
+      "when": "Quand",
+      "what": "Quoi",
+      "who": "Qui",
+      "change": "Modification"
+    },
+    "empty": "Aucune entrée pour l'instant.",
+    "system": "hocX",
+    "unknownPerson": "personne inconnue",
+    "added": "+ {names}",
+    "removed": "− {names}",
+    "counts": "+{added} / −{removed}",
+    "actions": {
+      "created": "Créé",
+      "updated": "Modifié",
+      "members_replaced": "Membres modifiés manuellement",
+      "deleted": "Supprimé",
+      "source_bound": "Lié à une liste",
+      "source_released": "Liaison détachée",
+      "members_synced": "Synchronisé depuis la liste",
+      "other": "Modification"
+    },
+    "flags": {
+      "created": "nouvellement créé",
+      "renamed": "renommé",
+      "archived": "archivé",
+      "changed": "liaison modifiée"
+    },
+    "reasons": {
+      "entry_created": "Entrée ajoutée",
+      "entry_updated": "Entrée modifiée",
+      "entry_deleted": "Entrée supprimée",
+      "list_imported": "Liste importée",
+      "bound": "Liaison",
+      "manual": "Synchronisation manuelle",
+      "nightly": "Synchronisation quotidienne",
+      "members_replaced": "Membres modifiés manuellement",
+      "import": "Import de l'organisation"
+    }
   }
 }

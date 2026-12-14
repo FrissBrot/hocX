@@ -3,6 +3,8 @@
 Je Empfänger und Gruppe (catalog.Kind.group) eine Mail mit allen fälligen Einträgen. Vor dem
 Versand wird alles neu geprüft: Konto aktiv und im selben Mandanten, E-Mail vorhanden, Login oder
 vom Admin erlaubter Versand ohne Login, Kategorie nicht abgeschaltet, Eintrag noch aktuell.
+Klassifizierung (1.16, K7): Inhalte ab «vertraulich» nie per Mail - dann nur ein neutraler Hinweis
+mit Link (``services/notification_classification.py``, geprüft hier beim Versand).
 Fehlschläge werden mit wachsendem Abstand wiederholt, nach MAX_ATTEMPTS als `failed` markiert.
 """
 from __future__ import annotations
@@ -17,9 +19,11 @@ from sqlalchemy.orm import Session
 from app.core.error_log import record_system_error
 from app.models import AccountToken, Notification, NotificationPreference, Participant, Tenant
 from app.services import tenant_locale
-from app.notifications import account, claude, cloud_import, delivery_status, email_transport, exports, fines, integrations, mail_logo, platform, setup, submissions, todos
+from app.notifications import is_deferred
+from app.notifications import account, claude, cloud_import, delivery_status, email_transport, events, exports, fines, integrations, mail_logo, platform, setup, submissions, todos
 from app.notifications.catalog import CATEGORIES, GROUPS_WITHOUT_LOGIN, KINDS
-from app.notifications.render import Brand, render
+from app.services import notification_classification
+from app.notifications.render import Brand, render, render_confidential
 
 _logger = logging.getLogger(__name__)
 
@@ -29,6 +33,9 @@ RETRY_MINUTES = (5, 15, 60, 240)
 # Ohne konfigurierten Versand bleiben Einträge so lange liegen, danach verfallen sie.
 PENDING_EXPIRY = timedelta(days=7)
 RETENTION = timedelta(days=90)
+# Zurückgestellte Einträge (Loader liefert deferred()) werden frühestens nach dieser Zeit erneut geprüft;
+# nach PENDING_EXPIRY ab Erstellung gelten sie als überholt.
+DEFER_DELAY = timedelta(minutes=30)
 
 
 def _nonprofit_items_for(db: Session, notifications: list, recipient_id: int, **kwargs) -> dict[int, dict]:
@@ -68,6 +75,8 @@ ITEM_LOADERS = {
     "platform.nonprofit": _nonprofit_items_for,
     "cloud_import": cloud_import.items_for,
     "integration": integrations.items_for,
+    "event.rescheduled": events.items_for,
+    "event.declined": events.items_for,
     "claude.connection": claude.person_items_for,
     "claude.admin": claude.admin_items_for,
 }
@@ -178,6 +187,14 @@ def _deliver_group(db: Session, config: email_transport.EmailConfig, tenant_id: 
         _skip(rows, reason)
         return "skipped"
     items = ITEM_LOADERS[group](db, rows, recipient_id, base_url=config.link_base_url)
+    deferred = [row for row in rows if is_deferred(items.get(row.id))]
+    if deferred:
+        now = datetime.now(timezone.utc)
+        _skip([row for row in deferred if row.created_at < now - PENDING_EXPIRY], "obsolete")
+        for row in deferred:
+            if row.status == "pending":
+                row.deliver_after = now + DEFER_DELAY
+        rows = [row for row in rows if row not in deferred]
     _skip([row for row in rows if row.id not in items], "obsolete")
     rows = [row for row in rows if row.id in items]
     if not rows:
@@ -188,11 +205,20 @@ def _deliver_group(db: Session, config: email_transport.EmailConfig, tenant_id: 
     if target:
         rows = [row for row in rows if items[row.id].get("to") == target]
     brand = tenant_brand(db, tenant_id, config.link_base_url)
-    rendered = render(
-        # Wer hocX noch nie geöffnet hat, bekommt die Vereinssprache (Einrichtung 1.11)
-        lang=tenant_locale.mail_language(db, person), group=group, items=[items[row.id] for row in rows], recipient_name=person.first_name or person.display_name,
-        tenant_name=brand.name, base_url=config.link_base_url, can_login=person.login_enabled, brand=brand,
-    )
+    lang = tenant_locale.mail_language(db, person)
+    if notification_classification.confidential_notification_ids(db, rows):
+        # Klassifizierung (K7): ein Eintrag über der Mail-Obergrenze («intern») - die ganze Mail
+        # geht nur als neutraler Hinweis mit Link hinaus (kein Titel, Inhalt, Name, Betrag, Datum)
+        rendered = render_confidential(
+            lang=lang, group=group, items=[items[row.id] for row in rows], recipient_name=person.first_name or person.display_name,
+            tenant_name=brand.name, base_url=config.link_base_url, can_login=person.login_enabled, brand=brand,
+        )
+    else:
+        rendered = render(
+            # Wer hocX noch nie geöffnet hat, bekommt die Vereinssprache (Einrichtung 1.11)
+            lang=lang, group=group, items=[items[row.id] for row in rows], recipient_name=person.first_name or person.display_name,
+            tenant_name=brand.name, base_url=config.link_base_url, can_login=person.login_enabled, brand=brand,
+        )
     try:
         email_transport.send(config, email_transport.OutgoingEmail(
             to=target or person.email.strip(), subject=rendered.subject, text=rendered.text, html=rendered.html, organisation=brand.name,

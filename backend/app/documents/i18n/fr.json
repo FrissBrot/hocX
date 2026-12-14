@@ -16,6 +16,7 @@
     "componentInUse": "Le composant est encore utilisé dans des modèles.",
     "conflict": "Le modèle a été modifié entre-temps par quelqu’un d’autre.",
     "defaultBrand": "Le profil de marque par défaut ne peut pas être archivé ou supprimé.",
+    "exportEncryptionRequired": "Les documents confidentiels ne peuvent être exportés que chiffrés (Excel ou ZIP avec mot de passe).",
     "fontLicense": "Veuillez confirmer que votre organisation peut utiliser cette police.",
     "fontTooLarge": "Les fichiers de police ne doivent pas dépasser 8 Mo.",
     "infected": "Le fichier a été refusé par l’antivirus.",
@@ -41,6 +42,7 @@
     "notFound": "L’élément demandé est introuvable.",
     "permission": "Vous n’avez pas l’autorisation pour ce contenu.",
     "previewOnly": "Ces indications ne sont autorisées que dans l’aperçu.",
+    "previewPdfConfidential": "Les contenus confidentiels ne sont pas disponibles en PDF d'aperçu. Crée le PDF et télécharge-le chiffré depuis l'historique des exports.",
     "protocolRequired": "Ce type de document nécessite un procès-verbal.",
     "quotaExceeded": "Le quota de stockage de l’organisation est atteint - le fichier n’a pas été enregistré.",
     "scanFailed": "Le fichier n’a pas pu être analysé. Veuillez réessayer plus tard.",
@@ -106,6 +108,9 @@
     "toc": "Table des matières",
     "todo_table": "Tâches"
   },
+  "calendar": {
+    "confidentialSummary": "Confidentiel – ouvrir dans hocX"
+  },
   "chart": {
     "absent": "Absent",
     "amount": "Montant",
@@ -132,7 +137,8 @@
     "todos": "Tâches par statut"
   },
   "classificationMark": {
-    "confidential": "Confidentiel"
+    "confidential": "Confidentiel",
+    "public": "Public"
   },
   "col": {
     "account": "Compte",
@@ -239,6 +245,7 @@
       "mode": "Type",
       "month": "Mois",
       "name": "Nom",
+      "note": "Note",
       "notes": "Notes",
       "object_count": "Nombre d’objets",
       "open_decisions": "Décisions en attente",
@@ -253,12 +260,15 @@
       "protocol": "Procès-verbal",
       "read_at": "Lue le",
       "reason": "Motif",
+      "receipts": "Justificatifs",
       "rejected": "Refusés",
       "resolved_at": "Réglée le",
       "revoke_reason": "Motif de révocation",
       "revoked_at": "Révoqué le",
       "role": "Rôle",
       "roles": "Rôles dans la source",
+      "rsvp": "Réponse",
+      "rsvp_at": "Réponse le",
       "rule": "Règle",
       "sent_at": "Envoyé le",
       "size_bytes": "Taille (octets)",
@@ -295,6 +305,7 @@
       "claude_access_log": "Journal d’accès Claude",
       "claude_connections": "Connexions Claude",
       "dpa_acceptances": "Contrat de sous-traitance",
+      "event_attendance": "Présences aux rendez-vous",
       "events": "Rendez-vous",
       "external_links": "Sources externes (MiData, jubla.db, cevi.db)",
       "files": "Fichiers téléversés",
@@ -350,6 +361,7 @@
         "lists": "Listes",
         "photos": "Photos",
         "protocols": "Procès-verbaux",
+        "receipts": "Justificatifs",
         "submissions": "Dépôts"
       },
       "missingFiles": "Non inclus car introuvables dans le stockage : {count} fichier(s).",
@@ -371,7 +383,7 @@
         "uploadItems": "Entrées de téléversement",
         "uploads": "Historique des téléversements"
       },
-      "withFiles": "Les photos, dépôts et documents figurent comme fichiers originaux dans les dossiers Photos, Dépôts et Documents.",
+      "withFiles": "Les photos, dépôts, documents et justificatifs figurent comme fichiers originaux dans les dossiers Photos, Dépôts, Documents et Justificatifs.",
       "withoutFiles": "Cet export ne contient ni photos, ni dépôts, ni documents (uniquement les tableaux et les PDF des procès-verbaux).",
       "yes": "oui"
     },
@@ -612,6 +624,21 @@
       "reauthSubject": "{tenant} : l’import de fichiers attend ta connexion",
       "reportButton": "Ouvrir le rapport"
     },
+    "confidential": {
+      "button": "Ouvrir dans hocX",
+      "intro": "Il y a du nouveau pour toi dans {tenant} concernant un contenu confidentiel. Pour des raisons de protection des données, il ne figure pas dans cet e-mail – tu le vois après t’être connecté·e à hocX.",
+      "subject": "{tenant} : nouvelle notification dans hocX"
+    },
+    "events": {
+      "confidentialRow": "Événement confidentiel – détails dans hocX",
+      "declinedIntro": "Des personnes se sont excusées pour des rendez-vous que vous dirigez dans {tenant}. Vous ne voyez le motif dans hocX qu’avec le droit « Saisir les présences ».",
+      "declinedLate": "excusé tardivement",
+      "declinedSubject": "{tenant} : nouvelles excuses ({count})",
+      "openButton": "Ouvrir les rendez-vous",
+      "rescheduledIntro": "Un rendez-vous de {tenant} auquel vous avez répondu a été déplacé. Votre réponse a été réinitialisée – merci de répondre à nouveau.",
+      "rescheduledSubject": "{tenant} : rendez-vous déplacé",
+      "respondButton": "Répondre"
+    },
     "export": {
       "failed": "L’export de données n’a pas pu être créé. Merci de le redemander dans hocX sous Organisation › Protection des données.",
       "openButton": "Ouvrir l’export",
@@ -691,6 +718,8 @@
       "account": "Compte",
       "claude": "Accès Claude",
       "cloudImport": "Import de fichiers",
+      "confidential": "Confidentiel",
+      "events": "Rendez-vous",
       "export": "Export de données",
       "fineIssued": "Nouvelle amende",
       "fineUpcoming": "Amende en vue",
@@ -928,8 +957,11 @@
       "cloudImportDone": "Import de fichiers terminé",
       "cloudImportFailed": "Import de fichiers interrompu",
       "cloudImportReauth": "Reconnecte-toi pour poursuivre l’import",
+      "confidential": "Nouvelle notification",
       "dpaPublished": "Nouvelle version du contrat de sous-traitance",
       "emailChanged": "Ton e-mail de connexion a été modifié",
+      "eventsDeclined": "Nouvelles excuses",
+      "eventsRescheduled": "Rendez-vous déplacé",
       "exportFailed": "L'export a échoué",
       "exportReady": "Ton export est prêt",
       "incidentClosed": "Incident de sécurité clôturé",
@@ -963,6 +995,7 @@
       "sectionDueSoon": "Échéance dans 3 jours",
       "sectionNew": "Nouvelles tâches",
       "sectionOverdue": "En retard depuis hier",
+      "sectionReminderManual": "Rappel : à effectuer",
       "sectionSubmissionDone": "Remises terminées",
       "subjectNew": "{tenant} : nouvelles tâches pour toi",
       "subjectReminder": "{tenant} : rappel de tes tâches",

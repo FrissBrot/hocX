@@ -1,4 +1,4 @@
-import { MobileDesktopOnly } from "@/components/mobile/areas/mobile-misc";
+import { MobileDesktopOnly } from "@/components/mobile/areas/mobile-desktop-only";
 import { ResponsiveView } from "@/components/mobile/responsive-view";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";

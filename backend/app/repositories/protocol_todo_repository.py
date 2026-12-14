@@ -4,6 +4,7 @@ from sqlalchemy import case, func, literal_column, or_, select, true
 from sqlalchemy.dialects.postgresql import aggregate_order_by
 from sqlalchemy.orm import Session, aliased
 
+from app.services.event_labels import shown_title_expr as _shown_title
 from app.models import (
     AppUser,
     ElementType,
@@ -46,12 +47,24 @@ def protocol_scope_clause(protocol_scope):
     return or_(ProtocolTodo.protocol_element_block_id.is_(None), protocol_scope.readable(Protocol.id))
 
 
+def _event_value(column, event_id):
+    """Skalare Unterabfrage: ``column(event)`` des Termins ``event_id`` (NULL ohne Termin) - immer
+    über den Primärschlüssel, unabhängig von der Tabellenstatistik (siehe _base_todo_query)."""
+    event = Event.__table__.alias()
+    return select(column(event)).where(event.c.id == event_id).correlate_except(event).scalar_subquery()
+
+
 class ProtocolTodoRepository:
     def _base_todo_query(self):
-        """Shared SELECT + JOIN base used by all list queries."""
-        due_event = Event.__table__.alias("due_event")
-        next_event = Event.__table__.alias("next_event")
-        last_event = Event.__table__.alias("last_event")
+        """Shared SELECT + JOIN base used by all list queries.
+
+        Termin-Bezüge (Fälligkeit «zum Termin», nächste/letzte Sitzung der Vorlage) als skalare
+        Unterabfragen über den Primärschlüssel statt als LEFT JOIN auf ``event``: Seit 1.16 legt jedes
+        Protokoll einen Termin an (Migration 1200), die Tabelle wächst entsprechend. Mit veralteter
+        Statistik (frisch geladene Daten, ``reltuples = 0``) plante Postgres die drei Joins als Nested
+        Loop über den ganzen Termin-Index je Pendenz (4000 Pendenzen x 5000 Termine = 40 Mio.
+        Vergleiche, Statistik-Kennzahlen > 7 s). Eine Unterabfrage mit ``id = <Wert>`` nutzt immer den
+        Index - gleiches Ergebnis, gleiche Sichtbarkeit (RLS, Titel nur bis «intern»)."""
         assignee = aliased(Participant)
         # Mehrere Verantwortliche: Namen kommasepariert (bestehende Anzeigen/Exporte lesen
         # assigned_participant_name), IDs als Arrays für Filter und API.
@@ -111,6 +124,9 @@ class ProtocolTodoRepository:
             .correlate(ProtocolTodo)
             .scalar_subquery()
         )
+        # K6: Titel eines vertraulichen Termins nicht an der Pendenz (Datum bleibt Fälligkeit)
+        due_event_title = _event_value(_shown_title, ProtocolTodo.due_event_id)
+        due_event_date = _event_value(lambda event: event.c.event_date, ProtocolTodo.due_event_id)
         return (
             select(
                 ProtocolTodo,
@@ -122,22 +138,25 @@ class ProtocolTodoRepository:
                 assignee_name_list.label("assignee_names"),
                 TaskPackage.public_id.label("task_package_public_id"),
                 TaskPackage.name.label("task_package_name"),
-                due_event.c.title.label("due_event_title"),
-                due_event.c.event_date.label("due_event_date"),
+                due_event_title.label("due_event_title"),
+                due_event_date.label("due_event_date"),
                 case(
                     (ProtocolTodo.due_date.is_not(None), ProtocolTodo.due_date),
-                    (ProtocolTodo.due_event_id.is_not(None), due_event.c.event_date),
-                    (ProtocolTodo.due_marker == "next_session", next_event.c.event_date),
-                    (ProtocolTodo.due_marker == "last_session", last_event.c.event_date),
+                    (ProtocolTodo.due_event_id.is_not(None), due_event_date),
+                    (ProtocolTodo.due_marker == "next_session", _event_value(lambda event: event.c.event_date, Template.next_event_id)),
+                    (ProtocolTodo.due_marker == "last_session", _event_value(lambda event: event.c.event_date, Template.last_event_id)),
                     else_=None,
                 ).label("resolved_due_date"),
                 case(
-                    (ProtocolTodo.due_event_id.is_not(None), due_event.c.title),
+                    (ProtocolTodo.due_event_id.is_not(None), due_event_title),  # K6
                     (ProtocolTodo.due_marker == "next_session", "nächste Sitzung"),
                     (ProtocolTodo.due_marker == "last_session", "letzte Sitzung"),
                     else_=None,
                 ).label("resolved_due_label"),
-                case((ProtocolTodo.due_marker == "next_session", next_event.c.title), else_=None).label("due_session_title"),
+                case(
+                    (ProtocolTodo.due_marker == "next_session", _event_value(_shown_title, Template.next_event_id)),
+                    else_=None,
+                ).label("due_session_title"),
                 SubmissionAssignment.title.label("submission_title"),
                 Protocol.id.label("protocol_id"),
                 Protocol.protocol_number.label("protocol_number"),
@@ -154,16 +173,13 @@ class ProtocolTodoRepository:
             .outerjoin(ProtocolElement, ProtocolElement.id == ProtocolElementBlock.protocol_element_id)
             .outerjoin(Protocol, Protocol.id == ProtocolElement.protocol_id)
             .outerjoin(Template, Template.id == Protocol.template_id)
-            .outerjoin(due_event, due_event.c.id == ProtocolTodo.due_event_id)
-            .outerjoin(next_event, next_event.c.id == Template.next_event_id)
-            .outerjoin(last_event, last_event.c.id == Template.last_event_id)
             # Abgabe, die die Pendenz automatisch schliesst (Quelle «Abgabebox …»), nur im Mandanten der Pendenz
             .outerjoin(
                 SubmissionAssignment,
                 (SubmissionAssignment.id == ProtocolTodo.submission_assignment_id)
                 & (SubmissionAssignment.tenant_id == ProtocolTodo.tenant_id),
             )
-        ), due_event, next_event, last_event
+        ),
 
     def list_for_tenant(self, db: Session, tenant_id: int, skip: int = 0, limit: int = 100, *, todo_scope):
         """Alle Pendenzen des Mandanten, die ``todo_scope`` sehen darf (AccessService.todo_read_scope,

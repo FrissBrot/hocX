@@ -16,6 +16,8 @@ export type OutlineItem = {
   hidden?: boolean;
   /** Initialen der Personen, die gerade an diesem Punkt sind */
   people?: string;
+  /** Nur in diesem Protokoll entstanden (Kennzeichnung «nur hier», 1.16) */
+  onlyHere?: boolean;
 };
 
 type ProtocolOutlineProps = {
@@ -122,7 +124,10 @@ export const ProtocolOutline = memo(function ProtocolOutline({ items, selectedId
                 <span className="protocol-outline-number num">{index + 1}</span>
                 {item.people ? <span className="protocol-outline-people" title={t("peopleHere", { people: item.people })}>{item.people}</span> : null}
                 <span className="protocol-outline-text">
-                  <span className="protocol-outline-title" title={item.title}>{item.title}</span>
+                  <span className="protocol-outline-title-row">
+                    <span className="protocol-outline-title" title={item.title}>{item.title}</span>
+                    {item.onlyHere ? <span className="protocol-outline-only-here">{t("onlyHere")}</span> : null}
+                  </span>
                   {(item.hidden || item.summary) ? <span className="protocol-outline-summary">{item.hidden ? t("hidden") : item.summary}</span> : null}
                 </span>
               </button>

@@ -6,11 +6,14 @@ import type { Route } from "next";
 import Link from "next/link";
 
 import { EventActivitiesTab, useEventActivities } from "@/components/events/event-activities-tab";
+import { EventAttendanceTab, useEventAttendance } from "@/components/events/event-attendance-tab";
 import { EventIcon } from "@/components/events/event-icons";
-import { fallbackTagColor } from "@/components/events/event-utils";
+import { EventClassificationDialog } from "@/components/events/event-classification-dialog";
+import { eventLevel, fallbackTagColor } from "@/components/events/event-utils";
 import { EventUpdateHandler, useEventAutosave } from "@/components/events/use-event-autosave";
 import { ActionMenu, ActionMenuItem } from "@/components/ui/action-menu";
 import { Badge } from "@/components/ui/badge";
+import { ClassificationBadge } from "@/components/ui/classification-badge";
 import { DateInput } from "@/components/ui/date-input";
 import { HelpPopover } from "@/components/ui/help-popover";
 import { Modal } from "@/components/ui/modal";
@@ -44,7 +47,7 @@ export const EVENT_PARTICIPANT_COUNT_MAX = 2_147_483_647;
 type TFunc = (key: string, values?: Record<string, string | number | Date>) => string;
 type TextField = "title" | "description" | "program" | "location" | "spezial_text1" | "spezial_text2" | "spezial_text3";
 type TimeField = "start_time" | "end_time" | "spezial_time1" | "spezial_time2";
-type TabId = "overview" | "participants" | "extra" | "activities";
+type TabId = "overview" | "participants" | "extra" | "activities" | "attendance";
 
 const SPECIAL_ROLE_FIELDS: readonly EventRoleField[] = ["spezial1_ids", "spezial2_ids", "spezial3_ids"];
 
@@ -171,6 +174,8 @@ export type EventDialogProps = {
   onCreated?: (event: EventSummary) => void;
   /** Löschen im Menü «⋯» (nur Bearbeiten). Fragt selbst nach (useConfirmEventDelete) und schliesst. */
   onDelete?: () => void | Promise<void>;
+  /** Stufe geändert (K6, Menü «⋯» › «Stufe ändern»): gespeicherter Termin für Liste und Dialog. */
+  onClassificationChanged?: (event: EventSummary) => void;
   /** Zyklus-Definitionen für die Standardzuordnung beim Anlegen (sonst selbst geladen). */
   cycleConfigs?: CycleConfigSummary[];
   /** Nur ansehen (Leserecht): Felder gesperrt, nichts wird gespeichert. */
@@ -185,6 +190,8 @@ export type EventDialogProps = {
   canManageActivities?: boolean;
   /** participants.read: Personen auswählen. Ohne Recht nur die Namen der Eingetragenen (A-5). */
   canPickPeople?: boolean;
+  /** finances.read mit Feature «finance»: Knopf «Abrechnung» (1.16, Abrechnung je Termin) */
+  canSeeSettlement?: boolean;
 };
 
 const NOOP_UPDATE: EventUpdateHandler = () => true;
@@ -210,6 +217,7 @@ export function EventDialog({
   onUpdate,
   onCreated,
   onDelete,
+  onClassificationChanged,
   cycleConfigs,
   readOnly = false,
   fieldSettingsHref = null,
@@ -217,6 +225,7 @@ export function EventDialog({
   canSeeActivities = false,
   canManageActivities = false,
   canPickPeople = true,
+  canSeeSettlement = false,
 }: EventDialogProps) {
   const t = useTranslations("events");
   const locale = useLocale();
@@ -227,6 +236,7 @@ export function EventDialog({
   const creating = event === null;
 
   const [activeTab, setActiveTab] = useState<TabId>("overview");
+  const [classificationOpen, setClassificationOpen] = useState(false);
   const [activeRole, setActiveRole] = useState<EventRoleField | null>(null);
   const [roleSearch, setRoleSearch] = useState("");
   const [createDraft, setCreateDraft] = useState<EventSummary>(() => ({ ...blankEvent(initialDate), tag: initialTag || null }));
@@ -403,6 +413,9 @@ export function EventDialog({
       onClick: () => commit({ is_cancelled: !current.is_cancelled }),
     },
   ];
+  if (!creating && event && onClassificationChanged) {
+    menuItems.push({ label: t("classification.change"), onClick: () => setClassificationOpen(true) });
+  }
   if (!creating && onDelete) {
     menuItems.push({ label: t("toasts.deleteConfirmLabel"), danger: true, onClick: () => void Promise.resolve(onDelete()).catch(() => undefined) });
   }
@@ -442,12 +455,19 @@ export function EventDialog({
             </span>
           ) : null}
           {current.is_cancelled ? <Badge variant="danger">{t("dialog.cancelledChip")}</Badge> : null}
+          {/* Klassifizierung (K6): Stufe des Termins (alle Ausgänge prüfen sie) */}
+          {!creating && event ? <ClassificationBadge level={eventLevel(event)} /> : null}
         </div>
       </div>
     </div>
   );
 
-  const headerActions = readOnly ? null : (
+  // Abrechnung je Termin (1.16): auch in der Leseansicht, nur mit Kassenrecht
+  const settlementLink = !creating && canSeeSettlement && event ? (
+    <Link href={`/finances/events/${encodeURIComponent(event.id)}` as Route} className="button-secondary">{t("dialog.settlement")}</Link>
+  ) : null;
+
+  const headerActions = readOnly ? (settlementLink ? <div className="event-dialog-actions">{settlementLink}</div> : null) : (
     <div className="event-dialog-actions">
       <span
         className={`event-dialog-status${saveState ? ` event-dialog-status-${saveState}` : ""}`}
@@ -461,6 +481,7 @@ export function EventDialog({
           {t("form.create")}
         </button>
       ) : null}
+      {settlementLink}
       <ActionMenu ariaLabel={t("dialog.moreActions")} items={menuItems} />
     </div>
   );
@@ -834,34 +855,54 @@ export function EventDialog({
   useEffect(() => {
     if (activeTab === "activities" && !showActivities && activities !== null) setActiveTab("overview");
   }, [activeTab, showActivities, activities]);
+  // Reiter «Anwesenheit» (1.16): für bestehende Termine; Rechte und Sicht prüft das Backend
+  const attendance = useEventAttendance(creating ? null : current.id, open);
 
   return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      // Anlegen: Escape erstellt wie in allen Formular-Modals (sofern gültig), sonst schliessen.
-      // Bearbeiten: offene Eingaben speichert useEventAutosave beim Schliessen.
-      onEscape={() => (canCreate ? create(true) : onClose())}
-      title={current.title || (creating ? t("form.createTitle") : t("detailModal.fallbackTitle"))}
-      size="wide"
-      className="event-dialog"
-      header={header}
-      headerActions={headerActions}
-    >
-      {readOnly ? <StatusBanner tone="warning" message={t("detailForm.readOnlyHint")} /> : null}
-      <Tabs
-        activeId={activeTab}
-        onChange={(id) => setActiveTab(id as TabId)}
-        tabs={[
-          { id: "overview", label: t("detailForm.overviewTab"), content: overview },
-          { id: "participants", label: t("detailForm.participantsTab"), count: participantCount, content: people },
-          { id: "extra", label: t("detailForm.extraFieldsTab"), content: extra },
-          ...(showActivities && activities
-            ? [{ id: "activities", label: t("activities.tab"), count: activities.length, content: <EventActivitiesTab items={activities} canManage={canManageActivities} /> }]
-            : []),
-        ]}
-      />
-    </Modal>
+    <>
+      <Modal
+        open={open}
+        onClose={onClose}
+        // Anlegen: Escape erstellt wie in allen Formular-Modals (sofern gültig), sonst schliessen.
+        // Bearbeiten: offene Eingaben speichert useEventAutosave beim Schliessen.
+        onEscape={() => (canCreate ? create(true) : onClose())}
+        title={current.title || (creating ? t("form.createTitle") : t("detailModal.fallbackTitle"))}
+        size="wide"
+        className="event-dialog"
+        header={header}
+        headerActions={headerActions}
+      >
+        {readOnly ? <StatusBanner tone="warning" message={t("detailForm.readOnlyHint")} /> : null}
+        <Tabs
+          activeId={activeTab}
+          onChange={(id) => setActiveTab(id as TabId)}
+          tabs={[
+            { id: "overview", label: t("detailForm.overviewTab"), content: overview },
+            { id: "participants", label: t("detailForm.participantsTab"), count: participantCount, content: people },
+            { id: "extra", label: t("detailForm.extraFieldsTab"), content: extra },
+            ...(showActivities && activities
+              ? [{ id: "activities", label: t("activities.tab"), count: activities.length, content: <EventActivitiesTab items={activities} canManage={canManageActivities} /> }]
+              : []),
+            ...(!creating && attendance.data && (attendance.data.attendance_enabled || attendance.data.can_manage)
+              ? [{
+                id: "attendance",
+                label: t("attendance.tab"),
+                count: attendance.data.attendance_enabled ? attendance.data.counts.invited : undefined,
+                content: <EventAttendanceTab eventId={current.id} tag={current.tag} data={attendance.data} setData={attendance.setData} reload={attendance.reload} />,
+              }]
+              : []),
+          ]}
+        />
+      </Modal>
+      {classificationOpen && event && onClassificationChanged ? (
+        <EventClassificationDialog
+          open
+          event={event}
+          onClose={() => setClassificationOpen(false)}
+          onDone={(saved) => onClassificationChanged(saved)}
+        />
+      ) : null}
+    </>
   );
 }
 

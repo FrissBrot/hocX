@@ -15,6 +15,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.claude_access.policy import Principal, register_verifier
+from app.core.sql_like import LIKE_ESCAPE, contains_pattern
 from app.models import Event, EventCategory
 
 
@@ -23,6 +24,11 @@ class ListArgs:
     date_from: date | None = None
     date_to: date | None = None
     tag: str | None = None
+    # 1.16 (W6): Suche im Titel (nur ohne Namensmaskierung, siehe tools/events.py), Kategorie-Code,
+    # abgesagte ausblenden
+    query: str | None = None
+    category: str | None = None
+    exclude_cancelled: bool = False
 
 
 def _query(principal: Principal, args: ListArgs | None = None):
@@ -45,6 +51,13 @@ def _query(principal: Principal, args: ListArgs | None = None):
         statement = statement.where(func.lower(Event.tag).in_([tag.lower() for tag in filters.tags_any]))
     if args.tag:
         statement = statement.where(func.lower(Event.tag) == args.tag.lower())
+    if args.query:
+        statement = statement.where(Event.title.ilike(contains_pattern(args.query), escape=LIKE_ESCAPE))
+    if args.category:
+        statement = statement.where(Event.event_category_id.in_(
+            select(EventCategory.id).where(func.lower(EventCategory.code) == args.category.lower())))
+    if args.exclude_cancelled:
+        statement = statement.where(Event.is_cancelled.is_(False))
     return statement
 
 

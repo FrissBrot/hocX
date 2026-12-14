@@ -102,6 +102,31 @@ export type BrandOverrides = {
   footer_fields?: ("address" | "phone" | "email" | "website" | "iban" | "uid" | "text")[] | null;
 };
 
+/** Darstellung des automatischen Prüfvermerks je Vorlage (layout.py VerifyAutoOptions); null = wie im Erscheinungsbild. */
+export type VerifyOptions = { show_url: boolean; show_id: boolean; show_qr: boolean };
+export type VerifyAutoOptions = { show_url?: boolean | null; show_id?: boolean | null; show_qr?: boolean | null };
+
+/** Wirksame Optionen des automatischen Prüfvermerks: Vorlage vor Erscheinungsbild, je Feld (compiler._auto_verify_options). */
+export function autoVerifyOptions(brand: Partial<VerifyOptions> | undefined, template: VerifyAutoOptions | null | undefined): VerifyOptions {
+  const result: VerifyOptions = { show_url: brand?.show_url !== false, show_id: brand?.show_id !== false, show_qr: brand?.show_qr !== false };
+  if (!template) return result;
+  for (const key of ["show_url", "show_id", "show_qr"] as const) {
+    const value = template[key];
+    if (value !== null && value !== undefined) result[key] = value;
+  }
+  if (!result.show_url && !result.show_qr) result.show_url = true;
+  return result;
+}
+
+/** Auswahl-ID des automatischen Prüfvermerks auf der Arbeitsfläche (kein Knoten; «:» kommt in Knoten-IDs nie vor). */
+export const AUTO_VERIFY_ID = ":auto-verify";
+
+/** Erscheint der automatische Prüfvermerk (main.typ verify.auto)? Nur ohne eigenen Baustein im Inhalt. */
+export function autoVerifyActive(content: TemplateContent): boolean {
+  const hasVerify = (node: TemplateNode): boolean => node.type === "verify_note" || (node.children ?? []).some(hasVerify);
+  return content.settings.auto_verify_note && !content.body.some(hasVerify);
+}
+
 export type TemplateSettings = {
   first_page_master: string | null;
   default_master: string;
@@ -110,6 +135,7 @@ export type TemplateSettings = {
   hyphenate: boolean;
   language: string | null;
   auto_verify_note: boolean;
+  verify_auto?: VerifyAutoOptions | null;
   brand_overrides: BrandOverrides;
 };
 

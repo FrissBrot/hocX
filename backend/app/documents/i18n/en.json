@@ -16,6 +16,7 @@
     "componentInUse": "The component is still used in templates.",
     "conflict": "The template has been changed by someone else in the meantime.",
     "defaultBrand": "The default brand profile cannot be archived or deleted.",
+    "exportEncryptionRequired": "Confidential documents can only be exported encrypted (Excel or ZIP with password).",
     "fontLicense": "Please confirm that your organisation may use this font.",
     "fontTooLarge": "Font files may be at most 8 MB.",
     "infected": "The file was rejected by the virus scanner.",
@@ -41,6 +42,7 @@
     "notFound": "The requested item was not found.",
     "permission": "You do not have permission for this content.",
     "previewOnly": "These settings are only allowed in the preview.",
+    "previewPdfConfidential": "Confidential content is not available as a preview PDF. Create the PDF and download it encrypted from the export history.",
     "protocolRequired": "This document type requires a protocol.",
     "quotaExceeded": "The organisation's storage quota has been reached - the file was not saved.",
     "scanFailed": "The file could not be scanned for viruses. Please try again later.",
@@ -106,6 +108,9 @@
     "toc": "Table of contents",
     "todo_table": "To-dos"
   },
+  "calendar": {
+    "confidentialSummary": "Confidential – open in hocX"
+  },
   "chart": {
     "absent": "Absent",
     "amount": "Amount",
@@ -132,7 +137,8 @@
     "todos": "To-dos by status"
   },
   "classificationMark": {
-    "confidential": "Confidential"
+    "confidential": "Confidential",
+    "public": "Public"
   },
   "col": {
     "account": "Account",
@@ -239,6 +245,7 @@
       "mode": "Type",
       "month": "Month",
       "name": "Name",
+      "note": "Note",
       "notes": "Notes",
       "object_count": "Number of objects",
       "open_decisions": "Open decisions",
@@ -253,12 +260,15 @@
       "protocol": "Protocol",
       "read_at": "Read on",
       "reason": "Reason",
+      "receipts": "Receipts",
       "rejected": "Rejected",
       "resolved_at": "Done on",
       "revoke_reason": "Reason for revocation",
       "revoked_at": "Revoked on",
       "role": "Role",
       "roles": "Roles in the source",
+      "rsvp": "Response",
+      "rsvp_at": "Responded on",
       "rule": "Rule",
       "sent_at": "Sent at",
       "size_bytes": "Size (bytes)",
@@ -295,6 +305,7 @@
       "claude_access_log": "Claude access log",
       "claude_connections": "Claude connections",
       "dpa_acceptances": "Data processing agreement",
+      "event_attendance": "Attendance at events",
       "events": "Events",
       "external_links": "External sources (MiData, jubla.db, cevi.db)",
       "files": "Uploaded files",
@@ -350,6 +361,7 @@
         "lists": "Lists",
         "photos": "Photos",
         "protocols": "Minutes",
+        "receipts": "Receipts",
         "submissions": "Submissions"
       },
       "missingFiles": "Not included because they were not found in storage: {count} file(s).",
@@ -371,7 +383,7 @@
         "uploadItems": "Upload entries",
         "uploads": "Upload history"
       },
-      "withFiles": "Photos, submissions and documents are included as original files in the folders Photos, Submissions and Documents.",
+      "withFiles": "Photos, submissions, documents and receipts are included as original files in the folders Photos, Submissions, Documents and Receipts.",
       "withoutFiles": "This export contains no photos, submissions or documents (tables and minutes PDFs only).",
       "yes": "yes"
     },
@@ -612,6 +624,21 @@
       "reauthSubject": "{tenant}: file import is waiting for you to sign in",
       "reportButton": "Open report"
     },
+    "confidential": {
+      "button": "Open in hocX",
+      "intro": "There is news for you in {tenant} about confidential content. For privacy reasons it is not included in this email – you can see it after signing in to hocX.",
+      "subject": "{tenant}: new notification in hocX"
+    },
+    "events": {
+      "confidentialRow": "Confidential event – see the details in hocX",
+      "declinedIntro": "People declined events you lead in {tenant}. You only see the reason in hocX with the “Record attendance” permission.",
+      "declinedLate": "declined late",
+      "declinedSubject": "{tenant}: new declines ({count})",
+      "openButton": "Open events",
+      "rescheduledIntro": "An event in {tenant} you responded to has been moved. Your response was reset – please respond again.",
+      "rescheduledSubject": "{tenant}: event moved",
+      "respondButton": "Respond"
+    },
     "export": {
       "failed": "The data export could not be created. Please request it again in hocX under Organization › Privacy.",
       "openButton": "Open export",
@@ -691,6 +718,8 @@
       "account": "Account",
       "claude": "Claude access",
       "cloudImport": "File import",
+      "confidential": "Confidential",
+      "events": "Events",
       "export": "Data export",
       "fineIssued": "New fine",
       "fineUpcoming": "Fine ahead",
@@ -928,8 +957,11 @@
       "cloudImportDone": "File import finished",
       "cloudImportFailed": "File import interrupted",
       "cloudImportReauth": "Sign in again to continue the import",
+      "confidential": "New notification",
       "dpaPublished": "New version of the data processing agreement",
       "emailChanged": "Your login email was changed",
+      "eventsDeclined": "New declines",
+      "eventsRescheduled": "Event moved",
       "exportFailed": "Export failed",
       "exportReady": "Your export is ready",
       "incidentClosed": "Security incident closed",
@@ -963,6 +995,7 @@
       "sectionDueSoon": "Due in 3 days",
       "sectionNew": "New tasks",
       "sectionOverdue": "Overdue since yesterday",
+      "sectionReminderManual": "Reminder: please complete",
       "sectionSubmissionDone": "Completed submissions",
       "subjectNew": "{tenant}: New tasks for you",
       "subjectReminder": "{tenant}: Reminder about your tasks",

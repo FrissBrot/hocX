@@ -51,7 +51,7 @@ def _pdf(
 def _prepared(protocol, *, language: str = "de", title_overridden: bool = False, content: str = "inhalt", design: str = "design"):
     return SimpleNamespace(
         protocol=protocol, document_type="protocol", title_overridden=title_overridden, template=None, language=language,
-        content_hash=content, design_hash=design, version=(0, 0, 0), missing=[], draft_without_edit=False,
+        content_hash=content, design_hash=design, version=(0, 0, 0), missing=[], draft_without_edit=False, public_mark=False,
     )
 
 

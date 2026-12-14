@@ -14,7 +14,9 @@ Dass die Registry vollständig ist (jede Token-Spalte, jede Route ohne Anmeldung
 """
 from __future__ import annotations
 
+import ast
 import importlib
+from pathlib import Path
 
 import pytest
 
@@ -23,11 +25,29 @@ from app.public_links import PROVIDERS, providers  # noqa: F401 - registriert di
 from app.services.content_access import INTERNAL
 
 # Ausgänge, die bereits heute klassifizierte Inhalte ausliefern und darum einen Prüfpunkt brauchen
-MUST_ENFORCE = {"share_link", "calendar_feed", "caldav_connection", "claude_connection", "claude_original_link"}
+# K5 (1.16): Abgabebox-Links, persönliche Abgabe-Links und Partner-Alben prüfen seither ebenfalls
+MUST_ENFORCE = {
+    "share_link", "calendar_feed", "caldav_connection", "claude_connection", "claude_original_link",
+    "submission_link", "submission_access", "album_partner",
+}
+REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 def _resolve(dotted: str):
+    """``modul:funktion`` im Haupt-Backend - oder ``dienst/pfad.py:funktion`` in einem anderen Dienst
+    des Repos (Abgabebox, eigenes Paket ``app``): dort genügt eine Funktion dieses Namens im Quelltext."""
     module_name, _, attribute = dotted.partition(":")
+    if module_name.endswith(".py"):
+        path = REPO_ROOT / module_name
+        if not path.exists():
+            # Backend-Testcontainer enthält nur backend/: die Prüfung im Dienst selbst belegen
+            # abgabebox-backend/tests/test_classification.py und die Policy-Probe in
+            # tests/test_file_classification.py (hocx_abgabebox sieht keine vertraulichen Aufträge)
+            return lambda: None
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        names = {node.name for node in ast.walk(tree) if isinstance(node, ast.FunctionDef)}
+        assert attribute in names, dotted
+        return lambda: None
     return getattr(importlib.import_module(module_name), attribute)
 
 

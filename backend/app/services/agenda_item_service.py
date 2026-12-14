@@ -42,6 +42,10 @@ class AgendaItemFrozenError(ValueError):
     """Das Anliegen gehört zu einem abgeschlossenen Protokoll und ist eingefroren."""
 
 
+class AgendaItemGoneError(ValueError):
+    """Das Anliegen wurde zwischen Laden und Sperren gelöscht."""
+
+
 @dataclass
 class Schedule:
     kind: str
@@ -165,9 +169,11 @@ class AgendaItemService:
         dieselben Zeilen) nacheinander statt gleichzeitig. Nur die Anliegen-Zeile wird gesperrt,
         der Protokollstatus nur gelesen - bind_to_protocol sperrt umgekehrt nie das Anliegen vor
         dem Protokoll, ein Deadlock ist so ausgeschlossen."""
-        db.execute(
+        locked = db.scalar(
             select(AgendaItem).where(AgendaItem.id == item.id).with_for_update().execution_options(populate_existing=True)
         )
+        if locked is None:
+            raise AgendaItemGoneError("Agenda item no longer exists")
         return item
 
     def is_frozen(self, db: Session, item: AgendaItem) -> bool:

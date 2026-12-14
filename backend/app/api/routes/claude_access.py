@@ -44,6 +44,8 @@ from app.core.security import CurrentUser, get_current_user, require_any_permiss
 from app.core.sql_like import LIKE_ESCAPE, contains_pattern
 from app.models import AppUser, ClaudeAccessTenant, ClaudeAccessUser, ClaudeConnection
 from app.notifications import claude as claude_mail
+from app.services.content_access import INTERNAL as INTERNAL_LEVEL, effective_level_expr
+from app.services.event_visibility import event_read_scope
 from app.services.audit_service import AuditService
 
 router = APIRouter()
@@ -410,8 +412,10 @@ def get_my_options(db: Session = Depends(get_db), user: CurrentUser = Depends(ge
     if principal_user.can(P.MEETINGS_READ):
         from app.models import Event
 
+        # K6: nur Tags von Terminen, die die Person sieht und die der Connector zeigen darf («intern»)
         event_tags = sorted({tag for tag in db.scalars(select(Event.tag).where(
-            Event.tenant_id == user.current_tenant_id, Event.tag.is_not(None)).distinct().limit(500)) if tag}, key=str.casefold)
+            event_read_scope(user).clause(), effective_level_expr(Event) <= INTERNAL_LEVEL, Event.tag.is_not(None),
+        ).distinct().limit(500)) if tag}, key=str.casefold)
         from app.models import ProtocolTodo
 
         # Tags nur aus Pendenzen, die die Person sieht (todo_read_scope, 1.14; aus Entwürfen erst

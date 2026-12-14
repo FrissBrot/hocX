@@ -419,7 +419,11 @@ export function VerifyResultCard({
   const status = result.status_code && t.has(`statusLabel.${result.status_code}`) ? t(`statusLabel.${result.status_code}`) : null;
   return (
     <section className="verify-result verify-result-ok" role="status">
-      <ResultHead kind="ok" title={t("originalTitle")} lead={t("originalText", { date: formatDate(result.created_at) })} />
+      <ResultHead
+        kind="ok"
+        title={t("originalTitle")}
+        lead={result.confidential ? t("originalTextConfidential") : t("originalText", { date: formatDate(result.created_at) })}
+      />
       <div className="verify-result-body">
         {identity !== "anonymous" && (
           <div className="verify-identity">
@@ -439,6 +443,7 @@ export function VerifyResultCard({
           </div>
         )}
 
+        {result.confidential && <p className="verify-notice verify-notice-info">{t("confidentialNotice")}</p>}
         {restricted && <p className="verify-notice verify-notice-warning">{t("restrictedVersion")}</p>}
         {foreign && <p className="verify-notice verify-notice-warning">{t("foreignDocument", { site: site?.tenant_name ?? "" })}</p>}
         {outcome.otherDocument && <p className="verify-notice verify-notice-warning">{t("otherDocument")}</p>}

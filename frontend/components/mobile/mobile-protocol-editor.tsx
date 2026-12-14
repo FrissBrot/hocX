@@ -3,7 +3,7 @@
 import { filterTransactions, useBalancesAsOf, useProtocolPeriod } from "@/lib/element-types/period";
 import { useRouter } from "next/navigation";
 import type { Route } from "next";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { MobileIcon } from "@/components/mobile/mobile-icons";
@@ -24,7 +24,7 @@ import {
   visibleBlockTitle,
 } from "@/components/protocol/protocol-editor-shared";
 import { protocolStatusLabel } from "@/components/protocol/protocol-status";
-import { ActionMenu } from "@/components/ui/action-menu";
+import { ActionMenu, type ActionMenuItem } from "@/components/ui/action-menu";
 import { Modal } from "@/components/ui/modal";
 import { RichTextEditor } from "@/components/ui/rich-text-editor";
 import { useConfirm } from "@/contexts/confirm-context";
@@ -401,6 +401,61 @@ export function MobileProtocolEditor({
     }
   }
 
+  // Blöcke im Editor (1.16, Teil 2, mobil das Mindeste): hinzufügen und Block-Menü. «Termin
+  // verknüpfen» und «Liste anzeigen» brauchen die Auswahl am Desktop.
+  const canManageBlocks = !isReadOnly;
+  async function addBlock(elementId: string, type: string) {
+    try {
+      await browserApiFetch(`/api/protocol-elements/${elementId}/blocks`, { method: "POST", body: JSON.stringify({ element_type: type }) });
+      await reloadElements();
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : tProtocols("editor.blocks.addFailed"), "error");
+    }
+  }
+  async function moveBlock(element: ProtocolElement, blockId: string, delta: -1 | 1) {
+    const expected = element.blocks.map((block) => block.id);
+    const index = expected.indexOf(blockId);
+    if (index < 0 || index + delta < 0 || index + delta >= expected.length) return;
+    const next = [...expected];
+    [next[index], next[index + delta]] = [next[index + delta], next[index]];
+    try {
+      await browserApiFetch(`/api/protocol-elements/${element.id}/block-order`, { method: "PUT", body: JSON.stringify({ block_ids: next, expected_block_ids: expected }) });
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : tProtocols("editor.orderSaveFailed"), "error");
+    }
+    await reloadElements();
+  }
+  async function setBlockPdf(blockId: string, visible: boolean) {
+    try {
+      await browserApiFetch(`/api/protocol-element-blocks/${blockId}/settings`, { method: "PATCH", body: JSON.stringify({ export_visible: visible }) });
+      await reloadElements();
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : tProtocols("editor.blocks.settingsFailed"), "error");
+    }
+  }
+  async function deleteBlock(block: ProtocolElementBlock) {
+    const title = visibleBlockTitle(block) || tProtocols("editor.blocks.thisBlock");
+    const ok = await confirm({ title: tProtocols("editor.blocks.deleteTitle", { title }), message: tProtocols("editor.blocks.deleteMessage"), tone: "danger", confirmLabel: tProtocols("editor.blocks.deleteAction") });
+    if (!ok) return;
+    try {
+      await browserApiFetch(`/api/protocol-element-blocks/${block.id}`, { method: "DELETE" });
+      await reloadElements();
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : tProtocols("editor.blocks.deleteFailed"), "error");
+    }
+  }
+  function blockMenu(element: ProtocolElement, block: ProtocolElementBlock) {
+    if (!canManageBlocks || element.origin === "session") return null;
+    const index = element.blocks.findIndex((entry) => entry.id === block.id);
+    const items: ActionMenuItem[] = [
+      ...(index > 0 ? [{ label: tProtocols("editor.blocks.menu.up"), onClick: () => void moveBlock(element, block.id, -1) }] : []),
+      ...(index < element.blocks.length - 1 ? [{ label: tProtocols("editor.blocks.menu.down"), onClick: () => void moveBlock(element, block.id, 1) }] : []),
+      { label: block.export_visible_snapshot ? tProtocols("editor.blocks.menu.pdfOff") : tProtocols("editor.blocks.menu.pdfOn"), onClick: () => void setBlockPdf(block.id, !block.export_visible_snapshot) },
+      ...(block.origin === "protocol" ? [{ label: tProtocols("editor.blocks.menu.delete"), onClick: () => void deleteBlock(block), danger: true, separatorBefore: true }] : []),
+    ];
+    return <ActionMenu items={items} ariaLabel={tProtocols("editor.blocks.menu.label", { block: visibleBlockTitle(block) || tProtocols("editor.blocks.thisBlock") })} />;
+  }
+
   const presenceNames = collab.otherPresence.map((entry) => entry.display_name);
   const editingText = sheet?.kind === "text" ? allBlocks.find((block) => block.id === sheet.blockId) ?? null : null;
   const attendanceSheetBlock = sheet?.kind === "attendance" ? allBlocks.find((block) => block.id === sheet.blockId) ?? null : null;
@@ -513,8 +568,20 @@ export function MobileProtocolEditor({
                 onToggleTodo={(todo, done) => void setTodoDone(block.id, todo, done)}
                 onAddTodo={() => setSheet({ kind: "todos", blockId: block.id, sectionName })}
                 onAddPhoto={() => setSheet({ kind: "photo", blockId: block.id })}
+                menu={blockMenu(section.element, block)}
               />
             ))}
+            {canManageBlocks && section.element.origin !== "session" ? (
+              <ActionMenu
+                ariaLabel={tProtocols("editor.blocks.addAria", { title: sectionName })}
+                icon={`+ ${tProtocols("editor.blocks.add")}`}
+                triggerClassName="button-secondary mobile-button-block"
+                items={(["text", "todo", "image", "event_list"] as const).map((type) => ({
+                  label: tProtocols(`editor.blocks.type.${type}`),
+                  onClick: () => void addBlock(section.element.id, type),
+                }))}
+              />
+            ) : null}
           </section>
         );
       })}
@@ -689,6 +756,7 @@ function MobileBlock({
   onToggleTodo,
   onAddTodo,
   onAddPhoto,
+  menu = null,
 }: {
   block: ProtocolElementBlock;
   editable: boolean;
@@ -706,6 +774,8 @@ function MobileBlock({
   onToggleTodo: (todo: ProtocolTodo, done: boolean) => void;
   onAddTodo: () => void;
   onAddPhoto: () => void;
+  /** Block-Menü (1.16, Teil 2) */
+  menu?: ReactNode;
 }) {
   const t = useTranslations("mobile");
   const tProtocols = useTranslations("protocols");
@@ -733,6 +803,7 @@ function MobileBlock({
     <div className="mobile-block-label">
       <span>{title && title !== typeLabels[type] ? `${typeLabels[type] ?? type} · ${title}` : typeLabels[type] ?? title ?? type}</span>
       {lockedBy ? <span className="mobile-block-lock">{t("editor.lockedBy", { name: lockedBy })}</span> : null}
+      {menu}
     </div>
   );
 

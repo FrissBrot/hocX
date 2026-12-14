@@ -71,8 +71,12 @@ TH_PROJECT="${TH_PROJECT:-hocx-test}"
 TH_BASE="${TH_BASE:-https://$(env_value TRAEFIK_DOMAIN)}"
 TH_OUT="${TH_OUT:-$HOME/hocx-testhost-results/$(date +%Y%m%d-%H%M%S)}"
 PLAYWRIGHT_VERSION="$(sed -n 's/.*"@playwright\/test": "^\{0,1\}\([0-9.]*\)".*/\1/p' "$REPO_DIR/frontend/package.json")"
+# Virtuelle Passkeys der Testkonten (browser-checks.mjs, TH-26/TH-27): gemeinsam für alle Läufe im
+# Ergebnisverzeichnis des Hosts, nur für den Benutzer lesbar, nie im Repository.
+TH_PASSKEY_DIR="${TH_PASSKEY_DIR:-$(dirname "$TH_OUT")/passkeys}"
 mkdir -p "$TH_OUT/shots"
-export TH_OUT TH_PROJECT
+(umask 077 && mkdir -p "$TH_PASSKEY_DIR") && chmod 700 "$TH_PASSKEY_DIR"
+export TH_OUT TH_PROJECT TH_PASSKEY_DIR
 
 record() {
   python3 - "$TH_OUT/results.jsonl" "$1" "$2" "$3" <<'PY'
@@ -208,9 +212,9 @@ browser_checks() {
   # Als aufrufender Benutzer: Ergebnisdateien gehören sonst root, und HOME ist im Image nicht schreibbar.
   local args=(--rm --network host --memory="${TH_MEMORY:-3g}" --user "$(id -u):$(id -g)" -e HOME=/tmp
     -v "$REPO_DIR/scripts/testhost:/checks:ro" -v "$REPO_DIR/frontend/app/styles:/repo/frontend/app/styles:ro"
-    -v "$REPO_DIR/frontend/messages:/repo/frontend/messages:ro" -v "$REPO_DIR/i18n:/repo/i18n:ro" -v "$TH_OUT:/out"
+    -v "$REPO_DIR/frontend/messages:/repo/frontend/messages:ro" -v "$REPO_DIR/i18n:/repo/i18n:ro" -v "$TH_OUT:/out" -v "$TH_PASSKEY_DIR:/passkeys"
     -e TH_BASE -e TH_ADMIN_BASE -e TH_WRITE -e TH_PROTOCOL_ID -e TH_MAX_PAGES -e TH_MAX_CLICKS -e TH_ONLY
-    -e TH_OUT=/out -e TH_REPO=/repo)
+    -e TH_OUT=/out -e TH_REPO=/repo -e TH_PASSKEY_DIR=/passkeys)
   [ -f "$CREDENTIALS" ] && args+=(--env-file "$CREDENTIALS")
   # Private Bindung ohne DNS: TH_ADD_HOSTS="test.hocx.ch:127.0.0.1 admin.test.hocx.ch:127.0.0.1"
   local entry

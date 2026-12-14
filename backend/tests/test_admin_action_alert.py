@@ -38,6 +38,9 @@ _REAL_ALERT = admin_action_alert.alert
 # backup_targets_changed: erkennt der backup-worker beim Start (Server-Konfiguration), kein Akteur im Adminportal
 CLI_ACTIONS = {"admin_mfa_reset", "admin_passkey_setup_allowed", "tenant_deleted", "backup_targets_changed"}
 EXPORT_PASSWORD = f"Export-{secrets.token_urlsafe(12)}"
+# Fest statt zufällig: ein Zufallspasswort trifft sonst gelegentlich die Passwortregel (Wortteil, Folge,
+# Wiederholung) und das Admin-Konto-Update antwortet 400 «password_weak».
+STRONG_PASSWORD = "Rt7#kP2!vNx9@Lw4$Qm8"
 
 
 def _admin(db, role: str = "owner", *, active: bool = True, name: str | None = None) -> CurrentAdmin:
@@ -334,13 +337,13 @@ def _trigger(action: str, db, client, monkeypatch, tmp_path, actor: CurrentAdmin
         return _restore(db, client, "tenant_copy").status_code
     if action == "admin_created":
         return client.post("/api/admin/admins", json={"email": f"neu-{uuid.uuid4().hex[:6]}@example.com", "display_name": "Neu",
-                                                      "password": secrets.token_urlsafe(18)}).status_code
+                                                      "password": STRONG_PASSWORD}).status_code
     if action == "admin_role_changed":
         return client.patch(f"/api/admin/admins/{_target(db).public_id}", json={"role": "owner"}).status_code
     if action == "admin_status_changed":
         return client.patch(f"/api/admin/admins/{_target(db, active=False).public_id}", json={"is_active": True}).status_code
     if action == "admin_password_reset":
-        return client.patch(f"/api/admin/admins/{_target(db).public_id}", json={"password": secrets.token_urlsafe(18)}).status_code
+        return client.patch(f"/api/admin/admins/{_target(db).public_id}", json={"password": STRONG_PASSWORD}).status_code
     if action == "admin_mfa_reset":
         return 200 if _cli(db, monkeypatch, "reset-passkeys", "--email", _target(db).email) == 0 else 500
     if action == "admin_passkey_setup_allowed":

@@ -44,6 +44,7 @@ from app.services.block_config_shape import bigint_digits
 from app.services.element_config import upgrade_definition_block
 from app.services.list_legacy_adapter import legacy_value_fields
 from app.models import AppUser, ElementType, EventCategory, RenderType, TodoStatus
+from app.models.entities import PublicationMixin
 
 LOOKUP_COLUMNS: dict[str, dict[str, type]] = {
     "element_definition": {"element_type_id": ElementType, "render_type_id": RenderType},
@@ -183,6 +184,21 @@ explicitly. A call site can still legitimately set the real, freshly-computed sc
 file bytes through ClamAV) - `overrides` is applied after this loop and wins."""
 
 
+# Spalten der Klassifizierung (1.15): Stufe 0..2, vom Modell ClassificationMixin bzw. protocol
+CLASSIFICATION_COLUMNS = ("classification", "classification_min", "classification_content")
+
+
+# Veröffentlichung (1.16, K9, models.PublicationMixin): beim Import immer leer
+PUBLICATION_COLUMNS = ("published_at", "published_by")
+
+
+def _check_classification(model: type, column: Any, raw: Any) -> None:
+    """Ein ungültiger Stufenwert im Archiv weist den Import ab: nie still herabstufen (Standard
+    «intern») und nie einen Wert ausserhalb 0..2 in die Datenbank schreiben."""
+    if raw is None or isinstance(raw, bool) or not isinstance(raw, int) or not 0 <= raw <= 2:
+        raise ValueError(f"Ungültige Klassifizierungsstufe in {model.__tablename__}.{column.key}: {raw!r}")
+
+
 def build_row(model: type, data: dict[str, Any], overrides: dict[str, Any] | None = None) -> Any:
     """Builds a new, unattached ORM instance from an exported row dict.
 
@@ -203,7 +219,15 @@ def build_row(model: type, data: dict[str, Any], overrides: dict[str, Any] | Non
         if column.key in FORCED_SECURE_DEFAULTS:
             values[column.key] = FORCED_SECURE_DEFAULTS[column.key]
             continue
+        if column.key in PUBLICATION_COLUMNS and issubclass(model, PublicationMixin):
+            # Veröffentlichen ist ein bewusster Schritt auf dieser Installation (K9): ein Archiv
+            # bringt nie veröffentlichte Inhalte mit
+            values[column.key] = None
+            continue
         if column.key in data:
+            if column.key in CLASSIFICATION_COLUMNS:
+                # fehlt der Wert (ältere Exporte), gilt der Standard der Spalte
+                _check_classification(model, column, data[column.key])
             values[column.key] = coerce_value(column, data[column.key])
     if overrides:
         values.update(overrides)

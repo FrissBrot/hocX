@@ -36,7 +36,7 @@ from app.schemas.task_package import (
     check_item_tags_changed,
     TodoDeleteMode,
 )
-from app.services import public_id_service
+from app.services import event_visibility, public_id_service
 from app.services import task_package_service as packages
 from app.services.audit_service import AuditService
 
@@ -217,7 +217,7 @@ def list_task_package_event_tags(
     /task-packages/{package_id}, sonst würde «event-tags» als Paket-ID gelesen."""
     require_permission(user, P.TEMPLATES_MANAGE)
     require_feature(user, F.TASK_PACKAGES, write=False)
-    return [TaskPackageEventTag(**row) for row in packages.event_tag_summary(db, tenant_id=user.current_tenant_id)]
+    return [TaskPackageEventTag(**row) for row in packages.event_tag_summary(db, tenant_id=user.current_tenant_id, scope=event_visibility.event_read_scope(user))]
 
 
 @router.post("/task-packages", response_model=TaskPackageRead, status_code=status.HTTP_201_CREATED)

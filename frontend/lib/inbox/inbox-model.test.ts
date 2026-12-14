@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import type { InboxItem } from "@/types/api";
 
-import { dayBucket, groupOfCategory, inboxBadge, inboxHref, kindKey } from "./inbox-model";
+import { IntlMessageFormat } from "intl-messageformat";
+
+import de from "@/messages/de/inbox.json";
+
+import { dayBucket, groupOfCategory, inboxBadge, inboxHref, inboxSubtitle, inboxTitle, kindKey } from "./inbox-model";
 import { nextDelay, POLL_BASE_MS, POLL_ERROR_MAX_MS, POLL_MAX_MS } from "./inbox-store";
 
 function item(overrides: Partial<InboxItem>): InboxItem {
@@ -34,6 +38,36 @@ describe("inbox-model", () => {
     expect(inboxBadge(item({ kind: "todo.overdue" }))?.tone).toBe("danger");
     expect(inboxBadge(item({ kind: "security.login_new_device", subject_type: "account" }))).toBeNull();
     expect(inboxBadge(item({ resolved: true }))?.key).toBe("badge.resolved");
+  });
+
+  it("nennt vertrauliche Termine ohne Titel (K6), ältere Einträge mit Titel", () => {
+    const messages = de.kinds as Record<string, Record<string, string>>;
+    const t = Object.assign(
+      (key: string, values?: Record<string, string | number>) => {
+        const [, kind, field] = key.split(".");
+        return String(new IntlMessageFormat(messages[kind][field], "de").format(values));
+      },
+      { has: (key: string) => Boolean(messages[key.split(".")[1]]?.[key.split(".")[2]]) },
+    );
+    const moved = item({ kind: "event.rescheduled", subject_type: "event", title: "", params: { confidential: "yes" } });
+    expect(inboxTitle(moved, t)).toBe("Termin verschoben: vertraulicher Termin");
+    expect(inboxTitle(item({ kind: "event.rescheduled", subject_type: "event", title: "Sommerlager", params: {} }), t)).toBe("Termin verschoben: Sommerlager");
+  });
+
+  it("zeigt Einträge zu vertraulichen Objekten neutral (K7)", () => {
+    const messages = de.kinds as Record<string, Record<string, string>>;
+    const t = Object.assign(
+      (key: string, values?: Record<string, string | number>) => {
+        const [, kind, field] = key.split(".");
+        return String(new IntlMessageFormat(messages[kind][field], "de").format(values));
+      },
+      { has: (key: string) => Boolean(messages[key.split(".")[1]]?.[key.split(".")[2]]) },
+    );
+    const neutral = { title: "", params: { confidential: "yes" } };
+    expect(inboxTitle(item({ kind: "todo.due_soon", ...neutral }), t)).toBe(messages.todo_due_soon.confidential);
+    expect(inboxTitle(item({ kind: "fine.issued", subject_type: "fine", ...neutral }), t)).toBe(messages.fine_issued.confidential);
+    expect(inboxTitle(item({ kind: "neu.art", ...neutral }), t)).toBe(messages.confidential.title);
+    expect(inboxSubtitle(item({ kind: "todo.due_soon", ...neutral }), t, (iso) => iso)).toBe(messages.confidential.sub);
   });
 
   it("gruppiert nach Tag", () => {

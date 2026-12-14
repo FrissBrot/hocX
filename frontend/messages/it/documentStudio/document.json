@@ -79,6 +79,16 @@
     "template": "Modello",
     "title": "Modelli predefiniti e assegnazioni"
   },
+  "autoVerify": {
+    "title": "Nota di verifica a fine documento",
+    "subtitle": "Automatica · vale per questo modello",
+    "help": "Aggiunta automaticamente se il modello non contiene una propria nota di verifica. Queste opzioni valgono solo per questo modello; verifica, ID e checksum restano invariati.",
+    "options": "Opzioni della nota di verifica",
+    "fromBrand": "Come nell’aspetto",
+    "customized": "Adattato per questo modello",
+    "reset": "Come nell’aspetto",
+    "canvasLabel": "Nota di verifica a fine documento – mostra opzioni"
+  },
   "category": {
     "all": "Tutti",
     "events": "Appuntamenti",
@@ -190,7 +200,7 @@
     "landscape": "Orizzontale",
     "language": "Lingua",
     "languageExport": "Lingua dell’esportazione",
-    "languageHelp": "Lingua fissa per questo modello, altrimenti quella dell’esportazione.",
+    "languageHelp": "Lingua fissa per questo modello. È preselezionata nella finestra di esportazione e lì si può cambiare.",
     "logo": "Logo",
     "logoFromBrand": "Logo del profilo",
     "margins": "Margini",

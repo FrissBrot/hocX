@@ -95,18 +95,7 @@ export function TodoCalendarView({ todos, today, nameById, onOpenTodo, canOpenTo
     };
     const first = days[0];
     const last = days[days.length - 1];
-    if (showEvents) {
-      (events ?? []).forEach((event) => {
-        if (event.is_cancelled) return;
-        const start = event.event_date.slice(0, 10);
-        const end = (event.event_end_date ?? event.event_date).slice(0, 10);
-        if (end < first || start > last) return;
-        const time = formatTimeValue(event.start_time);
-        for (let day = start < first ? first : start; day <= end && day <= last; day = addDaysIso(day, 1)) {
-          push(day, { type: "event", key: `e-${event.id}-${day}`, label: event.title, time: day === start ? time : "", tooltip: time ? `${time} ${event.title}` : event.title });
-        }
-      });
-    }
+    // Pendenzen zuerst: bei vollen Tagen verschwinden sonst die eigenen Pendenzen hinter «+N weitere»
     if (showTodos) {
       todos.forEach((todo) => {
         const info = dueInfo(todo, today);
@@ -120,6 +109,18 @@ export function TodoCalendarView({ todos, today, nameById, onOpenTodo, canOpenTo
           done: isTodoDone(todo),
           tooltip: people ? `${todo.task} · ${people}` : todo.task,
         });
+      });
+    }
+    if (showEvents) {
+      (events ?? []).forEach((event) => {
+        if (event.is_cancelled) return;
+        const start = event.event_date.slice(0, 10);
+        const end = (event.event_end_date ?? event.event_date).slice(0, 10);
+        if (end < first || start > last) return;
+        const time = formatTimeValue(event.start_time);
+        for (let day = start < first ? first : start; day <= end && day <= last; day = addDaysIso(day, 1)) {
+          push(day, { type: "event", key: `e-${event.id}-${day}`, label: event.title, time: day === start ? time : "", tooltip: time ? `${time} ${event.title}` : event.title });
+        }
       });
     }
     return map;

@@ -27,3 +27,9 @@ def next_cursor(offset: int, limit: int, returned: int) -> str | None:
 def masked(masker, value: str | None) -> str | None:
     """Text durch die Namensmaskierung (``masker`` None = Maskierung aus)."""
     return masker.mask(value) if masker is not None and value else value
+
+
+def source_ref(title: str | None, day, path: str) -> dict:
+    """Quellenangabe (1.16, W9) in jeder Listenzeile: Titel (schon maskiert), Datum und ein relativer
+    Pfad in der App (nie eine absolute URL oder Domain - die kennt nur die App selbst)."""
+    return {"titel": title, "datum": day.isoformat() if day else None, "pfad": path}

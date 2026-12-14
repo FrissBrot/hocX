@@ -20,7 +20,8 @@
     "files": "File",
     "roles": "Ruoli",
     "elements": "Elementi e blocchi",
-    "lists": "Liste"
+    "lists": "Liste",
+    "assistant": "Assistente"
   },
   "keywords": {
     "dashboard": "inizio panoramica home Dashboard",

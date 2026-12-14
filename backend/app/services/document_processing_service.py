@@ -387,6 +387,11 @@ def _store_generated_files(
     store = get_object_store()
     written: list[str] = []
     previous_keys: list[str] = []
+    # Klassifizierung (K5): erzeugte Fassungen (PDF, Vorschaubild) tragen die Stufe des Originals
+    # FOR SHARE: eine gleichzeitige Änderung der Stufe läuft davor oder danach (Begleitdateien
+    # passt file_classification.change_files mit an)
+    level = db.scalar(select(StoredFile.classification).where(StoredFile.id == context.original.id).with_for_update(read=True))
+    level = 1 if level is None else int(level)
     try:
         for role, (data, mime_type, name) in outputs.items():
             suffix = ".pdf" if mime_type == formats.PDF else ".png"
@@ -409,6 +414,7 @@ def _store_generated_files(
                 # Vorschaubilder sind keine Fotos: von Bildanalyse und Qualitäts-Backfill ausnehmen.
                 face_analyzed_at=now if mime_type != formats.PDF else None,
                 quality_analyzed_at=now if mime_type != formats.PDF else None,
+                classification=level,
             )
             db.add(generated)
             db.flush()

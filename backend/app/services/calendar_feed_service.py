@@ -35,6 +35,8 @@ from app.core.permissions import P
 from app.core.security import CurrentUser, build_current_user
 from app.core.tenant_scope import bind_tenant_scope
 from app.models.entities import AppUser, CalendarFeed, Event, Protocol
+from app.services.event_visibility import event_feed_scope, event_read_scope
+from app.repositories.event_repository import visible_event_condition
 from app.schemas.protocol import TodoListItem
 from app.services import erasure_journal
 from app.services.access_service import AccessService
@@ -442,20 +444,23 @@ def event_entries(
     """Termine, die die Person sieht (wie GET /events: ganzer Mandant mit ``meetings.read``), im
     Zeitfenster des Abos und nach Tag-Filter bzw. «Ferien & Feiertage». Gemeinsam für das
     Kalender-Abo und die CalDAV-Sammlung «Termine» (services/caldav/connections.py).
+    Klassifizierung (K6, ``event_visibility.event_feed_scope``): vertrauliche Termine, die die Person
+    in der App öffnen kann, erscheinen als neutraler Block «Vertraulich – in hocX öffnen» -
+    unabhängig von ``hide_details`` (auch in CalDAV, das sonst Details zeigt).
     ``max_rows`` begrenzt die Abfrage (CalDAV ruft oft ab); None = ganzes Fenster wie bisher."""
     window_start = today - timedelta(days=WINDOW_PAST_DAYS)
     window_end = today + timedelta(days=WINDOW_FUTURE_DAYS)
+    scope = event_feed_scope(user)
     # Gleiche Sichtbarkeit wie EventRepository.list: automatisch erzeugte Sitzungs-Platzhalter erst,
     # wenn tatsaechlich ein Protokoll daran haengt.
-    has_protocol = exists().where(Protocol.event_id == Event.id)
     events = db.scalars(
         select(Event)
         .where(
             Event.tenant_id == user.current_tenant_id,
-            # Harte Grenze (1.15, K4): Abos ohne Anmeldung zeigen höchstens «intern» (Kanal feed);
-            # vertrauliche Termine fehlen (als neutraler Block erst mit K6)
-            feed_clearance(user).allows(Event),
-            or_(Event.is_session_marker.is_(False), has_protocol),
+            # Klassifizierung (K6, F2 = C): Termine, die die Person in der App öffnen kann; über der
+            # Obergrenze des Abos («intern», Kanal feed) nur als neutraler Block (unten)
+            scope.clause(),
+            visible_event_condition(),
             Event.event_date <= window_end,
             or_(Event.event_date >= window_start, Event.event_end_date >= window_start),
             # Info-Termine «Ferien & Feiertage» nur, wenn das Abo sie ausdrücklich einschliesst
@@ -476,6 +481,21 @@ def event_entries(
         # DTEND ist exklusiv (+1 Tag): ein Enddatum am Kalenderende (Altdaten, z. B. 9999-12-31)
         # brächte sonst den ganzen Feed mit OverflowError zum Absturz.
         end = min(end, date.max - timedelta(days=1))
+        if scope.redacted(event):
+            # Vertraulich: nur Zeit und Absage, ohne Titel, Beschreibung und Ort
+            entries.append(
+                _Entry(
+                    uid=f"event-{event.public_id}@hocx",
+                    start=event.event_date,
+                    end_inclusive=end,
+                    summary=confidential_summary(user),
+                    updated_at=event.updated_at,
+                    cancelled=event.is_cancelled,
+                    start_time=event.start_time,
+                    end_time=event.end_time,
+                )
+            )
+            continue
         entries.append(
             _Entry(
                 uid=f"event-{event.public_id}@hocx",
@@ -511,6 +531,14 @@ def visible_todos(db: Session, user: CurrentUser, todo_scope: str) -> list[TodoL
         todos = _todo_service.list_todos_for_tenant(db, tenant_id, limit=_TODO_LIMIT, todo_scope=scope)
     hidden = _protocols_above_feed(db, user, {todo.protocol_id for todo in todos if todo.protocol_id is not None})
     return [todo for todo in todos if todo.completion_mode != "individual" and todo.protocol_id not in hidden]
+
+
+def confidential_summary(user: CurrentUser) -> str:
+    """Titel des neutralen Blocks «Vertraulich – in hocX öffnen» in der Sprache der Person
+    (frontend/messages/<locale>/documentPdf/calendar.json, ins Backend kopiert)."""
+    from app.documents.strings import text
+
+    return text(getattr(user, "preferred_language", None), "calendar.confidentialSummary")
 
 
 def feed_clearance(user: CurrentUser):
@@ -604,8 +632,9 @@ def tag_options(db: Session, user: CurrentUser) -> dict[str, list[str]]:
                 seen.setdefault(value.casefold(), value)
         return sorted(seen.values(), key=str.casefold)[:500]
 
+    # Nur Tags der Termine, die die Person sieht (K6)
     event_tags = db.scalars(
-        select(Event.tag).where(Event.tenant_id == user.current_tenant_id, Event.tag.is_not(None)).distinct().limit(2000)
+        select(Event.tag).where(event_read_scope(user).clause(), Event.tag.is_not(None)).distinct().limit(2000)
     ).all()
     todo_tags = [tag for todo in visible_todos(db, user, "all") for tag in (todo.tags or [])]
     return {"events": _sorted(event_tags), "todos": _sorted(todo_tags)}

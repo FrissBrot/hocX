@@ -45,6 +45,7 @@ from typing import Any
 from sqlalchemy import and_, func, select
 from sqlalchemy.orm import Session
 
+from app.services.content_access import INTERNAL as INTERNAL_LEVEL, effective_level_expr
 from app.core.permissions import P
 from app.models.connection_entities import IntegrationConnection, IntegrationPersonLink
 from app.models.entities import Event
@@ -561,6 +562,7 @@ def suggestions(db: Session, tenant_id: int, link: HitobitoEventLink, *, limit: 
     rows = db.scalars(
         select(Event).where(
             Event.tenant_id == tenant_id, Event.event_category_id != 5, Event.is_session_marker.is_(False), Event.id.not_in(taken),
+            effective_level_expr(Event) <= INTERNAL_LEVEL,  # K6: keine vertraulichen Termine als Vorschlag
             Event.event_date <= end + timedelta(days=SUGGESTION_DAYS),
             func.coalesce(Event.event_end_date, Event.event_date) >= start - timedelta(days=SUGGESTION_DAYS),
         ).order_by(Event.event_date).limit(50)

@@ -87,6 +87,8 @@ const NAV: AdminNavGroup[] = [
       { href: "/admin/cloud-imports", labelKey: "nav.cloudImports", icon: "pipeline", ownerOnly: true, keywordsKey: "keywords.cloudImports" },
       // 1.8: Claude-Zugriff (MCP-Connector) - Kennzahlen, Plan-Zuordnung, globaler Notschalter
       { href: "/admin/claude-access", labelKey: "nav.claudeAccess", icon: "system", ownerOnly: true, keywordsKey: "keywords.claudeAccess" },
+      // 1.16: KI-Assistent der Organisationen - Freigabe, Notschalter, Modelle, Kennzahlen ohne Inhalte
+      { href: "/admin/assistant", labelKey: "nav.assistant", icon: "system", ownerOnly: true, keywordsKey: "keywords.assistant" },
       { href: "/admin/operations/delivery", labelKey: "nav.delivery", icon: "delivery", ownerOnly: true },
       { href: "/admin/storage", labelKey: "nav.storage", icon: "storage" },
       // 1.11: Speicher-Übersicht (verbraucht / Kapazität / verkauft, Verlauf, Hinweise)

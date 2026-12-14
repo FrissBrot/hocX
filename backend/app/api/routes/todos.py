@@ -25,11 +25,14 @@ from app.schemas.protocol import (
     TodoDetails,
     TodoDetailsUpdate,
     TodoListItem,
+    TodoOwnDueUpdate,
+    TodoReminderResult,
     TodoSubmissionCreate,
     TodoSubmissionCreated,
     TodoSubmissionStatus,
     TodoSubmissionUploadResult,
 )
+from app.services.event_visibility import event_read_scope
 from app.services import collab_events, public_id_service
 from app.services.access_service import AccessService
 from app.services.field_conflicts import raise_on_conflict
@@ -38,7 +41,7 @@ from app.services.protocol_service import ProtocolService
 from app.services.protocol_todo_service import ProtocolTodoService
 from app.services.file_service import FileService
 from app.services import submission_reviewer_service as submission_reviewers
-from app.services import todo_collective_service, todo_fine_service, todo_status_service, todo_submission_service
+from app.services import todo_collective_service, todo_fine_service, todo_reminder_service, todo_status_service, todo_submission_service
 from app.core.sql_like import LIKE_ESCAPE, contains_pattern
 from app.services.event_categories import HOLIDAY_CATEGORY_ID
 
@@ -126,6 +129,27 @@ def create_standalone_todo(
     if row is None:
         raise HTTPException(status_code=500, detail="Created todo not found")
     return service._row_to_list_item(db, row)
+
+
+_ASSIGNMENT_FIELDS = {"assigned_participant_id", "assigned_user_id", "assigned_participant_ids"}
+
+
+def _apply_default_assignee(db: Session, user: CurrentUser, payload: ProtocolTodoCreate, block: ProtocolElementBlock) -> None:
+    """Standard-Person des Pendenzen-Blocks (Blöcke im Editor, Teil 2): gilt nur, wenn die neue
+    Pendenz ohne Zuweisung kommt. Person nur aus dem Mandanten und nur, wenn sie für den Block
+    wählbar ist - sonst bleibt die Pendenz wie bisher ohne Person (kein Fehler beim Anlegen)."""
+    if _ASSIGNMENT_FIELDS & payload.model_fields_set:
+        return
+    raw = (block.configuration_snapshot_json or {}).get("todo_default_participant_id")
+    if not raw:
+        return
+    try:
+        public_id = uuid.UUID(str(raw))
+    except ValueError:
+        return
+    internal_id = public_id_service.resolve_internal_id(db, Participant, public_id, tenant_id=user.current_tenant_id)
+    if internal_id is not None and service.repository.participant_allowed_for_block(db, block.id, internal_id):
+        payload.assigned_participant_id = public_id
 
 
 def _creation_people(db: Session, user: CurrentUser, payload: ProtocolTodoCreate, *, block_id: int | None) -> list[int] | None:
@@ -351,6 +375,7 @@ def create_todo(
     access_service.ensure_can_read_protocol(db, user, protocol_id, detail="Protocol element block not found")
     protocol = _get_protocol_or_404(db, protocol_id)
     track_changes_active = bool(protocol.status == "geplant" and protocol.track_changes_enabled)
+    _apply_default_assignee(db, user, payload, block)
     people = _creation_people(db, user, payload, block_id=block.id)
     _note_todos_change(db, protocol_id, block.id, user)
     try:
@@ -395,7 +420,7 @@ def get_todo_due_events(
                 next_event_public_id = public_id_service.resolve_public_id(db, Event, row.next_event_id)
 
     stmt = select(Event).where(
-        Event.tenant_id == user.current_tenant_id,
+        event_read_scope(user).clause(),  # Mandant und Stufe (K6)
         Event.event_date >= today,
         # Info-Termine «Ferien & Feiertage» sind keine Fälligkeitstermine (services/event_categories.py)
         Event.event_category_id != HOLIDAY_CATEGORY_ID,
@@ -1213,3 +1238,95 @@ def close_collective(
     )
     _broadcast_block_todos(db, protocol_id, existing.protocol_element_block_id, user)
     return _collective_parent_response(db, existing.id)
+
+
+# ── Erinnern und eigene Frist je Person (1.16 T1) ─────────────────────────────────────
+
+
+@router.post("/protocol-todos/{todo_id}/remind", response_model=TodoReminderResult)
+def remind_todo(
+    todo_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """«Erinnern» (Entscheid 8, 12.12.2026), fester Text: an der Pendenz einer Person der Sammelpendenz
+    diese Person, an der Sammelpendenz «alle Offenen», an einer gewöhnlichen Pendenz ihre
+    Verantwortlichen. Rechte wie das Bearbeiten (meetings.edit, Leserecht). Je Pendenz und Person
+    höchstens einmal in 24 h, je Organisation 200 pro Tag (todo_reminder_service): sonst 429 mit
+    ``retry_at``. Audit ``todo.reminded`` ohne Namen."""
+    require_permission(user, P.MEETINGS_EDIT)
+    from app.core.rate_limit import enforce_rate_limit
+
+    enforce_rate_limit(f"todo-remind:{user.user_id}", limit=todo_reminder_service.REQUESTS_PER_HOUR, period_seconds=3600)
+    existing = _todo_or_404(db, user, todo_id)
+    try:
+        result = todo_reminder_service.remind(db, existing, actor_user_id=user.user_id)
+        db.commit()
+    except todo_reminder_service.ReminderError as exc:
+        # Nichts geschrieben: remind wirft nur, wenn keine Erinnerung entstanden ist
+        status_code = 429 if exc.code in ("todo_reminder_too_soon", "todo_reminder_limit") else 409
+        detail = {"code": exc.code, "message": str(exc)}
+        if exc.retry_at is not None:
+            detail["retry_at"] = exc.retry_at.isoformat()
+        raise HTTPException(status_code=status_code, detail=detail) from exc
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="Reminder could not be sent") from exc
+    scope = "open" if todo_collective_service.is_parent(existing) else "person" if todo_collective_service.is_child(existing) else "todo"
+    audit.log(
+        db, action="todo.reminded", actor=user, entity_type="protocol_todo", entity_id=existing.id,
+        details={"scope": scope, "reminded": result.reminded, "too_soon": result.too_soon, "limited": result.limited},
+    )
+    parent_id = existing.id if todo_collective_service.is_parent(existing) else existing.parent_id
+    # Personen der Sammelpendenz nur zurück, wenn die Eltern-Pendenz selbst lesbar ist (Security-Review 1.16 T1)
+    readable = parent_id is not None and access_service.can_read_todo(db, user, parent_id)
+    return TodoReminderResult(
+        reminded=result.reminded, too_soon=result.too_soon, limited=result.limited, retry_at=result.retry_at,
+        todo=_collective_parent_response(db, parent_id) if readable else None,
+    )
+
+
+def _visible_parent_id(db: Session, user: CurrentUser, parent_id: int, child_id: int) -> int:
+    """Antwort nach «Frist ändern»: die Sammelpendenz mit allen Personen nur, wenn die Eltern-Pendenz
+    lesbar ist; sonst die Pendenz der Person (keine Namen anderer, Security-Review 1.16 T1)."""
+    return parent_id if access_service.can_read_todo(db, user, parent_id) else child_id
+
+
+@router.put("/protocol-todos/{todo_id}/own-due", response_model=TodoListItem)
+def set_todo_own_due(
+    todo_id: uuid.UUID,
+    payload: TodoOwnDueUpdate,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Eigene Frist einer Person der Sammelpendenz (Entscheid 9, 12.12.2026): nur ein Datum, nur
+    Bearbeitende (meetings.edit wie PATCH). ``due_date: null`` = zurück auf die gemeinsame Frist.
+    Busse und Erinnerung folgen danach der Frist der Person. Die gebüsste Person selbst braucht
+    finances.manage (todo_fine_service.ensure_may_change). Antwort: die Sammelpendenz."""
+    require_permission(user, P.MEETINGS_EDIT)
+    existing = _todo_or_404(db, user, todo_id)
+    previous = existing.due_date.isoformat() if existing.due_date else None
+    if existing.assigned_participant_id == user.user_id and not user.can(P.FINES_MANAGE):
+        # Die eigene Frist schiebt man nicht selbst hinaus (Busse/Erinnerung folgen ihr) - wie die
+        # Sperre für laufende Bussen nur mit «Finanzen verwalten» (Security-Review 1.16 T1)
+        raise HTTPException(status_code=409, detail={"code": "todo_own_due_self", "message": "Die eigene Frist ändert jemand anderes."})
+    try:
+        todo_collective_service.ensure_own_due_allowed(db, existing)
+        todo_fine_service.ensure_may_change(db, existing, actor_user_id=user.user_id, can_manage=user.can(P.FINES_MANAGE))
+        protocol_id = access_service.repository.protocol_id_for_todo(db, todo_id=existing.id)
+        _note_todos_change(db, protocol_id, existing.protocol_element_block_id, user)
+        parent = todo_collective_service.set_own_due(db, existing, payload.due_date)
+        db.commit()
+    except todo_fine_service.TodoFineError as exc:
+        raise HTTPException(status_code=409, detail={"code": exc.code, "message": str(exc)}) from exc
+    except todo_collective_service.CollectiveError as exc:
+        raise _collective_error(exc) from exc
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="Todo could not be updated") from exc
+    audit.log(
+        db, action="todo.own_due_set", actor=user, entity_type="protocol_todo", entity_id=existing.id,
+        details={"from": previous, "to": payload.due_date.isoformat() if payload.due_date else None, "own": payload.due_date is not None},
+    )
+    _broadcast_block_todos(db, protocol_id, existing.protocol_element_block_id, user)
+    return _collective_parent_response(db, _visible_parent_id(db, user, parent.id, existing.id))

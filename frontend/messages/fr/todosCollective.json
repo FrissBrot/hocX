@@ -33,7 +33,8 @@
     "opensOn": "ouvre le {date}",
     "overdueSince": "en retard depuis {count, plural, one {# jour} other {# jours}}",
     "today": "échéance aujourd'hui",
-    "inDays": "{count, plural, one {dans # jour} other {dans # jours}}"
+    "inDays": "{count, plural, one {dans # jour} other {dans # jours}}",
+    "own": "échéance propre"
   },
   "fine": {
     "lineLabel": "Amende :",
@@ -52,11 +53,44 @@
   },
   "action": {
     "openTodo": "Ouvrir la tâche",
-    "openField": "Ouvrir le champ de remise"
+    "openField": "Ouvrir le champ de remise",
+    "remind": "Rappeler",
+    "changeDue": "Modifier l’échéance"
   },
   "actionsFor": "Actions pour {name}",
   "submissionRunningNamed": "Remise «{title}» en cours",
   "dueLabel": "Échéance",
   "dueEach": "Par personne · échéance du champ de remise",
-  "dueEachHint": "Chaque personne a l'échéance de son champ de remise. Les personnes ajoutées plus tard reprennent les réglages de la tâche collective."
+  "dueEachHint": "Chaque personne a l'échéance de son champ de remise. Les personnes ajoutées plus tard reprennent les réglages de la tâche collective.",
+  "remind": {
+    "all": "Rappeler toutes les personnes ouvertes",
+    "sent": "{count, plural, one {# personne rappelée} other {# personnes rappelées}}",
+    "sentPartly": "{count, plural, one {# personne rappelée} other {# personnes rappelées}} · {skipped, plural, one {# personne déjà rappelée aujourd’hui ou au-delà de la limite} other {# personnes déjà rappelées aujourd’hui ou au-delà de la limite}}",
+    "tooSoon": "Déjà rappelé. À nouveau possible dès le {date}.",
+    "limit": "Ton organisation a déjà envoyé aujourd’hui le nombre maximal de rappels. À nouveau possible dès le {date}.",
+    "nobody": "Personne à rappeler : aucune personne ouverte.",
+    "notReleased": "Les tâches d’un procès-verbal en brouillon ne peuvent être rappelées qu’après sa clôture.",
+    "failed": "Le rappel n’a pas pu être envoyé.",
+    "confirmAll": "Rappeler {count, plural, one {la personne ouverte} other {les # personnes ouvertes}} ? Elles reçoivent un court message au texte fixe.",
+    "hint": "Court message au texte fixe, au plus une fois par jour et par personne. Les réglages de notification de la personne s’appliquent."
+  },
+  "lastReminded": "rappelé le {date} · {name}",
+  "lastRemindedNoName": "rappelé le {date}",
+  "ownDue": {
+    "title": "Échéance pour {name}",
+    "label": "Échéance propre",
+    "help": "Ne vaut que pour cette personne. Amendes et rappels s’y réfèrent. Si l’échéance commune change, celle-ci reste.",
+    "save": "Enregistrer",
+    "reset": "Utiliser l’échéance commune",
+    "failed": "L’échéance n’a pas pu être enregistrée.",
+    "errors": {
+      "todo_own_due_closed": "La tâche de cette personne est déjà terminée.",
+      "todo_collective_submission_parent": "L’échéance de cette personne vient du dépôt.",
+      "todo_fine_running": "Seule une personne qui gère les finances peut modifier ton amende en cours.",
+      "todo_own_due_not_member": "Une échéance propre n’existe que pour une personne d’une tâche collective.",
+      "todo_pending_delete": "Cette tâche est marquée pour suppression.",
+      "todo_own_due_self": "C’est une autre personne qui modifie ta propre échéance.",
+      "todo_own_due_invalid": "Cette échéance est trop éloignée."
+    }
+  }
 }

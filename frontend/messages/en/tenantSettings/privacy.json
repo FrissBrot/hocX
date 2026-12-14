@@ -169,7 +169,11 @@
       "all": "Values of all people"
     },
     "yes": "Yes",
-    "no": "No"
+    "no": "No",
+    "attendanceTitle": "Attendance at events",
+    "attendanceVisible": "Invitees see who is coming or not",
+    "attendanceVisibleOn": "Invitees see the other responses (for example to share rides). Only the person themselves and those who record attendance see the reason.",
+    "attendanceVisibleOff": "Only the leaders and those allowed to view events see the list. Invitees only see their own response."
   },
   "activity": {
     "intro": "Changes, sign-ins and accesses by the hocX platform to this organization's data. Without IP or email addresses.",

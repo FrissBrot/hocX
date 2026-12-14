@@ -1,0 +1,15 @@
+{
+  "attendanceDefaults": {
+    "title": "Presenze agli appuntamenti",
+    "enabled": "Registrare le presenze anche senza blocco presenze",
+    "enabledHelp": "Con un blocco presenze nel modello le presenze vengono sempre registrate.",
+    "circleLabel": "Invitati (oltre ai partecipanti)",
+    "circleNone": "Solo i partecipanti del modello",
+    "circleHelp": "Gli invitati possono rispondere in «I miei appuntamenti».",
+    "deadlineLabel": "Rispondere entro",
+    "deadlineNone": "Nessun termine",
+    "deadlineStart": "Fino all'inizio",
+    "deadlineHours": "{count, plural, one {# ora prima} other {# ore prima}}",
+    "saveFailed": "Le impostazioni delle presenze non sono state salvate."
+  }
+}

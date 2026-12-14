@@ -395,15 +395,20 @@ def sync_package_cycle(db: Session, package: TaskPackage, package_cycle: TaskPac
     return created, updated
 
 
+def _lock_package(db: Session, package: TaskPackage) -> None:
+    """Paketsperre bis zum Ende der Transaktion (Abgleich, Löschen und Zyklus lösen schliessen sich aus)."""
+    db.execute(
+        text("SELECT pg_advisory_xact_lock(:ns, :package_id)"),
+        {"ns": TASK_PACKAGE_SYNC_LOCK_NAMESPACE, "package_id": package.id},
+    )
+
+
 def sync_package(db: Session, package: TaskPackage, *, today: date | None = None, commit: bool = True) -> tuple[int, int]:
     # Zwei gleichzeitige Abgleiche desselben Pakets (z. B. zwei Terminänderungen mit demselben
     # Tag) legten sonst beide dieselbe Instanz an: der zweite scheiterte am Unique-Index
     # uq_protocol_todo_package_occurrence und rollte seinen ganzen Abgleich zurück. Mit dem
     # Lock wartet er und sieht danach (READ COMMITTED) die Instanzen des ersten.
-    db.execute(
-        text("SELECT pg_advisory_xact_lock(:ns, :package_id)"),
-        {"ns": TASK_PACKAGE_SYNC_LOCK_NAMESPACE, "package_id": package.id},
-    )
+    _lock_package(db, package)
     created = updated = 0
     for package_cycle in _package_cycles(db, package.id):
         c, u = sync_package_cycle(db, package, package_cycle, today=today)
@@ -593,6 +598,8 @@ def removal_impact(db: Session, package: TaskPackage, *, cycle_config_id: int | 
 
 
 def delete_package(db: Session, package: TaskPackage, *, mode: str, today: date | None = None) -> tuple[int, int]:
+    # Läuft gleichzeitig ein Abgleich, bliebe dessen frische Instanz sonst als normale Pendenz übrig
+    _lock_package(db, package)
     deleted, kept = remove_todos(db, package, mode=mode, today=today)
     db.flush()
     # Behaltene Instanzen werden zu normalen Todos (FK ON DELETE SET NULL).
@@ -602,6 +609,7 @@ def delete_package(db: Session, package: TaskPackage, *, mode: str, today: date 
 
 
 def unassign_cycle(db: Session, package: TaskPackage, package_cycle: TaskPackageCycle, *, mode: str, today: date | None = None) -> tuple[int, int]:
+    _lock_package(db, package)
     deleted, kept = remove_todos(db, package, mode=mode, cycle_config_id=package_cycle.cycle_config_id, today=today)
     # Behaltene Instanzen dieses Zyklus vom Paket lösen, sonst würden sie bei einer erneuten
     # Zuweisung wieder vom Paket überschrieben.
@@ -689,9 +697,10 @@ def next_due(db: Session, package_ids: Iterable[int], *, today: date | None = No
     return {row[0]: (row[1], row[2]) for row in rows}
 
 
-def event_tag_summary(db: Session, *, tenant_id: int, today: date | None = None) -> list[dict[str, Any]]:
+def event_tag_summary(db: Session, *, tenant_id: int, today: date | None = None, scope=None) -> list[dict[str, Any]]:
     """Termin-Tags des Mandanten mit Anzahl Termine und nächstem Termin (ohne abgesagte und
-    Ferien/Feiertage) - für die Tag-Auswahl und den Hinweis «Termin-Tag fehlt»."""
+    Ferien/Feiertage) - für die Tag-Auswahl und den Hinweis «Termin-Tag fehlt». ``scope``
+    (``EventReadScope`` der Person): nur sichtbare Termine zählen (K7)."""
     today = today or _swiss_today()
     rows = db.execute(
         select(
@@ -705,6 +714,7 @@ def event_tag_summary(db: Session, *, tenant_id: int, today: date | None = None)
             Event.tag != "",
             Event.is_cancelled.is_(False),
             Event.event_category_id != HOLIDAY_CATEGORY_ID,
+            *((scope.clause(),) if scope is not None else ()),
         )
         .group_by(Event.tag)
         .order_by(Event.tag)

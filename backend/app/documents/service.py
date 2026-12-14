@@ -60,7 +60,7 @@ from app.documents.strings import normalize_language, strings_for
 from app.documents import page_fingerprints
 from app.documents.xmp import DocumentXmp, add_document_xmp
 from app.services import verify_domain_service
-from app.services.content_access import CONFIDENTIAL, PUBLIC, effective_level
+from app.services.content_access import CONFIDENTIAL, INTERNAL, PUBLIC, effective_level
 from app.services.tenant_locale import tenant_document_language
 from app.models import (
     DocumentBrandRevision,
@@ -167,6 +167,10 @@ class PreparedDocument:
     # Person die Clearance dafür fehlt - «classification» bzw. «classification_mfa» (ensure_complete)
     level: int = 0
     level_gap: str | None = None
+    # Vermerk «Öffentlich» (K9-Zusatz): Protokoll und Dokument auf Stufe 0 - nur veröffentlichte
+    # Protokolle erreichen sie. Ein abgeschlossenes Protokoll bekommt damit eine neue Fassung
+    # (_reuse_closed_export verwendet nur PDFs mit demselben Vermerk wieder).
+    public_mark: bool = False
 
 
 def closed_protocol_full_view(db: Session, user: CurrentUser | None, protocol: Protocol | None, document_type: str | None) -> bool:
@@ -209,8 +213,9 @@ def _is_variant(db: Session, user: CurrentUser | None, request: DocumentRequest,
     options = request.options
     if prepared.title_overridden or options.subtitle or options.watermark != "auto":
         return True
+    # Abweichende Sprache = anders als ohne Wahl im Dialog (feste Sprache der Vorlage, sonst Organisation)
     tenant = db.get(Tenant, protocol.tenant_id)
-    if request.language and normalize_language(request.language) != normalize_language(tenant_document_language(tenant)):
+    if request.language and normalize_language(request.language) != document_language(prepared.content.settings.language, None, tenant):
         return True
     if request.template_id is not None:
         standard = template_service.resolve_template(db, protocol.tenant_id, "protocol", protocol_template_id=protocol.template_id)
@@ -314,9 +319,10 @@ def canonical_protocol_hash(ctx: BuildContext, protocol: Protocol, strings: dict
     meta = _protocol_meta(protocol, "protocol", strings, tenant_name, ctx.language)
     digest = content_hash(meta, blocks, probe.assets.files)
     # Klassifizierung (K3): der Vermerk «Vertraulich» gehört zum Stand - eine andere Stufe ergibt
-    # ein neues PDF. Bis «intern» bleibt der Hash wie bisher (bestehende Versionen gültig).
+    # ein neues PDF. «Öffentlich» (K9-Zusatz, nur nach dem Veröffentlichen) ebenso. Bei «intern»
+    # bleibt der Hash wie bisher (bestehende Versionen gültig).
     level = effective_level(protocol.classification, protocol.classification_min)
-    if level >= CONFIDENTIAL:
+    if level != INTERNAL:
         digest = hashlib.sha256(f"{digest}|classification:{level}".encode()).hexdigest()
     return digest
 
@@ -345,6 +351,13 @@ def _resolve_explicit_template(db: Session, tenant_id: int, request: DocumentReq
     if template is None:
         raise DocumentNotFoundError("DocumentTemplate")
     return template
+
+
+def document_language(template_language: str | None, requested: str | None, tenant: Tenant | None) -> str:
+    """Sprache eines Dokuments (1.16): ausdrückliche Wahl im Export-Dialog, sonst die feste Sprache
+    der Vorlage (der Dialog zeigt sie als Vorbelegung), sonst die Sprache der Organisation
+    (seit 1.16 die einzige Quelle, tenant_locale)."""
+    return normalize_language(requested or template_language or tenant_document_language(tenant))
 
 
 def prepare(
@@ -448,7 +461,7 @@ def prepare(
     else:
         content = template_service.revision_content(revision)
 
-    language = normalize_language(content.settings.language or request.language or tenant_document_language(tenant))
+    language = document_language(content.settings.language, request.language, tenant)
     strings = strings_for(language)
     # Volle Sicht nur für den echten Export des Protokolls (keine Vorschau ungespeicherter oder
     # gewählter Revisionen, keine Beispieldaten, keine Sitzungsvorlagen-Vorschau)
@@ -574,6 +587,10 @@ def prepare(
     level_gap = level_missing(user, marks_level) if user is not None else None
     if level >= CONFIDENTIAL:
         compiled.data.setdefault("flags", {})["classification"] = strings.get("classificationMark.confidential", "")
+    # K9-Zusatz: veröffentlichtes Protokoll (Stufe 0) trägt den Vermerk «Öffentlich»
+    public_mark = protocol_level == PUBLIC and level == PUBLIC
+    if public_mark:
+        compiled.data.setdefault("flags", {})["classification"] = strings.get("classificationMark.public", "")
     # Ohne Version (PDF-Abdeckung) braucht niemand den Inhalts-Hash
     digest = protocol_hash or ("" if skip_version else content_hash(meta, compiled.blocks, ctx.assets.files))
     design = design_hash(content_json(content), brand.tokens.model_dump(mode="json"), {**brand.asset_checksums, **compiled.template_asset_checksums})
@@ -600,6 +617,7 @@ def prepare(
         draft_without_edit=_draft_without_edit(db, user, protocol, document_type),
         level=level,
         level_gap=level_gap,
+        public_mark=public_mark,
     )
     if not preview and not defer_missing:
         ensure_complete(prepared)
@@ -725,6 +743,8 @@ class PreviewPdf:
     document_type: str
     protocol_id: uuid.UUID | None
     template_id: uuid.UUID | None
+    # Klassifizierung (K8): Mindeststufe des Inhalts - ab «vertraulich» lehnt die Route den Download ab
+    level: int = 0
 
 
 async def preview_pdf(db: Session, user: CurrentUser | None, tenant_id: int, request: DocumentRequest, *, real_data: bool = True) -> PreviewPdf:
@@ -756,6 +776,7 @@ async def preview_pdf(db: Session, user: CurrentUser | None, tenant_id: int, req
         document_type=prepared.document_type,
         protocol_id=prepared.protocol.public_id if prepared.protocol is not None else None,
         template_id=template_public_id,
+        level=int(prepared.level or 0),
     )
 
 
@@ -1232,6 +1253,10 @@ def _reuse_closed_export(
             continue
         if explicit_options and (export.options_json or {}).get("options") != wanted_options:
             continue
+        # K9-Zusatz: nach dem Veröffentlichen gilt nur ein PDF mit Vermerk «Öffentlich»; das
+        # frühere bleibt als Fassung im Verlauf und auf der Prüfseite (als ersetzt) prüfbar
+        if bool((export.options_json or {}).get("public_mark")) != prepared.public_mark:
+            continue
         if not _reusable_for(db, export, user):
             continue
         stored = db.get(StoredFile, export.stored_file_id)
@@ -1339,6 +1364,8 @@ def _finalize_render(
                 "access_version": EXPORT_ACCESS_VERSION,
                 # Mandanten-ID im XMP nur mit freigegebener Anzeige (TYPST-011): Wechsel ergibt ein neues PDF
                 "identity": bool(tenant is not None and tenant.verify_show_identity),
+                # Vermerk «Öffentlich» (K9-Zusatz): _reuse_closed_export unterscheidet danach
+                **({"public_mark": True} if prepared.public_mark else {}),
             },
             language=prepared.language,
             stored_file_id=stored.id,
@@ -1367,6 +1394,8 @@ def _finalize_render(
                 # Seitenvergleich der Prüfseite, falls die Datei später verändert wird
                 page_fingerprints=page_fingerprints.compute(str(export_public_id), pdf),
                 created_by=user.user_id if user else None,
+                # Klassifizierung (K8): ab «vertraulich» bestätigt die Prüfseite nur «echt»
+                classification=int(prepared.level or 0),
             )
         )
         db.flush()

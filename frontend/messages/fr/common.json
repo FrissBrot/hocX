@@ -234,7 +234,8 @@
     "document_designer": "Concepteur de documents",
     "fines": "Amendes",
     "todo_fines": "Amendes pour tâches",
-    "claude_access": "Accès Claude"
+    "claude_access": "Accès Claude",
+    "assistant": "Assistant IA"
   },
   "featureDescriptions": {
     "finance": "Caisse et amendes",
@@ -247,7 +248,8 @@
     "document_designer": "Concevoir vos propres modèles et blocs de documents dans le Document Studio",
     "fines": "Amendes pour présences et tâches avec tarifs, liste des amendes et encaissement",
     "todo_fines": "Amendes pour les tâches terminées en retard, selon des règles et des tarifs",
-    "claude_access": "Les membres peuvent relier certaines données de l'organisation, en lecture seule, à leur propre Claude"
+    "claude_access": "Les membres peuvent relier certaines données de l'organisation, en lecture seule, à leur propre Claude",
+    "assistant": "Aide à l'utilisation de hocX, fournie par un prestataire d'IA européen. Ne voit aucun contenu de l'organisation."
   },
   "featureNotice": {
     "readOnly": "« {name} » ne fait plus partie de votre abonnement. Les données existantes restent visibles, les modifications sont bloquées.",
@@ -400,7 +402,9 @@
       "protocol_nextBlock": "Modifier le bloc suivant (aussi dans les champs)",
       "protocol_previousBlock": "Modifier le bloc précédent",
       "protocol_openAgenda": "Ouvrir ou fermer la saisie d’une demande",
-      "protocol_openStatus": "Ouvrir ou fermer statut et collaboration"
+      "protocol_openStatus": "Ouvrir ou fermer statut et collaboration",
+      "global_assistant": "Ouvrir ou fermer l'assistant",
+      "protocol_insertBlock": "Dans un texte vide : insérer un bloc"
     }
   },
   "numberStepper": {
@@ -508,9 +512,18 @@
     "partFailed": "{count} en échec"
   },
   "assignmentVisibility": {
-    "cannotSeeTodo": "{name} ne peut pas voir cette tâche avec ses droits.",
-    "cannotSeeSubmission": "{name} ne peut pas voir ce dépôt avec ses droits.",
-    "afterClose": "{name} ne verra cette tâche qu’une fois le procès-verbal clôturé.",
+    "cannotSeeTodo": "{name} ne peut pas voir cette tâche avec les droits actuels.",
+    "cannotSeeSubmission": "{name} ne peut pas voir ce dépôt avec les droits actuels.",
+    "draftLater": "{name} verra cette tâche une fois le procès-verbal clôturé.",
+    "reasonNotInCircle": "{name} ne peut pas voir cette tâche : pas dans le cercle de lecture « {circle} ».",
+    "reasonMissingRead": "{name} ne peut pas voir cette tâche : droit « {permission} » manquant.",
+    "reasonLevel": "{name} ne peut pas voir cette tâche : le niveau du procès-verbal dépasse le niveau maximal du rôle.",
+    "reasonNotAssigned": "{name} ne peut pas voir cette tâche : procès-verbal non attribué.",
+    "circleLink": "Ouvrir le cercle de lecture",
+    "blockNote": "<b>{name}</b> verra {count, plural, one {# tâche} other {# tâches}} une fois le procès-verbal clôturé.",
+    "blockNoteMany": "<b>{names}</b> verront leurs tâches une fois le procès-verbal clôturé.",
+    "markTitle": "Visible une fois le procès-verbal clôturé",
+    "markTitleFor": "{name} verra cette tâche une fois le procès-verbal clôturé. Elle apparaîtra alors aussi sous « Mes tâches ».",
     "howTo": "Donne à la personne un rôle avec le droit « {permission} ».",
     "rolesLink": "Ouvrir les rôles",
     "personLink": "Ouvrir {name}",
@@ -556,5 +569,28 @@
     "confidential": "Confidentiel",
     "strictly_confidential": "Strictement confidentiel",
     "label": "Classification : {level}"
+  },
+  "protectedDownload": {
+    "title": "Télécharger un fichier confidentiel",
+    "description": "Les contenus confidentiels ne quittent hocX que chiffrés. Définis un mot de passe – il te faudra pour ouvrir le fichier.",
+    "file": "Fichier : {name}",
+    "method": "Format",
+    "methodPdf": "PDF avec mot de passe",
+    "methodZip": "ZIP avec mot de passe",
+    "methodPdfHelp": "S'ouvre dans tout lecteur PDF après saisie du mot de passe. La vérification d'authenticité ne reconnaît pas cette copie.",
+    "methodZipHelp": "Contient le PDF inchangé – vérifiable par la vérification d'authenticité après extraction. Ouvrir p. ex. avec 7-Zip (Windows), Keka (macOS) ou WinRAR.",
+    "zipHint": "Le fichier est livré en ZIP protégé par mot de passe (AES-256). Ouvrir p. ex. avec 7-Zip (Windows), Keka (macOS) ou WinRAR.",
+    "password": "Mot de passe",
+    "passwordHelp": "Au moins {min} caractères. Non enregistré – sans mot de passe, le fichier ne peut plus être ouvert.",
+    "repeat": "Répéter le mot de passe",
+    "mismatch": "Les mots de passe ne correspondent pas.",
+    "download": "Télécharger chiffré",
+    "working": "Chiffrement …",
+    "done": "Fichier téléchargé.",
+    "doneHint": "Le fichier chiffré a été téléchargé. Ne transmets le mot de passe qu'aux personnes autorisées à voir le contenu.",
+    "failed": "Échec du téléchargement.",
+    "back": "Retour",
+    "invalidTarget": "Ce lien n'est pas valide. Rouvre le fichier dans hocX.",
+    "exportButton": "Télécharger chiffré"
   }
 }

@@ -48,6 +48,7 @@ from app.core.permissions import P
 from app.core.security import CurrentUser
 from app.models import CycleConfig, Event, FinanceAccount, FinanceTransaction, Tenant, UserDashboardPreference
 from app.services.event_categories import HOLIDAY_CATEGORY_ID
+from app.services.event_visibility import event_read_scope
 
 _logger = logging.getLogger(__name__)
 
@@ -322,7 +323,9 @@ def _not_bare_session_marker():
     und der ICS-Feed (EventRepository.list; 1.12.2, B-9)."""
     from app.models import Protocol
 
-    return or_(Event.is_session_marker.is_(False), exists().where(Protocol.event_id == Event.id))
+    from app.repositories.event_repository import visible_event_condition
+
+    return visible_event_condition()
 
 
 def _agenda(db: Session, user: CurrentUser) -> dict[str, Any]:
@@ -335,7 +338,7 @@ def _agenda(db: Session, user: CurrentUser) -> dict[str, Any]:
         select(Event.public_id, Event.title, Event.event_date, Event.event_end_date, Event.start_time, Event.location, Event.tag,
                Event.event_category_id)
         .where(
-            Event.tenant_id == user.current_tenant_id, Event.is_cancelled.is_(False),
+            event_read_scope(user).clause(), Event.is_cancelled.is_(False),  # K6: Mandant + Stufe
             func.coalesce(Event.event_end_date, Event.event_date) >= today,
             Event.event_date <= until,
             _not_bare_session_marker(),
@@ -698,7 +701,7 @@ def _counts(db: Session, user: CurrentUser) -> dict[str, Any]:
     )
     rows = db.scalars(
         select(Event).where(
-            Event.tenant_id == user.current_tenant_id, Event.event_category_id != HOLIDAY_CATEGORY_ID, Event.is_cancelled.is_(False),
+            event_read_scope(user).clause(), Event.event_category_id != HOLIDAY_CATEGORY_ID, Event.is_cancelled.is_(False),
             func.coalesce(Event.event_end_date, Event.event_date) >= today - timedelta(days=30), has_numbers,
             _not_bare_session_marker(),
         ).order_by(Event.event_date, Event.id).limit(8)

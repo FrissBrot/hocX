@@ -19,6 +19,7 @@ from typing import Iterable
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.services.content_access import INTERNAL as INTERNAL_LEVEL, effective_level_expr
 from app.core.text_fold import fold_text
 from app.models import Event, Participant
 
@@ -170,6 +171,18 @@ def excel_text(value: str) -> str:
     return value
 
 
+def is_event_cell(text: str) -> bool:
+    """Zelle im Termin-Format des Listen-Exports («TT.MM.JJJJ – Titel»): Datum und Titel."""
+    match = _EVENT_CELL.match(clean_cell(text)) if len(text) <= MAX_DATE_CHARS * 8 else None
+    if match is None:
+        return False
+    try:
+        parse_day(match.group("start"))
+    except ValueError:
+        return False
+    return True
+
+
 def format_day(value: date | None) -> str:
     return value.strftime("%d.%m.%Y") if value is not None else ""
 
@@ -303,7 +316,9 @@ class EventResolver:
 
     def __init__(self, db: Session, tenant_id: int) -> None:
         rows = db.execute(
-            select(Event.id, Event.title, Event.event_date, Event.event_end_date).where(Event.tenant_id == tenant_id)
+            # K6: Importe ordnen nur Termine bis «intern» zu - Treffer nennen sonst Titel vertraulicher Termine
+            select(Event.id, Event.title, Event.event_date, Event.event_end_date).where(
+                Event.tenant_id == tenant_id, effective_level_expr(Event) <= INTERNAL_LEVEL)
         ).all()
         self._cache: dict[str, Match] = {}
         self._by_day: dict[date, list[int]] = {}

@@ -234,7 +234,9 @@
     "fontTooLarge": "Les fichiers de police ne doivent pas dépasser 8 Mo.",
     "fontLicense": "Veuillez confirmer que votre organisation peut utiliser cette police.",
     "invalidPdf": "Le PDF n’a pas pu être lu ou la page manque.",
-    "nonprofitRenewalNeedsDecision": "Une demande de prolongation nécessite une décision : prolonger ou retirer."
+    "nonprofitRenewalNeedsDecision": "Une demande de prolongation nécessite une décision : prolonger ou retirer.",
+    "exportEncryptionRequired": "Les documents confidentiels ne peuvent être exportés que chiffrés (Excel ou ZIP avec mot de passe).",
+    "previewPdfConfidential": "Les contenus confidentiels ne sont pas disponibles en PDF d'aperçu. Crée le PDF et télécharge-le chiffré depuis l'historique des exports."
   },
   "metadata": {
     "title": "Informations sur le document",
@@ -415,6 +417,7 @@
     "open": "Ouvert"
   },
   "classificationMark": {
-    "confidential": "Confidentiel"
+    "confidential": "Confidentiel",
+    "public": "Public"
   }
 }

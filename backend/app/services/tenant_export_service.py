@@ -44,6 +44,7 @@ from app.core.secret_crypto import decrypt_secret
 from app.models import (
     Circle,
     CircleMember,
+    EventAttendance,
     AppUser,
     TenantAdminNote,
     TenantRole,
@@ -51,6 +52,7 @@ from app.models import (
     UserRole,
     ProtocolTodoAssignee,
     ProtocolTodoFile,
+    FinanceReceipt,
     AgendaItem,
     TaskPackage,
     TaskPackageCycle,
@@ -148,7 +150,7 @@ from app.services.tenant_transfer_common import (
 # Bumped 8 -> 9: Rollen je Mandant (RBAC, Migration 0156): tenant_role (inkl. Berechtigungen) und an
 # jedem app_user "role_refs" (exportierte tenant_role-IDs) statt role_id als Code. Ältere Formate
 # importiert TenantImportService weiter (Code -> Standardrolle).
-FORMAT_VERSION = 11  # 11: Kreise/Lesekreise (circle, circle_member, template.default_reading_circle_id, protocol.reading_circle_id); 10: Listenspalten (list_column, list_entry.values_json; ältere Exporte über den v1-Adapter); 9: Rollen je Mandant; 8: Baustein-Bibliothek (element_definition.is_library); 7: Document Studio (Brand-Profile, Assets, Vorlagen, Komponenten, Zuweisungen); 6: Dokumentenregister; 5: Dokument-Engine (Hausstile, Stil-Assets, Rezepte, document_export)
+FORMAT_VERSION = 13  # 13: Anwesenheit pro Termin (event_attendance ohne Abmeldegründe, Einstellungen an event/template); 12: Kreise aus Listen (circle_source mit Spalten-Keys, circle.source_id/source_entry_id/frozen_*, circle_member.source_id/frozen); 11: Kreise/Lesekreise (circle, circle_member, template.default_reading_circle_id, protocol.reading_circle_id); 10: Listenspalten (list_column, list_entry.values_json; ältere Exporte über den v1-Adapter); 9: Rollen je Mandant; 8: Baustein-Bibliothek (element_definition.is_library); 7: Document Studio (Brand-Profile, Assets, Vorlagen, Komponenten, Zuweisungen); 6: Dokumentenregister; 5: Dokument-Engine (Hausstile, Stil-Assets, Rezepte, document_export)
 ExportScope = Literal["structure", "structure_lists", "full", "full_abgabebox"]
 
 
@@ -383,6 +385,18 @@ class TenantExportService:
                 db.scalars(select(CircleMember).where(CircleMember.tenant_id == tenant_id).order_by(CircleMember.id)).all(), "circle_member"
             )
         ]
+        # Anwesenheit pro Termin (1.16): Zeilen ohne Abmeldegründe (Gesundheitsangaben bleiben in hocX)
+        tables["event_attendance"] = [
+            {key: value for key, value in row.items() if key != "tenant_id"}
+            for row in self._rows(
+                db.scalars(select(EventAttendance).where(EventAttendance.tenant_id == tenant_id).order_by(EventAttendance.id)).all(),
+                "event_attendance",
+            )
+        ]
+        # Kreise aus Listen (1.16, L1): Quellen mit Spalten-Keys (bleiben bei Import und Klon gleich)
+        from app.services import circle_source_service
+
+        tables["circle_source"] = circle_source_service.export_rows(db, tenant_id)
         templates = db.scalars(select(Template).where(Template.tenant_id == tenant_id)).all()
         tables["template"] = self._rows(templates, "template")
         template_ids = [t.id for t in templates]
@@ -558,6 +572,11 @@ class TenantExportService:
             if tables["finance_account"]
             else [],
             "finance_transaction",
+        )
+        # Belege an Buchungen (1.16): Verknüpfung Buchung ↔ Datei (die Dateien selbst stehen in stored_file)
+        tables["finance_receipt"] = self._rows(
+            db.scalars(select(FinanceReceipt).where(FinanceReceipt.tenant_id == tenant_id).order_by(FinanceReceipt.id)).all(),
+            "finance_receipt",
         )
         # Hauptbuch 1.13: Kategorien und Geschäftsjahre. Buchungen/Zeilen des Hauptbuchs entstehen
         # beim Import per Trigger neu aus den einfachen Buchungen (keine zweite Quelle).

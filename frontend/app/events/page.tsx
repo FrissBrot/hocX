@@ -6,7 +6,7 @@ import { ResponsiveView } from "@/components/mobile/responsive-view";
 import { AppShell } from "@/components/ui/app-shell";
 import { backendFetchWithSession, requireSession } from "@/lib/api/server";
 import { EventSummary, ParticipantSummary } from "@/types/api";
-import { can } from "@/lib/permissions";
+import { can, featureAccess } from "@/lib/permissions";
 import { nameOnlyParticipants, type ParticipantName } from "@/lib/participants/name-only";
 
 export default async function EventsPage() {
@@ -27,10 +27,13 @@ export default async function EventsPage() {
       : backendFetchWithSession<ParticipantName[]>("/api/events/people").then(nameOnlyParticipants),
   ]);
 
+  // Abrechnung je Termin (1.16): Knopf im Termin-Dialog nur mit Kassenrecht
+  const canSeeSettlement = can(session, "finances.read") && featureAccess(session, "finance") !== "none";
+
   return (
     <AppShell initialSession={session}>
       <ResponsiveView
-        mobile={<MobileEvents initialEvents={events ?? []} participants={participants ?? []} canEdit={canWrite} canPickPeople={can(session, "participants.read")} />}
+        mobile={<MobileEvents initialEvents={events ?? []} participants={participants ?? []} canEdit={canWrite} canPickPeople={can(session, "participants.read")} canSeeSettlement={canSeeSettlement} />}
         desktop={
           <section className="panel">
             <EventManager
@@ -43,6 +46,7 @@ export default async function EventsPage() {
               canSeeActivities={can(session, "photos.read")}
               canManageActivities={can(session, "time_markers.manage")}
               canPickPeople={can(session, "participants.read")}
+              canSeeSettlement={canSeeSettlement}
             />
           </section>
         }

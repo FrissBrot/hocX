@@ -230,9 +230,10 @@
       "middle": "Centro",
       "top": "Sopra"
     },
-    "verifyId": "Mostra ID documento",
+    "verifyId": "Mostra ID",
+    "verifyNeedsLinkOrQr": "Il link o il codice QR resta attivo, altrimenti non è possibile verificare l’autenticità.",
     "verifyQr": "Mostra codice QR",
-    "verifyUrl": "Mostra indirizzo di verifica",
+    "verifyUrl": "Mostra link",
     "watermarkAlways": "Sempre",
     "watermarkColor": "Colore",
     "watermarkDraft": "Solo bozze",

@@ -36,7 +36,8 @@ def _token(created) -> str:
 
 def test_confidential_file_cannot_be_shared(db):
     tenant = make_tenant(db)
-    user = make_current_user(tenant.id, role="writer")
+    # Admin sieht «vertraulich» (K5: für Schreibende bis «intern» ist die Datei wie unbekannt, 404)
+    user = make_current_user(tenant.id, role="admin")
     secret = _make_file(db, tenant.id, "geheim.png")
     secret.classification = CONFIDENTIAL
     db.flush()

@@ -39,7 +39,7 @@ from app.models.entities import (
     SubmissionUpload,
     SubmissionUploadFile,
 )
-from app.services import photo_album_share_service
+from app.services import content_access, photo_album_share_service
 from app.services.capture_date import effective_capture_date
 from app.services.photo_quality import composite_quality_score
 from app.services.submission_service import SubmissionService, _element_ref, raw_element_key, raw_element_ref
@@ -194,6 +194,17 @@ def add_items(
     else:
         statement = statement.on_conflict_do_nothing()
     db.execute(statement)
+    # Album-Standard (K5): Bilder im Album mindestens auf dessen Stufe heben (nie senken). Alben
+    # eines Abgabe-Auftrags nicht: dort gilt die Stufe des Auftrags für seine Dateien ohnehin.
+    # FOR SHARE: läuft nacheinander mit dem Hochstufen des Albums (Route sperrt FOR UPDATE)
+    level = db.scalar(
+        select(content_access.effective_level_expr(PhotoAlbum)).where(PhotoAlbum.id == album.id).with_for_update(read=True)
+    )
+    level = content_access.DEFAULT_LEVEL if level is None else int(level)
+    if level > content_access.INTERNAL and album.submission_assignment_id is None:
+        from app.services.file_classification import raise_files_to
+
+        raise_files_to(db, tenant_id=album.tenant_id, file_public_ids=list(file_ids), level=level)
 
 
 @dataclass
@@ -212,7 +223,7 @@ class AlbumWithStats:
 
 
 def list_albums_with_stats(
-    db: Session, file_service, tenant_id: int, *, readable_assignment_ids: set[int] | None = None
+    db: Session, file_service, tenant_id: int, *, readable_assignment_ids: set[int] | None = None, max_level: int | None = None,
 ) -> list[AlbumWithStats]:
     """Every album owned by this tenant, PLUS every "manual" album another tenant has shared
     with it (accepted photo_album_tenant_share - see photo_album_share_service.py), with
@@ -234,6 +245,13 @@ def list_albums_with_stats(
             album for album in albums
             if album.submission_assignment_id is None or album.submission_assignment_id in readable_assignment_ids
         ]
+    if max_level is not None:
+        # Klassifizierung (K5): eigene Alben bis zur Clearance (Partner-Alben filtert schon
+        # accessible_album_ids_for_tenant auf höchstens «intern»)
+        albums = [
+            album for album in albums
+            if album.tenant_id != tenant_id or content_access.effective_level(album.classification, album.classification_min) <= max_level
+        ]
     if not albums:
         return []
     album_ids = [album.id for album in albums]
@@ -252,6 +270,15 @@ def list_albums_with_stats(
         from app.services.context_visibility_service import abgabe_scope_clause
 
         item_visible = and_(item_visible, abgabe_scope_clause(StoredFile.id, readable_assignment_ids))
+    # Klassifizierung (K5): Fotos über der Clearance zählen nicht und werden kein Cover; Fotos
+    # eines Partners höchstens «intern»
+    item_visible = and_(
+        item_visible,
+        or_(
+            and_(StoredFile.tenant_id == tenant_id, content_access.stored_file_app_clause(StoredFile.id, max_level)),
+            and_(StoredFile.tenant_id != tenant_id, content_access.stored_file_app_clause(StoredFile.id, content_access.INTERNAL)),
+        ),
+    )
 
     count_rows = db.execute(
         select(
@@ -488,7 +515,11 @@ def get_or_create_submission_album(db: Session, *, tenant_id: int, assignment: S
     )
     if album is not None:
         return album
-    album = PhotoAlbum(tenant_id=tenant_id, name=assignment.title, kind="submission", submission_assignment_id=assignment.id)
+    # Automatisches Album eines Auftrags trägt dessen Stufe (K5, file_classification.change_assignment)
+    album = PhotoAlbum(
+        tenant_id=tenant_id, name=assignment.title, kind="submission", submission_assignment_id=assignment.id,
+        classification=int(assignment.classification),
+    )
     db.add(album)
     db.flush()
     return album
@@ -515,6 +546,7 @@ def get_or_create_submission_element_album(
         kind="submission_element",
         submission_assignment_id=assignment.id,
         submission_element_ref=element_ref,
+        classification=int(assignment.classification),
     )
     db.add(album)
     db.flush()

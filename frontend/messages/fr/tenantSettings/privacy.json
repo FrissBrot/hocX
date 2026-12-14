@@ -169,7 +169,11 @@
       "all": "Valeurs de toutes les personnes"
     },
     "yes": "Oui",
-    "no": "Non"
+    "no": "Non",
+    "attendanceTitle": "Présences aux rendez-vous",
+    "attendanceVisible": "Les invités voient qui vient ou non",
+    "attendanceVisibleOn": "Les invités voient les réponses des autres (par exemple pour le covoiturage). Seuls la personne et ceux qui saisissent les présences voient le motif.",
+    "attendanceVisibleOff": "Seuls la direction et les personnes autorisées à voir les rendez-vous voient la liste. Les invités ne voient que leur propre réponse."
   },
   "activity": {
     "intro": "Modifications, connexions et accès de la plateforme hocX aux données de cette organisation. Sans adresses IP ni e-mail.",

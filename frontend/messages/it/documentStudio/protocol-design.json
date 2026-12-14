@@ -19,6 +19,7 @@
     "sharedNoRight": "«{design}» è usato anche da altri modelli di seduta. Solo chi può gestire le impostazioni può modificarlo per tutti – la tua modifica viene quindi salvata come copia propria per «{name}».",
     "draftOwn": "La tua bozza aperta nel designer è già nell'anteprima e verrà pubblicata insieme.",
     "draftForeign": "Un'altra persona ha una bozza aperta nel designer. Applicare per tutti sarà possibile quando sarà stata pubblicata o scartata lì – applicare solo per «{name}» è possibile subito.",
+    "draftShared": "Nel frattempo un'altra persona ha modificato anche la tua bozza nel designer. Affinché le sue modifiche non vengano pubblicate a sua insaputa, applicare per tutti sarà possibile quando la bozza sarà pubblicata o scartata lì – applicare solo per «{name}» è possibile subito.",
     "openDesigner": "Apri nel designer",
     "apply": "Applica",
     "applying": "Applicazione …",

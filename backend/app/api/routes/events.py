@@ -20,10 +20,14 @@ from app.schemas.participant import ParticipantNameRead
 from app.services.block_config_shape import bigint_digits
 from app.services import public_id_service, tabular_import
 from app.services.tabular_import import TabularImportError
-from app.services.event_service import EventService, ManagedFieldsError, StaleEventVersionError
+from app.services.event_service import EventHasProtocolError, EventService, ManagedFieldsError, StaleEventVersionError
 from app.services.field_conflicts import raise_on_conflict
 from app.services.submission_service import SubmissionService
 from app.services import event_sources
+from app.services.event_visibility import event_read_scope, mail_shows_details
+from app.services import classification_change, file_classification, publication
+from app.schemas.classification import PublicationRead, PublicationRequest
+from app.schemas.files import ClassificationChange
 from app.services.audit_service import AuditService
 from app.services import photo_event_link_service
 from app.services.task_package_service import sync_packages_after_change
@@ -32,6 +36,15 @@ from app.core.offload import run_coroutine_in_thread
 
 router = APIRouter()
 service = EventService()
+
+
+def _readable_event_or_404(db: Session, user: CurrentUser, event_id: uuid.UUID) -> Event:
+    """Termin im eigenen Mandanten, den die Person sieht (EventReadScope, K6) - sonst 404 wie
+    unbekannt (kein Orakel). Schreibwege prüfen zusätzlich ihr Recht."""
+    current = public_id_service.get_by_public_id(db, Event, event_id, tenant_id=user.current_tenant_id)
+    if current is None or not event_read_scope(user).can_read(current):
+        raise HTTPException(status_code=404, detail="Event not found")
+    return current
 submission_service = SubmissionService()
 audit = AuditService()
 
@@ -44,7 +57,7 @@ def list_events(
     user: CurrentUser = Depends(get_current_user),
 ):
     require_permission(user, P.MEETINGS_READ)
-    rows = service.list_events(db, tenant_id=user.current_tenant_id, skip=skip, limit=limit)
+    rows = service.list_events(db, scope=event_read_scope(user), skip=skip, limit=limit)
     # Teilnehmer-public_ids aller Zeilen mit einer Abfrage vorladen statt bis zu 6 je Termin (N+1).
     EventRead.prime_public_ids(db, rows)
     # Herkunft (OpenHolidays) mit einer Abfrage statt je Termin
@@ -64,7 +77,8 @@ def list_event_people(db: Session = Depends(get_db), user: CurrentUser = Depends
     require_permission(user, P.MEETINGS_READ)
     columns = [getattr(Event, field) for field in _EVENT_PERSON_FIELDS]
     ids: set[int] = set()
-    for row in db.execute(select(*columns).where(Event.tenant_id == user.current_tenant_id)).all():
+    # Nur aus Terminen, die die Person sieht (K6: vertrauliche nur mit Clearance)
+    for row in db.execute(select(*columns).where(event_read_scope(user).clause())).all():
         for values in row:
             # Nur ASCII-Ziffern in BIGINT-Länge: «²» oder sehr lange Zahlen liessen int() scheitern (500)
             parsed = (value if isinstance(value, int) else bigint_digits(str(value)) for value in (values or []))
@@ -304,9 +318,7 @@ def patch_event(
     user: CurrentUser = Depends(get_current_user),
 ):
     require_permission(user, P.MEETINGS_EDIT)
-    current = public_id_service.get_by_public_id(db, Event, event_id, tenant_id=user.current_tenant_id)
-    if current is None:
-        raise HTTPException(status_code=404, detail="Event not found")
+    current = _readable_event_or_404(db, user, event_id)
     if payload.expected is not None:
         # Collaboration 1.7: feldgenau statt «last write wins» (field_conflicts.py), unter Zeilensperre
         # bis zum Commit. Nur einfache Felder; Rollenlisten führt role_ids_base zusammen.
@@ -369,9 +381,7 @@ def event_delete_impact(
 ):
     """Für den Löschdialog: wie viele Abgabe-Einreichungen und Dateien mitgelöscht würden."""
     require_permission(user, P.MEETINGS_EDIT)
-    current = public_id_service.get_by_public_id(db, Event, event_id, tenant_id=user.current_tenant_id)
-    if current is None:
-        raise HTTPException(status_code=404, detail="Event not found")
+    current = _readable_event_or_404(db, user, event_id)
     return service.delete_impact(db, current.id)
 
 
@@ -382,9 +392,7 @@ def delete_event(
     user: CurrentUser = Depends(get_current_user),
 ):
     require_permission(user, P.MEETINGS_EDIT)
-    current = public_id_service.get_by_public_id(db, Event, event_id, tenant_id=user.current_tenant_id)
-    if current is None:
-        raise HTTPException(status_code=404, detail="Event not found")
+    current = _readable_event_or_404(db, user, event_id)
     if P.SUBMISSIONS_MANAGE not in user.permissions and service.delete_impact(db, current.id)["submission_count"]:
         # Die Einreichungen (und ihre Dateien) des Termins fallen mit weg. Löschen von Abgabe-Daten
         # verlangt sonst submissions.manage (DELETE /submission-uploads) - eine eigene Rolle mit nur
@@ -395,6 +403,11 @@ def delete_event(
     deleted_internal_id = current.id
     try:
         deleted = service.delete_event(db, current.id)
+    except EventHasProtocolError:
+        # Kuratiert (1.16, Q4): Termin trägt ein Protokoll - erst das Protokoll löschen
+        raise HTTPException(
+            status_code=409, detail={"code": "event_has_protocol", "message": "Der Termin gehört zu einem Protokoll."},
+        ) from None
     except SQLAlchemyError as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail="Event could not be deleted") from exc
@@ -407,6 +420,82 @@ def delete_event(
     if deleted_tag:
         sync_packages_after_change(db, tenant_id=user.current_tenant_id, event_tag=deleted_tag)
     return {"message": "Event deleted"}
+
+
+@router.put("/events/{event_id}/classification", response_model=EventRead)
+def put_event_classification(
+    event_id: uuid.UUID, payload: ClassificationChange, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
+):
+    """Stufe eines Termins (K6): «intern» oder «vertraulich». Vertrauliche Termine sehen nur Rollen
+    bis «vertraulich» (mit MFA); Kalender-Abo und CalDAV zeigen sie als neutralen Block, Mails nur
+    mit Link, der Claude-Connector gar nicht. Herabstufen mit MFA-Sitzung, Step-up und Begründung
+    (wie Dateien, Abgaben und Protokolle)."""
+    require_permission(user, P.MEETINGS_EDIT)
+    current = _readable_event_or_404(db, user, event_id)
+    current = db.scalar(select(Event).where(Event.id == current.id).with_for_update().execution_options(populate_existing=True))
+    if current is None:
+        raise HTTPException(status_code=404, detail="Event not found")
+    before = int(current.classification)
+    lowering = payload.classification < before
+    if lowering:
+        classification_change.ensure_lowering_allowed(user, action="event.classification_lower", reason=payload.reason)
+    try:
+        file_classification.ensure_may_change(user, payload.classification, lowering=lowering, reason=payload.reason)
+    except file_classification.ClassificationChangeError as exc:
+        raise exc.http() from exc
+    if before != payload.classification:
+        current.classification = payload.classification
+        if not mail_shows_details(current):
+            # Gespeicherte Kopien im Postfach (Titel/Datum) neutralisieren - zentrale Regel (K6/K7)
+            from app.services import notification_classification
+
+            notification_classification.neutralize_inbox(db, tenant_id=current.tenant_id, subject_type="event", refs=[current.public_id])
+        db.add(current)
+        audit.log(
+            db, action=classification_change.audit_action("event", lowering), actor=user,
+            entity_type="event", entity_id=current.id,
+            details=classification_change.audit_details(before, payload.classification, lowering=lowering, reason=payload.reason),
+            commit=False,
+        )
+    db.commit()
+    db.refresh(current)
+    EventRead.prime_public_ids(db, [current])
+    event_sources.prime(db, [current])
+    return current
+
+
+def _locked_event(db: Session, user: CurrentUser, event_id: uuid.UUID) -> Event:
+    current = _readable_event_or_404(db, user, event_id)
+    current = db.scalar(select(Event).where(Event.id == current.id).with_for_update().execution_options(populate_existing=True))
+    if current is None:
+        raise HTTPException(status_code=404, detail="Event not found")
+    return current
+
+
+@router.post("/events/{event_id}/publication", response_model=PublicationRead)
+def publish_event(
+    event_id: uuid.UUID, payload: PublicationRequest, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
+):
+    """Termin veröffentlichen (K9, Schnittstelle für ein späteres hocX CMS): meetings.edit und
+    sharing.public; Regeln in ``services/publication.py``."""
+    require_permission(user, P.MEETINGS_EDIT)
+    require_permission(user, P.SHARING_PUBLIC)
+    current = _locked_event(db, user, event_id)
+    publication.publish(db, user, "event", [current], reason=payload.reason)
+    db.commit()
+    db.refresh(current)
+    return PublicationRead(**publication.state(current).__dict__)
+
+
+@router.delete("/events/{event_id}/publication", response_model=PublicationRead)
+def withdraw_event(event_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Veröffentlichung zurückziehen (K9): leert ``published_at``; die Stufe bleibt."""
+    require_permission(user, P.MEETINGS_EDIT)
+    current = _locked_event(db, user, event_id)
+    publication.withdraw(db, user, "event", [current])
+    db.commit()
+    db.refresh(current)
+    return PublicationRead(**publication.state(current).__dict__)
 
 
 MAX_TAG_LENGTH = EVENT_TAG_MAX_LENGTH
@@ -439,7 +528,7 @@ def rename_tag(
     new_tag = payload.new_tag.strip()
     if len(new_tag) > MAX_TAG_LENGTH:
         raise HTTPException(status_code=400, detail="Tag is too long")
-    event_count = db.scalar(select(func.count()).select_from(Event).where(Event.tenant_id == tenant_id, Event.tag == old_tag)) or 0
+    event_count = db.scalar(select(func.count()).select_from(Event).where(event_read_scope(user).clause(), Event.tag == old_tag)) or 0
     assignment_count = (
         db.scalar(
             select(func.count())
@@ -450,7 +539,7 @@ def rename_tag(
     )
     # Zusammenführen: der neue Tag ist bereits an anderen Terminen vergeben.
     target_count = (
-        db.scalar(select(func.count()).select_from(Event).where(Event.tenant_id == tenant_id, Event.tag == new_tag))
+        db.scalar(select(func.count()).select_from(Event).where(event_read_scope(user).clause(), Event.tag == new_tag))
         if new_tag and new_tag != old_tag
         else 0
     ) or 0
@@ -465,7 +554,8 @@ def rename_tag(
         return {"updated": 0, "events": int(event_count), "submission_assignments": 0, "target_events": 0}
     result = db.execute(
         update(Event)
-        .where(Event.tenant_id == tenant_id, Event.tag == old_tag)
+        # K6: nur Termine, die die Person sieht (Zählung und Änderung ohne Orakel)
+        .where(event_read_scope(user).clause(), Event.tag == old_tag)
         .values(tag=new_tag or None, lock_version=Event.lock_version + 1)
     )
     # Abgaben mit dem alten Tag als Filter ziehen mit, sonst verlieren sie alle Termine. Ein

@@ -100,6 +100,58 @@ def test_auto_verify_note_unless_template_has_one():
     assert compile_scenario(Scenario(content, document_type="custom")).data["verify"]["auto"] is False
 
 
+def _auto_verify(settings: dict | None = None, brand: dict | None = None) -> dict:
+    content = {"masters": [{"id": "default"}], "body": [], "settings": settings or {}}
+    return compile_scenario(Scenario(content, document_type="custom", brand=brand or {})).data["verify"]
+
+
+def test_auto_verify_inherits_brand_without_template_setting():
+    assert _auto_verify() == {"auto": True, "show_url": True, "show_id": True, "show_qr": True}
+    brand = {"verify": {"show_url": True, "show_id": False, "show_qr": False}}
+    assert _auto_verify(brand=brand) == {"auto": True, "show_url": True, "show_id": False, "show_qr": False}
+
+
+def test_auto_verify_without_qr_only_link():
+    # Nur der Link, kein QR-Code: Typst setzt den Text dann bündig links ohne leere QR-Box
+    verify = _auto_verify({"verify_auto": {"show_qr": False}})
+    assert verify == {"auto": True, "show_url": True, "show_id": True, "show_qr": False}
+
+
+def test_auto_verify_without_link_keeps_qr_and_inherits_rest():
+    brand = {"verify": {"show_url": True, "show_id": False, "show_qr": False}}
+    verify = _auto_verify({"verify_auto": {"show_url": False, "show_qr": True}}, brand)
+    assert verify == {"auto": True, "show_url": False, "show_id": False, "show_qr": True}
+
+
+def test_auto_verify_needs_link_or_qr():
+    from pydantic import ValidationError
+
+    with pytest.raises(ValidationError):
+        TemplateContent.model_validate({"settings": {"verify_auto": {"show_url": False, "show_qr": False}}})
+    # Vorlage schaltet den Link aus, das Erscheinungsbild hat keinen QR-Code: Link bleibt sichtbar
+    verify = _auto_verify({"verify_auto": {"show_url": False}}, {"verify": {"show_url": True, "show_id": True, "show_qr": False}})
+    assert verify["show_url"] is True and verify["show_qr"] is False
+
+
+def test_unset_verify_auto_keeps_stored_content_and_design_hash():
+    from app.documents.layout import content_json
+
+    plain = TemplateContent.model_validate({"settings": {"auto_verify_note": True}})
+    emptied = TemplateContent.model_validate({"settings": {"verify_auto": {"show_qr": None}}})
+    assert "verify_auto" not in content_json(plain)["settings"]
+    assert content_json(emptied) == content_json(plain)
+    styled = TemplateContent.model_validate({"settings": {"verify_auto": {"show_qr": False}}})
+    assert content_json(styled)["settings"]["verify_auto"] == {"show_url": None, "show_id": None, "show_qr": False}
+    assert TemplateContent.model_validate(content_json(styled)) == styled
+
+
+def test_auto_verify_options_do_not_touch_verify_link():
+    content = {"masters": [{"id": "default"}], "body": [], "settings": {"verify_auto": {"show_qr": False, "show_id": False}}}
+    plain = compile_scenario(Scenario({"masters": [{"id": "default"}], "body": []}, document_type="custom"))
+    styled = compile_scenario(Scenario(content, document_type="custom"))
+    assert styled.data["render"] == plain.data["render"]
+
+
 def test_preview_marks_bad_component_and_strict_mode_raises():
     from app.documents.brand_service import resolve_brand
     from app.documents.compiler import CompileInput, LayoutCompiler

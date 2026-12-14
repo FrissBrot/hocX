@@ -22,23 +22,32 @@ type Props = {
   invites: ParticipantInvite[];
   roles: RoleRead[];
   tenantRequiresMfa: boolean;
+  /** «Wer fehlt?» (1.16): Logins unter der Pflicht ohne zweiten Faktor bzw. ohne Passkey
+   * (GET /api/users/mfa-policy, nur hat/hat nicht). Fehlt es, rechnet die Seite die MFA-Pflicht selbst. */
+  missing?: { mfa: string[]; passkey: string[] } | null;
+  /** Vorgewählter Filter, z. B. über den Link «Wer fehlt?» auf der Sicherheitsseite */
+  initialFilter?: AccessFilter;
 };
 
-type Row = { user: UserSummary; status: "active" | "invited" | "inactive"; mfa: MfaState };
+export type AccessFilter = "all" | "mfaMissing" | "passkeyMissing";
+
+type Row = { user: UserSummary; status: "active" | "invited" | "inactive"; mfa: MfaState; passkeyMissing: boolean };
 
 const MFA_BADGE: Record<MfaState, "success" | "warning" | "neutral"> = { active: "success", missing: "warning", optional: "neutral" };
 
 /** Zugriff › Wer hat Zugriff: nur Übersicht. Logins und Rollen ändert man auf der Personenseite
  * (/participants/[id], Konzept «Personen an einem Ort»). */
-export function AccessOverview({ users, invites, roles, tenantRequiresMfa }: Props) {
+export function AccessOverview({ users, invites, roles, tenantRequiresMfa, missing = null, initialFilter = "all" }: Props) {
   const t = useTranslations("users");
   const tNav = useTranslations("nav");
   const router = useRouter();
-  const [filter, setFilter] = useState<"all" | "mfaMissing">("all");
+  const [filter, setFilter] = useState<AccessFilter>(initialFilter === "passkeyMissing" && !missing ? "all" : initialFilter);
   const [search, setSearch] = useState("");
 
   const rows = useMemo<Row[]>(() => {
     const invited = new Set(invites.map((invite) => invite.participant_id));
+    const mfaMissing = missing ? new Set(missing.mfa) : null;
+    const passkeyMissing = new Set(missing?.passkey ?? []);
     const today = swissDateToday();
     return users
       .filter((user) => user.login_enabled || invited.has(user.id))
@@ -47,15 +56,20 @@ export function AccessOverview({ users, invites, roles, tenantRequiresMfa }: Pro
         // Ein Austrittsdatum vor heute sperrt den Login wie Deaktivieren (Backend AppUser.has_left)
         const hasLeft = Boolean(user.left_at && user.left_at < today);
         const status: Row["status"] = !user.login_enabled ? "invited" : user.is_active && !hasLeft ? "active" : "inactive";
-        return { user, status, mfa: status === "active" ? mfaState(Boolean(user.mfa_enabled), required) : "optional" };
+        // Pflicht laut Server (dieselbe Entscheidung wie beim Login), sonst aus Rollen und Organisation
+        const mfa = status !== "active" ? "optional"
+          : mfaMissing ? (mfaMissing.has(user.id) ? "missing" : mfaState(Boolean(user.mfa_enabled), false))
+          : mfaState(Boolean(user.mfa_enabled), required);
+        return { user, status, mfa, passkeyMissing: status === "active" && passkeyMissing.has(user.id) };
       })
       .sort((a, b) => a.user.display_name.localeCompare(b.user.display_name));
-  }, [users, invites, roles, tenantRequiresMfa]);
+  }, [users, invites, roles, tenantRequiresMfa, missing]);
 
   const missingCount = rows.filter((row) => row.mfa === "missing").length;
+  const passkeyCount = rows.filter((row) => row.passkeyMissing).length;
   const query = search.trim().toLowerCase();
   const visible = rows
-    .filter((row) => filter === "all" || row.mfa === "missing")
+    .filter((row) => filter === "all" || (filter === "passkeyMissing" ? row.passkeyMissing : row.mfa === "missing"))
     .filter((row) => !query || `${row.user.display_name} ${row.user.email ?? ""} ${row.user.roles.map((role) => roleName(role, tNav)).join(" ")}`.toLowerCase().includes(query));
 
   return (
@@ -66,13 +80,14 @@ export function AccessOverview({ users, invites, roles, tenantRequiresMfa }: Pro
           <p className="muted">{t("access.description")}</p>
         </div>
       </div>
-      <div className="list-filter-row">
+      <div className="list-filter-row" data-help-id="access_who_missing">
         <FilterTabs
           value={filter}
           onChange={setFilter}
           options={[
             { value: "all", label: t("access.filterAll"), count: rows.length },
             { value: "mfaMissing", label: t("access.filterMfaMissing"), count: missingCount },
+            ...(missing ? [{ value: "passkeyMissing" as const, label: t("access.filterPasskeyMissing"), count: passkeyCount }] : []),
           ]}
         />
         <div className="list-filter-search">

@@ -6,7 +6,8 @@ allen offen, die Protokolle bearbeiten dürfen.
 
 ## Liste anlegen {#anlegen}
 
-*Neue Liste* öffnet den Dialog: links Name, optional eine Beschreibung und die Spalten, rechts
+*+ Neue Liste* → *Leere Liste* öffnet den Dialog (gibt es noch keine Liste, steht der Knopf
+*+ Neue Liste* direkt auf der Seite): links Name, optional eine Beschreibung und die Spalten, rechts
 eine Vorschau, wie die Liste in einem Tabellenblock aussieht, und die Einstellungen.
 
 - **Spalten**: Titel eintippen und rechts daneben den Datentyp wählen. Das Menü zeigt zu jedem
@@ -18,6 +19,32 @@ eine Vorschau, wie die Liste in einem Tabellenblock aussieht, und die Einstellun
   (*Bezeichnung*) und welche die zuständigen Personen enthält (*Verantwortliche*). Standard ist
   *Automatisch*: hocX nimmt die erste passende Spalte. Ändern muss man das nur, wenn hocX die
   falsche Spalte nimmt.
+
+## Liste aus Datei anlegen {#aus-datei}
+
+*+ Neue Liste* → *Aus Datei (CSV/Excel)* (ohne Listen direkt auf der Seite) legt aus einer
+CSV-Datei (UTF-8 oder «CSV (Trennzeichen-getrennt)» aus Excel) oder einer Excel-Datei (.xlsx,
+höchstens 5 MB, höchstens 2000 Zeilen) eine neue Liste an. Die erste Zeile enthält die
+Spaltennamen. Das Recht dazu ist dasselbe wie für *Leere Liste*.
+
+1. **Datei wählen.** Jede Spalte der Datei erscheint unter *Spalten* mit einem Vorschlag:
+   - *Ein Teilnehmer* bzw. *Mehrere Teilnehmer*, wenn jeder Wert der Spalte genau einer Person
+     entspricht (gesucht wie beim [Import](#import); nur mit dem Recht, Personen zu sehen). Ist
+     auch nur ein Wert mehrdeutig oder unbekannt, schlägt hocX *Freier Text* vor.
+   - *Ein Termin*, wenn jeder Wert im Format «TT.MM.JJJJ – Titel» genau einem Termin entspricht.
+   - sonst *Freier Text*. Zahlen, Daten und Ja/Nein bleiben Text, wie sie in der Datei stehen
+     (Listen kennen dafür keinen eigenen Typ).
+2. Je Spalte lassen sich **Name** und **Typ** ändern und mit *Übernehmen* Spalten weglassen.
+   Eine Liste hat höchstens 20 Spalten; leere Spalten und Spalten über 20 sind zuerst abgewählt.
+3. **Name der Liste** – vorgeschlagen aus dem Dateinamen.
+4. Die **Vorschau** zeigt jede Zeile wie beim Import: mehrdeutige oder nicht gefundene Personen
+   und Termine lassen sich wählen, und mit dem Recht, Personen zu verwalten, gibt es *Nicht
+   gefundene Personen anlegen*.
+5. *Liste mit … Einträgen anlegen* legt die Liste an und füllt sie in einem Schritt. Scheitert
+   dabei etwas, entsteht keine Liste – die Datei kann korrigiert und erneut gewählt werden.
+
+Die Rollen *Bezeichnung* und *Verantwortliche* setzt hocX wie beim Anlegen automatisch; beides
+lässt sich danach unter *Bearbeiten* ändern.
 
 ## Datentypen {#datentypen}
 
@@ -129,6 +156,24 @@ Mit dem Schalter *Quelle der Gruppenstatistik* im Listenformular wird eine Liste
 Gruppen in der [Statistik](statistik.md#gruppen). Ihre Einträge (Text in einer der Spalten)
 gelten dann als Gruppennamen; gezählt werden Termine, deren Tag einem Eintrag entspricht. Der Name
 der Liste spielt keine Rolle mehr.
+
+## Listen, die Lesekreise steuern {#lesekreise}
+
+Eine Liste kann bestimmen, wer Protokolle lesen darf: Unter **Zugriff → Lesekreise** lässt sich ein
+Lesekreis an eine Personenspalte binden (**Mitglieder aus Liste**), oder **Kreise aus Gruppenliste**
+macht aus jedem Eintrag einen eigenen Lesekreis (Details: [Lesekreise aus Listen](rollen.md#lesekreise-aus-listen)).
+
+Eine solche Liste trägt oben das Kennzeichen **Steuert Lesekreise: …** mit den Namen der Lesekreise;
+wer «Lesekreise verwalten» hat, sieht daneben den Link **Lesekreise verwalten**. Beim Bearbeiten der
+Liste erinnert ein Hinweis daran, dass Änderungen ändern, wer Protokolle lesen darf.
+
+- Einträge einer solchen Liste ändern, Spalten anpassen oder importieren geht nur in einer Sitzung
+  mit zweitem Faktor; ist die letzte Bestätigung zu lange her, fragt hocX erneut nach (**Liste
+  ändern, die Lesekreise steuert**).
+- Eine Änderung, die dich selbst in einen Lesekreis brächte oder vielen Personen auf einmal Zugang
+  gäbe, lehnt hocX ab, ausser du hast «Lesekreise verwalten».
+- Die Liste und die Spalten, aus denen Lesekreise ihre Mitglieder beziehen, lassen sich nicht
+  löschen. Zuerst die Bindung in der Lesekreis-Verwaltung lösen.
 
 ## Löschen {#loeschen}
 

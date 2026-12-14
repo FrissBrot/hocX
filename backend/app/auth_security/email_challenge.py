@@ -49,6 +49,12 @@ def email_unavailable() -> HTTPException:
     )
 
 
+def _sends_key(ticket: str) -> str:
+    """Eigener Zähler der versandten Codes (INCR), unabhängig vom Ticket-Inhalt geführt, damit die
+    Grenze MAX_SENDS je Ticket immer konsistent gezählt wird."""
+    return f"mfa:sends:{ticket}"  # nicht unter FLOW_PREFIX: ein Ticket "x:sends" träfe sonst den Zähler als Ticket
+
+
 def _code_hash(ticket: str, code: str) -> str:
     return pseudonym("email-challenge", f"{ticket}:{code}", length=40)
 
@@ -93,7 +99,10 @@ def start(db: Session, *, user: AppUser, request_host: str | None, context: dict
         "code_hash": _code_hash(ticket, code), "attempts": 0, "sends": 1, "context": context,
     }
     _send(db, user, code)
-    get_redis_sync().set(f"{FLOW_PREFIX}{ticket}", json.dumps(data), nx=True, ex=settings.auth_email_code_ttl_minutes * 60)
+    ttl_seconds = settings.auth_email_code_ttl_minutes * 60
+    client = get_redis_sync()
+    client.set(f"{FLOW_PREFIX}{ticket}", json.dumps(data), nx=True, ex=ttl_seconds)
+    client.set(_sends_key(ticket), 1, ex=ttl_seconds)
     events.record(event_type="login.challenge", outcome="challenged", user_id=user.id, tenant_id=user.tenant_id, details={"method": "email"})
     return ticket
 
@@ -116,22 +125,33 @@ def _load(ticket: str) -> tuple[dict, int]:
 
 def resend(db: Session, ticket: str) -> None:
     data, ttl = _load(ticket)
-    if int(data.get("sends", 1)) >= MAX_SENDS:
-        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail={"code": "rate_limited", "message": "Zu viele Codes angefordert"})
     user = db.get(AppUser, int(data["user_id"]))
     if user is None:
         raise _invalid()
+    client = get_redis_sync()
+    # Platz im Zähler zuerst reservieren (atomar), erst dann senden; scheitert der Versand, wird er freigegeben.
+    # Ticket ohne Zähler (vor dem Update angelegt): mit dem gespeicherten Stand beginnen.
+    pipe = client.pipeline(transaction=True)
+    pipe.set(_sends_key(ticket), int(data.get("sends", 1)), nx=True, ex=ttl)
+    pipe.incr(_sends_key(ticket))
+    pipe.expire(_sends_key(ticket), ttl)
+    reserved = int(pipe.execute()[1])
+    if reserved > MAX_SENDS or int(data.get("sends", 1)) >= MAX_SENDS:
+        client.decr(_sends_key(ticket))
+        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail={"code": "rate_limited", "message": "Zu viele Codes angefordert"})
     code = f"{secrets.randbelow(1_000_000):06d}"
     data["code_hash"] = _code_hash(ticket, code)
-    data["sends"] = int(data.get("sends", 1)) + 1
+    data["sends"] = reserved
     data["attempts"] = 0
     try:
         _send(db, user, code)
     except ChallengeUnavailable:
+        client.decr(_sends_key(ticket))
         # Erwartet und bereits erfasst (Versandstatus + Fehlerprotokoll in _send): kein zweiter
         # Eintrag über den HTTPException-Handler.
         raise email_unavailable() from None  # erwartet, schon in _send erfasst (delivery_status + gedrosseltes Fehlerprotokoll)
-    get_redis_sync().set(f"{FLOW_PREFIX}{ticket}", json.dumps(data), ex=ttl)
+    # xx: ein inzwischen verbrauchtes oder verworfenes Ticket nicht wieder anlegen
+    client.set(f"{FLOW_PREFIX}{ticket}", json.dumps(data), ex=ttl, xx=True)
 
 
 def verify(db: Session, *, ticket: str, code: str) -> tuple[AppUser, dict]:

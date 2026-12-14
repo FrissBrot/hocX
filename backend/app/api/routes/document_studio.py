@@ -254,6 +254,8 @@ class TemplateRead(BaseModel):
     last_export_at: datetime | None = None
     # Wird nicht verwendet und lässt sich archivieren («Aufräumen»)
     cleanup_candidate: bool = False
+    # Feste Sprache der veröffentlichten Fassung (Vorbelegung im Export-Dialog); None = keine
+    language: str | None = None
 
 
 class TemplateDetail(TemplateRead):
@@ -358,7 +360,15 @@ def _template_read(
         export_count=prefetched.exports.get(template.id, (0, None))[0],
         last_export_at=prefetched.exports.get(template.id, (0, None))[1],
         cleanup_candidate=template.id in prefetched.cleanup,
+        language=_fixed_language(prefetched.published.get(template.published_revision_id)),
     )
+
+
+def _fixed_language(revision: DocumentTemplateRevision | None) -> str | None:
+    """Feste Sprache einer Revision (``settings.language``) ohne den ganzen Inhalt zu validieren."""
+    settings = (revision.content_json or {}).get("settings") if revision is not None else None
+    language = settings.get("language") if isinstance(settings, dict) else None
+    return normalize_language(language) if isinstance(language, str) and language.strip() else None
 
 
 def _update_revision_no(template: DocumentTemplate, source: DocumentTemplate | None, prefetched: _Prefetched) -> int | None:
@@ -1077,7 +1087,7 @@ class ProtocolDesignRead(BaseModel):
     session_template: SessionTemplateRef
     design: SessionDesignRead
     # Offener Entwurf im Designer: keiner, eigener (wird mitveröffentlicht) oder fremder (sperrt)
-    draft: Literal["none", "own", "foreign"]
+    draft: Literal["none", "own", "shared", "foreign"]
     # «So übernehmen» auf die geltende Gestaltung (allein dieser Sitzungsvorlage bzw. mit settings.manage)
     can_apply: bool
     # «Nur für diese Sitzungsvorlage» (Kopie), solange die Gestaltung nicht schon allein ihr gehört
@@ -1125,7 +1135,7 @@ def _protocol_design_read(db: Session, user: CurrentUser, protocol: Protocol, se
         session_template=SessionTemplateRef(id=session_template.public_id, name=session_template.name),
         design=_session_design_read(user, state),
         draft=draft,
-        can_apply=state.tenant_design and (state.owned or user.can(P.SETTINGS_MANAGE)) and draft != "foreign",
+        can_apply=state.tenant_design and (state.owned or user.can(P.SETTINGS_MANAGE)) and draft not in ("foreign", "shared"),
         can_customize=not owned_here,
         content=content.model_dump(mode="json"),
         sections=[ProtocolDesignSection(**item) for item in session_design.sections(content)],

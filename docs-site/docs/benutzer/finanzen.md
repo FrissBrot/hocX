@@ -50,6 +50,90 @@ Jahresabschluss und die spätere Buchhaltung.
 Ändern und löschen geht über den Stift bzw. den Papierkorb in der Zeile – ausser bei
 [gesperrten Buchungen](#buchungen-korrigieren).
 
+## Buchung einem Termin zuordnen {#termin}
+
+Im Feld **Termin** ordnest du eine Buchung beim Erfassen oder Bearbeiten einem Termin zu, zum
+Beispiel einem Lager oder einem Fest. Die Auswahl sucht im Titel und zeigt nur Termine, die du
+unter **Termine** sehen darfst. **Ohne Termin** löst die Zuordnung wieder. In der Liste steht der
+Termin unter der Beschreibung; ein Klick darauf öffnet die [Abrechnung](#abrechnung-je-termin).
+Siehst du einen Termin nicht, steht dort «Termin nicht sichtbar» – die Zuordnung bleibt beim
+Bearbeiten erhalten.
+
+Das Feld **Termin** gibt es auch am Smartphone beim Erfassen und Bearbeiten einer Buchung und in
+der Erfassungszeile des Blocks «Transaktionen» im Protokoll. Dort ist der Termin vorbelegt, zu
+dem das Protokoll gehört – sofern du ihn sehen darfst; du kannst ihn ändern oder **Ohne Termin**
+wählen.
+
+Über der Buchungsliste filtert **Termin** das Konto auf die Buchungen eines Termins. Die Summen
+zeigen dann Einnahmen, Ausgaben und den **Saldo** dieses Termins; eine neue Buchung übernimmt
+den gewählten Termin. Wird ein Termin gelöscht, bleiben seine Buchungen ohne Termin erhalten.
+Ein [Storno](#storno) gehört zum selben Termin wie die stornierte Buchung. Wie alle Änderungen
+geht die Zuordnung nur bei Buchungen, die nicht [gesperrt](#buchungen-korrigieren) sind.
+
+## Abrechnung je Termin {#abrechnung-je-termin}
+
+Die Abrechnung eines Termins öffnest du in der Kasse über **Abrechnung öffnen** (bei gesetztem
+Filter «Termin») oder über den Termin in einer Buchungszeile, unter **Termine** im Termin-Dialog
+über **Abrechnung**. Sie zeigt Einnahmen, Ausgaben und Saldo – bei Konten in anderen Währungen je
+Währung, ohne Umrechnung – und darunter je Konto alle Buchungen des Termins mit Datum,
+Beschreibung, Kategorie und Betrag. **Exportieren** öffnet das Document Studio mit den Buchungen
+dieses Termins (PDF, CSV oder Excel; CSV und Excel wie jeder Tabellenexport standardmässig mit
+Passwort).
+
+Sehen und exportieren darf die Abrechnung, wer die Kasse sehen darf und den Termin sieht. Am
+Smartphone ist sie nur lesend; die Kasse zeigt dort den Termin bei jeder Buchung.
+
+## Belege {#belege}
+
+An jede Buchung kannst du **Belege** hängen: eine oder mehrere Dateien, zum Beispiel die Quittung
+als PDF oder als Foto (JPEG, PNG, WebP, GIF oder HEIC vom Smartphone, je höchstens 20 MB). hocX
+liest die Belege nicht aus (keine Texterkennung); Betrag und Text erfasst du selbst.
+
+- **Beleg zuerst:** **Aus Beleg erfassen** neben **Buchung hinzufügen** öffnet die Dateiauswahl.
+  Danach öffnet sich eine neue Buchung (vorbelegt als Ausgabe, mit dem Dateinamen als
+  Beschreibung); Betrag, Datum, Kategorie und **Termin** ergänzt du wie gewohnt. Die Belege werden
+  beim **Hinzufügen** hochgeladen.
+- **Beim Erfassen oder Bearbeiten:** Unter «Belege» wählst du mit **Beleg hinzufügen** Dateien
+  aus; am Smartphone oder Tablet fotografierst du die Quittung direkt mit **Foto aufnehmen**. An
+  einer neuen Buchung werden die Belege beim Speichern hochgeladen, an einer bestehenden sofort.
+- **In der Liste:** Das Belegsymbol in der Zeile zeigt die Anzahl Belege und öffnet sie. Ein Klick
+  auf den Dateinamen öffnet die Vorschau, das Pfeilsymbol lädt die Datei herunter, der Papierkorb
+  löscht sie (mit Rückfrage, endgültig).
+
+Jede Datei durchläuft dieselbe Prüfung wie alle Uploads (Dateityp anhand des Inhalts,
+Grösse, Virenprüfung, Speicherplatz der Organisation). Solange die Virenprüfung läuft, steht beim
+Beleg «Virenprüfung läuft» und er lässt sich noch nicht öffnen. Aus Fotos entfernt hocX die
+Standortdaten.
+
+**Abrechnung je Termin:** Die Spalte «Belege» zeigt die Belege jeder Buchung. **Belege als ZIP**
+lädt alle Belege des Termins in einer ZIP-Datei herunter, dazu ein Verzeichnis `belege.csv`
+(Datum, Konto, Text, Betrag, Datei). Die ZIP-Datei ist mit einem Passwort verschlüsselt, das du
+beim Herunterladen festlegst (mindestens 12 Zeichen); öffnen lässt sie sich mit 7-Zip, Keka oder
+WinRAR. Vertrauliche Belege (siehe «Stufe eines Belegs») stehen nur in der ZIP-Datei, wenn du
+sie selbst sehen darfst.
+
+**Stufe eines Belegs:** Jeder Beleg ist zuerst «intern», wie die Buchung. Mit «Finanzen
+verwalten» klickst du in der Belegliste auf das Stufen-Zeichen eines Belegs und wählst
+**vertraulich**, zum Beispiel für eine Quittung mit Personendaten. Vertrauliche Belege zeigt hocX in
+der Liste mit einem Zeichen; Vorschau, Download, Belegzähler und ZIP-Export zeigen sie nur
+Personen, deren Rolle die Stufe «vertraulich» erlaubt und die mit zweitem Faktor angemeldet sind.
+Alle anderen sehen den Beleg nicht, auch nicht als Zahl. Hochstufen darfst du höchstens bis zur
+eigenen Stufe; **herabstufen** geht nur mit zweitem Faktor, erneuter Bestätigung und einer
+Begründung. Jede Änderung steht im Protokoll der Organisation. Auch an gesperrten Buchungen lässt
+sich die Stufe ändern.
+
+**Gesperrte Buchungen:** An einer Buchung in einem abgeschlossenen Geschäftsjahr, einem
+[Storno](#storno), einer stornierten Buchung oder einer Buchung eines abgeschlossenen Protokolls
+kannst du Belege ergänzen, aber nicht löschen.
+
+!!! info "Wer Belege sieht"
+    Belege sieht, wer die Kasse sehen darf («Kassenbuch ansehen»); hochladen und löschen braucht
+    «Finanzen verwalten». Belege erscheinen nicht unter **Dateien** oder **Fotos**, nicht in
+    Freigabelinks und nicht in der Claude-Verbindung. Jeder Beleg ist zunächst «intern» und
+    lässt sich auf «vertraulich» setzen; die Claude-Verbindung sieht Belege nie. Wird eine Buchung gelöscht, löscht hocX auch ihre
+    Belege. Im Datenexport der Organisation stehen die Belege im Ordner «Belege» (mit Dateien) und
+    in der Kassenliste als Dateinamen.
+
 ## Laufender und provisorischer Saldo {#provisorischer-saldo}
 
 - **Saldo**: Summe aller Buchungen des Kontos. In der Liste zeigt jede Zeile den Saldo nach

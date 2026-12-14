@@ -308,6 +308,7 @@
     "due_until": "Fällig bis",
     "element_id": "Element (leer = alle)",
     "event_filter": "Terminfilter",
+    "event_id": "Termin (Abrechnung)",
     "fields": "Unterschriftsfelder",
     "file_id": "Bild",
     "file_ids": "Bilder (leer = aus dem Protokoll)",

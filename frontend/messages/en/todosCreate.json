@@ -9,7 +9,8 @@
     "fromGroup": "from group {names}",
     "fromGroups": "from groups {names}",
     "groupName": "“{name}”",
-    "groupOption": "Group “{name}” · {count, plural, one {# person} other {# people}}"
+    "groupOption": "Group “{name}” · {count, plural, one {# person} other {# people}}",
+    "groupOptionFromList": "Group «{name}» from list · {count, plural, one {# person} other {# people}}"
   },
   "mode": {
     "noteIndividual": "This creates a collective task with {count, plural, one {# individual todo} other {# individual todos}}. Each person only sees their own and “x of {count}”.",

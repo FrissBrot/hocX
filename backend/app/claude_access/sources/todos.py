@@ -21,9 +21,9 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 
-from sqlalchemy import String, cast, literal, or_, select
+from sqlalchemy import Date, String, and_, cast, func, literal, or_, select
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Session
 
@@ -31,6 +31,7 @@ from app.claude_access.policy import NotFound, Principal, register_verifier
 from app.models import Participant, Protocol, ProtocolTodo, TodoStatus
 from app.repositories.protocol_todo_repository import ProtocolTodoRepository, _assigned_to_participant
 from app.services.access_service import AccessService
+from app.services.content_access import INTERNAL as INTERNAL_LEVEL
 from app.services.todo_collective_service import counts_as_work
 
 OPEN_STATUS_CODES = ("open", "in_progress")
@@ -76,6 +77,10 @@ def _query(db: Session, principal: Principal, args: ListArgs | None = None):
         or_(ProtocolTodo.protocol_element_block_id.is_(None), scope.readable(Protocol.id)),
         # Harte Grenze K4: Pendenzen erben die Stufe ihres Protokolls - höchstens «intern»
         or_(ProtocolTodo.protocol_element_block_id.is_(None), principal.clearance.allows(Protocol)),
+        # ... freie Pendenzen sind fest «intern» (F8, wie policy.classification_allowed): Zählungen
+        # (todo_stats) sehen so genau, was die Nachprüfung in emit durchliesse
+        or_(ProtocolTodo.protocol_element_block_id.is_not(None),
+            literal(principal.clearance.can_see(INTERNAL_LEVEL, tenant_id=principal.tenant_id))),
         # Sammelpendenz: je Person eine Zeile (Kind), die Eltern-Pendenz ohne Person entfällt
         counts_as_work(ProtocolTodo),
     )
@@ -113,6 +118,53 @@ def count(db: Session, principal: Principal) -> int:
     if query is None:
         return 0
     return int(db.scalar(select(func.count()).select_from(query.with_only_columns(ProtocolTodo.id).subquery())) or 0)
+
+
+# Zeitfenster der Statistik (Tage ab heute)
+STATS_WINDOWS = (7, 30)
+STATS_PER_DAY_MAX = 60
+
+
+def stats(db: Session, principal: Principal, args: ListArgs, *, today: date, per_day_days: int = 0) -> dict:
+    """Zahlen zu den Pendenzen, die ``todos_list`` mit denselben Argumenten (ohne Status/Fälligkeit)
+    liefern würde - dieselbe Abfrage ``_query`` (Sichtbarkeit der App, nur abgeschlossene Protokolle,
+    K4, Sammelpendenzen je Person, Filter der Verbindung). Nur Zahlen, keine Objekte, keine Namen.
+    Fällig ist das aufgelöste Datum der App-Liste (Datum, Termin, nächste/letzte Sitzung)."""
+    base = _query(db, principal, ListArgs(only_mine=args.only_mine, tag=args.tag))
+    empty = {"gesamt": 0, "offen": 0, "in_arbeit": 0, "erledigt": 0, "abgebrochen": 0, "ueberfaellig": 0,
+             "ohne_faelligkeit": 0, "erledigt_letzte_30_tage": 0, **{f"faellig_{days}_tage": 0 for days in STATS_WINDOWS}}
+    if base is None:
+        return {**empty, "je_tag": [] if per_day_days else None}
+    columns = base.selected_columns
+    rows = base.with_only_columns(
+        ProtocolTodo.id.label("todo_id"), TodoStatus.code.label("status_code"),
+        cast(columns.resolved_due_date, Date).label("due"), ProtocolTodo.completed_at.label("completed_at"),
+    ).subquery()
+    is_open = rows.c.status_code.in_(OPEN_STATUS_CODES)
+
+    def counted(condition):
+        return func.count().filter(condition)
+
+    selects = [
+        func.count().label("gesamt"),
+        counted(is_open).label("offen"),
+        counted(rows.c.status_code == "in_progress").label("in_arbeit"),
+        counted(rows.c.status_code == "done").label("erledigt"),
+        counted(rows.c.status_code == "cancelled").label("abgebrochen"),
+        counted(and_(is_open, rows.c.due < today)).label("ueberfaellig"),
+        counted(and_(is_open, rows.c.due.is_(None))).label("ohne_faelligkeit"),
+        counted(and_(rows.c.status_code == "done", rows.c.completed_at.is_not(None),
+                     cast(rows.c.completed_at, Date) >= today - timedelta(days=30))).label("erledigt_letzte_30_tage"),
+    ] + [counted(and_(is_open, rows.c.due >= today, rows.c.due <= today + timedelta(days=days))).label(f"faellig_{days}_tage")
+         for days in STATS_WINDOWS]
+    result = {key: int(value or 0) for key, value in db.execute(select(*selects).select_from(rows)).one()._mapping.items()}
+    per_day = None
+    if per_day_days:
+        end = today + timedelta(days=min(per_day_days, STATS_PER_DAY_MAX))
+        per_day = [{"datum": due.isoformat(), "offen": int(number)} for due, number in db.execute(
+            select(rows.c.due, func.count()).where(is_open, rows.c.due >= today, rows.c.due <= end)
+            .group_by(rows.c.due).order_by(rows.c.due))]
+    return {**result, "je_tag": per_day}
 
 
 def verify(db: Session, principal: Principal, ids: list[uuid.UUID]) -> set[uuid.UUID]:
