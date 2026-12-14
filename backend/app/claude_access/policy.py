@@ -36,7 +36,8 @@ from sqlalchemy.orm import Session
 
 from app.claude_access import connections, settings_service, tokens
 from app.claude_access.config_schema import ConnectionConfig, parse_stored
-from app.claude_access.constants import AREA_PERMISSION, DATA_NOTICE, MAX_RESPONSE_CHARS
+from app.claude_access.constants import AREA_PERMISSION, DATA_NOTICE, MAX_LIST_LIMIT, MAX_RESPONSE_CHARS
+from app.claude_access.context import Budget, ToolContext
 from app.claude_access.rights import cut_user
 from app.core.config import settings
 from app.core.features_generated import F
@@ -48,9 +49,14 @@ from app.models import AppUser, ClaudeConnection, Tenant, UserMfaFactor
 
 _logger = logging.getLogger("hocx.claude_access")
 
+# Connector (Plan 5): Listen höchstens 50, Antworten unter ca. 100 000 Zeichen
+CONNECTOR_BUDGET = Budget(response_chars=MAX_RESPONSE_CHARS, list_rows=MAX_LIST_LIMIT)
+
 
 @dataclass
-class Principal:
+class ConnectionPrincipal:
+    """Werkzeug-Kontext des Claude-Connectors (``context.ToolContext``, Kanal ``connector``)."""
+
     connection: ClaudeConnection
     owner: AppUser
     # Gekürzter Benutzer: nur Leserechte der Allowlist (Schritt 7)
@@ -63,10 +69,48 @@ class Principal:
     # Limit-Reservierungen dieses Aufrufs (Bilder/Originale), die der Executor zurückbucht, wenn
     # nichts ausgeliefert wird (limits.Reservation, 1.10.2)
     reservations: list = field(default_factory=list, repr=False, compare=False)
+    channel: str = field(default="connector", init=False)
 
     @property
     def tenant_id(self) -> int:
         return self.connection.tenant_id
+
+    @property
+    def limit_key(self) -> int:
+        """Mengenlimits je Verbindung (Redis-Schlüssel wie bis 1.16)."""
+        return self.connection.id
+
+    @property
+    def budget(self) -> Budget:
+        return CONNECTOR_BUDGET
+
+    @property
+    def language(self) -> str:
+        return self.owner.preferred_language or "de"
+
+    @property
+    def names_forced(self) -> bool:
+        return bool(self.caps.force_name_masking)
+
+    def tenant_allows(self, area: str) -> bool:
+        return area in self.caps.areas
+
+    def filters(self, area: str):
+        """Filter der Verbindung für ``area`` (None = Bereich nicht gewählt)."""
+        return getattr(self.config, area, None)
+
+    def masker(self, db: Session):
+        """Je Aufruf ein neuer Masker (Nummerierung «Person 1 …» je Antwort, wie bis 1.16)."""
+        from app.claude_access.masking import masker_for_tenant
+
+        return masker_for_tenant(db, self.tenant_id)
+
+    def self_description(self) -> dict[str, Any]:
+        return {"verein": self.tenant_name, "verbindung": self.connection.name,
+                "gueltig_bis": self.connection.expires_at.isoformat()}
+
+    def filter_summary(self, db: Session) -> dict[str, Any]:
+        return connections.summary(db, self.tenant_id, self.connection.config)
 
     @property
     def clearance(self):
@@ -78,7 +122,9 @@ class Principal:
         ``test_connector_cap_stays_internal``), bleibt es aus. Öffnen hiesse: Schalter der Organisation
         UND je Verbindung (Step-up, Hinweis auf Verarbeitung ausserhalb der EU), nur hier über eine
         eigene Obergrenze statt des Katalogwerts, dazu die RESTRICTIVE-Policies der Rolle
-        ``hocx_connector`` (Migrationen 1220, 1240) anpassen und die Sicherheitsseite nachführen -
+        ``hocx_connector`` (Migrationen 1220, 1240) anpassen und die Sicherheitsseite nachführen; der
+        KI-Assistent nutzt dieselbe Rolle als zweite Linie (``tool_db_role``, 1.17) und bräuchte dann
+        eine eigene Rolle -
         Finanzen und Personendaten bleiben auch dann ausgeschlossen (Allowlist)."""
         from app.services.content_access import clearance_for
 
@@ -111,6 +157,10 @@ class Principal:
         (fehlt der Bereich oder das Feld: an)."""
         filters = getattr(self.config, area, None)
         return self.caps.force_name_masking or filters is None or bool(getattr(filters, "mask_names", True))
+
+
+# Bis 1.16 hiess der Connector-Kontext ``Principal`` (Tests, Vorschau, Download-Links)
+Principal = ConnectionPrincipal
 
 
 def _account_ok(db: Session, owner: AppUser | None, connection: ClaudeConnection) -> bool:
@@ -247,7 +297,7 @@ class Emitted:
 
 
 # Nachprüfung je Bereich: liefert die Teilmenge der IDs, die der Filter erlaubt (sources/*)
-Verifier = Callable[[Session, Principal, list[uuid.UUID]], set[uuid.UUID]]
+Verifier = Callable[[Session, ToolContext, list[uuid.UUID]], set[uuid.UUID]]
 VERIFIERS: dict[str, Verifier] = {}
 
 
@@ -255,7 +305,7 @@ def register_verifier(area: str, verifier: Verifier) -> None:
     VERIFIERS[area] = verifier
 
 
-def emit(db: Session, principal: Principal, output: Output) -> Emitted:
+def emit(db: Session, principal: ToolContext, output: Output) -> Emitted:
     """Prüft jedes Objekt erneut gegen den Filter seines Bereichs, rahmt Inhalte, kürzt auf das
     Grössenlimit und zählt Text/Bilder gegen die Tageslimits. Wirft NotFound, wenn ein Objekt
     durch die Nachprüfung fällt (Programmfehler in einer Quelle - lieber nichts als zu viel)."""
@@ -287,17 +337,18 @@ def emit(db: Session, principal: Principal, output: Output) -> Emitted:
     if output.content_markdown is not None:
         parts += [f"----- BEGINN DATEN AUS HOCX [{frame}] -----", output.content_markdown, end_marker]
     text = "\n".join(parts)
-    if len(text) > MAX_RESPONSE_CHARS:
-        text = text[: MAX_RESPONSE_CHARS - 200] + "\n[… gekürzt: Antwort zu lang - bitte Abschnitt/offset nutzen]\n" + end_marker
+    max_chars = principal.budget.response_chars
+    if len(text) > max_chars:
+        text = text[: max_chars - 200] + "\n[… gekürzt: Antwort zu lang - bitte Abschnitt/offset nutzen]\n" + end_marker
     # Bilder/Originale zählen die Quellen schon vor dem Laden (sources.photos.reserve_images)
-    limits.consume(principal.connection.id, text_chars=len(text))
+    limits.consume(principal.limit_key, text_chars=len(text))
     image_bytes = sum(len(data) for data, _ in output.images)
     return Emitted(text=text, images=output.images, bytes_out=len(text.encode("utf-8")) + image_bytes,
                    object_ids=[public_id for _, public_id in output.items])
 
 
-def classification_allowed(db: Session, principal: Principal, area: str, ids: list[uuid.UUID]) -> set[uuid.UUID]:
-    """Teilmenge von ``ids`` höchstens auf der Stufe der Verbindung (K4). Unabhängig von den
+def classification_allowed(db: Session, principal: ToolContext, area: str, ids: list[uuid.UUID]) -> set[uuid.UUID]:
+    """Teilmenge von ``ids`` höchstens auf der Stufe des Kanals (K4; connector und assistant: «intern»). Unabhängig von den
     Quellen (die schon filtern) - eine zweite Prüfung jedes ausgegebenen Objekts in ``emit``.
     Pendenzen erben die Stufe ihres Protokolls, Abgaben die des Auftrags; Dateien und Fotos tragen
     ihre eigene. Unbekannter Bereich: nichts (fail closed)."""

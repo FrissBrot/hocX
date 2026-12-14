@@ -7,7 +7,8 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, StringConstraints
 
-from app.claude_access.policy import Output, Principal
+from app.claude_access.context import ToolContext
+from app.claude_access.policy import Output
 from app.claude_access.sources import protocols as source
 from app.claude_access.tools.common import Cursor, Limit, SearchText, next_cursor, offset_of, source_ref
 from app.claude_access.tools.registry import tool
@@ -32,7 +33,7 @@ class ProtocolsListInput(BaseModel):
 
 
 @tool(
-    name="protocols_list", title="hocX: Protokolle auflisten", area="protocols", permission=P.MEETINGS_READ,
+    name="protocols_list", group="protocols", channels=("connector", "assistant"), title="hocX: Protokolle auflisten", area="protocols", permission=P.MEETINGS_READ,
     input_model=ProtocolsListInput,
     description=(
         "Listet abgeschlossene Sitzungsprotokolle des Vereins, die diese Verbindung freigibt (neueste zuerst): "
@@ -40,13 +41,13 @@ class ProtocolsListInput(BaseModel):
         "Mit cursor aus next_cursor weiterblättern. Den Inhalt liefert protocol_get."
     ),
 )
-def protocols_list(db, principal: Principal, args: ProtocolsListInput) -> Output:
+def protocols_list(db, principal: ToolContext, args: ProtocolsListInput) -> Output:
     offset = offset_of(args.cursor)
     rows = source.list_protocols(
         db, principal, source.ListArgs(template_id=args.template_id, date_from=args.date_from, date_to=args.date_to, query=args.query),
         offset=offset, limit=args.limit,
     )
-    masker = source.masker(db, principal.tenant_id) if principal.mask_names else None
+    masker = principal.masker(db) if principal.mask_names_for("protocols") else None
     items = [
         {"id": str(protocol.public_id), "nummer": protocol.protocol_number,
          "titel": masker.mask(protocol.title) if masker and protocol.title else protocol.title,
@@ -68,7 +69,7 @@ class ProtocolGetInput(BaseModel):
 
 
 @tool(
-    name="protocol_get", title="hocX: Protokoll lesen", area="protocols", permission=P.MEETINGS_READ,
+    name="protocol_get", group="protocols", channels=("connector", "assistant"), title="hocX: Protokoll lesen", area="protocols", permission=P.MEETINGS_READ,
     input_model=ProtocolGetInput,
     description=(
         "Liefert ein abgeschlossenes Protokoll als Markdown (Traktanden, Texte, Beschlüsse, Pendenzen). "
@@ -77,13 +78,13 @@ class ProtocolGetInput(BaseModel):
         "Optional section: nur Traktanden, deren Titel diesen Text enthält (bei Namensmaskierung im maskierten Titel)."
     ),
 )
-def protocol_get(db, principal: Principal, args: ProtocolGetInput) -> Output:
+def protocol_get(db, principal: ToolContext, args: ProtocolGetInput) -> Output:
     protocol, template = source.get_protocol(db, principal, args.protocol_id)
     rendered = source.render_markdown(db, principal, protocol, template, section=args.section)
     return Output(
         data={"id": str(protocol.public_id), "nummer": protocol.protocol_number, "datum": protocol.protocol_date.isoformat(),
-              "vorlage": template, "namen_maskiert": principal.mask_names,
-              "quelle": _source(protocol, source.masker(db, principal.tenant_id) if principal.mask_names else None)},
+              "vorlage": template, "namen_maskiert": principal.mask_names_for("protocols"),
+              "quelle": _source(protocol, principal.masker(db) if principal.mask_names_for("protocols") else None)},
         area="protocols",
         items=[("protocols", protocol.public_id)] + [("photos", photo_id) for photo_id in rendered.photo_ids],
         content_markdown=rendered.markdown,

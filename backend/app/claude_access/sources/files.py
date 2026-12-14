@@ -22,7 +22,8 @@ from sqlalchemy.orm import Session
 
 from app.claude_access.config_schema import effective_file_sources
 from app.claude_access.constants import FILE_SOURCES
-from app.claude_access.policy import NotFound, Principal, ToolDenied, register_verifier
+from app.claude_access.context import ToolContext
+from app.claude_access.policy import NotFound, ToolDenied, register_verifier
 from app.models import Document, DocumentExtraction, DocumentFile, StoredFile
 from app.repositories.connector_scope import ConnectorPhotoScope
 
@@ -53,8 +54,8 @@ def _base_filters(db: Session, user) -> dict:
     }
 
 
-def _filters(db: Session, principal: Principal, args: SearchArgs) -> dict | None:
-    files = principal.config.files
+def _filters(db: Session, principal: ToolContext, args: SearchArgs) -> dict | None:
+    files = principal.filters("files")
     # 1.11: ohne Freigabe (einzelne Dateien oder «alle») zeigt der Bereich nichts
     if files is None or not files.has_release() or principal.area_denial("files") is not None:
         return None
@@ -86,7 +87,7 @@ def _filters(db: Session, principal: Principal, args: SearchArgs) -> dict | None
     }
 
 
-def search(db: Session, principal: Principal, args: SearchArgs, *, offset: int, limit: int) -> list:
+def search(db: Session, principal: ToolContext, args: SearchArgs, *, offset: int, limit: int) -> list:
     filters = _filters(db, principal, args)
     if filters is None:
         return []
@@ -95,7 +96,7 @@ def search(db: Session, principal: Principal, args: SearchArgs, *, offset: int, 
     )
 
 
-def count(db: Session, principal: Principal) -> int:
+def count(db: Session, principal: ToolContext) -> int:
     from app.repositories.file_repository import StoredFileRepository
 
     filters = _filters(db, principal, SearchArgs())
@@ -104,7 +105,7 @@ def count(db: Session, principal: Principal) -> int:
     return StoredFileRepository().count_tenant_files(db, principal.tenant_id, **filters)
 
 
-def verify(db: Session, principal: Principal, ids: list[uuid.UUID]) -> set[uuid.UUID]:
+def verify(db: Session, principal: ToolContext, ids: list[uuid.UUID]) -> set[uuid.UUID]:
     filters = _filters(db, principal, SearchArgs())
     if filters is None or not ids:
         return set()
@@ -128,7 +129,7 @@ def all_selectable(db: Session, user, file_ids: list[uuid.UUID], *, exclude_clou
     return {item.id for item in items} == set(unique)
 
 
-def get_file(db: Session, principal: Principal, file_id: uuid.UUID) -> StoredFile:
+def get_file(db: Session, principal: ToolContext, file_id: uuid.UUID) -> StoredFile:
     if file_id not in verify(db, principal, [file_id]):
         raise NotFound()
     stored_file = db.scalar(select(StoredFile).where(StoredFile.public_id == file_id, StoredFile.tenant_id == principal.tenant_id))
@@ -147,7 +148,7 @@ class FileText:
     ocr_applied: bool = False
 
 
-def text_of(db: Session, principal: Principal, stored_file: StoredFile) -> FileText:
+def text_of(db: Session, principal: ToolContext, stored_file: StoredFile) -> FileText:
     """Extrahierter Text der aktuellen Dokumentversion, deren Original diese Datei ist."""
     row = db.execute(
         select(DocumentFile.document_version_id)

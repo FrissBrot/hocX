@@ -7,9 +7,9 @@ from typing import Annotated
 from pydantic import BaseModel, ConfigDict, StringConstraints
 
 from app.core.swiss_date import swiss_today
-from app.claude_access.policy import Output, Principal
+from app.claude_access.context import ToolContext
+from app.claude_access.policy import Output
 from app.claude_access.sources import events as source
-from app.claude_access.sources import protocols as protocol_source
 from app.claude_access.tools.common import Cursor, Limit, SearchText, TagText, masked, next_cursor, offset_of, source_ref
 from app.claude_access.tools.registry import tool
 from app.core.permissions import P
@@ -58,7 +58,7 @@ def _event_item(event, masker, categories: dict[int, str]) -> dict:
 
 
 @tool(
-    name="events_list", title="hocX: Termine auflisten", area="events", permission=P.MEETINGS_READ, input_model=EventsListInput,
+    name="events_list", group="events", channels=("connector", "assistant"), title="hocX: Termine auflisten", area="events", permission=P.MEETINGS_READ, input_model=EventsListInput,
     description=(
         "Listet Termine des Vereins, die diese Verbindung freigibt, nach Datum aufsteigend: Datum, Zeit, Titel, Ort, "
         "Beschreibung, Programm, Tag, Kategorie, abgesagt, Anzahl Personen (ohne Namen). Ohne date_from/date_to: ab heute. "
@@ -66,7 +66,7 @@ def _event_item(event, masker, categories: dict[int, str]) -> dict:
         "category (Kategorie-Code), exclude_cancelled. Mit cursor aus next_cursor weiterblättern."
     ),
 )
-def events_list(db, principal: Principal, args: EventsListInput) -> Output:
+def events_list(db, principal: ToolContext, args: EventsListInput) -> Output:
     offset = offset_of(args.cursor)
     date_from = args.date_from if (args.date_from or args.date_to) else swiss_today()
     masked = principal.mask_names_for("events")
@@ -80,7 +80,7 @@ def events_list(db, principal: Principal, args: EventsListInput) -> Output:
                                        exclude_cancelled=args.exclude_cancelled),
         offset=offset, limit=args.limit,
     )
-    masker = protocol_source.masker(db, principal.tenant_id) if masked else None
+    masker = principal.masker(db) if masked else None
     categories = source.category_codes(db, {event.event_category_id for event in events})
 
     items = [_event_item(event, masker, categories) for event in events]

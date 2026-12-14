@@ -429,3 +429,15 @@ def test_nickname_rejects_invisible_characters_and_does_not_steal_names(db, org)
     masker = Masker.from_people([(1, "Anna", "Muster", "Anna Muster", "Beat"), (2, "Beat", "Keller", "Beat Keller", None)])
     masker.mask("Anna Muster")
     assert masker.mask("Beat Keller") == "Person 2"
+
+
+def test_assistant_masker_unmasks_nicknames_to_the_person(db, org):
+    from app.claude_access.masking import masker_for_tenant
+
+    routes.patch_my_contact(payload=PersonContactUpdate(nickname="Flamme"), db=db, user=org.anna_user)
+    masker = masker_for_tenant(db, org.tenant.id)
+    masked = masker.mask("Flamme leitet die Sitzung.")
+    assert "Flamme" not in masked
+    label = masked.split(" leitet")[0]
+    assert masker.person_for_label(label) == org.anna.id
+    assert org.anna.display_name in masker.unmask(masked)

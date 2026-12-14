@@ -127,6 +127,7 @@ CLASSIFICATION_CHANNEL_CAPS: dict[str, int | None] = {
     "app": None,
     "public": 0,
     "connector": 1,
+    "assistant": 1,
     "mail": 1,
     "feed": 1,
     "share": 1,

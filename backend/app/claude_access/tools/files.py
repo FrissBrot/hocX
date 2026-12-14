@@ -8,9 +8,9 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.claude_access.constants import FILE_TEXT_CHUNK
-from app.claude_access.policy import Output, Principal
+from app.claude_access.context import ToolContext
+from app.claude_access.policy import Output
 from app.claude_access.sources import files as source
-from app.claude_access.sources import protocols as protocol_source
 from app.claude_access.tools.common import Cursor, Limit, SearchText, TagText, next_cursor, offset_of
 from app.claude_access.tools.registry import tool
 from app.core.permissions import P
@@ -29,14 +29,14 @@ class FilesSearchInput(BaseModel):
 
 
 @tool(
-    name="files_search", title="hocX: Dateien suchen", area="files", permission=P.FILES_READ, input_model=FilesSearchInput,
+    name="files_search", group="files", channels=("connector", "assistant"), title="hocX: Dateien suchen", area="files", permission=P.FILES_READ, input_model=FilesSearchInput,
     description=(
         "Sucht Dokumente (keine Fotos) des Vereins, die diese Verbindung freigibt (neueste zuerst): ID, Name, Typ, Datum, "
         "Quelle, Tags. Filter: query (Dateiname; bei Namensmaskierung nicht verfügbar), tags (alle müssen passen), source, "
         "date_from/date_to. Den Text liefert file_get_text."
     ),
 )
-def files_search(db, principal: Principal, args: FilesSearchInput) -> Output:
+def files_search(db, principal: ToolContext, args: FilesSearchInput) -> Output:
     offset = offset_of(args.cursor)
     masked = principal.mask_names_for("files")
     # Mit Namensmaskierung keine Suche im (unmaskierten) Dateinamen: die Treffer verrieten sonst,
@@ -50,7 +50,7 @@ def files_search(db, principal: Principal, args: FilesSearchInput) -> Output:
                                          date_to=args.date_to),
         offset=offset, limit=args.limit,
     )
-    masker = protocol_source.masker(db, principal.tenant_id) if masked else None
+    masker = principal.masker(db) if masked else None
     result = [
         {"id": str(item.id), "name": masker.mask(item.original_name) if masker else item.original_name, "typ": item.mime_type,
          "datum": item.created_at.date().isoformat() if item.created_at else None, "quelle": item.source,
@@ -71,18 +71,18 @@ class FileTextInput(BaseModel):
 
 
 @tool(
-    name="file_get_text", title="hocX: Text einer Datei", area="files", permission=P.FILES_READ, input_model=FileTextInput,
+    name="file_get_text", group="files", channels=("connector", "assistant"), title="hocX: Text einer Datei", area="files", permission=P.FILES_READ, input_model=FileTextInput,
     description=(
         "Liefert den extrahierten Text eines Dokuments (PDF, Word, Excel …), höchstens 50 000 Zeichen je Aufruf; mit offset "
         "weiterlesen (next_offset). Namen je nach Verbindung maskiert. Ohne Text (z. B. gescanntes PDF ohne Texterkennung) "
         "kommt nur der Status. Die Originaldatei selbst ist nie abrufbar."
     ),
 )
-def file_get_text(db, principal: Principal, args: FileTextInput) -> Output:
+def file_get_text(db, principal: ToolContext, args: FileTextInput) -> Output:
     stored_file = source.get_file(db, principal, args.file_id)
     source.ensure_text_allowed(stored_file)
     extracted = source.text_of(db, principal, stored_file)
-    masker = protocol_source.masker(db, principal.tenant_id) if principal.mask_names_for("files") else None
+    masker = principal.masker(db) if principal.mask_names_for("files") else None
     name = masker.mask(stored_file.original_name) if masker else stored_file.original_name
     data = {"id": str(args.file_id), "name": name, "status": extracted.status, "zeichen_gesamt": extracted.total_chars,
             "namen_maskiert": masker is not None}
