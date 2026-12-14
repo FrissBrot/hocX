@@ -128,6 +128,22 @@
       "measured": "Gemessene Credits",
       "cost": "Einkauf",
       "chf": "CHF {value, number}"
+    },
+    "cap": {
+      "title": "Kostendeckel je Organisation",
+      "intro": "Obergrenze für den Einkauf einer Organisation je Monat (intern gemessen, Gratis-Hilfe zählt mit). Ist sie erreicht, pausiert der Assistent nur für diese Organisation bis Monatsende. Standard am Abo; hier eine Abweichung je Organisation.",
+      "tenant": "Organisation",
+      "amount": "Deckel (CHF je Monat)",
+      "amountHelp": "Leer = kein Deckel für diese Organisation.",
+      "save": "Abweichung speichern",
+      "cap": "Deckel",
+      "planCap": "Standard Abo",
+      "status": "Stand",
+      "reached": "erreicht",
+      "ok": "offen",
+      "reset": "Abo-Standard",
+      "none": "keiner",
+      "empty": "Keine Organisation mit eigenem Deckel."
     }
   }
 }

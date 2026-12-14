@@ -6,7 +6,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1076 (Plattform-Admin: 251)
+- Routen gesamt: 1077 (Plattform-Admin: 252)
 - Mandanten-Routen mit Rechteprüfung: 678
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 138
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 9

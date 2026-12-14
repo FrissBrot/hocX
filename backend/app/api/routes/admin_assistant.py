@@ -25,7 +25,7 @@ from app.core.admin_step_up import require_step_up
 from app.core.config import settings
 from app.core.db import get_db
 from app.core.rate_limit import enforce_rate_limit
-from app.models import Tenant
+from app.models import AssistantTenant, Tenant
 from app.services.audit_service import AuditService
 
 router = APIRouter(dependencies=[Depends(get_current_admin)])
@@ -44,6 +44,16 @@ class PlatformUpdate(BaseModel):
     # Pflichtfelder: ein Client ohne diese Felder darf das Budget nicht still löschen
     monthly_budget_chf: int | None = Field(ge=0, le=1_000_000)
     help_per_day: int = Field(ge=1, le=500)
+
+
+class CostCapUpdate(BaseModel):
+    """1605: Kostendeckel einer Organisation. ``override`` = False: Standard des Abos gilt."""
+
+    model_config = ConfigDict(extra="forbid")
+    tenant_id: uuid.UUID
+    override: bool
+    # Rappen Einkauf je Monat; None = kein Deckel (nur mit override)
+    cost_cap_rp: int | None = Field(default=None, ge=0, le=10_000_000)
 
 
 class PilotUpdate(BaseModel):
@@ -88,6 +98,7 @@ def _read(db: Session) -> dict:
         "help_per_day": platform.help_per_day,
         "budget": _budget(db, platform),
         "usage_month": metrics.usage_month(db, month=credits.month_of(now)),
+        "cost_caps": metrics.cost_caps(db, month=credits.month_of(now)),
         "metrics": metrics.overview(db, now=now),
         "outcomes_30d": metrics.outcomes(db, since=month_ago),
         "areas_30d": metrics.areas(db, since=month_ago),
@@ -129,6 +140,22 @@ def put_assistant_pilot(payload: PilotUpdate, db: Session = Depends(get_db), adm
     settings_service.set_tenant_pilot(db, tenant_id, payload.pilot)
     audit.log(db, action="assistant.pilot_updated", actor_email=admin.email, tenant_id=tenant_id, entity_type="assistant_tenant",
               details={"pilot": payload.pilot})
+    db.commit()
+    return _read(db)
+
+
+@router.put("/assistant/cost-cap", dependencies=[Depends(require_step_up("platform-settings"))])
+def put_assistant_cost_cap(payload: CostCapUpdate, db: Session = Depends(get_db), admin: CurrentAdmin = Depends(require_admin_owner)):
+    """Kostendeckel je Organisation (Konsole, Owner, frische Bestätigung), mit Audit."""
+    tenant_id = db.scalar(select(Tenant.id).where(Tenant.public_id == payload.tenant_id))
+    if tenant_id is None:
+        raise HTTPException(status_code=404, detail={"code": "not_found", "message": "Nicht gefunden.", "params": {}})
+    previous = credits.cost_cap_rp(db, tenant_id)
+    previous_override = bool(db.scalar(select(AssistantTenant.cost_cap_override).where(AssistantTenant.tenant_id == tenant_id)))
+    settings_service.set_tenant_cost_cap(db, tenant_id, override=payload.override, cost_cap_rp=payload.cost_cap_rp)
+    audit.log(db, action="assistant.cost_cap_updated", actor_email=admin.email, tenant_id=tenant_id, entity_type="assistant_tenant",
+              details={"override": payload.override, "cost_cap_rp": payload.cost_cap_rp if payload.override else None,
+                       "previous_rp": previous, "previous_override": previous_override})
     db.commit()
     return _read(db)
 

@@ -25,11 +25,13 @@ let nextKey = 1;
 
 const EXAMPLES = ["0", "1", "2", "3"] as const;
 
-function errorKey(error: unknown): "busy" | "rateLimited" | "quotaExhausted" | "tooLong" | "unavailable" | "provider" | "generic" {
+function errorKey(error: unknown): "busy" | "rateLimited" | "quotaExhausted" | "costCap" | "tooLong" | "unavailable" | "provider" | "generic" {
   if (!(error instanceof ApiError)) return "generic";
-  const code = (error.detail as { code?: string } | undefined)?.code;
+  const detail = error.detail as { code?: string; params?: { reason?: string } } | undefined;
+  const code = detail?.code;
   if (code === "assistant_busy") return "busy";
-  if (code === "assistant_quota_exhausted") return "quotaExhausted";
+  // 1605: Monatsgrenze der Organisation (Kostendeckel) statt Tageslimit der Person
+  if (code === "assistant_quota_exhausted") return detail?.params?.reason === "cost_cap" ? "costCap" : "quotaExhausted";
   if (error.status === 429) return "rateLimited";
   if (code === "assistant_question_too_long") return "tooLong";
   if (code === "assistant_unavailable") return "unavailable";

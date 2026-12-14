@@ -91,7 +91,9 @@ function TenantAssistantUsage({ settings }: { settings: AssistantTenantSettings 
   return (
     <section className="section-stack" aria-labelledby="assistant-usage-title">
       <h2 id="assistant-usage-title" className="section-title">{t("title", { month: monthLabel(usage.month) })}</h2>
-      {usage.quota === 0 ? (
+      {usage.limit_reached ? (
+        <StatusBanner tone="warning" message={t("limitReached")} />
+      ) : usage.quota === 0 ? (
         <StatusBanner tone="info" message={t("noQuota", { limit: settings.help_per_day })} />
       ) : empty ? (
         <StatusBanner tone="warning" message={t("empty", { limit: settings.help_per_day })} />
