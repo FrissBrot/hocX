@@ -41,8 +41,11 @@ CONNECTOR_TOOLS = {
     "hocx_overview", "protocols_list", "protocol_get", "photos_search", "photos_list_albums", "photo_get_image", "photo_get_original",
     "photo_get_original_file", "todos_list", "events_list", "files_search", "file_get_text", "submissions_list", "submission_get",
     "submission_file_get", "hocx_whoami", "todo_stats",
+    # 1.17, Paket W: Volltext und Zahlen auch für den Connector
+    "protocol_search", "file_text_search", "attendance_stats", "stats_overview",
 }
-ASSISTANT_TOOLS = {"protocols_list", "protocol_get", "todos_list", "todo_stats", "events_list", "files_search", "file_get_text"}
+ASSISTANT_TOOLS = {"protocols_list", "protocol_get", "todos_list", "todo_stats", "events_list", "files_search", "file_get_text",
+                   "protocol_search", "file_text_search", "attendance_stats", "stats_overview", "lists_search", "list_get"}
 # Attribute, die nur der Connector-Principal hat - Werkzeuge und Quellen nutzen den ToolContext
 FORBIDDEN_ATTRIBUTES = {"connection", "config", "caps", "owner", "mask_names"}
 

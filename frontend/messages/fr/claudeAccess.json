@@ -472,7 +472,11 @@
       "submission_get": "Voir une remise",
       "submission_file_get": "Charger un fichier de remise",
       "hocx_whoami": "Expliquer la visibilité",
-      "todo_stats": "Compter les tâches"
+      "todo_stats": "Compter les tâches",
+      "protocol_search": "Rechercher dans les procès-verbaux",
+      "file_text_search": "Rechercher dans le texte des fichiers",
+      "attendance_stats": "Compter les présences",
+      "stats_overview": "Statistiques des procès-verbaux"
     },
     "loadMore": "Charger les plus anciens",
     "outcomeWithReason": "{outcome} : {reason}",

@@ -62,6 +62,10 @@ def _phone_intl(match: re.Match[str]) -> str:
     return PHONE_PLACEHOLDER if 8 <= digits <= 15 else match.group(0)
 
 
+def _fold_accents(value: str) -> str:
+    return "".join(char for char in unicodedata.normalize("NFKD", value or "") if not unicodedata.combining(char)).casefold()
+
+
 def _nfc(value: str) -> str:
     return unicodedata.normalize("NFC", value)
 
@@ -165,6 +169,12 @@ class Masker:
         if self._pattern is None:
             return text
         return self._pattern.sub(lambda match: self.label(self._person_for(match.group(0))), text)
+
+    def is_name_fragment(self, word: str) -> bool:
+        """``word`` steckt (ohne Gross/klein und Akzente) in einem bekannten Namen - für Suchwörter mit
+        Namensmaskierung (Paket W): sonst liesse sich ein Teil eines Namens einer Nummer zuordnen."""
+        folded = _fold_accents(word)
+        return bool(folded) and any(folded in _fold_accents(key) for key in self._keys)
 
     def person_for_label(self, label: str | None) -> int | None:
         """Personen-ID zu einem Platzhalter, den dieser Masker vergeben hat («Person 3»), sonst None.

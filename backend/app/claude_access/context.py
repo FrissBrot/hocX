@@ -26,6 +26,8 @@ if TYPE_CHECKING:
     from app.services.content_access import Clearance
 
 ToolChannel = Literal["connector", "assistant"]
+# Rechte, die nur als Lesenachweis gelten (siehe ToolContext.read_proofs)
+READ_PROOF_PERMISSIONS: frozenset[str] = frozenset({"meetings.edit"})
 TOOL_CHANNELS: tuple[str, ...] = ("connector", "assistant")
 
 
@@ -47,6 +49,11 @@ class ToolContext(Protocol):
     blocked_reason: str | None
     # Limit-Reservierungen dieses Aufrufs (Bilder/Originale), die der Executor zurückbucht
     reservations: list
+    # Lesenachweise (1.17, Paket W): Rechte der vollen Rolle, die ein Werkzeug als Leserecht verlangt,
+    # die aber nie in den gekürzten Benutzer kommen (sonst wirkten sie auf Leseregeln der App) -
+    # heute nur ``meetings.edit`` für Listen (die App zeigt Listen nur damit). ``executor.run_tool``
+    # prüft ``READ_PROOF_PERMISSIONS`` hier statt am gekürzten Benutzer.
+    read_proofs: frozenset[str]
 
     @property
     def tenant_id(self) -> int: ...
