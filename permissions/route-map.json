@@ -4311,6 +4311,33 @@
         "access.manage"
       ]
     },
+    "GET /api/participants/{participant_id}/contact": {
+      "handler": "person_contacts.get_participant_contact",
+      "requires": [
+        "participants.contact_details"
+      ]
+    },
+    "PATCH /api/participants/{participant_id}/contact": {
+      "handler": "person_contacts.patch_participant_contact",
+      "requires": [
+        "participants.contact_details",
+        "participants.manage"
+      ]
+    },
+    "POST /api/participants/{participant_id}/contact/erase": {
+      "handler": "person_contacts.erase_participant_contact_field",
+      "requires": [
+        "participants.contact_details",
+        "participants.manage"
+      ]
+    },
+    "GET /api/participants/{participant_id}/contact/history": {
+      "handler": "person_contacts.get_participant_contact_history",
+      "requires": [
+        "participants.contact_details",
+        "participants.manage"
+      ]
+    },
     "DELETE /api/participants/{participant_id}/email-change": {
       "handler": "participants.cancel_participant_email_change",
       "requires": [
@@ -6837,6 +6864,22 @@
     "PATCH /api/users/me": {
       "handler": "users.patch_me",
       "note": "eigenes Konto"
+    },
+    "GET /api/users/me/contact": {
+      "handler": "person_contacts.get_my_contact",
+      "note": "eigene Kontaktdaten (1.17): Route ohne Personen-ID, nur das angemeldete Konto"
+    },
+    "PATCH /api/users/me/contact": {
+      "handler": "person_contacts.patch_my_contact",
+      "note": "eigene Kontaktdaten ändern (1.17, Selbstbearbeitung): nur das angemeldete Konto, Verlauf und Audit"
+    },
+    "POST /api/users/me/contact/erase": {
+      "handler": "person_contacts.erase_my_contact_field",
+      "note": "eigenen Wert samt Verlauf entfernen (1.17, Löschbegehren): nur das angemeldete Konto"
+    },
+    "GET /api/users/me/contact/history": {
+      "handler": "person_contacts.get_my_contact_history",
+      "note": "eigener Verlauf der Kontaktdaten (1.17): nur das angemeldete Konto"
     },
     "GET /api/users/me/dashboard": {
       "handler": "dashboard.get_my_dashboard_layout",

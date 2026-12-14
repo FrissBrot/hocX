@@ -15,7 +15,10 @@ der Platzhalter wieder ein, die DIESER Masker vergeben hat (nur «Person n», Ko
 ersetzt); ``person_for_label`` löst «Person 3» aus einem Werkzeugargument in die Personen-ID auf. Der
 Assistent nutzt dafür einen Masker je Frage (Nummerierung über alle Werkzeugaufrufe stabil).
 
-Grenze (muss die Oberfläche so sagen): Spitznamen, Abkürzungen, Namen von Personen ausserhalb der
+Erfasste Übernamen (``app_user.nickname``, 1.17) zählen als Name der Person und werden ebenfalls
+ersetzt («Flamme» → «Person 3»); ``unmask`` setzt dafür den Namen der Person ein.
+
+Grenze (muss die Oberfläche so sagen): nicht erfasste Spitznamen, Abkürzungen, Namen von Personen ausserhalb der
 Mitgliederliste und Namen in Bildern bleiben stehen; Kontaktangaben in ungewöhnlicher Schreibweise
 (z. B. «anna at beispiel punkt ch», Nummern in Worten) ebenfalls.
 """
@@ -98,11 +101,16 @@ class Masker:
     _names: dict[int, str] = field(default_factory=dict)
 
     @classmethod
-    def from_people(cls, people: list[tuple[int, str | None, str | None, str | None]]) -> "Masker":
-        """``people``: (id, first_name, last_name, display_name)."""
+    def from_people(cls, people: list[tuple]) -> "Masker":
+        """``people``: (id, first_name, last_name, display_name) oder zusätzlich nickname (Übername)."""
         masker = cls()
         variants: dict[str, int] = {}
-        for person_id, first, last, display in people:
+        nicknames: list[tuple[str, int]] = []
+        for person in people:
+            person_id, first, last, display = person[:4]
+            nickname = (_nfc(person[4] or "")).strip() if len(person) > 4 else ""
+            if len(nickname) >= MIN_PART_LENGTH:
+                nicknames.append((nickname, person_id))
             # NFC: «ü» als ein Zeichen oder als «u» plus Trema (macOS, Zwischenablage) ist derselbe Name
             first, last, display = (_nfc(first or "")).strip(), (_nfc(last or "")).strip(), (_nfc(display or "")).strip()
             name = display or f"{first} {last}".strip()
@@ -114,6 +122,10 @@ class Masker:
             for part in (first, last):
                 if len(part) >= MIN_PART_LENGTH:
                     _add_variant(variants, part, person_id)
+        # Übernamen erst nach allen echten Namen: ein Übername gleich dem Namen einer anderen Person
+        # übernimmt deren Schlüssel nicht (setdefault)
+        for nickname, person_id in nicknames:
+            _add_variant(variants, nickname, person_id)
         masker._keys = variants
         if variants:
             alternatives = sorted(variants, key=len, reverse=True)
@@ -184,10 +196,13 @@ _LABEL_IN_TEXT = re.compile(r"(?<![^\W_])" + GENERIC_LABEL + r" (\d{1,6})(?![\d]
 
 
 def masker_for_tenant(db, tenant_id: int) -> Masker:
-    """Masker mit allen Konten des Mandanten (Anzeigename, Vor- und Nachname)."""
+    """Masker mit allen Konten des Mandanten (Anzeigename, Vor- und Nachname, Übername)."""
     from sqlalchemy import select
 
     from app.models import AppUser
 
-    rows = db.execute(select(AppUser.id, AppUser.first_name, AppUser.last_name, AppUser.display_name).where(AppUser.tenant_id == tenant_id)).all()
-    return Masker.from_people([(row.id, row.first_name, row.last_name, row.display_name) for row in rows])
+    rows = db.execute(
+        select(AppUser.id, AppUser.first_name, AppUser.last_name, AppUser.display_name, AppUser.nickname).where(AppUser.tenant_id == tenant_id)
+    ).all()
+    # Übernamen (1.17) werden wie Namen ersetzt
+    return Masker.from_people([(row.id, row.first_name, row.last_name, row.display_name, row.nickname) for row in rows])

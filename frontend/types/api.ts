@@ -2211,6 +2211,8 @@ export type ParticipantSummary = {
   updated_at: string;
   /** Nur Mitgliederliste/Personenseite: Login aktiv, eingeladen oder keiner */
   login_status?: "active" | "invited" | "none";
+  /** Übername (1.17), für alle mit participants.read sichtbar */
+  nickname?: string | null;
   // Letzte erfolgreiche Anmeldung; nur mit access.manage
   last_login_at?: string | null;
   /** Neue Login-Adresse wartet auf Bestätigung per Link (1.10), nur für Verwaltende */

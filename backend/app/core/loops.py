@@ -584,6 +584,15 @@ async def publication_consistency_loop() -> None:
     await run_advisory_locked_loop(name="publication_consistency", interval_seconds=24 * 60 * 60, task=publication.run_consistency_job)
 
 
+async def contact_history_purge_loop() -> None:
+    """Verlauf der Kontaktdaten (1.17, P1, services/person_contact_service.py): täglich Verlaufszeilen
+    älter als die Frist der Organisation löschen. Ab Werk ist keine Frist gesetzt (unbegrenzt), dann
+    tut der Lauf nichts; der letzte Stand der Kontaktdaten bleibt immer."""
+    from app.services import person_contact_service
+
+    await run_advisory_locked_loop(name="contact_history_purge", interval_seconds=24 * 60 * 60, task=person_contact_service.run_purge_job)
+
+
 async def assistant_cleanup_loop() -> None:
     """KI-Assistent (1.16): Zeilen ohne Inhalt (assistant_question) nach 90 Tagen löschen."""
     from app.assistant import cleanup
@@ -714,6 +723,7 @@ BACKEND_LOOPS: tuple[LoopFactory, ...] = (
     claude_access_cleanup_loop,
     assistant_cleanup_loop,
     assistant_credits_loop,
+    contact_history_purge_loop,
     photo_display_cache_cleanup_loop,
 )
 

@@ -187,6 +187,9 @@ BACKGROUND_LOCK_IDS: dict[str, int] = {
     # Veröffentlichung folgt dem Zusammenhang (1.17, K9-O1, Migration 1430, services/publication.py):
     # nächtliche Prüfung aller Veröffentlichungen. 202601430 nach der Migrationsnummer.
     "publication_consistency": 202601430,
+    # Verlauf der Kontaktdaten (1.17, P1, Migration 1500, services/person_contact_service.py): alte
+    # Verlaufszeilen nach der Frist der Organisation löschen (nur mit gesetzter Frist). 202601500 nach der Migrationsnummer.
+    "contact_history_purge": 202601500,
 }
 
 # Lock-IDs anderer Dienste auf derselben Datenbank - Advisory Locks gelten datenbankweit, nicht

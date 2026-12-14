@@ -157,7 +157,7 @@ from app.services.tenant_transfer_common import (
     replace_public_ids,
 )
 
-SUPPORTED_FORMAT_VERSIONS = {2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13}  # 13: Anwesenheit pro Termin; 12: Kreise aus Listen (circle_source); 11: Kreise/Lesekreise; 10: Listen-Spalten (list_column, values_json; ältere über den v1-Adapter); 9: Rollen je Mandant (RBAC); 8: Baustein-Bibliothek (ältere Archive: is_library = TRUE); 7: Document Studio; 6: Dokumentenregister; 5: Dokument-Engine (Hausstile statt Dokumentvorlagen)  # 2: separate user_tenant_role table; 3: role on app_user
+SUPPORTED_FORMAT_VERSIONS = {2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14}  # 14: Kontaktdaten; 13: Anwesenheit pro Termin; 12: Kreise aus Listen (circle_source); 11: Kreise/Lesekreise; 10: Listen-Spalten (list_column, values_json; ältere über den v1-Adapter); 9: Rollen je Mandant (RBAC); 8: Baustein-Bibliothek (ältere Archive: is_library = TRUE); 7: Document Studio; 6: Dokumentenregister; 5: Dokument-Engine (Hausstile statt Dokumentvorlagen)  # 2: separate user_tenant_role table; 3: role on app_user
 
 # Zip-bomb guard, same idea as file_service.py's MAX_ZIP_ENTRIES/MAX_ZIP_TOTAL_BYTES for the
 # word-import ZIP upload, just scaled up: a full-tenant export can legitimately contain many
@@ -466,6 +466,7 @@ class TenantImportService:
         self._import_roles(new_tenant.id)
         self._import_app_users(new_tenant.id)
         self._import_user_mfa_factors()
+        self._import_person_contacts(new_tenant.id)
         self._import_tenant_domains(new_tenant.id)
         self._import_tenant_settings(new_tenant.id)
         self._import_calendar_feeds(new_tenant.id)
@@ -878,6 +879,40 @@ class TenantImportService:
             self.user_cache.set_id(str(row.get("public_id")), new_user.id)
             if self.format_version < 4:
                 self.user_cache.set_id(email, new_user.id)
+        self.db.commit()
+
+    def _import_person_contacts(self, new_tenant_id: int) -> None:
+        """Kontaktdaten und Verlauf (1.17, ab Format 14). Nur für Personen, die dieser Import selbst
+        angelegt hat - ein Verweis auf ein Konto eines anderen Mandanten wird nie aufgelöst."""
+        from app.models import PersonContact, PersonContactChange
+        from app.services.person_contact_service import ALL_FIELDS, CONTACT_FIELDS, SOURCES
+
+        own_ids = set(self._user_id_map.values())
+
+        def person(reference: str | None) -> int | None:
+            user_id = self.user_cache.id_for(reference)
+            return user_id if user_id in own_ids else None
+
+        for row in self._t("person_contact"):
+            user_id = person(row.get("user_id"))
+            if user_id is None:
+                continue
+            values = {
+                field: coerce_value(PersonContact.__table__.c[field], row.get(field)) for field in CONTACT_FIELDS if row.get(field) is not None
+            }
+            self.db.add(PersonContact(tenant_id=new_tenant_id, user_id=user_id, updated_by=person(row.get("updated_by")), **values))
+        for row in self._t("person_contact_change"):
+            user_id = person(row.get("user_id"))
+            # Unbekannte Felder/Quellen (fremdes oder beschädigtes Archiv) überspringen statt den Import abzubrechen
+            if user_id is None or row.get("field") not in ALL_FIELDS or (row.get("source") or "import") not in SOURCES:
+                continue
+            extra = {}
+            if row.get("changed_at") is not None:
+                extra["changed_at"] = coerce_value(PersonContactChange.__table__.c.changed_at, row["changed_at"])
+            self.db.add(PersonContactChange(
+                tenant_id=new_tenant_id, user_id=user_id, field=row["field"], old_value=row.get("old_value"),
+                new_value=row.get("new_value"), actor_id=person(row.get("actor_id")), source=row.get("source") or "import", **extra,
+            ))
         self.db.commit()
 
     def _import_participants(self, tenant_id: int) -> dict[int, int]:

@@ -23,14 +23,14 @@ Plan: audit-reports/plans/release-1.17/ki-assistent-A2-B-PRUEFUNG.md (Abschnitt 
 Mandantentabellen: tenant_id NOT NULL, FK ON DELETE CASCADE, RLS-Policy (SECURITY-RULES §2.1).
 
 Revision ID: 1600_assistant_credits
-Revises: 1590_assistant_tool_role
+Revises: 1510_contact_details_permission
 Create Date: 2026-12-14
 """
 
 from alembic import op
 
 revision = "1600_assistant_credits"
-down_revision = "1590_assistant_tool_role"
+down_revision = "1510_contact_details_permission"
 branch_labels = None
 depends_on = None
 

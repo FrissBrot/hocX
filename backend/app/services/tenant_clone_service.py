@@ -835,7 +835,20 @@ class TenantCloneService:
             db.flush()
             id_map[row.id] = new_row.id
         db.commit()
+        self._clone_person_contacts(db, source_tenant_id, new_tenant_id, participant_map=id_map)
         return id_map
+
+    def _clone_person_contacts(self, db: Session, source_tenant_id: int, new_tenant_id: int, *, participant_map: dict[int, int]) -> None:
+        """Kontaktdaten (1.17): nur der aktuelle Stand, nie der Verlauf mit alten Werten (der Klon ist
+        eine neue Organisation, kein Umzug; Übername reist mit app_user)."""
+        from app.models import PersonContact
+
+        for row in db.scalars(select(PersonContact).where(PersonContact.tenant_id == source_tenant_id)).all():
+            new_user_id = participant_map.get(row.user_id)
+            if new_user_id is None:
+                continue
+            db.add(_copy_row(row, {"tenant_id": new_tenant_id, "user_id": new_user_id, "updated_by": None}))
+        db.commit()
 
     def _clone_events(
         self, db: Session, source_tenant_id: int, new_tenant_id: int, *, group_map: dict[int, int], participant_map: dict[int, int]

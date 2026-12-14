@@ -2567,6 +2567,55 @@
       ]
     },
     {
+      "id": "MT-D-CONTACT-DETAILS",
+      "section": "mandanten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Adresse, Telefon und Geburtsdatum der Mitglieder liegen getrennt von den übrigen Personendaten. Andere Personen sehen sie nur mit einem eigenen Recht, das den zweiten Faktor verlangt und ab Werk nur die Administration hat; jede Person sieht und ändert ihre eigenen Angaben selbst. Jede Änderung steht mit dem alten Wert im Verlauf und im Audit-Log (dort ohne Werte), die Claude-Verbindung und die Abgabebox haben keinen Zugriff darauf, und erfasste Übernamen werden bei der Namensmaskierung ersetzt",
+        "en": "Members' address, phone and date of birth are stored separately from other personal data. Other people see them only with a dedicated permission that requires the second factor and that, by default, only administrators have; every person sees and changes their own details themselves. Every change is kept with the old value in the history and in the audit log (there without values), the Claude connection and the submission box have no access to them, and recorded nicknames are replaced when names are masked",
+        "fr": "L’adresse, le téléphone et la date de naissance des membres sont stockés séparément des autres données personnelles. Les autres personnes ne les voient qu’avec une autorisation propre qui exige le deuxième facteur et que seule l’administration possède par défaut ; chaque personne voit et modifie elle-même ses propres données. Chaque modification est conservée avec l’ancienne valeur dans l’historique et dans le journal d’audit (là sans valeurs), la connexion Claude et la boîte de dépôt n’y ont pas accès, et les surnoms enregistrés sont remplacés lors du masquage des noms",
+        "it": "Indirizzo, telefono e data di nascita dei membri sono salvati separatamente dagli altri dati personali. Le altre persone li vedono solo con un’autorizzazione propria che richiede il secondo fattore e che di default ha solo l’amministrazione; ogni persona vede e modifica da sé i propri dati. Ogni modifica resta con il valore precedente nello storico e nel registro di audit (lì senza valori), la connessione Claude e la casella di consegna non vi hanno accesso, e i soprannomi registrati vengono sostituiti nel mascheramento dei nomi"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/services/person_contact_service.py",
+          "symbol": "def require_contact_details"
+        },
+        {
+          "type": "code",
+          "path": "backend/alembic/versions/1500_person_contact.py",
+          "symbol": "REVOKE ALL"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_person_contact.py",
+          "test": "test_reading_needs_the_right_and_mfa_proof"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_person_contact.py",
+          "test": "test_self_service_changes_and_sees_only_own_data"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_person_contact.py",
+          "test": "test_update_normalizes_writes_history_and_audits_without_values"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_person_contact.py",
+          "test": "test_other_database_roles_have_no_access"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_person_contact.py",
+          "test": "test_masking_replaces_recorded_nicknames"
+        }
+      ]
+    },
+    {
       "id": "MT-D-READING-CIRCLE-SOURCES",
       "section": "mandanten",
       "slot": "detail",
