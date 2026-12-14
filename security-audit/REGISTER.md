@@ -31,8 +31,8 @@ Massnahmen. Sie sind mit 1.9.1 umgesetzt (Zweige `fix/sec-1.9.1-*`, zusammengef�
 
 | Status | Anzahl |
 |---|---|
-| umgesetzt | 52 |
-| teilweise | 16 |
+| umgesetzt | 53 |
+| teilweise | 15 |
 | geplant | 8 |
 | akzeptiert | 8 |
 | offen | 18 |
@@ -50,7 +50,7 @@ prüft die Zahlen in der CI (die Sicherheitsseite der Website zeigt sie).
 | A-02 | P2 | Kein Start-Check, dass die Laufzeit als `hocx_app` läuft | Q4 | umgesetzt (1.6.2) | – | CHANGELOG 1.6.2 «Start-Check der Datenbankrolle (A-02)», c7fbf445 |
 | A-03 | P2 | RLS ohne gebundenen Mandanten offen (fail-open) | M8 (Etappen a/b), M15 (c) | umgesetzt (1.14) | Etappen a/b 1.9.1, Messphase 1.12.1, Etappe c 1.14 | Etappen a/b: CHANGELOG [1.9.1] «Ausdrücklicher Systemkontext»; Messphase: `app/core/rls_unscoped_monitor.py` (0701, CHANGELOG 1.12.1); Etappe c «kein Kontext = keine Zeilen»: Migration `backend/alembic/versions/0900_rls_fail_closed.py` (Systemzweig nur `hocx_app`/`hocx_connector` per `session_user`, Schalter `rls_enforcement` nur Eigentümer, `admin_cli rls-mode`, Änderungen per Trigger auditiert, Warnung auf /admin/system; Security-Review 1.14: `app.tenant_id` nur für App/Connector/Foto-Worker, Mandantenzeile nur mit Beziehung, `hocx_tenant_card`, `audit_insert` eingeschränkt), Tests `backend/tests/test_rls_fail_closed.py`, `backend/tests/test_migration_0900_rls_fail_closed.py`, CI `backend-rls` unter enforce, RUNBOOK 37, `changelog.d/rls-fail-closed.md` |
 | B-01 | P2 | Admin-API akzeptiert Origin der Hauptdomain | Q5 | umgesetzt (1.6.2) | – | CHANGELOG 1.6.2 (B-01), 4b15ed46 |
-| B-02 | P2 | Ersteinrichtung des Passkeys für Admin-Konten noch nicht vollständig abgesichert | Q6, M11 | teilweise (1.6.2, 1.9.1) – Rest: Ersteinrichtung weiter absichern | Rest: 1.16 (verschoben im Release 1.14; davor Versionsplan 1.9.0, M11); verschoben im Release 1.15; 1.17 (verschoben im Release 1.16) | CHANGELOG 1.6.2 (B-02) und [1.9.1] |
+| B-02 | P2 | Ersteinrichtung des Passkeys für Admin-Konten weiter absichern | Q6, M11 | umgesetzt (1.17); Teile 1.6.2 (Systemcheck) und 1.9.1 (Frist) | – | Systemcheck: CHANGELOG 1.6.2 (B-02); Frist: CHANGELOG [1.9.1]; 1.17: `backend/app/services/admin_auth_service.py` (`complete_login_passkey_setup`), `backend/app/services/mfa_service.py` (`complete_login_passkey_registration`, `complete_login_totp_enrollment`), `backend/tests/test_passkey_first_setup_hardening.py` |
 | C-01 | P2 | Dokument-Worker ohne Netzabschottung | M2 | umgesetzt (1.9.1) | Versionsplan 1.8.1 | CHANGELOG [1.9.1] «Netze getrennt» (`parser-egress` intern) und «Landlock für den document-worker» |
 | C-02 | P2 | Kein einheitliches Pixel-Limit (auch Abgabebox) | M3 | umgesetzt (1.9.1) | Versionsplan 1.8.1 | CHANGELOG [1.9.1] «Einheitliches Pixel-Limit (80 MP)» (`app/core/image_limits.py`, Abgabebox, Foto-Worker) |
 | D-01 | P2 | Keine Erkennung von Autorisierungs-/Enumerationsmustern nach der Anmeldung | M10 | teilweise (1.9.1) – Rest: weitere Erkennungsregeln | Rest: 1.16 (verschoben im Release 1.14, Umfang); 1.17 (verschoben im Release 1.16) | CHANGELOG [1.9.1] |
