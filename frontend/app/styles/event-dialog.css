@@ -105,6 +105,7 @@ a.event-special-field-tag:hover { background: var(--accent-soft); color: var(--a
 .event-dialog .tabs-list {
   padding-inline: var(--space-5);
   overflow-x: auto;
+  scrollbar-width: none;
 }
 
 .event-dialog .tabs-trigger {
@@ -113,7 +114,6 @@ a.event-special-field-tag:hover { background: var(--accent-soft); color: var(--a
 }
 
 .event-dialog .tabs-panel {
-  min-height: 540px; /* Dialog springt beim Reiterwechsel nicht */
   align-content: start;
 }
 
@@ -141,9 +141,6 @@ a.event-special-field-tag:hover { background: var(--accent-soft); color: var(--a
     overflow-y: auto;
   }
 
-  .event-dialog .event-dialog-overview {
-    min-height: 100%;
-  }
 }
 
 .event-dialog-head {
@@ -264,26 +261,114 @@ a.event-special-field-tag:hover { background: var(--accent-soft); color: var(--a
   color: var(--danger-fg);
 }
 
-/* Reiter Übersicht: zwei Spalten, rechts getönt mit Trennlinie */
-.event-dialog-overview {
-  display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr);
-  min-height: 540px;
+/* Kopf: Metazeile (Zeit, Standort gekürzt) und Chips (Tag, Stufe, Abgesagt) */
+.event-dialog-meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
 }
 
-.event-dialog-main,
-.event-dialog-side,
-.event-dialog-pane {
+.event-dialog-meta-item svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.event-dialog-meta-location {
+  flex: 0 1 360px;
+}
+
+.event-dialog-meta-location > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.event-dialog-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.event-dialog-chip-button {
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  cursor: pointer;
+}
+
+/* Textknopf in Akzentfarbe («Bearbeiten», «Nochmals», «Einstellungen», «Alle anzeigen») */
+.event-dialog-link {
+  display: inline;
+  width: auto;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--accent-strong);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.event-dialog-link:hover {
+  text-decoration: underline;
+}
+
+.event-dialog-link:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
+/* Anlegen: Fussleiste mit Hinweis, Abbrechen und «Termin erstellen» (Shell ohne Innenabstand) */
+.event-dialog > .modal-footer {
+  margin: 0;
+  padding: var(--space-3) var(--space-5);
+}
+
+.event-dialog-foot-hint {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.event-dialog-notices:not(:empty) {
   display: grid;
-  align-content: start;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-5) 0;
+}
+
+/* Reiter Übersicht: links Beschreibung und Programm, rechts Eckdaten (bleiben beim Scrollen stehen) */
+.event-dialog-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  align-items: start;
   gap: var(--space-5);
-  min-width: 0;
   padding: var(--space-5);
 }
 
-.event-dialog-side {
-  border-left: 1px solid var(--border);
-  background: color-mix(in srgb, var(--accent) 4%, var(--panel-solid) 96%);
+.event-dialog-main,
+.event-dialog-pane {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.event-dialog-pane {
+  padding: var(--space-5);
+}
+
+.event-dialog-main .rich-text-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
 }
 
 .event-dialog-rte .rich-text-editor-content {
@@ -294,9 +379,39 @@ a.event-special-field-tag:hover { background: var(--accent-soft); color: var(--a
   min-height: 72px;
 }
 
+.event-dialog-facts {
+  position: sticky;
+  top: 0;
+  display: grid;
+  min-width: 0;
+  padding: var(--space-1) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+}
+
+.event-dialog-fact {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--border);
+}
+
+.event-dialog-fact:first-child {
+  border-top: 0;
+}
+
+.event-dialog-origin {
+  margin: 0;
+  padding: var(--space-3) 0 var(--space-2);
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
 .event-dialog-period {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) 140px;
+  grid-template-columns: auto minmax(0, 1fr) 112px;
   align-items: center;
   gap: var(--space-2);
 }
@@ -316,75 +431,10 @@ a.event-special-field-tag:hover { background: var(--accent-soft); color: var(--a
   font-size: var(--text-sm);
 }
 
-.event-dialog-location {
-  position: relative;
-  display: block;
-}
-
-.event-dialog-location svg {
-  position: absolute;
-  top: 50%;
-  left: var(--space-3);
-  color: var(--muted);
-  transform: translateY(-50%);
-  pointer-events: none;
-}
-
-.event-dialog .event-dialog-location input {
-  width: 100%;
-  padding-left: 36px; /* design-ok: Platz für das Pin-Icon */
-}
-
-.event-dialog-label-row {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
-/* Reiter Teilnehmer & Status */
-.event-dialog-status-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: var(--space-3);
-}
-
-.event-dialog-card {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--panel);
-}
-
-.event-dialog-card-text {
-  display: grid;
-  gap: 2px;
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.event-dialog-cancel-card {
-  cursor: pointer;
-}
-
-.event-dialog-cancel-card input {
-  accent-color: var(--danger);
-}
-
-.event-dialog-cancel-card-active {
-  border-color: var(--danger);
-  background: var(--danger-bg);
-  color: var(--danger-fg);
-}
-
 .event-dialog-stepper {
   display: flex;
   align-items: center;
   gap: var(--space-1);
-  flex: none;
 }
 
 .event-dialog .event-dialog-stepper input {
@@ -393,32 +443,43 @@ a.event-special-field-tag:hover { background: var(--accent-soft); color: var(--a
   font-variant-numeric: tabular-nums;
 }
 
-.event-dialog-role-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: var(--space-3);
-}
-
-.event-dialog-role-card {
-  display: grid;
-  align-content: start;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--panel);
-}
-
-.event-dialog-role-card-active {
-  border-color: var(--accent);
-  box-shadow: var(--focus-ring);
-}
-
-.event-dialog-role-head {
+/* Reiter Personen: Rollen als Zeilen, Auswahl klappt in der Zeile auf */
+.event-dialog-pane-head h3 {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-md);
+}
+
+.event-dialog-pane-head p {
+  margin: 2px 0 0;
+  font-size: var(--text-sm);
+}
+
+.event-dialog-roles {
+  display: grid;
+}
+
+.event-dialog-role {
+  border-top: 1px solid var(--border);
+}
+
+.event-dialog-role-open {
+  border-radius: var(--radius-md);
+  background: var(--bg);
+}
+
+.event-dialog-role-row {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-1);
+}
+
+.event-dialog-role-open .event-dialog-role-row {
+  padding-inline: var(--space-3);
 }
 
 .event-dialog-role-name {
@@ -426,106 +487,109 @@ a.event-special-field-tag:hover { background: var(--accent-soft); color: var(--a
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-  font-weight: 600;
+  font-size: var(--text-sm);
 }
 
-.event-dialog-role-count {
-  min-width: 22px;
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-pill);
-  background: var(--neutral-bg);
-  color: var(--neutral-fg);
+.event-dialog-role-count,
+.event-dialog-more {
+  color: var(--muted);
   font-size: var(--text-xs);
   font-weight: 600;
-  line-height: var(--leading-relaxed);
-  text-align: center;
 }
 
-.event-dialog-person-list {
+.event-dialog-role-people {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+  font-size: var(--text-sm);
 }
 
 .event-dialog-person {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  padding: 2px var(--space-2) 2px 2px;
-  border: 1px solid var(--border);
+  min-height: 28px;
+  padding: 2px var(--space-2) 2px 3px;
   border-radius: var(--radius-pill);
-  background: var(--panel-solid);
-  font-size: var(--text-sm);
+  background: var(--neutral-bg);
+  font-size: var(--text-xs);
+  font-weight: 600;
 }
 
-.participant-avatar.event-dialog-avatar {
+.participant-avatar.event-dialog-avatar,
+.participant-avatar.event-att-avatar {
   width: 22px;
   height: 22px;
   font-size: var(--text-xs);
 }
 
-.event-dialog-role-empty {
-  font-size: var(--text-sm);
-}
-
-.event-dialog-role-add {
-  justify-self: start;
-  width: auto;
-  min-height: 32px;
-  padding: var(--space-1) var(--space-3);
-  border: 1px dashed var(--border-strong);
-  border-radius: var(--radius-sm);
+.event-dialog-person-remove {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  min-height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
   background: transparent;
+  box-shadow: none;
   color: var(--muted);
   font-size: var(--text-sm);
-  font-weight: 600;
-  box-shadow: none;
+  cursor: pointer;
 }
 
-.event-dialog-role-add:hover {
-  border-color: var(--accent);
-  color: var(--accent);
+.event-dialog-person-remove:hover {
+  color: var(--danger-fg);
 }
 
-.event-dialog-picker {
+.event-dialog-role-picker {
+  display: grid;
+  gap: var(--space-2);
+  padding: 0 var(--space-3) var(--space-3);
+}
+
+/* Reiter Weitere Felder: Gruppen Zeiten, Zahlen, Texte */
+.event-dialog-extra {
+  max-width: 760px;
+}
+
+.event-dialog-section {
   display: grid;
   gap: var(--space-3);
-  padding: var(--space-4);
-  border: 1px solid var(--accent);
-  border-radius: var(--radius-md);
-  background: var(--panel);
 }
 
-.event-dialog-picker-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
+.event-dialog-section-title {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
-/* Reiter Weitere Felder */
-.event-dialog-special-times {
+.event-dialog-special-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: var(--space-3);
 }
 
 .event-dialog-extra-foot {
   margin: 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
 }
 
 @media (max-width: 900px) {
+  /* Schmal: Eckdaten zuerst, scrollen mit */
   .event-dialog-overview {
     grid-template-columns: minmax(0, 1fr);
-    min-height: 0;
   }
 
-  .event-dialog-side {
-    border-left: none;
-    border-top: 1px solid var(--border);
+  .event-dialog-facts {
+    position: static;
+    order: -1;
   }
 
   .event-dialog .tabs-panel {
@@ -562,17 +626,17 @@ a.event-special-field-tag:hover { background: var(--accent-soft); color: var(--a
     gap: var(--space-3);
   }
 
+  /* Reiter wischbar, Ausblendung am rechten Rand */
   .event-dialog .tabs-list {
     padding-inline: var(--space-4);
+    mask-image: linear-gradient(90deg, var(--text) 85%, transparent);
   }
 
-  .event-dialog-main,
-  .event-dialog-side,
+  .event-dialog-overview,
   .event-dialog-pane {
     padding: var(--space-4);
   }
 
-  /* Uhrzeit unter dem Datum, sonst bleibt für beide Felder zu wenig Breite */
   .event-dialog-period {
     grid-template-columns: auto minmax(0, 1fr);
   }
@@ -583,13 +647,13 @@ a.event-special-field-tag:hover { background: var(--accent-soft); color: var(--a
     width: 140px;
   }
 
-  .event-dialog-role-grid,
-  .event-dialog-status-cards {
-    grid-template-columns: minmax(0, 1fr);
+  .event-dialog-role-row {
+    grid-template-columns: minmax(0, 1fr) auto;
   }
 
-  .event-dialog-count-card {
-    flex-wrap: wrap;
+  .event-dialog-role-people {
+    grid-column: 1 / -1;
+    grid-row: 2;
   }
 }
 
@@ -601,11 +665,6 @@ a.event-special-field-tag:hover { background: var(--accent-soft); color: var(--a
 }
 
 /* Zahlen-Spezialfelder (1.12) und Termine aus hitobito-Anlässen («Verwaltet über hitobito») */
-.event-dialog-special-counts {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: var(--space-3);
-}
 .event-managed-tag { display: inline-flex; align-items: center; padding: 1px var(--space-2); border-radius: var(--radius-pill); background: var(--info-bg); color: var(--info-fg); font-size: var(--text-xs); font-weight: 500; letter-spacing: 0; text-transform: none; }
 .event-hitobito-notice { display: grid; gap: var(--space-2); margin-bottom: var(--space-3); }
 .event-hitobito-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
@@ -788,47 +847,483 @@ a.event-special-field-tag:hover { background: var(--accent-soft); color: var(--a
   gap: var(--space-2);
 }
 
-.event-attendance-settings {
-  display: grid;
-  gap: var(--space-2);
-  padding-bottom: var(--space-3);
-  border-bottom: 1px solid var(--border);
-}
-
-.event-attendance-me {
-  display: grid;
+.attendance-reason-buttons {
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
 }
 
-.event-attendance-counts {
+/* Reiter «Anwesenheit» (Design «Termin-Dialog» 1.17) */
+.event-att {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5);
+}
+
+.event-att-member {
+  width: min(640px, 100%);
+  margin-inline: auto;
+}
+
+.event-att-eyebrow,
+.event-att-summary-item small {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Farben der Zustände: Balken, Legende, Status-Knöpfe */
+.event-att-k-ok { --att-color: var(--success); }
+.event-att-k-dec { --att-color: var(--warning); }
+.event-att-k-open { --att-color: var(--border-strong); }
+.event-att-k-late { --att-color: var(--chart-2); }
+.event-att-k-exc { --att-color: var(--chart-4); }
+.event-att-k-abs { --att-color: var(--danger); }
+
+/* Aus: Karte mit Schalter, Schritten und Vorgabe */
+.event-att-off {
+  display: grid;
+  justify-items: center;
+  padding: var(--space-5);
+}
+
+.event-att-off-card {
+  display: grid;
+  gap: var(--space-4);
+  width: min(620px, 100%);
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.event-att-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.event-att-toggle > span,
+.event-att-note > span:first-child {
+  display: grid;
+  gap: 2px;
+}
+
+.event-att-toggle small,
+.event-att-note small {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.event-att-toggle-big strong {
+  font-size: var(--text-md);
+}
+
+.event-att-switch {
+  position: relative;
+  flex: none;
+  width: 40px;
+  min-height: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  --button-bg: var(--border-strong);
+  --button-hover-bg: var(--muted);
+  background: var(--button-bg);
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.event-att-switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--panel-solid);
+  transition: left var(--dur-fast) var(--ease-out);
+}
+
+.event-att-switch-on {
+  --button-bg: var(--accent);
+  --button-hover-bg: var(--accent-strong);
+}
+
+.event-att-switch-on::after {
+  left: 21px;
+}
+
+.event-att-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
   margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.event-att-steps li {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+}
+
+.event-att-steps li > span {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-bottom: var(--space-1);
+  border-radius: 50%;
+  background: var(--neutral-bg);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.event-att-steps strong {
+  font-size: var(--text-sm);
+}
+
+.event-att-steps small,
+.event-att-setfoot {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.event-att-setfoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
+/* Zusammenfassung der Einstellungen bzw. aufgeklappte Einstellungen */
+.event-att-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+}
+
+.event-att-summary-item {
+  display: grid;
+}
+
+.event-att-summary-button {
+  margin-left: auto;
+}
+
+.event-att-settings {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 0 0 3px var(--accent-soft); /* design-ok: Hervorhebung wie Fokusring, Farbe aus Token */
+}
+
+.event-att-settings-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+/* Hinweise: im Protokoll erfasst, abgeschlossen */
+.event-att-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--info-bg);
+}
+
+.event-att-note-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* Zahlen mit Balken, eigene Rückmeldung */
+.event-att-top {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.event-att-counts,
+.event-att-me,
+.event-att-member-card {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+}
+
+.event-att-counts {
+  background: var(--bg);
+}
+
+.event-att-me,
+.event-att-member-card {
+  border: 1px solid var(--border);
+}
+
+.event-att-member-card {
+  padding: var(--space-5);
+}
+
+.event-att-member-card strong {
+  font-size: var(--text-lg);
+}
+
+.event-att-big {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.event-att-big b {
+  font-size: var(--text-2xl);
+  line-height: var(--leading-none);
+}
+
+.event-att-big span {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.event-att-bar {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--neutral-bg);
+}
+
+.event-att-bar i {
+  display: block;
+  min-width: 4px;
+  background: var(--att-color);
+}
+
+.event-att-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.event-att-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.event-att-legend i {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-xs);
+  background: var(--att-color);
+}
+
+/* Liste */
+.event-att-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+
+.event-att-toolbar .search-input {
+  flex: 0 1 260px;
+}
+
+.event-att-list {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.event-att-list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.event-att-head,
+.event-att-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 40px;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+}
+
+.event-att-list-status :is(.event-att-head, .event-att-row) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 1.6fr) 40px;
+}
+
+.event-att-head {
+  background: var(--bg);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.event-att-row {
+  border-top: 1px solid var(--border);
+  font-size: var(--text-sm);
+}
+
+.event-att-empty {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+}
+
+.event-att-name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.event-att-guest {
+  margin-left: var(--space-2);
+  padding: 1px var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--neutral-bg);
+  color: var(--muted);
+  font-size: var(--text-xs);
   font-weight: 600;
 }
 
-.event-attendance-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-}
-
-.event-attendance-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.4fr) minmax(140px, 1fr) auto;
+.event-att-rsvp {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-2) 0;
-  border-bottom: 1px solid var(--border);
+  gap: var(--space-1) var(--space-2);
 }
 
-.event-attendance-rsvp {
-  display: grid;
+.event-att-rsvp small {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.event-att-actions {
+  justify-self: end;
+}
+
+.event-att-badge {
+  display: inline-flex;
+  align-items: center;
   gap: var(--space-1);
-  justify-items: start;
+  font-size: var(--text-xs);
+  font-weight: 600;
 }
 
-.event-attendance-guest {
-  min-width: 220px;
+.event-att-badge::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--att-color);
+}
+
+/* Status als vier Knöpfe; gewählt mit Unterstrich in der Farbe des Zustands */
+.event-att-status {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--radius-sm);
+  background: var(--neutral-bg);
+}
+
+.event-att-status button {
+  width: auto;
+  min-height: 28px;
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-xs);
+  --button-bg: transparent;
+  --button-hover-bg: var(--panel-solid);
+  background: var(--button-bg);
+  box-shadow: none;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.event-att-status button:hover {
+  background: var(--button-hover-bg);
+  color: var(--text);
+}
+
+.event-att-status button.event-att-status-on {
+  --button-bg: var(--panel-solid);
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: inset 0 -2px 0 var(--att-color);
+}
+
+.event-att-status button[aria-disabled="true"] {
+  cursor: progress;
+}
+
+.event-att-status-short {
+  display: none;
+}
+
+.event-att-showall {
+  justify-self: center;
+}
+
+.event-att-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
+.event-att-guest-pick {
+  flex: 0 1 260px;
+  min-width: 200px;
+}
+
+.event-att-foot-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
 .my-events-list {
@@ -850,16 +1345,55 @@ a.event-special-field-tag:hover { background: var(--accent-soft); color: var(--a
 }
 
 @media (max-width: 640px) {
-  .event-attendance-row {
+  .attendance-rsvp-buttons > button {
+    flex: 1 1 140px;
+  }
+
+  .event-att,
+  .event-att-off {
+    padding: var(--space-4);
+  }
+
+  .event-att-steps,
+  .event-att-top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .event-att-head {
+    display: none;
+  }
+
+  /* Zeile: Name und Aktionen oben, Rückmeldung und Status darunter */
+  .event-att-row,
+  .event-att-list-status .event-att-row {
     grid-template-columns: minmax(0, 1fr) auto;
   }
 
-  .event-attendance-rsvp,
-  .event-attendance-status {
+  .event-att-rsvp,
+  .event-att-status-cell {
     grid-column: 1 / -1;
   }
 
-  .attendance-rsvp-buttons > button {
-    flex: 1 1 140px;
+  .event-att-actions {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  /* Vier Kürzel-Knöpfe statt ausgeschriebener Status */
+  .event-att-status button {
+    min-width: var(--touch-target);
+    min-height: var(--touch-target);
+  }
+
+  .event-att-status-long {
+    display: none;
+  }
+
+  .event-att-status-short {
+    display: inline;
+  }
+
+  .event-att-toolbar .search-input {
+    flex: 1 1 100%;
   }
 }
