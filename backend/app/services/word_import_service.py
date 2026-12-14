@@ -62,7 +62,7 @@ from app.schemas.word_import import (
     WordImportTextTarget,
     WordImportWarnings,
 )
-from app.services import block_field_sync, list_columns, list_legacy_adapter
+from app.services import block_field_sync, field_values, list_columns, list_legacy_adapter
 from app.services.event_filter import event_matches_filter, normalize_event_filter
 from app.services.event_service import EventService
 from app.services.participant_service import ParticipantService
@@ -1293,6 +1293,13 @@ def _build_column_value(
         if value_type == "participant":
             return ({"participant_id": matched_ids[0]} if matched_ids else {}), resolutions
         return ({"participant_ids": matched_ids} if matched_ids else {}), resolutions
+    if value_type in field_values.SCALAR_TYPES:
+        # Zahl, Datum, Ja/Nein (1.17): Word-Text über das Feldwerte-Modul lesen; passt er nicht
+        # (oder Auswahl ohne bekannte Optionen), bleibt die Zelle leer statt falsch gespeichert
+        try:
+            return field_values.parse_text(field_values.Field(value_type=value_type), raw_text), []
+        except field_values.FieldValueError:
+            return {}, []
     return {}, []
 
 
@@ -1351,6 +1358,8 @@ def _resolved_value_json(value_type: str, raw_text: str, names: list) -> dict:
     if value_type == "text":
         text_value = raw_text.strip()
         return {"text_value": text_value} if text_value else {}
+    if value_type in field_values.SCALAR_TYPES:
+        return _build_column_value(value_type, raw_text, [])[0]
     return {}
 
 
@@ -1364,7 +1373,7 @@ def _display_value(value_type: str, value_json: dict, participants_by_id: dict[i
     if value_type == "participants":
         ids = value_json.get("participant_ids") or []
         return ", ".join(participants_by_id[pid].display_name for pid in ids if pid in participants_by_id)
-    return ""
+    return field_values.display_text(field_values.Field(value_type=value_type), value_json, yes="x")
 
 
 def _nearest_previous_protocol_id(db: Session, *, tenant_id: int, template_id: int, protocol_date: date) -> int | None:
@@ -1511,6 +1520,9 @@ def _value_key(value_type: str, value_json: dict) -> str:
         return ",".join(str(pid) for pid in sorted(value_json.get("participant_ids", []) or []))
     if value_type == "event":
         return str(value_json.get("event_id", ""))
+    if value_type in field_values.SCALAR_TYPES:
+        key = field_values.VALUE_KEYS[value_type]
+        return str(value_json.get(key, "")) if key in value_json else ""
     return ""
 
 
@@ -2787,8 +2799,10 @@ class WordImportService:
             def _entry_title(entry: ListEntry) -> str:
                 # Titel aus der Spalte mit der Rolle «Bezeichnung» (wie protocol_service)
                 definition_for_title = db.get(ListDefinition, entry.list_definition_id)
-                label = list_columns.get_value(entry, list_columns.label_column(definition_for_title))
-                return str(label.get("text_value") or f"Eintrag {entry.id}")
+                title_column = list_columns.label_column(definition_for_title)
+                label = list_columns.get_value(entry, title_column)
+                text = list_columns.text_of(label, title_column) if title_column is not None and title_column.value_type in field_values.SCALAR_TYPES else ""
+                return text or f"Eintrag {entry.id}"
 
             # Column resolution is computed once per table (shared across all rows),
             # same idea as row resolution below - column_resolution[col_idx] = (chosen

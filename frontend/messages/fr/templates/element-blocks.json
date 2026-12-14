@@ -230,7 +230,8 @@
       },
       "noAutoValue": "Aucune valeur",
       "autoValueHelp": "Prérempli dans chaque colonne créée automatiquement.",
-      "valueColumn": "Valeur de la colonne"
+      "valueColumn": "Valeur de la colonne",
+      "circleBound": "pilote le cercle de lecture {names}"
     },
     "rowType": {
       "text": "Texte libre",

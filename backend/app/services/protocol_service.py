@@ -54,7 +54,7 @@ def lock_protocol_numbering(db: Session, template_id: int) -> None:
 from app.services.block_behavior import resolve_block_behavior
 from app.services.event_filter import event_matches_filter, normalize_event_filter, resolve_cycle_event_ids, sort_and_limit
 from app.repositories.participant_repository import participant_eligible_on
-from app.services import collab_events, list_columns, list_snapshot_service
+from app.services import collab_events, field_values, list_columns, list_snapshot_service
 from app.services.protocol_todo_service import ProtocolTodoService
 from app.services import todo_collective_service
 from app.services.responsible_label_service import (
@@ -92,8 +92,14 @@ def _matrix_build_row_values(column: dict, rows: list[dict]) -> dict:
     return result
 
 
-def _matrix_auto_cell_value(row: dict, col_value: dict) -> dict:
-    """Maps a list entry column value to a matrix cell value based on the row's row_type."""
+def _matrix_auto_cell_value(row: dict, col_value: dict, column=None, *, yes: str = "Ja") -> dict:
+    """Maps a list entry column value to a matrix cell value based on the row's row_type.
+    Zahl, Datum, Auswahl und Ja/Nein kommen als formatierter Text in die Zelle (eingefroren beim
+    Abgleich, PRUEFUNG 3.2); Ja/Nein: «Ja» bzw. leer."""
+    field = list_columns.field_of(column) if column is not None else None
+    if field is not None and field.value_type in field_values.SCALAR_TYPES and field.value_type != field_values.TEXT:
+        text = field_values.display_text(field, col_value, yes=yes)
+        return {"text_value": text} if text else {}
     row_type = row.get("row_type") or "text"
     ids = col_value.get("participant_ids") or []
     pid = col_value.get("participant_id")
@@ -2599,6 +2605,8 @@ class ProtocolService:
                     "value_column_heading": block_config.get("value_column_heading") or legacy_repeat_config.get("value_column_heading"),
                     "repeat_context": (repeat_context or {}).get("tokens", {}),
                     "source_sort_index": block["sort_index"],
+                    # Stabiler Anker des Definitions-Blocks (1.17, L4: Lesekreise aus Matrizen)
+                    "source_block_id": block.get("id"),
                     "repeat_source_type": repeat_source_type or None,
                     "repeat_source_id": repeat_source_id,
                     "repeat_source_label": (repeat_context or {}).get("source_label"),
@@ -2760,15 +2768,26 @@ class ProtocolService:
                         str(_row.get("id") or ""): list_columns.resolve_column(_auto_list_def, _row.get("auto_source_field"))
                         for _row in matrix_rows
                     }
+                    _yes = "Ja"
+                    if any(c is not None and c.value_type == field_values.BOOLEAN for c in _row_sources.values()):
+                        from app.documents.strings import strings_for
+                        from app.services.tenant_locale import default_language_for
+
+                        _yes = strings_for(default_language_for(db, tenant_id)).get("fieldValue.yes", "Ja")
                     for _idx, _entry in enumerate(_list_entries):
                         _label_value = list_columns.get_value(_entry, _label_column)
-                        _title = str(_label_value.get("text_value") or "").strip() or f"Eintrag {_entry.id}"
+                        # Spaltentitel: Text der Bezeichnungsspalte; Zahl/Datum/Auswahl formatiert
+                        # (Personen/Termine wie bisher nicht, die bräuchten Namen)
+                        _title = (
+                            list_columns.text_of(_label_value, _label_column) if _label_column is not None
+                            and _label_column.value_type in field_values.SCALAR_TYPES else ""
+                        ) or f"Eintrag {_entry.id}"
                         _row_values: dict = {}
                         for _row in matrix_rows:
                             _row_id = str(_row.get("id") or "")
                             _source_column = _row_sources.get(_row_id)
                             if _source_column is not None:
-                                _row_values[_row_id] = _matrix_auto_cell_value(_row, list_columns.get_value(_entry, _source_column))
+                                _row_values[_row_id] = _matrix_auto_cell_value(_row, list_columns.get_value(_entry, _source_column), _source_column, yes=_yes)
                         matrix_columns.append({
                             "id": f"gen-l-{_entry.id}",
                             "title": _title,
@@ -3157,6 +3176,12 @@ class ProtocolService:
             from app.services import event_attendance_service
 
             event_attendance_service.on_protocol_status(db, updated, previous_status, updated.status)
+            if crossed_into_abgeschlossen:
+                # Lesekreise aus Matrizen (1.17, L4): erst abgleichen, dann einfrieren - die neu
+                # Eingeteilten lesen das Protokoll, das die Einteilung festlegt
+                from app.services import circle_source_matrix
+
+                circle_source_matrix.on_protocol_closed(db, updated, actor_user_id=notify_actor_id)
             # Lesekreis mit Liste beim Abschluss einfrieren bzw. beim Wiedereröffnen freigeben (1.16, L2)
             from app.services import circle_freeze
 

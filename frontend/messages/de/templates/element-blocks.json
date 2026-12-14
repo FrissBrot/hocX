@@ -230,7 +230,8 @@
       },
       "noAutoValue": "Kein Wert",
       "autoValueHelp": "Wird in jeder automatisch erzeugten Spalte vorbelegt.",
-      "valueColumn": "Wert aus Spalte"
+      "valueColumn": "Wert aus Spalte",
+      "circleBound": "steuert Lesekreis {names}"
     },
     "rowType": {
       "text": "Freier Text",

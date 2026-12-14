@@ -181,6 +181,9 @@ BACKGROUND_LOCK_IDS: dict[str, int] = {
     # KI-Assistent (1.16, Migration 1170, app/assistant/cleanup.py): Fragen ohne Inhalt nach 90 Tagen
     # löschen. 202601170 nach der Migrationsnummer.
     "assistant_cleanup": 202601170,
+    # Veröffentlichung folgt dem Zusammenhang (1.17, K9-O1, Migration 1430, services/publication.py):
+    # nächtliche Prüfung aller Veröffentlichungen. 202601430 nach der Migrationsnummer.
+    "publication_consistency": 202601430,
 }
 
 # Lock-IDs anderer Dienste auf derselben Datenbank - Advisory Locks gelten datenbankweit, nicht

@@ -727,6 +727,10 @@ class Event(Base, TimestampMixin, UpdatedAtMixin, ClassificationMixin, Publicati
     rsvp_deadline_hours: Mapped[int | None] = mapped_column(Integer)
     attendance_closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     attendance_closed_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    # Herkunft (1.17, Migration 1410): Protokoll, in dem der Termin über «Termin verknüpfen › Neuen
+    # Termin erstellen» entstand. Nach aussen nur als has_origin_protocol; Titel und Link gibt
+    # GET /events/{id}/origin nur Personen, die das Protokoll lesen dürfen.
+    origin_protocol_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("protocol.id", ondelete="SET NULL"))
     cycle_assignments: Mapped[list[EventCycle]] = relationship(
         "EventCycle",
         primaryjoin="Event.id == EventCycle.event_id",
@@ -734,6 +738,10 @@ class Event(Base, TimestampMixin, UpdatedAtMixin, ClassificationMixin, Publicati
         lazy="selectin",
         cascade="all, delete-orphan",
     )
+
+    @property
+    def has_origin_protocol(self) -> bool:
+        return self.origin_protocol_id is not None
 
     @property
     def integration_source(self) -> dict | None:
@@ -1004,7 +1012,11 @@ class ListColumn(Base, TimestampMixin, UpdatedAtMixin):
 
     __tablename__ = "list_column"
     __table_args__ = (
-        CheckConstraint("value_type IN ('text', 'participant', 'participants', 'event')", name="ck_list_column_value_type"),
+        CheckConstraint(
+            "value_type IN ('text', 'participant', 'participants', 'event', 'number', 'date', 'choice', 'boolean')",
+            name="ck_list_column_value_type",
+        ),
+        CheckConstraint("jsonb_typeof(config_json) = 'object' AND pg_column_size(config_json) < 16384", name="ck_list_column_config_json"),
         CheckConstraint("legacy_key IN ('column_one', 'column_two')", name="ck_list_column_legacy_key"),  # nosemgrep: no-legacy-list-columns -- Wertebereich der Altspalte, nur für den v1-Adapter
         UniqueConstraint("list_definition_id", "key", name="uq_list_column_key"),
         Index("idx_list_column_definition_sort", "list_definition_id", "sort_index"),
@@ -1023,6 +1035,10 @@ class ListColumn(Base, TimestampMixin, UpdatedAtMixin):
     value_type: Mapped[str] = mapped_column(Text, nullable=False)
     sort_index: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
     legacy_key: Mapped[str | None] = mapped_column(Text)
+    # Einstellungen des Feldtyps (Nachkommastellen, Einheit, Optionen) und Pflicht (Migration 1400);
+    # Form und Prüfung nur über services/field_values
+    config_json: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb"))
+    is_required: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=text("false"))
 
 
 class ListEntry(Base, TimestampMixin, UpdatedAtMixin):
@@ -3930,7 +3946,7 @@ class CircleSource(Base, TimestampMixin, UpdatedAtMixin):
     __table_args__ = (
         UniqueConstraint("tenant_id", "id", name="uq_circle_source_tenant_id"),
         ForeignKeyConstraint(["tenant_id", "list_definition_id"], ["list_definition.tenant_id", "list_definition.id"], name="fk_circle_source_list"),
-        CheckConstraint("kind IN ('list_column', 'list_entries')", name="ck_circle_source_kind"),
+        CheckConstraint("kind IN ('list_column', 'list_entries', 'matrix_row', 'matrix_columns')", name="ck_circle_source_kind"),
         Index("idx_circle_source_tenant", "tenant_id"),
     )
 
@@ -3947,6 +3963,15 @@ class CircleSource(Base, TimestampMixin, UpdatedAtMixin):
     filter_value: Mapped[str | None] = mapped_column(Text)
     created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
     last_synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Matrix-Quelle (1.17, Paket L4, Migration 1420, services/circle_source_matrix.py): Anker
+    # Traktandum der Vorlage + Block-ID der Element-Definition + Zeilen-ID (+ Spalte); NULL-Traktandum
+    # = Quelle fehlt. source_protocol_id: Stand, der gilt; pending_protocol_id: zurückgehaltener Abgleich.
+    template_element_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("template_element.id", ondelete="SET NULL"))
+    matrix_block_key: Mapped[str | None] = mapped_column(Text)
+    matrix_row_id: Mapped[str | None] = mapped_column(Text)
+    matrix_column_id: Mapped[str | None] = mapped_column(Text)
+    source_protocol_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("protocol.id", ondelete="SET NULL"))
+    pending_protocol_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("protocol.id", ondelete="SET NULL"))
 
 
 # circle: Quelle (NULL = von Hand), Eintrag der Gruppenliste, eingefrorene Kopie (Paket L2)
@@ -3955,6 +3980,8 @@ Circle.source_entry_id = mapped_column("source_entry_id", BigInteger, ForeignKey
 Circle.frozen_from_id = mapped_column("frozen_from_id", BigInteger)
 Circle.frozen_at = mapped_column("frozen_at", DateTime(timezone=True))
 Circle.member_hash = mapped_column("member_hash", Text)
+# Matrix «je Spalte ein Kreis» (1.17, L4): Spalten-ID der Matrix (Gegenstück zu source_entry_id)
+Circle.source_key = mapped_column("source_key", Text)
 # circle_member: abgeleitete Zeile aus einer Quelle (NULL = von Hand gesetzt)
 CircleMember.source_id = mapped_column("source_id", BigInteger)
 

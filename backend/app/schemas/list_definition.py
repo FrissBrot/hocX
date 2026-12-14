@@ -2,15 +2,16 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import Any, ClassVar, Literal
+from typing import Annotated, Any, ClassVar, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
 from app.models.entities import Tenant
 from app.schemas.base import PublicIdModel, reject_null
 from app.schemas.protocol import PgInteger
 
-ListValueType = Literal["text", "participant", "participants", "event"]
+# Gleiche Reihenfolge wie services/field_values.FIELD_TYPES (Test prüft das)
+ListValueType = Literal["text", "participant", "participants", "event", "number", "date", "choice", "boolean"]
 
 
 def _strip_not_blank(value: str | None) -> str | None:
@@ -31,11 +32,22 @@ class ListColumnRead(BaseModel):
     title: str
     value_type: ListValueType
     sort_index: int
+    # Einstellungen des Typs (Zahl: decimals/unit, Auswahl: options[{id, label}]) und Pflicht (1.17)
+    config: dict[str, Any] = Field(default_factory=dict)
+    is_required: bool = False
+    # Pflichtspalte: Anzahl Einträge ohne Wert (Bestand wird nur markiert, Entscheid F2)
+    missing_count: int = 0
+    # Zahlspalte: exakte Summe aller Einträge als Dezimaltext («1234.5»), sonst null; Anzeige im
+    # Client nach config (Nachkommastellen, Einheit)
+    total: str | None = None
 
 
 class ListColumnCreate(BaseModel):
     title: str = Field(min_length=1, max_length=200)
     value_type: ListValueType = "text"
+    # Form und Grenzen prüft services/field_values.normalize_config
+    config: dict[str, Any] | None = None
+    is_required: bool = False
 
     _title_not_blank = field_validator("title")(_strip_not_blank)
 
@@ -43,6 +55,12 @@ class ListColumnCreate(BaseModel):
 class ListColumnUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=200)
     value_type: ListValueType | None = None
+    # Ganze Einstellungen ersetzen; Optionen mit bekannter id behalten sie, neue bekommen eine vom Server
+    config: dict[str, Any] | None = None
+    is_required: bool | None = None
+    # Auswahl (1.17 L2): wegfallende, noch gewählte Optionen -> Ziel-Option (umhängen) oder null
+    # (Werte leeren). Ohne Eintrag für eine benutzte Option antwortet die API 409 mit der Anzahl.
+    option_moves: dict[Annotated[str, StringConstraints(max_length=32)], Annotated[str, StringConstraints(max_length=32)] | None] | None = Field(default=None, max_length=50)
 
     _title_not_blank = field_validator("title")(_strip_not_blank)
 
@@ -117,7 +135,8 @@ class ListEntryBase(BaseModel):
     # INTEGER-Spalte: ohne Grenze scheiterte ein Wert über 2^31-1 erst in der Datenbank (DataError,
     # 400 plus Fehlerprotokoll; Nachtlauf 2026-12-10)
     sort_index: PgInteger = Field(default=0)
-    # Spalten-Key -> Wert ({"text_value"}, {"participant_id"}, {"participant_ids"}, {"event_id"})
+    # Spalten-Key -> Wert ({"text_value"}, {"participant_id"}, {"participant_ids"}, {"event_id"},
+    # {"number_value"}, {"date_value": "JJJJ-MM-TT"}, {"option_id"}, {"bool_value"}; services/field_values)
     values: dict[str, dict[str, Any]] = Field(default_factory=dict)
 
 
@@ -142,5 +161,7 @@ class ListEntryRead(ListEntryBase):
     # type-aware id translation - see _denormalize_value), not from_attributes.
     id: uuid.UUID
     list_definition_id: uuid.UUID
+    # Keys der Pflichtspalten ohne Wert (Altbestand; neue Einträge sind vollständig)
+    missing_required: list[str] = Field(default_factory=list)
     created_at: datetime
     updated_at: datetime

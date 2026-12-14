@@ -523,7 +523,39 @@
         "noLists": "Ancora nessuna lista.",
         "listMeta": "{columns, plural, one {# colonna} other {# colonne}}",
         "listWithPeople": "con persone",
-        "newList": "Crea una nuova lista in «Liste»"
+        "newList": "Crea una nuova lista in «Liste»",
+        "newEvent": {
+          "description": "Creato nel calendario e collegato subito",
+          "open": "Crea nuovo evento",
+          "next": "Avanti",
+          "createAndLink": "Crea e collega",
+          "date": "Data",
+          "tag": "Tag",
+          "tagPlaceholder": "Scegli un tag",
+          "start": "Inizio",
+          "end": "Fine",
+          "location": "Luogo",
+          "level": "Livello",
+          "levelHint": "Come il verbale. Solo i ruoli con questo livello vedono gli eventi «confidenziali»; abbonamento al calendario ed e-mail non mostrano allora il titolo.",
+          "levelCapped": "Il verbale è «{level}». Il tuo ruolo non basta: l'evento sarà «interno» e apparirà con il titolo nel calendario.",
+          "attendanceOn": "Presenze: attive (predefinito del tag «{tag}»). Cerchia di invito e termine di risposta seguono il predefinito.",
+          "attendanceOff": "Presenze: disattive (predefinito del tag «{tag}»).",
+          "attendanceNoTag": "Presenze: disattive (senza tag nessun predefinito).",
+          "allFields": "Modifica tutti i campi nel calendario",
+          "duplicate": "Esiste già: «{title}» lo stesso giorno.",
+          "linkExisting": "Collega questo",
+          "dialogTitle": "Nuovo evento",
+          "title": "Titolo",
+          "noTag": "Nessun tag"
+        }
+      },
+      "newEvent": {
+        "created": "Evento creato e collegato",
+        "undo": "Annulla",
+        "undone": "Evento e blocco rimossi",
+        "undoRefused": "Annullamento non più possibile: l'evento resta nel calendario.",
+        "undoFailed": "Annullamento non riuscito",
+        "createFailed": "Impossibile creare l'evento"
       }
     },
     "elementVisibilityFailed": "Impossibile modificare la visibilità",
@@ -900,7 +932,14 @@
     "columnNameLabel": "Nome della colonna",
     "notePlaceholder": "Nota …",
     "listChanged": "L'elenco è cambiato.",
-    "listRemoved": "Non più nell'elenco"
+    "listRemoved": "Non più nell'elenco",
+    "circleRow": "governa la cerchia di lettura {names}",
+    "circleRowHint": "Ha effetto alla chiusura. Modifiche solo con un secondo fattore; iscrivere sé stessi solo con «Gestire cerchie di lettura».",
+    "circleRowStepUp": "Modificare una riga di matrice che governa una cerchia di lettura",
+    "circleRowErrors": {
+      "matrix_bound_mfa_required": "Questa riga della matrice governa una cerchia di lettura: modifiche solo in una sessione con secondo fattore.",
+      "circle_self_enrollment": "Questa modifica ti aggiungerebbe a una cerchia di lettura. Può farlo solo chi gestisce le cerchie di lettura."
+    }
   },
   "transactionAddTitle": "Registra transazione",
   "transactionDirection": "Tipo",

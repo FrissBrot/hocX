@@ -98,6 +98,30 @@
       }
     },
     {
+      "id": "protocols.block.new_event",
+      "kind": "action",
+      "route": "/protocols",
+      "title_key": "protocols.editor.blocks.link.newEvent.open",
+      "permission": "meetings.edit",
+      "feature": null,
+      "docs": {
+        "page": "benutzer/protokolle/",
+        "anchor": "bloecke"
+      },
+      "hint": {
+        "de": "Im Protokoll-Editor über «Termin verknüpfen» einen neuen Termin anlegen und gleich verknüpfen.",
+        "en": "Create a new event from the protocol editor via «Link event» and link it right away.",
+        "fr": "Créer un nouvel événement dans l'éditeur de procès-verbal via «Lier un rendez-vous» et le lier aussitôt.",
+        "it": "Creare un nuovo evento nell'editor del verbale tramite «Collega appuntamento» e collegarlo subito."
+      },
+      "keywords": {
+        "de": "termin im protokoll anlegen neuer termin verknüpfen block",
+        "en": "create event in protocol new event link block",
+        "fr": "créer événement procès-verbal nouvel événement lier bloc",
+        "it": "creare evento verbale nuovo evento collegare blocco"
+      }
+    },
+    {
       "id": "events",
       "kind": "page",
       "route": "/events",
@@ -410,6 +434,30 @@
       }
     },
     {
+      "id": "lists.columns",
+      "kind": "action",
+      "route": "/lists",
+      "title_key": "lists.edit",
+      "permission": "meetings.edit",
+      "feature": null,
+      "docs": {
+        "page": "benutzer/listen/",
+        "anchor": "datentypen"
+      },
+      "hint": {
+        "de": "Spalten einer Liste bearbeiten: Datentyp (Text, Zahl, Datum, Auswahl, Ja/Nein, Person, Termin), Pflichtfeld, Optionen.",
+        "en": "Edit the columns of a list: data type (text, number, date, choice, yes/no, person, event), required field, options.",
+        "fr": "Modifier les colonnes d'une liste : type de données (texte, nombre, date, choix, oui/non, personne, événement), champ obligatoire, options.",
+        "it": "Modificare le colonne di una lista: tipo di dati (testo, numero, data, scelta, sì/no, persona, evento), campo obbligatorio, opzioni."
+      },
+      "keywords": {
+        "de": "spalte datentyp zahl datum auswahl ja nein pflichtfeld option summe",
+        "en": "column data type number date choice yes no required option total",
+        "fr": "colonne type nombre date choix oui non obligatoire option total",
+        "it": "colonna tipo numero data scelta sì no obbligatorio opzione totale"
+      }
+    },
+    {
       "id": "templates",
       "kind": "setting",
       "route": "/templates",
@@ -575,6 +623,30 @@
         "en": "reading circles from list group list groups automatic",
         "fr": "cercles depuis liste de groupes automatique",
         "it": "cerchie da lista di gruppi automatico"
+      }
+    },
+    {
+      "id": "reading_circles.from_matrix",
+      "kind": "action",
+      "route": "/users/reading-circles",
+      "title_key": "readingCircles.matrix.setOpen",
+      "permission": "reading_circles.manage",
+      "feature": null,
+      "docs": {
+        "page": "benutzer/rollen/",
+        "anchor": "lesekreise-aus-matrizen"
+      },
+      "hint": {
+        "de": "Je Spalte einer Matrix einen Lesekreis anlegen; Personen aus einer Zeile, Stand des jüngsten abgeschlossenen Protokolls.",
+        "en": "Create one reading circle per matrix column; people from one row, as of the latest closed minutes.",
+        "fr": "Créer un cercle de lecture par colonne de matrice ; personnes d'une ligne, état du dernier procès-verbal clôturé.",
+        "it": "Creare una cerchia di lettura per colonna della matrice; persone da una riga, stato dell'ultimo verbale chiuso."
+      },
+      "keywords": {
+        "de": "lesekreise aus matrix einteilung spalten gruppen protokoll abschluss",
+        "en": "reading circles from matrix assignment columns groups minutes",
+        "fr": "cercles depuis matrice répartition colonnes groupes",
+        "it": "cerchie da matrice suddivisione colonne gruppi"
       }
     },
     {

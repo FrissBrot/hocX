@@ -54,7 +54,7 @@ from app.schemas.list_import import (
     ListImportResult,
 )
 from app.schemas.circle_source import ListCircleBinding
-from app.services import circle_source_service, list_from_file_service, public_id_service, tabular_import
+from app.services import circle_source_service, field_values, list_from_file_service, public_id_service, tabular_import
 from app.services.audit_service import AuditService
 from app.services.list_import_service import ImportScope, ListImportService
 from app.services.tabular_import import TabularImportError
@@ -185,6 +185,9 @@ def create_definition(
     require_permission(user, P.MEETINGS_EDIT)
     try:
         return service.create_definition(db, payload, tenant_id=user.current_tenant_id)
+    except field_values.FieldValueError as exc:
+        db.rollback()
+        raise HTTPException(status_code=422, detail=exc.detail()) from exc
     except (SQLAlchemyError, ValueError) as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail="Liste konnte nicht erstellt werden") from exc
@@ -242,6 +245,12 @@ def _column_change(db: Session, user: CurrentUser, definition: ListDefinition, a
     circle_source_service.require_bound_list_proof(db, user, definition)
     try:
         result = action()
+    except field_values.FieldValueError as exc:
+        db.rollback()
+        # Option noch gewählt: Konflikt mit dem Bestand, Antwort nennt die Anzahl je Option (Dialog
+        # «Werte leeren» oder «umhängen», danach erneut mit option_moves)
+        code = 409 if exc.code == "list_option_in_use" else 422
+        raise HTTPException(status_code=code, detail=exc.detail()) from exc
     except ValueError as exc:
         db.rollback()
         raise HTTPException(status_code=422, detail=str(exc)) from exc
@@ -441,6 +450,9 @@ def create_entry(
     circle_source_service.require_bound_list_proof(db, user, definition)
     try:
         created = service.create_entry(db, definition.id, payload, actor=user)
+    except field_values.FieldValueError as exc:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=exc.detail()) from exc
     except (SQLAlchemyError, ValueError) as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail=str(exc) if isinstance(exc, ValueError) else "Eintrag konnte nicht erstellt werden") from exc
@@ -460,6 +472,9 @@ def patch_entry(
     circle_source_service.require_bound_list_proof(db, user, service.get_definition(db, current.list_definition_id))
     try:
         updated = service.update_entry(db, current.id, payload, actor=user)
+    except field_values.FieldValueError as exc:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=exc.detail()) from exc
     except (SQLAlchemyError, ValueError) as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail=str(exc) if isinstance(exc, ValueError) else "Eintrag konnte nicht gespeichert werden") from exc

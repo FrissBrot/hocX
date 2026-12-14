@@ -126,9 +126,9 @@ export type CircleRead = {
 };
 
 /** Kreise aus Listen (1.16, L1, backend schemas/circle_source.py). Spalten über ihren Key. */
-export type CircleSourceKind = "list_column" | "list_entries";
+export type CircleSourceKind = "list_column" | "list_entries" | "matrix_row" | "matrix_columns";
 
-export type CircleSourceCircleRef = { id: string; name: string; archived: boolean; entry_id: string | null };
+export type CircleSourceCircleRef = { id: string; name: string; archived: boolean; entry_id: string | null; column_id?: string | null };
 
 export type CircleSourceRead = {
   id: string;
@@ -143,6 +143,59 @@ export type CircleSourceRead = {
   missing: boolean;
   last_synced_at: string | null;
   circles: CircleSourceCircleRef[];
+  /** Matrix-Quelle (1.17, L4): Vorlage, Traktandum, Block, Zeile (+ Spalte), geltender und wartender Stand */
+  template_id?: string | null;
+  template_name?: string | null;
+  template_element_id?: string | null;
+  matrix_block_key?: string | null;
+  matrix_block_title?: string | null;
+  matrix_row_id?: string | null;
+  matrix_row_label?: string | null;
+  matrix_column_id?: string | null;
+  matrix_column_title?: string | null;
+  source_protocol_id?: string | null;
+  source_protocol_number?: string | null;
+  source_protocol_date?: string | null;
+  pending_protocol_id?: string | null;
+  pending_protocol_number?: string | null;
+  missing_in_protocol?: boolean;
+};
+
+export type MatrixOptions = {
+  template_id: string;
+  template_name: string;
+  blocks: {
+    template_element_id: string;
+    section: string;
+    block_key: string;
+    block_title: string;
+    rows: { id: string; label: string }[];
+    columns: { id: string; title: string }[];
+    auto_columns: string | null;
+  }[];
+};
+
+export type MatrixPreview = {
+  circles: { name: string; column_id: string | null; existing_circle_id: string | null; people: CircleSourcePerson[] }[];
+  people_count: number;
+  lacks_read_count: number;
+  lacks_login_count: number;
+  list_editor_count: number;
+  protocol_id: string | null;
+  protocol_number: string | null;
+  protocol_date: string | null;
+  missing: boolean;
+};
+
+export type MatrixCircleBinding = {
+  block_id: string | null;
+  template_element_id: string | null;
+  block_key: string | null;
+  row_id: string;
+  column_id: string | null;
+  per_column: boolean;
+  circles: string[];
+  requires_mfa: boolean;
 };
 
 export type CircleSourcePerson = { id: string; display_name: string; lacks_read: boolean; lacks_login: boolean };
@@ -2228,8 +2281,17 @@ export type EventSummary = {
   // Klassifizierung (1.16, K6): gewählte Stufe und Mindeststufe; wirksam ist das Maximum
   classification?: number;
   classification_min?: number;
+  // Herkunft (1.17): im Protokoll-Editor angelegt; Details über GET /events/{id}/origin
+  has_origin_protocol?: boolean;
   created_at: string;
   updated_at: string;
+};
+
+export type EventOrigin = {
+  from_protocol: boolean;
+  protocol_id: string | null;
+  title: string | null;
+  protocol_date: string | null;
 };
 
 export type EventIntegrationSource = {
@@ -2314,7 +2376,13 @@ export type ParticipantImportPreview = {
   skipped_count: number;
 };
 
-export type StructuredListValueType = "text" | "participant" | "participants" | "event";
+export type StructuredListValueType = "text" | "participant" | "participants" | "event" | "number" | "date" | "choice" | "boolean";
+
+/** Option einer Auswahl-Spalte; `id` vergibt der Server (nie der Text). */
+export type ListChoiceOption = { id: string; label: string };
+
+/** Einstellungen einer Spalte (1.17): Zahl `decimals`/`unit`, Auswahl `options`. */
+export type ListColumnConfig = { decimals?: number | null; unit?: string; options?: ListChoiceOption[] };
 
 export type StructuredListDefinition = {
   id: string;
@@ -2341,9 +2409,18 @@ export type ListColumn = {
   title: string;
   value_type: StructuredListValueType;
   sort_index: number;
+  /** Einstellungen des Typs (1.17); fehlt in älteren Snapshots */
+  config?: ListColumnConfig;
+  /** Pflichtfeld (1.17) */
+  is_required?: boolean;
+  /** Pflichtspalte: Anzahl Einträge ohne Wert (Bestand) */
+  missing_count?: number;
+  /** Zahlspalte: exakte Summe aller Einträge als Dezimaltext */
+  total?: string | null;
 };
 
-/** Werte eines Eintrags je Spalten-Key ({text_value} | {participant_id} | {participant_ids} | {event_id}). */
+/** Werte eines Eintrags je Spalten-Key ({text_value} | {participant_id} | {participant_ids} | {event_id}
+ * | {number_value} | {date_value} | {option_id} | {bool_value}; lib/fields/field-values.ts). */
 export type ListValues = Record<string, Record<string, unknown>>;
 
 /** Eingefrorene Liste in einem Protokoll-Block (Format v2; ältere stuft das Backend hoch). */
@@ -2382,6 +2459,8 @@ export type StructuredListEntry = {
   list_definition_id: string;
   sort_index: number;
   values: ListValues;
+  /** Keys der Pflichtspalten ohne Wert (Bestand, 1.17) */
+  missing_required?: string[];
   created_at: string;
   updated_at: string;
 };

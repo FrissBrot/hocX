@@ -14,11 +14,24 @@ from app.documents.context import BuildContext, DocumentPermissionError, format_
 from app.documents.model import Cell, ListTableBlock, TableColumn, TableData, TableGroup, TableRow
 from app.documents.providers.common import inline_text, sort_key, spec_fields, text_cell
 from app.models import Event, ListDefinition, ListEntry, Participant
-from app.services import list_columns, list_display, list_legacy_adapter
+from app.services import field_values, list_columns, list_display, list_legacy_adapter
 
 
-def form_row_value(ctx: BuildContext, row: dict) -> str:
+def _bool_words(ctx: BuildContext) -> tuple[str, str]:
+    """Ja/Nein in der Sprache des Dokuments (documentPdf fieldValue.*)."""
+    from app.documents.strings import strings_for
+
+    strings = strings_for(getattr(ctx, "language", None))
+    return strings.get("fieldValue.yes", "Ja"), strings.get("fieldValue.no", "Nein")
+
+
+def form_row_value(ctx: BuildContext, row: dict, *, field: field_values.Field | None = None, no_word: bool = True) -> str:
+    """Anzeigetext eines Werts (Formularzeile oder Listenzelle). Personen und Termine löst der
+    Kontext mandantengebunden auf; alle anderen Typen formatiert das Feldwerte-Modul."""
     value_type = row.get("value_type") or row.get("row_type") or "text"
+    if value_type in field_values.SCALAR_TYPES and value_type != field_values.TEXT:
+        yes, no = _bool_words(ctx) if value_type == field_values.BOOLEAN else ("", "")
+        return field_values.display_text(field or field_values.Field(value_type=value_type), row, yes=yes, no=no if no_word else "")
     if value_type == "participant" and row.get("participant_id"):
         participant = ctx.entity_by_ref(Participant, row["participant_id"])
         return participant.display_name if participant else ""
@@ -30,6 +43,7 @@ def form_row_value(ctx: BuildContext, row: dict) -> str:
         if not event:
             return ""
         return f"{format_date_range(event.event_date, event.event_end_date)} – {event.title}"
+    # Text (und Formularzeilen-Typen ohne Listenbezug, die ihren Text in text_value tragen)
     return str(row.get("text_value") or "").strip()
 
 
@@ -44,10 +58,15 @@ class _View:
         entries: list[dict],
         label_key: str | None = None,
         responsible_key: str | None = None,
+        fields: dict[str, field_values.Field] | None = None,
     ):
         self.columns = columns
         self.entries = entries
         self.types = {key: value_type for key, _title, value_type in columns}
+        # Feld-Beschreibung je Key (Optionen, Nachkommastellen, Einheit); Typ allein, wenn unbekannt
+        self.fields: dict[str, field_values.Field] = {
+            key: (fields or {}).get(key) or field_values.Field(value_type=value_type) for key, _title, value_type in columns
+        }
         self.label_key = label_key if label_key in self.types else (columns[0][0] if columns else None)
         # Rolle «Verantwortliche» der Liste, sonst die erste Personen-Spalte (wie list_columns)
         persons = [key for key, _title, value_type in columns if value_type in list_columns.PARTICIPANT_TYPES]
@@ -69,23 +88,32 @@ def _live_view(definition: ListDefinition, entries: list[ListEntry]) -> _View:
         [{"id": entry.id, "sort_index": entry.sort_index, "values": dict(entry.values_json or {})} for entry in entries],
         label.key if label else None,
         responsible.key if responsible else None,
+        {column.key: list_columns.field_of(column) for column in list_columns.columns_of(definition)},
     )
 
 
 def _snapshot_view(snapshot: dict, definition: ListDefinition | None) -> _View:
     snapshot = list_legacy_adapter.upgrade_list_snapshot(snapshot, definition=definition)
-    columns = [
-        (str(column.get("id")), str(column.get("title") or ""), str(column.get("value_type") or "text"))
-        for column in sorted(snapshot.get("columns") or [], key=lambda column: column.get("sort_index") or 0)
-        if isinstance(column, dict)
+    raw_columns = [
+        column for column in sorted(
+            (column for column in snapshot.get("columns") or [] if isinstance(column, dict)),
+            key=lambda column: column.get("sort_index") or 0,
+        )
     ]
+    columns = [(str(column.get("id")), str(column.get("title") or ""), str(column.get("value_type") or "text")) for column in raw_columns]
+    # Eingefrorene Einstellungen (Optionstext vom Zeitpunkt des Einfrierens, PRUEFUNG 2.3)
+    # Gespeicherter Snapshot ist benutzerkontrolliert: Einstellungen erst prüfen
+    fields = {
+        str(column.get("id")): field_values.Field.of({**column, "config": list_columns.snapshot_settings(column)["config"]})
+        for column in raw_columns
+    }
     entries = [
         {"id": item.get("id"), "sort_index": item.get("sort_index") or 0, "values": dict(item.get("values") or {})}
         for item in (snapshot.get("entries") or []) if isinstance(item, dict)
     ]
     # Rollen-IDs nur als Text übernehmen (gespeicherter Snapshot ist benutzerkontrolliert)
     roles = [snapshot.get(key) if isinstance(snapshot.get(key), str) else None for key in ("label_column_id", "responsible_column_id")]
-    return _View(columns, entries, roles[0], roles[1])
+    return _View(columns, entries, roles[0], roles[1], fields)
 
 
 def _resolve_key(view: _View, definition: ListDefinition | None, key: Any) -> str | None:
@@ -102,8 +130,19 @@ def _resolve_key(view: _View, definition: ListDefinition | None, key: Any) -> st
     return synthetic if synthetic and view.has(synthetic) else None
 
 
-def _list_value(ctx: BuildContext, value_type: str, value: dict) -> str:
-    return form_row_value(ctx, {"value_type": value_type, **(value or {})})
+def _list_value(ctx: BuildContext, view: "_View", key: str, value: dict, *, no_word: bool = False) -> str:
+    """Zelltext einer Listenspalte; Ja/Nein in Tabellen nur «Ja» (Nein bleibt leer wie ein leerer
+    Haken), in Formularzeilen beide Wörter."""
+    field = view.fields.get(key)
+    return form_row_value(ctx, {**(value or {}), "value_type": view.types[key]}, field=field, no_word=no_word)
+
+
+def _sort_value(ctx: BuildContext, view: "_View", key: str, value: dict) -> tuple:
+    """Typisierter Sortierschlüssel (field_values.sort_key): Zahl numerisch, Datum chronologisch,
+    Auswahl in Optionsreihenfolge, Ja vor Nein; Text/Personen/Termin nach gefaltetem Text."""
+    field = view.fields.get(key) or field_values.Field(value_type=view.types[key])
+    text = sort_key(_sort_text(ctx, view.types[key], value)) if view.types[key] not in field_values.SCALAR_TYPES or view.types[key] == "text" else None
+    return field_values.sort_key(field, value, text=text)
 
 
 def _sort_text(ctx: BuildContext, value_type: str, value: dict) -> str:
@@ -117,7 +156,7 @@ def _sort_text(ctx: BuildContext, value_type: str, value: dict) -> str:
     if value_type == "event":
         event = ctx.entity_by_ref(Event, value.get("event_id"))
         return str(event.title if event else "").strip()
-    return str(value.get("text_value") or "").strip()
+    return field_values.display_text(field_values.Field(value_type=value_type), value)
 
 
 def form_row_list_entry(ctx: BuildContext, row: dict) -> tuple[str, str]:
@@ -145,8 +184,8 @@ def form_row_list_entry(ctx: BuildContext, row: dict) -> tuple[str, str]:
     if variable is None or variable == fixed:
         variable = next((key for key, _title, _type in view.columns if key != fixed), None)
     alias = str(row.get("label") or "").strip()
-    label = alias or (_list_value(ctx, view.types[fixed], values.get(fixed) or {}) if fixed else "")
-    value = _list_value(ctx, view.types[variable], values.get(variable) or {}) if variable else ""
+    label = alias or (_list_value(ctx, view, fixed, values.get(fixed) or {}, no_word=True) if fixed else "")
+    value = _list_value(ctx, view, variable, values.get(variable) or {}, no_word=True) if variable else ""
     return label, value
 
 
@@ -202,7 +241,7 @@ def list_table(ctx: BuildContext, list_definition_id: int | None, config: dict |
             if filter_type == "event" and filter_event:
                 return ctx.ref_to_internal_id(Event, value.get("event_id")) == filter_event
             if filter_text:
-                return filter_text in str(_list_value(ctx, filter_type, value) or "").lower()
+                return filter_text in str(_list_value(ctx, view, filter_column, value) or "").lower()
             return True
 
         items_source = [entry for entry in items_source if matches(entry)]
@@ -212,20 +251,21 @@ def list_table(ctx: BuildContext, list_definition_id: int | None, config: dict |
 
     items: list[dict] = []
     for entry in items_source:
-        texts = {key: _list_value(ctx, view.types[key], entry["values"].get(key) or {}) for key in keys}
+        texts = {key: _list_value(ctx, view, key, entry["values"].get(key) or {}) for key in keys}
         if not any(str(text).strip() for text in texts.values()):
             continue
-        item = {"entry": entry, "texts": texts, "sort": "", "group": None}
+        item = {"entry": entry, "texts": texts, "sort": (1, 0, ""), "group": None}
         if sort_by:
-            item["sort"] = sort_key(_sort_text(ctx, view.types[sort_by], entry["values"].get(sort_by) or {}))
+            item["sort"] = _sort_value(ctx, view, sort_by, entry["values"].get(sort_by) or {})
         if group_by:
-            item["group"] = inline_text(_list_value(ctx, view.types[group_by], entry["values"].get(group_by) or {}))
+            item["group"] = inline_text(_list_value(ctx, view, group_by, entry["values"].get(group_by) or {}, no_word=True))
         items.append(item)
 
     items.sort(key=lambda item: (item["entry"].get("sort_index") or 0, item["entry"].get("id") or 0))
     if sort_by:
-        filled = sorted((item for item in items if item["sort"]), key=lambda item: item["sort"], reverse=descending)
-        items = filled + [item for item in items if not item["sort"]]
+        # Leere Werte immer ans Ende, auch absteigend
+        filled = sorted((item for item in items if item["sort"][0] == 0), key=lambda item: item["sort"], reverse=descending)
+        items = filled + [item for item in items if item["sort"][0] != 0]
 
     highlight_empty = bool(config.get("linked_list_highlight_empty", False))
 

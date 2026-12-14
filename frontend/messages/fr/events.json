@@ -317,7 +317,10 @@
     "timeUntil": "jusqu’à {end}",
     "dateWithTime": "{date} · {time}",
     "peopleNoPermission": "Pour choisir des personnes, il faut le droit « Voir les membres ».",
-    "settlement": "Décompte"
+    "settlement": "Décompte",
+    "originPrefix": "Créé dans le procès-verbal",
+    "originHidden": "Créé dans un procès-verbal",
+    "originTitleDate": "{title} du {date}"
   },
   "holidays": {
     "label": "Jours fériés et vacances",
