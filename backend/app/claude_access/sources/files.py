@@ -175,3 +175,56 @@ def ensure_text_allowed(stored_file: StoredFile) -> None:
     mime = stored_file.mime_type or ""
     if mime.startswith("image/") or mime.startswith("video/"):
         raise ToolDenied("not_found", NotFound.MESSAGE)
+
+
+# Volltext in Dateitexten (1.17, Paket W): so viele Kandidaten je Runde, höchstens so viele insgesamt
+_TEXT_SEARCH_BATCH = 50
+_TEXT_SEARCH_SCAN_MAX = 1000
+
+
+@dataclass(frozen=True)
+class TextHit:
+    file_id: uuid.UUID
+    name: str
+    created_at: object
+    text: str
+
+
+def text_search(db: Session, principal: ToolContext, words: list[str], *, offset: int, limit: int) -> list[TextHit]:
+    """Dateien mit extrahiertem Text, in dem alle ``words`` vorkommen (Gross/klein, Akzente egal).
+
+    Kandidaten kommen aus dem Text der aktuellen Dokumentversion (wie ``text_of``); jede Datei geht
+    danach durch ``verify`` - dieselbe Regel wie ``files_search`` (Quellen, Cloud-Importe, Abgaben,
+    Protokollregel, Stufe je Datei höchstens die des Kanals). Nur Dateien mit sauberem Virenscan."""
+    from sqlalchemy import func
+
+    from app.core.sql_like import LIKE_ESCAPE, escape_like
+
+    if not words or _filters(db, principal, SearchArgs()) is None:
+        return []
+    statement = (
+        select(StoredFile.public_id, StoredFile.original_name, StoredFile.created_at, DocumentExtraction.plain_text)
+        .select_from(StoredFile)
+        .join(DocumentFile, (DocumentFile.stored_file_id == StoredFile.id) & (DocumentFile.role == "original"))
+        .join(Document, Document.current_version_id == DocumentFile.document_version_id)
+        .join(DocumentExtraction, DocumentExtraction.document_version_id == DocumentFile.document_version_id)
+        .where(StoredFile.tenant_id == principal.tenant_id, Document.tenant_id == principal.tenant_id,
+               Document.source_kind == "upload", StoredFile.scan_status == "clean", DocumentExtraction.plain_text.is_not(None))
+    )
+    for word in words:
+        pattern = func.concat("%", func.hocx_search_fold(escape_like(word)), "%")
+        statement = statement.where(func.hocx_search_fold(DocumentExtraction.plain_text).like(pattern, escape=LIKE_ESCAPE))
+    statement = statement.order_by(StoredFile.created_at.desc(), StoredFile.id.desc())
+    visible: list[TextHit] = []
+    scanned = 0
+    while len(visible) < offset + limit and scanned < _TEXT_SEARCH_SCAN_MAX:
+        rows = db.execute(statement.offset(scanned).limit(_TEXT_SEARCH_BATCH)).all()
+        if not rows:
+            break
+        scanned += len(rows)
+        allowed = verify(db, principal, [row.public_id for row in rows])
+        visible.extend(TextHit(file_id=row.public_id, name=row.original_name, created_at=row.created_at, text=row.plain_text)
+                       for row in rows if row.public_id in allowed)
+        if len(rows) < _TEXT_SEARCH_BATCH:
+            break
+    return visible[offset: offset + limit]
