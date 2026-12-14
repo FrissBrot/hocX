@@ -1,4 +1,0 @@
----
-rubrik: Neu
----
-- **Neue Liste aus Datei.** «+ Neue Liste» bietet neben «Leere Liste» auch «Aus Datei (CSV/Excel)»; ohne Listen stehen beide Knöpfe direkt auf der Seite. Die Spalten kommen aus der Kopfzeile, hocX schlägt je Spalte einen Typ vor (Person bzw. Personen nur, wenn jeder Wert eindeutig einer Person entspricht, Termin im Format «TT.MM.JJJJ – Titel», sonst Text). Name und Typ lassen sich je Spalte ändern, Spalten weglassen, der Listenname wird aus dem Dateinamen vorgeschlagen. Die Vorschau ist die des Listen-Imports (Auswahl bei mehrdeutigen Personen und Terminen, optional Personen anlegen). Anlegen und Füllen laufen in einer Transaktion: scheitert der Import, entsteht keine Liste. Gleiche Grenzen, Dateiprüfung und Rechte wie Import und Anlegen; protokolliert als `list.created_from_file` ohne Inhalte.

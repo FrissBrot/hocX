@@ -2,6 +2,393 @@
   "_hinweis": "Generiert von scripts/sync-website-content.py aus website/content/*.json und CHANGELOG.md - nicht von Hand bearbeiten.",
   "releases": [
     {
+      "version": "1.16.0",
+      "date": "2026-12-14",
+      "title": {
+        "de": "Anwesenheit pro Termin, Vertraulichkeitsstufen, Blöcke im Protokoll, Lesekreise aus Listen und KI-Assistent",
+        "en": "Attendance per event, confidentiality levels, blocks in the protocol, reader groups from lists and AI assistant",
+        "fr": "Présences par rendez-vous, niveaux de confidentialité, blocs dans le PV, cercles de lecture et assistant IA",
+        "it": "Presenze per appuntamento, livelli di riservatezza, blocchi nel verbale, cerchie da liste e assistente IA"
+      },
+      "items": [
+        {
+          "feature": null,
+          "title": {
+            "de": "KI-Assistent für die Bedienung (optional)",
+            "en": "AI assistant for using hocX (optional)",
+            "fr": "Assistant IA pour l'utilisation (optionnel)",
+            "it": "Assistente IA per l'uso (opzionale)"
+          },
+          "text": {
+            "de": "Der Assistent beantwortet Fragen zur Bedienung von hocX, zeigt den Weg zur passenden Seite und erklärt, warum etwas fehlt. Er kennt nur die hocX-Hilfe, keine Inhalte Ihrer Organisation, und speichert weder Fragen noch Antworten. Er ist standardmässig aus; Ihre Organisation schaltet ihn selbst ein, sobald er verfügbar ist.",
+            "en": "The assistant answers questions about using hocX, shows the way to the right page and explains why something is missing. It only knows the hocX help, none of your organisation's content, and stores neither questions nor answers. It is off by default; your organisation turns it on itself once it is available.",
+            "fr": "L'assistant répond aux questions sur l'utilisation de hocX, montre le chemin vers la bonne page et explique pourquoi quelque chose manque. Il ne connaît que l'aide de hocX, aucun contenu de votre organisation, et n'enregistre ni questions ni réponses. Il est désactivé par défaut ; votre organisation l'active elle-même dès qu'il est disponible.",
+            "it": "L'assistente risponde a domande sull'uso di hocX, indica la pagina giusta e spiega perché manca qualcosa. Conosce solo l'aiuto di hocX, nessun contenuto della vostra organizzazione, e non salva né domande né risposte. È disattivato per impostazione predefinita; la vostra organizzazione lo attiva da sé appena disponibile."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Bessere Antworten über den Claude-Zugang",
+            "en": "Better answers via the Claude connection",
+            "fr": "De meilleures réponses via l'accès Claude",
+            "it": "Risposte migliori tramite l'accesso Claude"
+          },
+          "text": {
+            "de": "Claude kann jetzt erklären, was eine Verbindung sieht und warum etwas fehlt, Zahlen zu den Pendenzen von hocX rechnen lassen, Termine genauer filtern und nennt zu Pendenzen, Terminen und Protokollen die Quelle in hocX.",
+            "en": "Claude can now explain what a connection sees and why something is missing, have hocX calculate figures about tasks, filter events more precisely and names the source in hocX for tasks, events and minutes.",
+            "fr": "Claude peut désormais expliquer ce qu'une connexion voit et pourquoi quelque chose manque, faire calculer par hocX des chiffres sur les tâches, filtrer plus finement les rendez-vous et indique la source dans hocX pour les tâches, rendez-vous et procès-verbaux.",
+            "it": "Claude ora può spiegare cosa vede un collegamento e perché manca qualcosa, far calcolare a hocX cifre sulle attività, filtrare meglio gli appuntamenti e indica la fonte in hocX per attività, appuntamenti e verbali."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Stufe für Dateien, Fotos, Alben und Abgaben",
+            "en": "Levels for files, photos, albums and submissions",
+            "fr": "Niveaux pour fichiers, photos, albums et remises",
+            "it": "Livelli per file, foto, album e consegne"
+          },
+          "text": {
+            "de": "Dateien und Fotos sind «intern» oder «vertraulich» – einzeln oder für eine ganze Auswahl. Vertrauliches sehen nur berechtigte Personen mit zweitem Faktor, in Liste, Vorschau, Download und Suche. Alben geben ihre Stufe an neue Fotos weiter, Abgaben an die eingereichten Dateien. Vertrauliches erscheint nie in Links, bei Partner-Organisationen oder in der Claude-Verbindung.",
+            "en": "Files and photos are \"internal\" or \"confidential\" – one at a time or for a whole selection. Only authorised people signed in with a second factor see confidential items, in lists, previews, downloads and search. Albums pass their level on to new photos, submissions to the submitted files. Confidential items never appear in links, at partner organisations or in the Claude connection.",
+            "fr": "Fichiers et photos sont « internes » ou « confidentiels », un à un ou par sélection. Seules les personnes autorisées avec un second facteur voient le confidentiel (liste, aperçu, téléchargement, recherche). Les albums transmettent leur niveau aux nouvelles photos, les remises aux fichiers remis. Le confidentiel n’apparaît jamais dans des liens, chez des partenaires ni via Claude.",
+            "it": "File e foto sono «interni» o «riservati» – singolarmente o per un’intera selezione. Solo le persone autorizzate con secondo fattore vedono il riservato, in elenco, anteprima, download e ricerca. Gli album trasmettono il livello alle nuove foto, le consegne ai file consegnati. Il riservato non appare mai nei link, presso organizzazioni partner o nel collegamento Claude."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Vertrauliche Termine",
+            "en": "Confidential events",
+            "fr": "Rendez-vous confidentiels",
+            "it": "Appuntamenti confidenziali"
+          },
+          "text": {
+            "de": "Termine sind «intern» oder «vertraulich». Vertrauliche Termine sehen nur berechtigte Personen mit zweitem Faktor. Im Kalender-Abo erscheinen sie nur als Block «Vertraulich – in hocX öffnen», Mitteilungen per E-Mail nennen keinen Inhalt.",
+            "en": "Events are «internal» or «confidential». Confidential events are only seen by authorised people with a second factor. In calendar subscriptions they appear only as a block «Confidential – open in hocX», e-mail notifications name no content.",
+            "fr": "Les rendez-vous sont « internes » ou « confidentiels ». Les rendez-vous confidentiels ne sont vus que par les personnes autorisées avec un deuxième facteur. Dans l'abonnement au calendrier, ils n'apparaissent que comme bloc « Confidentiel – ouvrir dans hocX », les notifications par e-mail ne citent aucun contenu.",
+            "it": "Gli appuntamenti sono «interni» o «confidenziali». Quelli confidenziali li vedono solo persone autorizzate con secondo fattore. Nell'abbonamento al calendario compaiono solo come blocco «Confidenziale – apri in hocX», le notifiche via e-mail non citano alcun contenuto."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Anwesenheit pro Termin",
+            "en": "Attendance per event",
+            "fr": "Présences par rendez-vous",
+            "it": "Presenze per appuntamento"
+          },
+          "text": {
+            "de": "Die Anwesenheit gehört jetzt zum Termin – auch bei Trainings, Lagern und Anlässen ohne Protokoll. Sie legen fest, wer eingeladen ist (Kreis aus Rollen und Personen), bis wann man sich abmelden kann, und erfassen die Anwesenheit direkt am Termin oder wie bisher im Protokoll. Abgeschlossene Termine zählen in der Statistik.",
+            "en": "Attendance now belongs to the event – also for trainings, camps and events without minutes. You decide who is invited (a circle of roles and people) and until when people can decline, and record attendance right at the event or, as before, in the minutes. Closed events count in the statistics.",
+            "fr": "Les présences appartiennent désormais au rendez-vous – aussi pour les entraînements, camps et événements sans procès-verbal. Vous définissez qui est invité (cercle de rôles et de personnes) et jusqu’à quand on peut s’excuser, et saisissez les présences directement au rendez-vous ou, comme avant, dans le procès-verbal. Les rendez-vous clôturés comptent dans les statistiques.",
+            "it": "Le presenze appartengono ora all’appuntamento – anche per allenamenti, campi e manifestazioni senza verbale. Stabilite chi è invitato (cerchia di ruoli e persone) e fino a quando ci si può disdire, e registrate le presenze direttamente all’appuntamento o, come prima, nel verbale. Gli appuntamenti chiusi contano nelle statistiche."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Selbst an- und abmelden",
+            "en": "Respond yourself",
+            "fr": "Répondre soi-même",
+            "it": "Rispondere da soli"
+          },
+          "text": {
+            "de": "Unter «Meine Termine» und in der Übersicht melden sich Mitglieder mit «Ich komme» oder «Ich komme nicht» an oder ab. Eine fristgerechte Abmeldung ist im Protokoll schon als entschuldigt vermerkt. Den Grund sehen nur die Person und wer die Anwesenheit erfasst.",
+            "en": "Under “My events” and on the overview, members respond with “I'm coming” or “I'm not coming”. A timely decline already shows as excused in the minutes. Only the person and those who record attendance see the reason.",
+            "fr": "Sous « Mes rendez-vous » et sur l’aperçu, les membres répondent avec « Je viens » ou « Je ne viens pas ». Une excuse dans les délais apparaît déjà comme excusée dans le procès-verbal. Seuls la personne et ceux qui saisissent les présences voient le motif.",
+            "it": "In «I miei appuntamenti» e nella panoramica i soci rispondono con «Vengo» o «Non vengo». Una disdetta nei termini risulta già giustificata nel verbale. Il motivo lo vedono solo la persona e chi registra le presenze."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Belege an Buchungen",
+            "en": "Receipts on transactions",
+            "fr": "Justificatifs sur les écritures",
+            "it": "Giustificativi sulle registrazioni"
+          },
+          "text": {
+            "de": "Quittungen als PDF oder Foto hängen direkt an der Buchung – am Smartphone fotografiert, beim Erfassen oder nachträglich. Die Abrechnung je Termin zeigt alle Belege und lädt sie als passwortgeschützte ZIP-Datei herunter. Belege sieht nur, wer die Kasse sehen darf.",
+            "en": "Receipts as PDF or photo are attached directly to the transaction – photographed on your phone, while recording or later. The settlement per event shows all receipts and downloads them as a password-protected ZIP file. Only people who may see the cash book see receipts.",
+            "fr": "Les justificatifs en PDF ou en photo sont joints directement à l’écriture – photographiés au smartphone, à la saisie ou plus tard. Le décompte par événement affiche tous les justificatifs et les télécharge dans un fichier ZIP protégé par mot de passe. Seules les personnes autorisées à voir la caisse les voient.",
+            "it": "I giustificativi in PDF o foto si allegano direttamente alla registrazione – fotografati con lo smartphone, durante la registrazione o in seguito. Il conteggio per evento mostra tutti i giustificativi e li scarica in un file ZIP protetto da password. Li vede solo chi può vedere la cassa."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Vertrauliches nie per E-Mail",
+            "en": "Nothing confidential by email",
+            "fr": "Rien de confidentiel par e-mail",
+            "it": "Niente di confidenziale via e-mail"
+          },
+          "text": {
+            "de": "Betrifft eine Mitteilung etwas Vertrauliches, enthält die E-Mail nur einen neutralen Hinweis und den Link in hocX – ohne Titel, Namen, Betrag oder Datum. Auch die Benachrichtigungen in hocX nennen keine vertraulichen Titel, und die Fotosuche findet nichts über sie.",
+            "en": "If a notification concerns something confidential, the email contains only a neutral note and the link to hocX – no title, name, amount or date. Notifications in hocX do not name confidential titles either, and the photo search does not find anything by them.",
+            "fr": "Si une notification concerne un contenu confidentiel, l’e-mail ne contient qu’une indication neutre et le lien vers hocX – sans titre, nom, montant ni date. Les notifications dans hocX ne mentionnent pas non plus de titres confidentiels, et la recherche de photos ne trouve rien grâce à eux.",
+            "it": "Se una notifica riguarda un contenuto confidenziale, l’e-mail contiene solo un’indicazione neutra e il link a hocX – senza titolo, nome, importo o data. Nemmeno le notifiche in hocX indicano titoli confidenziali, e la ricerca di foto non trova nulla tramite essi."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Vertrauliches nur verschlüsselt herunterladen",
+            "en": "Confidential content only downloads encrypted",
+            "fr": "Contenus confidentiels téléchargés uniquement chiffrés",
+            "it": "Contenuti confidenziali scaricati solo cifrati"
+          },
+          "text": {
+            "de": "Vertrauliche Dateien, Fotos, Belege, Abgaben und PDFs lassen sich weiterhin in hocX ansehen, speichern aber nur mit einem Passwort, das Sie beim Herunterladen festlegen – als PDF oder ZIP mit Passwort. hocX speichert das Passwort nicht. Wer eine Stufe senkt, braucht überall eine Begründung und eine frische Bestätigung mit dem zweiten Faktor.",
+            "en": "Confidential files, photos, receipts, submissions and PDFs can still be viewed in hocX, but only saved with a password you set when downloading – as a password-protected PDF or ZIP. hocX does not store the password. Lowering a level always requires a reason and a fresh confirmation with the second factor.",
+            "fr": "Les fichiers, photos, justificatifs, remises et PDF confidentiels restent consultables dans hocX, mais ne s'enregistrent qu'avec un mot de passe choisi au téléchargement – en PDF ou ZIP protégé. hocX n'enregistre pas le mot de passe. Abaisser un niveau exige partout une justification et une confirmation récente par le second facteur.",
+            "it": "File, foto, giustificativi, consegne e PDF confidenziali restano visibili in hocX, ma si salvano solo con una password scelta al download – come PDF o ZIP protetto. hocX non salva la password. Abbassare un livello richiede sempre una motivazione e una conferma recente con il secondo fattore."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Vorlagen-Einstellungen mit Vorschau der Protokollnummer",
+            "en": "Template settings with a preview of the protocol number",
+            "fr": "Paramètres du modèle avec aperçu du numéro de procès-verbal",
+            "it": "Impostazioni del modello con anteprima del numero di verbale"
+          },
+          "text": {
+            "de": "Die Einstellungen einer Sitzungsvorlage sind neu in Bereiche gegliedert. Unter «Nummer & Titel» sehen Sie live Nummer und Titel des nächsten Protokolls. Neue Vorlagen zählen pro Jahr, z. B. «2026/3» und «Vorstandssitzung 3 – 12.12.2026». Platzhalter gelten in Gross- und Kleinschreibung, unbekannte werden sofort markiert.",
+            "en": "The settings of a meeting template are now organised into sections. Under «Number & title» you see the next protocol's number and title live. New templates count per year, e.g. «2026/3» and «Board meeting 3 – 12.12.2026». Placeholders work in upper or lower case, unknown ones are marked right away.",
+            "fr": "Les paramètres d'un modèle de séance sont organisés en sections. Sous « Numéro et titre », vous voyez en direct le numéro et le titre du prochain procès-verbal. Les nouveaux modèles comptent par année, p. ex. « 2026/3 ». Les espaces réservés valent en majuscules et minuscules, les inconnus sont signalés aussitôt.",
+            "it": "Le impostazioni di un modello di riunione sono suddivise in sezioni. In «Numero e titolo» vede in tempo reale numero e titolo del prossimo verbale. I nuovi modelli contano per anno, ad es. «2026/3». I segnaposto valgono in maiuscolo e minuscolo, quelli sconosciuti vengono segnalati subito."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Veröffentlichen vorbereitet",
+            "en": "Publishing prepared",
+            "fr": "Publication préparée",
+            "it": "Pubblicazione predisposta"
+          },
+          "text": {
+            "de": "Die Stufe «öffentlich» macht einen Inhalt erst sichtbar, wenn er zusätzlich bewusst veröffentlicht ist. Veröffentlichen braucht das Recht «Öffentlich teilen» und eine frische Bestätigung mit dem zweiten Faktor; wer die Stufe wieder anhebt, zieht die Veröffentlichung automatisch zurück. Das ist die Grundlage für hocX CMS – beim Update ist nichts veröffentlicht.",
+            "en": "The «public» level only makes content visible once it has also been deliberately published. Publishing requires the «Share publicly» permission and a fresh confirmation with the second factor; raising the level again withdraws the publication automatically. This lays the groundwork for hocX CMS – nothing is published by the update.",
+            "fr": "Le niveau «public» ne rend un contenu visible que s’il a en plus été publié délibérément. Publier exige le droit «Partager publiquement» et une confirmation récente par le second facteur ; relever le niveau retire automatiquement la publication. C’est la base de hocX CMS – rien n’est publié lors de la mise à jour.",
+            "it": "Il livello «pubblico» rende visibile un contenuto solo se è stato anche pubblicato consapevolmente. Pubblicare richiede il diritto «Condividere pubblicamente» e una conferma recente con il secondo fattore; chi rialza il livello ritira automaticamente la pubblicazione. È la base per hocX CMS – con l’aggiornamento non viene pubblicato nulla."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Abgeschlossene Protokolle veröffentlichen",
+            "en": "Publish closed protocols",
+            "fr": "Publier des procès-verbaux clôturés",
+            "it": "Pubblicare verbali chiusi"
+          },
+          "text": {
+            "de": "Auch ein abgeschlossenes Protokoll lässt sich veröffentlichen. hocX erstellt dafür eine neue PDF-Fassung mit dem Vermerk «Öffentlich»; die bisherige Fassung bleibt im Verlauf und auf der Prüfseite echt. Enthält ein veröffentlichtes Protokoll beim Abschluss Bussen, Personendaten oder Bilder, zieht hocX die Veröffentlichung zurück und meldet es.",
+            "en": "A closed protocol can now be published as well. hocX creates a new PDF version marked «Public»; the previous version stays in the history and remains genuine on the verification page. If a published protocol contains fines, personal data or images when it is closed, hocX withdraws the publication and lets you know.",
+            "fr": "Un procès-verbal clôturé peut lui aussi être publié. hocX crée pour cela une nouvelle version PDF portant la mention «Public» ; la version précédente reste dans l'historique et authentique sur la page de vérification. Si un procès-verbal publié contient des amendes, des données personnelles ou des images lors de la clôture, hocX retire la publication et vous en informe.",
+            "it": "Anche un verbale chiuso può essere pubblicato. hocX crea una nuova versione PDF con la dicitura «Pubblico»; la versione precedente resta nella cronologia e autentica sulla pagina di verifica. Se un verbale pubblicato contiene multe, dati personali o immagini alla chiusura, hocX ritira la pubblicazione e lo segnala."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Blöcke direkt im Protokoll",
+            "en": "Blocks right in the protocol",
+            "fr": "Blocs directement dans le procès-verbal",
+            "it": "Blocchi direttamente nel verbale"
+          },
+          "text": {
+            "de": "Im Protokoll-Editor lassen sich jetzt Blöcke hinzufügen (Text, Pendenzen, Bild, Terminliste), verschieben, aus dem PDF nehmen und einstellen – nur für dieses Protokoll. Blöcke aus der Vorlage lassen sich anpassen und wieder zurücksetzen; beim Abschliessen übernehmen Sie neue und angepasste Blöcke auf Wunsch in die Vorlage.",
+            "en": "In the protocol editor you can now add blocks (text, to-dos, image, event list), move them, leave them out of the PDF and adjust them – for this protocol only. Blocks from the template can be adjusted and reset; when finishing, you can add new and adjusted blocks to the template if you wish.",
+            "fr": "Dans l'éditeur de procès-verbal, vous pouvez désormais ajouter des blocs (texte, tâches, image, liste d'événements), les déplacer, les retirer du PDF et les régler – pour ce procès-verbal uniquement. Les blocs du modèle peuvent être adaptés puis rétablis ; à la clôture, vous reprenez si vous le souhaitez les blocs nouveaux et adaptés dans le modèle.",
+            "it": "Nell'editor del verbale ora si possono aggiungere blocchi (testo, attività, immagine, elenco eventi), spostarli, escluderli dal PDF e impostarli – solo per questo verbale. I blocchi del modello si possono adattare e ripristinare; alla chiusura potete riprendere nel modello i blocchi nuovi e adattati."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Termine und Listen im Protokoll",
+            "en": "Events and lists in the protocol",
+            "fr": "Rendez-vous et listes dans le procès-verbal",
+            "it": "Appuntamenti e liste nel verbale"
+          },
+          "text": {
+            "de": "Ein Termin lässt sich direkt mit einem Traktandum verknüpfen: Datum, Ort und Verantwortliche stehen im Protokoll und lassen sich dort bearbeiten – die Änderung gilt gleich für den Termin im Kalender. Ebenso lässt sich eine Liste anzeigen, mit Spalten, Gruppen und Filter nach Wahl. Blöcke fügen Sie mit «+» zwischen zwei Blöcken oder der Taste «/» ein und ordnen sie per Ziehen.",
+            "en": "An event can be linked directly to an agenda item: date, place and people appear in the protocol and can be edited there – the change applies to the event in the calendar right away. You can also show a list, with the columns, groups and filter you choose. Insert blocks with «+» between two blocks or the «/» key and reorder them by dragging.",
+            "fr": "Un rendez-vous peut être lié directement à un point de l’ordre du jour : date, lieu et responsables figurent dans le procès-verbal et s’y modifient – la modification s’applique aussitôt au rendez-vous du calendrier. Vous pouvez aussi afficher une liste, avec les colonnes, groupes et filtres de votre choix. Insérez des blocs avec «+» entre deux blocs ou la touche «/» et triez-les en les glissant.",
+            "it": "Un appuntamento si può collegare direttamente a un punto all’ordine del giorno: data, luogo e responsabili compaiono nel verbale e si modificano lì – la modifica vale subito per l’appuntamento nel calendario. Si può anche mostrare una lista, con colonne, gruppi e filtro a scelta. Inserite blocchi con «+» tra due blocchi o con il tasto «/» e ordinateli trascinandoli."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Neue Liste aus einer Datei",
+            "en": "New list from a file",
+            "fr": "Nouvelle liste depuis un fichier",
+            "it": "Nuova lista da un file"
+          },
+          "text": {
+            "de": "Aus einer CSV- oder Excel-Datei lässt sich direkt eine neue Liste anlegen: Die Spalten kommen aus der Kopfzeile, hocX schlägt passende Spaltentypen vor und erkennt Personen und Termine. In der Vorschau passen Sie Namen und Typen an und lassen Spalten weg; scheitert der Import, entsteht keine halbe Liste.",
+            "en": "You can now create a new list directly from a CSV or Excel file: the columns come from the header row, hocX suggests suitable column types and recognises people and events. In the preview you adjust names and types and leave out columns; if the import fails, no half-finished list is left behind.",
+            "fr": "Une nouvelle liste peut désormais être créée directement depuis un fichier CSV ou Excel : les colonnes proviennent de la ligne d'en-tête, hocX propose des types de colonnes adaptés et reconnaît les personnes et les rendez-vous. Dans l'aperçu, vous ajustez noms et types et laissez de côté des colonnes ; si l'importation échoue, aucune liste incomplète n'est créée.",
+            "it": "Ora si può creare una nuova lista direttamente da un file CSV o Excel: le colonne provengono dalla riga d'intestazione, hocX propone tipi di colonna adatti e riconosce persone e appuntamenti. Nell'anteprima si adattano nomi e tipi e si tralasciano colonne; se l'importazione non riesce, non resta nessuna lista a metà."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Lesekreise aus Listen",
+            "en": "Reader groups from lists",
+            "fr": "Cercles de lecture depuis des listes",
+            "it": "Cerchie di lettura da liste"
+          },
+          "text": {
+            "de": "Ein Lesekreis übernimmt seine Personen auf Wunsch aus einer Liste – etwa alle Leitenden einer Gruppe –, und eine Gruppenliste ergibt je Eintrag einen eigenen Lesekreis. Änderungen an der Liste wirken sofort und werden protokolliert. Beim Abschluss eines Protokolls hält hocX fest, wer dazugehört; spätere Änderungen an der Liste ändern abgeschlossene Protokolle nicht mehr.",
+            "en": "A reader group can take its people from a list – for example all leaders of a group – and a group list creates one reader group per entry. Changes to the list apply immediately and are logged. When a protocol is closed, hocX records who belongs to the group; later changes to the list no longer affect closed protocols.",
+            "fr": "Un cercle de lecture peut reprendre ses personnes d'une liste – par exemple tous les responsables d'un groupe – et une liste de groupes crée un cercle par entrée. Les modifications de la liste s'appliquent immédiatement et sont journalisées. À la clôture d'un procès-verbal, hocX enregistre qui en fait partie ; les modifications ultérieures de la liste ne touchent plus les procès-verbaux clôturés.",
+            "it": "Una cerchia di lettura può prendere le sue persone da una lista – ad esempio tutti i responsabili di un gruppo – e una lista di gruppi crea una cerchia per ogni voce. Le modifiche alla lista valgono subito e vengono registrate. Alla chiusura di un verbale hocX registra chi ne fa parte; le modifiche successive alla lista non toccano più i verbali chiusi."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Buchungen je Termin abrechnen",
+            "en": "Transactions per event",
+            "fr": "Écritures par rendez-vous",
+            "it": "Registrazioni per appuntamento"
+          },
+          "text": {
+            "de": "Eine Buchung lässt sich einem Termin zuordnen, etwa einem Lager – in der Kasse, im Protokoll und am Smartphone. Die Abrechnung je Termin zeigt Einnahmen, Ausgaben, Saldo und alle Buchungen und lässt sich als PDF, CSV oder Excel exportieren. Einzelne Belege können Sie als «vertraulich» markieren.",
+            "en": "A transaction can be assigned to an event, such as a camp – in the cash book, in the protocol and on the smartphone. The statement per event shows income, expenses, balance and all transactions and can be exported as PDF, CSV or Excel. You can mark individual receipts as «confidential».",
+            "fr": "Une écriture peut être rattachée à un rendez-vous, par exemple un camp – dans la caisse, dans le procès-verbal et sur le smartphone. Le décompte par rendez-vous affiche recettes, dépenses, solde et toutes les écritures et s'exporte en PDF, CSV ou Excel. Vous pouvez marquer certains justificatifs comme «confidentiels».",
+            "it": "Una registrazione può essere collegata a un appuntamento, ad esempio un campo – in cassa, nel verbale e sullo smartphone. Il rendiconto per appuntamento mostra entrate, uscite, saldo e tutte le registrazioni ed è esportabile in PDF, CSV o Excel. Singoli giustificativi possono essere segnati come «confidenziali»."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Pendenzen im Protokoll im neuen Design",
+            "en": "Tasks in the protocol with a new design",
+            "fr": "Tâches du procès-verbal au nouveau design",
+            "it": "Compiti nel verbale con un nuovo design"
+          },
+          "text": {
+            "de": "Der Pendenzen-Block im Protokoll ist leichter: ein Kreis zum Abhaken, die Aufgabe als Text, darunter Person und Fälligkeit als Chips. Überfällige Pendenzen sind rot, bald fällige gelb. Wer eine Pendenz erst nach dem Abschluss sieht, steht einmal unter der Liste – eine Warnung erscheint nur noch, wenn die Person sie auch danach nicht sehen kann, mit dem richtigen Grund.",
+            "en": "The tasks block in the protocol is lighter: a circle to tick off, the task as text, with person and due date as chips below. Overdue tasks are red, tasks due soon yellow. A single note below the list says who only sees a task after closing – a warning only appears if the person cannot see it afterwards either, with the actual reason.",
+            "fr": "Le bloc des tâches du procès-verbal est plus léger : un cercle pour cocher, la tâche en texte, la personne et l'échéance en puces. Les tâches en retard sont en rouge, celles bientôt dues en jaune. Une remarque sous la liste indique qui ne voit une tâche qu'après la clôture ; un avertissement n'apparaît que si la personne ne la voit pas non plus ensuite.",
+            "it": "Il blocco dei compiti nel verbale è più leggero: un cerchio da spuntare, il compito come testo e sotto persona e scadenza come chip. I compiti scaduti sono rossi, quelli in scadenza gialli. Una sola nota sotto la lista indica chi vede un compito solo dopo la chiusura – un avviso compare solo se la persona non può vederlo nemmeno dopo, con il motivo corretto."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Sammelpendenz: erinnern und eigene Frist",
+            "en": "Collective task: reminders and individual due dates",
+            "fr": "Tâche collective : rappels et échéance individuelle",
+            "it": "Compito collettivo: promemoria e scadenza individuale"
+          },
+          "text": {
+            "de": "Offene Personen einer Sammelpendenz erinnern Sie einzeln oder mit «Alle Offenen erinnern» – höchstens einmal pro Tag und Person, mit den Benachrichtigungs-Einstellungen der Person. Bei manuellen Sammelpendenzen bekommt eine Person auf Wunsch eine eigene Frist.",
+            "en": "You can remind the open people of a collective task individually or with «Remind everyone open» – at most once a day per person, following that person's notification settings. In manual collective tasks, a person can get their own due date.",
+            "fr": "Vous rappelez les personnes ouvertes d'une tâche collective individuellement ou avec «Rappeler toutes les personnes ouvertes» – au plus une fois par jour et par personne, selon ses paramètres de notification. Dans les tâches collectives manuelles, une personne peut recevoir sa propre échéance.",
+            "it": "Le persone aperte di un compito collettivo si possono ricordare singolarmente o con «Ricorda a tutte le persone aperte» – al massimo una volta al giorno per persona, secondo le sue impostazioni di notifica. Nei compiti collettivi manuali una persona può avere una propria scadenza."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Titel direkt im Protokoll ändern",
+            "en": "Edit titles right in the protocol",
+            "fr": "Modifier les titres directement dans le procès-verbal",
+            "it": "Modificare i titoli direttamente nel verbale"
+          },
+          "text": {
+            "de": "Ein Klick auf den Titel eines Traktandums oder Blocks macht ihn zum Eingabefeld; Enter speichert, Esc bricht ab. Die Gliederung und andere offene Editoren zeigen den neuen Titel sofort. Der Lesekreis steht als kleiner Chip im Protokoll-Kopf und öffnet seine Auswahl direkt darunter. Markierter Text lässt sich mit einem Kürzel in die Sitzungsnotizen übernehmen.",
+            "en": "Clicking the title of an agenda item or block turns it into an input field; Enter saves, Esc cancels. The outline and other open editors show the new title immediately. The reader group appears as a small chip in the protocol header and opens its selection right below. Selected text can be added to the meeting notes with a shortcut.",
+            "fr": "Un clic sur le titre d'un point de l'ordre du jour ou d'un bloc le transforme en champ de saisie ; Entrée enregistre, Échap annule. Le plan et les autres éditeurs ouverts affichent aussitôt le nouveau titre. Le cercle de lecture apparaît comme une petite puce dans l'en-tête et ouvre sa sélection juste en dessous. Le texte sélectionné peut être repris dans les notes de séance par un raccourci.",
+            "it": "Un clic sul titolo di una trattanda o di un blocco lo trasforma in un campo di inserimento; Invio salva, Esc annulla. La struttura e gli altri editor aperti mostrano subito il nuovo titolo. La cerchia di lettura appare come piccolo chip nell'intestazione e apre la sua scelta subito sotto. Il testo selezionato si può aggiungere alle note della seduta con una scorciatoia."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Teilnehmende einer Vorlage schneller wählen",
+            "en": "Choose a template's participants faster",
+            "fr": "Choisir plus vite les participants d'un modèle",
+            "it": "Scegliere più rapidamente i partecipanti di un modello"
+          },
+          "text": {
+            "de": "Der Dialog «Teilnehmende wählen» zeigt kompakte Zeilen, Filter «Alle», «Ausgewählt» und «Nicht ausgewählt» und eine Suche nach Name oder E-Mail. Massenaktionen wirken nur auf die sichtbare Liste, die Anwesenheit schalten Sie je Zeile. Änderungen gelten erst mit «Speichern».",
+            "en": "The «Choose participants» dialog shows compact rows, the filters «All», «Selected» and «Not selected» and a search by name or email. Bulk actions only apply to the visible list, and attendance is toggled per row. Changes take effect only when you click «Save».",
+            "fr": "La boîte de dialogue «Choisir les participants» affiche des lignes compactes, les filtres «Tous», «Sélectionnés» et «Non sélectionnés» et une recherche par nom ou e-mail. Les actions groupées ne portent que sur la liste visible, la présence se règle par ligne. Les modifications ne s'appliquent qu'avec «Enregistrer».",
+            "it": "La finestra «Scegli partecipanti» mostra righe compatte, i filtri «Tutti», «Selezionati» e «Non selezionati» e una ricerca per nome o e-mail. Le azioni di massa valgono solo per la lista visibile, la presenza si attiva per riga. Le modifiche valgono solo con «Salva»."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Sicherheit übersichtlicher – mit «Wer fehlt?»",
+            "en": "Clearer security settings – with «Who is missing?»",
+            "fr": "Sécurité plus claire – avec «Qui manque ?»",
+            "it": "Sicurezza più chiara – con «Chi manca?»"
+          },
+          "text": {
+            "de": "Zugriff › Sicherheit zeigt oben den Stand, darunter die Karten «Anmeldung» mit den Stufen 1–3 und «Protokolle» mit dem Vier-Augen-Prinzip. Die Passkey-Pflicht gilt wahlweise für Admins, bestimmte Rollen oder alle Logins. «Wer fehlt?» führt direkt zu den Logins, die eine Pflicht noch nicht erfüllen.",
+            "en": "Access › Security shows the current status at the top, followed by the «Sign-in» card with levels 1–3 and the «Protocols» card with the four-eyes principle. The passkey requirement applies to admins only, certain roles or all logins. «Who is missing?» leads straight to the logins that do not yet meet a requirement.",
+            "fr": "Accès › Sécurité affiche l'état en haut, puis la carte «Connexion» avec les niveaux 1 à 3 et la carte «Procès-verbaux» avec le principe des quatre yeux. L'obligation de passkey s'applique au choix aux admins, à certains rôles ou à tous les logins. «Qui manque ?» mène directement aux logins qui ne remplissent pas encore une obligation.",
+            "it": "Accesso › Sicurezza mostra in alto lo stato, poi la scheda «Accesso» con i livelli 1–3 e la scheda «Verbali» con il principio dei quattro occhi. L'obbligo di passkey vale a scelta per gli admin, per determinati ruoli o per tutti i login. «Chi manca?» porta direttamente ai login che non soddisfano ancora un obbligo."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Prüfvermerk ohne QR-Code",
+            "en": "Verification note without QR code",
+            "fr": "Mention de vérification sans code QR",
+            "it": "Nota di verifica senza codice QR"
+          },
+          "text": {
+            "de": "Im Document Studio klicken Sie den Prüfvermerk am Dokumentende direkt an und wählen, ob Link, ID und QR-Code erscheinen – je Vorlage. Ohne QR-Code steht der Text bündig links. Die Echtheitsprüfung bleibt unverändert.",
+            "en": "In the Document Studio, click the verification note at the end of the document and choose whether the link, ID and QR code appear – per template. Without a QR code, the text is left-aligned. Verification of authenticity is unchanged.",
+            "fr": "Dans le Document Studio, cliquez directement sur la mention de vérification en fin de document et choisissez si le lien, l'ID et le code QR apparaissent – par modèle. Sans code QR, le texte est aligné à gauche. La vérification d'authenticité reste inchangée.",
+            "it": "Nel Document Studio si clicca direttamente sulla nota di verifica alla fine del documento e si sceglie se mostrare link, ID e codice QR – per modello. Senza codice QR il testo è allineato a sinistra. La verifica di autenticità resta invariata."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Eine Sprache für die Organisation",
+            "en": "One language for the organisation",
+            "fr": "Une langue pour l'organisation",
+            "it": "Una lingua per l'organizzazione"
+          },
+          "text": {
+            "de": "Dokumente folgen jetzt der Sprache der Organisation; das eigene Feld im Erscheinungsbild entfällt. Eine abweichende Dokumentsprache bleibt beim Update als sichtbare Ausnahme erhalten. Wer im Export-Dialog eine Sprache wählt, bekommt das Dokument in dieser Sprache, auch wenn die Vorlage eine feste Sprache hat.",
+            "en": "Documents now follow the organisation's language; the separate field in the corporate design is gone. A different document language set earlier is kept as a visible exception when updating. If you choose a language in the export dialog, you get the document in that language, even if the template has a fixed language.",
+            "fr": "Les documents suivent désormais la langue de l'organisation ; le champ séparé de l'identité visuelle disparaît. Une langue de document différente reste conservée lors de la mise à jour comme exception visible. Si vous choisissez une langue dans la boîte d'export, vous obtenez le document dans cette langue, même si le modèle a une langue fixe.",
+            "it": "I documenti seguono ora la lingua dell'organizzazione; il campo separato nell'immagine coordinata non c'è più. Una lingua dei documenti diversa impostata in precedenza resta come eccezione visibile con l'aggiornamento. Se si sceglie una lingua nella finestra di esportazione, si ottiene il documento in quella lingua, anche se il modello ha una lingua fissa."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "«Nachverfolgen» standardmässig aus",
+            "en": "«Track changes» off by default",
+            "fr": "«Suivre les modifications» désactivé par défaut",
+            "it": "«Traccia modifiche» disattivato di default"
+          },
+          "text": {
+            "de": "Neue Protokolle starten ohne Nachverfolgen von Änderungen; der Schalter im Protokoll-Kopf schaltet es bei Bedarf ein. Bestehende Protokolle behalten ihre Einstellung.",
+            "en": "New protocols start without tracking changes; the switch in the protocol header turns it on when needed. Existing protocols keep their setting.",
+            "fr": "Les nouveaux procès-verbaux démarrent sans suivi des modifications ; l'interrupteur de l'en-tête l'active au besoin. Les procès-verbaux existants conservent leur réglage.",
+            "it": "I nuovi verbali partono senza tracciamento delle modifiche; l'interruttore nell'intestazione lo attiva se necessario. I verbali esistenti mantengono la loro impostazione."
+          }
+        }
+      ]
+    },
+    {
       "version": "1.15.0",
       "date": "2026-12-12",
       "title": {

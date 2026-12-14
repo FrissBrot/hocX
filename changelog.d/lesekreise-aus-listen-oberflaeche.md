@@ -1,4 +1,0 @@
----
-rubrik: Neu
----
-- **Lesekreise aus Listen bedienen.** Unter Zugriff › Lesekreise übernimmt ein Lesekreis seine Personen auf Wunsch aus einer Liste («Mitglieder aus Liste»: Liste, Personenspalte, optional nur Einträge mit einem bestimmten Wert), mit Vorschau, wie viele Personen das heute ergibt, wie viele davon ohne Login oder ohne Leserecht sind und wie viele Personen die Liste bearbeiten können. «Kreise aus Gruppenliste» legt je Eintrag einer Gruppenliste einen Lesekreis an. Personen aus der Liste sind im Dialog markiert, der neue «Verlauf» zeigt Bindungen und Abgleiche mit Anlass, Handelnden und den Personen, die dazukamen oder wegfielen. Listen, die Lesekreise steuern, tragen das Kennzeichen «Steuert Lesekreise: …» und fragen vor Änderungen nach dem zweiten Faktor; im Protokoll-Kopf und beim Zuweisen von Pendenzen steht bei solchen Lesekreisen «aus Liste».
