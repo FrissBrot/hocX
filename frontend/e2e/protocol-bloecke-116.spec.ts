@@ -79,8 +79,9 @@ test.describe("Blöcke im Protokoll-Editor (1.16)", () => {
     const dialog = page.getByRole("dialog", { name: /Einstellungen · Termine/ });
     await expect(dialog).toBeVisible({ timeout: 15_000 });
     await expect(dialog.getByText("Nur in diesem Protokoll. Beim Abschliessen kann er in die Vorlage übernommen werden.")).toBeVisible();
-    await dialog.getByRole("checkbox", { name: "Standort" }).click();
-    await expect(dialog.getByRole("checkbox", { name: "Standort" })).not.toBeChecked();
+    // 1.17: Spalten als Chips (aria-pressed) im Seitenbereich
+    await dialog.getByRole("button", { name: "Standort" }).click();
+    await expect(dialog.getByRole("button", { name: "Standort" })).toHaveAttribute("aria-pressed", "false");
     await expect(dialog.getByText("Gespeichert")).toBeVisible();
     await page.screenshot({ path: `${SHOTS}/einstellungen-terminliste-light-1440.png` });
     await setTheme(page, "dark");
@@ -94,8 +95,8 @@ test.describe("Blöcke im Protokoll-Editor (1.16)", () => {
     await page.getByRole("menuitem", { name: "Einstellungen" }).click();
     const notiz = page.getByRole("dialog", { name: /Einstellungen · Text/ });
     await expect(notiz.getByText("Aus der Vorlage. Änderungen hier gelten nur für dieses Protokoll.")).toBeVisible();
-    await notiz.getByRole("checkbox", { name: "Im PDF ausgeben" }).click();
-    await expect(notiz.getByRole("checkbox", { name: "Im PDF ausgeben" })).not.toBeChecked();
+    await notiz.getByRole("switch", { name: "Im PDF ausgeben" }).click();
+    await expect(notiz.getByRole("switch", { name: "Im PDF ausgeben" })).not.toBeChecked();
     await expect(notiz.getByRole("button", { name: "Auf Vorlage zurücksetzen" })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(varia.getByText("aus der Vorlage · angepasst")).toBeVisible();
@@ -111,7 +112,7 @@ test.describe("Blöcke im Protokoll-Editor (1.16)", () => {
     await page.getByRole("menuitem", { name: "Einstellungen" }).click();
     await notiz.getByRole("button", { name: "Auf Vorlage zurücksetzen" }).click();
     await page.getByRole("button", { name: "Zurücksetzen", exact: true }).last().click();
-    await expect(notiz.getByRole("checkbox", { name: "Im PDF ausgeben" })).toBeChecked();
+    await expect(notiz.getByRole("switch", { name: "Im PDF ausgeben" })).toBeChecked();
     await page.keyboard.press("Escape");
     await expect(varia.getByText("aus der Vorlage · angepasst")).toHaveCount(0);
 

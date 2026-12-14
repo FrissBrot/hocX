@@ -1897,6 +1897,7 @@ a.button-secondary:hover { border-color: var(--border-strong); }
   box-shadow: var(--shadow-soft);
 }
 
+.action-menu-heading { padding: var(--space-1) var(--space-3); }
 .action-menu-item {
   --button-hover-bg: color-mix(in srgb, var(--accent) 10%, transparent 90%);
   display: block;
@@ -2389,10 +2390,8 @@ input[type="color"]::-moz-color-swatch {
   border-top: 1px solid var(--border);
   font-size: var(--text-sm);
 }
-/* Rolle im Seitenpanel (role-side-panel.tsx) und «Design ändern» im Protokoll
-   (protocol-design-panel.tsx, Rest in styles/protocol-design.css): rechts angedockt, volle Höhe */
-.modal-backdrop:has(.role-side-panel),
-.modal-backdrop:has(.protocol-design-panel) {
+/* Rolle im Seitenpanel (role-side-panel.tsx): rechts angedockt, volle Höhe */
+.modal-backdrop:has(.role-side-panel) {
   justify-content: flex-end;
   padding: 0;
 }
@@ -2885,6 +2884,15 @@ button.table-row-link.table-row-toggle {
 .modal-wide {
   width: min(1100px, 100%);
 }
+
+/* Popups im Editor (1.17): Grössen S/M (L = Standardbreite) und Kopf mit Symbol (Modal icon/tone/eyebrow/footerStart) */
+.modal-s { width: min(440px, 100%); }
+.modal-m { width: min(580px, 100%); }
+.modal-head { display: flex; gap: var(--space-3); min-width: 0; }
+.modal-head-icon { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: var(--radius-md); background: var(--accent-soft); color: var(--accent); }
+.modal-head-icon-danger { background: var(--danger-bg); color: var(--danger-fg); }
+.modal-header p.field-label { margin: 0 0 var(--space-1); }
+.modal-footer-start { margin: 0; color: var(--muted); font-size: var(--text-sm); }
 
 .modal-fullscreen {
   width: min(1440px, calc(100vw - 40px));
@@ -5470,9 +5478,9 @@ body:has(.mobile-shell) .bg-upload-indicator-icon { width: 28px; height: 28px; }
   to   { opacity: 1; }
 }
 .confirm-shell {
-  width: min(420px, 100%);
+  width: min(440px, 100%);
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto 1fr auto;
   gap: var(--space-4) var(--space-4);
   padding: var(--space-5);
   border-radius: var(--radius-xl);

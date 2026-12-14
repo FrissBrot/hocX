@@ -72,7 +72,7 @@ describe("ProtocolBlockSettings", () => {
       />,
     );
     expect(screen.getByText("Aus der Vorlage. Änderungen hier gelten nur für dieses Protokoll.")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("checkbox", { name: "Im PDF ausgeben" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Im PDF ausgeben" }));
     expect(onSave).toHaveBeenCalledWith({ export_visible: false });
     const tag = screen.getByRole("textbox", { name: /Fälligkeit: nur Termine mit Tag/ });
     fireEvent.change(tag, { target: { value: "Sitzung" } });
@@ -94,6 +94,45 @@ describe("ProtocolBlockSettings", () => {
     );
     expect(screen.getByRole("link", { name: "In der Vorlage ändern" })).toHaveAttribute("href", "/templates/t-1");
     expect(screen.queryByRole("textbox", { name: /^Titel/ })).not.toBeInTheDocument();
-    expect(screen.getByRole("checkbox", { name: "Im PDF ausgeben" })).toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: "Im PDF ausgeben" })).toBeInTheDocument();
+  });
+
+  it("liegt als Seitenbereich ohne Abdunkelung rechts, schliesst mit Escape und bietet nach einem Fehler «Nochmals»", async () => {
+    const onSave = vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    const onClose = vi.fn();
+    render(
+      <ProtocolBlockSettings block={block({ origin: "protocol" })} templateHref={null} onClose={onClose} onSave={onSave} onReset={vi.fn()} />,
+    );
+    const panel = screen.getByRole("dialog", { name: /Einstellungen/ });
+    expect(panel).toHaveAttribute("aria-modal", "false");
+    expect(document.querySelector(".modal-backdrop")).toBeNull();
+    expect(screen.getByText("Nur in diesem Protokoll. Beim Abschliessen kann er in die Vorlage übernommen werden.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("switch", { name: "Titel im PDF als Untertitel" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Nochmals" }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(2));
+    expect(onSave).toHaveBeenLastCalledWith({ title_as_subtitle: false });
+    expect(await screen.findByText("Gespeichert")).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("Terminliste: Zeitraum als Segmente und Spalten als Chips speichern sofort", () => {
+    const onSave = vi.fn().mockResolvedValue(true);
+    render(
+      <ProtocolBlockSettings
+        block={block({ element_type_code: "event_list", configuration_snapshot_json: { event_filter: { range: { mode: "future" } } } })}
+        templateHref={null}
+        onClose={() => undefined}
+        onSave={onSave}
+        onReset={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole("radio", { name: "Vergangene" }));
+    expect(onSave).toHaveBeenCalledWith({ event_filter: { range: { mode: "past" } } });
+    const location = screen.getByRole("button", { name: "Standort" });
+    expect(location).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(location);
+    expect(onSave).toHaveBeenCalledWith({ event_display: { event_show_location: true } });
+    expect(screen.getByRole("button", { name: "Datum" })).toHaveAttribute("aria-pressed", "true");
   });
 });

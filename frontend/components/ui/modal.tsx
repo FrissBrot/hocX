@@ -8,7 +8,7 @@ import { focusIsLost, restoreFocus, stableFocusTarget } from "@/lib/a11y/focus";
 import { useFocusTrap } from "@/lib/a11y/use-focus-trap";
 import { usePopupEscape, usePopupScrollLock } from "@/lib/hooks/use-popup-escape";
 import { useHoldViewportSwitch } from "@/lib/hooks/use-is-mobile";
-import { ActionIcon } from "@/components/ui/action-icons";
+import { ActionIcon, type ActionIconKey } from "@/components/ui/action-icons";
 
 const ModalDepth = createContext(0);
 const pendingSaves = new WeakMap<HTMLFormElement, Promise<void>>();
@@ -34,8 +34,16 @@ type ModalProps = {
   children: ReactNode;
   onClose: () => void;
   onEscape?: () => void | Promise<void>;
-  /** `sheet`: Bottom-Sheet der Mobile-Oberflaeche (volle Breite, unten angedockt). */
-  size?: "default" | "wide" | "fullscreen" | "sheet";
+  /** `sheet`: Bottom-Sheet der Mobile-Oberflaeche (volle Breite, unten angedockt).
+   * `s`/`m`/`l` (1.17, Design «Popups im Editor»): 440 px Bestätigung, 580 px Formular, 860 px Tabelle/Vorschau. */
+  size?: "default" | "wide" | "fullscreen" | "sheet" | "s" | "m" | "l";
+  /** Symbol links im Kopf (1.17); `tone="danger"` färbt es rot (Löschen, Stufe senken). */
+  icon?: ActionIconKey | ReactNode;
+  tone?: "default" | "danger";
+  /** Kleine Zeile über dem Titel (z. B. «Pendenz bearbeiten» über dem Namen). */
+  eyebrow?: string;
+  /** Links im Fuss: Hinweis, Schritt («Schritt 1 von 2») oder Nebenaktion (Löschen). Nur mit `footer`. */
+  footerStart?: ReactNode;
   headerActions?: ReactNode;
   hideCloseButton?: boolean;
   /** Skips the title bar entirely (no h2, no close button) for shells that build their own
@@ -52,7 +60,7 @@ type ModalProps = {
   className?: string;
 };
 
-export function Modal({ open, title, description, children, onClose, onEscape, size = "default", headerActions, hideCloseButton = false, hideHeader = false, header, labelledBy, describedBy, footer, className = "" }: ModalProps) {
+export function Modal({ open, title, description, children, onClose, onEscape, size = "default", icon, tone = "default", eyebrow, footerStart, headerActions, hideCloseButton = false, hideHeader = false, header, labelledBy, describedBy, footer, className = "" }: ModalProps) {
   const t = useTranslations("common");
   const [mounted, setMounted] = useState(false);
 
@@ -63,6 +71,7 @@ export function Modal({ open, title, description, children, onClose, onEscape, s
   const depth = useContext(ModalDepth);
   const titleId = useId();
   const descriptionId = useId();
+  const eyebrowId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const shellRef = useRef<HTMLDivElement>(null);
   // Klick-Ziehen aus dem Dialog (z. B. Textauswahl bis ueber den Rand) endet als click auf dem
@@ -115,6 +124,14 @@ export function Modal({ open, title, description, children, onClose, onEscape, s
     return null;
   }
 
+  const headText = (
+    <div>
+      {eyebrow ? <p className="field-label" id={eyebrowId}>{eyebrow}</p> : null}
+      <h2 id={titleId}>{title}</h2>
+      {description ? <p className="muted" id={descriptionId}>{description}</p> : null}
+    </div>
+  );
+
   return createPortal(
     <ModalDepth.Provider value={depth + 1}>
     <div
@@ -137,17 +154,19 @@ export function Modal({ open, title, description, children, onClose, onEscape, s
         role="dialog"
         aria-modal="true"
         aria-label={(hideHeader || header) && !labelledBy ? title : undefined}
-        aria-labelledby={labelledBy ?? (hideHeader || header ? undefined : titleId)}
+        aria-labelledby={labelledBy ?? (hideHeader || header ? undefined : eyebrow ? `${eyebrowId} ${titleId}` : titleId)}
         aria-describedby={describedBy ?? (description && !hideHeader && !header ? descriptionId : undefined)}
       >
         {!hideHeader ? (
           <div className="modal-header">
-            {header ?? (
-              <div>
-                <h2 id={titleId}>{title}</h2>
-                {description ? <p className="muted" id={descriptionId}>{description}</p> : null}
+            {header ?? (icon ? (
+              <div className="modal-head">
+                <span className={`modal-head-icon${tone === "danger" ? " modal-head-icon-danger" : ""}`} aria-hidden="true">
+                  {typeof icon === "string" ? <ActionIcon name={icon as ActionIconKey} width={18} height={18} /> : icon}
+                </span>
+                {headText}
               </div>
-            )}
+            ) : headText)}
             <div className="modal-header-actions">
               {headerActions}
               {!hideCloseButton ? (
@@ -159,7 +178,7 @@ export function Modal({ open, title, description, children, onClose, onEscape, s
           </div>
         ) : null}
         <div className="modal-content">{children}</div>
-        {footer ? <div className="modal-footer">{footer}</div> : null}
+        {footer ? <div className="modal-footer">{footerStart ? <div className="modal-footer-start">{footerStart}</div> : null}{footer}</div> : null}
       </div>
     </div>
     </ModalDepth.Provider>,

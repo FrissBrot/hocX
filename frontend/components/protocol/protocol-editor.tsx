@@ -76,7 +76,6 @@ import { pdfCoverageSignature, usePdfCoverage } from "@/components/protocol/use-
 import { AgendaItemsSection } from "@/components/protocol/agenda-items-section";
 import { AgendaQuickCreateForm } from "@/components/protocol/agenda-quick-create-form";
 import { AgendaPostponeModal } from "@/components/agenda/agenda-item-modal";
-import { ProtocolSearchModal } from "@/components/protocol/protocol-search";
 import { useDebouncedSaveQueue } from "@/components/protocol/debounced-save-queue";
 import { blockIdOfLockKey, createDeferredUnlock, createSerialQueue } from "@/components/protocol/block-save-queue";
 import { mergeServerElements } from "@/lib/collab/merge-elements";
@@ -99,6 +98,8 @@ import type { EditorBlockType } from "@/components/protocol/protocol-block-actio
 import type { BlockLinkRequest, BlockOpsContext } from "@/components/protocol/protocol-block-ops";
 
 type BlockDialogsComponent = typeof import("@/components/protocol/protocol-block-dialogs").ProtocolBlockDialogs;
+// Kapitelsuche (Befehlsfenster, 1.17): lädt beim ersten Öffnen samt editor-popups.css (Budget der Protokollseite)
+type SearchModalComponent = typeof import("@/components/protocol/protocol-search").ProtocolSearchModal;
 
 type ProtocolEditorProps = {
   protocol: ProtocolSummary;
@@ -597,6 +598,10 @@ export function ProtocolEditor({
   const isReadOnly = forceReadOnly || protocolStatus === "abgeschlossen";
   // Blöcke einstellen/verknüpfen (1.16): nachgeladene Dialoge, der Block bzw. die offene Auswahl
   const [BlockDialogs, setBlockDialogs] = useState<BlockDialogsComponent | null>(null);
+  const [SearchModal, setSearchModal] = useState<SearchModalComponent | null>(null);
+  useEffect(() => {
+    if (searchOpen && !SearchModal) void import("@/components/protocol/protocol-search").then((loaded) => setSearchModal(() => loaded.ProtocolSearchModal));
+  }, [searchOpen, SearchModal]);
   const [settingsBlockId, setSettingsBlockId] = useState<string | null>(null);
   const [linkRequest, setLinkRequest] = useState<BlockLinkRequest | null>(null);
   // Hinweis «Vorlage wurde geändert»: bestehenden Abgleich (Rückfrage mit Vorschau) auslösen,
@@ -3212,7 +3217,7 @@ export function ProtocolEditor({
         document.body
       )}
 
-      <ProtocolSearchModal
+      {SearchModal ? <SearchModal
         open={searchOpen}
         onClose={() => setSearchOpen(false)}
         onSelect={focusElement}
@@ -3220,7 +3225,7 @@ export function ProtocolEditor({
         todosByBlock={todosByBlock}
         textDrafts={searchOpen ? textDraftStore.getAll() : EMPTY_TEXT_DRAFTS}
         protocolNumber={protocol.protocol_number}
-      />
+      /> : null}
       {reasonDialog}
     </div>
     {BlockDialogs && (settingsBlockId || linkRequest) ? (
