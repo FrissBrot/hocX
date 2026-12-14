@@ -119,8 +119,8 @@ def test_routes_separate_self_service_and_formal_request_and_audit_without_conte
     ), {"id": anna.id}).all()
     assert [(row.actor_user_id, row.details_json) for row in logged] == [
         (anna.id, {"self": True, "kind": "self_service", "mentions": 1, "contact_included": True}),
-        # Formelle Auskunft ohne MFA-Nachweis der Sitzung: Kontaktdaten nachweisbar ausgelassen (1.17)
-        (admin.id, {"self": False, "kind": "formal_request", "mentions": 3, "contact_included": False}),
+        # Formelle Auskunft: Kontaktdaten nur mit participants.contact_details und MFA-Nachweis (1.17, Admin hat beides)
+        (admin.id, {"self": False, "kind": "formal_request", "mentions": 3, "contact_included": True}),
     ]
 
 
