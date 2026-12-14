@@ -3,7 +3,7 @@ Stufe am Protokoll, Übersicht der Abweichungen."""
 from __future__ import annotations
 
 import uuid
-from datetime import date
+from datetime import date, datetime
 
 from pydantic import BaseModel, Field
 
@@ -58,3 +58,18 @@ class ClassificationDeviationRead(BaseModel):
     # exception: Ausnahme der Organisation/Vorlage; legacy: Protokoll aus der Zeit vor 1.15;
     # lowered: bewusst herabgestuft
     cause: str
+
+
+class PublicationRequest(BaseModel):
+    """Veröffentlichen (K9). ``reason`` nur nötig, wenn die Stufe dabei auf «öffentlich» sinkt."""
+
+    reason: str | None = Field(default=None, max_length=1000)
+
+
+class PublicationRead(BaseModel):
+    """Stand der Veröffentlichung eines Objekts (K9, Schnittstelle für ein späteres hocX CMS)."""
+
+    published: bool
+    published_at: datetime | None = None
+    # Wirksame Stufe danach (0 öffentlich)
+    classification: int

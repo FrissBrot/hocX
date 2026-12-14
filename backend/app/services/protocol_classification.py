@@ -108,6 +108,17 @@ def apply_at_close(db: Session, protocol: Protocol) -> None:
         # Vertrauliche Bilder (K5) gelten auch für Protokolle aus der Zeit vor 1.15
         protocol.classification_min = max(int(protocol.classification_min or 0), images)
     db.add(protocol)
+    _neutralize_copies(db, protocol)
+
+
+def _neutralize_copies(db: Session, protocol: Protocol) -> None:
+    """Ab «vertraulich»: gespeicherte Postfach-Kopien zu Pendenzen und Bussen des Protokolls ohne
+    Titel/Inhalt (K7, ``services/notification_classification.py``)."""
+    from app.services import notification_classification
+
+    level = content_access.effective_level(protocol.classification, protocol.classification_min)
+    if not notification_classification.shows_details(level):
+        notification_classification.neutralize_protocol(db, protocol.id)
 
 
 @dataclass(frozen=True)
@@ -174,6 +185,7 @@ def change(db: Session, user: CurrentUser, protocol: Protocol, level: int, *, re
         raise ClassificationChangeError("classification_above_clearance", 403)
     protocol.classification = level
     db.add(protocol)
+    _neutralize_copies(db, protocol)
     return before, level
 
 

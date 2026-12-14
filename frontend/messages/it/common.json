@@ -403,7 +403,8 @@
       "protocol_previousBlock": "Modificare il blocco precedente",
       "protocol_openAgenda": "Aprire o chiudere la nuova richiesta",
       "protocol_openStatus": "Aprire o chiudere stato e collaborazione",
-      "global_assistant": "Aprire o chiudere l'assistente"
+      "global_assistant": "Aprire o chiudere l'assistente",
+      "protocol_insertBlock": "In un testo vuoto: inserisci blocco"
     }
   },
   "numberStepper": {
@@ -511,9 +512,18 @@
     "partFailed": "{count} non riusciti"
   },
   "assignmentVisibility": {
-    "cannotSeeTodo": "{name} non può vedere questo compito con i propri permessi.",
-    "cannotSeeSubmission": "{name} non può vedere questa consegna con i propri permessi.",
-    "afterClose": "{name} vedrà questo compito solo quando il verbale sarà concluso.",
+    "cannotSeeTodo": "{name} non può vedere questo compito con i permessi attuali.",
+    "cannotSeeSubmission": "{name} non può vedere questa consegna con i permessi attuali.",
+    "draftLater": "{name} vedrà questo compito quando il verbale sarà concluso.",
+    "reasonNotInCircle": "{name} non può vedere questo compito: non fa parte del cerchio di lettura «{circle}».",
+    "reasonMissingRead": "{name} non può vedere questo compito: manca il permesso «{permission}».",
+    "reasonLevel": "{name} non può vedere questo compito: il livello del verbale supera il livello massimo del ruolo.",
+    "reasonNotAssigned": "{name} non può vedere questo compito: verbale non assegnato.",
+    "circleLink": "Apri il cerchio di lettura",
+    "blockNote": "<b>{name}</b> vedrà {count, plural, one {# compito} other {# compiti}} quando il verbale sarà concluso.",
+    "blockNoteMany": "<b>{names}</b> vedranno i propri compiti quando il verbale sarà concluso.",
+    "markTitle": "Visibile quando il verbale sarà concluso",
+    "markTitleFor": "{name} vedrà questo compito quando il verbale sarà concluso. Apparirà allora anche in «I miei compiti».",
     "howTo": "Assegna alla persona un ruolo con il permesso «{permission}».",
     "rolesLink": "Apri i ruoli",
     "personLink": "Apri {name}",
@@ -559,5 +569,28 @@
     "confidential": "Confidenziale",
     "strictly_confidential": "Strettamente confidenziale",
     "label": "Classificazione: {level}"
+  },
+  "protectedDownload": {
+    "title": "Scaricare un file confidenziale",
+    "description": "I contenuti confidenziali lasciano hocX solo cifrati. Imposta una password: ti servirà per aprire il file.",
+    "file": "File: {name}",
+    "method": "Formato",
+    "methodPdf": "PDF con password",
+    "methodZip": "ZIP con password",
+    "methodPdfHelp": "Si apre in qualsiasi programma PDF dopo aver inserito la password. La verifica di autenticità non riconosce questa copia.",
+    "methodZipHelp": "Contiene il PDF invariato: dopo l'estrazione è verificabile con la verifica di autenticità. Aprire ad es. con 7-Zip (Windows), Keka (macOS) o WinRAR.",
+    "zipHint": "Il file arriva come ZIP protetto da password (AES-256). Aprire ad es. con 7-Zip (Windows), Keka (macOS) o WinRAR.",
+    "password": "Password",
+    "passwordHelp": "Almeno {min} caratteri. Non viene salvata: senza password il file non si può più aprire.",
+    "repeat": "Ripeti password",
+    "mismatch": "Le password non coincidono.",
+    "download": "Scarica cifrato",
+    "working": "Cifratura …",
+    "done": "File scaricato.",
+    "doneHint": "Il file cifrato è stato scaricato. Condividi la password solo con persone autorizzate a vedere il contenuto.",
+    "failed": "Download non riuscito.",
+    "back": "Indietro",
+    "invalidTarget": "Questo link non è valido. Riapri il file in hocX.",
+    "exportButton": "Scarica cifrato"
   }
 }

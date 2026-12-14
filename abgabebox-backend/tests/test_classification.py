@@ -48,3 +48,16 @@ def test_every_assignment_query_of_a_link_filters_the_level():
     for query in queries:
         sql = _sql(query)
         assert "greatest(coalesce(submission_assignment.classification" in sql.lower(), sql
+
+
+def test_every_event_query_of_a_link_filters_the_level():
+    """K7: Termine (Elemente «pro Termin», Bezeichnungen von Listeneinträgen) nur bis «intern» -
+    zusätzlich zur RESTRICTIVE-Policy event_classification_abgabebox (Migration 1220)."""
+    queries = (
+        lambda db: repository.list_events_by_tag(db, tenant_id=1, tag="lager"),
+        lambda db: repository.list_events_by_tag(db, tenant_id=1, tag="lager", cycle_config_id=2, cycle_years={2026}),
+        lambda db: repository.get_events(db, tenant_id=1, event_ids=[3]),
+    )
+    for query in queries:
+        sql = _sql(query)
+        assert "greatest(coalesce(event.classification" in sql.lower(), sql

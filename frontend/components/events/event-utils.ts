@@ -51,3 +51,9 @@ export function eventsByDay(events: EventSummary[]): Map<string, EventSummary[]>
   map.forEach((list) => list.sort((left, right) => left.event_date.localeCompare(right.event_date) || left.title.localeCompare(right.title)));
   return map;
 }
+
+/** Wirksame Stufe eines Termins (K6): Maximum aus gewählter Stufe und Mindeststufe, Standard «intern»
+ * (wie backend/app/services/content_access.py::effective_level). */
+export function eventLevel(event: Pick<EventSummary, "classification" | "classification_min">): number {
+  return Math.max(event.classification ?? 1, event.classification_min ?? 0);
+}

@@ -34,6 +34,7 @@ import { usePopupEscape } from "@/lib/hooks/use-popup-escape";
 import { useShortcut } from "@/lib/keyboard/use-shortcut";
 import { fileDisplay, fileExtension } from "@/lib/files/display";
 import { browserApiBaseUrl, browserApiFetch } from "@/lib/api/client";
+import { protectedDownloadHref, protectedTargetFor } from "@/lib/protected-download";
 import { formatDate, formatDateTime, formatFileSize } from "@/lib/utils/format";
 import { FileOverviewItem, FileOverviewSource, FileTrashActionResult, StoredFileMetadata } from "@/types/api";
 
@@ -248,10 +249,17 @@ export function FileDetailModal({
   const pdf = version?.pdf ?? null;
   const original = version?.original ?? null;
   const openUrl = pdf ? `${browserApiBaseUrl}${pdf.url}` : original ? `${browserApiBaseUrl}${original.url}` : fileUrl;
-  const downloadHref = pdf
+  const originalName = original?.name ?? item.original_name;
+  // Klassifizierung K8: vertrauliche Dateien nur verschlüsselt (Passwort-Seite statt Direkt-Download)
+  const confidential = level >= 2;
+  const plainHref = pdf
     ? `${browserApiBaseUrl}${pdf.download_url}`
     : original ? `${browserApiBaseUrl}${original.download_url}` : fileUrl;
-  const originalName = original?.name ?? item.original_name;
+  const downloadPath = pdf ? pdf.download_url : original ? original.download_url : `/api/stored-files/${item.id}/content`;
+  const downloadHref = confidential ? protectedDownloadHref(protectedTargetFor(downloadPath), pdf?.name ?? originalName) : plainHref;
+  const originalDownloadHref = original
+    ? confidential ? protectedDownloadHref(protectedTargetFor(original.download_url), original.name) : `${browserApiBaseUrl}${original.download_url}`
+    : null;
   const originalExt = fileExtension(originalName).toUpperCase();
   const originalMime = original?.mime_type ?? item.mime_type;
   const originalSize = original?.size_bytes ?? item.file_size_bytes;
@@ -352,7 +360,7 @@ export function FileDetailModal({
             {pdf ? <a href={openUrl} target="_blank" rel="noreferrer" className="button-secondary">{t("detail.openNewTab")}</a> : null}
             {/* Export einer anderen Sicht: kein Download, der nur mit 404 endete (1.12.2) */}
             {viewRestricted ? null : (
-              <a href={downloadHref} download className="button-primary">
+              <a href={downloadHref} download={confidential ? undefined : true} className="button-primary">
                 {pdf ? t("document.downloadPdf") : t("detail.downloadOriginalShort")}
               </a>
             )}
@@ -446,7 +454,7 @@ export function FileDetailModal({
           ) : null}
         </dl>
         {pdf && original && originalMime !== "application/pdf" ? (
-          <a href={`${browserApiBaseUrl}${original.download_url}`} download className="button-secondary button-ghost file-detail-download-original">
+          <a href={originalDownloadHref ?? undefined} download={confidential ? undefined : true} className="button-secondary button-ghost file-detail-download-original">
             <ActionIcon name="download" /> {t("menu.downloadOriginal", { ext: originalExt })}
           </a>
         ) : null}

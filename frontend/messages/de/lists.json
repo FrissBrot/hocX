@@ -11,6 +11,8 @@
   "pageDescriptionEmpty": "Frei definierbare Listen für Material, Ämter oder Anmeldungen.",
   "pageDescription": "Ämtli, Gruppen, Sponsoren – verwendbar in Protokollen und Abgaben.",
   "newList": "+ Neue Liste",
+  "newListEmpty": "Leere Liste",
+  "newListFromFile": "Aus Datei (CSV/Excel)",
   "emptyState": {
     "title": "Noch keine Liste vorhanden",
     "description": "Listen sind frei definierbare Tabellen – etwa Materialausleihe, Ämterverteilung oder Anmeldungen.",
@@ -294,7 +296,11 @@
       "list_import_too_many_people": "Zu viele neue Personen in einer Datei (höchstens {max}).",
       "list_import_nothing_mapped": "Keine Spalte der Datei ist einer Spalte der Liste zugeordnet.",
       "list_import_options_invalid": "Die Importoptionen sind ungültig. Bitte den Dialog neu öffnen.",
-      "list_import_too_many_values": "Zu viele Personen- oder Termin-Werte in einer Datei (höchstens {max})."
+      "list_import_too_many_values": "Zu viele Personen- oder Termin-Werte in einer Datei (höchstens {max}).",
+      "list_import_spec_invalid": "Die Spalten passen nicht zur Datei. Bitte die Datei erneut wählen.",
+      "list_import_no_columns": "Übernimm mindestens eine Spalte.",
+      "list_import_too_many_columns": "Eine Liste hat höchstens {max} Spalten.",
+      "list_import_name_missing": "Gib der Liste einen Namen."
     }
   }
 }

@@ -386,6 +386,30 @@
       }
     },
     {
+      "id": "lists.from_file",
+      "kind": "action",
+      "route": "/lists",
+      "title_key": "lists.newListFromFile",
+      "permission": "meetings.edit",
+      "feature": null,
+      "docs": {
+        "page": "benutzer/listen/",
+        "anchor": "aus-datei"
+      },
+      "hint": {
+        "de": "Neue Liste direkt aus einer CSV- oder Excel-Datei anlegen, Spalten aus der Kopfzeile.",
+        "en": "Create a new list directly from a CSV or Excel file, columns from the header row.",
+        "fr": "Créer une nouvelle liste directement depuis un fichier CSV ou Excel, colonnes tirées de l'en-tête.",
+        "it": "Creare una nuova lista direttamente da un file CSV o Excel, colonne dalla riga d'intestazione."
+      },
+      "keywords": {
+        "de": "liste aus datei csv excel importieren tabelle neue liste",
+        "en": "list from file csv excel import spreadsheet new list",
+        "fr": "liste depuis fichier csv excel importer tableau nouvelle liste",
+        "it": "lista da file csv excel importare tabella nuova lista"
+      }
+    },
+    {
       "id": "templates",
       "kind": "setting",
       "route": "/templates",
@@ -397,16 +421,16 @@
         "anchor": null
       },
       "hint": {
-        "de": "Sitzungsvorlagen und Elemente für Protokolle.",
-        "en": "Meeting templates and elements for protocols.",
-        "fr": "Modèles de séance et éléments pour les procès-verbaux.",
-        "it": "Modelli di riunione ed elementi per i verbali."
+        "de": "Sitzungsvorlagen und Elemente für Protokolle; in den Vorlagen-Einstellungen Muster für Protokollnummer und Titel.",
+        "en": "Meeting templates and elements for protocols; patterns for protocol number and title in the template settings.",
+        "fr": "Modèles de séance et éléments pour les procès-verbaux ; modèles de numéro et de titre dans les paramètres du modèle.",
+        "it": "Modelli di riunione ed elementi per i verbali; schemi per numero e titolo nelle impostazioni del modello."
       },
       "keywords": {
-        "de": "vorlage sitzungsvorlage element",
-        "en": "template meeting template",
-        "fr": "modèle de séance",
-        "it": "modello di riunione"
+        "de": "vorlage sitzungsvorlage element protokollnummer nummer titel muster platzhalter",
+        "en": "template meeting template protocol number title pattern placeholder",
+        "fr": "modèle de séance numéro titre espace réservé",
+        "it": "modello di riunione numero titolo segnaposto"
       }
     },
     {
@@ -458,6 +482,30 @@
       }
     },
     {
+      "id": "access_security",
+      "kind": "setting",
+      "route": "/users/security",
+      "title_key": "nav.accessSecurity",
+      "permission": "access.manage",
+      "feature": null,
+      "docs": {
+        "page": "benutzer/rollen/",
+        "anchor": "sicherheit"
+      },
+      "hint": {
+        "de": "Regeln für die Logins: zweiter Faktor, Passkey-Pflicht, Vier-Augen-Prinzip und Klassifizierung.",
+        "en": "Sign-in rules: second factor, passkey requirement, four-eyes principle and classification.",
+        "fr": "Règles de connexion : second facteur, clé d'accès obligatoire, principe des quatre yeux et classification.",
+        "it": "Regole di accesso: secondo fattore, passkey obbligatoria, principio dei quattro occhi e classificazione."
+      },
+      "keywords": {
+        "de": "sicherheit mfa zweiter faktor passkey pflicht vier augen klassifizierung admin",
+        "en": "security mfa second factor passkey requirement four eyes classification admin",
+        "fr": "sécurité mfa second facteur clé d'accès quatre yeux classification",
+        "it": "sicurezza mfa secondo fattore passkey quattro occhi classificazione"
+      }
+    },
+    {
       "id": "reading_circles",
       "kind": "setting",
       "route": "/users/reading-circles",
@@ -479,6 +527,30 @@
         "en": "reading circle read access circle protocol group list members",
         "fr": "cercle de lecture droit de lecture groupe liste membres",
         "it": "cerchia di lettura diritto di lettura gruppo lista membri"
+      }
+    },
+    {
+      "id": "access_who_missing",
+      "kind": "action",
+      "route": "/users",
+      "title_key": "users.access.filterMfaMissing",
+      "permission": "access.manage",
+      "feature": null,
+      "docs": {
+        "page": "benutzer/rollen/",
+        "anchor": "wer-fehlt"
+      },
+      "hint": {
+        "de": "Wer fehlt? Logins, die den zweiten Faktor oder Passkey ihrer Pflicht noch nicht eingerichtet haben.",
+        "en": "Who is missing? Logins that have not yet set up the second factor or passkey they are required to have.",
+        "fr": "Qui manque ? Les connexions qui n'ont pas encore configuré le deuxième facteur ou la clé d'accès exigés.",
+        "it": "Chi manca? Accessi che non hanno ancora configurato il secondo fattore o la passkey richiesti."
+      },
+      "keywords": {
+        "de": "wer fehlt ohne zweiten faktor ohne passkey mfa fehlt pflicht nicht erfüllt",
+        "en": "who is missing without second factor without passkey mfa missing requirement",
+        "fr": "qui manque sans deuxième facteur sans clé d'accès mfa manquant obligation",
+        "it": "chi manca senza secondo fattore senza passkey mfa mancante obbligo"
       }
     },
     {

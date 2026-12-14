@@ -21,6 +21,7 @@
     },
     "language": "Lingua del documento",
     "languageDefault": "Lingua predefinita dell’organizzazione",
+    "languageTemplate": "{language} (lingua del modello)",
     "loadFailed": "Impossibile caricare le opzioni di esportazione.",
     "noTemplates": "Per questo documento non è disponibile alcun modello pubblicato.",
     "openInStudio": "Apri nel Document Studio ↗",

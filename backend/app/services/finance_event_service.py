@@ -1,7 +1,7 @@
 """Buchungen und Termine (1.16): Termin-Auswahl, Termin-Hinweis an Buchungen, Abrechnung je Termin.
 
 Sichtregel für Termine an einer Stelle (``visible_events``): Termine des eigenen Mandanten, nur mit
-``meetings.read`` und nur bis zur Stufe, die die Person sieht (``content_access.clearance_for``).
+``meetings.read`` und nur bis zur Stufe, die die Person sieht (``event_visibility.EventReadScope``).
 Sobald K6 eine eigene Sichtregel für Termine bringt, wird sie hier eingesetzt; Auswahl, Hinweis an
 der Buchung und Abrechnung folgen dann automatisch.
 
@@ -23,7 +23,7 @@ from app.core.permissions import P
 from app.core.security import CurrentUser
 from app.models.entities import Event, FinanceAccount, FinanceTransaction
 from app.services import public_id_service
-from app.services.content_access import clearance_for
+from app.services.event_visibility import event_read_scope
 
 # Höchstens so viele Treffer liefert die Termin-Auswahl je Suche
 EVENT_OPTION_LIMIT = 30
@@ -33,7 +33,8 @@ def visible_events(user: CurrentUser):
     """SQL-Bedingung: Termin darf in der Buchung gezeigt bzw. gewählt werden."""
     if not user.can(P.MEETINGS_READ):
         return false()
-    return clearance_for(user).allows(Event)
+    # Eine Regel für Termine (K6, event_visibility.EventReadScope): Mandant und Stufe
+    return event_read_scope(user).clause()
 
 
 def visible_event(db: Session, user: CurrentUser, public_id: uuid.UUID) -> Event | None:

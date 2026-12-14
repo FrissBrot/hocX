@@ -91,7 +91,8 @@
       "integration": "Fonti esterne",
       "setup": "Configurazione",
       "nonprofit": "Nonprofit",
-      "events": "Appuntamenti"
+      "events": "Appuntamenti",
+      "confidential": "Confidenziale"
     },
     "title": {
       "todosNew": "Nuove attività per te",
@@ -120,7 +121,8 @@
       "incidentClosed": "Incidente di sicurezza chiuso",
       "adminActionAlert": "Azione sensibile sulla piattaforma",
       "eventsDeclined": "Nuove disdette",
-      "eventsRescheduled": "Appuntamento spostato"
+      "eventsRescheduled": "Appuntamento spostato",
+      "confidential": "Nuova notifica"
     },
     "weekday": {
       "0": "lunedì",
@@ -254,7 +256,13 @@
       "openButton": "Apri gli appuntamenti",
       "respondButton": "Rispondi",
       "declinedSubject": "{tenant}: nuove disdette ({count})",
-      "rescheduledSubject": "{tenant}: appuntamento spostato"
+      "rescheduledSubject": "{tenant}: appuntamento spostato",
+      "confidentialRow": "Evento confidenziale – i dettagli sono in hocX"
+    },
+    "confidential": {
+      "subject": "{tenant}: nuova notifica in hocX",
+      "intro": "In {tenant} c’è una novità per te riguardante un contenuto confidenziale. Per motivi di protezione dei dati non è riportato in questa e-mail – lo vedi dopo aver effettuato l’accesso a hocX.",
+      "button": "Apri in hocX"
     }
   }
 }

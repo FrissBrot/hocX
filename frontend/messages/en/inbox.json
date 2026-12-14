@@ -81,35 +81,43 @@
       "title": "New notification"
     },
     "todo_assigned": {
-      "title": "New task: {title}"
+      "title": "New task: {title}",
+      "confidential": "New task (confidential)"
     },
     "todo_due_soon": {
       "title": "Due soon: {title}",
-      "sub": "Due on {due}."
+      "sub": "Due on {due}.",
+      "confidential": "Task due soon (confidential)"
     },
     "todo_overdue": {
       "title": "Overdue: {title}",
-      "sub": "Was due on {due}."
+      "sub": "Was due on {due}.",
+      "confidential": "Task overdue (confidential)"
     },
     "todo_reminder_manual": {
       "title": "Reminder: {title}",
-      "sub": "Please complete this task."
+      "sub": "Please complete this task.",
+      "confidential": "Task reminder (confidential)"
     },
     "todo_submission_done": {
       "title": "{count, plural, one {New submission for {title}} other {# new submissions for {title}}}",
-      "sub": "The task is now done."
+      "sub": "The task is now done.",
+      "confidential": "New submission for a task (confidential)"
     },
     "fine_upcoming": {
       "title": "Fine pending: {title}",
-      "sub": "Due on {due}. After that a fine applies."
+      "sub": "Due on {due}. After that a fine applies.",
+      "confidential": "Fine pending (confidential)"
     },
     "fine_issued": {
       "title": "New fine: {currency} {amount}",
-      "sub": "{title}"
+      "sub": "{title}",
+      "confidential": "New fine (confidential)"
     },
     "submission_withdrawn": {
       "title": "{count, plural, one {Submission withdrawn: {title}} other {# submissions withdrawn: {title}}}",
-      "sub": "Withdrawn via the personal link."
+      "sub": "Withdrawn via the personal link.",
+      "confidential": "Submission withdrawn (confidential)"
     },
     "export_ready": {
       "title": "Data export is ready",
@@ -241,12 +249,21 @@
       "sub": "Added: {added} · Removed: {removed}"
     },
     "event_declined": {
-      "title": "Declined: {title}",
+      "title": "Declined: {confidential, select, yes {confidential event} other {{title}}}",
       "sub": "{late, select, yes {Declined late – please decide.} other {Attendance is pre-set to excused.}}"
     },
     "event_rescheduled": {
-      "title": "Event moved: {title}",
+      "title": "Event moved: {confidential, select, yes {confidential event} other {{title}}}",
       "sub": "Please respond again."
+    },
+    "protocol_unpublished": {
+      "title": "Publication withdrawn: “{title}”",
+      "confidential": "Publication of a protocol withdrawn",
+      "sub": "The content requires a higher level than “public” (e.g. fines, personnel data, images)."
+    },
+    "confidential": {
+      "title": "New notification (confidential)",
+      "sub": "Confidential content – open it to see the details."
     }
   }
 }

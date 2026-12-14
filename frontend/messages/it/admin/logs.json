@@ -437,7 +437,8 @@
       "account_passkey_reset": "Riconfigurare la passkey",
       "security_passkey_reset_notice": "Sicurezza: passkey di una persona reimpostate",
       "event_declined": "Appuntamento: disdetta",
-      "event_rescheduled": "Appuntamento spostato"
+      "event_rescheduled": "Appuntamento spostato",
+      "protocol_unpublished": "Verbale: pubblicazione ritirata"
     },
     "reasons": {
       "recipient_missing": "destinatario eliminato",

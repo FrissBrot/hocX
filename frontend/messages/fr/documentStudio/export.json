@@ -21,6 +21,7 @@
     },
     "language": "Langue du document",
     "languageDefault": "Langue par défaut de l’organisation",
+    "languageTemplate": "{language} (langue du modèle)",
     "loadFailed": "Les options d’export n’ont pas pu être chargées.",
     "noTemplates": "Aucun modèle publié n’est disponible pour ce document.",
     "openInStudio": "Ouvrir dans le Document Studio ↗",

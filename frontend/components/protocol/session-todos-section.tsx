@@ -7,13 +7,13 @@ import { Badge } from "@/components/ui/badge";
 import { DateInput } from "@/components/ui/date-input";
 import { browserApiFetch } from "@/lib/api/client";
 import { useToast } from "@/contexts/toast-context";
-import { formatDate, formatDateRange } from "@/lib/utils/format";
+import { formatDateRange } from "@/lib/utils/format";
 import { EventSummary, ParticipantSummary, ProtocolSummary, ProtocolTodo, TodoListItem } from "@/types/api";
 import { TODO_STATUS, TodoMenuOption, TodoMenuSearchList, TodoMiniMenu, TrackedTaskText, formatShortDate } from "@/components/protocol/protocol-editor-shared";
 import { TodoTaskInput } from "@/components/protocol/todo-task-input";
-import { TodoAssigneeAvatar, TodoDueToneHint, protocolTodoDue, todoDueBadgeLabel, todoDueTriggerClass } from "@/components/protocol/protocol-todo-display";
+import { TodoAssigneeAvatar, TodoDeleteButton, TodoDueChip, TodoDueLeading, TodoToggleMark, isLaterAssignee, protocolTodoDue, todoDoneLabel, todoDueBadgeLabel, todoDueTriggerClass, todoLaterPeople } from "@/components/protocol/protocol-todo-display";
 import { localDateToday } from "@/lib/utils/participant-membership";
-import { AssignmentVisibilityWarning } from "@/components/ui/assignment-visibility-warning";
+import { AssignmentLaterMark, AssignmentVisibilityBlockNote, AssignmentVisibilityWarning } from "@/components/ui/assignment-visibility-warning";
 import { useAssignmentVisibility } from "@/lib/participants/assignment-visibility";
 
 type DueDraft =
@@ -58,9 +58,12 @@ export function SessionTodosSection({
   const tTodos = useTranslations("todos");
   const tSession = useTranslations("protocols.sessionPanel");
   const tTables = useTranslations("protocols.tables");
+  const tProtocols = useTranslations("protocols");
   const showToast = useToast();
   // Warnung, wenn eine zugewiesene Person die Pendenz mit ihren Rollen nicht sieht (1.12.2)
   const assigneeVisibility = useAssignmentVisibility({ kind: "todo", protocolId: protocol.id }, todos.map((todo) => todo.assigned_participant_id), !isReadOnly);
+  // Personen mit Pendenzen, die sie erst nach dem Abschluss sehen: je Person einmal mit Anzahl (ein Hinweis je Block)
+  const laterPeople = todoLaterPeople(todos);
   if (todos.length === 0 && pendingTodos.length === 0) return null;
   if (!sectionTag) return null;
 
@@ -80,7 +83,7 @@ export function SessionTodosSection({
         </div>
       </div>
       {pendingTodos.length > 0 && (
-        <div className="todo-list todo-list-pending">
+        <div className="todo-list todo-rows todo-list-pending">
           <div className="todo-pending-header">{t("pendingHeader")}</div>
           {pendingTodos.map((todo) => {
             const isClosedElsewhere = !!todo.closed_in_protocol_id;
@@ -92,6 +95,7 @@ export function SessionTodosSection({
                   type="button"
                   className={`todo-toggle${isResolved ? " todo-toggle-done" : ""}`}
                   disabled={isReadOnly || isResolved}
+                  aria-label={tProtocols("markTodoDone")}
                   onClick={async () => {
                     if (isReadOnly || isResolved) return;
                     try {
@@ -105,7 +109,7 @@ export function SessionTodosSection({
                     }
                   }}
                 >
-                  {isResolved ? "✓" : "○"}
+                  <TodoToggleMark done={isResolved} />
                 </button>
                 <div className="todo-main todo-main-compact">
                   <span className={`todo-task-text${isResolved ? " todo-task-done" : ""}`}>{todo.task}</span>
@@ -120,6 +124,7 @@ export function SessionTodosSection({
                     <div className="todo-inline-meta">
                       <TodoAssigneeMenu
                         label={todo.assigned_participant_name ?? t("noAssignee")}
+                        leading={<TodoAssigneeAvatar name={todo.assigned_participant_name} />}
                         participants={participants}
                         activeId={todo.assigned_participant_id}
                         onChange={async (option) => {
@@ -142,7 +147,7 @@ export function SessionTodosSection({
           })}
         </div>
       )}
-      <div className="todo-list">
+      <div className="todo-list todo-rows">
         {todos.map((todo) => {
           const isDone = todo.todo_status_code === "done";
           const isClosedElsewhere = !!todo.closed_in_protocol_id;
@@ -158,6 +163,7 @@ export function SessionTodosSection({
                 type="button"
                 className={`todo-toggle${isDone || isLocked ? " todo-toggle-done" : ""}`}
                 disabled={isReadOnly || isLocked}
+                aria-label={isDone ? tProtocols("reopenTodo") : tProtocols("markTodoDone")}
                 onClick={() => {
                   if (!isReadOnly && !isLocked) void onUpdate(todo.protocol_element_block_id, todo.id, {
                     todo_status_id: isDone ? TODO_STATUS.open : TODO_STATUS.done,
@@ -165,7 +171,7 @@ export function SessionTodosSection({
                   });
                 }}
               >
-                {isDone || isLocked ? "✓" : "○"}
+                <TodoToggleMark done={isDone || isLocked} />
               </button>
               <div className="todo-main todo-main-compact">
                 {!isReadOnly && !isLocked ? (
@@ -197,13 +203,21 @@ export function SessionTodosSection({
                   <div className="todo-inline-meta">
                     <TodoAssigneeMenu
                       label={todo.assigned_participant_name ?? t("noAssignee")}
-                      leading={<TodoAssigneeAvatar name={todo.assigned_participant_name} />}
+                      leading={
+                        <>
+                          <TodoAssigneeAvatar name={todo.assigned_participant_name} />
+                          {isLaterAssignee(assigneeVisibility, todo.assigned_participant_id) ? <AssignmentLaterMark name={todo.assigned_participant_name} /> : null}
+                        </>
+                      }
                       participants={participants}
                       activeId={todo.assigned_participant_id}
                       onChange={(option) => void onUpdate(todo.protocol_element_block_id, todo.id, { assigned_participant_id: option.id })}
                     />
+                    {isDone && todoDoneLabel(todo.completed_at, tTables) ? (
+                      <TodoDueChip tone={dueTone} label={todoDoneLabel(todo.completed_at, tTables) ?? ""} />
+                    ) : (
                     <TodoMiniMenu label={todoDueBadgeLabel(due, sessionDueLabel(todo), tTables)} title={sessionDueLabel(todo)} compact align="end"
-                      triggerClassName={todoDueTriggerClass(dueTone)} leading={<TodoDueToneHint tone={dueTone} />}>
+                      triggerClassName={todoDueTriggerClass(dueTone)} leading={<TodoDueLeading tone={dueTone} />}>
                       {(closeMenu) => (
                         <>
                           <div className="mini-menu-section">
@@ -213,6 +227,19 @@ export function SessionTodosSection({
                               onClick={() => { void onUpdate(todo.protocol_element_block_id, todo.id, { due_date: todo.due_date ?? protocol.protocol_date, due_event_id: null, due_marker: null }); closeMenu(); }} />
                             <TodoMenuOption label={t("nextSession")} active={todo.due_marker === "next_session"}
                               onClick={() => { void onUpdate(todo.protocol_element_block_id, todo.id, { due_date: null, due_event_id: null, due_marker: "next_session" }); closeMenu(); }} />
+                          </div>
+                          {/* Freies Datum im Menü statt als zweites Feld in der Zeile (Fälligkeit nur einmal, wie im Pendenzen-Block) */}
+                          <div className="mini-menu-section">
+                            <label className="field-stack todo-due-menu-date">
+                              <span className="field-label">{t("freeDate")}</span>
+                              <DateInput
+                                value={todo.due_date && !todo.due_event_id && !todo.due_marker ? todo.due_date : ""}
+                                onChange={(value) => {
+                                  if (!value) return;
+                                  void onUpdate(todo.protocol_element_block_id, todo.id, { due_date: value, due_event_id: null, due_marker: null });
+                                }}
+                              />
+                            </label>
                           </div>
                           {/* Immer mit Suche: smarte Datumsvorschläge auch ohne Termine */}
                           {(
@@ -233,47 +260,34 @@ export function SessionTodosSection({
                         </>
                       )}
                     </TodoMiniMenu>
-                    {(todo.due_marker || todo.due_event_id || todo.due_date) && (
-                      <div className="todo-due-inline">
-                        {todo.due_date && !todo.due_event_id && !todo.due_marker ? (
-                          <DateInput value={todo.due_date} readOnly={false}
-                            onChange={(value) => void onUpdate(todo.protocol_element_block_id, todo.id, { due_date: value || null, due_event_id: null, due_marker: null })} />
-                        ) : (
-                          <span className="pill">
-                            {formatDate(todo.resolved_due_date ?? todo.due_date) || todo.resolved_due_label || ""}
-                          </span>
-                        )}
-                      </div>
                     )}
                   </div>
                 )}
                 {!isReadOnly && !isLocked && todo.assigned_participant_id ? (
                   <AssignmentVisibilityWarning
                     compact
+                    hideLater
                     people={[{ id: String(todo.assigned_participant_id), name: todo.assigned_participant_name ?? "" }]}
                     visibility={assigneeVisibility}
                     kind="todo"
                   />
                 ) : null}
+                {todo.submission_assignment_id ? (
+                  <div className="todo-tags-row">
+                    <Badge variant="info">{tSession("collect.badge")}</Badge>
+                  </div>
+                ) : null}
               </div>
               {!isReadOnly && !isLocked && (
-                <button
-                  type="button"
-                  className="button-secondary button-danger todo-delete"
-                  onClick={() => void onDelete(todo.protocol_element_block_id, todo.id)}
-                >
-                  {t("delete")}
-                </button>
+                <span className="todo-row-actions">
+                  <TodoDeleteButton onDelete={() => void onDelete(todo.protocol_element_block_id, todo.id)} />
+                </span>
               )}
-              {todo.submission_assignment_id ? (
-                <div className="todo-tags-row">
-                  <Badge variant="info">{tSession("collect.badge")}</Badge>
-                </div>
-              ) : null}
             </article>
           );
         })}
       </div>
+      {!isReadOnly ? <AssignmentVisibilityBlockNote people={laterPeople} visibility={assigneeVisibility} /> : null}
     </section>
   );
 }

@@ -11,6 +11,8 @@
   "pageDescriptionEmpty": "Listes librement définissables pour le matériel, les fonctions ou les inscriptions.",
   "pageDescription": "Fonctions, groupes, sponsors – utilisables dans les procès-verbaux et les remises.",
   "newList": "+ Nouvelle liste",
+  "newListEmpty": "Liste vide",
+  "newListFromFile": "Depuis un fichier (CSV/Excel)",
   "emptyState": {
     "title": "Aucune liste pour l'instant",
     "description": "Les listes sont des tableaux librement définissables – par ex. prêt de matériel, répartition des fonctions ou inscriptions.",
@@ -294,7 +296,11 @@
       "list_import_too_many_people": "Trop de nouvelles personnes dans un fichier (au maximum {max}).",
       "list_import_nothing_mapped": "Aucune colonne du fichier n’est associée à une colonne de la liste.",
       "list_import_options_invalid": "Les options d’import ne sont pas valides. Veuillez rouvrir la boîte de dialogue.",
-      "list_import_too_many_values": "Trop de valeurs de personnes ou d’événements dans un fichier (au maximum {max})."
+      "list_import_too_many_values": "Trop de valeurs de personnes ou d’événements dans un fichier (au maximum {max}).",
+      "list_import_spec_invalid": "Les colonnes ne correspondent pas au fichier. Veuillez choisir à nouveau le fichier.",
+      "list_import_no_columns": "Reprenez au moins une colonne.",
+      "list_import_too_many_columns": "Une liste a au plus {max} colonnes.",
+      "list_import_name_missing": "Donnez un nom à la liste."
     }
   }
 }

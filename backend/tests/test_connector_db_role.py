@@ -279,3 +279,26 @@ def test_step2_grants_stay_read_only():
         for table in ("protocol_todo", "event", "stored_file", "submission_upload", "document_extraction", "app_user"):
             for privilege in ("INSERT", "UPDATE", "DELETE", "TRUNCATE"):
                 assert not has(table, privilege), (table, privilege)
+
+
+def test_connector_role_never_reads_a_confidential_file(db):
+    """RLS-Härtung K8 (Migration 1240): auch ohne App-Filter liest hocx_connector keine Datei,
+    deren eigene Stufe über «intern» liegt."""
+    from app.core.tenant_scope import bind_tenant_scope
+    from app.models.entities import StoredFile
+    from tests.factories import make_tenant
+
+    tenant = make_tenant(db, "Connector K8")
+    internal = StoredFile(tenant_id=tenant.id, original_name="intern.pdf", storage_path="k8/intern.pdf")
+    secret = StoredFile(tenant_id=tenant.id, original_name="geheim.pdf", storage_path="k8/geheim.pdf", classification=2)
+    db.add_all([internal, secret])
+    db.flush()
+    with as_connector(db):
+        bind_tenant_scope(db, tenant.id)
+        try:
+            seen = set(db.execute(
+                text("SELECT id FROM stored_file WHERE id IN (:a, :b)"), {"a": internal.id, "b": secret.id}
+            ).scalars())
+        finally:
+            bind_tenant_scope(db, None)
+    assert seen == {internal.id}

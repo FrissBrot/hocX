@@ -132,10 +132,14 @@ Solange ein Protokoll abgeschlossen ist, lassen sich weder Titel, Datum noch Sit
 - **Sitzungsnotizen** (Schublade **Notizen**) sind interne Notizen zum Hock. Im abgeschlossenen
   Protokoll lassen sie sich nur noch lesen. Sie werden ebenfalls
   automatisch gespeichert und erscheinen nie im PDF.
+  Ist beim Öffnen der Notizen (**Strg+Alt+N** oder Knopf **Notizen** im Dock) Text im Protokoll
+  markiert, hängt hocX ihn als neue Zeile ans Ende der Notizen an – Zeilenumbrüche werden zu
+  Leerzeichen, Bestehendes bleibt stehen. Dieselbe Markierung wird nur einmal übernommen, auch wenn
+  du die Notizen mehrmals öffnest. Ohne Markierung öffnen sich die Notizen wie bisher.
 
 ## Änderungen nachverfolgen {#nachverfolgen}
 
-Im Status **geplant** lässt sich «Änderungen nachverfolgen» einschalten. Geänderte Texte und
+Der Schalter **Nachverfolgen** ist bei neuen Protokollen standardmässig aus; bei Bedarf schaltest du ihn im Protokoll-Kopf ein. Bereits bestehende Protokolle behalten ihre Einstellung. Im Status **geplant** lässt sich «Änderungen nachverfolgen» einschalten. Geänderte Texte und
 Einträge gegenüber dem letzten abgeschlossenen Protokoll derselben Vorlage werden dann rot
 markiert, damit in der Sitzung sichtbar ist, was neu ist. Eine Markierung lässt sich pro Text
 mit **Ausblenden** annehmen. Ab dem Sitzungsmodus werden keine neuen Änderungen mehr markiert,
@@ -155,6 +159,16 @@ bestehende Markierungen bleiben sichtbar. Beim Abschliessen verschwinden alle Ma
 - **Todos:** In Todo-Bausteinen (abhaken geht direkt, alles andere nach **Bearbeiten**) oder über
   die Schublade **Pendenz** – mit Punkt («Zu Punkt»), Verantwortlichen, Fälligkeit, Busse und
   optional Abgabe. Offene Todos werden beim Abschliessen gemeldet.
+- **So sieht ein Pendenzen-Block aus** (seit 1.16): oben «X offen · Y erledigt», darunter je
+  Pendenz ein Kreis zum Abhaken, die Aufgabe und zwei Chips – Person und Fälligkeit. Nach
+  **Bearbeiten** wird die Aufgabe per Klick zum Textfeld; ein Klick auf die Person oder die
+  Fälligkeit öffnet die Auswahl (das freie Datum steht im Fälligkeitsmenü). Überfällige Fälligkeiten
+  sind rot, bald fällige gelb; erledigte zeigen «Erledigt TT.MM.». Das Papierkorb-Symbol
+  (**Pendenz löschen**) und das ⋯-Menü (z. B. «Als Abgabe einsammeln») erscheinen beim Darüberfahren
+  oder wenn du mit Tab in die Zeile kommst. **Pendenz hinzufügen** öffnet die Eingabezeile; Enter
+  oder **Hinzufügen** legt an, die Zeile bleibt für die nächste offen. Sieht eine Person ihre
+  Pendenzen erst nach dem Abschluss, steht das einmal unter der Liste (Uhr-Symbol), nicht in jeder
+  Zeile.
 - **Anliegen:** Über die Schublade **Anliegen** erfasst, erscheinen sie direkt unter dem gewählten
   Traktandum. Details: [Anliegen](anliegen.md).
 
@@ -181,9 +195,16 @@ Im Editor lassen sich Traktanden direkt im Protokoll anpassen, solange es nicht 
 (Recht «Sitzungen bearbeiten»):
 
 - **Hinzufügen:** unter der Gliederung **Traktandum hinzufügen…** eintippen und Enter drücken. Der
-  neue Punkt steht am Ende (vor den Sitzungsnotizen), hat einen leeren Textblock und gehört nur zu
-  diesem Protokoll.
-- **Umbenennen** und (im Vorbereitungsmodus) **Ausblenden/Einblenden** über das Menü «⋮» am Titel
+  neue Punkt steht am Ende (vor den Sitzungsnotizen), hat einen leeren Textblock ohne eigenen Titel
+  und gehört nur zu diesem Protokoll. Weitere Blöcke: siehe [Blöcke im Protokoll](#bloecke).
+- **Titel direkt ändern:** ein Klick auf den Titel eines Traktandums oder eines Blocks (z. B. «Lokal»
+  in einem Textblock) macht ihn zum Eingabefeld. Mit der Tastatur: Titel mit Tab ansteuern, dann
+  **Enter** oder **F2**. **Enter** oder Verlassen des Felds speichert, **Esc** bricht ab. Ein leerer
+  Titel wird nicht gespeichert, der bisherige bleibt. Die Gliederung zeigt den neuen Traktandumtitel
+  sofort, andere offene Editoren ebenfalls. Bearbeitet gerade jemand anderes den Block, ist sein
+  Titel gesperrt; in abgeschlossenen Protokollen und ohne «Sitzungen bearbeiten» bleibt der Titel
+  reiner Text.
+- **Umbenennen** und (im Vorbereitungsmodus) **Ausblenden/Einblenden** auch über das Menü «⋮» am Titel
   eines Punkts. Ausgeblendete Traktanden zeigt der Editor nur im Vorbereitungsmodus; im PDF
   erscheinen sie nicht.
 - **Umsortieren:** in der Gliederung ziehen oder den Punkt wählen und **Alt+Pfeil** drücken. Die ganze
@@ -198,6 +219,67 @@ Ein Titel eines Bausteins, der auch in anderen Vorlagen oder in der Bibliothek s
 nur für diese Vorlage geändert. Die Übernahme ist auch nach dem Abschliessen noch möglich.
 
 Andere, die das Protokoll gleichzeitig offen haben, sehen die Änderungen sofort.
+
+## Blöcke im Protokoll {#bloecke}
+
+Auch die Blöcke eines Traktandums lassen sich direkt im Editor anpassen, solange das Protokoll nicht
+abgeschlossen ist (Recht «Sitzungen bearbeiten»). Alles gilt nur in diesem Protokoll.
+
+- **Block hinzufügen:** am Ende jedes Traktandums **Block hinzufügen** wählen, zwischen zwei Blöcken
+  das **+** (erscheint beim Darüberfahren oder mit Tab), oder im leeren Text die Taste **/** drücken.
+  Das Menü hat eine Suche und zwei Gruppen: «Inhalt» (**Text**, **Pendenzen**, **Bild**) und «Aus
+  hocX» (**Termin verknüpfen**, **Terminliste**, **Liste anzeigen**). Der neue Block trägt die Kennzeichnung «nur in diesem Protokoll». Text und
+  Pendenzen öffnen sich gleich zum Schreiben, Bild und Terminliste mit den Einstellungen. Anwesenheit,
+  Sitzungsdatum, Tabelle, Formular, Finanzen, Bussen, Diagramm sowie Ein- und Austritte entstehen nur
+  in der Vorlage («Vorlage öffnen»).
+- **Termin verknüpfen:** zuerst den Termin wählen («Passend zum Traktandum» zuerst, dann «Nächste
+  Termine», mit Suche), dann die Felder («Diese Felder im Protokoll zeigen», z. B. Datum, Beginn und
+  Ende, Standort, Leitungsteam) und **Verknüpfen**. Der Block zeigt den Termin mit **Im Kalender
+  öffnen**. Die Felder lassen sich direkt bearbeiten: «Änderungen an diesen Feldern gelten direkt für
+  den Termin im Kalender.» – auch Verschiebungen samt Benachrichtigungen laufen wie im Kalender. Wer
+  Termine nicht bearbeiten darf, sieht die Felder nur lesend. Zur Auswahl stehen nur Termine, die
+  man selbst sieht und die nicht höher eingestuft sind als das Protokoll. In den Einstellungen:
+  Termin **Wechseln**, Felder ein- und ausschalten, sortieren und eigen beschriften, **Felder im
+  Protokoll bearbeitbar**. **Verknüpfung lösen** im Menü entfernt den Block; der Termin bleibt im
+  Kalender. Beim Abschliessen wird ein verknüpfter Termin nicht in die Vorlage übernommen.
+- **Liste anzeigen:** eine Liste aus «Listen» wählen («Neue Liste unter «Listen» anlegen», falls sie
+  fehlt). In den Einstellungen: **Liste**, **Darstellung** (Automatisch, Tabelle, Zuordnung),
+  **Spalten** (ein-/ausschalten, sortieren), **Gruppieren nach**, **Sortieren nach**, **Filter:
+  Spalte** mit «enthält» und **Leere Felder hervorheben**. Einträge ändern sich in der Liste selbst –
+  für alle Protokolle und unter «Listen».
+- **Sortieren:** am Griff **⋮⋮** ziehen; mit der Tastatur den Griff ansteuern und **Alt+Pfeil
+  hoch/runter** drücken, oder im Menü «Nach oben»/«Nach unten».
+- **Block-Aktionen:** das Menü «⋮» rechts am Block bietet **Einstellungen**, **Titel ändern** (bzw.
+  **Titel hinzufügen**), **Nach oben**, **Nach unten**, **Im PDF ausblenden** / **Im PDF ausgeben**
+  und **Block löschen**. Löschen gibt es nur für Blöcke, die im Protokoll entstanden sind; die
+  Rückfrage «Block «…» löschen?» warnt, dass der Inhalt verloren geht. Blöcke aus der Vorlage lassen
+  sich stattdessen aus dem PDF nehmen.
+- **Einstellungen:** speichern sofort («Wird automatisch gespeichert»). Für alle Blöcke: **Titel**
+  (leer lassen: ohne Überschrift), **Im PDF ausgeben** und **Titel im PDF als Untertitel**. Dazu bei
+  Pendenzen **Fälligkeit: nur Termine mit Tag** und **Standardmässig zuweisen an** (neue Pendenzen
+  im Block bekommen diese Person, solange keine andere gewählt ist), bei der Terminliste **Zeitraum**, **Tag enthält**,
+  **Höchstens**, **Sortierung**, **Ferien und Feiertage zeigen** und die **Spalten**. Bilder lädt,
+  sortiert und beschriftet man direkt im Block.
+- **Blöcke aus der Vorlage:** dieselben Einstellungen mit dem Hinweis «Aus der Vorlage. Änderungen
+  hier gelten nur für dieses Protokoll.». Ein angepasster Block trägt «aus der Vorlage · angepasst»;
+  **Auf Vorlage zurücksetzen** stellt Titel, Ausgabe und Einstellungen der Vorlage wieder her
+  (Inhalte bleiben). «Elemente aus Vorlage neu laden» überschreibt angepasste Blöcke nicht und lässt
+  Blöcke aus dem Protokoll stehen. Für Typen, die nur die Vorlage einstellt, zeigen die
+  Einstellungen nur **In der Vorlage ändern** und die Ausgabe im PDF.
+- **In die Vorlage übernehmen:** beim **Protokoll abschliessen** stehen neue Blöcke («Neu: Block …»)
+  und angepasste Blöcke («Angepasst: …») in der Liste der Änderungen; wer Vorlagen bearbeiten darf,
+  übernimmt sie einzeln. Übernommen werden nur Titel und Einstellungen, nie Inhalte.
+
+Offene Pendenzen aus Pendenzen-Blöcken, die im Protokoll entstanden sind, gehen wie bei Blöcken der
+Vorlage ins nächste Protokoll mit: in dasselbe Traktandum bzw. – wenn das Traktandum selbst nur im
+Protokoll entstanden ist – in ein gleichnamiges Traktandum «nur in diesem Protokoll». In der
+Gliederung tragen solche Traktanden «nur hier». Auf dem Smartphone gibt es je Traktandum **Block
+hinzufügen** (Text, Pendenzen, Bild, Terminliste) und je Block das Menü mit «Nach oben», «Nach
+unten», «Im PDF ausblenden» und «Block löschen»; Termin und Liste verknüpft man am Computer.
+
+Ein Blocktitel, der gleich lautet wie das Traktandum, erscheint weder im Editor noch im PDF doppelt.
+Stellt gerade jemand anderes einen Block ein, ist er für die anderen gesperrt; alle offenen Editoren
+sehen neue, gelöschte und verschobene Blöcke sofort.
 
 ## Elemente aus der Vorlage neu laden {#vorlage-neu-laden}
 
@@ -371,9 +453,19 @@ liest das PDF des abgeschlossenen Protokolls auch mit dessen Bildern und Listen,
 Rechte zu brauchen. Für vertrauliche Protokolle gilt zusätzlich die
 [Klassifizierung](#klassifizierung).
 
+**Lesekreis wählen:** Im Kopf des Editors steht der Lesekreis als Chip neben der Klassifizierung
+(Gruppe «Zugriff»), z. B. «Vorstand» oder «Kein Lesekreis». Ein Klick (oder Enter) öffnet die
+Auswahl direkt darunter: «Kein Lesekreis» (bisherige Regel: alle mit «Sitzungen ansehen») und alle
+Lesekreise mit Beschreibung und Anzahl Rollen und Personen. Archivierte Lesekreise stehen in der
+Liste, lassen sich aber nicht neu wählen. Unter der Liste stehen die Mitglieder des gewählten
+Kreises; fehlt einer Person das Recht «Sitzungen ansehen», steht der Hinweis «… liest erst mit dem
+Recht «Sitzungen ansehen»». Jede Wahl speichert sofort («Lesekreis gespeichert»), Esc oder ein Klick
+daneben schliesst die Auswahl. Mit «Lesekreise verwalten» geht es zur Verwaltung (nur mit diesem
+Recht). Den Chip sehen nur Personen mit «Sitzungen bearbeiten».
+
 Kommt der Lesekreis aus einer Liste ([Lesekreise aus Listen](rollen.md#lesekreise-aus-listen)),
-zeigt der Kopf des Editors «Lesekreis: … · aus Liste», und in der Auswahl steht der Zusatz
-«(aus Liste)». Wer die Liste bearbeitet, ändert damit, wer das Protokoll lesen darf.
+steht im Chip und in der Auswahl der Zusatz «aus Liste», bei abgeschlossenen Protokollen «Stand vom
+…». Wer die Liste bearbeitet, ändert damit, wer das Protokoll lesen darf.
 
 ### Lesekreis aus einer Liste: Stand beim Abschluss {#lesekreis-stand}
 

@@ -19,6 +19,7 @@ from app.schemas.protocol import ProtocolCycleInfo
 from app.services import event_attendance_service, public_id_service
 from app.services.event_cycle_service import list_cycle_event_ids, lock_cycle_assignments, resolve_protocol_cycle
 from app.services.event_categories import HOLIDAY_CATEGORY_ID, is_holiday
+from app.services.event_visibility import EventReadScope
 from app.services import event_table_format as table_format
 from app.services import import_matching
 from app.services.tabular_import import MAX_CELL_CHARS, TabularData
@@ -68,8 +69,8 @@ class EventService:
     def __init__(self, repository: EventRepository | None = None) -> None:
         self.repository = repository or EventRepository()
 
-    def list_events(self, db: Session, *, tenant_id: int, skip: int = 0, limit: int = 100) -> list[Event]:
-        return self.repository.list(db, tenant_id=tenant_id, skip=skip, limit=limit)
+    def list_events(self, db: Session, *, scope: EventReadScope, skip: int = 0, limit: int = 100) -> list[Event]:
+        return self.repository.list(db, scope=scope, skip=skip, limit=limit)
 
     def list_for_protocol_cycle(
         self,
@@ -82,6 +83,7 @@ class EventService:
         limit: int = 200,
         cycle_config_public_id: uuid.UUID | None = None,
         cycle_offset: int = 0,
+        read_scope: EventReadScope | None = None,
     ) -> tuple[list[Event], int, ProtocolCycleInfo | None]:
         """Event pool for the planning-mode "Terminübersicht"/candidate popups.
 
@@ -125,7 +127,7 @@ class EventService:
                     label=format_cycle_name(cycle_cfg.name_pattern, cycle_year),
                 )
         items, total = self.repository.list_filtered(
-            db, tenant_id=protocol.tenant_id, event_ids=event_ids, search=search, skip=skip, limit=limit
+            db, tenant_id=protocol.tenant_id, event_ids=event_ids, search=search, skip=skip, limit=limit, scope=read_scope,
         )
         return items, total, cycle_info
 

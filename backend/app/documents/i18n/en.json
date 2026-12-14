@@ -16,6 +16,7 @@
     "componentInUse": "The component is still used in templates.",
     "conflict": "The template has been changed by someone else in the meantime.",
     "defaultBrand": "The default brand profile cannot be archived or deleted.",
+    "exportEncryptionRequired": "Confidential documents can only be exported encrypted (Excel or ZIP with password).",
     "fontLicense": "Please confirm that your organisation may use this font.",
     "fontTooLarge": "Font files may be at most 8 MB.",
     "infected": "The file was rejected by the virus scanner.",
@@ -41,6 +42,7 @@
     "notFound": "The requested item was not found.",
     "permission": "You do not have permission for this content.",
     "previewOnly": "These settings are only allowed in the preview.",
+    "previewPdfConfidential": "Confidential content is not available as a preview PDF. Create the PDF and download it encrypted from the export history.",
     "protocolRequired": "This document type requires a protocol.",
     "quotaExceeded": "The organisation's storage quota has been reached - the file was not saved.",
     "scanFailed": "The file could not be scanned for viruses. Please try again later.",
@@ -106,6 +108,9 @@
     "toc": "Table of contents",
     "todo_table": "To-dos"
   },
+  "calendar": {
+    "confidentialSummary": "Confidential – open in hocX"
+  },
   "chart": {
     "absent": "Absent",
     "amount": "Amount",
@@ -132,7 +137,8 @@
     "todos": "To-dos by status"
   },
   "classificationMark": {
-    "confidential": "Confidential"
+    "confidential": "Confidential",
+    "public": "Public"
   },
   "col": {
     "account": "Account",
@@ -618,7 +624,13 @@
       "reauthSubject": "{tenant}: file import is waiting for you to sign in",
       "reportButton": "Open report"
     },
+    "confidential": {
+      "button": "Open in hocX",
+      "intro": "There is news for you in {tenant} about confidential content. For privacy reasons it is not included in this email – you can see it after signing in to hocX.",
+      "subject": "{tenant}: new notification in hocX"
+    },
     "events": {
+      "confidentialRow": "Confidential event – see the details in hocX",
       "declinedIntro": "People declined events you lead in {tenant}. You only see the reason in hocX with the “Record attendance” permission.",
       "declinedLate": "declined late",
       "declinedSubject": "{tenant}: new declines ({count})",
@@ -706,6 +718,7 @@
       "account": "Account",
       "claude": "Claude access",
       "cloudImport": "File import",
+      "confidential": "Confidential",
       "events": "Events",
       "export": "Data export",
       "fineIssued": "New fine",
@@ -944,6 +957,7 @@
       "cloudImportDone": "File import finished",
       "cloudImportFailed": "File import interrupted",
       "cloudImportReauth": "Sign in again to continue the import",
+      "confidential": "New notification",
       "dpaPublished": "New version of the data processing agreement",
       "emailChanged": "Your login email was changed",
       "eventsDeclined": "New declines",

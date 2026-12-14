@@ -233,6 +233,9 @@ class EventRead(PublicIdModel, EventBase):
     invitation_circle_id: uuid.UUID | None = None
     rsvp_deadline_hours: int | None = None
     attendance_closed_at: datetime | None = None
+    # Klassifizierung (1.16, K6): gewählte Stufe und Mindeststufe; wirksam ist das Maximum
+    classification: int = 1
+    classification_min: int = 0
 
 
 CSV_IMPORT_FIELDS = ("event_date", "event_end_date", "tag", "title", "description", "participant_count")

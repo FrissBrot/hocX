@@ -21,6 +21,7 @@ from app.schemas.protocol import AttendanceExcusePayload, NextSessionRead, NextS
 from app.schemas.deletion import DeletionPreview, DeletionRequest, DeletionResultRead
 from app.services import deletion_service, document_render_jobs, protocol_period_service, public_id_service, todo_fine_service
 from app.services.access_service import AccessService
+from app.services.event_visibility import event_read_scope
 from app.services.audit_service import AuditService
 from app.services import collab_events
 from app.services.event_service import EventService
@@ -328,6 +329,12 @@ def create_protocol_from_template(
     user: CurrentUser = Depends(get_current_user),
 ):
     require_permission(user, P.MEETINGS_EDIT)
+    if payload.protocol_number and db.scalar(
+        select(Protocol.id).where(Protocol.tenant_id == user.current_tenant_id, Protocol.protocol_number == payload.protocol_number)
+    ) is not None:
+        # Kollision einer eigenen Eingabe: Hinweis statt UNIQUE-Fehler im Fehlerprotokoll.
+        # Der Dienst versucht eine ausdrücklich gesetzte Nummer bewusst nicht neu (Test H4).
+        raise HTTPException(status_code=400, detail="Protocol number already exists")
     try:
         protocol_id = service.create_from_template(db, payload, tenant_id=user.current_tenant_id, created_by=user.user_id, actor=user)
     except ValueError as exc:
@@ -355,6 +362,8 @@ def _as_slots(db: Session, user: CurrentUser, sessions: list[NextSessionRead]) -
         event = None
         if session.protocol.event_id is not None:
             event = public_id_service.get_by_public_id(db, Event, session.protocol.event_id, tenant_id=user.current_tenant_id)
+            if not event_read_scope(user).can_read(event):
+                event = None  # Klassifizierung (K6): Zeit/Ort nur von sichtbaren Terminen
         slot = NextSessionSlot(
             date=event.event_date if event is not None else session.protocol.protocol_date,
             start_time=event.start_time if event is not None else None,
@@ -376,7 +385,8 @@ def _with_own_rsvp(db: Session, user: CurrentUser, sessions: list[NextSessionRea
         if source.protocol is None or source.protocol.event_id is None:
             continue
         event = public_id_service.get_by_public_id(db, Event, source.protocol.event_id, tenant_id=user.current_tenant_id)
-        if event is None or not event.attendance_enabled:
+        # Klassifizierung (K6): Zu-/Absage nur für sichtbare Termine (wie «Meine Termine»)
+        if event is None or not event.attendance_enabled or not event_read_scope(user).can_read(event):
             continue
         # Nur lesen (SECURITY-RULES 3.1): eigene Einladung gespeichert oder virtuell
         row = event_attendance_service.own_view(db, event, user.user_id)
@@ -842,7 +852,7 @@ def get_cycle_events(
     try:
         items, total, cycle = event_service.list_for_protocol_cycle(
             db, protocol=protocol, scope=scope, search=search, skip=skip, limit=limit,
-            cycle_config_public_id=cycle_config_id, cycle_offset=cycle_offset,
+            cycle_config_public_id=cycle_config_id, cycle_offset=cycle_offset, read_scope=event_read_scope(user),
         )
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc

@@ -58,6 +58,20 @@
     },
     {
       "title": {
+        "de": "Vertrauliche Termine",
+        "en": "Confidential events",
+        "fr": "Rendez-vous confidentiels",
+        "it": "Appuntamenti confidenziali"
+      },
+      "text": {
+        "de": "Termine sind «intern» oder «vertraulich». Vertrauliche Termine sehen nur berechtigte Personen mit zweitem Faktor. Im Kalender-Abo erscheinen sie nur als Block «Vertraulich – in hocX öffnen», Mitteilungen per E-Mail nennen keinen Inhalt.",
+        "en": "Events are «internal» or «confidential». Confidential events are only seen by authorised people with a second factor. In calendar subscriptions they appear only as a block «Confidential – open in hocX», e-mail notifications name no content.",
+        "fr": "Les rendez-vous sont « internes » ou « confidentiels ». Les rendez-vous confidentiels ne sont vus que par les personnes autorisées avec un deuxième facteur. Dans l'abonnement au calendrier, ils n'apparaissent que comme bloc « Confidentiel – ouvrir dans hocX », les notifications par e-mail ne citent aucun contenu.",
+        "it": "Gli appuntamenti sono «interni» o «confidenziali». Quelli confidenziali li vedono solo persone autorizzate con secondo fattore. Nell'abbonamento al calendario compaiono solo come blocco «Confidenziale – apri in hocX», le notifiche via e-mail non citano alcun contenuto."
+      }
+    },
+    {
+      "title": {
         "de": "Anwesenheit pro Termin",
         "en": "Attendance per event",
         "fr": "Présences par rendez-vous",
@@ -96,6 +110,104 @@
         "en": "Receipts as PDF or photo are attached directly to the transaction – photographed on your phone, while recording or later. The settlement per event shows all receipts and downloads them as a password-protected ZIP file. Only people who may see the cash book see receipts.",
         "fr": "Les justificatifs en PDF ou en photo sont joints directement à l’écriture – photographiés au smartphone, à la saisie ou plus tard. Le décompte par événement affiche tous les justificatifs et les télécharge dans un fichier ZIP protégé par mot de passe. Seules les personnes autorisées à voir la caisse les voient.",
         "it": "I giustificativi in PDF o foto si allegano direttamente alla registrazione – fotografati con lo smartphone, durante la registrazione o in seguito. Il conteggio per evento mostra tutti i giustificativi e li scarica in un file ZIP protetto da password. Li vede solo chi può vedere la cassa."
+      }
+    },
+    {
+      "title": {
+        "de": "Vertrauliches nie per E-Mail",
+        "en": "Nothing confidential by email",
+        "fr": "Rien de confidentiel par e-mail",
+        "it": "Niente di confidenziale via e-mail"
+      },
+      "text": {
+        "de": "Betrifft eine Mitteilung etwas Vertrauliches, enthält die E-Mail nur einen neutralen Hinweis und den Link in hocX – ohne Titel, Namen, Betrag oder Datum. Auch die Benachrichtigungen in hocX nennen keine vertraulichen Titel, und die Fotosuche findet nichts über sie.",
+        "en": "If a notification concerns something confidential, the email contains only a neutral note and the link to hocX – no title, name, amount or date. Notifications in hocX do not name confidential titles either, and the photo search does not find anything by them.",
+        "fr": "Si une notification concerne un contenu confidentiel, l’e-mail ne contient qu’une indication neutre et le lien vers hocX – sans titre, nom, montant ni date. Les notifications dans hocX ne mentionnent pas non plus de titres confidentiels, et la recherche de photos ne trouve rien grâce à eux.",
+        "it": "Se una notifica riguarda un contenuto confidenziale, l’e-mail contiene solo un’indicazione neutra e il link a hocX – senza titolo, nome, importo o data. Nemmeno le notifiche in hocX indicano titoli confidenziali, e la ricerca di foto non trova nulla tramite essi."
+      }
+    },
+    {
+      "title": {
+        "de": "Vertrauliches nur verschlüsselt herunterladen",
+        "en": "Confidential content only downloads encrypted",
+        "fr": "Contenus confidentiels téléchargés uniquement chiffrés",
+        "it": "Contenuti confidenziali scaricati solo cifrati"
+      },
+      "text": {
+        "de": "Vertrauliche Dateien, Fotos, Belege, Abgaben und PDFs lassen sich weiterhin in hocX ansehen, speichern aber nur mit einem Passwort, das Sie beim Herunterladen festlegen – als PDF oder ZIP mit Passwort. hocX speichert das Passwort nicht. Wer eine Stufe senkt, braucht überall eine Begründung und eine frische Bestätigung mit dem zweiten Faktor.",
+        "en": "Confidential files, photos, receipts, submissions and PDFs can still be viewed in hocX, but only saved with a password you set when downloading – as a password-protected PDF or ZIP. hocX does not store the password. Lowering a level always requires a reason and a fresh confirmation with the second factor.",
+        "fr": "Les fichiers, photos, justificatifs, remises et PDF confidentiels restent consultables dans hocX, mais ne s'enregistrent qu'avec un mot de passe choisi au téléchargement – en PDF ou ZIP protégé. hocX n'enregistre pas le mot de passe. Abaisser un niveau exige partout une justification et une confirmation récente par le second facteur.",
+        "it": "File, foto, giustificativi, consegne e PDF confidenziali restano visibili in hocX, ma si salvano solo con una password scelta al download – come PDF o ZIP protetto. hocX non salva la password. Abbassare un livello richiede sempre una motivazione e una conferma recente con il secondo fattore."
+      }
+    },
+    {
+      "title": {
+        "de": "Vorlagen-Einstellungen mit Vorschau der Protokollnummer",
+        "en": "Template settings with a preview of the protocol number",
+        "fr": "Paramètres du modèle avec aperçu du numéro de procès-verbal",
+        "it": "Impostazioni del modello con anteprima del numero di verbale"
+      },
+      "text": {
+        "de": "Die Einstellungen einer Sitzungsvorlage sind neu in Bereiche gegliedert. Unter «Nummer & Titel» sehen Sie live Nummer und Titel des nächsten Protokolls. Neue Vorlagen zählen pro Jahr, z. B. «2026/3» und «Vorstandssitzung 3 – 12.12.2026». Platzhalter gelten in Gross- und Kleinschreibung, unbekannte werden sofort markiert.",
+        "en": "The settings of a meeting template are now organised into sections. Under «Number & title» you see the next protocol's number and title live. New templates count per year, e.g. «2026/3» and «Board meeting 3 – 12.12.2026». Placeholders work in upper or lower case, unknown ones are marked right away.",
+        "fr": "Les paramètres d'un modèle de séance sont organisés en sections. Sous « Numéro et titre », vous voyez en direct le numéro et le titre du prochain procès-verbal. Les nouveaux modèles comptent par année, p. ex. « 2026/3 ». Les espaces réservés valent en majuscules et minuscules, les inconnus sont signalés aussitôt.",
+        "it": "Le impostazioni di un modello di riunione sono suddivise in sezioni. In «Numero e titolo» vede in tempo reale numero e titolo del prossimo verbale. I nuovi modelli contano per anno, ad es. «2026/3». I segnaposto valgono in maiuscolo e minuscolo, quelli sconosciuti vengono segnalati subito."
+      }
+    },
+    {
+      "title": {
+        "de": "Veröffentlichen vorbereitet",
+        "en": "Publishing prepared",
+        "fr": "Publication préparée",
+        "it": "Pubblicazione predisposta"
+      },
+      "text": {
+        "de": "Die Stufe «öffentlich» macht einen Inhalt erst sichtbar, wenn er zusätzlich bewusst veröffentlicht ist. Veröffentlichen braucht das Recht «Öffentlich teilen» und eine frische Bestätigung mit dem zweiten Faktor; wer die Stufe wieder anhebt, zieht die Veröffentlichung automatisch zurück. Das ist die Grundlage für hocX CMS – beim Update ist nichts veröffentlicht.",
+        "en": "The «public» level only makes content visible once it has also been deliberately published. Publishing requires the «Share publicly» permission and a fresh confirmation with the second factor; raising the level again withdraws the publication automatically. This lays the groundwork for hocX CMS – nothing is published by the update.",
+        "fr": "Le niveau «public» ne rend un contenu visible que s’il a en plus été publié délibérément. Publier exige le droit «Partager publiquement» et une confirmation récente par le second facteur ; relever le niveau retire automatiquement la publication. C’est la base de hocX CMS – rien n’est publié lors de la mise à jour.",
+        "it": "Il livello «pubblico» rende visibile un contenuto solo se è stato anche pubblicato consapevolmente. Pubblicare richiede il diritto «Condividere pubblicamente» e una conferma recente con il secondo fattore; chi rialza il livello ritira automaticamente la pubblicazione. È la base per hocX CMS – con l’aggiornamento non viene pubblicato nulla."
+      }
+    },
+    {
+      "title": {
+        "de": "Blöcke direkt im Protokoll",
+        "en": "Blocks right in the protocol",
+        "fr": "Blocs directement dans le procès-verbal",
+        "it": "Blocchi direttamente nel verbale"
+      },
+      "text": {
+        "de": "Im Protokoll-Editor lassen sich jetzt Blöcke hinzufügen (Text, Pendenzen, Bild, Terminliste), verschieben, aus dem PDF nehmen und einstellen – nur für dieses Protokoll. Blöcke aus der Vorlage lassen sich anpassen und wieder zurücksetzen; beim Abschliessen übernehmen Sie neue und angepasste Blöcke auf Wunsch in die Vorlage.",
+        "en": "In the protocol editor you can now add blocks (text, to-dos, image, event list), move them, leave them out of the PDF and adjust them – for this protocol only. Blocks from the template can be adjusted and reset; when finishing, you can add new and adjusted blocks to the template if you wish.",
+        "fr": "Dans l'éditeur de procès-verbal, vous pouvez désormais ajouter des blocs (texte, tâches, image, liste d'événements), les déplacer, les retirer du PDF et les régler – pour ce procès-verbal uniquement. Les blocs du modèle peuvent être adaptés puis rétablis ; à la clôture, vous reprenez si vous le souhaitez les blocs nouveaux et adaptés dans le modèle.",
+        "it": "Nell'editor del verbale ora si possono aggiungere blocchi (testo, attività, immagine, elenco eventi), spostarli, escluderli dal PDF e impostarli – solo per questo verbale. I blocchi del modello si possono adattare e ripristinare; alla chiusura potete riprendere nel modello i blocchi nuovi e adattati."
+      }
+    },
+    {
+      "title": {
+        "de": "Termine und Listen im Protokoll",
+        "en": "Events and lists in the protocol",
+        "fr": "Rendez-vous et listes dans le procès-verbal",
+        "it": "Appuntamenti e liste nel verbale"
+      },
+      "text": {
+        "de": "Ein Termin lässt sich direkt mit einem Traktandum verknüpfen: Datum, Ort und Verantwortliche stehen im Protokoll und lassen sich dort bearbeiten – die Änderung gilt gleich für den Termin im Kalender. Ebenso lässt sich eine Liste anzeigen, mit Spalten, Gruppen und Filter nach Wahl. Blöcke fügen Sie mit «+» zwischen zwei Blöcken oder der Taste «/» ein und ordnen sie per Ziehen.",
+        "en": "An event can be linked directly to an agenda item: date, place and people appear in the protocol and can be edited there – the change applies to the event in the calendar right away. You can also show a list, with the columns, groups and filter you choose. Insert blocks with «+» between two blocks or the «/» key and reorder them by dragging.",
+        "fr": "Un rendez-vous peut être lié directement à un point de l’ordre du jour : date, lieu et responsables figurent dans le procès-verbal et s’y modifient – la modification s’applique aussitôt au rendez-vous du calendrier. Vous pouvez aussi afficher une liste, avec les colonnes, groupes et filtres de votre choix. Insérez des blocs avec «+» entre deux blocs ou la touche «/» et triez-les en les glissant.",
+        "it": "Un appuntamento si può collegare direttamente a un punto all’ordine del giorno: data, luogo e responsabili compaiono nel verbale e si modificano lì – la modifica vale subito per l’appuntamento nel calendario. Si può anche mostrare una lista, con colonne, gruppi e filtro a scelta. Inserite blocchi con «+» tra due blocchi o con il tasto «/» e ordinateli trascinandoli."
+      }
+    },
+    {
+      "title": {
+        "de": "Neue Liste aus einer Datei",
+        "en": "New list from a file",
+        "fr": "Nouvelle liste depuis un fichier",
+        "it": "Nuova lista da un file"
+      },
+      "text": {
+        "de": "Aus einer CSV- oder Excel-Datei lässt sich direkt eine neue Liste anlegen: Die Spalten kommen aus der Kopfzeile, hocX schlägt passende Spaltentypen vor und erkennt Personen und Termine. In der Vorschau passen Sie Namen und Typen an und lassen Spalten weg; scheitert der Import, entsteht keine halbe Liste.",
+        "en": "You can now create a new list directly from a CSV or Excel file: the columns come from the header row, hocX suggests suitable column types and recognises people and events. In the preview you adjust names and types and leave out columns; if the import fails, no half-finished list is left behind.",
+        "fr": "Une nouvelle liste peut désormais être créée directement depuis un fichier CSV ou Excel : les colonnes proviennent de la ligne d'en-tête, hocX propose des types de colonnes adaptés et reconnaît les personnes et les rendez-vous. Dans l'aperçu, vous ajustez noms et types et laissez de côté des colonnes ; si l'importation échoue, aucune liste incomplète n'est créée.",
+        "it": "Ora si può creare una nuova lista direttamente da un file CSV o Excel: le colonne provengono dalla riga d'intestazione, hocX propone tipi di colonna adatti e riconosce persone e appuntamenti. Nell'anteprima si adattano nomi e tipi e si tralasciano colonne; se l'importazione non riesce, non resta nessuna lista a metà."
       }
     }
   ]

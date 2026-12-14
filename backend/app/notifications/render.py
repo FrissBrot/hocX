@@ -990,6 +990,8 @@ def render_event(
     declined = group == "event.declined"
     intro = text(lang, "email.events.declinedIntro" if declined else "email.events.rescheduledIntro", tenant=tenant_name)
     rows = [
+        # Vertraulicher Termin (K6): nur ein neutraler Hinweis, Details nur über den Link in hocX
+        Row(title=text(lang, "email.events.confidentialRow"), sub="") if item.get("confidential") else
         Row(title=f"{item.get('name')} – {item.get('title')}" if declined else str(item.get("title") or ""),
             sub=(text(lang, "email.events.declinedLate") + " · " if declined and item.get("late") else "") + _event_when(item))
         for item in items
@@ -1000,7 +1002,7 @@ def render_event(
         _greeting(greeting, intro),
         _rows(rows),
     ]
-    plain = [greeting, "", intro, "", *[f"- {row.title} ({row.sub})" for row in rows], ""]
+    plain = [greeting, "", intro, "", *[f"- {row.title} ({row.sub})" if row.sub else f"- {row.title}" for row in rows], ""]
     path = "/events" if declined else "/my-events"
     if base_url and can_login:
         button = text(lang, "email.events.openButton" if declined else "email.events.respondButton")
@@ -1466,6 +1468,35 @@ def render_setup_desktop_link(
         subject=text(lang, "email.setup.desktopSubject", tenant=tenant_name), brand=brand, label=_via(lang),
         card=_card("".join(html_parts)),
         footer=_footer(lang, tenant_name, base_url=base_url, can_login=can_login, settings=False), plain=plain,
+    )
+
+
+# ── Vertraulich (1.16, K7): neutraler Hinweis statt Inhalt ───────────────────
+
+
+def render_confidential(
+    *, lang: str, group: str, items: list[dict], recipient_name: str, tenant_name: str, base_url: str | None, can_login: bool,
+    brand: Brand | None = None, **_,
+) -> Rendered:
+    """Mail zu einem Objekt ab «vertraulich» (services/notification_classification.py): nur ein neutraler
+    Text und der Link in hocX - kein Titel, Inhalt, Name, Betrag oder Datum, auch nicht im Betreff.
+    Für alle Arten gleich; der Link führt auf die Liste bzw. (genau ein Objekt) direkt darauf."""
+    from app.services.notification_classification import MAIL_LINKS
+
+    brand = brand or Brand(tenant_name)
+    greeting = text(lang, "email.greeting", name=recipient_name)
+    intro = text(lang, "email.confidential.intro", tenant=tenant_name)
+    html_parts = [_kicker(text(lang, "email.kicker.confidential")), _title(text(lang, "email.title.confidential")), _greeting(greeting, intro)]
+    plain = [greeting, "", intro, ""]
+    path, param = MAIL_LINKS.get(group, ("", None))
+    if base_url and can_login:
+        link = _subject_link(base_url, path, param, items) if param else f"{base_url}{path}"
+        button = text(lang, "email.confidential.button")
+        html_parts.append(_button(button, link))
+        plain += [f"{button}: {link}", ""]
+    return _finish(
+        subject=text(lang, "email.confidential.subject", tenant=tenant_name), brand=brand, label=_via(lang),
+        card=_card("".join(html_parts)), footer=_footer(lang, tenant_name, base_url=base_url, can_login=can_login), plain=plain,
     )
 
 

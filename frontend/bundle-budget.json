@@ -382,7 +382,7 @@
       "css_raw_kb": 400
     },
     "/events": {
-      "js_gzip_kb": 306,
+      "js_gzip_kb": 308,
       "css_gzip_kb": 49,
       "css_raw_kb": 294
     },
@@ -447,7 +447,7 @@
       "css_raw_kb": 286
     },
     "/lists": {
-      "js_gzip_kb": 300,
+      "js_gzip_kb": 302,
       "css_gzip_kb": 46,
       "css_raw_kb": 281
     },
@@ -566,13 +566,18 @@
       "css_gzip_kb": 46,
       "css_raw_kb": 280
     },
+    "/protected-download": {
+      "js_gzip_kb": 286,
+      "css_gzip_kb": 42,
+      "css_raw_kb": 263
+    },
     "/protocols": {
       "js_gzip_kb": 280,
       "css_gzip_kb": 52,
       "css_raw_kb": 306
     },
     "/protocols/[id]": {
-      "js_gzip_kb": 402,
+      "js_gzip_kb": 404,
       "css_gzip_kb": 66,
       "css_raw_kb": 397
     },
@@ -752,7 +757,7 @@
       "css_raw_kb": 300
     },
     "/users/security": {
-      "js_gzip_kb": 263,
+      "js_gzip_kb": 265,
       "css_gzip_kb": 48,
       "css_raw_kb": 300
     },

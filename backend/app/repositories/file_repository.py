@@ -38,6 +38,7 @@ from app.services.capture_date import date_source_sql, effective_capture_date_sq
 from app.core.sql_like import LIKE_ESCAPE, contains_pattern
 from app.services.photo_search import SearchPlan, build_search_plan, search_scores_subquery
 from app.repositories.connector_scope import CONNECTOR_MAX_LEVEL, ConnectorPhotoScope
+from app.services.content_access import INTERNAL as INTERNAL_LEVEL, effective_level_expr
 
 # Cap for the "list every tag/origin-tag currently in use" suggestion query - this app is
 # per-tenant scout/school data (hundreds to low thousands of files), not enterprise scale,
@@ -365,7 +366,10 @@ class StoredFileRepository:
             )
             # Outer joins: most gallery uploads have no Termin/Zyklus/Abgabe at all, and those
             # must still be listed (group_date/context_label just fall back to created_at/None).
-            .outerjoin(Event, Event.id == GalleryImage.event_id)
+            # Klassifizierung (K6): Titel/Datum eines vertraulichen Termins erscheinen nie als
+            # Gruppen-/Suchbezeichnung der Fotos (die Liste kennt die Clearance nicht; auch der
+            # Connector liest sie) - solche Fotos gruppieren nach ihrem eigenen Datum
+            .outerjoin(Event, and_(Event.id == GalleryImage.event_id, effective_level_expr(Event) <= INTERNAL_LEVEL))
             .outerjoin(CycleConfig, CycleConfig.id == GalleryImage.cycle_config_id)
             .outerjoin(SubmissionAssignment, SubmissionAssignment.id == GalleryImage.submission_assignment_id)
             .where(*tenant_filter)

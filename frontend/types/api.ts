@@ -320,6 +320,8 @@ export type TenantSummary = {
   require_mfa?: boolean;
   /** Sprache der Organisation (null = Standard aus i18n/locales.json), Einrichtung 1.11 */
   default_language?: string | null;
+  /** Ältere, abweichende Dokumentsprache (Ausnahme seit 1.16, nur zurücksetzbar) */
+  document_language?: string | null;
 };
 
 /** GET/PUT /api/users/mfa-policy */
@@ -336,6 +338,9 @@ export type TenantMfaPolicy = {
   capable_admins?: number;
   /** Laufende Passkey-Rücksetzungen (Notweg 1.15) */
   passkey_resets?: { user_id: string; display_name: string; link_pending: boolean; support_reset_due_at: string | null }[];
+  /** «Wer fehlt?» (1.16): Logins unter der Pflicht ohne zweiten Faktor bzw. ohne Passkey */
+  mfa_missing_user_ids?: string[];
+  passkey_missing_user_ids?: string[];
 };
 
 export type TenantSubscriptionFeature = {
@@ -2220,6 +2225,9 @@ export type EventSummary = {
   invitation_circle_id?: string | null;
   rsvp_deadline_hours?: number | null;
   attendance_closed_at?: string | null;
+  // Klassifizierung (1.16, K6): gewählte Stufe und Mindeststufe; wirksam ist das Maximum
+  classification?: number;
+  classification_min?: number;
   created_at: string;
   updated_at: string;
 };
@@ -2785,6 +2793,9 @@ export type ProtocolElementBlock = {
   display_snapshot_json: Record<string, unknown> | null;
   tracked_dirty?: boolean;
   tracked_baseline_content?: string | null;
+  /** Blöcke im Editor (1.16): Herkunft und ob ein Vorlagen-Block hier angepasst ist */
+  origin?: "template" | "protocol";
+  config_customized?: boolean;
 };
 
 export type ProtocolElement = {
@@ -4082,7 +4093,7 @@ export type EmailSettingsWrite = {
   email_link_base_url: string | null;
 };
 
-export type NotificationCategory = "todo_new" | "todo_reminders" | "todo_submissions" | "fines" | "submission_changes" | "exports" | "security_logins" | "imports" | "integrations" | "platform_announcements" | "claude_access" | "setup_reminders" | "account" | "platform_notices" | "storage_alerts" | "circle_changes";
+export type NotificationCategory = "todo_new" | "todo_reminders" | "todo_submissions" | "fines" | "submission_changes" | "exports" | "security_logins" | "imports" | "integrations" | "platform_announcements" | "claude_access" | "setup_reminders" | "account" | "platform_notices" | "storage_alerts" | "circle_changes" | "publication";
 
 export type NotificationPreference = {
   /** Katalog-Schlüssel (backend/app/notifications/catalog.py), auch Kategorien anderer Pakete */

@@ -34,6 +34,7 @@ import { DocumentPanel } from "@/components/documents/designer/document-panel";
 import { InsertSource, LeftPanel, nodeLabel } from "@/components/documents/designer/left-panel";
 import { PageInfo, PreviewPanel } from "@/components/documents/designer/preview-panel";
 import { ElementActions, PropertiesPanel } from "@/components/documents/designer/properties-panel";
+import { AutoVerifyOptions } from "@/components/documents/designer/verify-options";
 import { areaLabel, DocumentSection, elementPath, RightPanel } from "@/components/documents/designer/right-panel";
 import { SimpleDesigner } from "@/components/documents/designer/simple-designer";
 import { SaveState, Toolbar, ViewMode } from "@/components/documents/designer/toolbar";
@@ -49,7 +50,7 @@ import { docsUrl } from "@/lib/docs";
 import { useHistory } from "@/lib/documents/history";
 import { useStudioPanels } from "@/lib/documents/studio-panels";
 import { useForceNavRail } from "@/lib/hooks/use-app-nav";
-import { Area, BrandTokens, duplicateNode, insertNode, locate, moveNode, moveWithinParent, pageDimensions, removeNode, TemplateContent, TemplateNode, withFreshIds } from "@/lib/documents/layout";
+import { Area, AUTO_VERIFY_ID, autoVerifyActive, BrandTokens, duplicateNode, insertNode, locate, moveNode, moveWithinParent, pageDimensions, removeNode, TemplateContent, TemplateNode, withFreshIds } from "@/lib/documents/layout";
 
 // Dialoge erst beim Öffnen laden
 const PublishDialog = dynamic(() => import("@/components/documents/designer/publish-dialogs").then((m) => m.PublishDialog), { ssr: false });
@@ -498,18 +499,18 @@ function DesignerWorkspace({ initial, sessionTemplateId, onDetach }: { initial: 
     history.redo();
   });
   useShortcut("designer.delete", (event) => {
-    if (!editable || !selectedId || !onElements(event)) return false;
+    if (!editable || !selectedId || selectedId === AUTO_VERIFY_ID || !onElements(event)) return false;
     history.set(removeNode(content, selectedId));
     setSelectedId(null);
   });
   useShortcut("designer.duplicate", (event) => {
-    if (!editable || !selectedId || !onElements(event)) return false;
+    if (!editable || !selectedId || selectedId === AUTO_VERIFY_ID || !onElements(event)) return false;
     const result = duplicateNode(content, selectedId);
     history.set(result.content);
     if (result.newId) setSelectedId(result.newId);
   });
   useShortcut("designer.move", (event) => {
-    if (!editable || !selectedId || !onElements(event)) return false;
+    if (!editable || !selectedId || selectedId === AUTO_VERIFY_ID || !onElements(event)) return false;
     history.set(moveWithinParent(content, selectedId, event.key === "ArrowUp" ? -1 : 1));
   });
   useShortcut(
@@ -730,6 +731,20 @@ function DesignerWorkspace({ initial, sessionTemplateId, onDetach }: { initial: 
                 return (
                   <RightPanel open={panels.right} onOpenChange={panels.setRight} onJump={jump} title={t("blockAppearance.title")}>
                     <BlockAppearancePanel />
+                  </RightPanel>
+                );
+              }
+              if (selectedId === AUTO_VERIFY_ID && autoVerifyActive(content)) {
+                return (
+                  <RightPanel open={panels.right} onOpenChange={panels.setRight} onJump={jump} title={t("autoVerify.title")} subtitle={t("autoVerify.subtitle")}>
+                    <fieldset className="studio-prop-fieldset" disabled={!editable}>
+                      <div className="studio-prop-group">
+                        <div className="studio-prop-body">
+                          <p className="field-help">{t("autoVerify.help")}</p>
+                          <AutoVerifyOptions />
+                        </div>
+                      </div>
+                    </fieldset>
                   </RightPanel>
                 );
               }

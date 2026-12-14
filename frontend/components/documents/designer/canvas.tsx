@@ -22,7 +22,7 @@ import { BrandView, cssLength, gridTrack, mm, PT_TO_PX, registerDocumentFonts, r
 import { diagnosticsFor, useDesigner } from "@/components/documents/designer/designer-context";
 import { bindingLabel } from "@/components/documents/studio-labels";
 import type { CanvasData } from "@/lib/documents/api";
-import { Area, BoxStyle, Inline, pageDimensions, TemplateNode, TextContent, TextStyle } from "@/lib/documents/layout";
+import { Area, AUTO_VERIFY_ID, autoVerifyActive, autoVerifyOptions, BoxStyle, Inline, pageDimensions, TemplateNode, TextContent, TextStyle, type VerifyOptions } from "@/lib/documents/layout";
 
 // Typst setzt Kopf- und Fusszeile um 30 % des Randes in den Rand hinein (header-ascent,
 // footer-descent): Kopf endet bei 70 % des oberen Randes, Fuss beginnt 30 % unter dem unteren.
@@ -599,7 +599,7 @@ export function NodeView({ entry, area, level, marginTop = 0, cell = false }: No
         break;
       }
       case "verify_note":
-        body = <VerifyView node={node} />;
+        body = <VerifyView options={{ show_url: node.show_url !== false, show_id: node.show_id !== false, show_qr: node.show_qr === true }} />;
         break;
       case "metadata":
         body = <MetadataView node={node} valueKey={key} />;
@@ -883,16 +883,56 @@ function TableView({ node }: { node: TemplateNode }) {
   );
 }
 
-function VerifyView({ node }: { node: TemplateNode }) {
+/** Prüfvermerk wie layout.typ verify-block: ohne QR-Code steht der Text bündig links, ohne leere Box. */
+function VerifyView({ options }: { options: VerifyOptions }) {
   const tPdf = useTranslations("documentPdf");
   const { look, zoom } = useEnv();
-  const text = tPdf("verify.urlAndId", { url: "verify.hocx.ch", id: tPdf("verify.previewId") });
-  const qr = node.show_qr !== false;
+  const url = "verify.hocx.ch";
+  const id = tPdf("verify.previewId");
+  const text = options.show_url && options.show_id
+    ? tPdf("verify.urlAndId", { url, id })
+    : options.show_url
+      ? tPdf("verify.url", { url })
+      : options.show_id
+        ? tPdf("verify.id", { id })
+        : options.show_qr
+          ? tPdf("verify.qrHint")
+          : null;
+  if (!options.show_qr && text === null) return null;
+  // span statt div: steht beim automatischen Prüfvermerk in einem <button>
   return (
-    <div className="studio-node-verify" style={{ color: look.colors.muted }}>
-      {qr && <div className="studio-node-qr" style={{ width: mm(16, zoom), height: mm(16, zoom), borderColor: look.colors.border }}>QR</div>}
-      <span className="studio-text">{text}</span>
-    </div>
+    <span className="studio-node-verify" style={{ color: look.colors.muted }}>
+      {options.show_qr && (
+        <span className="studio-node-qr" style={{ width: mm(16, zoom), height: mm(16, zoom), borderColor: look.colors.border }}>
+          QR
+        </span>
+      )}
+      {text !== null && <span className="studio-text">{text}</span>}
+    </span>
+  );
+}
+
+/** Automatischer Prüfvermerk am Ende der letzten Seite (main.typ: verify.auto): ein Klick wählt ihn,
+ * rechts erscheinen seine Optionen für diese Vorlage. Kein Knoten, darum nicht verschiebbar. */
+function AutoVerify({ options }: { options: VerifyOptions }) {
+  const t = useTranslations("documentStudio");
+  const { selectedId, select } = useDesigner();
+  const selected = selectedId === AUTO_VERIFY_ID;
+  return (
+    <button
+      type="button"
+      className={selected ? "studio-auto-verify studio-auto-verify-selected" : "studio-auto-verify"}
+      aria-pressed={selected}
+      aria-label={t("autoVerify.canvasLabel")}
+      title={t("autoVerify.canvasLabel")}
+      onClick={(event) => {
+        event.stopPropagation();
+        select(AUTO_VERIFY_ID);
+      }}
+    >
+      {selected && <span className="studio-node-tag">{t("autoVerify.title")}</span>}
+      <VerifyView options={options} />
+    </button>
   );
 }
 
@@ -973,9 +1013,7 @@ export function Canvas({ zoom }: { zoom: number }) {
   };
   const padding = (value: typeof margins) => `${mm(value.top, zoom)}px ${mm(value.right, zoom)}px ${mm(value.bottom, zoom)}px ${mm(value.left, zoom)}px`;
   const titlePage = content.title_page;
-  const autoVerify = content.settings.auto_verify_note && !content.body.some(function hasVerify(node: TemplateNode): boolean {
-    return node.type === "verify_note" || (node.children ?? []).some(hasVerify);
-  });
+  const autoVerify = autoVerifyActive(content);
   const titleHidden = canvasData !== null && titlePage.enabled && titlePage.visible_if != null && canvasData.hints.hidden["title_page@"] !== undefined;
   // Bereichsbeschriftungen stehen links neben der Seite; der Inhaltsbereich beginnt unter dem oberen Rand.
   const areaButton = (area: Area, label: string, style?: CSSProperties) => (
@@ -1029,10 +1067,7 @@ export function Canvas({ zoom }: { zoom: number }) {
             {areaButton("body", t("canvas.body"), { top: mm(margins.top, zoom) })}
             <AreaNodes area="body" nodes={content.body} emptyLabel={t("canvas.dropBody")} label={t("canvas.body")} />
             {autoVerify && (
-              // Automatischer Prüfvermerk am Ende der letzten Seite (main.typ: verify.auto)
-              <div className="studio-auto-verify" aria-hidden="true">
-                <VerifyView node={{ id: "auto-verify", type: "verify_note", show_qr: look.tokens.verify?.show_qr !== false }} />
-              </div>
+              <AutoVerify options={autoVerifyOptions(look.tokens.verify, content.settings.verify_auto)} />
             )}
           </div>
         </Page>

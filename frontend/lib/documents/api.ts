@@ -199,6 +199,8 @@ export type DocumentTemplateInfo = {
   last_export_at?: string | null;
   // Nicht verwendet, lässt sich beim Aufräumen archivieren
   cleanup_candidate?: boolean;
+  // Feste Sprache der veröffentlichten Fassung (Vorbelegung im Export-Dialog)
+  language?: string | null;
 };
 
 export type SessionTemplateRef = { id: string; name: string };
@@ -380,6 +382,8 @@ export type DocumentExport = {
   generated_file_id: string | null;
   content_url: string | null;
   created_at: string;
+  // Klassifizierung (K8): ab 2 «vertraulich» - Download nur verschlüsselt
+  classification?: number;
 };
 
 export type PreviewResult = {
@@ -498,8 +502,6 @@ export const studioApi = {
   assetReferences: (id: string) => browserApiFetch<AssetReference[]>(`/api/document-assets/${id}/references`),
   mergeDuplicateAssets: () => browserApiFetch<{ removed: number }>("/api/document-assets/merge-duplicates", { method: "POST" }),
 
-  documentSettings: () => browserApiFetch<{ language: string | null }>("/api/document-settings"),
-  updateDocumentSettings: (language: string | null) => browserApiFetch<{ language: string | null }>("/api/document-settings", json({ language }, "PATCH")),
 
   components: () => browserApiFetch<ReusableComponent[]>("/api/document-components"),
   createComponent: (body: { name: string; description?: string | null; category?: string | null; node: TemplateNode }) => browserApiFetch<ReusableComponent>("/api/document-components", json(body)),

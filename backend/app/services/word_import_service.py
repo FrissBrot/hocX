@@ -11,6 +11,7 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
+from app.services.content_access import INTERNAL as INTERNAL_LEVEL, effective_level_expr
 from app.core.cycle_utils import get_cycle_year
 from app.repositories.participant_repository import participant_eligible_on
 from app.services.optimal_assignment import solve_optimal_assignment
@@ -2130,7 +2131,10 @@ class WordImportService:
         }
 
         # Info-Termine «Ferien & Feiertage» sind nie der Termin eines Protokolls
-        all_events = list(db.execute(select(Event).where(Event.tenant_id == tenant_id, Event.event_category_id != HOLIDAY_CATEGORY_ID)).scalars())
+        # K6: nur Termine bis «intern» als Kandidaten (Titel erscheinen in der Vorschau)
+        all_events = list(db.execute(select(Event).where(
+            Event.tenant_id == tenant_id, Event.event_category_id != HOLIDAY_CATEGORY_ID, effective_level_expr(Event) <= INTERNAL_LEVEL,
+        )).scalars())
         all_events_by_id = {event.id: event for event in all_events}
         # Event-repeat blocks (e.g. "Rückblick", "Scharanlässe") must be linked to a real
         # Termin from the same Zyklus-Periode as the protocol being imported (the template's

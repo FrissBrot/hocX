@@ -37,7 +37,7 @@ import uuid
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 
-from fastapi import HTTPException, status
+from fastapi import HTTPException
 from sqlalchemy import exists, func, select, update
 from sqlalchemy.orm import Session
 
@@ -199,18 +199,6 @@ def ensure_may_change(user: CurrentUser, level: int, *, lowering: bool, reason: 
         raise ClassificationChangeError("classification_reason_required", 422)
 
 
-def require_lowering_confirmed(user: CurrentUser, action: str) -> None:
-    """Herabstufen: Sitzung mit MFA-Nachweis und frische Bestätigung mit dem zweiten Faktor."""
-    from app.auth_security.step_up import MFA, require_recent_auth
-
-    if not user.mfa_verified:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail={"code": "classification_mfa_required", "message": "Herabstufen nur mit zweitem Faktor"},
-        )
-    require_recent_auth(user, kind=MFA, action=action)
-
-
 def _document_groups(db: Session, stored_file_ids: list[int]) -> dict[int, set[int]]:
     """Alle Dateien desselben Ablage-Dokuments (Original, PDF-Fassung, Vorschaubild) je Datei."""
     if not stored_file_ids:
@@ -250,6 +238,11 @@ def _companions(db: Session, stored_file_ids: list[int]) -> set[int]:
     for group in _document_groups(db, stored_file_ids).values():
         result.update(group)
     return result - set(stored_file_ids)
+
+
+def companions(db: Session, stored_file_ids: list[int]) -> set[int]:
+    """Begleitdateien mit derselben Stufe (öffentlich für ``publication``)."""
+    return _companions(db, stored_file_ids)
 
 
 @dataclass
@@ -357,6 +350,11 @@ def change_assignment(db: Session, user: CurrentUser, assignment: SubmissionAssi
         .values(classification=level)
         .execution_options(synchronize_session=False)
     )
+    from app.services import notification_classification
+
+    if not notification_classification.shows_details(content_access.effective_level(level, assignment.classification_min)):
+        # Gespeicherte Postfach-Kopien (Titel) zum Auftrag und seinen Abgabe-Pendenzen neutral (K7)
+        notification_classification.neutralize_assignment(db, assignment)
     return before, level
 
 

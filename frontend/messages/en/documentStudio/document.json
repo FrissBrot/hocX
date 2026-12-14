@@ -79,6 +79,16 @@
     "template": "Template",
     "title": "Default templates and assignments"
   },
+  "autoVerify": {
+    "title": "Verification note at document end",
+    "subtitle": "Automatic · applies to this template",
+    "help": "Added automatically when the template has no verification note of its own. These options apply to this template only; verification, ID and checksum stay the same.",
+    "options": "Verification note options",
+    "fromBrand": "As in the appearance",
+    "customized": "Customised for this template",
+    "reset": "As in the appearance",
+    "canvasLabel": "Verification note at document end – show options"
+  },
   "category": {
     "all": "All",
     "events": "Events",
@@ -190,7 +200,7 @@
     "landscape": "Landscape",
     "language": "Language",
     "languageExport": "Export language",
-    "languageHelp": "Fixed language for this template, otherwise the export language.",
+    "languageHelp": "Fixed language for this template. It is preselected in the export dialog and can be changed there.",
     "logo": "Logo",
     "logoFromBrand": "Logo from profile",
     "margins": "Page margins",

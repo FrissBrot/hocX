@@ -5,7 +5,7 @@ import uuid
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from app.models import Event, ListColumn, ListDefinition, ListEntry, Participant
+from app.models import ListColumn, ListDefinition, ListEntry, Participant
 from app.services import public_id_service
 
 # Rollenwechsel ändern, wie Blöcke einen Eintrag benennen - verlinkte Snapshots neu bewerten
@@ -41,10 +41,6 @@ class ListRepository:
     def participant_belongs_to_tenant(self, db: Session, tenant_id: int, participant_id: int) -> bool:
         participant = db.get(Participant, participant_id)
         return participant is not None and participant.tenant_id == tenant_id
-
-    def event_belongs_to_tenant(self, db: Session, tenant_id: int, event_id: int) -> bool:
-        event = db.get(Event, event_id)
-        return event is not None and event.tenant_id == tenant_id
 
     def create_definition(self, db: Session, definition: ListDefinition) -> ListDefinition:
         db.add(definition)

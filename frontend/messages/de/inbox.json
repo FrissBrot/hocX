@@ -81,35 +81,43 @@
       "title": "Neue Benachrichtigung"
     },
     "todo_assigned": {
-      "title": "Neue Pendenz: {title}"
+      "title": "Neue Pendenz: {title}",
+      "confidential": "Neue Pendenz (vertraulich)"
     },
     "todo_due_soon": {
       "title": "Bald fällig: {title}",
-      "sub": "Fällig am {due}."
+      "sub": "Fällig am {due}.",
+      "confidential": "Pendenz bald fällig (vertraulich)"
     },
     "todo_overdue": {
       "title": "Überfällig: {title}",
-      "sub": "War am {due} fällig."
+      "sub": "War am {due} fällig.",
+      "confidential": "Pendenz überfällig (vertraulich)"
     },
     "todo_reminder_manual": {
       "title": "Erinnerung: {title}",
-      "sub": "Bitte erledige diese Pendenz."
+      "sub": "Bitte erledige diese Pendenz.",
+      "confidential": "Erinnerung an eine Pendenz (vertraulich)"
     },
     "todo_submission_done": {
       "title": "{count, plural, one {Neue Abgabe zu {title}} other {# neue Abgaben zu {title}}}",
-      "sub": "Die Pendenz ist damit erledigt."
+      "sub": "Die Pendenz ist damit erledigt.",
+      "confidential": "Neue Abgabe zu einer Pendenz (vertraulich)"
     },
     "fine_upcoming": {
       "title": "Busse droht: {title}",
-      "sub": "Fällig am {due}. Danach wird eine Busse fällig."
+      "sub": "Fällig am {due}. Danach wird eine Busse fällig.",
+      "confidential": "Busse droht (vertraulich)"
     },
     "fine_issued": {
       "title": "Neue Busse: {currency} {amount}",
-      "sub": "{title}"
+      "sub": "{title}",
+      "confidential": "Neue Busse (vertraulich)"
     },
     "submission_withdrawn": {
       "title": "{count, plural, one {Abgabe zurückgezogen: {title}} other {# Abgaben zurückgezogen: {title}}}",
-      "sub": "Über den persönlichen Link zurückgezogen."
+      "sub": "Über den persönlichen Link zurückgezogen.",
+      "confidential": "Abgabe zurückgezogen (vertraulich)"
     },
     "export_ready": {
       "title": "Datenexport ist bereit",
@@ -241,12 +249,21 @@
       "sub": "Neu: {added} · Entfernt: {removed}"
     },
     "event_declined": {
-      "title": "Abmeldung: {title}",
+      "title": "Abmeldung: {confidential, select, yes {vertraulicher Termin} other {{title}}}",
       "sub": "{late, select, yes {Verspätet abgemeldet – bitte entscheiden.} other {Die Anwesenheit ist als entschuldigt vorbelegt.}}"
     },
     "event_rescheduled": {
-      "title": "Termin verschoben: {title}",
+      "title": "Termin verschoben: {confidential, select, yes {vertraulicher Termin} other {{title}}}",
       "sub": "Bitte gib deine Rückmeldung erneut ab."
+    },
+    "protocol_unpublished": {
+      "title": "Veröffentlichung zurückgezogen: «{title}»",
+      "confidential": "Veröffentlichung eines Protokolls zurückgezogen",
+      "sub": "Der Inhalt verlangt eine höhere Stufe als «öffentlich» (z. B. Bussen, Personaldaten, Bilder)."
+    },
+    "confidential": {
+      "title": "Neue Mitteilung (vertraulich)",
+      "sub": "Vertraulicher Inhalt – Details siehst du beim Öffnen."
     }
   }
 }

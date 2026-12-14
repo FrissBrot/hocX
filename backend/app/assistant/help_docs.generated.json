@@ -578,7 +578,16 @@
    "part": 1
   },
   {
-   "id": "benachrichtigungen#pflicht#3",
+   "id": "benachrichtigungen#vertraulich#3",
+   "page": "benutzer/benachrichtigungen/",
+   "anchor": "vertraulich",
+   "page_title": "Benachrichtigungen",
+   "heading": "Vertrauliche Inhalte",
+   "text": "Betrifft eine Mitteilung etwas «Vertrauliches» – eine Aufgabe oder Busse aus einem vertraulichen\nProtokoll, eine vertrauliche Abgabe oder einen vertraulichen Termin –, steht in der E-Mail kein\nInhalt: kein Titel, kein Name, kein Betrag und kein Datum. Die Mail heisst dann «Neue Mitteilung»\nund enthält nur den Hinweis, dass es eine Neuigkeit zu einem vertraulichen Inhalt gibt, und den\nKnopf In hocX öffnen. Den Inhalt siehst du nach der Anmeldung in hocX – sofern deine Rolle\n«Vertraulich» sieht und du mit dem zweiten Faktor angemeldet bist. Kommen mehrere Mitteilungen in\neiner Mail zusammen und ist eine davon vertraulich, ist die ganze Mail so gekürzt.\nAuch in der Glocke (Benachrichtigungen in hocX) stehen zu vertraulichen Inhalten nur kurze\nEinträge wie «Neue Pendenz (vertraulich)» ohne Titel. Wird etwas nachträglich auf «Vertraulich»\ngestellt, verschwinden Titel und Inhalt auch aus den bisherigen Einträgen. Wird die Stufe später\nwieder gesenkt, bleiben diese Einträge neutral; neue Mitteilungen zeigen wieder den vollen Inhalt.",
+   "part": 0
+  },
+  {
+   "id": "benachrichtigungen#pflicht#4",
    "page": "benutzer/benachrichtigungen/",
    "anchor": "pflicht",
    "page_title": "Benachrichtigungen",
@@ -587,7 +596,7 @@
    "part": 0
   },
   {
-   "id": "benachrichtigungen#absender#4",
+   "id": "benachrichtigungen#absender#5",
    "page": "benutzer/benachrichtigungen/",
    "anchor": "absender",
    "page_title": "Benachrichtigungen",
@@ -596,7 +605,7 @@
    "part": 0
   },
   {
-   "id": "benachrichtigungen#ohne-login#5",
+   "id": "benachrichtigungen#ohne-login#6",
    "page": "benutzer/benachrichtigungen/",
    "anchor": "ohne-login",
    "page_title": "Benachrichtigungen",
@@ -605,7 +614,7 @@
    "part": 0
   },
   {
-   "id": "benachrichtigungen#abmelden#6",
+   "id": "benachrichtigungen#abmelden#7",
    "page": "benutzer/benachrichtigungen/",
    "anchor": "abmelden",
    "page_title": "Benachrichtigungen",
@@ -1141,7 +1150,7 @@
    "anchor": "exportieren",
    "page_title": "Dokumente & Document Studio",
    "heading": "Exportieren",
-   "text": "Der Button Export bzw. Exportieren steht beim Protokoll, bei Todos, Terminen, Listen und\nin der Statistik. Er öffnet den Export-Dialog:\n1. Vorlage wählen. Vorgewählt ist die Standardvorlage für dieses Dokument. Es erscheinen nur\n aktive Vorlagen.\n2. Vorschau prüfen. Rechts siehst du die ersten Seiten mit den echten Daten. Die aktiven\n Filter der Seite (z. B. «nur offene Todos») gelten auch im Dokument.\n3. Optionen (falls nötig): Sprache des Dokuments, Corporate Design, eigener Titel,\n Wasserzeichen «Entwurf» (automatisch bei Entwürfen, immer oder nie).\n4. PDF erstellen. Das PDF öffnet sich in einem neuen Tab. Je nach Dokument gibt es zusätzlich\n CSV, Excel, Kalender (ICS) oder Text (Markdown). Diese Formate enthalten\n dieselben Daten, aber kein Layout.\n - CSV und Excel enthalten fast immer Personendaten (Namen in Pendenzen, Bussen,\n Anwesenheit, Organisatoren). Standardmässig ist deshalb Datei verschlüsseln an: du legst\n im Dialog ein Passwort mit mindestens 12 Zeichen fest und bekommst eine Excel-Datei mit\n Passwort – auch bei CSV, weil eine CSV-Datei kein Passwort tragen kann. Excel, Numbers und\n LibreOffice fragen beim Öffnen nach dem Passwort, zusätzliche Software braucht es ni",
+   "text": "Der Button Export bzw. Exportieren steht beim Protokoll, bei Todos, Terminen, Listen und\nin der Statistik. Er öffnet den Export-Dialog:\n1. Vorlage wählen. Vorgewählt ist die Standardvorlage für dieses Dokument. Es erscheinen nur\n aktive Vorlagen.\n2. Vorschau prüfen. Rechts siehst du die ersten Seiten mit den echten Daten. Die aktiven\n Filter der Seite (z. B. «nur offene Todos») gelten auch im Dokument.\n3. Optionen (falls nötig): Sprache des Dokuments, Corporate Design, eigener Titel,\n Wasserzeichen «Entwurf» (automatisch bei Entwürfen, immer oder nie).\n - Sprache des Dokuments: Hat die Vorlage eine feste Sprache, ist sie vorbelegt\n («Französisch (Sprache der Vorlage)»). Ohne feste Sprache steht hier «Standardsprache der\n Organisation». Wählst du eine Sprache aus, gilt sie für diesen Export – auch vor der festen\n Sprache der Vorlage. Reihenfolge: deine Wahl im Export-Dialog, sonst die feste Sprache der\n Vorlage, sonst die Sprache der Organisation.\n4. PDF erstellen. Das PDF öffnet sich in einem neuen Tab. Je nach Dokument gibt es zusätzlich\n CSV, Excel, Kalender (ICS) oder Text (Markdown). Diese Formate enthalten\n dieselben Daten, aber kein Layout.\n - CSV und Excel enthalten fast imm",
    "part": 0
   },
   {
@@ -1150,7 +1159,7 @@
    "anchor": "exportieren",
    "page_title": "Dokumente & Document Studio",
    "heading": "Exportieren",
-   "text": "cht.\n - Unter Art der Verschlüsselung gibt es alternativ eine ZIP-Datei (AES-256): Die CSV\n bleibt dann eine CSV-Datei. Öffnen lässt sich die ZIP aber nur mit 7-Zip (Windows), Keka\n (macOS) oder WinRAR – der Explorer von Windows und das Archivprogramm von macOS können\n AES-verschlüsselte ZIP-Dateien nicht öffnen.\n - Wer die Datei unverschlüsselt braucht (z. B. als CSV für ein anderes Programm), nimmt den\n Haken bei Datei verschlüsseln weg. Der Export wird dann als unverschlüsselt protokolliert;\n gib die Datei nur an Personen weiter, die die Daten sehen dürfen.\n - Kalender (ICS) enthält nur Titel, Datum, Ort und Beschreibung der Termine und bleibt\n unverschlüsselt. Text (Markdown) wird nur in die Zwischenablage kopiert.\nWelche Vorlage vorgewählt ist, entscheidet hocX in dieser Reihenfolge:\n1. die im Dialog gewählte Vorlage\n2. die Vorlage, die einer Protokollvorlage zugewiesen ist (z. B. eine eigene Vorlage nur für\n Generalversammlungen)\n3. die Standardvorlage der Organisation für diesen Dokumenttyp\n4. die mitgelieferte Standardvorlage von hocX\nSiehst du ein Datenfeld nicht (z. B. Finanzen), fehlt dir das Recht dazu. Der Export bricht dann\nmit einem Hinweis ab, statt still Daten wegz",
+   "text": "er Personendaten (Namen in Pendenzen, Bussen,\n Anwesenheit, Organisatoren). Standardmässig ist deshalb Datei verschlüsseln an: du legst\n im Dialog ein Passwort mit mindestens 12 Zeichen fest und bekommst eine Excel-Datei mit\n Passwort – auch bei CSV, weil eine CSV-Datei kein Passwort tragen kann. Excel, Numbers und\n LibreOffice fragen beim Öffnen nach dem Passwort, zusätzliche Software braucht es nicht.\n - Unter Art der Verschlüsselung gibt es alternativ eine ZIP-Datei (AES-256): Die CSV\n bleibt dann eine CSV-Datei. Öffnen lässt sich die ZIP aber nur mit 7-Zip (Windows), Keka\n (macOS) oder WinRAR – der Explorer von Windows und das Archivprogramm von macOS können\n AES-verschlüsselte ZIP-Dateien nicht öffnen.\n - Wer die Datei unverschlüsselt braucht (z. B. als CSV für ein anderes Programm), nimmt den\n Haken bei Datei verschlüsseln weg. Der Export wird dann als unverschlüsselt protokolliert;\n gib die Datei nur an Personen weiter, die die Daten sehen dürfen.\n - Kalender (ICS) enthält nur Titel, Datum, Ort und Beschreibung der Termine und bleibt\n unverschlüsselt. Text (Markdown) wird nur in die Zwischenablage kopiert.\nWelche Vorlage vorgewählt ist, entscheidet hocX in dieser Reihenfolge",
    "part": 1
   },
   {
@@ -1159,7 +1168,7 @@
    "anchor": "exportieren",
    "page_title": "Dokumente & Document Studio",
    "heading": "Exportieren",
-   "text": "ulassen.",
+   "text": ":\n1. die im Dialog gewählte Vorlage\n2. die Vorlage, die einer Protokollvorlage zugewiesen ist (z. B. eine eigene Vorlage nur für\n Generalversammlungen)\n3. die Standardvorlage der Organisation für diesen Dokumenttyp\n4. die mitgelieferte Standardvorlage von hocX\nSiehst du ein Datenfeld nicht (z. B. Finanzen), fehlt dir das Recht dazu. Der Export bricht dann\nmit einem Hinweis ab, statt still Daten wegzulassen.",
    "part": 2
   },
   {
@@ -1321,7 +1330,7 @@
    "anchor": "seiten",
    "page_title": "Dokumente & Document Studio",
    "heading": "Seiten",
-   "text": "Ohne Auswahl zeigt der rechte Bereich das Dokument: Abschnitte ein- und ausschalten und\numsortieren, Corporate Design wählen und einzelne Farben, Logo oder Schriften nur für diese\nVorlage überschreiben, Seitenformat (A4, A5, A3, Letter, Legal oder eigenes), Ausrichtung, Ränder,\nTextspalten, Titelseite, Seitenvorlagen (z. B. ein Anhang im Querformat, eine andere erste\nSeite), Nummerierung der Überschriften, feste Sprache und Prüfvermerk.\nMit Änderungen am Profil legst du fest, ob eine aktive Vorlage spätere Änderungen am\nCorporate Design übernimmt («Mitgehen») oder den Stand beim Übernehmen behält («Beim\nÜbernehmen festhalten»).",
+   "text": "Ohne Auswahl zeigt der rechte Bereich das Dokument: Abschnitte ein- und ausschalten und\numsortieren, Corporate Design wählen und einzelne Farben, Logo oder Schriften nur für diese\nVorlage überschreiben, Seitenformat (A4, A5, A3, Letter, Legal oder eigenes), Ausrichtung, Ränder,\nTextspalten, Titelseite, Seitenvorlagen (z. B. ein Anhang im Querformat, eine andere erste\nSeite), Nummerierung der Überschriften, feste Sprache (im Export-Dialog vorbelegt und dort\nänderbar) und Prüfvermerk.\nMit Änderungen am Profil legst du fest, ob eine aktive Vorlage spätere Änderungen am\nCorporate Design übernimmt («Mitgehen») oder den Stand beim Übernehmen behält («Beim\nÜbernehmen festhalten»).",
    "part": 0
   },
   {
@@ -1393,7 +1402,7 @@
    "anchor": "corporate-design",
    "page_title": "Dokumente & Document Studio",
    "heading": "Corporate Design (Brand Studio)",
-   "text": " Bordeaux, Kompakt).\nEbenfalls hier: die Dokumentsprache der Organisation, der Standard für alle Exporte (im\nExport-Dialog pro Dokument änderbar). Datumsangaben erscheinen immer als TT.MM.JJJJ, Beträge mit\n' als Tausendertrennzeichen.",
+   "text": " Bordeaux, Kompakt).\nDie Sprache der Dokumente ist die Sprache der Organisation (Einstellungen › Organisation ›\nProfil, siehe Einstellungen). Beim Export gilt: deine Wahl im Export-Dialog, sonst\ndie feste Sprache der Vorlage, sonst die Sprache der Organisation. Datumsangaben erscheinen immer\nals TT.MM.JJJJ, Beträge mit ' als Tausendertrennzeichen.",
    "part": 3
   },
   {
@@ -1411,11 +1420,20 @@
    "anchor": "versionen-und-echtheit",
    "page_title": "Dokumente & Document Studio",
    "heading": "Versionen und Echtheit",
-   "text": "- Protokoll-PDFs tragen eine Version: v0.x vor dem Abschluss, v1.x danach. Die Version\n steigt nur, wenn sich der Inhalt geändert hat. Eine andere Vorlage, ein anderes Corporate\n Design oder eine andere Sprache erzeugt keine neue Version.\n- Jedes PDF ist ein PDF/A-Dokument (Langzeitarchiv) und wird bei hocX registriert. Der\n Prüfvermerk mit Prüfadresse, kurzer Dokument-ID und QR-Code steht am Ende des Dokuments, je nach\n Vorlage auch in der Fusszeile. Wer die Datei erhält, kann damit prüfen, ob sie unverändert aus\n hocX stammt, siehe Echtheit prüfen. Welche Angaben der Prüfvermerk zeigt, legt\n das Corporate Design fest (Abschnitt «Echtheitsprüfung»).\n- Der Export-Verlauf zeigt jedes erzeugte PDF mit Vorlage, Dokument-ID und Prüfsumme der\n Gestaltung.",
+   "text": "- Protokoll-PDFs tragen eine Version: v0.x vor dem Abschluss, v1.x danach. Die Version\n steigt nur, wenn sich der Inhalt geändert hat. Eine andere Vorlage, ein anderes Corporate\n Design oder eine andere Sprache erzeugt keine neue Version.\n- Jedes PDF ist ein PDF/A-Dokument (Langzeitarchiv) und wird bei hocX registriert. Der\n Prüfvermerk mit Prüfadresse, kurzer Dokument-ID und QR-Code steht am Ende des Dokuments, je nach\n Vorlage auch in der Fusszeile. Wer die Datei erhält, kann damit prüfen, ob sie unverändert aus\n hocX stammt, siehe Echtheit prüfen. Welche Angaben der Prüfvermerk zeigt, legt\n das Corporate Design fest (Abschnitt «Echtheitsprüfung»); eine einzelne Vorlage kann davon\n abweichen (siehe Prüfvermerk einer Vorlage).\n- Der Export-Verlauf zeigt jedes erzeugte PDF mit Vorlage, Dokument-ID und Prüfsumme der\n Gestaltung.",
    "part": 0
   },
   {
-   "id": "dokumente#faq#32",
+   "id": "dokumente#pruefvermerk#32",
+   "page": "benutzer/dokumente/",
+   "anchor": "pruefvermerk",
+   "page_title": "Dokumente & Document Studio",
+   "heading": "Prüfvermerk einer Vorlage",
+   "text": "Enthält eine Vorlage keinen eigenen Baustein «Prüfvermerk», ergänzt hocX ihn automatisch am Ende\nder letzten Seite (Dokument › Erweitert › Prüfvermerk am Dokumentende). Im Designer klickst du\nihn auf der Arbeitsfläche an (oder wählst ihn mit Tab und Enter); rechts erscheinen seine Optionen:\n- Link anzeigen, ID anzeigen, QR-Code anzeigen.\nDieselben Optionen stehen eingerückt unter «Prüfvermerk am Dokumentende», solange der Vermerk\neingeschaltet ist. Sie gelten nur für diese Vorlage. Solange du nichts änderst, steht dort «Wie im\nErscheinungsbild» und es gilt das Corporate Design; nach einer Änderung steht «Für diese Vorlage\nangepasst», und der Knopf Wie im Erscheinungsbild setzt die Vorlage wieder zurück.\nOhne QR-Code steht der Text bündig links, ohne leere Box. Link oder QR-Code bleibt immer an: ist nur\nnoch eines davon eingeschaltet, lässt es sich nicht ausschalten («Link oder QR-Code bleibt an,\nsonst lässt sich die Echtheit nicht prüfen.»). Die Optionen ändern nur die Darstellung;\nEchtheitsprüfung, Dokument-ID und Prüfsumme bleiben gleich. Dieselbe Regel gilt für den Baustein\n«Prüfvermerk», den du selbst platzierst.",
+   "part": 0
+  },
+  {
+   "id": "dokumente#faq#33",
    "page": "benutzer/dokumente/",
    "anchor": "faq",
    "page_title": "Dokumente & Document Studio",
@@ -1438,7 +1456,7 @@
    "anchor": "echtheit-eines-dokuments-prufen",
    "page_title": "Echtheit prüfen",
    "heading": "Echtheit eines Dokuments prüfen",
-   "text": "1. Den QR-Code auf der letzten Seite scannen oder die Adresse aus der Fusszeile öffnen\n (…/verify).\n2. Die PDF-Datei auf der Prüfseite ablegen oder auswählen.\n3. Das Ergebnis erscheint sofort.\nDie Datei wird nicht hochgeladen. Der Browser berechnet den Fingerabdruck selbst und schickt\nnur diesen zur Prüfung. Ist die Datei kein Original, schickt er zusätzlich die Dokument-ID und je\nSeite einen Fingerabdruck des Texts (siehe unten), nie den Text selbst. hocX speichert weder\nFingerabdrücke noch IP-Adresse der Prüfung.\n · Ergebnis · Bedeutung · \n · Original · Die Datei ist eine unveränderte Kopie eines Dokuments aus hocX. Angezeigt werden Dokumenttyp, Titel, Status (z. B. Entwurf, Abgeschlossen), Version, Dokument-ID und Erstellungsdatum. · \n · Neuere Version vorhanden · Nur bei Protokollen: Es gibt eine neuere Version (z. B. v1.3). Der Inhalt wird nicht gezeigt. · \n · Gehört zu einem anderen Dokument · Die Datei ist echt, passt aber nicht zum gescannten QR-Code. · \n · Neu gespeichert – Text unverändert · Kein Original, aber die Datei gehört zu einem hocX-Dokument, und der Text aller Seiten stimmt überein. Typisch nach «Drucken als PDF» oder Speichern auf dem Handy. · \n · Verändert · D",
+   "text": "1. Den QR-Code auf der letzten Seite scannen oder die Adresse aus der Fusszeile öffnen\n (…/verify).\n2. Die PDF-Datei auf der Prüfseite ablegen oder auswählen.\n3. Das Ergebnis erscheint sofort.\nDie Datei wird nicht hochgeladen. Der Browser berechnet den Fingerabdruck selbst und schickt\nnur diesen zur Prüfung. Ist die Datei kein Original, schickt er zusätzlich die Dokument-ID und je\nSeite einen Fingerabdruck des Texts (siehe unten), nie den Text selbst. hocX speichert weder\nFingerabdrücke noch IP-Adresse der Prüfung.\n · Ergebnis · Bedeutung · \n · Original · Die Datei ist eine unveränderte Kopie eines Dokuments aus hocX. Angezeigt werden Dokumenttyp, Titel, Status (z. B. Entwurf, Abgeschlossen), Version, Dokument-ID und Erstellungsdatum. Bei vertraulichen Dokumenten bestätigt die Prüfung nur die Echtheit: Titel, Status, Version und Datum erscheinen nicht. · \n · Neuere Version vorhanden · Nur bei Protokollen: Es gibt eine neuere Version (z. B. v1.3). Der Inhalt wird nicht gezeigt. · \n · Gehört zu einem anderen Dokument · Die Datei ist echt, passt aber nicht zum gescannten QR-Code. · \n · Neu gespeichert – Text unverändert · Kein Original, aber die Datei gehört zu einem hocX-Dokument, un",
    "part": 0
   },
   {
@@ -1447,7 +1465,7 @@
    "anchor": "echtheit-eines-dokuments-prufen",
    "page_title": "Echtheit prüfen",
    "heading": "Echtheit eines Dokuments prüfen",
-   "text": "ie Datei gehört zu einem hocX-Dokument, aber die genannten Seiten (oder die Seitenzahl) weichen vom Original ab. · \n · Nicht gefunden · Die Datei stammt nicht aus hocX oder enthält keine lesbare Dokument-ID. · \n Erneutes Speichern, «Drucken als PDF», Komprimieren oder das Ausfüllen von Formularfeldern\n verändert die Datei, auch wenn der Inhalt gleich aussieht. Die Prüfseite ordnet solche Dateien\n über die Dokument-ID zu und vergleicht Seite für Seite den Text. Gleicher Text bestätigt die\n Echtheit aber nicht: Das Aussehen kann trotzdem verändert sein. Als Original gilt nur die\n unveränderte Datei.",
+   "text": "d der Text aller Seiten stimmt überein. Typisch nach «Drucken als PDF» oder Speichern auf dem Handy. · \n · Verändert · Die Datei gehört zu einem hocX-Dokument, aber die genannten Seiten (oder die Seitenzahl) weichen vom Original ab. · \n · Nicht gefunden · Die Datei stammt nicht aus hocX oder enthält keine lesbare Dokument-ID. · \n Erneutes Speichern, «Drucken als PDF», Komprimieren oder das Ausfüllen von Formularfeldern\n verändert die Datei, auch wenn der Inhalt gleich aussieht. Die Prüfseite ordnet solche Dateien\n über die Dokument-ID zu und vergleicht Seite für Seite den Text. Gleicher Text bestätigt die\n Echtheit aber nicht: Das Aussehen kann trotzdem verändert sein. Als Original gilt nur die\n unveränderte Datei.",
    "part": 1
   },
   {
@@ -1618,7 +1636,7 @@
    "anchor": "stammdaten",
    "page_title": "Einstellungen und Domains",
    "heading": "Profil",
-   "text": "Unter Organisation › Profil stehen Name, Profilbild (Logo), die Sprache der Organisation, die\nOrganisations-ID und die Kontakt- und Rechnungsangaben. Neben Speichern steht «Ungespeicherte Änderungen», solange etwas noch\nnicht gespeichert ist.\n- Logo: erscheint in der App und auf Dokumenten (Hauptlogo und Signet, solange das\n Erscheinungsbild kein eigenes Bild hat). Es liegt automatisch auch in Document Studio › Bilder und\n Schriften (Kategorie Logos); ein neues Logo ersetzt dort die Datei, statt eine zweite anzulegen.\n- Name: erscheint in der App, in E-Mails und auf PDFs. Ist eure Organisation durch hocX\n verifiziert, ist der Name gesperrt: das Feld zeigt «Von hocX\n verifiziert» und lässt sich nicht mehr ändern, auch nicht im Einrichtungs-Assistenten. Eine\n Namensänderung macht der Support (Link Support kontaktieren unter dem Feld); die\n Verifizierung bleibt dabei bestehen.\n- Sprache der Organisation: gilt für neue Personen, für Mails an Personen, die hocX noch nie\n geöffnet haben, und für Dokumente. Jede Person kann ihre eigene Sprache wählen.\n- Organisations-ID: technische Kennung zum Kopieren, z. B. für eine Album-Freigabe. Die erste\n Freigabe an eine andere Organisation läuft ü",
+   "text": "Unter Organisation › Profil stehen Name, Profilbild (Logo), die Sprache der Organisation, die\nOrganisations-ID und die Kontakt- und Rechnungsangaben. Neben Speichern steht «Ungespeicherte Änderungen», solange etwas noch\nnicht gespeichert ist.\n- Logo: erscheint in der App und auf Dokumenten (Hauptlogo und Signet, solange das\n Erscheinungsbild kein eigenes Bild hat). Es liegt automatisch auch in Document Studio › Bilder und\n Schriften (Kategorie Logos); ein neues Logo ersetzt dort die Datei, statt eine zweite anzulegen.\n- Name: erscheint in der App, in E-Mails und auf PDFs. Ist eure Organisation durch hocX\n verifiziert, ist der Name gesperrt: das Feld zeigt «Von hocX\n verifiziert» und lässt sich nicht mehr ändern, auch nicht im Einrichtungs-Assistenten. Eine\n Namensänderung macht der Support (Link Support kontaktieren unter dem Feld); die\n Verifizierung bleibt dabei bestehen.\n- Sprache der Organisation: gilt für neue Personen, für Mails an Personen, die hocX noch nie\n geöffnet haben, und für Dokumente (im Export-Dialog pro Dokument änderbar). Jede Person kann ihre\n eigene Sprache wählen. Hatte die Organisation früher im Corporate Design eine andere\n Dokumentsprache eingestellt, steht",
    "part": 0
   },
   {
@@ -1627,7 +1645,7 @@
    "anchor": "stammdaten",
    "page_title": "Einstellungen und Domains",
    "heading": "Profil",
-   "text": "ber diese ID; danach findet ihr euch gegenseitig\n über den Namen (die Suche verzeiht Tippfehler, Umlaute und Abkürzungen wie «JW»).",
+   "text": " darunter «Ausnahme: Dokumente in …»; Zurücksetzen hebt sie\n auf, danach folgen Dokumente wieder der Sprache der Organisation. Eine neue Ausnahme lässt sich\n nicht mehr anlegen.\n- Organisations-ID: technische Kennung zum Kopieren, z. B. für eine Album-Freigabe. Die erste\n Freigabe an eine andere Organisation läuft über diese ID; danach findet ihr euch gegenseitig\n über den Namen (die Suche verzeiht Tippfehler, Umlaute und Abkürzungen wie «JW»).",
    "part": 1
   },
   {
@@ -2167,7 +2185,7 @@
    "anchor": "einrichten",
    "page_title": "Feiertage und Schulferien",
    "heading": "Einrichten",
-   "text": "e voraus, auch über\n Jahresgrenzen hinweg. Die Einstellung lässt sich später im Detail der Verbindung («>» in der\n Liste) ändern.\n7. Die Vorschau zeigt je Jahr, wie viele Termine und Tage dazukommen, und die nächsten Einträge.\nNamen erscheinen in der Dokumentsprache der Organisation (sonst Deutsch bzw. Englisch). Gilt ein\nFeiertag nur für einen Teil der gewählten Kantone, steht der Kanton in Klammern, z. B.\n«Fronleichnam (LU)»; gleiche Tage mehrerer Kantone werden zu einem Termin zusammengefasst.\nHalbe Feiertage (z. B. 1. Mai ab 12 Uhr) werden ganztägig mit Hinweis angelegt, Schulferien als\nmehrtägige Termine.",
+   "text": "e voraus, auch über\n Jahresgrenzen hinweg. Die Einstellung lässt sich später im Detail der Verbindung («>» in der\n Liste) ändern.\n7. Die Vorschau zeigt je Jahr, wie viele Termine und Tage dazukommen, und die nächsten Einträge.\nNamen erscheinen in der Sprache der Organisation (sonst Deutsch bzw. Englisch). Gilt ein\nFeiertag nur für einen Teil der gewählten Kantone, steht der Kanton in Klammern, z. B.\n«Fronleichnam (LU)»; gleiche Tage mehrerer Kantone werden zu einem Termin zusammengefasst.\nHalbe Feiertage (z. B. 1. Mai ab 12 Uhr) werden ganztägig mit Hinweis angelegt, Schulferien als\nmehrtägige Termine.",
    "part": 1
   },
   {
@@ -2779,11 +2797,29 @@
    "anchor": "anlegen",
    "page_title": "Listen",
    "heading": "Liste anlegen",
-   "text": "Neue Liste öffnet den Dialog: links Name, optional eine Beschreibung und die Spalten, rechts\neine Vorschau, wie die Liste in einem Tabellenblock aussieht, und die Einstellungen.\n- Spalten: Titel eintippen und rechts daneben den Datentyp wählen. Das Menü zeigt zu jedem\n Typ ein Symbol und eine kurze Erklärung. Über ⋯ lässt sich eine Spalte nach oben oder unten\n verschieben oder entfernen; mit der Tastatur geht das auch mit Alt+Pfeil im Titelfeld.\n- Einstellungen: Aktiv legt eine Liste still, ohne sie zu löschen.\n Quelle der Gruppenstatistik siehe unten.\n- Erweitert: Rollen der Spalten (eingeklappt): welche Spalte einen Eintrag benennt\n (Bezeichnung) und welche die zuständigen Personen enthält (Verantwortliche). Standard ist\n Automatisch: hocX nimmt die erste passende Spalte. Ändern muss man das nur, wenn hocX die\n falsche Spalte nimmt.",
+   "text": "+ Neue Liste → Leere Liste öffnet den Dialog (gibt es noch keine Liste, steht der Knopf\n+ Neue Liste direkt auf der Seite): links Name, optional eine Beschreibung und die Spalten, rechts\neine Vorschau, wie die Liste in einem Tabellenblock aussieht, und die Einstellungen.\n- Spalten: Titel eintippen und rechts daneben den Datentyp wählen. Das Menü zeigt zu jedem\n Typ ein Symbol und eine kurze Erklärung. Über ⋯ lässt sich eine Spalte nach oben oder unten\n verschieben oder entfernen; mit der Tastatur geht das auch mit Alt+Pfeil im Titelfeld.\n- Einstellungen: Aktiv legt eine Liste still, ohne sie zu löschen.\n Quelle der Gruppenstatistik siehe unten.\n- Erweitert: Rollen der Spalten (eingeklappt): welche Spalte einen Eintrag benennt\n (Bezeichnung) und welche die zuständigen Personen enthält (Verantwortliche). Standard ist\n Automatisch: hocX nimmt die erste passende Spalte. Ändern muss man das nur, wenn hocX die\n falsche Spalte nimmt.",
    "part": 0
   },
   {
-   "id": "listen#datentypen#2",
+   "id": "listen#aus-datei#2",
+   "page": "benutzer/listen/",
+   "anchor": "aus-datei",
+   "page_title": "Listen",
+   "heading": "Liste aus Datei anlegen",
+   "text": "+ Neue Liste → Aus Datei (CSV/Excel) (ohne Listen direkt auf der Seite) legt aus einer\nCSV-Datei (UTF-8 oder «CSV (Trennzeichen-getrennt)» aus Excel) oder einer Excel-Datei (.xlsx,\nhöchstens 5 MB, höchstens 2000 Zeilen) eine neue Liste an. Die erste Zeile enthält die\nSpaltennamen. Das Recht dazu ist dasselbe wie für Leere Liste.\n1. Datei wählen. Jede Spalte der Datei erscheint unter Spalten mit einem Vorschlag:\n - Ein Teilnehmer bzw. Mehrere Teilnehmer, wenn jeder Wert der Spalte genau einer Person\n entspricht (gesucht wie beim Import; nur mit dem Recht, Personen zu sehen). Ist\n auch nur ein Wert mehrdeutig oder unbekannt, schlägt hocX Freier Text vor.\n - Ein Termin, wenn jeder Wert im Format «TT.MM.JJJJ – Titel» genau einem Termin entspricht.\n - sonst Freier Text. Zahlen, Daten und Ja/Nein bleiben Text, wie sie in der Datei stehen\n (Listen kennen dafür keinen eigenen Typ).\n2. Je Spalte lassen sich Name und Typ ändern und mit Übernehmen Spalten weglassen.\n Eine Liste hat höchstens 20 Spalten; leere Spalten und Spalten über 20 sind zuerst abgewählt.\n3. Name der Liste – vorgeschlagen aus dem Dateinamen.\n4. Die Vorschau zeigt jede Zeile wie beim Import: mehrdeutige oder nicht gefunden",
+   "part": 0
+  },
+  {
+   "id": "listen#aus-datei#3",
+   "page": "benutzer/listen/",
+   "anchor": "aus-datei",
+   "page_title": "Listen",
+   "heading": "Liste aus Datei anlegen",
+   "text": "e Personen\n und Termine lassen sich wählen, und mit dem Recht, Personen zu verwalten, gibt es Nicht\n gefundene Personen anlegen.\n5. Liste mit … Einträgen anlegen legt die Liste an und füllt sie in einem Schritt. Scheitert\n dabei etwas, entsteht keine Liste – die Datei kann korrigiert und erneut gewählt werden.\nDie Rollen Bezeichnung und Verantwortliche setzt hocX wie beim Anlegen automatisch; beides\nlässt sich danach unter Bearbeiten ändern.",
+   "part": 1
+  },
+  {
+   "id": "listen#datentypen#4",
    "page": "benutzer/listen/",
    "anchor": "datentypen",
    "page_title": "Listen",
@@ -2792,7 +2828,7 @@
    "part": 0
   },
   {
-   "id": "listen#verknuepfen#3",
+   "id": "listen#verknuepfen#5",
    "page": "benutzer/listen/",
    "anchor": "verknuepfen",
    "page_title": "Listen",
@@ -2801,7 +2837,7 @@
    "part": 0
   },
   {
-   "id": "listen#darstellung#4",
+   "id": "listen#darstellung#6",
    "page": "benutzer/listen/",
    "anchor": "darstellung",
    "page_title": "Listen",
@@ -2810,7 +2846,7 @@
    "part": 0
   },
   {
-   "id": "listen#abgaben#5",
+   "id": "listen#abgaben#7",
    "page": "benutzer/listen/",
    "anchor": "abgaben",
    "page_title": "Listen",
@@ -2819,7 +2855,7 @@
    "part": 0
   },
   {
-   "id": "listen#historisch#6",
+   "id": "listen#historisch#8",
    "page": "benutzer/listen/",
    "anchor": "historisch",
    "page_title": "Listen",
@@ -2828,7 +2864,7 @@
    "part": 0
   },
   {
-   "id": "listen#export#7",
+   "id": "listen#export#9",
    "page": "benutzer/listen/",
    "anchor": "export",
    "page_title": "Listen",
@@ -2837,7 +2873,7 @@
    "part": 0
   },
   {
-   "id": "listen#import#8",
+   "id": "listen#import#10",
    "page": "benutzer/listen/",
    "anchor": "import",
    "page_title": "Listen",
@@ -2846,7 +2882,7 @@
    "part": 0
   },
   {
-   "id": "listen#import#9",
+   "id": "listen#import#11",
    "page": "benutzer/listen/",
    "anchor": "import",
    "page_title": "Listen",
@@ -2855,7 +2891,7 @@
    "part": 1
   },
   {
-   "id": "listen#import#10",
+   "id": "listen#import#12",
    "page": "benutzer/listen/",
    "anchor": "import",
    "page_title": "Listen",
@@ -2864,7 +2900,7 @@
    "part": 2
   },
   {
-   "id": "listen#gruppen-statistik#11",
+   "id": "listen#gruppen-statistik#13",
    "page": "benutzer/listen/",
    "anchor": "gruppen-statistik",
    "page_title": "Listen",
@@ -2873,7 +2909,7 @@
    "part": 0
   },
   {
-   "id": "listen#lesekreise#12",
+   "id": "listen#lesekreise#14",
    "page": "benutzer/listen/",
    "anchor": "lesekreise",
    "page_title": "Listen",
@@ -2882,7 +2918,7 @@
    "part": 0
   },
   {
-   "id": "listen#loeschen#13",
+   "id": "listen#loeschen#15",
    "page": "benutzer/listen/",
    "anchor": "loeschen",
    "page_title": "Listen",
@@ -3058,29 +3094,47 @@
    "anchor": "speichern",
    "page_title": "Protokolle",
    "heading": "Schreiben, Speichern und Entwürfe",
-   "text": "- Texte werden beim Tippen automatisch gespeichert (kurz nach der letzten Eingabe). Der\n Speicherstatus im Kopf zeigt «Speichert …», «Gespeichert», «Offline» mit der Zahl wartender\n Änderungen oder «Nicht gespeichert – zum Block»; ein Klick darauf springt zum betroffenen Block.\n- Zusätzlich hält der Browser jeden noch nicht bestätigten Text als lokalen Entwurf fest.\n Stürzt der Browser ab oder bricht die Verbindung ab, stellt der Editor den Entwurf beim\n nächsten Öffnen wieder her.\n- Ohne Verbindung arbeitet der Editor weiter; die Änderungen werden gespeichert, sobald die\n Verbindung zurück ist.\n- Bearbeitungskonflikt: Hat jemand anderes dieselbe Stelle inzwischen gespeichert, meldet\n der Editor einen Konflikt und lädt die aktuelle Fassung. Die eigene Eingabe bleibt als lokaler\n Entwurf erhalten. Beim nächsten Öffnen wird ein solcher Entwurf nicht stillschweigend\n übernommen: Eine Meldung bietet Meinen Entwurf übernehmen an – nur dann ersetzt er die\n fremde Fassung.\n- Sitzungsnotizen (Schublade Notizen) sind interne Notizen zum Hock. Im abgeschlossenen\n Protokoll lassen sie sich nur noch lesen. Sie werden ebenfalls\n automatisch gespeichert und erscheinen nie im PDF.",
+   "text": "- Texte werden beim Tippen automatisch gespeichert (kurz nach der letzten Eingabe). Der\n Speicherstatus im Kopf zeigt «Speichert …», «Gespeichert», «Offline» mit der Zahl wartender\n Änderungen oder «Nicht gespeichert – zum Block»; ein Klick darauf springt zum betroffenen Block.\n- Zusätzlich hält der Browser jeden noch nicht bestätigten Text als lokalen Entwurf fest.\n Stürzt der Browser ab oder bricht die Verbindung ab, stellt der Editor den Entwurf beim\n nächsten Öffnen wieder her.\n- Ohne Verbindung arbeitet der Editor weiter; die Änderungen werden gespeichert, sobald die\n Verbindung zurück ist.\n- Bearbeitungskonflikt: Hat jemand anderes dieselbe Stelle inzwischen gespeichert, meldet\n der Editor einen Konflikt und lädt die aktuelle Fassung. Die eigene Eingabe bleibt als lokaler\n Entwurf erhalten. Beim nächsten Öffnen wird ein solcher Entwurf nicht stillschweigend\n übernommen: Eine Meldung bietet Meinen Entwurf übernehmen an – nur dann ersetzt er die\n fremde Fassung.\n- Sitzungsnotizen (Schublade Notizen) sind interne Notizen zum Hock. Im abgeschlossenen\n Protokoll lassen sie sich nur noch lesen. Sie werden ebenfalls\n automatisch gespeichert und erscheinen nie im PDF.\n Ist beim Öffne",
    "part": 0
   },
   {
-   "id": "protokolle#nachverfolgen#9",
+   "id": "protokolle#speichern#9",
+   "page": "benutzer/protokolle/",
+   "anchor": "speichern",
+   "page_title": "Protokolle",
+   "heading": "Schreiben, Speichern und Entwürfe",
+   "text": "n der Notizen (Strg+Alt+N oder Knopf Notizen im Dock) Text im Protokoll\n markiert, hängt hocX ihn als neue Zeile ans Ende der Notizen an – Zeilenumbrüche werden zu\n Leerzeichen, Bestehendes bleibt stehen. Dieselbe Markierung wird nur einmal übernommen, auch wenn\n du die Notizen mehrmals öffnest. Ohne Markierung öffnen sich die Notizen wie bisher.",
+   "part": 1
+  },
+  {
+   "id": "protokolle#nachverfolgen#10",
    "page": "benutzer/protokolle/",
    "anchor": "nachverfolgen",
    "page_title": "Protokolle",
    "heading": "Änderungen nachverfolgen",
-   "text": "Im Status geplant lässt sich «Änderungen nachverfolgen» einschalten. Geänderte Texte und\nEinträge gegenüber dem letzten abgeschlossenen Protokoll derselben Vorlage werden dann rot\nmarkiert, damit in der Sitzung sichtbar ist, was neu ist. Eine Markierung lässt sich pro Text\nmit Ausblenden annehmen. Ab dem Sitzungsmodus werden keine neuen Änderungen mehr markiert,\nbestehende Markierungen bleiben sichtbar. Beim Abschliessen verschwinden alle Markierungen.",
+   "text": "Der Schalter Nachverfolgen ist bei neuen Protokollen standardmässig aus; bei Bedarf schaltest du ihn im Protokoll-Kopf ein. Bereits bestehende Protokolle behalten ihre Einstellung. Im Status geplant lässt sich «Änderungen nachverfolgen» einschalten. Geänderte Texte und\nEinträge gegenüber dem letzten abgeschlossenen Protokoll derselben Vorlage werden dann rot\nmarkiert, damit in der Sitzung sichtbar ist, was neu ist. Eine Markierung lässt sich pro Text\nmit Ausblenden annehmen. Ab dem Sitzungsmodus werden keine neuen Änderungen mehr markiert,\nbestehende Markierungen bleiben sichtbar. Beim Abschliessen verschwinden alle Markierungen.",
    "part": 0
   },
   {
-   "id": "protokolle#sitzung#10",
+   "id": "protokolle#sitzung#11",
    "page": "benutzer/protokolle/",
    "anchor": "sitzung",
    "page_title": "Protokolle",
    "heading": "Anwesenheit, Todos und Anliegen",
-   "text": "- Anwesenheit: Ein Klick auf eine Person schaltet zum nächsten Status, langes Drücken öffnet\n die Auswahl. Mit Tab zur Person springen und mit den Tasten 1–4 den Status direkt setzen.\n «Übrige auf anwesend» setzt alle noch offenen Personen. Ist für unentschuldigtes Fehlen eine\n Busse hinterlegt, entsteht sie automatisch (siehe Todos und\n Finanzen). Die Liste gehört seit 1.16 zum Termin des Protokolls\n (Anwesenheit am Termin): Wer sich vorab abgemeldet hat, steht beim\n Öffnen schon als «entschuldigt» da, mit dem Vermerk «Abgemeldet am …» bzw. «Verspätet\n abgemeldet». Mehrere Anwesenheitsblöcke zeigen dieselbe Liste; eine eingebettete Anwesenheit\n in einer Matrix-Spalte mit genau einem Termin gehört zu diesem Termin.\n- Todos: In Todo-Bausteinen (abhaken geht direkt, alles andere nach Bearbeiten) oder über\n die Schublade Pendenz – mit Punkt («Zu Punkt»), Verantwortlichen, Fälligkeit, Busse und\n optional Abgabe. Offene Todos werden beim Abschliessen gemeldet.\n- Anliegen: Über die Schublade Anliegen erfasst, erscheinen sie direkt unter dem gewählten\n Traktandum. Details: Anliegen.",
+   "text": "- Anwesenheit: Ein Klick auf eine Person schaltet zum nächsten Status, langes Drücken öffnet\n die Auswahl. Mit Tab zur Person springen und mit den Tasten 1–4 den Status direkt setzen.\n «Übrige auf anwesend» setzt alle noch offenen Personen. Ist für unentschuldigtes Fehlen eine\n Busse hinterlegt, entsteht sie automatisch (siehe Todos und\n Finanzen). Die Liste gehört seit 1.16 zum Termin des Protokolls\n (Anwesenheit am Termin): Wer sich vorab abgemeldet hat, steht beim\n Öffnen schon als «entschuldigt» da, mit dem Vermerk «Abgemeldet am …» bzw. «Verspätet\n abgemeldet». Mehrere Anwesenheitsblöcke zeigen dieselbe Liste; eine eingebettete Anwesenheit\n in einer Matrix-Spalte mit genau einem Termin gehört zu diesem Termin.\n- Todos: In Todo-Bausteinen (abhaken geht direkt, alles andere nach Bearbeiten) oder über\n die Schublade Pendenz – mit Punkt («Zu Punkt»), Verantwortlichen, Fälligkeit, Busse und\n optional Abgabe. Offene Todos werden beim Abschliessen gemeldet.\n- So sieht ein Pendenzen-Block aus (seit 1.16): oben «X offen · Y erledigt», darunter je\n Pendenz ein Kreis zum Abhaken, die Aufgabe und zwei Chips – Person und Fälligkeit. Nach\n Bearbeiten wird die Aufgabe per Klick zum Textfeld;",
    "part": 0
   },
   {
-   "id": "protokolle#tastatur#11",
+   "id": "protokolle#sitzung#12",
+   "page": "benutzer/protokolle/",
+   "anchor": "sitzung",
+   "page_title": "Protokolle",
+   "heading": "Anwesenheit, Todos und Anliegen",
+   "text": " ein Klick auf die Person oder die\n Fälligkeit öffnet die Auswahl (das freie Datum steht im Fälligkeitsmenü). Überfällige Fälligkeiten\n sind rot, bald fällige gelb; erledigte zeigen «Erledigt TT.MM.». Das Papierkorb-Symbol\n (Pendenz löschen) und das ⋯-Menü (z. B. «Als Abgabe einsammeln») erscheinen beim Darüberfahren\n oder wenn du mit Tab in die Zeile kommst. Pendenz hinzufügen öffnet die Eingabezeile; Enter\n oder Hinzufügen legt an, die Zeile bleibt für die nächste offen. Sieht eine Person ihre\n Pendenzen erst nach dem Abschluss, steht das einmal unter der Liste (Uhr-Symbol), nicht in jeder\n Zeile.\n- Anliegen: Über die Schublade Anliegen erfasst, erscheinen sie direkt unter dem gewählten\n Traktandum. Details: Anliegen.",
+   "part": 1
+  },
+  {
+   "id": "protokolle#tastatur#13",
    "page": "benutzer/protokolle/",
    "anchor": "tastatur",
    "page_title": "Protokolle",
@@ -3089,25 +3143,70 @@
    "part": 0
   },
   {
-   "id": "protokolle#traktanden#12",
+   "id": "protokolle#traktanden#14",
    "page": "benutzer/protokolle/",
    "anchor": "traktanden",
    "page_title": "Protokolle",
    "heading": "Traktanden im Protokoll anpassen",
-   "text": "Im Editor lassen sich Traktanden direkt im Protokoll anpassen, solange es nicht abgeschlossen ist\n(Recht «Sitzungen bearbeiten»):\n- Hinzufügen: unter der Gliederung Traktandum hinzufügen… eintippen und Enter drücken. Der\n neue Punkt steht am Ende (vor den Sitzungsnotizen), hat einen leeren Textblock und gehört nur zu\n diesem Protokoll.\n- Umbenennen und (im Vorbereitungsmodus) Ausblenden/Einblenden über das Menü «⋮» am Titel\n eines Punkts. Ausgeblendete Traktanden zeigt der Editor nur im Vorbereitungsmodus; im PDF\n erscheinen sie nicht.\n- Umsortieren: in der Gliederung ziehen oder den Punkt wählen und Alt+Pfeil drücken. Die ganze\n Reihenfolge wird auf einmal gespeichert. Hat inzwischen jemand anderes umsortiert oder ein\n Traktandum hinzugefügt, übernimmt der Editor dessen Stand.\nDie Vorlage ändert sich dadurch nie. Das nächste Protokoll entsteht wieder aus der Vorlage,\nein nur hier hinzugefügtes Traktandum erscheint dort also nicht. Beim Protokoll abschliessen\nlistet ein Dialog alle Abweichungen auf; wer Vorlagen bearbeiten darf, kann einzelne davon in die\nVorlage übernehmen (neues Traktandum mit leerem Textblock, neuer Titel, Sichtbarkeit, Reihenfolge).\nEin Titel eines Bausteins, d",
+   "text": "Im Editor lassen sich Traktanden direkt im Protokoll anpassen, solange es nicht abgeschlossen ist\n(Recht «Sitzungen bearbeiten»):\n- Hinzufügen: unter der Gliederung Traktandum hinzufügen… eintippen und Enter drücken. Der\n neue Punkt steht am Ende (vor den Sitzungsnotizen), hat einen leeren Textblock ohne eigenen Titel\n und gehört nur zu diesem Protokoll. Weitere Blöcke: siehe Blöcke im Protokoll.\n- Titel direkt ändern: ein Klick auf den Titel eines Traktandums oder eines Blocks (z. B. «Lokal»\n in einem Textblock) macht ihn zum Eingabefeld. Mit der Tastatur: Titel mit Tab ansteuern, dann\n Enter oder F2. Enter oder Verlassen des Felds speichert, Esc bricht ab. Ein leerer\n Titel wird nicht gespeichert, der bisherige bleibt. Die Gliederung zeigt den neuen Traktandumtitel\n sofort, andere offene Editoren ebenfalls. Bearbeitet gerade jemand anderes den Block, ist sein\n Titel gesperrt; in abgeschlossenen Protokollen und ohne «Sitzungen bearbeiten» bleibt der Titel\n reiner Text.\n- Umbenennen und (im Vorbereitungsmodus) Ausblenden/Einblenden auch über das Menü «⋮» am Titel\n eines Punkts. Ausgeblendete Traktanden zeigt der Editor nur im Vorbereitungsmodus; im PDF\n erscheinen sie nicht.\n- Umso",
    "part": 0
   },
   {
-   "id": "protokolle#traktanden#13",
+   "id": "protokolle#traktanden#15",
    "page": "benutzer/protokolle/",
    "anchor": "traktanden",
    "page_title": "Protokolle",
    "heading": "Traktanden im Protokoll anpassen",
-   "text": "er auch in anderen Vorlagen oder in der Bibliothek steckt, wird dabei\nnur für diese Vorlage geändert. Die Übernahme ist auch nach dem Abschliessen noch möglich.\nAndere, die das Protokoll gleichzeitig offen haben, sehen die Änderungen sofort.",
+   "text": "rtieren: in der Gliederung ziehen oder den Punkt wählen und Alt+Pfeil drücken. Die ganze\n Reihenfolge wird auf einmal gespeichert. Hat inzwischen jemand anderes umsortiert oder ein\n Traktandum hinzugefügt, übernimmt der Editor dessen Stand.\nDie Vorlage ändert sich dadurch nie. Das nächste Protokoll entsteht wieder aus der Vorlage,\nein nur hier hinzugefügtes Traktandum erscheint dort also nicht. Beim Protokoll abschliessen\nlistet ein Dialog alle Abweichungen auf; wer Vorlagen bearbeiten darf, kann einzelne davon in die\nVorlage übernehmen (neues Traktandum mit leerem Textblock, neuer Titel, Sichtbarkeit, Reihenfolge).\nEin Titel eines Bausteins, der auch in anderen Vorlagen oder in der Bibliothek steckt, wird dabei\nnur für diese Vorlage geändert. Die Übernahme ist auch nach dem Abschliessen noch möglich.\nAndere, die das Protokoll gleichzeitig offen haben, sehen die Änderungen sofort.",
    "part": 1
   },
   {
-   "id": "protokolle#vorlage-neu-laden#14",
+   "id": "protokolle#bloecke#16",
+   "page": "benutzer/protokolle/",
+   "anchor": "bloecke",
+   "page_title": "Protokolle",
+   "heading": "Blöcke im Protokoll",
+   "text": "Auch die Blöcke eines Traktandums lassen sich direkt im Editor anpassen, solange das Protokoll nicht\nabgeschlossen ist (Recht «Sitzungen bearbeiten»). Alles gilt nur in diesem Protokoll.\n- Block hinzufügen: am Ende jedes Traktandums Block hinzufügen wählen, zwischen zwei Blöcken\n das + (erscheint beim Darüberfahren oder mit Tab), oder im leeren Text die Taste / drücken.\n Das Menü hat eine Suche und zwei Gruppen: «Inhalt» (Text, Pendenzen, Bild) und «Aus\n hocX» (Termin verknüpfen, Terminliste, Liste anzeigen). Der neue Block trägt die Kennzeichnung «nur in diesem Protokoll». Text und\n Pendenzen öffnen sich gleich zum Schreiben, Bild und Terminliste mit den Einstellungen. Anwesenheit,\n Sitzungsdatum, Tabelle, Formular, Finanzen, Bussen, Diagramm sowie Ein- und Austritte entstehen nur\n in der Vorlage («Vorlage öffnen»).\n- Termin verknüpfen: zuerst den Termin wählen («Passend zum Traktandum» zuerst, dann «Nächste\n Termine», mit Suche), dann die Felder («Diese Felder im Protokoll zeigen», z. B. Datum, Beginn und\n Ende, Standort, Leitungsteam) und Verknüpfen. Der Block zeigt den Termin mit Im Kalender\n öffnen. Die Felder lassen sich direkt bearbeiten: «Änderungen an diesen Feldern gelten",
+   "part": 0
+  },
+  {
+   "id": "protokolle#bloecke#17",
+   "page": "benutzer/protokolle/",
+   "anchor": "bloecke",
+   "page_title": "Protokolle",
+   "heading": "Blöcke im Protokoll",
+   "text": " direkt für\n den Termin im Kalender.» – auch Verschiebungen samt Benachrichtigungen laufen wie im Kalender. Wer\n Termine nicht bearbeiten darf, sieht die Felder nur lesend. Zur Auswahl stehen nur Termine, die\n man selbst sieht und die nicht höher eingestuft sind als das Protokoll. In den Einstellungen:\n Termin Wechseln, Felder ein- und ausschalten, sortieren und eigen beschriften, Felder im\n Protokoll bearbeitbar. Verknüpfung lösen im Menü entfernt den Block; der Termin bleibt im\n Kalender. Beim Abschliessen wird ein verknüpfter Termin nicht in die Vorlage übernommen.\n- Liste anzeigen: eine Liste aus «Listen» wählen («Neue Liste unter «Listen» anlegen», falls sie\n fehlt). In den Einstellungen: Liste, Darstellung (Automatisch, Tabelle, Zuordnung),\n Spalten (ein-/ausschalten, sortieren), Gruppieren nach, Sortieren nach, Filter:\n Spalte mit «enthält» und Leere Felder hervorheben. Einträge ändern sich in der Liste selbst –\n für alle Protokolle und unter «Listen».\n- Sortieren: am Griff ⋮⋮ ziehen; mit der Tastatur den Griff ansteuern und Alt+Pfeil\n hoch/runter drücken, oder im Menü «Nach oben»/«Nach unten».\n- Block-Aktionen: das Menü «⋮» rechts am Block bietet Einstellungen, Titel ändern",
+   "part": 1
+  },
+  {
+   "id": "protokolle#bloecke#18",
+   "page": "benutzer/protokolle/",
+   "anchor": "bloecke",
+   "page_title": "Protokolle",
+   "heading": "Blöcke im Protokoll",
+   "text": " (bzw.\n Titel hinzufügen), Nach oben, Nach unten, Im PDF ausblenden / Im PDF ausgeben\n und Block löschen. Löschen gibt es nur für Blöcke, die im Protokoll entstanden sind; die\n Rückfrage «Block «…» löschen?» warnt, dass der Inhalt verloren geht. Blöcke aus der Vorlage lassen\n sich stattdessen aus dem PDF nehmen.\n- Einstellungen: speichern sofort («Wird automatisch gespeichert»). Für alle Blöcke: Titel\n (leer lassen: ohne Überschrift), Im PDF ausgeben und Titel im PDF als Untertitel. Dazu bei\n Pendenzen Fälligkeit: nur Termine mit Tag und Standardmässig zuweisen an (neue Pendenzen\n im Block bekommen diese Person, solange keine andere gewählt ist), bei der Terminliste Zeitraum, Tag enthält,\n Höchstens, Sortierung, Ferien und Feiertage zeigen und die Spalten. Bilder lädt,\n sortiert und beschriftet man direkt im Block.\n- Blöcke aus der Vorlage: dieselben Einstellungen mit dem Hinweis «Aus der Vorlage. Änderungen\n hier gelten nur für dieses Protokoll.». Ein angepasster Block trägt «aus der Vorlage · angepasst»;\n Auf Vorlage zurücksetzen stellt Titel, Ausgabe und Einstellungen der Vorlage wieder her\n (Inhalte bleiben). «Elemente aus Vorlage neu laden» überschreibt angepasste Blöcke nicht",
+   "part": 2
+  },
+  {
+   "id": "protokolle#bloecke#19",
+   "page": "benutzer/protokolle/",
+   "anchor": "bloecke",
+   "page_title": "Protokolle",
+   "heading": "Blöcke im Protokoll",
+   "text": " und lässt\n Blöcke aus dem Protokoll stehen. Für Typen, die nur die Vorlage einstellt, zeigen die\n Einstellungen nur In der Vorlage ändern und die Ausgabe im PDF.\n- In die Vorlage übernehmen: beim Protokoll abschliessen stehen neue Blöcke («Neu: Block …»)\n und angepasste Blöcke («Angepasst: …») in der Liste der Änderungen; wer Vorlagen bearbeiten darf,\n übernimmt sie einzeln. Übernommen werden nur Titel und Einstellungen, nie Inhalte.\nOffene Pendenzen aus Pendenzen-Blöcken, die im Protokoll entstanden sind, gehen wie bei Blöcken der\nVorlage ins nächste Protokoll mit: in dasselbe Traktandum bzw. – wenn das Traktandum selbst nur im\nProtokoll entstanden ist – in ein gleichnamiges Traktandum «nur in diesem Protokoll». In der\nGliederung tragen solche Traktanden «nur hier». Auf dem Smartphone gibt es je Traktandum Block\nhinzufügen (Text, Pendenzen, Bild, Terminliste) und je Block das Menü mit «Nach oben», «Nach\nunten», «Im PDF ausblenden» und «Block löschen»; Termin und Liste verknüpft man am Computer.\nEin Blocktitel, der gleich lautet wie das Traktandum, erscheint weder im Editor noch im PDF doppelt.\nStellt gerade jemand anderes einen Block ein, ist er für die anderen gesperrt; alle off",
+   "part": 3
+  },
+  {
+   "id": "protokolle#bloecke#20",
+   "page": "benutzer/protokolle/",
+   "anchor": "bloecke",
+   "page_title": "Protokolle",
+   "heading": "Blöcke im Protokoll",
+   "text": "enen Editoren\nsehen neue, gelöschte und verschobene Blöcke sofort.",
+   "part": 4
+  },
+  {
+   "id": "protokolle#vorlage-neu-laden#21",
    "page": "benutzer/protokolle/",
    "anchor": "vorlage-neu-laden",
    "page_title": "Protokolle",
@@ -3116,7 +3215,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#mehrbenutzer#15",
+   "id": "protokolle#mehrbenutzer#22",
    "page": "benutzer/protokolle/",
    "anchor": "mehrbenutzer",
    "page_title": "Protokolle",
@@ -3125,7 +3224,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#mehrbenutzer#16",
+   "id": "protokolle#mehrbenutzer#23",
    "page": "benutzer/protokolle/",
    "anchor": "mehrbenutzer",
    "page_title": "Protokolle",
@@ -3134,7 +3233,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#mehrbenutzer#17",
+   "id": "protokolle#mehrbenutzer#24",
    "page": "benutzer/protokolle/",
    "anchor": "mehrbenutzer",
    "page_title": "Protokolle",
@@ -3143,7 +3242,7 @@
    "part": 2
   },
   {
-   "id": "protokolle#pdf#18",
+   "id": "protokolle#pdf#25",
    "page": "benutzer/protokolle/",
    "anchor": "pdf",
    "page_title": "Protokolle",
@@ -3152,7 +3251,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#design#19",
+   "id": "protokolle#design#26",
    "page": "benutzer/protokolle/",
    "anchor": "design",
    "page_title": "Protokolle",
@@ -3161,7 +3260,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#design#20",
+   "id": "protokolle#design#27",
    "page": "benutzer/protokolle/",
    "anchor": "design",
    "page_title": "Protokolle",
@@ -3170,7 +3269,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#klassifizierung#21",
+   "id": "protokolle#klassifizierung#28",
    "page": "benutzer/protokolle/",
    "anchor": "klassifizierung",
    "page_title": "Protokolle",
@@ -3179,7 +3278,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#klassifizierung#22",
+   "id": "protokolle#klassifizierung#29",
    "page": "benutzer/protokolle/",
    "anchor": "klassifizierung",
    "page_title": "Protokolle",
@@ -3188,7 +3287,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#historisch#23",
+   "id": "protokolle#historisch#30",
    "page": "benutzer/protokolle/",
    "anchor": "historisch",
    "page_title": "Protokolle",
@@ -3197,7 +3296,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#loeschen#24",
+   "id": "protokolle#loeschen#31",
    "page": "benutzer/protokolle/",
    "anchor": "loeschen",
    "page_title": "Protokolle",
@@ -3206,16 +3305,25 @@
    "part": 0
   },
   {
-   "id": "protokolle#rechte#25",
+   "id": "protokolle#rechte#32",
    "page": "benutzer/protokolle/",
    "anchor": "rechte",
    "page_title": "Protokolle",
    "heading": "Wer darf was?",
-   "text": "· Aktion · Benötigtes Recht · \n · Abgeschlossene Protokolle lesen · Sitzungen ansehen · \n · Entwürfe (geplant bis durchgeführt) sehen · Entwürfe ansehen · \n · Erstellen, bearbeiten, Status wechseln, zurückstufen, löschen · Sitzungen bearbeiten · \n · Design ändern (Gestaltung allein dieser Sitzungsvorlage oder eigene Kopie) · Vorlagen gestalten (mit Dokument-Designer im Abo) · \n · Design ändern für eine geteilte oder Standard-Gestaltung · zusätzlich Einstellungen verwalten · \nPersonen, die nur bestimmten Vorlagen zugeordnet sind, sehen nur deren Protokolle. Rollen und\nRechte: Rollen.\nHat ein Protokoll einen Lesekreis, lesen es nur dessen Mitglieder, und erst\nwenn es abgeschlossen ist. Wer «Entwürfe ansehen» hat, sieht es weiterhin. Ein Mitglied des Kreises\nliest das PDF des abgeschlossenen Protokolls auch mit dessen Bildern und Listen, ohne dafür eigene\nRechte zu brauchen. Für vertrauliche Protokolle gilt zusätzlich die\nKlassifizierung.\nKommt der Lesekreis aus einer Liste (Lesekreise aus Listen),\nzeigt der Kopf des Editors «Lesekreis: … · aus Liste», und in der Auswahl steht der Zusatz\n«(aus Liste)». Wer die Liste bearbeitet, ändert damit, wer das Protokoll lesen darf.",
+   "text": "· Aktion · Benötigtes Recht · \n · Abgeschlossene Protokolle lesen · Sitzungen ansehen · \n · Entwürfe (geplant bis durchgeführt) sehen · Entwürfe ansehen · \n · Erstellen, bearbeiten, Status wechseln, zurückstufen, löschen · Sitzungen bearbeiten · \n · Design ändern (Gestaltung allein dieser Sitzungsvorlage oder eigene Kopie) · Vorlagen gestalten (mit Dokument-Designer im Abo) · \n · Design ändern für eine geteilte oder Standard-Gestaltung · zusätzlich Einstellungen verwalten · \nPersonen, die nur bestimmten Vorlagen zugeordnet sind, sehen nur deren Protokolle. Rollen und\nRechte: Rollen.\nHat ein Protokoll einen Lesekreis, lesen es nur dessen Mitglieder, und erst\nwenn es abgeschlossen ist. Wer «Entwürfe ansehen» hat, sieht es weiterhin. Ein Mitglied des Kreises\nliest das PDF des abgeschlossenen Protokolls auch mit dessen Bildern und Listen, ohne dafür eigene\nRechte zu brauchen. Für vertrauliche Protokolle gilt zusätzlich die\nKlassifizierung.\nLesekreis wählen: Im Kopf des Editors steht der Lesekreis als Chip neben der Klassifizierung\n(Gruppe «Zugriff»), z. B. «Vorstand» oder «Kein Lesekreis». Ein Klick (oder Enter) öffnet die\nAuswahl direkt darunter: «Kein Lesekreis» (bisherige Regel: all",
    "part": 0
   },
   {
-   "id": "protokolle#lesekreis-stand#26",
+   "id": "protokolle#rechte#33",
+   "page": "benutzer/protokolle/",
+   "anchor": "rechte",
+   "page_title": "Protokolle",
+   "heading": "Wer darf was?",
+   "text": "e mit «Sitzungen ansehen») und alle\nLesekreise mit Beschreibung und Anzahl Rollen und Personen. Archivierte Lesekreise stehen in der\nListe, lassen sich aber nicht neu wählen. Unter der Liste stehen die Mitglieder des gewählten\nKreises; fehlt einer Person das Recht «Sitzungen ansehen», steht der Hinweis «… liest erst mit dem\nRecht «Sitzungen ansehen»». Jede Wahl speichert sofort («Lesekreis gespeichert»), Esc oder ein Klick\ndaneben schliesst die Auswahl. Mit «Lesekreise verwalten» geht es zur Verwaltung (nur mit diesem\nRecht). Den Chip sehen nur Personen mit «Sitzungen bearbeiten».\nKommt der Lesekreis aus einer Liste (Lesekreise aus Listen),\nsteht im Chip und in der Auswahl der Zusatz «aus Liste», bei abgeschlossenen Protokollen «Stand vom\n…». Wer die Liste bearbeitet, ändert damit, wer das Protokoll lesen darf.",
+   "part": 1
+  },
+  {
+   "id": "protokolle#lesekreis-stand#34",
    "page": "benutzer/protokolle/",
    "anchor": "lesekreis-stand",
    "page_title": "Protokolle",
@@ -3224,7 +3332,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#lesekreis-stand#27",
+   "id": "protokolle#lesekreis-stand#35",
    "page": "benutzer/protokolle/",
    "anchor": "lesekreis-stand",
    "page_title": "Protokolle",
@@ -3233,7 +3341,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#faq#28",
+   "id": "protokolle#faq#36",
    "page": "benutzer/protokolle/",
    "anchor": "faq",
    "page_title": "Protokolle",
@@ -3274,7 +3382,7 @@
    "anchor": "klassifizierung",
    "page_title": "Rollen & Berechtigungen",
    "heading": "Klassifizierung und Höchststufe",
-   "text": "hocX führt ab Version 1.15 schrittweise eine Klassifizierung von Inhalten ein. Es gibt drei\nStufen:\n · Stufe · Bedeutung · \n · Öffentlich · Darf auch ausserhalb von hocX gezeigt werden (z. B. auf einer Webseite) · \n · Intern · Standard: für die Mitglieder mit dem passenden Recht, wie bisher · \n · Vertraulich · Nur für Rollen mit Höchststufe «vertraulich» und nur mit zweitem Faktor · \nJede Rolle hat eine Höchststufe: Sie legt fest, bis zu welcher Stufe Konten mit dieser Rolle\nInhalte sehen dürfen. Hat ein Konto mehrere Rollen, gilt die höchste. Standardmässig sind Admin,\nPräsident und Kassier «bis vertraulich», Schreiber, Leser und eigene Rollen «bis intern».\n- Zweiter Faktor: Eine Rolle «bis vertraulich» verlangt MFA wie der Schalter «MFA für diese\n Rolle verlangen». Bestehende Konten haben 3 Tage Zeit zum Einrichten; bis dahin sehen sie höchstens\n «intern». Beim Update auf 1.15 betrifft das Konten mit der Rolle Kassier (Admin hatte MFA schon).\n- Beim Update ist alles «intern». Gespeicherte Exporte ohne Protokollbezug, die schon bisher nur\n mit besonderen Rechten lesbar waren (Kassenbuch, Bussenlisten, Mitglieder- und Adresslisten), sind\n automatisch «vertraulich».\n- Protokolle mit",
+   "text": "hocX führt ab Version 1.15 schrittweise eine Klassifizierung von Inhalten ein. Es gibt drei\nStufen:\n · Stufe · Bedeutung · \n · Öffentlich · Darf ausserhalb von hocX gezeigt werden – aber nur, wenn der Inhalt zusätzlich veröffentlicht ist (siehe Veröffentlichen) · \n · Intern · Standard: für die Mitglieder mit dem passenden Recht, wie bisher · \n · Vertraulich · Nur für Rollen mit Höchststufe «vertraulich» und nur mit zweitem Faktor · \nJede Rolle hat eine Höchststufe: Sie legt fest, bis zu welcher Stufe Konten mit dieser Rolle\nInhalte sehen dürfen. Hat ein Konto mehrere Rollen, gilt die höchste. Standardmässig sind Admin,\nPräsident und Kassier «bis vertraulich», Schreiber, Leser und eigene Rollen «bis intern».\n- Zweiter Faktor: Eine Rolle «bis vertraulich» verlangt MFA wie der Schalter «MFA für diese\n Rolle verlangen». Bestehende Konten haben 3 Tage Zeit zum Einrichten; bis dahin sehen sie höchstens\n «intern». Beim Update auf 1.15 betrifft das Konten mit der Rolle Kassier (Admin hatte MFA schon).\n- Beim Update ist alles «intern». Gespeicherte Exporte ohne Protokollbezug, die schon bisher nur\n mit besonderen Rechten lesbar waren (Kassenbuch, Bussenlisten, Mitglieder- und Adresslisten),",
    "part": 0
   },
   {
@@ -3283,11 +3391,65 @@
    "anchor": "klassifizierung",
    "page_title": "Rollen & Berechtigungen",
    "heading": "Klassifizierung und Höchststufe",
-   "text": " Bussen oder Ein- und Austritten werden beim Abschliessen automatisch «vertraulich»\n (siehe Protokolle › Klassifizierung).\n Die Organisation kann einmal erlauben, dass solche Protokolle trotzdem «intern» bleiben dürfen; danach\n stellt man das je Sitzungsvorlage ein. Beides dürfen nur Konten, die selbst «vertraulich» sehen,\n mit Bestätigung im Vorgang. Wird die Erlaubnis der Organisation wieder ausgeschaltet, gilt die\n Ausnahme in keiner Vorlage mehr. Was streng vertrauliche Daten enthält, bleibt immer streng\n vertraulich.\n Seit 1.15 tragen Protokolle ihre Stufe sichtbar und wählbar (siehe\n Protokolle › Klassifizierung); Exporte mit vertraulichen Daten\n entstehen nur für Konten, die «vertraulich» sehen. Dateien und Termine zeigen ihre Stufe erst,\n wenn alle Wege, auf denen sie hocX verlassen können (Links, Kalender, Mails, Claude), sie auch\n beachten.",
+   "text": " sind\n automatisch «vertraulich».\n- Protokolle mit Bussen oder Ein- und Austritten werden beim Abschliessen automatisch «vertraulich»\n (siehe Protokolle › Klassifizierung).\n Die Organisation kann einmal erlauben, dass solche Protokolle trotzdem «intern» bleiben dürfen; danach\n stellt man das je Sitzungsvorlage ein. Beides dürfen nur Konten, die selbst «vertraulich» sehen,\n mit Bestätigung im Vorgang. Wird die Erlaubnis der Organisation wieder ausgeschaltet, gilt die\n Ausnahme in keiner Vorlage mehr. Was streng vertrauliche Daten enthält, bleibt immer streng\n vertraulich.",
    "part": 1
   },
   {
-   "id": "rollen#berechtigungen#5",
+   "id": "rollen#verschluesselt-herunterladen#5",
+   "page": "benutzer/rollen/",
+   "anchor": "verschluesselt-herunterladen",
+   "page_title": "Rollen & Berechtigungen",
+   "heading": "Vertrauliches herunterladen",
+   "text": "Vertrauliche Dateien, Fotos, Belege, Abgaben und Protokoll-PDFs lassen sich in hocX ansehen, aber\nnur verschlüsselt herunterladen. Statt des Downloads öffnet hocX die Seite Vertrauliche Datei\nherunterladen: Du legst ein Passwort fest (mindestens 12 Zeichen, zweimal eingeben) und wählst\nbei PDFs das Format:\n- PDF mit Passwort – öffnet sich in jedem PDF-Programm nach Eingabe des Passworts. Die\n Echtheitsprüfung erkennt diese Kopie nicht (sie ist eine neue Datei).\n- ZIP mit Passwort – enthält das unveränderte PDF; nach dem Entpacken lässt es sich über die\n Echtheitsprüfung prüfen. Öffnen z. B. mit 7-Zip (Windows), Keka (macOS) oder WinRAR.\nAlle anderen Dateien und «Alle Dateien als ZIP» kommen als ZIP mit Passwort (AES-256). Mit\nVerschlüsselt herunterladen schliesst du ab. hocX speichert das Passwort nicht – ohne Passwort\nlässt sich die Datei nicht mehr öffnen. Gib es nur an Personen weiter, die den Inhalt sehen dürfen.\n- Mehrfachauswahl in Fotos: vertrauliche Fotos werden beim Herunterladen übersprungen; öffne sie\n einzeln.\n- Exporte im Document Studio: CSV und Excel vertraulicher Dokumente (z. B. die Abrechnung je\n Termin) entstehen nur mit Passwort; das Abwählen der Verschlüsselung",
+   "part": 0
+  },
+  {
+   "id": "rollen#verschluesselt-herunterladen#6",
+   "page": "benutzer/rollen/",
+   "anchor": "verschluesselt-herunterladen",
+   "page_title": "Rollen & Berechtigungen",
+   "heading": "Vertrauliches herunterladen",
+   "text": ", ICS und Text sind dann\n nicht möglich. Im Exportverlauf steht bei vertraulichen PDFs zusätzlich Verschlüsselt\n herunterladen.\n- Belege als ZIP waren schon immer verschlüsselt.\n- Ansehen bleibt möglich: PDFs und Bilder öffnen sich für berechtigte Personen weiterhin im\n Browser. Was du dort über die Speichern-Funktion des Browsers sicherst, ist nicht verschlüsselt –\n nutze dafür die Knöpfe zum Herunterladen in hocX. Die Vorschau im Document Studio bietet bei\n vertraulichen Inhalten kein PDF zum Herunterladen an; erzeuge das PDF und lade es im Exportverlauf\n verschlüsselt herunter.",
+   "part": 1
+  },
+  {
+   "id": "rollen#stufe-senken#7",
+   "page": "benutzer/rollen/",
+   "anchor": "stufe-senken",
+   "page_title": "Rollen & Berechtigungen",
+   "heading": "Stufe senken",
+   "text": "Für Protokolle, Dateien, Alben, Abgaben und Termine gilt beim Senken dieselbe Regel: das\nBearbeiten-Recht für die Art, eine Begründung, eine Anmeldung mit zweitem Faktor und eine\nfrische Bestätigung. Jede Änderung der Stufe steht mit Begründung im Audit-Protokoll. Die\nStandardstufe einer Sitzungsvorlage ist eine Einstellung für künftige Protokolle: dort genügt die\nfrische Bestätigung, eine Begründung ist nicht nötig.\nWurde etwas auf «Vertraulich» gestellt, sind Titel und Inhalt in bisherigen Einträgen der Glocke\nneutral. Beim Senken werden diese Einträge nicht wiederhergestellt; neue Mitteilungen zeigen\nwieder den vollen Inhalt.",
+   "part": 0
+  },
+  {
+   "id": "rollen#veroeffentlichen#8",
+   "page": "benutzer/rollen/",
+   "anchor": "veroeffentlichen",
+   "page_title": "Rollen & Berechtigungen",
+   "heading": "Veröffentlichen",
+   "text": "Die Stufe «öffentlich» allein macht nichts sichtbar. Ausserhalb von hocX – künftig etwa über\nhocX CMS auf der Webseite der Organisation – erscheint ein Inhalt erst, wenn er zusätzlich\nveröffentlicht ist. Das ist ein bewusster Schritt mit eigenen Regeln (ab 1.16 für Protokolle,\nTermine, Dateien und Fotos, Alben und Abgaben vorbereitet):\n- Recht: das Bearbeiten-Recht für die Art und das Recht Öffentlich teilen.\n- Bestätigung: eine Anmeldung mit zweitem Faktor und eine frische Bestätigung. War der Inhalt\n bisher «intern», ist Veröffentlichen ein Senken der Stufe und braucht zusätzlich eine Begründung.\n- Nicht möglich ist es, wenn der Inhalt selbst eine höhere Stufe verlangt (z. B. ein Protokoll\n mit Bussen oder Personaldaten), und bei Dateien, die in einem nicht öffentlichen Protokoll, Export\n oder Abgabe-Auftrag stehen. Ein Protokoll mit Bildern lässt sich nur veröffentlichen, wenn auch die\n Bilder «öffentlich» sind.\n- Abgeschlossene Protokolle lassen sich mit denselben Regeln veröffentlichen. hocX erstellt dabei\n eine neue PDF-Fassung mit dem Vermerk «Öffentlich» (z. B. v1.1). Die bisherige Fassung bleibt im\n Verlauf der Versionen und auf der Prüfseite echt; dort steht, dass es eine",
+   "part": 0
+  },
+  {
+   "id": "rollen#veroeffentlichen#9",
+   "page": "benutzer/rollen/",
+   "anchor": "veroeffentlichen",
+   "page_title": "Rollen & Berechtigungen",
+   "heading": "Veröffentlichen",
+   "text": " neuere Fassung gibt.\n- Protokolle erscheinen ausserhalb von hocX erst, wenn sie abgeschlossen sind. Bei jedem\n Statuswechsel Richtung Abschluss prüft hocX den Inhalt eines veröffentlichten Protokolls neu\n (Bussen, Personaldaten, Bilder) – für alle Protokolle, auch solche aus der Zeit vor 1.15. Verlangt\n er mehr als «öffentlich», zieht hocX die Veröffentlichung zurück, vermerkt das im Audit-Protokoll\n und meldet es der Person, die veröffentlicht hat, in der Glocke (bei vertraulichem Inhalt ohne\n Titel). In den Benachrichtigungen heisst die Kategorie Veröffentlichen.\n- Zurückziehen geht jederzeit mit dem Bearbeiten-Recht; die Stufe bleibt «öffentlich» – auch der\n Vermerk im PDF stimmt damit weiter, eine neue Fassung entsteht nicht. Wer die\n Stufe wieder anhebt, zieht die Veröffentlichung automatisch zurück – auch ein späteres Senken\n veröffentlicht nie von selbst wieder.\n- Veröffentlichen und Zurückziehen stehen im Audit-Protokoll. Beim Update ist nichts veröffentlicht;\n Importe und Kopien einer Organisation übernehmen keine Veröffentlichung.\nEine Schaltfläche dafür und die Anzeige auf der Webseite folgen mit hocX CMS; bis dahin zeigt hocX\nnichts Veröffentlichtes ausserhalb der App.",
+   "part": 1
+  },
+  {
+   "id": "rollen#veroeffentlichen#10",
+   "page": "benutzer/rollen/",
+   "anchor": "veroeffentlichen",
+   "page_title": "Rollen & Berechtigungen",
+   "heading": "Veröffentlichen",
+   "text": "\n Seit 1.15 tragen Protokolle ihre Stufe sichtbar und wählbar (siehe\n Protokolle › Klassifizierung); Exporte mit vertraulichen Daten\n entstehen nur für Konten, die «vertraulich» sehen. Dateien und Termine zeigen ihre Stufe erst,\n wenn alle Wege, auf denen sie hocX verlassen können (Links, Kalender, Mails, Claude), sie auch\n beachten.",
+   "part": 2
+  },
+  {
+   "id": "rollen#berechtigungen#11",
    "page": "benutzer/rollen/",
    "anchor": "berechtigungen",
    "page_title": "Rollen & Berechtigungen",
@@ -3296,7 +3458,7 @@
    "part": 0
   },
   {
-   "id": "rollen#berechtigungen#6",
+   "id": "rollen#berechtigungen#12",
    "page": "benutzer/rollen/",
    "anchor": "berechtigungen",
    "page_title": "Rollen & Berechtigungen",
@@ -3305,7 +3467,7 @@
    "part": 1
   },
   {
-   "id": "rollen#berechtigungen#7",
+   "id": "rollen#berechtigungen#13",
    "page": "benutzer/rollen/",
    "anchor": "berechtigungen",
    "page_title": "Rollen & Berechtigungen",
@@ -3314,7 +3476,7 @@
    "part": 2
   },
   {
-   "id": "rollen#berechtigungen#8",
+   "id": "rollen#berechtigungen#14",
    "page": "benutzer/rollen/",
    "anchor": "berechtigungen",
    "page_title": "Rollen & Berechtigungen",
@@ -3323,7 +3485,7 @@
    "part": 3
   },
   {
-   "id": "rollen#vorlagen#9",
+   "id": "rollen#vorlagen#15",
    "page": "benutzer/rollen/",
    "anchor": "vorlagen",
    "page_title": "Rollen & Berechtigungen",
@@ -3332,7 +3494,7 @@
    "part": 0
   },
   {
-   "id": "rollen#vorlagen#10",
+   "id": "rollen#vorlagen#16",
    "page": "benutzer/rollen/",
    "anchor": "vorlagen",
    "page_title": "Rollen & Berechtigungen",
@@ -3341,7 +3503,7 @@
    "part": 1
   },
   {
-   "id": "rollen#ansehen-als#11",
+   "id": "rollen#ansehen-als#17",
    "page": "benutzer/rollen/",
    "anchor": "ansehen-als",
    "page_title": "Rollen & Berechtigungen",
@@ -3350,7 +3512,7 @@
    "part": 0
   },
   {
-   "id": "rollen#ansehen-als#12",
+   "id": "rollen#ansehen-als#18",
    "page": "benutzer/rollen/",
    "anchor": "ansehen-als",
    "page_title": "Rollen & Berechtigungen",
@@ -3359,7 +3521,7 @@
    "part": 1
   },
   {
-   "id": "rollen#lesekreise#13",
+   "id": "rollen#lesekreise#19",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise",
    "page_title": "Rollen & Berechtigungen",
@@ -3368,7 +3530,7 @@
    "part": 0
   },
   {
-   "id": "rollen#lesekreise#14",
+   "id": "rollen#lesekreise#20",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise",
    "page_title": "Rollen & Berechtigungen",
@@ -3377,7 +3539,7 @@
    "part": 1
   },
   {
-   "id": "rollen#lesekreise-aus-listen#15",
+   "id": "rollen#lesekreise-aus-listen#21",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise-aus-listen",
    "page_title": "Rollen & Berechtigungen",
@@ -3386,7 +3548,7 @@
    "part": 0
   },
   {
-   "id": "rollen#lesekreise-aus-listen#16",
+   "id": "rollen#lesekreise-aus-listen#22",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise-aus-listen",
    "page_title": "Rollen & Berechtigungen",
@@ -3395,7 +3557,7 @@
    "part": 1
   },
   {
-   "id": "rollen#lesekreise-aus-listen#17",
+   "id": "rollen#lesekreise-aus-listen#23",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise-aus-listen",
    "page_title": "Rollen & Berechtigungen",
@@ -3404,7 +3566,7 @@
    "part": 2
   },
   {
-   "id": "rollen#lesekreise-aus-listen#18",
+   "id": "rollen#lesekreise-aus-listen#24",
    "page": "benutzer/rollen/",
    "anchor": "lesekreise-aus-listen",
    "page_title": "Rollen & Berechtigungen",
@@ -3413,25 +3575,52 @@
    "part": 3
   },
   {
-   "id": "rollen#schutzregeln#19",
+   "id": "rollen#wer-fehlt#25",
    "page": "benutzer/rollen/",
-   "anchor": "schutzregeln",
+   "anchor": "wer-fehlt",
    "page_title": "Rollen & Berechtigungen",
-   "heading": "Schutzregeln",
-   "text": "- Man kann nur Rollen vergeben, ändern oder anlegen, deren Berechtigungen man selbst hat, und nur\n Konten verwalten, die nicht mehr Rechte haben als man selbst. Dasselbe gilt für die\n Höchststufe: Wer selbst nur «intern» sieht, macht keine Rolle «vertraulich».\n- Eine Rolle von «vertraulich» herabsetzen hebt die damit verbundene MFA-Pflicht auf und verlangt\n darum eine Bestätigung im Vorgang.\n- Eine Organisation behält immer mindestens ein aktives Konto mit «Benutzer & Rollen verwalten».\n- Die eigene Benutzerverwaltung kann man sich nicht selbst entziehen; das macht ein anderer\n Administrator.\n- Wer eine Administrationsberechtigung hat, muss sich mit MFA anmelden – ohne Frist.\n- Eine Rolle kann zusätzlich «MFA für diese Rolle verlangen». Bestehende Konten haben dann 3 Tage\n Zeit zum Einrichten (siehe Zweiter Faktor), neue richten ihn beim ersten Login ein.\n- Passkey-Pflicht (Zugriff → Sicherheit, 1.13): für alle Logins oder für gewählte Rollen nur noch\n Anmeldung und Bestätigung mit Passkey. Einschalten geht erst, wenn du selbst einen Passkey hast;\n bestehende Konten haben 3 Tage Zeit (siehe Passkey-Pflicht).\n- Vier-Augen-Prinzip (Zugriff → Sicherheit): Wer ein Protokoll angelegt od",
+   "heading": "Wer fehlt?",
+   "text": "Zugriff → Wer hat Zugriff (Recht «Benutzer & Rollen verwalten») zeigt alle Logins. Zwei\nFilter zeigen, wer eine Pflicht noch nicht erfüllt:\n- Ohne zweiten Faktor – aktive Logins, für die ein zweiter Faktor Pflicht ist (Organisation,\n Rolle oder Administrationsrechte) und die noch keinen eingerichtet haben. Wer den zweiten Faktor\n freiwillig weglässt, erscheint hier nicht.\n- Ohne Passkey – aktive Logins unter der Passkey-Pflicht (Administrationsrechte, gewählte Rollen\n oder alle Logins) ohne nutzbaren Passkey.\nDie Liste zeigt nur, ob jemand einen Faktor bzw. Passkey hat, keine Einzelheiten dazu. Auf der Seite\nSicherheit führt der Link Wer fehlt? bei der jeweiligen Stufe direkt zum passenden Filter.\nEin Klick auf eine Person öffnet ihre Personenseite.",
    "part": 0
   },
   {
-   "id": "rollen#schutzregeln#20",
+   "id": "rollen#schutzregeln#26",
    "page": "benutzer/rollen/",
    "anchor": "schutzregeln",
    "page_title": "Rollen & Berechtigungen",
    "heading": "Schutzregeln",
-   "text": "er darin Inhalt\n geschrieben hat, kann es nicht selbst abschliessen; das macht eine andere Person mit «Protokolle\n freigeben». Bei einem automatisch angelegten Folgeprotokoll zählt nur, wer darin selbst schreibt.\n Vorab eingereichte Anliegen zählen nicht als Schreiben im Protokoll.\n- Rechteänderungen wirken sofort, auch in bereits geöffneten Sitzungen.",
+   "text": "- Man kann nur Rollen vergeben, ändern oder anlegen, deren Berechtigungen man selbst hat, und nur\n Konten verwalten, die nicht mehr Rechte haben als man selbst. Dasselbe gilt für die\n Höchststufe: Wer selbst nur «intern» sieht, macht keine Rolle «vertraulich».\n- Eine Rolle von «vertraulich» herabsetzen hebt die damit verbundene MFA-Pflicht auf und verlangt\n darum eine Bestätigung im Vorgang.\n- Eine Organisation behält immer mindestens ein aktives Konto mit «Benutzer & Rollen verwalten».\n- Die eigene Benutzerverwaltung kann man sich nicht selbst entziehen; das macht ein anderer\n Administrator.\n- Wer eine Administrationsberechtigung hat, muss sich mit MFA anmelden – ohne Frist.\n- Eine Rolle kann zusätzlich «MFA für diese Rolle verlangen». Bestehende Konten haben dann 3 Tage\n Zeit zum Einrichten (siehe Zweiter Faktor), neue richten ihn beim ersten Login ein.\n- Passkey-Pflicht (Zugriff → Sicherheit, 1.13): für alle Logins oder für gewählte Rollen nur noch\n Anmeldung und Bestätigung mit Passkey. Einschalten geht erst, wenn du selbst einen Passkey hast;\n bestehende Konten haben 3 Tage Zeit (siehe Passkey-Pflicht).\n Seit 1.16 wählst du den Umfang unter Passkey verlangen für: Nur Admins, B",
+   "part": 0
+  },
+  {
+   "id": "rollen#schutzregeln#27",
+   "page": "benutzer/rollen/",
+   "anchor": "schutzregeln",
+   "page_title": "Rollen & Berechtigungen",
+   "heading": "Schutzregeln",
+   "text": "estimmte Rollen\n oder Alle Logins.\n- Vier-Augen-Prinzip (Zugriff → Sicherheit, Karte Protokolle): Wer ein Protokoll angelegt oder darin Inhalt\n geschrieben hat, kann es nicht selbst abschliessen; das macht eine andere Person mit «Protokolle\n freigeben». Bei einem automatisch angelegten Folgeprotokoll zählt nur, wer darin selbst schreibt.\n Vorab eingereichte Anliegen zählen nicht als Schreiben im Protokoll.\n- Rechteänderungen wirken sofort, auch in bereits geöffneten Sitzungen.",
    "part": 1
   },
   {
-   "id": "rollen#mandantenuebergreifend#21",
+   "id": "rollen#sicherheit#28",
+   "page": "benutzer/rollen/",
+   "anchor": "sicherheit",
+   "page_title": "Rollen & Berechtigungen",
+   "heading": "Seite Sicherheit",
+   "text": "Zugriff → Sicherheit (Recht «Benutzer & Rollen verwalten») zeigt die Regeln für die Logins\ndeiner Organisation auf einer Seite:\n- Stand oben: drei Kacheln – Zweiter Faktor (Nur für Admins oder Pflicht für alle, wie viele\n Logins ihn eingerichtet haben), Passkey (Umfang und wie viele betroffene Logins einen haben) und\n Admins (Anzahl Personen mit Admin-Rechten; bei einer einzigen steht «Zweite Person empfohlen»,\n sonst «Notfallzugang gesichert»).\n- Karte Anmeldung, je weiter unten, desto strenger; höhere Stufen gelten zusätzlich:\n 1. Passkey bei Administrationsrechten – immer Pflicht, nicht abschaltbar.\n 2. Zweiter Faktor für alle Logins – Schalter; vor dem Einschalten fragt hocX nach und nennt,\n wie viele Logins abgemeldet werden und wie viele schon einen haben.\n 3. Passkey-Pflicht – Auswahl Nur Admins, Bestimmte Rollen oder Alle Logins.\n Bei Bestimmte Rollen wählst du die Rollen darunter; gespeichert wird mit der ersten Rolle.\n Hat nur eine Person Admin-Rechte, steht oben ein Hinweis mit Zweite Person bestimmen (führt zu\n Wer hat Zugriff). Laufende Passkey-Rücksetzungen stehen mit Rücksetzung abbrechen bzw.\n Link neu senden ebenfalls in dieser Karte.\n- Karte Protokolle (Recht «Ein",
+   "part": 0
+  },
+  {
+   "id": "rollen#sicherheit#29",
+   "page": "benutzer/rollen/",
+   "anchor": "sicherheit",
+   "page_title": "Rollen & Berechtigungen",
+   "heading": "Seite Sicherheit",
+   "text": "stellungen»): Vier-Augen-Prinzip, die Ausnahme Bussen und\n Ein- und Austritte dürfen «Intern» bleiben (Bestätigung mit zweitem Faktor) und die einklappbare\n Liste Abweichungen mit ihrer Anzahl; sie ist offen, wenn es Abweichungen gibt.\nJede Änderung verlangt wie bisher eine frische Bestätigung und steht im Protokoll.",
+   "part": 1
+  },
+  {
+   "id": "rollen#mandantenuebergreifend#30",
    "page": "benutzer/rollen/",
    "anchor": "mandantenuebergreifend",
    "page_title": "Rollen & Berechtigungen",
@@ -3440,7 +3629,7 @@
    "part": 0
   },
   {
-   "id": "rollen#faq#22",
+   "id": "rollen#faq#31",
    "page": "benutzer/rollen/",
    "anchor": "faq",
    "page_title": "Rollen & Berechtigungen",
@@ -3539,7 +3728,25 @@
    "part": 0
   },
   {
-   "id": "termine#tags#4",
+   "id": "termine#stufe#4",
+   "page": "benutzer/termine/",
+   "anchor": "stufe",
+   "page_title": "Termine",
+   "heading": "Stufe eines Termins",
+   "text": "Jeder Termin hat eine Stufe: Intern (Standard) oder Vertraulich. Abweichend vom Standard\nsteht die Stufe in der Terminliste neben dem Titel; im geöffneten Termin steht sie immer im Kopf.\n- Vertraulich sehen nur Personen, deren Rolle «Vertraulich» sieht und die mit dem zweiten\n Faktor angemeldet sind – in der Terminliste, im Kalender, unter «Meine Termine», in der\n Übersicht, bei der Anwesenheit und in Auswahllisten (z. B. Buchung zu einem Termin). Für alle\n anderen gibt es den Termin nicht; das gilt auch für Eingeladene.\n- Ändern: im Termin ⋯ › Stufe ändern. Hochstufen darf, wer Termine bearbeiten darf,\n höchstens bis zur eigenen Stufe. Stufe senken braucht eine Begründung und die Bestätigung\n mit dem zweiten Faktor; die Änderung wird protokolliert.\n- Kalender-Abo und CalDAV zeigen einen vertraulichen Termin nur als Block «Vertraulich – in\n hocX öffnen» mit Zeit, ohne Titel, Beschreibung und Ort (siehe\n Verbindungen und Kalender-Abo).\n- Mitteilungen zur Anwesenheit (Termin verschoben, Abmeldungen) nennen bei vertraulichen\n Terminen keinen Titel, kein Datum und keinen Namen, nur «Vertraulicher Termin» mit dem Link in\n hocX.\n- Über die Claude-Verbindung und Abgabe-Links sind vertraul",
+   "part": 0
+  },
+  {
+   "id": "termine#stufe#5",
+   "page": "benutzer/termine/",
+   "anchor": "stufe",
+   "page_title": "Termine",
+   "heading": "Stufe eines Termins",
+   "text": "iche Termine nie sichtbar. In\n Dokumenten (Terminliste, Kalender, Jahresprogramm) fehlen sie; Abgaben und Fotos zu einem\n vertraulichen Termin erscheinen ohne dessen Titel.\n- Bestehende Termine bleiben «Intern».",
+   "part": 1
+  },
+  {
+   "id": "termine#tags#6",
    "page": "benutzer/termine/",
    "anchor": "tags",
    "page_title": "Termine",
@@ -3548,7 +3755,7 @@
    "part": 0
   },
   {
-   "id": "termine#zyklen#5",
+   "id": "termine#zyklen#7",
    "page": "benutzer/termine/",
    "anchor": "zyklen",
    "page_title": "Termine",
@@ -3557,7 +3764,7 @@
    "part": 0
   },
   {
-   "id": "termine#csv-import#6",
+   "id": "termine#csv-import#8",
    "page": "benutzer/termine/",
    "anchor": "csv-import",
    "page_title": "Termine",
@@ -3566,7 +3773,7 @@
    "part": 0
   },
   {
-   "id": "termine#csv-import#7",
+   "id": "termine#csv-import#9",
    "page": "benutzer/termine/",
    "anchor": "csv-import",
    "page_title": "Termine",
@@ -3575,7 +3782,7 @@
    "part": 1
   },
   {
-   "id": "termine#csv-import#8",
+   "id": "termine#csv-import#10",
    "page": "benutzer/termine/",
    "anchor": "csv-import",
    "page_title": "Termine",
@@ -3584,7 +3791,7 @@
    "part": 2
   },
   {
-   "id": "termine#ansicht#9",
+   "id": "termine#ansicht#11",
    "page": "benutzer/termine/",
    "anchor": "ansicht",
    "page_title": "Termine",
@@ -3593,7 +3800,7 @@
    "part": 0
   },
   {
-   "id": "termine#rollen-und-zusatzfelder#10",
+   "id": "termine#rollen-und-zusatzfelder#12",
    "page": "benutzer/termine/",
    "anchor": "rollen-und-zusatzfelder",
    "page_title": "Termine",
@@ -3602,7 +3809,7 @@
    "part": 0
   },
   {
-   "id": "termine#anwesenheit#11",
+   "id": "termine#anwesenheit#13",
    "page": "benutzer/termine/",
    "anchor": "anwesenheit",
    "page_title": "Termine",
@@ -3611,7 +3818,7 @@
    "part": 0
   },
   {
-   "id": "termine#anwesenheit#12",
+   "id": "termine#anwesenheit#14",
    "page": "benutzer/termine/",
    "anchor": "anwesenheit",
    "page_title": "Termine",
@@ -3620,7 +3827,7 @@
    "part": 1
   },
   {
-   "id": "termine#abmelden#13",
+   "id": "termine#abmelden#15",
    "page": "benutzer/termine/",
    "anchor": "abmelden",
    "page_title": "Termine",
@@ -3629,7 +3836,7 @@
    "part": 0
   },
   {
-   "id": "termine#abmelden#14",
+   "id": "termine#abmelden#16",
    "page": "benutzer/termine/",
    "anchor": "abmelden",
    "page_title": "Termine",
@@ -3638,7 +3845,7 @@
    "part": 1
   },
   {
-   "id": "termine#ferien-feiertage#15",
+   "id": "termine#ferien-feiertage#17",
    "page": "benutzer/termine/",
    "anchor": "ferien-feiertage",
    "page_title": "Termine",
@@ -3647,7 +3854,7 @@
    "part": 0
   },
   {
-   "id": "termine#mobil#16",
+   "id": "termine#mobil#18",
    "page": "benutzer/termine/",
    "anchor": "mobil",
    "page_title": "Termine",
@@ -3733,7 +3940,7 @@
    "anchor": "sichtbarkeit",
    "page_title": "Pendenzen",
    "heading": "Wer sieht welche Pendenzen?",
-   "text": "itzungen ansehen» zeigt «Meine Aufgaben» nur die eigenen Pendenzen ohne Protokoll\n(auch aus Abgaben), mit einem Hinweis, dass Pendenzen aus Protokollen dieses Recht brauchen.\nWeist du eine Pendenz jemandem zu, der sie mit seinen Rollen nicht sehen kann (oder erst nach dem\nAbschluss des Protokolls), erscheint im Dialog eine Warnung. Speichern geht trotzdem. Wer Rollen\nverwalten darf, sieht das fehlende Recht und einen Link zu den Rollen und zur Person; alle anderen\ninformieren am besten eine Person mit Rollenverwaltung. Dasselbe gilt für Verantwortliche von\nAbgabe-Elementen ohne das Recht «Abgaben ansehen».",
+   "text": "itzungen ansehen» zeigt «Meine Aufgaben» nur die eigenen Pendenzen ohne Protokoll\n(auch aus Abgaben), mit einem Hinweis, dass Pendenzen aus Protokollen dieses Recht brauchen.\nWeist du eine Pendenz jemandem zu, der sie mit seinen Rollen nicht sehen kann (oder erst nach dem\nAbschluss des Protokolls), erscheint im Dialog eine Warnung. Speichern geht trotzdem. Wer Rollen\nverwalten darf, sieht das fehlende Recht und einen Link zu den Rollen und zur Person; alle anderen\ninformieren am besten eine Person mit Rollenverwaltung. Dasselbe gilt für Verantwortliche von\nAbgabe-Elementen ohne das Recht «Abgaben ansehen».\nIm Pendenzen-Block eines Protokoll-Entwurfs steht statt einer Warnung je Zeile einmal unter der\nListe ein Satz wie «Lea Huber sieht 2 Pendenzen, sobald das Protokoll abgeschlossen ist.» Ein kleines\nUhr-Symbol im Personen-Chip markiert die Person; sein Tooltip sagt zusätzlich: «Dann steht sie auch\nunter «Meine Aufgaben».» Wie der Block sonst aussieht, steht unter\nProtokolle.",
    "part": 1
   },
   {
@@ -4003,7 +4210,7 @@
    "anchor": "was-ubertragen-wird",
    "page_title": "Verbindungen und Kalender-Abo",
    "heading": "Was übertragen wird",
-   "text": "· Kalender · Inhalt · Wer · \n · Termine · Alle Termine des Mandanten als Ganztageseinträge, abgesagte als „abgesagt“ · Schreibende, Admins · \n · Todos · Todos mit Fälligkeitsdatum als Ganztageseinträge (☐ offen, ✓ erledigt) – wahlweise nur die eigenen oder alle sichtbaren · alle Rollen · \nÜbertragen werden Einträge von etwa einem halben Jahr zurück bis zwei Jahre voraus. Mit\nNur Titel und Datum übertragen bleiben Beschreibung, Ort und Namen weg.",
+   "text": "· Kalender · Inhalt · Wer · \n · Termine · Alle Termine des Mandanten als Ganztageseinträge, abgesagte als „abgesagt“ · Schreibende, Admins · \n · Todos · Todos mit Fälligkeitsdatum als Ganztageseinträge (☐ offen, ✓ erledigt) – wahlweise nur die eigenen oder alle sichtbaren · alle Rollen · \nÜbertragen werden Einträge von etwa einem halben Jahr zurück bis zwei Jahre voraus. Mit\nNur Titel und Datum übertragen bleiben Beschreibung, Ort und Namen weg.\nVertrauliche Termine erscheinen immer nur als Block «Vertraulich – in hocX öffnen» mit Zeit, ohne\nTitel, Beschreibung und Ort – im Kalender-Abo und in CalDAV, auch wenn sonst Details übertragen\nwerden. Termine über deiner eigenen Stufe fehlen ganz (siehe\nStufe eines Termins).",
    "part": 0
   },
   {
@@ -4048,20 +4255,56 @@
    "anchor": "vorlagen",
    "page_title": "Zyklen & Vorlagen",
    "heading": "Vorlagen",
-   "text": "Eine Vorlage (Templates) definiert den Aufbau eines Protokolltyps:\n- Elemente entsprechen Traktanden/Abschnitten.\n- Jedes Element enthält Blöcke: Text, Tabelle (form), Matrix, Terminliste\n (eventlist), Bilder, Todos, Anzeige-Inhalte.\n- Elemente/Blöcke können sich pro Termin oder pro Todo wiederholen\n (repeatsource).\n- Tabellenzeilen können optional fest mit einer Zeile aus einer zentralen Stammliste\n verknüpft werden (\"Zeile aus Liste\", siehe Listen) – Änderungen an der Liste spiegeln sich dann live\n im Protokoll, solange es nicht abgeschlossen ist.\nÄnderungen an einer Vorlage wirken sich nur auf künftig daraus erstellte Protokolle\naus, nie rückwirkend auf bestehende (siehe Snapshot-Prinzip).\nUnter Einstellungen legt Standard-Lesekreis fest, welchen Lesekreis\nneu erstellte Protokolle dieser Vorlage übernehmen.",
+   "text": "Eine Vorlage (Templates) definiert den Aufbau eines Protokolltyps:\n- Elemente entsprechen Traktanden/Abschnitten.\n- Jedes Element enthält Blöcke: Text, Tabelle (form), Matrix, Terminliste\n (eventlist), Bilder, Todos, Anzeige-Inhalte.\n- Elemente/Blöcke können sich pro Termin oder pro Todo wiederholen\n (repeatsource).\n- Tabellenzeilen können optional fest mit einer Zeile aus einer zentralen Stammliste\n verknüpft werden (\"Zeile aus Liste\", siehe Listen) – Änderungen an der Liste spiegeln sich dann live\n im Protokoll, solange es nicht abgeschlossen ist.\nÄnderungen an einer Vorlage wirken sich nur auf künftig daraus erstellte Protokolle\naus, nie rückwirkend auf bestehende (siehe Snapshot-Prinzip).",
    "part": 0
   },
   {
-   "id": "vorlagen#anwesenheit#2",
+   "id": "vorlagen#einstellungen#2",
+   "page": "benutzer/vorlagen/",
+   "anchor": "einstellungen",
+   "page_title": "Zyklen & Vorlagen",
+   "heading": "Vorlagen-Einstellungen",
+   "text": "Der Knopf Einstellungen im Kopf einer Vorlage öffnet die Vorlagen-Einstellungen (nur mit\ndem Recht, Vorlagen zu verwalten). Links stehen die Bereiche, jeweils mit einer kurzen\nZusammenfassung; auf dem Smartphone stehen sie als Reiter oben. Mit den Pfeiltasten wechselst du\nzwischen den Bereichen.\n- Allgemein: Name der Vorlage, Beschreibung und Jahreszyklus (erscheint nur bei\n mehr als einem Zyklus; ohne Zyklus gilt das Kalenderjahr).\n- Nummer & Titel: die Muster für Protokollnummer und Titel, siehe\n Nummer und Titel.\n- Zugriff: Standard-Lesekreis (welchen Lesekreis neu erstellte\n Protokolle übernehmen), Klassifizierung neuer Protokolle («Intern» oder «Vertraulich») und\n Trotzdem «Intern» lassen. Erlaubt die Organisation diese Ausnahme nicht (Zugriff ›\n Sicherheit), ist der Schalter gesperrt. Tiefer einstufen oder die Ausnahme einschalten\n bestätigst du beim Speichern mit dem zweiten Faktor; das wird zuerst gespeichert, bricht man\n die Bestätigung ab, bleibt alles unverändert.\n- Pendenzen & Ablauf: Fälligkeit von Pendenzen (nur Termine mit diesem Tag stehen zur\n Auswahl) und Nächstes Protokoll automatisch erstellen.\n- Anwesenheit: siehe Anwesenheit an den Terminen.\nGeänderte Bereiche",
+   "part": 0
+  },
+  {
+   "id": "vorlagen#einstellungen#3",
+   "page": "benutzer/vorlagen/",
+   "anchor": "einstellungen",
+   "page_title": "Zyklen & Vorlagen",
+   "heading": "Vorlagen-Einstellungen",
+   "text": " bekommen einen Punkt, unten steht «Alles gespeichert» oder wie viele Bereiche\ngeändert sind. Speichern speichert alle Bereiche zusammen. Schliesst du den Dialog mit\nÄnderungen (Abbrechen, ✕ oder Klick daneben), fragt hocX Änderungen verwerfen?; mit Weiter\nbearbeiten bleibt der Entwurf erhalten.",
+   "part": 1
+  },
+  {
+   "id": "vorlagen#muster#4",
+   "page": "benutzer/vorlagen/",
+   "anchor": "muster",
+   "page_title": "Zyklen & Vorlagen",
+   "heading": "Nummer und Titel",
+   "text": "Neue Protokolle bekommen ihre Nummer und – wenn das Titelfeld beim Erstellen leer bleibt – ihren\nTitel nach den Mustern der Vorlage. Ist die Protokollnummer leer, gibst du die Nummer beim\nErstellen selbst ein; ist der Titel leer, gilt das Sitzungsdatum.\nNeue Vorlagen (neu angelegt, aus einem Startpunkt oder als Kopie einer Vorlage ohne Muster)\nzählen pro Zyklus:\n- Nummer [cycleyyyystart]/[ncycle], z. B. «2026/3»\n- Titel {vorlage} {ncycle} – {date:DD.MM.YYYY}, z. B. «Vorstandssitzung 3 – 12.12.2026»\nOhne Zyklus zählt hocX im Kalenderjahr (im Januar beginnt also «2027/1»). Bestehende Vorlagen\nbehalten ihre Muster. Ist ein Feld leer, zeigt der Dialog den Vorschlag und was er ergäbe; mit\nÜbernehmen setzt du ihn ein. Kopien und Importe übernehmen die Muster der Quelle.\nDer Kasten Nächstes Protokoll und die Zeile «ergibt: …» unter jedem Feld zeigen live, was die\nMuster für ein Protokoll mit heutigem Datum ergeben. Die Chips unter den Feldern fügen einen\nPlatzhalter an der Cursorposition ein; Alle Platzhalter ansehen zeigt die Liste mit\nBeispielwerten.\n · Platzhalter · Bedeutung · \n · [vorlage] · Name der Vorlage (folgt Umbenennungen) · \n · [n] · Alle Protokolle dieser Vorlage · \n · [nyea",
+   "part": 0
+  },
+  {
+   "id": "vorlagen#muster#5",
+   "page": "benutzer/vorlagen/",
+   "anchor": "muster",
+   "page_title": "Zyklen & Vorlagen",
+   "heading": "Nummer und Titel",
+   "text": "r] · Im Kalenderjahr · \n · [nmonth] · Im Monat · \n · [ncycle] · Im Zyklus, über alle Vorlagen des Zyklus · \n · [ncycleall] · Im Zyklus, über alle Vorlagen · \n · [cycleyyyystart] · Startjahr des Zyklus · \n · [cycleyyyyend] · Endjahr des Zyklus · \n · [date:DD.MM.YYYY] · Sitzungsdatum · \n · [date:DD.MM.YY] · Sitzungsdatum, Jahr zweistellig · \n · [date:DD.MM] · Tag und Monat · \n · [date:YYYY-MM-DD] · Sitzungsdatum (JJJJ-MM-TT) · \n · [yyyy], [yy] · Jahr, Jahr zweistellig · \n · [mm], [m] · Monat zweistellig, Monat · \n · [dd], [d] · Tag zweistellig, Tag · \nEckige und geschweifte Klammern funktionieren beide, die Schreibweise ist egal\n({date:dd.mm.yyyy} wirkt wie [date:DD.MM.YYYY]). Ein unbekannter Platzhalter wird sofort\nrot markiert («Unbekannter Platzhalter {datum}. Meinst du {date:DD.MM.YYYY}?»); Ersetzen\nübernimmt den Vorschlag. Ein Muster mit unbekanntem Platzhalter lässt sich nicht speichern; ältere,\nbereits gespeicherte Muster bleiben, wie sie sind.",
+   "part": 1
+  },
+  {
+   "id": "vorlagen#anwesenheit#6",
    "page": "benutzer/vorlagen/",
    "anchor": "anwesenheit",
    "page_title": "Zyklen & Vorlagen",
    "heading": "Anwesenheit an den Terminen",
-   "text": "Ebenfalls unter Einstellungen: Anwesenheit erfassen, auch ohne Anwesenheitsblock,\nEingeladen (zusätzlich zu den Teilnehmenden) und Abmelden bis. Sie gelten als Vorgabe\nfür die Termine der Protokolle dieser Vorlage und lassen sich am Termin ändern (siehe\nAnwesenheit am Termin). Mit einem Anwesenheitsblock in der Vorlage\nwird die Anwesenheit immer erfasst.",
+   "text": "Unter Einstellungen, Bereich Anwesenheit: Anwesenheit erfassen, auch ohne Anwesenheitsblock,\nEingeladen (zusätzlich zu den Teilnehmenden) und Abmelden bis. Sie gelten als Vorgabe\nfür die Termine der Protokolle dieser Vorlage und lassen sich am Termin ändern (siehe\nAnwesenheit am Termin). Mit einem Anwesenheitsblock in der Vorlage\nwird die Anwesenheit immer erfasst.",
    "part": 0
   },
   {
-   "id": "vorlagen#bausteine#3",
+   "id": "vorlagen#bausteine#7",
    "page": "benutzer/vorlagen/",
    "anchor": "bausteine",
    "page_title": "Zyklen & Vorlagen",
@@ -4070,7 +4313,7 @@
    "part": 0
   },
   {
-   "id": "vorlagen#bussenliste#4",
+   "id": "vorlagen#bussenliste#8",
    "page": "benutzer/vorlagen/",
    "anchor": "bussenliste",
    "page_title": "Zyklen & Vorlagen",
@@ -4079,7 +4322,7 @@
    "part": 0
   },
   {
-   "id": "vorlagen#bussentarif#5",
+   "id": "vorlagen#bussentarif#9",
    "page": "benutzer/vorlagen/",
    "anchor": "bussentarif",
    "page_title": "Zyklen & Vorlagen",
@@ -4088,7 +4331,7 @@
    "part": 0
   },
   {
-   "id": "vorlagen#anliegen#6",
+   "id": "vorlagen#anliegen#10",
    "page": "benutzer/vorlagen/",
    "anchor": "anliegen",
    "page_title": "Zyklen & Vorlagen",
@@ -4097,13 +4340,31 @@
    "part": 0
   },
   {
-   "id": "vorlagen#design#7",
+   "id": "vorlagen#design#11",
    "page": "benutzer/vorlagen/",
    "anchor": "design",
    "page_title": "Zyklen & Vorlagen",
    "heading": "Sitzungs-Design",
    "text": "Wie das PDF eines Protokolls aussieht (Titelseite, Kopf- und Fusszeile, Darstellung der Blöcke),\nlegt eine Dokumentvorlage im Document Studio fest. Dort lässt sie sich im\nVisual Designer in den Modi «Einfach», «Erweitert» oder «Experte»\nanpassen.",
    "part": 0
+  },
+  {
+   "id": "vorlagen#teilnehmende#12",
+   "page": "benutzer/vorlagen/",
+   "anchor": "teilnehmende",
+   "page_title": "Zyklen & Vorlagen",
+   "heading": "Teilnehmende einer Vorlage",
+   "text": "Über Teilnehmende in der Vorlage öffnet sich der Dialog Teilnehmende wählen. Wer hier\nausgewählt ist, steht in Protokollen dieser Vorlage zur Auswahl.\n- Suche: «Name oder E-Mail suchen» findet Personen über Vor- und Nachname, Anzeigename oder\n E-Mail. Findet die Suche niemanden, steht «Niemand gefunden» mit dem Knopf «Suche zurücksetzen».\n- Filter: «Alle», «Ausgewählt» und «Nicht ausgewählt», jeweils mit Anzahl.\n- Auswählen: Haken in der Zeile. «Alle sichtbaren auswählen» und «Alle sichtbaren abwählen»\n wirken nur auf die Personen, die Suche und Filter gerade zeigen; ausgewählt werden dabei nur\n aktive Personen.\n- Anwesenheit: Bei ausgewählten Personen schaltet der Knopf rechts zwischen «Anwesenheit» und\n «Ohne Anwesenheit». «Ohne Anwesenheit» heisst: die Person ist in Protokollen auswählbar, erscheint\n aber nicht in der Anwesenheitskontrolle.\n- Speichern: Änderungen gelten erst mit «Speichern». Der Fuss zeigt, wie viele Personen\n ausgewählt sind, wie viele davon ohne Anwesenheit und wie viele Änderungen noch offen sind. Wer mit\n offenen Änderungen schliesst oder «Abbrechen» wählt, wird gefragt: «Änderungen verwerfen?» –\n «Weiter bearbeiten» kehrt zurück, «Verwerfen» behält die bis",
+   "part": 0
+  },
+  {
+   "id": "vorlagen#teilnehmende#13",
+   "page": "benutzer/vorlagen/",
+   "anchor": "teilnehmende",
+   "page_title": "Zyklen & Vorlagen",
+   "heading": "Teilnehmende einer Vorlage",
+   "text": "herige Auswahl.\nAlles geht auch mit der Tastatur: Tab wechselt zwischen Suche, Filter, Massenaktionen und Zeilen,\ndie Pfeiltasten wählen den Filter, die Leertaste setzt den Haken, Enter schaltet die Anwesenheit um.",
+   "part": 1
   },
   {
    "id": "word-import##0",

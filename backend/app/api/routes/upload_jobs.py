@@ -18,6 +18,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
+from app.services.content_access import effective_level_expr
+from app.services.event_visibility import event_read_scope
 from app.services.media_kind import gallery_media_sql, is_gallery_media_mime, is_video_mime
 from app.core.db import get_db
 from app.core.permissions import P
@@ -74,7 +76,7 @@ def _refs(db: Session, jobs: list[UploadJob], tenant_id: int, user: CurrentUser 
             return {}
         return {row.id: row for row in db.execute(select(model.id, *columns).where(model.id.in_(ids), model.tenant_id == tenant_id))}
 
-    events = load(Event, [j.event_id for j in jobs], Event.public_id, Event.title, Event.event_date)
+    events = load(Event, [j.event_id for j in jobs], Event.public_id, Event.title, Event.event_date, effective_level_expr(Event).label("level"))
     assignments = load(SubmissionAssignment, [j.submission_assignment_id for j in jobs], SubmissionAssignment.public_id, SubmissionAssignment.title)
     cycles = load(CycleConfig, [j.cycle_config_id for j in jobs], CycleConfig.public_id, CycleConfig.name)
     protocols = load(Protocol, [j.protocol_id for j in jobs], Protocol.public_id, Protocol.title, Protocol.protocol_number, Protocol.protocol_date)
@@ -84,7 +86,9 @@ def _refs(db: Session, jobs: list[UploadJob], tenant_id: int, user: CurrentUser 
         if job.import_job_id is not None:
             refs[job.id] = UploadJobRef(kind="import", id=job.import_job_id)
         elif (row := events.get(job.event_id)) is not None:
-            refs[job.id] = UploadJobRef(kind="event", id=row.public_id, label=row.title, on_date=row.event_date)
+            # K6: Titel eines vertraulichen Termins nur mit Clearance (sonst ohne Bezeichnung)
+            visible = user is not None and event_read_scope(user).max_level >= row.level
+            refs[job.id] = UploadJobRef(kind="event", id=row.public_id, label=row.title if visible else None, on_date=row.event_date)
         elif (row := assignments.get(job.submission_assignment_id)) is not None:
             label = " · ".join(part for part in (row.title, job.submission_element_label) if part)
             refs[job.id] = UploadJobRef(kind="submission", id=row.public_id, label=label)

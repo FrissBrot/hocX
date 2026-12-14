@@ -45,7 +45,7 @@ def test_patch_sets_language_and_audits(db):
     assert result.default_language == OTHER
     assert "region_code" not in result.model_dump()
     details = db.scalar(text("SELECT details_json FROM audit_log WHERE tenant_id = :t AND action = 'tenant.locale_region_changed'"), {"t": tenant.id})
-    assert details["after"] == {"default_language": OTHER}
+    assert details["after"] == {"default_language": OTHER, "document_language": None}
     # Nicht mitgeschickt = unverändert, leer = zurücksetzen
     assert _patch(db, tenant, admin).default_language == OTHER
     assert _patch(db, tenant, admin, default_language="").default_language is None
@@ -126,6 +126,67 @@ def test_document_language_falls_back_to_club_language(db):
     assert tenant_locale.tenant_document_language(tenant) == OTHER
     tenant.document_language = DEFAULT_LOCALE
     assert tenant_locale.tenant_document_language(tenant) == DEFAULT_LOCALE
+
+
+def test_document_language_order_dialog_template_organisation(db):
+    """Export: Wahl im Export-Dialog, sonst feste Sprache der Vorlage, sonst Sprache der Organisation (1.16)."""
+    from app.documents.service import document_language
+
+    tenant = make_tenant(db)
+    tenant.default_language = OTHER
+    assert document_language(None, None, tenant) == OTHER
+    assert document_language(None, DEFAULT_LOCALE, tenant) == DEFAULT_LOCALE
+    # Dialog gewinnt vor der festen Sprache der Vorlage
+    assert document_language(OTHER, DEFAULT_LOCALE, tenant) == DEFAULT_LOCALE
+    assert document_language(OTHER, None, tenant) == OTHER
+    assert document_language(None, None, None) == DEFAULT_LOCALE
+
+
+def test_old_document_language_stays_as_exception_until_reset(db):
+    """Migration 1350 lässt eine abweichende Dokumentsprache stehen; nur zurücksetzen ist möglich."""
+    from app.api.routes import documents as document_routes
+
+    tenant = make_tenant(db)
+    admin = _admin(db, tenant)
+    tenant.document_language = OTHER
+    db.commit()
+    assert tenant_locale.tenant_document_language(tenant) == OTHER
+    assert _patch(db, tenant, admin).document_language == OTHER
+    # Eine neue Dokumentsprache lässt sich nicht mehr setzen
+    with pytest.raises(HTTPException) as error:
+        document_routes.update_document_settings(document_routes.DocumentSettings(language=DEFAULT_LOCALE), db=db, user=admin)
+    assert error.value.status_code == 422
+    db.refresh(tenant)
+    assert tenant.document_language == OTHER
+    # Zurücksetzen: Dokumente folgen wieder der Sprache der Organisation
+    result = document_routes.update_document_settings(document_routes.DocumentSettings(language=None), db=db, user=admin)
+    assert result.language == DEFAULT_LOCALE
+    db.refresh(tenant)
+    assert tenant.document_language is None
+
+
+def test_reset_needs_settings_manage(db):
+    from app.api.routes import documents as document_routes
+
+    tenant = make_tenant(db)
+    tenant.document_language = OTHER
+    db.commit()
+    reader = _admin(db, tenant, role="reader")
+    with pytest.raises(HTTPException) as error:
+        document_routes.update_document_settings(document_routes.DocumentSettings(language=None), db=db, user=reader)
+    assert error.value.status_code == 403
+    db.refresh(tenant)
+    assert tenant.document_language == OTHER
+
+
+def test_exception_disappears_when_organisation_language_matches(db):
+    tenant = make_tenant(db)
+    admin = _admin(db, tenant)
+    tenant.document_language = OTHER
+    db.commit()
+    result = _patch(db, tenant, admin, default_language=OTHER)
+    assert result.default_language == OTHER and result.document_language is None
+    assert tenant_locale.tenant_document_language(tenant) == OTHER
 
 
 def test_holiday_suggestion_no_longer_uses_a_club_region(db, fake):  # noqa: F811

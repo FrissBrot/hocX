@@ -23,7 +23,6 @@ from starlette.concurrency import run_in_threadpool
 from app.schemas.base import MAX_QUERY_OFFSET
 from app.core.config import settings
 from app.core.db import get_db
-from app.core.locale_config_generated import SUPPORTED_LOCALES
 from app.core.rate_limit import enforce_rate_limit
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_any_permission, require_permission
@@ -38,7 +37,9 @@ from app.documents.service import DocumentRequest
 from app.documents.strings import normalize_language, text
 from app.documents.template_service import TemplateStateError
 from app.models import DocumentExport, DocumentTemplate, DocumentTemplateRevision, Protocol, StoredFile, Tenant
-from app.services import content_access, document_render_jobs, public_id_service
+from app.services.content_access import INTERNAL as INTERNAL_LEVEL, effective_level_expr
+from app.services.event_visibility import event_read_scope
+from app.services import content_access, document_render_jobs, protected_download, public_id_service
 from app.services.access_service import AccessService
 from app.services.audit_service import AuditService
 from app.services.tenant_locale import tenant_document_language
@@ -125,6 +126,8 @@ class DocumentExportRead(BaseModel):
     generated_file_id: uuid.UUID | None
     content_url: str | None
     created_at: datetime
+    # Klassifizierung (K8): wirksame Stufe; ab «vertraulich» Download nur verschlüsselt
+    classification: int = 1
 
 
 def export_read(db: Session, export: DocumentExport) -> DocumentExportRead:
@@ -149,6 +152,10 @@ def export_read(db: Session, export: DocumentExport) -> DocumentExportRead:
         generated_file_id=stored.public_id if stored else None,
         content_url=f"/api/stored-files/{stored.public_id}/content" if stored else None,
         created_at=export.created_at,
+        classification=max(
+            content_access.effective_level(export.classification, export.classification_min),
+            protected_download.download_level(db, stored.id) if stored else 0,
+        ),
     )
 
 
@@ -367,6 +374,13 @@ async def preview_document_pdf(body: DocumentRequest, db: Session = Depends(get_
         raise render_error(user, exc) from exc
     except (DocumentPermissionError, DocumentNotFoundError, ValueError) as exc:
         raise http_error(user, exc) from exc
+    if real_data and protected_download.requires_encryption(result.level):
+        # Klassifizierung K8: vertrauliche Inhalte nie als unverschlüsseltes Vorschau-PDF - das
+        # erzeugte PDF steht im Exportverlauf zum verschlüsselten Download bereit
+        raise HTTPException(
+            status_code=409,
+            detail={"code": "export_encryption_required", "message": text(_lang(user), "apiError.previewPdfConfidential")},
+        )
     if real_data:
 
         def record() -> None:
@@ -511,6 +525,13 @@ def export_document_format(body: FormatExportRequest, db: Session = Depends(get_
     finally:
         if savepoint.is_active:
             savepoint.rollback()
+    if protected_download.requires_encryption(int(prepared.level or 0)) and not (body.format in ENCRYPTED_FORMATS and body.encrypt and body.password):
+        # Klassifizierung K8: vertrauliche Dokumente verlassen hocX nur verschlüsselt - kein
+        # Abwählen, kein ICS/Text (Ausnahme SECURITY-RULES 4.4 gilt nur bis «intern»)
+        raise HTTPException(
+            status_code=409,
+            detail={"code": "export_encryption_required", "message": text(_lang(user), "apiError.exportEncryptionRequired")},
+        )
     media_type, extension = _FORMAT_TYPES[body.format]
     filename = f"{document_service._filename(prepared.meta.title, None)[:-4]}.{extension}"
     encrypted = body.format in ENCRYPTED_FORMATS and body.encrypt
@@ -531,6 +552,7 @@ def export_document_format(body: FormatExportRequest, db: Session = Depends(get_
         db, action=f"document.export_{body.format}", actor=user,
         details={
             "document_type": prepared.document_type, "encrypted": encrypted, "encryption": body.encryption if encrypted else None,
+            "level": int(prepared.level or 0),
         },
     )
     return Response(content=content, media_type=media_type, headers={"Content-Disposition": f'attachment; filename="{filename}"'})
@@ -689,13 +711,19 @@ def get_document_settings(db: Session = Depends(get_db), user: CurrentUser = Dep
 
 @router.patch("/document-settings", response_model=DocumentSettings)
 def update_document_settings(body: DocumentSettings, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Seit 1.16 gilt für Dokumente die Sprache der Organisation (Einstellungen › Organisation).
+    Hier lässt sich nur noch eine ältere, abweichende Dokumentsprache zurücksetzen (``language: null``,
+    Migration 1350); eine neue Dokumentsprache wird nicht mehr gesetzt."""
     require_permission(user, P.SETTINGS_MANAGE)
-    tenant = db.get(Tenant, user.current_tenant_id)
-    if body.language is not None and body.language not in SUPPORTED_LOCALES:
+    if body.language is not None:
         raise HTTPException(status_code=422, detail=text(_lang(user), "apiError.invalidBlock", detail="language"))
-    tenant.document_language = body.language
+    tenant = db.get(Tenant, user.current_tenant_id)
+    previous = tenant.document_language
+    if previous is None:
+        return DocumentSettings(language=tenant_document_language(tenant))
+    tenant.document_language = None
     db.commit()
-    audit.log(db, action="document_settings.update", actor=user, details={"language": body.language})
+    audit.log(db, action="document_settings.update", actor=user, details={"language": None, "previous": previous})
     return DocumentSettings(language=tenant_document_language(tenant))
 
 
@@ -816,7 +844,10 @@ def list_source_options(
 
         return [SourceOption(id=column.key, label=column.title) for column in list_columns.columns_of(definition)]
     if source == "events":
-        rows = db.scalars(select(Event).where(Event.tenant_id == tenant_id, Event.is_session_marker.is_(False)).order_by(Event.event_date.desc()).limit(500))
+        # K6: Dokumente enthalten nur Termine bis «intern» (providers/events.tenant_events)
+        rows = db.scalars(select(Event).where(
+            event_read_scope(user).clause(), effective_level_expr(Event) <= INTERNAL_LEVEL, Event.is_session_marker.is_(False),
+        ).order_by(Event.event_date.desc()).limit(500))
         return [SourceOption(id=row.public_id, label=row.title, detail=format_date(row.event_date)) for row in rows]
     require_permission(user, P.FINANCES_READ)
     rows = db.scalars(select(FinanceAccount).where(FinanceAccount.tenant_id == tenant_id).order_by(FinanceAccount.name))

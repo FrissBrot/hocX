@@ -556,6 +556,9 @@ class AssignmentVisibilityRead(BaseModel):
     visible_after_close: bool = False
     # Nur mit access.manage: welches Recht fehlt (sonst immer None)
     missing_permission: str | None = None
+    # Grund-Code, siehe assignment_visibility_service.Visibility (Gründe ausser draft_later nur mit access.manage)
+    reason: str | None = None
+    circle_name: str | None = None
 
 
 @router.post("/participants/assignment-visibility", response_model=list[AssignmentVisibilityRead])
@@ -597,7 +600,7 @@ def check_assignment_visibility(
         protocol_status=protocol_status, submission_assignment_id=assignment_internal,
     )
     return [
-        AssignmentVisibilityRead(participant_id=public_id, can_see=item.can_see, visible_after_close=item.visible_after_close, missing_permission=item.missing_permission)
+        AssignmentVisibilityRead(participant_id=public_id, can_see=item.can_see, visible_after_close=item.visible_after_close, missing_permission=item.missing_permission, reason=item.reason, circle_name=item.circle_name)
         for public_id, item in result.items()
     ]
 

@@ -234,7 +234,9 @@
     "fontTooLarge": "I file dei caratteri possono pesare al massimo 8 MB.",
     "fontLicense": "Confermate che la vostra organizzazione può usare questo carattere.",
     "invalidPdf": "Impossibile leggere il PDF o manca la pagina.",
-    "nonprofitRenewalNeedsDecision": "Una richiesta di proroga richiede una decisione: prorogare o revocare."
+    "nonprofitRenewalNeedsDecision": "Una richiesta di proroga richiede una decisione: prorogare o revocare.",
+    "exportEncryptionRequired": "I documenti confidenziali possono essere esportati solo cifrati (Excel o ZIP con password).",
+    "previewPdfConfidential": "I contenuti confidenziali non sono disponibili come PDF di anteprima. Crea il PDF e scaricalo cifrato dalla cronologia delle esportazioni."
   },
   "metadata": {
     "title": "Dati del documento",
@@ -415,6 +417,7 @@
     "open": "Aperto"
   },
   "classificationMark": {
-    "confidential": "Confidenziale"
+    "confidential": "Confidenziale",
+    "public": "Pubblico"
   }
 }

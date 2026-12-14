@@ -70,9 +70,9 @@ test("Personenseite: Login vergeben, Stammdaten speichern und Login entziehen", 
 test("Zugriff: Übersicht und Sicherheit mit MFA-Pflicht", async ({ page }) => {
   await page.goto("/users");
   await expect(page.getByRole("heading", { name: "Wer hat Zugriff", exact: true })).toBeVisible();
-  await expect(page.getByRole("tab", { name: /^MFA fehlt/ })).toBeVisible();
+  await expect(page.getByRole("tab", { name: /^Ohne zweiten Faktor/ })).toBeVisible();
   await page.goto("/users/security");
-  await expect(page.getByRole("switch", { name: /MFA für alle Logins verlangen/ })).toBeVisible();
+  await expect(page.getByRole("switch", { name: /Zweiter Faktor für alle Logins/ })).toBeVisible();
 });
 
 for (const width of [1440, 390]) {

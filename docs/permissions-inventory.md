@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1035 (Plattform-Admin: 251)
-- Mandanten-Routen mit Rechteprüfung: 641
+- Routen gesamt: 1059 (Plattform-Admin: 251)
+- Mandanten-Routen mit Rechteprüfung: 665
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 134
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 9
 - Routen, die Dateiinhalt ausliefern: 42
@@ -432,6 +432,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/documents/{document_id}` | meetings.read |
 | `POST /api/documents/{document_id}/reprocess` | meetings.edit |
 | `GET /api/documents/{document_id}/versions/{version_id}/files/{role}` | meetings.read |
+| `POST /api/documents/{document_id}/versions/{version_id}/files/{role}/protected-download` | meetings.read |
 | `GET /api/documents/{document_id}/versions/{version_id}/text` | meetings.read |
 | `GET /api/dpa` | settings.manage |
 | `POST /api/dpa/accept` | settings.manage |
@@ -463,9 +464,12 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `PUT /api/events/{event_id}/attendance/settings` | je nach Fall: attendance.manage |
 | `POST /api/events/{event_id}/attendance/{participant_id}/rsvp` | je nach Fall: attendance.manage |
 | `POST /api/events/{event_id}/attendance/{participant_id}/status` | je nach Fall: attendance.manage |
+| `PUT /api/events/{event_id}/classification` | meetings.edit |
 | `GET /api/events/{event_id}/delete-impact` | meetings.edit |
 | `POST /api/events/{event_id}/hitobito/relink` | integrations.manage, participants.manage · je nach Fall: meetings.edit |
 | `POST /api/events/{event_id}/hitobito/unlink` | integrations.manage, participants.manage · je nach Fall: meetings.edit |
+| `DELETE /api/events/{event_id}/publication` | meetings.edit |
+| `POST /api/events/{event_id}/publication` | meetings.edit, sharing.public |
 | `GET /api/files` | files.read oder photos.read · je nach Fall: photos.read |
 | `GET /api/files/album-pending-releases` | photos.read |
 | `GET /api/files/album-share-requests` | photos.read |
@@ -478,6 +482,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/files/albums/{album_id}/items/remove` | photos.manage, photos.read |
 | `PATCH /api/files/albums/{album_id}/items/{file_id}/best` | photos.manage, photos.read |
 | `PATCH /api/files/albums/{album_id}/my-share` | photos.manage |
+| `DELETE /api/files/albums/{album_id}/publication` | photos.manage |
+| `POST /api/files/albums/{album_id}/publication` | photos.manage, sharing.public |
 | `POST /api/files/albums/{album_id}/release` | photos.manage |
 | `POST /api/files/albums/{album_id}/respond` | photos.manage · Feature photo_sharing |
 | `POST /api/files/albums/{album_id}/shares` | photos.manage · Feature photo_sharing |
@@ -540,6 +546,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `DELETE /api/finance/receipts/{receipt_id}` | finances.manage |
 | `PUT /api/finance/receipts/{receipt_id}/classification` | finances.manage |
 | `GET /api/finance/receipts/{receipt_id}/content` | finances.read |
+| `POST /api/finance/receipts/{receipt_id}/protected-download` | finances.read |
 | `GET /api/finance/receipts/{receipt_id}/thumbnail` | finances.read |
 | `DELETE /api/finance/transactions/{tx_id}` | finances.manage |
 | `PATCH /api/finance/transactions/{tx_id}` | finances.manage |
@@ -604,6 +611,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `PATCH /api/list-entries/{list_entry_id}` | meetings.edit |
 | `GET /api/lists` | meetings.edit |
 | `POST /api/lists` | meetings.edit |
+| `POST /api/lists/from-file` | meetings.edit · je nach Fall: participants.manage |
+| `POST /api/lists/from-file/preview` | meetings.edit |
 | `DELETE /api/lists/{list_definition_id}` | meetings.edit |
 | `PATCH /api/lists/{list_definition_id}` | meetings.edit |
 | `POST /api/lists/{list_definition_id}/columns` | meetings.edit |
@@ -667,13 +676,18 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/protocol-element-blocks/{protocol_element_block_id}/list-snapshot/sync` | meetings.edit |
 | `POST /api/protocol-element-blocks/{protocol_element_block_id}/list-snapshot/undo` | meetings.edit |
 | `PATCH /api/protocol-element-blocks/{protocol_element_block_id}/matrix-cells` | meetings.edit |
+| `POST /api/protocol-element-blocks/{protocol_element_block_id}/reset-to-template` | meetings.edit |
 | `POST /api/protocol-element-blocks/{protocol_element_block_id}/rows/{row_id}/accept-tracked-change` | meetings.edit |
+| `PATCH /api/protocol-element-blocks/{protocol_element_block_id}/settings` | meetings.edit |
 | `PUT /api/protocol-element-blocks/{protocol_element_block_id}/text` | meetings.edit |
 | `POST /api/protocol-element-blocks/{protocol_element_block_id}/text/accept-tracked-changes` | meetings.edit |
 | `GET /api/protocol-element-blocks/{protocol_element_block_id}/todos` | meetings.read |
 | `POST /api/protocol-element-blocks/{protocol_element_block_id}/todos` | meetings.edit |
 | `PATCH /api/protocol-elements/{protocol_element_id}` | meetings.edit |
+| `PUT /api/protocol-elements/{protocol_element_id}/block-order` | meetings.edit |
+| `POST /api/protocol-elements/{protocol_element_id}/blocks` | meetings.edit |
 | `POST /api/protocol-elements/{protocol_element_id}/blocks/from-event` | meetings.edit |
+| `GET /api/protocol-elements/{protocol_element_id}/linkable-events` | meetings.edit |
 | `DELETE /api/protocol-images/{image_id}` | meetings.edit |
 | `PATCH /api/protocol-images/{image_id}` | meetings.edit |
 | `DELETE /api/protocol-todos/{todo_id}` | meetings.edit |
@@ -725,6 +739,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/protocols/{protocol_id}/pending-fines` | meetings.read · je nach Fall: reports.personal · Feature finance (lesen), fines (lesen) |
 | `GET /api/protocols/{protocol_id}/pending-todos` | meetings.read |
 | `GET /api/protocols/{protocol_id}/period` | meetings.read |
+| `DELETE /api/protocols/{protocol_id}/publication` | meetings.edit |
+| `POST /api/protocols/{protocol_id}/publication` | meetings.edit, sharing.public |
 | `POST /api/protocols/{protocol_id}/quick-todos` | meetings.edit |
 | `GET /api/protocols/{protocol_id}/reading-circle` | meetings.edit oder reading_circles.manage oder templates.manage |
 | `PUT /api/protocols/{protocol_id}/reading-circle` | meetings.edit · je nach Fall: reading_circles.manage |
@@ -819,6 +835,9 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/stored-files/{stored_file_id}/playback` | meetings.read |
 | `GET /api/stored-files/{stored_file_id}/poster` | meetings.read |
 | `GET /api/stored-files/{stored_file_id}/preview` | meetings.read |
+| `POST /api/stored-files/{stored_file_id}/protected-download` | meetings.read |
+| `DELETE /api/stored-files/{stored_file_id}/publication` | files.manage oder photos.manage |
+| `POST /api/stored-files/{stored_file_id}/publication` | sharing.public + files.manage oder photos.manage |
 | `PATCH /api/stored-files/{stored_file_id}/tags` | <P.PHOTOS_MANAGE if is_gallery_media_mime(stored_file.mime_type) else P.FILES_MANAGE> + files.manage oder photos.manage |
 | `GET /api/stored-files/{stored_file_id}/thumbnail` | meetings.read |
 | `POST /api/stored-files/{stored_file_id}/video/prepare` | meetings.read |
@@ -837,6 +856,9 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/submission-assignments/{assignment_id}/elements/{element_ref}/close` | submissions.review |
 | `POST /api/submission-assignments/{assignment_id}/elements/{element_ref}/reopen` | submissions.review |
 | `POST /api/submission-assignments/{assignment_id}/elements/{element_ref}/restore-withdrawn` | submissions.manage |
+| `POST /api/submission-assignments/{assignment_id}/protected-download` | submissions.read |
+| `DELETE /api/submission-assignments/{assignment_id}/publication` | submissions.manage |
+| `POST /api/submission-assignments/{assignment_id}/publication` | sharing.public, submissions.manage |
 | `POST /api/submission-assignments/{assignment_id}/rescan-pending` | submissions.manage |
 | `GET /api/submission-assignments/{assignment_id}/summary` | submissions.read |
 | `GET /api/submission-assignments/{assignment_id}/upload-log` | submissions.read |
@@ -849,6 +871,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `DELETE /api/submission-uploads/{upload_id}/files/{file_id}` | submissions.manage |
 | `GET /api/submission-uploads/{upload_id}/files/{file_id}/content` | submissions.read |
 | `GET /api/submission-uploads/{upload_id}/files/{file_id}/metadata` | submissions.read |
+| `POST /api/submission-uploads/{upload_id}/files/{file_id}/protected-download` | submissions.read |
 | `PATCH /api/submission-uploads/{upload_id}/files/{file_id}/tags` | submissions.manage |
 | `GET /api/submission-uploads/{upload_id}/files/{file_id}/thumbnail` | submissions.read |
 | `GET /api/system-status/summary` | Status-Token (kein Benutzer) |
@@ -883,6 +906,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/template-elements/{template_element_id}/detach` | templates.edit |
 | `GET /api/templates` | meetings.read |
 | `POST /api/templates` | templates.manage |
+| `GET /api/templates/pattern-preview` | templates.manage |
 | `POST /api/templates/presets/{preset}` | templates.edit, templates.manage |
 | `DELETE /api/templates/{template_id}` | templates.manage |
 | `GET /api/templates/{template_id}` | meetings.read |

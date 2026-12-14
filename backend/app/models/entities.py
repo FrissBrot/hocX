@@ -56,6 +56,17 @@ class ClassificationMixin:
     classification_min: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("0"), default=0)
 
 
+class PublicationMixin:
+    """Veröffentlichen (hocX 1.16, K9, Migration 1250): ``published_at``/``published_by`` sind der
+    bewusste Schritt «veröffentlichen» und die Schnittstelle für ein späteres hocX CMS (Kanal
+    ``public``: wirksame Stufe 0 UND veröffentlicht, ``content_access.Clearance``). Nur über
+    ``services/publication.py`` setzen. Der Trigger ``hocx_publication_guard`` leert beide Spalten,
+    sobald die wirksame Stufe über «öffentlich» liegt (Hochstufen zieht immer zurück)."""
+
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    published_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+
+
 class Tenant(Base, TimestampMixin):
     __tablename__ = "tenant"
     __table_args__ = (Index("idx_tenant_last_word_import_template", "last_word_import_template_id"),)
@@ -659,7 +670,7 @@ class EventCategory(Base):
     description: Mapped[str | None] = mapped_column(Text)
 
 
-class Event(Base, TimestampMixin, UpdatedAtMixin, ClassificationMixin):
+class Event(Base, TimestampMixin, UpdatedAtMixin, ClassificationMixin, PublicationMixin):
     __tablename__ = "event"
     __table_args__ = (
         Index("idx_event_tenant_date", "tenant_id", "event_date"),
@@ -1373,6 +1384,10 @@ class DocumentRegistry(Base):
     title_overridden: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
     # Je Seite ein gesalzener Fingerabdruck des Texts (documents/page_fingerprints.py, Prüfseite)
     page_fingerprints: Mapped[list[str] | None] = mapped_column(ARRAY(Text))
+    # Klassifizierung beim Erzeugen (Migration 1240, K8): ab «vertraulich» zeigt die Prüfseite nur
+    # «echt», ohne Titel, Status, Version und Datum; die View nimmt zusätzlich die aktuelle Stufe
+    # von Export und Protokoll (Maximum)
+    classification: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("1"), default=1)
 
 
 class IdentityVerificationRequest(Base):
@@ -1689,7 +1704,7 @@ class TemplateElementBlock(Base, TimestampMixin):
 Index("idx_template_element_block_render", TemplateElementBlock.template_element_id, text("COALESCE(render_order, sort_index)"))
 
 
-class Protocol(Base, TimestampMixin, UpdatedAtMixin, ClassificationMixin):
+class Protocol(Base, TimestampMixin, UpdatedAtMixin, ClassificationMixin, PublicationMixin):
     __tablename__ = "protocol"
     __table_args__ = (
         UniqueConstraint("tenant_id", "protocol_number", name="uq_protocol_tenant_number"),
@@ -1721,7 +1736,7 @@ class Protocol(Base, TimestampMixin, UpdatedAtMixin, ClassificationMixin):
     version_minor: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"), default=0)
     version_final_minor: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"), default=0)
     session_notes: Mapped[str | None] = mapped_column(Text)
-    track_changes_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"), default=True)
+    track_changes_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
     # Stand aller Todos beim Abschliessen (siehe ProtocolTodoService.build_protocol_snapshot);
     # NULL solange nicht abgeschlossen bzw. nach dem Zurücksetzen.
     todos_snapshot_json: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
@@ -1778,6 +1793,7 @@ class ProtocolElementBlock(Base, TimestampMixin):
         Index("idx_protocol_element_block_element_definition", "element_definition_id"),
         Index("idx_protocol_element_block_render_type", "render_type_id"),
         Index("idx_protocol_element_block_template_element_block", "template_element_block_id"),
+        CheckConstraint("origin IN ('template', 'protocol')", name="ck_protocol_element_block_origin"),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
@@ -1804,12 +1820,18 @@ class ProtocolElementBlock(Base, TimestampMixin):
     # Zählt jede Änderung von configuration_snapshot_json (Trigger, Migration 0149) - optimistische
     # Sperre des Konfigurations-PATCH. FetchedValue: nach jedem UPDATE neu laden.
     config_version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"), server_onupdate=FetchedValue())
+    # Herkunft (1320): template (aus der Vorlage) | protocol (im Editor angelegt, löschbar, der Abgleich behält ihn)
+    origin: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'template'"), default="template")
+    # Vorlagen-Block in diesem Protokoll angepasst (Titel, im PDF, Einstellungen): der Abgleich überschreibt ihn nicht
+    config_customized: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("FALSE"), default=False)
+    # Stand der Vorlage beim ersten Anpassen: {"block_title", "export_visible", "config"} für «zurücksetzen»
+    template_config_snapshot: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
 
 
 Index("idx_protocol_element_block_render", ProtocolElementBlock.protocol_element_id, text("COALESCE(render_order, sort_index)"))
 
 
-class StoredFile(Base, TimestampMixin, ClassificationMixin):
+class StoredFile(Base, TimestampMixin, ClassificationMixin, PublicationMixin):
     __tablename__ = "stored_file"
     __table_args__ = (
         Index("idx_stored_file_tenant_checksum", "tenant_id", "checksum_sha256"),
@@ -2759,6 +2781,9 @@ class TodoFine(Base, TimestampMixin, UpdatedAtMixin):
     participant_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
     participant_name_snapshot: Mapped[str] = mapped_column(Text, nullable=False)
     task_snapshot: Mapped[str] = mapped_column(Text, nullable=False)
+    # Eigene Stufe der Busse (Migration 1240, K8): Stufe der Pendenz beim Erzeugen, beim Löschen der
+    # Pendenz deren letzte Stufe (Trigger) - die Busse behält sie, auch ohne Pendenz
+    classification: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("1"), default=1)
     rule_name_snapshot: Mapped[str | None] = mapped_column(Text)
     tariff_name_snapshot: Mapped[str | None] = mapped_column(Text)
     due_date: Mapped[date] = mapped_column(Date, nullable=False)
@@ -2780,7 +2805,7 @@ class TodoFine(Base, TimestampMixin, UpdatedAtMixin):
     refund_transaction_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("finance_transaction.id", ondelete="SET NULL"))
 
 
-class SubmissionAssignment(Base, TimestampMixin, UpdatedAtMixin, ClassificationMixin):
+class SubmissionAssignment(Base, TimestampMixin, UpdatedAtMixin, ClassificationMixin, PublicationMixin):
     """Konfiguration einer Abgabe (Upload-Box), gekoppelt an Termine (per Tag-Filter + Offset), eine Liste (+ Stichtag)
     oder manuell (weder Termine noch Liste: genau ein Element, optional mit Stichtag)."""
 
@@ -3484,7 +3509,7 @@ class NotificationPreference(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
 
 
-class PhotoAlbum(Base, TimestampMixin, ClassificationMixin):
+class PhotoAlbum(Base, TimestampMixin, ClassificationMixin, PublicationMixin):
     """`kind` distinguishes an admin-created album ("manual") from the three auto-generated
     kinds this table also holds (see photo_album_service.py): one per Zyklus+Periode
     ("cycle"), one per Abgabe ("submission"), one per Abgabe-Element ("submission_element").
