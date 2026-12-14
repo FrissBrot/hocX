@@ -335,6 +335,12 @@ def respond(db: Session, *, album_id: uuid.UUID, tenant_id: int, accept: bool, r
     share = _get_share_for_update(db, album_id, tenant_id)
     if share is None or share.status != "pending":
         raise AlbumShareError("Keine offene Anfrage für dieses Album gefunden.")
+    if accept:
+        album = db.get(PhotoAlbum, album_id)
+        if album is None or not partner_level_ok(album):
+            # Klassifizierung (K5): nach der Einladung hochgestuftes Album - für den Partner wie
+            # unbekannt, Annehmen begründet weder Freigabe noch Trust (Ablehnen bleibt möglich)
+            raise AlbumShareError("Keine offene Anfrage für dieses Album gefunden.")
     share.status = "accepted" if accept else "declined"
     share.responded_by = responded_by
     share.responded_at = datetime.now(UTC)
@@ -480,7 +486,11 @@ def list_pending_for_tenant(db: Session, tenant_id: int) -> list[PendingShareReq
         select(PhotoAlbumTenantShare.album_id, PhotoAlbum.name, Tenant.name, PhotoAlbumTenantShare.created_at)
         .join(PhotoAlbum, PhotoAlbum.id == PhotoAlbumTenantShare.album_id)
         .join(Tenant, Tenant.id == PhotoAlbum.tenant_id)
-        .where(PhotoAlbumTenantShare.tenant_id == tenant_id, PhotoAlbumTenantShare.status == "pending")
+        .where(
+            PhotoAlbumTenantShare.tenant_id == tenant_id, PhotoAlbumTenantShare.status == "pending",
+            # Klassifizierung (K5): ein nach der Einladung hochgestuftes Album nennt der Partner nie
+            partner_level_clause(),
+        )
         .order_by(PhotoAlbumTenantShare.created_at.desc())
     ).all()
     return [

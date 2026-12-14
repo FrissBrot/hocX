@@ -144,11 +144,17 @@ Installationen aktualisieren können.
 
 - **Doppelter Titel bei neuen Traktanden.** Ein im Protokoll hinzugefügtes Traktandum legte seinen Textblock mit demselben Titel an; im PDF stand er zweimal. Neue Traktanden haben jetzt einen Textblock ohne Titel, das PDF zeigt einen Blocktitel nur, wenn «Titel im PDF als Untertitel» an ist und er sich vom Traktandentitel unterscheidet. Bestehende offene Protokolle werden beim Update bereinigt; abgeschlossene bleiben unverändert.
 
+- **Block-Konfiguration mit ungültiger Id.** Eine Id in der Konfiguration eines Bausteins (z. B. Konto, Liste, Person) in falscher Form führte beim Speichern zu einem Systemfehler-Eintrag statt zu einer klaren Ablehnung.
+
+- **Blocktitel und Folgeprotokoll.** Ein am Ort geänderter Blocktitel ist wie beim Anlegen auf 200 Zeichen begrenzt. Ein längerer Titel eines Pendenzen-Blocks verhinderte bisher, dass sich aus der Vorlage ein weiteres Protokoll anlegen liess; die Übernahme offener Pendenzen kürzt ihn jetzt.
+
 ### Sicherheit
 
 - **Härtungen bei Rollen, Anmeldung, Benachrichtigungen und Claude-Zugriff.** Mehrere Prüfungen vereinheitlicht: Mehrfachaktionen an Rollen folgen denselben Bestätigungsregeln wie die Einzelwege, der Neuversand von Anmelde-Codes wird einheitlich gezählt, gebündelte Mails berücksichtigen den aktuellen Stand des Protokolls, und die Namensmaskierung im Claude-Zugriff behandelt Schreibweisen und Filter einheitlich.
 
 - **Vertrauliches auch nicht über Abgabe-Links und Partner-Alben.** Abgabe-Links und persönliche Abgabe-Links zeigen und nehmen keine vertraulichen Abgaben an (zusätzlich in der Datenbank erzwungen); persönliche Links zeigen keine vertraulichen Dateien. Partner-Organisationen sehen vertrauliche Alben und Fotos nicht, und ein vertrauliches Album lässt sich nicht mit einer anderen Organisation teilen.
+
+- **Härtungen bei Klassifizierung und Datenauskunft.** Alben, Dokumente, Statistik und Upload-Verlauf beachten die Stufe von Inhalten auch nach einem späteren Hochstufen; die Datenauskunft je Person nennt bei vertraulichen Terminen keine Einzelheiten. Gefunden in der internen Prüfung vor dem Release, betrifft nur Funktionen dieser Version.
 
 ## [1.15.0] - 2026-12-12
 

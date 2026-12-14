@@ -5,6 +5,66 @@
   "contact_email": "info@hocx.ch",
   "items": [
     {
+      "id": "listen-feldtypen",
+      "column": "now",
+      "area": "mitglieder",
+      "icon": "list",
+      "title": {
+        "de": "Mehr Feldtypen in Listen",
+        "en": "More field types in lists",
+        "fr": "Plus de types de champs dans les listes",
+        "it": "Più tipi di campo nelle liste"
+      },
+      "text": {
+        "de": "Zahl, Datum, Auswahl und Ja/Nein als Spalten, dazu Pflichtfelder – auch beim Import aus Excel erkannt.",
+        "en": "Number, date, choice and yes/no columns plus required fields – also recognised when importing from Excel.",
+        "fr": "Colonnes nombre, date, choix et oui/non, ainsi que champs obligatoires – également reconnus lors de l’import depuis Excel.",
+        "it": "Colonne numero, data, scelta e sì/no, più campi obbligatori – riconosciuti anche nell’importazione da Excel."
+      },
+      "target_version": "1.17",
+      "progress": "design"
+    },
+    {
+      "id": "termin-im-protokoll-anlegen",
+      "column": "now",
+      "area": "sitzungen",
+      "icon": "cal",
+      "title": {
+        "de": "Termin direkt im Protokoll anlegen",
+        "en": "Create events right in the minutes",
+        "fr": "Créer un rendez-vous directement dans le procès-verbal",
+        "it": "Creare un appuntamento direttamente nel verbale"
+      },
+      "text": {
+        "de": "Neue Termine entstehen im Protokoll, ohne Umweg über den Kalender.",
+        "en": "New events are created in the minutes, without a detour through the calendar.",
+        "fr": "Les nouveaux rendez-vous se créent dans le procès-verbal, sans passer par le calendrier.",
+        "it": "I nuovi appuntamenti si creano nel verbale, senza passare dal calendario."
+      },
+      "target_version": "1.17",
+      "progress": "design"
+    },
+    {
+      "id": "lesekreise-aus-matrix",
+      "column": "now",
+      "area": "sitzungen",
+      "icon": "users",
+      "title": {
+        "de": "Lesekreise aus Matrizen",
+        "en": "Reading circles from matrices",
+        "fr": "Cercles de lecture à partir de matrices",
+        "it": "Cerchie di lettura dalle matrici"
+      },
+      "text": {
+        "de": "Wer ein Protokoll lesen darf, ergibt sich auch aus einer Matrix – etwa aus der Ämterverteilung.",
+        "en": "Who may read minutes can also come from a matrix – for example the allocation of roles.",
+        "fr": "Qui peut lire un procès-verbal peut aussi découler d’une matrice – par exemple la répartition des charges.",
+        "it": "Chi può leggere un verbale può derivare anche da una matrice – ad esempio dalla ripartizione delle cariche."
+      },
+      "target_version": "1.17",
+      "progress": "design"
+    },
+    {
       "id": "versand-einladung-protokoll",
       "column": "next",
       "area": "sitzungen",
