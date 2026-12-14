@@ -158,6 +158,7 @@ STEP_UP = {
     ("PUT", "/api/admin/claude-access"): "platform-settings",
     ("PUT", "/api/admin/assistant"): "platform-settings",
     ("PUT", "/api/admin/assistant/pilot"): "platform-settings",
+    ("PUT", "/api/admin/assistant/cost-cap"): "platform-settings",
     ("PUT", "/api/admin/notifications"): "platform-settings",
     ("PUT", "/api/admin/notifications/email"): "platform-settings",
     ("POST", "/api/admin/notifications/status-token"): "platform-settings",
