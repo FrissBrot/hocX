@@ -369,3 +369,29 @@ def test_upload_history_hides_files_carried_into_an_unreadable_draft(db):
     assert sum(camera.count for camera in detail.cameras) == 0
     writer_detail = routes.get_upload_job(opened.id, db=db, user=writer)
     assert writer_detail.image_count == 1 and sum(camera.count for camera in writer_detail.cameras) == 1
+
+
+def test_upload_history_hides_files_raised_above_the_clearance(db):
+    """Bug-Bounty 1.16 (K5): eine später auf «vertraulich» gehobene Datei erschien im Upload-Verlauf
+    weiter mit ID («Alle auswählen») und in den Zählern des Vorgangs."""
+    import dataclasses
+
+    tenant = make_tenant(db)
+    admin = _user(db, tenant.id, role="admin")
+    opened = _open(db, admin)
+    _gallery(db, admin, [_file(jpeg(color=(9, 9, 90)), "geheim.jpg", "image/jpeg")], upload_job_id=opened.id)
+    service.process_pending_gallery_upload_jobs(db)
+    stored = db.scalar(select(StoredFile).where(StoredFile.upload_job_id == opened.id))
+    photographer = dataclasses.replace(
+        make_current_user(tenant.id, role="writer"),
+        permissions=frozenset({"meetings.read", "photos.read", "photos.manage"}),
+    )
+    assert routes.list_upload_job_file_ids(opened.id, only_images=True, camera=None, db=db, user=photographer).total == 1
+
+    stored.classification = 2
+    db.commit()
+    hidden = routes.list_upload_job_file_ids(opened.id, only_images=True, camera=None, db=db, user=photographer)
+    assert hidden.file_ids == [] and hidden.total == 0
+    assert routes.get_upload_job(opened.id, db=db, user=photographer).file_count == 0
+    cleared = dataclasses.replace(make_current_user(tenant.id, role="admin", user_id=admin.user_id), mfa_verified=True)
+    assert routes.list_upload_job_file_ids(opened.id, only_images=True, camera=None, db=db, user=cleared).file_ids == [stored.public_id]

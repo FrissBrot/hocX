@@ -31,6 +31,7 @@ from app.services.todo_fine_service import today  # Schweizer «heute», nie dat
 from app.services.data_export import workbook
 from app.services.data_export.archive import EncryptedZip, safe_name
 from app.core.sql_like import contains_pattern
+from app.services.event_labels import INTERNAL as _EVENT_TITLE_MAX_LEVEL
 
 _MAX_MENTIONS = 500
 # Ein «Satz» ohne Satzzeichen kann ein ganzer Absatz sein - dann nur ein Fenster um die Erwähnung.
@@ -147,14 +148,17 @@ def collect(
     # Gesundheitsangaben) nur in der Selbstauskunft bzw. für wer die Anwesenheit erfasst
     # (absence_reasons), nie in einer formellen Auskunft durch Dritte ohne dieses Recht.
     data["event_attendance"] = [dict(row) for row in _rows(db, """
-        SELECT ev.event_date AS date, ev.title, a.rsvp, a.rsvp_at, a.status,
+        SELECT ev.event_date AS date,
+               -- Titel nur bis «intern» (K6/K7 wie das Postfach unten): die Auskunft verlässt hocX als Datei
+               CASE WHEN GREATEST(ev.classification, ev.classification_min) <= :title_max THEN ev.title END AS title,
+               a.rsvp, a.rsvp_at, a.status,
                CASE WHEN :reasons THEN r.category END AS category, CASE WHEN :reasons THEN r.note END AS note
         FROM event_attendance a
         JOIN event ev ON ev.id = a.event_id AND ev.tenant_id = a.tenant_id
         LEFT JOIN event_attendance_reason r ON r.attendance_id = a.id AND r.tenant_id = a.tenant_id
         WHERE a.tenant_id = :tenant_id AND a.participant_id = :pid
         ORDER BY ev.event_date, ev.id
-    """, {**params, "reasons": absence_reasons})]
+    """, {**params, "reasons": absence_reasons, "title_max": _EVENT_TITLE_MAX_LEVEL})]
     data["membership_changes"] = []
     for row in _rows(db, """
         SELECT p.protocol_number, p.protocol_date, b.configuration_snapshot_json AS config
@@ -330,10 +334,13 @@ def collect(
     data["events"] = []
     for column, label in roles:
         for row in _rows(db, f"""
-            SELECT event_date, title, location FROM event
+            SELECT event_date,
+                   CASE WHEN GREATEST(classification, classification_min) <= :title_max THEN title END AS title,
+                   CASE WHEN GREATEST(classification, classification_min) <= :title_max THEN location END AS location
+            FROM event
             WHERE tenant_id = :tenant_id AND {column} @> CAST(:id_array AS jsonb)
             ORDER BY event_date LIMIT {_MAX_EVENTS}
-        """, {**params, "id_array": json.dumps([pid])}):  # sql-ok: Spaltenname aus der festen Liste roles
+        """, {**params, "id_array": json.dumps([pid]), "title_max": _EVENT_TITLE_MAX_LEVEL}):  # sql-ok: Spaltenname aus der festen Liste roles
             data["events"].append({"date": row["event_date"], "title": row["title"], "location": row["location"], "role": label})
     data["events"].sort(key=lambda item: (item["date"] or date.min, item["title"] or ""))
 
