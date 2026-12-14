@@ -43,11 +43,23 @@ _logger = logging.getLogger("hocx.assistant")
 PATHS = ("help", "navigation", "access", "data", "greeting", "off_topic", "unclear")
 LANGS = ("de", "en", "fr", "it")
 AREA_RE = re.compile(r"^[a-z][a-z_]{0,31}$")
-_GREETING_RE = re.compile(
-    r"^\s*(hallo|hoi|hi|hey|salut|ciao|bonjour|buongiorno|hello|danke|merci|grazie|thanks|thank you|super|ok|okay)"
-    r"[\s!.,]*(schön|vielmal|viel mal|beaucoup|mille|a lot)?[\s!.,:)]*$",
-    re.IGNORECASE,
-)
+# Gruss/Dank ohne Modell: ganze Frage = Grusswort, optional Zusatz («danke vielmal», «merci beaucoup»),
+# Satzzeichen egal. Ohne Regex mit verschachtelten Wiederholungen (CodeQL py/polynomial-redos).
+_GREETINGS = ("hallo", "hoi", "hi", "hey", "salut", "ciao", "bonjour", "buongiorno", "hello", "danke", "merci", "grazie", "thanks", "thank you", "super", "ok", "okay")
+_GREETING_SUFFIXES = ("schön", "vielmal", "viel mal", "beaucoup", "mille", "a lot")
+_GREETING_PUNCT = str.maketrans({char: " " for char in "!.,:)"})
+
+
+def _is_greeting(question: str) -> bool:
+    text = " ".join(question.lower().translate(_GREETING_PUNCT).split())
+    for word in _GREETINGS:
+        if text == word:
+            return True
+        if text.startswith(word):
+            rest = text[len(word):].strip()
+            if rest in _GREETING_SUFFIXES:
+                return True
+    return False
 _URL_RE = re.compile(r"(https?://|www\.)\S+", re.IGNORECASE)
 _MD_IMAGE_RE = re.compile(r"!\[[^\]]*\]\([^)]*\)")
 _MD_LINK_RE = re.compile(r"\[([^\]]+)\]\([^)]*\)")
@@ -247,7 +259,7 @@ def ask(db: Session, user: CurrentUser, *, question: str, area: str, locale: str
     usage = _Usage()
 
     # Schicht 0: Gruss/Dank ohne Modell
-    if len(question) <= 40 and _GREETING_RE.match(question):
+    if len(question) <= 40 and _is_greeting(question):
         question_id = _record(db, user, area=area, path="rule", outcome="greeting", usage=usage, started=started)
         return AskResult(kind="greeting", question_id=question_id, language=lang)
 

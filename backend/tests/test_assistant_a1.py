@@ -132,6 +132,16 @@ def test_greeting_without_model(db, fake_provider):
     assert result.kind == "greeting" and fake_provider.requests == []
 
 
+@pytest.mark.parametrize(
+    "question, expected",
+    [("Hallo!", True), ("Dankeschön!", True), ("danke vielmal", True), ("merci beaucoup :)", True), ("  Thank you!!", True),
+     ("ok", True), ("hallo welt", False), ("hiya", False), ("ok" + "\t" * 30 + "x", False), ("Wie lege ich ein Protokoll an?", False)],
+)
+def test_greeting_rule_without_regex_backtracking(question, expected):
+    """Gruss-Erkennung ohne verschachtelte Regex-Wiederholung (CodeQL py/polynomial-redos)."""
+    assert service._is_greeting(question) is expected
+
+
 def test_data_question_answers_later_with_pages(db, fake_provider):
     tenant, person = _ready(db)
     fake_provider.replies = {"einordnung": [json.dumps({"path": "data", "language": "de", "confidence": "high", "search_de": "Pendenzen offen"})]}
