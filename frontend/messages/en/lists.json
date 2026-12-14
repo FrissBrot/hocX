@@ -3,7 +3,11 @@
     "text": "Free text",
     "participant": "One participant",
     "participants": "Multiple participants",
-    "event": "One event"
+    "event": "One event",
+    "number": "Number",
+    "date": "Date",
+    "choice": "Choice",
+    "boolean": "Yes/No"
   },
   "defaultColumnOne": "Column 1",
   "defaultColumnTwo": "Column 2",
@@ -159,7 +163,16 @@
       "statusRemoved": "Removed",
       "searchPlaceholderShort": "Search list",
       "summary": "{count, plural, one {# entry} other {# entries}} · {attention, plural, one {# needs attention} other {# need attention}}"
-    }
+    },
+    "yes": "Yes",
+    "no": "No",
+    "numberInvalid": "Not a valid number (e.g. 1’234.50)",
+    "choiceNone": "No choice",
+    "missing": "missing",
+    "requiredMark": "Required field",
+    "requiredField": "Required field: please fill in.",
+    "requiredHint": "The entry is saved as soon as the required fields are filled in: {titles}",
+    "sumLabel": "Total ({count, plural, one {# entry} other {# entries}})"
   },
   "inactive": "inactive",
   "searchList": "Search in “{name}”",
@@ -191,11 +204,27 @@
     "event": {
       "0": "05.10. · Autumn camp",
       "1": "19.12. · Forest Christmas"
+    },
+    "number": {
+      "0": "12.50 CHF",
+      "1": "1’200.00 CHF"
+    },
+    "date": {
+      "0": "05.10.2026",
+      "1": "19.12.2026"
+    },
+    "choice": {
+      "0": "Scouts",
+      "1": "Cubs"
+    },
+    "boolean": {
+      "0": "Yes",
+      "1": "No"
     }
   },
   "help": {
     "groupSource": "The entries of this list count as groups in the statistics: events whose tag matches an entry are counted per group.",
-    "dataType": "Text: free value. One person / several people: chosen from the members. Event: reference to an event. Changing the type clears the existing values of this column."
+    "dataType": "Text: free value. Number: with decimals and unit. Date: DD.MM.YYYY. Choice: one option from a fixed list. Yes/No: tick. One person / several people: chosen from the members. Event: reference to an event. Changing the type clears the existing values of this column."
   },
   "usage": {
     "element": "building block «{name}»",
@@ -238,7 +267,11 @@
     "text": "Any text, e.g. sponsor or place",
     "participant": "One person from the members",
     "participants": "Several people from the members",
-    "event": "Link to an event"
+    "event": "Link to an event",
+    "number": "Number with decimals and unit, e.g. amount or weight",
+    "date": "A calendar date, e.g. a deadline",
+    "choice": "One option from a fixed list",
+    "boolean": "Tick: yes or no"
   },
   "import": {
     "action": "Import (CSV/Excel)",
@@ -302,5 +335,55 @@
       "list_import_too_many_columns": "A list has at most {max} columns.",
       "list_import_name_missing": "Give the list a name."
     }
+  },
+  "typeGroups": {
+    "content": "Content",
+    "reference": "Link"
+  },
+  "fieldSettings": {
+    "required": "Required field",
+    "requiredFor": "Column {number} is required",
+    "requiredHelp": "New entries need a value here. Existing entries without a value are marked as «missing».",
+    "decimals": "Decimal places",
+    "decimalsFor": "Decimal places of column {number}",
+    "decimalsAuto": "As entered",
+    "unit": "Unit",
+    "unitFor": "Unit of column {number}",
+    "unitPlaceholder": "e.g. kg or CHF",
+    "options": "Options",
+    "optionLabel": "Option {number} of column {column}",
+    "optionPlaceholder": "Option name",
+    "removeOption": "Remove option «{label}»",
+    "optionsEmpty": "No options yet.",
+    "optionDuplicate": "Two options have the same name.",
+    "addOption": "Add option",
+    "optionsLimit": "At most {max} options.",
+    "removedTitle": "Removed options that are still selected",
+    "removedUsed": "«{label}» is selected in {count, plural, one {# entry} other {# entries}}.",
+    "removedAction": "Values of «{label}»",
+    "clearValues": "Clear values",
+    "moveTo": "Move to «{label}»",
+    "restore": "Undo",
+    "requiredNeedsTarget": "Required field: the values can only be moved to another option that is already saved.",
+    "requiredOnlyMove": "Required field: the values are moved, not cleared."
+  },
+  "incomplete": "{count} incomplete",
+  "typeFilter": {
+    "label": "Filter entries",
+    "all": "All entries",
+    "yes": "{title}: yes",
+    "no": "{title}: no",
+    "option": "{title}: {label}"
+  },
+  "errors": {
+    "list_required_missing": "Required fields missing: {titles}",
+    "list_option_in_use": "These options are still selected: {options}. Please choose whether the values are cleared or moved.",
+    "list_option_move_required": "For a required field the values can only be moved to another option.",
+    "list_option_move_invalid": "The option chosen to move to no longer exists.",
+    "field_value_invalid": "The value does not match the data type of the column.",
+    "field_value_too_long": "The text is too long.",
+    "field_option_unknown": "This option no longer exists. Please reload the page.",
+    "field_option_duplicate": "Two options have the same name.",
+    "field_config_invalid": "The column settings are invalid."
   }
 }

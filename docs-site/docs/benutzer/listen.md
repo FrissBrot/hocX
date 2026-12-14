@@ -32,8 +32,8 @@ Spaltennamen. Das Recht dazu ist dasselbe wie für *Leere Liste*.
      entspricht (gesucht wie beim [Import](#import); nur mit dem Recht, Personen zu sehen). Ist
      auch nur ein Wert mehrdeutig oder unbekannt, schlägt hocX *Freier Text* vor.
    - *Ein Termin*, wenn jeder Wert im Format «TT.MM.JJJJ – Titel» genau einem Termin entspricht.
-   - sonst *Freier Text*. Zahlen, Daten und Ja/Nein bleiben Text, wie sie in der Datei stehen
-     (Listen kennen dafür keinen eigenen Typ).
+   - sonst *Freier Text*. Zahlen, Daten und Ja/Nein bleiben hier noch Text, wie sie in der Datei
+     stehen; die Typen [Zahl, Datum, Auswahl und Ja/Nein](#datentypen) erkennt «Aus Datei» noch nicht.
 2. Je Spalte lassen sich **Name** und **Typ** ändern und mit *Übernehmen* Spalten weglassen.
    Eine Liste hat höchstens 20 Spalten; leere Spalten und Spalten über 20 sind zuerst abgewählt.
 3. **Name der Liste** – vorgeschlagen aus dem Dateinamen.
@@ -48,22 +48,69 @@ lässt sich danach unter *Bearbeiten* ändern.
 
 ## Datentypen {#datentypen}
 
-Jede Spalte hat einen von vier Datentypen:
+Jede Spalte hat einen Datentyp. Das Menü zeigt sie in zwei Gruppen:
 
-| Datentyp | Inhalt |
-|---|---|
-| **Text** | freier Text, z. B. «Kassier» oder «Zelt 3» |
-| **Eine Person** | eine Person aus den Mitgliedern |
-| **Mehrere Personen** | mehrere Personen aus den Mitgliedern |
-| **Termin** | ein Verweis auf einen Termin |
+| Gruppe | Datentyp | Inhalt |
+|---|---|---|
+| Inhalt | **Freier Text** | freier Text, z. B. «Kassier» oder «Zelt 3» |
+| Inhalt | **Zahl** | eine Zahl, z. B. Betrag oder Gewicht; mit *Nachkommastellen* und *Einheit* (z. B. «kg» oder «CHF») |
+| Inhalt | **Datum** | ein Kalenderdatum im Format TT.MM.JJJJ |
+| Inhalt | **Auswahl** | eine Option aus einer festen Liste, z. B. die Stufe |
+| Inhalt | **Ja/Nein** | ein Häkchen; nicht angehakt gilt als Nein |
+| Verknüpfung | **Ein Teilnehmer** | eine Person aus den Mitgliedern |
+| Verknüpfung | **Mehrere Teilnehmer** | mehrere Personen aus den Mitgliedern |
+| Verknüpfung | **Ein Termin** | ein Verweis auf einen Termin |
+
+Zahlen und Daten stehen immer im Schweizer Format: `1’234.50` und `14.12.2026`. Eine Zahl lässt
+sich mit Punkt oder Komma eingeben (`1234,5`, `1’234.50`, `1 234,50`); gespeichert wird beim
+Verlassen des Felds oder mit Enter. Ungültiges (z. B. «12 kg» oder eine Telefonnummer mit
+führender Null) markiert das Feld und wird nicht gespeichert. Die Einheit steht neben dem Feld.
 
 Personen- und Termin-Spalten bleiben mit dem Mitglied bzw. Termin verbunden: eine
 Namensänderung erscheint automatisch. Zeilen, in denen eine Person oder ein Termin noch fehlt,
-zählt der Filter *Nicht zugewiesen*.
+zählt der Filter *… unbesetzt*.
 
 Wird der Datentyp einer Spalte nachträglich geändert, leert hocX die bisherigen Werte dieser
 Spalte, weil sie zum neuen Typ nicht mehr passen. Der Dialog weist darauf hin und bietet
-*Rückgängig* an; vor dem Speichern fragt hocX noch einmal nach.
+*Rückgängig* an; vor dem Speichern fragt hocX noch einmal nach. Bestehende Text-Spalten bleiben
+Text, auch wenn sie nur Zahlen enthalten.
+
+### Optionen einer Auswahl {#optionen}
+
+Unter der Spalte stehen ihre *Optionen*: *Option hinzufügen*, den Namen direkt ändern (die
+Einträge zeigen sofort den neuen Namen) und mit den Pfeilen oder Alt+Pfeil im Namensfeld die
+Reihenfolge ändern. Die Reihenfolge gilt auch für das Sortieren. Zwei Optionen dürfen nicht gleich
+heissen; eine Liste hat höchstens 50 Optionen je Spalte.
+
+Wird eine Option entfernt, die in Einträgen noch gewählt ist, zeigt der Dialog unter
+*Entfernte Optionen, die noch gewählt sind* die Anzahl und fragt, was mit diesen Werten geschieht:
+*Werte leeren* oder *Auf «…» umhängen* (auf eine andere, schon gespeicherte Option). Mit
+*Rückgängig* kommt die Option zurück. Bei einem Pflichtfeld lassen sich die Werte nur umhängen.
+Unbenutzte Optionen fallen beim Speichern still weg.
+
+### Pflichtfelder {#pflicht}
+
+Der Schalter *Pflichtfeld* unter einer Spalte (nicht bei Ja/Nein) verlangt für **neue** Einträge
+einen Wert: eine neue Zeile wird erst gespeichert, wenn alle Pflichtfelder ausgefüllt sind (die
+Tabelle nennt die fehlenden Felder), und ein gefüllter Pflichtwert lässt sich nicht mehr leeren.
+Bestehende Einträge ohne Wert bleiben erhalten und änderbar; die Zelle ist markiert (*fehlt*), und
+der Filter *… unvollständig* zeigt nur diese Einträge. Pflichtspalten tragen im Spaltenkopf
+ein Sternchen.
+
+### Summen, Sortieren und Filtern {#summen}
+
+- **Summe:** Hat eine Liste Zahl-Spalten, zeigt die Fusszeile *Summe (… Einträge)* je Zahl-Spalte
+  über die gerade sichtbaren Einträge (also auch nach Suche und Filter), in den Nachkommastellen
+  und der Einheit der Spalte.
+- **Sortieren:** Ein Klick auf einen Spaltenkopf sortiert aufsteigend, ein zweiter absteigend, ein
+  dritter stellt die eigene Reihenfolge wieder her. Zahlen werden nach Wert sortiert, Daten nach
+  Kalender, Auswahl in der Reihenfolge der Optionen, Ja vor Nein; leere Werte stehen immer am Ende.
+- **Filtern:** Hat die Liste Auswahl- oder Ja/Nein-Spalten, filtert das Feld *Alle Einträge*
+  nach einer Option bzw. nach Ja oder Nein. Die Suche findet auch Zahlen, Daten und Optionen in
+  ihrer angezeigten Form.
+
+Auf dem Smartphone gelten dieselben Regeln: *Speichern* bleibt gesperrt, solange ein
+Pflichtfeld leer oder eine Zahl ungültig ist, und unter der Liste steht die Summe je Zahl-Spalte.
 
 ## In Vorlagen verknüpfen {#verknuepfen}
 

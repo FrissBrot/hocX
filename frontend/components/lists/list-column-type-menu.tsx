@@ -7,10 +7,15 @@ import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { ListValueTypeIcon } from "@/components/lists/list-value-type-icon";
-import { menuButtonKeyDown, Popover } from "@/components/ui/popover";
+import { MenuSection, menuButtonKeyDown, Popover } from "@/components/ui/popover";
+import { CONTENT_TYPES, REFERENCE_TYPES } from "@/lib/fields/field-values";
 import type { StructuredListValueType } from "@/types/api";
 
-export const LIST_VALUE_TYPES: StructuredListValueType[] = ["text", "participant", "participants", "event"];
+/** Zwei Gruppen (1.17): «Inhalt» (Text, Zahl, Datum, Auswahl, Ja/Nein) und «Verknüpfung». */
+export const LIST_VALUE_TYPE_GROUPS: { key: "content" | "reference"; types: StructuredListValueType[] }[] = [
+  { key: "content", types: CONTENT_TYPES },
+  { key: "reference", types: REFERENCE_TYPES },
+];
 
 export function ListColumnTypeMenu({
   value,
@@ -45,7 +50,9 @@ export function ListColumnTypeMenu({
       </button>
       <Popover open={open} onOpenChange={setOpen} anchorRef={anchorRef} className="list-type-popover" label={label}>
         <>
-          {LIST_VALUE_TYPES.map((type) => (
+          {LIST_VALUE_TYPE_GROUPS.map((group) => (
+            <MenuSection key={group.key} label={t(`typeGroups.${group.key}`)}>
+          {group.types.map((type) => (
             <button
               key={type}
               type="button"
@@ -64,6 +71,8 @@ export function ListColumnTypeMenu({
               </span>
               {type === value ? <span className="list-type-option-check" aria-hidden="true">✓</span> : null}
             </button>
+          ))}
+            </MenuSection>
           ))}
           {saved ? <p className="list-type-note">{t("columns.typeChangeMenuNote")}</p> : null}
         </>

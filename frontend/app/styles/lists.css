@@ -272,3 +272,16 @@
 .list-from-file-columns .table-shell { max-height: 320px; overflow: auto; }
 .list-from-file-title { width: 100%; min-width: 140px; }
 .list-from-file-skipped td { color: var(--muted); }
+
+/* Spalten-Einstellungen (1.17, L2): Pflicht, Zahl, Auswahl-Optionen, entfernte Optionen in Verwendung */
+.list-column-settings { display: grid; gap: var(--space-3); margin: var(--space-2) 0 0 var(--space-6); }
+.list-option-rows { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.list-option-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: var(--space-2); }
+.list-option-removed { display: grid; gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius-sm); background: var(--warning-bg); color: var(--warning-fg); }
+.list-option-removed-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 220px) auto; align-items: center; gap: var(--space-2); }
+.list-manager-type-filter { width: auto; max-width: 260px; }
+
+@media (max-width: 640px) {
+  .list-column-settings { margin-left: 0; }
+  .list-option-removed-row { grid-template-columns: 1fr; }
+}

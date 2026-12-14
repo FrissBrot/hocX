@@ -3,7 +3,11 @@
     "text": "Texte libre",
     "participant": "Un participant",
     "participants": "Plusieurs participants",
-    "event": "Un événement"
+    "event": "Un événement",
+    "number": "Nombre",
+    "date": "Date",
+    "choice": "Choix",
+    "boolean": "Oui/Non"
   },
   "defaultColumnOne": "Colonne 1",
   "defaultColumnTwo": "Colonne 2",
@@ -159,7 +163,16 @@
       "statusRemoved": "Supprimé",
       "searchPlaceholderShort": "Rechercher dans la liste",
       "summary": "{count, plural, one {# entrée} other {# entrées}} · {attention, plural, one {# demande de l’attention} other {# demandent de l’attention}}"
-    }
+    },
+    "yes": "Oui",
+    "no": "Non",
+    "numberInvalid": "Nombre non valable (p. ex. 1’234.50)",
+    "choiceNone": "Aucun choix",
+    "missing": "manquant",
+    "requiredMark": "Champ obligatoire",
+    "requiredField": "Champ obligatoire : à remplir.",
+    "requiredHint": "L’entrée est enregistrée dès que les champs obligatoires sont remplis : {titles}",
+    "sumLabel": "Total ({count, plural, one {# entrée} other {# entrées}})"
   },
   "inactive": "inactive",
   "searchList": "Rechercher dans « {name} »",
@@ -191,11 +204,27 @@
     "event": {
       "0": "05.10. · Camp d’automne",
       "1": "19.12. · Noël en forêt"
+    },
+    "number": {
+      "0": "12.50 CHF",
+      "1": "1’200.00 CHF"
+    },
+    "date": {
+      "0": "05.10.2026",
+      "1": "19.12.2026"
+    },
+    "choice": {
+      "0": "Éclaireurs",
+      "1": "Louveteaux"
+    },
+    "boolean": {
+      "0": "Oui",
+      "1": "Non"
     }
   },
   "help": {
     "groupSource": "Les entrées de cette liste comptent comme groupes dans les statistiques: les événements dont l’étiquette correspond à une entrée sont comptés par groupe.",
-    "dataType": "Texte: valeur libre. Une personne / plusieurs personnes: choix parmi les membres. Événement: renvoi à un événement. Changer le type vide les valeurs existantes de cette colonne."
+    "dataType": "Texte : valeur libre. Nombre : avec décimales et unité. Date : JJ.MM.AAAA. Choix : une option d’une liste fixe. Oui/Non : cocher. Une personne / plusieurs personnes : choix parmi les membres. Événement : renvoi à un événement. Changer le type vide les valeurs existantes de cette colonne."
   },
   "usage": {
     "element": "bloc «{name}»",
@@ -238,7 +267,11 @@
     "text": "Texte libre, p. ex. sponsor ou lieu",
     "participant": "Une personne parmi les membres",
     "participants": "Plusieurs personnes parmi les membres",
-    "event": "Lien vers un événement"
+    "event": "Lien vers un événement",
+    "number": "Nombre avec décimales et unité, p. ex. montant ou poids",
+    "date": "Une date du calendrier, p. ex. un délai",
+    "choice": "Une option d’une liste fixe",
+    "boolean": "Cocher : oui ou non"
   },
   "import": {
     "action": "Importer (CSV/Excel)",
@@ -302,5 +335,55 @@
       "list_import_too_many_columns": "Une liste a au plus {max} colonnes.",
       "list_import_name_missing": "Donnez un nom à la liste."
     }
+  },
+  "typeGroups": {
+    "content": "Contenu",
+    "reference": "Lien"
+  },
+  "fieldSettings": {
+    "required": "Champ obligatoire",
+    "requiredFor": "La colonne {number} est obligatoire",
+    "requiredHelp": "Les nouvelles entrées doivent avoir une valeur ici. Les entrées existantes sans valeur sont marquées « manquant ».",
+    "decimals": "Décimales",
+    "decimalsFor": "Décimales de la colonne {number}",
+    "decimalsAuto": "Comme saisi",
+    "unit": "Unité",
+    "unitFor": "Unité de la colonne {number}",
+    "unitPlaceholder": "p. ex. kg ou CHF",
+    "options": "Options",
+    "optionLabel": "Option {number} de la colonne {column}",
+    "optionPlaceholder": "Nom de l’option",
+    "removeOption": "Retirer l’option « {label} »",
+    "optionsEmpty": "Pas encore d’options.",
+    "optionDuplicate": "Deux options portent le même nom.",
+    "addOption": "Ajouter une option",
+    "optionsLimit": "Au maximum {max} options.",
+    "removedTitle": "Options retirées encore sélectionnées",
+    "removedUsed": "« {label} » est sélectionnée dans {count, plural, one {# entrée} other {# entrées}}.",
+    "removedAction": "Valeurs de « {label} »",
+    "clearValues": "Vider les valeurs",
+    "moveTo": "Déplacer vers « {label} »",
+    "restore": "Annuler",
+    "requiredNeedsTarget": "Champ obligatoire : les valeurs ne peuvent être déplacées que vers une autre option déjà enregistrée.",
+    "requiredOnlyMove": "Champ obligatoire : les valeurs sont déplacées, pas vidées."
+  },
+  "incomplete": "{count} incomplètes",
+  "typeFilter": {
+    "label": "Filtrer les entrées",
+    "all": "Toutes les entrées",
+    "yes": "{title} : oui",
+    "no": "{title} : non",
+    "option": "{title} : {label}"
+  },
+  "errors": {
+    "list_required_missing": "Champs obligatoires manquants : {titles}",
+    "list_option_in_use": "Ces options sont encore sélectionnées : {options}. Veuillez choisir si les valeurs sont vidées ou déplacées.",
+    "list_option_move_required": "Pour un champ obligatoire, les valeurs ne peuvent être déplacées que vers une autre option.",
+    "list_option_move_invalid": "L’option choisie pour le déplacement n’existe plus.",
+    "field_value_invalid": "La valeur ne correspond pas au type de données de la colonne.",
+    "field_value_too_long": "Le texte est trop long.",
+    "field_option_unknown": "Cette option n’existe plus. Veuillez recharger la page.",
+    "field_option_duplicate": "Deux options portent le même nom.",
+    "field_config_invalid": "Les paramètres de la colonne ne sont pas valables."
   }
 }
