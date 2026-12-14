@@ -2963,7 +2963,16 @@
    "part": 0
   },
   {
-   "id": "listen#lesekreise#19",
+   "id": "listen#profil#19",
+   "page": "benutzer/listen/",
+   "anchor": "profil",
+   "page_title": "Listen",
+   "heading": "Im Profil zeigen",
+   "text": "Im Listenformular steht unter Profil der Schalter Im Profil zeigen (ab Werk aus). Ist er an,\nsehen alle Mitglieder auf der Personenseite unter Funktionen und Zuweisungen,\nwelchem Eintrag eine Person zugewiesen ist – nur die Bezeichnung, keine anderen Spalten.\n- Die Liste braucht eine Textspalte als Bezeichnung und eine Personenspalte.\n- Bezeichnung im Profil: Text vor dem Eintrag, z. B. «Kommission» für die Liste «Kommissionen»;\n leer = Listenname.\n- Zählt fürs Profil: Bei mehreren Personenspalten die gewünschten ankreuzen. Ohne Wahl zählt die\n Spalte mit der Rolle «Verantwortliche». Zählen mehrere, steht der Spaltentitel in Klammern hinter dem\n Eintrag («Finanzen (Leitung)»).\n- Gültig seit: Eine Datumsspalte, deren Datum als Beginn der Zuweisung gilt. So lässt sich\n rückdatieren («Kassier seit 01.01.2025»). Ohne Datum zählt der Tag der Änderung.\n- Beim Einschalten gelten die schon eingetragenen Personen als «seit unbekannt».\n- Ausschalten blendet die Liste im Profil aus; der Verlauf bleibt erhalten. Löschen der Liste löscht\n auch ihren Verlauf.\nDie Funktions-Liste erscheint immer im Profil.",
+   "part": 0
+  },
+  {
+   "id": "listen#lesekreise#20",
    "page": "benutzer/listen/",
    "anchor": "lesekreise",
    "page_title": "Listen",
@@ -2972,12 +2981,12 @@
    "part": 0
   },
   {
-   "id": "listen#loeschen#20",
+   "id": "listen#loeschen#21",
    "page": "benutzer/listen/",
    "anchor": "loeschen",
    "page_title": "Listen",
    "heading": "Löschen",
-   "text": "Eine Liste lässt sich nur löschen, solange kein Baustein und kein Protokoll mehr auf sie\nverweist. Sonst nennt hocX die betroffenen Bausteine und Protokolle. Dort die Verknüpfung\nentfernen oder die Liste stattdessen auf inaktiv stellen. Inaktive Listen bleiben mit allen\nEinträgen erhalten.",
+   "text": "Eine Liste lässt sich nur löschen, solange kein Baustein und kein Protokoll mehr auf sie\nverweist. Die Funktions-Liste lässt sich nie löschen. Sonst nennt hocX die betroffenen Bausteine und Protokolle. Dort die Verknüpfung\nentfernen oder die Liste stattdessen auf inaktiv stellen. Inaktive Listen bleiben mit allen\nEinträgen erhalten.",
    "part": 0
   },
   {
@@ -3017,7 +3026,25 @@
    "part": 0
   },
   {
-   "id": "mitglieder#login#4",
+   "id": "mitglieder#funktionen#4",
+   "page": "benutzer/mitglieder/",
+   "anchor": "funktionen",
+   "page_title": "Mitglieder & Logins",
+   "heading": "Funktionen und Zuweisungen",
+   "text": "Auf der Personenseite steht der Abschnitt Funktionen und Zuweisungen. Er zeigt, welchem Eintrag\neiner Liste die Person zugewiesen ist, z. B. «Funktion: Kassier · seit 01.01.2025» oder\n«Kommission: Finanzen». Bearbeitet wird in der Liste, nie auf der Personenseite.\n- Es erscheinen nur Listen mit dem Schalter Im Profil zeigen (Listen) und\n immer die Funktions-Liste. Je Eintrag steht nur seine Bezeichnung, nie andere Spalten.\n- Früher klappt beendete Zuweisungen mit Zeitraum auf. hocX führt den Verlauf selbst: kommt eine\n Person in einen Eintrag, beginnt die Zuweisung an diesem Tag; fällt sie weg, endet sie. Wer am\n selben Tag hinzugefügt und wieder entfernt wird, hinterlässt keinen Verlauf.\n- Ohne Datum («seit» fehlt) war die Person schon zugewiesen, als die Liste ins Profil kam.\n- Liste › führt zur Liste, nur für wer Listen bearbeiten darf.\n- Unter Mein Profil › Angaben sieht jede Person ihre eigenen Funktionen und Zuweisungen.",
+   "part": 0
+  },
+  {
+   "id": "mitglieder#funktions-liste#5",
+   "page": "benutzer/mitglieder/",
+   "anchor": "funktions-liste",
+   "page_title": "Mitglieder & Logins",
+   "heading": "Funktions-Liste",
+   "text": "Jede Organisation hat genau eine Funktions-Liste. Ab Werk ist es die leere Liste «Funktionen» mit\nden Spalten Funktion, Personen, Gremium und Seit. Sie trägt in den Listen das Abzeichen\nFunktions-Liste, erscheint immer im Profil und lässt sich weder löschen noch deaktivieren. Die\nSpalten Funktion und Personen lassen sich nicht löschen und nicht im Typ ändern; umbenennen und\nweitere Spalten anlegen geht.\nFührt die Organisation schon eine eigene Ämter- oder Funktionsliste, wählt sie unter\nEinstellungen › Personen › Funktions-Liste (Recht «Einstellungen verwalten»). Wählbar sind aktive\nListen mit Textspalte (Bezeichnung) und Personenspalte. Einträge, Lesekreise, Abgaben und\nVerantwortliche der gewählten Liste bleiben; die bisherige Funktions-Liste wird eine gewöhnliche Liste.",
+   "part": 0
+  },
+  {
+   "id": "mitglieder#login#6",
    "page": "benutzer/mitglieder/",
    "anchor": "login",
    "page_title": "Mitglieder & Logins",
@@ -3026,7 +3053,7 @@
    "part": 0
   },
   {
-   "id": "mitglieder#einladung#5",
+   "id": "mitglieder#einladung#7",
    "page": "benutzer/mitglieder/",
    "anchor": "einladung",
    "page_title": "Mitglieder & Logins",
@@ -3035,7 +3062,7 @@
    "part": 0
   },
   {
-   "id": "mitglieder#login-entziehen#6",
+   "id": "mitglieder#login-entziehen#8",
    "page": "benutzer/mitglieder/",
    "anchor": "login-entziehen",
    "page_title": "Mitglieder & Logins",
@@ -3044,7 +3071,7 @@
    "part": 0
   },
   {
-   "id": "mitglieder#import#7",
+   "id": "mitglieder#import#9",
    "page": "benutzer/mitglieder/",
    "anchor": "import",
    "page_title": "Mitglieder & Logins",
@@ -3053,7 +3080,7 @@
    "part": 0
   },
   {
-   "id": "mitglieder#loeschen#8",
+   "id": "mitglieder#loeschen#10",
    "page": "benutzer/mitglieder/",
    "anchor": "loeschen",
    "page_title": "Mitglieder & Logins",
@@ -3062,7 +3089,7 @@
    "part": 0
   },
   {
-   "id": "mitglieder#datenauskunft#9",
+   "id": "mitglieder#datenauskunft#11",
    "page": "benutzer/mitglieder/",
    "anchor": "datenauskunft",
    "page_title": "Mitglieder & Logins",

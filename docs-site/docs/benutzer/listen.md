@@ -220,6 +220,26 @@ Gruppen in der [Statistik](statistik.md#gruppen). Ihre Einträge (Text in einer 
 gelten dann als Gruppennamen; gezählt werden Termine, deren Tag einem Eintrag entspricht. Der Name
 der Liste spielt keine Rolle mehr.
 
+## Im Profil zeigen {#profil}
+
+Im Listenformular steht unter **Profil** der Schalter **Im Profil zeigen** (ab Werk aus). Ist er an,
+sehen alle Mitglieder auf der Personenseite unter [Funktionen und Zuweisungen](mitglieder.md#funktionen),
+welchem Eintrag eine Person zugewiesen ist – nur die Bezeichnung, keine anderen Spalten.
+
+- Die Liste braucht eine Textspalte als Bezeichnung und eine Personenspalte.
+- **Bezeichnung im Profil**: Text vor dem Eintrag, z. B. «Kommission» für die Liste «Kommissionen»;
+  leer = Listenname.
+- **Zählt fürs Profil**: Bei mehreren Personenspalten die gewünschten ankreuzen. Ohne Wahl zählt die
+  Spalte mit der Rolle «Verantwortliche». Zählen mehrere, steht der Spaltentitel in Klammern hinter dem
+  Eintrag («Finanzen (Leitung)»).
+- **Gültig seit**: Eine Datumsspalte, deren Datum als Beginn der Zuweisung gilt. So lässt sich
+  rückdatieren («Kassier seit 01.01.2025»). Ohne Datum zählt der Tag der Änderung.
+- Beim Einschalten gelten die schon eingetragenen Personen als «seit unbekannt».
+- Ausschalten blendet die Liste im Profil aus; der Verlauf bleibt erhalten. Löschen der Liste löscht
+  auch ihren Verlauf.
+
+Die [Funktions-Liste](mitglieder.md#funktions-liste) erscheint immer im Profil.
+
 ## Listen, die Lesekreise steuern {#lesekreise}
 
 Eine Liste kann bestimmen, wer Protokolle lesen darf: Unter **Zugriff → Lesekreise** lässt sich ein
@@ -241,6 +261,6 @@ Liste erinnert ein Hinweis daran, dass Änderungen ändern, wer Protokolle lesen
 ## Löschen {#loeschen}
 
 Eine Liste lässt sich nur löschen, solange kein Baustein und kein Protokoll mehr auf sie
-verweist. Sonst nennt hocX die betroffenen Bausteine und Protokolle. Dort die Verknüpfung
+verweist. Die [Funktions-Liste](mitglieder.md#funktions-liste) lässt sich nie löschen. Sonst nennt hocX die betroffenen Bausteine und Protokolle. Dort die Verknüpfung
 entfernen oder die Liste stattdessen auf *inaktiv* stellen. Inaktive Listen bleiben mit allen
 Einträgen erhalten.

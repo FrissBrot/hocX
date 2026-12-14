@@ -12926,3 +12926,66 @@ p.assignment-visibility-note-inline { margin: var(--space-1) 0 0; padding-top: 0
 .assignment-visibility-note b { font-weight: 600; color: var(--text); }
 .assignment-visibility-note > span { flex: 1; }
 .assignment-later-mark { display: inline-flex; color: var(--muted); }
+
+/* Funktionen und Zuweisungen aus Profil-Listen (1.17, P3) */
+.person-assignment-body {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.person-assignment-link {
+  font-size: var(--text-sm);
+}
+
+.person-assignment-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.person-assignment-row {
+  display: grid;
+  grid-template-columns: minmax(7rem, 1fr) minmax(0, 2fr) auto auto;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--border);
+}
+
+.person-assignment-value {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.person-assignment-label,
+.person-assignment-period {
+  font-size: var(--text-sm);
+}
+
+.person-assignment-history > summary {
+  cursor: pointer;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.person-assignment-history > summary:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+.person-assignment-history[open] > summary {
+  margin-bottom: var(--space-2);
+}
+
+@media (max-width: 640px) {
+  .person-assignment-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .person-assignment-label {
+    grid-column: 1 / -1;
+  }
+}

@@ -376,6 +376,14 @@ def collect(
         ORDER BY d.name, e.sort_index
     """, {**params, "id_array": json.dumps([pid])})]
 
+    # Funktionen und Zuweisungen aus Profil-Listen (1.17, P3): Zuweisungs-Journal mit Zeiträumen
+    data["assignments"] = [dict(row) for row in _rows(db, """
+        SELECT d.name AS list, a.label_text AS label, a.column_title AS column_title, a.valid_from, a.valid_to
+        FROM list_assignment a JOIN list_definition d ON d.id = a.list_definition_id AND d.tenant_id = a.tenant_id
+        WHERE a.tenant_id = :tenant_id AND a.user_id = :pid
+        ORDER BY d.name, a.valid_from NULLS FIRST, a.id
+    """, params)]
+
     data["files"] = [dict(row) for row in _rows(db, """
         -- Auskunft (Art. 15): auch Dateien im Papierkorb, sie sind bis zum endgültigen Löschen
         -- noch gespeichert - mit Datum, seit wann sie dort liegen.
@@ -686,6 +694,7 @@ _SECTIONS: dict[str, list[str]] = {
     "events": ["date", "title", "location", "role"],
     "templates": ["template", "exclude_from_attendance"],
     "lists": ["list", "position"],
+    "assignments": ["list", "label", "column_title", "valid_from", "valid_to"],
     "files": ["name", "mime_type", "size_bytes", "created_at", "taken_at", "trashed_at"],
     "uploads": ["channel", "created_at", "status", "total", "uploaded", "duplicates", "rejected"],
     "upload_items": ["created_at", "channel", "name", "status", "reason", "size_bytes"],

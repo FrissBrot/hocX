@@ -125,6 +125,13 @@ class TenantCleanupService:
                 )
             )
             counts.list_entries = result.rowcount or 0
+            # Zuweisungs-Journal (1.17, P3): laufende Zuweisungen der geleerten Profil-Listen enden heute
+            from app.services import list_profile_service
+
+            for definition in db.scalars(
+                select(ListDefinition).where(ListDefinition.tenant_id == tenant_id, ListDefinition.show_in_profile.is_(True))
+            ).all():
+                list_profile_service.sync_definition(db, definition)
 
         if "lists_full" in selected:
             list_definition_ids = select(ListDefinition.id).where(ListDefinition.tenant_id == tenant_id)
@@ -143,6 +150,11 @@ class TenantCleanupService:
             circle_source_service.release_all_for_cleanup(db, tenant_id)
             result = db.execute(delete(ListDefinition).where(ListDefinition.tenant_id == tenant_id))
             counts.lists_full = result.rowcount or 0
+            # Es gibt immer genau eine Funktions-Liste (1.17, P3): leer neu anlegen
+            from app.services import list_profile_service
+
+            db.flush()
+            list_profile_service.ensure_function_list(db, tenant_id)
 
         if "protocols" in selected:
             # Mirrors AdminTenantService.delete_tenant's ordering: word_import_document's

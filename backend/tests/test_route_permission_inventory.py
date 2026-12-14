@@ -79,6 +79,7 @@ ALLOWED = {
     "users.get_my_notification_preferences": "eigene E-Mail-Benachrichtigungen",
     "users.put_my_notification_preferences": "eigene E-Mail-Benachrichtigungen",
     "person_contacts.get_my_contact": "eigene Kontaktdaten (1.17): Route ohne Personen-ID, nur das angemeldete Konto",
+    "list_profiles.get_my_assignments": "eigene Zuweisungen aus Profil-Listen (1.17, P3): Route ohne Personen-ID, nur das angemeldete Konto",
     "person_contacts.get_my_contact_history": "eigener Verlauf der Kontaktdaten (1.17): nur das angemeldete Konto",
     "person_contacts.patch_my_contact": "eigene Kontaktdaten ändern (1.17, Selbstbearbeitung): nur das angemeldete Konto, Verlauf und Audit",
     "person_contacts.erase_my_contact_field": "eigenen Wert samt Verlauf entfernen (1.17, Löschbegehren): nur das angemeldete Konto",

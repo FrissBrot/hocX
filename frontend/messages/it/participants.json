@@ -362,5 +362,19 @@
     "jubla": "da jubla.db",
     "cevi": "da cevi.db",
     "other": "da {source}"
+  },
+  "assignments": {
+    "title": "Funzioni e assegnazioni",
+    "description": "Origine: liste con «Mostra nel profilo». Solo la denominazione di ogni voce; si modifica nella lista.",
+    "descriptionOwn": "Le tue funzioni e assegnazioni dalle liste dell'organizzazione. Le può modificare chi modifica la lista.",
+    "empty": "Nessuna funzione o assegnazione in corso.",
+    "since": "dal {date}",
+    "period": "{from} – {to}",
+    "until": "fino al {date}",
+    "valueWithColumn": "{value} ({column})",
+    "noLabel": "Senza denominazione",
+    "listLink": "Lista ›",
+    "openList": "Apri la lista «{list}»",
+    "history": "{count, plural, one {In precedenza (# voce)} other {In precedenza (# voci)}}"
   }
 }

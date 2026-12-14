@@ -650,6 +650,30 @@
       }
     },
     {
+      "id": "people_settings",
+      "kind": "setting",
+      "route": "/tenant-settings/people",
+      "title_key": "nav.peopleSettings",
+      "permission": "settings.manage",
+      "feature": null,
+      "docs": {
+        "page": "benutzer/mitglieder/",
+        "anchor": "funktionen"
+      },
+      "hint": {
+        "de": "Funktions-Liste wählen: welche Liste die Funktionen der Mitglieder führt (Profil «Funktionen und Zuweisungen»).",
+        "en": "Choose the function list: which list holds the members' functions (profile «Functions and assignments»).",
+        "fr": "Choisir la liste des fonctions : quelle liste contient les fonctions des membres (profil «Fonctions et attributions»).",
+        "it": "Scegliere la lista delle funzioni: quale lista contiene le funzioni dei membri (profilo «Funzioni e assegnazioni»)."
+      },
+      "keywords": {
+        "de": "funktion funktionen ämter vorstand profil liste",
+        "en": "function functions roles board profile list",
+        "fr": "fonction fonctions comité profil liste",
+        "it": "funzione funzioni comitato profilo lista"
+      }
+    },
+    {
       "id": "tenant_profile",
       "kind": "setting",
       "route": "/tenant-settings",

@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { FormEvent, ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -57,6 +57,8 @@ type Props = {
   enabledFeatures: string[];
   ownUserId: string | null;
   tenantRequiresMfa: boolean;
+  /** «Funktionen und Zuweisungen» (1.17, P3): serverseitig gerendert, kein JS im Bundle */
+  assignmentsSection?: ReactNode;
 };
 
 type Draft = {
@@ -116,7 +118,7 @@ const TARIFF_LIST_FROM = 5;
  * entziehen) wirken sofort. */
 export function PersonPage({
   initialPerson, templates, initialTemplateIds, roles: initialRoles, tariffs, initialInvite, initialMfa,
-  permissions, actorPermissions, actorAssignedOnly = [], enabledFeatures, ownUserId, tenantRequiresMfa,
+  permissions, actorPermissions, actorAssignedOnly = [], enabledFeatures, ownUserId, tenantRequiresMfa, assignmentsSection,
 }: Props) {
   const t = useTranslations("participants");
   const tManaged = useTranslations("common.hitobitoManaged");
@@ -659,6 +661,8 @@ export function PersonPage({
           </div>
         </div>
       </section>
+
+      {assignmentsSection}
 
       {permissions.financeRead ? (
         <section className="card section-card person-card" aria-labelledby="person-tariff">

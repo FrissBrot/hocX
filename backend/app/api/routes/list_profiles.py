@@ -1,0 +1,87 @@
+"""Profil aus Listen und Funktions-Liste (hocX 1.17, P3; services/list_profile_service.py).
+
+- ``GET /participants/{id}/assignments``: Abschnitt «Funktionen und Zuweisungen» der Personenseite.
+  Verlangt ``participants.read`` wie die Personenseite; welche Profil-Listen sichtbar sind,
+  entscheidet nur ``list_profile_service.visible_lists`` (R6: in 1.17 alle «intern»). Fremde und
+  unbekannte Personen ergeben dieselbe 404.
+- ``GET /users/me/assignments``: eigene Zuweisungen (ohne Personen-ID, nur das angemeldete Konto).
+- ``GET/PUT /settings/function-list``: welche Liste die Funktions-Liste ist (``settings.manage``).
+  Nur das Kennzeichen wandert; keine Kreis-Mitgliedschaft ändert sich.
+
+GET-Wege schreiben nie.
+"""
+from __future__ import annotations
+
+import uuid
+
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import func, select
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
+
+from app.core.db import get_db
+from app.core.permissions import P
+from app.core.security import CurrentUser, get_current_user, require_permission
+from app.models import ListDefinition, ListEntry, Participant
+from app.schemas.list_profile import FunctionListOption, FunctionListSettings, FunctionListUpdate, ProfileAssignmentRead
+from app.services import list_profile_service, public_id_service
+
+router = APIRouter()
+
+
+@router.get("/participants/{participant_id}/assignments", response_model=list[ProfileAssignmentRead])
+def get_participant_assignments(
+    participant_id: uuid.UUID,
+    history: bool = Query(default=False),
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    require_permission(user, P.PARTICIPANTS_READ)
+    person = public_id_service.get_by_public_id(db, Participant, participant_id, tenant_id=user.current_tenant_id)
+    if person is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Participant not found")
+    return list_profile_service.visible_rows(db, user, person, history=history)
+
+
+@router.get("/users/me/assignments", response_model=list[ProfileAssignmentRead])
+def get_my_assignments(
+    history: bool = Query(default=False),
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    person = db.scalar(select(Participant).where(Participant.id == user.user_id, Participant.tenant_id == user.current_tenant_id))
+    if person is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+    return list_profile_service.visible_rows(db, user, person, history=history)
+
+
+def _options(db: Session, definitions: list[ListDefinition]) -> list[FunctionListOption]:
+    ids = [d.id for d in definitions]
+    counts = dict(db.execute(
+        select(ListEntry.list_definition_id, func.count(ListEntry.id)).where(ListEntry.list_definition_id.in_(ids)).group_by(ListEntry.list_definition_id)
+    ).all()) if ids else {}
+    return [FunctionListOption(id=d.public_id, name=d.name, entries=int(counts.get(d.id, 0))) for d in definitions]
+
+
+def _settings(db: Session, tenant_id: int) -> FunctionListSettings:
+    current = list_profile_service.function_list(db, tenant_id)
+    options = _options(db, list_profile_service.candidates(db, tenant_id))
+    current_option = next((o for o in options if current is not None and o.id == current.public_id), None)
+    return FunctionListSettings(current=current_option, candidates=options)
+
+
+@router.get("/settings/function-list", response_model=FunctionListSettings)
+def get_function_list(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    require_permission(user, P.SETTINGS_MANAGE)
+    return _settings(db, user.current_tenant_id)
+
+
+@router.put("/settings/function-list", response_model=FunctionListSettings)
+def put_function_list(payload: FunctionListUpdate, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    require_permission(user, P.SETTINGS_MANAGE)
+    try:
+        list_profile_service.set_function_list(db, user, user.current_tenant_id, payload.list_id)
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="Funktions-Liste konnte nicht gespeichert werden") from exc
+    return _settings(db, user.current_tenant_id)

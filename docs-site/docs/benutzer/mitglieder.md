@@ -51,6 +51,34 @@ gilt erst nach «Übernehmen» und der Bestätigung per Link an die neue Adresse
 MiData aufheben» (bzw. jubla.db oder cevi.db) (Rechte «Externe Quellen verwalten» und «Personen verwalten») sind die Felder wieder
 in hocX bearbeitbar ([Details](externe-quellen.md#hitobito-abgleich)).
 
+## Funktionen und Zuweisungen {#funktionen}
+
+Auf der Personenseite steht der Abschnitt **Funktionen und Zuweisungen**. Er zeigt, welchem Eintrag
+einer Liste die Person zugewiesen ist, z. B. «Funktion: Kassier · seit 01.01.2025» oder
+«Kommission: Finanzen». Bearbeitet wird in der Liste, nie auf der Personenseite.
+
+- Es erscheinen nur Listen mit dem Schalter **Im Profil zeigen** ([Listen](listen.md#profil)) und
+  immer die Funktions-Liste. Je Eintrag steht nur seine Bezeichnung, nie andere Spalten.
+- **Früher** klappt beendete Zuweisungen mit Zeitraum auf. hocX führt den Verlauf selbst: kommt eine
+  Person in einen Eintrag, beginnt die Zuweisung an diesem Tag; fällt sie weg, endet sie. Wer am
+  selben Tag hinzugefügt und wieder entfernt wird, hinterlässt keinen Verlauf.
+- Ohne Datum («seit» fehlt) war die Person schon zugewiesen, als die Liste ins Profil kam.
+- **Liste ›** führt zur Liste, nur für wer Listen bearbeiten darf.
+- Unter **Mein Profil › Angaben** sieht jede Person ihre eigenen Funktionen und Zuweisungen.
+
+### Funktions-Liste {#funktions-liste}
+
+Jede Organisation hat genau eine **Funktions-Liste**. Ab Werk ist es die leere Liste «Funktionen» mit
+den Spalten Funktion, Personen, Gremium und Seit. Sie trägt in den Listen das Abzeichen
+**Funktions-Liste**, erscheint immer im Profil und lässt sich weder löschen noch deaktivieren. Die
+Spalten Funktion und Personen lassen sich nicht löschen und nicht im Typ ändern; umbenennen und
+weitere Spalten anlegen geht.
+
+Führt die Organisation schon eine eigene Ämter- oder Funktionsliste, wählt sie unter
+**Einstellungen › Personen › Funktions-Liste** (Recht «Einstellungen verwalten»). Wählbar sind aktive
+Listen mit Textspalte (Bezeichnung) und Personenspalte. Einträge, Lesekreise, Abgaben und
+Verantwortliche der gewählten Liste bleiben; die bisherige Funktions-Liste wird eine gewöhnliche Liste.
+
 ## Login vergeben {#login}
 
 Am einfachsten per [Einladung](#einladung). Alternativ setzt die Verwaltung ein Passwort selbst

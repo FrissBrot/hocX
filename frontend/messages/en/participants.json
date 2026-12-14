@@ -362,5 +362,19 @@
     "jubla": "from jubla.db",
     "cevi": "from cevi.db",
     "other": "from {source}"
+  },
+  "assignments": {
+    "title": "Functions and assignments",
+    "description": "Source: lists with «Show in profile». Only the label of each entry; editing happens in the list.",
+    "descriptionOwn": "Your functions and assignments from the organisation's lists. Whoever edits the list can change them.",
+    "empty": "No current functions or assignments.",
+    "since": "since {date}",
+    "period": "{from} – {to}",
+    "until": "until {date}",
+    "valueWithColumn": "{value} ({column})",
+    "noLabel": "No label",
+    "listLink": "List ›",
+    "openList": "Open list «{list}»",
+    "history": "{count, plural, one {Earlier (# entry)} other {Earlier (# entries)}}"
   }
 }

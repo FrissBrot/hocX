@@ -2409,10 +2409,41 @@ export type StructuredListDefinition = {
   is_active: boolean;
   /** Einträge zählen in der Statistik als Gruppen (Termin-Tags), Migration 0176. */
   is_group_source?: boolean;
+  /** Profil aus Listen (1.17, P3): Liste erscheint im Profil der zugewiesenen Personen. */
+  show_in_profile?: boolean;
+  /** Bezeichnung im Profil (z. B. «Kommission»), sonst der Listenname. */
+  profile_label?: string | null;
+  /** Personenspalten (Keys), die fürs Profil zählen; leer = Spalte «Verantwortliche». */
+  profile_person_columns?: string[];
+  /** Datumsspalte (Key) mit der Rolle «gültig seit». */
+  since_column_id?: string | null;
+  /** "function" = Funktions-Liste (nicht löschbar, immer im Profil). */
+  system_key?: "function" | null;
+  /** Kernspalten der Funktions-Liste (Keys): nicht löschbar, Typ fest. */
+  protected_column_ids?: string[];
   content_version: number;
   created_at: string;
   updated_at: string;
 };
+
+/** Zeile «Funktionen und Zuweisungen» (1.17, P3): nur Bezeichnung des Eintrags und Zeitraum;
+ * `list_id` nur für Personen, die Listen bearbeiten dürfen. */
+export type ProfileAssignment = {
+  list_id: string | null;
+  list_name: string;
+  label: string;
+  is_function: boolean;
+  value: string;
+  column_title: string | null;
+  valid_from: string | null;
+  valid_to: string | null;
+  current: boolean;
+};
+
+export type FunctionListOption = { id: string; name: string; entries: number };
+
+/** Einstellungen › Personen: welche Liste die Funktions-Liste ist (settings.manage). */
+export type FunctionListSettings = { current: FunctionListOption | null; candidates: FunctionListOption[] };
 
 /** Spalte einer Liste. `id` ist ein undurchsichtiger Spalten-Key - nie auf einen Wert prüfen. */
 export type ListColumn = {

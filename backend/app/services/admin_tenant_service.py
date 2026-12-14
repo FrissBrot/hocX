@@ -907,6 +907,10 @@ class AdminTenantService:
 
         # Jeder Mandant startet mit einem Standard-Brand-Profil (Document Studio).
         brand_service.ensure_default_brand(db, tenant.id)
+        # System-Liste «Funktionen» (1.17, P3): jede Organisation hat genau eine, ohne Knopf
+        from app.services import list_profile_service
+
+        list_profile_service.ensure_function_list(db, tenant.id)
         db.commit()
         # Every new tenant starts with a default Abgabe link (preselected for new Abgaben).
         submission_link_service.create_default_link(db, tenant.id)

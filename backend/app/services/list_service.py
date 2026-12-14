@@ -21,7 +21,7 @@ from app.schemas.list_definition import (
     ListEntryRead,
     ListEntryUpdate,
 )
-from app.services import circle_source_service, field_values, list_columns, public_id_service
+from app.services import circle_source_service, field_values, list_columns, list_profile_service, public_id_service
 
 
 class RequiredMissingError(field_values.FieldValueError):
@@ -202,6 +202,8 @@ class ListService:
                 ],
                 "label_column_id": role(definition.label_column_id),
                 "responsible_column_id": role(definition.responsible_column_id),
+                # Profil aus Listen und Funktions-Liste (1.17, P3)
+                **list_profile_service.read_fields(definition),
             }
         )
 
@@ -340,9 +342,25 @@ class ListService:
             if column.value_type not in allowed:
                 raise ValueError("List column type does not fit the role")
             values[role] = column.id
+        # Funktions-Liste: Kernrollen bleiben (409); Profil-Einstellungen prüfen und setzen (1.17, P3)
+        list_profile_service.guard_roles(definition, values)
+        profile_keys = {"show_in_profile", "profile_label", "profile_person_columns", "since_column_id"}
+        profile_touched = bool(profile_keys & set(values)) or "label_column_id" in values or "responsible_column_id" in values
+        enabled = list_profile_service.apply_settings(definition, values)
+        for role in ("label_column_id", "responsible_column_id"):
+            if role in values:
+                setattr(definition, role, values[role])
+        list_profile_service.check_ready(definition)
+        updated = self.repository.update_definition(db, definition, values) if values else definition
         if not values:
-            return self._definition_read(definition, db=db)
-        updated = self.repository.update_definition(db, definition, values)
+            db.commit()
+        if profile_touched and updated.show_in_profile:
+            if enabled:
+                # Erstabgleich beim Einschalten: laufende Zuweisungen «seit unbekannt» (ausser «Seit» gefüllt)
+                list_profile_service.sync_definition(db, updated, initial=True)
+                db.commit()
+            else:
+                list_profile_service.after_list_change(db, updated)
         return self._definition_read(updated, db=db)
 
     # ── Spalten ────────────────────────────────────────────────────────────────────────────
@@ -393,6 +411,8 @@ class ListService:
         if type_changed:
             # Ein Typwechsel leert die Werte: nicht an einer Spalte, die Kreis-Mitglieder bestimmt (409)
             circle_source_service.ensure_column_unbound(db, definition, column)
+            # ... und nicht an einer Kernspalte der Funktions-Liste (1.17, P3)
+            list_profile_service.guard_column(definition, column)
             # Rollen, deren Typ nicht mehr passt, entfallen
             if definition.label_column_id == column.id and values["value_type"] not in list_columns.LABEL_TYPES:
                 definition.label_column_id = None
@@ -454,6 +474,7 @@ class ListService:
         if len(definition.columns) <= 1:
             raise ValueError("A list needs at least one column")
         circle_source_service.ensure_column_unbound(db, definition, column)
+        list_profile_service.guard_column(definition, column)
         self.repository.delete_column(db, definition, column)
         return self._definition_read(definition, db=db)
 
@@ -470,6 +491,8 @@ class ListService:
             return False
         # Gebundene Liste: nie stilles «kein Kreis» (409; zusätzlich Fremdschlüssel in der Datenbank)
         circle_source_service.ensure_list_unbound(db, definition)
+        # Funktions-Liste: nie löschbar (409, 1.17 P3)
+        list_profile_service.guard_delete(definition)
         self.repository.delete_definition(db, definition)
         return True
 
