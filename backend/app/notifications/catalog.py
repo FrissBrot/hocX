@@ -189,6 +189,9 @@ KINDS: dict[str, Kind] = {
     "circle.members_changed": Kind("circle.members_changed", "circle_changes", "circle.members_changed", mail=False),
     # Protokoll nicht mehr veröffentlicht (Inhalt über «öffentlich», services/publication.py)
     "protocol.unpublished": Kind("protocol.unpublished", "publication", "protocol.unpublished", mail=False),
+    # Nächtliche Prüfung (1.17, K9-O1): Dateien/Alben zurückgezogen, deren Zusammenhang nicht mehr
+    # «öffentlich» ist - nur die Zahl, gebündelt je Person
+    "publication.withdrawn": Kind("publication.withdrawn", "publication", "publication.withdrawn", mail=False),
 }
 
 # Kanäle je Kategorie (Einstellungen «In hocX» / «E-Mail»): verfügbar, wenn mindestens eine Art der

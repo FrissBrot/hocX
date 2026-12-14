@@ -86,7 +86,7 @@
         },
         "publication": {
           "label": "Publier",
-          "hint": "Lorsque hocX retire une de tes publications parce que le contenu d’un procès-verbal ne peut plus être public. Uniquement dans hocX."
+          "hint": "Lorsque hocX retire une de tes publications parce que le contenu d’un procès-verbal ou le contexte d’un fichier ne peut plus être public. Uniquement dans hocX."
         }
       },
       "securityNote": "Les avis de sécurité (mot de passe ou second facteur modifié, connexions suspectes, nombreuses tentatives échouées) et les liens de réinitialisation du mot de passe te sont toujours envoyés par e-mail. Les membres sans accès ne reçoivent pas de notifications dans hocX. Ce qui figure déjà comme tâche sur l’aperçu n’apparaît pas en plus.",

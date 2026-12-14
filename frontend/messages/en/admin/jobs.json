@@ -407,6 +407,10 @@
       "event_attendance_sync": {
         "title": "Update event attendance lists",
         "description": "Every 15 minutes: updates the lists of open events with attendance (circles, roles, joins and leaves, defaults). Read-only views already show new invitees until then."
+      },
+      "publication_consistency": {
+        "title": "Check of publications",
+        "description": "Checks all publications once a day and withdraws whatever may no longer be “public” (e.g. fines added after closing, a file’s context raised to a higher level). Notifies the person who published it."
       }
     },
     "kpis": {
