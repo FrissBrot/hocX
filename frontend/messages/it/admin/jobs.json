@@ -407,6 +407,10 @@
       "event_attendance_sync": {
         "title": "Aggiornare le presenze agli appuntamenti",
         "description": "Ogni 15 minuti: aggiorna le liste degli appuntamenti aperti con presenze (cerchie, ruoli, entrate e uscite, valori predefiniti). Le viste in lettura mostrano già i nuovi invitati."
+      },
+      "publication_consistency": {
+        "title": "Controllo delle pubblicazioni",
+        "description": "Controlla ogni giorno tutte le pubblicazioni e ritira ciò che non può più essere «pubblico» (p. es. multe aggiunte dopo la chiusura, contesto di un file classificato più in alto). Lo segnala alla persona che ha pubblicato."
       }
     },
     "kpis": {

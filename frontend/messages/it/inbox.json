@@ -264,6 +264,10 @@
     "confidential": {
       "title": "Nuova notifica (confidenziale)",
       "sub": "Contenuto confidenziale – aprilo per vedere i dettagli."
+    },
+    "publication_withdrawn": {
+      "title": "Pubblicazione di file o album ritirata",
+      "sub": "Per file o album un contesto non è più «pubblico» (p. es. un verbale o un incarico è stato classificato più in alto)."
     }
   }
 }

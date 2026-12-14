@@ -228,3 +228,16 @@
   .linked-list-table th, .linked-list-table td { padding: var(--space-2) var(--space-3); }
   .linked-list-label { width: 38%; }
 }
+
+/* Feldtypen und Pflicht (1.17, L2): Zahl mit Einheit, Ja/Nein, «fehlt», Summenzeile */
+.structured-list-number { display: flex; align-items: center; gap: var(--space-1); }
+.structured-list-number input { flex: 1 1 auto; min-width: 0; }
+.structured-list-table .structured-list-date { min-width: 152px; }
+.structured-list-table .structured-list-choice { min-width: 140px; }
+.structured-list-unit { color: var(--muted); font-size: var(--text-sm); white-space: nowrap; }
+.structured-list-table .structured-list-check, .list-manager-content .structured-list-table .structured-list-check { width: 18px; min-height: 0; height: 18px; padding: 0; accent-color: var(--accent); }
+.list-required-mark { margin-left: 2px; color: var(--warning-fg); font-weight: 700; }
+.structured-list-table td.list-cell-missing { box-shadow: inset 3px 0 0 var(--warning); }
+.structured-list-table td.list-cell-missing .badge { margin-top: var(--space-1); }
+.structured-list-new-hint td { color: var(--warning-fg); font-size: var(--text-sm); }
+.structured-list-totals td { border-top: 2px solid var(--border-strong); font-weight: 600; }

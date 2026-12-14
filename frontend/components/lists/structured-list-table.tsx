@@ -9,6 +9,19 @@ import { useTranslations } from "next-intl";
 import { hasPersonColumn, labelColumnOf, responsibleColumnOf } from "@/lib/lists/list-display";
 import { ListValueTypeIcon } from "@/components/lists/list-value-type-icon";
 import { Badge } from "@/components/ui/badge";
+import { useFieldEditors } from "@/components/lists/use-field-editors";
+import {
+  compareTyped,
+  displayText,
+  FieldLike,
+  formatFieldNumber,
+  hasTypedSort,
+  isEmptyValue,
+  isSummable,
+  missingRequired,
+  numberText,
+  totalOf,
+} from "@/lib/fields/field-values";
 import { FilterTabs } from "@/components/ui/filter-tabs";
 import { SearchInput } from "@/components/ui/search-input";
 import { localDateToday } from "@/lib/utils/participant-membership";
@@ -53,6 +66,8 @@ type StructuredListTableProps = {
   masterList?: boolean;
   /** Nur die Anzeige filtern; neue Zeilen bleiben hinter dem vollständigen Bestand. */
   visibleEntryIds?: string[];
+  /** /lists (1.17): Fusszeile mit der Summe je Zahlspalte über die sichtbaren Einträge. */
+  showTotals?: boolean;
   /** Protokoll-Darstellung eines mit einer Stammliste verknüpften Tabellenblocks: Zeilen
    * kommen fix aus der Liste, zugeteilte Personen als Chips, Besetzungsgrad oben.
    * `highlightEmpty` kommt aus der Block-Konfiguration im Template. Gilt nur ohne Gruppierung. */
@@ -92,20 +107,33 @@ function compareIsoDate(left: string | null | undefined, right: string | null | 
   return left.localeCompare(right);
 }
 
-function emptyValueForType(valueType: StructuredListValueType): StructuredListValue {
-  switch (valueType) {
+function emptyValueForType(field: FieldLike): StructuredListValue {
+  switch (field.value_type) {
     case "participant":
       return { participant_id: null };
     case "participants":
       return { participant_ids: [] };
     case "event":
       return { event_id: null };
+    case "number":
+      return { number_value: null };
+    case "date":
+      return { date_value: null };
+    case "choice":
+      return { option_id: null };
+    case "boolean":
+      return { bool_value: false };
     default:
       return { text_value: "" };
   }
 }
 
-function normalizeValueForType(valueType: StructuredListValueType, rawValue: StructuredListValue): StructuredListValue {
+function normalizeValueForType(field: FieldLike, rawValue: StructuredListValue): StructuredListValue {
+  const valueType = field.value_type;
+  if (valueType === "number") return { number_value: numberText(rawValue) };
+  if (valueType === "date") return { date_value: typeof rawValue.date_value === "string" && rawValue.date_value ? rawValue.date_value : null };
+  if (valueType === "choice") return { option_id: typeof rawValue.option_id === "string" && rawValue.option_id ? rawValue.option_id : null };
+  if (valueType === "boolean") return { bool_value: rawValue.bool_value === true };
   if (valueType === "participant") {
     const participantId = typeof rawValue.participant_id === "string" && rawValue.participant_id ? rawValue.participant_id : null;
     return { participant_id: participantId };
@@ -127,30 +155,24 @@ function valuesEqual(left: StructuredListValue | undefined, right: StructuredLis
   return JSON.stringify(left ?? {}) === JSON.stringify(right ?? {});
 }
 
-function hasValueContent(valueType: StructuredListValueType, rawValue: StructuredListValue) {
-  const value = normalizeValueForType(valueType, rawValue);
-  if (valueType === "participant") {
-    return value.participant_id != null;
-  }
-  if (valueType === "participants") {
-    return Array.isArray(value.participant_ids) && value.participant_ids.length > 0;
-  }
-  if (valueType === "event") {
-    return value.event_id != null;
-  }
-  return String(value.text_value ?? "").trim().length > 0;
+function hasValueContent(field: FieldLike, rawValue: StructuredListValue) {
+  return !isEmptyValue(field, normalizeValueForType(field, rawValue));
 }
 
 type TFunc = (key: string, values?: Record<string, string | number | Date>) => string;
 
 function valueSummary(
-  valueType: StructuredListValueType,
+  field: FieldLike,
   rawValue: StructuredListValue,
   participants: ParticipantSummary[],
   events: EventSummary[],
   t: TFunc
 ) {
-  const value = normalizeValueForType(valueType, rawValue);
+  const valueType = field.value_type;
+  if (valueType !== "text" && valueType !== "participant" && valueType !== "participants" && valueType !== "event") {
+    return displayText(field, rawValue, { yes: t("yes") }) || "—";
+  }
+  const value = normalizeValueForType(field, rawValue);
   if (valueType === "participant") {
     const participant = participants.find((item) => item.id === value.participant_id);
     return typeof rawValue.participant_name === "string" ? rawValue.participant_name : participant?.display_name ?? "—";
@@ -177,16 +199,22 @@ function valueSummary(
 }
 
 function createNewRowDraft(definition: StructuredListDefinition): ListValues {
-  return Object.fromEntries(definition.columns.map((column) => [column.id, emptyValueForType(column.value_type)]));
+  return Object.fromEntries(definition.columns.map((column) => [column.id, emptyValueForType(column)]));
 }
 
+/** Text für Suche, Filter «enthält» und Gruppenschlüssel (Sortierung der neuen Typen: compareTyped). */
 function valueSortText(
-  valueType: StructuredListValueType,
+  field: FieldLike,
   rawValue: StructuredListValue,
   participants: ParticipantSummary[],
-  events: EventSummary[]
+  events: EventSummary[],
+  yes = "✓"
 ) {
-  const value = normalizeValueForType(valueType, rawValue);
+  const valueType = field.value_type;
+  if (valueType !== "text" && valueType !== "participant" && valueType !== "participants" && valueType !== "event") {
+    return displayText(field, rawValue, { yes });
+  }
+  const value = normalizeValueForType(field, rawValue);
   if (valueType === "participant") {
     const participant = participants.find((item) => item.id === value.participant_id);
     return typeof rawValue.participant_name === "string" ? rawValue.participant_name : participant?.display_name ?? "";
@@ -222,6 +250,7 @@ export function StructuredListTable({
   fullWidth = false,
   masterList = false,
   visibleEntryIds,
+  showTotals = false,
   protocolView,
   highlightEmptyCells = false,
   rowFilter = null,
@@ -252,10 +281,13 @@ export function StructuredListTable({
     () => [...availableEvents].sort((left, right) => compareIsoDate(left.event_date, right.event_date)),
     [availableEvents]
   );
+  // Spalten je Key: Typ, Einstellungen (Zahl, Auswahl) und Pflicht für Anzeige und Editoren
   const columnTypes = useMemo(
-    () => Object.fromEntries(definition.columns.map((column) => [column.id, column.value_type])) as Record<string, StructuredListValueType>,
+    () => Object.fromEntries(definition.columns.map((column) => [column.id, column])) as Record<string, ListColumn>,
     [definition.columns]
   );
+  const FieldEditors = useFieldEditors(definition.columns.some((column) => hasTypedSort(column.value_type)));
+  const fieldOf = (key: StructuredListColumnKey): ListColumn | FieldLike => columnTypes[key] ?? { value_type: "text" };
   // Angezeigte Spalten: Auswahl des Blocks (unbekannte Keys fallen weg), sonst alle der Liste
   const columns: ListColumn[] = useMemo(() => {
     const ordered = [...definition.columns].sort((left, right) => left.sort_index - right.sort_index);
@@ -310,7 +342,7 @@ export function StructuredListTable({
   }
 
   function hasNewRowContent(nextDraft: ListValues) {
-    return definition.columns.some((column) => hasValueContent(column.value_type, nextDraft[column.id] ?? {}));
+    return definition.columns.some((column) => hasValueContent(column, nextDraft[column.id] ?? {}));
   }
 
   function queueRowSave(entryId: string, payload: ListValues) {
@@ -327,7 +359,7 @@ export function StructuredListTable({
     }
     rowTimers.current[entryId] = window.setTimeout(async () => {
       const saved = await onUpdateEntry(entryId, {
-        values: Object.fromEntries(Object.entries(nextDraft).map(([key, value]) => [key, normalizeValueForType(columnTypes[key] ?? "text", value)])),
+        values: Object.fromEntries(Object.entries(nextDraft).map(([key, value]) => [key, normalizeValueForType(fieldOf(key), value)])),
       });
       if (saved) {
         setEntryDrafts((current) => {
@@ -357,7 +389,8 @@ export function StructuredListTable({
       window.clearTimeout(newRowTimer.current);
       newRowTimer.current = null;
     }
-    if (!hasNewRowContent(nextDraft)) {
+    // Pflicht (1.17, Entscheid F2): neue Zeile erst speichern, wenn alle Pflichtfelder gefüllt sind
+    if (!hasNewRowContent(nextDraft) || missingRequired(definition.columns, nextDraft).length) {
       return;
     }
     newRowTimer.current = window.setTimeout(async () => {
@@ -366,8 +399,8 @@ export function StructuredListTable({
         sort_index: nextSortIndex(),
         values: Object.fromEntries(
           definition.columns
-            .map((column) => [column.id, normalizeValueForType(column.value_type, nextDraft[column.id] ?? {})] as const)
-            .filter(([key, value]) => hasValueContent(columnTypes[key], value))
+            .map((column) => [column.id, normalizeValueForType(column, nextDraft[column.id] ?? {})] as const)
+            .filter(([key, value]) => hasValueContent(fieldOf(key), value))
         ),
       });
       setCreatingNewRow(false);
@@ -388,11 +421,11 @@ export function StructuredListTable({
   function rowValue(entry: StructuredListEntry, columnKey: StructuredListColumnKey) {
     const rawValue = (entryDrafts[entry.id] ?? {})[columnKey] ?? (entry.values ?? {})[columnKey] ?? {};
     // Eingefrorene Namen für Anzeige/Sortierung erhalten; Schreibwerte werden separat normalisiert.
-    return { ...rawValue, ...normalizeValueForType(columnTypes[columnKey] ?? "text", rawValue) };
+    return { ...rawValue, ...normalizeValueForType(fieldOf(columnKey), rawValue) };
   }
 
-  function displayColumnType(columnKey: StructuredListColumnKey): StructuredListValueType {
-    return columnTypes[columnKey] ?? "text";
+  function displayColumnType(columnKey: StructuredListColumnKey): FieldLike {
+    return fieldOf(columnKey);
   }
 
   function entryDisplayText(entry: StructuredListEntry, columnKey: StructuredListColumnKey) {
@@ -400,7 +433,19 @@ export function StructuredListTable({
   }
 
   function entrySortText(entry: StructuredListEntry, columnKey: StructuredListColumnKey) {
-    return valueSortText(displayColumnType(columnKey), rowValue(entry, columnKey), participantNames, sortedEvents);
+    return valueSortText(displayColumnType(columnKey), rowValue(entry, columnKey), participantNames, sortedEvents, t("yes"));
+  }
+
+  /** Typisiert vergleichen (Zahl, Datum, Auswahl, Ja/Nein); leere Werte immer zuletzt. */
+  function compareTypedEntries(left: StructuredListEntry, right: StructuredListEntry, columnKey: StructuredListColumnKey, direction: "asc" | "desc") {
+    const field = fieldOf(columnKey);
+    const leftValue = rowValue(left, columnKey);
+    const rightValue = rowValue(right, columnKey);
+    const leftEmpty = field.value_type !== "boolean" && isEmptyValue(field, leftValue);
+    const rightEmpty = field.value_type !== "boolean" && isEmptyValue(field, rightValue);
+    if (leftEmpty || rightEmpty) return leftEmpty === rightEmpty ? 0 : leftEmpty ? 1 : -1;
+    const compared = compareTyped(field, leftValue, rightValue) ?? 0;
+    return direction === "desc" ? -compared : compared;
   }
 
   function openParticipantPicker(
@@ -446,11 +491,12 @@ export function StructuredListTable({
     return t("departedParticipant", { date: formatDate(participant.left_at) });
   }
 
-  function renderValueSummary(valueType: StructuredListValueType, value: StructuredListValue) {
+  function renderValueSummary(field: FieldLike, value: StructuredListValue) {
+    const valueType = field.value_type;
     const ids = valueType === "participant" ? [value.participant_id]
       : valueType === "participants" && Array.isArray(value.participant_ids) ? value.participant_ids : [];
     if (!ids.some((id) => departedParticipant(id))) {
-      return valueSummary(valueType, value, participantNames, sortedEvents, t);
+      return valueSummary(field, value, participantNames, sortedEvents, t);
     }
     return ids.map((id, index) => {
       const participant = participantNames.find((item) => item.id === id);
@@ -468,10 +514,21 @@ export function StructuredListTable({
   function renderEditableCell(
     entryId: string | null,
     columnKey: StructuredListColumnKey,
-    valueType: StructuredListValueType,
+    field: FieldLike & { title?: string },
     value: StructuredListValue,
     options: { isNewRow: boolean; disabled?: boolean }
   ) {
+    const valueType = field.value_type;
+    const saveValue = (nextValue: StructuredListValue) => {
+      if (options.isNewRow) patchNewRow({ [columnKey]: nextValue });
+      else if (entryId) queueRowSave(entryId, { [columnKey]: nextValue });
+    };
+    // Neue Feldtypen (1.17): Zahl nach Schweizer Format, Datum über DateInput, Auswahl, Ja/Nein
+    if (valueType === "number" || valueType === "date" || valueType === "choice" || valueType === "boolean") {
+      // Editoren der neuen Typen laden nach (Budget); bis dahin steht der Wert als Text da
+      if (!FieldEditors) return <span className="num">{valueSummary(field, value, participantNames, sortedEvents, t)}</span>;
+      return <FieldEditors.FieldCellEditor field={field} value={value} disabled={options.disabled} onSave={saveValue} />;
+    }
     if (valueType === "participant") {
       const departed = departedParticipant(value.participant_id);
       if (masterList) {
@@ -561,7 +618,7 @@ export function StructuredListTable({
           disabled={options.disabled}
           onClick={() => openParticipantPicker(columnKey, value, { entryId: entryId ?? undefined, isNewRow: options.isNewRow })}
         >
-          {renderValueSummary(valueType, value)}
+          {renderValueSummary(field, value)}
         </button>
       );
     }
@@ -630,7 +687,10 @@ export function StructuredListTable({
       .filter((entry) => !visibleEntryIds || visibleEntryIds.includes(entry.id))
       .filter((entry) => !filterText || !filterColumn || entrySortText(entry, filterColumn).toLowerCase().includes(filterText))
       .sort((left, right) => {
-      if (activeSortBy) {
+      if (activeSortBy && hasTypedSort(fieldOf(activeSortBy).value_type)) {
+        const compared = compareTypedEntries(left, right, activeSortBy, sortDirection);
+        if (compared !== 0) return compared;
+      } else if (activeSortBy) {
         const leftText = entrySortText(left, activeSortBy).trim();
         const rightText = entrySortText(right, activeSortBy).trim();
         if (leftText && rightText) {
@@ -727,8 +787,9 @@ export function StructuredListTable({
     // Spalte (lib/lists/list-display.ts). Ohne Personen-Spalte gibt es keine Zuordnung (1.13).
     const assignmentKey = responsibleColumnOf(definition.columns, definition.responsible_column_id)?.id ?? "";
     const labelKey = labelColumnOf(definition.columns, definition.label_column_id, assignmentKey)?.id ?? assignmentKey;
-    const assignmentType = displayColumnType(assignmentKey);
-    const labelType = displayColumnType(labelKey);
+    const assignmentField = displayColumnType(assignmentKey);
+    const assignmentType = assignmentField.value_type;
+    const labelField = displayColumnType(labelKey);
     const extraColumns = columns.filter((column) => column.id !== assignmentKey && column.id !== labelKey);
     const titleOf = (key: string) => definition.columns.find((column) => column.id === key)?.title ?? "";
     const highlightEmpty = !!protocolView?.highlightEmpty;
@@ -736,7 +797,7 @@ export function StructuredListTable({
     const rows = sortedEntries.map((entry) => {
       const tracked = entryTrackedStatusById?.[entry.id];
       const removed = tracked?.status === "removed";
-      return { entry, tracked, removed, filled: !removed && hasValueContent(assignmentType, rowValue(entry, assignmentKey)) };
+      return { entry, tracked, removed, filled: !removed && hasValueContent(assignmentField, rowValue(entry, assignmentKey)) };
     });
     const activeRows = rows.filter((row) => !row.removed);
     const filledCount = activeRows.filter((row) => row.filled).length;
@@ -752,12 +813,16 @@ export function StructuredListTable({
     const activeProtocolSort = protocolSort && searchKeys.includes(protocolSort.column) ? protocolSort : null;
     // Textspalten, in denen alle Werte Zahlen sind, rechtsbündig (Entwurf)
     const numericColumns = new Set(extraColumns.filter((column) => {
+      if (column.value_type === "number") return true;
       if (column.value_type !== "text") return false;
       const values = rows.map((row) => entrySortText(row.entry, column.id).trim()).filter(Boolean);
       return values.length > 0 && values.every((value) => /^-?\d+(?:[.,']\d+)*$/.test(value));
     }).map((column) => column.id));
     const visibleRows = activeProtocolSort
       ? [...filteredRows].sort((left, right) => {
+          if (hasTypedSort(fieldOf(activeProtocolSort.column).value_type)) {
+            return compareTypedEntries(left.entry, right.entry, activeProtocolSort.column, activeProtocolSort.direction);
+          }
           const leftText = entrySortText(left.entry, activeProtocolSort.column).trim();
           const rightText = entrySortText(right.entry, activeProtocolSort.column).trim();
           // Leere Werte immer zuletzt, gleiche Werte in der bisherigen Reihenfolge
@@ -867,12 +932,12 @@ export function StructuredListTable({
         <>
           {changed && (
             <div className="tracked-before-caption tracked-strike">
-              {valueSummary(assignmentType, row.tracked?.before?.[assignmentKey] ?? {}, participantNames, sortedEvents, t)}
+              {valueSummary(assignmentField, row.tracked?.before?.[assignmentKey] ?? {}, participantNames, sortedEvents, t)}
             </div>
           )}
           {editable && !row.removed
-            ? renderEditableCell(row.entry.id, assignmentKey, assignmentType, value, { isNewRow: false })
-            : <span className={row.removed ? "tracked-strike" : undefined}>{renderValueSummary(assignmentType, value)}</span>}
+            ? renderEditableCell(row.entry.id, assignmentKey, assignmentField, value, { isNewRow: false })
+            : <span className={row.removed ? "tracked-strike" : undefined}>{renderValueSummary(assignmentField, value)}</span>}
         </>
       );
     }
@@ -949,18 +1014,18 @@ export function StructuredListTable({
                       <span className={row.removed ? "tracked-strike" : undefined}>
                         {labelChanged && (
                           <span className="tracked-before-caption tracked-strike linked-list-label-before">
-                            {valueSummary(labelType, row.tracked?.before?.[labelKey] ?? {}, participantNames, sortedEvents, t)}
+                            {valueSummary(labelField, row.tracked?.before?.[labelKey] ?? {}, participantNames, sortedEvents, t)}
                           </span>
                         )}
-                        {renderValueSummary(labelType, labelValue)}
+                        {renderValueSummary(labelField, labelValue)}
                       </span>
                       {statusPill ? <span className="linked-list-status">{statusPill}</span> : null}
                     </td>
                     {extraColumns.map((column) => (
                       <td key={column.id} className={numericColumns.has(column.id) ? "linked-list-num" : undefined}>
                         {editable && !row.removed
-                          ? renderEditableCell(row.entry.id, column.id, column.value_type, rowValue(row.entry, column.id), { isNewRow: false })
-                          : <span className={row.removed ? "tracked-strike" : undefined}>{renderValueSummary(column.value_type, rowValue(row.entry, column.id))}</span>}
+                          ? renderEditableCell(row.entry.id, column.id, column, rowValue(row.entry, column.id), { isNewRow: false })
+                          : <span className={row.removed ? "tracked-strike" : undefined}>{renderValueSummary(column, rowValue(row.entry, column.id))}</span>}
                       </td>
                     ))}
                     <td>{isPersonType(assignmentType) ? renderPeople(row) : renderOtherValue(row)}</td>
@@ -985,7 +1050,7 @@ export function StructuredListTable({
                               onChange={(ids) => saveAssignment(row.entry.id, currentIds, ids)}
                               triggerLabel={t("protocol.addPerson")}
                               className="linked-list-add-person"
-                              triggerProps={{ "aria-label": t("protocol.addPersonTo", { row: valueSortText(labelType, labelValue, participantNames, sortedEvents) }) }}
+                              triggerProps={{ "aria-label": t("protocol.addPersonTo", { row: valueSortText(labelField, labelValue, participantNames, sortedEvents) }) }}
                             />
                             );
                           })()}
@@ -1016,6 +1081,20 @@ export function StructuredListTable({
       </div>
     );
   }
+
+  const newRowMissing = showNewRow ? missingRequired(definition.columns, newRowDraft) : [];
+  // Summe je Zahlspalte über die sichtbaren Einträge (Entscheid F4: in /lists immer)
+  const summable = showTotals && !activeGroupBy ? columns.filter((column) => isSummable(column.value_type)) : [];
+  const totalsRow = summable.length && sortedEntries.length ? (
+    <tr className="structured-list-totals">
+      {columns.map((column, index) => {
+        const sum = isSummable(column.value_type) ? totalOf(column, sortedEntries.map((entry) => rowValue(entry, column.id))) : null;
+        if (sum) return <td key={column.id} className="num num-end">{formatFieldNumber(column, sum.total)}</td>;
+        return <td key={column.id}>{index === 0 ? t("sumLabel", { count: sortedEntries.length }) : null}</td>;
+      })}
+      {editable ? <td /> : null}
+    </tr>
+  ) : null;
 
   // Zuordnung nur mit Personen-Spalte; sonst (z. B. Materialliste) immer die Tabelle
   if (protocolView && !activeGroupBy && hasPersonColumn(definition.columns)) {
@@ -1049,21 +1128,32 @@ export function StructuredListTable({
         <table className={`data-table structured-list-table${heading ? " data-table-lg" : " event-table event-table-compact"}${columns.length > 3 ? " structured-list-wide" : ""}`} style={fullWidth ? { width: "100%" } : undefined}>
           <thead>
             <tr>
-              {columns.map((column) => (
-                <th
-                  key={column.id}
-                  onClick={onHeaderSort ? () => onHeaderSort(column.id) : undefined}
-                  className={onHeaderSort ? "structured-list-sortable" : undefined}
-                >
-                  {column.title}
-                  {masterList && <span className="list-manager-column-type"><ListValueTypeIcon type={column.value_type} />{listT(`valueTypes.${column.value_type}`)}</span>}
-                  {onHeaderSort && (
-                    <span className={`structured-list-sort-mark${activeSortBy === column.id ? " structured-list-sort-mark-active" : ""}`} aria-hidden="true">
-                      {activeSortBy === column.id ? (sortDirection === "asc" ? "↑" : "↓") : "↕"}
-                    </span>
-                  )}
-                </th>
-              ))}
+              {columns.map((column) => {
+                const sorted = activeSortBy === column.id ? sortDirection : null;
+                const title = (
+                  <>
+                    {column.title}
+                    {column.is_required ? <span className="list-required-mark" title={t("requiredMark")}>*<span className="visually-hidden"> {t("requiredMark")}</span></span> : null}
+                  </>
+                );
+                return (
+                  <th
+                    key={column.id}
+                    className={isSummable(column.value_type) ? "num-end" : undefined}
+                    aria-sort={sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : undefined}
+                  >
+                    {onHeaderSort ? (
+                      <button type="button" className={`linked-list-sort${sorted ? " linked-list-sort-active" : ""}`} onClick={() => onHeaderSort(column.id)}>
+                        <span>{title}</span>
+                        <span className={`structured-list-sort-mark${sorted ? " structured-list-sort-mark-active" : ""}`} aria-hidden="true">
+                          {sorted ? (sorted === "asc" ? "↑" : "↓") : "↕"}
+                        </span>
+                      </button>
+                    ) : title}
+                    {masterList && <span className="list-manager-column-type"><ListValueTypeIcon type={column.value_type} />{listT(`valueTypes.${column.value_type}`)}</span>}
+                  </th>
+                );
+              })}
               {editable ? (
                 <th className="event-column-actions" aria-label={t("actionsLabel")}>
                   {heading && !masterList ? t("actionsLabel") : null}
@@ -1090,8 +1180,8 @@ export function StructuredListTable({
             {showNewRow ? (
               <tr className="event-row-new">
                 {columns.map((column) => (
-                  <td key={column.id}>
-                    {renderEditableCell(null, column.id, column.value_type, newRowDraft[column.id] ?? emptyValueForType(column.value_type), {
+                  <td key={column.id} className={newRowMissing.some((missing) => missing.id === column.id) ? "list-cell-missing" : undefined}>
+                    {renderEditableCell(null, column.id, column, newRowDraft[column.id] ?? emptyValueForType(column), {
                       isNewRow: true,
                       disabled: creatingNewRow,
                     })}
@@ -1113,6 +1203,13 @@ export function StructuredListTable({
                     </div>
                   </td>
                 ) : null}
+              </tr>
+            ) : null}
+            {showNewRow && newRowMissing.length && hasNewRowContent(newRowDraft) ? (
+              <tr className="structured-list-new-hint">
+                <td colSpan={columns.length + (editable ? 1 : 0)} role="status">
+                  {t("requiredHint", { titles: newRowMissing.map((column) => column.title).join(", ") })}
+                </td>
               </tr>
             ) : null}
             {sortedEntries.length ? (
@@ -1144,7 +1241,7 @@ export function StructuredListTable({
                           <tr key={entry.id} className="tracked-removed-row">
                             {columns.map((column, index) => (
                               <td key={column.id}>
-                                <span className="tracked-strike">{renderValueSummary(column.value_type, rowValue(entry, column.id))}</span>
+                                <span className="tracked-strike">{renderValueSummary(column, rowValue(entry, column.id))}</span>
                                 {index === columns.length - 1 && onAcceptTrackedEntry && (
                                   <TrackedChangeHideButton
                                     title={t("hideRemovedEntryTitle")}
@@ -1163,20 +1260,24 @@ export function StructuredListTable({
                             const value = rowValue(entry, column.id);
                             const changed = trackedInfo?.status === "changed" && !valuesEqual(value, trackedInfo.before?.[column.id]);
                             const added = trackedInfo?.status === "added";
+                            // Bestand mit leerem Pflichtfeld: markieren, nicht blockieren (Entscheid F2)
+                            const missing = Boolean(column.is_required) && column.value_type !== "boolean" && !hasValueContent(column, value);
+                            const cellClass = [changed || added ? "tracked-cell" : "", missing ? "list-cell-missing" : "", isSummable(column.value_type) ? "num num-end" : ""].filter(Boolean).join(" ");
                             return (
-                              <td key={column.id} className={changed || added ? "tracked-cell" : undefined}>
+                              <td key={column.id} className={cellClass || undefined}>
                                 {changed && (
                                   <div className="tracked-before-caption tracked-strike">
-                                    {valueSummary(column.value_type, trackedInfo?.before?.[column.id] ?? {}, participantNames, sortedEvents, t)}
+                                    {valueSummary(column, trackedInfo?.before?.[column.id] ?? {}, participantNames, sortedEvents, t)}
                                   </div>
                                 )}
                                 {editable
-                                  ? renderEditableCell(entry.id, column.id, column.value_type, value, { isNewRow: false })
+                                  ? renderEditableCell(entry.id, column.id, column, value, { isNewRow: false })
                                   : (changed || added
-                                      ? <span className="tracked-underline">{renderValueSummary(column.value_type, value)}</span>
-                                      : highlightEmptyCells && !hasValueContent(column.value_type, value)
+                                      ? <span className="tracked-underline">{renderValueSummary(column, value)}</span>
+                                      : highlightEmptyCells && !hasValueContent(column, value)
                                         ? <span className="linked-list-empty linked-list-empty-highlight">—</span>
-                                        : renderValueSummary(column.value_type, value))}
+                                        : renderValueSummary(column, value))}
+                                {missing ? <Badge variant="warning">{t("missing")}</Badge> : null}
                                 {(changed || added) && onAcceptTrackedEntry && (
                                   <TrackedChangeHideButton onAccept={() => onAcceptTrackedEntry(entry.id)} />
                                 )}
@@ -1212,7 +1313,10 @@ export function StructuredListTable({
               </tr>
             ) : null}
           </tbody>
-          {masterList && editable && allowCreate && <tfoot><tr><td colSpan={columns.length + 1}><button type="button" className="button-ghost list-manager-add-row" disabled={showNewRow || creatingNewRow} onClick={() => { setShowNewRow(true); setNewRowDraft(createNewRowDraft(definition)); }}>{listT("addEntry")}</button></td></tr></tfoot>}
+          {totalsRow || (masterList && editable && allowCreate) ? <tfoot>
+            {totalsRow}
+            {masterList && editable && allowCreate && <tr><td colSpan={columns.length + 1}><button type="button" className="button-ghost list-manager-add-row" disabled={showNewRow || creatingNewRow} onClick={() => { setShowNewRow(true); setNewRowDraft(createNewRowDraft(definition)); }}>{listT("addEntry")}</button></td></tr>}
+          </tfoot> : null}
         </table>
       </div>
 

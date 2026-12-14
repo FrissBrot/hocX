@@ -3,7 +3,8 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, literal, select, update
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Session
 
 from app.models import Event, ListColumn, ListDefinition, ListEntry, Participant
@@ -30,10 +31,21 @@ class RequiredMissingError(field_values.FieldValueError):
 
 
 class OptionInUseError(field_values.FieldValueError):
-    """Option einer Auswahl-Spalte soll wegfallen, ist aber noch gewählt. Der Dialog «leeren oder
-    umhängen» kommt mit der Oberfläche (L2/L4); bis dahin lehnt die API das ab (409)."""
+    """Option einer Auswahl-Spalte soll wegfallen, ist aber noch gewählt und der Aufruf sagt nicht,
+    was mit den Werten geschieht (``option_moves``). Antwort 409 nennt je Option die Anzahl
+    Einträge; die Oberfläche fragt dann «Werte leeren» oder «auf andere Option umhängen» (F6)."""
 
     code = "list_option_in_use"
+
+    def __init__(self, message: str, *, options: list[dict[str, Any]] | None = None) -> None:
+        super().__init__(message)
+        self.options = list(options or [])
+
+    def detail(self) -> dict[str, Any]:
+        result = super().detail()
+        if self.options:
+            result["options"] = self.options
+        return result
 
 
 def lock_linked_list_definitions(db: Session, list_ids, *, tenant_id: int | None) -> set[int]:
@@ -352,6 +364,7 @@ class ListService:
 
     def update_column(self, db: Session, definition: ListDefinition, column: ListColumn, payload: ListColumnUpdate) -> ListDefinitionRead:
         values = payload.model_dump(exclude_unset=True, exclude_none=True)
+        values.pop("option_moves", None)
         if "title" in values:
             values["title"] = values["title"].strip()
         type_changed = "value_type" in values and values["value_type"] != column.value_type
@@ -367,7 +380,10 @@ class ListService:
                 required = False
             settings = self._column_settings(new_type, config, required, previous=previous)
             if not type_changed and new_type == field_values.CHOICE:
-                self._ensure_options_unused(db, definition, column, field_values.removed_option_ids(previous, settings["config_json"]))
+                self._resolve_removed_options(
+                    db, definition, column, previous or {}, settings["config_json"], payload.option_moves or {},
+                    required=bool(settings.get("is_required", column.is_required)),
+                )
             if settings["config_json"] != (column.config_json or {}) or type_changed:
                 values["config_json"] = settings["config_json"]
             if "is_required" in settings and settings["is_required"] != bool(column.is_required):
@@ -383,16 +399,52 @@ class ListService:
         self.repository.update_column(db, definition, column, values, clear_values=type_changed)
         return self._definition_read(definition, db=db)
 
-    def _ensure_options_unused(self, db: Session, definition: ListDefinition, column: ListColumn, removed: set[str]) -> None:
-        """Wegfallende Optionen dürfen in keinem Eintrag gewählt sein (GIN-Index auf values_json)."""
+    def _option_usage(self, db: Session, definition: ListDefinition, column: ListColumn, option_id: str) -> int:
+        """Anzahl Einträge, in denen die Option gewählt ist (GIN-Index auf values_json)."""
+        return int(db.scalar(
+            select(func.count(ListEntry.id))
+            .where(ListEntry.list_definition_id == definition.id, ListEntry.values_json.contains({column.key: {"option_id": option_id}}))
+        ) or 0)
+
+    def _resolve_removed_options(
+        self, db: Session, definition: ListDefinition, column: ListColumn, previous: dict, current: dict,
+        moves: dict[str, str | None], *, required: bool,
+    ) -> None:
+        """Wegfallende Optionen (Entscheid F6): unbenutzte fallen still weg; benutzte brauchen einen
+        Eintrag in ``moves`` (Ziel-Option = umhängen, null = Werte leeren), sonst 409 mit Anzahl.
+        Eine Pflichtspalte lässt nur Umhängen zu. Läuft in derselben Transaktion wie die Spalte."""
+        removed = field_values.removed_option_ids(previous, current)
+        if set(moves) - removed:
+            raise field_values.FieldConfigError("Option moves must name removed options", code="list_option_move_invalid")
+        kept = {option["id"] for option in field_values.options_of(current)} - removed
+        labels = {option["id"]: option["label"] for option in field_values.options_of(previous)}
+        open_usages: list[dict[str, Any]] = []
+        planned: list[tuple[str, str | None]] = []
         for option_id in sorted(removed):
-            in_use = db.scalar(
-                select(ListEntry.id)
-                .where(ListEntry.list_definition_id == definition.id, ListEntry.values_json.contains({column.key: {"option_id": option_id}}))
-                .limit(1)
+            count = self._option_usage(db, definition, column, option_id)
+            if not count:
+                continue
+            if option_id not in moves:
+                open_usages.append({"id": option_id, "label": labels.get(option_id, ""), "count": count})
+                continue
+            target = moves[option_id]
+            if target is None and required:
+                raise field_values.FieldConfigError("A required column can only move values", code="list_option_move_required")
+            if target is not None and target not in kept:
+                raise field_values.FieldConfigError("Target option does not exist", code="list_option_move_invalid")
+            planned.append((option_id, target))
+        if open_usages:
+            raise OptionInUseError("Option is still in use", options=open_usages)
+        for option_id, target in planned:
+            chosen = ListEntry.values_json.contains({column.key: {"option_id": option_id}})
+            replacement = (
+                ListEntry.values_json - column.key if target is None
+                else ListEntry.values_json.op("||")(literal({column.key: {"option_id": target}}, type_=JSONB))
             )
-            if in_use is not None:
-                raise OptionInUseError("Option is still in use")
+            db.execute(
+                update(ListEntry).where(ListEntry.list_definition_id == definition.id, chosen)
+                .values(values_json=replacement).execution_options(synchronize_session=False)
+            )
 
     def delete_column(self, db: Session, definition: ListDefinition, column: ListColumn) -> ListDefinitionRead:
         if len(definition.columns) <= 1:

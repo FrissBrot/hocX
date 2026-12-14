@@ -13,21 +13,27 @@ import {
   MobileFab,
   MobileListRow,
   MobileSubHeader,
-  MobileSwitch,
 } from "@/components/mobile/mobile-ui";
 import { dateParts } from "@/components/mobile/mobile-utils";
-import { Modal } from "@/components/ui/modal";
 import { SearchInput } from "@/components/ui/search-input";
-import { SearchableSelect } from "@/components/ui/searchable-select";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
-import type { EventSummary, ParticipantSummary, StructuredListDefinition, StructuredListEntry, StructuredListValueType } from "@/types/api";
-import { Select } from "@/components/ui/select";
-import { ColumnFormState, columnsForForm, createListDefinition, isPersonType, ListSaveRequest, MAX_COLUMNS, newLocalId, updateListDefinition } from "@/lib/lists/save-list";
+import type { EventSummary, ParticipantSummary, StructuredListDefinition, StructuredListEntry } from "@/types/api";
+import { Badge } from "@/components/ui/badge";
+import {
+  displayText,
+  formatFieldNumber,
+  isEmptyValue,
+  isSummable,
+  missingRequired,
+  totalOf,
+} from "@/lib/fields/field-values";
+import type { ListColumn } from "@/types/api";
 
 type Value = Record<string, unknown>;
-const VALUE_TYPES: StructuredListValueType[] = ["text", "participant", "participants", "event"];
+// Formulare (Liste, Eintrag) erst beim Öffnen laden (Budget der Listen-Seite, 1.17)
+type SheetsModule = typeof import("@/components/mobile/areas/mobile-list-sheets");
 
 function orderedColumns(list: StructuredListDefinition) {
   return [...list.columns].sort((left, right) => left.sort_index - right.sort_index);
@@ -39,16 +45,12 @@ function labelColumnOf(list: StructuredListDefinition) {
   return columns.find((column) => column.id === list.label_column_id) ?? columns[0];
 }
 
-function emptyValue(type: StructuredListValueType): Value {
-  if (type === "participant") return { participant_id: null };
-  if (type === "participants") return { participant_ids: [] };
-  if (type === "event") return { event_id: null };
-  return { text_value: "" };
-}
-
 function useValueLabel(participants: ParticipantSummary[], events: EventSummary[]) {
   const locale = useLocale();
-  return (type: StructuredListValueType, value: Value): string => {
+  const t = useTranslations("lists");
+  return (column: ListColumn, value: Value): string => {
+    const type = column.value_type;
+    if (type === "number" || type === "date" || type === "choice" || type === "boolean") return displayText(column, value, { yes: t("table.yes") });
     if (type === "participant") return participants.find((item) => item.id === value.participant_id)?.display_name ?? "";
     if (type === "participants") {
       const ids = Array.isArray(value.participant_ids) ? (value.participant_ids as string[]) : [];
@@ -98,6 +100,17 @@ export function MobileLists({
   const [listActions, setListActions] = useState(false);
   const [entrySearch, setEntrySearch] = useState("");
   const openList = lists.find((list) => list.id === openListId) ?? null;
+  const [Sheets, setSheets] = useState<SheetsModule | null>(null);
+  useEffect(() => {
+    if ((!listForm && !entryForm) || Sheets) return;
+    let active = true;
+    void import("@/components/mobile/areas/mobile-list-sheets").then((loaded) => {
+      if (active) setSheets(loaded);
+    });
+    return () => {
+      active = false;
+    };
+  }, [listForm, entryForm, Sheets]);
 
   const visibleLists = lists.filter((list) => !search.trim() || list.name.toLowerCase().includes(search.trim().toLowerCase()));
   const listEntries = useMemo(() => {
@@ -108,7 +121,7 @@ export function MobileLists({
       .filter(
         (entry) =>
           !needle ||
-          orderedColumns(openList).map((column) => valueLabel(column.value_type, entry.values?.[column.id] ?? {})).join(" ").toLowerCase().includes(needle)
+          orderedColumns(openList).map((column) => valueLabel(column, entry.values?.[column.id] ?? {})).join(" ").toLowerCase().includes(needle)
       );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openList, entries, entrySearch]);
@@ -124,6 +137,14 @@ export function MobileLists({
       showToast(error instanceof Error ? error.message : t("toasts.listDeleteFailed"), "error");
     }
   }
+
+  // Summe je Zahlspalte über die sichtbaren Einträge (wie die Fusszeile am Desktop)
+  const totals = openList
+    ? orderedColumns(openList).filter((column) => isSummable(column.value_type)).map((column) => {
+        const sum = totalOf(column, listEntries.map((entry) => entry.values?.[column.id]));
+        return sum ? `${column.title} ${formatFieldNumber(column, sum.total)}` : "";
+      }).filter(Boolean)
+    : [];
 
   if (openList) {
     return (
@@ -148,10 +169,13 @@ export function MobileLists({
               {listEntries.map((entry) => {
                 // Karte: Bezeichnungs-Spalte als Titel, die übrigen Spalten darunter (Plan 6.2)
                 const titleColumn = labelColumnOf(openList);
-                const first = titleColumn ? valueLabel(titleColumn.value_type, entry.values?.[titleColumn.id] ?? {}) : "";
+                const first = titleColumn ? valueLabel(titleColumn, entry.values?.[titleColumn.id] ?? {}) : "";
                 const rest = orderedColumns(openList)
                   .filter((column) => column.id !== titleColumn?.id)
-                  .map((column) => valueLabel(column.value_type, entry.values?.[column.id] ?? {}))
+                  // Ja/Nein: angehakt als Spaltenname («Bezahlt»), sonst nichts
+                  .map((column) => (column.value_type === "boolean"
+                    ? (isEmptyValue(column, entry.values?.[column.id]) ? "" : column.title)
+                    : valueLabel(column, entry.values?.[column.id] ?? {})))
                   .filter(Boolean)
                   .join(" · ");
                 return (
@@ -165,6 +189,7 @@ export function MobileLists({
                         <span className="mobile-row-meta">{rest || t("table.noValue")}</span>
                       </span>
                     }
+                    trailing={missingRequired(openList.columns, entry.values ?? {}).length ? <Badge variant="warning">{t("table.missing")}</Badge> : undefined}
                   />
                 );
               })}
@@ -173,6 +198,13 @@ export function MobileLists({
         ) : (
           <MobileEmpty title={t("table.emptyMessage")} />
         )}
+        {totals.length ? (
+          <div className="mobile-section">
+            <p className="muted num">
+              {t("table.sumLabel", { count: listEntries.length })}: {totals.join(" · ")}
+            </p>
+          </div>
+        ) : null}
         <div className="mobile-section">
           <MobileDesktopHint text={tMobile("lists.historyHint")} email={session?.user?.email} />
         </div>
@@ -188,12 +220,12 @@ export function MobileLists({
             ]}
           />
         ) : null}
-        {listForm ? <ListFormSheet list={listForm === "new" ? null : listForm} onClose={() => setListForm(null)} onSaved={(saved) => {
+        {listForm && Sheets ? <Sheets.ListFormSheet list={listForm === "new" ? null : listForm} entries={entries[openList.id] ?? []} onClose={() => setListForm(null)} onSaved={(saved) => {
           setLists((current) => current.map((item) => (item.id === saved.id ? saved : item)));
           setListForm(null);
         }} /> : null}
-        {entryForm ? (
-          <EntrySheet
+        {entryForm && Sheets ? (
+          <Sheets.EntrySheet
             list={openList}
             entry={entryForm === "new" ? null : entryForm}
             participants={participants}
@@ -250,8 +282,8 @@ export function MobileLists({
         <MobileEmpty title={lists.length ? t("sidebar.empty") : t("emptyState.title")} hint={lists.length ? undefined : t("emptyState.description")} />
       )}
       <MobileFab label={tMobile("lists.fab")} onClick={() => setListForm("new")} />
-      {listForm ? (
-        <ListFormSheet
+      {listForm && Sheets ? (
+        <Sheets.ListFormSheet
           list={listForm === "new" ? null : listForm}
           onClose={() => setListForm(null)}
           onSaved={(saved, created) => {
@@ -263,295 +295,5 @@ export function MobileLists({
         />
       ) : null}
     </div>
-  );
-}
-
-function ListFormSheet({ list, onClose, onSaved }: { list: StructuredListDefinition | null; onClose: () => void; onSaved: (list: StructuredListDefinition, created: boolean) => void }) {
-  const t = useTranslations("lists");
-  const showToast = useToast();
-  const confirm = useConfirm();
-  const [form, setForm] = useState(() => ({
-    name: list?.name ?? "",
-    description: list?.description ?? "",
-    is_active: list?.is_active ?? true,
-    columns: list
-      ? columnsForForm(list)
-      : [
-          { localId: newLocalId(), title: t("defaultColumnOne"), value_type: "participant" as StructuredListValueType },
-          { localId: newLocalId(), title: t("defaultColumnTwo"), value_type: "text" as StructuredListValueType },
-        ],
-  }));
-  const [saving, setSaving] = useState(false);
-  const update = (patch: Partial<typeof form>) => setForm((current) => ({ ...current, ...patch }));
-  const updateColumn = (localId: string, patch: Partial<ColumnFormState>) =>
-    setForm((current) => ({ ...current, columns: current.columns.map((column) => (column.localId === localId ? { ...column, ...patch } : column)) }));
-  const valid = form.name.trim() && form.columns.length > 0 && form.columns.every((column) => column.title.trim());
-
-  async function save() {
-    if (!valid || saving) return;
-    setSaving(true);
-    // Rollen: bestehende behalten (auf dem Handy ohne eigene Auswahl), neue Listen wie am Desktop
-    const keep = (key: string | null | undefined, personRole: boolean) =>
-      form.columns.find((column) => column.id === key && isPersonType(column.value_type) === personRole)?.localId
-      ?? form.columns.find((column) => isPersonType(column.value_type) === personRole)?.localId ?? "";
-    const request: ListSaveRequest = {
-      name: form.name,
-      description: form.description,
-      is_active: form.is_active,
-      is_group_source: list?.is_group_source ?? false,
-      columns: form.columns,
-      labelColumn: keep(list?.label_column_id, false),
-      responsibleColumn: keep(list?.responsible_column_id, true),
-    };
-    try {
-      const saved = list
-        ? await updateListDefinition(list, request, {
-            confirmRemove: (column, usages) => confirm({
-              message: usages.length
-                ? t("columns.deleteConfirmUsed", { title: column.title, places: usages.map((usage) => usage.label).join(", ") })
-                : t("columns.deleteConfirm", { title: column.title }),
-              tone: "danger",
-              confirmLabel: t("columns.deleteLabel"),
-            }),
-            confirmRetype: (titles) => confirm({ message: t("columns.typeChangeConfirm", { titles: titles.join(", ") }), tone: "danger", confirmLabel: t("columns.typeChangeLabel") }),
-          })
-        : await createListDefinition(request);
-      if (!saved) return;
-      showToast(list ? t("toasts.listSaved") : t("toasts.listCreated"), "success");
-      onSaved(saved, !list);
-    } catch (error) {
-      showToast(error instanceof Error ? error.message : t("toasts.listSaveFailed"), "error");
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  return (
-    <Modal
-      open
-      size="sheet"
-      title={list ? t("formModal.editTitle") : t("formModal.createTitle")}
-      description={t("formModal.description")}
-      onClose={onClose}
-      className="mobile-sheet mobile-sheet-tall"
-      footer={
-        <div className="modal-actions mobile-sheet-footer">
-          <button type="button" className="button-primary" data-modal-save disabled={!valid || saving} onClick={() => void save()}>
-            {list ? t("formModal.save") : t("formModal.create")}
-          </button>
-        </div>
-      }
-    >
-      <div className="grid mobile-sheet-body">
-        <label className="field-stack">
-          <span className="field-label">{t("formModal.name")}</span>
-          <input value={form.name} onChange={(event) => update({ name: event.target.value })} />
-        </label>
-        <div className="mobile-card mobile-group-card">
-          <button type="button" className="mobile-list-row" aria-pressed={form.is_active} onClick={() => update({ is_active: !form.is_active })}>
-            <span className="mobile-list-row-label">{t("formModal.active")}</span>
-            <MobileSwitch checked={form.is_active} />
-          </button>
-        </div>
-        <label className="field-stack">
-          <span className="field-label">{t("formModal.description2")}</span>
-          <input value={form.description} placeholder={t("formModal.descriptionPlaceholder")} onChange={(event) => update({ description: event.target.value })} />
-        </label>
-        <span className="field-label">{t("formModal.columns")}</span>
-        {form.columns.map((column, index) => (
-          <div key={column.localId} className="mobile-list-column-row">
-            <input aria-label={t("columns.titleLabel", { number: index + 1 })} value={column.title} onChange={(event) => updateColumn(column.localId, { title: event.target.value })} />
-            <Select aria-label={t("columns.typeLabel", { number: index + 1 })} value={column.value_type} onChange={(event) => updateColumn(column.localId, { value_type: event.target.value as StructuredListValueType })}>
-              {VALUE_TYPES.map((type) => <option key={type} value={type}>{t(`valueTypes.${type}`)}</option>)}
-            </Select>
-            <button
-              type="button"
-              className="mobile-icon-button"
-              aria-label={t("columns.remove", { title: column.title })}
-              disabled={form.columns.length <= 1}
-              onClick={() => update({ columns: form.columns.filter((entry) => entry.localId !== column.localId) })}
-            >
-              <MobileIcon name="trash" />
-            </button>
-          </div>
-        ))}
-        {form.columns.length < MAX_COLUMNS ? (
-          <button
-            type="button"
-            className="button-secondary"
-            onClick={() => update({ columns: [...form.columns, { localId: newLocalId(), title: t("columns.newTitle", { number: form.columns.length + 1 }), value_type: "text" }] })}
-          >
-            {t("columns.add")}
-          </button>
-        ) : null}
-      </div>
-    </Modal>
-  );
-}
-
-function ValueField({
-  type,
-  value,
-  onChange,
-  participants,
-  events,
-}: {
-  type: StructuredListValueType;
-  value: Value;
-  onChange: (value: Value) => void;
-  participants: ParticipantSummary[];
-  events: EventSummary[];
-}) {
-  const t = useTranslations("lists");
-  const locale = useLocale();
-  if (type === "participant") {
-    return (
-      <SearchableSelect
-        options={participants}
-        getId={(item) => item.id}
-        getLabel={(item) => item.display_name}
-        value={(value.participant_id as string | null) ?? null}
-        onChange={(option) => onChange({ participant_id: option?.id ?? null })}
-        nullLabel={t("table.noValue")}
-      />
-    );
-  }
-  if (type === "participants") {
-    const ids = Array.isArray(value.participant_ids) ? (value.participant_ids as string[]) : [];
-    return (
-      <div className="mobile-card mobile-group-card mobile-scroll-list">
-        {participants.filter((participant) => participant.is_active || ids.includes(participant.id)).map((participant) => {
-          const on = ids.includes(participant.id);
-          return (
-            <button
-              key={participant.id}
-              type="button"
-              className="mobile-list-row"
-              aria-pressed={on}
-              onClick={() => onChange({ participant_ids: on ? ids.filter((id) => id !== participant.id) : [...ids, participant.id] })}
-            >
-              <span className={`mobile-check mobile-check-square${on ? " mobile-check-on" : ""}`} aria-hidden="true">
-                {on ? <MobileIcon name="check" size={14} strokeWidth={3} /> : null}
-              </span>
-              <span className="mobile-list-row-label">{participant.display_name}</span>
-            </button>
-          );
-        })}
-      </div>
-    );
-  }
-  if (type === "event") {
-    return (
-      <SearchableSelect
-        options={events}
-        getId={(item) => item.id}
-        getLabel={(item) => `${item.title} · ${dateParts.dayMonth(item.event_date, locale)}`}
-        value={(value.event_id as string | null) ?? null}
-        onChange={(option) => onChange({ event_id: option?.id ?? null })}
-        nullLabel={t("table.noValue")}
-      />
-    );
-  }
-  return <input value={String(value.text_value ?? "")} onChange={(event) => onChange({ text_value: event.target.value })} />;
-}
-
-function EntrySheet({
-  list,
-  entry,
-  participants,
-  events,
-  nextSortIndex,
-  onClose,
-  onSaved,
-  onDeleted,
-}: {
-  list: StructuredListDefinition;
-  entry: StructuredListEntry | null;
-  participants: ParticipantSummary[];
-  events: EventSummary[];
-  nextSortIndex: number;
-  onClose: () => void;
-  onSaved: (entry: StructuredListEntry, created: boolean) => void;
-  onDeleted: (id: string) => void;
-}) {
-  const t = useTranslations("lists");
-  const tMobile = useTranslations("mobile");
-  const confirm = useConfirm();
-  const showToast = useToast();
-  const [values, setValues] = useState<Record<string, Value>>(() =>
-    Object.fromEntries(orderedColumns(list).map((column) => [column.id, entry?.values?.[column.id] ?? emptyValue(column.value_type)]))
-  );
-  const [saving, setSaving] = useState(false);
-
-  async function save() {
-    if (saving) return;
-    setSaving(true);
-    try {
-      const saved = entry
-        ? await browserApiFetch<StructuredListEntry>(`/api/list-entries/${entry.id}`, { method: "PATCH", body: JSON.stringify({ values }) })
-        : await browserApiFetch<StructuredListEntry>(`/api/lists/${list.id}/entries`, {
-            method: "POST",
-            body: JSON.stringify({ sort_index: nextSortIndex, values }),
-          });
-      showToast(entry ? t("toasts.entrySaved") : t("toasts.entryCreated"), "success");
-      onSaved(saved, !entry);
-    } catch (error) {
-      showToast(error instanceof Error ? error.message : entry ? t("toasts.entrySaveFailed") : t("toasts.entryCreateFailed"), "error");
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  async function remove() {
-    if (!entry || !(await confirm({ message: t("toasts.deleteEntryConfirm"), tone: "danger", confirmLabel: t("toasts.deleteLabel") }))) return;
-    try {
-      await browserApiFetch(`/api/list-entries/${entry.id}`, { method: "DELETE" });
-      showToast(t("toasts.entryDeleted"), "success");
-      onDeleted(entry.id);
-    } catch (error) {
-      showToast(error instanceof Error ? error.message : t("toasts.entryDeleteFailed"), "error");
-    }
-  }
-
-  return (
-    <Modal
-      open
-      size="sheet"
-      title={entry ? tMobile("lists.editEntry") : t("table.newEntryButton")}
-      description={list.name}
-      onClose={onClose}
-      className="mobile-sheet"
-      footer={
-        <div className="modal-actions mobile-sheet-footer">
-          {entry ? (
-            <button type="button" className="button-danger" onClick={() => void remove()}>
-              {t("table.deleteButton")}
-            </button>
-          ) : (
-            <button type="button" className="button-ghost" onClick={onClose}>
-              {tMobile("common.cancel")}
-            </button>
-          )}
-          <button type="button" className="button-primary" data-modal-save disabled={saving} onClick={() => void save()}>
-            {tMobile("common.save")}
-          </button>
-        </div>
-      }
-    >
-      <div className="grid mobile-sheet-body">
-        {orderedColumns(list).map((column) => (
-          <div className="field-stack" key={column.id}>
-            <span className="field-label">{column.title}</span>
-            <ValueField
-              type={column.value_type}
-              value={values[column.id] ?? emptyValue(column.value_type)}
-              onChange={(next) => setValues((current) => ({ ...current, [column.id]: next }))}
-              participants={participants}
-              events={events}
-            />
-          </div>
-        ))}
-      </div>
-    </Modal>
   );
 }

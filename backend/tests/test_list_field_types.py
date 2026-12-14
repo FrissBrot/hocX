@@ -327,3 +327,80 @@ def test_tenant_data_export_and_import_format_show_typed_values(db):
         db, definition, scope=ImportScope(tenant.id, True, False, False), strings=strings_for("de"),
     )
     assert info.rows[0] == ["Zelt", "12.5 kg", "14.12.2026", "Pfadi", "x"]
+
+
+# ── Option löschen, die verwendet wird: leeren oder umhängen (1.17 L2, Entscheid F6) ─────────
+
+
+def _choice_list_with_values(db, *, required=False):
+    tenant = make_tenant(db)
+    created, definition, keys = _typed_list(db, tenant.id)
+    gruppe = list_columns.resolve_column(definition, keys["Gruppe"])
+    if required:
+        service.update_column(db, definition, gruppe, ListColumnUpdate(is_required=True))
+    pfadi, woelfe = next(c for c in created.columns if c.title == "Gruppe").config["options"]
+    for name, option in (("a", pfadi), ("b", pfadi), ("c", woelfe)):
+        service.create_entry(db, definition.id, ListEntryCreate(values={keys["Name"]: {"text_value": name}, keys["Gruppe"]: {"option_id": option["id"]}}))
+    return tenant, definition, keys, gruppe, pfadi, woelfe
+
+
+def _group_values(db, definition, key):
+    rows = db.scalars(select(ListEntry).where(ListEntry.list_definition_id == definition.id)).all()
+    for row in rows:
+        db.refresh(row)
+    return sorted(row.values_json.get(key, {}).get("option_id", "") for row in rows)
+
+
+def test_removing_a_used_option_reports_counts(db):
+    tenant, definition, keys, gruppe, pfadi, woelfe = _choice_list_with_values(db)
+    with pytest.raises(OptionInUseError) as raised:
+        service.update_column(db, definition, gruppe, ListColumnUpdate(config={"options": [woelfe]}))
+    assert raised.value.detail()["options"] == [{"id": pfadi["id"], "label": "Pfadi", "count": 2}]
+    # nichts geändert
+    assert _group_values(db, definition, keys["Gruppe"]) == sorted([pfadi["id"], pfadi["id"], woelfe["id"]])
+    # API: 409 mit Anzahl (zuletzt, die Route rollt die Transaktion zurück)
+    user = make_current_user(tenant.id, role="admin")
+    with pytest.raises(HTTPException) as exc:
+        lists_route.patch_column(definition.public_id, gruppe.key, ListColumnUpdate(config={"options": [woelfe]}), db=db, user=user)
+    assert exc.value.status_code == 409
+    assert exc.value.detail["options"] == [{"id": pfadi["id"], "label": "Pfadi", "count": 2}]
+
+
+def test_removed_option_values_can_be_cleared(db):
+    _tenant, definition, keys, gruppe, pfadi, woelfe = _choice_list_with_values(db)
+    read = service.update_column(db, definition, gruppe, ListColumnUpdate(config={"options": [woelfe]}, option_moves={pfadi["id"]: None}))
+    assert [o["id"] for o in next(c for c in read.columns if c.id == keys["Gruppe"]).config["options"]] == [woelfe["id"]]
+    assert _group_values(db, definition, keys["Gruppe"]) == sorted(["", "", woelfe["id"]])
+
+
+def test_removed_option_values_can_move_to_another_option(db):
+    _tenant, definition, keys, gruppe, pfadi, woelfe = _choice_list_with_values(db)
+    service.update_column(db, definition, gruppe, ListColumnUpdate(config={"options": [woelfe]}, option_moves={pfadi["id"]: woelfe["id"]}))
+    assert _group_values(db, definition, keys["Gruppe"]) == [woelfe["id"]] * 3
+    # andere Spalten bleiben unberührt
+    names = sorted(row.values_json[keys["Name"]]["text_value"] for row in db.scalars(select(ListEntry).where(ListEntry.list_definition_id == definition.id)))
+    assert names == ["a", "b", "c"]
+
+
+def test_option_moves_are_validated(db):
+    _tenant, definition, _keys, gruppe, pfadi, woelfe = _choice_list_with_values(db, required=True)
+    # Pflichtspalte: nur umhängen
+    with pytest.raises(field_values.FieldConfigError) as exc:
+        service.update_column(db, definition, gruppe, ListColumnUpdate(config={"options": [woelfe]}, option_moves={pfadi["id"]: None}))
+    assert exc.value.code == "list_option_move_required"
+    # Ziel muss eine bleibende Option sein, Quelle eine wegfallende
+    for moves in ({pfadi["id"]: pfadi["id"]}, {pfadi["id"]: "unbekannt"}, {woelfe["id"]: None}):
+        with pytest.raises(field_values.FieldConfigError) as exc:
+            service.update_column(db, definition, gruppe, ListColumnUpdate(config={"options": [woelfe]}, option_moves=moves))
+        assert exc.value.code == "list_option_move_invalid"
+
+
+def test_option_moves_stay_inside_the_list(db):
+    # Gleicher Spalten-Key in einer fremden Liste: deren Werte bleiben unberührt
+    _tenant, definition, keys, gruppe, pfadi, woelfe = _choice_list_with_values(db)
+    other_tenant = make_tenant(db)
+    other = make_list_definition(db, other_tenant.id)
+    foreign = make_list_entry(db, other.id, values={keys["Gruppe"]: {"option_id": pfadi["id"]}})
+    service.update_column(db, definition, gruppe, ListColumnUpdate(config={"options": [woelfe]}, option_moves={pfadi["id"]: None}))
+    db.refresh(foreign)
+    assert foreign.values_json[keys["Gruppe"]] == {"option_id": pfadi["id"]}
