@@ -439,7 +439,8 @@
       "security_passkey_reset_notice": "Sécurité : clés d'accès d'une personne réinitialisées",
       "event_declined": "Rendez-vous : excuse",
       "event_rescheduled": "Rendez-vous déplacé",
-      "protocol_unpublished": "Procès-verbal : publication retirée"
+      "protocol_unpublished": "Procès-verbal : publication retirée",
+      "publication_withdrawn": "Publications retirées (fichiers, albums)"
     },
     "reasons": {
       "recipient_missing": "destinataire supprimé",

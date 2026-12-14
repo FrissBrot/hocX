@@ -268,6 +268,10 @@
     "confidential": {
       "title": "Nouvelle notification (confidentiel)",
       "sub": "Contenu confidentiel – ouvre-le pour voir les détails."
+    },
+    "publication_withdrawn": {
+      "title": "Publication de fichiers ou d’albums retirée",
+      "sub": "Pour des fichiers ou albums, un contexte n’est plus « public » (p. ex. un procès-verbal ou une demande a été classé plus haut)."
     }
   }
 }

@@ -2973,10 +2973,10 @@
       "slot": "detail",
       "status": "vorhanden",
       "text": {
-        "de": "Die Stufe «öffentlich» allein gibt nichts frei: Ausserhalb von hocX erscheint ein Inhalt nur, wenn er zusätzlich bewusst veröffentlicht ist – mit Bearbeiten-Recht, Recht für öffentliche Freigaben, frischer Bestätigung mit dem zweiten Faktor und Audit. Höhere Stufe zieht zurück (in der Datenbank durchgesetzt); beim Abschluss prüft hocX den Inhalt veröffentlichter Protokolle neu, zieht bei Bedarf zurück und meldet es. Abgeschlossene Protokolle erhalten ein neues PDF mit Vermerk «Öffentlich», das alte bleibt prüfbar",
-        "en": "The level “public” alone releases nothing: content only appears outside hocX if it has also been deliberately published – with the edit permission, the permission for public sharing, a fresh second-factor confirmation and an audit entry. A higher level withdraws it (enforced in the database); on closing, hocX re-checks published protocols and withdraws and reports if needed. Closed protocols get a new PDF marked “Public”; the old one stays verifiable",
-        "fr": "Le niveau « public » seul ne libère rien : un contenu n’apparaît hors de hocX que s’il a en plus été publié délibérément – avec le droit de modification, le droit de partage public, une confirmation récente par le second facteur et une entrée d’audit. Un niveau plus élevé le retire (appliqué dans la base de données) ; à la clôture, hocX revérifie les procès-verbaux publiés, retire et signale si nécessaire. Un procès-verbal clôturé reçoit un nouveau PDF « Public » ; l’ancien reste vérifiable",
-        "it": "Il livello «pubblico» da solo non rilascia nulla: un contenuto appare fuori da hocX solo se è stato anche pubblicato deliberatamente – con il permesso di modifica, il permesso di condivisione pubblica, una conferma recente con il secondo fattore e una voce di audit. Un livello più alto lo ritira (applicato nel database); alla chiusura hocX ricontrolla i verbali pubblicati, ritira e segnala se necessario. I verbali chiusi ricevono un nuovo PDF «Pubblico»; il precedente resta verificabile"
+        "de": "Die Stufe «öffentlich» allein gibt nichts frei: Ausserhalb von hocX erscheint ein Inhalt nur, wenn er zusätzlich bewusst veröffentlicht ist – mit Bearbeiten-Recht, Recht für öffentliche Freigaben, frischer Bestätigung mit dem zweiten Faktor und Audit. Höhere Stufe zieht zurück, auch über Zusammenhänge wie Bilder, Dateien und Alben (in der Datenbank durchgesetzt); beim Abschluss und jede Nacht prüft hocX veröffentlichte Inhalte neu, zieht bei Bedarf zurück und meldet es. Abgeschlossene Protokolle erhalten ein neues PDF mit Vermerk «Öffentlich», das alte bleibt prüfbar",
+        "en": "The level “public” alone releases nothing: content only appears outside hocX if it has also been deliberately published – with the edit permission, the permission for public sharing, a fresh second-factor confirmation and an audit entry. A higher level withdraws it, also across contexts such as images, files and albums (enforced in the database); on closing and every night, hocX re-checks published content and withdraws and reports if needed. Closed protocols get a new PDF marked “Public”; the old one stays verifiable",
+        "fr": "Le niveau « public » seul ne libère rien : un contenu n’apparaît hors de hocX que s’il a en plus été publié délibérément – avec le droit de modification, le droit de partage public, une confirmation récente par le second facteur et une entrée d’audit. Un niveau plus élevé le retire, aussi par les contextes comme images, fichiers et albums (appliqué dans la base de données) ; à la clôture et chaque nuit, hocX revérifie les contenus publiés, retire et signale si nécessaire. Un procès-verbal clôturé reçoit un nouveau PDF « Public » ; l’ancien reste vérifiable",
+        "it": "Il livello «pubblico» da solo non rilascia nulla: un contenuto appare fuori da hocX solo se è stato anche pubblicato deliberatamente – con il permesso di modifica, il permesso di condivisione pubblica, una conferma recente con il secondo fattore e una voce di audit. Un livello più alto lo ritira, anche attraverso contesti come immagini, file e album (applicato nel database); alla chiusura e ogni notte hocX ricontrolla i contenuti pubblicati, ritira e segnala se necessario. I verbali chiusi ricevono un nuovo PDF «Pubblico»; il precedente resta verificabile"
       },
       "evidence": [
         {
@@ -3018,6 +3018,26 @@
           "type": "test",
           "path": "backend/tests/test_classification_publication.py",
           "test": "test_closed_protocol_gets_a_new_public_pdf_and_the_old_one_stays_verifiable"
+        },
+        {
+          "type": "code",
+          "path": "backend/alembic/versions/1430_publication_context_guard.py",
+          "symbol": "hocx_publication_context_file"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/services/publication.py",
+          "symbol": "def run_consistency_job"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_publication_context.py",
+          "test": "test_raising_an_image_withdraws_its_closed_protocol"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_publication_context.py",
+          "test": "test_job_withdraws_protocol_with_fines_after_closing_and_notifies_once"
         }
       ]
     },

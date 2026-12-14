@@ -247,7 +247,8 @@ def _column_change(db: Session, user: CurrentUser, definition: ListDefinition, a
         result = action()
     except field_values.FieldValueError as exc:
         db.rollback()
-        # Option noch gewählt: Konflikt mit dem Bestand (Dialog «leeren/umhängen» folgt mit der UI)
+        # Option noch gewählt: Konflikt mit dem Bestand, Antwort nennt die Anzahl je Option (Dialog
+        # «Werte leeren» oder «umhängen», danach erneut mit option_moves)
         code = 409 if exc.code == "list_option_in_use" else 422
         raise HTTPException(status_code=code, detail=exc.detail()) from exc
     except ValueError as exc:

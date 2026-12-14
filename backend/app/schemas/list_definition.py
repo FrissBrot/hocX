@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import Any, ClassVar, Literal
+from typing import Annotated, Any, ClassVar, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
 from app.models.entities import Tenant
 from app.schemas.base import PublicIdModel, reject_null
@@ -58,6 +58,9 @@ class ListColumnUpdate(BaseModel):
     # Ganze Einstellungen ersetzen; Optionen mit bekannter id behalten sie, neue bekommen eine vom Server
     config: dict[str, Any] | None = None
     is_required: bool | None = None
+    # Auswahl (1.17 L2): wegfallende, noch gewählte Optionen -> Ziel-Option (umhängen) oder null
+    # (Werte leeren). Ohne Eintrag für eine benutzte Option antwortet die API 409 mit der Anzahl.
+    option_moves: dict[Annotated[str, StringConstraints(max_length=32)], Annotated[str, StringConstraints(max_length=32)] | None] | None = Field(default=None, max_length=50)
 
     _title_not_blank = field_validator("title")(_strip_not_blank)
 

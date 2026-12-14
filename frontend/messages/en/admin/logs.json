@@ -439,7 +439,8 @@
       "security_passkey_reset_notice": "Security: passkeys of a person reset",
       "event_declined": "Event: declined",
       "event_rescheduled": "Event moved",
-      "protocol_unpublished": "Protocol: publication withdrawn"
+      "protocol_unpublished": "Protocol: publication withdrawn",
+      "publication_withdrawn": "Publications withdrawn (files, albums)"
     },
     "reasons": {
       "recipient_missing": "recipient deleted",

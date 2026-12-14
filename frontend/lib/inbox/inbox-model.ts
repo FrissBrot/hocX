@@ -99,6 +99,9 @@ export function inboxHref(item: InboxItem): string | null {
     case "protocol":
       // Veröffentlichung zurückgezogen (1.16, K9-Zusatz)
       return `/protocols/${ref}`;
+    case "publication":
+      // Dateien/Alben zurückgezogen (1.17, K9-O1): ohne Namen, darum die Dateiübersicht
+      return "/files";
     case "hitobito_events":
       return `/tenant-settings/external-sources?hitobito_events=${ref}`;
     case "account":

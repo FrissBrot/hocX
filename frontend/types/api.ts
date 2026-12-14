@@ -2376,7 +2376,13 @@ export type ParticipantImportPreview = {
   skipped_count: number;
 };
 
-export type StructuredListValueType = "text" | "participant" | "participants" | "event";
+export type StructuredListValueType = "text" | "participant" | "participants" | "event" | "number" | "date" | "choice" | "boolean";
+
+/** Option einer Auswahl-Spalte; `id` vergibt der Server (nie der Text). */
+export type ListChoiceOption = { id: string; label: string };
+
+/** Einstellungen einer Spalte (1.17): Zahl `decimals`/`unit`, Auswahl `options`. */
+export type ListColumnConfig = { decimals?: number | null; unit?: string; options?: ListChoiceOption[] };
 
 export type StructuredListDefinition = {
   id: string;
@@ -2403,9 +2409,18 @@ export type ListColumn = {
   title: string;
   value_type: StructuredListValueType;
   sort_index: number;
+  /** Einstellungen des Typs (1.17); fehlt in älteren Snapshots */
+  config?: ListColumnConfig;
+  /** Pflichtfeld (1.17) */
+  is_required?: boolean;
+  /** Pflichtspalte: Anzahl Einträge ohne Wert (Bestand) */
+  missing_count?: number;
+  /** Zahlspalte: exakte Summe aller Einträge als Dezimaltext */
+  total?: string | null;
 };
 
-/** Werte eines Eintrags je Spalten-Key ({text_value} | {participant_id} | {participant_ids} | {event_id}). */
+/** Werte eines Eintrags je Spalten-Key ({text_value} | {participant_id} | {participant_ids} | {event_id}
+ * | {number_value} | {date_value} | {option_id} | {bool_value}; lib/fields/field-values.ts). */
 export type ListValues = Record<string, Record<string, unknown>>;
 
 /** Eingefrorene Liste in einem Protokoll-Block (Format v2; ältere stuft das Backend hoch). */
@@ -2444,6 +2459,8 @@ export type StructuredListEntry = {
   list_definition_id: string;
   sort_index: number;
   values: ListValues;
+  /** Keys der Pflichtspalten ohne Wert (Bestand, 1.17) */
+  missing_required?: string[];
   created_at: string;
   updated_at: string;
 };

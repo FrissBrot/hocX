@@ -3,7 +3,11 @@
     "text": "Freier Text",
     "participant": "Ein Teilnehmer",
     "participants": "Mehrere Teilnehmer",
-    "event": "Ein Termin"
+    "event": "Ein Termin",
+    "number": "Zahl",
+    "date": "Datum",
+    "choice": "Auswahl",
+    "boolean": "Ja/Nein"
   },
   "defaultColumnOne": "Spalte 1",
   "defaultColumnTwo": "Spalte 2",
@@ -159,7 +163,16 @@
       "statusRemoved": "Entfernt",
       "searchPlaceholderShort": "In Liste suchen",
       "summary": "{count, plural, one {# Eintrag} other {# Einträge}} · {attention, plural, one {# braucht Aufmerksamkeit} other {# brauchen Aufmerksamkeit}}"
-    }
+    },
+    "yes": "Ja",
+    "no": "Nein",
+    "numberInvalid": "Keine gültige Zahl (z. B. 1’234.50)",
+    "choiceNone": "Keine Auswahl",
+    "missing": "fehlt",
+    "requiredMark": "Pflichtfeld",
+    "requiredField": "Pflichtfeld: bitte ausfüllen.",
+    "requiredHint": "Der Eintrag wird gespeichert, sobald die Pflichtfelder ausgefüllt sind: {titles}",
+    "sumLabel": "Summe ({count, plural, one {# Eintrag} other {# Einträge}})"
   },
   "inactive": "inaktiv",
   "searchList": "In «{name}» suchen",
@@ -191,11 +204,27 @@
     "event": {
       "0": "05.10. · Herbstlager",
       "1": "19.12. · Waldweihnacht"
+    },
+    "number": {
+      "0": "12.50 CHF",
+      "1": "1’200.00 CHF"
+    },
+    "date": {
+      "0": "05.10.2026",
+      "1": "19.12.2026"
+    },
+    "choice": {
+      "0": "Pfadistufe",
+      "1": "Wolfsstufe"
+    },
+    "boolean": {
+      "0": "Ja",
+      "1": "Nein"
     }
   },
   "help": {
     "groupSource": "Die Einträge dieser Liste gelten in der Statistik als Gruppen: Termine, deren Tag einem Eintrag entspricht, werden je Gruppe gezählt.",
-    "dataType": "Text: freier Wert. Eine Person / mehrere Personen: Auswahl aus den Mitgliedern. Termin: Verweis auf einen Termin. Ein Wechsel des Typs leert die bestehenden Werte dieser Spalte."
+    "dataType": "Text: freier Wert. Zahl: mit Nachkommastellen und Einheit. Datum: TT.MM.JJJJ. Auswahl: eine Option aus einer festen Liste. Ja/Nein: abhaken. Eine Person / mehrere Personen: Auswahl aus den Mitgliedern. Termin: Verweis auf einen Termin. Ein Wechsel des Typs leert die bestehenden Werte dieser Spalte."
   },
   "usage": {
     "element": "Baustein «{name}»",
@@ -238,7 +267,11 @@
     "text": "Beliebiger Text, z. B. Sponsor oder Ort",
     "participant": "Eine Person aus den Mitgliedern",
     "participants": "Mehrere Personen aus den Mitgliedern",
-    "event": "Verweis auf einen Termin"
+    "event": "Verweis auf einen Termin",
+    "number": "Zahl mit Nachkommastellen und Einheit, z. B. Betrag oder Gewicht",
+    "date": "Ein Kalenderdatum, z. B. eine Frist",
+    "choice": "Eine Option aus einer festen Liste",
+    "boolean": "Abhaken: Ja oder Nein"
   },
   "import": {
     "action": "Importieren (CSV/Excel)",
@@ -302,5 +335,55 @@
       "list_import_too_many_columns": "Eine Liste hat höchstens {max} Spalten.",
       "list_import_name_missing": "Gib der Liste einen Namen."
     }
+  },
+  "typeGroups": {
+    "content": "Inhalt",
+    "reference": "Verknüpfung"
+  },
+  "fieldSettings": {
+    "required": "Pflichtfeld",
+    "requiredFor": "Spalte {number} ist ein Pflichtfeld",
+    "requiredHelp": "Neue Einträge brauchen hier einen Wert. Bestehende Einträge ohne Wert werden als «fehlt» markiert.",
+    "decimals": "Nachkommastellen",
+    "decimalsFor": "Nachkommastellen von Spalte {number}",
+    "decimalsAuto": "Wie eingegeben",
+    "unit": "Einheit",
+    "unitFor": "Einheit von Spalte {number}",
+    "unitPlaceholder": "z. B. kg oder CHF",
+    "options": "Optionen",
+    "optionLabel": "Option {number} von Spalte {column}",
+    "optionPlaceholder": "Name der Option",
+    "removeOption": "Option «{label}» entfernen",
+    "optionsEmpty": "Noch keine Optionen.",
+    "optionDuplicate": "Zwei Optionen heissen gleich.",
+    "addOption": "Option hinzufügen",
+    "optionsLimit": "Höchstens {max} Optionen.",
+    "removedTitle": "Entfernte Optionen, die noch gewählt sind",
+    "removedUsed": "«{label}» ist in {count, plural, one {# Eintrag} other {# Einträgen}} gewählt.",
+    "removedAction": "Werte von «{label}»",
+    "clearValues": "Werte leeren",
+    "moveTo": "Auf «{label}» umhängen",
+    "restore": "Rückgängig",
+    "requiredNeedsTarget": "Pflichtfeld: Die Werte können nur auf eine andere, schon gespeicherte Option umgehängt werden.",
+    "requiredOnlyMove": "Pflichtfeld: Die Werte werden umgehängt, nicht geleert."
+  },
+  "incomplete": "{count} unvollständig",
+  "typeFilter": {
+    "label": "Einträge filtern",
+    "all": "Alle Einträge",
+    "yes": "{title}: Ja",
+    "no": "{title}: Nein",
+    "option": "{title}: {label}"
+  },
+  "errors": {
+    "list_required_missing": "Pflichtfelder fehlen: {titles}",
+    "list_option_in_use": "Diese Optionen sind noch gewählt: {options}. Bitte wählen, ob die Werte geleert oder umgehängt werden.",
+    "list_option_move_required": "Bei einem Pflichtfeld können die Werte nur auf eine andere Option umgehängt werden.",
+    "list_option_move_invalid": "Die gewählte Option zum Umhängen gibt es nicht mehr.",
+    "field_value_invalid": "Der Wert passt nicht zum Datentyp der Spalte.",
+    "field_value_too_long": "Der Text ist zu lang.",
+    "field_option_unknown": "Diese Option gibt es nicht mehr. Bitte die Seite neu laden.",
+    "field_option_duplicate": "Zwei Optionen heissen gleich.",
+    "field_config_invalid": "Die Einstellungen der Spalte sind ungültig."
   }
 }

@@ -1,0 +1,5 @@
+---
+rubrik: Sicherheit
+---
+- **Veröffentlichung folgt dem Zusammenhang.** Steigt die Stufe eines Bildes, einer Datei, eines Albums, eines Abgabe-Auftrags, eines Exports oder eines Protokolls, zieht hocX abhängige Veröffentlichungen sofort in der Datenbank zurück und hält es im Audit fest: ein abgeschlossenes Protokoll mit einem nicht mehr öffentlichen Bild ebenso wie Dateien, deren Zusammenhang nicht mehr öffentlich ist. Ein späteres Senken veröffentlicht nichts still wieder. Eine nächtliche Prüfung (Job «Prüfung der Veröffentlichungen») zieht zusätzlich zurück, was keinen Stufenwechsel auslöst – etwa Bussen, die nach dem Abschluss an einem veröffentlichten Protokoll entstehen – und meldet es der Person, die veröffentlicht hat.
+- **Protokolle mit Bildern veröffentlichen.** Beim Veröffentlichen eines Protokolls werden seine Bilder im selben Schritt mitveröffentlicht (sofern höchstens «intern»; ein vertrauliches Bild verhindert es weiter). Abgeschlossene Protokolle mit Bildern liessen sich bisher kaum veröffentlichen.

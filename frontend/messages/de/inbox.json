@@ -268,6 +268,10 @@
     "confidential": {
       "title": "Neue Mitteilung (vertraulich)",
       "sub": "Vertraulicher Inhalt – Details siehst du beim Öffnen."
+    },
+    "publication_withdrawn": {
+      "title": "Veröffentlichung von Dateien oder Alben zurückgezogen",
+      "sub": "Bei Dateien oder Alben ist ein Zusammenhang nicht mehr «öffentlich» (z. B. ein Protokoll oder Auftrag wurde höher gestuft)."
     }
   }
 }

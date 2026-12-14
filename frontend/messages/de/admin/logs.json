@@ -439,7 +439,8 @@
       "security_passkey_reset_notice": "Sicherheit: Passkeys einer Person zurückgesetzt",
       "event_declined": "Termin: Abmeldung",
       "event_rescheduled": "Termin verschoben",
-      "protocol_unpublished": "Protokoll: Veröffentlichung zurückgezogen"
+      "protocol_unpublished": "Protokoll: Veröffentlichung zurückgezogen",
+      "publication_withdrawn": "Veröffentlichungen zurückgezogen (Dateien, Alben)"
     },
     "reasons": {
       "recipient_missing": "Empfänger gelöscht",
