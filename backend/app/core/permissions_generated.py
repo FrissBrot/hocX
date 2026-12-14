@@ -73,7 +73,7 @@ CATALOG: dict[P, PermissionDef] = {
     P.PARTICIPANTS_READ: PermissionDef(area="participants", feature=None, requires_mfa=False, implies=()),
     P.PARTICIPANTS_CONTACTS: PermissionDef(area="participants", feature=None, requires_mfa=False, implies=(P.PARTICIPANTS_READ,)),
     P.PARTICIPANTS_MANAGE: PermissionDef(area="participants", feature=None, requires_mfa=False, implies=(P.PARTICIPANTS_CONTACTS,)),
-    P.PARTICIPANTS_CONTACT_DETAILS: PermissionDef(area="participants", feature=None, requires_mfa=True, implies=(P.PARTICIPANTS_READ,)),
+    P.PARTICIPANTS_CONTACT_DETAILS: PermissionDef(area="participants", feature=None, requires_mfa=True, implies=(P.PARTICIPANTS_READ,), requires_passkey=True),
     P.PARTICIPANTS_EXPORT: PermissionDef(area="participants", feature=None, requires_mfa=True, implies=(P.PARTICIPANTS_READ,), requires_passkey=True),
     P.FINANCES_READ: PermissionDef(area="finances", feature="finance", requires_mfa=False, implies=()),
     P.FINANCES_MANAGE: PermissionDef(area="finances", feature="finance", requires_mfa=False, implies=(P.FINANCES_READ,)),

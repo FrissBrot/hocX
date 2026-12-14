@@ -1,7 +1,7 @@
 """Neues Recht «Kontaktdaten ansehen» (``participants.contact_details``, hocX 1.17, P1, Entscheid R3).
 
 Adresse, Telefon und Geburtsdatum anderer Personen sehen (``person_contact``, Migration 1500).
-Verlangt den zweiten Faktor (``requires_mfa`` im Katalog): eine Rolle mit diesem Recht wird
+Verlangt den zweiten Faktor (``requires_mfa`` und, nach der Regel seit 1.15, ``requires_passkey``): eine Rolle mit diesem Recht wird
 MFA-pflichtig, die Routen verlangen zusätzlich den MFA-Nachweis der Sitzung. Bearbeiten fremder
 Kontaktdaten braucht ``participants.manage`` **und** dieses Recht; ``participants.manage`` schliesst es
 bewusst nicht ein (sonst sähe die Protokollführung nach dem Update alles).

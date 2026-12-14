@@ -78,7 +78,7 @@ def _patch(db, org, person, user=None, **values):
 
 def test_permission_requires_mfa_only_admin_and_not_implied_by_manage():
     definition = CATALOG[P.PARTICIPANTS_CONTACT_DETAILS]
-    assert definition.requires_mfa and P.PARTICIPANTS_READ in definition.implies
+    assert definition.requires_mfa and definition.requires_passkey and P.PARTICIPANTS_READ in definition.implies
     assert P.PARTICIPANTS_CONTACT_DETAILS not in CATALOG[P.PARTICIPANTS_MANAGE].implies
     assert P.PARTICIPANTS_CONTACT_DETAILS in SYSTEM_ROLE_PERMISSIONS["admin"]
     for role, keys in SYSTEM_ROLE_PERMISSIONS.items():

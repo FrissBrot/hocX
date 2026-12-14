@@ -116,6 +116,7 @@
       "area": "participants",
       "feature": null,
       "requires_mfa": true,
+      "requires_passkey": true,
       "implies": [
         "participants.read"
       ]
