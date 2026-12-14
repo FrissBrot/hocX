@@ -3,12 +3,31 @@
 // ihren Startspalten in einem Aufruf; bestehende Spalten über die Spalten-Endpunkte (entfernen,
 // ändern, anlegen, Reihenfolge), danach Name und Rollen. Löschen und Typwechsel fragen vorher nach.
 import { browserApiFetch } from "@/lib/api/client";
-import type { ListColumn, StructuredListDefinition, StructuredListValueType } from "@/types/api";
+import { isRequirable, optionsOf } from "@/lib/fields/field-values";
+import type { ListColumn, ListColumnConfig, StructuredListDefinition, StructuredListValueType } from "@/types/api";
 
 export const MAX_COLUMNS = 20;
 
-/** Spalte im Formular: `id` = Spalten-Key einer bestehenden Spalte, `localId` auch für neue. */
-export type ColumnFormState = { localId: string; id?: string; title: string; value_type: StructuredListValueType; savedType?: StructuredListValueType };
+/** Option im Formular: `id` vom Server (fehlt bei neuen), `key` nur für React. */
+export type FormOption = { key: string; id?: string; label: string };
+
+/** Spalte im Formular: `id` = Spalten-Key einer bestehenden Spalte, `localId` auch für neue.
+ * Einstellungen (1.17): Zahl `decimals`/`unit`, Auswahl `options`, Pflicht `is_required`;
+ * `saved*` = Stand auf dem Server. `optionMoves`: entfernte Option -> Ziel-Option oder null (leeren). */
+export type ColumnFormState = {
+  localId: string;
+  id?: string;
+  title: string;
+  value_type: StructuredListValueType;
+  savedType?: StructuredListValueType;
+  decimals?: number | null;
+  unit?: string;
+  options?: FormOption[];
+  is_required?: boolean;
+  savedConfig?: ListColumnConfig;
+  savedRequired?: boolean;
+  optionMoves?: Record<string, string | null>;
+};
 
 export type ListSaveRequest = {
   name: string;
@@ -31,10 +50,90 @@ export function newLocalId() {
 
 export const isPersonType = (type: StructuredListValueType) => type === "participant" || type === "participants";
 
+let optionCounter = 0;
+export function newOptionKey() {
+  optionCounter += 1;
+  return `option-${optionCounter}`;
+}
+
+export function columnForForm(column: ListColumn): ColumnFormState {
+  const config = column.config ?? {};
+  return {
+    localId: column.id,
+    id: column.id,
+    title: column.title,
+    value_type: column.value_type,
+    savedType: column.value_type,
+    decimals: typeof config.decimals === "number" ? config.decimals : null,
+    unit: config.unit ?? "",
+    options: optionsOf(column).map((option) => ({ key: option.id, id: option.id, label: option.label })),
+    is_required: Boolean(column.is_required),
+    savedConfig: config,
+    savedRequired: Boolean(column.is_required),
+  };
+}
+
 export function columnsForForm(definition: StructuredListDefinition): ColumnFormState[] {
-  return [...definition.columns]
-    .sort((left, right) => left.sort_index - right.sort_index)
-    .map((column) => ({ localId: column.id, id: column.id, title: column.title, value_type: column.value_type, savedType: column.value_type }));
+  return [...definition.columns].sort((left, right) => left.sort_index - right.sort_index).map(columnForForm);
+}
+
+/** Einstellungen wie die API sie annimmt: neue Optionen ohne `id` (die vergibt der Server). */
+export type ColumnConfigInput = Omit<ListColumnConfig, "options"> & { options?: { id?: string; label: string }[] };
+
+/** Einstellungen des aktuellen Typs, wie die API sie erwartet. */
+export function configOf(column: ColumnFormState): ColumnConfigInput {
+  if (column.value_type === "number") {
+    const config: ColumnConfigInput = {};
+    if (column.decimals != null) config.decimals = column.decimals;
+    if (column.unit?.trim()) config.unit = column.unit.trim();
+    return config;
+  }
+  if (column.value_type === "choice") {
+    return { options: (column.options ?? []).filter((option) => option.label.trim()).map((option) => (option.id ? { id: option.id, label: option.label.trim() } : { label: option.label.trim() })) };
+  }
+  return {};
+}
+
+export const requiredOf = (column: ColumnFormState) => Boolean(column.is_required) && isRequirable(column.value_type);
+
+/** Gespeicherte Optionen, die im Formular fehlen (nur Auswahl -> Auswahl). */
+export function removedOptions(column: ColumnFormState) {
+  if (column.savedType !== "choice" || column.value_type !== "choice") return [];
+  const kept = new Set((column.options ?? []).map((option) => option.id).filter(Boolean));
+  return optionsOf({ value_type: "choice", config: column.savedConfig }).filter((option) => !kept.has(option.id));
+}
+
+/** Ziel für Werte einer entfernten Option: Wahl im Formular, sonst leeren (Pflicht: erste bleibende Option). */
+export function optionMoveOf(column: ColumnFormState, optionId: string): string | null {
+  const chosen = column.optionMoves?.[optionId];
+  if (chosen !== undefined) return chosen;
+  return requiredOf(column) ? (column.options ?? []).find((option) => option.id)?.id ?? null : null;
+}
+
+/** Formular einer Spalte speicherbar? Optionen verschieden benannt; Pflicht-Auswahl braucht ein Ziel
+ * für entfernte Optionen. */
+export function columnSettingsValid(column: ColumnFormState, optionUsage: (optionId: string) => number = () => 0): boolean {
+  if (column.value_type !== "choice") return true;
+  const labels = (column.options ?? []).map((option) => option.label.trim().toLocaleLowerCase()).filter(Boolean);
+  if (new Set(labels).size !== labels.length) return false;
+  if (!requiredOf(column)) return true;
+  return removedOptions(column).every((option) => optionUsage(option.id) === 0 || optionMoveOf(column, option.id) !== null);
+}
+
+function columnChanged(before: ListColumn, column: ColumnFormState): boolean {
+  return before.title !== column.title.trim()
+    || before.value_type !== column.value_type
+    || JSON.stringify(configOf(column)) !== JSON.stringify(configOf(columnForForm(before)))
+    || requiredOf(column) !== Boolean(before.is_required);
+}
+
+function columnBody(column: ColumnFormState) {
+  const body: Record<string, unknown> = { title: column.title.trim(), value_type: column.value_type, config: configOf(column), is_required: requiredOf(column) };
+  // Entfernte Optionen gehen immer mit Ziel mit: unbenutzte ignoriert der Server, benutzte werden
+  // geleert oder umgehängt (Entscheid F6), nie still verworfen
+  const removed = removedOptions(column);
+  if (removed.length) body.option_moves = Object.fromEntries(removed.map((option) => [option.id, optionMoveOf(column, option.id)]));
+  return body;
 }
 
 const ordered = (columns: ListColumn[]) => [...columns].sort((left, right) => left.sort_index - right.sort_index);
@@ -47,7 +146,7 @@ export async function createListDefinition(request: ListSaveRequest): Promise<St
       description: request.description || null,
       is_active: request.is_active,
       is_group_source: request.is_group_source,
-      columns: request.columns.map((column) => ({ title: column.title.trim(), value_type: column.value_type })),
+      columns: request.columns.map((column) => ({ title: column.title.trim(), value_type: column.value_type, config: configOf(column), is_required: requiredOf(column) })),
     }),
   });
   // Rollen auf die neuen Spalten-Keys (gleiche Reihenfolge wie im Formular)
@@ -88,17 +187,17 @@ export async function updateListDefinition(
     if (column.id) {
       keyByLocal[column.localId] = column.id;
       const before = original.columns.find((entry) => entry.id === column.id);
-      if (before && (before.title !== column.title.trim() || before.value_type !== column.value_type)) {
+      if (before && columnChanged(before, column)) {
         current = await browserApiFetch<StructuredListDefinition>(columnUrl(column.id), {
           method: "PATCH",
-          body: JSON.stringify({ title: column.title.trim(), value_type: column.value_type }),
+          body: JSON.stringify(columnBody(column)),
         });
       }
     } else {
       const known = new Set(current.columns.map((entry) => entry.id));
       current = await browserApiFetch<StructuredListDefinition>(`/api/lists/${listId}/columns`, {
         method: "POST",
-        body: JSON.stringify({ title: column.title.trim(), value_type: column.value_type }),
+        body: JSON.stringify({ title: column.title.trim(), value_type: column.value_type, config: configOf(column), is_required: requiredOf(column) }),
       });
       const added = current.columns.find((entry) => !known.has(entry.id));
       if (added) keyByLocal[column.localId] = added.id;

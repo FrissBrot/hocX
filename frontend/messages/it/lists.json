@@ -3,7 +3,11 @@
     "text": "Testo libero",
     "participant": "Un partecipante",
     "participants": "Più partecipanti",
-    "event": "Un evento"
+    "event": "Un evento",
+    "number": "Numero",
+    "date": "Data",
+    "choice": "Scelta",
+    "boolean": "Sì/No"
   },
   "defaultColumnOne": "Colonna 1",
   "defaultColumnTwo": "Colonna 2",
@@ -159,7 +163,16 @@
       "statusRemoved": "Rimosso",
       "searchPlaceholderShort": "Cerca nell’elenco",
       "summary": "{count, plural, one {# voce} other {# voci}} · {attention, plural, one {# richiede attenzione} other {# richiedono attenzione}}"
-    }
+    },
+    "yes": "Sì",
+    "no": "No",
+    "numberInvalid": "Numero non valido (p. es. 1’234.50)",
+    "choiceNone": "Nessuna scelta",
+    "missing": "manca",
+    "requiredMark": "Campo obbligatorio",
+    "requiredField": "Campo obbligatorio: da compilare.",
+    "requiredHint": "La voce viene salvata non appena i campi obbligatori sono compilati: {titles}",
+    "sumLabel": "Totale ({count, plural, one {# voce} other {# voci}})"
   },
   "inactive": "inattiva",
   "searchList": "Cerca in «{name}»",
@@ -191,11 +204,27 @@
     "event": {
       "0": "05.10. · Campo autunnale",
       "1": "19.12. · Natale nel bosco"
+    },
+    "number": {
+      "0": "12.50 CHF",
+      "1": "1’200.00 CHF"
+    },
+    "date": {
+      "0": "05.10.2026",
+      "1": "19.12.2026"
+    },
+    "choice": {
+      "0": "Esploratori",
+      "1": "Lupetti"
+    },
+    "boolean": {
+      "0": "Sì",
+      "1": "No"
     }
   },
   "help": {
     "groupSource": "Le voci di questa lista valgono come gruppi nelle statistiche: gli eventi il cui tag corrisponde a una voce vengono contati per gruppo.",
-    "dataType": "Testo: valore libero. Una persona / più persone: scelta tra i membri. Evento: riferimento a un evento. Cambiare il tipo svuota i valori esistenti di questa colonna."
+    "dataType": "Testo: valore libero. Numero: con decimali e unità. Data: GG.MM.AAAA. Scelta: un’opzione da un elenco fisso. Sì/No: spuntare. Una persona / più persone: scelta tra i membri. Evento: riferimento a un evento. Cambiare il tipo svuota i valori esistenti di questa colonna."
   },
   "usage": {
     "element": "blocco «{name}»",
@@ -238,7 +267,11 @@
     "text": "Testo libero, ad es. sponsor o luogo",
     "participant": "Una persona tra i membri",
     "participants": "Più persone tra i membri",
-    "event": "Collegamento a un evento"
+    "event": "Collegamento a un evento",
+    "number": "Numero con decimali e unità, p. es. importo o peso",
+    "date": "Una data del calendario, p. es. una scadenza",
+    "choice": "Un’opzione da un elenco fisso",
+    "boolean": "Spuntare: sì o no"
   },
   "import": {
     "action": "Importa (CSV/Excel)",
@@ -302,5 +335,55 @@
       "list_import_too_many_columns": "Una lista ha al massimo {max} colonne.",
       "list_import_name_missing": "Dare un nome alla lista."
     }
+  },
+  "typeGroups": {
+    "content": "Contenuto",
+    "reference": "Collegamento"
+  },
+  "fieldSettings": {
+    "required": "Campo obbligatorio",
+    "requiredFor": "La colonna {number} è obbligatoria",
+    "requiredHelp": "Le nuove voci richiedono un valore qui. Le voci esistenti senza valore vengono segnate come «manca».",
+    "decimals": "Decimali",
+    "decimalsFor": "Decimali della colonna {number}",
+    "decimalsAuto": "Come inserito",
+    "unit": "Unità",
+    "unitFor": "Unità della colonna {number}",
+    "unitPlaceholder": "p. es. kg o CHF",
+    "options": "Opzioni",
+    "optionLabel": "Opzione {number} della colonna {column}",
+    "optionPlaceholder": "Nome dell’opzione",
+    "removeOption": "Rimuovi l’opzione «{label}»",
+    "optionsEmpty": "Ancora nessuna opzione.",
+    "optionDuplicate": "Due opzioni hanno lo stesso nome.",
+    "addOption": "Aggiungi opzione",
+    "optionsLimit": "Al massimo {max} opzioni.",
+    "removedTitle": "Opzioni rimosse ancora selezionate",
+    "removedUsed": "«{label}» è selezionata in {count, plural, one {# voce} other {# voci}}.",
+    "removedAction": "Valori di «{label}»",
+    "clearValues": "Svuota i valori",
+    "moveTo": "Sposta su «{label}»",
+    "restore": "Annulla",
+    "requiredNeedsTarget": "Campo obbligatorio: i valori possono essere spostati solo su un’altra opzione già salvata.",
+    "requiredOnlyMove": "Campo obbligatorio: i valori vengono spostati, non svuotati."
+  },
+  "incomplete": "{count} incomplete",
+  "typeFilter": {
+    "label": "Filtra le voci",
+    "all": "Tutte le voci",
+    "yes": "{title}: sì",
+    "no": "{title}: no",
+    "option": "{title}: {label}"
+  },
+  "errors": {
+    "list_required_missing": "Campi obbligatori mancanti: {titles}",
+    "list_option_in_use": "Queste opzioni sono ancora selezionate: {options}. Scegli se svuotare o spostare i valori.",
+    "list_option_move_required": "Per un campo obbligatorio i valori possono essere spostati solo su un’altra opzione.",
+    "list_option_move_invalid": "L’opzione scelta per lo spostamento non esiste più.",
+    "field_value_invalid": "Il valore non corrisponde al tipo di dati della colonna.",
+    "field_value_too_long": "Il testo è troppo lungo.",
+    "field_option_unknown": "Questa opzione non esiste più. Ricarica la pagina.",
+    "field_option_duplicate": "Due opzioni hanno lo stesso nome.",
+    "field_config_invalid": "Le impostazioni della colonna non sono valide."
   }
 }

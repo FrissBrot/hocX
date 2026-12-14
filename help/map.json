@@ -410,6 +410,30 @@
       }
     },
     {
+      "id": "lists.columns",
+      "kind": "action",
+      "route": "/lists",
+      "title_key": "lists.edit",
+      "permission": "meetings.edit",
+      "feature": null,
+      "docs": {
+        "page": "benutzer/listen/",
+        "anchor": "datentypen"
+      },
+      "hint": {
+        "de": "Spalten einer Liste bearbeiten: Datentyp (Text, Zahl, Datum, Auswahl, Ja/Nein, Person, Termin), Pflichtfeld, Optionen.",
+        "en": "Edit the columns of a list: data type (text, number, date, choice, yes/no, person, event), required field, options.",
+        "fr": "Modifier les colonnes d'une liste : type de données (texte, nombre, date, choix, oui/non, personne, événement), champ obligatoire, options.",
+        "it": "Modificare le colonne di una lista: tipo di dati (testo, numero, data, scelta, sì/no, persona, evento), campo obbligatorio, opzioni."
+      },
+      "keywords": {
+        "de": "spalte datentyp zahl datum auswahl ja nein pflichtfeld option summe",
+        "en": "column data type number date choice yes no required option total",
+        "fr": "colonne type nombre date choix oui non obligatoire option total",
+        "it": "colonna tipo numero data scelta sì no obbligatorio opzione totale"
+      }
+    },
+    {
       "id": "templates",
       "kind": "setting",
       "route": "/templates",
