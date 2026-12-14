@@ -71,18 +71,21 @@ test("Lesekreis aus Matrix: binden, Zeile ändern, abschliessen", async ({ page,
     let circles = await (await request.get("/api/reading-circles?include_archived=true")).json();
     expect(circles.find((row: { id: string }) => row.id === circle.id).members).toHaveLength(0);
 
-    for (const width of [1440, 390]) {
-      await page.setViewportSize({ width, height: 1000 });
-      await openProtocol(page, protocol.id);
-      const marker = page.getByTestId("matrix-circle-row").first();
-      await expect(marker).toContainText(`steuert Lesekreis ${circleName}`);
-      await marker.scrollIntoViewIfNeeded();
-      for (const theme of ["light", "dark"]) {
-        await page.evaluate((value) => document.documentElement.setAttribute("data-theme", value), theme);
-        await page.screenshot({ path: `${SHOTS}/editor-kennzeichen-${theme}-${width}.png` });
-      }
-      await page.evaluate(() => document.documentElement.setAttribute("data-theme", "light"));
+    // Kennzeichen im Desktop-Editor; mobil (390) gibt es einen eigenen Editor ohne Matrix-Karten
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await openProtocol(page, protocol.id);
+    const marker = page.getByTestId("matrix-circle-row").first();
+    await expect(marker).toContainText(`steuert Lesekreis ${circleName}`);
+    await marker.scrollIntoViewIfNeeded();
+    for (const theme of ["light", "dark"]) {
+      await page.evaluate((value) => document.documentElement.setAttribute("data-theme", value), theme);
+      await page.screenshot({ path: `${SHOTS}/editor-kennzeichen-${theme}-1440.png` });
     }
+    await page.evaluate(() => document.documentElement.setAttribute("data-theme", "light"));
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/protocols/${protocol.id}`);
+    await expect(page.locator(".mobile-editor-section").first()).toBeVisible({ timeout: 30_000 });
+    await page.screenshot({ path: `${SHOTS}/editor-mobil-light-390.png` });
 
     await post(request, `/api/protocols/${protocol.id}`, { status: "abgeschlossen" }, "patch");
     circles = await (await request.get("/api/reading-circles?include_archived=true")).json();
