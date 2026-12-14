@@ -1004,7 +1004,11 @@ class ListColumn(Base, TimestampMixin, UpdatedAtMixin):
 
     __tablename__ = "list_column"
     __table_args__ = (
-        CheckConstraint("value_type IN ('text', 'participant', 'participants', 'event')", name="ck_list_column_value_type"),
+        CheckConstraint(
+            "value_type IN ('text', 'participant', 'participants', 'event', 'number', 'date', 'choice', 'boolean')",
+            name="ck_list_column_value_type",
+        ),
+        CheckConstraint("jsonb_typeof(config_json) = 'object' AND pg_column_size(config_json) < 16384", name="ck_list_column_config_json"),
         CheckConstraint("legacy_key IN ('column_one', 'column_two')", name="ck_list_column_legacy_key"),  # nosemgrep: no-legacy-list-columns -- Wertebereich der Altspalte, nur für den v1-Adapter
         UniqueConstraint("list_definition_id", "key", name="uq_list_column_key"),
         Index("idx_list_column_definition_sort", "list_definition_id", "sort_index"),
@@ -1023,6 +1027,10 @@ class ListColumn(Base, TimestampMixin, UpdatedAtMixin):
     value_type: Mapped[str] = mapped_column(Text, nullable=False)
     sort_index: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
     legacy_key: Mapped[str | None] = mapped_column(Text)
+    # Einstellungen des Feldtyps (Nachkommastellen, Einheit, Optionen) und Pflicht (Migration 1400);
+    # Form und Prüfung nur über services/field_values
+    config_json: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb"))
+    is_required: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=text("false"))
 
 
 class ListEntry(Base, TimestampMixin, UpdatedAtMixin):

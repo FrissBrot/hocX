@@ -930,8 +930,9 @@ class TenantCloneService:
                 continue
             definition = new_definitions.get(new_definition_id)
             types = {column.key: column.value_type for column in (definition.columns if definition else [])}
+            configs = {column.key: dict(column.config_json or {}) for column in (definition.columns if definition else [])}
             values = {
-                key: remap_list_value(types.get(key), value, participant_map, event_map)
+                key: remap_list_value(types.get(key), value, participant_map, event_map, config=configs.get(key))
                 for key, value in (row.values_json or {}).items() if key in types and isinstance(value, dict)
             }
             new_row = _copy_row(row, {
