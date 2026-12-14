@@ -474,10 +474,10 @@
     "it": "Membri e contatti dell'organizzazione."
    },
    "keywords": {
-    "de": "mitglied person kontakt adresse",
-    "en": "member person contact",
-    "fr": "membre personne contact",
-    "it": "membro persona contatto"
+    "de": "mitglied person kontakt adresse telefon geburtsdatum übername",
+    "en": "member person contact address phone birthday nickname",
+    "fr": "membre personne contact adresse téléphone date de naissance surnom",
+    "it": "membro persona contatto indirizzo telefono data di nascita soprannome"
    },
    "docs": {
     "page": "benutzer/mitglieder/",
@@ -1086,10 +1086,10 @@
     "it": "Protezione dei dati, conservazione e trattamento."
    },
    "keywords": {
-    "de": "datenschutz aufbewahrung avv",
-    "en": "privacy retention dpa",
-    "fr": "protection des données conservation",
-    "it": "protezione dati conservazione"
+    "de": "datenschutz aufbewahrung avv verlauf kontaktdaten",
+    "en": "privacy retention dpa contact history",
+    "fr": "protection des données conservation historique coordonnées",
+    "it": "protezione dati conservazione cronologia contatti"
    },
    "docs": {
     "page": "benutzer/einstellungen/",
@@ -1197,6 +1197,37 @@
    "docs": {
     "page": "benutzer/konto/",
     "anchor": null,
+    "title": "Konto & Anmeldung"
+   }
+  },
+  {
+   "id": "profile.contact",
+   "kind": "action",
+   "route": "/profile",
+   "permission": null,
+   "feature": null,
+   "permission_label": {},
+   "title": {
+    "de": "Meine Kontaktdaten",
+    "en": "My contact details",
+    "fr": "Mes coordonnées",
+    "it": "I miei dati di contatto"
+   },
+   "hint": {
+    "de": "Eigene Adresse, Telefonnummern, Geburtsdatum und Übername selbst ändern; Verlauf ansehen.",
+    "en": "Change your own address, phone numbers, date of birth and nickname; view the history.",
+    "fr": "Modifier soi-même son adresse, ses numéros, sa date de naissance et son surnom ; voir l’historique.",
+    "it": "Modificare da sé indirizzo, numeri di telefono, data di nascita e soprannome; vedere la cronologia."
+   },
+   "keywords": {
+    "de": "kontaktdaten adresse telefon geburtsdatum übername ändern profil",
+    "en": "contact details address phone birthday nickname change profile",
+    "fr": "coordonnées adresse téléphone date de naissance surnom modifier profil",
+    "it": "dati di contatto indirizzo telefono data di nascita soprannome modificare profilo"
+   },
+   "docs": {
+    "page": "benutzer/konto/",
+    "anchor": "kontaktdaten",
     "title": "Konto & Anmeldung"
    }
   }

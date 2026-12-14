@@ -10,7 +10,7 @@ import type { ProfileAssignment } from "@/types/api";
 export async function ProfileAssignments() {
   const rows = await backendFetchWithSession<ProfileAssignment[]>("/api/users/me/assignments?history=true");
   if (!rows?.length) return null;
-  const t = await getTranslations("participants.assignments");
+  const t = await getTranslations("contactDetails.assignments");
   return (
     <ProfileCard width="wide" title={t("title")} description={t("descriptionOwn")} className="person-assignments-card">
       <ProfileAssignmentList rows={rows} />

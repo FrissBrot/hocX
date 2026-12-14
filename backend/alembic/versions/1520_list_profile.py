@@ -28,7 +28,7 @@ Rückbau: Journal und Spalten entfallen; leere System-Listen ohne Kreis-Bindung 
 gefüllte bleiben als gewöhnliche Listen stehen.
 
 Revision ID: 1520_list_profile
-Revises: 1600_assistant_credits
+Revises: 1610_protocol_search_doc
 Create Date: 2026-12-14
 """
 
@@ -36,7 +36,7 @@ import sqlalchemy as sa  # noqa: F401
 from alembic import op
 
 revision = "1520_list_profile"
-down_revision = "1600_assistant_credits"
+down_revision = "1610_protocol_search_doc"
 branch_labels = None
 depends_on = None
 

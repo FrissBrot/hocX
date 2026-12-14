@@ -105,5 +105,19 @@
     "contact_unknown_field": "Campo sconosciuto.",
     "contact_zip_invalid": "In Svizzera e nel Liechtenstein il NPA ha quattro cifre.",
     "contact_invalid": "Un valore non è valido. Controlla i dati inseriti."
+  },
+  "assignments": {
+    "title": "Funzioni e assegnazioni",
+    "description": "Origine: liste con «Mostra nel profilo». Solo la denominazione di ogni voce; si modifica nella lista.",
+    "descriptionOwn": "Le tue funzioni e assegnazioni dalle liste dell'organizzazione. Le può modificare chi modifica la lista.",
+    "empty": "Nessuna funzione o assegnazione in corso.",
+    "since": "dal {date}",
+    "period": "{from} – {to}",
+    "until": "fino al {date}",
+    "valueWithColumn": "{value} ({column})",
+    "noLabel": "Senza denominazione",
+    "listLink": "Lista ›",
+    "openList": "Apri la lista «{list}»",
+    "history": "{count, plural, one {In precedenza (# voce)} other {In precedenza (# voci)}}"
   }
 }

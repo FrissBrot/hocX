@@ -105,5 +105,19 @@
     "contact_unknown_field": "Unbekanntes Feld.",
     "contact_zip_invalid": "Die PLZ in der Schweiz und in Liechtenstein hat vier Ziffern.",
     "contact_invalid": "Ein Wert ist ungültig. Bitte prüfe die Eingaben."
+  },
+  "assignments": {
+    "title": "Funktionen und Zuweisungen",
+    "description": "Woher: Listen mit «Im Profil zeigen». Je Eintrag nur seine Bezeichnung; bearbeitet wird in der Liste.",
+    "descriptionOwn": "Deine Funktionen und Zuweisungen aus den Listen der Organisation. Ändern kann sie, wer die Liste bearbeitet.",
+    "empty": "Keine laufenden Funktionen oder Zuweisungen.",
+    "since": "seit {date}",
+    "period": "{from} – {to}",
+    "until": "bis {date}",
+    "valueWithColumn": "{value} ({column})",
+    "noLabel": "Ohne Bezeichnung",
+    "listLink": "Liste ›",
+    "openList": "Liste «{list}» öffnen",
+    "history": "{count, plural, one {Früher (# Eintrag)} other {Früher (# Einträge)}}"
   }
 }

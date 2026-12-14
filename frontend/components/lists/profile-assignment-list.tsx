@@ -9,7 +9,7 @@ import type { ProfileAssignment } from "@/types/api";
  * dort geprüft); der Verlauf klappt ohne JavaScript auf (`details`), damit das Bundle nicht wächst.
  * Nur Klassen aus globals.css (beide Routen). */
 export async function ProfileAssignmentList({ rows }: { rows: ProfileAssignment[] }) {
-  const t = await getTranslations("participants.assignments");
+  const t = await getTranslations("contactDetails.assignments");
   const current = rows.filter((row) => row.current);
   const past = rows.filter((row) => !row.current);
   const period = (row: ProfileAssignment) => {

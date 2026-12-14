@@ -36,6 +36,7 @@ export const HELP_TARGETS = {
   "assistant_settings": { kind: "setting", route: "/tenant-settings/assistant" },
   "security": { kind: "setting", route: "/tenant-settings/security" },
   "profile": { kind: "page", route: "/profile" },
+  "profile.contact": { kind: "action", route: "/profile" },
 } as const;
 
 export type HelpId = keyof typeof HELP_TARGETS;

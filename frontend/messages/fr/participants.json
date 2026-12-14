@@ -362,19 +362,5 @@
     "jubla": "de jubla.db",
     "cevi": "de cevi.db",
     "other": "de {source}"
-  },
-  "assignments": {
-    "title": "Fonctions et attributions",
-    "description": "Source : listes avec «Afficher dans le profil». Seul l'intitulé de chaque entrée ; la modification se fait dans la liste.",
-    "descriptionOwn": "Tes fonctions et attributions issues des listes de l'organisation. Les personnes qui modifient la liste peuvent les changer.",
-    "empty": "Aucune fonction ou attribution en cours.",
-    "since": "depuis le {date}",
-    "period": "{from} – {to}",
-    "until": "jusqu'au {date}",
-    "valueWithColumn": "{value} ({column})",
-    "noLabel": "Sans intitulé",
-    "listLink": "Liste ›",
-    "openList": "Ouvrir la liste «{list}»",
-    "history": "{count, plural, one {Auparavant (# entrée)} other {Auparavant (# entrées)}}"
   }
 }

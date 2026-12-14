@@ -105,5 +105,19 @@
     "contact_unknown_field": "Champ inconnu.",
     "contact_zip_invalid": "En Suisse et au Liechtenstein, le NPA compte quatre chiffres.",
     "contact_invalid": "Une valeur n’est pas valide. Vérifie tes saisies."
+  },
+  "assignments": {
+    "title": "Fonctions et attributions",
+    "description": "Source : listes avec «Afficher dans le profil». Seul l'intitulé de chaque entrée ; la modification se fait dans la liste.",
+    "descriptionOwn": "Tes fonctions et attributions issues des listes de l'organisation. Les personnes qui modifient la liste peuvent les changer.",
+    "empty": "Aucune fonction ou attribution en cours.",
+    "since": "depuis le {date}",
+    "period": "{from} – {to}",
+    "until": "jusqu'au {date}",
+    "valueWithColumn": "{value} ({column})",
+    "noLabel": "Sans intitulé",
+    "listLink": "Liste ›",
+    "openList": "Ouvrir la liste «{list}»",
+    "history": "{count, plural, one {Auparavant (# entrée)} other {Auparavant (# entrées)}}"
   }
 }

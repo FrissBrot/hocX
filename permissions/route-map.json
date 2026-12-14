@@ -50,6 +50,12 @@
       "admin_level": "O",
       "step_up": "platform-settings"
     },
+    "PUT /api/admin/assistant/cost-cap": {
+      "handler": "admin_assistant.put_assistant_cost_cap",
+      "platform": true,
+      "admin_level": "O",
+      "step_up": "platform-settings"
+    },
     "PUT /api/admin/assistant/pilot": {
       "handler": "admin_assistant.put_assistant_pilot",
       "platform": true,

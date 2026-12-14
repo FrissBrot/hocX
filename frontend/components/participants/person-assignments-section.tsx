@@ -6,7 +6,7 @@ import type { ProfileAssignment } from "@/types/api";
 /** Abschnitt «Funktionen und Zuweisungen» (1.17, P3) der Personenseite, serverseitig gerendert und
  * als Slot an die Client-Komponente PersonPage gereicht (kein JS im Bundle von /participants/[id]). */
 export async function PersonAssignmentsSection({ rows }: { rows: ProfileAssignment[] }) {
-  const t = await getTranslations("participants.assignments");
+  const t = await getTranslations("contactDetails.assignments");
   return (
     <section className="card section-card person-card" aria-labelledby="person-assignments" data-testid="person-assignments">
       <div className="person-card-intro">
