@@ -14,6 +14,8 @@ document_export, event, photo_album, submission_assignment) trägt ``classificat
   (``CurrentUser.mfa_verified``); sonst - etwa in der Frist zum Einrichten des Faktors - höchstens
   «intern». Rollen mit Höchststufe ab «vertraulich» verlangen ohnehin MFA (``core/mfa_policy.py``).
 - ``connector``, ``mail``, ``feed``: feste Obergrenze aus dem Katalog (intern), nie über der Rolle.
+- ``assistant`` (1.17): Werkzeuge des KI-Assistenten, eigene Obergrenze «intern» - bewusst nicht der
+  Kanal ``connector``, damit ein Opt-in «vertraulich» des Connectors (K8) den Assistenten nie mitöffnet.
 - ``public``: nur «öffentlich» UND veröffentlicht (``published_at`` gesetzt, K9), ohne Person
   (Website/hocX CMS; es gibt noch keinen solchen Ausgang). Die Stufe allein genügt nie: ``can_see``
   verlangt ``published=True``, ``can_see_object``/``allows`` prüfen ``published_at`` selbst; Arten
@@ -54,7 +56,7 @@ from app.core.permissions_generated import (
     CLASSIFICATION_MFA_FROM,
 )
 
-Channel = Literal["app", "public", "connector", "mail", "feed", "share", "system"]
+Channel = Literal["app", "public", "connector", "assistant", "mail", "feed", "share", "system"]
 CHANNELS: tuple[str, ...] = tuple(CLASSIFICATION_CHANNEL_CAPS)
 
 PUBLIC = CLASSIFICATION_LEVELS.index("public")

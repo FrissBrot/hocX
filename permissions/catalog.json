@@ -412,6 +412,7 @@
       "app": null,
       "public": 0,
       "connector": 1,
+      "assistant": 1,
       "mail": 1,
       "feed": 1,
       "share": 1,

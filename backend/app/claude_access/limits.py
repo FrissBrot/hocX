@@ -83,10 +83,14 @@ def _window(seconds: int, now: float) -> tuple[int, int]:
     return index, max(1, int((index + 1) * seconds - now))
 
 
-def consume(connection_id: int, *, calls: int = 0, images: int = 0, originals: int = 0, text_chars: int = 0,
+def consume(connection_id: int | str, *, calls: int = 0, images: int = 0, originals: int = 0, text_chars: int = 0,
             now: float | None = None) -> Reservation | None:
     """Zählt die angegebenen Mengen oder wirft LimitExceeded (nichts gezählt) bzw.
-    LimiterUnavailable (Redis weg). Liefert die Reservierung für ``release``."""
+    LimiterUnavailable (Redis weg). Liefert die Reservierung für ``release``.
+
+    ``connection_id`` ist das Subjekt (``ToolContext.limit_key``): die Verbindung (Connector, Schlüssel
+    wie bis 1.16) bzw. ``assistant:<Mandant>:<Person>`` (Assistent, 1.17). Im Schlüssel steht nur ein
+    HMAC davon (``redis_key``)."""
     global _script
     from app.core.redis_client import get_ratelimit_redis_sync
 
