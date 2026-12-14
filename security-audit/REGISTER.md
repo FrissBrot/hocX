@@ -181,7 +181,7 @@ Plattform-Admin, Lieferkette, Server-Härtung …). Umsetzung 1.12.1 und 1.13.0 
 | K3-O1 | P3 | Entzug des Leserechts wirkt bei laufender gemeinsamer Bearbeitung eines Protokolls sofort | umgesetzt (1.17) | `backend/app/core/access_epoch.py`, `backend/app/api/routes/collaboration_ws.py` (`AccessGuard`), `backend/tests/test_collaboration_access_epoch.py` |
 | K3-O2 | P3 | Neutrale Anzeige von Sitzungsterminen ausserhalb der Stufe noch nicht vollständig | geplant (1.17) | – |
 | K4-O1 | P3 | Stufenprüfung für weitere Freigabewege folgt, sobald dort Stufen setzbar sind | umgesetzt (1.16) | Abgabe-Links: `abgabebox-backend/app/repository.py` (`_shareable`) und Datenbank-Policy `backend/alembic/versions/1180_abgabebox_classification.py`; persönliche Abgabe-Links: `backend/app/services/submission_access_service.py` (`assignment_shareable`, `shareable_file_ids`); Partner-Alben: `backend/app/services/photo_album_share_service.py` (`partner_level_ok`), `backend/app/services/file_classification.py` (`file_allows`); Tests `backend/tests/test_file_classification.py`, Inventar `backend/tests/test_public_exit_classification.py` |
-| P4-O1 | P3 | Zusätzliche Bestätigung für weitere Finanzaktionen | geplant (1.17) | – |
+| P4-O1 | P3 | Zusätzliche Bestätigung für weitere Finanzaktionen | umgesetzt (1.17) | `backend/app/services/finance_confirm.py` (`require_confirmation`, `ACTIONS`), Routen `finance.py`, `finance_receipts.py`, `finance_ledger.py`, `fines.py`, `todo_fines.py`; `backend/tests/test_finance_step_up.py` |
 
 ## Review-Funde 1.16
 

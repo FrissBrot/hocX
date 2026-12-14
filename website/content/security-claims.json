@@ -1510,10 +1510,10 @@
         "it": "Azione delicata"
       },
       "text": {
-        "de": "Rollen, Exporte, Sicherheitseinstellungen",
-        "en": "roles, exports, security settings",
-        "fr": "rôles, exports, paramètres de sécurité",
-        "it": "ruoli, esportazioni, impostazioni di sicurezza"
+        "de": "Rollen, Exporte, Sicherheitseinstellungen, Buchungen ändern oder löschen",
+        "en": "roles, exports, security settings, changing or deleting bookings",
+        "fr": "rôles, exports, paramètres de sécurité, modifier ou supprimer des écritures",
+        "it": "ruoli, esportazioni, impostazioni di sicurezza, modificare o eliminare registrazioni"
       },
       "outcome": {
         "de": "Erneut bestätigen: Passkey, App-Code oder Passwort (Verwaltung: nur Passkey)",
@@ -1527,6 +1527,11 @@
           "type": "code",
           "path": "backend/app/auth_security/step_up.py",
           "symbol": "def require_recent_auth"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_finance_step_up.py",
+          "test": "test_changing_or_deleting_a_booking_needs_a_fresh_confirmation"
         },
         {
           "type": "test",
