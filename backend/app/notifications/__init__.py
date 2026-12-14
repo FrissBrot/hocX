@@ -17,6 +17,17 @@ from sqlalchemy.orm import Session
 from app.models import Notification
 from app.notifications.catalog import KINDS
 
+# ``deferred()``: Antwort eines Daten-Laders (dispatch.ITEM_LOADERS) für einen Eintrag, der jetzt nicht versendet
+# werden darf, später aber wieder gültig werden kann (z. B. Protokoll wieder geöffnet): der Eintrag
+# bleibt offen und wird später erneut geprüft, statt als überholt verworfen zu werden.
+def deferred() -> dict[str, Any]:
+    """Je Aufruf ein neues Dict (Loader ergänzen ihre Einträge danach teils noch, z. B. open_total)."""
+    return {"_deferred": True}
+
+
+def is_deferred(item: dict[str, Any] | None) -> bool:
+    return bool(item) and item.get("_deferred") is True
+
 
 def publish(
     db: Session,

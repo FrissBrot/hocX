@@ -127,9 +127,15 @@ def _due(db):
     db.execute(Notification.__table__.update().values(deliver_after=datetime.now(TZ) - timedelta(minutes=1)))
 
 
+def _close(db, club):
+    # Aufgaben-Mails eines Protokolls gehen erst nach dem Abschluss (sonst zurückgestellt, B-5)
+    club.protocol.status = "abgeschlossen"
+    db.flush()
+
+
 def test_confidential_todo_mail_has_only_a_neutral_text_and_the_link(db, club, sent):
     club.protocol.classification = CONFIDENTIAL
-    db.flush()
+    _close(db, club)
     publish(db, kind="todo.assigned", tenant_id=club.tenant.id, recipient_ids=[club.anna.id], subject_id=club.todo.id, dedupe="k7")
     _due(db)
     _enable_email(db)
@@ -141,6 +147,7 @@ def test_confidential_todo_mail_has_only_a_neutral_text_and_the_link(db, club, s
 
 
 def test_internal_todo_mail_keeps_its_content(db, club, sent):
+    _close(db, club)
     publish(db, kind="todo.assigned", tenant_id=club.tenant.id, recipient_ids=[club.anna.id], subject_id=club.todo.id, dedupe="k7")
     _due(db)
     _enable_email(db)

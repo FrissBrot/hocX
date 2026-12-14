@@ -28,7 +28,7 @@ NOW = datetime(2026, 11, 21, 12, 0, tzinfo=timezone.utc)
 
 def _flush_redis() -> None:
     client = get_redis_sync()
-    for pattern in ("ratelimit:*", "authsec:*", "authblock:*", "mfa:flow:*", "hocx:mail_status:*"):
+    for pattern in ("ratelimit:*", "authsec:*", "authblock:*", "mfa:flow:*", "mfa:sends:*", "hocx:mail_status:*"):
         for key in client.scan_iter(pattern):
             client.delete(key)
     from app.core import rate_limit

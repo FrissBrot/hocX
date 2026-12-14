@@ -74,7 +74,7 @@ class ProtocolGetInput(BaseModel):
         "Liefert ein abgeschlossenes Protokoll als Markdown (Traktanden, Texte, Beschlüsse, Pendenzen). "
         "Finanzen und Bussen sind nie enthalten; Namen sind je nach Verbindung maskiert («Person 1»). "
         "Bilder erscheinen als Verweis mit photo_id (abrufbar mit photo_get_image, falls Fotos freigegeben). "
-        "Optional section: nur Traktanden, deren Titel diesen Text enthält."
+        "Optional section: nur Traktanden, deren Titel diesen Text enthält (bei Namensmaskierung im maskierten Titel)."
     ),
 )
 def protocol_get(db, principal: Principal, args: ProtocolGetInput) -> Output:

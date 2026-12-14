@@ -153,8 +153,9 @@ def render_markdown(db: Session, principal: Principal, protocol: Protocol, templ
     visible = photos.verify(db, principal, all_photo_ids) if principal.area_denial("photos") is None else set()
     title = protocol.title or protocol.protocol_number
     header = [f"# Protokoll {protocol.protocol_number}: {title}", f"Datum: {protocol.protocol_date.isoformat()} · Vorlage: {template_name}"]
+    masking = masker(db, principal.tenant_id) if (principal.mask_names if mask is None else mask) else None
     text, referenced = render.render_protocol(elements, header=header, language=language, image_refs=refs, visible_photo_ids=visible,
-                                              section=section)
-    if principal.mask_names if mask is None else mask:
-        text = masker(db, principal.tenant_id).mask(text)
+                                              section=section, title_view=masking.mask_unnumbered if masking else None)
+    if masking is not None:
+        text = masking.mask(text)
     return RenderedProtocol(markdown=text, photo_ids=referenced)

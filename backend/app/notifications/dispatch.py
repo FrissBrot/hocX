@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 from app.core.error_log import record_system_error
 from app.models import AccountToken, Notification, NotificationPreference, Participant, Tenant
 from app.services import tenant_locale
+from app.notifications import is_deferred
 from app.notifications import account, claude, cloud_import, delivery_status, email_transport, events, exports, fines, integrations, mail_logo, platform, setup, submissions, todos
 from app.notifications.catalog import CATEGORIES, GROUPS_WITHOUT_LOGIN, KINDS
 from app.services import notification_classification
@@ -32,6 +33,9 @@ RETRY_MINUTES = (5, 15, 60, 240)
 # Ohne konfigurierten Versand bleiben Einträge so lange liegen, danach verfallen sie.
 PENDING_EXPIRY = timedelta(days=7)
 RETENTION = timedelta(days=90)
+# Zurückgestellte Einträge (Loader liefert deferred()) werden frühestens nach dieser Zeit erneut geprüft;
+# nach PENDING_EXPIRY ab Erstellung gelten sie als überholt.
+DEFER_DELAY = timedelta(minutes=30)
 
 
 def _nonprofit_items_for(db: Session, notifications: list, recipient_id: int, **kwargs) -> dict[int, dict]:
@@ -183,6 +187,14 @@ def _deliver_group(db: Session, config: email_transport.EmailConfig, tenant_id: 
         _skip(rows, reason)
         return "skipped"
     items = ITEM_LOADERS[group](db, rows, recipient_id, base_url=config.link_base_url)
+    deferred = [row for row in rows if is_deferred(items.get(row.id))]
+    if deferred:
+        now = datetime.now(timezone.utc)
+        _skip([row for row in deferred if row.created_at < now - PENDING_EXPIRY], "obsolete")
+        for row in deferred:
+            if row.status == "pending":
+                row.deliver_after = now + DEFER_DELAY
+        rows = [row for row in rows if row not in deferred]
     _skip([row for row in rows if row.id not in items], "obsolete")
     rows = [row for row in rows if row.id in items]
     if not rows:

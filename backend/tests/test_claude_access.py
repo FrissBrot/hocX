@@ -741,6 +741,25 @@ def test_protocols_only_final_filtered_and_masked(db, club):
     assert "Anna Muster" not in _call(db, unmasked, "protocol_get", {"protocol_id": str(club["final"].public_id)}).text
 
 
+def test_protocol_section_filter_uses_masked_title(db, club):
+    """Mit Namensmaskierung vergleicht der Abschnittsfilter mit dem maskierten Titel (wie die
+    Titelsuche): Filter und Ausgabe sehen denselben Titel."""
+    element = make_protocol_element(db, club["final"].id, sort_index=5, section_name="Geburtstag Anna Muster")
+    block = make_protocol_element_block(db, element.id, {}, element_type_code="text")
+    make_protocol_text(db, block.id, "Torte.")
+    _row, access, _ = _connection(db, club["anna"], {"protocols": {"template_ids": [str(club["template"].public_id)]}})
+    args = {"protocol_id": str(club["final"].public_id)}
+    by_name = _call(db, access, "protocol_get", {**args, "section": "Anna"})
+    assert not by_name.is_error
+    assert "Geburtstag" not in by_name.text and "Torte" not in by_name.text
+    # Der maskierte Titel selbst bleibt auffindbar
+    masked_hit = _call(db, access, "protocol_get", {**args, "section": "Geburtstag"})
+    assert "Torte" in masked_hit.text and "Anna" not in masked_hit.text
+    # Platzhalter im Filter mit oder ohne Nummer
+    for value in ("Geburtstag Person", "Geburtstag Person 7"):
+        assert "Torte" in _call(db, access, "protocol_get", {**args, "section": value}).text
+
+
 def test_protocol_date_filter(db, club):
     _row, access, _ = _connection(db, club["anna"], {"protocols": {"date_from": "2026-02-15"}})
     listed = _payload(_call(db, access, "protocols_list"))
