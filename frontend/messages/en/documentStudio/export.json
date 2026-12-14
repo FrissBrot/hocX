@@ -21,6 +21,7 @@
     },
     "language": "Document language",
     "languageDefault": "Organization default",
+    "languageTemplate": "{language} (template language)",
     "loadFailed": "The export options could not be loaded.",
     "noTemplates": "No published template is available for this document.",
     "openInStudio": "Open in Document Studio ↗",

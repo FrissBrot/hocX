@@ -200,7 +200,7 @@
     "landscape": "Querformat",
     "language": "Sprache",
     "languageExport": "Sprache des Exports",
-    "languageHelp": "Feste Sprache für diese Vorlage, sonst die Sprache des Exports.",
+    "languageHelp": "Feste Sprache für diese Vorlage. Im Export-Dialog ist sie vorbelegt und lässt sich ändern.",
     "logo": "Logo",
     "logoFromBrand": "Logo aus dem Profil",
     "margins": "Seitenränder",

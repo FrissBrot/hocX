@@ -35,6 +35,11 @@ in der Statistik. Er öffnet den Export-Dialog:
    Filter der Seite (z. B. «nur offene Todos») gelten auch im Dokument.
 3. **Optionen** (falls nötig): Sprache des Dokuments, Corporate Design, eigener Titel,
    Wasserzeichen «Entwurf» (automatisch bei Entwürfen, immer oder nie).
+   - **Sprache des Dokuments:** Hat die Vorlage eine feste Sprache, ist sie vorbelegt
+     («Französisch (Sprache der Vorlage)»). Ohne feste Sprache steht hier «Standardsprache der
+     Organisation». Wählst du eine Sprache aus, gilt sie für diesen Export – auch vor der festen
+     Sprache der Vorlage. Reihenfolge: deine Wahl im Export-Dialog, sonst die feste Sprache der
+     Vorlage, sonst die Sprache der Organisation.
 4. **PDF erstellen.** Das PDF öffnet sich in einem neuen Tab. Je nach Dokument gibt es zusätzlich
    **CSV**, **Excel**, **Kalender (ICS)** oder **Text (Markdown)**. Diese Formate enthalten
    dieselben Daten, aber kein Layout.
@@ -294,7 +299,8 @@ Ohne Auswahl zeigt der rechte Bereich das Dokument: Abschnitte ein- und ausschal
 umsortieren, Corporate Design wählen und einzelne Farben, Logo oder Schriften nur für diese
 Vorlage überschreiben, Seitenformat (A4, A5, A3, Letter, Legal oder eigenes), Ausrichtung, Ränder,
 Textspalten, Titelseite, Seitenvorlagen (z. B. ein Anhang im Querformat, eine andere erste
-Seite), Nummerierung der Überschriften, feste Sprache und Prüfvermerk.
+Seite), Nummerierung der Überschriften, feste Sprache (im Export-Dialog vorbelegt und dort
+änderbar) und Prüfvermerk.
 
 Mit **Änderungen am Profil** legst du fest, ob eine aktive Vorlage spätere Änderungen am
 Corporate Design übernimmt («Mitgehen») oder den Stand beim Übernehmen behält («Beim
@@ -403,8 +409,8 @@ Rechts zeigt eine Vorschau sofort, wie eine Vorlage mit den ungespeicherten Wert
 Graphit, Wald, Bordeaux, Kompakt).
 
 Die Sprache der Dokumente ist die **Sprache der Organisation** (Einstellungen › Organisation ›
-Profil, siehe [Einstellungen](einstellungen.md)). Beim Export gilt: feste Sprache der Vorlage, sonst
-die Sprache aus dem Export-Dialog, sonst die Sprache der Organisation. Datumsangaben erscheinen immer
+Profil, siehe [Einstellungen](einstellungen.md)). Beim Export gilt: deine Wahl im Export-Dialog, sonst
+die feste Sprache der Vorlage, sonst die Sprache der Organisation. Datumsangaben erscheinen immer
 als `TT.MM.JJJJ`, Beträge mit `'` als Tausendertrennzeichen.
 
 ## Bilder, Schriften und Komponenten

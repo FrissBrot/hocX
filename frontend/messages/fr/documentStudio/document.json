@@ -200,7 +200,7 @@
     "landscape": "Paysage",
     "language": "Langue",
     "languageExport": "Langue de l’export",
-    "languageHelp": "Langue fixe pour ce modèle, sinon celle de l’export.",
+    "languageHelp": "Langue fixe pour ce modèle. Elle est présélectionnée dans la fenêtre d’export et peut y être modifiée.",
     "logo": "Logo",
     "logoFromBrand": "Logo du profil",
     "margins": "Marges",

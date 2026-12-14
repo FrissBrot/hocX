@@ -177,7 +177,9 @@
     "title": "Who has access",
     "description": "Overview of all logins and invitations. You change a person's login and roles on their person page under “Members”.",
     "filterAll": "All",
-    "filterMfaMissing": "MFA missing",
+    "filterMfaMissing": "Without second factor",
+    "filterPasskeyMissing": "Without passkey",
+    "whoMissing": "Who is missing? ({count})",
     "empty": "No one in this selection.",
     "columns": {
       "person": "Person",

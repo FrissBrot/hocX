@@ -177,7 +177,9 @@
     "title": "Chi ha accesso",
     "description": "Panoramica di tutti gli accessi e inviti. L'accesso e i ruoli di una persona si modificano nella sua pagina sotto «Membri».",
     "filterAll": "Tutti",
-    "filterMfaMissing": "MFA mancante",
+    "filterMfaMissing": "Senza secondo fattore",
+    "filterPasskeyMissing": "Senza passkey",
+    "whoMissing": "Chi manca? ({count})",
     "empty": "Nessuno in questa selezione.",
     "columns": {
       "person": "Persona",

@@ -190,6 +190,10 @@ class TenantMfaPolicyRead(BaseModel):
     capable_admins: int = 0
     # Laufende Rücksetzungen (Notweg 1.15), verwaltet unter Zugriff › Sicherheit
     passkey_resets: list[PasskeyResetEntryRead] = Field(default_factory=list)
+    # «Wer fehlt?» (1.16, Zugriff › Wer hat Zugriff): aktive Logins (public_id), die die Pflicht
+    # ihrer Rolle bzw. der Organisation noch nicht erfüllen - nur hat/hat nicht, keine Faktor-Details
+    mfa_missing_user_ids: list[uuid.UUID] = Field(default_factory=list)
+    passkey_missing_user_ids: list[uuid.UUID] = Field(default_factory=list)
 
 
 class TenantMfaPolicyUpdate(BaseModel):

@@ -200,7 +200,7 @@
     "landscape": "Orizzontale",
     "language": "Lingua",
     "languageExport": "Lingua dell’esportazione",
-    "languageHelp": "Lingua fissa per questo modello, altrimenti quella dell’esportazione.",
+    "languageHelp": "Lingua fissa per questo modello. È preselezionata nella finestra di esportazione e lì si può cambiare.",
     "logo": "Logo",
     "logoFromBrand": "Logo del profilo",
     "margins": "Margini",

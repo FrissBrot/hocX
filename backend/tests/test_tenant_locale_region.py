@@ -128,15 +128,17 @@ def test_document_language_falls_back_to_club_language(db):
     assert tenant_locale.tenant_document_language(tenant) == DEFAULT_LOCALE
 
 
-def test_document_language_order_template_dialog_organisation(db):
-    """Export: feste Sprache der Vorlage, sonst Export-Dialog, sonst Sprache der Organisation (1.16)."""
+def test_document_language_order_dialog_template_organisation(db):
+    """Export: Wahl im Export-Dialog, sonst feste Sprache der Vorlage, sonst Sprache der Organisation (1.16)."""
     from app.documents.service import document_language
 
     tenant = make_tenant(db)
     tenant.default_language = OTHER
     assert document_language(None, None, tenant) == OTHER
     assert document_language(None, DEFAULT_LOCALE, tenant) == DEFAULT_LOCALE
-    assert document_language(OTHER, DEFAULT_LOCALE, tenant) == OTHER
+    # Dialog gewinnt vor der festen Sprache der Vorlage
+    assert document_language(OTHER, DEFAULT_LOCALE, tenant) == DEFAULT_LOCALE
+    assert document_language(OTHER, None, tenant) == OTHER
     assert document_language(None, None, None) == DEFAULT_LOCALE
 
 

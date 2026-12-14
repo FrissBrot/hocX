@@ -361,6 +361,17 @@ class MfaService:
         with_passkey = set(db.scalars(select(UserMfaFactor.user_id).where(
             UserMfaFactor.user_id.in_(covered), UserMfaFactor.factor_type == "webauthn", UserMfaFactor.locked_at.is_(None),
         ).distinct())) if covered else set()
+        # «Wer fehlt?» (1.16): unter der Pflicht (dieselbe Entscheidung wie beim Login) und ohne
+        # Faktor bzw. ohne nutzbaren Passkey; nur lesend
+        # Gesperrte Faktoren zählen nicht (wie channel_blocked)
+        with_usable = set(db.scalars(select(UserMfaFactor.user_id).where(
+            UserMfaFactor.user_id.in_(user_ids), UserMfaFactor.locked_at.is_(None),
+        ).distinct())) if user_ids else set()
+        mfa_missing = [
+            user.public_id for user in users
+            if user.id not in with_usable and account_requires_mfa(db, user.id, tenant_id=actor.current_tenant_id)
+        ]
+        passkey_missing = [user.public_id for user in users if user.id in covered and user.id not in with_passkey]
         return TenantMfaPolicyRead(
             require_mfa=bool(tenant.require_mfa) if tenant is not None else False,
             logins_total=len(users),
@@ -369,6 +380,8 @@ class MfaService:
             passkey_role_ids=[role.public_id for role in passkey_roles],
             passkey_logins_total=len(covered),
             passkey_logins_without=len(covered - with_passkey),
+            mfa_missing_user_ids=mfa_missing,
+            passkey_missing_user_ids=passkey_missing,
             capable_admins=role_service.count_capable_admins(db, actor.current_tenant_id),
             passkey_resets=[
                 PasskeyResetEntryRead(

@@ -11,6 +11,7 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { StatTile } from "@/components/ui/stat-tile";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { Switch } from "@/components/ui/switch";
+import { WhoMissingLink } from "@/components/users/who-missing-link";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch, type BrowserApiFetchInit } from "@/lib/api/client";
@@ -263,6 +264,7 @@ export function AccessSecurity({ initialPolicy, roles = [], initialFourEyes = nu
                     />
                   </div>
                 )}
+                <WhoMissingLink kind="mfa" count={policy.mfa_missing_user_ids?.length ?? 0} />
               </div>
             </li>
           ) : null}
@@ -307,6 +309,7 @@ export function AccessSecurity({ initialPolicy, roles = [], initialFourEyes = nu
                     message={t("security.passkeyMissing", { count: passkeyWithout, total: passkeyTotal })}
                   />
                 ) : null}
+                <WhoMissingLink kind="passkey" count={policy.passkey_missing_user_ids?.length ?? 0} />
               </section>
             </li>
           ) : null}

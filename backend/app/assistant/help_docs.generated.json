@@ -1150,7 +1150,7 @@
    "anchor": "exportieren",
    "page_title": "Dokumente & Document Studio",
    "heading": "Exportieren",
-   "text": "Der Button Export bzw. Exportieren steht beim Protokoll, bei Todos, Terminen, Listen und\nin der Statistik. Er öffnet den Export-Dialog:\n1. Vorlage wählen. Vorgewählt ist die Standardvorlage für dieses Dokument. Es erscheinen nur\n aktive Vorlagen.\n2. Vorschau prüfen. Rechts siehst du die ersten Seiten mit den echten Daten. Die aktiven\n Filter der Seite (z. B. «nur offene Todos») gelten auch im Dokument.\n3. Optionen (falls nötig): Sprache des Dokuments, Corporate Design, eigener Titel,\n Wasserzeichen «Entwurf» (automatisch bei Entwürfen, immer oder nie).\n4. PDF erstellen. Das PDF öffnet sich in einem neuen Tab. Je nach Dokument gibt es zusätzlich\n CSV, Excel, Kalender (ICS) oder Text (Markdown). Diese Formate enthalten\n dieselben Daten, aber kein Layout.\n - CSV und Excel enthalten fast immer Personendaten (Namen in Pendenzen, Bussen,\n Anwesenheit, Organisatoren). Standardmässig ist deshalb Datei verschlüsseln an: du legst\n im Dialog ein Passwort mit mindestens 12 Zeichen fest und bekommst eine Excel-Datei mit\n Passwort – auch bei CSV, weil eine CSV-Datei kein Passwort tragen kann. Excel, Numbers und\n LibreOffice fragen beim Öffnen nach dem Passwort, zusätzliche Software braucht es ni",
+   "text": "Der Button Export bzw. Exportieren steht beim Protokoll, bei Todos, Terminen, Listen und\nin der Statistik. Er öffnet den Export-Dialog:\n1. Vorlage wählen. Vorgewählt ist die Standardvorlage für dieses Dokument. Es erscheinen nur\n aktive Vorlagen.\n2. Vorschau prüfen. Rechts siehst du die ersten Seiten mit den echten Daten. Die aktiven\n Filter der Seite (z. B. «nur offene Todos») gelten auch im Dokument.\n3. Optionen (falls nötig): Sprache des Dokuments, Corporate Design, eigener Titel,\n Wasserzeichen «Entwurf» (automatisch bei Entwürfen, immer oder nie).\n - Sprache des Dokuments: Hat die Vorlage eine feste Sprache, ist sie vorbelegt\n («Französisch (Sprache der Vorlage)»). Ohne feste Sprache steht hier «Standardsprache der\n Organisation». Wählst du eine Sprache aus, gilt sie für diesen Export – auch vor der festen\n Sprache der Vorlage. Reihenfolge: deine Wahl im Export-Dialog, sonst die feste Sprache der\n Vorlage, sonst die Sprache der Organisation.\n4. PDF erstellen. Das PDF öffnet sich in einem neuen Tab. Je nach Dokument gibt es zusätzlich\n CSV, Excel, Kalender (ICS) oder Text (Markdown). Diese Formate enthalten\n dieselben Daten, aber kein Layout.\n - CSV und Excel enthalten fast imm",
    "part": 0
   },
   {
@@ -1159,7 +1159,7 @@
    "anchor": "exportieren",
    "page_title": "Dokumente & Document Studio",
    "heading": "Exportieren",
-   "text": "cht.\n - Unter Art der Verschlüsselung gibt es alternativ eine ZIP-Datei (AES-256): Die CSV\n bleibt dann eine CSV-Datei. Öffnen lässt sich die ZIP aber nur mit 7-Zip (Windows), Keka\n (macOS) oder WinRAR – der Explorer von Windows und das Archivprogramm von macOS können\n AES-verschlüsselte ZIP-Dateien nicht öffnen.\n - Wer die Datei unverschlüsselt braucht (z. B. als CSV für ein anderes Programm), nimmt den\n Haken bei Datei verschlüsseln weg. Der Export wird dann als unverschlüsselt protokolliert;\n gib die Datei nur an Personen weiter, die die Daten sehen dürfen.\n - Kalender (ICS) enthält nur Titel, Datum, Ort und Beschreibung der Termine und bleibt\n unverschlüsselt. Text (Markdown) wird nur in die Zwischenablage kopiert.\nWelche Vorlage vorgewählt ist, entscheidet hocX in dieser Reihenfolge:\n1. die im Dialog gewählte Vorlage\n2. die Vorlage, die einer Protokollvorlage zugewiesen ist (z. B. eine eigene Vorlage nur für\n Generalversammlungen)\n3. die Standardvorlage der Organisation für diesen Dokumenttyp\n4. die mitgelieferte Standardvorlage von hocX\nSiehst du ein Datenfeld nicht (z. B. Finanzen), fehlt dir das Recht dazu. Der Export bricht dann\nmit einem Hinweis ab, statt still Daten wegz",
+   "text": "er Personendaten (Namen in Pendenzen, Bussen,\n Anwesenheit, Organisatoren). Standardmässig ist deshalb Datei verschlüsseln an: du legst\n im Dialog ein Passwort mit mindestens 12 Zeichen fest und bekommst eine Excel-Datei mit\n Passwort – auch bei CSV, weil eine CSV-Datei kein Passwort tragen kann. Excel, Numbers und\n LibreOffice fragen beim Öffnen nach dem Passwort, zusätzliche Software braucht es nicht.\n - Unter Art der Verschlüsselung gibt es alternativ eine ZIP-Datei (AES-256): Die CSV\n bleibt dann eine CSV-Datei. Öffnen lässt sich die ZIP aber nur mit 7-Zip (Windows), Keka\n (macOS) oder WinRAR – der Explorer von Windows und das Archivprogramm von macOS können\n AES-verschlüsselte ZIP-Dateien nicht öffnen.\n - Wer die Datei unverschlüsselt braucht (z. B. als CSV für ein anderes Programm), nimmt den\n Haken bei Datei verschlüsseln weg. Der Export wird dann als unverschlüsselt protokolliert;\n gib die Datei nur an Personen weiter, die die Daten sehen dürfen.\n - Kalender (ICS) enthält nur Titel, Datum, Ort und Beschreibung der Termine und bleibt\n unverschlüsselt. Text (Markdown) wird nur in die Zwischenablage kopiert.\nWelche Vorlage vorgewählt ist, entscheidet hocX in dieser Reihenfolge",
    "part": 1
   },
   {
@@ -1168,7 +1168,7 @@
    "anchor": "exportieren",
    "page_title": "Dokumente & Document Studio",
    "heading": "Exportieren",
-   "text": "ulassen.",
+   "text": ":\n1. die im Dialog gewählte Vorlage\n2. die Vorlage, die einer Protokollvorlage zugewiesen ist (z. B. eine eigene Vorlage nur für\n Generalversammlungen)\n3. die Standardvorlage der Organisation für diesen Dokumenttyp\n4. die mitgelieferte Standardvorlage von hocX\nSiehst du ein Datenfeld nicht (z. B. Finanzen), fehlt dir das Recht dazu. Der Export bricht dann\nmit einem Hinweis ab, statt still Daten wegzulassen.",
    "part": 2
   },
   {
@@ -1330,7 +1330,7 @@
    "anchor": "seiten",
    "page_title": "Dokumente & Document Studio",
    "heading": "Seiten",
-   "text": "Ohne Auswahl zeigt der rechte Bereich das Dokument: Abschnitte ein- und ausschalten und\numsortieren, Corporate Design wählen und einzelne Farben, Logo oder Schriften nur für diese\nVorlage überschreiben, Seitenformat (A4, A5, A3, Letter, Legal oder eigenes), Ausrichtung, Ränder,\nTextspalten, Titelseite, Seitenvorlagen (z. B. ein Anhang im Querformat, eine andere erste\nSeite), Nummerierung der Überschriften, feste Sprache und Prüfvermerk.\nMit Änderungen am Profil legst du fest, ob eine aktive Vorlage spätere Änderungen am\nCorporate Design übernimmt («Mitgehen») oder den Stand beim Übernehmen behält («Beim\nÜbernehmen festhalten»).",
+   "text": "Ohne Auswahl zeigt der rechte Bereich das Dokument: Abschnitte ein- und ausschalten und\numsortieren, Corporate Design wählen und einzelne Farben, Logo oder Schriften nur für diese\nVorlage überschreiben, Seitenformat (A4, A5, A3, Letter, Legal oder eigenes), Ausrichtung, Ränder,\nTextspalten, Titelseite, Seitenvorlagen (z. B. ein Anhang im Querformat, eine andere erste\nSeite), Nummerierung der Überschriften, feste Sprache (im Export-Dialog vorbelegt und dort\nänderbar) und Prüfvermerk.\nMit Änderungen am Profil legst du fest, ob eine aktive Vorlage spätere Änderungen am\nCorporate Design übernimmt («Mitgehen») oder den Stand beim Übernehmen behält («Beim\nÜbernehmen festhalten»).",
    "part": 0
   },
   {
@@ -1402,7 +1402,7 @@
    "anchor": "corporate-design",
    "page_title": "Dokumente & Document Studio",
    "heading": "Corporate Design (Brand Studio)",
-   "text": " Bordeaux, Kompakt).\nDie Sprache der Dokumente ist die Sprache der Organisation (Einstellungen › Organisation ›\nProfil, siehe Einstellungen). Beim Export gilt: feste Sprache der Vorlage, sonst\ndie Sprache aus dem Export-Dialog, sonst die Sprache der Organisation. Datumsangaben erscheinen immer\nals TT.MM.JJJJ, Beträge mit ' als Tausendertrennzeichen.",
+   "text": " Bordeaux, Kompakt).\nDie Sprache der Dokumente ist die Sprache der Organisation (Einstellungen › Organisation ›\nProfil, siehe Einstellungen). Beim Export gilt: deine Wahl im Export-Dialog, sonst\ndie feste Sprache der Vorlage, sonst die Sprache der Organisation. Datumsangaben erscheinen immer\nals TT.MM.JJJJ, Beträge mit ' als Tausendertrennzeichen.",
    "part": 3
   },
   {
@@ -3094,11 +3094,20 @@
    "anchor": "speichern",
    "page_title": "Protokolle",
    "heading": "Schreiben, Speichern und Entwürfe",
-   "text": "- Texte werden beim Tippen automatisch gespeichert (kurz nach der letzten Eingabe). Der\n Speicherstatus im Kopf zeigt «Speichert …», «Gespeichert», «Offline» mit der Zahl wartender\n Änderungen oder «Nicht gespeichert – zum Block»; ein Klick darauf springt zum betroffenen Block.\n- Zusätzlich hält der Browser jeden noch nicht bestätigten Text als lokalen Entwurf fest.\n Stürzt der Browser ab oder bricht die Verbindung ab, stellt der Editor den Entwurf beim\n nächsten Öffnen wieder her.\n- Ohne Verbindung arbeitet der Editor weiter; die Änderungen werden gespeichert, sobald die\n Verbindung zurück ist.\n- Bearbeitungskonflikt: Hat jemand anderes dieselbe Stelle inzwischen gespeichert, meldet\n der Editor einen Konflikt und lädt die aktuelle Fassung. Die eigene Eingabe bleibt als lokaler\n Entwurf erhalten. Beim nächsten Öffnen wird ein solcher Entwurf nicht stillschweigend\n übernommen: Eine Meldung bietet Meinen Entwurf übernehmen an – nur dann ersetzt er die\n fremde Fassung.\n- Sitzungsnotizen (Schublade Notizen) sind interne Notizen zum Hock. Im abgeschlossenen\n Protokoll lassen sie sich nur noch lesen. Sie werden ebenfalls\n automatisch gespeichert und erscheinen nie im PDF.",
+   "text": "- Texte werden beim Tippen automatisch gespeichert (kurz nach der letzten Eingabe). Der\n Speicherstatus im Kopf zeigt «Speichert …», «Gespeichert», «Offline» mit der Zahl wartender\n Änderungen oder «Nicht gespeichert – zum Block»; ein Klick darauf springt zum betroffenen Block.\n- Zusätzlich hält der Browser jeden noch nicht bestätigten Text als lokalen Entwurf fest.\n Stürzt der Browser ab oder bricht die Verbindung ab, stellt der Editor den Entwurf beim\n nächsten Öffnen wieder her.\n- Ohne Verbindung arbeitet der Editor weiter; die Änderungen werden gespeichert, sobald die\n Verbindung zurück ist.\n- Bearbeitungskonflikt: Hat jemand anderes dieselbe Stelle inzwischen gespeichert, meldet\n der Editor einen Konflikt und lädt die aktuelle Fassung. Die eigene Eingabe bleibt als lokaler\n Entwurf erhalten. Beim nächsten Öffnen wird ein solcher Entwurf nicht stillschweigend\n übernommen: Eine Meldung bietet Meinen Entwurf übernehmen an – nur dann ersetzt er die\n fremde Fassung.\n- Sitzungsnotizen (Schublade Notizen) sind interne Notizen zum Hock. Im abgeschlossenen\n Protokoll lassen sie sich nur noch lesen. Sie werden ebenfalls\n automatisch gespeichert und erscheinen nie im PDF.\n Ist beim Öffne",
    "part": 0
   },
   {
-   "id": "protokolle#nachverfolgen#9",
+   "id": "protokolle#speichern#9",
+   "page": "benutzer/protokolle/",
+   "anchor": "speichern",
+   "page_title": "Protokolle",
+   "heading": "Schreiben, Speichern und Entwürfe",
+   "text": "n der Notizen (Strg+Alt+N oder Knopf Notizen im Dock) Text im Protokoll\n markiert, hängt hocX ihn als neue Zeile ans Ende der Notizen an – Zeilenumbrüche werden zu\n Leerzeichen, Bestehendes bleibt stehen. Dieselbe Markierung wird nur einmal übernommen, auch wenn\n du die Notizen mehrmals öffnest. Ohne Markierung öffnen sich die Notizen wie bisher.",
+   "part": 1
+  },
+  {
+   "id": "protokolle#nachverfolgen#10",
    "page": "benutzer/protokolle/",
    "anchor": "nachverfolgen",
    "page_title": "Protokolle",
@@ -3107,7 +3116,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#sitzung#10",
+   "id": "protokolle#sitzung#11",
    "page": "benutzer/protokolle/",
    "anchor": "sitzung",
    "page_title": "Protokolle",
@@ -3116,7 +3125,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#sitzung#11",
+   "id": "protokolle#sitzung#12",
    "page": "benutzer/protokolle/",
    "anchor": "sitzung",
    "page_title": "Protokolle",
@@ -3125,7 +3134,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#tastatur#12",
+   "id": "protokolle#tastatur#13",
    "page": "benutzer/protokolle/",
    "anchor": "tastatur",
    "page_title": "Protokolle",
@@ -3134,7 +3143,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#traktanden#13",
+   "id": "protokolle#traktanden#14",
    "page": "benutzer/protokolle/",
    "anchor": "traktanden",
    "page_title": "Protokolle",
@@ -3143,7 +3152,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#traktanden#14",
+   "id": "protokolle#traktanden#15",
    "page": "benutzer/protokolle/",
    "anchor": "traktanden",
    "page_title": "Protokolle",
@@ -3152,7 +3161,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#bloecke#15",
+   "id": "protokolle#bloecke#16",
    "page": "benutzer/protokolle/",
    "anchor": "bloecke",
    "page_title": "Protokolle",
@@ -3161,7 +3170,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#bloecke#16",
+   "id": "protokolle#bloecke#17",
    "page": "benutzer/protokolle/",
    "anchor": "bloecke",
    "page_title": "Protokolle",
@@ -3170,7 +3179,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#bloecke#17",
+   "id": "protokolle#bloecke#18",
    "page": "benutzer/protokolle/",
    "anchor": "bloecke",
    "page_title": "Protokolle",
@@ -3179,7 +3188,7 @@
    "part": 2
   },
   {
-   "id": "protokolle#bloecke#18",
+   "id": "protokolle#bloecke#19",
    "page": "benutzer/protokolle/",
    "anchor": "bloecke",
    "page_title": "Protokolle",
@@ -3188,7 +3197,7 @@
    "part": 3
   },
   {
-   "id": "protokolle#bloecke#19",
+   "id": "protokolle#bloecke#20",
    "page": "benutzer/protokolle/",
    "anchor": "bloecke",
    "page_title": "Protokolle",
@@ -3197,7 +3206,7 @@
    "part": 4
   },
   {
-   "id": "protokolle#vorlage-neu-laden#20",
+   "id": "protokolle#vorlage-neu-laden#21",
    "page": "benutzer/protokolle/",
    "anchor": "vorlage-neu-laden",
    "page_title": "Protokolle",
@@ -3206,7 +3215,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#mehrbenutzer#21",
+   "id": "protokolle#mehrbenutzer#22",
    "page": "benutzer/protokolle/",
    "anchor": "mehrbenutzer",
    "page_title": "Protokolle",
@@ -3215,7 +3224,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#mehrbenutzer#22",
+   "id": "protokolle#mehrbenutzer#23",
    "page": "benutzer/protokolle/",
    "anchor": "mehrbenutzer",
    "page_title": "Protokolle",
@@ -3224,7 +3233,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#mehrbenutzer#23",
+   "id": "protokolle#mehrbenutzer#24",
    "page": "benutzer/protokolle/",
    "anchor": "mehrbenutzer",
    "page_title": "Protokolle",
@@ -3233,7 +3242,7 @@
    "part": 2
   },
   {
-   "id": "protokolle#pdf#24",
+   "id": "protokolle#pdf#25",
    "page": "benutzer/protokolle/",
    "anchor": "pdf",
    "page_title": "Protokolle",
@@ -3242,7 +3251,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#design#25",
+   "id": "protokolle#design#26",
    "page": "benutzer/protokolle/",
    "anchor": "design",
    "page_title": "Protokolle",
@@ -3251,7 +3260,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#design#26",
+   "id": "protokolle#design#27",
    "page": "benutzer/protokolle/",
    "anchor": "design",
    "page_title": "Protokolle",
@@ -3260,7 +3269,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#klassifizierung#27",
+   "id": "protokolle#klassifizierung#28",
    "page": "benutzer/protokolle/",
    "anchor": "klassifizierung",
    "page_title": "Protokolle",
@@ -3269,7 +3278,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#klassifizierung#28",
+   "id": "protokolle#klassifizierung#29",
    "page": "benutzer/protokolle/",
    "anchor": "klassifizierung",
    "page_title": "Protokolle",
@@ -3278,7 +3287,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#historisch#29",
+   "id": "protokolle#historisch#30",
    "page": "benutzer/protokolle/",
    "anchor": "historisch",
    "page_title": "Protokolle",
@@ -3287,7 +3296,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#loeschen#30",
+   "id": "protokolle#loeschen#31",
    "page": "benutzer/protokolle/",
    "anchor": "loeschen",
    "page_title": "Protokolle",
@@ -3296,7 +3305,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#rechte#31",
+   "id": "protokolle#rechte#32",
    "page": "benutzer/protokolle/",
    "anchor": "rechte",
    "page_title": "Protokolle",
@@ -3305,7 +3314,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#rechte#32",
+   "id": "protokolle#rechte#33",
    "page": "benutzer/protokolle/",
    "anchor": "rechte",
    "page_title": "Protokolle",
@@ -3314,7 +3323,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#lesekreis-stand#33",
+   "id": "protokolle#lesekreis-stand#34",
    "page": "benutzer/protokolle/",
    "anchor": "lesekreis-stand",
    "page_title": "Protokolle",
@@ -3323,7 +3332,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#lesekreis-stand#34",
+   "id": "protokolle#lesekreis-stand#35",
    "page": "benutzer/protokolle/",
    "anchor": "lesekreis-stand",
    "page_title": "Protokolle",
@@ -3332,7 +3341,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#faq#35",
+   "id": "protokolle#faq#36",
    "page": "benutzer/protokolle/",
    "anchor": "faq",
    "page_title": "Protokolle",
@@ -3566,12 +3575,12 @@
    "part": 3
   },
   {
-   "id": "rollen#schutzregeln#25",
+   "id": "rollen#wer-fehlt#25",
    "page": "benutzer/rollen/",
-   "anchor": "schutzregeln",
+   "anchor": "wer-fehlt",
    "page_title": "Rollen & Berechtigungen",
-   "heading": "Schutzregeln",
-   "text": "- Man kann nur Rollen vergeben, ändern oder anlegen, deren Berechtigungen man selbst hat, und nur\n Konten verwalten, die nicht mehr Rechte haben als man selbst. Dasselbe gilt für die\n Höchststufe: Wer selbst nur «intern» sieht, macht keine Rolle «vertraulich».\n- Eine Rolle von «vertraulich» herabsetzen hebt die damit verbundene MFA-Pflicht auf und verlangt\n darum eine Bestätigung im Vorgang.\n- Eine Organisation behält immer mindestens ein aktives Konto mit «Benutzer & Rollen verwalten».\n- Die eigene Benutzerverwaltung kann man sich nicht selbst entziehen; das macht ein anderer\n Administrator.\n- Wer eine Administrationsberechtigung hat, muss sich mit MFA anmelden – ohne Frist.\n- Eine Rolle kann zusätzlich «MFA für diese Rolle verlangen». Bestehende Konten haben dann 3 Tage\n Zeit zum Einrichten (siehe Zweiter Faktor), neue richten ihn beim ersten Login ein.\n- Passkey-Pflicht (Zugriff → Sicherheit, 1.13): für alle Logins oder für gewählte Rollen nur noch\n Anmeldung und Bestätigung mit Passkey. Einschalten geht erst, wenn du selbst einen Passkey hast;\n bestehende Konten haben 3 Tage Zeit (siehe Passkey-Pflicht).\n Seit 1.16 wählst du den Umfang unter Passkey verlangen für: Nur Admins, B",
+   "heading": "Wer fehlt?",
+   "text": "Zugriff → Wer hat Zugriff (Recht «Benutzer & Rollen verwalten») zeigt alle Logins. Zwei\nFilter zeigen, wer eine Pflicht noch nicht erfüllt:\n- Ohne zweiten Faktor – aktive Logins, für die ein zweiter Faktor Pflicht ist (Organisation,\n Rolle oder Administrationsrechte) und die noch keinen eingerichtet haben. Wer den zweiten Faktor\n freiwillig weglässt, erscheint hier nicht.\n- Ohne Passkey – aktive Logins unter der Passkey-Pflicht (Administrationsrechte, gewählte Rollen\n oder alle Logins) ohne nutzbaren Passkey.\nDie Liste zeigt nur, ob jemand einen Faktor bzw. Passkey hat, keine Einzelheiten dazu. Auf der Seite\nSicherheit führt der Link Wer fehlt? bei der jeweiligen Stufe direkt zum passenden Filter.\nEin Klick auf eine Person öffnet ihre Personenseite.",
    "part": 0
   },
   {
@@ -3580,11 +3589,20 @@
    "anchor": "schutzregeln",
    "page_title": "Rollen & Berechtigungen",
    "heading": "Schutzregeln",
+   "text": "- Man kann nur Rollen vergeben, ändern oder anlegen, deren Berechtigungen man selbst hat, und nur\n Konten verwalten, die nicht mehr Rechte haben als man selbst. Dasselbe gilt für die\n Höchststufe: Wer selbst nur «intern» sieht, macht keine Rolle «vertraulich».\n- Eine Rolle von «vertraulich» herabsetzen hebt die damit verbundene MFA-Pflicht auf und verlangt\n darum eine Bestätigung im Vorgang.\n- Eine Organisation behält immer mindestens ein aktives Konto mit «Benutzer & Rollen verwalten».\n- Die eigene Benutzerverwaltung kann man sich nicht selbst entziehen; das macht ein anderer\n Administrator.\n- Wer eine Administrationsberechtigung hat, muss sich mit MFA anmelden – ohne Frist.\n- Eine Rolle kann zusätzlich «MFA für diese Rolle verlangen». Bestehende Konten haben dann 3 Tage\n Zeit zum Einrichten (siehe Zweiter Faktor), neue richten ihn beim ersten Login ein.\n- Passkey-Pflicht (Zugriff → Sicherheit, 1.13): für alle Logins oder für gewählte Rollen nur noch\n Anmeldung und Bestätigung mit Passkey. Einschalten geht erst, wenn du selbst einen Passkey hast;\n bestehende Konten haben 3 Tage Zeit (siehe Passkey-Pflicht).\n Seit 1.16 wählst du den Umfang unter Passkey verlangen für: Nur Admins, B",
+   "part": 0
+  },
+  {
+   "id": "rollen#schutzregeln#27",
+   "page": "benutzer/rollen/",
+   "anchor": "schutzregeln",
+   "page_title": "Rollen & Berechtigungen",
+   "heading": "Schutzregeln",
    "text": "estimmte Rollen\n oder Alle Logins.\n- Vier-Augen-Prinzip (Zugriff → Sicherheit, Karte Protokolle): Wer ein Protokoll angelegt oder darin Inhalt\n geschrieben hat, kann es nicht selbst abschliessen; das macht eine andere Person mit «Protokolle\n freigeben». Bei einem automatisch angelegten Folgeprotokoll zählt nur, wer darin selbst schreibt.\n Vorab eingereichte Anliegen zählen nicht als Schreiben im Protokoll.\n- Rechteänderungen wirken sofort, auch in bereits geöffneten Sitzungen.",
    "part": 1
   },
   {
-   "id": "rollen#sicherheit#27",
+   "id": "rollen#sicherheit#28",
    "page": "benutzer/rollen/",
    "anchor": "sicherheit",
    "page_title": "Rollen & Berechtigungen",
@@ -3593,7 +3611,7 @@
    "part": 0
   },
   {
-   "id": "rollen#sicherheit#28",
+   "id": "rollen#sicherheit#29",
    "page": "benutzer/rollen/",
    "anchor": "sicherheit",
    "page_title": "Rollen & Berechtigungen",
@@ -3602,7 +3620,7 @@
    "part": 1
   },
   {
-   "id": "rollen#mandantenuebergreifend#29",
+   "id": "rollen#mandantenuebergreifend#30",
    "page": "benutzer/rollen/",
    "anchor": "mandantenuebergreifend",
    "page_title": "Rollen & Berechtigungen",
@@ -3611,7 +3629,7 @@
    "part": 0
   },
   {
-   "id": "rollen#faq#30",
+   "id": "rollen#faq#31",
    "page": "benutzer/rollen/",
    "anchor": "faq",
    "page_title": "Rollen & Berechtigungen",

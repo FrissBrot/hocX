@@ -24,6 +24,7 @@ export const HELP_TARGETS = {
   "users": { kind: "setting", route: "/users" },
   "access_security": { kind: "setting", route: "/users/security" },
   "reading_circles": { kind: "setting", route: "/users/reading-circles" },
+  "access_who_missing": { kind: "action", route: "/users" },
   "reading_circles.from_list": { kind: "action", route: "/users/reading-circles" },
   "tenant_profile": { kind: "setting", route: "/tenant-settings" },
   "subscription": { kind: "setting", route: "/tenant-settings/abo" },
