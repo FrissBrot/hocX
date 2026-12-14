@@ -29,7 +29,7 @@ Kreise bleiben als gewöhnliche Kreise mit den von Hand gesetzten Mitgliedern), 
 zurück.
 
 Revision ID: 1420_circle_source_matrix
-Revises: 1410_event_origin_protocol
+Revises: 1430_publication_context_guard
 Create Date: 2026-12-14
 """
 
@@ -38,7 +38,7 @@ from __future__ import annotations
 from alembic import op
 
 revision = "1420_circle_source_matrix"
-down_revision = "1410_event_origin_protocol"
+down_revision = "1430_publication_context_guard"
 branch_labels = None
 depends_on = None
 

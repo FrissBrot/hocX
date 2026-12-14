@@ -2806,7 +2806,7 @@
    "anchor": "aus-datei",
    "page_title": "Listen",
    "heading": "Liste aus Datei anlegen",
-   "text": "+ Neue Liste → Aus Datei (CSV/Excel) (ohne Listen direkt auf der Seite) legt aus einer\nCSV-Datei (UTF-8 oder «CSV (Trennzeichen-getrennt)» aus Excel) oder einer Excel-Datei (.xlsx,\nhöchstens 5 MB, höchstens 2000 Zeilen) eine neue Liste an. Die erste Zeile enthält die\nSpaltennamen. Das Recht dazu ist dasselbe wie für Leere Liste.\n1. Datei wählen. Jede Spalte der Datei erscheint unter Spalten mit einem Vorschlag:\n - Ein Teilnehmer bzw. Mehrere Teilnehmer, wenn jeder Wert der Spalte genau einer Person\n entspricht (gesucht wie beim Import; nur mit dem Recht, Personen zu sehen). Ist\n auch nur ein Wert mehrdeutig oder unbekannt, schlägt hocX Freier Text vor.\n - Ein Termin, wenn jeder Wert im Format «TT.MM.JJJJ – Titel» genau einem Termin entspricht.\n - sonst Freier Text. Zahlen, Daten und Ja/Nein bleiben Text, wie sie in der Datei stehen\n (Listen kennen dafür keinen eigenen Typ).\n2. Je Spalte lassen sich Name und Typ ändern und mit Übernehmen Spalten weglassen.\n Eine Liste hat höchstens 20 Spalten; leere Spalten und Spalten über 20 sind zuerst abgewählt.\n3. Name der Liste – vorgeschlagen aus dem Dateinamen.\n4. Die Vorschau zeigt jede Zeile wie beim Import: mehrdeutige oder nicht gefunden",
+   "text": "+ Neue Liste → Aus Datei (CSV/Excel) (ohne Listen direkt auf der Seite) legt aus einer\nCSV-Datei (UTF-8 oder «CSV (Trennzeichen-getrennt)» aus Excel) oder einer Excel-Datei (.xlsx,\nhöchstens 5 MB, höchstens 2000 Zeilen) eine neue Liste an. Die erste Zeile enthält die\nSpaltennamen. Das Recht dazu ist dasselbe wie für Leere Liste.\n1. Datei wählen. Jede Spalte der Datei erscheint unter Spalten mit einem Vorschlag:\n - Ein Teilnehmer bzw. Mehrere Teilnehmer, wenn jeder Wert der Spalte genau einer Person\n entspricht (gesucht wie beim Import; nur mit dem Recht, Personen zu sehen). Ist\n auch nur ein Wert mehrdeutig oder unbekannt, schlägt hocX Freier Text vor.\n - Ein Termin, wenn jeder Wert im Format «TT.MM.JJJJ – Titel» genau einem Termin entspricht.\n - sonst Freier Text. Zahlen, Daten und Ja/Nein bleiben hier noch Text, wie sie in der Datei\n stehen; die Typen Zahl, Datum, Auswahl und Ja/Nein erkennt «Aus Datei» noch nicht.\n2. Je Spalte lassen sich Name und Typ ändern und mit Übernehmen Spalten weglassen.\n Eine Liste hat höchstens 20 Spalten; leere Spalten und Spalten über 20 sind zuerst abgewählt.\n3. Name der Liste – vorgeschlagen aus dem Dateinamen.\n4. Die Vorschau zeigt jede Zeile wie ",
    "part": 0
   },
   {
@@ -2815,7 +2815,7 @@
    "anchor": "aus-datei",
    "page_title": "Listen",
    "heading": "Liste aus Datei anlegen",
-   "text": "e Personen\n und Termine lassen sich wählen, und mit dem Recht, Personen zu verwalten, gibt es Nicht\n gefundene Personen anlegen.\n5. Liste mit … Einträgen anlegen legt die Liste an und füllt sie in einem Schritt. Scheitert\n dabei etwas, entsteht keine Liste – die Datei kann korrigiert und erneut gewählt werden.\nDie Rollen Bezeichnung und Verantwortliche setzt hocX wie beim Anlegen automatisch; beides\nlässt sich danach unter Bearbeiten ändern.",
+   "text": "beim Import: mehrdeutige oder nicht gefundene Personen\n und Termine lassen sich wählen, und mit dem Recht, Personen zu verwalten, gibt es Nicht\n gefundene Personen anlegen.\n5. Liste mit … Einträgen anlegen legt die Liste an und füllt sie in einem Schritt. Scheitert\n dabei etwas, entsteht keine Liste – die Datei kann korrigiert und erneut gewählt werden.\nDie Rollen Bezeichnung und Verantwortliche setzt hocX wie beim Anlegen automatisch; beides\nlässt sich danach unter Bearbeiten ändern.",
    "part": 1
   },
   {
@@ -2824,11 +2824,47 @@
    "anchor": "datentypen",
    "page_title": "Listen",
    "heading": "Datentypen",
-   "text": "Jede Spalte hat einen von vier Datentypen:\n · Datentyp · Inhalt · \n · Text · freier Text, z. B. «Kassier» oder «Zelt 3» · \n · Eine Person · eine Person aus den Mitgliedern · \n · Mehrere Personen · mehrere Personen aus den Mitgliedern · \n · Termin · ein Verweis auf einen Termin · \nPersonen- und Termin-Spalten bleiben mit dem Mitglied bzw. Termin verbunden: eine\nNamensänderung erscheint automatisch. Zeilen, in denen eine Person oder ein Termin noch fehlt,\nzählt der Filter Nicht zugewiesen.\nWird der Datentyp einer Spalte nachträglich geändert, leert hocX die bisherigen Werte dieser\nSpalte, weil sie zum neuen Typ nicht mehr passen. Der Dialog weist darauf hin und bietet\nRückgängig an; vor dem Speichern fragt hocX noch einmal nach.",
+   "text": "Jede Spalte hat einen Datentyp. Das Menü zeigt sie in zwei Gruppen:\n · Gruppe · Datentyp · Inhalt · \n · Inhalt · Freier Text · freier Text, z. B. «Kassier» oder «Zelt 3» · \n · Inhalt · Zahl · eine Zahl, z. B. Betrag oder Gewicht; mit Nachkommastellen und Einheit (z. B. «kg» oder «CHF») · \n · Inhalt · Datum · ein Kalenderdatum im Format TT.MM.JJJJ · \n · Inhalt · Auswahl · eine Option aus einer festen Liste, z. B. die Stufe · \n · Inhalt · Ja/Nein · ein Häkchen; nicht angehakt gilt als Nein · \n · Verknüpfung · Ein Teilnehmer · eine Person aus den Mitgliedern · \n · Verknüpfung · Mehrere Teilnehmer · mehrere Personen aus den Mitgliedern · \n · Verknüpfung · Ein Termin · ein Verweis auf einen Termin · \nZahlen und Daten stehen immer im Schweizer Format: 1’234.50 und 14.12.2026. Eine Zahl lässt\nsich mit Punkt oder Komma eingeben (1234,5, 1’234.50, 1 234,50); gespeichert wird beim\nVerlassen des Felds oder mit Enter. Ungültiges (z. B. «12 kg» oder eine Telefonnummer mit\nführender Null) markiert das Feld und wird nicht gespeichert. Die Einheit steht neben dem Feld.\nPersonen- und Termin-Spalten bleiben mit dem Mitglied bzw. Termin verbunden: eine\nNamensänderung erscheint automatisch. Zeilen, in",
    "part": 0
   },
   {
-   "id": "listen#verknuepfen#5",
+   "id": "listen#datentypen#5",
+   "page": "benutzer/listen/",
+   "anchor": "datentypen",
+   "page_title": "Listen",
+   "heading": "Datentypen",
+   "text": " denen eine Person oder ein Termin noch fehlt,\nzählt der Filter … unbesetzt.\nWird der Datentyp einer Spalte nachträglich geändert, leert hocX die bisherigen Werte dieser\nSpalte, weil sie zum neuen Typ nicht mehr passen. Der Dialog weist darauf hin und bietet\nRückgängig an; vor dem Speichern fragt hocX noch einmal nach. Bestehende Text-Spalten bleiben\nText, auch wenn sie nur Zahlen enthalten.",
+   "part": 1
+  },
+  {
+   "id": "listen#optionen#6",
+   "page": "benutzer/listen/",
+   "anchor": "optionen",
+   "page_title": "Listen",
+   "heading": "Optionen einer Auswahl",
+   "text": "Unter der Spalte stehen ihre Optionen: Option hinzufügen, den Namen direkt ändern (die\nEinträge zeigen sofort den neuen Namen) und mit den Pfeilen oder Alt+Pfeil im Namensfeld die\nReihenfolge ändern. Die Reihenfolge gilt auch für das Sortieren. Zwei Optionen dürfen nicht gleich\nheissen; eine Liste hat höchstens 50 Optionen je Spalte.\nWird eine Option entfernt, die in Einträgen noch gewählt ist, zeigt der Dialog unter\nEntfernte Optionen, die noch gewählt sind die Anzahl und fragt, was mit diesen Werten geschieht:\nWerte leeren oder Auf «…» umhängen (auf eine andere, schon gespeicherte Option). Mit\nRückgängig kommt die Option zurück. Bei einem Pflichtfeld lassen sich die Werte nur umhängen.\nUnbenutzte Optionen fallen beim Speichern still weg.",
+   "part": 0
+  },
+  {
+   "id": "listen#pflicht#7",
+   "page": "benutzer/listen/",
+   "anchor": "pflicht",
+   "page_title": "Listen",
+   "heading": "Pflichtfelder",
+   "text": "Der Schalter Pflichtfeld unter einer Spalte (nicht bei Ja/Nein) verlangt für neue Einträge\neinen Wert: eine neue Zeile wird erst gespeichert, wenn alle Pflichtfelder ausgefüllt sind (die\nTabelle nennt die fehlenden Felder), und ein gefüllter Pflichtwert lässt sich nicht mehr leeren.\nBestehende Einträge ohne Wert bleiben erhalten und änderbar; die Zelle ist markiert (fehlt), und\nder Filter … unvollständig zeigt nur diese Einträge. Pflichtspalten tragen im Spaltenkopf\nein Sternchen.",
+   "part": 0
+  },
+  {
+   "id": "listen#summen#8",
+   "page": "benutzer/listen/",
+   "anchor": "summen",
+   "page_title": "Listen",
+   "heading": "Summen, Sortieren und Filtern",
+   "text": "- Summe: Hat eine Liste Zahl-Spalten, zeigt die Fusszeile Summe (… Einträge) je Zahl-Spalte\n über die gerade sichtbaren Einträge (also auch nach Suche und Filter), in den Nachkommastellen\n und der Einheit der Spalte.\n- Sortieren: Ein Klick auf einen Spaltenkopf sortiert aufsteigend, ein zweiter absteigend, ein\n dritter stellt die eigene Reihenfolge wieder her. Zahlen werden nach Wert sortiert, Daten nach\n Kalender, Auswahl in der Reihenfolge der Optionen, Ja vor Nein; leere Werte stehen immer am Ende.\n- Filtern: Hat die Liste Auswahl- oder Ja/Nein-Spalten, filtert das Feld Alle Einträge\n nach einer Option bzw. nach Ja oder Nein. Die Suche findet auch Zahlen, Daten und Optionen in\n ihrer angezeigten Form.\nAuf dem Smartphone gelten dieselben Regeln: Speichern bleibt gesperrt, solange ein\nPflichtfeld leer oder eine Zahl ungültig ist, und unter der Liste steht die Summe je Zahl-Spalte.",
+   "part": 0
+  },
+  {
+   "id": "listen#verknuepfen#9",
    "page": "benutzer/listen/",
    "anchor": "verknuepfen",
    "page_title": "Listen",
@@ -2837,7 +2873,7 @@
    "part": 0
   },
   {
-   "id": "listen#darstellung#6",
+   "id": "listen#darstellung#10",
    "page": "benutzer/listen/",
    "anchor": "darstellung",
    "page_title": "Listen",
@@ -2846,7 +2882,7 @@
    "part": 0
   },
   {
-   "id": "listen#abgaben#7",
+   "id": "listen#abgaben#11",
    "page": "benutzer/listen/",
    "anchor": "abgaben",
    "page_title": "Listen",
@@ -2855,7 +2891,7 @@
    "part": 0
   },
   {
-   "id": "listen#historisch#8",
+   "id": "listen#historisch#12",
    "page": "benutzer/listen/",
    "anchor": "historisch",
    "page_title": "Listen",
@@ -2864,7 +2900,7 @@
    "part": 0
   },
   {
-   "id": "listen#export#9",
+   "id": "listen#export#13",
    "page": "benutzer/listen/",
    "anchor": "export",
    "page_title": "Listen",
@@ -2873,7 +2909,7 @@
    "part": 0
   },
   {
-   "id": "listen#import#10",
+   "id": "listen#import#14",
    "page": "benutzer/listen/",
    "anchor": "import",
    "page_title": "Listen",
@@ -2882,7 +2918,7 @@
    "part": 0
   },
   {
-   "id": "listen#import#11",
+   "id": "listen#import#15",
    "page": "benutzer/listen/",
    "anchor": "import",
    "page_title": "Listen",
@@ -2891,7 +2927,7 @@
    "part": 1
   },
   {
-   "id": "listen#import#12",
+   "id": "listen#import#16",
    "page": "benutzer/listen/",
    "anchor": "import",
    "page_title": "Listen",
@@ -2900,7 +2936,7 @@
    "part": 2
   },
   {
-   "id": "listen#gruppen-statistik#13",
+   "id": "listen#gruppen-statistik#17",
    "page": "benutzer/listen/",
    "anchor": "gruppen-statistik",
    "page_title": "Listen",
@@ -2909,7 +2945,7 @@
    "part": 0
   },
   {
-   "id": "listen#lesekreise#14",
+   "id": "listen#lesekreise#18",
    "page": "benutzer/listen/",
    "anchor": "lesekreise",
    "page_title": "Listen",
@@ -2918,7 +2954,7 @@
    "part": 0
   },
   {
-   "id": "listen#loeschen#15",
+   "id": "listen#loeschen#19",
    "page": "benutzer/listen/",
    "anchor": "loeschen",
    "page_title": "Listen",
@@ -3625,7 +3661,7 @@
    "anchor": "lesekreise-aus-matrizen",
    "page_title": "Rollen & Berechtigungen",
    "heading": "Lesekreise aus Matrizen",
-   "text": "er in diesem Protokoll neu eingeteilt wird, liest auch dieses Protokoll.\n- Die gebundene Zeile ändert im Protokoll weiterhin, wer «Sitzungen bearbeiten» hat – aber nur in\n einer Sitzung mit zweitem Faktor; hocX fragt bei Bedarf erneut nach. Jede Änderung dieser Zeile\n wird protokolliert (wer, wer dazukam, wer wegfiel). Sich selbst eintragen kann nur, wer «Lesekreise\n verwalten» hat. Übrige Zeilen der Matrix bleiben frei.\n- Bringt ein Abschluss mehr als 10 neue Personen in Lesekreise oder die abschliessende Person selbst\n (z. B. über eine Vorbelegung der Vorlage), schliesst das Protokoll trotzdem ab – der Abgleich wartet\n aber, bis jemand mit «Lesekreise verwalten» ihn übernimmt (Benachrichtigung «Abgleich aus Matrix\n wartet»). Beim Übernehmen hält hocX für das festlegende Protokoll den neuen Stand fest. Schliesst\n vorher ein jüngeres Protokoll ab, gilt dieses.\n- In der Vorlage lässt sich ein Traktandum mit gebundener Matrix (und die Vorlage selbst) nicht\n löschen; die gebundene Zeile lässt sich nicht entfernen und nicht in einen anderen Typ ändern.\n Zuerst die Bindung lösen.\n- Im Protokoll und im Zeilen-Designer der Vorlage trägt die gebundene Zeile das Kennzeichen\n steuert Lesekre",
+   "text": "er in diesem Protokoll neu eingeteilt wird, liest auch dieses Protokoll.\n- Die gebundene Zeile ändert im Protokoll weiterhin, wer «Sitzungen bearbeiten» hat – aber nur in\n einer Sitzung mit zweitem Faktor; hocX fragt bei Bedarf erneut nach. Jede Änderung dieser Zeile\n wird protokolliert (wer, wer dazukam, wer wegfiel). Sich selbst eintragen kann nur, wer «Lesekreise\n verwalten» hat. Übrige Zeilen der Matrix bleiben frei.\n- Bringt ein Abschluss mehr als 10 neue Personen in Lesekreise oder die abschliessende Person selbst\n (z. B. über eine Vorbelegung der Vorlage), schliesst das Protokoll trotzdem ab – der Abgleich wartet\n aber, bis jemand mit «Lesekreise verwalten» ihn übernimmt (Benachrichtigung «Abgleich aus Matrix\n wartet»). Ebenso wartet der Abgleich, wenn Personen neu dazukämen, die nicht über die geschützte\n Zeile eingetragen wurden (z. B. Vorbelegung aus der Vorlage, Spalten aus einer Liste, Word-Import)\n – es sei denn, das Protokoll schliesst jemand mit «Lesekreise verwalten» ab. Beim Übernehmen hält\n hocX für das festlegende Protokoll den neuen Stand fest. Schliesst vorher ein jüngeres Protokoll\n ab, gilt dieses.\n- In der Vorlage lässt sich ein Traktandum mit gebundener Mat",
    "part": 2
   },
   {
@@ -3634,7 +3670,7 @@
    "anchor": "lesekreise-aus-matrizen",
    "page_title": "Rollen & Berechtigungen",
    "heading": "Lesekreise aus Matrizen",
-   "text": "is ….\n- Personen ohne Login oder ohne «Sitzungen ansehen» werden wie bei Listen geführt und markiert;\n Personen anderer Organisationen und unbekannte Einträge zählen nie.\n- Export, Import und Kopie einer Organisation übernehmen die Lesekreise mit ihren letzten\n Mitgliedern; die Bindung an die Matrix gilt dort als «Quelle fehlt» und wird neu gebunden.",
+   "text": "rix (und die Vorlage selbst) nicht\n löschen; die gebundene Zeile lässt sich nicht entfernen und nicht in einen anderen Typ ändern.\n Zuerst die Bindung lösen.\n- Im Protokoll und im Zeilen-Designer der Vorlage trägt die gebundene Zeile das Kennzeichen\n steuert Lesekreis ….\n- Personen ohne Login oder ohne «Sitzungen ansehen» werden wie bei Listen geführt und markiert;\n Personen anderer Organisationen und unbekannte Einträge zählen nie.\n- Export, Import und Kopie einer Organisation übernehmen die Lesekreise mit ihren letzten\n Mitgliedern; die Bindung an die Matrix gilt dort als «Quelle fehlt» und wird neu gebunden.",
    "part": 3
   },
   {
