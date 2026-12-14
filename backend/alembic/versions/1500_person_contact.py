@@ -22,7 +22,7 @@ Tabellen (Standardrechte gibt es nur für ``hocx_app``; ``tests/test_person_cont
 Keine Datenmigration: es gibt keinen Bestand.
 
 Revision ID: 1500_person_contact
-Revises: 1440_circle_source_filter_option
+Revises: 1590_assistant_tool_role
 Create Date: 2026-12-14
 """
 
@@ -30,7 +30,7 @@ import sqlalchemy as sa  # noqa: F401
 from alembic import op
 
 revision = "1500_person_contact"
-down_revision = "1440_circle_source_filter_option"
+down_revision = "1590_assistant_tool_role"
 branch_labels = None
 depends_on = None
 

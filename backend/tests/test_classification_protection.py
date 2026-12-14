@@ -290,6 +290,16 @@ def test_connector_cap_stays_internal():
     assert connector.max_level == INTERNAL
 
 
+def test_assistant_cap_stays_internal():
+    """KI-Assistent (1.17, T0): eigener Kanal, höchstens «intern» - unabhängig vom Connector-Kanal
+    (dessen Opt-in «vertraulich» darf den Assistenten nie mitöffnen)."""
+    from app.services import content_access
+
+    assert content_access._cap("assistant", 99) == INTERNAL
+    assistant = content_access.clearance_for(make_current_user(1, role="admin"), "assistant")
+    assert assistant.max_level == INTERNAL and assistant.channel == "assistant"
+
+
 def test_saving_a_confidential_abgabe_pdf_needs_encryption_viewing_does_not(db):
     from tests.document_support import submission_document
 

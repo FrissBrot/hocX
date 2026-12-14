@@ -10,8 +10,13 @@ Connector Schritt 2): E-Mail-Adressen, Telefonnummern (CH und international), IB
 werden in jedem maskierten Text durch «[E-Mail]», «[Telefon]», «[IBAN]», «[AHV-Nr.]» ersetzt - vor den
 Namen, damit eine Adresse wie «anna.muster@…» nicht halb ersetzt stehen bleibt.
 
+Umkehrbar (1.17, Paket T0, für den KI-Assistenten): ``unmask`` setzt in einem Text die echten Namen
+der Platzhalter wieder ein, die DIESER Masker vergeben hat (nur «Person n», Kontaktangaben bleiben
+ersetzt); ``person_for_label`` löst «Person 3» aus einem Werkzeugargument in die Personen-ID auf. Der
+Assistent nutzt dafür einen Masker je Frage (Nummerierung über alle Werkzeugaufrufe stabil).
+
 Erfasste Übernamen (``app_user.nickname``, 1.17) zählen als Name der Person und werden ebenfalls
-ersetzt («Flamme» → «Person 3»).
+ersetzt («Flamme» → «Person 3»); ``unmask`` setzt dafür den Namen der Person ein.
 
 Grenze (muss die Oberfläche so sagen): nicht erfasste Spitznamen, Abkürzungen, Namen von Personen ausserhalb der
 Mitgliederliste und Namen in Bildern bleiben stehen; Kontaktangaben in ungewöhnlicher Schreibweise
@@ -92,6 +97,8 @@ class Masker:
     _unnumbered: bool = False
     # Treffer ohne direkten Schlüssel (siehe _person_for): Ergebnis je Schreibweise merken
     _fallback: dict[str, int | None] = field(default_factory=dict)
+    # Personen-ID -> Name zum Wiedereinsetzen (Anzeigename, sonst «Vorname Nachname»)
+    _names: dict[int, str] = field(default_factory=dict)
 
     @classmethod
     def from_people(cls, people: list[tuple]) -> "Masker":
@@ -106,6 +113,9 @@ class Masker:
                 nicknames.append((nickname, person_id))
             # NFC: «ü» als ein Zeichen oder als «u» plus Trema (macOS, Zwischenablage) ist derselbe Name
             first, last, display = (_nfc(first or "")).strip(), (_nfc(last or "")).strip(), (_nfc(display or "")).strip()
+            name = display or f"{first} {last}".strip()
+            if name:
+                masker._names[person_id] = name
             for value in (display, f"{first} {last}".strip(), f"{last} {first}".strip(), f"{last}, {first}".strip(", ")):
                 if len(value) >= MIN_PART_LENGTH:
                     _add_variant(variants, value, person_id)
@@ -133,7 +143,7 @@ class Masker:
     def mask_unnumbered(self, text: str | None) -> str:
         """Wie ``mask``, aber mit Platzhalter ohne Nummer («Person»); verändert die Nummerierung dieser
         Antwort nicht (zum Abgleichen eines Filters mit dem maskierten Titel)."""
-        return Masker(_keys=self._keys, _pattern=self._pattern, _unnumbered=True).mask(text)
+        return Masker(_keys=self._keys, _pattern=self._pattern, _unnumbered=True, _names=self._names).mask(text)
 
     def _person_for(self, found: str) -> int | None:
         """Schlüssel zu einem Treffer des Musters. re.IGNORECASE und casefold/lower decken sich nicht
@@ -155,3 +165,44 @@ class Masker:
         if self._pattern is None:
             return text
         return self._pattern.sub(lambda match: self.label(self._person_for(match.group(0))), text)
+
+    def person_for_label(self, label: str | None) -> int | None:
+        """Personen-ID zu einem Platzhalter, den dieser Masker vergeben hat («Person 3»), sonst None.
+        Für Werkzeugargumente des Assistenten: das Modell nennt nur Platzhalter, hocX löst sie auf."""
+        match = _LABEL.fullmatch((label or "").strip())
+        if match is None:
+            return None
+        wanted = f"{GENERIC_LABEL} {int(match.group(1))}"
+        return next((person_id for person_id, given in self._labels.items() if given == wanted), None)
+
+    def unmask(self, text: str | None) -> str:
+        """Setzt für jeden Platzhalter, den dieser Masker vergeben hat, den echten Namen wieder ein
+        (Antwort an die Person in hocX). Unbekannte Nummern («Person 99») und Kontaktplatzhalter
+        bleiben stehen - das Modell kann so keinen Namen erraten lassen, den es nicht gesehen hat."""
+        if not text:
+            return ""
+        by_label = {label: self._names.get(person_id) for person_id, label in self._labels.items()}
+
+        def replace(match: re.Match[str]) -> str:
+            name = by_label.get(f"{GENERIC_LABEL} {int(match.group(1))}")
+            return name or match.group(0)
+
+        return _LABEL_IN_TEXT.sub(replace, text)
+
+
+# Platzhalter «Person 12» (ganzes Wort; «Person 1» trifft nie in «Person 12»)
+_LABEL = re.compile(GENERIC_LABEL + r" (\d{1,6})")
+_LABEL_IN_TEXT = re.compile(r"(?<![^\W_])" + GENERIC_LABEL + r" (\d{1,6})(?![\d])")
+
+
+def masker_for_tenant(db, tenant_id: int) -> Masker:
+    """Masker mit allen Konten des Mandanten (Anzeigename, Vor- und Nachname, Übername)."""
+    from sqlalchemy import select
+
+    from app.models import AppUser
+
+    rows = db.execute(
+        select(AppUser.id, AppUser.first_name, AppUser.last_name, AppUser.display_name, AppUser.nickname).where(AppUser.tenant_id == tenant_id)
+    ).all()
+    # Übernamen (1.17) werden wie Namen ersetzt
+    return Masker.from_people([(row.id, row.first_name, row.last_name, row.display_name, row.nickname) for row in rows])
