@@ -439,11 +439,29 @@
    "anchor": "kontingent",
    "page_title": "KI-Assistent",
    "heading": "Kontingent",
-   "text": "Jede Organisation hat je Kalendermonat ein Kontingent an Fragen; wie viele, legt das Abo fest.\nEine Hilfe-Frage zählt wie 1 Frage, eine Frage zu euren Daten wie 5 Fragen, eine gründliche\nAuswertung wie 25 Fragen. Gezählt wird nur eine Antwort mit Quelle: «Dazu finde ich in der\nhocX-Hilfe nichts», Absagen, Grüsse und Fehler zählen nicht. Am Monatsanfang beginnt das\nKontingent neu, Reste werden nicht übertragen.\nUnter Einstellungen › Assistent sehen Personen mit dem Recht «Einstellungen verwalten»\nVerbrauch im laufenden Monat: «x von y Fragen diesen Monat», die Aufteilung nach Hilfe, Daten\nund Gründlich und die Letzten Monate. Gezählt wird je Organisation, nicht je Person.\nIst das Kontingent aufgebraucht (oder enthält das Abo keines):\n- Fragen zu euren Daten sind bis zum Monatswechsel pausiert. Es entstehen keine Mehrkosten.\n- Hilfe-Fragen zur Bedienung gehen weiter, aber nur bis zu einem Tageslimit je Person. Danach\n meldet der Assistent, dass es morgen wieder geht.\n- Reicht das Kontingent nicht für eine gründliche Auswertung, bleibt die Antwort auf der\n Standardstufe; der Assistent sagt das in der Antwort.",
+   "text": "Jede Organisation hat je Kalendermonat ein Kontingent an Fragen; wie viele, legt das Abo fest.\nEine Hilfe-Frage zählt wie 1 Frage, eine Frage zu euren Daten wie 5 Fragen, eine gründliche\nAuswertung wie 25 Fragen. Gezählt wird nur eine Antwort mit Quelle: «Dazu finde ich in der\nhocX-Hilfe nichts», Absagen, Grüsse und Fehler zählen nicht. Am Monatsanfang beginnt das\nKontingent neu, Reste werden nicht übertragen.\nUnter Einstellungen › Assistent sehen Personen mit dem Recht «Einstellungen verwalten»\nVerbrauch im laufenden Monat: «x von y Fragen diesen Monat», die Aufteilung nach Hilfe, Daten\nund Gründlich und die Letzten Monate. Gezählt wird je Organisation, nicht je Person.\nIst das Kontingent aufgebraucht (oder enthält das Abo keines):\n- Fragen zu euren Daten sind bis zum Monatswechsel pausiert. Es entstehen keine Mehrkosten.\n- Hilfe-Fragen zur Bedienung gehen weiter, aber nur bis zu einem Tageslimit je Person. Danach\n meldet der Assistent, dass es morgen wieder geht.\n- Reicht das Kontingent nicht für eine gründliche Auswertung, bleibt die Antwort auf der\n Standardstufe; der Assistent sagt das in der Antwort.\nJede gestellte Hilfe-Frage ohne Kontingent zählt zum Tageslimit, auch wenn s",
    "part": 0
   },
   {
-   "id": "assistent#datenschutz#7",
+   "id": "assistent#kontingent#7",
+   "page": "benutzer/assistent/",
+   "anchor": "kontingent",
+   "page_title": "KI-Assistent",
+   "heading": "Kontingent",
+   "text": "ie mehrfach gleichzeitig\nabgeschickt wird.",
+   "part": 1
+  },
+  {
+   "id": "assistent#monatsgrenze#8",
+   "page": "benutzer/assistent/",
+   "anchor": "monatsgrenze",
+   "page_title": "KI-Assistent",
+   "heading": "Monatsgrenze",
+   "text": "Zusätzlich zum Kontingent hat jede Organisation eine Monatsgrenze, die hocX intern festlegt (je Abo,\nbei Bedarf für eure Organisation angepasst). Auch Hilfe-Fragen ohne Kontingent zählen dazu. Ist sie\nerreicht, pausiert der Assistent nur für eure Organisation bis Ende Monat; unter\nEinstellungen › Assistent steht dann: «Die Monatsgrenze eurer Organisation ist erreicht. Der\nAssistent pausiert für euch bis Ende Monat, andere Organisationen sind nicht betroffen.»",
+   "part": 0
+  },
+  {
+   "id": "assistent#datenschutz#9",
    "page": "benutzer/assistent/",
    "anchor": "datenschutz",
    "page_title": "KI-Assistent",
@@ -1870,7 +1888,7 @@
    "anchor": "aktivitaet",
    "page_title": "Einstellungen und Domains",
    "heading": "Verlauf",
-   "text": "Der Tab Verlauf zeigt Änderungen, Anmeldungen und Zugriffe der hocX-Plattform auf Daten eurer\nOrganisation. IP- und E-Mail-Adressen werden dort nicht angezeigt.\n- Bereich oben: Auswahl mit Suche.\n- Spaltenfilter: Ein Klick auf den Spaltenkopf filtert nach Zeitraum (von/bis), Vorgang, Person\n oder Ergebnis. Aktive Filter erscheinen als Chips über der Tabelle; ein Klick darauf entfernt den\n Filter, «Alle Filter entfernen» setzt alles zurück.",
+   "text": "Der Tab Verlauf zeigt Änderungen, Anmeldungen und Zugriffe der hocX-Plattform auf Daten eurer\nOrganisation. IP- und E-Mail-Adressen werden dort nicht angezeigt.\n- Bereich oben: Auswahl mit Suche.\n- Spaltenfilter: Ein Klick auf den Spaltenkopf filtert nach Zeitraum (von/bis), Vorgang, Person\n oder Ergebnis. Aktive Filter erscheinen als Chips über der Tabelle; ein Klick darauf entfernt den\n Filter, «Alle Filter entfernen» setzt alles zurück.\nAuch Lesezugriffe auf besonders schützenswerte Angaben stehen im Verlauf: Wer die Kontaktdaten\n(Adresse, Telefon, Geburtsdatum) oder deren Verlauf einer anderen Person öffnet, erscheint als\nVorgang «Person · angesehen» mit Zeitpunkt, ohne die angezeigten Werte. Mehrere Aufrufe derselben\nPerson innert 10 Minuten ergeben einen Eintrag; das Ansehen der eigenen Angaben wird nicht erfasst.",
    "part": 0
   },
   {

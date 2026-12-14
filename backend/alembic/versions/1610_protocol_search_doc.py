@@ -28,14 +28,14 @@
    (Abmeldegründe) bleibt ohne Recht (Sicherheitsseite MT-D-ABSENCE-REASONS).
 
 Revision ID: 1610_protocol_search_doc
-Revises: 1600_assistant_credits
+Revises: 1605_assistant_cost_cap
 Create Date: 2026-12-14
 """
 
 from alembic import op
 
 revision = "1610_protocol_search_doc"
-down_revision = "1600_assistant_credits"
+down_revision = "1605_assistant_cost_cap"
 branch_labels = None
 depends_on = None
 
