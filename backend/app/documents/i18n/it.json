@@ -1313,9 +1313,9 @@
   },
   "protocolStatus": {
     "closed": "Concluso",
-    "held": "Svolto",
-    "planned": "Pianificato",
-    "prepared": "Preparato"
+    "held": "Rielaborazione",
+    "planned": "In preparazione",
+    "prepared": "Seduta"
   },
   "restricted": {
     "contactsHidden": "Non inclusi: indirizzi e-mail dei membri (autorizzazione mancante).",

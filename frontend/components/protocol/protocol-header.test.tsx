@@ -17,7 +17,7 @@ function setup(overrides: Partial<Parameters<typeof ProtocolHeader>[0]> = {}) {
     createdAt: "2026-11-20T18:30:00Z",
     templateVersion: 3,
     status: "geplant",
-    statusLabel: "Geplant",
+    statusLabel: "In Vorbereitung",
     modeLabel: "Vorbereitungsmodus",
     isReadOnly: false,
     ctaLabel: "Vorbereitung abschliessen",
@@ -48,7 +48,7 @@ describe("ProtocolHeader", () => {
     setup();
     expect(screen.getByRole("heading", { level: 1, name: "Vorstandssitzung" })).toBeInTheDocument();
     expect(screen.getByText("P-2026-014")).toBeInTheDocument();
-    expect(screen.getByText("Geplant")).toBeInTheDocument();
+    expect(screen.getByText("In Vorbereitung")).toBeInTheDocument();
     expect(screen.getByText("Vorbereitungsmodus")).toBeInTheDocument();
     expect(screen.getByText("Vorlage v3")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Zurück zu den Protokollen" })).toHaveAttribute("href", "/protocols");

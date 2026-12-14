@@ -252,7 +252,7 @@
     "draftsConflictToast": "{count, plural, one {Una bozza locale non è stata applicata} other {# bozze locali non sono state applicate}} perché nel frattempo qualcun altro ha modificato questo punto. Viene mostrata la versione attuale.",
     "draftsConflictApply": "Usa la mia bozza",
     "workflowHelpTopic": "Stato e modalità di lavoro",
-    "workflowHelp": "Quattro passi: pianificato (preparazione), preparato (seduta), svolto (rielaborazione), concluso. La finalizzazione congela il verbale, genera il PDF firmato e avvisa i responsabili dei compiti aperti.",
+    "workflowHelp": "Quattro passi: In preparazione, Seduta, Rielaborazione, Concluso. La finalizzazione congela il verbale, genera il PDF firmato e avvisa i responsabili dei compiti aperti.",
     "trackChangesHelpTopic": "Traccia modifiche",
     "trackChangesHelp": "Durante la preparazione segna in rosso ciò che è cambiato rispetto all’ultimo verbale finalizzato di questo modello. Dalla seduta non si aggiungono nuovi segni; alla finalizzazione spariscono tutti.",
     "header": {
@@ -267,7 +267,7 @@
       "moreMenu": "Altre azioni",
       "workflowHelpItem": "Aiuto sul flusso",
       "workflowLabel": "Flusso del verbale",
-      "stepPlanned": "Pianificato · Preparazione",
+      "stepPlanned": "In preparazione",
       "stepSession": "Seduta",
       "stepPostProcessing": "Rielaborazione",
       "stepDone": "Concluso",
@@ -799,9 +799,9 @@
   "sortLabel": "Ordina",
   "status": {
     "abgeschlossen": "Concluso",
-    "durchgeführt": "Svolto",
-    "geplant": "Pianificato",
-    "vorbereitet": "Preparato"
+    "durchgeführt": "Rielaborazione",
+    "geplant": "In preparazione",
+    "vorbereitet": "Seduta"
   },
   "summary": {
     "bulletCount": "{count, plural, one {# punto} other {# punti}}",

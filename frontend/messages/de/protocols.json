@@ -252,7 +252,7 @@
     "draftsConflictToast": "{count, plural, one {Ein lokaler Textentwurf wurde} other {# lokale Textentwürfe wurden}} nicht übernommen, weil inzwischen jemand anderes diese Stelle geändert hat. Angezeigt wird die aktuelle Fassung.",
     "draftsConflictApply": "Meinen Entwurf übernehmen",
     "workflowHelpTopic": "Status und Arbeitsmodus",
-    "workflowHelp": "Vier Schritte: geplant (Vorbereitung), vorbereitet (Sitzung), durchgeführt (Nachbearbeitung), abgeschlossen. Beim Abschliessen wird das Protokoll eingefroren, das signierte PDF erzeugt und die Verantwortlichen offener Pendenzen werden benachrichtigt.",
+    "workflowHelp": "Vier Schritte: In Vorbereitung, Sitzung, Nachbearbeitung, Abgeschlossen. Beim Abschliessen wird das Protokoll eingefroren, das signierte PDF erzeugt und die Verantwortlichen offener Pendenzen werden benachrichtigt.",
     "trackChangesHelpTopic": "Änderungen nachverfolgen",
     "trackChangesHelp": "Markiert in der Vorbereitung rot, was sich gegenüber dem letzten abgeschlossenen Protokoll dieser Vorlage geändert hat. Ab der Sitzung kommen keine neuen Markierungen dazu; beim Abschliessen verschwinden alle.",
     "header": {
@@ -267,7 +267,7 @@
       "moreMenu": "Weitere Aktionen",
       "workflowHelpItem": "Hilfe zum Ablauf",
       "workflowLabel": "Ablauf des Protokolls",
-      "stepPlanned": "Geplant · Vorbereitung",
+      "stepPlanned": "In Vorbereitung",
       "stepSession": "Sitzung",
       "stepPostProcessing": "Nachbearbeitung",
       "stepDone": "Abgeschlossen",
@@ -799,9 +799,9 @@
   "sortLabel": "Sortieren",
   "status": {
     "abgeschlossen": "Abgeschlossen",
-    "durchgeführt": "Durchgeführt",
-    "geplant": "Geplant",
-    "vorbereitet": "Vorbereitet"
+    "durchgeführt": "Nachbearbeitung",
+    "geplant": "In Vorbereitung",
+    "vorbereitet": "Sitzung"
   },
   "summary": {
     "bulletCount": "{count, plural, one {# Punkt} other {# Punkte}}",

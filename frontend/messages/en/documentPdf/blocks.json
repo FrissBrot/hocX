@@ -17,10 +17,10 @@
     "place": "Place"
   },
   "protocolStatus": {
-    "planned": "Planned",
-    "prepared": "Prepared",
-    "held": "Held",
-    "closed": "Closed"
+    "planned": "In preparation",
+    "prepared": "Meeting",
+    "held": "Follow-up",
+    "closed": "Completed"
   },
   "todoStatus": {
     "open": "Open",
