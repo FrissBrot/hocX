@@ -405,3 +405,18 @@ def test_mail_items_and_render_never_carry_the_reason(db):
     assert event_mails.items_for(db, moved, anna.id)
     routes.set_my_rsvp(event.public_id, RsvpUpdate(rsvp="accepted"), db=db, user=_user(anna, "reader"))
     assert event_mails.items_for(db, moved, anna.id) == {}
+
+
+def test_reschedule_back_and_forth_notifies_every_time(db):
+    """Hin- und zurückverschoben (A -> B -> A -> B): jede Verschiebung setzt die Rückmeldung zurück
+    und meldet es der Person (Bug-Bounty 1.16)."""
+    tenant, circle, event, anna, beat, carla = _org(db)
+    first, second = event.event_date, event.event_date + timedelta(days=1)
+    for target in (second, first, second):
+        routes.set_my_rsvp(event.public_id, RsvpUpdate(rsvp="accepted"), db=db, user=_user(anna, "reader"))
+        EventService().update_event(db, event.id, EventUpdate(event_date=target))
+        assert svc.own_row(db, event, anna.id).rsvp is None
+    notifications = list(db.scalars(select(Notification.id).where(
+        Notification.tenant_id == tenant.id, Notification.recipient_id == anna.id, Notification.kind == "event.rescheduled",
+    )))
+    assert len(notifications) == 3

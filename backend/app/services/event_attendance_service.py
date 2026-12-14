@@ -612,7 +612,9 @@ def on_event_rescheduled(db: Session, event: Event, previous_date: date, previou
         publish(
             db, kind="event.rescheduled", tenant_id=event.tenant_id, recipient_ids=affected, subject_id=event.id,
             payload={"event_id": str(event.public_id), "date": event.event_date.isoformat()},
-            dedupe=f"{event.id}:{event.event_date.isoformat()}:{event.start_time}",
+            # Je Verschiebung eine Mitteilung: Datum/Zeit allein wiederholen sich beim Hin- und
+            # Zurückschieben (A -> B -> A -> B), die zweite Verschiebung auf B ginge sonst verloren
+            dedupe=f"{event.id}:{event.event_date.isoformat()}:{event.start_time}:{_now().timestamp()}",
         )
     return len(affected)
 
