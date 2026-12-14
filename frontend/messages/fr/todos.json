@@ -220,7 +220,6 @@
     "viewLabel": "Affichage",
     "calendarLoadFailed": "Le calendrier n'a pas pu être chargé.",
     "statusSaveFailed": "Statut non enregistré – «{task}» est de nouveau {done, select, true {terminée} other {ouverte}}. {reason}",
-    "colActions": "Action",
     "digestMark": "Personne d'une tâche collective – se termine avec le fichier",
     "closesWithFile": "se termine avec le fichier",
     "collectiveDeviation": "{name} jusqu'au {date}{more, plural, =0 {} other { (+# autres)}}",
@@ -228,7 +227,10 @@
     "uploadFileFor": "Téléverser un fichier : {task}",
     "memberDoneOn": "terminée le {date}",
     "memberSubmittedOn": "remis le {date}",
-    "memberDueSoon": "Échéance {date} · {count, plural, =0 {aujourd'hui} one {demain} other {dans # jours}}"
+    "memberDueSoon": "Échéance {date} · {count, plural, =0 {aujourd'hui} one {demain} other {dans # jours}}",
+    "orDragHere": "ou glissez-le ici",
+    "dropToUpload": "Relâchez pour téléverser",
+    "rowUploaded": "{count, plural, one {{name} téléversé} other {# fichiers téléversés}}"
   },
   "createEyebrow": "Nouvelle tâche",
   "toSubmission": {
