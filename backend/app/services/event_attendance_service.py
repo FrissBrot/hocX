@@ -175,10 +175,16 @@ def apply_creation_defaults(db: Session, event: Event) -> None:
 
 def enable_for_protocol(db: Session, protocol: Protocol, *, has_attendance_block: bool) -> None:
     """Termin eines (neuen) Protokolls: Anwesenheit an, wenn das Protokoll einen Anwesenheitsblock
-    hat oder die Vorlage es vorgibt (ohne Commit)."""
+    hat oder die Vorlage es vorgibt (ohne Commit). War die Anwesenheit des Termins schon (ohne
+    Protokoll) abgeschlossen, öffnet ein offenes Protokoll sie wieder: mit Protokoll schliesst das
+    Protokoll ab (``on_protocol_status``), sonst blieben Liste und Status im Block gesperrt."""
     event = db.get(Event, protocol.event_id)
     template = db.get(Template, protocol.template_id)
-    if event is None or event.attendance_enabled:
+    if event is None:
+        return
+    if event.attendance_closed_at is not None and protocol.status != "abgeschlossen":
+        reopen(db, event)
+    if event.attendance_enabled:
         return
     if has_attendance_block or (template is not None and template.attendance_enabled_default):
         event.attendance_enabled = True
