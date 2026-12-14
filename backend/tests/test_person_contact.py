@@ -390,3 +390,42 @@ def test_tenant_export_import_and_clone(db, org):
     beat_clone = db.scalar(select(AppUser).where(AppUser.tenant_id == cloned.id, AppUser.display_name == "Beat Ohnelogin"))
     assert db.get(PersonContact, beat_clone.id).town == "Thun" and beat_clone.nickname == "Bär"
     assert db.scalar(select(func.count()).select_from(PersonContactChange).where(PersonContactChange.tenant_id == cloned.id)) == 0
+
+
+def test_structure_export_carries_no_contact_details(db, org):
+    from app.services.tenant_export_service import TenantExportService
+
+    _patch(db, org, org.beat, town="Bern")
+    for scope in ("structure", "structure_lists"):
+        manifest, _files = TenantExportService().collect(db, org.tenant.id, scope)
+        assert "person_contact" not in manifest["tables"] and "person_contact_change" not in manifest["tables"]
+    manifest, _files = TenantExportService().collect(db, org.tenant.id, "full")
+    assert manifest["scope"] == "full" and manifest["tables"]["person_contact"][0]["town"] == "Bern"
+
+
+def test_import_skips_damaged_history_rows(db, org):
+    from tests.test_tenant_export_import import _export_import, _rewrite_manifest
+
+    _patch(db, org, org.beat, town="Bern")
+
+    def damage(manifest):
+        rows = manifest["tables"]["person_contact_change"]
+        rows.append({**rows[0], "field": "password_hash"})
+        rows.append({**rows[0], "source": "evil"})
+        rows.append({**rows[0], "changed_at": None})
+
+    imported, _warnings = _export_import(db, org.tenant.id, new_name="Kontakt (beschädigt)", before_import=lambda path: _rewrite_manifest(path, damage))
+    fields = db.scalars(select(PersonContactChange.field).where(PersonContactChange.tenant_id == imported.id)).all()
+    assert "password_hash" not in fields and len([f for f in fields if f == "town"]) == 2
+
+
+def test_nickname_rejects_invisible_characters_and_does_not_steal_names(db, org):
+    from app.claude_access.masking import Masker
+
+    for value in ("Fla‮mme", "Fla​mme", "Fla\x07mme"):
+        with pytest.raises(HTTPException) as exc:
+            routes.patch_my_contact(payload=PersonContactUpdate(nickname=value), db=db, user=org.anna_user)
+        assert _code(exc) == "contact_invalid_characters"
+    masker = Masker.from_people([(1, "Anna", "Muster", "Anna Muster", "Beat"), (2, "Beat", "Keller", "Beat Keller", None)])
+    masker.mask("Anna Muster")
+    assert masker.mask("Beat Keller") == "Person 2"

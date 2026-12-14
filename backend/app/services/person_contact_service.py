@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import logging
 import re
+import unicodedata
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
@@ -144,6 +145,9 @@ def _normalize_text(field: str, raw: str | None) -> str | None:
     value = " ".join((raw or "").split())
     if not value:
         return None
+    # Keine Steuer-, Format- (Bidi, Nullbreite) oder privaten Zeichen: der Übername steht für alle sichtbar beim Namen
+    if any(unicodedata.category(char) in ("Cc", "Cf", "Co", "Cs") for char in value):
+        raise ContactValueError(field, "invalid_characters")
     if len(value) > MAX_LENGTH[field]:
         raise ContactValueError(field, "too_long")
     return value

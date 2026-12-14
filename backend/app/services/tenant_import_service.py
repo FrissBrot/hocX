@@ -885,7 +885,7 @@ class TenantImportService:
         """Kontaktdaten und Verlauf (1.17, ab Format 14). Nur für Personen, die dieser Import selbst
         angelegt hat - ein Verweis auf ein Konto eines anderen Mandanten wird nie aufgelöst."""
         from app.models import PersonContact, PersonContactChange
-        from app.services.person_contact_service import CONTACT_FIELDS
+        from app.services.person_contact_service import ALL_FIELDS, CONTACT_FIELDS, SOURCES
 
         own_ids = set(self._user_id_map.values())
 
@@ -903,12 +903,15 @@ class TenantImportService:
             self.db.add(PersonContact(tenant_id=new_tenant_id, user_id=user_id, updated_by=person(row.get("updated_by")), **values))
         for row in self._t("person_contact_change"):
             user_id = person(row.get("user_id"))
-            if user_id is None:
+            # Unbekannte Felder/Quellen (fremdes oder beschädigtes Archiv) überspringen statt den Import abzubrechen
+            if user_id is None or row.get("field") not in ALL_FIELDS or (row.get("source") or "import") not in SOURCES:
                 continue
+            extra = {}
+            if row.get("changed_at") is not None:
+                extra["changed_at"] = coerce_value(PersonContactChange.__table__.c.changed_at, row["changed_at"])
             self.db.add(PersonContactChange(
-                tenant_id=new_tenant_id, user_id=user_id, field=row.get("field"), old_value=row.get("old_value"),
-                new_value=row.get("new_value"), actor_id=person(row.get("actor_id")), source=row.get("source") or "import",
-                changed_at=coerce_value(PersonContactChange.__table__.c.changed_at, row.get("changed_at")),
+                tenant_id=new_tenant_id, user_id=user_id, field=row["field"], old_value=row.get("old_value"),
+                new_value=row.get("new_value"), actor_id=person(row.get("actor_id")), source=row.get("source") or "import", **extra,
             ))
         self.db.commit()
 

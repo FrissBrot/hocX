@@ -98,11 +98,12 @@ class Masker:
         """``people``: (id, first_name, last_name, display_name) oder zusätzlich nickname (Übername)."""
         masker = cls()
         variants: dict[str, int] = {}
+        nicknames: list[tuple[str, int]] = []
         for person in people:
             person_id, first, last, display = person[:4]
             nickname = (_nfc(person[4] or "")).strip() if len(person) > 4 else ""
             if len(nickname) >= MIN_PART_LENGTH:
-                _add_variant(variants, nickname, person_id)
+                nicknames.append((nickname, person_id))
             # NFC: «ü» als ein Zeichen oder als «u» plus Trema (macOS, Zwischenablage) ist derselbe Name
             first, last, display = (_nfc(first or "")).strip(), (_nfc(last or "")).strip(), (_nfc(display or "")).strip()
             for value in (display, f"{first} {last}".strip(), f"{last} {first}".strip(), f"{last}, {first}".strip(", ")):
@@ -111,6 +112,10 @@ class Masker:
             for part in (first, last):
                 if len(part) >= MIN_PART_LENGTH:
                     _add_variant(variants, part, person_id)
+        # Übernamen erst nach allen echten Namen: ein Übername gleich dem Namen einer anderen Person
+        # übernimmt deren Schlüssel nicht (setdefault)
+        for nickname, person_id in nicknames:
+            _add_variant(variants, nickname, person_id)
         masker._keys = variants
         if variants:
             alternatives = sorted(variants, key=len, reverse=True)

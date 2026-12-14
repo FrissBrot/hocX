@@ -786,7 +786,8 @@ def respond(db: Session, person: AppUser, *, password: str, actor, self_export: 
     from app.services.person_contact_service import can_see_contact_details
 
     own = self_export or person.id == actor.user_id
-    data = collect(db, person, mentions=access, absence_reasons=reasons, contact_details=own or can_see_contact_details(actor))
+    contact_included = own or can_see_contact_details(actor)
+    data = collect(db, person, mentions=access, absence_reasons=reasons, contact_details=contact_included)
     try:
         archive, filename = _write_archive(db, person, data, password=password, language=actor.preferred_language)
     except ValueError as exc:
@@ -796,7 +797,9 @@ def respond(db: Session, person: AppUser, *, password: str, actor, self_export: 
         # Art der Auskunft und Anzahl Fundstellen, nie Inhalte
         AuditService().log(
             db, action="personal_data.exported", actor=actor, entity_type="participant", entity_id=person.id,
-            details={"self": not access.formal, "kind": access.kind, "mentions": len(data["mentions"])},
+            details={"self": not access.formal, "kind": access.kind, "mentions": len(data["mentions"]),
+                     # Adresse/Telefon/Geburtsdatum nur mit contact_details (MFA) - sonst fehlen sie nachweisbar
+                     "contact_included": contact_included},
         )
     except Exception:
         path.unlink(missing_ok=True)

@@ -218,6 +218,15 @@ Plattform-Admin, Lieferkette, Server-Härtung …). Umsetzung 1.12.1 und 1.13.0 
 | L4-R2 | P2 | Lesekreise aus Matrizen (vor Auslieferung): Personen aus Vorbelegung, Liste oder Abgleich kamen ohne Zell-Schutz in den Kreis | umgesetzt (1.17) | `backend/app/services/circle_source_matrix.py` (`guard_block_change`, `_unchecked_added`), `backend/tests/test_circle_source_matrix.py` (`test_unchecked_prefill_is_held_checked_cell_is_applied`, `test_saving_alongside_does_not_vouch_for_prefill`, `test_checked_marker_cannot_be_forged_and_same_people_need_no_mfa`) |
 | L4-R3 | P3 | Lesekreise aus Matrizen (vor Auslieferung): Nachrechnen legte neue Spalten-Kreise ohne Schutzregeln an | umgesetzt (1.17) | `backend/app/services/circle_source_matrix.py` (`apply_current(allow_create=False)`) |
 
+## Review-Funde 1.17 – Kontaktdaten (P1)
+
+| ID | Prio | Feststellung (kurz) | Status | Beleg |
+|---|---|---|---|---|
+| P1-R1 | P3 | Kontaktdaten der Personen (Adresse, Telefon, Geburtsdatum) reisten vor Auslieferung auch in Struktur-Exporten einer Organisation mit | umgesetzt (1.17) | `backend/app/services/tenant_export_service.py` (`_export_person_contacts` nur im vollen Export); Test `backend/tests/test_person_contact.py` (`test_structure_export_carries_no_contact_details`) |
+| P1-R2 | P3 | Formelle Datenauskunft ohne Recht «Kontaktdaten ansehen» liess die Kontaktdaten weg, ohne dass es nachweisbar war | umgesetzt (1.17) | `backend/app/services/data_export/personal.py` (`respond`: Audit `contact_included`); Test `test_personal_data_export_contains_own_contacts_and_history` |
+| P1-R3 | P3 | Mandanten-Import brach an beschädigten Verlaufszeilen der Kontaktdaten ab (unbekanntes Feld, Quelle, fehlender Zeitpunkt) | umgesetzt (1.17) | `backend/app/services/tenant_import_service.py` (`_import_person_contacts`); Test `test_import_skips_damaged_history_rows` |
+| P1-R4 | P3 | Übername mit unsichtbaren Steuer- oder Bidi-Zeichen bzw. gleich dem Namen einer anderen Person (Nummerierung der Namensmaskierung) | umgesetzt (1.17) | `backend/app/services/person_contact_service.py` (`_normalize_text`), `backend/app/claude_access/masking.py` (`from_people`: Übernamen nach den Namen); Test `test_nickname_rejects_invisible_characters_and_does_not_steal_names` |
+
 ## KI-Assistent 1.16
 
 | ID | Prio | Feststellung (kurz) | Status | Beleg |
