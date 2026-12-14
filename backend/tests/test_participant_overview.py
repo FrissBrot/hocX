@@ -11,7 +11,7 @@ from app.models import AppUser, FineTariffGroup
 from app.schemas.participant import ParticipantBulkInvite, ParticipantBulkRoles
 from app.services import role_service
 from app.services.notification_settings_service import NotificationSettingsService
-from tests.factories import assign_roles, make_app_user, make_current_user, make_participant, make_tenant
+from tests.factories import assign_roles, confirmed, make_app_user, make_current_user, make_participant, make_tenant
 
 
 def _actor(db, tenant, role="admin"):
@@ -143,6 +143,7 @@ def test_bulk_roles_add_remove_and_guards(db):
     db.commit()
     last_admin = participant_routes.bulk_participant_roles(
         ParticipantBulkRoles(participant_ids=[admin.public_id], role_ids=[admin_role.public_id], mode="remove"), db=db, user=actor,
+        confirmation=confirmed("tenant.security_policy"),
     )
     assert last_admin.done == []
     assert [item.reason for item in last_admin.skipped] == ["protected"]
@@ -255,3 +256,71 @@ def test_last_login_only_with_access_manage_and_only_own_tenant(db):
     # Konto ohne Anmeldung: kein Wert
     never = make_app_user(db, "nie@example.com", tenant_id=tenant.id, role_code="reader")
     assert participant_routes.get_participant(never.public_id, db=db, user=admin).last_login_at is None
+
+
+def test_bulk_roles_remove_follows_single_role_confirmation(db):
+    """«Rollen entfernen» (Mehrfachaktion) verhält sich wie PATCH /participants bzw.
+    PUT /users/{id}/roles: Rolle mit MFA-Pflicht entziehen verlangt die Bestätigung (1.13, TM-02)."""
+    from tests.factories import unconfirmed
+
+    tenant = make_tenant(db)
+    person = _person(db, tenant, "Mit MFA-Rolle")
+    writer_role = role_service.system_role(db, tenant.id, "writer")
+    reader_role = role_service.system_role(db, tenant.id, "reader")
+    writer_role.require_mfa = True
+    actor = _actor(db, tenant)
+    assign_roles(db, person, "reader", "writer")
+    db.commit()
+    payload = ParticipantBulkRoles(participant_ids=[person.public_id], role_ids=[writer_role.public_id], mode="remove")
+
+    with pytest.raises(HTTPException) as exc_info:
+        participant_routes.bulk_participant_roles(payload, db=db, user=actor, confirmation=unconfirmed("tenant.security_policy"))
+    assert exc_info.value.detail["code"] == "action_confirmation_required"
+    assert {role.system_key for role in role_service.roles_by_user(db, [person.id])[person.id]} == {"reader", "writer"}
+
+    # Rolle ohne Pflicht entfernen und Hinzufügen brauchen keine Bestätigung
+    done = participant_routes.bulk_participant_roles(
+        ParticipantBulkRoles(participant_ids=[person.public_id], role_ids=[reader_role.public_id], mode="remove"),
+        db=db, user=actor, confirmation=unconfirmed("tenant.security_policy"),
+    )
+    assert done.done == [person.public_id]
+
+
+def test_bulk_roles_confirmation_only_for_actual_changes(db):
+    """Personen, deren Rollen sich nicht ändern (keine Rolle übrig), verlangen keine Bestätigung."""
+    from tests.factories import unconfirmed
+
+    tenant = make_tenant(db)
+    person = _person(db, tenant, "Nur MFA-Rolle")
+    writer_role = role_service.system_role(db, tenant.id, "writer")
+    writer_role.require_mfa = True
+    actor = _actor(db, tenant)
+    assign_roles(db, person, "writer")
+    db.commit()
+    result = participant_routes.bulk_participant_roles(
+        ParticipantBulkRoles(participant_ids=[person.public_id], role_ids=[writer_role.public_id], mode="remove"),
+        db=db, user=actor, confirmation=unconfirmed("tenant.security_policy"),
+    )
+    assert [item.reason for item in result.skipped] == ["no_roles_left"]
+
+
+def test_bulk_invite_role_follows_single_role_confirmation(db, mail):
+    """Die Rolle der Mehrfach-Einladung ersetzt die bisherigen Rollen: fällt dabei eine Rolle mit
+    MFA-Pflicht weg, gilt dieselbe Bestätigung wie bei PATCH /participants."""
+    from tests.factories import unconfirmed
+
+    tenant = make_tenant(db)
+    person = _person(db, tenant, "Mit MFA-Rolle", "mfa-rolle@example.com")
+    writer_role = role_service.system_role(db, tenant.id, "writer")
+    writer_role.require_mfa = True
+    kassier = role_service.system_role(db, tenant.id, "kassier")
+    actor = _actor(db, tenant)
+    assign_roles(db, person, "writer")
+    db.commit()
+    payload = ParticipantBulkInvite(participant_ids=[person.public_id], role_id=kassier.public_id)
+    with pytest.raises(HTTPException) as exc_info:
+        participant_routes.bulk_invite_participants(payload, db=db, user=actor, confirmation=unconfirmed("tenant.security_policy"))
+    assert exc_info.value.detail["code"] == "action_confirmation_required"
+    assert [role.system_key for role in role_service.roles_by_user(db, [person.id])[person.id]] == ["writer"]
+    result = participant_routes.bulk_invite_participants(payload, db=db, user=actor, confirmation=confirmed("tenant.security_policy"))
+    assert result.done == [person.public_id]

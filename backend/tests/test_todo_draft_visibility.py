@@ -19,6 +19,7 @@ from sqlalchemy import select
 from app.api.routes import todos as todo_routes
 from app.core.security import build_current_user
 from app.models import Notification, TodoFine, TodoStatus
+from app.notifications import is_deferred
 from app.notifications import fines as fine_notifications
 from app.notifications import todos as todo_notifications
 from app.schemas.protocol import ProtocolTodoCreate, ProtocolUpdate
@@ -181,6 +182,28 @@ def test_mails_only_at_close_and_no_duplicate_after_reopen(db):
     service.update_protocol(db, protocol.id, ProtocolUpdate(status="abgeschlossen"), notify_todos=True)
     assert _pending_kinds(db, todo.id) == [("todo.assigned", anna.id)]
     assert _pending_kinds(db, fine.id) == [("fine.issued", anna.id)]
+
+
+def test_fine_mail_waits_while_protocol_is_reopened(db):
+    """Bussen-Mail (10 Min. Bündelung bei Pendenzen) einer Aufgabe, deren Protokoll inzwischen wieder
+    offen ist: zurückstellen, bis das Protokoll erneut abgeschlossen ist."""
+    tenant = make_tenant(db, "Organisation Bussen-Mail")
+    template = make_template(db, tenant.id)
+    anna = make_app_user(db, "anna-fine@example.com", tenant_id=tenant.id, role_code="reader")
+    protocol, todo = _protocol_todo(db, tenant, template, status="geplant", task="Zelt", assignee=anna)
+    fine = _fine(db, todo, anna)
+    protocols = ProtocolService()
+    for status in ("vorbereitet", "durchgeführt", "abgeschlossen"):
+        protocols.update_protocol(db, protocol.id, ProtocolUpdate(status=status), notify_todos=True)
+    rows = list(db.scalars(select(Notification).where(Notification.subject_id == fine.id)))
+    assert len(rows) == 1
+    assert fine_notifications.issued_items_for(db, rows, anna.id) != {}
+    protocols.update_protocol(db, protocol.id, ProtocolUpdate(status="durchgeführt"))
+    waiting = fine_notifications.issued_items_for(db, rows, anna.id)
+    assert list(waiting) == [rows[0].id] and is_deferred(waiting[rows[0].id])
+    assert "open_total" not in waiting[rows[0].id]
+    protocols.update_protocol(db, protocol.id, ProtocolUpdate(status="abgeschlossen"), notify_todos=True)
+    assert fine_notifications.issued_items_for(db, rows, anna.id)[rows[0].id].get("type") == "todo"
 
 
 def test_fines_of_standalone_todos_still_mail_immediately(db):
