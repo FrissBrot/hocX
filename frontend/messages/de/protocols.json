@@ -523,7 +523,39 @@
         "noLists": "Noch keine Listen.",
         "listMeta": "{columns, plural, one {# Spalte} other {# Spalten}}",
         "listWithPeople": "mit Personen",
-        "newList": "Neue Liste unter «Listen» anlegen"
+        "newList": "Neue Liste unter «Listen» anlegen",
+        "newEvent": {
+          "description": "Wird im Kalender angelegt und gleich verknüpft",
+          "open": "Neuen Termin erstellen",
+          "next": "Weiter",
+          "createAndLink": "Erstellen und verknüpfen",
+          "date": "Datum",
+          "tag": "Tag",
+          "tagPlaceholder": "Tag wählen",
+          "start": "Beginn",
+          "end": "Ende",
+          "location": "Standort",
+          "level": "Stufe",
+          "levelHint": "Wie das Protokoll. «Vertraulich» sehen nur Rollen mit dieser Stufe; Kalender-Abo und Mails zeigen dann keinen Titel.",
+          "levelCapped": "Das Protokoll ist «{level}». Deine Rolle reicht dafür nicht, der Termin wird «intern» und steht mit Titel im Kalender.",
+          "attendanceOn": "Anwesenheit: an (Vorgabe des Tags «{tag}»). Einladungskreis und Abmeldefrist folgen der Vorgabe.",
+          "attendanceOff": "Anwesenheit: aus (Vorgabe des Tags «{tag}»).",
+          "attendanceNoTag": "Anwesenheit: aus (ohne Tag keine Vorgabe).",
+          "allFields": "Alle Felder im Kalender bearbeiten",
+          "duplicate": "Gibt es schon: «{title}» am selben Tag.",
+          "linkExisting": "Diesen verknüpfen",
+          "dialogTitle": "Neuer Termin",
+          "title": "Titel",
+          "noTag": "Kein Tag"
+        }
+      },
+      "newEvent": {
+        "created": "Termin angelegt und verknüpft",
+        "undo": "Rückgängig",
+        "undone": "Termin und Block entfernt",
+        "undoRefused": "Rückgängig ist nicht mehr möglich: der Termin bleibt im Kalender.",
+        "undoFailed": "Rückgängig hat nicht geklappt",
+        "createFailed": "Termin konnte nicht angelegt werden"
       }
     },
     "elementVisibilityFailed": "Sichtbarkeit konnte nicht geändert werden",

@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { type Dispatch, type SetStateAction, useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
+import { NewEventForm, type NewEventDraft, blankNewEvent, newEventReady, useNewEventDefaults } from "@/components/protocol/protocol-block-new-event";
 import { LoadState } from "@/components/ui/load-state";
 import { Modal } from "@/components/ui/modal";
 import { SearchInput } from "@/components/ui/search-input";
@@ -26,6 +27,8 @@ type EventProps = {
   pickOnly?: boolean;
   onClose: () => void;
   onLinkEvent: (event: EventSummary, fields: EventLinkField[] | null) => Promise<boolean>;
+  /** 1.17: neuen Termin anlegen und verknüpfen (ein Aufruf beim letzten Knopf) */
+  onCreateEvent?: (draft: NewEventDraft, fields: EventLinkField[]) => Promise<boolean>;
 };
 
 type ListProps = {
@@ -39,7 +42,7 @@ export function ProtocolBlockLinkDialog(props: EventProps | ListProps) {
   return props.mode === "event" ? <EventLinkDialog {...props} /> : <ListPickDialog {...props} />;
 }
 
-function EventLinkDialog({ elementId, agendaTitle, pickOnly = false, onClose, onLinkEvent }: EventProps) {
+function EventLinkDialog({ elementId, agendaTitle, pickOnly = false, onClose, onLinkEvent, onCreateEvent }: EventProps) {
   const t = useTranslations("protocols.editor.blocks.link");
   const tFields = useTranslations("templates.elementEditor");
   const locale = useLocale();
@@ -51,6 +54,9 @@ function EventLinkDialog({ elementId, agendaTitle, pickOnly = false, onClose, on
   const [chosen, setChosen] = useState<EventSummary | null>(null);
   const [fields, setFields] = useState<Set<string>>(() => new Set(EVENT_LINK_DEFAULT_FIELDS));
   const [busy, setBusy] = useState(false);
+  // 1.17 «Neuen Termin erstellen»: Formular (creating) bzw. fertiger Entwurf für Schritt 2 (draftReady)
+  const [draft, setDraft] = useState<NewEventDraft | null>(null);
+  const [draftReady, setDraftReady] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -82,10 +88,10 @@ function EventLinkDialog({ elementId, agendaTitle, pickOnly = false, onClose, on
   }
 
   async function link() {
-    if (!chosen) return;
+    if (!chosen && !(draft && draftReady && onCreateEvent)) return;
     setBusy(true);
     const ordered = visibleFields.filter((field) => fields.has(field)).map((field) => ({ field, label: "", enabled: true }));
-    const ok = await onLinkEvent(chosen, ordered);
+    const ok = chosen ? await onLinkEvent(chosen, ordered) : await onCreateEvent!(draft!, ordered);
     setBusy(false);
     if (ok) onClose();
   }
@@ -111,27 +117,46 @@ function EventLinkDialog({ elementId, agendaTitle, pickOnly = false, onClose, on
     );
   }
 
-  if (chosen) {
+  if (draft && !draftReady) {
+    return (
+      <NewEventStep
+        elementId={elementId}
+        draft={draft}
+        setDraft={setDraft}
+        events={events ?? []}
+        onClose={onClose}
+        onBack={() => setDraft(null)}
+        onNext={() => setDraftReady(true)}
+        onPick={(event) => { setDraft(null); void pick(event); }}
+      />
+    );
+  }
+
+  const summary = chosen ?? (draft && draftReady ? { title: draft.title.trim(), event_date: draft.event_date, location: draft.location.trim() || null } : null);
+  if (summary) {
+    const back = () => (chosen ? setChosen(null) : setDraftReady(false));
     return (
       <Modal
         open
         onClose={onClose}
-        title={t("eventTitle")}
+        title={chosen ? t("eventTitle") : t("newEvent.dialogTitle")}
         description={t("stepFields")}
         footer={
           <div className="modal-actions">
-            <button type="button" className="button-ghost" onClick={() => setChosen(null)}>{t("back")}</button>
-            <button type="button" className="button-primary" disabled={busy || fields.size === 0} onClick={() => void link()}>{t("link")}</button>
+            <button type="button" className="button-ghost" onClick={back}>{t("back")}</button>
+            <button type="button" className="button-primary" disabled={busy || fields.size === 0} onClick={() => void link()}>
+              {chosen ? t("link") : t("newEvent.createAndLink")}
+            </button>
           </div>
         }
       >
         <div className="grid">
           <div className="protocol-link-chosen">
             <span className="protocol-link-text">
-              <strong>{chosen.title}</strong>
-              <span className="muted">{[formatShortWeekdayDate(chosen.event_date, locale), chosen.location].filter(Boolean).join(" · ")}</span>
+              <strong>{summary.title}</strong>
+              <span className="muted">{[formatShortWeekdayDate(summary.event_date, locale), summary.location].filter(Boolean).join(" · ")}</span>
             </span>
-            <button type="button" className="button-secondary" onClick={() => setChosen(null)}>{t("change")}</button>
+            <button type="button" className="button-secondary" onClick={back}>{t("change")}</button>
           </div>
           <fieldset className="protocol-block-settings-group">
             <legend className="field-label">{t("fieldsLegend")}</legend>
@@ -183,10 +208,77 @@ function EventLinkDialog({ elementId, agendaTitle, pickOnly = false, onClose, on
             </section>
           </>
         )}
-        <p className="field-help">
-          {t("newEventHint")} <a href="/events">{t("openCalendar")}</a>
-        </p>
+        {!pickOnly && onCreateEvent ? (
+          <button
+            type="button"
+            className="button-secondary"
+            data-help-id="protocols.block.new_event"
+            onClick={() => { setDraft(blankNewEvent(agendaTitle)); setDraftReady(false); }}
+          >
+            {t("newEvent.open")}
+          </button>
+        ) : (
+          <p className="field-help">
+            {t("newEventHint")} <a href="/events">{t("openCalendar")}</a>
+          </p>
+        )}
       </div>
+    </Modal>
+  );
+}
+
+function NewEventStep({ elementId, draft, setDraft, events, onClose, onBack, onNext, onPick }: {
+  elementId: string;
+  draft: NewEventDraft;
+  setDraft: Dispatch<SetStateAction<NewEventDraft | null>>;
+  events: EventSummary[];
+  onClose: () => void;
+  onBack: () => void;
+  onNext: () => void;
+  onPick: (event: EventSummary) => void;
+}) {
+  const t = useTranslations("protocols.editor.blocks.link");
+  const { defaults, tagConfig } = useNewEventDefaults(elementId);
+  // Stufe immer ausdrücklich mitsenden (der Server verlangt sie, wenn die eigene Rolle unter der
+  // Stufe des Protokolls liegt - der Hinweis dazu steht im Formular)
+  useEffect(() => {
+    if (!defaults) return;
+    setDraft((current) => (current && current.classification === null ? { ...current, classification: defaults.classification_default } : current));
+  }, [defaults, setDraft]);
+  const ready = newEventReady(draft) && draft.classification !== null;
+  // Doppel-Hinweis: sichtbarer Termin am selben Tag mit ähnlichem Titel (aus der geladenen Liste)
+  const duplicate = draft.event_date && draft.title.trim()
+    ? events.find((event) => event.event_date === draft.event_date && matchesAgendaTitle(draft.title, event))
+    : undefined;
+  const knownTags = useMemo(() => events.map((event) => event.tag ?? "").filter(Boolean), [events]);
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title={t("newEvent.dialogTitle")}
+      description={t("newEvent.description")}
+      footer={
+        <div className="modal-actions">
+          <button type="button" className="button-ghost" onClick={onBack}>{t("back")}</button>
+          <button type="button" className="button-primary" disabled={!ready} onClick={onNext}>{t("newEvent.next")}</button>
+        </div>
+      }
+    >
+      <form className="grid" onSubmit={(e) => { e.preventDefault(); if (ready) onNext(); }}>
+        <NewEventForm
+          draft={draft}
+          onChange={(patch) => setDraft({ ...draft, ...patch })}
+          defaults={defaults}
+          tagConfig={tagConfig}
+          knownTags={knownTags}
+        />
+        {duplicate ? (
+          <p className="field-help" role="status">
+            {t("newEvent.duplicate", { title: duplicate.title })}{" "}
+            <button type="button" className="button-ghost" onClick={() => onPick(duplicate)}>{t("newEvent.linkExisting")}</button>
+          </p>
+        ) : null}
+      </form>
     </Modal>
   );
 }
