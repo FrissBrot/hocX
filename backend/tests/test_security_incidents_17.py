@@ -601,8 +601,8 @@ def _denied(db, statement: str, params: dict | None = None) -> None:
 
 
 @pytest.fixture
-def owner_mails(db):
-    from app.notifications import email_transport
+def owner_mails(db, monkeypatch):
+    from app.notifications import delivery_status, email_transport
     from app.services.notification_settings_service import NotificationSettingsService
 
     client = get_redis_sync()
@@ -616,6 +616,10 @@ def owner_mails(db):
     db.flush()
     mails: list = []
     email_transport.override_transport(lambda config, email: mails.append(email))
+    # incident_notice.deliver speichert den Versandstatus in einer eigenen Session; bei schon
+    # committeter Einstellungszeile wartet sie auf die Sperre der offenen Test-Transaktion (Hänger).
+    monkeypatch.setattr(delivery_status, "record_success", lambda _db: None)
+    monkeypatch.setattr(delivery_status, "record_failure", lambda _db, _exc, **kwargs: None)
     yield mails
     email_transport.override_transport(None)
     for key in client.scan_iter("incident-closed-notice:*"):
