@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1059 (Plattform-Admin: 251)
-- Mandanten-Routen mit Rechteprüfung: 665
+- Routen gesamt: 1061 (Plattform-Admin: 251)
+- Mandanten-Routen mit Rechteprüfung: 667
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 134
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 9
 - Routen, die Dateiinhalt ausliefern: 42
@@ -468,6 +468,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/events/{event_id}/delete-impact` | meetings.edit |
 | `POST /api/events/{event_id}/hitobito/relink` | integrations.manage, participants.manage · je nach Fall: meetings.edit |
 | `POST /api/events/{event_id}/hitobito/unlink` | integrations.manage, participants.manage · je nach Fall: meetings.edit |
+| `GET /api/events/{event_id}/origin` | meetings.read |
 | `DELETE /api/events/{event_id}/publication` | meetings.edit |
 | `POST /api/events/{event_id}/publication` | meetings.edit, sharing.public |
 | `GET /api/files` | files.read oder photos.read · je nach Fall: photos.read |
@@ -688,6 +689,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `POST /api/protocol-elements/{protocol_element_id}/blocks` | meetings.edit |
 | `POST /api/protocol-elements/{protocol_element_id}/blocks/from-event` | meetings.edit |
 | `GET /api/protocol-elements/{protocol_element_id}/linkable-events` | meetings.edit |
+| `GET /api/protocol-elements/{protocol_element_id}/new-event-defaults` | meetings.edit |
 | `DELETE /api/protocol-images/{image_id}` | meetings.edit |
 | `PATCH /api/protocol-images/{image_id}` | meetings.edit |
 | `DELETE /api/protocol-todos/{todo_id}` | meetings.edit |

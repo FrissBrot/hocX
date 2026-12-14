@@ -2929,6 +2929,12 @@
         "meetings.edit"
       ]
     },
+    "GET /api/events/{event_id}/origin": {
+      "handler": "events.get_event_origin",
+      "requires": [
+        "meetings.read"
+      ]
+    },
     "DELETE /api/events/{event_id}/publication": {
       "handler": "events.withdraw_event",
       "requires": [
@@ -4539,6 +4545,12 @@
     },
     "GET /api/protocol-elements/{protocol_element_id}/linkable-events": {
       "handler": "protocol_elements.list_linkable_events",
+      "requires": [
+        "meetings.edit"
+      ]
+    },
+    "GET /api/protocol-elements/{protocol_element_id}/new-event-defaults": {
+      "handler": "protocol_elements.get_new_event_defaults",
       "requires": [
         "meetings.edit"
       ]

@@ -1431,6 +1431,8 @@ class TenantImportService:
                 # Anwesenheit (1.16, Format 12): Kreis im neuen Mandanten, ohne Gegenstück die Vorgabe
                 "invitation_circle_id": getattr(self, "_circle_map", {}).get(data["invitation_circle_id"]) if data.get("invitation_circle_id") else None,
                 "attendance_closed_by": None,
+                # Herkunft (1.17) zeigte auf ein Protokoll der Quelle: beim Import leer
+                "origin_protocol_id": None,
             })
             self.db.add(new_row)
             self.db.flush()
