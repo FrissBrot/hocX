@@ -18,7 +18,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, StringConstraints
 from sqlalchemy.orm import Session
 
-from app.assistant import provider, service, settings_service
+from app.assistant import credits, provider, service, settings_service
 from app.auth_security.step_up import ADMIN, require_recent_auth
 from app.core.db import get_db
 from app.core.features_generated import F
@@ -83,6 +83,10 @@ def ask_assistant(payload: AskRequest, db: Session = Depends(get_db), user: Curr
         result = service.ask(db, user, question=payload.question, area=payload.area, locale=payload.locale)
     except service.AssistantUnavailable as exc:
         raise _unavailable(exc.reason) from None
+    except service.QuotaExhausted as exc:
+        # Kontingent leer und Tageslimit für Hilfe-Fragen erreicht (B1); kein Modellaufruf
+        raise HTTPException(status_code=429, detail={"code": "assistant_quota_exhausted", "message": "Kontingent aufgebraucht.",
+                                                     "params": {"reason": exc.reason}}) from None
     except service.QuestionInvalid as exc:
         raise HTTPException(status_code=422, detail={"code": f"assistant_question_{exc.code}", "message": "Frage ungültig.",
                                                      "params": {}}) from None
@@ -94,7 +98,7 @@ def ask_assistant(payload: AskRequest, db: Session = Depends(get_db), user: Curr
     return {
         "kind": result.kind, "question_id": str(result.question_id) if result.question_id else None, "language": result.language,
         "text": result.text, "sources": result.sources, "target": result.target, "access": result.access,
-        "suggestions": result.suggestions,
+        "suggestions": result.suggestions, "notice": result.notice,
     }
 
 
@@ -114,6 +118,10 @@ def _tenant(db: Session, user: CurrentUser) -> dict:
         "offer_reason": settings_service.offer_reason(db, user, platform),
         "paused": platform.paused,
         "provider": provider.provider_label(),
+        # B1: Verbrauch und Rest in «Fragen» (nur lesend, keine Aufschlüsselung je Person)
+        "usage": credits.tenant_usage(db, user.current_tenant_id),
+        "tariffs": {stage: getattr(platform.models, stage).tariff for stage in settings_service.TARIFF_STAGES},
+        "help_per_day": platform.help_per_day,
     }
 
 

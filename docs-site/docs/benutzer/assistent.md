@@ -54,6 +54,26 @@ KI-Anbieter gehen; hocX verlangt dafür eine frische Anmeldung.
 Wer fragen darf, regelt das Recht **Assistent nutzen** in den Rollen. Beim Update erhalten alle
 Rollen dieses Recht; ein Admin kann es einer Rolle unter *Einstellungen › Zugriff* entziehen.
 
+## Kontingent {#kontingent}
+
+Jede Organisation hat je Kalendermonat ein Kontingent an **Fragen**; wie viele, legt das Abo fest.
+Eine Hilfe-Frage zählt wie 1 Frage, eine Frage zu euren Daten wie 5 Fragen, eine gründliche
+Auswertung wie 25 Fragen. Gezählt wird nur eine Antwort mit Quelle: «Dazu finde ich in der
+hocX-Hilfe nichts», Absagen, Grüsse und Fehler zählen nicht. Am Monatsanfang beginnt das
+Kontingent neu, Reste werden nicht übertragen.
+
+Unter *Einstellungen › Assistent* sehen Personen mit dem Recht «Einstellungen verwalten»
+**Verbrauch im** laufenden Monat: «x von y Fragen diesen Monat», die Aufteilung nach Hilfe, Daten
+und Gründlich und die **Letzten Monate**. Gezählt wird je Organisation, nicht je Person.
+
+Ist das Kontingent aufgebraucht (oder enthält das Abo keines):
+
+- Fragen zu euren Daten sind bis zum Monatswechsel pausiert. Es entstehen keine Mehrkosten.
+- Hilfe-Fragen zur Bedienung gehen weiter, aber nur bis zu einem Tageslimit je Person. Danach
+  meldet der Assistent, dass es morgen wieder geht.
+- Reicht das Kontingent nicht für eine gründliche Auswertung, bleibt die Antwort auf der
+  Standardstufe; der Assistent sagt das in der Antwort.
+
 ## Datenschutz {#datenschutz}
 
 - An den Anbieter gehen nur die Frage, der Bereich der Seite (z. B. «Pendenzen»), die Sprache und
@@ -61,6 +81,8 @@ Rollen dieses Recht; ein Admin kann es einer Rolle unter *Einstellungen › Zugr
   Person oder Organisation.
 - Fragen und Antworten werden in hocX weder gespeichert noch protokolliert. hocX zählt je Frage nur
   Zeitpunkt, Bereich der Seite, Ergebnis (beantwortet, keine Quelle, abgelehnt …), Verbrauch und
-  die freiwillige Bewertung. Diese Zahlen werden nach 90 Tagen gelöscht.
+  die freiwillige Bewertung. Diese Zahlen werden nach 90 Tagen gelöscht. Für das Kontingent führt
+  hocX je Organisation und Monat nur Summen (verbrauchte Fragen, Anzahl je Art) ohne Bezug zu
+  Personen; sie bleiben als Beleg bestehen.
 - Antworten kommen ausschliesslich von einem europäischen KI-Anbieter (vorgesehen: Infomaniak,
   Schweiz), ohne Training mit euren Fragen.

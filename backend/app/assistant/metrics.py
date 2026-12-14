@@ -13,7 +13,7 @@ from sqlalchemy import Date, cast, func, select
 from sqlalchemy.orm import Session
 
 from app.core.features_generated import F
-from app.models import AssistantQuestion, AssistantTenant, Tenant, TenantFeature
+from app.models import AssistantQuestion, AssistantTenant, AssistantUsageMonth, Plan, Tenant, TenantFeature
 
 Q = AssistantQuestion
 
@@ -123,3 +123,20 @@ def tenants(db: Session, *, since: datetime, limit: int = 200) -> list[dict[str,
     ).all()
     return [{"id": str(row[0]), "name": row[1], "enabled": bool(row[2]), "pilot": bool(row[3]), "questions": _int(row[4]),
              "credits": _int(row[5])} for row in rows]
+
+
+def usage_month(db: Session, *, month: date, limit: int = 200) -> list[dict[str, Any]]:
+    """B1: Monatskonto je Organisation (laufender Monat) - Kontingent, abgebucht, reserviert, Fragen,
+    gemessene Credits und Einkauf. Nur Plattform (Kosten/Marge), nie Inhalte oder Personen."""
+    U = AssistantUsageMonth
+    rows = db.execute(
+        select(Tenant.public_id, Tenant.name, Plan.included_assistant_credits, U.booked, U.reserved, U.measured, U.cost_uchf,
+               U.questions_help, U.questions_data, U.questions_deep, U.questions_free)
+        .select_from(U).join(Tenant, Tenant.id == U.tenant_id).outerjoin(Plan, Plan.code == Tenant.plan_code)
+        .where(U.month == month)
+        .order_by(U.cost_uchf.desc(), Tenant.name)
+        .limit(limit)
+    ).all()
+    return [{"id": str(row[0]), "name": row[1], "quota": _int(row[2]), "used": _int(row[3]), "reserved": _int(row[4]),
+             "measured": _int(row[5]), "cost_chf": round(_int(row[6]) / 1_000_000, 4),
+             "questions": _int(row[7]) + _int(row[8]) + _int(row[9]), "free": _int(row[10])} for row in rows]

@@ -1554,6 +1554,8 @@ export type AdminPlan = {
   price_yearly_rp: number | null;
   included_user_limit: number | null;
   included_storage_bytes: number | null;
+  /** KI-Assistent B1: Gratis-Kontingent je Monat in «Fragen» (null = keines). */
+  included_assistant_credits: number | null;
   sort_order: number;
   feature_codes: string[];
   description: string | null;
@@ -1574,6 +1576,8 @@ export type AdminPlanWrite = {
   price_yearly_rp: number | null;
   included_user_limit: number | null;
   included_storage_bytes: number | null;
+  /** KI-Assistent B1: Gratis-Kontingent je Monat in «Fragen» (null = keines). */
+  included_assistant_credits: number | null;
   sort_order: number;
   feature_codes: string[];
   description: string | null;
