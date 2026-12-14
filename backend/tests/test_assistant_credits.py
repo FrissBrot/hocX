@@ -172,6 +172,31 @@ def test_provider_error_releases_reservation(db, fake_provider):
     assert db.scalar(select(AssistantCreditHold.state).where(AssistantCreditHold.tenant_id == tenant.id)) == "released"
 
 
+def test_busy_after_reservation_releases_hold_and_books_measured_cost(db, fake_provider):
+    """Drosselung (429 statt ProviderError) nach der Reservierung: Halt frei, Einkauf von R gebucht."""
+    from fastapi import HTTPException
+
+    tenant, person = _ready(db, quota=10)
+    hits = knowledge.docs_search("Pendenz erstellen neue Pendenz")
+    assert hits
+    fake_provider.replies = {"einordnung": [ROUTER_HELP], "antwort": [ProviderError("throttled")]}
+    with pytest.raises(HTTPException) as caught:
+        service.ask(db, _user(db, person), question="Wie lege ich eine Pendenz an?", area="todos", locale="de")
+    assert caught.value.status_code == 429
+    row = _month(db, tenant.id)
+    assert (row.booked, row.reserved) == (0, 0)
+    assert row.cost_uchf > 0  # Einordnung R lief und zählt zum Monatsbudget
+    assert db.scalar(select(AssistantCreditHold.state).where(AssistantCreditHold.tenant_id == tenant.id)) == "released"
+
+
+def test_platform_put_requires_budget_fields():
+    from pydantic import ValidationError
+
+    with pytest.raises(ValidationError):
+        admin_routes.PlatformUpdate(availability="all", paused=False, user_per_minute=10, max_question_chars=2000,
+                                    models=settings_service.DEFAULT_MODELS)
+
+
 def test_greeting_reserves_nothing(db, fake_provider):
     tenant, person = _ready(db, quota=0)
     for _ in range(3):

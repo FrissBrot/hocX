@@ -41,8 +41,9 @@ class PlatformUpdate(BaseModel):
     max_question_chars: int = Field(ge=200, le=4000)
     models: settings_service.ModelTable
     # B1: Plattform-Monatsbudget in CHF Einkauf (None = keines) und Tageslimit Hilfe bei leerem Kontingent
-    monthly_budget_chf: int | None = Field(default=None, ge=0, le=1_000_000)
-    help_per_day: int = Field(default=20, ge=1, le=500)
+    # Pflichtfelder: ein Client ohne diese Felder darf das Budget nicht still löschen
+    monthly_budget_chf: int | None = Field(ge=0, le=1_000_000)
+    help_per_day: int = Field(ge=1, le=500)
 
 
 class PilotUpdate(BaseModel):

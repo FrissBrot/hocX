@@ -342,8 +342,30 @@ def ask(db: Session, user: CurrentUser, *, question: str, area: str, locale: str
         question_id = _record(db, user, area=area, path="rule", outcome="greeting", usage=usage, started=started)
         return AskResult(kind="greeting", question_id=question_id, language=lang)
 
-    models = platform.models
     account = _open_account(db, user, platform)
+    try:
+        return _answer(db, user, account, usage, platform, question=question, area=area, lang=lang, started=started)
+    except ProviderError:
+        raise  # in _answer abgeschlossen und festgeschrieben
+    except Exception:
+        # Jeder andere Abbruch nach der Reservierung (u. a. _busy() bei globaler Grenze/Drosselung):
+        # Reservierung freigeben und den gemessenen Einkauf der bereits gelaufenen Aufrufe buchen,
+        # sonst blockiert der Halt das Kontingent bis zum Job und das Monatsbudget zählt zu wenig.
+        db.rollback()
+        account.done = False
+        usage.credits = 0
+        try:
+            account.close(db, usage, kind="help", charge=False)
+            db.commit()
+        except Exception:  # noqa: BLE001 - Freigabe best effort, der Job räumt nach 15 Minuten auf
+            _logger.exception("assistant: Reservierung nach Abbruch nicht freigegeben")
+            db.rollback()
+        raise
+
+
+def _answer(db: Session, user: CurrentUser, account: _Account, usage: _Usage, platform: settings_service.Platform,
+            *, question: str, area: str, lang: str, started: float) -> AskResult:
+    models = platform.models
     try:
         # Schicht 1: Einordnung
         routed = _call(models.R, ChatRequest(model=models.R.model, system=ROUTER_SYSTEM, user=_frame([question]),
