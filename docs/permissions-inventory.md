@@ -6,10 +6,10 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 1102 (Plattform-Admin: 264)
-- Mandanten-Routen mit Rechteprüfung: 688
+- Routen gesamt: 1109 (Plattform-Admin: 264)
+- Mandanten-Routen mit Rechteprüfung: 694
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 141
-- Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 9
+- Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 10
 - Routen, die Dateiinhalt ausliefern: 44
 
 ## Lücken (Routen ohne Prüfung und ohne Begründung)
@@ -22,6 +22,7 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 - `PUT /api/events/{event_id}/attendance/settings` (event_attendance.put_attendance_settings)
 - `POST /api/events/{event_id}/attendance/{participant_id}/rsvp` (event_attendance.set_rsvp_on_behalf)
 - `POST /api/events/{event_id}/attendance/{participant_id}/status` (event_attendance.set_attendance_status)
+- `POST /api/finance/fiscal-years/{fiscal_year_id}/close` (finance_ledger.close_fiscal_year)
 - `POST /api/protocol-todos/{todo_id}/submission-upload` (todos.upload_todo_submission)
 
 ## Befunde Phase 0 (18.11.2026)
@@ -539,6 +540,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/finance-settings` | meetings.read |
 | `PATCH /api/finance-settings` | settings.manage · Feature finance |
 | `PUT /api/finance-settings/fines` | settings.manage · Feature finance |
+| `GET /api/finance/accounting/settings` | finances.read |
+| `PUT /api/finance/accounting/settings` | settings.manage · je nach Fall: finances.close, finances.manage · Feature finance |
 | `GET /api/finance/accounts` | finances.read |
 | `POST /api/finance/accounts` | finances.manage |
 | `DELETE /api/finance/accounts/{account_id}` | finances.manage |
@@ -557,8 +560,13 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 | `GET /api/finance/events/{event_id}/settlement` | finances.read |
 | `GET /api/finance/fiscal-years` | finances.read |
 | `PATCH /api/finance/fiscal-years/{fiscal_year_id}` | finances.manage |
-| `POST /api/finance/fiscal-years/{fiscal_year_id}/close` | finances.manage |
-| `POST /api/finance/fiscal-years/{fiscal_year_id}/reopen` | finances.manage, history.edit |
+| `POST /api/finance/fiscal-years/{fiscal_year_id}/close` | je nach Fall: finances.close, finances.manage |
+| `POST /api/finance/fiscal-years/{fiscal_year_id}/reopen` | history.edit · je nach Fall: finances.close, finances.manage |
+| `GET /api/finance/ledger-accounts` | finances.read · Feature accounting (lesen) |
+| `POST /api/finance/ledger-accounts` | finances.manage · Feature accounting |
+| `POST /api/finance/ledger-accounts/apply-template` | finances.manage · Feature accounting |
+| `DELETE /api/finance/ledger-accounts/{account_id}` | finances.manage · Feature accounting |
+| `PATCH /api/finance/ledger-accounts/{account_id}` | finances.manage · Feature accounting |
 | `GET /api/finance/ledger/balances` | finances.read |
 | `DELETE /api/finance/receipts/{receipt_id}` | finances.manage |
 | `PUT /api/finance/receipts/{receipt_id}/classification` | finances.manage |
