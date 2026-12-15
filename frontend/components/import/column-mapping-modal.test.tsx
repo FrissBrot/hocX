@@ -111,6 +111,35 @@ describe("ColumnMappingModal", () => {
     expect(within(dialog).getByRole("button", { name: "Andere Datei" })).toBeInTheDocument();
   });
 
+  it("schlägt die Vorschau nach einer Zuordnungsänderung fehl, bleibt die Zuordnung bedienbar", async () => {
+    let calls = 0;
+    const loadPreview = vi.fn(async (_file: File, map: Partial<Record<Field, string>> | null): Promise<Preview> => {
+      calls += 1;
+      if (calls === 2) throw new Error("kurz nicht erreichbar");
+      return {
+        detected_columns: ["Prénom", "Courriel", "Notiz"],
+        resolved_map: map === null ? { first_name: "Prénom", email: "Courriel" } : (map as Record<string, string>),
+        rows: [{ n: 2, name: "Anna" }],
+        ok: 1,
+      };
+    });
+    renderModal({ loadPreview });
+    await chooseFile();
+    await screen.findByText("1 neu");
+    const trigger = screen.getByRole("button", { name: /E-Mail/ });
+    trigger.focus();
+    fireEvent.keyDown(trigger, { key: "ArrowDown" });
+    const combo = screen.getByRole("combobox");
+    fireEvent.keyDown(combo, { key: "Home" });
+    await act(async () => {
+      fireEvent.keyDown(combo, { key: "Enter" });
+    });
+    expect(await screen.findByText("Fehler beim Lesen")).toBeInTheDocument();
+    // Die Zuordnung darf nicht verschwinden: sonst bleibt nur «Andere Datei» (und «wird gelesen»).
+    expect(screen.getByRole("button", { name: /Vorname/ })).toBeInTheDocument();
+    expect(screen.queryByText(/wird gelesen|Wird gelesen/i)).toBeNull();
+  });
+
   it("ein fehlgeschlagener Import lässt Datei und Zuordnung stehen", async () => {
     const onImport = vi.fn(async () => Promise.reject(new Error("weg")));
     renderModal({ onImport });
