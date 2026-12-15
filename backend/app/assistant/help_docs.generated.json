@@ -3076,7 +3076,7 @@
    "anchor": "kontaktdaten",
    "page_title": "Mitglieder & Logins",
    "heading": "Kontaktdaten",
-   "text": "Auf der Personenseite steht die Karte Kontaktdaten mit Übername, Adresse (Adresszusatz,\nStrasse und Nr., PLZ, Ort, Land), Mobile, Weitere Nummer und Geburtsdatum. Der Übername\nsteht für alle Mitglieder sichtbar beim Namen («Anna Muster «Flamme»»).\n- Die Karte sehen nur Konten mit dem Recht Kontaktdaten ansehen (ab Werk nur die Rolle Admin).\n Ohne dieses Recht fehlt sie ganz.\n- Das Recht verlangt den zweiten Faktor. Ist die Sitzung nicht damit bestätigt, steht statt der Daten\n ein Hinweis mit Mit zweitem Faktor bestätigen (Code oder Passkey). Wer noch keinen Faktor hat,\n richtet ihn über Zweiten Faktor einrichten unter Mein Profil › Sicherheit ein.\n- Bearbeiten und Verlauf gibt es nur mit Teilnehmende verwalten zusätzlich. Im Dialog\n entfernt ein leeres Feld den Wert. Telefonnummern dürfen beliebig geschrieben werden\n (079 123 45 67, +49 30 1234567); ohne Landesvorwahl gilt die Schweiz, ohne Land ebenfalls.\n- Verlauf zeigt jede Änderung mit dem Wert Vorher und Nachher, wann und Durch wen\n (selbst, Verwaltung, Import …).\n- Wert samt Verlauf entfernen (unten im Verlauf) ist für ein Löschbegehren: Feld wählen,\n bestätigen. Das Feld wird geleert und alle früheren Werte dieses Felds werd",
+   "text": "Auf der Personenseite steht die Karte Kontaktdaten mit Übername, Adresse (Adresszusatz,\nStrasse und Nr., PLZ, Ort, Land), Mobile, Weitere Nummer und Geburtsdatum. Der Übername\nsteht für alle Mitglieder sichtbar beim Namen («Anna Muster «Flamme»»).\n- Die Karte sehen nur Konten mit dem Recht Kontaktdaten ansehen (ab Werk nur die Rolle Admin).\n Ohne dieses Recht fehlt sie ganz.\n- Das Recht verlangt den zweiten Faktor. Ist die Sitzung nicht damit bestätigt, steht statt der Daten\n ein Hinweis mit Mit zweitem Faktor bestätigen (Code oder Passkey). Wer noch keinen Faktor hat,\n richtet ihn über Zweiten Faktor einrichten unter Mein Profil › Sicherheit ein.\n- Bearbeiten und Verlauf gibt es nur mit Teilnehmende verwalten zusätzlich. Im Dialog\n entfernt ein leeres Feld den Wert. Telefonnummern dürfen beliebig geschrieben werden\n (079 555 00 11, +49 30 1234567); ohne Landesvorwahl gilt die Schweiz, ohne Land ebenfalls.\n- Verlauf zeigt jede Änderung mit dem Wert Vorher und Nachher, wann und Durch wen\n (selbst, Verwaltung, Import …).\n- Wert samt Verlauf entfernen (unten im Verlauf) ist für ein Löschbegehren: Feld wählen,\n bestätigen. Das Feld wird geleert und alle früheren Werte dieses Felds werd",
    "part": 0
   },
   {
@@ -3193,7 +3193,7 @@
    "anchor": "erstellen",
    "page_title": "Protokolle",
    "heading": "Protokoll erstellen",
-   "text": "In der Protokollliste Neues Protokoll wählen:\n1. Vorlage auswählen. hocX merkt sich die zuletzt gewählte Vorlage für das nächste Mal.\n Ohne Vorlage lässt sich kein Protokoll erstellen – die Vorlage legt Traktanden, Bausteine\n und Nummerierung fest.\n2. Datum setzen.\n3. Nummer und Titel: Hat die Vorlage ein Muster dafür (z. B. {cycleyearstart}-{n}),\n berechnet hocX beides automatisch und zeigt es als Vorschau an. Die laufende Nummer ergibt\n sich aus dem Rang des Datums im Zyklus. Ohne Muster werden Nummer und Titel von Hand\n eingegeben.\nWird ein Protokoll mit einem früheren Datum nachträglich eingefügt (Rückdatierung), rücken die\nNummern der späteren, noch offenen Protokolle derselben Vorlage automatisch nach.\nAbgeschlossene Protokolle werden nie umnummeriert.\nÄltere Protokolle aus Word-Dateien übernimmt der Word-Import.\n Seit 1.16 gehört jedes Protokoll zu genau einem Termin; höchstens ein Protokoll\n je Sitzungsvorlage und Termin. Wählst du beim Erstellen keinen Termin, legt hocX einen\n Sitzungstermin an (bzw. nimmt die «nächste Sitzung» der Vorlage am selben Datum). Verschiebst\n du das Datum des Protokolls, wandert ein Termin mit, der nur zu diesem Protokoll gehört. Der\n Block «Näc",
+   "text": "In der Protokollliste + Neues Protokoll wählen. Der Dialog Neues Protokoll führt von oben\nnach unten:\n1. Vorlage auswählen. Bis vier Vorlagen stehen als Karten nebeneinander, bei mehr Vorlagen als\n Liste mit Vorlage suchen: oben Zuletzt verwendet, darunter Alle Vorlagen. hocX merkt\n sich die zuletzt gewählte Vorlage (Hinweis «zuletzt verwendet»). Ohne Vorlage lässt sich kein\n Protokoll erstellen – die Vorlage legt Traktanden, Bausteine und Nummerierung fest. Pfeiltasten\n wechseln die Vorlage.\n2. Datum der Sitzung setzen, von Hand oder mit der Schnellwahl Heute / Morgen. Ist in\n der Vorlage eine nächste Sitzung eingetragen (Block «Nächste Sitzung» im letzten Protokoll) und\n gibt es dafür noch kein Protokoll, steht dieses Datum schon im Feld, mit der Schnellwahl\n Nächste Sitzung und der Herkunft («Eingetragen im Protokoll vom … unter «Nächste Sitzung».»).\n Ein Wechsel der Vorlage setzt den Vorschlag neu, solange du das Datum nicht selbst gewählt hast.\n3. So wird es heissen zeigt Nummer und Titel, die hocX aus dem Muster der Vorlage berechnet\n (z. B. {cycleyearstart}-{n}). Die laufende Nummer ergibt sich aus dem Rang des Datums im\n Zyklus. Vergibt die Vorlage Nummer oder Titel nicht a",
    "part": 0
   },
   {
@@ -3202,11 +3202,20 @@
    "anchor": "erstellen",
    "page_title": "Protokolle",
    "heading": "Protokoll erstellen",
-   "text": "hste Sitzung» legt sofort einen sichtbaren Termin an, damit sich die Eingeladenen\n abmelden können; gibt es am Datum schon einen Termin mit dem Tag der Sitzung, verwendet\n hocX diesen.",
+   "text": "utomatisch, erscheinen darunter die Felder\n Nummer und Titel zum Ausfüllen. Ist eine eingetragene Nummer schon vergeben, sagt das\n der Dialog direkt am Feld.\n4. Protokoll erstellen legt das Protokoll an und öffnet es.\nGibt es für das gewählte Datum schon ein Protokoll derselben Vorlage, weist der Dialog darauf hin\n(«Für den … gibt es schon ein Protokoll dieser Vorlage.») und bietet Öffnen an; erstellen lässt\nsich erst nach einem anderen Datum. Unten links führt Word-Dokument importieren zum\nWord-Import. Auf dem Smartphone erscheint derselbe Dialog als Blatt von unten, die Vorlagen immer\nals Liste.\nWird ein Protokoll mit einem früheren Datum nachträglich eingefügt (Rückdatierung), rücken die\nNummern der späteren, noch offenen Protokolle derselben Vorlage automatisch nach.\nAbgeschlossene Protokolle werden nie umnummeriert.\nÄltere Protokolle aus Word-Dateien übernimmt der Word-Import.\n Seit 1.16 gehört jedes Protokoll zu genau einem Termin; höchstens ein Protokoll\n je Sitzungsvorlage und Termin. Wählst du beim Erstellen keinen Termin, legt hocX einen\n Sitzungstermin an (bzw. nimmt die «nächste Sitzung» der Vorlage am selben Datum). Verschiebst\n du das Datum des Protokolls, wandert ein",
    "part": 1
   },
   {
-   "id": "protokolle#status#3",
+   "id": "protokolle#erstellen#3",
+   "page": "benutzer/protokolle/",
+   "anchor": "erstellen",
+   "page_title": "Protokolle",
+   "heading": "Protokoll erstellen",
+   "text": " Termin mit, der nur zu diesem Protokoll gehört. Der\n Block «Nächste Sitzung» legt sofort einen sichtbaren Termin an, damit sich die Eingeladenen\n abmelden können; gibt es am Datum schon einen Termin mit dem Tag der Sitzung, verwendet\n hocX diesen.",
+   "part": 2
+  },
+  {
+   "id": "protokolle#status#4",
    "page": "benutzer/protokolle/",
    "anchor": "status",
    "page_title": "Protokolle",
@@ -3215,7 +3224,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#status#4",
+   "id": "protokolle#status#5",
    "page": "benutzer/protokolle/",
    "anchor": "status",
    "page_title": "Protokolle",
@@ -3224,7 +3233,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#status#5",
+   "id": "protokolle#status#6",
    "page": "benutzer/protokolle/",
    "anchor": "status",
    "page_title": "Protokolle",
@@ -3233,7 +3242,7 @@
    "part": 2
   },
   {
-   "id": "protokolle#korrigieren#6",
+   "id": "protokolle#korrigieren#7",
    "page": "benutzer/protokolle/",
    "anchor": "korrigieren",
    "page_title": "Protokolle",
@@ -3242,7 +3251,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#korrigieren#7",
+   "id": "protokolle#korrigieren#8",
    "page": "benutzer/protokolle/",
    "anchor": "korrigieren",
    "page_title": "Protokolle",
@@ -3251,7 +3260,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#aufbau#8",
+   "id": "protokolle#aufbau#9",
    "page": "benutzer/protokolle/",
    "anchor": "aufbau",
    "page_title": "Protokolle",
@@ -3260,7 +3269,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#speichern#9",
+   "id": "protokolle#speichern#10",
    "page": "benutzer/protokolle/",
    "anchor": "speichern",
    "page_title": "Protokolle",
@@ -3269,7 +3278,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#speichern#10",
+   "id": "protokolle#speichern#11",
    "page": "benutzer/protokolle/",
    "anchor": "speichern",
    "page_title": "Protokolle",
@@ -3278,7 +3287,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#nachverfolgen#11",
+   "id": "protokolle#nachverfolgen#12",
    "page": "benutzer/protokolle/",
    "anchor": "nachverfolgen",
    "page_title": "Protokolle",
@@ -3287,7 +3296,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#sitzung#12",
+   "id": "protokolle#sitzung#13",
    "page": "benutzer/protokolle/",
    "anchor": "sitzung",
    "page_title": "Protokolle",
@@ -3296,7 +3305,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#sitzung#13",
+   "id": "protokolle#sitzung#14",
    "page": "benutzer/protokolle/",
    "anchor": "sitzung",
    "page_title": "Protokolle",
@@ -3305,7 +3314,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#tastatur#14",
+   "id": "protokolle#tastatur#15",
    "page": "benutzer/protokolle/",
    "anchor": "tastatur",
    "page_title": "Protokolle",
@@ -3314,7 +3323,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#traktanden#15",
+   "id": "protokolle#traktanden#16",
    "page": "benutzer/protokolle/",
    "anchor": "traktanden",
    "page_title": "Protokolle",
@@ -3323,7 +3332,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#traktanden#16",
+   "id": "protokolle#traktanden#17",
    "page": "benutzer/protokolle/",
    "anchor": "traktanden",
    "page_title": "Protokolle",
@@ -3332,7 +3341,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#bloecke#17",
+   "id": "protokolle#bloecke#18",
    "page": "benutzer/protokolle/",
    "anchor": "bloecke",
    "page_title": "Protokolle",
@@ -3341,7 +3350,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#bloecke#18",
+   "id": "protokolle#bloecke#19",
    "page": "benutzer/protokolle/",
    "anchor": "bloecke",
    "page_title": "Protokolle",
@@ -3350,7 +3359,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#bloecke#19",
+   "id": "protokolle#bloecke#20",
    "page": "benutzer/protokolle/",
    "anchor": "bloecke",
    "page_title": "Protokolle",
@@ -3359,7 +3368,7 @@
    "part": 2
   },
   {
-   "id": "protokolle#bloecke#20",
+   "id": "protokolle#bloecke#21",
    "page": "benutzer/protokolle/",
    "anchor": "bloecke",
    "page_title": "Protokolle",
@@ -3368,7 +3377,7 @@
    "part": 3
   },
   {
-   "id": "protokolle#bloecke#21",
+   "id": "protokolle#bloecke#22",
    "page": "benutzer/protokolle/",
    "anchor": "bloecke",
    "page_title": "Protokolle",
@@ -3377,7 +3386,7 @@
    "part": 4
   },
   {
-   "id": "protokolle#bloecke#22",
+   "id": "protokolle#bloecke#23",
    "page": "benutzer/protokolle/",
    "anchor": "bloecke",
    "page_title": "Protokolle",
@@ -3386,7 +3395,7 @@
    "part": 5
   },
   {
-   "id": "protokolle#bloecke#23",
+   "id": "protokolle#bloecke#24",
    "page": "benutzer/protokolle/",
    "anchor": "bloecke",
    "page_title": "Protokolle",
@@ -3395,7 +3404,7 @@
    "part": 6
   },
   {
-   "id": "protokolle#bloecke#24",
+   "id": "protokolle#bloecke#25",
    "page": "benutzer/protokolle/",
    "anchor": "bloecke",
    "page_title": "Protokolle",
@@ -3404,7 +3413,7 @@
    "part": 7
   },
   {
-   "id": "protokolle#vorlage-neu-laden#25",
+   "id": "protokolle#vorlage-neu-laden#26",
    "page": "benutzer/protokolle/",
    "anchor": "vorlage-neu-laden",
    "page_title": "Protokolle",
@@ -3413,7 +3422,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#mehrbenutzer#26",
+   "id": "protokolle#mehrbenutzer#27",
    "page": "benutzer/protokolle/",
    "anchor": "mehrbenutzer",
    "page_title": "Protokolle",
@@ -3422,7 +3431,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#mehrbenutzer#27",
+   "id": "protokolle#mehrbenutzer#28",
    "page": "benutzer/protokolle/",
    "anchor": "mehrbenutzer",
    "page_title": "Protokolle",
@@ -3431,7 +3440,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#mehrbenutzer#28",
+   "id": "protokolle#mehrbenutzer#29",
    "page": "benutzer/protokolle/",
    "anchor": "mehrbenutzer",
    "page_title": "Protokolle",
@@ -3440,7 +3449,7 @@
    "part": 2
   },
   {
-   "id": "protokolle#pdf#29",
+   "id": "protokolle#pdf#30",
    "page": "benutzer/protokolle/",
    "anchor": "pdf",
    "page_title": "Protokolle",
@@ -3449,7 +3458,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#design#30",
+   "id": "protokolle#design#31",
    "page": "benutzer/protokolle/",
    "anchor": "design",
    "page_title": "Protokolle",
@@ -3458,7 +3467,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#design#31",
+   "id": "protokolle#design#32",
    "page": "benutzer/protokolle/",
    "anchor": "design",
    "page_title": "Protokolle",
@@ -3467,7 +3476,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#klassifizierung#32",
+   "id": "protokolle#klassifizierung#33",
    "page": "benutzer/protokolle/",
    "anchor": "klassifizierung",
    "page_title": "Protokolle",
@@ -3476,7 +3485,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#klassifizierung#33",
+   "id": "protokolle#klassifizierung#34",
    "page": "benutzer/protokolle/",
    "anchor": "klassifizierung",
    "page_title": "Protokolle",
@@ -3485,7 +3494,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#historisch#34",
+   "id": "protokolle#historisch#35",
    "page": "benutzer/protokolle/",
    "anchor": "historisch",
    "page_title": "Protokolle",
@@ -3494,7 +3503,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#loeschen#35",
+   "id": "protokolle#loeschen#36",
    "page": "benutzer/protokolle/",
    "anchor": "loeschen",
    "page_title": "Protokolle",
@@ -3503,7 +3512,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#rechte#36",
+   "id": "protokolle#rechte#37",
    "page": "benutzer/protokolle/",
    "anchor": "rechte",
    "page_title": "Protokolle",
@@ -3512,7 +3521,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#rechte#37",
+   "id": "protokolle#rechte#38",
    "page": "benutzer/protokolle/",
    "anchor": "rechte",
    "page_title": "Protokolle",
@@ -3521,7 +3530,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#lesekreis-stand#38",
+   "id": "protokolle#lesekreis-stand#39",
    "page": "benutzer/protokolle/",
    "anchor": "lesekreis-stand",
    "page_title": "Protokolle",
@@ -3530,7 +3539,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#lesekreis-stand#39",
+   "id": "protokolle#lesekreis-stand#40",
    "page": "benutzer/protokolle/",
    "anchor": "lesekreis-stand",
    "page_title": "Protokolle",
@@ -3539,7 +3548,7 @@
    "part": 1
   },
   {
-   "id": "protokolle#matrix-lesekreis#40",
+   "id": "protokolle#matrix-lesekreis#41",
    "page": "benutzer/protokolle/",
    "anchor": "matrix-lesekreis",
    "page_title": "Protokolle",
@@ -3548,7 +3557,7 @@
    "part": 0
   },
   {
-   "id": "protokolle#faq#41",
+   "id": "protokolle#faq#42",
    "page": "benutzer/protokolle/",
    "anchor": "faq",
    "page_title": "Protokolle",

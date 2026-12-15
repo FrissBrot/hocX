@@ -4845,6 +4845,12 @@
         "templates.manage"
       ]
     },
+    "GET /api/protocols/create-suggestion": {
+      "handler": "protocols.protocol_create_suggestion",
+      "requires": [
+        "meetings.edit"
+      ]
+    },
     "POST /api/protocols/from-template": {
       "handler": "protocols.create_protocol_from_template",
       "requires": [
