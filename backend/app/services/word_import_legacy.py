@@ -2,7 +2,7 @@
 
 Originale eines Protokolls sind seitdem Anhänge dieses Protokolls in einem eigenen Abschnitt
 «Word-Original» (Herkunft ``import``, Bild-Baustein mit ``protocol_image``, nie im Export).
-Claude-Connector und Assistent bekommen sie nie - wie vorher, als die Quelle «Word-Importe»
+Claude-Connector und Assistent bekommen sie nie (``attachment_file_ids``) - wie vorher, als die Quelle «Word-Importe»
 nur ausdrücklich wählbar war (Nutzerentscheid: der Kreis der Berechtigten erweitert sich nie).
 Originale ohne Protokoll sind vertrauliche Ablage-Dokumente mit dem Tag «Word-Import».
 """
@@ -21,12 +21,20 @@ def section_clause(element):
 
 
 def attachment_file_ids():
-    """stored_file-IDs der als Protokollanhang übernommenen Word-Originale."""
-    from app.models import ProtocolElement, ProtocolElementBlock, ProtocolImage
+    """stored_file-IDs der als Protokollanhang übernommenen Word-Originale - für den Ausschluss
+    gegenüber Claude. Unveränderliches Merkmal (Security-Review 1.17): Protokollanhänge, die kein
+    Foto/Video sind. Der normale Upload in einen Bild-Baustein nimmt nur Bilder an; Dokumente kommen
+    dort nur aus dem früheren Word-Import (Migration 1650, Archiv-Import). Zusätzlich der Abschnitt
+    «Word-Original», falls dort doch ein Bild liegt."""
+    from sqlalchemy import or_
+
+    from app.models import ProtocolElement, ProtocolElementBlock, ProtocolImage, StoredFile
+    from app.services.media_kind import not_gallery_media_sql
 
     return (
         select(ProtocolImage.stored_file_id)
         .join(ProtocolElementBlock, ProtocolElementBlock.id == ProtocolImage.protocol_element_block_id)
         .join(ProtocolElement, ProtocolElement.id == ProtocolElementBlock.protocol_element_id)
-        .where(section_clause(ProtocolElement))
+        .join(StoredFile, StoredFile.id == ProtocolImage.stored_file_id)
+        .where(or_(section_clause(ProtocolElement), not_gallery_media_sql(StoredFile.mime_type)))
     )

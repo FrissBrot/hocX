@@ -11,7 +11,7 @@ ist entfernt; ein Neubau folgt später. Diese Migration räumt die Daten auf, di
     am Ende (Herkunft ``import``, nur in der App, nie im PDF). Lesbar damit genau wie das Protokoll
     (Stufe, Entwurf, Lesekreis), wie bisher über ``word_import_document``. Die eigene Stufe der Datei
     wird auf die des Protokolls gehoben (Kanäle ausserhalb der App prüfen sie zusätzlich).
-    Claude-Connector und Assistent bekommen diese Anhänge nie (``file_repository``, wie bisher: die
+    Claude-Connector und Assistent bekommen diese Anhänge nie (``word_import_legacy.attachment_file_ids``, wie bisher: die
     Quelle «Word-Importe» war nur ausdrücklich wählbar). Erzeugte Fassungen (PDF-Ansicht, Vorschau):
     Protokollanhänge haben keine Dokumentebene - das logische Dokument entfällt, die erzeugten Dateien
     räumt der bestehende Job ab (``document_service.remove_orphaned_generated_files``).
